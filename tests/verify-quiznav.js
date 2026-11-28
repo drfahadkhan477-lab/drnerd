@@ -360,6 +360,26 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     await ctx.close();
   }
 
+  head('completed decks in the local activity record');
+  {
+    const result = await page.evaluate(() => {
+      const count = () => JSON.parse(localStorage.getItem(KEY)).daily[todayISO()]?.sessions || 0;
+      const question = POOL.find(q => !q.bad);
+      const before = count();
+      startAdhocQuiz([question], question.ch);
+      nextQ();
+      const blank = count();
+      startAdhocQuiz([question], question.ch);
+      selectOpt(question.ci);
+      const unfinished = count();
+      nextQ();
+      nextQ();
+      return [blank - before, unfinished - before, count() - before];
+    });
+    ok('only an answered deck reaching Results adds one saved completion',
+      JSON.stringify(result) === '[0,0,1]', JSON.stringify(result));
+  }
+
   ok('no console or page errors across the run', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   await browser.close();

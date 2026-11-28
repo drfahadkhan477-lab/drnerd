@@ -720,7 +720,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   ok('the session counts moved by seven answered and four right: blanks are not answers', post.sessionTotal === pre.sessionTotal + 7 && post.sessionCorrect === pre.sessionCorrect + 4, `${post.sessionTotal - pre.sessionTotal}/${post.sessionCorrect - pre.sessionCorrect}`);
   ok('the missed list lost the one answered right and gained the three answered wrong, and no blank', same(post.missed, [...exp.missed].sort()), post.missed.length + ' ids');
   ok('each answered question has one more practice answer, and a blank has none', same(Object.fromEntries(Object.entries(post.practice).map(([k, v]) => [k, [v.n, v.c]])), Object.fromEntries(Object.entries(exp.practice).map(([k, v]) => [k, [v.n, v.c]]))));
-  ok('today\'s count moved by seven answered and four right', post.day.a === pre.day.a + 7 && post.day.c === pre.day.c + 4, JSON.stringify(post.day));
+  ok('today\'s count moved by seven answered, four right, and one completed session',
+    post.day.a === pre.day.a + 7 && post.day.c === pre.day.c + 4 && post.day.sessions === (pre.day.sessions || 0) + 1, JSON.stringify(post.day));
   ok('and the review schedule was not touched', post.srs === pre.srs);
   {
     const log = await page.evaluate(n => LOG.slice(-n).map(r => ({ q: r.q, ok: r.ok, m: r.m, cf: r.cf, ms: r.ms, g: r.g })), 7);

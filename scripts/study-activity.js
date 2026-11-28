@@ -59,8 +59,9 @@ async function report(file, asOf) {
   const currentWeek = Calib.weekOf(day);
   const weeks = [FSRS.addDays(currentWeek, -14), FSRS.addDays(currentWeek, -7)].map(start => {
     const end = FSRS.addDays(start, 7);
-    const ratings = Array.from({ length: 7 }, (_, offset) => hasDaily ? daily[FSRS.addDays(start, offset)]?.r : null)
-      .filter(count => Number.isInteger(count) && count >= 0);
+    const days = Array.from({ length: 7 }, (_, offset) => hasDaily ? daily[FSRS.addDays(start, offset)] : null);
+    const ratings = days.map(row => row?.r).filter(count => Number.isInteger(count) && count >= 0);
+    const sessions = days.map(row => row?.sessions).filter(count => Number.isSafeInteger(count) && count >= 0);
     const answers = log.filter(row => {
       if (!row || !Number.isFinite(row.t) || ![0, 1, false, true].includes(row.ok)) return false;
       const date = new Date(row.t);
@@ -73,7 +74,7 @@ async function report(file, asOf) {
     return {
       start,
       end: FSRS.addDays(end, -1),
-      sessions: null,
+      sessions: sessions.length ? sessions.reduce((sum, count) => sum + count, 0) : null,
       reviewsDone: ratings.length ? ratings.reduce((sum, count) => sum + count, 0) : null,
       daysWithRatingCounts: ratings.length,
       reviewsDue: null,
@@ -86,7 +87,7 @@ async function report(file, asOf) {
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     weeks,
     unmeasured: {
-      sessions: 'The backup does not record session boundaries.',
+      ...(weeks.some(week => week.sessions === null) ? { sessions: 'No completed session counts were recorded for the weeks marked null.' } : {}),
       reviewsDue: 'The backup does not record past due queue sizes.',
     },
   };

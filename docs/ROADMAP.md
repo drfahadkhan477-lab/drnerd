@@ -1106,8 +1106,12 @@ its passphrase at the hidden prompt. The command decrypts in memory and prints
 aggregate counts only. The rating total sums the
 days with a recorded count and shows how many days supplied one. The
 Certain-and-wrong rate uses Progress's calibration rule, including its minimum
-sample size. Session counts and historical due totals stay unmeasured because
-the backup stores neither session boundaries nor snapshots of the past queue.
+sample size. The session count includes completed quiz and review decks and
+submitted mock blocks with at least one answer. Each counts on its completion
+day, including a resumed deck. A week without recorded completions reports
+`null`; earlier backups cannot reconstruct them. Exiting a deck early,
+rereading a mock, and standalone Lab activity do not count. Historical due
+totals still need snapshots of the queue.
 
 ## 6. Phases
 
