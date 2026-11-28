@@ -57,7 +57,7 @@ const day=s=>{ if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s)) return fa
    well, which would refuse a missing count there and leave the need lists
    with nothing to prove. */
 const ENTRY={
-  daily:   [['a','c','r'],['a','c'],(v,key)=>!(v.c>v.a)&&day(key)],
+  daily:   [['a','c','r'],['a','c'],(v,key)=>!(v.c>v.a)&&day(key)&&(v.sessions==null||(Number.isSafeInteger(v.sessions)&&v.sessions>=0))],
   chStats: [['correct','total'],['correct','total'],v=>!(v.correct>v.total)],  // selectOpt does st.total++, st.correct++
   practice:[['n','c','t'],['n','c'],v=>!(v.c>v.n)],                          // and pr.n++, pr.c++: a missing count is NaN
   srs:     [['reps','lapses','ivl','stability','difficulty'],[],v=>(v.due==null||day(v.due))&&(v.last==null||day(v.last))],

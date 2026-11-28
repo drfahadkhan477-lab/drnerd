@@ -1734,7 +1734,7 @@ function fmtInterval(days){ return ReviewQueue.fmtInterval(days); }
 /* ═══════════ local progress tracking + stats ═══════════ */
 'use strict';
 
-/* daily activity log: { 'YYYY-MM-DD': {a:answered, c:correct, r:rated} } */
+/* daily activity log: { 'YYYY-MM-DD': {a:answered, c:correct, r:rated, sessions:completed} } */
 function logAnswer(ok){
   const d=todayISO();
   const day=S.daily[d]||(S.daily[d]={a:0,c:0,r:0});
@@ -1776,6 +1776,11 @@ function logRated(){
   const d=todayISO(), day=S.daily[d]||(S.daily[d]={a:0,c:0,r:0});
   // Older progress records may omit the rating count.
   day.r=(day.r||0)+1;
+}
+
+function logStudyCompletion(){
+  const d=todayISO(), day=S.daily[d]||(S.daily[d]={a:0,c:0});
+  day.sessions=(day.sessions||0)+1;
 }
 
 function storageOK(){
@@ -4444,7 +4449,10 @@ function recordResume(){
 function saveResume(){ if(recordResume()) save(); }
 function clearResume(ch,mode){
   const key=resumeKey(ch,mode);
-  if(key&&S.resume[key]){ delete S.resume[key]; save(); }
+  if(!key||!S.resume[key]) return false;
+  delete S.resume[key];
+  save();
+  return true;
 }
 function restoreDeck(qs,key){ return Resume.restore(key&&S.resume[key],qs); }
 /* ── "I have N minutes" — src/core/studyplan.js chooses what, in what order and why (due first, most
@@ -4734,11 +4742,14 @@ function answerMs(){
   return (d>=0&&d<=ANSWER_MS_CEILING)?d:null;
 }
 function nextQ(){
+  if(S.screen!=='quiz') return;
   toTop();
   if(S.qIdx>=S.questions.length-1){
     /* The deck is done. Clearing here rather than on the results screen means
        it is cleared exactly once, by the one path that can finish a deck. */
-    clearResume(S.chapter,S.mode);
+    const completed=S.quizTotal>0&&S.mode!=='mockreview';
+    if(completed) logStudyCompletion();
+    if(!clearResume(S.chapter,S.mode)&&completed) save();
     S.resumed=false;
     S.screen=S.mode==='mockreview'&&S.mockLast?'mockreport':'results';render();
     try{ summariseSession(); }catch(_){}}
@@ -5381,6 +5392,7 @@ function mockSubmit(ranOut){
   /* A flag set in a block is a flag from here on: added to the Flagged list, never taken off it. */
   FlagSet.addAll(S.flagged,res.items.filter(it=>it.flagged).map(it=>it.id));
   S.mocks=MockExam.pushHistory(S.mocks,MockExam.summary(res,r,now));
+  if(res.answered>0) logStudyCompletion();
   save();
   S.mockLast=r; S.mock=null; S.mockView='q';
   mockWrite(MOCK_KEY,null);

@@ -23,6 +23,8 @@
  */
 'use strict';
 const fs = require('fs');
+const os = require('os');
+const { execFileSync } = require('child_process');
 const path = require('path');
 const vm = require('vm');
 const { blankComments } = require('./_source.js');
@@ -50,7 +52,7 @@ const GOOD = {
   schemaVersion: 1, theme: 'nocturne', homeLayout: 'signal', sessionCorrect: 3, sessionTotal: 5,
   chStats: { Valvular: { correct: 3, total: 5 } }, missed: ['q2'],
   srs: { q1: { reps: 2, lapses: 0, ivl: 3, stability: 3.1, difficulty: 5, due: '2026-03-10', last: '2026-03-07' } },
-  reviewStreak: 4, lastReviewDay: '2026-03-07', daily: { '2026-03-07': { a: 5, c: 3, r: 2 } },
+  reviewStreak: 4, lastReviewDay: '2026-03-07', daily: { '2026-03-07': { a: 5, c: 3, r: 2, sessions: 1 } },
   practice: { Valvular: { n: 4, c: 2, t: 90 } }, sinceBackup: 6, lastBackup: 1772800000000,
   resume: { review: { ids: ['q1', 'q2'], i: 1, correct: 1, total: 1, ts: 1772800000000, answers: { q1: 0 } } },
   focusMode: true, examDate: '2026-06-15',
@@ -83,6 +85,7 @@ head('a record the app never wrote is refused, whole, before anything is taken')
     bad('a chapter missing its total', r => { delete r.chStats.Valvular.total; }),
     bad('a negative count', r => { r.srs.q1.reps = -1; }),
     bad('a count that is a word', r => { r.daily['2026-03-07'].r = 'two'; }),
+    bad('a fractional daily session count', r => { r.daily['2026-03-07'].sessions = 0.5; }),
     bad('a card due on a day that is not a day', r => { r.srs.q1.due = '2026-13-01'; }),
     bad('a resume index past its deck', r => { r.resume.review.i = 2; }),
     bad('a resume deck holding a number', r => { r.resume.review.ids = ['q1', 7]; }),
@@ -126,6 +129,28 @@ head('an export keeps what is good and leaves out what is not');
   ok('and every other field is as it was', out.theme === 'nocturne' && out.sessionTotal === 5 && out.examDate === '2026-06-15');
   ok('what came in is as it was', show(raw) === before);
   ok('a record that is not an object comes back as it was', P.usable(null) === null && P.usable('x') === 'x');
+}
+
+head('the local activity report counts recorded completions');
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'systole-activity-'));
+  try {
+    const file = path.join(dir, 'backup.json');
+    const run = daily => {
+      fs.writeFileSync(file, JSON.stringify({ v: 1, stats: { daily } }));
+      return JSON.parse(execFileSync(process.execPath, [path.join(__dirname, '../scripts/study-activity.js'), file, '2026-03-16'], { encoding: 'utf8' })).weeks;
+    };
+    const row = { a: 3, c: 2, r: 1 };
+    const weeks = run({
+      '2026-03-02': { ...row, sessions: 1 }, '2026-03-08': { ...row, sessions: 2 },
+      '2026-03-09': row, '2026-03-10': { ...row, sessions: 0.5 },
+      '2026-03-16': { ...row, sessions: 9 },
+    });
+    ok('the completed week counts only the sessions it recorded; a legacy week is unknown',
+      show(weeks.map(({ sessions }) => sessions)) === '[3,null]', show(weeks));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 head('an exam date is a real day');
