@@ -66,6 +66,8 @@ async function report(file, asOf) {
     const queueDays = days.map(row => row?.reviewQueues)
       .filter(queues => queues && ProgressData.reviewQueuesOk(queues) && Object.keys(queues).length > 0);
     const queues = queueDays.flatMap(queues => Object.values(queues));
+    const reviewsDue = queues.length ? queues.reduce((sum, queue) => sum + queue.due, 0) : null;
+    const dueReviewsDone = queues.length ? queues.reduce((sum, queue) => sum + queue.done, 0) : null;
     const answers = log.filter(row => {
       if (!row || !Number.isFinite(row.t) || ![0, 1, false, true].includes(row.ok)) return false;
       const date = new Date(row.t);
@@ -81,8 +83,9 @@ async function report(file, asOf) {
       sessions: sessions.length ? sessions.reduce((sum, count) => sum + count, 0) : null,
       reviewsDone: ratings.length ? ratings.reduce((sum, count) => sum + count, 0) : null,
       daysWithRatingCounts: ratings.length,
-      reviewsDue: queues.length ? queues.reduce((sum, queue) => sum + queue.due, 0) : null,
-      dueReviewsDone: queues.length ? queues.reduce((sum, queue) => sum + queue.done, 0) : null,
+      reviewsDue,
+      dueReviewsDone,
+      dueReviewCompletionRate: reviewsDue > 0 ? dueReviewsDone / reviewsDue : null,
       daysWithDueSnapshots: queueDays.length,
       certainAnswers: hasLog ? calibration.bands[3].n : null,
       certainAndWrongRate: calibration.certainButWrong,

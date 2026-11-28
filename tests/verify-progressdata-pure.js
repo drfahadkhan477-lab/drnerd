@@ -179,6 +179,14 @@ head('the local activity report counts recorded completions and queue snapshots'
     ok('the report adds only observed queues across banks and preserves missing weeks',
       show(weeks.map(({ reviewsDue, dueReviewsDone, daysWithDueSnapshots }) =>
         [reviewsDue, dueReviewsDone, daysWithDueSnapshots])) === '[[7,3,2],[null,null,0]]', show(weeks));
+    ok('completion rate uses the matching due reviews and the summed due queue',
+      weeks[0].dueReviewCompletionRate === 3 / 7 && weeks[1].dueReviewCompletionRate === null, show(weeks));
+    const zero = run({
+      '2026-03-02': { ...row, reviewQueues: { test: { due: 3, done: 0 } } },
+      '2026-03-09': { ...row, reviewQueues: { test: { due: 0, done: 0 } } },
+    });
+    ok('zero completed reviews is measured and an empty queue has no completion rate',
+      zero[0].dueReviewCompletionRate === 0 && zero[1].dueReviewCompletionRate === null, show(zero));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
