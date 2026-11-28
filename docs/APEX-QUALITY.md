@@ -165,7 +165,9 @@ node scripts/score-apex-eval.js build/apex-eval/review.json build/apex-eval/resu
 ```
 
 The scorer validates and aggregates reviewer decisions locally. It records the
-full saved answers and every fixture criterion. A case fails on any unsupported
+full saved answers and every fixture criterion. Each result also keeps the
+runner's `finishReason`. `MAX_TOKENS` flags a possibly truncated answer and
+`null` indicates an unrecorded reason. A case fails on any unsupported
 criterion and passes when all criteria are supported. Everything else remains
 unmeasured, including the partially reviewed example above. The command
 refuses to overwrite a result. Preserve the capture and any live tool exchanges

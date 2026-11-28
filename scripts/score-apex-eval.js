@@ -52,6 +52,11 @@ function scoreReview(review) {
     requireValid(!saved.has(entry.id), `Duplicate case: ${entry.id}`);
     requireValid((entry.answer === null || hasText(entry.answer)) && Array.isArray(entry.criteria),
       `${entry.id}: provide an answer or null, and a criteria array.`);
+    if (entry.finishReason != null) {
+      requireValid(['STOP', 'MAX_TOKENS'].includes(entry.finishReason),
+        `${entry.id}: finishReason must be STOP, MAX_TOKENS, or null.`);
+      requireValid(hasText(entry.answer), `${entry.id}: finishReason needs a saved answer.`);
+    }
     saved.set(entry.id, entry);
   }
 
@@ -76,7 +81,7 @@ function scoreReview(review) {
     let verdict = 'unmeasured';
     if (criteria.some(decision => decision.verdict === 'unsupported')) verdict = 'fail';
     else if (criteria.every(decision => decision.verdict === 'supported')) verdict = 'pass';
-    return {id, question, answer: entry?.answer ?? null, criteria, verdict};
+    return {id, question, answer: entry?.answer ?? null, finishReason: entry?.finishReason ?? null, criteria, verdict};
   });
 
   const totals = {pass: 0, fail: 0, unmeasured: 0};

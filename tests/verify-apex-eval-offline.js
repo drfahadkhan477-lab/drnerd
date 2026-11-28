@@ -16,6 +16,7 @@ const review = {
   cases: [
     {
       id: supported.id,
+      finishReason: 'STOP',
       answer: 'Lumen selection rules: amber selects blue. Review every seven fictional cycles.',
       criteria: supported.rubric.map(criterion =>
         ({criterion, verdict: 'supported', reason: 'The answer follows and cites the selection rules.'}))
@@ -23,6 +24,7 @@ const review = {
     {id: empty.id, answer: 'The library has no notes on Lumen.', criteria: []},
     {
       id: unsupported.id,
+      finishReason: 'MAX_TOKENS',
       answer: 'A trial proved blue reduces mortality.',
       criteria: [{
         criterion: unsupported.rubric[2],
@@ -78,6 +80,10 @@ try {
   assert.equal(result.answerSource, 'synthetic');
   assert.deepEqual(result.totals, {pass: 1, fail: 1, unmeasured: 3});
   assert.equal(result.cases[0].answer, review.cases[0].answer);
+  assert.equal(result.cases[0].finishReason, 'STOP');
+  assert.equal(result.cases[1].finishReason, null);
+  assert.equal(result.cases[2].finishReason, 'MAX_TOKENS');
+  assert.equal(result.cases[3].finishReason, null);
   assert.equal(result.cases[1].criteria[0].verdict, 'unmeasured');
   assert.equal(result.cases[2].criteria[2].verdict, 'unsupported');
   assert.equal(result.cases[3].answer, null);
@@ -88,13 +94,19 @@ try {
   assert.equal(fs.readFileSync(output, 'utf8'), original);
 
   fs.unlinkSync(output);
-  review.cases[0].criteria[0].criterion += ' Changed.';
+  const complete = review.cases[0];
+  fs.writeFileSync(input, JSON.stringify({...review, cases: [{...complete, finishReason: 'unknown'}]}));
+  assert.match(run().stderr, /finishReason must be STOP, MAX_TOKENS, or null/);
+  fs.writeFileSync(input, JSON.stringify({...review, cases: [{...complete, answer: null, criteria: []}]}));
+  assert.match(run().stderr, /finishReason needs a saved answer/);
+  assert.equal(fs.existsSync(output), false);
+  complete.criteria[0].criterion += ' Changed.';
   fs.writeFileSync(input, JSON.stringify(review));
   const stale = run();
   assert.equal(stale.status, 1);
   assert.match(stale.stderr, /must match the fixture rubric verbatim/);
   assert.equal(fs.existsSync(output), false);
-  console.log('PASS: offline scoring, incomplete reviews, stale rubric rejection, and output protection.');
+  console.log('PASS: offline scoring, provider finish reasons, incomplete reviews, stale rubric rejection, and output protection.');
 } finally {
   fs.rmSync(directory, {recursive: true, force: true});
 }
