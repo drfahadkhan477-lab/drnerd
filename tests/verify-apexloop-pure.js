@@ -54,12 +54,12 @@ function world(o) {
     AbortController, groundedBudget: 31200,
     wire: h => { log.push(['wire', h.length]); return h.map(m => ({ role: m.role, content: m.content })); },
     oneTurn: async (q, wire, extra, explainOnly) => {
-      const r = (o.replies || [{ text: 'An answer.', finishReason: 'STOP' }])[step++];
+      const r = (o.replies || [{ text: 'An answer.', outcome: 'answer' }])[step++];
       log.push(['oneTurn', step, explainOnly, wire.length, at().abort]);
-      if (!r) return { text: '', calls: [], finishReason: 'STOP' };
+      if (!r) return { text: '', calls: [], outcome: 'answer' };
       if (r.abort) st.abort.abort();
       if (r.throws) throw r.throws;
-      return { text: r.text || '', raw: [], calls: (r.calls || []).map((c, i) => Object.assign({ id: 'call_' + step + '_' + i, input: {} }, c)), finishReason: r.finishReason, ...(r.reused ? { reused: true } : {}), ...('incomplete' in r ? { incomplete: r.incomplete } : {}) };
+      return { text: r.text || '', raw: [], calls: (r.calls || []).map((c, i) => Object.assign({ id: 'call_' + step + '_' + i, input: {} }, c)), outcome: r.outcome ?? (r.calls?.length ? 'tool_calls' : 'answer'), ...(r.reused ? { reused: true } : {}) };
     },
     runTool: (name, input) => { log.push(['runTool', name]); const f = (o.tools || {})[name]; return f ? f(input, page) : { result: 'ran ' + name }; },
     exchange: (wire, turn, results) => { log.push(['exchange', results.map(r => [r.id, r.name, r.content.length])]); wire.push({ role: 'model', parts: [] }, { role: 'user', parts: [] }); },
@@ -87,7 +87,7 @@ head('a turn with no tools');
   const st = w.st;
   ok('and the turn\'s state is reset for this reply: a stop button, an empty trace, the grounded budget', w.log.find(e => e[0] === 'oneTurn')?.[4] === 'live' && J(st.trace) === '[]' && st.groundedLeft === 31200, J([st.trace, st.groundedLeft]));
   ok('the words are kept as the model said them, and nothing more', J(w.hist[1]) === '{"role":"assistant","content":"An answer."}', J(w.hist[1]));
-  const r = world({ replies: [{ text: 'Again.', finishReason: 'STOP', reused: true }] }); await r.go();
+  const r = world({ replies: [{ text: 'Again.', outcome: 'answer', reused: true }] }); await r.go();
   ok('a reused explanation is marked reused', r.hist[1]?.reused === true);
 }
 
@@ -135,22 +135,28 @@ head('2. explain-only mode runs no tool');
 
 head('3. a reply that stops short');
 {
-  const cut0 = world({ replies: [{ text: 'A long answer that', finishReason: 'MAX_TOKENS' }] }); await cut0.go();
+  const cut0 = world({ replies: [{ text: 'A long answer that', outcome: 'output_limit' }] }); await cut0.go();
   ok('cut off by the output limit, its words are kept and marked incomplete, and no notice is added', cut0.hist.length === 2 && J(cut0.hist[1]) === '{"role":"assistant","content":"A long answer that","incomplete":true}', J(cut0.hist));
-  const flagged = world({ replies: [{ text: 'A long answer that', incomplete: true }] }); await flagged.go();
-  ok('a turn that says only that it is incomplete, with no finish reason, is marked the same', flagged.hist.length === 2 && J(flagged.hist[1]) === '{"role":"assistant","content":"A long answer that","incomplete":true}', J(flagged.hist));
-  const whole = world({ replies: [{ text: 'A whole answer.', incomplete: false }] }); await whole.go();
+  const whole = world({ replies: [{ text: 'A whole answer.', outcome: 'answer' }] }); await whole.go();
   ok('and one that says it is complete carries no mark', whole.hist.length === 2 && J(whole.hist[1]) === '{"role":"assistant","content":"A whole answer."}', J(whole.hist));
-  const empty = world({ replies: [{ text: '', finishReason: 'MAX_TOKENS' }] }); await empty.go();
+  const empty = world({ replies: [{ text: '', outcome: 'output_limit' }] }); await empty.go();
   ok('cut off with no words, it is a notice that the explanation may be incomplete', empty.hist.length === 2 && empty.hist[1]?.err === true && /reached the model’s output limit/.test(empty.hist[1]?.content), J(empty.hist[1]));
-  const safety = world({ replies: [{ text: 'Some words', finishReason: 'SAFETY' }] }); await safety.go();
+  const safety = world({ replies: [{ text: 'Some words', outcome: 'stopped' }] }); await safety.go();
   ok('stopped for another reason, its words are kept and a notice follows them', safety.hist.length === 3 && safety.hist[1]?.content === 'Some words' && safety.hist[2]?.err === true && /stopped without confirming a complete explanation/.test(safety.hist[2]?.content), J(safety.hist));
-  const spaces = world({ replies: [{ text: '   \n ', calls: calls(1) }, { text: 'Done.', finishReason: 'STOP' }] }); await spaces.go();
+  const spaces = world({ replies: [{ text: '   \n ', calls: calls(1) }, { text: 'Done.', outcome: 'answer' }] }); await spaces.go();
   ok('a reply of nothing but white space keeps no words', spaces.hist.length === 2 && spaces.hist[1]?.content === 'Done.', J(spaces.hist));
-  const none = world({ replies: [{ text: 'Done.', finishReason: '' }] }); await none.go();
-  ok('a reply that gives no reason is taken as finished', none.hist.length === 2 && !none.hist[1]?.err);
-  const withCall = world({ replies: [{ text: '', calls: calls(1), finishReason: 'SAFETY' }, { text: 'After.', finishReason: 'STOP' }] }); await withCall.go();
-  ok('a reply with a tool call is not said to have stopped, whatever its reason', !withCall.hist.some(m => m.err), J(withCall.hist));
+  const unknown = world({ replies: [{ outcome: 'unexpected', calls: calls(1) }] }); await unknown.go();
+  ok('an unreadable outcome cannot run tools and leaves an error notice',
+    !unknown.kinds().includes('runTool') && unknown.hist[1]?.err === true &&
+      /unreadable reply/.test(unknown.hist[1].content), J(unknown.hist));
+  const stopped = world({ replies: [{ text: '', calls: calls(1), outcome: 'stopped' }, { text: 'After.', outcome: 'answer' }] }); await stopped.go();
+  ok('a stopped reply cannot run a tool or start another request',
+    !stopped.kinds().includes('runTool') && !stopped.kinds().includes('exchange') &&
+      stopped.log.filter(e => e[0] === 'oneTurn').length === 1 && stopped.hist[1]?.err === true, J(stopped.hist));
+  const limitedWithCall = world({ replies: [{ text: 'Partial answer', calls: calls(1), outcome: 'output_limit' }] }); await limitedWithCall.go();
+  ok('an output-limited reply can keep its text without running its tool',
+    !limitedWithCall.kinds().includes('runTool') && !limitedWithCall.kinds().includes('exchange') &&
+      limitedWithCall.hist.length === 2 && limitedWithCall.hist[1]?.incomplete === true, J(limitedWithCall.hist));
 }
 
 head('4. a mock block opened while the reply was at the model');
@@ -215,7 +221,7 @@ head('6. six steps at most');
   ok('the sixth step\'s calls are still run and handed back', many.log.filter(e => e[0] === 'runTool').length === 6 && many.log.filter(e => e[0] === 'exchange').length === 6);
   ok('and a notice says the turn was stopped there, to be carried on', J(many.hist[many.hist.length - 1]) === J({ role: 'assistant', err: true, content: 'That needed more tool steps than one turn allows, so I stopped there. Ask again and I will carry on from where this left off.' }), J(many.hist[many.hist.length - 1]));
   ok('each step\'s words are kept', many.hist.filter(m => /^step /.test(m.content)).length === 6);
-  const six = world({ replies: [...Array.from({ length: 5 }, () => ({ text: '', calls: calls(1) })), { text: 'Finished on the sixth.', finishReason: 'STOP' }] });
+  const six = world({ replies: [...Array.from({ length: 5 }, () => ({ text: '', calls: calls(1) })), { text: 'Finished on the sixth.', outcome: 'answer' }] });
   await six.go();
   ok('a turn that finishes on its sixth step is not said to have been stopped', !six.hist.some(m => m.err), J(six.hist.slice(-1)));
 }
@@ -242,7 +248,7 @@ head('the page\'s streamReply() hands run() its own state and parts');
     Object.assign(ctx, {
       apexWire: h => { used.push('apexWire'); return h.slice(); },
       oneTurn: async (q, wire, extra, explainOnly) => { asked++; used.push('oneTurn:' + explainOnly); if (ctx.duringTurn && asked === 1) ctx.duringTurn();
-        return asked === 1 ? { text: '', calls: [{ id: 'c1', name: 'search_question_bank', input: {} }] } : { text: 'ok', calls: [], finishReason: 'STOP' }; },
+        return asked === 1 ? { text: '', outcome: 'tool_calls', calls: [{ id: 'c1', name: 'search_question_bank', input: {} }] } : { text: 'ok', calls: [], outcome: 'answer' }; },
       runTool: () => { used.push('runTool:first'); return { result: 'r'.repeat(9500), cite: [{ id: 'cited' }] }; },
       pushToolExchange: (w, t, r) => used.push('pushToolExchange:' + r[0].content.length),
       apexAway: () => { used.push('apexAway'); return false; }, saveJSON: (k, v) => saved.push([k, v]),

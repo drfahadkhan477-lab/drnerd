@@ -274,6 +274,27 @@ head('response parsing: when the page is told');
   ok('two readers do not share what they have read', (() => { const a = G.reader(), b = G.reader(); safely(() => a.push(ev([{ text: 'a' }]))); return a.text === 'a' && b.text === '' && b.raw.length === 0 && a.raw !== b.raw; })());
 }
 
+head('Gemini finish reasons become turn outcomes');
+{
+  const tool = {functionCall: {name: 'get_performance', args: {}}, thoughtSignature: 'SIGNED'};
+  const finish = (reason, parts = [tool]) => G.finish(read(ev(parts, {finishReason: reason})));
+  const accepted = finish('STOP');
+  ok('a normal Gemini tool step carries its call and original parts',
+    accepted.outcome === 'tool_calls' && accepted.calls[0]?.name === 'get_performance' && same(accepted.raw, [tool]));
+  ok('a normal answer and an older stream without a reason are compatible',
+    finish('STOP', [{text: 'done'}]).outcome === 'answer' && finish(undefined).outcome === 'tool_calls');
+  const limited = finish('MAX_TOKENS', [{text: 'partial'}, tool]);
+  ok('the output limit preserves partial text without emitting a call',
+    limited.outcome === 'output_limit' && limited.text === 'partial' && limited.calls.length === 0);
+  ok('other explicit stops suppress tool calls',
+    ['SAFETY', 'RECITATION', 'MALFORMED_FUNCTION_CALL', 'NEW_REASON'].every(reason => {
+      const step = finish(reason);
+      return step.outcome === 'stopped' && step.calls.length === 0;
+    }));
+  const blocked = read('data: {"promptFeedback":{"blockReason":"SAFETY"}}\n\n' + ev([tool], {finishReason: 'STOP'}));
+  ok('a prompt rejection is detected even before a candidate is issued',
+    G.finish(blocked).outcome === 'stopped' && G.finish(blocked).calls.length === 0);
+}
 head('response parsing: the calls among the parts');
 {
   const raw = [{ text: 'a' }, { functionCall: { name: 'search', args: { q: 'x' } }, thoughtSignature: 'S' }, { text: 'b' }, { functionCall: { name: 'remember' } }];
@@ -329,8 +350,8 @@ head('the page\'s functions are the calls into this');
   ok('pushToolExchange() is the module\'s', n('function pushToolExchange(wire,turn,results){ ApexWire.gemini.exchange(wire,turn,results); }') === 1 && n('function pushToolExchange(') === 1);
   ok('a turn\'s contents, its body, its stream and its calls are the module\'s',
      n('const contents=ApexWire.gemini.contents(Vision.withImages(') === 1 && n('const requestBody=ApexWire.gemini.request(') === 1 && n('explainOnly?null:TOOLS, contents, 2000);') === 1
-     && n('const stream=ApexWire.gemini.reader({') === 1 && n('stream.push(dec.decode(value,{stream:true}));') === 1 && n('const calls=ApexWire.gemini.calls(raw);') === 1,
-     [n('const contents=ApexWire.gemini.contents(Vision.withImages('), n('const requestBody=ApexWire.gemini.request('), n('explainOnly?null:TOOLS, contents, 2000);'), n('const stream=ApexWire.gemini.reader({'), n('stream.push(dec.decode(value,{stream:true}));'), n('const calls=ApexWire.gemini.calls(raw);')].join(' '));
+     && n('const stream=ApexWire.gemini.reader({') === 1 && n('stream.push(dec.decode(value,{stream:true}));') === 1 && n('const turn=ApexWire.gemini.finish(stream), text=turn.text;') === 1,
+     [n('const contents=ApexWire.gemini.contents(Vision.withImages('), n('const requestBody=ApexWire.gemini.request('), n('explainOnly?null:TOOLS, contents, 2000);'), n('const stream=ApexWire.gemini.reader({'), n('stream.push(dec.decode(value,{stream:true}));'), n('const turn=ApexWire.gemini.finish(stream), text=turn.text;')].join(' '));
   ok('the panel is told of words and of a call by the page\'s own three functions', n("speaking(){ apexSetState('speaking'); },") === 1 && n('words(){ apexPulse(); painter.schedule(); },') === 1 && n("tool(){ apexSetState('tool'); }});") === 1);
   ok('the one-message requests are built and read by the module', n("body:ApexWire.gemini.plain('hi',1)});") === 1 && n('body:ApexWire.gemini.plain(prompt,maxTokens)});') === 1 && n('return ApexWire.gemini.text(j);') === 1);
   ok('cleanKey() and geminiDefaultModel() are the module\'s', n('function cleanKey(v){ return ApexWire.key(v); }') === 1 && n('function cleanKey(') === 1
