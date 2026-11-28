@@ -56,7 +56,7 @@ html[data-theme="dark"][data-palette="contrast"]{
   --hero-accent:#7DD3FC;
 }
 
-.icon-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff;
+.icon-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:var(--ink-on-dark);
   width:36px;height:36px;border-radius:10px;font-size:16px;cursor:pointer;display:flex;
   align-items:center;justify-content:center;transition:background .18s var(--ease)}
 .icon-btn:active{background:rgba(255,255,255,.26)}

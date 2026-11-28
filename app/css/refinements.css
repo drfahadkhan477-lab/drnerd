@@ -49,9 +49,9 @@ html[data-theme="dark"] .reveal-icon{background:rgba(255,255,255,.08)}
 .dist-bar{border-radius:7px;position:relative;overflow:hidden;
   background-image:linear-gradient(180deg,rgba(255,255,255,.16),transparent 60%)}
 .dist-row.correct-row .dist-bar{background-color:var(--green);
-  background-image:linear-gradient(90deg,var(--green),#5EEAD4),linear-gradient(180deg,rgba(255,255,255,.22),transparent 55%)}
+  background-image:linear-gradient(90deg,var(--green),var(--dist-correct-highlight)),linear-gradient(180deg,rgba(255,255,255,.22),transparent 55%)}
 .dist-row.wrong-row .dist-bar{background-color:var(--red);
-  background-image:linear-gradient(90deg,var(--red),#FCA5A5),linear-gradient(180deg,rgba(255,255,255,.18),transparent 55%)}
+  background-image:linear-gradient(90deg,var(--red),var(--dist-wrong-highlight)),linear-gradient(180deg,rgba(255,255,255,.18),transparent 55%)}
 .dist-row{animation:slideL .34s var(--glide) both}
 .dist-row:nth-child(2){animation-delay:.03s}.dist-row:nth-child(3){animation-delay:.06s}
 .dist-row:nth-child(4){animation-delay:.09s}.dist-row:nth-child(5){animation-delay:.12s}
@@ -63,7 +63,7 @@ html[data-theme="dark"] .reveal-icon{background:rgba(255,255,255,.08)}
 .icon-lg{width:22px;height:22px}
 .icon-xl{width:28px;height:28px;stroke-width:1.6}
 .icon-sm{width:15px;height:15px;stroke-width:2.1}
-.nav-logo .icon{width:20px;height:20px;color:#fff}
+.nav-logo .icon{width:20px;height:20px;color:var(--ink-on-dark)}
 .icon-btn .icon{width:17px;height:17px}
 .story-ico .icon{width:22px;height:22px}
 .ct-ico .icon{width:22px;height:22px}
@@ -142,17 +142,17 @@ html[data-theme="dark"]{
 
 /* progress bar: gradient fill instead of a flat tint */
 .prog-track{background:var(--border2);border-radius:99px;overflow:hidden}
-.prog-fill{background:linear-gradient(90deg,var(--teal),#38BDF8);box-shadow:0 0 10px rgba(45,212,191,.35)}
+.prog-fill{background:linear-gradient(90deg,var(--teal),var(--progress-highlight));box-shadow:0 0 10px rgba(45,212,191,.35)}
 
 /* stem card: a touch more presence */
 .q-card{box-shadow:var(--e2)}
 
 /* dist bars in the reveal card: smoother, slightly glossy */
-.dist-bar{background:linear-gradient(90deg,var(--teal),color-mix(in srgb, var(--teal) 70%, #38BDF8))}
+.dist-bar{background:linear-gradient(90deg,var(--teal),color-mix(in srgb, var(--teal) 70%, var(--progress-highlight)))}
 @supports not (color:color-mix(in srgb,red,blue)){.dist-bar{background:var(--teal)}}
-.correct-row .dist-bar{background:linear-gradient(90deg,var(--green),color-mix(in srgb, var(--green) 70%, #6EE7B7))}
+.correct-row .dist-bar{background:linear-gradient(90deg,var(--green),color-mix(in srgb, var(--green) 70%, var(--dist-correct-tint)))}
 @supports not (color:color-mix(in srgb,red,blue)){.correct-row .dist-bar{background:var(--green)}}
-.wrong-row .dist-bar{background:linear-gradient(90deg,var(--red),color-mix(in srgb, var(--red) 70%, #FCA5A5))}
+.wrong-row .dist-bar{background:linear-gradient(90deg,var(--red),color-mix(in srgb, var(--red) 70%, var(--dist-wrong-highlight)))}
 @supports not (color:color-mix(in srgb,red,blue)){.wrong-row .dist-bar{background:var(--red)}}
 
 /* ═══════ v12 — screen transitions (View Transitions API, Safari 18+) ═══════

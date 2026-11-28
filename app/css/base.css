@@ -61,6 +61,9 @@
      theme until a theme sets its own. */
   --rate-again:#EF4444;--rate-hard:#F59E0B;--rate-good:#10B981;--rate-easy:#0891B2;
   --ink-on-dark:#fff;
+  /* Progress and answer-distribution gradients. */
+  --progress-highlight:#38BDF8;
+  --dist-correct-highlight:#5EEAD4;--dist-correct-tint:#6EE7B7;--dist-wrong-highlight:#FCA5A5;
   /* Study controls and the Voice card and dock. */
   --run-icon-shade:#000;
   --voice-signal:#5EEAD4;--voice-action-ink:#0B1B33;--voice-action-end:#38BDF8;

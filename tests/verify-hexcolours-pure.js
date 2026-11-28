@@ -103,8 +103,6 @@ const KNOWN = {
   'app/css/gnav.css': 55,
   'app/css/home.css': 27,
   'app/css/nav.css': 15,
-  'app/css/refinements.css': 7,
-  'app/css/themes.css': 1,
   'app/systole.html': 40,
   'src/app/home.js': 1,
   'src/app/study.js': 1,
