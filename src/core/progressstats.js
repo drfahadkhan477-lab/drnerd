@@ -11,7 +11,8 @@
                                  an untouched one 0; a chapter with no questions 0
      retention(srs, today)       the mean chance of recall over every card FSRS has scheduled, as a whole percent;
                                  null where none has been
-     forecast(srs, today)        the cards due on each of the next seven days, today first: [{ d, n }]
+     forecast(pool, srs, today, examDate)
+                                 the current bank's cards due on each of the next seven days, overdue in Today: [{ d, n }]
      started(pool, srs, practice)
                                  how many of the bank's questions have a card or a practice record; history from
                                  another bank is not counted, and not deleted
@@ -71,14 +72,15 @@ function retention(srs, today){
 }
 /* how many cards come due on each of the next 7 days — so exam week doesn't
    ambush you with a queue you never saw coming. */
-function forecast(srs, today, examDate){
+function forecast(pool, srs, today, examDate){
   const exam=root.FSRS.examWindow(today,examDate);
-  const out=[];
-  for(let i=0;i<7;i++){
-    const d=day(today,i);
-    let n=0;
-    for(const id in srs){ if(root.FSRS.scheduledDue(srs[id],exam)===d) n++; }
-    out.push({d,n});
+  const out=Array.from({length:7},(_,i)=>({d:day(today,i),n:0}));
+  const byDay=new Map(out.map(bucket=>[bucket.d,bucket]));
+  for(const q of pool){
+    const due=root.FSRS.scheduledDue(srs[q.id],exam);
+    if(due===null) continue;
+    const bucket=byDay.get(due<today?today:due);
+    if(bucket) bucket.n++;
   }
   return out;
 }
