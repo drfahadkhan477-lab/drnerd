@@ -9,8 +9,7 @@
                                  recalling the card today; a card from before FSRS counts its reviews (a third each,
                                  at most 1), a question only practised its right answers (0.22 each, at most 0.45),
                                  an untouched one 0; a chapter with no questions 0
-     retention(srs, today)       the mean chance of recall over every card FSRS has scheduled, as a whole percent;
-                                 null where none has been
+     retention(pool, srs, today)  the mean recall of scheduled cards in this bank as a whole percent, and their count
      forecast(pool, srs, today, examDate)
                                  the current bank's cards due on each of the next seven days, overdue in Today: [{ d, n }]
      started(pool, srs, practice)
@@ -58,17 +57,15 @@ function mastery(pool, srs, practice, ch, today){
   }
   return score/qs.length;
 }
-/* average predicted retention across every card FSRS has actually scheduled —
-   the single number the Progress screen leads with. */
-function retention(srs, today){
-  const t=today;
+/* Predicted retention and its sample use the same cards in the current bank. */
+function retention(pool, srs, today){
   let sum=0,n=0;
-  for(const id in srs){
-    const c=srs[id];
+  for(const q of pool){
+    const c=srs[q.id];
     if(!c||c.stability===undefined) continue;
-    sum+=root.FSRS.retrievability(c.stability, root.FSRS.daysBetween(c.last||t,t)); n++;
+    sum+=root.FSRS.retrievability(c.stability, root.FSRS.daysBetween(c.last||today,today)); n++;
   }
-  return n?Math.round(sum/n*100):null;
+  return {percent:n?Math.round(sum/n*100):null,count:n};
 }
 /* how many cards come due on each of the next 7 days — so exam week doesn't
    ambush you with a queue you never saw coming. */

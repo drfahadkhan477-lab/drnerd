@@ -63,13 +63,13 @@ const COLORS = { 'Alpha beta': '#112233', 'Say "x"': '#445566' };
 const MAST = { 'Alpha beta': 0.666, 'Say "x"': 0, Plain: 1 };
 const kitOf = over => Object.assign({
   Calib: calibOf(), certainWrongQs: () => [{ id: 'cw1' }, { id: 'cw2' }], MockExam: { fmtClock: (ms, dir) => 'CLK(' + ms + (dir ? ',' + dir : '') + ')' }, TOTAL_Q: 50, CH_SHORT: { 'Alpha beta': 'Al<b>' }, pendingBackupSave: null,
-  last30: () => DAYS, forecast7: () => FC, avgRetention: () => 90, startedCount: () => 12, dueQuestions: () => ['a', 'b', 'c'], masteryFor: ch => MAST[ch],
+  last30: () => DAYS, forecast7: () => FC, retentionSummary: () => ({ percent: 90, count: 2 }), startedCount: () => 12, dueQuestions: () => ['a', 'b', 'c'], masteryFor: ch => MAST[ch],
   storageOK: () => true, storageLine: () => 'STORAGE', safariTabStorage: () => false, offlineCapable: () => false,
   chIcon: ch => '[ch ' + ch + ']', e: s => 'E(' + s + ')', icon: (name, cls) => '[icon ' + name + (cls ? ' ' + cls : '') + ']',
 }, over);
 /* The record of every day, which is more than the thirty shown: 200 answered and 50 right, 180 of them long ago. */
 const DAILY = { old1: { a: 100, c: 10 }, old2: { a: 80, c: 30 }, D29: { a: 20, c: 10 } };
-const state = over => Object.assign({ daily: DAILY, reviewStreak: 12, srs: { a: { stability: 3 }, b: { stability: 9 }, c: { reps: 2 } }, mocks: [] }, over);
+const state = over => Object.assign({ daily: DAILY, reviewStreak: 12, mocks: [] }, over);
 const LOG9 = Array.from({ length: 9 }, (_, k) => ({ q: 'q' + k }));
 const draw = (sOver, kOver, log, chapters, colors) => run(() => M.screenHtml(state(sOver), log || LOG9, chapters || CH, colors || COLORS, kitOf(kOver)));
 
@@ -101,7 +101,7 @@ head('the panels, in their order');
   const at = ['<div class="stat-grid">', 'Predicted retention', 'Calibration ·', 'id="mockPanel"', 'Last 30 days', 'Chapter mastery ·', 'Your data'].map(t => html.indexOf(t));
   ok('the tiles, retention, calibration, the mock blocks, thirty days, mastery, the data', at.every((x, i) => x > 0 && (i === 0 || x > at[i - 1])), at.join(' '));
   ok('each panel is this history\'s: the cards, the log and the blocks the screen was given', html.includes('across 2 scheduled cards.') && html.includes('Calibration · 7 rated') && html.includes('Mock exam blocks · 2</div>') && times(html, 'class="mk-bar') === 2, times(html, 'class="mk-bar') + ' bars');
-  const bare = draw({ srs: {} }, { avgRetention: () => null, Calib: calibOf({ rated: 0 }, { n: 0 }, { tagged: 0 }) });
+  const bare = draw({}, { retentionSummary: () => ({ percent: null, count: 0 }), Calib: calibOf({ rated: 0 }, { n: 0 }, { tagged: 0 }) });
   ok('with no card scheduled, nothing rated and no block handed in, those three are not drawn, and the rest is', !bare.includes('Predicted retention') && !bare.includes('Calibration') && !bare.includes('mockPanel') && bare.includes('Last 30 days') && bare.includes('Your data'));
 }
 
@@ -152,13 +152,13 @@ head('the reader\'s data');
 
 head('predicted retention');
 {
-  const R = (sOver, kOver) => run(() => M.retentionHtml(state(sOver), kitOf(kOver)));
+  const R = kOver => run(() => M.retentionHtml(kitOf(kOver)));
   const html = R();
-  ok('nothing before a card is scheduled', R({}, { avgRetention: () => null }) === '');
-  const col = r => g1(R({}, { avgRetention: () => r }), /<div class="retention-num" style="color:([^"]*)">/) + ' ' + g1(R({}, { avgRetention: () => r }), /<div class="retention-num"[^>]*>([^<]*)</);
+  ok('nothing before a card is scheduled', R({ retentionSummary: () => ({ percent: null, count: 0 }) }) === '');
+  const col = r => g1(R({ retentionSummary: () => ({ percent: r, count: 2 }) }), /<div class="retention-num" style="color:([^"]*)">/) + ' ' + g1(R({ retentionSummary: () => ({ percent: r, count: 2 }) }), /<div class="retention-num"[^>]*>([^<]*)</);
   ok('the figure, green from 85, amber from 65, red below', J([90, 85, 84, 65, 64, 0].map(col)) === J(['var(--green-ink) 90%', 'var(--green-ink) 85%', 'var(--amber-ink) 84%', 'var(--amber-ink) 65%', 'var(--red-ink) 64%', 'var(--red-ink) 0%']), J([90, 85, 84, 65, 64, 0].map(col)));
-  ok('across the cards the scheduler has scheduled, not every card the state holds', html.includes('across 2 scheduled cards.') && R({ srs: { a: { stability: 3 } } }).includes('across 1 scheduled card.'), g1(html, /across ([^.]*)\./));
-  ok('the "s" follows every card the state holds, scheduled or not, as written: one scheduled of two reads "cards"', R({ srs: { a: { stability: 3 }, c: { reps: 2 } } }).includes('across 1 scheduled cards.'), g1(R({ srs: { a: { stability: 3 }, c: { reps: 2 } } }), /across ([^.]*)\./));
+  ok('the caption uses the count in the retention summary', html.includes('across 2 scheduled cards.'), g1(html, /across ([^.]*)\./));
+  ok('one scheduled card uses the singular', R({ retentionSummary: () => ({ percent: 90, count: 1 }) }).includes('across 1 scheduled card.'));
   const bars = [...html.matchAll(/<div class="fc-bar-wrap" title="([^"]*)">\s*<div class="fc-bar" style="height:(\d+)px"><\/div>\s*<span class="fc-n">(\d+)<\/span><span class="fc-dow">([^<]*)<\/span>/g)].map(m => m.slice(1));
   ok('a bar for each of the next seven days, saying the day and how many come due', J(bars.map(b => [b[0], b[2]])) === J(FC.map(d => ['E(' + d.d + '): ' + d.n + ' due', String(d.n)])), J(bars.map(b => b[0])));
   ok('as high as the day against the busiest, and never nothing: 4 for none, 32 for the busiest, 18 for half', J(bars.map(b => +b[1])) === J([4, 18, 32, 6, 4, 10, 8]), J(bars.map(b => +b[1])));
@@ -166,7 +166,7 @@ head('predicted retention');
   const letters = WEEK.map(d => new Date(d + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short' })[0]);
   ok('the first is "today", the others the first letter of their weekday, through e() (the platform gives the seven more than one letter, each a single one)',
      new Set(letters).size > 1 && letters.every(l => typeof l === 'string' && l.length === 1) && J(bars.map(b => b[3])) === J(['today'].concat(letters.slice(1).map(l => 'E(' + l + ')'))), letters.join('') + ' · ' + J(bars.map(b => b[3])));
-  const quiet = [...R({}, { forecast7: () => FC.map(d => ({ d: d.d, n: 0 })) }).matchAll(/style="height:(\d+)px"/g)].map(m => +m[1]);
+  const quiet = [...R({ forecast7: () => FC.map(d => ({ d: d.d, n: 0 })) }).matchAll(/style="height:(\d+)px"/g)].map(m => +m[1]);
   ok('with nothing due all week every bar is the least', J(quiet) === J([4, 4, 4, 4, 4, 4, 4]), J(quiet));
 }
 
@@ -248,12 +248,12 @@ const KIT_READS = new Set(), S_READS = new Set();
   });
   const none = () => new Set();
   const MOCKS = () => [{ ts: 9, n: 20, correct: 10, ms: 600000 }, { ts: 5, n: 20, correct: 15, ms: 600000, limit: 1800000 }];
-  const visits = [{}, { mocks: watched(MOCKS(), none(), 'mocks'), srs: watched({ a: { stability: 3 }, c: { reps: 2 } }, none(), 'srs'), daily: watched(Object.assign({}, DAILY), none(), 'daily') }];
+  const visits = [{}, { mocks: watched(MOCKS(), none(), 'mocks'), daily: watched(Object.assign({}, DAILY), none(), 'daily') }];
   const outs = visits.map(v => run(() => M.screenHtml(watched(state(Object.assign({ screen: 'stats', missed: {}, lastBackup: 5 }, v)), S_READS, 'S'), watched(LOG9.slice(), none(), 'LOG'), watched(CH.slice(), none(), 'CHAPTERS'), watched(Object.assign({}, COLORS), none(), 'CH_COLORS'),
     watched(kitOf({ offlineCapable: () => true, safariTabStorage: () => true, pendingBackupSave: watched({ at: 1, reviews: 2 }, none(), 'pendingBackupSave'), CH_SHORT: watched({ 'Alpha beta': 'Al' }, none(), 'CH_SHORT') }), KIT_READS, 'kit'))));
   const names = s => [...s].sort().join(' ');
-  ok('of the state it reads the days, the streak, the cards and the blocks, and nothing else', !outs.some(o => o.startsWith('THREW')) && names(S_READS) === 'daily mocks reviewStreak srs', names(S_READS) + ' · ' + outs.map(o => o.slice(0, 30)).join(' | '));
-  ok('of the kit, nineteen names', names(KIT_READS) === 'CH_SHORT Calib MockExam TOTAL_Q avgRetention certainWrongQs chIcon dueQuestions e forecast7 icon last30 masteryFor offlineCapable pendingBackupSave safariTabStorage startedCount storageLine storageOK', names(KIT_READS));
+  ok('of the state it reads the days, the streak and the blocks, and nothing else', !outs.some(o => o.startsWith('THREW')) && names(S_READS) === 'daily mocks reviewStreak', names(S_READS) + ' · ' + outs.map(o => o.slice(0, 30)).join(' | '));
+  ok('of the kit, nineteen names', names(KIT_READS) === 'CH_SHORT Calib MockExam TOTAL_Q certainWrongQs chIcon dueQuestions e forecast7 icon last30 masteryFor offlineCapable pendingBackupSave retentionSummary safariTabStorage startedCount storageLine storageOK', names(KIT_READS));
   ok('it sets, deletes and defines nothing on the state, the days, the cards, the blocks, the log, the chapters or the kit', wrote.length === 0, wrote.join(', ') || 'nothing');
   const deep = o => { if (o && typeof o === 'object') { Object.values(o).forEach(deep); Object.freeze(o); } return o; };
   const frozen = run(() => M.screenHtml(deep(state({ mocks: MOCKS() })), deep(LOG9.slice()), deep(CH.slice()), deep(Object.assign({}, COLORS)), deep(kitOf({ last30: () => deep(DAYS.map(d => Object.assign({}, d))), forecast7: () => deep(FC.map(d => Object.assign({}, d))), Calib: { MIN_SAMPLES: 5, calibration: () => deep(JSON.parse(J(CAL))), speed: () => deep(Object.assign({}, SP)), reasons: () => deep(JSON.parse(J(RS))), brierTrend: () => deep(JSON.parse(J(TR))) }, certainWrongQs: () => deep([{ id: 'cw1' }, { id: 'cw2' }]) }))));
@@ -266,7 +266,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const page = blankComments(raw);
   const count = text => page.split(text).length - 1;
   const SLOT = '@@SLOT[src:src/app/stats.js]@@';
-  const CALL = '  return StatsScreen.screenHtml(S,LOG,CHAPTERS,CH_COLORS,{Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,avgRetention,\n    certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon});\n}';
+  const CALL = '  return StatsScreen.screenHtml(S,LOG,CHAPTERS,CH_COLORS,{Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,\n    certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon});\n}';
   const SURVEY = "  if(typeof offlineCapable==='function'&&offlineCapable()&&!offlineJob.busy){\n    setTimeout(function(){ offlineSurvey(); },0);\n  }\n";
   const fn = (() => { const a = page.indexOf('function buildStats(){'); return a < 0 ? '' : page.slice(a, page.indexOf('\n}', a) + 2); })();
   /* The comment in it is blanked to empty lines; with those dropped, the function is these lines and nothing else. */
@@ -276,7 +276,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('the kit is the nineteen names the module was seen to ask for, each the page\'s own under its own name', KIT_READS.size === 19 && handed.split(',').sort().join(' ') === [...KIT_READS].sort().join(' '), handed);
   const GONE = ['calibPanel', 'retentionTile', 'mockPanel', 'pct', 'secs'];
   ok('calibPanel(), retentionTile(), mockPanel(), pct() and secs() are no longer the page\'s, and nothing in it calls them', GONE.every(n => count('function ' + n + '(') === 0 && !new RegExp('[^.\\w$]' + n + '\\(').test(page)), GONE.map(n => n + ':' + count('function ' + n + '(') + '/' + new RegExp('[^.\\w$]' + n + '\\(').test(page)).join(' '));
-  const KEPT = ['certainWrongQs', 'last30', 'forecast7', 'avgRetention', 'startedCount', 'dueQuestions', 'masteryFor', 'storageOK', 'storageLine', 'safariTabStorage', 'offlineCapable', 'chIcon'];
+  const KEPT = ['certainWrongQs', 'last30', 'forecast7', 'retentionSummary', 'startedCount', 'dueQuestions', 'masteryFor', 'storageOK', 'storageLine', 'safariTabStorage', 'offlineCapable', 'chIcon'];
   ok('the twelve functions it is handed are each still the page\'s, once', KEPT.every(n => count('function ' + n + '(') === 1), KEPT.map(n => n + ':' + count('function ' + n + '(')).join(' '));
   const WORDS = ['Your Progress', 'Predicted retention', 'Calibration ·', 'Certain, and wrong', 'Mock exam blocks ·', 'Chapter mastery ·', 'reviews logged', 'Last 30 days', 'day streak'];
   ok('and the screen\'s own words are no longer in the page', WORDS.every(t => count(t) === 0), WORDS.map(t => count(t)).join(' '));
@@ -308,7 +308,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = ['calib', 'fsrs', 'reviewqueue', 'mockexam', 'progressstats'].map(m => read('src/core/' + m + '.js')).concat([whole('function icon(name, cls){', '\n}'), whole('function certainWrongQs(){', '\n'), whole('const ESC={', '\n'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
     whole('function isoLocal(d){', '\n'), whole('function todayISO(){', '\n'), whole('function addDays(iso,n){', '\n'), whole('function dueQuestions(){', '\n'), whole('let pendingBackupSave=null;', '\n'),
-    whole('function safariTabStorage(){', '\n}'), whole('function storageLine(){', '\n}'), whole('function storageOK(){', '\n}'), whole('function masteryFor(ch){', '\n'), whole('function avgRetention(){', '\n'),
+    whole('function safariTabStorage(){', '\n}'), whole('function storageLine(){', '\n}'), whole('function storageOK(){', '\n}'), whole('function masteryFor(ch){', '\n'), whole('function retentionSummary(){', '\n'),
     whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n}'), read('src/app/stats.js'), whole('function buildStats(){', '\n}')]).join('\n');
   const NOW = new Date(2026, 10, 16, 9, 0).getTime();
   class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
@@ -320,7 +320,7 @@ head('the page hands the module what it has, and keeps what the markup names');
     /* Of the fourteen answered Certain and wrong, two are questions the bank has, and one of those is marked bad. */
     QBYID: { x3: { id: 'x3', ch: 'Rhythm' }, x5: { id: 'x5', ch: 'Rhythm', bad: true } },
     LOG: Array.from({ length: 28 }, (_, k) => ({ m: 'practice', q: 'x' + k, ok: k < 14 ? 0 : 1, cf: 3, ms: k < 14 ? 5000 : 4000, why: k < 14 ? 'misread' : null })),
-    S: { srs: { v1: { stability: 1e9, difficulty: 5, last: '2026-11-16', due: '2026-11-16', reps: 3, lapses: 0 }, r2: { reps: 1, due: '2026-11-20' } }, practice: { r1: { c: 2, a: 2 } }, daily: { '2026-11-16': { a: 10, c: 7 }, '2026-10-01': { a: 10, c: 3 } }, reviewStreak: 4,
+    S: { srs: { v1: { stability: 1e9, difficulty: 5, last: '2026-11-16', due: '2026-11-16', reps: 3, lapses: 0 }, r2: { reps: 1, due: '2026-11-20' }, other: { stability: 1, last: '2026-01-01' } }, practice: { r1: { c: 2, a: 2 } }, daily: { '2026-11-16': { a: 10, c: 7 }, '2026-10-01': { a: 10, c: 3 } }, reviewStreak: 4,
       lastBackup: NOW - 3 * 86400000, mocks: [{ ts: NOW, n: 20, correct: 15, ms: 1200000, limit: 1800000 }] } };
   ctx.window = ctx; vm.createContext(ctx);
   const ask = code => { try { return vm.runInContext(code, ctx); } catch (err) { return 'THREW ' + err.message; } };
@@ -335,7 +335,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('and outside a split build there is no card and no survey', !String(ask('buildStats()')).includes('offlineCard') && timers.length === 1 && (ask('SPLIT_BUILD=true'), String(ask('buildStats()')).includes('id="offlineCard"')) && timers.length === 2, timers.length + ' timers');
   const cellDays = [...html.matchAll(/<div class="heat-cell l\d" title="(\d{4}-\d\d-\d\d): /g)].map(m => m[1]);
   ok('thirty cells, from twenty-nine days back to today, which is the last; the day six weeks back is not among them', cellDays.length === 30 && cellDays[0] === '2026-10-18' && cellDays[29] === '2026-11-16' && /title="2026-11-16: 10 answered, 7 correct"><\/div><\/div>/.test(html) && !html.includes('2026-10-01'), cellDays.length + ' cells, ' + cellDays[0] + ' … ' + cellDays[29]);
-  ok('the real scheduler: the one scheduled card is certain to be recalled, so 100%, in green, the card from before it left out; one due today, one in four days', /<div class="retention-num" style="color:var\(--green-ink\)">100%<\/div>/.test(html) && html.includes('across 1 scheduled card') && /title="2026-11-16: 1 due">\s*<div class="fc-bar" style="height:32px">/.test(html) && html.includes('title="2026-11-20: 1 due"') && html.includes('title="2026-11-17: 0 due"'), g1(html, /<div class="retention-num"[^>]*>([^<]*)</));
+  ok('the real scheduler: the one scheduled card is certain to be recalled, so 100%, in green, the legacy and other-bank cards left out; one due today, one in four days', /<div class="retention-num" style="color:var\(--green-ink\)">100%<\/div>/.test(html) && html.includes('across 1 scheduled card.') && /title="2026-11-16: 1 due">\s*<div class="fc-bar" style="height:32px">/.test(html) && html.includes('title="2026-11-20: 1 due"') && html.includes('title="2026-11-17: 0 due"'), g1(html, /<div class="retention-num"[^>]*>([^<]*)</));
   ok('the real Calib over the log: twenty-eight rated, and "Certain" wrong half the time', html.includes('Calibration · 28 rated') && html.includes('Certain, and wrong: <b>50%</b>'), g1(html, /Certain, and wrong: <b>([^<]*)</));
   ok('the real Calib\'s queue through the page\'s certainWrongQs(): of fourteen answered Certain and wrong, the one the bank has and has not marked bad', html.includes('data-action="startCertainWrong">Practise the one answered Certain and wrong</button>'), g1(html, /data-action="startCertainWrong">([^<]*)</));
   ok('the real Calib\'s weeks: the log has no times, so no week is scored yet, and the panel says what will show them', html.includes('Calibration by week</div><div class="cb-thin">A score a week shows here once two weeks each have 12 rated answers.</div>'));

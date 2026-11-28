@@ -1786,7 +1786,8 @@ function storageOK(){
 /* The numbers the Progress, Study and Brain screens lead with: src/core/progressstats.js, handed the bank, the record
    and today. */
 function masteryFor(ch){ return ProgressStats.mastery(POOL,S.srs,S.practice,ch,todayISO()); }
-function avgRetention(){ return ProgressStats.retention(S.srs,todayISO()); }
+function retentionSummary(){ return ProgressStats.retention(POOL,S.srs,todayISO()); }
+function avgRetention(){ return retentionSummary().percent; }
 function forecast7(){ return ProgressStats.forecast(POOL,S.srs,todayISO(),S.examDate); }
 function startedCount(){ return ProgressStats.started(POOL,S.srs,S.practice); }
 function last30(){ return ProgressStats.last30(S.daily,todayISO()); }
@@ -1801,7 +1802,7 @@ function buildStats(){
   if(typeof offlineCapable==='function'&&offlineCapable()&&!offlineJob.busy){
     setTimeout(function(){ offlineSurvey(); },0);
   }
-  return StatsScreen.screenHtml(S,LOG,CHAPTERS,CH_COLORS,{Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,avgRetention,
+  return StatsScreen.screenHtml(S,LOG,CHAPTERS,CH_COLORS,{Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,
     certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon});
 }
 /* The text colour for a semantic fill: var(--green) fills a bar or a ring, var(--green-ink) writes its figure, a step of
