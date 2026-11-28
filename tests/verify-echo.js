@@ -131,6 +131,7 @@ try {
        src/core/actions.js, filled into its slot, and ACTIONS as the page writes it, installed on the document. */
     actions: cut('app/systole.html', '@@SLOT[src:src/core/actions.js]@@', 'Actions.install(document,ACTIONS);', { inclusive: true }),
     css: cutStylesheet('.echo-studio{', '.ns-screen{'),
+    palette: cut('app/css/base.css', ':root{\n  /* Core palette */', '  /* Type —') + '}',
   };
 } catch (e) { cutError = e.message; }
 
@@ -144,7 +145,7 @@ if (!pieces) { console.log(`\n${passed} passed, ${failed} failed`); process.exit
 fs.writeFileSync(OUT, SCAFFOLD
   .replace('/* ══════════════ Durable memory — see src/core/memory.js ══════════════ */', m => pieces.glue + '\n' + pieces.actions + '\n' + m)
   .replace('      <div class="theme-wrap">', m => pieces.door + m)
-  .replace('.nav{color:#fff;height:var(--navh);display:flex;align-items:center;', m => pieces.css + m), 'utf8');
+  .replace('.nav{color:#fff;height:var(--navh);display:flex;align-items:center;', m => pieces.palette + '\n' + pieces.css + m), 'utf8');
 
 /* The panel is repainted by innerHTML, so node identity is the whole question
    in the caret section. A dataset marker survives a repaint that leaves the
