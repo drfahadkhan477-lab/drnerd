@@ -71,6 +71,12 @@
   /* Figure viewer and diagnostics. Figure paper stays white in every theme. */
   --figure-viewer-bg:#060E1C;--figure-paper:#fff;
   --self-test-bg:#0F1B2E;--self-test-pass-ink:#5EEAD4;--self-test-fail-ink:#FDA4AF;
+  /* Navigation focus, the Apex button ring, and branded header icons. */
+  --nav-focus-ring:#38BDF8;
+  --apex-orb-ring:conic-gradient(from 210deg,#38BDF8,#A78BFA,#F472B6,#FBBF24,#5EEAD4,#38BDF8);
+  --header-icon-accent:#7DD3FC;--header-icon-knob:#0F1A33;
+  --settings-mark-ink:#E0F2FE;--settings-mark-knob:#0B3B5A;
+  --settings-mark-bg:linear-gradient(145deg,#0E7490,#1E3A8A);
   --purple:#7C3AED;
   /* Type — a minor third (1.2) from a 16px body. Named by role rather than by
      size, because a role survives a change of ratio and "--t-14" does not. */
