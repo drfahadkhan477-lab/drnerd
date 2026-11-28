@@ -106,7 +106,6 @@ const KNOWN = {
   'app/css/home.css': 27,
   'app/css/nav.css': 15,
   'app/css/refinements.css': 7,
-  'app/css/study.css': 18,
   'app/css/themes.css': 1,
   'app/systole.html': 40,
   'src/app/home.js': 1,
