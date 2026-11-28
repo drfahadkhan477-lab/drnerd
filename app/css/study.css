@@ -82,7 +82,7 @@ html[data-theme="dark"] .plan-card>.fc-glow{opacity:.45}
 @supports not (color:color-mix(in srgb,red,blue)){.run-card .run-btn{background:var(--card)}}
 @media(hover:hover){.run-card .run-btn:hover{transform:translateX(2px);border-color:var(--ch);box-shadow:0 8px 20px color-mix(in srgb,var(--ch) 18%,transparent)}@supports not (color:color-mix(in srgb,red,blue)){.run-card .run-btn:hover{box-shadow:0 8px 20px rgba(0,0,0,.12)}}}
 .run-card .run-btn:active{transform:scale(.985)}
-.run-ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--study-on-dark);
+.run-ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--ink-on-dark);
   background:linear-gradient(140deg,var(--ch),color-mix(in srgb,var(--ch) 65%,var(--run-icon-shade)));box-shadow:0 4px 12px color-mix(in srgb,var(--ch) 35%,transparent)}
 @supports not (color:color-mix(in srgb,red,blue)){.run-ico{background:var(--ch);box-shadow:none}}
 .run-ico .icon{width:20px;height:20px;stroke-width:2}
@@ -95,14 +95,14 @@ html[data-theme="dark"] .plan-card>.fc-glow{opacity:.45}
 .run-card .run-n{color:var(--muted);white-space:nowrap;font-size:var(--t-tiny);font-weight:700}
 
 /* voice: a breathing microphone, a moving wave, and the commands as keys */
-.voice-card{background:linear-gradient(140deg,var(--hero-a),var(--hero-b));border-color:rgba(255,255,255,.1);color:var(--study-on-dark)}
-.voice-card .fc-title{color:var(--study-on-dark)}
+.voice-card{background:linear-gradient(140deg,var(--hero-a),var(--hero-b));border-color:rgba(255,255,255,.1);color:var(--ink-on-dark)}
+.voice-card .fc-title{color:var(--ink-on-dark)}
 /* the glass sheen every card wears washes a dark card grey at the top; on this one it is a faint highlight */
 html:not([data-palette="contrast"]) .feed-card.voice-card::after{opacity:.18}
 .voice-card .fc-sub{color:rgba(255,255,255,.66)}
 .voice-card .fc-badge{color:rgba(255,255,255,.78);border-color:rgba(255,255,255,.24)}
 .voice-hero{display:flex;align-items:center;gap:14px}
-.voice-orb{position:relative;flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:var(--study-on-dark);
+.voice-orb{position:relative;flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:var(--ink-on-dark);
   background:radial-gradient(circle at 35% 30%,var(--voice-signal),var(--teal) 70%);box-shadow:0 6px 22px rgba(94,234,212,.35)}
 .voice-orb .icon{width:24px;height:24px;stroke-width:2;position:relative}
 .vo-ring{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;border:2px solid rgba(94,234,212,.55);animation:ripple 2.6s ease-out infinite}
@@ -113,7 +113,7 @@ html:not([data-palette="contrast"]) .feed-card.voice-card::after{opacity:.18}
   transform:scaleY(calc(.18 + .5 * (1 + sin(var(--k) * 0.7)) / 2));animation:wave 1.6s ease-in-out infinite;animation-delay:calc(var(--k) * -70ms);opacity:.85}
 @keyframes wave{0%,100%{transform:scaleY(.2)}50%{transform:scaleY(1)}}
 .voice-say{font-size:var(--t-tiny);color:rgba(255,255,255,.7);display:flex;flex-wrap:wrap;align-items:center;gap:5px}
-.voice-say kbd{font-weight:700;font-size:var(--t-tiny);line-height:1;font-family:inherit;padding:4px 7px;border-radius:7px;color:var(--study-on-dark);
+.voice-say kbd{font-weight:700;font-size:var(--t-tiny);line-height:1;font-family:inherit;padding:4px 7px;border-radius:7px;color:var(--ink-on-dark);
   background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2)}
 .voice-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:14px;border:0;border-radius:14px;
   font:inherit;font-weight:800;font-size:var(--t-body);color:var(--voice-action-ink);background:linear-gradient(90deg,var(--voice-signal),var(--voice-action-end));cursor:pointer;
@@ -125,7 +125,7 @@ html:not([data-palette="contrast"]) .feed-card.voice-card::after{opacity:.18}
 /* the dock that runs a voice session: over the quiz, clear of the home indicator */
 #voiceDock{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:900;
   display:flex;align-items:center;gap:12px;width:min(440px,calc(100vw - 32px));padding:10px 10px 10px 12px;border-radius:20px;
-  color:var(--study-on-dark);background:linear-gradient(140deg,rgba(11,27,51,.94),rgba(14,41,71,.94));border:1px solid rgba(255,255,255,.12);
+  color:var(--ink-on-dark);background:linear-gradient(140deg,rgba(11,27,51,.94),rgba(14,41,71,.94));border:1px solid rgba(255,255,255,.12);
   box-shadow:0 18px 44px rgba(2,8,23,.38);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:dockIn .4s var(--spring) both}
 /* While it runs, the tutor button and the annotation tools would sit under the dock: they step aside, and the
    quiz gains room at the bottom so its last button is never hidden behind it. */
@@ -148,7 +148,7 @@ body.voice-on #app{padding-bottom:104px}
 .vd-state{font-size:var(--t-meta);font-weight:800}
 .vd-sub{font-size:var(--t-tiny);color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vd-stop{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:14px;border:1px solid rgba(255,255,255,.22);
-  background:rgba(255,255,255,.08);color:var(--study-on-dark);font:inherit;font-weight:800;cursor:pointer}
+  background:rgba(255,255,255,.08);color:var(--ink-on-dark);font:inherit;font-weight:800;cursor:pointer}
 .vd-stop .icon{width:16px;height:16px;fill:currentColor}
 
 @media(prefers-reduced-motion:reduce){
@@ -175,7 +175,7 @@ body.voice-on #app{padding-bottom:104px}
 .mock-chsel select{flex:1;min-width:0;min-height:44px;padding:0 10px;border:1.5px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);
   font:inherit;font-size:var(--t-meta);font-weight:600;letter-spacing:0;text-transform:none}
 .mock-go,.flag-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin-top:14px;padding:0 14px;border:0;border-radius:14px;
-  font:inherit;font-weight:800;font-size:var(--t-meta);color:var(--study-on-dark);background:var(--navy);cursor:pointer;transition:transform .2s var(--spring),box-shadow .2s}
+  font:inherit;font-weight:800;font-size:var(--t-meta);color:var(--ink-on-dark);background:var(--navy);cursor:pointer;transition:transform .2s var(--spring),box-shadow .2s}
 .mock-go .icon,.flag-go .icon{width:18px;height:18px;flex:none}
 @media(hover:hover){.mock-go:hover,.flag-go:hover{transform:translateY(-1px);box-shadow:0 10px 26px rgba(15,30,61,.28)}}
 .mock-go:active,.flag-go:active{transform:scale(.98)}

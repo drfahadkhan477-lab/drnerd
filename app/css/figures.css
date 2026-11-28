@@ -136,7 +136,7 @@ html[data-theme="dark"]{--glass:rgba(17,30,53,.74)}
 .fig-slot{position:relative}
 .fig-full{position:absolute;top:8px;right:8px;z-index:3;width:44px;height:44px;border:0;border-radius:22px;
   display:flex;align-items:center;justify-content:center;cursor:pointer;
-  background:rgba(10,22,40,.62);color:#fff;
+  background:rgba(10,22,40,.62);color:var(--ink-on-dark);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .fig-full .icon{width:18px;height:18px}
 @media (hover:hover){.fig-full:hover{background:rgba(10,22,40,.82)}}
@@ -144,27 +144,27 @@ html[data-theme="dark"]{--glass:rgba(17,30,53,.74)}
 /* Above the figure viewer (300), because the figure check opens it. */
 /* The #frames line (roadmap E5): diagnostics, over everything, out of the way at the foot. */
 #framesLine{position:fixed;left:8px;bottom:calc(var(--sab,0px) + 8px);z-index:401;max-width:calc(100vw - 16px);
-  padding:6px 10px;border:0;border-radius:8px;background:rgba(6,14,28,.88);color:#fff;
+  padding:6px 10px;border:0;border-radius:8px;background:rgba(6,14,28,.88);color:var(--ink-on-dark);
   font:12px/1.35 ui-monospace,Menlo,monospace;text-align:left;cursor:pointer}
 #selftest{position:fixed;top:0;right:0;bottom:0;left:0;z-index:400;background:rgba(6,14,28,.92);
   display:flex;align-items:center;justify-content:center;padding:16px;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .st-card{width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;
-  background:#0F1B2E;color:#fff;border-radius:14px;overflow:hidden;
+  background:var(--self-test-bg);color:var(--ink-on-dark);border-radius:14px;overflow:hidden;
   box-shadow:0 18px 48px rgba(0,0,0,.5)}
 .st-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
   padding:calc(var(--sat,0px) + 14px) 16px 12px;border-bottom:1px solid rgba(255,255,255,.12)}
 .st-head b{font-size:var(--t-lead);font-weight:700}
 .st-x{width:40px;height:40px;border:0;border-radius:20px;cursor:pointer;
-  background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center}
+  background:rgba(255,255,255,.12);color:var(--ink-on-dark);display:flex;align-items:center;justify-content:center}
 .st-rows{flex:1;min-height:0;overflow-y:auto;padding:6px 16px}
 .st-row{display:flex;gap:11px;align-items:flex-start;padding:11px 0;
   border-bottom:1px solid rgba(255,255,255,.07)}
 .st-row:last-child{border-bottom:0}
 .st-dot{flex:0 0 auto;width:22px;height:22px;border-radius:11px;margin-top:1px;
   display:flex;align-items:center;justify-content:center;font-size:var(--t-tiny);font-weight:700}
-.st-dot.pass{background:rgba(45,212,191,.18);color:#5EEAD4}
-.st-dot.fail{background:rgba(244,63,94,.2);color:#FDA4AF}
+.st-dot.pass{background:rgba(45,212,191,.18);color:var(--self-test-pass-ink)}
+.st-dot.fail{background:rgba(244,63,94,.2);color:var(--self-test-fail-ink)}
 .st-dot.info{background:rgba(255,255,255,.12);color:rgba(255,255,255,.7)}
 .st-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
 .st-txt b{font-size:var(--t-meta);font-weight:600}
@@ -173,7 +173,7 @@ html[data-theme="dark"]{--glass:rgba(17,30,53,.74)}
   padding:12px 16px calc(var(--sab,0px) + 14px);border-top:1px solid rgba(255,255,255,.12);
   font-size:var(--t-meta);color:rgba(255,255,255,.75)}
 .st-run{min-height:40px;padding:0 16px;border:0;border-radius:20px;cursor:pointer;
-  background:rgba(255,255,255,.14);color:#fff;font-size:var(--t-meta);font-weight:600}
+  background:rgba(255,255,255,.14);color:var(--ink-on-dark);font-size:var(--t-meta);font-weight:600}
 .st-run[disabled]{opacity:.5}
 /* The page underneath does not move while the viewer is open. A drag that
    scrolls the page while the picture stays still is what "stuck" feels like. */
