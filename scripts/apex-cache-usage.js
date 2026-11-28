@@ -22,9 +22,10 @@ function addTokens(total, count, field) {
 
 function summarize(files) {
   const seen = new Set();
+  const pairedUsage = {exchanges: 0, promptTokens: null, cachedTokens: null, cacheShare: null};
   const counts = {
     exchanges: 0, providerErrors: 0, promptCountsReported: 0, cacheCountsReported: 0,
-    reportedPromptTokens: null, reportedCachedTokens: null, totalCachedTokens: null
+    reportedPromptTokens: null, reportedCachedTokens: null, totalCachedTokens: null, pairedUsage
   };
   for (const file of files) {
     const path = fs.realpathSync(file);
@@ -50,8 +51,11 @@ function summarize(files) {
       const metadata = exchange.response.usageMetadata;
       const prompt = tokenCount(metadata, 'promptTokenCount');
       const cached = tokenCount(metadata, 'cachedContentTokenCount');
-      if (prompt !== null && cached !== null && cached > prompt) {
-        throw new Error('Cached tokens exceed prompt tokens in ' + file);
+      if (prompt !== null && cached !== null) {
+        if (cached > prompt) throw new Error('Cached tokens exceed prompt tokens in ' + file);
+        pairedUsage.exchanges++;
+        pairedUsage.promptTokens = addTokens(pairedUsage.promptTokens, prompt, 'promptTokenCount');
+        pairedUsage.cachedTokens = addTokens(pairedUsage.cachedTokens, cached, 'cachedContentTokenCount');
       }
       if (prompt !== null) {
         counts.promptCountsReported++;
@@ -64,13 +68,16 @@ function summarize(files) {
     }
   }
   if (counts.cacheCountsReported === counts.exchanges) counts.totalCachedTokens = counts.reportedCachedTokens;
+  if (pairedUsage.promptTokens > 0) pairedUsage.cacheShare = pairedUsage.cachedTokens / pairedUsage.promptTokens;
   return counts;
 }
 
 const args = process.argv.slice(2);
 if (args.length === 1 && args[0] === '--help') {
   console.log(usage + '\nSummarize Gemini usage offline. Reported token sums cover explicit counts only.\n' +
-    'totalCachedTokens requires a cache count for every exchange. Missing counts are null.');
+    'totalCachedTokens requires a cache count for every exchange. Missing counts are null.\n' +
+    'pairedUsage uses exchanges with both counts. cacheShare is the cached fraction of those prompt tokens,\n' +
+    'or null if there are no paired prompt tokens.');
 } else {
   try {
     if (!args.length) throw new Error(usage);
