@@ -60,10 +60,14 @@
   /* The four review ratings' colours, the values the script wrote before they were tokens (roadmap D1): one in every
      theme until a theme sets its own. */
   --rate-again:#EF4444;--rate-hard:#F59E0B;--rate-good:#10B981;--rate-easy:#0891B2;
+  --ink-on-dark:#fff;
   /* Study controls and the Voice card and dock. */
-  --study-on-dark:#fff;--run-icon-shade:#000;
+  --run-icon-shade:#000;
   --voice-signal:#5EEAD4;--voice-action-ink:#0B1B33;--voice-action-end:#38BDF8;
   --voice-listening:#EF4444;--voice-listening-ring:#FCA5A5;
+  /* Figure viewer and diagnostics. Figure paper stays white in every theme. */
+  --figure-viewer-bg:#060E1C;--figure-paper:#fff;
+  --self-test-bg:#0F1B2E;--self-test-pass-ink:#5EEAD4;--self-test-fail-ink:#FDA4AF;
   --purple:#7C3AED;
   /* Type — a minor third (1.2) from a 16px body. Named by role rather than by
      size, because a role survives a change of ratio and "--t-14" does not. */
