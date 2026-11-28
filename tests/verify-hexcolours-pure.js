@@ -102,7 +102,7 @@ const KNOWN = {
   'app/css/cardiac.css': 16,
   'app/css/gnav.css': 39,
   'app/css/home.css': 27,
-  'app/css/nav.css': 15,
+  'app/css/nav.css': 11,
   'app/systole.html': 40,
   'src/app/home.js': 1,
   'src/app/study.js': 1,

@@ -77,6 +77,8 @@
   --header-icon-accent:#7DD3FC;--header-icon-knob:#0F1A33;
   --settings-mark-ink:#E0F2FE;--settings-mark-knob:#0B3B5A;
   --settings-mark-bg:linear-gradient(145deg,#0E7490,#1E3A8A);
+  /* Echo Studio's teaching surfaces. */
+  --echo-diagram-bg:#101d35;--echo-phase-ink:#e1eaf4;--echo-image-bg:#000;
   --purple:#7C3AED;
   /* Type — a minor third (1.2) from a 16px body. Named by role rather than by
      size, because a role survives a change of ratio and "--t-14" does not. */

@@ -79,7 +79,7 @@
 .echo-visual-card{padding:22px;border:1px solid var(--border);border-radius:18px;background:var(--card);margin:20px 0}
 .echo-visual-card h3{margin:6px 0 12px;font-size:1.35rem}
 .echo-visual-card p{line-height:1.6}
-.echo-cycle{max-width:520px;margin:20px auto;background:#101d35;border-radius:18px;padding:12px}
+.echo-cycle{max-width:520px;margin:20px auto;background:var(--echo-diagram-bg);border-radius:18px;padding:12px}
 .echo-cycle svg{display:block;width:100%;height:auto}
 .echo-sector{fill:#172c48;stroke:#294764}
 .echo-ventricle{transform-box:fill-box;transform-origin:center;animation:echo-contract 2.4s ease-in-out infinite}
@@ -87,8 +87,8 @@
 .echo-lv path{fill:#352c47;stroke:#f0a3a7;stroke-width:16}
 .echo-atrium{fill:#263b54;stroke:#abc0d7;stroke-width:8}
 .echo-valve{fill:none;stroke:#f6e2ba;stroke-width:4}
-.echo-diagram-labels{fill:#fff;font:600 19px system-ui;text-anchor:middle}
-.echo-phase-key{display:flex;justify-content:space-between;gap:8px;color:#e1eaf4;font-size:.8rem;padding:8px}
+.echo-diagram-labels{fill:var(--ink-on-dark);font:600 19px system-ui;text-anchor:middle}
+.echo-phase-key{display:flex;justify-content:space-between;gap:8px;color:var(--echo-phase-ink);font-size:.8rem;padding:8px}
 .echo-phase-controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .echo-phase-controls button{min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid var(--border);background:var(--ground);color:var(--text);font:inherit;cursor:pointer}
 .echo-phase-controls button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
@@ -99,7 +99,7 @@
 @media(prefers-reduced-motion:reduce){.echo-ventricle{animation:none}}
 .echo-image-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .echo-image-grid figure{margin:0;min-width:0}
-.echo-teaching-image{width:100%;height:auto;aspect-ratio:1.5;object-fit:contain;background:#000;border-radius:12px}
+.echo-teaching-image{width:100%;height:auto;aspect-ratio:1.5;object-fit:contain;background:var(--echo-image-bg);border-radius:12px}
 .echo-image-grid figcaption{padding:12px 0;line-height:1.6;font-size:.9rem}
 .echo-image-grid a{color:var(--teal-ink);text-decoration:underline}
 .echo-flow{list-style:none;padding:0;counter-reset:echo-step}
