@@ -20,7 +20,7 @@
  *   - recent is the week's answers over seven, today included, by the calendar across the day the clocks change;
  *   - last30 is the thirty days ending today, oldest first, a day with nothing at 0;
  *   - nothing given is changed;
- *   - the page's six names are the calls into this, and the module is written into the page after FSRS and above
+ *   - the page's helpers call into this, and the module is written into the page after FSRS and above
  *     them.
  *
  * Run it in a zone whose clocks change (CI's logic job runs it again under TZ=America/New_York): the forecast and a
@@ -74,11 +74,11 @@ head('a chapter\'s mastery');
 
 head('retention over the scheduled cards');
 {
-  ok('the mean recall of every card FSRS has scheduled, as a whole percent', safely(() => P.retention(SRS, TODAY)) === 100);
+  ok('the current bank’s scheduled cards supply both the mean recall and sample count', J(safely(() => P.retention(POOL, { ...SRS, zz: { stability: 1, last: '2026-01-01' } }, TODAY))) === J({percent: 100, count: 2}));
   const mixed = { p: { stability: 1e9, last: TODAY }, q: { stability: 2, last: '2026-02-01' } };
   const want = Math.round((1 + F.retrievability(2, F.daysBetween('2026-02-01', TODAY))) / 2 * 100);
-  ok('rounded to a whole number', safely(() => P.retention(mixed, TODAY)) === want, safely(() => P.retention(mixed, TODAY)) + ' against ' + want);
-  ok('null where no card has been scheduled, an old card not counting', safely(() => P.retention({ a2: { reps: 1 } }, TODAY)) === null && safely(() => P.retention({}, TODAY)) === null);
+  ok('rounded to a whole number', safely(() => P.retention([{ id: 'p' }, { id: 'q' }], mixed, TODAY)).percent === want, safely(() => P.retention([{ id: 'p' }, { id: 'q' }], mixed, TODAY)).percent + ' against ' + want);
+  ok('null where no card has been scheduled, an old card not counting', J(P.retention(POOL, { a2: { reps: 1 }, zz: SRS.zz }, TODAY)) === J({percent: null, count: 0}));
 }
 
 head('seven days of cards coming due');
@@ -127,18 +127,19 @@ head('questions a day this week');
 
 head('nothing given is changed');
 {
-  P.mastery(POOL, SRS, PRACTICE, 'Valves', TODAY); P.retention(SRS, TODAY); P.forecast(POOL, SRS, TODAY); P.started(POOL, SRS, PRACTICE); P.last30({}, TODAY);
+  P.mastery(POOL, SRS, PRACTICE, 'Valves', TODAY); P.retention(POOL, SRS, TODAY); P.forecast(POOL, SRS, TODAY); P.started(POOL, SRS, PRACTICE); P.last30({}, TODAY);
   ok('the bank, the cards and the practice record are as they were before anything here was asked', J([POOL, SRS, PRACTICE]) === BEFORE);
 }
 
-head('the page\'s six names are the calls into this');
+head('the page\'s calls into this');
 {
   /* Read with its comments blanked: the shell explains itself, and quotes what is looked for. */
   const page = blankComments(read('app/systole.html'));
   const once = text => page.split(text).length - 1 === 1;
   const lines = [
     'function masteryFor(ch){ return ProgressStats.mastery(POOL,S.srs,S.practice,ch,todayISO()); }',
-    'function avgRetention(){ return ProgressStats.retention(S.srs,todayISO()); }',
+    'function retentionSummary(){ return ProgressStats.retention(POOL,S.srs,todayISO()); }',
+    'function avgRetention(){ return retentionSummary().percent; }',
     'function forecast7(){ return ProgressStats.forecast(POOL,S.srs,todayISO(),S.examDate); }',
     'function startedCount(){ return ProgressStats.started(POOL,S.srs,S.practice); }',
     'function last30(){ return ProgressStats.last30(S.daily,todayISO()); }',
@@ -147,7 +148,7 @@ head('the page\'s six names are the calls into this');
   const missing = lines.filter(l => !once(l));
   ok('each old name is one line handing over the bank, the record and today', missing.length === 0, missing.join(' | ') || 'all six');
   const slot = page.indexOf('@@SLOT[src:src/core/progressstats.js]@@'), fsrs = page.indexOf('@@SLOT[src:src/core/fsrs.js]@@');
-  ok('the module is written into the page once, after FSRS and above all six', slot >= 0 && page.indexOf('@@SLOT[src:src/core/progressstats.js]@@', slot + 1) < 0 && fsrs >= 0 && fsrs < slot
+  ok('the module is written into the page once, after FSRS and above its callers', slot >= 0 && page.indexOf('@@SLOT[src:src/core/progressstats.js]@@', slot + 1) < 0 && fsrs >= 0 && fsrs < slot
      && ['function masteryFor(', 'function avgRetention(', 'function forecast7(', 'function startedCount(', 'function recentPerDay(', 'function last30('].every(t => page.indexOf(t) > slot), slot < 0 ? 'no slot' : 'slot at ' + slot);
 }
 

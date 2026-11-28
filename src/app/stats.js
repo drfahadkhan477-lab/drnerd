@@ -9,7 +9,7 @@
 
      screenHtml(S, LOG, CHAPTERS, CH_COLORS, kit)   the screen's markup, as a string
      calibHtml(LOG, kit)                            the calibration panel, or nothing before anything is rated
-     retentionHtml(S, kit)                          predicted retention and the next seven days, or nothing
+     retentionHtml(kit)                             predicted retention and the next seven days, or nothing
                                                     before a card is scheduled
      mockHtml(S, kit)                               the blocks handed in, the last eight, or nothing before one
 
@@ -28,7 +28,7 @@
                                                       when the screen is drawn
                      last30(), forecast7()            the last thirty days answered, and the cards due each of
                                                       the next seven
-                     avgRetention()                   the average chance of recalling a scheduled card today
+                     retentionSummary()               the average recall percentage and current-bank sample count
                      startedCount(), dueQuestions()   cards started in this bank, and those due now
                      masteryFor(ch)                   a chapter's mastery, 0 to 1
                      storageOK(), storageLine()       whether this device can save, and what it says of its storage
@@ -117,9 +117,9 @@ function calibHtml(LOG, kit){
     + '</div>';
 }
 
-function retentionHtml(S, kit){
-  const {avgRetention,forecast7,e}=kit;
-  const r=avgRetention();
+function retentionHtml(kit){
+  const {retentionSummary,forecast7,e}=kit;
+  const {percent:r,count}=retentionSummary();
   if(r===null) return '';
   const col=r>=85?'var(--green-ink)':r>=65?'var(--amber-ink)':'var(--red-ink)';
   const fc=forecast7();
@@ -135,7 +135,7 @@ function retentionHtml(S, kit){
     <div class="panel-h">Predicted retention</div>
     <div class="retention-row">
       <div class="retention-num" style="color:${col}">${r}%</div>
-      <div class="retention-sub">Average chance you'd recall a reviewed card today, across ${Object.keys(S.srs).filter(id=>S.srs[id]&&S.srs[id].stability!==undefined).length} scheduled card${Object.keys(S.srs).length===1?'':'s'}.</div>
+      <div class="retention-sub">Average chance you'd recall a reviewed card today, across ${count} scheduled card${count===1?'':'s'}.</div>
     </div>
     <div class="fc-title">Next 7 days</div>
     <div class="fc-row">${bars}</div>
@@ -162,7 +162,7 @@ function mockHtml(S, kit){
 
 function screenHtml(S, LOG, CHAPTERS, CH_COLORS, kit){
   const {TOTAL_Q,CH_SHORT,pendingBackupSave,last30,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon}=kit;
-  const retentionTile=()=>retentionHtml({srs:S.srs},kit), calibPanel=()=>calibHtml(LOG,kit), mockPanel=()=>mockHtml({mocks:S.mocks},kit);
+  const retentionTile=()=>retentionHtml(kit), calibPanel=()=>calibHtml(LOG,kit), mockPanel=()=>mockHtml({mocks:S.mocks},kit);
   const days=last30();
   const maxA=Math.max(1,...days.map(d=>d.a));
   const totalA=Object.values(S.daily).reduce((s,d)=>s+d.a,0);
