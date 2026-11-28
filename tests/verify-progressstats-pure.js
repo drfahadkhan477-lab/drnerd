@@ -83,10 +83,11 @@ head('retention over the scheduled cards');
 
 head('seven days of cards coming due');
 {
-  const fc = safely(() => P.forecast(SRS, TODAY));
-  ok('seven days, today first, each with the cards due that day (another bank\'s counted, as the queue would)', J(fc) === J([
-    { d: '2026-03-05', n: 1 }, { d: '2026-03-06', n: 1 }, { d: '2026-03-07', n: 0 }, { d: '2026-03-08', n: 0 }, { d: '2026-03-09', n: 2 }, { d: '2026-03-10', n: 0 }, { d: '2026-03-11', n: 0 }]), J(fc));
-  ok('across a month\'s end, by the calendar', J(safely(() => P.forecast({}, '2026-02-26')).map(x => x.d)) === J(['2026-02-26', '2026-02-27', '2026-02-28', '2026-03-01', '2026-03-02', '2026-03-03', '2026-03-04']));
+  const scheduled = { ...SRS, a3: { due: '2026-03-02' } };
+  const fc = safely(() => P.forecast(POOL, scheduled, TODAY));
+  ok('seven days for the current bank; Today includes its overdue cards and no other bank', J(fc) === J([
+    { d: '2026-03-05', n: 2 }, { d: '2026-03-06', n: 1 }, { d: '2026-03-07', n: 0 }, { d: '2026-03-08', n: 0 }, { d: '2026-03-09', n: 1 }, { d: '2026-03-10', n: 0 }, { d: '2026-03-11', n: 0 }]), J(fc));
+  ok('across a month\'s end, by the calendar', J(safely(() => P.forecast([], {}, '2026-02-26')).map(x => x.d)) === J(['2026-02-26', '2026-02-27', '2026-02-28', '2026-03-01', '2026-03-02', '2026-03-03', '2026-03-04']));
 }
 
 head('questions started in this bank');
@@ -126,7 +127,7 @@ head('questions a day this week');
 
 head('nothing given is changed');
 {
-  P.mastery(POOL, SRS, PRACTICE, 'Valves', TODAY); P.retention(SRS, TODAY); P.forecast(SRS, TODAY); P.started(POOL, SRS, PRACTICE); P.last30({}, TODAY);
+  P.mastery(POOL, SRS, PRACTICE, 'Valves', TODAY); P.retention(SRS, TODAY); P.forecast(POOL, SRS, TODAY); P.started(POOL, SRS, PRACTICE); P.last30({}, TODAY);
   ok('the bank, the cards and the practice record are as they were before anything here was asked', J([POOL, SRS, PRACTICE]) === BEFORE);
 }
 
@@ -138,7 +139,7 @@ head('the page\'s six names are the calls into this');
   const lines = [
     'function masteryFor(ch){ return ProgressStats.mastery(POOL,S.srs,S.practice,ch,todayISO()); }',
     'function avgRetention(){ return ProgressStats.retention(S.srs,todayISO()); }',
-    'function forecast7(){ return ProgressStats.forecast(S.srs,todayISO(),S.examDate); }',
+    'function forecast7(){ return ProgressStats.forecast(POOL,S.srs,todayISO(),S.examDate); }',
     'function startedCount(){ return ProgressStats.started(POOL,S.srs,S.practice); }',
     'function last30(){ return ProgressStats.last30(S.daily,todayISO()); }',
     'function recentPerDay(){ return ProgressStats.recent(S.daily,todayISO()); }',

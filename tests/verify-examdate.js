@@ -153,6 +153,21 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   ok('old cards whose recall would fall short appear in the exam-eve queue, plan and forecast, and one whose recall holds does not, all keeping their saved dates',
     JSON.stringify(deck.due)===JSON.stringify(ids) && JSON.stringify(deck.plan)===JSON.stringify(ids) &&
     deck.today===2 && deck.raw.every(d=>d===later), JSON.stringify(deck));
+  const workload = await page.evaluate(yesterday => {
+    const overdue = POOL.find(q => !Object.prototype.hasOwnProperty.call(S.srs, q.id));
+    S.srs[overdue.id] = { due: yesterday };
+    S.srs['invented:other-bank-a'] = { due: todayISO() };
+    S.srs['invented:other-bank-b'] = { due: todayISO() };
+    try {
+      return { today: forecast7()[0].n, queue: dueQuestions().length };
+    } finally {
+      delete S.srs[overdue.id];
+      delete S.srs['invented:other-bank-a'];
+      delete S.srs['invented:other-bank-b'];
+    }
+  }, yesterday);
+  ok('Progress Today matches the exam-aware review queue with overdue cards and another bank’s saved schedules',
+    workload.today === 3 && workload.queue === 3, JSON.stringify(workload));
   await page.evaluate(() => startQuiz(null,'due'));
   await onScreen(page,'quiz',{marker:'.q-card'});
   ok('starting the actual review preserves weighted risk order ahead of new cards',
