@@ -86,6 +86,12 @@ head('a record the app never wrote is refused, whole, before anything is taken')
     bad('a negative count', r => { r.srs.q1.reps = -1; }),
     bad('a count that is a word', r => { r.daily['2026-03-07'].r = 'two'; }),
     bad('a fractional daily session count', r => { r.daily['2026-03-07'].sessions = 0.5; }),
+    bad('a due snapshot with more completions than due', r => {
+      r.daily['2026-03-07'].reviewQueues = { test: { due: 2, done: 3 } };
+    }),
+    bad('a due snapshot with duplicate pending cards', r => {
+      r.daily['2026-03-07'].reviewQueues = { test: { due: 2, done: 0, pending: ['q1', 'q1'] } };
+    }),
     bad('a card due on a day that is not a day', r => { r.srs.q1.due = '2026-13-01'; }),
     bad('a resume index past its deck', r => { r.resume.review.i = 2; }),
     bad('a resume deck holding a number', r => { r.resume.review.ids = ['q1', 7]; }),
@@ -131,7 +137,28 @@ head('an export keeps what is good and leaves out what is not');
   ok('a record that is not an object comes back as it was', P.usable(null) === null && P.usable('x') === 'x');
 }
 
-head('the local activity report counts recorded completions');
+head('the daily due queue is measured once per local day and bank');
+{
+  const daily = copy(GOOD.daily);
+  const first = P.captureReviewQueue(daily, '2026-03-07', 'test', () => [{ id: 'q1' }, { id: 'q2' }]);
+  P.creditDueReview(first.queue, 'fresh');
+  P.creditDueReview(first.queue, 'q1');
+  P.creditDueReview(first.queue, 'q1');
+  const again = P.captureReviewQueue(daily, '2026-03-07', 'test', () => []);
+  const other = P.captureReviewQueue(daily, '2026-03-07', 'other', () => []);
+  ok('the starting cards stay fixed and only a matching rating earns credit once',
+    first.created && !again.created && again.queue === first.queue &&
+      show(first.queue) === show({ due: 2, done: 1, pending: ['q2'] }), show(first.queue));
+  ok('another bank of the same day can have an observed empty queue',
+    other.created && show(other.queue) === show({ due: 0, done: 0, pending: [] }));
+  P.captureReviewQueue(daily, '2026-03-08', 'test', () => []);
+  const restored = restore({ daily: P.usable({ daily }).daily }).state;
+  ok('the next day compacts old IDs and the totals survive export and restore',
+    !!restored && show(restored.daily['2026-03-07'].reviewQueues.test) === show({ due: 2, done: 1 }) &&
+      restored.daily['2026-03-07'].sessions === 1, show(restored?.daily));
+}
+
+head('the local activity report counts recorded completions and queue snapshots');
 {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'systole-activity-'));
   try {
@@ -142,12 +169,16 @@ head('the local activity report counts recorded completions');
     };
     const row = { a: 3, c: 2, r: 1 };
     const weeks = run({
-      '2026-03-02': { ...row, sessions: 1 }, '2026-03-08': { ...row, sessions: 2 },
+      '2026-03-02': { ...row, sessions: 1, reviewQueues: { test: { due: 0, done: 0 } } },
+      '2026-03-08': { ...row, sessions: 2, reviewQueues: { test: { due: 4, done: 1 }, other: { due: 3, done: 2 } } },
       '2026-03-09': row, '2026-03-10': { ...row, sessions: 0.5 },
       '2026-03-16': { ...row, sessions: 9 },
     });
     ok('the completed week counts only the sessions it recorded; a legacy week is unknown',
       show(weeks.map(({ sessions }) => sessions)) === '[3,null]', show(weeks));
+    ok('the report adds only observed queues across banks and preserves missing weeks',
+      show(weeks.map(({ reviewsDue, dueReviewsDone, daysWithDueSnapshots }) =>
+        [reviewsDue, dueReviewsDone, daysWithDueSnapshots])) === '[[7,3,2],[null,null,0]]', show(weeks));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

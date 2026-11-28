@@ -1110,8 +1110,15 @@ sample size. The session count includes completed quiz and review decks and
 submitted mock blocks with at least one answer. Each counts on its completion
 day, including a resumed deck. A week without recorded completions reports
 `null`; earlier backups cannot reconstruct them. Exiting a deck early,
-rereading a mock, and standalone Lab activity do not count. Historical due
-totals still need snapshots of the queue.
+rereading a mock, and standalone Lab activity do not count.
+
+For reviews due, the app captures the active bank's queue on the first Study
+visit or review rating of each local day. A rating counts toward
+`dueReviewsDone` once per card in that snapshot, including an Again rating.
+New cards and repeat ratings still contribute to the separate `reviewsDone`
+total. The report adds snapshots across banks and shows how many days it
+observed. An observed empty queue counts as zero. Days without a snapshot
+supply no due total, so a week without snapshots reports `null`.
 
 ## 6. Phases
 

@@ -25,13 +25,14 @@
      3. An absent field is left to the reader's own default, as it always was.
      4. A backup made before flags existed does not empty the flags made since: an absent list says nothing,
         a list, even an empty one, replaces them.
-     5. Nothing given is changed.
+     5. Validation, export and restore leave their inputs alone.
 
    It calls FSRS, MockExam and FlagSet, which the page loads before it, through `root` when it is asked, so a
    suite can load them beside it. The page keeps the old names (statRecord, statEntryOk, usableStats,
    progressFromBackup, validExamDate) as one line each.
 
-   Pure: no DOM, no clock, no storage. ES2015; Safari 13.4 is the floor (README).
+   No DOM, clock or storage. The S9 writers update the daily record they are given.
+   Safari 13.4 is the floor (README).
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -41,6 +42,41 @@ const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
    read back as itself is a day the scheduler and Progress cannot place. */
 const day=s=>{ if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const d=root.FSRS.isoToLocalDate(s); return !!d&&root.FSRS.localDateToISO(d)===s; };
+
+function reviewQueueOk(value){
+  if(!record(value)) return false;
+  const {due,done,pending}=value;
+  return Number.isSafeInteger(due)&&Number.isSafeInteger(done)&&done>=0&&due>=done
+    &&(pending===undefined||(Array.isArray(pending)&&pending.length===due-done
+      &&pending.every(id=>typeof id==='string'&&id.length>0)&&new Set(pending).size===pending.length));
+}
+function reviewQueuesOk(queues){
+  return queues==null||(record(queues)&&Object.entries(queues).every(([bank,queue])=>/^[a-z0-9][a-z0-9-]{0,39}$/.test(bank)&&reviewQueueOk(queue)));
+}
+/* Keep card IDs only while they can earn same-day credit. Older snapshots
+   retain their original due and completed totals. */
+function captureReviewQueue(daily,today,bank,getDue){
+  const current=daily[today]||(daily[today]={a:0,c:0});
+  if(!current.reviewQueues){
+    for(const [date,data] of Object.entries(daily)){
+      if(date>=today) continue;
+      for(const queue of Object.values(data?.reviewQueues||{})) if(record(queue)) delete queue.pending;
+    }
+    current.reviewQueues={};
+  }
+  const queues=current.reviewQueues;
+  if(Object.prototype.hasOwnProperty.call(queues,bank)) return {queue:queues[bank],created:false};
+  const pending=getDue().map(q=>q.id);
+  const queue=queues[bank]={due:pending.length,done:0,pending};
+  return {queue,created:true};
+}
+function creditDueReview(queue,id){
+  if(!Array.isArray(queue?.pending)) return;
+  const index=queue.pending.indexOf(id);
+  if(index<0) return;
+  queue.pending.splice(index,1);
+  queue.done++;
+}
 
 /* What one entry of each statistics map must hold. The import refuses a file
    with an entry that fails (fromBackup), and an export leaves such an entry
@@ -57,7 +93,7 @@ const day=s=>{ if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s)) return fa
    well, which would refuse a missing count there and leave the need lists
    with nothing to prove. */
 const ENTRY={
-  daily:   [['a','c','r'],['a','c'],(v,key)=>!(v.c>v.a)&&day(key)&&(v.sessions==null||(Number.isSafeInteger(v.sessions)&&v.sessions>=0))],
+  daily:   [['a','c','r'],['a','c'],(v,key)=>!(v.c>v.a)&&day(key)&&reviewQueuesOk(v.reviewQueues)&&(v.sessions==null||(Number.isSafeInteger(v.sessions)&&v.sessions>=0))],
   chStats: [['correct','total'],['correct','total'],v=>!(v.correct>v.total)],  // selectOpt does st.total++, st.correct++
   practice:[['n','c','t'],['n','c'],v=>!(v.c>v.n)],                          // and pr.n++, pr.c++: a missing count is NaN
   srs:     [['reps','lapses','ivl','stability','difficulty'],[],v=>(v.due==null||day(v.due))&&(v.last==null||day(v.last))],
@@ -103,6 +139,6 @@ function fromBackup(raw){
     ...(raw.flagged!=null?{flagged:new Set(root.FlagSet.clean(raw.flagged))}:{})};
 }
 
-root.ProgressData = { ENTRY, record, day, examDay, entryOk, usable, fromBackup };
+root.ProgressData = { ENTRY, record, day, examDay, entryOk, usable, fromBackup, reviewQueuesOk, captureReviewQueue, creditDueReview };
 
 })(typeof window !== 'undefined' ? window : this);

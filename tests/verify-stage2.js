@@ -218,6 +218,35 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   ok('a second answer to it, wrong this time, moves nothing: only the review queue moves a card that exists', reg.untouched);
   ok('a wrong first answer given as Certain is Again, and a right one given as Unsure is Hard', reg.again && reg.hard, JSON.stringify({ again: reg.again, hard: reg.hard }));
   ok('the lab still mounts what it renders', reg.labMounted);
+  head('S9: queue snapshot and distinct due ratings');
+  const dueActivity = await page.evaluate(() => {
+    const today = todayISO();
+    const [due, newCard] = POOL;
+    S.daily = {}; S.srs = {}; S.examDate = null;
+    S.srs[due.id] = { ...FSRS.update(null, 3, today), due: today };
+    goStudy();
+    const snapshot = () => JSON.parse(localStorage.getItem(KEY)).daily[today]?.reviewQueues?.[BANK.id];
+    const first = snapshot();
+    const rate = q => {
+      startQuiz(null, 'due', [q]);
+      selectOpt(q.ci);
+      rateReview(3);
+    };
+    rate(newCard);
+    rate(due);
+    rate(due);
+    goStudy();
+    const last = snapshot(), ratings = S.daily[today]?.r;
+    S.daily = {};
+    S.srs = { [due.id]: { ...S.srs[due.id], due: today } };
+    rate(due);
+    return { first, last, ratings, direct: snapshot() };
+  });
+  ok('Study and direct review capture due cards, and a repeat rating gives no extra credit',
+    dueActivity.first?.due === 1 && dueActivity.first?.done === 0 &&
+      dueActivity.last?.due === 1 && dueActivity.last?.done === 1 && dueActivity.ratings === 3 &&
+      dueActivity.direct?.due === 1 && dueActivity.direct?.done === 1,
+    JSON.stringify(dueActivity));
   ok('no console/page errors across the whole run', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   await browser.close();

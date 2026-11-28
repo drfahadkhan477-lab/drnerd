@@ -6,6 +6,7 @@ const readline = require('node:readline/promises');
 const { Writable } = require('node:stream');
 const { Calib } = require('../src/core/calib.js');
 const { FSRS } = require('../src/core/fsrs.js');
+const { ProgressData } = require('../src/core/progressdata.js');
 require('../src/core/backupcrypto.js');
 const { BackupCrypto } = globalThis;
 
@@ -62,6 +63,9 @@ async function report(file, asOf) {
     const days = Array.from({ length: 7 }, (_, offset) => hasDaily ? daily[FSRS.addDays(start, offset)] : null);
     const ratings = days.map(row => row?.r).filter(count => Number.isInteger(count) && count >= 0);
     const sessions = days.map(row => row?.sessions).filter(count => Number.isSafeInteger(count) && count >= 0);
+    const queueDays = days.map(row => row?.reviewQueues)
+      .filter(queues => queues && ProgressData.reviewQueuesOk(queues) && Object.keys(queues).length > 0);
+    const queues = queueDays.flatMap(queues => Object.values(queues));
     const answers = log.filter(row => {
       if (!row || !Number.isFinite(row.t) || ![0, 1, false, true].includes(row.ok)) return false;
       const date = new Date(row.t);
@@ -77,7 +81,9 @@ async function report(file, asOf) {
       sessions: sessions.length ? sessions.reduce((sum, count) => sum + count, 0) : null,
       reviewsDone: ratings.length ? ratings.reduce((sum, count) => sum + count, 0) : null,
       daysWithRatingCounts: ratings.length,
-      reviewsDue: null,
+      reviewsDue: queues.length ? queues.reduce((sum, queue) => sum + queue.due, 0) : null,
+      dueReviewsDone: queues.length ? queues.reduce((sum, queue) => sum + queue.done, 0) : null,
+      daysWithDueSnapshots: queueDays.length,
       certainAnswers: hasLog ? calibration.bands[3].n : null,
       certainAndWrongRate: calibration.certainButWrong,
     };
@@ -88,7 +94,7 @@ async function report(file, asOf) {
     weeks,
     unmeasured: {
       ...(weeks.some(week => week.sessions === null) ? { sessions: 'No completed session counts were recorded for the weeks marked null.' } : {}),
-      reviewsDue: 'The backup does not record past due queue sizes.',
+      ...(weeks.some(week => week.reviewsDue === null) ? { reviewsDue: 'No queue snapshots were recorded for the weeks marked null.' } : {}),
     },
   };
 }
