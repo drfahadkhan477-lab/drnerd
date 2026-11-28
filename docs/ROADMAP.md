@@ -1118,7 +1118,10 @@ visit or review rating of each local day. A rating counts toward
 New cards and repeat ratings still contribute to the separate `reviewsDone`
 total. The report adds snapshots across banks and shows how many days it
 observed. An observed empty queue counts as zero. Days without a snapshot
-supply no due total, so a week without snapshots reports `null`.
+supply no due total, so a week without snapshots reports `null`. The
+`dueReviewCompletionRate` divides the week's observed completions by its
+observed due total and ranges from zero to one. A zero or missing due total
+leaves the rate `null`.
 
 ## 6. Phases
 
