@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systole roadmap</title>
+<style>
+:root{color-scheme:dark;--bg:#101a1b;--surface:#182628;--ink:#f4eee1;--muted:#aebdb7;--line:#344948;--teal:#9edcc6;--gold:#f3cc8d;--rose:#ffc1ac}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#203634 0,transparent 42rem),var(--bg);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
+main{max-width:76rem;margin:auto;padding:clamp(1rem,4vw,3.5rem)}
+header{padding:1.5rem 0 2rem;border-bottom:1px solid var(--line)}
+h1,h2,h3{line-height:1.15;margin:0 0 .6em} h1,h2{font-family:Georgia,serif;font-weight:normal} h1{font-size:clamp(2.6rem,7vw,5rem);letter-spacing:-.05em;margin-bottom:.16em} h2{font-size:2rem}
+p{margin:.55em 0 1em} a{color:var(--teal);text-underline-offset:.2em} .muted,small{color:var(--muted)}
+section{margin-top:2rem} .toolbar,.summary,.links,.refs{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+.toolbar{padding:.8rem 0 1rem} label{display:grid;gap:.25rem;font-size:.86rem;color:var(--muted)} label:first-child{flex:1;min-width:12rem}
+input,select,button{background:var(--surface);color:var(--ink);padding:.62rem .8rem;border:1px solid var(--line);border-radius:.5rem;font:inherit}
+button,summary{cursor:pointer} :focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+.metric,.tag{border:1px solid var(--line);border-radius:2rem;padding:.25rem .7rem;font-size:.85rem;white-space:nowrap}
+.done{color:var(--teal)} .partial{color:var(--gold)} .open{color:var(--rose)} .deferred{color:var(--muted)}
+.root{background:var(--teal);color:#132b25;font:1.1rem Georgia,serif;border-radius:2rem;padding:.5rem 1.1rem;width:max-content;margin:1rem auto 0}
+.tree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;padding-top:1.4rem;position:relative;align-items:start}
+.tree:before{content:"";position:absolute;top:0;left:50%;height:1.4rem;border-left:1px solid var(--line)}
+.lane,.panel{border:1px solid var(--line);border-radius:.9rem;background:var(--surface);padding:1rem}
+.lane{border-top:2px solid var(--teal)}
+.lane>summary{font-weight:700} summary small{font-weight:400;margin-left:.4rem}
+.item{margin-top:.8rem;padding-top:.7rem;border-top:1px solid var(--line)} .item summary{font-size:.92rem}
+.item summary .tag{padding:.12rem .4rem;margin-right:.35rem}
+.item p,.refs{font-size:.89rem} .refs{gap:.45rem .75rem}
+.livehead{display:flex;gap:.8rem;align-items:start;flex-wrap:wrap;justify-content:space-between}
+.livegrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:1.2rem;margin-top:1rem}
+.livegrid h3{font-size:1rem} .livegrid ul{padding-left:1.3rem} .livegrid li{margin:.5rem 0;overflow-wrap:anywhere}
+.prmeta{display:block;color:var(--muted);font-size:.84rem;overflow-wrap:anywhere}
+.prrow{padding:.55rem 0;border-top:1px solid var(--line)} .prrow details{margin-top:.35rem}
+#overlaps li code{color:var(--gold)} [hidden]{display:none!important}
+@media(max-width:54rem){.tree{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:38rem){.tree,.livegrid{grid-template-columns:1fr} .tree{margin-left:.8rem;padding-left:1rem;border-left:1px solid var(--line)} .tree:before{display:none} .root{margin-left:0}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Systole roadmap</h1>
+  <p class="muted">Completed milestones, remaining decisions, and the pull requests touching the same work.</p>
+  <nav class="links" aria-label="Roadmap resources">
+    <a href="https://github.com/drfahadkhan477-lab/drnerd/blob/master/docs/ROADMAP-NOTES.md">Detailed notes</a>
+    <a href="https://github.com/drfahadkhan477-lab/drnerd/blob/master/docs/WORK-MAP.md">Handoff rules</a>
+    <a href="https://github.com/drfahadkhan477-lab/drnerd/pulls">GitHub pull requests</a>
+  </nav>
+</header>
+
+<section aria-labelledby="map-heading">
+  <h2 id="map-heading">Work lanes</h2>
+  <p class="muted">Milestone assessment at <a href="https://github.com/drfahadkhan477-lab/drnerd/commit/911fe15f">911fe15f</a>, 29 November 2026. Open PR activity is refreshed separately below.</p>
+  <div class="summary" id="counts" aria-label="Milestone totals"></div>
+  <div class="toolbar">
+    <label>Search milestones <input id="search" type="search" placeholder="ID, title or description"></label>
+    <label>Status <select id="filter"></select></label>
+  </div>
+  <p id="map-result" class="muted" role="status"></p>
+  <div class="root">Systole</div>
+  <div class="tree" id="tree"></div>
+</section>
+
+<section class="panel" aria-labelledby="live-heading">
+  <div class="livehead">
+    <div><h2 id="live-heading">Live work &amp; overlap</h2>
+    <p class="muted">Open and draft GitHub PRs. Shared files flag coordination risk. Work without a PR is outside this view.</p></div>
+    <button id="refresh" type="button">Refresh from GitHub</button>
+  </div>
+  <p id="live-status" role="status">Loading pull requests…</p>
+  <div class="livegrid">
+    <div><h3>Open pull requests</h3><div id="pulls"></div></div>
+    <div><h3>Files shared by open PRs</h3><div id="overlaps"></div></div>
+  </div>
+</section>
+<noscript><p>Enable JavaScript to use the map, or open the detailed notes linked above.</p></noscript>
+</main>
+
+<script>
+'use strict';
+const repository = 'drfahadkhan477-lab/drnerd';
+const github = 'https://github.com/' + repository;
+const api = 'https://api.github.com/repos/' + repository;
+const lanes = {
+  F: 'Product fixes', E: 'Engineering', D: 'Design and iPad',
+  A: 'Apex', S: 'Study and physiology', R: 'Release'
+};
+const states = { done: 'Done', partial: 'Partially done', open: 'Remaining', deferred: 'Conditional' };
+const rows = `
+F1|done|Light-theme header contrast|Scoped the Home ink rules and added contrast coverage.
+F2|done|First study session|Start opens a planned session when there is no study history.
+F3|done|Phone control clearance|Home clears the Apex control. D5 records the accepted rule for inner screens.|D5
+F4|done|Landscape ECG clearance|Moved the ECG strip clear of the heart.|#456
+F5|done|Safari storage and backup guidance|Documented browser storage limits and added Home Screen and backup guidance.
+F6|done|Remove retired patch references|Recovered the rationale from the old build chain.
+F7|done|Separate session and question numbers|The quiz distinguishes position in the session from the bank item number.
+F8|partial|Shared Apex rate limiting|The optional D1 limiter shipped. Verify the production APEX_DB binding before expanding access.
+F9|done|Apex data-use decision|The owner accepted the documented Gemini arrangement and its licensing uncertainty. See the notes before changing provider data use.
+E1|partial|Extract application modules|Screen and core extraction is underway. Practice, Rhythm Lab and Echo wiring shipped. Continue with isolated screen boundaries.|#458 #461 #463 #471 #473 #474 #475
+E2|done|Delegated actions and split CSP|Action delegation and split-build script policy shipped.
+E3|done|Simpler CI workflows|Workflow documentation and required check names were reconciled.|#436
+E4|partial|Measure and control CI cost|Recent runner-time and retry analysis is recorded. Targeted Home CI shipped. Re-measure after the targeting change.|#503 #507 #508
+E5|partial|iPad battery and frame budget|Frame diagnostics and offscreen draw fixes shipped. Collect battery readings on device before choosing a budget.|#448
+E6|deferred|Multi-device sync|Proceed only if real study spans multiple devices.|S9
+E7|done|Encrypted backup and restore|Passphrase encryption, atomic restore and cryptography review shipped.|#411 #437
+D1|partial|Design tokens and visual consistency|Token lint and several colour migrations shipped. Finish consolidation and settle visual direction.|#466 #485 #486 #488 #489 #491
+D2|done|Measure text contrast|Pixel sampling and coverage for moving or translucent regions shipped.|#408 #453
+D3|done|Figure layout on iPad|Wide quiz layouts support a usable figure column.
+D4|done|Home focal point|Keep the live heart and remove empty first-run study figures.|#460
+D5|done|Floating-control clearance|Clearance at rest is the accepted rule. The tablet keeps the floating Apex control.
+D6|done|Four supported themes|Auto, Daylight, Midnight and Contrast remain, with legacy selections migrated.|#459
+A1|partial|Apex provider routing|Gemini and Claude adapters and shared outcomes shipped. Live hosted Claude validation remains.|#493 #494
+A2|partial|Measure prompt-cache usage|Claude breakpoint, paired coverage and offline reporting shipped. Capture live provider counters before claiming savings.|#495 #496 #504 #506
+A3|partial|Evaluate Apex answers|Synthetic capture, scoring and runner checkpoints shipped. Run the approved live sample and score claims against the rubric.|#497 #499 #500 #501 #502 #505 #509
+A4|deferred|Check citations in the app|Proceed if A3 finds unsupported claims often enough to justify the extra pass.|A3
+A5|deferred|Improve evidence retrieval|Measure retrieval misses before changing BM25 or adding embeddings.|A3
+A6|deferred|Batch review of owned notes|Proceed when there is a concrete use case for an owned-notes audit.|A3
+S1|done|Schedule first quiz answers|First quiz answers feed the scheduler.
+S2|done|Exam-date scheduling|Exam-aware ranking and interval math shipped and were reviewed.|#413 #441
+S3|deferred|Personalized FSRS weights|Wait for sufficient reviews and require held-out calibration improvement.|S9
+S4|done|Spread review load|FSRS interval fuzz shipped.
+S5|done|Confidence calibration|Progress surfaces calibration feedback.|#384
+S6|done|Interleave look-alikes|Confusable topics are interleaved in review.|#384
+S7|partial|Readiness with uncertainty|Readiness intervals shipped. Supply the owner’s chapter blueprint weights.|#384
+S8|partial|Shared circulation and physiology|Shared models are wired into Home and Labs. Continue validating simulated lesions against reference values.|#394 #471 #474 #475
+S9|partial|Measure actual study activity|Local, aggregate-only reporting and due completion shipped. Use real study data to choose the next improvement.|#478 #479 #482 #483 #492
+R1|open|Certify and deploy a private release|Choose a green source SHA, run the private gate and verify the live deployment. PR 374 is an older validation record.
+`.trim().split('\n').map(line => {
+  const [id, state, title, detail, references = ''] = line.split('|');
+  return { id, state, title, detail, references: references.split(' ').filter(Boolean) };
+});
+
+function node(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+function link(text, url) {
+  const element = node('a', text);
+  element.href = url;
+  return element;
+}
+const byId = id => document.getElementById(id);
+const search = byId('search');
+const filter = byId('filter');
+const tree = byId('tree');
+const refresh = byId('refresh');
+const openLanes = new Set(Object.keys(lanes));
+const openItems = new Set();
+
+filter.append(new Option('All statuses', 'all'));
+for (const [value, label] of Object.entries(states)) {
+  filter.append(new Option(label, value));
+  const count = rows.filter(row => row.state === value).length;
+  byId('counts').append(node('span', count + ' ' + label.toLowerCase(), 'metric ' + value));
+}
+
+function showDependency(event, id) {
+  event.preventDefault();
+  search.value = '';
+  filter.value = 'all';
+  openLanes.add(id[0]);
+  openItems.add(id);
+  renderMap();
+  const summary = byId(id).querySelector('summary');
+  summary.focus();
+  summary.scrollIntoView({ block: 'nearest' });
+}
+
+function renderMap() {
+  const query = search.value.trim().toLowerCase();
+  const matching = rows.filter(row => (filter.value === 'all' || row.state === filter.value)
+    && [row.id, row.title, row.detail, ...row.references].join(' ').toLowerCase().includes(query));
+  byId('map-result').textContent = matching.length + ' of ' + rows.length + ' milestones';
+  const branches = [];
+  for (const [prefix, label] of Object.entries(lanes)) {
+    const items = matching.filter(row => row.id.startsWith(prefix));
+    if (!items.length) continue;
+    const lane = node('details', undefined, 'lane');
+    lane.open = openLanes.has(prefix) || Boolean(query) || filter.value !== 'all';
+    const heading = node('summary', label);
+    heading.append(node('small', items.length + ' shown'));
+    lane.append(heading);
+    lane.addEventListener('toggle', () => {
+      if (tree.contains(lane) && !search.value.trim() && filter.value === 'all') {
+        if (lane.open) openLanes.add(prefix);
+        else openLanes.delete(prefix);
+      }
+    });
+    for (const { id, state, title, detail, references } of items) {
+      const item = node('details', undefined, 'item');
+      item.id = id;
+      item.open = openItems.has(id) || Boolean(query);
+      item.addEventListener('toggle', () => {
+        if (!tree.contains(item) || search.value.trim()) return;
+        if (item.open) openItems.add(id);
+        else openItems.delete(id);
+      });
+      const summary = node('summary');
+      summary.append(node('span', states[state], 'tag ' + state), document.createTextNode(id + ' ' + title));
+      item.append(summary, node('p', detail));
+      if (references.length) {
+        const refs = node('div', undefined, 'refs');
+        for (const ref of references) {
+          if (ref.startsWith('#')) refs.append(link(ref, github + '/pull/' + ref.slice(1)));
+          else {
+            const dependency = link('See ' + ref, '#' + ref);
+            dependency.addEventListener('click', event => showDependency(event, ref));
+            refs.append(dependency);
+          }
+        }
+        item.append(refs);
+      }
+      lane.append(item);
+    }
+    branches.push(lane);
+  }
+  tree.replaceChildren(...branches);
+}
+search.addEventListener('input', renderMap);
+filter.addEventListener('change', renderMap);
+renderMap();
+
+async function listPages(path, params, limit) {
+  const items = [];
+  for (let page = 1; page <= limit; page++) {
+    const query = new URLSearchParams({ ...params, per_page: '100', page: String(page) });
+    const response = await fetch(api + path + '?' + query, {
+      credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(12000)
+    });
+    if (!response.ok) throw new Error('GitHub returned HTTP ' + response.status);
+    const pageItems = await response.json();
+    if (!Array.isArray(pageItems)) throw new Error('GitHub returned an unexpected response');
+    items.push(...pageItems);
+    if (pageItems.length < 100) {
+      return { items, complete: true };
+    }
+  }
+  return { items, complete: false };
+}
+
+function laneFor(pr) {
+  const tagged = (pr.title + ' ' + pr.head.ref).match(/\b([FESDAR]\d+)\b/i);
+  return tagged && rows.some(row => row.id === tagged[1].toUpperCase()) ? tagged[1].toUpperCase() : '';
+}
+function renderLive(entries, complete) {
+  const pullList = byId('pulls');
+  const overlapList = byId('overlaps');
+  pullList.replaceChildren();
+  overlapList.replaceChildren();
+  const shared = new Map();
+  for (const { pr, files, filesComplete } of entries) {
+    const row = node('div', undefined, 'prrow');
+    const id = laneFor(pr);
+    const meta = [pr.draft ? 'Draft' : 'Open', '@' + (pr.user?.login || 'unknown'), pr.head.ref];
+    if (id) meta.push(id + ' ' + lanes[id[0]]);
+    row.append(link('#' + pr.number + ' ' + pr.title, github + '/pull/' + pr.number),
+      node('span', meta.join(' · '), 'prmeta'));
+    if (files.length) {
+      const details = node('details');
+      const list = node('ul');
+      details.append(node('summary', files.length + ' changed files' + (filesComplete ? '' : ' (partial)')), list);
+      for (const file of files) list.append(node('li', file.filename));
+      row.append(details);
+    } else row.append(node('span', filesComplete ? 'No changed files reported' : 'Changed files unavailable', 'prmeta'));
+    pullList.append(row);
+    for (const file of files) {
+      // A rename may overlap a change on either side of the rename.
+      for (const path of new Set([file.filename, file.previous_filename].filter(Boolean))) {
+        if (!shared.has(path)) shared.set(path, new Map());
+        shared.get(path).set(pr.number, pr);
+      }
+    }
+  }
+  if (!entries.length) pullList.append(node('p', complete ? 'No open PRs.' : 'Open PR coverage is incomplete.', 'muted'));
+  const overlaps = [...shared].filter(([,prs]) => prs.size > 1)
+    .sort(([a, left], [b, right]) => right.size - left.size || a.localeCompare(b));
+  if (!overlaps.length) {
+    overlapList.append(node('p', complete ? 'No shared files among open PRs.' : 'No overlap found in the files loaded. Coverage is incomplete.', 'muted'));
+    return;
+  }
+  const list = node('ul');
+  for (const [path, prs] of overlaps) {
+    const entry = node('li');
+    entry.append(node('code', path), document.createTextNode(' — '));
+    for (const number of prs.keys()) entry.append(link('#' + number, github + '/pull/' + number + '/files'), document.createTextNode(' '));
+    list.append(entry);
+  }
+  overlapList.append(list);
+}
+
+let lastRefresh;
+async function loadLive() {
+  refresh.disabled = true;
+  const status = byId('live-status');
+  status.textContent = 'Refreshing open PRs and their changed files…';
+  try {
+    const pulls = await listPages('/pulls', { state: 'open', sort: 'updated', direction: 'desc' }, 3);
+    const limit = 12;
+    const entries = [];
+    for (const pr of pulls.items) {
+      let files = [];
+      let filesComplete = false;
+      if (entries.length < limit) {
+        try {
+          const changed = await listPages('/pulls/' + pr.number + '/files', {}, 3);
+          files = changed.items;
+          filesComplete = changed.complete;
+        } catch {
+          // Keep the PR visible even when the file endpoint is unavailable.
+        }
+      }
+      entries.push({ pr, files, filesComplete });
+    }
+    const complete = pulls.complete && entries.every(entry => entry.filesComplete);
+    renderLive(entries, complete);
+    lastRefresh = new Date();
+    status.textContent = entries.length + (pulls.complete ? '' : '+') + ' open PRs · checked ' + lastRefresh.toLocaleString()
+      + (complete ? '' : ' · File and overlap coverage is partial. Use GitHub for the full PR files.');
+  } catch (error) {
+    status.textContent = 'Live refresh failed. ' + error.message + '. '
+      + (lastRefresh ? 'Showing data checked ' + lastRefresh.toLocaleString() + '.' : 'Open GitHub pull requests for the current list.');
+  } finally {
+    refresh.disabled = false;
+  }
+}
+refresh.addEventListener('click', loadLive);
+loadLive();
+</script>
+</body>
+</html>
