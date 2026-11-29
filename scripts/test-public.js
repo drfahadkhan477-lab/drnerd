@@ -55,6 +55,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { childEnv } = require('./gitenv.js');   // a suite never inherits where git looks for a repository
+const { FLOOR_MS, spawnLimited } = require('./suitetime.js');
 
 const ROOT = path.join(__dirname, '..');
 const SHARD_WORKFLOW = '.github/workflows/verify-browser-shard.yml';
@@ -127,7 +128,7 @@ function suitesFromWorkflow(yml, shardsYml) {
            split: splitJob(jobBody(yml, 'split-build')) };
 }
 
-/* opts: { root, yml, shardsYml, pure, engine, executablePath, log } — the seams the
+/* opts: { root, yml, shardsYml, pure, engine, executablePath, suiteTimeoutMs, log } — the seams the
    suite drives. Returns { code, ran, failed, notRun }. */
 function run(opts) {
   const o = opts || {};
@@ -196,9 +197,11 @@ function run(opts) {
     else {
       if (keep) { try { prep = cache.prepare(name); } catch (e) { prep = null; cannot(name, 'prepare a trace', e); } }
       const base = childEnv({ SYSTOLE_ENGINE: engine });
-      const r = spawnSync(process.execPath, [file].concat(args), { cwd: root, stdio: ['ignore', 'pipe', 'pipe'],
-        env: prep ? cache.env(base, prep) : base, maxBuffer: 64 * 1048576 });
-      status = r.status === 0 ? 'pass' : (r.status === null ? `killed (${r.signal})` : `exit ${r.status}`);
+      const r = spawnLimited(process.execPath, [file].concat(args), { cwd: root, stdio: ['ignore', 'pipe', 'pipe'],
+        env: prep ? cache.env(base, prep) : base, maxBuffer: 64 * 1048576 },
+        o.suiteTimeoutMs ?? FLOOR_MS, name, 'test-public.js');
+      status = r.timedOut ? 'timed out' :
+        r.status === 0 ? 'pass' : (r.status === null ? `killed (${r.signal})` : `exit ${r.status}`);
       if (status !== 'pass') {
         /* Diagnostics belong ahead of successful assertions that happen to
            mention an error. A locator timeout need not contain "Error". */

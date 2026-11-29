@@ -726,6 +726,9 @@ bank, and synthetic runs cannot write the recorded counts.
 
 `syntax` parses source and lists suites. `logic` runs the 121 suites that are pure Node
 and repeats them under `TZ=America/New_York` to catch local date and DST bugs.
+If a suite stalls during that repeat or a local public test run, the test
+runner stops it, names the suite and continues to the remaining checks.
+GitHub also limits the execution time of the logic job.
 Its leak guard checks every incoming commit because a file added and then
 deleted still enters Git history. `build-guard` checks that a licensed build
 refuses to continue without the export.
