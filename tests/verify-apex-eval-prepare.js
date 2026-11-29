@@ -43,14 +43,20 @@ try {
       fixtures.cases);
     assert.ok(report.cases.every(entry => entry.answer === null && entry.verdict === 'unmeasured'));
   }
+  const [firstClaude] = claude.cases.map(entry => entry.request);
+  const dynamicContexts = new Set();
   for (const [index, fixture] of fixtures.cases.entries()) {
     const claudeBody = claude.cases[index].request;
     assert.deepEqual(claudeBody.messages.at(-1), {role: 'user', content: fixture.question});
     assert.equal(claudeBody.system[0].cache_control.type, 'ephemeral');
     assert.ok(claudeBody.tools.some(tool => tool.name === 'search_question_bank'));
+    assert.deepEqual(claudeBody.system[0], firstClaude.system[0], fixture.id + ': Claude cache block changed');
+    assert.deepEqual(claudeBody.tools, firstClaude.tools, fixture.id + ': cacheable tool definitions changed');
+    dynamicContexts.add(claudeBody.system[1].text);
     const geminiBody = gemini.cases[index].request;
     assert.equal(geminiBody.contents.at(-1).parts.at(-1).text, fixture.question);
   }
+  assert.ok(dynamicContexts.size > 1, 'the requests must exercise different context after the breakpoint');
   const template = path.join(directory, 'review.json');
   const scored = spawnSync(process.execPath, [path.resolve(__dirname, '../scripts/score-apex-eval.js'),
     '--template', claudePath, template], {encoding: 'utf8'});
