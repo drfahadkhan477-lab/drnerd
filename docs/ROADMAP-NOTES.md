@@ -733,11 +733,13 @@ declared across `base.css`, `themes.css`, `figures.css`, `tablet.css`,
 (c) add a pure lint that fails on a new hex literal outside the tokens and themes
 files, with an allowlist for illustration, and watch it fail on an injected one.
 *Opus* (it reads screenshots well); *Sonnet* for the mechanical moves.
-*Started (November 2026):* (c) is `tests/verify-hexcolours-pure.js`. A hex colour in a custom property's value is a
-token; anywhere else in a stylesheet, the shell or `src/` it is counted, and each file is held to what it held when the
-suite was written, so the table only shrinks, in the change that removes a colour. (b) began with the review ratings,
-now `--rate-again`, `--rate-hard`, `--rate-good` and `--rate-easy` in `base.css`, with the values the script wrote. (a)
-and the direction (Quiet Atlas or not) are still to decide.
+*Done:* Quiet Atlas is the Home desk. Inner screens use the same type,
+spacing, semantic colors and elevation scale, with a denser study layout and
+their existing navy navigation. Shared palette values and theme overrides live
+in `app/css/tokens.css`. Chapter accents, navigation metrics and feedback
+colors use that sheet. The cold-start browser chrome, chart and ECG colors, and
+stored annotation colors keep their fixed values. The existing hex-literal
+guard continues to enforce the remaining per-file allowances.
 
 **D2 — Contrast for every text, not a list of texts.** Sweep every visible text
 node on each landing and study screen in every theme state, against its effective
@@ -1218,8 +1220,6 @@ same: they are the project's, not a reminder.
 | E6 design | `fable` | `xhigh` | Only if you study on two devices |
 | E6 build | `opus` | `high` | |
 | E7 | `sonnet` | `high` | Then an `opus` `high` session to review the cryptography |
-| D1 decisions | `opus` | `high` | Works from screenshots; you choose the direction |
-| D1 token moves | `sonnet` | `medium` | Mechanical once D1's decisions are made |
 | D2 | `opus` | `high` | The contrast sweep; F1 is its first finding |
 | D3 | `opus` | `high` | Measure in WebKit at iPad sizes |
 | A1 | `opus` | `high` | The provider seam and a Claude adapter behind the Worker |
