@@ -3346,8 +3346,7 @@ function bindSetup(root=document, provider=()=>AI.provider, switched=switchProvi
   if(claude) claude.onclick=async()=>{
     claude.disabled=true;
     try{
-      const ids=await claudeModels(), adapter=await loadClaude();
-      const models={small:adapter.pick(ids,'small'),tutor:adapter.pick(ids,'tutor'),deep:adapter.pick(ids,'deep')};
+      const adapter=await loadClaude(), models=await adapter.connect(checkClaudeSession);
       if(!claude.isConnected)return;
       if(aiAbort) aiAbort.abort();
       AI.claude={models}; AI.provider='claude'; saveJSON(AI_CFG,AI); connected();
@@ -3515,25 +3514,7 @@ function loadClaude(){
   });
   return claudeLoading;
 }
-async function claudeModels(){
-  const models=[], seen=new Set(); let cursor='';
-  do{
-    const r=await claudeFetch('models'+(cursor?'?pageToken='+encodeURIComponent(cursor):''));
-    const page=await r.json();
-    models.push(...page.models);
-    cursor=page.nextPageToken;
-    if(cursor&&seen.has(cursor)) throw new Error('Claude model discovery returned a repeated page.');
-    seen.add(cursor);
-  }while(cursor);
-  if(!models.length) throw new Error('This site has no available Claude models. Check its model settings.');
-  return models;
-}
-async function claudeFetch(route,body,signal){
-  const r=await fetch('/api/apex/claude/'+route,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal}:{});
-  if(apexSessionLapsed(r)) throw new Error(APEX_LAPSED);
-  if(!r.ok) throw new Error('Hosted Claude request failed ('+r.status+'). '+(r.status===429?'Wait before trying again.':'Check the site connection and model access.'));
-  return r;
-}
+function checkClaudeSession(r){ if(apexSessionLapsed(r)) throw new Error(APEX_LAPSED); }
 function geminiDefaultModel(models){ return ApexWire.gemini.pick(models); }
 
 function aiSettings(){ openSettings('apex'); }
@@ -3700,7 +3681,7 @@ async function oneShot(prompt,maxTokens){
       const model=cur().models.small;
       if(!model||!apexHosted()) return '';
       const adapter=await loadClaude();
-      const r=await claudeFetch('generate?model='+encodeURIComponent(model),{messages:[{role:'user',content:prompt}],max_tokens:maxTokens});
+      const r=await adapter.request(checkClaudeSession,'generate',model,{messages:[{role:'user',content:prompt}],max_tokens:maxTokens});
       const data=await r.json(), turn=adapter.outcome(data.stop_reason,data.content);
       return turn.outcome==='answer'?turn.text:'';
     }catch(_){return '';}
@@ -3802,7 +3783,7 @@ async function oneTurnClaude(q,wire,extra,explainOnly){
   const adapter=await loadClaude(), messages=await apexMessages(wire,q);
   const model=models[ApexWire.tier(messages,APEX_ASK.why)];
   if(!model||!apexHosted()) throw new Error('Connect Claude in Apex settings first.');
-  const r=await claudeFetch('stream?model='+encodeURIComponent(model),{messages,
+  const r=await adapter.request(checkClaudeSession,'stream',model,{messages,
     system:apexInstruction(q,extra,explainOnly),tools:explainOnly?undefined:TOOLS,max_tokens:2000},signal);
   relayAnswered(r);
   const stream=await readApexStream(r,adapter.reader);

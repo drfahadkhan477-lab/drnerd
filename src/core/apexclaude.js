@@ -66,5 +66,25 @@ function reader(on){
   },finish(){return outcome(ended&&open===null&&!(reason==='tool_use'&&invalidTool)?reason:'',raw);}};
   return st;
 }
-root.ApexClaude={pick,exchange,reader,outcome};
+async function request(checkSession,op,model,body,signal){
+  const path='/api/apex/claude/'+op+(model?'?model='+encodeURIComponent(model):'');
+  const r=await fetch(path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal}:{});
+  checkSession(r);
+  if(!r.ok) throw new Error('Hosted Claude request failed ('+r.status+'). '+(r.status===429?'Wait before trying again.':'Check the site connection and model access.'));
+  return r;
+}
+async function connect(checkSession){
+  const models=[], seen=new Set(); let cursor='';
+  do{
+    const route='models'+(cursor?'?pageToken='+encodeURIComponent(cursor):'');
+    const page=await (await request(checkSession,route)).json();
+    models.push(...page.models);
+    cursor=page.nextPageToken;
+    if(cursor&&seen.has(cursor)) throw new Error('Claude model discovery returned a repeated page.');
+    seen.add(cursor);
+  }while(cursor);
+  if(!models.length) throw new Error('This site has no available Claude models. Check its model settings.');
+  return {small:pick(models,'small'),tutor:pick(models,'tutor'),deep:pick(models,'deep')};
+}
+root.ApexClaude={pick,exchange,reader,outcome,connect,request};
 })(typeof window!=='undefined'?window:this);
