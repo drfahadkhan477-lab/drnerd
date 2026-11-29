@@ -108,7 +108,7 @@ function playwrightInfo(root, engine) {
    a change to any of them makes every earlier pass stale. Read from where the
    code is, not from the root being run: a copy of the project in a temporary
    folder is judged by the same code. */
-const RUNNER_FILES = ['suite-cache.js', 'trace-inputs.js', 'test-public.js', 'gitenv.js', 'stamp.js', 'atomic.js'];
+const RUNNER_FILES = ['suite-cache.js', 'trace-inputs.js', 'test-public.js', 'suitetime.js', 'gitenv.js', 'stamp.js', 'atomic.js'];
 function runnerHash(dir = __dirname) {
   const h = crypto.createHash('sha256');
   for (const n of RUNNER_FILES) { h.update(n + '\0'); try { h.update(fs.readFileSync(path.join(dir, n))); } catch (_) { h.update('?'); } h.update('\0'); }

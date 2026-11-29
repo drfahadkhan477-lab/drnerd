@@ -101,14 +101,14 @@ function watch(child, limitMs, onTimeout, group = false) {
    build waited forever whatever --suite-timeout said (Codex review of #186).
    On a timeout the child is killed and a line naming the stop is appended to
    its stderr, so the runner's own failure printing says why. */
-function spawnLimited(cmd, args, opts, limitMs, label) {
+function spawnLimited(cmd, args, opts, limitMs, label, runner = 'verify.js') {
   const { spawnSync } = require('child_process');
   const t = Date.now();
   const r = spawnSync(cmd, args, Object.assign({}, opts, limitMs ? { timeout: limitMs, killSignal: 'SIGKILL' } : {}));
   const timedOut = !!(r.error && r.error.code === 'ETIMEDOUT');
   if (timedOut) {
     r.stderr = String(r.stderr || '') +
-      `\nError: ${label || 'this step'} stopped by verify.js after ${fmtMin(Date.now() - t)} (its limit: ${fmtMin(limitMs)})\n`;
+      `\nError: ${label || 'this step'} stopped by ${runner} after ${fmtMin(Date.now() - t)} (its limit: ${fmtMin(limitMs)})\n`;
     if (r.status === 0) r.status = null;
   }
   r.timedOut = timedOut;

@@ -126,7 +126,7 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'testpublic-'));
 fs.mkdirSync(path.join(TMP, 'tests'));
 const suite = (n, body) => fs.writeFileSync(path.join(TMP, 'tests', n + '.js'), body);
 suite('verify-a', 'process.exit(0)');
-suite('verify-b', 'console.log("  FAIL  zq"); process.exit(1)');
+suite('verify-hung', 'setTimeout(() => {}, 1800)');
 suite('verify-timeout', 'console.log("  PASS  with no errors on load"); console.error("locator.waitFor: Timeout 60000ms exceeded."); process.exit(1)');
 suite('verify-quiet-failure', 'console.log("the dependency never answered"); process.exit(1)');
 suite('verify-mixed-failure', 'console.error("a dependency warning"); console.log("  FAIL  the note was not persisted"); process.exit(1)');
@@ -139,8 +139,10 @@ const go = (logic, br, opts, syn, split) => {
   return Object.assign(r, { text: lines.join('\n') });
 };
 {
-  const r = go(['verify-a', 'verify-b'], ['verify-c'], { pure: true });
-  ok('a failing suite fails the run, and is named', r.code === 1 && JSON.stringify(r.failed) === '["verify-b"]', JSON.stringify(r.failed));
+  const r = go(['verify-hung', 'verify-a'], ['verify-c'], { pure: true, suiteTimeoutMs: 1000 });
+  ok('a stalled suite times out, is named, and does not stop the following suite',
+     r.code === 1 && JSON.stringify(r.failed) === '["verify-hung"]' &&
+     /verify-hung stopped by test-public\.js/.test(r.text) && /PASS\s+verify-a\s/.test(r.text), r.text);
 }
 {
   const r = go(['verify-timeout'], ['verify-c'], { pure: true });
@@ -261,7 +263,7 @@ head('the split build, after the synthetic suites');
 head('the public CLI refuses unexpected arguments and help starts no suite');
 {
   const { spawnSync } = require('child_process');
-  for (const file of ['test-public.js', 'gitenv.js'])
+  for (const file of ['test-public.js', 'gitenv.js', 'suitetime.js'])
     fs.copyFileSync(path.join(ROOT, 'scripts', file), path.join(TMP, 'scripts', file));
   fs.mkdirSync(path.join(TMP, '.github', 'workflows'), { recursive: true });
   fs.writeFileSync(path.join(TMP, '.github', 'workflows', 'verify.yml'), Y(['verify-cli-probe'], ['verify-c']));
