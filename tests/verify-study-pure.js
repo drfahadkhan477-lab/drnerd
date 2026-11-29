@@ -103,7 +103,7 @@ head('the chapters: a ring and a tile each');
   ok('a ring is labelled by the chapter\'s short name, or its first word, through e()', J(labels) === J(['E(Rh)', 'E(Valves)']), J(labels));
   const tiles = html.split('<button class="ch-tile"').slice(1).map(t => ({ go: g1(t, /^ data-action="startChapter" data-ch="([^"]*)"/), style: g1(t, /style="([^"]*)"/), name: g1(t, /class="ct-name">([^<]*)</), meta: g1(t, /class="ct-meta">([^<]*)</), w: g1(t, /data-w="([^"]*)"/), foot: g1(t, /class="ct-foot">([\s\S]*?)<\/span>/) }));
   ok('a tile for each chapter, starting it by its name through e(), its accent the chapter\'s colour or a lighter teal, its ink chInk()\'s',
-     J(tiles.map(t => [t.go, t.style])) === J([['E(Rhythm)', '--accent:#112233;--ch-ink:INK(#112233)'], ['E(Valves)', '--accent:#5EEAD4;--ch-ink:INK(#5EEAD4)']]), J(tiles.map(t => t.style)));
+     J(tiles.map(t => [t.go, t.style])) === J([['E(Rhythm)', '--accent:#112233;--ch-ink:INK(#112233)'], ['E(Valves)', '--accent:var(--chapter-default);--ch-ink:INK(var(--chapter-default))']]), J(tiles.map(t => t.style)));
   ok('it says how many questions and figures the chapter has', (tiles[0] || {}).meta === '3 Q · 1 figures' && (tiles[1] || {}).meta === '2 Q', J(tiles.map(t => t.meta)));
   ok('how many were right, or that it is begun or not, and how much is mastered', (tiles[0] || {}).foot === '75% correct<b>25%</b>' && (tiles[0] || {}).w === '25' && (tiles[1] || {}).foot === 'not started<b>0%</b>', J(tiles.map(t => t.foot)));
   const oneTile = draw({}, { chStats: { Rhythm: { correct: 1, total: 1 } } }).split('<button class="ch-tile"')[1] || '';
@@ -254,6 +254,11 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   const ctx = { Date: FixedDate, CHAPTERS: ['Rhythm', 'Valves & more'], CH_COLORS: { Rhythm: '#6366F1' }, CH_SHORT: { Rhythm: 'Rh' }, CH_ICONS: {}, TOTAL_Q: 6, NOTES: { v1: [{ id: 'n1', text: 'a note' }] }, INK: {}, _flagArm: false, themeIsDark: () => false,
     POOL: pool, QBYID: Object.fromEntries(pool.map(q => [q.id, q])),
     S: { srs: { a1: { stability: 10, difficulty: 5, last: '2026-11-10', due: '2026-11-14', reps: 2, lapses: 0, state: 2 } }, practice: {}, chStats: { Rhythm: { correct: 1, total: 2 } }, daily: {}, missed: new Set(['a2']), flagged: new Set(['v1']), examDate: '2026-11-25', reviewStreak: 0 } };
+  const defaultAccent = g1(read('app/css/tokens.css'), /--chapter-default:(#[0-9A-Fa-f]{6});/);
+  ctx.document = { documentElement: {} };
+  ctx.getComputedStyle = root => ({
+    getPropertyValue: name => root === ctx.document.documentElement && name === '--chapter-default' ? defaultAccent : '',
+  });
   ctx.window = ctx; vm.createContext(ctx);
   const ask = code => { try { return vm.runInContext(code, ctx); } catch (err) { return 'THREW ' + err.message; } };
   /* The page's own buildStudy(), as it stands in the page, not this file's copy of it. */
@@ -263,7 +268,7 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   ok('the page\'s own lines draw the screen over the real modules', loaded === 'loaded' && !html.startsWith('THREW') && html.includes('study-wrap'), String(loaded).slice(0, 80) + ' · ' + html.slice(0, 60));
   ok('one card is due (a1, due yesterday), one missed, one flagged and one written on', card(html, 'review-card').includes('1 card ready') && card(html, 'miss-card').includes('1 to reclaim') && g1(html, /id="flagCount">([^<]*)</) === '1 question flagged' && card(html, 'anno-card').includes('1 question you wrote on'), [g1(html, /<div class="fc-title">([^<]*)</), g1(html, /id="flagCount">([^<]*)</)].join(' · '));
   ok('the exam is ten days off on the reader\'s calendar, and the tile says so', g1(html, /id="examDays">([^<]*)</) === '10' && g1(html, /id="examLeft">([^<]*)</) === '10 days to your exam', g1(html, /id="examLeft">([^<]*)</));
-  ok('the chapter\'s name is escaped by the page\'s e(), and a chapter with no colour takes the lighter teal on its tile', html.includes('<span class="ct-name">Valves &amp; more</span>') && html.includes('style="--accent:#5EEAD4;'));
+  ok('the chapter\'s name is escaped by the page\'s e(), and a chapter with no colour takes the lighter teal on its tile', html.includes('<span class="ct-name">Valves &amp; more</span>') && defaultAccent === '#5EEAD4' && html.includes('style="--accent:var(--chapter-default);--ch-ink:#3a8b88"'));
   const drawnRuns = [...html.matchAll(/data-run="(\d+)"/g)].map(m => +m[1]);
   ok('the page worked out topic runs into _runsShown, and the screen drew those, one for each',
      ask('_runsShown.length') > 0 && J(drawnRuns) === J(ask('_runsShown.map((r,i)=>i)')) && J([...html.matchAll(/<span class="run-n">(\d+) questions/g)].map(m => +m[1])) === J(ask('_runsShown.map(r=>r.ids.length)')), J(ask('_runsShown.map(r=>r.ids)')));

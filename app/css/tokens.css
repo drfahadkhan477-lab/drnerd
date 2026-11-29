@@ -1,0 +1,268 @@
+/* Shared design tokens. Feature stylesheets set local aliases and layout values. */
+
+/* Display insets and reading measure */
+/* The display's own edges, named once. iPadOS draws the status bar OVER a
+   standalone web app — that is what makes it full screen — so the page has to
+   reserve the strip it sits in. Written as variables rather than env() at each
+   site because env() cannot be given a value in a test, and a variable can. */
+:root{
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);
+  --sar:env(safe-area-inset-right,0px);
+  /* The reading measure, in one place. #app and the bar's contents both use
+     it, which is what keeps the wordmark above the column it belongs to. */
+  --measure:780px;
+  /* And the bar's own height, which the panes below have to step around. It
+     grows at the tablet breakpoint, so it cannot be a literal in three rules. */
+  --navh:58px;
+}
+@media(min-width:768px){:root{--measure:900px;--navh:62px}}
+@media(min-width:1024px){:root{--measure:960px}}
+/* AND env() CANNOT TELL US ABOUT AN IPAD. iPadOS reports
+   safe-area-inset-top: 0 even for an installed web app, because on a device
+   with no notch there is no geometrically unsafe area — yet the status bar is
+   still DRAWN OVER the page, so the clock lands on the wordmark. The inset is
+   honest and useless.
+
+   Being installed is the fact that matters, and it is knowable: Home Screen
+   apps get .installed on <html>. Then reserve the 24pt the status bar
+   occupies, keeping whatever env() reports when that is larger — an iPhone
+   notch is 47-59pt and must win. Gated on height because iPhone landscape
+   hides the status bar entirely, and reserving room for a bar that is not
+   there is the same bug in the other direction. */
+@media (min-height:600px){
+  html.installed{--sat:max(env(safe-area-inset-top,0px),24px)}
+}
+
+/* Shared palette, type, spacing and motion */
+:root{
+  /* Core palette */
+  --bg:#EFF3F8;--white:#FFFFFF;--card:#FFFFFF;
+  --border:#D1DCE8;--border2:#E8EEF4;--border3:#CBD5E1;
+  --navy:#0F1E3D;--navy2:#1B3461;--navy3:#2C4A82;
+  --accent:#0284C7;--accent-2:#0EA5E9;--teal:var(--accent);--teal2:var(--accent-2);--teal3:#BAE6FD;--teal4:#E0F2FE;
+  /* The accent as text. As text --accent read at 3.6-4.1:1 on Daylight's grounds and 3.7-4.4:1 on Midnight's, under the
+     4.5:1 text needs: text takes --teal-ink, a step darker here and a step lighter in the dark blocks below. A palette whose accent already reads sets it to its accent (themes.css). Fills keep --teal. */
+  --teal-ink:#0369A1;
+  --text:#0F172A;--muted:#475569;--dim:#94A3B8;--faint:#CBD5E1;
+  --success:#059669;--success-2:#10B981;--green:var(--success);--green2:var(--success-2);--green-bg:#ECFDF5;--green-b:#A7F3D0;
+  --danger:#DC2626;--danger-2:#EF4444;--red:var(--danger);--red2:var(--danger-2);--red-bg:#FFF1F1;--red-b:#FECACA;
+  --warning:#B45309;--warning-2:#D97706;--amber:var(--warning);--amber2:var(--warning-2);--amber-bg:#FFFBEB;--amber-b:#FDE68A;
+  /* Text in those colours. --green, --red and --amber are one colour in every theme, and fill the letter badges under
+     white type, so they stay put; text takes its own ink, a step of the same hue that reads. As text the fills measured
+     3.2-5.0:1 on the light grounds and 3.0-4.9:1 on the dark ones, where 4.5:1 is needed. The ink is darker in light mode and lighter in dark mode. Each clears 4.5:1
+     on its theme's page, cards and its own tint, and the amber on the home screen's due chip too (verify-ink). The dark
+     green leans yellow, away from Monitor's teal accent, and the dark amber keeps the light amber's hue. */
+  --green-ink:#046C4E;--red-ink:#B91C1C;--amber-ink:#92400E;
+  /* The four review ratings' colours, the values the script wrote before they were tokens (roadmap D1): one in every
+     theme until a theme sets its own. */
+  --rate-again:#EF4444;--rate-hard:#F59E0B;--rate-good:#10B981;--rate-easy:#0891B2;
+  --ink-on-dark:#fff;
+  /* Progress and answer-distribution gradients. */
+  --progress-highlight:#38BDF8;
+  --dist-correct-highlight:#5EEAD4;--dist-correct-tint:#6EE7B7;--dist-wrong-highlight:#FCA5A5;
+  /* Study controls and the Voice card and dock. */
+  --run-icon-shade:#000;
+  --voice-signal:#5EEAD4;--voice-action-ink:#0B1B33;--voice-action-end:#38BDF8;
+  --voice-listening:#EF4444;--voice-listening-ring:#FCA5A5;
+  /* Figure viewer and diagnostics. Figure paper stays white in every theme. */
+  --figure-viewer-bg:#060E1C;--figure-paper:#fff;
+  --self-test-bg:#0F1B2E;--self-test-pass-ink:#5EEAD4;--self-test-fail-ink:#FDA4AF;
+  /* Navigation focus, the Apex button ring, and branded header icons. */
+  --nav-focus-ring:#38BDF8;
+  --apex-orb-ring:conic-gradient(from 210deg,#38BDF8,#A78BFA,#F472B6,#FBBF24,#5EEAD4,#38BDF8);
+  --header-icon-accent:#7DD3FC;--header-icon-knob:#0F1A33;
+  --settings-mark-ink:#E0F2FE;--settings-mark-knob:#0B3B5A;
+  --settings-mark-bg:linear-gradient(145deg,#0E7490,#1E3A8A);
+  /* Echo Studio's teaching surfaces. */
+  --echo-diagram-bg:#101d35;--echo-phase-ink:#e1eaf4;--echo-image-bg:#000;
+  --purple:#7C3AED;
+  /* Chapter accents, navigation progress and feedback surfaces. */
+  --toast-bg:#111E35;
+  --recovery-bg:#7C2D12;
+  --reload-action-bg:#3B82F6;
+  --ambient-caption-ink:#94A3B8;
+  --ambient-name-ink:#E2E8F0;
+  --nav-session-idle:#5EEAD4;
+  --nav-session-good:#34D399;
+  --nav-session-mid:#FBBF24;
+  --nav-session-low:#F87171;
+  --brain-lobe-default:#38BDF8;
+  --chapter-default:#5EEAD4;
+  --chapter-arrhythmias:#6366F1;
+  --chapter-congenital:#EC4899;
+  --chapter-coronary:#EF4444;
+  --chapter-heart-failure:#3B82F6;
+  --chapter-misc:#8B5CF6;
+  --chapter-pericardial:#F59E0B;
+  --chapter-pulmonary:#10B981;
+  --chapter-systemic:#F97316;
+  --chapter-blood-pressure:#0891B2;
+  --chapter-valvular:#7C3AED;
+  --chapter-vascular:#14B8A6;
+  /* Type — a minor third (1.2) from a 16px body. Named by role rather than by
+     size, because a role survives a change of ratio and "--t-14" does not. */
+  --t-micro:9px;--t-tiny:11px;--t-meta:13px;--t-body:16px;--t-lead:19px;
+  --t-h4:23px;--t-h3:28px;--t-h2:33px;--t-h1:40px;--t-display:48px;--t-hero:58px;
+  /* Spacing — a 4-point scale. Four rather than eight because this UI leans on
+     the middle steps (12, 20, 28) that an 8-only scale rounds away. --s0 is the
+     hairline exception for insets inside a chip or a mark, not page rhythm. */
+  --s0:2px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;
+  --s6:24px;--s7:28px;--s8:32px;--s9:40px;--s10:48px;--s11:64px;
+  /* Radius & shadows */
+  --r:16px;--r2:12px;--r3:8px;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04);
+  --shadow:0 2px 6px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.06);
+  --shadow-md:0 4px 12px rgba(0,0,0,.08),0 16px 40px rgba(0,0,0,.08);
+  --shadow-glow:0 0 0 3px rgba(14,165,233,.15);
+  /* Typography */
+  --font-sans:'DM Sans',system-ui,sans-serif;
+  --font-display:'DM Serif Display',Georgia,serif;
+  --font-mono:'JetBrains Mono',monospace;
+  /* Transitions */
+  --ease:cubic-bezier(.16,1,.3,1);
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+}
+
+/* System dark defaults */
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0A1628;--white:#0F1E3D;--card:#111E35;
+    --border:#1E3358;--border2:#1A2F50;--border3:#243B60;
+    --text:#F1F5F9;--muted:#94A3B8;--dim:#64748B;--faint:#334155;
+    --green-bg:#022C22;--green-b:#065F46;
+    --red-bg:#2D0A0A;--red-b:#7F1D1D;
+    --amber-bg:#271B04;--amber-b:#78350F;
+    --green-ink:#4ADE80;--red-ink:#F87171;--amber-ink:#FB923C;
+    /* Auto on a dark device takes Midnight's accent ink and tints: it kept
+       Daylight's, so its chips were pale blue on the dark page. */
+    --teal-ink:#38BDF8;--teal3:#13406A;--teal4:#0B2540;
+  }
+}
+
+/* Navigation glass */
+:root{--card-glass:var(--card);--gl-shine:rgba(255,255,255,.62);--gl-rim:rgba(255,255,255,.85);
+  --gl-edge:rgba(15,23,42,.07);--gl-sweep:rgba(255,255,255,.55);--gl-lift:0 6px 18px rgba(8,15,30,.18);
+  --gl-blur:blur(14px) saturate(1.6);--gl-ease:cubic-bezier(.2,.8,.2,1)}
+html[data-theme="dark"]{--gl-shine:rgba(255,255,255,.10);--gl-rim:rgba(255,255,255,.16);--gl-edge:rgba(255,255,255,.06);--gl-sweep:rgba(255,255,255,.16);--gl-lift:0 6px 18px rgba(0,0,0,.42)}
+@media (prefers-color-scheme:dark){html:not([data-theme]){--gl-shine:rgba(255,255,255,.10);--gl-rim:rgba(255,255,255,.16);--gl-edge:rgba(255,255,255,.06);--gl-sweep:rgba(255,255,255,.16);--gl-lift:0 6px 18px rgba(0,0,0,.42)}}
+
+/* Explicit Daylight and Midnight */
+/* ═══ v2 ADDITIONS ═══ */
+:root{--warn:var(--warning);--warn-bg:var(--amber-bg);--warn-b:var(--amber-b)}
+html[data-theme="dark"]{
+  --bg:#0A1628;--white:#0F1E3D;--card:#111E35;
+  --border:#1E3358;--border2:#1A2F50;--border3:#243B60;
+  --text:#F1F5F9;--muted:#94A3B8;--dim:#64748B;--faint:#334155;
+  --green-bg:#022C22;--green-b:#065F46;--red-bg:#2D0A0A;--red-b:#7F1D1D;
+  --amber-bg:#271B04;--amber-b:#78350F;--warn-bg:var(--amber-bg);--warn-b:var(--amber-b);
+  --green-ink:#4ADE80;--red-ink:#F87171;--amber-ink:#FB923C;
+  --teal-ink:#38BDF8;--teal3:#13406A;--teal4:#0B2540;
+}
+html[data-theme="light"]{
+  --bg:#EFF3F8;--white:#FFFFFF;--card:#FFFFFF;
+  --border:#D1DCE8;--border2:#E8EEF4;--border3:#CBD5E1;
+  --text:#0F172A;--muted:#475569;--dim:#94A3B8;--faint:#CBD5E1;
+  --green-bg:#ECFDF5;--green-b:#A7F3D0;--red-bg:#FFF1F1;--red-b:#FECACA;
+  --amber-bg:#FFFBEB;--amber-b:#FDE68A;--warn-bg:var(--amber-bg);--warn-b:var(--amber-b);
+  --green-ink:#046C4E;--red-ink:#B91C1C;--amber-ink:#92400E;   /* Daylight overrides the system dark defaults. */
+  --teal-ink:#0369A1;--teal3:#BAE6FD;--teal4:#E0F2FE;
+}
+
+/* Hero colors and Contrast overrides */
+/* ═══════════ Themes — palette overrides on the data-palette axis ═══════════
+   Defaults for the hero's own surfaces live in :root and the dark block below,
+   so a palette need only restate what it changes. */
+:root{
+  --hero-a:#0B1B33;--hero-b:#0E2947;--hero-c:#0A1628;
+  --hero-edge:rgba(94,234,212,.16);
+  --aura-1:rgba(94,234,212,.20);--aura-2:rgba(56,189,248,.18);--aura-3:rgba(129,140,248,.15);
+  --hero-accent:#5EEAD4;
+}
+html[data-theme="light"]{
+  --hero-a:#12243F;--hero-b:#173A5E;--hero-c:#0F1E3D;
+}
+
+/* Four themes are kept (docs/ROADMAP-NOTES.md, D6, November 2026): Auto, Daylight and
+   Midnight, which draw from the light and dark tokens above, and Contrast
+   below. Slate, Parchment, Nocturne, Cath Lab and Monitor were retired; a choice
+   saved under one of their names is Daylight or Midnight (src/core/themes.js).
+
+   Contrast — near-black ground, near-white text. Not another mood; the
+   accessibility floor. Semantic green/red/amber stay exactly as themed
+   everywhere else (verify-theme.js already asserts they never move), so
+   "correct" and "wrong" still mean what they mean elsewhere.
+
+   THE ACCENT IS DELIBERATELY NOT THE BRIGHTEST ONE AVAILABLE. What a
+   high-contrast theme owes the reader is text against ground — #FAFAFA on
+   #060606 is about 19:1 — and the accent contributes nothing to that. What
+   the accent does do is sit under text. When this palette was chosen, the
+   brightest dark accent any sweep had passed was Monitor's (#2DD4BF, relative
+   luminance .514; its accent-2 #5EEAD4, .660), so #38BDF8 (.440) and #7DD3FC
+   (.580) were held inside that envelope, while still clearing 9.46:1
+   against this palette's own ground. A first draft used #00E5FF (.633)
+   because it looked like the brightest thing available. Monitor is retired,
+   and the envelope is no longer the evidence: verify-contrast reads every
+   text on its screens in this palette against the pixels under it.
+
+   THE BORDER LADDER IS MEASURED TOO. Against --card they measure
+   2.11 / 3.26 / 4.36:1 (--border2 / --border / --border3), so --border, which
+   bounds interactive components, clears the 3:1 WCAG asks of a non-text
+   boundary, and --border3, which the progress track's ticks draw in, clears
+   it with room to spare. The first draft had --border at 2.72:1.
+
+   tests/verify-palette-pure.js holds every figure in this comment to the hexes
+   below. (Moved here from scripts/highcontrast-patch.js when the patch chain
+   was retired.) */
+html[data-theme="dark"][data-palette="contrast"]{
+  --bg:#060606;--card:#121212;--white:#121212;
+  --border:#666666;--border2:#4A4A4A;--border3:#7A7A7A;
+  --text:#FAFAFA;--muted:#D6D6D6;--dim:#9E9E9E;--faint:#3A3A3A;
+  --accent:#38BDF8;--accent-2:#7DD3FC;--teal:var(--accent);--teal2:var(--accent-2);--teal-ink:var(--accent);
+  --teal3:#0C4A6E;--teal4:#082F49;
+  --navy:#141414;--navy2:#1E1E1E;--navy3:#282828;
+  --shadow-glow:0 0 0 3px rgba(56,189,248,.32);
+  --hero-a:#0A0A0A;--hero-b:#151515;--hero-c:#050505;
+  --hero-edge:rgba(56,189,248,.32);
+  --aura-1:rgba(56,189,248,.22);--aura-2:rgba(125,211,252,.16);--aura-3:rgba(255,255,255,.10);
+  --hero-accent:#7DD3FC;
+}
+
+/* Apex chrome */
+:root{--ink-bar:#111E35}
+
+/* Figure glass and motion */
+:root{
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --glide:cubic-bezier(.22,1,.36,1);
+  --glass:rgba(255,255,255,.72);
+}
+html[data-theme="dark"]{--glass:rgba(17,30,53,.74)}
+
+/* Review queue accents */
+html[data-theme="dark"]{--due-bg:linear-gradient(135deg,#0B3B3A,#0A2E42);--due-b:#0E5C56;--due-glow:rgba(45,212,191,.20)}
+html[data-theme="light"]{--due-bg:linear-gradient(135deg,#ECFEFF,#F0FDFA);--due-b:#99F6E4;--due-glow:rgba(45,212,191,.14)}
+:root{--due-bg:linear-gradient(135deg,#ECFEFF,#F0FDFA);--due-b:#99F6E4;--due-glow:rgba(45,212,191,.14)}
+
+/* Card elevation */
+/* elevation scale — consistent shadow language across every card surface */
+:root{
+  --e1:0 1px 2px rgba(8,15,30,.06),0 1px 3px rgba(8,15,30,.08);
+  --e2:0 2px 6px rgba(8,15,30,.08),0 4px 14px rgba(8,15,30,.08);
+  --e3:0 6px 18px rgba(8,15,30,.11),0 12px 32px rgba(8,15,30,.10);
+  --e4:0 14px 38px rgba(8,15,30,.16),0 4px 12px rgba(8,15,30,.08);
+}
+html[data-theme="dark"]{
+  --e1:0 1px 2px rgba(0,0,0,.22),0 1px 3px rgba(0,0,0,.20);
+  --e2:0 2px 8px rgba(0,0,0,.30),0 6px 18px rgba(0,0,0,.22);
+  --e3:0 8px 24px rgba(0,0,0,.38),0 16px 40px rgba(0,0,0,.26);
+  --e4:0 18px 46px rgba(0,0,0,.48),0 6px 16px rgba(0,0,0,.30);
+}
+
+/* Quiet Atlas light desk */
+/* Keep alternate palettes intact; the default light desk is warm paper. */
+@media(prefers-color-scheme:light){
+  html:not([data-theme="dark"]):not([data-palette]) body.on-home{--bg:#F7F6F2;--card:#FCFBF8;--white:#FFFFFF;--teal:#285E63;--teal-ink:#21565C;--teal2:#56858A;--teal3:#CEE0DE;--teal4:#EAF1EF;--border2:#E8E6DF}
+}
+html[data-theme="light"]:not([data-palette]) body.on-home{--bg:#F7F6F2;--card:#FCFBF8;--white:#FFFFFF;--teal:#285E63;--teal-ink:#21565C;--teal2:#56858A;--teal3:#CEE0DE;--teal4:#EAF1EF;--border2:#E8E6DF}

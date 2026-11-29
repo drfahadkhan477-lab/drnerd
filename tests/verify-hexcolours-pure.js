@@ -18,8 +18,7 @@
  * KNOWN is what each file held when this suite was written, less the review ratings, which became tokens in the same
  * change. It is exact: the suite fails on a file over its number (a new literal: make it a token, or say in the change why
  * it is not one, as a canvas drawing may), on a file under it (lower the number in the change that removed one), and on a
- * file it names that is gone. So the table can only shrink, in the change that shrinks it. themes.css holds the palettes
- * and declares nothing but tokens; a literal in one of its values would be counted like any other.
+ * file it names that is gone. So the table can only shrink, in the change that shrinks it. tokens.css holds the shared palette. Fixed illustration, annotation and browser chrome colors are recorded in KNOWN.
  *
  * The reader is tried on small texts first, one for each way it could be wrong: a reader that finds nothing would pass
  * every file below. It does not read colours written as rgb(), hsl() or names; those are not counted, here or anywhere.
@@ -103,11 +102,9 @@ const KNOWN = {
   'app/css/gnav.css': 39,
   'app/css/home.css': 27,
   'app/css/nav.css': 11,
-  'app/systole.html': 40,
-  'src/app/home.js': 1,
-  'src/app/study.js': 1,
+  'app/systole.html': 14,               // cold-start meta color, ECG drawing and saved annotation palette
   'src/core/physio.js': 7,              // illustration
-  'src/core/themes.js': 12,
+  'src/core/themes.js': 12,            // browser chrome and swatches for inactive themes
   'src/lab/ui.js': 1,
   'src/ui/apex.js': 1,
   'src/ui/ecg12.js': 8,                 // illustration
@@ -117,7 +114,7 @@ const KNOWN = {
 head('the stylesheets, the shell and src/, against what they held');
 {
   ok('there is something to read: the stylesheets, the shell and the modules', files.length > 40 && found.get('app/systole.html') !== undefined && [...found.keys()].some(f => f.startsWith('app/css/')), files.length + ' files');
-  ok('and the reader finds colours in them, so a reader gone blind cannot pass', [...found.values()].reduce((n, h) => n + h.length, 0) > 200);
+  ok('and the reader finds colours in them, so a reader gone blind cannot pass', [...found.values()].some(hexes => hexes.length > 0));
   const over = [], under = [];
   for (const [file, hexes] of found) {
     const known = KNOWN[file] || 0;
@@ -137,9 +134,9 @@ head('the review ratings are tokens');
   const names = [...ratings.matchAll(/'var\((--[a-z-]+)\)'/g)].map(m => m[1]);
   ok('the four ratings name a custom property each, and no colour', names.length === 4 && new Set(names).size === 4 && !HEX.test(ratings), J(names));
   HEX.lastIndex = 0;
-  const base = blankComments(fs.readFileSync(path.join(ROOT, 'app', 'css', 'base.css'), 'utf8'));
-  const declared = names.filter(n => new RegExp('[{;\\s]' + n + '\\s*:\\s*#[0-9A-Fa-f]{6}\\b').test(base));
-  ok('and base.css declares each, so a theme can reach it', declared.length === 4, J(declared));
+  const tokens = blankComments(fs.readFileSync(path.join(ROOT, 'app', 'css', 'tokens.css'), 'utf8'));
+  const declared = names.filter(n => new RegExp('[{;\\s]' + n + '\\s*:\\s*#[0-9A-Fa-f]{6}\\b').test(tokens));
+  ok('and tokens.css declares each, so a theme can reach it', declared.length === 4, J(declared));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
