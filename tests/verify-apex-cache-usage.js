@@ -28,6 +28,7 @@ function read(...files) {
   return JSON.parse(result.stdout);
 }
 
+let passed = 0;
 try {
   const measured = write('measured', [
     response({promptTokenCount: 100, cachedContentTokenCount: 24}),
@@ -75,6 +76,7 @@ try {
     assert.equal(result.status, 1, 'a total outside the safe integer range must fail for ' + field);
     assert.match(result.stderr, /total exceeds the safe integer range/);
   }
+  passed++;
   const writeOnly = claudeMessage('cache-write', {input_tokens: 30, cache_creation_input_tokens: 70, cache_read_input_tokens: 0});
   const start = {type: 'message_start', message: {type: 'message',
     usage: {input_tokens: 20, cache_creation_input_tokens: 0, cache_read_input_tokens: 60}}};
@@ -131,9 +133,11 @@ try {
   })).stderr, /total exceeds the safe integer range/);
   console.log('PASS Claude runner reviews, raw Messages and SSE cache usage, including incomplete streams');
   console.log('PASS Gemini paired cache share, missing and zero counts, retries, and invalid inputs');
+  passed++;
 } catch (error) {
   console.error('FAIL  ' + error.message);
   process.exitCode = 1;
 } finally {
   fs.rmSync(directory, {recursive: true, force: true});
+  console.log(`${passed} passed, ${process.exitCode ? 1 : 0} failed`);
 }

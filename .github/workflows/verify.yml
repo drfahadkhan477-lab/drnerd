@@ -75,6 +75,8 @@ jobs:
         run: node tests/verify-apex-eval-offline.js
       - name: cancelled Apex responses cannot execute tools (2 checks)
         run: node tests/verify-apex-cancel.js
+      - name: offline Apex cache usage is measured from saved Gemini and Claude exchanges (2 checks)
+        run: node tests/verify-apex-cache-usage.js
       - name: FSRS-5–derived scheduling (110 checks)
         run: node tests/verify-fsrs.js
       - name: the scheduler against ts-fsrs, on our own weights (15 checks)
