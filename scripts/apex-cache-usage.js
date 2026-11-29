@@ -76,7 +76,10 @@ function readClaude(raw, file) {
   }
   const usage = {};
   let started = false, stopped = false, failed = false;
-  for (const frame of capture.replace(/\r\n?/g, '\n').split('\n\n')) {
+  const frames = capture.replace(/\r\n?/g, '\n').split('\n\n');
+  // SSE dispatches only at a blank line. EOF can leave partial JSON behind.
+  frames.pop();
+  for (const frame of frames) {
     const data = frame.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
     if (!data) continue;
     const event = parseJson(data, file);

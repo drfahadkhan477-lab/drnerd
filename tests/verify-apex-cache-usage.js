@@ -84,6 +84,11 @@ try {
   const hit = claudeStream('cache-hit', [start, {type: 'ping'}, delta, stop]);
   const partialUsage = claudeMessage('partial-usage', {input_tokens: 5, cache_read_input_tokens: 4});
   const interrupted = claudeStream('unclean-eof', [start]);
+  const truncated = writeRaw('partial-frame', fs.readFileSync(interrupted, 'utf8') +
+    'event: message_delta\r\ndata: {"type":"message_delta","usage":{"input_tokens":');
+  // Even valid JSON at EOF is still an unfinished SSE event until the delimiter arrives.
+  const unterminatedStop = writeRaw('partial-stop', fs.readFileSync(interrupted, 'utf8') +
+    'data: ' + JSON.stringify(stop));
   const error = claudeStream('provider-error', [start, {type: 'error', error: {type: 'overloaded_error'}}]);
   const measuredClaude = read('--claude', writeOnly, hit);
   assert.deepEqual(measuredClaude.pairedUsage,
@@ -91,9 +96,9 @@ try {
     'Claude prompt size includes writes, reads and uncached tokens. Stream counts are cumulative.');
   assert.deepEqual(measuredClaude.cacheWrites, {exchanges: 2, tokens: 70});
   assert.equal(measuredClaude.totalCachedTokens, 60);
-  const uneven = read('--claude', hit, partialUsage, interrupted, error);
-  assert.equal(uneven.exchanges, 4);
-  assert.equal(uneven.incompleteStreams, 1);
+  const uneven = read('--claude', truncated, hit, partialUsage, interrupted, unterminatedStop, error);
+  assert.equal(uneven.exchanges, 6);
+  assert.equal(uneven.incompleteStreams, 3);
   assert.equal(uneven.providerErrors, 1);
   assert.equal(uneven.reportedPromptTokens, 100);
   assert.equal(uneven.reportedCachedTokens, 64);
