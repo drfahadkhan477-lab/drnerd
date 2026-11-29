@@ -118,7 +118,10 @@ charges depend on the model and the exchanges.
 The output is a review file with all criteria initially unmeasured. Fill in the
 criteria and score it using the command below. A failed run exits nonzero and
 keeps request diagnostics including time elapsed, HTTP status, and any
-numeric Retry-After header. Use a fresh output path for any retry. On Codex
+numeric Retry-After header. The runner checkpoints completed exchanges before
+the next provider request. If the process is interrupted, the review remains
+`unfinished` and keeps the last saved exchanges. A request still in flight at
+interruption can have unknown usage. Use a fresh output path for any retry. On Codex
 Cloud with Node 24, set `NODE_USE_ENV_PROXY=1` for the Node request to use the
 configured HTTP proxy. To test the tool loop and request limit with invented
 responses and no key, run

@@ -9,11 +9,11 @@
 const fs = require('fs');
 const path = require('path');
 
-function replaceWhole(out, bytes) {
+function replaceWhole(out, bytes, options) {
   const dir = fs.mkdtempSync(path.join(path.dirname(out), '.systole.tmp-'));
   const tmp = path.join(dir, 'output');
   try {
-    fs.writeFileSync(tmp, bytes);
+    fs.writeFileSync(tmp, bytes, options);
     fs.renameSync(tmp, out);
   } finally {
     try { fs.unlinkSync(tmp); } catch (_) {}
