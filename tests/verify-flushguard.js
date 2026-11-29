@@ -286,16 +286,41 @@ const CALL_SSE = part({ functionCall: { name: 'get_performance', args: {} } }) +
        r.last ? String(r.last.content).slice(0, 60) : 'no reply');
   }
 
-  head('one streaming turn, one guard');
+  head('Claude uses the same guard on a provider error');
   {
-    /* A second provider brings its own read loop and its own way out of it.
-       This is the check that notices. */
-    const shape = await page.evaluate(() => ({
-      oneTurn: typeof oneTurn === 'function' ? String(oneTurn) : '',
-      names: Object.getOwnPropertyNames(window).filter(n => /^oneTurn./.test(n)),
-    }));
-    ok('the dispatcher has exactly one provider to dispatch to',
-       shape.names.length === 1, shape.names.join(', ') || 'none found');
+    await reset();
+    // Standalone fixtures have no hosted endpoint. Feed Claude's real reader
+    // the provider frames while leaving dispatch and the painter intact.
+    await page.evaluate(tail => {
+      const fetchBefore = window.fetch, hostedBefore = apexHosted, providerBefore = AI.provider, claudeBefore = AI.claude;
+      window.__restoreClaude = () => {
+        window.fetch = fetchBefore; apexHosted = hostedBefore; AI.provider = providerBefore; AI.claude = claudeBefore;
+      };
+      AI.provider = 'claude';
+      AI.claude = {models: {small: 'claude-fixture', tutor: 'claude-fixture', deep: 'claude-fixture'}};
+      apexHosted = () => true;
+      window.fetch = (input, init) => {
+        if (!String(input).startsWith('/api/apex/claude/stream?')) return fetchBefore(input, init);
+        const frames = [
+          {type: 'content_block_start', index: 0, content_block: {type: 'text', text: ''}},
+          {type: 'content_block_delta', index: 0, delta: {type: 'text_delta', text: tail}},
+          {type: 'error', error: {type: 'overloaded_error'}}
+        ];
+        return Promise.resolve(new Response(frames.map(frame => 'data: ' + JSON.stringify(frame) + '\n\n').join(''),
+          {headers: {'content-type': 'text/event-stream'}}));
+      };
+    }, TAIL);
+    try {
+      await page.evaluate(() => fire('how bad is this gradient?'));
+      const done = await settled();
+      const r = await page.evaluate(id => ({fg: window.__fg, last: (CHATS[id] || []).at(-1)}), qid);
+      ok('Claude flushes its last text once and still reports the interrupted stream',
+         done && r.fg.built === 1 && r.fg.flushes === 1 && r.fg.painted[0]?.includes(TAIL) &&
+         r.last?.err === true && r.last.content.includes('Claude interrupted this reply'),
+         JSON.stringify(r));
+    } finally {
+      await page.evaluate(() => { if (aiAbort) aiAbort.abort(); window.__restoreClaude(); });
+    }
   }
 
   ok('no console or page errors across the run', errors.length === 0, errors.slice(0, 3).join(' | '));
