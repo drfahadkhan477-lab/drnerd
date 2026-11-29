@@ -724,7 +724,7 @@ checks over HTTP. Those extra synthetic split-build checks have their own
 results. The published count uses the split build measured from the licensed
 bank, and synthetic runs cannot write the recorded counts.
 
-`syntax` parses source and lists suites. `logic` runs the 121 suites that are pure Node
+`syntax` parses source and lists suites. `logic` runs the 122 suites that are pure Node
 and repeats them under `TZ=America/New_York` to catch local date and DST bugs.
 If a suite stalls during that repeat or a local public test run, the test
 runner stops it, names the suite and continues to the remaining checks.
@@ -750,11 +750,12 @@ a manual run on 22 November 2026 until the next day, no merge to `master` ran
 CI. With the event in the group, a waiting manual run holds only other manual
 runs. `verify-cichanges-pure` evaluates the group for each event.
 
-For a pull request changing only `tests/verify-reflist.js`, the synthetic
-Chromium and WebKit matrices each run that suite in one shard. The existing
-split-build and public-browser jobs still run. A shared helper, a second file,
-an application module, an unknown suite, or any non-PR event keeps all four
-shards. `ci-changes` owns the audited allowlist, and `shard.js` rejects an
+For a pull request changing only `tests/verify-reflist.js` or
+`tests/verify-home.js`, plus optional documentation, the synthetic Chromium
+and WebKit matrices each run the selected suite in one shard. The existing
+split-build and public-browser jobs still run. A shared helper, a second
+test file, an application module, an unknown suite, or any non-PR event
+keeps all four shards. `ci-changes` owns the audited allowlist, and `shard.js` rejects an
 unknown selected suite or a selected suite with more than one shard. The
 required aggregator continues to require both browser matrices and the split
 build. Add a test to the allowlist only after checking that both engine jobs
@@ -1041,7 +1042,7 @@ src/core/     heart3d · physio · leads12 · fsrs · vision · profile · rhyth
 src/ui/       wiggers · ecg12 · apex · pencil · heroRhythm · echo
 app/          systole.html · css/*.css          (the app, payloads as slots)
 scripts/      assemble-app · verify · build-pwa · serve · shots
-tests/        158 suites · 121 need no browser · + pwa
+tests/        158 suites · 122 need no browser · + pwa
 docs/         BUILD · BUILD-PLAN · REFERENCE-GUIDE · reference-examples/
 ```
 

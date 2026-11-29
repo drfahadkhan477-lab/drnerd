@@ -105,7 +105,7 @@ async function runCase(args, send, answerSource, provider = 'gemini') {
   const claude = provider === 'claude';
   const evalUrl = claude ? claudeSite + 'api/apex/claude/stream?model=evaluation-model' :
     geminiEndpoint + 'evaluation-model:streamGenerateContent?alt=sse';
-  const entry = {id: caseId, question: fixture.question, answer: null,
+  const entry = {id: caseId, question: fixture.question, notes: fixture.notes, answer: null,
     criteria: fixture.rubric.map(criterion => ({criterion, verdict: 'unmeasured', reason: null}))};
   const review = {fixtureVersion: fixtures.version, answerSource, provider, model, date: new Date().toISOString().slice(0, 10),
     cases: [entry], exchanges: [], status: 'unfinished'};

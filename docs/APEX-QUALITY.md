@@ -49,6 +49,7 @@ node scripts/synthetic-export.js build/apex-eval/export.html
 node scripts/assemble-app.js build/apex-eval/export.html --refs build/apex-eval/refs --ref-images build/apex-eval/refs-images --out build/apex-eval/systole.html
 node scripts/prepare-apex-eval.js build/apex-eval/systole.html build/apex-eval/requests.json
 node scripts/prepare-apex-eval.js --claude build/apex-eval/systole.html build/apex-eval/claude-requests.json
+node scripts/prepare-apex-eval.js --claude --case conflicting-notes build/apex-eval/systole.html build/apex-eval/claude-conflict-request.json
 ```
 
 The preparer requires a marked synthetic build, uses a fresh browser context for
@@ -60,6 +61,8 @@ case starts with `answer: null` and `verdict: "unmeasured"`.
 The default capture records Gemini requests. With `--claude`, the preparer
 captures the app's hosted Claude request body, including the system blocks and
 cache breakpoint. Either capture can generate a scorer review template.
+Add `--case <case-id>` to capture just that case for either provider. The
+result can generate a review template for the selected case.
 To check both capture paths on a synthetic build, run
 `node tests/verify-apex-eval-prepare.js build/apex-eval/systole.html`.
 
@@ -156,6 +159,9 @@ assess and omit cases without an answer.
 
 Generate an editable review from the captured requests. This checks the questions,
 notes and rubrics against the current fixtures and fills in each criterion.
+New templates and runner reviews save the synthetic source notes with the case.
+The scorer rejects changed notes when they are present in the review and
+accepts older reviews that lack them.
 
 ```sh
 node scripts/score-apex-eval.js --template build/apex-eval/requests.json build/apex-eval/review.json

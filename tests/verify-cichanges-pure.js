@@ -184,12 +184,13 @@ head('the script itself, in throwaway repositories');
     return d;
   };
   try {
-    const targeted = repo(['tests/verify-reflist.js']);
+    const targeted = repo(['tests/verify-home.js', 'docs/ROADMAP.md']);
     const targetOut = path.join(tmp, 'targeted-output');
     fs.writeFileSync(targetOut, '');
     execFileSync(process.execPath, [script], { cwd: targeted, stdio: 'pipe', env: { ...process.env, GITHUB_EVENT_NAME: 'pull_request', GITHUB_OUTPUT: targetOut } });
     const targetLines = fs.readFileSync(targetOut, 'utf8').trim().split('\n');
-    ok('the real classifier emits the targeted suite and one-shard matrix', targetLines.includes('selected=verify-reflist') && targetLines.includes('shards=[1]'), targetLines.join(' '));
+    ok('a Home test and its documentation emit the targeted suite and one-shard matrix',
+       targetLines.includes('selected=verify-home') && targetLines.includes('shards=[1]'), targetLines.join(' '));
     fs.writeFileSync(targetOut, '');
     execFileSync(process.execPath, [script], { cwd: targeted, stdio: 'pipe', env: { ...process.env, GITHUB_EVENT_NAME: 'push', GITHUB_OUTPUT: targetOut } });
     const pushLines = fs.readFileSync(targetOut, 'utf8').trim().split('\n');
@@ -239,9 +240,13 @@ head('targeted standalone test selection fails closed');
   const { selectedSuite } = require('../scripts/ci-changes.js');
   const select = (event, files) => typeof selectedSuite === 'function' ? selectedSuite(event, files) : null;
   ok('a physiology-test-only PR retains the full matrix because its CI engines differ', select('pull_request', ['tests/verify-physio.js']) === 'all');
-  ok('a reference-list-test-only PR selects its browser suite', select('pull_request', ['tests/verify-reflist.js']) === 'verify-reflist');
+  const standalone = ['verify-reflist', 'verify-home'];
+  ok('each audited test selects its own suite with or without documentation',
+     standalone.every(name => select('pull_request', [`tests/${name}.js`]) === name &&
+       select('pull_request', ['docs/ROADMAP.md', `tests/${name}.js`]) === name));
   for (const [event, files] of [['push', ['tests/verify-physio.js']], ['workflow_dispatch', ['tests/verify-physio.js']],
-    ['pull_request', ['tests/verify-physio.js', 'app/systole.html']], ['pull_request', ['tests/_render.js']],
+    ['pull_request', ['tests/verify-home.js', 'app/systole.html']], ['pull_request', ['tests/verify-home.js', 'tests/_render.js']],
+    ['pull_request', ['tests/verify-home.js', 'tests/verify-reflist.js']],
     ['pull_request', ['tests/verify-unlisted.js']], ['pull_request', []], ['pull_request', null]]) {
     ok('unrecognized or wider changes run the full matrix: ' + event + ' ' + JSON.stringify(files), select(event, files) === 'all');
   }

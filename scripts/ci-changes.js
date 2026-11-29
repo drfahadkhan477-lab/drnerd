@@ -69,10 +69,13 @@ function decide(event, files) {
    Everything else, including shared helpers and application code, stays full. */
 const TARGETED_TESTS = new Map([
   ['tests/verify-reflist.js', 'verify-reflist'],
+  ['tests/verify-home.js', 'verify-home'],
 ]);
 function selectedSuite(event, files) {
-  if (event !== 'pull_request' || !Array.isArray(files) || files.length !== 1) return 'all';
-  return TARGETED_TESTS.get(files[0]) || 'all';
+  if (event !== 'pull_request' || !Array.isArray(files)) return 'all';
+  const browserInputs = files.filter(file => !any(DOCS, file));
+  if (browserInputs.length !== 1) return 'all';
+  return TARGETED_TESTS.get(browserInputs[0]) || 'all';
 }
 
 /* On a pull_request event the checkout is GitHub's merge commit, whose first
