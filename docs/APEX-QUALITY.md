@@ -232,9 +232,19 @@ the final reported value for each field and requires a completion event.
 Missing counts and interrupted streams leave totals unmeasured. An explicit
 zero is a measurement.
 
-Use equivalent requests on the same model to compare cache behavior. A
-cache-read share alone does not establish cost savings because cache writes
-and reads have different prices.
+Compare the first exchanges of two saved Claude runner reviews:
+
+```sh
+node scripts/apex-cache-usage.js --compare-claude build/apex-eval/claude-first.json build/apex-eval/claude-repeat.json
+```
+
+The command requires matching requested and returned model IDs, the same
+ordered tool definitions, and the same first system block with its cache
+breakpoint. It reports uncached input, cache writes, and cache reads for both
+exchanges. Later tool exchanges and context after the breakpoint can differ.
+The cache-read change is `null` when either response omitted the count. To
+estimate cost, apply the model's separate rates for uncached input, cache
+writes and cache reads.
 
 Run the saved-response regression with
 `node tests/verify-apex-cache-usage.js`.
