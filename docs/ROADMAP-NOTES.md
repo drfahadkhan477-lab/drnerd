@@ -652,6 +652,22 @@ returned to Home and the pager stayed on page zero while it waited for
 Brain. [#493 run](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46198335261)
 and [#500 run](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46269295981).
 
+
+*Shard replay after the Codex integration:* the weights now come from the
+earlier 25 of 37 successful first-attempt Verify runs with all four shards
+and complete current suite coverage in both engines. The later 12 runs
+were held out. Replaying their measured step durations with the same
+four-shard planner lowered the median slowest shard from 617.5 to 556
+seconds in Chromium and from 693.5 to 608.5 seconds in WebKit. Across both
+engines the median fell from 693.5 to 614.5 seconds, with improvement on
+10 of the 12 holdouts. WebKit regressed on two, including the unified
+PR run. This replay excludes setup and assumes that a suite's duration
+is portable between shards. Compare actual times on subsequent full
+runs before changing the shard count or trimming coverage.
+[First training run](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46185600702)
+· [First held-out run](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46277762750)
+· [Unified PR run](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46312277087).
+
 **E5 — Measure battery on the iPad, then set a frame budget.** The discovery doc
 showed the container cannot measure it. Add a hidden diagnostics line that counts
 frames drawn per second per canvas, note the iPad's battery percentage before and
