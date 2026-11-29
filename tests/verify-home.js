@@ -771,7 +771,10 @@ onDeath(() => ({ section, checks: passed + failed, errors,
     const toPage = async n => {
       await page.keyboard.press('Shift');
       await page.waitForFunction(() => typeof AMBIENT === 'undefined' || !AMBIENT.active(), null, { timeout: 5000, polling: 40 }).catch(() => {});
+      // Practise sets the quiz screen before its transition replaces the Home pager.
+      await transitionDone(page);
       await page.evaluate(() => goHome());
+      await transitionDone(page);
       await onScreen(page, 'home', { marker: '#homePage2' });
       await page.evaluate(n => homeGo(n), n);
       // homeGo marks the destination immediately. A scroll frame can make

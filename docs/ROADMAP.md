@@ -639,6 +639,19 @@ Held-out runs:
 [build reference merge](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46043999728)
 and [Home pager PR](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46097923876).
 
+*Measured 29 November 2026:* the latest 12 merges to `master` through #504
+had 12 completed Verify runs at their merged heads and 14 attempts. Summed
+non-skipped job time was 1,257.9 runner-minutes, with a median of 91.7 minutes
+per PR. Chromium and WebKit synthetic shards accounted for 88.3% of that
+time. The sample omits earlier heads and post-merge runs.
+
+Two runs failed and passed on the same SHA. Their retry attempts used 174.1
+runner-minutes. Both first attempts failed in `verify-home` at the same
+point. After the Brain page's Practise action opened a quiz, the suite
+returned to Home and the pager stayed on page zero while it waited for
+Brain. [#493 run](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46198335261)
+and [#500 run](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46269295981).
+
 **E5 — Measure battery on the iPad, then set a frame budget.** The discovery doc
 showed the container cannot measure it. Add a hidden diagnostics line that counts
 frames drawn per second per canvas, note the iPad's battery percentage before and
