@@ -207,13 +207,29 @@ head('the page hands the module what it has, and keeps what the markup names');
     'function annoCountText(all,shown){ return AnnotationsScreen.countText(annoPage(),all,shown); }',
     'function annoListHtml(rows){ return AnnotationsScreen.listHtml(annoPage(),rows); }',
     'const annoPractiseHtml=n=>AnnotationsScreen.practiseHtml(annoPage(),n);',
-    'function buildAnnotations(){\n  ANNO.rows=FlagSet.annotated(NOTES,INK,QBYID);\n  return AnnotationsScreen.screenHtml(annoPage(),annoShown());\n}',
+    'function buildAnnotations(){ return AnnotationsScreen.screen(ANNO_ENV); }',
+    'function annoInput(v){ AnnotationsScreen.input(document,v,ANNO_ENV); }',
+    'function goAnnotations(){ AnnotationsScreen.go(ANNO_ENV); }',
+    'function practiceAnnotated(){ AnnotationsScreen.practise(ANNO_ENV); }',
+    'AnnotationsScreen.install(document,ANNO_ENV);',
   ];
   const slot = page.indexOf(SLOT);
   ok('the module is written into the page once, above the lines that call it', count(SLOT) === 1 && LINES.every(l => page.indexOf(l) > slot), `${count(SLOT)} slot(s), at ${slot}`);
-  ok('the count, the list and the button\'s words are each one call into it, and the screen is the rows made and then one call',
-     LINES.every(l => count(l) === 1) && ['function annoCountText(', 'function annoListHtml(', 'const annoPractiseHtml=', 'function buildAnnotations('].every(d => count(d) === 1), LINES.map(l => count(l)).join(' '));
-  ok('the rows shown are still FlagSet.find() of every row and what is typed', count('const annoShown=()=>FlagSet.find(ANNO.rows,ANNO.q);') === 1 && count('annoShown=') === 1);
+  ok('the count, the list and the button\'s words, the screen, typing, the way in and Practise are each one call into it, declared once, and the page installs its listener once',
+     LINES.every(l => count(l) === 1) && ['function annoCountText(', 'function annoListHtml(', 'const annoPractiseHtml=', 'function buildAnnotations(', 'function annoInput(', 'function goAnnotations(', 'function practiceAnnotated('].every(d => count(d) === 1),
+     LINES.map(l => count(l)).join(' '));
+  {
+    /* The wiring, from shown() to the export, read with its comments blanked and its quoted strings set aside: a page
+       name used bare there is the page reached around env. */
+    const mod = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'annotations.js'), 'utf8')).replace(/'[^'\n]*'/g, "''");
+    const at = mod.indexOf('function shown(env){'), end = mod.indexOf('root.AnnotationsScreen');
+    const part = at >= 0 && end > at ? mod.slice(at, end) : '';
+    const seen = ['document', 'window', 'FlagSet', 'NOTES', 'INK', 'QBYID', 'S', 'render', 'toTop', 'startAdhocQuiz', 'shuf', 'toast', 'jumpTo', 'annoPage']
+      .filter(t => new RegExp('(?<![.\\w$])' + t + '\\b').test(part));
+    ok('the screen\'s wiring reaches the page only through what it is handed', part.length > 0 && seen.length === 0, part ? (seen.join(' ') || 'none of the page\'s names') : 'no wiring found');
+  }
+  ok('the rows shown are still FlagSet.find() of every row and what is typed, and the rows FlagSet.annotated() of the page\'s notes, ink and questions, lent to the module',
+     count('const annoShown=()=>AnnotationsScreen.shown(ANNO_ENV);') === 1 && count('annoShown=') === 1 && count('find:(rows,q)=>FlagSet.find(rows,q)') === 1 && count('annotated:()=>FlagSet.annotated(NOTES,INK,QBYID)') === 1);
   /* Asked for each time, so the module sees the state as it is then. Seven of the eight go by name alone, so
      each is the page's own thing under the name the module knows it by; of the page's state, two sets go. */
   const handed = String(g(page, /const annoPage=\(\)=>\(\{(.*)\}\);/));
@@ -267,9 +283,11 @@ head('the page hands the module what it has, and keeps what the markup names');
   const whole = (from, to, after) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, after ? page.indexOf(after, a) : a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const helpers = [whole('function icon(name, cls){', '\n}'), whole('const ESC={', '\n'), whole('const e=s=>', '\n'), whole('function clip(s,n){', '\n'), whole('function chInk(hex){', '\n}')].join('\n');
-  const stretch = whole('const ANNO={q:\'\',rows:[]};', '\n});', 'document.addEventListener(\'click\'');
-  const lookedUp = [...new Set([...whole('function annoInput(v){', '\n}').matchAll(/getElementById\('([^']*)'\)/g)].map(m => m[1]))].sort();
-  ok('as a key goes down the page looks up three elements, by the ids the markup gives them', J(lookedUp) === J(['annoCount', 'annoList', 'annoPractise']) && lookedUp.every(id => times(scr, ' id="' + id + '"') === 1), lookedUp.join(' '));
+  const stretch = whole('const ANNO={q:\'\',rows:[]};', 'AnnotationsScreen.install(document,ANNO_ENV);');
+  /* What typing looks up is the module's input() now; read with its comments blanked. */
+  const modSrc = blankComments(read('src/app/annotations.js')), inputAt = modSrc.indexOf('function input(doc,v,env){');
+  const lookedUp = [...new Set([...(inputAt < 0 ? '' : modSrc.slice(inputAt, modSrc.indexOf('\n}', inputAt))).matchAll(/getElementById\('([^']*)'\)/g)].map(m => m[1]))].sort();
+  ok('as a key goes down the screen looks up three elements, by the ids the markup gives them', J(lookedUp) === J(['annoCount', 'annoList', 'annoPractise']) && lookedUp.every(id => times(scr, ' id="' + id + '"') === 1), lookedUp.join(' '));
 
   const writes = [], calls = [], listeners = [], there = { annoList: true, annoCount: true, annoPractise: true };
   const el = name => { const o = {}; for (const k of ['innerHTML', 'textContent', 'disabled']) Object.defineProperty(o, k, { set(v) { writes.push([name, k, v]); } }); return o; };
@@ -325,6 +343,14 @@ head('the page hands the module what it has, and keeps what the markup names');
   ask('annoInput("zzzz")'); calls.length = 0; ask('practiceAnnotated()');
   ok('Practise starts a quiz of the questions shown and says how many; with none shown it starts nothing',
      quiz === J([['quiz', ['b2'], null], ['toast', 'Quiz built from your annotations — 1 question.']]) && calls.length === 0, quiz + ' · then ' + J(calls));
+  /* Two things the check above cannot tell: one row shuffled is itself, and JSON writes a missing argument as null. Here
+     the page's shuf() reverses, and the quiz's start says how many arguments it was given. */
+  ctx.shuf = a => a.slice().reverse(); const started = [];
+  ctx.startAdhocQuiz = function (qs, x) { started.push([qs.map(q => q.id), arguments.length, x === null]); };
+  ask('annoInput("")'); ask('practiceAnnotated()');
+  ok('and the quiz is the page\'s shuf() of every row shown, started with no deck behind it (a null, given)', J(started) === J([[['c3', 'a1', 'b2'], 2, true]]), J(started));
+  /* Something typed again, so the way in below has something to clear. */
+  ask('annoInput("zzzz")');
   calls.length = 0; ask('goAnnotations()');
   ok('coming to the screen clears what was typed, and draws', ask('ANNO.q') === '' && ctx.S.screen === 'annotations' && J(calls) === J(['render', 'toTop']), J([ask('ANNO.q'), ctx.S.screen, calls]));
 
