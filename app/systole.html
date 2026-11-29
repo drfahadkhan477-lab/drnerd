@@ -18,7 +18,7 @@
 @font-face{font-family:'DM Sans';font-style:italic;font-weight:400 700;font-display:swap;src:url(data:font/woff2;base64,@@SLOT[asset:assets/fonts/DMSans-Italic.woff2]@@) format('woff2')}
 @font-face{font-family:'DM Serif Display';font-style:normal;font-weight:400;font-display:swap;src:url(data:font/woff2;base64,@@SLOT[asset:assets/fonts/DMSerifDisplay.woff2]@@) format('woff2')}
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400 700;font-display:swap;src:url(data:font/woff2;base64,@@SLOT[asset:assets/fonts/JetBrainsMono.woff2]@@) format('woff2')}
-@@SLOT[app:app/css/base.css]@@@@SLOT[app:app/css/nav.css]@@@@SLOT[app:app/css/home-quiz.css]@@@@SLOT[app:app/css/tablet.css]@@@@SLOT[app:app/css/themes.css]@@@@SLOT[app:app/css/apex.css]@@@@SLOT[app:app/css/photoswipe.css]@@@@SLOT[app:app/css/figviewer.css]@@@@SLOT[app:app/css/figures.css]@@@@SLOT[app:app/css/refinements.css]@@@@SLOT[app:app/css/cardiac.css]@@@@SLOT[app:app/css/study.css]@@@@SLOT[app:app/css/practice.css]@@@@SLOT[app:app/css/ipad.css]@@@@SLOT[app:app/css/home.css]@@@@SLOT[app:app/css/tools.css]@@@@SLOT[app:app/css/gnav.css]@@</style>
+@@SLOT[app:app/css/tokens.css]@@@@SLOT[app:app/css/base.css]@@@@SLOT[app:app/css/nav.css]@@@@SLOT[app:app/css/home-quiz.css]@@@@SLOT[app:app/css/tablet.css]@@@@SLOT[app:app/css/themes.css]@@@@SLOT[app:app/css/apex.css]@@@@SLOT[app:app/css/photoswipe.css]@@@@SLOT[app:app/css/figviewer.css]@@@@SLOT[app:app/css/figures.css]@@@@SLOT[app:app/css/refinements.css]@@@@SLOT[app:app/css/cardiac.css]@@@@SLOT[app:app/css/study.css]@@@@SLOT[app:app/css/practice.css]@@@@SLOT[app:app/css/ipad.css]@@@@SLOT[app:app/css/home.css]@@@@SLOT[app:app/css/tools.css]@@@@SLOT[app:app/css/gnav.css]@@</style>
 <script>
 /* Home Screen apps only. navigator.standalone is the iOS spelling and
    display-mode:standalone is everyone else's; either one means the browser
@@ -1167,7 +1167,7 @@ function toast(msg){
   let t=document.getElementById('toast');
   if(!t){ t=document.createElement('div'); t.id='toast'; document.body.appendChild(t);
     t.style.cssText='position:fixed;left:50%;bottom:80px;transform:translateX(-50%);'+
-      'background:#111E35;color:#fff;padding:10px 16px;border-radius:11px;font-size:13px;'+
+      'background:var(--toast-bg);color:var(--ink-on-dark);padding:10px 16px;border-radius:11px;font-size:13px;'+
       'z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:80vw;text-align:center';
   }
   t.textContent=msg; t.style.opacity='1';
@@ -2632,8 +2632,8 @@ var AMBIENT = (function(){
         'animation:ambientIn .9s ease both}' +
       '.ambient-stage{width:min(88vw,1100px);height:min(72vh,720px);display:flex}' +
       '.ambient-canvas{width:100%;height:100%;display:block}' +
-      '.ambient-caption{margin-top:18px;color:#94a3b8;font:500 13px/1.4 system-ui,-apple-system,sans-serif;text-align:center}' +
-      '.ambient-name{color:#e2e8f0;font-weight:700}' +
+      '.ambient-caption{margin-top:18px;color:var(--ambient-caption-ink);font:500 13px/1.4 system-ui,-apple-system,sans-serif;text-align:center}' +
+      '.ambient-name{color:var(--ambient-name-ink);font-weight:700}' +
       '@keyframes ambientIn{from{opacity:0}to{opacity:1}}';
     document.head.appendChild(st);
   }
@@ -2987,7 +2987,7 @@ function showSigninBar(){
   if(document.getElementById('signinBar')) return;
   /* Styled in place, as toast() is: a stylesheet rule would weigh on the shell's budget for a bar most launches never show. */
   const bar=document.createElement('div'); bar.id='signinBar'; bar.setAttribute('role','alert');
-  bar.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:400;padding:12px 16px;border-radius:14px;background:#7C2D12;color:#fff';
+  bar.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:400;padding:12px 16px;border-radius:14px;background:var(--recovery-bg);color:var(--ink-on-dark)';
   bar.innerHTML='Your sign-in has expired, so figures cannot load. <button type="button" class="signin-go" style="min-height:44px">Sign in again</button>';
   bar.querySelector('button').onclick=()=>{ location.href=location.pathname+'?signin='+Date.now(); };
   document.body.appendChild(bar);
@@ -3978,12 +3978,32 @@ const CH_SHORT={"Arrhythmias":"Rhythm","Congenital Heart Disease":"Congenital",
   "Miscellaneous Topics":"Misc","Pericardial Disease":"Pericardium",
   "Pulmonary Circulation Disorders":"Pulm Circ","Systemic Disorders":"Systemic Dz",
   "Systemic Hypertension & Hypotension":"BP","Valvular Disease":"Valves","Vascular Disease":"Vascular"};
-const CH_COLORS={"Arrhythmias":"#6366F1","Congenital Heart Disease":"#EC4899","Coronary Artery Disease":"#EF4444","Heart Failure & Cardiomyopathies":"#3B82F6","Miscellaneous Topics":"#8B5CF6","Pericardial Disease":"#F59E0B","Pulmonary Circulation Disorders":"#10B981","Systemic Disorders":"#F97316","Systemic Hypertension & Hypotension":"#0891B2","Valvular Disease":"#7C3AED","Vascular Disease":"#14B8A6"};
+/* Read the named colors once. Chapter hues are stable across themes and the
+   contrast calculation below needs their literal RGB channels. */
+const CH_COLORS=(()=>{
+  const css=getComputedStyle(document.documentElement);
+  return Object.fromEntries([
+    ["Arrhythmias", "--chapter-arrhythmias"],
+    ["Congenital Heart Disease", "--chapter-congenital"],
+    ["Coronary Artery Disease", "--chapter-coronary"],
+    ["Heart Failure & Cardiomyopathies", "--chapter-heart-failure"],
+    ["Miscellaneous Topics", "--chapter-misc"],
+    ["Pericardial Disease", "--chapter-pericardial"],
+    ["Pulmonary Circulation Disorders", "--chapter-pulmonary"],
+    ["Systemic Disorders", "--chapter-systemic"],
+    ["Systemic Hypertension & Hypotension", "--chapter-blood-pressure"],
+    ["Valvular Disease", "--chapter-valvular"],
+    ["Vascular Disease", "--chapter-vascular"],
+  ].map(([chapter, token])=>[chapter, css.getPropertyValue(token).trim()]));
+})();
 /* A chapter's colour as text: its badge's name sits on the colour at a tint, and the colour itself read at 3.2-3.8:1 there.
    The ink is the colour taken 45% of the way to the theme's text, dark or light, so the hue still says which chapter. A
    chapter with no colour of its own (a bank's own chapters) is given 'var(--teal)' by its caller, and takes the accent ink. */
 function chInk(hex){
-  const m=/^#([0-9a-f]{6})$/i.exec(hex||''); if(!m) return 'var(--teal-ink)';
+  const color=hex==='var(--chapter-default)'
+    ? getComputedStyle(document.documentElement).getPropertyValue('--chapter-default').trim()
+    : hex;
+  const m=/^#([0-9a-f]{6})$/i.exec(color||''); if(!m) return 'var(--teal-ink)';
   const to=themeIsDark()?[255,255,255]:[15,23,42], n=parseInt(m[1],16), c=[n>>16&255,n>>8&255,n&255];
   return '#'+c.map((v,k)=>Math.round(v+(to[k]-v)*0.45).toString(16).padStart(2,'0')).join('');
 }
@@ -4162,7 +4182,7 @@ function applyTheme(){
   if(t.mode==='auto')h.removeAttribute('data-theme'); else h.setAttribute('data-theme',t.mode);
   if(t.palette)h.setAttribute('data-palette',t.palette); else h.removeAttribute('data-palette');
   const m=document.querySelector('meta[name="theme-color"]');
-  if(m)m.setAttribute('content', themeIsDark(t)? t.bar : '#0F1E3D');
+  if(m)m.setAttribute('content', themeIsDark(t)? t.bar : THEME_BY_ID.daylight.bar);
 }
 /* ── focus mode ──
    The attribute goes on only while the preference is on AND the quiz is the
@@ -5559,7 +5579,7 @@ function showCrashScreen(err){
       'This screen could not draw itself. Nothing already answered or saved is lost — '+
       'reloading should bring it back.</p>'+
       '<button id="crashReload" type="button" style="padding:.55rem 1.3rem;border:none;'+
-      'border-radius:.6rem;background:#3b82f6;color:#fff;font-size:.9rem;font-weight:600;'+
+      'border-radius:.6rem;background:var(--reload-action-bg);color:var(--ink-on-dark);font-size:.9rem;font-weight:600;'+
       'cursor:pointer;">Reload</button>'+
       '<details style="margin-top:1.1rem;text-align:left;opacity:.55;font-size:.72rem;">'+
       '<summary style="cursor:pointer;">Details</summary>'+
@@ -5771,7 +5791,7 @@ function gnavGo(k){
 if(typeof window!=='undefined'&&window.addEventListener) window.addEventListener('resize',()=>requestAnimationFrame(gnavSync));
 function buildNav(){
   const p=S.sessionTotal>0?Math.round(S.sessionCorrect/S.sessionTotal*100):null;
-  const col=S.screen==='home'?(p===null?'var(--teal-ink)':p>=70?'var(--green-ink)':p>=50?'var(--amber-ink)':'var(--red-ink)'):(p===null?'#5EEAD4':p>=70?'#34D399':p>=50?'#FBBF24':'#F87171');
+  const col=S.screen==='home'?(p===null?'var(--teal-ink)':p>=70?'var(--green-ink)':p>=50?'var(--amber-ink)':'var(--red-ink)'):(p===null?'var(--nav-session-idle)':p>=70?'var(--nav-session-good)':p>=50?'var(--nav-session-mid)':'var(--nav-session-low)');
   return `<nav class="nav">
     <div class="nav-brand" data-action="goHome" role="button" tabindex="0" aria-label="Home">
       <div class="nav-logo">${icon("heart-pulse")}</div>
@@ -5901,7 +5921,7 @@ function mountPearlCurrent(){
     const pts=geometry.points;
 
     const css=getComputedStyle(document.documentElement);
-    const accent=(css.getPropertyValue('--teal')||'#0284C7').trim();
+    const accent=css.getPropertyValue('--teal').trim();
     /* A DARK THEME NEEDS A SMALLER BUDGET, and it is not obvious which way
        round. On a light card the text is near-black and a bright accent stroke
        stays far from it; on a dark card the text is near-white and the same
@@ -6093,7 +6113,7 @@ function mountHero(){
   /* Read the accent off the page rather than hard-coding mint, so the strip is
      the same colour as the greeting above it under every theme. render() remounts
      the hero on a theme change, so a fresh read here is all it takes to follow. */
-  const heroAccent=(getComputedStyle(document.documentElement).getPropertyValue('--hero-accent')||'#5EEAD4').trim();
+  const heroAccent=getComputedStyle(document.documentElement).getPropertyValue('--hero-accent').trim();
   heroMon=new ECGMonitor(cv,{kind:heroCurrentKind,speed:0.12,amp:34,lineWidth:2,color:heroAccent});
   mountHeroHeart3d();
   paintHeroLabel(heroCurrentKind);

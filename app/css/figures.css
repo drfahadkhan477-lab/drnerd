@@ -1,11 +1,4 @@
 /* ═══════════════ v6 — motion & finish ═══════════════ */
-:root{
-  --spring:cubic-bezier(.34,1.56,.64,1);
-  --glide:cubic-bezier(.22,1,.36,1);
-  --glass:rgba(255,255,255,.72);
-}
-html[data-theme="dark"]{--glass:rgba(17,30,53,.74)}
-
 @keyframes riseIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes popIn{0%{opacity:0;transform:scale(.94)}60%{transform:scale(1.012)}100%{opacity:1;transform:none}}
 @keyframes slideL{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
@@ -242,10 +235,6 @@ html[data-theme="dark"] mark{background:rgba(94,234,212,.24)}
 .hits .hit:nth-child(n+5){animation-delay:.09s}
 
 /* ═══════ v8 — spaced repetition ═══════ */
-html[data-theme="dark"]{--due-bg:linear-gradient(135deg,#0B3B3A,#0A2E42);--due-b:#0E5C56;--due-glow:rgba(45,212,191,.20)}
-html[data-theme="light"]{--due-bg:linear-gradient(135deg,#ECFEFF,#F0FDFA);--due-b:#99F6E4;--due-glow:rgba(45,212,191,.14)}
-:root{--due-bg:linear-gradient(135deg,#ECFEFF,#F0FDFA);--due-b:#99F6E4;--due-glow:rgba(45,212,191,.14)}
-
 .due-card{background:var(--due-bg)!important;border-color:var(--due-b)!important;position:relative;overflow:hidden}
 .due-card .ch-name{color:var(--teal-ink)}
 .due-card.has-due{box-shadow:0 0 0 1px var(--due-b),0 10px 30px var(--due-glow)}

@@ -404,11 +404,6 @@ body.on-home{background:var(--bg)}
 }
 
 @media(min-width:700px){#homePage0 .pearl-card:not(.pearl-all){contain:size}}
-/* Keep alternate palettes intact; the default light desk is warm paper. */
-@media(prefers-color-scheme:light){
-  html:not([data-theme="dark"]):not([data-palette]) body.on-home{--bg:#F7F6F2;--card:#FCFBF8;--white:#FFFFFF;--teal:#285E63;--teal-ink:#21565C;--teal2:#56858A;--teal3:#CEE0DE;--teal4:#EAF1EF;--border2:#E8E6DF}
-}
-html[data-theme="light"]:not([data-palette]) body.on-home{--bg:#F7F6F2;--card:#FCFBF8;--white:#FFFFFF;--teal:#285E63;--teal-ink:#21565C;--teal2:#56858A;--teal3:#CEE0DE;--teal4:#EAF1EF;--border2:#E8E6DF}
 body.on-home #navbar{background:var(--bg);border-bottom:1px solid var(--border2);box-shadow:none}
 body.on-home .nav{color:var(--text);max-width:none}
 body.on-home .nav-title{font-family:'DM Serif Display',Georgia,serif;font-size:var(--t-h4);font-weight:400}
