@@ -55,7 +55,7 @@ button,summary{cursor:pointer} :focus-visible{outline:2px solid var(--teal);outl
   <div class="summary" id="counts" aria-label="Milestone totals"></div>
   <div class="toolbar">
     <label>Search milestones <input id="search" type="search" placeholder="ID, title or description"></label>
-    <label>Status <select id="filter"></select></label>
+    <label><span id="filter-label">Status</span> <select id="filter" aria-labelledby="filter-label"></select></label>
   </div>
   <p id="map-result" class="muted" role="status"></p>
   <div class="root">Systole</div>
