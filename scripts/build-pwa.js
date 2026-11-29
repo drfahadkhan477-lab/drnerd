@@ -458,97 +458,62 @@ const LOADER = `<script>
   }catch(err){
     return fail(whyContentFailed(stage, res && res.status, location.protocol), err);
   }
-  /* THE SHELL AND THE CODE HAVE TO BE FROM THE SAME BUILD, and until this ran
-     nothing checked. sw.js serves the shell cache-first and refreshes it in the
-     background, per request — so a deploy landing between the request for
-     index.html and the request for app.js leaves a launch running one build's
-     HTML against the other build's code, and the mixed pair persists in the
-     cache until something replaces it. Nothing crashes; the app just behaves
-     like neither version.
-
-     Both files carry the same stamp, generated over the shell digest and the
-     content digest together, so any change to either moves it. A disagreement
-     means the pair is mixed, and one reload is enough: the worker has since
-     settled on one build and will serve both halves of it.
-
-     GUARDED, because a reload that does not fix it must not become a loop.
-     sessionStorage rather than a variable, for the same reason the update
-     reload below uses it — the reload discards variables. Second time through,
-     the fellow is told rather than spun. */
-  /* THE DECISION ITSELF, lifted out of the branch it used to live in, so that
-     tests/verify-swupdate-pure.js can drive every pairing without a browser
-     and without a build. Same move, and the same reason, as
-     whyContentFailed() below: the mechanics around it (sessionStorage,
-     location.reload) need a page, but WHICH of the three answers is right for
-     a given pair is arithmetic, and arithmetic should not need a service
-     worker and a served directory to check. */
+  /* Bind the shell to the exact app.js bytes written by the same build.
+     The browser checks integrity before executing the script. Fetching the
+     stamp first fetched those bytes twice on a cold launch. Read the stamp
+     only to diagnose a refused script. A mismatched or missing stamp gets
+     one reload per tab, then a visible warning. A matching stamp cannot
+     authorize bytes the browser already refused. */
   function pairVerdict(shellId, appId, alreadyTried){
-    /* BOTH HAVE TO BE PRESENT before equality means anything. Written as a
-       a bare appId === shellId comparison this answered 'run' to two absent
-       stamps (NO BACKTICKS IN HERE: this block is inside the LOADER template
-       literal, and a backtick in a comment ends it),
-       which is this repository's most-repeated defect wearing a new hat: a
-       comparison that passes hardest when nothing is there to compare. It is
-       unreachable from the shipped loader — build-pwa.js throws if the
-       shell's placeholder was not substituted, and appId is normalised to
-       null — but an unreachable branch that answers 'run' is the wrong
-       unreachable branch to have. */
     if(!shellId || !appId) return alreadyTried ? 'tell' : 'reload';
-    if(appId === shellId) return 'run';
+    if(appId === shellId) return 'match';
     return alreadyTried ? 'tell' : 'reload';
   }
-  /* Inspect the response before executing it. A post-execution check lets
-     a rejected build boot and dismiss the warning splash. */
   function appBuildId(text){
     var m = /^var APP_BUILD_ID='([a-f0-9]{16})';/.exec(text);
     return m ? m[1] : null;
   }
-  var codeResponse = null, appText = null;
-  try{
-    codeResponse = await fetch('app.js');
-    if(!codeResponse.ok) throw new Error('HTTP ' + codeResponse.status);
-    appText = await codeResponse.text();
-  }catch(err){
-    return fail('The application code failed to load.', err);
-  }
-  var appId = appBuildId(appText);
-  appText = null; codeResponse = null;
-  var alreadyTried = true;
-  try{ alreadyTried = !!sessionStorage.getItem('accsap-mixed-build'); }catch(_){}
-  var verdict = pairVerdict(SHELL_BUILD_ID, appId, alreadyTried);
-  var mixedMessage = 'This app updated while it was opening. Close it completely and open it again.';
-  if(verdict === 'tell'){
-    return fail(mixedMessage, new Error('build mismatch: shell ' + SHELL_BUILD_ID + ', app ' + appId));
-  }
-  if(verdict === 'reload'){
-    try{ sessionStorage.setItem('accsap-mixed-build','1'); }catch(_){ return fail(mixedMessage); }
-    location.reload();
-    return;
-  }
-  try{ sessionStorage.removeItem('accsap-mixed-build'); }catch(_){}
-
-  /* STOPS HERE WHEN app.js DOES NOT LOAD. It used to be a trailing
-     .catch(function(err){ fail(...) }) with nothing else, so the splash showed
-     the error and execution carried straight on into the service-worker
-     registration below — installing a worker whose whole job is to cache a
-     shell that never ran. The first attempt at this put a return inside that
-     callback, which reads like the content-fetch path above but is not the
-     same thing at all: it returns from the CALLBACK, the awaited promise then
-     resolves normally, and the registration runs exactly as before.
-     tests/verify-pwa.js caught it by blocking app.js at the network and
-     counting registrations, which is the only reason this is a try/catch and
-     not a plausible-looking one-liner. */
+  var appIntegrity = '__APP_INTEGRITY__';
+  var s = document.createElement('script');
+  if(!('integrity' in s)) return fail('The application code failed to load.', 'Script integrity is unavailable.');
+  /* Keep the script transfer parallel with the mesh. The script consumes
+     this preload using the same URL and integrity before it executes. */
+  var preload = document.createElement('link');
+  preload.rel = 'preload'; preload.as = 'script'; preload.href = 'app.js';
+  preload.integrity = appIntegrity;
+  document.head.appendChild(preload);
   if(heartMesh) await Promise.race([heartMesh, new Promise(function(r){ setTimeout(r, 5000); })]);
   try{
     await new Promise(function(resolve, reject){
-      var s = document.createElement('script');
-      s.src = 'app.js'; s.integrity = '__APP_INTEGRITY__'; s.onload = resolve; s.onerror = reject;
+      s.integrity = appIntegrity; s.src = 'app.js';
+      s.onload = resolve; s.onerror = reject;
       document.body.appendChild(s);
     });
   }catch(err){
+    var appText;
+    try{
+      var codeResponse = await fetch('app.js');
+      if(!codeResponse.ok) throw new Error('HTTP ' + codeResponse.status);
+      appText = await codeResponse.text();
+    }catch(readError){
+      return fail('The application code failed to load.', readError);
+    }
+    var appId = appBuildId(appText);
+    var alreadyTried = true;
+    try{ alreadyTried = !!sessionStorage.getItem('accsap-mixed-build'); }catch(_){}
+    var verdict = pairVerdict(SHELL_BUILD_ID, appId, alreadyTried);
+    var mixedMessage = 'This app updated while it was opening. Close it completely and open it again.';
+    if(verdict === 'tell'){
+      return fail(mixedMessage, new Error('build mismatch: shell ' + SHELL_BUILD_ID + ', app ' + appId));
+    }
+    if(verdict === 'reload'){
+      try{ sessionStorage.setItem('accsap-mixed-build','1'); }catch(_){ return fail(mixedMessage); }
+      location.reload();
+      return;
+    }
     return fail('The application code failed to load.', err);
   }
-
+  try{ sessionStorage.removeItem('accsap-mixed-build'); }catch(_){}
 
   if('serviceWorker' in navigator){
     /* THE UPDATE THAT ARRIVES UNDER A RUNNING APP. sw.js calls skipWaiting on
@@ -1139,8 +1104,8 @@ if (!/^var APP_BUILD_ID='[0-9a-f]{16}';\n/.test(appCode)) {
   throw new Error('app.js did not receive its build stamp');
 }
 
-/* Bind execution to these exact code bytes, so a deploy between preflight
-   and the script request cannot run a different response with this shell. */
+/* Bind execution to these exact code bytes. A mismatched deployment cannot
+   execute with this shell even when the requested app.js has the same URL. */
 const APP_INTEGRITY = 'sha256-' + crypto.createHash('sha256').update(appCode).digest('base64');
 if (html.split('__APP_INTEGRITY__').length !== 2) throw new Error('the loader lost its unique app integrity placeholder');
 html = html.replace('__APP_INTEGRITY__', APP_INTEGRITY);
