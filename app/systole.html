@@ -5219,23 +5219,12 @@ function mockPersist(){ if(S.mock) mockWrite(MOCK_KEY,MockExam.serialize(S.mock)
 S.mock=mockLoad(); S.mockLast=mockLoadLast(); S.mockView='q';
 
 /* What the Study card is set to start. Not saved: a block is chosen each time, from the last choice this visit. */
-let _mockCfg={n:40,sec:MockExam.DEFAULT_PACE,ch:''}, _mockArm=false, _mockArmTimer=null;
+let _mockCfg={n:40,sec:MockExam.DEFAULT_PACE,ch:''}, _mockArm=false;
 function mockAvail(){ return POOL.filter(q=>!_mockCfg.ch||q.ch===_mockCfg.ch).length; }
 /* What a block of this card's choice would be, and says it will be: src/core/mockexam.js. */
 function mockSizes(){ return MockExam.sizes(mockAvail()); }
 function mockSize(){ return MockExam.size(mockAvail(),_mockCfg.n); }
 function mockStartText(){ return MockExam.startText(mockSize(),_mockCfg.sec); }
-function setMockCfg(k,v){
-  if(k==='n'&&Number.isInteger(+v)&&+v>0) _mockCfg.n=+v;
-  else if(k==='sec'&&(+v===0||MockExam.PACES.includes(+v))) _mockCfg.sec=+v;
-  else if(k==='ch') _mockCfg.ch=CHAPTERS.includes(v)?v:'';
-  else return;
-  const card=document.getElementById('mockCard'); if(!card){ return; }
-  const had=card.contains(document.activeElement);
-  const html=mockCardInner(); if(card.innerHTML!==html) card.innerHTML=html;
-  /* The control that was pressed is drawn again; the keyboard stays on it (the chip now marked, or the menu). */
-  if(had){ const el=card.querySelector(k==='n'?'[data-n].on':k==='sec'?'[data-sec].on':'#mockCh'); if(el) el.focus(); }
-}
 
 function mockQ(){ const r=S.mock; return r?QBYID[r.ids[r.i]]||null:null; }
 /* What the block's screen says of its clock, its pace and each cell of its grid: src/core/mockexam.js. */
@@ -5259,19 +5248,6 @@ function resumeMock(){
   if(!S.mock) return;
   S.mockView='q'; _mockSaid=mockSaidNow(); _mockArm=false; mockFresh();
   S.screen='mock'; render(); toTop();
-}
-/* Two taps, not a dialog: the first arms the button, the second throws the block away. */
-function discardMock(){
-  if(!S.mock) return;
-  if(!_mockArm){
-    _mockArm=true;
-    clearTimeout(_mockArmTimer);
-    _mockArmTimer=setTimeout(()=>{ _mockArmTimer=null; if(_mockArm){ _mockArm=false; if(S.screen==='sessions') render(); } },5000);
-    if(S.screen==='sessions'){ render(); focusEl('#mockDiscard'); } return;
-  }
-  clearTimeout(_mockArmTimer); _mockArmTimer=null;
-  _mockArm=false; S.mock=null; mockWrite(MOCK_KEY,null);
-  if(S.screen==='sessions') render();
 }
 
 /* ── the clock and what hides while a block is open ── */
@@ -6793,12 +6769,19 @@ function goStudy(){
 }
 /* Sessions (round seven): the timed mock block and the voice drill, out of Study and into Labs, with the other things
    you do rather than read. */
-function goSessions(){ S.screen='sessions'; render(); toTop(); }
 function goLabs(){ homePage=2; goHome(); }
-/* The Sessions screen's markup, with the mock exam's card and the voice card, is src/app/sessions.js. The handlers its
-   buttons name stay here: goLabs() above, the mock block's beside its state, and startVoice() with the voice loop. */
+/* The Sessions screen's markup, with the mock exam's card and the voice card, is src/app/sessions.js, and so is what its
+   card does: a setting chosen, the two-tap discard and the way in (docs/ROADMAP.md, E1). What the card is set to, whether
+   discard is armed and the block itself stay the page's, lent in SESSIONS_ENV. goLabs() above, startMock() and
+   resumeMock() beside the block's state, and startVoice() with the voice loop stay here. */
 @@SLOT[src:src/app/sessions.js]@@
 function buildSessions(){ return SessionsScreen.screenHtml(S,CHAPTERS,sessionsKit()); }
+const SESSIONS_ENV={cfg:()=>_mockCfg,paces:()=>MockExam.PACES,chapters:()=>CHAPTERS,inner:()=>mockCardInner(),mock:()=>S.mock,
+  armed:()=>_mockArm,arm:v=>{ _mockArm=v; },drop:()=>{ S.mock=null; mockWrite(MOCK_KEY,null); },screen:()=>S.screen,
+  show:s=>{ S.screen=s; },render:()=>render(),top:()=>toTop(),focus:sel=>focusEl(sel)};
+function setMockCfg(k,v){ SessionsScreen.setCfg(document,k,v,SESSIONS_ENV); }
+function discardMock(){ SessionsScreen.discard(SESSIONS_ENV); }
+function goSessions(){ SessionsScreen.go(SESSIONS_ENV); }
 
 /* The question screen's markup, with the confidence and miss rows, is src/app/quiz.js. setConfidence() and
    setMissReason(), which repaint those rows' chips in place, stay where the rows were, with every other handler. */

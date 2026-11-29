@@ -444,7 +444,11 @@ stays the page's (held by `verify-annotations-pure`). Then the topic search's: `
 `searchInput()` with its timer, `searchGo()`, `searchChapter()`, `openSearch()` and
 `quizFromSearch()` are `SearchScreen.run`, `input`, `go`, `chapter`, `open` and `quiz`, in the
 module that already held its markup, handed `SEARCH_ENV`; `SQ` stays the page's (held by
-`verify-search-pure`, and `verify-indexwarm-pure` for the way in warming the index).
+`verify-search-pure`, and `verify-indexwarm-pure` for the way in warming the index). Then the
+Sessions card's: `setMockCfg()`, `discardMock()` with its five-second timer and `goSessions()`
+are `SessionsScreen.setCfg`, `discard` and `go`, handed `SESSIONS_ENV`; `_mockCfg`, `_mockArm`
+and the block stay the page's, and `startMock()` and `resumeMock()` stay with the block's clock
+(held by `verify-sessions-pure`).
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
