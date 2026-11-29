@@ -4660,7 +4660,7 @@ function startQuiz(ch,mode='all',deck){
   else qs=(ch?POOL.filter(q=>q.ch===ch):[...POOL]);
   if(!qs.length&&mode==='flagged'){toast('Nothing is flagged. Tap Flag on a question, or press F, to keep it here.');return;}
   if(!qs.length&&mode==='certain'){toast('Nothing answered Certain is still wrong.');return;}
-  if(!qs.length){alert(mode==='due'?'Nothing left to review right now — the whole bank is scheduled.':'No questions available for that selection.');return;}
+  if(!qs.length){toast(mode==='due'?'Nothing left to review right now — the whole bank is scheduled.':'No questions available for that selection.');return;}
   /* A deck handed in (the study plan) is asked in the order it was planned in, not shuffled below. (Only
      'all' decks are ever saved for resuming: resumeKey is null for review, so a plan has nothing to resume.) */
   const back=restoreDeck(qs,resumeKey(ch,mode));

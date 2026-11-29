@@ -491,6 +491,18 @@ const RESTORE = `(text) => new Promise((resolve, reject) => {
     const t = await page.evaluate(() => ({ toast: (document.getElementById('toast') || {}).textContent || '', screen: S.screen }));
     ok('asking for the Flagged deck with nothing flagged says so, in the app and not in a dialog, and stays where it is', /Nothing is flagged\. Tap Flag on a question, or press F/.test(t.toast) && t.screen === 'study' && dialogs.length === dialogsBefore, JSON.stringify([t, dialogs.length - dialogsBefore]));
   }
+  /* The two other empty decks say so the same way. They were alert()s, which tests/verify-ui-pure.js could not see
+     because the message is not one quoted string; they are toasts now, like the Flagged deck's above. */
+  for (const [mode, deck, said] of [['due', [], /Nothing left to review right now — the whole bank is scheduled\./], ['missed', undefined, /No questions available for that selection\./]]) {
+    await fresh();
+    await page.evaluate(() => goStudy()); await onScreen(page, 'study', { marker: '#planCard' }); await settle();
+    const dialogsBefore = dialogs.length;
+    await page.evaluate(([m, d]) => startQuiz(null, m, d), [mode, deck]);
+    await page.waitForFunction(re => { const t = document.getElementById('toast'); return !!t && new RegExp(re).test(t.textContent); }, said.source, { timeout: 4000 }).catch(() => {});
+    const t = await page.evaluate(() => ({ toast: (document.getElementById('toast') || {}).textContent || '', screen: S.screen }));
+    ok(`asking for the ${mode === 'due' ? 'review deck with nothing due' : 'Missed deck with nothing missed'} says so, in the app and not in a dialog, and stays where it is`,
+       said.test(t.toast) && t.screen === 'study' && dialogs.length === dialogsBefore, JSON.stringify([t, dialogs.slice(dialogsBefore)]));
+  }
 
   head('the Study screen\'s Flagged card');
   await fresh();
