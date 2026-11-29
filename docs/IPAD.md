@@ -214,6 +214,13 @@ press **Connect Claude**. Connect lists models without generating a reply.
 Settings shows which discovered model Apex will use for each task.
 Press Connect again to refresh the list when the provider changes it.
 
+Hosted Claude tutoring requests mark the built-in system instructions and
+preceding tool definitions for Anthropic's five-minute prompt cache. Each
+turn sends the profile, memory, question, notes and conversation after that
+breakpoint. Cache eligibility depends on the model's minimum prefix length.
+Use reported read and write counts to measure usage.
+[Apex measurement guide](APEX-QUALITY.md)
+
 What bounds the cost: Access means only your signed-in address can reach the
 endpoint, and the Worker checks that itself instead of assuming it. It reads
 the token Access signs on each request (`Cf-Access-Jwt-Assertion`) and checks

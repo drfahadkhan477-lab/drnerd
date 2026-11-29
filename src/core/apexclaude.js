@@ -10,6 +10,13 @@ function pick(models,tier){
   }
   return models[0];
 }
+function systemBlocks(prefix,context){
+  // Claude caches through the marked block, including preceding tool definitions.
+  return [
+    {type:'text',text:prefix,cache_control:{type:'ephemeral'}},
+    {type:'text',text:context}
+  ];
+}
 function exchange(wire,turn,results){
   wire.push({role:'assistant',content:turn.raw},
     {role:'user',content:results.map(r=>({type:'tool_result',tool_use_id:r.id,content:r.content}))});
@@ -86,5 +93,5 @@ async function connect(checkSession){
   if(!models.length) throw new Error('This site has no available Claude models. Check its model settings.');
   return {small:pick(models,'small'),tutor:pick(models,'tutor'),deep:pick(models,'deep')};
 }
-root.ApexClaude={pick,exchange,reader,outcome,connect,request};
+root.ApexClaude={pick,systemBlocks,exchange,reader,outcome,connect,request};
 })(typeof window!=='undefined'?window:this);

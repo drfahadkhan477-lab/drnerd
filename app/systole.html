@@ -3774,9 +3774,11 @@ async function apexMessages(wire,q){
     Vision.withFigures(wire, q, (typeof IMGS!=='undefined'?IMGS[q&&q.id]:null), AI.provider),
     refImagesForHits(lastHits), AI.provider);
 }
-function apexInstruction(q,extra,explainOnly){
+function apexInstruction(q,extra,explainOnly,format){
   const explainInstruction=explainOnly?'\n\nExplain the supplied context concisely. No tools are available in this mode. Do not claim to search, save or change study state. If the supplied evidence is insufficient, say so.':'';
-  return systemPrompt()+explainInstruction+'\n\n'+aiCtx(q)+(extra||'');
+  const prefix=systemPrompt()+explainInstruction;
+  const context='\n\n'+aiCtx(q)+(extra||'');
+  return format?format(prefix,context):prefix+context;
 }
 async function oneTurnClaude(q,wire,extra,explainOnly){
   const models=cur().models, signal=aiAbort.signal;
@@ -3784,7 +3786,7 @@ async function oneTurnClaude(q,wire,extra,explainOnly){
   const model=models[ApexWire.tier(messages,APEX_ASK.why)];
   if(!model||!apexHosted()) throw new Error('Connect Claude in Apex settings first.');
   const r=await adapter.request(checkClaudeSession,'stream',model,{messages,
-    system:apexInstruction(q,extra,explainOnly),tools:explainOnly?undefined:TOOLS,max_tokens:2000},signal);
+    system:apexInstruction(q,extra,explainOnly,adapter.systemBlocks),tools:explainOnly?undefined:TOOLS,max_tokens:2000},signal);
   relayAnswered(r);
   const stream=await readApexStream(r,adapter.reader);
   return {...stream.finish(),provider:'claude'};
