@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {runCase, sendGemini} = require('../scripts/run-apex-eval');
+const {runCase, sendGemini, sendClaude} = require('../scripts/run-apex-eval');
 const {isSyntheticBuild} = require('../scripts/synthetic-export');
 
 async function main(build) {
@@ -91,6 +91,78 @@ async function main(build) {
     await assert.rejects(runCase(args, unavailable, 'synthetic'), /Gemini returned HTTP 503/);
     assert.equal(read().exchanges.length, 1, 'Apex respects a Retry-After beyond its retry window');
     console.log('PASS: synthetic-only boundary, Gemini tool exchange, 503 recovery, Retry-After, request cap and HTTP diagnostics.');
+
+    fs.unlinkSync(output);
+    args[2] = 'claude-fixture';
+    let claudeCalls = 0;
+    await assert.rejects(runCase([unmarked, ...args.slice(1)], async () => {
+      claudeCalls++;
+    }, 'synthetic', 'claude'), /marked synthetic build/);
+    assert.equal(claudeCalls, 0);
+    assert.equal(fs.existsSync(output), false);
+
+    const claude = (model, body) => sendClaude(model, body, 'fixture-claude-key', async (url, options) => {
+      claudeCalls++;
+      assert.equal(model, 'claude-fixture');
+      assert.equal(url, 'https://api.anthropic.com/v1/messages');
+      assert.equal(options.headers['x-api-key'], 'fixture-claude-key');
+      assert.equal(options.headers['anthropic-version'], '2023-06-01');
+      const sent = JSON.parse(options.body);
+      assert.equal(sent.model, model);
+      assert.equal(sent.stream, false);
+      assert.equal(sent.system[0].cache_control.type, 'ephemeral');
+      if (claudeCalls === 2) {
+        const result = sent.messages.at(-1).content[0];
+        assert.equal(result.type, 'tool_result');
+        assert.equal(result.tool_use_id, 'toolu_fixture');
+        assert.match(result.content, /Lumen memo/);
+      }
+      return Response.json({type: 'message', model, stop_reason: claudeCalls === 1 ? 'tool_use' : 'max_tokens',
+        usage: {input_tokens: 16, cache_creation_input_tokens: 0, cache_read_input_tokens: 40},
+        content: claudeCalls === 1 ?
+          [{type: 'tool_use', id: 'toolu_fixture', name: 'search_question_bank', input: {query: 'Lumen'}}] :
+          [{type: 'text', text: answer}]});
+    });
+    await runCase(args, claude, 'synthetic', 'claude');
+    const claudeReview = read();
+    assert.equal(claudeReview.provider, 'claude');
+    assert.equal(claudeReview.cases[0].answer, answer);
+    assert.equal(claudeReview.cases[0].finishReason, 'MAX_TOKENS');
+    assert.equal(claudeReview.exchanges[1].request.model, 'claude-fixture');
+    assert.equal(claudeReview.exchanges[1].request.stream, false);
+    assert.equal(claudeReview.exchanges[1].response.stop_reason, 'max_tokens');
+    assert.equal(claudeReview.exchanges[1].response.usage.cache_read_input_tokens, 40);
+    assert.doesNotMatch(JSON.stringify(claudeReview), /fixture-claude-key/);
+
+    fs.unlinkSync(output);
+    args[3] = '1';
+    claudeCalls = 0;
+    await assert.rejects(runCase(args, claude, 'synthetic', 'claude'), /Request limit reached/);
+    assert.equal(claudeCalls, 1, 'the Claude tool follow-up cannot exceed the cap');
+    assert.equal(read().cases[0].answer, null);
+
+    fs.unlinkSync(output);
+    await assert.rejects(runCase(args, async () => ({type: 'message', stop_reason: 'refusal',
+      content: [{type: 'text', text: 'Synthetic refusal'}]}), 'synthetic', 'claude'), /no final answer/);
+    assert.equal(read().cases[0].answer, null);
+    assert.equal(read().exchanges[0].response.stop_reason, 'refusal');
+
+    fs.unlinkSync(output);
+    args[3] = '2';
+    let claudeAttempts = 0;
+    const unavailableClaude = (model, body) => sendClaude(model, body, 'fixture-claude-key', async () => {
+      claudeAttempts++;
+      return new Response('Echoed fixture-claude-key', {status: 503, headers: {'retry-after': '0'}});
+    });
+    await assert.rejects(runCase(args, unavailableClaude, 'synthetic', 'claude'), /Claude returned HTTP 503/);
+    assert.equal(claudeAttempts, 1);
+    assert.equal(read().exchanges[0].error.status, 503);
+    assert.doesNotMatch(JSON.stringify(read()), /Echoed fixture-claude-key/);
+
+    await assert.rejects(sendClaude('claude-fixture', {messages: [], max_tokens: 2001}, 'fixture-claude-key', async () => {
+      assert.fail('an out-of-range budget must never reach the provider');
+    }), /valid Claude request/);
+    console.log('PASS: Claude tool round trip, cache usage capture, partial answer, refusal, bounded requests and synthetic-only boundary.');
   } finally {
     fs.rmSync(dir, {recursive: true, force: true});
   }
