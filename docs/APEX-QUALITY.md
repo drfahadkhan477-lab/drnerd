@@ -48,6 +48,7 @@ Prepare requests using the real app's prompt and context assembly:
 node scripts/synthetic-export.js build/apex-eval/export.html
 node scripts/assemble-app.js build/apex-eval/export.html --refs build/apex-eval/refs --ref-images build/apex-eval/refs-images --out build/apex-eval/systole.html
 node scripts/prepare-apex-eval.js build/apex-eval/systole.html build/apex-eval/requests.json
+node scripts/prepare-apex-eval.js --claude build/apex-eval/systole.html build/apex-eval/claude-requests.json
 ```
 
 The preparer requires a marked synthetic build, uses a fresh browser context for
@@ -55,6 +56,12 @@ each case, intercepts provider requests locally, and blocks other HTTP traffic.
 It reads no credentials and calls no model. It refuses to overwrite an existing
 report. Its placeholder response is not saved as an evaluated answer: every
 case starts with `answer: null` and `verdict: "unmeasured"`.
+
+The default capture records Gemini requests. With `--claude`, the preparer
+captures the app's hosted Claude request body, including the system blocks and
+cache breakpoint. Either capture can generate a scorer review template.
+To check both capture paths on a synthetic build, run
+`node tests/verify-apex-eval-prepare.js build/apex-eval/systole.html`.
 
 To evaluate a live model, use these same invented notes and questions in a
 separate Apex test session with a configured provider. Record the actual model
