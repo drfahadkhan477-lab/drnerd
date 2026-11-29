@@ -780,19 +780,38 @@ const sseFollowup = 'data: {"candidates":[{"content":{"role":"model","parts":[{"
     ok('Connect loads every model page and offers no personal Claude key field',calls.length===2 &&
       calls[1].url.searchParams.get('pageToken')==='next' && await hosted.locator('#aiKey').count()===0);
     await hosted.evaluate(()=>closeSettings());
-    const ask=()=>hosted.evaluate(async()=>{
-      const hist=[{role:'user',content:'Discuss an invented study topic.'}];
-      aiBusy=true; await streamReply(null,hist,'');
-      return {error:hist.some(m=>m.err),text:hist[hist.length-1].content,tools:toolTrace.length};
-    });
-    const answer=await ask(), turns=calls.filter(c=>c.url.pathname.endsWith('/stream'));
+    const ask=(note)=>hosted.evaluate(async(note)=>{
+      const buildMemory=Memory.build;
+      Memory.build=()=> 'Synthetic memory for '+note;
+      try {
+        refFenceRoll();
+        const hist=[{role:'user',content:'Discuss an invented study topic.'}];
+        aiBusy=true; await streamReply(null,hist,refBlock('NOTE','Synthetic note:',note));
+        return {error:hist.some(m=>m.err),text:hist[hist.length-1].content,tools:toolTrace.length};
+      } finally { Memory.build=buildMemory; }
+    },note);
+    const answer=await ask('Amber study marker'), turns=calls.filter(c=>c.url.pathname.endsWith('/stream'));
     const result=turns[1]?.body.messages.slice(-1)[0].content[0];
     ok('tutoring uses Sonnet and the tool follow-up uses Opus with its original call ID',
       !answer.error && answer.text==='Synthetic reply' && turns.length===2 &&
       turns[0].url.searchParams.get('model')==='claude-sonnet-fixture' && turns[1].url.searchParams.get('model')==='claude-opus-fixture' &&
       result?.type==='tool_result' && result.tool_use_id==='fixture123' && turns[1].body.messages.slice(-2)[0].content[0].input.scope==='study');
-    stop='refusal'; const before=calls.length, refused=await ask();
+    stop='refusal'; const before=calls.length, refused=await ask('Blue study marker');
     ok('a refused Claude tool step ends the turn before a follow-up',refused.error && refused.tools===0 && calls.length===before+1);
+    const initial=turns[0]?.body, repeated=calls[before]?.body;
+    const prefix=initial?.system?.[0], context=initial?.system?.[1], next=repeated?.system?.[1];
+    const hasMarker=(block, marker)=>block?.text?.includes('Synthetic memory for '+marker)&&block.text.includes('Synthetic note:\n'+marker);
+    const nonce=block=>block?.text?.match(/<<<NOTE-([A-Z0-9]+)>>>/)?.[1];
+    ok('Claude marks only the stable system prefix while each turn carries its own fenced memory and note',
+      initial?.system?.length===2 && repeated?.system?.length===2 &&
+      turns[0].url.searchParams.get('model')===calls[before].url.searchParams.get('model') &&
+      prefix?.type==='text' && prefix.text.includes('You go by Apex') && prefix.cache_control?.type==='ephemeral' &&
+      JSON.stringify(prefix)===JSON.stringify(repeated.system[0]) &&
+      initial.tools?.length>0 && JSON.stringify(initial.tools)===JSON.stringify(repeated.tools) &&
+      initial.cache_control===undefined && repeated.cache_control===undefined &&
+      context?.cache_control===undefined && next?.cache_control===undefined &&
+      !prefix.text.includes('study marker') && hasMarker(context,'Amber study marker') && hasMarker(next,'Blue study marker') &&
+      !!nonce(context) && !!nonce(next) && nonce(context)!==nonce(next));
     const summary=await hosted.evaluate(()=>oneShot('Invented summary request',80));
     ok('summaries use the discovered Haiku ID and all Claude requests carry only site credentials',
       summary==='Synthetic summary' && calls[calls.length-1].url.searchParams.get('model')==='claude-haiku-fixture' &&
