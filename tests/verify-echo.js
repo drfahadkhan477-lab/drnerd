@@ -131,7 +131,7 @@ try {
        src/core/actions.js, filled into its slot, and ACTIONS as the page writes it, installed on the document. */
     actions: cut('app/systole.html', '@@SLOT[src:src/core/actions.js]@@', 'Actions.install(document,ACTIONS);', { inclusive: true }),
     css: cutStylesheet('.echo-studio{', '.ns-screen{'),
-    palette: cut('app/css/base.css', ':root{\n  /* Core palette */', '  /* Type —') + '}',
+    palette: cut('app/css/tokens.css', ':root{\n  /* Core palette */', '  /* Type —') + '}',
   };
 } catch (e) { cutError = e.message; }
 

@@ -122,25 +122,3 @@
 @supports(padding:max(0px)){
   #app{padding-bottom:max(0px,env(safe-area-inset-bottom))}
 }
-
-
-/* ═══ v2 ADDITIONS ═══ */
-:root{--warn:var(--warning);--warn-bg:var(--amber-bg);--warn-b:var(--amber-b)}
-html[data-theme="dark"]{
-  --bg:#0A1628;--white:#0F1E3D;--card:#111E35;
-  --border:#1E3358;--border2:#1A2F50;--border3:#243B60;
-  --text:#F1F5F9;--muted:#94A3B8;--dim:#64748B;--faint:#334155;
-  --green-bg:#022C22;--green-b:#065F46;--red-bg:#2D0A0A;--red-b:#7F1D1D;
-  --amber-bg:#271B04;--amber-b:#78350F;--warn-bg:var(--amber-bg);--warn-b:var(--amber-b);
-  --green-ink:#4ADE80;--red-ink:#F87171;--amber-ink:#FB923C;
-  --teal-ink:#38BDF8;--teal3:#13406A;--teal4:#0B2540;
-}
-html[data-theme="light"]{
-  --bg:#EFF3F8;--white:#FFFFFF;--card:#FFFFFF;
-  --border:#D1DCE8;--border2:#E8EEF4;--border3:#CBD5E1;
-  --text:#0F172A;--muted:#475569;--dim:#94A3B8;--faint:#CBD5E1;
-  --green-bg:#ECFDF5;--green-b:#A7F3D0;--red-bg:#FFF1F1;--red-b:#FECACA;
-  --amber-bg:#FFFBEB;--amber-b:#FDE68A;--warn-bg:var(--amber-bg);--warn-b:var(--amber-b);
-  --green-ink:#046C4E;--red-ink:#B91C1C;--amber-ink:#92400E;   /* base.css's light inks, over its dark block on a dark OS */
-  --teal-ink:#0369A1;--teal3:#BAE6FD;--teal4:#E0F2FE;
-}

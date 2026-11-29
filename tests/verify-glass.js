@@ -70,10 +70,9 @@ var S = {};
 (async () => {
   head('the glass is read from the app that ships');
   /* Until the patch chain was retired this ran glass-patch.js over the
-     fixture. The glass now lives in app/css/nav.css (the rules) and
-     app/systole.html (the script that derives --card-glass), so both are cut
-     out of those files, each between anchors that must occur once, and put
-     into the fixture where the patch used to put them. */
+     fixture. The glass now takes its tokens from app/css/tokens.css, its
+     control rules from app/css/nav.css, and its --card-glass calculation
+     from app/systole.html. Cut each piece from the source the app ships. */
   const once = (src, a, where) => {
     const n = src.split(a).length - 1;
     if (n !== 1) throw new Error(`${where}: expected the anchor once, found ${n}: ${a.slice(0, 50)}`);
@@ -85,10 +84,14 @@ var S = {};
   const MEMORY = '/* ══════════════ Durable memory — see src/core/memory.js ══════════════ */';
   const BANNER = '/* ── glass — why, in app/systole.html "Glass" ── */';
   const cssFrom = once(APP_CSS, BANNER, 'the stylesheet') + BANNER.length;
-  const css = APP_CSS.slice(cssFrom, once(APP_CSS, NAV, 'the stylesheet'));
+  const glassTokens = '/* Navigation glass */';
+  const nextTokens = '/* Explicit Daylight and Midnight */';
+  const tokenFrom = once(APP_CSS, glassTokens, 'the stylesheet') + glassTokens.length;
+  const tokens = APP_CSS.slice(tokenFrom, once(APP_CSS, nextTokens, 'the stylesheet'));
+  const css = tokens + APP_CSS.slice(cssFrom, once(APP_CSS, NAV, 'the stylesheet'));
   const jsFrom = once(APP_HTML, '/* ══════════════ Glass ══════════════', 'app/systole.html');
   const js = APP_HTML.slice(jsFrom, APP_HTML.indexOf(MEMORY, jsFrom));
-  ok('the rules and the script were both found, and are whole', css.length > 2000 && /backdrop-filter/.test(css) &&
+  ok('the tokens, rules and script were found, and are whole', /--gl-shine:/.test(tokens) && css.length > 2000 && /backdrop-filter/.test(css) &&
      js.length > 500 && /--card-glass/.test(js) && /\}\)\(\);\s*$/.test(js), `css ${css.length}, script ${js.length} characters`);
   /* Functions, not strings, as the replacement: a "$'" in the css would
      otherwise be read as a replacement pattern. */

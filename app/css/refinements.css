@@ -80,20 +80,6 @@ html[data-theme="dark"] .reveal-icon{background:rgba(255,255,255,.08)}
 
 /* ═══════ v12 — color & depth system ═══════ */
 
-/* elevation scale — consistent shadow language across every card surface */
-:root{
-  --e1:0 1px 2px rgba(8,15,30,.06),0 1px 3px rgba(8,15,30,.08);
-  --e2:0 2px 6px rgba(8,15,30,.08),0 4px 14px rgba(8,15,30,.08);
-  --e3:0 6px 18px rgba(8,15,30,.11),0 12px 32px rgba(8,15,30,.10);
-  --e4:0 14px 38px rgba(8,15,30,.16),0 4px 12px rgba(8,15,30,.08);
-}
-html[data-theme="dark"]{
-  --e1:0 1px 2px rgba(0,0,0,.22),0 1px 3px rgba(0,0,0,.20);
-  --e2:0 2px 8px rgba(0,0,0,.30),0 6px 18px rgba(0,0,0,.22);
-  --e3:0 8px 24px rgba(0,0,0,.38),0 16px 40px rgba(0,0,0,.26);
-  --e4:0 18px 46px rgba(0,0,0,.48),0 6px 16px rgba(0,0,0,.30);
-}
-
 /* chapter accent flows into its icon everywhere the color is passed through */
 .story-ico .icon,.ct-ico .icon,.chp-icon .icon,.mast-ico .icon{color:var(--accent,var(--teal))}
 .ct-ico{background:var(--card);

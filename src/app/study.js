@@ -182,7 +182,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
     const st=S.chStats[ch]||{correct:0,total:0};
     const cp=st.total>0?Math.round(st.correct/st.total*100):-1;
     const m=masteryFor(ch);
-    const col=CH_COLORS[ch]||'#5EEAD4';
+    const col=CH_COLORS[ch]||'var(--chapter-default)';
     return `<button class="ch-tile" data-action="startChapter" data-ch="${e(ch)}"
         style="--accent:${col};--ch-ink:${chInk(col)}">
       <span class="ct-ico">${chIcon(ch)}</span>

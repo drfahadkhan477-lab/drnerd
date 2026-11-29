@@ -153,7 +153,7 @@ head('the brain');
   ok('none chosen: none pressed, and the first takes the keyboard', J(neurons(html).map(n => [n[0] || '', n[3], n[5]])) === J([['', '0', 'false'], ['', '-1', 'false'], ['', '-1', 'false']]));
   ok('the one chosen is marked, pressed and takes the keyboard', J(neurons(art({ brainSel: 2 })).map(n => [n[0] || '', n[3], n[5]])) === J([['', '-1', 'false'], ['', '-1', 'false'], [' sel', '0', 'true']]));
   const lobes = [...html.matchAll(/<circle cx="(\d+)" cy="(\d+)" r="(\d+)" fill="([^"]*)" fill-opacity="\.14"\/>/g)].map(m => m.slice(1));
-  ok('a lobe for each chapter, in its accent or the default blue, as wide as its parts', J(lobes) === J([['350', '310', String(Math.round(40 * (1.2 + Math.SQRT2))), '#112233'], ['600', '280', '88', '#38BDF8']]), J(lobes));
+  ok('a lobe for each chapter, in its accent or the default blue, as wide as its parts', J(lobes) === J([['350', '310', String(Math.round(40 * (1.2 + Math.SQRT2))), '#112233'], ['600', '280', '88', 'var(--brain-lobe-default)']]), J(lobes));
   const axon = (a, b, i) => { const c = BrainMap.axonCtrl(a, b, i); return 'M' + a.x + ' ' + a.y + 'Q' + c.x + ' ' + c.y + ' ' + b.x + ' ' + b.y; };
   const axons = [...g1(html, /<g class="brain-axons" aria-hidden="true">([\s\S]*?)<\/g>/).matchAll(/<path d="([^"]*)" data-fired="(\d)" data-state="([a-z]+)" data-kind="([a-z]+)" data-e="(\d+)"\/>/g)].map(m => m.slice(1));
   ok('an axon for each edge, curved as BrainMap curves it, saying whether it fired, its state, its kind and its place', J(axons) === J([[axon(NODES[0], NODES[1], 0), '2', 'solid', 'local', '0'], [axon(NODES[0], NODES[2], 1), '0', 'new', 'bridge', '1']]), J(axons.map(x => x.slice(1))));
