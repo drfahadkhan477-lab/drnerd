@@ -114,6 +114,24 @@ configured HTTP proxy. To test the tool loop and request limit with invented
 responses and no key, run
 `node tests/verify-apex-eval-runner.js build/apex-eval/systole.html`.
 
+## Collect a Claude answer from the synthetic app
+
+Use the same synthetic build and case IDs. After approving spend, configure
+`ANTHROPIC_API_KEY` in the runner's environment and set `CLAUDE_MODEL` to a
+model ID available to that key.
+
+```sh
+node scripts/run-apex-eval.js --claude build/apex-eval/systole.html conflicting-notes "$CLAUDE_MODEL" 2 build/apex-eval/claude-conflict-review.json
+```
+
+The browser exercises the app's Claude adapter and study tools. Node sends
+each request to Anthropic's Messages API and replays the JSON reply through
+the app's stream reader. The chosen model applies to the initial request and
+any tool follow-up. The request cap counts both. The review keeps the native
+stop reason and any cache usage fields in each saved response. A completed
+reply uses `STOP` for offline scoring, and a truncated reply uses
+`MAX_TOKENS`. A refusal leaves the answer unmeasured.
+
 ## Score saved answers offline
 
 Review each answer against the invented passages and the rubric in

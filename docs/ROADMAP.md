@@ -862,8 +862,8 @@ answer and a verdict per criterion, where unmeasured stays unmeasured. Keep it
 apart from suite counts. *Fable* to design the judge and the adversarial cases
 (conflicting notes, late exceptions, insufficient evidence); *Sonnet* to run it.
 
-*Implemented in #399:* the synthetic runner has a provider request limit,
-and the offline scorer records each claim's verdict. See
+The synthetic runner supports Gemini and Claude with a provider request limit.
+The offline scorer records each claim's verdict. See
 [APEX-QUALITY.md](APEX-QUALITY.md) for the rubric and replay commands.
 
 **A4 — Check citations in the app.** After a grounded answer, a small-model pass
