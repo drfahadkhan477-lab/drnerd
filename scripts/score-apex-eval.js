@@ -23,14 +23,16 @@ function reviewTemplate(capture) {
   requireValid(capture?.version === 1 && capture.mode === 'offline-request-capture' &&
     capture.liveModelCalled === false && Array.isArray(capture.cases),
     'Expected a report from prepare-apex-eval.js.');
-  const entries = new Map(capture.cases.map(entry => [entry.id, entry]));
-  requireValid(capture.cases.length === fixtures.cases.length && entries.size === fixtures.cases.length,
-    'Capture must contain each fixture exactly once.');
-  const cases = fixtures.cases.map(({id, question, notes, rubric}) => {
+  const expected = capture.caseId === undefined ? fixtures.cases :
+    fixtures.cases.filter(fixture => fixture.id === capture.caseId);
+  const entries = new Map(capture.cases.map(entry => [entry?.id, entry]));
+  requireValid(expected.length > 0 && capture.cases.length === expected.length && entries.size === expected.length,
+    'Capture must contain each selected fixture exactly once.');
+  const cases = expected.map(({id, question, notes, rubric}) => {
     const entry = entries.get(id);
     requireValid(entry?.question === question && isDeepStrictEqual(entry.notes, notes) &&
       isDeepStrictEqual(entry.rubric, rubric), `${id}: capture differs from the current fixture.`);
-    return {id, question, answer: null, criteria: rubric.map(criterion =>
+    return {id, question, notes, answer: null, criteria: rubric.map(criterion =>
       ({criterion, verdict: 'unmeasured', reason: null}))};
   });
   return {fixtureVersion: fixtures.version, answerSource: null, model: null, date: null, cases};
@@ -49,9 +51,12 @@ function scoreReview(review) {
   const fixtureById = new Map(fixtures.cases.map(fixture => [fixture.id, fixture]));
   const saved = new Map();
   for (const entry of review.cases) {
-    requireValid(fixtureById.has(entry?.id), 'Unknown case ID in review.');
-    requireValid(entry.question === undefined || entry.question === fixtureById.get(entry.id).question,
+    const fixture = fixtureById.get(entry?.id);
+    requireValid(fixture, 'Unknown case ID in review.');
+    requireValid(entry.question === undefined || entry.question === fixture.question,
       `${entry.id}: saved question differs from the current fixture.`);
+    requireValid(entry.notes === undefined || isDeepStrictEqual(entry.notes, fixture.notes),
+      `${entry.id}: saved notes differ from the current fixture.`);
     requireValid(!saved.has(entry.id), `Duplicate case: ${entry.id}`);
     requireValid((entry.answer === null || hasText(entry.answer)) && Array.isArray(entry.criteria),
       `${entry.id}: provide an answer or null, and a criteria array.`);
@@ -84,7 +89,8 @@ function scoreReview(review) {
     let verdict = 'unmeasured';
     if (criteria.some(decision => decision.verdict === 'unsupported')) verdict = 'fail';
     else if (criteria.every(decision => decision.verdict === 'supported')) verdict = 'pass';
-    return {id, question, answer: entry?.answer ?? null, finishReason: entry?.finishReason ?? null, criteria, verdict};
+    return {id, question, ...(entry?.notes === undefined ? {} : {notes: entry.notes}),
+      answer: entry?.answer ?? null, finishReason: entry?.finishReason ?? null, criteria, verdict};
   });
 
   const totals = {pass: 0, fail: 0, unmeasured: 0};

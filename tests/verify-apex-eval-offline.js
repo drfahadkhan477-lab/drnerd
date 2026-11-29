@@ -73,6 +73,16 @@ try {
   fs.writeFileSync(input, JSON.stringify(blank));
   check(assert.match, run().stderr, /reviewed criterion needs an answer/);
   fs.unlinkSync(input);
+  const focusedCapture = {...capture, caseId: supported.id, cases: [supported]};
+  fs.writeFileSync(captureFile, JSON.stringify(focusedCapture));
+  check(assert.equal, template().status, 0);
+  const focusedReview = JSON.parse(fs.readFileSync(input, 'utf8'));
+  check(assert.deepEqual, focusedReview.cases.map(entry => entry.id), [supported.id]);
+  check(assert.deepEqual, focusedReview.cases[0].notes, supported.notes);
+  fs.unlinkSync(input);
+  fs.writeFileSync(captureFile, JSON.stringify({...focusedCapture, caseId: empty.id}));
+  check(assert.match, template().stderr, /capture differs/);
+
   capture.cases = capture.cases.map(c => ({...c, question: 'Stale question'}));
   fs.writeFileSync(captureFile, JSON.stringify(capture));
   check(assert.match, template().stderr, /capture differs/);
@@ -112,6 +122,16 @@ try {
   const invalidProvider = run();
   check(assert.equal, invalidProvider.status, 1);
   check(assert.match, invalidProvider.stderr, /provider must be gemini or claude/);
+
+  const originalNotes = {...review.cases[0], notes: supported.notes};
+  fs.writeFileSync(input, JSON.stringify({...review, cases: [originalNotes]}));
+  check(assert.equal, run().status, 0);
+  check(assert.deepEqual, JSON.parse(fs.readFileSync(output, 'utf8')).cases[0].notes, supported.notes);
+  fs.unlinkSync(output);
+  const staleNotes = {...originalNotes, notes: supported.notes.map(note => ({...note, body: 'Changed evidence'}))};
+  fs.writeFileSync(input, JSON.stringify({...review, cases: [staleNotes]}));
+  check(assert.match, run().stderr, /saved notes differ from the current fixture/);
+  check(assert.equal, fs.existsSync(output), false);
 
   const complete = review.cases[0];
   fs.writeFileSync(input, JSON.stringify({...review, cases: [{...complete, finishReason: 'unknown'}]}));
