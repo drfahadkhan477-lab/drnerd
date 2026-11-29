@@ -3978,31 +3978,13 @@ const CH_SHORT={"Arrhythmias":"Rhythm","Congenital Heart Disease":"Congenital",
   "Miscellaneous Topics":"Misc","Pericardial Disease":"Pericardium",
   "Pulmonary Circulation Disorders":"Pulm Circ","Systemic Disorders":"Systemic Dz",
   "Systemic Hypertension & Hypotension":"BP","Valvular Disease":"Valves","Vascular Disease":"Vascular"};
-/* Read the named colors once. Chapter hues are stable across themes and the
-   contrast calculation below needs their literal RGB channels. */
-const CH_COLORS=(()=>{
-  const css=getComputedStyle(document.documentElement);
-  return Object.fromEntries([
-    ["Arrhythmias", "--chapter-arrhythmias"],
-    ["Congenital Heart Disease", "--chapter-congenital"],
-    ["Coronary Artery Disease", "--chapter-coronary"],
-    ["Heart Failure & Cardiomyopathies", "--chapter-heart-failure"],
-    ["Miscellaneous Topics", "--chapter-misc"],
-    ["Pericardial Disease", "--chapter-pericardial"],
-    ["Pulmonary Circulation Disorders", "--chapter-pulmonary"],
-    ["Systemic Disorders", "--chapter-systemic"],
-    ["Systemic Hypertension & Hypotension", "--chapter-blood-pressure"],
-    ["Valvular Disease", "--chapter-valvular"],
-    ["Vascular Disease", "--chapter-vascular"],
-  ].map(([chapter, token])=>[chapter, css.getPropertyValue(token).trim()]));
-})();
+const CH_COLORS={"Arrhythmias":"var(--chapter-arrhythmias)","Congenital Heart Disease":"var(--chapter-congenital)","Coronary Artery Disease":"var(--chapter-coronary)","Heart Failure & Cardiomyopathies":"var(--chapter-heart-failure)","Miscellaneous Topics":"var(--chapter-misc)","Pericardial Disease":"var(--chapter-pericardial)","Pulmonary Circulation Disorders":"var(--chapter-pulmonary)","Systemic Disorders":"var(--chapter-systemic)","Systemic Hypertension & Hypotension":"var(--chapter-blood-pressure)","Valvular Disease":"var(--chapter-valvular)","Vascular Disease":"var(--chapter-vascular)"};
 /* A chapter's colour as text: its badge's name sits on the colour at a tint, and the colour itself read at 3.2-3.8:1 there.
    The ink is the colour taken 45% of the way to the theme's text, dark or light, so the hue still says which chapter. A
    chapter with no colour of its own (a bank's own chapters) is given 'var(--teal)' by its caller, and takes the accent ink. */
 function chInk(hex){
-  const color=hex==='var(--chapter-default)'
-    ? getComputedStyle(document.documentElement).getPropertyValue('--chapter-default').trim()
-    : hex;
+  const token=/^var\((--chapter-[a-z-]+)\)$/.exec(hex||'');
+  const color=token ? getComputedStyle(document.documentElement).getPropertyValue(token[1]).trim() : hex;
   const m=/^#([0-9a-f]{6})$/i.exec(color||''); if(!m) return 'var(--teal-ink)';
   const to=themeIsDark()?[255,255,255]:[15,23,42], n=parseInt(m[1],16), c=[n>>16&255,n>>8&255,n&255];
   return '#'+c.map((v,k)=>Math.round(v+(to[k]-v)*0.45).toString(16).padStart(2,'0')).join('');
