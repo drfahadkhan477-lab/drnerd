@@ -313,8 +313,9 @@ async function heapAfterBoot(page, url) {
     ok('the API path is the only thing it intercepts',
        /pathname\.startsWith\('\/api\/apex\/'\)/.test(w));
     /* A secret in the bundle would defeat the entire exercise. */
-    ok('no key is baked into it — it reads one from the environment',
-       /env\.GEMINI_API_KEY/.test(w) && !/AIza[0-9A-Za-z_\-]{20}/.test(w) && !/AQ\.[0-9A-Za-z_\-]{20}/.test(w));
+    ok('the Worker reads both provider keys from the environment',
+       /env\.GEMINI_API_KEY/.test(w) && /env\.ANTHROPIC_API_KEY/.test(w) &&
+       !/AIza[0-9A-Za-z_-]{20}|AQ\.[0-9A-Za-z_-]{20}|sk-ant-[0-9A-Za-z_-]{20}/.test(w));
     const sw = await (await fetch(new URL('sw.js', target).href)).text();
     /* The model list is a GET, and a cached model list outlives the key that
        produced it. */

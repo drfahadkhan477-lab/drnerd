@@ -301,8 +301,24 @@ function geminiPick(models){
   return (plain||anyFlash||models[0])[0];
 }
 
-root.ApexWire = { SEND: APEX_SEND, KEEP: APEX_KEEP, wire: apexWire, trim: apexTrim, key: cleanKey,
-  gemini: { url: gemUrl, headers: gemHeaders, models: geminiModels, pick: geminiPick, tools: toGeminiTools, parts: geminiParts, contents: toGeminiContents,
+function tier(messages,missPrompt){
+  if(messages.some(m=>m.parts?.some(b=>b.functionResponse)||
+      (Array.isArray(m.content)&&m.content.some(b=>b.type==='image'||b.type==='tool_result')))) return 'deep';
+  const last=messages[messages.length-1]?.content;
+  const prompt=Array.isArray(last)?last.filter(b=>b.type==='text').map(b=>b.text).join(' '):last;
+  if(prompt===missPrompt) return 'small';
+  return /multi[- ]step|step[- ]by[- ]step|walk me through the reasoning/i.test(prompt||'')?'deep':'tutor';
+}
+/* The fellow's selected model handles ordinary tutoring. Other tiers may only
+   draw from chat models returned by this connection's discovery. */
+function geminiTiers(models,tutor){
+  const ids=models.map(m=>m[0]);
+  const prefer=re=>ids.find(id=>re.test(id)&&!/(preview|experimental)/i.test(id))||ids.find(id=>re.test(id));
+  return {small:prefer(/flash-lite/i)||prefer(/flash/i)||tutor,tutor,deep:prefer(/-pro(?:-|$)/i)||tutor};
+}
+
+root.ApexWire = { tier, SEND: APEX_SEND, KEEP: APEX_KEEP, wire: apexWire, trim: apexTrim, key: cleanKey,
+  gemini: { url: gemUrl, headers: gemHeaders, models: geminiModels, tiers: geminiTiers, pick: geminiPick, tools: toGeminiTools, parts: geminiParts, contents: toGeminiContents,
             request: geminiRequest, plain: geminiPlain, text: geminiText, reader: geminiReader, finish: geminiFinish, calls: geminiCalls,
             exchange: pushToolExchange } };
 

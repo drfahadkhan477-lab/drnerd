@@ -125,6 +125,34 @@ const anonPost = (path, b) => new Request('https://systole.pages.dev' + path,
   CERTS.set(ATTACKER_KEYS, { keys: [INTRUDER.jwk] });
   ACCESS = { 'cf-access-jwt-assertion': await sign(claims()) };
 
+  head('Claude shares the hosted gate and budget and discovers its own models');
+  {
+    const env = { ...ENV, ANTHROPIC_API_KEY: 'fixture-server', APEX_CLAUDE_MODELS: '^claude-sonnet-', APEX_MAX_OUTPUT: '73', APEX_RPM: '0' };
+    const route = '/api/apex/claude/stream?model=claude-sonnet-synthetic';
+    const message = { messages: [{role:'user', content:'Fixture'}], max_tokens: 400 };
+    const f = stub();
+    const denied = await handleApex(anonPost(route, JSON.stringify(message)), env, f);
+    const missing = await handleApex(post(route, JSON.stringify(message)), ENV, f);
+    const excluded = await handleApex(post(route.replace('sonnet','opus'), JSON.stringify(message)), env, f);
+    const hostedTool = await handleApex(post(route, JSON.stringify({...message, tools:[{type:'web_search',name:'web_search'}]})), env, f);
+    ok('Claude enforces Access, its own secret, model policy and local tools before forwarding',
+      denied.status === 403 && missing.status === 503 && excluded.status === 400 && hostedTool.status === 400 && !f.calls.length);
+    const list = stub(Response.json({data:[{id:'claude-opus-example'},{id:'claude-sonnet-synthetic'}],has_more:true,last_id:'opaque cursor'}));
+    const listed = await handleApex(req('/api/apex/claude/models?pageToken=previous%20page'),env,list);
+    const page = await listed.json(), get = list.calls[0];
+    ok('Claude discovery filters by policy, carries the provider cursor and uses the server credential',
+      page.models?.join() === 'claude-sonnet-synthetic' && page.nextPageToken === 'opaque cursor' &&
+      get?.url === 'https://api.anthropic.com/v1/models?limit=100&after_id=previous+page' &&
+      get.opts.headers['x-api-key'] === env.ANTHROPIC_API_KEY && !get.opts.headers['x-goog-api-key']);
+    const r = await handleApex(post(route, JSON.stringify({...message, model:'ignored', stream:false})),env,f);
+    const call = f.calls[0], sent = JSON.parse(call?.opts.body || '{}');
+    ok('Claude Messages uses the route model, stream mode, version, output clamp and server key',
+      r.status === 200 && await r.text() === 'STREAM-BODY' && call?.url === 'https://api.anthropic.com/v1/messages' &&
+      sent.model === 'claude-sonnet-synthetic' && sent.stream === true && sent.max_tokens === 73 &&
+      call.opts.headers['anthropic-version'] === '2023-06-01' && call.opts.headers['x-api-key'] === env.ANTHROPIC_API_KEY &&
+      !call.opts.headers['x-goog-api-key'] && !r.headers.has('x-api-key'));
+  }
+
   head('the site still works — the line that matters most');
   /* In advanced mode the Worker owns EVERY request to the project. Forgetting
      the ASSETS passthrough does not break the API, it 404s the whole app. */

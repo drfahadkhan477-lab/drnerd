@@ -201,16 +201,18 @@ rather than left to be rediscovered.
 4. Open the `*.pages.dev` URL on the iPad, sign in once, **Add to Home Screen**.
 5. Press **Download the rest** on the home screen.
 
-### The key lives on the edge now
+### Hosted providers
 
-`_worker.js` at the root of the upload makes the deployment a Worker as well as
-a site: it answers `/api/apex/gemini/*` with your key attached server-side, and
-hands every other request straight back to the static site. Apex opens with
-nothing to type.
+The Pages Worker keeps provider keys on the server. Gemini uses
+`GEMINI_API_KEY` by default. A personal Gemini key saved in Apex settings
+takes precedence for Gemini. A standalone HTML file can use that personal key.
 
-That is Gemini only. **Mistral is still bring-your-own-key**, and so is Gemini
-the moment you paste a key into Apex settings — a key you typed always wins.
-The single-file `systole.html` has no server at all, so it is always BYOK.
+To offer Claude, add `ANTHROPIC_API_KEY` as an encrypted Pages secret and
+redeploy. The optional `APEX_CLAUDE_MODELS` regular expression restricts
+which model IDs the site lists and accepts. In **Settings → Apex → Claude**,
+press **Connect Claude**. Connect lists models without generating a reply.
+Settings shows which discovered model Apex will use for each task.
+Press Connect again to refresh the list when the provider changes it.
 
 What bounds the cost: Access means only your signed-in address can reach the
 endpoint, and the Worker checks that itself instead of assuming it. It reads
@@ -218,9 +220,8 @@ the token Access signs on each request (`Cf-Access-Jwt-Assertion`) and checks
 it against your team's published keys, `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`.
 It does not trust a header that only names you, because anyone can type that
 header. With no Access in front, it refuses rather than serves. Beyond that,
-the Worker clamps `maxOutputTokens` to 2000 whatever the browser asks
-for, caps the request body at 6 MB, and refuses any model that is not a Gemini
-one. The per-minute limiter is **best-effort** unless you give it a database: a
+the Worker caps the output budget for both providers (2000 tokens by default),
+caps incoming bodies at 6 MB and checks the selected provider’s model allowlist. The per-minute limiter is **best-effort** unless you give it a database: a
 Worker isolate has no shared counter, so on its own it is a speed bump against a
 runaway loop rather than a quota. To make it one count everywhere, bind a D1
 database to the Pages project as `APEX_DB` (Settings → Bindings → Add → D1

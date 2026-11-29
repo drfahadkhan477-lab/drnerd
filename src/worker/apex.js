@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   apex.js — the Cloudflare Worker that holds the Gemini key.
+   apex.js — the Cloudflare Worker that holds the hosted provider keys.
 
    Systole is a local-first app: the question bank, the notes, the figures, the
    scheduling and the tool execution all stay on the iPad. Exactly one thing
@@ -13,15 +13,9 @@
    answers /api/apex and serves the static site, and it drops into the zip that
    already exists. No Wrangler, no laptop, no second domain, no CORS.
 
-   THE WORKER DOES NOT UNDERSTAND THE CONVERSATION. The app builds Gemini's wire
-   format — systemInstruction, contents, inlineData figures, functionCall parts
-   with their thought signatures — and this forwards it. Nothing here parses or
-   rebuilds a turn, because every line that did would be a line that could break
-   the signature round-trip or drop an image. It routes, it checks a few bounds,
-   it attaches a header.
-
-   ONLY GEMINI. Mistral remains bring-your-own-key in the app and never
-   reaches this file. One secret to set, one path to get wrong.
+   The Gemini relay preserves signed parts byte-for-byte. The Claude relay
+   forwards Messages with local study tools, fixed upstream destinations and
+   a server-controlled model, output budget and streaming mode.
 
    WHAT ACTUALLY PROTECTS THE BILL, honestly ordered:
      1. Cloudflare Access in front of the whole project — only a signed-in
@@ -66,6 +60,7 @@ const MAX_BODY = 6 * 1024 * 1024;
    are gone now: the replacement skips over string contents natively, so the
    payload it was trying to avoid reading is the part it no longer reads. */
 
+const CLAUDE = 'https://api.anthropic.com/v1';
 const DEFAULT_MODEL_RE = /^gemini-[a-z0-9][a-z0-9.\-]*$/;
 const DEFAULT_MAX_OUTPUT = 2000;
 const DEFAULT_RPM = 20;
@@ -469,10 +464,13 @@ const checkAccess = accessVerifier(url => fetch(url));
 export async function handleApex(request, env, fetchImpl, verifyAccess) {
   const doFetch = fetchImpl || fetch;
   const url = new URL(request.url);
-  const op = url.pathname.replace(/^\/api\/apex\/gemini\//, '').replace(/\/+$/, '');
-
-  const key = env.GEMINI_API_KEY;
-  if (!key) return fail(503, 'This deployment has no GEMINI_API_KEY set. Add it in the Cloudflare dashboard under Settings → Environment variables, or paste your own key in Apex settings.');
+  const route = /^\/api\/apex\/(gemini|claude)\/(models|stream|generate)\/*$/.exec(url.pathname);
+  if (!route) return fail(404, 'No such Apex route.');
+  const [, provider, op] = route;
+  const claude = provider === 'claude';
+  const secretName = claude ? 'ANTHROPIC_API_KEY' : 'GEMINI_API_KEY';
+  const key = claude ? env.ANTHROPIC_API_KEY : env.GEMINI_API_KEY;
+  if (!key) return fail(503, `This deployment has no ${secretName} set. Ask the site owner to configure the hosted connection.`);
 
   /* ── WHO IS ASKING, AND WHETHER THEY MAY ────────────────────────────────
      This used to READ the Access identity and never REQUIRE it: `who` fell
@@ -514,22 +512,40 @@ export async function handleApex(request, env, fetchImpl, verifyAccess) {
     if (over) return fail(429, 'Too many requests in a minute — wait a moment and try again.');
   }
 
+  const allowlist = claude ? 'APEX_CLAUDE_MODELS' : 'APEX_MODELS';
   let modelRe;
-  try { modelRe = env.APEX_MODELS ? new RegExp(env.APEX_MODELS) : DEFAULT_MODEL_RE; }
+  try { modelRe = env[allowlist] ? new RegExp(env[allowlist]) : (claude ? /^claude-[a-z0-9.-]+$/ : DEFAULT_MODEL_RE); }
   catch (_) {
-    return fail(500, 'APEX_MODELS is not a valid regular expression. Fix it in the Cloudflare dashboard under Settings \u2192 Environment variables, or remove it to use the default.');
+    return fail(500, allowlist + ' is not a valid regular expression. Fix it in the Cloudflare dashboard under Settings \u2192 Environment variables, or remove it to use the default.');
   }
   const maxOut = positiveInt(env.APEX_MAX_OUTPUT, DEFAULT_MAX_OUTPUT) || DEFAULT_MAX_OUTPUT;
   const signal = AbortSignal.timeout(TIMEOUT_MS);
-  const headers = { 'content-type': 'application/json', 'x-goog-api-key': key };
+  const auth = claude ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' } : { 'x-goog-api-key': key };
+  const headers = { ...auth, 'content-type': 'application/json' };
 
   /* ── the model list, so the menu is built from what the key can reach ── */
   if (op === 'models') {
     if (request.method !== 'GET') return fail(405, 'Use GET for the model list.');
     const page = url.searchParams.get('pageToken');
+    if (claude) {
+      const target = new URL(CLAUDE + '/models');
+      target.searchParams.set('limit', '100');
+      if (page) target.searchParams.set('after_id', page);
+      const r = await doFetch(target.href, { headers: auth, signal, redirect: 'error' });
+      if (!r.ok) return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+      const list = await r.json();
+      // Preserve the upstream cursor even when the allowlist hides the entire page.
+      return Response.json({ models: list.data.filter(m => modelRe.test(m.id)).map(m => m.id),
+        nextPageToken: list.has_more ? list.last_id : null }, { headers: { 'cache-control': 'no-store' } });
+    }
     const target = `${GEMINI}?pageSize=200${page ? '&pageToken=' + encodeURIComponent(page) : ''}`;
     const r = await doFetch(target, { headers: { 'x-goog-api-key': key }, signal });
-    return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json' } });
+    if (r.ok && env.APEX_MODELS) {
+      const list = await r.json();
+      list.models = (list.models || []).filter(m => modelRe.test(String(m.name).replace(/^models\//, '')));
+      return Response.json(list, { headers: { 'cache-control': 'no-store' } });
+    }
+    return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
   }
 
   if (op !== 'stream' && op !== 'generate') return fail(404, 'No such Apex route.');
@@ -564,12 +580,26 @@ export async function handleApex(request, env, fetchImpl, verifyAccess) {
     return fail(413, 'That request is too large. Try again without attaching so many figures.');
   }
 
-  const clamped = clampOutput(raw, maxOut);
-  if (clamped.error) return fail(400, clamped.error);
-
-  const method = op === 'stream' ? 'streamGenerateContent?alt=sse' : 'generateContent';
-  const upstream = await doFetch(`${GEMINI}/${model}:${method}`,
-    { method: 'POST', headers, body: clamped.body, signal });
+  let body, target;
+  if (claude) {
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch (_) { return fail(400, 'Invalid Messages body.'); }
+    if (!Array.isArray(parsed?.messages) || !Number.isSafeInteger(parsed.max_tokens) || parsed.max_tokens < 1)
+      return fail(400, 'Messages and a positive max_tokens are required.');
+    // Only local study tools may be requested. Hosted tools can incur separate charges.
+    if (parsed.tools !== undefined && (!Array.isArray(parsed.tools) || parsed.tools.some(t => !t || t.type || !t.name || !t.input_schema)))
+      return fail(400, 'Only local study tool definitions are supported.');
+    body = JSON.stringify({ model, messages: parsed.messages, system: parsed.system,
+      tools: parsed.tools, max_tokens: Math.min(maxOut, parsed.max_tokens), stream: op === 'stream' });
+    target = CLAUDE + '/messages';
+  } else {
+    const clamped = clampOutput(raw, maxOut);
+    if (clamped.error) return fail(400, clamped.error);
+    body = clamped.body;
+    const method = op === 'stream' ? 'streamGenerateContent?alt=sse' : 'generateContent';
+    target = `${GEMINI}/${model}:${method}`;
+  }
+  const upstream = await doFetch(target, { method: 'POST', headers, body, signal, redirect: 'error' });
 
   /* The stream is passed through, never buffered — collecting it here would
      turn a live answer into a long pause and then a wall of text. The upstream
@@ -616,8 +646,8 @@ export default {
       } catch (err) {
         const timedOut = err && (err.name === 'TimeoutError' || err.name === 'AbortError');
         return fail(timedOut ? 504 : 502,
-          timedOut ? 'Google did not answer in time. Try again.'
-                   : 'Could not reach Google from the server. Try again.');
+          timedOut ? 'The provider did not answer in time. Try again.'
+                   : 'Could not reach the provider from the server. Try again.');
       }
     }
     /* EVERYTHING ELSE IS THE SITE. In advanced mode this Worker owns every
