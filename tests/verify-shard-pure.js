@@ -245,8 +245,10 @@ head('the checks branch protection requires keep their names');
 head('targeted PR suite selection');
 {
   for (const job of ['synthetic-browser', 'synthetic-webkit']) {
-    const got = shardOf(yml, stats, job, 1, 1, shardYml, 'verify-reflist');
-    ok(`${job}: a selected suite runs alone`, JSON.stringify(got) === '["verify-reflist"]', JSON.stringify(got));
+    const selected = ['verify-reflist', 'verify-home'];
+    const got = selected.map(name => shardOf(yml, stats, job, 1, 1, shardYml, name));
+    ok(`${job}: each selected suite runs alone`,
+       JSON.stringify(got) === JSON.stringify(selected.map(name => [name])), JSON.stringify(got));
     let rejected = false;
     try { shardOf(yml, stats, job, 1, 1, shardYml, 'verify-does-not-exist'); } catch (_) { rejected = true; }
     ok(`${job}: an unknown selected suite fails closed`, rejected);

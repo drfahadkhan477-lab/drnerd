@@ -750,11 +750,12 @@ a manual run on 22 November 2026 until the next day, no merge to `master` ran
 CI. With the event in the group, a waiting manual run holds only other manual
 runs. `verify-cichanges-pure` evaluates the group for each event.
 
-For a pull request changing only `tests/verify-reflist.js`, the synthetic
-Chromium and WebKit matrices each run that suite in one shard. The existing
-split-build and public-browser jobs still run. A shared helper, a second file,
-an application module, an unknown suite, or any non-PR event keeps all four
-shards. `ci-changes` owns the audited allowlist, and `shard.js` rejects an
+For a pull request changing only `tests/verify-reflist.js` or
+`tests/verify-home.js`, plus optional documentation, the synthetic Chromium
+and WebKit matrices each run the selected suite in one shard. The existing
+split-build and public-browser jobs still run. A shared helper, a second
+test file, an application module, an unknown suite, or any non-PR event
+keeps all four shards. `ci-changes` owns the audited allowlist, and `shard.js` rejects an
 unknown selected suite or a selected suite with more than one shard. The
 required aggregator continues to require both browser matrices and the split
 build. Add a test to the allowlist only after checking that both engine jobs
