@@ -433,7 +433,11 @@ phase, the keys on the tabs, typing in a field) and `echoRepaintResults()` are
 written into the page's own script, after the two slots the split build lifts, because the
 listeners are needed before EchoUI is loaded (held by `verify-echoscreen-pure`). Then its
 loader and way in: `buildEchoScreen()` and `goEcho()` are `EchoScreen.screenHtml` and `go`,
-and the load's state is `ECHO_LOAD`, made by the module.
+and the load's state is `ECHO_LOAD`, made by the module. Then the notes search's: its two
+listeners (typing in the box, a tap on a note or the way back), `nsRepaintResults()` and
+`goNoteSearch()` are `src/app/notesearchscreen.js`'s `NoteSearchScreen.install`, `repaint` and
+`go`, handed `NOTESEARCH_ENV`; `nsShelf()` and `nsSearch()` stay the page's, lent to it (held by
+`verify-notesearchscreen-pure`).
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

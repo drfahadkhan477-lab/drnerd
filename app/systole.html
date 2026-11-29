@@ -2805,30 +2805,15 @@ function buildNoteSearch(){
   return NoteSearch.screenHtml(NOTESEARCH, nsShelf(), nsSearch, e, md, icon);
 }
 
-function goNoteSearch(){ S.screen = 'notesearch'; NOTESEARCH.open = null; render(); }
-
-function nsRepaintResults(){
-  var out = document.querySelector('.ns-out');
-  if (!out) return;
-  var shelf = nsShelf();
-  out.innerHTML = NoteSearch.resultsHtml(NOTESEARCH.q,
-    NoteSearch.results(NOTESEARCH.q, shelf, nsSearch), shelf.length, e);
-}
-
-/* Delegated once, from the document — see echo-patch for why. */
-document.addEventListener('input', function(ev){
-  var el = ev.target;
-  if (!el || !el.hasAttribute || !el.hasAttribute('data-ns-q')) return;
-  NOTESEARCH.q = el.value;
-  nsRepaintResults();
-});
-document.addEventListener('click', function(ev){
-  var el = ev.target && ev.target.closest ? ev.target.closest('[data-ns-open],[data-ns-back]') : null;
-  if (!el) return;
-  NOTESEARCH.open = el.hasAttribute('data-ns-open') ? el.getAttribute('data-ns-open') : null;
-  render();
-  try { window.scrollTo(0, 0); } catch (_) {}
-});
+/* The notes search's listeners, the repaint of its results and the way in are src/app/notesearchscreen.js's. The page
+   lends it NOTESEARCH, NoteSearch, the shelf and the ranker above, its escape, render(), the repaint, its screen and a
+   scroll to the top, each asked when it is used. */
+@@SLOT[src:src/app/notesearchscreen.js]@@
+const NOTESEARCH_ENV={state:()=>NOTESEARCH,ns:()=>NoteSearch,shelf:()=>nsShelf(),search:nsSearch,e:s=>e(s),render:()=>render(),
+  repaint:()=>nsRepaintResults(),screen:s=>{ S.screen=s; },top:()=>window.scrollTo(0,0)};
+function goNoteSearch(){ NoteSearchScreen.go(NOTESEARCH_ENV); }
+function nsRepaintResults(){ NoteSearchScreen.repaint(document,NOTESEARCH_ENV); }
+NoteSearchScreen.install(document,NOTESEARCH_ENV);
 
 /* ══════════════ Glass ══════════════
    Designed from a census of the controls (tools/button-census.js): the neutral ones paint their ground with --card,
