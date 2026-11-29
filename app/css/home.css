@@ -714,12 +714,7 @@ body.on-home .nav .atlas-search{width:auto;gap:10px;padding:0 16px}
 #homePage0 .hero-live:not(.atlas-3d) .hero-heart-hit,#homePage0 .hero-live:not(.atlas-3d) .hero-menu{display:none}
 body.on-home .nav-sub{font-family:Georgia,serif;font-style:italic;text-transform:none;letter-spacing:0;font-weight:400}
 
-/* The pearl and the live model share the normal Home grid. */
-@media(min-width:700px) and (orientation:portrait){
- #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{grid-template-columns:minmax(0,1fr);grid-template-rows:240px minmax(0,1fr) auto;grid-template-areas:"hero" "pearl" "hello"}
-}
 @media(min-width:700px) and (max-height:1100px) and (orientation:portrait){
- #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{gap:12px;grid-template-rows:160px minmax(0,1fr) auto}
  #homePage0 .atlas-reading .hello{padding:8px 12px;align-items:center}
  #homePage0 .atlas-reading .hello-ic,#homePage0 .atlas-reading .hello-txt>b{display:none}
  #homePage0 .atlas-reading .hello-txt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
@@ -802,7 +797,7 @@ body.on-home .nav-sub{font-family:Georgia,serif;font-style:italic;text-transform
  #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"hero pearl" "hello hello";gap:18px}
 }
 @media(min-width:700px) and (orientation:portrait){
- #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{grid-template-columns:minmax(0,1fr);grid-template-rows:240px minmax(0,1fr) auto;grid-template-areas:"hero" "pearl" "hello";gap:14px}
+ #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{gap:14px}
  #app[data-screen="home"] #homePage0 .atlas-hero-summary{top:20px;right:48%;bottom:56px;left:26px;justify-content:flex-start}
  #homePage0 .hero-greet{margin:0 0 8px;letter-spacing:.06em}
  #homePage0 .hero-h1{font-size:40px}
@@ -843,9 +838,6 @@ body.on-home .nav-sub{font-family:Georgia,serif;font-style:italic;text-transform
 #homePage0 .pearl-card .pearl-step{background:transparent;border:0;border-left:3px solid var(--k);border-radius:0;box-shadow:none}
 #app[data-screen="home"] #homePage0 .pearl-concept{font-family:'DM Serif Display',Georgia,serif;letter-spacing:-.025em;font-size:var(--t-h2);line-height:1.15}
 #homePage0 .pearl-concept::after{display:none}
-@media(min-width:700px) and (orientation:portrait){
- #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{grid-template-rows:minmax(240px,32vh) minmax(0,1fr) auto}
-}
 @media(max-width:699px){#homePage0 .hero-live{min-height:340px}}
 
 /* Light lives behind the anatomy; reading surfaces stay quiet and opaque. */
@@ -875,7 +867,6 @@ body.on-home .nav-sub{font-family:Georgia,serif;font-style:italic;text-transform
 #homePage0 .pearl-actions{gap:8px;padding-top:12px;margin-top:12px}
 #homePage0 .pearl-actions button{min-height:44px}
 @media(min-width:700px) and (max-height:1100px) and (orientation:portrait){
- #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{grid-template-rows:240px minmax(0,1fr) auto}
  #app[data-screen="home"] #homePage0 .pearl-dense .pearl-concept{margin:0 0 6px}
  #homePage0 .hello{padding:10px 14px}
 }
