@@ -117,23 +117,23 @@ head('the function under test is the one that ships');
   ok('pairVerdict was lifted out of it', typeof pairVerdict === 'function');
   ok('the loader actually calls it',
      /var verdict = pairVerdict\(SHELL_BUILD_ID, appId,/.test(LOADER));
-  /* Three answers, three branches. A verdict nothing acts on is a verdict. */
+  /* Reload and warning are recovery paths for a refused script. */
   ok("and acts on 'tell'", /if\(verdict === 'tell'\)\{[\s\S]{0,200}?return fail\(/.test(LOADER));
   ok("and on 'reload'", /if\(verdict === 'reload'\)\{[\s\S]{0,200}?location\.reload\(\)/.test(LOADER));
-  ok("and 'run' clears the guard rather than falling through it",
+  ok("a successful script load clears the guard",
      /sessionStorage\.removeItem\('accsap-mixed-build'\)/.test(LOADER));
 }
 
 head('(a) old shell + new app.js is caught');
 {
-  ok('the pair is not run', pairVerdict(OLD, NEW, false) !== 'run');
+  ok('the pair is not run', pairVerdict(OLD, NEW, false) !== 'match');
   ok('the first time, it reloads — one deploy settles it', pairVerdict(OLD, NEW, false) === 'reload');
   ok('the second time, it stops and says so', pairVerdict(OLD, NEW, true) === 'tell');
 }
 
 head('(b) new shell + old app.js is caught — and an unstamped one is too');
 {
-  ok('the pair is not run', pairVerdict(NEW, OLD, false) !== 'run');
+  ok('the pair is not run', pairVerdict(NEW, OLD, false) !== 'match');
   ok('it is the same verdict in this direction', pairVerdict(NEW, OLD, false) === 'reload');
   ok('and it stops on the retry too', pairVerdict(NEW, OLD, true) === 'tell');
   /* THE HOLE. An app.js from before the stamp existed carries none, and the
@@ -146,13 +146,19 @@ head('(b) new shell + old app.js is caught — and an unstamped one is too');
   const code = require('./_source.js').blankComments(LOADER);
   const appIdLine = (/var appId = [^;]+;/.exec(code) || [''])[0];
   const readAppId = code.includes('function appBuildId(') ? lift(code, 'appBuildId') : () => undefined;
-  ok('the loader normalises a missing preflight stamp to null',
+  ok('the loader normalises a missing diagnostic stamp to null',
      /var appId = appBuildId\(appText\);/.test(appIdLine) && readAppId('no build stamp') === null, appIdLine);
   ok('and never substitutes the shell stamp for a missing one',
      !!appIdLine && !/SHELL_BUILD_ID/.test(appIdLine), appIdLine);
-  ok('the preflight reads the actual application stamp', readAppId("var APP_BUILD_ID='" + NEW + "';\npublic code") === NEW);
-  const checkAt = code.indexOf('var verdict = pairVerdict('), executeAt = code.indexOf("s.src = 'app.js'");
-  ok('the pair is checked before any application script is inserted', checkAt >= 0 && executeAt >= 0 && checkAt < executeAt);
+  ok('the diagnostic reads the actual application stamp', readAppId("var APP_BUILD_ID='" + NEW + "';\npublic code") === NEW);
+  const insertAt = code.indexOf('document.body.appendChild(s)');
+  const readAt = code.indexOf("await fetch('app.js')");
+  const integrityAt = code.indexOf("s.integrity = appIntegrity;");
+  ok('the script is inserted with integrity and only a refused load reads the stamp',
+     integrityAt >= 0 && integrityAt < insertAt && insertAt < readAt
+     && /var appIntegrity = '__APP_INTEGRITY__';/.test(code)
+     && /preload.integrity = appIntegrity;/.test(code)
+     && /appendChild\(s\);\s*\}\);\s*\}catch\(err\)\{[\s\S]{0,120}await fetch\('app.js'\)/.test(code));
   /* AND THE OTHER WAY, which is what makes the null deliberate rather than
      incidental: two absent stamps must not compare equal and run. Written as
      a bare `appId === shellId` this answered 'run' to every one of these —
@@ -160,7 +166,7 @@ head('(b) new shell + old app.js is caught — and an unstamped one is too');
      the single defect this repository has produced most often. */
   for (const [a, b] of [[null, null], [undefined, undefined], [null, undefined], ['', '']]) {
     ok(`an absent pair (${String(a)}, ${String(b)}) does not run`,
-       pairVerdict(a, b, false) !== 'run');
+       pairVerdict(a, b, false) !== 'match');
   }
   ok('a shell with no stamp cannot verify anything, so it does not try',
      pairVerdict(null, NEW, false) === 'reload');
@@ -174,11 +180,9 @@ head('(c) a mismatch is a mismatch, down to one character');
   ok('case is not ignored', pairVerdict(NEW, NEW.toUpperCase(), false) === 'reload');
   ok('whitespace is not trimmed away', pairVerdict(NEW, NEW + ' ', false) === 'reload');
   ok('an empty stamp is not a wildcard', pairVerdict(NEW, '', false) === 'reload');
-  /* THE ONE THAT MUST NOT BE FORGOTTEN: the matching pair has to RUN. A
-     verdict function that answered 'reload' to everything would satisfy every
-     check above and brick the app. */
-  ok('and a matching pair runs', pairVerdict(NEW, NEW, false) === 'run');
-  ok('even when a previous launch had tried a reload', pairVerdict(NEW, NEW, true) === 'run');
+  /* A matching stamp on a refused script indicates an ordinary load failure. */
+  ok('and a matching stamp is recognized', pairVerdict(NEW, NEW, false) === 'match');
+  ok('even when a previous launch had tried a reload', pairVerdict(NEW, NEW, true) === 'match');
 }
 
 head('(d) an update must not cost the figures already on the device');

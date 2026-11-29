@@ -999,6 +999,8 @@ async function heapAfterBoot(page, url) {
          build that never registers anything would score, so the same context
          loads the page without the block and has to reach one. */
       const healthy = watch(await ctx.newPage(), events, 'bootloader/healthy', errors);
+      let appRequests = 0;
+      healthy.on('request', r => { if (new URL(r.url()).pathname === '/app.js') appRequests++; });
       await healthy.goto(ORIGIN + '/index.html', { waitUntil: 'load', timeout: 120000 });
       await healthy.waitForFunction(() => typeof S !== 'undefined', null, { timeout: 120000 });
       const after = await healthy.evaluate(async () => {
@@ -1009,7 +1011,8 @@ async function heapAfterBoot(page, url) {
         }
         return 0;
       });
-      ok('and a healthy load still registers one', after > 0, `${after} registration(s)`);
+      ok('a healthy load requests the app script once and registers a worker', after > 0 && appRequests === 1,
+         `${after} registration(s), ${appRequests} page app.js request(s)`);
       await healthy.close();
     }
     await ctx.close();
@@ -1155,25 +1158,25 @@ async function heapAfterBoot(page, url) {
     await ctx.close();
   }
 
-  head('a deploy between preflight and execution cannot run different bytes');
+  head('a matching build stamp cannot make different bytes executable');
   {
     const ctx = await browser.newContext({ viewport: { width: 900, height: 1000 } });
-    const page = watch(await ctx.newPage(), events, 'code changed after preflight', errors);
-    let requests = 0;
+    const page = watch(await ctx.newPage(), events, 'code changed without a new stamp', errors);
+    const requests = [];
     await page.route('**/app.js', async route => {
       const response = await route.fetch();
       const original = await response.text();
-      requests++;
-      const body = requests === 1 ? original : original + '\nwindow.__pwaRaceExecuted = true;';
-      await route.fulfill({ response, body });
+      requests.push(route.request().resourceType());
+      await route.fulfill({ response, body: original + '\nwindow.__pwaRaceExecuted = true;' });
     });
     await page.goto(target, { waitUntil: 'load', timeout: 200000 });
     await page.waitForFunction(() => window.__pwaRaceExecuted === true ||
       !!document.body && /application code failed to load/i.test(document.body.innerText || ''), null, { timeout: 30000 });
     const refused = await page.evaluate(() => ({ executed: window.__pwaRaceExecuted === true,
       started: typeof S !== 'undefined', warned: /application code failed to load/i.test(document.body.innerText || '') }));
-    ok('the second response is integrity checked and refused before it can initialize',
-      requests >= 2 && !refused.executed && !refused.started && refused.warned, JSON.stringify({ requests, ...refused }));
+    ok('different script bytes are refused before initialization and the diagnostic fetch cannot run them',
+      requests[0] === 'script' && requests[requests.length - 1] === 'fetch' && !refused.executed && !refused.started && refused.warned,
+      JSON.stringify({ requests, ...refused }));
     await ctx.close();
   }
 
