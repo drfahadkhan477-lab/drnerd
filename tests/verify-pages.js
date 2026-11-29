@@ -109,15 +109,13 @@ const makeAssets = root => ({
 
   head('and it still knows which requests are its own');
   {
-    /* No key is set here, so the handler should refuse rather than reach
-       Google — the point is that the path is ROUTED to the handler at all and
-       does not fall through to ASSETS as a 404. */
-    const api = await get('/api/apex/models');
-    ok('/api/apex/* reaches the handler rather than the file server',
-       api.status !== 404, String(api.status));
-    ok('and answers as the API, not as a page',
-       /json/.test(api.headers.get('content-type') || ''),
-       api.headers.get('content-type'));
+    /* The fixture omits both provider keys. A real discovery route reaches
+       the API handler and receives its provider-specific configuration error. */
+    for (const [provider, secret] of [['gemini', 'GEMINI_API_KEY'], ['claude', 'ANTHROPIC_API_KEY']]) {
+      const api = await get('/api/apex/' + provider + '/models');
+      const json = /json/.test(api.headers.get('content-type') || '') ? await api.json() : null;
+      ok(provider + ' discovery reaches its API handler', api.status === 503 && json?.error?.message.includes(secret), String(api.status));
+    }
 
     const missing404 = await get('/definitely-not-here.html');
     ok('an unknown path is a clean 404, not a crash', missing404.status === 404,
