@@ -3789,12 +3789,14 @@ async function oneTurnClaude(q,wire,extra,explainOnly){
   const stream=await readApexStream(r,adapter.reader);
   return {...stream.finish(),provider:'claude'};
 }
+// A Gemini tool continuation carries thought signatures from its original model.
+const geminiToolModels=new WeakMap();
 async function oneTurnGemini(q,wire,extra,explainOnly=false){
   const connection=cur();
   // Settings may replace a key while cache hashing yields. Keep the request
   // on the credential whose identity was hashed for this turn.
   const requestKey=connection.key, messages=await apexMessages(wire,q);
-  const model=(!requestKey&&connection.tiers?.[ApexWire.tier(messages,APEX_ASK.why)])||connection.model;
+  const model=geminiToolModels.get(wire)||(!requestKey&&connection.tiers?.[ApexWire.tier(messages,APEX_ASK.why)])||connection.model;
   const contents=ApexWire.gemini.contents(messages);
   const requestBody=ApexWire.gemini.request(apexInstruction(q,extra,explainOnly),
       explainOnly?null:TOOLS, contents, 2000);
@@ -3816,6 +3818,7 @@ async function oneTurnGemini(q,wire,extra,explainOnly=false){
   relayAnswered(r);
   const stream=await readApexStream(r,ApexWire.gemini.reader);
   const turn=ApexWire.gemini.finish(stream), text=turn.text;
+  if(turn.outcome==='tool_calls') geminiToolModels.set(wire,model);
   if(cacheKey&&turn.outcome==='answer'&&turn.finishReason==='STOP'&&text.length<=50000&&text.trim()&&!aiAbort.signal.aborted){
     apexExplanationCache.delete(cacheKey);
     while(apexExplanationCache.size>=8) apexExplanationCache.delete(apexExplanationCache.keys().next().value);

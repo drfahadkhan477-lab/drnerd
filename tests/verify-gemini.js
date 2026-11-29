@@ -798,12 +798,15 @@ const sseFollowup = 'data: {"candidates":[{"content":{"role":"model","parts":[{"
       summary==='Synthetic summary' && calls[calls.length-1].url.searchParams.get('model')==='claude-haiku-fixture' &&
       calls.every(c=>!('x-api-key' in c.headers)&&!('x-goog-api-key' in c.headers)&&!('authorization' in c.headers)));
     const gemCalls=[];
+    let gemTool=false;
     await hosted.route('**/api/apex/gemini/**',async route=>{
       const url=new globalThis.URL(route.request().url());
       gemCalls.push(url);
       if(url.pathname.endsWith('/models')) return route.fulfill({json:{models:['flash','flash-lite','pro'].map(t=>({name:'models/gemini-fixture-'+t}))}});
       if(url.pathname.endsWith('/generate')) return route.fulfill({json:{candidates:[{content:{parts:[{text:'OK'}]}}]}});
-      return route.fulfill({contentType:'text/event-stream',body:sseFollowup});
+      const body=gemTool?sseCall.replace('"functionCall"', '"thoughtSignature":"synthetic","functionCall"'):sseFollowup;
+      gemTool=false;
+      return route.fulfill({contentType:'text/event-stream',body});
     });
     await hosted.evaluate(()=>{openSettings('apex'); document.querySelector('[data-prov="gemini"]').click();});
     await hosted.locator('#aiSave').click();
@@ -817,6 +820,13 @@ const sseFollowup = 'data: {"candidates":[{"content":{"role":"model","parts":[{"
     ok('hosted Gemini Connect also discovers and routes deep and summary requests',
       gemCalls.length===3 && gemCalls[0].pathname.endsWith('/models') && gemCalls[1].searchParams.get('model')==='gemini-fixture-pro' &&
       gemCalls[2].searchParams.get('model')==='gemini-fixture-flash-lite');
+    gemTool=true;
+    await hosted.evaluate(async()=>{
+      const hist=[{role:'user',content:'Show my study performance.'}];
+      aiBusy=true; await streamReply(null,hist,'');
+    });
+    ok('a hosted Gemini tool continuation keeps the model that issued its signature',
+      gemCalls.length===5 && gemCalls.slice(3).every(url=>url.searchParams.get('model')==='gemini-fixture-flash'));
   }
   await hosted.close();
 
