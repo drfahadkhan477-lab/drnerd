@@ -835,7 +835,7 @@ and WebKit suites with `scripts/webkit-ci-timings.json`. Each file lists the
 public GitHub Actions runs behind its median successful step durations. An
 untimed suite gets the median weight of the timed suites in that engine's list.
 Chromium used the suite record until the record's laptop times were measured
-against GitHub's runner (`docs/ROADMAP.md`, E4).
+against GitHub's runner (`docs/ROADMAP-NOTES.md`, E4).
 `npm test` reads the Chromium list for its synthetic suites and runs them
 in the engine selected locally.
 

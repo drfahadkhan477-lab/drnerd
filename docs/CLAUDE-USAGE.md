@@ -29,7 +29,7 @@ your account has.
 Switching mid-session keeps the conversation. `/model opusplan` plans with
 Opus and executes with Sonnet.
 
-**For this repo:** use Fable for the items `docs/ROADMAP.md` marks Fable (taking
+**For this repo:** use Fable for the items `docs/ROADMAP-NOTES.md` marks Fable (taking
 the app out of the shell, the physiology engine, fitting the scheduler, designing
 Apex's answer evaluation, the sync design); Opus for leak-guard / check design
 (where "prove it fails" reasoning matters), suite races and the roadmap's Opus

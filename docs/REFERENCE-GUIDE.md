@@ -226,7 +226,7 @@ In that mode:
   see the stem, the options and the question's figures, but not the
   explanation, so it cannot quietly teach from the answer key and call it your
   notes. Those are still sent to the provider, as your notes are: grounded
-  mode limits what Apex may use, not what leaves the device (`docs/ROADMAP.md`, F9).
+  mode limits what Apex may use, not what leaves the device (`docs/ROADMAP-NOTES.md`, F9).
 - If your notes don't cover something, it says *"Your notes do not cover this"*
   and offers to answer from its own knowledge only if you ask.
 
