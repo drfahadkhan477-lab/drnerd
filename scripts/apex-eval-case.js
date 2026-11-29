@@ -4,7 +4,8 @@ const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {booted} = require('../tests/_render');
 
-const claudeSite = 'https://systole-eval.invalid/';
+// Playwright fulfills the document and same-origin API requests on loopback.
+const claudeSite = 'http://127.0.0.1/';
 
 // The page uses a placeholder connection. The caller owns request routing.
 async function askFixture(page, build, fixture, timeout, provider = 'gemini') {
