@@ -111,6 +111,44 @@ try {
   assert.match(run(review).stderr, /--claude/);
   assert.match(run('--claude', claudeReview('mock-claude', [], 'synthetic')).stderr, /raw live Claude review/);
   assert.match(run('--claude', claudeReview('malformed-claude', [{}])).stderr, /exchange 1/);
+  const firstRequest = {
+    model: 'claude-alias',
+    tools: [{name: 'search_question_bank', input_schema: {type: 'object'}}],
+    system: [{type: 'text', text: 'Stable prompt', cache_control: {type: 'ephemeral'}},
+      {type: 'text', text: 'First context'}]
+  };
+  const repeatedRequest = {...firstRequest, system: [firstRequest.system[0], {type: 'text', text: 'New context'}]};
+  const captured = (name, request, usage, model = 'claude-model-version') =>
+    claudeReview(name, [{request, response: {type: 'message', model, usage}}]);
+  const first = claudeReview('first', [
+    {request: firstRequest, response: {type: 'message', model: 'claude-model-version',
+      usage: {input_tokens: 12, cache_creation_input_tokens: 70, cache_read_input_tokens: 0}}},
+    {error: {kind: 'http', status: 503}}
+  ]);
+  const repeat = captured('repeat', repeatedRequest, {input_tokens: 14, cache_creation_input_tokens: 0, cache_read_input_tokens: 70});
+  assert.deepEqual(read('--compare-claude', first, repeat), {
+    requestedModel: 'claude-alias', responseModel: 'claude-model-version',
+    first: {uncachedInputTokens: 12, cacheWriteInputTokens: 70, cacheReadInputTokens: 0},
+    repeat: {uncachedInputTokens: 14, cacheWriteInputTokens: 0, cacheReadInputTokens: 70},
+    cacheReadTokenChange: 70
+  });
+  const unmeasured = captured('unmeasured', repeatedRequest, {input_tokens: 14});
+  assert.equal(read('--compare-claude', first, unmeasured).cacheReadTokenChange, null);
+  const changedPrefix = {...firstRequest, system: [{...firstRequest.system[0], text: 'Different prompt'}]};
+  const changedTools = {...firstRequest, tools: [{...firstRequest.tools[0], name: 'different_tool'}]};
+  for (const [name, request] of [['changed-prefix', changedPrefix], ['changed-tools', changedTools]]) {
+    assert.match(run('--compare-claude', first, captured(name, request, {})).stderr, /prefixes differ/);
+  }
+  const extraBreakpoint = {...firstRequest, system: [firstRequest.system[0], firstRequest.system[0]]};
+  assert.match(run('--compare-claude', first, captured('extra-breakpoint', extraBreakpoint, {})).stderr,
+    /one system cache breakpoint/);
+  assert.match(run('--compare-claude', first, captured('different-model', repeatedRequest, {}, 'other-version')).stderr,
+    /models differ/);
+  assert.match(run('--compare-claude', first, captured('different-alias', {...repeatedRequest, model: 'other-alias'}, {})).stderr,
+    /models differ/);
+  assert.match(run('--compare-claude', first, first).stderr, /supplied twice/);
+  assert.match(run('--compare-claude', first, claudeReview('failed-first', [{error: {kind: 'http'}}])).stderr,
+    /successful first Claude exchange/);
   const uneven = read('--claude', truncated, hit, partialUsage, interrupted, unterminatedStop, error);
   assert.equal(uneven.exchanges, 6);
   assert.equal(uneven.incompleteStreams, 3);
@@ -129,7 +167,7 @@ try {
   assert.match(run('--claude', claudeMessage('overflow-claude', {
     input_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: Number.MAX_SAFE_INTEGER
   })).stderr, /total exceeds the safe integer range/);
-  console.log('PASS Claude runner reviews, raw Messages and SSE cache usage, including incomplete streams');
+  console.log('PASS Claude runner reviews, matching-prefix comparisons, raw Messages and incomplete streams');
   console.log('PASS Gemini paired cache share, missing and zero counts, retries, and invalid inputs');
 } catch (error) {
   console.error('FAIL  ' + error.message);

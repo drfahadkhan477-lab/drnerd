@@ -2,9 +2,11 @@
 'use strict';
 
 const fs = require('node:fs');
+const {isDeepStrictEqual} = require('node:util');
 
 const usage = 'node scripts/apex-cache-usage.js <live-review.json> [more-live-reviews.json ...]\n' +
-  'node scripts/apex-cache-usage.js --claude <live-review.json|message.json|stream.sse> [more-captures ...]';
+  'node scripts/apex-cache-usage.js --claude <live-review.json|message.json|stream.sse> [more-captures ...]\n' +
+  'node scripts/apex-cache-usage.js --compare-claude <first-live-review.json> <repeat-live-review.json>';
 const claudeFields = ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens'];
 
 function tokenCount(metadata, field, provider = 'Gemini') {
@@ -71,6 +73,13 @@ function readClaudeMessage(message, file) {
   if (message?.type === 'error') return {error: true};
   if (message?.type !== 'message') throw new Error('Expected a Claude response in ' + file);
   return {usage: message.usage};
+}
+
+function claudeReviewExchanges(review, file) {
+  if (review?.provider !== 'claude' || review.answerSource !== 'live' || !Array.isArray(review.exchanges)) {
+    throw new Error('Expected a raw live Claude review with exchanges in ' + file);
+  }
+  return review.exchanges;
 }
 
 function readClaudeStream(capture, file) {
@@ -140,14 +149,49 @@ function recordClaude(counts, raw, file) {
     recordClaudeResponse(counts, readClaudeMessage(data, file), file);
     return;
   }
-  if (data.answerSource !== 'live' || !Array.isArray(data.exchanges)) {
-    throw new Error('Expected a raw live Claude review with exchanges in ' + file);
-  }
-  for (const [index, exchange] of data.exchanges.entries()) {
+  for (const [index, exchange] of claudeReviewExchanges(data, file).entries()) {
     const location = file + ' (exchange ' + (index + 1) + ')';
     const response = exchange?.error ? {error: true} : readClaudeMessage(exchange?.response, location);
     recordClaudeResponse(counts, response, location);
   }
+}
+
+function firstClaudeExchange(file) {
+  const review = parseJson(fs.readFileSync(file, 'utf8'), file);
+  const exchange = claudeReviewExchanges(review, file)[0];
+  const {request, response} = exchange ?? {};
+  if (exchange?.error || response?.type !== 'message' || !request ||
+      typeof request.model !== 'string' || !request.model || typeof response.model !== 'string' || !response.model) {
+    throw new Error('Expected a successful first Claude exchange with model IDs in ' + file);
+  }
+  const {tools = [], system, messages = []} = request;
+  const first = Array.isArray(system) ? system[0] : null;
+  if (first?.type !== 'text' || typeof first.text !== 'string' || first.cache_control?.type !== 'ephemeral' ||
+      request.cache_control != null || !Array.isArray(tools) || tools.some(tool => tool?.cache_control != null) ||
+      system.slice(1).some(block => block?.cache_control != null) || !Array.isArray(messages) ||
+      messages.some(message => Array.isArray(message?.content) &&
+        message.content.some(block => block?.cache_control != null))) {
+    throw new Error('Expected one system cache breakpoint on the first block in ' + file);
+  }
+  const [uncachedInputTokens, cacheWriteInputTokens, cacheReadInputTokens] =
+    claudeFields.map(field => tokenCount(response.usage, field, 'Claude'));
+  return {requestedModel: request.model, responseModel: response.model, prefix: {tools, system: first},
+    usage: {uncachedInputTokens, cacheWriteInputTokens, cacheReadInputTokens}};
+}
+
+function compareClaude(files) {
+  if (files.length !== 2) throw new Error(usage);
+  if (fs.realpathSync(files[0]) === fs.realpathSync(files[1])) throw new Error('Review supplied twice: ' + files[1]);
+  const [first, repeat] = files.map(firstClaudeExchange);
+  if (first.requestedModel !== repeat.requestedModel || first.responseModel !== repeat.responseModel) {
+    throw new Error('The requested or returned Claude models differ.');
+  }
+  if (!isDeepStrictEqual(first.prefix, repeat.prefix)) throw new Error('The Claude cache prefixes differ.');
+  const firstRead = first.usage.cacheReadInputTokens;
+  const repeatRead = repeat.usage.cacheReadInputTokens;
+  return {requestedModel: first.requestedModel, responseModel: first.responseModel,
+    first: first.usage, repeat: repeat.usage,
+    cacheReadTokenChange: firstRead === null || repeatRead === null ? null : repeatRead - firstRead};
 }
 
 function summarize(files, claude) {
@@ -178,13 +222,15 @@ if (args.length === 1 && args[0] === '--help') {
   console.log(usage + '\nSummarize reported provider usage offline. Missing counts are null.\n' +
     'totalCachedTokens requires a cache count for every exchange. pairedUsage covers only exchanges with both counts.\n' +
     'Claude prompt tokens are the sum of uncached, cache-write and cache-read input tokens.\n' +
-    'Pass a raw live Claude review, Messages response, or SSE stream per file. Interrupted streams have no confirmed totals.');
+    'Pass a raw live Claude review, Messages response, or SSE stream per file. Interrupted streams have no confirmed totals.\n' +
+    'Compare the first exchanges from two Claude reviews with matching models and cache prefixes.');
 } else {
   try {
+    const compare = args[0] === '--compare-claude';
     const claude = args[0] === '--claude';
-    const files = claude ? args.slice(1) : args;
+    const files = compare || claude ? args.slice(1) : args;
     if (!files.length) throw new Error(usage);
-    console.log(JSON.stringify(summarize(files, claude), null, 2));
+    console.log(JSON.stringify(compare ? compareClaude(files) : summarize(files, claude), null, 2));
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
