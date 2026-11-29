@@ -15,13 +15,22 @@ async function verifyRetrieval(build, dir) {
       const output = path.join(dir, provider + '-' + fixture.id + '.json');
       const claude = provider === 'claude';
       let exchanges = 0;
+      const readReview = () => JSON.parse(fs.readFileSync(output, 'utf8'));
       await runCase([build, fixture.id, 'mock-model', '2', output], async (_model, request) => {
         const search = {query: fixture.question};
+        const checkpoint = readReview();
+        assert.equal(checkpoint.status, 'unfinished');
+        assert.equal(checkpoint.cases[0].answer, null);
+        assert.equal(checkpoint.exchanges.length, exchanges, 'only completed exchanges belong in a checkpoint');
         if (++exchanges === 1) {
           return claude ? {type: 'message', stop_reason: 'tool_use',
             content: [{type: 'tool_use', id: 'toolu_search', name: tool, input: search}]} :
             {candidates: [{finishReason: 'STOP', content: {role: 'model',
               parts: [{functionCall: {name: tool, args: search}}]}}]};
+        }
+        assert.ok(checkpoint.exchanges[0].response, 'the tool response is saved before its follow-up');
+        if (process.platform !== 'win32') {
+          assert.equal(fs.statSync(output).mode & 0o077, 0, 'replacement checkpoints retain private permissions');
         }
         const label = provider + ' ' + fixture.id;
         const result = claude ? request.messages.at(-1).content[0] :
@@ -114,6 +123,7 @@ async function main(build) {
     const transient = async () => {
       attempts++;
       if (attempts === 1) return new Response(null, {status: 503, headers: {'retry-after': '0'}});
+      assert.equal(read().exchanges[0].error.status, 503, 'write failed requests before allowing a retry');
       return Response.json({candidates: [{content: {parts: [{text: answer}]}, finishReason: 'STOP'}]});
     };
     const recover = (model, body) => sendGemini(model, body, 'mock-key', transient);
