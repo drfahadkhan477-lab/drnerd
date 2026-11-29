@@ -96,6 +96,21 @@ try {
     'Claude prompt size includes writes, reads and uncached tokens. Stream counts are cumulative.');
   assert.deepEqual(measuredClaude.cacheWrites, {exchanges: 2, tokens: 70});
   assert.equal(measuredClaude.totalCachedTokens, 60);
+  const claudeReview = (name, exchanges, answerSource = 'live') =>
+    writeRaw(name, JSON.stringify({provider: 'claude', answerSource, exchanges}));
+  const asExchange = file => ({response: JSON.parse(fs.readFileSync(file, 'utf8'))});
+  const review = claudeReview('claude-review', [
+    asExchange(writeOnly), asExchange(partialUsage), {error: {kind: 'http', status: 503}}
+  ]);
+  assert.deepEqual(read('--claude', review, hit), {
+    exchanges: 4, providerErrors: 1, promptCountsReported: 2, cacheCountsReported: 3,
+    reportedPromptTokens: 200, reportedCachedTokens: 64, totalCachedTokens: null,
+    pairedUsage: {exchanges: 2, promptTokens: 200, cachedTokens: 60, cacheShare: 0.3},
+    incompleteStreams: 0, cacheWrites: {exchanges: 2, tokens: 70}
+  });
+  assert.match(run(review).stderr, /--claude/);
+  assert.match(run('--claude', claudeReview('mock-claude', [], 'synthetic')).stderr, /raw live Claude review/);
+  assert.match(run('--claude', claudeReview('malformed-claude', [{}])).stderr, /exchange 1/);
   const uneven = read('--claude', truncated, hit, partialUsage, interrupted, unterminatedStop, error);
   assert.equal(uneven.exchanges, 6);
   assert.equal(uneven.incompleteStreams, 3);
@@ -114,7 +129,7 @@ try {
   assert.match(run('--claude', claudeMessage('overflow-claude', {
     input_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: Number.MAX_SAFE_INTEGER
   })).stderr, /total exceeds the safe integer range/);
-  console.log('PASS Claude raw Messages and SSE cache usage, including incomplete streams');
+  console.log('PASS Claude runner reviews, raw Messages and SSE cache usage, including incomplete streams');
   console.log('PASS Gemini paired cache share, missing and zero counts, retries, and invalid inputs');
 } catch (error) {
   console.error('FAIL  ' + error.message);
