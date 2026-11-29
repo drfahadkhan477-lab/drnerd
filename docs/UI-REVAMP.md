@@ -18,7 +18,7 @@ The owner shared five screenshots: four Code XR "glassy UI" reels (Glassy Navbar
 Glassy Carousel V2) and the live Systole **Labs** screen on the owner's iPad with the **Study Tools** block circled and
 "Revamp" written beside it.
 
-The Labs screen shows the problem the roadmap already names: *two design languages* (`docs/ROADMAP.md` risk 3, item D1). Four saturated
+The Labs screen shows the problem the roadmap already names: *two design languages* (`docs/ROADMAP-NOTES.md` risk 3, item D1). Four saturated
 lab cards sit above six flat navy tiles that carry the daily-driver tools. The goal is to make the tools block part of the same product,
 add wayfinding, and bring the glass language of the reels to the whole app without breaking the repository's gates.
 
@@ -34,7 +34,7 @@ add wayfinding, and bring the glass language of the reels to the whole app witho
 retiring themes (D6), the question-reading screens (quiz, results, mock), a phone bottom tab bar (v1), anything commercial. The licensed bank,
 `scripts/leak-guard.js` and the offline behaviour are untouched.
 
-**Model and effort**: every task carries a recommended model and effort from the project's own rules (`docs/ROADMAP.md` section 7,
+**Model and effort**: every task carries a recommended model and effort from the project's own rules (`docs/ROADMAP-NOTES.md` section 7,
 `docs/CLAUDE-USAGE.md`). Run each task in a fresh session (AGENTS.md: one session per task).
 
 ---
@@ -203,7 +203,7 @@ indicator slide and entrance stagger; `prefers-reduced-motion` and Home's Pause 
 
 ## Work plan: tasks, with model and effort
 
-**How to run a task** (`docs/ROADMAP.md` section 7): start a fresh session, set the model and effort before the first message, then give the task id: "Do T2.2 from
+**How to run a task** (`docs/ROADMAP-NOTES.md` section 7): start a fresh session, set the model and effort before the first message, then give the task id: "Do T2.2 from
 docs/UI-REVAMP.md". Terminal: `/model opus` or `/model sonnet` or `/model haiku`, then `/effort high`. Cloud session: the same commands typed in the chat (if the session
 will not take `/effort`, run that task from the terminal CLI). `/model opusplan` plans on Opus and executes on Sonnet. No task needs `fable` or `max`.
 Levels in this repository: `low` docs, lookups, reading a CI log; `medium` a clear spec with a suite that covers it; `high` anything that touches WebKit, the build, or a
@@ -213,7 +213,7 @@ check whose FAIL evidence matters (the default for real work).
 
 | Task | What | Model · effort | Why this tier |
 |---|---|---|---|
-| T0.0 | Save this plan as `docs/UI-REVAMP.md` (line references dated to commit `16911e7`; no counts a suite would have to guard), link it from `docs/ROADMAP.md` D1/D5, open a draft PR (WORK-MAP: claim work early), read PR #435 | Haiku · low | Doc and lookup work |
+| T0.0 | Save this plan as `docs/UI-REVAMP.md` (line references dated to commit `16911e7`; no counts a suite would have to guard), link it from `docs/ROADMAP-NOTES.md` D1/D5, open a draft PR (WORK-MAP: claim work early), read PR #435 | Haiku · low | Doc and lookup work |
 | T0.1 | Baseline on a synthetic build. "Before" captures of Home, Brain, Labs, Chapters at 1180x820, 834x1194, 1024x768, 744 and a phone, dark and light. Numbers: free centre width of the header per inner screen at 744, 820, 1024 and 1180 px with and without the session pill; `#navbar` z-index against `#ai`, `#peek` and Settings; Labs and Brain slack (`clientHeight - scrollHeight`) at the three pinned sizes plus 744; per inner screen, its scroll container, fixed or sticky nodes within 80 px of the top and bottom, and animations or canvases under the header; the Apex button's rect per screen; `verify-pwa`'s byte count (split build); visible `backdrop-filter` count per screen; whether `--hp-b` and `--font-serif` really change pixels | Sonnet · medium | Scripted, clearly specified |
 | T0.2 | Interpret T0.1, then build a clickable preview on invented content: Study Tools bento (caption vs badge), the capsule in the header band and, for comparison, the floating-below variant, three indicator variants, the restyled Apex orb; dark and light; iPad portrait and landscape. Published as a private artifact to open on the iPad (it renders in WebKit) | Opus · high | Interpreting measurements plus visual judgement from screenshots (roadmap: D1 decisions) |
 | T0.3 | You pick: capsule placement and indicator variant, tile hues, caption or badge, whether Home's aurora is restored or dropped (`--hp-b`), whether the Progress title becomes serif (`--font-serif`), capsule hidden in reading screens | You | A decision, not a task |
@@ -264,7 +264,7 @@ check whose FAIL evidence matters (the default for real work).
 | T5.2 | Glass budget guard: visible `backdrop-filter` ceiling; nothing animates under blur, including the Rhythm, Echo and Practice canvases | Opus · high | Check design |
 | T5.3 | Floor-table rows (`scripts/css-floor-table.js`, e.g. `conic-gradient`), `verify-floor`, hover guard | Sonnet · high | Touches the floor machinery |
 | T5.4 | Full measured runs: `npm test`, `SYSTOLE_ENGINE=webkit npm test` where WebKit exists (CI), pure suites under `TZ=America/New_York`; watch CI; report "N measured now, M reused" | Sonnet · low; Haiku · low to read one log for FAIL lines | Roadmap: watching a PR, reading CI |
-| T5.5 | Docs: record the reversal of "no tab bar" for inner screens in `docs/DESIGN-HANDOFF.md`, `docs/ROADMAP.md` D1/D5 status, stale comments | Sonnet · low | Docs |
+| T5.5 | Docs: record the reversal of "no tab bar" for inner screens in `docs/DESIGN-HANDOFF.md`, `docs/ROADMAP-NOTES.md` D1/D5 status, stale comments | Sonnet · low | Docs |
 | T5.6 | Whole-diff review (`/code-review high`) | Opus · high | Silent-failure hunt |
 | T5.7 | Private build and deploy to the Access-protected `systole` Pages project, only after the private gate passes (AGENTS.md authorises it; verify project, Access and SHA first) | Sonnet · high, on the owner's laptop | Touches the build and release |
 | T5.8 | A 30-40 minute real session on the iPad; note battery % before and after (the discovery doc's one experiment) | You | Use beats build |
@@ -277,7 +277,7 @@ check whose FAIL evidence matters (the default for real work).
 - T5.3: `conic-gradient` has its floor-table row (Phase 3); the new rules use nothing newer than the floor.
 - T5.4: the full measured run is CI's (both engines); here, the affected suites in Chromium and the pure suites, also under
   `TZ=America/New_York`.
-- T5.5: `DESIGN-HANDOFF.md` and `ROADMAP.md` record the capsule and what landed.
+- T5.5: `DESIGN-HANDOFF.md` and `ROADMAP-NOTES.md` record the capsule and what landed.
 - T5.6: `/code-review high` on this branch's diff (the `--card2` fix, T3.6, T5.1, T5.2). It found the glass budget blind to anything with
   `pointer-events:none` and to glass carried by a moving ancestor, and no browser suite still tapping the real back buttons, which phones
   rely on. All three are fixed, with smaller points. Phases 0 to 4, merged earlier, were not reviewed again.
@@ -327,7 +327,7 @@ npm test && SYSTOLE_ENGINE=webkit npm test        # WebKit only in CI from this 
 `app/css/home.css`, `cardiac.css`, `nav.css`, `apex.css` · new `app/css/glass.css`, `tools.css`, `gnav.css` and `src/app/gnav.js` ·
 `tests/verify-homescreen-pure.js`, `verify-home.js`, `verify-homepager.js`, `verify-taps.js`, `verify-glass.js`, `verify-echo.js`, `verify-pwa.js`, `_atlas-landing.js` ·
 new `tests/verify-gnav.js`, a pure gnav suite and the var-resolves lint · `scripts/verify.js` (SUITES, PENDING_RECORD), `.github/workflows/verify.yml` and `verify-browser-shard.yml` ·
-`tests/css-floor-table.json` · `docs/SHELL-MAP.md`, `docs/DESIGN-HANDOFF.md`, `docs/ROADMAP.md`.
+`tests/css-floor-table.json` · `docs/SHELL-MAP.md`, `docs/DESIGN-HANDOFF.md`, `docs/ROADMAP-NOTES.md`.
 
 ## Risks and open decisions
 

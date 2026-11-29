@@ -37,7 +37,7 @@ gitignored. The exception is Apex. When you ask it about a question, the
 question's stem, options and figures go to Google's Gemini API, and in open
 mode its commentary and answer key go too. That is under the free tier's
 terms, which let Google use what is sent to improve its products
-(`docs/ROADMAP.md`, F9).
+(`docs/ROADMAP-NOTES.md`, F9).
 
 [![verify](https://github.com/drfahadkhan477-lab/drnerd/actions/workflows/verify.yml/badge.svg)](https://github.com/drfahadkhan477-lab/drnerd/actions/workflows/verify.yml)
 
@@ -121,7 +121,7 @@ the features changed.
 - **[docs/BUILD-PLAN.html](docs/BUILD-PLAN.html)** — what was built, measured, and why
 - **[docs/IPAD.md](docs/IPAD.md)** — getting it onto an iPad, in Safari, without a third-party app
 - **[docs/REFERENCE-GUIDE.md](docs/REFERENCE-GUIDE.md)** — writing reference notes for Apex, with [three worked examples](docs/reference-examples/)
-- **[docs/ROADMAP.md](docs/ROADMAP.md)** — a whole-repository review and what to build next, with the model tier each item needs
+- **[Systole roadmap](docs/ROADMAP.md)** — interactive work lanes, project progress and live pull request overlap
 
 Lives in `src/`, `scripts/`, `tests/`, `assets/`, `docs/`.
 

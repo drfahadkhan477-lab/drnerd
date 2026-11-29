@@ -2,6 +2,7 @@
 'use strict';
 
 const fs = require('node:fs');
+const {replaceWhole} = require('./atomic.js');
 const {launch} = require('../tests/_engine');
 const {isSyntheticBuild} = require('./synthetic-export');
 const {askFixture, claudeSite} = require('./apex-eval-case');
@@ -109,7 +110,12 @@ async function runCase(args, send, answerSource, provider = 'gemini') {
     criteria: fixture.rubric.map(criterion => ({criterion, verdict: 'unmeasured', reason: null}))};
   const review = {fixtureVersion: fixtures.version, answerSource, provider, model, date: new Date().toISOString().slice(0, 10),
     cases: [entry], exchanges: [], status: 'unfinished'};
-  const fd = fs.openSync(output, 'wx', 0o600);
+  // Reserve the new path before launching. Each replacement is private too.
+  const mode = 0o600;
+  const reviewJson = () => JSON.stringify({...review, exchanges: review.exchanges.filter(exchange =>
+    Object.hasOwn(exchange, 'response') || Object.hasOwn(exchange, 'error'))}, null, 2) + '\n';
+  fs.writeFileSync(output, reviewJson(), {flag: 'wx', mode});
+  const checkpoint = () => replaceWhole(output, reviewJson(), {mode});
   let browser;
   let failure;
   let accepting = false;
@@ -133,12 +139,15 @@ async function runCase(args, send, answerSource, provider = 'gemini') {
         let response;
         try {
           response = await send(model, exchange.request);
+          exchange.response = response;
         } catch (error) {
           exchange.error = error instanceof ProviderRequestError ? error.details : {kind: 'request'};
           exchange.error.elapsedMs = Math.round(performance.now() - started);
           throw error;
+        } finally {
+          // Save before the browser can start a retry or a tool follow-up.
+          if (accepting) checkpoint();
         }
-        exchange.response = response;
         failure = null;
         await route.fulfill({status: 200, contentType: 'text/event-stream',
           body: claude ? replayClaude(response) : 'data: ' + JSON.stringify(response) + '\n\n'});
@@ -177,10 +186,9 @@ async function runCase(args, send, answerSource, provider = 'gemini') {
   } finally {
     accepting = false;
     try {
-      await browser?.close();
+      checkpoint();
     } finally {
-      try { fs.writeFileSync(fd, JSON.stringify(review, null, 2) + '\n'); }
-      finally { fs.closeSync(fd); }
+      await browser?.close();
     }
   }
 }
