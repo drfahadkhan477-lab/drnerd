@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 
 const usage = 'node scripts/apex-cache-usage.js <live-review.json> [more-live-reviews.json ...]\n' +
-  'node scripts/apex-cache-usage.js --claude <message.json|stream.sse> [more-responses ...]';
+  'node scripts/apex-cache-usage.js --claude <live-review.json|message.json|stream.sse> [more-captures ...]';
 const claudeFields = ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens'];
 
 function tokenCount(metadata, field, provider = 'Gemini') {
@@ -47,6 +47,7 @@ function recordUsage(counts, prompt, cached, provider, file) {
 
 function recordGemini(counts, raw, file) {
   const review = parseJson(raw, file);
+  if (review?.provider === 'claude') throw new Error('Use --claude for ' + file);
   if (review?.answerSource !== 'live' || !Array.isArray(review.exchanges)) {
     throw new Error('Expected a raw live review with exchanges in ' + file);
   }
@@ -66,14 +67,13 @@ function recordGemini(counts, raw, file) {
   }
 }
 
-function readClaude(raw, file) {
-  const capture = raw.trimStart();
-  if (capture.startsWith('{')) {
-    const event = parseJson(capture, file);
-    if (event.type === 'error') return {error: true};
-    if (event.type !== 'message') throw new Error('Expected a Claude response in ' + file);
-    return {usage: event.usage};
-  }
+function readClaudeMessage(message, file) {
+  if (message?.type === 'error') return {error: true};
+  if (message?.type !== 'message') throw new Error('Expected a Claude response in ' + file);
+  return {usage: message.usage};
+}
+
+function readClaudeStream(capture, file) {
   const usage = {};
   let started = false, stopped = false, failed = false;
   const frames = capture.replace(/\r\n?/g, '\n').split('\n\n');
@@ -107,8 +107,7 @@ function readClaude(raw, file) {
   return stopped ? {usage} : {incomplete: true};
 }
 
-function recordClaude(counts, raw, file) {
-  const response = readClaude(raw, file);
+function recordClaudeResponse(counts, response, file) {
   counts.exchanges++;
   if (response.error) {
     counts.providerErrors++;
@@ -127,6 +126,27 @@ function recordClaude(counts, raw, file) {
   if (written !== null) {
     counts.cacheWrites.exchanges++;
     counts.cacheWrites.tokens = addTokens(counts.cacheWrites.tokens, written, 'Claude cache_creation_input_tokens');
+  }
+}
+
+function recordClaude(counts, raw, file) {
+  const capture = raw.trimStart();
+  if (!capture.startsWith('{')) {
+    recordClaudeResponse(counts, readClaudeStream(capture, file), file);
+    return;
+  }
+  const data = parseJson(capture, file);
+  if (data.provider !== 'claude') {
+    recordClaudeResponse(counts, readClaudeMessage(data, file), file);
+    return;
+  }
+  if (data.answerSource !== 'live' || !Array.isArray(data.exchanges)) {
+    throw new Error('Expected a raw live Claude review with exchanges in ' + file);
+  }
+  for (const [index, exchange] of data.exchanges.entries()) {
+    const location = file + ' (exchange ' + (index + 1) + ')';
+    const response = exchange?.error ? {error: true} : readClaudeMessage(exchange?.response, location);
+    recordClaudeResponse(counts, response, location);
   }
 }
 
@@ -158,7 +178,7 @@ if (args.length === 1 && args[0] === '--help') {
   console.log(usage + '\nSummarize reported provider usage offline. Missing counts are null.\n' +
     'totalCachedTokens requires a cache count for every exchange. pairedUsage covers only exchanges with both counts.\n' +
     'Claude prompt tokens are the sum of uncached, cache-write and cache-read input tokens.\n' +
-    'Pass one Claude Messages response or SSE stream per file. Interrupted streams have no confirmed totals.');
+    'Pass a raw live Claude review, Messages response, or SSE stream per file. Interrupted streams have no confirmed totals.');
 } else {
   try {
     const claude = args[0] === '--claude';
