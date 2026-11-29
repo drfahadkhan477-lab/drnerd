@@ -9,7 +9,7 @@ const {askFixture, claudeSite} = require('./apex-eval-case');
 const {isSyntheticBuild} = require('./synthetic-export');
 const fixtures = require('../tests/fixtures/apex-grounding/cases.json');
 
-const usage = 'node scripts/prepare-apex-eval.js [--claude] <synthetic-build.html> <new-report.json>';
+const usage = 'node scripts/prepare-apex-eval.js [--claude] [--case <case-id>] <synthetic-build.html> <new-report.json>';
 const placeholder = 'Evaluation request captured; no model was called.';
 const geminiResponse = 'data: ' + JSON.stringify({
   candidates: [{content: {role: 'model', parts: [{text: placeholder}]}, finishReason: 'STOP'}]
@@ -27,8 +27,13 @@ async function main(args) {
     return;
   }
   const claude = args[0] === '--claude';
-  const paths = claude ? args.slice(1) : args;
+  const options = claude ? args.slice(1) : args;
+  const focused = options[0] === '--case';
+  const paths = focused ? options.slice(2) : options;
   if (paths.length !== 2) throw new Error(usage);
+  const caseId = focused ? options[1] : undefined;
+  const cases = focused ? fixtures.cases.filter(fixture => fixture.id === caseId) : fixtures.cases;
+  if (!cases.length) throw new Error('Unknown Apex case: ' + caseId);
   const [input, output] = paths;
   if (!isSyntheticBuild(input)) throw new Error('Refusing an unmarked build: evaluations require synthetic content.');
   if (fs.existsSync(output)) throw new Error('Refusing to overwrite an existing report.');
@@ -37,10 +42,10 @@ async function main(args) {
   const endpoint = claude ? claudeSite + 'api/apex/claude/stream?model=evaluation-model' :
     'https://generativelanguage.googleapis.com/v1beta/models/evaluation-model:streamGenerateContent?alt=sse';
   const report = {version: 1, mode: 'offline-request-capture', provider, liveModelCalled: false,
-    answerQuality: 'unmeasured', cases: []};
+    answerQuality: 'unmeasured', ...(focused ? {caseId} : {}), cases: []};
   const browser = await launch();
   try {
-    for (const fixture of fixtures.cases) {
+    for (const fixture of cases) {
       const context = await browser.newContext({serviceWorkers: 'block'});
       const captured = [];
       try {

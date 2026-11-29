@@ -41,6 +41,8 @@ async function verifyRetrieval(build, dir) {
           {candidates: [{finishReason: 'STOP', content: {role: 'model', parts: [{text}]}}]};
       }, 'synthetic', provider);
       assert.equal(exchanges, 2, provider + ' ' + fixture.id + ': search reached its follow-up');
+      const [saved] = JSON.parse(fs.readFileSync(output, 'utf8')).cases;
+      assert.deepEqual(saved.notes, fixture.notes, provider + ' ' + fixture.id + ': source notes saved for scoring');
     }
   }
   console.log('PASS: both providers receive complete fenced evidence for each synthetic rubric case.');

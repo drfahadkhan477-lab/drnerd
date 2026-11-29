@@ -13,6 +13,20 @@ const script = path.resolve(__dirname, '../scripts/prepare-apex-eval.js');
 const run = (...args) => spawnSync(process.execPath, [script, ...args], {encoding: 'utf8', timeout: 120000});
 
 try {
+  const selected = fixtures.cases.find(entry => entry.id === 'conflicting-notes');
+  const selectedPath = path.join(directory, 'selected.json');
+  const unknown = run('--case', 'missing-case', build, selectedPath);
+  assert.equal(unknown.status, 1);
+  assert.match(unknown.stderr, /Unknown Apex case/);
+  assert.equal(fs.existsSync(selectedPath), false);
+  const selectedRun = run('--claude', '--case', selected.id, build, selectedPath);
+  assert.equal(selectedRun.status, 0, selectedRun.error?.message || selectedRun.stderr);
+  const subset = JSON.parse(fs.readFileSync(selectedPath, 'utf8'));
+  assert.equal(subset.provider, 'claude');
+  assert.equal(subset.caseId, selected.id);
+  assert.deepEqual(subset.cases.map(entry => entry.id), [selected.id]);
+  assert.equal(subset.cases[0].answer, null);
+
   const claudePath = path.join(directory, 'claude.json');
   const claudeRun = run('--claude', build, claudePath);
   assert.equal(claudeRun.status, 0, claudeRun.error?.message || claudeRun.stderr);
