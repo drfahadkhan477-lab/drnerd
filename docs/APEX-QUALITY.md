@@ -197,13 +197,15 @@ Run the standalone synthetic regression with
 
 ## Measure prompt cache usage offline
 
-Run the reporter against saved Gemini evaluations or saved Claude Messages
-responses. Keep captures under `build/` and outside Git. For Claude, save the
-response body with its usage metadata. Each file holds one JSON response or
-one event stream. Include tool follow-ups as additional files.
+Run the reporter against the raw live review JSON from either evaluation
+runner. It counts each saved provider exchange, including tool follow-ups
+and failed requests. Claude also accepts standalone Messages responses and
+SSE captures, one response or stream per file. Keep captures under `build/`
+and outside Git. Supply each exchange once when combining files.
 
 ```sh
 node scripts/apex-cache-usage.js build/apex-eval/gemini-review.json
+node scripts/apex-cache-usage.js --claude build/apex-eval/claude-conflict-review.json
 node scripts/apex-cache-usage.js --claude build/apex-eval/claude-first.sse build/apex-eval/claude-repeat.sse
 ```
 
