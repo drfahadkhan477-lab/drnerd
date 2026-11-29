@@ -84,6 +84,7 @@ try {
   const original = fs.readFileSync(output, 'utf8');
   const result = JSON.parse(original);
   check(assert.equal, result.answerSource, 'synthetic');
+  check(assert.equal, Object.hasOwn(result, 'provider'), false);
   check(assert.deepEqual, result.totals, {pass: 1, fail: 1, unmeasured: 3});
   check(assert.equal, result.cases[0].answer, review.cases[0].answer);
   check(assert.equal, result.cases[0].finishReason, 'STOP');
@@ -100,6 +101,18 @@ try {
   check(assert.equal, fs.readFileSync(output, 'utf8'), original);
 
   fs.unlinkSync(output);
+  for (const provider of ['claude', 'gemini']) {
+    fs.writeFileSync(input, JSON.stringify({...review, provider}));
+    const identified = run();
+    check(assert.equal, identified.status, 0, identified.stderr);
+    check(assert.equal, JSON.parse(fs.readFileSync(output, 'utf8')).provider, provider);
+    fs.unlinkSync(output);
+  }
+  fs.writeFileSync(input, JSON.stringify({...review, provider: 'unknown'}));
+  const invalidProvider = run();
+  check(assert.equal, invalidProvider.status, 1);
+  check(assert.match, invalidProvider.stderr, /provider must be gemini or claude/);
+
   const complete = review.cases[0];
   fs.writeFileSync(input, JSON.stringify({...review, cases: [{...complete, finishReason: 'unknown'}]}));
   check(assert.match, run().stderr, /finishReason must be STOP, MAX_TOKENS, or null/);

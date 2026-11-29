@@ -96,8 +96,8 @@ node scripts/run-apex-eval.js build/apex-eval/systole.html conflicting-notes "$G
 
 The runner uses a fresh browser context and the app's grounded prompts, note
 search, and tool loop. Node sends each request to Gemini's generateContent
-endpoint and supplies the response to Apex. The output records the requested
-model, UTC date, request and response bodies (including any returned model
+endpoint and supplies the response to Apex. The output records the provider,
+requested model, UTC date, request and response bodies (including any returned model
 version and tool exchanges), final answer and finish reason. A MAX_TOKENS
 answer may be partial. A request limit of 1–6 counts provider calls, including
 tool follow-ups and retries. When Gemini returns HTTP 503 and a request remains,
@@ -152,8 +152,10 @@ Fill in the run metadata and paste each saved answer into its case. Leave a
 missing answer `null` and a pending criterion `unmeasured` with a `null` reason.
 Keep the request capture alongside the review to see exactly what Apex sent.
 
-Save one review JSON per model, date, and answer source. Use the exact model
-identifier for a live run and label hand-written examples `synthetic`. Copy the
+Save one review JSON per provider, model, date, and answer source. Use the exact
+model identifier for a live run and label hand-written examples `synthetic`.
+The scorer carries `provider` through when the review includes `gemini` or
+`claude`. Older reviews and hand-written examples can omit it. Copy the
 criterion text verbatim so an edited rubric cannot silently inherit a verdict.
 
 ```json

@@ -42,6 +42,9 @@ function scoreReview(review) {
   requireValid(['synthetic', 'live'].includes(review.answerSource) &&
     hasText(review.model) && validDate(review.date),
     'Provide answerSource (synthetic or live), model, and a valid YYYY-MM-DD date.');
+  const {provider} = review;
+  requireValid(provider === undefined || ['gemini', 'claude'].includes(provider),
+    'If supplied, provider must be gemini or claude.');
 
   const fixtureById = new Map(fixtures.cases.map(fixture => [fixture.id, fixture]));
   const saved = new Map();
@@ -89,6 +92,7 @@ function scoreReview(review) {
   return {
     fixtureVersion: fixtures.version,
     answerSource: review.answerSource,
+    ...(provider === undefined ? {} : {provider}),
     model: review.model,
     date: review.date,
     totals,

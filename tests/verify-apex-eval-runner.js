@@ -39,6 +39,7 @@ async function main(build) {
     await runCase(args, send, 'synthetic');
     const read = () => JSON.parse(fs.readFileSync(output, 'utf8'));
     assert.equal(calls, 2);
+    assert.equal(read().provider, 'gemini');
     assert.equal(read().cases[0].answer, answer);
     assert.equal(read().exchanges.length, 2);
     assert.equal(read().cases[0].criteria.every(row => row.verdict === 'unmeasured'), true);
