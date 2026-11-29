@@ -639,12 +639,12 @@ const sseFollowup = 'data: {"candidates":[{"content":{"role":"model","parts":[{"
     const wire=[{role:'user',content:'Explain the fictional marker'}];
     const ask=async(normal=false)=>{refFenceRoll();return oneTurnGemini(null,wire,refBlock('NOTE','title: synthetic','Amber marker'),!normal);};
     try{
-      const complete=await ask();results.completeMarked=complete.incomplete===false;const repeated=await ask();results.hit=calls===1&&repeated.reused===true;
+      const complete=await ask();results.completeMarked=complete.outcome==='answer';const repeated=await ask();results.hit=calls===1&&repeated.reused===true;
       REF.push({id:'cache-change',title:'Changed evidence',body:'New qualification'});
       await ask();results.source=calls===2;REF.pop();
       const model=cur().model;cur().model=model+'-different';await ask();results.model=calls===3;cur().model=model;
       await ask(true);await ask(true);results.normal=calls===5;
-      wire[0].content='Another explanation';finish='MAX_TOKENS';const limited=await ask();results.limitMarked=limited.incomplete===true&&limited.text==='Synthetic complete explanation';await ask();results.incomplete=calls===7;
+      wire[0].content='Another explanation';finish='MAX_TOKENS';const limited=await ask();results.limitMarked=limited.outcome==='output_limit'&&limited.text==='Synthetic complete explanation';await ask();results.incomplete=calls===7;
       if(typeof apexExplanationCache!=='undefined'){
         for(const entry of apexExplanationCache.values()) entry.at=Date.now()-16*60*1000;
         wire[0].content='Explain the fictional marker';finish='STOP';await ask();results.expired=calls===8;
@@ -715,6 +715,33 @@ const sseFollowup = 'data: {"candidates":[{"content":{"role":"model","parts":[{"
     }finally{window.fetch=saved;}
   });
   ok('output-limit replies retain their text with a notice while complete replies remain clean',completion.warned&&completion.kept&&completion.clean);
+
+  head('stopped replies cannot run tools');
+  const stops=await page.evaluate(async()=>{
+    const savedFetch=window.fetch, savedTool=runTool;
+    const outcomes=[];
+    try{
+      S.screen='home';
+      let tools=0;
+      runTool=()=>{tools++;return {result:'invented result'};};
+      for(const finishReason of ['SAFETY','MAX_TOKENS']){
+        let requests=0;
+        window.fetch=async()=>{
+          requests++;
+          return new Response('data: '+JSON.stringify({candidates:[{finishReason,content:{parts:[
+            {text:'Invented fragment'},{functionCall:{name:'remember',args:{}}}
+          ]}}]})+'\n\n',{headers:{'content-type':'text/event-stream'}});
+        };
+        const hist=[{role:'user',content:'An invented question'}];CHATS._general=hist;aiBusy=true;
+        await streamReply(null,hist,'');
+        outcomes.push({requests,tools,notice:hist.some(m=>m.err),incomplete:hist.some(m=>m.incomplete)});
+      }
+      return outcomes;
+    }finally{window.fetch=savedFetch;runTool=savedTool;}
+  });
+  ok('Gemini refusals and output-limited replies cannot dispatch a tool',
+    stops.length===2 && stops.every(s=>s.requests===1&&s.tools===0) &&
+      stops[0].notice && stops[1].incomplete, JSON.stringify(stops));
 
   head('regression');
   ok('no console/page errors across the whole run', errors.length === 0, errors.slice(0, 3).join(' | '));

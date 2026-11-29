@@ -3573,7 +3573,7 @@ function streamReply(q,hist,extra,explainOnly=false){
    shape is Gemini's, and is built by src/core/apexwire.js. */
 function pushToolExchange(wire,turn,results){ ApexWire.gemini.exchange(wire,turn,results); }
 
-/* one streamed request; returns {text, calls, raw} — dispatches by provider */
+/* One streamed request, with the provider adapter’s outcome for the turn loop. */
 function oneTurn(q,wire,extra,explainOnly=false){
   return oneTurnGemini(q,wire,extra,explainOnly);
 }
@@ -3739,7 +3739,7 @@ async function oneTurnGemini(q,wire,extra,explainOnly=false){
   if(aiAbort.signal.aborted) throw new DOMException('Stopped','AbortError');
   const cached=cacheKey&&apexExplanationCache.get(cacheKey);
   if(cached&&Date.now()-cached.at<15*60*1000){
-    return {text:cached.text,raw:[],calls:[],reused:true};
+    return {text:cached.text,raw:[],calls:[],outcome:'answer',reused:true};
   }
   const r=await geminiFetch(gemUrl('stream',model,requestKey),{
     method:'POST', signal:aiAbort.signal,
@@ -3767,14 +3767,13 @@ async function oneTurnGemini(q,wire,extra,explainOnly=false){
     stream.push(dec.decode(value,{stream:true}));
   }
   } finally { painter.flush(); }
-  const {text,raw,finishReason}=stream;
-  const calls=ApexWire.gemini.calls(raw);
-  if(cacheKey&&finishReason==='STOP'&&text.length<=50000&&text.trim()&&!calls.length&&!aiAbort.signal.aborted){
+  const turn=ApexWire.gemini.finish(stream), text=turn.text;
+  if(cacheKey&&turn.outcome==='answer'&&turn.finishReason==='STOP'&&text.length<=50000&&text.trim()&&!aiAbort.signal.aborted){
     apexExplanationCache.delete(cacheKey);
     while(apexExplanationCache.size>=8) apexExplanationCache.delete(apexExplanationCache.keys().next().value);
     apexExplanationCache.set(cacheKey,{text,at:Date.now()});
   }
-  return {text, raw, calls, finishReason, incomplete:finishReason==='MAX_TOKENS'};
+  return turn;
 }
 /* A refusal from this site's own relay (hosted: no key typed) is not about a
    key the fellow can re-enter. It is the Worker's gate (Access not set up, or

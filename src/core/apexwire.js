@@ -29,6 +29,7 @@
                                               .text, .raw (each part as it arrived, signatures kept), .finishReason.
                                               on.speaking() before the first words, on.words() after each text
                                               part, on.tool() before a call is kept; all three optional
+     finish(stream)                           one response for the turn loop, with a provider-neutral outcome
      calls(raw)                               the tool calls among the parts, each with an id of its own
      exchange(wire, turn, results)            the model's parts and the tools' answers, pushed onto the wire
 
@@ -175,7 +176,7 @@ function geminiText(j){
    order; a line cut in two by a chunk boundary is kept until its end arrives. */
 function geminiReader(on){
   on=on||{};
-  const st={buf:'', text:'', raw:[], finishReason:''};
+  const st={buf:'', text:'', raw:[], finishReason:'', blocked:false};
   st.push=function(chunk){
     st.buf+=chunk;
     const lines=st.buf.split('\n'); st.buf=lines.pop();
@@ -184,6 +185,8 @@ function geminiReader(on){
       const p=ln.slice(5).trim(); if(!p)continue;
       let j; try{ j=JSON.parse(p); }catch(_){ continue; }
       if(j.error) throw new Error(j.error.message||'stream error');
+      const block=j.promptFeedback?.blockReason;
+      if(block&&block!=='BLOCK_REASON_UNSPECIFIED') st.blocked=true;
       const cand=j.candidates&&j.candidates[0]; if(!cand)continue;
       if(cand.finishReason) st.finishReason=cand.finishReason;
       for(const part of (cand.content&&cand.content.parts)||[]){
@@ -222,6 +225,17 @@ function geminiCalls(raw){
     id:'call_'+Math.random().toString(36).slice(2),
     name:p.functionCall.name, input:p.functionCall.args||{}}));
 }
+/* Keep provider finish reasons at the adapter. Only an accepted tool step
+   can carry calls to the loop. Older streams can omit a finish reason. */
+function geminiFinish(stream){
+  const {text,raw,finishReason}=stream;
+  const stopped=stream.blocked||(finishReason&&finishReason!=='STOP'&&finishReason!=='MAX_TOKENS');
+  if(stopped) return {text,raw,calls:[],outcome:'stopped',finishReason};
+  if(finishReason==='MAX_TOKENS') return {text,raw,calls:[],outcome:'output_limit',finishReason};
+  const calls=geminiCalls(raw);
+  return {text,raw,calls,outcome:calls.length?'tool_calls':'answer',finishReason};
+}
+
 /* Gemini correlates a tool result to its call by name and position rather
    than by an id, so this pushes the model's own parts back verbatim and
    answers with functionResponse parts. The OpenAI-shaped alternative — an
@@ -289,7 +303,7 @@ function geminiPick(models){
 
 root.ApexWire = { SEND: APEX_SEND, KEEP: APEX_KEEP, wire: apexWire, trim: apexTrim, key: cleanKey,
   gemini: { url: gemUrl, headers: gemHeaders, models: geminiModels, pick: geminiPick, tools: toGeminiTools, parts: geminiParts, contents: toGeminiContents,
-            request: geminiRequest, plain: geminiPlain, text: geminiText, reader: geminiReader, calls: geminiCalls,
+            request: geminiRequest, plain: geminiPlain, text: geminiText, reader: geminiReader, finish: geminiFinish, calls: geminiCalls,
             exchange: pushToolExchange } };
 
 })(typeof window !== 'undefined' ? window : this);

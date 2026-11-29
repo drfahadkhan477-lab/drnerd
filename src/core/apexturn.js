@@ -45,7 +45,7 @@ function state(){
      d.AbortController   the constructor, for the turn's stop button
      d.groundedBudget    the characters of notes grounded searches may add to this reply
      d.wire(hist)        the window of the thread the request carries (ApexWire.wire)
-     d.oneTurn(q, wire, extra, explainOnly)   one request to the model → { text, raw, calls, finishReason, reused }
+     d.oneTurn(q, wire, extra, explainOnly)   one request to the model → { text, raw, calls, outcome, reused }
      d.runTool(name, input)                   one tool → { result, cite }
      d.exchange(wire, turn, results)          the model's parts and the tools' answers, onto the wire
      d.grounded()        whether grounded mode is on, asked as each result is cut
@@ -59,8 +59,8 @@ function state(){
 
      1. A reply that arrives as Stop is pressed is neither kept nor acted on: no words saved, no tool run.
      2. Explain-only mode runs no tool; a reply that calls one is an error, said in the thread.
-     3. A reply cut off by the output limit is kept and marked incomplete; one that stopped for any
-        other reason without a tool call is said to have stopped, as a notice, not as teaching.
+     3. A reply cut off by the output limit is kept and marked incomplete. Other stops add a notice.
+        Only the tool_calls outcome can execute a tool or start another request.
      4. A mock block opened while the reply was at the model: its words are kept, its calls are not run.
      5. A tool's answer is cut at 9,000 characters, except a grounded search, whose notes are already
         budgeted whole: a second cut could take off a qualification and leave its fence open.
@@ -80,19 +80,23 @@ async function run(st, d, q, hist, extra, explainOnly=false){
       const turn=await d.oneTurn(q,wire,extra,explainOnly);
       // A response can finish as Stop is pressed. Never commit or execute it.
       if(st.abort.signal.aborted) break;
-      if(explainOnly&&turn.calls.length) throw new Error('Explain-only mode cannot run study tools. Use Send if you want Apex to take an action.');
-      if(turn.text.trim()||turn.calls.length){
-        if(turn.text.trim()) hist.push({role:'assistant',content:turn.text,...(turn.reused?{reused:true}:{}),...(turn.incomplete||turn.finishReason==='MAX_TOKENS'?{incomplete:true}:{})});
+      const outcome=turn.outcome, tools=outcome==='tool_calls', limited=outcome==='output_limit';
+      if(!['answer','tool_calls','output_limit','stopped'].includes(outcome))
+        throw new Error('The model returned an unreadable reply. Try again.');
+      if(explainOnly&&tools) throw new Error('Explain-only mode cannot run study tools. Use Send if you want Apex to take an action.');
+      const hasText=!!turn.text.trim();
+      if(hasText||tools){
+        if(hasText) hist.push({role:'assistant',content:turn.text,...(turn.reused?{reused:true}:{}),...(limited?{incomplete:true}:{})});
         d.save();
       }
-      if(!turn.calls.length&&turn.finishReason&&turn.finishReason!=='STOP'&&!(turn.finishReason==='MAX_TOKENS'&&turn.text.trim())){
-        hist.push({role:'assistant',err:true,content:turn.finishReason==='MAX_TOKENS'
+      if(outcome==='stopped'||(limited&&!hasText)){
+        hist.push({role:'assistant',err:true,content:limited
           ?'This explanation reached the model’s output limit and may be incomplete. Ask a follow-up to continue; check the sources before relying on it.'
           :'The model stopped without confirming a complete explanation. Check the sources or rephrase your question.'});
         d.save();
       }
       /* A mock block opened while this turn was at the model: its words are kept, its calls are not run, and nothing more is asked. */
-      if(!turn.calls.length||d.away()) break;
+      if(!tools||d.away()) break;
       if(guard>=6) truncated=true;          // calls still pending on the last allowed step
       const results=turn.calls.map(c=>{
         const out=d.runTool(c.name,c.input);
