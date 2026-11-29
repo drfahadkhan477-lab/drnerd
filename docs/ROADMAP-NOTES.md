@@ -448,7 +448,10 @@ module that already held its markup, handed `SEARCH_ENV`; `SQ` stays the page's 
 Sessions card's: `setMockCfg()`, `discardMock()` with its five-second timer and `goSessions()`
 are `SessionsScreen.setCfg`, `discard` and `go`, handed `SESSIONS_ENV`; `_mockCfg`, `_mockArm`
 and the block stay the page's, and `startMock()` and `resumeMock()` stay with the block's clock
-(held by `verify-sessions-pure`).
+(held by `verify-sessions-pure`). Then the Memory screen's: `memForget()`, `memForgetAll()` and
+`goMemory()` are `MemoryScreen.forget`, `forgetAll` and `go`, handed `MEMORY_ENV`; their two
+`confirm()` calls moved with them, message and all, and `verify-ui-pure`'s list names
+`src/app/memory.js` for them (held by `verify-memoryscreen-pure`).
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

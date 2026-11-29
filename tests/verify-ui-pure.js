@@ -117,8 +117,8 @@ head('the files this suite reads');
  * message, so changing what a dialog ASKS is also a change this notices.
  */
 const KNOWN_DIALOGS = [
-  ['app/systole.html', 'confirm', 'Delete this memory? Apex will stop knowing it.'],
-  ['app/systole.html', 'confirm', 'Forget everything Apex knows about you? This cannot be undone.'],
+  ['src/app/memory.js', 'confirm', 'Delete this memory? Apex will stop knowing it.'],
+  ['src/app/memory.js', 'confirm', 'Forget everything Apex knows about you? This cannot be undone.'],
   ['app/systole.html', 'confirm', 'Clear all ink and notes on this question?'],
   ['app/systole.html', 'confirm', 'Delete this reference note?'],
   ['app/systole.html', 'confirm', 'Reset all scores, the missed-question list, and your spaced-repetition schedule?'],
@@ -129,7 +129,9 @@ const KNOWN_DIALOGS = [
    the reference-note delete (added to app/ after the retirement). Read against
    the page that ships, both are destructive and cannot be undone, which is
    what this rule allows a confirm() for. The same move found four alert()s and
-   two nameless close buttons; those were fixed in the app, not listed here. */
+   two nameless close buttons; those were fixed in the app, not listed here.
+   The two Memory dialogs moved with the Memory screen's wiring into src/app/memory.js (docs/ROADMAP.md, E1),
+   asking as they did; their entries name that file now. */
 
 head('no native dialog arrives without being meant');
 {

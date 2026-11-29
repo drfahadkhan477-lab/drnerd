@@ -29,8 +29,18 @@
 
    The buttons carry no inline handler (docs/ROADMAP.md, E2): each names an action, memForget,
    memForgetAll or goHome, which the page's one delegated listener (src/core/actions.js) finds in its
-   ACTIONS table and calls. The functions stay the page's, and the first two ask before they delete with
-   confirm(), which tests/verify-ui-pure.js holds to the page that calls it.
+   ACTIONS table and calls.
+
+   THE WIRING (docs/ROADMAP.md, E1). What the first two do came here too, as the page wrote it, with the way
+   in; the page keeps memForget(), memForgetAll() and goMemory() as one line each:
+     forget(id, env)    asks, then deletes that memory and draws the page again
+     forgetAll(env)     with nothing kept, does nothing; else asks, then clears Memory, draws the page again
+                        and says so
+     go(env)            the screen shown, drawn, and put at its top
+   Both ask with confirm(), called here with its message written out, which tests/verify-ui-pure.js holds to
+   this file. env is what they use of the page, each asked when it is used: env.store() the page's Memory,
+   env.render() its render(), env.toast(m) its toast, env.show(s) the screen set to s, env.top() the page put
+   back at its top.
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -72,5 +82,18 @@ function screenHtml(all, kit){
   </div>`;
 }
 
-root.MemoryScreen = { screenHtml };
+/* The wiring, as the page wrote it. Each delete asks with confirm() written here, message and all, so the scan in
+   tests/verify-ui-pure.js finds these two dialogs where they are and holds them to its list. */
+function forget(id,env){
+  if(!confirm('Delete this memory? Apex will stop knowing it.'))return;
+  env.store().remove(id); env.render();
+}
+function forgetAll(env){
+  if(!env.store().count())return;
+  if(!confirm('Forget everything Apex knows about you? This cannot be undone.'))return;
+  env.store().clear(); env.render(); env.toast('Apex has forgotten everything.');
+}
+function go(env){ env.show('memory'); env.render(); env.top(); }
+
+root.MemoryScreen = { screenHtml, forget, forgetAll, go };
 })(typeof window !== 'undefined' ? window : this);

@@ -2512,20 +2512,15 @@ function refExport(){
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 function goRefs(id){ S.screen='refs'; refEditing=null; refViewing=typeof id==='string'?id:null; refShown=REF_PAGE; render(); toTop(); }
-function goMemory(){ S.screen='memory'; render(); toTop(); }
-function memForget(id){
-  if(!confirm('Delete this memory? Apex will stop knowing it.'))return;
-  Memory.remove(id); render();
-}
-function memForgetAll(){
-  if(!Memory.count())return;
-  if(!confirm('Forget everything Apex knows about you? This cannot be undone.'))return;
-  Memory.clear(); render(); toast('Apex has forgotten everything.');
-}
-/* The Memory screen is src/app/memory.js. This asks Memory for what Apex has kept and hands it over with the
-   two helpers the markup uses. memForget() and memForgetAll(), which ask before they delete, stay above. */
+/* The Memory screen is src/app/memory.js, and so is what its buttons do: Delete and "Forget everything", which ask
+   before they delete, and the way in (docs/ROADMAP.md, E1). This asks Memory for what Apex has kept and hands it over
+   with the two helpers the markup uses, and lends the module the page's names in MEMORY_ENV. */
 @@SLOT[src:src/app/memory.js]@@
 function buildMemory(){ return MemoryScreen.screenHtml((typeof Memory!=='undefined')?Memory.all():[],{e,icon}); }
+const MEMORY_ENV={store:()=>Memory,render:()=>render(),toast:m=>toast(m),show:s=>{ S.screen=s; },top:()=>toTop()};
+function goMemory(){ MemoryScreen.go(MEMORY_ENV); }
+function memForget(id){ MemoryScreen.forget(id,MEMORY_ENV); }
+function memForgetAll(){ MemoryScreen.forgetAll(MEMORY_ENV); }
 
 /* ═══════════ topic search — offline, no API key needed ═══════════ */
 'use strict';
