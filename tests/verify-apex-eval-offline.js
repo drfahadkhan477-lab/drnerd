@@ -35,6 +35,12 @@ const review = {
   ]
 };
 
+let passed = 0;
+function check(assertion, ...args) {
+  assertion(...args);
+  passed++;
+}
+
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'apex-eval-'));
 try {
   const input = path.join(directory, 'review.json');
@@ -47,66 +53,71 @@ try {
 
   fs.writeFileSync(captureFile, JSON.stringify(capture));
   const generated = template();
-  assert.equal(generated.status, 0, generated.stderr);
+  check(assert.equal, generated.status, 0, generated.stderr);
   const blank = JSON.parse(fs.readFileSync(input, 'utf8'));
-  assert.equal(blank.model, null);
+  check(assert.equal, blank.model, null);
   Object.assign(blank, {answerSource: review.answerSource, model: review.model, date: review.date});
   blank.cases[0].answer = review.cases[0].answer;
   blank.cases[0].criteria[0] = review.cases[0].criteria[0];
   fs.writeFileSync(input, JSON.stringify(blank));
-  assert.equal(run().status, 0);
+  check(assert.equal, run().status, 0);
   const partial = JSON.parse(fs.readFileSync(output, 'utf8'));
-  assert.deepEqual(partial.totals, {pass: 0, fail: 0, unmeasured: fixtures.cases.length});
-  assert.equal(partial.cases[0].criteria[0].verdict, 'supported');
+  check(assert.deepEqual, partial.totals, {pass: 0, fail: 0, unmeasured: fixtures.cases.length});
+  check(assert.equal, partial.cases[0].criteria[0].verdict, 'supported');
   fs.unlinkSync(output);
   blank.cases[0].question += ' Edited.';
   fs.writeFileSync(input, JSON.stringify(blank));
-  assert.match(run().stderr, /question differs/);
+  check(assert.match, run().stderr, /question differs/);
   blank.cases[0].question = supported.question;
   blank.cases[0].answer = null;
   fs.writeFileSync(input, JSON.stringify(blank));
-  assert.match(run().stderr, /reviewed criterion needs an answer/);
+  check(assert.match, run().stderr, /reviewed criterion needs an answer/);
   fs.unlinkSync(input);
   capture.cases = capture.cases.map(c => ({...c, question: 'Stale question'}));
   fs.writeFileSync(captureFile, JSON.stringify(capture));
-  assert.match(template().stderr, /capture differs/);
-  assert.equal(fs.existsSync(input), false);
+  check(assert.match, template().stderr, /capture differs/);
+  check(assert.equal, fs.existsSync(input), false);
 
   fs.writeFileSync(input, JSON.stringify(review));
   const scored = run();
-  assert.equal(scored.status, 0, scored.stderr);
+  check(assert.equal, scored.status, 0, scored.stderr);
   const original = fs.readFileSync(output, 'utf8');
   const result = JSON.parse(original);
-  assert.equal(result.answerSource, 'synthetic');
-  assert.deepEqual(result.totals, {pass: 1, fail: 1, unmeasured: 3});
-  assert.equal(result.cases[0].answer, review.cases[0].answer);
-  assert.equal(result.cases[0].finishReason, 'STOP');
-  assert.equal(result.cases[1].finishReason, null);
-  assert.equal(result.cases[2].finishReason, 'MAX_TOKENS');
-  assert.equal(result.cases[3].finishReason, null);
-  assert.equal(result.cases[1].criteria[0].verdict, 'unmeasured');
-  assert.equal(result.cases[2].criteria[2].verdict, 'unsupported');
-  assert.equal(result.cases[3].answer, null);
+  check(assert.equal, result.answerSource, 'synthetic');
+  check(assert.deepEqual, result.totals, {pass: 1, fail: 1, unmeasured: 3});
+  check(assert.equal, result.cases[0].answer, review.cases[0].answer);
+  check(assert.equal, result.cases[0].finishReason, 'STOP');
+  check(assert.equal, result.cases[1].finishReason, null);
+  check(assert.equal, result.cases[2].finishReason, 'MAX_TOKENS');
+  check(assert.equal, result.cases[3].finishReason, null);
+  check(assert.equal, result.cases[1].criteria[0].verdict, 'unmeasured');
+  check(assert.equal, result.cases[2].criteria[2].verdict, 'unsupported');
+  check(assert.equal, result.cases[3].answer, null);
 
   const existing = run();
-  assert.equal(existing.status, 1);
-  assert.match(existing.stderr, /EEXIST/);
-  assert.equal(fs.readFileSync(output, 'utf8'), original);
+  check(assert.equal, existing.status, 1);
+  check(assert.match, existing.stderr, /EEXIST/);
+  check(assert.equal, fs.readFileSync(output, 'utf8'), original);
 
   fs.unlinkSync(output);
   const complete = review.cases[0];
   fs.writeFileSync(input, JSON.stringify({...review, cases: [{...complete, finishReason: 'unknown'}]}));
-  assert.match(run().stderr, /finishReason must be STOP, MAX_TOKENS, or null/);
+  check(assert.match, run().stderr, /finishReason must be STOP, MAX_TOKENS, or null/);
   fs.writeFileSync(input, JSON.stringify({...review, cases: [{...complete, answer: null, criteria: []}]}));
-  assert.match(run().stderr, /finishReason needs a saved answer/);
-  assert.equal(fs.existsSync(output), false);
+  check(assert.match, run().stderr, /finishReason needs a saved answer/);
+  check(assert.equal, fs.existsSync(output), false);
   complete.criteria[0].criterion += ' Changed.';
   fs.writeFileSync(input, JSON.stringify(review));
   const stale = run();
-  assert.equal(stale.status, 1);
-  assert.match(stale.stderr, /must match the fixture rubric verbatim/);
-  assert.equal(fs.existsSync(output), false);
+  check(assert.equal, stale.status, 1);
+  check(assert.match, stale.stderr, /must match the fixture rubric verbatim/);
+  check(assert.equal, fs.existsSync(output), false);
   console.log('PASS: offline scoring, provider finish reasons, incomplete reviews, stale rubric rejection, and output protection.');
+  console.log(`${passed} passed, 0 failed`);
+} catch (error) {
+  console.error('FAIL  ' + error.stack);
+  console.log(`${passed} passed, 1 failed`);
+  process.exitCode = 1;
 } finally {
   fs.rmSync(directory, {recursive: true, force: true});
 }

@@ -70,6 +70,8 @@ jobs:
               fi ;;
             *) echo "a $EVENT run adds no commits; verify-leakguard below reads the tree" ;;
           esac
+      - name: the offline Apex scorer preserves unmeasured criteria and rejects stale reviews (29 checks)
+        run: node tests/verify-apex-eval-offline.js
       - name: cancelled Apex responses cannot execute tools (2 checks)
         run: node tests/verify-apex-cancel.js
       - name: FSRS-5–derived scheduling (110 checks)
