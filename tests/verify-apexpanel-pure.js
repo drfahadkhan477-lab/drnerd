@@ -207,7 +207,7 @@ head('the page hands the module what it has, and keeps what touches the page');
   const hist=chatFor(q);
   const session=apexSessionHtml(), kit=apexKit(), head=ApexPanel.headHtml(q,kit,session);
   wrap.classList.toggle('has-session',!!session);`;
-  const BRANCH = `  if(!cur().key && !(AI.provider==='gemini' && apexHosted())) {
+  const BRANCH = `  if(!cur().key && !apexHosted()) {
     wrap.innerHTML=ApexPanel.setupPanelHtml(head,kit); bindSetup(); mountApexAvatar(); return; }
   apexPutPanel(wrap,ApexPanel.panelHtml(head,q,hist,kit));
   wrap.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>peekQuestion(b.dataset.jump));

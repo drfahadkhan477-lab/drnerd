@@ -743,6 +743,93 @@ const sseFollowup = 'data: {"candidates":[{"content":{"role":"model","parts":[{"
     stops.length===2 && stops.every(s=>s.requests===1&&s.tools===0) &&
       stops[0].notice && stops[1].incomplete, JSON.stringify(stops));
 
+  head('hosted Claude discovery, routing and tool exchange');
+  const hosted = await routablePage(browser, {viewport:{width:1100,height:800}});
+  // Give a single-file fixture a site origin. Served split builds already have one.
+  const site = URL.startsWith('file:') ? 'https://systole.test/' : URL;
+  if(URL.startsWith('file:')){
+    await hosted.route('https://systole.test/**',route=>route.request().url()===site
+      ?route.fulfill({path:path.resolve(target),contentType:'text/html'}):route.fulfill({status:404}));
+  }
+  const calls=[];
+  let stop='tool_use';
+  await hosted.route('**/api/apex/claude/**',async route=>{
+    const request=route.request(), url=new globalThis.URL(request.url());
+    const body=request.postDataJSON();
+    calls.push({url,body,headers:request.headers()});
+    if(url.pathname.endsWith('/models')) return route.fulfill({json:url.searchParams.has('pageToken')
+      ?{models:['claude-opus-fixture'],nextPageToken:null}
+      :{models:['claude-haiku-fixture','claude-sonnet-fixture'],nextPageToken:'next'}});
+    if(url.pathname.endsWith('/generate')) return route.fulfill({json:{stop_reason:'end_turn',content:[{type:'text',text:'Synthetic summary'}]}});
+    const block=stop==='end_turn'?{type:'text',text:'Synthetic reply'}:{type:'tool_use',id:'fixture123',name:'get_performance',input:{}};
+    const events=[{type:'content_block_start',index:0,content_block:block}];
+    if(block.type==='tool_use') for(const part of ['{"scope":','"study"}']) events.push({type:'content_block_delta',index:0,delta:{type:'input_json_delta',partial_json:part}});
+    events.push({type:'content_block_stop',index:0},{type:'message_delta',delta:{stop_reason:stop}},{type:'message_stop'});
+    stop='end_turn';
+    return route.fulfill({contentType:'text/event-stream',body:events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join('')});
+  });
+  await hosted.goto(site,{waitUntil:'load',timeout:200000});
+  await booted(hosted);
+  await hosted.evaluate(()=>openSettings('apex'));
+  const choice=hosted.locator('[data-prov="claude"]');
+  ok('hosted Settings offers a Claude connection',await choice.count()===1);
+  if(await choice.count()){
+    await choice.click();
+    await hosted.locator('#claudeConnect').click();
+    await hosted.waitForFunction(()=>AI.provider==='claude');
+    ok('Connect loads every model page and offers no personal Claude key field',calls.length===2 &&
+      calls[1].url.searchParams.get('pageToken')==='next' && await hosted.locator('#aiKey').count()===0);
+    await hosted.evaluate(()=>closeSettings());
+    const ask=()=>hosted.evaluate(async()=>{
+      const hist=[{role:'user',content:'Discuss an invented study topic.'}];
+      aiBusy=true; await streamReply(null,hist,'');
+      return {error:hist.some(m=>m.err),text:hist[hist.length-1].content,tools:toolTrace.length};
+    });
+    const answer=await ask(), turns=calls.filter(c=>c.url.pathname.endsWith('/stream'));
+    const result=turns[1]?.body.messages.slice(-1)[0].content[0];
+    ok('tutoring uses Sonnet and the tool follow-up uses Opus with its original call ID',
+      !answer.error && answer.text==='Synthetic reply' && turns.length===2 &&
+      turns[0].url.searchParams.get('model')==='claude-sonnet-fixture' && turns[1].url.searchParams.get('model')==='claude-opus-fixture' &&
+      result?.type==='tool_result' && result.tool_use_id==='fixture123' && turns[1].body.messages.slice(-2)[0].content[0].input.scope==='study');
+    stop='refusal'; const before=calls.length, refused=await ask();
+    ok('a refused Claude tool step ends the turn before a follow-up',refused.error && refused.tools===0 && calls.length===before+1);
+    const summary=await hosted.evaluate(()=>oneShot('Invented summary request',80));
+    ok('summaries use the discovered Haiku ID and all Claude requests carry only site credentials',
+      summary==='Synthetic summary' && calls[calls.length-1].url.searchParams.get('model')==='claude-haiku-fixture' &&
+      calls.every(c=>!('x-api-key' in c.headers)&&!('x-goog-api-key' in c.headers)&&!('authorization' in c.headers)));
+    const gemCalls=[];
+    let gemTool=false;
+    await hosted.route('**/api/apex/gemini/**',async route=>{
+      const url=new globalThis.URL(route.request().url());
+      gemCalls.push(url);
+      if(url.pathname.endsWith('/models')) return route.fulfill({json:{models:['flash','flash-lite','pro'].map(t=>({name:'models/gemini-fixture-'+t}))}});
+      if(url.pathname.endsWith('/generate')) return route.fulfill({json:{candidates:[{content:{parts:[{text:'OK'}]}}]}});
+      const body=gemTool?sseCall.replace('"functionCall"', '"thoughtSignature":"synthetic","functionCall"'):sseFollowup;
+      gemTool=false;
+      return route.fulfill({contentType:'text/event-stream',body});
+    });
+    await hosted.evaluate(()=>{openSettings('apex'); document.querySelector('[data-prov="gemini"]').click();});
+    await hosted.locator('#aiSave').click();
+    await hosted.waitForFunction(()=>AI.provider==='gemini');
+    await hosted.evaluate(async()=>{
+      closeSettings();
+      const hist=[{role:'user',content:'Explain step by step.'}];
+      aiBusy=true; await streamReply(null,hist,'');
+      await oneShot('Synthetic summary',40);
+    });
+    ok('hosted Gemini Connect also discovers and routes deep and summary requests',
+      gemCalls.length===3 && gemCalls[0].pathname.endsWith('/models') && gemCalls[1].searchParams.get('model')==='gemini-fixture-pro' &&
+      gemCalls[2].searchParams.get('model')==='gemini-fixture-flash-lite');
+    gemTool=true;
+    await hosted.evaluate(async()=>{
+      const hist=[{role:'user',content:'Show my study performance.'}];
+      aiBusy=true; await streamReply(null,hist,'');
+    });
+    ok('a hosted Gemini tool continuation keeps the model that issued its signature',
+      gemCalls.length===5 && gemCalls.slice(3).every(url=>url.searchParams.get('model')==='gemini-fixture-flash'));
+  }
+  await hosted.close();
+
   head('regression');
   ok('no console/page errors across the whole run', errors.length === 0, errors.slice(0, 3).join(' | '));
 

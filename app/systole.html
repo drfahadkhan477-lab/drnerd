@@ -2873,6 +2873,7 @@ const AI_CFG='accsap12.ai', AI_CHAT='accsap12.chat';
 /* Gemini is the default: hosted, so a fresh install needs nothing typed. */
 const AI_DEFAULT={provider:'gemini',
   gemini:{key:'',model:'gemini-2.5-flash'},
+  claude:{models:{}},
 };
 let AI = loadJSON(AI_CFG, AI_DEFAULT);
 /* A stored config naming a provider this build does not have — a downgrade, a
@@ -2893,6 +2894,8 @@ for(const p of Object.keys(AI_DEFAULT)){
    happily keep it, leaving oneTurn() to send a key of one vendor to another.
    The set of real providers is the keys of AI_DEFAULT. */
 if(AI.provider==='provider' || !AI_DEFAULT[AI.provider]){ AI.provider=AI_DEFAULT.provider; aiFixed=true; }
+if(!AI.claude.models||typeof AI.claude.models!=='object'||'key' in AI.claude){ AI.claude={models:{}}; aiFixed=true; }
+if(AI.provider==='claude'&&location.protocol==='file:'){ AI.provider='gemini'; aiFixed=true; }
 if(aiFixed) saveJSON(AI_CFG,AI);
 let CHATS = loadJSON(AI_CHAT,{});
 @@SLOT[src:src/core/apexturn.js]@@
@@ -2907,6 +2910,7 @@ Object.defineProperties(window,{aiBusy:apexTurnView('busy'),aiAbort:apexTurnView
   groundedTurnLeft:apexTurnView('groundedLeft'),lastHits:apexTurnView('hits'),lastHitsKey:apexTurnView('hitsKey'),pendingNav:apexTurnView('nav')});
 
 const PROVIDERS=[
+  ['claude','Claude','hosted · sees figures'],
   ['gemini','Gemini','free — sees figures',"No card. Create a key at aistudio.google.com → Get API key."],
 ];
 const MODELS={
@@ -2940,10 +2944,12 @@ const APEX_API='/api/apex/gemini';
 function apexHosted(){
   try{
     if(location.protocol==='file:') return false;
-    return !(AI.gemini&&AI.gemini.key);
+    if(AI.provider==='claude') return !!AI.claude.models.tutor;
+    return AI.provider==='gemini'&&!(AI.gemini&&AI.gemini.key);
   }catch(_){ return false; }
 }
 @@SLOT[src:src/core/apexwire.js]@@
+@@SLOT[src:src/core/apexclaude.js]@@
 @@SLOT[src:src/core/providererror.js]@@
 /* BYOK → Google directly, exactly as before. Hosted → the Worker, which
    attaches the secret. op is 'stream' | 'generate' | 'models'. The URL and the
@@ -3188,7 +3194,7 @@ function buildAI(){
   wrap.classList.toggle('has-session',!!session);
   /* Hosted Gemini needs nothing typed, so the setup screen would be a door
      with no lock on it. Every other provider still asks. */
-  if(!cur().key && !(AI.provider==='gemini' && apexHosted())) {
+  if(!cur().key && !apexHosted()) {
     wrap.innerHTML=ApexPanel.setupPanelHtml(head,kit); bindSetup(); mountApexAvatar(); return; }
   apexPutPanel(wrap,ApexPanel.panelHtml(head,q,hist,kit));
   wrap.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>peekQuestion(b.dataset.jump));
@@ -3263,16 +3269,19 @@ function setupHtml(p=AI.provider){
   const meta=PROVIDERS.find(x=>x[0]===p);
   const models=MODELS[p], active=AI[p];
   const onSite=location.protocol!=='file:';
+  const buttons=PROVIDERS.filter(([id])=>onSite||id==='gemini').map(([id,name,tag])=>
+    `<button class="prov-pick${id===p?' on':''}" data-prov="${id}"><span class="pp-name">${e(name)}</span><span class="pp-tag">${e(tag)}</span></button>`).join('');
+  if(p==='claude') return `<div class="setup"><h2>Hosted Claude</h2><div class="prov-row">${buttons}</div>
+    <p>Connect through this site to discover its models. Apex sends your prompt, relevant study context and attached figures to Anthropic when you ask Claude.</p>
+    ${active.models.tutor?`<p>Summary · ${e(active.models.small)}<br>Tutoring · ${e(active.models.tutor)}<br>Figures and multi-step reasoning · ${e(active.models.deep)}</p>`:''}
+    <button class="btn btn-next" id="claudeConnect">Connect Claude</button><div id="keyMsg" role="status"></div></div>`;
   return `<div class="setup">
     <div class="setup-hero">
       <div class="setup-mark">${icon("heart-pulse","icon-xl")}</div>
       <h2>${onSite?'Provider settings':'One-time setup'}</h2>
       <p>${onSite?'Gemini uses this site\'s connection when no personal Gemini key is saved. Add a key below to use your own account or another provider.':'This file runs entirely on your iPad with no server behind it, so the tutor talks to a provider using a key you own. Paste it once — you will not be asked again.'}</p>
     </div>
-    <div class="prov-row">${PROVIDERS.map(([id,name,tag])=>
-      `<button class="prov-pick${id===p?' on':''}" data-prov="${id}">
-         <span class="pp-name">${e(name)}</span><span class="pp-tag">${e(tag)}</span>
-       </button>`).join('')}</div>
+    <div class="prov-row">${buttons}</div>
     <div class="key-row">
       <input id="aiKey" aria-label="API key" type="password" placeholder="${KEY_PREFIX[p]?(Array.isArray(KEY_PREFIX[p])?KEY_PREFIX[p][0]:KEY_PREFIX[p])+'...':'Paste your key'}" autocomplete="off"
         spellcheck="false" autocapitalize="off" inputmode="text" value="${e(active.key)}">
@@ -3291,6 +3300,7 @@ function setupHtml(p=AI.provider){
 }
 function switchProvider(p){
   if(AI.provider===p)return;
+  if(aiAbort) aiAbort.abort();
   AI.provider=p; saveJSON(AI_CFG,AI);
   const inSettings=document.querySelector('#ai .ai-title')?.textContent==='Tutor settings';
   if(inSettings) aiSettings(); else buildAI();
@@ -3332,6 +3342,17 @@ function bindSetup(root=document, provider=()=>AI.provider, switched=switchProvi
   const visibility=find('aiKeyVisibility');
   if(visibility) visibility.onclick=()=>{const show=inp.type==='password';inp.type=show?'text':'password';visibility.textContent=show?'Hide key':'Show key';visibility.setAttribute('aria-pressed',String(show));};
   root.querySelectorAll('[data-prov]').forEach(b=>b.onclick=()=>switched(b.dataset.prov));
+  const claude=find('claudeConnect');
+  if(claude) claude.onclick=async()=>{
+    claude.disabled=true;
+    try{
+      const adapter=await loadClaude(), models=await adapter.connect(checkClaudeSession);
+      if(!claude.isConnected)return;
+      if(aiAbort) aiAbort.abort();
+      AI.claude={models}; AI.provider='claude'; saveJSON(AI_CFG,AI); connected();
+    }catch(err){ if(claude.isConnected) keyMsg(e(err.message),'bad'); }
+    finally{claude.disabled=false;}
+  };
   if(inp){
     inp.addEventListener('paste',()=>setTimeout(()=>{ inp.value=cleanKey(inp.value); },0));
     inp.addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ev.preventDefault();btn.click();} });
@@ -3344,9 +3365,9 @@ function bindSetup(root=document, provider=()=>AI.provider, switched=switchProvi
   btn.onclick=async()=>{
     const p=provider(), name=(PROVIDERS.find(x=>x[0]===p)||['',p])[1];
     const k=cleanKey(inp.value);
-    if(!k){ keyMsg('Paste your key first.','warn'); return; }
+    if(!k&&location.protocol==='file:'){ keyMsg('Paste your key first.','warn'); return; }
     const validPrefixes=[].concat(KEY_PREFIX[p]);
-    if(!validPrefixes.some(pfx=>k.startsWith(pfx))){
+    if(k&&!validPrefixes.some(pfx=>k.startsWith(pfx))){
       keyMsg(`A ${name} key starts with <b>${validPrefixes.join('</b> or <b>')}</b>. That looks like a different kind of key.`,'warn');
       return;
     }
@@ -3375,7 +3396,8 @@ function bindSetup(root=document, provider=()=>AI.provider, switched=switchProvi
         try{ localStorage.setItem(d.cacheKey,JSON.stringify(found.models)); }catch(_){}
         const asked=model, have=found.models.some(m=>m[0]===asked);
         if(!have) model=d.pickDefault(found.models);
-        AI.provider=p; AI[p]={key:k,model}; saveJSON(AI_CFG,AI);
+        if(aiAbort) aiAbort.abort();
+        AI.provider=p; AI[p]=k?{key:k,model}:{key:'',model,tiers:ApexWire.gemini.tiers(found.models,model)}; saveJSON(AI_CFG,AI);
         const label=(found.models.find(m=>m[0]===model)||[model,model])[1];
         keyMsg(icon('check','icon-sm')+' Connected — '+e(label)
               +(have?'':' <span class="err-raw">(the model you picked is not on this key)</span>'),'good');
@@ -3478,6 +3500,21 @@ async function geminiModels(key){
   }
   return {models:out, raw};
 }
+let claudeLoading=null;
+function loadClaude(){
+  if(window.ApexClaude) return Promise.resolve(window.ApexClaude);
+  if(!claudeLoading) claudeLoading=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src=window.CLAUDE_SRC;
+    script.onload=script.onerror=()=>{
+      if(window.ApexClaude) resolve(window.ApexClaude);
+      else { script.remove(); claudeLoading=null; reject(new Error('Could not load the Claude adapter. Try again.')); }
+    };
+    document.head.appendChild(script);
+  });
+  return claudeLoading;
+}
+function checkClaudeSession(r){ if(apexSessionLapsed(r)) throw new Error(APEX_LAPSED); }
 function geminiDefaultModel(models){ return ApexWire.gemini.pick(models); }
 
 function aiSettings(){ openSettings('apex'); }
@@ -3543,7 +3580,7 @@ function fire(text,explainOnly=false){
 }
 /* Open the panel if it is shut and ask it something. With no key the panel shows its setup screen, which is the answer; nothing is sent.
    Not into a mock block: the panel is put away there. */
-const apexReady=()=>!!(cur().key||(AI.provider==='gemini'&&apexHosted()));
+const apexReady=()=>!!(cur().key||apexHosted());
 function askApex(prompt){
   if(apexAway()) return false;
   const sh=document.getElementById('shell'); if(!sh) return false;
@@ -3565,7 +3602,7 @@ function streamReply(q,hist,extra,explainOnly=false){
      caller gets run()'s own promise, settling when the loop's did. */
   return ApexTurn.run(APEX_TURN,{AbortController,groundedBudget:CTX_BUDGET*6,
     wire:h=>apexWire(h), oneTurn:(a,b,c,x)=>oneTurn(a,b,c,x), runTool:(n,i)=>runTool(n,i),
-    exchange:(w,t,r)=>pushToolExchange(w,t,r), grounded:()=>AI_GROUNDED, away:()=>apexAway(),
+    exchange:(w,t,r)=>t.provider==='claude'?ApexClaude.exchange(w,t,r):pushToolExchange(w,t,r), grounded:()=>AI_GROUNDED, away:()=>apexAway(),
     save:()=>saveJSON(AI_CHAT,CHATS), render:()=>buildAI(), setState:s=>apexSetState(s), flush:()=>flushNav()},
     q,hist,extra,explainOnly);
 }
@@ -3575,7 +3612,7 @@ function pushToolExchange(wire,turn,results){ ApexWire.gemini.exchange(wire,turn
 
 /* One streamed request, with the provider adapter’s outcome for the turn loop. */
 function oneTurn(q,wire,extra,explainOnly=false){
-  return oneTurnGemini(q,wire,extra,explainOnly);
+  return AI.provider==='claude'?oneTurnClaude(q,wire,extra,explainOnly):oneTurnGemini(q,wire,extra,explainOnly);
 }
 
 /* lastHits holds whichever notes retrievedContext/groundedContext put in
@@ -3639,7 +3676,17 @@ function makeStreamPainter(live,body,getText){
    so this carries the three wire shapes in the smallest form that works.
    Returns '' rather than throwing: every caller here is best-effort. */
 async function oneShot(prompt,maxTokens){
-  const p=AI.provider, k=cur().key, model=cur().model;
+  if(AI.provider==='claude'){
+    try{
+      const model=cur().models.small;
+      if(!model||!apexHosted()) return '';
+      const adapter=await loadClaude();
+      const r=await adapter.request(checkClaudeSession,'generate',model,{messages:[{role:'user',content:prompt}],max_tokens:maxTokens});
+      const data=await r.json(), turn=adapter.outcome(data.stop_reason,data.content);
+      return turn.outcome==='answer'?turn.text:'';
+    }catch(_){return '';}
+  }
+  const p=AI.provider, k=cur().key, model=(!k&&cur().tiers?.small)||cur().model;
   /* No key is not the end of it when the build is hosted: gemUrl and
      gemHeaders already send a keyless call through this site. The same
      condition buildAI opens the panel on. */
@@ -3669,7 +3716,7 @@ async function summariseSession(){
        answered one that was asked for (relayKnown): served with no Worker
        behind it (scripts/serve.js on a LAN, IPAD.md), the relay is a 404 that
        every sitting would otherwise send, and the browser log. */
-    if(!cur().key && !(AI.provider==='gemini' && apexHosted() && relayKnown())) return;
+    if(!cur().key && !(apexHosted() && relayKnown())) return;
     const answered=S.sessionTotal||0;
     const turns=Object.values(CHATS||{}).reduce((n,t)=>n+(t?t.length:0),0);
     if(answered<5 && turns<4) return;
@@ -3703,7 +3750,7 @@ single word NOTHING.`, 220);
 
 // Session-only: never persist additional private content or credentials.
 const apexExplanationCache=new Map();
-async function explanationKey(body){
+async function explanationKey(body,model=cur().model){
   try{
     if(!crypto.subtle) return null;
     let normalized=body;
@@ -3712,7 +3759,7 @@ async function explanationKey(body){
     }
     // Capture mutable context before hashing yields; preserve every source
     // byte without charging the whole library against the request-size cap.
-    const context=[normalized,AI_GROUNDED,AI.provider,cur().model,cur().key,apexHosted()];
+    const context=[normalized,AI_GROUNDED,AI.provider,model,cur().key,apexHosted()];
     if(JSON.stringify(context).length>1000000) return null;
     const sources=JSON.stringify(REF);
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sources));
@@ -3722,20 +3769,38 @@ async function explanationKey(body){
     return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
   }catch(_){return null;}
 }
+async function apexMessages(wire,q){
+  return Vision.withImages(
+    Vision.withFigures(wire, q, (typeof IMGS!=='undefined'?IMGS[q&&q.id]:null), AI.provider),
+    refImagesForHits(lastHits), AI.provider);
+}
+function apexInstruction(q,extra,explainOnly){
+  const explainInstruction=explainOnly?'\n\nExplain the supplied context concisely. No tools are available in this mode. Do not claim to search, save or change study state. If the supplied evidence is insufficient, say so.':'';
+  return systemPrompt()+explainInstruction+'\n\n'+aiCtx(q)+(extra||'');
+}
+async function oneTurnClaude(q,wire,extra,explainOnly){
+  const models=cur().models, signal=aiAbort.signal;
+  const adapter=await loadClaude(), messages=await apexMessages(wire,q);
+  const model=models[ApexWire.tier(messages,APEX_ASK.why)];
+  if(!model||!apexHosted()) throw new Error('Connect Claude in Apex settings first.');
+  const r=await adapter.request(checkClaudeSession,'stream',model,{messages,
+    system:apexInstruction(q,extra,explainOnly),tools:explainOnly?undefined:TOOLS,max_tokens:2000},signal);
+  relayAnswered(r);
+  const stream=await readApexStream(r,adapter.reader);
+  return {...stream.finish(),provider:'claude'};
+}
+// A Gemini tool continuation carries thought signatures from its original model.
+const geminiToolModels=new WeakMap();
 async function oneTurnGemini(q,wire,extra,explainOnly=false){
-  const model=cur().model;
+  const connection=cur();
   // Settings may replace a key while cache hashing yields. Keep the request
   // on the credential whose identity was hashed for this turn.
-  const requestKey=cur().key;
-  const contents=ApexWire.gemini.contents(Vision.withImages(
-    Vision.withFigures(wire, q, (typeof IMGS!=='undefined'?IMGS[q&&q.id]:null), AI.provider),
-    refImagesForHits(lastHits), AI.provider));
-  /* The request's shape is the wire's (src/core/apexwire.js); its words, its tools and its ceiling are the page's. */
-  const explainInstruction=explainOnly?'\n\nExplain the supplied context concisely. No tools are available in this mode. Do not claim to search, save or change study state. If the supplied evidence is insufficient, say so.':'';
-  const requestBody=ApexWire.gemini.request(
-      systemPrompt()+explainInstruction+'\n\n'+aiCtx(q)+(extra||''),
+  const requestKey=connection.key, messages=await apexMessages(wire,q);
+  const model=geminiToolModels.get(wire)||(!requestKey&&connection.tiers?.[ApexWire.tier(messages,APEX_ASK.why)])||connection.model;
+  const contents=ApexWire.gemini.contents(messages);
+  const requestBody=ApexWire.gemini.request(apexInstruction(q,extra,explainOnly),
       explainOnly?null:TOOLS, contents, 2000);
-  const cacheKey=explainOnly?await explanationKey(requestBody):null;
+  const cacheKey=explainOnly?await explanationKey(requestBody,model):null;
   if(aiAbort.signal.aborted) throw new DOMException('Stopped','AbortError');
   const cached=cacheKey&&apexExplanationCache.get(cacheKey);
   if(cached&&Date.now()-cached.at<15*60*1000){
@@ -3751,23 +3816,9 @@ async function oneTurnGemini(q,wire,extra,explainOnly=false){
   if(apexSessionLapsed(r)) throw new Error(APEX_LAPSED);
   if(!r.ok) throw new Error(await apiError(r,'gemini'));
   relayAnswered(r);
-  const rd=r.body.getReader(), dec=new TextDecoder();
-  const live=document.getElementById('aiLive'), body=document.getElementById('aiBody');
-  /* The stream is read by src/core/apexwire.js, which holds the text, the parts in
-     the order they arrived and the reason the model stopped. What the panel does
-     as they arrive is the page's: the avatar's state, its pulse, the paint. */
-  const stream=ApexWire.gemini.reader({
-    speaking(){ apexSetState('speaking'); },
-    words(){ apexPulse(); painter.schedule(); },
-    tool(){ apexSetState('tool'); }});
-  const painter=makeStreamPainter(live,body,()=>stream.text);
-  try{
-  while(true){
-    const {done,value}=await rd.read(); if(done)break;
-    stream.push(dec.decode(value,{stream:true}));
-  }
-  } finally { painter.flush(); }
+  const stream=await readApexStream(r,ApexWire.gemini.reader);
   const turn=ApexWire.gemini.finish(stream), text=turn.text;
+  if(turn.outcome==='tool_calls') geminiToolModels.set(wire,model);
   if(cacheKey&&turn.outcome==='answer'&&turn.finishReason==='STOP'&&text.length<=50000&&text.trim()&&!aiAbort.signal.aborted){
     apexExplanationCache.delete(cacheKey);
     while(apexExplanationCache.size>=8) apexExplanationCache.delete(apexExplanationCache.keys().next().value);
@@ -3775,19 +3826,39 @@ async function oneTurnGemini(q,wire,extra,explainOnly=false){
   }
   return turn;
 }
+async function readApexStream(r,reader){
+  const rd=r.body.getReader(), dec=new TextDecoder();
+  const live=document.getElementById('aiLive'), body=document.getElementById('aiBody');
+  /* The stream is read by src/core/apexwire.js, which holds the text, the parts in
+     the order they arrived and the reason the model stopped. What the panel does
+     as they arrive is the page's: the avatar's state, its pulse, the paint. */
+  const stream=reader({
+    speaking(){ apexSetState('speaking'); },
+    words(){ apexPulse(); painter.schedule(); },
+    tool(){ apexSetState('tool'); }});
+  const painter=makeStreamPainter(live,body,()=>stream.text);
+  try{
+    while(true){
+      const {done,value}=await rd.read(); if(done)break;
+      stream.push(dec.decode(value,{stream:true}));
+    }
+    stream.push(dec.decode());
+  } finally { painter.flush(); }
+  return stream;
+}
 /* A refusal from this site's own relay (hosted: no key typed) is not about a
    key the fellow can re-enter. It is the Worker's gate (Access not set up, or
    its token refused) or the site's key, and the Worker's message says which,
    in words for whoever deployed the site. Told apart by where the response
    came from, not by what is typed now: that is the request that failed. */
 function viaRelay(r){
-  try{ return new URL(r.url,location.href).pathname.indexOf(APEX_API+'/')===0; }catch(_){ return false; }
+  try{ const path=new URL(r.url,location.href).pathname; return path.indexOf(APEX_API+'/')===0||path.indexOf('/api/apex/claude/')===0; }catch(_){ return false; }
 }
 /* Whether this site's relay has ever answered: set by a hosted call that came
    back ok and was not Access's sign-in page. summariseSession reads it. */
 const RELAY_OK_KEY='accsap12.relayok';
-function relayAnswered(r){ if(r&&r.ok&&viaRelay(r)){ try{ localStorage.setItem(RELAY_OK_KEY,'1'); }catch(_){} } }
-function relayKnown(){ try{ return localStorage.getItem(RELAY_OK_KEY)==='1'; }catch(_){ return false; } }
+function relayAnswered(r){ if(r&&r.ok&&viaRelay(r)){ try{ localStorage.setItem(RELAY_OK_KEY+(new URL(r.url,location.href).pathname.startsWith('/api/apex/claude/')?'.claude':''),'1'); }catch(_){} } }
+function relayKnown(){ try{ return localStorage.getItem(RELAY_OK_KEY+(AI.provider==='claude'?'.claude':''))==='1'; }catch(_){ return false; } }
 async function apiError(r,provider){
   let j=null; try{ j=await r.json(); }catch(_){}
   return ProviderError.message(r,provider,j,viaRelay,e,Date.now);
@@ -4345,6 +4416,10 @@ function closeSettings(){
 function settingsApex(p=AI.provider){
   const box=document.getElementById('settingsApex');if(!box)return;
   settingsProvider=p;
+  if(p==='claude'){
+    box.innerHTML=setupHtml(p)+'<button type="button" class="btn" data-action="settingsMemory">Apex memory</button>';
+    bindSetup(box,()=>settingsProvider,settingsApex,()=>settingsApex(AI.provider),true); return;
+  }
   box.innerHTML=setupHtml(p)+`<p role="status">${AI[p].key?'A personal key is saved on this device.':p==='gemini'&&apexHosted()?'Using the site connection.':'No personal key saved.'}</p>
     <button type="button" class="btn" id="removeApexKey">Remove saved key</button>
     <div id="removeApexConfirm" hidden><p>Remove this provider's saved key from this device?</p>

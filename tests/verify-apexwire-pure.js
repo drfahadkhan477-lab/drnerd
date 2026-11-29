@@ -338,6 +338,33 @@ head('the tool exchange: the model\'s own parts back, and the answers');
   ok('and what goes back is contents Gemini reads as it is', safely(() => same(G.contents(back), [{ role: 'model', parts: back[0].parts }, { role: 'user', parts: back[1].parts }])) === true);
 }
 
+head('Claude Messages completion and task tiers');
+{
+  const C = require('../src/core/apexclaude.js').ApexClaude;
+  function sample(reason, json, ended=true) {
+    const reader=C.reader({speaking(){},words(){},tool(){}});
+    const events=[{type:'content_block_start',index:0,content_block:{type:'text',text:'Partial'}},
+      {type:'content_block_stop',index:0},
+      {type:'content_block_start',index:1,content_block:{type:'tool_use',id:'id',name:'remember',input:{}}},
+      {type:'content_block_delta',index:1,delta:{type:'input_json_delta',partial_json:json}},
+      {type:'content_block_stop',index:1},{type:'message_delta',delta:{stop_reason:reason}}];
+    if(ended) events.push({type:'message_stop'});
+    const data=events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join('');
+    for(let i=0;i<data.length;i+=7) reader.push(data.slice(i,i+7));
+    return reader.finish();
+  }
+  const limit=sample('max_tokens','{"broken":');
+  ok('a token limit preserves partial prose even when the tool JSON ends mid-argument',
+    limit.outcome==='output_limit' && limit.text==='Partial' && !limit.calls.length);
+  ok('a truncated stream, malformed tool arguments and unrecognized stops never dispatch',
+    [sample('tool_use','{}',false),sample('tool_use','{'),sample('pause_turn','{}'),sample('unknown','{}')].every(t=>t.outcome==='stopped'&&!t.calls.length));
+  const level=content=>W.tier([{role:'user',content}],'classify this miss');
+  ok('figures and explicit multi-step reasoning use deep, miss classification uses small, and ordinary tutoring uses middle',
+    level([{type:'image'}])==='deep' && level('Explain step by step')==='deep' && level('classify this miss')==='small' && level('Explain preload')==='tutor');
+  ok('an unavailable tier falls back to an ID in the discovered list',
+    C.pick(['claude-sonnet-invented','claude-haiku-invented'],'deep')==='claude-sonnet-invented' && C.pick(['future-family'],'small')==='future-family');
+}
+
 head('the page\'s functions are the calls into this');
 {
   /* The module is shape; the page is what hands it the thread, the addresses, the prompt and the tools.
@@ -349,9 +376,9 @@ head('the page\'s functions are the calls into this');
   ok('apexWire() and apexTrim() are the module\'s', n('function apexWire(hist){ return ApexWire.wire(hist); }') === 1 && n('function apexTrim(hist){ return ApexWire.trim(hist); }') === 1 && n('function apexWire(') === 1 && n('function apexTrim(') === 1);
   ok('pushToolExchange() is the module\'s', n('function pushToolExchange(wire,turn,results){ ApexWire.gemini.exchange(wire,turn,results); }') === 1 && n('function pushToolExchange(') === 1);
   ok('a turn\'s contents, its body, its stream and its calls are the module\'s',
-     n('const contents=ApexWire.gemini.contents(Vision.withImages(') === 1 && n('const requestBody=ApexWire.gemini.request(') === 1 && n('explainOnly?null:TOOLS, contents, 2000);') === 1
-     && n('const stream=ApexWire.gemini.reader({') === 1 && n('stream.push(dec.decode(value,{stream:true}));') === 1 && n('const turn=ApexWire.gemini.finish(stream), text=turn.text;') === 1,
-     [n('const contents=ApexWire.gemini.contents(Vision.withImages('), n('const requestBody=ApexWire.gemini.request('), n('explainOnly?null:TOOLS, contents, 2000);'), n('const stream=ApexWire.gemini.reader({'), n('stream.push(dec.decode(value,{stream:true}));'), n('const turn=ApexWire.gemini.finish(stream), text=turn.text;')].join(' '));
+     n('const contents=ApexWire.gemini.contents(messages);') === 1 && n('const requestBody=ApexWire.gemini.request(') === 1 && n('explainOnly?null:TOOLS, contents, 2000);') === 1
+     && n('const stream=await readApexStream(r,ApexWire.gemini.reader);') === 1 && n('stream.push(dec.decode(value,{stream:true}));') === 1 && n('const turn=ApexWire.gemini.finish(stream), text=turn.text;') === 1,
+     [n('const contents=ApexWire.gemini.contents(messages);'), n('const requestBody=ApexWire.gemini.request('), n('explainOnly?null:TOOLS, contents, 2000);'), n('const stream=await readApexStream(r,ApexWire.gemini.reader);'), n('stream.push(dec.decode(value,{stream:true}));'), n('const turn=ApexWire.gemini.finish(stream), text=turn.text;')].join(' '));
   ok('the panel is told of words and of a call by the page\'s own three functions', n("speaking(){ apexSetState('speaking'); },") === 1 && n('words(){ apexPulse(); painter.schedule(); },') === 1 && n("tool(){ apexSetState('tool'); }});") === 1);
   ok('the one-message requests are built and read by the module', n("body:ApexWire.gemini.plain('hi',1)});") === 1 && n('body:ApexWire.gemini.plain(prompt,maxTokens)});') === 1 && n('return ApexWire.gemini.text(j);') === 1);
   ok('cleanKey() and geminiDefaultModel() are the module\'s', n('function cleanKey(v){ return ApexWire.key(v); }') === 1 && n('function cleanKey(') === 1

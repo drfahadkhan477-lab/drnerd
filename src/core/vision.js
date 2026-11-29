@@ -34,7 +34,7 @@
 
 /* Which providers this app can actually send images to. Keyed by the app's
    own provider ids, not by model — every Claude model supports vision. */
-const VISION_PROVIDERS = { gemini: true };
+const VISION_PROVIDERS = { gemini: true, claude: true };
 
 function providerSeesFigures(provider) { return !!VISION_PROVIDERS[provider]; }
 

@@ -1,0 +1,90 @@
+/* Claude Messages adapter. Model IDs come from this deployment's model list,
+   ordered newest first. Conversation history and vision already use Messages blocks. */
+(function(root){
+'use strict';
+function pick(models,tier){
+  const tiers={small:['haiku','sonnet','opus'], tutor:['sonnet','haiku','opus'], deep:['opus','sonnet','haiku']};
+  for(const name of tiers[tier]){
+    const found=models.find(id=>id.split('-').includes(name));
+    if(found) return found;
+  }
+  return models[0];
+}
+function exchange(wire,turn,results){
+  wire.push({role:'assistant',content:turn.raw},
+    {role:'user',content:results.map(r=>({type:'tool_result',tool_use_id:r.id,content:r.content}))});
+}
+function outcome(reason,raw){
+  const text=raw.filter(b=>b.type==='text').map(b=>b.text).join('');
+  const uses=raw.filter(b=>b.type==='tool_use');
+  let status='stopped';
+  if(reason==='max_tokens'||reason==='model_context_window_exceeded') status='output_limit';
+  if(reason==='end_turn'||reason==='stop_sequence') status='answer';
+  if(reason==='tool_use'&&uses.length) status='tool_calls';
+  return {text,raw,outcome:status,calls:status==='tool_calls'?uses.map(b=>({id:b.id,name:b.name,input:b.input})):[]};
+}
+function reader(on){
+  let buf='',reason='',ended=false,open=null,json='',invalidTool=false;
+  const raw=[];
+  const st={text:'',push(chunk){
+    buf+=chunk;
+    const lines=buf.split('\n'); buf=lines.pop();
+    for(const line of lines){
+      if(!line.startsWith('data:')) continue;
+      const event=JSON.parse(line.slice(5));
+      if(event.type==='error') throw new Error('Claude interrupted this reply. Try again.');
+      if(event.type==='content_block_start'){
+        if(open!==null||event.index!==raw.length) throw new Error('Incomplete Claude content block.');
+        open=event.index; json='';
+        const block=event.content_block;
+        // Extended thinking and hosted tools are not requested by this adapter.
+        if(block.type!=='text'&&block.type!=='tool_use') throw new Error('Unsupported Claude content block.');
+        raw.push(block);
+        if(block.type==='tool_use') on.tool();
+        else if(block.text){st.text+=block.text;on.speaking();on.words();}
+      }else if(event.type==='content_block_delta'){
+        if(open===null||open!==event.index) throw new Error('Incomplete Claude content block.');
+        const block=raw[open], delta=event.delta;
+        if(delta.type==='text_delta'&&block.type==='text'){
+          if(!st.text) on.speaking();
+          block.text+=delta.text; st.text+=delta.text; on.words();
+        }else if(delta.type==='input_json_delta'&&block.type==='tool_use') json+=delta.partial_json;
+        else throw new Error('Unsupported Claude content change.');
+      }else if(event.type==='content_block_stop'){
+        if(open===null||open!==event.index) throw new Error('Incomplete Claude content block.');
+        if(raw[open].type==='tool_use'){
+          const block=raw[open];
+          // A token limit may cut off the JSON. Wait for the stop reason before
+          // deciding whether this is a tool failure or a partial explanation.
+          try{ if(json) block.input=JSON.parse(json); }catch(_){ invalidTool=true; }
+          if(!block.id||!block.name||!block.input||typeof block.input!=='object'||Array.isArray(block.input)) invalidTool=true;
+        }
+        open=null;
+      }else if(event.type==='message_delta') reason=event.delta.stop_reason;
+      else if(event.type==='message_stop') ended=true;
+    }
+  },finish(){return outcome(ended&&open===null&&!(reason==='tool_use'&&invalidTool)?reason:'',raw);}};
+  return st;
+}
+async function request(checkSession,op,model,body,signal){
+  const path='/api/apex/claude/'+op+(model?'?model='+encodeURIComponent(model):'');
+  const r=await fetch(path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal}:{});
+  checkSession(r);
+  if(!r.ok) throw new Error('Hosted Claude request failed ('+r.status+'). '+(r.status===429?'Wait before trying again.':'Check the site connection and model access.'));
+  return r;
+}
+async function connect(checkSession){
+  const models=[], seen=new Set(); let cursor='';
+  do{
+    const route='models'+(cursor?'?pageToken='+encodeURIComponent(cursor):'');
+    const page=await (await request(checkSession,route)).json();
+    models.push(...page.models);
+    cursor=page.nextPageToken;
+    if(cursor&&seen.has(cursor)) throw new Error('Claude model discovery returned a repeated page.');
+    seen.add(cursor);
+  }while(cursor);
+  if(!models.length) throw new Error('This site has no available Claude models. Check its model settings.');
+  return {small:pick(models,'small'),tutor:pick(models,'tutor'),deep:pick(models,'deep')};
+}
+root.ApexClaude={pick,exchange,reader,outcome,connect,request};
+})(typeof window!=='undefined'?window:this);

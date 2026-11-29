@@ -827,6 +827,16 @@ figure reading and multi-step reasoning. Handle every stop reason explicitly
 Model ids are discovered at Connect through the provider's models endpoint, never
 shipped as guesses, which is already the app's rule for Gemini. *Opus.*
 
+*A1 implementation:* Hosted Claude and Gemini share the Apex turn outcomes and
+the Worker’s Access and spending controls. Connect discovers models. Claude
+prefers Haiku for summaries and miss classification, Sonnet for ordinary
+tutoring and Opus for figures, explicit multi-step requests and tool follow-ups.
+Hosted Gemini Connect uses Flash Lite, the selected tutor and Pro for the
+corresponding tasks when available. Existing Gemini connections keep their
+saved model until reconnected. The standalone file supports personal Gemini
+keys. The setup and secret names are in `docs/IPAD.md`. Provider exchanges
+are tested with synthetic fixtures. Live hosted Claude validation is pending.
+
 **A2 — Prompt caching.** The system instruction carries the prompt, the profile,
 memory and retrieved notes. Order it so the stable part (prompt, profile, memory)
 comes first and retrieval last, and both providers can cache the prefix. Claim a
