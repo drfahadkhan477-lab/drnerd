@@ -27,7 +27,12 @@
  *   - the page's one line: what it hands over is what the module asks for, each action is in the page's table for
  *     its event and calls the page's function, and that line over the page's own helpers draws a search the suite
  *     makes, marks what was typed, and, tapped, typed in and chosen from through the real src/core/actions.js,
- *     calls each function with what its control carries.
+ *     calls each function with what its control carries;
+ *   - the wiring that moved from the page (docs/ROADMAP.md, E1), over an env that writes down what it is asked and
+ *     timers run by hand: the search itself, what is typed and its 160 ms timer, the caret kept, a topic, a chapter,
+ *     the way in and the quiz; the ten names it asks of the env, and the page's six one-line names over that env.
+ *     Not measured here: that the old bodies and these behave alike on every input. That was replayed when they
+ *     moved, outside this suite, and the browser suites that open, type in and quiz from the search hold it since.
  */
 'use strict';
 const fs = require('fs');
@@ -238,7 +243,10 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('they call six functions the page declares, once each, and the page listens on the document over each table for its event, below the listener\'s module',
      FUNCS.every(n => count('function ' + n + '(') === 1) && Object.keys(TABLES).every(t => count(INSTALL[t]) === 1 && count('const ' + t + '={') === 1 && ACT_SLOT >= 0 && ACT_SLOT < page.indexOf('const ' + t + '={') && page.indexOf('const ' + t + '={') < page.indexOf(INSTALL[t])),
      FUNCS.map(n => n + ':' + count('function ' + n + '(')).join(' ') + ' · ' + Object.keys(TABLES).map(t => t + ':' + count(INSTALL[t])).join(' '));
-  ok('the box the markup draws is the one the page looks for, by its id, after typing and on opening', count('document.getElementById(\'sQ\')') >= 3, count('document.getElementById(\'sQ\')') + ' look-ups');
+  /* The look-ups moved with the wiring (the last part); the box is drawn as id="sQ" and looked for under that id there. */
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'search.js'), 'utf8'));
+  const looks = MOD.split('doc.getElementById(\'sQ\')').length - 1;
+  ok('the box the markup draws is the one the wiring looks for, by its id, after typing and on opening', looks === 3 && count('getElementById(\'sQ\')') === 0 && draw(sq('x')).includes('<input id="sQ"'), looks + ' look-up(s) in the module, ' + count('getElementById(\'sQ\')') + ' in the page');
 
   /* The page's own line and helpers, with this module where its slot stands, in a context that has nothing
      else. The search is made here, as runSearch() leaves it. */
@@ -293,6 +301,114 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('typed in: the box calls searchInput() with what it holds, each time it is drawn, and a key in any other control calls nothing', J(keys) === J(['searchInput ["long qt"]', 'searchInput ["long qt"]']), J(keys));
   const chose = fire('change', typed).concat(fire('change', none));
   ok('chosen from: the chapter calls searchChapter() with the chapter chosen, and a change anywhere else, the box\'s among them, calls nothing', J(chose) === J(['searchChapter ["Valves & more"]', 'searchChapter ["Valves & more"]']), J(chose));
+}
+
+head('the wiring: the search, what is typed, the way in and the quiz (docs/ROADMAP.md, E1)');
+{
+  /* The module's six over an env that writes down what it is asked, in order, and a stand-in document whose box says
+     where its caret is and writes down what it is told. Timers are held by hand: a key typed is not searched until the
+     suite runs the timer, as 160 ms passing would. Every answer below is worked out here from the questions made here. */
+  const bank = [question('a1'), question('a2', { ch: 'Valves' }), question('a3', { bad: true }), question('a4'), question('a5', { ch: 'Valves' })];
+  const timers = [];
+  const clock = { set: (f, ms) => { timers.push({ f, ms, live: true }); return timers.length; }, clear: id => { if (timers[id - 1]) timers[id - 1].live = false; } };
+  const tick = () => { const due = timers.filter(t => t.live); due.forEach(t => { t.live = false; t.f(); }); return due.map(t => t.ms); };
+  const realSet = global.setTimeout, realClear = global.clearTimeout;
+  const held = f => { global.setTimeout = clock.set; global.clearTimeout = clock.clear; try { return f(); } catch (err) { return 'THREW ' + err.message; } finally { global.setTimeout = realSet; global.clearTimeout = realClear; } };
+  const make = (over) => {
+    const o = over || {}, log = [];
+    const st = o.state || { q: '', ch: '', hits: [], ran: false };
+    const env = { state: () => st, questions: () => bank, screen: x => log.push('screen ' + x), render: () => { log.push('render'); if (o.onRender) o.onRender(); }, top: () => log.push('top'),
+      warm: () => log.push('warm'), quiz: qs => log.push('quiz ' + qs.map(q => q.id).join(',')), shuffle: a => { log.push('shuffle'); return a.slice().reverse(); }, toast: m => log.push('toast ' + m),
+      search: (t, opts) => { log.push('search ' + J([t, opts])); return (o.found || ['a1', 'a2', 'a3', 'zz', 'a4', 'a5']).map((id, i) => ({ meta: { id }, score: 10 - i })); } };
+    return { st, env, log };
+  };
+  const box = (pos, opts) => { const b = { said: [], selectionStart: pos };
+    b.focus = () => b.said.push('focus'); b.setSelectionRange = (x, y) => { if (opts && opts.throws) throw new Error('no range'); b.said.push('range ' + x + ',' + y); }; return b; };
+  const docOf = boxes => { let n = 0; return { asked: () => n, getElementById: id => { n++; return id === 'sQ' ? boxes.shift() || null : null; } }; };
+  const ids = st => st.hits.map(h => h.q.id + ':' + h.score).join(' ');
+
+  /* run() */
+  let w = make();
+  held(() => M.run(w.env, '  aortic  ', 'Valves'));
+  ok('run(): what is typed kept as typed, the chapter given kept, and that it has run', w.st.q === '  aortic  ' && w.st.ch === 'Valves' && w.st.ran === true, J([w.st.q, w.st.ch, w.st.ran]));
+  ok('run(): the index asked once, for the words trimmed, at most 400 questions', J(w.log) === J(['search ["aortic",{"limit":400,"kind":"q"}]']), J(w.log));
+  ok('run(): the matches in the chapter chosen, with their scores', ids(w.st) === 'a2:9 a5:5', ids(w.st));
+  held(() => M.run(w.env, 'aortic'));
+  ok('run() with no chapter given keeps the one chosen', w.st.ch === 'Valves' && ids(w.st) === 'a2:9 a5:5', w.st.ch + ' · ' + ids(w.st));
+  held(() => M.run(w.env, 'aortic', ''));
+  ok('run() with every chapter: every match the bank has, in the index\'s order, the bad one left out', w.st.ch === '' && ids(w.st) === 'a1:10 a2:9 a4:6 a5:5', ids(w.st));
+  const many = make({ found: Array.from({ length: 70 }, () => 'a1') });
+  held(() => M.run(many.env, 'x', ''));
+  ok('run(): at most 60 matches', many.st.hits.length === 60, String(many.st.hits.length));
+  w.log.length = 0; held(() => M.run(w.env, '   '));
+  ok('run() with only spaces typed: no match and no search, but it has run, with what was typed kept', w.st.hits.length === 0 && w.log.length === 0 && w.st.ran && w.st.q === '   ', J([w.st.hits.length, w.log, w.st.q]));
+
+  /* input() */
+  timers.length = 0;
+  w = make(); const b1 = box(3), b2 = box(99); let doc = docOf([b1, b2]);
+  held(() => { M.input(doc, 'lo', w.env); M.input(doc, 'lon', w.env); });
+  ok('input(): what is typed kept at once, and nothing searched or drawn before the timer', w.st.q === 'lon' && w.log.length === 0 && doc.asked() === 0, J([w.st.q, w.log]));
+  const ran = held(tick);
+  ok('input(): a key typed clears the one before it, so one search runs, for the last, 160 ms after it', J(ran) === J([160]) && J(w.log) === J(['search ["lon",{"limit":400,"kind":"q"}]', 'render']), J([ran, w.log]));
+  ok('input(): the caret read from the box before the page is drawn, and put back, focused, in the box drawn after', J(b1.said) === J([]) && J(b2.said) === J(['focus', 'range 3,3']) && doc.asked() === 2, J([b1.said, b2.said, doc.asked()]));
+  timers.length = 0;
+  w = make(); const b3 = box(2, { throws: true }); doc = docOf([null, b3]);
+  const t1 = held(() => { M.input(doc, 'qt', w.env); return J(tick()); });
+  ok('input(): with no box to read, the caret is not moved, the box drawn after still focused', t1 === '[160]' && J(b3.said) === J(['focus']), t1 + ' ' + J(b3.said));
+  timers.length = 0;
+  w = make(); const b5 = box(4, { throws: true }); doc = docOf([box(4), b5]);
+  const t1b = held(() => { M.input(doc, 'qt', w.env); return J(tick()); });
+  ok('input(): a caret the box drawn after cannot take is let go, the box still focused', t1b === '[160]' && J(b5.said) === J(['focus']), t1b + ' ' + J(b5.said));
+  timers.length = 0;
+  w = make(); doc = docOf([box(1), null]);
+  const t2 = held(() => { M.input(doc, 'qt', w.env); return J(tick()); });
+  ok('input(): with no box after the page is drawn, nothing is focused and nothing throws', t2 === '[160]' && J(w.log) === J(['search ["qt",{"limit":400,"kind":"q"}]', 'render']), t2 + ' ' + J(w.log));
+
+  /* go() and chapter() */
+  w = make(); held(() => M.go(w.env, 'long QT'));
+  ok('go(): searched for the topic, the screen shown, drawn, and put at its top, in that order', w.st.q === 'long QT' && J(w.log) === J(['search ["long QT",{"limit":400,"kind":"q"}]', 'screen search', 'render', 'top']), J(w.log));
+  w = make({ state: { q: 'aortic', ch: '', hits: [], ran: true } }); held(() => M.chapter(w.env, 'Valves'));
+  ok('chapter(): the same words searched in the chapter chosen and drawn, with no new screen and no move to the top', w.st.ch === 'Valves' && ids(w.st) === 'a2:9 a5:5' && J(w.log) === J(['search ["aortic",{"limit":400,"kind":"q"}]', 'render']), J(w.log));
+
+  /* open() */
+  timers.length = 0;
+  w = make(); const b4 = box(0); doc = docOf([b4]);
+  const t3 = held(() => { M.open(doc, w.env); const before = J(w.log); return before + ' | ' + J(tick()); });
+  ok('open(), never run: the screen shown, run once for nothing (no search), drawn, at its top, the index warmed', w.st.ran === true && w.st.hits.length === 0 && t3.startsWith(J(['screen search', 'render', 'top', 'warm'])), t3);
+  ok('open(): the box given the caret 80 ms later', t3.endsWith('| [80]') && J(b4.said) === J(['focus']), t3 + ' ' + J(b4.said));
+  const kept = [{ q: bank[0], score: 1 }];
+  w = make({ state: { q: 'old', ch: 'Valves', hits: kept, ran: true } });
+  held(() => { M.open(docOf([]), w.env); tick(); });
+  ok('open(), run before: what was found and typed is kept, and nothing searched again', w.st.hits === kept && w.st.q === 'old' && w.st.ch === 'Valves' && J(w.log) === J(['screen search', 'render', 'top', 'warm']), J(w.log));
+
+  /* quiz() */
+  w = make({ state: { q: 'aortic', ch: '', hits: [], ran: true } }); held(() => M.quiz(w.env));
+  ok('quiz() with no match: nothing shuffled, started or said', w.log.length === 0, J(w.log));
+  w = make({ state: { q: 'aortic', ch: '', hits: [{ q: bank[0], score: 3 }, { q: bank[3], score: 2 }], ran: true } }); held(() => M.quiz(w.env));
+  ok('quiz(): the matches shuffled, the quiz started over what the shuffle returned, and a toast that says from what and how many',
+     J(w.log) === J(['shuffle', 'quiz a4,a1', 'toast Quiz built from “aortic” — 2 questions.']), J(w.log));
+
+  /* What the six ask of the env, each run once over an env that writes down every name read from it. */
+  const readNames = new Set();
+  const spy = e => new Proxy(e, { get: (t, k) => { readNames.add(String(k)); return t[k]; } });
+  timers.length = 0;
+  const sp = make({ state: { q: 'aortic', ch: '', hits: [{ q: bank[0], score: 1 }], ran: false } }), spEnv = spy(sp.env);
+  const spOut = held(() => { M.run(spEnv, 'a', ''); M.input(docOf([box(0), box(0)]), 'ao', spEnv); M.go(spEnv, 'x'); M.chapter(spEnv, ''); sp.st.ran = false; M.open(docOf([box(0)]), spEnv); sp.st.hits = [{ q: bank[0], score: 1 }]; M.quiz(spEnv); tick(); return 'ran'; });
+  const NAMES = ['questions', 'quiz', 'render', 'screen', 'search', 'shuffle', 'state', 'toast', 'top', 'warm'];
+  ok('the six ask the env for those ten names and no other', spOut === 'ran' && J([...readNames].sort()) === J(NAMES), spOut + ' ' + J([...readNames].sort()));
+  /* The page: six one-line names over one env, the bodies gone. */
+  const SLOT = '@@SLOT[src:src/app/search.js]@@';
+  const LINES = ['function runSearch(q,ch){ SearchScreen.run(SEARCH_ENV,q,ch); }', 'function searchInput(v){ SearchScreen.input(document,v,SEARCH_ENV); }',
+    'function searchGo(t){ SearchScreen.go(SEARCH_ENV,t); }', 'function searchChapter(c){ SearchScreen.chapter(SEARCH_ENV,c); }',
+    'function openSearch(){ SearchScreen.open(document,SEARCH_ENV); }', 'function quizFromSearch(){ SearchScreen.quiz(SEARCH_ENV); }'];
+  ok('the page keeps the six names, each one line that hands the module the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)), LINES.map(l => count(l)).join(' '));
+  const ENV = (page.match(/const SEARCH_ENV=\{[\s\S]*?\};/) || [''])[0];
+  const LENDS = ['state:()=>SQ', 'search:(t,o)=>search(t,o)', 'questions:()=>ALL_Q', 'screen:s=>{ S.screen=s; }', 'render:()=>render()', 'top:()=>toTop()', 'warm:()=>warmIndex()',
+    'quiz:qs=>startAdhocQuiz(qs,null)', 'shuffle:a=>shuf(a)', 'toast:m=>toast(m)'];
+  const lent = ENV.replace(/^const SEARCH_ENV=\{|\};$/g, '').replace(/\s*\n\s*/g, '');
+  ok('the env lends the ten names the module asks for, each the page\'s own, asked when used', count('const SEARCH_ENV={') === 1 && LENDS.every(l => ENV.includes(l)) && lent.length === LENDS.join(',').length, lent);
+  const GONE = ['let sTimer', 'clearTimeout(sTimer)', 'SQ.hits=raw', 'raw=search(term', 'toast(`Quiz built from', 'if(!SQ.ran)runSearch', 'const qs=SQ.hits'];
+  ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t + ':' + count(t)).join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

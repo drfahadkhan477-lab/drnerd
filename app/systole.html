@@ -2537,45 +2537,18 @@ const TOPIC_SUGGEST=['aortic valve','mitral regurgitation','atrial fibrillation'
  'heart failure with preserved EF','infective endocarditis','long QT','aortic dissection',
  'anticoagulation','cardiac sarcoidosis','bicuspid aortic valve','TAVR'];
 
-function runSearch(q,ch){
-  SQ.q=q; SQ.ch=ch!==undefined?ch:SQ.ch; SQ.ran=true;
-  const term=(q||'').trim();
-  if(!term){ SQ.hits=[]; return; }
-  const raw=search(term,{limit:400,kind:'q'});
-  const byId=Object.fromEntries(ALL_Q.map(x=>[x.id,x]));
-  SQ.hits=raw.map(h=>byId[h.meta.id]?{q:byId[h.meta.id],score:h.score}:null)
-             .filter(x=>x&&!x.q.bad)
-             .filter(x=>!SQ.ch||x.q.ch===SQ.ch)
-             .slice(0,60);
-}
-
-/* The screen's markup, with hl() and snippet(), is src/app/search.js. What is typed, the search itself, the
-   timer and the handlers the markup names stay here. */
+/* The screen's markup, with hl() and snippet(), and its wiring are src/app/search.js. What is typed and the
+   search's state stay here, with the names the actions call as one line each. */
 @@SLOT[src:src/app/search.js]@@
+const SEARCH_ENV={state:()=>SQ,search:(t,o)=>search(t,o),questions:()=>ALL_Q,screen:s=>{ S.screen=s; },render:()=>render(),
+  top:()=>toTop(),warm:()=>warmIndex(),quiz:qs=>startAdhocQuiz(qs,null),shuffle:a=>shuf(a),toast:m=>toast(m)};
 function buildSearch(){ return SearchScreen.screenHtml(SQ,S,CHAPTERS,CH_COLORS,{TOPIC_SUGGEST,BANK_BY,TOTAL_Q,chInk,clip,e,icon}); }
-
-let sTimer=null;
-function searchInput(v){
-  SQ.q=v;
-  clearTimeout(sTimer);
-  sTimer=setTimeout(()=>{
-    const el=document.getElementById('sQ');
-    const pos=el?el.selectionStart:null;
-    runSearch(v); render();
-    const el2=document.getElementById('sQ');
-    if(el2){ el2.focus(); if(pos!=null){ try{el2.setSelectionRange(pos,pos);}catch(_){} } }
-  },160);
-}
-function searchGo(t){ runSearch(t); S.screen='search'; render(); toTop(); }
-function searchChapter(c){ runSearch(SQ.q,c); render(); }
-function openSearch(){ S.screen='search'; if(!SQ.ran)runSearch(''); render(); toTop(); warmIndex();
-  setTimeout(()=>{const el=document.getElementById('sQ'); if(el)el.focus();},80); }
-function quizFromSearch(){
-  const qs=SQ.hits.map(h=>h.q);
-  if(!qs.length)return;
-  startAdhocQuiz(shuf(qs),null);
-  toast(`Quiz built from “${SQ.q}” — ${qs.length} questions.`);
-}
+function runSearch(q,ch){ SearchScreen.run(SEARCH_ENV,q,ch); }
+function searchInput(v){ SearchScreen.input(document,v,SEARCH_ENV); }
+function searchGo(t){ SearchScreen.go(SEARCH_ENV,t); }
+function searchChapter(c){ SearchScreen.chapter(SEARCH_ENV,c); }
+function openSearch(){ SearchScreen.open(document,SEARCH_ENV); }
+function quizFromSearch(){ SearchScreen.quiz(SEARCH_ENV); }
 
 /* ═══════════ Vision + learning profile — see src/core/{vision,profile,apexsignals}.js ═══════════ */
 @@SLOT[src:src/core/vision.js]@@

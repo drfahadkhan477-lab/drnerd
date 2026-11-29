@@ -440,7 +440,11 @@ listeners (typing in the box, a tap on a note or the way back), `nsRepaintResult
 `verify-notesearchscreen-pure`). Then "Your annotations": `buildAnnotations()`, `annoShown()`,
 `annoInput()`, `goAnnotations()`, `practiceAnnotated()` and the tap on a row are
 `AnnotationsScreen`'s, in the module that already held its markup, handed `ANNO_ENV`; `ANNO`
-stays the page's (held by `verify-annotations-pure`).
+stays the page's (held by `verify-annotations-pure`). Then the topic search's: `runSearch()`,
+`searchInput()` with its timer, `searchGo()`, `searchChapter()`, `openSearch()` and
+`quizFromSearch()` are `SearchScreen.run`, `input`, `go`, `chapter`, `open` and `quiz`, in the
+module that already held its markup, handed `SEARCH_ENV`; `SQ` stays the page's (held by
+`verify-search-pure`, and `verify-indexwarm-pure` for the way in warming the index).
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

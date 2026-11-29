@@ -32,8 +32,25 @@
         the words typed marked. Every word of a question reaches the page through e().
      4. "Quiz these N" with matches only; a way to clear what is typed only when something is.
 
-   The search itself (runSearch()), what is typed as it is typed (searchInput(), and its timer) and the
-   functions the markup's actions call (searchGo, searchChapter, quizFromSearch, jumpTo, goHome) stay the page's.
+   THE WIRING (docs/ROADMAP.md, E1). What the markup's actions do came here too, as the page wrote them:
+     run(env, q, ch)       the search itself, kept in the search's state: what is typed, the chapter (kept when ch
+                           is not given), that it has run, and up to 60 matches that are not marked bad, in the
+                           chapter if one is chosen; nothing typed is no match
+     input(doc, v, env)    what is typed, kept as it is typed; 160 ms after the last key, the search run, the page
+                           drawn again, and the caret put back where it was in the box (#sQ)
+     go(env, t)            a search for t, the screen shown, the page put back at its top
+     chapter(env, c)       the same words searched again in chapter c, and the page drawn again
+     open(doc, env)        the way in: the screen shown, searched once for nothing if it never has been, the
+                           page put back at its top, the index warmed, and the box given the caret 80 ms later
+     quiz(env)             the matches, shuffled, as a quiz, and a toast that says from what; with none, nothing
+   env is what they use of the page, each asked when it is used:
+     env.state()      the page's SQ          env.search(t, o)  the page's search()
+     env.questions()  the bank (ALL_Q)       env.screen(s)     the page's screen set to s
+     env.render()     the page's render()    env.top()         the page put back at its top
+     env.warm()       the page's warmIndex() env.quiz(qs)      the page's quiz of qs, with no chapter
+     env.shuffle(a)   the page's shuf()      env.toast(m)      the page's toast
+   They were the page's runSearch(), searchInput() and its timer, searchGo(), searchChapter(), openSearch() and
+   quizFromSearch(); the page keeps the six names as one line each. jumpTo and goHome stay the page's.
 
    No inline handler (docs/ROADMAP.md, E2). Each control names an action the page's tables call
    (src/core/actions.js): a tap, from ACTIONS; the box, from INPUT_ACTIONS as it is typed in; the chapter, from
@@ -116,5 +133,41 @@ function screenHtml(SQ, S, CHAPTERS, CH_COLORS, kit){
   </div>`;
 }
 
-root.SearchScreen = { screenHtml, hl: hlText, snippet: snippetText };
+/* The wiring. One timer for what is typed, as the page had: a key typed clears the one before it. */
+let sTimer=null;
+function run(env,q,ch){
+  const SQ=env.state();
+  SQ.q=q; SQ.ch=ch!==undefined?ch:SQ.ch; SQ.ran=true;
+  const term=(q||'').trim();
+  if(!term){ SQ.hits=[]; return; }
+  const raw=env.search(term,{limit:400,kind:'q'});
+  const byId=Object.fromEntries(env.questions().map(x=>[x.id,x]));
+  SQ.hits=raw.map(h=>byId[h.meta.id]?{q:byId[h.meta.id],score:h.score}:null)
+             .filter(x=>x&&!x.q.bad)
+             .filter(x=>!SQ.ch||x.q.ch===SQ.ch)
+             .slice(0,60);
+}
+function input(doc,v,env){
+  env.state().q=v;
+  clearTimeout(sTimer);
+  sTimer=setTimeout(()=>{
+    const el=doc.getElementById('sQ');
+    const pos=el?el.selectionStart:null;
+    run(env,v); env.render();
+    const el2=doc.getElementById('sQ');
+    if(el2){ el2.focus(); if(pos!=null){ try{el2.setSelectionRange(pos,pos);}catch(_){} } }
+  },160);
+}
+function go(env,t){ run(env,t); env.screen('search'); env.render(); env.top(); }
+function chapter(env,c){ run(env,env.state().q,c); env.render(); }
+function open(doc,env){ env.screen('search'); if(!env.state().ran)run(env,''); env.render(); env.top(); env.warm();
+  setTimeout(()=>{const el=doc.getElementById('sQ'); if(el)el.focus();},80); }
+function quiz(env){
+  const qs=env.state().hits.map(h=>h.q);
+  if(!qs.length)return;
+  env.quiz(env.shuffle(qs));
+  env.toast(`Quiz built from “${env.state().q}” — ${qs.length} questions.`);
+}
+
+root.SearchScreen = { screenHtml, hl: hlText, snippet: snippetText, run, input, go, chapter, open, quiz };
 })(typeof window !== 'undefined' ? window : this);
