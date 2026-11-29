@@ -225,7 +225,7 @@ jobs:
         run: node tests/verify-actions-pure.js
       - name: the Rhythm Lab's markup says what is chosen, offers what the view allows, draws a 12-lead only where one is modelled, names every element the mounts look up, and names actions where it had inline handlers; a lead's card; the lab's state, one object read from what was saved; the cycle panel's caption; what a tap on a rhythm or a cycle chip does; the beat handed to the diagram and the caption painted; and the mounts of the monitor, the 12-lead and the cycle (128 checks)
         run: node tests/verify-rhythmlab-pure.js
-      - name: the annotations screen draws a row for each annotated question, says which of two things no rows means, the page repaints on typing what the screen itself draws, and its box and buttons name actions where they had inline handlers; and its wiring, which keeps what is typed, clears it on the way in, practises the rows shown and jumps to a tapped row (59 checks)
+      - name: the annotations screen draws a row for each annotated question, says which of two things no rows means, the page repaints on typing what the screen itself draws, and its box and buttons name actions where they had inline handlers (57 checks)
         run: node tests/verify-annotations-pure.js
       - name: the mock report says the score, the time, the flags as the Flagged list is now, the slowest and each chapter weakest first, the page's line grades a block through the real MockExam, and its buttons name actions where they had inline handlers (52 checks)
         run: node tests/verify-mockreport-pure.js

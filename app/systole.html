@@ -4947,23 +4947,37 @@ function clearFlags(){
 const ANNO={q:'',rows:[]};
 /* The markup is src/app/annotations.js: the whole screen, and the three pieces of it that typing repaints.
    annoPage() is what they read, as it is when they are asked: of the page's state, the flagged and the missed and
-   no more. ANNO, the screen's state, stays here; what the screen does with it is the module's, below. */
+   no more. ANNO stays here, with the rows the screen makes as it is drawn, annoInput(), which keeps what is typed,
+   and practiceAnnotated(). */
 @@SLOT[src:src/app/annotations.js]@@
 const annoPage=()=>({ANNO,S:{flagged:S.flagged,missed:S.missed},CH_COLORS,FlagSet,chInk,clip,e,icon});
 function annoCountText(all,shown){ return AnnotationsScreen.countText(annoPage(),all,shown); }
 function annoListHtml(rows){ return AnnotationsScreen.listHtml(annoPage(),rows); }
-/* The screen's wiring is the module's too: the rows made as it is drawn, typing, the way in, Practise, and the tap on a
-   row. ANNO_ENV is what it uses of the page, each asked when it is used. */
-const ANNO_ENV={state:()=>ANNO,page:()=>annoPage(),annotated:()=>FlagSet.annotated(NOTES,INK,QBYID),find:(rows,q)=>FlagSet.find(rows,q),
-  screen:s=>{ S.screen=s; },render:()=>render(),top:()=>toTop(),quiz:qs=>startAdhocQuiz(qs,null),shuffle:a=>shuf(a),toast:m=>toast(m),
-  jump:id=>jumpTo(id)};
-const annoShown=()=>AnnotationsScreen.shown(ANNO_ENV);
+const annoShown=()=>FlagSet.find(ANNO.rows,ANNO.q);
 const annoPractiseHtml=n=>AnnotationsScreen.practiseHtml(annoPage(),n);
-function buildAnnotations(){ return AnnotationsScreen.screen(ANNO_ENV); }
-function annoInput(v){ AnnotationsScreen.input(document,v,ANNO_ENV); }
-function goAnnotations(){ AnnotationsScreen.go(ANNO_ENV); }
-function practiceAnnotated(){ AnnotationsScreen.practise(ANNO_ENV); }
-AnnotationsScreen.install(document,ANNO_ENV);
+function buildAnnotations(){
+  ANNO.rows=FlagSet.annotated(NOTES,INK,QBYID);
+  return AnnotationsScreen.screenHtml(annoPage(),annoShown());
+}
+function annoInput(v){
+  ANNO.q=String(v==null?'':v);
+  const list=document.getElementById('annoList'); if(!list) return;
+  const rows=annoShown();
+  list.innerHTML=annoListHtml(rows);
+  const c=document.getElementById('annoCount'); if(c) c.textContent=annoCountText(ANNO.rows.length,rows.length);
+  const p=document.getElementById('annoPractise'); if(p){ p.disabled=!rows.length; p.innerHTML=annoPractiseHtml(rows.length); }
+}
+function goAnnotations(){ ANNO.q=''; S.screen='annotations'; render(); toTop(); }
+function practiceAnnotated(){
+  const rows=annoShown(); if(!rows.length) return;
+  startAdhocQuiz(shuf(rows.map(r=>r.q)),null);
+  toast('Quiz built from your annotations — '+rows.length+' question'+(rows.length===1?'':'s')+'.');
+}
+/* Delegated once, from the document, so a repaint of the list cannot leave a dead listener behind. */
+document.addEventListener('click',ev=>{
+  const b=ev.target&&ev.target.closest?ev.target.closest('[data-anno]'):null;
+  if(b) jumpTo(b.getAttribute('data-anno'));
+});
 /* ══════════════ Actions ══════════════
    docs/ROADMAP.md, E2: a button names an action with data-action instead of carrying an inline handler, and this one
    listener on the document calls it from the table below (src/core/actions.js). The table is the allowlist: markup
