@@ -120,6 +120,12 @@ Cloud with Node 24, set `NODE_USE_ENV_PROXY=1` for the Node request to use the
 configured HTTP proxy. To test the tool loop and request limit with invented
 responses and no key, run
 `node tests/verify-apex-eval-runner.js build/apex-eval/systole.html`.
+The test also makes both provider adapters run a scripted search for each
+rubric case. It checks the follow-up request for complete note bodies and
+sources, including both sides of the disagreement and the late exception.
+The empty-library case must report that no notes matched. This measures
+retrieval and evidence transport for a fixed query. Live reviews are still
+needed to measure which queries a model chooses and how it uses the evidence.
 
 ## Collect a Claude answer from the synthetic app
 

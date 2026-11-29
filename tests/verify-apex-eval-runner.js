@@ -6,10 +6,50 @@ const os = require('node:os');
 const path = require('node:path');
 const {runCase, sendGemini, sendClaude} = require('../scripts/run-apex-eval');
 const {isSyntheticBuild} = require('../scripts/synthetic-export');
+const fixtures = require('./fixtures/apex-grounding/cases.json');
+
+async function verifyRetrieval(build, dir) {
+  const tool = 'search_question_bank';
+  for (const provider of ['gemini', 'claude']) {
+    for (const fixture of fixtures.cases) {
+      const output = path.join(dir, provider + '-' + fixture.id + '.json');
+      const claude = provider === 'claude';
+      let exchanges = 0;
+      await runCase([build, fixture.id, 'mock-model', '2', output], async (_model, request) => {
+        const search = {query: fixture.question};
+        if (++exchanges === 1) {
+          return claude ? {type: 'message', stop_reason: 'tool_use',
+            content: [{type: 'tool_use', id: 'toolu_search', name: tool, input: search}]} :
+            {candidates: [{finishReason: 'STOP', content: {role: 'model',
+              parts: [{functionCall: {name: tool, args: search}}]}}]};
+        }
+        const label = provider + ' ' + fixture.id;
+        const result = claude ? request.messages.at(-1).content[0] :
+          request.contents.at(-1).parts[0].functionResponse;
+        assert.equal(claude ? result.tool_use_id : result.name, claude ? 'toolu_search' : tool, label);
+        const evidence = claude ? result.content : result.response.content;
+        const blocks = [...evidence.matchAll(/<<<NOTE-([A-Z0-9]+)>>>([\s\S]*?)<<<\/NOTE-\1>>>/g)].map(block => block[2]);
+        assert.equal(blocks.length, fixture.notes.length, label + ': fenced reference count');
+        for (const note of fixture.notes) {
+          const block = blocks.find(text => text.includes('title: ' + note.title + '\n'));
+          assert.ok(block?.includes('source: ' + note.source + '\n') && block.includes(note.body),
+            label + ': expected full evidence from ' + note.title);
+        }
+        if (!fixture.notes.length) assert.match(evidence, /^No matching notes in the fellow's reference library\./, label);
+        const text = 'Synthetic reply for the retrieval check.';
+        return claude ? {type: 'message', stop_reason: 'end_turn', content: [{type: 'text', text}]} :
+          {candidates: [{finishReason: 'STOP', content: {role: 'model', parts: [{text}]}}]};
+      }, 'synthetic', provider);
+      assert.equal(exchanges, 2, provider + ' ' + fixture.id + ': search reached its follow-up');
+    }
+  }
+  console.log('PASS: both providers receive complete fenced evidence for each synthetic rubric case.');
+}
 
 async function main(build) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'apex-runner-'));
   try {
+    await verifyRetrieval(build, dir);
     const answer = 'Lumen memo A and Lumen memo B disagree about the blue path.';
     const output = path.join(dir, 'review.json');
     const args = [build, 'conflicting-notes', 'mock-model', '2', output];

@@ -850,20 +850,22 @@ Memory and notes keep the per-turn fence, which changes on each turn.
 omitted those counts, so provider savings remain unmeasured.
 
 *Claude:* The [offline cache reporter](APEX-QUALITY.md#measure-prompt-cache-usage-offline)
-reads saved Messages responses and streams, including separate cache reads
-and writes. #496 added the cache breakpoint. Live measurements are pending.
+reads saved runner reviews, Messages responses and streams, including separate
+cache reads and writes. #496 added the cache breakpoint. Live measurements
+are pending.
 
-**A3 — Measure live answers.** `tests/fixtures/apex-grounding/cases.json` and
-`scripts/prepare-apex-eval.js` exist, and `docs/APEX-QUALITY.md` describes the
-half that does not. Build the runner that sends the prepared requests to a
-configured provider (the owner's key, with spend approved first), a claim-level
-judge using the existing rubric, and a results file recording model id, date,
-answer and a verdict per criterion, where unmeasured stays unmeasured. Keep it
-apart from suite counts. *Fable* to design the judge and the adversarial cases
-(conflicting notes, late exceptions, insufficient evidence); *Sonnet* to run it.
+**A3 — Measure live answers.** Use the fixture rubric to review individual
+claims in answers from a configured provider, with the owner's key and approval
+for the spend. Record the model ID, date, answer and verdict per criterion.
+Keep unmeasured criteria and evaluation results separate from suite counts.
+*Fable* to design the judge and the adversarial cases (conflicting notes, late
+exceptions, insufficient evidence). *Sonnet* to run the evaluations.
 
-The synthetic runner supports Gemini and Claude with a provider request limit.
-The offline scorer records each claim's verdict. See
+The offline preparer captures requests for Gemini and Claude. The synthetic
+runner supports both providers with a request limit, and the offline scorer
+records the provider and each claim's verdict. Scripted tool calls verify
+that both adapters deliver every synthetic case's expected evidence to the
+follow-up request. Live answer measurements are pending. See
 [APEX-QUALITY.md](APEX-QUALITY.md) for the rubric and replay commands.
 
 **A4 — Check citations in the app.** After a grounded answer, a small-model pass
