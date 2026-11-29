@@ -849,6 +849,10 @@ Memory and notes keep the per-turn fence, which changes on each turn.
 #400 reports cached-token counts from saved exchanges. The saved sample
 omitted those counts, so provider savings remain unmeasured.
 
+*Claude:* The [offline cache reporter](APEX-QUALITY.md#measure-prompt-cache-usage-offline)
+reads saved Messages responses and streams, including separate cache reads
+and writes. Live measurements and a Claude cache breakpoint are pending.
+
 **A3 — Measure live answers.** `tests/fixtures/apex-grounding/cases.json` and
 `scripts/prepare-apex-eval.js` exist, and `docs/APEX-QUALITY.md` describes the
 half that does not. Build the runner that sends the prepared requests to a

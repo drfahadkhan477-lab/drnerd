@@ -10,11 +10,18 @@ const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'apex-cache-'));
 const script = path.resolve(__dirname, '../scripts/apex-cache-usage.js');
 const run = (...files) => spawnSync(process.execPath, [script, ...files], {encoding: 'utf8'});
 const response = usageMetadata => ({response: {usageMetadata}});
-function write(name, exchanges, answerSource = 'live') {
+function writeRaw(name, text) {
   const file = path.join(directory, name);
-  fs.writeFileSync(file, JSON.stringify({answerSource, exchanges}));
+  fs.writeFileSync(file, text);
   return file;
 }
+function write(name, exchanges, answerSource = 'live') {
+  return writeRaw(name, JSON.stringify({answerSource, exchanges}));
+}
+const claudeMessage = (name, usage) => writeRaw(name, JSON.stringify({type: 'message', content: [{text: 'Synthetic answer'}], usage}));
+const claudeStream = (name, events) => writeRaw(name, events.map(e =>
+  'event: ' + e.type + '\r\ndata: ' + JSON.stringify(e) + '\r\n\r\n').join(''));
+
 function read(...files) {
   const result = run(...files);
   assert.equal(result.status, 0, result.stderr);
@@ -68,6 +75,41 @@ try {
     assert.equal(result.status, 1, 'a total outside the safe integer range must fail for ' + field);
     assert.match(result.stderr, /total exceeds the safe integer range/);
   }
+  const writeOnly = claudeMessage('cache-write', {input_tokens: 30, cache_creation_input_tokens: 70, cache_read_input_tokens: 0});
+  const start = {type: 'message_start', message: {type: 'message',
+    usage: {input_tokens: 20, cache_creation_input_tokens: 0, cache_read_input_tokens: 60}}};
+  const delta = {type: 'message_delta', delta: {stop_reason: 'end_turn'},
+    usage: {input_tokens: 40, cache_read_input_tokens: 60, output_tokens: 10}};
+  const stop = {type: 'message_stop'};
+  const hit = claudeStream('cache-hit', [start, {type: 'ping'}, delta, stop]);
+  const partialUsage = claudeMessage('partial-usage', {input_tokens: 5, cache_read_input_tokens: 4});
+  const interrupted = claudeStream('unclean-eof', [start]);
+  const error = claudeStream('provider-error', [start, {type: 'error', error: {type: 'overloaded_error'}}]);
+  const measuredClaude = read('--claude', writeOnly, hit);
+  assert.deepEqual(measuredClaude.pairedUsage,
+    {exchanges: 2, promptTokens: 200, cachedTokens: 60, cacheShare: 60 / 200},
+    'Claude prompt size includes writes, reads and uncached tokens. Stream counts are cumulative.');
+  assert.deepEqual(measuredClaude.cacheWrites, {exchanges: 2, tokens: 70});
+  assert.equal(measuredClaude.totalCachedTokens, 60);
+  const uneven = read('--claude', hit, partialUsage, interrupted, error);
+  assert.equal(uneven.exchanges, 4);
+  assert.equal(uneven.incompleteStreams, 1);
+  assert.equal(uneven.providerErrors, 1);
+  assert.equal(uneven.reportedPromptTokens, 100);
+  assert.equal(uneven.reportedCachedTokens, 64);
+  assert.equal(uneven.totalCachedTokens, null);
+  assert.deepEqual(uneven.pairedUsage, {exchanges: 1, promptTokens: 100, cachedTokens: 60, cacheShare: 0.6});
+  assert.deepEqual(read('--claude', claudeMessage('no-usage', {})).cacheWrites, {exchanges: 0, tokens: null});
+  assert.match(run('--claude', writeOnly, writeOnly).stderr, /supplied twice/);
+  assert.match(run('--claude', measured).stderr, /Claude response/);
+  assert.match(run('--claude', claudeStream('two-messages', [start, delta, stop, start, delta, stop])).stderr,
+    /one Claude message/);
+  assert.match(run('--claude', claudeStream('delta-before-start', [delta, start, stop])).stderr, /message_start/);
+  assert.match(run('--claude', claudeMessage('invalid-claude', {cache_creation_input_tokens: '11'})).stderr, /Invalid Claude cache_creation_input_tokens/);
+  assert.match(run('--claude', claudeMessage('overflow-claude', {
+    input_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: Number.MAX_SAFE_INTEGER
+  })).stderr, /total exceeds the safe integer range/);
+  console.log('PASS Claude raw Messages and SSE cache usage, including incomplete streams');
   console.log('PASS Gemini paired cache share, missing and zero counts, retries, and invalid inputs');
 } catch (error) {
   console.error('FAIL  ' + error.message);

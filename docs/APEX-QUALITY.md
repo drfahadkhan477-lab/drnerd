@@ -176,3 +176,30 @@ with the review so the evidence can be audited. Keep these reports under
 
 Run the standalone synthetic regression with
 `node tests/verify-apex-eval-offline.js`.
+
+## Measure prompt cache usage offline
+
+Run the reporter against saved Gemini evaluations or saved Claude Messages
+responses. Keep captures under `build/` and outside Git. For Claude, save the
+response body with its usage metadata. Each file holds one JSON response or
+one event stream. Include tool follow-ups as additional files.
+
+```sh
+node scripts/apex-cache-usage.js build/apex-eval/gemini-review.json
+node scripts/apex-cache-usage.js --claude build/apex-eval/claude-first.sse build/apex-eval/claude-repeat.sse
+```
+
+`pairedUsage.cacheShare` divides cache-read tokens by total prompt tokens
+across exchanges that reported both counts. Claude reports prompt tokens in
+three parts. The reporter adds uncached input, cache writes and cache reads
+to get the total and reports cache writes separately. For streams it uses
+the final reported value for each field and requires a completion event.
+Missing counts and interrupted streams leave totals unmeasured. An explicit
+zero is a measurement.
+
+Use equivalent requests on the same model to compare cache behavior. A
+cache-read share alone does not establish cost savings because cache writes
+and reads have different prices.
+
+Run the saved-response regression with
+`node tests/verify-apex-cache-usage.js`.
