@@ -5354,30 +5354,20 @@ function mockSubmit(ranOut){
   S.screen='mockreport'; render(); toTop();
   if(ranOut) mockSay('Time is up: the block was handed in.');
 }
-function openMockReport(){ if(!S.mockLast) return; S.screen='mockreport'; render(); toTop(); }
-/* The questions worth another look, on the ordinary quiz screen with the answers already given: it opens on the
-   reveal. Nothing is re-recorded (the counts were made at hand-in); a question left blank is answered now, and
-   counts as any practice answer does. */
-function mockReview(which){
-  const last=S.mockLast; if(!last) return;
-  const res=MockExam.grade(last,mockLookup);
-  const deck=MockExam.reviewIds(res,which).map(id=>QBYID[id]).filter(q=>q&&!q.bad);
-  if(!deck.length){ toast('Nothing to review: every question was answered correctly and none was flagged.'); return; }
-  const given={}; res.items.forEach(it=>{ if(it.sel!=null) given[it.id]=it.sel; });
-  const answers={}; deck.forEach((q,k)=>{ if(given[q.id]!=null) answers[k]={selected:given[q.id],rated:false,cf:null}; });
-  Object.assign(S,{screen:'quiz',chapter:null,questions:deck,qIdx:0,mode:'mockreview',zoomed:-1,
-    quizCorrect:0,quizTotal:0,answers,resumed:false});
-  restoreQuizState(); render(); toTop(); clearAnnounce(); markShown();
-}
 
 /* ── the screens ── */
 /* The block's markup, with its summary before handing in, is src/app/mock.js. mockQ(), mockClockText(),
    mockPaceText() and mockCellLabel() stay above, because the ticker and the keys repaint with them too. */
 @@SLOT[src:src/app/mock.js]@@
 function buildMock(){ return MockScreen.screenHtml(S,{MockExam,IMGS,mockQ,mockClockText,mockPaceText,mockCellLabel,e,icon,window}); }
-/* The report's markup is src/app/mockreport.js. mockReview(), which two of its buttons name, stays here. */
+/* The report's markup is src/app/mockreport.js, and so is what its buttons do: the way in, and a review of the questions
+   worth another look on the quiz screen (docs/ROADMAP.md, E1), over the page's names in MOCKREPORT_ENV. */
 @@SLOT[src:src/app/mockreport.js]@@
 function buildMockReport(){ return MockReportScreen.screenHtml(S,CH_COLORS,CH_SHORT,{MockExam,mockLookup,chIcon,e,icon,semText}); }
+const MOCKREPORT_ENV={state:()=>S,exam:()=>MockExam,lookup:id=>mockLookup(id),byId:()=>QBYID,toast:m=>toast(m),restore:()=>restoreQuizState(),
+  render:()=>render(),top:()=>toTop(),quiet:()=>clearAnnounce(),mark:()=>markShown()};
+function openMockReport(){ MockReportScreen.open(MOCKREPORT_ENV); }
+function mockReview(which){ MockReportScreen.review(which,MOCKREPORT_ENV); }
 
 /* The card on the Sessions screen, to set a block up or carry on the one in progress, is drawn by src/app/sessions.js.
    What is inside it stays a function here, because setMockCfg() draws it again in place. sessionsKit() is what that

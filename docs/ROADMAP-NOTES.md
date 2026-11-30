@@ -456,7 +456,10 @@ and the block stay the page's, and `startMock()` and `resumeMock()` stay with th
 `refExport()` and `goRefs()` are `RefsScreen.more`, `mountPager`, `save`, `edit`, `cancel`,
 `remove`, `exportNotes` and `go`, handed `REFS_ENV`; `refEditing`, `refViewing`, `refShown` and
 `refPageWatch` stay the page's, read and written through `REFS_STATE`, and Delete's `confirm()`
-moved with it (held by `verify-refs-pure`).
+moved with it (held by `verify-refs-pure`). Then the mock report's: `openMockReport()` and
+`mockReview()` are `MockReportScreen.open` and `review`, handed `MOCKREPORT_ENV` (held by
+`verify-mockreport-pure`). The results screen has no wiring of its own to move: its buttons call
+`startQuiz()` and `askApexMisses()` from the page's tables.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

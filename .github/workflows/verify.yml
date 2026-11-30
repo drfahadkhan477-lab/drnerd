@@ -227,7 +227,7 @@ jobs:
         run: node tests/verify-rhythmlab-pure.js
       - name: the annotations screen draws a row for each annotated question, says which of two things no rows means, the page repaints on typing what the screen itself draws, and its box and buttons name actions where they had inline handlers; and its wiring, which keeps what is typed, clears it on the way in, practises the rows shown and jumps to a tapped row (59 checks)
         run: node tests/verify-annotations-pure.js
-      - name: the mock report says the score, the time, the flags as the Flagged list is now, the slowest and each chapter weakest first, the page's line grades a block through the real MockExam, and its buttons name actions where they had inline handlers (52 checks)
+      - name: the mock report says the score, the time, the flags as the Flagged list is now, the slowest and each chapter weakest first, the page's line grades a block through the real MockExam, its buttons name actions where they had inline handlers, and its wiring opens the report and reviews a block as the page did (64 checks)
         run: node tests/verify-mockreport-pure.js
       - name: the topic search marks the words typed in escaped text, lists each match with its chapter, flags, stem and answer, the page's line draws a search over its own helpers, its controls name actions where they had inline handlers, and its wiring searches, waits for typing, keeps the caret, opens and quizzes as the page did (83 checks)
         run: node tests/verify-search-pure.js
