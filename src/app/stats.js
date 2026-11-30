@@ -260,13 +260,10 @@ function screenHtml(S, LOG, CHAPTERS, CH_COLORS, kit){
   }).join('');
 
   return `<div class="home-wrap anim-fade">
-    <div class="stats-head">
-      <div>
-        <div class="stats-title">Your Progress</div>
-        <div class="stats-sub">${ok?icon('check','icon-sm')+' Saved locally on this device':icon('alert','icon-sm')+' Local storage unavailable — use Export'}</div>
-      </div>
-      <button class="btn sb-back" data-action="goHome">${icon('arrow-left','icon-sm')} Home</button>
-    </div>
+    <button class="btn sb-back" data-action="goHome">${icon('arrow-left','icon-sm')} Home</button>
+    <header class="page-head"><span class="page-eyebrow">${icon('trending-up','icon-sm')} Progress</span>
+      <h1 class="page-title">Your progress</h1>
+      <p class="page-sub">${ok?icon('check','icon-sm')+' Saved locally on this device':icon('alert','icon-sm')+' Local storage unavailable — use Export'}</p></header>
 
     <div class="stat-grid">
       <div class="stat-tile"><div class="st-v">${S.reviewStreak||0}</div><div class="st-l">day streak ${icon('flame','icon-sm')}</div></div>

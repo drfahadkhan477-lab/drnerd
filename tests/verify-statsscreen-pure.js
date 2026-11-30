@@ -94,8 +94,8 @@ const draw = (sOver, kOver, log, chapters, colors) => run(() => M.screenHtml(sta
 head('the head and the four tiles');
 {
   const html = draw();
-  ok('it says progress is saved on this device', html.includes('<div class="stats-title">Your Progress</div>') && html.includes('<div class="stats-sub">[icon check icon-sm] Saved locally on this device</div>'));
-  ok('or that it cannot be, where the device will not save', draw({}, { storageOK: () => false }).includes('<div class="stats-sub">[icon alert icon-sm] Local storage unavailable — use Export</div>'));
+  ok('it says progress is saved on this device', html.includes('<h1 class="page-title">Your progress</h1>') && html.includes('<p class="page-sub">[icon check icon-sm] Saved locally on this device</p>'));
+  ok('or that it cannot be, where the device will not save', draw({}, { storageOK: () => false }).includes('<p class="page-sub">[icon alert icon-sm] Local storage unavailable — use Export</p>'));
   ok('the way home, by the goHome action', html.includes('<button class="btn sb-back" data-action="goHome">[icon arrow-left icon-sm] Home</button>'));
   const tiles = h => [...h.matchAll(/<div class="stat-tile"><div class="st-v">([^<]*)<\/div><div class="st-l">([^<]*)/g)].map(m => [m[1], m[2].trim()]);
   ok('the streak, every answer ever recorded, the accuracy over them, and how many are due now', J(tiles(html)) === J([['12', 'day streak [icon flame icon-sm]'], ['200', 'answered'], ['25%', 'accuracy'], ['3', 'due now']]), J(tiles(html)));

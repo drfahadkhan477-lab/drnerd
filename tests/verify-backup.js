@@ -664,7 +664,7 @@ const restore = `(text) => new Promise((resolve, reject) => {
     const rows = [
       /* At this width the header's capsule is up and Progress's own Home button is set aside (app/css/gnav.css): the way back
          is the capsule's Labs, which Progress lights, and it goes home to the Labs page through the same goHome. */
-      [await p.evaluate(() => { const b = document.querySelector('.stats-head .sb-back'); return !!b && !b.getClientRects().length; })
+      [await p.evaluate(() => { const b = document.querySelector('#app .sb-back[data-action="goHome"]'); return !!b && !b.getClientRects().length; })
         .then(aside => aside ? tap('#gnav .gnav-it[data-go="labs"]') : { made: false, taps: ['Progress\'s own Home button is still drawn'] }),
         [['goHome']], 'Home goes home, by the capsule\'s Labs while the screen\'s own button is set aside'],
       [await tap('.off-btn'), [['offlineDownload']], 'Download the rest downloads the figures'],

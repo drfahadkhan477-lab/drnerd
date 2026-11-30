@@ -57,14 +57,17 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
      was missing is that none of them were SEQUENCED: all fired at delay 0,
      so the title, the rail, the feed and the first tile all appeared on the
      same frame. studyflow gives each section a base delay instead of adding
-     new animation, so the real claim is ordering, not novelty. */
+     new animation, so the real claim is ordering, not novelty. The order is
+     non-decreasing, so a heading that lost its entrance reads as delay 0, ties
+     the back button's 0 and passes: what this holds is that nothing comes
+     before what is above it, not that every piece animates. */
   {
     const r = await page.evaluate(() => {
       goStudy(); render();
       const delayOf = sel => { const el = document.querySelector(sel); return el ? parseFloat(getComputedStyle(el).animationDelay) : null; };
       return {
         back: delayOf('.study-back'),
-        title: delayOf('.study-title'),
+        title: delayOf('.study-wrap .page-head'),
         rail: delayOf('.story-rail .story'),
         feed: delayOf('.feed .feed-card'),
         label: delayOf('.section-label'),

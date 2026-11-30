@@ -168,7 +168,10 @@ function screenHtml(state, notes, searchFn, esc, md, icon) {
     for (var i = 0; i < shelf.length; i++) if (shelf[i] && String(shelf[i].id) === String(state.open)) { open = shelf[i]; break; }
   }
   var body = open ? noteHtml(open, esc, md, icon)
-    : '<div class="ns-bar"><input class="ns-q" data-ns-q="1" type="search" autocomplete="off" ' +
+    : '<header class="page-head"><span class="page-eyebrow">' + icon('note', 'icon-sm') + ' Reference library</span>' +
+        '<h1 class="page-title">Search your notes</h1>' +
+        '<p class="page-sub">Your reference notes, found by what they say.</p></header>' +
+      '<div class="ns-bar"><input class="ns-q" data-ns-q="1" type="search" autocomplete="off" ' +
         'autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" ' +
         'placeholder="Search your notes" aria-label="Search your notes" value="' + esc(state.q || '') + '"></div>' +
       '<div class="ns-out" aria-live="polite">' +

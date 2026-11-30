@@ -74,11 +74,9 @@ function screenHtml(REF, kit){
   const drawn=viewed?sorted:sorted.slice(0,refShown);
   const rows=drawn.map(refCard).join('')+(viewed?'':refPager(sorted.length-drawn.length));
   return `<div class="home-wrap anim-fade">
-    <div class="hero" style="padding:26px 22px">
-      <div class="hero-badge">${icon('folder','icon-sm')} Your reference library</div>
-      <div class="hero-title" style="font-size:28px">Reference Notes</div>
-      <div class="hero-sub">Notes you write here are searched alongside the bank's commentary and handed to Apex as context — so the tutor teaches from your understanding, not just the question bank.</div>
-    </div>
+    <header class="page-head"><span class="page-eyebrow">${icon('folder','icon-sm')} Reference library</span>
+      <h1 class="page-title">Reference notes</h1>
+      <p class="page-sub">Notes here are searched alongside the bank's commentary and handed to Apex as context, so the tutor teaches from your understanding.</p></header>
     <div class="ref-new"${viewed&&!refEditing?' hidden style="display:none"':''}>
       <input id="refT" placeholder="Title — e.g. Cardiac amyloidosis: red flags">
       <input id="refG" placeholder="Tags, comma separated — amyloid, restrictive, ATTR">

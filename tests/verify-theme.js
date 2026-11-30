@@ -539,6 +539,27 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
        drift.length === 0, drift.slice(0, 3).join(' | '));
   }
 
+  head('native controls are drawn in the theme\'s scheme');
+  {
+    /* A select's box and menu are the browser's own. Until the page said which scheme it was in, they drew light in the
+       dark themes while the theme made their text white: the chapter pickers on Search and Sessions read white on white
+       (the owner's review of November 2026). What is read is the scheme the root element computes, which every control
+       inherits. */
+    const scheme = async (theme, system) => {
+      if (system) await page.emulateMedia({ colorScheme: system });
+      await page.evaluate(t => setTheme(t), theme);
+      return page.evaluate(() => getComputedStyle(document.documentElement).colorScheme || '');
+    };
+    const seen = {
+      daylight: await scheme('daylight', 'dark'), midnight: await scheme('midnight', 'light'), contrast: await scheme('contrast', 'light'),
+      autoDark: await scheme('auto', 'dark'), autoLight: await scheme('auto', 'light'),
+    };
+    await page.emulateMedia({ colorScheme: null });
+    ok('Midnight and Contrast declare a dark scheme, and so does Auto on a dark device',
+       ['midnight', 'contrast', 'autoDark'].every(k => /\bdark\b/.test(seen[k])), JSON.stringify(seen));
+    ok('and Daylight, and Auto on a light device, do not', !/\bdark\b/.test(seen.daylight) && !/\bdark\b/.test(seen.autoLight), JSON.stringify(seen));
+  }
+
   ok('no console or page errors across the run', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   await browser.close();

@@ -112,6 +112,9 @@ function screenHtml(SQ, S, CHAPTERS, CH_COLORS, kit){
   }).join('');
 
   return `<div class="home-wrap anim-fade">
+    <header class="page-head"><span class="page-eyebrow">${icon('search','icon-sm')} Question bank</span>
+      <h1 class="page-title">Search</h1>
+      <p class="page-sub">Find questions by topic, across the whole bank.</p></header>
     <div class="search-bar">
       <div class="sb-row">
         <span class="sb-icon">${icon('search')}</span>

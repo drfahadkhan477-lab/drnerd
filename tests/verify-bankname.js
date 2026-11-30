@@ -114,7 +114,7 @@ async function screens(page) {
   await onScreen(page, 'search', { marker: '.sb-hint' });
   out.search = await page.evaluate(() => document.body.innerText);
   await page.evaluate(() => { goRefs(); render(); });
-  await onScreen(page, 'refs', { marker: '.hero-sub' });
+  await onScreen(page, 'refs', { marker: '.page-sub' });
   out.refs = await page.evaluate(() => document.body.innerText);
   await page.evaluate(() => { goHome(); render(); (S.resume = {}, startQuiz)(CHAPTERS[0], 'all'); });
   await onScreen(page, 'quiz', { marker: '.opt' });

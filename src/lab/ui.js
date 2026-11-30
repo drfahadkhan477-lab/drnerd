@@ -215,7 +215,7 @@ function home() {
       `<span class="plab-count">${s.seen} of ${s.total} seen${s.due ? ` · <span class="plab-due">${s.due} due</span>` : ''}</span></button>`;
   }).join('') +
     `<button class="plab-tile" data-act="explore"><h2>Show on the heart</h2><span class="plab-muted">Where the valve is, what it loads, where on the chest to listen, and when in the cycle.</span><span class="plab-count">${Object.keys(HM.CONDITIONS).length + Object.keys(HM.TRACING_MAP).length} conditions</span></button>`;
-  root.innerHTML = `<div class="plab-head"><div><h1>Practice Lab</h1><p class="plab-muted">Heart sounds, pressure tracings and ECG strips: practise recognising what you will be shown. It remembers what you get wrong and brings it back.</p></div>` +
+  root.innerHTML = `<div class="plab-head"><header class="plab-pagehead"><span class="plab-eyebrow">Labs</span><h1 class="plab-title-h">Practice Lab</h1><p class="plab-sub">Heart sounds, pressure tracings and ECG strips: practise recognising what you will be shown. It remembers what you get wrong and brings it back.</p></header>` +
     `<button class="plab-back" data-act="leave">‹ Home</button></div>${banner()}` +
     `<div class="plab-card"><div class="plab-stats"><div class="plab-stat"><b>${sum.streak}</b><span>day streak</span></div><div class="plab-stat"><b>${sum.today}</b><span>answered today</span></div>` +
     `<div class="plab-stat"><b>${sum.accuracy == null ? '–' : Math.round(sum.accuracy * 100) + '%'}</b><span>right, all time</span></div><div class="plab-stat"><b>${sum.due}</b><span>due for review</span></div></div></div>` +

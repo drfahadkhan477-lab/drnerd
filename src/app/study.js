@@ -215,11 +215,10 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
       <button class="study-back" data-action="goHome">${icon('arrow-left','icon-sm')} Home</button>
     </div>
 
-    <div class="study-title">
-      <h2>Chapters</h2>
-      <p>${TOTAL_Q} questions across ${CHAPTERS.length} chapters, the review queue
-         scheduled by FSRS-5, and the full shuffle.</p>
-    </div>
+    <header class="page-head"><span class="page-eyebrow">${icon('book','icon-sm')} Study</span>
+      <h1 class="page-title">Chapters</h1>
+      <p class="page-sub">${TOTAL_Q} questions across ${CHAPTERS.length} chapters, the review queue
+         scheduled by FSRS-5, and the full shuffle.</p></header>
 
     <div class="story-rail">${stories}</div>
 

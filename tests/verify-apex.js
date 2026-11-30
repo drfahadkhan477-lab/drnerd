@@ -58,7 +58,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const fab = document.getElementById('aiFab');
     const aside = document.getElementById('ai');
     goRefs(); render();
-    const heroSub = document.querySelector('.hero-sub')?.textContent || '';
+    const heroSub = document.querySelector('#app .page-sub')?.textContent || '';
     goHome(); render();
     return { fabText: fab.textContent.trim(), fabAria: fab.getAttribute('aria-label'),
              asideAria: aside.getAttribute('aria-label'), heroSub };

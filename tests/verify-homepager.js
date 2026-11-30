@@ -219,7 +219,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     ['Chapters\' Back', 'goStudy()', '.study-back', 'S.screen==="home"'],
     ['the Rhythm Lab\'s Home', 'goLab()', '.sb-back[data-action="goHome"]', 'S.screen==="home"'],
     ['Search\'s Home', 'openSearch()', '.sb-back[data-action="goHome"]', 'S.screen==="home"'],
-    ['Progress\'s Home', 'goStats()', '.stats-head .sb-back', 'S.screen==="home"'],
+    ['Progress\'s Home', 'goStats()', '.sb-back[data-action="goHome"]', 'S.screen==="home"'],
     ['Sessions\' Labs', 'goSessions()', '#sessionsPage .sb-back', 'S.screen==="home"&&homePage===2', 'homePage=0'],
     ['Annotations\' Chapters', 'goAnnotations()', '.anno-wrap .sb-back', 'S.screen==="study"'],
     ['the Practice lab\'s Home', 'goPractice()', '.plab-back[data-act="leave"]', 'S.screen==="home"'],

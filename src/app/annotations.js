@@ -105,6 +105,9 @@ function screenHtml(p,rows){
   /* The pieces, under the names the body below calls them by. */
   const annoPractiseHtml=n=>practiseHtml(p,n), annoCountText=(all,shown)=>countText(p,all,shown), annoListHtml=list=>listHtml(p,list);
   return `<div class="home-wrap anim-fade anno-wrap">
+    <header class="page-head"><span class="page-eyebrow">${icon('pencil','icon-sm')} Annotations</span>
+      <h1 class="page-title">Your notes on questions</h1>
+      <p class="page-sub">What you wrote on a question with the pencil, gathered in one place.</p></header>
     <div class="search-bar">
       <div class="sb-row">
         <span class="sb-icon">${icon('pencil')}</span>
@@ -112,11 +115,11 @@ function screenHtml(p,rows){
           value="${e(ANNO.q)}" autocomplete="off" autocapitalize="off" spellcheck="false" data-action="annoInput">
       </div>
       <div class="sb-row2">
-        <button class="btn btn-next sb-quiz" id="annoPractise" type="button" data-action="practiceAnnotated"${rows.length?'':' disabled'}>${annoPractiseHtml(rows.length)}</button>
+        ${ANNO.rows.length?`<button class="btn btn-next sb-quiz" id="annoPractise" type="button" data-action="practiceAnnotated"${rows.length?'':' disabled'}>${annoPractiseHtml(rows.length)}</button>`:''}
         <button class="btn sb-back" type="button" data-action="goStudy">${icon('arrow-left','icon-sm')} Chapters</button>
       </div>
     </div>
-    <div class="section-label" id="annoCount" role="status">${e(annoCountText(ANNO.rows.length,rows.length))}</div>
+    <div class="section-label" id="annoCount" role="status"${ANNO.rows.length?'':' hidden'}>${e(annoCountText(ANNO.rows.length,rows.length))}</div>
     <div class="hits" id="annoList">${annoListHtml(rows)}</div>
   </div>`;
 }
