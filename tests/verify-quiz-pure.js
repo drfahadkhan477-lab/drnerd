@@ -351,8 +351,7 @@ head('answering and moving through a quiz (docs/ROADMAP.md, E1)');
   ok('select(): a verdict, a focus or a blip that fails stops neither the answer nor the haptic', r === 'ran' && r2 === 'ran' && w.S.answered && w.log[w.log.length - 1] === 'haptic true' && !w.log.includes('focus .reveal-header'), J(w.log.slice(-3)));
 
   /* next(), prev(), goTo() */
-  const ARRIVE = ['restore', 'render quiz %', 'quiet', 'focus .q-card', 'mark', 'saveResume'];
-  const arrived = i => ARRIVE.map(x => x.replace('%', i));
+  const arrived = i => ['restore', 'render quiz ' + i, 'quiet', 'focus .q-card', 'mark', 'saveResume'];
   w = make(); W.next(w.env);
   ok('next(): at its top, the next question drawn fresh, the live region quiet, the keyboard on the card, the moment noted, the place kept', w.S.qIdx === 1 && J(w.log) === J(['top', ...arrived(1)]), J(w.log));
   w = make({ S: { qIdx: 2, quizTotal: 3 } }); W.next(w.env);
