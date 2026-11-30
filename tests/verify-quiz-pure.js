@@ -31,8 +31,10 @@
  *   - marking the question, moved from the page too, over the real FlagSet: how sure, why missed and the flag, each
  *     painted in place; the seven names it asks of the env, and the page's four lines;
  *   - rating, moved from the page too: once per answered question, the due review credited, the card scheduled from
- *     the one it had, and on by the page's nextQ(); its ten names and the page's line. That the old bodies and these
- *     behave alike on every input was replayed when they moved, outside this suite.
+ *     the one it had, and on by the page's nextQ(); its ten names and the page's line;
+ *   - the figure zoom and the keys, moved from the page too: a figure enlarged and shrunk in place, and every branch
+ *     of the keydown listener. That the old bodies and these behave alike on every input was replayed when they
+ *     moved, outside this suite.
  */
 'use strict';
 const fs = require('fs');
@@ -512,6 +514,65 @@ head('rating the answer on screen (docs/ROADMAP.md, E1)');
   ok('the env lends those ten, each the page\'s own, asked when used, and moves on by nextQ()', count(ENV) === 1 && count('const QUIZ_RATE_ENV=') === 1, count(ENV) + ' env line(s)');
   const GONE = ['ProgressData.creditDueReview(observed.queue,q.id)', "logReview(q,grade,grade>=2,'review')", 'S.srs[q.id]=fsrsPreview(S.srs[q.id],grade,q.id)'];
   ok('and the body is no longer the page\'s; bumpStreak() still is', GONE.every(t => count(t) === 0) && count('function bumpStreak(){') === 1, GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
+}
+
+head('the figure zoom and the keys (docs/ROADMAP.md, E1)');
+{
+  /* The module's zoom() over stand-in figure cards, and its keydown listener over a stand-in document, with an env that
+     writes down which of the page's handlers it calls. Every answer is worked out here. */
+  const W = require('../src/app/quiz.js').QuizScreen;
+  const card = () => { const set = new Set(), im = { style: {} }, hint = { textContent: '' }; const c = { set, im, hint, scrolled: null,
+    classList: { toggle: (k, on) => (on ? set.add(k) : set.delete(k)) }, querySelector: q => (q === '.fig-img' ? im : q === '.fig-zoom-hint' ? hint : null), scrollIntoView: o => { c.scrolled = o; } }; return c; };
+  const cards = [card(), card(), card()];
+  const zdoc = { querySelectorAll: q => (q === '.fig-card' ? cards : []) };
+  const S1 = { zoomed: -1 };
+  W.zoom(zdoc, 1, { state: () => S1 });
+  ok('zoom(): the figure enlarged in place, the others not, and brought to the middle of the screen',
+     S1.zoomed === 1 && J(cards.map(c => c.set.has('zoomed'))) === J([false, true, false]) && cards[1].im.style.transform === 'scale(1.8) translateY(10%)' && cards[1].im.style.cursor === 'zoom-out'
+     && cards[0].im.style.transform === 'scale(1)' && cards[1].hint.textContent === 'Tap to shrink' && cards[0].hint.textContent === 'Tap to enlarge' && J(cards[1].scrolled) === J({ behavior: 'smooth', block: 'center' }), J(cards.map(c => c.im.style.transform)));
+  cards.forEach(c => { c.scrolled = null; }); W.zoom(zdoc, 1, { state: () => S1 });
+  ok('zoom() of the figure enlarged shrinks it, and nothing is scrolled', S1.zoomed === -1 && cards.every(c => !c.set.has('zoomed') && c.im.style.transform === 'scale(1)' && c.im.style.cursor === 'zoom-in') && cards.every(c => c.scrolled === null));
+  W.zoom(zdoc, 2, { state: () => S1 }); W.zoom(zdoc, 0, { state: () => S1 });
+  ok('zoom() of another figure moves the enlargement to it', S1.zoomed === 0 && J(cards.map(c => c.set.has('zoomed'))) === J([true, false, false]));
+
+  const keysOf = o => {
+    o = o || {}; const log = [], ls = [];
+    const S = Object.assign({ screen: 'quiz', answered: false, questions: [{ o: [1, 2, 3] }], qIdx: 0 }, o.S || {});
+    const doc = { addEventListener: (t, f) => ls.push([t, f]), querySelector: q => (q === '.peek-open' && o.peek ? {} : null) };
+    const env = { state: () => S, viewer: () => o.viewer || null, mockKey: ev => log.push('mockKey ' + ev.key), flag: () => log.push('flag'), next: () => log.push('next'), prev: () => log.push('prev'), select: i => log.push('select ' + i) };
+    W.installKeys(doc, env);
+    const press = (key, x) => { x = x || {}; let prevented = 0; const inside = x.inside || null;
+      const target = { tagName: x.tag || 'DIV', isContentEditable: !!x.editable, closest: sel => (inside && sel.split(',').some(p => p.trim() === inside) ? {} : null) };
+      ls[0][1](Object.assign({ key, target, ctrlKey: false, metaKey: false, altKey: false, repeat: false, preventDefault: () => prevented++ }, x.mods || {})); const out = log.slice(); log.length = 0; return [out.join(','), prevented]; };
+    return { S, ls, press };
+  };
+  let k = keysOf();
+  ok('installKeys(): one keydown listener on the document', k.ls.length === 1 && k.ls[0][0] === 'keydown', J(k.ls.map(l => l[0])));
+  ok('before answering: A to C choose, as a and b do; a letter past the options and other keys do nothing',
+     J(k.press('A')) === J(['select 0', 1]) && J(k.press('c')) === J(['select 2', 1]) && J(k.press('d')) === J(['', 0]) && J(k.press('x')) === J(['', 0]), J([k.press('A'), k.press('d')]));
+  ok('before answering: the arrows move on and back', J(k.press('ArrowRight')) === J(['next', 1]) && J(k.press('ArrowLeft')) === J(['prev', 1]) && J(k.press('Enter')) === J(['', 0]));
+  ok('F flags, once however long it is held; with Meta, Ctrl or Alt held it does not', J(k.press('f')) === J(['flag', 1]) && J(k.press('F', { mods: { repeat: true } })) === J(['', 1]) && ['metaKey', 'ctrlKey', 'altKey'].every(m => J(k.press('f', { mods: { [m]: true } })) === J(['', 0])), J(k.press('F', { mods: { repeat: true } })));
+  k = keysOf({ S: { answered: true } });
+  ok('answered: Space, Enter and the right arrow move on, the left goes back, and a letter chooses nothing',
+     J(k.press(' ')) === J(['next', 1]) && J(k.press('Enter')) === J(['next', 1]) && J(k.press('ArrowRight')) === J(['next', 1]) && J(k.press('ArrowLeft')) === J(['prev', 1]) && J(k.press('a')) === J(['', 0]), J(k.press('a')));
+  ok('answered, on a focused control: Enter and Space are the control\'s own, the arrows still move',
+     J(k.press('Enter', { inside: 'button' })) === J(['', 0]) && J(k.press(' ', { inside: '[role="button"]' })) === J(['', 0]) && J(k.press('ArrowRight', { inside: 'button' })) === J(['next', 1]), J(k.press('Enter', { inside: 'button' })));
+  k = keysOf();
+  ok('nothing from a text field, an editable, the Apex conversation or its session',
+     ['INPUT', 'TEXTAREA', 'SELECT'].every(tag => J(k.press('a', { tag })) === J(['', 0])) && J(k.press('a', { editable: true })) === J(['', 0]) && J(k.press('a', { inside: '#aiBody' })) === J(['', 0]) && J(k.press('ArrowRight', { inside: '#aiSession' })) === J(['', 0]));
+  ok('nothing while the figure viewer or a related question is open', J(keysOf({ viewer: {} }).press('a')) === J(['', 0]) && J(keysOf({ peek: true }).press('a')) === J(['', 0]));
+  ok('on the mock block, the block\'s own keys, and nothing of the quiz\'s', J(keysOf({ S: { screen: 'mock' } }).press('f')) === J(['mockKey f', 0]));
+  ok('on any other screen, nothing', J(keysOf({ S: { screen: 'study' } }).press('a')) === J(['', 0]) && J(keysOf({ S: { screen: 'study' } }).press('f')) === J(['', 0]));
+  ok('with no question on screen, a letter chooses nothing', J(keysOf({ S: { questions: [] } }).press('a')) === J(['', 0]));
+
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1;
+  ok('the page keeps toggleZoom() as one line, and installs the keys once, where its listener was', count('function toggleZoom(i){ QuizScreen.zoom(document,i,QUIZ_KEYS_ENV); }') === 1 && count('QuizScreen.installKeys(document,QUIZ_KEYS_ENV);') === 1
+     && page.indexOf('QuizScreen.installKeys(document,QUIZ_KEYS_ENV);') > page.indexOf('const QUIZ_KEYS_ENV={') && page.indexOf('QuizScreen.installKeys(document,QUIZ_KEYS_ENV);') < page.indexOf('let lastTap=0;') && count('let lastTap=0;') === 1);
+  const ENV = 'const QUIZ_KEYS_ENV={state:()=>S,viewer:()=>figPs,mockKey:ev=>mockKey(ev),flag:()=>toggleFlag(),next:()=>nextQ(),prev:()=>prevQ(),\n  select:i=>selectOpt(i)};';
+  ok('the env lends the page\'s figPs and the handlers a tap calls, by name', count(ENV) === 1, count(ENV) + ' env line(s)');
+  const GONE = ["S.zoomed = (S.zoomed===i) ? -1 : i;", "if(S.screen==='mock'){ mockKey(ev); return; }", "const idx='abcde'.indexOf(ev.key.toLowerCase());"];
+  ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -482,7 +482,9 @@ Then the question screen, in steps. First, answering and moving: `selectOpt()`, 
 (held by `verify-quiz-pure`). Then marking it: `setConfidence()`, `setMissReason()`, `toggleFlag()`
 and `paintFlag()` are `QuizScreen.confidence`, `missReason`, `flag` and `paintFlag`, handed
 `QUIZ_MARK_ENV`. Then rating: `rateReview()` is `QuizScreen.rate`, handed `QUIZ_RATE_ENV`, moving on
-by the page's `nextQ()`. Its keys and the figure zoom are still the page's.
+by the page's `nextQ()`. Then the figure zoom and the keys: `toggleZoom()` is `QuizScreen.zoom`, and the
+quiz's and the mock block's keydown listener is `QuizScreen.installKeys`, installed where the listener
+was, handed `QUIZ_KEYS_ENV`. The question screen's wiring is all in `src/app/quiz.js` now.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

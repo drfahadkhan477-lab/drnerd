@@ -90,6 +90,18 @@
                         next question, by the page's nextQ()
    env.observe(d) is observeReviewQueue(); today() todayISO(); progress() ProgressData; logReview(), preview(),
    logRated() and streak() the page's logReview(), fsrsPreview(), logRated() and bumpStreak(); next() nextQ(), by name.
+
+   THE FIGURE ZOOM AND THE KEYS (docs/ROADMAP.md, E1). They came here too, as the page wrote them; the page keeps
+   toggleZoom() as one line, and installs the keys where it always added its listener, over QUIZ_KEYS_ENV.
+     zoom(doc, i, env)        figure i enlarged in place, or shrunk if it was the one enlarged; every figure card set
+                              to match, and the enlarged one brought to the middle of the screen
+     installKeys(doc, env)    one keydown listener on doc: nothing from a text field, the Apex conversation or its
+                              session, or while the figure viewer or a related question is open; on the mock block, the
+                              block's own keys (by the page's mockKey()); on the quiz, F flags (once, however long it is
+                              held), and A to E choose before answering; afterwards Space and Enter move on, but not on
+                              a focused control, which keeps its own; the arrows move either way
+   env.viewer() is the page's figPs; mockKey(ev), flag(), next(), prev() and select(i) are the page's mockKey(),
+   toggleFlag(), nextQ(), prevQ() and selectOpt(), by name, the same handlers a tap calls.
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -367,6 +379,56 @@ function rate(grade,env){
   env.next();
 }
 
+/* The figure zoom and the keys, as the page wrote them. */
+function zoom(doc,i,env){
+  const S=env.state();
+  S.zoomed = (S.zoomed===i) ? -1 : i;
+  doc.querySelectorAll('.fig-card').forEach((fc,j)=>{
+    const on = S.zoomed===j, im=fc.querySelector('.fig-img');
+    fc.classList.toggle('zoomed',on);
+    if(im){
+      im.style.transition='transform .3s cubic-bezier(.16,1,.3,1)';
+      im.style.transform = on?'scale(1.8) translateY(10%)':'scale(1)';
+      im.style.cursor = on?'zoom-out':'zoom-in';
+    }
+    const h=fc.querySelector('.fig-zoom-hint');
+    if(h)h.textContent = on?'Tap to shrink':'Tap to enlarge';
+  });
+  if(S.zoomed===i){
+    const el=doc.querySelectorAll('.fig-card')[i];
+    if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+}
+function installKeys(doc,env){
+  doc.addEventListener('keydown',ev=>{
+    const S=env.state();
+    const t=ev.target.tagName;
+    if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||ev.target.isContentEditable)return;
+    // A focused conversation owns its reading keys, including Space and arrows.
+    if(ev.target.closest&&ev.target.closest('#aiBody'))return;
+    // So does the session at the head of Apex's panel: its arrows move the question picked (KEY_ACTIONS), not the one on screen.
+    if(ev.target.closest&&ev.target.closest('#aiSession'))return;
+    // Figure and related-question dialogs own their keys, not the quiz behind them.
+    if(env.viewer()||doc.querySelector('.peek-open'))return;
+    if(S.screen==='mock'){ env.mockKey(ev); return; }
+    if(S.screen!=='quiz')return;
+    if(!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&ev.key&&ev.key.toLowerCase()==='f'){ ev.preventDefault(); if(!ev.repeat) env.flag(); return; }   // a held key flags once
+    if(S.answered){
+      /* On a focused button, Enter and Space are that button's own (they used to move on whatever had the keyboard: Enter on Flag,
+         on Home or on Previous went to the next question). On the heading the answer moved the keyboard to, they still move on. */
+      const onControl=!!(ev.target&&ev.target.closest&&ev.target.closest('button,a[href],input,select,textarea,summary,[role="button"]'));
+      if(((ev.key===' '||ev.key==='Enter')&&!onControl)||ev.key==='ArrowRight'){ev.preventDefault();env.next();}
+      if(ev.key==='ArrowLeft'){ev.preventDefault();env.prev();}
+      return;
+    }
+    const idx='abcde'.indexOf(ev.key.toLowerCase());
+    const n=S.questions[S.qIdx]?S.questions[S.qIdx].o.length:0;
+    if(idx>-1&&idx<n){ev.preventDefault();env.select(idx);return;}
+    if(ev.key==='ArrowRight'){ev.preventDefault();env.next();}
+    if(ev.key==='ArrowLeft'){ev.preventDefault();env.prev();}
+  });
+}
+
 root.QuizScreen = { screenHtml, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figuresHtml, select, next, prev, goTo,
-  confidence, missReason, flag, paintFlag, rate };
+  confidence, missReason, flag, paintFlag, rate, zoom, installKeys };
 })(typeof window !== 'undefined' ? window : this);
