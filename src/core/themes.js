@@ -3,8 +3,8 @@
 
    A theme is a mode (which drives every existing component style) paired with
    a palette (which recolours the core tokens). 'auto' follows the system.
-   The swatch is the two colours the eye reads first: the ground, and the
-   accent laid over it.
+   The preview swatch is defined in app/css/tokens.css. The bar color is
+   used for the browser theme-color meta tag.
 
      LIST, byId               every theme, in the order the menu shows them, and by id
      def(saved)               the theme a saved choice is: its id; an old name (OLD), the theme it now is; anything
@@ -28,10 +28,10 @@
    high-contrast one, the floor the roadmap set. Every palette multiplied the contrast and floor checks; the app keeps
    no record of which themes are used, so the floor is what is kept. */
 const LIST=[
-  {id:'auto',     name:'Auto',      group:'light', mode:'auto',  palette:null,        bg:'#EFF3F8',ac:'#0284C7',bar:'#0A1628'},
-  {id:'daylight', name:'Daylight',  group:'light', mode:'light', palette:null,        bg:'#EFF3F8',ac:'#0284C7',bar:'#0F1E3D'},
-  {id:'midnight', name:'Midnight',  group:'dark',  mode:'dark',  palette:null,        bg:'#0A1628',ac:'#0EA5E9',bar:'#0A1628'},
-  {id:'contrast', name:'Contrast',  group:'dark',  mode:'dark',  palette:'contrast',  bg:'#060606',ac:'#38BDF8',bar:'#060606'},
+  {id:'auto',     name:'Auto',      group:'light', mode:'auto',  palette:null,        bar:'#0A1628'},
+  {id:'daylight', name:'Daylight',  group:'light', mode:'light', palette:null,        bar:'#0F1E3D'},
+  {id:'midnight', name:'Midnight',  group:'dark',  mode:'dark',  palette:null,        bar:'#0A1628'},
+  {id:'contrast', name:'Contrast',  group:'dark',  mode:'dark',  palette:'contrast',  bar:'#060606'},
 ];
 const byId=Object.fromEntries(LIST.map(t=>[t.id,t]));
 /* Only the table's own themes: a saved "constructor" or "__proto__" (a restored backup's theme is any string) found

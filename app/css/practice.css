@@ -5,23 +5,13 @@
    only the ECG paper, the two sides of the heart and the ink on an accent button are its own. */
 .plab{
   --plab-bg:var(--bg);--plab-card:var(--card);--plab-ink:var(--text);--plab-muted:var(--muted);--plab-line:var(--border);
-  --plab-accent:var(--accent);--plab-accent-ink:#fff;
+  --plab-accent:var(--accent);
   --plab-fill:var(--teal-ink);   /* an accent button's fill, the accent's text ink: white on Daylight's accent read 4.1:1 */
   --plab-good:var(--green-ink);--plab-good-bg:var(--green-bg);--plab-bad:var(--red-ink);--plab-bad-bg:var(--red-bg);
   --plab-warn:var(--amber-ink);--plab-warn-bg:var(--amber-bg);
-  --plab-trace:var(--text);--plab-grid:#f0d9d9;--plab-grid-major:#e6b9b9;--plab-right:#cfe0f5;--plab-left:#f6d6d0;
+  --plab-trace:var(--text);
   --plab-radius:14px;--plab-gap:14px;--plab-font:var(--font-sans);
   color:var(--plab-ink);font-family:var(--plab-font);padding-bottom:28px;
-}
-/* A dark theme chosen, or Auto on a device set to dark. On the pale accents of the dark palettes (Nocturne's violet,
-   Monitor's mint) white type would not read, so an accent button's ink is near-black there. */
-html[data-theme="dark"] .plab{
-  --plab-accent-ink:#0b1220;--plab-grid:#3b2a2c;--plab-grid-major:#5a3a3d;--plab-right:#26405e;--plab-left:#5a2c28;
-}
-@media (prefers-color-scheme:dark){
-  html:not([data-theme]) .plab{
-    --plab-accent-ink:#0b1220;--plab-grid:#3b2a2c;--plab-grid-major:#5a3a3d;--plab-right:#26405e;--plab-left:#5a2c28;
-  }
 }
 .plab h1{font-size:1.7rem;margin:0 0 4px;letter-spacing:-0.01em;line-height:1.2}
 .plab h2{font-size:1.15rem;margin:0 0 6px}

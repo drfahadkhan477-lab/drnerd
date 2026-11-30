@@ -628,14 +628,7 @@ html[data-palette="contrast"] .ref-card{background:var(--card);border-color:var(
    A grey stack of sentences of one weight read as a paragraph to wade through. Each step now wears the relationship
    Pearl.lesson names for it (the core idea, a detail, a contrast, a caveat, why it matters, a condition), as a label in
    words and in a colour of its own, so the shape of the argument is seen before it is read. Teal, amber, red and green
-   are the theme's own inks and tints, which every theme defines; violet and pink are this card's, with dark values under
-   the selectors the theme's own dark tokens use (tablet.css, base.css). No color-mix: every value here is a token. */
-.pearl-card{--pk-violet:#6D28D9;--pk-violet-bg:#F5F3FF;--pk-violet-b:#DDD6FE;
-  --pk-pink:#A21CAF;--pk-pink-bg:#FDF4FF;--pk-pink-b:#F5D0FE;--pk-on:#fff}
-html[data-theme="dark"] .pearl-card{--pk-violet:#C4B5FD;--pk-violet-bg:#1E1535;--pk-violet-b:#4C3A8A;
-  --pk-pink:#F0ABFC;--pk-pink-bg:#2A0F2E;--pk-pink-b:#6B2A72;--pk-on:#0B1220}
-@media(prefers-color-scheme:dark){html:not([data-theme="light"]) .pearl-card{--pk-violet:#C4B5FD;--pk-violet-bg:#1E1535;
-  --pk-violet-b:#4C3A8A;--pk-pink:#F0ABFC;--pk-pink-bg:#2A0F2E;--pk-pink-b:#6B2A72;--pk-on:#0B1220}}
+   use the active theme. The card's violet and pink accents are declared in tokens.css. */
 .pearl-rule{flex-basis:4px;background:linear-gradient(180deg,var(--teal-ink),var(--pk-violet) 45%,var(--pk-pink) 75%,var(--amber-ink))}
 .pearl-head{gap:8px;margin-bottom:12px}
 .pearl-tag{padding:5px 11px 5px 9px;border-radius:999px;color:var(--pk-on);font-size:var(--t-tiny);letter-spacing:.1em;

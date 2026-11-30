@@ -104,13 +104,13 @@ E4|partial|Measure and control CI cost|Recent runner-time and retry analysis is 
 E5|partial|iPad battery and frame budget|Frame diagnostics and offscreen draw fixes shipped. Collect battery readings on device before choosing a budget.|#448
 E6|deferred|Multi-device sync|Proceed only if real study spans multiple devices.|S9
 E7|done|Encrypted backup and restore|Passphrase encryption, atomic restore and cryptography review shipped.|#411 #437
-D1|done|Design tokens and visual consistency|Shared tokens live in one stylesheet. Quiet Atlas stays the Home desk, and inner screens share its design tokens with a denser study layout.|#466 #485 #486 #488 #489 #491
+D1|done|Design tokens and visual consistency|Shared colors and theme previews live in the token stylesheet. New hex colors outside the palette stylesheets are checked. Quiet Atlas stays on Home with shared tokens across study screens.|#466 #485 #486 #488 #489 #491 #514
 D2|done|Measure text contrast|Pixel sampling and coverage for moving or translucent regions shipped.|#408 #453
 D3|done|Figure layout on iPad|Wide quiz layouts support a usable figure column.
 D4|done|Home focal point|Keep the live heart and remove empty first-run study figures.|#460
 D5|done|Floating-control clearance|Clearance at rest is the accepted rule. The tablet keeps the floating Apex control.
 D6|done|Four supported themes|Auto, Daylight, Midnight and Contrast remain, with legacy selections migrated.|#459
-A1|partial|Apex provider routing|Gemini and Claude adapters and shared outcomes shipped. Live hosted Claude validation remains.|#493 #494
+A1|partial|Apex provider routing|Gemini and Claude adapters and shared outcomes shipped. Hosted Claude validation needs a configured Anthropic secret and a current Pages deployment.|#493 #494
 A2|partial|Measure prompt-cache usage|Claude breakpoint, paired coverage and offline reporting shipped. Capture live provider counters before claiming savings.|#495 #496 #504 #506
 A3|partial|Evaluate Apex answers|Synthetic capture, scoring and runner checkpoints shipped. Run the approved live sample and score claims against the rubric.|#497 #499 #500 #501 #502 #505 #509
 A4|deferred|Check citations in the app|Proceed if A3 finds unsupported claims often enough to justify the extra pass.|A3

@@ -68,7 +68,16 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     light: THEMES.filter(t => t.group === 'light').map(t => t.id),
     dark: THEMES.filter(t => t.group === 'dark').map(t => t.id),
     modes: THEMES.map(t => t.mode),
-    everyHasSwatch: THEMES.every(t => /^#/.test(t.bg) && /^#/.test(t.ac)),
+    everyHasSwatch: THEMES.every(t => {
+      const host = document.createElement('div');
+      host.hidden = true;
+      host.innerHTML = themeOptHtml(t);
+      document.body.appendChild(host);
+      const swatch = host.querySelector('.theme-sw');
+      const hasGradient = swatch && getComputedStyle(swatch).backgroundImage.startsWith('linear-gradient(');
+      host.remove();
+      return hasGradient;
+    }),
   }));
   /* Four since D6 (src/core/themes.js): Auto, Daylight, Midnight and Contrast. */
   ok('there are four themes', presets.n === 4, String(presets.n));
@@ -500,36 +509,29 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
   head('a swatch is a promise about the palette');
   {
-    /* The swatches are hard-coded hex in THEMES, and the palettes they
-       claim to preview live in CSS. Nothing held them together, so a palette
-       could be retuned and its swatch would go on showing the old colour —
-       silently, because a swatch has nothing to be wrong against. */
-    const drift = await page.evaluate(async () => {
+    /* Read the same swatches the Settings menu renders, and compare with
+       a gradient of that theme's computed palette. Auto previews Daylight.
+       Midnight previews the lighter accent, as its swatch always has. */
+    const drift = await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.hidden = true;
+      host.innerHTML = THEMES.map(themeOptHtml).join('');
+      const reference = document.createElement('span');
+      host.appendChild(reference);
+      document.body.appendChild(host);
       const out = [];
-      const near = (a, b) => {
-        const hex = h => { h = String(h).replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
-        const rgb = c => {
-          const m = String(c).match(/-?[\d.]+/g);
-          return m ? m.slice(0, 3).map(Number) : null;
-        };
-        const x = /^#/.test(a) ? hex(a) : rgb(a), y = /^#/.test(b) ? hex(b) : rgb(b);
-        if (!x || !y) return false;
-        /* Generous: a swatch is a preview, not a colour match. This catches a
-           palette that moved, not one that was nudged. */
-        return Math.max(...[0, 1, 2].map(i => Math.abs(x[i] - y[i]))) <= 40;
-      };
       for (const t of THEMES) {
-        if (t.id === 'auto') continue;            // auto has no palette of its own
-        setTheme(t.id);
-        await new Promise(r => requestAnimationFrame(r));
+        setTheme(t.id === 'auto' ? 'daylight' : t.id);
         const cs = getComputedStyle(document.documentElement);
         const bg = cs.getPropertyValue('--bg').trim();
-        /* --teal is the accent token. The name is historical — it was the one
-           accent before there were palettes — and every palette overrides it. */
-        const ac = cs.getPropertyValue('--teal').trim();
-        if (!near(t.bg, bg)) out.push(`${t.id} bg ${t.bg} vs ${bg}`);
-        if (!near(t.ac, ac)) out.push(`${t.id} accent ${t.ac} vs ${ac}`);
+        const ac = cs.getPropertyValue(t.id === 'midnight' ? '--accent-2' : '--teal').trim();
+        reference.style.backgroundImage = `linear-gradient(135deg,${bg} 0 55%,${ac} 55% 100%)`;
+        const expected = getComputedStyle(reference).backgroundImage;
+        const swatch = host.querySelector(`[data-theme-id="${t.id}"] .theme-sw`);
+        const actual = swatch ? getComputedStyle(swatch).backgroundImage : 'missing';
+        if (!bg || !ac || expected === 'none' || actual !== expected) out.push(`${t.id}: ${actual} vs ${expected}`);
       }
+      host.remove();
       setTheme('auto');
       return out;
     });

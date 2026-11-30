@@ -156,6 +156,29 @@ const anonPost = (path, b) => new Request('https://systole.pages.dev' + path,
     ok('Claude system blocks, including the cache breakpoint, reach the provider intact', JSON.stringify(sent.system) === JSON.stringify(system));
   }
 
+  head('provider requests run on Workers and refuse redirects');
+  {
+    const env = { ...ENV, ANTHROPIC_API_KEY: 'fixture-server', APEX_RPM: '0' };
+    const requests = [
+      req('/api/apex/claude/models'),
+      req('/api/apex/gemini/models'),
+      post('/api/apex/claude/stream?model=claude-sonnet-synthetic',
+        JSON.stringify({messages: [{role: 'user', content: 'Fixture'}], max_tokens: 50})),
+      post('/api/apex/gemini/generate?model=gemini-3-flash-preview'),
+    ];
+    for (const request of requests) {
+      const fetchImpl = stub(new Response(null, {
+        status: 302, headers: {location: 'https://redirect.example/'},
+      }));
+      const response = await handleApex(request, env, fetchImpl);
+      const error = await response.json().catch(() => null);
+      ok(new URL(request.url).pathname + ' rejects upstream redirects without forwarding them',
+        fetchImpl.calls.length === 1 && fetchImpl.calls[0].opts.redirect === 'manual' &&
+        response.status === 502 && !response.headers.has('location') &&
+        error?.error?.message === 'The provider returned an unexpected redirect.');
+    }
+  }
+
   head('the site still works — the line that matters most');
   /* In advanced mode the Worker owns EVERY request to the project. Forgetting
      the ASSETS passthrough does not break the API, it 404s the whole app. */
