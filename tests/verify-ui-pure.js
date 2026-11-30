@@ -120,7 +120,7 @@ const KNOWN_DIALOGS = [
   ['src/app/memory.js', 'confirm', 'Delete this memory? Apex will stop knowing it.'],
   ['src/app/memory.js', 'confirm', 'Forget everything Apex knows about you? This cannot be undone.'],
   ['app/systole.html', 'confirm', 'Clear all ink and notes on this question?'],
-  ['app/systole.html', 'confirm', 'Delete this reference note?'],
+  ['src/app/refs.js', 'confirm', 'Delete this reference note?'],
   ['app/systole.html', 'confirm', 'Reset all scores, the missed-question list, and your spaced-repetition schedule?'],
   ['src/lab/ui.js', 'confirm', 'Forget everything the Practice Lab has recorded about you?'],
 ];
@@ -132,7 +132,7 @@ const KNOWN_DIALOGS = [
    what this rule allows a confirm() for. The same move found four alert()s and
    two nameless close buttons; those were fixed in the app, not listed here.
    The two Memory dialogs moved with the Memory screen's wiring into src/app/memory.js (docs/ROADMAP.md, E1),
-   asking as they did; their entries name that file now.
+   asking as they did; their entries name that file now. So did the reference note's Delete, into src/app/refs.js.
    SIX, NOT FIVE, for the same reason as five. The scan skipped a call written after a dot, so
    window.confirm(...) in the Practice Lab's reset was never seen; it is destructive and cannot be undone, so it
    is listed. And it read only a message that is one quoted string, so an alert() with a ?: message, the empty

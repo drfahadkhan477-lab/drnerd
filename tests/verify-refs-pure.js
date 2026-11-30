@@ -19,7 +19,12 @@
  *   - the page's one line: what it hands over, the actions the markup names with no inline handler, each in
  *     the page's ACTIONS table over the page's function, refCard() kept for refMore(), and that line over the
  *     page's own refCard() and the real Markdown draws a library made here, its buttons tapped through the
- *     real src/core/actions.js.
+ *     real src/core/actions.js;
+ *   - the wiring that moved from the page (docs/ROADMAP.md, E1), over an env that writes down what it is asked
+ *     and stand-in elements: the next page and the pager's watch, Save, Edit, Cancel, Delete (which asks),
+ *     Export and the way in; the seventeen names it asks of the env; REFS_STATE over the page's own four
+ *     variables; and the page's eight one-line names. That the old bodies and these behave alike on every input
+ *     was replayed when they moved, outside this suite; verify-reflist pages the library in a browser.
  */
 'use strict';
 const fs = require('fs');
@@ -131,10 +136,13 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('the module is written into the page once, above that line', count(SLOT) === 1 && page.indexOf(LINE) > page.indexOf(SLOT));
   const handed = String(g1(page, /RefsScreen\.screenHtml\(REF,\{([^}]*)\}\); \}/));
   ok('the kit is the seven names the module was seen to ask for, each the page\'s own under its own name', KIT_READS.size === 7 && handed.split(',').sort().join(' ') === [...KIT_READS].sort().join(' '), handed);
-  ok('refPager() is no longer the page\'s; refCard() is, and refMore() still adds a page of cards with it',
-     count('function refPager(') === 0 && !/[^.\w$]refPager\(/.test(page) && count('function refCard(r){') === 1 && count("pager.insertAdjacentHTML('beforebegin',next.map(refCard).join(''));") === 1);
-  const looks = [...page.matchAll(/getElementById\('(refPag[^']*)'\)/g)].map(m => m[1]);
-  ok('the page finds the pager by the id the module gives it, wherever it looks', looks.length >= 1 && looks.every(id => id === 'refPager') && M.pagerHtml(24, 2).includes('id="refPager"'), looks.join(' '));
+  /* What the controls do moved into the module (the last part); the look-ups are its own, over the document it is handed. */
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'refs.js'), 'utf8'));
+  const inMod = text => MOD.split(text).length - 1;
+  ok('refPager() is no longer the page\'s; refCard() is, and the module\'s more() adds a page of cards with the page\'s refCard()',
+     count('function refPager(') === 0 && !/[^.\w$]refPager\(/.test(page) && count('function refCard(r){') === 1 && inMod("pager.insertAdjacentHTML('beforebegin',next.map(r=>env.card(r)).join(''));") === 1 && count('card:r=>refCard(r)') === 1);
+  const looks = [...MOD.matchAll(/getElementById\('(refPag[^']*)'\)/g)].map(m => m[1]);
+  ok('the module finds the pager by the id it gives it, wherever it looks, and the page no longer looks', looks.length === 2 && looks.every(id => id === 'refPager') && !/getElementById\('refPag/.test(page) && M.pagerHtml(24, 2).includes('id="refPager"'), looks.join(' '));
   const WORDS = ['Your reference library', 'No notes yet', 'Source note', 'Show all notes', ' more in your library</span>'];
   ok('and the screen\'s own words are no longer in the page', WORDS.every(t => count(t) === 0), WORDS.map(t => count(t)).join(' '));
   const all = draw(notes(5)) + draw(notes(5), { refViewed: () => notes(5)[0] }) + draw(notes(2), { refEditing: 'r0' });
@@ -148,7 +156,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('each is in the page\'s ACTIONS table once, calling the page\'s function of that name with nothing, as the handler did, and in neither of the others; each function is declared once, and the listener is installed',
      actions.length === 7 && actions.every(n => tableOf('ACTIONS').split(entry(n)).length === 2 && keyed('ACTIONS', n) === 1 && keyed('INPUT_ACTIONS', n) === 0 && keyed('CHANGE_ACTIONS', n) === 0 && count('function ' + n + '(') === 1) && count('Actions.install(document,ACTIONS);') === 1,
      actions.map(n => n + ':' + keyed('ACTIONS', n) + (tableOf('ACTIONS').split(entry(n)).length === 2 ? '' : ' (not as written)') + '/' + count('function ' + n + '(')).join(' '));
-  ok('the three fields the page reads on saving are drawn, by their ids', ['refT', 'refG', 'refB'].every(id => count("getElementById('" + id + "')") >= 1 && times(all, 'id="' + id + '"') === 3), ['refT', 'refG', 'refB'].map(id => count("getElementById('" + id + "')")).join(' '));
+  ok('the three fields the module reads on saving, and fills on editing, are drawn, by their ids', ['refT', 'refG', 'refB'].every(id => inMod("doc.getElementById('" + id + "')") === 2 && count("getElementById('" + id + "')") === 0 && times(all, 'id="' + id + '"') === 3), ['refT', 'refG', 'refB'].map(id => inMod("doc.getElementById('" + id + "')") + '/' + count("getElementById('" + id + "')")).join(' '));
 
   /* The page's own line, its own refCard(), refsNewestFirst(), refViewed() and helpers, the real Markdown, and this
      module, in a context that has nothing else. */
@@ -201,6 +209,152 @@ head('the page hands the module what it has, and keeps what the markup names');
      cardTaps(edited).length === 48 && cardTaps(edited)[0] === 'refEdit ["n29"]' && J(tapsEdited) === J(['refSave', 'refCancel', 'refImportText', 'refExport', 'goHome', ...cardTaps(edited), 'refMore']), J(tapsEdited).slice(0, 220));
   ok('and with one note looked at: the hidden form\'s, then Back to study and Show all notes, with nothing, so the whole library is shown, then that note\'s Edit and Delete',
      J(tapsLooked) === J(['refSave', 'refImportText', 'refExport', 'goHome', 'goHome', 'goRefs', 'refEdit ["n3"]', 'refRemove ["n3"]']), J(tapsLooked));
+}
+
+head('the wiring: the pager, the form, Delete, Export and the way in (docs/ROADMAP.md, E1)');
+{
+  /* The module's eight over an env that writes down what it is asked, in order, a state object like REFS_STATE, and
+     stand-in elements that say what they were told. Every answer is worked out here. */
+  const W = require('../src/app/refs.js').RefsScreen;
+  const N = k => ({ id: 'n' + k, title: 'T' + k, tags: 'g' + k, body: 'b' + k, ts: k });
+  const make = o => {
+    o = o || {}; const log = [];
+    const st = Object.assign({ editing: null, viewing: null, shown: 2, watch: null }, o.st || {});
+    const notes = o.notes || [N(0), N(1), N(2), N(3), N(4)];
+    const env = { state: () => st, notes: () => notes, page: () => 2, card: r => 'C' + r.id, newest: () => notes.slice().reverse(), viewed: () => o.viewed || null,
+      add: (t, b, g) => log.push('add ' + J([t, b, g])), update: (id, pt) => log.push('update ' + id + ' ' + J(pt)), del: id => log.push('del ' + id), more: () => log.push('more'),
+      observer: () => o.Observer, style: el => { log.push('style ' + (el && el.id)); return { overflowY: o.overflow || 'visible' }; },
+      screen: () => o.screen || 'refs', show: x => log.push('show ' + x), render: () => log.push('render'), top: () => log.push('top'), toast: m => log.push('toast ' + m) };
+    return { st, env, log };
+  };
+  const watcher = said => ({ disconnect: () => said.push('disconnect'), unobserve: el => said.push('unobserve ' + el.id), observe: el => said.push('observe ' + el.id) });
+  const pagerEl = said => { const btn = { textContent: '' }, span = { textContent: '' };
+    return { id: 'refPager', btn, span, insertAdjacentHTML: (where, h) => said.push('insert ' + where + ' ' + h), remove: () => said.push('remove pager'), querySelector: q => (q === 'button' ? btn : q === 'span' ? span : null) }; };
+  const docWith = els => ({ getElementById: id => (id in els ? els[id] : null) });
+
+  /* more() */
+  let said = [], w = make({ st: { watch: watcher(said) } }), pg = pagerEl(said);
+  W.more(docWith({ refPager: pg }), w.env);
+  ok('more(): the next page of cards, newest first, added before the pager in place, and counted', J(said.slice(0, 1)) === J(['insert beforebegin Cn2Cn1']) && w.st.shown === 4, J(said) + ' · ' + w.st.shown);
+  ok('more(): the pager says what is left, and its watch is asked again where the row is now', pg.btn.textContent === 'Show 1 more' && pg.span.textContent === '1 more in your library' && J(said.slice(1)) === J(['unobserve refPager', 'observe refPager']), pg.btn.textContent + ' · ' + pg.span.textContent);
+  said = []; w = make({ st: { shown: 2 }, notes: [N(0), N(1), N(2), N(3), N(4), N(5), N(6)] }); pg = pagerEl(said);
+  W.more(docWith({ refPager: pg }), w.env);
+  ok('more() with more than a page left: the button offers one page, and the line says all that is left', pg.btn.textContent === 'Show 2 more' && pg.span.textContent === '3 more in your library', pg.btn.textContent + ' · ' + pg.span.textContent);
+  said = []; w = make({ st: { shown: 4, watch: watcher(said) } }); pg = pagerEl(said);
+  W.more(docWith({ refPager: pg }), w.env);
+  ok('more(), the last page: the cards added, the pager gone, its watch let go', J(said) === J(['insert beforebegin Cn0', 'remove pager', 'disconnect']) && w.st.shown === 5 && w.st.watch === null, J(said));
+  said = []; w = make({ st: { shown: 5 } }); pg = pagerEl(said);
+  W.more(docWith({ refPager: pg }), w.env);
+  ok('more() with nothing left and no watch: no card, the pager gone, nothing thrown', J(said) === J(['remove pager']) && w.st.shown === 5, J(said));
+  const still = o => { const sd = []; const x = make(Object.assign({ st: { watch: watcher(sd) } }, o)); W.more(docWith(o.noPager ? {} : { refPager: pagerEl(sd) }), x.env); return sd.length === 0 && x.st.shown === 2; };
+  ok('more() does nothing with no pager, off the library, or with one note looked at', still({ noPager: true }) && still({ screen: 'home' }) && still({ viewed: N(1) }));
+
+  /* mountPager() */
+  const made = [];
+  function Obs(cb, opts) { this.cb = cb; this.opts = opts; this.said = []; made.push(this); }
+  Obs.prototype.observe = function (el) { this.said.push('observe ' + el.id); }; Obs.prototype.disconnect = function () { this.said.push('disconnect'); };
+  said = []; w = make({ Observer: Obs, overflow: 'auto', st: { watch: watcher(said) } }); const app = { id: 'app' };
+  W.mountPager(docWith({ refPager: { id: 'refPager' }, app }), w.env);
+  const ob = made[0] || {};
+  ok('mountPager(): the old watch let go, and the pager watched, 900 px ahead, in the app\'s own scroller when it scrolls', J(said) === J(['disconnect']) && w.st.watch === ob && ob.opts && ob.opts.root === app && ob.opts.rootMargin === '0px 0px 900px 0px' && J(ob.said) === J(['observe refPager']), J([said, ob.opts && ob.opts.rootMargin, ob.said]));
+  ob.cb([{ isIntersecting: false }]); const quiet = w.log.filter(x => x === 'more').length; ob.cb([{ isIntersecting: false }, { isIntersecting: true }]);
+  ok('mountPager(): the next page asked for as the row comes within reach, and not before', quiet === 0 && w.log.filter(x => x === 'more').length === 1, quiet + ' then ' + w.log.filter(x => x === 'more').length);
+  made.length = 0; w = make({ Observer: Obs, overflow: 'visible' }); W.mountPager(docWith({ refPager: { id: 'refPager' }, app }), w.env);
+  ok('mountPager(): in the page\'s own scroll when the app does not scroll', made.length === 1 && made[0].opts.root === null, made.length && String(made[0].opts.root));
+  made.length = 0; said = []; w = make({ Observer: undefined, st: { watch: watcher(said) } }); W.mountPager(docWith({ refPager: { id: 'refPager' }, app }), w.env);
+  const noObs = w.st.watch === null && made.length === 0 && J(said) === J(['disconnect']);
+  w = make({ Observer: Obs }); W.mountPager(docWith({ app }), w.env);
+  ok('mountPager(): with no observer in the browser, or no pager, the old watch let go and nothing watched', noObs && w.st.watch === null && made.length === 0, J(said));
+
+  /* save(), edit(), cancel() */
+  const field = v => ({ value: v });
+  const form = (t, g, b) => docWith({ refT: field(t), refG: field(g), refB: field(b) });
+  w = make({ st: { editing: 'n1', viewing: 'n1' } }); W.save(form('  T  ', ' tag ', '  '), w.env);
+  ok('save() with no body: says so, and saves, closes and draws nothing', J(w.log) === J(['toast Write something in the note body first.']) && w.st.editing === 'n1' && w.st.viewing === 'n1', J(w.log));
+  w = make({ st: { editing: 'n1', viewing: 'n1' } }); W.save(form(' New T ', ' g ', ' body '), w.env);
+  ok('save() of a note being edited: that note updated with the fields trimmed, the form closed, the library shown, and said so',
+     J(w.log) === J(['update n1 {"title":"New T","tags":"g","body":"body"}', 'render', 'toast Saved — this note is now searchable.']) && w.st.editing === null && w.st.viewing === null, J(w.log));
+  w = make({ st: { editing: 'gone' } }); W.save(form('t', 'g', 'b'), w.env);
+  ok('save() of a note deleted while it was edited: what was typed kept as a new note', J(w.log.slice(0, 1)) === J(['add ["t","b","g"]']) && w.st.editing === null, J(w.log));
+  w = make(); W.save(form('t', '', 'b'), w.env);
+  ok('save() with nothing being edited: a new note, title, body and tags in that order', J(w.log) === J(['add ["t","b",""]', 'render', 'toast Saved — this note is now searchable.']), J(w.log));
+  const fT = field('x'), fG = field('x'), fB = field('x'); let atRender = null;
+  w = make({ notes: [N(0), { id: 'bare', ts: 9 }] }); w.env.render = () => { w.log.push('render'); atRender = fT.value; };
+  W.edit(docWith({ refT: fT, refG: fG, refB: fB }), 'n0', w.env);
+  ok('edit(): the form opened for that note, drawn, then filled with its title, tags and body, and the page put at its top',
+     w.st.editing === 'n0' && J(w.log) === J(['render', 'top']) && atRender === 'x' && fT.value === 'T0' && fG.value === 'g0' && fB.value === 'b0', J([w.log, fT.value, fG.value, fB.value]));
+  W.edit(docWith({ refT: fT, refG: fG, refB: fB }), 'bare', w.env);
+  ok('edit() of a note with no title, tags or body fills the form with nothing for each', fT.value === '' && fG.value === '' && fB.value === '', J([fT.value, fG.value, fB.value]));
+  w = make(); W.edit(docWith({}), 'nope', w.env);
+  ok('edit() of a note that is not there does nothing', w.log.length === 0 && w.st.editing === null, J(w.log));
+  w = make({ st: { editing: 'n2' } }); W.cancel(w.env);
+  ok('cancel(): the form closed and drawn again', w.st.editing === null && J(w.log) === J(['render']), J(w.log));
+
+  /* remove(), which asks with the page's confirm(), stood in for here */
+  const realConfirm = global.confirm;
+  const asking = (answer, f) => { const asked = []; global.confirm = m => { asked.push(m); return answer; }; try { f(); } finally { global.confirm = realConfirm; } return asked; };
+  w = make({ st: { editing: 'n3' } }); let asked = asking(true, () => W.remove('n3', w.env));
+  ok('remove(): asks, then deletes that note, closes its form if it was open, and draws again', J(asked) === J(['Delete this reference note?']) && J(w.log) === J(['del n3', 'render']) && w.st.editing === null, J([asked, w.log]));
+  w = make({ st: { editing: 'n1' } }); asking(true, () => W.remove('n3', w.env));
+  ok('remove() of another note leaves the form being edited open', w.st.editing === 'n1' && J(w.log) === J(['del n3', 'render']), J(w.log));
+  w = make({ st: { editing: 'n3' } }); asked = asking(false, () => W.remove('n3', w.env));
+  ok('remove() told no deletes, closes and draws nothing', asked.length === 1 && w.log.length === 0 && w.st.editing === 'n3', J(w.log));
+
+  /* exportNotes(), over a Blob, URL and timer stood in for */
+  const real = { Blob: global.Blob, URL: global.URL, setTimeout: global.setTimeout }, out = [];
+  global.Blob = function (parts, opts) { this.text = parts.join(''); this.type = opts.type; out.push('blob ' + this.type); };
+  global.URL = { createObjectURL: b => { out.push('url of ' + b.text.length + ' chars'); return 'blob:1'; }, revokeObjectURL: u => out.push('revoke ' + u) };
+  const timers = []; global.setTimeout = (f, ms) => { timers.push([f, ms]); return 1; };
+  let link = null;
+  try { w = make({ notes: [N(0)] }); W.exportNotes({ createElement: tag => (link = { tag, click: () => out.push('click ' + link.download + ' ' + link.href) }) }, w.env); timers.forEach(t => t[0]()); }
+  finally { global.Blob = real.Blob; global.URL = real.URL; global.setTimeout = real.setTimeout; }
+  const want = JSON.stringify([N(0)], null, 1);
+  ok('exportNotes(): every note as JSON, a link that downloads it by its file name, clicked, and its address let go four seconds on',
+     link && link.tag === 'a' && J(out) === J(['blob application/json', 'url of ' + want.length + ' chars', 'click accsap12-reference-notes.json blob:1', 'revoke blob:1']) && J(timers.map(t => t[1])) === J([4000]), J(out));
+
+  /* go() */
+  w = make({ st: { editing: 'n1', viewing: 'n2', shown: 9 } }); W.go('n4', w.env);
+  ok('go() with a note\'s id: that note on its own, no form open, the pager from its first page, drawn and at its top', w.st.viewing === 'n4' && w.st.editing === null && w.st.shown === 2 && J(w.log) === J(['show refs', 'render', 'top']), J(w.log));
+  w = make({ st: { viewing: 'n2' } }); W.go(undefined, w.env); const a1 = w.st.viewing; W.go({ type: 'click' }, w.env);
+  ok('go() with no id, or with what is not one: the whole library', a1 === null && w.st.viewing === null, J([a1, w.st.viewing]));
+
+  /* What the eight ask of the env. */
+  const names = new Set(); made.length = 0;
+  const sp = make({ Observer: Obs, st: { watch: watcher([]) } }), spy = new Proxy(sp.env, { get: (t, k) => { names.add(String(k)); return t[k]; } });
+  const rb = { Blob: global.Blob, URL: global.URL, setTimeout: global.setTimeout };
+  global.Blob = function () {}; global.URL = { createObjectURL: () => 'u', revokeObjectURL() {} }; global.setTimeout = () => 1; global.confirm = () => true;
+  try {
+    W.more(docWith({ refPager: pagerEl([]) }), spy); W.mountPager(docWith({ refPager: { id: 'refPager' }, app }), spy); made[0].cb([{ isIntersecting: true }]);
+    W.save(form('t', 'g', 'b'), spy); sp.st.editing = 'n0'; W.save(form('t', 'g', 'b'), spy); W.save(form('t', 'g', ''), spy);
+    W.edit(docWith({ refT: field(''), refG: field(''), refB: field('') }), 'n1', spy); W.cancel(spy); W.remove('n1', spy);
+    W.exportNotes({ createElement: () => ({ click() {} }) }, spy); W.go('n1', spy);
+  } finally { global.Blob = rb.Blob; global.URL = rb.URL; global.setTimeout = rb.setTimeout; global.confirm = realConfirm; }
+  const NAMES = ['add', 'card', 'del', 'more', 'newest', 'notes', 'observer', 'page', 'render', 'screen', 'show', 'state', 'style', 'toast', 'top', 'update', 'viewed'];
+  ok('the eight ask the env for those seventeen names and no other', J([...names].sort()) === J(NAMES), J([...names].sort()));
+
+  /* The page: eight one-line names over one env, its state lent through REFS_STATE, the bodies gone. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1, SLOT = '@@SLOT[src:src/app/refs.js]@@';
+  const LINES = ['function refMore(){ RefsScreen.more(document,REFS_ENV); }', 'function mountRefPager(){ RefsScreen.mountPager(document,REFS_ENV); }', 'function refSave(){ RefsScreen.save(document,REFS_ENV); }',
+    'function refEdit(id){ RefsScreen.edit(document,id,REFS_ENV); }', 'function refCancel(){ RefsScreen.cancel(REFS_ENV); }', 'function refRemove(id){ RefsScreen.remove(id,REFS_ENV); }',
+    'function refExport(){ RefsScreen.exportNotes(document,REFS_ENV); }', 'function goRefs(id){ RefsScreen.go(id,REFS_ENV); }'];
+  ok('the page keeps the eight names, each one line that hands the module the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)), LINES.map(l => count(l)).join(' '));
+  const ENV = (page.match(/const REFS_ENV=\{[\s\S]*?\};/) || [''])[0];
+  const LENDS = ['state:()=>REFS_STATE', 'notes:()=>REF', 'page:()=>REF_PAGE', 'card:r=>refCard(r)', 'newest:()=>refsNewestFirst()', 'viewed:()=>refViewed()', 'add:(t,b,g)=>refAdd(t,b,g)',
+    'update:(id,p)=>refUpdate(id,p)', 'del:id=>refDelete(id)', 'more:()=>refMore()', 'observer:()=>window.IntersectionObserver', 'style:el=>getComputedStyle(el)', 'screen:()=>S.screen',
+    'show:s=>{ S.screen=s; }', 'render:()=>render()', 'top:()=>toTop()', 'toast:m=>toast(m)'];
+  const lent = ENV.replace(/^const REFS_ENV=\{|\};$/g, '').replace(/\s*\n\s*/g, '');
+  ok('the env lends the seventeen names the module asks for, each the page\'s own, asked when used', count('const REFS_ENV={') === 1 && LENDS.every(l => ENV.includes(l)) && lent.length === LENDS.join(',').length, lent.slice(0, 200));
+  /* REFS_STATE, run over the page's own four declarations: what it reads and writes is the page's variables. */
+  const STATE = (page.match(/const REFS_STATE=\{[\s\S]*?\};/) || [''])[0];
+  const sctx = {}; vm.createContext(sctx);
+  const sres = (() => { try { return vm.runInContext('const REF_PAGE=24;\n' + raw.slice(page.indexOf('let refEditing=null, refViewing=null;'), page.indexOf('\n', page.indexOf('let refEditing=null, refViewing=null;'))) + '\n'
+    + raw.slice(page.indexOf('let refShown=REF_PAGE'), page.indexOf('\n', page.indexOf('let refShown=REF_PAGE'))) + '\n' + STATE
+    + '\nconst before=[REFS_STATE.editing,REFS_STATE.viewing,REFS_STATE.shown,REFS_STATE.watch]; REFS_STATE.editing="e"; REFS_STATE.viewing="v"; REFS_STATE.shown=7; REFS_STATE.watch="w";'
+    + '\nJSON.stringify([before,[refEditing,refViewing,refShown,refPageWatch]])', sctx); } catch (err) { return 'THREW ' + err.message; } })();
+  ok('REFS_STATE reads the page\'s refEditing, refViewing, refShown and refPageWatch, and writes them', sres === J([[null, null, 24, null], ['e', 'v', 7, 'w']]), sres);
+  const GONE = ["pager.insertAdjacentHTML('beforebegin'", "refPageWatch=new IntersectionObserver", "const t=document.getElementById('refT')", "document.getElementById('refB').value=r.body", 'refDelete(id); if(refEditing===id)', 'accsap12-reference-notes.json', "S.screen='refs'", 'Delete this reference note?'];
+  ok('and the bodies, and the dialog, are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 24) + ':' + count(t)).join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

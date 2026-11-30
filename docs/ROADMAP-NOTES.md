@@ -451,7 +451,12 @@ and the block stay the page's, and `startMock()` and `resumeMock()` stay with th
 (held by `verify-sessions-pure`). Then the Memory screen's: `memForget()`, `memForgetAll()` and
 `goMemory()` are `MemoryScreen.forget`, `forgetAll` and `go`, handed `MEMORY_ENV`; their two
 `confirm()` calls moved with them, message and all, and `verify-ui-pure`'s list names
-`src/app/memory.js` for them (held by `verify-memoryscreen-pure`).
+`src/app/memory.js` for them (held by `verify-memoryscreen-pure`). Then the notes library's:
+`refMore()`, `mountRefPager()`, `refSave()`, `refEdit()`, `refCancel()`, `refRemove()`,
+`refExport()` and `goRefs()` are `RefsScreen.more`, `mountPager`, `save`, `edit`, `cancel`,
+`remove`, `exportNotes` and `go`, handed `REFS_ENV`; `refEditing`, `refViewing`, `refShown` and
+`refPageWatch` stay the page's, read and written through `REFS_STATE`, and Delete's `confirm()`
+moved with it (held by `verify-refs-pure`).
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

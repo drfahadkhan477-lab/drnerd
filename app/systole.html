@@ -2452,66 +2452,25 @@ const refsNewestFirst=()=>REF.slice().sort((a,b)=>b.ts-a.ts);
 /* The note being looked at on its own, if it is still there. A note deleted while it was looked at leaves its id in refViewing,
    and an id with no note is no view: the library is what the screen shows then, and what it pages. */
 const refViewed=()=>(refViewing&&REF.find(r=>r.id===refViewing))||null;
-function refMore(){
-  const pager=document.getElementById('refPager');
-  if(!pager||S.screen!=='refs'||refViewed()) return;
-  const all=refsNewestFirst(), next=all.slice(refShown,refShown+REF_PAGE);
-  if(next.length) pager.insertAdjacentHTML('beforebegin',next.map(refCard).join(''));
-  refShown+=next.length;
-  const left=all.length-Math.min(refShown,all.length);
-  if(left<=0){ pager.remove(); if(refPageWatch){ refPageWatch.disconnect(); refPageWatch=null; } return; }
-  pager.querySelector('button').textContent='Show '+Math.min(REF_PAGE,left)+' more';
-  pager.querySelector('span').textContent=left+' more in your library';
-  /* An observer speaks when the row crosses the line, not while it stays across it: asked again, it says where the row is now. */
-  if(refPageWatch){ refPageWatch.unobserve(pager); refPageWatch.observe(pager); }
-}
-function mountRefPager(){
-  if(refPageWatch){ refPageWatch.disconnect(); refPageWatch=null; }
-  const pager=document.getElementById('refPager');
-  if(!pager||!window.IntersectionObserver) return;
-  const app=document.getElementById('app');
-  const root=/auto|scroll/.test(getComputedStyle(app).overflowY)?app:null;
-  refPageWatch=new IntersectionObserver(es=>{ if(es.some(x=>x.isIntersecting)) refMore(); },{root,rootMargin:'0px 0px 900px 0px'});
-  refPageWatch.observe(pager);
-}
-/* The library's markup, with its pager, is src/app/refs.js. refCard() stays above, because refMore() adds a page of
-   cards with it in place; the handlers the markup names stay here too. */
+/* The library's markup, with its pager, is src/app/refs.js, and so is what its controls do: the next page added in place,
+   the pager watched, a note saved, edited, cancelled, deleted (which asks first) and exported, and the way in
+   (docs/ROADMAP.md, E1). refCard(), refsNewestFirst() and refViewed() stay above, and so does the library's state, which
+   the module reads and writes through REFS_STATE, as browser suites do by these names. */
 @@SLOT[src:src/app/refs.js]@@
 function buildRefs(){ return RefsScreen.screenHtml(REF,{refViewed,refsNewestFirst,refShown,refEditing,refCard,REF_PAGE,icon}); }
-function refSave(){
-  const t=document.getElementById('refT').value.trim();
-  const g=document.getElementById('refG').value.trim();
-  const b=document.getElementById('refB').value.trim();
-  if(!b){ toast('Write something in the note body first.'); return; }
-  /* The note being edited may be gone: the other window of the app deleted it while this one had it open. What was typed is then kept as a
-     note of its own, not dropped under a "Saved". */
-  if(refEditing&&REF.some(r=>r.id===refEditing)) refUpdate(refEditing,{title:t,tags:g,body:b});
-  else refAdd(t,b,g);
-  refEditing=null;
-  refViewing=null;
-  render(); toast('Saved — this note is now searchable.');
-}
-function refEdit(id){
-  const r=REF.find(x=>x.id===id); if(!r)return;
-  refEditing=id; render();
-  document.getElementById('refT').value=r.title||'';
-  document.getElementById('refG').value=r.tags||'';
-  document.getElementById('refB').value=r.body||'';
-  toTop();
-}
-function refCancel(){ refEditing=null; render(); }
-function refRemove(id){
-  if(!confirm('Delete this reference note?'))return;
-  refDelete(id); if(refEditing===id)refEditing=null; render();
-}
-function refExport(){
-  const blob=new Blob([JSON.stringify(REF,null,1)],{type:'application/json'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='accsap12-reference-notes.json'; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-}
-function goRefs(id){ S.screen='refs'; refEditing=null; refViewing=typeof id==='string'?id:null; refShown=REF_PAGE; render(); toTop(); }
+const REFS_STATE={get editing(){ return refEditing; },set editing(v){ refEditing=v; },get viewing(){ return refViewing; },set viewing(v){ refViewing=v; },
+  get shown(){ return refShown; },set shown(v){ refShown=v; },get watch(){ return refPageWatch; },set watch(v){ refPageWatch=v; }};
+const REFS_ENV={state:()=>REFS_STATE,notes:()=>REF,page:()=>REF_PAGE,card:r=>refCard(r),newest:()=>refsNewestFirst(),viewed:()=>refViewed(),
+  add:(t,b,g)=>refAdd(t,b,g),update:(id,p)=>refUpdate(id,p),del:id=>refDelete(id),more:()=>refMore(),observer:()=>window.IntersectionObserver,
+  style:el=>getComputedStyle(el),screen:()=>S.screen,show:s=>{ S.screen=s; },render:()=>render(),top:()=>toTop(),toast:m=>toast(m)};
+function refMore(){ RefsScreen.more(document,REFS_ENV); }
+function mountRefPager(){ RefsScreen.mountPager(document,REFS_ENV); }
+function refSave(){ RefsScreen.save(document,REFS_ENV); }
+function refEdit(id){ RefsScreen.edit(document,id,REFS_ENV); }
+function refCancel(){ RefsScreen.cancel(REFS_ENV); }
+function refRemove(id){ RefsScreen.remove(id,REFS_ENV); }
+function refExport(){ RefsScreen.exportNotes(document,REFS_ENV); }
+function goRefs(id){ RefsScreen.go(id,REFS_ENV); }
 /* The Memory screen is src/app/memory.js, and so is what its buttons do: Delete and "Forget everything", which ask
    before they delete, and the way in (docs/ROADMAP.md, E1). This asks Memory for what Apex has kept and hands it over
    with the two helpers the markup uses, and lends the module the page's names in MEMORY_ENV. */
