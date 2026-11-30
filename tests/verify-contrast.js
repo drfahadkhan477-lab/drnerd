@@ -30,7 +30,7 @@
 const path = require('path');
 const { launch, isEngineNoise } = require('./_engine');
 const { onDeath, watch } = require('./_deathnote.js');
-const { booted, settled, watchTransitions, atRest } = require('./_render.js');
+const { booted, settled, watchTransitions, atRest, quiet } = require('./_render.js');
 
 const target = process.argv[2];
 if (!target) { console.error('usage: node tests/verify-contrast.js <build.html>'); process.exit(1); }
@@ -98,7 +98,7 @@ const COLLECT = () => {
     m = /^color\(srgb ([^)]+)\)$/.exec(s); if (m) { const p = m[1].split(/[\s/]+/).filter(Boolean).map(Number); return [p[0] * 255, p[1] * 255, p[2] * 255, p.length > 3 ? p[3] : 1]; } return null; };
   const name = e => !e ? '' : e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
   let modal = null; try { modal = document.querySelector('dialog:modal'); } catch (_) { modal = document.querySelector('dialog[open][aria-modal="true"]'); }
-  const out = Object.assign([], { clipped: 0, inert: 0 }), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const out = Object.assign([], { clipped: 0, inert: 0, geo: [] }), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     if (!/[A-Za-z0-9]/.test(n.nodeValue)) continue;
     const el = n.parentElement; if (!el) continue;
@@ -106,8 +106,11 @@ const COLLECT = () => {
     if (el.closest('[inert]') || (modal && !modal.contains(el))) { out.inert++; continue; }    // behind an open modal: inactive, not read
     const cs = getComputedStyle(el); if (cs.visibility !== 'visible') continue;
     let op = 1; for (let p = el; p && p.nodeType === 1; p = p.parentElement) op *= parseFloat(getComputedStyle(p).opacity);
-    const c = parse(cs.color); if (!c || c[3] * op < 0.05) continue;
     const rg = document.createRange(); rg.selectNodeContents(n);
+    /* Where every text lies, whatever its colour (the photograph without text has none): taken again after the
+       photographs, so a screen that changed between this reading and them is named rather than read. Lengths, not text. */
+    for (const q of rg.getClientRects()) out.geo.push(name(el) + ':' + n.nodeValue.length + '@' + [q.left, q.top, q.width, q.height].map(Math.round).join(','));
+    const c = parse(cs.color); if (!c || c[3] * op < 0.05) continue;
     for (const q of rg.getClientRects()) {
       /* A Range can report the full line even when its own element truncates it with an ellipsis. Clip to that
          element as well as its ancestors so the hidden part does not sample a neighbour's background. */
@@ -141,7 +144,7 @@ const COLLECT = () => {
         where: name(el) + (box && box !== el ? ' < ' + name(box) : '') + (up ? ' < ' + name(up) : '') });
     }
   }
-  return { boxes: [...out], clipped: out.clipped, inert: out.inert };
+  return { boxes: [...out], clipped: out.clipped, inert: out.inert, geo: out.geo.join('|') };
 };
 /* In a blank page: decode the photograph and read the pixels under each box. */
 const READ = async ({ png, shown, boxes }) => {
@@ -191,26 +194,33 @@ const READ = async ({ png, shown, boxes }) => {
 
   /* Every screen named, in every theme state: the failures by screen, the boxes read, the photographs taken. */
   const sweep = async ({ page, blank }, screens) => {
-    /* At rest, as verify-a11y waits: the screen change over, and no transition or finite animation still listed. */
-    const rest = async () => {
+    /* At rest, as verify-a11y waits: the screen change over, and no transition or finite animation still listed. Then
+       two frames in a row that change nothing in the document: a screen goes on changing after its animations are over
+       without animating anything. Home, with Apex open, passes over pearls that do not fit its narrowed card one frame at
+       a time and folds the figure of the one it keeps to a thumbnail on the first frame after the render; read before
+       that frame, the chapter caption was found clear and then photographed under the thumbnail (1.96:1, CI on
+       30 November 2026). A screen that never stops changing is named by the precondition below, not waited on forever. */
+    const rest = async (at) => {
       await settled(page, () => !window.__vtLive, { timeout: 15000, label: 'the screen change to finish' });
       await atRest(page, { timeout: 15000 });
+      if (!await quiet(page, { timeout: 15000 })) restless.push(at);
     };
-    const per = {}, counts = {}, skipped = { clipped: 0, covered: 0, inert: 0, under: {} }, missing = [], thin = [];
+    const per = {}, counts = {}, skipped = { clipped: 0, covered: 0, inert: 0, under: {} }, missing = [], thin = [], restless = [], moved = [];
     let photographed = 0, hiddenWorked = true;
     for (const [id, scheme, label] of STATES) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.evaluate(id => setTheme(id), id);
       for (const [where, go, shows, leave] of screens) {
         await page.evaluate(`(${go})()`);
-        await rest();
-        if (shows) { if (!await page.evaluate(`(${shows})()`)) missing.push(`${where} in ${label}`); await rest(); }
+        await rest(`${where} in ${label}`);
+        if (shows) { if (!await page.evaluate(`(${shows})()`)) missing.push(`${where} in ${label}`); await rest(`${where} in ${label}`); }
         const got = await page.evaluate(COLLECT), boxes = got.boxes;
         skipped.clipped += got.clipped; skipped.inert += got.inert;
         const shown = (await page.screenshot()).toString('base64');
         await page.addStyleTag({ content: '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;transition:none!important}' })
           .then(h => h.evaluate(e => { e.id = '__contrastHide'; }));
         const png = (await page.screenshot()).toString('base64');
+        if ((await page.evaluate(COLLECT)).geo !== got.geo) moved.push(`${where} in ${label}`);
         await page.evaluate(() => { const s = document.getElementById('__contrastHide'); if (s) s.remove(); });
         if (boxes.length && png === shown) hiddenWorked = false;    // the text was never taken away: it would be read against itself
         photographed++;
@@ -227,7 +237,7 @@ const READ = async ({ png, shown, boxes }) => {
         }
       }
     }
-    return { per, counts, photographed, hiddenWorked, skipped, missing, thin };
+    return { per, counts, photographed, hiddenWorked, skipped, missing, thin, restless, moved };
   };
   const report = (screens, { per, counts }, suffix) => {
     for (const [where] of screens) {
@@ -268,6 +278,10 @@ const READ = async ({ png, shown, boxes }) => {
   ok('every screen gave it text to read (at least five boxes) in each state on its own, on both devices', !wide.thin.length && !narrow.thin.length,
     wide.thin.length || narrow.thin.length ? [...wide.thin, ...narrow.thin.map(t => t + ' on a phone')].slice(0, 4).join('; ') : JSON.stringify(wide.counts) + ' ' + JSON.stringify(narrow.counts));
   ok('and taking the text away changed the photograph, so no text was read against itself', wide.hiddenWorked && narrow.hiddenWorked);
+  ok('every screen stopped changing before it was read, in every state on both devices (precondition)', !wide.restless.length && !narrow.restless.length,
+    [...wide.restless, ...narrow.restless.map(m => m + ' on a phone')].slice(0, 4).join('; '));
+  ok('no text moved, appeared or went between its box being found and the photographs, in every state on both devices', !wide.moved.length && !narrow.moved.length,
+    [...wide.moved, ...narrow.moved.map(m => m + ' on a phone')].slice(0, 4).join('; '));
   ok('a truncated caption is measured within its own clipping box', clip.overflow > 0 && clipBoxes.length > 0
     && clipBoxes.every(b => b.x >= clip.left && b.x + b.w <= clip.right),
     `visible x=${clip.left}–${clip.right}, samples end at ${clipBoxes.map(b => b.x + b.w).join(', ')}`);
