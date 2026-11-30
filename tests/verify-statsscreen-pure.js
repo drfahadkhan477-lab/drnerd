@@ -27,7 +27,12 @@
  *     takes the waiting backup's reviews off the count, never below none, saves before forgetting it; reset()
  *     asks in its words, changes nothing on a no, and on a yes clears what it clears, leaves what it leaves,
  *     and saves before going home; and the page's three one-line functions and STATS_ENV, each name lent
- *     to the page's own, read and written when used.
+ *     to the page's own, read and written when used;
+ *   - the figures card, over stand-ins for the cache and the network that this file settles: the count, asked
+ *     twenty-four at a time and painted once; the download, a new job, what the cache has left alone, six
+ *     fetched at a time past the cache, a reply that is not an image counted bad and purged, Stop letting the
+ *     six in flight finish, the job read afresh; the paint in each state; and the page's four lines and
+ *     OFFLINE_ENV. Those checks are async, and the tally waits for them: exiting before it is a failure.
  */
 'use strict';
 const fs = require('fs');
@@ -301,11 +306,13 @@ head('the page hands the module what it has, and keeps what the markup names');
      actions.map(n => n + ':' + keyed('ACTIONS', n) + (TABLE[n] && tableOf('ACTIONS').split(TABLE[n]).length === 2 ? '' : ' (not as written)')).join(' ') + ' · ' + CALLS.map(n => n + ':' + count('function ' + n + '(')).join(' '));
   /* The figures card's button had two owners once it named an action: the inline handler it replaced was overwritten by
      the paint's onclick, and the action was not, so one tap downloaded twice. The action alone owns it now. */
-  const paint = (() => { const a = page.indexOf('function offlinePaint(){'); return a < 0 ? '' : page.slice(a, page.indexOf('\n}', a)); })();
-  ok('the paint writes the figures button\'s words and whether it can be tapped, and gives it no handler of its own',
-     paint.includes("btn.textContent=offlineJob.busy?'Stop':done?'Up to date':'Download the rest';") && paint.includes('btn.disabled=') && !/\.on[a-z]+\s*=|addEventListener/.test(paint), paint ? (paint.match(/\.on[a-z]+\s*=[^;]*|addEventListener[^;]*/) || ['no handler'])[0] : 'no offlinePaint()');
-  const LOOKS = ["document.getElementById('offlineCard')", "card.querySelector('.off-fill')", "card.querySelector('.off-val')", "card.querySelector('.off-btn')"];
-  ok('the survey fills in the card by the id and the three classes the module draws', LOOKS.every(t => count(t) === 1) && ['id="offlineCard"', 'class="off-fill"', 'class="off-val"', 'class="off-btn"'].every(t => times(all, t) === 1), LOOKS.map(t => count(t)).join(' '));
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'stats.js'), 'utf8'));
+  const paint = (() => { const a = MOD.indexOf('function paintFigures(doc, env){'); return a < 0 ? '' : MOD.slice(a, MOD.indexOf('\n}', a)); })();
+  ok('the paint, now the module\'s, writes the figures button\'s words and whether it can be tapped, and gives it no handler of its own',
+     paint.includes("btn.textContent=O.job.busy?'Stop':done?'Up to date':'Download the rest';") && paint.includes('btn.disabled=') && !/\.on[a-z]+\s*=|addEventListener/.test(paint), paint ? (paint.match(/\.on[a-z]+\s*=[^;]*|addEventListener[^;]*/) || ['no handler'])[0] : 'no offlinePaint()');
+  const LOOKS = ["doc.getElementById('offlineCard')", "card.querySelector('.off-fill')", "card.querySelector('.off-val')", "card.querySelector('.off-btn')"];
+  const inMod = t => MOD.split(t).length - 1;
+  ok('the paint fills in the card by the id and the three classes the screen draws, in the module and no longer in the page', LOOKS.every(t => inMod(t) === 1 && count(t) === 0) && ['id="offlineCard"', 'class="off-fill"', 'class="off-val"', 'class="off-btn"'].every(t => times(all, t) === 1), LOOKS.map(t => inMod(t) + '/' + count(t)).join(' '));
 
   /* The page's own line and helpers, its icon() and e(), and the real Calib, FSRS, ReviewQueue and MockExam, the clock
      held at one moment: four questions in two chapters, one card scheduled and certain, one kept from before the
@@ -505,5 +512,150 @@ head('the wiring: the way in, the survey, a saved backup confirmed, and reset');
   ok('later(f) is a timer of no delay, and survey() the page\'s offlineSurvey()', (r(() => E.later(() => 'ran')), r(() => E.survey()), J(calls) === J(['setTimeout:0:ran', 'offlineSurvey'])), J(calls));
 }
 
+/* The figures card: the survey, the download, Stop and the paint, as the page wrote them. They wait on the cache and
+   the network, so they are held here over stand-ins this file settles, and the tally waits for them. */
+const figures = (async () => {
+  const tick = () => new Promise(r => setImmediate(r));
+  /* A job held as the page holds offlineJob, behind a getter and a setter, with each replacement written down. */
+  const make = (o = {}) => {
+    const log = [], fetched = [], purged = [], seen = [];
+    let job = Object.assign({ have: 0, total: 0, bad: 0, busy: false, stop: false, counted: false }, o.job || {});
+    const st = { get job() { return job; }, set job(v) { log.push('replace'); job = v; } };
+    let inflight = 0, most = 0, fin = 0, fmost = 0;
+    const held = [];
+    const env = {
+      offline: () => st, capable: () => { log.push('capable'); return o.capable !== false; }, figures: () => { log.push('figures'); return o.urls || []; },
+      isImage: r => r === 'img',
+      match: u => { log.push('match ' + u + ' total=' + job.total); inflight++; most = Math.max(most, inflight); const v = (o.cache || {})[u];
+        return new Promise((res, rej) => setImmediate(() => { inflight--; v === 'throw' ? rej(new Error('x')) : res(v); })); },
+      fetch: (u, opts) => { fetched.push(u + ' ' + J(opts)); seen.push(job.have); fin++; fmost = Math.max(fmost, fin); const v = (o.net || {})[u] || 'img';
+        return new Promise((res, rej) => { const go = () => { fin--; v === 'throw' ? rej(new Error('x')) : res(v); }; o.hold ? held.push(go) : setImmediate(go); }); },
+      purge: u => { purged.push(u); log.push('purge ' + u); return Promise.resolve(); },
+      paint: () => log.push('paint ' + J(job)) };
+    return { env, st, log, fetched, purged, seen, held, most: () => most, fmost: () => fmost, job: () => job };
+  };
+  const paints = log => log.filter(l => l.startsWith('paint ')).map(l => JSON.parse(l.slice(6)));
+
+  head('the figures card: counting what is here');
+  { const w = make({ capable: false, urls: ['a'] }); const before = w.job(); const got = await M.countFigures(w.env);
+    ok('where the figures cannot be kept, it counts nothing, paints nothing and hands back the job as it is', got === before && J(w.log) === J(['capable']), J(w.log)); }
+  { const urls = Array.from({ length: 50 }, (_, k) => 'f' + k);
+    const cache = {}; urls.forEach((u, k) => { cache[u] = k % 3 === 0 ? 'img' : k % 3 === 1 ? 'html' : (k % 2 ? 'throw' : undefined); });
+    const w = make({ urls, cache }); const got = await M.countFigures(w.env);
+    const matches = w.log.filter(l => l.startsWith('match '));
+    ok('fifty figures, seventeen of them in the cache as images: each asked for once, and seventeen counted', matches.length === 50 && new Set(matches.map(l => l.split(' ')[1])).size === 50 && w.job().have === 17, matches.length + ' asked, have ' + w.job().have);
+    ok('the total is set before the cache is asked, and nothing is counted until the end', matches.every(l => l.endsWith('total=50')), matches[0]);
+    ok('asked twenty-four at a time, never more', w.most() === 24, w.most());
+    ok('a reply that is not an image, or a cache that throws, is not counted and does not stop the count', w.job().counted === true && w.job().total === 50, J(w.job()));
+    ok('it paints once, at the end, with the count and counted set, and hands back the job', J(paints(w.log)) === J([{ have: 17, total: 50, bad: 0, busy: false, stop: false, counted: true }]) && got === w.job(), J(paints(w.log))); }
+
+  head('the figures card: the download');
+  { const w = make({ capable: false, urls: ['a'] }); const got = await M.download(w.env);
+    ok('where the figures cannot be kept, it does nothing', got === undefined && J(w.log) === J(['capable']) && w.fetched.length === 0, J(w.log)); }
+  { const w = make({ urls: ['a'], job: { busy: true, have: 3 } }); await M.download(w.env);
+    ok('while one runs, another does nothing', J(w.log) === J(['capable']) && w.fetched.length === 0 && w.job().have === 3, J(w.log)); }
+  { const urls = Array.from({ length: 10 }, (_, k) => 'u' + k);
+    const old = { have: 7, total: 9, bad: 4, busy: false, stop: true, counted: false, extra: 1 };
+    const w = make({ urls, job: old, cache: { u0: 'img', u1: 'img', u2: 'html', u3: 'throw' }, net: { u3: 'html', u4: 'throw' } });
+    const oldRef = w.job(); await M.download(w.env); const ps = paints(w.log);
+    ok('it starts a new job: what was here carried, the new total, nothing bad, busy, not stopping, counted',
+       w.job() !== oldRef && J(ps[0]) === J({ have: 7, total: 10, bad: 0, busy: true, stop: false, counted: true }) && w.log.indexOf('replace') < w.log.findIndex(l => l.startsWith('paint ')), J(ps[0]));
+    ok('it asks the cache for each figure, and fetches the eight not there as images, each once, past the cache',
+       J(w.fetched) === J(['u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9'].map(u => u + ' {"cache":"no-store"}')) && w.log.filter(l => l.startsWith('match ')).length === 10, J(w.fetched));
+    ok('a reply that is not an image is counted bad and purged; one that fails is counted bad and not purged', J(w.purged) === J(['u3']) && w.job().bad === 2, J(w.purged) + ' bad ' + w.job().bad);
+    ok('it paints once at the start, once a figure, and once at the end: ten', ps.length === 10, ps.length);
+    ok('before the first fetch the count is what the cache had as images, two, and the workers are busy until the last', w.seen[0] === 2 && ps.slice(1, 9).every(p => p.busy), J(w.seen));
+    ok('the purge comes before that figure\'s paint', w.log.indexOf('purge u3') >= 0 && w.log.indexOf('purge u3') < w.log.findIndex((l, k) => k > w.log.indexOf('purge u3') && l.startsWith('paint ')), w.log.indexOf('purge u3'));
+    ok('at the end, eight here, two bad, not busy, not stopping, painted so', J(ps[9]) === J({ have: 8, total: 10, bad: 2, busy: false, stop: false, counted: true }) && J(w.job()) === J(ps[9]), J(ps[9])); }
+  { const urls = Array.from({ length: 20 }, (_, k) => 'n' + k);
+    const w = make({ urls }); await M.download(w.env);
+    ok('twenty to fetch: six at a time, never more, and all twenty fetched', w.fmost() === 6 && w.fetched.length === 20 && w.job().have === 20, w.fmost() + ' at most, ' + w.fetched.length); }
+  { const urls = Array.from({ length: 20 }, (_, k) => 's' + k);
+    const w = make({ urls, hold: true }); const run = M.download(w.env);
+    for (let k = 0; k < 20 && w.held.length < 6; k++) await tick();
+    const started = w.held.length;
+    M.stop(w.env);
+    ok('Stop asks the job running now to stop', w.job().stop === true && w.job().busy === true, J(w.job()));
+    /* Whatever is started after Stop is let through too, up to all twenty, so a download that ignores Stop ends
+       rather than waiting for ever, and is seen to have fetched more. */
+    let done = false; run.then(() => { done = true; });
+    for (let k = 0; k < 200 && !done; k++) { w.held.splice(0).forEach(go => go()); await tick(); }
+    ok('the six already fetching finish and are counted; no other is started; then it is not busy and not stopping',
+       done && started === 6 && w.fetched.length === 6 && w.job().have === 6 && w.job().busy === false && w.job().stop === false, (done ? '' : 'never ended, ') + started + ' started, ' + w.fetched.length + ' fetched, ' + J(w.job())); }
+  { const urls = Array.from({ length: 20 }, (_, k) => 'r' + k);
+    const w = make({ urls, hold: true }); const run = M.download(w.env);
+    for (let k = 0; k < 20 && w.held.length < 6; k++) await tick();
+    /* The page's setter can hand the job a new value while a download runs; the workers answer to the one held now. */
+    w.st.job = Object.assign({}, w.job(), { stop: true });
+    let done = false; run.then(() => { done = true; });
+    for (let k = 0; k < 200 && !done; k++) { w.held.splice(0).forEach(go => go()); await tick(); }
+    ok('the workers read the job afresh: one put in its place that asks to stop stops them', done && w.fetched.length === 6 && w.job().busy === false, (done ? '' : 'never ended, ') + w.fetched.length + ' fetched'); }
+
+  head('the figures card: the paint');
+  const doc = () => {
+    const at = {}; const el = n => (at[n] = { style: {}, textContent: '', disabled: null });
+    const kids = { '.off-fill': el('fill'), '.off-val': el('val'), '.off-note': el('note'), '.off-btn': el('btn') };
+    const cls = {};
+    const card = { classList: { toggle: (c, on) => { cls[c] = on; } }, querySelector: q => kids[q] || null };
+    return { d: { getElementById: id => (id === 'offlineCard' ? card : null) }, at, cls };
+  };
+  const paintWith = job => { const D = doc(); const st = { job: Object.assign({ have: 0, total: 0, bad: 0, busy: false, stop: false, counted: false }, job) };
+    M.paintFigures(D.d, { offline: () => st }); return { w: D.at.fill.style.width, v: D.at.val.textContent, n: D.at.note.textContent, b: D.at.btn.textContent, x: D.at.btn.disabled, all: D.cls['all-here'], bad: D.cls['has-trouble'] }; };
+  ok('with no card on the page, it does nothing', run(() => M.paintFigures({ getElementById: () => null }, { offline: () => ({ job: {} }) })) === 'undefined');
+  ok('before the count: checking, an empty bar, the invitation, and the button to download',
+     J(paintWith({})) === J({ w: '0%', v: 'checking…', n: 'Pull every figure down once and the bank works with no network at all.', b: 'Download the rest', x: false, all: false, bad: false }), J(paintWith({})));
+  ok('three of eight here: 38%, "3 of 8 figures here"', J(paintWith({ counted: true, have: 3, total: 8 })) === J({ w: '38%', v: '3 of 8 figures here', n: 'Pull every figure down once and the bank works with no network at all.', b: 'Download the rest', x: false, all: false, bad: false }), J(paintWith({ counted: true, have: 3, total: 8 })));
+  ok('all eight: the card says so, the bank works offline, and the button says up to date and cannot be tapped',
+     J(paintWith({ counted: true, have: 8, total: 8 })) === J({ w: '100%', v: 'all 8 figures on this device', n: 'This device has the whole bank. It works with no network at all.', b: 'Up to date', x: true, all: true, bad: false }), J(paintWith({ counted: true, have: 8, total: 8 })));
+  ok('every figure here but not yet counted is still checking, and the button still downloads',
+     (p => p.v === 'checking…' && p.all === false && p.b === 'Download the rest' && p.x === false)(paintWith({ counted: false, have: 8, total: 8 })), J(paintWith({ counted: false, have: 8, total: 8 })));
+  ok('counted with no figures at all is not "all here"', paintWith({ counted: true, have: 0, total: 0 }).all === false && paintWith({ counted: true, have: 0, total: 0 }).v === '0 of 0 figures here', J(paintWith({ counted: true, have: 0, total: 0 })));
+  ok('while running with two bad: Stop, tappable, and the trouble said out loud',
+     J(paintWith({ counted: true, have: 4, total: 8, bad: 2, busy: true })) === J({ w: '50%', v: '4 of 8 figures here', n: '2 did not come back as an image — if this is behind a sign-in, open it in a browser tab, sign in again, and retry.', b: 'Stop', x: false, all: false, bad: true }), J(paintWith({ counted: true, have: 4, total: 8, bad: 2, busy: true })));
+  ok('all here while still running: the button stays Stop and tappable', (p => p.b === 'Stop' && p.x === false && p.all === true)(paintWith({ counted: true, have: 8, total: 8, busy: true })), J(paintWith({ counted: true, have: 8, total: 8, busy: true })));
+  ok('a card without its parts is left alone, and nothing throws', run(() => M.paintFigures({ getElementById: () => ({ classList: { toggle() {} }, querySelector: () => null }) }, { offline: () => ({ job: { counted: true, have: 1, total: 2 } }) })) === 'undefined');
+
+  head('the figures card: the page\'s lines');
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw);
+  const count = text => page.split(text).length - 1;
+  const LINES = ['function offlineSurvey(){ return StatsScreen.countFigures(OFFLINE_ENV); }', 'function offlineDownload(){ return StatsScreen.download(OFFLINE_ENV); }',
+    'function offlineStop(){ StatsScreen.stop(OFFLINE_ENV); }', 'function offlinePaint(){ StatsScreen.paintFigures(document,OFFLINE_ENV); }'];
+  ok('the page keeps the survey, the download, Stop and the paint as one line each, handing the module OFFLINE_ENV',
+     LINES.every(l => count(l) === 1) && ['offlineSurvey', 'offlineDownload', 'offlineStop', 'offlinePaint'].every(n => count('function ' + n + '(') === 1), LINES.map(l => count(l)).join(' '));
+  const GONE = ['offlineJob.have++', 'async function worker(){', "'checking…'", 'i+=24', 'offlineJob.stop=true'];
+  ok('and their bodies are no longer in the page', GONE.every(t => count(t) === 0), GONE.map(t => count(t)).join(' '));
+  const STATE = 'const OFFLINE_STATE={get job(){ return offlineJob; },set job(v){ offlineJob=v; }};';
+  const ENV = "const OFFLINE_ENV={offline:()=>OFFLINE_STATE,capable:()=>offlineCapable(),figures:()=>offlineFigures(),isImage:r=>offlineIsImage(r),\n"
+    + "  purge:u=>offlinePurge(u),match:u=>caches.match(u),fetch:(u,o)=>fetch(u,o),paint:()=>offlinePaint()};";
+  ok('OFFLINE_STATE and OFFLINE_ENV are written once, as here, after offlineJob and before the four lines',
+     count(STATE) === 1 && count(ENV) === 1 && page.indexOf('let offlineJob=') < page.indexOf(STATE) && page.indexOf(ENV) < page.indexOf(LINES[0]), count(STATE) + ' ' + count(ENV));
+  const at = page.indexOf(STATE);
+  const src = at < 0 ? '' : raw.slice(at, page.indexOf('};', page.indexOf('const OFFLINE_ENV=')) + 2).replace(/const /g, 'var ');
+  const calls = [];
+  const c = { calls }; vm.createContext(c);
+  vm.runInContext(`var offlineJob={n:1};
+    function offlineCapable(){ calls.push('capable'); return 'C'; } function offlineFigures(){ calls.push('figures'); return 'F'; }
+    function offlineIsImage(r){ calls.push('isImage ' + r); return 'I'; } function offlinePurge(u){ calls.push('purge ' + u); return 'P'; }
+    function offlinePaint(){ calls.push('paint'); } var caches={ match(u){ calls.push('match ' + u + ' ' + arguments.length); return 'M'; } };
+    function fetch(u,o){ calls.push('fetch ' + u + ' ' + JSON.stringify(o) + ' ' + arguments.length); return 'N'; }\n` + src, c);
+  const E = c.OFFLINE_ENV || {};
+  const r = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  ok('offline() is OFFLINE_STATE, whose job reads offlineJob as it stands and writes it', r(() => E.offline().job.n) === 1
+     && (vm.runInContext('offlineJob={n:2}', c), r(() => E.offline().job.n) === 2) && (r(() => { E.offline().job = { n: 3 }; }), vm.runInContext('offlineJob.n', c) === 3), vm.runInContext('JSON.stringify(offlineJob)', c));
+  ok('capable, figures, isImage, purge and paint are the page\'s functions of those names, their answers handed back',
+     J([r(() => E.capable()), r(() => E.figures()), r(() => E.isImage('r')), r(() => E.purge('u')), r(() => E.paint())]) === J(['C', 'F', 'I', 'P', undefined]) && J(calls) === J(['capable', 'figures', 'isImage r', 'purge u', 'paint']), J(calls));
+  calls.length = 0;
+  ok('match(u) is caches.match(u) alone, and fetch(u, o) the browser\'s fetch with both', r(() => E.match('a')) === 'M' && r(() => E.fetch('b', { cache: 'no-store' })) === 'N'
+     && J(calls) === J(['match a 1', 'fetch b {"cache":"no-store"} 2']), J(calls));
+})().catch(err => { failed++; console.log('  FAIL  the figures card\'s checks ran to the end  → THREW ' + err.message); });
+
+/* A promise nothing settles lets Node exit with nothing printed and status 0. The tally is printed only once the
+   figures card's checks end, so an exit before it is a failure, said so. */
+let tallied = false;
+process.on('exit', code => { if (!tallied) { console.log('  FAIL  the figures card\'s checks ended  → the suite exited before its tally'); process.exitCode = 1; } });
+figures.then(() => {
+tallied = true;
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
+});

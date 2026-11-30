@@ -490,7 +490,11 @@ Then the Progress screen's, first its way in, its reset and the confirmation of 
 `confirmBackup`, and the line in `buildStats()` that starts the survey of the figures is
 `StatsScreen.survey`, handed `STATS_ENV`; `pendingBackupSave` and `sessionSummarised` stay the page's,
 lent through it, and reset's `confirm()` moved with it (held by `verify-statsscreen-pure` and
-`verify-ui-pure`). Backup export and import, the survey and the download are still the page's.
+`verify-ui-pure`). Then the figures card's: `offlineSurvey()`, `offlineDownload()`, `offlineStop()`
+and `offlinePaint()` are `StatsScreen.countFigures`, `download`, `stop` and `paintFigures`, handed
+`OFFLINE_ENV`; `offlineJob` stays the page's, lent through `OFFLINE_STATE`, and `offlineCapable()`,
+`offlineFigures()`, `offlineIsImage()` and `offlinePurge()` stay with it. Backup export and import are
+still the page's.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

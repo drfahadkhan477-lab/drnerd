@@ -78,7 +78,21 @@
    its pendingBackupSave; unsummarise() its sessionSummarised set back to false; clearMock() its two mock records
    removed, the block in progress and then the last handed in; capable() and busy() whether the figures can be
    kept and whether a download runs; later(f) f after the paint; survey() its offlineSurvey(). Backup export and
-   import and the download itself stay the page's.
+   import stay the page's.
+
+   Then the figures card's, as the page wrote it; the page keeps offlineSurvey(), offlineDownload(),
+   offlineStop() and offlinePaint() as one line each, handing OFFLINE_ENV:
+     countFigures(env)       counts the figures already in the cache, 24 at a time, then paints; where the
+                             figures cannot be kept, counts nothing and hands back the job as it is
+     download(env)           unless one runs, a new job; counts what is here, then fetches the rest six at a time
+                             until done or stopped, a reply that is not an image counted bad and purged, painting
+                             after each; then the job is not busy and not stopping, and painted
+     stop(env)               the running download asked to stop after the figures it is fetching
+     paintFigures(doc, env)  the card painted in place: its bar, its count, its note, whether all are here or
+                             any failed, and the button's words and whether it can be tapped
+   env (OFFLINE_ENV): offline() the page's OFFLINE_STATE, whose job is its offlineJob; capable(), figures(),
+   isImage(r) and purge(u) its offlineCapable(), offlineFigures(), offlineIsImage() and offlinePurge();
+   match(u) and fetch(u, o) the browser's caches.match() and fetch(); paint() its offlinePaint().
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -318,5 +332,90 @@ function reset(env){
 }
 function go(env){ env.state().screen='stats'; env.render(); env.top(); }
 
-root.StatsScreen = { screenHtml, calibHtml, retentionHtml, mockHtml, survey, confirmBackup, reset, go };
+/* The figures card, as the page wrote it: offlineSurvey(), offlineDownload(), offlineStop() and offlinePaint().
+   env.offline() is the page's OFFLINE_STATE, whose job is the page's offlineJob, read afresh at every use: the
+   download replaces it, and Stop and the ACTIONS table reach it by name. */
+
+/* caches.match() with no cache named searches every cache the origin has, so
+   this asks the same question the worker's fetch handler asks, without needing
+   to know what the worker called its cache. */
+async function countFigures(env){
+  const O=env.offline();
+  if(!env.capable()) return O.job;
+  const urls=env.figures();
+  O.job.total=urls.length;
+  let have=0;
+  for(let i=0;i<urls.length;i+=24){
+    const batch=urls.slice(i,i+24);
+    const hits=await Promise.all(batch.map(u=>
+      env.match(u).then(r=>env.isImage(r)).catch(()=>false)));
+    have+=hits.filter(Boolean).length;
+  }
+  O.job.have=have; O.job.counted=true;
+  env.paint();
+  return O.job;
+}
+/* Six at a time. Enough to saturate a laptop on the same wifi, few enough that
+   the tab stays responsive and a phone hotspot is not hammered. */
+async function download(env){
+  const O=env.offline();
+  if(!env.capable()||O.job.busy) return;
+  const urls=env.figures();
+  O.job={have:O.job.have,total:urls.length,bad:0,busy:true,stop:false,counted:true};
+  env.paint();
+  const todo=[];
+  for(const u of urls) if(!env.isImage(await env.match(u).catch(()=>null))) todo.push(u);
+  O.job.have=urls.length-todo.length;
+  let i=0;
+  async function worker(){
+    while(i<todo.length&&!O.job.stop){
+      const u=todo[i++];
+      /* The response is discarded on purpose: the worker's fetch handler has
+         already put a clone in the cache by the time this resolves, and
+         holding 19 MB of decoded image in the tab would be the one way to
+         make this feature worse than the problem. A failure is skipped
+         rather than fatal — one missing figure is not a reason to abandon
+         the other four hundred. */
+      try{
+        const r=await env.fetch(u,{cache:'no-store'});
+        if(env.isImage(r)) O.job.have++;
+        else { O.job.bad++; await env.purge(u); }
+      }catch(_){ O.job.bad++; }
+      env.paint();
+    }
+  }
+  await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
+  O.job.busy=false; O.job.stop=false;
+  env.paint();
+}
+function stop(env){ env.offline().job.stop=true; }
+/* Repainted in place. render() would remount the hero — an ECG canvas and a
+   WebGL heart — several hundred times over the course of a download. */
+function paintFigures(doc, env){
+  const O=env.offline();
+  const card=doc.getElementById('offlineCard'); if(!card) return;
+  const pct=O.job.total?Math.round(O.job.have/O.job.total*100):0;
+  const done=O.job.counted&&O.job.total>0&&O.job.have>=O.job.total;
+  card.classList.toggle('all-here',done);
+  const bar=card.querySelector('.off-fill'); if(bar) bar.style.width=pct+'%';
+  const val=card.querySelector('.off-val');
+  if(val) val.textContent=!O.job.counted?'checking…'
+    :done?`all ${O.job.total} figures on this device`
+    :`${O.job.have} of ${O.job.total} figures here`;
+  /* Said out loud rather than swallowed: a silent shortfall is how you end up
+     revising from a bank of broken images. */
+  const note=card.querySelector('.off-note');
+  if(note) note.textContent=O.job.bad
+    ?`${O.job.bad} did not come back as an image — if this is behind a sign-in, open it in a browser tab, sign in again, and retry.`
+    :done?'This device has the whole bank. It works with no network at all.'
+    :'Pull every figure down once and the bank works with no network at all.';
+  card.classList.toggle('has-trouble',O.job.bad>0);
+  const btn=card.querySelector('.off-btn');
+  if(btn){
+    btn.textContent=O.job.busy?'Stop':done?'Up to date':'Download the rest';
+    btn.disabled=!O.job.busy&&done;
+  }
+}
+
+root.StatsScreen = { screenHtml, calibHtml, retentionHtml, mockHtml, survey, confirmBackup, reset, go, countFigures, download, stop, paintFigures };
 })(typeof window !== 'undefined' ? window : this);
