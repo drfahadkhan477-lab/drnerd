@@ -49,7 +49,8 @@ The risks, in the order they matter:
    gone since E2, and the split build now ships a `script-src`.)
 3. **Two design languages.** The landing pages (Quiet Atlas: warm surface, teal
    rail, serif) and the inner screens (navy bar, cool gradient, dark gradient
-   buttons) differ by accident rather than decision. F1 is one result.
+   buttons) differ by accident rather than decision. F1 is one result. (Settled
+   in D1: the inner screens now share Home's top bar, page heading and tokens.)
 4. **The study engine discards signal.** Quiz answers never reach the scheduler,
    target retention is fixed, and the exam date does not shape intervals.
 5. **Apex depends on one vendor's free tier** for a request that, in open mode,
@@ -874,9 +875,17 @@ declared across `base.css`, `themes.css`, `figures.css`, `tablet.css`,
 files, with an allowlist for illustration, and watch it fail on an injected one.
 *Opus* (it reads screenshots well); *Sonnet* for the mechanical moves.
 *Done:* Quiet Atlas is the Home desk. Inner screens use the same type,
-spacing, semantic colors and elevation scale, with a denser study layout and
-their existing navy navigation. Shared palette values and theme overrides live
-in `app/css/tokens.css`. Chapter accents, navigation metrics, feedback,
+spacing, semantic colors and elevation scale, with a denser study layout.
+*The direction, settled (November 2026, #528):* the inner screens adopt Home's
+language rather than a second one. One top bar, the floating island, serves
+Home and every inner screen in place of the navy bar, with the current section
+in `--primary`, the one primary-button colour. Every inner screen opens with
+Home's page heading (eyebrow, serif title, one line). Shared palette values,
+theme overrides and every custom property declared on the page itself (the
+reading settings' values and focus mode's bar height among them) live in
+`app/css/tokens.css`; `tests/verify-cssvars-pure.js` fails on one declared on
+the page anywhere else. A property one component sets for itself stays with
+that component. Chapter accents, navigation metrics, feedback,
 theme previews, and feature color palettes use that sheet. The cold-start browser chrome, chart and ECG colors, and
 stored annotation colors keep their fixed values. The existing hex-literal
 guard checks the exact remaining hex values and their counts. New hex color

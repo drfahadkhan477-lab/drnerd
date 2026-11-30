@@ -19,6 +19,25 @@
 }
 @media(min-width:768px){:root{--measure:900px;--navh:62px}}
 @media(min-width:1024px){:root{--measure:960px}}
+/* What the reader's settings set, kept with the values they replace. Each selector outranks :root, so these win wherever
+   this sheet sits in the list. Text size (data-read, ipad.css scales the reading by --read; Standard sets no attribute),
+   the column's width on a tablet (data-width, readWidthHtml: Narrow, Medium, Wide, Full), the reading line
+   (data-reading-width) and focus mode, which gives the bar's height back (data-focus; #shell's padding-top and #ai's
+   top and height are calc()s over --navh, and --sat stays, as that is the status bar, not the app's chrome). */
+html[data-read="1"]{--read:1.125}
+html[data-read="2"]{--read:1.25}
+html[data-read="3"]{--read:1.4}
+@media(min-width:768px){
+  html[data-width="0"]{--measure:720px}
+  html[data-width="1"]{--measure:960px}
+  html[data-width="2"]{--measure:1200px}
+  html[data-width="3"]{--measure:100vw}
+}
+html{--reading-measure:65ch}
+html[data-reading-width="narrow"]{--reading-measure:55ch}
+html[data-reading-width="wide"]{--reading-measure:80ch}
+html[data-reading-width="full"]{--reading-measure:100%}
+html[data-focus="1"]{--navh:0px}
 /* AND env() CANNOT TELL US ABOUT AN IPAD. iPadOS reports
    safe-area-inset-top: 0 even for an installed web app, because on a device
    with no notch there is no geometrically unsafe area — yet the status bar is

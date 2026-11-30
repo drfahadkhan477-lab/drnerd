@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Every var(--name) in the stylesheets the pages ship names a custom property something defines.
+ * Every var(--name) in the stylesheets the pages ship names a custom property something defines; and every custom property
+ * declared on the page itself (:root, html, body) is declared in app/css/tokens.css (roadmap D1; its own section, below).
  *
  *   node tests/verify-cssvars-pure.js
  *
@@ -105,6 +106,46 @@ const stale = Object.keys(KNOWN).filter(n => !still.has(n));
 ok('and every known one is still used and still undefined, so the list only shrinks', stale.length === 0,
    stale.map(n => n + (defs.has(n) ? ' is now defined' : ' is no longer used') + ': take it out of KNOWN').join('; '));
 console.log('  known, undefined: ' + [...still].filter(n => KNOWN[n]).map(n => `${n} (${KNOWN[n]})`).join('; '));
+
+/* ONE PLACE FOR THE PAGE'S TOKENS (roadmap D1 (a)). A custom property declared on the page itself (:root, html or body, with
+   nothing but attributes, classes and pseudo-classes on it) reaches every screen, so it is a token, and tokens are declared in
+   app/css/tokens.css. The reading settings' values sat in ipad.css and focus mode's bar height in nav.css until they were
+   moved there. A property set on one component (.plab, #navbar, a door) is that component's own and stays with it. Only the
+   stylesheets are read: a script that sets a property on the page is not asked about. */
+const PAGE = /^(?::root|html|body)(?:\[[^\]]*\]|:not\((?:[^()]|\([^()]*\))*\)|\.[\w-]+|:[\w-]+)*$/;
+/* [{ name, selector, line }] for each custom property a stylesheet declares on the page itself, inside an @media or not. */
+function pageLevel(css) {
+  const t = cssText(css), out = [];
+  for (const m of t.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+    const sel = m[1].split(';').pop().trim().replace(/\s+/g, ' ');
+    if (!sel || sel.startsWith('@') || !sel.split(',').some(s => PAGE.test(s.trim()))) continue;
+    const at = m.index + m[0].indexOf('{') + 1;
+    for (const d of m[2].matchAll(new RegExp('(' + NAME + ')\\s*:', 'g')))
+      out.push({ name: d[1], selector: sel, line: t.slice(0, at + d.index).split('\n').length });
+  }
+  return out;
+}
+
+head('the reader of page-level declarations, on small stylesheets');
+{
+  const names = css => pageLevel(css).map(d => d.name).join(' ');
+  ok('a token set on the root is found', names(':root{--a:1;color:red}') === '--a', names(':root{--a:1;color:red}'));
+  ok('and one a setting sets on html, inside an @media too', names('html[data-x="1"]{--b:1}@media(min-width:768px){html[data-w="0"]{--c:1}}') === '--b --c');
+  ok('and on html:not(…) and body.class', names('html:not([data-theme="light"]){--d:1}body.on-home{--e:1}') === '--d --e');
+  ok('and in a selector list with one page-level part', names('.x,html{--f:1}') === '--f');
+  ok('but not one a component sets for itself', names('.plab{--g:1}html[data-x] .card{--h:1}#navbar{--i:1}') === '');
+  ok('nor a property that is not custom, nor one written in a comment', names('html{color:red}/* html{--j:1} */') === '');
+  ok('each is reported with its line', (() => { const d = pageLevel('.a{}\nhtml{--k:1}'); return d.length === 1 && d[0].line === 2; })());
+}
+
+head('the page\'s tokens, in tokens.css');
+{
+  const byFile = cssFiles.map(([file, css]) => [file, pageLevel(css)]);
+  const inTokens = byFile.find(([f]) => f === 'app/css/tokens.css')[1];
+  ok('tokens.css declares the page\'s tokens (precondition)', inTokens.length > 100, `${inTokens.length} declarations`);
+  const elsewhere = byFile.filter(([f]) => f !== 'app/css/tokens.css').flatMap(([f, ds]) => ds.map(d => `${d.name} on ${d.selector} at ${f}:${d.line}`));
+  ok('no other stylesheet declares a custom property on the page itself', elsewhere.length === 0, elsewhere.slice(0, 6).join('; '));
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
