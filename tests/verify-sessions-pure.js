@@ -19,7 +19,12 @@
  *   - the voice card, only where the browser can speak and listen;
  *   - that it reads three names of the state and ten of the kit, and changes nothing;
  *   - the page's lines, the handlers and ids the markup names, and those lines over the page's own helpers,
- *     its own setMockCfg() and the real MockExam.
+ *     its own setMockCfg() and the real MockExam;
+ *   - the wiring that moved from the page (docs/ROADMAP.md, E1), over an env that writes down what it is asked, a
+ *     stand-in card and timers run by hand: a setting chosen and the card drawn again, the two-tap discard and its
+ *     five seconds, the way in; the thirteen names it asks of the env, and the page's three one-line names.
+ *     Not measured here: that the old bodies and these behave alike on every input. That was replayed when they
+ *     moved, outside this suite; verify-mockscreen taps the discard in a browser and holds its timer.
  */
 'use strict';
 const fs = require('fs');
@@ -185,10 +190,13 @@ head('the page hands the module what it has, and keeps what the markup names');
   const CALLS = ['discardMock', 'goLabs', 'openMockReport', 'resumeMock', 'setMockCfg', 'startMock', 'startVoice'];
   ok('they call seven functions the page declares, once each, and the page listens for taps and for choices on the document',
      CALLS.every(n => count('function ' + n + '(') === 1) && count('Actions.install(document,ACTIONS);') === 1 && count("Actions.install(document,CHANGE_ACTIONS,'change');") === 1, CALLS.map(n => n + ':' + count('function ' + n + '(')).join(' '));
-  ok('setMockCfg() finds the card by the id the module draws, and draws its inside again with mockCardInner()', count("const card=document.getElementById('mockCard');") === 1 && count('const html=mockCardInner(); if(card.innerHTML!==html) card.innerHTML=html;') === 1 && times(screen(), 'id="mockCard"') === 1);
+  /* What the card does moved with it (the last part): the look-ups are the module's, over the document it is handed. */
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'sessions.js'), 'utf8'));
+  const inMod = text => MOD.split(text).length - 1;
+  ok('setCfg() finds the card by the id the module draws, and draws its inside again with the page\'s mockCardInner()', inMod("const card=doc.getElementById('mockCard');") === 1 && inMod('const html=env.inner(); if(card.innerHTML!==html) card.innerHTML=html;') === 1 && count('inner:()=>mockCardInner()') === 1 && times(screen(), 'id="mockCard"') === 1);
   const FOCUS = "card.querySelector(k==='n'?'[data-n].on':k==='sec'?'[data-sec].on':'#mockCh')";
-  ok('and puts the keyboard back on the pressed chip or the menu, which the module draws as it looks for them', count(FOCUS) === 1 && /class="mock-pick on"[^>]* data-n="40"/.test(inner()) && /class="mock-pick on"[^>]* data-sec="75"/.test(inner()) && times(inner(), 'id="mockCh"') === 1);
-  ok('discardMock() puts the keyboard on the armed button by the id the module draws', count("focusEl('#mockDiscard')") === 1 && times(inner({ mock: BLOCK }), 'id="mockDiscard"') === 1);
+  ok('and puts the keyboard back on the pressed chip or the menu, which the module draws as it looks for them', inMod(FOCUS) === 1 && /class="mock-pick on"[^>]* data-n="40"/.test(inner()) && /class="mock-pick on"[^>]* data-sec="75"/.test(inner()) && times(inner(), 'id="mockCh"') === 1);
+  ok('discard() puts the keyboard on the armed button by the id the module draws, through the page\'s focusEl()', inMod("env.focus('#mockDiscard')") === 1 && count('focus:sel=>focusEl(sel)') === 1 && times(inner({ mock: BLOCK }), 'id="mockDiscard"') === 1);
 
   /* The page's own lines, settings, helpers and setMockCfg(), its icon() and e(), and the real MockExam, over a pool
      made here: forty-five questions, thirty in one chapter and fifteen in the other. */
@@ -196,7 +204,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = [read('src/core/mockexam.js'), whole('function icon(name, cls){', '\n}'), whole('const ESC={', '\n'), whole('const e=s=>', '\n'), whole('const VOICE_SR=()=>', '\n'), whole('function voiceAvailable(){', '\n'),
     whole('let _mockLost=false;', '\n'), whole('let _mockCfg={n:40,', '\n'), whole('function mockAvail(){', '\n'), whole('function mockSizes(){', '\n'), whole('function mockSize(){', '\n'), whole('function mockStartText(){', '\n}'),
-    whole('function setMockCfg(k,v){', '\n}'), read('src/app/sessions.js'), whole('const sessionsKit=()=>', '\n'), whole('function mockCardInner(){', '\n'), whole('function buildSessions(){', '\n')].join('\n');
+    whole('function setMockCfg(k,v){', '\n'), read('src/app/sessions.js'), whole('const SESSIONS_ENV={', '};'), whole('const sessionsKit=()=>', '\n'), whole('function mockCardInner(){', '\n'), whole('function buildSessions(){', '\n')].join('\n');
   const cardEl = { innerHTML: '', contains: () => false };
   const ctx = { CHAPTERS: ['Valves & more', 'Rhythm'], POOL: Array.from({ length: 45 }, (_, k) => ({ id: 'q' + k, ch: k < 30 ? 'Valves & more' : 'Rhythm' })),
     document: { activeElement: null, getElementById: id => (id === 'mockCard' ? cardEl : null) }, S: { mock: null, mocks: [], mockLast: null } };
@@ -255,6 +263,102 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('chosen from: the chapter menu sets the chapter chosen, and nothing else answers a choice or a key', J(chose) === J(['setMockCfg ["ch","Rhythm"]']) && J(keyed2) === J([]), J(chose) + ' · ' + J(keyed2));
   const tapsBusy = fire('click', busy);
   ok('tapped, with a block open: Labs, Resume, Discard and the voice session', J(tapsBusy) === J(['goLabs', 'resumeMock', 'discardMock', 'startVoice']), J(tapsBusy));
+}
+
+head('the wiring: a setting chosen, the two-tap discard and the way in (docs/ROADMAP.md, E1)');
+{
+  /* The module's three over an env that writes down what it is asked, in order, a stand-in card that says whether the
+     keyboard is in it and what it was told, and timers held by hand. Every answer is worked out here. */
+  const W = require('../src/app/sessions.js').SessionsScreen;
+  const timers = [];
+  const realSet = global.setTimeout, realClear = global.clearTimeout;
+  const held = f => { global.setTimeout = (fn, ms) => { timers.push({ fn, ms, live: true }); return timers.length; };
+    global.clearTimeout = id => { if (timers[id - 1]) timers[id - 1].live = false; };
+    try { return f(); } catch (err) { return 'THREW ' + err.message; } finally { global.setTimeout = realSet; global.clearTimeout = realClear; } };
+  const due = () => timers.filter(t => t.live);
+  const fireDue = () => held(() => { const d = due(); d.forEach(t => { t.live = false; t.fn(); }); return d.map(t => t.ms); });
+  const make = o => {
+    o = o || {}; const log = [];
+    const st = { cfg: { n: 40, sec: 90, ch: '' }, mock: 'mock' in o ? o.mock : { ids: ['a'] }, armed: !!o.armed, screen: o.screen || 'sessions' };
+    const env = { cfg: () => st.cfg, paces: () => [60, 90, 120], chapters: () => ['Valves', 'Rhythm'], inner: () => { log.push('inner'); return o.inner || 'NEW'; }, mock: () => st.mock,
+      armed: () => st.armed, arm: v => { log.push('arm ' + v); st.armed = v; }, drop: () => { log.push('drop'); st.mock = null; }, screen: () => st.screen,
+      show: x => { log.push('show ' + x); st.screen = x; }, render: () => log.push('render'), top: () => log.push('top'), focus: sel => log.push('focus ' + sel) };
+    return { st, env, log };
+  };
+  const cardDoc = (o) => {
+    o = o || {}; const said = [];
+    const card = { innerHTML: o.html || 'OLD', contains: el => !!o.inside && el === 'ACTIVE', querySelector: sel => { said.push('find ' + sel); return o.none ? null : { focus: () => said.push('focus ' + sel) }; } };
+    const doc = { activeElement: 'ACTIVE', getElementById: id => { said.push('get ' + id); return o.noCard ? null : id === 'mockCard' ? card : null; } };
+    return { doc, card, said };
+  };
+  const cfgAfter = (k, v) => { const w = make(), d = cardDoc(); held(() => W.setCfg(d.doc, k, v, w.env)); return J(w.st.cfg); };
+
+  /* setCfg(): what it writes */
+  ok('setCfg(): a size that is a whole number above nought is kept as a number', cfgAfter('n', '20') === J({ n: 20, sec: 90, ch: '' }) && cfgAfter('n', 7) === J({ n: 7, sec: 90, ch: '' }), cfgAfter('n', '20'));
+  ok('setCfg(): a size of nought, below it, not whole, or not a number changes nothing', ['0', '-5', '2.5', 'x', ''].every(v => cfgAfter('n', v) === J({ n: 40, sec: 90, ch: '' })), ['0', '-5', '2.5', 'x', ''].map(v => cfgAfter('n', v)).join(' '));
+  ok('setCfg(): a pace of nought or one of the paces is kept as a number; any other changes nothing', cfgAfter('sec', '0') === J({ n: 40, sec: 0, ch: '' }) && cfgAfter('sec', '120') === J({ n: 40, sec: 120, ch: '' }) && cfgAfter('sec', '45') === J({ n: 40, sec: 90, ch: '' }) && cfgAfter('sec', 'x') === J({ n: 40, sec: 90, ch: '' }), cfgAfter('sec', '45'));
+  ok('setCfg(): a chapter of the bank is kept, and any other is every chapter', cfgAfter('ch', 'Rhythm') === J({ n: 40, sec: 90, ch: 'Rhythm' }) && cfgAfter('ch', 'Nope') === J({ n: 40, sec: 90, ch: '' }), cfgAfter('ch', 'Nope'));
+  let w = make(), d = cardDoc(); held(() => W.setCfg(d.doc, 'size', '20', w.env));
+  ok('setCfg(): a setting it does not know changes nothing, and looks for no card', J(w.st.cfg) === J({ n: 40, sec: 90, ch: '' }) && d.said.length === 0 && w.log.length === 0, J(d.said));
+
+  /* setCfg(): what it draws */
+  w = make(); d = cardDoc({ inside: true }); held(() => W.setCfg(d.doc, 'n', '20', w.env));
+  ok('setCfg(), the keyboard in the card: its inside drawn again, and the keyboard put on the size chip now marked', d.card.innerHTML === 'NEW' && J(d.said) === J(['get mockCard', 'find [data-n].on', 'focus [data-n].on']) && J(w.log) === J(['inner']), J(d.said));
+  const focusFor = k => { const x = make(), c = cardDoc({ inside: true }); held(() => W.setCfg(c.doc, k, k === 'ch' ? 'Rhythm' : k === 'sec' ? '60' : '20', x.env)); return c.said.filter(t => t.startsWith('focus')).join(); };
+  ok('setCfg(): the keyboard goes to the pace chip now marked for a pace, and to the menu for a chapter', focusFor('sec') === 'focus [data-sec].on' && focusFor('ch') === 'focus #mockCh', focusFor('sec') + ' · ' + focusFor('ch'));
+  w = make(); d = cardDoc(); held(() => W.setCfg(d.doc, 'n', '20', w.env));
+  ok('setCfg(), the keyboard elsewhere: the inside drawn again and the keyboard left where it was', d.card.innerHTML === 'NEW' && J(d.said) === J(['get mockCard']), J(d.said));
+  w = make({ inner: 'OLD' }); d = cardDoc({ inside: true });
+  let wrote = 0; const real = Object.getOwnPropertyDescriptor(d.card, 'innerHTML'); Object.defineProperty(d.card, 'innerHTML', { get: () => real.value, set: v => { wrote++; real.value = v; } });
+  held(() => W.setCfg(d.doc, 'n', '20', w.env));
+  ok('setCfg(): an inside that would be drawn the same is not written again, and the keyboard is still put back', wrote === 0 && d.said.includes('focus [data-n].on'), wrote + ' write(s) · ' + J(d.said));
+  w = make(); d = cardDoc({ noCard: true }); const noCard = held(() => { W.setCfg(d.doc, 'n', '20', w.env); return 'ran'; });
+  ok('setCfg() with no card on screen: the setting kept, nothing drawn, nothing thrown', noCard === 'ran' && w.st.cfg.n === 20 && w.log.length === 0, noCard + ' ' + J(w.log));
+  w = make(); d = cardDoc({ inside: true, none: true }); const noChip = held(() => { W.setCfg(d.doc, 'n', '20', w.env); return 'ran'; });
+  ok('setCfg() with no marked chip to find: nothing focused, nothing thrown', noChip === 'ran' && !d.said.some(t => t.startsWith('focus')), noChip + ' ' + J(d.said));
+
+  /* discard() */
+  timers.length = 0; w = make({ mock: null }); held(() => W.discard(w.env));
+  ok('discard() with no block: nothing asked, armed or timed', w.log.length === 0 && timers.length === 0, J(w.log));
+  timers.length = 0; w = make(); held(() => W.discard(w.env));
+  ok('discard(), first tap on Sessions: armed, Sessions drawn again, the keyboard on the armed button, one five-second timer', w.st.armed && J(w.log) === J(['arm true', 'render', 'focus #mockDiscard']) && J(timers.map(t => t.ms)) === J([5000]) && w.st.mock, J(w.log));
+  w.log.length = 0; const ran = fireDue();
+  ok('discard(): if the second tap does not come, the five seconds disarm it and draw Sessions again', J(ran) === J([5000]) && !w.st.armed && J(w.log) === J(['arm false', 'render']) && w.st.mock, J(w.log));
+  timers.length = 0; w = make({ screen: 'mock' }); held(() => W.discard(w.env)); const offLog = J(w.log); w.log.length = 0; fireDue();
+  ok('discard(), first tap off Sessions: armed, nothing drawn or focused, and the timer disarms it without drawing', offLog === J(['arm true']) && J(w.log) === J(['arm false']), offLog + ' · ' + J(w.log));
+  timers.length = 0; w = make(); held(() => W.discard(w.env)); w.st.armed = false; w.log.length = 0; fireDue();
+  ok('discard(): the timer finds it disarmed already (Resume did it) and does nothing', w.log.length === 0, J(w.log));
+  timers.length = 0; w = make(); held(() => { W.discard(w.env); W.discard(w.env); });
+  ok('discard(), second tap: disarmed, the block thrown away, Sessions drawn again, the timer cancelled', !w.st.armed && w.st.mock === null && J(w.log) === J(['arm true', 'render', 'focus #mockDiscard', 'arm false', 'drop', 'render']) && due().length === 0, J(w.log) + ' · ' + due().length + ' timer(s) live');
+  timers.length = 0; w = make({ screen: 'mock', armed: true }); held(() => W.discard(w.env));
+  ok('discard(), second tap off Sessions: thrown away, nothing drawn', w.st.mock === null && J(w.log) === J(['arm false', 'drop']), J(w.log));
+  timers.length = 0; w = make(); held(() => { W.discard(w.env); w.st.armed = false; W.discard(w.env); });
+  ok('discard(), armed again after a disarm: the first timer is cleared, so one runs', due().length === 1 && timers.length === 2, due().length + ' live of ' + timers.length);
+
+  /* go() */
+  w = make({ screen: 'home' }); held(() => W.go(w.env));
+  ok('go(): the screen shown, drawn, and put at its top, in that order', w.st.screen === 'sessions' && J(w.log) === J(['show sessions', 'render', 'top']), J(w.log));
+
+  /* What the three ask of the env, each run over an env that writes down every name read from it. */
+  const names = new Set(); timers.length = 0;
+  const sp = make(), spy = new Proxy(sp.env, { get: (t, k) => { names.add(String(k)); return t[k]; } });
+  const spOut = held(() => { W.setCfg(cardDoc({ inside: true }).doc, 'n', '20', spy); W.setCfg(cardDoc().doc, 'sec', '60', spy); W.setCfg(cardDoc().doc, 'ch', 'Rhythm', spy); W.discard(spy); W.discard(spy); W.go(spy); return 'ran'; });
+  fireDue();
+  const NAMES = ['arm', 'armed', 'cfg', 'chapters', 'drop', 'focus', 'inner', 'mock', 'paces', 'render', 'screen', 'show', 'top'];
+  ok('the three ask the env for those thirteen names and no other', spOut === 'ran' && J([...names].sort()) === J(NAMES), spOut + ' ' + J([...names].sort()));
+
+  /* The page: three one-line names over one env, the bodies gone. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1, SLOT = '@@SLOT[src:src/app/sessions.js]@@';
+  const LINES = ['function setMockCfg(k,v){ SessionsScreen.setCfg(document,k,v,SESSIONS_ENV); }', 'function discardMock(){ SessionsScreen.discard(SESSIONS_ENV); }', 'function goSessions(){ SessionsScreen.go(SESSIONS_ENV); }'];
+  ok('the page keeps the three names, each one line that hands the module the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)), LINES.map(l => count(l)).join(' '));
+  const ENV = (page.match(/const SESSIONS_ENV=\{[\s\S]*?\};/) || [''])[0];
+  const LENDS = ['cfg:()=>_mockCfg', 'paces:()=>MockExam.PACES', 'chapters:()=>CHAPTERS', 'inner:()=>mockCardInner()', 'mock:()=>S.mock', 'armed:()=>_mockArm', 'arm:v=>{ _mockArm=v; }',
+    'drop:()=>{ S.mock=null; mockWrite(MOCK_KEY,null); }', 'screen:()=>S.screen', 'show:s=>{ S.screen=s; }', 'render:()=>render()', 'top:()=>toTop()', 'focus:sel=>focusEl(sel)'];
+  const lent = ENV.replace(/^const SESSIONS_ENV=\{|\};$/g, '').replace(/\s*\n\s*/g, '');
+  ok('the env lends the thirteen names the module asks for, each the page\'s own, asked when used', count('const SESSIONS_ENV={') === 1 && LENDS.every(l => ENV.includes(l)) && lent.length === LENDS.join(',').length, lent);
+  const GONE = ['_mockArmTimer', 'if(k===\'n\'&&Number.isInteger(+v)', 'const had=card.contains', "S.screen='sessions'", "focusEl('#mockDiscard')"];
+  ok('and the bodies, and the timer, are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t + ':' + count(t)).join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -20,6 +20,8 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { blankComments } = require('./_source.js');
+const J = JSON.stringify;
 
 let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
@@ -37,7 +39,9 @@ for (const a of [FROM, TO]) {
 }
 const RANKER = APP.slice(APP.indexOf(FROM), APP.indexOf(TO) + TO.length)
   .replace(FROM, () => fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'terms.js'), 'utf8'));
-const OPEN_SEARCH = APP.slice(APP.indexOf('function openSearch(){'), APP.indexOf('function quizFromSearch(){'));
+/* The way in is src/app/search.js's open() (docs/ROADMAP.md, E1); the page lends it warmIndex() as env.warm. */
+const SearchScreen = require('../src/app/search.js').SearchScreen;
+const PAGE_CODE = blankComments(APP);
 
 /* ── invented documents ──────────────────────────────────────────────────────── */
 let seed = 20261019;
@@ -164,7 +168,16 @@ for (const channel of [false, true]) {
 
 head('opening the search screen is what starts it');
 {
-  ok('openSearch() asks for the index to be warmed, after it has drawn the screen', /render\(\);\s*toTop\(\);\s*warmIndex\(\);/.test(OPEN_SEARCH), OPEN_SEARCH.split('\n')[0].slice(0, 110));
+  /* The module's open() over an env that writes down what it is asked, in order; a document with no box. Its one timer
+     (the caret, 80 ms on) is held and not run. */
+  const asked = [], timers = [], realSet = global.setTimeout;
+  const env = { state: () => ({ q: '', ch: '', hits: [], ran: true }), screen: s => asked.push('screen ' + s), render: () => asked.push('render'),
+    top: () => asked.push('top'), warm: () => asked.push('warm') };
+  global.setTimeout = (f, ms) => { timers.push(ms); return 0; };
+  try { SearchScreen.open({ getElementById: () => null }, env); } catch (err) { asked.push('THREW ' + err.message); } finally { global.setTimeout = realSet; }
+  ok('the way in asks for the index to be warmed, after it has drawn the screen and put it at its top', J(asked) === J(['screen search', 'render', 'top', 'warm']), J(asked));
+  const lends = PAGE_CODE.split('warm:()=>warmIndex()').length - 1, calls = PAGE_CODE.split('function openSearch(){ SearchScreen.open(document,SEARCH_ENV); }').length - 1;
+  ok('and the page\'s openSearch() is that way in, over an env that lends warmIndex() as warm', lends === 1 && calls === 1 && (PAGE_CODE.match(/const SEARCH_ENV=\{[\s\S]*?\};/) || [''])[0].includes('warm:()=>warmIndex()'), lends + ' lend(s), ' + calls + ' openSearch line(s)');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

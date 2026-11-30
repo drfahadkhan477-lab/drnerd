@@ -117,11 +117,12 @@ head('the files this suite reads');
  * message, so changing what a dialog ASKS is also a change this notices.
  */
 const KNOWN_DIALOGS = [
-  ['app/systole.html', 'confirm', 'Delete this memory? Apex will stop knowing it.'],
-  ['app/systole.html', 'confirm', 'Forget everything Apex knows about you? This cannot be undone.'],
+  ['src/app/memory.js', 'confirm', 'Delete this memory? Apex will stop knowing it.'],
+  ['src/app/memory.js', 'confirm', 'Forget everything Apex knows about you? This cannot be undone.'],
   ['app/systole.html', 'confirm', 'Clear all ink and notes on this question?'],
   ['app/systole.html', 'confirm', 'Delete this reference note?'],
   ['app/systole.html', 'confirm', 'Reset all scores, the missed-question list, and your spaced-repetition schedule?'],
+  ['src/lab/ui.js', 'confirm', 'Forget everything the Practice Lab has recorded about you?'],
 ];
 /* FIVE, NOT FOUR, and not because a fifth arrived by habit. Until the patch
    chain was retired this list was checked against the patch scripts only, so
@@ -129,7 +130,13 @@ const KNOWN_DIALOGS = [
    the reference-note delete (added to app/ after the retirement). Read against
    the page that ships, both are destructive and cannot be undone, which is
    what this rule allows a confirm() for. The same move found four alert()s and
-   two nameless close buttons; those were fixed in the app, not listed here. */
+   two nameless close buttons; those were fixed in the app, not listed here.
+   The two Memory dialogs moved with the Memory screen's wiring into src/app/memory.js (docs/ROADMAP.md, E1),
+   asking as they did; their entries name that file now.
+   SIX, NOT FIVE, for the same reason as five. The scan skipped a call written after a dot, so
+   window.confirm(...) in the Practice Lab's reset was never seen; it is destructive and cannot be undone, so it
+   is listed. And it read only a message that is one quoted string, so an alert() with a ?: message, the empty
+   deck in startQuiz(), was never seen either; that one was fixed in the app, a toast like its neighbours. */
 
 head('no native dialog arrives without being meant');
 {
@@ -137,13 +144,27 @@ head('no native dialog arrives without being meant');
      discriminator verify-engine.js uses for launch(), and for the same
      reason: this repository names these calls in its own prose, and a bare
      substring search fails on its own documentation. */
-  const CALL = /(^|[^.\w'"`])(alert|confirm|prompt)\s*\(\s*(['"])((?:\\.|(?!\3)[^\\])*)\3/g;
-  const found = [];
+  /* The page's own global, named or not: window., self. and globalThis. before the name are the same call. Any
+     other receiver (Memory.confirm(...)) is someone else's method and is not. */
+  const RECV = String.raw`(?:(?:window|self|globalThis)\s*\.\s*)?`;
+  const CALL = new RegExp(String.raw`(^|[^.\w'"\x60$])` + RECV + String.raw`(alert|confirm|prompt)\s*\(\s*(['"])((?:\\.|(?!\3)[^\\])*)\3`, 'g');
+  /* Every call of the three, whatever it is handed, so a message the scan above cannot read (a variable, a ?:, a
+     template) is reported rather than passed over. */
+  const ANY = new RegExp(String.raw`(^|[^.\w'"\x60$])` + RECV + String.raw`(alert|confirm|prompt)\s*\(`, 'g');
+  const found = [], shaped = [];
   for (const { file, code } of SOURCES) {
     for (const m of code.matchAll(CALL)) {
       found.push({ file, kind: m[2], msg: m[4].replace(/\\'/g, "'"), line: lineOf(code, m.index) });
     }
+    for (const m of code.matchAll(ANY)) shaped.push({ file, kind: m[2], line: lineOf(code, m.index) });
   }
+  /* Vacuity guard, as below: "no call left unread" is also what a scan that matched nothing returns. */
+  ok('the scan of every call finds at least each call the scan of messages does',
+     shaped.length >= found.length && shaped.length >= KNOWN_DIALOGS.length, `${shaped.length} calls, ${found.length} with a message read`);
+  const read = new Set(found.map(f => f.file + ':' + f.line + ':' + f.kind));
+  const unread = shaped.filter(c => !read.has(c.file + ':' + c.line + ':' + c.kind));
+  ok('every call of alert(), confirm() or prompt() has a message the scan can read, one quoted string',
+     unread.length === 0, unread.map(c => `${c.file}:${c.line} ${c.kind}(…)`).join(' | ') || 'none');
   /* Vacuity guard: "no unexpected dialogs" is also what a scan that matched
      nothing returns, and this scan has five things it must find. */
   ok('the scan finds the dialogs that are known to be there',
@@ -170,7 +191,7 @@ head('no native dialog arrives without being meant');
   const missing = pool.slice();
   ok('and every dialog on the list is still in the source — no stale exemption',
      missing.length === 0, missing.join(' | ') || 'none');
-  ok('the list has not quietly grown', KNOWN_DIALOGS.length === 5, `${KNOWN_DIALOGS.length} entries`);
+  ok('the list has not quietly grown', KNOWN_DIALOGS.length === 6, `${KNOWN_DIALOGS.length} entries`);
   /* alert() and prompt() have no entries at all, so any of either is new. */
   ok('there is no alert() anywhere', !found.some(f => f.kind === 'alert'),
      found.filter(f => f.kind === 'alert').map(f => f.file + ':' + f.line).join(', ') || 'none');

@@ -28,8 +28,8 @@
                      e, icon                  the page's helpers
                    The three mock functions and voiceAvailable() are the page's because startMock() and
                    startVoice() use them too. The three variables are handed as they stand at the moment
-                   the screen is drawn: the page writes them, in setMockCfg(), startMock(), resumeMock()
-                   and discardMock(), and draws again.
+                   the screen is drawn: the page writes them, in startMock() and resumeMock(), and this
+                   module's setCfg() and discard() through the page's env (below), and draws again.
 
    The parameters carry the names the page uses for the same things, so the bodies below moved as they
    stood. tests/verify-sessions-pure.js holds what follows, and the page's lines that hand these over.
@@ -49,7 +49,27 @@
    (src/core/actions.js): goLabs, resumeMock, discardMock, startMock, openMockReport and startVoice, each by the
    page's function of that name with nothing; setMockCfg, by which a chip sets the setting it carries in data-cfg
    to its value under that setting's own name (data-n, data-sec), where setMockCfg() looks for it again to put the
-   keyboard back on it; and mockChapter, the chapter menu, when another is chosen. The functions stay the page's.
+   keyboard back on it; and mockChapter, the chapter menu, when another is chosen.
+
+   THE WIRING (docs/ROADMAP.md, E1). Three of those functions came here too, as the page wrote them, the page keeping
+   setMockCfg(), discardMock() and goSessions() as one line each:
+     setCfg(doc, k, v, env)   a setting chosen: n a whole number above nought, sec nought or one of MockExam's paces,
+                              ch one of the chapters (any other is all of them); anything else changes nothing. The
+                              card (#mockCard) has its inside drawn again where that changes it, and the keyboard, if
+                              it was in the card, put back on the chip now marked or the menu
+     discard(env)             two taps, not a dialog: with a block open, the first arms the button for five seconds,
+                              drawing Sessions again with the keyboard on it (#mockDiscard) if it is up; the second
+                              throws the block away. The five seconds' timer is this module's
+     go(env)                  the way in: the screen shown, drawn, and put at its top
+   env is what they use of the page, each asked when it is used:
+     env.cfg()        the page's _mockCfg, written in place     env.paces()     MockExam.PACES
+     env.chapters()   the bank's chapters                       env.inner()     the page's mockCardInner()
+     env.mock()       the block open, if any                    env.armed()     the page's _mockArm
+     env.arm(v)       _mockArm set to v                         env.drop()      the block thrown away, and its record
+     env.screen()     the screen up                             env.show(s)     the screen set to s
+     env.render()     the page's render()                       env.top()       the page put back at its top
+     env.focus(sel)   the page's focusEl()
+   goLabs, startMock, resumeMock, openMockReport and startVoice stay the page's.
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -117,5 +137,33 @@ function screenHtml(S, CHAPTERS, kit){
     <div class="feed sessions-feed">${mockCard()}${voiceCardHtml()}</div></div>`;
 }
 
-root.SessionsScreen = { screenHtml, mockCardHtml, mockInnerHtml, voiceCardHtml: voiceHtml };
+/* The wiring. One timer for the armed discard, as the page had: arming again clears the one before it. */
+let armTimer=null;
+function setCfg(doc,k,v,env){
+  const cfg=env.cfg();
+  if(k==='n'&&Number.isInteger(+v)&&+v>0) cfg.n=+v;
+  else if(k==='sec'&&(+v===0||env.paces().includes(+v))) cfg.sec=+v;
+  else if(k==='ch') cfg.ch=env.chapters().includes(v)?v:'';
+  else return;
+  const card=doc.getElementById('mockCard'); if(!card){ return; }
+  const had=card.contains(doc.activeElement);
+  const html=env.inner(); if(card.innerHTML!==html) card.innerHTML=html;
+  /* The control that was pressed is drawn again; the keyboard stays on it (the chip now marked, or the menu). */
+  if(had){ const el=card.querySelector(k==='n'?'[data-n].on':k==='sec'?'[data-sec].on':'#mockCh'); if(el) el.focus(); }
+}
+function discard(env){
+  if(!env.mock()) return;
+  if(!env.armed()){
+    env.arm(true);
+    clearTimeout(armTimer);
+    armTimer=setTimeout(()=>{ armTimer=null; if(env.armed()){ env.arm(false); if(env.screen()==='sessions') env.render(); } },5000);
+    if(env.screen()==='sessions'){ env.render(); env.focus('#mockDiscard'); } return;
+  }
+  clearTimeout(armTimer); armTimer=null;
+  env.arm(false); env.drop();
+  if(env.screen()==='sessions') env.render();
+}
+function go(env){ env.show('sessions'); env.render(); env.top(); }
+
+root.SessionsScreen = { screenHtml, mockCardHtml, mockInnerHtml, voiceCardHtml: voiceHtml, setCfg, discard, go };
 })(typeof window !== 'undefined' ? window : this);

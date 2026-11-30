@@ -17,8 +17,11 @@
  *   - what is there with nothing kept, and what is there either way;
  *   - that it reads four names of a memory and changes nothing it is given;
  *   - the page's one line asks Memory for the list and hands over its own helpers; the three handlers
- *     the buttons name are the page's, and the two that delete ask first; and the page's own line, over
- *     the page's own helpers and the real Memory, draws what was kept and stops drawing what was deleted.
+ *     the buttons name are the page's, one line each over the module's wiring (docs/ROADMAP.md, E1), whose
+ *     two deletes ask first and do nothing told no, over an env that writes down what it is asked; and the
+ *     page's own line, over the page's own helpers and the real Memory, draws what was kept and stops drawing
+ *     what was deleted. That the old bodies and these behave alike on every input was replayed when they
+ *     moved, outside this suite.
  *
  * A day is built from the reader's own calendar (new Date(y, m, d, h)), never from a count of
  * milliseconds, and is read back the same way. The check that a late evening is still that evening can
@@ -168,11 +171,41 @@ head('the page asks Memory for the list and hands over its own helpers');
      handlers.length > 0 && handlers.every(n => table.split(TABLE[n]).length === 2 && count('function ' + n + '(') === 1), handlers.map(n => n + ':' + (table.split(TABLE[n] || '\u0000').length - 1) + '/' + count('function ' + n + '(')).join(' '));
   ok('and the page installs the one listener over that table on the document, with src/core/actions.js written in above it',
      count('Actions.install(document,ACTIONS);') === 1 && count('@@SLOT[src:src/core/actions.js]@@') === 1 && page.indexOf('@@SLOT[src:src/core/actions.js]@@') < page.indexOf('const ACTIONS={') && page.indexOf('const ACTIONS={') < page.indexOf('Actions.install(document,ACTIONS);'));
-  /* The module's header says the two that delete ask first. That is the page's to keep, so it is held here. */
-  ok('Delete asks before it deletes, then draws the screen again',
-     count('function memForget(id){\n  if(!confirm(\'Delete this memory? Apex will stop knowing it.\'))return;\n  Memory.remove(id); render();\n}') === 1);
-  ok('"Forget everything" does nothing with nothing kept, asks before it clears, then draws the screen again and says so',
-     count('function memForgetAll(){\n  if(!Memory.count())return;\n  if(!confirm(\'Forget everything Apex knows about you? This cannot be undone.\'))return;\n  Memory.clear(); render(); toast(\'Apex has forgotten everything.\');\n}') === 1);
+  /* What the buttons do moved into the module (docs/ROADMAP.md, E1), as the page wrote it: the two that delete ask first,
+     with the page's confirm(), which is stood in for here and answers as told. The module's three run over an env that
+     writes down what it is asked, in order, and a store that writes down what it is told. */
+  const W = require('../src/app/memory.js').MemoryScreen;
+  const realConfirm = global.confirm;
+  const wire = (answer, kept, f) => {
+    const log = [], asked = [];
+    const store = { remove: id => log.push('remove ' + id), clear: () => log.push('clear'), count: () => { log.push('count'); return kept; } };
+    const env = { store: () => store, render: () => log.push('render'), toast: m => log.push('toast ' + m), show: x => log.push('show ' + x), top: () => log.push('top') };
+    global.confirm = m => { asked.push(m); log.push('asked'); return answer; };
+    try { f(env); } catch (err) { log.push('THREW ' + err.message); } finally { global.confirm = realConfirm; }
+    return { log, asked, env };
+  };
+  let w = wire(true, 2, env => W.forget('m7', env));
+  ok('Delete asks before it deletes, then draws the screen again', J(w.asked) === J(['Delete this memory? Apex will stop knowing it.']) && J(w.log) === J(['asked', 'remove m7', 'render']), J(w.log));
+  w = wire(false, 2, env => W.forget('m7', env));
+  ok('and told no, deletes nothing and draws nothing', J(w.log) === J(['asked']), J(w.log));
+  w = wire(true, 3, env => W.forgetAll(env));
+  ok('"Forget everything" asks before it clears, then draws the screen again and says so',
+     J(w.asked) === J(['Forget everything Apex knows about you? This cannot be undone.']) && J(w.log) === J(['count', 'asked', 'clear', 'render', 'toast Apex has forgotten everything.']), J(w.log));
+  w = wire(true, 0, env => W.forgetAll(env));
+  ok('and with nothing kept, it does not ask, clear, draw or say anything', J(w.log) === J(['count']), J(w.log));
+  w = wire(false, 3, env => W.forgetAll(env));
+  ok('and told no, clears nothing and says nothing', J(w.log) === J(['count', 'asked']), J(w.log));
+  w = wire(true, 1, env => W.go(env));
+  ok('the way in: the screen shown, drawn, and put at its top, in that order, asking nothing', J(w.log) === J(['show memory', 'render', 'top']) && w.asked.length === 0, J(w.log));
+  const names = new Set();
+  wire(true, 1, env => { const spy = new Proxy(env, { get: (t, k) => { names.add(String(k)); return t[k]; } }); W.forget('a', spy); W.forgetAll(spy); W.go(spy); });
+  ok('the three ask the env for five names and no other', J([...names].sort()) === J(['render', 'show', 'store', 'toast', 'top']), J([...names].sort()));
+  const LINES = ['function goMemory(){ MemoryScreen.go(MEMORY_ENV); }', 'function memForget(id){ MemoryScreen.forget(id,MEMORY_ENV); }', 'function memForgetAll(){ MemoryScreen.forgetAll(MEMORY_ENV); }'];
+  ok('the page keeps the three names, each one line over the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > slot), LINES.map(l => count(l)).join(' '));
+  const ENV = 'const MEMORY_ENV={store:()=>Memory,render:()=>render(),toast:m=>toast(m),show:s=>{ S.screen=s; },top:()=>toTop()};';
+  ok('the env lends those five, each the page\'s own, asked when used, and lends no dialog', count(ENV) === 1 && count('const MEMORY_ENV=') === 1, count(ENV) + ' env line(s)');
+  const GONE = ['Memory.remove(id)', 'Memory.clear(); render();', "S.screen='memory'", 'Delete this memory?', 'Forget everything Apex knows'];
+  ok('and the bodies, and their dialogs, are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t + ':' + count(t)).join(' '));
 
   /* The page's own helpers and its own line, with the real Memory and this module where their slots stand,
      in a context that has nothing else: what the reader is shown, less the page. Memory has no storage

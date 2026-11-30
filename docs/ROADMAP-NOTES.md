@@ -437,7 +437,21 @@ and the load's state is `ECHO_LOAD`, made by the module. Then the notes search's
 listeners (typing in the box, a tap on a note or the way back), `nsRepaintResults()` and
 `goNoteSearch()` are `src/app/notesearchscreen.js`'s `NoteSearchScreen.install`, `repaint` and
 `go`, handed `NOTESEARCH_ENV`; `nsShelf()` and `nsSearch()` stay the page's, lent to it (held by
-`verify-notesearchscreen-pure`).
+`verify-notesearchscreen-pure`). Then "Your annotations": `buildAnnotations()`, `annoShown()`,
+`annoInput()`, `goAnnotations()`, `practiceAnnotated()` and the tap on a row are
+`AnnotationsScreen`'s, in the module that already held its markup, handed `ANNO_ENV`; `ANNO`
+stays the page's (held by `verify-annotations-pure`). Then the topic search's: `runSearch()`,
+`searchInput()` with its timer, `searchGo()`, `searchChapter()`, `openSearch()` and
+`quizFromSearch()` are `SearchScreen.run`, `input`, `go`, `chapter`, `open` and `quiz`, in the
+module that already held its markup, handed `SEARCH_ENV`; `SQ` stays the page's (held by
+`verify-search-pure`, and `verify-indexwarm-pure` for the way in warming the index). Then the
+Sessions card's: `setMockCfg()`, `discardMock()` with its five-second timer and `goSessions()`
+are `SessionsScreen.setCfg`, `discard` and `go`, handed `SESSIONS_ENV`; `_mockCfg`, `_mockArm`
+and the block stay the page's, and `startMock()` and `resumeMock()` stay with the block's clock
+(held by `verify-sessions-pure`). Then the Memory screen's: `memForget()`, `memForgetAll()` and
+`goMemory()` are `MemoryScreen.forget`, `forgetAll` and `go`, handed `MEMORY_ENV`; their two
+`confirm()` calls moved with them, message and all, and `verify-ui-pure`'s list names
+`src/app/memory.js` for them (held by `verify-memoryscreen-pure`).
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

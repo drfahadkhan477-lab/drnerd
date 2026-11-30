@@ -2512,20 +2512,15 @@ function refExport(){
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 function goRefs(id){ S.screen='refs'; refEditing=null; refViewing=typeof id==='string'?id:null; refShown=REF_PAGE; render(); toTop(); }
-function goMemory(){ S.screen='memory'; render(); toTop(); }
-function memForget(id){
-  if(!confirm('Delete this memory? Apex will stop knowing it.'))return;
-  Memory.remove(id); render();
-}
-function memForgetAll(){
-  if(!Memory.count())return;
-  if(!confirm('Forget everything Apex knows about you? This cannot be undone.'))return;
-  Memory.clear(); render(); toast('Apex has forgotten everything.');
-}
-/* The Memory screen is src/app/memory.js. This asks Memory for what Apex has kept and hands it over with the
-   two helpers the markup uses. memForget() and memForgetAll(), which ask before they delete, stay above. */
+/* The Memory screen is src/app/memory.js, and so is what its buttons do: Delete and "Forget everything", which ask
+   before they delete, and the way in (docs/ROADMAP.md, E1). This asks Memory for what Apex has kept and hands it over
+   with the two helpers the markup uses, and lends the module the page's names in MEMORY_ENV. */
 @@SLOT[src:src/app/memory.js]@@
 function buildMemory(){ return MemoryScreen.screenHtml((typeof Memory!=='undefined')?Memory.all():[],{e,icon}); }
+const MEMORY_ENV={store:()=>Memory,render:()=>render(),toast:m=>toast(m),show:s=>{ S.screen=s; },top:()=>toTop()};
+function goMemory(){ MemoryScreen.go(MEMORY_ENV); }
+function memForget(id){ MemoryScreen.forget(id,MEMORY_ENV); }
+function memForgetAll(){ MemoryScreen.forgetAll(MEMORY_ENV); }
 
 /* ═══════════ topic search — offline, no API key needed ═══════════ */
 'use strict';
@@ -2537,45 +2532,18 @@ const TOPIC_SUGGEST=['aortic valve','mitral regurgitation','atrial fibrillation'
  'heart failure with preserved EF','infective endocarditis','long QT','aortic dissection',
  'anticoagulation','cardiac sarcoidosis','bicuspid aortic valve','TAVR'];
 
-function runSearch(q,ch){
-  SQ.q=q; SQ.ch=ch!==undefined?ch:SQ.ch; SQ.ran=true;
-  const term=(q||'').trim();
-  if(!term){ SQ.hits=[]; return; }
-  const raw=search(term,{limit:400,kind:'q'});
-  const byId=Object.fromEntries(ALL_Q.map(x=>[x.id,x]));
-  SQ.hits=raw.map(h=>byId[h.meta.id]?{q:byId[h.meta.id],score:h.score}:null)
-             .filter(x=>x&&!x.q.bad)
-             .filter(x=>!SQ.ch||x.q.ch===SQ.ch)
-             .slice(0,60);
-}
-
-/* The screen's markup, with hl() and snippet(), is src/app/search.js. What is typed, the search itself, the
-   timer and the handlers the markup names stay here. */
+/* The screen's markup, with hl() and snippet(), and its wiring are src/app/search.js. What is typed and the
+   search's state stay here, with the names the actions call as one line each. */
 @@SLOT[src:src/app/search.js]@@
+const SEARCH_ENV={state:()=>SQ,search:(t,o)=>search(t,o),questions:()=>ALL_Q,screen:s=>{ S.screen=s; },render:()=>render(),
+  top:()=>toTop(),warm:()=>warmIndex(),quiz:qs=>startAdhocQuiz(qs,null),shuffle:a=>shuf(a),toast:m=>toast(m)};
 function buildSearch(){ return SearchScreen.screenHtml(SQ,S,CHAPTERS,CH_COLORS,{TOPIC_SUGGEST,BANK_BY,TOTAL_Q,chInk,clip,e,icon}); }
-
-let sTimer=null;
-function searchInput(v){
-  SQ.q=v;
-  clearTimeout(sTimer);
-  sTimer=setTimeout(()=>{
-    const el=document.getElementById('sQ');
-    const pos=el?el.selectionStart:null;
-    runSearch(v); render();
-    const el2=document.getElementById('sQ');
-    if(el2){ el2.focus(); if(pos!=null){ try{el2.setSelectionRange(pos,pos);}catch(_){} } }
-  },160);
-}
-function searchGo(t){ runSearch(t); S.screen='search'; render(); toTop(); }
-function searchChapter(c){ runSearch(SQ.q,c); render(); }
-function openSearch(){ S.screen='search'; if(!SQ.ran)runSearch(''); render(); toTop(); warmIndex();
-  setTimeout(()=>{const el=document.getElementById('sQ'); if(el)el.focus();},80); }
-function quizFromSearch(){
-  const qs=SQ.hits.map(h=>h.q);
-  if(!qs.length)return;
-  startAdhocQuiz(shuf(qs),null);
-  toast(`Quiz built from “${SQ.q}” — ${qs.length} questions.`);
-}
+function runSearch(q,ch){ SearchScreen.run(SEARCH_ENV,q,ch); }
+function searchInput(v){ SearchScreen.input(document,v,SEARCH_ENV); }
+function searchGo(t){ SearchScreen.go(SEARCH_ENV,t); }
+function searchChapter(c){ SearchScreen.chapter(SEARCH_ENV,c); }
+function openSearch(){ SearchScreen.open(document,SEARCH_ENV); }
+function quizFromSearch(){ SearchScreen.quiz(SEARCH_ENV); }
 
 /* ═══════════ Vision + learning profile — see src/core/{vision,profile,apexsignals}.js ═══════════ */
 @@SLOT[src:src/core/vision.js]@@
@@ -4692,7 +4660,7 @@ function startQuiz(ch,mode='all',deck){
   else qs=(ch?POOL.filter(q=>q.ch===ch):[...POOL]);
   if(!qs.length&&mode==='flagged'){toast('Nothing is flagged. Tap Flag on a question, or press F, to keep it here.');return;}
   if(!qs.length&&mode==='certain'){toast('Nothing answered Certain is still wrong.');return;}
-  if(!qs.length){alert(mode==='due'?'Nothing left to review right now — the whole bank is scheduled.':'No questions available for that selection.');return;}
+  if(!qs.length){toast(mode==='due'?'Nothing left to review right now — the whole bank is scheduled.':'No questions available for that selection.');return;}
   /* A deck handed in (the study plan) is asked in the order it was planned in, not shuffled below. (Only
      'all' decks are ever saved for resuming: resumeKey is null for review, so a plan has nothing to resume.) */
   const back=restoreDeck(qs,resumeKey(ch,mode));
@@ -4949,37 +4917,20 @@ function clearFlags(){
 const ANNO={q:'',rows:[]};
 /* The markup is src/app/annotations.js: the whole screen, and the three pieces of it that typing repaints.
    annoPage() is what they read, as it is when they are asked: of the page's state, the flagged and the missed and
-   no more. ANNO stays here, with the rows the screen makes as it is drawn, annoInput(), which keeps what is typed,
-   and practiceAnnotated(). */
+   no more. ANNO, the screen's state, stays here; what the screen does with it is the module's, below. */
 @@SLOT[src:src/app/annotations.js]@@
 const annoPage=()=>({ANNO,S:{flagged:S.flagged,missed:S.missed},CH_COLORS,FlagSet,chInk,clip,e,icon});
-function annoCountText(all,shown){ return AnnotationsScreen.countText(annoPage(),all,shown); }
-function annoListHtml(rows){ return AnnotationsScreen.listHtml(annoPage(),rows); }
-const annoShown=()=>FlagSet.find(ANNO.rows,ANNO.q);
-const annoPractiseHtml=n=>AnnotationsScreen.practiseHtml(annoPage(),n);
-function buildAnnotations(){
-  ANNO.rows=FlagSet.annotated(NOTES,INK,QBYID);
-  return AnnotationsScreen.screenHtml(annoPage(),annoShown());
-}
-function annoInput(v){
-  ANNO.q=String(v==null?'':v);
-  const list=document.getElementById('annoList'); if(!list) return;
-  const rows=annoShown();
-  list.innerHTML=annoListHtml(rows);
-  const c=document.getElementById('annoCount'); if(c) c.textContent=annoCountText(ANNO.rows.length,rows.length);
-  const p=document.getElementById('annoPractise'); if(p){ p.disabled=!rows.length; p.innerHTML=annoPractiseHtml(rows.length); }
-}
-function goAnnotations(){ ANNO.q=''; S.screen='annotations'; render(); toTop(); }
-function practiceAnnotated(){
-  const rows=annoShown(); if(!rows.length) return;
-  startAdhocQuiz(shuf(rows.map(r=>r.q)),null);
-  toast('Quiz built from your annotations — '+rows.length+' question'+(rows.length===1?'':'s')+'.');
-}
-/* Delegated once, from the document, so a repaint of the list cannot leave a dead listener behind. */
-document.addEventListener('click',ev=>{
-  const b=ev.target&&ev.target.closest?ev.target.closest('[data-anno]'):null;
-  if(b) jumpTo(b.getAttribute('data-anno'));
-});
+/* The screen's wiring is the module's too: the rows made as it is drawn, typing, the way in, Practise, and the tap on a
+   row. ANNO_ENV is what it uses of the page, each asked when it is used. */
+const ANNO_ENV={state:()=>ANNO,page:()=>annoPage(),annotated:()=>FlagSet.annotated(NOTES,INK,QBYID),find:(rows,q)=>FlagSet.find(rows,q),
+  screen:s=>{ S.screen=s; },render:()=>render(),top:()=>toTop(),quiz:qs=>startAdhocQuiz(qs,null),shuffle:a=>shuf(a),toast:m=>toast(m),
+  jump:id=>jumpTo(id)};
+const annoShown=()=>AnnotationsScreen.shown(ANNO_ENV);
+function buildAnnotations(){ return AnnotationsScreen.screen(ANNO_ENV); }
+function annoInput(v){ AnnotationsScreen.input(document,v,ANNO_ENV); }
+function goAnnotations(){ AnnotationsScreen.go(ANNO_ENV); }
+function practiceAnnotated(){ AnnotationsScreen.practise(ANNO_ENV); }
+AnnotationsScreen.install(document,ANNO_ENV);
 /* ══════════════ Actions ══════════════
    docs/ROADMAP.md, E2: a button names an action with data-action instead of carrying an inline handler, and this one
    listener on the document calls it from the table below (src/core/actions.js). The table is the allowlist: markup
@@ -5263,23 +5214,12 @@ function mockPersist(){ if(S.mock) mockWrite(MOCK_KEY,MockExam.serialize(S.mock)
 S.mock=mockLoad(); S.mockLast=mockLoadLast(); S.mockView='q';
 
 /* What the Study card is set to start. Not saved: a block is chosen each time, from the last choice this visit. */
-let _mockCfg={n:40,sec:MockExam.DEFAULT_PACE,ch:''}, _mockArm=false, _mockArmTimer=null;
+let _mockCfg={n:40,sec:MockExam.DEFAULT_PACE,ch:''}, _mockArm=false;
 function mockAvail(){ return POOL.filter(q=>!_mockCfg.ch||q.ch===_mockCfg.ch).length; }
 /* What a block of this card's choice would be, and says it will be: src/core/mockexam.js. */
 function mockSizes(){ return MockExam.sizes(mockAvail()); }
 function mockSize(){ return MockExam.size(mockAvail(),_mockCfg.n); }
 function mockStartText(){ return MockExam.startText(mockSize(),_mockCfg.sec); }
-function setMockCfg(k,v){
-  if(k==='n'&&Number.isInteger(+v)&&+v>0) _mockCfg.n=+v;
-  else if(k==='sec'&&(+v===0||MockExam.PACES.includes(+v))) _mockCfg.sec=+v;
-  else if(k==='ch') _mockCfg.ch=CHAPTERS.includes(v)?v:'';
-  else return;
-  const card=document.getElementById('mockCard'); if(!card){ return; }
-  const had=card.contains(document.activeElement);
-  const html=mockCardInner(); if(card.innerHTML!==html) card.innerHTML=html;
-  /* The control that was pressed is drawn again; the keyboard stays on it (the chip now marked, or the menu). */
-  if(had){ const el=card.querySelector(k==='n'?'[data-n].on':k==='sec'?'[data-sec].on':'#mockCh'); if(el) el.focus(); }
-}
 
 function mockQ(){ const r=S.mock; return r?QBYID[r.ids[r.i]]||null:null; }
 /* What the block's screen says of its clock, its pace and each cell of its grid: src/core/mockexam.js. */
@@ -5303,19 +5243,6 @@ function resumeMock(){
   if(!S.mock) return;
   S.mockView='q'; _mockSaid=mockSaidNow(); _mockArm=false; mockFresh();
   S.screen='mock'; render(); toTop();
-}
-/* Two taps, not a dialog: the first arms the button, the second throws the block away. */
-function discardMock(){
-  if(!S.mock) return;
-  if(!_mockArm){
-    _mockArm=true;
-    clearTimeout(_mockArmTimer);
-    _mockArmTimer=setTimeout(()=>{ _mockArmTimer=null; if(_mockArm){ _mockArm=false; if(S.screen==='sessions') render(); } },5000);
-    if(S.screen==='sessions'){ render(); focusEl('#mockDiscard'); } return;
-  }
-  clearTimeout(_mockArmTimer); _mockArmTimer=null;
-  _mockArm=false; S.mock=null; mockWrite(MOCK_KEY,null);
-  if(S.screen==='sessions') render();
 }
 
 /* ── the clock and what hides while a block is open ── */
@@ -6837,12 +6764,19 @@ function goStudy(){
 }
 /* Sessions (round seven): the timed mock block and the voice drill, out of Study and into Labs, with the other things
    you do rather than read. */
-function goSessions(){ S.screen='sessions'; render(); toTop(); }
 function goLabs(){ homePage=2; goHome(); }
-/* The Sessions screen's markup, with the mock exam's card and the voice card, is src/app/sessions.js. The handlers its
-   buttons name stay here: goLabs() above, the mock block's beside its state, and startVoice() with the voice loop. */
+/* The Sessions screen's markup, with the mock exam's card and the voice card, is src/app/sessions.js, and so is what its
+   card does: a setting chosen, the two-tap discard and the way in (docs/ROADMAP.md, E1). What the card is set to, whether
+   discard is armed and the block itself stay the page's, lent in SESSIONS_ENV. goLabs() above, startMock() and
+   resumeMock() beside the block's state, and startVoice() with the voice loop stay here. */
 @@SLOT[src:src/app/sessions.js]@@
 function buildSessions(){ return SessionsScreen.screenHtml(S,CHAPTERS,sessionsKit()); }
+const SESSIONS_ENV={cfg:()=>_mockCfg,paces:()=>MockExam.PACES,chapters:()=>CHAPTERS,inner:()=>mockCardInner(),mock:()=>S.mock,
+  armed:()=>_mockArm,arm:v=>{ _mockArm=v; },drop:()=>{ S.mock=null; mockWrite(MOCK_KEY,null); },screen:()=>S.screen,
+  show:s=>{ S.screen=s; },render:()=>render(),top:()=>toTop(),focus:sel=>focusEl(sel)};
+function setMockCfg(k,v){ SessionsScreen.setCfg(document,k,v,SESSIONS_ENV); }
+function discardMock(){ SessionsScreen.discard(SESSIONS_ENV); }
+function goSessions(){ SessionsScreen.go(SESSIONS_ENV); }
 
 /* The question screen's markup, with the confidence and miss rows, is src/app/quiz.js. setConfidence() and
    setMissReason(), which repaint those rows' chips in place, stay where the rows were, with every other handler. */
