@@ -413,6 +413,44 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     await noVibratePage.close();
   }
 
+  head('under reduced motion an entrance does not wait');
+  {
+    /* The reduced-motion rule (app/css/figures.css) cuts every animation to .001ms. It left their delays: .section-label
+       rises in after .40s, a Sessions card after .30s and more, with fill both, so for that long each sat on riseIn's
+       first keyframe, at opacity 0. WebKit sometimes kept it there after the animation reported finished: the element's
+       computed style stayed opacity 0 and translated 14px down until some unrelated rule restyled every element. Seen
+       as verify-contrast's "no text moved" failure on Search, Annotations and Sessions in WebKit (CI, 30 November 2026),
+       and in 3 of 144 visits to those screens in a reproduction; with the delay zeroed, in none of 288. Held here by what
+       it decides, the delay each element computes, since the stuck state itself shows only now and then. */
+    const reducedPage = watch(await browser.newPage({ viewport: { width: 1180, height: 820 } }), events, 'reduced-motion entrances');
+    await watchTransitions(reducedPage);
+    await reducedPage.emulateMedia({ reducedMotion: 'reduce' });
+    await reducedPage.goto(URL, { waitUntil: 'load', timeout: 200000 });
+    await booted(reducedPage);
+    const SCREENS = [['Home', () => { homePage = 0; goHome(); }], ['Sessions', () => goSessions()], ['Search', () => openSearch()], ['Annotations', () => goAnnotations()]];
+    const late = [], counted = {};
+    for (const [where, go] of SCREENS) {
+      await reducedPage.evaluate(`(${go})()`);
+      await settled(reducedPage, () => !window.__vtLive, { label: where + ' under reduced motion' });
+      const got = await reducedPage.evaluate(() => {
+        const name = e => e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/)[0] : '');
+        let animated = 0; const waits = [];
+        for (const el of document.querySelectorAll('body *')) {
+          const cs = getComputedStyle(el);
+          if (cs.animationName === 'none') continue;
+          animated++;
+          if (cs.animationDelay.split(',').some(d => parseFloat(d) !== 0)) waits.push(name(el) + ' ' + cs.animationName + ' after ' + cs.animationDelay);
+        }
+        return { animated, waits };
+      });
+      counted[where] = got.animated;
+      for (const w of got.waits) late.push(where + ': ' + w);
+    }
+    ok('each screen has elements with an animation to look at (precondition)', SCREENS.every(([w]) => counted[w] > 0), JSON.stringify(counted));
+    ok('none of them waits before it runs: every animation\'s delay is 0s', late.length === 0, late.slice(0, 4).join('; ') || JSON.stringify(counted));
+    await reducedPage.close();
+  }
+
   head('the app says what it is, in a structure a screen reader can navigate');
   {
     await page.evaluate(()=>{homePage=0;goHome();});

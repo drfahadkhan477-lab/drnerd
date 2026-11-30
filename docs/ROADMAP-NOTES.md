@@ -796,6 +796,23 @@ the weights and the shard count. The cost worth removing is WebKit's flakes,
 `verify-contrast`'s movement check first. Fix its wait, without widening it,
 before adding any check on the checks.
 
+*Then, the movement check's WebKit failures:* not its wait, but the app. The
+reduced-motion rule in `app/css/figures.css` cut every animation to .001ms
+and left its delay, so an entrance with a delay and fill `both` sat on its
+first keyframe until the delay ran out (`.section-label` rises in after .40s,
+Sessions' cards after .30s and more). For `riseIn` that keyframe is opacity 0,
+14px down, at scale .985. WebKit sometimes kept the element there after the
+animation reported finished: its computed transform stayed
+`matrix(0.985, 0, 0, 0.985, 0, 14)` through three frames, a further 300 ms and
+an empty stylesheet. Only a rule restyling every element moved it, and
+`verify-contrast`'s stylesheet that hides the text is one, so the second
+reading found the text 14px higher. A reproduction of the suite's steps on
+Sessions, Search and Annotations over the six theme states found the stuck
+state in 3 of 144 visits, all in Daylight. With the reduced-motion rule also
+setting `animation-delay:0s` it found none in 288. `verify-polish` holds the
+rule by what it decides: on Home, Sessions, Search and Annotations under
+reduced motion, every animated element computes a delay of 0s.
+
 **E5 — Measure battery on the iPad, then set a frame budget.** The discovery doc
 showed the container cannot measure it. Add a hidden diagnostics line that counts
 frames drawn per second per canvas, note the iPad's battery percentage before and
