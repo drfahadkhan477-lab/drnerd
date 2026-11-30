@@ -5212,76 +5212,8 @@ function mockSaidNow(){ return MockExam.said(S.mock); }
 /* Taking up a question as new: no verdict left in the live region from a quiz answer (a screen reader can still read it),
    and no figure left enlarged from the question before. The kept figure is dropped too, or it would come back enlarged. */
 function mockFresh(){ clearAnnounce(); S.zoomed=-1; figCache={id:null,node:null}; }
-/* Called by every render. A block is "open" while its screen is up: attribute on, Apex put away, clock ticking.
-   Any other screen, however it was reached, finds the clock still running and stops it (mockLeave) — so no
-   navigation path has to remember to. The block stays, paused by its clock stopping, and the Study card offers it. */
-function mockMount(){
-  const on=S.screen==='mock'&&!!S.mock, h=document.documentElement;
-  const sh=document.getElementById('shell');
-  if(on){
-    /* Arriving, not redrawing: note how Apex was left, to give it back as it was when the block is left. An open
-       panel takes a column of the screen, which the stylesheet's hiding would not give back to the question. */
-    if(!h.hasAttribute('data-mock')&&sh) _mockApex={open:sh.classList.contains('ai-open'),full:sh.classList.contains('ai-full')};
-    h.setAttribute('data-mock','1');
-    if(sh) sh.classList.remove('ai-open','ai-full');
-    /* The bar was just drawn, with its three ways to the answers. They are taken out of it rather than drawn conditionally in
-       buildNav, whose markup suites cut out of this file by its text (verify-notesearch, verify-echo). */
-    const bar=document.getElementById('navbar');
-    if(bar) bar.querySelectorAll('[data-action="openSearch"],[data-action="goNoteSearch"],[data-action="goEcho"],[onclick="openSearch()"],[onclick="goNoteSearch()"],[onclick="goEcho()"]').forEach(b=>b.remove());
-    mockStartTicker();
-  } else {
-    if(h.hasAttribute('data-mock')){
-      const ap=_mockApex; _mockApex=null;
-      if(ap&&sh){ if(ap.open) sh.classList.add('ai-open'); if(ap.full) sh.classList.add('ai-full'); }
-    }
-    h.removeAttribute('data-mock');
-    if(_mockTimer) mockLeave();
-  }
-}
-function mockStartTicker(){
-  if(_mockTimer||!S.mock) return;
-  MockExam.resume(S.mock,Date.now());
-  _mockTimer=setInterval(()=>{ mockTick(); },1000);
-}
-function mockStopTicker(){ if(_mockTimer){ clearInterval(_mockTimer); _mockTimer=null; } }
-function mockLeave(){
-  mockStopTicker();
-  if(S.mock){ MockExam.tick(S.mock,Date.now(),true); MockExam.hold(S.mock); mockPersist(); }
-}
-function mockTick(now){
-  const r=S.mock;
-  if(!r){ mockStopTicker(); return; }
-  if(S.screen!=='mock'){ mockLeave(); return; }
-  MockExam.tick(r,now==null?Date.now():now,document.visibilityState!=='hidden');
-  if(++_mockBeat%5===0) mockPersist();
-  if(MockExam.expired(r)){ mockSubmit(true); return; }
-  mockPaintClock();
-  const u=MockExam.urgency(r);
-  if(u==='low'&&!_mockSaid.five){ _mockSaid.five=true; mockSay('Five minutes left.'); }
-  if(u==='critical'&&!_mockSaid.one){ _mockSaid.one=true; mockSay('One minute left.'); }
-}
-function mockSay(t){
-  const live=document.getElementById('srLive');
-  if(live){ live.textContent=''; live.textContent=t; }
-  toast(t);
-}
-function mockPaintClock(){
-  const r=S.mock; if(!r) return;
-  const c=document.getElementById('mockClock');
-  if(c){ c.textContent=mockClockText(r); c.setAttribute('data-urgency',MockExam.urgency(r)); }
-  const p=document.getElementById('mockPace');
-  if(p){ p.textContent=mockPaceText(r); p.setAttribute('data-status',(MockExam.pace(r)||{}).status||''); }
-}
-/* An iPad closes a hidden page without being asked: whatever is hidden or closing leaves the block as it stands. */
-function mockStop(){
-  const r=S.mock; if(!r||S.screen!=='mock') return;
-  MockExam.tick(r,Date.now(),true); MockExam.hold(r); mockPersist();
-}
-document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='hidden') mockStop();
-  else if(S.mock&&S.screen==='mock') MockExam.resume(S.mock,Date.now());
-});
-window.addEventListener('pagehide',mockStop);
+/* The clock itself, what hides while a block is open, and the two listeners that stop it when the page is hidden or
+   closed are src/app/mock.js, below its slot (docs/ROADMAP.md, E1); the state above stays here, lent as MOCK_CLOCK. */
 
 /* ── working the block: src/app/mock.js, below its slot ── */
 
@@ -5329,6 +5261,23 @@ function mockPause(){ MockScreen.pause(MOCK_ENV); }
 function mockUnpause(){ MockScreen.unpause(MOCK_ENV); }
 function mockPaint(){ MockScreen.paint(document,MOCK_ENV); }
 function mockKey(ev){ MockScreen.key(document,ev,MOCK_ENV); }
+/* The clock: mounting the block with every render, the ticker, a tick, what is said and painted of the time, and the stop
+   when the page is hidden or closed, over MOCK_CLOCK_ENV. Each calls the others by the page's names, which suites stand in
+   for. MOCK_CLOCK reads and writes the clock's state above, as suites do by its names. */
+const MOCK_CLOCK={get timer(){ return _mockTimer; },set timer(v){ _mockTimer=v; },get beat(){ return _mockBeat; },set beat(v){ _mockBeat=v; },
+  get said(){ return _mockSaid; },set said(v){ _mockSaid=v; },get apex(){ return _mockApex; },set apex(v){ _mockApex=v; }};
+const MOCK_CLOCK_ENV={state:()=>S,exam:()=>MockExam,clock:()=>MOCK_CLOCK,persist:()=>mockPersist(),startTicker:()=>mockStartTicker(),stopTicker:()=>mockStopTicker(),
+  leave:()=>mockLeave(),tick:()=>mockTick(),say:t=>mockSay(t),paintClock:()=>mockPaintClock(),submit:x=>mockSubmit(x),stop:()=>mockStop(),
+  clockText:r=>mockClockText(r),paceText:r=>mockPaceText(r),toast:m=>toast(m)};
+function mockMount(){ MockScreen.mount(document,MOCK_CLOCK_ENV); }
+function mockStartTicker(){ MockScreen.startTicker(MOCK_CLOCK_ENV); }
+function mockStopTicker(){ MockScreen.stopTicker(MOCK_CLOCK_ENV); }
+function mockLeave(){ MockScreen.leave(MOCK_CLOCK_ENV); }
+function mockTick(now){ MockScreen.tick(document,now,MOCK_CLOCK_ENV); }
+function mockSay(t){ MockScreen.say(document,t,MOCK_CLOCK_ENV); }
+function mockPaintClock(){ MockScreen.paintClock(document,MOCK_CLOCK_ENV); }
+function mockStop(){ MockScreen.stop(MOCK_CLOCK_ENV); }
+MockScreen.installClock(document,window,MOCK_CLOCK_ENV);
 /* The report's markup is src/app/mockreport.js, and so is what its buttons do: the way in, and a review of the questions
    worth another look on the quiz screen (docs/ROADMAP.md, E1), over the page's names in MOCKREPORT_ENV. */
 @@SLOT[src:src/app/mockreport.js]@@

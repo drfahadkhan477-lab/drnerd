@@ -463,7 +463,12 @@ moved with it (held by `verify-refs-pure`). Then the mock report's: `openMockRep
 working it: `mockPick()`, `mockFlag()`, `mockGo()`, `mockNext()`, `mockPrev()`, `mockEnd()`,
 `mockPause()`, `mockUnpause()`, `mockPaint()` and `mockKey()` are `MockScreen.pick`, `flag`, `go`,
 `next`, `prev`, `end`, `pause`, `unpause`, `paint` and `key`, handed `MOCK_ENV` (held by
-`verify-mock-pure`). The clock, and starting, resuming and handing in a block, are still the page's.
+`verify-mock-pure`). Then its clock: `mockMount()`, `mockStartTicker()`, `mockStopTicker()`,
+`mockLeave()`, `mockTick()`, `mockSay()`, `mockPaintClock()`, `mockStop()` and the two listeners that
+stop it are `MockScreen.mount`, `startTicker`, `stopTicker`, `leave`, `tick`, `say`, `paintClock`, `stop`
+and `installClock`, handed `MOCK_CLOCK_ENV`; they call one another by the page's names, which
+`verify-mockscreen` stands in for, and the clock's four variables stay the page's, lent as
+`MOCK_CLOCK`. Starting, resuming and handing in a block are still the page's.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

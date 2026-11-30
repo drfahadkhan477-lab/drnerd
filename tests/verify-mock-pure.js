@@ -20,8 +20,12 @@
  *     helpers and the real MockExam on a block made here;
  *   - working the block, moved from the page (docs/ROADMAP.md, E1), over the real MockExam, an env that writes
  *     down what it is asked and a stand-in document: choosing, flagging, moving, the summary, pausing, the
- *     repaint in place and the keys; the nine names it asks of the env, and the page's ten lines. That the old
- *     bodies and these behave alike on every input was replayed when they moved, outside this suite.
+ *     repaint in place and the keys; the nine names it asks of the env, and the page's ten lines;
+ *   - the clock, moved from the page too, over the real MockExam, timers and a clock held by hand: mounting the
+ *     block with every render, the ticker, a tick and what it says, the paint, the stop, the two listeners, each of
+ *     its own functions called by the page's name; MOCK_CLOCK over the page's four variables, and the page's lines.
+ *     That the old bodies and these behave alike on every input, with the page's names stood in for as the browser
+ *     suites do, was replayed when they moved, outside this suite.
  */
 'use strict';
 const fs = require('fs');
@@ -171,12 +175,12 @@ head('the page hands the module what it has, and keeps what the markup names');
   const CALLS = ['goSessions', 'mockEnd', 'mockFlag', 'mockGo', 'mockNext', 'mockPause', 'mockPick', 'mockPrev', 'mockSubmit', 'mockUnpause'];
   ok('they call ten functions the page declares, once each, and the page listens for taps on the document', CALLS.every(n => count('function ' + n + '(') === 1) && count('Actions.install(document,ACTIONS);') === 1, CALLS.map(n => n + ':' + count('function ' + n + '(')).join(' '));
   const ids = ['mockClock', 'mockPace', 'mockSub', 'mockProg', 'mockFlagBtn'];
-  /* The clock's two are looked up by the page's ticker; the three a choice or a flag repaints, by this module's paint()
-     (docs/ROADMAP.md, E1), over the document it is handed. */
+  /* All five are looked up by this module (docs/ROADMAP.md, E1), over the document it is handed: the clock's two by
+     paintClock(), the three a choice or a flag repaints by paint(). The page looks up none of them. */
   const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'mock.js'), 'utf8'));
-  const where = { mockClock: [1, 0], mockPace: [1, 0], mockSub: [0, 1], mockProg: [0, 1], mockFlagBtn: [0, 1] };
+  const where = { mockClock: [0, 1], mockPace: [0, 1], mockSub: [0, 1], mockProg: [0, 1], mockFlagBtn: [0, 1] };
   const found = id => [count("getElementById('" + id + "')"), MOD.split("doc.getElementById('" + id + "')").length - 1];
-  ok('the five elements the ticker and the keys repaint are each looked up once, the clock\'s by the page and the rest by the module, and drawn once, by those ids',
+  ok('the five elements the ticker and the keys repaint are each looked up once, by the module and not the page, and drawn once, by those ids',
      ids.every(id => J(found(id)) === J(where[id]) && times(draw(), 'id="' + id + '"') === 1), ids.map(id => id + ':' + found(id).join('+') + '/' + times(draw(), 'id="' + id + '"')).join(' '));
   ok('and the grid\'s cells by the class and the data the module finds them by', MOD.split("doc.querySelectorAll('.mock-cell')").length - 1 === 1 && MOD.split('el.dataset.mc').length - 1 === 1 && times(draw(), '<button class="mock-cell') === 3 && times(draw(), 'data-mc="') === 3);
 
@@ -338,6 +342,147 @@ head('working the block: choices, flags, the way between questions, pausing, the
   const ENV = 'const MOCK_ENV={state:()=>S,exam:()=>MockExam,q:()=>mockQ(),persist:()=>mockPersist(),fresh:()=>mockFresh(),render:()=>render(),top:()=>toTop(),\n  focus:sel=>focusEl(sel),label:c=>mockCellLabel(c)};';
   ok('the env lends those nine, each the page\'s own, asked when used', count(ENV) === 1 && count('const MOCK_ENV=') === 1, count(ENV) + ' env line(s)');
   const GONE = ['MockExam.select(r,i,q.o.length)', 'MockExam.toggleFlag(r)', "focusEl('.mock-end h2')", "focusEl('.mock-paused .btn')", "document.querySelectorAll('.mock-opt')", "'abcde'.indexOf(k)"];
+  ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
+}
+
+head('the clock: mounting the block, the ticker, a tick, what is said and painted, and the stop (docs/ROADMAP.md, E1)');
+{
+  /* The module's nine over the real MockExam, an env that writes down what it is asked (each of the clock's own functions
+     by the page's name, as the page calls them), a state object like MOCK_CLOCK, timers and a clock held by hand, and a
+     stand-in document. The block is ten questions at 60 s: 600 s in all, low at 300 s gone, critical at 540 s, out at 600 s,
+     and a tick counts at most 15 s. Every answer is worked out here. */
+  const W = require('../src/app/mock.js').MockScreen;
+  const REAL = require('../src/core/mockexam.js').MockExam;
+  const realNow = Date.now, realSet = global.setInterval, realClear = global.clearInterval;
+  let now = 0; const intervals = [];
+  const held = f => { Date.now = () => now; global.setInterval = (fn, ms) => { intervals.push({ fn, ms, live: true }); return intervals.length; };
+    global.clearInterval = id => { if (intervals[id - 1]) intervals[id - 1].live = false; };
+    try { return f(); } finally { Date.now = realNow; global.setInterval = realSet; global.clearInterval = realClear; } };
+  const ids = Array.from({ length: 10 }, (_, k) => 'q' + k);
+  const make = o => {
+    o = o || {}; const log = [];
+    const S = Object.assign({ screen: 'mock', mock: REAL.start({ ids, secPerQ: 60, now: 0 }) }, o.S || {});
+    const st = Object.assign({ timer: null, beat: 0, said: { five: false, one: false }, apex: null }, o.st || {});
+    const env = { state: () => S, exam: () => REAL, clock: () => st, persist: () => log.push('persist'), startTicker: () => log.push('startTicker'), stopTicker: () => log.push('stopTicker'),
+      leave: () => log.push('leave'), tick: () => log.push('tick'), say: t => log.push('say ' + t), paintClock: () => log.push('paintClock'), submit: x => log.push('submit ' + x),
+      stop: () => log.push('stop'), clockText: r => 'CLOCK ' + r.elapsedMs, paceText: r => 'PACE ' + r.far, toast: m => log.push('toast ' + m) };
+    return { S, st, env, log };
+  };
+  const classes = init => { const set = new Set(init || []); return { set, contains: c => set.has(c), add: c => set.add(c), remove: (...cs) => cs.forEach(c => set.delete(c)) }; };
+  const docOf = o => {
+    o = o || {}; const attrs = Object.assign({}, o.attrs || {}), said = [];
+    const html = { hasAttribute: k => k in attrs, setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: k => { said.push('remove ' + k); delete attrs[k]; } };
+    const shell = o.noShell ? null : { classList: classes(o.shell) };
+    const btns = ['search', 'notes', 'echo'].map(n => ({ remove: () => said.push('removed ' + n) }));
+    const bar = { querySelectorAll: sel => { said.push('bar ' + sel); return btns; } };
+    const els = Object.assign({ shell, navbar: bar }, o.els || {});
+    return { attrs, said, shell, doc: { documentElement: html, visibilityState: o.vis || 'visible', getElementById: id => (id in els ? els[id] : null) } };
+  };
+  const SEL = '[data-action="openSearch"],[data-action="goNoteSearch"],[data-action="goEcho"],[onclick="openSearch()"],[onclick="goNoteSearch()"],[onclick="goEcho()"]';
+
+  /* mount() */
+  let w = make(), d = docOf({ shell: ['ai-open', 'ai-full'] }); W.mount(d.doc, w.env);
+  ok('mount() on the block\'s screen: the page marked, how Apex was left noted, Apex put away, the bar\'s three ways to the answers taken out, the ticker started by its name',
+     d.attrs['data-mock'] === '1' && J(w.st.apex) === J({ open: true, full: true }) && d.shell.classList.set.size === 0 && J(d.said) === J(['bar ' + SEL, 'removed search', 'removed notes', 'removed echo']) && J(w.log) === J(['startTicker']), J([w.st.apex, d.said.slice(1), w.log]));
+  w = make({ st: { apex: { open: false, full: true } } }); d = docOf({ attrs: { 'data-mock': '1' }, shell: ['ai-open'] }); W.mount(d.doc, w.env);
+  ok('mount() redrawing the block: how Apex was left is not noted again', J(w.st.apex) === J({ open: false, full: true }), J(w.st.apex));
+  w = make({ S: { screen: 'home' }, st: { apex: { open: true, full: true }, timer: 7 } }); d = docOf({ attrs: { 'data-mock': '1' } }); W.mount(d.doc, w.env);
+  ok('mount() anywhere else, leaving the block: Apex given back as it was left, the mark taken off, the running clock left by its name',
+     d.shell.classList.contains('ai-open') && d.shell.classList.contains('ai-full') && w.st.apex === null && !('data-mock' in d.attrs) && J(w.log) === J(['leave']), J([[...d.shell.classList.set], w.log]));
+  w = make({ S: { mock: null } }); d = docOf({ shell: ['ai-open'] }); W.mount(d.doc, w.env);
+  ok('mount() with no block, never marked: Apex left as it is, nothing left, nothing started', d.shell.classList.contains('ai-open') && w.st.apex === null && w.log.length === 0 && J(d.said) === J(['remove data-mock']), J([d.said, w.log]));
+  w = make(); d = docOf({ noShell: true }); const ran = (() => { try { W.mount(d.doc, w.env); return 'ran'; } catch (err) { return 'THREW ' + err.message; } })();
+  ok('mount() with no shell: marked and started, Apex not noted, nothing thrown', ran === 'ran' && d.attrs['data-mock'] === '1' && w.st.apex === null && J(w.log) === J(['startTicker']), ran);
+
+  /* startTicker(), stopTicker(), leave(), stop() */
+  intervals.length = 0; now = 5000; w = make(); held(() => W.startTicker(w.env));
+  ok('startTicker(): the block taken up from now, and one tick each second, by the page\'s name', w.S.mock.last === 5000 && J(intervals.map(t => t.ms)) === J([1000]) && w.st.timer === 1, J([w.S.mock.last, intervals.map(t => t.ms)]));
+  try { intervals[0].fn(); } catch (err) { w.log.push('THREW ' + err.message); }
+  ok('and each tick is the page\'s mockTick(), by its name', J(w.log) === J(['tick']), J(w.log));
+  held(() => W.startTicker(w.env));
+  w = make({ S: { mock: null } }); held(() => W.startTicker(w.env));
+  ok('startTicker() with one running, or with no block: nothing', intervals.length === 1 && w.st.timer === null, intervals.length);
+  w = make({ st: { timer: 1 } }); held(() => W.stopTicker(w.env)); const stopped = !intervals[0].live && w.st.timer === null;
+  w = make(); held(() => W.stopTicker(w.env));
+  ok('stopTicker(): the tick stopped and forgotten; with none running, nothing', stopped && w.st.timer === null, String(stopped));
+  w = make(); w.S.mock.last = 1000; now = 4000; held(() => W.leave(w.env));
+  ok('leave(): the tick stopped by its name, then the block brought up to now, held and kept', J(w.log) === J(['stopTicker', 'persist']) && w.S.mock.elapsedMs === 3000 && w.S.mock.last === null, J([w.log, w.S.mock.elapsedMs]));
+  w = make({ S: { mock: null } }); held(() => W.leave(w.env));
+  ok('leave() with no block: only the tick stopped', J(w.log) === J(['stopTicker']), J(w.log));
+  w = make(); w.S.mock.last = 1000; now = 1500; held(() => W.stop(w.env)); const st1 = w.S.mock.elapsedMs + ' ' + w.S.mock.last + ' ' + J(w.log);
+  w = make({ S: { screen: 'sessions' } }); w.S.mock.last = 1000; held(() => W.stop(w.env));
+  ok('stop() on the block\'s screen: brought up to now, held and kept; anywhere else, nothing', st1 === '500 null ["persist"]' && w.log.length === 0 && w.S.mock.last === 1000, st1);
+
+  /* tick() */
+  w = make({ S: { mock: null } }); W.tick(docOf().doc, 1, w.env); const t1 = J(w.log);
+  w = make({ S: { screen: 'home' } }); W.tick(docOf().doc, 1, w.env);
+  ok('tick() with no block stops the tick; off the block\'s screen it leaves; by their names', t1 === J(['stopTicker']) && J(w.log) === J(['leave']), t1 + ' ' + J(w.log));
+  w = make(); w.S.mock.last = 0; W.tick(docOf().doc, 1000, w.env);
+  ok('tick(): the second counted, the clock painted, nothing said this far from the end', w.S.mock.elapsedMs === 1000 && J(w.log) === J(['paintClock']) && w.st.beat === 1, J([w.S.mock.elapsedMs, w.log]));
+  w = make(); w.S.mock.last = 0; W.tick(docOf({ vis: 'hidden' }).doc, 1000, w.env);
+  ok('tick() while the page is hidden counts nothing', w.S.mock.elapsedMs === 0 && w.S.mock.last === null, w.S.mock.elapsedMs);
+  w = make({ st: { beat: 4 } }); w.S.mock.last = 0; W.tick(docOf().doc, 1000, w.env);
+  ok('tick(): the block kept every fifth tick', w.st.beat === 5 && J(w.log) === J(['persist', 'paintClock']), J(w.log));
+  w = make(); w.S.mock.elapsedMs = 299500; w.S.mock.last = 0; W.tick(docOf().doc, 1000, w.env); W.tick(docOf().doc, 2000, w.env);
+  ok('tick() crossing five minutes left says so once', J(w.log) === J(['paintClock', 'say Five minutes left.', 'paintClock']) && w.st.said.five && !w.st.said.one, J(w.log));
+  w = make({ st: { said: { five: true, one: false } } }); w.S.mock.elapsedMs = 539500; w.S.mock.last = 0; W.tick(docOf().doc, 1000, w.env); W.tick(docOf().doc, 2000, w.env);
+  ok('tick() crossing one minute left says so once', J(w.log) === J(['paintClock', 'say One minute left.', 'paintClock']) && w.st.said.one, J(w.log));
+  w = make(); w.S.mock.elapsedMs = 599500; w.S.mock.last = 0; W.tick(docOf().doc, 1000, w.env);
+  ok('tick() that runs the block out hands it in, by its name, and paints and says nothing', w.S.mock.elapsedMs === 600000 && J(w.log) === J(['submit true']), J(w.log));
+  w = make(); w.S.mock.last = 0; now = 2500; held(() => W.tick(docOf().doc, undefined, w.env));
+  ok('tick() with no time given reads the clock', w.S.mock.elapsedMs === 2500, w.S.mock.elapsedMs);
+
+  /* say() and paintClock() */
+  const writes = []; const live = { set textContent(v) { writes.push(v); }, get textContent() { return writes[writes.length - 1]; } };
+  w = make(); W.say(docOf({ els: { srLive: live } }).doc, 'One minute left.', w.env);
+  ok('say(): the live region emptied and then given the words, so they are read again, and a toast', J(writes) === J(['', 'One minute left.']) && J(w.log) === J(['toast One minute left.']), J(writes));
+  w = make(); W.say(docOf().doc, 'x', w.env);
+  ok('say() with no live region: the toast only', J(w.log) === J(['toast x']), J(w.log));
+  const box = () => ({ textContent: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } });
+  const cb = box(), pb = box(); w = make(); w.S.mock.elapsedMs = 545000; w.S.mock.far = 0; W.paintClock(docOf({ els: { mockClock: cb, mockPace: pb } }).doc, w.env);
+  ok('paintClock(): the clock\'s words and urgency, the pace\'s words and status, as the block stands', cb.textContent === 'CLOCK 545000' && cb.attrs['data-urgency'] === 'critical' && pb.textContent === 'PACE 0' && pb.attrs['data-status'] === 'behind', J([cb, pb]));
+  const nb = box(), np = box(); w = make({ S: { mock: REAL.start({ ids: ['a'], secPerQ: 0, now: 0 }) } }); W.paintClock(docOf({ els: { mockClock: nb, mockPace: np } }).doc, w.env);
+  ok('paintClock() of a block with no limit: no urgency, and no pace status', nb.attrs['data-urgency'] === 'none' && np.attrs['data-status'] === '', J([nb.attrs, np.attrs]));
+  w = make({ S: { mock: null } }); const cc = box(); W.paintClock(docOf({ els: { mockClock: cc } }).doc, w.env);
+  ok('paintClock() with no block: nothing', cc.textContent === '' && !('data-urgency' in cc.attrs));
+
+  /* installClock() */
+  const ls = []; const vdoc = { visibilityState: 'hidden', addEventListener: (t, f) => ls.push([t, f]) }, win = { addEventListener: (t, f) => ls.push(['win ' + t, f]) };
+  w = make(); W.installClock(vdoc, win, w.env);
+  ok('installClock(): one listener on the document for its visibility, and one on the window for the page closing', J(ls.map(l => l[0])) === J(['visibilitychange', 'win pagehide']), J(ls.map(l => l[0])));
+  const fire = (k, arg) => { try { ls[k][1](arg); } catch (err) { w.log.push('THREW ' + err.message); } };
+  fire(0); vdoc.visibilityState = 'visible'; now = 7000; held(() => fire(0)); fire(1, { persisted: false });
+  ok('hidden, the block stopped by its name; shown again on its screen, taken up from now; closed, stopped by its name', J(w.log) === J(['stop', 'stop']) && w.S.mock.last === 7000, J([w.log, w.S.mock.last]));
+  w.S.screen = 'home'; w.S.mock.last = null; now = 8000; held(() => ls[0][1]());
+  ok('shown again on another screen: the block not taken up', w.S.mock.last === null, String(w.S.mock.last));
+
+  /* What the nine ask of the env. */
+  const names = new Set(); const sp = make({ st: { timer: 3, said: { five: false, one: false } } }), spy = new Proxy(sp.env, { get: (t, k) => { names.add(String(k)); return t[k]; } });
+  held(() => { W.mount(docOf().doc, spy); sp.S.screen = 'home'; W.mount(docOf({ attrs: { 'data-mock': '1' } }).doc, spy); sp.S.screen = 'mock'; sp.st.timer = null; W.startTicker(spy); try { intervals[intervals.length - 1].fn(); } catch (err) { names.add('THREW ' + err.message); } W.stopTicker(spy); W.leave(spy);
+    sp.S.mock.elapsedMs = 299000; sp.S.mock.last = 0; W.tick(docOf().doc, 1000, spy); sp.S.mock.elapsedMs = 599999; sp.S.mock.last = 0; W.tick(docOf().doc, 1000, spy);
+    sp.S.mock = REAL.start({ ids, secPerQ: 60, now: 0 }); W.say(docOf().doc, 'x', spy); W.paintClock(docOf({ els: { mockClock: box(), mockPace: box() } }).doc, spy); W.stop(spy);
+    const l2 = []; W.installClock({ visibilityState: 'visible', addEventListener: (t, f) => l2.push(f) }, { addEventListener: (t, f) => l2.push(f) }, spy); l2.forEach(f => f()); });
+  const NAMES = ['clock', 'clockText', 'exam', 'leave', 'paceText', 'paintClock', 'persist', 'say', 'startTicker', 'state', 'stop', 'stopTicker', 'submit', 'tick', 'toast'];
+  ok('the nine ask the env for fifteen names and no other', J([...names].sort()) === J(NAMES), J([...names].sort()));
+
+  /* The page: eight one-line names over one env, the listeners installed once, MOCK_CLOCK over the page's four. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1, SLOT = '@@SLOT[src:src/app/mock.js]@@';
+  const LINES = ['function mockMount(){ MockScreen.mount(document,MOCK_CLOCK_ENV); }', 'function mockStartTicker(){ MockScreen.startTicker(MOCK_CLOCK_ENV); }', 'function mockStopTicker(){ MockScreen.stopTicker(MOCK_CLOCK_ENV); }',
+    'function mockLeave(){ MockScreen.leave(MOCK_CLOCK_ENV); }', 'function mockTick(now){ MockScreen.tick(document,now,MOCK_CLOCK_ENV); }', 'function mockSay(t){ MockScreen.say(document,t,MOCK_CLOCK_ENV); }',
+    'function mockPaintClock(){ MockScreen.paintClock(document,MOCK_CLOCK_ENV); }', 'function mockStop(){ MockScreen.stop(MOCK_CLOCK_ENV); }', 'MockScreen.installClock(document,window,MOCK_CLOCK_ENV);'];
+  ok('the page keeps the eight names, each one line over the page\'s env, and installs the two listeners once, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)), LINES.map(l => count(l)).join(' '));
+  const ENV = (page.match(/const MOCK_CLOCK_ENV=\{[\s\S]*?\};/) || [''])[0];
+  const LENDS = ['state:()=>S', 'exam:()=>MockExam', 'clock:()=>MOCK_CLOCK', 'persist:()=>mockPersist()', 'startTicker:()=>mockStartTicker()', 'stopTicker:()=>mockStopTicker()', 'leave:()=>mockLeave()',
+    'tick:()=>mockTick()', 'say:t=>mockSay(t)', 'paintClock:()=>mockPaintClock()', 'submit:x=>mockSubmit(x)', 'stop:()=>mockStop()', 'clockText:r=>mockClockText(r)', 'paceText:r=>mockPaceText(r)', 'toast:m=>toast(m)'];
+  const lent = ENV.replace(/^const MOCK_CLOCK_ENV=\{|\};$/g, '').replace(/\s*\n\s*/g, '');
+  ok('the env lends the fifteen names the module asks for, each the page\'s own, its own clock\'s by their names, asked when used', count('const MOCK_CLOCK_ENV={') === 1 && LENDS.every(l => ENV.includes(l)) && lent.length === LENDS.join(',').length, lent.slice(0, 160));
+  const STATE = (page.match(/const MOCK_CLOCK=\{[\s\S]*?\};/) || [''])[0];
+  const decl = raw.slice(page.indexOf('let _mockTimer=null'), page.indexOf('\n', page.indexOf('let _mockTimer=null')));
+  const sres = (() => { try { return vm.runInContext(decl + '\n' + STATE + '\nconst b=[MOCK_CLOCK.timer,MOCK_CLOCK.beat,MOCK_CLOCK.said,MOCK_CLOCK.apex]; MOCK_CLOCK.timer=4; MOCK_CLOCK.beat=9; MOCK_CLOCK.said={five:true}; MOCK_CLOCK.apex={open:true};'
+    + '\nJSON.stringify([b,[_mockTimer,_mockBeat,_mockSaid,_mockApex]])', vm.createContext({})); } catch (err) { return 'THREW ' + err.message; } })();
+  ok('MOCK_CLOCK reads the page\'s _mockTimer, _mockBeat, _mockSaid and _mockApex, and writes them', sres === J([[null, 0, { five: false, one: false }, null], [4, 9, { five: true }, { open: true }]]), sres);
+  const GONE = ['_mockTimer=setInterval', "h.setAttribute('data-mock','1')", 'if(++_mockBeat%5===0)', "mockSay('Five minutes left.')", "if(live){ live.textContent=''; live.textContent=t; }", "window.addEventListener('pagehide',mockStop)"];
   ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
 }
 

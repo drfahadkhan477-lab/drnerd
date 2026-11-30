@@ -58,6 +58,27 @@
    env is what they use of the page, each asked when it is used: env.state() the page's S, written in place;
    env.exam() MockExam; env.q() its mockQ(); env.persist() its mockPersist(); env.fresh() its mockFresh();
    env.render(), env.top() and env.focus(sel) its render(), toTop() and focusEl(); env.label(c) its mockCellLabel().
+
+   THE CLOCK (docs/ROADMAP.md, E1). The page keeps mockMount(), mockStartTicker(), mockStopTicker(), mockLeave(),
+   mockTick(), mockSay(), mockPaintClock() and mockStop() as one line each, and these call one another only by those
+   names, through the env, because browser suites stand in for some of them (verify-mockscreen holds the clock still by
+   putting its own mockStartTicker and mockTick in their place):
+     mount(doc, env)          with every render: on the block's screen, the page marked (data-mock), Apex put away as it
+                              was left noted, the bar's three ways to the answers taken out, and the ticker started;
+                              anywhere else, the mark taken off, Apex given back as it was, and a running clock left
+     startTicker(env)         once: the block taken up from now, and a tick each second
+     stopTicker(env)          the tick stopped
+     leave(env)               the tick stopped, and the block brought up to now, held and kept
+     tick(doc, now, env)      the time counted (only while the page shows), the block kept every fifth tick, handed in
+                              when it runs out, the clock painted, and five minutes and one minute left each said once
+     say(doc, t, env)         t in the live region, emptied first so it is read again, and in a toast
+     paintClock(doc, env)     the clock (#mockClock) and the pace (#mockPace), with their urgency and status
+     stop(env)                on the block's screen, the block brought up to now, held and kept
+     installClock(doc, win, env)  the page hidden stops the block, shown again takes it up; the page closed stops it
+   env.clock() is MOCK_CLOCK, through which the page's _mockTimer, _mockBeat, _mockSaid and _mockApex are read and
+   written as timer, beat, said and apex. env.startTicker(), stopTicker(), leave(), tick(), say(t), paintClock(),
+   submit(x) and stop() are the page's mockStartTicker() and the rest, by name; env.clockText(r) and paceText(r) its
+   mockClockText() and mockPaceText(); env.state(), exam(), persist() and toast(m) as above.
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -185,5 +206,84 @@ function key(doc,ev,env){
   else if(k==='ArrowLeft'){ ev.preventDefault(); prev(env); }
 }
 
-root.MockScreen = { screenHtml, endHtml, pick, flag, go, next, prev, end, pause, unpause, paint, key };
+/* The clock, as the page wrote it. Every call to another of the clock's functions goes by the page's name, through env. */
+function mount(doc,env){
+  const S=env.state(), st=env.clock();
+  const on=S.screen==='mock'&&!!S.mock, h=doc.documentElement;
+  const sh=doc.getElementById('shell');
+  if(on){
+    /* Arriving, not redrawing: note how Apex was left, to give it back as it was when the block is left. An open
+       panel takes a column of the screen, which the stylesheet's hiding would not give back to the question. */
+    if(!h.hasAttribute('data-mock')&&sh) st.apex={open:sh.classList.contains('ai-open'),full:sh.classList.contains('ai-full')};
+    h.setAttribute('data-mock','1');
+    if(sh) sh.classList.remove('ai-open','ai-full');
+    /* The bar was just drawn, with its three ways to the answers. They are taken out of it rather than drawn conditionally in
+       buildNav, whose markup suites cut out of this file by its text (verify-notesearch, verify-echo). */
+    const bar=doc.getElementById('navbar');
+    if(bar) bar.querySelectorAll('[data-action="openSearch"],[data-action="goNoteSearch"],[data-action="goEcho"],[onclick="openSearch()"],[onclick="goNoteSearch()"],[onclick="goEcho()"]').forEach(b=>b.remove());
+    env.startTicker();
+  } else {
+    if(h.hasAttribute('data-mock')){
+      const ap=st.apex; st.apex=null;
+      if(ap&&sh){ if(ap.open) sh.classList.add('ai-open'); if(ap.full) sh.classList.add('ai-full'); }
+    }
+    h.removeAttribute('data-mock');
+    if(st.timer) env.leave();
+  }
+}
+function startTicker(env){
+  const S=env.state(), st=env.clock();
+  if(st.timer||!S.mock) return;
+  env.exam().resume(S.mock,Date.now());
+  st.timer=setInterval(()=>{ env.tick(); },1000);
+}
+function stopTicker(env){ const st=env.clock(); if(st.timer){ clearInterval(st.timer); st.timer=null; } }
+function leave(env){
+  const S=env.state(), MockExam=env.exam();
+  env.stopTicker();
+  if(S.mock){ MockExam.tick(S.mock,Date.now(),true); MockExam.hold(S.mock); env.persist(); }
+}
+function tick(doc,now,env){
+  const S=env.state(), st=env.clock(), MockExam=env.exam();
+  const r=S.mock;
+  if(!r){ env.stopTicker(); return; }
+  if(S.screen!=='mock'){ env.leave(); return; }
+  MockExam.tick(r,now==null?Date.now():now,doc.visibilityState!=='hidden');
+  if(++st.beat%5===0) env.persist();
+  if(MockExam.expired(r)){ env.submit(true); return; }
+  env.paintClock();
+  const u=MockExam.urgency(r);
+  if(u==='low'&&!st.said.five){ st.said.five=true; env.say('Five minutes left.'); }
+  if(u==='critical'&&!st.said.one){ st.said.one=true; env.say('One minute left.'); }
+}
+function say(doc,t,env){
+  const live=doc.getElementById('srLive');
+  if(live){ live.textContent=''; live.textContent=t; }
+  env.toast(t);
+}
+function paintClock(doc,env){
+  const r=env.state().mock; if(!r) return;
+  const MockExam=env.exam();
+  const c=doc.getElementById('mockClock');
+  if(c){ c.textContent=env.clockText(r); c.setAttribute('data-urgency',MockExam.urgency(r)); }
+  const p=doc.getElementById('mockPace');
+  if(p){ p.textContent=env.paceText(r); p.setAttribute('data-status',(MockExam.pace(r)||{}).status||''); }
+}
+/* An iPad closes a hidden page without being asked: whatever is hidden or closing leaves the block as it stands. */
+function stop(env){
+  const S=env.state(), r=S.mock; if(!r||S.screen!=='mock') return;
+  const MockExam=env.exam();
+  MockExam.tick(r,Date.now(),true); MockExam.hold(r); env.persist();
+}
+function installClock(doc,win,env){
+  doc.addEventListener('visibilitychange',()=>{
+    const S=env.state();
+    if(doc.visibilityState==='hidden') env.stop();
+    else if(S.mock&&S.screen==='mock') env.exam().resume(S.mock,Date.now());
+  });
+  win.addEventListener('pagehide',()=>env.stop());
+}
+
+root.MockScreen = { screenHtml, endHtml, pick, flag, go, next, prev, end, pause, unpause, paint, key,
+  mount, startTicker, stopTicker, leave, tick, say, paintClock, stop, installClock };
 })(typeof window !== 'undefined' ? window : this);
