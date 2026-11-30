@@ -77,8 +77,7 @@
    save(), toast(m) and home() its render(), toTop(), save(), toast() and goHome(); pending() and setPending(v)
    its pendingBackupSave; unsummarise() its sessionSummarised set back to false; clearMock() its two mock records
    removed, the block in progress and then the last handed in; capable() and busy() whether the figures can be
-   kept and whether a download runs; later(f) f after the paint; survey() its offlineSurvey(). Backup export and
-   import stay the page's.
+   kept and whether a download runs; later(f) f after the paint; survey() its offlineSurvey().
 
    Then the figures card's, as the page wrote it; the page keeps offlineSurvey(), offlineDownload(),
    offlineStop() and offlinePaint() as one line each, handing OFFLINE_ENV:
@@ -93,6 +92,30 @@
    env (OFFLINE_ENV): offline() the page's OFFLINE_STATE, whose job is its offlineJob; capable(), figures(),
    isImage(r) and purge(u) its offlineCapable(), offlineFigures(), offlineIsImage() and offlinePurge();
    match(u) and fetch(u, o) the browser's caches.match() and fetch(); paint() its offlinePaint().
+
+   Then export and import, as the page wrote them; the page keeps exportMarkup() and importMarkup() as one line
+   each, with their defaults, handing the document and BACKUP_ENV:
+     exportBackup(encrypted, trigger, doc, env)   unless a backup is being written or restored: busy; for an
+                          encrypted one, a new passphrase, or nothing on a cancel; storage asked, the log and
+                          ink flushed, the notes' images gathered; the file written and downloaded under today's
+                          name, its address let go after four seconds; with every image there it waits to be
+                          confirmed; Progress drawn again, and the reader told. Anything failing says so. Not
+                          busy at the end. Resolves true when a file was offered, else false.
+     importBackup(trigger, doc, env)              unless one is: a JSON file offered; once read, busy; an
+                          encrypted one opened with its passphrase; the page's check; storage asked; the images,
+                          ink, notes, references, log, conversations, record and what Apex keeps restored and
+                          written, each into the page's own variable as well as storage; storage flushed, waiting
+                          no longer than the page's wait; the reader told what was and was not kept. Not busy at
+                          the end.
+   env (BACKUP_ENV): backup() the page's BACKUP_STATE, whose busy, pending, ink, notes, refs, log, chats and foreign
+   are its backupBusy, pendingBackupSave, INK, NOTES, REF, LOG, CHATS and FOREIGN; state() its S; passphrase(),
+   storeReady(), toast(), render(), flushLog(), flushInk(), load(), usable(), validate(), saveInk(), saveJSON(),
+   invalidate(), applyTheme() and today() its requestBackupPassphrase(), storeReadyOrNull(), toast(), render(),
+   flushLog(), flushInk(), loadJSON(), usableStats(), validateAnnotationBackup(), saveInkNow(), saveJSON(),
+   invalidateIndex(), applyTheme() and todayISO(); refAssets(), memory(), store() and crypto() its RefAssets,
+   Memory, Store and BackupCrypto; noteKey(), logKey(), schemaKeys() and wait() its NOTE_KEY, LOG_KEY, SCHEMA_KEYS
+   and STORE_WAIT_MS; now() Date.now(); later(f, ms) a timer; blob(), url() and reader() a Blob, URL and a new
+   FileReader.
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -417,5 +440,98 @@ function paintFigures(doc, env){
   }
 }
 
-root.StatsScreen = { screenHtml, calibHtml, retentionHtml, mockHtml, survey, confirmBackup, reset, go, countFigures, download, stop, paintFigures };
+/* Export and import, as the page wrote them: exportMarkup() and importMarkup(). env.backup() is the page's BACKUP_STATE,
+   whose fields are its backupBusy, pendingBackupSave, INK, NOTES, REF, LOG, CHATS and FOREIGN, read and written there
+   at every use. The page guarded some of its names with typeof; each is declared in the page before either can run,
+   so the guards never chose the other way and are gone. */
+async function exportBackup(encrypted, trigger, doc, env){
+  const B=env.backup();
+  if(B.busy)return false;
+  B.busy=true;
+  try{
+    const passphrase=encrypted?await env.passphrase(true,trigger):null;
+    if(encrypted&&passphrase===null)return false;
+    if(!(await env.storeReady())){ env.toast('Storage is not responding, so the backup was not exported. Reload and try again.'); return false; }
+    env.flushLog();
+    env.flushInk();
+    const {assets,missing}=await env.refAssets().backup(B.refs.map(r=>r.body));
+    const text=JSON.stringify({v:6,ink:B.ink,notes:B.notes,assets,
+      refs:B.refs,
+      log:B.log,
+      chat:env.load('accsap12.chat',{}),stats:env.usable(env.load('accsap12.v2',{})),
+      mem:env.memory().all()});
+    const prepared={at:env.now(),reviews:env.state().sinceBackup||0};
+    const output=encrypted?JSON.stringify(await env.crypto().encrypt(text,passphrase)):text;
+    const blob=env.blob([output],{type:'application/json'});
+    const a=doc.createElement('a');
+    a.href=env.url().createObjectURL(blob);
+    a.download=(encrypted?'systole-encrypted-backup-':'accsap12-annotations-')+env.today()+'.json';
+    a.click(); env.later(()=>env.url().revokeObjectURL(a.href),4000);
+    B.pending=missing.length?null:prepared;
+    if(env.state().screen==='stats')env.render();
+    if(!missing.length)env.toast('Download requested. After checking the saved file, confirm it in Progress → Your data.');
+    if(missing.length) env.toast('Backup exported without '+missing.length+' image'+(missing.length>1?'s':'')+' your notes cite: '+(missing.length>1?'they are':'it is')+' not on this device.');
+    return true;
+  }catch(_){ env.toast('Backup could not be exported.'); return false; }
+  finally{B.busy=false;}
+}
+function importBackup(trigger, doc, env){
+  const B=env.backup();
+  if(B.busy)return;
+  const inp=doc.createElement('input');
+  inp.type='file'; inp.accept='application/json';
+  inp.onchange=()=>{
+    const f=inp.files[0]; if(!f)return;
+    const r=env.reader();
+    r.onerror=()=>env.toast('That file could not be read.');
+    r.onload=async()=>{
+      if(B.busy)return;
+      B.busy=true;
+      try{
+        let d=JSON.parse(r.result);
+        const encrypted=env.crypto().isEncrypted(d);
+        if(encrypted){
+          const passphrase=await env.passphrase(false,trigger);
+          if(passphrase===null)return;
+          try{d=JSON.parse(await env.crypto().decrypt(d,passphrase));}
+          catch(_){env.toast('Wrong passphrase or damaged encrypted backup. Your data is unchanged.');return;}
+          // The encrypted format always wraps an export made by this app.
+          if(!Number.isInteger(d?.v))throw new Error('Invalid encrypted backup payload.');
+        }
+        const progress=env.validate(d);
+        if(!(await env.storeReady())){ env.toast('Storage is not responding, so nothing was restored. Reload and try again.'); return; }
+        const assetsStored=d.assets==null||await env.refAssets().restoreBackup(d.assets);
+        const writes=[];
+        if(d.ink)  { B.ink=d.ink; writes.push(env.saveInk()); }
+        if(d.notes){ B.notes=d.notes; writes.push(env.saveJSON(env.noteKey(),B.notes)); }
+        if(d.refs){ B.refs=d.refs; writes.push(env.saveJSON('accsap12.ref',B.refs));
+          env.invalidate(); }
+        if(d.log&&Array.isArray(d.log)){ B.log=d.log; writes.push(env.saveJSON(env.logKey(),B.log)); }
+        /* Every other line here updates the live variable as well as the
+           store; this one only wrote, so a restored backup's conversations
+           did not appear until the app was next launched. */
+        if(d.chat){ B.chats=d.chat; writes.push(env.saveJSON('accsap12.chat',d.chat)); }
+        if(d.stats){
+          const S=env.state();
+          Object.assign(S,progress);
+          B.foreign={}; for(const k of Object.keys(d.stats)) if(!env.schemaKeys().includes(k)) B.foreign[k]=d.stats[k];
+          /* The record kept is the backup's, as it is. A backup with no flagged list says nothing of the flags made since, and a
+             reload must not lose them, so they go into it; with none made there is nothing to add. */
+          writes.push(env.saveJSON('accsap12.v2',d.stats.flagged!=null||!S.flagged.size?d.stats:Object.assign({},d.stats,{flagged:[...S.flagged]})));
+          env.applyTheme();
+        }
+        if(d.mem) writes.push(env.memory().replaceAll(d.mem));
+        const writesStored=await Promise.race([env.store().flush(),new Promise(resolve=>env.later(()=>resolve(false),env.wait()))]);
+        env.toast(!writesStored||writes.includes(false)?'Annotations restored for this visit, but storage did not confirm every change. Keep the backup and retry before closing.'
+          :assetsStored?'Annotations restored.':'Annotations restored for this visit, but the images could not be saved. Export a backup before closing.'); env.render();
+      }catch(e){ env.toast('That file could not be read.'); }
+      finally{B.busy=false;}
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+}
+
+root.StatsScreen = { screenHtml, calibHtml, retentionHtml, mockHtml, survey, confirmBackup, reset, go, countFigures, download, stop, paintFigures,
+  exportBackup, importBackup };
 })(typeof window !== 'undefined' ? window : this);

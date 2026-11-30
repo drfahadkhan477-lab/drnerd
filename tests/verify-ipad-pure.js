@@ -77,7 +77,7 @@ const SRC_FILES = walk(path.join(ROOT, 'src'));
 const SHELL = path.join(ROOT, 'app', 'systole.html');
 const CSS_FILES = fs.readdirSync(path.join(ROOT, 'app', 'css'))
   .filter(n => n.endsWith('.css')).map(n => path.join(ROOT, 'app', 'css', n));
-const SHELL_SENTINELS = ['function icon(', 'async function exportMarkup(', 'async function openSelfTest('];
+const SHELL_SENTINELS = ['function icon(', 'function requestBackupPassphrase(', 'async function openSelfTest('];
 
 head('the scan has something to scan');
 {

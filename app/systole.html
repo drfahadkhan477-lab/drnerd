@@ -1039,36 +1039,18 @@ function requestBackupPassphrase(encrypt,trigger){
     }
   });
 }
-async function exportMarkup(encrypted=false,trigger=document.activeElement){
-  if(backupBusy)return false;
-  backupBusy=true;
-  try{
-    const passphrase=encrypted?await requestBackupPassphrase(true,trigger):null;
-    if(encrypted&&passphrase===null)return false;
-    if(!(await storeReadyOrNull())){ toast('Storage is not responding, so the backup was not exported. Reload and try again.'); return false; }
-    if(typeof flushLog==='function') flushLog();
-    if(typeof flushInk==='function') flushInk();
-    const {assets,missing}=typeof RefAssets!=='undefined'?await RefAssets.backup(REF.map(r=>r.body)):{assets:{},missing:[]};
-    const text=JSON.stringify({v:6,ink:INK,notes:NOTES,assets,
-      refs:(typeof REF!=='undefined'?REF:[]),
-      log:(typeof LOG!=='undefined'?LOG:[]),
-      chat:loadJSON('accsap12.chat',{}),stats:usableStats(loadJSON('accsap12.v2',{})),
-      mem:(typeof Memory!=='undefined'?Memory.all():[])});
-    const prepared={at:Date.now(),reviews:S.sinceBackup||0};
-    const output=encrypted?JSON.stringify(await BackupCrypto.encrypt(text,passphrase)):text;
-    const blob=new Blob([output],{type:'application/json'});
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);
-    a.download=(encrypted?'systole-encrypted-backup-':'accsap12-annotations-')+todayISO()+'.json';
-    a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    pendingBackupSave=missing.length?null:prepared;
-    if(S.screen==='stats')render();
-    if(!missing.length)toast('Download requested. After checking the saved file, confirm it in Progress → Your data.');
-    if(missing.length) toast('Backup exported without '+missing.length+' image'+(missing.length>1?'s':'')+' your notes cite: '+(missing.length>1?'they are':'it is')+' not on this device.');
-    return true;
-  }catch(_){ toast('Backup could not be exported.'); return false; }
-  finally{backupBusy=false;}
-}
+/* Export and import are src/app/stats.js, as the page wrote them, handed BACKUP_ENV: what they read and write stays
+   here, lent through BACKUP_STATE, and so do the passphrase dialog above and the check below. */
+const BACKUP_STATE={get busy(){ return backupBusy; },set busy(v){ backupBusy=v; },set pending(v){ pendingBackupSave=v; },
+  get ink(){ return INK; },set ink(v){ INK=v; },get notes(){ return NOTES; },set notes(v){ NOTES=v; },get refs(){ return REF; },set refs(v){ REF=v; },
+  get log(){ return LOG; },set log(v){ LOG=v; },set chats(v){ CHATS=v; },get foreign(){ return FOREIGN; },set foreign(v){ FOREIGN=v; }};
+const BACKUP_ENV={backup:()=>BACKUP_STATE,state:()=>S,passphrase:(enc,trigger)=>requestBackupPassphrase(enc,trigger),storeReady:()=>storeReadyOrNull(),
+  toast:m=>toast(m),render:()=>render(),flushLog:()=>flushLog(),flushInk:()=>flushInk(),refAssets:()=>RefAssets,memory:()=>Memory,store:()=>Store,
+  crypto:()=>BackupCrypto,load:(k,d)=>loadJSON(k,d),usable:raw=>usableStats(raw),validate:d=>validateAnnotationBackup(d),saveInk:()=>saveInkNow(),
+  saveJSON:(k,v)=>saveJSON(k,v),invalidate:()=>invalidateIndex(),applyTheme:()=>applyTheme(),noteKey:()=>NOTE_KEY,logKey:()=>LOG_KEY,
+  schemaKeys:()=>SCHEMA_KEYS,wait:()=>STORE_WAIT_MS,now:()=>Date.now(),today:()=>todayISO(),later:(f,ms)=>setTimeout(f,ms),
+  blob:(parts,o)=>new Blob(parts,o),url:()=>URL,reader:()=>new FileReader()};
+function exportMarkup(encrypted=false,trigger=document.activeElement){ return StatsScreen.exportBackup(encrypted,trigger,document,BACKUP_ENV); }
 function validateAnnotationBackup(d){
   const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
   if(!record(d)||(d.v!=null&&(!Number.isInteger(d.v)||d.v<1||d.v>6))) throw new Error('Invalid backup.');
@@ -1083,60 +1065,7 @@ function validateAnnotationBackup(d){
   if(d.assets!=null) RefAssets.validateBackup(d.assets);
   return d.stats?progressFromBackup(d.stats):null;
 }
-function importMarkup(trigger=document.activeElement){
-  if(backupBusy)return;
-  const inp=document.createElement('input');
-  inp.type='file'; inp.accept='application/json';
-  inp.onchange=()=>{
-    const f=inp.files[0]; if(!f)return;
-    const r=new FileReader();
-    r.onerror=()=>toast('That file could not be read.');
-    r.onload=async()=>{
-      if(backupBusy)return;
-      backupBusy=true;
-      try{
-        let d=JSON.parse(r.result);
-        const encrypted=BackupCrypto.isEncrypted(d);
-        if(encrypted){
-          const passphrase=await requestBackupPassphrase(false,trigger);
-          if(passphrase===null)return;
-          try{d=JSON.parse(await BackupCrypto.decrypt(d,passphrase));}
-          catch(_){toast('Wrong passphrase or damaged encrypted backup. Your data is unchanged.');return;}
-          // The encrypted format always wraps an export made by this app.
-          if(!Number.isInteger(d?.v))throw new Error('Invalid encrypted backup payload.');
-        }
-        const progress=validateAnnotationBackup(d);
-        if(!(await storeReadyOrNull())){ toast('Storage is not responding, so nothing was restored. Reload and try again.'); return; }
-        const assetsStored=d.assets==null||await RefAssets.restoreBackup(d.assets);
-        const writes=[];
-        if(d.ink)  { INK=d.ink; writes.push(saveInkNow()); }
-        if(d.notes){ NOTES=d.notes; writes.push(saveJSON(NOTE_KEY,NOTES)); }
-        if(d.refs&&typeof REF!=='undefined'){ REF=d.refs; writes.push(saveJSON('accsap12.ref',REF));
-          if(typeof invalidateIndex==='function')invalidateIndex(); }
-        if(d.log&&Array.isArray(d.log)){ LOG=d.log; writes.push(saveJSON(LOG_KEY,LOG)); }
-        /* Every other line here updates the live variable as well as the
-           store; this one only wrote, so a restored backup's conversations
-           did not appear until the app was next launched. */
-        if(d.chat){ CHATS=d.chat; writes.push(saveJSON('accsap12.chat',CHATS)); }
-        if(d.stats){
-          Object.assign(S,progress);
-          FOREIGN={}; for(const k of Object.keys(d.stats)) if(!SCHEMA_KEYS.includes(k)) FOREIGN[k]=d.stats[k];
-          /* The record kept is the backup's, as it is. A backup with no flagged list says nothing of the flags made since, and a
-             reload must not lose them, so they go into it; with none made there is nothing to add. */
-          writes.push(saveJSON('accsap12.v2',d.stats.flagged!=null||!S.flagged.size?d.stats:Object.assign({},d.stats,{flagged:[...S.flagged]})));
-          applyTheme();
-        }
-        if(d.mem&&typeof Memory!=='undefined') writes.push(Memory.replaceAll(d.mem));
-        const writesStored=await Promise.race([Store.flush(),new Promise(resolve=>setTimeout(()=>resolve(false),STORE_WAIT_MS))]);
-        toast(!writesStored||writes.includes(false)?'Annotations restored for this visit, but storage did not confirm every change. Keep the backup and retry before closing.'
-          :assetsStored?'Annotations restored.':'Annotations restored for this visit, but the images could not be saved. Export a backup before closing.'); render();
-      }catch(e){ toast('That file could not be read.'); }
-      finally{backupBusy=false;}
-    };
-    r.readAsText(f);
-  };
-  inp.click();
-}
+function importMarkup(trigger=document.activeElement){ StatsScreen.importBackup(trigger,document,BACKUP_ENV); }
 function toast(msg){
   let t=document.getElementById('toast');
   if(!t){ t=document.createElement('div'); t.id='toast'; document.body.appendChild(t);

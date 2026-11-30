@@ -32,7 +32,14 @@
  *     twenty-four at a time and painted once; the download, a new job, what the cache has left alone, six
  *     fetched at a time past the cache, a reply that is not an image counted bad and purged, Stop letting the
  *     six in flight finish, the job read afresh; the paint in each state; and the page's four lines and
- *     OFFLINE_ENV. Those checks are async, and the tally waits for them: exiting before it is a failure.
+ *     OFFLINE_ENV;
+ *   - export and import, over a page this file stands in for: refused while another runs; storage, the flushes,
+ *     the images, the file's contents in order, its name and type, the address let go later, what waits to be
+ *     confirmed and what is said; encrypted, cancelled, a wrong passphrase, a sealed file with no version; each
+ *     part restored into the page's variable and storage in order, the flags made since kept only when the
+ *     record has none, storage that fails, does not confirm or never answers; and the page's two lines,
+ *     BACKUP_STATE and BACKUP_ENV.
+ *   Those from the figures card on are async, and the tally waits for them: exiting before it is a failure.
  */
 'use strict';
 const fs = require('fs');
@@ -648,6 +655,173 @@ const figures = (async () => {
   calls.length = 0;
   ok('match(u) is caches.match(u) alone, and fetch(u, o) the browser\'s fetch with both', r(() => E.match('a')) === 'M' && r(() => E.fetch('b', { cache: 'no-store' })) === 'N'
      && J(calls) === J(['match a 1', 'fetch b {"cache":"no-store"} 2']), J(calls));
+
+  /* Export and import, over a page this file stands in for: each use written down in order, the state held behind
+     getters and setters as BACKUP_STATE holds the page's, and every promise settled by this file. */
+  const page2 = (o = {}) => {
+    const log = [], st = { busy: !!o.busy, pending: 'untouched', ink: { q: [1] }, notes: { q: ['n'] }, refs: [{ body: 'b1' }, { body: 'b2' }], log: [{ q: 'x' }], chats: { c: 1 }, foreign: { old: 1 } };
+    const B = {}; for (const k of Object.keys(st)) Object.defineProperty(B, k, { get() { return st[k]; }, set(v) { log.push('set ' + k); st[k] = v; } });
+    const S = Object.assign({ screen: 'stats', sinceBackup: 4, flagged: new Set(o.flagged || []) }, o.S || {});
+    const made = [];
+    const doc = { createElement: tag => { const el = { tag, click: () => { log.push('click ' + tag); if (el.onchange && o.files !== undefined) { el.files = o.files; el.onchange(); } } }; made.push(el); return el; } };
+    let reader = null;
+    const env = {
+      backup: () => B, state: () => S,
+      passphrase: (enc, trig) => { log.push('passphrase ' + enc + ' ' + (trig && trig.id)); log.push('busy ' + st.busy); return Promise.resolve('pass' in o ? o.pass : 'secret'); },
+      storeReady: () => { log.push('storeReady'); return Promise.resolve('ready' in o ? o.ready : {}); },
+      toast: m => log.push('toast ' + m), render: () => log.push('render'), flushLog: () => log.push('flushLog'), flushInk: () => log.push('flushInk'),
+      refAssets: () => ({ backup: bodies => { log.push('assets.backup ' + J(bodies)); return o.backupThrows ? Promise.reject(new Error('x')) : Promise.resolve({ assets: { a: 1 }, missing: o.missing || [] }); },
+        restoreBackup: a => { log.push('assets.restore ' + J(a)); return Promise.resolve('restored' in o ? o.restored : true); } }),
+      memory: () => ({ all: () => { log.push('mem.all'); return ['m']; }, replaceAll: m => { log.push('mem.replace ' + J(m)); return 'memW'; } }),
+      store: () => ({ flush: () => { log.push('flush'); return o.flush === 'never' ? new Promise(() => {}) : Promise.resolve('flush' in o ? o.flush : true); } }),
+      crypto: () => ({ encrypt: (t, p) => { log.push('encrypt ' + p); return Promise.resolve({ sealed: t.length }); }, isEncrypted: d => !!(d && d.sealed),
+        decrypt: (d, p) => { log.push('decrypt ' + p); return o.decrypt === 'reject' ? Promise.reject(new Error('x')) : Promise.resolve(o.decrypt || '{"v":6,"ink":{"z":1}}'); } }),
+      load: (k, d) => { log.push('load ' + k); return k === 'accsap12.chat' ? { chat: 1 } : { raw: 1 }; }, usable: raw => { log.push('usable ' + J(raw)); return { usable: 1 }; },
+      validate: d => { log.push('validate'); if (o.invalid) throw new Error('bad'); return { progress: 1 }; },
+      saveInk: () => { log.push('saveInk'); return 'inkW'; }, saveJSON: (k, v) => { log.push('saveJSON ' + k + ' ' + J(v)); return o.writeFails === k ? false : 'w'; },
+      invalidate: () => log.push('invalidate'), applyTheme: () => log.push('applyTheme'), noteKey: () => 'NK', logKey: () => 'LK', schemaKeys: () => ['chStats', 'flagged'],
+      wait: () => 15000, now: () => 777, today: () => '2026-11-30',
+      later: (f, ms) => { log.push('later ' + ms); if (o.runLater) f(); else env.timers.push(f); },
+      blob: (parts, opts) => { log.push('blob ' + J(opts)); return { parts }; },
+      url: () => ({ createObjectURL: b => { log.push('url.create'); env.blobs.push(b); return 'blob:1'; }, revokeObjectURL: h => log.push('url.revoke ' + h) }),
+      reader: () => { log.push('reader'); reader = { readAsText: f => { log.push('readAsText ' + f.name); } }; return reader; }, timers: [], blobs: [] };
+    return { env, B, st, S, log, made, doc, reader: () => reader };
+  };
+  const trig = { id: 'T' };
+
+  head('export');
+  { const w = page2({ busy: true }); const got = await M.exportBackup(false, trig, w.doc, w.env);
+    ok('while a backup is being written or restored, export does nothing and says it did not', got === false && J(w.log) === J([]) && w.st.busy === true, J(w.log)); }
+  { const w = page2(); const got = await M.exportBackup(false, trig, w.doc, w.env);
+    const text = w.env.blobs[0] && w.env.blobs[0].parts[0];
+    ok('a plain export: storage asked, the log and ink flushed, the notes\' images gathered from every reference\'s body, then written out',
+       got === true && J(w.log.slice(0, 5)) === J(['set busy', 'storeReady', 'flushLog', 'flushInk', 'assets.backup ["b1","b2"]']), J(w.log.slice(0, 6)));
+    ok('the file holds version 6, the ink, the notes, the images, the references, the log, the conversations, the usable record and what Apex keeps, in that order',
+       text === J({ v: 6, ink: { q: [1] }, notes: { q: ['n'] }, assets: { a: 1 }, refs: [{ body: 'b1' }, { body: 'b2' }], log: [{ q: 'x' }], chat: { chat: 1 }, stats: { usable: 1 }, mem: ['m'] }), text);
+    ok('the record comes from storage through the page\'s usableStats()', w.log.includes('load accsap12.v2') && w.log.includes('usable {"raw":1}') && w.log.indexOf('load accsap12.chat') < w.log.indexOf('load accsap12.v2'), '');
+    const a = w.made.find(el => el.tag === 'a') || {};
+    ok('as JSON, under today\'s name, by a link clicked once, its address let go four seconds later',
+       w.log.includes('blob {"type":"application/json"}') && a.href === 'blob:1' && a.download === 'accsap12-annotations-2026-11-30.json' && w.log.filter(l => l === 'click a').length === 1
+       && w.log.includes('later 4000') && (w.env.timers.length === 1 && (w.env.timers[0](), w.log[w.log.length - 1] === 'url.revoke blob:1')), J([a.href, a.download]));
+    ok('with every image there, the backup waits to be confirmed: when, and the four reviews since the last',
+       J(w.st.pending) === J({ at: 777, reviews: 4 }), J(w.st.pending));
+    ok('on Progress it draws again, says to confirm the saved file, and is no longer busy',
+       w.log.includes('render') && w.log.includes('toast Download requested. After checking the saved file, confirm it in Progress → Your data.') && w.st.busy === false
+       && w.log.indexOf('set pending') < w.log.indexOf('render') && w.log.indexOf('render') < w.log.indexOf('toast Download requested. After checking the saved file, confirm it in Progress → Your data.'), J(w.log.slice(-5))); }
+  { const w = page2({ S: { screen: 'home', sinceBackup: undefined } }); await M.exportBackup(false, trig, w.doc, w.env);
+    ok('elsewhere it does not draw, and with nothing counted since the last backup, none', !w.log.includes('render') && J(w.st.pending) === J({ at: 777, reviews: 0 }), J(w.st.pending)); }
+  { const w = page2({ missing: ['x', 'y'] }); await M.exportBackup(false, trig, w.doc, w.env);
+    ok('two images not on this device: nothing waits to be confirmed, and it says which', w.st.pending === null && w.log.includes('toast Backup exported without 2 images your notes cite: they are not on this device.')
+       && !w.log.some(l => l.startsWith('toast Download requested')), J(w.log.filter(l => l.startsWith('toast')))); }
+  { const w = page2({ missing: ['x'] }); await M.exportBackup(false, trig, w.doc, w.env);
+    ok('one image: "image", "it is"', w.log.includes('toast Backup exported without 1 image your notes cite: it is not on this device.'), J(w.log.filter(l => l.startsWith('toast')))); }
+  { const w = page2(); await M.exportBackup(true, trig, w.doc, w.env);
+    const a = w.made.find(el => el.tag === 'a') || {};
+    ok('encrypted: it asks for a new passphrase with the trigger to go back to, already busy, before storage',
+       w.log[1] === 'passphrase true T' && w.log[2] === 'busy true' && w.log[3] === 'storeReady', J(w.log.slice(0, 4)));
+    ok('and writes the sealed file, sealed with that passphrase, under the encrypted name', w.log.includes('encrypt secret') && w.env.blobs[0] && /^\{"sealed":\d+\}$/.test(w.env.blobs[0].parts[0])
+       && a.download === 'systole-encrypted-backup-2026-11-30.json', J([w.env.blobs[0] && w.env.blobs[0].parts[0], a.download])); }
+  { const w = page2({ pass: null }); const got = await M.exportBackup(true, trig, w.doc, w.env);
+    ok('encrypted and cancelled: nothing written, nothing said, not busy', got === false && !w.log.includes('storeReady') && !w.log.some(l => l.startsWith('toast')) && w.st.busy === false && w.st.pending === 'untouched', J(w.log)); }
+  { const w = page2({ ready: null }); const got = await M.exportBackup(false, trig, w.doc, w.env);
+    ok('storage not answering: nothing flushed or written, it says so, not busy', got === false && !w.log.includes('flushLog') && w.made.length === 0
+       && w.log.includes('toast Storage is not responding, so the backup was not exported. Reload and try again.') && w.st.busy === false, J(w.log)); }
+  { const w = page2({ backupThrows: true }); const got = await M.exportBackup(false, trig, w.doc, w.env);
+    ok('anything failing on the way: it says the backup could not be exported, nothing waits, not busy',
+       got === false && w.log.includes('toast Backup could not be exported.') && w.st.pending === 'untouched' && w.st.busy === false && w.made.length === 0, J(w.log)); }
+
+  head('import');
+  { const w = page2({ busy: true }); M.importBackup(trig, w.doc, w.env);
+    ok('while a backup is being written or restored, import offers no file', w.made.length === 0 && J(w.log) === J([]), J(w.log)); }
+  { const w = page2({ files: [] }); M.importBackup(trig, w.doc, w.env);
+    const inp = w.made[0] || {};
+    ok('it offers one file, JSON, and with none chosen reads nothing', w.made.length === 1 && inp.tag === 'input' && inp.type === 'file' && inp.accept === 'application/json' && J(w.log) === J(['click input']), J(w.log)); }
+  const load = async (o, text, busyFirst) => {
+    const w = page2(Object.assign({ files: [{ name: 'f.json' }] }, o)); M.importBackup(trig, w.doc, w.env);
+    const r = w.reader();
+    if (r) { r.result = text; if (busyFirst) w.st.busy = true; await r.onload(); }
+    return w; };
+  const FULL = { v: 6, ink: { k: [2] }, notes: { k: ['m'] }, refs: [{ body: 'r' }], log: [{ q: 'y' }], chat: { t: 1 }, stats: { chStats: {}, flagged: ['f1'], extra: 5, other: 'o' }, mem: ['mm'], assets: { u: 1 } };
+  { const w = await load({}, J(FULL));
+    const order = w.log.filter(l => !l.startsWith('set ') && l !== 'reader' && l !== 'readAsText f.json' && l !== 'click input');
+    ok('a whole backup: checked, storage asked, the images restored, then each part written in the page\'s order, the theme applied, Apex\'s memory replaced and storage flushed',
+       J(order.slice(0, 13)) === J(['validate', 'storeReady', 'assets.restore {"u":1}', 'saveInk', 'saveJSON NK {"k":["m"]}', 'saveJSON accsap12.ref [{"body":"r"}]', 'invalidate',
+         'saveJSON LK [{"q":"y"}]', 'saveJSON accsap12.chat {"t":1}', 'saveJSON accsap12.v2 {"chStats":{},"flagged":["f1"],"extra":5,"other":"o"}', 'applyTheme', 'mem.replace ["mm"]', 'flush']), J(order));
+    ok('the page\'s ink, notes, references, log and conversations are the backup\'s', J(w.st.ink) === J(FULL.ink) && J(w.st.notes) === J(FULL.notes) && J(w.st.refs) === J(FULL.refs) && J(w.st.log) === J(FULL.log) && J(w.st.chats) === J(FULL.chat), '');
+    ok('the record\'s progress goes into the state, and what the schema does not know is kept aside, the old set replaced', w.S.progress === 1 && J(w.st.foreign) === J({ extra: 5, other: 'o' }), J(w.st.foreign));
+    ok('it says the annotations are restored, draws again, and is no longer busy', J(w.log.slice(-3)) === J(['toast Annotations restored.', 'render', 'set busy']) && w.st.busy === false, J(w.log.slice(-3)));
+    ok('a file chosen is read as text, and a reader that fails says so', w.log.includes('reader') && w.log.includes('readAsText f.json') && (w.reader().onerror(), w.log[w.log.length - 1] === 'toast That file could not be read.'), J(w.log.slice(0, 4))); }
+  { const w = await load({}, J(FULL), true);
+    ok('a file that arrives while another restore runs is left alone', !w.log.includes('validate') && w.st.busy === true, J(w.log)); }
+  { const w = await load({ flagged: ['a', 'b'] }, J({ stats: { chStats: {} } }));
+    ok('a record with no flagged list keeps the flags made since', w.log.includes('saveJSON accsap12.v2 {"chStats":{},"flagged":["a","b"]}'), J(w.log.filter(l => l.includes('v2')))); }
+  { const w = await load({ flagged: ['a', 'b'] }, J({ stats: { chStats: {}, flagged: ['f1'] } }));
+    ok('a record with its own flagged list is kept as it is, even with flags made since', w.log.includes('saveJSON accsap12.v2 {"chStats":{},"flagged":["f1"]}'), J(w.log.filter(l => l.includes('v2')))); }
+  { const w = await load({}, J({ stats: { chStats: {} } }));
+    ok('with no flags made, the record is kept as it is', w.log.includes('saveJSON accsap12.v2 {"chStats":{}}'), J(w.log.filter(l => l.includes('v2')))); }
+  { const w = await load({}, J({ log: { not: 'a list' }, assets: null }));
+    ok('a log that is not a list is not written, and with no images nothing is restored', !w.log.some(l => l.startsWith('saveJSON LK')) && !w.log.some(l => l.startsWith('assets.restore')) && w.log.includes('toast Annotations restored.'), J(w.log)); }
+  { const w = await load({ writeFails: 'NK' }, J({ notes: { a: 1 } }));
+    ok('a write that fails: restored for this visit, and keep the backup', w.log.includes('toast Annotations restored for this visit, but storage did not confirm every change. Keep the backup and retry before closing.'), J(w.log.filter(l => l.startsWith('toast')))); }
+  { const w = await load({ flush: false }, J({ notes: { a: 1 } }));
+    ok('storage that does not confirm the flush: the same', w.log.includes('toast Annotations restored for this visit, but storage did not confirm every change. Keep the backup and retry before closing.'), ''); }
+  { const w = await load({ flush: 'never', runLater: true }, J({ notes: { a: 1 } }));
+    ok('storage that never answers: after the page\'s wait, the same', w.log.includes('later 15000') && w.log.includes('toast Annotations restored for this visit, but storage did not confirm every change. Keep the backup and retry before closing.'), J(w.log.slice(-4))); }
+  { const w = await load({ restored: false }, J({ assets: { u: 1 } }));
+    ok('images that could not be saved: restored for this visit, export before closing', w.log.includes('toast Annotations restored for this visit, but the images could not be saved. Export a backup before closing.'), J(w.log.filter(l => l.startsWith('toast')))); }
+  { const w = await load({}, 'not json');
+    ok('a file that is not JSON: it could not be read, nothing written, not busy', w.log.includes('toast That file could not be read.') && !w.log.includes('validate') && w.st.busy === false, J(w.log)); }
+  { const w = await load({ invalid: true }, J(FULL));
+    ok('a backup the page\'s check refuses: it could not be read, storage not asked, nothing written', w.log.includes('toast That file could not be read.') && !w.log.includes('storeReady') && !w.log.some(l => /^set (ink|notes|refs|log|chats|foreign)/.test(l)), J(w.log)); }
+  { const w = await load({ ready: null }, J(FULL));
+    ok('storage not answering: it says nothing was restored, and nothing was', w.log.includes('toast Storage is not responding, so nothing was restored. Reload and try again.') && !w.log.some(l => l.startsWith('saveJSON') || l.startsWith('assets.restore')) && w.st.busy === false, J(w.log)); }
+  { const w = await load({}, J({ sealed: 1 }));
+    ok('an encrypted file: it asks for the passphrase with the trigger, decrypts with it, and restores what was inside',
+       w.log.includes('passphrase false T') && w.log.includes('decrypt secret') && J(w.st.ink) === J({ z: 1 }) && w.log.includes('toast Annotations restored.'), J(w.log)); }
+  { const w = await load({ pass: null }, J({ sealed: 1 }));
+    ok('cancelled: nothing decrypted, nothing said, not busy', !w.log.some(l => l.startsWith('decrypt') || l.startsWith('toast')) && w.st.busy === false, J(w.log)); }
+  { const w = await load({ decrypt: 'reject' }, J({ sealed: 1 }));
+    ok('a wrong passphrase: it says so and that nothing changed, and nothing did', w.log.includes('toast Wrong passphrase or damaged encrypted backup. Your data is unchanged.') && !w.log.includes('validate') && w.st.busy === false, J(w.log)); }
+  { const w = await load({ decrypt: '{"ink":{"z":1}}' }, J({ sealed: 1 }));
+    ok('a sealed file whose inside has no version: it could not be read, nothing written', w.log.includes('toast That file could not be read.') && !w.log.includes('validate') && J(w.st.ink) === J({ q: [1] }), J(w.log)); }
+
+  head('export and import: the page\'s lines');
+  {
+    const LINES2 = ['function exportMarkup(encrypted=false,trigger=document.activeElement){ return StatsScreen.exportBackup(encrypted,trigger,document,BACKUP_ENV); }',
+      'function importMarkup(trigger=document.activeElement){ StatsScreen.importBackup(trigger,document,BACKUP_ENV); }'];
+    ok('the page keeps exportMarkup() and importMarkup() as one line each, their defaults as they were, handing the module BACKUP_ENV',
+       LINES2.every(l => count(l) === 1) && count('function exportMarkup(') === 1 && count('function importMarkup(') === 1, LINES2.map(l => count(l)).join(' '));
+    const GONE2 = ['accsap12-annotations-', 'Annotations restored', 'Backup could not be exported', 'RefAssets.backup(', 'restoreBackup('];
+    ok('and their bodies are no longer in the page', GONE2.every(t => count(t) === 0), GONE2.map(t => count(t)).join(' '));
+    ok('the passphrase dialog and the backup\'s check stay the page\'s, once each', count('function requestBackupPassphrase(') === 1 && count('function validateAnnotationBackup(') === 1, '');
+    const a = page.indexOf('const BACKUP_STATE={'), b = page.indexOf('const BACKUP_ENV={');
+    const src2 = a < 0 || b < 0 ? '' : raw.slice(a, page.indexOf('};', b) + 2).replace(/const /g, 'var ');
+    const calls2 = [];
+    const c2 = { calls2 }; vm.createContext(c2);
+    const names = ['requestBackupPassphrase', 'storeReadyOrNull', 'toast', 'render', 'flushLog', 'flushInk', 'loadJSON', 'usableStats', 'validateAnnotationBackup', 'saveInkNow', 'saveJSON', 'invalidateIndex', 'applyTheme', 'todayISO', 'setTimeout'];
+    vm.runInContext(names.map(n => `function ${n}(){ calls2.push('${n} ' + JSON.stringify([].slice.call(arguments))); return '${n}'; }`).join('\n')
+      + `\nvar backupBusy=false, pendingBackupSave=null, INK='I', NOTES='N', REF='R', LOG='L', CHATS='C', FOREIGN='F', S={s:1}, RefAssets='RA', Memory='ME', Store='ST', BackupCrypto='BC',
+        NOTE_KEY='NK', LOG_KEY='LK', SCHEMA_KEYS=['k'], STORE_WAIT_MS=15000, URL='U'; function Blob(p,o){ this.p=p; this.o=o; } function FileReader(){ this.fr=1; } var Date={ now:()=>99 };\n` + src2, c2);
+    const E = c2.BACKUP_ENV || {}, BS = c2.BACKUP_STATE || {};
+    const r = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+    const v = n => vm.runInContext(n, c2);
+    ok('BACKUP_STATE reads and writes the page\'s eight names', r(() => [BS.busy, BS.ink, BS.notes, BS.refs, BS.log, BS.foreign].join()) === 'false,I,N,R,L,F'
+       && (vm.runInContext('backupBusy=true', c2), r(() => BS.busy) === true) && (vm.runInContext('backupBusy=false', c2), r(() => BS.busy) === false)
+       && r(() => { BS.busy = true; BS.pending = 'P'; BS.ink = 'i'; BS.notes = 'n'; BS.refs = 'r'; BS.log = 'l'; BS.chats = 'c'; BS.foreign = 'f'; return 'ok'; }) === 'ok'
+       && [v('backupBusy'), v('pendingBackupSave'), v('INK'), v('NOTES'), v('REF'), v('LOG'), v('CHATS'), v('FOREIGN')].join() === 'true,P,i,n,r,l,c,f',
+       [v('backupBusy'), v('pendingBackupSave'), v('INK'), v('NOTES'), v('REF'), v('LOG'), v('CHATS'), v('FOREIGN')].join());
+    ok('and the getters read what the page holds now', (vm.runInContext("INK='I2'; REF='R2'", c2), r(() => BS.ink + BS.refs)) === 'I2R2', r(() => BS.ink + BS.refs));
+    const call = (k, ...args) => r(() => E[k](...args));
+    const got = [call('passphrase', false, 'T'), call('storeReady'), call('toast', 'm'), call('render'), call('flushLog'), call('flushInk'), call('load', 'k', 'd'), call('usable', 'raw'),
+      call('validate', 'd'), call('saveInk'), call('saveJSON', 'k', 'v'), call('invalidate'), call('applyTheme'), call('today'), call('later', 'f', 4000)];
+    ok('fifteen of its names are the page\'s functions of those names, each handed what it was given and handing back its answer',
+       J(got) === J(names.slice(0, 14).concat('setTimeout')) && J(calls2) === J(['requestBackupPassphrase [false,"T"]', 'storeReadyOrNull []', 'toast ["m"]', 'render []', 'flushLog []', 'flushInk []', 'loadJSON ["k","d"]',
+         'usableStats ["raw"]', 'validateAnnotationBackup ["d"]', 'saveInkNow []', 'saveJSON ["k","v"]', 'invalidateIndex []', 'applyTheme []', 'todayISO []', 'setTimeout ["f",4000]']), J(calls2));
+    ok('the rest are the page\'s objects and constants, and Date.now(), a Blob, the URL and a fresh FileReader',
+       J([call('backup') === BS, call('state'), call('refAssets'), call('memory'), call('store'), call('crypto'), call('noteKey'), call('logKey'), call('schemaKeys'), call('wait'), call('now'), call('url')])
+         === J([true, { s: 1 }, 'RA', 'ME', 'ST', 'BC', 'NK', 'LK', ['k'], 15000, 99, 'U'])
+       && J(r(() => E.blob(['x'], { type: 't' }))) === J({ p: ['x'], o: { type: 't' } }) && r(() => E.reader().fr) === 1 && r(() => E.reader() !== E.reader()), '');
+  }
 })().catch(err => { failed++; console.log('  FAIL  the figures card\'s checks ran to the end  → THREW ' + err.message); });
 
 /* A promise nothing settles lets Node exit with nothing printed and status 0. The tally is printed only once the

@@ -493,8 +493,11 @@ lent through it, and reset's `confirm()` moved with it (held by `verify-statsscr
 `verify-ui-pure`). Then the figures card's: `offlineSurvey()`, `offlineDownload()`, `offlineStop()`
 and `offlinePaint()` are `StatsScreen.countFigures`, `download`, `stop` and `paintFigures`, handed
 `OFFLINE_ENV`; `offlineJob` stays the page's, lent through `OFFLINE_STATE`, and `offlineCapable()`,
-`offlineFigures()`, `offlineIsImage()` and `offlinePurge()` stay with it. Backup export and import are
-still the page's.
+`offlineFigures()`, `offlineIsImage()` and `offlinePurge()` stay with it. Then export and import:
+`exportMarkup()` and `importMarkup()` are `StatsScreen.exportBackup` and `importBackup`, handed
+`BACKUP_ENV`; `backupBusy`, `pendingBackupSave`, `INK`, `NOTES`, `REF`, `LOG`, `CHATS` and `FOREIGN` stay
+the page's, lent through `BACKUP_STATE`, and so do the passphrase dialog and `validateAnnotationBackup()`.
+The Progress screen's wiring is all in `src/app/stats.js` now.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
