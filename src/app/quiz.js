@@ -46,8 +46,26 @@
    (src/core/actions.js): toggleFlag, prevQ, nextQ (Next and Skip), goHome and askApexWhy with nothing;
    setConfidence with the chip's band (data-cf) and rateReview with the button's grade (data-grade), each read
    as a number, as the handlers were given; setMissReason with the chip's reason (data-why); and
-   quizStartOver, which is the page's restartQuiz(). The functions stay the page's. An option is answered by
-   the page's listener on [data-idx].
+   quizStartOver, which is the page's restartQuiz(). An option is answered by the page's listener on [data-idx].
+
+   ANSWERING AND MOVING (docs/ROADMAP.md, E1). What an option, Next, Back and the session's Go do came here, as the page
+   wrote it; the page keeps selectOpt(), nextQ(), prevQ() and goToQ() as one line each, and every caller (the keys, the
+   voice session, the session at the head of Apex's panel, the actions table) still calls those names. The other
+   handlers stay the page's for now.
+     select(doc, idx, env)  once per question, an option within the question's: counted, logged, its first card seeded,
+                            kept with the confidence chosen before, saved and drawn; then said, the keyboard on the
+                            verdict, the blip beside it and the haptic, each of which may fail without stopping it
+     next(env)              on the quiz: at its top; the next question, or at the last, the deck finished (counted as
+                            studied if anything was answered and it was not a mock review), the resume cleared, and the
+                            results or the mock report shown, with the session summarised for Apex
+     prev(env)              the question before, if there is one
+     goTo(i, env)           straight to question i of the session, if it is one and not the one on screen
+   Moving to a question draws it fresh, quiets the live region, puts the keyboard on the card, marks when it was shown
+   and keeps the place. env is what they use of the page, each asked when it is used: env.state() the page's S, written
+   in place; record(), seed(), recordResume(), saveResume() and clearResume() its recordAnswer(), seedFirstCard() and the
+   resume's; announce(), blip() and haptic() its announceResult(), feedbackBlip() and hapticAnswer(); restore(), quiet()
+   and mark() its restoreQuizState(), clearAnnounce() and markShown(); studied() logStudyCompletion(); summarise()
+   summariseSession(); save(), render(), top() and focus(sel) the page's.
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -216,5 +234,55 @@ function figuresHtml(q,src,at,kit){
   }).join('');
 }
 
-root.QuizScreen = { screenHtml, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figuresHtml };
+/* Answering and moving, as the page wrote them. */
+function select(doc,idx,env){
+  const S=env.state();
+  if(S.answered)return;
+  const q=S.questions[S.qIdx];
+  if(!(idx>=0&&idx<q.o.length))return;                 // guard: key beyond option count
+  const ok=idx===q.ci;
+  const cf=(S.answers[S.qIdx]&&S.answers[S.qIdx].cf!=null)?S.answers[S.qIdx].cf:null;
+  S.quizTotal++; if(ok)S.quizCorrect++;
+  env.record(q,ok,S.mode,{pick:idx});
+  env.seed(q,ok,cf,S.mode);
+  S.selected=idx;S.answered=true;
+  S.answers[S.qIdx]={selected:idx,rated:false,cf};
+  env.recordResume();env.save();env.render();
+  try{ env.announce(ok,q.o[q.ci]); env.focus('.reveal-header'); }catch(_){}
+  try{ env.blip(doc.querySelector('.reveal-header'),ok); }catch(_){}
+  try{ env.haptic(ok); }catch(_){}
+}
+/* A question gone to: drawn fresh, the live region quiet, the keyboard on the card, the moment noted and the place kept. */
+function arrive(env){ env.restore();env.render();env.quiet();env.focus('.q-card');env.mark();env.saveResume(); }
+function next(env){
+  const S=env.state();
+  if(S.screen!=='quiz') return;
+  env.top();
+  if(S.qIdx>=S.questions.length-1){
+    /* The deck is done. Clearing here rather than on the results screen means
+       it is cleared exactly once, by the one path that can finish a deck. */
+    const completed=S.quizTotal>0&&S.mode!=='mockreview';
+    if(completed) env.studied();
+    if(!env.clearResume(S.chapter,S.mode)&&completed) env.save();
+    S.resumed=false;
+    S.screen=S.mode==='mockreview'&&S.mockLast?'mockreport':'results';env.render();
+    try{ env.summarise(); }catch(_){}}
+  else{S.qIdx++;arrive(env);}
+}
+function prev(env){
+  const S=env.state();
+  if(S.qIdx<=0)return;
+  env.top();
+  S.qIdx--;arrive(env);
+}
+/* Straight to a question of the session, from the session in Apex's panel: as Next and Back move, by any distance.
+   Apex stays open, and follows to the question gone to, as it does on Next. */
+function goTo(i,env){
+  const S=env.state();
+  if(!(i>=0&&i<S.questions.length)||i===S.qIdx) return;
+  env.top();
+  S.qIdx=i;arrive(env);
+}
+
+root.QuizScreen = { screenHtml, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figuresHtml, select, next, prev, goTo };
 })(typeof window !== 'undefined' ? window : this);

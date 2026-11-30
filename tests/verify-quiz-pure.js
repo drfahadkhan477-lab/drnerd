@@ -24,7 +24,11 @@
  *     only it marked and scaled, the number the reader sees, the full-screen button beside the card and not in it,
  *     none for a question without one; and the page's figLabel() and buildFigures() as one line each;
  *   - the page's one line, its handlers and ids, and that line over the page's own helpers, RATINGS and
- *     fsrsPreview() and the real Calib, FSRS and ReviewQueue.
+ *     fsrsPreview() and the real Calib, FSRS and ReviewQueue;
+ *   - answering and moving, moved from the page (docs/ROADMAP.md, E1), over an env that writes down what it is
+ *     asked: an answer counted once, a deck finished, a question arrived at; the eighteen names it asks of the env,
+ *     and the page's four lines. That the old bodies and these behave alike on every input was replayed when they
+ *     moved, outside this suite.
  */
 'use strict';
 const fs = require('fs');
@@ -310,6 +314,87 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('a miss: each of the real reasons, Ask Apex why, home, back, flag and next',
      J(tm) === J(['setMissReason ["gap"]', 'setMissReason ["misread"]', 'setMissReason ["mixed"]', 'setMissReason ["slip"]', 'setMissReason ["guess"]', 'askApexWhy', 'goHome', 'prevQ', 'toggleFlag', 'nextQ']), J(tm));
 
+}
+
+head('answering and moving through a quiz (docs/ROADMAP.md, E1)');
+{
+  /* The module's four over an env that writes down what it is asked, in order, and a stand-in document. A deck of three:
+     a (right answer 1 of 3 options), b and c. Every answer is worked out here. */
+  const W = require('../src/app/quiz.js').QuizScreen;
+  const Q = k => ({ id: 'q' + k, ci: 1, o: [{ l: 'A', t: 'x' }, { l: 'B', t: 'right' }, { l: 'C', t: 'z' }] });
+  const make = o => {
+    o = o || {}; const log = [];
+    const S = Object.assign({ screen: 'quiz', questions: [Q(0), Q(1), Q(2)], qIdx: 0, answers: {}, answered: false, selected: null, quizTotal: 0, quizCorrect: 0, mode: 'all', chapter: 'V', resumed: true, mockLast: null }, o.S || {});
+    const env = { state: () => S, record: (q, ok, mode, x) => log.push('record ' + q.id + ' ' + ok + ' ' + mode + ' ' + J(x)), seed: (q, ok, cf, mode) => log.push('seed ' + q.id + ' ' + ok + ' ' + cf + ' ' + mode),
+      recordResume: () => log.push('recordResume'), saveResume: () => log.push('saveResume'), clearResume: (ch, mode) => { log.push('clearResume ' + ch + ' ' + mode); return !!o.cleared; },
+      save: () => log.push('save'), render: () => log.push('render ' + S.screen + ' ' + S.qIdx), top: () => log.push('top'), announce: (ok, corr) => { log.push('announce ' + ok + ' ' + corr.t); if (o.announceThrows) throw new Error('x'); },
+      blip: (host, ok) => { log.push('blip ' + (host && host.id) + ' ' + ok); if (o.blipThrows) throw new Error('y'); }, haptic: ok => { log.push('haptic ' + ok); if (o.hapticThrows) throw new Error('h'); }, focus: sel => log.push('focus ' + sel),
+      restore: () => log.push('restore'), quiet: () => log.push('quiet'), mark: () => log.push('mark'), studied: () => log.push('studied'), summarise: () => { log.push('summarise'); if (o.summaryThrows) throw new Error('z'); } };
+    return { S, env, log };
+  };
+  const doc = { querySelector: sel => (sel === '.reveal-header' ? { id: 'verdict' } : null) };
+
+  /* select() */
+  let w = make({ S: { answers: { 0: { cf: 2 } } } }); W.select(doc, 1, w.env);
+  ok('select() of the right option: counted right, logged with the pick, its first card seeded with the confidence chosen before, kept, saved and drawn, then said, focused, blipped and felt',
+     w.S.quizTotal === 1 && w.S.quizCorrect === 1 && w.S.selected === 1 && w.S.answered === true && J(w.S.answers[0]) === J({ selected: 1, rated: false, cf: 2 })
+     && J(w.log) === J(['record q0 true all {"pick":1}', 'seed q0 true 2 all', 'recordResume', 'save', 'render quiz 0', 'announce true right', 'focus .reveal-header', 'blip verdict true', 'haptic true']), J(w.log));
+  w = make(); W.select(doc, 0, w.env);
+  ok('select() of a wrong option: counted, not right, with no confidence chosen', w.S.quizTotal === 1 && w.S.quizCorrect === 0 && J(w.S.answers[0]) === J({ selected: 0, rated: false, cf: null }) && w.log[0] === 'record q0 false all {"pick":0}' && w.log[1] === 'seed q0 false null all', J(w.log.slice(0, 2)));
+  w = make({ S: { answered: true } }); W.select(doc, 1, w.env); const once = w.log.length;
+  w = make(); W.select(doc, 3, w.env); const beyond = w.log.length + w.S.quizTotal; W.select(doc, -1, w.env);
+  ok('select() once answered, or of an option the question does not have: nothing', once === 0 && beyond === 0 && w.log.length === 0 && w.S.answered === false, once + ' ' + beyond);
+  w = make({ announceThrows: true, blipThrows: true }); const r = (() => { try { W.select(doc, 1, w.env); return 'ran'; } catch (err) { return 'THREW ' + err.message; } })();
+  w = make({ hapticThrows: true }); const rh = (() => { try { W.select(doc, 0, w.env); return 'ran'; } catch (err) { return 'THREW ' + err.message; } })();
+  ok('select(): a haptic that fails is let go too, and the answer stands', rh === 'ran' && w.S.answered && w.log[w.log.length - 1] === 'haptic false', rh);
+  w = make({ announceThrows: true, blipThrows: true }); const r2 = (() => { try { W.select(doc, 1, w.env); return 'ran'; } catch (err) { return 'THREW ' + err.message; } })();
+  ok('select(): a verdict, a focus or a blip that fails stops neither the answer nor the haptic', r === 'ran' && r2 === 'ran' && w.S.answered && w.log[w.log.length - 1] === 'haptic true' && !w.log.includes('focus .reveal-header'), J(w.log.slice(-3)));
+
+  /* next(), prev(), goTo() */
+  const ARRIVE = ['restore', 'render quiz %', 'quiet', 'focus .q-card', 'mark', 'saveResume'];
+  const arrived = i => ARRIVE.map(x => x.replace('%', i));
+  w = make(); W.next(w.env);
+  ok('next(): at its top, the next question drawn fresh, the live region quiet, the keyboard on the card, the moment noted, the place kept', w.S.qIdx === 1 && J(w.log) === J(['top', ...arrived(1)]), J(w.log));
+  w = make({ S: { qIdx: 2, quizTotal: 3 } }); W.next(w.env);
+  ok('next() on the last question: the deck counted as studied, the resume cleared, saved because nothing was there to clear, the results shown, and the session summarised',
+     w.S.screen === 'results' && w.S.resumed === false && w.S.qIdx === 2 && J(w.log) === J(['top', 'studied', 'clearResume V all', 'save', 'render results 2', 'summarise']), J(w.log));
+  w = make({ S: { qIdx: 2, quizTotal: 3 }, cleared: true }); W.next(w.env);
+  ok('next() on the last, with a resume to clear: clearing it saves, so no second save', J(w.log) === J(['top', 'studied', 'clearResume V all', 'render results 2', 'summarise']), J(w.log));
+  w = make({ S: { qIdx: 2, quizTotal: 0 } }); W.next(w.env);
+  ok('next() on the last with nothing answered: not studied, and not saved', J(w.log) === J(['top', 'clearResume V all', 'render results 2', 'summarise']), J(w.log));
+  w = make({ S: { qIdx: 2, quizTotal: 2, mode: 'mockreview', mockLast: { ids: [] } }, summaryThrows: true }); const rr = (() => { try { W.next(w.env); return 'ran'; } catch (err) { return 'THREW'; } })();
+  ok('next() at the end of a mock review: not studied, back to the mock report; a summary that fails is let go', rr === 'ran' && w.S.screen === 'mockreport' && !w.log.includes('studied') && !w.log.includes('save'), J(w.log));
+  w = make({ S: { qIdx: 2, mode: 'mockreview', mockLast: null } }); W.next(w.env);
+  ok('next() at the end of a mock review with no report kept: the results', w.S.screen === 'results', w.S.screen);
+  w = make({ S: { screen: 'study' } }); W.next(w.env);
+  ok('next() off the quiz: nothing', w.log.length === 0 && w.S.qIdx === 0, J(w.log));
+  w = make({ S: { qIdx: 2 } }); W.prev(w.env); const back = J(w.log) + w.S.qIdx;
+  w = make(); W.prev(w.env);
+  ok('prev(): the question before, arrived at as next() arrives; on the first, nothing', back === J(['top', ...arrived(1)]) + '1' && w.log.length === 0 && w.S.qIdx === 0, back);
+  w = make(); W.goTo(2, w.env);
+  ok('goTo(): straight to that question, arrived at as next() arrives', w.S.qIdx === 2 && J(w.log) === J(['top', ...arrived(2)]), J(w.log));
+  w = make({ S: { qIdx: 1 } }); W.goTo(1, w.env); W.goTo(3, w.env); W.goTo(-1, w.env); W.goTo(NaN, w.env);
+  ok('goTo() of the question on screen, or of none in the session: nothing', w.log.length === 0 && w.S.qIdx === 1, J(w.log));
+
+  /* What the four ask of the env. */
+  const names = new Set(), spyOf = x => new Proxy(x.env, { get: (t, k) => { names.add(String(k)); return t[k]; } });
+  const a = make(); W.select(doc, 1, spyOf(a)); W.next(spyOf(a)); W.prev(spyOf(a)); W.goTo(2, spyOf(a)); W.next(spyOf(a));
+  const NAMES = ['announce', 'blip', 'clearResume', 'focus', 'haptic', 'mark', 'quiet', 'record', 'recordResume', 'render', 'restore', 'save', 'saveResume', 'seed', 'state', 'studied', 'summarise', 'top'];
+  ok('the four ask the env for eighteen names and no other', NAMES.length === 18 && J([...names].sort()) === J(NAMES), J([...names].sort()));
+
+  /* The page: four one-line names over one env, the bodies gone. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1, SLOT = '@@SLOT[src:src/app/quiz.js]@@';
+  const LINES = ['function selectOpt(idx){ QuizScreen.select(document,idx,QUIZ_ENV); }', 'function nextQ(){ QuizScreen.next(QUIZ_ENV); }', 'function prevQ(){ QuizScreen.prev(QUIZ_ENV); }', 'function goToQ(i){ QuizScreen.goTo(i,QUIZ_ENV); }'];
+  ok('the page keeps the four names, each one line over the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)), LINES.map(l => count(l)).join(' '));
+  const ENV = (page.match(/const QUIZ_ENV=\{[\s\S]*?\};/) || [''])[0];
+  const LENDS = ['state:()=>S', 'record:(q,ok,mode,extra)=>recordAnswer(q,ok,mode,extra)', 'seed:(q,ok,cf,mode)=>seedFirstCard(q,ok,cf,mode)', 'recordResume:()=>recordResume()', 'saveResume:()=>saveResume()',
+    'clearResume:(ch,mode)=>clearResume(ch,mode)', 'save:()=>save()', 'render:()=>render()', 'top:()=>toTop()', 'announce:(ok,corr)=>announceResult(ok,corr)', 'blip:(host,ok)=>feedbackBlip(host,ok)',
+    'haptic:ok=>hapticAnswer(ok)', 'focus:sel=>focusEl(sel)', 'restore:()=>restoreQuizState()', 'quiet:()=>clearAnnounce()', 'mark:()=>markShown()', 'studied:()=>logStudyCompletion()', 'summarise:()=>summariseSession()'];
+  const lent = ENV.replace(/^const QUIZ_ENV=\{|\};$/g, '').replace(/\s*\n\s*/g, '');
+  ok('the env lends the eighteen names, each the page\'s own, asked when used', count('const QUIZ_ENV={') === 1 && LENDS.every(l => ENV.includes(l)) && lent.length === LENDS.join(',').length, lent.slice(0, 160));
+  const GONE = ['recordAnswer(q,ok,S.mode,{pick:idx})', "S.screen=S.mode==='mockreview'&&S.mockLast?'mockreport':'results'", 'S.qIdx--;restoreQuizState()', 'S.qIdx=i;restoreQuizState()', "feedbackBlip(document.querySelector('.reveal-header'),ok)"];
+  ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

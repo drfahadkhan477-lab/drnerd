@@ -4669,22 +4669,6 @@ function seedFirstCard(q,ok,cf,mode){
   if(mode==='due'||mode==='exam'||mode==='mockreview'||!q||Object.prototype.hasOwnProperty.call(S.srs,q.id)) return;
   S.srs[q.id]=fsrsPreview(null,FSRS.firstRating(ok,cf),q.id);
 }
-function selectOpt(idx){
-  if(S.answered)return;
-  const q=S.questions[S.qIdx];
-  if(!(idx>=0&&idx<q.o.length))return;                 // guard: key beyond option count
-  const ok=idx===q.ci;
-  const cf=(S.answers[S.qIdx]&&S.answers[S.qIdx].cf!=null)?S.answers[S.qIdx].cf:null;
-  S.quizTotal++; if(ok)S.quizCorrect++;
-  recordAnswer(q,ok,S.mode,{pick:idx});
-  seedFirstCard(q,ok,cf,S.mode);
-  S.selected=idx;S.answered=true;
-  S.answers[S.qIdx]={selected:idx,rated:false,cf};
-  recordResume();save();render();
-  try{ announceResult(ok,q.o[q.ci]); focusEl('.reveal-header'); }catch(_){}
-  try{ feedbackBlip(document.querySelector('.reveal-header'),ok); }catch(_){}
-  try{ hapticAnswer(ok); }catch(_){}
-}
 function restoreQuizState(){
   const a=S.answers[S.qIdx];
   S.selected=a?a.selected:null;
@@ -4720,25 +4704,6 @@ function answerMs(){
   const d=Date.now()-S.shownAt;
   return (d>=0&&d<=ANSWER_MS_CEILING)?d:null;
 }
-function nextQ(){
-  if(S.screen!=='quiz') return;
-  toTop();
-  if(S.qIdx>=S.questions.length-1){
-    /* The deck is done. Clearing here rather than on the results screen means
-       it is cleared exactly once, by the one path that can finish a deck. */
-    const completed=S.quizTotal>0&&S.mode!=='mockreview';
-    if(completed) logStudyCompletion();
-    if(!clearResume(S.chapter,S.mode)&&completed) save();
-    S.resumed=false;
-    S.screen=S.mode==='mockreview'&&S.mockLast?'mockreport':'results';render();
-    try{ summariseSession(); }catch(_){}}
-  else{S.qIdx++;restoreQuizState();render();clearAnnounce();focusEl('.q-card');markShown();saveResume();}
-}
-function prevQ(){
-  if(S.qIdx<=0)return;
-  toTop();
-  S.qIdx--;restoreQuizState();render();clearAnnounce();focusEl('.q-card');markShown();saveResume();
-}
 /* ── keys: the keyboard hints (.kb-keys, app/css/home-quiz.css) are offered only once a key is pressed outside a text
    field, and the device keeps that (the script before paint reads it). An iPad with no keyboard showed "Press A to
    answer" to a finger. A key typed into a field, a modifier alone, or a key an input method composes says nothing. ── */
@@ -4751,13 +4716,7 @@ function keysSeen(ev){
   try{localStorage.setItem('systole.keys','1');}catch(_){}
 }
 document.addEventListener('keydown',keysSeen,true);
-/* Straight to a question of the session, from the session in Apex's panel: as Next and Back move, by any distance.
-   Apex stays open, and follows to the question gone to, as it does on Next. */
-function goToQ(i){
-  if(!(i>=0&&i<S.questions.length)||i===S.qIdx) return;
-  toTop();
-  S.qIdx=i;restoreQuizState();render();clearAnnounce();focusEl('.q-card');markShown();saveResume();
-}
+/* goToQ(), straight to a question of the session from the session in Apex's panel, is src/app/quiz.js's, below its slot. */
 /* ── the master Apex Brain: where the reader is in the session, as a small brain, in the Apex button and at the head of
    its panel (src/ui/sessionbrain.js). The owner's choice of November 2026: one control for Apex and the session, in
    place of the card over the question (the chapter, "k of n", the way to start a resumed session over, the progress
@@ -6591,6 +6550,18 @@ function goSessions(){ SessionsScreen.go(SESSIONS_ENV); }
 @@SLOT[src:src/ui/sessionbrain.js]@@
 @@SLOT[src:src/app/quiz.js]@@
 function buildQuiz(){ return QuizScreen.screenHtml(S,LOG,CH_COLORS,{BANK,RATINGS,IMGS,Calib,hasPeers,hasMarkup,fmtInterval,fsrsPreview,chInk,e,icon,window}); }
+/* Answering and moving through a quiz are src/app/quiz.js too (docs/ROADMAP.md, E1): an option chosen, the next question
+   or the end of the deck, the one before, and straight to any, over the page's names in QUIZ_ENV. The page's callers
+   (the keys, the voice session, the session at the head of Apex's panel) still call these names. */
+const QUIZ_ENV={state:()=>S,record:(q,ok,mode,extra)=>recordAnswer(q,ok,mode,extra),seed:(q,ok,cf,mode)=>seedFirstCard(q,ok,cf,mode),
+  recordResume:()=>recordResume(),saveResume:()=>saveResume(),clearResume:(ch,mode)=>clearResume(ch,mode),save:()=>save(),render:()=>render(),
+  top:()=>toTop(),announce:(ok,corr)=>announceResult(ok,corr),blip:(host,ok)=>feedbackBlip(host,ok),haptic:ok=>hapticAnswer(ok),
+  focus:sel=>focusEl(sel),restore:()=>restoreQuizState(),quiet:()=>clearAnnounce(),mark:()=>markShown(),studied:()=>logStudyCompletion(),
+  summarise:()=>summariseSession()};
+function selectOpt(idx){ QuizScreen.select(document,idx,QUIZ_ENV); }
+function nextQ(){ QuizScreen.next(QUIZ_ENV); }
+function prevQ(){ QuizScreen.prev(QUIZ_ENV); }
+function goToQ(i){ QuizScreen.goTo(i,QUIZ_ENV); }
 
 /* The results screen is src/app/results.js. This hands it the page's state, the bank's chapters and their
    accents, and the four helpers its markup uses; the handlers its buttons name stay here. */
