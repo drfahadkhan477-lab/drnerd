@@ -732,6 +732,70 @@ runs before changing the shard count or trimming coverage.
 · [First held-out run](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46277762750)
 · [Unified PR run](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46312277087).
 
+*Measured 30 November 2026:* the 20 PRs merged to `master` after #504, from
+#505 to #525, and the Verify runs made from #504's merge on: 41 matched to
+those PRs by head branch between opening and merge, and 19 pushes to
+`master`, 60 in all. Every run had one attempt; nothing was re-run.
+Runner-minutes are measured as before.
+
+| Scope | Median per PR | Mean per PR | Total |
+| --- | ---: | ---: | ---: |
+| Merged-head runs | 87.7 min | 76.5 min | 1,531.0 min |
+| All runs of the PR | 93.0 min | 163.5 min | 3,269.9 min |
+
+The synthetic shards took 85.6% of the PRs' time. Two PRs with seven runs
+each, #519 and #525, took 1,144 of the 3,270 minutes. Ten runs were
+cancelled. Nine were replaced by a newer run on the same branch (the
+workflow cancels the one in progress), which turns `browser-done` red on the
+replaced commit with no shard failed; one, on #507's branch, was not.
+
+*Failures.* The `logic` job, which holds the meta-suites, ran 58 times and
+never failed. Every failed shard is listed here; each was read from the job's
+log, because a shard's step labels do not name the suite that runs under
+them.
+
+- Real, in Chromium: the pearl caption at 1.96:1 in `verify-contrast`, on
+  two pushes to `master` and a commit of #519, until #524 fixed it.
+  [master](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46314941533), [master](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46338808533),
+  [PR](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46347240990).
+- Real, in both engines: the glass suite failed every check on #513's head,
+  and #513 merged with that run red. [run](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46310514783).
+- Flaky, all in WebKit: `verify-contrast`'s "no text moved, appeared or went
+  between its box being found and the photographs", three times, each on
+  different screens ([#524](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46365831634), [#525](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46399270295),
+  [#525](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46409679690)). Run alternately in WebKit on one machine,
+  master failed the same check once in two runs and #525's branch passed both.
+  `verify-voicescreen` waited 15 s for the quiz screen and it never came
+  ([#525](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46393217373)), on a commit that changed only a test's strings.
+  `verify-ink` lost its page ("Target page, context or browser has been
+  closed") on a push to `master` ([run](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46305317060)).
+
+That is five flaky WebKit shard failures and none in Chromium. Four fell in
+the 48 runs whose four WebKit shards all finished (8.3%); the fifth was in a
+run whose other shards were cancelled. None was at a merged head, so none
+was re-run: each was replaced by a later push, so none cost a re-run's
+minutes.
+
+*Shards after #515's weights.* Runs whose four shards of an engine all
+passed, before and after #515 merged, slowest shard by summed suite steps:
+
+| Engine | Before: runs, median slowest | After: runs, median slowest | Slowest over mean shard, before → after |
+| --- | --- | --- | --- |
+| Chromium | 17, 616 s | 27, 604 s | 1.15 → 1.12 |
+| WebKit | 17, 714 s | 26, 667.5 s | 1.23 → 1.15 |
+
+The replay predicted 556 s and 608.5 s on its held-out runs. The balance
+improved, but the slowest shard did not fall that far. Suites added since
+grew the mean shard by about 16 s in Chromium and 5 s in WebKit, which
+accounts for part of the gap in Chromium and little of it in WebKit; this
+measurement does not explain the rest.
+
+*Recommendation:* keep the meta-suites. They have not failed, but they hold
+the shard planner, the record and the suite cache, which still change. Keep
+the weights and the shard count. The cost worth removing is WebKit's flakes,
+`verify-contrast`'s movement check first. Fix its wait, without widening it,
+before adding any check on the checks.
+
 **E5 — Measure battery on the iPad, then set a frame budget.** The discovery doc
 showed the container cannot measure it. Add a hidden diagnostics line that counts
 frames drawn per second per canvas, note the iPad's battery percentage before and
