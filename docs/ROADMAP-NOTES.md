@@ -481,7 +481,8 @@ Then the question screen, in steps. First, answering and moving: `selectOpt()`, 
 `prevQ()` and `goToQ()` are `QuizScreen.select`, `next`, `prev` and `goTo`, handed `QUIZ_ENV`
 (held by `verify-quiz-pure`). Then marking it: `setConfidence()`, `setMissReason()`, `toggleFlag()`
 and `paintFlag()` are `QuizScreen.confidence`, `missReason`, `flag` and `paintFlag`, handed
-`QUIZ_MARK_ENV`. Its ratings and keys are still the page's.
+`QUIZ_MARK_ENV`. Then rating: `rateReview()` is `QuizScreen.rate`, handed `QUIZ_RATE_ENV`, moving on
+by the page's `nextQ()`. Its keys and the figure zoom are still the page's.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

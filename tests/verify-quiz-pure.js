@@ -29,8 +29,10 @@
  *     asked: an answer counted once, a deck finished, a question arrived at; the eighteen names it asks of the env,
  *     and the page's four lines;
  *   - marking the question, moved from the page too, over the real FlagSet: how sure, why missed and the flag, each
- *     painted in place; the seven names it asks of the env, and the page's four lines. That the old bodies and
- *     these behave alike on every input was replayed when they moved, outside this suite.
+ *     painted in place; the seven names it asks of the env, and the page's four lines;
+ *   - rating, moved from the page too: once per answered question, the due review credited, the card scheduled from
+ *     the one it had, and on by the page's nextQ(); its ten names and the page's line. That the old bodies and these
+ *     behave alike on every input was replayed when they moved, outside this suite.
  */
 'use strict';
 const fs = require('fs');
@@ -472,6 +474,44 @@ head('marking the question: how sure, why missed and the flag (docs/ROADMAP.md, 
   ok('the env lends those seven, each the page\'s own, asked when used', count(ENV) === 1 && count('const QUIZ_MARK_ENV=') === 1, count(ENV) + ' env line(s)');
   const GONE = ['a.cf = (a.cf===n) ? null : n;', 'LOG[hit].why = (LOG[hit].why===k) ? null : k;', 'const on=FlagSet.toggle(S.flagged,q.id);', "g.hidden=!on;"];
   ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
+}
+
+head('rating the answer on screen (docs/ROADMAP.md, E1)');
+{
+  /* The module's rate() over an env that writes down what it is asked, in order. Every answer is worked out here. */
+  const W = require('../src/app/quiz.js').QuizScreen;
+  const make = o => {
+    o = o || {}; const log = [];
+    const S = Object.assign({ questions: [{ id: 'q0' }, { id: 'q1' }], qIdx: 0, answered: true, answers: { 0: { selected: 1, rated: false, cf: null } }, srs: { q0: { due: 'old' } } }, o.S || {});
+    const env = { state: () => S, observe: d => { log.push('observe ' + d); return o.observed === undefined ? { queue: 'Q' } : o.observed; }, today: () => '2026-11-30',
+      progress: () => ({ creditDueReview: (queue, id) => log.push('credit ' + queue + ' ' + id) }), logReview: (q, g, ok, mode) => log.push('logReview ' + q.id + ' ' + g + ' ' + ok + ' ' + mode),
+      preview: (card, g, id) => { log.push('preview ' + J(card) + ' ' + g + ' ' + id); return { due: 'new', g }; }, logRated: () => log.push('logRated'), streak: () => log.push('streak'),
+      save: () => log.push('save'), next: () => log.push('next') };
+    return { S, env, log };
+  };
+  let w = make(); W.rate(3, w.env);
+  ok('rate(): today\'s queue noted and this question credited to it, the rating logged as right, the card scheduled from the one it had, marked rated, counted, saved, and the next question by its name',
+     J(w.log) === J(['observe 2026-11-30', 'credit Q q0', 'logReview q0 3 true review', 'preview {"due":"old"} 3 q0', 'logRated', 'streak', 'save', 'next']) && J(w.S.srs.q0) === J({ due: 'new', g: 3 }) && w.S.answers[0].rated === true, J(w.log));
+  w = make(); W.rate(1, w.env);
+  ok('rate() below 2 is logged as wrong; 2 is right', w.log[2] === 'logReview q0 1 false review' && (() => { const x = make(); W.rate(2, x.env); return x.log[2] === 'logReview q0 2 true review'; })(), w.log[2]);
+  w = make({ observed: null }); W.rate(3, w.env);
+  ok('rate() when noting the queue gives nothing: no credit, the rest as before', J(w.log) === J(['observe 2026-11-30', 'logReview q0 3 true review', 'preview {"due":"old"} 3 q0', 'logRated', 'streak', 'save', 'next']), J(w.log));
+  w = make({ S: { answers: {} } }); W.rate(3, w.env);
+  ok('rate() of an answer kept nowhere: rated and moved on all the same', w.log[w.log.length - 1] === 'next' && !(0 in w.S.answers), J(w.log.slice(-2)));
+  w = make({ S: { answered: false } }); W.rate(3, w.env); const notYet = w.log.length;
+  w = make({ S: { answers: { 0: { selected: 1, rated: true, cf: null } } } }); W.rate(3, w.env); const twice = w.log.length;
+  w = make({ S: { qIdx: 5 } }); W.rate(3, w.env);
+  ok('rate() before answering, a second time, or with no question on screen: nothing', notYet === 0 && twice === 0 && w.log.length === 0, [notYet, twice, w.log.length].join(' '));
+  const names = new Set(); const a = make(); W.rate(3, new Proxy(a.env, { get: (t, k) => { names.add(String(k)); return t[k]; } }));
+  ok('rate() asks the env for ten names and no other', J([...names].sort()) === J(['logRated', 'logReview', 'next', 'observe', 'preview', 'progress', 'save', 'state', 'streak', 'today']), J([...names].sort()));
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1, SLOT = '@@SLOT[src:src/app/quiz.js]@@';
+  const LINE = 'function rateReview(grade){ QuizScreen.rate(grade,QUIZ_RATE_ENV); }';
+  ok('the page keeps rateReview() as one line over the page\'s env, below the module\'s slot', count(LINE) === 1 && page.indexOf(LINE) > page.indexOf(SLOT) && count('function rateReview(') === 1, count(LINE) + ' line(s)');
+  const ENV = 'const QUIZ_RATE_ENV={state:()=>S,observe:d=>observeReviewQueue(d),today:()=>todayISO(),progress:()=>ProgressData,\n  logReview:(q,grade,ok,mode)=>logReview(q,grade,ok,mode),preview:(card,grade,id)=>fsrsPreview(card,grade,id),logRated:()=>logRated(),\n  streak:()=>bumpStreak(),save:()=>save(),next:()=>nextQ()};';
+  ok('the env lends those ten, each the page\'s own, asked when used, and moves on by nextQ()', count(ENV) === 1 && count('const QUIZ_RATE_ENV=') === 1, count(ENV) + ' env line(s)');
+  const GONE = ['ProgressData.creditDueReview(observed.queue,q.id)', "logReview(q,grade,grade>=2,'review')", 'S.srs[q.id]=fsrsPreview(S.srs[q.id],grade,q.id)'];
+  ok('and the body is no longer the page\'s; bumpStreak() still is', GONE.every(t => count(t) === 0) && count('function bumpStreak(){') === 1, GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

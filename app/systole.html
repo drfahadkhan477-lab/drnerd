@@ -1693,19 +1693,7 @@ function observeReviewQueue(today){
   if(!POOL.length) return null;
   return ProgressData.captureReviewQueue(S.daily,today,BANK.id,()=>ReviewQueue.due(POOL,S.srs,today,S.examDate));
 }
-function rateReview(grade){
-  const q=S.questions[S.qIdx]; if(!q||!S.answered) return;
-  const ans=S.answers[S.qIdx]; if(ans&&ans.rated) return;   // the rate-row is gone once true; this is the second line of defence
-  const observed=observeReviewQueue(todayISO());
-  if(observed) ProgressData.creditDueReview(observed.queue,q.id);
-  logReview(q,grade,grade>=2,'review');
-  S.srs[q.id]=fsrsPreview(S.srs[q.id],grade,q.id);
-  if(ans) ans.rated=true;
-  logRated();
-  bumpStreak();
-  save();
-  nextQ();
-}
+/* rateReview(), which rates the answer on screen and moves on, is src/app/quiz.js's, below its slot. */
 function bumpStreak(){
   const t=todayISO();
   if(S.lastReviewDay!==t){
@@ -6535,6 +6523,12 @@ function setConfidence(n){ QuizScreen.confidence(document,n,QUIZ_MARK_ENV); }
 function setMissReason(k){ QuizScreen.missReason(document,k,QUIZ_MARK_ENV); }
 function toggleFlag(){ QuizScreen.flag(document,QUIZ_MARK_ENV); }
 function paintFlag(on){ QuizScreen.paintFlag(document,on,QUIZ_MARK_ENV); }
+/* Rating the answer on screen is src/app/quiz.js too, over QUIZ_RATE_ENV; it moves on by the page's nextQ(), as the voice
+   session, which calls rateReview() too, expects. */
+const QUIZ_RATE_ENV={state:()=>S,observe:d=>observeReviewQueue(d),today:()=>todayISO(),progress:()=>ProgressData,
+  logReview:(q,grade,ok,mode)=>logReview(q,grade,ok,mode),preview:(card,grade,id)=>fsrsPreview(card,grade,id),logRated:()=>logRated(),
+  streak:()=>bumpStreak(),save:()=>save(),next:()=>nextQ()};
+function rateReview(grade){ QuizScreen.rate(grade,QUIZ_RATE_ENV); }
 
 /* The results screen is src/app/results.js. This hands it the page's state, the bank's chapters and their
    accents, and the four helpers its markup uses; the handlers its buttons name stay here. */

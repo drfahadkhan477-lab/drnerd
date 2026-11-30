@@ -81,6 +81,15 @@
      paintFlag(doc, on, env)   the flag button (#qFlag) pressed or not, and the badge (#qFlagBadge) shown or hidden
    env.log() is the page's LOG; saveLog() its saveLogSoon(); flags() FlagSet; flagged() flaggedQs(); paintFlag(on) the
    page's paintFlag(), by name; state() and save() as above.
+
+   RATING (docs/ROADMAP.md, E1). What a rating button does came here too, as the page wrote it; the page keeps
+   rateReview() as one line, over QUIZ_RATE_ENV, and the voice session still calls it.
+     rate(grade, env)   once a question is answered, and once per answer: today's review queue noted and this question
+                        credited to it if it was due; the rating logged (2 and above as right); the card scheduled by
+                        FSRS from the rating; the answer marked rated; the rating and the streak counted; saved; and the
+                        next question, by the page's nextQ()
+   env.observe(d) is observeReviewQueue(); today() todayISO(); progress() ProgressData; logReview(), preview(),
+   logRated() and streak() the page's logReview(), fsrsPreview(), logRated() and bumpStreak(); next() nextQ(), by name.
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -342,6 +351,22 @@ function paintFlag(doc,on,env){
   if(g) g.hidden=!on;
 }
 
+/* Rating, as the page wrote it. */
+function rate(grade,env){
+  const S=env.state();
+  const q=S.questions[S.qIdx]; if(!q||!S.answered) return;
+  const ans=S.answers[S.qIdx]; if(ans&&ans.rated) return;   // the rate-row is gone once true; this is the second line of defence
+  const observed=env.observe(env.today());
+  if(observed) env.progress().creditDueReview(observed.queue,q.id);
+  env.logReview(q,grade,grade>=2,'review');
+  S.srs[q.id]=env.preview(S.srs[q.id],grade,q.id);
+  if(ans) ans.rated=true;
+  env.logRated();
+  env.streak();
+  env.save();
+  env.next();
+}
+
 root.QuizScreen = { screenHtml, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figuresHtml, select, next, prev, goTo,
-  confidence, missReason, flag, paintFlag };
+  confidence, missReason, flag, paintFlag, rate };
 })(typeof window !== 'undefined' ? window : this);
