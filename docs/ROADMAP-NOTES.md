@@ -459,7 +459,11 @@ and the block stay the page's, and `startMock()` and `resumeMock()` stay with th
 moved with it (held by `verify-refs-pure`). Then the mock report's: `openMockReport()` and
 `mockReview()` are `MockReportScreen.open` and `review`, handed `MOCKREPORT_ENV` (held by
 `verify-mockreport-pure`). The results screen has no wiring of its own to move: its buttons call
-`startQuiz()` and `askApexMisses()` from the page's tables.
+`startQuiz()` and `askApexMisses()` from the page's tables. Then the mock block, in steps. First,
+working it: `mockPick()`, `mockFlag()`, `mockGo()`, `mockNext()`, `mockPrev()`, `mockEnd()`,
+`mockPause()`, `mockUnpause()`, `mockPaint()` and `mockKey()` are `MockScreen.pick`, `flag`, `go`,
+`next`, `prev`, `end`, `pause`, `unpause`, `paint` and `key`, handed `MOCK_ENV` (held by
+`verify-mock-pure`). The clock, and starting, resuming and handing in a block, are still the page's.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

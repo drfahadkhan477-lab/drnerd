@@ -38,8 +38,26 @@
    (src/core/actions.js): mockPrev, mockNext, mockFlag, mockPause, mockUnpause, mockEnd, mockSubmit and
    goSessions with nothing; mockPick with the option's index (data-mi) and mockGo with the question's
    (data-q, on a summary chip and on a cell), each read as a number, as the handlers were given; and mockBack,
-   which goes back to the question the block is on, read when tapped, as mockGo(S.mock.i) read it. The
-   functions stay the page's.
+   which goes back to the question the block is on, read when tapped, as mockGo(S.mock.i) read it.
+
+   WORKING THE BLOCK (docs/ROADMAP.md, E1). What those buttons and the keys do came here, as the page wrote it; the
+   page keeps mockPick(), mockFlag(), mockGo(), mockNext(), mockPrev(), mockEnd(), mockPause(), mockUnpause(),
+   mockPaint() and mockKey() as one line each. mockSubmit() and goSessions(), the clock, and starting and resuming a
+   block stay the page's.
+     pick(doc, i, env)    option i chosen, or taken back if it was the one chosen, on the question on screen; repainted
+     flag(doc, env)       the question on screen flagged, or not; repainted
+     go(j, env)           question j shown afresh, the block's place kept, the keyboard on the question
+     next(env), prev(env) the next question, or the summary after the last; the one before, if there is one
+     end(env)             the summary before handing in, the keyboard on its heading
+     pause(env)           the clock brought up to now and stopped, the keyboard on Resume
+     unpause(env)         the clock running again, the keyboard on the question
+     paint(doc, env)      what a choice or a flag changed, in place: the options, the flag, the count, the progress bar
+                          and the grid, so the screen does not redraw on every tap
+     key(doc, ev, env)    A to E choose (a held key once), F flags, the arrows move; with a modifier, off the question,
+                          or paused, nothing
+   env is what they use of the page, each asked when it is used: env.state() the page's S, written in place;
+   env.exam() MockExam; env.q() its mockQ(); env.persist() its mockPersist(); env.fresh() its mockFresh();
+   env.render(), env.top() and env.focus(sel) its render(), toTop() and focusEl(); env.label(c) its mockCellLabel().
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -119,5 +137,53 @@ function screenHtml(S, kit){
   </div>`;
 }
 
-root.MockScreen = { screenHtml, endHtml };
+/* Working the block, as the page wrote it. Each calls the others here directly, as the page's did by their names. */
+function pick(doc,i,env){
+  const S=env.state(), r=S.mock, q=env.q(); if(!r||!q||S.mockView!=='q') return;
+  if(env.exam().select(r,i,q.o.length)){ env.persist(); paint(doc,env); }
+}
+function flag(doc,env){
+  const S=env.state(), r=S.mock; if(!r||S.mockView!=='q') return;
+  if(env.exam().toggleFlag(r)){ env.persist(); paint(doc,env); }
+}
+function go(j,env){
+  const S=env.state(), r=S.mock; if(!r) return;
+  S.mockView='q'; env.fresh();
+  if(env.exam().go(r,j)) env.persist();
+  env.render(); env.top(); env.focus('.q-card');       // as the quiz does: the question that was asked for is where the keyboard and the screen reader are
+}
+function next(env){ const r=env.state().mock; if(!r) return; if(r.i>=r.ids.length-1) end(env); else go(r.i+1,env); }
+function prev(env){ const r=env.state().mock; if(r&&r.i>0) go(r.i-1,env); }
+function end(env){ const S=env.state(); if(!S.mock) return; S.mockView='end'; env.render(); env.top(); env.focus('.mock-end h2'); }
+function pause(env){ const r=env.state().mock; if(!r) return; const MockExam=env.exam(); MockExam.tick(r,Date.now(),true); MockExam.pause(r); env.persist(); env.render(); env.focus('.mock-paused .btn'); }
+function unpause(env){ const r=env.state().mock; if(!r) return; env.exam().unpause(r,Date.now()); env.persist(); env.render(); env.focus('.q-card'); }
+/* Updates what a pick or a flag changed, in place: the whole screen redrawing (and its entrance animation
+   replaying) on every tap would make a timed block feel like it was reloading. */
+function paint(doc,env){
+  const S=env.state(), r=S.mock; if(!r||S.screen!=='mock') return;
+  const st=env.exam().states(r), chosen=r.sel[r.i];
+  doc.querySelectorAll('.mock-opt').forEach(b=>{
+    const on=+b.dataset.mi===chosen; b.classList.toggle('picked',on); b.setAttribute('aria-pressed',on?'true':'false');
+  });
+  const f=doc.getElementById('mockFlagBtn');
+  if(f){ const on=!!r.flag[r.i]; f.classList.toggle('on',on); f.setAttribute('aria-pressed',on?'true':'false'); }
+  const sub=doc.getElementById('mockSub'); if(sub) sub.textContent=st.answered+' answered · '+st.flagged+' flagged';
+  const pf=doc.getElementById('mockProg'); if(pf) pf.style.transform='scaleX('+(st.answered/Math.max(1,st.n)).toFixed(4)+')';
+  doc.querySelectorAll('.mock-cell').forEach(el=>{
+    const c=st.cells[+el.dataset.mc]; if(!c) return;
+    el.classList.toggle('done',c.answered); el.classList.toggle('flag',c.flagged); el.classList.toggle('cur',c.current);
+    el.setAttribute('aria-label',env.label(c));
+  });
+}
+function key(doc,ev,env){
+  const S=env.state();
+  if(ev.metaKey||ev.ctrlKey||ev.altKey||S.mockView!=='q'||!S.mock||S.mock.paused) return;
+  const q=env.q(), k=ev.key.length===1?ev.key.toLowerCase():ev.key, idx='abcde'.indexOf(k);
+  if(k.length===1&&idx>-1&&q&&idx<q.o.length){ ev.preventDefault(); if(!ev.repeat) pick(doc,idx,env); }   // a held key must not pick and un-pick
+  else if(k==='f'){ ev.preventDefault(); if(!ev.repeat) flag(doc,env); }
+  else if(k==='ArrowRight'){ ev.preventDefault(); next(env); }
+  else if(k==='ArrowLeft'){ ev.preventDefault(); prev(env); }
+}
+
+root.MockScreen = { screenHtml, endHtml, pick, flag, go, next, prev, end, pause, unpause, paint, key };
 })(typeof window !== 'undefined' ? window : this);

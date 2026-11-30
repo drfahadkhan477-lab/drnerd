@@ -5283,52 +5283,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide',mockStop);
 
-/* ── working the block ── */
-function mockPick(i){
-  const r=S.mock,q=mockQ(); if(!r||!q||S.mockView!=='q') return;
-  if(MockExam.select(r,i,q.o.length)){ mockPersist(); mockPaint(); }
-}
-function mockFlag(){
-  const r=S.mock; if(!r||S.mockView!=='q') return;
-  if(MockExam.toggleFlag(r)){ mockPersist(); mockPaint(); }
-}
-function mockGo(j){
-  const r=S.mock; if(!r) return;
-  S.mockView='q'; mockFresh();
-  if(MockExam.go(r,j)) mockPersist();
-  render(); toTop(); focusEl('.q-card');       // as the quiz does: the question that was asked for is where the keyboard and the screen reader are
-}
-function mockNext(){ const r=S.mock; if(!r) return; if(r.i>=r.ids.length-1) mockEnd(); else mockGo(r.i+1); }
-function mockPrev(){ const r=S.mock; if(r&&r.i>0) mockGo(r.i-1); }
-function mockEnd(){ if(!S.mock) return; S.mockView='end'; render(); toTop(); focusEl('.mock-end h2'); }
-function mockPause(){ const r=S.mock; if(!r) return; MockExam.tick(r,Date.now(),true); MockExam.pause(r); mockPersist(); render(); focusEl('.mock-paused .btn'); }
-function mockUnpause(){ const r=S.mock; if(!r) return; MockExam.unpause(r,Date.now()); mockPersist(); render(); focusEl('.q-card'); }
-/* Updates what a pick or a flag changed, in place: the whole screen redrawing (and its entrance animation
-   replaying) on every tap would make a timed block feel like it was reloading. */
-function mockPaint(){
-  const r=S.mock; if(!r||S.screen!=='mock') return;
-  const st=MockExam.states(r), chosen=r.sel[r.i];
-  document.querySelectorAll('.mock-opt').forEach(b=>{
-    const on=+b.dataset.mi===chosen; b.classList.toggle('picked',on); b.setAttribute('aria-pressed',on?'true':'false');
-  });
-  const f=document.getElementById('mockFlagBtn');
-  if(f){ const on=!!r.flag[r.i]; f.classList.toggle('on',on); f.setAttribute('aria-pressed',on?'true':'false'); }
-  const sub=document.getElementById('mockSub'); if(sub) sub.textContent=st.answered+' answered · '+st.flagged+' flagged';
-  const pf=document.getElementById('mockProg'); if(pf) pf.style.transform='scaleX('+(st.answered/Math.max(1,st.n)).toFixed(4)+')';
-  document.querySelectorAll('.mock-cell').forEach(el=>{
-    const c=st.cells[+el.dataset.mc]; if(!c) return;
-    el.classList.toggle('done',c.answered); el.classList.toggle('flag',c.flagged); el.classList.toggle('cur',c.current);
-    el.setAttribute('aria-label',mockCellLabel(c));
-  });
-}
-function mockKey(ev){
-  if(ev.metaKey||ev.ctrlKey||ev.altKey||S.mockView!=='q'||!S.mock||S.mock.paused) return;
-  const q=mockQ(), k=ev.key.length===1?ev.key.toLowerCase():ev.key, idx='abcde'.indexOf(k);
-  if(k.length===1&&idx>-1&&q&&idx<q.o.length){ ev.preventDefault(); if(!ev.repeat) mockPick(idx); }   // a held key must not pick and un-pick
-  else if(k==='f'){ ev.preventDefault(); if(!ev.repeat) mockFlag(); }
-  else if(k==='ArrowRight'){ ev.preventDefault(); mockNext(); }
-  else if(k==='ArrowLeft'){ ev.preventDefault(); mockPrev(); }
-}
+/* ── working the block: src/app/mock.js, below its slot ── */
 
 /* ── handing in ── */
 function mockSubmit(ranOut){
@@ -5360,6 +5315,20 @@ function mockSubmit(ranOut){
    mockPaceText() and mockCellLabel() stay above, because the ticker and the keys repaint with them too. */
 @@SLOT[src:src/app/mock.js]@@
 function buildMock(){ return MockScreen.screenHtml(S,{MockExam,IMGS,mockQ,mockClockText,mockPaceText,mockCellLabel,e,icon,window}); }
+/* Working the block is src/app/mock.js too: a choice, a flag, the way between questions, the summary, a pause, the
+   repaint in place and the keys (docs/ROADMAP.md, E1), over the page's names in MOCK_ENV. */
+const MOCK_ENV={state:()=>S,exam:()=>MockExam,q:()=>mockQ(),persist:()=>mockPersist(),fresh:()=>mockFresh(),render:()=>render(),top:()=>toTop(),
+  focus:sel=>focusEl(sel),label:c=>mockCellLabel(c)};
+function mockPick(i){ MockScreen.pick(document,i,MOCK_ENV); }
+function mockFlag(){ MockScreen.flag(document,MOCK_ENV); }
+function mockGo(j){ MockScreen.go(j,MOCK_ENV); }
+function mockNext(){ MockScreen.next(MOCK_ENV); }
+function mockPrev(){ MockScreen.prev(MOCK_ENV); }
+function mockEnd(){ MockScreen.end(MOCK_ENV); }
+function mockPause(){ MockScreen.pause(MOCK_ENV); }
+function mockUnpause(){ MockScreen.unpause(MOCK_ENV); }
+function mockPaint(){ MockScreen.paint(document,MOCK_ENV); }
+function mockKey(ev){ MockScreen.key(document,ev,MOCK_ENV); }
 /* The report's markup is src/app/mockreport.js, and so is what its buttons do: the way in, and a review of the questions
    worth another look on the quiz screen (docs/ROADMAP.md, E1), over the page's names in MOCKREPORT_ENV. */
 @@SLOT[src:src/app/mockreport.js]@@

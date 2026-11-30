@@ -17,7 +17,11 @@
  *   - the summary: answered and the time, the blank and flagged as ways back, back to the block, hand in;
  *   - that it reads two names of the state and eight of the kit, and changes nothing;
  *   - the page's line, the handlers and ids the markup names, and that line over the page's own mock
- *     helpers and the real MockExam on a block made here.
+ *     helpers and the real MockExam on a block made here;
+ *   - working the block, moved from the page (docs/ROADMAP.md, E1), over the real MockExam, an env that writes
+ *     down what it is asked and a stand-in document: choosing, flagging, moving, the summary, pausing, the
+ *     repaint in place and the keys; the nine names it asks of the env, and the page's ten lines. That the old
+ *     bodies and these behave alike on every input was replayed when they moved, outside this suite.
  */
 'use strict';
 const fs = require('fs');
@@ -167,9 +171,14 @@ head('the page hands the module what it has, and keeps what the markup names');
   const CALLS = ['goSessions', 'mockEnd', 'mockFlag', 'mockGo', 'mockNext', 'mockPause', 'mockPick', 'mockPrev', 'mockSubmit', 'mockUnpause'];
   ok('they call ten functions the page declares, once each, and the page listens for taps on the document', CALLS.every(n => count('function ' + n + '(') === 1) && count('Actions.install(document,ACTIONS);') === 1, CALLS.map(n => n + ':' + count('function ' + n + '(')).join(' '));
   const ids = ['mockClock', 'mockPace', 'mockSub', 'mockProg', 'mockFlagBtn'];
-  ok('the five elements the ticker and the keys repaint are each looked up by the page, and drawn once, by those ids',
-     ids.every(id => count("getElementById('" + id + "')") === 1 && times(draw(), 'id="' + id + '"') === 1), ids.map(id => id + ':' + count("getElementById('" + id + "')") + '/' + times(draw(), 'id="' + id + '"')).join(' '));
-  ok('and the grid\'s cells by the class and the data they find them by', count("document.querySelectorAll('.mock-cell')") >= 1 && count('el.dataset.mc') >= 1 && times(draw(), '<button class="mock-cell') === 3 && times(draw(), 'data-mc="') === 3);
+  /* The clock's two are looked up by the page's ticker; the three a choice or a flag repaints, by this module's paint()
+     (docs/ROADMAP.md, E1), over the document it is handed. */
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'mock.js'), 'utf8'));
+  const where = { mockClock: [1, 0], mockPace: [1, 0], mockSub: [0, 1], mockProg: [0, 1], mockFlagBtn: [0, 1] };
+  const found = id => [count("getElementById('" + id + "')"), MOD.split("doc.getElementById('" + id + "')").length - 1];
+  ok('the five elements the ticker and the keys repaint are each looked up once, the clock\'s by the page and the rest by the module, and drawn once, by those ids',
+     ids.every(id => J(found(id)) === J(where[id]) && times(draw(), 'id="' + id + '"') === 1), ids.map(id => id + ':' + found(id).join('+') + '/' + times(draw(), 'id="' + id + '"')).join(' '));
+  ok('and the grid\'s cells by the class and the data the module finds them by', MOD.split("doc.querySelectorAll('.mock-cell')").length - 1 === 1 && MOD.split('el.dataset.mc').length - 1 === 1 && times(draw(), '<button class="mock-cell') === 3 && times(draw(), 'data-mc="') === 3);
 
   /* The page's own line and mock helpers, its icon() and e(), and the real MockExam, on a block made here. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
@@ -220,6 +229,116 @@ head('the page hands the module what it has, and keeps what the markup names');
      J(tq) === J(['mockPause', 'mockPick [0]', 'mockPick [1]', 'mockFlag', 'mockNext', 'mockEnd', 'mockGo [0]', 'mockGo [1]']), J(tq));
   ok('paused: Resume; the summary: the question not answered, Back to the block at the question it is on when tapped, and Hand in; with no block: back to Sessions',
      J(tp) === J(['mockUnpause']) && J(ts) === J(['mockGo [1]', 'mockGo [7]', 'mockSubmit']) && J(tg) === J(['goSessions']), J([tp, ts, tg]));
+}
+
+head('working the block: choices, flags, the way between questions, pausing, the repaint and the keys (docs/ROADMAP.md, E1)');
+{
+  /* The module's ten over the real MockExam, an env that writes down what it is asked, in order, and a stand-in document
+     whose options, flag, count, bar and cells say what they were told. The block is three questions, a, b and c, of
+     three, three and two options; the clock reads 1000 and then 1600. Every answer is worked out here. */
+  const W = require('../src/app/mock.js').MockScreen;
+  const REAL = require('../src/core/mockexam.js').MockExam;
+  const BANK = { a: { o: [1, 2, 3] }, b: { o: [1, 2, 3] }, c: { o: [1, 2] } };
+  const realNow = Date.now; let clock = 1000;
+  const make = o => {
+    o = o || {}; const log = [];
+    const r = REAL.start({ ids: ['a', 'b', 'c'], secPerQ: 60, now: 0 }); if (o.i) r.i = r.far = o.i;
+    const S = Object.assign({ mock: r, mockView: 'q', screen: 'mock' }, o.S || {});
+    const env = { state: () => S, exam: () => REAL, q: () => (S.mock ? BANK[S.mock.ids[S.mock.i]] : null), persist: () => log.push('persist'), fresh: () => log.push('fresh'),
+      render: () => log.push('render ' + S.mockView), top: () => log.push('top'), focus: sel => log.push('focus ' + sel), label: c => 'L' + c.n + (c.answered ? 'a' : '') + (c.flagged ? 'f' : '') + (c.current ? 'c' : '') };
+    return { S, r, env, log };
+  };
+  const cls = () => { const set = new Set(); return { set, toggle: (c, on) => (on ? set.add(c) : set.delete(c)), has: c => set.has(c) }; };
+  const el = extra => Object.assign({ classList: cls(), attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, style: {}, textContent: '' }, extra || {});
+  const pageOf = () => {
+    const opts = [0, 1, 2].map(k => el({ dataset: { mi: String(k) } })), cells = [0, 1, 2, 9].map(k => el({ dataset: { mc: String(k) } }));
+    const ids = { mockFlagBtn: el(), mockSub: el(), mockProg: el() };
+    return { opts, cells, ids, doc: { querySelectorAll: sel => (sel === '.mock-opt' ? opts : sel === '.mock-cell' ? cells : []), getElementById: id => ids[id] || null } };
+  };
+  const held = f => { Date.now = () => clock; try { return f(); } finally { Date.now = realNow; } };
+
+  /* pick() and flag() */
+  let w = make(), p = pageOf();
+  W.pick(p.doc, 1, w.env);
+  ok('pick(): the option chosen on the question on screen, kept, and repainted in place, with no redraw', w.r.sel[0] === 1 && J(w.log) === J(['persist']) && p.opts[1].attrs['aria-pressed'] === 'true' && p.opts[1].classList.has('picked') && p.opts[0].attrs['aria-pressed'] === 'false', J([w.r.sel, w.log]));
+  W.pick(p.doc, 1, w.env);
+  ok('pick() of the option already chosen takes it back, and repaints', !(0 in w.r.sel) && J(w.log) === J(['persist', 'persist']) && p.opts[1].attrs['aria-pressed'] === 'false', J([w.r.sel, w.log]));
+  w = make(); p = pageOf(); W.pick(p.doc, 3, w.env); const past = J(w.log);
+  w = make({ S: { mockView: 'end' } }); W.pick(p.doc, 0, w.env); const offQ = J(w.log) + J(w.r.sel);
+  w = make({ S: { mock: null } }); W.pick(p.doc, 0, w.env);
+  ok('pick() of an option the question does not have, off the question, or with no block: nothing kept or painted', past === '[]' && offQ === '[]{}' && w.log.length === 0 && !p.opts.some(b => 'aria-pressed' in b.attrs), past + ' ' + offQ);
+  w = make(); p = pageOf(); W.flag(p.doc, w.env);
+  ok('flag(): the question on screen flagged, kept, the flag pressed in place', w.r.flag[0] === 1 && J(w.log) === J(['persist']) && p.ids.mockFlagBtn.classList.has('on') && p.ids.mockFlagBtn.attrs['aria-pressed'] === 'true', J([w.r.flag, w.log]));
+  W.flag(p.doc, w.env);
+  ok('flag() again: unflagged, and the flag let go in place', !(0 in w.r.flag) && p.ids.mockFlagBtn.attrs['aria-pressed'] === 'false' && !p.ids.mockFlagBtn.classList.has('on'), J(w.r.flag));
+  w = make({ S: { mockView: 'end' } }); W.flag(pageOf().doc, w.env);
+  ok('flag() off the question does nothing', w.log.length === 0 && !(0 in w.r.flag), J(w.log));
+  const refused = state => { const x = make(); x.r[state] = true; const pp = pageOf(); W.flag(pp.doc, x.env); W.pick(pp.doc, 1, x.env);
+    return x.log.length === 0 && !(0 in x.r.flag) && !(0 in x.r.sel) && !('aria-pressed' in pp.ids.mockFlagBtn.attrs) && !pp.opts.some(b => 'aria-pressed' in b.attrs); };
+  ok('flag() and pick() on a paused block, or one handed in, which MockExam refuses: nothing kept or painted', refused('paused') && refused('done'));
+
+  /* go(), next(), prev(), end() */
+  w = make({ S: { mockView: 'end' } }); W.go(2, w.env);
+  ok('go(): the question shown afresh, the block moved and kept, drawn, at its top, the keyboard on the question', w.r.i === 2 && w.r.far === 2 && w.S.mockView === 'q' && J(w.log) === J(['fresh', 'persist', 'render q', 'top', 'focus .q-card']), J(w.log));
+  w = make(); W.go(0, w.env);
+  ok('go() to the question already on screen: drawn afresh, nothing kept', J(w.log) === J(['fresh', 'render q', 'top', 'focus .q-card']), J(w.log));
+  w = make(); W.next(w.env);
+  ok('next(): the next question', w.r.i === 1 && J(w.log) === J(['fresh', 'persist', 'render q', 'top', 'focus .q-card']), J(w.log));
+  w = make({ i: 2 }); W.next(w.env);
+  ok('next() on the last: the summary before handing in, the keyboard on its heading', w.r.i === 2 && w.S.mockView === 'end' && J(w.log) === J(['render end', 'top', 'focus .mock-end h2']), J(w.log));
+  w = make({ i: 1 }); W.prev(w.env); const back = w.r.i + J(w.log);
+  w = make(); W.prev(w.env);
+  ok('prev(): the one before; on the first, nothing', back === '0' + J(['fresh', 'persist', 'render q', 'top', 'focus .q-card']) && w.log.length === 0 && w.r.i === 0, back);
+  w = make({ S: { mock: null } }); W.next(w.env); W.prev(w.env); W.end(w.env); W.go(1, w.env); W.pause(w.env); W.unpause(w.env);
+  ok('with no block, none of next, prev, end, go, pause or unpause does anything', w.log.length === 0 && w.S.mockView === 'q', J(w.log));
+
+  /* pause() and unpause(), over a clock stood in for */
+  w = make(); w.r.last = 400; held(() => W.pause(w.env));
+  ok('pause(): the clock brought up to now, then stopped, kept, drawn, the keyboard on Resume', w.r.elapsedMs === 600 && w.r.paused === true && w.r.last === null && J(w.log) === J(['persist', 'render q', 'focus .mock-paused .btn']), J([w.r.elapsedMs, w.r.paused, w.log]));
+  clock = 1600; held(() => W.unpause(w.env));
+  ok('unpause(): the clock running from now, kept, drawn, the keyboard on the question', w.r.paused === false && w.r.last === 1600 && w.r.elapsedMs === 600 && J(w.log.slice(3)) === J(['persist', 'render q', 'focus .q-card']), J([w.r.last, w.log]));
+
+  /* paint() */
+  w = make({ i: 1 }); w.r.sel = { 1: 2, 2: 0 }; w.r.flag = { 0: 1 }; p = pageOf(); W.paint(p.doc, w.env);
+  ok('paint(): the option chosen on the question on screen marked, the others not', J(p.opts.map(b => [b.classList.has('picked'), b.attrs['aria-pressed']])) === J([[false, 'false'], [false, 'false'], [true, 'true']]), J(p.opts.map(b => b.attrs['aria-pressed'])));
+  ok('paint(): this question\'s flag, the count and the bar as the block stands', !p.ids.mockFlagBtn.classList.has('on') && p.ids.mockFlagBtn.attrs['aria-pressed'] === 'false' && p.ids.mockSub.textContent === '2 answered · 1 flagged' && p.ids.mockProg.style.transform === 'scaleX(0.6667)', J([p.ids.mockSub.textContent, p.ids.mockProg.style.transform]));
+  ok('paint(): each cell of the grid answered, flagged and current as the block stands, and named by the page\'s label; a cell for no question left alone',
+     J(p.cells.slice(0, 3).map(c => ['done', 'flag', 'cur'].filter(x => c.classList.has(x)).join('+') + ' ' + c.attrs['aria-label'])) === J(['flag L1f', 'done+cur L2ac', 'done L3a']) && !('aria-label' in p.cells[3].attrs), J(p.cells.map(c => c.attrs['aria-label'])));
+  w = make({ S: { screen: 'sessions' } }); p = pageOf(); W.paint(p.doc, w.env);
+  ok('paint() off the block\'s screen touches nothing', !p.opts.some(b => 'aria-pressed' in b.attrs) && p.ids.mockSub.textContent === '' && !('aria-label' in p.cells[0].attrs));
+
+  /* key() */
+  const press = (w2, key, o) => { const ev = Object.assign({ key, metaKey: false, ctrlKey: false, altKey: false, repeat: false, prevented: 0, preventDefault() { this.prevented++; } }, o || {}); W.key(pageOf().doc, ev, w2.env); return ev.prevented; };
+  w = make(); const pB = press(w, 'B');
+  ok('key(): B chooses the second option, as b does, and the key goes no further', pB === 1 && w.r.sel[0] === 1, J(w.r.sel));
+  w = make(); const pRep = press(w, 'a', { repeat: true });
+  ok('key(): a held key goes no further but chooses nothing, so it does not choose and take back', pRep === 1 && !(0 in w.r.sel), J(w.r.sel));
+  w = make({ i: 2 }); const pE = press(w, 'c');
+  ok('key(): a letter past the question\'s options does nothing, and the key goes on', pE === 0 && !(2 in w.r.sel), pE);
+  w = make(); const pF = press(w, 'F'), pR = press(w, 'ArrowRight'), afterR = w.r.i, pL = press(w, 'ArrowLeft');
+  ok('key(): F flags; the right arrow goes on, the left goes back; each goes no further', pF === 1 && w.r.flag[0] === 1 && pR === 1 && afterR === 1 && pL === 1 && w.r.i === 0, J([pF, pR, afterR, pL, w.r.i]));
+  const quiet = (o, key, ev) => { const w2 = make(o); return press(w2, key || 'a', ev) === 0 && w2.log.length === 0 && !(0 in w2.r.sel); };
+  w = make(); w.r.paused = true;
+  ok('key() with a modifier held, off the question, paused, with no block, or another key: nothing, and the key goes on',
+     quiet({}, 'a', { metaKey: true }) && quiet({}, 'a', { ctrlKey: true }) && quiet({}, 'a', { altKey: true }) && quiet({ S: { mockView: 'end' } }) && quiet({}, 'Enter') && press(w, 'a') === 0 && !(0 in w.r.sel) && quiet({ S: { mock: null } }));
+
+  /* What the ten ask of the env. */
+  const names = new Set(); const sp = make(), spy = new Proxy(sp.env, { get: (t, k) => { names.add(String(k)); return t[k]; } }), sd = pageOf().doc;
+  held(() => { W.pick(sd, 0, spy); W.flag(sd, spy); W.paint(sd, spy); W.go(1, spy); W.next(spy); W.prev(spy); W.end(spy); sp.S.mockView = 'q'; W.pause(spy); W.unpause(spy);
+    W.key(sd, { key: 'b', preventDefault() {} }, spy); });
+  ok('the ten ask the env for nine names and no other', J([...names].sort()) === J(['exam', 'focus', 'fresh', 'label', 'persist', 'q', 'render', 'state', 'top']), J([...names].sort()));
+
+  /* The page: ten one-line names over one env, the bodies gone. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1, SLOT = '@@SLOT[src:src/app/mock.js]@@';
+  const LINES = ['function mockPick(i){ MockScreen.pick(document,i,MOCK_ENV); }', 'function mockFlag(){ MockScreen.flag(document,MOCK_ENV); }', 'function mockGo(j){ MockScreen.go(j,MOCK_ENV); }',
+    'function mockNext(){ MockScreen.next(MOCK_ENV); }', 'function mockPrev(){ MockScreen.prev(MOCK_ENV); }', 'function mockEnd(){ MockScreen.end(MOCK_ENV); }', 'function mockPause(){ MockScreen.pause(MOCK_ENV); }',
+    'function mockUnpause(){ MockScreen.unpause(MOCK_ENV); }', 'function mockPaint(){ MockScreen.paint(document,MOCK_ENV); }', 'function mockKey(ev){ MockScreen.key(document,ev,MOCK_ENV); }'];
+  ok('the page keeps the ten names, each one line over the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)), LINES.map(l => count(l)).join(' '));
+  const ENV = 'const MOCK_ENV={state:()=>S,exam:()=>MockExam,q:()=>mockQ(),persist:()=>mockPersist(),fresh:()=>mockFresh(),render:()=>render(),top:()=>toTop(),\n  focus:sel=>focusEl(sel),label:c=>mockCellLabel(c)};';
+  ok('the env lends those nine, each the page\'s own, asked when used', count(ENV) === 1 && count('const MOCK_ENV=') === 1, count(ENV) + ' env line(s)');
+  const GONE = ['MockExam.select(r,i,q.o.length)', 'MockExam.toggleFlag(r)', "focusEl('.mock-end h2')", "focusEl('.mock-paused .btn')", "document.querySelectorAll('.mock-opt')", "'abcde'.indexOf(k)"];
+  ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
