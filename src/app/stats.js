@@ -61,9 +61,24 @@
    (src/core/actions.js): goHome, startCertainWrong, exportMarkup, confirmBackupSaved, importMarkup and resetProgress, each by
    the page's function of that name; startChapter, which starts a quiz in the chapter a ring carries in
    data-ch, through e(); and offlineButton, the figures card's button, which stops a download while one runs
-   and starts one otherwise. The functions stay the page's. The page also
-   starts its survey of the figures on this device as it draws this screen; that is the page's doing, and
-   stays in its line.
+   and starts one otherwise.
+
+   THE WIRING (docs/ROADMAP.md, E1). Four of the page's functions came here, as the page wrote them; the page
+   keeps confirmBackupSaved(), resetProgress() and goStats() as one line each, and buildStats() calls survey()
+   before it draws:
+     survey(env)          when the figures can be kept here and no download runs, the page's survey of them,
+                          after the paint
+     confirmBackup(env)   with a backup written and not confirmed, takes its reviews off the count since the last
+                          backup, keeps its time as the last backup's, saves, forgets it, draws and says so
+     reset(env)           asks, then clears the scores, the missed list, the schedule, the streak, the days,
+                          where each quiz was left and the mock blocks, saves and goes home
+     go(env)              the screen shown, drawn, and put at its top
+   env is what they use of the page, each asked when it is used (STATS_ENV): state() its S; render(), top(),
+   save(), toast(m) and home() its render(), toTop(), save(), toast() and goHome(); pending() and setPending(v)
+   its pendingBackupSave; unsummarise() its sessionSummarised set back to false; clearMock() its two mock records
+   removed, the block in progress and then the last handed in; capable() and busy() whether the figures can be
+   kept and whether a download runs; later(f) f after the paint; survey() its offlineSurvey(). Backup export and
+   import and the download itself stay the page's.
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -273,5 +288,35 @@ function screenHtml(S, LOG, CHAPTERS, CH_COLORS, kit){
   </div>`;
 }
 
-root.StatsScreen = { screenHtml, calibHtml, retentionHtml, mockHtml };
+/* The wiring, as the page wrote it (docs/ROADMAP.md, E1). Reset asks with confirm() written here, message and all, so
+   the scan in tests/verify-ui-pure.js finds the dialog where it is and holds it to its list. */
+function survey(env){
+  /* After paint, and never blocking it: four hundred cache lookups are fast
+     but they are not free, and nothing on screen is waiting for the answer.
+     Here rather than in mountHero because this is where the card is now. */
+  if(env.capable()&&!env.busy()){
+    env.later(function(){ env.survey(); });
+  }
+}
+function confirmBackup(env){
+  const pending=env.pending();
+  if(!pending)return;
+  const S=env.state();
+  S.sinceBackup=Math.max(0,(S.sinceBackup||0)-pending.reviews);
+  S.lastBackup=pending.at;env.save();env.setPending(null);
+  env.render();env.toast('Saved backup confirmed. Keep the file somewhere safe.');
+}
+function reset(env){
+  if(!confirm('Reset all scores, the missed-question list, and your spaced-repetition schedule?'))return;
+  const S=env.state();
+  S.chStats={};S.missed=new Set();S.sessionCorrect=0;S.sessionTotal=0;
+  env.unsummarise();
+  S.quizCorrect=0;S.quizTotal=0;S.srs={};S.reviewStreak=0;S.lastReviewDay=null;S.daily={};
+  S.resume={};S.resumed=false;
+  S.mocks=[];S.mockLast=null;S.mock=null;env.clearMock();
+  env.save();env.home();
+}
+function go(env){ env.state().screen='stats'; env.render(); env.top(); }
+
+root.StatsScreen = { screenHtml, calibHtml, retentionHtml, mockHtml, survey, confirmBackup, reset, go };
 })(typeof window !== 'undefined' ? window : this);

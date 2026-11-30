@@ -950,12 +950,8 @@ function storeReadyOrNull(){
 }
 let pendingBackupSave=null;
 let backupBusy=false;
-function confirmBackupSaved(){
-  if(!pendingBackupSave)return;
-  S.sinceBackup=Math.max(0,(S.sinceBackup||0)-pendingBackupSave.reviews);
-  S.lastBackup=pendingBackupSave.at;save();pendingBackupSave=null;
-  render();toast('Saved backup confirmed. Keep the file somewhere safe.');
-}
+/* The Progress screen's confirmation of a saved backup is src/app/stats.js, handed STATS_ENV. */
+function confirmBackupSaved(){ StatsScreen.confirmBackup(STATS_ENV); }
 function requestBackupPassphrase(encrypt,trigger){
   if(!BackupCrypto.available()){
     toast('Encrypted backups need Web Crypto. Open Systole from its HTTPS address.');
@@ -1768,24 +1764,24 @@ function avgRetention(){ return retentionSummary().percent; }
 function forecast7(){ return ProgressStats.forecast(POOL,S.srs,todayISO(),S.examDate); }
 function startedCount(){ return ProgressStats.started(POOL,S.srs,S.practice); }
 function last30(){ return ProgressStats.last30(S.daily,todayISO()); }
-/* The Progress screen's markup, with its calibration, retention and mock panels, is src/app/stats.js. Drawing it also
-   starts the page's survey of the figures kept on this device, which stays here, as do the handlers its buttons name
-   and the functions it is handed, which read the page's state, storage and browser. */
+/* The Progress screen's markup, with its calibration, retention and mock panels, is src/app/stats.js, and so are its
+   way in, its reset, the confirmation of a saved backup and the start of the survey of the figures kept on this device,
+   handed the page's names in STATS_ENV. Backup export and import, the survey and the download stay here, as do the
+   functions it is handed, which read the page's state, storage and browser. */
 @@SLOT[src:src/app/stats.js]@@
+const STATS_ENV={state:()=>S,render:()=>render(),top:()=>toTop(),save:()=>save(),toast:m=>toast(m),home:()=>goHome(),
+  pending:()=>pendingBackupSave,setPending:v=>{ pendingBackupSave=v; },unsummarise:()=>{ sessionSummarised=false; },
+  clearMock:()=>{ mockWrite(MOCK_KEY,null); mockWrite(MOCK_LAST_KEY,null); },
+  capable:()=>typeof offlineCapable==='function'&&offlineCapable(),busy:()=>offlineJob.busy,later:f=>setTimeout(f,0),survey:()=>offlineSurvey()};
 function buildStats(){
-  /* After paint, and never blocking it: four hundred cache lookups are fast
-     but they are not free, and nothing on screen is waiting for the answer.
-     Here rather than in mountHero because this is where the card is now. */
-  if(typeof offlineCapable==='function'&&offlineCapable()&&!offlineJob.busy){
-    setTimeout(function(){ offlineSurvey(); },0);
-  }
+  StatsScreen.survey(STATS_ENV);
   return StatsScreen.screenHtml(S,LOG,CHAPTERS,CH_COLORS,{Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,
     certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon});
 }
 /* The text colour for a semantic fill: var(--green) fills a bar or a ring, var(--green-ink) writes its figure, a step of
    the same green that reads on the theme's ground (base.css). Anything else is its own text colour. */
 function semText(v){ return String(v).replace(/^var\(--(green|red|amber)\)$/,'var(--$1-ink)'); }
-function goStats(){ S.screen='stats'; render(); toTop(); }
+function goStats(){ StatsScreen.go(STATS_ENV); }
 
 /* ═══════════ interactive Rhythm Lab ═══════════ */
 /* The Rhythm Lab's markup is src/app/rhythmlab.js: the monitor and its chips, the cardiac cycle panel and the
@@ -4995,15 +4991,8 @@ function restartQuiz(){
 }
 function goHome(){if(typeof closePeek==='function')closePeek();
   Object.assign(S,{screen:'home',selected:null,answered:false,zoomed:-1});render();toTop();}
-function resetProgress(){
-  if(!confirm('Reset all scores, the missed-question list, and your spaced-repetition schedule?'))return;
-  S.chStats={};S.missed=new Set();S.sessionCorrect=0;S.sessionTotal=0;
-  sessionSummarised=false;
-  S.quizCorrect=0;S.quizTotal=0;S.srs={};S.reviewStreak=0;S.lastReviewDay=null;S.daily={};
-  S.resume={};S.resumed=false;
-  S.mocks=[];S.mockLast=null;S.mock=null;mockWrite(MOCK_KEY,null);mockWrite(MOCK_LAST_KEY,null);
-  save();goHome();
-}
+/* Reset, with its confirm(), is src/app/stats.js, handed STATS_ENV. */
+function resetProgress(){ StatsScreen.reset(STATS_ENV); }
 /* ═══════════ Mock exam — the rules are src/core/mockexam.js; this is the screen ═══════════
    A timed block, no feedback until it is handed in. The module decides what to ask, runs the clock and
    scores the block; what only the page can do is here: keep the block across a closed page, stop the clock

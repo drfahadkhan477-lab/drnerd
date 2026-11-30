@@ -21,7 +21,13 @@
  *   - the page's line, the survey it starts after drawing, the actions and elements the markup names, with no
  *     inline handler, each action in the page's ACTIONS table over the page's function, and that line over the
  *     page's own helpers and the real Calib, FSRS, ReviewQueue and MockExam, its buttons tapped through the real
- *     src/core/actions.js.
+ *     src/core/actions.js;
+ *   - the wiring, with a stand-in env and confirm(): go() sets the screen before drawing; survey() asks whether a
+ *     download runs only where the figures can be kept, and surveys only when its timer runs; confirmBackup()
+ *     takes the waiting backup's reviews off the count, never below none, saves before forgetting it; reset()
+ *     asks in its words, changes nothing on a no, and on a yes clears what it clears, leaves what it leaves,
+ *     and saves before going home; and the page's three one-line functions and STATS_ENV, each name lent
+ *     to the page's own, read and written when used.
  */
 'use strict';
 const fs = require('fs');
@@ -267,7 +273,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const count = text => page.split(text).length - 1;
   const SLOT = '@@SLOT[src:src/app/stats.js]@@';
   const CALL = '  return StatsScreen.screenHtml(S,LOG,CHAPTERS,CH_COLORS,{Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,\n    certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon});\n}';
-  const SURVEY = "  if(typeof offlineCapable==='function'&&offlineCapable()&&!offlineJob.busy){\n    setTimeout(function(){ offlineSurvey(); },0);\n  }\n";
+  const SURVEY = '  StatsScreen.survey(STATS_ENV);\n';
   const fn = (() => { const a = page.indexOf('function buildStats(){'); return a < 0 ? '' : page.slice(a, page.indexOf('\n}', a) + 2); })();
   /* The comment in it is blanked to empty lines; with those dropped, the function is these lines and nothing else. */
   ok('buildStats() starts the survey, then returns the module\'s screen: the state, the log, the chapters, their accents and the kit', count('function buildStats(') === 1 && fn.split('\n').filter(l => l.trim()).join('\n') + '\n' === 'function buildStats(){\n' + SURVEY + CALL + '\n', fn.replace(/\s+/g, ' ').slice(0, 120));
@@ -309,7 +315,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const parts = ['calib', 'fsrs', 'reviewqueue', 'mockexam', 'progressstats'].map(m => read('src/core/' + m + '.js')).concat([whole('function icon(name, cls){', '\n}'), whole('function certainWrongQs(){', '\n'), whole('const ESC={', '\n'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
     whole('function isoLocal(d){', '\n'), whole('function todayISO(){', '\n'), whole('function addDays(iso,n){', '\n'), whole('function dueQuestions(){', '\n'), whole('let pendingBackupSave=null;', '\n'),
     whole('function safariTabStorage(){', '\n}'), whole('function storageLine(){', '\n}'), whole('function storageOK(){', '\n}'), whole('function masteryFor(ch){', '\n'), whole('function retentionSummary(){', '\n'),
-    whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n}'), read('src/app/stats.js'), whole('function buildStats(){', '\n}')]).join('\n');
+    whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n}'), read('src/app/stats.js'), whole('const STATS_ENV={', '};\n'), whole('function buildStats(){', '\n}')]).join('\n');
   const NOW = new Date(2026, 10, 16, 9, 0).getTime();
   class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
   const timers = [], flags = { installed: false }; let surveys = 0;
@@ -380,6 +386,123 @@ head('the page hands the module what it has, and keeps what the markup names');
   const off = buttons.filter(el => el.getAttribute('data-action') === 'offlineButton');
   tctx.listeners.filter(l => l[0] === 'click').forEach(l => off.forEach(el => l[1]({ type: 'click', target: el })));
   ok('and while a download runs, the figures button stops it, and starts none', off.length === 1 && J(tcalls) === J(['offlineStop']), J(tcalls));
+}
+
+head('the wiring: the way in, the survey, a saved backup confirmed, and reset');
+{
+  /* The module run where confirm() is a stand-in this file answers, with an env that writes down each use of the page
+     in order, and the state as it stands at each save. */
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'stats.js'), 'utf8');
+  const asks = [];
+  let answer = true;
+  const wctx = { confirm: m => { asks.push(m); return answer; } };
+  wctx.window = wctx; vm.createContext(wctx);
+  vm.runInContext(src, wctx);
+  const W = wctx.StatsScreen;
+  const make = (S, more = {}) => {
+    const log = [], saved = [], timers = [];
+    let pending = more.pending == null ? null : more.pending;
+    const env = {
+      state: () => { log.push('state'); return S; }, render: () => log.push('render:' + S.screen), top: () => log.push('top'),
+      save: () => { log.push('save'); saved.push(J(Object.assign({}, S, { missed: S.missed && typeof S.missed.size === 'number' ? [...S.missed] : S.missed }))); },
+      toast: m => log.push('toast:' + m), home: () => log.push('home'),
+      pending: () => { log.push('pending'); return pending; }, setPending: v => { log.push('setPending:' + J(v)); pending = v; },
+      unsummarise: () => log.push('unsummarise'), clearMock: () => log.push('clearMock'),
+      capable: () => { log.push('capable'); return !!more.capable; }, busy: () => { log.push('busy'); return !!more.busy; },
+      later: f => { log.push('later'); timers.push(f); }, survey: () => log.push('survey') };
+    return { env, log, saved, timers, pending: () => pending };
+  };
+
+  /* go */
+  { const S = { screen: 'home' }; const w = make(S); W.go(w.env);
+    ok('go: the screen is set to stats before it is drawn, then the page goes to its top', S.screen === 'stats' && J(w.log) === J(['state', 'render:stats', 'top']), J(w.log)); }
+
+  /* survey */
+  { const w = make({}, { capable: true }); W.survey(w.env);
+    ok('survey: with the figures keepable and no download running, one call for after the paint, and no survey yet', J(w.log) === J(['capable', 'busy', 'later']) && w.timers.length === 1, J(w.log));
+    if (typeof w.timers[0] === 'function') w.timers[0]();
+    ok('and the survey runs when that call does, once', w.timers.length === 1 && J(w.log) === J(['capable', 'busy', 'later', 'survey']), J(w.log)); }
+  { const w = make({}, { capable: true, busy: true }); W.survey(w.env);
+    ok('survey: while a download runs, nothing is put off and nothing surveyed', J(w.log) === J(['capable', 'busy']) && w.timers.length === 0, J(w.log)); }
+  { const w = make({}, { capable: false }); W.survey(w.env);
+    ok('survey: where the figures cannot be kept, it does not ask whether a download runs, and does nothing', J(w.log) === J(['capable']) && w.timers.length === 0, J(w.log)); }
+
+  /* confirmBackup */
+  { const S = { sinceBackup: 10, lastBackup: 1 }; const w = make(S); W.confirmBackup(w.env);
+    ok('confirmBackup: with no backup waiting, it reads nothing else and changes nothing', J(w.log) === J(['pending']) && J(S) === J({ sinceBackup: 10, lastBackup: 1 }), J(w.log)); }
+  { const S = { sinceBackup: 10, lastBackup: 1 }; const w = make(S, { pending: { at: 500, reviews: 3 } }); W.confirmBackup(w.env);
+    ok('confirmBackup: ten reviews since the last backup, the waiting one held three, so seven; its time is the last backup\'s',
+       S.sinceBackup === 7 && S.lastBackup === 500, J(S));
+    ok('and that is saved, then the waiting backup forgotten, then the screen drawn and the reader told, in that order',
+       J(w.log) === J(['pending', 'state', 'save', 'setPending:null', 'render:undefined', 'toast:Saved backup confirmed. Keep the file somewhere safe.'])
+       && J(w.saved) === J([J({ sinceBackup: 7, lastBackup: 500, missed: undefined })]) && w.pending() === null, J(w.log)); }
+  { const S = { sinceBackup: 2 }; const w = make(S, { pending: { at: 9, reviews: 5 } }); W.confirmBackup(w.env);
+    ok('confirmBackup: a backup holding more reviews than are counted leaves none, not fewer than none', S.sinceBackup === 0 && S.lastBackup === 9, J(S)); }
+  { const S = {}; const w = make(S, { pending: { at: 9, reviews: 4 } }); W.confirmBackup(w.env);
+    ok('confirmBackup: with nothing counted yet, none', S.sinceBackup === 0 && S.lastBackup === 9, J(S)); }
+
+  /* reset */
+  const full = () => ({ screen: 'stats', chStats: { A: { c: 1, a: 2 } }, missed: new Set(['q1', 'q2']), sessionCorrect: 3, sessionTotal: 4, quizCorrect: 5, quizTotal: 6,
+    srs: { q1: { due: '2026-11-16' } }, reviewStreak: 7, lastReviewDay: '2026-11-15', daily: { '2026-11-15': { a: 1, c: 1 } }, resume: { A: { i: 2 } }, resumed: true,
+    mocks: [{ n: 20 }], mockLast: { n: 20 }, mock: { items: [] }, practice: { q3: { c: 1, a: 1 } }, flagged: new Set(['q4']), examDate: '2027-01-01', sinceBackup: 12 });
+  const MSG = 'Reset all scores, the missed-question list, and your spaced-repetition schedule?';
+  { answer = false; asks.length = 0; const S = full(); const before = J(Object.assign({}, S, { missed: [...S.missed], flagged: [...S.flagged] }));
+    const w = make(S); W.reset(w.env);
+    ok('reset: it asks once, in these words, and when the answer is no, uses nothing of the page and changes nothing',
+       J(asks) === J([MSG]) && J(w.log) === J([]) && J(Object.assign({}, S, { missed: [...S.missed], flagged: [...S.flagged] })) === before, J(asks) + ' · ' + J(w.log)); }
+  { answer = true; asks.length = 0; const S = full(); const oldMissed = S.missed; const w = make(S); W.reset(w.env);
+    const want = { chStats: {}, sessionCorrect: 0, sessionTotal: 0, quizCorrect: 0, quizTotal: 0, srs: {}, reviewStreak: 0, lastReviewDay: null, daily: {}, resume: {}, resumed: false, mocks: [], mockLast: null, mock: null };
+    const got = Object.fromEntries(Object.keys(want).map(k => [k, S[k]]));
+    ok('reset: when the answer is yes, the scores, the schedule, the streak, the days, where each quiz was left and the mock blocks are cleared',
+       J(asks) === J([MSG]) && J(got) === J(want), J(got));
+    ok('and the missed list is a new empty set, not the old one emptied', S.missed instanceof vm.runInContext('Set', wctx) && S.missed.size === 0 && S.missed !== oldMissed && oldMissed.size === 2, S.missed && S.missed.size);
+    ok('and the screen, the practice record, the flags, the exam date and the count since the last backup are left as they were',
+       S.screen === 'stats' && J(S.practice) === J({ q3: { c: 1, a: 1 } }) && J([...S.flagged]) === J(['q4']) && S.examDate === '2027-01-01' && S.sinceBackup === 12, J([S.screen, S.practice, [...S.flagged], S.examDate, S.sinceBackup]));
+    ok('and the session is marked unsummarised, the two mock records removed, then it saves and goes home, in that order',
+       J(w.log) === J(['state', 'unsummarise', 'clearMock', 'save', 'home']), J(w.log));
+    const atSave = w.saved.length === 1 ? JSON.parse(w.saved[0]) : {};
+    ok('and what it saves is the cleared record', w.saved.length === 1 && atSave.srs && J(atSave.srs) === '{}' && J(atSave.missed) === '[]' && atSave.mock === null && atSave.reviewStreak === 0, w.saved[0]); }
+
+  /* The page's lines. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw);
+  const count = text => page.split(text).length - 1;
+  const LINES = ['function goStats(){ StatsScreen.go(STATS_ENV); }', 'function confirmBackupSaved(){ StatsScreen.confirmBackup(STATS_ENV); }',
+    'function resetProgress(){ StatsScreen.reset(STATS_ENV); }'];
+  ok('the page keeps goStats(), confirmBackupSaved() and resetProgress() as one line each, handing the module STATS_ENV',
+     LINES.every(l => count(l) === 1) && ['goStats', 'confirmBackupSaved', 'resetProgress'].every(n => count('function ' + n + '(') === 1), LINES.map(l => count(l)).join(' '));
+  const GONE = ['Saved backup confirmed', 'Reset all scores', "S.screen='stats'", 'setTimeout(function(){ offlineSurvey(); },0)'];
+  ok('and their bodies are no longer in the page', GONE.every(t => count(t) === 0), GONE.map(t => count(t)).join(' '));
+  const ENV = "const STATS_ENV={state:()=>S,render:()=>render(),top:()=>toTop(),save:()=>save(),toast:m=>toast(m),home:()=>goHome(),\n"
+    + "  pending:()=>pendingBackupSave,setPending:v=>{ pendingBackupSave=v; },unsummarise:()=>{ sessionSummarised=false; },\n"
+    + "  clearMock:()=>{ mockWrite(MOCK_KEY,null); mockWrite(MOCK_LAST_KEY,null); },\n"
+    + "  capable:()=>typeof offlineCapable==='function'&&offlineCapable(),busy:()=>offlineJob.busy,later:f=>setTimeout(f,0),survey:()=>offlineSurvey()};";
+  ok('STATS_ENV is written once, as here, after the module and before buildStats()', count(ENV) === 1 && count('const STATS_ENV=') === 1
+     && page.indexOf(ENV) > page.indexOf('@@SLOT[src:src/app/stats.js]@@') && page.indexOf(ENV) < page.indexOf('function buildStats(){'), count('const STATS_ENV='));
+  /* The page's line over stand-ins of the page's names, each asked when it is used. */
+  const at = page.indexOf('const STATS_ENV={');
+  const envSrc = at < 0 ? 'var STATS_ENV={};' : raw.slice(at, page.indexOf('};', at) + 2).replace(/^const /, 'var ');
+  const calls = [];
+  const ectx = { calls, S: { a: 1 }, render: () => calls.push('render'), toTop: () => calls.push('toTop'), save: () => calls.push('save'), toast: m => calls.push('toast:' + m),
+    goHome: () => calls.push('goHome'), mockWrite: (k, v) => calls.push('mockWrite:' + k + ':' + J(v)), MOCK_KEY: 'MK', MOCK_LAST_KEY: 'MLK',
+    offlineSurvey: () => calls.push('offlineSurvey'), setTimeout: (f, ms) => calls.push('setTimeout:' + ms + ':' + (typeof f === 'function' ? f() : typeof f)) };
+  vm.createContext(ectx);
+  vm.runInContext('var pendingBackupSave={at:1}, sessionSummarised=true, offlineJob={busy:false}; var offlineCapable=()=>true;\n' + envSrc, ectx);
+  const E = ectx.STATS_ENV || {};
+  const r = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  ok('state() is the page\'s S; render, top, save, toast and home are its render(), toTop(), save(), toast() and goHome()',
+     r(() => E.state()) === ectx.S && (r(() => (E.render(), E.top(), E.save(), E.toast('hi'), E.home())), J(calls) === J(['render', 'toTop', 'save', 'toast:hi', 'goHome'])), J(calls));
+  calls.length = 0;
+  ok('pending() reads pendingBackupSave as it stands, and setPending() writes it',
+     J(r(() => E.pending())) === J({ at: 1 }) && (r(() => E.setPending(null)), vm.runInContext('pendingBackupSave', ectx) === null) && r(() => E.pending()) === null, J(vm.runInContext('pendingBackupSave', ectx)));
+  ok('unsummarise() sets sessionSummarised back to false', (r(() => E.unsummarise()), vm.runInContext('sessionSummarised', ectx) === false), vm.runInContext('sessionSummarised', ectx));
+  ok('clearMock() removes the block in progress, then the last handed in', (r(() => E.clearMock()), J(calls) === J(['mockWrite:MK:null', 'mockWrite:MLK:null'])), J(calls));
+  calls.length = 0;
+  vm.runInContext('offlineJob={busy:true}', ectx);
+  ok('busy() reads the download as it is now, after the page has replaced it', r(() => E.busy()) === true, r(() => E.busy()));
+  ok('capable() is offlineCapable(), and false where the page has none', r(() => E.capable()) === true && (vm.runInContext('offlineCapable=undefined', ectx), r(() => E.capable()) === false)
+     && (vm.runInContext('offlineCapable=()=>false', ectx), r(() => E.capable()) === false), r(() => E.capable()));
+  ok('later(f) is a timer of no delay, and survey() the page\'s offlineSurvey()', (r(() => E.later(() => 'ran')), r(() => E.survey()), J(calls) === J(['setTimeout:0:ran', 'offlineSurvey'])), J(calls));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -485,6 +485,12 @@ and `paintFlag()` are `QuizScreen.confidence`, `missReason`, `flag` and `paintFl
 by the page's `nextQ()`. Then the figure zoom and the keys: `toggleZoom()` is `QuizScreen.zoom`, and the
 quiz's and the mock block's keydown listener is `QuizScreen.installKeys`, installed where the listener
 was, handed `QUIZ_KEYS_ENV`. The question screen's wiring is all in `src/app/quiz.js` now.
+Then the Progress screen's, first its way in, its reset and the confirmation of a saved backup:
+`goStats()`, `resetProgress()` and `confirmBackupSaved()` are `StatsScreen.go`, `reset` and
+`confirmBackup`, and the line in `buildStats()` that starts the survey of the figures is
+`StatsScreen.survey`, handed `STATS_ENV`; `pendingBackupSave` and `sessionSummarised` stay the page's,
+lent through it, and reset's `confirm()` moved with it (held by `verify-statsscreen-pure` and
+`verify-ui-pure`). Backup export and import, the survey and the download are still the page's.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
