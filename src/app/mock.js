@@ -79,6 +79,21 @@
    written as timer, beat, said and apex. env.startTicker(), stopTicker(), leave(), tick(), say(t), paintClock(),
    submit(x) and stop() are the page's mockStartTicker() and the rest, by name; env.clockText(r) and paceText(r) its
    mockClockText() and mockPaceText(); env.state(), exam(), persist() and toast(m) as above.
+
+   STARTING, RESUMING AND HANDING IN (docs/ROADMAP.md, E1). The page keeps startMock(), resumeMock() and mockSubmit()
+   as one line each, over MOCK_RUN_ENV:
+     start(env)            with a block open, resume it; else the voice session stopped, a block dealt from the pool for
+                           the size and chapter the Sessions card is set to (its chapters in turn, docs/ROADMAP.md, S6),
+                           started on the clock, kept, and shown; with nothing to deal, a toast says so
+     resume(env)           the block open shown again, fresh, its discard disarmed and what the clock has said read again
+     submit(ranOut, env)   once: the clock stopped, the block finished and graded; what was handed in written first, then
+                           each answer counted, so a page that closes part-way never counts a block twice; its flags
+                           added to the Flagged list; the history and the day's study kept; the report shown, and said
+                           so when the time ran out
+   env.cfg() is the page's _mockCfg; env.arm(v) and env.lost(v) set its _mockArm and _mockLost; env.clock() is
+   MOCK_CLOCK, for what has been said; env.resume(), stopTicker(), say(t) are the page's resumeMock(), mockStopTicker()
+   and mockSay(), by name; writeLast(v) and clearBlock() write the two records; record() is recordAnswer(), flags()
+   FlagSet, studied() logStudyCompletion(), and the rest the page's names of the same meaning.
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -284,6 +299,52 @@ function installClock(doc,win,env){
   win.addEventListener('pagehide',()=>env.stop());
 }
 
+/* Starting, resuming and handing in, as the page wrote them. Other page functions are called by name, through env. */
+function start(env){
+  const S=env.state(), MockExam=env.exam(), cfg=env.cfg();
+  if(S.mock){ env.resume(); return; }
+  try{ env.stopVoice(); }catch(_){}
+  const ch=cfg.ch&&env.chapters().includes(cfg.ch)?cfg.ch:null;
+  /* docs/ROADMAP.md, S6: the block's chapters taken in turn where it has more than one. */
+  const ids=MockExam.build({pool:env.pool(),size:env.size(),chapter:ch,seen:env.seen,arrange:qs=>env.arrange(qs)});
+  if(!ids.length){ env.toast('There are no questions to build a block from.'); return; }
+  S.mock=MockExam.start({ids,secPerQ:cfg.sec,chapter:ch,now:Date.now()});
+  S.mockView='q'; env.clock().said=env.saidNow(); env.arm(false); env.lost(false); env.fresh();
+  env.persist();
+  S.screen='mock'; env.render(); env.top();
+}
+function resume(env){
+  const S=env.state();
+  if(!S.mock) return;
+  S.mockView='q'; env.clock().said=env.saidNow(); env.arm(false); env.fresh();
+  S.screen='mock'; env.render(); env.top();
+}
+function submit(ranOut,env){
+  const S=env.state(), MockExam=env.exam();
+  const r=S.mock; if(!r||r.done) return;
+  const now=Date.now();
+  env.stopTicker();
+  MockExam.finish(r,now,!!ranOut);
+  const res=MockExam.grade(r,env.lookup);
+  /* In this order, so a page that closes part-way never counts a block twice: the record of what was handed in
+     first (a block in progress with its start time is then recognised as handed in and dropped), then the counts. */
+  env.writeLast(MockExam.serialize(r));
+  const byId=env.byId();
+  for(const it of res.items){
+    if(it.state==='skipped') continue;
+    env.record(byId[it.id],it.state==='correct','exam',{ms:it.ms>0?it.ms:null,cf:null,pick:it.sel});
+  }
+  /* A flag set in a block is a flag from here on: added to the Flagged list, never taken off it. */
+  env.flags().addAll(S.flagged,res.items.filter(it=>it.flagged).map(it=>it.id));
+  S.mocks=MockExam.pushHistory(S.mocks,MockExam.summary(res,r,now));
+  if(res.answered>0) env.studied();
+  env.save();
+  S.mockLast=r; S.mock=null; S.mockView='q';
+  env.clearBlock();
+  S.screen='mockreport'; env.render(); env.top();
+  if(ranOut) env.say('Time is up: the block was handed in.');
+}
+
 root.MockScreen = { screenHtml, endHtml, pick, flag, go, next, prev, end, pause, unpause, paint, key,
-  mount, startTicker, stopTicker, leave, tick, say, paintClock, stop, installClock };
+  mount, startTicker, stopTicker, leave, tick, say, paintClock, stop, installClock, start, resume, submit };
 })(typeof window !== 'undefined' ? window : this);

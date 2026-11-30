@@ -337,7 +337,9 @@ head('the wiring: the way in and the review (docs/ROADMAP.md, E1)');
   const ENV = 'const MOCKREPORT_ENV={state:()=>S,exam:()=>MockExam,lookup:id=>mockLookup(id),byId:()=>QBYID,toast:m=>toast(m),restore:()=>restoreQuizState(),\n  render:()=>render(),top:()=>toTop(),quiet:()=>clearAnnounce(),mark:()=>markShown()};';
   ok('the env lends those ten, each the page\'s own, asked when used', count(ENV) === 1 && count('const MOCKREPORT_ENV=') === 1, count(ENV) + ' env line(s)');
   const GONE = ["S.screen='mockreport'; render(); toTop(); }", 'MockExam.reviewIds(res,which)', "mode:'mockreview'", 'Nothing to review: every question'];
-  ok('and the bodies are no longer the page\'s; the hand-in still shows the report itself', count(GONE[0]) === 0 && GONE.slice(1).every(t => count(t) === 0) && count("S.screen='mockreport'; render(); toTop();") === 1, GONE.map(t => t.slice(0, 26) + ':' + count(t)).join(' '));
+  /* The hand-in, which shows the report itself, moved into src/app/mock.js (docs/ROADMAP.md, E1). */
+  const MOCKJS = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'mock.js'), 'utf8'));
+  ok('and the bodies are no longer the page\'s; the hand-in, in src/app/mock.js, still shows the report itself', count(GONE[0]) === 0 && GONE.slice(1).every(t => count(t) === 0) && count("S.screen='mockreport'") === 0 && MOCKJS.split("S.screen='mockreport'; env.render(); env.top();").length === 2, GONE.map(t => t.slice(0, 26) + ':' + count(t)).join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

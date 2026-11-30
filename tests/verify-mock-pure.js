@@ -23,7 +23,10 @@
  *     repaint in place and the keys; the nine names it asks of the env, and the page's ten lines;
  *   - the clock, moved from the page too, over the real MockExam, timers and a clock held by hand: mounting the
  *     block with every render, the ticker, a tick and what it says, the paint, the stop, the two listeners, each of
- *     its own functions called by the page's name; MOCK_CLOCK over the page's four variables, and the page's lines.
+ *     its own functions called by the page's name; MOCK_CLOCK over the page's four variables, and the page's lines;
+ *   - starting, resuming and handing in a block, moved from the page too: dealing for the card's size, pace and
+ *     chapter in the page's order, taking an open block up again, and the hand-in's order (what was handed in
+ *     written before any answer is counted), its flags, history, study, report and what is said; the page's lines.
  *     That the old bodies and these behave alike on every input, with the page's names stood in for as the browser
  *     suites do, was replayed when they moved, outside this suite.
  */
@@ -483,6 +486,96 @@ head('the clock: mounting the block, the ticker, a tick, what is said and painte
     + '\nJSON.stringify([b,[_mockTimer,_mockBeat,_mockSaid,_mockApex]])', vm.createContext({})); } catch (err) { return 'THREW ' + err.message; } })();
   ok('MOCK_CLOCK reads the page\'s _mockTimer, _mockBeat, _mockSaid and _mockApex, and writes them', sres === J([[null, 0, { five: false, one: false }, null], [4, 9, { five: true }, { open: true }]]), sres);
   const GONE = ['_mockTimer=setInterval', "h.setAttribute('data-mock','1')", 'if(++_mockBeat%5===0)', "mockSay('Five minutes left.')", "if(live){ live.textContent=''; live.textContent=t; }", "window.addEventListener('pagehide',mockStop)"];
+  ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
+}
+
+head('starting, resuming and handing in a block (docs/ROADMAP.md, E1)');
+{
+  /* The module's three over the real MockExam (its build() recorded when a block is dealt), an env that writes down what
+     it is asked, in order, and a clock held at 9000. The block handed in is made here: a right (chose 1 of 1), b wrong
+     (chose 0, the answer 2) and flagged, c left blank, so two are counted, one is flagged, and the day's study is kept. */
+  const W = require('../src/app/mock.js').MockScreen;
+  const REAL = require('../src/core/mockexam.js').MockExam;
+  const BANK = { a: { id: 'a', ch: 'V', ci: 1 }, b: { id: 'b', ch: 'R', ci: 2 }, c: { id: 'c', ch: 'V', ci: 0 } };
+  const realNow = Date.now;
+  const held = f => { Date.now = () => 9000; try { return f(); } finally { Date.now = realNow; } };
+  const make = o => {
+    o = o || {}; const log = [], built = [];
+    const S = Object.assign({ screen: 'sessions', mock: null, mockView: 'end', flagged: new Set(['z']), mocks: [], mockLast: null }, o.S || {});
+    const cfg = Object.assign({ n: 20, sec: 60, ch: '' }, o.cfg || {}), clock = { said: { five: true, one: true } };
+    const exam = Object.assign({}, REAL, { build: opts => { built.push(opts); return o.dealt || ['a', 'b', 'c']; } });
+    const env = { state: () => S, exam: () => exam, cfg: () => cfg, arm: v => log.push('arm ' + v), lost: v => log.push('lost ' + v), clock: () => clock,
+      chapters: () => ['V', 'R'], pool: () => 'POOL', size: () => 3, seen: id => id === 'a', arrange: qs => 'ARRANGED ' + qs, stopVoice: () => { log.push('stopVoice'); if (o.voiceThrows) throw new Error('no voice'); },
+      toast: m => log.push('toast ' + m), saidNow: () => ({ five: false, one: false }), fresh: () => log.push('fresh'), persist: () => log.push('persist'),
+      render: () => log.push('render ' + S.screen), top: () => log.push('top'), resume: () => log.push('resume'), stopTicker: () => log.push('stopTicker'),
+      lookup: id => { const q = BANK[id]; return q ? { ch: q.ch, ci: q.ci } : null; }, writeLast: v => log.push('writeLast ' + v.ids.join('') + ' done ' + v.done),
+      clearBlock: () => log.push('clearBlock'), record: (q, okk, mode, extra) => log.push('record ' + q.id + ' ' + okk + ' ' + mode + ' ' + J(extra)), byId: () => BANK,
+      flags: () => ({ addAll: (set, ids) => { log.push('flag ' + ids.join('')); ids.forEach(i => set.add(i)); } }), studied: () => log.push('studied'), save: () => log.push('save'), say: t => log.push('say ' + t) };
+    return { S, cfg, clock, env, log, built };
+  };
+
+  /* start() */
+  let w = make({ S: { mock: { ids: ['x'] } } }); W.start(w.env);
+  ok('start() with a block open takes that one up, by the page\'s resumeMock(), and deals nothing', J(w.log) === J(['resume']) && w.built.length === 0, J(w.log));
+  w = make({ cfg: { ch: 'R', sec: 90 } }); held(() => W.start(w.env));
+  const b0 = w.built[0] || {};
+  ok('start(): the voice session stopped, and a block dealt from the pool, the size the card is set to, its chapter, what has been seen, in the page\'s order',
+     w.log[0] === 'stopVoice' && b0.pool === 'POOL' && b0.size === 3 && b0.chapter === 'R' && b0.seen === w.env.seen && b0.arrange && b0.arrange(['q']) === 'ARRANGED q', J([b0.pool, b0.size, b0.chapter]));
+  ok('start(): the block started on the clock at the card\'s pace, shown afresh, kept, its discard disarmed and nothing set aside, what has been said read again, then shown',
+     J(w.S.mock.ids) === J(['a', 'b', 'c']) && w.S.mock.secPerQ === 90 && w.S.mock.chapter === 'R' && w.S.mock.startedAt === 9000 && w.S.mockView === 'q' && J(w.clock.said) === J({ five: false, one: false })
+     && J(w.log) === J(['stopVoice', 'arm false', 'lost false', 'fresh', 'persist', 'render mock', 'top']), J(w.log));
+  w = make({ cfg: { ch: 'Nope' }, voiceThrows: true }); held(() => { try { W.start(w.env); } catch (err) { w.log.push('THREW ' + err.message); } });
+  ok('start() with a chapter the bank does not have deals from every chapter, and a voice session that cannot stop does not stop the block', (w.built[0] || {}).chapter === null && !!w.S.mock && !w.log.some(x => x.startsWith('THREW')), J([(w.built[0] || {}).chapter, w.log.slice(0, 2)]));
+  w = make({ dealt: [] }); held(() => W.start(w.env));
+  ok('start() with nothing to deal: a toast says so, and no block, no screen', J(w.log) === J(['stopVoice', 'toast There are no questions to build a block from.']) && w.S.mock === null && w.S.screen === 'sessions', J(w.log));
+
+  /* resume() */
+  const open = REAL.start({ ids: ['a'], secPerQ: 60, now: 0 });
+  w = make({ S: { mock: open } }); W.resume(w.env);
+  ok('resume(): the block shown again afresh, its discard disarmed, what has been said read again; nothing set aside or kept', w.S.screen === 'mock' && w.S.mockView === 'q' && J(w.clock.said) === J({ five: false, one: false }) && J(w.log) === J(['arm false', 'fresh', 'render mock', 'top']), J(w.log));
+  w = make(); W.resume(w.env);
+  ok('resume() with no block: nothing', w.log.length === 0 && w.S.screen === 'sessions', J(w.log));
+
+  /* submit() */
+  const block = () => { const r = REAL.start({ ids: ['a', 'b', 'c'], secPerQ: 60, now: 0 }); r.sel = { 0: 1, 1: 0 }; r.flag = { 0: 1, 1: 1 }; r.ms = { 0: 4000, 1: 0 }; r.elapsedMs = 30000; return r; };
+  w = make({ S: { screen: 'mock', mock: block(), mockView: 'q' } }); const r0 = w.S.mock; held(() => W.submit(false, w.env));
+  ok('submit(): the clock stopped first, then what was handed in written before any answer is counted',
+     w.log[0] === 'stopTicker' && w.log[1] === 'writeLast abc done true' && w.log.findIndex(x => x.startsWith('record')) > 1, J(w.log.slice(0, 3)));
+  ok('submit(): each answer given counted as an exam answer, right or wrong, with its time and the option picked; the blank one not counted',
+     J(w.log.filter(x => x.startsWith('record'))) === J(['record a true exam {"ms":4000,"cf":null,"pick":1}', 'record b false exam {"ms":null,"cf":null,"pick":0}']), J(w.log.filter(x => x.startsWith('record'))));
+  ok('submit(): every flagged question, the right one and the wrong one, added to the Flagged list, which keeps what it had', w.log.includes('flag ab') && J([...w.S.flagged].sort()) === J(['a', 'b', 'z']), J([...w.S.flagged]));
+  ok('submit(): the block\'s summary kept in the history, the day\'s study kept, saved, the block put away as the last one, and the report shown',
+     w.S.mocks.length === 1 && w.S.mocks[0].n === 3 && w.S.mocks[0].correct === 1 && w.S.mockLast === r0 && r0.done === true && r0.submittedAt === 9000 && w.S.mock === null && w.S.mockView === 'q' && w.S.screen === 'mockreport'
+     && J(w.log.slice(-6)) === J(['flag ab', 'studied', 'save', 'clearBlock', 'render mockreport', 'top']), J([w.S.mocks[0], w.log.slice(-6)]));
+  w = make({ S: { screen: 'mock', mock: block() } }); held(() => W.submit(true, w.env));
+  ok('submit() when the time ran out: marked so, and said once the report is up', w.S.mockLast.expired === true && w.log[w.log.length - 1] === 'say Time is up: the block was handed in.' && w.log.filter(x => x.startsWith('say')).length === 1, J(w.log.slice(-2)));
+  const blank = REAL.start({ ids: ['c'], secPerQ: 60, now: 0 });
+  w = make({ S: { screen: 'mock', mock: blank } }); held(() => W.submit(false, w.env));
+  ok('submit() with nothing answered: nothing counted, and no day\'s study kept, but the block still handed in', !w.log.some(x => x.startsWith('record') || x === 'studied') && w.log.includes('save') && w.S.mockLast === blank, J(w.log));
+  w = make({ S: { mock: null } }); held(() => W.submit(false, w.env)); const none = J(w.log);
+  const done = block(); done.done = true; w = make({ S: { mock: done } }); held(() => W.submit(false, w.env));
+  ok('submit() with no block, or one already handed in: nothing', none === '[]' && w.log.length === 0 && w.S.mock === done, none + ' ' + J(w.log));
+
+  /* What the three ask of the env. */
+  const names = new Set(), spyOf = x => new Proxy(x.env, { get: (t, k) => { names.add(String(k)); return t[k]; } });
+  const sp = make({ cfg: { ch: 'V' } }), spy = spyOf(sp), empty = make({ dealt: [] });
+  held(() => { W.start(spy); (sp.built[0] || { arrange() {} }).arrange([]); W.resume(spy); sp.S.mock = block(); W.submit(true, spy); sp.S.mock = block(); W.start(spy); W.start(spyOf(empty)); });
+  const NAMES = ['arm', 'arrange', 'byId', 'cfg', 'chapters', 'clearBlock', 'clock', 'exam', 'flags', 'fresh', 'lookup', 'lost', 'persist', 'pool', 'record', 'render', 'resume', 'save', 'saidNow', 'say', 'seen', 'size', 'state', 'stopTicker', 'stopVoice', 'studied', 'toast', 'top', 'writeLast'];
+  ok('the three ask the env for twenty-nine names and no other', NAMES.length === 29 && J([...names].sort()) === J(NAMES.slice().sort()), J([...names].sort()));
+
+  /* The page: three one-line names over one env, the bodies gone. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1, SLOT = '@@SLOT[src:src/app/mock.js]@@';
+  const LINES = ['function startMock(){ MockScreen.start(MOCK_RUN_ENV); }', 'function resumeMock(){ MockScreen.resume(MOCK_RUN_ENV); }', 'function mockSubmit(ranOut){ MockScreen.submit(ranOut,MOCK_RUN_ENV); }'];
+  ok('the page keeps the three names, each one line over the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)), LINES.map(l => count(l)).join(' '));
+  const ENV = (page.match(/const MOCK_RUN_ENV=\{[\s\S]*?\};/) || [''])[0];
+  const LENDS = ['state:()=>S', 'exam:()=>MockExam', 'cfg:()=>_mockCfg', 'arm:v=>{ _mockArm=v; }', 'lost:v=>{ _mockLost=v; }', 'clock:()=>MOCK_CLOCK', 'chapters:()=>CHAPTERS', 'pool:()=>POOL', 'size:()=>mockSize()',
+    'seen:id=>mockSeen(id)', 'arrange:qs=>Confusable.arrange(qs)', 'stopVoice:()=>stopVoice()', 'toast:m=>toast(m)', 'saidNow:()=>mockSaidNow()', 'fresh:()=>mockFresh()', 'persist:()=>mockPersist()', 'render:()=>render()',
+    'top:()=>toTop()', 'resume:()=>resumeMock()', 'stopTicker:()=>mockStopTicker()', 'lookup:id=>mockLookup(id)', 'writeLast:v=>mockWrite(MOCK_LAST_KEY,v)', 'clearBlock:()=>mockWrite(MOCK_KEY,null)',
+    'record:(q,ok,mode,extra)=>recordAnswer(q,ok,mode,extra)', 'byId:()=>QBYID', 'flags:()=>FlagSet', 'studied:()=>logStudyCompletion()', 'save:()=>save()', 'say:t=>mockSay(t)'];
+  const lent = ENV.replace(/^const MOCK_RUN_ENV=\{|\};$/g, '').replace(/\s*\n\s*/g, '');
+  ok('the env lends the twenty-nine names, each the page\'s own, asked when used', count('const MOCK_RUN_ENV={') === 1 && LENDS.every(l => ENV.includes(l)) && lent.length === LENDS.join(',').length, lent.slice(0, 160));
+  const GONE = ['There are no questions to build a block from', 'MockExam.finish(r,now,!!ranOut)', 'mockWrite(MOCK_LAST_KEY,MockExam.serialize(r))', 'FlagSet.addAll(S.flagged', 'Time is up: the block was handed in', '_mockSaid=mockSaidNow()'];
   ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
 }
 

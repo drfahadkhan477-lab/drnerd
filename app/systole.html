@@ -5186,24 +5186,7 @@ function mockClockText(r){ return MockExam.clockText(r); }
 function mockPaceText(r){ return MockExam.paceText(r); }
 function mockCellLabel(c){ return MockExam.cellLabel(c); }
 
-function startMock(){
-  if(S.mock){ resumeMock(); return; }
-  try{ stopVoice(); }catch(_){}
-  const ch=_mockCfg.ch&&CHAPTERS.includes(_mockCfg.ch)?_mockCfg.ch:null;
-  /* docs/ROADMAP.md, S6: the block's chapters taken in turn where it has more than one. */
-  const ids=MockExam.build({pool:POOL,size:mockSize(),chapter:ch,seen:mockSeen,arrange:qs=>Confusable.arrange(qs)});
-  if(!ids.length){ toast('There are no questions to build a block from.'); return; }
-  S.mock=MockExam.start({ids,secPerQ:_mockCfg.sec,chapter:ch,now:Date.now()});
-  S.mockView='q'; _mockSaid=mockSaidNow(); _mockArm=false; _mockLost=false; mockFresh();
-  mockPersist();
-  S.screen='mock'; render(); toTop();
-}
-function resumeMock(){
-  if(!S.mock) return;
-  S.mockView='q'; _mockSaid=mockSaidNow(); _mockArm=false; mockFresh();
-  S.screen='mock'; render(); toTop();
-}
-
+/* Starting, resuming and handing in a block are src/app/mock.js, below its slot (docs/ROADMAP.md, E1). */
 /* ── the clock and what hides while a block is open ── */
 let _mockTimer=null, _mockBeat=0, _mockSaid={five:false,one:false}, _mockApex=null;
 /* What has been said for the clock as it stands. A block taken up again at 2:20 is past the five-minute mark, and
@@ -5216,31 +5199,6 @@ function mockFresh(){ clearAnnounce(); S.zoomed=-1; figCache={id:null,node:null}
    closed are src/app/mock.js, below its slot (docs/ROADMAP.md, E1); the state above stays here, lent as MOCK_CLOCK. */
 
 /* ── working the block: src/app/mock.js, below its slot ── */
-
-/* ── handing in ── */
-function mockSubmit(ranOut){
-  const r=S.mock; if(!r||r.done) return;
-  const now=Date.now();
-  mockStopTicker();
-  MockExam.finish(r,now,!!ranOut);
-  const res=MockExam.grade(r,mockLookup);
-  /* In this order, so a page that closes part-way never counts a block twice: the record of what was handed in
-     first (a block in progress with its start time is then recognised as handed in and dropped), then the counts. */
-  mockWrite(MOCK_LAST_KEY,MockExam.serialize(r));
-  for(const it of res.items){
-    if(it.state==='skipped') continue;
-    recordAnswer(QBYID[it.id],it.state==='correct','exam',{ms:it.ms>0?it.ms:null,cf:null,pick:it.sel});
-  }
-  /* A flag set in a block is a flag from here on: added to the Flagged list, never taken off it. */
-  FlagSet.addAll(S.flagged,res.items.filter(it=>it.flagged).map(it=>it.id));
-  S.mocks=MockExam.pushHistory(S.mocks,MockExam.summary(res,r,now));
-  if(res.answered>0) logStudyCompletion();
-  save();
-  S.mockLast=r; S.mock=null; S.mockView='q';
-  mockWrite(MOCK_KEY,null);
-  S.screen='mockreport'; render(); toTop();
-  if(ranOut) mockSay('Time is up: the block was handed in.');
-}
 
 /* ── the screens ── */
 /* The block's markup, with its summary before handing in, is src/app/mock.js. mockQ(), mockClockText(),
@@ -5278,6 +5236,17 @@ function mockSay(t){ MockScreen.say(document,t,MOCK_CLOCK_ENV); }
 function mockPaintClock(){ MockScreen.paintClock(document,MOCK_CLOCK_ENV); }
 function mockStop(){ MockScreen.stop(MOCK_CLOCK_ENV); }
 MockScreen.installClock(document,window,MOCK_CLOCK_ENV);
+/* Starting a block, taking one up again, and handing one in, over MOCK_RUN_ENV. What the Sessions card is set to, whether its
+   discard is armed, whether a block was lost, and what the clock has said stay the page's, written through env. */
+const MOCK_RUN_ENV={state:()=>S,exam:()=>MockExam,cfg:()=>_mockCfg,arm:v=>{ _mockArm=v; },lost:v=>{ _mockLost=v; },clock:()=>MOCK_CLOCK,
+  chapters:()=>CHAPTERS,pool:()=>POOL,size:()=>mockSize(),seen:id=>mockSeen(id),arrange:qs=>Confusable.arrange(qs),stopVoice:()=>stopVoice(),
+  toast:m=>toast(m),saidNow:()=>mockSaidNow(),fresh:()=>mockFresh(),persist:()=>mockPersist(),render:()=>render(),top:()=>toTop(),
+  resume:()=>resumeMock(),stopTicker:()=>mockStopTicker(),lookup:id=>mockLookup(id),writeLast:v=>mockWrite(MOCK_LAST_KEY,v),
+  clearBlock:()=>mockWrite(MOCK_KEY,null),record:(q,ok,mode,extra)=>recordAnswer(q,ok,mode,extra),byId:()=>QBYID,flags:()=>FlagSet,
+  studied:()=>logStudyCompletion(),save:()=>save(),say:t=>mockSay(t)};
+function startMock(){ MockScreen.start(MOCK_RUN_ENV); }
+function resumeMock(){ MockScreen.resume(MOCK_RUN_ENV); }
+function mockSubmit(ranOut){ MockScreen.submit(ranOut,MOCK_RUN_ENV); }
 /* The report's markup is src/app/mockreport.js, and so is what its buttons do: the way in, and a review of the questions
    worth another look on the quiz screen (docs/ROADMAP.md, E1), over the page's names in MOCKREPORT_ENV. */
 @@SLOT[src:src/app/mockreport.js]@@

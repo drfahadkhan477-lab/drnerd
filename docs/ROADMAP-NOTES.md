@@ -468,7 +468,11 @@ working it: `mockPick()`, `mockFlag()`, `mockGo()`, `mockNext()`, `mockPrev()`, 
 stop it are `MockScreen.mount`, `startTicker`, `stopTicker`, `leave`, `tick`, `say`, `paintClock`, `stop`
 and `installClock`, handed `MOCK_CLOCK_ENV`; they call one another by the page's names, which
 `verify-mockscreen` stands in for, and the clock's four variables stay the page's, lent as
-`MOCK_CLOCK`. Starting, resuming and handing in a block are still the page's.
+`MOCK_CLOCK`. Then starting, resuming and handing in: `startMock()`, `resumeMock()` and
+`mockSubmit()` are `MockScreen.start`, `resume` and `submit`, handed `MOCK_RUN_ENV`; the Sessions
+card's `_mockCfg`, `_mockArm` and `_mockLost` stay the page's. The mock block's wiring is all in
+`src/app/mock.js` now; its state, `mockQ()` and the record's storage are still the page's
+(held by `verify-mock-pure`).
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

@@ -203,7 +203,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = [read('src/core/mockexam.js'), whole('function icon(name, cls){', '\n}'), whole('const ESC={', '\n'), whole('const e=s=>', '\n'), whole('const VOICE_SR=()=>', '\n'), whole('function voiceAvailable(){', '\n'),
-    whole('let _mockLost=false;', '\n'), whole('let _mockCfg={n:40,', '\n'), whole('function mockAvail(){', '\n'), whole('function mockSizes(){', '\n'), whole('function mockSize(){', '\n'), whole('function mockStartText(){', '\n}'),
+    whole('let _mockLost=false;', '\n'), whole('let _mockCfg={n:40,', '\n'), whole('function mockAvail(){', '\n'), whole('function mockSizes(){', '\n'), whole('function mockSize(){', '\n'), whole('function mockStartText(){', '\n'),
     whole('function setMockCfg(k,v){', '\n'), read('src/app/sessions.js'), whole('const SESSIONS_ENV={', '};'), whole('const sessionsKit=()=>', '\n'), whole('function mockCardInner(){', '\n'), whole('function buildSessions(){', '\n')].join('\n');
   const cardEl = { innerHTML: '', contains: () => false };
   const ctx = { CHAPTERS: ['Valves & more', 'Rhythm'], POOL: Array.from({ length: 45 }, (_, k) => ({ id: 'q' + k, ch: k < 30 ? 'Valves & more' : 'Rhythm' })),
