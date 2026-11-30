@@ -27,8 +27,10 @@
  *     fsrsPreview() and the real Calib, FSRS and ReviewQueue;
  *   - answering and moving, moved from the page (docs/ROADMAP.md, E1), over an env that writes down what it is
  *     asked: an answer counted once, a deck finished, a question arrived at; the eighteen names it asks of the env,
- *     and the page's four lines. That the old bodies and these behave alike on every input was replayed when they
- *     moved, outside this suite.
+ *     and the page's four lines;
+ *   - marking the question, moved from the page too, over the real FlagSet: how sure, why missed and the flag, each
+ *     painted in place; the seven names it asks of the env, and the page's four lines. That the old bodies and
+ *     these behave alike on every input was replayed when they moved, outside this suite.
  */
 'use strict';
 const fs = require('fs');
@@ -257,9 +259,11 @@ head('the page hands the module what it has, and keeps what the markup names');
      named.map(n => n + ':' + TABLES.map(t => keyed(t, n)).join('/') + (ENTRY[n] && tableOf('ACTIONS').split(ENTRY[n]).length === 2 ? '' : ' (not as written)')).join(' '));
   const CALLS = ['askApexWhy', 'goHome', 'nextQ', 'prevQ', 'rateReview', 'setConfidence', 'setMissReason', 'toggleFlag'];
   ok('they call eight functions the page declares, once each, and the page listens for taps on the document', CALLS.every(n => count('function ' + n + '(') === 1) && count('Actions.install(document,ACTIONS);') === 1, CALLS.map(n => n + ':' + count('function ' + n + '(')).join(' '));
-  ok('the chips setConfidence() and setMissReason() repaint are found by the classes the module draws', count('document.querySelectorAll(".cf-chip")') === 1 && count('document.querySelectorAll(".miss-chip")') === 1 && all.includes('class="cf-chip') && all.includes('class="miss-chip'));
+  /* Marking the question moved into the module (docs/ROADMAP.md, E1): the look-ups are its own, over the document it is handed. */
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'quiz.js'), 'utf8')), inMod = t => MOD.split(t).length - 1;
+  ok('the chips confidence() and missReason() repaint are found by the classes the module draws', inMod('doc.querySelectorAll(".cf-chip")') === 1 && inMod('doc.querySelectorAll(".miss-chip")') === 1 && count('querySelectorAll(".cf-chip")') === 0 && count('querySelectorAll(".miss-chip")') === 0 && all.includes('class="cf-chip') && all.includes('class="miss-chip'));
   const ids = ['qFlag', 'qFlagBadge'];
-  ok('the ids the page looks up are drawn', ids.every(id => count("getElementById('" + id + "')") + count("'#" + id) > 0 && draw().includes('id="' + id + '"')), ids.map(id => id + ':' + (count("getElementById('" + id + "')") + count("'#" + id))).join(' '));
+  ok('the ids the module looks up are drawn, and the page no longer looks them up', ids.every(id => inMod("doc.getElementById('" + id + "')") === 1 && count("getElementById('" + id + "')") + count("'#" + id) === 0 && draw().includes('id="' + id + '"')), ids.map(id => id + ':' + inMod("doc.getElementById('" + id + "')") + '/' + (count("getElementById('" + id + "')") + count("'#" + id))).join(' '));
 
   /* The page's own line and helpers, RATINGS, hasPeers, fsrsPreview() and fmtInterval(), with the real Calib, FSRS and
      ReviewQueue and this module, the clock held at one moment. */
@@ -393,6 +397,80 @@ head('answering and moving through a quiz (docs/ROADMAP.md, E1)');
   const lent = ENV.replace(/^const QUIZ_ENV=\{|\};$/g, '').replace(/\s*\n\s*/g, '');
   ok('the env lends the eighteen names, each the page\'s own, asked when used', count('const QUIZ_ENV={') === 1 && LENDS.every(l => ENV.includes(l)) && lent.length === LENDS.join(',').length, lent.slice(0, 160));
   const GONE = ['recordAnswer(q,ok,S.mode,{pick:idx})', "S.screen=S.mode==='mockreview'&&S.mockLast?'mockreport':'results'", 'S.qIdx--;restoreQuizState()', 'S.qIdx=i;restoreQuizState()', "feedbackBlip(document.querySelector('.reveal-header'),ok)"];
+  ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
+}
+
+head('marking the question: how sure, why missed and the flag (docs/ROADMAP.md, E1)');
+{
+  /* The module's four over the real FlagSet, an env that writes down what it is asked, and stand-in chips and buttons
+     that say what they were told. Every answer is worked out here. */
+  const W = require('../src/app/quiz.js').QuizScreen;
+  const FS = require('../src/core/flagset.js').FlagSet;
+  const chip = (attr, v) => { const set = new Set(), at = {}; return { dataset: { [attr]: v }, at, set, classList: { toggle: (c, on) => (on ? set.add(c) : set.delete(c)) }, setAttribute: (k, val) => { at[k] = val; } }; };
+  const make = o => {
+    o = o || {}; const log = [];
+    const S = Object.assign({ screen: 'quiz', questions: [{ id: 'q0' }, { id: 'q1' }], qIdx: 0, answers: {}, answered: false, flagged: new Set(['zz']) }, o.S || {});
+    const LOG = o.LOG || [{ q: 'q0', why: null }, { q: 'q1', why: null }, { q: 'q0', why: 'gap' }];
+    const env = { state: () => S, log: () => LOG, saveLog: () => { log.push('saveLog'); if (o.saveThrows) throw new Error('s'); }, flags: () => FS, flagged: () => [...S.flagged].filter(id => id !== 'zz'),
+      save: () => log.push('save'), paintFlag: on => log.push('paintFlag ' + on) };
+    const cf = [0, 1, 2, 3].map(n => chip('cf', String(n))), miss = ['gap', 'misread', 'slip'].map(k => chip('why', k));
+    const writes = [], live = { set textContent(v) { writes.push(v); } };
+    const els = Object.assign({ srLive: live }, o.els || {});
+    const doc = { querySelectorAll: sel => (sel === '.cf-chip' ? cf : sel === '.miss-chip' ? miss : []), getElementById: id => els[id] || null };
+    return { S, LOG, env, log, cf, miss, writes, doc };
+  };
+  const pressed = cs => cs.map(c => (c.set.has('on') ? '1' : '0') + c.at['aria-pressed']).join(' ');
+
+  /* confidence() */
+  let w = make(); W.confidence(w.doc, 2, w.env);
+  ok('confidence(): before answering, the band chosen for this question, and its chip alone marked and pressed', J(w.S.answers[0]) === J({ selected: null, rated: false, cf: 2 }) && pressed(w.cf) === '0false 0false 1true 0false', pressed(w.cf));
+  W.confidence(w.doc, 2, w.env);
+  ok('confidence() of the band already chosen takes it back, and no chip is marked', w.S.answers[0].cf === null && pressed(w.cf) === '0false 0false 0false 0false', pressed(w.cf));
+  w = make({ S: { answers: { 0: { selected: null, rated: false, cf: 1 } } } }); W.confidence(w.doc, 3, w.env);
+  ok('confidence() of another band moves the mark to it', w.S.answers[0].cf === 3 && pressed(w.cf) === '0false 0false 0false 1true', pressed(w.cf));
+  w = make({ S: { answered: true } }); W.confidence(w.doc, 2, w.env);
+  ok('confidence() once answered: nothing chosen, nothing marked', !(0 in w.S.answers) && pressed(w.cf) === '0undefined 0undefined 0undefined 0undefined', pressed(w.cf));
+
+  /* missReason() */
+  w = make(); W.missReason(w.doc, 'misread', w.env);
+  ok('missReason(): the reason set on this question\'s newest answer in the log, the older left, its chip alone marked, the log saved soon',
+     w.LOG[2].why === 'misread' && w.LOG[0].why === null && pressed(w.miss) === '0false 1true 0false' && J(w.log) === J(['saveLog']), J([w.LOG.map(x => x.why), pressed(w.miss)]));
+  w = make(); W.missReason(w.doc, 'gap', w.env);
+  ok('missReason() of the reason already set takes it back', w.LOG[2].why === null && pressed(w.miss) === '0false 0false 0false', pressed(w.miss));
+  w = make({ S: { qIdx: 1 }, LOG: [{ q: 'q0', why: null }] }); const rn = (() => { try { W.missReason(w.doc, 'gap', w.env); return 'ran'; } catch (err) { return 'THREW ' + err.message; } })();
+  ok('missReason() with no answer of this question in the log: nothing set, marked or saved, and nothing thrown', rn === 'ran' && w.LOG[0].why === null && w.log.length === 0 && pressed(w.miss) === '0undefined 0undefined 0undefined', rn + ' ' + J(w.log));
+  w = make({ saveThrows: true }); const r = (() => { try { W.missReason(w.doc, 'slip', w.env); return 'ran'; } catch (err) { return 'THREW'; } })();
+  ok('missReason(): a log that cannot be saved is let go, and the reason stands', r === 'ran' && w.LOG[2].why === 'slip', r);
+
+  /* flag() and paintFlag() */
+  w = make(); W.flag(w.doc, w.env);
+  ok('flag(): the question flagged, saved, painted by the page\'s paintFlag(), and a screen reader told how many are flagged now',
+     w.S.flagged.has('q0') && J(w.log) === J(['save', 'paintFlag true']) && J(w.writes) === J(['', FS.said(true, 1)]), J([w.log, w.writes]));
+  w = make({ S: { flagged: new Set(['q0', 'zz']) } }); W.flag(w.doc, w.env);
+  ok('flag() of a flagged question unflags it, and says so', !w.S.flagged.has('q0') && J(w.log) === J(['save', 'paintFlag false']) && w.writes[1] === FS.said(false, 0), J(w.writes));
+  w = make({ S: { screen: 'study' } }); W.flag(w.doc, w.env);
+  ok('flag() off the quiz: nothing', w.log.length === 0 && !w.S.flagged.has('q0'), J(w.log));
+  const btn = chip('x', ''), badge = { hidden: null };
+  w = make({ els: { qFlag: btn, qFlagBadge: badge } }); W.paintFlag(w.doc, true, w.env); const onState = [btn.set.has('on'), btn.at['aria-pressed'], badge.hidden];
+  W.paintFlag(w.doc, false, w.env);
+  ok('paintFlag(): the button pressed and the badge shown, then neither', J(onState) === J([true, 'true', false]) && J([btn.set.has('on'), btn.at['aria-pressed'], badge.hidden]) === J([false, 'false', true]), J(onState));
+  w = make(); const rp = (() => { try { W.paintFlag(w.doc, true, w.env); return 'ran'; } catch (err) { return 'THREW'; } })();
+  ok('paintFlag() with neither on screen: nothing, and nothing thrown', rp === 'ran', rp);
+
+  /* What the four ask of the env. */
+  const names = new Set(), spyOf = x => new Proxy(x.env, { get: (t, k) => { names.add(String(k)); return t[k]; } });
+  const a = make(); W.confidence(a.doc, 1, spyOf(a)); W.missReason(a.doc, 'gap', spyOf(a)); W.flag(a.doc, spyOf(a)); W.paintFlag(a.doc, true, spyOf(a));
+  ok('the four ask the env for seven names and no other', J([...names].sort()) === J(['flagged', 'flags', 'log', 'paintFlag', 'save', 'saveLog', 'state']), J([...names].sort()));
+
+  /* The page: four one-line names over one env, the bodies gone. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1, SLOT = '@@SLOT[src:src/app/quiz.js]@@';
+  const LINES = ['function setConfidence(n){ QuizScreen.confidence(document,n,QUIZ_MARK_ENV); }', 'function setMissReason(k){ QuizScreen.missReason(document,k,QUIZ_MARK_ENV); }',
+    'function toggleFlag(){ QuizScreen.flag(document,QUIZ_MARK_ENV); }', 'function paintFlag(on){ QuizScreen.paintFlag(document,on,QUIZ_MARK_ENV); }'];
+  ok('the page keeps the four names, each one line over the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)), LINES.map(l => count(l)).join(' '));
+  const ENV = 'const QUIZ_MARK_ENV={state:()=>S,log:()=>LOG,saveLog:()=>saveLogSoon(),flags:()=>FlagSet,flagged:()=>flaggedQs(),save:()=>save(),\n  paintFlag:on=>paintFlag(on)};';
+  ok('the env lends those seven, each the page\'s own, asked when used', count(ENV) === 1 && count('const QUIZ_MARK_ENV=') === 1, count(ENV) + ' env line(s)');
+  const GONE = ['a.cf = (a.cf===n) ? null : n;', 'LOG[hit].why = (LOG[hit].why===k) ? null : k;', 'const on=FlagSet.toggle(S.flagged,q.id);', "g.hidden=!on;"];
   ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
 }
 

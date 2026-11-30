@@ -461,29 +461,7 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('pagehide',()=>{ flushLog(); flushInk(); });
 /* grade is null for an ordinary practice answer, 0-5 for a real self-rating. */
 @@SLOT[src:src/core/calib.js]@@
-function setConfidence(n){
-  if(S.answered) return;
-  const a=S.answers[S.qIdx]||(S.answers[S.qIdx]={selected:null,rated:false,cf:null});
-  a.cf = (a.cf===n) ? null : n;
-  document.querySelectorAll(".cf-chip").forEach(function(el){
-    const on = String(a.cf)===el.dataset.cf;
-    el.classList.toggle("on", on);
-    el.setAttribute("aria-pressed", on?"true":"false");
-  });
-}
-function setMissReason(k){
-  const q=S.questions[S.qIdx]; if(!q) return;
-  let hit=-1;
-  for(let i=LOG.length-1;i>=0;i--){ if(LOG[i].q===q.id){ hit=i; break; } }
-  if(hit<0) return;
-  LOG[hit].why = (LOG[hit].why===k) ? null : k;
-  document.querySelectorAll(".miss-chip").forEach(function(el){
-    const on = LOG[hit].why===el.dataset.why;
-    el.classList.toggle("on", on);
-    el.setAttribute("aria-pressed", on?"true":"false");
-  });
-  try{ saveLogSoon(); }catch(_){}
-}
+/* setConfidence() and setMissReason(), which mark a chip of those rows in place, are src/app/quiz.js's, below its slot. */
 function logReview(q,grade,ok,mode,extra){
   try{
     const c=S.srs[q.id];
@@ -4775,22 +4753,9 @@ function sessionBrainKey(ev){
 }
 /* ── Flag: mark the question on screen to come back to (src/core/flagset.js). Painted in place, not by render():
    a redraw replays the card's entrance, closes a sticky note being typed into and drops the keyboard's place.
-   The count is what the bank still has, which is also what the Flagged card and deck count. ── */
+   The count is what the bank still has, which is also what the Flagged card and deck count. toggleFlag() and
+   paintFlag() are src/app/quiz.js's, below its slot; flaggedQs() stays here, which Study and the deck read too. ── */
 const flaggedQs=()=>FlagSet.deck(S.flagged,QBYID);
-function toggleFlag(){
-  const q=S.screen==='quiz'?S.questions[S.qIdx]:null; if(!q) return;
-  const on=FlagSet.toggle(S.flagged,q.id);
-  save();
-  paintFlag(on);
-  const live=document.getElementById('srLive');
-  if(live){ live.textContent=''; live.textContent=FlagSet.said(on,flaggedQs().length); }
-}
-function paintFlag(on){
-  const b=document.getElementById('qFlag');
-  if(b){ b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); }
-  const g=document.getElementById('qFlagBadge');
-  if(g) g.hidden=!on;
-}
 /* Every flag at once, on the Study card. Two taps, not a dialog (as discarding a block is): the first arms the button
    for five seconds, the second (not within a moment of the first) clears. Notes, marks and answers are not touched.
    The handler, clearFlags(), is src/app/study.js's; its state and the dwell stay here. */
@@ -6562,6 +6527,14 @@ function selectOpt(idx){ QuizScreen.select(document,idx,QUIZ_ENV); }
 function nextQ(){ QuizScreen.next(QUIZ_ENV); }
 function prevQ(){ QuizScreen.prev(QUIZ_ENV); }
 function goToQ(i){ QuizScreen.goTo(i,QUIZ_ENV); }
+/* Marking the question on screen is src/app/quiz.js too: how sure, why missed, and the flag, each painted in place
+   rather than by render(), over QUIZ_MARK_ENV. paintFlag() is also called when another window changes the flags. */
+const QUIZ_MARK_ENV={state:()=>S,log:()=>LOG,saveLog:()=>saveLogSoon(),flags:()=>FlagSet,flagged:()=>flaggedQs(),save:()=>save(),
+  paintFlag:on=>paintFlag(on)};
+function setConfidence(n){ QuizScreen.confidence(document,n,QUIZ_MARK_ENV); }
+function setMissReason(k){ QuizScreen.missReason(document,k,QUIZ_MARK_ENV); }
+function toggleFlag(){ QuizScreen.flag(document,QUIZ_MARK_ENV); }
+function paintFlag(on){ QuizScreen.paintFlag(document,on,QUIZ_MARK_ENV); }
 
 /* The results screen is src/app/results.js. This hands it the page's state, the bank's chapters and their
    accents, and the four helpers its markup uses; the handlers its buttons name stay here. */

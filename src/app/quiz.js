@@ -66,6 +66,21 @@
    resume's; announce(), blip() and haptic() its announceResult(), feedbackBlip() and hapticAnswer(); restore(), quiet()
    and mark() its restoreQuizState(), clearAnnounce() and markShown(); studied() logStudyCompletion(); summarise()
    summariseSession(); save(), render(), top() and focus(sel) the page's.
+
+   MARKING THE QUESTION (docs/ROADMAP.md, E1). How sure, why missed and the flag came here too, as the page wrote them;
+   the page keeps setConfidence(), setMissReason(), toggleFlag() and paintFlag() as one line each, over QUIZ_MARK_ENV.
+   Each paints its own controls in place rather than drawing the screen again: a redraw replays the card's entrance,
+   closes a sticky note being typed into and drops the keyboard's place.
+     confidence(doc, n, env)   before answering, band n chosen for this question, or taken back if it was the one
+                               chosen; the chips (.cf-chip) marked and pressed to match
+     missReason(doc, k, env)   reason k set on this question's newest answer in the log, or taken back; the chips
+                               (.miss-chip) marked to match, and the log saved soon (a failure there is let go). With no
+                               answer of this question in the log, nothing
+     flag(doc, env)            on the quiz, the question flagged or not, saved, painted (by the page's paintFlag()), and
+                               a screen reader told how many are flagged now
+     paintFlag(doc, on, env)   the flag button (#qFlag) pressed or not, and the badge (#qFlagBadge) shown or hidden
+   env.log() is the page's LOG; saveLog() its saveLogSoon(); flags() FlagSet; flagged() flaggedQs(); paintFlag(on) the
+   page's paintFlag(), by name; state() and save() as above.
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -284,5 +299,49 @@ function goTo(i,env){
   S.qIdx=i;arrive(env);
 }
 
-root.QuizScreen = { screenHtml, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figuresHtml, select, next, prev, goTo };
+/* Marking the question, as the page wrote it. */
+function confidence(doc,n,env){
+  const S=env.state();
+  if(S.answered) return;
+  const a=S.answers[S.qIdx]||(S.answers[S.qIdx]={selected:null,rated:false,cf:null});
+  a.cf = (a.cf===n) ? null : n;
+  doc.querySelectorAll(".cf-chip").forEach(function(el){
+    const on = String(a.cf)===el.dataset.cf;
+    el.classList.toggle("on", on);
+    el.setAttribute("aria-pressed", on?"true":"false");
+  });
+}
+function missReason(doc,k,env){
+  const S=env.state(), LOG=env.log();
+  const q=S.questions[S.qIdx]; if(!q) return;
+  let hit=-1;
+  for(let i=LOG.length-1;i>=0;i--){ if(LOG[i].q===q.id){ hit=i; break; } }
+  if(hit<0) return;
+  LOG[hit].why = (LOG[hit].why===k) ? null : k;
+  doc.querySelectorAll(".miss-chip").forEach(function(el){
+    const on = LOG[hit].why===el.dataset.why;
+    el.classList.toggle("on", on);
+    el.setAttribute("aria-pressed", on?"true":"false");
+  });
+  try{ env.saveLog(); }catch(_){}
+}
+function flag(doc,env){
+  const S=env.state();
+  const q=S.screen==='quiz'?S.questions[S.qIdx]:null; if(!q) return;
+  const FlagSet=env.flags();
+  const on=FlagSet.toggle(S.flagged,q.id);
+  env.save();
+  env.paintFlag(on);
+  const live=doc.getElementById('srLive');
+  if(live){ live.textContent=''; live.textContent=FlagSet.said(on,env.flagged().length); }
+}
+function paintFlag(doc,on,env){
+  const b=doc.getElementById('qFlag');
+  if(b){ b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); }
+  const g=doc.getElementById('qFlagBadge');
+  if(g) g.hidden=!on;
+}
+
+root.QuizScreen = { screenHtml, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figuresHtml, select, next, prev, goTo,
+  confidence, missReason, flag, paintFlag };
 })(typeof window !== 'undefined' ? window : this);
