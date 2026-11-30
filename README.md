@@ -121,7 +121,7 @@ the features changed.
 - **[docs/BUILD-PLAN.html](docs/BUILD-PLAN.html)** — what was built, measured, and why
 - **[docs/IPAD.md](docs/IPAD.md)** — getting it onto an iPad, in Safari, without a third-party app
 - **[docs/REFERENCE-GUIDE.md](docs/REFERENCE-GUIDE.md)** — writing reference notes for Apex, with [three worked examples](docs/reference-examples/)
-- **[Systole roadmap](docs/ROADMAP.md)** — interactive work lanes, project progress and live pull request overlap
+- **[Open the interactive Systole roadmap](https://systole-roadmap.drfahadkhan477.workers.dev/)** — work lanes, project progress and live pull request overlap ([roadmap notes](docs/ROADMAP.md))
 
 Lives in `src/`, `scripts/`, `tests/`, `assets/`, `docs/`.
 
