@@ -111,7 +111,7 @@
 .echo-flow-branches p{padding:12px;background:var(--ground);border-radius:8px;margin:6px 0}
 .echo-flow-branches b{display:block;color:var(--teal-ink)}
 @media(max-width:600px){.echo-image-grid,.echo-flow-branches{grid-template-columns:1fr}.echo-visual-card{padding:16px}}
-.ns-screen{padding:0 max(20px,var(--sal)) 40px max(20px,var(--sar));max-width:var(--measure);margin:0 auto}
+.ns-screen{padding:20px 0 40px;max-width:var(--measure);margin:0 auto}
 .ns-bar{padding:14px 0 10px}
 .ns-q{font:inherit;font-size:1.05em;width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;
   background:var(--card);color:var(--text);border:1px solid var(--border)}

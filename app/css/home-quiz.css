@@ -173,8 +173,8 @@ html [data-home="focus"] .story-rail{display:none}
 .btn{flex:1;padding:15px;border:none;border-radius:var(--r2);font-size:13px;font-weight:700;
   cursor:pointer;transition:all .18s var(--ease);letter-spacing:-.01em;font-family:var(--font-sans);
   display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
-.btn-next{background:var(--navy);color:white}
-@media (hover:hover){.btn-next:hover{background:var(--navy2);box-shadow:0 6px 20px rgba(15,30,61,.3)}}
+.btn-next{background:var(--primary);color:var(--on-primary)}
+@media (hover:hover){.btn-next:hover{background:var(--primary-2);box-shadow:0 6px 20px rgba(3,105,161,.3)}}
 .btn-next:active{transform:scale(.98)}
 .btn-home{background:var(--card);border:1.5px solid var(--border);color:var(--muted);
   font-size:13px;flex:0;min-width:52px;padding:15px 14px}

@@ -81,7 +81,7 @@ head('the library');
   ok('the form is shown, with its three fields', formTag(html) === '<div class="ref-new">' && times(html, '<input id="refT"') === 1 && times(html, '<input id="refG"') === 1 && times(html, '<textarea id="refB"') === 1);
   ok('its buttons: Add note, Import, Export, Back, each by its action', J(actionsOf(g1(html, /<div class="ref-btns">([\s\S]*?)<\/div>/) || '')) === J(['refSave', 'refImportText', 'refExport', 'goHome']) && html.includes('data-action="refSave">Add note</button>'), J(actionsOf(g1(html, /<div class="ref-btns">([\s\S]*?)<\/div>/) || '')));
   ok('no way back to the library from the library', !html.includes('Show all notes') && !html.includes('Source note'));
-  ok('it is named, with its icon', html.includes('<div class="hero-badge">[icon folder icon-sm] Your reference library</div>') && html.includes('>Reference Notes</div>'));
+  ok('it is named, with its icon', html.includes('<span class="page-eyebrow">[icon folder icon-sm] Reference library</span>') && html.includes('<h1 class="page-title">Reference notes</h1>'));
 }
 
 head('one note on its own');

@@ -734,8 +734,10 @@ const RESTORE = `(text) => new Promise((resolve, reject) => {
     ok('and a word searched for is marked in a stem that holds an ampersand where it is written, not in the ampersand\'s entity', same(ys.marks, ['amp']) && ys.stem === raw.s, JSON.stringify(ys));
     await fresh();
     await page.evaluate(() => goAnnotations()); await reached('annotations'); await settle();
-    const empty = await page.evaluate(() => ({ rows: document.querySelectorAll('#annoList .anno-row').length, text: document.getElementById('annoList').textContent.trim(), count: document.getElementById('annoCount').textContent, dis: document.getElementById('annoPractise').disabled }));
-    ok('with nothing written anywhere the screen says so, and how to begin, and Practise is switched off', empty.rows === 0 && /Nothing is written on any question yet/.test(empty.text) && /sticky note/.test(empty.text) && empty.dis === true && /Nothing is written/.test(empty.count), JSON.stringify(empty));
+    const empty = await page.evaluate(() => ({ rows: document.querySelectorAll('#annoList .anno-row').length, text: document.getElementById('annoList').textContent.trim(), count: document.getElementById('annoCount').textContent, countShown: !document.getElementById('annoCount').hidden, practise: !!document.getElementById('annoPractise') }));
+    /* Said once: the count line, which would say it again, is hidden, and there is no Practise to offer none (the owner's
+       review of November 2026). */
+    ok('with nothing written anywhere the screen says so, and how to begin, once, and offers no Practise', empty.rows === 0 && /Nothing is written on any question yet/.test(empty.text) && /sticky note/.test(empty.text) && empty.practise === false && empty.countShown === false && /Nothing is written/.test(empty.count), JSON.stringify(empty));
     const aside = await page.evaluate(() => !document.querySelector('.anno-wrap .sb-back').getClientRects().length);
     await page.click('#gnav .gnav-it[data-go="chapters"]');
     ok('the way back goes to the Study screen: the capsule\'s Chapters, the screen\'s own Back set aside while it is up', aside && await reached('study'));

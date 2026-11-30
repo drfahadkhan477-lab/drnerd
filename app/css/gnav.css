@@ -217,3 +217,41 @@ body.on-home #navbar .icon-btn{--icon-acc:var(--teal-ink);--icon-knob:var(--card
 #generalSettings .set-ico .icon{width:19px;height:19px}
 #generalSettings .set-lede{margin:6px 0 4px;font-size:13px;line-height:1.45}
 #generalSettings select{border-radius:12px}
+
+/* ═══ THE FLOATING ISLAND ═══
+   The owner's choice of November 2026 (design B of two): the top bar is one frosted, rounded island floating just under the
+   top edge, the same on Home and on every inner screen, in place of a navy bar inside and a paper one on Home. It holds the
+   brand with the bank under it, the sections (the capsule, whose current section is filled in --primary) and the three
+   actions. #navbar keeps its place and height (--navh), so nothing under it moves; it no longer paints, and lets taps
+   through around the island. Written last, with the selectors the bar's earlier rules used, so it wins by order.
+   The island is 92% card: at 80% a bright answer scrolled under it in a dark theme took the bank's muted line under 4.5:1
+   in WebKit (verify-contrast). */
+#navbar,body.on-home #navbar,html[data-palette="contrast"] #navbar{background:transparent;border:0;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
+.nav,body.on-home .nav{pointer-events:auto;color:var(--text);box-sizing:border-box;
+  height:max(0px,calc(var(--navh) - 10px));margin:8px auto 2px;width:calc(100% - 2 * max(12px,var(--sal)));
+  max-width:var(--measure);padding:0 8px 0 12px;border-radius:20px;border:1px solid var(--border2);
+  background:var(--card);background:color-mix(in srgb,var(--card) 92%,transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  box-shadow:0 12px 32px -14px rgba(15,30,61,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+@supports not (color:color-mix(in srgb,red,blue)){.nav,body.on-home .nav{background:var(--card)}}
+/* The Contrast palette draws no glass: a solid island with a full-strength edge. */
+html[data-palette="contrast"] .nav{background:var(--card);border-color:var(--border);box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+.nav-title,body.on-home .nav-title{color:var(--text)}
+.nav-sub,body.on-home .nav-sub{color:var(--muted)}
+/* The actions are quiet glyphs in the island, as on Home; Home's search field keeps its own look (home.css). The border is
+   kept, transparent: each button's press area is grown from its padding box (refinements.css), and with the border gone the
+   two areas of neighbours crossed, so a press near one landed on the next (verify-taps). */
+#navbar .nav-right .icon-btn:not(.atlas-search),body:not(.on-home) #navbar .nav-right .icon-btn:not(.atlas-search){
+  --icon-acc:var(--teal-ink);--icon-knob:var(--card);width:36px;height:36px;border:1px solid transparent;border-radius:12px;background:transparent;
+  box-shadow:none;color:var(--text)}
+@media(hover:hover){#navbar .nav-right .icon-btn:not(.atlas-search):hover{background:rgba(127,127,127,.14)}}
+/* The capsule sits flat in the island; the current section is filled in the primary blue. */
+.gnav{background:transparent;border:0;box-shadow:none;margin:0 8px}
+.gnav-ind{background:var(--primary);box-shadow:0 6px 16px -8px rgba(3,105,161,.8)}
+html:not([data-palette="contrast"]) .gnav-it[aria-current="page"]{color:var(--on-primary)}
+/* The session's score sits on the island's card, as on Home: its colours are the inks that read on the page, not the
+   bright ones the navy bar needed, and its pill is the card's own. */
+#navbar{--nav-session-idle:var(--teal-ink);--nav-session-good:var(--green-ink);--nav-session-mid:var(--amber-ink);--nav-session-low:var(--red-ink)}
+.score-pill,body:not(.on-home) .score-pill{background:var(--card);border:1px solid var(--border2)}

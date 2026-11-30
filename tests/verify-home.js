@@ -207,8 +207,10 @@ onDeath(() => ({ section, checks: passed + failed, errors,
   const home = await page.evaluate(() => {
     const read = () => {
       const bar = document.getElementById('navbar').getBoundingClientRect();
-      const nav = document.querySelector('.nav').getBoundingClientRect();
-      return { barH: bar.height, navTop: nav.top };
+      const navEl = document.querySelector('.nav'), nav = navEl.getBoundingClientRect();
+      /* Where the bar's contents would begin without the island's own float below the top edge (gnav.css, the floating
+         island): that float is design, not a strip kept for a status bar, which is what this measures. */
+      return { barH: bar.height, navTop: nav.top - parseFloat(getComputedStyle(navEl).marginTop) };
     };
     const inBrowser = read();
     document.documentElement.classList.add('installed');

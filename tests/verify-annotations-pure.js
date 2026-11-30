@@ -70,7 +70,7 @@ const rowsOf = html => html.split('<button class="hit anno-row"').slice(1).map(s
 });
 const one = (p, r) => rowsOf(run(() => A.rowHtml(p, r)))[0] || {};
 const tagOf = (html, id) => (html.match(new RegExp('<[^>]*\\bid="' + id + '"[^>]*>')) || [''])[0];
-const countIn = html => g(html, /id="annoCount" role="status">([^<]*)<\/div>/);
+const countIn = html => g(html, /id="annoCount" role="status"(?: hidden)?>([^<]*)<\/div>/);
 const buttonIn = html => g(html, /<button[^>]*\bid="annoPractise"[^>]*>([\s\S]*?)<\/button>/);
 const listIn = html => g(html, /<div class="hits" id="annoList">([\s\S]*)<\/div>\s*<\/div>\s*$/);
 const times = (html, text) => html.split(text).length - 1;
@@ -304,8 +304,10 @@ head('the page hands the module what it has, and keeps what the markup names');
   const draw = () => String(ask('buildAnnotations()'));
 
   const empty = draw();
-  ok('with nothing written, the page\'s own lines draw the empty screen: the count and the list both say so, and Practise is disabled',
-     loaded === 'loaded' && countIn(empty) === NOTHING && String(listIn(empty)).includes(NOTHING) && rowsOf(empty).length === 0 && / disabled>$/.test(tagOf(empty, 'annoPractise')), String(loaded).slice(0, 90) + ' · ' + countIn(empty));
+  /* The empty state says it once: the list says nothing is written; the count line, which would say it again, is hidden, and
+     there is no Practise button to offer none (the owner's review of November 2026). */
+  ok('with nothing written, the page\'s own lines draw the empty screen: the list says so, the count line is hidden, and there is no Practise',
+     loaded === 'loaded' && countIn(empty) === NOTHING && / hidden>$/.test(tagOf(empty, 'annoCount')) && String(listIn(empty)).includes(NOTHING) && rowsOf(empty).length === 0 && tagOf(empty, 'annoPractise') === '', String(loaded).slice(0, 90) + ' · ' + countIn(empty));
 
   /* n9 is a later note than n1, and c3 has ink and no note: FlagSet puts the newest note first. */
   ctx.NOTES = { a1: [{ id: 'n1', text: 'Kussmaul <b>sign</b> & pulsus' }], b2: [{ id: 'n9', text: 'remember sotalol' }] };

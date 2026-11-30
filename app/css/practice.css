@@ -22,6 +22,11 @@
 .plab button:focus-visible,.plab select:focus-visible{outline:3px solid var(--plab-accent);outline-offset:2px}
 
 .plab-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:6px 0 14px}
+/* The Lab's own copy of Systole's shared page heading (home.css .page-head): its classes stay plab- (see the top of src/lab/ui.js). */
+.plab-pagehead{margin:6px 2px 2px}
+.plab-eyebrow{display:inline-flex;font-size:var(--t-tiny);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-ink)}
+.plab h1.plab-title-h{margin:6px 0 4px;font-family:'DM Serif Display',Georgia,serif;font-size:clamp(26px,3vw,34px);font-weight:400;line-height:1.15;letter-spacing:-.02em;color:var(--plab-ink)}
+.plab-sub{margin:0;font-size:var(--t-meta);line-height:1.5;color:var(--plab-muted);max-width:60ch}
 .plab-topbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;min-height:44px}
 /* A drill's title is its screen's level-one heading (the Lab's home has its own), sized as the bar's text. */
 .plab-topbar .plab-title{font-weight:600;flex:1;font-size:inherit;line-height:inherit;letter-spacing:normal;margin:0}

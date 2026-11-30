@@ -122,7 +122,7 @@ head('what is there with nothing kept, and what is there either way');
   for (const [name, html] of [['with nothing kept', empty], ['with something kept', some]]) {
     const b = buttonsOf(html).filter(x => x[0] !== 'memForget');
     ok(`${name}: the screen is named, and "Forget everything" and "Back" are there`,
-       html.includes('<div class="hero-badge">[icon book icon-sm] What Apex remembers</div>') && html.includes('<div class="hero-title" style="font-size:28px">Memory</div>')
+       html.includes('<span class="page-eyebrow">[icon book icon-sm] What Apex remembers</span>') && html.includes('<h1 class="page-title">Memory</h1>')
        && J(b) === J([['memForgetAll', 'Forget everything'], ['goHome', '[icon arrow-left icon-sm] Back']]), J(b));
   }
   ok('and how to add a memory is said', empty.includes('<div class="ref-hint">To add one, just tell Apex') && some.includes('<div class="ref-hint">To add one, just tell Apex'));

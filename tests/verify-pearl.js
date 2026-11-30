@@ -485,7 +485,8 @@ let section = '';
   }
   const sourceTitle=await page.evaluate(()=>pearlCurrent.title);
   await page.locator('.pearl-open').click();
-  await settled(page,()=>S.screen==='refs'&&!!document.querySelector('.hero-title'),{label:'reference screen'});
+  // Home's Labs and Brain pages carry a .page-title too, so the wait names the notes screen's own heading.
+  await settled(page,()=>S.screen==='refs'&&[...document.querySelectorAll('#app .page-title')].some(h=>h.textContent==='Reference notes'),{label:'reference screen'});
   const opened=await page.evaluate(()=>({count:document.querySelectorAll('.ref-card').length,title:document.querySelector('.ref-title')?.textContent}));
   ok('open note displays the selected source rather than the entire shelf',opened.count === 1 && opened.title === sourceTitle);
   await page.evaluate(()=>goHome());

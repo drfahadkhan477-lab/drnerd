@@ -175,7 +175,7 @@ head('topic runs, missed, flagged and annotated: only when there is something');
   ok('annotated: FlagSet is asked of the notes, the ink and the bank; how many, opening them', an.includes('3 questions you wrote on') && one.includes('1 question you wrote on') && an.startsWith('feed-card anno-card" id="annoCard" type="button" data-action="goAnnotations">') && asked.length === 1 && asked[0].length === 3 && !draw().includes('anno-card'));
   const all = card(draw(), 'all-card');
   ok('shuffle the whole bank, by startAll, saying how many', all.startsWith('feed-card all-card" data-action="startAll">') && all.includes('Shuffle all 5'));
-  ok('the head goes home, and says how many questions and chapters', draw().includes('<button class="study-back" data-action="goHome">[icon arrow-left icon-sm] Home</button>') && draw().includes('<p>5 questions across 2 chapters'));
+  ok('the head goes home, and says how many questions and chapters', draw().includes('<button class="study-back" data-action="goHome">[icon arrow-left icon-sm] Home</button>') && draw().includes('<h1 class="page-title">Chapters</h1>') && draw().includes('<p class="page-sub">5 questions across 2 chapters'));
   const order = ['review-card', 'plan-card', 'run-card', 'miss-card', 'flag-card', 'anno-card', 'all-card'].map(c => draw({ _runsShown: runs, flaggedQs: () => [1], FlagSet: { annotated: () => [1], phrase: String } }, { missed: new Set(['a']) }).indexOf('feed-card ' + c));
   ok('the cards come in one order', order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])), J(order));
 }

@@ -62,13 +62,9 @@ function screenHtml(all, kit){
       </div>`).join('');
   }).join('');
   return `<div class="home-wrap anim-fade">
-    <div class="hero" style="padding:26px 22px">
-      <div class="hero-badge">${icon('book','icon-sm')} What Apex remembers</div>
-      <div class="hero-title" style="font-size:28px">Memory</div>
-      <div class="hero-sub">Everything Apex has kept about you, across every session. It writes
-        these as it teaches, without interrupting — so this is where you check them. Delete
-        anything that is wrong or out of date; it takes effect immediately.</div>
-    </div>
+    <header class="page-head"><span class="page-eyebrow">${icon('book','icon-sm')} What Apex remembers</span>
+      <h1 class="page-title">Memory</h1>
+      <p class="page-sub">What Apex has kept about you as it teaches. Delete anything wrong or out of date; it takes effect at once.</p></header>
     <div class="ref-new">
       <div class="ref-btns">
         <button class="btn" style="background:var(--card);border:1.5px solid var(--border);color:var(--muted)"
