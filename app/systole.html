@@ -4457,11 +4457,6 @@ function restoreDeck(qs,key){ return Resume.restore(key&&S.resume[key],qs); }
 function planNow(minutes){
   return StudyPlan.plan({minutes,pool:POOL,srs:S.srs,chStats:S.chStats,missed:S.missed,examDate:S.examDate});
 }
-function startPlan(minutes){
-  const qs=planNow(minutes).items.map(it=>QBYID[it.id]).filter(q=>q&&!q.bad);
-  if(!qs.length){toast('Nothing to plan: there are no questions to draw from.');return;}
-  startQuiz(null,'due',qs);
-}
 /* ── Topic runs — src/core/topicrun.js groups questions that are about the same thing (shared distinctive
    words, within one chapter) into runs of three to five, starting from what you missed, then what is due.
    Asked back to back in the order it gives, as a review session: ratings move the schedule as usual. ── */
@@ -4475,12 +4470,6 @@ function topicRunsNow(){
     catch(_){ _runs=[]; }   // a card that cannot be worked out is no card, not a broken screen
   }
   return _runs;
-}
-function startRun(i){
-  const r=_runsShown[i]; if(!r) return;
-  const qs=r.ids.map(id=>QBYID[id]).filter(q=>q&&!q.bad);
-  if(qs.length<2){toast('That run is no longer available.');return;}
-  startQuiz(null,'due',qs);
 }
 /* ── Voice session — src/core/voicemode.js decides what to say and how to read what was said; the browser's
    speechSynthesis speaks and SpeechRecognition listens. It drives the ordinary quiz screen (startQuiz in review
@@ -4599,12 +4588,6 @@ async function runVoice(v,event){
 /* ── Exam date — one date the owner sets on the Study screen, kept with the rest of the progress. StudyPlan.readiness
    turns it into the countdown and the pace needed. A value that is not a real calendar day is refused, not stored. ── */
 function validExamDate(v){ return ProgressData.examDay(v); }
-function setExamDate(v){
-  if(v===''||v==null) S.examDate=null;
-  else if(validExamDate(v)) S.examDate=v;
-  else return;
-  save(); render();
-}
 function examDaysLeft(){ return S.examDate?FSRS.daysBetween(todayISO(),S.examDate):null; }
 /* Questions answered a day, over the last seven days (today included): src/core/progressstats.js. */
 function recentPerDay(){ return ProgressStats.recent(S.daily,todayISO()); }
@@ -4850,26 +4833,10 @@ function paintFlag(on){
   if(g) g.hidden=!on;
 }
 /* Every flag at once, on the Study card. Two taps, not a dialog (as discarding a block is): the first arms the button
-   for five seconds, the second (not within a moment of the first) clears. Notes, marks and answers are not touched. */
+   for five seconds, the second (not within a moment of the first) clears. Notes, marks and answers are not touched.
+   The handler, clearFlags(), is src/app/study.js's; its state and the dwell stay here. */
 let _flagArm=false, _flagArmAt=0;
 const FLAG_DWELL_MS=400;      // a second tap sooner than this is the first one's echo, not a decision
-function clearFlags(){
-  if(!flaggedQs().length) return;
-  if(!_flagArm){
-    _flagArm=true; _flagArmAt=Date.now();
-    setTimeout(()=>{
-      if(!_flagArm) return;
-      _flagArm=false;
-      if(S.screen==='study'){ const had=!!document.activeElement&&document.activeElement.id==='flagClear'; render(); if(had) focusEl('#flagClear'); }
-    },5000);
-    if(S.screen==='study'){ render(); focusEl('#flagClear'); }
-    return;
-  }
-  if(Date.now()-_flagArmAt<FLAG_DWELL_MS) return;
-  /* The flags the Flagged card counts, and no others: one on a question the bank has lost or quarantined is kept, as flagset.js says. */
-  _flagArm=false; for(const q of flaggedQs()) S.flagged.delete(q.id); save(); render();
-  const live=document.getElementById('srLive'); if(live){ live.textContent=''; live.textContent='All flags cleared.'; }
-}
 /* ── Your annotations: every question with a sticky note or a pencil mark, found by what the note says.
    The rows are made once, as the screen is drawn (nothing on it can change a note); typing filters them and
    repaints the list only, so the keyboard stays in the box. ── */
@@ -6591,13 +6558,18 @@ function buildStudy(){
   return StudyScreen.screenHtml(S,CHAPTERS,CH_COLORS,{CH_SHORT,CH_ICONS,POOL,TOTAL_Q,NOTES,INK,QBYID,_flagArm,_runsShown,
     dueQuestions,startedCount,masteryFor,planNow,recentPerDay,examDaysLeft,flaggedQs,todayISO,StudyPlan,FlagSet,FSRS,chIcon,chInk,e,icon});
 }
-/* Scrolled to the top on the way in: arriving at a long page halfway down it
-   is the classic single-page-app failure, and the doors are at the bottom of
-   the home screen, which is exactly where the scroll would be left. */
-function goStudy(){
-  if(observeReviewQueue(todayISO())?.created) save();
-  S.screen='study'; render(); toTop();
-}
+/* What the Study screen's buttons do is src/app/study.js too (docs/ROADMAP.md, E1): the way in, a plan, a topic run, the
+   exam date, and clearing every flag in two taps. The runs shown, the flags' arming and the dwell stay here, lent through
+   STUDY_STATE, as suites read and write them by these names. */
+const STUDY_STATE={get runs(){ return _runsShown; },get arm(){ return _flagArm; },set arm(v){ _flagArm=v; },get armAt(){ return _flagArmAt; },set armAt(v){ _flagArmAt=v; }};
+const STUDY_ENV={state:()=>S,study:()=>STUDY_STATE,dwell:()=>FLAG_DWELL_MS,flagged:()=>flaggedQs(),plan:m=>planNow(m),byId:()=>QBYID,
+  quiz:(ch,mode,deck)=>startQuiz(ch,mode,deck),validDate:v=>validExamDate(v),observe:d=>observeReviewQueue(d),today:()=>todayISO(),
+  save:()=>save(),render:()=>render(),top:()=>toTop(),focus:sel=>focusEl(sel),toast:m=>toast(m)};
+function goStudy(){ StudyScreen.go(STUDY_ENV); }
+function startPlan(minutes){ StudyScreen.plan(minutes,STUDY_ENV); }
+function startRun(i){ StudyScreen.run(i,STUDY_ENV); }
+function setExamDate(v){ StudyScreen.examDate(v,STUDY_ENV); }
+function clearFlags(){ StudyScreen.clearFlags(document,STUDY_ENV); }
 /* Sessions (round seven): the timed mock block and the voice drill, out of Study and into Labs, with the other things
    you do rather than read. */
 function goLabs(){ homePage=2; goHome(); }

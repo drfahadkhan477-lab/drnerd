@@ -473,6 +473,10 @@ and `installClock`, handed `MOCK_CLOCK_ENV`; they call one another by the page's
 card's `_mockCfg`, `_mockArm` and `_mockLost` stay the page's. The mock block's wiring is all in
 `src/app/mock.js` now; its state, `mockQ()` and the record's storage are still the page's
 (held by `verify-mock-pure`).
+Then the Study screen's: `goStudy()`, `startPlan()`, `startRun()`, `setExamDate()` and `clearFlags()`
+are `StudyScreen.go`, `plan`, `run`, `examDate` and `clearFlags`, handed `STUDY_ENV`; `_runsShown`,
+`_flagArm`, `_flagArmAt` and `FLAG_DWELL_MS` stay the page's, lent through `STUDY_STATE`, and
+`topicRunsNow()` stays with `buildStudy()` (held by `verify-study-pure`).
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

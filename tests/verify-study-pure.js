@@ -21,7 +21,11 @@
  *   - the page's lines: the runs worked out first into _runsShown, the kit, the actions its markup names (no
  *     inline handler, each in the page's table for its event as written), the page's own line over the real
  *     src/core modules and the page's own helpers on a bank made here, and every control it drew tapped and
- *     chosen from through the real src/core/actions.js.
+ *     chosen from through the real src/core/actions.js;
+ *   - the wiring that moved from the page (docs/ROADMAP.md, E1), over an env that writes down what it is asked, a
+ *     timer and a clock held by hand: the way in, a plan, a run, the exam date and the two taps that clear the flags;
+ *     the fifteen names it asks of the env, STUDY_STATE over the page's own variables, and the page's five lines.
+ *     That the old bodies and these behave alike on every input was replayed when they moved, outside this suite.
  *
  * A day is built from the reader's own calendar (new Date(y, m, d)) and stepped with setDate, never by a count
  * of milliseconds; CI's logic job runs the pure suites a second time in New York.
@@ -213,7 +217,9 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   ok('the module is written into the page once, above it', count(SLOT) === 1 && page.indexOf(LINE) > page.indexOf(SLOT), `${count(SLOT)} slot(s)`);
   const handed = String(g1(page, /StudyScreen\.screenHtml\(S,CHAPTERS,CH_COLORS,\{([^}]*)\}\);/)).replace(/\s+/g, '');
   ok('the kit is the names the module was seen to ask for, each the page\'s own under its own name', KIT_READS.size === 24 && handed.split(',').sort().join(' ') === [...KIT_READS].sort().join(' '), handed);
-  ok('startRun() reads the runs from _runsShown, where the page put them', count('function startRun(i){\n  const r=_runsShown[i];') === 1);
+  /* What the buttons do moved into the module (docs/ROADMAP.md, E1); it reads the runs through STUDY_STATE, from _runsShown. */
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'study.js'), 'utf8'));
+  ok('run() reads the runs from _runsShown, where the page put them, through STUDY_STATE', MOD.split('const r=env.study().runs[i];').length === 2 && count('get runs(){ return _runsShown; }') === 1 && count('_runsShown=topicRunsNow();') === 1);
   ok('arc() and examLeftText() are no longer the page\'s', count('function arc(') === 0 && count('function examLeftText(') === 0 && !/[^.\w$]arc\(/.test(page) && !/[^.\w$]examLeftText\(/.test(page));
   const WORDS = ['SPACED REPETITION', 'Same topic, back to back', 'to reclaim', 'Tap again to clear all', 'you wrote on', 'Shuffle all', 'Your exam is tomorrow', 'data-frac="${f.toFixed(4)}"'];
   ok('and the screen\'s own words are no longer in the page', WORDS.every(t => count(t) === 0), WORDS.map(t => count(t)).join(' '));
@@ -236,8 +242,9 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   ok('they call seven functions the page declares, once each, and the page listens for taps and for choices on the document',
      CALLS.every(n => count('function ' + n + '(') === 1) && count('Actions.install(document,ACTIONS);') === 1 && count("Actions.install(document,CHANGE_ACTIONS,'change');") === 1, CALLS.map(n => n + ':' + count('function ' + n + '(')).join(' '));
   const ids = ['planCard', 'pacePill', 'planGauge', 'planSub', 'planReady', 'examDate', 'examClear', 'examLeft', 'examDays', 'runCard', 'flagCard', 'flagCount', 'flagGo', 'flagClear', 'annoCard'];
-  const lookedUp = ids.filter(id => count("'#" + id + "'") + count("getElementById('" + id + "')") > 0);
-  ok('every id the page looks up is drawn once', lookedUp.length > 0 && lookedUp.every(id => times(all, 'id="' + id + '"') === 1), lookedUp.map(id => id + ':' + times(all, 'id="' + id + '"')).join(' '));
+  const inMod = t => MOD.split(t).length - 1;
+  const lookedUp = ids.filter(id => count("'#" + id + "'") + count("getElementById('" + id + "')") + inMod("'#" + id + "'") + inMod("getElementById('" + id + "')") > 0);
+  ok('every id the page or its wiring looks up is drawn once', lookedUp.length > 0 && lookedUp.every(id => times(all, 'id="' + id + '"') === 1), lookedUp.map(id => id + ':' + times(all, 'id="' + id + '"')).join(' '));
 
   /* The page's own lines over the real src/core modules and the page's own helpers, with the clock at one moment. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
@@ -299,6 +306,99 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   const chose = fire('change', html), keyedIn = fire('input', html);
   ok('chosen: the date box sets the date it holds, and nothing else answers a choice or a key', J(chose) === J(['setExamDate ["2026-12-24"]']) && J(keyedIn) === J([]), J(chose) + ' · ' + J(keyedIn));
 
+}
+
+head('the wiring: the way in, a plan, a run, the exam date and clearing the flags (docs/ROADMAP.md, E1)');
+{
+  /* The module's five over an env that writes down what it is asked, in order, a state object like STUDY_STATE, a timer
+     and a clock held by hand, and a stand-in document. Every answer is worked out here. */
+  const W = require('../src/app/study.js').StudyScreen;
+  const BANK = { a: { id: 'a' }, b: { id: 'b' }, c: { id: 'c', bad: true } };
+  const realNow = Date.now, realSet = global.setTimeout; let now = 1000; const timers = [];
+  const held = f => { Date.now = () => now; global.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; }; try { return f(); } finally { Date.now = realNow; global.setTimeout = realSet; } };
+  const make = o => {
+    o = o || {}; const log = [];
+    const S = Object.assign({ screen: 'study', examDate: '2026-12-01', flagged: new Set(['a', 'b', 'gone']) }, o.S || {});
+    const st = Object.assign({ runs: o.runs || [], arm: false, armAt: 0 }, o.st || {});
+    const env = { state: () => S, study: () => st, dwell: () => 400, flagged: () => (o.none ? [] : [BANK.a, BANK.b]), plan: m => { log.push('plan ' + m); return { items: (o.items || ['a', 'c', 'zz', 'b']).map(id => ({ id })) }; },
+      byId: () => BANK, quiz: (ch, mode, deck) => log.push('quiz ' + ch + ' ' + mode + ' ' + deck.map(q => q.id).join('')), validDate: v => /^\d{4}-\d\d-\d\d$/.test(v) && v !== '2026-02-30',
+      observe: d => { log.push('observe ' + d); return o.observed; }, today: () => '2026-11-30', save: () => log.push('save'), render: () => log.push('render ' + S.screen),
+      top: () => log.push('top'), focus: sel => log.push('focus ' + sel), toast: m => log.push('toast ' + m) };
+    return { S, st, env, log };
+  };
+
+  /* go() */
+  let w = make({ S: { screen: 'home' }, observed: { created: true } }); W.go(w.env);
+  ok('go(): the review queue noted for today, kept because that made a new record, then Study, at its top', J(w.log) === J(['observe 2026-11-30', 'save', 'render study', 'top']), J(w.log));
+  w = make({ S: { screen: 'home' }, observed: { created: false } }); W.go(w.env); const notNew = J(w.log);
+  w = make({ S: { screen: 'home' } }); W.go(w.env);
+  ok('go() when noting made nothing new, or nothing at all: nothing kept, the screen shown', notNew === J(['observe 2026-11-30', 'render study', 'top']) && J(w.log) === J(['observe 2026-11-30', 'render study', 'top']), notNew + ' ' + J(w.log));
+
+  /* plan() and run() */
+  w = make(); W.plan(20, w.env);
+  ok('plan(): the plan for those minutes, the questions the bank still has, not marked bad, as a review deck in its order', J(w.log) === J(['plan 20', 'quiz null due ab']), J(w.log));
+  w = make({ items: ['c', 'zz'] }); W.plan(10, w.env);
+  ok('plan() with nothing left to draw: a toast says so, and no quiz', J(w.log) === J(['plan 10', 'toast Nothing to plan: there are no questions to draw from.']), J(w.log));
+  w = make({ runs: [{ ids: ['b', 'a', 'c'] }, { ids: ['a', 'c', 'zz'] }] }); W.run(0, w.env);
+  ok('run(): the run shown, the questions the bank still has, as a review deck in its order', J(w.log) === J(['quiz null due ba']), J(w.log));
+  W.run(1, w.env); W.run(5, w.env);
+  ok('run() of a run down to one question says so; of one not shown, nothing', J(w.log.slice(1)) === J(['toast That run is no longer available.']), J(w.log));
+
+  /* examDate() */
+  const dated = v => { const x = make(); W.examDate(v, x.env); return [x.S.examDate, x.log.join(',')]; };
+  ok('examDate(): a calendar day kept, saved and drawn', J(dated('2027-03-04')) === J(['2027-03-04', 'save,render study']), J(dated('2027-03-04')));
+  ok('examDate() with nothing, or with none: cleared, saved and drawn', J(dated('')) === J([null, 'save,render study']) && J(dated(null)) === J([null, 'save,render study']) && J(dated(undefined)) === J([null, 'save,render study']), J(dated('')));
+  ok('examDate() with a day that is not one: nothing changed, saved or drawn', J(dated('2026-02-30')) === J(['2026-12-01', '']) && J(dated('soon')) === J(['2026-12-01', '']), J(dated('2026-02-30')));
+
+  /* clearFlags() */
+  const docOf = (activeId, live) => ({ activeElement: activeId ? { id: activeId } : null, getElementById: id => (id === 'srLive' ? live || null : null) });
+  timers.length = 0; now = 1000; w = make(); const d0 = docOf(); held(() => W.clearFlags(d0, w.env));
+  ok('clearFlags(), first tap on Study: armed at now, drawn again with the keyboard on the button, a five-second timer, nothing cleared',
+     w.st.arm === true && w.st.armAt === 1000 && J(w.log) === J(['render study', 'focus #flagClear']) && J(timers.map(t => t.ms)) === J([5000]) && w.S.flagged.size === 3, J(w.log));
+  w.log.length = 0; d0.activeElement = { id: 'flagClear' }; timers[0].fn();
+  ok('clearFlags(): five seconds with no second tap disarms it and draws Study again; the keyboard back if it was on the button', w.st.arm === false && J(w.log) === J(['render study', 'focus #flagClear']), J(w.log));
+  timers.length = 0; w = make(); held(() => W.clearFlags(docOf('other'), w.env)); w.log.length = 0; timers[0].fn();
+  ok('clearFlags(): disarmed while the keyboard was elsewhere, drawn again but the keyboard left', J(w.log) === J(['render study']), J(w.log));
+  timers.length = 0; w = make({ S: { screen: 'home' } }); held(() => W.clearFlags(docOf(), w.env)); const offLog = J(w.log); timers[0].fn();
+  ok('clearFlags() armed off Study: nothing drawn, and the timer disarms it without drawing', offLog === '[]' && w.log.length === 0 && w.st.arm === false, offLog);
+  timers.length = 0; w = make(); held(() => W.clearFlags(docOf(), w.env)); w.st.arm = false; w.log.length = 0; timers[0].fn();
+  ok('clearFlags(): the timer finds it disarmed already and does nothing', w.log.length === 0, J(w.log));
+  timers.length = 0; now = 1000; w = make({ st: { arm: true, armAt: 800 } }); held(() => W.clearFlags(docOf(), w.env));
+  ok('clearFlags(): a second tap within the dwell of the first is its echo, and does nothing', w.st.arm === true && w.log.length === 0 && w.S.flagged.size === 3, J(w.log));
+  const writes = []; const live = { set textContent(v) { writes.push(v); } };
+  now = 1500; w = make({ st: { arm: true, armAt: 1000 } }); held(() => W.clearFlags(docOf(null, live), w.env));
+  ok('clearFlags(), second tap after the dwell: every flag the Flagged card counts cleared, one on a lost question kept, saved, drawn, and a screen reader told',
+     w.st.arm === false && J([...w.S.flagged]) === J(['gone']) && J(w.log) === J(['save', 'render study']) && J(writes) === J(['', 'All flags cleared.']), J([[...w.S.flagged], w.log, writes]));
+  now = 1400; w = make({ st: { arm: true, armAt: 1000 } }); held(() => W.clearFlags(docOf(), w.env));
+  ok('clearFlags() exactly at the dwell clears', w.st.arm === false && w.S.flagged.size === 1, String(w.S.flagged.size));
+  timers.length = 0; w = make({ none: true }); held(() => W.clearFlags(docOf(), w.env));
+  ok('clearFlags() with none flagged: nothing armed, drawn or timed', w.st.arm === false && w.log.length === 0 && timers.length === 0, J(w.log));
+
+  /* What the five ask of the env. */
+  const names = new Set(), spyOf = x => new Proxy(x.env, { get: (t, k) => { names.add(String(k)); return t[k]; } });
+  const sp = make({ runs: [{ ids: ['a', 'b'] }, { ids: ['a'] }], observed: { created: true } }), spy = spyOf(sp);
+  held(() => { W.go(spy); W.plan(10, spy); W.run(0, spy); W.run(1, spy); W.examDate('2027-01-01', spy); W.clearFlags(docOf('flagClear'), spy); timers[timers.length - 1].fn(); W.clearFlags(docOf(), spy); now = 9999; W.clearFlags(docOf(), spy); });
+  const NAMES = ['byId', 'dwell', 'flagged', 'focus', 'observe', 'plan', 'quiz', 'render', 'save', 'state', 'study', 'toast', 'today', 'top', 'validDate'];
+  ok('the five ask the env for fifteen names and no other', J([...names].sort()) === J(NAMES), J([...names].sort()));
+
+  /* The page: five one-line names over one env, its state lent through STUDY_STATE, the bodies gone. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1, SLOT = '@@SLOT[src:src/app/study.js]@@';
+  const LINES = ['function goStudy(){ StudyScreen.go(STUDY_ENV); }', 'function startPlan(minutes){ StudyScreen.plan(minutes,STUDY_ENV); }', 'function startRun(i){ StudyScreen.run(i,STUDY_ENV); }',
+    'function setExamDate(v){ StudyScreen.examDate(v,STUDY_ENV); }', 'function clearFlags(){ StudyScreen.clearFlags(document,STUDY_ENV); }'];
+  ok('the page keeps the five names, each one line over the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)), LINES.map(l => count(l)).join(' '));
+  const ENV = (page.match(/const STUDY_ENV=\{[\s\S]*?\};/) || [''])[0];
+  const LENDS = ['state:()=>S', 'study:()=>STUDY_STATE', 'dwell:()=>FLAG_DWELL_MS', 'flagged:()=>flaggedQs()', 'plan:m=>planNow(m)', 'byId:()=>QBYID', 'quiz:(ch,mode,deck)=>startQuiz(ch,mode,deck)',
+    'validDate:v=>validExamDate(v)', 'observe:d=>observeReviewQueue(d)', 'today:()=>todayISO()', 'save:()=>save()', 'render:()=>render()', 'top:()=>toTop()', 'focus:sel=>focusEl(sel)', 'toast:m=>toast(m)'];
+  const lent = ENV.replace(/^const STUDY_ENV=\{|\};$/g, '').replace(/\s*\n\s*/g, '');
+  ok('the env lends the fifteen names the module asks for, each the page\'s own, asked when used', count('const STUDY_ENV={') === 1 && LENDS.every(l => ENV.includes(l)) && lent.length === LENDS.join(',').length, lent.slice(0, 160));
+  const STATE = (page.match(/const STUDY_STATE=\{[\s\S]*?\};/) || [''])[0];
+  const decl = t => raw.slice(page.indexOf(t), page.indexOf('\n', page.indexOf(t)));
+  const sres = (() => { try { return vm.runInContext(decl("let _runsKey='',_runs=[],_runsShown=[];") + '\n' + decl('let _flagArm=false, _flagArmAt=0;') + '\n' + STATE
+    + '\n_runsShown=["r"]; const b=[STUDY_STATE.runs,STUDY_STATE.arm,STUDY_STATE.armAt]; STUDY_STATE.arm=true; STUDY_STATE.armAt=77; JSON.stringify([b,[_flagArm,_flagArmAt]])', vm.createContext({})); } catch (err) { return 'THREW ' + err.message; } })();
+  ok('STUDY_STATE reads the page\'s _runsShown, _flagArm and _flagArmAt, and writes the two arms', sres === J([[['r'], false, 0], [true, 77]]), sres);
+  const GONE = ['Nothing to plan: there are no questions to draw from.', 'That run is no longer available.', 'else if(validExamDate(v)) S.examDate=v;', "_flagArm=true; _flagArmAt=Date.now();", 'All flags cleared.', 'if(observeReviewQueue(todayISO())?.created) save();'];
+  ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
