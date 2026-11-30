@@ -10,7 +10,7 @@
  *
  * What is measured, rather than assumed:
  *   - every theme has an id of its own, a group of light or dark, a mode its group allows (Auto is light's), a
- *     palette or none, and the three colours of its swatch and bar;
+ *     palette or none, and its browser chrome color; swatches are CSS.
  *   - a saved choice is its own theme; the old 'dark' and 'light' are Midnight and Daylight, and the five themes retired
  *     with D6 each the kept theme of its own lightness; anything else is Auto;
  *   - a theme is dark by its mode, and Auto by the system, which is asked only for Auto;
@@ -41,7 +41,7 @@ head('every theme is one the app can draw');
   ok('each is light or dark, with a mode its group allows: Auto is light\'s', T.LIST.every(t => (t.group === 'light' && ['auto', 'light'].includes(t.mode)) || (t.group === 'dark' && t.mode === 'dark')),
      J(T.LIST.filter(t => !((t.group === 'light' && ['auto', 'light'].includes(t.mode)) || (t.group === 'dark' && t.mode === 'dark'))).map(t => t.id)));
   ok('Auto is the first, and the only one that follows the system', T.LIST[0].id === 'auto' && T.LIST.filter(t => t.mode === 'auto').length === 1);
-  ok('each has a palette or none, a name, and the three colours of its swatch and bar', T.LIST.every(t => (t.palette === null || /^[a-z]+$/.test(t.palette)) && t.name && HEX.test(t.bg) && HEX.test(t.ac) && HEX.test(t.bar)));
+  ok('each has a palette or none, a name, and only a browser chrome color in the theme table', T.LIST.every(t => (t.palette === null || /^[a-z]+$/.test(t.palette)) && t.name && !('bg' in t) && !('ac' in t) && HEX.test(t.bar)));
 }
 
 head('which theme a saved choice is');

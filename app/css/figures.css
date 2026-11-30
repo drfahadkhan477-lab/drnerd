@@ -248,7 +248,7 @@ html[data-theme="dark"] mark{background:rgba(94,234,212,.24)}
   border:1.5px solid var(--border2);text-align:center}
 .rate-q{font-size:13px;color:var(--muted);margin-bottom:12px;font-weight:600}
 .rate-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.rate-btn{--rc:#888;border:1.5px solid var(--border);background:var(--card);   /* fallback for older engines */
+.rate-btn{--rc:var(--rating-neutral);border:1.5px solid var(--border);background:var(--card);   /* fallback for older engines */
   border:1.5px solid color-mix(in srgb, var(--rc) 45%, var(--border));
   background:color-mix(in srgb, var(--rc) 10%, var(--card));border-radius:12px;
   padding:10px 6px;cursor:pointer;display:flex;flex-direction:column;gap:3px;

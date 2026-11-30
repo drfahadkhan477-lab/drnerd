@@ -766,10 +766,11 @@ files, with an allowlist for illustration, and watch it fail on an injected one.
 *Done:* Quiet Atlas is the Home desk. Inner screens use the same type,
 spacing, semantic colors and elevation scale, with a denser study layout and
 their existing navy navigation. Shared palette values and theme overrides live
-in `app/css/tokens.css`. Chapter accents, navigation metrics and feedback
-colors use that sheet. The cold-start browser chrome, chart and ECG colors, and
+in `app/css/tokens.css`. Chapter accents, navigation metrics, feedback,
+theme previews, and feature color palettes use that sheet. The cold-start browser chrome, chart and ECG colors, and
 stored annotation colors keep their fixed values. The existing hex-literal
-guard continues to enforce the remaining per-file allowances.
+guard checks the exact remaining hex values and their counts. New hex color
+tokens belong in the shared palette stylesheets.
 
 **D2 — Contrast for every text, not a list of texts.** Sweep every visible text
 node on each landing and study screen in every theme state, against its effective

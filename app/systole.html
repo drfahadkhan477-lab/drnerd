@@ -4289,7 +4289,7 @@ function themeOptHtml(t){
   const on=themeDef().id===t.id;
   return `<button class="theme-opt${on?' on':''}" role="menuitemradio" tabindex="${on?0:-1}" aria-checked="${on}"
     data-theme-id="${t.id}" data-action="setTheme">
-    <span class="theme-sw" style="background:linear-gradient(135deg,${t.bg} 0 55%,${t.ac} 55% 100%)"></span>
+    <span class="theme-sw"></span>
     <span class="tk">${e(t.name)}</span>
     <span class="tc">${icon('check')}</span></button>`;
 }

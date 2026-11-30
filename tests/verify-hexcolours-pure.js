@@ -9,16 +9,15 @@
  * colours declared once, as tokens, and every other place naming the token.
  *
  * WHAT COUNTS. Comments are blanked first (tests/_source.js), so a comment quoting a colour is not one.
- *   - In a stylesheet (app/css): a hex literal in a value, unless that value is a custom property's (`--name: … #hex`),
- *     which is a token. One in a selector (#fade{…}) is an id, and one in a string is not drawn.
- *   - In the shell (app/systole.html) and in src/: every hex literal, except an HTML character reference (&#8212;).
- *     A script has no structure this reads: a canvas colour, a meta tag's and a rule's are all counted.
- * A hex literal is # and 3, 4, 6 or 8 hex digits, not followed by a letter, digit, - or _.
+ *   - In a stylesheet, hex literals in declarations count. Only tokens.css
+ *     and themes.css may introduce them in a custom property's value.
+ *   - In scripts and the shell, literals count except HTML character
+ *     references. Three, four, six and eight hex digits are supported.
  *
- * KNOWN is what each file held when this suite was written, less the review ratings, which became tokens in the same
- * change. It is exact: the suite fails on a file over its number (a new literal: make it a token, or say in the change why
- * it is not one, as a canvas drawing may), on a file under it (lower the number in the change that removed one), and on a
- * file it names that is gone. So the table can only shrink, in the change that shrinks it. tokens.css holds the shared palette. Fixed illustration, annotation and browser chrome colors are recorded in KNOWN.
+ * KNOWN records exact legacy colors and occurrences by file, including fixed
+ * canvas and annotation palettes, browser chrome and the vendored stylesheet.
+ * Replacing a grandfathered color with a different one requires a token or
+ * an explicit edit to the allowance. Remove entries when a literal moves.
  *
  * The reader is tried on small texts first, one for each way it could be wrong: a reader that finds nothing would pass
  * every file below. It does not read colours written as rgb(), hsl() or names; those are not counted, here or anywhere.
@@ -41,14 +40,14 @@ const HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9A-Za-z_-]
 
 /* Stylesheet: comments and strings blanked, positions kept. Then each hex literal is read by what stands around it: the
    next of { ; } after it is { for a selector; the declaration it is in starts after the last { ; } before it. */
-function cssHexes(css) {
+function cssHexes(css, tokenSheet = false) {
   const t = blankComments(css).replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, m => m.replace(/[^\n]/g, ' '));
   const out = [];
   for (const m of t.matchAll(HEX)) {
     const after = t.slice(m.index).search(/[{;}]/);
     if (after >= 0 && t[m.index + after] === '{') continue;                      // an id in a selector
     const before = Math.max(t.lastIndexOf('{', m.index), t.lastIndexOf(';', m.index), t.lastIndexOf('}', m.index));
-    if (/^\s*--[A-Za-z0-9_-]+\s*:/.test(t.slice(before + 1, m.index))) continue;  // a token's value
+    if (tokenSheet && /^\s*--[A-Za-z0-9_-]+\s*:/.test(t.slice(before + 1, m.index))) continue;  // a token's value
     out.push({ hex: m[0], line: t.slice(0, m.index).split('\n').length });
   }
   return out;
@@ -69,8 +68,11 @@ head('the reader, on small texts');
   ok('a colour in a rule is found', J(hx('.a{color:#EF4444}')) === '["#EF4444"]', J(hx('.a{color:#EF4444}')));
   ok('in any of its lengths, 3, 4, 6 and 8', J(hx('.a{color:#fff;background:#ffff;border-color:#a1b2c3;outline-color:#a1b2c3d4}')) === '["#fff","#ffff","#a1b2c3","#a1b2c3d4"]');
   ok('and inside a longer value, as the last declaration of a block', J(hx('.a{box-shadow:0 1px 2px #000}')) === '["#000"]');
-  ok('a token\'s value is not counted', hx(':root{--red:#DC2626;--edge: 0 0 0 1px #fff}').length === 0);
-  ok('but a rule after a token is', J(hx(':root{--red:#DC2626}.a{color:#111}')) === '["#111"]');
+  const token = ':root{--red:#DC2626;--edge:0 0 0 1px #fff}';
+  ok('a token value is exempt only in a palette stylesheet',
+     cssHexes(token, true).length === 0 && J(hx(token)) === '["#DC2626","#fff"]');
+  ok('a regular rule in a palette stylesheet is counted',
+     J(cssHexes(token + '.a{color:#111}', true).map(h => h.hex)) === '["#111"]');
   ok('an id in a selector is not a colour, nor one with a pseudo-class before it', hx('#fade{color:red}.x:not(#bad) b{color:red}').length === 0);
   ok('a colour in a comment or a string is not one', hx('/* #EF4444 */.a::after{content:"#EF4444"}').length === 0);
   ok('five digits, or a name that runs on, is not a colour', hx('.a{color:#abcde}.b{color:#fff-ish}').length === 0);
@@ -91,38 +93,71 @@ const files = [
 ];
 const found = new Map(files.map(f => {
   const text = fs.readFileSync(f, 'utf8');
-  return [rel(f), f.endsWith('.css') ? cssHexes(text) : scriptHexes(text)];
+  const file = rel(f);
+  const tokenSheet = file === 'app/css/tokens.css' || file === 'app/css/themes.css';
+  return [file, f.endsWith('.css') ? cssHexes(text, tokenSheet) : scriptHexes(text)];
 }));
 
-/* What each file held when this suite was written (none means it is not listed). Illustration is a canvas or an SVG drawn
-   in colours of its own: the heart, the traces, the diagrams. */
+/* Legacy allowances. These include artwork, platform colors and vendor CSS. */
 const KNOWN = {
-  'app/css/apex.css': 17,
-  'app/css/cardiac.css': 16,
-  'app/css/gnav.css': 39,
-  'app/css/home.css': 27,
-  'app/css/nav.css': 11,
-  'app/systole.html': 14,               // cold-start meta color, ECG drawing and saved annotation palette
-  'src/core/physio.js': 7,              // illustration
-  'src/core/themes.js': 12,            // browser chrome and swatches for inactive themes
-  'src/lab/ui.js': 1,
-  'src/ui/apex.js': 1,
-  'src/ui/ecg12.js': 8,                 // illustration
-  'src/ui/wiggers.js': 26,              // illustration
+  'app/css/apex.css': [
+    '#053e2e', '#0c2a5b', '#3f2d06', '#500724', '#6ee7b7', '#93c5fd', '#d1fae5', '#dbeafe', '#e6fbf7',
+    '#e6fbf7', '#e6fbf7', '#f9a8d4', '#fcd34d', '#fce7f3', '#fef3c7', '#fff', '#fff',
+  ],
+  'app/css/cardiac.css': [
+    '#000', '#000', '#000', '#000', '#000', '#000', '#000', '#000', '#050d1a',
+    '#0b1622', '#0b1622', '#5eead4', '#5eead4', '#fff', '#fff', '#fff',
+  ],
+  'app/css/gnav.css': [
+    '#000', '#000', '#05202e', '#06131f', '#0b2236', '#0b3247', '#113046', '#2a8fa8', '#38bdf8',
+    '#4ade80', '#4ade80', '#5eead4', '#5eead4', '#5eead4', '#5eead4', '#5eead4', '#5eead4', '#5eead4',
+    '#7dd3fc', '#8ff3ea', '#9af5ec', '#c3cfdc', '#c3cfdc', '#c3cfdc', '#c3cfdc', '#c8fbf5', '#d5dee8',
+    '#d5dee8', '#f0f9ff', '#f1f5f9', '#f1f5f9', '#f1f5f9', '#fb7185', '#fbbf24', '#fbbf24', '#fda4af',
+    '#fff', '#fff', '#fff',
+  ],
+  'app/css/home.css': [
+    '#000', '#000', '#000', '#04222a', '#2dd4bf', '#2e1065', '#38bdf8', '#38bdf8', '#5eead4',
+    '#5ef2b0', '#5ef2b0', '#7dd3fc', '#7dd3fc', '#7dd3fc', '#7dd3fc', '#99f6e4', '#c4b5fd', '#fff',
+    '#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#fff',
+  ],
+  'app/css/nav.css': [
+    '#172c48', '#193652', '#263b54', '#294764', '#352c47', '#86d4ed', '#abc0d7', '#f0a3a7', '#f6e2ba',
+    '#fff', '#fff',
+  ],
+  'app/css/photoswipe.css': ['#000', '#222', '#4f4f4f', '#4f4f4f', '#fff'],
+  'app/systole.html': [
+    '#0891b2', '#0f1e3d', '#10b981', '#111e35', '#34d399', '#5eead4', '#7dd3fc', '#86efac', '#ef4444',
+    '#f59e0b', '#f87171', '#f9a8d4', '#fdba74', '#fde047',
+  ],
+  'src/core/physio.js': ['#22b07d', '#2aa9e0', '#4bc3d6', '#a98bf0', '#c79be8', '#f0555f', '#f09a4a'],
+  'src/core/themes.js': ['#060606', '#0a1628', '#0a1628', '#0f1e3d'],
+  'src/lab/ui.js': ['#888'],
+  'src/ui/apex.js': ['#fff'],
+  'src/ui/ecg12.js': [
+    '#0284c7', '#0e1622', '#111827', '#2dd4bf', '#6b7280', '#94a3b8', '#f1f5f9', '#fff8f7',
+  ],
+  'src/ui/wiggers.js': [
+    '#0d9488', '#0e1622', '#0e7fbf', '#0e9463', '#0e97ae', '#0f172a', '#2dd4bf', '#34c48c', '#475569',
+    '#4fb8ec', '#5bd0e2', '#6b7c93', '#7c5cd6', '#94a3b8', '#9757c9', '#9aa9bc', '#b79cf5', '#c68a05',
+    '#d3abf0', '#d97a17', '#e03b46', '#e7edf5', '#f2c14e', '#f5a85c', '#ff6b74', '#ffffff',
+  ],
 };
-
 head('the stylesheets, the shell and src/, against what they held');
 {
   ok('there is something to read: the stylesheets, the shell and the modules', files.length > 40 && found.get('app/systole.html') !== undefined && [...found.keys()].some(f => f.startsWith('app/css/')), files.length + ' files');
   ok('and the reader finds colours in them, so a reader gone blind cannot pass', [...found.values()].some(hexes => hexes.length > 0));
   const over = [], under = [];
   for (const [file, hexes] of found) {
-    const known = KNOWN[file] || 0;
-    if (hexes.length > known) over.push(file + ' ' + hexes.length + ' of ' + known + ' (' + hexes.slice(0, 3).map(h => h.hex + ' at line ' + h.line).join(', ') + ')');
-    else if (hexes.length < known) under.push(file + ' ' + hexes.length + ' of ' + known);
+    const remaining = [...(KNOWN[file] || [])];
+    for (const { hex, line } of hexes) {
+      const index = remaining.indexOf(hex.toLowerCase());
+      if (index < 0) over.push(file + ':' + line + ' ' + hex);
+      else remaining.splice(index, 1);
+    }
+    if (remaining.length) under.push(file + ' ' + remaining.join(', '));
   }
-  ok('no file holds a hex colour outside a token that it did not hold before', over.length === 0, over.join(' · ') || 'none');
-  ok('and none holds fewer: a number in the table falls in the change that removes a colour', under.length === 0, under.join(' · ') || 'none');
+  ok('no file holds a new hex colour outside a shared token', over.length === 0, over.join(' · ') || 'none');
+  ok('removed literals are removed from the allowance too', under.length === 0, under.join(' · ') || 'none');
   const gone = Object.keys(KNOWN).filter(f => !found.has(f));
   ok('every file the table names is still read', gone.length === 0, gone.join(' ') || 'none');
 }
