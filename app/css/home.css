@@ -261,9 +261,6 @@ html[data-palette="contrast"] .lab-card::after{display:none}
    In a tablet's landscape grid the pearl takes the larger share of the width. A note's figure drifts slowly under the
    light (a Ken Burns move), so the card is never quite still; a pearl with no figure shows its chapter's emblem in the
    chapter's colour, with rings turning round it. Both are still when the device asks for reduced motion. */
-@media (min-width:1024px) and (orientation:landscape){
-  #app[data-screen="home"] #homePage0 .home-wrap{grid-template-columns:minmax(330px,.78fr) minmax(500px,1.4fr)}
-}
 .pearl-card .pearl-fig img{animation:pearlDrift 16s ease-in-out infinite alternate;transform-origin:50% 40%}
 @keyframes pearlDrift{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.07) translate3d(-1.5%,-1%,0)}}
 .pearl-emblem{position:relative;z-index:1;flex:0 0 34%;max-width:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -794,7 +791,7 @@ body.on-home .nav-sub{font-family:Georgia,serif;font-style:italic;text-transform
 #homePage0 .pearl-card{border-radius:28px;box-shadow:0 18px 48px -36px var(--navy)}
 #homePage0 .hero-rhythm-label{font-size:var(--t-tiny);color:var(--muted);margin-bottom:12px}
 @media(min-width:700px) and (orientation:landscape){
- #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"hero pearl" "hello hello";gap:18px}
+ #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{grid-template-areas:"hero pearl" "hello hello";gap:18px}
 }
 @media(min-width:700px) and (orientation:portrait){
  #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{gap:14px}
