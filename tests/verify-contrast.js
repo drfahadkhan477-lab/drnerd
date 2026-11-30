@@ -107,9 +107,10 @@ const COLLECT = () => {
     const cs = getComputedStyle(el); if (cs.visibility !== 'visible') continue;
     let op = 1; for (let p = el; p && p.nodeType === 1; p = p.parentElement) op *= parseFloat(getComputedStyle(p).opacity);
     const rg = document.createRange(); rg.selectNodeContents(n);
-    /* Where every text lies, whatever its colour (the photograph without text has none): taken again after the
-       photographs, so a screen that changed between this reading and them is named rather than read. Lengths, not text. */
-    for (const q of rg.getClientRects()) out.geo.push(name(el) + ':' + n.nodeValue.length + '@' + [q.left, q.top, q.width, q.height].map(Math.round).join(','));
+    /* Where every text on screen lies, whatever its colour (the photograph without text has none): taken again after the
+       photographs, so a screen that changed between this reading and them is named rather than read. Lengths, not text.
+       Off the screen is left out: WebKit on a phone moved text below the fold by 8px between the two, unphotographed. */
+    for (const q of rg.getClientRects()) if (q.bottom > 0 && q.right > 0 && q.top < innerHeight && q.left < innerWidth) out.geo.push(name(el) + ':' + n.nodeValue.length + '@' + [q.left, q.top, q.width, q.height].map(Math.round).join(','));
     const c = parse(cs.color); if (!c || c[3] * op < 0.05) continue;
     for (const q of rg.getClientRects()) {
       /* A Range can report the full line even when its own element truncates it with an ellipsis. Clip to that
@@ -214,6 +215,10 @@ const READ = async ({ png, shown, boxes }) => {
         await page.evaluate(`(${go})()`);
         await rest(`${where} in ${label}`);
         if (shows) { if (!await page.evaluate(`(${shows})()`)) missing.push(`${where} in ${label}`); await rest(`${where} in ${label}`); }
+        /* Home's hero turns to its next rhythm every 11 seconds, by a timer rather than a frame: its label changed between
+           the reading and the photographs in WebKit. Stopped for the photographs, as the mock exam's clock is; the next
+           render of Home starts it again. */
+        await page.evaluate(() => { if (typeof heroRotateTimer !== 'undefined' && heroRotateTimer) { clearInterval(heroRotateTimer); heroRotateTimer = null; } });
         const got = await page.evaluate(COLLECT), boxes = got.boxes;
         skipped.clipped += got.clipped; skipped.inert += got.inert;
         const shown = (await page.screenshot()).toString('base64');
