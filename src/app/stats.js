@@ -61,9 +61,61 @@
    (src/core/actions.js): goHome, startCertainWrong, exportMarkup, confirmBackupSaved, importMarkup and resetProgress, each by
    the page's function of that name; startChapter, which starts a quiz in the chapter a ring carries in
    data-ch, through e(); and offlineButton, the figures card's button, which stops a download while one runs
-   and starts one otherwise. The functions stay the page's. The page also
-   starts its survey of the figures on this device as it draws this screen; that is the page's doing, and
-   stays in its line.
+   and starts one otherwise.
+
+   THE WIRING (docs/ROADMAP.md, E1). Four of the page's functions came here, as the page wrote them; the page
+   keeps confirmBackupSaved(), resetProgress() and goStats() as one line each, and buildStats() calls survey()
+   before it draws:
+     survey(env)          when the figures can be kept here and no download runs, the page's survey of them,
+                          after the paint
+     confirmBackup(env)   with a backup written and not confirmed, takes its reviews off the count since the last
+                          backup, keeps its time as the last backup's, saves, forgets it, draws and says so
+     reset(env)           asks, then clears the scores, the missed list, the schedule, the streak, the days,
+                          where each quiz was left and the mock blocks, saves and goes home
+     go(env)              the screen shown, drawn, and put at its top
+   env is what they use of the page, each asked when it is used (STATS_ENV): state() its S; render(), top(),
+   save(), toast(m) and home() its render(), toTop(), save(), toast() and goHome(); pending() and setPending(v)
+   its pendingBackupSave; unsummarise() its sessionSummarised set back to false; clearMock() its two mock records
+   removed, the block in progress and then the last handed in; capable() and busy() whether the figures can be
+   kept and whether a download runs; later(f) f after the paint; survey() its offlineSurvey().
+
+   Then the figures card's, as the page wrote it; the page keeps offlineSurvey(), offlineDownload(),
+   offlineStop() and offlinePaint() as one line each, handing OFFLINE_ENV:
+     countFigures(env)       counts the figures already in the cache, 24 at a time, then paints; where the
+                             figures cannot be kept, counts nothing and hands back the job as it is
+     download(env)           unless one runs, a new job; counts what is here, then fetches the rest six at a time
+                             until done or stopped, a reply that is not an image counted bad and purged, painting
+                             after each; then the job is not busy and not stopping, and painted
+     stop(env)               the running download asked to stop after the figures it is fetching
+     paintFigures(doc, env)  the card painted in place: its bar, its count, its note, whether all are here or
+                             any failed, and the button's words and whether it can be tapped
+   env (OFFLINE_ENV): offline() the page's OFFLINE_STATE, whose job is its offlineJob; capable(), figures(),
+   isImage(r) and purge(u) its offlineCapable(), offlineFigures(), offlineIsImage() and offlinePurge();
+   match(u) and fetch(u, o) the browser's caches.match() and fetch(); paint() its offlinePaint().
+
+   Then export and import, as the page wrote them; the page keeps exportMarkup() and importMarkup() as one line
+   each, with their defaults, handing the document and BACKUP_ENV:
+     exportBackup(encrypted, trigger, doc, env)   unless a backup is being written or restored: busy; for an
+                          encrypted one, a new passphrase, or nothing on a cancel; storage asked, the log and
+                          ink flushed, the notes' images gathered; the file written and downloaded under today's
+                          name, its address let go after four seconds; with every image there it waits to be
+                          confirmed; Progress drawn again, and the reader told. Anything failing says so. Not
+                          busy at the end. Resolves true when a file was offered, else false.
+     importBackup(trigger, doc, env)              unless one is: a JSON file offered; once read, busy; an
+                          encrypted one opened with its passphrase; the page's check; storage asked; the images,
+                          ink, notes, references, log, conversations, record and what Apex keeps restored and
+                          written, each into the page's own variable as well as storage; storage flushed, waiting
+                          no longer than the page's wait; the reader told what was and was not kept. Not busy at
+                          the end.
+   env (BACKUP_ENV): backup() the page's BACKUP_STATE, whose busy, pending, ink, notes, refs, log, chats and foreign
+   are its backupBusy, pendingBackupSave, INK, NOTES, REF, LOG, CHATS and FOREIGN; state() its S; passphrase(),
+   storeReady(), toast(), render(), flushLog(), flushInk(), load(), usable(), validate(), saveInk(), saveJSON(),
+   invalidate(), applyTheme() and today() its requestBackupPassphrase(), storeReadyOrNull(), toast(), render(),
+   flushLog(), flushInk(), loadJSON(), usableStats(), validateAnnotationBackup(), saveInkNow(), saveJSON(),
+   invalidateIndex(), applyTheme() and todayISO(); refAssets(), memory(), store() and crypto() its RefAssets,
+   Memory, Store and BackupCrypto; noteKey(), logKey(), schemaKeys() and wait() its NOTE_KEY, LOG_KEY, SCHEMA_KEYS
+   and STORE_WAIT_MS; now() Date.now(); later(f, ms) a timer; blob(), url() and reader() a Blob, URL and a new
+   FileReader.
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -273,5 +325,213 @@ function screenHtml(S, LOG, CHAPTERS, CH_COLORS, kit){
   </div>`;
 }
 
-root.StatsScreen = { screenHtml, calibHtml, retentionHtml, mockHtml };
+/* The wiring, as the page wrote it (docs/ROADMAP.md, E1). Reset asks with confirm() written here, message and all, so
+   the scan in tests/verify-ui-pure.js finds the dialog where it is and holds it to its list. */
+function survey(env){
+  /* After paint, and never blocking it: four hundred cache lookups are fast
+     but they are not free, and nothing on screen is waiting for the answer.
+     Here rather than in mountHero because this is where the card is now. */
+  if(env.capable()&&!env.busy()){
+    env.later(function(){ env.survey(); });
+  }
+}
+function confirmBackup(env){
+  const pending=env.pending();
+  if(!pending)return;
+  const S=env.state();
+  S.sinceBackup=Math.max(0,(S.sinceBackup||0)-pending.reviews);
+  S.lastBackup=pending.at;env.save();env.setPending(null);
+  env.render();env.toast('Saved backup confirmed. Keep the file somewhere safe.');
+}
+function reset(env){
+  if(!confirm('Reset all scores, the missed-question list, and your spaced-repetition schedule?'))return;
+  const S=env.state();
+  S.chStats={};S.missed=new Set();S.sessionCorrect=0;S.sessionTotal=0;
+  env.unsummarise();
+  S.quizCorrect=0;S.quizTotal=0;S.srs={};S.reviewStreak=0;S.lastReviewDay=null;S.daily={};
+  S.resume={};S.resumed=false;
+  S.mocks=[];S.mockLast=null;S.mock=null;env.clearMock();
+  env.save();env.home();
+}
+function go(env){ env.state().screen='stats'; env.render(); env.top(); }
+
+/* The figures card, as the page wrote it: offlineSurvey(), offlineDownload(), offlineStop() and offlinePaint().
+   env.offline() is the page's OFFLINE_STATE, whose job is the page's offlineJob, read afresh at every use: the
+   download replaces it, and Stop and the ACTIONS table reach it by name. */
+
+/* caches.match() with no cache named searches every cache the origin has, so
+   this asks the same question the worker's fetch handler asks, without needing
+   to know what the worker called its cache. */
+async function countFigures(env){
+  const O=env.offline();
+  if(!env.capable()) return O.job;
+  const urls=env.figures();
+  O.job.total=urls.length;
+  let have=0;
+  for(let i=0;i<urls.length;i+=24){
+    const batch=urls.slice(i,i+24);
+    const hits=await Promise.all(batch.map(u=>
+      env.match(u).then(r=>env.isImage(r)).catch(()=>false)));
+    have+=hits.filter(Boolean).length;
+  }
+  O.job.have=have; O.job.counted=true;
+  env.paint();
+  return O.job;
+}
+/* Six at a time. Enough to saturate a laptop on the same wifi, few enough that
+   the tab stays responsive and a phone hotspot is not hammered. */
+async function download(env){
+  const O=env.offline();
+  if(!env.capable()||O.job.busy) return;
+  const urls=env.figures();
+  O.job={have:O.job.have,total:urls.length,bad:0,busy:true,stop:false,counted:true};
+  env.paint();
+  const todo=[];
+  for(const u of urls) if(!env.isImage(await env.match(u).catch(()=>null))) todo.push(u);
+  O.job.have=urls.length-todo.length;
+  let i=0;
+  async function worker(){
+    while(i<todo.length&&!O.job.stop){
+      const u=todo[i++];
+      /* The response is discarded on purpose: the worker's fetch handler has
+         already put a clone in the cache by the time this resolves, and
+         holding 19 MB of decoded image in the tab would be the one way to
+         make this feature worse than the problem. A failure is skipped
+         rather than fatal — one missing figure is not a reason to abandon
+         the other four hundred. */
+      try{
+        const r=await env.fetch(u,{cache:'no-store'});
+        if(env.isImage(r)) O.job.have++;
+        else { O.job.bad++; await env.purge(u); }
+      }catch(_){ O.job.bad++; }
+      env.paint();
+    }
+  }
+  await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
+  O.job.busy=false; O.job.stop=false;
+  env.paint();
+}
+function stop(env){ env.offline().job.stop=true; }
+/* Repainted in place. render() would remount the hero — an ECG canvas and a
+   WebGL heart — several hundred times over the course of a download. */
+function paintFigures(doc, env){
+  const O=env.offline();
+  const card=doc.getElementById('offlineCard'); if(!card) return;
+  const pct=O.job.total?Math.round(O.job.have/O.job.total*100):0;
+  const done=O.job.counted&&O.job.total>0&&O.job.have>=O.job.total;
+  card.classList.toggle('all-here',done);
+  const bar=card.querySelector('.off-fill'); if(bar) bar.style.width=pct+'%';
+  const val=card.querySelector('.off-val');
+  if(val) val.textContent=!O.job.counted?'checking…'
+    :done?`all ${O.job.total} figures on this device`
+    :`${O.job.have} of ${O.job.total} figures here`;
+  /* Said out loud rather than swallowed: a silent shortfall is how you end up
+     revising from a bank of broken images. */
+  const note=card.querySelector('.off-note');
+  if(note) note.textContent=O.job.bad
+    ?`${O.job.bad} did not come back as an image — if this is behind a sign-in, open it in a browser tab, sign in again, and retry.`
+    :done?'This device has the whole bank. It works with no network at all.'
+    :'Pull every figure down once and the bank works with no network at all.';
+  card.classList.toggle('has-trouble',O.job.bad>0);
+  const btn=card.querySelector('.off-btn');
+  if(btn){
+    btn.textContent=O.job.busy?'Stop':done?'Up to date':'Download the rest';
+    btn.disabled=!O.job.busy&&done;
+  }
+}
+
+/* Export and import, as the page wrote them: exportMarkup() and importMarkup(). env.backup() is the page's BACKUP_STATE,
+   whose fields are its backupBusy, pendingBackupSave, INK, NOTES, REF, LOG, CHATS and FOREIGN, read and written there
+   at every use. The page guarded some of its names with typeof; each is declared in the page before either can run,
+   so the guards never chose the other way and are gone. */
+async function exportBackup(encrypted, trigger, doc, env){
+  const B=env.backup();
+  if(B.busy)return false;
+  B.busy=true;
+  try{
+    const passphrase=encrypted?await env.passphrase(true,trigger):null;
+    if(encrypted&&passphrase===null)return false;
+    if(!(await env.storeReady())){ env.toast('Storage is not responding, so the backup was not exported. Reload and try again.'); return false; }
+    env.flushLog();
+    env.flushInk();
+    const {assets,missing}=await env.refAssets().backup(B.refs.map(r=>r.body));
+    const text=JSON.stringify({v:6,ink:B.ink,notes:B.notes,assets,
+      refs:B.refs,
+      log:B.log,
+      chat:env.load('accsap12.chat',{}),stats:env.usable(env.load('accsap12.v2',{})),
+      mem:env.memory().all()});
+    const prepared={at:env.now(),reviews:env.state().sinceBackup||0};
+    const output=encrypted?JSON.stringify(await env.crypto().encrypt(text,passphrase)):text;
+    const blob=env.blob([output],{type:'application/json'});
+    const a=doc.createElement('a');
+    a.href=env.url().createObjectURL(blob);
+    a.download=(encrypted?'systole-encrypted-backup-':'accsap12-annotations-')+env.today()+'.json';
+    a.click(); env.later(()=>env.url().revokeObjectURL(a.href),4000);
+    B.pending=missing.length?null:prepared;
+    if(env.state().screen==='stats')env.render();
+    if(!missing.length)env.toast('Download requested. After checking the saved file, confirm it in Progress → Your data.');
+    if(missing.length) env.toast('Backup exported without '+missing.length+' image'+(missing.length>1?'s':'')+' your notes cite: '+(missing.length>1?'they are':'it is')+' not on this device.');
+    return true;
+  }catch(_){ env.toast('Backup could not be exported.'); return false; }
+  finally{B.busy=false;}
+}
+function importBackup(trigger, doc, env){
+  const B=env.backup();
+  if(B.busy)return;
+  const inp=doc.createElement('input');
+  inp.type='file'; inp.accept='application/json';
+  inp.onchange=()=>{
+    const f=inp.files[0]; if(!f)return;
+    const r=env.reader();
+    r.onerror=()=>env.toast('That file could not be read.');
+    r.onload=async()=>{
+      if(B.busy)return;
+      B.busy=true;
+      try{
+        let d=JSON.parse(r.result);
+        const encrypted=env.crypto().isEncrypted(d);
+        if(encrypted){
+          const passphrase=await env.passphrase(false,trigger);
+          if(passphrase===null)return;
+          try{d=JSON.parse(await env.crypto().decrypt(d,passphrase));}
+          catch(_){env.toast('Wrong passphrase or damaged encrypted backup. Your data is unchanged.');return;}
+          // The encrypted format always wraps an export made by this app.
+          if(!Number.isInteger(d?.v))throw new Error('Invalid encrypted backup payload.');
+        }
+        const progress=env.validate(d);
+        if(!(await env.storeReady())){ env.toast('Storage is not responding, so nothing was restored. Reload and try again.'); return; }
+        const assetsStored=d.assets==null||await env.refAssets().restoreBackup(d.assets);
+        const writes=[];
+        if(d.ink)  { B.ink=d.ink; writes.push(env.saveInk()); }
+        if(d.notes){ B.notes=d.notes; writes.push(env.saveJSON(env.noteKey(),B.notes)); }
+        if(d.refs){ B.refs=d.refs; writes.push(env.saveJSON('accsap12.ref',B.refs));
+          env.invalidate(); }
+        if(d.log&&Array.isArray(d.log)){ B.log=d.log; writes.push(env.saveJSON(env.logKey(),B.log)); }
+        /* Every other line here updates the live variable as well as the
+           store; this one only wrote, so a restored backup's conversations
+           did not appear until the app was next launched. */
+        if(d.chat){ B.chats=d.chat; writes.push(env.saveJSON('accsap12.chat',d.chat)); }
+        if(d.stats){
+          const S=env.state();
+          Object.assign(S,progress);
+          B.foreign={}; for(const k of Object.keys(d.stats)) if(!env.schemaKeys().includes(k)) B.foreign[k]=d.stats[k];
+          /* The record kept is the backup's, as it is. A backup with no flagged list says nothing of the flags made since, and a
+             reload must not lose them, so they go into it; with none made there is nothing to add. */
+          writes.push(env.saveJSON('accsap12.v2',d.stats.flagged!=null||!S.flagged.size?d.stats:Object.assign({},d.stats,{flagged:[...S.flagged]})));
+          env.applyTheme();
+        }
+        if(d.mem) writes.push(env.memory().replaceAll(d.mem));
+        const writesStored=await Promise.race([env.store().flush(),new Promise(resolve=>env.later(()=>resolve(false),env.wait()))]);
+        env.toast(!writesStored||writes.includes(false)?'Annotations restored for this visit, but storage did not confirm every change. Keep the backup and retry before closing.'
+          :assetsStored?'Annotations restored.':'Annotations restored for this visit, but the images could not be saved. Export a backup before closing.'); env.render();
+      }catch(e){ env.toast('That file could not be read.'); }
+      finally{B.busy=false;}
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+}
+
+root.StatsScreen = { screenHtml, calibHtml, retentionHtml, mockHtml, survey, confirmBackup, reset, go, countFigures, download, stop, paintFigures,
+  exportBackup, importBackup };
 })(typeof window !== 'undefined' ? window : this);

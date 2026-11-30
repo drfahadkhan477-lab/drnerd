@@ -477,6 +477,27 @@ Then the Study screen's: `goStudy()`, `startPlan()`, `startRun()`, `setExamDate(
 are `StudyScreen.go`, `plan`, `run`, `examDate` and `clearFlags`, handed `STUDY_ENV`; `_runsShown`,
 `_flagArm`, `_flagArmAt` and `FLAG_DWELL_MS` stay the page's, lent through `STUDY_STATE`, and
 `topicRunsNow()` stays with `buildStudy()` (held by `verify-study-pure`).
+Then the question screen, in steps. First, answering and moving: `selectOpt()`, `nextQ()`,
+`prevQ()` and `goToQ()` are `QuizScreen.select`, `next`, `prev` and `goTo`, handed `QUIZ_ENV`
+(held by `verify-quiz-pure`). Then marking it: `setConfidence()`, `setMissReason()`, `toggleFlag()`
+and `paintFlag()` are `QuizScreen.confidence`, `missReason`, `flag` and `paintFlag`, handed
+`QUIZ_MARK_ENV`. Then rating: `rateReview()` is `QuizScreen.rate`, handed `QUIZ_RATE_ENV`, moving on
+by the page's `nextQ()`. Then the figure zoom and the keys: `toggleZoom()` is `QuizScreen.zoom`, and the
+quiz's and the mock block's keydown listener is `QuizScreen.installKeys`, installed where the listener
+was, handed `QUIZ_KEYS_ENV`. The question screen's wiring is all in `src/app/quiz.js` now.
+Then the Progress screen's, first its way in, its reset and the confirmation of a saved backup:
+`goStats()`, `resetProgress()` and `confirmBackupSaved()` are `StatsScreen.go`, `reset` and
+`confirmBackup`, and the line in `buildStats()` that starts the survey of the figures is
+`StatsScreen.survey`, handed `STATS_ENV`; `pendingBackupSave` and `sessionSummarised` stay the page's,
+lent through it, and reset's `confirm()` moved with it (held by `verify-statsscreen-pure` and
+`verify-ui-pure`). Then the figures card's: `offlineSurvey()`, `offlineDownload()`, `offlineStop()`
+and `offlinePaint()` are `StatsScreen.countFigures`, `download`, `stop` and `paintFigures`, handed
+`OFFLINE_ENV`; `offlineJob` stays the page's, lent through `OFFLINE_STATE`, and `offlineCapable()`,
+`offlineFigures()`, `offlineIsImage()` and `offlinePurge()` stay with it. Then export and import:
+`exportMarkup()` and `importMarkup()` are `StatsScreen.exportBackup` and `importBackup`, handed
+`BACKUP_ENV`; `backupBusy`, `pendingBackupSave`, `INK`, `NOTES`, `REF`, `LOG`, `CHATS` and `FOREIGN` stay
+the page's, lent through `BACKUP_STATE`, and so do the passphrase dialog and `validateAnnotationBackup()`.
+The Progress screen's wiring is all in `src/app/stats.js` now.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

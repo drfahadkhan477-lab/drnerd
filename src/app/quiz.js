@@ -46,8 +46,62 @@
    (src/core/actions.js): toggleFlag, prevQ, nextQ (Next and Skip), goHome and askApexWhy with nothing;
    setConfidence with the chip's band (data-cf) and rateReview with the button's grade (data-grade), each read
    as a number, as the handlers were given; setMissReason with the chip's reason (data-why); and
-   quizStartOver, which is the page's restartQuiz(). The functions stay the page's. An option is answered by
-   the page's listener on [data-idx].
+   quizStartOver, which is the page's restartQuiz(). An option is answered by the page's listener on [data-idx].
+
+   ANSWERING AND MOVING (docs/ROADMAP.md, E1). What an option, Next, Back and the session's Go do came here, as the page
+   wrote it; the page keeps selectOpt(), nextQ(), prevQ() and goToQ() as one line each, and every caller (the keys, the
+   voice session, the session at the head of Apex's panel, the actions table) still calls those names. The other
+   handlers stay the page's for now.
+     select(doc, idx, env)  once per question, an option within the question's: counted, logged, its first card seeded,
+                            kept with the confidence chosen before, saved and drawn; then said, the keyboard on the
+                            verdict, the blip beside it and the haptic, each of which may fail without stopping it
+     next(env)              on the quiz: at its top; the next question, or at the last, the deck finished (counted as
+                            studied if anything was answered and it was not a mock review), the resume cleared, and the
+                            results or the mock report shown, with the session summarised for Apex
+     prev(env)              the question before, if there is one
+     goTo(i, env)           straight to question i of the session, if it is one and not the one on screen
+   Moving to a question draws it fresh, quiets the live region, puts the keyboard on the card, marks when it was shown
+   and keeps the place. env is what they use of the page, each asked when it is used: env.state() the page's S, written
+   in place; record(), seed(), recordResume(), saveResume() and clearResume() its recordAnswer(), seedFirstCard() and the
+   resume's; announce(), blip() and haptic() its announceResult(), feedbackBlip() and hapticAnswer(); restore(), quiet()
+   and mark() its restoreQuizState(), clearAnnounce() and markShown(); studied() logStudyCompletion(); summarise()
+   summariseSession(); save(), render(), top() and focus(sel) the page's.
+
+   MARKING THE QUESTION (docs/ROADMAP.md, E1). How sure, why missed and the flag came here too, as the page wrote them;
+   the page keeps setConfidence(), setMissReason(), toggleFlag() and paintFlag() as one line each, over QUIZ_MARK_ENV.
+   Each paints its own controls in place rather than drawing the screen again: a redraw replays the card's entrance,
+   closes a sticky note being typed into and drops the keyboard's place.
+     confidence(doc, n, env)   before answering, band n chosen for this question, or taken back if it was the one
+                               chosen; the chips (.cf-chip) marked and pressed to match
+     missReason(doc, k, env)   reason k set on this question's newest answer in the log, or taken back; the chips
+                               (.miss-chip) marked to match, and the log saved soon (a failure there is let go). With no
+                               answer of this question in the log, nothing
+     flag(doc, env)            on the quiz, the question flagged or not, saved, painted (by the page's paintFlag()), and
+                               a screen reader told how many are flagged now
+     paintFlag(doc, on, env)   the flag button (#qFlag) pressed or not, and the badge (#qFlagBadge) shown or hidden
+   env.log() is the page's LOG; saveLog() its saveLogSoon(); flags() FlagSet; flagged() flaggedQs(); paintFlag(on) the
+   page's paintFlag(), by name; state() and save() as above.
+
+   RATING (docs/ROADMAP.md, E1). What a rating button does came here too, as the page wrote it; the page keeps
+   rateReview() as one line, over QUIZ_RATE_ENV, and the voice session still calls it.
+     rate(grade, env)   once a question is answered, and once per answer: today's review queue noted and this question
+                        credited to it if it was due; the rating logged (2 and above as right); the card scheduled by
+                        FSRS from the rating; the answer marked rated; the rating and the streak counted; saved; and the
+                        next question, by the page's nextQ()
+   env.observe(d) is observeReviewQueue(); today() todayISO(); progress() ProgressData; logReview(), preview(),
+   logRated() and streak() the page's logReview(), fsrsPreview(), logRated() and bumpStreak(); next() nextQ(), by name.
+
+   THE FIGURE ZOOM AND THE KEYS (docs/ROADMAP.md, E1). They came here too, as the page wrote them; the page keeps
+   toggleZoom() as one line, and installs the keys where it always added its listener, over QUIZ_KEYS_ENV.
+     zoom(doc, i, env)        figure i enlarged in place, or shrunk if it was the one enlarged; every figure card set
+                              to match, and the enlarged one brought to the middle of the screen
+     installKeys(doc, env)    one keydown listener on doc: nothing from a text field, the Apex conversation or its
+                              session, or while the figure viewer or a related question is open; on the mock block, the
+                              block's own keys (by the page's mockKey()); on the quiz, F flags (once, however long it is
+                              held), and A to E choose before answering; afterwards Space and Enter move on, but not on
+                              a focused control, which keeps its own; the arrows move either way
+   env.viewer() is the page's figPs; mockKey(ev), flag(), next(), prev() and select(i) are the page's mockKey(),
+   toggleFlag(), nextQ(), prevQ() and selectOpt(), by name, the same handlers a tap calls.
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -216,5 +270,165 @@ function figuresHtml(q,src,at,kit){
   }).join('');
 }
 
-root.QuizScreen = { screenHtml, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figuresHtml };
+/* Answering and moving, as the page wrote them. */
+function select(doc,idx,env){
+  const S=env.state();
+  if(S.answered)return;
+  const q=S.questions[S.qIdx];
+  if(!(idx>=0&&idx<q.o.length))return;                 // guard: key beyond option count
+  const ok=idx===q.ci;
+  const cf=(S.answers[S.qIdx]&&S.answers[S.qIdx].cf!=null)?S.answers[S.qIdx].cf:null;
+  S.quizTotal++; if(ok)S.quizCorrect++;
+  env.record(q,ok,S.mode,{pick:idx});
+  env.seed(q,ok,cf,S.mode);
+  S.selected=idx;S.answered=true;
+  S.answers[S.qIdx]={selected:idx,rated:false,cf};
+  env.recordResume();env.save();env.render();
+  try{ env.announce(ok,q.o[q.ci]); env.focus('.reveal-header'); }catch(_){}
+  try{ env.blip(doc.querySelector('.reveal-header'),ok); }catch(_){}
+  try{ env.haptic(ok); }catch(_){}
+}
+/* A question gone to: drawn fresh, the live region quiet, the keyboard on the card, the moment noted and the place kept. */
+function arrive(env){ env.restore();env.render();env.quiet();env.focus('.q-card');env.mark();env.saveResume(); }
+function next(env){
+  const S=env.state();
+  if(S.screen!=='quiz') return;
+  env.top();
+  if(S.qIdx>=S.questions.length-1){
+    /* The deck is done. Clearing here rather than on the results screen means
+       it is cleared exactly once, by the one path that can finish a deck. */
+    const completed=S.quizTotal>0&&S.mode!=='mockreview';
+    if(completed) env.studied();
+    if(!env.clearResume(S.chapter,S.mode)&&completed) env.save();
+    S.resumed=false;
+    S.screen=S.mode==='mockreview'&&S.mockLast?'mockreport':'results';env.render();
+    try{ env.summarise(); }catch(_){}}
+  else{S.qIdx++;arrive(env);}
+}
+function prev(env){
+  const S=env.state();
+  if(S.qIdx<=0)return;
+  env.top();
+  S.qIdx--;arrive(env);
+}
+/* Straight to a question of the session, from the session in Apex's panel: as Next and Back move, by any distance.
+   Apex stays open, and follows to the question gone to, as it does on Next. */
+function goTo(i,env){
+  const S=env.state();
+  if(!(i>=0&&i<S.questions.length)||i===S.qIdx) return;
+  env.top();
+  S.qIdx=i;arrive(env);
+}
+
+/* Marking the question, as the page wrote it. */
+function confidence(doc,n,env){
+  const S=env.state();
+  if(S.answered) return;
+  const a=S.answers[S.qIdx]||(S.answers[S.qIdx]={selected:null,rated:false,cf:null});
+  a.cf = (a.cf===n) ? null : n;
+  doc.querySelectorAll(".cf-chip").forEach(function(el){
+    const on = String(a.cf)===el.dataset.cf;
+    el.classList.toggle("on", on);
+    el.setAttribute("aria-pressed", on?"true":"false");
+  });
+}
+function missReason(doc,k,env){
+  const S=env.state(), LOG=env.log();
+  const q=S.questions[S.qIdx]; if(!q) return;
+  let hit=-1;
+  for(let i=LOG.length-1;i>=0;i--){ if(LOG[i].q===q.id){ hit=i; break; } }
+  if(hit<0) return;
+  LOG[hit].why = (LOG[hit].why===k) ? null : k;
+  doc.querySelectorAll(".miss-chip").forEach(function(el){
+    const on = LOG[hit].why===el.dataset.why;
+    el.classList.toggle("on", on);
+    el.setAttribute("aria-pressed", on?"true":"false");
+  });
+  try{ env.saveLog(); }catch(_){}
+}
+function flag(doc,env){
+  const S=env.state();
+  const q=S.screen==='quiz'?S.questions[S.qIdx]:null; if(!q) return;
+  const FlagSet=env.flags();
+  const on=FlagSet.toggle(S.flagged,q.id);
+  env.save();
+  env.paintFlag(on);
+  const live=doc.getElementById('srLive');
+  if(live){ live.textContent=''; live.textContent=FlagSet.said(on,env.flagged().length); }
+}
+function paintFlag(doc,on,env){
+  const b=doc.getElementById('qFlag');
+  if(b){ b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); }
+  const g=doc.getElementById('qFlagBadge');
+  if(g) g.hidden=!on;
+}
+
+/* Rating, as the page wrote it. */
+function rate(grade,env){
+  const S=env.state();
+  const q=S.questions[S.qIdx]; if(!q||!S.answered) return;
+  const ans=S.answers[S.qIdx]; if(ans&&ans.rated) return;   // the rate-row is gone once true; this is the second line of defence
+  const observed=env.observe(env.today());
+  if(observed) env.progress().creditDueReview(observed.queue,q.id);
+  env.logReview(q,grade,grade>=2,'review');
+  S.srs[q.id]=env.preview(S.srs[q.id],grade,q.id);
+  if(ans) ans.rated=true;
+  env.logRated();
+  env.streak();
+  env.save();
+  env.next();
+}
+
+/* The figure zoom and the keys, as the page wrote them. */
+function zoom(doc,i,env){
+  const S=env.state();
+  S.zoomed = (S.zoomed===i) ? -1 : i;
+  doc.querySelectorAll('.fig-card').forEach((fc,j)=>{
+    const on = S.zoomed===j, im=fc.querySelector('.fig-img');
+    fc.classList.toggle('zoomed',on);
+    if(im){
+      im.style.transition='transform .3s cubic-bezier(.16,1,.3,1)';
+      im.style.transform = on?'scale(1.8) translateY(10%)':'scale(1)';
+      im.style.cursor = on?'zoom-out':'zoom-in';
+    }
+    const h=fc.querySelector('.fig-zoom-hint');
+    if(h)h.textContent = on?'Tap to shrink':'Tap to enlarge';
+  });
+  if(S.zoomed===i){
+    const el=doc.querySelectorAll('.fig-card')[i];
+    if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+}
+function installKeys(doc,env){
+  doc.addEventListener('keydown',ev=>{
+    const S=env.state();
+    const t=ev.target.tagName;
+    if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||ev.target.isContentEditable)return;
+    // A focused conversation owns its reading keys, including Space and arrows.
+    if(ev.target.closest&&ev.target.closest('#aiBody'))return;
+    // So does the session at the head of Apex's panel: its arrows move the question picked (KEY_ACTIONS), not the one on screen.
+    if(ev.target.closest&&ev.target.closest('#aiSession'))return;
+    // Figure and related-question dialogs own their keys, not the quiz behind them.
+    if(env.viewer()||doc.querySelector('.peek-open'))return;
+    if(S.screen==='mock'){ env.mockKey(ev); return; }
+    if(S.screen!=='quiz')return;
+    if(!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&ev.key&&ev.key.toLowerCase()==='f'){ ev.preventDefault(); if(!ev.repeat) env.flag(); return; }   // a held key flags once
+    if(S.answered){
+      /* On a focused button, Enter and Space are that button's own (they used to move on whatever had the keyboard: Enter on Flag,
+         on Home or on Previous went to the next question). On the heading the answer moved the keyboard to, they still move on. */
+      const onControl=!!(ev.target&&ev.target.closest&&ev.target.closest('button,a[href],input,select,textarea,summary,[role="button"]'));
+      if(((ev.key===' '||ev.key==='Enter')&&!onControl)||ev.key==='ArrowRight'){ev.preventDefault();env.next();}
+      if(ev.key==='ArrowLeft'){ev.preventDefault();env.prev();}
+      return;
+    }
+    const idx='abcde'.indexOf(ev.key.toLowerCase());
+    const n=S.questions[S.qIdx]?S.questions[S.qIdx].o.length:0;
+    if(idx>-1&&idx<n){ev.preventDefault();env.select(idx);return;}
+    if(ev.key==='ArrowRight'){ev.preventDefault();env.next();}
+    if(ev.key==='ArrowLeft'){ev.preventDefault();env.prev();}
+  });
+}
+
+root.QuizScreen = { screenHtml, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figuresHtml, select, next, prev, goTo,
+  confidence, missReason, flag, paintFlag, rate, zoom, installKeys };
 })(typeof window !== 'undefined' ? window : this);

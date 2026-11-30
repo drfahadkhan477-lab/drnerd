@@ -24,7 +24,17 @@
  *     only it marked and scaled, the number the reader sees, the full-screen button beside the card and not in it,
  *     none for a question without one; and the page's figLabel() and buildFigures() as one line each;
  *   - the page's one line, its handlers and ids, and that line over the page's own helpers, RATINGS and
- *     fsrsPreview() and the real Calib, FSRS and ReviewQueue.
+ *     fsrsPreview() and the real Calib, FSRS and ReviewQueue;
+ *   - answering and moving, moved from the page (docs/ROADMAP.md, E1), over an env that writes down what it is
+ *     asked: an answer counted once, a deck finished, a question arrived at; the eighteen names it asks of the env,
+ *     and the page's four lines;
+ *   - marking the question, moved from the page too, over the real FlagSet: how sure, why missed and the flag, each
+ *     painted in place; the seven names it asks of the env, and the page's four lines;
+ *   - rating, moved from the page too: once per answered question, the due review credited, the card scheduled from
+ *     the one it had, and on by the page's nextQ(); its ten names and the page's line;
+ *   - the figure zoom and the keys, moved from the page too: a figure enlarged and shrunk in place, and every branch
+ *     of the keydown listener. That the old bodies and these behave alike on every input was replayed when they
+ *     moved, outside this suite.
  */
 'use strict';
 const fs = require('fs');
@@ -253,9 +263,11 @@ head('the page hands the module what it has, and keeps what the markup names');
      named.map(n => n + ':' + TABLES.map(t => keyed(t, n)).join('/') + (ENTRY[n] && tableOf('ACTIONS').split(ENTRY[n]).length === 2 ? '' : ' (not as written)')).join(' '));
   const CALLS = ['askApexWhy', 'goHome', 'nextQ', 'prevQ', 'rateReview', 'setConfidence', 'setMissReason', 'toggleFlag'];
   ok('they call eight functions the page declares, once each, and the page listens for taps on the document', CALLS.every(n => count('function ' + n + '(') === 1) && count('Actions.install(document,ACTIONS);') === 1, CALLS.map(n => n + ':' + count('function ' + n + '(')).join(' '));
-  ok('the chips setConfidence() and setMissReason() repaint are found by the classes the module draws', count('document.querySelectorAll(".cf-chip")') === 1 && count('document.querySelectorAll(".miss-chip")') === 1 && all.includes('class="cf-chip') && all.includes('class="miss-chip'));
+  /* Marking the question moved into the module (docs/ROADMAP.md, E1): the look-ups are its own, over the document it is handed. */
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'quiz.js'), 'utf8')), inMod = t => MOD.split(t).length - 1;
+  ok('the chips confidence() and missReason() repaint are found by the classes the module draws', inMod('doc.querySelectorAll(".cf-chip")') === 1 && inMod('doc.querySelectorAll(".miss-chip")') === 1 && count('querySelectorAll(".cf-chip")') === 0 && count('querySelectorAll(".miss-chip")') === 0 && all.includes('class="cf-chip') && all.includes('class="miss-chip'));
   const ids = ['qFlag', 'qFlagBadge'];
-  ok('the ids the page looks up are drawn', ids.every(id => count("getElementById('" + id + "')") + count("'#" + id) > 0 && draw().includes('id="' + id + '"')), ids.map(id => id + ':' + (count("getElementById('" + id + "')") + count("'#" + id))).join(' '));
+  ok('the ids the module looks up are drawn, and the page no longer looks them up', ids.every(id => inMod("doc.getElementById('" + id + "')") === 1 && count("getElementById('" + id + "')") + count("'#" + id) === 0 && draw().includes('id="' + id + '"')), ids.map(id => id + ':' + inMod("doc.getElementById('" + id + "')") + '/' + (count("getElementById('" + id + "')") + count("'#" + id))).join(' '));
 
   /* The page's own line and helpers, RATINGS, hasPeers, fsrsPreview() and fmtInterval(), with the real Calib, FSRS and
      ReviewQueue and this module, the clock held at one moment. */
@@ -310,6 +322,257 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('a miss: each of the real reasons, Ask Apex why, home, back, flag and next',
      J(tm) === J(['setMissReason ["gap"]', 'setMissReason ["misread"]', 'setMissReason ["mixed"]', 'setMissReason ["slip"]', 'setMissReason ["guess"]', 'askApexWhy', 'goHome', 'prevQ', 'toggleFlag', 'nextQ']), J(tm));
 
+}
+
+head('answering and moving through a quiz (docs/ROADMAP.md, E1)');
+{
+  /* The module's four over an env that writes down what it is asked, in order, and a stand-in document. A deck of three:
+     a (right answer 1 of 3 options), b and c. Every answer is worked out here. */
+  const W = require('../src/app/quiz.js').QuizScreen;
+  const Q = k => ({ id: 'q' + k, ci: 1, o: [{ l: 'A', t: 'x' }, { l: 'B', t: 'right' }, { l: 'C', t: 'z' }] });
+  const make = o => {
+    o = o || {}; const log = [];
+    const S = Object.assign({ screen: 'quiz', questions: [Q(0), Q(1), Q(2)], qIdx: 0, answers: {}, answered: false, selected: null, quizTotal: 0, quizCorrect: 0, mode: 'all', chapter: 'V', resumed: true, mockLast: null }, o.S || {});
+    const env = { state: () => S, record: (q, ok, mode, x) => log.push('record ' + q.id + ' ' + ok + ' ' + mode + ' ' + J(x)), seed: (q, ok, cf, mode) => log.push('seed ' + q.id + ' ' + ok + ' ' + cf + ' ' + mode),
+      recordResume: () => log.push('recordResume'), saveResume: () => log.push('saveResume'), clearResume: (ch, mode) => { log.push('clearResume ' + ch + ' ' + mode); return !!o.cleared; },
+      save: () => log.push('save'), render: () => log.push('render ' + S.screen + ' ' + S.qIdx), top: () => log.push('top'), announce: (ok, corr) => { log.push('announce ' + ok + ' ' + corr.t); if (o.announceThrows) throw new Error('x'); },
+      blip: (host, ok) => { log.push('blip ' + (host && host.id) + ' ' + ok); if (o.blipThrows) throw new Error('y'); }, haptic: ok => { log.push('haptic ' + ok); if (o.hapticThrows) throw new Error('h'); }, focus: sel => log.push('focus ' + sel),
+      restore: () => log.push('restore'), quiet: () => log.push('quiet'), mark: () => log.push('mark'), studied: () => log.push('studied'), summarise: () => { log.push('summarise'); if (o.summaryThrows) throw new Error('z'); } };
+    return { S, env, log };
+  };
+  const doc = { querySelector: sel => (sel === '.reveal-header' ? { id: 'verdict' } : null) };
+
+  /* select() */
+  let w = make({ S: { answers: { 0: { cf: 2 } } } }); W.select(doc, 1, w.env);
+  ok('select() of the right option: counted right, logged with the pick, its first card seeded with the confidence chosen before, kept, saved and drawn, then said, focused, blipped and felt',
+     w.S.quizTotal === 1 && w.S.quizCorrect === 1 && w.S.selected === 1 && w.S.answered === true && J(w.S.answers[0]) === J({ selected: 1, rated: false, cf: 2 })
+     && J(w.log) === J(['record q0 true all {"pick":1}', 'seed q0 true 2 all', 'recordResume', 'save', 'render quiz 0', 'announce true right', 'focus .reveal-header', 'blip verdict true', 'haptic true']), J(w.log));
+  w = make(); W.select(doc, 0, w.env);
+  ok('select() of a wrong option: counted, not right, with no confidence chosen', w.S.quizTotal === 1 && w.S.quizCorrect === 0 && J(w.S.answers[0]) === J({ selected: 0, rated: false, cf: null }) && w.log[0] === 'record q0 false all {"pick":0}' && w.log[1] === 'seed q0 false null all', J(w.log.slice(0, 2)));
+  w = make({ S: { answered: true } }); W.select(doc, 1, w.env); const once = w.log.length;
+  w = make(); W.select(doc, 3, w.env); const beyond = w.log.length + w.S.quizTotal; W.select(doc, -1, w.env);
+  ok('select() once answered, or of an option the question does not have: nothing', once === 0 && beyond === 0 && w.log.length === 0 && w.S.answered === false, once + ' ' + beyond);
+  w = make({ announceThrows: true, blipThrows: true }); const r = (() => { try { W.select(doc, 1, w.env); return 'ran'; } catch (err) { return 'THREW ' + err.message; } })();
+  w = make({ hapticThrows: true }); const rh = (() => { try { W.select(doc, 0, w.env); return 'ran'; } catch (err) { return 'THREW ' + err.message; } })();
+  ok('select(): a haptic that fails is let go too, and the answer stands', rh === 'ran' && w.S.answered && w.log[w.log.length - 1] === 'haptic false', rh);
+  w = make({ announceThrows: true, blipThrows: true }); const r2 = (() => { try { W.select(doc, 1, w.env); return 'ran'; } catch (err) { return 'THREW ' + err.message; } })();
+  ok('select(): a verdict, a focus or a blip that fails stops neither the answer nor the haptic', r === 'ran' && r2 === 'ran' && w.S.answered && w.log[w.log.length - 1] === 'haptic true' && !w.log.includes('focus .reveal-header'), J(w.log.slice(-3)));
+
+  /* next(), prev(), goTo() */
+  const arrived = i => ['restore', 'render quiz ' + i, 'quiet', 'focus .q-card', 'mark', 'saveResume'];
+  w = make(); W.next(w.env);
+  ok('next(): at its top, the next question drawn fresh, the live region quiet, the keyboard on the card, the moment noted, the place kept', w.S.qIdx === 1 && J(w.log) === J(['top', ...arrived(1)]), J(w.log));
+  w = make({ S: { qIdx: 2, quizTotal: 3 } }); W.next(w.env);
+  ok('next() on the last question: the deck counted as studied, the resume cleared, saved because nothing was there to clear, the results shown, and the session summarised',
+     w.S.screen === 'results' && w.S.resumed === false && w.S.qIdx === 2 && J(w.log) === J(['top', 'studied', 'clearResume V all', 'save', 'render results 2', 'summarise']), J(w.log));
+  w = make({ S: { qIdx: 2, quizTotal: 3 }, cleared: true }); W.next(w.env);
+  ok('next() on the last, with a resume to clear: clearing it saves, so no second save', J(w.log) === J(['top', 'studied', 'clearResume V all', 'render results 2', 'summarise']), J(w.log));
+  w = make({ S: { qIdx: 2, quizTotal: 0 } }); W.next(w.env);
+  ok('next() on the last with nothing answered: not studied, and not saved', J(w.log) === J(['top', 'clearResume V all', 'render results 2', 'summarise']), J(w.log));
+  w = make({ S: { qIdx: 2, quizTotal: 2, mode: 'mockreview', mockLast: { ids: [] } }, summaryThrows: true }); const rr = (() => { try { W.next(w.env); return 'ran'; } catch (err) { return 'THREW'; } })();
+  ok('next() at the end of a mock review: not studied, back to the mock report; a summary that fails is let go', rr === 'ran' && w.S.screen === 'mockreport' && !w.log.includes('studied') && !w.log.includes('save'), J(w.log));
+  w = make({ S: { qIdx: 2, mode: 'mockreview', mockLast: null } }); W.next(w.env);
+  ok('next() at the end of a mock review with no report kept: the results', w.S.screen === 'results', w.S.screen);
+  w = make({ S: { screen: 'study' } }); W.next(w.env);
+  ok('next() off the quiz: nothing', w.log.length === 0 && w.S.qIdx === 0, J(w.log));
+  w = make({ S: { qIdx: 2 } }); W.prev(w.env); const back = J(w.log) + w.S.qIdx;
+  w = make(); W.prev(w.env);
+  ok('prev(): the question before, arrived at as next() arrives; on the first, nothing', back === J(['top', ...arrived(1)]) + '1' && w.log.length === 0 && w.S.qIdx === 0, back);
+  w = make(); W.goTo(2, w.env);
+  ok('goTo(): straight to that question, arrived at as next() arrives', w.S.qIdx === 2 && J(w.log) === J(['top', ...arrived(2)]), J(w.log));
+  w = make({ S: { qIdx: 1 } }); W.goTo(1, w.env); W.goTo(3, w.env); W.goTo(-1, w.env); W.goTo(NaN, w.env);
+  ok('goTo() of the question on screen, or of none in the session: nothing', w.log.length === 0 && w.S.qIdx === 1, J(w.log));
+
+  /* What the four ask of the env. */
+  const names = new Set(), spyOf = x => new Proxy(x.env, { get: (t, k) => { names.add(String(k)); return t[k]; } });
+  const a = make(); W.select(doc, 1, spyOf(a)); W.next(spyOf(a)); W.prev(spyOf(a)); W.goTo(2, spyOf(a)); W.next(spyOf(a));
+  const NAMES = ['announce', 'blip', 'clearResume', 'focus', 'haptic', 'mark', 'quiet', 'record', 'recordResume', 'render', 'restore', 'save', 'saveResume', 'seed', 'state', 'studied', 'summarise', 'top'];
+  ok('the four ask the env for eighteen names and no other', NAMES.length === 18 && J([...names].sort()) === J(NAMES), J([...names].sort()));
+
+  /* The page: four one-line names over one env, the bodies gone. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1, SLOT = '@@SLOT[src:src/app/quiz.js]@@';
+  const LINES = ['function selectOpt(idx){ QuizScreen.select(document,idx,QUIZ_ENV); }', 'function nextQ(){ QuizScreen.next(QUIZ_ENV); }', 'function prevQ(){ QuizScreen.prev(QUIZ_ENV); }', 'function goToQ(i){ QuizScreen.goTo(i,QUIZ_ENV); }'];
+  ok('the page keeps the four names, each one line over the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)), LINES.map(l => count(l)).join(' '));
+  const ENV = (page.match(/const QUIZ_ENV=\{[\s\S]*?\};/) || [''])[0];
+  const LENDS = ['state:()=>S', 'record:(q,ok,mode,extra)=>recordAnswer(q,ok,mode,extra)', 'seed:(q,ok,cf,mode)=>seedFirstCard(q,ok,cf,mode)', 'recordResume:()=>recordResume()', 'saveResume:()=>saveResume()',
+    'clearResume:(ch,mode)=>clearResume(ch,mode)', 'save:()=>save()', 'render:()=>render()', 'top:()=>toTop()', 'announce:(ok,corr)=>announceResult(ok,corr)', 'blip:(host,ok)=>feedbackBlip(host,ok)',
+    'haptic:ok=>hapticAnswer(ok)', 'focus:sel=>focusEl(sel)', 'restore:()=>restoreQuizState()', 'quiet:()=>clearAnnounce()', 'mark:()=>markShown()', 'studied:()=>logStudyCompletion()', 'summarise:()=>summariseSession()'];
+  const lent = ENV.replace(/^const QUIZ_ENV=\{|\};$/g, '').replace(/\s*\n\s*/g, '');
+  ok('the env lends the eighteen names, each the page\'s own, asked when used', count('const QUIZ_ENV={') === 1 && LENDS.every(l => ENV.includes(l)) && lent.length === LENDS.join(',').length, lent.slice(0, 160));
+  const GONE = ['recordAnswer(q,ok,S.mode,{pick:idx})', "S.screen=S.mode==='mockreview'&&S.mockLast?'mockreport':'results'", 'S.qIdx--;restoreQuizState()', 'S.qIdx=i;restoreQuizState()', "feedbackBlip(document.querySelector('.reveal-header'),ok)"];
+  ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
+}
+
+head('marking the question: how sure, why missed and the flag (docs/ROADMAP.md, E1)');
+{
+  /* The module's four over the real FlagSet, an env that writes down what it is asked, and stand-in chips and buttons
+     that say what they were told. Every answer is worked out here. */
+  const W = require('../src/app/quiz.js').QuizScreen;
+  const FS = require('../src/core/flagset.js').FlagSet;
+  const chip = (attr, v) => { const set = new Set(), at = {}; return { dataset: { [attr]: v }, at, set, classList: { toggle: (c, on) => (on ? set.add(c) : set.delete(c)) }, setAttribute: (k, val) => { at[k] = val; } }; };
+  const make = o => {
+    o = o || {}; const log = [];
+    const S = Object.assign({ screen: 'quiz', questions: [{ id: 'q0' }, { id: 'q1' }], qIdx: 0, answers: {}, answered: false, flagged: new Set(['zz']) }, o.S || {});
+    const LOG = o.LOG || [{ q: 'q0', why: null }, { q: 'q1', why: null }, { q: 'q0', why: 'gap' }];
+    const env = { state: () => S, log: () => LOG, saveLog: () => { log.push('saveLog'); if (o.saveThrows) throw new Error('s'); }, flags: () => FS, flagged: () => [...S.flagged].filter(id => id !== 'zz'),
+      save: () => log.push('save'), paintFlag: on => log.push('paintFlag ' + on) };
+    const cf = [0, 1, 2, 3].map(n => chip('cf', String(n))), miss = ['gap', 'misread', 'slip'].map(k => chip('why', k));
+    const writes = [], live = { set textContent(v) { writes.push(v); } };
+    const els = Object.assign({ srLive: live }, o.els || {});
+    const doc = { querySelectorAll: sel => (sel === '.cf-chip' ? cf : sel === '.miss-chip' ? miss : []), getElementById: id => els[id] || null };
+    return { S, LOG, env, log, cf, miss, writes, doc };
+  };
+  const pressed = cs => cs.map(c => (c.set.has('on') ? '1' : '0') + c.at['aria-pressed']).join(' ');
+
+  /* confidence() */
+  let w = make(); W.confidence(w.doc, 2, w.env);
+  ok('confidence(): before answering, the band chosen for this question, and its chip alone marked and pressed', J(w.S.answers[0]) === J({ selected: null, rated: false, cf: 2 }) && pressed(w.cf) === '0false 0false 1true 0false', pressed(w.cf));
+  W.confidence(w.doc, 2, w.env);
+  ok('confidence() of the band already chosen takes it back, and no chip is marked', w.S.answers[0].cf === null && pressed(w.cf) === '0false 0false 0false 0false', pressed(w.cf));
+  w = make({ S: { answers: { 0: { selected: null, rated: false, cf: 1 } } } }); W.confidence(w.doc, 3, w.env);
+  ok('confidence() of another band moves the mark to it', w.S.answers[0].cf === 3 && pressed(w.cf) === '0false 0false 0false 1true', pressed(w.cf));
+  w = make({ S: { answered: true } }); W.confidence(w.doc, 2, w.env);
+  ok('confidence() once answered: nothing chosen, nothing marked', !(0 in w.S.answers) && pressed(w.cf) === '0undefined 0undefined 0undefined 0undefined', pressed(w.cf));
+
+  /* missReason() */
+  w = make(); W.missReason(w.doc, 'misread', w.env);
+  ok('missReason(): the reason set on this question\'s newest answer in the log, the older left, its chip alone marked, the log saved soon',
+     w.LOG[2].why === 'misread' && w.LOG[0].why === null && pressed(w.miss) === '0false 1true 0false' && J(w.log) === J(['saveLog']), J([w.LOG.map(x => x.why), pressed(w.miss)]));
+  w = make(); W.missReason(w.doc, 'gap', w.env);
+  ok('missReason() of the reason already set takes it back', w.LOG[2].why === null && pressed(w.miss) === '0false 0false 0false', pressed(w.miss));
+  w = make({ S: { qIdx: 1 }, LOG: [{ q: 'q0', why: null }] }); const rn = (() => { try { W.missReason(w.doc, 'gap', w.env); return 'ran'; } catch (err) { return 'THREW ' + err.message; } })();
+  ok('missReason() with no answer of this question in the log: nothing set, marked or saved, and nothing thrown', rn === 'ran' && w.LOG[0].why === null && w.log.length === 0 && pressed(w.miss) === '0undefined 0undefined 0undefined', rn + ' ' + J(w.log));
+  w = make({ saveThrows: true }); const r = (() => { try { W.missReason(w.doc, 'slip', w.env); return 'ran'; } catch (err) { return 'THREW'; } })();
+  ok('missReason(): a log that cannot be saved is let go, and the reason stands', r === 'ran' && w.LOG[2].why === 'slip', r);
+
+  /* flag() and paintFlag() */
+  w = make(); W.flag(w.doc, w.env);
+  ok('flag(): the question flagged, saved, painted by the page\'s paintFlag(), and a screen reader told how many are flagged now',
+     w.S.flagged.has('q0') && J(w.log) === J(['save', 'paintFlag true']) && J(w.writes) === J(['', FS.said(true, 1)]), J([w.log, w.writes]));
+  w = make({ S: { flagged: new Set(['q0', 'zz']) } }); W.flag(w.doc, w.env);
+  ok('flag() of a flagged question unflags it, and says so', !w.S.flagged.has('q0') && J(w.log) === J(['save', 'paintFlag false']) && w.writes[1] === FS.said(false, 0), J(w.writes));
+  w = make({ S: { screen: 'study' } }); W.flag(w.doc, w.env);
+  ok('flag() off the quiz: nothing', w.log.length === 0 && !w.S.flagged.has('q0'), J(w.log));
+  const btn = chip('x', ''), badge = { hidden: null };
+  w = make({ els: { qFlag: btn, qFlagBadge: badge } }); W.paintFlag(w.doc, true, w.env); const onState = [btn.set.has('on'), btn.at['aria-pressed'], badge.hidden];
+  W.paintFlag(w.doc, false, w.env);
+  ok('paintFlag(): the button pressed and the badge shown, then neither', J(onState) === J([true, 'true', false]) && J([btn.set.has('on'), btn.at['aria-pressed'], badge.hidden]) === J([false, 'false', true]), J(onState));
+  w = make(); const rp = (() => { try { W.paintFlag(w.doc, true, w.env); return 'ran'; } catch (err) { return 'THREW'; } })();
+  ok('paintFlag() with neither on screen: nothing, and nothing thrown', rp === 'ran', rp);
+
+  /* What the four ask of the env. */
+  const names = new Set(), spyOf = x => new Proxy(x.env, { get: (t, k) => { names.add(String(k)); return t[k]; } });
+  const a = make(); W.confidence(a.doc, 1, spyOf(a)); W.missReason(a.doc, 'gap', spyOf(a)); W.flag(a.doc, spyOf(a)); W.paintFlag(a.doc, true, spyOf(a));
+  ok('the four ask the env for seven names and no other', J([...names].sort()) === J(['flagged', 'flags', 'log', 'paintFlag', 'save', 'saveLog', 'state']), J([...names].sort()));
+
+  /* The page: four one-line names over one env, the bodies gone. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1, SLOT = '@@SLOT[src:src/app/quiz.js]@@';
+  const LINES = ['function setConfidence(n){ QuizScreen.confidence(document,n,QUIZ_MARK_ENV); }', 'function setMissReason(k){ QuizScreen.missReason(document,k,QUIZ_MARK_ENV); }',
+    'function toggleFlag(){ QuizScreen.flag(document,QUIZ_MARK_ENV); }', 'function paintFlag(on){ QuizScreen.paintFlag(document,on,QUIZ_MARK_ENV); }'];
+  ok('the page keeps the four names, each one line over the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)), LINES.map(l => count(l)).join(' '));
+  const ENV = 'const QUIZ_MARK_ENV={state:()=>S,log:()=>LOG,saveLog:()=>saveLogSoon(),flags:()=>FlagSet,flagged:()=>flaggedQs(),save:()=>save(),\n  paintFlag:on=>paintFlag(on)};';
+  ok('the env lends those seven, each the page\'s own, asked when used', count(ENV) === 1 && count('const QUIZ_MARK_ENV=') === 1, count(ENV) + ' env line(s)');
+  const GONE = ['a.cf = (a.cf===n) ? null : n;', 'LOG[hit].why = (LOG[hit].why===k) ? null : k;', 'const on=FlagSet.toggle(S.flagged,q.id);', "g.hidden=!on;"];
+  ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
+}
+
+head('rating the answer on screen (docs/ROADMAP.md, E1)');
+{
+  /* The module's rate() over an env that writes down what it is asked, in order. Every answer is worked out here. */
+  const W = require('../src/app/quiz.js').QuizScreen;
+  const make = o => {
+    o = o || {}; const log = [];
+    const S = Object.assign({ questions: [{ id: 'q0' }, { id: 'q1' }], qIdx: 0, answered: true, answers: { 0: { selected: 1, rated: false, cf: null } }, srs: { q0: { due: 'old' } } }, o.S || {});
+    const env = { state: () => S, observe: d => { log.push('observe ' + d); return o.observed === undefined ? { queue: 'Q' } : o.observed; }, today: () => '2026-11-30',
+      progress: () => ({ creditDueReview: (queue, id) => log.push('credit ' + queue + ' ' + id) }), logReview: (q, g, ok, mode) => log.push('logReview ' + q.id + ' ' + g + ' ' + ok + ' ' + mode),
+      preview: (card, g, id) => { log.push('preview ' + J(card) + ' ' + g + ' ' + id); return { due: 'new', g }; }, logRated: () => log.push('logRated'), streak: () => log.push('streak'),
+      save: () => log.push('save'), next: () => log.push('next') };
+    return { S, env, log };
+  };
+  let w = make(); W.rate(3, w.env);
+  ok('rate(): today\'s queue noted and this question credited to it, the rating logged as right, the card scheduled from the one it had, marked rated, counted, saved, and the next question by its name',
+     J(w.log) === J(['observe 2026-11-30', 'credit Q q0', 'logReview q0 3 true review', 'preview {"due":"old"} 3 q0', 'logRated', 'streak', 'save', 'next']) && J(w.S.srs.q0) === J({ due: 'new', g: 3 }) && w.S.answers[0].rated === true, J(w.log));
+  w = make(); W.rate(1, w.env);
+  ok('rate() below 2 is logged as wrong; 2 is right', w.log[2] === 'logReview q0 1 false review' && (() => { const x = make(); W.rate(2, x.env); return x.log[2] === 'logReview q0 2 true review'; })(), w.log[2]);
+  w = make({ observed: null }); W.rate(3, w.env);
+  ok('rate() when noting the queue gives nothing: no credit, the rest as before', J(w.log) === J(['observe 2026-11-30', 'logReview q0 3 true review', 'preview {"due":"old"} 3 q0', 'logRated', 'streak', 'save', 'next']), J(w.log));
+  w = make({ S: { answers: {} } }); W.rate(3, w.env);
+  ok('rate() of an answer kept nowhere: rated and moved on all the same', w.log[w.log.length - 1] === 'next' && !(0 in w.S.answers), J(w.log.slice(-2)));
+  w = make({ S: { answered: false } }); W.rate(3, w.env); const notYet = w.log.length;
+  w = make({ S: { answers: { 0: { selected: 1, rated: true, cf: null } } } }); W.rate(3, w.env); const twice = w.log.length;
+  w = make({ S: { qIdx: 5 } }); W.rate(3, w.env);
+  ok('rate() before answering, a second time, or with no question on screen: nothing', notYet === 0 && twice === 0 && w.log.length === 0, [notYet, twice, w.log.length].join(' '));
+  const names = new Set(); const a = make(); W.rate(3, new Proxy(a.env, { get: (t, k) => { names.add(String(k)); return t[k]; } }));
+  ok('rate() asks the env for ten names and no other', J([...names].sort()) === J(['logRated', 'logReview', 'next', 'observe', 'preview', 'progress', 'save', 'state', 'streak', 'today']), J([...names].sort()));
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1, SLOT = '@@SLOT[src:src/app/quiz.js]@@';
+  const LINE = 'function rateReview(grade){ QuizScreen.rate(grade,QUIZ_RATE_ENV); }';
+  ok('the page keeps rateReview() as one line over the page\'s env, below the module\'s slot', count(LINE) === 1 && page.indexOf(LINE) > page.indexOf(SLOT) && count('function rateReview(') === 1, count(LINE) + ' line(s)');
+  const ENV = 'const QUIZ_RATE_ENV={state:()=>S,observe:d=>observeReviewQueue(d),today:()=>todayISO(),progress:()=>ProgressData,\n  logReview:(q,grade,ok,mode)=>logReview(q,grade,ok,mode),preview:(card,grade,id)=>fsrsPreview(card,grade,id),logRated:()=>logRated(),\n  streak:()=>bumpStreak(),save:()=>save(),next:()=>nextQ()};';
+  ok('the env lends those ten, each the page\'s own, asked when used, and moves on by nextQ()', count(ENV) === 1 && count('const QUIZ_RATE_ENV=') === 1, count(ENV) + ' env line(s)');
+  const GONE = ['ProgressData.creditDueReview(observed.queue,q.id)', "logReview(q,grade,grade>=2,'review')", 'S.srs[q.id]=fsrsPreview(S.srs[q.id],grade,q.id)'];
+  ok('and the body is no longer the page\'s; bumpStreak() still is', GONE.every(t => count(t) === 0) && count('function bumpStreak(){') === 1, GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
+}
+
+head('the figure zoom and the keys (docs/ROADMAP.md, E1)');
+{
+  /* The module's zoom() over stand-in figure cards, and its keydown listener over a stand-in document, with an env that
+     writes down which of the page's handlers it calls. Every answer is worked out here. */
+  const W = require('../src/app/quiz.js').QuizScreen;
+  const card = () => { const set = new Set(), im = { style: {} }, hint = { textContent: '' }; const c = { set, im, hint, scrolled: null,
+    classList: { toggle: (k, on) => (on ? set.add(k) : set.delete(k)) }, querySelector: q => (q === '.fig-img' ? im : q === '.fig-zoom-hint' ? hint : null), scrollIntoView: o => { c.scrolled = o; } }; return c; };
+  const cards = [card(), card(), card()];
+  const zdoc = { querySelectorAll: q => (q === '.fig-card' ? cards : []) };
+  const S1 = { zoomed: -1 };
+  W.zoom(zdoc, 1, { state: () => S1 });
+  ok('zoom(): the figure enlarged in place, the others not, and brought to the middle of the screen',
+     S1.zoomed === 1 && J(cards.map(c => c.set.has('zoomed'))) === J([false, true, false]) && cards[1].im.style.transform === 'scale(1.8) translateY(10%)' && cards[1].im.style.cursor === 'zoom-out'
+     && cards[0].im.style.transform === 'scale(1)' && cards[1].hint.textContent === 'Tap to shrink' && cards[0].hint.textContent === 'Tap to enlarge' && J(cards[1].scrolled) === J({ behavior: 'smooth', block: 'center' }), J(cards.map(c => c.im.style.transform)));
+  cards.forEach(c => { c.scrolled = null; }); W.zoom(zdoc, 1, { state: () => S1 });
+  ok('zoom() of the figure enlarged shrinks it, and nothing is scrolled', S1.zoomed === -1 && cards.every(c => !c.set.has('zoomed') && c.im.style.transform === 'scale(1)' && c.im.style.cursor === 'zoom-in') && cards.every(c => c.scrolled === null));
+  W.zoom(zdoc, 2, { state: () => S1 }); W.zoom(zdoc, 0, { state: () => S1 });
+  ok('zoom() of another figure moves the enlargement to it', S1.zoomed === 0 && J(cards.map(c => c.set.has('zoomed'))) === J([true, false, false]));
+
+  const keysOf = o => {
+    o = o || {}; const log = [], ls = [];
+    const S = Object.assign({ screen: 'quiz', answered: false, questions: [{ o: [1, 2, 3] }], qIdx: 0 }, o.S || {});
+    const doc = { addEventListener: (t, f) => ls.push([t, f]), querySelector: q => (q === '.peek-open' && o.peek ? {} : null) };
+    const env = { state: () => S, viewer: () => o.viewer || null, mockKey: ev => log.push('mockKey ' + ev.key), flag: () => log.push('flag'), next: () => log.push('next'), prev: () => log.push('prev'), select: i => log.push('select ' + i) };
+    W.installKeys(doc, env);
+    const press = (key, x) => { x = x || {}; let prevented = 0; const inside = x.inside || null;
+      const target = { tagName: x.tag || 'DIV', isContentEditable: !!x.editable, closest: sel => (inside && sel.split(',').some(p => p.trim() === inside) ? {} : null) };
+      ls[0][1](Object.assign({ key, target, ctrlKey: false, metaKey: false, altKey: false, repeat: false, preventDefault: () => prevented++ }, x.mods || {})); const out = log.slice(); log.length = 0; return [out.join(','), prevented]; };
+    return { S, ls, press };
+  };
+  let k = keysOf();
+  ok('installKeys(): one keydown listener on the document', k.ls.length === 1 && k.ls[0][0] === 'keydown', J(k.ls.map(l => l[0])));
+  ok('before answering: A to C choose, as a and b do; a letter past the options and other keys do nothing',
+     J(k.press('A')) === J(['select 0', 1]) && J(k.press('c')) === J(['select 2', 1]) && J(k.press('d')) === J(['', 0]) && J(k.press('x')) === J(['', 0]), J([k.press('A'), k.press('d')]));
+  ok('before answering: the arrows move on and back', J(k.press('ArrowRight')) === J(['next', 1]) && J(k.press('ArrowLeft')) === J(['prev', 1]) && J(k.press('Enter')) === J(['', 0]));
+  ok('F flags, once however long it is held; with Meta, Ctrl or Alt held it does not', J(k.press('f')) === J(['flag', 1]) && J(k.press('F', { mods: { repeat: true } })) === J(['', 1]) && ['metaKey', 'ctrlKey', 'altKey'].every(m => J(k.press('f', { mods: { [m]: true } })) === J(['', 0])), J(k.press('F', { mods: { repeat: true } })));
+  k = keysOf({ S: { answered: true } });
+  ok('answered: Space, Enter and the right arrow move on, the left goes back, and a letter chooses nothing',
+     J(k.press(' ')) === J(['next', 1]) && J(k.press('Enter')) === J(['next', 1]) && J(k.press('ArrowRight')) === J(['next', 1]) && J(k.press('ArrowLeft')) === J(['prev', 1]) && J(k.press('a')) === J(['', 0]), J(k.press('a')));
+  ok('answered, on a focused control: Enter and Space are the control\'s own, the arrows still move',
+     J(k.press('Enter', { inside: 'button' })) === J(['', 0]) && J(k.press(' ', { inside: '[role="button"]' })) === J(['', 0]) && J(k.press('ArrowRight', { inside: 'button' })) === J(['next', 1]), J(k.press('Enter', { inside: 'button' })));
+  k = keysOf();
+  ok('nothing from a text field, an editable, the Apex conversation or its session',
+     ['INPUT', 'TEXTAREA', 'SELECT'].every(tag => J(k.press('a', { tag })) === J(['', 0])) && J(k.press('a', { editable: true })) === J(['', 0]) && J(k.press('a', { inside: '#aiBody' })) === J(['', 0]) && J(k.press('ArrowRight', { inside: '#aiSession' })) === J(['', 0]));
+  ok('nothing while the figure viewer or a related question is open', J(keysOf({ viewer: {} }).press('a')) === J(['', 0]) && J(keysOf({ peek: true }).press('a')) === J(['', 0]));
+  ok('on the mock block, the block\'s own keys, and nothing of the quiz\'s', J(keysOf({ S: { screen: 'mock' } }).press('f')) === J(['mockKey f', 0]));
+  ok('on any other screen, nothing', J(keysOf({ S: { screen: 'study' } }).press('a')) === J(['', 0]) && J(keysOf({ S: { screen: 'study' } }).press('f')) === J(['', 0]));
+  ok('with no question on screen, a letter chooses nothing', J(keysOf({ S: { questions: [] } }).press('a')) === J(['', 0]));
+
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1;
+  ok('the page keeps toggleZoom() as one line, and installs the keys once, where its listener was', count('function toggleZoom(i){ QuizScreen.zoom(document,i,QUIZ_KEYS_ENV); }') === 1 && count('QuizScreen.installKeys(document,QUIZ_KEYS_ENV);') === 1
+     && page.indexOf('QuizScreen.installKeys(document,QUIZ_KEYS_ENV);') > page.indexOf('const QUIZ_KEYS_ENV={') && page.indexOf('QuizScreen.installKeys(document,QUIZ_KEYS_ENV);') < page.indexOf('let lastTap=0;') && count('let lastTap=0;') === 1);
+  const ENV = 'const QUIZ_KEYS_ENV={state:()=>S,viewer:()=>figPs,mockKey:ev=>mockKey(ev),flag:()=>toggleFlag(),next:()=>nextQ(),prev:()=>prevQ(),\n  select:i=>selectOpt(i)};';
+  ok('the env lends the page\'s figPs and the handlers a tap calls, by name', count(ENV) === 1, count(ENV) + ' env line(s)');
+  const GONE = ["S.zoomed = (S.zoomed===i) ? -1 : i;", "if(S.screen==='mock'){ mockKey(ev); return; }", "const idx='abcde'.indexOf(ev.key.toLowerCase());"];
+  ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

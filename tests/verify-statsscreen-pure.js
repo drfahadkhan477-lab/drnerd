@@ -21,7 +21,25 @@
  *   - the page's line, the survey it starts after drawing, the actions and elements the markup names, with no
  *     inline handler, each action in the page's ACTIONS table over the page's function, and that line over the
  *     page's own helpers and the real Calib, FSRS, ReviewQueue and MockExam, its buttons tapped through the real
- *     src/core/actions.js.
+ *     src/core/actions.js;
+ *   - the wiring, with a stand-in env and confirm(): go() sets the screen before drawing; survey() asks whether a
+ *     download runs only where the figures can be kept, and surveys only when its timer runs; confirmBackup()
+ *     takes the waiting backup's reviews off the count, never below none, saves before forgetting it; reset()
+ *     asks in its words, changes nothing on a no, and on a yes clears what it clears, leaves what it leaves,
+ *     and saves before going home; and the page's three one-line functions and STATS_ENV, each name lent
+ *     to the page's own, read and written when used;
+ *   - the figures card, over stand-ins for the cache and the network that this file settles: the count, asked
+ *     twenty-four at a time and painted once; the download, a new job, what the cache has left alone, six
+ *     fetched at a time past the cache, a reply that is not an image counted bad and purged, Stop letting the
+ *     six in flight finish, the job read afresh; the paint in each state; and the page's four lines and
+ *     OFFLINE_ENV;
+ *   - export and import, over a page this file stands in for: refused while another runs; storage, the flushes,
+ *     the images, the file's contents in order, its name and type, the address let go later, what waits to be
+ *     confirmed and what is said; encrypted, cancelled, a wrong passphrase, a sealed file with no version; each
+ *     part restored into the page's variable and storage in order, the flags made since kept only when the
+ *     record has none, storage that fails, does not confirm or never answers; and the page's two lines,
+ *     BACKUP_STATE and BACKUP_ENV.
+ *   Those from the figures card on are async, and the tally waits for them: exiting before it is a failure.
  */
 'use strict';
 const fs = require('fs');
@@ -267,7 +285,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const count = text => page.split(text).length - 1;
   const SLOT = '@@SLOT[src:src/app/stats.js]@@';
   const CALL = '  return StatsScreen.screenHtml(S,LOG,CHAPTERS,CH_COLORS,{Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,\n    certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon});\n}';
-  const SURVEY = "  if(typeof offlineCapable==='function'&&offlineCapable()&&!offlineJob.busy){\n    setTimeout(function(){ offlineSurvey(); },0);\n  }\n";
+  const SURVEY = '  StatsScreen.survey(STATS_ENV);\n';
   const fn = (() => { const a = page.indexOf('function buildStats(){'); return a < 0 ? '' : page.slice(a, page.indexOf('\n}', a) + 2); })();
   /* The comment in it is blanked to empty lines; with those dropped, the function is these lines and nothing else. */
   ok('buildStats() starts the survey, then returns the module\'s screen: the state, the log, the chapters, their accents and the kit', count('function buildStats(') === 1 && fn.split('\n').filter(l => l.trim()).join('\n') + '\n' === 'function buildStats(){\n' + SURVEY + CALL + '\n', fn.replace(/\s+/g, ' ').slice(0, 120));
@@ -295,11 +313,13 @@ head('the page hands the module what it has, and keeps what the markup names');
      actions.map(n => n + ':' + keyed('ACTIONS', n) + (TABLE[n] && tableOf('ACTIONS').split(TABLE[n]).length === 2 ? '' : ' (not as written)')).join(' ') + ' · ' + CALLS.map(n => n + ':' + count('function ' + n + '(')).join(' '));
   /* The figures card's button had two owners once it named an action: the inline handler it replaced was overwritten by
      the paint's onclick, and the action was not, so one tap downloaded twice. The action alone owns it now. */
-  const paint = (() => { const a = page.indexOf('function offlinePaint(){'); return a < 0 ? '' : page.slice(a, page.indexOf('\n}', a)); })();
-  ok('the paint writes the figures button\'s words and whether it can be tapped, and gives it no handler of its own',
-     paint.includes("btn.textContent=offlineJob.busy?'Stop':done?'Up to date':'Download the rest';") && paint.includes('btn.disabled=') && !/\.on[a-z]+\s*=|addEventListener/.test(paint), paint ? (paint.match(/\.on[a-z]+\s*=[^;]*|addEventListener[^;]*/) || ['no handler'])[0] : 'no offlinePaint()');
-  const LOOKS = ["document.getElementById('offlineCard')", "card.querySelector('.off-fill')", "card.querySelector('.off-val')", "card.querySelector('.off-btn')"];
-  ok('the survey fills in the card by the id and the three classes the module draws', LOOKS.every(t => count(t) === 1) && ['id="offlineCard"', 'class="off-fill"', 'class="off-val"', 'class="off-btn"'].every(t => times(all, t) === 1), LOOKS.map(t => count(t)).join(' '));
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'stats.js'), 'utf8'));
+  const paint = (() => { const a = MOD.indexOf('function paintFigures(doc, env){'); return a < 0 ? '' : MOD.slice(a, MOD.indexOf('\n}', a)); })();
+  ok('the paint, now the module\'s, writes the figures button\'s words and whether it can be tapped, and gives it no handler of its own',
+     paint.includes("btn.textContent=O.job.busy?'Stop':done?'Up to date':'Download the rest';") && paint.includes('btn.disabled=') && !/\.on[a-z]+\s*=|addEventListener/.test(paint), paint ? (paint.match(/\.on[a-z]+\s*=[^;]*|addEventListener[^;]*/) || ['no handler'])[0] : 'no offlinePaint()');
+  const LOOKS = ["doc.getElementById('offlineCard')", "card.querySelector('.off-fill')", "card.querySelector('.off-val')", "card.querySelector('.off-btn')"];
+  const inMod = t => MOD.split(t).length - 1;
+  ok('the paint fills in the card by the id and the three classes the screen draws, in the module and no longer in the page', LOOKS.every(t => inMod(t) === 1 && count(t) === 0) && ['id="offlineCard"', 'class="off-fill"', 'class="off-val"', 'class="off-btn"'].every(t => times(all, t) === 1), LOOKS.map(t => inMod(t) + '/' + count(t)).join(' '));
 
   /* The page's own line and helpers, its icon() and e(), and the real Calib, FSRS, ReviewQueue and MockExam, the clock
      held at one moment: four questions in two chapters, one card scheduled and certain, one kept from before the
@@ -309,7 +329,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const parts = ['calib', 'fsrs', 'reviewqueue', 'mockexam', 'progressstats'].map(m => read('src/core/' + m + '.js')).concat([whole('function icon(name, cls){', '\n}'), whole('function certainWrongQs(){', '\n'), whole('const ESC={', '\n'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
     whole('function isoLocal(d){', '\n'), whole('function todayISO(){', '\n'), whole('function addDays(iso,n){', '\n'), whole('function dueQuestions(){', '\n'), whole('let pendingBackupSave=null;', '\n'),
     whole('function safariTabStorage(){', '\n}'), whole('function storageLine(){', '\n}'), whole('function storageOK(){', '\n}'), whole('function masteryFor(ch){', '\n'), whole('function retentionSummary(){', '\n'),
-    whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n}'), read('src/app/stats.js'), whole('function buildStats(){', '\n}')]).join('\n');
+    whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n}'), read('src/app/stats.js'), whole('const STATS_ENV={', '};\n'), whole('function buildStats(){', '\n}')]).join('\n');
   const NOW = new Date(2026, 10, 16, 9, 0).getTime();
   class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
   const timers = [], flags = { installed: false }; let surveys = 0;
@@ -382,5 +402,434 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('and while a download runs, the figures button stops it, and starts none', off.length === 1 && J(tcalls) === J(['offlineStop']), J(tcalls));
 }
 
+head('the wiring: the way in, the survey, a saved backup confirmed, and reset');
+{
+  /* The module run where confirm() is a stand-in this file answers, with an env that writes down each use of the page
+     in order, and the state as it stands at each save. */
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'stats.js'), 'utf8');
+  const asks = [];
+  let answer = true;
+  const wctx = { confirm: m => { asks.push(m); return answer; } };
+  wctx.window = wctx; vm.createContext(wctx);
+  vm.runInContext(src, wctx);
+  const W = wctx.StatsScreen;
+  const make = (S, more = {}) => {
+    const log = [], saved = [], timers = [];
+    let pending = more.pending == null ? null : more.pending;
+    const env = {
+      state: () => { log.push('state'); return S; }, render: () => log.push('render:' + S.screen), top: () => log.push('top'),
+      save: () => { log.push('save'); saved.push(J(Object.assign({}, S, { missed: S.missed && typeof S.missed.size === 'number' ? [...S.missed] : S.missed }))); },
+      toast: m => log.push('toast:' + m), home: () => log.push('home'),
+      pending: () => { log.push('pending'); return pending; }, setPending: v => { log.push('setPending:' + J(v)); pending = v; },
+      unsummarise: () => log.push('unsummarise'), clearMock: () => log.push('clearMock'),
+      capable: () => { log.push('capable'); return !!more.capable; }, busy: () => { log.push('busy'); return !!more.busy; },
+      later: f => { log.push('later'); timers.push(f); }, survey: () => log.push('survey') };
+    return { env, log, saved, timers, pending: () => pending };
+  };
+
+  /* go */
+  { const S = { screen: 'home' }; const w = make(S); W.go(w.env);
+    ok('go: the screen is set to stats before it is drawn, then the page goes to its top', S.screen === 'stats' && J(w.log) === J(['state', 'render:stats', 'top']), J(w.log)); }
+
+  /* survey */
+  { const w = make({}, { capable: true }); W.survey(w.env);
+    ok('survey: with the figures keepable and no download running, one call for after the paint, and no survey yet', J(w.log) === J(['capable', 'busy', 'later']) && w.timers.length === 1, J(w.log));
+    if (typeof w.timers[0] === 'function') w.timers[0]();
+    ok('and the survey runs when that call does, once', w.timers.length === 1 && J(w.log) === J(['capable', 'busy', 'later', 'survey']), J(w.log)); }
+  { const w = make({}, { capable: true, busy: true }); W.survey(w.env);
+    ok('survey: while a download runs, nothing is put off and nothing surveyed', J(w.log) === J(['capable', 'busy']) && w.timers.length === 0, J(w.log)); }
+  { const w = make({}, { capable: false }); W.survey(w.env);
+    ok('survey: where the figures cannot be kept, it does not ask whether a download runs, and does nothing', J(w.log) === J(['capable']) && w.timers.length === 0, J(w.log)); }
+
+  /* confirmBackup */
+  { const S = { sinceBackup: 10, lastBackup: 1 }; const w = make(S); W.confirmBackup(w.env);
+    ok('confirmBackup: with no backup waiting, it reads nothing else and changes nothing', J(w.log) === J(['pending']) && J(S) === J({ sinceBackup: 10, lastBackup: 1 }), J(w.log)); }
+  { const S = { sinceBackup: 10, lastBackup: 1 }; const w = make(S, { pending: { at: 500, reviews: 3 } }); W.confirmBackup(w.env);
+    ok('confirmBackup: ten reviews since the last backup, the waiting one held three, so seven; its time is the last backup\'s',
+       S.sinceBackup === 7 && S.lastBackup === 500, J(S));
+    ok('and that is saved, then the waiting backup forgotten, then the screen drawn and the reader told, in that order',
+       J(w.log) === J(['pending', 'state', 'save', 'setPending:null', 'render:undefined', 'toast:Saved backup confirmed. Keep the file somewhere safe.'])
+       && J(w.saved) === J([J({ sinceBackup: 7, lastBackup: 500, missed: undefined })]) && w.pending() === null, J(w.log)); }
+  { const S = { sinceBackup: 2 }; const w = make(S, { pending: { at: 9, reviews: 5 } }); W.confirmBackup(w.env);
+    ok('confirmBackup: a backup holding more reviews than are counted leaves none, not fewer than none', S.sinceBackup === 0 && S.lastBackup === 9, J(S)); }
+  { const S = {}; const w = make(S, { pending: { at: 9, reviews: 4 } }); W.confirmBackup(w.env);
+    ok('confirmBackup: with nothing counted yet, none', S.sinceBackup === 0 && S.lastBackup === 9, J(S)); }
+
+  /* reset */
+  const full = () => ({ screen: 'stats', chStats: { A: { c: 1, a: 2 } }, missed: new Set(['q1', 'q2']), sessionCorrect: 3, sessionTotal: 4, quizCorrect: 5, quizTotal: 6,
+    srs: { q1: { due: '2026-11-16' } }, reviewStreak: 7, lastReviewDay: '2026-11-15', daily: { '2026-11-15': { a: 1, c: 1 } }, resume: { A: { i: 2 } }, resumed: true,
+    mocks: [{ n: 20 }], mockLast: { n: 20 }, mock: { items: [] }, practice: { q3: { c: 1, a: 1 } }, flagged: new Set(['q4']), examDate: '2027-01-01', sinceBackup: 12 });
+  const MSG = 'Reset all scores, the missed-question list, and your spaced-repetition schedule?';
+  { answer = false; asks.length = 0; const S = full(); const before = J(Object.assign({}, S, { missed: [...S.missed], flagged: [...S.flagged] }));
+    const w = make(S); W.reset(w.env);
+    ok('reset: it asks once, in these words, and when the answer is no, uses nothing of the page and changes nothing',
+       J(asks) === J([MSG]) && J(w.log) === J([]) && J(Object.assign({}, S, { missed: [...S.missed], flagged: [...S.flagged] })) === before, J(asks) + ' · ' + J(w.log)); }
+  { answer = true; asks.length = 0; const S = full(); const oldMissed = S.missed; const w = make(S); W.reset(w.env);
+    const want = { chStats: {}, sessionCorrect: 0, sessionTotal: 0, quizCorrect: 0, quizTotal: 0, srs: {}, reviewStreak: 0, lastReviewDay: null, daily: {}, resume: {}, resumed: false, mocks: [], mockLast: null, mock: null };
+    const got = Object.fromEntries(Object.keys(want).map(k => [k, S[k]]));
+    ok('reset: when the answer is yes, the scores, the schedule, the streak, the days, where each quiz was left and the mock blocks are cleared',
+       J(asks) === J([MSG]) && J(got) === J(want), J(got));
+    ok('and the missed list is a new empty set, not the old one emptied', S.missed instanceof vm.runInContext('Set', wctx) && S.missed.size === 0 && S.missed !== oldMissed && oldMissed.size === 2, S.missed && S.missed.size);
+    ok('and the screen, the practice record, the flags, the exam date and the count since the last backup are left as they were',
+       S.screen === 'stats' && J(S.practice) === J({ q3: { c: 1, a: 1 } }) && J([...S.flagged]) === J(['q4']) && S.examDate === '2027-01-01' && S.sinceBackup === 12, J([S.screen, S.practice, [...S.flagged], S.examDate, S.sinceBackup]));
+    ok('and the session is marked unsummarised, the two mock records removed, then it saves and goes home, in that order',
+       J(w.log) === J(['state', 'unsummarise', 'clearMock', 'save', 'home']), J(w.log));
+    const atSave = w.saved.length === 1 ? JSON.parse(w.saved[0]) : {};
+    ok('and what it saves is the cleared record', w.saved.length === 1 && atSave.srs && J(atSave.srs) === '{}' && J(atSave.missed) === '[]' && atSave.mock === null && atSave.reviewStreak === 0, w.saved[0]); }
+
+  /* The page's lines. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw);
+  const count = text => page.split(text).length - 1;
+  const LINES = ['function goStats(){ StatsScreen.go(STATS_ENV); }', 'function confirmBackupSaved(){ StatsScreen.confirmBackup(STATS_ENV); }',
+    'function resetProgress(){ StatsScreen.reset(STATS_ENV); }'];
+  ok('the page keeps goStats(), confirmBackupSaved() and resetProgress() as one line each, handing the module STATS_ENV',
+     LINES.every(l => count(l) === 1) && ['goStats', 'confirmBackupSaved', 'resetProgress'].every(n => count('function ' + n + '(') === 1), LINES.map(l => count(l)).join(' '));
+  const GONE = ['Saved backup confirmed', 'Reset all scores', "S.screen='stats'", 'setTimeout(function(){ offlineSurvey(); },0)'];
+  ok('and their bodies are no longer in the page', GONE.every(t => count(t) === 0), GONE.map(t => count(t)).join(' '));
+  const ENV = "const STATS_ENV={state:()=>S,render:()=>render(),top:()=>toTop(),save:()=>save(),toast:m=>toast(m),home:()=>goHome(),\n"
+    + "  pending:()=>pendingBackupSave,setPending:v=>{ pendingBackupSave=v; },unsummarise:()=>{ sessionSummarised=false; },\n"
+    + "  clearMock:()=>{ mockWrite(MOCK_KEY,null); mockWrite(MOCK_LAST_KEY,null); },\n"
+    + "  capable:()=>typeof offlineCapable==='function'&&offlineCapable(),busy:()=>offlineJob.busy,later:f=>setTimeout(f,0),survey:()=>offlineSurvey()};";
+  ok('STATS_ENV is written once, as here, after the module and before buildStats()', count(ENV) === 1 && count('const STATS_ENV=') === 1
+     && page.indexOf(ENV) > page.indexOf('@@SLOT[src:src/app/stats.js]@@') && page.indexOf(ENV) < page.indexOf('function buildStats(){'), count('const STATS_ENV='));
+  /* The page's line over stand-ins of the page's names, each asked when it is used. */
+  const at = page.indexOf('const STATS_ENV={');
+  const envSrc = at < 0 ? 'var STATS_ENV={};' : raw.slice(at, page.indexOf('};', at) + 2).replace(/^const /, 'var ');
+  const calls = [];
+  const ectx = { calls, S: { a: 1 }, render: () => calls.push('render'), toTop: () => calls.push('toTop'), save: () => calls.push('save'), toast: m => calls.push('toast:' + m),
+    goHome: () => calls.push('goHome'), mockWrite: (k, v) => calls.push('mockWrite:' + k + ':' + J(v)), MOCK_KEY: 'MK', MOCK_LAST_KEY: 'MLK',
+    offlineSurvey: () => calls.push('offlineSurvey'), setTimeout: (f, ms) => calls.push('setTimeout:' + ms + ':' + (typeof f === 'function' ? f() : typeof f)) };
+  vm.createContext(ectx);
+  vm.runInContext('var pendingBackupSave={at:1}, sessionSummarised=true, offlineJob={busy:false}; var offlineCapable=()=>true;\n' + envSrc, ectx);
+  const E = ectx.STATS_ENV || {};
+  const r = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  ok('state() is the page\'s S; render, top, save, toast and home are its render(), toTop(), save(), toast() and goHome()',
+     r(() => E.state()) === ectx.S && (r(() => (E.render(), E.top(), E.save(), E.toast('hi'), E.home())), J(calls) === J(['render', 'toTop', 'save', 'toast:hi', 'goHome'])), J(calls));
+  calls.length = 0;
+  ok('pending() reads pendingBackupSave as it stands, and setPending() writes it',
+     J(r(() => E.pending())) === J({ at: 1 }) && (r(() => E.setPending(null)), vm.runInContext('pendingBackupSave', ectx) === null) && r(() => E.pending()) === null, J(vm.runInContext('pendingBackupSave', ectx)));
+  ok('unsummarise() sets sessionSummarised back to false', (r(() => E.unsummarise()), vm.runInContext('sessionSummarised', ectx) === false), vm.runInContext('sessionSummarised', ectx));
+  ok('clearMock() removes the block in progress, then the last handed in', (r(() => E.clearMock()), J(calls) === J(['mockWrite:MK:null', 'mockWrite:MLK:null'])), J(calls));
+  calls.length = 0;
+  vm.runInContext('offlineJob={busy:true}', ectx);
+  ok('busy() reads the download as it is now, after the page has replaced it', r(() => E.busy()) === true, r(() => E.busy()));
+  ok('capable() is offlineCapable(), and false where the page has none', r(() => E.capable()) === true && (vm.runInContext('offlineCapable=undefined', ectx), r(() => E.capable()) === false)
+     && (vm.runInContext('offlineCapable=()=>false', ectx), r(() => E.capable()) === false), r(() => E.capable()));
+  ok('later(f) is a timer of no delay, and survey() the page\'s offlineSurvey()', (r(() => E.later(() => 'ran')), r(() => E.survey()), J(calls) === J(['setTimeout:0:ran', 'offlineSurvey'])), J(calls));
+}
+
+/* The figures card: the survey, the download, Stop and the paint, as the page wrote them. They wait on the cache and
+   the network, so they are held here over stand-ins this file settles, and the tally waits for them. */
+const figures = (async () => {
+  const tick = () => new Promise(r => setImmediate(r));
+  /* A job held as the page holds offlineJob, behind a getter and a setter, with each replacement written down. */
+  const make = (o = {}) => {
+    const log = [], fetched = [], purged = [], seen = [];
+    let job = Object.assign({ have: 0, total: 0, bad: 0, busy: false, stop: false, counted: false }, o.job || {});
+    const st = { get job() { return job; }, set job(v) { log.push('replace'); job = v; } };
+    let inflight = 0, most = 0, fin = 0, fmost = 0;
+    const held = [];
+    const env = {
+      offline: () => st, capable: () => { log.push('capable'); return o.capable !== false; }, figures: () => { log.push('figures'); return o.urls || []; },
+      isImage: r => r === 'img',
+      match: u => { log.push('match ' + u + ' total=' + job.total); inflight++; most = Math.max(most, inflight); const v = (o.cache || {})[u];
+        return new Promise((res, rej) => setImmediate(() => { inflight--; v === 'throw' ? rej(new Error('x')) : res(v); })); },
+      fetch: (u, opts) => { fetched.push(u + ' ' + J(opts)); seen.push(job.have); fin++; fmost = Math.max(fmost, fin); const v = (o.net || {})[u] || 'img';
+        return new Promise((res, rej) => { const go = () => { fin--; v === 'throw' ? rej(new Error('x')) : res(v); }; o.hold ? held.push(go) : setImmediate(go); }); },
+      purge: u => { purged.push(u); log.push('purge ' + u); return Promise.resolve(); },
+      paint: () => log.push('paint ' + J(job)) };
+    return { env, st, log, fetched, purged, seen, held, most: () => most, fmost: () => fmost, job: () => job };
+  };
+  const paints = log => log.filter(l => l.startsWith('paint ')).map(l => JSON.parse(l.slice(6)));
+
+  head('the figures card: counting what is here');
+  { const w = make({ capable: false, urls: ['a'] }); const before = w.job(); const got = await M.countFigures(w.env);
+    ok('where the figures cannot be kept, it counts nothing, paints nothing and hands back the job as it is', got === before && J(w.log) === J(['capable']), J(w.log)); }
+  { const urls = Array.from({ length: 50 }, (_, k) => 'f' + k);
+    const cache = {}; urls.forEach((u, k) => { cache[u] = k % 3 === 0 ? 'img' : k % 3 === 1 ? 'html' : (k % 2 ? 'throw' : undefined); });
+    const w = make({ urls, cache }); const got = await M.countFigures(w.env);
+    const matches = w.log.filter(l => l.startsWith('match '));
+    ok('fifty figures, seventeen of them in the cache as images: each asked for once, and seventeen counted', matches.length === 50 && new Set(matches.map(l => l.split(' ')[1])).size === 50 && w.job().have === 17, matches.length + ' asked, have ' + w.job().have);
+    ok('the total is set before the cache is asked, and nothing is counted until the end', matches.every(l => l.endsWith('total=50')), matches[0]);
+    ok('asked twenty-four at a time, never more', w.most() === 24, w.most());
+    ok('a reply that is not an image, or a cache that throws, is not counted and does not stop the count', w.job().counted === true && w.job().total === 50, J(w.job()));
+    ok('it paints once, at the end, with the count and counted set, and hands back the job', J(paints(w.log)) === J([{ have: 17, total: 50, bad: 0, busy: false, stop: false, counted: true }]) && got === w.job(), J(paints(w.log))); }
+
+  head('the figures card: the download');
+  { const w = make({ capable: false, urls: ['a'] }); const got = await M.download(w.env);
+    ok('where the figures cannot be kept, it does nothing', got === undefined && J(w.log) === J(['capable']) && w.fetched.length === 0, J(w.log)); }
+  { const w = make({ urls: ['a'], job: { busy: true, have: 3 } }); await M.download(w.env);
+    ok('while one runs, another does nothing', J(w.log) === J(['capable']) && w.fetched.length === 0 && w.job().have === 3, J(w.log)); }
+  { const urls = Array.from({ length: 10 }, (_, k) => 'u' + k);
+    const old = { have: 7, total: 9, bad: 4, busy: false, stop: true, counted: false, extra: 1 };
+    const w = make({ urls, job: old, cache: { u0: 'img', u1: 'img', u2: 'html', u3: 'throw' }, net: { u3: 'html', u4: 'throw' } });
+    const oldRef = w.job(); await M.download(w.env); const ps = paints(w.log);
+    ok('it starts a new job: what was here carried, the new total, nothing bad, busy, not stopping, counted',
+       w.job() !== oldRef && J(ps[0]) === J({ have: 7, total: 10, bad: 0, busy: true, stop: false, counted: true }) && w.log.indexOf('replace') < w.log.findIndex(l => l.startsWith('paint ')), J(ps[0]));
+    ok('it asks the cache for each figure, and fetches the eight not there as images, each once, past the cache',
+       J(w.fetched) === J(['u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9'].map(u => u + ' {"cache":"no-store"}')) && w.log.filter(l => l.startsWith('match ')).length === 10, J(w.fetched));
+    ok('a reply that is not an image is counted bad and purged; one that fails is counted bad and not purged', J(w.purged) === J(['u3']) && w.job().bad === 2, J(w.purged) + ' bad ' + w.job().bad);
+    ok('it paints once at the start, once a figure, and once at the end: ten', ps.length === 10, ps.length);
+    ok('before the first fetch the count is what the cache had as images, two, and the workers are busy until the last', w.seen[0] === 2 && ps.slice(1, 9).every(p => p.busy), J(w.seen));
+    ok('the purge comes before that figure\'s paint', w.log.indexOf('purge u3') >= 0 && w.log.indexOf('purge u3') < w.log.findIndex((l, k) => k > w.log.indexOf('purge u3') && l.startsWith('paint ')), w.log.indexOf('purge u3'));
+    ok('at the end, eight here, two bad, not busy, not stopping, painted so', J(ps[9]) === J({ have: 8, total: 10, bad: 2, busy: false, stop: false, counted: true }) && J(w.job()) === J(ps[9]), J(ps[9])); }
+  { const urls = Array.from({ length: 20 }, (_, k) => 'n' + k);
+    const w = make({ urls }); await M.download(w.env);
+    ok('twenty to fetch: six at a time, never more, and all twenty fetched', w.fmost() === 6 && w.fetched.length === 20 && w.job().have === 20, w.fmost() + ' at most, ' + w.fetched.length); }
+  { const urls = Array.from({ length: 20 }, (_, k) => 's' + k);
+    const w = make({ urls, hold: true }); const run = M.download(w.env);
+    for (let k = 0; k < 20 && w.held.length < 6; k++) await tick();
+    const started = w.held.length;
+    M.stop(w.env);
+    ok('Stop asks the job running now to stop', w.job().stop === true && w.job().busy === true, J(w.job()));
+    /* Whatever is started after Stop is let through too, up to all twenty, so a download that ignores Stop ends
+       rather than waiting for ever, and is seen to have fetched more. */
+    let done = false; run.then(() => { done = true; });
+    for (let k = 0; k < 200 && !done; k++) { w.held.splice(0).forEach(go => go()); await tick(); }
+    ok('the six already fetching finish and are counted; no other is started; then it is not busy and not stopping',
+       done && started === 6 && w.fetched.length === 6 && w.job().have === 6 && w.job().busy === false && w.job().stop === false, (done ? '' : 'never ended, ') + started + ' started, ' + w.fetched.length + ' fetched, ' + J(w.job())); }
+  { const urls = Array.from({ length: 20 }, (_, k) => 'r' + k);
+    const w = make({ urls, hold: true }); const run = M.download(w.env);
+    for (let k = 0; k < 20 && w.held.length < 6; k++) await tick();
+    /* The page's setter can hand the job a new value while a download runs; the workers answer to the one held now. */
+    w.st.job = Object.assign({}, w.job(), { stop: true });
+    let done = false; run.then(() => { done = true; });
+    for (let k = 0; k < 200 && !done; k++) { w.held.splice(0).forEach(go => go()); await tick(); }
+    ok('the workers read the job afresh: one put in its place that asks to stop stops them', done && w.fetched.length === 6 && w.job().busy === false, (done ? '' : 'never ended, ') + w.fetched.length + ' fetched'); }
+
+  head('the figures card: the paint');
+  const doc = () => {
+    const at = {}; const el = n => (at[n] = { style: {}, textContent: '', disabled: null });
+    const kids = { '.off-fill': el('fill'), '.off-val': el('val'), '.off-note': el('note'), '.off-btn': el('btn') };
+    const cls = {};
+    const card = { classList: { toggle: (c, on) => { cls[c] = on; } }, querySelector: q => kids[q] || null };
+    return { d: { getElementById: id => (id === 'offlineCard' ? card : null) }, at, cls };
+  };
+  const paintWith = job => { const D = doc(); const st = { job: Object.assign({ have: 0, total: 0, bad: 0, busy: false, stop: false, counted: false }, job) };
+    M.paintFigures(D.d, { offline: () => st }); return { w: D.at.fill.style.width, v: D.at.val.textContent, n: D.at.note.textContent, b: D.at.btn.textContent, x: D.at.btn.disabled, all: D.cls['all-here'], bad: D.cls['has-trouble'] }; };
+  ok('with no card on the page, it does nothing', run(() => M.paintFigures({ getElementById: () => null }, { offline: () => ({ job: {} }) })) === 'undefined');
+  ok('before the count: checking, an empty bar, the invitation, and the button to download',
+     J(paintWith({})) === J({ w: '0%', v: 'checking…', n: 'Pull every figure down once and the bank works with no network at all.', b: 'Download the rest', x: false, all: false, bad: false }), J(paintWith({})));
+  ok('three of eight here: 38%, "3 of 8 figures here"', J(paintWith({ counted: true, have: 3, total: 8 })) === J({ w: '38%', v: '3 of 8 figures here', n: 'Pull every figure down once and the bank works with no network at all.', b: 'Download the rest', x: false, all: false, bad: false }), J(paintWith({ counted: true, have: 3, total: 8 })));
+  ok('all eight: the card says so, the bank works offline, and the button says up to date and cannot be tapped',
+     J(paintWith({ counted: true, have: 8, total: 8 })) === J({ w: '100%', v: 'all 8 figures on this device', n: 'This device has the whole bank. It works with no network at all.', b: 'Up to date', x: true, all: true, bad: false }), J(paintWith({ counted: true, have: 8, total: 8 })));
+  ok('every figure here but not yet counted is still checking, and the button still downloads',
+     (p => p.v === 'checking…' && p.all === false && p.b === 'Download the rest' && p.x === false)(paintWith({ counted: false, have: 8, total: 8 })), J(paintWith({ counted: false, have: 8, total: 8 })));
+  ok('counted with no figures at all is not "all here"', paintWith({ counted: true, have: 0, total: 0 }).all === false && paintWith({ counted: true, have: 0, total: 0 }).v === '0 of 0 figures here', J(paintWith({ counted: true, have: 0, total: 0 })));
+  ok('while running with two bad: Stop, tappable, and the trouble said out loud',
+     J(paintWith({ counted: true, have: 4, total: 8, bad: 2, busy: true })) === J({ w: '50%', v: '4 of 8 figures here', n: '2 did not come back as an image — if this is behind a sign-in, open it in a browser tab, sign in again, and retry.', b: 'Stop', x: false, all: false, bad: true }), J(paintWith({ counted: true, have: 4, total: 8, bad: 2, busy: true })));
+  ok('all here while still running: the button stays Stop and tappable', (p => p.b === 'Stop' && p.x === false && p.all === true)(paintWith({ counted: true, have: 8, total: 8, busy: true })), J(paintWith({ counted: true, have: 8, total: 8, busy: true })));
+  ok('a card without its parts is left alone, and nothing throws', run(() => M.paintFigures({ getElementById: () => ({ classList: { toggle() {} }, querySelector: () => null }) }, { offline: () => ({ job: { counted: true, have: 1, total: 2 } }) })) === 'undefined');
+
+  head('the figures card: the page\'s lines');
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw);
+  const count = text => page.split(text).length - 1;
+  const LINES = ['function offlineSurvey(){ return StatsScreen.countFigures(OFFLINE_ENV); }', 'function offlineDownload(){ return StatsScreen.download(OFFLINE_ENV); }',
+    'function offlineStop(){ StatsScreen.stop(OFFLINE_ENV); }', 'function offlinePaint(){ StatsScreen.paintFigures(document,OFFLINE_ENV); }'];
+  ok('the page keeps the survey, the download, Stop and the paint as one line each, handing the module OFFLINE_ENV',
+     LINES.every(l => count(l) === 1) && ['offlineSurvey', 'offlineDownload', 'offlineStop', 'offlinePaint'].every(n => count('function ' + n + '(') === 1), LINES.map(l => count(l)).join(' '));
+  const GONE = ['offlineJob.have++', 'async function worker(){', "'checking…'", 'i+=24', 'offlineJob.stop=true'];
+  ok('and their bodies are no longer in the page', GONE.every(t => count(t) === 0), GONE.map(t => count(t)).join(' '));
+  const STATE = 'const OFFLINE_STATE={get job(){ return offlineJob; },set job(v){ offlineJob=v; }};';
+  const ENV = "const OFFLINE_ENV={offline:()=>OFFLINE_STATE,capable:()=>offlineCapable(),figures:()=>offlineFigures(),isImage:r=>offlineIsImage(r),\n"
+    + "  purge:u=>offlinePurge(u),match:u=>caches.match(u),fetch:(u,o)=>fetch(u,o),paint:()=>offlinePaint()};";
+  ok('OFFLINE_STATE and OFFLINE_ENV are written once, as here, after offlineJob and before the four lines',
+     count(STATE) === 1 && count(ENV) === 1 && page.indexOf('let offlineJob=') < page.indexOf(STATE) && page.indexOf(ENV) < page.indexOf(LINES[0]), count(STATE) + ' ' + count(ENV));
+  const at = page.indexOf(STATE);
+  const src = at < 0 ? '' : raw.slice(at, page.indexOf('};', page.indexOf('const OFFLINE_ENV=')) + 2).replace(/const /g, 'var ');
+  const calls = [];
+  const c = { calls }; vm.createContext(c);
+  vm.runInContext(`var offlineJob={n:1};
+    function offlineCapable(){ calls.push('capable'); return 'C'; } function offlineFigures(){ calls.push('figures'); return 'F'; }
+    function offlineIsImage(r){ calls.push('isImage ' + r); return 'I'; } function offlinePurge(u){ calls.push('purge ' + u); return 'P'; }
+    function offlinePaint(){ calls.push('paint'); } var caches={ match(u){ calls.push('match ' + u + ' ' + arguments.length); return 'M'; } };
+    function fetch(u,o){ calls.push('fetch ' + u + ' ' + JSON.stringify(o) + ' ' + arguments.length); return 'N'; }\n` + src, c);
+  const E = c.OFFLINE_ENV || {};
+  const r = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  ok('offline() is OFFLINE_STATE, whose job reads offlineJob as it stands and writes it', r(() => E.offline().job.n) === 1
+     && (vm.runInContext('offlineJob={n:2}', c), r(() => E.offline().job.n) === 2) && (r(() => { E.offline().job = { n: 3 }; }), vm.runInContext('offlineJob.n', c) === 3), vm.runInContext('JSON.stringify(offlineJob)', c));
+  ok('capable, figures, isImage, purge and paint are the page\'s functions of those names, their answers handed back',
+     J([r(() => E.capable()), r(() => E.figures()), r(() => E.isImage('r')), r(() => E.purge('u')), r(() => E.paint())]) === J(['C', 'F', 'I', 'P', undefined]) && J(calls) === J(['capable', 'figures', 'isImage r', 'purge u', 'paint']), J(calls));
+  calls.length = 0;
+  ok('match(u) is caches.match(u) alone, and fetch(u, o) the browser\'s fetch with both', r(() => E.match('a')) === 'M' && r(() => E.fetch('b', { cache: 'no-store' })) === 'N'
+     && J(calls) === J(['match a 1', 'fetch b {"cache":"no-store"} 2']), J(calls));
+
+  /* Export and import, over a page this file stands in for: each use written down in order, the state held behind
+     getters and setters as BACKUP_STATE holds the page's, and every promise settled by this file. */
+  const page2 = (o = {}) => {
+    const log = [], st = { busy: !!o.busy, pending: 'untouched', ink: { q: [1] }, notes: { q: ['n'] }, refs: [{ body: 'b1' }, { body: 'b2' }], log: [{ q: 'x' }], chats: { c: 1 }, foreign: { old: 1 } };
+    const B = {}; for (const k of Object.keys(st)) Object.defineProperty(B, k, { get() { return st[k]; }, set(v) { log.push('set ' + k); st[k] = v; } });
+    const S = Object.assign({ screen: 'stats', sinceBackup: 4, flagged: new Set(o.flagged || []) }, o.S || {});
+    const made = [];
+    const doc = { createElement: tag => { const el = { tag, click: () => { log.push('click ' + tag); if (el.onchange && o.files !== undefined) { el.files = o.files; el.onchange(); } } }; made.push(el); return el; } };
+    let reader = null;
+    const env = {
+      backup: () => B, state: () => S,
+      passphrase: (enc, trig) => { log.push('passphrase ' + enc + ' ' + (trig && trig.id)); log.push('busy ' + st.busy); return Promise.resolve('pass' in o ? o.pass : 'secret'); },
+      storeReady: () => { log.push('storeReady'); return Promise.resolve('ready' in o ? o.ready : {}); },
+      toast: m => log.push('toast ' + m), render: () => log.push('render'), flushLog: () => log.push('flushLog'), flushInk: () => log.push('flushInk'),
+      refAssets: () => ({ backup: bodies => { log.push('assets.backup ' + J(bodies)); return o.backupThrows ? Promise.reject(new Error('x')) : Promise.resolve({ assets: { a: 1 }, missing: o.missing || [] }); },
+        restoreBackup: a => { log.push('assets.restore ' + J(a)); return Promise.resolve('restored' in o ? o.restored : true); } }),
+      memory: () => ({ all: () => { log.push('mem.all'); return ['m']; }, replaceAll: m => { log.push('mem.replace ' + J(m)); return 'memW'; } }),
+      store: () => ({ flush: () => { log.push('flush'); return o.flush === 'never' ? new Promise(() => {}) : Promise.resolve('flush' in o ? o.flush : true); } }),
+      crypto: () => ({ encrypt: (t, p) => { log.push('encrypt ' + p); return Promise.resolve({ sealed: t.length }); }, isEncrypted: d => !!(d && d.sealed),
+        decrypt: (d, p) => { log.push('decrypt ' + p); return o.decrypt === 'reject' ? Promise.reject(new Error('x')) : Promise.resolve(o.decrypt || '{"v":6,"ink":{"z":1}}'); } }),
+      load: (k, d) => { log.push('load ' + k); return k === 'accsap12.chat' ? { chat: 1 } : { raw: 1 }; }, usable: raw => { log.push('usable ' + J(raw)); return { usable: 1 }; },
+      validate: d => { log.push('validate'); if (o.invalid) throw new Error('bad'); return { progress: 1 }; },
+      saveInk: () => { log.push('saveInk'); return 'inkW'; }, saveJSON: (k, v) => { log.push('saveJSON ' + k + ' ' + J(v)); return o.writeFails === k ? false : 'w'; },
+      invalidate: () => log.push('invalidate'), applyTheme: () => log.push('applyTheme'), noteKey: () => 'NK', logKey: () => 'LK', schemaKeys: () => ['chStats', 'flagged'],
+      wait: () => 15000, now: () => 777, today: () => '2026-11-30',
+      later: (f, ms) => { log.push('later ' + ms); if (o.runLater) f(); else env.timers.push(f); },
+      blob: (parts, opts) => { log.push('blob ' + J(opts)); return { parts }; },
+      url: () => ({ createObjectURL: b => { log.push('url.create'); env.blobs.push(b); return 'blob:1'; }, revokeObjectURL: h => log.push('url.revoke ' + h) }),
+      reader: () => { log.push('reader'); reader = { readAsText: f => { log.push('readAsText ' + f.name); } }; return reader; }, timers: [], blobs: [] };
+    return { env, B, st, S, log, made, doc, reader: () => reader };
+  };
+  const trig = { id: 'T' };
+
+  head('export');
+  { const w = page2({ busy: true }); const got = await M.exportBackup(false, trig, w.doc, w.env);
+    ok('while a backup is being written or restored, export does nothing and says it did not', got === false && J(w.log) === J([]) && w.st.busy === true, J(w.log)); }
+  { const w = page2(); const got = await M.exportBackup(false, trig, w.doc, w.env);
+    const text = w.env.blobs[0] && w.env.blobs[0].parts[0];
+    ok('a plain export: storage asked, the log and ink flushed, the notes\' images gathered from every reference\'s body, then written out',
+       got === true && J(w.log.slice(0, 5)) === J(['set busy', 'storeReady', 'flushLog', 'flushInk', 'assets.backup ["b1","b2"]']), J(w.log.slice(0, 6)));
+    ok('the file holds version 6, the ink, the notes, the images, the references, the log, the conversations, the usable record and what Apex keeps, in that order',
+       text === J({ v: 6, ink: { q: [1] }, notes: { q: ['n'] }, assets: { a: 1 }, refs: [{ body: 'b1' }, { body: 'b2' }], log: [{ q: 'x' }], chat: { chat: 1 }, stats: { usable: 1 }, mem: ['m'] }), text);
+    ok('the record comes from storage through the page\'s usableStats()', w.log.includes('load accsap12.v2') && w.log.includes('usable {"raw":1}') && w.log.indexOf('load accsap12.chat') < w.log.indexOf('load accsap12.v2'), '');
+    const a = w.made.find(el => el.tag === 'a') || {};
+    ok('as JSON, under today\'s name, by a link clicked once, its address let go four seconds later',
+       w.log.includes('blob {"type":"application/json"}') && a.href === 'blob:1' && a.download === 'accsap12-annotations-2026-11-30.json' && w.log.filter(l => l === 'click a').length === 1
+       && w.log.includes('later 4000') && (w.env.timers.length === 1 && (w.env.timers[0](), w.log[w.log.length - 1] === 'url.revoke blob:1')), J([a.href, a.download]));
+    ok('with every image there, the backup waits to be confirmed: when, and the four reviews since the last',
+       J(w.st.pending) === J({ at: 777, reviews: 4 }), J(w.st.pending));
+    ok('on Progress it draws again, says to confirm the saved file, and is no longer busy',
+       w.log.includes('render') && w.log.includes('toast Download requested. After checking the saved file, confirm it in Progress → Your data.') && w.st.busy === false
+       && w.log.indexOf('set pending') < w.log.indexOf('render') && w.log.indexOf('render') < w.log.indexOf('toast Download requested. After checking the saved file, confirm it in Progress → Your data.'), J(w.log.slice(-5))); }
+  { const w = page2({ S: { screen: 'home', sinceBackup: undefined } }); await M.exportBackup(false, trig, w.doc, w.env);
+    ok('elsewhere it does not draw, and with nothing counted since the last backup, none', !w.log.includes('render') && J(w.st.pending) === J({ at: 777, reviews: 0 }), J(w.st.pending)); }
+  { const w = page2({ missing: ['x', 'y'] }); await M.exportBackup(false, trig, w.doc, w.env);
+    ok('two images not on this device: nothing waits to be confirmed, and it says which', w.st.pending === null && w.log.includes('toast Backup exported without 2 images your notes cite: they are not on this device.')
+       && !w.log.some(l => l.startsWith('toast Download requested')), J(w.log.filter(l => l.startsWith('toast')))); }
+  { const w = page2({ missing: ['x'] }); await M.exportBackup(false, trig, w.doc, w.env);
+    ok('one image: "image", "it is"', w.log.includes('toast Backup exported without 1 image your notes cite: it is not on this device.'), J(w.log.filter(l => l.startsWith('toast')))); }
+  { const w = page2(); await M.exportBackup(true, trig, w.doc, w.env);
+    const a = w.made.find(el => el.tag === 'a') || {};
+    ok('encrypted: it asks for a new passphrase with the trigger to go back to, already busy, before storage',
+       w.log[1] === 'passphrase true T' && w.log[2] === 'busy true' && w.log[3] === 'storeReady', J(w.log.slice(0, 4)));
+    ok('and writes the sealed file, sealed with that passphrase, under the encrypted name', w.log.includes('encrypt secret') && w.env.blobs[0] && /^\{"sealed":\d+\}$/.test(w.env.blobs[0].parts[0])
+       && a.download === 'systole-encrypted-backup-2026-11-30.json', J([w.env.blobs[0] && w.env.blobs[0].parts[0], a.download])); }
+  { const w = page2({ pass: null }); const got = await M.exportBackup(true, trig, w.doc, w.env);
+    ok('encrypted and cancelled: nothing written, nothing said, not busy', got === false && !w.log.includes('storeReady') && !w.log.some(l => l.startsWith('toast')) && w.st.busy === false && w.st.pending === 'untouched', J(w.log)); }
+  { const w = page2({ ready: null }); const got = await M.exportBackup(false, trig, w.doc, w.env);
+    ok('storage not answering: nothing flushed or written, it says so, not busy', got === false && !w.log.includes('flushLog') && w.made.length === 0
+       && w.log.includes('toast Storage is not responding, so the backup was not exported. Reload and try again.') && w.st.busy === false, J(w.log)); }
+  { const w = page2({ backupThrows: true }); const got = await M.exportBackup(false, trig, w.doc, w.env);
+    ok('anything failing on the way: it says the backup could not be exported, nothing waits, not busy',
+       got === false && w.log.includes('toast Backup could not be exported.') && w.st.pending === 'untouched' && w.st.busy === false && w.made.length === 0, J(w.log)); }
+
+  head('import');
+  { const w = page2({ busy: true }); M.importBackup(trig, w.doc, w.env);
+    ok('while a backup is being written or restored, import offers no file', w.made.length === 0 && J(w.log) === J([]), J(w.log)); }
+  { const w = page2({ files: [] }); M.importBackup(trig, w.doc, w.env);
+    const inp = w.made[0] || {};
+    ok('it offers one file, JSON, and with none chosen reads nothing', w.made.length === 1 && inp.tag === 'input' && inp.type === 'file' && inp.accept === 'application/json' && J(w.log) === J(['click input']), J(w.log)); }
+  const load = async (o, text, busyFirst) => {
+    const w = page2(Object.assign({ files: [{ name: 'f.json' }] }, o)); M.importBackup(trig, w.doc, w.env);
+    const r = w.reader();
+    if (r) { r.result = text; if (busyFirst) w.st.busy = true; await r.onload(); }
+    return w; };
+  const FULL = { v: 6, ink: { k: [2] }, notes: { k: ['m'] }, refs: [{ body: 'r' }], log: [{ q: 'y' }], chat: { t: 1 }, stats: { chStats: {}, flagged: ['f1'], extra: 5, other: 'o' }, mem: ['mm'], assets: { u: 1 } };
+  { const w = await load({}, J(FULL));
+    const order = w.log.filter(l => !l.startsWith('set ') && l !== 'reader' && l !== 'readAsText f.json' && l !== 'click input');
+    ok('a whole backup: checked, storage asked, the images restored, then each part written in the page\'s order, the theme applied, Apex\'s memory replaced and storage flushed',
+       J(order.slice(0, 13)) === J(['validate', 'storeReady', 'assets.restore {"u":1}', 'saveInk', 'saveJSON NK {"k":["m"]}', 'saveJSON accsap12.ref [{"body":"r"}]', 'invalidate',
+         'saveJSON LK [{"q":"y"}]', 'saveJSON accsap12.chat {"t":1}', 'saveJSON accsap12.v2 {"chStats":{},"flagged":["f1"],"extra":5,"other":"o"}', 'applyTheme', 'mem.replace ["mm"]', 'flush']), J(order));
+    ok('the page\'s ink, notes, references, log and conversations are the backup\'s', J(w.st.ink) === J(FULL.ink) && J(w.st.notes) === J(FULL.notes) && J(w.st.refs) === J(FULL.refs) && J(w.st.log) === J(FULL.log) && J(w.st.chats) === J(FULL.chat), '');
+    ok('the record\'s progress goes into the state, and what the schema does not know is kept aside, the old set replaced', w.S.progress === 1 && J(w.st.foreign) === J({ extra: 5, other: 'o' }), J(w.st.foreign));
+    ok('it says the annotations are restored, draws again, and is no longer busy', J(w.log.slice(-3)) === J(['toast Annotations restored.', 'render', 'set busy']) && w.st.busy === false, J(w.log.slice(-3)));
+    ok('a file chosen is read as text, and a reader that fails says so', w.log.includes('reader') && w.log.includes('readAsText f.json') && (w.reader().onerror(), w.log[w.log.length - 1] === 'toast That file could not be read.'), J(w.log.slice(0, 4))); }
+  { const w = await load({}, J(FULL), true);
+    ok('a file that arrives while another restore runs is left alone', !w.log.includes('validate') && w.st.busy === true, J(w.log)); }
+  { const w = await load({ flagged: ['a', 'b'] }, J({ stats: { chStats: {} } }));
+    ok('a record with no flagged list keeps the flags made since', w.log.includes('saveJSON accsap12.v2 {"chStats":{},"flagged":["a","b"]}'), J(w.log.filter(l => l.includes('v2')))); }
+  { const w = await load({ flagged: ['a', 'b'] }, J({ stats: { chStats: {}, flagged: ['f1'] } }));
+    ok('a record with its own flagged list is kept as it is, even with flags made since', w.log.includes('saveJSON accsap12.v2 {"chStats":{},"flagged":["f1"]}'), J(w.log.filter(l => l.includes('v2')))); }
+  { const w = await load({}, J({ stats: { chStats: {} } }));
+    ok('with no flags made, the record is kept as it is', w.log.includes('saveJSON accsap12.v2 {"chStats":{}}'), J(w.log.filter(l => l.includes('v2')))); }
+  { const w = await load({}, J({ log: { not: 'a list' }, assets: null }));
+    ok('a log that is not a list is not written, and with no images nothing is restored', !w.log.some(l => l.startsWith('saveJSON LK')) && !w.log.some(l => l.startsWith('assets.restore')) && w.log.includes('toast Annotations restored.'), J(w.log)); }
+  { const w = await load({ writeFails: 'NK' }, J({ notes: { a: 1 } }));
+    ok('a write that fails: restored for this visit, and keep the backup', w.log.includes('toast Annotations restored for this visit, but storage did not confirm every change. Keep the backup and retry before closing.'), J(w.log.filter(l => l.startsWith('toast')))); }
+  { const w = await load({ flush: false }, J({ notes: { a: 1 } }));
+    ok('storage that does not confirm the flush: the same', w.log.includes('toast Annotations restored for this visit, but storage did not confirm every change. Keep the backup and retry before closing.'), ''); }
+  { const w = await load({ flush: 'never', runLater: true }, J({ notes: { a: 1 } }));
+    ok('storage that never answers: after the page\'s wait, the same', w.log.includes('later 15000') && w.log.includes('toast Annotations restored for this visit, but storage did not confirm every change. Keep the backup and retry before closing.'), J(w.log.slice(-4))); }
+  { const w = await load({ restored: false }, J({ assets: { u: 1 } }));
+    ok('images that could not be saved: restored for this visit, export before closing', w.log.includes('toast Annotations restored for this visit, but the images could not be saved. Export a backup before closing.'), J(w.log.filter(l => l.startsWith('toast')))); }
+  { const w = await load({}, 'not json');
+    ok('a file that is not JSON: it could not be read, nothing written, not busy', w.log.includes('toast That file could not be read.') && !w.log.includes('validate') && w.st.busy === false, J(w.log)); }
+  { const w = await load({ invalid: true }, J(FULL));
+    ok('a backup the page\'s check refuses: it could not be read, storage not asked, nothing written', w.log.includes('toast That file could not be read.') && !w.log.includes('storeReady') && !w.log.some(l => /^set (ink|notes|refs|log|chats|foreign)/.test(l)), J(w.log)); }
+  { const w = await load({ ready: null }, J(FULL));
+    ok('storage not answering: it says nothing was restored, and nothing was', w.log.includes('toast Storage is not responding, so nothing was restored. Reload and try again.') && !w.log.some(l => l.startsWith('saveJSON') || l.startsWith('assets.restore')) && w.st.busy === false, J(w.log)); }
+  { const w = await load({}, J({ sealed: 1 }));
+    ok('an encrypted file: it asks for the passphrase with the trigger, decrypts with it, and restores what was inside',
+       w.log.includes('passphrase false T') && w.log.includes('decrypt secret') && J(w.st.ink) === J({ z: 1 }) && w.log.includes('toast Annotations restored.'), J(w.log)); }
+  { const w = await load({ pass: null }, J({ sealed: 1 }));
+    ok('cancelled: nothing decrypted, nothing said, not busy', !w.log.some(l => l.startsWith('decrypt') || l.startsWith('toast')) && w.st.busy === false, J(w.log)); }
+  { const w = await load({ decrypt: 'reject' }, J({ sealed: 1 }));
+    ok('a wrong passphrase: it says so and that nothing changed, and nothing did', w.log.includes('toast Wrong passphrase or damaged encrypted backup. Your data is unchanged.') && !w.log.includes('validate') && w.st.busy === false, J(w.log)); }
+  { const w = await load({ decrypt: '{"ink":{"z":1}}' }, J({ sealed: 1 }));
+    ok('a sealed file whose inside has no version: it could not be read, nothing written', w.log.includes('toast That file could not be read.') && !w.log.includes('validate') && J(w.st.ink) === J({ q: [1] }), J(w.log)); }
+
+  head('export and import: the page\'s lines');
+  {
+    const LINES2 = ['function exportMarkup(encrypted=false,trigger=document.activeElement){ return StatsScreen.exportBackup(encrypted,trigger,document,BACKUP_ENV); }',
+      'function importMarkup(trigger=document.activeElement){ StatsScreen.importBackup(trigger,document,BACKUP_ENV); }'];
+    ok('the page keeps exportMarkup() and importMarkup() as one line each, their defaults as they were, handing the module BACKUP_ENV',
+       LINES2.every(l => count(l) === 1) && count('function exportMarkup(') === 1 && count('function importMarkup(') === 1, LINES2.map(l => count(l)).join(' '));
+    const GONE2 = ['accsap12-annotations-', 'Annotations restored', 'Backup could not be exported', 'RefAssets.backup(', 'restoreBackup('];
+    ok('and their bodies are no longer in the page', GONE2.every(t => count(t) === 0), GONE2.map(t => count(t)).join(' '));
+    ok('the passphrase dialog and the backup\'s check stay the page\'s, once each', count('function requestBackupPassphrase(') === 1 && count('function validateAnnotationBackup(') === 1, '');
+    const a = page.indexOf('const BACKUP_STATE={'), b = page.indexOf('const BACKUP_ENV={');
+    const src2 = a < 0 || b < 0 ? '' : raw.slice(a, page.indexOf('};', b) + 2).replace(/const /g, 'var ');
+    const calls2 = [];
+    const c2 = { calls2 }; vm.createContext(c2);
+    const names = ['requestBackupPassphrase', 'storeReadyOrNull', 'toast', 'render', 'flushLog', 'flushInk', 'loadJSON', 'usableStats', 'validateAnnotationBackup', 'saveInkNow', 'saveJSON', 'invalidateIndex', 'applyTheme', 'todayISO', 'setTimeout'];
+    vm.runInContext(names.map(n => `function ${n}(){ calls2.push('${n} ' + JSON.stringify([].slice.call(arguments))); return '${n}'; }`).join('\n')
+      + `\nvar backupBusy=false, pendingBackupSave=null, INK='I', NOTES='N', REF='R', LOG='L', CHATS='C', FOREIGN='F', S={s:1}, RefAssets='RA', Memory='ME', Store='ST', BackupCrypto='BC',
+        NOTE_KEY='NK', LOG_KEY='LK', SCHEMA_KEYS=['k'], STORE_WAIT_MS=15000, URL='U'; function Blob(p,o){ this.p=p; this.o=o; } function FileReader(){ this.fr=1; } var Date={ now:()=>99 };\n` + src2, c2);
+    const E = c2.BACKUP_ENV || {}, BS = c2.BACKUP_STATE || {};
+    const r = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+    const v = n => vm.runInContext(n, c2);
+    ok('BACKUP_STATE reads and writes the page\'s eight names', r(() => [BS.busy, BS.ink, BS.notes, BS.refs, BS.log, BS.foreign].join()) === 'false,I,N,R,L,F'
+       && (vm.runInContext('backupBusy=true', c2), r(() => BS.busy) === true) && (vm.runInContext('backupBusy=false', c2), r(() => BS.busy) === false)
+       && r(() => { BS.busy = true; BS.pending = 'P'; BS.ink = 'i'; BS.notes = 'n'; BS.refs = 'r'; BS.log = 'l'; BS.chats = 'c'; BS.foreign = 'f'; return 'ok'; }) === 'ok'
+       && [v('backupBusy'), v('pendingBackupSave'), v('INK'), v('NOTES'), v('REF'), v('LOG'), v('CHATS'), v('FOREIGN')].join() === 'true,P,i,n,r,l,c,f',
+       [v('backupBusy'), v('pendingBackupSave'), v('INK'), v('NOTES'), v('REF'), v('LOG'), v('CHATS'), v('FOREIGN')].join());
+    ok('and the getters read what the page holds now', (vm.runInContext("INK='I2'; REF='R2'", c2), r(() => BS.ink + BS.refs)) === 'I2R2', r(() => BS.ink + BS.refs));
+    const call = (k, ...args) => r(() => E[k](...args));
+    const got = [call('passphrase', false, 'T'), call('storeReady'), call('toast', 'm'), call('render'), call('flushLog'), call('flushInk'), call('load', 'k', 'd'), call('usable', 'raw'),
+      call('validate', 'd'), call('saveInk'), call('saveJSON', 'k', 'v'), call('invalidate'), call('applyTheme'), call('today'), call('later', 'f', 4000)];
+    ok('fifteen of its names are the page\'s functions of those names, each handed what it was given and handing back its answer',
+       J(got) === J(names.slice(0, 14).concat('setTimeout')) && J(calls2) === J(['requestBackupPassphrase [false,"T"]', 'storeReadyOrNull []', 'toast ["m"]', 'render []', 'flushLog []', 'flushInk []', 'loadJSON ["k","d"]',
+         'usableStats ["raw"]', 'validateAnnotationBackup ["d"]', 'saveInkNow []', 'saveJSON ["k","v"]', 'invalidateIndex []', 'applyTheme []', 'todayISO []', 'setTimeout ["f",4000]']), J(calls2));
+    ok('the rest are the page\'s objects and constants, and Date.now(), a Blob, the URL and a fresh FileReader',
+       J([call('backup') === BS, call('state'), call('refAssets'), call('memory'), call('store'), call('crypto'), call('noteKey'), call('logKey'), call('schemaKeys'), call('wait'), call('now'), call('url')])
+         === J([true, { s: 1 }, 'RA', 'ME', 'ST', 'BC', 'NK', 'LK', ['k'], 15000, 99, 'U'])
+       && J(r(() => E.blob(['x'], { type: 't' }))) === J({ p: ['x'], o: { type: 't' } }) && r(() => E.reader().fr) === 1 && r(() => E.reader() !== E.reader()), '');
+  }
+})().catch(err => { failed++; console.log('  FAIL  the figures card\'s checks ran to the end  → THREW ' + err.message); });
+
+/* A promise nothing settles lets Node exit with nothing printed and status 0. The tally is printed only once the
+   figures card's checks end, so an exit before it is a failure, said so. */
+let tallied = false;
+process.on('exit', code => { if (!tallied) { console.log('  FAIL  the figures card\'s checks ended  → the suite exited before its tally'); process.exitCode = 1; } });
+figures.then(() => {
+tallied = true;
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
+});
