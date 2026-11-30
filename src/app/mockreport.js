@@ -38,7 +38,19 @@
 
    The buttons carry no inline handler (docs/ROADMAP.md, E2): each names an action, mockReview with the set
    to review in data-mode (missed or all), or goSessions, which the page's one delegated listener
-   (src/core/actions.js) finds in its ACTIONS table and calls. mockReview() and goSessions() stay the page's.
+   (src/core/actions.js) finds in its ACTIONS table and calls. goSessions() stays the page's.
+
+   THE WIRING (docs/ROADMAP.md, E1). What the report's way in and its review buttons do came here too, as the page
+   wrote it; the page keeps openMockReport() and mockReview() as one line each:
+     open(env)            with a report kept, the screen shown, drawn, and put at its top; with none, nothing
+     review(which, env)   the last block graded again, and the questions worth another look ('missed', or 'all') put
+                          on the ordinary quiz screen, in the order of the block, with the answers given there
+                          already chosen, so each opens on the reveal; nothing is re-recorded. With none to review,
+                          a toast says so
+   env is what they use of the page, each asked when it is used: env.state() the page's S, written in place;
+   env.exam() MockExam; env.lookup(id) the page's mockLookup(); env.byId() QBYID; env.toast(m), env.render(),
+   env.top() the page's; env.restore() its restoreQuizState(), env.quiet() its clearAnnounce() and env.mark() its
+   markShown().
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -88,5 +100,21 @@ function screenHtml(S, CH_COLORS, CH_SHORT, kit){
   </div>`;
 }
 
-root.MockReportScreen = { screenHtml };
+/* The wiring, as the page wrote it. */
+function open(env){ const S=env.state(); if(!S.mockLast) return; S.screen='mockreport'; env.render(); env.top(); }
+function review(which,env){
+  const S=env.state(), MockExam=env.exam();
+  const last=S.mockLast; if(!last) return;
+  const res=MockExam.grade(last,env.lookup);
+  const byId=env.byId();
+  const deck=MockExam.reviewIds(res,which).map(id=>byId[id]).filter(q=>q&&!q.bad);
+  if(!deck.length){ env.toast('Nothing to review: every question was answered correctly and none was flagged.'); return; }
+  const given={}; res.items.forEach(it=>{ if(it.sel!=null) given[it.id]=it.sel; });
+  const answers={}; deck.forEach((q,k)=>{ if(given[q.id]!=null) answers[k]={selected:given[q.id],rated:false,cf:null}; });
+  Object.assign(S,{screen:'quiz',chapter:null,questions:deck,qIdx:0,mode:'mockreview',zoomed:-1,
+    quizCorrect:0,quizTotal:0,answers,resumed:false});
+  env.restore(); env.render(); env.top(); env.quiet(); env.mark();
+}
+
+root.MockReportScreen = { screenHtml, open, review };
 })(typeof window !== 'undefined' ? window : this);

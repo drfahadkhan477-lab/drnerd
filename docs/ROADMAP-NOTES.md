@@ -451,7 +451,32 @@ and the block stay the page's, and `startMock()` and `resumeMock()` stay with th
 (held by `verify-sessions-pure`). Then the Memory screen's: `memForget()`, `memForgetAll()` and
 `goMemory()` are `MemoryScreen.forget`, `forgetAll` and `go`, handed `MEMORY_ENV`; their two
 `confirm()` calls moved with them, message and all, and `verify-ui-pure`'s list names
-`src/app/memory.js` for them (held by `verify-memoryscreen-pure`).
+`src/app/memory.js` for them (held by `verify-memoryscreen-pure`). Then the notes library's:
+`refMore()`, `mountRefPager()`, `refSave()`, `refEdit()`, `refCancel()`, `refRemove()`,
+`refExport()` and `goRefs()` are `RefsScreen.more`, `mountPager`, `save`, `edit`, `cancel`,
+`remove`, `exportNotes` and `go`, handed `REFS_ENV`; `refEditing`, `refViewing`, `refShown` and
+`refPageWatch` stay the page's, read and written through `REFS_STATE`, and Delete's `confirm()`
+moved with it (held by `verify-refs-pure`). Then the mock report's: `openMockReport()` and
+`mockReview()` are `MockReportScreen.open` and `review`, handed `MOCKREPORT_ENV` (held by
+`verify-mockreport-pure`). The results screen has no wiring of its own to move: its buttons call
+`startQuiz()` and `askApexMisses()` from the page's tables. Then the mock block, in steps. First,
+working it: `mockPick()`, `mockFlag()`, `mockGo()`, `mockNext()`, `mockPrev()`, `mockEnd()`,
+`mockPause()`, `mockUnpause()`, `mockPaint()` and `mockKey()` are `MockScreen.pick`, `flag`, `go`,
+`next`, `prev`, `end`, `pause`, `unpause`, `paint` and `key`, handed `MOCK_ENV` (held by
+`verify-mock-pure`). Then its clock: `mockMount()`, `mockStartTicker()`, `mockStopTicker()`,
+`mockLeave()`, `mockTick()`, `mockSay()`, `mockPaintClock()`, `mockStop()` and the two listeners that
+stop it are `MockScreen.mount`, `startTicker`, `stopTicker`, `leave`, `tick`, `say`, `paintClock`, `stop`
+and `installClock`, handed `MOCK_CLOCK_ENV`; they call one another by the page's names, which
+`verify-mockscreen` stands in for, and the clock's four variables stay the page's, lent as
+`MOCK_CLOCK`. Then starting, resuming and handing in: `startMock()`, `resumeMock()` and
+`mockSubmit()` are `MockScreen.start`, `resume` and `submit`, handed `MOCK_RUN_ENV`; the Sessions
+card's `_mockCfg`, `_mockArm` and `_mockLost` stay the page's. The mock block's wiring is all in
+`src/app/mock.js` now; its state, `mockQ()` and the record's storage are still the page's
+(held by `verify-mock-pure`).
+Then the Study screen's: `goStudy()`, `startPlan()`, `startRun()`, `setExamDate()` and `clearFlags()`
+are `StudyScreen.go`, `plan`, `run`, `examDate` and `clearFlags`, handed `STUDY_ENV`; `_runsShown`,
+`_flagArm`, `_flagArmAt` and `FLAG_DWELL_MS` stay the page's, lent through `STUDY_STATE`, and
+`topicRunsNow()` stays with `buildStudy()` (held by `verify-study-pure`).
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

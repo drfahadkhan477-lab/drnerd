@@ -43,7 +43,24 @@
    the review, missed, flagged and every-question cards startDue, retryMissed, startFlagged and startAll;
    a plan chip startPlan and a topic run startRun, with the number in data-plan or data-run; the exam date
    setExamDate when another is chosen, and its clear button clearExamDate; and clearFlags, goAnnotations and
-   goHome. The functions stay the page's.
+   goHome.
+
+   THE WIRING (docs/ROADMAP.md, E1). What five of those functions do came here, as the page wrote it; the page keeps
+   goStudy(), startPlan(), startRun(), setExamDate() and clearFlags() as one line each. startChapter, startQuiz and the
+   rest stay the page's, and so does topicRunsNow(), which buildStudy() calls to work the runs out first.
+     go(env)               the review queue noted for today (kept if that made a new record), then the screen, at its top
+     plan(minutes, env)    a plan of that many minutes, the questions the bank still has, as a review deck in its order;
+                           with none, a toast says so
+     run(i, env)           the i-th run shown, as a review deck in its order; a run gone, or down to one question, says so
+     examDate(v, env)      the exam date set, or cleared with nothing; a day that is not a calendar day changes nothing
+     clearFlags(doc, env)  two taps: the first arms the button for five seconds (and draws Study again, the keyboard on
+                           it); the second, not within the dwell of the first, clears every flag the Flagged card counts,
+                           saves, draws again and tells a screen reader. With none flagged, nothing
+   env is what they use of the page, each asked when it is used: env.state() the page's S; env.study() STUDY_STATE,
+   through which runs (_runsShown) is read and arm and armAt (_flagArm, _flagArmAt) are read and written; env.dwell()
+   FLAG_DWELL_MS; env.flagged() flaggedQs(); env.plan(m) planNow(); env.byId() QBYID; env.quiz(ch, mode, deck)
+   startQuiz(); env.validDate(v) validExamDate(); env.observe(d) observeReviewQueue(); env.today() todayISO();
+   env.save(), render(), top(), focus(sel) and toast(m) the page's.
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -226,5 +243,50 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
   </div>`;
 }
 
-root.StudyScreen = { screenHtml, arc, examLeftText: examLeft };
+/* The wiring, as the page wrote it. */
+function go(env){
+  const S=env.state();
+  if(env.observe(env.today())?.created) env.save();
+  S.screen='study'; env.render(); env.top();
+}
+function plan(minutes,env){
+  const byId=env.byId();
+  const qs=env.plan(minutes).items.map(it=>byId[it.id]).filter(q=>q&&!q.bad);
+  if(!qs.length){env.toast('Nothing to plan: there are no questions to draw from.');return;}
+  env.quiz(null,'due',qs);
+}
+function run(i,env){
+  const r=env.study().runs[i]; if(!r) return;
+  const byId=env.byId();
+  const qs=r.ids.map(id=>byId[id]).filter(q=>q&&!q.bad);
+  if(qs.length<2){env.toast('That run is no longer available.');return;}
+  env.quiz(null,'due',qs);
+}
+function examDate(v,env){
+  const S=env.state();
+  if(v===''||v==null) S.examDate=null;
+  else if(env.validDate(v)) S.examDate=v;
+  else return;
+  env.save(); env.render();
+}
+function clearFlags(doc,env){
+  const S=env.state(), st=env.study();
+  if(!env.flagged().length) return;
+  if(!st.arm){
+    st.arm=true; st.armAt=Date.now();
+    setTimeout(()=>{
+      if(!st.arm) return;
+      st.arm=false;
+      if(S.screen==='study'){ const had=!!doc.activeElement&&doc.activeElement.id==='flagClear'; env.render(); if(had) env.focus('#flagClear'); }
+    },5000);
+    if(S.screen==='study'){ env.render(); env.focus('#flagClear'); }
+    return;
+  }
+  if(Date.now()-st.armAt<env.dwell()) return;
+  /* The flags the Flagged card counts, and no others: one on a question the bank has lost or quarantined is kept, as flagset.js says. */
+  st.arm=false; for(const q of env.flagged()) S.flagged.delete(q.id); env.save(); env.render();
+  const live=doc.getElementById('srLive'); if(live){ live.textContent=''; live.textContent='All flags cleared.'; }
+}
+
+root.StudyScreen = { screenHtml, arc, examLeftText: examLeft, go, plan, run, examDate, clearFlags };
 })(typeof window !== 'undefined' ? window : this);

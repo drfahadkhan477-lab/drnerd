@@ -21,7 +21,11 @@
  *   - the page's one line: what it hands over is what the module asks for, the two actions are in the page's
  *     table, a tap through the real Actions reaches them, the functions are the
  *     page's, and that line over the real MockExam and the page's own helpers and mockLookup() grades a
- *     block made here and says what the arithmetic done here says.
+ *     block made here and says what the arithmetic done here says;
+ *   - the wiring that moved from the page (docs/ROADMAP.md, E1), over the real MockExam and an env that writes
+ *     down what it is asked: the way in, and the review of the missed or every question, with the answers
+ *     given, the bad and the gone left out; the ten names it asks of the env, and the page's two lines. That the
+ *     old bodies and these behave alike on every input was replayed when they moved, outside this suite.
  */
 'use strict';
 const fs = require('fs');
@@ -284,6 +288,58 @@ head('the page hands the module what it has, and keeps what the buttons name');
   ok('three wrong, blank or flagged are offered to learn from, and all five to review', J(buttonsOf(html).map(b => b[1].replace(/<svg[\s\S]*?<\/svg>\s*/, ''))) === J(['Review the 3 to learn from', 'Review all 5', 'Back to Sessions']), J(buttonsOf(html).map(b => b[1].replace(/<svg[\s\S]*?<\/svg>\s*/, ''))));
   ask('S.mockLast.expired = true; S.mockLast.elapsedMs = 450000;');
   ok('and a block that ran out says when', timeOf(String(ask('buildMockReport()'))) === 'Time ran out at 07:30 · about 90 s a question', timeOf(String(ask('buildMockReport()'))));
+}
+
+head('the wiring: the way in and the review (docs/ROADMAP.md, E1)');
+{
+  /* The module's two over the real MockExam and an env that writes down what it is asked, in order. The block is made
+     here: five questions, a right (chosen 1 of 1), b wrong (chosen 0, the answer 2), c left blank and flagged, d right
+     (chosen 2) and e, which the bank no longer has. c is marked bad. So 'missed' is b, c and e, of which the deck keeps
+     b; 'all' is the five, of which it keeps a, b and d, with the answers chosen at 1, 0 and 2. */
+  const W = require('../src/app/mockreport.js').MockReportScreen;
+  const REAL = require('../src/core/mockexam.js').MockExam;
+  const BANK = { a: { id: 'a', ch: 'V', ci: 1 }, b: { id: 'b', ch: 'V', ci: 2 }, c: { id: 'c', ch: 'R', ci: 0, bad: true }, d: { id: 'd', ch: 'R', ci: 2 } };
+  const block = () => ({ v: 1, ids: ['a', 'b', 'c', 'd', 'e'], i: 0, far: 4, sel: { 0: 1, 1: 0, 3: 2 }, flag: { 2: true }, ms: {}, secPerQ: 90, chapter: null, startedAt: 0, elapsedMs: 1000, paused: false, done: true, submittedAt: 5, expired: false, last: null });
+  const make = o => {
+    o = o || {}; const log = [], looked = [];
+    const S = Object.assign({ screen: 'mockreport', mockLast: block(), chapter: 'V', questions: [], qIdx: 3, mode: 'all', answers: { 9: 1 } }, o.S || {});
+    const env = { state: () => S, exam: () => o.exam || REAL, lookup: id => { looked.push(id); const q = BANK[id]; return q ? { ch: q.ch, ci: q.ci } : null; }, byId: () => BANK,
+      toast: m => log.push('toast ' + m), restore: () => log.push('restore ' + S.screen + ' ' + S.mode), render: () => log.push('render'), top: () => log.push('top'), quiet: () => log.push('quiet'), mark: () => log.push('mark') };
+    return { S, env, log, looked };
+  };
+  let w = make({ S: { screen: 'sessions' } }); W.open(w.env);
+  ok('open() with a report kept: the report shown, drawn, and put at its top', w.S.screen === 'mockreport' && J(w.log) === J(['render', 'top']), J([w.S.screen, w.log]));
+  w = make({ S: { screen: 'sessions', mockLast: null } }); W.open(w.env);
+  ok('open() with none kept: nothing', w.S.screen === 'sessions' && w.log.length === 0, J(w.log));
+  w = make(); W.review('missed', w.env);
+  ok('review(\'missed\'): the block graded through the page\'s lookup, and the one worth another look the bank still has, not marked bad, put on the quiz screen',
+     J(w.looked) === J(['a', 'b', 'c', 'd', 'e']) && J(w.S.questions.map(q => q.id)) === J(['b']) && w.S.screen === 'quiz', J([w.looked, w.S.questions.map(q => q.id)]));
+  ok('review(): the answer chosen in the block already chosen, so it opens on the reveal, and nothing else carried over',
+     J(w.S.answers) === J({ 0: { selected: 0, rated: false, cf: null } }) && w.S.chapter === null && w.S.qIdx === 0 && w.S.mode === 'mockreview' && w.S.zoomed === -1 && w.S.quizCorrect === 0 && w.S.quizTotal === 0 && w.S.resumed === false, J([w.S.answers, w.S.chapter, w.S.qIdx, w.S.mode]));
+  ok('review(): the quiz state restored on the new deck, then drawn, put at its top, the live region quietened and the question marked shown, in that order',
+     J(w.log) === J(['restore quiz mockreview', 'render', 'top', 'quiet', 'mark']), J(w.log));
+  w = make(); W.review('all', w.env);
+  ok('review(\'all\'): every question the bank still has, in the block\'s order, each with its answer, a chosen 0 among them',
+     J(w.S.questions.map(q => q.id)) === J(['a', 'b', 'd']) && J(w.S.answers) === J({ 0: { selected: 1, rated: false, cf: null }, 1: { selected: 0, rated: false, cf: null }, 2: { selected: 2, rated: false, cf: null } }), J([w.S.questions.map(q => q.id), w.S.answers]));
+  const allRight = () => Object.assign(block(), { ids: ['a', 'd'], sel: { 0: 1, 1: 2 }, flag: {} });
+  w = make({ S: { mockLast: allRight() } }); const before = J(w.S); W.review('missed', w.env);
+  ok('review() with nothing worth another look: a toast says so, and the screen and the deck are left as they were',
+     J(w.log) === J(['toast Nothing to review: every question was answered correctly and none was flagged.']) && J(w.S) === before, J(w.log));
+  w = make({ S: { mockLast: null } }); let graded = 0; w.env.exam = () => Object.assign({}, REAL, { grade: (...a) => { graded++; return REAL.grade(...a); } }); W.review('all', w.env);
+  ok('review() with no report kept: nothing graded, shown or said', graded === 0 && w.log.length === 0 && w.S.screen === 'mockreport', graded + ' ' + J(w.log));
+  const names = new Set(); const sp = make(), spy = new Proxy(sp.env, { get: (t, k) => { names.add(String(k)); return t[k]; } });
+  W.open(spy); W.review('all', spy); sp.S.mockLast = allRight(); W.review('missed', spy);
+  ok('the two ask the env for ten names and no other', J([...names].sort()) === J(['byId', 'exam', 'lookup', 'mark', 'quiet', 'render', 'restore', 'state', 'toast', 'top']), J([...names].sort()));
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1, SLOT = '@@SLOT[src:src/app/mockreport.js]@@';
+  const LINES = ['function openMockReport(){ MockReportScreen.open(MOCKREPORT_ENV); }', 'function mockReview(which){ MockReportScreen.review(which,MOCKREPORT_ENV); }'];
+  ok('the page keeps the two names, each one line over the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)), LINES.map(l => count(l)).join(' '));
+  const ENV = 'const MOCKREPORT_ENV={state:()=>S,exam:()=>MockExam,lookup:id=>mockLookup(id),byId:()=>QBYID,toast:m=>toast(m),restore:()=>restoreQuizState(),\n  render:()=>render(),top:()=>toTop(),quiet:()=>clearAnnounce(),mark:()=>markShown()};';
+  ok('the env lends those ten, each the page\'s own, asked when used', count(ENV) === 1 && count('const MOCKREPORT_ENV=') === 1, count(ENV) + ' env line(s)');
+  const GONE = ["S.screen='mockreport'; render(); toTop(); }", 'MockExam.reviewIds(res,which)', "mode:'mockreview'", 'Nothing to review: every question'];
+  /* The hand-in, which shows the report itself, moved into src/app/mock.js (docs/ROADMAP.md, E1). */
+  const MOCKJS = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'mock.js'), 'utf8'));
+  ok('and the bodies are no longer the page\'s; the hand-in, in src/app/mock.js, still shows the report itself', count(GONE[0]) === 0 && GONE.slice(1).every(t => count(t) === 0) && count("S.screen='mockreport'") === 0 && MOCKJS.split("S.screen='mockreport'; env.render(); env.top();").length === 2, GONE.map(t => t.slice(0, 26) + ':' + count(t)).join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

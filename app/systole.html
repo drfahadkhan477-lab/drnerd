@@ -2452,66 +2452,25 @@ const refsNewestFirst=()=>REF.slice().sort((a,b)=>b.ts-a.ts);
 /* The note being looked at on its own, if it is still there. A note deleted while it was looked at leaves its id in refViewing,
    and an id with no note is no view: the library is what the screen shows then, and what it pages. */
 const refViewed=()=>(refViewing&&REF.find(r=>r.id===refViewing))||null;
-function refMore(){
-  const pager=document.getElementById('refPager');
-  if(!pager||S.screen!=='refs'||refViewed()) return;
-  const all=refsNewestFirst(), next=all.slice(refShown,refShown+REF_PAGE);
-  if(next.length) pager.insertAdjacentHTML('beforebegin',next.map(refCard).join(''));
-  refShown+=next.length;
-  const left=all.length-Math.min(refShown,all.length);
-  if(left<=0){ pager.remove(); if(refPageWatch){ refPageWatch.disconnect(); refPageWatch=null; } return; }
-  pager.querySelector('button').textContent='Show '+Math.min(REF_PAGE,left)+' more';
-  pager.querySelector('span').textContent=left+' more in your library';
-  /* An observer speaks when the row crosses the line, not while it stays across it: asked again, it says where the row is now. */
-  if(refPageWatch){ refPageWatch.unobserve(pager); refPageWatch.observe(pager); }
-}
-function mountRefPager(){
-  if(refPageWatch){ refPageWatch.disconnect(); refPageWatch=null; }
-  const pager=document.getElementById('refPager');
-  if(!pager||!window.IntersectionObserver) return;
-  const app=document.getElementById('app');
-  const root=/auto|scroll/.test(getComputedStyle(app).overflowY)?app:null;
-  refPageWatch=new IntersectionObserver(es=>{ if(es.some(x=>x.isIntersecting)) refMore(); },{root,rootMargin:'0px 0px 900px 0px'});
-  refPageWatch.observe(pager);
-}
-/* The library's markup, with its pager, is src/app/refs.js. refCard() stays above, because refMore() adds a page of
-   cards with it in place; the handlers the markup names stay here too. */
+/* The library's markup, with its pager, is src/app/refs.js, and so is what its controls do: the next page added in place,
+   the pager watched, a note saved, edited, cancelled, deleted (which asks first) and exported, and the way in
+   (docs/ROADMAP.md, E1). refCard(), refsNewestFirst() and refViewed() stay above, and so does the library's state, which
+   the module reads and writes through REFS_STATE, as browser suites do by these names. */
 @@SLOT[src:src/app/refs.js]@@
 function buildRefs(){ return RefsScreen.screenHtml(REF,{refViewed,refsNewestFirst,refShown,refEditing,refCard,REF_PAGE,icon}); }
-function refSave(){
-  const t=document.getElementById('refT').value.trim();
-  const g=document.getElementById('refG').value.trim();
-  const b=document.getElementById('refB').value.trim();
-  if(!b){ toast('Write something in the note body first.'); return; }
-  /* The note being edited may be gone: the other window of the app deleted it while this one had it open. What was typed is then kept as a
-     note of its own, not dropped under a "Saved". */
-  if(refEditing&&REF.some(r=>r.id===refEditing)) refUpdate(refEditing,{title:t,tags:g,body:b});
-  else refAdd(t,b,g);
-  refEditing=null;
-  refViewing=null;
-  render(); toast('Saved — this note is now searchable.');
-}
-function refEdit(id){
-  const r=REF.find(x=>x.id===id); if(!r)return;
-  refEditing=id; render();
-  document.getElementById('refT').value=r.title||'';
-  document.getElementById('refG').value=r.tags||'';
-  document.getElementById('refB').value=r.body||'';
-  toTop();
-}
-function refCancel(){ refEditing=null; render(); }
-function refRemove(id){
-  if(!confirm('Delete this reference note?'))return;
-  refDelete(id); if(refEditing===id)refEditing=null; render();
-}
-function refExport(){
-  const blob=new Blob([JSON.stringify(REF,null,1)],{type:'application/json'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='accsap12-reference-notes.json'; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-}
-function goRefs(id){ S.screen='refs'; refEditing=null; refViewing=typeof id==='string'?id:null; refShown=REF_PAGE; render(); toTop(); }
+const REFS_STATE={get editing(){ return refEditing; },set editing(v){ refEditing=v; },get viewing(){ return refViewing; },set viewing(v){ refViewing=v; },
+  get shown(){ return refShown; },set shown(v){ refShown=v; },get watch(){ return refPageWatch; },set watch(v){ refPageWatch=v; }};
+const REFS_ENV={state:()=>REFS_STATE,notes:()=>REF,page:()=>REF_PAGE,card:r=>refCard(r),newest:()=>refsNewestFirst(),viewed:()=>refViewed(),
+  add:(t,b,g)=>refAdd(t,b,g),update:(id,p)=>refUpdate(id,p),del:id=>refDelete(id),more:()=>refMore(),observer:()=>window.IntersectionObserver,
+  style:el=>getComputedStyle(el),screen:()=>S.screen,show:s=>{ S.screen=s; },render:()=>render(),top:()=>toTop(),toast:m=>toast(m)};
+function refMore(){ RefsScreen.more(document,REFS_ENV); }
+function mountRefPager(){ RefsScreen.mountPager(document,REFS_ENV); }
+function refSave(){ RefsScreen.save(document,REFS_ENV); }
+function refEdit(id){ RefsScreen.edit(document,id,REFS_ENV); }
+function refCancel(){ RefsScreen.cancel(REFS_ENV); }
+function refRemove(id){ RefsScreen.remove(id,REFS_ENV); }
+function refExport(){ RefsScreen.exportNotes(document,REFS_ENV); }
+function goRefs(id){ RefsScreen.go(id,REFS_ENV); }
 /* The Memory screen is src/app/memory.js, and so is what its buttons do: Delete and "Forget everything", which ask
    before they delete, and the way in (docs/ROADMAP.md, E1). This asks Memory for what Apex has kept and hands it over
    with the two helpers the markup uses, and lends the module the page's names in MEMORY_ENV. */
@@ -4498,11 +4457,6 @@ function restoreDeck(qs,key){ return Resume.restore(key&&S.resume[key],qs); }
 function planNow(minutes){
   return StudyPlan.plan({minutes,pool:POOL,srs:S.srs,chStats:S.chStats,missed:S.missed,examDate:S.examDate});
 }
-function startPlan(minutes){
-  const qs=planNow(minutes).items.map(it=>QBYID[it.id]).filter(q=>q&&!q.bad);
-  if(!qs.length){toast('Nothing to plan: there are no questions to draw from.');return;}
-  startQuiz(null,'due',qs);
-}
 /* ── Topic runs — src/core/topicrun.js groups questions that are about the same thing (shared distinctive
    words, within one chapter) into runs of three to five, starting from what you missed, then what is due.
    Asked back to back in the order it gives, as a review session: ratings move the schedule as usual. ── */
@@ -4516,12 +4470,6 @@ function topicRunsNow(){
     catch(_){ _runs=[]; }   // a card that cannot be worked out is no card, not a broken screen
   }
   return _runs;
-}
-function startRun(i){
-  const r=_runsShown[i]; if(!r) return;
-  const qs=r.ids.map(id=>QBYID[id]).filter(q=>q&&!q.bad);
-  if(qs.length<2){toast('That run is no longer available.');return;}
-  startQuiz(null,'due',qs);
 }
 /* ── Voice session — src/core/voicemode.js decides what to say and how to read what was said; the browser's
    speechSynthesis speaks and SpeechRecognition listens. It drives the ordinary quiz screen (startQuiz in review
@@ -4640,12 +4588,6 @@ async function runVoice(v,event){
 /* ── Exam date — one date the owner sets on the Study screen, kept with the rest of the progress. StudyPlan.readiness
    turns it into the countdown and the pace needed. A value that is not a real calendar day is refused, not stored. ── */
 function validExamDate(v){ return ProgressData.examDay(v); }
-function setExamDate(v){
-  if(v===''||v==null) S.examDate=null;
-  else if(validExamDate(v)) S.examDate=v;
-  else return;
-  save(); render();
-}
 function examDaysLeft(){ return S.examDate?FSRS.daysBetween(todayISO(),S.examDate):null; }
 /* Questions answered a day, over the last seven days (today included): src/core/progressstats.js. */
 function recentPerDay(){ return ProgressStats.recent(S.daily,todayISO()); }
@@ -4891,26 +4833,10 @@ function paintFlag(on){
   if(g) g.hidden=!on;
 }
 /* Every flag at once, on the Study card. Two taps, not a dialog (as discarding a block is): the first arms the button
-   for five seconds, the second (not within a moment of the first) clears. Notes, marks and answers are not touched. */
+   for five seconds, the second (not within a moment of the first) clears. Notes, marks and answers are not touched.
+   The handler, clearFlags(), is src/app/study.js's; its state and the dwell stay here. */
 let _flagArm=false, _flagArmAt=0;
 const FLAG_DWELL_MS=400;      // a second tap sooner than this is the first one's echo, not a decision
-function clearFlags(){
-  if(!flaggedQs().length) return;
-  if(!_flagArm){
-    _flagArm=true; _flagArmAt=Date.now();
-    setTimeout(()=>{
-      if(!_flagArm) return;
-      _flagArm=false;
-      if(S.screen==='study'){ const had=!!document.activeElement&&document.activeElement.id==='flagClear'; render(); if(had) focusEl('#flagClear'); }
-    },5000);
-    if(S.screen==='study'){ render(); focusEl('#flagClear'); }
-    return;
-  }
-  if(Date.now()-_flagArmAt<FLAG_DWELL_MS) return;
-  /* The flags the Flagged card counts, and no others: one on a question the bank has lost or quarantined is kept, as flagset.js says. */
-  _flagArm=false; for(const q of flaggedQs()) S.flagged.delete(q.id); save(); render();
-  const live=document.getElementById('srLive'); if(live){ live.textContent=''; live.textContent='All flags cleared.'; }
-}
 /* ── Your annotations: every question with a sticky note or a pencil mark, found by what the note says.
    The rows are made once, as the screen is drawn (nothing on it can change a note); typing filters them and
    repaints the list only, so the keyboard stays in the box. ── */
@@ -5227,24 +5153,7 @@ function mockClockText(r){ return MockExam.clockText(r); }
 function mockPaceText(r){ return MockExam.paceText(r); }
 function mockCellLabel(c){ return MockExam.cellLabel(c); }
 
-function startMock(){
-  if(S.mock){ resumeMock(); return; }
-  try{ stopVoice(); }catch(_){}
-  const ch=_mockCfg.ch&&CHAPTERS.includes(_mockCfg.ch)?_mockCfg.ch:null;
-  /* docs/ROADMAP.md, S6: the block's chapters taken in turn where it has more than one. */
-  const ids=MockExam.build({pool:POOL,size:mockSize(),chapter:ch,seen:mockSeen,arrange:qs=>Confusable.arrange(qs)});
-  if(!ids.length){ toast('There are no questions to build a block from.'); return; }
-  S.mock=MockExam.start({ids,secPerQ:_mockCfg.sec,chapter:ch,now:Date.now()});
-  S.mockView='q'; _mockSaid=mockSaidNow(); _mockArm=false; _mockLost=false; mockFresh();
-  mockPersist();
-  S.screen='mock'; render(); toTop();
-}
-function resumeMock(){
-  if(!S.mock) return;
-  S.mockView='q'; _mockSaid=mockSaidNow(); _mockArm=false; mockFresh();
-  S.screen='mock'; render(); toTop();
-}
-
+/* Starting, resuming and handing in a block are src/app/mock.js, below its slot (docs/ROADMAP.md, E1). */
 /* ── the clock and what hides while a block is open ── */
 let _mockTimer=null, _mockBeat=0, _mockSaid={five:false,one:false}, _mockApex=null;
 /* What has been said for the clock as it stands. A block taken up again at 2:20 is past the five-minute mark, and
@@ -5253,172 +5162,66 @@ function mockSaidNow(){ return MockExam.said(S.mock); }
 /* Taking up a question as new: no verdict left in the live region from a quiz answer (a screen reader can still read it),
    and no figure left enlarged from the question before. The kept figure is dropped too, or it would come back enlarged. */
 function mockFresh(){ clearAnnounce(); S.zoomed=-1; figCache={id:null,node:null}; }
-/* Called by every render. A block is "open" while its screen is up: attribute on, Apex put away, clock ticking.
-   Any other screen, however it was reached, finds the clock still running and stops it (mockLeave) — so no
-   navigation path has to remember to. The block stays, paused by its clock stopping, and the Study card offers it. */
-function mockMount(){
-  const on=S.screen==='mock'&&!!S.mock, h=document.documentElement;
-  const sh=document.getElementById('shell');
-  if(on){
-    /* Arriving, not redrawing: note how Apex was left, to give it back as it was when the block is left. An open
-       panel takes a column of the screen, which the stylesheet's hiding would not give back to the question. */
-    if(!h.hasAttribute('data-mock')&&sh) _mockApex={open:sh.classList.contains('ai-open'),full:sh.classList.contains('ai-full')};
-    h.setAttribute('data-mock','1');
-    if(sh) sh.classList.remove('ai-open','ai-full');
-    /* The bar was just drawn, with its three ways to the answers. They are taken out of it rather than drawn conditionally in
-       buildNav, whose markup suites cut out of this file by its text (verify-notesearch, verify-echo). */
-    const bar=document.getElementById('navbar');
-    if(bar) bar.querySelectorAll('[data-action="openSearch"],[data-action="goNoteSearch"],[data-action="goEcho"],[onclick="openSearch()"],[onclick="goNoteSearch()"],[onclick="goEcho()"]').forEach(b=>b.remove());
-    mockStartTicker();
-  } else {
-    if(h.hasAttribute('data-mock')){
-      const ap=_mockApex; _mockApex=null;
-      if(ap&&sh){ if(ap.open) sh.classList.add('ai-open'); if(ap.full) sh.classList.add('ai-full'); }
-    }
-    h.removeAttribute('data-mock');
-    if(_mockTimer) mockLeave();
-  }
-}
-function mockStartTicker(){
-  if(_mockTimer||!S.mock) return;
-  MockExam.resume(S.mock,Date.now());
-  _mockTimer=setInterval(()=>{ mockTick(); },1000);
-}
-function mockStopTicker(){ if(_mockTimer){ clearInterval(_mockTimer); _mockTimer=null; } }
-function mockLeave(){
-  mockStopTicker();
-  if(S.mock){ MockExam.tick(S.mock,Date.now(),true); MockExam.hold(S.mock); mockPersist(); }
-}
-function mockTick(now){
-  const r=S.mock;
-  if(!r){ mockStopTicker(); return; }
-  if(S.screen!=='mock'){ mockLeave(); return; }
-  MockExam.tick(r,now==null?Date.now():now,document.visibilityState!=='hidden');
-  if(++_mockBeat%5===0) mockPersist();
-  if(MockExam.expired(r)){ mockSubmit(true); return; }
-  mockPaintClock();
-  const u=MockExam.urgency(r);
-  if(u==='low'&&!_mockSaid.five){ _mockSaid.five=true; mockSay('Five minutes left.'); }
-  if(u==='critical'&&!_mockSaid.one){ _mockSaid.one=true; mockSay('One minute left.'); }
-}
-function mockSay(t){
-  const live=document.getElementById('srLive');
-  if(live){ live.textContent=''; live.textContent=t; }
-  toast(t);
-}
-function mockPaintClock(){
-  const r=S.mock; if(!r) return;
-  const c=document.getElementById('mockClock');
-  if(c){ c.textContent=mockClockText(r); c.setAttribute('data-urgency',MockExam.urgency(r)); }
-  const p=document.getElementById('mockPace');
-  if(p){ p.textContent=mockPaceText(r); p.setAttribute('data-status',(MockExam.pace(r)||{}).status||''); }
-}
-/* An iPad closes a hidden page without being asked: whatever is hidden or closing leaves the block as it stands. */
-function mockStop(){
-  const r=S.mock; if(!r||S.screen!=='mock') return;
-  MockExam.tick(r,Date.now(),true); MockExam.hold(r); mockPersist();
-}
-document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='hidden') mockStop();
-  else if(S.mock&&S.screen==='mock') MockExam.resume(S.mock,Date.now());
-});
-window.addEventListener('pagehide',mockStop);
+/* The clock itself, what hides while a block is open, and the two listeners that stop it when the page is hidden or
+   closed are src/app/mock.js, below its slot (docs/ROADMAP.md, E1); the state above stays here, lent as MOCK_CLOCK. */
 
-/* ── working the block ── */
-function mockPick(i){
-  const r=S.mock,q=mockQ(); if(!r||!q||S.mockView!=='q') return;
-  if(MockExam.select(r,i,q.o.length)){ mockPersist(); mockPaint(); }
-}
-function mockFlag(){
-  const r=S.mock; if(!r||S.mockView!=='q') return;
-  if(MockExam.toggleFlag(r)){ mockPersist(); mockPaint(); }
-}
-function mockGo(j){
-  const r=S.mock; if(!r) return;
-  S.mockView='q'; mockFresh();
-  if(MockExam.go(r,j)) mockPersist();
-  render(); toTop(); focusEl('.q-card');       // as the quiz does: the question that was asked for is where the keyboard and the screen reader are
-}
-function mockNext(){ const r=S.mock; if(!r) return; if(r.i>=r.ids.length-1) mockEnd(); else mockGo(r.i+1); }
-function mockPrev(){ const r=S.mock; if(r&&r.i>0) mockGo(r.i-1); }
-function mockEnd(){ if(!S.mock) return; S.mockView='end'; render(); toTop(); focusEl('.mock-end h2'); }
-function mockPause(){ const r=S.mock; if(!r) return; MockExam.tick(r,Date.now(),true); MockExam.pause(r); mockPersist(); render(); focusEl('.mock-paused .btn'); }
-function mockUnpause(){ const r=S.mock; if(!r) return; MockExam.unpause(r,Date.now()); mockPersist(); render(); focusEl('.q-card'); }
-/* Updates what a pick or a flag changed, in place: the whole screen redrawing (and its entrance animation
-   replaying) on every tap would make a timed block feel like it was reloading. */
-function mockPaint(){
-  const r=S.mock; if(!r||S.screen!=='mock') return;
-  const st=MockExam.states(r), chosen=r.sel[r.i];
-  document.querySelectorAll('.mock-opt').forEach(b=>{
-    const on=+b.dataset.mi===chosen; b.classList.toggle('picked',on); b.setAttribute('aria-pressed',on?'true':'false');
-  });
-  const f=document.getElementById('mockFlagBtn');
-  if(f){ const on=!!r.flag[r.i]; f.classList.toggle('on',on); f.setAttribute('aria-pressed',on?'true':'false'); }
-  const sub=document.getElementById('mockSub'); if(sub) sub.textContent=st.answered+' answered · '+st.flagged+' flagged';
-  const pf=document.getElementById('mockProg'); if(pf) pf.style.transform='scaleX('+(st.answered/Math.max(1,st.n)).toFixed(4)+')';
-  document.querySelectorAll('.mock-cell').forEach(el=>{
-    const c=st.cells[+el.dataset.mc]; if(!c) return;
-    el.classList.toggle('done',c.answered); el.classList.toggle('flag',c.flagged); el.classList.toggle('cur',c.current);
-    el.setAttribute('aria-label',mockCellLabel(c));
-  });
-}
-function mockKey(ev){
-  if(ev.metaKey||ev.ctrlKey||ev.altKey||S.mockView!=='q'||!S.mock||S.mock.paused) return;
-  const q=mockQ(), k=ev.key.length===1?ev.key.toLowerCase():ev.key, idx='abcde'.indexOf(k);
-  if(k.length===1&&idx>-1&&q&&idx<q.o.length){ ev.preventDefault(); if(!ev.repeat) mockPick(idx); }   // a held key must not pick and un-pick
-  else if(k==='f'){ ev.preventDefault(); if(!ev.repeat) mockFlag(); }
-  else if(k==='ArrowRight'){ ev.preventDefault(); mockNext(); }
-  else if(k==='ArrowLeft'){ ev.preventDefault(); mockPrev(); }
-}
-
-/* ── handing in ── */
-function mockSubmit(ranOut){
-  const r=S.mock; if(!r||r.done) return;
-  const now=Date.now();
-  mockStopTicker();
-  MockExam.finish(r,now,!!ranOut);
-  const res=MockExam.grade(r,mockLookup);
-  /* In this order, so a page that closes part-way never counts a block twice: the record of what was handed in
-     first (a block in progress with its start time is then recognised as handed in and dropped), then the counts. */
-  mockWrite(MOCK_LAST_KEY,MockExam.serialize(r));
-  for(const it of res.items){
-    if(it.state==='skipped') continue;
-    recordAnswer(QBYID[it.id],it.state==='correct','exam',{ms:it.ms>0?it.ms:null,cf:null,pick:it.sel});
-  }
-  /* A flag set in a block is a flag from here on: added to the Flagged list, never taken off it. */
-  FlagSet.addAll(S.flagged,res.items.filter(it=>it.flagged).map(it=>it.id));
-  S.mocks=MockExam.pushHistory(S.mocks,MockExam.summary(res,r,now));
-  if(res.answered>0) logStudyCompletion();
-  save();
-  S.mockLast=r; S.mock=null; S.mockView='q';
-  mockWrite(MOCK_KEY,null);
-  S.screen='mockreport'; render(); toTop();
-  if(ranOut) mockSay('Time is up: the block was handed in.');
-}
-function openMockReport(){ if(!S.mockLast) return; S.screen='mockreport'; render(); toTop(); }
-/* The questions worth another look, on the ordinary quiz screen with the answers already given: it opens on the
-   reveal. Nothing is re-recorded (the counts were made at hand-in); a question left blank is answered now, and
-   counts as any practice answer does. */
-function mockReview(which){
-  const last=S.mockLast; if(!last) return;
-  const res=MockExam.grade(last,mockLookup);
-  const deck=MockExam.reviewIds(res,which).map(id=>QBYID[id]).filter(q=>q&&!q.bad);
-  if(!deck.length){ toast('Nothing to review: every question was answered correctly and none was flagged.'); return; }
-  const given={}; res.items.forEach(it=>{ if(it.sel!=null) given[it.id]=it.sel; });
-  const answers={}; deck.forEach((q,k)=>{ if(given[q.id]!=null) answers[k]={selected:given[q.id],rated:false,cf:null}; });
-  Object.assign(S,{screen:'quiz',chapter:null,questions:deck,qIdx:0,mode:'mockreview',zoomed:-1,
-    quizCorrect:0,quizTotal:0,answers,resumed:false});
-  restoreQuizState(); render(); toTop(); clearAnnounce(); markShown();
-}
+/* ── working the block: src/app/mock.js, below its slot ── */
 
 /* ── the screens ── */
 /* The block's markup, with its summary before handing in, is src/app/mock.js. mockQ(), mockClockText(),
    mockPaceText() and mockCellLabel() stay above, because the ticker and the keys repaint with them too. */
 @@SLOT[src:src/app/mock.js]@@
 function buildMock(){ return MockScreen.screenHtml(S,{MockExam,IMGS,mockQ,mockClockText,mockPaceText,mockCellLabel,e,icon,window}); }
-/* The report's markup is src/app/mockreport.js. mockReview(), which two of its buttons name, stays here. */
+/* Working the block is src/app/mock.js too: a choice, a flag, the way between questions, the summary, a pause, the
+   repaint in place and the keys (docs/ROADMAP.md, E1), over the page's names in MOCK_ENV. */
+const MOCK_ENV={state:()=>S,exam:()=>MockExam,q:()=>mockQ(),persist:()=>mockPersist(),fresh:()=>mockFresh(),render:()=>render(),top:()=>toTop(),
+  focus:sel=>focusEl(sel),label:c=>mockCellLabel(c)};
+function mockPick(i){ MockScreen.pick(document,i,MOCK_ENV); }
+function mockFlag(){ MockScreen.flag(document,MOCK_ENV); }
+function mockGo(j){ MockScreen.go(j,MOCK_ENV); }
+function mockNext(){ MockScreen.next(MOCK_ENV); }
+function mockPrev(){ MockScreen.prev(MOCK_ENV); }
+function mockEnd(){ MockScreen.end(MOCK_ENV); }
+function mockPause(){ MockScreen.pause(MOCK_ENV); }
+function mockUnpause(){ MockScreen.unpause(MOCK_ENV); }
+function mockPaint(){ MockScreen.paint(document,MOCK_ENV); }
+function mockKey(ev){ MockScreen.key(document,ev,MOCK_ENV); }
+/* The clock: mounting the block with every render, the ticker, a tick, what is said and painted of the time, and the stop
+   when the page is hidden or closed, over MOCK_CLOCK_ENV. Each calls the others by the page's names, which suites stand in
+   for. MOCK_CLOCK reads and writes the clock's state above, as suites do by its names. */
+const MOCK_CLOCK={get timer(){ return _mockTimer; },set timer(v){ _mockTimer=v; },get beat(){ return _mockBeat; },set beat(v){ _mockBeat=v; },
+  get said(){ return _mockSaid; },set said(v){ _mockSaid=v; },get apex(){ return _mockApex; },set apex(v){ _mockApex=v; }};
+const MOCK_CLOCK_ENV={state:()=>S,exam:()=>MockExam,clock:()=>MOCK_CLOCK,persist:()=>mockPersist(),startTicker:()=>mockStartTicker(),stopTicker:()=>mockStopTicker(),
+  leave:()=>mockLeave(),tick:()=>mockTick(),say:t=>mockSay(t),paintClock:()=>mockPaintClock(),submit:x=>mockSubmit(x),stop:()=>mockStop(),
+  clockText:r=>mockClockText(r),paceText:r=>mockPaceText(r),toast:m=>toast(m)};
+function mockMount(){ MockScreen.mount(document,MOCK_CLOCK_ENV); }
+function mockStartTicker(){ MockScreen.startTicker(MOCK_CLOCK_ENV); }
+function mockStopTicker(){ MockScreen.stopTicker(MOCK_CLOCK_ENV); }
+function mockLeave(){ MockScreen.leave(MOCK_CLOCK_ENV); }
+function mockTick(now){ MockScreen.tick(document,now,MOCK_CLOCK_ENV); }
+function mockSay(t){ MockScreen.say(document,t,MOCK_CLOCK_ENV); }
+function mockPaintClock(){ MockScreen.paintClock(document,MOCK_CLOCK_ENV); }
+function mockStop(){ MockScreen.stop(MOCK_CLOCK_ENV); }
+MockScreen.installClock(document,window,MOCK_CLOCK_ENV);
+/* Starting a block, taking one up again, and handing one in, over MOCK_RUN_ENV. What the Sessions card is set to, whether its
+   discard is armed, whether a block was lost, and what the clock has said stay the page's, written through env. */
+const MOCK_RUN_ENV={state:()=>S,exam:()=>MockExam,cfg:()=>_mockCfg,arm:v=>{ _mockArm=v; },lost:v=>{ _mockLost=v; },clock:()=>MOCK_CLOCK,
+  chapters:()=>CHAPTERS,pool:()=>POOL,size:()=>mockSize(),seen:id=>mockSeen(id),arrange:qs=>Confusable.arrange(qs),stopVoice:()=>stopVoice(),
+  toast:m=>toast(m),saidNow:()=>mockSaidNow(),fresh:()=>mockFresh(),persist:()=>mockPersist(),render:()=>render(),top:()=>toTop(),
+  resume:()=>resumeMock(),stopTicker:()=>mockStopTicker(),lookup:id=>mockLookup(id),writeLast:v=>mockWrite(MOCK_LAST_KEY,v),
+  clearBlock:()=>mockWrite(MOCK_KEY,null),record:(q,ok,mode,extra)=>recordAnswer(q,ok,mode,extra),byId:()=>QBYID,flags:()=>FlagSet,
+  studied:()=>logStudyCompletion(),save:()=>save(),say:t=>mockSay(t)};
+function startMock(){ MockScreen.start(MOCK_RUN_ENV); }
+function resumeMock(){ MockScreen.resume(MOCK_RUN_ENV); }
+function mockSubmit(ranOut){ MockScreen.submit(ranOut,MOCK_RUN_ENV); }
+/* The report's markup is src/app/mockreport.js, and so is what its buttons do: the way in, and a review of the questions
+   worth another look on the quiz screen (docs/ROADMAP.md, E1), over the page's names in MOCKREPORT_ENV. */
 @@SLOT[src:src/app/mockreport.js]@@
 function buildMockReport(){ return MockReportScreen.screenHtml(S,CH_COLORS,CH_SHORT,{MockExam,mockLookup,chIcon,e,icon,semText}); }
+const MOCKREPORT_ENV={state:()=>S,exam:()=>MockExam,lookup:id=>mockLookup(id),byId:()=>QBYID,toast:m=>toast(m),restore:()=>restoreQuizState(),
+  render:()=>render(),top:()=>toTop(),quiet:()=>clearAnnounce(),mark:()=>markShown()};
+function openMockReport(){ MockReportScreen.open(MOCKREPORT_ENV); }
+function mockReview(which){ MockReportScreen.review(which,MOCKREPORT_ENV); }
 
 /* The card on the Sessions screen, to set a block up or carry on the one in progress, is drawn by src/app/sessions.js.
    What is inside it stays a function here, because setMockCfg() draws it again in place. sessionsKit() is what that
@@ -6755,13 +6558,18 @@ function buildStudy(){
   return StudyScreen.screenHtml(S,CHAPTERS,CH_COLORS,{CH_SHORT,CH_ICONS,POOL,TOTAL_Q,NOTES,INK,QBYID,_flagArm,_runsShown,
     dueQuestions,startedCount,masteryFor,planNow,recentPerDay,examDaysLeft,flaggedQs,todayISO,StudyPlan,FlagSet,FSRS,chIcon,chInk,e,icon});
 }
-/* Scrolled to the top on the way in: arriving at a long page halfway down it
-   is the classic single-page-app failure, and the doors are at the bottom of
-   the home screen, which is exactly where the scroll would be left. */
-function goStudy(){
-  if(observeReviewQueue(todayISO())?.created) save();
-  S.screen='study'; render(); toTop();
-}
+/* What the Study screen's buttons do is src/app/study.js too (docs/ROADMAP.md, E1): the way in, a plan, a topic run, the
+   exam date, and clearing every flag in two taps. The runs shown, the flags' arming and the dwell stay here, lent through
+   STUDY_STATE, as suites read and write them by these names. */
+const STUDY_STATE={get runs(){ return _runsShown; },get arm(){ return _flagArm; },set arm(v){ _flagArm=v; },get armAt(){ return _flagArmAt; },set armAt(v){ _flagArmAt=v; }};
+const STUDY_ENV={state:()=>S,study:()=>STUDY_STATE,dwell:()=>FLAG_DWELL_MS,flagged:()=>flaggedQs(),plan:m=>planNow(m),byId:()=>QBYID,
+  quiz:(ch,mode,deck)=>startQuiz(ch,mode,deck),validDate:v=>validExamDate(v),observe:d=>observeReviewQueue(d),today:()=>todayISO(),
+  save:()=>save(),render:()=>render(),top:()=>toTop(),focus:sel=>focusEl(sel),toast:m=>toast(m)};
+function goStudy(){ StudyScreen.go(STUDY_ENV); }
+function startPlan(minutes){ StudyScreen.plan(minutes,STUDY_ENV); }
+function startRun(i){ StudyScreen.run(i,STUDY_ENV); }
+function setExamDate(v){ StudyScreen.examDate(v,STUDY_ENV); }
+function clearFlags(){ StudyScreen.clearFlags(document,STUDY_ENV); }
 /* Sessions (round seven): the timed mock block and the voice drill, out of Study and into Labs, with the other things
    you do rather than read. */
 function goLabs(){ homePage=2; goHome(); }

@@ -227,17 +227,17 @@ jobs:
         run: node tests/verify-rhythmlab-pure.js
       - name: the annotations screen draws a row for each annotated question, says which of two things no rows means, the page repaints on typing what the screen itself draws, and its box and buttons name actions where they had inline handlers; and its wiring, which keeps what is typed, clears it on the way in, practises the rows shown and jumps to a tapped row (59 checks)
         run: node tests/verify-annotations-pure.js
-      - name: the mock report says the score, the time, the flags as the Flagged list is now, the slowest and each chapter weakest first, the page's line grades a block through the real MockExam, and its buttons name actions where they had inline handlers (52 checks)
+      - name: the mock report says the score, the time, the flags as the Flagged list is now, the slowest and each chapter weakest first, the page's line grades a block through the real MockExam, its buttons name actions where they had inline handlers, and its wiring opens the report and reviews a block as the page did (64 checks)
         run: node tests/verify-mockreport-pure.js
       - name: the topic search marks the words typed in escaped text, lists each match with its chapter, flags, stem and answer, the page's line draws a search over its own helpers, its controls name actions where they had inline handlers, and its wiring searches, waits for typing, keeps the caret, opens and quizzes as the page did (83 checks)
         run: node tests/verify-search-pure.js
-      - name: the Study screen draws the chapters, the review queue, the study plan and the exam date, and its cards only when there is something, the page works out the topic runs first, and its controls name actions where they had inline handlers (68 checks)
+      - name: the Study screen draws the chapters, the review queue, the study plan and the exam date, and its cards only when there is something, the page works out the topic runs first, its controls name actions where they had inline handlers, and its wiring opens, plans, runs, dates and clears the flags in two taps as the page did (91 checks)
         run: node tests/verify-study-pure.js
-      - name: the reference library shows a page of notes and a pager, one note on its own, and the form as editing needs it, the page's line draws it through its own refCard(), and its buttons name actions where they had inline handlers (38 checks)
+      - name: the reference library shows a page of notes and a pager, one note on its own, and the form as editing needs it, the page's line draws it through its own refCard(), its buttons name actions where they had inline handlers, and its wiring pages, saves, edits, deletes, exports and opens as the page did (67 checks)
         run: node tests/verify-refs-pure.js
       - name: the question screen shows the question before and after answering, the reveal, how sure and why missed, the review ratings with when each card comes back over the real FSRS, the question's figures as cards with the one enlarged, and its buttons name actions where they had inline handlers (77 checks)
         run: node tests/verify-quiz-pure.js
-      - name: a mock block shows the question, clock, pace, flag and grid, paused or not, and the summary before handing in, the page's line draws a block over the real MockExam, and its buttons name actions where they had inline handlers (51 checks)
+      - name: a mock block shows the question, clock, pace, flag and grid, paused or not, and the summary before handing in, the page's line draws a block over the real MockExam, its buttons name actions where they had inline handlers, working the block chooses, flags, moves, pauses, repaints and takes keys, its clock mounts, ticks, says and stops, and a block starts, resumes and is handed in as the page did (131 checks)
         run: node tests/verify-mock-pure.js
       - name: the Sessions screen shows the mock exam's card, a block in progress or one to set up, and the voice card, the page's lines draw it over its own setMockCfg() and the real MockExam, its controls name actions where they had inline handlers, and its wiring keeps a setting, asks twice to discard and opens the screen as the page did (88 checks)
         run: node tests/verify-sessions-pure.js

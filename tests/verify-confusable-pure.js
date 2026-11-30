@@ -163,7 +163,10 @@ head('the page: a review keeps every due card, and the mock block is arranged');
   ok('the review the page starts by itself is reviewDeck() over the queue, and Home\'s review of every card due is gone',
      count("else if(mode==='due') qs=deck||reviewDeck(reviewQueue(20));") === 1 && count('reviewAllDue') === 0);
   ok('and startQuiz() does not shuffle a review afterwards, which would part each pair', count("if(!deck&&mode!=='due') qs=shuf(qs);") === 1 && count('if(!deck) qs=shuf(qs);') === 0);
-  ok('the mock block is dealt by MockExam with Confusable.arrange as its order', count('const ids=MockExam.build({pool:POOL,size:mockSize(),chapter:ch,seen:mockSeen,arrange:qs=>Confusable.arrange(qs)});') === 1);
+  /* Dealing the block moved into src/app/mock.js (docs/ROADMAP.md, E1); the page lends it Confusable.arrange. */
+  const MOD = blankComments(read('src/app/mock.js'));
+  ok('the mock block is dealt by MockExam with the page\'s Confusable.arrange as its order',
+     MOD.split('const ids=MockExam.build({pool:env.pool(),size:env.size(),chapter:ch,seen:env.seen,arrange:qs=>env.arrange(qs)});').length === 2 && count('arrange:qs=>Confusable.arrange(qs)') === 1);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

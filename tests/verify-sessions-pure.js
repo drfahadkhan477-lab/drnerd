@@ -196,14 +196,14 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('setCfg() finds the card by the id the module draws, and draws its inside again with the page\'s mockCardInner()', inMod("const card=doc.getElementById('mockCard');") === 1 && inMod('const html=env.inner(); if(card.innerHTML!==html) card.innerHTML=html;') === 1 && count('inner:()=>mockCardInner()') === 1 && times(screen(), 'id="mockCard"') === 1);
   const FOCUS = "card.querySelector(k==='n'?'[data-n].on':k==='sec'?'[data-sec].on':'#mockCh')";
   ok('and puts the keyboard back on the pressed chip or the menu, which the module draws as it looks for them', inMod(FOCUS) === 1 && /class="mock-pick on"[^>]* data-n="40"/.test(inner()) && /class="mock-pick on"[^>]* data-sec="75"/.test(inner()) && times(inner(), 'id="mockCh"') === 1);
-  ok('discard() puts the keyboard on the armed button by the id the module draws, through the page\'s focusEl()', inMod("env.focus('#mockDiscard')") === 1 && count('focus:sel=>focusEl(sel)') === 1 && times(inner({ mock: BLOCK }), 'id="mockDiscard"') === 1);
+  ok('discard() puts the keyboard on the armed button by the id the module draws, through the page\'s focusEl()', inMod("env.focus('#mockDiscard')") === 1 && (page.match(/const SESSIONS_ENV=\{[\s\S]*?\};/) || [''])[0].split('focus:sel=>focusEl(sel)').length === 2 && times(inner({ mock: BLOCK }), 'id="mockDiscard"') === 1);
 
   /* The page's own lines, settings, helpers and setMockCfg(), its icon() and e(), and the real MockExam, over a pool
      made here: forty-five questions, thirty in one chapter and fifteen in the other. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = [read('src/core/mockexam.js'), whole('function icon(name, cls){', '\n}'), whole('const ESC={', '\n'), whole('const e=s=>', '\n'), whole('const VOICE_SR=()=>', '\n'), whole('function voiceAvailable(){', '\n'),
-    whole('let _mockLost=false;', '\n'), whole('let _mockCfg={n:40,', '\n'), whole('function mockAvail(){', '\n'), whole('function mockSizes(){', '\n'), whole('function mockSize(){', '\n'), whole('function mockStartText(){', '\n}'),
+    whole('let _mockLost=false;', '\n'), whole('let _mockCfg={n:40,', '\n'), whole('function mockAvail(){', '\n'), whole('function mockSizes(){', '\n'), whole('function mockSize(){', '\n'), whole('function mockStartText(){', '\n'),
     whole('function setMockCfg(k,v){', '\n'), read('src/app/sessions.js'), whole('const SESSIONS_ENV={', '};'), whole('const sessionsKit=()=>', '\n'), whole('function mockCardInner(){', '\n'), whole('function buildSessions(){', '\n')].join('\n');
   const cardEl = { innerHTML: '', contains: () => false };
   const ctx = { CHAPTERS: ['Valves & more', 'Rhythm'], POOL: Array.from({ length: 45 }, (_, k) => ({ id: 'q' + k, ch: k < 30 ? 'Valves & more' : 'Rhythm' })),
