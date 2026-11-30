@@ -144,6 +144,16 @@ const json = (status, body) =>
    reads .error.message and turns it into a sentence a fellow can act on. */
 const fail = (status, message) => json(status, { error: { message } });
 
+async function fetchProvider(fetchImpl, url, options) {
+  // Workers supports manual redirects. Keep the provider key on its intended host.
+  const response = await fetchImpl(url, { ...options, redirect: 'manual' });
+  if (response.status >= 300 && response.status < 400) {
+    await response.body?.cancel().catch(() => {});
+    return fail(502, 'The provider returned an unexpected redirect.');
+  }
+  return response;
+}
+
 /* Stop reading at the byte cap even when Content-Length is absent or false.
    request.text() buffers the entire stream before a caller can reject it. */
 async function limitedText(request) {
@@ -531,7 +541,7 @@ export async function handleApex(request, env, fetchImpl, verifyAccess) {
       const target = new URL(CLAUDE + '/models');
       target.searchParams.set('limit', '100');
       if (page) target.searchParams.set('after_id', page);
-      const r = await doFetch(target.href, { headers: auth, signal, redirect: 'error' });
+      const r = await fetchProvider(doFetch, target.href, { headers: auth, signal });
       if (!r.ok) return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
       const list = await r.json();
       // Preserve the upstream cursor even when the allowlist hides the entire page.
@@ -539,7 +549,7 @@ export async function handleApex(request, env, fetchImpl, verifyAccess) {
         nextPageToken: list.has_more ? list.last_id : null }, { headers: { 'cache-control': 'no-store' } });
     }
     const target = `${GEMINI}?pageSize=200${page ? '&pageToken=' + encodeURIComponent(page) : ''}`;
-    const r = await doFetch(target, { headers: { 'x-goog-api-key': key }, signal });
+    const r = await fetchProvider(doFetch, target, { headers: auth, signal });
     if (r.ok && env.APEX_MODELS) {
       const list = await r.json();
       list.models = (list.models || []).filter(m => modelRe.test(String(m.name).replace(/^models\//, '')));
@@ -599,7 +609,7 @@ export async function handleApex(request, env, fetchImpl, verifyAccess) {
     const method = op === 'stream' ? 'streamGenerateContent?alt=sse' : 'generateContent';
     target = `${GEMINI}/${model}:${method}`;
   }
-  const upstream = await doFetch(target, { method: 'POST', headers, body, signal, redirect: 'error' });
+  const upstream = await fetchProvider(doFetch, target, { method: 'POST', headers, body, signal });
 
   /* The stream is passed through, never buffered — collecting it here would
      turn a live answer into a long pause and then a wall of text. The upstream

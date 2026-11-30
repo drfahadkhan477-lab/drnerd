@@ -885,6 +885,12 @@ corresponding tasks when available. Existing Gemini connections keep their
 saved model until reconnected. The standalone file supports personal Gemini
 keys. The setup and secret names are in `docs/IPAD.md`. Provider exchanges
 are tested with synthetic fixtures. Live hosted Claude validation is pending.
+The Pages relay uses Workers-compatible manual redirects across both providers’
+model discovery and generation routes. An upstream redirect returns a gateway
+error, keeping provider credentials on the configured host. The production
+Pages configuration checked on 30 November 2026 had Gemini configured and no
+Claude secret. Hosted Claude needs an Anthropic secret and a deployment that
+includes the provider adapter and relay fix.
 
 **A2 — Prompt caching.** The system instruction carries the prompt, the profile,
 memory and retrieved notes. Order it so the stable part (prompt, profile, memory)
@@ -916,15 +922,22 @@ records the provider and each claim's verdict. Scripted tool calls verify
 that both adapters deliver every synthetic case's expected evidence to the
 follow-up request. Live answer measurements are pending. See
 [APEX-QUALITY.md](APEX-QUALITY.md) for the rubric and replay commands.
+Without live provider credentials, the fixture runs can establish routing,
+evidence delivery and scoring behavior. Real answers and cache counters
+remain unmeasured.
 
 **A4 — Check citations in the app.** After a grounded answer, a small-model pass
 compares each sentence that cites a note with the fenced excerpt and marks the
 unsupported ones. Build it only if A3 shows unsupported claims are common. *Opus.*
+This remains conditional while live claims are unmeasured.
 
 **A5 — Retrieval before embeddings.** BM25 is the retriever, and
 `docs/APEX-LOCAL-FIRST.md` rules out embeddings for now. Use A3 to count retrieval
 misses; consider a small on-device embedding model only if they matter, and only
 within the shell budget. *Opus.*
+Scripted searches recover the expected evidence for the fixture cases. The
+frequency of retrieval misses on queries chosen by a live model remains
+unmeasured.
 
 **A6 — Batch work on the owner's own notes.** A contradiction audit across the
 notes, and drafted own-bank items with citations into the folder
@@ -932,6 +945,7 @@ notes, and drafted own-bank items with citations into the folder
 Use the provider's batch interface. Never on the licensed bank unless F9 settles
 that it is allowed. The most capable tier is worth its price here: offline, low
 volume, quality-critical. *Opus* to build.
+This remains conditional on an identified set of owned notes and an audit goal.
 
 ## 5. SI — the study engine
 
