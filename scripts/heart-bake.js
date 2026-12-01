@@ -23,7 +23,7 @@ const crypto = require('crypto');
 
 /* THE GRID IS THE HERO'S. create() takes a copy only if it was meshed on the
    grid it is asked for, and the heart that costs the launch is the hero,
-   which app/systole.html mounts at this grid (the hero's resolution:[…]),
+   which src/ui/heroheart.js mounts at this grid (the hero's resolution:[…]),
    not heart3d.js's default. The first bake used the default: every check here
    passed, and the built app meshed at every launch anyway, because the hero
    asked for a grid the copy was not. The page writes the grid as a literal and

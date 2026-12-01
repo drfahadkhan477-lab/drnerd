@@ -127,15 +127,18 @@ ok('it is baked on the grid the hero asks for',
 ok('what it embeds unpacks to the mesh, value for value',
    differences(heroBuilt, M.unpack(bakedBuf, baked.key, HERO_RES, M.LO, M.HI)).length === 0);
 /* The page that ships, not the patch scripts that used to write it: since the
-   chain was retired the hero's grid and the mesh's key are typed into
+   chain was retired the hero's grid (in src/ui/heroheart.js, which the page slots) and the mesh's key are typed into
    app/systole.html, and the build fills only the mesh's bytes. A key that no
    longer matches heart3d.js is the original bug again — the copy is refused
    and the hero meshes at every launch — so it is held to a fresh bake here. */
 const shipped = blankComments(fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8'));
-const heroGrids = shipped.match(/resolution:\[[^\]]*\]/g) || [];
+/* The hero is mounted by src/ui/heroheart.js since roadmap E1 moved it out of the page, which slots it: the grid is
+   read there, and only while the page ships that module. */
+const heroMount = blankComments(fs.readFileSync(path.join(ROOT, 'src', 'ui', 'heroheart.js'), 'utf8'));
+const heroGrids = heroMount.match(/resolution:\[[^\]]*\]/g) || [];
 ok('the page mounts the hero at the grid the bake uses',
-   heroGrids.length > 0 && heroGrids[heroGrids.length - 1] === `resolution:[${HERO_RES.join(',')}]`,
-   heroGrids[heroGrids.length - 1] || 'no resolution:[…] in the page');
+   shipped.includes('@@SLOT[src:src/ui/heroheart.js]@@') && heroGrids.length > 0 && heroGrids[heroGrids.length - 1] === `resolution:[${HERO_RES.join(',')}]`,
+   heroGrids[heroGrids.length - 1] || 'no resolution:[…] in the hero\'s mount');
 const pageKey = (shipped.match(/window\.HEART3D_MESH_KEY='([0-9a-f]+)';/) || [])[1];
 ok('the key the page carries is the key of the heart3d.js it ships with',
    !!pageKey && pageKey === baked.key, `page ${pageKey || 'none'}, bake ${baked.key}`);
