@@ -65,6 +65,15 @@ head('the tabs');
   ok('the screen renders the calculator when that tab is active',
      U.screenHtml({ tab: 'calculator' }).indexOf('echo-calc') !== -1);
   ok('and the reference when that one is', U.screenHtml({ tab: 'reference' }).indexOf('echo-ref-tab') !== -1);
+  /* Roadmap D1: Echo opens as every inner screen does, with the Home button and the page heading: eyebrow, serif title,
+     one line. The icons are the page's icon(), handed in; with none, the same heading without them. */
+  const IC = (n, c) => '[icon ' + n + ' ' + c + ']';
+  const HEAD = '<section class="echo-studio"><button class="btn sb-back" data-action="goHome">[icon arrow-left icon-sm] Home</button>'
+    + '<header class="page-head"><span class="page-eyebrow">[icon waveform icon-sm] Labs</span><h1 class="page-title">Echo Studio</h1>'
+    + '<p class="page-sub">Acquire, measure, interpret: explore views, connect findings and practise the arithmetic.</p></header>';
+  ok('it opens with the Home button and the shared page heading, its icons the ones handed in', U.screenHtml({}, IC).indexOf(HEAD) === 0, U.screenHtml({}, IC).slice(0, 160));
+  ok('with no icon() handed in, the same heading without icons, and nothing undefined', U.screenHtml({}).indexOf(HEAD.replace(/\[icon [^\]]*\] /g, '')) === 0 && !/undefined/.test(U.screenHtml({})), U.screenHtml({}).slice(0, 160));
+  ok('one h1 and no card header of its own', (U.screenHtml({}, IC).match(/<h1\b/g) || []).length === 1 && U.screenHtml({}, IC).indexOf('echo-header') === -1);
 }
 
 head('the reference tab');

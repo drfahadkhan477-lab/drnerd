@@ -372,12 +372,18 @@
 
   /* ── the screen ─────────────────────────────────────────────────────── */
 
-  function screenHtml(state) {
+  /* icon(name, cls) is the page's, handed in so the heading matches every other inner screen's (roadmap D1): the Home
+     button, then the eyebrow, the serif title and one line. Without it (a page that has none), the same heading
+     without the two icons. */
+  function screenHtml(state, icon) {
     var s = state || {};
+    var ic = function (n, c) { var h = typeof icon === 'function' ? icon(n, c) : ''; return h ? h + ' ' : ''; };
     var active = tabId(s.tab);
     var body = active === 'calculator' ? calculatorHtml(s.fields) : active === 'visual' ? visualHtml(s) : referenceHtml(s);
     return '<section class="echo-studio">' +
-      '<header class="echo-header"><p class="echo-eyebrow">Acquire · Measure · Interpret</p><h2>Echo Studio</h2><p>Explore views, connect findings and practise the arithmetic.</p></header>' +
+      '<button class="btn sb-back" data-action="goHome">' + ic('arrow-left', 'icon-sm') + 'Home</button>' +
+      '<header class="page-head"><span class="page-eyebrow">' + ic('waveform', 'icon-sm') + 'Labs</span><h1 class="page-title">Echo Studio</h1>' +
+      '<p class="page-sub">Acquire, measure, interpret: explore views, connect findings and practise the arithmetic.</p></header>' +
       '<details class="echo-guidance"><summary>Current guidance &amp; study scope</summary><p>Teaching reference, not a diagnostic report. Valve bands retain their named guideline editions; diastolic teaching reflects the ASE update. Sources open online; this summary works offline.</p>' +
       E.GUIDANCE.map(function (g) { return '<article>' + SOURCE_ANCHORS[g.link] + esc(g.title) + '</a><p>' + esc(g.note) + '</p></article>'; }).join('') + '</details>' +
       tabsHtml(active) +
