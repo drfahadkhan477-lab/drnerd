@@ -525,6 +525,12 @@ Then the pen's layer over a host (`src/ui/ink.js`, `Ink.attach(host, key, env)`,
 made only when there is ink or a pen in hand, the palm ignored within four seconds of the Pencil, the eraser's reach, and
 the pen's stroke on a live canvas of its own. It was `attachInk()`, one line now, handed `INK_ENV`; the page keeps the
 strokes, the tools and `penSeen`.
+Then Home's two moving pictures. The pearl's current (`src/ui/pearlcurrent.js`, `PearlCurrent.mount(env)`, held by
+`verify-pearlcurrent-pure`): drawn only on Home's first page while visible, every alpha the contrast budget and halved when
+dark, the tail one stroke. And the hero's heart (`src/ui/heroheart.js`, `HeroHeart.mount(env)`, held by
+`verify-heroheart-pure`): built once at the bake's grid, then only moved and woken, under WebKit's sixteen contexts. They
+were `mountPearlCurrent()` and `mountHeroHeart3d()`, one line each now; the page keeps `pearlTrace`, `heroHeart3d` and
+`heroHeart3dCanvas`, which the browser suites read. `verify-heartbake-pure` reads the hero's grid in the module now.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
