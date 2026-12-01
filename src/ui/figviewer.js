@@ -1,0 +1,116 @@
+/* ═════════════════════════════════════════════
+   figviewer.js — the figure viewer: one figure or a set, opened over the page (docs/ROADMAP.md, E1).
+
+   This was app/systole.html's openFigures(list, index); the page keeps that name as one line, handing in FIG_VIEWER_ENV:
+
+     open(list, index, env)   closes a peek, keeps the items that have a src, and opens PhotoSwipe at the index (held to
+                              the list) once the library and every figure's size are in. A second open before the first
+                              is ready replaces it, and the first resolves null. A figure that would not load is shown as
+                              the message, not handed to the library. The bar gets − and +, the zoom readout and Fit; the
+                              root a caption with its source and the gestures' hint; the keys +, − and 0 zoom as a browser
+                              does. The page beneath is held still while it is open. Resolves the viewer, or null.
+
+   env: figPs() and setFigPs() (the open viewer, or the ticket of one opening: the page keeps it, and verify-chatfigs and
+   verify-apexpage read it), closePeek, syncHomeMotion, figLib (PhotoSwipe, loaded), figMeasure (a figure's size, or
+   broken), figZoomBy, figFit and figSyncZoom (src/ui/figzoom.js, through the page's names), step() (FIG_STEP), err()
+   (FIG_ERR), e (the page's escaper) and toast.
+
+   document and requestAnimationFrame are the browser's. ES2015; Safari 13.4 is the floor (README). Held by
+   tests/verify-figviewer-pure.js, over a PhotoSwipe written there; tests/verify-figzoom.js opens the real one.
+   ═════════════════════════════════════════════ */
+(function (root) {
+'use strict';
+
+function open(list,index,env){
+  env.closePeek();
+  const items=(list||[]).filter(it=>it&&it.src);
+  if(!items.length) return Promise.resolve(null);
+  const at=Math.max(0,Math.min(items.length-1,index||0));
+  const ticket={};
+  env.setFigPs(ticket);   /* a second open before this one is ready replaces it */
+  env.syncHomeMotion();
+  return Promise.all([env.figLib(),Promise.all(items.map(env.figMeasure))]).then(([PhotoSwipe,data])=>{
+    if(env.figPs()!==ticket) return null;
+    const ps=new PhotoSwipe({
+      /* A figure that would not load is shown as the message, not handed to
+         the library to find out again: WebKit's decode() of a missing image
+         resolves, so the library calls it loaded and draws an empty box. */
+      dataSource:data.map(d=>d.broken
+        ?{html:'<div class="pswp__error-msg-container figv-err"><div class="pswp__error-msg">'+env.err()+'</div></div>',
+          caption:d.caption||'',source:d.source||'',broken:true}
+        :{src:d.src,width:d.width,height:d.height,alt:d.caption||'Figure',
+          caption:d.caption||'',source:d.source||'',element:d.element||null}),
+      index:at,
+      bgOpacity:.94, spacing:.08, loop:false, padding:{top:56,bottom:96,left:12,right:12},
+      initialZoomLevel:'fit',
+      /* A tap: to the picture's own pixels when fitting shrank it (a
+         Braunwald legend is six-point type, and sharp is not legible), or to
+         twice the fit when it was already whole at its own size. */
+      secondaryZoomLevel:z=>Math.max(1,z.fit*2),
+      maxZoomLevel:z=>Math.max(3,z.fit*6),
+      imageClickAction:'zoom', bgClickAction:'close', doubleTapAction:'zoom',
+      /* On a touch screen a tap anywhere comes here. On the picture it
+         magnifies, as a click does; anywhere else it closes. */
+      tapAction:function(pt,ev){
+        const t=ev&&ev.target;
+        if(t&&t.classList&&t.classList.contains('pswp__img')){ if(this.currSlide) this.currSlide.toggleZoom(pt); }
+        else this.close();
+      },
+      zoom:false, closeTitle:'Close figure', arrowPrevTitle:'Previous figure', arrowNextTitle:'Next figure',
+      indexIndicatorSep:' of ',
+      errorMsg:env.err(),
+      mainClass:'figv-ps', returnFocus:true,
+      showHideAnimationType:data[at].element&&!data[at].broken?'zoom':'fade'
+    });
+    ps.on('uiRegister',()=>{
+      const btn=(name,order,label,html,act)=>ps.ui.registerElement({name,order,isButton:true,appendTo:'bar',
+        title:label,ariaLabel:label,html,onClick:()=>act(ps)});
+      btn('figv-out',8,'Zoom out','<span class="figv-glyph" aria-hidden="true">−</span>',p=>env.figZoomBy(p,1/env.step()));
+      ps.ui.registerElement({name:'figv-pct',order:9,isButton:false,appendTo:'bar',html:'100%',
+        onInit:(el,p)=>{ el.setAttribute('aria-live','off');
+          const show=()=>env.figSyncZoom(p);
+          /* Taps and gestures call PhotoSwipe directly. Read their new level
+             in the next frame; our own buttons synchronize it immediately. */
+          p.on('zoomPanUpdate',show); p.on('change',show); p.on('beforeZoomTo',()=>requestAnimationFrame(show)); }});
+      btn('figv-in',10,'Zoom in','<span class="figv-glyph" aria-hidden="true">+</span>',p=>env.figZoomBy(p,env.step()));
+      btn('figv-fit',11,'Fit to screen','<span class="figv-glyph figv-fitword" aria-hidden="true">Fit</span>',env.figFit);
+      ps.ui.registerElement({name:'figv-cap',order:12,isButton:false,appendTo:'root',tagName:'figcaption',
+        onInit:(el,p)=>{
+          const show=()=>{ const d=p.currSlide&&p.currSlide.data||{};
+            el.hidden=!d.caption;
+            el.innerHTML=d.caption?env.e(d.caption)+(d.source?`<span>${env.e(d.source)}</span>`:''):'';
+            p.element.setAttribute('aria-label',d.caption||'Figure'); };
+          p.on('change',show); }});
+      ps.ui.registerElement({name:'figv-hint',order:13,isButton:false,appendTo:'root',
+        html:'tap to magnify · pinch or scroll to zoom · swipe for the next · swipe down or tap outside to close'});
+    });
+    /* The pairs a browser already trains people to expect for zoom. */
+    ps.on('keydown',ev=>{
+      const k=ev.originalEvent&&ev.originalEvent.key;
+      if(k==='+'||k==='='){ ev.preventDefault(); env.figZoomBy(ps,env.step()); }
+      else if(k==='-'||k==='_'){ ev.preventDefault(); env.figZoomBy(ps,1/env.step()); }
+      else if(k==='0'){ ev.preventDefault(); env.figFit(ps); }
+    });
+    ps.on('bindEvents',()=>{ ps.element.setAttribute('aria-modal','true'); });
+    ps.on('destroy',()=>{
+      if(env.figPs()===ps) env.setFigPs(null);
+      if(!env.figPs()) document.body.classList.remove('peek-locked');
+      env.syncHomeMotion();
+    });
+    env.setFigPs(ps);
+    /* The page beneath must not scroll under the overlay: a drag that moves the
+       page while the picture stays still is exactly what "stuck" feels like. */
+    document.body.classList.add('peek-locked');
+    ps.init();
+    return ps;
+  },err=>{
+    if(env.figPs()===ticket) env.setFigPs(null);
+    env.syncHomeMotion();
+    if(typeof env.toast==='function') env.toast(err&&err.message?err.message:'The figure could not be opened');
+    return null;
+  });
+}
+
+root.FigViewer = { open };
+
+})(typeof window !== 'undefined' ? window : this);

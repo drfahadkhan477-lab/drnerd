@@ -536,6 +536,10 @@ Then the library's importer (`src/app/refimporter.js`, `RefImporter.pick(env)` a
 shadows, and a summary that says what was not found, not read or not saved. It was `refImportText()` and
 `refAbsorbImages()`, one line each now, handed `REF_IMPORTER_ENV`; the page keeps `blobBytes()` and `blobText()`, the only
 places it reads a picked file (`verify-ipad-pure`).
+Then the figure viewer (`src/ui/figviewer.js`, `FigViewer.open(list, index, env)`, held by `verify-figviewer-pure`): the
+figures with a picture at an index held to the list, a broken one shown as the message, the latest open winning, its zoom bar,
+caption and keys, and the page held still while it is open. It was `openFigures()`, one line now, handed `FIG_VIEWER_ENV`;
+the page keeps `figPs`, which the browser suites read.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
