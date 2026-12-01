@@ -289,6 +289,12 @@ head('the page');
     ctx.EchoUI = { screenHtml: () => 'x' }; scripts[scripts.length - 1].onload(); return J(ctx.calls); });
   ok('and a load that ends once the page has left Echo, read from the page\'s own S, does not draw the page again',
      moved === J(['render on echo', 'add vendor/echo-9.js']), String(moved));
+  /* Roadmap D1: Echo opens with the heading every inner screen has, which carries the page's icons. The page's icon() is
+     handed to EchoUI's drawing through ECHO_ENV, read when the screen is drawn. */
+  const iconed = run(() => { vm.runInContext('function icon(name, cls){ return "[icon " + name + " " + cls + "]"; }', ctx);
+    ctx.EchoUI = { screenHtml: (e, ic) => 'EchoUI on ' + e.tab + ' with ' + (typeof ic === 'function' ? ic('waveform', 'icon-sm') : 'no icon') };
+    return vm.runInContext('buildEchoScreen()', ctx); });
+  ok('EchoUI draws the screen with the page\'s icon(), handed through ECHO_ENV', iconed === 'EchoUI on ui:visual with [icon waveform icon-sm]', String(iconed));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -939,6 +939,15 @@ theme previews, and feature color palettes use that sheet. The cold-start browse
 stored annotation colors keep their fixed values. The existing hex-literal
 guard checks the exact remaining hex values and their counts. New hex color
 tokens belong in the shared palette stylesheets.
+*Then, the last screens (December 2026):* Echo Studio and the results screen
+open with the shared heading too. Echo's own card header gave way to the Home
+button, the Labs eyebrow, the serif title and one line, with the page's icons
+handed to its drawing through `ECHO_ENV` (`verify-echoui-pure`,
+`verify-echoscreen-pure`). Results opens with the Results eyebrow and the
+session's name as its title, from `QuizScreen.sessionName()`: the chapter, else
+the kind of session (`verify-results-pure`, `verify-quiz-pure`). The question
+screen keeps no heading, as the owner chose in November and again now: it
+opens on the question, and `verify-quiz-pure` holds that too.
 
 **D2 — Contrast for every text, not a list of texts.** Sweep every visible text
 node on each landing and study screen in every theme state, against its effective

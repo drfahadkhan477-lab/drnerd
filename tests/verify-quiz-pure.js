@@ -72,6 +72,16 @@ const inlineOf = html => [...html.matchAll(/<[a-z][^>"']*(?:("[^"]*"|'[^']*')[^>
 const actionsOf = html => [...html.matchAll(/data-action="([^"]*)"/g)].map(m => m[1]);
 const actions = html => actionsOf(g1(html, /<div class="actions">([\s\S]*)<\/div>\s*<\/div>\s*$/) || '');
 
+head('what the session is called, for the results screen\'s heading (roadmap D1)');
+{
+  const name = o => M.sessionName(Object.assign({ chapter: null, mode: 'all' }, o));
+  const cases = [[{ chapter: 'Valves' }, 'Valves'], [{ chapter: 'Valves', mode: 'due' }, 'Valves'], [{ mode: 'due' }, 'Review session'], [{ mode: 'missed' }, 'Missed questions'],
+    [{ mode: 'flagged' }, 'Flagged questions'], [{ mode: 'certain' }, 'Certain, and wrong'], [{ mode: 'pick' }, 'Picked questions'], [{ mode: 'all' }, 'All chapters'],
+    [{ mode: undefined }, 'All chapters'], [{ chapter: '', mode: 'missed' }, 'Missed questions']];
+  ok('the chapter when there is one; else the kind of session; else all chapters', cases.every(([o, want]) => name(o) === want), J(cases.map(([o]) => name(o))));
+  ok('and the question screen itself still has no heading: it opens on the question', !/page-head|<h1/.test(draw({ qIdx: 0 })), draw({ qIdx: 0 }).slice(0, 80));
+}
+
 head('where the reader is');
 {
   /* The card over the question (the chapter, "k of n", start over, the bar and the score) went, the owner's choice of
