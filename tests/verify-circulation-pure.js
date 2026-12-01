@@ -160,9 +160,13 @@ head('the PV loop\'s interventions on the engine\'s normal heart: each moves the
      && JSON.stringify(IV.preload) === JSON.stringify({ stressed: IV.preload.stressed }) && IV.preload.stressed > C.NORMAL.stressed
      && JSON.stringify(IV.after) === JSON.stringify({ sys: { r: C.NORMAL.sys.r * 1.75 } }) && JSON.stringify(IV.inotrope) === JSON.stringify({ lv: { ees: C.NORMAL.lv.ees * 1.5 } }));
   const pre = L('preload'), af = L('after'), ino = L('inotrope');
-  /* physio.js's suite asks its drawn preload for 10 mL more stroke; this LV's steeper EDPVR gives less, and this asks 5. */
+  /* The normal LV's own passive curve, read from its parameters: a ventricle that takes a fluid load, not one already stiff. */
+  const nl = C.params('normal').lv, passive = v => nl.p0 * (Math.exp(nl.lam * (v - nl.v0)) - 1);
+  ok('the normal LV\'s EDPVR is the textbook\'s: 15 to 30 mmHg at 170 mL, not the 50 or more of a stiff ventricle',
+     passive(170) >= 15 && passive(170) <= 30 && passive(130) < 15, `${passive(130).toFixed(1)} at 130 mL, ${passive(170).toFixed(1)} at 170 mL`);
+  /* physio.js's suite asks its drawn preload for 10 mL more stroke, and so does this: the LV fills up the textbook's EDPVR. */
   ok('preload: the loop widens to the right, filled at a higher pressure, and the stroke rises, contractility untouched',
-     pre.edv > n.edv + 10 && pre.edp > n.edp + 3 && pre.sv > n.sv + 5 && pre.ees === n.ees, `EDV ${n.edv.toFixed(0)}→${pre.edv.toFixed(0)}, SV ${n.sv.toFixed(0)}→${pre.sv.toFixed(0)}, EDP ${n.edp.toFixed(1)}→${pre.edp.toFixed(1)}`);
+     pre.edv > n.edv + 20 && pre.edp > n.edp + 6 && pre.sv > n.sv + 10 && pre.ees === n.ees, `EDV ${n.edv.toFixed(0)}→${pre.edv.toFixed(0)}, SV ${n.sv.toFixed(0)}→${pre.sv.toFixed(0)}, EDP ${n.edp.toFixed(1)}→${pre.edp.toFixed(1)}`);
   ok('afterload: end-systolic volume rises and the ejection fraction falls, contractility untouched',
      af.esv > n.esv + 5 && af.ef < n.ef - 0.05 && af.ees === n.ees, `ESV ${n.esv.toFixed(0)}→${af.esv.toFixed(0)}, EF ${(n.ef * 100).toFixed(0)}%→${(af.ef * 100).toFixed(0)}%`);
   ok('contractility: the ESPVR steepens, end-systolic volume falls and the ejection fraction rises',

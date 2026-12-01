@@ -1337,14 +1337,27 @@ and the coronary glow's scale are the engine's normal. The PV loop's
 interventions are engine runs too (`Circulation.INTERVENTIONS`: a fluid load,
 the systemic resistance raised, Ees raised, and the two failures as their
 lesions), each held to what the textbook says it does; the resting loop's note
-gives the engine's own Ees, Ea and EDV. This LV's EDPVR is steep, so preload
-widens its loop less than physio.js draws. physio.js still draws until the
+gives the engine's own Ees, Ea and EDV. physio.js still draws until the
 engine has loaded (the split build), and draws the Starling, Guyton and
 conduction views, and ambient mode's loop.
+*The normal EDPVR, as compliant as the textbook's (December 2026):*
+- **What was wrong:** the normal LV's passive curve was steep, about 51 mmHg
+  at 170 mL, so a fluid load widened the loop by half as much as physio.js
+  draws.
+- **What it is now:** about 11 mmHg at 130 mL and 26 at 170 (`p0` 2.2, `λ`
+  0.019).
+- **What a fluid load now does:** the preload intervention, its stressed
+  volume raised to fill the LV to an end-diastolic pressure near 18, adds
+  about 26 mL of filling and 14 mL of stroke.
+- **What did not have to be refitted:** the lesions that remodel the LV (AS,
+  AR, chronic MR, HFrEF) keep the curve they were fitted on, set in their
+  presets. HFpEF already set its own. Every VALIDATION row holds unchanged.
+- **What holds it:** verify-circulation-pure holds the curve to the
+  textbook's, and asks the preload intervention for the 10 mL of stroke that
+  physio.js's suite asks of its drawn loop.
+
 Next: right-heart filling from outside the sac on inspiration, for
-constriction (the septum was tried, above, and does not reach it); a
-normal EDPVR as compliant as the textbook's (it would widen preload's loop,
-and every preset would be fitted again). The split build lifts
+constriction (the septum was tried, above, and does not reach it). The split build lifts
 src/ui/wiggers.js too (it was the shell's last kilobyte): the shell is at 278 KB
 of 288.
 
