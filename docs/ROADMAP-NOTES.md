@@ -507,6 +507,11 @@ the weak tail. These were the bodies of `indexAdd()`, `indexStep()`, `stubTerms(
 names as one line each, with `indexJob()`. `IDX`, `VOCAB`, the jobs and their scheduling (`warmIndex()`,
 `indexYield`) stay the page's and are handed in. `verify-phrase-pure` and `verify-indexwarm-pure` still run the
 ranker as the page includes it, with the module's text in its slot.
+Then Apex's tools (`src/core/apextools.js`, `ApexTools.run(name, input, env)`, held by `verify-apextools-pure`):
+what each tool does when the model calls it, which was `runTool()`. It stays that name as one line, handed
+`APEX_TOOLS_ENV`, which sits between `apexAway()` and it, so `verify-apexctx-pure` and `verify-memory-pure`, which
+cut the page there, still run the tools as the page has them. The turn's state the tools write (the reply's budget
+of notes, where the app goes next, the trace) is written on `APEX_TURN`, whose views the old names are.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
