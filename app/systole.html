@@ -2499,106 +2499,14 @@ const DISCOVER={
     askMsg:'Asking Google which models this key can use…', vendor:'Google',
     hint:'A key made with <b>Get API key</b> in Google AI Studio gets the free tier without any billing account — try creating a fresh one there.'},
 };
-function bindSetup(root=document, provider=()=>AI.provider, switched=switchProvider, connected=()=>buildAI(), detachCancels=false){
-  const find=id=>root.querySelector('#'+id);
-  const test=find('aiTestGeneration');
-  if(test) test.onclick=async()=>{
-    const p=provider(), saved={...AI[p]}, output=find('aiTestResult');
-    if(!saved.key&&location.protocol==='file:'){output.textContent='Save a key before testing.';return;}
-    test.disabled=true;output.textContent='Testing saved connection…';
-    const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),30000);
-    try{
-      const response=await fetch(gemUrl('generate',saved.model,saved.key),{method:'POST',signal:controller.signal,headers:gemHeaders(saved.key,true),body:JSON.stringify({generationConfig:{maxOutputTokens:128},contents:[{role:'user',parts:[{text:'Reply with OK.'}]}]})});
-      if(!test.isConnected)return;
-      if(apexSessionLapsed(response)){output.textContent=APEX_LAPSED;return;}
-      if(!response.ok){let message=await apiError(response,p);if(saved.key)message=message.split(saved.key).join('[redacted]').split(e(saved.key)).join('[redacted]');output.innerHTML=message;return;}
-      const data=await response.json();
-      const candidate=data.candidates&&data.candidates[0];
-      output.textContent=candidate&&candidate.content&&candidate.content.parts&&candidate.content.parts.some(part=>part.text)
-        ?'Generation succeeded with the saved connection. Quota and availability can change.'
-        :'Google responded, but returned no generated text. Generation is not confirmed.';
-    }catch(_){if(test.isConnected)output.textContent='Connection test could not reach the service. Check your network and try again.';}
-    finally{clearTimeout(timeout);if(test.isConnected)test.disabled=false;}
-  };
-  const btn=find('aiSave'), inp=find('aiKey'), paste=find('aiPaste');
-  const keyMsg=(text,cls)=>{const el=find('keyMsg');if(el){for(const key of [inp?.value,...Object.values(AI).map(v=>v&&v.key)].filter(k=>typeof k==='string'&&k.length>4)){text=String(text).split(key).join('[redacted]').split(e(key)).join('[redacted]');}el.className='key-msg '+(cls||'');el.innerHTML=text;}};
-  const visibility=find('aiKeyVisibility');
-  if(visibility) visibility.onclick=()=>{const show=inp.type==='password';inp.type=show?'text':'password';visibility.textContent=show?'Hide key':'Show key';visibility.setAttribute('aria-pressed',String(show));};
-  root.querySelectorAll('[data-prov]').forEach(b=>b.onclick=()=>switched(b.dataset.prov));
-  const claude=find('claudeConnect');
-  if(claude) claude.onclick=async()=>{
-    claude.disabled=true;
-    try{
-      const adapter=await loadClaude(), models=await adapter.connect(checkClaudeSession);
-      if(!claude.isConnected)return;
-      if(aiAbort) aiAbort.abort();
-      AI.claude={models}; AI.provider='claude'; saveJSON(AI_CFG,AI); connected();
-    }catch(err){ if(claude.isConnected) keyMsg(e(err.message),'bad'); }
-    finally{claude.disabled=false;}
-  };
-  if(inp){
-    inp.addEventListener('paste',()=>setTimeout(()=>{ inp.value=cleanKey(inp.value); },0));
-    inp.addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ev.preventDefault();btn.click();} });
-  }
-  if(paste) paste.onclick=async()=>{
-    try{ const t=await navigator.clipboard.readText(); inp.value=cleanKey(t); keyMsg('Pasted — tap Connect.',''); }
-    catch(_){ keyMsg('Clipboard blocked by Safari — paste into the field by hand.','warn'); }
-  };
-  if(!btn)return;
-  btn.onclick=async()=>{
-    const p=provider(), name=(PROVIDERS.find(x=>x[0]===p)||['',p])[1];
-    const k=cleanKey(inp.value);
-    if(!k&&location.protocol==='file:'){ keyMsg('Paste your key first.','warn'); return; }
-    const validPrefixes=[].concat(KEY_PREFIX[p]);
-    if(k&&!validPrefixes.some(pfx=>k.startsWith(pfx))){
-      keyMsg(`A ${name} key starts with <b>${validPrefixes.join('</b> or <b>')}</b>. That looks like a different kind of key.`,'warn');
-      return;
-    }
-    btn.disabled=true; btn.textContent='Checking…'; keyMsg(`Verifying with ${name}…`,'');
-    let model=find('aiModel').value;
-    try{
-      if(DISCOVER[p]){
-        const d=DISCOVER[p];
-        keyMsg(d.askMsg,'');
-        const found=await d.fn(k);
-        if(found.error){ keyMsg(found.error,'bad'); btn.disabled=false; btn.textContent='Connect'; return; }
-        if(!found.models.length){
-          /* Say what the provider actually returned. The first version of
-             this asserted the project had no chat model and sent the fellow
-             to a billing page they did not need — when the real fault was
-             this app's own filter. A dead end that cannot show its evidence
-             costs a day. */
-          const saw=(found.raw||[]).slice(0,8).join(', ');
-          keyMsg(`That key reached ${d.vendor}, but nothing it returned can hold a conversation.`
-                +(saw?` ${d.vendor} listed: <span class="err-raw">${e(saw)}${found.raw.length>8?' …':''}</span>.`:` ${d.vendor} listed no models at all.`)
-                +' '+d.hint,'bad');
-          btn.disabled=false; btn.textContent='Connect'; return;
-        }
-        if(detachCancels&&!btn.isConnected)return;  // closing Settings cancels; a redrawn Apex panel does not
-        MODELS[p]=found.models;
-        try{ localStorage.setItem(d.cacheKey,JSON.stringify(found.models)); }catch(_){}
-        const asked=model, have=found.models.some(m=>m[0]===asked);
-        if(!have) model=d.pickDefault(found.models);
-        if(aiAbort) aiAbort.abort();
-        AI.provider=p; AI[p]=k?{key:k,model}:{key:'',model,tiers:ApexWire.gemini.tiers(found.models,model)}; saveJSON(AI_CFG,AI);
-        const label=(found.models.find(m=>m[0]===model)||[model,model])[1];
-        keyMsg(icon('check','icon-sm')+' Connected — '+e(label)
-              +(have?'':' <span class="err-raw">(the model you picked is not on this key)</span>'),'good');
-        setTimeout(()=>{if(!detachCancels||btn.isConnected)connected();},700);
-        return;
-      }
-      const r=await validateKey(p,k,model);
-      if(!r.ok){ keyMsg(await apiError(r,p),'bad'); btn.disabled=false; btn.textContent='Connect'; return; }
-      if(detachCancels&&!btn.isConnected)return;
-      AI.provider=p; AI[p]={key:k,model}; saveJSON(AI_CFG,AI);
-      keyMsg(icon('check','icon-sm')+' Connected','good');
-      setTimeout(()=>{if(!detachCancels||btn.isConnected)connected();},450);
-    }catch(err){
-      keyMsg(networkErrorMsg(err,name),'bad');
-      btn.disabled=false; btn.textContent='Connect';
-    }
-  };
-}
+/* The setup panel's controls are src/app/apexsetup.js; the page keeps the settings, the providers and their calls. */
+@@SLOT[src:src/app/apexsetup.js]@@
+const APEX_SETUP_ENV={AI:()=>AI,PROVIDERS:()=>PROVIDERS,KEY_PREFIX:()=>KEY_PREFIX,MODELS:()=>MODELS,DISCOVER:()=>DISCOVER,aiAbort:()=>aiAbort,
+  APEX_LAPSED:()=>APEX_LAPSED,AI_CFG:()=>AI_CFG,ApexWire:()=>ApexWire,gemUrl:(w,m,k)=>gemUrl(w,m,k),gemHeaders:(k,j)=>gemHeaders(k,j),
+  apexSessionLapsed:r=>apexSessionLapsed(r),apiError:(r,p)=>apiError(r,p),e:s=>e(s),loadClaude:()=>loadClaude(),checkClaudeSession,
+  saveJSON:(k,v)=>saveJSON(k,v),cleanKey:k=>cleanKey(k),validateKey:(p,k,m)=>validateKey(p,k,m),networkErrorMsg:(err,n)=>networkErrorMsg(err,n),
+  icon,switchProvider:p=>switchProvider(p),buildAI:()=>buildAI()};
+function bindSetup(root,provider,switched,connected,detachCancels){ return ApexSetup.bind(APEX_SETUP_ENV,root,provider,switched,connected,detachCancels); }
 /* A request that got no response at all: the sentence is src/core/providererror.js's. */
 function networkErrorMsg(err,name){ return ProviderError.network(err,name,e); }
 function geminiPause(ms,signal){

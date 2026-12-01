@@ -1,0 +1,224 @@
+#!/usr/bin/env node
+/**
+ * Connecting Apex to a model, src/app/apexsetup.js, over a setup panel, a vendor and the browser's pieces written here
+ * (roadmap E1).
+ *
+ *   node tests/verify-apexsetup-pure.js
+ *
+ * A key is the one secret this app holds, and the panel writes messages about it, so the first rule is that no message it
+ * writes carries a key: not the one being typed, not one saved, raw or escaped. Then what each control promises. The test
+ * of the saved connection asks for one generation, gives up after thirty seconds, and says what came back. The key's field
+ * cleans a paste and connects on Enter; Show and Hide; Paste, and what to do when Safari blocks the clipboard. Connect
+ * refuses another vendor's shape of key before asking anything; asks the vendor which models the key can use, and says what
+ * it listed when none can hold a conversation; keeps the models and the model asked for, or picks one and says so; saves;
+ * and, from Settings, does nothing once Settings is closed. Connect Claude saves the models the session offers. And the
+ * page keeps bindSetup as one line, beside an env with every part the module asks for. tests/verify-gemini.js and
+ * tests/verify-settings.js drive the real panel.
+ */
+'use strict';
+process.on('uncaughtException', e => { console.log('  FAIL  the suite threw  → ' + e.stack); process.exit(1); });
+process.on('unhandledRejection', e => { console.log('  FAIL  the suite threw  → ' + (e && e.stack || e)); process.exit(1); });
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+let passed = 0, failed = 0;
+const ok = (label, cond, detail = '') => {
+  cond ? passed++ : failed++;
+  console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
+};
+const head = t => console.log('\n── ' + t + ' ──');
+
+const ROOT = path.join(__dirname, '..');
+const MOD = fs.readFileSync(path.join(ROOT, 'src', 'app', 'apexsetup.js'), 'utf8');
+const SAVED = 'AIzaSAVED<key>123';
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const tick = () => new Promise(r => setImmediate(r));
+const settle = async () => { for (let i = 0; i < 6; i++) await tick(); };
+
+function el(id, o = {}) {
+  const x = Object.assign({ id, value: '', type: 'password', textContent: '', innerHTML: '', className: '', disabled: false, isConnected: true,
+    attrs: {}, listeners: {}, clicks: 0 }, o);
+  x.setAttribute = (k, v) => { x.attrs[k] = v; };
+  x.addEventListener = (t, f) => { (x.listeners[t] = x.listeners[t] || []).push(f); };
+  x.click = () => { x.clicks++; if (x.onclick) return x.onclick(); };
+  return x;
+}
+function world(over = {}) {
+  const ids = ['aiTestGeneration', 'aiTestResult', 'aiSave', 'aiKey', 'aiPaste', 'keyMsg', 'aiKeyVisibility', 'claudeConnect', 'aiModel'];
+  const E = Object.fromEntries(ids.filter(i => !(over.without || []).includes(i)).map(i => [i, el(i)]));
+  if (E.aiModel) E.aiModel.value = over.model || 'm1';
+  const provs = [el('p1', { dataset: { prov: 'gemini' } }), el('p2', { dataset: { prov: 'other' } })];
+  const rootEl = { querySelector: s => E[s.slice(1)] || null, querySelectorAll: s => s === '[data-prov]' ? provs : [] };
+  const log = [], timers = [], cleared = [], saved = [], stored = {}, messages = [];
+  const fetches = [];
+  const ctx = {
+    document: rootEl, location: { protocol: over.protocol || 'https:' },
+    fetch: async (url, o) => { fetches.push({ url, o }); if (over.fetchThrows) throw new Error('offline'); return over.response || { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'hi' }] } }] }) }; },
+    navigator: { clipboard: { readText: async () => { if (over.clipBlocked) throw new Error('blocked'); return '  AIzaPASTED  '; } } },
+    localStorage: { setItem: (k, v) => { if (over.storageFull) throw new Error('quota'); stored[k] = v; } },
+    setTimeout: (f, ms) => { timers.push(ms); if (ms !== 30000) f(); return timers.length; }, clearTimeout: id => cleared.push(id),
+    AbortController: class { constructor() { this.signal = { aborted: false }; } abort() { this.signal.aborted = true; } },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(MOD, ctx);
+  const AI = Object.assign({ provider: 'gemini', gemini: { key: SAVED, model: 'm1' } }, over.AI || {});
+  const MODELS = {};
+  const abort = { n: 0, abort() { this.n++; } };
+  const found = over.found || { models: [['m1', 'Model One'], ['m2', 'Model Two']] };
+  const env = {
+    AI: () => AI, PROVIDERS: () => [['gemini', 'Gemini'], ['other', 'Other']], KEY_PREFIX: () => ({ gemini: ['AQ.', 'AIza'], other: 'sk-' }),
+    MODELS: () => MODELS,
+    DISCOVER: () => ({ gemini: { fn: async k => { log.push('discover ' + k); return found; }, cacheKey: 'mk', pickDefault: ms => ms[ms.length - 1][0],
+      askMsg: 'Asking Google…', vendor: 'Google', hint: 'HINT' } }),
+    aiAbort: () => over.noAbort ? null : abort, APEX_LAPSED: () => 'LAPSED', AI_CFG: () => 'cfg',
+    ApexWire: () => ({ gemini: { tiers: (ms, m) => 'tiers:' + m } }),
+    gemUrl: (w, m, k) => `https://g/${w}/${m}?key=${k}`, gemHeaders: (k, j) => ({ k, j }),
+    apexSessionLapsed: r => r.status === 401,
+    apiError: async (r, p) => `the vendor said: ${r.body}`, e: esc,
+    loadClaude: async () => ({ connect: async check => { if (over.claudeFails) throw new Error('No <session>'); log.push('check ' + typeof check); return ['opus']; } }),
+    checkClaudeSession: () => {}, saveJSON: (k, v) => saved.push([k, JSON.parse(JSON.stringify(v))]),
+    cleanKey: k => String(k || '').trim(), validateKey: async (p, k, m) => (log.push(`validate ${p} ${k} ${m}`), over.validate || { ok: true }),
+    networkErrorMsg: (err, n) => `could not reach ${n}`, icon: (n, c) => `<i:${n}>`,
+    switchProvider: p => log.push('switch ' + p), buildAI: () => log.push('connected'),
+  };
+  const keyMsgEl = E.keyMsg;
+  if (keyMsgEl) Object.defineProperty(keyMsgEl, 'innerHTML', { get: () => keyMsgEl._h || '', set: v => { keyMsgEl._h = v; messages.push(v); } });
+  const out = E.aiTestResult;
+  if (out) { let t = '', h = ''; Object.defineProperty(out, 'textContent', { get: () => t, set: v => { t = v; messages.push(v); } });
+    Object.defineProperty(out, 'innerHTML', { get: () => h, set: v => { h = v; messages.push(v); } }); }
+  const bind = (...a) => ctx.ApexSetup.bind(env, rootEl, ...a);
+  return { E, provs, log, timers, cleared, saved, stored, messages, fetches, AI, MODELS, abort, env, bind, ctx };
+}
+const press = async (w, id) => { await w.E[id].onclick(); await settle(); };
+const last = w => w.messages[w.messages.length - 1] || '';
+
+(async () => {
+  head('a key never appears in a message');
+  {
+    const typed = 'AIzaTYPED<9>xyz';
+    const w = world({ response: { ok: false, body: `bad key ${SAVED} / ${esc(SAVED)}` } });
+    w.bind(); w.E.aiKey.value = typed;
+    await press(w, 'aiTestGeneration');
+    w.env.DISCOVER = () => ({ gemini: { fn: async () => ({ error: `rejected ${typed} and ${esc(typed)} and ${SAVED}` }) } });
+    await press(w, 'aiSave');
+    const all = w.messages.join('\n');
+    ok('not the key saved, not the key typed, raw or escaped', !all.includes(SAVED) && !all.includes(esc(SAVED)) && !all.includes(typed) && !all.includes(esc(typed)) && (all.match(/\[redacted\]/g) || []).length >= 5, all.slice(0, 200));
+    const s = world(); s.bind(); s.E.aiKey.value = 'abc';
+    s.env.DISCOVER = () => ({ gemini: { fn: async () => ({ error: 'abc is fine to show' }) } });
+    s.env.KEY_PREFIX = () => ({ gemini: [''] });
+    await press(s, 'aiSave');
+    ok('and four characters or fewer are not taken for a key', last(s) === 'abc is fine to show', last(s));
+  }
+
+  head('testing the saved connection');
+  {
+    const w = world(); w.bind(); await press(w, 'aiTestGeneration');
+    const f = w.fetches[0] || {};
+    ok('one generation, with the saved model and key, as a POST', f.url === `https://g/generate/m1?key=${SAVED}` && f.o.method === 'POST' && /"maxOutputTokens"/.test(f.o.body || '') && !!f.o.signal, f.url);
+    ok('given thirty seconds, then the timer is cleared and the button is back', w.timers.includes(30000) && w.cleared.length === 1 && w.E.aiTestGeneration.disabled === false);
+    ok('a reply with text: generation succeeded', /^Generation succeeded with the saved connection/.test(w.E.aiTestResult.textContent));
+    const empty = world({ response: { ok: true, json: async () => ({ candidates: [{ content: { parts: [{}] } }] }) } }); empty.bind(); await press(empty, 'aiTestGeneration');
+    ok('a reply without text: not confirmed', /returned no generated text/.test(empty.E.aiTestResult.textContent));
+    const lapsed = world({ response: { ok: false, status: 401 } }); lapsed.bind(); await press(lapsed, 'aiTestGeneration');
+    ok('a lapsed sign-in says to sign in again', lapsed.E.aiTestResult.textContent === 'LAPSED');
+    const down = world({ fetchThrows: true }); down.bind(); await press(down, 'aiTestGeneration');
+    ok('no answer at all: the network is named, and the button is back', /could not reach the service/.test(down.E.aiTestResult.textContent) && down.E.aiTestGeneration.disabled === false);
+    const file = world({ protocol: 'file:', AI: { gemini: { key: '', model: 'm1' } } }); file.bind(); await press(file, 'aiTestGeneration');
+    ok('opened as a file with no key saved: asked to save one, and nothing sent', file.E.aiTestResult.textContent === 'Save a key before testing.' && file.fetches.length === 0);
+    const gone = world(); gone.bind(); const p = gone.E.aiTestGeneration.onclick(); gone.E.aiTestGeneration.isConnected = false; await p; await settle();
+    ok('a panel closed while it waited is not written to', !/Generation succeeded/.test(gone.E.aiTestResult.textContent));
+  }
+
+  head('the key\'s field, Show and Paste');
+  {
+    const w = world(); w.bind();
+    w.E.aiKey.value = '  AIzaX  '; w.E.aiKey.listeners.paste[0]();
+    ok('a paste is cleaned', w.E.aiKey.value === 'AIzaX');
+    let prevented = 0, connects = 0; w.E.aiSave.onclick = () => { connects++; };
+    w.E.aiKey.listeners.keydown[0]({ key: 'Enter', preventDefault: () => prevented++ }); w.E.aiKey.listeners.keydown[0]({ key: 'a', preventDefault: () => prevented++ });
+    ok('Enter connects, and nothing else does', connects === 1 && prevented === 1);
+    w.E.aiKeyVisibility.onclick();
+    const shown = w.E.aiKey.type === 'text' && w.E.aiKeyVisibility.textContent === 'Hide key' && w.E.aiKeyVisibility.attrs['aria-pressed'] === 'true';
+    w.E.aiKeyVisibility.onclick();
+    ok('Show shows the key and says so; Hide hides it again', shown && w.E.aiKey.type === 'password' && w.E.aiKeyVisibility.textContent === 'Show key' && w.E.aiKeyVisibility.attrs['aria-pressed'] === 'false');
+    const p = world(); p.bind(); await press(p, 'aiPaste');
+    ok('Paste fills the field, cleaned, and says to Connect', p.E.aiKey.value === 'AIzaPASTED' && last(p) === 'Pasted — tap Connect.');
+    const b = world({ clipBlocked: true }); b.bind(); await press(b, 'aiPaste');
+    ok('a blocked clipboard says to paste by hand', /paste into the field by hand/.test(last(b)) && b.E.keyMsg.className === 'key-msg warn');
+    w.provs[1].onclick();
+    ok('a provider\'s button switches to it', w.log.includes('switch other'));
+  }
+
+  head('Connect Claude');
+  {
+    const w = world(); w.bind(); await press(w, 'claudeConnect');
+    ok('saves the models the session offers, makes Claude the provider, and stops a reply in flight', JSON.stringify(w.AI.claude) === '{"models":["opus"]}' && w.AI.provider === 'claude' && w.saved.length === 1 && w.saved[0][0] === 'cfg' && w.abort.n === 1);
+    ok('checks the session as it goes, and the panel is drawn connected', w.log.includes('check function') && w.log.includes('connected') && w.E.claudeConnect.disabled === false);
+    const f = world({ claudeFails: true }); f.bind(); await press(f, 'claudeConnect');
+    ok('a failure is said, escaped, and the button is back', last(f) === 'No &lt;session&gt;' && f.E.keyMsg.className === 'key-msg bad' && f.E.claudeConnect.disabled === false && f.AI.provider === 'gemini');
+  }
+
+  head('Connect');
+  {
+    const file = world({ protocol: 'file:' }); file.bind(); await press(file, 'aiSave');
+    ok('opened as a file with no key: asked to paste one first', last(file) === 'Paste your key first.' && file.log.length === 0);
+    const wrong = world(); wrong.bind(); wrong.E.aiKey.value = 'sk-nope'; await press(wrong, 'aiSave');
+    ok('another vendor\'s shape of key is refused before anything is asked', /A Gemini key starts with <b>AQ\.<\/b> or <b>AIza<\/b>/.test(last(wrong)) && wrong.log.length === 0 && wrong.saved.length === 0, last(wrong));
+    const w = world(); w.bind(); w.E.aiKey.value = 'AIzaNEW1'; await press(w, 'aiSave');
+    ok('the vendor is asked which models the key can use', w.log[0] === 'discover AIzaNEW1' && w.messages.includes('Asking Google…'));
+    ok('they are kept, and cached for the next launch', JSON.stringify(w.MODELS.gemini) === JSON.stringify([['m1', 'Model One'], ['m2', 'Model Two']]) && w.stored.mk === JSON.stringify(w.MODELS.gemini));
+    ok('the key and the model asked for are saved, a reply in flight stopped', JSON.stringify(w.saved[0]) === JSON.stringify(['cfg', { provider: 'gemini', gemini: { key: 'AIzaNEW1', model: 'm1' } }]) && w.abort.n === 1);
+    ok('it says Connected with the model\'s name, and the panel is drawn connected', last(w) === '<i:check> Connected — Model One' && w.E.keyMsg.className === 'key-msg good' && w.log.includes('connected') && w.timers.includes(700));
+    const pick = world({ model: 'm9' }); pick.bind(); pick.E.aiKey.value = 'AIzaNEW1'; await press(pick, 'aiSave');
+    ok('a model the key cannot use is replaced by the vendor\'s pick, and that is said', pick.saved[0][1].gemini.model === 'm2' && /Model Two <span class="err-raw">\(the model you picked is not on this key\)<\/span>/.test(last(pick)), last(pick));
+    const hosted = world(); hosted.bind(); hosted.E.aiKey.value = ''; await press(hosted, 'aiSave');
+    ok('with no key, through the site, the free tiers are kept in place of a key', JSON.stringify(hosted.saved[0][1].gemini) === JSON.stringify({ key: '', model: 'm1', tiers: 'tiers:m1' }));
+    const full = world({ storageFull: true }); full.bind(); full.E.aiKey.value = 'AIzaNEW1'; await press(full, 'aiSave');
+    ok('a full storage does not stop the connection', full.saved.length === 1 && /Connected/.test(last(full)));
+    const err = world({ found: { error: 'Google said no', models: [] } }); err.bind(); err.E.aiKey.value = 'AIzaNEW1'; await press(err, 'aiSave');
+    ok('the vendor\'s refusal is said, and Connect is back', last(err) === 'Google said no' && err.E.aiSave.disabled === false && err.E.aiSave.textContent === 'Connect' && err.saved.length === 0);
+    const raw = Array.from({ length: 10 }, (_, i) => 'embed-' + i);
+    const none = world({ found: { models: [], raw } }); none.bind(); none.E.aiKey.value = 'AIzaNEW1'; await press(none, 'aiSave');
+    ok('a key that reaches no model that can talk: what the vendor listed, the first eight, and the hint', /That key reached Google, but nothing it returned can hold a conversation\. Google listed: <span class="err-raw">embed-0, .*embed-7 …<\/span>\. HINT$/.test(last(none)) && !last(none).includes('embed-8') && none.saved.length === 0, last(none));
+    const empty = world({ found: { models: [], raw: [] } }); empty.bind(); empty.E.aiKey.value = 'AIzaNEW1'; await press(empty, 'aiSave');
+    ok('and one whose vendor listed nothing says that', /Google listed no models at all\. HINT$/.test(last(empty)));
+    const gone = world(); gone.bind(undefined, undefined, undefined, true); gone.E.aiKey.value = 'AIzaNEW1';
+    const p = gone.E.aiSave.onclick(); gone.E.aiSave.isConnected = false; await p; await settle();
+    ok('from Settings, closed while it asked: nothing is saved or drawn', gone.saved.length === 0 && !gone.log.includes('connected') && !Object.keys(gone.MODELS).length);
+  }
+
+  head('Connect, for a vendor that cannot be asked for its models');
+  {
+    const w = world({ AI: { provider: 'other' } }); w.bind(); w.E.aiKey.value = 'sk-abc'; await press(w, 'aiSave');
+    ok('the key is checked with the model chosen, saved, and said to be connected', w.log[0] === 'validate other sk-abc m1' && JSON.stringify(w.saved[0][1].other) === '{"key":"sk-abc","model":"m1"}' && last(w) === '<i:check> Connected' && w.timers.includes(450));
+    const bad = world({ AI: { provider: 'other' }, validate: { ok: false, body: 'nope' } }); bad.bind(); bad.E.aiKey.value = 'sk-abc'; await press(bad, 'aiSave');
+    ok('a refused key: the vendor\'s reason, and Connect is back', last(bad) === 'the vendor said: nope' && bad.E.aiSave.disabled === false && bad.saved.length === 0);
+    const net = world({ AI: { provider: 'other' } }); net.env.validateKey = async () => { throw new Error('down'); }; net.bind(); net.E.aiKey.value = 'sk-abc'; await press(net, 'aiSave');
+    ok('no answer: the network is named, and Connect is back', last(net) === 'could not reach Other' && net.E.aiSave.textContent === 'Connect');
+  }
+
+  head('a panel without every control');
+  {
+    const w = world({ without: ['aiSave', 'aiTestGeneration'] }); w.bind();
+    ok('binds the controls it has: the field, Paste and the providers, without Connect', w.E.aiKey.listeners.paste && typeof w.E.aiPaste.onclick === 'function' && typeof w.provs[0].onclick === 'function');
+    const d = world(); d.bind(); d.provs[0].onclick();
+    ok('and with no provider handed in, the page\'s own switch is used', d.log.includes('switch gemini'));
+  }
+
+  head('the page keeps the name, and hands the module every part it asks for');
+  {
+    const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
+    const line = 'function bindSetup(root,provider,switched,connected,detachCancels){ return ApexSetup.bind(APEX_SETUP_ENV,root,provider,switched,connected,detachCancels); }';
+    ok('bindSetup is one line into the module', app.split(line).length === 2);
+    const slot = app.indexOf('@@SLOT[src:src/app/apexsetup.js]@@'), env = app.indexOf('const APEX_SETUP_ENV={');
+    ok('the module is slotted once, before the env and the name', app.split('@@SLOT[src:src/app/apexsetup.js]@@').length === 2 && slot >= 0 && slot < env && env < app.indexOf(line));
+    const asked = [...new Set([...MOD.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+    const given = [...app.slice(env, app.indexOf(line)).matchAll(/[{,]\s*(\w+)(?=\s*[:,}])/g)].map(m => m[1]);
+    const missing = asked.filter(k => !given.includes(k));
+    ok('every part the module asks of env, the page\'s env gives', asked.length >= 20 && missing.length === 0, missing.join(', ') || `${asked.length} parts`);
+  }
+
+  console.log(`\n${passed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+})();
