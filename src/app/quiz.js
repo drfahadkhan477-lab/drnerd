@@ -137,8 +137,9 @@ function missRow(S,LOG,kit,wasCorrect){
     + '<button class="miss-ask" type="button" data-action="askApexWhy">' + icon('zap','icon-sm') + ' Ask Apex why</button></div>';
 }
 
-/* What the quiz is, in the words its heading and the results screen's use (roadmap D1): the chapter when it has one,
-   else the kind of session. */
+/* What the quiz is, in the words the results screen's heading uses (roadmap D1): the chapter when it has one, else the
+   kind of session. The question screen itself has no heading: it opens on the question (the owner's choice, November
+   2026, kept in December). */
 function sessionName(S){
   if(S.chapter) return S.chapter;
   return ({due:'Review session',missed:'Missed questions',flagged:'Flagged questions',certain:'Certain, and wrong',pick:'Picked questions'})[S.mode]||'All chapters';
@@ -228,11 +229,7 @@ function screenHtml(S, LOG, CH_COLORS, kit){
     :`<button class="btn btn-home" data-action="goHome" type="button" aria-label="Home">${icon('home')}</button>${prevBtn}${flagBtn}
       <button class="btn btn-skip" data-action="nextQ" type="button">Skip ${icon('arrow-right','icon-sm')}</button>`;
 
-  /* Roadmap D1: the question screen opens as every inner screen does, with the page heading: what is being practised,
-     and one line. The place in the session stays on the Apex button (verify-quiznav). */
   return `<div class="quiz-wrap">
-    <header class="page-head"><span class="page-eyebrow">${icon('book','icon-sm')} Quiz</span><h1 class="page-title">${e(sessionName(S))}</h1>
-      <p class="page-sub">Choose an answer, then read why.</p></header>
     <div class="reading-columns"><div class="reading-question">${hasFigs?`<div class="reading-figs">${figHtml}</div>`:figHtml}<div class="reading-text">
     <div class="q-card anim-pop" tabindex="-1" aria-labelledby="qTag" style="border-left-color:${chColor}">
       <div class="q-tag" id="qTag"><span class="q-tag-dot" style="color:${chColor}"></span>Question ${q.n} · ${e(q.ch)}

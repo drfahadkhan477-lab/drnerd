@@ -223,7 +223,7 @@ jobs:
         run: node tests/verify-apexturn-pure.js
       - name: the loop that runs a turn keeps its rules, stopped, explain-only, cut off, interrupted or too long, and the page hands it its own parts (60 checks)
         run: node tests/verify-apexloop-pure.js
-      - name: the results screen says the score, the chapters answered and what to do next, changes nothing it is given, names actions where it had inline handlers, and the page hands it its own state and helpers (55 checks)
+      - name: the results screen says the score, the chapters answered and what to do next, changes nothing it is given, names actions where it had inline handlers, and the page hands it its own state and helpers (60 checks)
         run: node tests/verify-results-pure.js
       - name: the Memory screen shows what Apex has kept in four groups, each memory with its words, its day and a Delete that carries its id as data, names actions where it had inline handlers, and its wiring, moved from the page, asks before it deletes and opens the screen as the page did (48 checks)
         run: node tests/verify-memoryscreen-pure.js
@@ -241,7 +241,7 @@ jobs:
         run: node tests/verify-study-pure.js
       - name: the reference library shows a page of notes and a pager, one note on its own, and the form as editing needs it, the page's line draws it through its own refCard(), its buttons name actions where they had inline handlers, and its wiring pages, saves, edits, deletes, exports and opens as the page did (67 checks)
         run: node tests/verify-refs-pure.js
-      - name: the question screen shows the question before and after answering, the reveal, how sure and why missed, the review ratings with when each card comes back over the real FSRS, the question's figures as cards with the one enlarged, and its buttons name actions where they had inline handlers, answering and moving through a quiz answer, finish a deck and go to any question, marking it sets how sure, why missed and the flag in place, rating it schedules and moves on, and its figure zoom and keys work as the page's did (137 checks)
+      - name: the question screen shows the question before and after answering, the reveal, how sure and why missed, the review ratings with when each card comes back over the real FSRS, the question's figures as cards with the one enlarged, and its buttons name actions where they had inline handlers, answering and moving through a quiz answer, finish a deck and go to any question, marking it sets how sure, why missed and the flag in place, rating it schedules and moves on, and its figure zoom and keys work as the page's did (139 checks)
         run: node tests/verify-quiz-pure.js
       - name: a mock block shows the question, clock, pace, flag and grid, paused or not, and the summary before handing in, the page's line draws a block over the real MockExam, its buttons name actions where they had inline handlers, working the block chooses, flags, moves, pauses, repaints and takes keys, its clock mounts, ticks, says and stops, and a block starts, resumes and is handed in as the page did (131 checks)
         run: node tests/verify-mock-pure.js
@@ -281,7 +281,7 @@ jobs:
         run: node tests/verify-echo-pure.js
       - name: Echo Studio computes only what was measured (62 checks)
         run: node tests/verify-echoui-pure.js
-      - name: Echo Studio's listeners choose a tab, a disease and a phase, move focus along the tabs by key, and keep what is typed without drawing the field again; and its loader and way in (41 checks)
+      - name: Echo Studio's listeners choose a tab, a disease and a phase, move focus along the tabs by key, and keep what is typed without drawing the field again; and its loader and way in (42 checks)
         run: node tests/verify-echoscreen-pure.js
       - name: the notes search ranks, quotes and escapes (37 checks)
         run: node tests/verify-notesearch-pure.js
