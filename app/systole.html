@@ -1210,63 +1210,12 @@ function refFence(){ return Fence.current(); }
 function refFenceRoll(){ return Fence.roll(); }
 function refSafe(s){ return Fence.safe(s); }
 function refBlock(label,head,body){ return Fence.block(label,head,body); }
-function groundedContext(userText,q,limit=6,budget=CTX_BUDGET*3){
-  const hits=search((userText+' ').repeat(3)+(q?clip(q.s,160):''),{kind:'r',limit});
-  if(!hits.length){
-    return {text:'\n\nTHE FELLOW\u2019S REFERENCE LIBRARY RETURNED NOTHING for this question. Tell them their notes do not cover it — do not answer from your own knowledge.\n', hits:[]};
-  }
-  const parts=[]; const kept=[]; let used=0, full=false;
-  for(const h of hits){
-    const r=REF.find(x=>x.id===h.meta.id); if(!r) continue;
-    const block=refBlock('NOTE',
-      `title: ${refSafe(r.title||'Untitled')}${r.source?'\n    source: '+refSafe(r.source):''}${r.tags?'\n    tags: '+refSafe(r.tags):''}${String(r.body||'').length>4000?'\n    excerpt: truncated; additional text is not supplied':''}`,
-      clip(r.body,4000));
-    if(used+block.length>budget){ full=true; break; }
-    used+=block.length; parts.push(block); kept.push(h.meta);
-  }
-  return {used,full,
-    text:`\n\nTHE FELLOW'S REFERENCE LIBRARY — these notes are the ONLY material you may teach from in this reply. Cite each by title.\n\n`+parts.join('\n\n'),
-    hits:kept
-  };
-}
-
-function retrievedContext(userText,q){
-  if(AI_GROUNDED) return groundedContext(userText,q);
-  // The user's own words matter more than the stem they happen to be sitting on:
-  // repeat them so they dominate, and fall back to the stem only for thin queries.
-  const seedTerms = q ? (q.s+' '+(q.o[q.ci]?q.o[q.ci].t:'')) : '';
-  const uTok=tok(userText);
-  // the fellow's own words lead; the stem only supplements, never dominates
-  const weighted = (userText+' ').repeat(4) + clip(seedTerms, uTok.length<3 ? 300 : 160);
-  let hits=search(weighted,{exclude:q?q.id:null,limit:6});
-  if(REF.length && !hits.some(h=>h.meta.kind==='r')){
-    const own=search(userText,{exclude:q?q.id:null,limit:60})
-              .filter(h=>h.meta.kind==='r').slice(0,2);
-    if(own.length) hits=own.concat(hits).slice(0,6);      // own notes lead
-  }
-  if(!hits.length) return {text:'',hits:[]};
-  const byId=Object.create(null); ALL_Q.forEach(x=>byId[x.id]=x);
-  let used=0; const parts=[]; const kept=[];
-  for(const h of hits){
-    let block='';
-    if(h.meta.kind==='r'){
-      const r=REF.find(x=>x.id===h.meta.id); if(!r) continue;
-      block=refBlock('NOTE',
-        `title: ${refSafe(r.title||'Untitled')}${r.tags?'\n    tags: '+refSafe(r.tags):''}`,
-        clip(r.body,1500));
-    } else {
-      const o=byId[h.meta.id]; if(!o) continue;
-      block=`--- RELATED ITEM ${o.ch}, question ${o.n}\nAsked: ${clip(o.s,320)}\nCorrect answer: ${o.o[o.ci].t}\n${BANK_BY?BANK_BY+'commentary':'Commentary'}: ${clip(o.ex,900)}`;
-    }
-    if(used+block.length>CTX_BUDGET) break;
-    used+=block.length; parts.push(block); kept.push(h.meta);
-  }
-  if(!parts.length) return {text:'',hits:[]};
-  return {
-    text:`\n\nFURTHER MATERIAL FROM THE FELLOW'S OWN LIBRARY (retrieved because it bears on this question — draw the concept across these items where it helps, and say which item you are drawing on):\n\n`+parts.join('\n\n'),
-    hits:kept
-  };
-}
+/* What Apex is handed from the library with each question, grounded or open, is src/core/apexcontext.js. */
+@@SLOT[src:src/core/apexcontext.js]@@
+const APEX_CONTEXT_ENV={search:(t,o)=>search(t,o),refs:()=>REF,bank:()=>ALL_Q,fence:(l,h,b)=>refBlock(l,h,b),safe:t=>refSafe(t),
+  clip:(t,n)=>clip(t,n),tok:t=>tok(t),grounded:()=>AI_GROUNDED,bankBy:()=>BANK_BY,ctxBudget:()=>CTX_BUDGET};
+function groundedContext(userText,q,limit=6,budget=CTX_BUDGET*3){ return ApexContext.grounded(userText,q,limit,budget,APEX_CONTEXT_ENV); }
+function retrievedContext(userText,q){ return ApexContext.retrieved(userText,q,APEX_CONTEXT_ENV); }
 function clip(s,n){ s=String(s||''); return s.length<=n?s:s.slice(0,n).replace(/\s+\S*$/,'')+'…'; }
 
 /* ── reference store CRUD ─────────────────────────────────────────────────── */
