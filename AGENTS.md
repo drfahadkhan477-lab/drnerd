@@ -97,10 +97,15 @@ see `docs/BUILD.md`. Keep isolated test builds from overwriting private output.
 The code's comments cite these rules; each was broken at least once.
 
 - **A check you have not seen fail is a check you have not written.** This
-  project's recurring bug is a check that passes without measuring anything.
-  For every new or changed check, inject the defect it claims to catch, watch
-  that check's own `FAIL` line, restore, and put the evidence in the commit or
-  PR. Its known disguises are in `tests/AGENTS.md`.
+  project's recurring bug is a check that passes without measuring anything:
+  `ok(label, true)`; a skipped step counted as a pass; a timeout in the wrong
+  argument of `waitForFunction(fn, arg, options)`; a scan of a field the data
+  does not have; a probe compared against `undefined`, which a probe that never
+  ran also returns; a fixer with the lint's own blind spot; a test whose input
+  a later build step rewrites; an async check whose promise nothing settles, so
+  Node exits before the tally with status 0. For every new or changed check,
+  inject the defect it claims to catch, watch that check's own `FAIL` line,
+  restore, and put the evidence in the commit or PR.
 - **When a check stays green, narrow its comment.** Never widen the test to fit
   the prose. Never move a threshold, timeout or expected count to turn a suite
   green.
@@ -108,16 +113,37 @@ The code's comments cite these rules; each was broken at least once.
   green runs (`scripts/record.js`), never by hand. `tests/verify-stats.js`
   checks the counts quoted in `README.md`, `docs/BUILD.md` and
   `.github/workflows/verify.yml` against it. If you write a sentence containing
-  a number, guard it or do not write it. A suite in `PENDING_RECORD`
-  (`scripts/verify.js`) shows its measured count in its workflow label; a
-  recorded suite keeps the record's until a full green run rewrites it.
-- **In `tests/`:** scan this repository's source through `tests/_source.js`, wait
-  with `tests/_render.js`, and step days by the calendar (`setDate`, read back
-  with `FSRS.localDateToISO`; run date suites under `TZ=America/New_York` too).
-  Why each, in `tests/AGENTS.md`.
-- **In `app/css/`:** every `:hover` rule goes inside `@media (hover:hover)`, and
-  CSS newer than the Safari floor is listed in `tests/css-floor-table.json`
-  with its fallback. Details in `app/css/AGENTS.md`.
+  a number, guard it or do not write it: the green around an unguarded sentence
+  reads as coverage of it. A suite in `PENDING_RECORD` (`scripts/verify.js`)
+  shows its measured count in its workflow label; a recorded suite keeps the
+  record's until a full green run rewrites it.
+- **Scan this repository's own source through `tests/_source.js`**, which
+  blanks comments and keeps positions: the comments quote the patterns being
+  hunted, so a scan that reads them reports the warning as the bug.
+- **Wait with `tests/_render.js`.** A wait is a precondition, never the
+  proposition under test. `render()` swaps the DOM inside an async
+  `startViewTransition` callback, a gap that has caused suite races again and
+  again.
+- **Step days by the calendar.** A local day is not always twenty-four hours,
+  and `toISOString()` is the UTC day. Move a date with `setDate` (or arithmetic
+  on the `YYYY-MM-DD` string) and read it back with `FSRS.localDateToISO`. CI's
+  `logic` job runs the pure suites again under `TZ=America/New_York`; a suite
+  that handles dates is not checked until it has run where clocks change.
+- **A hover style is asked for only where a device can hover.** A tapped element
+  keeps matching `:hover` on a touch screen, so every `:hover` rule goes inside
+  `@media (hover:hover)` (`any-hover` is not a guard). `verify-hover-pure` and
+  `verify-taps` decide what a guard is through `tests/_hover.js`.
+- **CSS newer than the floor is classified, and has its fallback.** An older
+  Safari skips the declaration, or a whole rule with an unknown pseudo-class,
+  silently; a plain value before a `var()` declaration is no fallback.
+  `tests/css-floor-table.json` lists every feature used with the first iOS
+  Safari that reads it, `tests/verify-floor-css-pure.js` fails on a use not in
+  it or whose claimed fallback is not there, and `tests/verify-floor.js` draws
+  the app with those features unknown (`docs/BUILD.md`, "When a stylesheet uses
+  CSS that the floor does not read").
+- **A dark rule needs its Auto twin.** Auto on a dark device has no
+  `data-theme`, so a rule for `html[data-theme="dark"]` alone leaves it light:
+  pair it with `@media(prefers-color-scheme:dark){html:not([data-theme]) …}`.
 
 ## Working beside other sessions
 
