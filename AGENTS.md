@@ -59,6 +59,13 @@ libraries those browsers need. WebKit is required for iPad-sensitive changes;
 Chromium alone does not establish iPad compatibility. Report unavailable
 measurements and checks that did not run, with their reasons.
 
+Spend CI once. While iterating, measure the changed suite in Chromium; run
+WebKit once, at the end, when the change can reach the iPad. Every push to an
+open PR runs the whole CI, so open the PR when the work is done, and merge master
+into it only for a conflict or just before merging. Before every push, run the
+pure suites, `tools/shell-map.js --check`, `tests/verify-stats.js` and the leak
+guard: a wrong count found there costs minutes, found in CI a full run.
+
 `git push` runs the leak guard and then the pure suites (`.githooks/pre-push`,
 installed by `npm run hooks`). On a loaded machine that can outlast a short
 command timeout, so run a push as a background command rather than retrying it.

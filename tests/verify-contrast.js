@@ -98,12 +98,12 @@ const SCREENS = [
   ['the mock exam\'s report', () => { if (!S.mock) startMock(); mockStopTicker(); if (S.mock.sel[S.mock.i] !== 0) mockPick(0); mockSubmit(false); }],
   /* Roadmap D2, the last of it (December 2026): screens in their other states, and the long ones scrolled to their end,
      where the column's last text meets the Apex button's space and the page's ground. */
-  ['Search, with results', () => { openSearch(); searchGo('heart'); }, () => S.screen === 'search' && !!document.querySelector('.hits .hit')],
-  ['a note opened', () => { refViewing = (REF[0] || {}).id || null; goRefs(); }, () => S.screen === 'refs' && !!refViewing, () => { refViewing = null; }],
+  ['Search, with results', () => { openSearch(); searchGo((POOL.find(q => !q.bad).s.split(/[^A-Za-z]+/).find(x => x.length > 6) || 'heart')); }, () => S.screen === 'search' && !!document.querySelector('.hits .hit')],
+  ['a note opened', () => { goRefs(); refViewing = (REF[0] || {}).id || null; render(); }, () => S.screen === 'refs' && !!refViewing && document.querySelectorAll('#app .ref-card').length === 1, () => { refViewing = null; }],
   ['a note opened from the notes search', () => { goNoteSearch(); NOTESEARCH.open = (nsShelf()[0] || {}).id; render(); },
     () => !!document.querySelector('[data-ns-back]'), () => { NOTESEARCH.open = null; }],
   ...[['Progress', () => { goStats(); }], ['the notes', () => { goRefs(); }], ['Chapters', () => { goStudy(); }], ['Sessions', () => { goSessions(); }],
-    ['Search, with results', () => { openSearch(); searchGo('heart'); }]].map(([w, go]) => [w + ', scrolled to its end', go,
+    ['Search, with results', () => { openSearch(); searchGo((POOL.find(q => !q.bad).s.split(/[^A-Za-z]+/).find(x => x.length > 6) || 'heart')); }]].map(([w, go]) => [w + ', scrolled to its end', go,
     () => { const h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight); window.scrollTo(0, h);
       const a = document.getElementById('app'); if (a) a.scrollTop = a.scrollHeight; return true; },
     () => { window.scrollTo(0, 0); const a = document.getElementById('app'); if (a) a.scrollTop = 0; }]),
