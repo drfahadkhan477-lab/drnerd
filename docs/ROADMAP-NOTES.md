@@ -540,6 +540,11 @@ Then the figure viewer (`src/ui/figviewer.js`, `FigViewer.open(list, index, env)
 figures with a picture at an index held to the list, a broken one shown as the message, the latest open winning, its zoom bar,
 caption and keys, and the page held still while it is open. It was `openFigures()`, one line now, handed `FIG_VIEWER_ENV`;
 the page keeps `figPs`, which the browser suites read.
+Then Apex's setup panel (`src/app/apexsetup.js`, `ApexSetup.bind(env, ...)`, held by `verify-apexsetup-pure`): no message
+it writes carries a key, typed or saved, raw or escaped; the saved connection tested; another vendor's shape of key refused
+before anything is asked; the vendor's models asked for, kept and said; nothing done once Settings is closed. It was
+`bindSetup()`, one line now, handed `APEX_SETUP_ENV`. The move found one name the page had lent it by scope rather than
+through env (`{...AI[p]}`, in the connection test), which the pure suite, run without the page, refused.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
