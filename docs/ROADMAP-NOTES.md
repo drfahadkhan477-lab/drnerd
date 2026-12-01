@@ -531,6 +531,11 @@ dark, the tail one stroke. And the hero's heart (`src/ui/heroheart.js`, `HeroHea
 `verify-heroheart-pure`): built once at the bake's grid, then only moved and woken, under WebKit's sixteen contexts. They
 were `mountPearlCurrent()` and `mountHeroHeart3d()`, one line each now; the page keeps `pearlTrace`, `heroHeart3d` and
 `heroHeart3dCanvas`, which the browser suites read. `verify-heartbake-pure` reads the hero's grid in the module now.
+Then the library's importer (`src/app/refimporter.js`, `RefImporter.pick(env)` and `.absorb()`, held by
+`verify-refimporter-pure`): notes by section with their figures stored and linked, a zip read by path without its macOS
+shadows, and a summary that says what was not found, not read or not saved. It was `refImportText()` and
+`refAbsorbImages()`, one line each now, handed `REF_IMPORTER_ENV`; the page keeps `blobBytes()` and `blobText()`, the only
+places it reads a picked file (`verify-ipad-pure`).
 Then the figure viewer (`src/ui/figviewer.js`, `FigViewer.open(list, index, env)`, held by `verify-figviewer-pure`): the
 figures with a picture at an index held to the list, a broken one shown as the message, the latest open winning, its zoom bar,
 caption and keys, and the page held still while it is open. It was `openFigures()`, one line now, handed `FIG_VIEWER_ENV`;
@@ -943,6 +948,15 @@ theme previews, and feature color palettes use that sheet. The cold-start browse
 stored annotation colors keep their fixed values. The existing hex-literal
 guard checks the exact remaining hex values and their counts. New hex color
 tokens belong in the shared palette stylesheets.
+*Then, the last screens (December 2026):* Echo Studio and the results screen
+open with the shared heading too. Echo's own card header gave way to the Home
+button, the Labs eyebrow, the serif title and one line, with the page's icons
+handed to its drawing through `ECHO_ENV` (`verify-echoui-pure`,
+`verify-echoscreen-pure`). Results opens with the Results eyebrow and the
+session's name as its title, from `QuizScreen.sessionName()`: the chapter, else
+the kind of session (`verify-results-pure`, `verify-quiz-pure`). The question
+screen keeps no heading, as the owner chose in November and again now: it
+opens on the question, and `verify-quiz-pure` holds that too.
 
 **D2 — Contrast for every text, not a list of texts.** Sweep every visible text
 node on each landing and study screen in every theme state, against its effective

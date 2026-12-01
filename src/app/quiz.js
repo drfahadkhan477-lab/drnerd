@@ -137,6 +137,13 @@ function missRow(S,LOG,kit,wasCorrect){
     + '<button class="miss-ask" type="button" data-action="askApexWhy">' + icon('zap','icon-sm') + ' Ask Apex why</button></div>';
 }
 
+/* What the quiz is, in the words the results screen's heading uses (roadmap D1): the chapter when it has one, else the
+   kind of session. The question screen itself has no heading: it opens on the question (the owner's choice, November
+   2026, kept in December). */
+function sessionName(S){
+  if(S.chapter) return S.chapter;
+  return ({due:'Review session',missed:'Missed questions',flagged:'Flagged questions',certain:'Certain, and wrong',pick:'Picked questions'})[S.mode]||'All chapters';
+}
 function screenHtml(S, LOG, CH_COLORS, kit){
   const {BANK,RATINGS,IMGS,hasPeers,hasMarkup,fmtInterval,fsrsPreview,chInk,e,icon,window}=kit;
   /* The two rows, under the names the body below calls them by. */
@@ -429,6 +436,6 @@ function installKeys(doc,env){
   });
 }
 
-root.QuizScreen = { screenHtml, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figuresHtml, select, next, prev, goTo,
+root.QuizScreen = { screenHtml, sessionName, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figuresHtml, select, next, prev, goTo,
   confidence, missReason, flag, paintFlag, rate, zoom, installKeys };
 })(typeof window !== 'undefined' ? window : this);

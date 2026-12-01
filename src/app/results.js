@@ -42,7 +42,7 @@
 'use strict';
 
 function screenHtml(S, CHAPTERS, CH_COLORS, kit){
-  const {chIcon,e,icon,semText}=kit;
+  const {chIcon,e,icon,semText,sessionName}=kit;
   const sc=S.quizTotal?S.quizCorrect:S.sessionCorrect, st=S.quizTotal||S.sessionTotal;
   const p=st>0?Math.round(sc/st*100):0;
   const col=p>=80?'var(--green)':p>=60?'var(--amber)':'var(--red)';
@@ -70,6 +70,8 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
   const restartLabel=(S.mode==='due'?'Continue Reviewing':S.mode==='flagged'?'Flagged Again':S.mode==='certain'?'Certain and Wrong Again':S.chapter?'Restart Chapter':'Restart Quiz');
   const restartMode=S.mode==='due'?'due':S.mode==='missed'?'missed':S.mode==='flagged'?'flagged':S.mode==='certain'?'certain':'all';
   return `<div class="results-wrap anim-fade">
+    <header class="page-head"><span class="page-eyebrow">${icon('check-circle','icon-sm')} Results</span><h1 class="page-title">${e(sessionName())}</h1>
+      <p class="page-sub">What you scored, chapter by chapter, and what to do next.</p></header>
     <div class="score-hero">
       <div class="score-circle">${svgCircle}
         <div class="score-num"><span class="score-pct" style="color:${semText(col)}">${p}%</span>
