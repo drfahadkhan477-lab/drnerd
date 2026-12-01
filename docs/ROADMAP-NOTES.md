@@ -1269,9 +1269,28 @@ does not tell the two apart. A slower pulmonary venous refill (compliance 40 to
 80 mL/mmHg, normal resistance, the volume added back) separates them cleanly
 (constriction 11 to 15%, normal under 1%), but falls short of a quarter and
 moves MS, HFpEF and tamponade out of their rows. An abdominal push on venous
-return raised the normal RA on inspiration, which is wrong. One mechanism not
-yet tried is a septum with its own mechanics, so that a filling RV pushes into
-the LV; that is the modelling still open here.
+return raised the normal RA on inspiration, which is wrong.
+*The septum, tried (December 2026), and not adopted.*
+- **What was tried:** the septum as a wall of its own. Its volume was solved at
+  every step so that its pressure equals the LV free wall's less the RV's
+  (after Smith, Chase et al., 2004). The septum was stiff in systole, and its
+  diastolic stiffness was swept from stiff to soft, on every preset.
+- **What it does right:** stiff, it reproduces today's engine. Softer, it moves
+  toward the LV on inspiration, and the two ventricles fill reciprocally, as the
+  textbook draws.
+- **What it does not do:**
+  - Constriction's E-wave fall did not grow. It shrank as the septum softened,
+    from about 5% to about 4%. The gradient from the pulmonary veins to the LA
+    barely moves over a breath, because the veins refill, and a septum cannot
+    change that.
+  - There is no discordance: on inspiration the RV's systolic pressure falls in
+    constriction, as the LV's does, where the textbook has it rising. The right
+    heart gains only a few millilitres, since no extra venous return reaches an
+    RA the rigid sac shields.
+  - The softer septa moved HFpEF and HFref out of their filling-pressure rows.
+- **What remains open:** constriction's breathing signs need inspiratory filling
+  of the right heart from outside the sac, which the model does not yet have.
+  Until then, constriction stays held to its catheter signs.
 *The 3D heart, wired (the owner asked for it on Home, 2026-11-19):*
 `Circulation.heartSpec(preset)` reads a lesion off the engine's beat against
 the normal one (each chamber's size, how deeply the ventricles squeeze, how far
@@ -1322,7 +1341,8 @@ gives the engine's own Ees, Ea and EDV. This LV's EDPVR is steep, so preload
 widens its loop less than physio.js draws. physio.js still draws until the
 engine has loaded (the split build), and draws the Starling, Guyton and
 conduction views, and ambient mode's loop.
-Next: a septum with its own mechanics, for constriction; a
+Next: right-heart filling from outside the sac on inspiration, for
+constriction (the septum was tried, above, and does not reach it); a
 normal EDPVR as compliant as the textbook's (it would widen preload's loop,
 and every preset would be fitted again). The split build lifts
 src/ui/wiggers.js too (it was the shell's last kilobyte): the shell is at 278 KB
