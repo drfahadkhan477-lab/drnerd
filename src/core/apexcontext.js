@@ -1,0 +1,82 @@
+/* ═════════════════════════════════════════════
+   apexcontext.js — what Apex is handed from the fellow's library with each question (docs/ROADMAP.md, E1).
+
+   These were app/systole.html's groundedContext() and retrievedContext(); the page keeps those names as one line each,
+   handing in its parts as APEX_CONTEXT_ENV:
+
+     grounded(userText, q, limit, budget, env)   grounded mode: the notes alone, each in the fence, as many as fit the
+                                                 budget; { text, hits, used, full }, or a plain refusal to teach from
+                                                 anything else when the notes hold nothing
+     retrieved(userText, q, env)                 open mode (grounded mode goes to grounded()): the fellow's words lead
+                                                 the search, their own notes lead the hits, and notes and related
+                                                 questions are kept to the context budget; { text, hits }
+
+   env: search(), refs() (REF), bank() (ALL_Q), fence() (refBlock), safe() (refSafe), clip(), tok(), grounded()
+   (AI_GROUNDED), bankBy() (BANK_BY) and ctxBudget() (CTX_BUDGET).
+
+   Pure: no DOM, no storage, no clock. ES2015; Safari 13.4 is the floor (README). Held by tests/verify-apexcontext-pure.js.
+   ═════════════════════════════════════════════ */
+(function (root) {
+'use strict';
+
+function grounded(userText,q,limit,budget,env){
+  const hits=env.search((userText+' ').repeat(3)+(q?env.clip(q.s,160):''),{kind:'r',limit});
+  if(!hits.length){
+    return {text:'\n\nTHE FELLOW\u2019S REFERENCE LIBRARY RETURNED NOTHING for this question. Tell them their notes do not cover it — do not answer from your own knowledge.\n', hits:[]};
+  }
+  const parts=[]; const kept=[]; let used=0, full=false;
+  for(const h of hits){
+    const r=env.refs().find(x=>x.id===h.meta.id); if(!r) continue;
+    const block=env.fence('NOTE',
+      `title: ${env.safe(r.title||'Untitled')}${r.source?'\n    source: '+env.safe(r.source):''}${r.tags?'\n    tags: '+env.safe(r.tags):''}${String(r.body||'').length>4000?'\n    excerpt: truncated; additional text is not supplied':''}`,
+      env.clip(r.body,4000));
+    if(used+block.length>budget){ full=true; break; }
+    used+=block.length; parts.push(block); kept.push(h.meta);
+  }
+  return {used,full,
+    text:`\n\nTHE FELLOW'S REFERENCE LIBRARY — these notes are the ONLY material you may teach from in this reply. Cite each by title.\n\n`+parts.join('\n\n'),
+    hits:kept
+  };
+}
+
+function retrieved(userText,q,env){
+  if(env.grounded()) return grounded(userText,q,6,env.ctxBudget()*3,env);
+  // The user's own words matter more than the stem they happen to be sitting on:
+  // repeat them so they dominate, and fall back to the stem only for thin queries.
+  const seedTerms = q ? (q.s+' '+(q.o[q.ci]?q.o[q.ci].t:'')) : '';
+  const uTok=env.tok(userText);
+  // the fellow's own words lead; the stem only supplements, never dominates
+  const weighted = (userText+' ').repeat(4) + env.clip(seedTerms, uTok.length<3 ? 300 : 160);
+  let hits=env.search(weighted,{exclude:q?q.id:null,limit:6});
+  if(env.refs().length && !hits.some(h=>h.meta.kind==='r')){
+    const own=env.search(userText,{exclude:q?q.id:null,limit:60})
+              .filter(h=>h.meta.kind==='r').slice(0,2);
+    if(own.length) hits=own.concat(hits).slice(0,6);      // own notes lead
+  }
+  if(!hits.length) return {text:'',hits:[]};
+  const byId=Object.create(null); env.bank().forEach(x=>byId[x.id]=x);
+  let used=0; const parts=[]; const kept=[];
+  for(const h of hits){
+    let block='';
+    if(h.meta.kind==='r'){
+      const r=env.refs().find(x=>x.id===h.meta.id); if(!r) continue;
+      block=env.fence('NOTE',
+        `title: ${env.safe(r.title||'Untitled')}${r.tags?'\n    tags: '+env.safe(r.tags):''}`,
+        env.clip(r.body,1500));
+    } else {
+      const o=byId[h.meta.id]; if(!o) continue;
+      block=`--- RELATED ITEM ${o.ch}, question ${o.n}\nAsked: ${env.clip(o.s,320)}\nCorrect answer: ${o.o[o.ci].t}\n${env.bankBy()?env.bankBy()+'commentary':'Commentary'}: ${env.clip(o.ex,900)}`;
+    }
+    if(used+block.length>env.ctxBudget()) break;
+    used+=block.length; parts.push(block); kept.push(h.meta);
+  }
+  if(!parts.length) return {text:'',hits:[]};
+  return {
+    text:`\n\nFURTHER MATERIAL FROM THE FELLOW'S OWN LIBRARY (retrieved because it bears on this question — draw the concept across these items where it helps, and say which item you are drawing on):\n\n`+parts.join('\n\n'),
+    hits:kept
+  };
+}
+
+root.ApexContext = { grounded, retrieved };
+
+})(typeof window !== 'undefined' ? window : this);
