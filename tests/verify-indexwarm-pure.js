@@ -32,13 +32,15 @@ const head = t => console.log('\n── ' + t + ' ──');
 
 const APP = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
 /* From the tokenizer's slot (src/core/terms.js, whose text is put where the build puts it) to the end of search(). */
-const FROM = '@@SLOT[src:src/core/terms.js]@@', TO = '  return top.filter(r=>r.score>=cut);\n}';
+const FROM = '@@SLOT[src:src/core/terms.js]@@', TO = 'function search(query,opts){ if(!IDX) buildIndex(); return Ranker.search(IDX,query,opts,stubTerms); }';
 for (const a of [FROM, TO]) {
   const n = APP.split(a).length - 1;
   if (n !== 1) throw new Error(`app/systole.html: expected the anchor once, found ${n}: ${a.slice(0, 50)}`);
 }
 const RANKER = APP.slice(APP.indexOf(FROM), APP.indexOf(TO) + TO.length)
-  .replace(FROM, () => fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'terms.js'), 'utf8'));
+  .replace(FROM, () => fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'terms.js'), 'utf8'))
+  /* The ranker itself left the page for src/core/ranker.js (E1); its text goes where the build puts it. */
+  .replace('@@SLOT[src:src/core/ranker.js]@@', () => fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'ranker.js'), 'utf8'));
 /* The way in is src/app/search.js's open() (docs/ROADMAP.md, E1); the page lends it warmIndex() as env.warm. */
 const SearchScreen = require('../src/app/search.js').SearchScreen;
 const PAGE_CODE = blankComments(APP);
@@ -68,8 +70,10 @@ function sandbox(b, channel) {
   if (channel) ctx.MessageChannel = function () { const self = this; this.port1 = { onmessage: null }; this.port2 = { postMessage: () => { queue.push(() => self.port1.onmessage({})); } }; };
   vm.runInNewContext(RANKER + '\n;this.search=search;this.buildIndex=buildIndex;this.warmIndex=warmIndex;this.invalidateIndex=invalidateIndex;this.tok=tok;' +
     'this.state=()=>({IDX,IDXJOB,IDXWARM,SLICE:INDEX_SLICE_MS});', ctx);
-  const realTok = ctx.tok;
-  ctx.tok = s => { tokCalls++; return realTok(s); };
+  /* Every read of a text goes through the tokenizer, Terms.tok: the page's tok() is one line into it, and since E1 moved the
+     index into src/core/ranker.js, the ranker calls it directly. Counted there, it counts the same reads as before. */
+  const realTok = ctx.Terms.tok;
+  ctx.Terms.tok = s => { tokCalls++; return realTok(s); };
   return { ctx, queue, tokCalls: () => tokCalls, state: () => ctx.state(), runOne: () => queue.shift()(), runAll: () => { let n = 0; while (queue.length) { queue.shift()(); n++; } return n; } };
 }
 const QUERIES = ['cardio', 'valve', 'mitral aortic', 'aorti', 'beta stent atria', 'renal itis', 'zzzz', 'the with'].map((q, i) => (i === 2 ? q + ' ' + VOCAB[7] : q));
