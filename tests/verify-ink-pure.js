@@ -1,0 +1,167 @@
+#!/usr/bin/env node
+/**
+ * The pen's layer over one host, src/ui/ink.js, on a host, a canvas and pointer events written here (roadmap E1).
+ *
+ *   node tests/verify-ink-pure.js
+ *
+ * The rules a hand meets: a host has no canvas until there is ink to show or a pen in hand (a canvas the host's size at
+ * the screen's density is megabytes, and most questions are never marked); a finger within four seconds of the Pencil is
+ * a palm and draws nothing; a stroke is kept simplified, with its tool, colour and size, and saved; the eraser takes the
+ * one stroke under it, measured with the vertical squeezed; the pen's stroke is written on a live canvas of its own, the
+ * highlighter's never; the Pencil touching a put-away rail brings the tools back; the canvas is not resized, and so not
+ * cleared, when its size has not changed. And the page keeps attachInk as one line, beside an env with every part the
+ * module asks for. tests/verify-ink.js draws the real thing in a browser.
+ */
+'use strict';
+process.on('uncaughtException', e => { console.log('  FAIL  the suite threw  → ' + e.stack); process.exit(1); });
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+let passed = 0, failed = 0;
+const ok = (label, cond, detail = '') => {
+  cond ? passed++ : failed++;
+  console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
+};
+const head = t => console.log('\n── ' + t + ' ──');
+
+const ROOT = path.join(__dirname, '..');
+const MOD = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'ink.js'), 'utf8');
+
+/* A canvas that keeps what is done to it. */
+function canvas() {
+  const ops = [];
+  const ctx = new Proxy({ ops }, { get: (o, k) => k in o ? o[k] : (...a) => { ops.push([k, a]); }, set: (o, k, v) => { o[k] = v; ops.push(['=' + String(k), [v]]); return true; } });
+  const c = { className: '', width: 0, height: 0, sized: 0, listeners: {}, ctx,
+    setAttribute() {}, getContext: () => ctx, addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); },
+    setPointerCapture() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 200 }) };
+  let w = 0;
+  Object.defineProperty(c, 'width', { get: () => w, set: v => { w = v; c.sized++; } });
+  return c;
+}
+function world(over = {}) {
+  const made = [];
+  const ctx = {
+    document: { createElement: () => { const c = canvas(); made.push(c); return c; } },
+    window: { devicePixelRatio: over.dpr || 2, addEventListener() {} },
+    ResizeObserver: class { constructor(f) { this.f = f; } observe() {} },
+    Date: { now: () => ctx.__now },
+    __now: 100000,
+  };
+  vm.createContext(ctx);
+  vm.runInContext(MOD, ctx);
+  const T = Object.assign({ active: false, erase: false, tool: 'pen', color: '#123', sizeKey: 'M', min: false, autoMin: false }, over.T || {});
+  const INK = over.ink || {}, hosts = new Set(), calls = [];
+  let seen = over.penSeen || 0;
+  const rec = (k, f) => (...a) => { calls.push(k); return f ? f(...a) : undefined; };
+  const env = {
+    T: () => T, ink: () => INK, tools: () => ({ pen: { w: 2, alpha: 1 }, hl: { w: 14, alpha: 0.35 } }), hosts: () => hosts,
+    fx: () => ({ widthFor: () => 2, tiltFactor: (x, y) => 0.5 }), penSeen: () => seen, setPenSeen: v => { seen = v; },
+    inkLib: () => over.lib === undefined ? null : over.lib, inkComp: () => 'source-over', fillOutline: rec('fillOutline'), penOutline: () => [],
+    roundPt: p => p.map(v => Math.round(v * 1e4) / 1e4), simplifyStroke: rec('simplify', s => Object.assign({}, s, { simplified: true })),
+    saveInkSoon: rec('save'), refreshRail: rec('rail'), armAutoMinimize: rec('arm'), disarmAutoMinimize: rec('disarm'),
+    railMin: rec('railMin'), pencilOn: () => over.pencilOn !== false,
+  };
+  const host = { clientWidth: 400, clientHeight: 200, kids: [], classList: { add(c) { host.cls = c; } }, appendChild(k) { host.kids.push(k); } };
+  return { ctx, env, T, INK, hosts, calls, host, made, seen: () => seen,
+    attach: (key = 'q1:q') => ctx.window.Ink.attach(host, key, env),
+    ev: (type, o) => { const cv = host.kids.find(k => k.className === 'ink-canvas'); const e = Object.assign({ pointerId: 1, clientX: 100, clientY: 50, pressure: 0.5, buttons: 1, preventDefault() {} }, o);
+      (cv.listeners[type] || []).forEach(f => f(e)); } };
+}
+const n = w => (w.INK['q1:q'] || []).length;
+const dot = (x, y) => ({ t: 'pen', c: '#000', sz: 'M', p: [[x, y, 0.5, 0]] });
+
+head('a canvas only when there is something to show or a hand to draw with');
+{
+  const w = world(); w.attach();
+  ok('a host with no ink and the pen off is marked, kept, and has no canvas', w.host.__ink === 'q1:q' && w.host.cls === 'ink-host' && w.hosts.has(w.host) && w.made.length === 0);
+  const twice = world({ ink: { 'q1:q': [dot(0.5, 0.5)] } }); twice.attach(); twice.attach('q2:q');
+  ok('and asked again, it is not bound twice', twice.made.length === 1 && twice.host.__ink === 'q1:q');
+  w.host.__make();
+  ok('when the pen is picked up, the canvas is made: the host\'s size at the screen\'s density', w.made.length === 1 && w.made[0].width === 800 && w.made[0].height === 400 && w.made[0].className === 'ink-canvas');
+  const s = world({ ink: { 'q1:q': [dot(0.5, 0.5)] } }); s.attach();
+  ok('a host with saved strokes has its canvas at once', s.made.length === 1);
+  const a = world({ T: { active: true } }); a.attach();
+  ok('and so has one with the pen in hand', a.made.length === 1);
+  const d = world({ dpr: 5, T: { active: true } }); d.attach();
+  ok('the density is held to three at most', d.made[0].width === 1200);
+  const before = s.made[0].sized; s.host.__fit();
+  ok('fitted again at the same size, the canvas is not resized, and so not cleared', s.made[0].sized === before);
+  s.host.clientWidth = 500; s.host.__fit();
+  ok('and resized when the host is', s.made[0].width === 1000 && s.made[0].sized > before);
+}
+
+head('a stroke');
+{
+  const w = world({ T: { active: true } }); w.attach('q1:q');
+  w.ev('pointerdown', { pointerType: 'pen', clientX: 40, clientY: 20 });
+  w.ev('pointermove', { pointerType: 'pen', clientX: 80, clientY: 40 });
+  w.ev('pointerup', { pointerType: 'pen' });
+  const s = (w.INK['q1:q'] || [])[0];
+  ok('is kept simplified, with its tool, colour and size, in fractions of the host', s && s.simplified && s.t === 'pen' && s.c === '#123' && s.sz === 'M' && s.p.length === 2 && s.p[0][0] === 0.1 && s.p[0][1] === 0.1, JSON.stringify(s));
+  ok('and is saved, and the rail told', w.calls.includes('save') && w.calls.includes('rail'));
+  ok('pressure is the pen\'s, or half when it gives none', s.p[0][2] === 0.5 && (() => { const v = world({ T: { active: true } }); v.attach(); v.ev('pointerdown', { pointerType: 'pen', pressure: 0 }); v.ev('pointerup', {}); return v.INK['q1:q'][0].p[0][2] === 0.5; })()
+     && (() => { const v = world({ T: { active: true } }); v.attach(); v.ev('pointerdown', { pointerType: 'pen', pressure: 0.8 }); v.ev('pointerup', {}); return v.INK['q1:q'][0].p[0][2] === 0.8; })());
+  ok('and its tilt is read when it has one', (() => { const v = world({ T: { active: true } }); v.attach(); v.ev('pointerdown', { pointerType: 'pen', tiltX: 30 }); v.ev('pointerup', {}); return v.INK['q1:q'][0].p[0][3] === 0.5; })());
+  const off = world(); off.attach(); off.host.__make(); off.ev('pointerdown', { pointerType: 'pen' }); off.ev('pointerup', {});
+  ok('with the pen put down, nothing is drawn', !(off.INK['q1:q'] || []).length);
+}
+
+head('the palm');
+{
+  const w = world({ T: { active: true } }); w.attach();
+  w.ev('pointerdown', { pointerType: 'pen' }); w.ev('pointerup', {});
+  ok('the Pencil, first seen, is remembered and the rail told', w.seen() === 100000 && w.calls.filter(c => c === 'rail').length >= 2);
+  w.ctx.__now = 103000; w.ev('pointerdown', { pointerType: 'touch' }); w.ev('pointerup', {});
+  ok('a finger within four seconds of it is a palm, and draws nothing', n(w) === 1);
+  w.ctx.__now = 104500; w.ev('pointerdown', { pointerType: 'touch' }); w.ev('pointerup', {});
+  ok('after four seconds a finger draws', n(w) === 2);
+  const m = world({ T: { active: true }, penSeen: 100000 }); m.attach(); m.ev('pointerdown', { pointerType: 'mouse' }); m.ev('pointerup', {});
+  ok('a mouse always draws', n(m) === 1);
+}
+
+head('the eraser');
+{
+  const strokes = () => [dot(0.10, 0.10), dot(0.50, 0.50), dot(0.52, 0.50)];
+  const w = world({ T: { active: true, erase: true }, ink: { 'q1:q': strokes() } }); w.attach();
+  w.ev('pointerdown', { pointerType: 'mouse', clientX: 204, clientY: 100 });
+  ok('takes the one stroke under it, the last drawn first, and saves', n(w) === 2 && w.INK['q1:q'][1].p[0][0] === 0.5 && w.calls.includes('save'), JSON.stringify(w.INK['q1:q'].map(s => s.p[0][0])));
+  const far = world({ T: { active: true, erase: true }, ink: { 'q1:q': strokes() } }); far.attach();
+  far.ev('pointerdown', { pointerType: 'mouse', clientX: 300, clientY: 180 });
+  ok('and nothing where there is no stroke', n(far) === 3 && !far.calls.includes('save'));
+  /* The reach is 0.022 of the host's width, and three-fifths as far up and down counts the same: a point 0.03 of the height
+     away (0.018 weighed) is reached, one 0.03 of the width away is not. */
+  const y = world({ T: { active: true, erase: true }, ink: { 'q1:q': [dot(0.5, 0.5)] } }); y.attach(); y.ev('pointerdown', { pointerType: 'mouse', clientX: 200, clientY: 106 });
+  const x = world({ T: { active: true, erase: true }, ink: { 'q1:q': [dot(0.5, 0.5)] } }); x.attach(); x.ev('pointerdown', { pointerType: 'mouse', clientX: 212, clientY: 100 });
+  ok('its reach is squeezed up and down', n(y) === 0 && n(x) === 1);
+}
+
+head('the live canvas, and the rail');
+{
+  const p = world({ T: { active: true }, lib: {} }); p.attach(); p.ev('pointerdown', { pointerType: 'pen' });
+  ok('the pen\'s stroke, with the pen\'s library there, is written on a live canvas of its own', p.host.kids.some(k => k.className === 'ink-live'));
+  const h = world({ T: { active: true, tool: 'hl' }, lib: {} }); h.attach(); h.ev('pointerdown', { pointerType: 'pen' });
+  ok('the highlighter\'s never is', !h.host.kids.some(k => k.className === 'ink-live'));
+  const n = world({ T: { active: true } }); n.attach(); n.ev('pointerdown', { pointerType: 'pen' });
+  ok('nor is any stroke without the library', !n.host.kids.some(k => k.className === 'ink-live'));
+  const r = world({ T: { active: false, min: true, autoMin: true } }); r.attach(); r.host.__make(); r.ev('pointerdown', { pointerType: 'pen' });
+  ok('the Pencil touching a rail put away brings the tools back', r.T.active === true && r.calls.includes('railMin'));
+  const s = world({ T: { active: false, min: true, autoMin: true }, pencilOn: false }); s.attach(); s.host.__make(); s.ev('pointerdown', { pointerType: 'pen' });
+  ok('but not while Settings has the tools away', s.T.active === false);
+}
+
+head('the page keeps the name, and hands the module every part it asks for');
+{
+  const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
+  const line = 'function attachInk(host,key){ return Ink.attach(host,key,INK_ENV); }';
+  ok('attachInk is one line into the module, and the page keeps penSeen', app.split(line).length === 2 && /\nlet penSeen=0;/.test(app));
+  const slot = app.indexOf('@@SLOT[src:src/ui/ink.js]@@'), env = app.indexOf('const INK_ENV={');
+  ok('the module is slotted once, before the env and the name', app.split('@@SLOT[src:src/ui/ink.js]@@').length === 2 && slot >= 0 && slot < env && env < app.indexOf(line));
+  const asked = [...new Set([...MOD.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  const given = [...app.slice(env, app.indexOf(line)).matchAll(/[{,]\s*(\w+):/g)].map(m => m[1]);
+  const missing = asked.filter(k => !given.includes(k));
+  ok('every part the module asks of env, the page\'s env gives', asked.length >= 15 && missing.length === 0, missing.join(', ') || `${asked.length} parts`);
+}
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
