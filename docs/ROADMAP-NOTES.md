@@ -972,8 +972,23 @@ chosen letter, white on the raw accent, read 1.9:1 to 4.1:1 in nine theme
 states and now fills with the accent's ink. Then a figure question, Apex
 (before a key, and with a conversation) and Settings, on both devices: a
 reader's own Apex message was white on the raw accent (1.9:1 on the light
-accents) and now takes the same ink. Still not read: other screens, other
-phone sizes, pages scrolled past their top, and moving states.
+accents) and now takes the same ink.
+*Then, every screen on both devices (December 2026):* Results and the
+notes search, read nowhere before, are read, and the phone reads every
+screen (ten before). Three texts failed, in both engines, and are fixed:
+- the search bar in Auto on a dark device was the light glass, since only
+  `data-theme="dark"` had the dark one: its Home button read 2:1 on a phone;
+- the notes search's match kept every mark's teal wash in the dark themes,
+  which outranked its own transparent ground: 4.25:1;
+- a chapter's percent in the mock report sat partly under the Apex button on
+  a phone and was read against it (4.34:1). That is the trade D5 accepted,
+  so a box any shown fixed control overlaps is now counted as covered, as one
+  under its middle is, and a fixture check holds that rule.
+The wider sweep also found that Chromium gave Echo's closed guidance
+paragraph a box at one reading and none at the other; text inside a closed
+`<details>` is no longer read. Chromium's run went from 184 s to about 200 s.
+Still not read: a screen's other states (a note opened, a list filled),
+other phone sizes, pages scrolled past their top, and moving states.
 
 **D3 — Figure questions on iPad landscape.** A figure item shows the figure full
 width and pushes the stem below it. When there is width, default figure items to
