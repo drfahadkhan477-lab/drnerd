@@ -30,7 +30,10 @@
    the mitral E wave about a 4% fall on inspiration where the textbook gives 25% or more, and the wedge
    does not fall apart from the LV; the pulmonary veins refill from the PA within a fraction of a breath.
    VALIDATION holds constriction to its catheter signs alone, and nothing checks what rigidity does to
-   breathing until a model reproduces it (docs/ROADMAP.md, S8).
+   breathing until a model reproduces it (docs/ROADMAP.md, S8). A septum with its own mechanics was tried
+   in place of the share-of-pressure term below. It shifts toward the LV on inspiration and fills the two
+   ventricles reciprocally, but it shrinks the E wave's fall and gives no discordance, so it was not
+   adopted (the roadmap's S8 entry has the run).
 
    Units: mmHg, mL, seconds, mL/s.
 
