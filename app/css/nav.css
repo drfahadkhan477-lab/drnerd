@@ -121,6 +121,9 @@
 .ns-title{font-weight:600}
 .ns-snippet{color:var(--muted);font-size:.9em;line-height:1.45}
 .ns-hit mark,.ns-note mark{background:transparent;color:var(--teal-ink);font-weight:600}
+/* figures.css gives every mark a teal wash in the dark themes, and outranked the rule above: the match read 4.25:1 on it
+   (verify-contrast, December 2026, roadmap D2). The notes search keeps its ground. */
+html[data-theme="dark"] .ns-hit mark,html[data-theme="dark"] .ns-note mark{background:transparent}
 .ns-back{font:inherit;cursor:pointer;margin:14px 0 6px;padding:6px 12px;border-radius:999px;
   background:var(--card);color:var(--text);border:1px solid var(--border)}
 .ns-note-title{margin:4px 0 6px}
