@@ -531,6 +531,11 @@ dark, the tail one stroke. And the hero's heart (`src/ui/heroheart.js`, `HeroHea
 `verify-heroheart-pure`): built once at the bake's grid, then only moved and woken, under WebKit's sixteen contexts. They
 were `mountPearlCurrent()` and `mountHeroHeart3d()`, one line each now; the page keeps `pearlTrace`, `heroHeart3d` and
 `heroHeart3dCanvas`, which the browser suites read. `verify-heartbake-pure` reads the hero's grid in the module now.
+Then the library's importer (`src/app/refimporter.js`, `RefImporter.pick(env)` and `.absorb()`, held by
+`verify-refimporter-pure`): notes by section with their figures stored and linked, a zip read by path without its macOS
+shadows, and a summary that says what was not found, not read or not saved. It was `refImportText()` and
+`refAbsorbImages()`, one line each now, handed `REF_IMPORTER_ENV`; the page keeps `blobBytes()` and `blobText()`, the only
+places it reads a picked file (`verify-ipad-pure`).
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
