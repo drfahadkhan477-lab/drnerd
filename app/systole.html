@@ -2068,7 +2068,7 @@ var ECHO = { tab: 'reference', disease: null, fields: {} };
 @@SLOT[src:src/app/echoscreen.js]@@
 const ECHO_LOAD=EchoScreen.loader();
 const ECHO_ENV={echo:()=>ECHO,ui:()=>typeof EchoUI!=='undefined'?EchoUI:undefined,render:()=>render(),repaint:()=>echoRepaintResults(),
-  src:()=>window.ECHO_SRC,screen:()=>S.screen,show:()=>{ S.screen='echo'; render(); }};
+  src:()=>window.ECHO_SRC,screen:()=>S.screen,show:()=>{ S.screen='echo'; render(); },icon:(name,cls)=>icon(name,cls)};
 function buildEchoScreen(){ return EchoScreen.screenHtml(document,ECHO_LOAD,ECHO_ENV); }
 function goEcho(){ EchoScreen.go(ECHO_LOAD,ECHO_ENV); }
 function echoRepaintResults(){ EchoScreen.repaint(document,ECHO_ENV); }
@@ -5596,7 +5596,7 @@ const QUIZ_KEYS_ENV={state:()=>S,viewer:()=>figPs,mockKey:ev=>mockKey(ev),flag:(
 /* The results screen is src/app/results.js. This hands it the page's state, the bank's chapters and their
    accents, and the four helpers its markup uses; the handlers its buttons name stay here. */
 @@SLOT[src:src/app/results.js]@@
-function buildResults(){ return ResultsScreen.screenHtml(S,CHAPTERS,CH_COLORS,{chIcon,e,icon,semText}); }
+function buildResults(){ return ResultsScreen.screenHtml(S,CHAPTERS,CH_COLORS,{chIcon,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S)}); }
 
 function attachEvents(){
   document.querySelectorAll('[data-fig]').forEach(fc=>{

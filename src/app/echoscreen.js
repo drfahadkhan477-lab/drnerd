@@ -113,7 +113,7 @@ function loader(){ return { state: 'idle' }; }
 
 function screenHtml(doc, load, env){
   var ui = env.ui();
-  if(ui) return ui.screenHtml(env.echo());
+  if(ui) return ui.screenHtml(env.echo(), env.icon);
   if(load.state === 'idle' && env.src()){
     load.state = 'loading';
     var script = doc.createElement('script');

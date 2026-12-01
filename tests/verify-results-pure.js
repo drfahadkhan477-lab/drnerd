@@ -48,6 +48,7 @@ const KIT = Object.freeze({
   icon: (name, cls) => '[icon ' + name + (cls ? ' ' + cls : '') + ']',
   chIcon: ch => '[ch ' + ch + ']',
   semText: v => 'INK(' + v + ')',
+  sessionName: () => 'NAME',
 });
 const state = o => Object.assign({ quizTotal: 0, quizCorrect: 0, sessionTotal: 0, sessionCorrect: 0, chStats: {}, missed: new Set(), mode: 'all', chapter: null }, o);
 /* A module that throws says so in the markup, so the check that asked says FAIL and the run goes on. */
@@ -125,6 +126,16 @@ const BANK = Object.freeze(['Beta', 'Alpha', 'Zeta', 'Gamma', 'Delta', 'Epsilon'
 const RECORD = () => ({ Alpha: { correct: 7, total: 10 }, Beta: { correct: 1, total: 2 }, Zeta: { correct: 69, total: 100 }, Gamma: { correct: 49, total: 100 },
                         Delta: { correct: 0, total: 0 }, Ghost: { correct: 1, total: 1 } });
 const COLORS = Object.freeze({ Alpha: '#111111' });
+
+head('the heading, as every inner screen opens (roadmap D1)');
+{
+  const html = draw(state({ quizTotal: 4, quizCorrect: 3 }));
+  ok('it opens with the shared page heading: the Results eyebrow, the session\'s name as the serif title, and one line',
+     html.indexOf('<div class="results-wrap anim-fade">\n    <header class="page-head"><span class="page-eyebrow">[icon check-circle icon-sm] Results</span><h1 class="page-title">E(NAME)</h1>') === 0
+     && html.includes('<p class="page-sub">What you scored, chapter by chapter, and what to do next.</p></header>'), html.slice(0, 200));
+  ok('the name is the one handed in, through e(), and the heading comes before the score', html.indexOf('E(NAME)') > 0 && html.indexOf('E(NAME)') < html.indexOf('score-hero'));
+  ok('one h1', (html.match(/<h1\b/g) || []).length === 1);
+}
 
 head('a row for every chapter answered, in the bank\'s order');
 {
@@ -221,8 +232,8 @@ head('the page hands over its own state and helpers');
   const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
   const page = blankComments(raw);
   const count = text => page.split(text).length - 1;
-  const LINE = 'function buildResults(){ return ResultsScreen.screenHtml(S,CHAPTERS,CH_COLORS,{chIcon,e,icon,semText}); }';
-  ok('buildResults() is one line: the state, the chapters, their accents and the four helpers', count(LINE) === 1 && count('function buildResults(') === 1, `${count(LINE)} such line(s), ${count('function buildResults(')} declaration(s)`);
+  const LINE = 'function buildResults(){ return ResultsScreen.screenHtml(S,CHAPTERS,CH_COLORS,{chIcon,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S)}); }';
+  ok('buildResults() is one line: the state, the chapters, their accents, the four helpers and the quiz\'s name for the session', count(LINE) === 1 && count('function buildResults(') === 1, `${count(LINE)} such line(s), ${count('function buildResults(')} declaration(s)`);
   const slot = page.indexOf('@@SLOT[src:src/app/results.js]@@');
   ok('the module is written into the page once, above that line', slot >= 0 && count('@@SLOT[src:src/app/results.js]@@') === 1 && page.indexOf(LINE) > slot, slot < 0 ? 'no slot' : 'slot at ' + slot);
   ok('and the screen\'s own words are no longer in the page', count('Cumulative Chapter Performance') === 0 && count('Back to Chapters') === 0 && count('Retry Missed') === 0,
@@ -265,10 +276,13 @@ head('the page hands over its own state and helpers');
      nothing else: what the reader is shown, less the page. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const code = [whole('function icon(name, cls){', '\n}'), whole('const CH_ICONS={', '\n'), whole('function chIcon(ch,cls){', '\n'), whole('const ESC={', '\n'), whole('const e=s=>', '\n'),
-                whole('function semText(v){', '\n'), whole('const CH_COLORS={', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'results.js'), 'utf8'), LINE].join('\n');
+                whole('function semText(v){', '\n'), whole('const CH_COLORS={', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'quiz.js'), 'utf8'),
+                fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'results.js'), 'utf8'), LINE].join('\n');
   const ctx = { S: state({ quizTotal: 10, quizCorrect: 9, chStats: { 'A <b> & "c"': { correct: 9, total: 10 }, Arrhythmias: { correct: 1, total: 4 } } }), CHAPTERS: ['A <b> & "c"', 'Arrhythmias'] };
   ctx.window = ctx; vm.createContext(ctx);
   let shown; try { vm.runInContext(code, ctx); shown = String(vm.runInContext('buildResults()', ctx)); } catch (err) { shown = 'THREW ' + err.message; }
+  ok('the page\'s line names the session through the real QuizScreen.sessionName(): a quiz of all chapters is "All chapters"',
+     shown.includes('<h1 class="page-title">All chapters</h1>'), (shown.match(/<h1[^>]*>[^<]*<\/h1>/) || [shown.slice(0, 80)])[0]);
   const rows = rowsOf(shown);
   ok('the page\'s own line draws the screen with the page\'s own helpers', !shown.startsWith('THREW') && rows.length === 2 && scoreOf(shown)[1] === '90', shown.slice(0, 90));
   ok('a chapter\'s name is escaped by the page\'s e()', (rows[0] || {}).name === 'A &lt;b&gt; &amp; &quot;c&quot;' && !shown.includes('<b>'), (rows[0] || {}).name);
