@@ -105,8 +105,30 @@ async function settled(page, pred, opts = {}) {
       throw new Error(`waiting for ${what} failed before it could settle: ${String(e && e.message || e).split('\n')[0]}`);
     }
     throw new Error(`render never settled: waited ${timeout}ms for ${what}, and it never became true. ` +
-                    `The screen it was reading is most likely the previous one.`);
+                    (await appNow(page) || 'The screen it was reading is most likely the previous one.'));
   }
+}
+
+/* What the app says of itself when a wait has run out: the screen in S.screen, whether a voice session is live, and the
+   toast if one has words, with whether it is still shown. verify-voicescreen once waited 15 s in WebKit CI for the quiz
+   after a tap on Start a voice session and could say only that it never came; this says where the app was instead.
+   Empty when there is no app on the page, or the page cannot answer within two seconds (a crashed or closed page must
+   not turn the real message into a second timeout). Never throws. */
+async function appNow(page) {
+  try {
+    const got = await Promise.race([
+      page.evaluate(() => {
+        if (typeof S === 'undefined' || !S) return null;
+        const t = document.getElementById('toast');
+        return { screen: S.screen, voice: typeof _voice === 'undefined' ? null : _voice !== null,
+          toast: t && t.textContent ? { text: t.textContent.slice(0, 120), shown: getComputedStyle(t).opacity !== '0' } : null };
+      }),
+      new Promise(r => setTimeout(() => r(null), 2000)),
+    ]);
+    if (!got) return '';
+    return `The app's S.screen is '${got.screen}'` + (got.voice === null ? '' : got.voice ? '; a voice session is live' : '; no voice session is live')
+      + (got.toast ? `; its toast ${got.toast.shown ? 'shows' : 'last said, now faded'}: "${got.toast.text}"` : '; no toast') + '.';
+  } catch (_) { return ''; }
 }
 
 /* Screen change plus commit, which is the shape almost every caller wants:

@@ -252,6 +252,9 @@ const TOOLS = () => {
       await theme(id, scheme);
       for (const [where, go, then, probes] of screens) {
         await page.evaluate(() => { if (document.getElementById('shell').classList.contains('ai-open')) toggleAI(); });
+        /* Named in the death note: WebKit in CI crashed the page in this section once (30 November 2026), and the note
+           could say only the section. Now it says which screen in which theme was being opened. */
+        section = `real accent and chapter text: opening ${where} in ${label}`;
         await at(go, then);
         for (const r of await read(probes)) { const k = where + ': ' + r.name; if (!per[k]) { per[k] = []; names.push(k); } per[k].push([label, r]); }
       }

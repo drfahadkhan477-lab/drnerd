@@ -268,8 +268,16 @@ head('no wait passes its options where the argument goes');
   ok('it throws rather than hanging to the harness timeout', msg !== '');
   ok('and names the condition, not just a millisecond count',
      /a control that is not in this fixture/.test(msg), msg.slice(0, 90));
-  ok('and says which screen it was probably reading',
-     /previous one/.test(msg));
+  ok('and says which screen the app is on, from the app itself', /The app's S\.screen is 'quiz'/.test(msg), msg.slice(-120));
+  {
+    /* With no app on the page there is nothing to ask: it says which screen it was probably reading. */
+    const bare = watch(await (await browser.newContext()).newPage(), events, 'blank/no app');
+    await bare.setContent('<!doctype html><html><body><p>x</p></body></html>');
+    let none = '';
+    try { await R.settled(bare, () => !!document.querySelector('.never-exists'), { label: 'a control on a page with no app', timeout: 500 }); } catch (e) { none = e.message; }
+    ok('and, on a page with no app, says which screen it was probably reading', /previous one/.test(none) && !/S\.screen/.test(none), none.slice(-120));
+    await bare.close();
+  }
 
   head('waitForFunction does not await a Promise; resolved() does');
   {
