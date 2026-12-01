@@ -1085,24 +1085,9 @@ function splitSections(body){ return RefImport.sections(body); }
 function parseImportText(raw,filename){ return RefImport.parse(raw,filename); }
 function refResolveAsset(ref, byPath, byName){ return RefImport.resolveAsset(ref,byPath,byName); }
 
-/* Rewrite every image link in one note body to a refimg:// key, storing the
-   bytes as it goes. Anything already refimg://, or an http(s) URL, is left
-   exactly as it is. */
-function refAbsorbImages(body, byPath, byName, report){
-  return String(body||'').replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,(m,cap,ref)=>{
-    if(/^refimg:\/\//.test(ref)) return m;
-    if(/^(https?:|data:)/i.test(ref)) return m;
-    const file=refResolveAsset(ref,byPath,byName);
-    if(!file||typeof RefAssets==='undefined'||!RefAssets.isImageName(file.name)){
-      report.missing.push(ref);
-      return m;                                  // leave it visible rather than vanish
-    }
-    const key=RefAssets.add(file.bytes,file.name);
-    if(!key){ report.missing.push(ref); return m; }
-    report.linked++;
-    return `![${cap}](refimg://${key})`;
-  });
-}
+/* Importing files into the library, and a note's image links to stored figures: src/app/refimporter.js. */
+@@SLOT[src:src/app/refimporter.js]@@
+function refAbsorbImages(body, byPath, byName, report){ return RefImporter.absorb(body,byPath,byName,report,REF_IMPORTER_ENV); }
 
 /* A file the picker hands over, read. Blob.arrayBuffer() and Blob.text() came in Safari 14, and the floor is iPadOS 13.4, where calling them is a
    TypeError and the import says "could not be read" for every file. FileReader is on every Safari. A Response has both methods from Safari 10, so
@@ -1115,72 +1100,10 @@ function blobText(f){
   if(typeof f.text==='function') return f.text();
   return new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=()=>no(r.error||new Error('unreadable')); r.readAsText(f); });
 }
-function refImportText(){
-  const inp=document.createElement('input');
-  inp.type='file'; inp.multiple=true;
-  inp.accept='.md,.txt,.json,.zip,.jpg,.jpeg,.png,.webp,.gif,'
-            +'text/plain,text/markdown,application/json,application/zip,image/*';
-  inp.onchange=async()=>{
-    const picked=[...(inp.files||[])]; if(!picked.length)return;
-    toast('Reading…');
-    const texts=[];                              // {name, raw}
-    const byPath=Object.create(null);            // path -> {name, bytes}
-    const byName=Object.create(null);            // basename -> [{name, bytes}]
-    const report={linked:0, missing:[], skipped:0};
-
-    const offer=(pathName, bytes)=>{
-      const rec={name:pathName.split('/').pop(), bytes};
-      byPath[pathName.replace(/^\.\//,'').replace(/^\//,'')]=rec;
-      (byName[rec.name]||(byName[rec.name]=[])).push(rec);
-    };
-
-    let failed=0;
-    for(const f of picked){
-      try{
-        if(/\.zip$/i.test(f.name)){
-          const {files,skipped}=await ZipRead.read(await blobBytes(f));
-          report.skipped+=skipped.length;
-          for(const z of files){
-            /* Zips from macOS carry a __MACOSX shadow of every file. */
-            if(/(^|\/)__MACOSX\//.test(z.name)||/(^|\/)\._/.test(z.name)) continue;
-            if(/\.(md|txt|json)$/i.test(z.name)) texts.push({name:z.name, raw:new TextDecoder().decode(z.bytes)});
-            else offer(z.name, z.bytes);
-          }
-        } else if(/\.(md|txt|json)$/i.test(f.name)){
-          texts.push({name:f.name, raw:await blobText(f)});
-        } else {
-          /* A file picker gives no directory, so its own name is its path. */
-          offer(f.webkitRelativePath||f.name, new Uint8Array(await blobBytes(f)));
-        }
-      }catch(_){ failed++; }
-    }
-
-    let notes=0;
-    for(const t of texts){
-      try{
-        for(const n of parseImportText(t.raw, t.name)){
-          refAdd(n.title, refAbsorbImages(n.body, byPath, byName, report), n.tags, n.source);
-          notes++;
-        }
-      }catch(_){ failed++; }
-    }
-
-    /* The figures are written to IndexedDB in the background; "linked" must mean
-       stored, or a reload straight after the import loses them. */
-    const stored=(report.linked&&typeof RefAssets!=='undefined'&&RefAssets.flush)?await RefAssets.flush():true;
-    render();
-    /* The old importer said "Added 14 notes" and nothing about the figures it
-       had just discarded, which is exactly why nobody noticed for weeks. */
-    const bits=[`Added ${notes} note${notes===1?'':'s'}`];
-    if(report.linked) bits.push(`${report.linked} figure${report.linked===1?'':'s'} linked`);
-    if(!stored) bits.push('figures could not be saved on this device and will not survive a reload');
-    if(report.missing.length) bits.push(`${report.missing.length} image${report.missing.length===1?'':'s'} not found (${report.missing.slice(0,2).join(', ')}${report.missing.length>2?'…':''})`);
-    if(report.skipped) bits.push(`${report.skipped} zip entr${report.skipped===1?'y':'ies'} unreadable`);
-    if(failed) bits.push(`${failed} file${failed===1?'':'s'} could not be read`);
-    toast(bits.join(' · '));
-  };
-  inp.click();
-}
+const REF_IMPORTER_ENV={toast:m=>toast(m),render:()=>render(),refAdd:(t,b,g,s)=>refAdd(t,b,g,s),
+  parseImportText:(r,n)=>parseImportText(r,n),refResolveAsset:(r,p,n)=>refResolveAsset(r,p,n),blobBytes:f=>blobBytes(f),blobText:f=>blobText(f),
+  ZipRead:()=>typeof ZipRead==='undefined'?undefined:ZipRead,RefAssets:()=>typeof RefAssets==='undefined'?undefined:RefAssets};
+function refImportText(){ return RefImporter.pick(REF_IMPORTER_ENV); }
 
 /* ═══════════ FSRS-5 — see src/core/fsrs.js ═══════════ */
 @@SLOT[src:src/core/fsrs.js]@@
