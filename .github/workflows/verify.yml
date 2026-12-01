@@ -215,6 +215,8 @@ jobs:
         run: node tests/verify-pearlcurrent-pure.js
       - name: the 3D heart on Home - built once at the bake's grid, then moved and woken, the photograph without WebGL2, a lost context rebuilt (27 checks)
         run: node tests/verify-heroheart-pure.js
+      - name: importing into the library - notes by section, figures stored and linked by path, a zip without its macOS shadows, a summary that says what was lost (28 checks)
+        run: node tests/verify-refimporter-pure.js
       - name: an expired sign-in's HTML page is told from data, the sign-in probe from the manifest it asked for, and a figure from anything that is not an ok image (12 checks)
         run: node tests/verify-accessgate-pure.js
       - name: a progress record the app wrote is restored as it was, one it never wrote is refused whole before anything is taken, and an export leaves out what a restore would refuse (22 checks)
