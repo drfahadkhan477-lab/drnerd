@@ -594,9 +594,16 @@ for (const g of gitlinks) {
     hits.push({ file: g.file, commit: g.commit, rule: 'PATH', why: `a submodule under ${p.split('/')[0]}/ links licensed content from this public repository` });
 }
 
+/* THE VERDICT IS AN EXIT CODE, AND NODE IS LEFT TO EXIT. process.exit() here hung Node 24 about one run in twenty when the
+   guard was started by another process (verify-release, through scripts/release-check.js): the scan has V8 compiling
+   in the background, and process.exit joins the platform's threads while a compile on one of them waits for a
+   collection only the main thread can run. Neither moves, and CI's logic job stopped the suite at its twenty-minute
+   limit, twice. Returning from the module lets the isolate stop its compilers first. cannot() still exits at once: it
+   is called from inside the work, which must not go on. */
 if (!hits.length) {
   if (!argv.includes('--quiet')) console.log(`leak-guard: ${files.length} file(s) checked, nothing licensed` + (commits ? ` (in ${commits.length} commit(s))` : ''));
-  process.exit(0);
+  process.exitCode = 0;
+  return;
 }
 console.error(`\nleak-guard: refusing ${hits.length} file(s)\n`);
 for (const h of hits) console.error(`  ${h.rule.padEnd(8)} ${h.file}${h.commit ? `  (in ${h.commit})` : ''}\n           ${h.why}`);
@@ -611,4 +618,4 @@ If one of these is genuinely safe, add its exact path to ALLOW in
 scripts/leak-guard.js with a comment saying why — deliberately one line of
 typing per path, so it cannot become a habit.
 `);
-process.exit(1);
+process.exitCode = 1;
