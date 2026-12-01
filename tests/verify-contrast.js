@@ -14,16 +14,18 @@
  * large text (24px, or 18.66px bold).
  *
  * WHAT IT READS: every screen in SCREENS, at 1180x820 and at 390x844 with touch (PHONE is all of them, since
- * December 2026). Motion is reduced so an animated glow is read where it rests.
+ * December 2026), and the ones in SMALL at 360x740. SCREENS holds every screen the app has, some in their other states
+ * (search with results, a note opened) and the long ones scrolled to their end. Motion is reduced so an animated glow
+ * is read where it rests.
  * WHAT IT LEAVES OUT: text a reader is not given (hidden, screen-reader-only, aria-hidden, on a disabled control), a text
  * with no letter or digit in it (a separator dot), text behind an open modal dialog or inside [inert] (inactive), and
  * text a reader cannot see where it is: cut away by a box that clips overflow, under a frosted bar or a sheet
  * with a solid ground, or under any element whose pixels did not change when the text was taken away. A text under a
  * transparent element is read. How many were set aside, and why, is printed.
  * Text drawn inside a canvas is not a text node and is not read; a canvas under a text is read, as the pixels it painted.
- * Every screen the app has (each S.screen) is read, in the one state named for it; its other states (a note opened, a
- * list filled), other phone sizes, a page scrolled anywhere but its top (the mock exam's chosen answer aside), and moving
- * states are not read.
+ * Not read: a screen's states other than those named in SCREENS, sizes other than these three, a page scrolled
+ * anywhere but its top or its end, and text while it moves. Moving text is left out on purpose (roadmap D2): a
+ * frame of an entrance or a transition is not where a reader reads, and motion is reduced here so each is read at rest.
  *
  * It prints where, the colours and the ratio, never the text: on the owner's build a question's text is licensed.
  */
@@ -94,10 +96,24 @@ const SCREENS = [
     () => { if (document.getElementById('shell').classList.contains('ai-open')) toggleAI(); cur().key = window.__keyWas; }],
   ['Settings', () => { goHome(); homeGo(0, false); openSettings(); }, () => !!document.getElementById('generalSettings'), () => { closeSettings(); }],
   ['the mock exam\'s report', () => { if (!S.mock) startMock(); mockStopTicker(); if (S.mock.sel[S.mock.i] !== 0) mockPick(0); mockSubmit(false); }],
+  /* Roadmap D2, the last of it (December 2026): screens in their other states, and the long ones scrolled to their end,
+     where the column's last text meets the Apex button's space and the page's ground. */
+  ['Search, with results', () => { openSearch(); searchGo('heart'); }, () => S.screen === 'search' && !!document.querySelector('.hits .hit')],
+  ['a note opened', () => { refViewing = (REF[0] || {}).id || null; goRefs(); }, () => S.screen === 'refs' && !!refViewing, () => { refViewing = null; }],
+  ['a note opened from the notes search', () => { goNoteSearch(); NOTESEARCH.open = (nsShelf()[0] || {}).id; render(); },
+    () => !!document.querySelector('[data-ns-back]'), () => { NOTESEARCH.open = null; }],
+  ...[['Progress', () => { goStats(); }], ['the notes', () => { goRefs(); }], ['Chapters', () => { goStudy(); }], ['Sessions', () => { goSessions(); }],
+    ['Search, with results', () => { openSearch(); searchGo('heart'); }]].map(([w, go]) => [w + ', scrolled to its end', go,
+    () => { const h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight); window.scrollTo(0, h);
+      const a = document.getElementById('app'); if (a) a.scrollTop = a.scrollHeight; return true; },
+    () => { window.scrollTo(0, 0); const a = document.getElementById('app'); if (a) a.scrollTop = 0; }]),
 ];
 /* A phone draws the same colours in another arrangement: a text can land on another part of a glow or a gradient. */
 /* Roadmap D2: every screen, since December 2026; it read ten before. */
 const PHONE = SCREENS.map(([w]) => w);
+/* And a smaller phone (360x740), on the screens whose text runs closest to its edges and the floating controls. */
+const SMALL = ['Home', 'a question answered wrong', 'the mock exam, an answer chosen', 'Settings', 'Apex, with a conversation', 'Search, with results',
+  'Progress, scrolled to its end'];
 
 /* In the page: every visible text box, its colour and the opacity it is painted at. Never its text. */
 const COLLECT = () => {
@@ -298,10 +314,22 @@ const READ = async ({ png, shown, boxes }) => {
   report(onPhone, narrow, ', on a phone');
   await phone.ctx.close();
 
+  head('and on a smaller phone (360x740, touch)');
+  const onSmall = SCREENS.filter(([w]) => SMALL.includes(w));
+  const small = await open({ width: 360, height: 740 }, '360px', true);
+  const tiny = await sweep(small, onSmall);
+  report(onSmall, tiny, ', on a small phone');
+  /* Its preconditions are the phone's, said at 360px. */
+  for (const k of ['missing', 'thin', 'restless', 'moved']) narrow[k].push(...tiny[k].map(m => m + ' at 360px'));
+  narrow.hiddenWorked = narrow.hiddenWorked && tiny.hiddenWorked;
+  await small.ctx.close();
+
   head('it measured something');
   ok('every screen was photographed in every theme state, on both devices (precondition)',
     wide.photographed === STATES.length * SCREENS.length && narrow.photographed === STATES.length * PHONE.length && onPhone.length === PHONE.length,
     `${wide.photographed} of ${STATES.length * SCREENS.length}, and ${narrow.photographed} of ${STATES.length * PHONE.length} on a phone`);
+  ok('and every one of the smaller phone\'s screens in every theme state (precondition)', tiny.photographed === STATES.length * SMALL.length && onSmall.length === SMALL.length,
+    `${tiny.photographed} of ${STATES.length * SMALL.length} at 360px`);
   ok('what a screen is for was on screen when it was photographed, in every state on both devices (precondition)',
     !wide.missing.length && !narrow.missing.length, [...wide.missing, ...narrow.missing.map(m => m + ' on a phone')].slice(0, 4).join('; '));
   ok('every screen gave it text to read (at least five boxes) in each state on its own, on both devices', !wide.thin.length && !narrow.thin.length,
