@@ -734,6 +734,21 @@ head('the hook is wired the way the README says');
      `range ${/--range HEAD\^1/.test(logicJob)}, fetch-depth 0 ${/fetch-depth:\s*0\b/.test(logicJob)}`);
 }
 
+head('it ends by letting Node exit, not by process.exit');
+{
+  /* process.exit() at the guard's verdict deadlocked Node 24 about one run in twenty when another process started it
+     (scripts/leak-guard.js says how). The pass and the refusal set the exit code and return; only cannot() exits at once.
+     Read through tests/_source.js, since the comment above the verdict names the call it no longer makes. */
+  const { blankComments } = require('./_source.js');
+  const src = blankComments(fs.readFileSync(GUARD, 'utf8'));
+  const exits = [...src.matchAll(/process\.exit\s*\(/g)].map(m => m.index);
+  const cannotAt = src.indexOf('function cannot(');
+  const cannotEnd = src.indexOf('\n}', cannotAt);
+  ok('the only process.exit() is cannot()\'s, and the verdicts set process.exitCode',
+     exits.length === 1 && exits[0] > cannotAt && exits[0] < cannotEnd && /process\.exitCode = 0;/.test(src) && /process\.exitCode = 1;/.test(src),
+     `${exits.length} process.exit() call(s)`);
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

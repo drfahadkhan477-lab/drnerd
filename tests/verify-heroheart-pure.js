@@ -1,0 +1,162 @@
+#!/usr/bin/env node
+/**
+ * The 3D heart on Home, src/ui/heroheart.js, over a slot, a document and a Heart3D written here (roadmap E1).
+ *
+ *   node tests/verify-heroheart-pure.js
+ *
+ * WebKit caps a page at sixteen WebGL contexts, so the heart is built once and then only moved: with no slot on the
+ * screen its loop stops and the heart is kept; with the heart built, a mount moves its canvas into the slot and wakes it
+ * in the theme, rhythm and mode of the moment, and builds nothing; the first mount builds it on a canvas of its own,
+ * #heroHeart3d, at the grid the bake uses, dark as the page is dark, and loads the scan; no WebGL2 falls back to the
+ * photograph; a lost context drops the canvas so the next mount builds again, and a restored one remounts only on Home.
+ * And the page keeps mountHeroHeart3d as one line, beside an env with every part the module asks for.
+ * tests/verify-heroart.js and tests/verify-heartreuse.js draw the real heart in a browser.
+ */
+'use strict';
+process.on('uncaughtException', e => { console.log('  FAIL  the suite threw  → ' + e.stack); process.exit(1); });
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+let passed = 0, failed = 0;
+const ok = (label, cond, detail = '') => {
+  cond ? passed++ : failed++;
+  console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
+};
+const head = t => console.log('\n── ' + t + ' ──');
+
+const ROOT = path.join(__dirname, '..');
+const MOD = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'heroheart.js'), 'utf8');
+
+function el(id) {
+  const e = { id, kids: [], parentNode: null, style: {}, disabled: undefined, cls: new Set(), appended: 0,
+    classList: { add: c => e.cls.add(c), remove: c => e.cls.delete(c), contains: c => e.cls.has(c) },
+    appendChild(k) { if (k.parentNode) k.parentNode.kids = k.parentNode.kids.filter(x => x !== k); k.parentNode = e; e.kids.push(k); e.appended++; return k; },
+    remove() { if (e.parentNode) { e.parentNode.kids = e.parentNode.kids.filter(x => x !== e); e.parentNode = null; } e.removed = true; } };
+  return e;
+}
+/* A page: which elements are on screen, the theme, the page's state, and a Heart3D that records what it is asked. */
+function world(over = {}) {
+  const byId = {}, calls = [], made = [], threw = [];
+  const on = id => { byId[id] = el(id); return byId[id]; };
+  if (over.slot !== false) on('heroHeart3dSlot');
+  on('heroHeart'); on('heroMechanics');
+  let theme = over.theme;                    // the data-theme attribute, or undefined
+  const ctx = {
+    document: {
+      getElementById: id => byId[id] || null,
+      createElement: () => { const c = el(''); made.push(c); return c; },
+      documentElement: { getAttribute: () => theme === undefined ? null : theme, hasAttribute: () => theme !== undefined },
+    },
+    window: { matchMedia: q => ({ matches: q.includes('dark') && !!over.prefersDark }) },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(MOD, ctx);
+  const S = { screen: over.screen || 'home' };
+  let heart = over.heart || null, canvas = over.canvas || null;
+  const Heart3D = over.noHeart3D ? undefined : {
+    create(cv, opts) {
+      calls.push(['create', cv, opts]);
+      if (over.noGL) return null;
+      const h = { opts, log: [] };
+      ['stop', 'start', 'setDark', 'setRhythm', 'setMode'].forEach(k => { h[k] = (...a) => h.log.push([k, ...a]); });
+      return h;
+    },
+  };
+  const rec = k => (...a) => calls.push([k, ...a]);
+  const env = {
+    Heart3D: () => Heart3D, S: () => S,
+    heart: () => heart, setHeart: v => { heart = v; }, canvas: () => canvas, setCanvas: v => { canvas = v; },
+    heroCurrentKind: () => over.kind === undefined ? 'afib' : over.kind, heroCutaway: () => !!over.cutaway,
+    applyHeroLesion: rec('lesion'), paintHeroScanCredit: rec('credit'), syncHomeMotion: rec('motion'), heroLoadScan: rec('scan'),
+    remount: rec('remount'),
+  };
+  return { byId, calls, made, S, env, heart: () => heart, canvas: () => canvas, mount: () => { try { ctx.window.HeroHeart.mount(env); } catch (e) { threw.push(e); } }, threw,
+    did: k => calls.filter(c => c[0] === k), setTheme: v => { theme = v; } };
+}
+const built = h => { const w = world(); w.mount(); return w; };
+
+head('no slot on the screen');
+{
+  const h = { log: [], stop() { this.log.push(['stop']); } };
+  const w = world({ slot: false, heart: h }); w.mount();
+  ok('the heart\'s loop stops, and the heart is kept, not built again', h.log.length === 1 && h.log[0][0] === 'stop' && w.heart() === h && w.did('create').length === 0);
+  const n = world({ slot: false }); n.mount();
+  ok('and with no heart yet, nothing is built, and nothing throws', n.did('create').length === 0 && n.made.length === 0 && !n.threw.length);
+}
+
+head('the first mount');
+{
+  const w = built();
+  const [, cv, o] = w.did('create')[0] || [];
+  ok('builds the heart once, on a canvas of its own in the slot, named #heroHeart3d', w.did('create').length === 1 && cv && cv.id === 'heroHeart3d' && cv.parentNode === w.byId.heroHeart3dSlot);
+  ok('at the grid the bake uses, in the mechanistic style, turning', JSON.stringify(o.resolution) === '[58,76,48]' && o.style === 'mechanistic' && o.autoRotate === true && o.distance === 26);
+  ok('in the rhythm of the moment, or sinus', o.rhythm === 'afib' && (() => { const s = world({ kind: null }); s.mount(); return s.did('create')[0][2].rhythm === 'sinus'; })());
+  ok('cut away when the hero is', o.mode === 'whole' && (() => { const c = world({ cutaway: true }); c.mount(); return c.did('create')[0][2].mode === 'cutaway'; })());
+  ok('and kept: the page holds the heart and its canvas', w.heart() && w.heart().opts === o && w.canvas() === cv);
+  ok('the canvas never takes a touch, and the hero says the heart is drawn', cv.style.pointerEvents === 'none' && w.byId.heroHeart.cls.has('heart-3d-active') && w.byId.heroMechanics.disabled === false);
+  ok('the lesion is applied, the motion synced, and the scan loaded onto this heart', w.did('lesion').length === 1 && w.did('motion').length === 1 && w.did('scan').length === 1 && w.did('scan')[0][1] === w.heart());
+}
+
+head('dark as the page is dark');
+{
+  const dark = o => { const w = world(o); w.mount(); return w.did('create')[0][2].dark; };
+  ok('a dark theme set is dark', dark({ theme: 'dark' }) === true);
+  ok('no theme set follows the system', dark({ prefersDark: true }) === true && dark({}) === false);
+  ok('a light theme set is light, whatever the system prefers', dark({ theme: 'light', prefersDark: true }) === false);
+}
+
+head('every mount after the first');
+{
+  const w = built(), h = w.heart(), cv = w.canvas();
+  w.byId.heroHeart3dSlot = el('heroHeart3dSlot');            // render() drew Home again: a new slot
+  w.byId.heroHeart.cls.clear();
+  w.setTheme('dark');
+  w.mount();
+  ok('builds nothing', w.did('create').length === 1 && w.made.length === 1 && w.heart() === h);
+  ok('moves the heart\'s canvas into the new slot', cv.parentNode === w.byId.heroHeart3dSlot);
+  const names = h.log.map(c => c[0]);
+  ok('and wakes it in the theme, rhythm and mode of the moment', JSON.stringify(h.log.filter(c => c[0] !== 'start')) === JSON.stringify([['setDark', true], ['setRhythm', 'afib'], ['setMode', 'whole']]) && names[names.length - 1] === 'start', JSON.stringify(h.log));
+  ok('the hero says the heart is drawn, its credit painted, lesion and motion again', w.byId.heroHeart.cls.has('heart-3d-active') && w.did('credit').length === 1 && w.did('lesion').length === 2 && w.did('motion').length === 2);
+  const slot = w.byId.heroHeart3dSlot, before = slot.appended; w.mount();
+  ok('a canvas already in the slot is left where it is', slot.appended === before && cv.parentNode === slot);
+}
+
+head('without WebGL2, and without the module');
+{
+  const w = world({ noGL: true }); w.byId.heroHeart.cls.add('heart-3d-active'); w.mount();
+  ok('no WebGL2: the canvas is taken away, the photograph stays, the mechanics button is off', w.made[0].removed === true && !w.byId.heroHeart.cls.has('heart-3d-active') && w.byId.heroMechanics.disabled === true);
+  ok('and nothing is kept or loaded', w.heart() === null && w.canvas() === null && w.did('scan').length === 0);
+  const m = world({ noHeart3D: true }); m.byId.heroHeart.cls.add('heart-3d-active'); m.mount();
+  ok('no Heart3D: the photograph, and no canvas made', !m.byId.heroHeart.cls.has('heart-3d-active') && m.made.length === 0);
+}
+
+head('a lost context, and a restored one');
+{
+  const w = built(), cv = w.canvas(), o = w.did('create')[0][2];
+  o.onLost();
+  ok('lost: the canvas is dropped, and the page forgets the heart and the canvas', cv.removed === true && w.heart() === null && w.canvas() === null);
+  ok('the photograph comes back, the mechanics button is off, the credit repainted', !w.byId.heroHeart.cls.has('heart-3d-active') && w.byId.heroMechanics.disabled === true && w.did('credit').length === 1);
+  w.mount();
+  ok('so the next mount builds a heart again', w.did('create').length === 2);
+  o.onRestored();
+  w.S.screen = 'quiz'; o.onRestored();
+  ok('restored: it is mounted again, but only on Home', w.did('remount').length === 1);
+}
+
+head('the page keeps the name, and hands the module every part it asks for');
+{
+  const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
+  const line = 'function mountHeroHeart3d(){ return HeroHeart.mount(HERO_HEART_ENV); }';
+  ok('mountHeroHeart3d is one line into the module, and the page keeps the heart and its canvas',
+     app.split(line).length === 2 && /\nlet heroMon=null, heroHeart3d=null, heroHeart3dCanvas=null,/.test(app));
+  const slot = app.indexOf('@@SLOT[src:src/ui/heroheart.js]@@'), env = app.indexOf('const HERO_HEART_ENV={');
+  ok('the module is slotted once, before the env and the name', app.split('@@SLOT[src:src/ui/heroheart.js]@@').length === 2 && slot >= 0 && slot < env && env < app.indexOf(line));
+  const asked = [...new Set([...MOD.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  const given = [...app.slice(env, app.indexOf(line)).matchAll(/[{,]\s*(\w+):/g)].map(m => m[1]);
+  const missing = asked.filter(k => !given.includes(k));
+  ok('every part the module asks of env, the page\'s env gives', asked.length >= 13 && missing.length === 0, missing.join(', ') || `${asked.length} parts`);
+}
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
