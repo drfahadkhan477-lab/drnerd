@@ -545,6 +545,12 @@ it writes carries a key, typed or saved, raw or escaped; the saved connection te
 before anything is asked; the vendor's models asked for, kept and said; nothing done once Settings is closed. It was
 `bindSetup()`, one line now, handed `APEX_SETUP_ENV`. The move found one name the page had lent it by scope rather than
 through env (`{...AI[p]}`, in the connection test), which the pure suite, run without the page, refused.
+Then the Brain page, live (`src/ui/brainlive.js`, `BrainLive.mount(env)`, held by `verify-brainlive-pure`): never with
+reduced motion, about thirty draws a second at most, paused while covered and stopped for good when gone; sparks, flashes and
+hot wiring drawn; still under a finger, settling exactly under a pointer. It was `mountBrainLive()`, one line now, handed
+`BRAIN_LIVE_ENV`; the page keeps `brainLiveRun`, which `brainPick` fires into and `verify-homepager` reads.
+`verify-homescreen-pure`'s check that the ids the page looks for are drawn reads the page and this module, while the page
+slots it.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
