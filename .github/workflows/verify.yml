@@ -209,6 +209,8 @@ jobs:
         run: node tests/verify-apexcontext-pure.js
       - name: what Apex keeps from a sitting - once, only where a model can be asked, three lines at most, each its own reading (17 checks)
         run: node tests/verify-apexsummary-pure.js
+      - name: the pen's layer over a host - a canvas only with ink or a pen in hand, the palm ignored near the Pencil, a stroke kept and saved, the eraser's reach, the live canvas (28 checks)
+        run: node tests/verify-ink-pure.js
       - name: an expired sign-in's HTML page is told from data, the sign-in probe from the manifest it asked for, and a figure from anything that is not an ok image (12 checks)
         run: node tests/verify-accessgate-pure.js
       - name: a progress record the app wrote is restored as it was, one it never wrote is refused whole before anything is taken, and an export leaves out what a restore would refuse (22 checks)

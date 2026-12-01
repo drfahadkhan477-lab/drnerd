@@ -521,6 +521,10 @@ Then what Apex keeps from a sitting (`src/core/apexsummary.js`, `ApexSummary.run
 `verify-apexsummary-pure`): once, only where a model can be asked and the sitting said something, at most three lines
 kept as Apex's own reading. It was `summariseSession()`, one line now, handed `APEX_SUMMARY_ENV`; the page keeps the
 flag, `sessionSummarised`, which the Progress screen clears.
+Then the pen's layer over a host (`src/ui/ink.js`, `Ink.attach(host, key, env)`, held by `verify-ink-pure`): the canvas
+made only when there is ink or a pen in hand, the palm ignored within four seconds of the Pencil, the eraser's reach, and
+the pen's stroke on a live canvas of its own. It was `attachInk()`, one line now, handed `INK_ENV`; the page keeps the
+strokes, the tools and `penSeen`.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
