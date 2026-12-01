@@ -13,15 +13,16 @@
  * own box. A text passes on the median of those pixels (the 10th percentile is printed beside it): 4.5:1, or 3:1 for
  * large text (24px, or 18.66px bold).
  *
- * WHAT IT READS: the screens in SCREENS at 1180x820 and the screens in PHONE at 390x844 with touch, including
- * Rhythm Lab and Practice Lab on both. Motion is reduced so an animated glow is read where it rests.
+ * WHAT IT READS: every screen in SCREENS, at 1180x820 and at 390x844 with touch (PHONE is all of them, since
+ * December 2026). Motion is reduced so an animated glow is read where it rests.
  * WHAT IT LEAVES OUT: text a reader is not given (hidden, screen-reader-only, aria-hidden, on a disabled control), a text
  * with no letter or digit in it (a separator dot), text behind an open modal dialog or inside [inert] (inactive), and
  * text a reader cannot see where it is: cut away by a box that clips overflow, under a frosted bar or a sheet
  * with a solid ground, or under any element whose pixels did not change when the text was taken away. A text under a
  * transparent element is read. How many were set aside, and why, is printed.
  * Text drawn inside a canvas is not a text node and is not read; a canvas under a text is read, as the pixels it painted.
- * Other screens, other phone sizes, a page scrolled anywhere but its top (the mock exam's chosen answer aside), and moving
+ * Every screen the app has (each S.screen) is read, in the one state named for it; its other states (a note opened, a
+ * list filled), other phone sizes, a page scrolled anywhere but its top (the mock exam's chosen answer aside), and moving
  * states are not read.
  *
  * It prints where, the colours and the ratio, never the text: on the owner's build a question's text is licensed.
@@ -65,6 +66,12 @@ const SCREENS = [
   ['Search', () => { openSearch(); }],
   ['Annotations', () => { goAnnotations(); }],
   ['Memory', () => { goMemory(); }],
+  /* Roadmap D2: the two screens not read before. Results, after a one-question quiz answered right (its heading is D1's
+     newest, December 2026), and the notes search with a word from the first note, so its list of notes is on screen. */
+  ['Results', () => { const q = POOL.find(x => !x.bad && !x.img); startAdhocQuiz([q], q.ch); selectOpt(q.ci); nextQ(); },
+    () => S.screen === 'results' && !!document.querySelector('.score-pct')],
+  ['Search your notes', () => { const r = nsShelf()[0], w = r && String(r.title || '').split(/\s+/).find(x => x.length > 4); NOTESEARCH.q = w || 'heart'; goNoteSearch(); },
+    () => !!document.querySelector('.ns-out .ns-list')],
   /* The clock is stopped once the block is on screen, so a slow run cannot hand it in while the page is photographed. */
   /* A long stem pushes the options below the fold: the chosen one is scrolled to once the screen is drawn, and must be there. */
   ['the mock exam, an answer chosen', () => { if (S.mock) resumeMock(); else startMock(); mockStopTicker(); if (S.mock.sel[S.mock.i] !== 1) mockPick(1); },
@@ -89,8 +96,8 @@ const SCREENS = [
   ['the mock exam\'s report', () => { if (!S.mock) startMock(); mockStopTicker(); if (S.mock.sel[S.mock.i] !== 0) mockPick(0); mockSubmit(false); }],
 ];
 /* A phone draws the same colours in another arrangement: a text can land on another part of a glow or a gradient. */
-const PHONE = ['Home', 'Brain', 'Labs', 'a question answered wrong', 'the mock exam, an answer chosen', 'Apex, before a key is given', 'Apex, with a conversation', 'Settings',
-  'the Rhythm Lab', 'the Practice Lab'];
+/* Roadmap D2: every screen, since December 2026; it read ten before. */
+const PHONE = SCREENS.map(([w]) => w);
 
 /* In the page: every visible text box, its colour and the opacity it is painted at. Never its text. */
 const COLLECT = () => {
