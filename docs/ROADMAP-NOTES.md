@@ -545,6 +545,12 @@ it writes carries a key, typed or saved, raw or escaped; the saved connection te
 before anything is asked; the vendor's models asked for, kept and said; nothing done once Settings is closed. It was
 `bindSetup()`, one line now, handed `APEX_SETUP_ENV`. The move found one name the page had lent it by scope rather than
 through env (`{...AI[p]}`, in the connection test), which the pure suite, run without the page, refused.
+Then the pen's tool rail and sticky notes (`src/ui/rail.js`, held by `verify-rail-pure`): put away, one pencil not redrawn
+while it would draw the same; out, every tool, colour and size; undo and clear only this question's, clear asked first; a note
+kept, deleted, and dragged within its card. They were `buildRail()`, `railAction()`, `selectTool()`, `buildSticky()` and
+`addSticky()`, one line each now, handed `RAIL_ENV`. The module takes `icon` from env as a local, so its buttons read as the
+page's and `verify-ui-pure`'s scan of icon-only buttons still sees every one; that scan's list of meant dialogs names the
+module for Clear's confirm now.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
