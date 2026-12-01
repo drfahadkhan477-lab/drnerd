@@ -230,6 +230,12 @@ body.peek-locked{overflow:hidden}
 .hit-ans{font-size:13px;color:var(--green-ink);margin-top:5px;font-weight:600}
 mark{background:rgba(94,234,212,.32);color:inherit;border-radius:3px;padding:0 2px;font-weight:700}
 html[data-theme="dark"] mark{background:rgba(94,234,212,.24)}
+/* Auto on a dark device has no data-theme, and kept the light wash. And in the dark themes a match in a search result's
+   answer line was its green ink on the teal wash, 4.09:1 (verify-contrast, December 2026, roadmap D2): there it takes the
+   page's text colour, which the wash keeps marked. */
+@media(prefers-color-scheme:dark){html:not([data-theme]) mark{background:rgba(94,234,212,.24)}}
+html[data-theme="dark"] .hit-ans mark{color:var(--text)}
+@media(prefers-color-scheme:dark){html:not([data-theme]) .hit-ans mark{color:var(--text)}}
 .hits .hit:nth-child(1){animation-delay:.01s}.hits .hit:nth-child(2){animation-delay:.03s}
 .hits .hit:nth-child(3){animation-delay:.05s}.hits .hit:nth-child(4){animation-delay:.07s}
 .hits .hit:nth-child(n+5){animation-delay:.09s}
