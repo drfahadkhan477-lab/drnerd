@@ -3210,48 +3210,12 @@ async function oneShot(prompt,maxTokens){
    to have sessions summarised, but a summary is only worth its API call if
    something happened: a handful of answers, or a real conversation. */
 let sessionSummarised=false;
-async function summariseSession(){
-  if(sessionSummarised) return;
-  if(typeof Memory==='undefined') return;
-  sessionSummarised=true;
-  try{
-    /* Hosted needs no key, as in buildAI and oneShot. But a summary is a call
-       nobody asked for, so hosted it waits until this site's relay has
-       answered one that was asked for (relayKnown): served with no Worker
-       behind it (scripts/serve.js on a LAN, IPAD.md), the relay is a 404 that
-       every sitting would otherwise send, and the browser log. */
-    if(!cur().key && !(apexHosted() && relayKnown())) return;
-    const answered=S.sessionTotal||0;
-    const turns=Object.values(CHATS||{}).reduce((n,t)=>n+(t?t.length:0),0);
-    if(answered<5 && turns<4) return;
-    const weak=(typeof Profile!=='undefined'?Profile.weakChapters(3,3):[])
-      .map(w=>`${w.ch} ${w.pct}%`).join(', ');
-    const talk=Object.values(CHATS||{}).flat().slice(-14)
-      .map(m=>`${m.role==='user'?'FELLOW':'YOU'}: ${String(m.content||'').slice(0,320)}`).join('\n');
-    const known=Memory.all().slice(0,20).map(m=>'- '+m.text).join('\n');
-    const out=await oneShot(
-`You are keeping notes on a cardiology fellow you tutor, for your own use next time.
-This study session: ${S.sessionCorrect||0}/${answered} correct${weak?`, weakest ${weak}`:''}.
-
-${talk?`What was said:\n${talk}`:'There was no conversation this session.'}
-
-${known?`You already know, and must NOT repeat:\n${known}`:''}
-
-Write AT MOST three short lines worth remembering in a month — a persistent
-confusion, a stated goal or deadline, a teaching preference they showed. One
-sentence each, third person, no bullets, no preamble. Skip anything that is
-just this session's score, anything you already know, and anything that will
-not still matter in a month. If there is nothing worth keeping, reply with the
-single word NOTHING.`, 220);
-    if(!out || /^\s*NOTHING\s*$/i.test(out)) return;
-    out.split('\n').map(l=>l.replace(/^[-•*\d.\s]+/,'').trim())
-      .filter(l=>l.length>12 && !/^NOTHING$/i.test(l))
-      /* A summary is always Apex's own reading of a sitting, never the
-         fellow's words, so said stays false and the model is told so. */
-      .slice(0,3).forEach(l=>Memory.add(l,'session',{src:'summary',said:false}));
-  }catch(_){ /* a broken summariser must never break the results screen */ }
-}
-
+/* What Apex keeps from a sitting is src/core/apexsummary.js; the page keeps whether it has been done. */
+@@SLOT[src:src/core/apexsummary.js]@@
+const APEX_SUMMARY_ENV={summarised:()=>sessionSummarised,setSummarised:v=>{ sessionSummarised=v; },
+  memory:()=>typeof Memory==='undefined'?undefined:Memory,key:()=>cur().key,hosted:()=>apexHosted(),relayKnown:()=>relayKnown(),
+  state:()=>S,chats:()=>CHATS,profile:()=>typeof Profile==='undefined'?undefined:Profile,oneShot:(p,n)=>oneShot(p,n)};
+function summariseSession(){ return ApexSummary.run(APEX_SUMMARY_ENV); }
 // Session-only: never persist additional private content or credentials.
 const apexExplanationCache=new Map();
 async function explanationKey(body,model=cur().model){
