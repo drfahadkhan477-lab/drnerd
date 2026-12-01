@@ -13,15 +13,16 @@
  * own box. A text passes on the median of those pixels (the 10th percentile is printed beside it): 4.5:1, or 3:1 for
  * large text (24px, or 18.66px bold).
  *
- * WHAT IT READS: the screens in SCREENS at 1180x820 and the screens in PHONE at 390x844 with touch, including
- * Rhythm Lab and Practice Lab on both. Motion is reduced so an animated glow is read where it rests.
+ * WHAT IT READS: every screen in SCREENS, at 1180x820 and at 390x844 with touch (PHONE is all of them, since
+ * December 2026). Motion is reduced so an animated glow is read where it rests.
  * WHAT IT LEAVES OUT: text a reader is not given (hidden, screen-reader-only, aria-hidden, on a disabled control), a text
  * with no letter or digit in it (a separator dot), text behind an open modal dialog or inside [inert] (inactive), and
  * text a reader cannot see where it is: cut away by a box that clips overflow, under a frosted bar or a sheet
  * with a solid ground, or under any element whose pixels did not change when the text was taken away. A text under a
  * transparent element is read. How many were set aside, and why, is printed.
  * Text drawn inside a canvas is not a text node and is not read; a canvas under a text is read, as the pixels it painted.
- * Other screens, other phone sizes, a page scrolled anywhere but its top (the mock exam's chosen answer aside), and moving
+ * Every screen the app has (each S.screen) is read, in the one state named for it; its other states (a note opened, a
+ * list filled), other phone sizes, a page scrolled anywhere but its top (the mock exam's chosen answer aside), and moving
  * states are not read.
  *
  * It prints where, the colours and the ratio, never the text: on the owner's build a question's text is licensed.
@@ -65,6 +66,12 @@ const SCREENS = [
   ['Search', () => { openSearch(); }],
   ['Annotations', () => { goAnnotations(); }],
   ['Memory', () => { goMemory(); }],
+  /* Roadmap D2: the two screens not read before. Results, after a one-question quiz answered right (its heading is D1's
+     newest, December 2026), and the notes search with a word from the first note, so its list of notes is on screen. */
+  ['Results', () => { const q = POOL.find(x => !x.bad && !x.img); startAdhocQuiz([q], q.ch); selectOpt(q.ci); nextQ(); },
+    () => S.screen === 'results' && !!document.querySelector('.score-pct')],
+  ['Search your notes', () => { const r = nsShelf()[0], w = r && String(r.title || '').split(/\s+/).find(x => x.length > 4); NOTESEARCH.q = w || 'heart'; goNoteSearch(); },
+    () => !!document.querySelector('.ns-out .ns-list')],
   /* The clock is stopped once the block is on screen, so a slow run cannot hand it in while the page is photographed. */
   /* A long stem pushes the options below the fold: the chosen one is scrolled to once the screen is drawn, and must be there. */
   ['the mock exam, an answer chosen', () => { if (S.mock) resumeMock(); else startMock(); mockStopTicker(); if (S.mock.sel[S.mock.i] !== 1) mockPick(1); },
@@ -89,8 +96,8 @@ const SCREENS = [
   ['the mock exam\'s report', () => { if (!S.mock) startMock(); mockStopTicker(); if (S.mock.sel[S.mock.i] !== 0) mockPick(0); mockSubmit(false); }],
 ];
 /* A phone draws the same colours in another arrangement: a text can land on another part of a glow or a gradient. */
-const PHONE = ['Home', 'Brain', 'Labs', 'a question answered wrong', 'the mock exam, an answer chosen', 'Apex, before a key is given', 'Apex, with a conversation', 'Settings',
-  'the Rhythm Lab', 'the Practice Lab'];
+/* Roadmap D2: every screen, since December 2026; it read ten before. */
+const PHONE = SCREENS.map(([w]) => w);
 
 /* In the page: every visible text box, its colour and the opacity it is painted at. Never its text. */
 const COLLECT = () => {
@@ -99,10 +106,18 @@ const COLLECT = () => {
   const name = e => !e ? '' : e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
   let modal = null; try { modal = document.querySelector('dialog:modal'); } catch (_) { modal = document.querySelector('dialog[open][aria-modal="true"]'); }
   const out = Object.assign([], { clipped: 0, inert: 0, geo: [] }), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  /* A control fixed to the screen (the Apex button) can cover part of a text and not its middle, and then the text was read
+     against the control's own pixels: on a phone a chapter's percent in the mock report, partly under the Apex button,
+     read 4.34:1 (December 2026). A text passing under a floating control as the page scrolls is the trade roadmap D5
+     accepted, so a box any fixed control overlaps is covered, as one under its middle is. */
+  const fixed = [...document.querySelectorAll('body *')].filter(e => { const st = getComputedStyle(e); return st.position === 'fixed' && st.visibility === 'visible' && parseFloat(st.opacity) > 0 && e.getClientRects().length; });
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     if (!/[A-Za-z0-9]/.test(n.nodeValue)) continue;
     const el = n.parentElement; if (!el) continue;
     if (el.closest('[hidden],.sr-only,[aria-hidden="true"],script,style,svg,:disabled,[aria-disabled="true"]')) continue;
+    /* Inside a closed <details>, all but its summary is not shown. Chromium gave such text no box at one reading and a box
+       at the next, once something had made it lay the hidden part out (Echo's guidance, December 2026): it is not read. */
+    { const d = el.closest('details'); if (d && !d.open && !el.closest('summary')) continue; }
     if (el.closest('[inert]') || (modal && !modal.contains(el))) { out.inert++; continue; }    // behind an open modal: inactive, not read
     const cs = getComputedStyle(el); if (cs.visibility !== 'visible') continue;
     let op = 1; for (let p = el; p && p.nodeType === 1; p = p.parentElement) op *= parseFloat(getComputedStyle(p).opacity);
@@ -133,7 +148,12 @@ const COLLECT = () => {
          frosted bar the text has scrolled under (a blur, not a text) or a sheet with a solid ground (set aside), or anything
          else under which taking the text away left the pixels as they were (set aside, by READ). The cover's own text can
          sit in the box, so a solid ground is decided from its style, not from the photographs. */
-      const top = document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2), cov = !top || !(el.contains(top) || top.contains(el)) ? name(top) || '(nothing)' : null;
+      let top = document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2);
+      if (top && (el.contains(top) || top.contains(el))) {
+        const over = fixed.find(f => !f.contains(el) && !el.contains(f) && [...f.getClientRects()].some(b => b.left < x1 && b.right > x0 && b.top < y1 && b.bottom > y0));
+        if (over) top = over;
+      }
+      const cov = !top || !(el.contains(top) || top.contains(el)) ? name(top) || '(nothing)' : null;
       let blur = false;
       for (let a = cov && top; a && !a.contains(el); a = a.parentElement) {
         const as = getComputedStyle(a), f = as.backdropFilter || as.webkitBackdropFilter, g = parse(as.backgroundColor);
@@ -265,6 +285,10 @@ const READ = async ({ png, shown, boxes }) => {
     const { left, right } = el.getBoundingClientRect();
     return { left, right, overflow: el.scrollWidth - el.clientWidth };
   });
+  /* A fixed control over a text's corner and not its middle: the text is covered, not read against the control. */
+  await tablet.blank.setContent('<p id="contrastUnder" style="position:absolute;left:20px;top:20px;margin:0;font-size:16px;white-space:nowrap">A text a floating button sits on</p>'
+    + '<button id="contrastFab" style="position:fixed;left:30px;top:30px;width:40px;height:40px;border:0;background:#123">x</button>');
+  const fabBoxes = (await tablet.blank.evaluate(COLLECT)).boxes.filter(b => b.where.startsWith('#contrastUnder'));
   await tablet.ctx.close();
 
   head('and on a phone (390x844, touch)');
@@ -287,6 +311,8 @@ const READ = async ({ png, shown, boxes }) => {
     [...wide.restless, ...narrow.restless.map(m => m + ' on a phone')].slice(0, 4).join('; '));
   ok('no text moved, appeared or went between its box being found and the photographs, in every state on both devices', !wide.moved.length && !narrow.moved.length,
     [...wide.moved, ...narrow.moved.map(m => m + ' on a phone')].slice(0, 4).join('; '));
+  ok('a text a fixed control overlaps, though not at its middle, is counted as covered by it', fabBoxes.length > 0 && fabBoxes.every(b => b.cov === 'button#contrastFab' || b.cov === '#contrastFab'),
+    JSON.stringify(fabBoxes.map(b => b.cov)));
   ok('a truncated caption is measured within its own clipping box', clip.overflow > 0 && clipBoxes.length > 0
     && clipBoxes.every(b => b.x >= clip.left && b.x + b.w <= clip.right),
     `visible x=${clip.left}–${clip.right}, samples end at ${clipBoxes.map(b => b.x + b.w).join(', ')}`);
