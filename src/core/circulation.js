@@ -60,7 +60,11 @@ const NORMAL = {
   pr: 0.16,               // s from atrial to ventricular activation
   /* ees, vd: the end-systolic line; p0, lam, v0: the passive curve; hill: the ventricles' activation, below;
      tr, td: seconds the atria's activation takes to rise to its peak and to fall back. */
-  lv: { ees: 2.8, vd: 5, p0: 0.6, lam: 0.033, v0: 35, hill: [0.215, 0.362, 1.32, 27.4] },
+  /* The LV's passive curve is a normal EDPVR as the textbook draws it: about 11 mmHg at 130 mL, 26 at 170 and 40 at 190,
+     before what surrounds it, so a fluid load fills it further and its stroke rises as Starling has it. (It was steeper,
+     51 at 170 mL, and a load widened the loop by half as much.) The lesions that remodel the LV keep the curve they were
+     fitted on, p0 0.6, below. */
+  lv: { ees: 2.8, vd: 5, p0: 2.2, lam: 0.019, v0: 35, hill: [0.215, 0.362, 1.32, 27.4] },
   /* The RV's contraction outlasts the LV's by a little. The valves' mass makes a pulmonary hangout, but a short
      one: the leaflets shut on the reversed gradient inside it. This stands in for the rest of it, and puts P2
      after A2 by the 10 to 60 ms the tests hold a normal S2 to. */
@@ -93,16 +97,16 @@ const PRESETS = {
      large LA and dilated LV, HFpEF's hypertensive LV. */
   /* The hypertrophied LV also contracts and relaxes slowly: its activation builds later and more steeply, lasts
      longer, and falls away gently (impaired relaxation), so it empties late and A2 follows P2. */
-  as: { valves: { aortic: [0.7, 0] }, lv: { ees: 3.6, lam: 0.036, hill: [0.28, 0.40, 1.8, 16] }, wall: 1.35 },
-  ar: { valves: { aortic: [4.0, 0.65] }, lv: { v0: 60, lam: 0.020 }, stressed: 1550 },
+  as: { valves: { aortic: [0.7, 0] }, lv: { ees: 3.6, p0: 0.6, lam: 0.036, hill: [0.28, 0.40, 1.8, 16] }, wall: 1.35 },
+  ar: { valves: { aortic: [4.0, 0.65] }, lv: { p0: 0.6, v0: 60, lam: 0.020 }, stressed: 1550 },
   ms: { valves: { mitral: [0.85, 0] }, la: { v0: 70 }, stressed: 2600 },
   /* MR, acute: the leak into a small, stiff LA that has not had time to stretch, so the regurgitant volume raises
      its pressure steeply, a tall v wave. */
   mr: { valves: { mitral: [5.0, 0.65] }, la: { p0: 0.8, lam: 0.05 }, stressed: 1550 },
   /* MR, chronic and compensated: the same leak after years, into a large, compliant LA that takes it at a modest
      pressure, and a dilated LV (eccentric hypertrophy) with the blood the kidneys have kept. */
-  mrchronic: { valves: { mitral: [5.0, 0.65] }, la: { v0: 60, lam: 0.02 }, lv: { v0: 60, lam: 0.022 }, stressed: 2800 },
-  hfref: { lv: { ees: 0.6, vd: 50, v0: 90, lam: 0.02 }, stressed: 1750 },
+  mrchronic: { valves: { mitral: [5.0, 0.65] }, la: { v0: 60, lam: 0.02 }, lv: { p0: 0.6, v0: 60, lam: 0.022 }, stressed: 2800 },
+  hfref: { lv: { ees: 0.6, vd: 50, p0: 0.6, v0: 90, lam: 0.02 }, stressed: 1750 },
   hfpef: { lv: { lam: 0.060, p0: 0.30, ees: 3.2 }, wall: 1.2, stressed: 1650 },
   /* Fluid in the sac, a breathless patient, and the veins tightened to keep the pressure up. */
   tamponade: { peri: { fluid: 600, s: 25 }, stressed: 1800, resp: { depth: 10 } },
@@ -111,12 +115,12 @@ const PRESETS = {
 };
 
 /* The PV loop's interventions on the normal heart, each one change from it, under physio.js's ids (Physio.INTERVENTIONS
-   names and explains them). Preload: a fluid load, the stressed volume raised until the LV fills to a raised end-
-   diastolic pressure; this LV's EDPVR is steep, so its loop widens by less than physio.js draws. Afterload: the
+   names and explains them). Preload: a fluid load, the stressed volume raised until the LV fills to an end-diastolic
+   pressure of about 18, up its EDPVR, so its loop widens and its stroke rises as physio.js draws. Afterload: the
    systemic resistance 1.75 times normal. Contractility: Ees 1.5 times normal. The two failures are the lesions. */
 const INTERVENTIONS = {
   base: 'normal',
-  preload: { stressed: 3000 },
+  preload: { stressed: 3400 },
   after: { sys: { r: NORMAL.sys.r * 1.75 } },
   inotrope: { lv: { ees: NORMAL.lv.ees * 1.5 } },
   hfref: 'hfref',
