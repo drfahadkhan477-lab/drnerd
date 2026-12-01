@@ -1140,72 +1140,19 @@ let VOCAB=null;    // IDX.df's keys, sorted — rebuilt with IDX, never apart
 let IDXJOB=null;   // an index half built by warmIndex(): a search that cannot wait finishes it where it stands
 let IDXWARM=null;  // the job a chain of slices is working on
 
-/* A query token the index has never seen is a STUB, and a stub stands for
-   every vocabulary term it prefixes — not for two of them chosen by length.
-   Only a token with no df of its own qualifies: a token the index knows is a
-   word, and prefix-matching a word would rewrite queries that work today. On
-   this shelf that guard is load-bearing rather than theoretical — "as" is
-   aortic stenosis, and treating it as a prefix would pull in aspirin, assess
-   and asystole on every search that mentions it. */
-const PREFIX_MIN=4;
-function stubTerms(t){
-  if(!IDX||IDX.df[t]||t.length<PREFIX_MIN) return null;
-  if(!VOCAB) VOCAB=Object.keys(IDX.df).sort();
-  /* Binary search to the first term at or after the stub, then walk while the
-     prefix holds. The slice is contiguous because the vocabulary is sorted. */
-  let lo=0,hi=VOCAB.length;
-  while(lo<hi){ const m=(lo+hi)>>1; if(VOCAB[m]<t) lo=m+1; else hi=m; }
-  let end=lo;
-  while(end<VOCAB.length&&VOCAB[end].startsWith(t)) end++;
-  return end>lo?VOCAB.slice(lo,end):null;
-}
+/* The index and its ranking (what a document holds, a stub's prefix, BM25 with the notes' boost and the phrase credit) are
+   src/core/ranker.js. The page keeps the state, IDX and VOCAB and the jobs, and these names as one line each. */
+@@SLOT[src:src/core/ranker.js]@@
+function stubTerms(t){ return Ranker.stubTerms(IDX,()=>VOCAB||(VOCAB=Object.keys(IDX.df).sort()),t); }
 /* THE INDEX IS BUILT A SLICE AT A TIME when nobody is waiting for it, and all at once when somebody is. Building it takes about
    a second on a library the size of the real one (1,785 documents), and an iPad takes longer: done in the one call that the
    first search made, the screen froze under the first letter typed. warmIndex() does the same work in slices of a few
    milliseconds from the moment the search screen opens, which is time the reader spends on the first word; a search that
    arrives before it is done finishes what is left, in the same job, and gets the same index either way. */
-function indexJob(){
-  return {i:0, qs:ALL_Q, refs:REF.slice(), docs:[], df:Object.create(null), post:Object.create(null), bgdf:Object.create(null)};
-}
-function indexAdd(job,key,text,meta){
-  const docs=job.docs, df=job.df, post=job.post, bgdf=job.bgdf;
-  const ts=tok(text); if(!ts.length) return;
-  const tf=Object.create(null);
-  for(const t of ts) tf[t]=(tf[t]||0)+1;
-  /* POSTINGS. df already needs a pass over the document's distinct terms;
-     recording WHICH document, in the same pass, is what lets a prefix be
-     scored from the postings of the terms it covers rather than by walking
-     the whole collection once per stub. */
-  const di=docs.length;
-  for(const t in tf){ df[t]=(df[t]||0)+1; (post[t]||(post[t]=[])).push(di); }
-  /* ADJACENT PAIRS, over tok()'s own output, so a pair is two scored terms
-     side by side. Presence only: order is the evidence, not repetition. */
-  const bg=Object.create(null);
-  for(let i=0;i+1<ts.length;i++) bg[ts[i]+'\u0001'+ts[i+1]]=1;
-  for(const k in bg) bgdf[k]=(bgdf[k]||0)+1;
-  docs.push({key,len:ts.length,tf,meta,bg});
-}
-/* Adds documents to the job until the time `until` has passed, or all of them when it is 0. True when the index is whole. */
-function indexStep(job,until){
-  const nq=job.qs.length, n=nq+job.refs.length;
-  while(job.i<n){
-    if(until&&performance.now()>=until) return false;
-    const k=job.i++;
-    if(k<nq){
-      const q=job.qs[k], correct=q.o[q.ci]?q.o[q.ci].t:'';
-      indexAdd(job,'q:'+q.id, q.s+' '+q.o.map(o=>o.t).join(' ')+' '+correct+' '+q.ex,
-          {kind:'q',id:q.id,ch:q.ch,n:q.n});
-    } else {
-      const r=job.refs[k-nq];
-      indexAdd(job,'r:'+r.id, (r.title||'')+' '+(r.tags||'')+' '+(r.body||''),
-          {kind:'r',id:r.id,title:r.title||'Untitled note'});
-    }
-  }
-  const docs=job.docs, df=job.df, post=job.post, bgdf=job.bgdf;
-  const avg=docs.reduce((a,d)=>a+d.len,0)/Math.max(docs.length,1);
-  IDX={df,docs,avg,N:docs.length,post,bgdf};
-  return true;
-}
+function indexJob(){ return Ranker.job(ALL_Q,REF.slice()); }
+function indexAdd(job,key,text,meta){ return Ranker.add(job,key,text,meta); }
+/* True when the index is whole, and then it is IDX. */
+function indexStep(job,until){ const idx=Ranker.step(job,until,()=>performance.now()); if(!idx) return false; IDX=idx; return true; }
 function buildIndex(){
   const job=IDXJOB||indexJob(); IDXJOB=null;
   indexStep(job,0);
@@ -1235,94 +1182,8 @@ function warmIndex(){
 function invalidateIndex(){
   pearlCache=null; IDX=null; VOCAB=null; IDXJOB=null; }
 
-/* kind: rank only that kind of document ('q' questions, 'r' notes). Ranked together, the notes' boost and the weak-tail
-   cut below decided a questions-only search: when the notes held the word, every question fell under 32% of the top
-   note and was cut before runSearch could keep it (verify-stage0, once the synthetic notes grew to the real ones' size). */
-function search(query,{exclude=null,limit=5,kind=null}={}){
-  if(!IDX) buildIndex();
-  const qt=tok(query); if(!qt.length) return [];
-  const k1=1.5,b=0.75, seen=Object.create(null), stubs=[];
-  /* Split what was typed into terms the index knows and stubs it does not. A
-     stub with nothing to prefix falls through to seen, where it scores zero —
-     the same nothing it scored before, and not an error. */
-  for(const t of qt){
-    const terms=stubTerms(t);
-    if(terms) stubs.push({terms});
-    else seen[t]=(seen[t]||0)+1;
-  }
-  const docs=IDX.docs, ND=docs.length;
-  /* Each stub's per-document frequency, and the document frequency of the
-     prefix itself — counted over documents, not summed over completions, so a
-     document holding three terms that share the prefix raises tf and not df.
-     Walked through the postings of the covered terms: the cost is the number
-     of postings that can match, not the size of the collection. */
-  for(const st of stubs){
-    const f=new Float64Array(ND); let n=0;
-    for(const term of st.terms){
-      const ps=IDX.post[term]; if(!ps) continue;
-      for(let i=0;i<ps.length;i++){
-        const di=ps[i], v=docs[di].tf[term];
-        if(!v) continue;
-        if(!f[di]) n++;
-        f[di]+=v;
-      }
-    }
-    st.f=f;
-    st.idf=Math.log(1+(IDX.N-n+0.5)/(n+0.5));
-  }
-  const nq=Object.keys(seen).length+stubs.length;
-  /* The query's adjacent pairs of KNOWN terms — a stub is in no document's
-     pairs, so a pair with one would only dilute the fraction. */
-  const qb=[];
-  for(let i=0;i+1<qt.length;i++){
-    if(!(qt[i] in seen)||!(qt[i+1] in seen)) continue;
-    const k=qt[i]+'\u0001'+qt[i+1]; if(!qb.includes(k)) qb.push(k);
-  }
-  /* Each pair weighed by its rarity, as BM25 weighs a term: "heart failure"
-     is in hundreds of notes and says little about which one was meant; a
-     pair in three says a great deal. Unweighted, the owner's run left 23
-     misses whose winners were shorter neighbours earning the common pairs. */
-  const qbw=qb.map(k=>{ const n=(IDX.bgdf&&IDX.bgdf[k])||0; return Math.log(1+(IDX.N-n+0.5)/(n+0.5)); });
-  const qbW=qbw.reduce((a,b)=>a+b,0);
-  const PHRASE_W=6;
-  const out=[];
-  for(let di=0;di<ND;di++){
-    const d=docs[di];
-    if(exclude&&d.key==='q:'+exclude) continue;
-    if(kind&&d.meta.kind!==kind) continue;
-    const norm=k1*(1-b+b*d.len/IDX.avg);
-    let s=0, covered=0;
-    for(const t in seen){
-      const f=d.tf[t]; if(!f) continue;
-      const n=IDX.df[t]||0;
-      const idf=Math.log(1+(IDX.N-n+0.5)/(n+0.5));
-      s += idf * (f*(k1+1))/(f + norm);
-      covered++;
-    }
-    for(const st of stubs){
-      const f=st.f[di]; if(!f) continue;
-      s += st.idf * (f*(k1+1))/(f + norm);
-      covered++;
-    }
-    if(s>0){
-      if(d.meta.kind==='r'){
-        // The fellow's own notes are short by nature; BM25 length-normalisation would
-        // bury them under 1,500-char commentaries. Boost, and credit query coverage.
-        // A matched stub counts towards coverage exactly as a matched term does:
-        // half a typed word found is half the query answered.
-        s = s*2.1 + (covered/nq)*6;
-        /* The query's words in the query's order: the right note holds the
-           phrase, a neighbour on the same topic only its words. */
-        if(qb.length&&qbW>0&&d.bg){ let h=0; for(let j=0;j<qb.length;j++) if(d.bg[qb[j]]) h+=qbw[j]; s += (h/qbW)*PHRASE_W; }
-      }
-      out.push({score:s,meta:d.meta});
-    }
-  }
-  out.sort((a,b)=>b.score-a.score);
-  const top=out.slice(0,limit);
-  const cut=top.length?top[0].score*0.32:0;      // drop weak tails
-  return top.filter(r=>r.score>=cut);
-}
+/* kind: rank only that kind of document ('q' questions, 'r' notes); exclude: a question's id to leave out; limit: how many. */
+function search(query,opts){ if(!IDX) buildIndex(); return Ranker.search(IDX,query,opts,stubTerms); }
 
 /* ── build the extra context block handed to the tutor ────────────────────── */
 const CTX_BUDGET=5200;

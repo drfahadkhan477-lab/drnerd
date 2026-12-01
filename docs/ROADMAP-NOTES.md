@@ -499,6 +499,14 @@ and `offlinePaint()` are `StatsScreen.countFigures`, `download`, `stop` and `pai
 `BACKUP_ENV`; `backupBusy`, `pendingBackupSave`, `INK`, `NOTES`, `REF`, `LOG`, `CHATS` and `FOREIGN` stay
 the page's, lent through `BACKUP_STATE`, and so do the passphrase dialog and `validateAnnotationBackup()`.
 The Progress screen's wiring is all in `src/app/stats.js` now.
+Then the ranker, the largest piece of logic left that a pure suite could hold: what the Search screen finds and
+what Apex is handed from the notes. The index and its ranking (`src/core/ranker.js`, `Ranker`, held by
+`verify-ranker-pure`): a document's term counts, postings and adjacent pairs, the index built at once or a slice
+at a time, a stub for an unfinished word, and BM25 with the notes' boost, the phrase credit, kind, exclusion and
+the weak tail. These were the bodies of `indexAdd()`, `indexStep()`, `stubTerms()` and `search()`, which stay those
+names as one line each, with `indexJob()`. `IDX`, `VOCAB`, the jobs and their scheduling (`warmIndex()`,
+`indexYield`) stay the page's and are handed in. `verify-phrase-pure` and `verify-indexwarm-pure` still run the
+ranker as the page includes it, with the module's text in its slot.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

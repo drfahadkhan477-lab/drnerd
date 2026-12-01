@@ -41,13 +41,15 @@ const ROOT = path.join(__dirname, '..');
    this suite means. */
 const APP = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
 /* From the tokenizer's slot (src/core/terms.js, whose text is put where the build puts it) to the end of search(). */
-const FROM = '@@SLOT[src:src/core/terms.js]@@', TO = '  return top.filter(r=>r.score>=cut);\n}';
+const FROM = '@@SLOT[src:src/core/terms.js]@@', TO = 'function search(query,opts){ if(!IDX) buildIndex(); return Ranker.search(IDX,query,opts,stubTerms); }';
 for (const a of [FROM, TO]) {
   const n = APP.split(a).length - 1;
   if (n !== 1) throw new Error(`app/systole.html: expected the anchor once, found ${n}: ${a.slice(0, 50)}`);
 }
 const RANKER = APP.slice(APP.indexOf(FROM), APP.indexOf(TO) + TO.length)
-  .replace(FROM, () => fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'terms.js'), 'utf8'));
+  .replace(FROM, () => fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'terms.js'), 'utf8'))
+  /* The ranker itself left the page for src/core/ranker.js (E1); its text goes where the build puts it. */
+  .replace('@@SLOT[src:src/core/ranker.js]@@', () => fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'ranker.js'), 'utf8'));
 const W_RE = /const PHRASE_W=(\d+(?:\.\d+)?);/g;
 const W_HITS = [...RANKER.matchAll(W_RE)];
 if (W_HITS.length !== 1) throw new Error(`the ranker should set PHRASE_W once, found ${W_HITS.length}`);
