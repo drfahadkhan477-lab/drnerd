@@ -1001,8 +1001,17 @@ screen (ten before). Three texts failed, in both engines, and are fixed:
 The wider sweep also found that Chromium gave Echo's closed guidance
 paragraph a box at one reading and none at the other; text inside a closed
 `<details>` is no longer read. Chromium's run went from 184 s to about 200 s.
-Still not read: a screen's other states (a note opened, a list filled),
-other phone sizes, pages scrolled past their top, and moving states.
+*Done (December 2026):* it also reads screens in their other states (Search
+with results, a note opened, a note opened from the notes search), the long
+ones scrolled to their end (Progress, the notes, Chapters, Sessions, Search),
+and seven screens on a smaller phone (360x740). It found one more, in both
+dark looks: a match in a search result's answer line was its green ink on
+the mark's teal wash, 4.09:1. It now takes the page's text colour, which the
+wash keeps marked. Auto on a dark device had kept the light themes' wash,
+as it had kept the light glass, and now has the dark one; a dark rule needs
+its Auto twin (`app/css/AGENTS.md`). Moving text is left out on purpose: a
+frame of an entrance or a transition is not where a reader reads, and the
+suite reduces motion so each is read at rest. Nothing is left open here.
 
 **D3 — Figure questions on iPad landscape.** A figure item shows the figure full
 width and pushes the stem below it. When there is width, default figure items to
