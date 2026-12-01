@@ -261,9 +261,8 @@ html:not([data-palette="contrast"]) .hello-x:active{transform:none}
   max-width:var(--measure);margin:0 auto;
   padding-left:max(20px,var(--sal));padding-right:max(20px,var(--sar))}
 /* Focus mode. #shell's padding-top and #ai's top/height are both calc()s over
-   --navh, so zeroing it is all it takes for them to reclaim the space. --sat
-   stays: that is the status bar, not the app's chrome. */
-html[data-focus="1"]{--navh:0px}
+   --navh, so zeroing it (tokens.css) is all it takes for them to reclaim the
+   space; the bar itself is taken away here. */
 html[data-focus="1"] #navbar{display:none}
 #focusExit{display:none}
 html[data-focus="1"] #focusExit{display:flex;align-items:center;justify-content:center;

@@ -6,10 +6,7 @@
    size, so a larger question does not push the controls off the screen. Standard sets no attribute and nothing here
    applies. Each rule scales the size the page had at that width: an option is 13 px below 768 px (home-quiz.css) and
    16 px from there (tablet.css). A word too long for its line at the larger sizes breaks rather than being cut off by
-   the card's overflow:hidden. */
-html[data-read="1"]{--read:1.125}
-html[data-read="2"]{--read:1.25}
-html[data-read="3"]{--read:1.4}
+   the card's overflow:hidden. --read, the factor each size sets, is in tokens.css. */
 html[data-read] .q-card,
 html[data-read] .exp-text{font-size:calc(var(--t-body) * var(--read))}
 html[data-read] .opt{font-size:calc(16px * var(--read))}
@@ -77,12 +74,8 @@ html[data-read] .opt .opt-text{min-width:0}   /* a flex item will not shrink bel
 /* ── reading width (readWidthHtml) ──
    --measure is the column the navbar and every reading screen are drawn to. On a tablet the four steps set it: Narrow keeps
    a book's line, Medium is the width this app always had, Wide (the default) uses a landscape iPad, Full runs edge to edge
-   with room left for the pencil rail. Home is a full-width layout of its own and keeps it. */
+   with room left for the pencil rail (the four values are in tokens.css). Home is a full-width layout of its own and keeps it. */
 @media(min-width:768px){
-  html[data-width="0"]{--measure:720px}
-  html[data-width="1"]{--measure:960px}
-  html[data-width="2"]{--measure:1200px}
-  html[data-width="3"]{--measure:100vw}
   html[data-width] #app:not([data-screen="home"]){max-width:var(--measure)}
 }
 /* From 1024px the pencil rail floats at the left edge and Apex at the right (below it the rail wraps to the top). Where the
@@ -117,8 +110,7 @@ html[data-read] .opt .opt-text{min-width:0}   /* a flex item will not shrink bel
 #generalSettings .setup-hero{display:none}
 #generalSettings .btn{white-space:normal}
 #generalSettings .theme-opt{width:100%}
-html{--reading-measure:65ch}
-html[data-reading-width="wide"]{--reading-measure:80ch}
+/* --reading-measure, the reading line each Reading width sets, is in tokens.css. */
 .reading-question,.reading-explanation{min-width:0}
 .reading-explanation:empty{display:none}
 #app[data-screen="quiz"]{max-width:calc(var(--reading-measure) + 56px)}
@@ -145,6 +137,4 @@ html[data-read] #app[data-screen="home"] .pearl-card .pearl-body{font-size:calc(
 
 .pearl-card .pearl-body{max-width:var(--reading-measure)}
 
-html[data-reading-width="narrow"]{--reading-measure:55ch}
-html[data-reading-width="full"]{--reading-measure:100%}
 .msg.bot{max-width:min(var(--reading-measure),32em)}
