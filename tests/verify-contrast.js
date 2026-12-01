@@ -106,6 +106,11 @@ const COLLECT = () => {
   const name = e => !e ? '' : e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
   let modal = null; try { modal = document.querySelector('dialog:modal'); } catch (_) { modal = document.querySelector('dialog[open][aria-modal="true"]'); }
   const out = Object.assign([], { clipped: 0, inert: 0, geo: [] }), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  /* A control fixed to the screen (the Apex button) can cover part of a text and not its middle, and then the text was read
+     against the control's own pixels: on a phone a chapter's percent in the mock report, partly under the Apex button,
+     read 4.34:1 (December 2026). A text passing under a floating control as the page scrolls is the trade roadmap D5
+     accepted, so a box any fixed control overlaps is covered, as one under its middle is. */
+  const fixed = [...document.querySelectorAll('body *')].filter(e => { const st = getComputedStyle(e); return st.position === 'fixed' && st.visibility === 'visible' && parseFloat(st.opacity) > 0 && e.getClientRects().length; });
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     if (!/[A-Za-z0-9]/.test(n.nodeValue)) continue;
     const el = n.parentElement; if (!el) continue;
@@ -140,7 +145,12 @@ const COLLECT = () => {
          frosted bar the text has scrolled under (a blur, not a text) or a sheet with a solid ground (set aside), or anything
          else under which taking the text away left the pixels as they were (set aside, by READ). The cover's own text can
          sit in the box, so a solid ground is decided from its style, not from the photographs. */
-      const top = document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2), cov = !top || !(el.contains(top) || top.contains(el)) ? name(top) || '(nothing)' : null;
+      let top = document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2);
+      if (top && (el.contains(top) || top.contains(el))) {
+        const over = fixed.find(f => !f.contains(el) && !el.contains(f) && [...f.getClientRects()].some(b => b.left < x1 && b.right > x0 && b.top < y1 && b.bottom > y0));
+        if (over) top = over;
+      }
+      const cov = !top || !(el.contains(top) || top.contains(el)) ? name(top) || '(nothing)' : null;
       let blur = false;
       for (let a = cov && top; a && !a.contains(el); a = a.parentElement) {
         const as = getComputedStyle(a), f = as.backdropFilter || as.webkitBackdropFilter, g = parse(as.backgroundColor);
@@ -268,6 +278,10 @@ const READ = async ({ png, shown, boxes }) => {
   await tablet.blank.setContent('<div id="contrastClip" style="width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'
     + 'An invented chapter name much wider than its caption</div>');
   const clipBoxes = (await tablet.blank.evaluate(COLLECT)).boxes.filter(b => b.where.startsWith('#contrastClip'));
+  /* A fixed control over a text's corner and not its middle: the text is covered, not read against the control. */
+  await tablet.blank.setContent('<p id="contrastUnder" style="position:absolute;left:20px;top:20px;margin:0;font-size:16px;white-space:nowrap">A text a floating button sits on</p>'
+    + '<button id="contrastFab" style="position:fixed;left:30px;top:30px;width:40px;height:40px;border:0;background:#123">x</button>');
+  const fabBoxes = (await tablet.blank.evaluate(COLLECT)).boxes.filter(b => b.where.startsWith('#contrastUnder'));
   const clip = await tablet.blank.locator('#contrastClip').evaluate(el => {
     const { left, right } = el.getBoundingClientRect();
     return { left, right, overflow: el.scrollWidth - el.clientWidth };
@@ -294,6 +308,8 @@ const READ = async ({ png, shown, boxes }) => {
     [...wide.restless, ...narrow.restless.map(m => m + ' on a phone')].slice(0, 4).join('; '));
   ok('no text moved, appeared or went between its box being found and the photographs, in every state on both devices', !wide.moved.length && !narrow.moved.length,
     [...wide.moved, ...narrow.moved.map(m => m + ' on a phone')].slice(0, 4).join('; '));
+  ok('a text a fixed control overlaps, though not at its middle, is counted as covered by it', fabBoxes.length > 0 && fabBoxes.every(b => b.cov === 'button#contrastFab' || b.cov === '#contrastFab'),
+    JSON.stringify(fabBoxes.map(b => b.cov)));
   ok('a truncated caption is measured within its own clipping box', clip.overflow > 0 && clipBoxes.length > 0
     && clipBoxes.every(b => b.x >= clip.left && b.x + b.w <= clip.right),
     `visible x=${clip.left}–${clip.right}, samples end at ${clipBoxes.map(b => b.x + b.w).join(', ')}`);

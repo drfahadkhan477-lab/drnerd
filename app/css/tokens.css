@@ -268,6 +268,9 @@ html[data-theme="dark"][data-palette="contrast"]{
   --glass:rgba(255,255,255,.72);
 }
 html[data-theme="dark"]{--glass:rgba(17,30,53,.74)}
+/* Auto on a dark device has no data-theme, and had the light glass: the search bar was a pale panel in a dark page, its
+   Home button 2:1 (verify-contrast on a phone, December 2026, roadmap D2). */
+@media(prefers-color-scheme:dark){html:not([data-theme]){--glass:rgba(17,30,53,.74)}}
 
 /* Review queue accents */
 html[data-theme="dark"]{--due-bg:linear-gradient(135deg,#0B3B3A,#0A2E42);--due-b:#0E5C56;--due-glow:rgba(45,212,191,.20)}
