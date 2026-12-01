@@ -531,6 +531,10 @@ dark, the tail one stroke. And the hero's heart (`src/ui/heroheart.js`, `HeroHea
 `verify-heroheart-pure`): built once at the bake's grid, then only moved and woken, under WebKit's sixteen contexts. They
 were `mountPearlCurrent()` and `mountHeroHeart3d()`, one line each now; the page keeps `pearlTrace`, `heroHeart3d` and
 `heroHeart3dCanvas`, which the browser suites read. `verify-heartbake-pure` reads the hero's grid in the module now.
+Then the figure viewer (`src/ui/figviewer.js`, `FigViewer.open(list, index, env)`, held by `verify-figviewer-pure`): the
+figures with a picture at an index held to the list, a broken one shown as the message, the latest open winning, its zoom bar,
+caption and keys, and the page held still while it is open. It was `openFigures()`, one line now, handed `FIG_VIEWER_ENV`;
+the page keeps `figPs`, which the browser suites read.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
