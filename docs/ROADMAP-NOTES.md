@@ -1082,7 +1082,25 @@ notes, and drafted own-bank items with citations into the folder
 Use the provider's batch interface. Never on the licensed bank unless F9 settles
 that it is allowed. The most capable tier is worth its price here: offline, low
 volume, quality-critical. *Opus* to build.
-This remains conditional on an identified set of owned notes and an audit goal.
+*Built:* `scripts/notes-batch.js` (`docs/OWN-BANK.md`, "Drafted in a batch").
+- **The notes:** the owner's reference notes, or any folder of their
+  Markdown.
+- **The audit's goal:** passages that cannot both be true (opposite
+  statements, different thresholds, a rule with and without its conditions,
+  one term for two things).
+- **The requests:** one Message Batch to Claude Opus, audit and drafting
+  together. Each request carries the whole library as one cached system
+  prefix, and answers come back as JSON in a schema.
+- **What is kept:** a contradiction only as far as both its quotes are found
+  word for word in your notes. A question only if it cites a section of
+  them, and it is written as an unsigned study file that `build-bank.js`
+  reads.
+- **What is never sent:** anything naming the licensed bank, its payload, an
+  image or a study file is refused before anything is sent.
+- **The check:** `tests/verify-notesbatch-pure.js` holds all of this against
+  a stand-in for the API.
+
+Not yet measured: a live run on the real notes, which needs the owner's key.
 
 ## 5. SI — the study engine
 

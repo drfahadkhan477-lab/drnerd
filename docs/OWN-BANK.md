@@ -74,6 +74,38 @@ own machine. The folder holds:
    For the iPad's code-only deploy, `node tools/pack-content.js build/bank`
    makes the package to import.
 
+### Drafted in a batch, from your notes (roadmap A6)
+
+`scripts/notes-batch.js` does step 1 for every note at once, offline, at
+half the list price, and audits the notes for contradictions in the same
+run. It needs `ANTHROPIC_API_KEY` in your shell and nothing else.
+
+```sh
+node scripts/notes-batch.js plan content/refs-repo --audit --draft --questions 5
+node scripts/notes-batch.js submit build/notes-batch/<run>
+node scripts/notes-batch.js collect build/notes-batch/<run>     # again until it has ended
+```
+
+- **plan** sends nothing. It reads the notes and writes the run folder.
+  It refuses the whole run if any file is not yours to send: anything
+  that is not Markdown, anything whose path or `source:` names the licensed
+  bank, its payload, an embedded image, or a study file. Figures are never
+  sent.
+- **submit** checks the model with the API, then sends one batch.
+- **collect** writes `audit.md` in the run folder, and one unsigned study
+  file per note (`notes-<note>.md`) into `source/bank/`, or the folder
+  `--bank` names.
+  - Each contradiction quotes both passages and names each by note and
+    heading. A quote that is not word for word in your notes is listed
+    apart, as unverified.
+  - Each question cites the sections it rests on. A question that cites
+    nothing in your notes is left out.
+  - A file already in the bank is never replaced. Its new draft stays in
+    the run folder.
+
+The console shows counts and file names only. The text stays in the run
+folder, under `build/`. Then carry on from step 2: check, review, sign.
+
 ### Written by you
 
 1. **Start a file.**
