@@ -115,6 +115,9 @@ const COLLECT = () => {
     if (!/[A-Za-z0-9]/.test(n.nodeValue)) continue;
     const el = n.parentElement; if (!el) continue;
     if (el.closest('[hidden],.sr-only,[aria-hidden="true"],script,style,svg,:disabled,[aria-disabled="true"]')) continue;
+    /* Inside a closed <details>, all but its summary is not shown. Chromium gave such text no box at one reading and a box
+       at the next, once something had made it lay the hidden part out (Echo's guidance, December 2026): it is not read. */
+    { const d = el.closest('details'); if (d && !d.open && !el.closest('summary')) continue; }
     if (el.closest('[inert]') || (modal && !modal.contains(el))) { out.inert++; continue; }    // behind an open modal: inactive, not read
     const cs = getComputedStyle(el); if (cs.visibility !== 'visible') continue;
     let op = 1; for (let p = el; p && p.nodeType === 1; p = p.parentElement) op *= parseFloat(getComputedStyle(p).opacity);
