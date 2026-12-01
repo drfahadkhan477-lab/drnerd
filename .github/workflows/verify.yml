@@ -205,6 +205,10 @@ jobs:
         run: node tests/verify-ranker-pure.js
       - name: each of Apex's tools as the model calls it - refused in a mock block, grounded search within the reply's budget, no withdrawn question opened, the quiz's filters (41 checks)
         run: node tests/verify-apextools-pure.js
+      - name: what Apex is handed from the library - grounded, the notes alone in the fence and the budget, or a refusal; open, the fellow's words and notes first (23 checks)
+        run: node tests/verify-apexcontext-pure.js
+      - name: what Apex keeps from a sitting - once, only where a model can be asked, three lines at most, each its own reading (17 checks)
+        run: node tests/verify-apexsummary-pure.js
       - name: an expired sign-in's HTML page is told from data, the sign-in probe from the manifest it asked for, and a figure from anything that is not an ok image (12 checks)
         run: node tests/verify-accessgate-pure.js
       - name: a progress record the app wrote is restored as it was, one it never wrote is refused whole before anything is taken, and an export leaves out what a restore would refuse (22 checks)

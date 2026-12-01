@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+/**
+ * What Apex is handed from the fellow's library with each question: src/core/apexcontext.js, over a page written here
+ * (roadmap E1).
+ *
+ *   node tests/verify-apexcontext-pure.js
+ *
+ * Grounded mode teaches from the notes alone: they are searched alone, each goes in the fence with its title, source and
+ * tags made safe, a long one is marked as an excerpt, as many as fit the budget are kept and the rest said to be cut off,
+ * and when the notes hold nothing Apex is told to say so and not to answer from its own knowledge. Open mode lets the
+ * fellow's own words lead the search (the stem only fills in a short question), leaves the open question out, puts their
+ * own notes first when the search found none, and keeps notes and related questions to the context budget. And the page
+ * keeps both names as one line each, beside an env that has every part the module asks for.
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+let passed = 0, failed = 0;
+const ok = (label, cond, detail = '') => {
+  cond ? passed++ : failed++;
+  console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
+};
+const head = t => console.log('\n── ' + t + ' ──');
+
+const ROOT = path.join(__dirname, '..');
+const MOD = fs.readFileSync(path.join(ROOT, 'src', 'core', 'apexcontext.js'), 'utf8');
+const ctx = {};
+vm.createContext(ctx);
+vm.runInContext(MOD, ctx);
+const C = ctx.ApexContext;
+
+const Q = { id: 'q1', ch: 'Valves', n: 2, s: 'A stem about aortic stenosis ' + 's'.repeat(400), ci: 1, o: [{ t: 'no' }, { t: 'the keyed answer' }], ex: 'Commentary ' + 'c'.repeat(1200) };
+const Q2 = { id: 'q2', ch: 'Failure', n: 5, s: 'Another stem', ci: 0, o: [{ t: 'yes' }], ex: 'Short commentary' };
+const NOTES = [
+  { id: 'r1', title: 'Stenosis', source: 'my reading', tags: 'valves', body: 'Note one. ' + 'a'.repeat(5000) },
+  { id: 'r2', title: 'Second', tags: '', body: 'Note two, short.' },
+  { id: 'r3', title: 'Third', body: 'Note three, short.' },
+];
+const clip = (s, n) => { s = String(s || ''); return s.length <= n ? s : s.slice(0, n) + '…'; };
+
+/* A page whose search answers from a list of hits per call, recording what it was asked. */
+function page(over = {}) {
+  const calls = [];
+  let answers = over.answers || [[{ meta: { kind: 'r', id: 'r1' } }, { meta: { kind: 'r', id: 'r2' } }]];
+  const env = Object.assign({
+    search: (t, o) => { calls.push({ t, o }); return answers.length > 1 ? answers.shift() : answers[0]; },
+    refs: () => NOTES, bank: () => [Q, Q2], fence: (l, h, b) => `[[${l}|${h}|${b}]]`, safe: t => 'S(' + t + ')', clip,
+    tok: t => String(t).split(/\s+/).filter(Boolean), grounded: () => false, bankBy: () => 'ACC ', ctxBudget: () => 5200,
+  }, over.env || {});
+  return { env, calls };
+}
+
+head('grounded: the notes alone');
+{
+  const p = page({ env: { grounded: () => true } });
+  const r = C.grounded('why the murmur', Q, 6, 15600, p.env);
+  ok('only the notes are searched, the fellow\'s words three times and the stem clipped to 160, at the limit asked',
+     p.calls.length === 1 && p.calls[0].o.kind === 'r' && p.calls[0].o.limit === 6 && p.calls[0].t === 'why the murmur '.repeat(3) + clip(Q.s, 160), JSON.stringify(p.calls[0].o));
+  ok('each note is in the fence, its title, source and tags made safe', r.text.includes('[[NOTE|title: S(Stenosis)\n    source: S(my reading)\n    tags: S(valves)'));
+  ok('a note over 4000 characters is clipped there and said to be an excerpt', /excerpt: truncated/.test(r.text) && !r.text.includes('a'.repeat(4001)) && r.text.includes('a'.repeat(3900)));
+  ok('the notes are said to be the only material, and each is cited', /ONLY material you may teach from/.test(r.text) && r.hits.map(h => h.id).join(' ') === 'r1 r2' && r.full === false && r.used > 0);
+  const tight = C.grounded('x', null, 6, 200, page({ env: { grounded: () => true } }).env);
+  ok('a budget too small for the first note keeps none and says it was full', tight.hits.length === 0 && tight.full === true && tight.used === 0);
+  const one = page({ env: { grounded: () => true } });
+  const first = C.grounded('x', null, 6, 15600, one.env);
+  const mid = C.grounded('x', null, 6, first.used - 1, page({ env: { grounded: () => true } }).env);
+  ok('and one that fits the first note but not the second keeps the first', mid.hits.map(h => h.id).join(' ') === 'r1' && mid.full === true, `${mid.used} of ${first.used - 1}`);
+  const gone = C.grounded('x', null, 6, 15600, page({ answers: [[{ meta: { kind: 'r', id: 'deleted' } }, { meta: { kind: 'r', id: 'r3' } }]] }).env);
+  ok('a note deleted since it was indexed is passed over', gone.hits.map(h => h.id).join(' ') === 'r3');
+  const none = C.grounded('x', null, 6, 15600, page({ answers: [[]] }).env);
+  ok('when the notes hold nothing, Apex is told to say so and not to answer from its own knowledge',
+     /RETURNED NOTHING/.test(none.text) && /do not answer from your own knowledge/.test(none.text) && none.hits.length === 0);
+  ok('without a question, the fellow\'s words alone', page().calls.length === 0 && (() => { const q = page(); C.grounded('abc', null, 6, 9, q.env); return q.calls[0].t === 'abc abc abc '; })());
+}
+
+head('open: the fellow\'s words lead, their notes first');
+{
+  const g = page({ env: { grounded: () => true } });
+  C.retrieved('why', Q, g.env);
+  ok('in grounded mode it is the grounded context, six notes in three budgets', g.calls.length === 1 && g.calls[0].o.kind === 'r' && g.calls[0].o.limit === 6);
+  const p = page({ answers: [[{ meta: { kind: 'q', id: 'q2' } }, { meta: { kind: 'r', id: 'r2' } }]] });
+  const r = C.retrieved('the long words of a real question', Q, p.env);
+  ok('the fellow\'s words four times, the stem and key clipped to 160 when they wrote three words or more, the open question left out, six at most',
+     p.calls[0].t === 'the long words of a real question '.repeat(4) + clip(Q.s + ' the keyed answer', 160) && p.calls[0].o.exclude === 'q1' && p.calls[0].o.limit === 6);
+  const short = page(); C.retrieved('why', Q, short.env);
+  ok('and to 300 when they wrote fewer', short.calls[0].t === 'why '.repeat(4) + clip(Q.s + ' the keyed answer', 300));
+  ok('a related question is its chapter, number, stem, key and the bank\'s commentary, named for whose it is',
+     r.text.includes('--- RELATED ITEM Failure, question 5\nAsked: Another stem\nCorrect answer: yes\nACC commentary: Short commentary'));
+  const plain = C.retrieved('why', Q, page({ answers: [[{ meta: { kind: 'q', id: 'q2' } }]], env: { bankBy: () => '', refs: () => [] } }).env);
+  ok('and plain commentary when the bank names no one', plain.text.includes('\nCommentary: Short commentary'));
+  ok('a note is in the fence, its body clipped to 1500', r.text.includes('[[NOTE|title: S(Second)|Note two, short.]]') && r.hits.map(h => h.id).join(' ') === 'q2 r2');
+  const lead = page({ answers: [[{ meta: { kind: 'q', id: 'q2' } }], [{ meta: { kind: 'q', id: 'q1' } }, { meta: { kind: 'r', id: 'r3' } }, { meta: { kind: 'r', id: 'r2' } }, { meta: { kind: 'r', id: 'r1' } }]] });
+  const rl = C.retrieved('why', Q, lead.env);
+  ok('when the search found none of their notes, two of their own are searched for and lead',
+     lead.calls.length === 2 && lead.calls[1].t === 'why' && lead.calls[1].o.limit === 60 && rl.hits.map(h => h.id).join(' ') === 'r3 r2 q2', rl.hits.map(h => h.id).join(' '));
+  const noRefs = page({ answers: [[{ meta: { kind: 'q', id: 'q2' } }]], env: { refs: () => [] } });
+  C.retrieved('why', Q, noRefs.env);
+  ok('with no notes at all, no second search', noRefs.calls.length === 1);
+  const empty = C.retrieved('why', Q, page({ answers: [[]], env: { refs: () => [] } }).env);
+  ok('nothing found is nothing handed', empty.text === '' && empty.hits.length === 0);
+  /* The first item's own size, then a budget ten characters over it: the second item, short as it is, no longer fits. */
+  const two = [[{ meta: { kind: 'q', id: 'q1' } }, { meta: { kind: 'q', id: 'q2' } }]];
+  const alone = C.retrieved('why', Q, page({ answers: [[{ meta: { kind: 'q', id: 'q1' } }]], env: { refs: () => [] } }).env);
+  const firstLen = alone.text.length - C.retrieved('why', Q, page({ answers: [[{ meta: { kind: 'q', id: 'q2' } }]], env: { refs: () => [] } }).env).text.length
+                   + '--- RELATED ITEM Failure, question 5\nAsked: Another stem\nCorrect answer: yes\nACC commentary: Short commentary'.length;
+  const both = C.retrieved('why', Q, page({ answers: two, env: { refs: () => [] } }).env);
+  const big = C.retrieved('why', Q, page({ answers: two, env: { ctxBudget: () => firstLen + 10, refs: () => [] } }).env);
+  ok('the context budget stops the next item that would overflow it', both.hits.length === 2 && big.hits.map(h => h.id).join(' ') === 'q1', `${big.hits.map(h => h.id).join(' ') || 'none'} at ${firstLen + 10}`);
+  const none = C.retrieved('why', Q, page({ answers: [[{ meta: { kind: 'r', id: 'deleted' } }]], env: { refs: () => [{ id: 'x' }] } }).env);
+  ok('and when nothing found can be shown, nothing is handed', none.text === '' && none.hits.length === 0);
+}
+
+head('the page keeps the names, and hands the module every part it asks for');
+{
+  const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
+  const lines = ['function groundedContext(userText,q,limit=6,budget=CTX_BUDGET*3){ return ApexContext.grounded(userText,q,limit,budget,APEX_CONTEXT_ENV); }',
+    'function retrievedContext(userText,q){ return ApexContext.retrieved(userText,q,APEX_CONTEXT_ENV); }'];
+  ok('groundedContext and retrievedContext are one line each into the module', lines.every(l => app.split(l).length === 2));
+  const slot = app.indexOf('@@SLOT[src:src/core/apexcontext.js]@@'), fence = app.indexOf('function refBlock('), env = app.indexOf('const APEX_CONTEXT_ENV={');
+  ok('the module is slotted once, after the fence it is handed and before the env and the two names',
+     app.split('@@SLOT[src:src/core/apexcontext.js]@@').length === 2 && fence >= 0 && fence < slot && slot < env && env < app.indexOf(lines[0]));
+  const asked = [...new Set([...MOD.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  const given = [...app.slice(env, app.indexOf(lines[0])).matchAll(/[{,]\s*(\w+):/g)].map(m => m[1]);
+  const missing = asked.filter(k => !given.includes(k));
+  ok('every part the module asks of env, the page\'s env gives', asked.length >= 9 && missing.length === 0, missing.join(', ') || `${asked.length} parts`);
+}
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

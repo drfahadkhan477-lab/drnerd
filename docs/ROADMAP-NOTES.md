@@ -512,6 +512,15 @@ what each tool does when the model calls it, which was `runTool()`. It stays tha
 `APEX_TOOLS_ENV`, which sits between `apexAway()` and it, so `verify-apexctx-pure` and `verify-memory-pure`, which
 cut the page there, still run the tools as the page has them. The turn's state the tools write (the reply's budget
 of notes, where the app goes next, the trace) is written on `APEX_TURN`, whose views the old names are.
+Then what Apex is handed from the library with each question (`src/core/apexcontext.js`, `ApexContext`, held by
+`verify-apexcontext-pure`): grounded mode's notes alone, in the fence and within the budget, or a refusal to teach from
+anything else; open mode's search led by the fellow's words, their own notes first, kept to the context budget. These
+were `groundedContext()` and `retrievedContext()`, one line each now, handed `APEX_CONTEXT_ENV`; the module's two
+functions are the page's text with its names read through env, which a comparison with the old text showed.
+Then what Apex keeps from a sitting (`src/core/apexsummary.js`, `ApexSummary.run(env)`, held by
+`verify-apexsummary-pure`): once, only where a model can be asked and the sitting said something, at most three lines
+kept as Apex's own reading. It was `summariseSession()`, one line now, handed `APEX_SUMMARY_ENV`; the page keeps the
+flag, `sessionSummarised`, which the Progress screen clears.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
