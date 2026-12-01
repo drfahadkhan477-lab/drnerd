@@ -377,7 +377,8 @@
      without the two icons. */
   function screenHtml(state, icon) {
     var s = state || {};
-    var ic = function (n, c) { var h = typeof icon === 'function' ? icon(n, c) : ''; return h ? h + ' ' : ''; };
+    var draw = typeof icon === 'function' ? icon : null;
+    var ic = function (n, c) { var h = draw ? draw(n, c) : ''; return h ? h + ' ' : ''; };
     var active = tabId(s.tab);
     var body = active === 'calculator' ? calculatorHtml(s.fields) : active === 'visual' ? visualHtml(s) : referenceHtml(s);
     return '<section class="echo-studio">' +
