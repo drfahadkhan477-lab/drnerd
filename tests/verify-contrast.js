@@ -278,14 +278,14 @@ const READ = async ({ png, shown, boxes }) => {
   await tablet.blank.setContent('<div id="contrastClip" style="width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'
     + 'An invented chapter name much wider than its caption</div>');
   const clipBoxes = (await tablet.blank.evaluate(COLLECT)).boxes.filter(b => b.where.startsWith('#contrastClip'));
-  /* A fixed control over a text's corner and not its middle: the text is covered, not read against the control. */
-  await tablet.blank.setContent('<p id="contrastUnder" style="position:absolute;left:20px;top:20px;margin:0;font-size:16px;white-space:nowrap">A text a floating button sits on</p>'
-    + '<button id="contrastFab" style="position:fixed;left:30px;top:30px;width:40px;height:40px;border:0;background:#123">x</button>');
-  const fabBoxes = (await tablet.blank.evaluate(COLLECT)).boxes.filter(b => b.where.startsWith('#contrastUnder'));
   const clip = await tablet.blank.locator('#contrastClip').evaluate(el => {
     const { left, right } = el.getBoundingClientRect();
     return { left, right, overflow: el.scrollWidth - el.clientWidth };
   });
+  /* A fixed control over a text's corner and not its middle: the text is covered, not read against the control. */
+  await tablet.blank.setContent('<p id="contrastUnder" style="position:absolute;left:20px;top:20px;margin:0;font-size:16px;white-space:nowrap">A text a floating button sits on</p>'
+    + '<button id="contrastFab" style="position:fixed;left:30px;top:30px;width:40px;height:40px;border:0;background:#123">x</button>');
+  const fabBoxes = (await tablet.blank.evaluate(COLLECT)).boxes.filter(b => b.where.startsWith('#contrastUnder'));
   await tablet.ctx.close();
 
   head('and on a phone (390x844, touch)');
