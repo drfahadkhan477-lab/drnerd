@@ -603,147 +603,22 @@ function drawNotes(host,qid){
   layer.innerHTML='';
   (NOTES[qid]||[]).forEach(n=>layer.appendChild(buildSticky(host,qid,n)));
 }
-function buildSticky(host,qid,n){
-  const el=document.createElement('div');
-  el.className='sticky'+(n.color?' '+n.color:'');
-  el.style.left=(n.x*100)+'%'; el.style.top=(n.y*100)+'%';
-  el.innerHTML=`<div class="sticky-head"><span class="sticky-grip"></span>
-    <button class="sticky-x" aria-label="Delete note">${icon('x','icon-sm')}</button></div>
-    <textarea rows="2" placeholder="Note…"></textarea>`;
-  const ta=el.querySelector('textarea');
-  ta.value=n.text||'';
-  const grow=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';};
-  ta.addEventListener('input',()=>{ n.text=ta.value; grow(); saveJSON(NOTE_KEY,NOTES); });
-  setTimeout(grow,0);
-  el.querySelector('.sticky-x').addEventListener('click',()=>{
-    NOTES[qid]=(NOTES[qid]||[]).filter(x=>x.id!==n.id);
-    if(!NOTES[qid].length) delete NOTES[qid];
-    saveJSON(NOTE_KEY,NOTES); drawNotes(host,qid); refreshRail();
-  });
-  const head=el.querySelector('.sticky-head');
-  let drag=null;
-  head.addEventListener('pointerdown',e=>{
-    /* The x lives in this header, and a press that began on it is a click on it. Capturing the pointer here sent the
-       release to the header, so the click landed on the header: the x answered a script's .click() and nothing a
-       finger, a Pencil or a mouse did. */
-    if(e.target.closest&&e.target.closest('.sticky-x')) return;
-    head.setPointerCapture(e.pointerId);
-    const r=host.getBoundingClientRect();
-    drag={dx:e.clientX-(n.x*r.width)-r.left, dy:e.clientY-(n.y*r.height)-r.top, r};
-    e.preventDefault();
-  });
-  head.addEventListener('pointermove',e=>{
-    if(!drag)return;
-    n.x=Math.min(.92,Math.max(0,(e.clientX-drag.r.left-drag.dx)/drag.r.width));
-    n.y=Math.min(.94,Math.max(0,(e.clientY-drag.r.top-drag.dy)/drag.r.height));
-    el.style.left=(n.x*100)+'%'; el.style.top=(n.y*100)+'%';
-  });
-  const stop=()=>{ if(drag){drag=null; saveJSON(NOTE_KEY,NOTES);} };
-  head.addEventListener('pointerup',stop); head.addEventListener('pointercancel',stop);
-  return el;
-}
-function addSticky(){
-  const q=currentQ(); if(!q)return;
-  const host=document.querySelector('.q-card.ink-host')||document.querySelector('.q-card');
-  if(!host)return;
-  (NOTES[q.id]=NOTES[q.id]||[]).push({
-    id:'n'+Date.now().toString(36), x:.06, y:.08,
-    text:'', color:NOTE_COLORS[(NOTES[q.id].length)%NOTE_COLORS.length]});
-  saveJSON(NOTE_KEY,NOTES);
-  if(host.__noteLayer) drawNotes(host,q.id); else { attachNotes(host,q.id); }
-  refreshRail();
-  const last=host.querySelector('.note-layer .sticky:last-child textarea');
-  if(last)last.focus();
-}
+/* A note, and a new one, are src/ui/rail.js's, with the tool rail. */
+@@SLOT[src:src/ui/rail.js]@@
+const RAIL_ENV={T:()=>T,PencilFX:()=>PencilFX,penSeen:()=>penSeen,toolColor:()=>toolColor,INK:()=>INK,NOTES:()=>NOTES,NOTE_KEY:()=>NOTE_KEY,
+  NOTE_COLORS:()=>NOTE_COLORS,icon,currentQ:()=>currentQ(),hasMarkup:id=>hasMarkup(id),railMin:v=>railMin(v),paletteFor:t=>paletteFor(t),
+  syncInkMode:()=>syncInkMode(),armAutoMinimize:()=>armAutoMinimize(),disarmAutoMinimize:()=>disarmAutoMinimize(),saveInkSoon:()=>saveInkSoon(),
+  saveInkNow:()=>saveInkNow(),repaintAll:()=>repaintAll(),saveJSON:(k,v)=>saveJSON(k,v),drawNotes:(h,q)=>drawNotes(h,q),attachNotes:(h,q)=>attachNotes(h,q),
+  refreshRail:()=>refreshRail()};
+function buildSticky(host,qid,n){ return Rail.buildSticky(host,qid,n,RAIL_ENV); }
+function addSticky(){ return Rail.addSticky(RAIL_ENV); }
 
 /* ── tool rail ────────────────────────────────────────────────────────────── */
-function buildRail(){
-  let rail=document.getElementById('rail');
-  if(!rail){
-    rail=document.createElement('div'); rail.id='rail'; rail.className='tool-rail hidden';
-    document.body.appendChild(rail);
-  }
-  rail.classList.toggle('mini',T.min);
-  if(T.min){
-    const n=(()=>{const q=currentQ();return q&&hasMarkup(q.id);})();
-    const html=`<button class="tool rail-open${n?' has-ink':''}" data-a="expand"
-        title="Annotation tools" aria-label="Show annotation tools">${icon('pencil')}</button>`;
-    /* Every draw of a screen asks for the rail, and a rail already as it should be is left alone: a new button runs its
-       entrance, so the pencil popped again on every answer and every question. */
-    if(rail.__html!==html){
-      rail.__html=html; rail.innerHTML=html;
-      rail.querySelector('[data-a]').onclick=()=>railMin(false);
-    }
-    return rail;
-  }
-  rail.__html=null;
-  rail.innerHTML=`
-    <button class="tool rail-min" data-a="min" title="Minimise" aria-label="Minimise tools">${icon('chevron-down')}</button>
-    <button class="tool${T.autoMin?' auto-on':''} tool-auto" data-a="automin"
-        title="Auto-minimise after a couple seconds" aria-label="Toggle auto-minimise">Auto</button>
-    <div class="tool-sep"></div>
-    <button class="tool${T.active&&!T.erase&&T.tool==='pen'?' on':''}" data-a="pen"  title="Pen" aria-label="Pen">${icon('pencil')}</button>
-    <button class="tool${T.active&&!T.erase&&T.tool==='hl'?' on':''}"  data-a="hl"   title="Highlighter" aria-label="Highlighter">${icon('highlighter')}</button>
-    <button class="tool danger${T.erase?' on':''}" data-a="erase" title="Eraser" aria-label="Eraser">${icon('eraser')}</button>
-    <div class="tool-sep"></div>
-    <div class="swatches">${paletteFor(T.tool).map(c=>
-      `<span class="sw${T.color===c?' on':''}" data-c="${c}" style="background:${c}"></span>`).join('')}</div>
-    <div class="tool-sep"></div>
-    <div class="size-picker">${PencilFX.SIZE_ORDER.map(k=>
-      `<button class="size-dot${T.sizeKey===k?' on':''}" data-sz="${k}" title="${k==='S'?'Small':k==='M'?'Medium':'Large'}" aria-label="${k==='S'?'Small':k==='M'?'Medium':'Large'} size"></button>`).join('')}</div>
-    <div class="tool-sep"></div>
-    <button class="tool" data-a="note" title="Sticky note" aria-label="Sticky note">${icon('sticky-note')}</button>
-    <button class="tool" data-a="undo" title="Undo" aria-label="Undo">${icon('rotate-ccw')}</button>
-    <button class="tool" data-a="clear" title="Clear this question" aria-label="Clear this question">${icon('trash')}</button>
-    ${penSeen?`<div class="pen-badge">${icon('pencil','icon-sm')} pencil</div>`:''}`;
-  rail.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>railAction(b.dataset.a));
-  rail.querySelectorAll('[data-c]').forEach(s=>s.onclick=()=>{
-    T.color=s.dataset.c; toolColor[T.tool]=T.color;
-    T.erase=false; T.active=true; buildRail(); syncInkMode();
-  });
-  rail.querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>{
-    T.sizeKey=b.dataset.sz; try{localStorage.setItem('accsap12.inksize',T.sizeKey);}catch(_){}
-    buildRail();
-  });
-  return rail;
-}
+function buildRail(){ return Rail.buildRail(RAIL_ENV); }
 function refreshRail(){ if(document.getElementById('rail')) buildRail(); }
 let toolColor={pen:INK_COLORS[0],hl:HL_COLORS[0]};
-function selectTool(t){
-  if(T.tool!==t){ toolColor[T.tool]=T.color; T.tool=t; T.color=toolColor[t]||paletteFor(t)[0]; }
-  T.erase=false; T.active=true;
-}
-function railAction(a){
-  if(a==='min'){ disarmAutoMinimize(); railMin(true); return; }
-  if(a==='expand'){ railMin(false); return; }
-  if(a==='automin'){
-    T.autoMin=!T.autoMin;
-    try{localStorage.setItem('accsap12.autominimize',T.autoMin?'1':'0');}catch(_){}
-    if(T.autoMin) armAutoMinimize(); else disarmAutoMinimize();
-    buildRail(); return;
-  }
-  if(a==='pen'||a==='hl'){
-    if(T.active&&!T.erase&&T.tool===a){ T.active=false; }
-    else selectTool(a);
-  }
-  else if(a==='erase'){ T.erase=!T.erase; T.active=T.erase||T.active; }
-  else if(a==='note'){ addSticky(); }
-  else if(a==='undo'){
-    const q=currentQ(); if(!q)return;
-    const keys=Object.keys(INK).filter(k=>k.startsWith(q.id+':'));
-    let best=null,bt=-1;
-    keys.forEach(k=>{ const s=INK[k]; if(s.length&&s.length>bt){bt=s.length;best=k;} });
-    if(best){ INK[best].pop(); if(!INK[best].length)delete INK[best]; saveInkSoon(); repaintAll(); }
-  }
-  else if(a==='clear'){
-    const q=currentQ(); if(!q)return;
-    if(!confirm('Clear all ink and notes on this question?'))return;
-    Object.keys(INK).filter(k=>k.startsWith(q.id+':')).forEach(k=>delete INK[k]);
-    delete NOTES[q.id];
-    saveInkNow(); saveJSON(NOTE_KEY,NOTES); repaintAll();
-  }
-  buildRail(); syncInkMode(); armAutoMinimize();
-}
+function selectTool(t){ return Rail.selectTool(t,RAIL_ENV); }
+function railAction(a){ return Rail.railAction(a,RAIL_ENV); }
 function syncInkMode(){
   document.querySelectorAll('.ink-host').forEach(h=>{ if(T.active&&h.__make)h.__make(); h.classList.toggle('ink-on',T.active); });
 }

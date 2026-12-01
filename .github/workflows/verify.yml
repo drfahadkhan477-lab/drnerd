@@ -221,6 +221,8 @@ jobs:
         run: node tests/verify-figviewer-pure.js
       - name: connecting Apex - no message carries a key, the saved connection tested, another vendor's key refused, the models asked for and kept, nothing once Settings closes (40 checks)
         run: node tests/verify-apexsetup-pure.js
+      - name: the pen's tool rail and sticky notes - put away not redrawn for nothing, every tool, colour and size, undo and clear only this question's, a note kept and dragged (48 checks)
+        run: node tests/verify-rail-pure.js
       - name: the Brain page, live - never with reduced motion, thirty draws a second at most, paused while covered, sparks and flashes drawn, still under a finger (30 checks)
         run: node tests/verify-brainlive-pure.js
       - name: an expired sign-in's HTML page is told from data, the sign-in probe from the manifest it asked for, and a figure from anything that is not an ok image (12 checks)
