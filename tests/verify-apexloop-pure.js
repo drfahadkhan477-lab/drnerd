@@ -59,7 +59,7 @@ function world(o) {
       if (!r) return { text: '', calls: [], outcome: 'answer' };
       if (r.abort) st.abort.abort();
       if (r.throws) throw r.throws;
-      return { text: r.text || '', raw: [], calls: (r.calls || []).map((c, i) => Object.assign({ id: 'call_' + step + '_' + i, input: {} }, c)), outcome: r.outcome ?? (r.calls?.length ? 'tool_calls' : 'answer'), ...(r.reused ? { reused: true } : {}) };
+      return { text: r.text || '', raw: [], calls: (r.calls || []).map((c, i) => Object.assign({ id: 'call_' + step + '_' + i, input: {} }, c)), outcome: r.outcome ?? (r.calls?.length ? 'tool_calls' : 'answer'), ...(r.reused ? { reused: true } : {}), ...(r.finishReason ? { finishReason: r.finishReason } : {}) };
     },
     runTool: (name, input) => { log.push(['runTool', name]); const f = (o.tools || {})[name]; return f ? f(input, page) : { result: 'ran ' + name }; },
     exchange: (wire, turn, results) => { log.push(['exchange', results.map(r => [r.id, r.name, r.content.length])]); wire.push({ role: 'model', parts: [] }, { role: 'user', parts: [] }); },
@@ -218,7 +218,7 @@ head('6. six steps at most');
   const many = world({ replies: Array.from({ length: 9 }, (_, i) => ({ text: 'step ' + (i + 1), calls: calls(1) })) });
   await many.go();
   ok('the model is asked six times, and no more', many.log.filter(e => e[0] === 'oneTurn').length === 6, String(many.log.filter(e => e[0] === 'oneTurn').length));
-  ok('the sixth step\'s calls are still run and handed back', many.log.filter(e => e[0] === 'runTool').length === 6 && many.log.filter(e => e[0] === 'exchange').length === 6);
+  ok('the sixth step\'s pending calls are not executed once the step ceiling is reached', many.log.filter(e => e[0] === 'runTool').length === 5 && many.log.filter(e => e[0] === 'exchange').length === 5);
   ok('and a notice says the turn was stopped there, to be carried on', J(many.hist[many.hist.length - 1]) === J({ role: 'assistant', err: true, content: 'That needed more tool steps than one turn allows, so I stopped there. Ask again and I will carry on from where this left off.' }), J(many.hist[many.hist.length - 1]));
   ok('each step\'s words are kept', many.hist.filter(m => /^step /.test(m.content)).length === 6);
   const six = world({ replies: [...Array.from({ length: 5 }, () => ({ text: '', calls: calls(1) })), { text: 'Finished on the sixth.', outcome: 'answer' }] });
@@ -283,6 +283,19 @@ head('the page\'s streamReply() hands run() its own state and parts');
   const ex = pageWorld();
   await ex.streamReply(null, ex.CHATS.k, '', true);
   ok('explain-only, asked of the page\'s streamReply, is what the model is asked in', ex.used.filter(u => /^oneTurn:/.test(u))[0] === 'oneTurn:true', J(ex.used.filter(u => /^oneTurn:/.test(u))));
+}
+
+head('phase 3 regressions: specific finishReason notices');
+{
+  const saf = world({ replies: [{ text: '', outcome: 'stopped', finishReason: 'SAFETY' }] });
+  await saf.go();
+  ok('SAFETY stop surfaces safety-filter guidance', /safety filter/i.test(saf.hist[1]?.content || ''), saf.hist[1]?.content);
+  const rec = world({ replies: [{ text: '', outcome: 'stopped', finishReason: 'RECITATION' }] });
+  await rec.go();
+  ok('RECITATION stop surfaces recitation guidance', /recitation/i.test(rec.hist[1]?.content || ''), rec.hist[1]?.content);
+  const mal = world({ replies: [{ text: '', outcome: 'stopped', finishReason: 'MALFORMED_FUNCTION_CALL' }] });
+  await mal.go();
+  ok('MALFORMED_FUNCTION_CALL stop suggests Explain draft · no tools', /Explain draft/i.test(mal.hist[1]?.content || ''), mal.hist[1]?.content);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

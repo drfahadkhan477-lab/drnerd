@@ -62,7 +62,7 @@ const MAX_BODY = 6 * 1024 * 1024;
 
 const CLAUDE = 'https://api.anthropic.com/v1';
 const DEFAULT_MODEL_RE = /^gemini-[a-z0-9][a-z0-9.\-]*$/;
-const DEFAULT_MAX_OUTPUT = 2000;
+const DEFAULT_MAX_OUTPUT = 4096;
 const DEFAULT_RPM = 20;
 const TIMEOUT_MS = 120000;      // generous: a long grounded answer streams for a while
 
@@ -265,6 +265,21 @@ function clampOutput(raw, max) {
   const root = objectKeys(raw, open);
   if (!root) return { error: 'The request is malformed.' };
   if (raw.slice(root.end).trim()) return { error: 'The request has something after its closing brace.' };
+  if (root.keys.some(k => k.name === 'tools')) {
+    const tk = onlyKey(raw, root, 'tools', 'the request');
+    if (tk.error) return tk;
+    if (raw[tk.key.valueAt] !== '[') return { error: 'tools must be an array of local functionDeclarations.' };
+    const arr = objectKeys(raw, tk.key.valueAt);
+    if (!arr) return { error: 'tools is malformed.' };
+    let parsedTools;
+    try { parsedTools = JSON.parse(raw.slice(tk.key.valueAt, arr.end)); }
+    catch (_) { return { error: 'tools is malformed.' }; }
+    const validLocalTool = t => t && typeof t === 'object' && !Array.isArray(t) &&
+      Object.keys(t).every(k => k === 'functionDeclarations') && Array.isArray(t.functionDeclarations);
+    if (!Array.isArray(parsedTools) || !parsedTools.every(validLocalTool)) {
+      return { error: 'Only local functionDeclarations tools are supported on the hosted Gemini relay.' };
+    }
+  }
   const gc = onlyKey(raw, root, 'generationConfig', 'the request');
   if (gc.error) return gc;
   if (raw[gc.key.valueAt] !== '{') return { error: 'generationConfig must be an object.' };

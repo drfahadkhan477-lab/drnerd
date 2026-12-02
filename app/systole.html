@@ -2421,7 +2421,7 @@ async function geminiFetch(url,init={},onRetry){
 function validateKey(p,k,model){
   return geminiFetch(gemUrl('generate',model,k),{method:'POST',
     headers:gemHeaders(k,true),
-    body:ApexWire.gemini.plain('hi',1)});
+    body:ApexWire.gemini.plain('hi',16)});
 }
 /* Ask Google what this key can actually reach.
  *
@@ -2680,7 +2680,8 @@ const APEX_SUMMARY_ENV={summarised:()=>sessionSummarised,setSummarised:v=>{ sess
 function summariseSession(){ return ApexSummary.run(APEX_SUMMARY_ENV); }
 // Session-only: never persist additional private content or credentials.
 const apexExplanationCache=new Map();
-async function explanationKey(body,model=cur().model){
+let refDigestMemo={sources:'',hash:''};
+async function explanationKey(body,model=cur().model,key=cur().key){
   try{
     if(!crypto.subtle) return null;
     let normalized=body;
@@ -2689,11 +2690,15 @@ async function explanationKey(body,model=cur().model){
     }
     // Capture mutable context before hashing yields; preserve every source
     // byte without charging the whole library against the request-size cap.
-    const context=[normalized,AI_GROUNDED,AI.provider,model,cur().key,apexHosted()];
+    const context=[normalized,AI_GROUNDED,AI.provider,model,key,apexHosted()];
     if(JSON.stringify(context).length>1000000) return null;
     const sources=JSON.stringify(REF);
-    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sources));
-    const library=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+    let library=refDigestMemo.sources===sources?refDigestMemo.hash:'';
+    if(!library){
+      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sources));
+      library=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+      refDigestMemo={sources,hash:library};
+    }
     const identity=JSON.stringify([...context,library]);
     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));
     return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
@@ -2728,11 +2733,14 @@ async function oneTurnGemini(q,wire,extra,explainOnly=false){
   // Settings may replace a key while cache hashing yields. Keep the request
   // on the credential whose identity was hashed for this turn.
   const requestKey=connection.key, messages=await apexMessages(wire,q);
-  const model=geminiToolModels.get(wire)||(!requestKey&&connection.tiers?.[ApexWire.tier(messages,APEX_ASK.why)])||connection.model;
-  const contents=ApexWire.gemini.contents(messages);
-  const requestBody=ApexWire.gemini.request(apexInstruction(q,extra,explainOnly),
-      explainOnly?null:TOOLS, contents, 2000);
-  const cacheKey=explainOnly?await explanationKey(requestBody,model):null;
+  const tierName=ApexWire.tier(messages,APEX_ASK.why);
+  const model=geminiToolModels.get(wire)||(!requestKey&&connection.tiers?.[tierName])||connection.model;
+  const parts=apexInstruction(q,extra,explainOnly,(prefix,context)=>({prefix,context}));
+  const contents=ApexWire.gemini.withContext(ApexWire.gemini.contents(messages),parts.context.trimStart());
+  const thinking=ApexWire.gemini.thinking(tierName,model);
+  const requestBody=ApexWire.gemini.request(parts.prefix,
+      explainOnly?null:TOOLS, contents, 4096, thinking);
+  const cacheKey=explainOnly?await explanationKey(requestBody,model,requestKey):null;
   if(aiAbort.signal.aborted) throw new DOMException('Stopped','AbortError');
   const cached=cacheKey&&apexExplanationCache.get(cacheKey);
   if(cached&&Date.now()-cached.at<15*60*1000){
@@ -2775,6 +2783,7 @@ async function readApexStream(r,reader){
       stream.push(dec.decode(value,{stream:true}));
     }
     stream.push(dec.decode());
+    if(stream.flush) stream.flush();
   } finally { painter.flush(); }
   return stream;
 }
