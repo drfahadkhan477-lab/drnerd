@@ -17,3 +17,8 @@
 # corrupted font or image is not something a test suite would catch.
 *.woff2 binary
 *.webp binary
+
+# Generated from app/systole.html by tools/shell-map.js. Never merged by hand:
+# the shellmap driver (npm run hooks) keeps this side, and .githooks/post-merge
+# writes the map again from the merged shell.
+docs/SHELL-MAP.md merge=shellmap

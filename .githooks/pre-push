@@ -38,3 +38,15 @@ if ! node scripts/test-public.js --pure; then
   echo "pre-push: a suite failed, so nothing was pushed. Fix it, or push with --no-verify on purpose." >&2
   exit 1
 fi
+# Then what CI would refuse a push for that the suites do not hold: the shell map
+# written from the shell as it stands, and the counts the prose and the
+# workflow quote. A stale map after a merge used to reach CI this way.
+echo "pre-push: the shell map, and the counts the prose quotes"
+if ! node tools/shell-map.js --check; then
+  echo "pre-push: docs/SHELL-MAP.md is stale: node tools/shell-map.js --write, commit it, push again." >&2
+  exit 1
+fi
+if ! node tests/verify-stats.js > /dev/null; then
+  echo "pre-push: a quoted count disagrees with the record: node tests/verify-stats.js says which." >&2
+  exit 1
+fi

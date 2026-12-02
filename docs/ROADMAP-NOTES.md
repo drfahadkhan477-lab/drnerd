@@ -1006,9 +1006,9 @@ with results, a note opened, a note opened from the notes search), the long
 ones scrolled to their end (Progress, the notes, Chapters, Sessions, Search),
 and seven screens on a smaller phone (360x740). It found one more, in both
 dark looks: a match in a search result's answer line was its green ink on
-the mark's teal wash, 4.09:1. It now takes the page's text colour, which the
-wash keeps marked. Auto on a dark device had kept the light themes' wash,
-as it had kept the light glass, and now has the dark one; a dark rule needs
+the mark's teal wash, 4.09:1. Auto on a dark device had kept the light
+themes' stronger wash, as it had kept the light glass, and now has the dark
+one, which clears it; a dark rule needs
 its Auto twin (`AGENTS.md`). Moving text is left out on purpose: a
 frame of an entrance or a transition is not where a reader reads, and the
 suite reduces motion so each is read at rest. Nothing is left open here.
