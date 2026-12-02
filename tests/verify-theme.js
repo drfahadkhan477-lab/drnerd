@@ -205,7 +205,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   await page.click('#navbar .nav-brand');
   await onScreen(page, 'home', { marker: '.hero-h1' }).catch(() => {});
   ok('its brand, tapped on a question, goes Home', await page.evaluate(() => S.screen === 'home'), await page.evaluate(() => S.screen));
-  await page.click('#navbar [aria-label="Search by topic"]');
+  await page.click('#navbar [data-action="openSearch"]');
   await onScreen(page, 'search', { marker: '#sQ' }).catch(() => {});
   ok('and its search, tapped, opens the topic search', await page.evaluate(() => S.screen === 'search' && !!document.getElementById('sQ')), await page.evaluate(() => S.screen));
 
