@@ -2352,40 +2352,11 @@ const APEX_SETUP_ENV={AI:()=>AI,PROVIDERS:()=>PROVIDERS,KEY_PREFIX:()=>KEY_PREFI
 function bindSetup(root,provider,switched,connected,detachCancels){ return ApexSetup.bind(APEX_SETUP_ENV,root,provider,switched,connected,detachCancels); }
 /* A request that got no response at all: the sentence is src/core/providererror.js's. */
 function networkErrorMsg(err,name){ return ProviderError.network(err,name,e); }
-function geminiPause(ms,signal){
-  return new Promise((resolve,reject)=>{
-    const abort=()=>{ clearTimeout(timer); if(signal) signal.removeEventListener('abort',abort); reject(new DOMException('Stopped','AbortError')); };
-    const timer=setTimeout(()=>{ if(signal) signal.removeEventListener('abort',abort); resolve(); },ms);
-    if(signal){ signal.addEventListener('abort',abort,{once:true}); if(signal.aborted) abort(); }
-  });
-}
-/* Retry only HTTP refusals before a stream starts. Never replay a partial answer
-   or a network failure whose server-side outcome is unknown. */
-async function geminiFetch(url,init={},onRetry){
-  for(let attempt=0;;attempt++){
-    if(init.signal&&init.signal.aborted) throw new DOMException('Stopped','AbortError');
-    const r=await fetch(url,init);
-    if(attempt>=2||![429,500,502,503,504].includes(r.status)) return r;
-    let j=null; try{ j=await r.clone().json(); }catch(_){}
-    const detail=JSON.stringify(j||{});
-    if(/per.?day|daily|billing|GEMINI_API_KEY|ACCESS_AUD|ACCESS_TEAM_DOMAIN/i.test(detail)) return r;
-    const h=r.headers.get('retry-after');
-    let delay=null;
-    if(h!==null){ const n=Number(h); delay=Number.isFinite(n)?Math.max(0,n*1000):Math.max(0,Date.parse(h)-Date.now()); }
-    if(delay===null){
-      const info=j&&j.error&&Array.isArray(j.error.details)&&j.error.details.find(x=>x&&/RetryInfo$/.test(x['@type']||''));
-      const m=info&&String(info.retryDelay||'').match(/^(\d+(?:\.\d+)?)s$/);
-      if(m) delay=Number(m[1])*1000;
-    }
-    // A quota without a retry time may require a plan change, not another request.
-    if(r.status===429&&delay===null) return r;
-    if(delay!==null&&(!Number.isFinite(delay)||delay>8000)) return r;
-    if(delay===null) delay=1000*Math.pow(2,attempt)+Math.floor(Math.random()*250);
-    if(r.body) await r.body.cancel().catch(()=>{});
-    if(onRetry) onRetry(attempt+1);
-    await geminiPause(delay,init.signal);
-  }
-}
+/* One request to Gemini, retried only where waiting can help: src/core/geminifetch.js. */
+@@SLOT[src:src/core/geminifetch.js]@@
+const GEMINI_FETCH_ENV={fetch:(u,i)=>fetch(u,i),setTimeout:(f,ms)=>setTimeout(f,ms),clearTimeout:t=>clearTimeout(t),
+  now:()=>Date.now(),random:()=>Math.random(),abortError:()=>new DOMException('Stopped','AbortError')};
+async function geminiFetch(url,init={},onRetry){ return GeminiFetch.fetch(GEMINI_FETCH_ENV,url,init,onRetry); }
 function validateKey(p,k,model){
   return geminiFetch(gemUrl('generate',model,k),{method:'POST',
     headers:gemHeaders(k,true),
