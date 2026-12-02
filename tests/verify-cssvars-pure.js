@@ -107,6 +107,37 @@ ok('and every known one is still used and still undefined, so the list only shri
    stale.map(n => n + (defs.has(n) ? ' is now defined' : ' is no longer used') + ': take it out of KNOWN').join('; '));
 console.log('  known, undefined: ' + [...still].filter(n => KNOWN[n]).map(n => `${n} (${KNOWN[n]})`).join('; '));
 
+/* And the other way round: a property the stylesheets define that nothing reads is a value every theme must keep and no reader
+   sees. --faint was set in seven theme blocks and read by none, and --ink-bar once, read by none (December 2026). A name is read
+   if it appears, comments blanked, anywhere but in its own declarations: a var(), a getPropertyValue or cssv() in a script, a
+   setProperty. UNREAD names what is kept unread on purpose; it can only shrink, as KNOWN does. */
+const UNREAD = {
+  '--s0': 'a step of the spacing scale', '--s8': 'a step of the spacing scale', '--s9': 'a step of the spacing scale',
+  '--s10': 'a step of the spacing scale', '--s11': 'a step of the spacing scale', '--t-h1': 'a step of the type scale',
+  '--r3': 'a step of the radius scale', '--red2': 'the red member of the alias family verify-tokens holds',
+  '--warn': 'the alias of --warning beside --warn-bg and --warn-b, which verify-tokens holds',
+  '--pswp-preloader-color': 'PhotoSwipe\'s own stylesheet', '--pswp-preloader-color-secondary': 'PhotoSwipe\'s own stylesheet',
+};
+function unread(cssTexts, otherTexts) {
+  const css = cssTexts.map(cssText), other = otherTexts.map(t => blankComments(t)), all = css.concat(other);
+  const declared = new Set(css.flatMap(t => [...t.matchAll(new RegExp('(' + NAME + ')\\s*:', 'g'))].map(m => m[1])));
+  return [...declared].filter(n => {
+    const esc = n.replace(/[-]/g, '\\-');
+    const seen = all.reduce((k, t) => k + (t.match(new RegExp(esc + '(?![A-Za-z0-9_-])', 'g')) || []).length, 0);
+    const decl = css.reduce((k, t) => k + (t.match(new RegExp(esc + '\\s*:', 'g')) || []).length, 0);
+    return seen <= decl;
+  }).sort();
+}
+{
+  const t = unread([':root{--a:1;--b:2;--c:3}.x{width:var(--a)}'], ["el.style.getPropertyValue('--b')"]);
+  ok('a property nothing reads is found, and one read by a stylesheet or a script is not', t.join() === '--c', JSON.stringify(t));
+  const found = unread(cssFiles.map(([, c]) => c), scriptFiles.map(f => fs.readFileSync(f, 'utf8')));
+  const loose = found.filter(n => !UNREAD[n]), stillUnread = Object.keys(UNREAD).filter(n => !found.includes(n));
+  ok('every property the stylesheets define is read somewhere, or kept unread on purpose', loose.length === 0, loose.join(' '));
+  ok('and every one kept unread on purpose is still defined and unread, so the list only shrinks', stillUnread.length === 0,
+     stillUnread.map(n => n + ': take it out of UNREAD').join('; '));
+}
+
 /* ONE PLACE FOR THE PAGE'S TOKENS (roadmap D1 (a)). A custom property declared on the page itself (:root, html or body, with
    nothing but attributes, classes and pseudo-classes on it) reaches every screen, so it is a token, and tokens are declared in
    app/css/tokens.css. The reading settings' values sat in ipad.css and focus mode's bar height in nav.css until they were
