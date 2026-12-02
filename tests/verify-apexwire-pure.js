@@ -478,5 +478,17 @@ head('phase 3 regressions: usageMetadata telemetry');
     J(fin.usage));
 }
 
+head('a malformed part is skipped, not read');
+{
+  let fin = null, threw = '';
+  try {
+    const mal = G.reader();
+    mal.push('data: ' + J({ candidates: [{ content: { parts: [null, 7, { functionCall: { name: '' } }, { functionCall: {} }, { text: 'Safe text' }] }, finishReason: 'STOP' }] }) + '\n');
+    fin = G.finish(mal);
+  } catch (err) { threw = String(err && err.message || err); }
+  ok('null and non-object parts, and a call with no name, neither throw nor become a call',
+    !threw && !!fin && fin.text === 'Safe text' && fin.calls.length === 0 && fin.outcome === 'answer', threw || J(fin));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

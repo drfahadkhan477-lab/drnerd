@@ -265,6 +265,12 @@ function clampOutput(raw, max) {
   const root = objectKeys(raw, open);
   if (!root) return { error: 'The request is malformed.' };
   if (raw.slice(root.end).trim()) return { error: 'The request has something after its closing brace.' };
+  /* Google reads a field by its proto name as well as its camelCase one, so a
+     generation_config beside generationConfig, or a max_output_tokens beside
+     maxOutputTokens, would set the output budget past the clamp, which reads
+     only the camelCase names. Both are refused, as candidate_count is below. */
+  if (root.keys.some(k => k.name === 'generation_config'))
+    return { error: 'Use generationConfig instead of generation_config.' };
   if (root.keys.some(k => k.name === 'tools')) {
     const tk = onlyKey(raw, root, 'tools', 'the request');
     if (tk.error) return tk;
@@ -285,6 +291,8 @@ function clampOutput(raw, max) {
   if (raw[gc.key.valueAt] !== '{') return { error: 'generationConfig must be an object.' };
   const cfg = objectKeys(raw, gc.key.valueAt);
   if (!cfg) return { error: 'generationConfig is malformed.' };
+  if (cfg.keys.some(k => k.name === 'max_output_tokens'))
+    return { error: 'Use generationConfig.maxOutputTokens instead of max_output_tokens.' };
   const mo = onlyKey(raw, cfg, 'maxOutputTokens', 'generationConfig');
   if (mo.error) return mo;
 

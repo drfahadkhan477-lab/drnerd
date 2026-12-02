@@ -864,6 +864,25 @@ const anonPost = (path, b) => new Request('https://systole.pages.dev' + path,
     }
   }
 
+  head('the clamp is not stepped round by a field\'s proto name');
+  /* Google's JSON reads generation_config and max_output_tokens as well as the
+     camelCase names, so either beside the clamped one would set the budget. */
+  {
+    const send = async raw => {
+      let sent = null;
+      const f = async (u, init) => { sent = init && init.body; return new Response('ok', { status: 200 }); };
+      const r = await handleApex(new Request(
+        'https://systole.pages.dev/api/apex/gemini/stream?model=gemini-3-flash-preview',
+        { method: 'POST', body: raw, headers: ACCESS }), { ...ENV, APEX_RPM: '0' }, f);
+      return { status: r.status, sent };
+    };
+    const C = '"contents":[{"role":"user","parts":[{"text":"x"}]}]';
+    const inner = await send(`{"generationConfig":{"maxOutputTokens":100,"max_output_tokens":65536},${C}}`);
+    ok('max_output_tokens beside maxOutputTokens is refused and nothing is forwarded', inner.status === 400 && inner.sent === null, `${inner.status}, ${inner.sent === null ? 'nothing sent' : 'forwarded'}`);
+    const outer = await send(`{"generationConfig":{"maxOutputTokens":100},"generation_config":{"maxOutputTokens":65536},${C}}`);
+    ok('generation_config beside generationConfig is refused and nothing is forwarded', outer.status === 400 && outer.sent === null, `${outer.status}, ${outer.sent === null ? 'nothing sent' : 'forwarded'}`);
+  }
+
   head('a typo in a dashboard field does not disable a safeguard');
   /* All three of these are strings typed into a Cloudflare settings field, and
      each used to fail differently and quietly:

@@ -229,6 +229,9 @@ function geminiReader(on){
     const cand=j.candidates&&j.candidates[0]; if(!cand)return;
     if(cand.finishReason) st.finishReason=cand.finishReason;
     for(const part of (cand.content&&cand.content.parts)||[]){
+      /* A part that is not an object is skipped, not read: part.thought on a
+         null part throws, and that would end the answer mid-stream. */
+      if(!part||typeof part!=='object') continue;
       /* THE SIGNATURE TRAVELS WITH THE PART, AND HAS TO GO BACK WITH IT.
          Gemini 3 signs the parts of a turn that involved thinking, and
          validates on the next request that the signature came back exactly
@@ -245,7 +248,7 @@ function geminiReader(on){
         st.raw.push(part.thoughtSignature?{text:part.text,thoughtSignature:part.thoughtSignature}
                                          :{text:part.text});
         if(on.words) on.words();
-      } else if(part.functionCall){
+      } else if(part.functionCall&&typeof part.functionCall.name==='string'&&part.functionCall.name){
         if(on.tool) on.tool();
         st.raw.push(part.thoughtSignature?{functionCall:part.functionCall,thoughtSignature:part.thoughtSignature}
                                          :{functionCall:part.functionCall});
