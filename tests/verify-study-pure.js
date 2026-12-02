@@ -98,12 +98,12 @@ head('the chapters: a ring and a tile each');
   const html = draw();
   const rings = [...html.matchAll(/<button class="story" data-action="startChapter" data-ch="([^"]*)"\s+style="--accent:([^"]*)" aria-label="([^"]*)">/g)].map(m => m.slice(1));
   ok('a ring for each chapter, in order, each starting that chapter, named through e(), named with how much is mastered',
-     J(rings) === J([['E(Rhythm)', '#112233', 'E(Rhythm), 25 percent mastered'], ['E(Valves)', 'var(--teal)', 'E(Valves), 0 percent mastered']]), J(rings));
+     J(rings) === J([['E(Rhythm)', '#112233', 'E(Rh): E(Rhythm), 25 percent mastered'], ['E(Valves)', 'var(--teal)', 'E(Valves), 0 percent mastered']]), J(rings));
   const C = 2 * Math.PI * 27, offs = [...html.matchAll(/stroke-dasharray="([^"]*)" stroke-dashoffset="([^"]*)"/g)].map(m => [+m[1], +m[2]]);
   ok('each ring is drawn as full as the chapter is mastered', offs.length === 2 && Math.abs(offs[0][0] - C) < 1e-9 && Math.abs(offs[0][1] - C * 0.75) < 1e-9 && Math.abs(offs[1][1] - C) < 1e-9, J(offs));
   const labels = [...html.matchAll(/<span class="story-lbl">([^<]*)<\/span>/g)].map(m => m[1]);
   const third = draw({ masteryFor: () => 1 / 3 });
-  ok('the percent mastered is rounded: a third is 33', third.includes('aria-label="E(Rhythm), 33 percent mastered"') && third.includes('data-w="33"'), g1(third, /aria-label="(E\(Rhythm\)[^"]*)"/));
+  ok('the percent mastered is rounded: a third is 33', third.includes('aria-label="E(Rh): E(Rhythm), 33 percent mastered"') && third.includes('data-w="33"'), g1(third, /aria-label="(E\(Rhythm\)[^"]*)"/));
   ok('a ring is labelled by the chapter\'s short name, or its first word, through e()', J(labels) === J(['E(Rh)', 'E(Valves)']), J(labels));
   const tiles = html.split('<button class="ch-tile"').slice(1).map(t => ({ go: g1(t, /^ data-action="startChapter" data-ch="([^"]*)"/), style: g1(t, /style="([^"]*)"/), name: g1(t, /class="ct-name">([^<]*)</), meta: g1(t, /class="ct-meta">([^<]*)</), w: g1(t, /data-w="([^"]*)"/), foot: g1(t, /class="ct-foot">([\s\S]*?)<\/span>/) }));
   ok('a tile for each chapter, starting it by its name through e(), its accent the chapter\'s colour or a lighter teal, its ink chInk()\'s',
@@ -142,7 +142,7 @@ head('the study plan');
   ok('the pace: ahead, on track, behind, and none without data or an exam date', pace('ahead') === '<span class="pace-pill good" id="pacePill" data-status="ahead">Ahead' && pace('on-track').includes('ok') && pace('behind') === '<span class="pace-pill warn" id="pacePill" data-status="behind">Behind' && pace('no-data') === undefined && pace('no-exam') === undefined, [pace('ahead'), pace('behind')].join(' · '));
   ok('the plan for twenty minutes is said, through e()', g1(pc, /id="planSub">([^<]*)</) === 'E(Ten minutes on "what" & is due)' && asked.some(a => a[0] === 'planNow' && a[1] === 20));
   ok('readiness is said, through e(), and not when there is no data', g1(pc, /id="planReady">([^<]*)</) === 'E(You are on track.)' && !card(draw({ StudyPlan: { readiness: () => Object.assign({}, READY, { status: 'no-data' }) } }), 'plan-card').includes('planReady'));
-  const chips = [...pc.matchAll(/data-plan="(\d+)" data-action="startPlan" aria-label="(\d+) minutes"[\s\S]*?data-frac="([^"]*)"/g)].map(m => m.slice(1));
+  const chips = [...pc.matchAll(/data-plan="(\d+)" data-action="startPlan">[\s\S]*?data-frac="([^"]*)"[\s\S]*?<b>(\d+)<\/b><span>min<\/span>/g)].map(m => [m[1], m[3], m[2]]);
   ok('three plans, of 10, 20 and 40 minutes, each the startPlan action with its minutes in data-plan, a ring as long as its share of 40', J(chips) === J([['10', '10', '0.2500'], ['20', '20', '0.5000'], ['40', '40', '1.0000']]), J(chips));
 }
 

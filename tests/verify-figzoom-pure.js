@@ -117,8 +117,12 @@ head('which figures open together');
   const txt = t => ({ textContent: t });
   const img = (src, alt, cur) => ({ tagName: 'IMG', src, alt, currentSrc: cur || '', querySelector: () => null });
   const fig = (im, cap, source) => { const c = cap == null ? null : { childNodes: [txt(cap)], querySelector: q => (q === 'span' && source ? txt(source) : null) };
-    return { tagName: 'FIGURE', querySelector: q => (q === 'img' ? im : q === 'figcaption' ? c : null) }; };
+    return { tagName: 'FIGURE', querySelector: q => (q === 'img' ? im : q.split(',').includes('figcaption') ? c : null) }; };
+  /* The two that open as buttons cannot be <figure>s (axe 4.14's aria-allowed-role): a <div>, its caption a classed <div>. */
+  const divFig = (im, cls, cap) => ({ tagName: 'DIV', querySelector: q => (q === 'img' ? im : q.split(',').includes('.' + cls) ? { childNodes: [txt(cap)], querySelector: () => null } : null) });
   const A = fig(img('a.png', 'A alt'), 'Cap A', 'Src A'), NONE = fig(null, 'no picture'), B = fig(img('b.png', 'B alt', 'b@2x.png'), null), C = fig(img('c.png', ''), '', '');
+  ok('a note\'s figure, a <div> with a classed caption, is read with its caption too',
+     ['ref-figcap'].every(cls => (safely(() => Z.item(divFig(img('d.png', 'D alt'), cls, 'Cap D'))) || {}).caption === 'Cap D'));
   const asked = [];
   const group = { querySelectorAll: q => (asked.push(q), [A, NONE, B, C]) };
   [A, NONE, B, C].forEach(f => { f.closest = q => (asked.push(q), group); });
@@ -137,7 +141,7 @@ head('which figures open together');
   ok('and at its own place among them, counted without the one left out', at(g) === 1 && at(safely(() => Z.gather(C))) === 2 && at(safely(() => Z.gather(A))) === 0,
      [at(g), at(safely(() => Z.gather(C))), at(safely(() => Z.gather(A)))].join(' '));
   ok('the group is what holds figures that open together, and its figures are those of the two actions that open one',
-     asked.includes(Z.GROUP) && asked.includes('figure[data-action="openFigureFrom"],figure[data-action="openPearlFigure"]')
+     asked.includes(Z.GROUP) && asked.includes('figure[data-action="openFigureFrom"],.ref-fig[data-action="openFigureFrom"]')
      && Z.GROUP === '.fig-list,.msg,.ref-body,.ref-view,.pearl-card,.feed-card,#aiBody,#app', Z.GROUP);
   const lone = fig(img('l.png', 'L'), 'Lone'); lone.closest = () => null;
   const stray = fig(img('s.png', 'S'), 'Stray'); stray.closest = () => group;

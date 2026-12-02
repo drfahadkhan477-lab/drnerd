@@ -69,8 +69,8 @@ head('the head');
   const h = headOf(Q);
   const sub = x => g1(x, /<span class="ai-sub">([\s\S]*?)<\/span><\/span>\s*<span class="ai-mark-close"/) || '';
   ok('one button, the head, which closes Apex (toggleAI) and says so: its avatar, its name, and a chevron',
-     h.startsWith('<div class="ai-head">\n      <button class="ai-mark" type="button" data-action="toggleAI" aria-label="Close Apex" title="Close Apex">\n        <span class="ai-avatar"><canvas id="apexAvatar" aria-hidden="true"></canvas></span>')
-     && h.includes('<span class="ai-title">Apex</span>') && h.includes('<span class="ai-mark-close" aria-hidden="true">[icon chevron-down icon-sm]</span>') && h.endsWith('</button>\n    </div>'), h.slice(0, 160));
+     h.startsWith('<div class="ai-head">\n      <button class="ai-mark" type="button" data-action="toggleAI" title="Close Apex">\n        <span class="ai-avatar"><canvas id="apexAvatar" aria-hidden="true"></canvas></span>')
+     && h.includes('<span class="ai-title">Apex</span>') && h.includes('<span class="ai-mark-close" aria-hidden="true">[icon chevron-down icon-sm]</span><span class="sr-only">, close</span>') && h.endsWith('</button>\n    </div>'), h.slice(0, 160));
   ok('the question\'s number, and what the model sees of its figures (it changes what the answers can be trusted with)', sub(h).trim() === 'Item 12 · VB(Q1)', sub(h));
   ok('and the session the page draws, in the head after Apex\'s name, and nothing without one', run(() => M.headHtml(Q, kitOf(), '[S]')).endsWith('</button>[S]\n    </div>') && h.endsWith('</button>\n    </div>'));
   ok('away from a question, "Cardiology tutor", and no figures asked about', sub(headOf(null)).trim() === 'Cardiology tutor', sub(headOf(null)));
@@ -239,7 +239,7 @@ ${' '.repeat(2)}`;
   /* The gathering is src/ui/figzoom.js's (FigZoom.gather), read with its comments blanked like the page. */
   const figzoom = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'figzoom.js'), 'utf8'));
   ok('and openFigureFrom() gathers the figures that name its action, with the pearl\'s',
-     figzoom.split(`querySelectorAll('figure[data-action="openFigureFrom"],figure[data-action="openPearlFigure"]')`).length === 2 && count('const g=FigZoom.gather(el);') === 1);
+     figzoom.split(`querySelectorAll('figure[data-action="openFigureFrom"],.ref-fig[data-action="openFigureFrom"]')`).length === 2 && count('const g=FigZoom.gather(el);') === 1);
   const IDS = ['apexAvatar', 'aiBody', 'aiLive', 'aiFigWrap', 'aiFigs', 'aiFigList', 'aiChips', 'aiMore', 'aiIn', 'aiSend'];
   ok('the ids the page finds again are each drawn once: the avatar, the conversation, the figures, the prompts, the box', IDS.every(id => times(headOf(Q) + panel(Q, HIST, { aiBusy: true }), 'id="' + id + '"') === 1) && IDS.every(id => count("getElementById('" + id + "')") >= 1 || id === 'aiFigList' || id === 'aiLive' || id === 'aiChips'), IDS.map(id => id + ':' + count("getElementById('" + id + "')")).join(' '));
   const WORDS = ['Cardiology tutor', 'Ask me anything about the item', 'Reused explanation · matching context', 'from those notes', 'Explain draft · no tools', 'Clear thread', 'called directly from this device'];

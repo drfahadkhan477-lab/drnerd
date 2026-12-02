@@ -183,10 +183,18 @@ if (!AMBIENT_SRC) { console.log(`\n${passed} passed, ${failed} failed`); process
 
   head('it cycles');
   await later(IDLE + 1000);
+  /* The next view is picked at random, so thirteen of them could miss one by chance, about once in ten thousand runs: Chromium
+     CI on master drew heart and ecg alone on 2 December 2026, with no page error. The picks are made from a seeded sequence
+     here, the same every run; a view that cannot be drawn is still missing whatever the seed. */
   const seq = await page.evaluate(() => {
-    const out = [AMBIENT.view()];
-    for (let i = 0; i < 12; i++) { AMBIENT.next(); out.push(AMBIENT.view()); }
-    return { seq: out, live: AMBIENT.live() };
+    const random = Math.random;
+    let seed = 0x2f6b9d1;
+    Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    try {
+      const out = [AMBIENT.view()];
+      for (let i = 0; i < 12; i++) { AMBIENT.next(); out.push(AMBIENT.view()); }
+      return { seq: out, live: AMBIENT.live() };
+    } finally { Math.random = random; }
   });
   const repeats = seq.seq.filter((v, i) => i > 0 && v === seq.seq[i - 1]).length;
   ok('thirteen views, never the same one twice running', repeats === 0 && seq.seq.length === 13, seq.seq.join(' '));

@@ -97,7 +97,7 @@ const measure = (page) => page.evaluate(async () => {
   imgs.forEach(i => { try { i.loading = 'eager'; } catch (_) {} });
 
   const rows = imgs.filter(i => i.naturalWidth > 0 && i.getBoundingClientRect().width > 0).map(i => {
-    const fig = i.closest('figure');
+    const fig = i.closest('figure, .ref-fig');
     /* The container is the figure's PARENT, never the figure itself: once the
        fix lands the figure shrink-wraps the image, so measuring against it
        would compare the image to itself and always agree. */

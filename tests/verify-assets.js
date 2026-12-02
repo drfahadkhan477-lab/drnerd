@@ -287,9 +287,9 @@ function zip(entries) {
     const withFig = REF.find(r => /refimg:\/\/u\//.test(r.body));
     const d = document.createElement('div');
     d.innerHTML = md(withFig.body);
-    const img = d.querySelector('figure.ref-fig img');
+    const img = d.querySelector('.ref-fig img');
     return { has: !!img, src: img ? img.getAttribute('src').slice(0, 22) : '',
-             cap: (d.querySelector('figcaption') || {}).textContent || '' };
+             cap: (d.querySelector('.ref-figcap') || {}).textContent || '' };
   });
   ok('an imported citation becomes a real <figure>', rendered.has);
   ok('its src is the stored image, not a dead relative path',

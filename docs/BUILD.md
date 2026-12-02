@@ -33,7 +33,7 @@ mkdir -p source && cp ~/Downloads/ACCSAP*.html source/       # dropped in source
 - **Playwright** — for the test suites only, and pinned:
 
   ```bash
-  npm ci                                     # playwright 1.63.0, ts-fsrs 5.4.2, axe-core 4.10.2, from the lockfile
+  npm ci                                     # playwright 1.63.0, ts-fsrs 5.4.2, axe-core 4.14.1, from the lockfile
   npx playwright install chromium webkit     # the engines the full run uses
   npx playwright install firefox             # optional: only for a run by hand with --engine firefox
   ```

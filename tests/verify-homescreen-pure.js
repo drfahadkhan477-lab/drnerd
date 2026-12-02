@@ -214,9 +214,11 @@ head('the Home page');
   ok('neither door starts with an icon: Brain begins with its bullseye, Labs with its name',
      doors.length === 2 && doors[0][2].startsWith('<canvas class="home-bullseye" id="homeBullseye" aria-hidden="true"></canvas>') && doors[1][2].startsWith('<span><b>Labs</b><i>Rhythms, echo, sessions</i></span>')
      && !/\[icon brain|\[icon activity/.test(g1(html, /<nav class="home-doors"[^>]*>([\s\S]*?)<\/nav>/)), doors.map(d => d[2].slice(0, 60)).join(' | '));
-  ok('the Brain door says what it is, and how much is mastered, seen and due, in words and in its label',
+  /* Its words are its name: an aria-label of its own left out what it shows ("What you remember", the weakest chapters), which
+     WCAG 2.5.3 asks a name to hold (axe 4.14's label-content-name-mismatch). */
+  ok('the Brain door says what it is, and how much is mastered, seen and due, in words that are its name',
      doors[0][2].includes('<b>Brain</b><i>What you remember</i>') && doors[0][2].includes('<em><strong>50%</strong> mastered</em><em>80% seen</em><em>2 due</em>')
-     && html.includes('aria-label="Brain: 50% mastered, 80% seen, 2 due"'), g1(doors[0][2], /(<span class="hm-stats">[\s\S]*?<\/span>)/));
+     && !/<button class="home-door home-door-mastery"[^>]*aria-label/.test(html), g1(doors[0][2], /(<span class="hm-stats">[\s\S]*?<\/span>)/));
   /* The weakest first, by mastery, among chapters with questions: Quiet has none, so Rhythm (25%) then Valves (67%). */
   const weak = [...g1(doors[0][2], /<span class="hm-weak">([\s\S]*?)<\/span>\s*<\/span>/).matchAll(/style="--c:([^"]*)"><\/i>([^<]*) <b>(\d+)%<\/b>/g)].map(m => m.slice(1));
   ok('and the two chapters furthest behind, in their colours, through e(); a chapter with no questions is not one of them',

@@ -208,6 +208,17 @@ code's own comments; facts the whole project must obey belong in `AGENTS.md`
   playwright@X`, `npx playwright install webkit`); a slower engine is a finding,
   never a reason to raise `timeout-minutes`.
 
+- **A browser upgrade that was not slower, and still broke a click.** 1.65.2
+  (WebKit 27.2, build v2388) was timed as the rule above asks and was no slower:
+  verify-contrast 647 s against about 960 s on 1.63, verify-homepager 176-181 s
+  against 172-175 s. But in 2 of 4 WebKit runs verify-homepager's click on the
+  Labs card at "the page is kept" timed out: Playwright scrolled the card into
+  view inside the snapping pager and `#homePager` then intercepted the pointer.
+  1.63 passed both of its runs. axe-core moved to 4.14.1 alone and Playwright
+  stayed at 1.63 (December 2026). -> Rule: time it, and run the WebKit suites
+  that click inside a scroll-snap pager several times on the new pin; a click
+  the pager takes is a finding, not a retry.
+
 - **A click that "did nothing" because it missed.** Firefox CI intermittently
   stayed on the lesson after "now memorise it" (phase teach, nothing logged). Reading
   the app's logic found nothing. A capture-phase click listener showed the click

@@ -74,13 +74,13 @@ function headHtml(q, kit, session){
   /* One control, the owner's choice of November 2026: the mark and the name close the panel, as the master Apex Brain
      opened it. Grounding, full screen and the connection are Settings' (its Apex section), not buttons here. */
   const head=`<div class="ai-head">
-      <button class="ai-mark" type="button" data-action="toggleAI" aria-label="Close Apex" title="Close Apex">
+      <button class="ai-mark" type="button" data-action="toggleAI" title="Close Apex">
         <span class="ai-avatar"><canvas id="apexAvatar" aria-hidden="true"></canvas></span>
         <span class="ai-mark-text"><span class="ai-title">Apex</span>
         <span class="ai-sub">${AI_GROUNDED
           ? `<span class="grounded-tag">grounded · ${REF.length} note${REF.length===1?'':'s'}</span>`
           : (q?'Item '+q.n+visionBadge(q):'Cardiology tutor')}</span></span>
-        <span class="ai-mark-close" aria-hidden="true">${icon('chevron-down','icon-sm')}</span>
+        <span class="ai-mark-close" aria-hidden="true">${icon('chevron-down','icon-sm')}</span><span class="sr-only">, close</span>
       </button>${session||''}
     </div>`;
   return head;

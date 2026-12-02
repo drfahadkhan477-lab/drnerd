@@ -236,11 +236,11 @@ head('the figure rule is the one place md() writes an attribute');
      e() escaping the quote character rather than just the angle brackets. */
   const out = md('![a plain caption](refimg://k)');
   ok('a well-formed citation still renders its figure',
-     /<figure class="ref-fig"/.test(out) && /alt="a plain caption"/.test(out),
+     /<div class="ref-fig"/.test(out) && /alt="a plain caption"/.test(out),
      (out.match(/<img[^>]*>/) || [''])[0].slice(0, 80));
   ok('and the figure names the action that opens it full size, and carries no handler of its own',
-     /<figure class="ref-fig" data-action="openFigureFrom" role="button" tabindex="0"/.test(out) && offences(out).length === 0,
-     (out.match(/<figure[^>]*>/) || [''])[0].replace(/\s+/g, ' ').slice(0, 110) + ' · offences: ' + (offences(out).join(' ') || 'none'));
+     /<div class="ref-fig" data-action="openFigureFrom" role="button" tabindex="0"/.test(out) && offences(out).length === 0,
+     (out.match(/<div class="ref-fig"[^>]*>/) || [''])[0].replace(/\s+/g, ' ').slice(0, 110) + ' · offences: ' + (offences(out).join(' ') || 'none'));
   ok('an unknown key renders nothing rather than a broken image',
      md('![x](refimg://nope)').indexOf('<img') < 0, md('![x](refimg://nope)').slice(0, 60));
   const attacked = md('![x" onerror="alert(1)](refimg://k)');
@@ -416,7 +416,7 @@ head('and the blocks around them');
     ['a quotation', 'Said:\n> quoted\n\nAfter.', /^<p>Said:<\/p><blockquote><p>quoted<\/p><\/blockquote><p>After\.<\/p>$/],
     ['a rule', 'above\n---\nbelow', /^<p>above<\/p><hr><p>below<\/p>$/],
     ['a code fence', 'Run:\n```\nx = 1\n```\nAfter.', /^<p>Run:<\/p><pre><code>\nx = 1\n<\/code><\/pre><p>After\.<\/p>$/],
-    ['a figure', 'See:\n![a caption](refimg://k)\nAfter.', /^<p>See:<\/p><figure class="ref-fig"[^>]*><img [^>]*><figcaption aria-hidden="true">a caption<\/figcaption><\/figure><p>After\.<\/p>$/],
+    ['a figure', 'See:\n![a caption](refimg://k)\nAfter.', /^<p>See:<\/p><div class="ref-fig"[^>]*><img [^>]*><div class="ref-figcap" aria-hidden="true">a caption<\/div><\/div><p>After\.<\/p>$/],
   ];
   for (const [what, input, shape] of around) {
     const out = md(input);

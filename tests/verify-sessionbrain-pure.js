@@ -89,7 +89,7 @@ head('the button\'s brain');
   const html = B.orbHtml(model());
   ok('a drawing alone, hidden from a screen reader: the button says it in words', html.startsWith('<svg class="sb-orb" viewBox="0 0 44 44" aria-hidden="true">'));
   ok('the button shows the place as "k of n"', B.fabCount(model()) === '5 of 10', B.fabCount(model()));
-  ok('and says it to a screen reader with the counts, as Apex\'s', B.fabLabel(model()) === 'Apex, with this session: question 5 of 10, 3 right, 1 wrong. Open', B.fabLabel(model()));
+  ok('and says it to a screen reader with the counts, as Apex\'s', B.fabLabel(model()) === 'Apex 5 of 10: this session, 3 right, 1 wrong. Open', B.fabLabel(model()));
   const dots = [...html.matchAll(/<circle class="sb-dot" data-state="([a-z]+)"( data-current="1")?( data-flagged="1")?/g)].map(m => m[1][0] + (m[2] ? '*' : '') + (m[3] ? 'f' : ''));
   ok('a point per question in its state, the one on screen and the flagged marked', J(dots) === J(['r', 'wf', 'r', 'r', 'u*', 'u', 'u', 'u', 'u', 'u']), J(dots));
   const dash = t => (t.match(/class="sb-ring" cx="22" cy="22" r="19.5" stroke-dasharray="([\d.]+) ([\d.]+)"/) || []).slice(1).map(Number);
@@ -176,7 +176,7 @@ head('the page writes it in, and answers what it names');
   ok('and the button is set at each draw of a screen', /\bsyncApexBrain\(\);/.test(now));
   const local = (page.match(/function apexLocalHtml\(inTray\)\{[\s\S]*?\n\}/) || [''])[0];
   ok('the session\'s asks head the tray on a question, and only there', /return \(inTray&&onSession\(\)\?SessionBrain\.asksHtml\(sessionBrainModel\(\),e\):''\)\+/.test(local), local.slice(0, 120));
-  ok('the button holds the brain and the place beside Apex\'s own mark', /<button class="ai-fab" id="aiFab"[^>]*>\s*<span class="fab-brain" id="fabBrain" aria-hidden="true"><\/span><canvas class="fab-av" id="apexFabAvatar"[^>]*><\/canvas> Apex<span class="fab-count" id="fabCount" aria-hidden="true"><\/span><\/button>/.test(page));
+  ok('the button holds the brain and the place beside Apex\'s own mark', /<button class="ai-fab" id="aiFab"[^>]*>\s*<span class="fab-brain" id="fabBrain" aria-hidden="true"><\/span><canvas class="fab-av" id="apexFabAvatar"[^>]*><\/canvas> Apex <span class="fab-count" id="fabCount" aria-hidden="true"><\/span><\/button>/.test(page));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
