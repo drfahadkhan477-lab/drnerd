@@ -555,6 +555,12 @@ kept, deleted, and dragged within its card. They were `buildRail()`, `railAction
 `addSticky()`, one line each now, handed `RAIL_ENV`. The module takes `icon` from env as a local, so its buttons read as the
 page's and `verify-ui-pure`'s scan of icon-only buttons still sees every one; that scan's list of meant dialogs names the
 module for Clear's confirm now.
+Then the Brain page, live (`src/ui/brainlive.js`, `BrainLive.mount(env)`, held by `verify-brainlive-pure`): never with
+reduced motion, about thirty draws a second at most, paused while covered and stopped for good when gone; sparks, flashes and
+hot wiring drawn; still under a finger, settling exactly under a pointer. It was `mountBrainLive()`, one line now, handed
+`BRAIN_LIVE_ENV`; the page keeps `brainLiveRun`, which `brainPick` fires into and `verify-homepager` reads.
+`verify-homescreen-pure`'s check that the ids the page looks for are drawn reads the page and this module, while the page
+slots it.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
