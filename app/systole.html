@@ -2665,45 +2665,11 @@ async function oneTurnClaude(q,wire,extra,explainOnly){
   const stream=await readApexStream(r,adapter.reader);
   return {...stream.finish(),provider:'claude'};
 }
-// A Gemini tool continuation carries thought signatures from its original model.
-const geminiToolModels=new WeakMap();
-async function oneTurnGemini(q,wire,extra,explainOnly=false){
-  const connection=cur();
-  // Settings may replace a key while cache hashing yields. Keep the request
-  // on the credential whose identity was hashed for this turn.
-  const requestKey=connection.key, messages=await apexMessages(wire,q);
-  const tierName=ApexWire.tier(messages,APEX_ASK.why);
-  const model=geminiToolModels.get(wire)||(!requestKey&&connection.tiers?.[tierName])||connection.model;
-  const contents=ApexWire.gemini.contents(messages);
-  const thinking=ApexWire.gemini.thinking(tierName,model);
-  const requestBody=ApexWire.gemini.request(apexInstruction(q,extra,explainOnly),
-      explainOnly?null:TOOLS, contents, 4096, thinking);
-  const cacheKey=explainOnly?await explanationKey(requestBody,model,requestKey):null;
-  if(aiAbort.signal.aborted) throw new DOMException('Stopped','AbortError');
-  const cached=cacheKey&&apexExplanationCache.get(cacheKey);
-  if(cached&&Date.now()-cached.at<15*60*1000){
-    return {text:cached.text,raw:[],calls:[],outcome:'answer',reused:true};
-  }
-  const r=await geminiFetch(gemUrl('stream',model,requestKey),{
-    method:'POST', signal:aiAbort.signal,
-    headers:gemHeaders(requestKey,true),body:requestBody
-  },attempt=>{
-    const live=document.getElementById('aiLive');
-    if(live) live.textContent='Gemini is busy. Retrying ('+attempt+'/2)…';
-  });
-  if(apexSessionLapsed(r)) throw new Error(APEX_LAPSED);
-  if(!r.ok) throw new Error(await apiError(r,'gemini'));
-  relayAnswered(r);
-  const stream=await readApexStream(r,ApexWire.gemini.reader);
-  const turn=ApexWire.gemini.finish(stream), text=turn.text;
-  if(turn.outcome==='tool_calls') geminiToolModels.set(wire,model);
-  if(cacheKey&&turn.outcome==='answer'&&turn.finishReason==='STOP'&&text.length<=50000&&text.trim()&&!aiAbort.signal.aborted){
-    apexExplanationCache.delete(cacheKey);
-    while(apexExplanationCache.size>=8) apexExplanationCache.delete(apexExplanationCache.keys().next().value);
-    apexExplanationCache.set(cacheKey,{text,at:Date.now()});
-  }
-  return turn;
-}
+/* One turn with Gemini, asked and read: src/core/geminiturn.js. */
+@@SLOT[src:src/core/geminiturn.js]@@
+const GEMINI_TURN_ENV={get cur(){ return cur; },get apexMessages(){ return apexMessages; },get ApexWire(){ return ApexWire; },get APEX_ASK(){ return APEX_ASK; },get TOOLS(){ return TOOLS; },get apexInstruction(){ return apexInstruction; },get explanationKey(){ return explanationKey; },get apexExplanationCache(){ return apexExplanationCache; },get geminiFetch(){ return geminiFetch; },get gemUrl(){ return gemUrl; },get gemHeaders(){ return gemHeaders; },get apexSessionLapsed(){ return apexSessionLapsed; },get APEX_LAPSED(){ return APEX_LAPSED; },get apiError(){ return apiError; },get relayAnswered(){ return relayAnswered; },get readApexStream(){ return readApexStream; },
+  get aiAbort(){ return aiAbort; },abortError:()=>new DOMException('Stopped','AbortError'),now:()=>Date.now(),byId:id=>document.getElementById(id)};
+async function oneTurnGemini(q,wire,extra,explainOnly=false){ return GeminiTurn.run(GEMINI_TURN_ENV,q,wire,extra,explainOnly); }
 async function readApexStream(r,reader){
   const rd=r.body.getReader(), dec=new TextDecoder();
   const live=document.getElementById('aiLive'), body=document.getElementById('aiBody');

@@ -577,6 +577,10 @@ Then Gemini's retries (`src/core/geminifetch.js`, held by `verify-geminifetch-pu
 of `geminiFetch()`, handed the page's fetch, timers, clock, jitter and `DOMException` through `GEMINI_FETCH_ENV`, so the
 loop runs in bare Node on an invented clock. `geminiPause()` had no caller but the loop and went with it; `geminiFetch()`
 stays a one-line function in the page, which its three callers and `verify-gemini` call by name.
+Then a Gemini turn (`src/core/geminiturn.js`, held by `verify-geminiturn-pure`): `oneTurnGemini()`, handed the page's
+names through `GEMINI_TURN_ENV`, a getter for each so each is read when the turn runs, and `aiAbort` at each use, since
+the page replaces it every turn. The continuation's model went with it; `apexExplanationCache` stays in the page, which
+`verify-gemini` reads, and `oneTurnGemini()` stays one line there, which it calls.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
