@@ -57,9 +57,11 @@ the 140 suites that need neither a browser nor a build all stay green. See
 [`.github/workflows/verify.yml`](.github/workflows/verify.yml) for the exact
 scope and why the other 238 checks can't run here.
 
-These totals use the last recorded measurements for active suites. The three
-Claude configuration suites were retired when that configuration was deleted;
-their measurements were removed by qualifying family runs. New assertions
+These totals use the last recorded measurements for active suites. The legacy
+BYOK Claude configuration suites were retired when personal Anthropic key entry
+was replaced by the hosted Cloudflare Worker Claude relay
+(`src/core/apexclaude.js`, `/api/apex/claude/*`); their old measurements were
+removed by qualifying family runs. New assertions
 are counted when the next complete run updates the record.
 
 ### The device this is for

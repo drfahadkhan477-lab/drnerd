@@ -227,8 +227,10 @@ the token Access signs on each request (`Cf-Access-Jwt-Assertion`) and checks
 it against your team's published keys, `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`.
 It does not trust a header that only names you, because anyone can type that
 header. With no Access in front, it refuses rather than serves. Beyond that,
-the Worker caps the output budget for both providers (2000 tokens by default),
-caps incoming bodies at 6 MB and checks the selected provider’s model allowlist. The per-minute limiter is **best-effort** unless you give it a database: a
+the Worker caps the output budget for both providers (4096 tokens by default;
+Gemini's thinking counts against it), refuses Google's billed hosted tools such
+as search grounding and code execution, caps incoming bodies at 6 MB and checks
+the selected provider’s model allowlist. The per-minute limiter is **best-effort** unless you give it a database: a
 Worker isolate has no shared counter, so on its own it is a speed bump against a
 runaway loop rather than a quota. To make it one count everywhere, bind a D1
 database to the Pages project as `APEX_DB` (Settings → Bindings → Add → D1

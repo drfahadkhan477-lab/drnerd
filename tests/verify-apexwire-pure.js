@@ -376,11 +376,15 @@ head('the page\'s functions are the calls into this');
   ok('apexWire() and apexTrim() are the module\'s', n('function apexWire(hist){ return ApexWire.wire(hist); }') === 1 && n('function apexTrim(hist){ return ApexWire.trim(hist); }') === 1 && n('function apexWire(') === 1 && n('function apexTrim(') === 1);
   ok('pushToolExchange() is the module\'s', n('function pushToolExchange(wire,turn,results){ ApexWire.gemini.exchange(wire,turn,results); }') === 1 && n('function pushToolExchange(') === 1);
   ok('a turn\'s contents, its body, its stream and its calls are the module\'s',
-     n('const contents=ApexWire.gemini.contents(messages);') === 1 && n('const requestBody=ApexWire.gemini.request(') === 1 && n('explainOnly?null:TOOLS, contents, 2000);') === 1
+     n('const contents=ApexWire.gemini.contents(messages);') === 1 && n('const requestBody=ApexWire.gemini.request(') === 1 && n('explainOnly?null:TOOLS, contents, 4096, thinking);') === 1
      && n('const stream=await readApexStream(r,ApexWire.gemini.reader);') === 1 && n('stream.push(dec.decode(value,{stream:true}));') === 1 && n('const turn=ApexWire.gemini.finish(stream), text=turn.text;') === 1,
-     [n('const contents=ApexWire.gemini.contents(messages);'), n('const requestBody=ApexWire.gemini.request('), n('explainOnly?null:TOOLS, contents, 2000);'), n('const stream=await readApexStream(r,ApexWire.gemini.reader);'), n('stream.push(dec.decode(value,{stream:true}));'), n('const turn=ApexWire.gemini.finish(stream), text=turn.text;')].join(' '));
+     [n('const contents=ApexWire.gemini.contents(messages);'), n('const requestBody=ApexWire.gemini.request('), n('explainOnly?null:TOOLS, contents, 4096, thinking);'), n('const stream=await readApexStream(r,ApexWire.gemini.reader);'), n('stream.push(dec.decode(value,{stream:true}));'), n('const turn=ApexWire.gemini.finish(stream), text=turn.text;')].join(' '));
   ok('the panel is told of words and of a call by the page\'s own three functions', n("speaking(){ apexSetState('speaking'); },") === 1 && n('words(){ apexPulse(); painter.schedule(); },') === 1 && n("tool(){ apexSetState('tool'); }});") === 1);
-  ok('the one-message requests are built and read by the module', n("body:ApexWire.gemini.plain('hi',1)});") === 1 && n('body:ApexWire.gemini.plain(prompt,maxTokens)});') === 1 && n('return ApexWire.gemini.text(j);') === 1);
+  ok('the one-message requests are built and read by the module', n("body:ApexWire.gemini.plain('hi',16)});") === 1 && n('body:ApexWire.gemini.plain(prompt,maxTokens)});') === 1 && n('return ApexWire.gemini.text(j);') === 1);
+  ok('the page reads a last line that came without a newline once the stream ends', n('stream.push(dec.decode());\n    if(stream.flush) stream.flush();') === 1, String(n('if(stream.flush) stream.flush();')));
+  ok('a turn asks with its tier\'s thinking, and caches under the key it was sent with',
+     n('const thinking=ApexWire.gemini.thinking(tierName,model);') === 1 && n('await explanationKey(requestBody,model,requestKey)') === 1
+     && n('const context=[normalized,AI_GROUNDED,AI.provider,model,key,apexHosted()];') === 1 && n('cur().key,apexHosted()') === 0);
   ok('cleanKey() and geminiDefaultModel() are the module\'s', n('function cleanKey(v){ return ApexWire.key(v); }') === 1 && n('function cleanKey(') === 1
      && n('function geminiDefaultModel(models){ return ApexWire.gemini.pick(models); }') === 1 && n('function geminiDefaultModel(') === 1);
   ok('geminiModels() reads each page it fetches through the module', n('const got=ApexWire.gemini.models(j);') === 1 && n('out.push(...got.models); raw.push(...got.raw);') === 1);
@@ -388,6 +392,88 @@ head('the page\'s functions are the calls into this');
   ok('the module is written into the page once, above the first of them', slot >= 0 && page.indexOf('@@SLOT[src:src/core/apexwire.js]@@', slot + 1) < 0 && slot < page.indexOf('function gemUrl('), slot < 0 ? 'no slot' : 'slot at ' + slot);
   const kept = ['streamGenerateContent', 'functionDeclarations', 'functionResponse', 'inlineData', 'skip_thought_signature_validator', 'x-goog-api-key', '&pageToken=', 'Earlier messages in this thread', 'function toGeminiContents(', 'function geminiParts(', 'function toGeminiTools(', 'APEX_SEND', 'thoughtSignature', 'GEM_NOT_CHAT', 'supportedGenerationMethods', 'Bearer\\s+', 'lite|image|tts'].filter(t => n(t) > 0);
   ok('and the page keeps no second copy of the shapes', kept.length === 0, kept.join(', ') || 'none left');
+}
+
+head('phase 1 regressions: thought filtering, EOF flush, and provider call ids');
+{
+  const r = G.reader();
+  r.push('data: ' + J({ candidates: [{ content: { parts: [
+    { thought: true, text: 'Internal reasoning should not stream', thoughtSignature: 'sig_thought' },
+    { text: 'Visible clinical answer.' }
+  ] }, finishReason: 'STOP' }] }) + '\n');
+  ok('thought parts stay in raw and never leak into visible text',
+    r.text === 'Visible clinical answer.' && r.raw.length === 2 && r.raw[0].thought === true && r.raw[0].thoughtSignature === 'sig_thought',
+    J({ text: r.text, raw: r.raw }));
+
+  const eof = G.reader();
+  eof.push('data: ' + J({ candidates: [{ content: { parts: [{ text: 'Final line without newline' }] }, finishReason: 'STOP' }] }));
+  eof.flush();
+  ok('flush() parses a trailing SSE data line without a final newline', eof.text === 'Final line without newline' && eof.finishReason === 'STOP', eof.text);
+
+  const pid = G.reader();
+  pid.push('data: ' + J({ candidates: [{ content: { parts: [{ functionCall: { id: 'fc_1', name: 'get_misses', args: {} } }] }, finishReason: 'STOP' }] }) + '\n');
+  const fin = G.finish(pid);
+  const w = [];
+  G.exchange(w, fin, [{ id: 'fc_1', name: 'get_misses', content: 'none' }]);
+  ok('provider call id is preserved on calls and forwarded on functionResponse',
+    fin.calls[0].id === 'fc_1' && w[1].parts[0].functionResponse.id === 'fc_1',
+    J({ calls: fin.calls, res: w[1] }));
+}
+
+head('phase 2 regressions: version sorting, gemma exclusion, and thinkingConfig');
+{
+  const disc = G.models({ models: [
+    { name: 'models/gemma-3-27b-it', displayName: 'Gemma 3', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-2.0-flash', displayName: 'Gemini 2.0 Flash', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-2.5-flash-preview-05-20', displayName: 'Gemini 2.5 Flash Preview', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-2.5-flash', displayName: 'Gemini 2.5 Flash', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-2.5-pro', displayName: 'Gemini 2.5 Pro', supportedGenerationMethods: ['generateContent'] }
+  ] });
+  ok('gemma models are excluded and newer stable Gemini generations sort first',
+    !disc.models.some(m => /gemma/i.test(m[0])) && G.pick(disc.models) === 'gemini-2.5-flash',
+    J(disc.models));
+  const T = (tier, model) => J(G.thinking(tier, model));
+  ok('a small turn asks 2.5 Flash for no thinking, and 2.5 Pro, which cannot turn it off, for its floor of 128',
+    T('small', 'gemini-2.5-flash') === J({ thinkingBudget: 0 }) && T('small', 'gemini-2.5-pro') === J({ thinkingBudget: 128 }),
+    [T('small', 'gemini-2.5-flash'), T('small', 'gemini-2.5-pro')].join(' '));
+  ok('a deep turn asks 2.5 for a budget of 4096', T('deep', 'gemini-2.5-pro') === J({ thinkingBudget: 4096 }), T('deep', 'gemini-2.5-pro'));
+  ok('Gemini 3 and later are asked only for low or high, never minimal or medium, which some refuse',
+    T('small', 'gemini-3-pro-preview') === J({ thinkingLevel: 'low' }) && T('deep', 'gemini-3.8-flash') === J({ thinkingLevel: 'high' })
+    && T('small', 'gemini-3.8-flash') === J({ thinkingLevel: 'low' }),
+    [T('small', 'gemini-3-pro-preview'), T('deep', 'gemini-3.8-flash'), T('small', 'gemini-3.8-flash')].join(' '));
+  ok('a tutoring turn, an older model or an alias sends no thinkingConfig and keeps the model\'s default',
+    G.thinking('tutor', 'gemini-2.5-flash') === null && G.thinking('deep', 'gemini-2.0-flash') === null && G.thinking('small', 'gemini-flash-latest') === null,
+    [T('tutor', 'gemini-2.5-flash'), T('deep', 'gemini-2.0-flash'), T('small', 'gemini-flash-latest')].join(' '));
+  const body = JSON.parse(G.request('sys', null, [], 4096, { thinkingBudget: 0 }));
+  ok('the request carries thinkingConfig inside generationConfig, and none when there is none',
+    J(body.generationConfig) === J({ maxOutputTokens: 4096, thinkingConfig: { thinkingBudget: 0 } })
+    && J(JSON.parse(G.request('sys', null, [], 4096, null)).generationConfig) === J({ maxOutputTokens: 4096 }),
+    J(body.generationConfig));
+}
+
+head('phase 3 regressions: usageMetadata telemetry');
+{
+  const u = G.reader();
+  u.push('data: ' + J({
+    candidates: [{ content: { parts: [{ text: 'Cached answer' }] }, finishReason: 'STOP' }],
+    usageMetadata: { promptTokenCount: 2400, cachedContentTokenCount: 1800, candidatesTokenCount: 120 }
+  }) + '\n');
+  const fin = G.finish(u);
+  ok('geminiReader captures usageMetadata and geminiFinish forwards it',
+    fin.usage && fin.usage.promptTokenCount === 2400 && fin.usage.cachedContentTokenCount === 1800,
+    J(fin.usage));
+}
+
+head('a malformed part is skipped, not read');
+{
+  let fin = null, threw = '';
+  try {
+    const mal = G.reader();
+    mal.push('data: ' + J({ candidates: [{ content: { parts: [null, 7, { functionCall: { name: '' } }, { functionCall: {} }, { text: 'Safe text' }] }, finishReason: 'STOP' }] }) + '\n');
+    fin = G.finish(mal);
+  } catch (err) { threw = String(err && err.message || err); }
+  ok('null and non-object parts, and a call with no name, neither throw nor become a call',
+    !threw && !!fin && fin.text === 'Safe text' && fin.calls.length === 0 && fin.outcome === 'answer', threw || J(fin));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

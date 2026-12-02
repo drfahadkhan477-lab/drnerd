@@ -144,15 +144,34 @@ function toGeminiContents(wire){
   return wire.map(m=>m.parts ? {role:m.role,parts:m.parts}
                               : {role:m.role==='assistant'?'model':'user',parts:geminiParts(m.content)});
 }
+/* How much a turn may think, by its tier and the model it goes to. Thinking
+   tokens count against maxOutputTokens, so a small turn asks for little.
+   Only values every model of a family takes are sent: Gemini 3 and later take
+   thinkingLevel 'low' and 'high' ('minimal' and 'medium' are refused by some);
+   2.5 takes a thinkingBudget, and 2.5 Pro cannot turn thinking off, so its
+   floor is 128. A middle-tier turn, or a model not named here, sends nothing
+   and keeps the model's own default. */
+function geminiThinking(tierName,model){
+  const id=String(model||'').toLowerCase(), m=/^gemini-(\d+)(?:\.(\d+))?/.exec(id);
+  if(!m||(tierName!=='small'&&tierName!=='deep')) return null;
+  const major=Number(m[1]), minor=Number(m[2]||0);
+  if(major>=3) return {thinkingLevel:tierName==='small'?'low':'high'};
+  if(major===2&&minor===5){
+    if(tierName==='deep') return {thinkingBudget:4096};
+    return {thinkingBudget:/-pro/.test(id)?128:0};
+  }
+  return null;
+}
 /* The body of a streamed turn, as the text that is sent. tools is the page's
    list, or nothing for a turn that may not use any: then the request carries no
    tools key at all, rather than an empty list. The keys are written in this
    order, which the Worker's checks and the explanation cache's identity read. */
-function geminiRequest(system,tools,contents,maxOutputTokens){
+function geminiRequest(system,tools,contents,maxOutputTokens,thinkingConfig){
+  const generationConfig=Object.assign({maxOutputTokens},thinkingConfig?{thinkingConfig}:{});
   return JSON.stringify({
       systemInstruction:{parts:[{text:system}]},
       ...(tools?{tools:[{functionDeclarations:toGeminiTools(tools)}]}:{}),
-      generationConfig:{maxOutputTokens},
+      generationConfig,
       contents});
 }
 /* One message, no tools, not streamed: the key check and the session summary. */
@@ -176,64 +195,74 @@ function geminiText(j){
    order; a line cut in two by a chunk boundary is kept until its end arrives. */
 function geminiReader(on){
   on=on||{};
-  const st={buf:'', text:'', raw:[], finishReason:'', blocked:false};
+  const st={buf:'', text:'', raw:[], finishReason:'', blocked:false, usage:null};
+  function consumeLine(ln){
+    if(!ln.startsWith('data:'))return;
+    const p=ln.slice(5).trim(); if(!p)return;
+    let j; try{ j=JSON.parse(p); }catch(_){ return; }
+    if(j.error) throw new Error(j.error.message||'stream error');
+    if(j.usageMetadata&&typeof j.usageMetadata==='object') st.usage=j.usageMetadata;
+    const block=j.promptFeedback?.blockReason;
+    if(block&&block!=='BLOCK_REASON_UNSPECIFIED') st.blocked=true;
+    const cand=j.candidates&&j.candidates[0]; if(!cand)return;
+    if(cand.finishReason) st.finishReason=cand.finishReason;
+    for(const part of (cand.content&&cand.content.parts)||[]){
+      /* A part that is not an object is skipped, not read: part.thought on a
+         null part throws, and that would end the answer mid-stream. */
+      if(!part||typeof part!=='object') continue;
+      /* THE SIGNATURE TRAVELS WITH THE PART, AND HAS TO GO BACK WITH IT.
+         Gemini 3 signs the parts of a turn that involved thinking, and
+         validates on the next request that the signature came back exactly
+         as issued. Thought parts (part.thought === true) stay in st.raw for
+         replay but are never streamed into visible clinical prose. */
+      if(part.thought){
+        const kept={thought:true};
+        if(part.text) kept.text=part.text;
+        if(part.thoughtSignature) kept.thoughtSignature=part.thoughtSignature;
+        st.raw.push(kept);
+      } else if(part.text){
+        if(!st.text&&on.speaking) on.speaking();
+        st.text+=part.text;
+        st.raw.push(part.thoughtSignature?{text:part.text,thoughtSignature:part.thoughtSignature}
+                                         :{text:part.text});
+        if(on.words) on.words();
+      } else if(part.functionCall&&typeof part.functionCall.name==='string'&&part.functionCall.name){
+        if(on.tool) on.tool();
+        st.raw.push(part.thoughtSignature?{functionCall:part.functionCall,thoughtSignature:part.thoughtSignature}
+                                         :{functionCall:part.functionCall});
+      } else if(part.thoughtSignature&&st.raw.length){
+        /* A signature can arrive in a chunk of its own, with neither text nor
+           a call attached. It belongs to the part before it. */
+        st.raw[st.raw.length-1].thoughtSignature=part.thoughtSignature;
+      }
+    }
+  }
   st.push=function(chunk){
     st.buf+=chunk;
     const lines=st.buf.split('\n'); st.buf=lines.pop();
-    for(const ln of lines){
-      if(!ln.startsWith('data:'))continue;
-      const p=ln.slice(5).trim(); if(!p)continue;
-      let j; try{ j=JSON.parse(p); }catch(_){ continue; }
-      if(j.error) throw new Error(j.error.message||'stream error');
-      const block=j.promptFeedback?.blockReason;
-      if(block&&block!=='BLOCK_REASON_UNSPECIFIED') st.blocked=true;
-      const cand=j.candidates&&j.candidates[0]; if(!cand)continue;
-      if(cand.finishReason) st.finishReason=cand.finishReason;
-      for(const part of (cand.content&&cand.content.parts)||[]){
-        /* THE SIGNATURE TRAVELS WITH THE PART, AND HAS TO GO BACK WITH IT.
-           Gemini 3 signs the parts of a turn that involved thinking, and
-           validates on the next request that the signature came back exactly
-           as issued. Dropping it does not degrade the answer, it fails the
-           call: "Function call is missing a thought_signature in functionCall
-           parts", HTTP 400, and the conversation dies at the point Apex tried
-           to use a tool. Every part is therefore pushed with whatever
-           signature arrived beside it. */
-        if(part.text){
-          if(!st.text&&on.speaking) on.speaking();
-          st.text+=part.text;
-          st.raw.push(part.thoughtSignature?{text:part.text,thoughtSignature:part.thoughtSignature}
-                                           :{text:part.text});
-          if(on.words) on.words();
-        } else if(part.functionCall){
-          if(on.tool) on.tool();
-          st.raw.push(part.thoughtSignature?{functionCall:part.functionCall,thoughtSignature:part.thoughtSignature}
-                                           :{functionCall:part.functionCall});
-        } else if(part.thoughtSignature&&st.raw.length){
-          /* A signature can arrive in a chunk of its own, with neither text nor
-             a call attached. It belongs to the part before it. */
-          st.raw[st.raw.length-1].thoughtSignature=part.thoughtSignature;
-        }
-      }
-    }
+    for(const ln of lines) consumeLine(ln);
+  };
+  st.flush=function(){
+    if(st.buf){ const tail=st.buf; st.buf=''; consumeLine(tail); }
   };
   return st;
 }
-/* The calls among the parts, in order. Gemini gives a call no id; the page's
-   loop wants one to carry a result back by, so each is given one here. */
+/* The calls among the parts, in order. Preserve Gemini's call id when supplied;
+   otherwise assign a synthetic one for the turn loop. */
 function geminiCalls(raw){
   return raw.filter(p=>p.functionCall).map(p=>({
-    id:'call_'+Math.random().toString(36).slice(2),
+    id:p.functionCall.id||('call_'+Math.random().toString(36).slice(2)),
     name:p.functionCall.name, input:p.functionCall.args||{}}));
 }
 /* Keep provider finish reasons at the adapter. Only an accepted tool step
    can carry calls to the loop. Older streams can omit a finish reason. */
 function geminiFinish(stream){
-  const {text,raw,finishReason}=stream;
+  const {text,raw,finishReason,usage}=stream;
   const stopped=stream.blocked||(finishReason&&finishReason!=='STOP'&&finishReason!=='MAX_TOKENS');
-  if(stopped) return {text,raw,calls:[],outcome:'stopped',finishReason};
-  if(finishReason==='MAX_TOKENS') return {text,raw,calls:[],outcome:'output_limit',finishReason};
+  if(stopped) return {text,raw,calls:[],outcome:'stopped',finishReason,usage:usage||null};
+  if(finishReason==='MAX_TOKENS') return {text,raw,calls:[],outcome:'output_limit',finishReason,usage:usage||null};
   const calls=geminiCalls(raw);
-  return {text,raw,calls,outcome:calls.length?'tool_calls':'answer',finishReason};
+  return {text,raw,calls,outcome:calls.length?'tool_calls':'answer',finishReason,usage:usage||null};
 }
 
 /* Gemini correlates a tool result to its call by name and position rather
@@ -261,7 +290,7 @@ function pushToolExchange(wire,turn,results){
         {thoughtSignature:'skip_thought_signature_validator'});
     }
     wire.push({role:'model',parts});
-    wire.push({role:'user',parts:results.map(r=>({functionResponse:{name:r.name,response:{content:r.content}}}))});
+    wire.push({role:'user',parts:results.map(r=>({functionResponse:Object.assign({name:r.name,response:{content:r.content}},r.id&&!/^call_/.test(r.id)?{id:r.id}:{})}))});
   }
 }
 
@@ -274,7 +303,7 @@ function cleanKey(v){
     .replace(/^Bearer\s+/i,'').replace(/\s+/g,'');
 }
 /* What ListModels lists that cannot hold a conversation, by name. */
-const GEM_NOT_CHAT=/embedding|embed-|aqa|imagen|veo|image-generation|-image|-tts|tts-|audio-native|robotics|learnlm-.*-audio/i;
+const GEM_NOT_CHAT=/embedding|embed-|aqa|imagen|veo|image-generation|-image|-tts|tts-|audio-native|native-audio|robotics|learnlm-.*-audio|^gemma|deep-research|computer-use|-live|lyria|chirp/i;
 /* One page of ListModels: every id it named (raw, the evidence shown when none
    is usable) and the ones that can chat, as [id, displayName]. */
 function geminiModels(j){
@@ -290,6 +319,11 @@ function geminiModels(j){
     if(GEM_NOT_CHAT.test(id)) continue;
     models.push([id, m.displayName||id]);
   }
+  models.sort((a,b)=>{
+    const ver=id=>{ const m=id.match(/gemini-(\d+)(?:\.(\d+))?/i); return m?Number(m[1])*100+Number(m[2]||0):0; };
+    const pre=id=>/(preview|experimental|exp)/i.test(id)?1:0;
+    return (ver(b[0])-ver(a[0])) || (pre(a[0])-pre(b[0]));
+  });
   return {models, raw};
 }
 /* Prefer a plain Flash: fastest, and the one the free tier is most generous
@@ -319,7 +353,7 @@ function geminiTiers(models,tutor){
 
 root.ApexWire = { tier, SEND: APEX_SEND, KEEP: APEX_KEEP, wire: apexWire, trim: apexTrim, key: cleanKey,
   gemini: { url: gemUrl, headers: gemHeaders, models: geminiModels, tiers: geminiTiers, pick: geminiPick, tools: toGeminiTools, parts: geminiParts, contents: toGeminiContents,
-            request: geminiRequest, plain: geminiPlain, text: geminiText, reader: geminiReader, finish: geminiFinish, calls: geminiCalls,
+            request: geminiRequest, thinking: geminiThinking, plain: geminiPlain, text: geminiText, reader: geminiReader, finish: geminiFinish, calls: geminiCalls,
             exchange: pushToolExchange } };
 
 })(typeof window !== 'undefined' ? window : this);

@@ -516,7 +516,7 @@ const anonPost = (path, b) => new Request('https://systole.pages.dev' + path,
     const greedy = body({ generationConfig: { maxOutputTokens: 900000 } });
     await handleApex(post('/api/apex/gemini/stream?model=gemini-3-flash-preview', greedy), ENV, f);
     const got = JSON.parse(f.calls[0].opts.body);
-    ok('an inflated maxOutputTokens is clamped', got.generationConfig.maxOutputTokens === 2000,
+    ok('an inflated maxOutputTokens is clamped', got.generationConfig.maxOutputTokens === 4096,
        String(got.generationConfig.maxOutputTokens));
     ok('and the rest of the request survives the rewrite',
        got.contents[0].parts[0].text === 'hello' && got.systemInstruction.parts[0].text === 'you are apex');
@@ -559,7 +559,7 @@ const anonPost = (path, b) => new Request('https://systole.pages.dev' + path,
     ok('a message that is exactly the field name is not refused', rWord.status === 200, String(rWord.status));
     ok('and it is still clamped correctly',
        fWord.calls.length === 1 &&
-       JSON.parse(fWord.calls[0].opts.body).generationConfig.maxOutputTokens === 2000,
+       JSON.parse(fWord.calls[0].opts.body).generationConfig.maxOutputTokens === 4096,
        fWord.calls.length ? String(JSON.parse(fWord.calls[0].opts.body).generationConfig.maxOutputTokens) : 'never sent');
     ok('and the message itself is untouched',
        fWord.calls.length === 1 &&
@@ -586,7 +586,7 @@ const anonPost = (path, b) => new Request('https://systole.pages.dev' + path,
     await handleApex(post('/api/apex/gemini/stream?model=gemini-3-flash-preview', nested), ENV, fNest);
     const sentNest = JSON.parse(fNest.calls[0].opts.body);
     ok('a nested generationConfig is not mistaken for the top-level one',
-       sentNest.generationConfig.maxOutputTokens === 2000, String(sentNest.generationConfig.maxOutputTokens));
+       sentNest.generationConfig.maxOutputTokens === 4096, String(sentNest.generationConfig.maxOutputTokens));
     ok('and the nested one is left exactly as the caller wrote it',
        sentNest.contents[0].meta.generationConfig.maxOutputTokens === 7,
        String(sentNest.contents[0].meta.generationConfig.maxOutputTokens));
@@ -609,7 +609,7 @@ const anonPost = (path, b) => new Request('https://systole.pages.dev' + path,
     const r4 = await handleApex(post('/api/apex/gemini/stream?model=gemini-3-flash-preview', buried), ENV, f4);
     ok('a generationConfig past the head window is still found', f4.calls.length === 1, String(r4.status));
     ok('and clamped rather than let through',
-       f4.calls.length === 1 && /"maxOutputTokens":2000/.test(f4.calls[0].opts.body) &&
+       f4.calls.length === 1 && /"maxOutputTokens":4096/.test(f4.calls[0].opts.body) &&
        !/900000/.test(f4.calls[0].opts.body));
 
     /* A grounded turn, shaped the way the app actually shapes one. */
@@ -769,7 +769,7 @@ const anonPost = (path, b) => new Request('https://systole.pages.dev' + path,
       'https://systole.pages.dev/api/apex/gemini/stream?model=gemini-3-flash-preview',
       { method: 'POST', body: big, headers: ACCESS }), { ...ENV, APEX_RPM: '0' }, f);
     ok('a generationConfig larger than the old window is not refused', r.status === 200, String(r.status));
-    ok('and its maxOutputTokens is still clamped', /"maxOutputTokens":2000/.test(sent || ''),
+    ok('and its maxOutputTokens is still clamped', /"maxOutputTokens":4096/.test(sent || ''),
        (sent || '').slice(-60));
     ok('the padding either side of it is untouched',
        /"stopSequences"/.test(sent || '') && /"contents":\[\]/.test(sent || ''));
@@ -795,10 +795,10 @@ const anonPost = (path, b) => new Request('https://systole.pages.dev' + path,
     const C = '"contents":[{"role":"user","parts":[{"text":"x"}]}]';
 
     const exp = await send(`{"generationConfig":{"maxOutputTokens":1e5},${C}}`);
-    ok('1e5 is read as 100,000 and clamped, not as 1 and let through', exp.status === 200 && asked(exp.sent) === 2000,
+    ok('1e5 is read as 100,000 and clamped, not as 1 and let through', exp.status === 200 && asked(exp.sent) === 4096,
        `${exp.status}, sent ${asked(exp.sent)}`);
-    const frac = await send(`{"generationConfig":{"maxOutputTokens":2.5e3},${C}}`);
-    ok('2.5e3 is the whole number 2500, and clamped', frac.status === 200 && asked(frac.sent) === 2000, `${frac.status}, sent ${asked(frac.sent)}`);
+    const frac = await send(`{"generationConfig":{"maxOutputTokens":5.0e3},${C}}`);
+    ok('5.0e3 is the whole number 5000, and clamped', frac.status === 200 && asked(frac.sent) === 4096, `${frac.status}, sent ${asked(frac.sent)}`);
     for (const [label, v] of [['a fraction', '1500.5'], ['zero', '0'], ['a negative', '-5'],
                               ['a string Google would still parse as a number', '"100000"'], ['a number with junk after it', '100000x']]) {
       const r = await send(`{"generationConfig":{"maxOutputTokens":${v}},${C}}`);
@@ -819,7 +819,7 @@ const anonPost = (path, b) => new Request('https://systole.pages.dev' + path,
 
     const schema = '"responseSchema":{"type":"object","properties":{"maxOutputTokens":5}}';
     const nested = await send(`{"generationConfig":{${schema},"maxOutputTokens":900000},${C}}`);
-    ok('a same-named field inside a responseSchema does not stand in for the real one', nested.status === 200 && asked(nested.sent) === 2000,
+    ok('a same-named field inside a responseSchema does not stand in for the real one', nested.status === 200 && asked(nested.sent) === 4096,
        `${nested.status}, sent ${asked(nested.sent)}`);
     ok('and is itself left as written', nested.sent !== null && JSON.parse(nested.sent).generationConfig.responseSchema.properties.maxOutputTokens === 5);
     const onlyNested = await send(`{"generationConfig":{${schema}},${C}}`);
@@ -828,7 +828,59 @@ const anonPost = (path, b) => new Request('https://systole.pages.dev' + path,
     const trailing = await send(`{"generationConfig":{"maxOutputTokens":2000},${C}}{"generationConfig":{"maxOutputTokens":100000}}`);
     ok('a second object after the first is refused', trailing.status === 400 && trailing.sent === null, String(trailing.status));
     const spaced = await send(`{ "generationConfig" : { "maxOutputTokens" : 900000 } , ${C} }`);
-    ok('whitespace around the colon is still a key, and still clamped', spaced.status === 200 && asked(spaced.sent) === 2000, `${spaced.status}, sent ${asked(spaced.sent)}`);
+    ok('whitespace around the colon is still a key, and still clamped', spaced.status === 200 && asked(spaced.sent) === 4096, `${spaced.status}, sent ${asked(spaced.sent)}`);
+  }
+
+  head('the relay carries the app\'s own tools and no hosted Google tool');
+  /* Google bills its hosted tools (search grounding, code execution, URL
+     context, maps) on top of tokens, against the deployment's key. The app
+     only ever sends functionDeclarations, so anything else is refused before
+     it is forwarded. The Claude route already refuses hosted tools. */
+  {
+    const send = async raw => {
+      let sent = null;
+      const f = async (u, init) => { sent = init && init.body; return new Response('ok', { status: 200 }); };
+      const r = await handleApex(new Request(
+        'https://systole.pages.dev/api/apex/gemini/stream?model=gemini-3-flash-preview',
+        { method: 'POST', body: raw, headers: ACCESS }), { ...ENV, APEX_RPM: '0' }, f);
+      return { status: r.status, sent };
+    };
+    const G = '"generationConfig":{"maxOutputTokens":2000},"contents":[{"role":"user","parts":[{"text":"x"}]}]';
+    const own = await send(`{"tools":[{"functionDeclarations":[{"name":"get_misses"}]}],${G}}`);
+    ok('the app\'s own functionDeclarations are forwarded', own.status === 200 && own.sent !== null && /get_misses/.test(own.sent), String(own.status));
+    for (const [label, tools] of [['googleSearch', '[{"googleSearch":{}}]'], ['google_search', '[{"google_search":{}}]'],
+                                  ['codeExecution', '[{"codeExecution":{}}]'], ['urlContext', '[{"urlContext":{}}]'],
+                                  ['a hosted tool beside the app\'s own', '[{"functionDeclarations":[],"googleSearch":{}}]'],
+                                  ['a hosted tool in a second entry', '[{"functionDeclarations":[]},{"codeExecution":{}}]'],
+                                  ['a hosted key spelled with an escape', '[{"google\\u0053earch":{}}]'],
+                                  ['tools that is not a list', '{"googleSearch":{}}']]) {
+      const r = await send(`{"tools":${tools},${G}}`);
+      ok(`${label} is refused and nothing is forwarded`, r.status === 400 && r.sent === null, `${r.status}, ${r.sent === null ? 'nothing sent' : 'forwarded'}`);
+    }
+    for (const [label, pair] of [['own then hosted', '"tools":[{"functionDeclarations":[]}],"tools":[{"googleSearch":{}}]'],
+                                 ['hosted then own', '"tools":[{"googleSearch":{}}],"tools":[{"functionDeclarations":[]}]']]) {
+      const r = await send(`{${pair},${G}}`);
+      ok(`tools twice (${label}) is refused, whichever copy a parser keeps`, r.status === 400 && r.sent === null, String(r.status));
+    }
+  }
+
+  head('the clamp is not stepped round by a field\'s proto name');
+  /* Google's JSON reads generation_config and max_output_tokens as well as the
+     camelCase names, so either beside the clamped one would set the budget. */
+  {
+    const send = async raw => {
+      let sent = null;
+      const f = async (u, init) => { sent = init && init.body; return new Response('ok', { status: 200 }); };
+      const r = await handleApex(new Request(
+        'https://systole.pages.dev/api/apex/gemini/stream?model=gemini-3-flash-preview',
+        { method: 'POST', body: raw, headers: ACCESS }), { ...ENV, APEX_RPM: '0' }, f);
+      return { status: r.status, sent };
+    };
+    const C = '"contents":[{"role":"user","parts":[{"text":"x"}]}]';
+    const inner = await send(`{"generationConfig":{"maxOutputTokens":100,"max_output_tokens":65536},${C}}`);
+    ok('max_output_tokens beside maxOutputTokens is refused and nothing is forwarded', inner.status === 400 && inner.sent === null, `${inner.status}, ${inner.sent === null ? 'nothing sent' : 'forwarded'}`);
+    const outer = await send(`{"generationConfig":{"maxOutputTokens":100},"generation_config":{"maxOutputTokens":65536},${C}}`);
+    ok('generation_config beside generationConfig is refused and nothing is forwarded', outer.status === 400 && outer.sent === null, `${outer.status}, ${outer.sent === null ? 'nothing sent' : 'forwarded'}`);
   }
 
   head('a typo in a dashboard field does not disable a safeguard');
@@ -864,8 +916,8 @@ const anonPost = (path, b) => new Request('https://systole.pages.dev' + path,
     ok('a non-numeric APEX_MAX_OUTPUT never reaches the body as NaN', typeof sent === 'string' && sent.length > 0 && !/NaN/.test(sent),
        typeof sent === 'string' ? sent.slice(0, 70) : 'nothing was forwarded');
     let fwd = null; try { fwd = JSON.parse(sent); } catch (_) {}
-    ok('so what is forwarded is valid JSON, capped at the default of 2000',
-       !!fwd && typeof fwd === 'object' && fwd.generationConfig.maxOutputTokens === 2000, fwd ? JSON.stringify(fwd.generationConfig) : String(fwd));
+    ok('so what is forwarded is valid JSON, capped at the default of 4096',
+       !!fwd && typeof fwd === 'object' && fwd.generationConfig.maxOutputTokens === 4096, fwd ? JSON.stringify(fwd.generationConfig) : String(fwd));
 
     const r = await worker.fetch(new Request('https://systole.pages.dev/api/apex/gemini/stream?model=gemini-3-flash-preview',
       { method: 'POST', body: body(), headers: ACCESS }),

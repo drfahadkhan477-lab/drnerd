@@ -90,14 +90,22 @@ async function run(st, d, q, hist, extra, explainOnly=false){
         d.save();
       }
       if(outcome==='stopped'||(limited&&!hasText)){
+        const reason=turn.finishReason||'';
+        const stoppedMsg=reason==='SAFETY'
+          ?'Gemini’s safety filter stopped this clinical reply. Rephrase the prompt in neutral educational terms or check your reference notes directly.'
+          :reason==='RECITATION'
+          ?'Gemini stopped this reply to avoid verbatim recitation of copyrighted text. Ask Apex to summarize the mechanism in its own words.'
+          :reason==='MALFORMED_FUNCTION_CALL'
+          ?'Gemini returned a malformed study-tool call. Try sending the question again, or use Explain draft · no tools.'
+          :'The model stopped without confirming a complete explanation. Check the sources or rephrase your question.';
         hist.push({role:'assistant',err:true,content:limited
           ?'This explanation reached the model’s output limit and may be incomplete. Ask a follow-up to continue; check the sources before relying on it.'
-          :'The model stopped without confirming a complete explanation. Check the sources or rephrase your question.'});
+          :stoppedMsg});
         d.save();
       }
       /* A mock block opened while this turn was at the model: its words are kept, its calls are not run, and nothing more is asked. */
       if(!tools||d.away()) break;
-      if(guard>=6) truncated=true;          // calls still pending on the last allowed step
+      if(guard>=6){ truncated=true; break; } // do not execute side-effecting calls on an abandoned step
       const results=turn.calls.map(c=>{
         const out=d.runTool(c.name,c.input);
         if(out.cite) st.hits=(st.hits||[]).concat(out.cite).slice(-6);
