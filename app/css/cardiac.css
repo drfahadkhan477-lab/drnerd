@@ -208,15 +208,7 @@
 @media (hover:hover){.pearl-open:hover .icon{transform:translateX(3px)}}
 /* Beside the sentence, not under it: a pearl and the diagram that explains it
    are one thought, and stacking them reads as two. */
-.pearl-fig{flex:0 0 38%;max-width:300px;margin:0;
-  border-left:1px solid color-mix(in srgb, var(--border2) 70%, transparent);
-  background:color-mix(in srgb, var(--white) 55%, transparent);
-  cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:12px;transition:background .3s var(--glide)}
-@supports not (color:color-mix(in srgb,red,blue)){.pearl-fig{border-left:1px solid var(--border2);background:var(--white)}}
-@media (hover:hover){.pearl-fig:hover{background:color-mix(in srgb, var(--white) 80%, transparent)}@supports not (color:color-mix(in srgb,red,blue)){.pearl-fig:hover{background:var(--white)}}}
-.pearl-fig img{display:block;max-width:100%;max-height:230px;object-fit:contain;
-  border-radius:8px}
+
 /* ── the background ──────────────────────────────────────────────────────
    ECG paper, not an abstract gradient: the 1mm/5mm grid every trace in this
    app is drawn against, at an opacity where it reads as texture. Both layers
@@ -253,13 +245,13 @@
    card's foot, and .pearl-card is a flex row, so relative would put it back in
    the flow as a full-width flex item and crush the prose into a column one
    word wide. Only the z-index is wanted here. */
-.pearl-rule,.pearl-main,.pearl-fig{position:relative;z-index:1}
+.pearl-rule,.pearl-main{position:relative;z-index:1}
 /* Behind the words, edge to edge, and never in the way of a tap. The prose
    columns are lifted above it rather than the trace being pushed down, so a
    long pearl scrolling inside its column still passes over the current. */
 .pearl-current{position:absolute;top:0;right:0;left:0;width:100%;height:calc(100% - var(--pc-foot,0px));
   z-index:0;pointer-events:none;opacity:.8}
-.pearl-main,.pearl-rule,.pearl-fig{position:relative;z-index:1}
+.pearl-main,.pearl-rule{position:relative;z-index:1}
 .pearl-head,.pearl-steps,.pearl-body,.pearl-open{position:relative;z-index:1}
 
 /* ── the ladder ──────────────────────────────────────────────────────────
@@ -298,8 +290,7 @@
   .pearl-card::before,.pearl-card::after{animation:none}
   .pearl-step{animation:none}
 }
-.pearl-fig figcaption{padding:8px 10px 2px;font-size:11px;line-height:1.45;
-  color:var(--muted);text-align:left}
+
 /* A lesson has a named concept, a focal claim, and quieter supporting blocks.
    The source's own wording supplies the visual memory; no decorative anatomy
    is substituted for an absent or unrelated reference figure. */
@@ -326,13 +317,9 @@
 .pearl-source{margin-top:6px;font-size:11px;line-height:1.5;color:var(--muted);flex-shrink:0}
 .pearl-prompt{padding:20px 16px;border:1px dashed var(--teal);border-radius:12px;
   font-size:16px;line-height:1.6;color:var(--text)}
-.pearl-fig{justify-content:flex-start;overflow:auto;padding:18px 14px;background:var(--white)}
-.pearl-fig-label{align-self:flex-start;margin-bottom:14px;font-size:var(--t-tiny);
-  text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
-.pearl-fig img{width:100%;height:auto;max-height:320px;object-fit:contain;border-radius:4px}
-.pearl-fig figcaption{padding:12px 0 0;font-size:var(--t-meta);line-height:1.55;color:var(--text)}
+
 .pearl-card [hidden]{display:none!important}
-.pearl-card button:focus-visible,.pearl-fig:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+.pearl-card button:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.pearl-morecue .icon{transition:none}}
 @media(max-width:640px){.pearl-concept{font-size:var(--t-h4)}.pearl-txt{font-size:var(--t-body)}}
 @media(prefers-reduced-motion:reduce){.pearl-card,.pearl-in{animation:none}}
@@ -451,8 +438,7 @@
 @media(max-width:700px){
   .pearl-card{flex-wrap:wrap}
   .pearl-body{font-size:16px}
-  .pearl-fig{flex:1 1 100%;max-width:none;border-left:0;border-top:1px solid var(--border2)}
-  .pearl-fig img{max-height:220px}
+
 }
 .hero-rhythm-label{margin-top:12px;font-family:var(--font-mono);font-size:11px;
   color:color-mix(in srgb,var(--hero-accent) 82%,transparent);letter-spacing:.02em}
@@ -616,8 +602,7 @@ html[data-palette="contrast"] .ref-card{background:var(--card);border-color:var(
 .pearl-actions .pearl-open{margin-left:auto;font-size:var(--t-meta)}
 .pearl-prompt{display:grid;place-items:center;min-height:150px;margin:0;padding:12px;
   border:0;background:transparent;color:var(--teal-ink);font-family:var(--font-display);font-size:var(--t-hero)}
-.pearl-fig{padding:20px 16px;justify-content:center}
-.pearl-fig figcaption{font-size:11px;color:var(--muted)}
+
 .pearl-card::before{opacity:.08;animation:none}
 .pearl-card::after{opacity:.24;animation:none}
 .pearl-current{opacity:.28}
@@ -693,8 +678,7 @@ html[data-palette="contrast"] .ref-card{background:var(--card);border-color:var(
 .pearl-card.pearl-all .pearl-bodywrap{overflow:visible}
 /* The figure: on a white mat, since reference diagrams are drawn on white and a dark theme put them in a dark well;
    larger; named, with how to enlarge it; and a caption in the text colour at a reading size. */
-.pearl-card .pearl-fig{padding:18px 16px;justify-content:center}
-@media(min-width:701px){.pearl-card .pearl-fig{flex-basis:40%;max-width:340px;justify-content:flex-start}}
+
 /* Landscape on a tablet gives the card a fixed height beside the hero (tablet.css), and a ladder of full cards showed
    one step before the cue. There the label opens its step's line instead of standing above it, the boxes and the title
    are tighter, and the figure's column narrower, so two or three steps are in view at once. */
@@ -709,17 +693,10 @@ html[data-palette="contrast"] .ref-card{background:var(--card);border-color:var(
     padding:1px 8px 1px 6px;font-size:var(--t-tiny)}
   #app[data-screen="home"] .pearl-card .pearl-txt{font-size:var(--t-body);line-height:1.55}
   #app[data-screen="home"] .pearl-card .pearl-step[data-kind="core"] .pearl-txt{font-size:var(--t-body)}
-  #app[data-screen="home"] .pearl-card .pearl-fig{flex-basis:34%;max-width:260px;padding:16px 12px}
-  #app[data-screen="home"] .pearl-fig-label i{display:none}
+
   #app[data-screen="home"] .pearl-actions{margin-top:8px;padding-top:6px}
 }
-.pearl-fig-label{display:flex;align-items:center;gap:6px;align-self:stretch;margin:0 0 12px;font-size:11px;font-weight:700;
-  letter-spacing:.08em;text-transform:uppercase;color:var(--teal-ink)}
-.pearl-fig-label i{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-style:normal;font-weight:600;
-  letter-spacing:.02em;text-transform:none;color:var(--muted)}
-.pearl-card .pearl-fig img{max-height:340px;padding:8px;border-radius:12px;background:var(--white);
-  box-shadow:0 0 0 1px var(--border2),0 10px 24px -14px rgba(3,12,24,.45)}
-.pearl-card .pearl-fig figcaption{align-self:stretch;padding:12px 2px 0;font-size:13px;line-height:1.5;color:var(--text);text-align:left}
+
 .hero-live{min-height:320px;}
 .hero-h1{font-size:clamp(44px,4.5vw,64px);margin-bottom:10px}
 .hero-description{font-size:13px;color:rgba(255,255,255,.7);margin-bottom:16px}
@@ -1053,7 +1030,6 @@ html[data-palette="contrast"] .door{background:var(--card)}
   .hero-h1{font-size:33px}
   .heat{grid-template-columns:repeat(15,1fr)}
 }
-
 
 .lab-sections{display:flex;gap:10px;margin:0 0 18px}
 .lab-sections a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-weight:600;text-decoration:none}
