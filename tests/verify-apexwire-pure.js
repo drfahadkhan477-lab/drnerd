@@ -371,19 +371,22 @@ head('the page\'s functions are the calls into this');
      Read with its comments blanked: the shell explains itself, and quotes what is looked for. */
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const n = text => page.split(text).length - 1;
+  /* A Gemini turn left the page for src/core/geminiturn.js (roadmap E1); its lines are read there. */
+  const turnSrc = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'geminiturn.js'), 'utf8'));
+  const nt = text => turnSrc.split(text).length - 1;
   ok('gemUrl() hands over the page\'s two addresses', n('function gemUrl(op,model,key,page){ return ApexWire.gemini.url(ENDPOINT.gemini,APEX_API,op,model,key,page); }') === 1 && n('function gemUrl(') === 1);
   ok('gemHeaders() is the module\'s', n('function gemHeaders(key,post){ return ApexWire.gemini.headers(key,post); }') === 1 && n('function gemHeaders(') === 1);
   ok('apexWire() and apexTrim() are the module\'s', n('function apexWire(hist){ return ApexWire.wire(hist); }') === 1 && n('function apexTrim(hist){ return ApexWire.trim(hist); }') === 1 && n('function apexWire(') === 1 && n('function apexTrim(') === 1);
   ok('pushToolExchange() is the module\'s', n('function pushToolExchange(wire,turn,results){ ApexWire.gemini.exchange(wire,turn,results); }') === 1 && n('function pushToolExchange(') === 1);
   ok('a turn\'s contents, its body, its stream and its calls are the module\'s',
-     n('const contents=ApexWire.gemini.contents(messages);') === 1 && n('const requestBody=ApexWire.gemini.request(') === 1 && n('explainOnly?null:TOOLS, contents, 4096, thinking);') === 1
-     && n('const stream=await readApexStream(r,ApexWire.gemini.reader);') === 1 && n('stream.push(dec.decode(value,{stream:true}));') === 1 && n('const turn=ApexWire.gemini.finish(stream), text=turn.text;') === 1,
-     [n('const contents=ApexWire.gemini.contents(messages);'), n('const requestBody=ApexWire.gemini.request('), n('explainOnly?null:TOOLS, contents, 4096, thinking);'), n('const stream=await readApexStream(r,ApexWire.gemini.reader);'), n('stream.push(dec.decode(value,{stream:true}));'), n('const turn=ApexWire.gemini.finish(stream), text=turn.text;')].join(' '));
+     nt('const contents=ApexWire.gemini.contents(messages);') === 1 && nt('const requestBody=ApexWire.gemini.request(') === 1 && nt('explainOnly?null:TOOLS, contents, 4096, thinking);') === 1
+     && nt('const stream=await readApexStream(r,ApexWire.gemini.reader);') === 1 && n('stream.push(dec.decode(value,{stream:true}));') === 1 && nt('const turn=ApexWire.gemini.finish(stream), text=turn.text;') === 1,
+     [nt('const contents=ApexWire.gemini.contents(messages);'), nt('const requestBody=ApexWire.gemini.request('), nt('explainOnly?null:TOOLS, contents, 4096, thinking);'), nt('const stream=await readApexStream(r,ApexWire.gemini.reader);'), n('stream.push(dec.decode(value,{stream:true}));'), nt('const turn=ApexWire.gemini.finish(stream), text=turn.text;')].join(' '));
   ok('the panel is told of words and of a call by the page\'s own three functions', n("speaking(){ apexSetState('speaking'); },") === 1 && n('words(){ apexPulse(); painter.schedule(); },') === 1 && n("tool(){ apexSetState('tool'); }});") === 1);
   ok('the one-message requests are built and read by the module', n("body:ApexWire.gemini.plain('hi',16)});") === 1 && n('body:ApexWire.gemini.plain(prompt,maxTokens)});') === 1 && n('return ApexWire.gemini.text(j);') === 1);
   ok('the page reads a last line that came without a newline once the stream ends', n('stream.push(dec.decode());\n    if(stream.flush) stream.flush();') === 1, String(n('if(stream.flush) stream.flush();')));
   ok('a turn asks with its tier\'s thinking, and caches under the key it was sent with',
-     n('const thinking=ApexWire.gemini.thinking(tierName,model);') === 1 && n('await explanationKey(requestBody,model,requestKey)') === 1
+     nt('const thinking=ApexWire.gemini.thinking(tierName,model);') === 1 && nt('await explanationKey(requestBody,model,requestKey)') === 1
      && n('const context=[normalized,AI_GROUNDED,AI.provider,model,key,apexHosted()];') === 1 && n('cur().key,apexHosted()') === 0);
   ok('cleanKey() and geminiDefaultModel() are the module\'s', n('function cleanKey(v){ return ApexWire.key(v); }') === 1 && n('function cleanKey(') === 1
      && n('function geminiDefaultModel(models){ return ApexWire.gemini.pick(models); }') === 1 && n('function geminiDefaultModel(') === 1);

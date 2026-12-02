@@ -99,7 +99,12 @@ head('the page\'s geminiFetch() is the call into this');
   ok('the page keeps no second copy: no geminiPause(), no retry statuses, no RetryInfo reading',
      n('function geminiPause(') === 0 && n('geminiPause(') === 0 && n('[429,500,502,503,504]') === 0 && n('RetryInfo') === 0,
      `${n('geminiPause(')} geminiPause, ${n('[429,500,502,503,504]')} status lists, ${n('RetryInfo')} RetryInfo`);
-  ok('its three callers still call it by name', n('geminiFetch(gemUrl(') === 3, String(n('geminiFetch(gemUrl(')));
+  /* Two callers are the page's; the third is a Gemini turn, which left for src/core/geminiturn.js and is
+     handed the page's geminiFetch by name. */
+  const turn = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'geminiturn.js'), 'utf8'));
+  const inTurn = turn.split('geminiFetch(gemUrl(').length - 1;
+  ok('its three callers still call it by name: two in the page, one in the Gemini turn, handed the page\'s',
+     n('geminiFetch(gemUrl(') === 2 && inTurn === 1 && page.includes('get geminiFetch(){ return geminiFetch; }'), `${n('geminiFetch(gemUrl(')} in the page, ${inTurn} in the turn`);
   /* Each key the module reads from env is a key the page hands it. */
   const mod = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'geminifetch.js'), 'utf8'));
   const reads = [...new Set([...mod.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
