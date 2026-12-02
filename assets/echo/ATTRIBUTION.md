@@ -1,7 +1,10 @@
 # Echo teaching media
 
-Downloaded 2026-10-17. The ultrasound is the unchanged original. The anatomical illustration is the
-960-pixel thumbnail resized by Wikimedia; no other changes were made.
+Downloaded 2026-10-17. The ultrasound is the original image re-encoded as a progressive JPEG at quality
+85 (December 2026), 117 KB down to 32 KB with no visible change; its pixels, size and orientation are
+otherwise unchanged. It stays JPEG rather than WebP because iPadOS 13 Safari, the app's floor, does not
+read WebP. The anatomical illustration is the 960-pixel thumbnail resized by Wikimedia; no other
+changes were made.
 
 - `four-chamber.jpg`: **Echocardiogram 4chambers.jpg**, Kjetil Lenes,
   public-domain dedication by the creator.
