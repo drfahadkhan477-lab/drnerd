@@ -272,11 +272,6 @@ html[data-theme="dark"]{--glass:rgba(17,30,53,.74)}
    Home button 2:1 (verify-contrast on a phone, December 2026, roadmap D2). */
 @media(prefers-color-scheme:dark){html:not([data-theme]){--glass:rgba(17,30,53,.74)}}
 
-/* Review queue accents */
-html[data-theme="dark"]{--due-bg:linear-gradient(135deg,#0B3B3A,#0A2E42);--due-b:#0E5C56;--due-glow:rgba(45,212,191,.20)}
-html[data-theme="light"]{--due-bg:linear-gradient(135deg,#ECFEFF,#F0FDFA);--due-b:#99F6E4;--due-glow:rgba(45,212,191,.14)}
-:root{--due-bg:linear-gradient(135deg,#ECFEFF,#F0FDFA);--due-b:#99F6E4;--due-glow:rgba(45,212,191,.14)}
-
 /* Card elevation */
 /* elevation scale — consistent shadow language across every card surface */
 :root{
@@ -291,6 +286,13 @@ html[data-theme="dark"]{
   --e3:0 8px 24px rgba(0,0,0,.38),0 16px 40px rgba(0,0,0,.26);
   --e4:0 18px 46px rgba(0,0,0,.48),0 6px 16px rgba(0,0,0,.30);
 }
+/* Auto on a dark device has no data-theme, and drew the light desk's shadows (verify-cssstates-pure, December 2026). */
+@media(prefers-color-scheme:dark){html:not([data-theme]){
+  --e1:0 1px 2px rgba(0,0,0,.22),0 1px 3px rgba(0,0,0,.20);
+  --e2:0 2px 8px rgba(0,0,0,.30),0 6px 18px rgba(0,0,0,.22);
+  --e3:0 8px 24px rgba(0,0,0,.38),0 16px 40px rgba(0,0,0,.26);
+  --e4:0 18px 46px rgba(0,0,0,.48),0 6px 16px rgba(0,0,0,.30);
+}}
 
 /* Quiet Atlas light desk */
 /* Keep alternate palettes intact; the default light desk is warm paper. */
