@@ -474,8 +474,13 @@ head('the page hands the module what it has, and keeps what the markup names');
     'pearlToggleAll', 'startQuiz', 'toggleAtlasMotion', 'toggleHeroCredit', 'toggleHeroMechanics', 'toggleHeroMenu', 'homeOpen', 'brainKey', 'homePagerScroll', 'pearlScroll'];
   ok('they call twenty-five functions the page declares, once each, and the page listens on the document for taps, for keys, and for scrolls as they go down, acting only for the element scrolled',
      CALLS.length === 25 && CALLS.every(n => count('function ' + n + '(') === 1) && count('Actions.install(document,ACTIONS);') === 1 && count("Actions.install(document,KEY_ACTIONS,'keydown');") === 1 && count("Actions.install(document,SCROLL_ACTIONS,'scroll',{capture:true,own:true});") === 1, CALLS.map(n => n + ':' + count('function ' + n + '(')).join(' '));
+  /* The live brain, which looks up the tilt and the net, is src/ui/brainlive.js since roadmap E1 moved it out of the page;
+     what the page looks for is its own script and that module, read only while the page slots it. */
+  const LIVE = '@@SLOT[src:src/ui/brainlive.js]@@';
+  const live = page.includes(LIVE) ? blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'brainlive.js'), 'utf8')) : '';
+  const shipped = text => count(text) + live.split(text).length - 1;
   ok('and the ids the page looks for are drawn: the brain, its tilt, its net and the info', ['brain3d', 'brainTilt', 'brainInfo'].every(id => times(brainPage(), 'id="' + id + '"') === 1) && ['brainArt', 'brainNet'].every(id => times(art(), 'id="' + id + '"') === 1)
-     && ["getElementById('brainInfo')", "getElementById('brainTilt')", "getElementById('brainNet')"].every(t => count(t) >= 1) && count("'#brainArt") >= 1, ["getElementById('brainInfo')", "getElementById('brainTilt')", "getElementById('brainNet')", "'#brainArt"].map(t => count(t)).join(' '));
+     && ["getElementById('brainInfo')", "getElementById('brainTilt')", "getElementById('brainNet')"].every(t => shipped(t) >= 1) && shipped("'#brainArt") >= 1, ["getElementById('brainInfo')", "getElementById('brainTilt')", "getElementById('brainNet')", "'#brainArt"].map(t => shipped(t)).join(' '));
 
   /* The page's own line and its icon(), over an app made here: first with neither notes nor memory declared at all,
      as the page asks before it reads either, then with both. */
