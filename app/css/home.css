@@ -854,8 +854,11 @@ html[data-theme="dark"] #homePages{--gl-bg:rgba(255,255,255,.05);--gl-edge:rgba(
   font-size:clamp(44px,3.2rem + 1.4vw,68px);line-height:1;letter-spacing:-.02em;color:var(--text)}
 #app[data-screen="home"] #homePage0 .hero-owner{margin:0 0 10px;font-size:var(--t-meta);line-height:1.4;color:var(--muted)}
 #app[data-screen="home"] #homePage0 .hero-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 12px;max-width:none}
+/* The words in the text's own colour, as the numbers are: in the narrower hero on an iPad on its side the line wraps down
+   beside the heart, where the hero's ground is darker, and muted they fell to 4.39:1 there with Apex open
+   (verify-contrast). */
 #app[data-screen="home"] #homePage0 .hero-line .hl-item{display:inline;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;
-  font-size:var(--t-body);color:var(--muted)}
+  font-size:var(--t-body);color:var(--text)}
 #app[data-screen="home"] #homePage0 .hero-line .hl-item b{font-size:inherit;font-weight:750;color:var(--text);font-variant-numeric:tabular-nums}
 /* A dot only ever between two items on one row. Each item but the first carries its dot in the gap before it, and the row
    is drawn 18px further left than it stands and clipped back by as much, so an item that wraps to the start of a row has
