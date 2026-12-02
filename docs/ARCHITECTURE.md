@@ -21,8 +21,8 @@ a vendored library). `scripts/app-slots.js` defines the token and the fill.
 The **split build** (`scripts/build-pwa.js`) takes that single file apart again
 for the web: a small shell, the bank as a separate fetch, figures on demand,
 fonts and big libraries lifted into `vendor/` and precached by the service
-worker. The shell has a hard budget — gzip(index.html) + gzip(app.js) under
-280 KB — enforced by `tests/verify-pwa.js`. Three things have been lifted out of
+worker. The shell has a hard budget on gzip(index.html) + gzip(app.js), set and
+enforced by `tests/verify-pwa.js`. Three things have been lifted out of
 it to stay under: PhotoSwipe, perfect-freehand, and the Practice Lab.
 
 ## The layers
