@@ -14,6 +14,7 @@
  * "looks right".
  */
 'use strict';
+const fs = require('fs');
 const path = require('path');
 const { launch, isEngineNoise, routablePage } = require('./_engine');
 const { booted, settled } = require('./_render.js');
@@ -745,11 +746,20 @@ const sseFollowup = 'data: {"candidates":[{"content":{"role":"model","parts":[{"
 
   head('hosted Claude discovery, routing and tool exchange');
   const hosted = await routablePage(browser, {viewport:{width:1100,height:800}});
-  // Give a single-file fixture a site origin. Served split builds already have one.
-  const site = URL.startsWith('file:') ? 'https://systole.test/' : URL;
+  /* Give a single-file fixture a site origin. Served split builds already have one. The file is streamed from a server
+     on this machine: route.fulfill({path}) sent it to the browser as one message, and the owner's 98 MB build closed the
+     page before it loaded (the private run on a Windows laptop, December 2026; a synthetic build padded to that size
+     does the same). */
+  let siteServer = null, site = URL;
   if(URL.startsWith('file:')){
-    await hosted.route('https://systole.test/**',route=>route.request().url()===site
-      ?route.fulfill({path:path.resolve(target),contentType:'text/html'}):route.fulfill({status:404}));
+    const http = require('http'), file = path.resolve(target);
+    siteServer = http.createServer((req, res) => {
+      if (req.url !== '/') { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-length': fs.statSync(file).size });
+      fs.createReadStream(file).pipe(res);
+    });
+    await new Promise(r => siteServer.listen(0, '127.0.0.1', r));
+    site = `http://127.0.0.1:${siteServer.address().port}/`;
   }
   const calls=[];
   let stop='tool_use';
@@ -848,6 +858,7 @@ const sseFollowup = 'data: {"candidates":[{"content":{"role":"model","parts":[{"
       gemCalls.length===5 && gemCalls.slice(3).every(url=>url.searchParams.get('model')==='gemini-fixture-flash'));
   }
   await hosted.close();
+  if (siteServer) await new Promise(r => siteServer.close(r));
 
   head('regression');
   ok('no console/page errors across the whole run', errors.length === 0, errors.slice(0, 3).join(' | '));

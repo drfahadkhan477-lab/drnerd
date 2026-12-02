@@ -453,6 +453,19 @@ head('the versions come from the install, and only its browser may be started');
   const allow = SC.browserSpawnAllowed(R, 'chromium');
   ok('the browser Playwright installed for this engine may be started, with arguments', allow(path.join(BROWSERS, 'chromium-1200', 'chrome-linux', 'chrome') + ' --headless'));
   ok('another program may not, nor one in a directory that only starts with the same letters', !allow('/usr/bin/git status') && !allow('git') && !allow(BROWSERS + '-evil/chromium-1/chrome') && !allow(path.join(TMP, 'chrome')));
+  /* A home directory with a space in it, as on a Mac or a Windows laptop: the trace records spawn's first argument,
+     the browser's whole path, and reading it up to its first space refused the browser and turned the cache off. */
+  const SPACED = path.join(TMP, 'Jane Doe', 'ms-playwright'), spacedExe = path.join(SPACED, 'chromium-1200', 'chrome-linux', 'chrome');
+  const spacedRoot = path.join(TMP, 'spaced-root'), spacedStub = path.join(spacedRoot, 'node_modules', 'playwright');
+  fs.mkdirSync(spacedStub, { recursive: true });
+  fs.writeFileSync(path.join(spacedStub, 'package.json'), '{"name":"playwright","version":"0.0.0","main":"index.js"}');
+  fs.writeFileSync(path.join(spacedStub, 'index.js'), 'module.exports = { chromium: { executablePath: () => ' + JSON.stringify(spacedExe) + ' } };');
+  const spacedAllow = SC.browserSpawnAllowed(spacedRoot, 'chromium');
+  ok('a browser under a directory whose name has a space may be started, with and without arguments',
+     spacedAllow(spacedExe) && spacedAllow(spacedExe + ' --headless'), spacedExe);
+  ok('and the directory beside it, that shares its name up to the space, may not',
+     !spacedAllow(path.join(TMP, 'Jane', 'ms-playwright', 'chromium-1200', 'chrome')) && !spacedAllow(path.join(TMP, 'Jane Doe', 'other', 'chrome')));
+  fs.rmSync(spacedRoot, { recursive: true, force: true });
   ok('and where Playwright cannot say where the browser is, nothing may', SC.browserSpawnAllowed(R, 'webkit')(path.join(BROWSERS, 'webkit-2200', 'pw_run.sh')) === false);
   fs.rmSync(stub, { recursive: true, force: true });
 }

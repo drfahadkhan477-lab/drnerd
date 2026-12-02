@@ -33,7 +33,9 @@ const J = JSON.stringify;
 const ROOT = path.join(__dirname, '..');
 const MOD = fs.readFileSync(path.join(ROOT, 'src', 'app', 'apexsetup.js'), 'utf8');
 const SAVED = 'AIzaSAVED<key>123';
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/* The page's e(), as written there: quotes too, since its output goes inside attributes. */
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ESC[c]);
 const tick = () => new Promise(r => setImmediate(r));
 const settle = async () => { for (let i = 0; i < 6; i++) await tick(); };
 
@@ -217,7 +219,7 @@ const last = w => w.messages[w.messages.length - 1] || '';
         claude: { models: over.claudeModels || {} } }, over.AI || {});
       const env = { AI: () => AI, e: esc, icon: (n, c) => `<i:${n}>`,
         PROVIDERS: () => [['gemini', 'Gemini', 'free <tier>', 'Gemini note.'], ['openai', 'OpenAI', 'paid', 'OpenAI note.'], ['claude', 'Claude', 'hosted', 'Claude note.']],
-        MODELS: () => ({ gemini: [['m1', 'Model One'], ['m2', 'Model Two']], openai: [['gpt', 'GPT']] }), KEY_PREFIX: () => ({ gemini: ['AQ.', 'AIza'], openai: 'sk-' }) };
+        MODELS: () => over.MODELS || ({ gemini: [['m1', 'Model One'], ['m2', 'Model Two']], openai: [['gpt', 'GPT']] }), KEY_PREFIX: () => ({ gemini: ['AQ.', 'AIza'], openai: 'sk-' }) };
       return ctxH.ApexSetup.html(env, over.p);
     };
     const site = H(), file = H({ file: true });
@@ -230,6 +232,11 @@ const last = w => w.messages[w.messages.length - 1] || '';
     ok('Paste, named, with its clipboard; Show; the message line; the test and its result', site.includes('<button class="key-paste" id="aiPaste" title="Paste from clipboard"><i:clipboard></button>') && site.includes('id="aiKeyVisibility" aria-pressed="false">Show key<') && site.includes('<div id="keyMsg" class="key-msg" role="status"></div>') && site.includes('id="aiTestGeneration"') && site.includes('<p id="aiTestResult" role="status">'));
     ok('what is in use: a saved key, the site\'s, or none, and the model', H({ p: 'openai' }).includes('Active connection: This device’s saved key · gpt') && site.includes('Active connection: Hosted key · m2') && file.includes('Active connection: No key configured · m2'));
     ok('the provider\'s models, the one in use selected, then Connect and the provider\'s note', site.includes('<option value="m1">Model One</option><option value="m2" selected>Model Two</option>') && site.includes('id="aiSave"') && site.includes('Gemini note. Stored only in this device'));
+    /* The list is the vendor's (ListModels) or one saved on this device, so its ids and names are text, not markup. */
+    const odd = H({ MODELS: { gemini: [['m"><img src=x onerror=alert(1)>', 'Pro <b>new</b> & "fast"'], ['m2', 'Model Two']] } });
+    ok('a model\'s id and name are escaped, so neither can close the option or add an element',
+       odd.includes('<option value="m&quot;&gt;&lt;img src=x onerror=alert(1)&gt;">Pro &lt;b&gt;new&lt;/b&gt; &amp; &quot;fast&quot;</option>') && !odd.includes('<img') && !odd.includes('<b>'),
+       (odd.match(/<select id="aiModel"[^]*?<\/select>/) || [''])[0]);
     const cl = H({ p: 'claude', claudeModels: { tutor: 'opus <t>', small: 'haiku', deep: 'opus-deep' } });
     ok('hosted Claude: its connect button and, once found, its models, escaped', cl.includes('<h2>Hosted Claude</h2>') && cl.includes('id="claudeConnect"') && cl.includes('Tutoring · opus &lt;t&gt;') && cl.includes('Summary · haiku') && !cl.includes('aiKey'));
     ok('and none listed before they are found', !H({ p: 'claude' }).includes('Tutoring'));
@@ -239,6 +246,7 @@ const last = w => w.messages[w.messages.length - 1] || '';
   {
     const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
     const line = 'function bindSetup(root,provider,switched,connected,detachCancels){ return ApexSetup.bind(APEX_SETUP_ENV,root,provider,switched,connected,detachCancels); }';
+    ok('the escaper this suite draws with is the page\'s own', app.includes(`const ESC={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};`) && app.includes(`const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>ESC[c]);`) && J(ESC) === J({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }));
     ok('bindSetup and setupHtml are one line each into the module', app.split(line).length === 2 && app.split('function setupHtml(p){ return ApexSetup.html(APEX_SETUP_ENV,p); }').length === 2);
     const slot = app.indexOf('@@SLOT[src:src/app/apexsetup.js]@@'), env = app.indexOf('const APEX_SETUP_ENV={');
     ok('the module is slotted once, before the env and the name', app.split('@@SLOT[src:src/app/apexsetup.js]@@').length === 2 && slot >= 0 && slot < env && env < app.indexOf(line));

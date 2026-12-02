@@ -133,6 +133,13 @@ head('--skip is honoured and held against the verdict');
   const r = run('--dry-run', '--skip', 'webkit');
   ok('a named skip is attributed to the flag, not to a missing artifact',
      /asked for with --skip/.test(r.out));
+  /* A misspelt step used to be dropped without a word: --skip webkt ran WebKit, and the usage line still offered
+     figreview, a step that no longer exists. */
+  const typo = run('--dry-run', '--skip', 'webkt');
+  ok('a step --skip does not know is refused by name, before anything runs',
+     typo.code === 2 && /unknown --skip step\(s\): webkt/.test(typo.out) && !/^\s*[✓✗–] /m.test(typo.out), `exit ${typo.code}: ${typo.out.trim().split('\n')[0]}`);
+  const usage = run();
+  ok('and the usage line offers only steps that exist', usage.code === 2 && /--skip webkit,pwa/.test(usage.out) && !/figreview/.test(usage.out), usage.out.trim().split('\n')[0]);
 }
 
 head('a step runs one suite at a time, whatever the shell has set');
