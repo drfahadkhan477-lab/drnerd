@@ -563,6 +563,12 @@ Show all; a cut pearl Home chose passed over, twelve at most; measured again onc
 `pearlFit()`, `pearlScale()`, `pearlWatch()`, `pearlScroll()` and `pearlToggleAll()`, one line each now, handed
 `PEARL_FIT_ENV`; the observer and its pending frame went with them, and the page keeps `pearlSkips`, which `verify-pearl`
 reads.
+Then the on-device self-test (`src/app/selftest.js`, held by `verify-selftest-pure` and, on the real page,
+`verify-selftest`): every figure counted, twenty-four opened and measured as drawn, a pixel the limit; storage, sideways
+overflow and the Apex figures checked; a check that throws a failure; runs queued; the panel's foot counting only real
+checks. The page keeps `runSelfTest()`, `openSelfTest()` and `closeSelfTest()` as one line each and hands the module
+`SELF_TEST_ENV` once; `openSelfTest` stays an `async function` in the page, which `verify-ipad-pure` names to know it is
+reading the shell.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
