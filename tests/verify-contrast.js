@@ -243,6 +243,13 @@ const READ = async ({ png, shown, boxes }) => {
        30 November 2026). A screen that never stops changing is named by the precondition below, not waited on forever. */
     const rest = async (at) => {
       await settled(page, () => !window.__vtLive, { timeout: 15000, label: 'the screen change to finish' });
+      /* And the faces and pictures it asked for. The faces are font-display:swap and load when text first needs them: on a
+         fresh page Home's serif title was still in its fallback when its boxes were found, and reflowed before the
+         photographs (Home in Midnight and in Contrast, WebKit CI, December 2026). A precondition, not the proposition. */
+      await page.evaluate(() => Promise.race([new Promise(r => setTimeout(r, 10000)),
+        Promise.all([document.fonts ? document.fonts.ready : null,
+          ...[...document.images].filter(i => !i.complete && i.loading !== 'lazy').map(i => new Promise(r => {
+            i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); }))])]).then(() => true));
       await atRest(page, { timeout: 15000 });
       if (!await quiet(page, { timeout: 15000 })) restless.push(at);
     };
