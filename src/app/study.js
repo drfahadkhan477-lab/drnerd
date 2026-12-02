@@ -86,11 +86,16 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
   const examLeftText=()=>examLeft(S,kit);
   const dueN=dueQuestions().length, seenN=startedCount();
 
+  /* A ring shows a chapter's short label; its name opens with that label where the chapter's own name does not hold it as a
+     word ("Rhythm" for Arrhythmias, "HF / CM"), so the name holds the words shown (WCAG 2.5.3, which axe 4.14 checks). */
+  const shortOf=ch=>CH_SHORT[ch]||ch.split(' ')[0];
+  const shortFirst=ch=>{ const s=shortOf(ch), w=s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    return new RegExp('(^|[^A-Za-z0-9])'+w+'($|[^A-Za-z0-9])','i').test(ch)?'':e(s)+': '; };
   const stories=CHAPTERS.map(ch=>{
     const m=masteryFor(ch), col=CH_COLORS[ch]||'var(--teal)';
     const R=27,C=2*Math.PI*R;
     return `<button class="story" data-action="startChapter" data-ch="${e(ch)}"
-        style="--accent:${col}" aria-label="${e(CH_SHORT[ch]||ch.split(' ')[0])}: ${e(ch)}, ${Math.round(m*100)} percent mastered">
+        style="--accent:${col}" aria-label="${shortFirst(ch)}${e(ch)}, ${Math.round(m*100)} percent mastered">
       <span class="story-ring">
         <svg viewBox="0 0 64 64">
           <circle cx="32" cy="32" r="${R}" fill="none" stroke="var(--border)" stroke-width="4"/>

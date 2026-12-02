@@ -176,7 +176,7 @@ head('the page writes it in, and answers what it names');
   ok('and the button is set at each draw of a screen', /\bsyncApexBrain\(\);/.test(now));
   const local = (page.match(/function apexLocalHtml\(inTray\)\{[\s\S]*?\n\}/) || [''])[0];
   ok('the session\'s asks head the tray on a question, and only there', /return \(inTray&&onSession\(\)\?SessionBrain\.asksHtml\(sessionBrainModel\(\),e\):''\)\+/.test(local), local.slice(0, 120));
-  ok('the button holds the brain and the place beside Apex\'s own mark', /<button class="ai-fab" id="aiFab"[^>]*>\s*<span class="fab-brain" id="fabBrain" aria-hidden="true"><\/span><canvas class="fab-av" id="apexFabAvatar"[^>]*><\/canvas> Apex<span class="fab-count" id="fabCount" aria-hidden="true"><\/span><\/button>/.test(page));
+  ok('the button holds the brain and the place beside Apex\'s own mark', /<button class="ai-fab" id="aiFab"[^>]*>\s*<span class="fab-brain" id="fabBrain" aria-hidden="true"><\/span><canvas class="fab-av" id="apexFabAvatar"[^>]*><\/canvas> Apex <span class="fab-count" id="fabCount" aria-hidden="true"><\/span><\/button>/.test(page));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
