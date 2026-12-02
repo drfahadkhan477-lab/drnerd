@@ -227,6 +227,8 @@ jobs:
         run: node tests/verify-brainlive-pure.js
       - name: the pearl's card fitted - the largest text that fits, a figure giving way then folding, then dense, then Show all, a cut pearl passed over, measured once a frame (41 checks)
         run: node tests/verify-pearlfit-pure.js
+      - name: the on-device self-test - every figure counted, twenty-four measured as drawn, storage and sideways checked, a throw a failure, runs queued, the panel honest (29 checks)
+        run: node tests/verify-selftest-pure.js
       - name: an expired sign-in's HTML page is told from data, the sign-in probe from the manifest it asked for, and a figure from anything that is not an ok image (12 checks)
         run: node tests/verify-accessgate-pure.js
       - name: a progress record the app wrote is restored as it was, one it never wrote is refused whole before anything is taken, and an export leaves out what a restore would refuse (22 checks)
