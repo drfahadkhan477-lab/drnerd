@@ -35,8 +35,8 @@
     "browsers": "Playwright downloads its own browsers on install. Set PLAYWRIGHT_BROWSERS_PATH to share one copy, and PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 where they are already provisioned. `npx playwright install chromium webkit` is the minimum for a full run, and all CI runs. CI no longer runs Firefox; install `firefox` only for a run by hand with --engine firefox."
   },
   "devDependencies": {
-    "axe-core": "4.10.2",
-    "playwright": "1.63.0",
+    "axe-core": "4.14.1",
+    "playwright": "1.65.2",
     "ts-fsrs": "5.4.2"
   }
 }
