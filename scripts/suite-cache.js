@@ -265,7 +265,11 @@ function browserSpawnAllowed(root, engine) {
     while (d !== path.dirname(d) && !/^(chromium|chromium_headless_shell|chromium-headless-shell|webkit|firefox|ffmpeg|winldd)[-_]\d+$/i.test(path.basename(d))) d = path.dirname(d);
     if (d !== path.dirname(d)) dir = path.dirname(d);
   } catch (_) { dir = null; }
-  return cmd => !!dir && path.resolve(String(cmd).split(' ')[0]).startsWith(dir + path.sep);
+  return cmd => {
+    if (!dir) return false;
+    const s = String(cmd).trim();
+    return path.resolve(s).startsWith(dir + path.sep) || path.resolve(s.split(' ')[0]).startsWith(dir + path.sep);
+  };
 }
 
 /* ── the cache a run uses ──────────────────────────────────────────────────── */
