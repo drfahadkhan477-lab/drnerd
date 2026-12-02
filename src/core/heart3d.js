@@ -1916,10 +1916,13 @@ void main(){
            drawn only as its travelling glow: the halo pass, no depth test, so it shows through the scan. Its halo
            is 2, not 1, which drops the resting tenth of its colour: over the dark scan that tenth, gamma-corrected,
            lit the whole tree between beats (tests/verify-pwa.js saw it), and what should be seen is the pulse
-           running SA to Purkinje, once a beat. The procedural hero keeps its own two passes and its resting tree. */
+           running SA to Purkinje, once a beat. The procedural hero keeps its own two passes and its resting tree.
+           It adds light and leaves the coverage as it was (blendFuncSeparate: the destination's alpha kept): the tree
+           stands past the scan's outline at the top of the atria, and where its coverage was written into the
+           transparent canvas it was drawn black on the page, at every moment of the beat (tests/verify-pwa.js). */
         gl.enable(gl.BLEND);
         gl.blendColor(0, 0, 0, 0.4);
-        gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE);
+        gl.blendFuncSeparate(gl.CONSTANT_ALPHA, gl.ONE, gl.ZERO, gl.ONE);
         gl.depthMask(false);
         gl.disable(gl.DEPTH_TEST);
         gl.uniform1f(u.halo, 2);
