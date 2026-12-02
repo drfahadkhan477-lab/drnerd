@@ -123,7 +123,7 @@ function homeHtml(S, CHAPTERS, kit){
     const rows=CHAPTERS.map(ch=>({ch,n:POOL.filter(q=>q.ch===ch).length,m:masteryFor(ch)})).filter(r=>r.n>0)
       .sort((a,b)=>a.m-b.m||(a.ch<b.ch?-1:1));
     const weak=seenN>0?rows.slice(0,2):[];
-    return `<button class="home-door home-door-mastery" data-action="homeOpen" data-page="1" aria-label="Brain: ${masteryPct}% mastered, ${covered}% seen, ${dueN} due">
+    return `<button class="home-door home-door-mastery" data-action="homeOpen" data-page="1">
         <canvas class="home-bullseye" id="homeBullseye" aria-hidden="true"></canvas>
         <span class="hm-text"><b>Brain</b><i>What you remember</i>
           <span class="hm-stats"><em><strong>${masteryPct}%</strong> mastered</em><em>${covered}% seen</em><em>${dueN} due</em></span>
