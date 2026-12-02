@@ -84,6 +84,23 @@ over the fields of `S` the module reads (`S.flagged`, `S.missed`) and not `S`,
 so the map still lists the screen under those two fields. The suite holds that
 what typing writes is what the screen draws for the same words.
 
+A function that reads and writes much of the page's state is handed one
+object, `<NAME>_ENV`, written beside its one-line function: a getter for each
+name it reads (`AI:()=>AI`), a setter for each it writes
+(`setFigPs:v=>{figPs=v;}`), and the page's functions it calls. State that only
+the module uses moves into it; state a browser suite reads (`figPs`,
+`blobBytes`) stays a page `let`, reached through the object. The module keeps
+`icon` and `e` as locals (`const icon=env.icon, e=env.e;`), so its markup still
+reads `${icon(...)}`: `tests/verify-ui-pure.js` and `tests/verify-icons-pure.js`
+find icon-only buttons and icon names by that text, and `${env.icon(` hid
+thirteen of the rail's buttons from them. The object is handed `icon` itself,
+never a wrapper around it. When the body is renamed to reach through the object,
+the rename skips quoted text (`'heroHeart3d'`) and property access (`x.AI`) but
+not a spread (`{...AI[p]}`); undoing every rename on the moved text must give
+back the shell's text exactly, and that comparison is how the move is checked.
+The module's pure suite holds the shell's one line, the slot's place, and that
+the object names every key the module reads.
+
 A builder that writes the page's state as it draws keeps the write in the
 shell. `buildStudy()` worked out the topic runs into `_runsShown`, which
 `startRun()` reads when a run is tapped; the shell's `buildStudy()` now does that
