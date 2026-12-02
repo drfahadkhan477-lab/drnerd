@@ -219,7 +219,7 @@ jobs:
         run: node tests/verify-refimporter-pure.js
       - name: the figure viewer - only figures with a picture, a broken one shown as the message, the latest open wins, its zoom bar, caption and keys, the page held still (30 checks)
         run: node tests/verify-figviewer-pure.js
-      - name: connecting Apex - no message carries a key, the saved connection tested, another vendor's key refused, the models asked for and kept, nothing once Settings closes (40 checks)
+      - name: connecting Apex - no message carries a key, the saved connection tested, another vendor's key refused, the models asked for and kept, nothing once Settings closes, and its markup (49 checks)
         run: node tests/verify-apexsetup-pure.js
       - name: the pen's tool rail and sticky notes - put away not redrawn for nothing, every tool, colour and size, undo and clear only this question's, a note kept and dragged (48 checks)
         run: node tests/verify-rail-pure.js

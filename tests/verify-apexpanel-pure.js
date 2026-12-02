@@ -245,14 +245,16 @@ ${' '.repeat(2)}`;
   const WORDS = ['Cardiology tutor', 'Ask me anything about the item', 'Reused explanation · matching context', 'from those notes', 'Explain draft · no tools', 'Clear thread', 'called directly from this device'];
   ok('and the panel\'s own words are no longer in the page', WORDS.every(t => count(t) === 0), WORDS.map(t => count(t)).join(' '));
 
-  /* The page's own lines over its own helpers, prompts, providers and markdown (src/core/markdown.js) and its own
+  /* The setup's markup is src/app/apexsetup.js since roadmap E1 moved setupHtml() there: the module, the page's one line
+     into it and the env it hands over are read as they ship.
+     The page's own lines over its own helpers, prompts, providers and markdown (src/core/markdown.js) and its own
      visionBadge() over the real Vision: two drawings with a thread whose notes have figures, then a third with a
      reply being written, then one where the key is gone. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = [read('src/core/markdown.js'), read('src/core/vision.js'), read('src/core/imagesize.js'), whole('const REF_IMG_SIZE=new Map();', '\n}'), whole('function refImgAttrs(key,src){', '\n'), whole('function icon(name, cls){', '\n}'), whole('const ESC={', '\n'), whole('const e=s=>', '\n'), whole('function clip(s,n){', '\n'),
     whole('const PROVIDERS=[', '\n];'), whole('const MODELS={', '\n};'), whole('function cur(){', '\n'), whole('function apexHosted(){', '\n}'), whole('const APEX_ASK={', '\n};'), whole('const CHIPS=[', '\n];'),
-    whole('function chatFor(q){', '\n'), whole('function apexLocalHtml(inTray){', '\n}'), whole('function apexIsFull(){', '\n}'), whole('function visionBadge(q){', '\n}'), whole('const KEY_PREFIX=', '\n'), whole('function setupHtml(p=AI.provider){', '\n}'), whole('function md(t){', '\n'),
+    whole('function chatFor(q){', '\n'), whole('function apexLocalHtml(inTray){', '\n}'), whole('function apexIsFull(){', '\n}'), whole('function visionBadge(q){', '\n}'), whole('const KEY_PREFIX=', '\n'), read('src/app/apexsetup.js'), whole('function setupHtml(p){', '\n'), whole('const APEX_SETUP_ENV={', '};'), whole('function md(t){', '\n'),
     whole('let apexFigMemo=', '\n'), read('src/app/apexpanel.js'), whole('const apexKit=()=>', 'icon});'), whole('function buildAI(){', '\n}'), whole('function apexFigsFor(', '\n}')].join('\n');
   const log = [];
   const classes = [];
@@ -262,7 +264,7 @@ ${' '.repeat(2)}`;
     S: { screen: 'quiz', questions: [{ id: 'Q1', ch: 'Valves & more', n: 12, img: 1 }], qIdx: 0, answered: true }, REF: [1, 2], AI_GROUNDED: false, FULL: false,
     AI: { provider: 'gemini', gemini: { key: '', model: 'gemini-2.5-flash' }, openai: { key: '', model: '' } }, CHATS: {},
     aiBusy: false, lastHits: [{ kind: 'r', id: 'n1', title: 'Valve note' }, { kind: 'q', id: 'Q9', ch: 'Heart failure', n: 4 }], lastHitsKey: 'Q1', apexChipsOpen: false, apexFigsOpen: true,
-    dueQuestions: () => [1, 2], refImgSrc: k => 'data:x/' + k,
+    dueQuestions: () => [1, 2], refImgSrc: k => 'data:x/' + k, checkClaudeSession: () => {},
     refFiguresForHits: (hits, n) => (log.push('figures ' + hits.map(h => h.id).join(',') + ' ' + n), [{ key: 'f1', dataUrl: 'data:image/png;base64,F1', caption: 'Valve <cap>', noteTitle: 'Valve note' }, { key: 'f2', dataUrl: 'data:image/png;base64,F2', caption: 'Placed', noteTitle: 'Valve note' }]),
     apexPanelState: () => (log.push('state'), { s: 1 }), apexPanelRestore: st => log.push('restore ' + J(st)), bindChat: q => log.push('bindChat ' + (q && q.id)), bindSetup: () => log.push('bindSetup'),
     /* The page's apexPutPanel() keeps the conversation that is scrolling and puts the rest in around it; a page's
