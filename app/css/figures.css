@@ -200,6 +200,8 @@ body.peek-locked{overflow:hidden}
 .sb-icon{font-size:16px;opacity:.6;padding-left:4px}
 .sb-row input{flex:1;border:none;background:transparent;font:inherit;font-size:16px;
   color:var(--text);outline:none;padding:8px 0;min-width:0}
+/* The field drops its outline, so the bar shows where focus is, as the other text fields do (verify-cssstates-pure). */
+.search-bar:focus-within{border-color:var(--teal);box-shadow:var(--shadow-glow)}
 .sb-row input::placeholder{color:var(--muted)}
 .sb-x{border:none;background:var(--card);color:var(--muted);border-radius:50%;
   width:26px;height:26px;cursor:pointer;font-size:13px;flex:0 0 auto}
@@ -235,11 +237,6 @@ html[data-theme="dark"] mark{background:rgba(94,234,212,.24)}
 .hits .hit:nth-child(n+5){animation-delay:.09s}
 
 /* ═══════ v8 — spaced repetition ═══════ */
-.due-card{background:var(--due-bg)!important;border-color:var(--due-b)!important;position:relative;overflow:hidden}
-.due-card .ch-name{color:var(--teal-ink)}
-.due-card.has-due{box-shadow:0 0 0 1px var(--due-b),0 10px 30px var(--due-glow)}
-.due-card.has-due .ch-icon{animation:duePulse 1.9s ease-in-out infinite}
-@keyframes duePulse{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.1) rotate(-6deg)}}
 .streak-pct{font-weight:800;color:var(--amber-ink)!important;animation:flameFlicker 2.4s ease-in-out infinite}
 @keyframes flameFlicker{0%,100%{opacity:1;transform:scale(1)}45%{opacity:.82;transform:scale(1.06)}70%{opacity:.94;transform:scale(.97)}}
 
