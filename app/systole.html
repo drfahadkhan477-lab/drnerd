@@ -2323,39 +2323,7 @@ function visionBadge(q){
     ? ` · sees ${n} figure${plural}`
     : ` · ${n} figure${plural}, not visible to this model`;
 }
-function setupHtml(p=AI.provider){
-  const meta=PROVIDERS.find(x=>x[0]===p);
-  const models=MODELS[p], active=AI[p];
-  const onSite=location.protocol!=='file:';
-  const buttons=PROVIDERS.filter(([id])=>onSite||id==='gemini').map(([id,name,tag])=>
-    `<button class="prov-pick${id===p?' on':''}" data-prov="${id}"><span class="pp-name">${e(name)}</span><span class="pp-tag">${e(tag)}</span></button>`).join('');
-  if(p==='claude') return `<div class="setup"><h2>Hosted Claude</h2><div class="prov-row">${buttons}</div>
-    <p>Connect through this site to discover its models. Apex sends your prompt, relevant study context and attached figures to Anthropic when you ask Claude.</p>
-    ${active.models.tutor?`<p>Summary · ${e(active.models.small)}<br>Tutoring · ${e(active.models.tutor)}<br>Figures and multi-step reasoning · ${e(active.models.deep)}</p>`:''}
-    <button class="btn btn-next" id="claudeConnect">Connect Claude</button><div id="keyMsg" role="status"></div></div>`;
-  return `<div class="setup">
-    <div class="setup-hero">
-      <div class="setup-mark">${icon("heart-pulse","icon-xl")}</div>
-      <h2>${onSite?'Provider settings':'One-time setup'}</h2>
-      <p>${onSite?'Gemini uses this site\'s connection when no personal Gemini key is saved. Add a key below to use your own account or another provider.':'This file runs entirely on your iPad with no server behind it, so the tutor talks to a provider using a key you own. Paste it once — you will not be asked again.'}</p>
-    </div>
-    <div class="prov-row">${buttons}</div>
-    <div class="key-row">
-      <input id="aiKey" aria-label="API key" type="password" placeholder="${KEY_PREFIX[p]?(Array.isArray(KEY_PREFIX[p])?KEY_PREFIX[p][0]:KEY_PREFIX[p])+'...':'Paste your key'}" autocomplete="off"
-        spellcheck="false" autocapitalize="off" inputmode="text" value="${e(active.key)}">
-      <button class="key-paste" id="aiPaste" title="Paste from clipboard">${icon("clipboard","icon-sm")}</button>
-    </div>
-    <button type="button" class="btn" id="aiKeyVisibility" aria-pressed="false">Show key</button>
-    <div id="keyMsg" class="key-msg" role="status"></div>
-    <p>Active connection: ${active.key?'This device’s saved key':onSite?'Hosted key':'No key configured'} · ${e(active.model||'No model selected')}</p>
-    <button type="button" class="btn" id="aiTestGeneration">Test saved connection</button>
-    <p class="note">Sends a small test prompt using the saved model. Uses API allowance; your notes and questions are not included.</p>
-    <p id="aiTestResult" role="status">Generation has not been tested here.</p>
-    <select id="aiModel" aria-label="Model">${models.map(m=>`<option value="${m[0]}"${active.model===m[0]?' selected':''}>${m[1]}</option>`).join('')}</select>
-    <button class="btn btn-next" id="aiSave" style="width:100%;margin-top:10px">Connect</button>
-    <div class="note" id="setupNote">${meta[3]} Stored only in this device's storage, sent only to the provider you picked, never written into this file.</div>
-  </div>`;
-}
+function setupHtml(p){ return ApexSetup.html(APEX_SETUP_ENV,p); }
 function switchProvider(p){
   if(AI.provider===p)return;
   if(aiAbort) aiAbort.abort();
