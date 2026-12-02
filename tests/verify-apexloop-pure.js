@@ -296,6 +296,12 @@ head('phase 3 regressions: specific finishReason notices');
   const mal = world({ replies: [{ text: '', outcome: 'stopped', finishReason: 'MALFORMED_FUNCTION_CALL' }] });
   await mal.go();
   ok('MALFORMED_FUNCTION_CALL stop suggests Explain draft · no tools', /Explain draft/i.test(mal.hist[1]?.content || ''), mal.hist[1]?.content);
+  /* Claude's refusal can come after some words (Anthropic: discard the partial output). They are not kept as an answer,
+     and the notice says the model declined, not that it stopped mid-thought. */
+  const ref = world({ replies: [{ text: 'Partial words', outcome: 'stopped', finishReason: 'refusal' }] });
+  await ref.go();
+  ok('a refusal keeps none of its words and says Claude declined', !ref.hist.some(h => /Partial words/.test(h.content || '')) && /declined/i.test(ref.hist[ref.hist.length - 1]?.content || ''),
+    J(ref.hist));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

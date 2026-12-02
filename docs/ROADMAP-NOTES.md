@@ -1151,6 +1151,19 @@ Pages configuration checked on 30 November 2026 had Gemini configured and no
 Claude secret. Hosted Claude needs an Anthropic secret and a deployment that
 includes the provider adapter and relay fix.
 
+*Thinking and refusals (December 2026):* the current Claude models think by
+default (Opus 5.5 always does), so a reply can open with a thinking block. The
+adapter threw on any block but text and tool calls, so hosted Claude would have
+answered nothing on a current model. It now reads thinking and redacted
+thinking blocks, never shows them, and sends them back unchanged, signature and
+all, inside the same reply's tool exchange; a finished turn is saved as its
+words, which drops every thinking block at once, as Anthropic's
+preserved-thinking rules allow. A refusal is now named: its words, if any came
+before it, are not kept as an answer, and the notice says Claude declined
+(`verify-apexwire-pure`, `verify-apexloop-pure`). Still open: live validation,
+which needs the Anthropic secret on the Pages project and a deployment with
+this adapter.
+
 **A2 — Prompt caching.** The system instruction carries the prompt, the profile,
 memory and retrieved notes. Order it so the stable part (prompt, profile, memory)
 comes first and retrieval last, and both providers can cache the prefix. Claim a

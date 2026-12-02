@@ -28,7 +28,8 @@ function outcome(reason,raw){
   if(reason==='max_tokens'||reason==='model_context_window_exceeded') status='output_limit';
   if(reason==='end_turn'||reason==='stop_sequence') status='answer';
   if(reason==='tool_use'&&uses.length) status='tool_calls';
-  return {text,raw,outcome:status,calls:status==='tool_calls'?uses.map(b=>({id:b.id,name:b.name,input:b.input})):[]};
+  /* finishReason names the stop for the turn loop: a refusal's words, if any came first, are not an answer. */
+  return {text,raw,outcome:status,finishReason:reason||'',calls:status==='tool_calls'?uses.map(b=>({id:b.id,name:b.name,input:b.input})):[]};
 }
 function reader(on){
   let buf='',reason='',ended=false,open=null,json='',invalidTool=false;
@@ -44,9 +45,12 @@ function reader(on){
         if(open!==null||event.index!==raw.length) throw new Error('Incomplete Claude content block.');
         open=event.index; json='';
         const block=event.content_block;
-        // Extended thinking and hosted tools are not requested by this adapter.
-        if(block.type!=='text'&&block.type!=='tool_use') throw new Error('Unsupported Claude content block.');
+        /* The current models think by default, and Opus 5.5 always does: a thinking block (its text empty unless asked
+           for) or a redacted one may come first. It is kept, signature and all, only to go back unchanged in this
+           reply's tool exchange; it is never shown. Hosted tools are not requested by this adapter. */
+        if(!['text','tool_use','thinking','redacted_thinking'].includes(block.type)) throw new Error('Unsupported Claude content block.');
         raw.push(block);
+        if(block.type==='thinking'||block.type==='redacted_thinking') continue;
         if(block.type==='tool_use') on.tool();
         else if(block.text){st.text+=block.text;on.speaking();on.words();}
       }else if(event.type==='content_block_delta'){
@@ -56,6 +60,8 @@ function reader(on){
           if(!st.text) on.speaking();
           block.text+=delta.text; st.text+=delta.text; on.words();
         }else if(delta.type==='input_json_delta'&&block.type==='tool_use') json+=delta.partial_json;
+        else if(delta.type==='thinking_delta'&&block.type==='thinking') block.thinking=(block.thinking||'')+delta.thinking;
+        else if(delta.type==='signature_delta'&&block.type==='thinking') block.signature=(block.signature||'')+delta.signature;
         else throw new Error('Unsupported Claude content change.');
       }else if(event.type==='content_block_stop'){
         if(open===null||open!==event.index) throw new Error('Incomplete Claude content block.');
