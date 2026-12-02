@@ -272,6 +272,47 @@ async function heapAfterBoot(page, url) {
        /Realistic Human Heart/.test(credit.text) && /neshallads/.test(credit.text) && /CC BY 4\.0/.test(credit.text));
     ok('and links the source and the licence', !!man && credit.links.includes(man.credit.source) &&
        credit.links.includes('https://creativecommons.org/licenses/by/4.0/'), credit.links.join(' '));
+    /* THE SCAN CARRIES THE CURRENT (December 2026). The same moment of the beat is drawn twice, by seek(): in the
+       hero's mechanistic style and as the plain scan ('anatomic', which adds nothing to it), and read back in the same
+       task, before the frame is presented. A pixel the style brightened with the muscle's own red leading is the
+       wave; one it lit with green leading, the conduction tree's yellow, is the pulse. The pulse is read while the
+       front is in the bundle branches, before the ventricular muscle starts, because over the scan's yellow fat the
+       muscle's own brightening leads with green too (679 such pixels with the tree not drawn at all). A moment with
+       the front in the ventricles must show the wave; one with no front, nothing, or the tree glows between beats. */
+    const cur = model === 'scan' ? await page.evaluate(() => {
+      const h = heroHeart3d, cv = document.getElementById('heroHeart3d');
+      const grab = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+        const x = c.getContext('2d'); x.drawImage(cv, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
+      let front = -1, quiet = -1, his = -1;
+      for (let t = 5; t < 3000 && (front < 0 || quiet < 0 || his < 0); t += 5) {
+        h.seek(t); const a = h.phase().act;
+        if (front < 0 && a >= 170 && a <= 190) front = t;
+        if (his < 0 && a >= 120 && a <= 135) his = t;
+        if (quiet < 0 && a < 0) quiet = t;
+      }
+      const diff = t => {
+        h.setStyle('mechanistic'); h.seek(t); const m = grab();
+        h.setStyle('anatomic'); h.seek(t); const p = grab();
+        let wave = 0, pulse = 0;
+        for (let i = 0; i < m.length; i += 4) {
+          const dr = m[i] - p[i], dg = m[i + 1] - p[i + 1], db = m[i + 2] - p[i + 2];
+          if (dr + dg + db < 24) continue;
+          if (dg > dr * 0.6) pulse++; else wave++;
+        }
+        return { wave, pulse };
+      };
+      const r = { front, his, quiet, F: front < 0 ? null : diff(front), H: his < 0 ? null : diff(his), Q: quiet < 0 ? null : diff(quiet), px: cv.width * cv.height };
+      h.setStyle('mechanistic');
+      return r;
+    }) : null;
+    ok('a moment with the front in the ventricles, one in the bundle branches, and one with no front, are found (precondition)',
+       !!cur && !!cur.F && !!cur.H && !!cur.Q, JSON.stringify(cur));
+    ok('as the front reaches the ventricles the scanned muscle brightens in a band',
+       !!cur && !!cur.F && cur.F.wave >= cur.px * 0.01, JSON.stringify(cur));
+    ok('and the conduction tree\'s pulse shows through the scan, running ahead of the muscle',
+       !!cur && !!cur.H && cur.H.pulse >= cur.px * 0.002, JSON.stringify(cur));
+    ok('between beats neither shows: the tree does not glow at rest',
+       !!cur && !!cur.Q && !!cur.F && cur.Q.wave + cur.Q.pulse <= (cur.F.wave + cur.F.pulse) * 0.1, JSON.stringify(cur));
     const back = await page.evaluate(() => {
       heroHeart3d.setModel('procedural'); paintHeroScanCredit();
       return { credit: document.getElementById('heroScanCredit').hidden, button: document.getElementById('heroCreditBtn').hidden };
