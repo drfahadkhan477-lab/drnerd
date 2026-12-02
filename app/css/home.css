@@ -913,6 +913,13 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
   #app[data-screen="home"] #homePage0 .hero-inner{max-width:56%}
   #app[data-screen="home"] #homePage0 .hero-ecg{height:clamp(100px,15vh,150px)!important;bottom:16px}
 }
+/* Under 1300px on its side the hero is a narrow column (.78fr), and the title, wider than its text column, ran 22 to 60px
+   under the heart's top (1024 to 1280px). There the heart starts under the title, with room for WebKit's taller title box
+   (1px over at 17vh), and stops above the trace. */
+@media(min-width:700px) and (max-width:1299px) and (orientation:landscape){
+  #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit{
+    top:clamp(132px,18vh,148px);height:min(50%,300px)}
+}
 
 /* ── One page (the owner's choice, November 2026) ──
    No tab bar and no sideways swipe: the pager still holds the three pages, side by side, but only a door moves it
@@ -1036,6 +1043,10 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 .dq-pct{flex:none;margin-left:auto;font-size:var(--t-tiny);font-weight:700;color:var(--muted)}
 .dq-opt.ok{border-color:var(--green-b);background:var(--green-bg)}.dq-opt.ok .dq-l{color:var(--white);background:var(--green-ink)}
 .dq-opt.no{border-color:var(--red-b);background:var(--red-bg)}.dq-opt.no .dq-l{color:var(--white);background:var(--red-ink)}
+/* A short iPad on its side (1024x768): the five options were 12px taller than the card's room, so the last scrolled under
+   the actions. There the options keep the 44px a finger needs and give up the rest of their padding and gap, and the
+   card and the stem a little of theirs, so there is room to spare in fonts that set a little larger. */
+@media(orientation:landscape) and (max-height:800px){.dq-card{padding-top:14px;padding-bottom:14px}.dq-stem{margin-bottom:8px}.dq-opts{gap:6px}.dq-opt{padding:8px 12px}}
 .dq-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .dq-open,.dq-ask{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:14px;cursor:pointer;font:inherit;font-size:var(--t-meta);font-weight:700}
 .dq-open{color:var(--white);background:var(--teal-ink);border:0}
