@@ -620,9 +620,14 @@ head('the pre-push route: every commit the push sends');
 
   /* THE HOOK ITSELF, run by git from a real push: a copy of .githooks/
      pre-push with the guard beside it, as they sit in this repository. The
-     suites it runs next are stood in for by a script that says it ran, so
-     a push that gets past the guard shows it. */
+     suites it runs next, and the shell-map and count checks after them, are
+     stood in for by scripts that say they ran, so a push that gets past the
+     guard shows it, and one that reaches the remote shows every step ran. */
   fs.mkdirSync(path.join(repo, '.githooks')); fs.mkdirSync(path.join(repo, 'scripts'));
+  fs.mkdirSync(path.join(repo, 'tools')); fs.mkdirSync(path.join(repo, 'tests'));
+  fs.writeFileSync(path.join(repo, 'tools', 'shell-map.js'), "console.log('stand-in map checked');\n");
+  /* The hook sends the count check's output to /dev/null, so its stand-in leaves a file instead. */
+  fs.writeFileSync(path.join(repo, 'tests', 'verify-stats.js'), "require('fs').writeFileSync(require('path').join(__dirname, 'counts-checked'), '');\n");
   fs.copyFileSync(path.join(ROOT, '.githooks', 'pre-push'), path.join(repo, '.githooks', 'pre-push'));
   fs.chmodSync(path.join(repo, '.githooks', 'pre-push'), 0o755);
   fs.copyFileSync(GUARD, path.join(repo, 'scripts', 'leak-guard.js'));
@@ -642,7 +647,7 @@ head('the pre-push route: every commit the push sends');
   git('checkout', '-q', '-b', 'tidy', base);
   put('tidy.md', 'ordinary\n'); git('add', 'tidy.md'); git('commit', '-q', '-m', 'tidy');
   r = push('origin', 'tidy');
-  ok('and lets a clean one through to the suites and the remote', r.code === 0 && /stand-in suites ran/.test(r.out) && onRemote('tidy'),
+  ok('and lets a clean one through to the suites and the remote', r.code === 0 && /stand-in suites ran/.test(r.out) && /stand-in map checked/.test(r.out) && fs.existsSync(path.join(repo, 'tests', 'counts-checked')) && onRemote('tidy'),
      r.out.trim().split('\n').slice(-1)[0]);
   fs.rmSync(work, { recursive: true, force: true });
 }

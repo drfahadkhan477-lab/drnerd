@@ -27,7 +27,9 @@ must work with synthetic fixtures; the licensed question bank stays private.
 
 1. Check the branch and working tree; preserve existing changes.
 2. Read `package.json`, the affected source, and its tests. Use Node 22 or newer;
-   `.node-version` and CI select Node 24.
+   run Node 24 locally, as `.node-version` and CI do. A failure seen only in CI
+   may be a Node difference (the leak guard hung on 24 alone): check
+   `node --version` first.
 3. Use `npm run doctor` to diagnose setup. Install pinned dependencies with
    `npm ci`; use repository Playwright browsers, not global packages.
 4. State the intended behavior and choose a bounded change. Keep refactors
@@ -59,6 +61,16 @@ libraries those browsers need. WebKit is required for iPad-sensitive changes;
 Chromium alone does not establish iPad compatibility. Report unavailable
 measurements and checks that did not run, with their reasons.
 
+Spend CI once. While iterating, measure the changed suite in Chromium; run
+WebKit once, at the end, when the change can reach the iPad. Every push to an
+open PR runs the whole CI, so open the PR when the work is done, and merge master
+into it only for a conflict or just before merging. Before every push, run the
+pure suites, `tools/shell-map.js --check`, `tests/verify-stats.js` and the leak
+guard: a wrong count found there costs minutes, found in CI a full run. The
+pre-push hook runs all four. Three subagents in `.claude/agents/` take the
+repetitive parts: `ci-triage` reads a red check's log, `seen-to-fail` proves a
+check fails on its defect, `merge-refresh` brings master into a PR branch.
+
 `git push` runs the leak guard and then the pure suites (`.githooks/pre-push`,
 installed by `npm run hooks`). On a loaded machine that can outlast a short
 command timeout, so run a push as a background command rather than retrying it.
@@ -88,63 +100,68 @@ see `docs/BUILD.md`. Keep isolated test builds from overwriting private output.
 The code's comments cite these rules; each was broken at least once.
 
 - **A check you have not seen fail is a check you have not written.** This
-  project's recurring bug is a check that passes without measuring anything.
-  It has come in these disguises: `ok(label, true)`; a skipped step counted as
-  a pass; a timeout in the wrong argument of `waitForFunction(fn, arg,
-  options)`; a scan of a field the data does not have; a probe compared against
-  `undefined`, which a probe that never ran also returns; a fixer with the same
-  blind spot as the lint it fixes; a test whose input a later build step
-  rewrites. For every new or changed check, inject the defect it claims to
-  catch, watch that check's own `FAIL` line, restore, and put the evidence in
-  the commit or PR.
+  project's recurring bug is a check that passes without measuring anything:
+  `ok(label, true)`; a skipped step counted as a pass; a timeout in the wrong
+  argument of `waitForFunction(fn, arg, options)`; a scan of a field the data
+  does not have; a probe compared against `undefined`, which a probe that never
+  ran also returns; a fixer with the lint's own blind spot; a test whose input
+  a later build step rewrites; an async check whose promise nothing settles, so
+  Node exits before the tally with status 0. For every new or changed check,
+  inject the defect it claims to catch, watch that check's own `FAIL` line,
+  restore, and put the evidence in the commit or PR.
 - **When a check stays green, narrow its comment.** Never widen the test to fit
   the prose. Never move a threshold, timeout or expected count to turn a suite
   green.
 - **Prose follows the record.** `tests/test-stats.json` is written only by full
   green runs (`scripts/record.js`), never by hand. `tests/verify-stats.js`
   checks the counts quoted in `README.md`, `docs/BUILD.md` and
-  `.github/workflows/verify.yml` against it, so a checked number that disagrees
-  with reality is correct until the next full run. If you write a sentence
-  containing a number, guard it or do not write it: a guard with a hole in it
-  is worse than no guard, because the green around an unguarded sentence reads
-  as coverage of it. `PENDING_RECORD` and `RETIRED_RECORD` in
-  `scripts/verify.js` list suites added or deleted since the record was written.
+  `.github/workflows/verify.yml` against it. If you write a sentence containing
+  a number, guard it or do not write it: the green around an unguarded sentence
+  reads as coverage of it. A suite in `PENDING_RECORD` (`scripts/verify.js`)
+  shows its measured count in its workflow label; a recorded suite keeps the
+  record's until a full green run rewrites it.
 - **Scan this repository's own source through `tests/_source.js`**, which
-  blanks comments and keeps positions and lines. The comments quote the
-  patterns being hunted, so a scan that reads them reports the warning as the
-  bug.
+  blanks comments and keeps positions: the comments quote the patterns being
+  hunted, so a scan that reads them reports the warning as the bug.
 - **Wait with `tests/_render.js`.** A wait is a precondition, never the
   proposition under test. `render()` swaps the DOM inside an async
   `startViewTransition` callback, a gap that has caused suite races again and
   again.
 - **Step days by the calendar.** A local day is not always twenty-four hours,
-  and `toISOString()` is the UTC day, not the reader's. Move a date with
-  `setDate` (or by arithmetic on the `YYYY-MM-DD` string) and read it back with
-  `FSRS.localDateToISO`; never add a milliseconds-per-day product to a local
-  moment or slice its `toISOString()`. CI runs in UTC, where this is invisible,
-  so its `logic` job runs the pure suites a second time under
-  `TZ=America/New_York`. A suite that handles dates has not been checked until
-  it has run in a zone whose clocks change.
-- **A hover style is asked for only where a device can hover.** On a touch
-  screen the element that was tapped keeps matching `:hover` until something
-  else is tapped, so every `:hover` rule goes inside `@media (hover:hover)`
-  (the primary input; `any-hover` is not a guard). `tests/verify-hover-pure.js`
-  reads every shipped stylesheet, `tests/verify-taps.js` walks the Systole
-  app's as the engine holds them, and both decide what a guard is through
-  `tests/_hover.js`.
-- **CSS newer than the floor is classified, and has its fallback.** A Safari
-  older than a feature skips the declaration, or the whole rule that holds an
-  unknown pseudo-class, and says nothing; a plain value written before a
-  declaration with a `var()` in it is no fallback, because that one is judged
-  when the page is drawn. `tests/css-floor-table.json` lists every feature the
-  stylesheets use, and the scripts and pages write inline, with the first iOS
-  Safari that reads it, and `tests/verify-floor-css-pure.js` fails on a use that
-  is not in it, or whose row's claim (an `@supports not` rule after the rule,
-  an older value before it, a split selector list, no use) is not so.
-  `tests/verify-floor.js` draws the app with those features made unknown.
-  `scripts/css-floor-table.js` writes a row; it needs MDN's
-  browser-compat-data, which is not a dependency (`docs/BUILD.md`, "When a
-  stylesheet uses CSS that the floor does not read").
+  and `toISOString()` is the UTC day. Move a date with `setDate` (or arithmetic
+  on the `YYYY-MM-DD` string) and read it back with `FSRS.localDateToISO`. CI's
+  `logic` job runs the pure suites again under `TZ=America/New_York`; a suite
+  that handles dates is not checked until it has run where clocks change.
+- **A hover style is asked for only where a device can hover.** A tapped element
+  keeps matching `:hover` on a touch screen, so every `:hover` rule goes inside
+  `@media (hover:hover)` (`any-hover` is not a guard). `verify-hover-pure` and
+  `verify-taps` decide what a guard is through `tests/_hover.js`.
+- **CSS newer than the floor is classified, and has its fallback.** An older
+  Safari skips the declaration, or a whole rule with an unknown pseudo-class,
+  silently; a plain value before a `var()` declaration is no fallback.
+  `tests/css-floor-table.json` lists every feature used with the first iOS
+  Safari that reads it, `tests/verify-floor-css-pure.js` fails on a use not in
+  it or whose claimed fallback is not there, and `tests/verify-floor.js` draws
+  the app with those features unknown (`docs/BUILD.md`, "When a stylesheet uses
+  CSS that the floor does not read").
+- **A dark rule needs its Auto twin.** Auto on a dark device has no
+  `data-theme`, so a rule for `html[data-theme="dark"]` alone leaves it light:
+  pair it with `@media(prefers-color-scheme:dark){html:not([data-theme]) …}`.
+
+## Working beside other sessions
+
+More than one session may work on master at once.
+
+- Before starting a roadmap item, read its latest entry in
+  `docs/ROADMAP-NOTES.md` on master and the open PRs: another session may
+  hold it, or have done part of it.
+- `docs/SHELL-MAP.md` is never merged by hand: its merge driver keeps one side
+  and `.githooks/post-merge` writes it again from the merged shell (`npm run
+  hooks` sets both up). If a merge stops on another conflict, run
+  `node tools/shell-map.js --write` after resolving it.
+- Before merging a PR, merge master into it in a scratch worktree and rerun the
+  fast checks. GitHub's "mergeable" means no text conflict, not a current shell
+  map or count.
 
 ## Boundaries
 
@@ -163,8 +180,9 @@ The code's comments cite these rules; each was broken at least once.
   one leaves every PR waiting forever; change the ruleset in the same change.
 - Do not count skipped, unavailable, or unmeasured checks as passing. Keep
   recorded test results distinct from newly observed results.
-
-“Claude may build from the licensed export and deploy it to my Access-protected systole Pages project.”
+- The owner's standing permission, in their words: “Claude may build from the
+  licensed export and deploy it to my Access-protected systole Pages project.”
+  It covers that build and that deploy only, never publishing the export.
 
 Finish with the changed behavior, validation results, remaining limits, and
 the next useful step. Update this guide only when the working facts change.
