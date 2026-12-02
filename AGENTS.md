@@ -66,7 +66,10 @@ WebKit once, at the end, when the change can reach the iPad. Every push to an
 open PR runs the whole CI, so open the PR when the work is done, and merge master
 into it only for a conflict or just before merging. Before every push, run the
 pure suites, `tools/shell-map.js --check`, `tests/verify-stats.js` and the leak
-guard: a wrong count found there costs minutes, found in CI a full run.
+guard: a wrong count found there costs minutes, found in CI a full run. The
+pre-push hook runs all four. Three subagents in `.claude/agents/` take the
+repetitive parts: `ci-triage` reads a red check's log, `seen-to-fail` proves a
+check fails on its defect, `merge-refresh` brings master into a PR branch.
 
 `git push` runs the leak guard and then the pure suites (`.githooks/pre-push`,
 installed by `npm run hooks`). On a loaded machine that can outlast a short
@@ -152,8 +155,10 @@ More than one session may work on master at once.
 - Before starting a roadmap item, read its latest entry in
   `docs/ROADMAP-NOTES.md` on master and the open PRs: another session may
   hold it, or have done part of it.
-- On a conflict in `docs/SHELL-MAP.md`, run `node tools/shell-map.js --write`;
-  never merge it by hand.
+- `docs/SHELL-MAP.md` is never merged by hand: its merge driver keeps one side
+  and `.githooks/post-merge` writes it again from the merged shell (`npm run
+  hooks` sets both up). If a merge stops on another conflict, run
+  `node tools/shell-map.js --write` after resolving it.
 - Before merging a PR, merge master into it in a scratch worktree and rerun the
   fast checks. GitHub's "mergeable" means no text conflict, not a current shell
   map or count.
