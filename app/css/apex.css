@@ -392,7 +392,7 @@
   border-top:1px solid var(--border)}
 .ai-fig-src{display:block;margin-top:3px;font-size:11px;color:var(--muted)}
 /* A FIGURE THE MODEL PLACED INLINE, WHICH HAD NO STYLES AT ALL.
-   md() emits <figure class="ref-fig">, and every .ref-fig rule was scoped to
+   md() emits <div class="ref-fig" role="button"> (a <figure> may not take the role; axe 4.14), and every .ref-fig rule was scoped to
    .ref-body — the Notes panel. Inside a reply there was no rule, so the image
    took its natural size: 824px in a 430px panel, max-width:none. The message
    list then scrolled sideways, which on a touch device reads as the app being
@@ -409,7 +409,7 @@
    over-wide element in a reply breaks the same way — so nothing in the panel
    is allowed past its edge, and the things that genuinely need width scroll
    inside themselves instead of taking the conversation with them. */
-.ai-body img,.ai-body table,.ai-body pre,.ai-body figure{max-width:100%}
+.ai-body img,.ai-body table,.ai-body pre,.ai-body figure,.ai-body .ref-fig{max-width:100%}
 .ai-body pre,.ai-body table{overflow-x:auto;display:block}
 .src-lbl{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .src-pill{border:1px solid var(--border);background:var(--card);color:var(--muted);
