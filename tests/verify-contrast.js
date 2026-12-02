@@ -229,8 +229,12 @@ const READ = async ({ png, shown, boxes }) => {
     return { ctx, page, blank: await ctx.newPage() };
   };
 
-  /* Every screen named, in every theme state: the failures by screen, the boxes read, the photographs taken. */
-  const sweep = async ({ page, blank }, screens) => {
+  /* Every screen named, in every theme state: the failures by screen, the boxes read, the photographs taken. Each theme state
+     gets a page of its own (device() opens one): one page carried through every state slowed each photograph about
+     threefold by the end of a device's pass in WebKit (a median 248 ms at its start and 671 ms at its end on this
+     machine), and on CI a photograph now and then ran past its 30 s (December 2026). What is read is unchanged. */
+  const sweep = async (device, screens) => {
+    let page, blank;
     /* At rest, as verify-a11y waits: the screen change over, and no transition or finite animation still listed. Then
        two frames in a row that change nothing in the document: a screen goes on changing after its animations are over
        without animating anything. Home, with Apex open, passes over pearls that do not fit its narrowed card one frame at
@@ -245,6 +249,7 @@ const READ = async ({ png, shown, boxes }) => {
     const per = {}, counts = {}, skipped = { clipped: 0, covered: 0, inert: 0, under: {} }, missing = [], thin = [], restless = [], moved = [];
     let photographed = 0, hiddenWorked = true;
     for (const [id, scheme, label] of STATES) {
+      const fresh = await device(); page = fresh.page; blank = fresh.blank;
       await page.emulateMedia({ colorScheme: scheme });
       await page.evaluate(id => setTheme(id), id);
       for (const [where, go, shows, leave] of screens) {
@@ -277,6 +282,7 @@ const READ = async ({ png, shown, boxes }) => {
           if (r.r50 < row.worst) Object.assign(row, { worst: r.r50, r10: r.r10, need: r.need, colour: r.colour, ground: r.ground, at: label });
         }
       }
+      await fresh.ctx.close();
     }
     return { per, counts, photographed, hiddenWorked, skipped, missing, thin, restless, moved };
   };
@@ -291,8 +297,8 @@ const READ = async ({ png, shown, boxes }) => {
   };
 
   head('every text on each screen, against what is under it, in every theme (1180x820)');
+  const wide = await sweep(() => open({ width: 1180, height: 820 }, '1180px', false), SCREENS);
   const tablet = await open({ width: 1180, height: 820 }, '1180px', false);
-  const wide = await sweep(tablet, SCREENS);
   report(SCREENS, wide, '');
   await tablet.blank.setContent('<div id="contrastClip" style="width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'
     + 'An invented chapter name much wider than its caption</div>');
@@ -309,20 +315,16 @@ const READ = async ({ png, shown, boxes }) => {
 
   head('and on a phone (390x844, touch)');
   const onPhone = SCREENS.filter(([w]) => PHONE.includes(w));
-  const phone = await open({ width: 390, height: 844 }, '390px', true);
-  const narrow = await sweep(phone, onPhone);
+  const narrow = await sweep(() => open({ width: 390, height: 844 }, '390px', true), onPhone);
   report(onPhone, narrow, ', on a phone');
-  await phone.ctx.close();
 
   head('and on a smaller phone (360x740, touch)');
   const onSmall = SCREENS.filter(([w]) => SMALL.includes(w));
-  const small = await open({ width: 360, height: 740 }, '360px', true);
-  const tiny = await sweep(small, onSmall);
+  const tiny = await sweep(() => open({ width: 360, height: 740 }, '360px', true), onSmall);
   report(onSmall, tiny, ', on a small phone');
   /* Its preconditions are the phone's, said at 360px. */
   for (const k of ['missing', 'thin', 'restless', 'moved']) narrow[k].push(...tiny[k].map(m => m + ' at 360px'));
   narrow.hiddenWorked = narrow.hiddenWorked && tiny.hiddenWorked;
-  await small.ctx.close();
 
   head('it measured something');
   ok('every screen was photographed in every theme state, on both devices (precondition)',
