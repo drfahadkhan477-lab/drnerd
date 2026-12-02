@@ -1,0 +1,14 @@
+#!/bin/sh
+# After a merge: docs/SHELL-MAP.md written again from the merged shell, and
+# committed if it changed. It is generated (tools/shell-map.js), so a conflict in
+# it is never a choice between two texts: .gitattributes names a merge driver
+# (merge=shellmap, set up by npm run hooks) that keeps this side and lets the
+# merge finish, and this writes the map the merged shell needs. A merge that
+# stops on another conflict does not reach this hook; the pre-push hook then
+# refuses a stale map.
+cd "$(dirname "$0")/.." || exit 0
+node tools/shell-map.js --check > /dev/null 2>&1 && exit 0
+node tools/shell-map.js --write > /dev/null || { echo "post-merge: could not write docs/SHELL-MAP.md" >&2; exit 0; }
+git add docs/SHELL-MAP.md && git commit -q --no-verify -m "Regenerate docs/SHELL-MAP.md after the merge" \
+  && echo "post-merge: docs/SHELL-MAP.md written again from the merged shell, and committed."
+exit 0

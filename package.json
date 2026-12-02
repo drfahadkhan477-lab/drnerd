@@ -25,7 +25,7 @@
     "pwa": "node scripts/extract-content.js build/systole.html && node scripts/build-pwa.js build/systole.html",
     "serve": "node scripts/serve.js 8080 dist",
     "leak-guard": "node scripts/leak-guard.js --all-tracked",
-    "hooks": "git config core.hooksPath .githooks && echo \"hooks on: .githooks\"",
+    "hooks": "git config core.hooksPath .githooks && git config merge.shellmap.name \"docs/SHELL-MAP.md: keep this side; post-merge writes it again\" && git config merge.shellmap.driver true && echo \"hooks on: .githooks, and the shell map's merge driver\"",
     "release-check": "node scripts/release-check.js",
     "release": "npm run release-check --"
   },

@@ -567,6 +567,12 @@ Show all; a cut pearl Home chose passed over, twelve at most; measured again onc
 `pearlFit()`, `pearlScale()`, `pearlWatch()`, `pearlScroll()` and `pearlToggleAll()`, one line each now, handed
 `PEARL_FIT_ENV`; the observer and its pending frame went with them, and the page keeps `pearlSkips`, which `verify-pearl`
 reads.
+Then the on-device self-test (`src/app/selftest.js`, held by `verify-selftest-pure` and, on the real page,
+`verify-selftest`): every figure counted, twenty-four opened and measured as drawn, a pixel the limit; storage, sideways
+overflow and the Apex figures checked; a check that throws a failure; runs queued; the panel's foot counting only real
+checks. The page keeps `runSelfTest()`, `openSelfTest()` and `closeSelfTest()` as one line each and hands the module
+`SELF_TEST_ENV` once; `openSelfTest` stays an `async function` in the page, which `verify-ipad-pure` names to know it is
+reading the shell.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
@@ -1023,8 +1029,17 @@ screen (ten before). Three texts failed, in both engines, and are fixed:
 The wider sweep also found that Chromium gave Echo's closed guidance
 paragraph a box at one reading and none at the other; text inside a closed
 `<details>` is no longer read. Chromium's run went from 184 s to about 200 s.
-Still not read: a screen's other states (a note opened, a list filled),
-other phone sizes, pages scrolled past their top, and moving states.
+*Done (December 2026):* it also reads screens in their other states (Search
+with results, a note opened, a note opened from the notes search), the long
+ones scrolled to their end (Progress, the notes, Chapters, Sessions, Search),
+and seven screens on a smaller phone (360x740). It found one more, in both
+dark looks: a match in a search result's answer line was its green ink on
+the mark's teal wash, 4.09:1. Auto on a dark device had kept the light
+themes' stronger wash, as it had kept the light glass, and now has the dark
+one, which clears it; a dark rule needs
+its Auto twin (`AGENTS.md`). Moving text is left out on purpose: a
+frame of an entrance or a transition is not where a reader reads, and the
+suite reduces motion so each is read at rest. Nothing is left open here.
 
 **D3 — Figure questions on iPad landscape.** A figure item shows the figure full
 width and pushes the stem below it. When there is width, default figure items to

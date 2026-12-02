@@ -517,8 +517,10 @@
 
 /* Refracted surfaces: translucent ground, a bright upper rim, and a shaded
    lower edge. Reading surfaces retain a solid ground for long study sessions. */
+/* The teal glow sits fixed under the page's top left. At 11% a heading's teal eyebrow scrolled to rest in it, Sessions at its
+   end on a phone, read 4.40:1 (verify-contrast in WebKit, December 2026, roadmap D2). */
 body{background-image:
-  radial-gradient(ellipse at 8% 10%,color-mix(in srgb,var(--teal) 11%,transparent),transparent 48%),
+  radial-gradient(ellipse at 8% 10%,color-mix(in srgb,var(--teal) 8%,transparent),transparent 48%),
   radial-gradient(ellipse at 94% 52%,color-mix(in srgb,var(--navy3) 8%,transparent),transparent 50%);
   background-attachment:fixed}
 @supports not (color:color-mix(in srgb,red,blue)){body{background-image:none}}
