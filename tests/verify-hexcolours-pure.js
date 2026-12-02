@@ -118,7 +118,7 @@ const KNOWN = {
   'app/css/home.css': [
     '#000', '#000', '#000', '#04222a', '#2dd4bf', '#2e1065', '#38bdf8', '#38bdf8', '#5eead4',
     '#5ef2b0', '#5ef2b0', '#7dd3fc', '#7dd3fc', '#7dd3fc', '#7dd3fc', '#99f6e4', '#c4b5fd', '#fff',
-    '#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#fff',
+    '#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#fff',
   ],
   'app/css/nav.css': [
     '#172c48', '#193652', '#263b54', '#294764', '#352c47', '#86d4ed', '#abc0d7', '#f0a3a7', '#f6e2ba',

@@ -252,33 +252,10 @@ html[data-palette="contrast"] .lab-card::after{display:none}
 
 /* ── the pearl, larger: more of the row, a picture always, and a little life ──
    In a tablet's landscape grid the pearl takes the larger share of the width. A note's figure drifts slowly under the
-   light (a Ken Burns move), so the card is never quite still; a pearl with no figure shows its chapter's emblem in the
-   chapter's colour, with rings turning round it. Both are still when the device asks for reduced motion. */
-.pearl-card .pearl-fig img{animation:pearlDrift 16s ease-in-out infinite alternate;transform-origin:50% 40%}
-@keyframes pearlDrift{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.07) translate3d(-1.5%,-1%,0)}}
-.pearl-emblem{position:relative;z-index:1;flex:0 0 34%;max-width:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:14px;padding:22px 16px;border-left:1px solid var(--border2);overflow:hidden;
-  background:radial-gradient(70% 60% at 50% 42%,var(--teal4),var(--card) 70%);background-color:var(--card)}
-/* The glow's centre is the palette's soft accent tint (every theme defines --teal4), so it lifts toward each palette's own hue.
-   It named --card2, which nothing ever defined, so the gradient was void and only the flat card painted
-   (tests/verify-cssvars-pure.js). High contrast keeps the flat card: no glow behind its emblem. */
-html[data-palette="contrast"] .pearl-emblem{background:var(--card)}
-.pearl-emblem::before{content:'';position:absolute;top:18%;left:50%;width:220px;height:220px;margin-left:-110px;border-radius:50%;
-  background:radial-gradient(closest-side,var(--pe),rgba(255,255,255,0));opacity:.28;animation:peGlow 4.8s ease-in-out infinite}
-@keyframes peGlow{0%,100%{transform:scale(.92);opacity:.22}50%{transform:scale(1.06);opacity:.36}}
-.pe-ring{position:absolute;top:50%;left:50%;border-radius:50%;border:1.5px solid var(--pe);opacity:.35;pointer-events:none}
-.pe-ring.r1{width:120px;height:120px;margin:-82px 0 0 -60px;border-style:dashed;animation:peSpin 18s linear infinite}
-.pe-ring.r2{width:168px;height:168px;margin:-106px 0 0 -84px;opacity:.22;animation:peSpin 26s linear infinite reverse}
-.pe-ring.r3{width:216px;height:216px;margin:-130px 0 0 -108px;opacity:.12;border-style:dotted;animation:peSpin 40s linear infinite}
-@keyframes peSpin{to{transform:rotate(360deg)}}
-.pe-orb{position:relative;display:flex;align-items:center;justify-content:center;width:84px;height:84px;margin-top:-22px;border-radius:50%;color:#fff;
-  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),var(--pe) 45%),var(--pe);
-  box-shadow:0 14px 34px -12px var(--pe),inset 0 1px 0 rgba(255,255,255,.4)}
-.pe-orb .icon{width:38px;height:38px}
-.pe-cap{position:relative;max-width:100%;font-size:var(--t-tiny);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
-  text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:700px){.pearl-emblem{flex:1 1 100%;max-width:none;min-height:180px;border-left:0;border-top:1px solid var(--border2)}}
-@media(prefers-reduced-motion:reduce){.pearl-card .pearl-fig img,.pearl-emblem::before,.pe-ring{animation:none}}
+   light (a Ken Burns move), so the card is never quite still; it is still when the device asks for reduced motion. On Home the
+   pearl is words alone now (December 2026), so neither the figure nor the chapter's emblem that stood in for one is
+   drawn there. */
+
 /* ── the pearl, stacked: everywhere but a tablet's landscape grid ──
    Side by side, in portrait, the steps had half the card and the figure a thin column with a caption and then nothing:
    the text wrapped every few words beside a well of empty card. Stacked, the steps take the whole width, and under
@@ -289,28 +266,11 @@ html[data-palette="contrast"] .pearl-emblem{background:var(--card)}
      on a phone the steps ran off the card's right edge. */
   .pearl-card{flex-direction:column;flex-wrap:nowrap}
   .pearl-card .pearl-rule{flex:0 0 4px;background:linear-gradient(90deg,var(--teal-ink),var(--pk-violet) 45%,var(--pk-pink) 75%,var(--amber-ink))}
-  .pearl-card .pearl-fig{flex:none;max-width:none;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
-    grid-template-areas:"label label" "img cap";column-gap:20px;row-gap:4px;align-items:center;
-    padding:18px 24px 22px;border-left:0;border-top:1px solid var(--border2)}
-  .pearl-card .pearl-fig .pearl-fig-label{grid-area:label}
+
   /* No width here: the picture's own width and height (written from its header, src/core/imagesize.js) and
      cardiac.css's width:100% keep its room while it loads; a width:auto here gave a picture still loading a 16 px
      column in Chromium, and the band grew under the reader when it arrived. */
-  .pearl-card .pearl-fig img{grid-area:img;max-width:100%;max-height:300px;margin:0 auto}
-  .pearl-card .pearl-fig .pearl-figcap{grid-area:cap;padding:0;font-size:var(--t-body);line-height:1.55}
-  .pearl-emblem{flex:none;max-width:none;flex-direction:row;justify-content:flex-start;gap:20px;min-height:0;
-    padding:22px 28px;border-left:0;border-top:1px solid var(--border2)}
-  .pearl-emblem::before{top:50%;left:70px;width:180px;height:180px;margin:-90px 0 0 -90px}
-  .pearl-emblem .pe-ring{left:70px}
-  .pearl-emblem .pe-ring.r1{margin:-60px 0 0 -60px}
-  .pearl-emblem .pe-ring.r2{margin:-84px 0 0 -84px}
-  .pearl-emblem .pe-ring.r3{display:none}
-  .pearl-emblem .pe-orb{flex:none;margin:0 0 0 0;width:84px;height:84px}
-  .pearl-emblem .pe-cap{font-size:var(--t-meta);text-align:left;white-space:normal}
-}
-@media (max-width:560px){
-  .pearl-card .pearl-fig{grid-template-columns:minmax(0,1fr);grid-template-areas:"label" "img" "cap";row-gap:10px;padding:16px 18px 20px}
-  .pearl-emblem{padding:18px 20px}
+
 }
 
 /* ── the hero, refined: an aurora behind the heart, a halo that beats with it, glass for its numbers ──
@@ -347,9 +307,9 @@ body.on-home{background:var(--bg)}
 #homePage0 .hero-h1,#homePage0 .hero-line b{color:var(--text)}
 #homePage0 .hero-mechanics{color:var(--teal-ink);background:var(--card);border-color:var(--border2);box-shadow:none}
 #homePage0 .pearl-card{box-shadow:none;border-color:var(--border2)}
-#homePage0 .pearl-card::before,#homePage0 .pearl-card::after,#homePage0 .pearl-emblem{display:none}
+#homePage0 .pearl-card::before,#homePage0 .pearl-card::after{display:none}
 #homePage0 .pearl-concept{font-size:clamp(28px,2rem + 1vw,48px);line-height:1.08;letter-spacing:-.025em}
-#homePage0 .pearl-card .pearl-fig img{animation:none}
+
 @media(min-width:700px){
   .home-page{padding:18px 24px}
   #homePage0 .home-page-in{height:100%}
@@ -357,7 +317,7 @@ body.on-home{background:var(--bg)}
   #homePage0 .hero-live{grid-area:hero;min-height:0;margin:0;padding:22px}
   #homePage0 .pearl-card{grid-area:pearl;min-height:0;height:100%;margin:0;flex-direction:column}
   #homePage0 .pearl-main{min-height:0;padding:22px;overflow:hidden}
-  #homePage0 .pearl-fig{flex:0 0 24%;min-height:0;max-height:160px;border:0}
+
   #homePage0 .hero-h1{font-size:var(--t-h3);margin-bottom:4px}
   #homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit{top:28%;left:0;right:0;margin:0 auto;width:90%;height:58%;max-width:380px}
   #homePage0 .hero-orbit{display:none}
@@ -415,24 +375,21 @@ body.on-home .nav .icon-btn{color:var(--text);border-color:var(--border2);backgr
      40px tall with 411px of it hidden — the card showed the words CORE IDEA
      and no sentence. The figure now yields first, down to nothing, and
      .pearl-bodywrap below keeps the floor. */
-  #app[data-screen="home"] #homePage0 .pearl-card .pearl-fig{max-width:none;width:100%;flex:0 1 145px;min-height:0;padding:8px 22px;box-sizing:border-box}
+
   /* Four lines of the pearl survive any height the grid row hands the card.
      Stated in em so the reading-size control moves the floor with the type. */
   #app[data-screen="home"] #homePage0 .pearl-bodywrap{min-height:8em}
   /* Set by pearlFit() when the band cannot hold the picture and its caption.
      Hiding the whole band, not just the image: the padding and the top border
      would otherwise stay behind as an empty strip under the pearl. */
-  #app[data-screen="home"] #homePage0 .pearl-card.pearl-nofig .pearl-fig{display:none}
+
   /* The picture takes what the band has left after the label and the caption,
      rather than a fixed 90px the band could then not hold: a caption that
      wraps to two lines pushed the panel past its own box, and it was cut
      13px short in landscape and 16px in portrait — through the caption's last
      line, which is the half that says what the picture shows. A second row of
      minmax(0,1fr) lets the image shrink; the caption keeps its own height. */
-  #homePage0 .pearl-card .pearl-fig{grid-template-rows:auto minmax(0,1fr);overflow:hidden}
-  #homePage0 .pearl-card .pearl-fig img{max-height:100%;min-height:0;width:auto;object-fit:contain;padding:0;box-shadow:none}
 
-  #homePage0 .pearl-card .pearl-fig .pearl-figcap{padding-top:4px}
 }
 
 #homePage0 .pearl-current{opacity:.12}
@@ -456,7 +413,6 @@ body.on-home .nav-title{line-height:1.1}
 @media(min-width:700px) and (max-height:1100px) and (orientation:portrait){#homePage0 .hero-mechanics{right:96px}}
 /* Captions and enlarged controls remain reachable within their constrained cards. */
 #app[data-screen="home"] #homePage0 .pearl-main{overflow:auto}
-#app[data-screen="home"] #homePage0 .pearl-fig{overflow:auto}
 
 /* The empty library has one teaching panel; reserve a separate column for the live heart. */
 #homePage0 [data-pearl-empty="true"] .hero-inner{max-width:52%}
@@ -529,8 +485,7 @@ body.on-home .nav-title{line-height:1.1}
      transition of zero length on each change: until it is done, a size read straight after a change is the old one, so
      pearlScale measured the steps at a scale they were not drawn at, the card overflowed once it was, and the observer
      ran the search again, for as long as the page was open. */
-  #app[data-screen="home"] #homePage0 .pearl-concept,#app[data-screen="home"] #homePage0 .pearl-bodywrap,
-  #app[data-screen="home"] #homePage0 .pearl-bodywrap *,#app[data-screen="home"] #homePage0 .pearl-fig{transition:none}
+  #app[data-screen="home"] #homePage0 .pearl-concept,#app[data-screen="home"] #homePage0 .pearl-bodywrap,#app[data-screen="home"] #homePage0 .pearl-bodywrap *{transition:none}
   #app[data-screen="home"] #homePage0 .pearl-main{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden}
   #app[data-screen="home"] #homePage0 .pearl-bodywrap{flex:1 1 auto;min-height:0}
   #app[data-screen="home"] #homePage0 .pearl-card.pearl-all .pearl-main{overflow:visible}
@@ -542,27 +497,9 @@ body.on-home .nav-title{line-height:1.1}
   #app[data-screen="home"] #homePage0 .pearl-card .pearl-step[data-kind] .pearl-txt{font-size:calc(var(--t-body) * var(--pz))}
   #app[data-screen="home"] #homePage0 .pearl-card .pearl-step:first-child .pearl-txt{font-size:calc(var(--t-lead) * var(--pz));font-weight:600}
   #app[data-screen="home"] #homePage0 .pearl-card .pearl-body{font-size:calc(var(--t-lead) * var(--pz))}
-  #app[data-screen="home"] #homePage0 .pearl-card.has-fig:not(.pearl-nofig) .pearl-fig{flex:0 0 calc(var(--pf,40) * 1%);max-height:none;min-height:0}
+
 }
-@media(min-width:700px){
-  #app[data-screen="home"] #homePage0 .pearl-card.has-fig.pearl-figthumb .pearl-fig{position:absolute;z-index:3;top:16px;right:66px;
-    display:block;width:88px;height:56px;flex:none;padding:0;margin:0;border:1px solid var(--border2);border-radius:10px;overflow:hidden;
-    background:var(--white);box-shadow:0 8px 18px -12px rgba(3,12,24,.5)}
-  #app[data-screen="home"] #homePage0 .pearl-card.pearl-figthumb .pearl-fig img{width:100%;height:100%;max-height:none;padding:0;margin:0;object-fit:cover;border-radius:0}
-  #app[data-screen="home"] #homePage0 .pearl-card.pearl-figthumb .pearl-fig-label,
-  #app[data-screen="home"] #homePage0 .pearl-card.pearl-figthumb .pearl-fig .pearl-figcap{display:none}
-  /* The thumbnail stands in the head's row, between the chapter caption and Another pearl. On a narrow card (Apex open
-     beside Home at 1180px) the caption ran under it: the chapter name hidden, and read at 1.96:1 over the figure. So the
-     caption takes a row of its own beside Another pearl, the tag stays alone above it (the break is the head's ::after,
-     ordered between them), and the caption leaves 98px clear of its right edge. The button
-     is 44px wide, 8px of gap from the caption, at the card's edge less the column's padding, so the caption ends at least
-     150px plus that padding from the card's edge; the thumbnail's left is 154px from it (right:66px, 88px wide). The cap
-     on its width keeps the button on the caption's row, the condition the sum depends on. */
-  #app[data-screen="home"] #homePage0 .pearl-card.has-fig.pearl-figthumb .pearl-head{flex-wrap:wrap;row-gap:2px}
-  #app[data-screen="home"] #homePage0 .pearl-card.has-fig.pearl-figthumb .pearl-head::after{content:"";flex:0 0 100%;order:1}
-  #app[data-screen="home"] #homePage0 .pearl-card.has-fig.pearl-figthumb .pearl-cap{order:2;margin-right:98px;max-width:min(55%,calc(100% - 150px))}
-  #app[data-screen="home"] #homePage0 .pearl-card.has-fig.pearl-figthumb .pearl-next{order:2}
-}
+
 @media(min-width:700px) and (orientation:portrait){
   #app[data-screen="home"] #homePage0 .home-wrap{grid-template-rows:184px minmax(0,1fr) auto}
   #homePage0 .home-wrap:not([data-pearl-empty="true"]) .hero-inner{position:absolute;top:22px;bottom:18px;left:22px;right:40%;
@@ -704,13 +641,11 @@ body.on-home .nav .atlas-search{width:auto;gap:10px;padding:0 16px}
 .atlas-step-arrow .icon{width:32px;height:24px}
 .atlas-cutaway{position:absolute;bottom:68px;right:16px;z-index:5;min-height:44px;border:1px solid var(--border2);border-radius:999px;padding:8px 14px;background:var(--card);color:var(--text);font:inherit;cursor:pointer}
 
-
 @media(min-width:700px) and (orientation:landscape){
  #app[data-screen="home"] #homePage0 .home-wrap{grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pearl hero" "hello hello"}
 }
 .atlas-paused .atlas-anatomy{animation-play-state:paused!important}
 #homePage0 .hero-live:not(.atlas-3d) .hero-tools,#homePage0 .hero-live:not(.atlas-3d) .hero-scan-credit{display:none}
-
 
 #homePage0 .hero-live:not(.atlas-3d) .hero-heart-hit,#homePage0 .hero-live:not(.atlas-3d) .hero-menu{display:none}
 body.on-home .nav-sub{font-family:Georgia,serif;font-style:italic;text-transform:none;letter-spacing:0;font-weight:400}
@@ -919,8 +854,11 @@ html[data-theme="dark"] #homePages{--gl-bg:rgba(255,255,255,.05);--gl-edge:rgba(
   font-size:clamp(44px,3.2rem + 1.4vw,68px);line-height:1;letter-spacing:-.02em;color:var(--text)}
 #app[data-screen="home"] #homePage0 .hero-owner{margin:0 0 10px;font-size:var(--t-meta);line-height:1.4;color:var(--muted)}
 #app[data-screen="home"] #homePage0 .hero-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 12px;max-width:none}
+/* The words in the text's own colour, as the numbers are: in the narrower hero on an iPad on its side the line wraps down
+   beside the heart, where the hero's ground is darker, and muted they fell to 4.39:1 there with Apex open
+   (verify-contrast). */
 #app[data-screen="home"] #homePage0 .hero-line .hl-item{display:inline;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;
-  font-size:var(--t-body);color:var(--muted)}
+  font-size:var(--t-body);color:var(--text)}
 #app[data-screen="home"] #homePage0 .hero-line .hl-item b{font-size:inherit;font-weight:750;color:var(--text);font-variant-numeric:tabular-nums}
 /* A dot only ever between two items on one row. Each item but the first carries its dot in the gap before it, and the row
    is drawn 18px further left than it stands and clipped back by as much, so an item that wraps to the start of a row has
@@ -952,20 +890,6 @@ html[data-theme="dark"] #homePages{--gl-bg:rgba(255,255,255,.05);--gl-edge:rgba(
    fifths of the card for a picture too small to read and cut its caption at the card's edge; the strip is the height of
    its own lines, so it is never cut and the steps keep the rest. Show all, or a card too short even for the strip (the
    corner thumbnail), keep their own figure (verify-pearl). */
-@media(min-width:700px){
-  #app[data-screen="home"] #homePage0 .pearl-card.has-fig:not(.pearl-nofig):not(.pearl-all):not(.pearl-figthumb) .pearl-fig{
-    flex:0 0 auto;display:grid;grid-template-columns:136px minmax(0,1fr);grid-template-rows:auto auto;
-    grid-template-areas:"img label" "img cap";column-gap:16px;row-gap:4px;align-content:center;
-    width:auto;max-width:none;height:auto;max-height:none;min-height:0;margin:0;padding:12px 22px 14px;overflow:hidden;
-    border:0;border-top:1px solid var(--gl-edge,var(--border2));background:transparent}
-  #app[data-screen="home"] #homePage0 .pearl-card.has-fig:not(.pearl-nofig):not(.pearl-all):not(.pearl-figthumb) .pearl-fig img{
-    grid-area:img;align-self:center;width:136px;height:84px;max-width:none;max-height:none;margin:0;padding:4px;box-sizing:border-box;
-    object-fit:contain;border-radius:10px;background:#fff;box-shadow:0 6px 16px -10px rgba(3,12,24,.55);animation:none}
-  #app[data-screen="home"] #homePage0 .pearl-card.has-fig:not(.pearl-nofig):not(.pearl-all):not(.pearl-figthumb) .pearl-fig-label{
-    grid-area:label;align-self:flex-end;margin:0}
-  #app[data-screen="home"] #homePage0 .pearl-card.has-fig:not(.pearl-nofig):not(.pearl-all):not(.pearl-figthumb) .pearl-fig .pearl-figcap{
-    grid-area:cap;align-self:flex-start;padding:0;font-size:var(--t-meta);line-height:1.45;max-height:2.9em;overflow:hidden;color:var(--muted);text-align:left}
-}
 
 /* ── Apex, glass ── */
 body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5)}
@@ -1049,3 +973,106 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
     flex-basis:0;min-height:40px;height:auto!important;width:calc(100% + 52px);margin:4px -26px 8px}
   #app[data-screen="home"] #homePage0 .home-door{min-height:48px;padding:8px 16px}
 }
+
+/* ── The pearl and the question of the day, side by side (the owner's choice, December 2026) ──
+   The duo takes the pearl's place in every layout. Upright on an iPad the two stand side by side; on its side, where
+   the pearl's column is tall and narrow, the question sits under the pearl; on a phone each takes its own height.
+   Inside the duo the pearl's card is a cell, not the page grid's "pearl" area it is elsewhere. On an iPad mini upright
+   (under 800px) the pearl takes the wider share: at half of 744px the owner's longer pearls ran 61px past their card
+   in CI's fonts (verify-pearl), and the question's options scroll in their own card where a pearl cannot. */
+#app[data-screen="home"] #homePage0 .home-duo{grid-area:pearl;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-height:0;min-width:0}
+#app[data-screen="home"] #homePage0 .home-duo>.pearl-card{grid-area:auto;height:auto;min-height:0}
+@media(min-width:700px) and (orientation:portrait){
+  #app[data-screen="home"] #homePage0 .home-duo{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%}
+  #app[data-screen="home"] #homePage0 .home-duo>.pearl-card{height:100%}
+}
+/* With Apex open beside Home the page has about half the screen: the question's card was 188px wide at 1180px, its
+   options scrolling in a 139px window, and the pearl beside it sat at its smallest scale. In WebKit each was found
+   refitting after verify-contrast had read it, the question's options 31px lower, then the pearl's text a size
+   smaller, in a different theme each run. While Apex is open beside Home both give way, and the page is the hero and
+   the doors; closing Apex brings them back. */
+@media(min-width:700px){
+  #shell.ai-open #app[data-screen="home"] #homePage0 #homeDuo{display:none}
+  #shell.ai-open #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "hello"}
+}
+@media(min-width:700px) and (max-width:799px) and (orientation:portrait){
+  #app[data-screen="home"] #homePage0 .home-duo{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+}
+/* On its side the hero gives up width: a narrower column, so the pearl and the question each have a tall column of
+   their own beside it, rather than the question taking the pearl's height from under it. From 1300px there is room
+   for both: the hero takes nearly half, so the bank's line keeps one row beside the heart (verify-homepager), while
+   below it the pearl keeps the width its longest note needs (verify-pearl, 1194x834). */
+@media(min-width:700px) and (orientation:landscape){
+  #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{grid-template-columns:minmax(0,.78fr) minmax(0,1.7fr)}
+  #app[data-screen="home"] #homePage0 .home-duo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%}
+  #app[data-screen="home"] #homePage0 .home-duo>.pearl-card{height:100%}
+}
+@media(min-width:1300px) and (orientation:landscape){
+  #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+}
+/* The pearl, compact: text only, so the ladder has the card's whole width. */
+.pearl-card.pearl-compact{flex-direction:column}
+
+/* ── The question of the day ── */
+.dq-card{display:flex;flex-direction:column;min-width:0;min-height:0;padding:18px 20px;border-radius:24px;color:var(--text);
+  border:1px solid var(--gl-edge,var(--border2));background:var(--gl-bg,var(--card));box-shadow:var(--gl-drop,none)}
+.dq-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.dq-tag{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-tiny);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-ink)}
+.dq-another{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;cursor:pointer;
+  font:inherit;font-size:var(--t-meta);font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--border2)}
+.dq-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.dq-pill{padding:3px 10px;border-radius:999px;font-size:var(--t-tiny);font-weight:700;color:var(--teal-ink);background:var(--teal4)}
+.dq-streak{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-tiny);font-weight:700;color:var(--amber-ink)}
+.dq-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.dq-stem{margin:0 0 12px;font-size:var(--t-body);line-height:1.55}
+.dq-verdict{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:var(--t-meta);font-weight:700}
+.dq-verdict.ok{color:var(--green-ink)}.dq-verdict.no{color:var(--red-ink)}
+.dq-opts{display:grid;gap:8px}
+.dq-opt{display:flex;align-items:flex-start;gap:12px;width:100%;min-height:44px;padding:10px 12px;border-radius:14px;cursor:pointer;
+  font:inherit;font-size:var(--t-meta);line-height:1.45;text-align:left;color:var(--text);background:var(--card);border:1px solid var(--border2)}
+.dq-opt:disabled{cursor:default}
+.dq-l{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;font-weight:700;font-size:var(--t-tiny);color:var(--muted);background:var(--teal4)}
+.dq-t{flex:1 1 auto;min-width:0}
+.dq-pct{flex:none;margin-left:auto;font-size:var(--t-tiny);font-weight:700;color:var(--muted)}
+.dq-opt.ok{border-color:var(--green-b);background:var(--green-bg)}.dq-opt.ok .dq-l{color:var(--white);background:var(--green-ink)}
+.dq-opt.no{border-color:var(--red-b);background:var(--red-bg)}.dq-opt.no .dq-l{color:var(--white);background:var(--red-ink)}
+.dq-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.dq-open,.dq-ask{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:14px;cursor:pointer;font:inherit;font-size:var(--t-meta);font-weight:700}
+.dq-open{color:var(--white);background:var(--teal-ink);border:0}
+.dq-ask{color:var(--text);background:transparent;border:1px solid var(--border2)}
+.dq-card button:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px}
+@media(hover:hover){
+  .dq-opt:not(:disabled):hover,.dq-another:hover,.dq-ask:hover{border-color:var(--teal)}
+}
+
+/* ── The Mastery door: the bullseye and where to go, the Labs door beside it in words alone ── */
+#app[data-screen="home"] #homePage0 .home-doors{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}
+.home-door-mastery{gap:16px;padding:10px 18px 10px 12px}
+.home-bullseye{flex:none;display:block;width:84px;height:84px}
+.hm-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.home-door .hm-stats{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
+.home-door .hm-stats em{font-style:normal;font-size:var(--t-tiny);color:var(--muted)}
+.home-door .hm-stats strong{font-size:var(--t-meta);font-weight:800;color:var(--teal-ink)}
+.home-door .hm-weak{display:flex;flex-direction:row;flex-wrap:wrap;gap:2px 12px;font-size:var(--t-tiny);color:var(--muted)}
+.home-door .hm-weak>span{display:inline-flex;flex-direction:row;align-items:center;gap:5px;white-space:nowrap}
+.home-door .hm-weak b{font-size:inherit;font-weight:700;color:var(--text)}
+.home-door .hm-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.home-door-labs{justify-content:space-between}
+@media(max-width:699px){
+  #app[data-screen="home"] #homePage0 .home-doors{grid-template-columns:minmax(0,1fr)}
+  .home-bullseye{width:72px;height:72px}
+}
+@media(min-width:700px) and (orientation:portrait){
+  #app[data-screen="home"] #homePage0 .home-door-mastery{min-height:96px;padding:8px 16px 8px 10px}
+}
+
+/* ── The heart, still and beating (the owner's choice, December 2026) ──
+   The 3D heart is held at one view and beats; behind it a glow swells with each contraction. --pulse is the
+   ventricles' contraction, 0 to 1, written by the heart each frame (src/ui/heroheart.js), so the glow is in step
+   with the muscle. The canvas stands over it. Still with Reduce Motion, and when Home's motion is paused. */
+.hero-heart-3d::before{content:'';position:absolute;top:-2%;right:-2%;bottom:-2%;left:-2%;border-radius:50%;pointer-events:none;z-index:0;
+  background:radial-gradient(closest-side,rgba(239,68,68,.55),rgba(220,38,38,.22) 50%,rgba(220,38,38,0) 78%);
+  transform:scale(calc(.86 + var(--pulse,0) * .24));opacity:calc(.3 + var(--pulse,0) * .7)}
+.hero-heart-3d canvas{position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){.hero-heart-3d::before{transform:none;opacity:.45}}
+.atlas-paused .hero-heart-3d::before{transform:none;opacity:.45}

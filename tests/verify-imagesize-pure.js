@@ -144,11 +144,12 @@ head('the page reads a size once for each picture');
      sizeSlot >= 0 && page.indexOf('@@SLOT[src:src/core/imagesize.js]@@', sizeSlot + 1) < 0 && sizeSlot < mdSlot
      && page.split('function md(t){ return Markdown.render(t,e,refImgSrc,refImgSize); }').length - 1 === 1, sizeSlot < 0 ? 'no slot' : 'slot at ' + sizeSlot);
   const n = t => page.split(t).length - 1;
-  ok('refImgAttrs() is the page\'s reader as attributes, and the pearl\'s figure and Apex\'s strip are written with it',
+  /* The pearl on Home is words alone since December 2026, so its figure, which was written with it too, is gone. */
+  ok('refImgAttrs() is the page\'s reader as attributes, and Apex\'s strip is written with it',
      n('function refImgAttrs(key,src){ return ImageSize.attrs(refImgSize(key,src)); }') === 1 && n('function refImgAttrs(') === 1
-     && n('alt="${e(cap||\'Figure from this note\')}"${refImgAttrs(p.figKey,src)} loading="lazy">') === 1 && n('apexFigsFor,refImgAttrs,') === 1
+     && n('apexFigsFor,refImgAttrs,') === 1
      && fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'apexpanel.js'), 'utf8').split('alt="${e(f.caption)}"${refImgAttrs(f.key,f.dataUrl)} loading="lazy">').length - 1 === 1,
-     [n('function refImgAttrs(key,src){ return ImageSize.attrs(refImgSize(key,src)); }'), n('${refImgAttrs(p.figKey,src)}'), n('apexFigsFor,refImgAttrs,')].join(' '));
+     [n('function refImgAttrs(key,src){ return ImageSize.attrs(refImgSize(key,src)); }'), n('apexFigsFor,refImgAttrs,')].join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

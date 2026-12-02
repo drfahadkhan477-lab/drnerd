@@ -247,7 +247,7 @@ function icon(name, cls){
 @@SLOT[src:src/ui/coronaryTree.js]@@
 
 /* the heart's surfaces, baked by scripts/heart-bake.js — build-pwa moves the base64 into content/ */
-window.HEART3D_MESH_KEY='4bc81304be463bd7';
+window.HEART3D_MESH_KEY='e747958ada377ede';
 window.HEART3D_MESH_B64='@@SLOT[payload:HEART_MESH]@@';
 
 /* ═══════════ cardiac waveform engine — original, offline, no external assets ═══════════
@@ -3842,6 +3842,12 @@ const ACTIONS={
   pearlNext:()=>pearlNext(),
   pearlToggleAll:()=>pearlToggleAll(),
   pearlOpen:()=>pearlOpen(),
+  /* the question of the day (src/app/dailyq.js): an option, with its place in data-opt (data-idx is the question screen's, which its own listener answers); Another; the question in a deck;
+     and Apex on it */
+  dailyAnswer:el=>dailyAnswer(Number(el.dataset.opt)),
+  dailyAnother:()=>dailyAnother(),
+  dailyOpen:()=>dailyOpen(),
+  dailyAsk:()=>dailyAsk(),
   dismissHello:()=>dismissHello(),
   homeOpen:el=>homeOpen(Number(el.dataset.page)),
   goLab:()=>goLab(),
@@ -3873,9 +3879,7 @@ const ACTIONS={
      the connection are Settings' Apex section (CHANGE_ACTIONS). */
   toggleAI:()=>toggleAI(),
   openFigureFrom:el=>openFigureFrom(el),
-  /* the pearl's figure, which is openFigureFrom() too but has keys of its own (KEY_ACTIONS), and a question's figure's
-     full-screen button, which carries its question and its place among that question's figures */
-  openPearlFigure:el=>openFigureFrom(el),
+  /* a question's figure's full-screen button, which carries its question and its place among that question's figures */
   openQuestionFigures:(el,ev)=>openQuestionFigures(el.dataset.qid,Number(el.dataset.i),ev),
   /* the related question (peekQuestion()): its close, and Go to this question, which is jumpTo above with the id in
      data-qid; a note card's Edit and Delete, which carry the note's id; Apex's actions on this device, each carrying
@@ -3925,10 +3929,6 @@ Actions.install(document,CHANGE_ACTIONS,'change');
    role="button" on Enter, which brainKey() keeps from clicking a neuron by taking the key first, as it did. */
 const KEY_ACTIONS={
   brainTap:(el,ev)=>brainKey(ev),
-  /* the pearl's figure: Enter and Space open it, and the arrows, Home, End and the page keys scroll a figure taller than
-     its box. Enter is taken here first, as it was on the figure, so the click of a focused role="button" below does not
-     open it a second time. */
-  openPearlFigure:(el,ev)=>pearlFigureKey(ev,el),
   /* the session brain: the arrows, Home and End move the question picked; Enter and Space go to it */
   sessionBrainTap:(el,ev)=>sessionBrainKey(ev),
 };
@@ -4429,9 +4429,30 @@ function pearlFit(){ return PearlFit.pearlFit(PEARL_FIT_ENV); }
 function pearlScale(card,wrap){ return PearlFit.pearlScale(card,wrap,PEARL_FIT_ENV); }
 function pearlWatch(){ return PearlFit.pearlWatch(PEARL_FIT_ENV); }
 function pearlToggleAll(){ return PearlFit.pearlToggleAll(PEARL_FIT_ENV); }
+/* The Mastery door's bullseye, live: src/ui/bullseye.js. Drawn each time Home is, from the same mastery the Brain page shows. */
+@@SLOT[src:src/ui/bullseye.js]@@
+let homeBull=null;
+/* A chapter's colour is a token (var(--chapter-…)), which a canvas cannot read: it is resolved to the theme's value. */
+function cssColor(v){
+  const tok=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const m=/^var\((--[\w-]+)\)$/.exec(String(v||'').trim());
+  return (m?tok(m[1]):String(v||'').trim())||tok('--teal')||'teal';
+}
+function mountBullseye(){
+  if(homeBull){ homeBull.destroy(); homeBull=null; }
+  const cv=document.getElementById('homeBullseye'); if(!cv) return;
+  homeBull=Bullseye.mount(cv,{root:window,
+    data:()=>CHAPTERS.filter(ch=>POOL.some(q=>q.ch===ch)).map(ch=>{
+      const qs=POOL.filter(q=>q.ch===ch), seen=qs.filter(q=>S.srs[q.id]).length;
+      return {name:ch,m:masteryFor(ch),seen:qs.length?seen/qs.length:0,color:cssColor(CH_COLORS[ch])};
+    }),
+    reduced:()=>!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+    dark:()=>typeof themeIsDark==='function'&&themeIsDark()});
+}
 function mountHero(){
   mountPearlCurrent();
   pearlWatch();
+  mountBullseye();
   if(heroMon){ heroMon.destroy(); heroMon=null; }
   if(heroRotateTimer){ clearInterval(heroRotateTimer); heroRotateTimer=null; }
   const cv=document.getElementById('heroECG');
@@ -4572,35 +4593,8 @@ function pearlNow(){
    does not fit is passed over for another, up to twelve times; one opened on purpose is left as it is. The long ones
    still come up on a window they fit. */
 let pearlPicked=null, pearlSkips=0;
-/* The note's figure, when it has one. Shown beside the sentence rather than
-   under it: a pearl about the wavefront of necrosis and the diagram of the
-   wavefront belong on one line, and a diagram stacked underneath reads as a
-   second, unrelated thing. */
-/* As a note's figure: the caption is the image's alt, and the copy shown under it is hidden from a screen reader. */
-/* A key on the pearl's figure, and the steps of a pearl, are src/app/home.js's. */
-function pearlFigureKey(ev,figure){ HomeScreen.figureKey(ev,figure); }
-function pearlFigure(p){
-  if(!p||!p.figKey) return '';
-  const src=(typeof refImgSrc==='function')?refImgSrc(p.figKey):'';
-  if(!src) return '';
-  const cap=(p.figCap||'').trim();
-  return `<div class="pearl-fig" id="pearlFig" data-action="openPearlFigure" role="button" tabindex="0"
-    title="Enlarge figure"><span class="pearl-fig-label" aria-hidden="true">${icon('image','icon-sm')} Figure <i>${icon('expand','icon-sm')} Tap to enlarge</i></span>
-    <img src="${e(src)}" alt="${e(cap||'Figure from this note')}"${refImgAttrs(p.figKey,src)} loading="lazy">
-    ${cap?`<div class="pearl-figcap" aria-hidden="true">${e(cap)}</div>`:''}</div>`;
-}
-/* A pearl whose note has no figure still has a picture beside it: its chapter's emblem, glowing in the theme's accent,
-   with rings turning round it. It is decoration (aria-hidden), not a figure: #pearlFig stays the note's own, so a pearl
-   never wears a picture that is not about it. */
-function pearlChapter(p){ return Pearl.chapterOf(p,CHAPTERS); }
-function pearlEmblem(p){
-  if(!p||pearlFigure(p)) return '';
-  const ch=pearlChapter(p);
-  return `<div class="pearl-emblem" id="pearlEmblem" aria-hidden="true" style="--pe:var(--teal)">
-    <span class="pe-ring r1"></span><span class="pe-ring r2"></span><span class="pe-ring r3"></span>
-    <span class="pe-orb">${ch?chIcon(ch):icon('heart-pulse')}</span>
-    <span class="pe-cap">${e(ch||p.chapter||'From your notes')}</span></div>`;
-}
+/* The pearl on Home is text only (the owner's choice, December 2026): no note's figure and no chapter emblem beside it,
+   so it sits compact beside the question of the day. Its note, figures and all, is a tap away in Read note. */
 /* The measurements are what the question turns on, so they are marked: src/core/pearl.js, after escaping. */
 function pearlMark(escaped){ return Pearl.mark(escaped); }
 /* One sentence, broken where it already bends. A single step means the
@@ -4632,15 +4626,7 @@ function pearlNext(auto){
   const sourceButton=document.querySelector('.pearl-open'); if(sourceButton)sourceButton.title=pearlCurrent.source||'Your reference notes';
   const cap=document.getElementById('pearlCap');
   if(cap) cap.textContent=pearlCurrent.chapter||'From your notes';
-  /* The figure belongs to the note, so it has to move with the sentence —
-     including disappearing when the next note has none. */
-  const card=document.getElementById('pearlCard'), old=document.getElementById('pearlFig');
-  if(old) old.remove();
-  const html=pearlFigure(pearlCurrent);
-  const oldEm=document.getElementById('pearlEmblem'); if(oldEm) oldEm.remove();
-  if(card&&html) card.insertAdjacentHTML('beforeend',html);
-  else if(card) card.insertAdjacentHTML('beforeend',pearlEmblem(pearlCurrent));
-  if(card) card.classList.toggle('has-fig',!!html);
+  const card=document.getElementById('pearlCard');
   if(card){ card.classList.remove('pearl-all'); const home=card.closest('.home-wrap'); if(home) home.classList.remove('pearl-all-open'); }
   el.scrollTop=0;
   pearlFit();
@@ -4728,7 +4714,43 @@ function buildHome(){
   return HomeScreen.homeHtml(S,CHAPTERS,{POOL,TOTAL_Q,atlas3D,atlasPaused,atlasReading,heroCutaway,heroLesion,PHYSIO_LESIONS,
     ATLAS_IMG:'<img class="atlas-anatomy" data-atlas-heart="img" src="data:image/webp;base64,@@SLOT[asset:assets/atlas-heart/heart.webp]@@" alt="Illustrative anterior view of the heart" decoding="async">',
     HERO_IMG:'<img data-hero-heart="img" src="data:image/webp;base64,@@SLOT[asset:assets/hero-heart/heart.webp]@@" alt="" loading="eager" decoding="async">',
-    dueQuestions,startedCount,todayISO,masteryFor,pearlNow,pearlAll,pearlFigure,pearlEmblem,pearlLadder,showHello,buildBrain,buildLabs,greet,e,icon});
+    dueQuestions,startedCount,todayISO,masteryFor,pearlNow,pearlAll,pearlLadder,showHello,buildBrain,buildLabs,greet,e,icon,
+    CH_COLORS,dailyHtml});
+}
+/* ═══════════ The question of the day ═══════════
+   One question a day on Home, answered on its card: src/app/dailyq.js. The page keeps the record (accsap12.dailyq,
+   written through saveJSON like the rest), which question is up, and the four handlers. */
+@@SLOT[src:src/app/dailyq.js]@@
+const DAILYQ_KEY='accsap12.dailyq';
+let dailyRec=DailyQ.clean(loadJSON(DAILYQ_KEY,null));
+function dailyList(){ return DailyQ.eligible(POOL); }
+function dailyNow(){ return DailyQ.current(dailyRec,dailyList(),todayISO()); }
+function dailyHtml(){
+  return DailyQ.html(dailyNow(),dailyRec,todayISO(),{e,icon,hasPeers,chapter:q=>q.ch||'Question bank'});
+}
+/* Repainted in place, as the pearl is: drawing Home again would restart the heart and the trace behind it. */
+function dailyPaint(){
+  const el=document.getElementById('dailyQ'); if(!el) return;
+  el.outerHTML=dailyHtml();
+}
+function dailyAnswer(idx){
+  const q=dailyNow(), day=todayISO(); if(!q) return;
+  const next=DailyQ.answer(dailyRec,q,idx,day); if(next===dailyRec) return;
+  dailyRec=next; saveJSON(DAILYQ_KEY,dailyRec); dailyPaint();     // the verdict is role="status", so it is heard
+}
+function dailyAnother(){
+  const q=dailyNow(), next=DailyQ.another(dailyList(),q&&q.id,Math.random); if(!next) return;
+  dailyRec=Object.assign({},dailyRec,{day:todayISO(),id:next.id,picked:null}); saveJSON(DAILYQ_KEY,dailyRec); dailyPaint();
+}
+function dailyOpen(){ const q=dailyNow(); if(q) jumpTo(q.id); }
+/* Apex on the day's question: the question opened, so Apex has it as the one on screen, and asked what the reader
+   chose here, which the question screen does not know. */
+function dailyAsk(){
+  const q=dailyNow(); if(!q) return;
+  const picked=dailyRec.day===todayISO()&&dailyRec.id===q.id&&dailyRec.picked!=null?q.o[dailyRec.picked]:null;
+  jumpTo(q.id);
+  askApex(picked?`On Home I answered ${picked.l} to this question${dailyRec.picked===q.ci?', which was right':', which was wrong'}. Teach me the idea it tests in a few lines: why the right answer is right, why mine ${dailyRec.picked===q.ci?'was':'was not'}, and the one thing to remember.`
+    :'Help me think this question through without giving the answer away: what is it really asking, and what in the stem matters most?');
 }
 
 /* ═══════════ The home screen's three pages ═══════════

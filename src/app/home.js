@@ -14,11 +14,11 @@
                    atlasReading, heroCutaway); the two heart images, each a whole <img>
                    element with the build's slot in it (ATLAS_IMG, HERO_IMG: the build fills a slot in the
                    page only, and the split build finds each image by its element); dueQuestions(),
-                   startedCount(), todayISO(), masteryFor(); the pearl's pearlNow(), pearlAll(),
-                   pearlFigure(), pearlEmblem() and pearlLadder(), which its handlers repaint with too;
-                   showHello(); and buildBrain() and buildLabs(), the page's lines over the two pages below,
-                   which draw them with what this one counted. The page sets atlasReading from pearlNow()
-                   before it draws, and hands it over.
+                   startedCount(), todayISO(), masteryFor(); the pearl's pearlNow(), pearlAll() and
+                   pearlLadder(), which its handlers repaint with too; showHello(); buildBrain() and buildLabs(),
+                   the page's lines over the two pages below, which draw them with what this one counted;
+                   CH_COLORS, for the Mastery door's chapters; and dailyHtml(), the question of the day's card
+                   (src/app/dailyq.js). The page sets atlasReading from pearlNow() before it draws, and hands it over.
 
      labsHtml(S, CHAPTERS, dueN, kit)   the Labs page's markup, as a string
 
@@ -66,14 +66,16 @@
    WHAT THE HOME PAGE SAYS:
 
      1. With no pearl to read, what the daily pearl is for and the way to the notes; with one, the pearl
-        itself: what it is about and its chapter, the statement as a ladder, the way to another pearl and
-        to its note, and its figure or its chapter's emblem.
+        itself, compact and in words alone (no figure, no emblem): what it is about and its chapter, the
+        statement as a ladder, the way to another pearl and to its note; and beside it the question of the day.
      2. The hero: a greeting, Systole, and the living heart, with the 3D model's place and the menu with
         chambers and flow, motion and the model's credit.
      3. In the hero, how many questions there are; and, once something is started or answered, how much of the bank is
         started and how many were answered today (docs/ROADMAP.md, D4: for someone new they were two zeros).
      4. For someone new, what Chapters and Apex are.
-     5. A door to the Brain page and one to the Labs page; each of those opens with a way back Home.
+     5. A door to the Brain page and one to the Labs page, in words with no icon; the Brain door carries the
+        bullseye (src/ui/bullseye.js, drawn into #homeBullseye), how much is mastered, seen and due, and the two
+        chapters furthest behind once anything is started. Each of those pages opens with a way back Home.
 
    WHAT THE BRAIN PAGE SAYS:
 
@@ -103,7 +105,8 @@ const FSRS=root.FSRS || (typeof require==='function' && require('../core/fsrs.js
 
 function homeHtml(S, CHAPTERS, kit){
   const {POOL,TOTAL_Q,atlas3D,atlasPaused,atlasReading,heroCutaway,heroLesion,PHYSIO_LESIONS,ATLAS_IMG,HERO_IMG,
-    dueQuestions,startedCount,todayISO,masteryFor,pearlNow,pearlAll,pearlFigure,pearlEmblem,pearlLadder,showHello,buildBrain,buildLabs,greet,e,icon}=kit;
+    dueQuestions,startedCount,todayISO,masteryFor,pearlNow,pearlAll,pearlLadder,showHello,buildBrain,buildLabs,greet,e,icon,
+    CH_COLORS,dailyHtml}=kit;
   const p=S.sessionTotal>0?Math.round(S.sessionCorrect/S.sessionTotal*100):0;
   const dueN=dueQuestions().length, seenN=startedCount();
 
@@ -114,6 +117,20 @@ function homeHtml(S, CHAPTERS, kit){
      can never tell different stories. */
   const masteryFrac=TOTAL_Q?CHAPTERS.reduce((s,ch)=>s+masteryFor(ch)*POOL.filter(q=>q.ch===ch).length,0)/TOTAL_Q:0;
   const masteryPct=Math.round(masteryFrac*100);
+  /* The Mastery door: the bullseye (src/ui/bullseye.js, drawn into #homeBullseye once the page is up), how much is
+     mastered and seen, and the chapters furthest behind, so the door says where to go before it is opened. */
+  const masteryDoor=()=>{
+    const rows=CHAPTERS.map(ch=>({ch,n:POOL.filter(q=>q.ch===ch).length,m:masteryFor(ch)})).filter(r=>r.n>0)
+      .sort((a,b)=>a.m-b.m||(a.ch<b.ch?-1:1));
+    const weak=seenN>0?rows.slice(0,2):[];
+    return `<button class="home-door home-door-mastery" data-action="homeOpen" data-page="1" aria-label="Brain: ${masteryPct}% mastered, ${covered}% seen, ${dueN} due">
+        <canvas class="home-bullseye" id="homeBullseye" aria-hidden="true"></canvas>
+        <span class="hm-text"><b>Brain</b><i>What you remember</i>
+          <span class="hm-stats"><em><strong>${masteryPct}%</strong> mastered</em><em>${covered}% seen</em><em>${dueN} due</em></span>
+          ${weak.length?`<span class="hm-weak">${weak.map(r=>`<span><i class="hm-dot" style="--c:${CH_COLORS[r.ch]||'var(--teal)'}"></i>${e(r.ch)} <b>${Math.round(r.m*100)}%</b></span>`).join('')}</span>`
+            :`<span class="hm-weak hm-new">Each chapter lights up as you answer it.</span>`}
+        </span>${icon('arrow-right','icon-sm')}</button>`;
+  };
 
   return `<div class="home-pages${atlasPaused?' atlas-paused':''}" id="homePages">
     <div class="home-pager" id="homePager" data-action="homePagerScroll">
@@ -165,7 +182,7 @@ function homeHtml(S, CHAPTERS, kit){
     </div>
 
     ${(()=>{ const p=pearlNow(); if(!p) return '';
-      return `<div class="pearl-card${pearlFigure(p)?' has-fig':''}" id="pearlCard"${atlasReading?'':' hidden'}>
+      return `<div class="home-duo" id="homeDuo"><div class="pearl-card pearl-compact" id="pearlCard"${atlasReading?'':' hidden'}>
 
         <canvas id="pearlCurrent" class="pearl-current" aria-hidden="true"></canvas>
         <div class="pearl-rule"></div>
@@ -187,8 +204,7 @@ function homeHtml(S, CHAPTERS, kit){
           </div>
 
         </div>
-        ${pearlFigure(p)}${pearlEmblem(p)}
-      </div>`; })()}
+      </div>${dailyHtml()}</div>`; })()}
 
     ${showHello()?`<div class="hello" id="homeHello">
       <span class="hello-ic">${icon('zap')}</span>
@@ -201,8 +217,8 @@ function homeHtml(S, CHAPTERS, kit){
       </div>
     </div>`:''}
     <nav class="home-doors" aria-label="More of Systole">
-      <button class="home-door" data-action="homeOpen" data-page="1">${icon('brain','icon-sm')}<span><b>Brain</b><i>What you remember</i></span>${icon('arrow-right','icon-sm')}</button>
-      <button class="home-door" data-action="homeOpen" data-page="2">${icon('activity','icon-sm')}<span><b>Labs</b><i>Rhythms, echo, sessions</i></span>${icon('arrow-right','icon-sm')}</button>
+      ${masteryDoor()}
+      <button class="home-door home-door-labs" data-action="homeOpen" data-page="2"><span><b>Labs</b><i>Rhythms, echo, sessions</i></span>${icon('arrow-right','icon-sm')}</button>
     </nav>
     </div></div></section>
     <section class="home-page home-brain" id="homePage1" role="region" aria-label="Brain"><div class="home-page-in"><button class="home-back" data-action="homeOpen" data-page="0">${icon('arrow-left','icon-sm')}<span>Home</span></button>${buildBrain(dueN,seenN,covered,masteryPct,today)}</div></section>
@@ -373,22 +389,10 @@ function brainInfoHtml(kit){
     <button class="brain-go primary" data-action="startChapter" data-ch="${e(x.docId)}">${icon('play','icon-sm')} Practise this chapter</button>`;
 }
 
-/* ── the pearl's figure and steps ──
-   They were the page's pearlFigureKey(), PEARL_KINDS and pearlLadder(), which keep their names (the ladder as one line
-   handing over Pearl, e and icon). */
+/* ── the pearl's steps ──
+   They were the page's PEARL_KINDS and pearlLadder(), which keeps its name (one line handing over Pearl, e and icon).
+   The pearl's figure, and its keys (figureKey), went when the pearl on Home became words alone (December 2026). */
 
-/* As a note's figure: Enter or Space opens it, as a tap does, and the arrows, Page Up and Down, Home and End scroll a
-   figure taller than its box. A key held with Alt, Ctrl or Cmd is left to the browser. */
-function figureKey(ev,figure){
-  if(ev.altKey||ev.ctrlKey||ev.metaKey) return;
-  if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.stopImmediatePropagation();figure.click();return;}
-  if(figure.scrollHeight<=figure.clientHeight) return;
-  const next=ev.key==='Home'?0:ev.key==='End'?figure.scrollHeight:
-    ev.key==='ArrowDown'?figure.scrollTop+40:ev.key==='ArrowUp'?figure.scrollTop-40:
-    ev.key==='PageDown'?figure.scrollTop+figure.clientHeight:ev.key==='PageUp'?figure.scrollTop-figure.clientHeight:null;
-  if(next===null) return;
-  ev.preventDefault();ev.stopPropagation();figure.scrollTop=next;
-}
 /* Each step wears the name Pearl.lesson gives it from its own words (Mechanism, Cause, Result, Treatment, Key number…),
    with an icon, in its family's colour (Pearl.FAMILY), so the shape of the argument is seen before a word is read. The
    label is text, not only colour. */
@@ -410,5 +414,5 @@ function pearlLadderHtml(p,kit){
       ${s.lead?`<em class="pearl-lead">${e(s.lead)}</em> `:''}${Pearl.mark(e(s.text))}</span></li>`; }).join('')}</ol>`;
 }
 
-root.HomeScreen = { homeHtml, labsHtml, brainHtml, brainArtHtml, brainInfoHtml, pearlLadderHtml, figureKey };
+root.HomeScreen = { homeHtml, labsHtml, brainHtml, brainArtHtml, brainInfoHtml, pearlLadderHtml };
 })(typeof window !== 'undefined' ? window : this);

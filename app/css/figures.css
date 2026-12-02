@@ -36,7 +36,6 @@
 .ch-card:active{transform:scale(.975)}
 @media (hover:hover){.ch-card:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(15,30,61,.13)}}
 
-
 /* question + options */
 .q-card{animation:riseIn .42s var(--glide) both}
 .opts>.opt{animation:slideL .34s var(--glide) both}
@@ -171,7 +170,7 @@
 /* The page underneath does not move while the viewer is open. A drag that
    scrolls the page while the picture stays still is what "stuck" feels like. */
 body.peek-locked{overflow:hidden}
-.ai-fig,.ref-fig,.pearl-fig{cursor:zoom-in}
+.ai-fig,.ref-fig{cursor:zoom-in}
 
 /* peek modal */
 #peek.peek-open{animation:fadeIn .2s ease both}

@@ -19,7 +19,6 @@ const path = require('path');
 const { launch, isEngineNoise } = require('./_engine');
 const { booted, settled, watchTransitions } = require('./_render.js');
 const { onDeath } = require('./_deathnote.js');
-const { heldRoom, keptRoom, roomSaid, ownSize } = require('./_figroom.js');
 
 const target = process.argv[2];
 if (!target) { console.error('usage: node tests/verify-pearl.js <patched.html>'); process.exit(1); }
@@ -326,7 +325,6 @@ let section = '';
       mounted: !!pearlTrace,
       lit, topOfInk: lowest, bottomOfInk: highest, cssH: r.height,
       proseFoot: Math.round(r.bottom - cardEl.querySelector('.pearl-main').getBoundingClientRect().bottom),
-      band: !!(cardEl.querySelector('.pearl-fig') || cardEl.querySelector('.pearl-emblem')) && getComputedStyle(cardEl).flexDirection === 'column',
       /* Against the card's CONTENT box, not its border box. The card has a
          1px border either side, so a canvas that fills it perfectly measures
          exactly 2px narrower than the border box — and the old `< 2` fudge
@@ -356,10 +354,11 @@ let section = '';
      the body of the prose, the contrast check further down is the only thing
      standing between the fellow and an unreadable pearl — so it is held here
      as well, structurally, rather than relying on one number. */
-  /* Stacked, the figure (or the emblem) is a band under the prose with a ground of its own, and a trace along the foot
-     of the whole card ran under it, out of sight. It ends where the prose column ends. */
+  /* Stacked, the figure (or the emblem) was a band under the prose with a ground of its own, and a trace along the foot
+     of the whole card ran under it, out of sight. The pearl on Home is words alone now (December 2026), so there is no
+     band; the trace still ends where the prose column ends. */
   ok('the trace ends where the prose does, never under the figure\'s band', Math.abs(T.proseFoot) <= 1,
-     `${T.proseFoot}px from the prose column's foot${T.band ? ', a band under it' : ', side by side'}`);
+     `${T.proseFoot}px from the prose column's foot`);
   ok('the trace runs along the foot of the card, not through the prose',
      T.topOfInk > 0.55, `ink from ${(T.topOfInk * 100).toFixed(0)}% down`);
   /* In CSS pixels, the unit the trace is drawn in: its height is capped at 34px so it stays clear of the prose. This was
@@ -407,7 +406,6 @@ let section = '';
   await head('asking for another');
   const next = await page.evaluate(() => {
     const before = (document.getElementById('pearlBody') || {}).textContent;
-    const beforeFig = !!document.getElementById('pearlFig');
     let changed = false;
     /* Several presses: with weighting, one press can legitimately land on a
        neighbour of similar weight, but the text must move at least once. */
@@ -415,16 +413,13 @@ let section = '';
       pearlNext();
       if ((document.getElementById('pearlBody') || {}).textContent !== before) changed = true;
     }
-    return { changed, beforeFig,
+    return { changed,
              heroIntact: !!document.getElementById('heroECG'),
-             figMatchesNote: (() => {
-               const p = pearlCurrent;
-               const shown = !!document.getElementById('pearlFig');
-               return !!p && shown === !!(p.figKey && refImgSrc(p.figKey));
-             })() };
+             figMatchesNote: !!pearlCurrent && !document.querySelector('#pearlCard figure, #pearlCard img, #pearlFig, #pearlEmblem') };
   });
   ok('the pearl changes', next.changed);
-  ok('the figure follows the sentence it belongs to', next.figMatchesNote);
+  /* Words alone on Home (the owner's choice, December 2026): no note's figure and no emblem comes with a new pearl. */
+  ok('and it comes in words alone: no figure and no emblem beside it', next.figMatchesNote);
   ok('and the hero is not re-rendered underneath it', next.heroIntact);
 
   /* The owner's marked screenshot (November 2026): Recall, Paragraph and Source are gone; the pearl is its concept, its
@@ -446,43 +441,17 @@ let section = '';
   const moved = await named();
   ok('another pearl updates its concept, its chapter and the note Read note opens, and shows its statement',
      moved.id !== current.id && moved.heading === moved.concept && moved.cap === moved.chapter && moved.openTitle === moved.source && moved.bodyShown, JSON.stringify(moved));
-  // The new figure is inserted without a full render; keyboard zoom must work there too.
-  // A randomly drawn pearl may legitimately have no relevant image. Choose
-  // a different, resolvable figured pearl for this interaction, through the
-  // real Next button, then restore the picker before exercising the figure.
-  await page.evaluate(() => {
+  /* A pearl whose note has a figure is still drawn in words alone on Home: chosen through the real Another pearl. */
+  const figured = await page.evaluate(() => {
     const next = pearlAll().find(p => p.id !== pearlCurrent.id && p.figKey && refImgSrc(p.figKey));
     window.__pearlKeyboardPick = Pearl.pick;
     if (next) Pearl.pick = () => next;
+    return !!next;
   });
   try { await page.locator('.pearl-next').click(); }
   finally { await page.evaluate(() => { Pearl.pick = window.__pearlKeyboardPick; delete window.__pearlKeyboardPick; }); }
-  const figureAvailable=await page.locator('#pearlFig').count();
-  if(figureAvailable){
-    await page.locator('#pearlFig').focus();
-    await page.keyboard.press('Enter');
-    ok('the replacement figure opens from the keyboard',
-       await page.waitForFunction(() => !!document.querySelector('.pswp[role="dialog"]'), null, { timeout: 3000 }).then(() => true, () => false));
-    await page.evaluate(()=>closePeek());
-    /* A figure written without a size has no room until it decodes (tests/_figroom.js). On a tablet the pearl's card
-       gives its figure a box of its own, and the picture never moved it; on a phone the figure is a band as wide as
-       the card, and with no size and a width:auto it was a 16 px column in Chromium that grew under the reader. So the
-       room is measured at a phone's width, where it can be lost, with this same pearl drawn again. */
-    const size0 = page.viewportSize();
-    await page.setViewportSize({ width: 430, height: 932 });
-    await page.evaluate(() => render());
-    await page.waitForFunction(() => { const im = document.querySelector('#pearlFig img'); return !!im && im.complete && im.naturalWidth > 0 && !window.__vtLive; }, null, { timeout: 10000 }).catch(() => {});
-    const room = await heldRoom(page, '#pearlFig img');
-    ok('the pearl\'s figure is written with its own width and height', ownSize(room), room.found ? room.attrs.join(' ') : 'no loaded figure');
-    ok('and, at a phone\'s width, has the room while it is loading that it takes once it has loaded', keptRoom(room), roomSaid(room));
-    await page.setViewportSize(size0);
-    await page.evaluate(() => render());
-    await settled(page, () => !!document.getElementById('pearlCard') && !window.__vtLive, { label: 'the home screen again' });
-  }else{
-    ok('the replacement figure opens from the keyboard',false,'fixture supplied no resolvable replacement figure');
-    ok('the pearl\'s figure is written with its own width and height',false,'fixture supplied no resolvable replacement figure');
-    ok('and, at a phone\'s width, has the room while it is loading that it takes once it has loaded',false,'fixture supplied no resolvable replacement figure');
-  }
+  const wordsOnly = await page.evaluate(() => ({ fig: !!pearlCurrent.figKey, drawn: document.querySelectorAll('#pearlCard figure, #pearlCard img, #pearlFig, #pearlEmblem').length }));
+  ok('a pearl whose note has a figure is drawn on Home without it', figured && wordsOnly.fig && wordsOnly.drawn === 0, JSON.stringify(Object.assign({ figured }, wordsOnly)));
   const sourceTitle=await page.evaluate(()=>pearlCurrent.title);
   await page.locator('.pearl-open').click();
   // Home's Labs and Brain pages carry a .page-title too, so the wait names the notes screen's own heading.
@@ -510,7 +479,6 @@ let section = '';
     const steps = [...document.querySelectorAll('#pearlCard .pearl-step')];
     const role = li => li.querySelector('.pearl-role');
     const edge = li => getComputedStyle(li).borderLeftColor;
-    const cap = document.querySelector('#pearlFig .pearl-figcap');
     return {
       want: want.map(s => s.label), shown: steps.map(li => role(li) ? role(li).textContent.trim() : ''),
       kinds: steps.map(li => li.dataset.kind || ''),
@@ -540,7 +508,6 @@ let section = '';
         return Math.abs(upper - lower) > 0.5 && Math.abs(w - upper) < Math.abs(w - lower) ? 'uppercase'
           : `first letter ${w.toFixed(1)}px, as stored ${lower.toFixed(1)}px, capitalised ${upper.toFixed(1)}px`;
       })(),
-      capPx: cap ? parseFloat(getComputedStyle(cap).fontSize) : 0,
     };
   });
   ok('every step is labelled with the name Pearl.lesson gives it', kinds.shown.length >= 2 && kinds.shown.join('|') === kinds.want.join('|'),
@@ -550,7 +517,6 @@ let section = '';
   ok('steps of different families are drawn in different colours', new Set(kinds.edges).size === kinds.labelsDiffer && kinds.labelsDiffer >= 2,
      `${new Set(kinds.edges).size} colours for ${kinds.labelsDiffer} families`);
   ok('the concept is set with a capital', kinds.first === 'uppercase', kinds.first);
-  ok('the figure\'s caption is at a reading size', kinds.capPx >= 13, kinds.capPx + 'px');
 
   /* Landscape on a tablet gives the card a fixed height, and the steps scroll inside it: a line cut at the edge read as
      the end of the pearl. While more is below, the card says so (its foot fades, and a Show all button is under it); at
@@ -648,19 +614,15 @@ let section = '';
     await settled(page, () => !!document.querySelector('#pearlCard .pearl-step') && !window.__vtLive, { label: name + ': the pearl' });
     await page.evaluate(() => pearlFit());
     const m = await page.evaluate(() => {
-      const wrap = document.getElementById('pearlBody'), fig = document.getElementById('pearlFig');
+      const wrap = document.getElementById('pearlBody');
       /* Four lines of the step's OWN type, not of the wrapper's: the two differ, and the wrapper's is the one the
          floor is written in, so measuring that would only restate the stylesheet back to itself. */
       const step = document.querySelector('#pearlBody .pearl-txt') || wrap;
       const line = parseFloat(getComputedStyle(step).lineHeight) || 24;
-      return { visible: wrap.clientHeight, line: +line.toFixed(1), lines: +(wrap.clientHeight / line).toFixed(2),
-               figShown: !!fig && fig.offsetHeight > 0, figCut: fig ? fig.scrollHeight - fig.clientHeight : 0 };
+      return { visible: wrap.clientHeight, line: +line.toFixed(1), lines: +(wrap.clientHeight / line).toFixed(2) };
     });
     ok(name + ': four lines of the pearl are on screen', m.lines >= 4, `${m.visible}px of body, ${m.lines} lines of ${m.line}px`);
-    /* A figure cut through its own caption is worse than no figure: the caption is the half that says what the picture
-       shows. Either the panel is whole or the card is too short for it and pearlFit() has put it away. */
-    ok(name + ': the figure panel is whole, or it is not shown at all', !m.figShown || m.figCut <= 1,
-       m.figShown ? `${m.figCut}px of the panel hidden` : 'too short for a figure, and none is drawn');
+    /* The figure panel's own check (whole, or not shown) went with the figure, December 2026. */
   }
   await page.keyboard.press('Shift');
   await page.setViewportSize({ width: 1100, height: 1100 });
@@ -681,10 +643,11 @@ let section = '';
     await page.evaluate(() => { try { dismissHello(); } catch (_) {} S.screen = 'home'; render(); });
     await settled(page, () => !!document.querySelector('#pearlCard') && !document.getElementById('homeHello') && !window.__vtLive, { label: `${vw}x${vh}: the pearl` });
     const w = await page.evaluate(async () => {
-      const out = { tried: 0, over: [], figs: 0, figGone: 0, pzFig: [], pzText: [], textFill: [] };
+      const out = { tried: 0, over: [], pzText: [], textFill: [] };
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
-      /* Eight with a figure and eight without: enough of each to compare, few enough for the suite's time. */
-      const all = pearlAll(), pick = all.filter(p => pearlFigure(p)).slice(0, 8).concat(all.filter(p => !pearlFigure(p)).slice(0, 8));
+      /* Eight whose note has a figure and eight whose note has none: the pearl is words alone either way (December 2026),
+         so both are held to the text's rules. */
+      const all = pearlAll(), pick = all.filter(p => p.figKey).slice(0, 8).concat(all.filter(p => !p.figKey).slice(0, 8));
       for (const p of pick) {
         pearlCurrent = p; render();
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -692,24 +655,18 @@ let section = '';
         /* Measured once the page has drawn what pearlFit chose, not straight after it: in WebKit a size read in the same
            task as the change could be the old one, so a check reading there agreed with whatever pearlFit had read. */
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const card = document.getElementById('pearlCard'), wrap = document.getElementById('pearlBody'), fig = document.getElementById('pearlFig');
+        const card = document.getElementById('pearlCard'), wrap = document.getElementById('pearlBody');
         const content = wrap.firstElementChild.offsetHeight, room = wrap.clientHeight;
         const pz = parseFloat(card.style.getPropertyValue('--pz')) || 1;
         out.tried++;
         if (content > room + 1) out.over.push(`${p.id}: ${content - room}px`);
-        if (fig) { out.figs++; if (!(fig.offsetHeight > 0)) out.figGone++; if (!card.classList.contains('pearl-figthumb')) out.pzFig.push(pz); }
-        else { out.pzText.push(pz); out.textFill.push(pz >= 1.59 ? 1 : content / room); }
+        out.pzText.push(pz); out.textFill.push(pz >= 1.59 ? 1 : content / room);
       }
-      const med = a => a.length ? a.slice().sort((x, y) => x - y)[a.length >> 1] : NaN;
-      return { tried: out.tried, over: out.over.slice(0, 3), overN: out.over.length, figs: out.figs, figGone: out.figGone,
-        pzFig: med(out.pzFig), bands: out.pzFig.length, pzText: med(out.pzText), texts: out.pzText.length, leastFill: Math.min(...out.textFill) };
+      return { tried: out.tried, over: out.over.slice(0, 3), overN: out.over.length, texts: out.pzText.length, leastFill: Math.min(...out.textFill) };
     });
     const at = `${vw}x${vh}${reduce ? ', Reduce Motion' : ''}`;
     ok(`${at}: no pearl runs past its card`, w.tried >= 12 && w.overN === 0, `${w.overN}/${w.tried} over ${w.over.join(', ')}`);
-    ok(`${at}: every pearl with a figure shows it, as a band or a thumbnail`, w.figs > 0 && w.figGone === 0, `${w.figGone}/${w.figs} hidden`);
-    /* Where every figure has folded to a thumbnail, the text has the card either way and there is no band to compare. */
-    if (w.bands) ok(`${at}: a pearl without a figure is set larger than one beside its figure band`, w.texts > 0 && w.pzText > w.pzFig, `text ${w.pzText}, figure ${w.pzFig}`);
-    else console.log(`  NOT MEASURED  ${at}: every figure folded to a thumbnail, so there is no band to compare with`);
+    /* The figure's checks (shown as a band or a thumbnail; text beside a band set smaller) went with the figure. */
     ok(`${at}: and fills its card: steps take at least 80% of the room, or the scale is at its ceiling`, w.texts > 0 && w.leastFill >= 0.8,
        `least ${(+w.leastFill).toFixed(2)} of ${w.texts}`);
   }
@@ -734,36 +691,8 @@ let section = '';
   await page.keyboard.press('Shift');
   await page.setViewportSize({ width: 1100, height: 1100 });
 
-  await head('a pearl always has a picture beside it');
-  /* A note's figure when it has one; when it has none, its chapter's emblem, as decoration (aria-hidden), never as #pearlFig,
-     so the figure checks above still mean the note's own figure. */
-  const pics = await page.evaluate(async () => {
-    const base = pearlAll()[0], ch = CHAPTERS[0];
-    const show = async (p) => { pearlCurrent = p; S.screen = 'home'; render();
-      await new Promise(r => { const t0 = performance.now(); const f = () => (document.getElementById('pearlCard') && !window.__vtLive) || performance.now() - t0 > 4000 ? r() : requestAnimationFrame(f); f(); });
-      const em = document.getElementById('pearlEmblem');
-      return { fig: !!document.getElementById('pearlFig'), emblem: !!em, hidden: em && em.getAttribute('aria-hidden'), named: em ? em.textContent.trim() : '',
-        ground: em ? getComputedStyle(em).backgroundImage : '' }; };
-    const bare = await show(Object.assign({}, base, { figKey: null, figCap: '', chapter: ch }));
-    /* The same emblem in High contrast, then the theme put back. */
-    /* A missing emblem is read as 'missing' and fails its check below, rather than throwing away every check after it. */
-    const was = S.theme; let solid = 'missing';
-    try { setTheme('contrast'); const e = document.getElementById('pearlEmblem'); if (e) solid = getComputedStyle(e).backgroundImage; } finally { setTheme(was); }
-    const withFig = pearlAll().find(p => p.figKey && refImgSrc(p.figKey));
-    const fig = withFig ? await show(withFig) : null;
-    /* and the emblem follows the pearl when another is asked for */
-    const keep = Pearl.pick; Pearl.pick = () => Object.assign({}, base, { figKey: null, figCap: '', chapter: ch, id: base.id + '-again' });
-    try { pearlNext(); } finally { Pearl.pick = keep; }
-    const swapped = { fig: !!document.getElementById('pearlFig'), emblem: !!document.getElementById('pearlEmblem') };
-    return { ch, bare, fig, swapped, solid };
-  });
-  ok('a pearl whose note has no figure shows its chapter\'s emblem, as decoration', pics.bare.emblem && !pics.bare.fig && pics.bare.hidden === 'true' && pics.bare.named === pics.ch, JSON.stringify(pics.bare));
-  /* A var() nothing defines makes the whole background invalid when it is drawn, and the computed image is then none: the
-     emblem named --card2 for its glow's centre, and its glow never painted. */
-  ok('the emblem stands on its glow: a radial ground, from the palette\'s tint to the card', /^radial-gradient\(/.test(pics.bare.ground), pics.bare.ground);
-  ok('and in High contrast on the plain card, no glow', pics.solid === 'none', pics.solid);
-  ok('a pearl with a figure shows the figure and no emblem', !!pics.fig && pics.fig.fig && !pics.fig.emblem, JSON.stringify(pics.fig));
-  ok('another pearl without a figure brings the emblem with it', pics.swapped.emblem && !pics.swapped.fig, JSON.stringify(pics.swapped));
+  /* 'A pearl always has a picture beside it' (a note's figure, else its chapter's emblem) went with both, December 2026:
+     the words-alone checks above hold that neither is drawn. */
 
   await head('an empty library is not an error');
   await page.evaluate(() => {

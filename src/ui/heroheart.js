@@ -52,6 +52,7 @@ function mount(env){
     env.heart().setDark(darkNow);
     env.heart().setRhythm(env.heroCurrentKind()||'sinus');
     env.heart().setMode(env.heroCutaway()?'cutaway':'whole');
+    env.heart().setAutoRotate(false);
     env.applyHeroLesion();
     env.heart().start();
     document.getElementById('heroHeart')?.classList.add('heart-3d-active');
@@ -87,7 +88,18 @@ function mount(env){
        happens once, behind the splash — or did, until the mesh was baked at
        build time on this same grid: HERO_RES in scripts/heart-bake.js is the
        one number both read. */
-    resolution:[58,76,48], distance:26, yaw:0.32, pitch:0.10, autoRotate:true,
+    resolution:[58,76,48], distance:26, yaw:0.32, pitch:0.10,
+    /* STILL, AND BEATING (the owner's choice, December 2026). The heart no longer turns: it is held at this
+       anterior view, the coronaries toward the reader, and what moves is the heart itself, beating at the
+       rhythm shown. Each frame's contraction (the cycle's v, 0 relaxed to 1 fully contracted) is handed to the
+       slot as --pulse, which the glow behind it swells with (home.css), so the glow beats with the muscle,
+       not on a timer of its own. Written only when it changes by a visible amount. */
+    autoRotate:false,
+    onCycle:function(c){
+      const slot=cv.parentNode; if(!slot||!slot.style) return;
+      const v=Math.round(Math.max(0,Math.min(1,c&&c.v||0))*50)/50;
+      if(v!==cv._pulse){ cv._pulse=v; slot.style.setProperty('--pulse',String(v)); }
+    },
     /* Clearing both handles matters as much as showing the fallback: the
        identity guard at the top of this function returns early while a stale
        instance is still assigned to this canvas, so without nulling them a
