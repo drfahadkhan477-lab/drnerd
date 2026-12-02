@@ -894,7 +894,7 @@ vec3 rotAxis(vec3 p, vec3 axis, float ang){
 }
 
 void main(){
-${BEAT_GLSL}  p += n * uHalo * 0.075;
+${BEAT_GLSL}  p += n * min(uHalo, 1.0) * 0.075;
   vN = n; vWorld = p; vColor = aColor; vExtra = aExtra; vW = aW;
   gl_Position = uProj * uView * vec4(p, 1.0);
 }`;
@@ -944,7 +944,7 @@ out vec4 outColor;
 
 uniform sampler2D uBase, uNrm, uMr;
 uniform vec3 uEye;
-uniform float uDark, uV, uAct, uClipX;
+uniform float uDark, uV, uAct, uClipX, uStyle;
 uniform int uMode;
 
 /* No tangents were baked, so the frame is rebuilt per pixel from screen-space
@@ -998,6 +998,9 @@ void main(){
   if (uMode == 2 && uAct >= 0.0) {
     float d = abs(vAct - uAct);
     col = mix(col, toLinear(vec3(0.35,0.92,1.0)) * 1.4, clamp(exp(-d*d/1100.0), 0.0, 1.0) * 0.75);
+  } else if (uStyle > 3.5 && uAct >= 0.0) {
+    float d = vAct - uAct;
+    col *= 1.0 + exp(-d*d/150.0) * 0.9;
   }
   col *= mix(1.0, 0.88, uDark);
   outColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(0.4545)), 1.0);
@@ -1388,7 +1391,7 @@ void main(){
   if (uHalo > 0.5 && uKind == 2) {
     float dt = vExtra.y - uAct;
     float pulse = uAct >= 0.0 ? exp(-dt*dt/600.0) : 0.0;
-    col = toLinear(vec3(1.0,0.66,0.12)) * (0.10 + pulse * 2.0);
+    col = toLinear(vec3(1.0,0.66,0.12)) * ((uHalo > 1.5 ? 0.0 : 0.10) + pulse * 2.0);
   }
   col *= mix(1.0, 0.88, uDark);
   col = pow(clamp(col, 0.0, 1.0), vec3(0.4545));       // back to sRGB
@@ -1657,7 +1660,7 @@ function create(canvas, opts) {
 
     scanProg = program(gl, SCAN_VERT, SCAN_FRAG);
     uScan = {};
-    for (const n of ['proj','view','eye','a','v','quiver','time','act','mode','clipX','dark',
+    for (const n of ['proj','view','eye','a','v','quiver','time','act','mode','clipX','dark','style',
                      'lvApex','lvAxis','rvApex','rvAxis','laC','raC','dil','wall','surf','base','nrm','mr'])
       uScan[n] = gl.getUniformLocation(scanProg, 'u' + n[0].toUpperCase() + n.slice(1));
 
@@ -1873,7 +1876,7 @@ void main(){
       gl.uniform1f(uScan.a, c.a); gl.uniform1f(uScan.v, c.v);
       gl.uniform1f(uScan.quiver, c.quiver); gl.uniform1f(uScan.time, S.t);
       gl.uniform1f(uScan.act, c.act); gl.uniform1i(uScan.mode, mode);
-      gl.uniform1f(uScan.clipX, S.clip); gl.uniform1f(uScan.dark, S.dark);
+      gl.uniform1f(uScan.clipX, S.clip); gl.uniform1f(uScan.dark, S.dark); gl.uniform1f(uScan.style, S.style);
       gl.uniform3fv(uScan.lvApex, new Float32Array(A.lv.apex));
       gl.uniform3fv(uScan.lvAxis, new Float32Array(lvAxis));
       gl.uniform3fv(uScan.rvApex, new Float32Array(A.rv.apex));
@@ -1906,6 +1909,26 @@ void main(){
          shaped arterial tree across the surface. Only the conduction system is
          added, because no scan of the outside can show it. */
       if (mode === 2) drawMesh(mCond, 2);
+      else if (S.style === 4) {
+        /* THE HERO'S SCAN CARRIES THE CURRENT (the owner's choice, December 2026). In the mechanistic style the
+           scanned muscle brightens in a tight band as the depolarisation front reaches it (SCAN_FRAG, from each
+           vertex's own activation time, the same tight band the procedural muscle has), and the conduction tree is
+           drawn only as its travelling glow: the halo pass, no depth test, so it shows through the scan. Its halo
+           is 2, not 1, which drops the resting tenth of its colour: over the dark scan that tenth, gamma-corrected,
+           lit the whole tree between beats (tests/verify-pwa.js saw it), and what should be seen is the pulse
+           running SA to Purkinje, once a beat. The procedural hero keeps its own two passes and its resting tree. */
+        gl.enable(gl.BLEND);
+        gl.blendColor(0, 0, 0, 0.4);
+        gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE);
+        gl.depthMask(false);
+        gl.disable(gl.DEPTH_TEST);
+        gl.uniform1f(u.halo, 2);
+        drawMesh(mCond, 2);
+        gl.uniform1f(u.halo, 0);
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      }
     } else if (S.style === 2) {
       /* Glass, so draw order stops being arbitrary. Solids first with depth
          writes ON so they occlude properly and the shell cannot paint over a
@@ -2064,6 +2087,9 @@ void main(){
        display — these assets are CC-BY and attribution is the licence term. */
     loadScan(src) { return loadScan(src); },
     setAutoRotate(on) { S.autoRotate = !!on; return api; },
+    /* Draws the moment ms into the cardiac clock, now, so a test can compare one moment of the beat across
+       styles; the loop carries on from there (tests/verify-pwa.js). */
+    seek(ms) { S.t = ms; draw(0); return api; },
     resetView() { S.yaw = 0.42; S.pitch = 0.12; S.dist = 27; return api; },
     phase() { return withLesion(cycle(S.t, S.rhythm, S.cyc), S.lesion); },
     /* A lesion as Circulation.heartSpec() gives it, or null for the normal heart. */
