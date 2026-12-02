@@ -17,7 +17,8 @@ must work with synthetic fixtures; the licensed question bank stays private.
 - `docs/SHELL-MAP.md`: what each function of the shell's script reads, writes
   and calls, and the order they can leave it. `tools/shell-map.js --write`
   writes it and `--check` says whether it is current; write it again in any
-  change that moves code out of the shell (`docs/ARCHITECTURE.md`).
+  change that moves code out of the shell (`docs/ARCHITECTURE.md`), and after
+  a merge conflict in it, rather than resolving the conflict by hand.
 - `tests/`: logic and browser suites. `scripts/verify.js` is the suite registry;
   `scripts/test-public.js` derives the public test run from the CI workflow and
   reuses a browser suite's pass when nothing it read has changed
@@ -92,6 +93,9 @@ browser suite to establish a baseline: CI measured the base commit, so read its
 result and measure your change.
 
 `npm run build` and `npm run test:private` require the owner's private export.
+On the owner's Windows laptop, a suite that stops with a device or a closed
+browser under load is run again alone before it is called a regression
+(`docs/BUILD.md`, "The private run on a Windows laptop").
 For public build checks, use `scripts/synthetic-export.js` with the assembler;
 see `docs/BUILD.md`. Keep isolated test builds from overwriting private output.
 

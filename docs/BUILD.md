@@ -532,6 +532,21 @@ WebKit. Application storage deadlines and assertions were not relaxed. This
 fixture correction followed the full-family run; application source is
 unchanged, and its strengthened backup scenario was verified separately.
 
+### The private run on a Windows laptop
+
+Clone with `git config core.autocrlf false` set before checkout (or set it and
+`git reset --hard origin/master`): with it on, Git rewrites every line ending
+and the working copy shows most tracked files as changed. Run
+`npm run test:private -- --jobs 1` there. Side by side, a laptop has been seen
+to fail `verify-lab` with an audio-device error (it needs an audio output) and
+`verify-gemini` with "Target page, context or browser has been closed"; both
+passed when run alone (`node tests/verify-lab.js build/systole.html`). A suite
+is a regression only when it fails alone. Search `tests/last-run.log` for
+`FAIL` lines (`Select-String -Path tests\last-run.log -Pattern "FAIL"`); never
+open or paste it whole, since it can quote question text. The record is not
+written unless every suite passed, so a run with a device failure leaves the
+counts as they were.
+
 ### Branch review handoff
 
 The remote snapshot inspected on 2026-10-13 has master at `db8c0d5`. It contains
