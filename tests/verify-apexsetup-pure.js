@@ -28,6 +28,7 @@ const ok = (label, cond, detail = '') => {
   console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
 };
 const head = t => console.log('\n── ' + t + ' ──');
+const J = JSON.stringify;
 
 const ROOT = path.join(__dirname, '..');
 const MOD = fs.readFileSync(path.join(ROOT, 'src', 'app', 'apexsetup.js'), 'utf8');
@@ -206,11 +207,39 @@ const last = w => w.messages[w.messages.length - 1] || '';
     ok('and with no provider handed in, the page\'s own switch is used', d.log.includes('switch gemini'));
   }
 
+  head('the panel\'s markup');
+  {
+    const ctxH = { location: { protocol: 'https:' } };
+    vm.createContext(ctxH); vm.runInContext(MOD, ctxH);
+    const H = (over = {}) => {
+      ctxH.location.protocol = over.file ? 'file:' : 'https:';
+      const AI = Object.assign({ provider: 'gemini', gemini: { key: '', model: 'm2' }, openai: { key: 'sk-<saved>', model: 'gpt' },
+        claude: { models: over.claudeModels || {} } }, over.AI || {});
+      const env = { AI: () => AI, e: esc, icon: (n, c) => `<i:${n}>`,
+        PROVIDERS: () => [['gemini', 'Gemini', 'free <tier>', 'Gemini note.'], ['openai', 'OpenAI', 'paid', 'OpenAI note.'], ['claude', 'Claude', 'hosted', 'Claude note.']],
+        MODELS: () => ({ gemini: [['m1', 'Model One'], ['m2', 'Model Two']], openai: [['gpt', 'GPT']] }), KEY_PREFIX: () => ({ gemini: ['AQ.', 'AIza'], openai: 'sk-' }) };
+      return ctxH.ApexSetup.html(env, over.p);
+    };
+    const site = H(), file = H({ file: true });
+    const provs = h => [...h.matchAll(/data-prov="(\w+)"/g)].map(m => m[1]);
+    ok('a button for each provider on the site, Gemini alone opened as a file, the one in use marked, names escaped',
+       J(provs(site)) === J(['gemini', 'openai', 'claude']) && J(provs(file)) === J(['gemini']) && /class="prov-pick on" data-prov="gemini"/.test(site) && site.includes('free &lt;tier&gt;'));
+    ok('by default the provider in use', provs(H({ AI: { provider: 'openai' } })).length === 3 && /class="prov-pick on" data-prov="openai"/.test(H({ AI: { provider: 'openai' } })));
+    ok('on the site its settings, as a file the one-time setup', site.includes('<h2>Provider settings</h2>') && file.includes('<h2>One-time setup</h2>'));
+    ok('the key\'s field: the vendor\'s shape as its hint, or a plain one, and the saved key escaped', site.includes('placeholder="AQ...."') && H({ p: 'openai' }).includes('placeholder="sk-..."') && H({ p: 'openai' }).includes('value="sk-&lt;saved&gt;"'));
+    ok('Paste, named, with its clipboard; Show; the message line; the test and its result', site.includes('<button class="key-paste" id="aiPaste" title="Paste from clipboard"><i:clipboard></button>') && site.includes('id="aiKeyVisibility" aria-pressed="false">Show key<') && site.includes('<div id="keyMsg" class="key-msg" role="status"></div>') && site.includes('id="aiTestGeneration"') && site.includes('<p id="aiTestResult" role="status">'));
+    ok('what is in use: a saved key, the site\'s, or none, and the model', H({ p: 'openai' }).includes('Active connection: This device’s saved key · gpt') && site.includes('Active connection: Hosted key · m2') && file.includes('Active connection: No key configured · m2'));
+    ok('the provider\'s models, the one in use selected, then Connect and the provider\'s note', site.includes('<option value="m1">Model One</option><option value="m2" selected>Model Two</option>') && site.includes('id="aiSave"') && site.includes('Gemini note. Stored only in this device'));
+    const cl = H({ p: 'claude', claudeModels: { tutor: 'opus <t>', small: 'haiku', deep: 'opus-deep' } });
+    ok('hosted Claude: its connect button and, once found, its models, escaped', cl.includes('<h2>Hosted Claude</h2>') && cl.includes('id="claudeConnect"') && cl.includes('Tutoring · opus &lt;t&gt;') && cl.includes('Summary · haiku') && !cl.includes('aiKey'));
+    ok('and none listed before they are found', !H({ p: 'claude' }).includes('Tutoring'));
+  }
+
   head('the page keeps the name, and hands the module every part it asks for');
   {
     const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
     const line = 'function bindSetup(root,provider,switched,connected,detachCancels){ return ApexSetup.bind(APEX_SETUP_ENV,root,provider,switched,connected,detachCancels); }';
-    ok('bindSetup is one line into the module', app.split(line).length === 2);
+    ok('bindSetup and setupHtml are one line each into the module', app.split(line).length === 2 && app.split('function setupHtml(p){ return ApexSetup.html(APEX_SETUP_ENV,p); }').length === 2);
     const slot = app.indexOf('@@SLOT[src:src/app/apexsetup.js]@@'), env = app.indexOf('const APEX_SETUP_ENV={');
     ok('the module is slotted once, before the env and the name', app.split('@@SLOT[src:src/app/apexsetup.js]@@').length === 2 && slot >= 0 && slot < env && env < app.indexOf(line));
     const asked = [...new Set([...MOD.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();

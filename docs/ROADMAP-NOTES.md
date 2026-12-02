@@ -545,6 +545,10 @@ it writes carries a key, typed or saved, raw or escaped; the saved connection te
 before anything is asked; the vendor's models asked for, kept and said; nothing done once Settings is closed. It was
 `bindSetup()`, one line now, handed `APEX_SETUP_ENV`. The move found one name the page had lent it by scope rather than
 through env (`{...AI[p]}`, in the connection test), which the pure suite, run without the page, refused.
+The setup panel's markup followed it (`ApexSetup.html(env, p)`, in the same module and suite): the provider buttons, the
+key's field with the saved key escaped, the test, the models and Connect, or hosted Claude's connect. It was `setupHtml()`,
+one line now. `icon` and `e` are locals there, so `verify-ui-pure` still sees its icon-only buttons, and
+`verify-apexpanel-pure`, which draws the panel from the page's own code, reads the module and its env as they ship.
 Then the pen's tool rail and sticky notes (`src/ui/rail.js`, held by `verify-rail-pure`): put away, one pencil not redrawn
 while it would draw the same; out, every tool, colour and size; undo and clear only this question's, clear asked first; a note
 kept, deleted, and dragged within its card. They were `buildRail()`, `railAction()`, `selectTool()`, `buildSticky()` and

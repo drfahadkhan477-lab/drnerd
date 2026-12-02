@@ -7,6 +7,12 @@
 
      bind(env, root, provider, switched, connected, detachCancels)
 
+     html(env, p)   the panel's markup for provider p (by default the one in use): the provider buttons (only Gemini where
+                    the app is opened as a file), and for hosted Claude its connect button and the models it found; for a
+                    key, the field (placeholder from the vendor's key shape, the saved key escaped), Paste, Show, the test,
+                    the model picker and Connect. icon and e are taken from env as locals, so its buttons read as the
+                    page's did and verify-ui-pure's scan of icon-only buttons sees them. It was the page's setupHtml().
+
    What it binds: the test of the saved connection (one generation, thirty seconds at most, its error with the key
    redacted); the key's field (a paste cleaned, Enter connects), Show/Hide, Paste (and what to do when Safari blocks the
    clipboard); the provider buttons; Connect Claude; and Connect, which refuses a key of another vendor's shape, asks the
@@ -127,6 +133,41 @@ function bind(env, root=document, provider=()=>env.AI().provider, switched=env.s
   };
 }
 
-root.ApexSetup = { bind };
+function html(env, p=env.AI().provider){
+  const icon=env.icon, e=env.e;
+  const meta=env.PROVIDERS().find(x=>x[0]===p);
+  const models=env.MODELS()[p], active=env.AI()[p];
+  const onSite=location.protocol!=='file:';
+  const buttons=env.PROVIDERS().filter(([id])=>onSite||id==='gemini').map(([id,name,tag])=>
+    `<button class="prov-pick${id===p?' on':''}" data-prov="${id}"><span class="pp-name">${e(name)}</span><span class="pp-tag">${e(tag)}</span></button>`).join('');
+  if(p==='claude') return `<div class="setup"><h2>Hosted Claude</h2><div class="prov-row">${buttons}</div>
+    <p>Connect through this site to discover its models. Apex sends your prompt, relevant study context and attached figures to Anthropic when you ask Claude.</p>
+    ${active.models.tutor?`<p>Summary · ${e(active.models.small)}<br>Tutoring · ${e(active.models.tutor)}<br>Figures and multi-step reasoning · ${e(active.models.deep)}</p>`:''}
+    <button class="btn btn-next" id="claudeConnect">Connect Claude</button><div id="keyMsg" role="status"></div></div>`;
+  return `<div class="setup">
+    <div class="setup-hero">
+      <div class="setup-mark">${icon("heart-pulse","icon-xl")}</div>
+      <h2>${onSite?'Provider settings':'One-time setup'}</h2>
+      <p>${onSite?'Gemini uses this site\'s connection when no personal Gemini key is saved. Add a key below to use your own account or another provider.':'This file runs entirely on your iPad with no server behind it, so the tutor talks to a provider using a key you own. Paste it once — you will not be asked again.'}</p>
+    </div>
+    <div class="prov-row">${buttons}</div>
+    <div class="key-row">
+      <input id="aiKey" aria-label="API key" type="password" placeholder="${env.KEY_PREFIX()[p]?(Array.isArray(env.KEY_PREFIX()[p])?env.KEY_PREFIX()[p][0]:env.KEY_PREFIX()[p])+'...':'Paste your key'}" autocomplete="off"
+        spellcheck="false" autocapitalize="off" inputmode="text" value="${e(active.key)}">
+      <button class="key-paste" id="aiPaste" title="Paste from clipboard">${icon("clipboard","icon-sm")}</button>
+    </div>
+    <button type="button" class="btn" id="aiKeyVisibility" aria-pressed="false">Show key</button>
+    <div id="keyMsg" class="key-msg" role="status"></div>
+    <p>Active connection: ${active.key?'This device’s saved key':onSite?'Hosted key':'No key configured'} · ${e(active.model||'No model selected')}</p>
+    <button type="button" class="btn" id="aiTestGeneration">Test saved connection</button>
+    <p class="note">Sends a small test prompt using the saved model. Uses API allowance; your notes and questions are not included.</p>
+    <p id="aiTestResult" role="status">Generation has not been tested here.</p>
+    <select id="aiModel" aria-label="Model">${models.map(m=>`<option value="${m[0]}"${active.model===m[0]?' selected':''}>${m[1]}</option>`).join('')}</select>
+    <button class="btn btn-next" id="aiSave" style="width:100%;margin-top:10px">Connect</button>
+    <div class="note" id="setupNote">${meta[3]} Stored only in this device's storage, sent only to the provider you picked, never written into this file.</div>
+  </div>`;
+}
+
+root.ApexSetup = { bind, html };
 
 })(typeof window !== 'undefined' ? window : this);
