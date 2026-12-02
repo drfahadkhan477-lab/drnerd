@@ -3,7 +3,7 @@
  * One command that certifies a build, or refuses to.
  *
  *   node scripts/release-check.js <source.html>
- *   node scripts/release-check.js <source.html> --skip webkit,figreview
+ *   node scripts/release-check.js <source.html> --skip webkit,pwa
  *   node scripts/release-check.js <source.html> --no-alone   # a failed browser step's suites are not rerun alone
  *   node scripts/release-check.js --dry-run            # exercise the gate itself
  *
@@ -60,7 +60,7 @@ const SRC = argv.find(a => !a.startsWith('--') && argv[argv.indexOf(a) - 1] !== 
 const ALONE_ON = !has('--no-alone');
 
 if (!DRY && !SRC) {
-  console.error('usage: node scripts/release-check.js <source.html> [--skip webkit,figreview]');
+  console.error('usage: node scripts/release-check.js <source.html> [--skip webkit,pwa]');
   process.exit(2);
 }
 
@@ -255,6 +255,13 @@ function aloneSummary(alone) {
   return `rerun alone: ${passedAlone.length} of ${alone.length} passed` +
     (passedAlone.length ? ` (${passedAlone.join(', ')})` : '') +
     (failedAlone.length ? `; still failing alone: ${failedAlone.join(', ')}` : '');
+}
+
+const VALID_STEPS = new Set(STEPS.map(s => s.id));
+const badSkips = [...SKIP].filter(id => !VALID_STEPS.has(id));
+if (badSkips.length) {
+  console.error(`unknown --skip step(s): ${badSkips.join(', ')} (valid: ${[...VALID_STEPS].join(', ')})`);
+  process.exit(2);
 }
 
 const results = [];
