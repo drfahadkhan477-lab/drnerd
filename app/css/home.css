@@ -297,7 +297,7 @@ html[data-palette="contrast"] .pearl-emblem{background:var(--card)}
      cardiac.css's width:100% keep its room while it loads; a width:auto here gave a picture still loading a 16 px
      column in Chromium, and the band grew under the reader when it arrived. */
   .pearl-card .pearl-fig img{grid-area:img;max-width:100%;max-height:300px;margin:0 auto}
-  .pearl-card .pearl-fig figcaption{grid-area:cap;padding:0;font-size:var(--t-body);line-height:1.55}
+  .pearl-card .pearl-fig .pearl-figcap{grid-area:cap;padding:0;font-size:var(--t-body);line-height:1.55}
   .pearl-emblem{flex:none;max-width:none;flex-direction:row;justify-content:flex-start;gap:20px;min-height:0;
     padding:22px 28px;border-left:0;border-top:1px solid var(--border2)}
   .pearl-emblem::before{top:50%;left:70px;width:180px;height:180px;margin:-90px 0 0 -90px}
@@ -432,7 +432,7 @@ body.on-home .nav .icon-btn{color:var(--text);border-color:var(--border2);backgr
   #homePage0 .pearl-card .pearl-fig{grid-template-rows:auto minmax(0,1fr);overflow:hidden}
   #homePage0 .pearl-card .pearl-fig img{max-height:100%;min-height:0;width:auto;object-fit:contain;padding:0;box-shadow:none}
 
-  #homePage0 .pearl-card .pearl-fig figcaption{padding-top:4px}
+  #homePage0 .pearl-card .pearl-fig .pearl-figcap{padding-top:4px}
 }
 
 #homePage0 .pearl-current{opacity:.12}
@@ -550,7 +550,7 @@ body.on-home .nav-title{line-height:1.1}
     background:var(--white);box-shadow:0 8px 18px -12px rgba(3,12,24,.5)}
   #app[data-screen="home"] #homePage0 .pearl-card.pearl-figthumb .pearl-fig img{width:100%;height:100%;max-height:none;padding:0;margin:0;object-fit:cover;border-radius:0}
   #app[data-screen="home"] #homePage0 .pearl-card.pearl-figthumb .pearl-fig-label,
-  #app[data-screen="home"] #homePage0 .pearl-card.pearl-figthumb .pearl-fig figcaption{display:none}
+  #app[data-screen="home"] #homePage0 .pearl-card.pearl-figthumb .pearl-fig .pearl-figcap{display:none}
   /* The thumbnail stands in the head's row, between the chapter caption and Another pearl. On a narrow card (Apex open
      beside Home at 1180px) the caption ran under it: the chapter name hidden, and read at 1.96:1 over the figure. So the
      caption takes a row of its own beside Another pearl, the tag stays alone above it (the break is the head's ::after,
@@ -963,7 +963,7 @@ html[data-theme="dark"] #homePages{--gl-bg:rgba(255,255,255,.05);--gl-edge:rgba(
     object-fit:contain;border-radius:10px;background:#fff;box-shadow:0 6px 16px -10px rgba(3,12,24,.55);animation:none}
   #app[data-screen="home"] #homePage0 .pearl-card.has-fig:not(.pearl-nofig):not(.pearl-all):not(.pearl-figthumb) .pearl-fig-label{
     grid-area:label;align-self:flex-end;margin:0}
-  #app[data-screen="home"] #homePage0 .pearl-card.has-fig:not(.pearl-nofig):not(.pearl-all):not(.pearl-figthumb) .pearl-fig figcaption{
+  #app[data-screen="home"] #homePage0 .pearl-card.has-fig:not(.pearl-nofig):not(.pearl-all):not(.pearl-figthumb) .pearl-fig .pearl-figcap{
     grid-area:cap;align-self:flex-start;padding:0;font-size:var(--t-meta);line-height:1.45;max-height:2.9em;overflow:hidden;color:var(--muted);text-align:left}
 }
 

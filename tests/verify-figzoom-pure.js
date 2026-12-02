@@ -137,7 +137,7 @@ head('which figures open together');
   ok('and at its own place among them, counted without the one left out', at(g) === 1 && at(safely(() => Z.gather(C))) === 2 && at(safely(() => Z.gather(A))) === 0,
      [at(g), at(safely(() => Z.gather(C))), at(safely(() => Z.gather(A)))].join(' '));
   ok('the group is what holds figures that open together, and its figures are those of the two actions that open one',
-     asked.includes(Z.GROUP) && asked.includes('figure[data-action="openFigureFrom"],figure[data-action="openPearlFigure"]')
+     asked.includes(Z.GROUP) && asked.includes('figure[data-action="openFigureFrom"],[data-action="openPearlFigure"]')
      && Z.GROUP === '.fig-list,.msg,.ref-body,.ref-view,.pearl-card,.feed-card,#aiBody,#app', Z.GROUP);
   const lone = fig(img('l.png', 'L'), 'Lone'); lone.closest = () => null;
   const stray = fig(img('s.png', 'S'), 'Stray'); stray.closest = () => group;

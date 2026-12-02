@@ -74,7 +74,7 @@ function gather(el){
   /* Every figure that opens full size names one of two actions (docs/ROADMAP.md, E2): a note's, a reply's and the Apex
      strip's openFigureFrom, and the pearl's openPearlFigure, which has keys of its own. Both are gathered, in the order
      they are drawn. */
-  const els=scope?[...scope.querySelectorAll('figure[data-action="openFigureFrom"],figure[data-action="openPearlFigure"]')]:[];
+  const els=scope?[...scope.querySelectorAll('figure[data-action="openFigureFrom"],[data-action="openPearlFigure"]')]:[];
   if(els.indexOf(el)<0) return {items:[item(el)].filter(Boolean),at:0};
   const items=els.map(item), at=els.indexOf(el);
   return {items:items.filter(Boolean),at:items.slice(0,at).filter(Boolean).length};

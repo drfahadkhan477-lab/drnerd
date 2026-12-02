@@ -239,7 +239,7 @@ ${' '.repeat(2)}`;
   /* The gathering is src/ui/figzoom.js's (FigZoom.gather), read with its comments blanked like the page. */
   const figzoom = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'figzoom.js'), 'utf8'));
   ok('and openFigureFrom() gathers the figures that name its action, with the pearl\'s',
-     figzoom.split(`querySelectorAll('figure[data-action="openFigureFrom"],figure[data-action="openPearlFigure"]')`).length === 2 && count('const g=FigZoom.gather(el);') === 1);
+     figzoom.split(`querySelectorAll('figure[data-action="openFigureFrom"],[data-action="openPearlFigure"]')`).length === 2 && count('const g=FigZoom.gather(el);') === 1);
   const IDS = ['apexAvatar', 'aiBody', 'aiLive', 'aiFigWrap', 'aiFigs', 'aiFigList', 'aiChips', 'aiMore', 'aiIn', 'aiSend'];
   ok('the ids the page finds again are each drawn once: the avatar, the conversation, the figures, the prompts, the box', IDS.every(id => times(headOf(Q) + panel(Q, HIST, { aiBusy: true }), 'id="' + id + '"') === 1) && IDS.every(id => count("getElementById('" + id + "')") >= 1 || id === 'aiFigList' || id === 'aiLive' || id === 'aiChips'), IDS.map(id => id + ':' + count("getElementById('" + id + "')")).join(' '));
   const WORDS = ['Cardiology tutor', 'Ask me anything about the item', 'Reused explanation · matching context', 'from those notes', 'Explain draft · no tools', 'Clear thread', 'called directly from this device'];

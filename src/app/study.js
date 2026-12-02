@@ -90,7 +90,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
     const m=masteryFor(ch), col=CH_COLORS[ch]||'var(--teal)';
     const R=27,C=2*Math.PI*R;
     return `<button class="story" data-action="startChapter" data-ch="${e(ch)}"
-        style="--accent:${col}" aria-label="${e(ch)}, ${Math.round(m*100)} percent mastered">
+        style="--accent:${col}" aria-label="${e(CH_SHORT[ch]||ch.split(' ')[0])}: ${e(ch)}, ${Math.round(m*100)} percent mastered">
       <span class="story-ring">
         <svg viewBox="0 0 64 64">
           <circle cx="32" cy="32" r="${R}" fill="none" stroke="var(--border)" stroke-width="4"/>
@@ -140,7 +140,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
       </div>
     </div>
     ${readyLine?`<div class="fc-sub plan-ready" id="planReady">${e(readyLine)}</div>`:''}
-    <div class="chips plan-chips">${[10,20,40].map(m=>`<button class="chip plan-chip" data-plan="${m}" data-action="startPlan" aria-label="${m} minutes">
+    <div class="chips plan-chips">${[10,20,40].map(m=>`<button class="chip plan-chip" data-plan="${m}" data-action="startPlan">
       <svg class="mini-ring" viewBox="0 0 24 24" aria-hidden="true"><circle class="mr-track" cx="12" cy="12" r="9"/>${arc('mr-arc',12,12,9,m/40)}</svg>
       <b>${m}</b><span>min</span></button>`).join('')}</div>
     <div class="exam-tile${daysLeft!=null&&daysLeft>0?' set':''}">

@@ -543,7 +543,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   await still('caption reading');
   /* Compact: the strip at the card's foot with its caption clamped to its lines, or, in a card too short for the strip, the
      corner thumbnail. Either way nothing of the figure runs on past its box. */
-  const compactHidden=await page.evaluate(()=>{const f=document.getElementById('pearlFig'),c=f.querySelector('figcaption');c.textContent='Long caption for keyboard scrolling. '.repeat(60);pearlFit();
+  const compactHidden=await page.evaluate(()=>{const f=document.getElementById('pearlFig'),c=f.querySelector('.pearl-figcap');c.textContent='Long caption for keyboard scrolling. '.repeat(60);pearlFit();
     const thumb=document.getElementById('pearlCard').classList.contains('pearl-figthumb');
     return getComputedStyle(f).display!=='none'&&(thumb||(c.scrollHeight>c.clientHeight+1&&f.scrollHeight<=f.clientHeight+1));});
   await page.evaluate(()=>pearlToggleAll());
@@ -631,13 +631,13 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
        read as still. Played here, and said with the measurement. */
     await page.evaluate(()=>{ if(atlasPaused) toggleAtlasMotion(); try{ dismissHello(); }catch(_){} const f=pearlAll().find(p=>pearlFigure(p)); if(f){ pearlCurrent=f; pearlPicked=null; } homePage=0; S.screen='home'; render(); });
     await still(`Home at ${w}x${h}`);
-    await page.evaluate(()=>{ const c=document.querySelector('#pearlFig figcaption');
+    await page.evaluate(()=>{ const c=document.querySelector('#pearlFig .pearl-figcap');
       if(c) c.textContent='Table of antithrombotic therapy by valve and position: the vitamin K antagonist target, and whether aspirin or clopidogrel is added, for mechanical, bioprosthetic and transcatheter valves, with the class and level of each recommendation.';
       pearlFit(); });
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     return page.evaluate(()=>{
       const R=s=>{const e=document.querySelector(s); if(!e) return null; const b=e.getBoundingClientRect(); return {top:b.top,bottom:b.bottom,left:b.left,right:b.right,width:b.width,height:b.height};};
-      const card=document.getElementById('pearlCard'), fig=document.getElementById('pearlFig'), cap=fig&&fig.querySelector('figcaption');
+      const card=document.getElementById('pearlCard'), fig=document.getElementById('pearlFig'), cap=fig&&fig.querySelector('.pearl-figcap');
       const hero=R('#homePage0 .hero-live'), heart=R('#homePage0 .hero-heart-3d'), f=R('#pearlFig'), c=R('#pearlCard'), img=R('#pearlFig img'), cp=cap?cap.getBoundingClientRect():null;
       const fab=R('#aiFab'), doors=R('#homePage0 .home-doors');
       const pager=document.getElementById('homePages'), aur=getComputedStyle(pager,'::before');

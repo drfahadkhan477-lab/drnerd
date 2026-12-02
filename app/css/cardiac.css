@@ -298,7 +298,7 @@
   .pearl-card::before,.pearl-card::after{animation:none}
   .pearl-step{animation:none}
 }
-.pearl-fig figcaption{padding:8px 10px 2px;font-size:11px;line-height:1.45;
+.pearl-fig .pearl-figcap{padding:8px 10px 2px;font-size:11px;line-height:1.45;
   color:var(--muted);text-align:left}
 /* A lesson has a named concept, a focal claim, and quieter supporting blocks.
    The source's own wording supplies the visual memory; no decorative anatomy
@@ -330,7 +330,7 @@
 .pearl-fig-label{align-self:flex-start;margin-bottom:14px;font-size:var(--t-tiny);
   text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
 .pearl-fig img{width:100%;height:auto;max-height:320px;object-fit:contain;border-radius:4px}
-.pearl-fig figcaption{padding:12px 0 0;font-size:var(--t-meta);line-height:1.55;color:var(--text)}
+.pearl-fig .pearl-figcap{padding:12px 0 0;font-size:var(--t-meta);line-height:1.55;color:var(--text)}
 .pearl-card [hidden]{display:none!important}
 .pearl-card button:focus-visible,.pearl-fig:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.pearl-morecue .icon{transition:none}}
@@ -617,7 +617,7 @@ html[data-palette="contrast"] .ref-card{background:var(--card);border-color:var(
 .pearl-prompt{display:grid;place-items:center;min-height:150px;margin:0;padding:12px;
   border:0;background:transparent;color:var(--teal-ink);font-family:var(--font-display);font-size:var(--t-hero)}
 .pearl-fig{padding:20px 16px;justify-content:center}
-.pearl-fig figcaption{font-size:11px;color:var(--muted)}
+.pearl-fig .pearl-figcap{font-size:11px;color:var(--muted)}
 .pearl-card::before{opacity:.08;animation:none}
 .pearl-card::after{opacity:.24;animation:none}
 .pearl-current{opacity:.28}
@@ -719,7 +719,7 @@ html[data-palette="contrast"] .ref-card{background:var(--card);border-color:var(
   letter-spacing:.02em;text-transform:none;color:var(--muted)}
 .pearl-card .pearl-fig img{max-height:340px;padding:8px;border-radius:12px;background:var(--white);
   box-shadow:0 0 0 1px var(--border2),0 10px 24px -14px rgba(3,12,24,.45)}
-.pearl-card .pearl-fig figcaption{align-self:stretch;padding:12px 2px 0;font-size:13px;line-height:1.5;color:var(--text);text-align:left}
+.pearl-card .pearl-fig .pearl-figcap{align-self:stretch;padding:12px 2px 0;font-size:13px;line-height:1.5;color:var(--text);text-align:left}
 .hero-live{min-height:320px;}
 .hero-h1{font-size:clamp(44px,4.5vw,64px);margin-bottom:10px}
 .hero-description{font-size:13px;color:rgba(255,255,255,.7);margin-bottom:16px}

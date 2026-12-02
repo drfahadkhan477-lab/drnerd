@@ -510,7 +510,7 @@ let section = '';
     const steps = [...document.querySelectorAll('#pearlCard .pearl-step')];
     const role = li => li.querySelector('.pearl-role');
     const edge = li => getComputedStyle(li).borderLeftColor;
-    const cap = document.querySelector('#pearlFig figcaption');
+    const cap = document.querySelector('#pearlFig .pearl-figcap');
     return {
       want: want.map(s => s.label), shown: steps.map(li => role(li) ? role(li).textContent.trim() : ''),
       kinds: steps.map(li => li.dataset.kind || ''),

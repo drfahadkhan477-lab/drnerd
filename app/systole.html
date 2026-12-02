@@ -4343,7 +4343,7 @@ function buildNav(){
   const p=S.sessionTotal>0?Math.round(S.sessionCorrect/S.sessionTotal*100):null;
   const col=S.screen==='home'?(p===null?'var(--teal-ink)':p>=70?'var(--green-ink)':p>=50?'var(--amber-ink)':'var(--red-ink)'):(p===null?'var(--nav-session-idle)':p>=70?'var(--nav-session-good)':p>=50?'var(--nav-session-mid)':'var(--nav-session-low)');
   return `<nav class="nav">
-    <div class="nav-brand" data-action="goHome" role="button" tabindex="0" aria-label="Home">
+    <div class="nav-brand" data-action="goHome" role="button" tabindex="0" aria-label="Systole Cardiology, in motion: home">
       <div class="nav-logo">${icon("heart-pulse")}</div>
       <div>
         <div class="nav-title">Systole</div>
@@ -4359,7 +4359,7 @@ function buildNav(){
         <span style="opacity:.6">·</span>
         <span style="color:${col}">${p}%</span>
       </div>`:''}
-      <button class="icon-btn${S.screen==='home'?' atlas-search':''}" data-action="openSearch" title="Search questions by topic" aria-label="Search by topic">${icon('nav-search')}${S.screen==='home'?'<span>Search questions, topics, or figures…</span>':''}</button>
+      <button class="icon-btn${S.screen==='home'?' atlas-search':''}" data-action="openSearch" title="Search questions by topic" aria-label="Search questions, topics, or figures">${icon('nav-search')}${S.screen==='home'?'<span>Search questions, topics, or figures…</span>':''}</button>
       ${S.screen==='quiz'?`<button class="icon-btn" data-action="toggleFocusMode" title="Focus mode"
         aria-label="Focus mode — hide the top bar while answering"
         aria-pressed="${S.focusMode?'true':'false'}">${icon('nav-focus')}</button>`:''}
@@ -4584,10 +4584,10 @@ function pearlFigure(p){
   const src=(typeof refImgSrc==='function')?refImgSrc(p.figKey):'';
   if(!src) return '';
   const cap=(p.figCap||'').trim();
-  return `<figure class="pearl-fig" id="pearlFig" data-action="openPearlFigure" role="button" tabindex="0"
+  return `<div class="pearl-fig" id="pearlFig" data-action="openPearlFigure" role="button" tabindex="0"
     title="Enlarge figure"><span class="pearl-fig-label" aria-hidden="true">${icon('image','icon-sm')} Figure <i>${icon('expand','icon-sm')} Tap to enlarge</i></span>
     <img src="${e(src)}" alt="${e(cap||'Figure from this note')}"${refImgAttrs(p.figKey,src)} loading="lazy">
-    ${cap?`<figcaption aria-hidden="true">${e(cap)}</figcaption>`:''}</figure>`;
+    ${cap?`<div class="pearl-figcap" aria-hidden="true">${e(cap)}</div>`:''}</div>`;
 }
 /* A pearl whose note has no figure still has a picture beside it: its chapter's emblem, glowing in the theme's accent,
    with rings turning round it. It is decoration (aria-hidden), not a figure: #pearlFig stays the note's own, so a pearl
