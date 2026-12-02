@@ -162,28 +162,6 @@ function geminiThinking(tierName,model){
   }
   return null;
 }
-/* Put the turn's context (the question, standing signals and fenced notes,
-   which change every turn) on the fellow's latest message, ahead of its own
-   words, rather than in the system instruction. The system instruction, the
-   tools and the history before that message then stay the same from turn to
-   turn, which is the prefix Gemini's implicit cache can match; and within a
-   turn's tool steps the message chosen does not move, since a tool result is
-   not one the fellow wrote. With no such message the context becomes a user
-   message of its own at the front, so it is never dropped. The caller's list
-   and its messages are not changed. */
-function geminiWithContext(contents,context){
-  if(!context) return contents;
-  const list=Array.isArray(contents)?contents:[];
-  for(let i=list.length-1;i>=0;i--){
-    const m=list[i];
-    if(m&&m.role==='user'&&Array.isArray(m.parts)&&!m.parts.some(p=>p&&p.functionResponse)){
-      const out=list.slice();
-      out[i]={role:'user',parts:[{text:context}].concat(m.parts)};
-      return out;
-    }
-  }
-  return [{role:'user',parts:[{text:context}]}].concat(list);
-}
 /* The body of a streamed turn, as the text that is sent. tools is the page's
    list, or nothing for a turn that may not use any: then the request carries no
    tools key at all, rather than an empty list. The keys are written in this
@@ -375,7 +353,7 @@ function geminiTiers(models,tutor){
 
 root.ApexWire = { tier, SEND: APEX_SEND, KEEP: APEX_KEEP, wire: apexWire, trim: apexTrim, key: cleanKey,
   gemini: { url: gemUrl, headers: gemHeaders, models: geminiModels, tiers: geminiTiers, pick: geminiPick, tools: toGeminiTools, parts: geminiParts, contents: toGeminiContents,
-            request: geminiRequest, thinking: geminiThinking, withContext: geminiWithContext, plain: geminiPlain, text: geminiText, reader: geminiReader, finish: geminiFinish, calls: geminiCalls,
+            request: geminiRequest, thinking: geminiThinking, plain: geminiPlain, text: geminiText, reader: geminiReader, finish: geminiFinish, calls: geminiCalls,
             exchange: pushToolExchange } };
 
 })(typeof window !== 'undefined' ? window : this);

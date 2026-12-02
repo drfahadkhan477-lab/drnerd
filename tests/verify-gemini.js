@@ -622,16 +622,11 @@ const sseFollowup = 'data: {"candidates":[{"content":{"role":"model","parts":[{"
     return {button:p.button,first:p.requests[0],count:p.requests.length,actions:p.actions,notice:CHATS._general.some(m=>m.err&&/cannot run study tools/.test(m.content))};
   });
   ok('Explain draft is explicit and omits tool declarations',explanation.button&&!!explanation.first&&!explanation.first.tools);
-  /* What the model reads, in the order it reads it: the system instruction,
-     then the messages. A turn's notes travel on the fellow's latest message
-     (src/core/apexwire.js, geminiWithContext), not in the system instruction. */
-  const told=r=>[...(r?.systemInstruction?.parts||[]),...(r?.contents||[]).flatMap(c=>c.parts||[])].map(part=>part.text||'').join('');
-  const explainPrompt=told(explanation.first);
+  const explainPrompt=(explanation.first?.systemInstruction?.parts || []).map(part=>part.text).join('');
   const instructionAt=explainPrompt.indexOf('If the supplied evidence is insufficient, say so.');
   const evidenceAt=explainPrompt.indexOf('Omega protocol uses an amber marker.');
-  const noteRun=((explanation.first?.contents||[]).flatMap(c=>c.parts||[]).find(part=>/Omega protocol uses an amber marker\./.test(part.text||''))||{}).text||'';
-  ok('explanation puts its grounding instruction before the final retrieved note, whose fence closes its context',
-     instructionAt>=0&&evidenceAt>instructionAt&&/<<<\/NOTE-[A-Z0-9]{12}>>>\s*$/.test(noteRun));
+  ok('explanation puts its grounding instruction before the final retrieved note',
+     instructionAt>=0&&evidenceAt>instructionAt&&/<<<\/NOTE-[A-Z0-9]{12}>>>\s*$/.test(explainPrompt));
   ok('unexpected tool calls cannot act or cause follow-up requests in explanation mode',explanation.count===2&&explanation.actions===0&&explanation.notice);
 
   head('session explanation reuse is exact and complete');

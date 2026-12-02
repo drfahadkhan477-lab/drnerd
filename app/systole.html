@@ -2703,10 +2703,9 @@ async function oneTurnGemini(q,wire,extra,explainOnly=false){
   const requestKey=connection.key, messages=await apexMessages(wire,q);
   const tierName=ApexWire.tier(messages,APEX_ASK.why);
   const model=geminiToolModels.get(wire)||(!requestKey&&connection.tiers?.[tierName])||connection.model;
-  const parts=apexInstruction(q,extra,explainOnly,(prefix,context)=>({prefix,context}));
-  const contents=ApexWire.gemini.withContext(ApexWire.gemini.contents(messages),parts.context.trimStart());
+  const contents=ApexWire.gemini.contents(messages);
   const thinking=ApexWire.gemini.thinking(tierName,model);
-  const requestBody=ApexWire.gemini.request(parts.prefix,
+  const requestBody=ApexWire.gemini.request(apexInstruction(q,extra,explainOnly),
       explainOnly?null:TOOLS, contents, 4096, thinking);
   const cacheKey=explainOnly?await explanationKey(requestBody,model,requestKey):null;
   if(aiAbort.signal.aborted) throw new DOMException('Stopped','AbortError');

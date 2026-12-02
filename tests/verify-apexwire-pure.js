@@ -376,9 +376,9 @@ head('the page\'s functions are the calls into this');
   ok('apexWire() and apexTrim() are the module\'s', n('function apexWire(hist){ return ApexWire.wire(hist); }') === 1 && n('function apexTrim(hist){ return ApexWire.trim(hist); }') === 1 && n('function apexWire(') === 1 && n('function apexTrim(') === 1);
   ok('pushToolExchange() is the module\'s', n('function pushToolExchange(wire,turn,results){ ApexWire.gemini.exchange(wire,turn,results); }') === 1 && n('function pushToolExchange(') === 1);
   ok('a turn\'s contents, its body, its stream and its calls are the module\'s',
-     n('const contents=ApexWire.gemini.withContext(ApexWire.gemini.contents(messages),parts.context.trimStart());') === 1 && n('const requestBody=ApexWire.gemini.request(') === 1 && n('explainOnly?null:TOOLS, contents, 4096, thinking);') === 1
+     n('const contents=ApexWire.gemini.contents(messages);') === 1 && n('const requestBody=ApexWire.gemini.request(') === 1 && n('explainOnly?null:TOOLS, contents, 4096, thinking);') === 1
      && n('const stream=await readApexStream(r,ApexWire.gemini.reader);') === 1 && n('stream.push(dec.decode(value,{stream:true}));') === 1 && n('const turn=ApexWire.gemini.finish(stream), text=turn.text;') === 1,
-     [n('const contents=ApexWire.gemini.withContext(ApexWire.gemini.contents(messages),parts.context.trimStart());'), n('const requestBody=ApexWire.gemini.request('), n('explainOnly?null:TOOLS, contents, 4096, thinking);'), n('const stream=await readApexStream(r,ApexWire.gemini.reader);'), n('stream.push(dec.decode(value,{stream:true}));'), n('const turn=ApexWire.gemini.finish(stream), text=turn.text;')].join(' '));
+     [n('const contents=ApexWire.gemini.contents(messages);'), n('const requestBody=ApexWire.gemini.request('), n('explainOnly?null:TOOLS, contents, 4096, thinking);'), n('const stream=await readApexStream(r,ApexWire.gemini.reader);'), n('stream.push(dec.decode(value,{stream:true}));'), n('const turn=ApexWire.gemini.finish(stream), text=turn.text;')].join(' '));
   ok('the panel is told of words and of a call by the page\'s own three functions', n("speaking(){ apexSetState('speaking'); },") === 1 && n('words(){ apexPulse(); painter.schedule(); },') === 1 && n("tool(){ apexSetState('tool'); }});") === 1);
   ok('the one-message requests are built and read by the module', n("body:ApexWire.gemini.plain('hi',16)});") === 1 && n('body:ApexWire.gemini.plain(prompt,maxTokens)});') === 1 && n('return ApexWire.gemini.text(j);') === 1);
   ok('the page reads a last line that came without a newline once the stream ends', n('stream.push(dec.decode());\n    if(stream.flush) stream.flush();') === 1, String(n('if(stream.flush) stream.flush();')));
@@ -420,7 +420,7 @@ head('phase 1 regressions: thought filtering, EOF flush, and provider call ids')
     J({ calls: fin.calls, res: w[1] }));
 }
 
-head('phase 2 regressions: version sorting, gemma exclusion, thinkingConfig, and static system prefix');
+head('phase 2 regressions: version sorting, gemma exclusion, and thinkingConfig');
 {
   const disc = G.models({ models: [
     { name: 'models/gemma-3-27b-it', displayName: 'Gemma 3', supportedGenerationMethods: ['generateContent'] },
@@ -449,20 +449,6 @@ head('phase 2 regressions: version sorting, gemma exclusion, thinkingConfig, and
     J(body.generationConfig) === J({ maxOutputTokens: 4096, thinkingConfig: { thinkingBudget: 0 } })
     && J(JSON.parse(G.request('sys', null, [], 4096, null)).generationConfig) === J({ maxOutputTokens: 4096 }),
     J(body.generationConfig));
-  const hist = [{ role: 'user', parts: [{ text: 'Explain AS.' }] }, { role: 'model', parts: [{ text: 'AS is...' }] },
-                { role: 'user', parts: [{ text: 'And the murmur?' }] }, { role: 'model', parts: [{ functionCall: { name: 'f', args: {} } }] },
-                { role: 'user', parts: [{ functionResponse: { name: 'f', response: {} } }] }];
-  const before = J(hist);
-  const withCtx = G.withContext(hist, 'CURRENT QUESTION');
-  ok('withContext() puts the context ahead of the fellow\'s latest words, not on a tool result, and leaves the history before it alone',
-    J(withCtx[2].parts) === J([{ text: 'CURRENT QUESTION' }, { text: 'And the murmur?' }])
-    && J(withCtx.slice(0, 2)) === J(hist.slice(0, 2)) && J(withCtx.slice(3)) === J(hist.slice(3)) && withCtx.length === hist.length,
-    J(withCtx));
-  ok('and does not change the list or the messages it was given', J(hist) === before, J(hist));
-  const noUser = G.withContext([{ role: 'model', parts: [{ text: 'hi' }] }], 'CTX');
-  ok('with no message of the fellow\'s, the context is a user message of its own at the front, never dropped',
-    J(noUser) === J([{ role: 'user', parts: [{ text: 'CTX' }] }, { role: 'model', parts: [{ text: 'hi' }] }])
-    && J(G.withContext([], 'CTX')) === J([{ role: 'user', parts: [{ text: 'CTX' }] }]), J(noUser));
 }
 
 head('phase 3 regressions: usageMetadata telemetry');

@@ -104,11 +104,7 @@ const RESTORE = `(text) => new Promise((resolve, reject) => {
   const [A, B, C, D] = ids;
   /* A question with a figure, for the chips: the first turn of its thread carries the figure. */
   const F = await page.evaluate(ids => (POOL.find(q => q.img && !q.bad && ids.indexOf(q.id) < 0) || {}).id || null, ids);
-  /* What Apex is told: the system instruction and the context on the fellow's
-     latest message, which is where a Gemini turn carries it
-     (src/core/apexwire.js, geminiWithContext). */
-  const system = r => [...((r && r.systemInstruction && r.systemInstruction.parts) || []),
-    ...((r && r.contents) || []).flatMap(c => c.parts || [])].map(p => (p && p.text) || '').join('\n');
+  const system = r => ((r && r.systemInstruction && r.systemInstruction.parts && r.systemInstruction.parts[0] && r.systemInstruction.parts[0].text) || '');
   const turns = r => ((r && r.contents) || []).map(c => ({ role: c.role, parts: c.parts || [] }));
   const lastUser = r => { const t = turns(r).filter(x => x.role === 'user'); const l = t[t.length - 1]; return l ? l.parts.map(p => p.text || '').join('') : ''; };
   /* What the fellow's turn asks: its last text part. The first turn of a thread on a question with a figure carries the figure
