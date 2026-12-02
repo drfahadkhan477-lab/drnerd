@@ -358,6 +358,43 @@ head('Claude Messages completion and task tiers');
     limit.outcome==='output_limit' && limit.text==='Partial' && !limit.calls.length);
   ok('a truncated stream, malformed tool arguments and unrecognized stops never dispatch',
     [sample('tool_use','{}',false),sample('tool_use','{'),sample('pause_turn','{}'),sample('unknown','{}')].every(t=>t.outcome==='stopped'&&!t.calls.length));
+  /* The current Claude models think by default, and Opus 5.5 cannot be told not to, so a reply opens with a thinking
+     block (its text empty unless asked for, its signature arriving as a delta). The adapter threw on it: hosted Claude
+     answered nothing on a current model. The block is kept, signature and all, only to go back unchanged inside the same
+     reply's tool exchange; it is never shown, and a finished turn is saved as its words alone, which drops every
+     thinking block at once, as Anthropic's preserved-thinking rules allow. */
+  function stream(events) {
+    const reader=C.reader({speaking(){},words(){},tool(){}});
+    const data=events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join('');
+    for(let i=0;i<data.length;i+=7) reader.push(data.slice(i,i+7));
+    return reader.finish();
+  }
+  const think=[{type:'content_block_start',index:0,content_block:{type:'thinking',thinking:'',signature:''}},
+    {type:'content_block_delta',index:0,delta:{type:'thinking_delta',thinking:'Working it out'}},
+    {type:'content_block_delta',index:0,delta:{type:'signature_delta',signature:'sig-1'}},
+    {type:'content_block_stop',index:0}];
+  const thought=safely(()=>stream([...think,
+    {type:'content_block_start',index:1,content_block:{type:'text',text:''}},
+    {type:'content_block_delta',index:1,delta:{type:'text_delta',text:'Answer'}},
+    {type:'content_block_stop',index:1},{type:'message_delta',delta:{stop_reason:'end_turn'}},{type:'message_stop'}]));
+  ok('a reply that thinks first is read: its words are the answer, its thinking never shown and kept with its signature',
+    !!thought && thought.outcome==='answer' && thought.text==='Answer' && thought.raw[0]?.type==='thinking' && thought.raw[0].signature==='sig-1' && thought.raw[0].thinking==='Working it out',
+    J(thought && {outcome:thought.outcome,text:thought.text,raw:thought.raw}));
+  const toolThought=safely(()=>stream([...think,
+    {type:'content_block_start',index:1,content_block:{type:'redacted_thinking',data:'opaque'}},{type:'content_block_stop',index:1},
+    {type:'content_block_start',index:2,content_block:{type:'tool_use',id:'t1',name:'remember',input:{}}},
+    {type:'content_block_delta',index:2,delta:{type:'input_json_delta',partial_json:'{}'}},{type:'content_block_stop',index:2},
+    {type:'message_delta',delta:{stop_reason:'tool_use'}},{type:'message_stop'}]));
+  const wire=[]; if(toolThought) safely(()=>C.exchange(wire,toolThought,[{id:'t1',content:'ok'}]));
+  ok('a tool call after thinking runs, and its thinking goes back unchanged, before the call, in the same reply',
+    !!toolThought && toolThought.outcome==='tool_calls' && toolThought.calls.length===1
+      && wire[0]?.content?.map(b=>b.type).join()==='thinking,redacted_thinking,tool_use' && wire[0].content[0].signature==='sig-1' && wire[0].content[1].data==='opaque',
+    J(wire[0]?.content));
+  /* A refusal arrives as a stop reason, before any words or after some. Its words are not an answer. */
+  const refused=safely(()=>stream([{type:'content_block_start',index:0,content_block:{type:'text',text:'Partial'}},{type:'content_block_stop',index:0},
+    {type:'message_delta',delta:{stop_reason:'refusal',stop_details:{type:'refusal',category:'cyber'}}},{type:'message_stop'}]));
+  ok('a refusal is a stop, named as one, and runs nothing', !!refused && refused.outcome==='stopped' && refused.finishReason==='refusal' && !refused.calls.length,
+    J(refused && {outcome:refused.outcome,finishReason:refused.finishReason}));
   const level=content=>W.tier([{role:'user',content}],'classify this miss');
   ok('figures and explicit multi-step reasoning use deep, miss classification uses small, and ordinary tutoring uses middle',
     level([{type:'image'}])==='deep' && level('Explain step by step')==='deep' && level('classify this miss')==='small' && level('Explain preload')==='tutor');

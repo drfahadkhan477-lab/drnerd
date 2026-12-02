@@ -84,14 +84,18 @@ async function run(st, d, q, hist, extra, explainOnly=false){
       if(!['answer','tool_calls','output_limit','stopped'].includes(outcome))
         throw new Error('The model returned an unreadable reply. Try again.');
       if(explainOnly&&tools) throw new Error('Explain-only mode cannot run study tools. Use Send if you want Apex to take an action.');
-      const hasText=!!turn.text.trim();
+      /* A refusal can come after some words; Anthropic's guidance is to discard them, so they are not kept as an answer. */
+      const refused=turn.finishReason==='refusal';
+      const hasText=!refused&&!!turn.text.trim();
       if(hasText||tools){
         if(hasText) hist.push({role:'assistant',content:turn.text,...(turn.reused?{reused:true}:{}),...(limited?{incomplete:true}:{})});
         d.save();
       }
       if(outcome==='stopped'||(limited&&!hasText)){
         const reason=turn.finishReason||'';
-        const stoppedMsg=reason==='SAFETY'
+        const stoppedMsg=reason==='refusal'
+          ?'Claude declined to answer this. Ask it again as a study question about the topic, or check your reference notes directly.'
+          :reason==='SAFETY'
           ?'Gemini’s safety filter stopped this clinical reply. Rephrase the prompt in neutral educational terms or check your reference notes directly.'
           :reason==='RECITATION'
           ?'Gemini stopped this reply to avoid verbatim recitation of copyrighted text. Ask Apex to summarize the mechanism in its own words.'
