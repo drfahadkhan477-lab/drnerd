@@ -5,6 +5,7 @@
 .q-card::before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;z-index:0;pointer-events:none;opacity:.5;
   background:radial-gradient(120% 90% at 0% 0%,var(--teal4),transparent 60%)}
 html[data-theme="dark"] .q-card::before{opacity:.22}
+@media(prefers-color-scheme:dark){html:not([data-theme]) .q-card::before{opacity:.22}}
 .q-card>*{position:relative;z-index:1}
 .q-card>.ink-canvas,.q-card>.ink-live,.q-card>.note-layer{position:absolute;z-index:6}
 .q-tag{padding:3px 0}
@@ -19,6 +20,7 @@ html[data-theme="dark"] .q-card::before{opacity:.22}
 /* The older spelling of the color-mix() above: see the note in app/css/cardiac.css. */
 @supports not (color:color-mix(in srgb,red,blue)){.opt-letter{background:var(--card);border:1.5px solid var(--border)}}
 html[data-theme="dark"] .opt-letter{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+@media(prefers-color-scheme:dark){html:not([data-theme]) .opt-letter{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}}
 
 /* option cards: layered depth, accent bar on hover/focus, smoother press */
 .opt{position:relative;border-radius:16px;overflow:hidden;
@@ -41,6 +43,7 @@ html[data-theme="dark"] .opt-letter{box-shadow:inset 0 1px 0 rgba(255,255,255,.0
 .reveal-icon{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;
   justify-content:center;font-size:19px;flex-shrink:0;background:rgba(255,255,255,.55)}
 html[data-theme="dark"] .reveal-icon{background:rgba(255,255,255,.08)}
+@media(prefers-color-scheme:dark){html:not([data-theme]) .reveal-icon{background:rgba(255,255,255,.08)}}
 .reveal-header.ok .reveal-icon{animation:popIn .4s var(--spring) both}
 .reveal-header.bad .reveal-icon{animation:nudge .4s var(--glide) both}
 

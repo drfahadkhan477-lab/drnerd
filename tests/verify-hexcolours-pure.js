@@ -130,7 +130,7 @@ const KNOWN = {
     '#f59e0b', '#f87171', '#f9a8d4', '#fdba74', '#fde047',
   ],
   'src/core/physio.js': ['#22b07d', '#2aa9e0', '#4bc3d6', '#a98bf0', '#c79be8', '#f0555f', '#f09a4a'],
-  'src/core/themes.js': ['#060606', '#0a1628', '#0a1628', '#0f1e3d'],
+  'src/core/themes.js': ['#060606', '#07110d', '#0a1628', '#0a1628', '#0e0b1a', '#0f1e3d'],
   'src/lab/ui.js': ['#888'],
   'src/ui/apex.js': ['#fff'],
   'src/ui/ecg12.js': [

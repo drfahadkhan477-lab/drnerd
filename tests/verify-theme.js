@@ -79,9 +79,10 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       return hasGradient;
     }),
   }));
-  /* Four since D6 (src/core/themes.js): Auto, Daylight, Midnight and Contrast. */
-  ok('there are four themes', presets.n === 4, String(presets.n));
-  ok('two are light, two are dark', presets.light.length === 2 && presets.dark.length === 2,
+  /* Four since D6 (src/core/themes.js): Auto, Daylight, Midnight and Contrast; and Nocturne and Monitor again since
+     December 2026, both dark. */
+  ok('there are six themes', presets.n === 6, String(presets.n));
+  ok('two are light, four are dark', presets.light.length === 2 && presets.dark.length === 4,
      `light ${presets.light.join(',')} | dark ${presets.dark.join(',')}`);
   ok('every theme carries a two-colour swatch', presets.everyHasSwatch);
 
@@ -114,8 +115,11 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     for (const t of THEMES) { setTheme(t.id); out[t.id] = read(); }
     return out;
   });
-  const bgs = new Set(['daylight', 'midnight', 'contrast'].map(k => tokens[k].bg));
-  ok('the three explicit themes have three distinct backgrounds', bgs.size === 3, `${bgs.size} distinct`);
+  const bgs = new Set(['daylight', 'midnight', 'contrast', 'nocturne', 'monitor'].map(k => tokens[k].bg));
+  ok('the five explicit themes have five distinct backgrounds', bgs.size === 5, `${bgs.size} distinct`);
+  ok('Nocturne and Monitor each have an accent of their own, unlike each other and the default blue',
+     new Set(['nocturne', 'monitor', 'midnight'].map(k => tokens[k].teal)).size === 3 && !!tokens.nocturne.teal && !!tokens.monitor.teal,
+     `Nocturne ${tokens.nocturne.teal}, Monitor ${tokens.monitor.teal}, Midnight ${tokens.midnight.teal}`);
   /* Daylight and Midnight share the default accent (#0284C7; verify-tokens holds it per theme). Contrast has its own. */
   ok('Contrast has an accent of its own, not the default blue', !!tokens.contrast.teal && tokens.contrast.teal !== tokens.daylight.teal && tokens.daylight.teal === tokens.midnight.teal,
      `Contrast ${tokens.contrast.teal}, Daylight ${tokens.daylight.teal}, Midnight ${tokens.midnight.teal}`);
@@ -156,7 +160,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     return { openNow, opts, checked };
   });
   ok('the menu opens', menu.openNow);
-  ok('it lists all four themes', menu.opts === 4, String(menu.opts));
+  ok('it lists all six themes', menu.opts === 6, String(menu.opts));
   ok('the active theme is marked', /midnight/i.test(menu.checked || ''), menu.checked);
 
   const picked = await page.evaluate(async () => {
@@ -219,10 +223,10 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const a = { theme: document.documentElement.getAttribute('data-theme'), def: themeDef().id };
     S.theme = 'light'; applyTheme();
     const b = { theme: document.documentElement.getAttribute('data-theme'), def: themeDef().id };
-    /* And a theme retired with D6: the kept one of its own lightness, with no palette left behind, and marked as the
+    /* And a theme still retired from D6: the kept one of its own lightness, with no palette left behind, and marked as the
        chosen one in Settings. */
     const was = {};
-    for (const id of ['slate', 'parchment', 'nocturne', 'cathlab', 'monitor']) {
+    for (const id of ['slate', 'parchment', 'cathlab']) {
       S.theme = id; applyTheme();
       was[id] = { theme: document.documentElement.getAttribute('data-theme'), palette: document.documentElement.getAttribute('data-palette'), def: themeDef().id };
     }
@@ -233,7 +237,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   });
   ok('a saved "dark" resolves to a dark theme', legacy.a.theme === 'dark' && legacy.a.def === 'midnight', JSON.stringify(legacy.a));
   ok('a saved "light" resolves to a light theme', legacy.b.theme === 'light' && legacy.b.def === 'daylight', JSON.stringify(legacy.b));
-  const RETIRED = { slate: ['light', 'daylight'], parchment: ['light', 'daylight'], nocturne: ['dark', 'midnight'], cathlab: ['dark', 'midnight'], monitor: ['dark', 'midnight'] };
+  const RETIRED = { slate: ['light', 'daylight'], parchment: ['light', 'daylight'], cathlab: ['dark', 'midnight'] };
   ok('a theme retired with D6 resolves to the kept one of its lightness, with no palette left behind',
      Object.entries(RETIRED).every(([id, [mode, def]]) => legacy.was[id] && legacy.was[id].theme === mode && legacy.was[id].def === def && legacy.was[id].palette === null),
      Object.entries(legacy.was).map(([id, w]) => `${id}: ${w.theme}/${w.palette}/${w.def}`).join(', '));
@@ -258,9 +262,9 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   };
   /* A retired theme, saved before D6: the script before paint draws its successor, so the first paint is not a palette
      the stylesheet no longer has (a dark page with no palette, which is Midnight). */
-  const retired = await coldLoad('nocturne');
+  const retired = await coldLoad('cathlab');
   ok('a cold load of a theme retired with D6 paints the kept theme of its lightness, before the app is there',
-     retired.theme === 'dark' && retired.palette === null && retired.savedFromStorage === 'nocturne', JSON.stringify(retired));
+     retired.theme === 'dark' && retired.palette === null && retired.savedFromStorage === 'cathlab', JSON.stringify(retired));
   await booted(page);
   const early = await coldLoad('contrast');
   ok('a cold load restores the saved palette from localStorage, attributes and all',

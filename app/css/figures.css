@@ -84,7 +84,7 @@
 /* sticky notes */
 .sticky{animation:popIn .34s var(--spring) both;
   transition:box-shadow .22s var(--glide),transform .22s var(--glide)}
-.sticky:focus-within{box-shadow:0 8px 26px rgba(15,30,61,.22);transform:translateY(-2px)}
+.sticky:focus-within{outline:2.5px solid var(--teal);outline-offset:2px;box-shadow:0 8px 26px rgba(15,30,61,.22);transform:translateY(-2px)}
 
 /* AI panel */
 #ai{box-shadow:-12px 0 40px rgba(15,30,61,.06)}
@@ -201,7 +201,7 @@ body.peek-locked{overflow:hidden}
 .sb-row input{flex:1;border:none;background:transparent;font:inherit;font-size:16px;
   color:var(--text);outline:none;padding:8px 0;min-width:0}
 /* The field drops its outline, so the bar shows where focus is, as the other text fields do (verify-cssstates-pure). */
-.search-bar:focus-within{border-color:var(--teal);box-shadow:var(--shadow-glow)}
+.search-bar:focus-within{border-color:var(--teal);outline:2.5px solid var(--teal);outline-offset:2px;box-shadow:var(--shadow-glow)}
 .sb-row input::placeholder{color:var(--muted)}
 .sb-x{border:none;background:var(--card);color:var(--muted);border-radius:50%;
   width:26px;height:26px;cursor:pointer;font-size:13px;flex:0 0 auto}

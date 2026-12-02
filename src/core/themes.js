@@ -24,23 +24,25 @@
 (function (root) {
 'use strict';
 
-/* FOUR, AND EACH KEPT CORRECT (docs/ROADMAP.md, D6, decided November 2026): Auto, one light, one dark and the
-   high-contrast one, the floor the roadmap set. Every palette multiplied the contrast and floor checks; the app keeps
-   no record of which themes are used, so the floor is what is kept. */
+/* EACH KEPT CORRECT (docs/ROADMAP.md, D6): Auto, one light, one dark and the high-contrast one, the floor the
+   roadmap set in November 2026, and Nocturne and Monitor, which the owner brought back in December 2026. Every palette
+   multiplies the contrast and floor checks, so each one the list holds is read by them. */
 const LIST=[
   {id:'auto',     name:'Auto',      group:'light', mode:'auto',  palette:null,        bar:'#0A1628'},
   {id:'daylight', name:'Daylight',  group:'light', mode:'light', palette:null,        bar:'#0F1E3D'},
   {id:'midnight', name:'Midnight',  group:'dark',  mode:'dark',  palette:null,        bar:'#0A1628'},
+  {id:'nocturne', name:'Nocturne',  group:'dark',  mode:'dark',  palette:'nocturne',  bar:'#0E0B1A'},
+  {id:'monitor',  name:'Monitor',   group:'dark',  mode:'dark',  palette:'monitor',   bar:'#07110D'},
   {id:'contrast', name:'Contrast',  group:'dark',  mode:'dark',  palette:'contrast',  bar:'#060606'},
 ];
 const byId=Object.fromEntries(LIST.map(t=>[t.id,t]));
 /* Only the table's own themes: a saved "constructor" or "__proto__" (a restored backup's theme is any string) found
    what every object inherits, and the page drew no theme at all. */
 const own=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(byId,k)?byId[k]:null;
-/* What a choice saved under an old name now is. The bare 'dark' and 'light' came first; the five retired with D6 are
-   each the kept theme of their own lightness, so nobody's page changes from light to dark, or back, on upgrade. */
+/* What a choice saved under an old name now is. The bare 'dark' and 'light' came first; the three still retired from D6
+   are each the kept theme of their own lightness, so nobody's page changes from light to dark, or back, on upgrade. */
 const OLD={dark:'midnight',light:'daylight',
-  slate:'daylight',parchment:'daylight',nocturne:'midnight',cathlab:'midnight',monitor:'midnight'};
+  slate:'daylight',parchment:'daylight',cathlab:'midnight'};
 function def(saved){ return own(saved)||own(Object.prototype.hasOwnProperty.call(OLD,saved)?OLD[saved]:null)||byId.auto; }
 function isDark(t, systemDark){
   if(t.mode==='dark')return true;

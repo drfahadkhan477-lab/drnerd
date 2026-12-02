@@ -100,10 +100,10 @@ jobs:
         name: the cardiac cycle is computed, not drawn, and keeps its own clock (58 checks)
         run: node tests/verify-physio.js build/synthetic/systole.html
       - if: ${{ !cancelled() && contains(steps.shard.outputs.suites, ',verify-theme,') }}
-        name: four palettes, two axes, unthemed semantics, and the five retired with D6 still resolve (42 checks)
+        name: six palettes, two axes, unthemed semantics, and the three still retired from D6 still resolve (42 checks)
         run: node tests/verify-theme.js build/synthetic/systole.html
       - if: ${{ !cancelled() && contains(steps.shard.outputs.suites, ',verify-ink,') }}
-        name: green, red, amber and accent text a reader can read in every theme, the colours that fill left as they are (82 checks)
+        name: green, red, amber, accent and dim text a reader can read in every theme, the colours that fill left as they are (82 checks)
         run: node tests/verify-ink.js build/synthetic/systole.html
       - if: ${{ !cancelled() && contains(steps.shard.outputs.suites, ',verify-contrast,') }}
         name: every text on every screen, on a tablet and on a phone, read against the pixels under it in every theme, clears its contrast (78 checks)
