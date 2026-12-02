@@ -48,8 +48,8 @@ let section = '';
 const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
 /* [theme, the device's own scheme, how a check names it]: verify-ink's states. */
-/* Every theme the app offers (src/core/themes.js; four since D6), and Auto and Daylight on both kinds of device. */
-const STATES = [['auto', 'dark', 'Auto on a dark device'], ['midnight', 'light', 'Midnight'], ['contrast', 'light', 'Contrast'],
+/* Every theme the app offers (src/core/themes.js; four since D6, six since Nocturne and Monitor came back), and Auto and Daylight on both kinds of device. */
+const STATES = [['auto', 'dark', 'Auto on a dark device'], ['midnight', 'light', 'Midnight'], ['contrast', 'light', 'Contrast'], ['nocturne', 'light', 'Nocturne'], ['monitor', 'light', 'Monitor'],
   ['auto', 'light', 'Auto on a light device'], ['daylight', 'light', 'Daylight'], ['daylight', 'dark', 'Daylight on a dark device']];
 const SCREENS = [
   ['Home', () => { goHome(); homeGo(0, false); }],

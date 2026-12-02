@@ -76,6 +76,20 @@ function untwinned(css) {
   return { dark: dark.size, missing: [...dark].filter(([p, v]) => !auto.has(p) && light.get(p) !== v).map(([p]) => p) };
 }
 
+/* The rules written for html[data-theme="dark"] and something inside it, whose selector has no Auto twin: the same
+   selector under html:not([data-theme]), or html:not([data-theme="light"]), in a @media(prefers-color-scheme:dark)
+   block. */
+function untwinnedRules(sheets) {
+  const rs = sheets.flatMap(([file, css]) => rules(css).map(r => Object.assign(r, { file })));
+  const auto = new Set();
+  for (const r of rs) if (/prefers-color-scheme:dark/.test(r.media)) r.list.forEach(s => {
+    const m = /^html:not\(\[data-theme(="light")?\]\) (.+)$/.exec(s); if (m) auto.add(m[2]); });
+  const out = [];
+  for (const r of rs) if (!r.media) r.list.forEach(s => {
+    const m = /^html\[data-theme="dark"\] (.+)$/.exec(s); if (m && !auto.has(m[1])) out.push(r.file + ' ' + m[1]); });
+  return out;
+}
+
 /* Where the markup holds an element in one its selector does not name: the selector, and the holder whose :focus-within
    shows focus for it. */
 const HOLDERS = {
@@ -120,6 +134,16 @@ head('Auto on a dark device');
   const t = untwinned(fs.readFileSync(path.join(CSS, 'tokens.css'), 'utf8'));
   ok('tokens.css sets dark tokens for the reader to read', t.dark > 0, `${t.dark}`);
   ok('every token set for html[data-theme="dark"] is set for Auto on a dark device too', t.missing.length === 0, t.missing.join(' '));
+}
+
+{
+  const t = untwinnedRules([['a.css', 'html[data-theme="dark"] .x{opacity:.2}html[data-theme="dark"] .y{opacity:.2}'
+    + 'html[data-theme="dark"] .z{opacity:.2}@media(prefers-color-scheme:dark){html:not([data-theme]) .y{opacity:.2}'
+    + 'html:not([data-theme="light"]) .z{opacity:.2}}']]);
+  ok('a dark rule with no Auto twin is found, and one with its twin is not', t.join() === 'a.css .x', JSON.stringify(t));
+  const all = fs.readdirSync(CSS).filter(f => f.endsWith('.css')).map(f => [f, fs.readFileSync(path.join(CSS, f), 'utf8')]);
+  ok('every rule for something inside html[data-theme="dark"] has its twin for Auto on a dark device', untwinnedRules(all).length === 0,
+    untwinnedRules(all).join(' | '));
 }
 
 head('keyboard focus');

@@ -9,7 +9,7 @@
  * 4.5:1 that text needs, so text in them takes --green-ink, --red-ink or --amber-ink: a step darker in a light theme, a
  * step lighter in a dark one. What is measured, rather than assumed:
  *   · no stylesheet rule writes text in a fill colour (the rules as written, comments blanked);
- *   · in each of the four themes, and in Auto and Daylight on a device of the other scheme, each ink clears 4.5:1
+ *   · in each of the six themes, and in Auto and Daylight on a device of the other scheme, each ink clears 4.5:1
  *     on the page, a card, the raised surface and its own tint; the green ink stays clear of every theme's accent;
  *   · real text the shell colours itself clears 4.5:1 against what is under it in every one of those, and is written in
  *     its ink: an option's peer figure, right and wrong, the Flag button on, and on a quiz's results the score, a
@@ -51,8 +51,8 @@ let section = '';
 const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
 /* [theme, the device's own scheme, how a check names it] */
-/* Every theme the app offers (src/core/themes.js; four since D6), and Auto and Daylight on both kinds of device. */
-const STATES = [['auto', 'dark', 'Auto on a dark device'], ['midnight', 'light', 'Midnight'], ['contrast', 'light', 'Contrast'],
+/* Every theme the app offers (src/core/themes.js; four since D6, six since Nocturne and Monitor came back), and Auto and Daylight on both kinds of device. */
+const STATES = [['auto', 'dark', 'Auto on a dark device'], ['midnight', 'light', 'Midnight'], ['contrast', 'light', 'Contrast'], ['nocturne', 'light', 'Nocturne'], ['monitor', 'light', 'Monitor'],
   ['auto', 'light', 'Auto on a light device'], ['daylight', 'light', 'Daylight'], ['daylight', 'dark', 'Daylight on a dark device']];
 const INKS = ['green', 'red', 'amber'];
 
@@ -138,6 +138,16 @@ const TOOLS = () => {
     }, INKS);
     for (const x of m) ok(`${name}: ${x.k} text clears 4.5:1 on the page, a card, the raised surface and its own tint`,
       x.min >= 4.5, `ink ${x.ink}; ` + x.r.map(([g, v]) => g + ' ' + v).join(', '));
+  }
+  /* --dim writes text too: the Wiggers diagram's axis labels and its phase names, on its canvas (src/ui/wiggers.js),
+     which no sweep of the page's text reads. It read 2.56:1 on a Daylight card and 3.50:1 on a Midnight one. */
+  head('the dim ink on each ground of each theme');
+  for (const [id, scheme, name] of STATES) {
+    await theme(id, scheme);
+    const t = await page.evaluate(() => { const T = window.__ink, c = getComputedStyle(document.documentElement).getPropertyValue('--dim').trim() ? T.token('--dim') : null;
+      const r = [['page', '--bg'], ['card', '--card'], ['raised', '--white']].map(([g, v]) => [g, c ? Math.round(T.contrast(c, T.token(v)) * 100) / 100 : 0]);
+      return { ink: c && c.slice(0, 3).map(Math.round).join(','), min: Math.min(...r.map(x => x[1])), r }; });
+    ok(`${name}: dim text clears 4.5:1 on the page, a card and the raised surface`, t.min >= 4.5, `ink ${t.ink}; ` + t.r.map(([g, v]) => g + ' ' + v).join(', '));
   }
   head('the accent ink on each ground of each theme');
   for (const [id, scheme, name] of STATES) {

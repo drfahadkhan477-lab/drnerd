@@ -11,7 +11,7 @@
  * What is measured, rather than assumed:
  *   - every theme has an id of its own, a group of light or dark, a mode its group allows (Auto is light's), a
  *     palette or none, and its browser chrome color; swatches are CSS.
- *   - a saved choice is its own theme; the old 'dark' and 'light' are Midnight and Daylight, and the five themes retired
+ *   - a saved choice is its own theme; the old 'dark' and 'light' are Midnight and Daylight, and the themes still retired
  *     with D6 each the kept theme of its own lightness; anything else is Auto;
  *   - a theme is dark by its mode, and Auto by the system, which is asked only for Auto;
  *   - only Auto follows the system; the next theme after the last is the first;
@@ -48,15 +48,19 @@ head('which theme a saved choice is');
 {
   ok('a saved id is its own theme', T.LIST.every(t => safely(() => T.def(t.id)) === t));
   ok('the old dark and light are Midnight and Daylight', safely(() => T.def('dark').id) === 'midnight' && safely(() => T.def('light').id) === 'daylight');
-  /* D6 retired five themes. A choice saved under one of their names is the kept theme of the same lightness, so an
-     upgrade never turns someone's page from dark to light or back; and no old name is a theme still in the table. */
-  const RETIRED = { slate: 'daylight', parchment: 'daylight', nocturne: 'midnight', cathlab: 'midnight', monitor: 'midnight' };
-  ok('the five retired themes are no longer offered', Object.keys(RETIRED).every(id => !T.byId[id]), Object.keys(RETIRED).filter(id => T.byId[id]).join(' ') || 'none of them');
+  /* D6 retired five themes; the owner brought Nocturne and Monitor back (December 2026). A choice saved under a name
+     still retired is the kept theme of the same lightness, so an upgrade never turns someone's page from dark to light
+     or back; and no old name is a theme still in the table. */
+  const RETIRED = { slate: 'daylight', parchment: 'daylight', cathlab: 'midnight' };
+  ok('Nocturne and Monitor are offered again, dark, each with its own palette, and a choice saved under either is that theme',
+     ['nocturne', 'monitor'].every(id => T.byId[id] && T.byId[id].mode === 'dark' && T.byId[id].palette === id && safely(() => T.def(id).id) === id),
+     ['nocturne', 'monitor'].map(id => id + ':' + safely(() => T.def(id).id)).join(' '));
+  ok('the three still retired are not offered', Object.keys(RETIRED).every(id => !T.byId[id]), Object.keys(RETIRED).filter(id => T.byId[id]).join(' ') || 'none of them');
   ok('and a choice saved under one is the kept theme of its own lightness',
      Object.entries(RETIRED).every(([old, now]) => safely(() => T.def(old).id) === now),
      Object.keys(RETIRED).map(old => old + ':' + safely(() => T.def(old).id)).join(' '));
   ok('every old name is a theme the table has, and none is still a theme of its own',
-     Object.entries(T.OLD || {}).every(([old, now]) => !T.byId[old] && !!T.byId[now]) && Object.keys(T.OLD || {}).length === 7,
+     Object.entries(T.OLD || {}).every(([old, now]) => !T.byId[old] && !!T.byId[now]) && Object.keys(T.OLD || {}).length === 5,
      Object.entries(T.OLD || {}).map(([o, n]) => o + '→' + n).join(' ') || 'no OLD');
   /* A restored backup's theme is any string (ProgressData only asks that it be one), and the table is a plain
      object: "constructor" found Object itself, "__proto__" its prototype, and the page set data-theme="undefined" and

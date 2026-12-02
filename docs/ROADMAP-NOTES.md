@@ -1111,6 +1111,17 @@ the stylesheet styles and no theme uses. The contrast and ink sweeps read the
 four themes, with Auto and Daylight on a device of each kind, where they read
 the retired palettes before.
 
+*Two brought back (December 2026; the owner asked):* Nocturne (violet on deep
+indigo) and Monitor (phosphor teal-green), rebuilt rather than restored. Each is
+a whole dark palette: an ink ladder whose text, muted and dim each clear 4.5:1
+on the page, a card and the raised surface; an accent that reads as text; a
+primary button with a dark label; and glass tinted by the accent. Monitor's fills
+take a deeper teal than its text accent, so a white label on them reads. A choice
+saved under either name is that theme again, before and after the app loads;
+Slate, Parchment and Cath Lab stay retired. The contrast and ink sweeps read
+both (`verify-contrast`, `verify-ink`), and `verify-ink` now reads `--dim` too,
+since the Wiggers diagram writes its labels in it.
+
 ## 4. AI — Apex
 
 **A1 — A provider seam, and a second provider.** The tool list is already written

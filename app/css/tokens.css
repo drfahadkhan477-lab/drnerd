@@ -64,7 +64,7 @@ html[data-focus="1"]{--navh:0px}
   /* The accent as text. As text --accent read at 3.6-4.1:1 on Daylight's grounds and 3.7-4.4:1 on Midnight's, under the
      4.5:1 text needs: text takes --teal-ink, a step darker here and a step lighter in the dark blocks below. A palette whose accent already reads sets it to its accent (themes.css). Fills keep --teal. */
   --teal-ink:#0369A1;
-  --text:#0F172A;--muted:#475569;--dim:#94A3B8;--faint:#CBD5E1;
+  --text:#0F172A;--muted:#475569;--dim:#57657A;--faint:#CBD5E1;
   --success:#059669;--success-2:#10B981;--green:var(--success);--green2:var(--success-2);--green-bg:#ECFDF5;--green-b:#A7F3D0;
   --danger:#DC2626;--danger-2:#EF4444;--red:var(--danger);--red2:var(--danger-2);--red-bg:#FFF1F1;--red-b:#FECACA;
   --warning:#B45309;--warning-2:#D97706;--amber:var(--warning);--amber2:var(--warning-2);--amber-bg:#FFFBEB;--amber-b:#FDE68A;
@@ -158,7 +158,7 @@ html[data-theme="dark"]{color-scheme:dark}
   :root{
     --bg:#0A1628;--white:#0F1E3D;--card:#111E35;
     --border:#1E3358;--border2:#1A2F50;--border3:#243B60;
-    --text:#F1F5F9;--muted:#94A3B8;--dim:#64748B;--faint:#334155;
+    --text:#F1F5F9;--muted:#94A3B8;--dim:#7E91AB;--faint:#334155;
     --green-bg:#022C22;--green-b:#065F46;
     --red-bg:#2D0A0A;--red-b:#7F1D1D;
     --amber-bg:#271B04;--amber-b:#78350F;
@@ -182,7 +182,7 @@ html[data-theme="dark"]{--gl-shine:rgba(255,255,255,.10);--gl-rim:rgba(255,255,2
 html[data-theme="dark"]{
   --bg:#0A1628;--white:#0F1E3D;--card:#111E35;
   --border:#1E3358;--border2:#1A2F50;--border3:#243B60;
-  --text:#F1F5F9;--muted:#94A3B8;--dim:#64748B;--faint:#334155;
+  --text:#F1F5F9;--muted:#94A3B8;--dim:#7E91AB;--faint:#334155;
   --green-bg:#022C22;--green-b:#065F46;--red-bg:#2D0A0A;--red-b:#7F1D1D;
   --amber-bg:#271B04;--amber-b:#78350F;--warn-bg:var(--amber-bg);--warn-b:var(--amber-b);
   --green-ink:#4ADE80;--red-ink:#F87171;--amber-ink:#FB923C;
@@ -191,7 +191,7 @@ html[data-theme="dark"]{
 html[data-theme="light"]{
   --bg:#EFF3F8;--white:#FFFFFF;--card:#FFFFFF;
   --border:#D1DCE8;--border2:#E8EEF4;--border3:#CBD5E1;
-  --text:#0F172A;--muted:#475569;--dim:#94A3B8;--faint:#CBD5E1;
+  --text:#0F172A;--muted:#475569;--dim:#57657A;--faint:#CBD5E1;
   --green-bg:#ECFDF5;--green-b:#A7F3D0;--red-bg:#FFF1F1;--red-b:#FECACA;
   --amber-bg:#FFFBEB;--amber-b:#FDE68A;--warn-bg:var(--amber-bg);--warn-b:var(--amber-b);
   --green-ink:#046C4E;--red-ink:#B91C1C;--amber-ink:#92400E;   /* Daylight overrides the system dark defaults. */
@@ -212,9 +212,9 @@ html[data-theme="light"]{
   --hero-a:#12243F;--hero-b:#173A5E;--hero-c:#0F1E3D;
 }
 
-/* Four themes are kept (docs/ROADMAP-NOTES.md, D6, November 2026): Auto, Daylight and
-   Midnight, which draw from the light and dark tokens above, and Contrast
-   below. Slate, Parchment, Nocturne, Cath Lab and Monitor were retired; a choice
+/* Six themes (docs/ROADMAP-NOTES.md, D6): Auto, Daylight and Midnight, which draw from the
+   light and dark tokens above, Contrast below, and Nocturne and Monitor after it, which the
+   owner brought back in December 2026. Slate, Parchment and Cath Lab stay retired; a choice
    saved under one of their names is Daylight or Midnight (src/core/themes.js).
 
    Contrast — near-black ground, near-white text. Not another mood; the
@@ -230,9 +230,9 @@ html[data-theme="light"]{
    luminance .514; its accent-2 #5EEAD4, .660), so #38BDF8 (.440) and #7DD3FC
    (.580) were held inside that envelope, while still clearing 9.46:1
    against this palette's own ground. A first draft used #00E5FF (.633)
-   because it looked like the brightest thing available. Monitor is retired,
-   and the envelope is no longer the evidence: verify-contrast reads every
-   text on its screens in this palette against the pixels under it.
+   because it looked like the brightest thing available. The envelope is no
+   longer the evidence: verify-contrast reads every text on its screens in
+   this palette against the pixels under it.
 
    THE BORDER LADDER IS MEASURED TOO. Against --card they measure
    2.11 / 3.26 / 4.36:1 (--border2 / --border / --border3), so --border, which
@@ -256,6 +256,52 @@ html[data-theme="dark"][data-palette="contrast"]{
   --hero-edge:rgba(56,189,248,.32);
   --aura-1:rgba(56,189,248,.22);--aura-2:rgba(125,211,252,.16);--aura-3:rgba(255,255,255,.10);
   --hero-accent:#7DD3FC;
+}
+
+/* Nocturne and Monitor, the two moods the owner asked back (December 2026), rebuilt rather than restored. Each is a
+   whole dark palette, not an accent swap: its own ink ladder (text, muted and dim, every one at least 4.5:1 on the
+   page, a card and the raised surface), an accent that reads as text, a primary button with a dark label, and glass
+   tinted by the accent, so the floating controls, the header capsule and the search bar are frosted in the theme's
+   own light rather than Midnight's navy. The semantic inks (right, wrong, warning) stay Midnight's: "correct" means
+   the same thing in every theme. verify-contrast and verify-ink read both, on every screen they read.
+
+   Nocturne: violet on a deep indigo night. */
+html[data-theme="dark"][data-palette="nocturne"]{
+  --bg:#0E0B1A;--card:#17132B;--white:#1C1735;
+  --border:#3A3163;--border2:#2A2348;--border3:#4A3F7A;
+  --text:#EDE9F7;--muted:#B3ABD1;--dim:#9A90C2;--faint:#362E52;
+  --accent:#A78BFA;--accent-2:#C4B5FD;--teal:var(--accent);--teal2:var(--accent-2);--teal-ink:#B9A3FC;
+  --teal3:#4A3D7C;--teal4:#221B40;
+  --navy:#1E1B4B;--navy2:#2E2760;--navy3:#3A2F7A;
+  --primary:#A78BFA;--primary-2:#C4B5FD;--on-primary:#120D24;
+  --shadow-glow:0 0 0 3px rgba(167,139,250,.28);
+  --glass:rgba(28,23,53,.72);
+  --gl-shine:rgba(196,181,253,.12);--gl-rim:rgba(196,181,253,.24);--gl-edge:rgba(167,139,250,.16);
+  --gl-sweep:rgba(196,181,253,.18);--gl-lift:0 8px 24px rgba(8,4,24,.55);
+  --hero-a:#1A1533;--hero-b:#2A2160;--hero-c:#130E28;
+  --hero-edge:rgba(167,139,250,.26);
+  --aura-1:rgba(167,139,250,.24);--aura-2:rgba(139,92,246,.20);--aura-3:rgba(236,72,153,.12);
+  --hero-accent:#C4B5FD;
+}
+/* Monitor: phosphor teal-green on the dark of a bedside monitor. */
+html[data-theme="dark"][data-palette="monitor"]{
+  --bg:#07110D;--card:#0E1A15;--white:#12211B;
+  --border:#2A4A3B;--border2:#1C3328;--border3:#356049;
+  --text:#E6F4EC;--muted:#9CC2AE;--dim:#86AC98;--faint:#26382F;
+  /* The phosphor teal is the text accent (--teal-ink); the accent itself, which fills, is a deeper teal. Mixed into the Apex button the
+     bright one left the session's place on it at 3.45:1 (verify-ink, December 2026). */
+  --accent:#0D9488;--accent-2:#14B8A6;--teal:var(--accent);--teal2:var(--accent-2);--teal-ink:#2DD4BF;
+  --teal3:#14503F;--teal4:#0A2A22;
+  --navy:#0E2A1E;--navy2:#124030;--navy3:#175540;
+  --primary:#2DD4BF;--primary-2:#5EEAD4;--on-primary:#04130D;
+  --shadow-glow:0 0 0 3px rgba(45,212,191,.28);
+  --glass:rgba(14,30,24,.72);
+  --gl-shine:rgba(94,234,212,.10);--gl-rim:rgba(94,234,212,.22);--gl-edge:rgba(45,212,191,.14);
+  --gl-sweep:rgba(94,234,212,.16);--gl-lift:0 8px 24px rgba(0,10,6,.55);
+  --hero-a:#0A1F16;--hero-b:#103828;--hero-c:#07160F;
+  --hero-edge:rgba(45,212,191,.26);
+  --aura-1:rgba(45,212,191,.24);--aura-2:rgba(94,234,212,.18);--aura-3:rgba(132,204,22,.12);
+  --hero-accent:#5EEAD4;
 }
 
 /* Apex chrome */
@@ -335,4 +381,6 @@ html[data-theme="dark"] .plab{
    lighter accent. Auto uses the Daylight preview. */
 .theme-opt{--swatch-bg:#EFF3F8;--swatch-accent:#0284C7}
 .theme-opt[data-theme-id="midnight"]{--swatch-bg:#0A1628;--swatch-accent:#0EA5E9}
+.theme-opt[data-theme-id="nocturne"]{--swatch-bg:#0E0B1A;--swatch-accent:#A78BFA}
+.theme-opt[data-theme-id="monitor"]{--swatch-bg:#07110D;--swatch-accent:#0D9488}
 .theme-opt[data-theme-id="contrast"]{--swatch-bg:#060606;--swatch-accent:#38BDF8}
