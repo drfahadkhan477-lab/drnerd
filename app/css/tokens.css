@@ -288,9 +288,9 @@ html[data-theme="dark"][data-palette="monitor"]{
   --bg:#07110D;--card:#0E1A15;--white:#12211B;
   --border:#2A4A3B;--border2:#1C3328;--border3:#356049;
   --text:#E6F4EC;--muted:#9CC2AE;--dim:#86AC98;--faint:#26382F;
-  /* The phosphor teal is the text accent; fills under a white label take a deeper teal. Mixed into the Apex button the
+  /* The phosphor teal is the text accent (--teal-ink); the accent itself, which fills, is a deeper teal. Mixed into the Apex button the
      bright one left the session's place on it at 3.45:1 (verify-ink, December 2026). */
-  --accent:#2DD4BF;--accent-2:#5EEAD4;--teal:#0D9488;--teal2:#14B8A6;--teal-ink:var(--accent);
+  --accent:#0D9488;--accent-2:#14B8A6;--teal:var(--accent);--teal2:var(--accent-2);--teal-ink:#2DD4BF;
   --teal3:#14503F;--teal4:#0A2A22;
   --navy:#0E2A1E;--navy2:#124030;--navy3:#175540;
   --primary:#2DD4BF;--primary-2:#5EEAD4;--on-primary:#04130D;
