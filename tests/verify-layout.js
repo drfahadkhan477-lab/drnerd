@@ -252,17 +252,22 @@ const sse = text => [
         if (mr.width < 8 || mr.height < 8) continue;
         media++;
         /* The nearest ancestor that CLIPS. A scrolling ancestor is fine — the
-           content is still reachable — so the walk stops at one. */
-        let n = m.parentElement, clip = null;
+           content is still reachable — so the walk stops at one. Each axis is
+           its own: a page that hides its sideways overflow and scrolls down
+           (.home-page) clips nothing below its fold, so what escapes it
+           downwards is counted only where it does not scroll that way. */
+        let n = m.parentElement, clip = null, clipX = false, clipY = false;
+        const hides = v => v === 'hidden' || v === 'clip';
         while (n && n !== document.documentElement) {
           const c = getComputedStyle(n);
-          if (c.overflowY === 'hidden' || c.overflowY === 'clip' || c.overflowX === 'hidden' || c.overflowX === 'clip') { clip = n; break; }
+          if (hides(c.overflowY) || hides(c.overflowX)) { clip = n; clipX = hides(c.overflowX); clipY = hides(c.overflowY); break; }
           if (c.overflowY === 'auto' || c.overflowY === 'scroll' || c.overflowX === 'auto' || c.overflowX === 'scroll') break;
           n = n.parentElement;
         }
         if (!clip) continue;
         const cr = clip.getBoundingClientRect();
-        const esc = Math.max(0, cr.top - mr.top, mr.bottom - cr.bottom, cr.left - mr.left, mr.right - cr.right);
+        const esc = Math.max(0, clipY ? cr.top - mr.top : 0, clipY ? mr.bottom - cr.bottom : 0,
+          clipX ? cr.left - mr.left : 0, clipX ? mr.right - cr.right : 0);
         if (esc > 2) clipped.push(s + ': ' + m.tagName.toLowerCase() + ' escapes .' +
           String(clip.className || clip.tagName).split(' ')[0] + ' by ' + Math.round(esc) + 'px');
       }

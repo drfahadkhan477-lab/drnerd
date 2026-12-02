@@ -14,7 +14,7 @@
  *     back has every entity whole and no tag but the mark;
  *   - a pearl's chapter is the bank's chapter whose name its note's chapter holds, or holds the first word of, in
  *     any case; the first such chapter in the bank's order; none for a pearl with no chapter, or none at all;
- *   - the page's two names are the calls into this, written into the page above them, and the page keeps no copy of
+ *   - the page's pearlMark() is the call into this, written into the page above it, and the page keeps no copy of
  *     the rule.
  */
 'use strict';
@@ -77,10 +77,11 @@ head('the page\'s two names are the calls into this');
   /* Read with its comments blanked: the shell explains itself, and quotes what is looked for. */
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const n = t => page.split(t).length - 1;
-  ok('pearlMark() and pearlChapter() are one line each, handing over the text and the page\'s chapters',
-     n('function pearlMark(escaped){ return Pearl.mark(escaped); }') === 1 && n('function pearlChapter(p){ return Pearl.chapterOf(p,CHAPTERS); }') === 1 && n('function pearlMark(') === 1 && n('function pearlChapter(') === 1);
+  /* pearlChapter() went with the pearl's emblem (December 2026: the pearl on Home is words alone); Pearl.chapterOf()
+     is still held above, as the module's. */
+  ok('pearlMark() is one line, handing over the text', n('function pearlMark(escaped){ return Pearl.mark(escaped); }') === 1 && n('function pearlMark(') === 1);
   const slot = page.indexOf('@@SLOT[src:src/core/pearl.js]@@');
-  ok('the module is written into the page above them', slot >= 0 && slot < page.indexOf('function pearlMark(') && slot < page.indexOf('function pearlChapter('), slot < 0 ? 'no slot' : 'slot at ' + slot);
+  ok('the module is written into the page above it', slot >= 0 && slot < page.indexOf('function pearlMark('), slot < 0 ? 'no slot' : 'slot at ' + slot);
   ok('and the page keeps no copy of the rule', n('PEARL_NUM') === 0 && n('mmHg|mL') === 0);
 }
 

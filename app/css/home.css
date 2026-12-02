@@ -252,33 +252,12 @@ html[data-palette="contrast"] .lab-card::after{display:none}
 
 /* ── the pearl, larger: more of the row, a picture always, and a little life ──
    In a tablet's landscape grid the pearl takes the larger share of the width. A note's figure drifts slowly under the
-   light (a Ken Burns move), so the card is never quite still; a pearl with no figure shows its chapter's emblem in the
-   chapter's colour, with rings turning round it. Both are still when the device asks for reduced motion. */
+   light (a Ken Burns move), so the card is never quite still; it is still when the device asks for reduced motion. On Home the
+   pearl is words alone now (December 2026), so neither the figure nor the chapter's emblem that stood in for one is
+   drawn there. */
 .pearl-card .pearl-fig img{animation:pearlDrift 16s ease-in-out infinite alternate;transform-origin:50% 40%}
 @keyframes pearlDrift{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.07) translate3d(-1.5%,-1%,0)}}
-.pearl-emblem{position:relative;z-index:1;flex:0 0 34%;max-width:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:14px;padding:22px 16px;border-left:1px solid var(--border2);overflow:hidden;
-  background:radial-gradient(70% 60% at 50% 42%,var(--teal4),var(--card) 70%);background-color:var(--card)}
-/* The glow's centre is the palette's soft accent tint (every theme defines --teal4), so it lifts toward each palette's own hue.
-   It named --card2, which nothing ever defined, so the gradient was void and only the flat card painted
-   (tests/verify-cssvars-pure.js). High contrast keeps the flat card: no glow behind its emblem. */
-html[data-palette="contrast"] .pearl-emblem{background:var(--card)}
-.pearl-emblem::before{content:'';position:absolute;top:18%;left:50%;width:220px;height:220px;margin-left:-110px;border-radius:50%;
-  background:radial-gradient(closest-side,var(--pe),rgba(255,255,255,0));opacity:.28;animation:peGlow 4.8s ease-in-out infinite}
-@keyframes peGlow{0%,100%{transform:scale(.92);opacity:.22}50%{transform:scale(1.06);opacity:.36}}
-.pe-ring{position:absolute;top:50%;left:50%;border-radius:50%;border:1.5px solid var(--pe);opacity:.35;pointer-events:none}
-.pe-ring.r1{width:120px;height:120px;margin:-82px 0 0 -60px;border-style:dashed;animation:peSpin 18s linear infinite}
-.pe-ring.r2{width:168px;height:168px;margin:-106px 0 0 -84px;opacity:.22;animation:peSpin 26s linear infinite reverse}
-.pe-ring.r3{width:216px;height:216px;margin:-130px 0 0 -108px;opacity:.12;border-style:dotted;animation:peSpin 40s linear infinite}
-@keyframes peSpin{to{transform:rotate(360deg)}}
-.pe-orb{position:relative;display:flex;align-items:center;justify-content:center;width:84px;height:84px;margin-top:-22px;border-radius:50%;color:#fff;
-  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),var(--pe) 45%),var(--pe);
-  box-shadow:0 14px 34px -12px var(--pe),inset 0 1px 0 rgba(255,255,255,.4)}
-.pe-orb .icon{width:38px;height:38px}
-.pe-cap{position:relative;max-width:100%;font-size:var(--t-tiny);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
-  text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:700px){.pearl-emblem{flex:1 1 100%;max-width:none;min-height:180px;border-left:0;border-top:1px solid var(--border2)}}
-@media(prefers-reduced-motion:reduce){.pearl-card .pearl-fig img,.pearl-emblem::before,.pe-ring{animation:none}}
+@media(prefers-reduced-motion:reduce){.pearl-card .pearl-fig img{animation:none}}
 /* ── the pearl, stacked: everywhere but a tablet's landscape grid ──
    Side by side, in portrait, the steps had half the card and the figure a thin column with a caption and then nothing:
    the text wrapped every few words beside a well of empty card. Stacked, the steps take the whole width, and under
@@ -298,19 +277,9 @@ html[data-palette="contrast"] .pearl-emblem{background:var(--card)}
      column in Chromium, and the band grew under the reader when it arrived. */
   .pearl-card .pearl-fig img{grid-area:img;max-width:100%;max-height:300px;margin:0 auto}
   .pearl-card .pearl-fig figcaption{grid-area:cap;padding:0;font-size:var(--t-body);line-height:1.55}
-  .pearl-emblem{flex:none;max-width:none;flex-direction:row;justify-content:flex-start;gap:20px;min-height:0;
-    padding:22px 28px;border-left:0;border-top:1px solid var(--border2)}
-  .pearl-emblem::before{top:50%;left:70px;width:180px;height:180px;margin:-90px 0 0 -90px}
-  .pearl-emblem .pe-ring{left:70px}
-  .pearl-emblem .pe-ring.r1{margin:-60px 0 0 -60px}
-  .pearl-emblem .pe-ring.r2{margin:-84px 0 0 -84px}
-  .pearl-emblem .pe-ring.r3{display:none}
-  .pearl-emblem .pe-orb{flex:none;margin:0 0 0 0;width:84px;height:84px}
-  .pearl-emblem .pe-cap{font-size:var(--t-meta);text-align:left;white-space:normal}
 }
 @media (max-width:560px){
   .pearl-card .pearl-fig{grid-template-columns:minmax(0,1fr);grid-template-areas:"label" "img" "cap";row-gap:10px;padding:16px 18px 20px}
-  .pearl-emblem{padding:18px 20px}
 }
 
 /* ── the hero, refined: an aurora behind the heart, a halo that beats with it, glass for its numbers ──
@@ -347,7 +316,7 @@ body.on-home{background:var(--bg)}
 #homePage0 .hero-h1,#homePage0 .hero-line b{color:var(--text)}
 #homePage0 .hero-mechanics{color:var(--teal-ink);background:var(--card);border-color:var(--border2);box-shadow:none}
 #homePage0 .pearl-card{box-shadow:none;border-color:var(--border2)}
-#homePage0 .pearl-card::before,#homePage0 .pearl-card::after,#homePage0 .pearl-emblem{display:none}
+#homePage0 .pearl-card::before,#homePage0 .pearl-card::after{display:none}
 #homePage0 .pearl-concept{font-size:clamp(28px,2rem + 1vw,48px);line-height:1.08;letter-spacing:-.025em}
 #homePage0 .pearl-card .pearl-fig img{animation:none}
 @media(min-width:700px){
@@ -1049,3 +1018,87 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
     flex-basis:0;min-height:40px;height:auto!important;width:calc(100% + 52px);margin:4px -26px 8px}
   #app[data-screen="home"] #homePage0 .home-door{min-height:48px;padding:8px 16px}
 }
+
+/* ── The pearl and the question of the day, side by side (the owner's choice, December 2026) ──
+   The duo takes the pearl's place in every layout. Upright on an iPad the two stand side by side; on its side, where
+   the pearl's column is tall and narrow, the question sits under the pearl; on a phone each takes its own height.
+   Inside the duo the pearl's card is a cell, not the page grid's "pearl" area it is elsewhere. */
+#app[data-screen="home"] #homePage0 .home-duo{grid-area:pearl;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-height:0;min-width:0}
+#app[data-screen="home"] #homePage0 .home-duo>.pearl-card{grid-area:auto;height:auto;min-height:0}
+@media(min-width:700px) and (orientation:portrait){
+  #app[data-screen="home"] #homePage0 .home-duo{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%}
+  #app[data-screen="home"] #homePage0 .home-duo>.pearl-card{height:100%}
+}
+/* On its side the hero gives up width: a narrower column, so the pearl and the question each have a tall column of
+   their own beside it, rather than the question taking the pearl's height from under it. */
+@media(min-width:700px) and (orientation:landscape){
+  #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+  #app[data-screen="home"] #homePage0 .home-duo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%}
+  #app[data-screen="home"] #homePage0 .home-duo>.pearl-card{height:100%}
+}
+/* The pearl, compact: text only, so the ladder has the card's whole width. */
+.pearl-card.pearl-compact{flex-direction:column}
+
+/* ── The question of the day ── */
+.dq-card{display:flex;flex-direction:column;min-width:0;min-height:0;padding:18px 20px;border-radius:24px;color:var(--text);
+  border:1px solid var(--gl-edge,var(--border2));background:var(--gl-bg,var(--card));box-shadow:var(--gl-drop,none)}
+.dq-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.dq-tag{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-tiny);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-ink)}
+.dq-another{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;cursor:pointer;
+  font:inherit;font-size:var(--t-meta);font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--border2)}
+.dq-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.dq-pill{padding:3px 10px;border-radius:999px;font-size:var(--t-tiny);font-weight:700;color:var(--teal-ink);background:var(--teal4)}
+.dq-streak{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-tiny);font-weight:700;color:var(--amber-ink)}
+.dq-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.dq-stem{margin:0 0 12px;font-size:var(--t-body);line-height:1.55}
+.dq-verdict{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:var(--t-meta);font-weight:700}
+.dq-verdict.ok{color:var(--green-ink)}.dq-verdict.no{color:var(--red-ink)}
+.dq-opts{display:grid;gap:8px}
+.dq-opt{display:flex;align-items:flex-start;gap:12px;width:100%;min-height:44px;padding:10px 12px;border-radius:14px;cursor:pointer;
+  font:inherit;font-size:var(--t-meta);line-height:1.45;text-align:left;color:var(--text);background:var(--card);border:1px solid var(--border2)}
+.dq-opt:disabled{cursor:default}
+.dq-l{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;font-weight:700;font-size:var(--t-tiny);color:var(--muted);background:var(--teal4)}
+.dq-t{flex:1 1 auto;min-width:0}
+.dq-pct{flex:none;margin-left:auto;font-size:var(--t-tiny);font-weight:700;color:var(--muted)}
+.dq-opt.ok{border-color:var(--green-b);background:var(--green-bg)}.dq-opt.ok .dq-l{color:var(--white);background:var(--green-ink)}
+.dq-opt.no{border-color:var(--red-b);background:var(--red-bg)}.dq-opt.no .dq-l{color:var(--white);background:var(--red-ink)}
+.dq-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.dq-open,.dq-ask{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:14px;cursor:pointer;font:inherit;font-size:var(--t-meta);font-weight:700}
+.dq-open{color:var(--white);background:var(--teal-ink);border:0}
+.dq-ask{color:var(--text);background:transparent;border:1px solid var(--border2)}
+.dq-card button:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px}
+@media(hover:hover){
+  .dq-opt:not(:disabled):hover,.dq-another:hover,.dq-ask:hover{border-color:var(--teal)}
+}
+
+/* ── The Mastery door: the bullseye and where to go, the Labs door beside it in words alone ── */
+#app[data-screen="home"] #homePage0 .home-doors{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}
+.home-door-mastery{gap:16px;padding:10px 18px 10px 12px}
+.home-bullseye{flex:none;display:block;width:84px;height:84px}
+.hm-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.home-door .hm-stats{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
+.home-door .hm-stats em{font-style:normal;font-size:var(--t-tiny);color:var(--muted)}
+.home-door .hm-stats strong{font-size:var(--t-meta);font-weight:800;color:var(--teal-ink)}
+.home-door .hm-weak{display:flex;flex-direction:row;flex-wrap:wrap;gap:2px 12px;font-size:var(--t-tiny);color:var(--muted)}
+.home-door .hm-weak>span{display:inline-flex;flex-direction:row;align-items:center;gap:5px;white-space:nowrap}
+.home-door .hm-weak b{font-size:inherit;font-weight:700;color:var(--text)}
+.home-door .hm-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.home-door-labs{justify-content:space-between}
+@media(max-width:699px){
+  #app[data-screen="home"] #homePage0 .home-doors{grid-template-columns:minmax(0,1fr)}
+  .home-bullseye{width:72px;height:72px}
+}
+@media(min-width:700px) and (orientation:portrait){
+  #app[data-screen="home"] #homePage0 .home-door-mastery{min-height:96px;padding:8px 16px 8px 10px}
+}
+
+/* ── The heart, still and beating (the owner's choice, December 2026) ──
+   The 3D heart is held at one view and beats; behind it a glow swells with each contraction. --pulse is the
+   ventricles' contraction, 0 to 1, written by the heart each frame (src/ui/heroheart.js), so the glow is in step
+   with the muscle. The canvas stands over it. Still with Reduce Motion, and when Home's motion is paused. */
+.hero-heart-3d::before{content:'';position:absolute;top:-2%;right:-2%;bottom:-2%;left:-2%;border-radius:50%;pointer-events:none;z-index:0;
+  background:radial-gradient(closest-side,rgba(239,68,68,.55),rgba(220,38,38,.22) 50%,rgba(220,38,38,0) 78%);
+  transform:scale(calc(.86 + var(--pulse,0) * .24));opacity:calc(.3 + var(--pulse,0) * .7)}
+.hero-heart-3d canvas{position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){.hero-heart-3d::before{transform:none;opacity:.45}}
+.atlas-paused .hero-heart-3d::before{transform:none;opacity:.45}

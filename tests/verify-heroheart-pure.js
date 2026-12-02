@@ -59,7 +59,7 @@ function world(over = {}) {
       calls.push(['create', cv, opts]);
       if (over.noGL) return null;
       const h = { opts, log: [] };
-      ['stop', 'start', 'setDark', 'setRhythm', 'setMode'].forEach(k => { h[k] = (...a) => h.log.push([k, ...a]); });
+      ['stop', 'start', 'setDark', 'setRhythm', 'setMode', 'setAutoRotate'].forEach(k => { h[k] = (...a) => h.log.push([k, ...a]); });
       return h;
     },
   };
@@ -90,7 +90,15 @@ head('the first mount');
   const w = built();
   const [, cv, o] = w.did('create')[0] || [];
   ok('builds the heart once, on a canvas of its own in the slot, named #heroHeart3d', w.did('create').length === 1 && cv && cv.id === 'heroHeart3d' && cv.parentNode === w.byId.heroHeart3dSlot);
-  ok('at the grid the bake uses, in the mechanistic style, turning', JSON.stringify(o.resolution) === '[58,76,48]' && o.style === 'mechanistic' && o.autoRotate === true && o.distance === 26);
+  /* Still, and beating (the owner's choice, December 2026): held at one anterior view, not turning. */
+  ok('at the grid the bake uses, in the mechanistic style, held at one view and not turning', JSON.stringify(o.resolution) === '[58,76,48]' && o.style === 'mechanistic' && o.autoRotate === false && o.distance === 26 && o.yaw === 0.32 && o.pitch === 0.1);
+  /* Each frame's contraction to the slot as --pulse, rounded to a fiftieth, and written only when it changes. */
+  const set = [];
+  cv.parentNode.style = { setProperty: (k, v) => set.push([k, v]) };
+  [{ v: 0 }, { v: 0.001 }, { v: 0.5 }, { v: 0.51 }, { v: 1.7 }, { v: -1 }, {}].forEach(c => o.onCycle(c));
+  ok('each frame\'s contraction goes to the slot as --pulse, held to 0 to 1, and only when it changes',
+     JSON.stringify(set) === JSON.stringify([['--pulse', '0'], ['--pulse', '0.5'], ['--pulse', '0.52'], ['--pulse', '1'], ['--pulse', '0']]), JSON.stringify(set));
+  ok('and a canvas out of its slot is left alone', (() => { const keep = cv.parentNode; cv.parentNode = null; try { o.onCycle({ v: 0.3 }); return true; } catch (_) { return false; } finally { cv.parentNode = keep; } })());
   ok('in the rhythm of the moment, or sinus', o.rhythm === 'afib' && (() => { const s = world({ kind: null }); s.mount(); return s.did('create')[0][2].rhythm === 'sinus'; })());
   ok('cut away when the hero is', o.mode === 'whole' && (() => { const c = world({ cutaway: true }); c.mount(); return c.did('create')[0][2].mode === 'cutaway'; })());
   ok('and kept: the page holds the heart and its canvas', w.heart() && w.heart().opts === o && w.canvas() === cv);
@@ -116,7 +124,7 @@ head('every mount after the first');
   ok('builds nothing', w.did('create').length === 1 && w.made.length === 1 && w.heart() === h);
   ok('moves the heart\'s canvas into the new slot', cv.parentNode === w.byId.heroHeart3dSlot);
   const names = h.log.map(c => c[0]);
-  ok('and wakes it in the theme, rhythm and mode of the moment', JSON.stringify(h.log.filter(c => c[0] !== 'start')) === JSON.stringify([['setDark', true], ['setRhythm', 'afib'], ['setMode', 'whole']]) && names[names.length - 1] === 'start', JSON.stringify(h.log));
+  ok('and wakes it in the theme, rhythm and mode of the moment, still', JSON.stringify(h.log.filter(c => c[0] !== 'start')) === JSON.stringify([['setDark', true], ['setRhythm', 'afib'], ['setMode', 'whole'], ['setAutoRotate', false]]) && names[names.length - 1] === 'start', JSON.stringify(h.log));
   ok('the hero says the heart is drawn, its credit painted, lesion and motion again', w.byId.heroHeart.cls.has('heart-3d-active') && w.did('credit').length === 1 && w.did('lesion').length === 2 && w.did('motion').length === 2);
   const slot = w.byId.heroHeart3dSlot, before = slot.appended; w.mount();
   ok('a canvas already in the slot is left where it is', slot.appended === before && cv.parentNode === slot);

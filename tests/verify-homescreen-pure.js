@@ -190,8 +190,9 @@ const PEARL = { concept: 'A <b>rule</b>', title: 'Title', chapter: 'Valves & "mo
 const LESIONS = [['normal', 'Normal'], ['as', 'AS "x"'], ['ar', 'AR']];
 const homeKit = over => Object.assign({ POOL: BPOOL, TOTAL_Q: 5, atlas3D: true, atlasPaused: false, atlasReading: true, heroCutaway: false, heroLesion: 'normal', PHYSIO_LESIONS: LESIONS, greet: () => 'Good <evening>',
   ATLAS_IMG: '[ATLAS-IMG]', HERO_IMG: '[HERO-IMG]', dueQuestions: () => ['a', 'b'], startedCount: () => 4, todayISO: () => '2026-11-17', masteryFor: ch => BMAST[ch],
-  pearlNow: () => (hcalls.push('pearlNow'), PEARL), pearlAll: () => [1, 2, 3], pearlFigure: () => '', pearlEmblem: () => '[EMBLEM]', pearlLadder: p => '[LADDER ' + p.title + ']', showHello: () => false,
+  pearlNow: () => (hcalls.push('pearlNow'), PEARL), pearlAll: () => [1, 2, 3], pearlLadder: p => '[LADDER ' + p.title + ']', showHello: () => false,
   buildBrain: (...a) => (hcalls.push('brain ' + J(a)), '[BRAIN]'), buildLabs: (...a) => (hcalls.push('labs ' + J(a)), '[LABS]'),
+  CH_COLORS: { [BCH[0]]: 'var(--c-valves)', Rhythm: 'var(--c-rhythm)' }, dailyHtml: () => '[DAILY]',
   e: s => 'E(' + String(s).replace(/"/g, '&quot;') + ')', icon: (name, cls) => '[icon ' + name + (cls ? ' ' + cls : '') + ']' }, over);
 const HS = { sessionTotal: 4, sessionCorrect: 3, daily: { '2026-11-17': { a: 6, c: 4 }, '2026-11-16': { a: 9, c: 9 } }, homeLayout: 'focus' };
 const homePage = (sOver, kOver) => run(() => M.homeHtml(Object.assign({}, HS, sOver), BCH, homeKit(kOver)));
@@ -204,8 +205,25 @@ head('the Home page');
      ends with a door to each of the others, and each of them begins with a way Home, all by homeOpen with the page in
      data-page. */
   ok('three pages side by side in a pager, scrolled by its homePagerScroll action, each a region named for itself, and no tab bar', /^<div class="home-pages" id="homePages">\s*<div class="home-pager" id="homePager" data-action="homePagerScroll">/.test(html) && J([0, 1, 2].map(i => g1(html, new RegExp('id="homePage' + i + '" role="region" aria-label="([^"]*)"')))) === J(['Home', 'Brain', 'Labs']) && !/home-tabs|role="tab|homeTab/.test(html) && html.endsWith('</div>\n  </div>'));
-  const doors = [...html.matchAll(/<button class="home-door" data-action="homeOpen" data-page="(\d)">([^<]*)<span><b>([^<]*)<\/b><i>([^<]*)<\/i><\/span>/g)].map(m => m.slice(1));
-  ok('at Home\'s foot, a door to Brain and one to Labs, each by homeOpen with its page in data-page', J(doors) === J([['1', '[icon brain icon-sm]', 'Brain', 'What you remember'], ['2', '[icon activity icon-sm]', 'Labs', 'Rhythms, echo, sessions']]) && html.indexOf('class="home-doors"') > html.indexOf('class="atlas-session"') && html.indexOf('class="home-doors"') < html.indexOf('id="homePage1"'), J(doors));
+  /* The doors are words now (the owner's choice, December 2026): no icon before either. The Brain door carries the
+     bullseye, drawn into its canvas once the page is up, and says how much is mastered, seen and due, and the two
+     chapters furthest behind; Labs is its name and its line. */
+  const doors = [...html.matchAll(/<button class="home-door (home-door-mastery|home-door-labs)" data-action="homeOpen" data-page="(\d)"[^>]*>\s*([\s\S]*?)<\/button>/g)].map(m => [m[1], m[2], m[3]]);
+  ok('at Home\'s foot, a door to Brain and one to Labs, each by homeOpen with its page in data-page, after the pearl and before the next page',
+     J(doors.map(d => [d[0], d[1]])) === J([['home-door-mastery', '1'], ['home-door-labs', '2']]) && html.indexOf('class="home-doors"') > html.indexOf('id="pearlCard"') && html.indexOf('class="home-doors"') < html.indexOf('id="homePage1"'), J(doors.map(d => d.slice(0, 2))));
+  ok('neither door starts with an icon: Brain begins with its bullseye, Labs with its name',
+     doors.length === 2 && doors[0][2].startsWith('<canvas class="home-bullseye" id="homeBullseye" aria-hidden="true"></canvas>') && doors[1][2].startsWith('<span><b>Labs</b><i>Rhythms, echo, sessions</i></span>')
+     && !/\[icon brain|\[icon activity/.test(g1(html, /<nav class="home-doors"[^>]*>([\s\S]*?)<\/nav>/)), doors.map(d => d[2].slice(0, 60)).join(' | '));
+  ok('the Brain door says what it is, and how much is mastered, seen and due, in words and in its label',
+     doors[0][2].includes('<b>Brain</b><i>What you remember</i>') && doors[0][2].includes('<em><strong>50%</strong> mastered</em><em>80% seen</em><em>2 due</em>')
+     && html.includes('aria-label="Brain: 50% mastered, 80% seen, 2 due"'), g1(doors[0][2], /(<span class="hm-stats">[\s\S]*?<\/span>)/));
+  /* The weakest first, by mastery, among chapters with questions: Quiet has none, so Rhythm (25%) then Valves (67%). */
+  const weak = [...g1(doors[0][2], /<span class="hm-weak">([\s\S]*?)<\/span>\s*<\/span>/).matchAll(/style="--c:([^"]*)"><\/i>([^<]*) <b>(\d+)%<\/b>/g)].map(m => m.slice(1));
+  ok('and the two chapters furthest behind, in their colours, through e(); a chapter with no questions is not one of them',
+     J(weak) === J([['var(--c-rhythm)', 'E(Rhythm)', '25'], ['var(--c-valves)', 'E(Valves & &quot;more&quot;)', '67']]), J(weak));
+  const kept = hcalls.length, fresh = homePage({}, { startedCount: () => 0 }); hcalls.length = kept;   // this draw's calls are not the ones held below
+  ok('with nothing started yet, no chapter is called behind: it says each lights up as it is answered',
+     fresh.includes('<span class="hm-weak hm-new">Each chapter lights up as you answer it.</span>') && !/style="--c:/.test(g1(fresh, /<nav class="home-doors"[^>]*>([\s\S]*?)<\/nav>/)));
   const BACK = '<button class="home-back" data-action="homeOpen" data-page="0">[icon arrow-left icon-sm]<span>Home</span></button>';
   ok('the Brain and Labs pages are the page\'s, each opening with the way Home, handed what was counted here: due, started, the share explored, the share mastered, and today', html.includes('<section class="home-page home-brain" id="homePage1" role="region" aria-label="Brain"><div class="home-page-in">' + BACK + '[BRAIN]</div></section>') && html.includes('<div class="home-page-in">' + BACK + '[LABS]</div></section>')
      && J(hcalls.filter(c => !c.startsWith('pearl'))) === J(['brain [2,4,80,50,{"a":6,"c":4}]', 'labs [2]']), J(hcalls));
@@ -216,8 +234,9 @@ head('the Home page');
 head('the pearl');
 {
   const html = homePage();
-  ok('the card, shown when there is a pearl to read, hidden when not, and none without a pearl', html.includes('<div class="pearl-card" id="pearlCard">') && homePage({}, { atlasReading: false }).includes('<div class="pearl-card" id="pearlCard" hidden>') && !homePage({}, { pearlNow: () => null }).includes('pearl-card'));
-  ok('marked as having a figure when the page draws one for it', homePage({}, { pearlFigure: () => '<figure>F</figure>' }).includes('<div class="pearl-card has-fig" id="pearlCard">'));
+  ok('the card, shown when there is a pearl to read, hidden when not, and none without a pearl', html.includes('<div class="pearl-card pearl-compact" id="pearlCard">') && homePage({}, { atlasReading: false }).includes('<div class="pearl-card pearl-compact" id="pearlCard" hidden>') && !homePage({}, { pearlNow: () => null }).includes('pearl-card'));
+  /* Words alone on Home (the owner's choice, December 2026): no note's figure and no chapter's emblem beside them. */
+  ok('compact, in words alone: no figure and no emblem on the card', !/has-fig|pearl-fig|pearl-emblem|\[EMBLEM\]|<img|<figure/.test(g1(html, /(<div class="pearl-card[\s\S]*?)\[DAILY\]/)), String((html.match(/has-fig|pearl-fig|pearl-emblem|<img|<figure/) || [''])[0]));
   ok('its chapter, shown beside the tag, through e(), or "From your notes"', html.includes('<span class="pearl-cap" id="pearlCap">E(Valves & &quot;more&quot;)</span>') && homePage({}, { pearlNow: () => ({ concept: 'C' }) }).includes('id="pearlCap">E(From your notes)</span>'));
   ok('another pearl, by pearlNext, only where there are two or more', /<button class="pearl-next" data-action="pearlNext"\s*title="Another pearl" aria-label="Another pearl">\[icon rotate-ccw icon-sm\]<\/button>/.test(html) && /aria-label="Another pearl" disabled>/.test(homePage({}, { pearlAll: () => [1] })));
   ok('what it is about, through e(), or its title where it has no concept', html.includes('<h1 class="pearl-concept" id="pearlConcept" tabindex="-1">E(A <b>rule</b>)</h1>') && homePage({}, { pearlNow: () => ({ title: 'T<x>' }) }).includes('tabindex="-1">E(T<x>)</h1>'));
@@ -228,7 +247,8 @@ head('the pearl');
   ok('one way on: open the note, by pearlOpen', J(acts(html)) === J(['pearlOpen']), J(acts(html)));
   ok('the note it is from, through e(), as the open button\'s title; or "Your reference notes"', html.includes('title="E(Note <i>7</i>)">Read note [icon arrow-right icon-sm]</button>') && homePage({}, { pearlNow: () => ({ concept: 'C' }) }).includes('title="E(Your reference notes)">Read note'));
   ok('and no recall prompt, paragraph view or source panel left behind', !/pearlPrompt|pearlRecall|pearlReading|pearlSource|Explain it in your own words/.test(html), String((html.match(/pearlPrompt|pearlRecall|pearlReading|pearlSource|Explain it in your own words/) || [''])[0]));
-  ok('and last, its figure, then its chapter\'s emblem', /\[EMBLEM\]\n      <\/div>/.test(homePage({}, { pearlEmblem: () => '[EMBLEM]', pearlFigure: () => '' })) && homePage({}, { pearlFigure: () => '[FIG]' }).includes('[FIG][EMBLEM]\n      </div>'));
+  ok('and the question of the day beside it, in one duo that closes after both', /<div class="home-duo" id="homeDuo"><div class="pearl-card pearl-compact" id="pearlCard">[\s\S]*<\/div>\n      <\/div>\[DAILY\]<\/div>/.test(html)
+     && !homePage({}, { pearlNow: () => null }).includes('home-duo'), String(html.includes('[DAILY]')));
 }
 
 head('the hero');
@@ -312,7 +332,7 @@ const HK_READS = new Set(), HS_READS = new Set();
     watched(BCH.slice(), none(), 'CHAPTERS'), watched(homeKit({ showHello: () => hello, pearlNow: () => watched(Object.assign({}, PEARL), none(), 'pearl'), POOL: watched(BPOOL.slice(), none(), 'POOL') }), HK_READS, 'kit'))));
   const names = s => [...s].sort().join(' ');
   ok('the Home page reads, of the state, the session\'s score, the days and the layout, and nothing else', !outs.some(o => o.startsWith('THREW')) && names(HS_READS) === 'daily homeLayout sessionCorrect sessionTotal', names(HS_READS));
-  ok('of its kit, twenty-five names', names(HK_READS) === 'ATLAS_IMG HERO_IMG PHYSIO_LESIONS POOL TOTAL_Q atlas3D atlasPaused atlasReading buildBrain buildLabs dueQuestions e greet heroCutaway heroLesion icon masteryFor pearlAll pearlEmblem pearlFigure pearlLadder pearlNow showHello startedCount todayISO', names(HK_READS));
+  ok('of its kit, twenty-five names', names(HK_READS) === 'ATLAS_IMG CH_COLORS HERO_IMG PHYSIO_LESIONS POOL TOTAL_Q atlas3D atlasPaused atlasReading buildBrain buildLabs dailyHtml dueQuestions e greet heroCutaway heroLesion icon masteryFor pearlAll pearlLadder pearlNow showHello startedCount todayISO', names(HK_READS));
   ok('it sets, deletes and defines nothing on the state, the days, the chapters, the pool, the pearl or the kit', wrote.length === 0, wrote.join(', ') || 'nothing');
   const deep = o => { if (o && typeof o === 'object') { Object.values(o).forEach(deep); Object.freeze(o); } return o; };
   ok('given everything frozen, it draws the same', run(() => M.homeHtml(deep(JSON.parse(J(HS))), deep(BCH.slice()), deep(homeKit({ pearlNow: () => deep(Object.assign({}, PEARL)) })))) === homePage());
@@ -366,28 +386,14 @@ head('the pearl\'s steps, and a key on its figure');
      odd.length === 3 && odd[0].includes('data-label="E(Key point)"') && odd[0].includes('[icon target icon-sm]') && odd[1].includes('data-label="E(Key fact)"') && odd[2].includes('[icon check-circle icon-sm]'),
      odd.map(t => (t.match(/data-label="[^"]*"/) || [''])[0]).join(' '));
 
-  /* A figure 300 high showing 120 down a picture 900 tall, unless short: then the picture fits. */
-  const press = (key, mods, short) => {
-    const log = [], ev = Object.assign({ key, preventDefault: () => log.push('prevent'), stopPropagation: () => log.push('stop'), stopImmediatePropagation: () => log.push('stop all') }, mods);
-    const fig = { scrollHeight: short ? 200 : 900, clientHeight: 300, scrollTop: 120, click: () => log.push('click') };
-    const r = run(() => M.figureKey(ev, fig));
-    return r.startsWith('THREW') ? r : log.join(',') + ' @' + fig.scrollTop;
-  };
-  ok('Enter or Space opens it, as a tap does, and goes no further', press('Enter') === 'prevent,stop all,click @120' && press(' ') === 'prevent,stop all,click @120' && press('Enter', {}, true) === 'prevent,stop all,click @120', press('Enter'));
-  ok('a tall figure scrolls: Home to the top, End to the bottom, an arrow 40, a page its own height',
-     ['Home', 'End', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].map(k => press(k)).join(' ') === 'prevent,stop @0 prevent,stop @900 prevent,stop @160 prevent,stop @80 prevent,stop @420 prevent,stop @-180',
-     ['Home', 'End', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].map(k => press(k)).join(' '));
-  ok('one that fits, or any other key, is left to the browser', press('ArrowDown', {}, true) === ' @120' && press('PageDown', {}, true) === ' @120' && press('a') === ' @120' && press('Tab') === ' @120',
-     [press('ArrowDown', {}, true), press('a')].join(' | '));
-  ok('and a key held with Alt, Ctrl or Cmd is left to the browser, even Enter', [{ altKey: true }, { ctrlKey: true }, { metaKey: true }].every(m => press('Enter', m) === ' @120' && press('End', m) === ' @120'));
-
+  /* The pearl's figure and its keys went when the pearl on Home became words alone (December 2026). */
   /* Read with its comments blanked: the shell explains itself, and quotes what is looked for. */
   const pg = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const n = t => pg.split(t).length - 1;
-  const lines = ["function pearlLadder(p){ return HomeScreen.pearlLadderHtml(p,{Pearl:typeof Pearl!=='undefined'?Pearl:null,e,icon}); }",
-    'function pearlFigureKey(ev,figure){ HomeScreen.figureKey(ev,figure); }'];
-  ok('the page\'s pearlLadder() and pearlFigureKey() are one line each, and the page keeps no table of kinds',
-     lines.every(l => n(l) === 1) && n('function pearlLadder(') === 1 && n('function pearlFigureKey(') === 1 && n('PEARL_KINDS') === 0 && n("'Key point':icon(") === 0,
+  const lines = ["function pearlLadder(p){ return HomeScreen.pearlLadderHtml(p,{Pearl:typeof Pearl!=='undefined'?Pearl:null,e,icon}); }"];
+  ok('the page\'s pearlLadder() is one line, the page keeps no table of kinds, and nothing of the pearl\'s figure is left',
+     lines.every(l => n(l) === 1) && n('function pearlLadder(') === 1 && n('PEARL_KINDS') === 0 && n("'Key point':icon(") === 0
+     && n('pearlFigure') === 0 && n('pearlEmblem') === 0 && n('openPearlFigure') === 0 && !/figureKey/.test(blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'home.js'), 'utf8'))),
      lines.filter(l => n(l) !== 1).join(' | ') || 'both');
 }
 
@@ -414,7 +420,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const ART = "function buildBrainArt(){ return HomeScreen.brainArtHtml(CH_COLORS,{BrainMap:typeof BrainMap!=='undefined'?BrainMap:undefined,brainLayoutNow,brainSel,BRAIN_TUNE,BRAIN_STATE_LABEL,e}); }";
   const INFO = "function brainInfoHtml(){ return HomeScreen.brainInfoHtml({brainArtL,brainSel,BRAIN_STATE_LABEL,e,icon}); }";
   ok('buildBrain(), buildBrainArt() and brainInfoHtml() are each one line over the module, the art asking for BrainMap before it reads it', [BRAIN, ART, INFO].every(l => count(l) === 1) && ['function buildBrain(', 'function buildBrainArt(', 'function brainInfoHtml('].every(f => count(f) === 1) && page.indexOf(BRAIN) > page.indexOf(SLOT));
-  const HOME = "function buildHome(){\n  atlasReading=!!pearlNow();\n  return HomeScreen.homeHtml(S,CHAPTERS,{POOL,TOTAL_Q,atlas3D,atlasPaused,atlasReading,heroCutaway,heroLesion,PHYSIO_LESIONS,\n    ATLAS_IMG:'<img class=\"atlas-anatomy\" data-atlas-heart=\"img\" src=\"data:image/webp;base64,@@SLOT[asset:assets/atlas-heart/heart.webp]@@\" alt=\"Illustrative anterior view of the heart\" decoding=\"async\">',\n    HERO_IMG:'<img data-hero-heart=\"img\" src=\"data:image/webp;base64,@@SLOT[asset:assets/hero-heart/heart.webp]@@\" alt=\"\" loading=\"eager\" decoding=\"async\">',\n    dueQuestions,startedCount,todayISO,masteryFor,pearlNow,pearlAll,pearlFigure,pearlEmblem,pearlLadder,showHello,buildBrain,buildLabs,greet,e,icon});\n}";
+  const HOME = "function buildHome(){\n  atlasReading=!!pearlNow();\n  return HomeScreen.homeHtml(S,CHAPTERS,{POOL,TOTAL_Q,atlas3D,atlasPaused,atlasReading,heroCutaway,heroLesion,PHYSIO_LESIONS,\n    ATLAS_IMG:'<img class=\"atlas-anatomy\" data-atlas-heart=\"img\" src=\"data:image/webp;base64,@@SLOT[asset:assets/atlas-heart/heart.webp]@@\" alt=\"Illustrative anterior view of the heart\" decoding=\"async\">',\n    HERO_IMG:'<img data-hero-heart=\"img\" src=\"data:image/webp;base64,@@SLOT[asset:assets/hero-heart/heart.webp]@@\" alt=\"\" loading=\"eager\" decoding=\"async\">',\n    dueQuestions,startedCount,todayISO,masteryFor,pearlNow,pearlAll,pearlLadder,showHello,buildBrain,buildLabs,greet,e,icon,\n    CH_COLORS,dailyHtml});\n}";
   ok('buildHome() decides whether there is a pearl to read, then is the module\'s home screen, the slot above it', count(HOME) === 1 && count('function buildHome(') === 1 && page.indexOf(HOME) > page.indexOf(SLOT) && page.indexOf(SLOT) > page.lastIndexOf('\n', page.indexOf(SLOT) - 2) - 1 && page.indexOf('function buildHome(') < page.indexOf('function buildBrain('));
   const homeKitNames = String(g1(page, /HomeScreen\.homeHtml\(S,CHAPTERS,\{([\s\S]*?)\}\);\n\}/)).replace(/'[^']*'/g, '').replace(/\s+/g, '').split(',').map(x => x.split(':')[0]).sort().join(' ');
   ok('it hands the twenty-five names the Home page was seen to ask for', homeKitNames === [...HK_READS].sort().join(' '), homeKitNames);
@@ -530,18 +536,22 @@ head('the page hands the module what it has, and keeps what the markup names');
      icon() and e(); the Brain and Labs pages are recorded stand-ins here, held above. First with a note's pearl, then with
      none, then for someone new. */
   const hparts = [read('src/core/pearl.js'), whole('function icon(name, cls){', '\n}'), whole('const ESC={', '\n'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
-    whole('let pearlCache=null,', '\n'), whole('function greet(){', '\n}'), whole('function pearlAll(){', '\n}'), whole('function pearlNow(){', '\n}'), whole('let pearlPicked=null,', '\n'), whole('function pearlFigure(p){', '\n}'),
-    whole('function pearlChapter(p){', '\n'), whole('function pearlEmblem(p){', '\n}'), whole('function pearlMark(escaped){', '\n'), whole('function pearlLadder(p){', '\n'),
+    whole('let pearlCache=null,', '\n'), whole('function greet(){', '\n}'), whole('function pearlAll(){', '\n}'), whole('function pearlNow(){', '\n}'), whole('let pearlPicked=null,', '\n'),
+    whole('function pearlMark(escaped){', '\n'), whole('function pearlLadder(p){', '\n'),
+    read('src/app/dailyq.js'), whole('const DAILYQ_KEY=', '\n'), whole('let dailyRec=', '\n'), whole('function dailyList(){', '\n'), whole('function dailyNow(){', '\n'), whole('function dailyHtml(){', '\n}'),
     whole('function helloSeen(){', '\n}'), whole('function showHello(){', '\n}'), read('src/app/home.js'), whole('function buildHome(){', '\n}')].join('\n');
   const store = {};
-  const hctx = { CHAPTERS: ['Valves & more', 'Rhythm'], CH_ICONS: {}, POOL: [{ id: 'v1', ch: 'Valves & more' }, { id: 'r1', ch: 'Rhythm' }], TOTAL_Q: 2, LOG: [],
+  /* Each question with a stem, two options and an answer, so the question of the day has one to draw from the page's own lines. */
+  const QO = [{ l: 'A', t: 'first' }, { l: 'B', t: 'second' }];
+  const hctx = { CHAPTERS: ['Valves & more', 'Rhythm'], CH_ICONS: {}, CH_COLORS: {}, POOL: [{ id: 'v1', ch: 'Valves & more', s: 'Stem one', o: QO, ci: 1 }, { id: 'r1', ch: 'Rhythm', s: 'Stem two', o: QO, ci: 0 }], TOTAL_Q: 2, LOG: [],
+    loadJSON: (k, d) => d, hasPeers: () => false,
     S: { srs: {}, sessionTotal: 0, sessionCorrect: 0, daily: {}, homeLayout: 'signal' }, localStorage: { getItem: k => store[k] || null },
     dueQuestions: () => [], startedCount: () => 0, todayISO: () => '2026-11-17', masteryFor: () => 0, buildBrain: () => '[BRAIN]', buildLabs: () => '[LABS]' };
   hctx.window = hctx; vm.createContext(hctx);
   const hask = code => { try { return vm.runInContext(code, hctx); } catch (err) { return 'THREW ' + err.message; } };
   const hloaded = hask(hparts + '\nvar atlasPaused=false, atlasReading=false, atlas3D=true, heroCutaway=false, heroLesion=\'normal\', PHYSIO_LESIONS=[[\'normal\',\'Normal\'],[\'as\',\'AS\']];\npearlCache=[{concept:"Dose & timing",title:"T",text:"Give 5 mg within 12 hours of onset.",chapter:"Rhythm notes",source:"My note"}];\n"loaded"');
   const withPearl = String(hask('buildHome()'));
-  ok('the page\'s own buildHome() over its own pearl: the card shown, the reading flag set, the statement with its numbers marked, the chapter\'s emblem', hloaded === 'loaded' && withPearl.includes('<div class="pearl-card" id="pearlCard">') && hask('atlasReading') === true && withPearl.includes('<b class="pearl-num">5 mg</b>') && withPearl.includes('Dose &amp; timing</h1>') && withPearl.includes('<span class="pe-cap">Rhythm</span>'),
+  ok('the page\'s own buildHome() over its own pearl: the card shown, the reading flag set, the statement with its numbers marked, no emblem, and the question of the day beside it', hloaded === 'loaded' && withPearl.includes('<div class="home-duo" id="homeDuo"><div class="pearl-card pearl-compact" id="pearlCard">') && hask('atlasReading') === true && withPearl.includes('<b class="pearl-num">5 mg</b>') && withPearl.includes('Dose &amp; timing</h1>') && !withPearl.includes('pe-cap') && withPearl.includes('<section class="dq-card" id="dailyQ"'),
      String(hloaded).slice(0, 60) + ' · ' + hask('atlasReading'));
   ok('the hero\'s two images as the page hands them over, with the build\'s slots in them', withPearl.includes('<img class="atlas-anatomy" data-atlas-heart="img" src="data:image/webp;base64,@@SLOT[asset:assets/atlas-heart/heart.webp]@@"') && withPearl.includes('<div class="h-beat"><img data-hero-heart="img" src="data:image/webp;base64,@@SLOT[asset:assets/hero-heart/heart.webp]@@"'));
   ok('someone new, with no history and not yet welcomed, is greeted with the bank\'s size', withPearl.includes('holds all 2 questions') && (store['accsap12.welcomed'] = '1', !String(hask('buildHome()')).includes('homeHello')));
@@ -589,9 +599,9 @@ head('the page hands the module what it has, and keeps what the markup names');
   hask('pearlCache=[{concept:"One",title:"A",text:"First.",chapter:"Rhythm notes",source:"N1"},{concept:"Two",title:"B",text:"Second.",chapter:"Rhythm notes",source:"N2"}]; pearlCurrent=null; dueQuestions=()=>[1];');
   const greeted = String(hask('buildHome()'));
   const homeTaps = fire('click', greeted);
-  ok('tapped, the Home page: the notes, the heart\'s menu (handed the click), its chambers, motion and credit, the pearl\'s three, Got it, the doors to Brain and Labs, and the way Home from each',
+  ok('tapped, the Home page: the notes, the heart\'s menu (handed the click), its chambers, motion and credit, the pearl\'s three, the question of the day\'s Another, each option with its place, Open and Ask Apex, Got it, the doors to Brain and Labs, and the way Home from each',
      greeted.includes('homeHello') && greeted.includes('pearl-card') && J(homeTaps) === J(['goRefs', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'toggleHeroCredit',
-       'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dismissHello', 'homeOpen [1]', 'homeOpen [2]', 'homeOpen [0]', 'homeOpen [0]']), J(homeTaps));
+       'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dailyAnother', 'dailyAnswer [0]', 'dailyAnswer [1]', 'dailyOpen', 'dailyAsk', 'dismissHello', 'homeOpen [1]', 'homeOpen [2]', 'homeOpen [0]', 'homeOpen [0]']), J(homeTaps));
   const keys = fire('keydown', full + bpage + greeted), scrolls = fire('scroll', full + bpage + greeted);
   ok('a key: on the brain, brainKey() handed the key; on anything else, nothing (no tab is left to walk)',
      J(keys) === J(['brainKey ["the event"]']), J(keys));
