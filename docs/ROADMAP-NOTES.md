@@ -573,6 +573,10 @@ overflow and the Apex figures checked; a check that throws a failure; runs queue
 checks. The page keeps `runSelfTest()`, `openSelfTest()` and `closeSelfTest()` as one line each and hands the module
 `SELF_TEST_ENV` once; `openSelfTest` stays an `async function` in the page, which `verify-ipad-pure` names to know it is
 reading the shell.
+Then Gemini's retries (`src/core/geminifetch.js`, held by `verify-geminifetch-pure`): `geminiPause()` and the retry loop
+of `geminiFetch()`, handed the page's fetch, timers, clock, jitter and `DOMException` through `GEMINI_FETCH_ENV`, so the
+loop runs in bare Node on an invented clock. `geminiPause()` had no caller but the loop and went with it; `geminiFetch()`
+stays a one-line function in the page, which its three callers and `verify-gemini` call by name.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
