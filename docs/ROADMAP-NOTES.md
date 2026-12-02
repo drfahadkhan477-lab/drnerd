@@ -557,6 +557,12 @@ hot wiring drawn; still under a finger, settling exactly under a pointer. It was
 `BRAIN_LIVE_ENV`; the page keeps `brainLiveRun`, which `brainPick` fires into and `verify-homepager` reads.
 `verify-homescreen-pure`'s check that the ids the page looks for are drawn reads the page and this module, while the page
 slots it.
+Then the pearl's card, fitted (`src/ui/pearlfit.js`, held by `verify-pearlfit-pure` over a modelled layout): the largest
+text scale that fits, never past the floor; a figure giving way, then folding to a thumbnail, then the text dense, then
+Show all; a cut pearl Home chose passed over, twelve at most; measured again once a frame when it changes. They were
+`pearlFit()`, `pearlScale()`, `pearlWatch()`, `pearlScroll()` and `pearlToggleAll()`, one line each now, handed
+`PEARL_FIT_ENV`; the observer and its pending frame went with them, and the page keeps `pearlSkips`, which `verify-pearl`
+reads.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
