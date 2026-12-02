@@ -175,13 +175,16 @@ async function heapAfterBoot(page, url) {
        simply not the thing a download budget should be denominated in. */
     const gzip = buf => require('zlib').gzipSync(buf, { level: 6 }).length;
     const wireBytes = gzip(Buffer.from(shellHtml)) + gzip(Buffer.from(appJs));
-    // Owner-approved allowance: 300 KiB (29 November 2026), up from 288 KiB, so
+    // Owner-approved allowance: 320 KiB (2 December 2026), up from 300 KiB, which
+    // master had reached to within 124 bytes once Home's question of the day,
+    // its bullseye and the scanned heart's current had landed. Before that:
+    // 300 KiB (29 November 2026), up from 288 KiB, so
     // E1 can keep moving screens out of the shell, each of which costs 130 to
     // 260 bytes; master then stood at 294,616 bytes. Before that: 288 KiB, up
     // 2.86% from 280 KiB, measured at 287,785 bytes before redundant markup
     // removal. This budget concerns transfer only; rendering and accessibility
     // checks stay separate.
-    ok('the shell transfers under 300 KB', wireBytes < 300 * 1024,
+    ok('the shell transfers under 320 KB', wireBytes < 320 * 1024,
        `${kb(wireBytes)} gzipped, from ${kb(shellBytes)} on disk`);
 
   }
@@ -293,13 +296,14 @@ async function heapAfterBoot(page, url) {
       const diff = t => {
         h.setStyle('mechanistic'); h.seek(t); const m = grab();
         h.setStyle('anatomic'); h.seek(t); const p = grab();
-        let wave = 0, pulse = 0;
+        let wave = 0, pulse = 0, cover = 0;
         for (let i = 0; i < m.length; i += 4) {
+          if (Math.abs(m[i + 3] - p[i + 3]) > 24) cover++;
           const dr = m[i] - p[i], dg = m[i + 1] - p[i + 1], db = m[i + 2] - p[i + 2];
           if (dr + dg + db < 24) continue;
           if (dg > dr * 0.6) pulse++; else wave++;
         }
-        return { wave, pulse };
+        return { wave, pulse, cover };
       };
       const r = { front, his, quiet, F: front < 0 ? null : diff(front), H: his < 0 ? null : diff(his), Q: quiet < 0 ? null : diff(quiet), px: cv.width * cv.height };
       h.setStyle('mechanistic');
@@ -311,6 +315,11 @@ async function heapAfterBoot(page, url) {
        !!cur && !!cur.F && cur.F.wave >= cur.px * 0.01, JSON.stringify(cur));
     ok('and the conduction tree\'s pulse shows through the scan, running ahead of the muscle',
        !!cur && !!cur.H && cur.H.pulse >= cur.px * 0.002, JSON.stringify(cur));
+    /* The canvas is transparent around the heart. The tree stands past the scan's outline at the top of the atria, and a
+       pass that wrote its coverage there drew it black on the page at every moment, at rest too: black on nothing reads
+       0,0,0 either way, so the colour checks above cannot see it, and this counts the coverage. */
+    ok('the current adds light, never coverage: no pixel round the heart is painted, at any of the three moments',
+       !!cur && !!cur.F && !!cur.H && !!cur.Q && cur.F.cover + cur.H.cover + cur.Q.cover === 0, JSON.stringify(cur));
     ok('between beats neither shows: the tree does not glow at rest',
        !!cur && !!cur.Q && !!cur.F && cur.Q.wave + cur.Q.pulse <= (cur.F.wave + cur.F.pulse) * 0.1, JSON.stringify(cur));
     const back = await page.evaluate(() => {

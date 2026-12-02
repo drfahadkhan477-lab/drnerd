@@ -642,6 +642,26 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     ok(`${at}: nothing animates under the glass: the aurora stands still`,m.moving&&m.aurora==='none'&&m.under.length===0,JSON.stringify({aurora:m.aurora,under:m.under}));
     ok(`${at}: the pearl's heading is a card's heading, 32px at most`,m.heading>0&&m.heading<=32,String(m.heading));
   }
+  /* A short iPad on its side (December 2026): the question of the day's five options were 12px taller than its card at
+     1024x768, and the last scrolled under the actions. Measured on the everyday Home, the first-day welcome dismissed, as
+     above; with the welcome still taking its row the card is shorter and its options scroll (said in the PR). */
+  await page.setViewportSize({width:1024,height:768}); await page.evaluate(()=>{ try{ dismissHello(); }catch(_){} homePage=0; S.screen='home'; render(); });
+  await still('Home at 1024x768');
+  const dq=await page.evaluate(()=>{ const b=document.querySelector('#dailyQ .dq-body'), o=[...document.querySelectorAll('#dailyQ .dq-opt')];
+    return b?{room:b.clientHeight,needs:b.scrollHeight,opts:o.length,tall:o.map(x=>Math.round(x.getBoundingClientRect().height))}:null; });
+  ok('1024x768: the question of the day shows every option without scrolling its card, each a finger tall',
+     !!dq&&dq.opts>=2&&dq.needs<=dq.room+1&&dq.tall.every(h=>h>=44),JSON.stringify(dq));
+  /* The narrow hero on its side (December 2026): the title, wider than the hero's text column, ran 22 to 60px under the
+     heart's top from 1024 to 1280px wide. The heart now starts under it. */
+  for (const [w,h] of [[1024,768],[1180,820],[1280,800]]) {
+    await page.setViewportSize({width:w,height:h}); await page.evaluate(()=>{ homePage=0; S.screen='home'; render(); });
+    await still(`the hero's title at ${w}x${h}`);
+    const t=await page.evaluate(()=>{ const h=document.querySelector('#homePage0 .hero-h1'), s=document.getElementById('heroHeart3dSlot');
+      if(!h||!s) return null; const r=s.getBoundingClientRect(), g=document.createRange(); g.selectNodeContents(h);
+      const rs=[...g.getClientRects()].filter(q=>q.width>0);
+      return {lines:rs.length,over:Math.round(Math.max(0,...rs.map(q=>Math.min(q.right,r.right)-Math.max(q.left,r.left)>0?Math.min(q.bottom,r.bottom)-Math.max(q.top,r.top):0)))}; });
+    ok(`${w}x${h}: the hero's title stands clear of the heart`,!!t&&t.lines>0&&t.over<=0,JSON.stringify(t));
+  }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({width:1180,height:820}); await page.evaluate(()=>homeGo(0)); await still('Home back at 1180x820');
 
