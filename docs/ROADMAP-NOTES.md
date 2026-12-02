@@ -551,6 +551,12 @@ kept, deleted, and dragged within its card. They were `buildRail()`, `railAction
 `addSticky()`, one line each now, handed `RAIL_ENV`. The module takes `icon` from env as a local, so its buttons read as the
 page's and `verify-ui-pure`'s scan of icon-only buttons still sees every one; that scan's list of meant dialogs names the
 module for Clear's confirm now.
+Then the pearl's card, fitted (`src/ui/pearlfit.js`, held by `verify-pearlfit-pure` over a modelled layout): the largest
+text scale that fits, never past the floor; a figure giving way, then folding to a thumbnail, then the text dense, then
+Show all; a cut pearl Home chose passed over, twelve at most; measured again once a frame when it changes. They were
+`pearlFit()`, `pearlScale()`, `pearlWatch()`, `pearlScroll()` and `pearlToggleAll()`, one line each now, handed
+`PEARL_FIT_ENV`; the observer and its pending frame went with them, and the page keeps `pearlSkips`, which `verify-pearl`
+reads.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
