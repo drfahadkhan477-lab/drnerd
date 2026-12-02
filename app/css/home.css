@@ -977,12 +977,26 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 /* ── The pearl and the question of the day, side by side (the owner's choice, December 2026) ──
    The duo takes the pearl's place in every layout. Upright on an iPad the two stand side by side; on its side, where
    the pearl's column is tall and narrow, the question sits under the pearl; on a phone each takes its own height.
-   Inside the duo the pearl's card is a cell, not the page grid's "pearl" area it is elsewhere. */
+   Inside the duo the pearl's card is a cell, not the page grid's "pearl" area it is elsewhere. On an iPad mini upright
+   (under 800px) the pearl takes the wider share: at half of 744px the owner's longer pearls ran 61px past their card
+   in CI's fonts (verify-pearl), and the question's options scroll in their own card where a pearl cannot. */
 #app[data-screen="home"] #homePage0 .home-duo{grid-area:pearl;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-height:0;min-width:0}
 #app[data-screen="home"] #homePage0 .home-duo>.pearl-card{grid-area:auto;height:auto;min-height:0}
 @media(min-width:700px) and (orientation:portrait){
   #app[data-screen="home"] #homePage0 .home-duo{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%}
   #app[data-screen="home"] #homePage0 .home-duo>.pearl-card{height:100%}
+}
+/* With Apex open beside Home the page has about half the screen: the question's card was 188px wide at 1180px, its
+   options scrolling in a 139px window, and the pearl beside it sat at its smallest scale. In WebKit each was found
+   refitting after verify-contrast had read it, the question's options 31px lower, then the pearl's text a size
+   smaller, in a different theme each run. While Apex is open beside Home both give way, and the page is the hero and
+   the doors; closing Apex brings them back. */
+@media(min-width:700px){
+  #shell.ai-open #app[data-screen="home"] #homePage0 #homeDuo{display:none}
+  #shell.ai-open #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "hello"}
+}
+@media(min-width:700px) and (max-width:799px) and (orientation:portrait){
+  #app[data-screen="home"] #homePage0 .home-duo{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
 }
 /* On its side the hero gives up width: a narrower column, so the pearl and the question each have a tall column of
    their own beside it, rather than the question taking the pearl's height from under it. From 1300px there is room
