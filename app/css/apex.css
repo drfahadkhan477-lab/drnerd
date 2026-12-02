@@ -403,7 +403,7 @@
   overflow:hidden;background:var(--white);max-width:100%}
 .msg .ref-fig img{display:block;max-width:100%;height:auto;
   max-height:340px;object-fit:contain;background:var(--white)}
-.msg .ref-fig figcaption{padding:7px 11px;font-size:13px;line-height:1.45;
+.msg .ref-fig .ref-figcap{padding:7px 11px;font-size:13px;line-height:1.45;
   color:var(--muted);border-top:1px solid var(--border)}
 /* And a floor under all of it. A model may emit any markup it likes, and one
    over-wide element in a reply breaks the same way — so nothing in the panel
@@ -473,7 +473,7 @@
    without a size takes its natural width once loaded, as width:auto did.
    max-width still shrinks the wide ones to fit. */
 .ref-body .ref-fig img{display:block;max-width:100%;height:auto}
-.ref-body .ref-fig figcaption{padding:8px 12px;font-size:13px;line-height:1.45;
+.ref-body .ref-fig .ref-figcap{padding:8px 12px;font-size:13px;line-height:1.45;
   color:var(--muted);border-top:1px solid var(--border)}
 /* A measure, not the width of the card. Long lines are hard to track back
    from, and a desktop card is far wider than comfortable reading. */

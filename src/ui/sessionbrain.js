@@ -152,7 +152,8 @@ function orbHtml(m, id) {
 const fabCount = m => at(m) + ' of ' + (m.states || []).length;
 function fabLabel(m) {
   const c = counts(m.states);
-  return 'Apex, with this session: question ' + fabCount(m) + ', ' + c.right + ' right, ' + c.wrong + ' wrong. Open';
+  /* Its name opens with the words it shows, Apex and the place (WCAG 2.5.3, which axe 4.14 checks), then what they count. */
+  return 'Apex ' + fabCount(m) + ': this session, ' + c.right + ' right, ' + c.wrong + ' wrong. Open';
 }
 
 function asks(m) {

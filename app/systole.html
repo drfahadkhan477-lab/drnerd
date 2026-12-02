@@ -195,7 +195,7 @@ try{var _t=(JSON.parse(localStorage.getItem('accsap12.v2')||'{}')||{}).theme||'a
 </div>
 <!-- The master Apex Brain: on a question it wears the session's brain and says the place (syncApexBrain()). -->
 <button class="ai-fab" id="aiFab" aria-label="Open the Apex tutor">
-  <span class="fab-brain" id="fabBrain" aria-hidden="true"></span><canvas class="fab-av" id="apexFabAvatar" aria-hidden="true"></canvas> Apex<span class="fab-count" id="fabCount" aria-hidden="true"></span></button>
+  <span class="fab-brain" id="fabBrain" aria-hidden="true"></span><canvas class="fab-av" id="apexFabAvatar" aria-hidden="true"></canvas> Apex <span class="fab-count" id="fabCount" aria-hidden="true"></span></button>
 <div id="peek"></div>
 <script>
 const ALL_Q=@@SLOT[payload:ALL_Q]@@;
@@ -4343,11 +4343,11 @@ function buildNav(){
   const p=S.sessionTotal>0?Math.round(S.sessionCorrect/S.sessionTotal*100):null;
   const col=S.screen==='home'?(p===null?'var(--teal-ink)':p>=70?'var(--green-ink)':p>=50?'var(--amber-ink)':'var(--red-ink)'):(p===null?'var(--nav-session-idle)':p>=70?'var(--nav-session-good)':p>=50?'var(--nav-session-mid)':'var(--nav-session-low)');
   return `<nav class="nav">
-    <div class="nav-brand" data-action="goHome" role="button" tabindex="0" aria-label="Systole Cardiology, in motion: home">
+    <div class="nav-brand" data-action="goHome" role="button" tabindex="0">
       <div class="nav-logo">${icon("heart-pulse")}</div>
       <div>
         <div class="nav-title">Systole</div>
-        <div class="nav-sub">${S.screen==='home'?'Cardiology, in motion.':`<span>Board review</span><b class="nav-count">${TOTAL_Q} Q</b>`}</div>
+        <div class="nav-sub">${S.screen==='home'?'Cardiology, in motion.':`<span>Board review</span><b class="nav-count">${TOTAL_Q} Q</b>`}<span class="sr-only">, home</span></div>
 
       </div>
     </div>

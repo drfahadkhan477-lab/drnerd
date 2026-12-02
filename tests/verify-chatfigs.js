@@ -177,7 +177,7 @@ const sse = text => [
     lastHits = [{ kind: 'r', id: note.id, title: note.title }];
     buildAI();
     return {
-      inBody: document.querySelectorAll('.msg.bot figure.ref-fig img').length,
+      inBody: document.querySelectorAll('.msg.bot .ref-fig img').length,
       inStrip: document.querySelectorAll('.fig-strip .ai-fig').length,
     };
   });
@@ -196,7 +196,7 @@ const sse = text => [
     buildAI();
     return new Promise(r => setTimeout(() => {
       const body = document.querySelector('.ai-body');
-      const img = document.querySelector('.msg.bot figure.ref-fig img');
+      const img = document.querySelector('.msg.bot .ref-fig img');
       r({ bodyW: body.clientWidth, bodyScrollW: body.scrollWidth,
           imgW: img ? Math.round(img.getBoundingClientRect().width) : 0,
           natural: img ? img.naturalWidth : 0,
@@ -209,7 +209,7 @@ const sse = text => [
   ok('so the conversation never scrolls sideways',
      fits.bodyScrollW <= fits.bodyW + 1, `scrollWidth ${fits.bodyScrollW} vs ${fits.bodyW}`);
   /* And while it loads it has the room it will take, scaled to the panel: a reply does not grow under the reader. */
-  const replyRoom = await heldRoom(page, '.msg.bot figure.ref-fig img');
+  const replyRoom = await heldRoom(page, '.msg.bot .ref-fig img');
   ok('a figure in a reply is written with its own width and height', ownSize(replyRoom), replyRoom.found ? replyRoom.attrs.join(' ') : 'no loaded figure');
   ok('and has the room while it is loading that it takes once it has loaded, at the panel\'s width', keptRoom(replyRoom), roomSaid(replyRoom));
   await resized(page, 1280, 1000);
@@ -273,7 +273,7 @@ const sse = text => [
     S.screen = 'home';
     buildAI();
     await new Promise(r => setTimeout(r, 500));
-    const fig = document.querySelector('.msg.bot figure.ref-fig');
+    const fig = document.querySelector('.msg.bot .ref-fig');
     if (!fig) return { none: true };
     const wait = ms => new Promise(r => setTimeout(r, ms));
     /* At rest: the viewer opened and its opening animation over. */
@@ -310,7 +310,7 @@ const sse = text => [
     await page.keyboard.press('Escape');
     view.afterEsc = await page.waitForFunction(() => !document.querySelector('.pswp'), null, { timeout: 3000 }).then(() => true, () => false);
     view.unlocked = await page.evaluate(() => !document.body.classList.contains('peek-locked'));
-    await page.evaluate(() => document.querySelector('.msg.bot figure.ref-fig').click());
+    await page.evaluate(() => document.querySelector('.msg.bot .ref-fig').click());
     await page.waitForFunction(() => typeof figPs !== 'undefined' && figPs && figPs.opener && figPs.opener.isOpen, null, { timeout: 4000 }).catch(() => {});
     await page.mouse.click(4, Math.round(view.at.y));
     view.afterBackdrop = await page.waitForFunction(() => !document.querySelector('.pswp'), null, { timeout: 3000 }).then(() => true, () => false);
@@ -330,7 +330,7 @@ const sse = text => [
      the render pass that bound the page's key handlers, and had none. */
   const keyed = {};
   for (const key of ['Enter', 'Space']) {
-    await page.evaluate(() => { closePeek(); document.querySelector('.msg.bot figure.ref-fig').focus(); });
+    await page.evaluate(() => { closePeek(); document.querySelector('.msg.bot .ref-fig').focus(); });
     await page.keyboard.press(key);
     keyed[key] = await page.waitForFunction(() => !!document.querySelector('.pswp'), null, { timeout: 3000 }).then(() => true, () => false);
   }

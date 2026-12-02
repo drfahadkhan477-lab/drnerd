@@ -41,8 +41,8 @@ function render(t, e, refImgSrc, refImgSize) {
     const z=refImgSize?refImgSize(key,src):null;
     const dim=z&&Number.isInteger(z.w)&&Number.isInteger(z.h)&&z.w>0&&z.h>0?` width="${z.w}" height="${z.h}"`:'';
       /* The caption is the image's alt and is shown under it: the shown copy is hidden from a screen reader, which read it twice. */
-  return `<figure class="ref-fig" data-action="openFigureFrom" role="button" tabindex="0"
-      title="Open this figure full size"><img src="${src}" alt="${cap}"${dim} loading="lazy"><figcaption aria-hidden="true">${cap}</figcaption></figure>`;
+  return `<div class="ref-fig" data-action="openFigureFrom" role="button" tabindex="0"
+      title="Open this figure full size"><img src="${src}" alt="${cap}"${dim} loading="lazy"><div class="ref-figcap" aria-hidden="true">${cap}</div></div>`;
   });
   /* Headings before inline marks, so a ## line never becomes a paragraph. */
   s=s.replace(/^####\s+(.+)$/gm,'<h4>$1</h4>');
@@ -100,7 +100,7 @@ function render(t, e, refImgSrc, refImgSize) {
      paragraphs a ragged false margin that tracked the .md file rather than
      the column it was being read in. A blank line still starts a paragraph. */
   const para=p=>/^<(ul|ol|h3|h4|pre|div|table|figure|blockquote|hr)/.test(p.trim())?p:`<p>${p.replace(/\n/g,' ')}</p>`;
-  const BLOCK=/(<ul>[\s\S]*?<\/ul>|<ol>[\s\S]*?<\/ol>|<h[34]>[\s\S]*?<\/h[34]>|<pre>[\s\S]*?<\/pre>|<div class="tw">[\s\S]*?<\/div>|<figure[\s\S]*?<\/figure>|<blockquote>[\s\S]*?<\/blockquote>|<hr>)/;
+  const BLOCK=/(<ul>[\s\S]*?<\/ul>|<ol>[\s\S]*?<\/ol>|<h[34]>[\s\S]*?<\/h[34]>|<pre>[\s\S]*?<\/pre>|<div class="tw">[\s\S]*?<\/div>|<figure[\s\S]*?<\/figure>|<div class="ref-fig"[\s\S]*?<\/div><\/div>|<blockquote>[\s\S]*?<\/blockquote>|<hr>)/;
   /* A block is never inside a paragraph. One written straight under a line of prose, or with a line of prose straight under it,
      is cut out of the paragraph it was in: a <ul> inside a <p> is not markup, and the browser closes the <p> in front of it and
      leaves what followed with no paragraph at all. */

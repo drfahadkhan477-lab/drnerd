@@ -215,7 +215,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     ok('the Apex button shows the place as "k of n"', r.seen === `${r.place} of ${r.of}`, JSON.stringify(r.seen));
     ok('and does not call it "Q" or "Question", the word the tag uses for the bank\'s own number',
       !/\bQ(uestion)?\b/.test(r.seen) && r.tag.indexOf('Question ' + r.n) === 0, JSON.stringify({ counter: r.seen, tag: r.tag.slice(0, 40) }));
-    ok('a screen reader is told what the place counts, in the button\'s name', r.all.indexOf(`Apex, with this session: question ${r.place} of ${r.of}, `) === 0, JSON.stringify(r.all));
+    ok('a screen reader is told what the place counts, in the button\'s name', r.all.indexOf(`Apex ${r.place} of ${r.of}: this session, `) === 0, JSON.stringify(r.all));
   }
 
   /* docs/ROADMAP.md, E2. The quiz's buttons name actions, not inline handlers, which the page's ACTIONS table calls
@@ -309,7 +309,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
         right: b.querySelectorAll('#fabBrain .sb-dot[data-state="right"]').length, label: b.getAttribute('aria-label'), mark: !!b.querySelector('#apexFabAvatar') }; });
     ok('the Apex button wears the session: a point for each question, the one answered right, the one on screen marked, beside Apex\'s own mark',
       fab.brain && fab.dots === fab.n && fab.right === 1 && fab.cur && fab.mark, JSON.stringify(fab));
-    ok('and its name says the place and the counts', fab.label === `Apex, with this session: question 2 of ${fab.n}, 1 right, 0 wrong. Open`, fab.label);
+    ok('and its name says the place and the counts', fab.label === `Apex 2 of ${fab.n}: this session, 1 right, 0 wrong. Open`, fab.label);
     /* A key, so Apex opens on its conversation rather than its setup (nothing is sent: fire() is stood in for below). */
     await p.evaluate(() => { AI.provider = 'gemini'; AI.gemini = Object.assign({}, AI.gemini, { key: 'test-key' }); });
     await p.click('#aiFab');
