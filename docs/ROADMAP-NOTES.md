@@ -896,6 +896,43 @@ setting `animation-delay:0s` it found none in 288. `verify-polish` holds the
 rule by what it decides: on Home, Sessions, Search and Annotations under
 reduced motion, every animated element computes a delay of 0s.
 
+*Measured 2 December 2026, and E4 closed:* every Verify run made after #525
+merged, 91 in all through the morning of 2 December: 74 green, 8 red, 7
+cancelled (each replaced by a newer push on its branch) and 2 still running.
+Each red job was read from its log.
+
+- *The meta-suites.* The `logic` job failed three times, each a step that ran
+  to its 20-minute limit: `verify-leakguard` twice and `verify-release` once,
+  the Node 24 deadlock on `process.exit` that
+  [#541](https://github.com/drfahadkhan477-lab/drnerd/pull/541) fixed on
+  1 December. It has not failed since, and no meta-check has failed on what it
+  checks.
+- *The movement flake.* None since the reduced-motion fix merged with D2
+  ([#551](https://github.com/drfahadkhan477-lab/drnerd/pull/551)), in the 23
+  later runs whose four WebKit shards all finished; the 30 November sample
+  found it three times. Its
+  last two failures were before the fix
+  ([30 November](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46423863681),
+  [1 December](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46645792619)).
+- *A new WebKit flake.* In two of those 23 runs, `verify-contrast` stopped on
+  `page.screenshot: Timeout 30000ms exceeded`: once before its first check, on
+  the tablet, and once on the phone after the tablet's page had closed
+  ([run](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46796733256),
+  [run](https://github.com/drfahadkhan477-lab/drnerd/actions/runs/46843362481)).
+  Both are pushes to `master` after D2 made the sweep longer (scrolled screens,
+  a smaller phone) and #560 added two themes to it. The same suite passed in
+  WebKit on this machine each time it ran.
+- *Real failures.* Two PRs' shards failed on their own changes and were fixed
+  in them: `apex-gemini-fixes` (stage3, braunwald, memory, bankname in both
+  engines) and #560 (`verify-tokens`, Monitor's accent).
+
+*Closed:* the questions E4 asked have answers that held across three
+measurements. The meta-suites stay: they cost about half a percent of runner
+time and still hold the shard planner, the record and the suite cache. The
+weights and the shard count stay. What costs CI now is WebKit flakes, not
+checks on the checks, and each has its own entry here when it is fixed: next,
+`verify-contrast`'s screenshot timeout in WebKit.
+
 **E5 — Measure battery on the iPad, then set a frame budget.** The discovery doc
 showed the container cannot measure it. Add a hidden diagnostics line that counts
 frames drawn per second per canvas, note the iPad's battery percentage before and
