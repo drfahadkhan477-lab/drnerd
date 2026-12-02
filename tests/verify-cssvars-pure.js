@@ -122,7 +122,7 @@ function unread(cssTexts, otherTexts) {
   const css = cssTexts.map(cssText), other = otherTexts.map(t => blankComments(t)), all = css.concat(other);
   const declared = new Set(css.flatMap(t => [...t.matchAll(new RegExp('(' + NAME + ')\\s*:', 'g'))].map(m => m[1])));
   return [...declared].filter(n => {
-    const esc = n.replace(/[-]/g, '\\-');
+    const esc = n.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
     const seen = all.reduce((k, t) => k + (t.match(new RegExp(esc + '(?![A-Za-z0-9_-])', 'g')) || []).length, 0);
     const decl = css.reduce((k, t) => k + (t.match(new RegExp(esc + '\\s*:', 'g')) || []).length, 0);
     return seen <= decl;
