@@ -63,8 +63,8 @@ const GROUP='.fig-list,.msg,.ref-body,.ref-view,.pearl-card,.feed-card,#aiBody,#
 function item(el){
   const img=el.tagName==='IMG'?el:el.querySelector('img');
   if(!img) return null;
-  /* A figure's caption, or the caption of the two that open as buttons and so cannot be <figure>s (axe 4.14). */
-  const cap=el.querySelector('figcaption,.pearl-figcap,.ref-figcap');
+  /* A figure's caption, or a note figure's, which opens as a button and so cannot be a <figure> (axe 4.14). */
+  const cap=el.querySelector('figcaption,.ref-figcap');
   const src=cap&&cap.querySelector('span');
   return {src:img.currentSrc||img.src,element:img,
     caption:(cap?cap.childNodes[0]&&cap.childNodes[0].textContent:'')||img.alt||'',
@@ -72,10 +72,10 @@ function item(el){
 }
 function gather(el){
   const scope=el.closest&&el.closest(GROUP);
-  /* Every figure that opens full size names one of two actions (docs/ROADMAP.md, E2): a note's, a reply's and the Apex
-     strip's openFigureFrom, and the pearl's openPearlFigure, which has keys of its own. Both are gathered, in the order
-     they are drawn. */
-  const els=scope?[...scope.querySelectorAll('figure[data-action="openFigureFrom"],.ref-fig[data-action="openFigureFrom"],[data-action="openPearlFigure"]')]:[];
+  /* Every figure that opens full size names openFigureFrom (docs/ROADMAP.md, E2): a note's, a reply's and the Apex
+     strip's. The pearl's own, openPearlFigure, went with its figure (#566). They are gathered in the order they are
+     drawn. */
+  const els=scope?[...scope.querySelectorAll('figure[data-action="openFigureFrom"],.ref-fig[data-action="openFigureFrom"]')]:[];
   if(els.indexOf(el)<0) return {items:[item(el)].filter(Boolean),at:0};
   const items=els.map(item), at=els.indexOf(el);
   return {items:items.filter(Boolean),at:items.slice(0,at).filter(Boolean).length};
