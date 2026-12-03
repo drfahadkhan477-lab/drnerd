@@ -553,9 +553,15 @@ head('the page hands the module what it has, and keeps what the markup names');
   const hask = code => { try { return vm.runInContext(code, hctx); } catch (err) { return 'THREW ' + err.message; } };
   const hloaded = hask(hparts + '\nvar atlasPaused=false, atlasReading=false, atlas3D=true, heroCutaway=false, heroLesion=\'normal\', PHYSIO_LESIONS=[[\'normal\',\'Normal\'],[\'as\',\'AS\']];\npearlCache=[{concept:"Dose & timing",title:"T",text:"Give 5 mg within 12 hours of onset.",chapter:"Rhythm notes",source:"My note"}];\n"loaded"');
   const withPearl = String(hask('buildHome()'));
-  ok('the page\'s own buildHome() over its own pearl: the card shown, the reading flag set, the statement with its numbers marked, no emblem, and the question of the day beside it', hloaded === 'loaded' && withPearl.includes('<div class="home-duo" id="homeDuo"><div class="pearl-card pearl-compact" id="pearlCard">') && hask('atlasReading') === true && withPearl.includes('<b class="pearl-num">5 mg</b>') && withPearl.includes('Dose &amp; timing</h1>') && !withPearl.includes('pe-cap') && withPearl.includes('<section class="dq-card" id="dailyQ"'),
+  /* The everyday Home, the welcome dismissed: on the first day the welcome stands in the question's place (checked next). */
+  store['accsap12.welcomed'] = '1'; const everyday = String(hask('buildHome()')); delete store['accsap12.welcomed'];
+  ok('the page\'s own buildHome() over its own pearl: the card shown, the reading flag set, the statement with its numbers marked, no emblem, and the question of the day beside it', hloaded === 'loaded' && everyday.includes('<div class="home-duo" id="homeDuo"><div class="pearl-card pearl-compact" id="pearlCard">') && hask('atlasReading') === true && everyday.includes('<b class="pearl-num">5 mg</b>') && everyday.includes('Dose &amp; timing</h1>') && !everyday.includes('pe-cap') && everyday.includes('<section class="dq-card" id="dailyQ"'),
      String(hloaded).slice(0, 60) + ' · ' + hask('atlasReading'));
   ok('the hero\'s two images as the page hands them over, with the build\'s slots in them', withPearl.includes('<img class="atlas-anatomy" data-atlas-heart="img" src="data:image/webp;base64,@@SLOT[asset:assets/atlas-heart/heart.webp]@@"') && withPearl.includes('<div class="h-beat"><img data-hero-heart="img" src="data:image/webp;base64,@@SLOT[asset:assets/hero-heart/heart.webp]@@"'));
+  /* The first day (the owner's choice, December 2026): beside the pearl the welcome stands in the question of the day's place. */
+  ok('on the first day the welcome stands beside the pearl in the question of the day\'s place, with no row of its own',
+     /<div class="home-duo" id="homeDuo">[\s\S]*<div class="hello hello-duo" id="homeHello">[\s\S]*<\/div>\s*<\/div><\/div>/.test(withPearl) && !withPearl.includes('id="dailyQ"') && (withPearl.match(/id="homeHello"/g) || []).length === 1,
+     String(withPearl.includes('hello-duo')) + ' · ' + withPearl.includes('id="dailyQ"'));
   ok('someone new, with no history and not yet welcomed, is greeted with the bank\'s size', withPearl.includes('holds all 2 questions') && (store['accsap12.welcomed'] = '1', !String(hask('buildHome()')).includes('homeHello')));
   /* The notes gone and the pearl let go; the last pick (pearlPicked) is left as it stands, so a pearlNow() that fell
      back to it would draw a card. */
@@ -601,9 +607,16 @@ head('the page hands the module what it has, and keeps what the markup names');
   hask('pearlCache=[{concept:"One",title:"A",text:"First.",chapter:"Rhythm notes",source:"N1"},{concept:"Two",title:"B",text:"Second.",chapter:"Rhythm notes",source:"N2"}]; pearlCurrent=null; dueQuestions=()=>[1];');
   const greeted = String(hask('buildHome()'));
   const homeTaps = fire('click', greeted);
-  ok('tapped, the Home page: the notes, the heart\'s menu (handed the click), its chambers, motion and credit, the pearl\'s three, the question of the day\'s Another, each option with its place, Open and Ask Apex, Got it, the doors to Brain and Labs, and the way Home from each',
+  /* The first day: the welcome's Got it where the question of the day will be (the owner's choice, December 2026). */
+  ok('tapped, the first day\'s Home: the notes, the heart\'s menu (handed the click), its chambers, motion and credit, the pearl\'s three, Got it in the question\'s place, the doors to Brain and Labs, and the way Home from each',
      greeted.includes('homeHello') && greeted.includes('pearl-card') && J(homeTaps) === J(['goRefs', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'toggleHeroCredit',
-       'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dailyAnother', 'dailyAnswer [0]', 'dailyAnswer [1]', 'dailyOpen', 'dailyAsk', 'dismissHello', 'homeOpen [1]', 'homeOpen [2]', 'homeOpen [0]', 'homeOpen [0]']), J(homeTaps));
+       'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dismissHello', 'homeOpen [1]', 'homeOpen [2]', 'homeOpen [0]', 'homeOpen [0]']), J(homeTaps));
+  store['accsap12.welcomed'] = '1';
+  const dayTaps = fire('click', String(hask('buildHome()')));
+  delete store['accsap12.welcomed'];
+  ok('tapped, the everyday Home: the pearl\'s three, then the question of the day\'s Another, each option with its place, Open and Ask Apex, and no Got it',
+     J(dayTaps) === J(['goRefs', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'toggleHeroCredit',
+       'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dailyAnother', 'dailyAnswer [0]', 'dailyAnswer [1]', 'dailyOpen', 'dailyAsk', 'homeOpen [1]', 'homeOpen [2]', 'homeOpen [0]', 'homeOpen [0]']), J(dayTaps));
   const keys = fire('keydown', full + bpage + greeted), scrolls = fire('scroll', full + bpage + greeted);
   ok('a key: on the brain, brainKey() handed the key; on anything else, nothing (no tab is left to walk)',
      J(keys) === J(['brainKey ["the event"]']), J(keys));

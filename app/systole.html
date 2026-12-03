@@ -4703,7 +4703,13 @@ function dismissHello(){
   /* Faded out rather than yanked: the card is directly under the doors, and
      removing it in one frame jumps everything below it upward. */
   el.classList.add('gone');
-  setTimeout(()=>{ if(el.parentNode) el.remove(); },260);
+  /* Beside the pearl the welcome stood in the question of the day's place (src/app/home.js): the question takes it back,
+     and the keyboard, if it was on the welcome, goes to the question's first option rather than to the page. */
+  const had=el.contains(document.activeElement);
+  setTimeout(()=>{ if(!el.parentNode) return;
+    if(!el.classList.contains('hello-duo')){ el.remove(); return; }
+    el.outerHTML=dailyHtml();
+    const f=had&&document.querySelector('#dailyQ .dq-opt'); if(f) f.focus({preventScroll:true}); },260);
 }
 /* The home screen's markup is src/app/home.js. Drawing it decides first whether there is a pearl to read (atlasReading),
    which the page's handlers read too, so that write stays here. The two heart images are handed over as whole <img>

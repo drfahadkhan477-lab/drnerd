@@ -132,6 +132,22 @@ function homeHtml(S, CHAPTERS, kit){
         </span>${icon('arrow-right','icon-sm')}</button>`;
   };
 
+  /* The first day's welcome. Where Home has the pearl and the question of the day, the welcome takes the question's place
+     beside the pearl (the owner's choice, December 2026), so nothing is squeezed and nothing scrolls, and Got it brings
+     the question in (dismissHello in the page); with no pearl it keeps a row of its own. */
+  const hello=showHello();
+  let helloPaired=false;
+  const helloHtml=cls=>`<div class="hello${cls}" id="homeHello">
+      <span class="hello-ic">${icon('zap')}</span>
+      <div class="hello-txt">
+        <b>New here?</b>
+        <i><b>Chapters</b> holds all ${TOTAL_Q} questions, grouped by topic.
+           <b>Apex</b> — your study companion — explains any answer,
+           and can read the figures with you.</i>
+        <button class="hello-x" data-action="dismissHello">Got it</button>
+      </div>
+    </div>`;
+
   return `<div class="home-pages${atlasPaused?' atlas-paused':''}" id="homePages">
     <div class="home-pager" id="homePager" data-action="homePagerScroll">
     <section class="home-page" id="homePage0" role="region" aria-label="Home"><div class="home-page-in">
@@ -181,7 +197,7 @@ function homeHtml(S, CHAPTERS, kit){
       </div>
     </div>
 
-    ${(()=>{ const p=pearlNow(); if(!p) return '';
+    ${(()=>{ const p=pearlNow(); if(!p) return ''; helloPaired=hello;
       return `<div class="home-duo" id="homeDuo"><div class="pearl-card pearl-compact" id="pearlCard"${atlasReading?'':' hidden'}>
 
         <canvas id="pearlCurrent" class="pearl-current" aria-hidden="true"></canvas>
@@ -204,18 +220,9 @@ function homeHtml(S, CHAPTERS, kit){
           </div>
 
         </div>
-      </div>${dailyHtml()}</div>`; })()}
+      </div>${hello?helloHtml(' hello-duo'):dailyHtml()}</div>`; })()}
 
-    ${showHello()?`<div class="hello" id="homeHello">
-      <span class="hello-ic">${icon('zap')}</span>
-      <div class="hello-txt">
-        <b>New here?</b>
-        <i><b>Chapters</b> holds all ${TOTAL_Q} questions, grouped by topic.
-           <b>Apex</b> — your study companion — explains any answer,
-           and can read the figures with you.</i>
-        <button class="hello-x" data-action="dismissHello">Got it</button>
-      </div>
-    </div>`:''}
+    ${hello&&!helloPaired?helloHtml(''):''}
     <nav class="home-doors" aria-label="More of Systole">
       ${masteryDoor()}
       <button class="home-door home-door-labs" data-action="homeOpen" data-page="2"><span><b>Labs</b><i>Rhythms, echo, sessions</i></span>${icon('arrow-right','icon-sm')}</button>
