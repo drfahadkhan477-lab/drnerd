@@ -651,6 +651,28 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     return b?{room:b.clientHeight,needs:b.scrollHeight,opts:o.length,tall:o.map(x=>Math.round(x.getBoundingClientRect().height))}:null; });
   ok('1024x768: the question of the day shows every option without scrolling its card, each a finger tall',
      !!dq&&dq.opts>=2&&dq.needs<=dq.room+1&&dq.tall.every(h=>h>=44),JSON.stringify(dq));
+  /* The first day (the owner's choice, December 2026): the welcome took its row from the pearl and the question, and the
+     question's options scrolled in a card 109px short at 1024x768. Beside a pearl the welcome now takes the question's
+     place, and Got it brings the question in, the keyboard on its first option. Nothing is squeezed and nothing scrolls. */
+  for (const [w,h] of [[1024,768],[1180,820],[820,1180]]) {
+    await page.setViewportSize({width:w,height:h});
+    await page.evaluate(()=>{ try{ localStorage.removeItem('accsap12.welcomed'); }catch(_){} homePage=0; S.screen='home'; render(); });
+    await still(`the first day's Home at ${w}x${h}`);
+    const first=await page.evaluate(()=>{ const hi=document.querySelector('#homeDuo > #homeHello'), pg=document.getElementById('homePage0');
+      return {paired:!!hi&&hi.getBoundingClientRect().height>0,question:!!document.getElementById('dailyQ'),row:!!document.querySelector('#homePage0 .home-wrap > #homeHello'),
+        scrolls:pg.scrollHeight-pg.clientHeight}; });
+    ok(`${w}x${h}, the first day: the welcome stands in the question of the day's place beside the pearl, and the page does not scroll`,
+       first.paired&&!first.question&&!first.row&&first.scrolls<=1,JSON.stringify(first));
+    await page.locator('#homeHello .hello-x').focus(); await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>!document.getElementById('homeHello')&&!!document.getElementById('dailyQ'),null,{timeout:3000}).catch(()=>{});
+    await still(`the welcome dismissed at ${w}x${h}`);
+    const after=await page.evaluate(()=>{ const b=document.querySelector('#dailyQ .dq-body'), pg=document.getElementById('homePage0'), a=document.activeElement;
+      return {gone:!document.getElementById('homeHello'),question:!!b,room:b&&b.clientHeight,needs:b&&b.scrollHeight,scrolls:pg.scrollHeight-pg.clientHeight,
+        focus:!!a&&a.classList.contains('dq-opt')&&a.dataset.opt==='0'}; });
+    ok(`${w}x${h}: Got it brings the question in, every option on screen, and the page still does not scroll`,
+       after.gone&&after.question&&after.needs<=after.room+1&&after.scrolls<=1,JSON.stringify(after));
+    ok(`${w}x${h}: and the keyboard is on the question's first option, not lost to the page`,after.focus,JSON.stringify(after));
+  }
   /* The narrow hero on its side (December 2026): the title, wider than the hero's text column, ran 22 to 60px under the
      heart's top from 1024 to 1280px wide. The heart now starts under it. */
   for (const [w,h] of [[1024,768],[1180,820],[1280,800]]) {
