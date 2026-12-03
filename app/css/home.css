@@ -1029,22 +1029,23 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 /* The pearl, compact: text only, so the ladder has the card's whole width. */
 .pearl-card.pearl-compact{flex-direction:column}
 
-/* ── The question of the day ── */
-.dq-card{display:flex;flex-direction:column;min-width:0;min-height:0;padding:18px 20px;border-radius:24px;color:var(--text);
+/* ── The question of the day ──
+   Compact everywhere (December 2026): the options keep the 44px a finger needs and little more, so all five fit beside
+   the pearl down to a short iPad on its side (1024x768, verify-homepager). */
+.dq-card{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px 16px;border-radius:24px;color:var(--text);
   border:1px solid var(--gl-edge,var(--border2));background:var(--gl-bg,var(--card));box-shadow:var(--gl-drop,none)}
-.dq-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.dq-tag{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-tiny);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-ink)}
-.dq-another{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;cursor:pointer;
-  font:inherit;font-size:var(--t-meta);font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--border2)}
-.dq-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
-.dq-pill{padding:3px 10px;border-radius:999px;font-size:var(--t-tiny);font-weight:700;color:var(--teal-ink);background:var(--teal4)}
-.dq-streak{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-tiny);font-weight:700;color:var(--amber-ink)}
+/* No heading rows (the owner's choice, December 2026): Another is a round button at the end of the actions, the streak
+   beside it. */
+.dq-another{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;margin-left:auto;padding:0;border-radius:999px;cursor:pointer;
+  color:var(--muted);background:transparent;border:1px solid var(--border2)}
+.dq-streak{display:inline-flex;align-items:center;gap:3px;margin-left:auto;font-size:var(--t-meta);font-weight:700;color:var(--amber-ink)}
+.dq-streak+.dq-another{margin-left:0}
 .dq-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-.dq-stem{margin:0 0 12px;font-size:var(--t-body);line-height:1.55}
+.dq-stem{margin:0 0 10px;font-size:var(--t-body);line-height:1.5}
 .dq-verdict{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:var(--t-meta);font-weight:700}
 .dq-verdict.ok{color:var(--green-ink)}.dq-verdict.no{color:var(--red-ink)}
-.dq-opts{display:grid;gap:8px}
-.dq-opt{display:flex;align-items:flex-start;gap:12px;width:100%;min-height:44px;padding:10px 12px;border-radius:14px;cursor:pointer;
+.dq-opts{display:grid;gap:6px}
+.dq-opt{display:flex;align-items:flex-start;gap:12px;width:100%;min-height:44px;padding:8px 12px;border-radius:14px;cursor:pointer;
   font:inherit;font-size:var(--t-meta);line-height:1.45;text-align:left;color:var(--text);background:var(--card);border:1px solid var(--border2)}
 .dq-opt:disabled{cursor:default}
 .dq-l{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;font-weight:700;font-size:var(--t-tiny);color:var(--muted);background:var(--teal4)}
@@ -1052,12 +1053,8 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 .dq-pct{flex:none;margin-left:auto;font-size:var(--t-tiny);font-weight:700;color:var(--muted)}
 .dq-opt.ok{border-color:var(--green-b);background:var(--green-bg)}.dq-opt.ok .dq-l{color:var(--white);background:var(--green-ink)}
 .dq-opt.no{border-color:var(--red-b);background:var(--red-bg)}.dq-opt.no .dq-l{color:var(--white);background:var(--red-ink)}
-/* A short iPad on its side (1024x768): the five options were 12px taller than the card's room, so the last scrolled under
-   the actions. There the options keep the 44px a finger needs and give up the rest of their padding and gap, and the
-   card and the stem a little of theirs, so there is room to spare in fonts that set a little larger. */
-@media(orientation:landscape) and (max-height:800px){.dq-card{padding-top:14px;padding-bottom:14px}.dq-stem{margin-bottom:8px}.dq-opts{gap:6px}.dq-opt{padding:8px 12px}}
-.dq-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.dq-open,.dq-ask{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:14px;cursor:pointer;font:inherit;font-size:var(--t-meta);font-weight:700}
+.dq-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.dq-open,.dq-ask{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:14px;cursor:pointer;font:inherit;font-size:var(--t-meta);font-weight:700}
 .dq-open{color:var(--white);background:var(--teal-ink);border:0}
 .dq-ask{color:var(--text);background:transparent;border:1px solid var(--border2)}
 .dq-card button:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px}

@@ -4732,7 +4732,7 @@ let dailyRec=DailyQ.clean(loadJSON(DAILYQ_KEY,null));
 function dailyList(){ return DailyQ.eligible(POOL); }
 function dailyNow(){ return DailyQ.current(dailyRec,dailyList(),todayISO()); }
 function dailyHtml(){
-  return DailyQ.html(dailyNow(),dailyRec,todayISO(),{e,icon,hasPeers,chapter:q=>q.ch||'Question bank'});
+  return DailyQ.html(dailyNow(),dailyRec,todayISO(),{e,icon,hasPeers});
 }
 /* Repainted in place, as the pearl is: drawing Home again would restart the heart and the trace behind it. */
 function dailyPaint(){

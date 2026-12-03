@@ -614,9 +614,9 @@ head('the page hands the module what it has, and keeps what the markup names');
   store['accsap12.welcomed'] = '1';
   const dayTaps = fire('click', String(hask('buildHome()')));
   delete store['accsap12.welcomed'];
-  ok('tapped, the everyday Home: the pearl\'s three, then the question of the day\'s Another, each option with its place, Open and Ask Apex, and no Got it',
+  ok('tapped, the everyday Home: the pearl\'s three, then the question of the day\'s options each with its place, Open, Apex and Another, and no Got it',
      J(dayTaps) === J(['goRefs', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'toggleHeroCredit',
-       'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dailyAnother', 'dailyAnswer [0]', 'dailyAnswer [1]', 'dailyOpen', 'dailyAsk', 'homeOpen [1]', 'homeOpen [2]', 'homeOpen [0]', 'homeOpen [0]']), J(dayTaps));
+       'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dailyAnswer [0]', 'dailyAnswer [1]', 'dailyOpen', 'dailyAsk', 'dailyAnother', 'homeOpen [1]', 'homeOpen [2]', 'homeOpen [0]', 'homeOpen [0]']), J(dayTaps));
   const keys = fire('keydown', full + bpage + greeted), scrolls = fire('scroll', full + bpage + greeted);
   ok('a key: on the brain, brainKey() handed the key; on anything else, nothing (no tab is left to walk)',
      J(keys) === J(['brainKey ["the event"]']), J(keys));

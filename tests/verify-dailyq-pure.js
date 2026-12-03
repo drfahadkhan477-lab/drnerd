@@ -113,16 +113,19 @@ head('the question shown');
 
 head('the card');
 {
-  const kit = { e: s => 'E(' + s + ')', icon: (n, c) => '[' + n + ']', hasPeers: q => q.o.every(o => typeof o.p === 'number'), chapter: q => q.ch };
+  const kit = { e: s => 'E(' + s + ')', icon: (n, c) => '[' + n + ']', hasPeers: q => q.o.every(o => typeof o.p === 'number') };
   const q = Q('a1', { s: 'Stem <b>', ch: 'Valves & "x"' }), day = '2026-12-02';
   const before = safely(() => D.html(q, D.clean(null), day, kit));
   const opts = h => [...h.matchAll(/<button class="([^"]*)" type="button" data-action="dailyAnswer" data-opt="(\d)"([^>]*)>/g)].map(m => [m[1], m[2], /disabled/.test(m[3]), (m[3].match(/aria-pressed="(\w+)"/) || [])[1]]);
   ok('before an answer: the stem and each option through e(), each a way to answer with its place, none chosen',
      before.includes('<p class="dq-stem">E(Stem <b>)</p>') && J(opts(before)) === J([['dq-opt', '0', false, 'false'], ['dq-opt', '1', false, 'false'], ['dq-opt', '2', false, 'false'], ['dq-opt', '3', false, 'false']])
      && before.includes('<span class="dq-l">E(A)</span><span class="dq-t">E(option 0)</span></button>'), J(opts(before)));
-  ok('no verdict and no shares yet, the chapter through e(), and the ways on: Another, the whole question, Apex',
-     !before.includes('dq-verdict') && !before.includes('dq-pct') && before.includes('<span class="dq-pill">E(Valves & "x")</span>')
-     && J([...before.matchAll(/data-action="(daily(?:Another|Open|Ask))"/g)].map(m => m[1])) === J(['dailyAnother', 'dailyOpen', 'dailyAsk']) && before.includes('Open question'), before.slice(0, 0));
+  /* No heading rows (the owner's choice, December 2026): no title and no chapter on the card, which is named by its label;
+     Another follows the card's two ways on. */
+  ok('no verdict and no shares yet, no heading rows (no title, no chapter), the card named by its label, and the ways on: the whole question, Apex, Another',
+     !before.includes('dq-verdict') && !before.includes('dq-pct') && !before.includes('dq-head') && !before.includes('dq-pill') && !before.includes('Valves')
+     && before.startsWith('<section class="dq-card" id="dailyQ" aria-label="Question of the day">')
+     && J([...before.matchAll(/data-action="(daily(?:Another|Open|Ask))"/g)].map(m => m[1])) === J(['dailyOpen', 'dailyAsk', 'dailyAnother']) && before.includes('Open question'), before.slice(0, 0));
   const right = safely(() => D.html(q, { day, id: 'a1', picked: 2, last: day, streak: 3 }, day, kit));
   ok('answered right: Correct, the share who chose it, that option marked right and pressed, every option closed',
      /<div class="dq-verdict ok" role="status">\[check-circle\]\s*<span>Correct · 50% of candidates chose it<\/span><\/div>/.test(right)
@@ -133,7 +136,8 @@ head('the card');
      wrong.includes('<span>Not this time · the answer is E(C) · 50% of candidates chose it</span>') && J(opts(wrong).map(o => o[0])) === J(['dq-opt no', 'dq-opt', 'dq-opt ok', 'dq-opt']), J(opts(wrong).map(o => o[0])));
   const noPeers = safely(() => D.html(Q('a1', { o: O(4).map(o => ({ l: o.l, t: o.t })) }), { day, id: 'a1', picked: 2, last: day, streak: 1 }, day, kit));
   ok('a bank without the shares says none: no share in the verdict or on an option', !noPeers.includes('dq-pct') && noPeers.includes('<span>Correct</span>'));
-  ok('a streak is shown with its length, and not when there is none', right.includes('3-day streak') && !before.includes('streak</span>'));
+  ok('a streak is shown with its length, said in full to a screen reader, and not when there is none',
+     right.includes(' 3<span class="sr-only">-day streak</span></span>') && !before.includes('dq-streak'));
   ok('an answer from another day is not shown on today\'s card', !safely(() => D.html(q, { day: '2026-12-01', id: 'a1', picked: 2, last: '2026-12-01', streak: 1 }, day, kit)).includes('dq-verdict'));
   ok('with no question, no card', D.html(null, D.clean(null), day, kit) === '');
 }
