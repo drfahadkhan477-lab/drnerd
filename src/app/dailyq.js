@@ -15,7 +15,7 @@
      prevDay(day)                 the calendar day before a 'YYYY-MM-DD' day, by the calendar (AGENTS.md)
      current(rec, list, day)      the question the card shows on day: the one chosen for the day if it is still in
                                   the list, else the day's pick
-     html(q, rec, day, kit)       the card's markup; kit {e, icon, hasPeers, chapter}
+     html(q, rec, day, kit)       the card's markup; kit {e, icon, hasPeers}
 
    The record, under accsap12.dailyq: {day, id, picked, last, streak}. day and id are the day's question, picked the
    option chosen or null; last is the day a daily question was last answered and streak how many days in a row up
@@ -74,7 +74,7 @@ function current(rec, list, day){
 }
 
 function html(q, rec, day, kit){
-  const {e,icon,hasPeers,chapter}=kit;
+  const {e,icon,hasPeers}=kit;
   if(!q) return '';
   const answered=rec.day===day&&rec.id===q.id&&rec.picked!=null, picked=answered?rec.picked:null;
   const right=answered&&picked===q.ci, peers=answered&&hasPeers(q);
@@ -88,12 +88,9 @@ function html(q, rec, day, kit){
   }).join('');
   const verdict=answered?`<div class="dq-verdict ${right?'ok':'no'}" role="status">${icon(right?'check-circle':'x-circle','icon-sm')}
       <span>${right?'Correct':'Not this time · the answer is '+e(q.o[q.ci].l)}${peers?` · ${q.o[q.ci].p}% of candidates chose it`:''}</span></div>`:'';
-  return `<section class="dq-card" id="dailyQ" aria-labelledby="dqTitle">
-    <div class="dq-head">
-      <span class="dq-tag" id="dqTitle">${icon('calendar','icon-sm')} Question of the day</span>
-      <button class="dq-another" type="button" data-action="dailyAnother" title="Another question" aria-label="Another question">${icon('rotate-ccw','icon-sm')}<span>Another</span></button>
-    </div>
-    <div class="dq-meta"><span class="dq-pill">${e(chapter(q))}</span>${streak?`<span class="dq-streak" title="Days in a row with a question of the day answered">${icon('zap','icon-sm')} ${streak}-day streak</span>`:''}</div>
+  /* No heading rows (the owner's choice, December 2026): the stem first, the card named for a screen reader by its label,
+     and Another and the streak beside the card's two ways on. */
+  return `<section class="dq-card" id="dailyQ" aria-label="Question of the day">
     <div class="dq-body">
       <p class="dq-stem">${e(q.s)}</p>
       ${verdict}
@@ -101,7 +98,9 @@ function html(q, rec, day, kit){
     </div>
     <div class="dq-actions">
       <button class="dq-open" type="button" data-action="dailyOpen">${answered?'Read the explanation':'Open question'} ${icon('arrow-right','icon-sm')}</button>
-      <button class="dq-ask" type="button" data-action="dailyAsk">${icon('message-circle','icon-sm')}<span>Ask Apex</span></button>
+      <button class="dq-ask" type="button" data-action="dailyAsk" aria-label="Ask Apex">${icon('message-circle','icon-sm')}<span>Apex</span></button>
+      ${streak?`<span class="dq-streak" title="Days in a row with a question of the day answered">${icon('zap','icon-sm')} ${streak}<span class="sr-only">-day streak</span></span>`:''}
+      <button class="dq-another" type="button" data-action="dailyAnother" title="Another question" aria-label="Another question">${icon('rotate-ccw','icon-sm')}</button>
     </div>
   </section>`;
 }
