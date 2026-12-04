@@ -673,6 +673,29 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
        after.gone&&after.question&&after.needs<=after.room+1&&after.scrolls<=1,JSON.stringify(after));
     ok(`${w}x${h}: and the keyboard is on the question's first option, not lost to the page`,after.focus,JSON.stringify(after));
   }
+  /* The iPad mini upright (the owner's choice, December 2026): side by side the question needed about 300px and the pearl's
+     longer notes about 414px of the row's 696, so the two share one card there and a switch chooses which is shown. */
+  await page.setViewportSize({width:744,height:1000});
+  await page.evaluate(()=>{ try{ dismissHello(); }catch(_){} duoShow('p'); homePage=0; S.screen='home'; render(); });
+  await still('Home on an iPad mini upright');
+  const duoState=()=>page.evaluate(()=>{ const d=document.getElementById('homeDuo'), t=d&&d.querySelector('.duo-tabs'), pc=document.getElementById('pearlCard'),
+      q=document.getElementById('dailyQ'), b=q&&q.querySelector('.dq-body'), a=q&&q.querySelector('.dq-actions'), pg=document.getElementById('homePage0');
+    return {tabs:!!t&&t.offsetHeight>0,pressed:t?[...t.querySelectorAll('.duo-tab')].map(x=>x.getAttribute('aria-pressed')):null,
+      pearl:pc?Math.round(pc.getBoundingClientRect().width):0,duo:d?Math.round(d.getBoundingClientRect().width):0,
+      question:!!q&&q.offsetHeight>0,fits:!!b&&b.scrollHeight<=b.clientHeight+1,oneRow:!!a&&a.offsetHeight<=50,scrolls:pg.scrollHeight-pg.clientHeight}; });
+  const mp=await duoState();
+  ok('744x1000: the pearl and the question share one card, the switch on the pearl, the pearl the card\'s whole width, the page not scrolling',
+     mp.tabs&&mp.pressed&&mp.pressed.join()==='true,false'&&mp.pearl>=mp.duo-2&&!mp.question&&mp.scrolls<=1,JSON.stringify(mp));
+  await page.locator('.duo-tab[data-view="q"]').click(); await still('the question on an iPad mini');
+  const mq=await duoState();
+  ok('744x1000: the switch brings the question in: every option on screen, its ways on in one row, the pearl put away, the page not scrolling',
+     mq.question&&mq.fits&&mq.oneRow&&mq.pearl===0&&mq.pressed&&mq.pressed.join()==='false,true'&&mq.scrolls<=1,JSON.stringify(mq));
+  await page.evaluate(()=>duoShow('p'));
+  for (const [w,h] of [[820,1180],[1024,768]]) {
+    await page.setViewportSize({width:w,height:h}); await page.evaluate(()=>{ homePage=0; S.screen='home'; render(); }); await still(`Home at ${w}x${h}, the switch`);
+    const o=await duoState();
+    ok(`${w}x${h}: no switch, the pearl and the question side by side`,!o.tabs&&o.question&&o.pearl>0&&o.pearl<o.duo-100,JSON.stringify(o));
+  }
   /* The narrow hero on its side (December 2026): the title, wider than the hero's text column, ran 22 to 60px under the
      heart's top from 1024 to 1280px wide. The heart now starts under it. */
   for (const [w,h] of [[1024,768],[1180,820],[1280,800]]) {

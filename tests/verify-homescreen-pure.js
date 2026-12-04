@@ -249,7 +249,8 @@ head('the pearl');
   ok('one way on: open the note, by pearlOpen', J(acts(html)) === J(['pearlOpen']), J(acts(html)));
   ok('the note it is from, through e(), as the open button\'s title; or "Your reference notes"', html.includes('title="E(Note <i>7</i>)">Read note [icon arrow-right icon-sm]</button>') && homePage({}, { pearlNow: () => ({ concept: 'C' }) }).includes('title="E(Your reference notes)">Read note'));
   ok('and no recall prompt, paragraph view or source panel left behind', !/pearlPrompt|pearlRecall|pearlReading|pearlSource|Explain it in your own words/.test(html), String((html.match(/pearlPrompt|pearlRecall|pearlReading|pearlSource|Explain it in your own words/) || [''])[0]));
-  ok('and the question of the day beside it, in one duo that closes after both', /<div class="home-duo" id="homeDuo"><div class="pearl-card pearl-compact" id="pearlCard">[\s\S]*<\/div>\n      <\/div>\[DAILY\]<\/div>/.test(html)
+  /* The duo opens with the iPad mini's switch, Pearl and Question (December 2026), drawn only there (home.css). */
+  ok('and the question of the day beside it, in one duo that opens with the iPad mini\'s switch and closes after both', /<div class="home-duo" id="homeDuo"><div class="duo-tabs" role="group" aria-label="Show on Home">\n        <button class="duo-tab" type="button" data-action="duoShow" data-view="p" aria-pressed="true">Pearl<\/button>\n        <button class="duo-tab" type="button" data-action="duoShow" data-view="q" aria-pressed="false">Question<\/button>\n      <\/div><div class="pearl-card pearl-compact" id="pearlCard">[\s\S]*<\/div>\n      <\/div>\[DAILY\]<\/div>/.test(html)
      && !homePage({}, { pearlNow: () => null }).includes('home-duo'), String(html.includes('[DAILY]')));
 }
 
@@ -439,7 +440,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('and the Home page\'s own words are no longer in the page', HWORDS.every(t => count(t) === 0), HWORDS.map(t => count(t)).join(' '));
   const hall = homePage({}, { showHello: () => true }) + homePage({}, { dueQuestions: () => [], startedCount: () => 0 }) + homePage({}, { dueQuestions: () => [] });
   const ha = [...new Set(actionsOf(hall))].sort();
-  ok('the Home page names thirteen actions', J(ha) === J(['dismissHello', 'goRefs', 'heroLesion', 'homeOpen', 'homePagerScroll', 'pearlNext', 'pearlOpen', 'pearlScroll', 'pearlToggleAll', 'toggleAtlasMotion', 'toggleHeroCredit', 'toggleHeroMechanics', 'toggleHeroMenu']), ha.join(' '));
+  ok('the Home page names fourteen actions', J(ha) === J(['dismissHello', 'duoShow', 'goRefs', 'heroLesion', 'homeOpen', 'homePagerScroll', 'pearlNext', 'pearlOpen', 'pearlScroll', 'pearlToggleAll', 'toggleAtlasMotion', 'toggleHeroCredit', 'toggleHeroMechanics', 'toggleHeroMenu']), ha.join(' '));
   ok('and the strip\'s review of every card due is gone from the tables with it', ['ACTIONS', 'INPUT_ACTIONS', 'CHANGE_ACTIONS', 'KEY_ACTIONS', 'SCROLL_ACTIONS'].every(t => !new RegExp('(^|\\s)reviewAllDue:').test((page.match(new RegExp('const ' + t + '=\\{([\\s\\S]*?)\\n\\};')) || [])[1] || '')));
   ok('and the four the old hero and pearl named are gone from the page with their functions', ['pearlRecall', 'pearlReading', 'pearlSourceToggle', 'toggleAtlas3D'].every(n => count('function ' + n + '(') === 0 && !new RegExp('[^.\\w$]' + n + '[:(]').test(page)), ['pearlRecall', 'pearlReading', 'pearlSourceToggle', 'toggleAtlas3D'].map(n => n + ':' + count('function ' + n + '(')).join(' '));
   ok('and carries no inline handler', inlineOf(hall).length === 0, inlineOf(hall).join(' ') || 'no on* attribute');
@@ -462,7 +463,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const TABLES = ['ACTIONS', 'INPUT_ACTIONS', 'CHANGE_ACTIONS', 'KEY_ACTIONS', 'SCROLL_ACTIONS'];
   const ENTRY = { goAnnotations: 'goAnnotations:()=>goAnnotations(),', goEcho: 'goEcho:()=>goEcho(),', goLab: 'goLab:()=>goLab(),', goMemory: 'goMemory:()=>goMemory(),', goPractice: 'goPractice:()=>goPractice(),',
     goRefs: 'goRefs:()=>goRefs(),', goSessions: 'goSessions:()=>goSessions(),', goStats: 'goStats:()=>goStats(),', goStudy: 'goStudy:()=>goStudy(),', openSearch: 'openSearch:()=>openSearch(),',
-    dismissHello: 'dismissHello:()=>dismissHello(),', homeOpen: 'homeOpen:el=>homeOpen(Number(el.dataset.page)),', pearlNext: 'pearlNext:()=>pearlNext(),', pearlOpen: 'pearlOpen:()=>pearlOpen(),',
+    dismissHello: 'dismissHello:()=>dismissHello(),', duoShow: 'duoShow:el=>duoShow(el.dataset.view),', homeOpen: 'homeOpen:el=>homeOpen(Number(el.dataset.page)),', pearlNext: 'pearlNext:()=>pearlNext(),', pearlOpen: 'pearlOpen:()=>pearlOpen(),',
     pearlToggleAll: 'pearlToggleAll:()=>pearlToggleAll(),', toggleAtlasMotion: 'toggleAtlasMotion:()=>toggleAtlasMotion(),', toggleHeroCredit: 'toggleHeroCredit:()=>toggleHeroCredit(),',
     toggleHeroMechanics: 'toggleHeroMechanics:()=>toggleHeroMechanics(),', toggleHeroMenu: 'toggleHeroMenu:(el,ev)=>toggleHeroMenu(undefined,ev),', brainTap: 'brainTap:(el,ev)=>brainTap(ev),',
     startChapter: 'startChapter:el=>startQuiz(el.dataset.ch),', startDue: "startDue:()=>startQuiz(null,'due'),", heroLesion: 'heroLesion:el=>setHeroLesion(el.value),'};
@@ -475,8 +476,8 @@ head('the page hands the module what it has, and keeps what the markup names');
   const entries = n => (SCROLL_ONLY.has(n) ? [] : [['ACTIONS', ENTRY[n]]]).concat(ELSEWHERE[n] || []);
   const held = n => (SCROLL_ONLY.has(n) || ENTRY[n]) && TABLES.every(t => keyed(t, n) === (entries(n).some(e => e[0] === t) ? 1 : 0)) && entries(n).every(([t, e]) => tableOf(t).split(e).length === 2);
   const named = [...new Set(la.concat(ha, ba))].sort();
-  ok('the twenty-five actions of the three pages: each in the tables for what it answers once, as written, and in no other; the brain in ACTIONS and KEY_ACTIONS, the two scrolls in SCROLL_ACTIONS alone, the lesion in CHANGE_ACTIONS alone',
-     named.length === 25 && named.every(held),
+  ok('the twenty-six actions of the three pages: each in the tables for what it answers once, as written, and in no other; the brain in ACTIONS and KEY_ACTIONS, the two scrolls in SCROLL_ACTIONS alone, the lesion in CHANGE_ACTIONS alone',
+     named.length === 26 && named.every(held),
      named.length + ' · ' + named.map(n => n + ':' + TABLES.map(t => keyed(t, n)).join('/') + (held(n) ? '' : ' (not as held)')).join(' '));
   const CALLS = ['brainTap', 'dismissHello', 'goAnnotations', 'goEcho', 'goLab', 'goMemory', 'goPractice', 'goRefs', 'goSessions', 'goStats', 'goStudy', 'homeGo', 'openSearch', 'pearlNext', 'pearlOpen',
     'pearlToggleAll', 'startQuiz', 'toggleAtlasMotion', 'toggleHeroCredit', 'toggleHeroMechanics', 'toggleHeroMenu', 'homeOpen', 'brainKey', 'homePagerScroll', 'pearlScroll'];
@@ -555,7 +556,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const withPearl = String(hask('buildHome()'));
   /* The everyday Home, the welcome dismissed: on the first day the welcome stands in the question's place (checked next). */
   store['accsap12.welcomed'] = '1'; const everyday = String(hask('buildHome()')); delete store['accsap12.welcomed'];
-  ok('the page\'s own buildHome() over its own pearl: the card shown, the reading flag set, the statement with its numbers marked, no emblem, and the question of the day beside it', hloaded === 'loaded' && everyday.includes('<div class="home-duo" id="homeDuo"><div class="pearl-card pearl-compact" id="pearlCard">') && hask('atlasReading') === true && everyday.includes('<b class="pearl-num">5 mg</b>') && everyday.includes('Dose &amp; timing</h1>') && !everyday.includes('pe-cap') && everyday.includes('<section class="dq-card" id="dailyQ"'),
+  ok('the page\'s own buildHome() over its own pearl: the card shown, the reading flag set, the statement with its numbers marked, no emblem, and the question of the day beside it', hloaded === 'loaded' && everyday.includes('<div class="home-duo" id="homeDuo"><div class="duo-tabs" role="group" aria-label="Show on Home">') && everyday.includes('</div><div class="pearl-card pearl-compact" id="pearlCard">') && hask('atlasReading') === true && everyday.includes('<b class="pearl-num">5 mg</b>') && everyday.includes('Dose &amp; timing</h1>') && !everyday.includes('pe-cap') && everyday.includes('<section class="dq-card" id="dailyQ"'),
      String(hloaded).slice(0, 60) + ' · ' + hask('atlasReading'));
   ok('the hero\'s two images as the page hands them over, with the build\'s slots in them', withPearl.includes('<img class="atlas-anatomy" data-atlas-heart="img" src="data:image/webp;base64,@@SLOT[asset:assets/atlas-heart/heart.webp]@@"') && withPearl.includes('<div class="h-beat"><img data-hero-heart="img" src="data:image/webp;base64,@@SLOT[asset:assets/hero-heart/heart.webp]@@"'));
   /* The first day (the owner's choice, December 2026): beside the pearl the welcome stands in the question of the day's place. */
@@ -610,13 +611,13 @@ head('the page hands the module what it has, and keeps what the markup names');
   /* The first day: the welcome's Got it where the question of the day will be (the owner's choice, December 2026). */
   ok('tapped, the first day\'s Home: the notes, the heart\'s menu (handed the click), its chambers, motion and credit, the pearl\'s three, Got it in the question\'s place, the doors to Brain and Labs, and the way Home from each',
      greeted.includes('homeHello') && greeted.includes('pearl-card') && J(homeTaps) === J(['goRefs', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'toggleHeroCredit',
-       'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dismissHello', 'homeOpen [1]', 'homeOpen [2]', 'homeOpen [0]', 'homeOpen [0]']), J(homeTaps));
+       'duoShow ["p"]', 'duoShow ["q"]', 'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dismissHello', 'homeOpen [1]', 'homeOpen [2]', 'homeOpen [0]', 'homeOpen [0]']), J(homeTaps));
   store['accsap12.welcomed'] = '1';
   const dayTaps = fire('click', String(hask('buildHome()')));
   delete store['accsap12.welcomed'];
   ok('tapped, the everyday Home: the pearl\'s three, then the question of the day\'s options each with its place, Open, Apex and Another, and no Got it',
      J(dayTaps) === J(['goRefs', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'toggleHeroCredit',
-       'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dailyAnswer [0]', 'dailyAnswer [1]', 'dailyOpen', 'dailyAsk', 'dailyAnother', 'homeOpen [1]', 'homeOpen [2]', 'homeOpen [0]', 'homeOpen [0]']), J(dayTaps));
+       'duoShow ["p"]', 'duoShow ["q"]', 'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dailyAnswer [0]', 'dailyAnswer [1]', 'dailyOpen', 'dailyAsk', 'dailyAnother', 'homeOpen [1]', 'homeOpen [2]', 'homeOpen [0]', 'homeOpen [0]']), J(dayTaps));
   const keys = fire('keydown', full + bpage + greeted), scrolls = fire('scroll', full + bpage + greeted);
   ok('a key: on the brain, brainKey() handed the key; on anything else, nothing (no tab is left to walk)',
      J(keys) === J(['brainKey ["the event"]']), J(keys));
