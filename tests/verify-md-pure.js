@@ -304,9 +304,10 @@ head('the page\'s md() is that function, given the page\'s own escaper and figur
   ok('and the module is written into the page, above it',
      slot >= 0 && slot < page.indexOf(CALL) && page.indexOf('@@SLOT[src:' + MODULE + ']@@', slot + 1) < 0,
      slot < 0 ? 'no slot' : 'slot at ' + slot);
-  const m = /\nconst ESC=(\{[^\n]*\});\nconst e=([^\n]*);\n/.exec(page);
-  ok('the page declares its escaper where this can read it', !!m, m ? m[2].slice(0, 60) : 'not found');
-  const pageE = m ? new Function(`const ESC=${m[1]}; const e=${m[2]}; return e;`)() : () => '';
+  /* The page's e() is one line into src/core/textkit.js since E1 moved the escaper (December 2026): it is read there. */
+  const m = page.split('\nconst e=s=>TextKit.esc(s);\n').length - 1 === 1;
+  ok('the page\'s e is one call into TextKit\'s escaper, declared once', m && page.split('const e=').length - 1 === 1, m ? 'const e=s=>TextKit.esc(s);' : 'not found');
+  const pageE = m ? require('../src/core/textkit.js').TextKit.esc : () => '';
   ok('the page\'s e escapes all five characters, as the reference does',
      pageE('<"&\'>') === REFERENCE('<"&\'>'), pageE('<"&\'>'));
   ok('and nothing and null become the empty string, never the word',

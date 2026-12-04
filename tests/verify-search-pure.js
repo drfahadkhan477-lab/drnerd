@@ -56,7 +56,7 @@ const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), '
 const page = blankComments(raw);
 const count = text => page.split(text).length - 1;
 const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
-const helpers = [fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('function icon(name, cls){', '\n}'), whole('const ESC={', '\n'), whole('const e=s=>', '\n'), whole('function clip(s,n){', '\n'), whole('function chInk(hex){', '\n}')].join('\n');
+const helpers = [fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('function icon(name, cls){', '\n}'), whole('const e=s=>', '\n'), whole('function clip(s,n){', '\n'), whole('function chInk(hex){', '\n}')].join('\n');
 const real = {}; real.window = real; real.themeIsDark = () => false; vm.createContext(real);
 try { vm.runInContext(helpers, real); } catch (err) { real.loadError = err.message; }
 const PAGE_KIT = { e: s => vm.runInContext('e', real)(s), clip: (s, n) => vm.runInContext('clip', real)(s, n) };

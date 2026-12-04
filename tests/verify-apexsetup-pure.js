@@ -33,9 +33,8 @@ const J = JSON.stringify;
 const ROOT = path.join(__dirname, '..');
 const MOD = fs.readFileSync(path.join(ROOT, 'src', 'app', 'apexsetup.js'), 'utf8');
 const SAVED = 'AIzaSAVED<key>123';
-/* The page's e(), as written there: quotes too, since its output goes inside attributes. */
-const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ESC[c]);
+/* The page's e(), which is TextKit's escaper (src/core/textkit.js): quotes too, since its output goes inside attributes. */
+const esc = require(path.join(ROOT, 'src', 'core', 'textkit.js')).TextKit.esc;
 const tick = () => new Promise(r => setImmediate(r));
 const settle = async () => { for (let i = 0; i < 6; i++) await tick(); };
 
@@ -246,7 +245,7 @@ const last = w => w.messages[w.messages.length - 1] || '';
   {
     const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
     const line = 'function bindSetup(root,provider,switched,connected,detachCancels){ return ApexSetup.bind(APEX_SETUP_ENV,root,provider,switched,connected,detachCancels); }';
-    ok('the escaper this suite draws with is the page\'s own', app.includes(`const ESC={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};`) && app.includes(`const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>ESC[c]);`) && J(ESC) === J({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }));
+    ok('the escaper this suite draws with is the page\'s own: its e() is one line into TextKit\'s, which escapes all five', app.includes('const e=s=>TextKit.esc(s);') && app.split('const e=').length === 2 && esc(`&<>"'`) === '&amp;&lt;&gt;&quot;&#39;');
     ok('bindSetup and setupHtml are one line each into the module', app.split(line).length === 2 && app.split('function setupHtml(p){ return ApexSetup.html(APEX_SETUP_ENV,p); }').length === 2);
     const slot = app.indexOf('@@SLOT[src:src/app/apexsetup.js]@@'), env = app.indexOf('const APEX_SETUP_ENV={');
     ok('the module is slotted once, before the env and the name', app.split('@@SLOT[src:src/app/apexsetup.js]@@').length === 2 && slot >= 0 && slot < env && env < app.indexOf(line));
