@@ -99,7 +99,6 @@ const THEMES = [['daylight', 'light', 'Daylight'], ['midnight', 'dark', 'Midnigh
   const reset = () => page.evaluate(() => {
     if (S.mock && typeof mockStopTicker === 'function') mockStopTicker();
     if (document.getElementById('shell').classList.contains('ai-open')) toggleAI();
-    if (typeof closeThemeMenu === 'function') closeThemeMenu();
   });
   const scan = () => page.evaluate(async tags => {
     const res = await axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
