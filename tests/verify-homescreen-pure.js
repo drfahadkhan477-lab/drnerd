@@ -495,7 +495,7 @@ head('the page hands the module what it has, and keeps what the markup names');
      as the page asks before it reads either, then with both. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  const parts = [whole('function icon(name, cls){', '\n}'), read('src/app/home.js'), whole('function buildLabs(dueN){', '\n')].join('\n');
+  const parts = [read('src/core/textkit.js'), whole('function icon(name, cls){', '\n'), read('src/app/home.js'), whole('function buildLabs(dueN){', '\n')].join('\n');
   const ctx = { CHAPTERS: ['A', 'B'], TOTAL_Q: 40, S: { mock: null } };
   ctx.window = ctx; vm.createContext(ctx);
   const ask = code => { try { return vm.runInContext(code, ctx); } catch (err) { return 'THREW ' + err.message; } };
@@ -514,7 +514,7 @@ head('the page hands the module what it has, and keeps what the markup names');
      info can only say what the chosen one holds if the art has laid the brain out first. */
   const NOWB = new Date(2026, 10, 17, 9, 0).getTime();
   class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOWB); } static now() { return NOWB; } }
-  const bparts = [read('src/core/textkit.js'), read('src/core/fsrs.js'), read('src/core/progressstats.js'), read('src/core/brain.js'), whole('function icon(name, cls){', '\n}'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'), whole('function chInk(hex){', '\n}'),
+  const bparts = [read('src/core/textkit.js'), read('src/core/fsrs.js'), read('src/core/progressstats.js'), read('src/core/brain.js'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'), whole('function chInk(hex){', '\n}'),
     whole('function isoLocal(d){', '\n'), whole('function todayISO(){', '\n'), whole('function masteryFor(ch){', '\n'), whole('function retentionSummary(){', '\n'), whole('function avgRetention(){', '\n'), whole('const BRAIN_PER=16,', '\n'), whole('const BRAIN_TUNE={', '\n'),
     whole('let brainArtL=null,', '\n'), whole('function qRecall(q){', '\n}'), whole('function brainUnits(){', '\n}'), whole('function brainLayoutNow(){', '\n}'), read('src/app/home.js'), whole('function buildBrain(dueN,', '}); }'), whole('function buildBrainArt(){', '\n'), whole('function brainInfoHtml(){', '\n')].join('\n');
   const bctx = { Date: FixedDate, themeIsDark: () => false, CHAPTERS: ['Valves & more', 'Rhythm', 'Empty'], CH_COLORS: { Rhythm: '#102030' }, CH_ICONS: {}, TOTAL_Q: 4,
@@ -538,7 +538,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   /* The Home page as the page draws it: its own buildHome() and its own pearl and greeting helpers, the real Pearl, and
      icon() and e(); the Brain and Labs pages are recorded stand-ins here, held above. First with a note's pearl, then with
      none, then for someone new. */
-  const hparts = [read('src/core/pearl.js'), read('src/core/textkit.js'), whole('function icon(name, cls){', '\n}'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
+  const hparts = [read('src/core/pearl.js'), read('src/core/textkit.js'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
     whole('let pearlCache=null,', '\n'), whole('function greet(){', '\n'), whole('function pearlAll(){', '\n}'), whole('function pearlNow(){', '\n}'), whole('let pearlPicked=null,', '\n'),
     whole('function pearlMark(escaped){', '\n'), whole('function pearlLadder(p){', '\n'),
     read('src/app/dailyq.js'), whole('const DAILYQ_KEY=', '\n'), whole('let dailyRec=', '\n'), whole('function dailyList(){', '\n'), whole('function dailyNow(){', '\n'), whole('function dailyHtml(){', '\n}'),

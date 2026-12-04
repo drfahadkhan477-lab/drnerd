@@ -275,7 +275,7 @@ head('the page hands over its own state and helpers');
   /* The page's own helpers and its own line, with the module where the slot stands, in a context that has
      nothing else: what the reader is shown, less the page. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
-  const code = [whole('function icon(name, cls){', '\n}'), whole('const CH_ICONS={', '\n'), whole('function chIcon(ch,cls){', '\n'), whole('const e=s=>', '\n'),
+  const code = [whole('function icon(name, cls){', '\n'), whole('const CH_ICONS={', '\n'), whole('function chIcon(ch,cls){', '\n'), whole('const e=s=>', '\n'),
                 fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('function semText(v){', '\n'), whole('const CH_COLORS={', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'quiz.js'), 'utf8'),
                 fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'results.js'), 'utf8'), LINE].join('\n');
   const ctx = { S: state({ quizTotal: 10, quizCorrect: 9, chStats: { 'A <b> & "c"': { correct: 9, total: 10 }, Arrhythmias: { correct: 1, total: 4 } } }), CHAPTERS: ['A <b> & "c"', 'Arrhythmias'] };

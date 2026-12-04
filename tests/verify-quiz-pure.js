@@ -283,7 +283,7 @@ head('the page hands the module what it has, and keeps what the markup names');
      ReviewQueue and this module, the clock held at one moment. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  const parts = ['calib', 'fsrs', 'reviewqueue', 'textkit'].map(m => read('src/core/' + m + '.js')).concat([whole('function icon(name, cls){', '\n}'), whole('const e=s=>', '\n'), whole('function chInk(hex){', '\n}'),
+  const parts = ['calib', 'fsrs', 'reviewqueue', 'textkit'].map(m => read('src/core/' + m + '.js')).concat([whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function chInk(hex){', '\n}'),
     whole('const hasPeers=q=>', '\n'), whole("const RATINGS=[['again'", '];'), whole('function isoLocal(d){', '\n'), whole('function todayISO(){', '\n'), whole('function fsrsPreview(card,rating,id){', '\n'),
     whole('function fmtInterval(days){', '\n'), read('src/app/quiz.js'), whole('function buildQuiz(){', '\n')]).join('\n');
   const NOW = new Date(2026, 10, 15, 9, 0).getTime();

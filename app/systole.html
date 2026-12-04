@@ -218,9 +218,7 @@ const hasPeers=q=>TextKit.hasPeers(q);
    currentColor so they inherit each chapter's accent instead of a fixed emoji hue. */
 'use strict';
 
-function icon(name, cls){
-  return `<svg class="icon${cls?' '+cls:''}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
-}
+function icon(name, cls){ return TextKit.icon(name,cls); }
 
 /* ═══════════ frames per canvas, counted only for #frames — see src/core/framemeter.js ═══════════ */
 @@SLOT[src:src/core/framemeter.js]@@
@@ -2807,7 +2805,7 @@ function toggleAI(){
 'use strict';
 
 const CH_ICONS={"Arrhythmias":"zap","Congenital Heart Disease":"ribbon","Coronary Artery Disease":"activity","Heart Failure & Cardiomyopathies":"heart-solid","Miscellaneous Topics":"clipboard","Pericardial Disease":"shield","Pulmonary Circulation Disorders":"lungs","Systemic Disorders":"stethoscope","Systemic Hypertension & Hypotension":"bar-chart","Valvular Disease":"ring","Vascular Disease":"droplet"};
-function chIcon(ch,cls){ return icon(CH_ICONS[ch]||'pin', cls||''); }
+function chIcon(ch,cls){ return TextKit.chIcon(CH_ICONS,ch,cls); }
 
 /* The three arrangements of the home screen. The markup is identical for all
    three; only a data-home attribute and the CSS above differ, so nothing here
