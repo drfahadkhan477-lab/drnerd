@@ -249,7 +249,7 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   /* The page's own lines over the real src/core modules and the page's own helpers, with the clock at one moment. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  const parts = read('src/core/textkit.js') + '\n' + [['function icon(name, cls){', '\n}'], ['const e=s=>', '\n'], ['function chInk(hex){', '\n}'], ['function chIcon(ch,cls){', '\n'], ['function isoLocal(d){', '\n'], ['function todayISO(){', '\n'],
+  const parts = read('src/core/textkit.js') + '\n' + [['function icon(name, cls){', '\n'], ['const e=s=>', '\n'], ['function chInk(hex){', '\n}'], ['function chIcon(ch,cls){', '\n'], ['function isoLocal(d){', '\n'], ['function todayISO(){', '\n'],
     ['function dueQuestions(){', '\n'], ['function masteryFor(ch){', '\n'], ['function startedCount(){', '\n'], ['function planNow(minutes){', '\n}'], ["let _runsKey='',_runs=[],_runsShown=[];", '\n'], ['function topicRunsNow(){', '\n}'],
     ['function examDaysLeft(){', '\n'], ['function recentPerDay(){', '\n}'], ['const flaggedQs=()=>', '\n']].map(([a, b]) => whole(a, b)).join('\n');
   const NOW = new Date(2026, 10, 15, 9, 0).getTime();

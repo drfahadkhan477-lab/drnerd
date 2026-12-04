@@ -9,6 +9,8 @@
  * What is measured, rather than assumed:
  *   - esc turns each of & < > " ' into its entity, & first so nothing is escaped twice, gives nothing for null and
  *     undefined, and writes numbers, zero and false as text;
+ *   - icon writes the sprite's svg, hidden from a screen reader, with a class added only when given; chIcon takes a
+ *     chapter's icon from the table it is handed, and the pin for a chapter the table does not have;
  *   - clip leaves a string that fits as it is, cuts one that does not at the last whole word with an ellipsis, cuts a
  *     word longer than n where it stands, and treats a missing value as empty;
  *   - semText gives the -ink step for var(--green), var(--red) and var(--amber) only;
@@ -16,7 +18,7 @@
  *   - shuffle returns a new array holding the same items, leaves its input as it was, and follows the rand it is
  *     given (Fisher–Yates from the end);
  *   - greeting changes at 5, 12, 17 and 22;
- *   - the page's six names are the calls into this, and the module is written into the page above them.
+ *   - the page's eight names are the calls into this, and the module is written into the page above them.
  */
 'use strict';
 const fs = require('fs');
@@ -41,6 +43,16 @@ head('esc: a value made safe to put into HTML');
   ok('an entity already written is escaped once, not left as it was', safely(() => K.esc('&lt;')) === '&amp;lt;', safely(() => K.esc('&lt;')));
   ok('null and undefined are nothing', safely(() => K.esc(null)) === '' && safely(() => K.esc(undefined)) === '');
   ok('a number, zero and false are written as text', safely(() => K.esc(42)) === '42' && safely(() => K.esc(0)) === '0' && safely(() => K.esc(false)) === 'false');
+}
+
+head('icon and chIcon: the page\'s line icons');
+{
+  ok('an icon is an svg using the sprite\'s symbol, hidden from a screen reader', safely(() => K.icon('zap')) === '<svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg>', safely(() => K.icon('zap')));
+  ok('a class given is added to its class, and none is added when none is given', safely(() => K.icon('zap', 'icon-sm')) === '<svg class="icon icon-sm" aria-hidden="true"><use href="#i-zap"></use></svg>'
+     && safely(() => K.icon('zap', '')) === safely(() => K.icon('zap')));
+  const table = { Arrhythmias: 'zap' };
+  ok('a chapter\'s icon is the one its table names', safely(() => K.chIcon(table, 'Arrhythmias', 'x')) === safely(() => K.icon('zap', 'x')));
+  ok('and a chapter the table does not have is the pin', safely(() => K.chIcon(table, 'Unknown')) === safely(() => K.icon('pin')), safely(() => K.chIcon(table, 'Unknown')));
 }
 
 head('clip: a string cut to a length at a word');
@@ -91,17 +103,17 @@ head('greeting: the home screen\'s greeting for an hour');
   ok('from ten, a late session', at(22) === 'Late session' && at(23) === 'Late session');
 }
 
-head('the page hands its six names to this');
+head('the page hands its eight names to this');
 {
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const once = text => page.split(text).length - 1 === 1;
-  const lines = ['const e=s=>TextKit.esc(s);', 'function clip(s,n){ return TextKit.clip(s,n); }', 'function semText(v){ return TextKit.semText(v); }',
+  const lines = ['function icon(name, cls){ return TextKit.icon(name,cls); }', 'function chIcon(ch,cls){ return TextKit.chIcon(CH_ICONS,ch,cls); }', 'const e=s=>TextKit.esc(s);', 'function clip(s,n){ return TextKit.clip(s,n); }', 'function semText(v){ return TextKit.semText(v); }',
     'const hasPeers=q=>TextKit.hasPeers(q);', 'function shuf(a){ return TextKit.shuffle(a,Math.random); }', 'function greet(){ return TextKit.greeting(new Date().getHours()); }'];
-  const defs = ['const e=', 'function clip(', 'function semText(', 'const hasPeers=', 'function shuf(', 'function greet('];
+  const defs = ['function icon(', 'function chIcon(', 'const e=', 'function clip(', 'function semText(', 'const hasPeers=', 'function shuf(', 'function greet('];
   const missing = lines.filter((l, i) => !once(l) || !once(defs[i]));
-  ok('each old name is one line handing over what it was given, the clock and Math.random its own, and is defined once', missing.length === 0, missing.join(' | ') || 'all six');
+  ok('each old name is one line handing over what it was given, the clock and Math.random its own, and is defined once', missing.length === 0, missing.join(' | ') || 'all eight');
   const slot = page.indexOf('@@SLOT[src:src/core/textkit.js]@@');
-  ok('and the module is written into the page once, above all six', slot >= 0 && page.indexOf('@@SLOT[src:src/core/textkit.js]@@', slot + 1) < 0
+  ok('and the module is written into the page once, above all eight', slot >= 0 && page.indexOf('@@SLOT[src:src/core/textkit.js]@@', slot + 1) < 0
      && defs.every(d => page.indexOf(d) > slot), slot < 0 ? 'no slot' : 'slot at ' + slot);
 }
 

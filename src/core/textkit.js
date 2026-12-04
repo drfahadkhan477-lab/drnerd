@@ -1,13 +1,17 @@
 /* ═════════════════════════════════════════════
    textkit.js — the page's small text helpers (docs/ROADMAP.md, E1; docs/SHELL-MAP.md, "Leaves").
 
-   Six functions of app/systole.html that read nothing of the page's, held here by tests/verify-textkit-pure.js. The page
+   Eight functions of app/systole.html that read nothing of the page's, held here by tests/verify-textkit-pure.js. The page
    keeps each old name as one line into this module, so no caller or handler changes; the suites that build stand-in
    pages from the page's own lines load this module beside them.
 
      esc(s)                 a value made safe to put into HTML, attributes included: & < > " ' as entities; null and
                             undefined as nothing, anything else through String() (the page's e(), its most called
                             function)
+     icon(name, cls)        the markup for one of the page's line icons: an svg using #i-name from the sprite, hidden
+                            from a screen reader, with cls added to its class when given
+     chIcon(icons, ch, cls) a chapter's icon from the table icons (the page's CH_ICONS), and the pin for a chapter the
+                            table does not have
      clip(s, n)             s cut to n characters at a word, with an ellipsis, and left whole when it fits; a word
                             longer than n is cut where it stands
      semText(v)             the text colour for a semantic fill: var(--green|red|amber) becomes its -ink step, which
@@ -24,6 +28,11 @@
 
 const ESC = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ESC[c]); }
+
+function icon(name, cls){
+  return `<svg class="icon${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+}
+function chIcon(icons, ch, cls){ return icon(icons[ch] || 'pin', cls || ''); }
 
 function clip(s, n){
   s = String(s || '');
@@ -48,6 +57,6 @@ function greeting(hour){
   return h < 5 ? 'Burning the midnight oil' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Late session';
 }
 
-root.TextKit = { esc, clip, semText, hasPeers, shuffle, greeting };
+root.TextKit = { esc, icon, chIcon, clip, semText, hasPeers, shuffle, greeting };
 
 })(typeof window !== 'undefined' ? window : this);
