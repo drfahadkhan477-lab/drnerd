@@ -1011,9 +1011,21 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
   #shell.ai-open #app[data-screen="home"] #homePage0 #homeDuo{display:none}
   #shell.ai-open #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "hello"}
 }
+/* The iPad mini upright (700 to 799px): side by side, the question needed about 300px and the pearl's longer notes about
+   414px of the row's 696 (the owner's choice, December 2026). The two share one card there, and a switch at its top
+   chooses which is shown (duoShow in the page); elsewhere the switch is not drawn. */
+.duo-tabs{display:none}
 @media(min-width:700px) and (max-width:799px) and (orientation:portrait){
-  #app[data-screen="home"] #homePage0 .home-duo{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+  #app[data-screen="home"] #homePage0 .home-duo{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px}
+  #app[data-screen="home"] #homePage0 .duo-tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--teal4);justify-self:start}
+  #app[data-screen="home"] #homePage0 .home-duo[data-view="q"]>.pearl-card{display:none}
+  #app[data-screen="home"] #homePage0 .home-duo:not([data-view="q"])>#dailyQ,
+  #app[data-screen="home"] #homePage0 .home-duo:not([data-view="q"])>#homeHello{display:none}
 }
+.duo-tab{min-height:44px;padding:0 18px;border:0;border-radius:999px;cursor:pointer;font:inherit;font-size:var(--t-meta);font-weight:700;
+  color:var(--teal-ink);background:transparent}
+.duo-tab[aria-pressed="true"]{color:var(--white);background:var(--teal-ink)}
+.duo-tab:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px}
 /* On its side the hero gives up width: a narrower column, so the pearl and the question each have a tall column of
    their own beside it, rather than the question taking the pearl's height from under it. From 1300px there is room
    for both: the hero takes nearly half, so the bank's line keeps one row beside the heart (verify-homepager), while

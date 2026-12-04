@@ -198,7 +198,12 @@ function homeHtml(S, CHAPTERS, kit){
     </div>
 
     ${(()=>{ const p=pearlNow(); if(!p) return ''; helloPaired=hello;
-      return `<div class="home-duo" id="homeDuo"><div class="pearl-card pearl-compact" id="pearlCard"${atlasReading?'':' hidden'}>
+      /* On an iPad mini upright the two share one card and this switch chooses which is shown (home.css, duoShow in the
+         page); everywhere else it is not drawn and the two stand side by side. */
+      return `<div class="home-duo" id="homeDuo"><div class="duo-tabs" role="group" aria-label="Show on Home">
+        <button class="duo-tab" type="button" data-action="duoShow" data-view="p" aria-pressed="true">Pearl</button>
+        <button class="duo-tab" type="button" data-action="duoShow" data-view="q" aria-pressed="false">${hello?'Welcome':'Question'}</button>
+      </div><div class="pearl-card pearl-compact" id="pearlCard"${atlasReading?'':' hidden'}>
 
         <canvas id="pearlCurrent" class="pearl-current" aria-hidden="true"></canvas>
         <div class="pearl-rule"></div>

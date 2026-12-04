@@ -3848,6 +3848,8 @@ const ACTIONS={
   dailyAnother:()=>dailyAnother(),
   dailyOpen:()=>dailyOpen(),
   dailyAsk:()=>dailyAsk(),
+  /* the iPad mini's switch between the pearl and the question (src/app/home.js) */
+  duoShow:el=>duoShow(el.dataset.view),
   dismissHello:()=>dismissHello(),
   homeOpen:el=>homeOpen(Number(el.dataset.page)),
   goLab:()=>goLab(),
@@ -4453,6 +4455,7 @@ function mountHero(){
   mountPearlCurrent();
   pearlWatch();
   mountBullseye();
+  duoShow(duoView);
   if(heroMon){ heroMon.destroy(); heroMon=null; }
   if(heroRotateTimer){ clearInterval(heroRotateTimer); heroRotateTimer=null; }
   const cv=document.getElementById('heroECG');
@@ -4709,6 +4712,7 @@ function dismissHello(){
   setTimeout(()=>{ if(!el.parentNode) return;
     if(!el.classList.contains('hello-duo')){ el.remove(); return; }
     el.outerHTML=dailyHtml();
+    const t=document.querySelector('#homeDuo .duo-tab[data-view="q"]'); if(t) t.textContent='Question';
     const f=had&&document.querySelector('#dailyQ .dq-opt'); if(f) f.focus({preventScroll:true}); },260);
 }
 /* The home screen's markup is src/app/home.js. Drawing it decides first whether there is a pearl to read (atlasReading),
@@ -4747,6 +4751,15 @@ function dailyAnswer(idx){
 function dailyAnother(){
   const q=dailyNow(), next=DailyQ.another(dailyList(),q&&q.id,Math.random); if(!next) return;
   dailyRec=Object.assign({},dailyRec,{day:todayISO(),id:next.id,picked:null}); saveJSON(DAILYQ_KEY,dailyRec); dailyPaint();
+}
+/* Which of the two the iPad mini's shared card shows: 'p' the pearl, 'q' the question (or the first day's welcome). Kept
+   across Home's redraws; on other screens the switch is not drawn and both are shown, whatever it holds. */
+let duoView='p';
+function duoShow(v){
+  duoView=v==='q'?'q':'p';
+  const d=document.getElementById('homeDuo'); if(!d) return;
+  d.dataset.view=duoView;
+  d.querySelectorAll('.duo-tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===duoView)));
 }
 function dailyOpen(){ const q=dailyNow(); if(q) jumpTo(q.id); }
 /* Apex on the day's question: the question opened, so Apex has it as the one on screen, and asked what the reader
