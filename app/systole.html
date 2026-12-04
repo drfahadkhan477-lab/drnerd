@@ -3050,7 +3050,6 @@ function setTheme(id){
   S.theme=id; applyTheme(); save();
   /* The page under Settings is redrawn too: its chapter inks and the Home theme button were drawn for the old theme. */
   if(document.getElementById('generalSettings')) refreshSettingsThemes();
-  else closeThemeMenu();
   render();
   notifyThemeRenderers();
 }
@@ -3184,7 +3183,6 @@ function themeOptHtml(t){
 /* The theme menu became Settings; these names stay for the callers and suites that still use them. */
 function toggleThemeMenu(){ if(document.getElementById('generalSettings'))closeSettings();else openSettings(); }
 function openThemeMenu(){openSettings();}
-function closeThemeMenu(){}
 
 
 /* Device display preferences deliberately stay outside the study record. */
@@ -3294,7 +3292,7 @@ function settingsJump(id){
 }
 function openSettings(section='reading'){
   if(document.getElementById('generalSettings')){document.getElementById(section==='apex'?'apexSettingsHeading':'settingsTitle')?.focus();return;}
-  closeThemeMenu();settingsReturnFocus=document.activeElement;
+  settingsReturnFocus=document.activeElement;
   const box=document.createElement('dialog');box.id='generalSettings';box.setAttribute('aria-labelledby','settingsTitle');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
   /* A head with the way to each section, and each section a card with its own icon and a line saying what it holds
      (the owner's choice of November 2026). Drawn, not blurred: gradients and borders, no filter over what is behind. */
