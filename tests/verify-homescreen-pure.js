@@ -538,8 +538,8 @@ head('the page hands the module what it has, and keeps what the markup names');
   /* The Home page as the page draws it: its own buildHome() and its own pearl and greeting helpers, the real Pearl, and
      icon() and e(); the Brain and Labs pages are recorded stand-ins here, held above. First with a note's pearl, then with
      none, then for someone new. */
-  const hparts = [read('src/core/pearl.js'), whole('function icon(name, cls){', '\n}'), whole('const ESC={', '\n'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
-    whole('let pearlCache=null,', '\n'), whole('function greet(){', '\n}'), whole('function pearlAll(){', '\n}'), whole('function pearlNow(){', '\n}'), whole('let pearlPicked=null,', '\n'),
+  const hparts = [read('src/core/pearl.js'), read('src/core/textkit.js'), whole('function icon(name, cls){', '\n}'), whole('const ESC={', '\n'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
+    whole('let pearlCache=null,', '\n'), whole('function greet(){', '\n'), whole('function pearlAll(){', '\n}'), whole('function pearlNow(){', '\n}'), whole('let pearlPicked=null,', '\n'),
     whole('function pearlMark(escaped){', '\n'), whole('function pearlLadder(p){', '\n'),
     read('src/app/dailyq.js'), whole('const DAILYQ_KEY=', '\n'), whole('let dailyRec=', '\n'), whole('function dailyList(){', '\n'), whole('function dailyNow(){', '\n'), whole('function dailyHtml(){', '\n}'),
     whole('function helloSeen(){', '\n}'), whole('function showHello(){', '\n}'), read('src/app/home.js'), whole('function buildHome(){', '\n}')].join('\n');
