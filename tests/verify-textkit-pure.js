@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+/*
+ * The page's small text helpers — src/core/textkit.js.
+ *
+ *   node tests/verify-textkit-pure.js
+ *
+ * Pure Node, over invented strings. Each expected value is written out here from the rule it checks.
+ *
+ * What is measured, rather than assumed:
+ *   - clip leaves a string that fits as it is, cuts one that does not at the last whole word with an ellipsis, cuts a
+ *     word longer than n where it stands, and treats a missing value as empty;
+ *   - semText gives the -ink step for var(--green), var(--red) and var(--amber) only;
+ *   - hasPeers is true only when every option has a number p, and false for no question or no options;
+ *   - shuffle returns a new array holding the same items, leaves its input as it was, and follows the rand it is
+ *     given (Fisher–Yates from the end);
+ *   - greeting changes at 5, 12, 17 and 22;
+ *   - the page's five names are the calls into this, and the module is written into the page above them.
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { blankComments } = require('./_source.js');
+const K = require('../src/core/textkit.js').TextKit;
+
+let passed = 0, failed = 0;
+const ok = (label, cond, detail = '') => {
+  cond ? passed++ : failed++;
+  console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
+};
+const head = t => console.log('\n── ' + t + ' ──');
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const safely = fn => { try { return fn(); } catch (e) { return 'THREW ' + e.message; } };
+process.on('exit', () => { if (passed + failed === 0) { console.log('no checks ran'); process.exitCode = 1; } });
+
+head('clip: a string cut to a length at a word');
+{
+  ok('a string that fits is left as it is', safely(() => K.clip('short words', 20)) === 'short words');
+  ok('exactly n characters fits', safely(() => K.clip('abcde', 5)) === 'abcde');
+  const c = safely(() => K.clip('the quick brown fox', 12));
+  ok('a longer one is cut at its last whole word, with an ellipsis', c === 'the quick…', c);
+  ok('a word longer than n is cut where it stands', safely(() => K.clip('abcdefghij', 4)) === 'abcd…', safely(() => K.clip('abcdefghij', 4)));
+  ok('a missing value is empty', safely(() => K.clip(null, 5)) === '' && safely(() => K.clip(undefined, 5)) === '');
+}
+
+head('semText: the text colour for a semantic fill');
+{
+  ok('green, red and amber become their -ink step', ['green', 'red', 'amber'].every(c => safely(() => K.semText(`var(--${c})`)) === `var(--${c}-ink)`));
+  ok('any other value is returned as it came', safely(() => K.semText('var(--teal)')) === 'var(--teal)' && safely(() => K.semText('#123')) === '#123'
+     && safely(() => K.semText('var(--green)x')) === 'var(--green)x');
+}
+
+head('hasPeers: whether a question carries the candidates\' shares');
+{
+  ok('every option with a number p', safely(() => K.hasPeers({ o: [{ p: 10 }, { p: 0 }] })) === true);
+  ok('one option without it is none', safely(() => K.hasPeers({ o: [{ p: 10 }, { t: 'b' }] })) === false);
+  ok('a p that is not a number is none', safely(() => K.hasPeers({ o: [{ p: '10' }] })) === false);
+  ok('no question, or no options, is none', safely(() => K.hasPeers(null)) === false && safely(() => K.hasPeers({})) === false && safely(() => K.hasPeers({ o: [null] })) === false);
+}
+
+head('shuffle: a shuffled copy, by the rand it is given');
+{
+  const a = [1, 2, 3, 4];
+  const zero = safely(() => K.shuffle(a, () => 0));
+  /* rand() = 0 picks j = 0 at each step from the end: [1,2,3,4] → swap(3,0) [4,2,3,1] → swap(2,0) [3,2,4,1] → swap(1,0) [2,3,4,1]. */
+  ok('Fisher–Yates from the end, j = floor(rand × (i + 1))', same(zero, [2, 3, 4, 1]), JSON.stringify(zero));
+  const high = safely(() => K.shuffle(a, () => 0.999));
+  ok('a rand just under 1 leaves each in place', same(high, [1, 2, 3, 4]), JSON.stringify(high));
+  ok('a new array, and the one given is untouched', Array.isArray(zero) && zero !== a && same(a, [1, 2, 3, 4]));
+  const r = safely(() => K.shuffle([5, 6, 7, 8, 9], Math.random));
+  ok('the same items come back', Array.isArray(r) && same(r.slice().sort(), [5, 6, 7, 8, 9]), JSON.stringify(r));
+}
+
+head('greeting: the home screen\'s greeting for an hour');
+{
+  const at = h => safely(() => K.greeting(h));
+  ok('before five, the midnight oil', at(0) === 'Burning the midnight oil' && at(4) === 'Burning the midnight oil');
+  ok('five to noon, morning', at(5) === 'Good morning' && at(11) === 'Good morning');
+  ok('noon to five, afternoon', at(12) === 'Good afternoon' && at(16) === 'Good afternoon');
+  ok('five to ten, evening', at(17) === 'Good evening' && at(21) === 'Good evening');
+  ok('from ten, a late session', at(22) === 'Late session' && at(23) === 'Late session');
+}
+
+head('the page hands its five names to this');
+{
+  const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const once = text => page.split(text).length - 1 === 1;
+  const lines = ['function clip(s,n){ return TextKit.clip(s,n); }', 'function semText(v){ return TextKit.semText(v); }',
+    'const hasPeers=q=>TextKit.hasPeers(q);', 'function shuf(a){ return TextKit.shuffle(a,Math.random); }', 'function greet(){ return TextKit.greeting(new Date().getHours()); }'];
+  const defs = ['function clip(', 'function semText(', 'const hasPeers=', 'function shuf(', 'function greet('];
+  const missing = lines.filter((l, i) => !once(l) || !once(defs[i]));
+  ok('each old name is one line handing over what it was given, the clock and Math.random its own, and is defined once', missing.length === 0, missing.join(' | ') || 'all five');
+  const slot = page.indexOf('@@SLOT[src:src/core/textkit.js]@@');
+  ok('and the module is written into the page once, above all five', slot >= 0 && page.indexOf('@@SLOT[src:src/core/textkit.js]@@', slot + 1) < 0
+     && defs.every(d => page.indexOf(d) > slot), slot < 0 ? 'no slot' : 'slot at ' + slot);
+}
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

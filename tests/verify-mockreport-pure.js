@@ -257,7 +257,7 @@ head('the page hands the module what it has, and keeps what the buttons name');
      the bank no longer has, which is neither right nor wrong. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  const helpers = [whole('function icon(name, cls){', '\n}'), whole('const ESC={', '\n'), whole('const e=s=>', '\n'), whole('function semText(v){', '\n'), whole('function chIcon(ch,cls){', '\n'),
+  const helpers = [fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('function icon(name, cls){', '\n}'), whole('const ESC={', '\n'), whole('const e=s=>', '\n'), whole('function semText(v){', '\n'), whole('function chIcon(ch,cls){', '\n'),
     whole('const mockHas=id=>', '\n'), whole('const mockLookup=id=>', '\n')].join('\n');
   const ctx = {
     CH_ICONS: { Rhythm: 'zap' }, CH_COLORS: { Rhythm: '#6366F1' }, CH_SHORT: { 'Valves & more': 'Valves' },

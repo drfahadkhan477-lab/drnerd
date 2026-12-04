@@ -211,7 +211,8 @@ const BANK=(window.SYSTOLE_BANK&&window.SYSTOLE_BANK.bank)||BANK_INFO;
 const BANK_BY=BANK.by?BANK.by+' ':'';
 /* Peer statistics are ACCSAP's: how many candidates chose each option. A bank
    without them shows none, rather than "undefined%". */
-const hasPeers=q=>!!q&&Array.isArray(q.o)&&q.o.every(o=>o&&typeof o.p==='number');
+@@SLOT[src:src/core/textkit.js]@@
+const hasPeers=q=>TextKit.hasPeers(q);
 /* ═══════════ custom line-icon system — no CDN, no external assets ═══════════
    24x24 viewBox, 1.8px stroke, round caps/joins. Chapter icons render in
    currentColor so they inherit each chapter's accent instead of a fixed emoji hue. */
@@ -930,7 +931,7 @@ const APEX_CONTEXT_ENV={search:(t,o)=>search(t,o),refs:()=>REF,bank:()=>ALL_Q,fe
   clip:(t,n)=>clip(t,n),tok:t=>tok(t),grounded:()=>AI_GROUNDED,bankBy:()=>BANK_BY,ctxBudget:()=>CTX_BUDGET};
 function groundedContext(userText,q,limit=6,budget=CTX_BUDGET*3){ return ApexContext.grounded(userText,q,limit,budget,APEX_CONTEXT_ENV); }
 function retrievedContext(userText,q){ return ApexContext.retrieved(userText,q,APEX_CONTEXT_ENV); }
-function clip(s,n){ s=String(s||''); return s.length<=n?s:s.slice(0,n).replace(/\s+\S*$/,'')+'…'; }
+function clip(s,n){ return TextKit.clip(s,n); }
 
 /* ── reference store CRUD ─────────────────────────────────────────────────── */
 function refAdd(title,body,tags,source){
@@ -1156,7 +1157,7 @@ function buildStats(){
 }
 /* The text colour for a semantic fill: var(--green) fills a bar or a ring, var(--green-ink) writes its figure, a step of
    the same green that reads on the theme's ground (base.css). Anything else is its own text colour. */
-function semText(v){ return String(v).replace(/^var\(--(green|red|amber)\)$/,'var(--$1-ink)'); }
+function semText(v){ return TextKit.semText(v); }
 function goStats(){ StatsScreen.go(STATS_ENV); }
 
 /* ═══════════ interactive Rhythm Lab ═══════════ */
@@ -3355,7 +3356,7 @@ if(document.getElementById('shell'))new MutationObserver(scheduleDisplaySettings
    decides again once it has moved (the next frame, never inside the observer, so no ResizeObserver loop). */
 if(typeof ResizeObserver!=='undefined'&&document.getElementById('app'))new ResizeObserver(scheduleDisplaySettings).observe(document.getElementById('app'));
 
-function shuf(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+function shuf(a){ return TextKit.shuffle(a,Math.random); }
 
 /* ── navigation ── */
 /* Which deck is kept, how many, and when a kept one can be dealt again: src/core/resume.js. The page keeps what it
@@ -4560,10 +4561,7 @@ function heroRhythm(){
   const acc=d.c/d.a;
   return acc>=0.8?'sinus':acc>=0.6?'sinus':'tachy';
 }
-function greet(){
-  const h=new Date().getHours();
-  return h<5?'Burning the midnight oil':h<12?'Good morning':h<17?'Good afternoon':h<22?'Good evening':'Late session';
-}
+function greet(){ return TextKit.greeting(new Date().getHours()); }
 
 /* Harvested once, and cached: render() is called on every answer. "A few
    milliseconds of regex" was true of a few hundred notes; with the full shelf
