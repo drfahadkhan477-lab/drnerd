@@ -1,11 +1,13 @@
 /* ═════════════════════════════════════════════
    textkit.js — the page's small text helpers (docs/ROADMAP.md, E1; docs/SHELL-MAP.md, "Leaves").
 
-   Five functions of app/systole.html that read nothing of the page's, held here by tests/verify-textkit-pure.js. The page
-   keeps each old name as one line into this module, so no caller, handler or test of the page changes. The page's e(),
-   its escaper and the next leaf, stays in the page for now: fifteen suites read it there as written (const ESC=, const
-   e=) to build their stand-in pages, and they move with it when it goes.
+   Six functions of app/systole.html that read nothing of the page's, held here by tests/verify-textkit-pure.js. The page
+   keeps each old name as one line into this module, so no caller or handler changes; the suites that build stand-in
+   pages from the page's own lines load this module beside them.
 
+     esc(s)                 a value made safe to put into HTML, attributes included: & < > " ' as entities; null and
+                            undefined as nothing, anything else through String() (the page's e(), its most called
+                            function)
      clip(s, n)             s cut to n characters at a word, with an ellipsis, and left whole when it fits; a word
                             longer than n is cut where it stands
      semText(v)             the text colour for a semantic fill: var(--green|red|amber) becomes its -ink step, which
@@ -19,6 +21,9 @@
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
+
+const ESC = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ESC[c]); }
 
 function clip(s, n){
   s = String(s || '');
@@ -43,6 +48,6 @@ function greeting(hour){
   return h < 5 ? 'Burning the midnight oil' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Late session';
 }
 
-root.TextKit = { clip, semText, hasPeers, shuffle, greeting };
+root.TextKit = { esc, clip, semText, hasPeers, shuffle, greeting };
 
 })(typeof window !== 'undefined' ? window : this);

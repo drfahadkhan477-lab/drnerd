@@ -2842,8 +2842,7 @@ const TOTAL_IMG= POOL.reduce((a,q)=>a+(q.img||0),0);
 const QBYID    = Object.fromEntries(ALL_Q.map(q=>[q.id,q]));
 
 /* ── escaping: every value below is injected via innerHTML ── */
-const ESC={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
-const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>ESC[c]);
+const e=s=>TextKit.esc(s);
 
 /* ── persistence (degrades silently if storage is unavailable) ── */
 const KEY='accsap12.v2';

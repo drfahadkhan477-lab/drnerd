@@ -212,7 +212,7 @@ head('the page asks Memory for the list and hands over its own helpers');
      here, so it starts with nothing kept. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  const helpers = [whole('function icon(name, cls){', '\n}'), whole('const ESC={', '\n'), whole('const e=s=>', '\n')].join('\n');
+  const helpers = [whole('function icon(name, cls){', '\n}'), fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('const e=s=>', '\n')].join('\n');
   const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
   const ask = code => { try { return vm.runInContext(code, ctx); } catch (err) { return 'THREW ' + err.message; } };
   ask(helpers + '\n' + read('src/core/memory.js') + '\n' + read('src/app/memory.js') + '\n' + LINE);
