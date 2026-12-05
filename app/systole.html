@@ -1542,33 +1542,8 @@ let refEditing=null, refViewing=null;
    by the button where the browser cannot say when the end is near. */
 const REF_PAGE=24;
 let refShown=REF_PAGE, refPageWatch=null;
-function refCard(r){
-  // An imported excerpt may start at ####. Attach it to the card's h2 title
-  // before opening nested sections; its stored Markdown is never rewritten.
-  let hasSection=false;
-  const body=md(r.body).replace(/<h([34])>([\s\S]*?)<\/h\1>/g,(_,level,text)=>{
-    if(level==='3') hasSection=true;
-    const tag=level==='4'&&hasSection?'h4':'h3';
-    return `<${tag}>${text}</${tag}>`;
-  });
-  return `
-    <div class="ref-card">
-      <div class="ref-top">
-        <h2 class="ref-title">${e(r.title||'Untitled note')}</h2>
-        <div class="ref-acts">
-          <button class="chip" data-ref-id="${e(r.id)}" data-action="refEdit">Edit</button>
-          <button class="chip" data-ref-id="${e(r.id)}" data-action="refRemove">Delete</button>
-        </div>
-      </div>
-      ${r.source?`<div class="ref-src">${icon('folder','icon-sm')} ${e(r.source)}</div>`:''}
-      ${r.tags?(()=>{const T=e(r.tags).split(',').map(t=>t.trim()).filter(Boolean);
-        const shown=T.slice(0,8).map(t=>`<span>${t}</span>`).join('');
-        const rest=T.length-8;
-        return `<div class="ref-tags">${shown}${rest>0?`<span class="ref-more" title="${T.slice(8).join(', ')}">+${rest} more</span>`:''}</div>`;
-      })():''}
-      <div class="ref-body" tabindex="0" role="group" aria-label="Note content">${body}</div>
-    </div>`;
-}
+/* One note's card is src/app/refs.js's (RefsScreen.cardHtml), handed the page's markdown, escaper and icons. */
+function refCard(r){ return RefsScreen.cardHtml(r,{md,e,icon}); }
 const refsNewestFirst=()=>REF.slice().sort((a,b)=>b.ts-a.ts);
 /* The note being looked at on its own, if it is still there. A note deleted while it was looked at leaves its id in refViewing,
    and an id with no note is no view: the library is what the screen shows then, and what it pages. */
