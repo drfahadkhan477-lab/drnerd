@@ -15,6 +15,18 @@
        env.now()                 the time in ms, for the cache's fifteen minutes
        env.byId(id)              the page's element, for the retry notice in the panel
 
+     identity(idEnv, body, model, key)
+                                 the name an explanation is kept under: a SHA-256, as 64 hex digits, of the request
+                                 body with the fence's nonce written as SESSION (so the same request is the same
+                                 explanation after the fence rolls), whether Apex is grounded, the provider, the
+                                 model, the key, whether the app is hosted, and a SHA-256 of the whole notes library.
+                                 All of those are read before the first await, so a key removed while hashing cannot
+                                 change the name. Null with no SubtleCrypto, past a million characters of context, or
+                                 on any failure. The library's hash is kept while the library is unchanged.
+       idEnv (EXPLANATION_ID_ENV)
+                                 subtle() the page's crypto.subtle, fence() its refFence(), grounded() AI_GROUNDED,
+                                 provider() AI.provider, hosted() apexHosted(), notes() REF
+
    The continuation's model is remembered here (a WeakMap keyed by the wire), since nothing else reads it.
    It was the page's oneTurnGemini() (roadmap E1). tests/verify-geminiturn-pure.js holds it, and holds
    the page's line to handing over the right things.
@@ -63,6 +75,34 @@ async function oneTurnGemini(env,q,wire,extra,explainOnly=false){
   return turn;
 }
 
-root.GeminiTurn = { run: oneTurnGemini };
+/* An explanation's identity. It was the page's explanationKey() (roadmap E1); the page keeps that name, which the
+   turn reads through its env and verify-gemini replaces in a browser. */
+let libraryMemo={sources:'',hash:''};
+const hex=buf=>Array.from(new Uint8Array(buf),x=>x.toString(16).padStart(2,'0')).join('');
+async function identity(idEnv,body,model,key){
+  try{
+    const subtle=idEnv.subtle();
+    if(!subtle) return null;
+    let normalized=body;
+    const fence=idEnv.fence();
+    for(const label of ['NOTE','MEMORY']) for(const close of ['', '/']){
+      normalized=normalized.split('<<<'+close+label+'-'+fence+'>>>').join('<<<'+close+label+'-SESSION>>>');
+    }
+    // Capture mutable context before hashing yields; preserve every source
+    // byte without charging the whole library against the request-size cap.
+    const context=[normalized,idEnv.grounded(),idEnv.provider(),model,key,idEnv.hosted()];
+    if(JSON.stringify(context).length>1000000) return null;
+    const sources=JSON.stringify(idEnv.notes());
+    let library=libraryMemo.sources===sources?libraryMemo.hash:'';
+    if(!library){
+      library=hex(await subtle.digest('SHA-256',new TextEncoder().encode(sources)));
+      libraryMemo={sources,hash:library};
+    }
+    const name=JSON.stringify([...context,library]);
+    return hex(await subtle.digest('SHA-256',new TextEncoder().encode(name)));
+  }catch(_){return null;}
+}
+
+root.GeminiTurn = { run: oneTurnGemini, identity };
 
 })(typeof window !== 'undefined' ? window : this);
