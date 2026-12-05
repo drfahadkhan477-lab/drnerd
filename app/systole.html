@@ -2563,36 +2563,11 @@ function makeStreamPainter(live,body,getText){
   };
 }
 
-/* One non-streaming completion, no tools, no question context. The three
-   oneTurn* functions cannot serve this — they are bound to aiCtx() and TOOLS —
-   so this carries the three wire shapes in the smallest form that works.
-   Returns '' rather than throwing: every caller here is best-effort. */
-async function oneShot(prompt,maxTokens){
-  if(AI.provider==='claude'){
-    try{
-      const model=cur().models.small;
-      if(!model||!apexHosted()) return '';
-      const adapter=await loadClaude();
-      const r=await adapter.request(checkClaudeSession,'generate',model,{messages:[{role:'user',content:prompt}],max_tokens:maxTokens});
-      const data=await r.json(), turn=adapter.outcome(data.stop_reason,data.content);
-      return turn.outcome==='answer'?turn.text:'';
-    }catch(_){return '';}
-  }
-  const p=AI.provider, k=cur().key, model=(!k&&cur().tiers?.small)||cur().model;
-  /* No key is not the end of it when the build is hosted: gemUrl and
-     gemHeaders already send a keyless call through this site. The same
-     condition buildAI opens the panel on. */
-  if(!k && !(p==='gemini' && apexHosted())) return '';
-  try{
-    const r=await geminiFetch(gemUrl('generate',model,k),{method:'POST',
-      headers:gemHeaders(k,true),
-      body:ApexWire.gemini.plain(prompt,maxTokens)});
-    if(!r.ok || apexSessionLapsed(r)) return '';
-    relayAnswered(r);
-    const j=await r.json();
-    return ApexWire.gemini.text(j);
-  }catch(_){ return ''; }
-}
+/* One non-streaming completion, no tools, no question context: src/core/oneshot.js. It never throws. */
+@@SLOT[src:src/core/oneshot.js]@@
+const ONE_SHOT_ENV={provider:()=>AI.provider,cur:()=>cur(),hosted:()=>apexHosted(),claude:()=>loadClaude(),checkSession:r=>checkClaudeSession(r),
+  fetch:(u,i)=>geminiFetch(u,i),url:(...a)=>gemUrl(...a),headers:(k,j)=>gemHeaders(k,j),lapsed:r=>apexSessionLapsed(r),relayAnswered:r=>relayAnswered(r),wire:()=>ApexWire};
+async function oneShot(prompt,maxTokens){ return OneShot.ask(ONE_SHOT_ENV,prompt,maxTokens); }
 
 /* Written once at the end of a sitting, never per question. The fellow chose
    to have sessions summarised, but a summary is only worth its API call if
