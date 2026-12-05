@@ -915,10 +915,13 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 }
 /* Under 1300px on its side the hero is a narrow column (.78fr), and the title, wider than its text column, ran 22 to 60px
    under the heart's top (1024 to 1280px). There the heart starts under the title, with room for WebKit's taller title box
-   (1px over at 17vh), and stops above the trace. */
+   (1px over at 17vh), and stops above the trace. The greeting stays on one line there: in the text column the longest,
+   "Burning the midnight oil" (before 5 a.m.), took two and put the title 17px under the heart's top; on one line it ends
+   above the heart, inside the hero, 47px to spare at 1024px. */
 @media(min-width:700px) and (max-width:1299px) and (orientation:landscape){
   #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit{
     top:clamp(132px,18vh,148px);height:min(50%,300px)}
+  #app[data-screen="home"] #homePage0 .hero-greet{white-space:nowrap}
 }
 
 /* ── One page (the owner's choice, November 2026) ──
