@@ -19,8 +19,9 @@
                                         each a sunflower spiral, so any session length fills the brain evenly
      states(questions, answers, qIdx, isFlagged)
                                         each question: 'right', 'wrong' or 'unseen', whether it is the one on screen,
-                                        and whether it is flagged
-     counts(states)                     how many right, wrong, flagged and seen, of how many
+                                        whether it is flagged, and whether it is a retry (dealt earlier in this deck)
+     counts(states)                     how many right, wrong, flagged and seen, of how many, retries left out: the
+                                        session is graded on each question's first answer (src/core/weaklist.js)
      nearest(points, x, y)              the question nearest a point of the drawing (a tap on the brain picks one)
      step(sel, key, n)                  the question an arrow key moves the pick to (Left and Up back, Right and Down on,
                                         Home and End the ends), or -1 for any other key
@@ -78,13 +79,21 @@ function states(questions, answers, qIdx, isFlagged) {
   return qs.map((q, i) => {
     const a = ans[i], picked = a && typeof a.selected === 'number' ? a.selected : null;
     const state = picked === null || !q ? 'unseen' : picked === q.ci ? 'right' : 'wrong';
-    return { state, current: i === qIdx, flagged: !!(q && typeof isFlagged === 'function' && isFlagged(q.id)) };
+    return { state, current: i === qIdx, flagged: !!(q && typeof isFlagged === 'function' && isFlagged(q.id)), retry: isRetry(qs, i) };
   });
 }
 
+/* The question at i was dealt earlier in this deck: a miss dealt again. The same test as WeakList.isRetry. A retry
+   stays a point to go to, but it is not counted again: one miss of three answered right on its retry is 2 right of 3,
+   as the session is graded, not 3 of 4. */
+function isRetry(qs, i) {
+  const q = qs[i]; if (!q) return false;
+  for (let k = 0; k < i; k++) if (qs[k] && qs[k].id === q.id) return true;
+  return false;
+}
 function counts(list) {
   const c = { right: 0, wrong: 0, flagged: 0, seen: 0, total: 0 };
-  (list || []).forEach(s => { c.total++; if (s.state === 'right') c.right++; if (s.state === 'wrong') c.wrong++;
+  (list || []).forEach(s => { if (s.retry) return; c.total++; if (s.state === 'right') c.right++; if (s.state === 'wrong') c.wrong++;
     if (s.state !== 'unseen') c.seen++; if (s.flagged) c.flagged++; });
   return c;
 }
@@ -157,15 +166,15 @@ function fabLabel(m) {
 }
 
 function asks(m) {
-  const list = m.states || [], c = counts(list), n = list.length, ch = m.chapter ? ' on ' + m.chapter : '';
+  const list = m.states || [], c = counts(list), ch = m.chapter ? ' on ' + m.chapter : '';
   const items = m.items || [], num = i => items[i] != null ? items[i] : i + 1;
-  const missed = list.map((s, i) => s.state === 'wrong' ? num(i) : null).filter(v => v !== null);
+  const missed = list.map((s, i) => s.state === 'wrong' && !s.retry ? num(i) : null).filter(v => v !== null);
   const out = [];
   if (missed.length) out.push(['Go over my ' + missed.length + (missed.length === 1 ? ' miss' : ' misses'),
     'Go over the question' + (missed.length === 1 ? '' : 's') + ' I missed in this session' + ch + ' (item' + (missed.length === 1 ? ' ' : 's ')
     + missed.join(', ') + '): ' + (missed.length === 1 ? '' : 'for each, ') + 'the idea it tests, why the answer I chose was wrong, and one line to remember.']);
   out.push(['What should I study next?', 'This session' + ch + ': ' + c.right + ' right and ' + c.wrong + ' wrong of ' + c.seen + ' answered, '
-    + (n - c.seen) + ' to go. What should I study next, and why?']);
+    + (c.total - c.seen) + ' to go. What should I study next, and why?']);
   out.push(['Quiz me', missed.length
     ? 'Quiz me with three short questions on the ideas behind the questions I missed in this session, one at a time, and wait for my answer to each.'
     : 'Quiz me with three short questions' + (m.chapter ? ' on ' + m.chapter : '') + ', one at a time, and wait for my answer to each.']);
@@ -197,7 +206,7 @@ function dockHtml(m, sel, e, icon, open) {
     + '<span class="sb-chev" aria-hidden="true">' + icon('chevron-down', 'icon-sm') + '</span></button>'
     + '<div class="sb-detail" id="sbDetail"' + (open ? '' : ' hidden') + '>'
     + '<svg class="sb-brain" viewBox="' + GLYPH.view + '" role="group" aria-label="The session as a brain: a point for each of ' + n + ' questions, '
-    + c.right + ' right, ' + c.wrong + ' wrong, ' + (n - c.seen) + ' not answered yet. Tap it, or use the arrow keys, to pick a question." tabindex="0" data-action="sessionBrainTap">'
+    + c.right + ' right, ' + c.wrong + ' wrong, ' + (c.total - c.seen) + ' not answered yet. Tap it, or use the arrow keys, to pick a question." tabindex="0" data-action="sessionBrainTap">'
     + glyph('sbB', 'sb-neurons', pts, list, r, false)
     + '<circle class="sb-pick" cx="' + (pts[pick] ? pts[pick].x : 0) + '" cy="' + (pts[pick] ? pts[pick].y : 0) + '" r="' + round1(r + 1.6) + '"/></svg>'
     + '<div class="sb-picked" aria-live="polite"><p class="sb-picked-t">' + e(said(s, pick)) + '</p>' + go + '</div>'
