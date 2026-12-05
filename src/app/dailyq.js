@@ -28,10 +28,13 @@
 (function (root) {
 'use strict';
 
+const MAX_STEM_CHARS = 240;
+const MAX_STEM_WORDS = 40;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 function eligible(POOL){
   return (POOL||[]).filter(q=>q&&!q.bad&&!q.img&&!q.imgopt&&typeof q.s==='string'&&q.s.trim()
+    &&q.s.trim().replace(/\s+/g,' ').length<=MAX_STEM_CHARS&&q.s.trim().split(/\s+/).length<=MAX_STEM_WORDS
     &&Array.isArray(q.o)&&q.o.length>=2&&Number.isInteger(q.ci)&&q.ci>=0&&q.ci<q.o.length)
     .sort((a,b)=>String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0);
 }
@@ -89,7 +92,7 @@ function html(q, rec, day, kit){
   const verdict=answered?`<div class="dq-verdict ${right?'ok':'no'}" role="status">${icon(right?'check-circle':'x-circle','icon-sm')}
       <span>${right?'Correct':'Not this time · the answer is '+e(q.o[q.ci].l)}${peers?` · ${q.o[q.ci].p}% of candidates chose it`:''}</span></div>`:'';
   /* No heading rows (the owner's choice, December 2026): the stem first, the card named for a screen reader by its label,
-     and Another and the streak beside the card's two ways on. */
+     and Another and the streak beside the card's Open button. */
   return `<section class="dq-card" id="dailyQ" aria-label="Question of the day">
     <div class="dq-body">
       <p class="dq-stem">${e(q.s)}</p>
@@ -98,7 +101,6 @@ function html(q, rec, day, kit){
     </div>
     <div class="dq-actions">
       <button class="dq-open" type="button" data-action="dailyOpen">${answered?'Read the explanation':'Open question'} ${icon('arrow-right','icon-sm')}</button>
-      <button class="dq-ask" type="button" data-action="dailyAsk" aria-label="Ask Apex">${icon('message-circle','icon-sm')}<span>Apex</span></button>
       ${streak?`<span class="dq-streak" title="Days in a row with a question of the day answered">${icon('zap','icon-sm')} ${streak}<span class="sr-only">-day streak</span></span>`:''}
       <button class="dq-another" type="button" data-action="dailyAnother" title="Another question" aria-label="Another question">${icon('rotate-ccw','icon-sm')}</button>
     </div>

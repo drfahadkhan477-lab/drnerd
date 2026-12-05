@@ -59,10 +59,8 @@ html[data-palette="contrast"] .ai-fab{border:2px solid currentColor;background:v
    screens (no capsule there), and every back button on a phone and in focus mode (no capsule there either).
    tests/verify-gnav-pure.js holds this list to the screens. */
 body.has-gnav .home-back,
-body.has-gnav .study-back,
 body.has-gnav .sb-back[data-action="goHome"],
 body.has-gnav .sb-back[data-action="goLabs"],
-body.has-gnav .sb-back[data-action="goStudy"],
 body.has-gnav .plab-back[data-act="leave"],
 body.has-gnav .ref-btns [data-action="goHome"]{display:none}
 /* Sessions' page has no top padding of its own: its back button, and the grid's gap after it, were all the room above its

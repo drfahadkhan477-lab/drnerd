@@ -84,12 +84,12 @@ const IMG = ["'self'", 'data:', 'blob:'];
                  document — app.js, the bank, all 408 figures — at another host
      object-src  no <object>, <embed> or <applet> anywhere
      form-action no form is ever submitted; a planted one is pure exfiltration
-     frame-src   no iframe anywhere, checked: zero occurrences */
+     frame-src   only the optional Sketchfab heart viewer */
 const DIRECTIVES = [
   "base-uri 'none'",
   "object-src 'none'",
   "form-action 'none'",
-  "frame-src 'none'",
+  "frame-src https://sketchfab.com",
   `connect-src ${CONNECT.join(' ')}`,
   `img-src ${IMG.join(' ')}`,
 ];

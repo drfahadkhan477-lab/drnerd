@@ -57,7 +57,7 @@ const cards = html => [...html.matchAll(/<button class="lab-card ([a-z-]+)"(?: i
   const inner = m[4]; return { cls: m[1], id: m[2], go: m[3], icon: g1(inner, /<span class="lab-ic" aria-hidden="true">([^<]*)<\/span>/), name: g1(inner, /<span class="lab-txt"><b>([^<]*)<\/b>/), says: g1(inner, /<span class="lab-txt"><b>[^<]*<\/b><i>([^<]*)<\/i>/), open: /<span class="lab-go" aria-hidden="true">Open \[icon arrow-right icon-sm\]<\/span>/.test(inner) };
 });
 /* A door of the study tools: whether it is the wide one, its action, its icon, its name and what it says. */
-const doors = html => [...html.matchAll(/<button class="(door(?: door-wide)?)" data-action="([^"]*)">\s*<span class="door-ic">([^<]*)<\/span>\s*<span class="door-txt"><b>([^<]*)<\/b><i>([^<]*)<\/i><\/span>/g)].map(m => m.slice(1));
+const doors = html => [...html.matchAll(/<button class="(door(?: door-wide)?)" data-action="([^"]*)">\s*<span class="door-ic" aria-hidden="true">([^<]*)<\/span>\s*<span class="door-txt"><b>([^<]*)<\/b><i>([^<]*)<\/i><\/span>/g)].map(m => m.slice(1));
 
 head('the Labs page');
 {
@@ -81,20 +81,20 @@ head('the study tools');
   const d = doors(html);
   /* From where the row opens to the page's end: one div opened and closed, so the doors are inside it. */
   const row = html.slice(html.indexOf('<div class="door-row lab-doors">'));
-  ok('under their heading, after the labs, and all in their row, which ends the page', html.indexOf('<h2 class="page-h3">Study tools</h2>') > html.indexOf('lab-sessions') && html.indexOf('<div class="door-row lab-doors">') > html.indexOf('Study tools') && html.endsWith('</button>\n    </div>') && doors(row).length === 6 && times(row, '<div') === 1 && times(row, '</div>') === 1, doors(row).length + ' doors in a row of ' + times(row, '<div') + ' div');
-  ok('six doors and no seventh button, in order: Chapters, the wide one, then Progress, Search, Notes, Memory, Annotations (the order the bento shows them, so the keyboard goes the way the eye does)', times(html, '<button class="door') === 6 && J(d.map(x => [x[0], x[3]])) === J([['door door-wide', 'Chapters'], ['door', 'Progress'], ['door', 'Search'], ['door', 'Notes'], ['door', 'Memory'], ['door', 'Annotations']]), J(d.map(x => [x[0], x[3]])));
-  ok('each opens its own tool, and no other, by its action', J(d.map(x => x[1])) === J(['goStudy', 'goStats', 'openSearch', 'goRefs', 'goMemory', 'goAnnotations']), J(d.map(x => x[1])));
-  ok('each with its own icon', J(d.map(x => x[2])) === J(['[icon book]', '[icon trending-up]', '[icon search]', '[icon folder]', '[icon pin]', '[icon highlighter]']), J(d.map(x => x[2])));
-  ok('Chapters says how many chapters and how many cards are due', d.length === 6 && d[0][4] === '3 chapters · 7 due for review', (d[0] || [])[4]);
+  ok('under their heading, after the labs, and all in their row, which ends the page', html.indexOf('<h2 class="page-h3">Study tools</h2>') > html.indexOf('lab-sessions') && html.indexOf('<div class="door-row lab-doors">') > html.indexOf('Study tools') && html.endsWith('</button>\n    </div>') && doors(row).length === 5 && times(row, '<div') === 1 && times(row, '</div>') === 1, doors(row).length + ' doors in a row of ' + times(row, '<div') + ' div');
+  ok('five doors in order: Chapters, Search, Notes, Memory, Annotations (the order the bento shows them, so the keyboard goes the way the eye does)', times(html, '<button class="door') === 5 && J(d.map(x => [x[0], x[3]])) === J([['door door-wide', 'Chapters'], ['door', 'Search'], ['door', 'Notes'], ['door', 'Memory'], ['door', 'Annotations']]), J(d.map(x => [x[0], x[3]])));
+  ok('each opens its own tool, and no other, by its action', J(d.map(x => x[1])) === J(['goStudy', 'openSearch', 'goRefs', 'goMemory', 'goAnnotations']), J(d.map(x => x[1])));
+  ok('each with its own icon', J(d.map(x => x[2])) === J(['[icon book]', '[icon search]', '[icon folder]', '[icon pin]', '[icon highlighter]']), J(d.map(x => x[2])));
+  ok('Chapters says how many chapters and how many cards are due', d.length === 5 && d[0][4] === '3 chapters · 7 due for review', (d[0] || [])[4]);
   ok('or, with none due, how many questions the bank has', (doors(labs({}, 0))[0] || [])[4] === '3 chapters · 50 questions' && (doors(labs({}, 0, { TOTAL_Q: 9 }, ['Only']))[0] || [])[4] === '1 chapter · 9 questions', (doors(labs({}, 0))[0] || [])[4]);
-  ok('Search, Progress and Annotations say what they are', J([d[2], d[1], d[5]].map(x => (x || [])[4])) === J(['the whole bank', 'chapter by chapter', 'flags and notes']));
-  const notes = (ref) => (doors(labs({}, 7, { REF: ref }))[3] || [])[4];
+  ok('Search and Annotations say what they are', J([d[1], d[4]].map(x => (x || [])[4])) === J(['the whole bank', 'flags and notes']));
+  const notes = (ref) => (doors(labs({}, 7, { REF: ref }))[2] || [])[4];
   ok('Notes says how many references there are', notes([{}, {}, {}, {}]) === '4 references' && notes([{}]) === '1 reference', notes([{}, {}, {}, {}]));
   ok('or "your references" with none, and where the app has no notes at all', notes([]) === 'your references' && notes(undefined) === 'your references', notes([]) + ' | ' + notes(undefined));
-  const memory = mem => (doors(labs({}, 7, { Memory: mem }))[4] || [])[4];
+  const memory = mem => (doors(labs({}, 7, { Memory: mem }))[3] || [])[4];
   ok('Memory says how many things Apex knows', memory({ count: () => 6 }) === '6 things Apex knows' && memory({ count: () => 1 }) === '1 thing Apex knows', memory({ count: () => 6 }) + ' | ' + memory({ count: () => 1 }));
   ok('or "what Apex knows" with none, and where its memory is not loaded', memory({ count: () => 0 }) === 'what Apex knows' && memory(undefined) === 'what Apex knows', memory({ count: () => 0 }) + ' | ' + memory(undefined));
-  ok('the notes\' count and the memory\'s are each their own', (doors(labs({}, 7, { REF: [{}, {}], Memory: { count: () => 9 } })) || []).slice(3, 5).map(x => x[4]).join(' | ') === '2 references | 9 things Apex knows');
+  ok('the notes\' count and the memory\'s are each their own', (doors(labs({}, 7, { REF: [{}, {}], Memory: { count: () => 9 } })) || []).slice(2, 4).map(x => x[4]).join(' | ') === '2 references | 9 things Apex knows');
 }
 
 /* The Brain page, over a stand-in kit: the art and the info are the page's own lines, here recorded in the order called. */
@@ -211,9 +211,9 @@ head('the Home page');
   const doors = [...html.matchAll(/<button class="home-door (home-door-mastery|home-door-labs)" data-action="homeOpen" data-page="(\d)"[^>]*>\s*([\s\S]*?)<\/button>/g)].map(m => [m[1], m[2], m[3]]);
   ok('at Home\'s foot, a door to Brain and one to Labs, each by homeOpen with its page in data-page, after the pearl and before the next page',
      J(doors.map(d => [d[0], d[1]])) === J([['home-door-mastery', '1'], ['home-door-labs', '2']]) && html.indexOf('class="home-doors"') > html.indexOf('id="pearlCard"') && html.indexOf('class="home-doors"') < html.indexOf('id="homePage1"'), J(doors.map(d => d.slice(0, 2))));
-  ok('neither door starts with an icon: Brain begins with its bullseye, Labs with its name',
-     doors.length === 2 && doors[0][2].startsWith('<canvas class="home-bullseye" id="homeBullseye" aria-hidden="true"></canvas>') && doors[1][2].startsWith('<span><b>Labs</b><i>Rhythms, echo, sessions</i></span>')
-     && !/\[icon brain|\[icon activity/.test(g1(html, /<nav class="home-doors"[^>]*>([\s\S]*?)<\/nav>/)), doors.map(d => d[2].slice(0, 60)).join(' | '));
+  ok('Brain begins with its bullseye, and Labs and Apex have shortcut icons',
+     doors.length === 2 && doors[0][2].startsWith('<canvas class="home-bullseye" id="homeBullseye" aria-hidden="true"></canvas>') && doors[1][2].includes('[icon activity]</span><b>Labs / Chapters</b>')
+     && html.includes('data-action="openHomeApex"'), doors.map(d => d[2].slice(0, 60)).join(' | '));
   /* Its words are its name: an aria-label of its own left out what it shows ("What you remember", the weakest chapters), which
      WCAG 2.5.3 asks a name to hold (axe 4.14's label-content-name-mismatch). */
   ok('the Brain door says what it is, and how much is mastered, seen and due, in words that are its name',
@@ -266,7 +266,7 @@ head('the hero');
   ok('and the rhythm, written in by the page', html.includes('<div class="hero-rhythm-label" id="heroRhythmLabel">&nbsp;</div>'));
   ok('no badge, no switch to the illustration, and no pause beside the heart: its menu has motion', !/hero-live-status|atlasExplore|atlasLandingPause|toggleAtlas3D|The living heart/.test(html) && homePage({}, { atlas3D: false }).includes('<div class="hero-live">'));
   ok('pause or play, by toggleAtlasMotion in the heart\'s menu, as the heart is', homePage({}, { atlasPaused: true }).includes('id="atlasPause" data-action="toggleAtlasMotion" aria-pressed="true">[icon play icon-sm]<span>Play motion</span>') && html.includes('id="atlasPause" data-action="toggleAtlasMotion" aria-pressed="false">[icon pause icon-sm]<span>Pause motion</span>'));
-  ok('the heart\'s menu, hidden, opened by toggleHeroMenu: chambers and flow, the lesion, motion, and the model\'s credit', html.includes('<div class="hero-menu" id="heroMenu" role="group" aria-label="Heart model" hidden>') && /id="heroHeartBtn" data-action="toggleHeroMenu"/.test(html) && J(actionsOf(String(g1(html, /(<div class="hero-menu"[\s\S]*?<\/div>)/)))) === J(['toggleHeroMechanics', 'heroLesion', 'toggleAtlasMotion', 'toggleHeroCredit']));
+  ok('the heart\'s menu, hidden, opened by toggleHeroMenu: chambers and flow, the lesion, motion, Steampunk, and the model\'s credit', html.includes('<div class="hero-menu" id="heroMenu" role="group" aria-label="Heart model" hidden>') && /id="heroHeartBtn" data-action="toggleHeroMenu"/.test(html) && J(actionsOf(String(g1(html, /(<div class="hero-menu"[\s\S]*?<\/div>)/)))) === J(['toggleHeroMechanics', 'heroLesion', 'toggleAtlasMotion', 'showSteampunk', 'toggleHeroCredit']));
   /* docs/ROADMAP.md, S8: the lesion the heart shows, chosen from the cycle panel's list. */
   const opts = h => [...String(g1(h, /<select id="heroLesion" data-action="heroLesion">([\s\S]*?)<\/select>/)).matchAll(/<option value="([^"]*)"( selected)?>([^<]*)<\/option>/g)].map(m => [m[1], m[3], !!m[2]]);
   ok('and the lesion it shows: an option for each, its name through e(), the chosen one selected',
@@ -283,8 +283,10 @@ head('the bank in the hero, and no session strip');
   /* What the line says, item by item: each item's number and the word after it. */
   const lineOf = h => [...String(g1(h, /<div class="hero-line">([\s\S]*?)<\/div>/) || '').matchAll(/<span class="hl-item"><b>([^<]*)<\/b>([^<]*)<\/span>/g)].map(m => m[1] + ' ' + m[2].trim()).join(' ');
   const all = [html, homePage({}, { dueQuestions: () => [] }), homePage({}, { dueQuestions: () => [], startedCount: () => 0 }), homePage({}, { showHello: () => true })];
-  ok('no strip, with cards due, with none, or with nothing answered yet: no Explored, no Answers today, no Due, no Review, Continue or Start',
-     all.every(h => !/atlas-session|observatory-|Explored|Answers today|reviewAllDue|startPlan|>(Review|Continue|Start) /.test(h)), all.map(h => /atlas-session|observatory-|Explored|Answers today|reviewAllDue|startPlan/.test(h)).join(' '));
+  ok('one study action in the hero, routed by whether reviews are due',
+     all.every(h => times(h, 'class="hero-study"') === 1 && !/atlas-session|observatory-/.test(h))
+     && html.includes('data-action="startDue">Review due')
+     && all[1].includes('data-action="startPlan" data-plan="10">Continue studying'));
   ok('started is capped at all of the bank, and nothing with no bank', lineOf(homePage({}, { startedCount: () => 9 })) === '5 questions 100% started 6 today' && lineOf(homePage({}, { TOTAL_Q: 0 })) === '0 questions 0% started 6 today',
      lineOf(homePage({}, { startedCount: () => 9 })) + ' | ' + lineOf(homePage({}, { TOTAL_Q: 0 })));
   ok('today\'s answers are today\'s, not another day\'s, and none with none', lineOf(homePage({ daily: { '2026-11-16': { a: 9, c: 9 } } })) === '5 questions 80% started 0 today', lineOf(homePage({ daily: { '2026-11-16': { a: 9, c: 9 } } })));
@@ -335,7 +337,7 @@ const HK_READS = new Set(), HS_READS = new Set();
     watched(BCH.slice(), none(), 'CHAPTERS'), watched(homeKit({ showHello: () => hello, pearlNow: () => watched(Object.assign({}, PEARL), none(), 'pearl'), POOL: watched(BPOOL.slice(), none(), 'POOL') }), HK_READS, 'kit'))));
   const names = s => [...s].sort().join(' ');
   ok('the Home page reads, of the state, the session\'s score, the days and the layout, and nothing else', !outs.some(o => o.startsWith('THREW')) && names(HS_READS) === 'daily homeLayout sessionCorrect sessionTotal', names(HS_READS));
-  ok('of its kit, twenty-five names', names(HK_READS) === 'ATLAS_IMG CH_COLORS HERO_IMG PHYSIO_LESIONS POOL TOTAL_Q atlas3D atlasPaused atlasReading buildBrain buildLabs dailyHtml dueQuestions e greet heroCutaway heroLesion icon masteryFor pearlAll pearlLadder pearlNow showHello startedCount todayISO', names(HK_READS));
+  ok('of its kit, twenty-six names', names(HK_READS) === 'ATLAS_IMG CH_COLORS HERO_IMG PHYSIO_LESIONS POOL TOTAL_Q atlas3D atlasPaused atlasReading buildBrain buildLabs buildProgress dailyHtml dueQuestions e greet heroCutaway heroLesion icon masteryFor pearlAll pearlLadder pearlNow showHello startedCount todayISO', names(HK_READS));
   ok('it sets, deletes and defines nothing on the state, the days, the chapters, the pool, the pearl or the kit', wrote.length === 0, wrote.join(', ') || 'nothing');
   const deep = o => { if (o && typeof o === 'object') { Object.values(o).forEach(deep); Object.freeze(o); } return o; };
   ok('given everything frozen, it draws the same', run(() => M.homeHtml(deep(JSON.parse(J(HS))), deep(BCH.slice()), deep(homeKit({ pearlNow: () => deep(Object.assign({}, PEARL)) })))) === homePage());
@@ -417,16 +419,16 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('and the Labs page\'s own words are no longer in the page', WORDS.every(t => count(t) === 0), WORDS.map(t => count(t)).join(' '));
   const all = labs() + labs({ mock: { ids: ['a'] } }, 0);
   const la = [...new Set(actionsOf(all))].sort();
-  ok('its markup names ten actions and carries no inline handler', J(la) === J(['goAnnotations', 'goEcho', 'goLab', 'goMemory', 'goPractice', 'goRefs', 'goSessions', 'goStats', 'goStudy', 'openSearch']) && inlineOf(all).length === 0, la.join(' ') + ' · ' + (inlineOf(all).join(' ') || 'no on* attribute'));
+  ok('its markup names nine actions and carries no inline handler', J(la) === J(['goAnnotations', 'goEcho', 'goLab', 'goMemory', 'goPractice', 'goRefs', 'goSessions', 'goStudy', 'openSearch']) && inlineOf(all).length === 0, la.join(' ') + ' · ' + (inlineOf(all).join(' ') || 'no on* attribute'));
 
   const BRAIN = "function buildBrain(dueN,seenN,covered,masteryPct,today){ return HomeScreen.brainHtml(S,CHAPTERS,CH_COLORS,dueN,seenN,covered,masteryPct,today,\n  {POOL,TOTAL_Q,avgRetention,masteryFor,todayISO,chInk,chIcon,buildBrainArt,brainInfoHtml,e,icon}); }";
   const ART = "function buildBrainArt(){ return HomeScreen.brainArtHtml(CH_COLORS,{BrainMap:typeof BrainMap!=='undefined'?BrainMap:undefined,brainLayoutNow,brainSel,BRAIN_TUNE,BRAIN_STATE_LABEL,e}); }";
   const INFO = "function brainInfoHtml(){ return HomeScreen.brainInfoHtml({brainArtL,brainSel,BRAIN_STATE_LABEL,e,icon}); }";
   ok('buildBrain(), buildBrainArt() and brainInfoHtml() are each one line over the module, the art asking for BrainMap before it reads it', [BRAIN, ART, INFO].every(l => count(l) === 1) && ['function buildBrain(', 'function buildBrainArt(', 'function brainInfoHtml('].every(f => count(f) === 1) && page.indexOf(BRAIN) > page.indexOf(SLOT));
-  const HOME = "function buildHome(){\n  atlasReading=!!pearlNow();\n  return HomeScreen.homeHtml(S,CHAPTERS,{POOL,TOTAL_Q,atlas3D,atlasPaused,atlasReading,heroCutaway,heroLesion,PHYSIO_LESIONS,\n    ATLAS_IMG:'<img class=\"atlas-anatomy\" data-atlas-heart=\"img\" src=\"data:image/webp;base64,@@SLOT[asset:assets/atlas-heart/heart.webp]@@\" alt=\"Illustrative anterior view of the heart\" decoding=\"async\">',\n    HERO_IMG:'<img data-hero-heart=\"img\" src=\"data:image/webp;base64,@@SLOT[asset:assets/hero-heart/heart.webp]@@\" alt=\"\" loading=\"eager\" decoding=\"async\">',\n    dueQuestions,startedCount,todayISO,masteryFor,pearlNow,pearlAll,pearlLadder,showHello,buildBrain,buildLabs,greet,e,icon,\n    CH_COLORS,dailyHtml});\n}";
+  const HOME = "function buildHome(){\n  atlasReading=!!pearlNow();\n  return HomeScreen.homeHtml(S,CHAPTERS,{POOL,TOTAL_Q,atlas3D,atlasPaused,atlasReading,heroCutaway,heroLesion,PHYSIO_LESIONS,\n    ATLAS_IMG:'<img class=\"atlas-anatomy\" data-atlas-heart=\"img\" src=\"data:image/webp;base64,@@SLOT[asset:assets/atlas-heart/heart.webp]@@\" alt=\"Illustrative anterior view of the heart\" decoding=\"async\">',\n    HERO_IMG:'<img data-hero-heart=\"img\" src=\"data:image/webp;base64,@@SLOT[asset:assets/hero-heart/heart.webp]@@\" alt=\"\" loading=\"eager\" decoding=\"async\">',\n    dueQuestions,startedCount,todayISO,masteryFor,pearlNow,pearlAll,pearlLadder,showHello,buildBrain,buildLabs,buildProgress:()=>buildStats(true),greet,e,icon,\n    CH_COLORS,dailyHtml});\n}";
   ok('buildHome() decides whether there is a pearl to read, then is the module\'s home screen, the slot above it', count(HOME) === 1 && count('function buildHome(') === 1 && page.indexOf(HOME) > page.indexOf(SLOT) && page.indexOf(SLOT) > page.lastIndexOf('\n', page.indexOf(SLOT) - 2) - 1 && page.indexOf('function buildHome(') < page.indexOf('function buildBrain('));
   const homeKitNames = String(g1(page, /HomeScreen\.homeHtml\(S,CHAPTERS,\{([\s\S]*?)\}\);\n\}/)).replace(/'[^']*'/g, '').replace(/\s+/g, '').split(',').map(x => x.split(':')[0]).sort().join(' ');
-  ok('it hands the twenty-five names the Home page was seen to ask for', homeKitNames === [...HK_READS].sort().join(' '), homeKitNames);
+  ok('it hands the twenty-six names the Home page was seen to ask for', homeKitNames === [...HK_READS].sort().join(' '), homeKitNames);
   /* The split build (scripts/build-pwa.js) takes each heart image out of the app's code by its whole <img> element. Built as
      the build builds it, the page's line still holds both, where those patterns find them. */
   const pwa = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'build-pwa.js'), 'utf8');
@@ -440,14 +442,14 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('and the Home page\'s own words are no longer in the page', HWORDS.every(t => count(t) === 0), HWORDS.map(t => count(t)).join(' '));
   const hall = homePage({}, { showHello: () => true }) + homePage({}, { dueQuestions: () => [], startedCount: () => 0 }) + homePage({}, { dueQuestions: () => [] });
   const ha = [...new Set(actionsOf(hall))].sort();
-  ok('the Home page names fourteen actions', J(ha) === J(['dismissHello', 'duoShow', 'goRefs', 'heroLesion', 'homeOpen', 'homePagerScroll', 'pearlNext', 'pearlOpen', 'pearlScroll', 'pearlToggleAll', 'toggleAtlasMotion', 'toggleHeroCredit', 'toggleHeroMechanics', 'toggleHeroMenu']), ha.join(' '));
+  ok('the Home page names its actions', J(ha) === J(['closeSteampunk', 'dismissHello', 'duoShow', 'goRefs', 'heroLesion', 'homeOpen', 'homePagerScroll', 'openHomeApex', 'pearlNext', 'pearlOpen', 'pearlScroll', 'pearlToggleAll', 'showSteampunk', 'startDue', 'startPlan', 'toggleAtlasMotion', 'toggleHeroCredit', 'toggleHeroMechanics', 'toggleHeroMenu']), ha.join(' '));
   ok('and the strip\'s review of every card due is gone from the tables with it', ['ACTIONS', 'INPUT_ACTIONS', 'CHANGE_ACTIONS', 'KEY_ACTIONS', 'SCROLL_ACTIONS'].every(t => !new RegExp('(^|\\s)reviewAllDue:').test((page.match(new RegExp('const ' + t + '=\\{([\\s\\S]*?)\\n\\};')) || [])[1] || '')));
   ok('and the four the old hero and pearl named are gone from the page with their functions', ['pearlRecall', 'pearlReading', 'pearlSourceToggle', 'toggleAtlas3D'].every(n => count('function ' + n + '(') === 0 && !new RegExp('[^.\\w$]' + n + '[:(]').test(page)), ['pearlRecall', 'pearlReading', 'pearlSourceToggle', 'toggleAtlas3D'].map(n => n + ':' + count('function ' + n + '(')).join(' '));
   ok('and carries no inline handler', inlineOf(hall).length === 0, inlineOf(hall).join(' ') || 'no on* attribute');
   const kitNames = re => String(g1(page, re)).replace(/\s+/g, '').split(',').map(x => x.split(':')[0]).sort().join(' ');
   ok('each hands the names its member was seen to ask for', kitNames(/HomeScreen\.brainHtml\([^{]*\{([^}]*)\}\); \}/) === [...BK_READS].sort().join(' ') && kitNames(/HomeScreen\.brainArtHtml\(CH_COLORS,\{([^}]*)\}\); \}/) === [...ART_READS].sort().join(' ') && kitNames(/HomeScreen\.brainInfoHtml\(\{([^}]*)\}\); \}/) === [...INFO_READS].sort().join(' '),
      kitNames(/HomeScreen\.brainArtHtml\(CH_COLORS,\{([^}]*)\}\); \}/));
-  ok('the Home page draws the Brain page with what it counted; brainPick() draws the info again with the page\'s line', mod.split("<span>Home</span></button>${buildBrain(dueN,seenN,covered,masteryPct,today)}</div></section>").length === 2 && count("const info=document.getElementById('brainInfo'); if(info) info.innerHTML=brainInfoHtml();") === 1
+  ok('the Home page draws the Brain page with what it counted; brainPick() draws the info again with the page\'s line', mod.split("<span>Home</span></button>${buildBrain(dueN,seenN,covered,masteryPct,today)}${buildProgress?buildProgress():''}</div></section>").length === 2 && count("const info=document.getElementById('brainInfo'); if(info) info.innerHTML=brainInfoHtml();") === 1
      && (page.match(/[^.\w$]buildBrain\(/g) || []).length === 1 && (page.match(/[^.\w$]buildBrainArt\(/g) || []).length === 1 && (page.match(/[^.\w$]brainInfoHtml\(/g) || []).length === 2);
   ok('brainHash(), brainDendrites() and brainAxon() are no longer the page\'s; brainUnits(), brainLayoutNow() and brainPick() are', ['brainHash', 'brainDendrites', 'brainAxon'].every(n => count('function ' + n + '(') === 0 && !new RegExp('[^.\\w$]' + n + '\\(').test(page)) && ['brainUnits', 'brainLayoutNow', 'brainPick'].every(n => count('function ' + n + '(') === 1));
   const BWORDS = ['What you remember', 'recall, cards scheduled', 'Practise this chapter', 'Tap a neuron', 'parts of the bank lit', 'percent mastered'];
@@ -461,7 +463,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const tableOf = name => (page.match(new RegExp('const ' + name + '=\\{([\\s\\S]*?)\\n\\};')) || [])[1] || '';
   const keyed = (t, n) => (tableOf(t).match(new RegExp('(^|\\s)' + n + ':', 'g')) || []).length;
   const TABLES = ['ACTIONS', 'INPUT_ACTIONS', 'CHANGE_ACTIONS', 'KEY_ACTIONS', 'SCROLL_ACTIONS'];
-  const ENTRY = { goAnnotations: 'goAnnotations:()=>goAnnotations(),', goEcho: 'goEcho:()=>goEcho(),', goLab: 'goLab:()=>goLab(),', goMemory: 'goMemory:()=>goMemory(),', goPractice: 'goPractice:()=>goPractice(),',
+  const ENTRY = { showSteampunk: 'showSteampunk:()=>setSteampunk(true),', closeSteampunk: 'closeSteampunk:()=>setSteampunk(false),', openHomeApex: 'openHomeApex:()=>toggleAI(),', startPlan: 'startPlan:el=>startPlan(Number(el.dataset.plan)),', goAnnotations: 'goAnnotations:()=>goAnnotations(),', goEcho: 'goEcho:()=>goEcho(),', goLab: 'goLab:()=>goLab(),', goMemory: 'goMemory:()=>goMemory(),', goPractice: 'goPractice:()=>goPractice(),',
     goRefs: 'goRefs:()=>goRefs(),', goSessions: 'goSessions:()=>goSessions(),', goStats: 'goStats:()=>goStats(),', goStudy: 'goStudy:()=>goStudy(),', openSearch: 'openSearch:()=>openSearch(),',
     dismissHello: 'dismissHello:()=>dismissHello(),', duoShow: 'duoShow:el=>duoShow(el.dataset.view),', homeOpen: 'homeOpen:el=>homeOpen(Number(el.dataset.page)),', pearlNext: 'pearlNext:()=>pearlNext(),', pearlOpen: 'pearlOpen:()=>pearlOpen(),',
     pearlToggleAll: 'pearlToggleAll:()=>pearlToggleAll(),', toggleAtlasMotion: 'toggleAtlasMotion:()=>toggleAtlasMotion(),', toggleHeroCredit: 'toggleHeroCredit:()=>toggleHeroCredit(),',
@@ -476,8 +478,8 @@ head('the page hands the module what it has, and keeps what the markup names');
   const entries = n => (SCROLL_ONLY.has(n) ? [] : [['ACTIONS', ENTRY[n]]]).concat(ELSEWHERE[n] || []);
   const held = n => (SCROLL_ONLY.has(n) || ENTRY[n]) && TABLES.every(t => keyed(t, n) === (entries(n).some(e => e[0] === t) ? 1 : 0)) && entries(n).every(([t, e]) => tableOf(t).split(e).length === 2);
   const named = [...new Set(la.concat(ha, ba))].sort();
-  ok('the twenty-six actions of the three pages: each in the tables for what it answers once, as written, and in no other; the brain in ACTIONS and KEY_ACTIONS, the two scrolls in SCROLL_ACTIONS alone, the lesion in CHANGE_ACTIONS alone',
-     named.length === 26 && named.every(held),
+  ok('the actions of the three pages: each in the tables for what it answers once, as written, and in no other; the brain in ACTIONS and KEY_ACTIONS, the two scrolls in SCROLL_ACTIONS alone, the lesion in CHANGE_ACTIONS alone',
+     named.length === 29 && named.every(held),
      named.length + ' · ' + named.map(n => n + ':' + TABLES.map(t => keyed(t, n)).join('/') + (held(n) ? '' : ' (not as held)')).join(' '));
   const CALLS = ['brainTap', 'dismissHello', 'goAnnotations', 'goEcho', 'goLab', 'goMemory', 'goPractice', 'goRefs', 'goSessions', 'goStats', 'goStudy', 'homeGo', 'openSearch', 'pearlNext', 'pearlOpen',
     'pearlToggleAll', 'startQuiz', 'toggleAtlasMotion', 'toggleHeroCredit', 'toggleHeroMechanics', 'toggleHeroMenu', 'homeOpen', 'brainKey', 'homePagerScroll', 'pearlScroll'];
@@ -503,8 +505,8 @@ head('the page hands the module what it has, and keeps what the markup names');
   const bare = String(ask('buildLabs(3)'));
   /* With the page's icons a door holds an svg, so what each says is read from its text alone. */
   const says = h => [...h.matchAll(/<span class="door-txt"><b>([^<]*)<\/b><i>([^<]*)<\/i>/g)].map(m => m[2]);
-  ok('the page\'s own line draws the Labs page in an app with no notes and no memory, without reading either', loaded === 'loaded' && J(says(bare)) === J(['2 chapters · 3 due for review', 'chapter by chapter', 'the whole bank', 'your references', 'what Apex knows', 'flags and notes']), String(loaded).slice(0, 60) + ' · ' + J(says(bare)));
-  ok('with the page\'s own icons: eighteen of them and the two traces drawn on the cards, twenty svgs', times(bare, 'class="lab-card') === 4 && times(bare, '<svg') === 20 && !bare.includes('[icon') && !bare.includes('undefined'), times(bare, 'class="lab-card') + ' cards, ' + times(bare, '<svg') + ' svgs');
+  ok('the page\'s own line draws the Labs page in an app with no notes and no memory, without reading either', loaded === 'loaded' && J(says(bare)) === J(['2 chapters · 3 due for review', 'the whole bank', 'your references', 'what Apex knows', 'flags and notes']), String(loaded).slice(0, 60) + ' · ' + J(says(bare)));
+  ok('with the page\'s own icons: seventeen of them and the two traces drawn on the cards, nineteen svgs', times(bare, 'class="lab-card') === 4 && times(bare, '<svg') === 19 && !bare.includes('[icon') && !bare.includes('undefined'), times(bare, 'class="lab-card') + ' cards, ' + times(bare, '<svg') + ' svgs');
   ask('REF=[{},{},{}]; Memory={count:()=>2}; S.mock={ids:["a"]}');
   const full = String(ask('buildLabs(0)'));
   ok('and once the app has notes, a memory and a block open, the next drawing says so', full.includes('<i>3 references</i>') && full.includes('<i>2 things Apex knows</i>') && full.includes('<i>A mock block is open · resume it</i>') && full.includes('<i>2 chapters · 40 questions</i>'), g1(full, /<b>Notes<\/b><i>([^<]*)</) + ' | ' + g1(full, /<b>Memory<\/b><i>([^<]*)</));
@@ -549,13 +551,14 @@ head('the page hands the module what it has, and keeps what the markup names');
   const hctx = { CHAPTERS: ['Valves & more', 'Rhythm'], CH_ICONS: {}, CH_COLORS: {}, POOL: [{ id: 'v1', ch: 'Valves & more', s: 'Stem one', o: QO, ci: 1 }, { id: 'r1', ch: 'Rhythm', s: 'Stem two', o: QO, ci: 0 }], TOTAL_Q: 2, LOG: [],
     loadJSON: (k, d) => d, hasPeers: () => false,
     S: { srs: {}, sessionTotal: 0, sessionCorrect: 0, daily: {}, homeLayout: 'signal' }, localStorage: { getItem: k => store[k] || null },
-    dueQuestions: () => [], startedCount: () => 0, todayISO: () => '2026-11-17', masteryFor: () => 0, buildBrain: () => '[BRAIN]', buildLabs: () => '[LABS]' };
+    dueQuestions: () => [], startedCount: () => 0, todayISO: () => '2026-11-17', masteryFor: () => 0, buildBrain: () => '[BRAIN]', buildLabs: () => '[LABS]', buildStats: embedded => embedded ? '[PROGRESS]' : '[STANDALONE]' };
   hctx.window = hctx; vm.createContext(hctx);
   const hask = code => { try { return vm.runInContext(code, hctx); } catch (err) { return 'THREW ' + err.message; } };
   const hloaded = hask(hparts + '\nvar atlasPaused=false, atlasReading=false, atlas3D=true, heroCutaway=false, heroLesion=\'normal\', PHYSIO_LESIONS=[[\'normal\',\'Normal\'],[\'as\',\'AS\']];\npearlCache=[{concept:"Dose & timing",title:"T",text:"Give 5 mg within 12 hours of onset.",chapter:"Rhythm notes",source:"My note"}];\n"loaded"');
   const withPearl = String(hask('buildHome()'));
   /* The everyday Home, the welcome dismissed: on the first day the welcome stands in the question's place (checked next). */
   store['accsap12.welcomed'] = '1'; const everyday = String(hask('buildHome()')); delete store['accsap12.welcomed'];
+  ok('Progress is embedded in Brain', everyday.indexOf('[PROGRESS]') > everyday.indexOf('id="homePage1"') && everyday.indexOf('[PROGRESS]') < everyday.indexOf('id="homePage2"'));
   ok('the page\'s own buildHome() over its own pearl: the card shown, the reading flag set, the statement with its numbers marked, no emblem, and the question of the day beside it', hloaded === 'loaded' && everyday.includes('<div class="home-duo" id="homeDuo"><div class="duo-tabs" role="group" aria-label="Show on Home">') && everyday.includes('</div><div class="pearl-card pearl-compact" id="pearlCard">') && hask('atlasReading') === true && everyday.includes('<b class="pearl-num">5 mg</b>') && everyday.includes('Dose &amp; timing</h1>') && !everyday.includes('pe-cap') && everyday.includes('<section class="dq-card" id="dailyQ"'),
      String(hloaded).slice(0, 60) + ' · ' + hask('atlasReading'));
   ok('the hero\'s two images as the page hands them over, with the build\'s slots in them', withPearl.includes('<img class="atlas-anatomy" data-atlas-heart="img" src="data:image/webp;base64,@@SLOT[asset:assets/atlas-heart/heart.webp]@@"') && withPearl.includes('<div class="h-beat"><img data-hero-heart="img" src="data:image/webp;base64,@@SLOT[asset:assets/hero-heart/heart.webp]@@"'));
@@ -600,7 +603,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const fire = (type, h) => { tcalls.length = 0; controls(h).forEach(el => { const ev = { type, target: el }; tctx.__ev = ev; tctx.listeners.filter(l => l[0] === type).forEach(l => l[1](ev)); }); return tcalls.slice(); };
   const labTaps = fire('click', full);
   ok('tapped, the Labs page: each lab, then each tool, each its own function',
-     J(labTaps) === J(['goLab', 'goEcho', 'goPractice', 'goSessions', 'goStudy', 'goStats', 'openSearch', 'goRefs', 'goMemory', 'goAnnotations']), J(labTaps));
+     J(labTaps) === J(['goLab', 'goEcho', 'goPractice', 'goSessions', 'goStudy', 'openSearch', 'goRefs', 'goMemory', 'goAnnotations']), J(labTaps));
   const brainTaps = fire('click', bpage);
   ok('tapped, the Brain page: the brain handed the click, the chosen neuron\'s chapter, the review, and each chapter\'s row, each by its own name',
      J(brainTaps) === J(['brainTap ["the event"]', 'startQuiz ["Valves & more"]', 'startQuiz [null,"due"]', 'startQuiz ["Valves & more"]', 'startQuiz ["Rhythm"]', 'startQuiz ["Empty"]']), J(brainTaps));
@@ -610,14 +613,14 @@ head('the page hands the module what it has, and keeps what the markup names');
   const homeTaps = fire('click', greeted);
   /* The first day: the welcome's Got it where the question of the day will be (the owner's choice, December 2026). */
   ok('tapped, the first day\'s Home: the notes, the heart\'s menu (handed the click), its chambers, motion and credit, the pearl\'s three, Got it in the question\'s place, the doors to Brain and Labs, and the way Home from each',
-     greeted.includes('homeHello') && greeted.includes('pearl-card') && J(homeTaps) === J(['goRefs', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'toggleHeroCredit',
-       'duoShow ["p"]', 'duoShow ["q"]', 'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dismissHello', 'homeOpen [1]', 'homeOpen [2]', 'homeOpen [0]', 'homeOpen [0]']), J(homeTaps));
+     greeted.includes('homeHello') && greeted.includes('pearl-card') && J(homeTaps) === J(['goRefs', 'startQuiz [null,"due"]', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'setSteampunk [true]', 'toggleHeroCredit', 'setSteampunk [false]',
+       'duoShow ["p"]', 'duoShow ["q"]', 'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dismissHello', 'homeOpen [1]', 'homeOpen [2]', 'toggleAI', 'homeOpen [0]', 'homeOpen [0]']), J(homeTaps));
   store['accsap12.welcomed'] = '1';
   const dayTaps = fire('click', String(hask('buildHome()')));
   delete store['accsap12.welcomed'];
-  ok('tapped, the everyday Home: the pearl\'s three, then the question of the day\'s options each with its place, Open, Apex and Another, and no Got it',
-     J(dayTaps) === J(['goRefs', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'toggleHeroCredit',
-       'duoShow ["p"]', 'duoShow ["q"]', 'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dailyAnswer [0]', 'dailyAnswer [1]', 'dailyOpen', 'dailyAsk', 'dailyAnother', 'homeOpen [1]', 'homeOpen [2]', 'homeOpen [0]', 'homeOpen [0]']), J(dayTaps));
+  ok('tapped, the everyday Home: the pearl\'s three, then the question of the day\'s options each with its place, Open and Another, and no Got it',
+     J(dayTaps) === J(['goRefs', 'startQuiz [null,"due"]', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'setSteampunk [true]', 'toggleHeroCredit', 'setSteampunk [false]',
+       'duoShow ["p"]', 'duoShow ["q"]', 'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dailyAnswer [0]', 'dailyAnswer [1]', 'dailyOpen', 'dailyAnother', 'homeOpen [1]', 'homeOpen [2]', 'toggleAI', 'homeOpen [0]', 'homeOpen [0]']), J(dayTaps));
   const keys = fire('keydown', full + bpage + greeted), scrolls = fire('scroll', full + bpage + greeted);
   ok('a key: on the brain, brainKey() handed the key; on anything else, nothing (no tab is left to walk)',
      J(keys) === J(['brainKey ["the event"]']), J(keys));

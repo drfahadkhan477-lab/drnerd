@@ -269,9 +269,9 @@ function screenHtml(S, LOG, CHAPTERS, CH_COLORS, kit){
   }).join('');
 
   return `<div class="home-wrap anim-fade">
-    <button class="btn sb-back" data-action="goHome">${icon('arrow-left','icon-sm')} Home</button>
+    ${kit.embedded?'':`<button class="btn sb-back" data-action="goHome">${icon('arrow-left','icon-sm')} Home</button>`}
     <header class="page-head"><span class="page-eyebrow">${icon('trending-up','icon-sm')} Progress</span>
-      <h1 class="page-title">Your progress</h1>
+      <${kit.embedded?'h2':'h1'} class="page-title">Your progress</${kit.embedded?'h2':'h1'}>
       <p class="page-sub">${ok?icon('check','icon-sm')+' Saved locally on this device':icon('alert','icon-sm')+' Local storage unavailable — use Export'}</p></header>
 
     <div class="stat-grid">

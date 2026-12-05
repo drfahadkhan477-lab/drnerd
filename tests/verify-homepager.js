@@ -182,7 +182,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       clear: shown ? gr.left >= br.right && gr.right <= rr.left : null, inBar: shown ? gr.top >= bar.top && gr.bottom <= bar.bottom : null,
       short: shown ? [...g.querySelectorAll('.gnav-it')].filter(b => b.getBoundingClientRect().height < 44).length : null, search: search ? Math.round(search.width) : 0,
       screen: S.screen, page: homePage,
-      /* The screen's own way back (Brain's or Labs' Home, Chapters' Back): set aside while the capsule is up (gnav.css, T3.6). */
+      /* The screen's own way back (Brain's or Labs' Home, Chapters' Back): only Brain and Labs hide theirs while the capsule is up (gnav.css, T3.6). */
       back: (b => b ? b.getClientRects().length > 0 : null)(S.screen === 'study' ? document.querySelector('.study-back')
         : S.screen === 'home' && homePage > 0 ? document.querySelector('#homePage' + homePage + ' .home-back') : null) };
   });
@@ -198,7 +198,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     }
     await page.evaluate(()=>goStudy()); await settled(page, () => !window.__vtLive && S.screen === 'study', { label: 'Chapters' }); await quiet(page);
     const st = await capsule();
-    ok(`${at}: on Chapters, lit on Chapters and clear of the bar's buttons, Chapters' own Back set aside`, st.shown && st.lit === 'chapters' && st.inBar && st.clear && st.short === 0 && st.back === false, JSON.stringify(st));
+    ok(`${at}: on Chapters, the three-section capsule fits and Chapters keeps its Back button`, st.shown && st.lit === null && st.inBar && st.clear && st.short === 0 && st.back === true, JSON.stringify(st));
     await page.evaluate(()=>startAdhocQuiz([POOL.find(x => !x.bad)], null)); await settled(page, () => !window.__vtLive && S.screen === 'quiz', { label: 'a question' }); await quiet(page);
     const qz = await capsule();
     ok(`${at}: and not where a question is read`, !qz.shown && !qz.has, JSON.stringify(qz));
@@ -237,14 +237,16 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
        !drawn ? 'not drawn, or the capsule is up' : !tapped ? 'could not be tapped' : await page.evaluate(() => JSON.stringify({ screen: S.screen, page: homePage })));
   }
 
-  /* Tapped: the pages glide and the capsule keeps the focus; Chapters opens Chapters; Labs from there comes back to the Labs page. */
+  /* Tapped: the pages glide and the capsule keeps the focus; the Chapters tile opens Study; Labs from there goes back to Labs. */
   await page.setViewportSize({width:1180,height:820});
   await homeAt(2, 'Labs');
   await page.locator('#gnav [data-go="brain"]').click();
   await settled(page, () => homePage === 1 && !homeTween, { label: 'the pager at Brain' }); await quiet(page);
   const tb = await page.evaluate(() => ({ page: homePage, lit: (document.querySelector('#gnav [aria-current="page"]') || {}).dataset?.go, focus: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.go : null }));
   ok('tapped, Brain glides the pager to Brain, lights Brain and keeps the focus on the capsule', tb.page === 1 && tb.lit === 'brain' && tb.focus === 'brain', JSON.stringify(tb));
-  await page.locator('#gnav [data-go="chapters"]').click();
+  await page.locator('#gnav [data-go="labs"]').click();
+  await settled(page, () => homePage === 2 && !homeTween, { label: 'back at Labs' });
+  await page.locator('#homePage2 .door[data-action="goStudy"]').click();
   await settled(page, () => !window.__vtLive && S.screen === 'study', { label: 'Chapters' }); await quiet(page);
   await page.locator('#gnav [data-go="labs"]').click();
   await settled(page, () => !window.__vtLive && S.screen === 'home', { label: 'Labs from Chapters' }); await quiet(page);

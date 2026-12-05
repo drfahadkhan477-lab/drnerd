@@ -909,7 +909,7 @@ onDeath(() => ({ section, checks: passed + failed, errors,
     await page.evaluate(() => { pearlCache = window.__pearls; });
 
     for (const [sel, screen, says] of [['.lab-card.lab-rhythm', 'lab', 'the Rhythm Lab card opens the Rhythm Lab'], ['.lab-card.lab-echo', 'echo', 'the Echo Studio card opens Echo Studio'],
-      ['.door[data-action="openSearch"]', 'search', 'the Search door opens the search'], ['.door[data-action="goStats"]', 'stats', 'the Progress door opens Progress'],
+      ['.door[data-action="openSearch"]', 'search', 'the Search door opens the search'],
       ['.door[data-action="goRefs"]', 'refs', 'the Notes door opens the notes'], ['.door[data-action="goMemory"]', 'memory', 'the Memory door opens what Apex knows'],
       ['.door[data-action="goAnnotations"]', 'annotations', 'the Annotations door opens the annotations']]) {
       t = await tap(2, '#homePage2 ' + sel, s => S.screen === s, screen);

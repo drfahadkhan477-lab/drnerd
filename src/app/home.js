@@ -105,7 +105,7 @@ const FSRS=root.FSRS || (typeof require==='function' && require('../core/fsrs.js
 
 function homeHtml(S, CHAPTERS, kit){
   const {POOL,TOTAL_Q,atlas3D,atlasPaused,atlasReading,heroCutaway,heroLesion,PHYSIO_LESIONS,ATLAS_IMG,HERO_IMG,
-    dueQuestions,startedCount,todayISO,masteryFor,pearlNow,pearlAll,pearlLadder,showHello,buildBrain,buildLabs,greet,e,icon,
+    dueQuestions,startedCount,todayISO,masteryFor,pearlNow,pearlAll,pearlLadder,showHello,buildBrain,buildLabs,buildProgress,greet,e,icon,
     CH_COLORS,dailyHtml}=kit;
   const p=S.sessionTotal>0?Math.round(S.sessionCorrect/S.sessionTotal*100):0;
   const dueN=dueQuestions().length, seenN=startedCount();
@@ -177,6 +177,7 @@ function homeHtml(S, CHAPTERS, kit){
           <span class="hl-item"><b>${today.a}</b> today</span>`:''}
         </div>
         <div class="hero-rhythm-label" id="heroRhythmLabel">&nbsp;</div>
+        <button type="button" class="hero-study" data-action="${dueN?'startDue':'startPlan'}"${dueN?'':' data-plan="10"'}>${dueN?'Review due ('+dueN+')':'Continue studying'} ${icon('arrow-right','icon-sm')}</button>
       </div>
       <div class="hero-heart-plate" id="heroHeart" aria-hidden="true">
         <div class="h-beat">${HERO_IMG}</div>
@@ -191,9 +192,17 @@ function homeHtml(S, CHAPTERS, kit){
           <select id="heroLesion" data-action="heroLesion">${PHYSIO_LESIONS.map(([k,label])=>
             `<option value="${e(k)}"${heroLesion===k?' selected':''}>${e(label)}</option>`).join('')}</select></label>`:''}
         <button class="hero-tool atlas-pause" id="atlasPause" data-action="toggleAtlasMotion" aria-pressed="${atlasPaused}">${icon(atlasPaused?'play':'pause','icon-sm')}<span>${atlasPaused?'Play motion':'Pause motion'}</span></button>
+        <button type="button" class="hero-tool" data-action="showSteampunk" aria-controls="heroSteampunk">${icon('heart-pulse','icon-sm')}<span>Steampunk heart</span></button>
         <button class="hero-tool hero-credit-btn" id="heroCreditBtn" data-action="toggleHeroCredit" hidden
           aria-expanded="false" aria-controls="heroScanCredit">${icon('info','icon-sm')}<span>Model credit</span></button>
         <p class="hero-scan-credit" id="heroScanCredit" hidden></p>
+      </div>
+      <div class="hero-steampunk" id="heroSteampunk" hidden>
+        <div class="hero-steampunk-bar">
+          <a href="https://sketchfab.com/3d-models/steampunk-heart-ec87f12a8f2c49bf9b4f8586204e0ba1" target="_blank" rel="noopener noreferrer">Steampunk Heart by okotaru</a>
+          <button type="button" data-action="closeSteampunk">Back to heart</button>
+        </div>
+        <div class="hero-steampunk-view"></div>
       </div>
     </div>
 
@@ -230,10 +239,11 @@ function homeHtml(S, CHAPTERS, kit){
     ${hello&&!helloPaired?helloHtml(''):''}
     <nav class="home-doors" aria-label="More of Systole">
       ${masteryDoor()}
-      <button class="home-door home-door-labs" data-action="homeOpen" data-page="2"><span><b>Labs</b><i>Rhythms, echo, sessions</i></span>${icon('arrow-right','icon-sm')}</button>
+      <button class="home-door home-door-labs" data-action="homeOpen" data-page="2"><span class="home-shortcut-icon">${icon('activity')}</span><b>Labs / Chapters</b></button>
+      <button type="button" class="home-door home-door-apex" data-action="openHomeApex" aria-label="Open the Apex tutor"><span class="home-shortcut-icon">${icon('message-circle')}</span><b>Apex</b></button>
     </nav>
     </div></div></section>
-    <section class="home-page home-brain" id="homePage1" role="region" aria-label="Brain"><div class="home-page-in"><button class="home-back" data-action="homeOpen" data-page="0">${icon('arrow-left','icon-sm')}<span>Home</span></button>${buildBrain(dueN,seenN,covered,masteryPct,today)}</div></section>
+    <section class="home-page home-brain" id="homePage1" role="region" aria-label="Brain"><div class="home-page-in"><button class="home-back" data-action="homeOpen" data-page="0">${icon('arrow-left','icon-sm')}<span>Home</span></button>${buildBrain(dueN,seenN,covered,masteryPct,today)}${buildProgress?buildProgress():''}</div></section>
     <section class="home-page home-labs" id="homePage2" role="region" aria-label="Labs"><div class="home-page-in"><button class="home-back" data-action="homeOpen" data-page="0">${icon('arrow-left','icon-sm')}<span>Home</span></button>${buildLabs(dueN)}</div></section>
     </div>
   </div>`;
@@ -273,15 +283,14 @@ function labsHtml(S, CHAPTERS, dueN, kit){
     <h2 class="page-h3">Study tools</h2>
     <div class="door-row lab-doors">
       <button class="door door-wide" data-action="goStudy">
-        <span class="door-ic">${icon("book")}</span>
+        <span class="door-ic" aria-hidden="true">${icon("book")}</span>
         <span class="door-txt"><b>Chapters</b><i>${`${CHAPTERS.length} chapter${CHAPTERS.length===1?'':'s'} · ${dueN?`${dueN} due for review`:`${TOTAL_Q} questions`}`}</i></span>
         <span class="door-go">${icon('arrow-right','icon-sm')}</span>
       </button>
-      <button class="door" data-action="goStats"><span class="door-ic">${icon("trending-up")}</span><span class="door-txt"><b>Progress</b><i>chapter by chapter</i></span></button>
-      <button class="door" data-action="openSearch"><span class="door-ic">${icon("search")}</span><span class="door-txt"><b>Search</b><i>the whole bank</i></span></button>
-      <button class="door" data-action="goRefs"><span class="door-ic">${icon('folder')}</span><span class="door-txt"><b>Notes</b><i>${typeof REF!=='undefined'&&REF.length?`${REF.length} reference${REF.length===1?'':'s'}`:'your references'}</i></span></button>
-      <button class="door" data-action="goMemory"><span class="door-ic">${icon('pin')}</span><span class="door-txt"><b>Memory</b><i>${typeof Memory!=='undefined'&&Memory.count()?`${Memory.count()} thing${Memory.count()===1?'':'s'} Apex knows`:'what Apex knows'}</i></span></button>
-      <button class="door" data-action="goAnnotations"><span class="door-ic">${icon('highlighter')}</span><span class="door-txt"><b>Annotations</b><i>flags and notes</i></span></button>
+      <button class="door" data-action="openSearch"><span class="door-ic" aria-hidden="true">${icon("search")}</span><span class="door-txt"><b>Search</b><i>the whole bank</i></span></button>
+      <button class="door" data-action="goRefs"><span class="door-ic" aria-hidden="true">${icon('folder')}</span><span class="door-txt"><b>Notes</b><i>${typeof REF!=='undefined'&&REF.length?`${REF.length} reference${REF.length===1?'':'s'}`:'your references'}</i></span></button>
+      <button class="door" data-action="goMemory"><span class="door-ic" aria-hidden="true">${icon('pin')}</span><span class="door-txt"><b>Memory</b><i>${typeof Memory!=='undefined'&&Memory.count()?`${Memory.count()} thing${Memory.count()===1?'':'s'} Apex knows`:'what Apex knows'}</i></span></button>
+      <button class="door" data-action="goAnnotations"><span class="door-ic" aria-hidden="true">${icon('highlighter')}</span><span class="door-txt"><b>Annotations</b><i>flags and notes</i></span></button>
     </div>`;
 }
 
