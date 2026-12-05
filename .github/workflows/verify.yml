@@ -183,6 +183,8 @@ jobs:
         run: node tests/verify-geminiturn-pure.js
       - name: one completion for Apex with no tools is asked only where it may be, on the model it should be, and never throws (20 checks)
         run: node tests/verify-oneshot-pure.js
+      - name: a Gemini key's model pages are asked with each token, five at most, and every way it fails is said (14 checks)
+        run: node tests/verify-geminimodels-pure.js
       - name: each mode asks the deck it should, says why when there is none, and never shuffles a review or a plan (18 checks)
         run: node tests/verify-quizdeck-pure.js
       - name: a question's recall, a chapter's mastery, the Brain page's neurons, the mean recall, the week's due cards, the questions started and the last thirty days are worked out as the screens read them, by the calendar (34 checks)

@@ -2331,25 +2331,11 @@ function validateKey(p,k,model){
  * The raw id list comes back alongside, so the caller can say what Google
  * actually returned when nothing survives the filter. A dead end that cannot
  * describe itself is what made this bug take two rounds to find. */
-/* Which of a page's models can chat is read by src/core/apexwire.js; the fetch, the pages and the errors are here. */
-async function geminiModels(key){
-  const out=[], raw=[]; let pageToken='';
-  for(let page=0; page<5; page++){
-    let r;
-    try{
-      r=await fetch(gemUrl('models','',key,pageToken),{headers:gemHeaders(key,false)});
-    }catch(err){ return {error:networkErrorMsg(err,'Gemini'), models:[], raw:[]}; }
-    if(apexSessionLapsed(r)) return {error:APEX_LAPSED, models:[], raw:[]};
-    if(!r.ok) return {error:await apiError(r,'gemini'), models:[], raw:[]};
-    relayAnswered(r);
-    let j={}; try{ j=await r.json(); }catch(_){}
-    const got=ApexWire.gemini.models(j);
-    out.push(...got.models); raw.push(...got.raw);
-    pageToken=j.nextPageToken||'';
-    if(!pageToken) break;
-  }
-  return {models:out, raw};
-}
+/* Which of a page's models can chat is read by src/core/apexwire.js; the pages and the errors are src/core/geminimodels.js's. */
+@@SLOT[src:src/core/geminimodels.js]@@
+const GEMINI_MODELS_ENV={fetch:(u,i)=>fetch(u,i),url:(...a)=>gemUrl(...a),headers:(k,j)=>gemHeaders(k,j),lapsed:r=>apexSessionLapsed(r),LAPSED:APEX_LAPSED,
+  apiError:(r,p)=>apiError(r,p),networkError:(err,n)=>networkErrorMsg(err,n),relayAnswered:r=>relayAnswered(r),wire:()=>ApexWire};
+async function geminiModels(key){ return GeminiModels.list(GEMINI_MODELS_ENV,key); }
 let claudeLoading=null;
 function loadClaude(){
   if(window.ApexClaude) return Promise.resolve(window.ApexClaude);
