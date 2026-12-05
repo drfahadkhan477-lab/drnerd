@@ -12,6 +12,10 @@
  *   - a chapter's mastery: a card FSRS scheduled counts its chance of recall today, a card from before FSRS its
  *     reviews over three (at most 1), a question only practised 0.22 for each right answer (at most 0.45), an
  *     untouched one 0, a chapter with no questions 0;
+ *   - one question's recall is the same share, and null for an untouched one, which is not a zero;
+ *   - the Brain page's neurons: a chapter's questions in order, in at most `per` sections of equal size, each the
+ *     mean recall of its touched questions as a whole percent, solid from 85, fading from 60, weak below, new when
+ *     none is touched, and a chapter with no questions none;
  *   - retention is the mean recall of the scheduled cards as a whole percent, null with none scheduled;
  *   - the forecast is seven days from today, each with the cards due that day, across a month's end and the day the
  *     clocks change;
@@ -72,6 +76,38 @@ head('a chapter\'s mastery');
   ok('a chapter none of whose questions is touched is 0', safely(() => P.mastery([{ id: 'u', ch: 'C' }], {}, {}, 'C', TODAY)) === 0);
 }
 
+head('one question\'s recall');
+{
+  ok('a card FSRS scheduled today is 1, an old card its reviews over three, a practised question 0.22 a right answer to 0.45',
+     near(safely(() => P.recall(SRS.a1, undefined, TODAY)), 1) && near(safely(() => P.recall(SRS.a2, undefined, TODAY)), 1 / 3)
+     && near(safely(() => P.recall(undefined, PRACTICE.a3, TODAY)), 0.22) && near(safely(() => P.recall(undefined, PRACTICE.a4, TODAY)), 0.45));
+  ok('a card wins over a practice record of the same question', near(safely(() => P.recall(SRS.a2, PRACTICE.a4, TODAY)), 1 / 3));
+  ok('an untouched question is null, not 0', safely(() => P.recall(undefined, undefined, TODAY)) === null, String(safely(() => P.recall(undefined, undefined, TODAY))));
+}
+
+head('the Brain page\'s neurons');
+{
+  /* Ten questions in one chapter, four sections at most: sections of three (ceil 10/4), so 3 + 3 + 3 + 1. */
+  const ten = Array.from({ length: 10 }, (_, i) => ({ id: 'q' + i, ch: 'Big' }));
+  const reviewed = { stability: 1e9, difficulty: 5, last: TODAY, reps: 1 };
+  const srs = { q0: reviewed, q1: reviewed, q2: reviewed, q3: { reps: 2 }, q4: { reps: 2 }, q5: { reps: 2 }, q6: { reps: 1 } };
+  const u = safely(() => P.brain(ten.concat([{ id: 'x', ch: 'Other' }]), ['Big', 'Empty'], srs, { q9: { c: 9 } }, TODAY, 4));
+  const big = u && u[0], s = (big && big.sections) || [];
+  ok('one unit a chapter, named for it, in the chapters\' order', Array.isArray(u) && u.length === 2 && big.docId === 'Big' && big.name === 'Big' && u[1].name === 'Empty', J(u && u.map && u.map(x => x.name)));
+  ok('at most per sections of equal size, in order, the last holding what is left', J(s.map(x => [x.ci, x.from, x.n])) === J([[0, 0, 3], [1, 3, 3], [2, 6, 3], [3, 9, 1]]), J(s.map(x => [x.ci, x.from, x.n])));
+  ok('each titled with its chapter and its questions, counted from one', s[0] && s[0].title === 'Big · questions 1–3' && s[3].title === 'Big · questions 10–10', s[0] && s[0].title);
+  /* Section 2 is q6 at 1/3 with q7 and q8 untouched: the mean of the touched, 33, not 11. */
+  ok('the mean recall of the touched questions only, as a whole percent', J(s.map(x => x.recall)) === J([100, 67, 33, 45]), J(s.map(x => x.recall)));
+  ok('solid from 85, fading from 60, weak below', J(s.map(x => x.state)) === J(['solid', 'fading', 'weak', 'weak']), J(s.map(x => x.state)));
+  const edge = r => safely(() => P.brain([{ id: 'e', ch: 'E' }], ['E'], { e: { reps: 3 * r } }, {}, TODAY, 16)[0].sections[0].state);
+  ok('85% is solid and 60% fading, each at its line, and just under each is the step below', edge(0.85) === 'solid' && edge(0.84) === 'fading' && edge(0.6) === 'fading' && edge(0.59) === 'weak',
+     [edge(0.85), edge(0.84), edge(0.6), edge(0.59)].join(' '));
+  const fresh = safely(() => P.brain(ten, ['Big'], {}, {}, TODAY, 4)[0].sections[0]);
+  ok('a section none of whose questions is touched is new, with no recall', fresh && fresh.state === 'new' && fresh.recall === null, J(fresh));
+  ok('a chapter with no questions has no neurons', u && u[1] && Array.isArray(u[1].sections) && u[1].sections.length === 0);
+  ok('a chapter smaller than per is a neuron a question', safely(() => P.brain(ten.slice(0, 3), ['Big'], {}, {}, TODAY, 16)[0].sections.length) === 3);
+}
+
 head('retention over the scheduled cards');
 {
   ok('the current bank’s scheduled cards supply both the mean recall and sample count', J(safely(() => P.retention(POOL, { ...SRS, zz: { stability: 1, last: '2026-01-01' } }, TODAY))) === J({percent: 100, count: 2}));
@@ -127,7 +163,7 @@ head('questions a day this week');
 
 head('nothing given is changed');
 {
-  P.mastery(POOL, SRS, PRACTICE, 'Valves', TODAY); P.retention(POOL, SRS, TODAY); P.forecast(POOL, SRS, TODAY); P.started(POOL, SRS, PRACTICE); P.last30({}, TODAY);
+  P.mastery(POOL, SRS, PRACTICE, 'Valves', TODAY); P.brain(POOL, ['Valves', 'Rhythm'], SRS, PRACTICE, TODAY, 2); P.recall(SRS.a1, PRACTICE.a3, TODAY); P.retention(POOL, SRS, TODAY); P.forecast(POOL, SRS, TODAY); P.started(POOL, SRS, PRACTICE); P.last30({}, TODAY);
   ok('the bank, the cards and the practice record are as they were before anything here was asked', J([POOL, SRS, PRACTICE]) === BEFORE);
 }
 
@@ -144,12 +180,14 @@ head('the page\'s calls into this');
     'function startedCount(){ return ProgressStats.started(POOL,S.srs,S.practice); }',
     'function last30(){ return ProgressStats.last30(S.daily,todayISO()); }',
     'function recentPerDay(){ return ProgressStats.recent(S.daily,todayISO()); }',
+    'function qRecall(q){ return ProgressStats.recall(S.srs[q.id],S.practice[q.id],todayISO()); }',
+    'function brainUnits(){ return ProgressStats.brain(POOL,CHAPTERS,S.srs,S.practice,todayISO(),BRAIN_PER); }',
   ];
   const missing = lines.filter(l => !once(l));
-  ok('each old name is one line handing over the bank, the record and today', missing.length === 0, missing.join(' | ') || 'all six');
+  ok('each old name is one line handing over the bank, the record and today', missing.length === 0, missing.join(' | ') || 'all nine');
   const slot = page.indexOf('@@SLOT[src:src/core/progressstats.js]@@'), fsrs = page.indexOf('@@SLOT[src:src/core/fsrs.js]@@');
   ok('the module is written into the page once, after FSRS and above its callers', slot >= 0 && page.indexOf('@@SLOT[src:src/core/progressstats.js]@@', slot + 1) < 0 && fsrs >= 0 && fsrs < slot
-     && ['function masteryFor(', 'function avgRetention(', 'function forecast7(', 'function startedCount(', 'function recentPerDay(', 'function last30('].every(t => page.indexOf(t) > slot), slot < 0 ? 'no slot' : 'slot at ' + slot);
+     && ['function masteryFor(', 'function avgRetention(', 'function forecast7(', 'function startedCount(', 'function recentPerDay(', 'function last30(', 'function qRecall(', 'function brainUnits('].every(t => page.indexOf(t) > slot), slot < 0 ? 'no slot' : 'slot at ' + slot);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

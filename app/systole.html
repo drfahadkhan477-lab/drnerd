@@ -4818,24 +4818,9 @@ const BRAIN_PER=16, BRAIN_STATE_LABEL={solid:'solid',fading:'fading',weak:'weak'
    still and read as a picture. Here the unseen still crackle, more faintly and more slowly than what is known. */
 const BRAIN_TUNE={MAX_SPARKS:24, AMBIENT_MS:260, FIRE:{'new':2}, RELAY:{'new':0.5}, PASS:{'new':0.45}};
 let brainArtL=null, brainLiveRun=null, brainSel=-1;
-function qRecall(q){
-  const c=S.srs[q.id], t=todayISO();
-  if(c&&c.stability!==undefined) return FSRS.retrievability(c.stability, FSRS.daysBetween(c.last||t,t));
-  if(c) return Math.min(1,(c.reps||0)/3);
-  const p=S.practice[q.id]; return p?Math.min(0.45,(p.c||0)*0.22):null;
-}
-function brainUnits(){
-  return CHAPTERS.map(ch=>{
-    const qs=POOL.filter(q=>q.ch===ch), per=Math.max(1,Math.ceil(qs.length/BRAIN_PER)), sections=[];
-    for(let i=0,ci=0;i<qs.length;i+=per,ci++){
-      const part=qs.slice(i,i+per), vals=part.map(qRecall).filter(v=>v!=null);
-      const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
-      sections.push({ci, title:`${ch} · questions ${i+1}–${i+part.length}`, from:i, n:part.length,
-        state:avg==null?'new':avg>=0.85?'solid':avg>=0.6?'fading':'weak', recall:avg==null?null:Math.round(avg*100)});
-    }
-    return {docId:ch, name:ch, sections};
-  });
-}
+/* A question's recall and the neurons it lights are src/core/progressstats.js's, the rule mastery uses. */
+function qRecall(q){ return ProgressStats.recall(S.srs[q.id],S.practice[q.id],todayISO()); }
+function brainUnits(){ return ProgressStats.brain(POOL,CHAPTERS,S.srs,S.practice,todayISO(),BRAIN_PER); }
 function brainLayoutNow(){
   const units=brainUnits(), sig=JSON.stringify(units.map(u=>u.sections.map(x=>x.state+(x.recall==null?'':x.recall))));
   if(!brainArtL||brainArtL.sig!==sig) brainArtL={sig, L:BrainMap.brainLayout(units)};
