@@ -251,7 +251,7 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = read('src/core/textkit.js') + '\n' + [['function icon(name, cls){', '\n'], ['const e=s=>', '\n'], ['function chInk(hex){', '\n}'], ['function chIcon(ch,cls){', '\n'], ['function isoLocal(d){', '\n'], ['function todayISO(){', '\n'],
     ['function dueQuestions(){', '\n'], ['function masteryFor(ch){', '\n'], ['function startedCount(){', '\n'], ['function planNow(minutes){', '\n}'], ["let _runsKey='',_runs=[],_runsShown=[];", '\n'], ['function topicRunsNow(){', '\n}'],
-    ['function examDaysLeft(){', '\n'], ['function recentPerDay(){', '\n}'], ['const flaggedQs=()=>', '\n']].map(([a, b]) => whole(a, b)).join('\n');
+    ['function examDaysLeft(){', '\n'], ['function recentPerDay(){', '\n'], ['const flaggedQs=()=>', '\n']].map(([a, b]) => whole(a, b)).join('\n');
   const NOW = new Date(2026, 10, 15, 9, 0).getTime();
   class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
   /* Three Rhythm questions share two words the other two do not, so the real TopicRun makes one run of them. */

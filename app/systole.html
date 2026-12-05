@@ -3446,16 +3446,14 @@ function examDaysLeft(){ return S.examDate?FSRS.daysBetween(todayISO(),S.examDat
 function recentPerDay(){ return ProgressStats.recent(S.daily,todayISO()); }
 /* docs/ROADMAP.md, S5: the bank's questions answered Certain and wrong and not since answered right, newest first. */
 function certainWrongQs(){ return Calib.certainWrong(LOG).map(id=>QBYID[id]).filter(q=>q&&!q.bad); }
+/* Which questions a quiz asks, what an empty one says, and whether it is shuffled are src/core/quizdeck.js's. */
+@@SLOT[src:src/core/quizdeck.js]@@
+const QUIZ_DECK_ENV={missed:()=>S.missed,byId:id=>QBYID[id],flagged:()=>flaggedQs(),certain:()=>certainWrongQs(),
+  due:()=>reviewDeck(reviewQueue(20)),pool:()=>POOL};
 function startQuiz(ch,mode='all',deck){
-  let qs;
-  if(mode==='missed') qs=[...S.missed].map(id=>QBYID[id]).filter(q=>q&&!q.bad);
-  else if(mode==='flagged') qs=flaggedQs();
-  else if(mode==='certain') qs=certainWrongQs();
-  else if(mode==='due') qs=deck||reviewDeck(reviewQueue(20));
-  else qs=(ch?POOL.filter(q=>q.ch===ch):[...POOL]);
-  if(!qs.length&&mode==='flagged'){toast('Nothing is flagged. Tap Flag on a question, or press F, to keep it here.');return;}
-  if(!qs.length&&mode==='certain'){toast('Nothing answered Certain is still wrong.');return;}
-  if(!qs.length){toast(mode==='due'?'Nothing left to review right now — the whole bank is scheduled.':'No questions available for that selection.');return;}
+  const picked=QuizDeck.pick(QUIZ_DECK_ENV,ch,mode,deck);
+  if(picked.empty){toast(picked.empty);return;}
+  let qs=picked.qs;
   /* A deck handed in (the study plan) is asked in the order it was planned in, not shuffled below. (Only
      'all' decks are ever saved for resuming: resumeKey is null for review, so a plan has nothing to resume.) */
   const back=restoreDeck(qs,resumeKey(ch,mode));
@@ -3476,8 +3474,7 @@ function startQuiz(ch,mode='all',deck){
     if(live) live.textContent='Resumed at question '+(back.i+1)+' of '+back.deck.length;
     return;
   }
-  /* A review is dealt in its order (reviewDeck); shuffling it would take each look-alike from its pair. */
-  if(!deck&&mode!=='due') qs=shuf(qs);
+  if(QuizDeck.shuffles(mode,deck)) qs=shuf(qs);
   Object.assign(S,{screen:'quiz',chapter:ch,questions:qs,qIdx:0,selected:null,
     answered:false,mode,zoomed:-1,quizCorrect:0,quizTotal:0,answers:{},resumed:false});
   /* The order is kept the moment it is dealt, so leaving from the first question comes back to it (restoreDeck). */
