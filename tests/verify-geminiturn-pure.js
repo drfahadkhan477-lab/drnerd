@@ -46,7 +46,7 @@ process.on('uncaughtException', err => { failed++; console.log(`  FAIL  the suit
 process.on('unhandledRejection', err => { failed++; console.log(`  FAIL  the suite rejected  → ${err && err.stack || err}`); summarised = true; console.log(`\n${passed} passed, ${failed} failed`); process.exit(1); });
 
 /* The real wire format, and the turn, in one context, as the page has them. */
-const ctx = {};
+const ctx = { TextEncoder };   // the page's own, which an explanation's identity encodes with
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', 'core', 'apexwire.js'), 'utf8'), ctx);
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', 'core', 'geminiturn.js'), 'utf8'), ctx);
@@ -247,6 +247,54 @@ head('a stop, a lapsed sign-in, a refusal, a retry');
   let ans = null, noPanel = '';
   try { ans = await none.turn(thread('Explain AS.')); } catch (err) { noPanel = String(err && err.message || err); }
   ok('and with no panel open, the retry goes on without one', !noPanel && ans && ans.text === 'An answer.', noPanel || '');
+}
+
+head('the name an explanation is kept under');
+{
+  const { createHash, webcrypto } = require('crypto');
+  const sha = t => createHash('sha256').update(t, 'utf8').digest('hex');
+  let digests = 0;
+  const counting = { digest: (a, d) => { digests++; return webcrypto.subtle.digest(a, d); } };
+  const base = { subtle: () => counting, fence: () => 'n0nce', grounded: () => true, provider: () => 'gemini', hosted: () => false, notes: () => [{ id: 'r1', body: 'Invented note.' }] };
+  const idEnv = over => Object.assign({}, base, over || {});
+  const id = (body, over, model = 'm1', key = 'k1') => T.identity(idEnv(over), body, model, key);
+  const BODY = 'Ask <<<NOTE-n0nce>>>a note<<</NOTE-n0nce>>> and <<<MEMORY-n0nce>>>a memory<<</MEMORY-n0nce>>>';
+  /* Worked out here, from the rule, with Node's own hash: the body with the nonce written as SESSION, then the
+     settings in their order, then the library's own hash. */
+  const want = sha(JSON.stringify(['Ask <<<NOTE-SESSION>>>a note<<</NOTE-SESSION>>> and <<<MEMORY-SESSION>>>a memory<<</MEMORY-SESSION>>>',
+    true, 'gemini', 'm1', 'k1', false, sha(JSON.stringify([{ id: 'r1', body: 'Invented note.' }]))]));
+  const got = await id(BODY);
+  ok('a SHA-256 of the request with the fence\'s nonce as SESSION, the settings and the library\'s own hash', got === want, String(got).slice(0, 16));
+  const rolled = await id(BODY.split('n0nce').join('r0lled'), { fence: () => 'r0lled' });
+  ok('so the same request after the fence rolls is the same explanation', rolled === got);
+  const other = await id(BODY, { fence: () => 'zzz' });
+  ok('and a nonce that is not the fence\'s is left as it is, so the name changes', other !== got && typeof other === 'string');
+  const names = await Promise.all([id(BODY + '.'), id(BODY, { grounded: () => false }), id(BODY, { provider: () => 'claude' }), id(BODY, {}, 'm2'), id(BODY, {}, 'm1', 'k2'),
+    id(BODY, { hosted: () => true }), id(BODY, { notes: () => [{ id: 'r1', body: 'Invented note!' }] })]);
+  ok('a change to the request, grounding, provider, model, key, hosting or any note is a different name', names.every(x => typeof x === 'string' && x.length === 64 && x !== got)
+     && new Set(names).size === names.length, names.map(x => String(x).slice(0, 6)).join(' '));
+  /* The settings are read before the first await: a key or a provider changed while hashing does not move the name. */
+  let provider = 'gemini';
+  const racing = T.identity(idEnv({ provider: () => provider }), BODY, 'm1', 'k1');
+  provider = 'claude';
+  ok('what is read is read before the hashing yields', (await racing) === got);
+  digests = 0; await id(BODY); const twice = digests;
+  digests = 0; await id(BODY, { notes: () => [{ id: 'r2', body: 'Another.' }] }); const changed = digests;
+  ok('the library is hashed once while unchanged, and again when it changes', twice === 1 && changed === 2, `${twice} then ${changed}`);
+  ok('no SubtleCrypto is no name', (await id(BODY, { subtle: () => undefined })) === null);
+  const big = 'x'.repeat(1000001);
+  ok('past a million characters of context, no name', (await id(big)) === null && typeof (await id('x'.repeat(999000))) === 'string');
+  let failing; try { failing = await id(BODY, { subtle: () => ({ digest: () => Promise.reject(new Error('no')) }) }); } catch (err) { failing = 'THREW ' + err.message; }
+  ok('a hash that fails is no name, not an error', failing === null, String(failing));
+  const page = blankComments(fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8'));
+  const mod = blankComments(fs.readFileSync(path.join(ROOT, 'src', 'core', 'geminiturn.js'), 'utf8'));
+  const LINE = 'async function explanationKey(body,model=cur().model,key=cur().key){ return GeminiTurn.identity(EXPLANATION_ID_ENV,body,model,key); }';
+  const eAt = page.indexOf('const EXPLANATION_ID_ENV={'), EENV = eAt < 0 ? '' : page.slice(eAt, page.indexOf('};', eAt) + 2);
+  const reads = [...new Set([...mod.matchAll(/\bidEnv\.(\w+)/g)].map(m => m[1]))].sort();
+  const handed = [...EENV.matchAll(/[{,]\s*(\w+)(?=\s*:)/g)].map(m => m[1]).sort();
+  ok('the page\'s explanationKey() is one line handing over the model and key it was given, or its connection\'s, and EXPLANATION_ID_ENV hands over each name the identity reads',
+     page.split(LINE).length === 2 && page.split('function explanationKey(').length === 2 && J(reads) === J(handed) && !page.includes('refDigestMemo'),
+     `${page.split(LINE).length - 1} line; reads ${J(reads)}, handed ${J(handed)}`);
 }
 
 summarised = true;

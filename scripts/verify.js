@@ -315,7 +315,7 @@ const SUITES = [
      fellow does next, and a wrong one has cost an evening more than once. It
      was the body of the shell's apiError() and could only be reached through a
      browser; it is src/core/providererror.js now (roadmap E1). */
-  ['geminiturn-pure', 'one turn with Gemini: the tier\'s model, or the model a tool continuation began on; the key the turn began with; the body the page gives; an explanation reused for fifteen minutes, only a complete one kept, eight at most; a stop, a lapsed sign-in, a refusal and a retry'],
+  ['geminiturn-pure', 'one turn with Gemini: the tier\'s model, or the model a tool continuation began on; the key the turn began with; the body the page gives; an explanation reused for fifteen minutes, only a complete one kept, eight at most, under a name that is the same after the fence rolls and changes with the request, grounding, provider, model, key, hosting or any note; a stop, a lapsed sign-in, a refusal and a retry'],
   ['geminifetch-pure', 'one request to Gemini is asked again only where waiting can help: an outage twice at most, the wait doubling; a 429 only with a wait to honour; a daily, billing or relay refusal, or a wait over eight seconds, at once; a stop is a stop'],
   ['providererror-pure', 'a refused request is told as what it is: the site\'s refusal, a rejected or blocked key, a daily quota, no allowance or a wait read from the response, a retired model, an outage; the provider\'s words escaped, and the response read no more than it was; a request that got no response says who could not be reached and what to check'],
   /* What a review session holds was three functions in the shell reading the

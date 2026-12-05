@@ -424,7 +424,7 @@ head('the page\'s functions are the calls into this');
   ok('the page reads a last line that came without a newline once the stream ends', n('stream.push(dec.decode());\n    if(stream.flush) stream.flush();') === 1, String(n('if(stream.flush) stream.flush();')));
   ok('a turn asks with its tier\'s thinking, and caches under the key it was sent with',
      nt('const thinking=ApexWire.gemini.thinking(tierName,model);') === 1 && nt('await explanationKey(requestBody,model,requestKey)') === 1
-     && n('const context=[normalized,AI_GROUNDED,AI.provider,model,key,apexHosted()];') === 1 && n('cur().key,apexHosted()') === 0);
+     && nt('const context=[normalized,idEnv.grounded(),idEnv.provider(),model,key,idEnv.hosted()];') === 1 && n('cur().key,apexHosted()') === 0);
   ok('cleanKey() and geminiDefaultModel() are the module\'s', n('function cleanKey(v){ return ApexWire.key(v); }') === 1 && n('function cleanKey(') === 1
      && n('function geminiDefaultModel(models){ return ApexWire.gemini.pick(models); }') === 1 && n('function geminiDefaultModel(') === 1);
   ok('geminiModels() reads each page it fetches through the module', n('const got=ApexWire.gemini.models(j);') === 1 && n('out.push(...got.models); raw.push(...got.raw);') === 1);

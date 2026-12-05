@@ -2589,30 +2589,10 @@ const APEX_SUMMARY_ENV={summarised:()=>sessionSummarised,setSummarised:v=>{ sess
 function summariseSession(){ return ApexSummary.run(APEX_SUMMARY_ENV); }
 // Session-only: never persist additional private content or credentials.
 const apexExplanationCache=new Map();
-let refDigestMemo={sources:'',hash:''};
-async function explanationKey(body,model=cur().model,key=cur().key){
-  try{
-    if(!crypto.subtle) return null;
-    let normalized=body;
-    for(const label of ['NOTE','MEMORY']) for(const close of ['', '/']){
-      normalized=normalized.split('<<<'+close+label+'-'+refFence()+'>>>').join('<<<'+close+label+'-SESSION>>>');
-    }
-    // Capture mutable context before hashing yields; preserve every source
-    // byte without charging the whole library against the request-size cap.
-    const context=[normalized,AI_GROUNDED,AI.provider,model,key,apexHosted()];
-    if(JSON.stringify(context).length>1000000) return null;
-    const sources=JSON.stringify(REF);
-    let library=refDigestMemo.sources===sources?refDigestMemo.hash:'';
-    if(!library){
-      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sources));
-      library=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
-      refDigestMemo={sources,hash:library};
-    }
-    const identity=JSON.stringify([...context,library]);
-    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));
-    return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
-  }catch(_){return null;}
-}
+/* The name an explanation is kept under is src/core/geminiturn.js's (GeminiTurn.identity). */
+const EXPLANATION_ID_ENV={subtle:()=>(typeof crypto!=='undefined'?crypto.subtle:undefined),fence:()=>refFence(),grounded:()=>AI_GROUNDED,
+  provider:()=>AI.provider,hosted:()=>apexHosted(),notes:()=>REF};
+async function explanationKey(body,model=cur().model,key=cur().key){ return GeminiTurn.identity(EXPLANATION_ID_ENV,body,model,key); }
 async function apexMessages(wire,q){
   return Vision.withImages(
     Vision.withFigures(wire, q, (typeof IMGS!=='undefined'?IMGS[q&&q.id]:null), AI.provider),
