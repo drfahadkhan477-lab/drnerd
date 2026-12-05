@@ -100,6 +100,10 @@ which is the ordinary trade for a floating button; it was left as it is.
 and the Illustration and Pause controls sit over the lower half of the 3D heart.
 Put the strip beside or below the heart, or size the heart's box to clear it.
 Coordinate with PR #339. *Sonnet* (Opus if it becomes a layout-system change).
+*Done:* on an iPad on its side the strip runs below the heart and meets none of it, and upright, where the strip runs
+the hero's width, the heart is painted over it. `verify-home` holds both: the trace's box and the heart's share nothing at
+13-inch and 11-inch landscape, and upright, where they meet, the heart is what is found on top. The one control left
+over the heart is the heart's own button.
 
 *Settled by the Home rework that #339 carried, measured 24 November 2026 in WebKit
 and Chromium on the synthetic build.* On an iPad on its side the trace is a strip
@@ -164,6 +168,8 @@ third-party processors, and the provider tier's data-use terms (free API tiers
 have historically allowed use for product improvement; paid tiers generally have
 not). Choose a paid tier or a provider whose terms exclude training, or make
 grounded mode the default. The owner's decision; no code until it is made.
+*Done:* the owner accepted the documented Gemini arrangement and its licensing uncertainty. Read this entry before changing
+what Apex sends a provider.
 
 *Decided 23 November 2026: the free Gemini tier, and bank content keeps
 being sent.* What the decision rests on:
@@ -702,6 +708,8 @@ meta-check, measure CI minutes per pull request, the flake rate, and which
 meta-suites have failed across recent merges. Retire what has never failed and
 guards nothing that can still break. *Opus* for the analysis; *Haiku* to read the
 logs.
+*Done:* measured after the movement and leak-guard fixes, and closed. Targeted Home CI, rebalanced shards and suite reuse
+stay in force (#503, #507, #508, #515, #526, #565).
 
 *Measured 21 November 2026:* the 30 most recently merged PRs targeting
 `master`, from #365 to #396 by merge time, had 55 Verify workflow runs and
@@ -1114,6 +1122,7 @@ A mock block does the same. `verify-readsize` holds both.
 touched. Candidates to try in a real session: the heart still until tapped, the
 strip beside rather than over it, the stats row hidden until there is data. The
 owner picks, then *Sonnet*.
+*Done:* the owner kept the live heart, and the empty first-run study figures were removed (#460); `docs/ROADMAP.html` records it.
 
 *Decided (24 November 2026; the owner handed the choice to Claude):* two of the
 three candidates ran into what the owner chose after this was written, from a
@@ -1137,6 +1146,7 @@ clears it. `verify-readsize` reads eight screens at three sizes. Still open: tex
 passes under the button while a page scrolls (a sweep counted it on the
 notes, Progress, Chapters and the Lab, mostly on a phone), and folding the
 Apex button into the rail on tablets is a design decision.
+*Done:* clearance at rest is the accepted rule, and the tablet keeps the floating Apex control; `docs/ROADMAP.html` records it.
 
 *Decided (24 November 2026; the owner handed the choice to Claude):* the rule is
 that a floating control never covers text at rest. Every screen scrolled to its
@@ -1151,6 +1161,8 @@ button beside the header capsule on inner screens. Nothing is left open here.
 and floor checks. Once usage shows which are used, keep those (at least Auto, one
 light, one dark and the high-contrast one) and retire or freeze the rest. The
 owner's decision.
+*Done:* Auto, Daylight, Midnight and Contrast, with Nocturne and Monitor rebuilt as whole palettes at the owner's request; the
+contrast and ink sweeps read every one, and legacy selections migrate (#459, #560).
 
 *Decided and done (24 November 2026; the owner handed the choice to Claude):*
 the floor is what is kept, Auto, Daylight, Midnight and Contrast, because the
@@ -1317,6 +1329,7 @@ equates interval with stability only at 90%; and the final fortnight orders by
 lowest retrievability weighted by chapter. Bump `SCHEDULER_VERSION`, and compare
 with ts-fsrs at the same requested retention in the oracle suite. *Opus*, with
 *Fable* reviewing the mathematics.
+*Done:* exam-aware ranking and the interval mathematics shipped and were reviewed (#413, #441).
 
 The S2 policy keeps 90% retention until 60 days out, then raises it
 linearly to 95% on the eve. A card whose own schedule ends past the exam is
