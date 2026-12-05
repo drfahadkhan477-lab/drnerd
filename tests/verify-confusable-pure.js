@@ -160,9 +160,14 @@ head('the page: a review keeps every due card, and the mock block is arranged');
      !err && J(all.slice().sort()) === J(['c1', 'p1', 'p2', 'p4', 'v1', 'v2']) && all.indexOf('c1') === all.indexOf('p1') + 1, err || J(all));
   /* Home's review of every card due went with its session strip (the owner's choice, November 2026); Brain's Review is
      the review the page starts by itself. */
+  /* Which deck a quiz asks, and whether it is shuffled, moved into src/core/quizdeck.js (docs/ROADMAP.md, E1); the page hands
+     it the review it deals. */
+  const DECK = blankComments(read('src/core/quizdeck.js'));
+  const inDeck = t => DECK.split(t).length - 1;
   ok('the review the page starts by itself is reviewDeck() over the queue, and Home\'s review of every card due is gone',
-     count("else if(mode==='due') qs=deck||reviewDeck(reviewQueue(20));") === 1 && count('reviewAllDue') === 0);
-  ok('and startQuiz() does not shuffle a review afterwards, which would part each pair', count("if(!deck&&mode!=='due') qs=shuf(qs);") === 1 && count('if(!deck) qs=shuf(qs);') === 0);
+     inDeck("else if(mode==='due') qs=deck||env.due();") === 1 && count('due:()=>reviewDeck(reviewQueue(20)),') === 1 && count('reviewAllDue') === 0);
+  ok('and startQuiz() does not shuffle a review afterwards, which would part each pair', inDeck("function shuffles(mode, deck){ return !deck&&mode!=='due'; }") === 1
+     && count('if(QuizDeck.shuffles(mode,deck)) qs=shuf(qs);') === 1 && count('qs=shuf(qs)') === 1);
   /* Dealing the block moved into src/app/mock.js (docs/ROADMAP.md, E1); the page lends it Confusable.arrange. */
   const MOD = blankComments(read('src/app/mock.js'));
   ok('the mock block is dealt by MockExam with the page\'s Confusable.arrange as its order',
