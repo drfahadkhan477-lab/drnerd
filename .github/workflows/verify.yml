@@ -185,6 +185,8 @@ jobs:
         run: node tests/verify-progressstats-pure.js
       - name: the page's small text helpers, a value escaped for HTML, a line icon and a chapter's, a string clipped at a word, a fill's ink, a question's shares, a shuffled copy by the rand given, and the greeting for an hour (30 checks)
         run: node tests/verify-textkit-pure.js
+      - name: one row of the review log holds what was recorded and nothing it was not, its days since the last review counted on the calendar (20 checks)
+        run: node tests/verify-reviewlog-pure.js
       - name: a pen point keeps what a screen can show, points a line already describes are dropped and a corner kept, and an outline is filled as one curved path (16 checks)
         run: node tests/verify-stroke-pure.js
       - name: a figure's width and height are read from its own header, in each format the notes can hold, from the header alone, and nothing is said for what cannot be read (32 checks)

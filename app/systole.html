@@ -461,31 +461,14 @@ window.addEventListener('pagehide',()=>{ flushLog(); flushInk(); });
 /* grade is null for an ordinary practice answer, 0-5 for a real self-rating. */
 @@SLOT[src:src/core/calib.js]@@
 /* setConfidence() and setMissReason(), which mark a chip of those rows in place, are src/app/quiz.js's, below its slot. */
+/* One row of the review log, its fields and what each holds when it was not recorded, is src/core/reviewlog.js's; the page
+   hands it the card, the clock, today, the answer's time and the confidence marked on screen, and keeps LOG, its cap and
+   its saving. */
+@@SLOT[src:src/core/reviewlog.js]@@
 function logReview(q,grade,ok,mode,extra){
   try{
-    const c=S.srs[q.id];
-    LOG.push({t:Date.now(), q:q.id, ch:q.ch, g:grade, ok:ok?1:0, m:mode,
-      /* ms, cf and why are the calibrate step's three signals. A row written
-         before it exists simply lacks them — the same honesty the ef comment
-         below settled on, rather than backfilling history nobody recorded. */
-      ms:(extra&&'ms' in extra)?extra.ms:answerMs(),
-      cf:(extra&&'cf' in extra)?extra.cf:((S.answers[S.qIdx]&&S.answers[S.qIdx].cf!=null)?S.answers[S.qIdx].cf:null), why:null,
-      /* pick is the option chosen, an index into the question's options, so that Apex can say why that one tempted (src/core/apexsignals.js).
-         A row written before it existed, and a self-rating, have none: null, which is not option A. */
-      pick:(extra&&Number.isInteger(extra.pick)&&extra.pick>=0)?extra.pick:null,
-      /* ef was SM-2's ease factor and an FSRS card has never had one, so this
-         wrote an empty field on every review since the scheduler changed —
-         in the log that exists precisely to fit parameters to real history.
-         d and s are difficulty and stability, the two numbers that describe
-         the card. Rows written before this are honestly empty; rewriting them
-         would be inventing history that was not recorded. */
-      d:(c&&isFinite(c.difficulty))?Math.round(c.difficulty*100)/100:null,
-      s:(c&&isFinite(c.stability))?Math.round(c.stability*100)/100:null,
-      ivl:c?c.ivl:0, reps:c?c.reps:0,
-      /* Days on the calendar, as the scheduler counts them: a card last seen yesterday and rated at half past three is one day
-         since its last review, where hours over twenty-four rounded it up to two. This is the number the log is kept to fit on. */
-      el:(c&&c.last)?FSRS.daysBetween(c.last,todayISO()):null});
-    if(LOG.length>LOG_CAP) LOG.splice(0,LOG.length-LOG_CAP);
+    const a=S.answers[S.qIdx];
+    ReviewLog.append(LOG,ReviewLog.row(q,grade,ok,mode,extra,{card:S.srs[q.id],now:Date.now(),today:todayISO(),ms:answerMs(),cf:a&&a.cf}),LOG_CAP);
     saveLogSoon();
   }catch(_){}
 }
