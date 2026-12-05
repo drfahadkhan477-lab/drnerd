@@ -15,12 +15,20 @@
                      refsNewestFirst()  the notes, newest first
                      refShown           how many the library shows, a page at a time
                      refEditing         the id of the note being edited, or null
-                     refCard(r)         a note's card; the page's, because refMore() adds cards with it too
+                     refCard(r)         a note's card: the page's one line into cardHtml() below, because refMore()
+                                        adds cards with it too
                      REF_PAGE           how many a page holds
                      icon               the page's helper
 
    The parameters carry the names the page uses for the same things, so the bodies below moved as they
    stood. tests/verify-refs-pure.js holds what follows, and the page's line that hands these over.
+
+   ONE NOTE'S CARD, cardHtml(r, kit), the page's refCard() (kit: md, e, icon):
+     its title, escaped, or "Untitled note"; Edit and Delete naming their actions with the note's escaped id; its
+     source, if it has one; its tags, escaped, the first eight shown and the rest counted as "+N more" with the
+     rest in its title; and its body as markdown, in a group a screen reader names, where a ### heading stays h3,
+     and a #### becomes h3 until the note has had a ###, then h4, so an excerpt that starts at #### still nests
+     under the card's h2 title. The note's stored Markdown is never rewritten.
 
    WHAT THE SCREEN SAYS:
 
@@ -60,6 +68,35 @@
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
+
+function cardHtml(r, kit){
+  const {md,e,icon}=kit;
+  // An imported excerpt may start at ####. Attach it to the card's h2 title
+  // before opening nested sections; its stored Markdown is never rewritten.
+  let hasSection=false;
+  const body=md(r.body).replace(/<h([34])>([\s\S]*?)<\/h\1>/g,(_,level,text)=>{
+    if(level==='3') hasSection=true;
+    const tag=level==='4'&&hasSection?'h4':'h3';
+    return `<${tag}>${text}</${tag}>`;
+  });
+  return `
+    <div class="ref-card">
+      <div class="ref-top">
+        <h2 class="ref-title">${e(r.title||'Untitled note')}</h2>
+        <div class="ref-acts">
+          <button class="chip" data-ref-id="${e(r.id)}" data-action="refEdit">Edit</button>
+          <button class="chip" data-ref-id="${e(r.id)}" data-action="refRemove">Delete</button>
+        </div>
+      </div>
+      ${r.source?`<div class="ref-src">${icon('folder','icon-sm')} ${e(r.source)}</div>`:''}
+      ${r.tags?(()=>{const T=e(r.tags).split(',').map(t=>t.trim()).filter(Boolean);
+        const shown=T.slice(0,8).map(t=>`<span>${t}</span>`).join('');
+        const rest=T.length-8;
+        return `<div class="ref-tags">${shown}${rest>0?`<span class="ref-more" title="${T.slice(8).join(', ')}">+${rest} more</span>`:''}</div>`;
+      })():''}
+      <div class="ref-body" tabindex="0" role="group" aria-label="Note content">${body}</div>
+    </div>`;
+}
 
 function pagerHtml(REF_PAGE,left){
   return left>0?`<div class="ref-pager" id="refPager"><button class="chip" type="button" data-action="refMore">Show ${Math.min(REF_PAGE,left)} more</button><span>${left} more in your library</span></div>`:'';
@@ -159,5 +196,5 @@ function exportNotes(doc,env){
 }
 function go(id,env){ const st=env.state(); env.show('refs'); st.editing=null; st.viewing=typeof id==='string'?id:null; st.shown=env.page(); env.render(); env.top(); }
 
-root.RefsScreen = { screenHtml, pagerHtml, more, mountPager, save, edit, cancel, remove, exportNotes, go };
+root.RefsScreen = { screenHtml, cardHtml, pagerHtml, more, mountPager, save, edit, cancel, remove, exportNotes, go };
 })(typeof window !== 'undefined' ? window : this);

@@ -164,7 +164,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = [read('src/core/markdown.js'), whole('function icon(name, cls){', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('const e=s=>', '\n'), 'function refImgSrc(){ return ""; }', read('src/core/imagesize.js'), whole('const REF_IMG_SIZE=new Map();', '\n}'),
     whole('function md(t){', '\n'), whole('const REF_PAGE=', '\n'), whole('let refShown=REF_PAGE', '\n').replace(/^let /, 'var '), whole('let refEditing=null, refViewing=null;', '\n').replace(/^let /, 'var '),
-    whole('function refCard(r){', '\n    </div>`;\n}'), whole('const refsNewestFirst=()=>', '\n'), whole('const refViewed=()=>', '\n'), read('src/app/refs.js'), whole('function buildRefs(){', '\n')].join('\n');
+    whole('function refCard(r){', '\n'), whole('const refsNewestFirst=()=>', '\n'), whole('const refViewed=()=>', '\n'), read('src/app/refs.js'), whole('function buildRefs(){', '\n')].join('\n');
   const ctx = { REF: Array.from({ length: 30 }, (_, k) => ({ id: 'n' + k, title: k === 29 ? 'Amyloid <b>red</b> flags' : 'Note ' + k, tags: '', body: '### Head\nbody ' + k, ts: k, source: '' })) };
   ctx.window = ctx; vm.createContext(ctx);
   const ask = code => { try { return vm.runInContext(code, ctx); } catch (err) { return 'THREW ' + err.message; } };
@@ -355,6 +355,39 @@ head('the wiring: the pager, the form, Delete, Export and the way in (docs/ROADM
   ok('REFS_STATE reads the page\'s refEditing, refViewing, refShown and refPageWatch, and writes them', sres === J([[null, null, 24, null], ['e', 'v', 7, 'w']]), sres);
   const GONE = ["pager.insertAdjacentHTML('beforebegin'", "refPageWatch=new IntersectionObserver", "const t=document.getElementById('refT')", "document.getElementById('refB').value=r.body", 'refDelete(id); if(refEditing===id)', 'accsap12-reference-notes.json', "S.screen='refs'", 'Delete this reference note?'];
   ok('and the bodies, and the dialog, are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 24) + ':' + count(t)).join(' '));
+}
+
+head('one note\'s card');
+{
+  /* The real Markdown and the real escaper, as the page hands them; the icon a stand-in that says its name. */
+  const MD = require('../src/core/markdown.js').Markdown, esc = require('../src/core/textkit.js').TextKit.esc;
+  const kit = { md: t => MD.render(t, esc), e: esc, icon: (n, c) => '[icon ' + n + (c ? ' ' + c : '') + ']' };
+  const card = r => { try { return M.cardHtml(r, kit); } catch (err) { return 'THREW ' + err.message; } };
+  const evil = card({ id: 'n"1<', title: 'Mitral <b>stenosis</b>', source: 'Ch 3 <i>x</i>', tags: 'a,<b>,c', body: 'Text.' });
+  ok('the title, the id on Edit and Delete, the source and the tags are escaped', evil.includes('<h2 class="ref-title">Mitral &lt;b&gt;stenosis&lt;/b&gt;</h2>')
+     && (evil.match(/data-ref-id="n&quot;1&lt;"/g) || []).length === 2 && evil.includes('[icon folder icon-sm] Ch 3 &lt;i&gt;x&lt;/i&gt;') && evil.includes('<span>&lt;b&gt;</span>')
+     && !/<b>|<i>/.test(evil), evil.slice(0, 120));
+  ok('Edit and Delete name their actions', /data-action="refEdit">Edit</.test(evil) && /data-action="refRemove">Delete</.test(evil) && !/\son[a-z]+=/.test(evil));
+  const bare = card({ id: 'n2', body: 'Text.' });
+  ok('a note with no title is an untitled note, and no source or tags draw nothing', bare.includes('<h2 class="ref-title">Untitled note</h2>') && !bare.includes('ref-src') && !bare.includes('ref-tags'));
+  const tags = Array.from({ length: 11 }, (_, i) => 't' + i).join(', ');
+  const many = card({ id: 'n3', tags, body: '' });
+  ok('the first eight tags are shown, and the rest are counted, named in its title', (many.match(/<span>t\d+<\/span>/g) || []).length === 8
+     && many.includes('<span class="ref-more" title="t8, t9, t10">+3 more</span>'), (many.match(/ref-tags">.*<\/div>/) || [''])[0].slice(0, 160));
+  const eight = card({ id: 'n4', tags: 'a,b,c,d,e,f,g,h', body: '' });
+  ok('eight tags are all shown, with no count', (eight.match(/<span>[a-h]<\/span>/g) || []).length === 8 && !eight.includes('ref-more'));
+  const sparse = (card({ id: 'n5', tags: 'a,, ,b', body: '' }).match(/<div class="ref-tags">(.*?)<\/div>/) || ['', ''])[1];
+  ok('empty tags between commas are passed over: two tags, and no empty one', sparse === '<span>a</span><span>b</span>', sparse);
+  const excerpt = card({ id: 'n6', body: '#### Starts deep\n\nx\n\n### A section\n\ny\n\n#### Inside it' });
+  ok('a #### before any ### is an h3, a ### stays h3, and a #### after it is an h4', /<h3>Starts deep<\/h3>[\s\S]*<h3>A section<\/h3>[\s\S]*<h4>Inside it<\/h4>/.test(excerpt) && !/<h4>Starts deep/.test(excerpt),
+     (excerpt.match(/<h[34]>[^<]*<\/h[34]>/g) || []).join(' '));
+  ok('the body is a group a screen reader names, and can be focused', /<div class="ref-body" tabindex="0" role="group" aria-label="Note content">/.test(bare));
+  const r = { id: 'n7', title: 'T', tags: 'a', body: '#### x' }, before = J(r); card(r);
+  ok('the note given is not changed', J(r) === before);
+  const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const LINE = 'function refCard(r){ return RefsScreen.cardHtml(r,{md,e,icon}); }';
+  ok('the page\'s refCard() is one line handing over its markdown, escaper and icons, and the card is no longer the page\'s',
+     page.split(LINE).length === 2 && page.split('function refCard(').length === 2 && !page.includes('class="ref-card"') && !page.includes('hasSection'), String(page.split(LINE).length - 1));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
