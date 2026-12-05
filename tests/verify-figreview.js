@@ -137,7 +137,9 @@ const py = (args, opts) => execFileSync(PY[0], [...PY.slice(1), ...args], opts);
      !/https?:\/\//.test(html.replace(/data:image[^"']+/g, '')));
 
   const browser = await launch();
-  const page = watch(await browser.newPage({ viewport: { width: 900, height: 1100 }, hasTouch: true }), events);
+  /* A context of its own, so a second page can share its storage (the reload below waits on one). */
+  const context = await browser.newContext({ viewport: { width: 900, height: 1100 }, hasTouch: true });
+  const page = watch(await context.newPage(), events);
   page.on('pageerror', e => errs.push(String(e)));
   await page.goto('file://' + OUT);
   await page.waitForSelector('.card');
@@ -221,6 +223,23 @@ const py = (args, opts) => execFileSync(PY[0], [...PY.slice(1), ...args], opts);
 
   head('an hour of tapping survives a reload');
   {
+    /* A precondition, not the proposition. Chromium hands a localStorage write to its storage service asynchronously, so
+       a reload issued the moment after the last tap can open before the write is committed: on a loaded CI machine
+       this read "0 / 2 decided" and then had no box to export, while the same commit passed locally. A person reloads
+       seconds later. So the reload waits until a second page on the same file, in the same context, reads both
+       decisions from storage, which is what a reload would read; up to ten seconds, and a check of its own if never. */
+    const peer = await context.newPage();
+    const stored = () => peer.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('figreview.'))
+      .reduce((n, k) => { try { return n + Object.values(JSON.parse(localStorage.getItem(k)) || {}).filter(x => x && x.v).length; } catch (e) { return n; } }, 0));
+    let seen = 0;
+    for (const until = Date.now() + 10000; Date.now() < until;) {
+      await peer.goto('file://' + OUT);
+      seen = await stored();
+      if (seen >= 2) break;
+      await peer.waitForTimeout(100);
+    }
+    await peer.close();
+    ok('the two decisions have reached the browser\'s storage before the reload', seen >= 2, `${seen} found`);
     await page.reload();
     await page.waitForSelector('#count');
     const txt = (await page.locator('#count').textContent()).trim();
