@@ -3615,15 +3615,9 @@ function clearAnnounce(){
   const live=document.getElementById('srLive');
   if(live)live.textContent='';
 }
-/* Long enough for a hard vignette with a figure, short enough that a walk
-   away from the iPad is not recorded as thinking. */
-const ANSWER_MS_CEILING=5*60*1000;
 function markShown(){ S.shownAt=Date.now(); }
-function answerMs(){
-  if(!S.shownAt) return null;
-  const d=Date.now()-S.shownAt;
-  return (d>=0&&d<=ANSWER_MS_CEILING)?d:null;
-}
+/* The time an answer took, and its five-minute ceiling, are src/core/calib.js's. */
+function answerMs(){ return Calib.answerMs(S.shownAt,Date.now()); }
 /* ── keys: the keyboard hints (.kb-keys, app/css/home-quiz.css) are offered only once a key is pressed outside a text
    field, and the device keeps that (the script before paint reads it). An iPad with no keyboard showed "Press A to
    answer" to a finger. A key typed into a field, a modifier alone, or a key an input method composes says nothing. ── */

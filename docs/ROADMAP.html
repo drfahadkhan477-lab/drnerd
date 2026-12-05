@@ -32,7 +32,7 @@ button,summary{cursor:pointer} :focus-visible{outline:2px solid var(--teal);outl
 .livegrid h3{font-size:1rem} .livegrid ul{padding-left:1.3rem} .livegrid li{margin:.5rem 0;overflow-wrap:anywhere}
 .prmeta{display:block;color:var(--muted);font-size:.84rem;overflow-wrap:anywhere}
 .prrow{padding:.55rem 0;border-top:1px solid var(--line)} .prrow details{margin-top:.35rem}
-#overlaps li code{color:var(--gold)} [hidden]{display:none!important}
+#overlaps li code{color:var(--gold)} .panel .metric{white-space:normal} [hidden]{display:none!important}
 @media(max-width:54rem){.tree{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:38rem){.tree,.livegrid{grid-template-columns:1fr} .tree{margin-left:.8rem;padding-left:1rem;border-left:1px solid var(--line)} .tree:before{display:none} .root{margin-left:0}}
 </style>
@@ -51,7 +51,7 @@ button,summary{cursor:pointer} :focus-visible{outline:2px solid var(--teal);outl
 
 <section aria-labelledby="map-heading">
   <h2 id="map-heading">Work lanes</h2>
-  <p class="muted">Initial milestone assessment at <a href="https://github.com/drfahadkhan477-lab/drnerd/commit/911fe15f">911fe15f</a>, 29 November 2026. Subsequent changes are recorded in the detailed notes. Open PR activity is refreshed below.</p>
+  <p class="muted">Initial milestone assessment at <a href="https://github.com/drfahadkhan477-lab/drnerd/commit/911fe15f">911fe15f</a>, 29 November 2026. Statuses brought up to date at <a href="https://github.com/drfahadkhan477-lab/drnerd/commit/6da2172">6da2172</a>, 5 December 2026. The detailed notes hold the evidence for each. Open PR activity is refreshed below.</p>
   <div class="summary" id="counts" aria-label="Milestone totals"></div>
   <div class="toolbar">
     <label>Search milestones <input id="search" type="search" placeholder="ID, title or description"></label>
@@ -60,6 +60,63 @@ button,summary{cursor:pointer} :focus-visible{outline:2px solid var(--teal);outl
   <p id="map-result" class="muted" role="status"></p>
   <div class="root">Systole</div>
   <div class="tree" id="tree"></div>
+</section>
+
+<section class="panel" aria-labelledby="e1-heading">
+  <h2 id="e1-heading">E1 progress: the shell, emptied one module at a time</h2>
+  <p class="muted">Measured with <code>tools/shell-map.js</code> at <a href="https://github.com/drfahadkhan477-lab/drnerd/commit/911fe15f">911fe15f</a> (29 November) and <a href="https://github.com/drfahadkhan477-lab/drnerd/commit/6da2172">6da2172</a> (5 December). <a href="https://github.com/drfahadkhan477-lab/drnerd/blob/master/docs/SHELL-MAP.md">The shell map</a> holds the current snapshot.</p>
+  <div class="summary">
+    <span class="metric">Shell 440,674 → 344,009 bytes</span>
+    <span class="metric done">Functions that are a call into a module: 120 → 233 of 533</span>
+    <span class="metric partial">Functions reaching the DOM, storage or network: 334 → 236</span>
+    <span class="metric">Module slots: 84 → 104</span>
+  </div>
+  <div class="livegrid">
+    <div><h3 class="done">Done</h3><ul>
+      <li><b>The map</b>: every shell function, what it reads, writes and calls, and an order of extraction.</li>
+      <li><b>Leaves</b>: all but <code>paletteFor</code>, <code>validateKey</code> and <code>checkClaudeSession</code>. The page's escaper, icons and text helpers are in <code>src/core/textkit.js</code>.</li>
+      <li><b>Thirteen screens</b> draw from modules: Annotations, Echo Studio, Memory, Mock exam, Mock report, Practice, Results, Rhythm Lab, References, Search, Sessions, Quiz and Notes search.</li>
+      <li><b>Apex</b>: the turn's state, its tools, the library context, what a sitting keeps, the setup panel, Gemini's retries and turns.</li>
+      <li><b>Pictures and the pen</b>: the figure viewer, the pen's layer, tool rail and sticky notes, Home's moving pictures, the pearl's card, the live Brain page, and the on-device self-test.</li>
+      <li><b>Search</b>: the index and its BM25 ranking, and the library's importer.</li>
+      <li><b>Readers</b>, begun: a question's recall and the Brain page's neurons in <code>ProgressStats</code>; the time an answer took in <code>Calib</code>.</li>
+    </ul></div>
+    <div><h3 class="open">Remaining, in the map's order</h3><ul>
+      <li><b>In review</b>: the figures to keep offline join <code>StatsScreen</code> (<a href="https://github.com/drfahadkhan477-lab/drnerd/pull/581">#581</a>).</li>
+      <li><b>The last three leaves</b>, each with a pure suite.</li>
+      <li><b>The readers</b>: what is due, what a session holds, what Apex is told, the mock exam's lookups.</li>
+      <li><b>The 3D heart on demand</b>: <code>heart3d.js</code> still loads with the shell; the split build can fetch it when first drawn, as it already does Echo Studio and hosted Claude.</li>
+      <li><b>What every screen calls</b>: <code>render</code>, <code>toast</code>, <code>save</code>, <code>toTop</code>, <code>buildAI</code> and the theme and display settings, given a module before the screens that need them.</li>
+      <li><b>Three screens</b>: Study, Progress, then Home, the most entangled.</li>
+      <li><b>Last, the state</b>: <code>S</code>, its <code>save()</code> and <code>load()</code>, and <code>render()</code>, leaving the shell as markup, slots and a boot.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="owner-heading">
+  <h2 id="owner-heading">Waiting on the owner</h2>
+  <p class="muted">Steps no session can take. Each unblocks the item named.</p>
+  <ul>
+    <li><b>F8</b> Create the Apex D1 database and bind it as APEX_DB in Pages.</li>
+    <li><b>A1, A2</b> Configure the Anthropic secret on a current Pages deployment, then capture live cache counters.</li>
+    <li><b>A3, A6</b> Approve the budget for a live evaluation sample and a live notes batch.</li>
+    <li><b>E5</b> Battery readings from a real iPad study session.</li>
+    <li><b>S7</b> The chapter blueprint weights.</li>
+    <li><b>S9, S3</b> Two weeks of real study, so the readings can choose the next feature.</li>
+    <li><b>R1</b> Choose a green source commit for the private gate and the Access-protected deploy.</li>
+  </ul>
+</section>
+
+<section class="panel" aria-labelledby="extra-heading">
+  <h2 id="extra-heading">Merged outside the milestones</h2>
+  <p class="muted">Work the owner asked for since the assessment, not tied to one item.</p>
+  <ul>
+    <li><b>Home</b>: a words-alone pearl, the question of the day, a live mastery bullseye and a still beating heart; the welcome on the first day; the pearl and question in one card on an upright iPad mini; the greeting on one line. <a href="https://github.com/drfahadkhan477-lab/drnerd/pull/566">#566</a> <a href="https://github.com/drfahadkhan477-lab/drnerd/pull/571">#571</a> <a href="https://github.com/drfahadkhan477-lab/drnerd/pull/572">#572</a> <a href="https://github.com/drfahadkhan477-lab/drnerd/pull/573">#573</a> <a href="https://github.com/drfahadkhan477-lab/drnerd/pull/579">#579</a></li>
+    <li><b>Hero heart</b>: the scanned heart carries the current. <a href="https://github.com/drfahadkhan477-lab/drnerd/pull/569">#569</a></li>
+    <li><b>Shell budget</b>: raised to 320 KiB, with the scanned heart's stub gone. <a href="https://github.com/drfahadkhan477-lab/drnerd/pull/570">#570</a></li>
+    <li><b>Accessibility and tooling</b>: axe-core 4.14.1 and the names it asked for; a deterministic ambient test; one guide for every agent, a pre-push hook and three subagents; unused CSS variables found by a lint. <a href="https://github.com/drfahadkhan477-lab/drnerd/pull/550">#550</a> <a href="https://github.com/drfahadkhan477-lab/drnerd/pull/563">#563</a> <a href="https://github.com/drfahadkhan477-lab/drnerd/pull/568">#568</a></li>
+    <li><b>Media</b>: the four-chamber echo re-encoded, smaller and still readable on iPadOS 13. <a href="https://github.com/drfahadkhan477-lab/drnerd/pull/564">#564</a></li>
+  </ul>
 </section>
 
 <section class="panel" aria-labelledby="live-heading">
@@ -97,25 +154,25 @@ F6|done|Remove retired patch references|Recovered the rationale from the old bui
 F7|done|Separate session and question numbers|The quiz distinguishes position in the session from the bank item number.
 F8|partial|Shared Apex rate limiting|The optional D1 limiter shipped. Verify the production APEX_DB binding before expanding access.
 F9|done|Apex data-use decision|The owner accepted the documented Gemini arrangement and its licensing uncertainty. See the notes before changing provider data use.
-E1|partial|Extract application modules|Screen and core extraction is underway. Practice, Rhythm Lab and Echo wiring shipped. Continue with isolated screen boundaries.|#458 #461 #463 #471 #473 #474 #475
+E1|partial|Extract application modules|Thirteen of sixteen screens draw from modules; Home, Study and Progress remain in the shell, with the readers, the functions every screen calls, and the state itself. The panel below lists what has moved and what is left.|#458 #510 #519 #525 #534 #535 #536 #543 #552 #559 #562 #574 #575 #576 #578 #580 #581
 E2|done|Delegated actions and split CSP|Action delegation and split-build script policy shipped.
 E3|done|Simpler CI workflows|Workflow documentation and required check names were reconciled.|#436
-E4|partial|Measure and control CI cost|Recent runner-time and retry analysis is recorded. Targeted Home CI shipped. Re-measure after the targeting change.|#503 #507 #508
+E4|done|Measure and control CI cost|Measured after the movement and leak-guard fixes, and closed. Targeted Home CI, rebalanced shards and suite reuse stay in force.|#503 #507 #508 #515 #526 #565
 E5|partial|iPad battery and frame budget|Frame diagnostics and offscreen draw fixes shipped. Collect battery readings on device before choosing a budget.|#448
 E6|deferred|Multi-device sync|Proceed only if real study spans multiple devices.|S9
 E7|done|Encrypted backup and restore|Passphrase encryption, atomic restore and cryptography review shipped.|#411 #437
-D1|done|Design tokens and visual consistency|Shared colors and theme previews live in the token stylesheet. New hex colors outside the palette stylesheets are checked. Quiet Atlas stays on Home with shared tokens across study screens.|#466 #485 #486 #488 #489 #491 #514
-D2|done|Measure text contrast|Pixel sampling and coverage for moving or translucent regions shipped.|#408 #453
+D1|done|Design tokens and visual consistency|Shared colors live in one token sheet held by a lint. New hex colors outside the palette stylesheets are checked. Quiet Atlas stays on Home, and the inner screens share one page heading.|#466 #485 #514 #520 #528 #529 #537 #553
+D2|done|Measure text contrast|Contrast is read in every screen and theme state, scrolled, on the tablet and a smaller phone. The Auto-dark and page-glow fixes it found shipped.|#408 #453 #544 #551 #567
 D3|done|Figure layout on iPad|Wide quiz layouts support a usable figure column.
 D4|done|Home focal point|Keep the live heart and remove empty first-run study figures.|#460
 D5|done|Floating-control clearance|Clearance at rest is the accepted rule. The tablet keeps the floating Apex control.
-D6|done|Four supported themes|Auto, Daylight, Midnight and Contrast remain, with legacy selections migrated.|#459
-A1|partial|Apex provider routing|Gemini and Claude adapters and shared outcomes shipped. Hosted Claude validation needs a configured Anthropic secret and a current Pages deployment.|#493 #494
+D6|done|Supported themes, each kept correct|Auto, Daylight, Midnight and Contrast, with Nocturne and Monitor rebuilt as whole palettes at the owner's request. The contrast and ink sweeps read every one. Legacy selections migrate.|#459 #560
+A1|partial|Apex provider routing|Gemini and Claude adapters share outcomes. Hosted Claude reads thinking blocks and names refusals; Gemini has thinking, caching and the relay's tools. Live validation needs a configured Anthropic secret and a current Pages deployment.|#493 #494 #522 #555 #561
 A2|partial|Measure prompt-cache usage|Claude breakpoint, paired coverage and offline reporting shipped. Capture live provider counters before claiming savings.|#495 #496 #504 #506
 A3|partial|Evaluate Apex answers|Synthetic capture, scoring and runner checkpoints shipped. Run the approved live sample and score claims against the rubric.|#497 #499 #500 #501 #502 #505 #509
 A4|deferred|Check citations in the app|Proceed if A3 finds unsupported claims often enough to justify the extra pass.|A3
 A5|deferred|Improve evidence retrieval|Measure retrieval misses before changing BM25 or adding embeddings.|A3
-A6|deferred|Batch review of owned notes|Proceed when there is a concrete use case for an owned-notes audit.|A3
+A6|partial|Batch review of owned notes|The contradiction audit and drafted study files are built and held by a stand-in for the API. A live run on the owner's notes needs the owner's key.|#530
 S1|done|Schedule first quiz answers|First quiz answers feed the scheduler.
 S2|done|Exam-date scheduling|Exam-aware ranking and interval math shipped and were reviewed.|#413 #441
 S3|deferred|Personalized FSRS weights|Wait for sufficient reviews and require held-out calibration improvement.|S9
@@ -123,7 +180,7 @@ S4|done|Spread review load|FSRS interval fuzz shipped.
 S5|done|Confidence calibration|Progress surfaces calibration feedback.|#384
 S6|done|Interleave look-alikes|Confusable topics are interleaved in review.|#384
 S7|partial|Readiness with uncertainty|Readiness intervals shipped. Supply the owner’s chapter blueprint weights.|#384
-S8|partial|Shared circulation and physiology|Shared models are wired into Home and Labs. Continue validating simulated lesions against reference values.|#394 #471 #474 #475
+S8|partial|Shared circulation and physiology|Shared models are wired into Home and Labs. The normal EDPVR now matches the textbook; the septum was tried for constriction's breathing signs and not adopted. Continue validating lesions against reference values.|#394 #471 #531 #533
 S9|partial|Measure actual study activity|Local, aggregate-only reporting and due completion shipped. Use real study data to choose the next improvement.|#478 #479 #482 #483 #492
 R1|open|Certify and deploy a private release|Choose a green source SHA, run the private gate and verify the live deployment. PR 374 is an older validation record.
 `.trim().split('\n').map(line => {
