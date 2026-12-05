@@ -100,6 +100,10 @@ which is the ordinary trade for a floating button; it was left as it is.
 and the Illustration and Pause controls sit over the lower half of the 3D heart.
 Put the strip beside or below the heart, or size the heart's box to clear it.
 Coordinate with PR #339. *Sonnet* (Opus if it becomes a layout-system change).
+*Done:* on an iPad on its side the strip runs below the heart and meets none of it, and upright, where the strip runs
+the hero's width, the heart is painted over it. `verify-home` holds both: the trace's box and the heart's share nothing at
+13-inch and 11-inch landscape, and upright, where they meet, the heart is what is found on top. The one control left
+over the heart is the heart's own button.
 
 *Settled by the Home rework that #339 carried, measured 24 November 2026 in WebKit
 and Chromium on the synthetic build.* On an iPad on its side the trace is a strip
