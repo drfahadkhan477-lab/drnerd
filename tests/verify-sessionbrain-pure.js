@@ -71,6 +71,23 @@ head('each question\'s state, from the answers');
   ok('the counts: right, wrong, flagged, answered, of all', J(B.counts(st)) === J({ right: 1, wrong: 1, flagged: 2, seen: 2, total: 4 }), J(B.counts(st)));
 }
 
+head('a retry, a miss dealt again, is a point to go to but is not counted again (#593)');
+{
+  /* One miss of three, its retry answered right: graded 2 right of 3, so the panel and the asks say so, not 3 of 4. */
+  const qs = [{ id: 'a', ci: 0 }, { id: 'b', ci: 0 }, { id: 'c', ci: 0 }, { id: 'b', ci: 0 }];
+  const st = B.states(qs, { 0: { selected: 0 }, 1: { selected: 1 }, 2: { selected: 0 }, 3: { selected: 0 } }, 3);
+  const m = { n: 4, qIdx: 3, states: st, items: [11, 12, 13, 12], chapter: 'Valves', resumed: false };
+  ok('only the question dealt earlier in the deck is a retry', J(st.map(s => s.retry)) === J([false, false, false, true]), J(st.map(s => s.retry)));
+  ok('the retry keeps its own state and place, so it is drawn and can be gone to', st[3].state === 'right' && st[3].current === true && B.layout(st.length).length === 4);
+  ok('the counts leave the retry out: 2 right, 1 wrong of 3', J(B.counts(st)) === J({ right: 2, wrong: 1, flagged: 0, seen: 3, total: 3 }), J(B.counts(st)));
+  const next = B.asks(m).find(a => a[0] === 'What should I study next?');
+  ok('what to study next is asked of 3 answered, none to go', next && next[1].includes('2 right and 1 wrong of 3 answered, 0 to go'), next && next[1]);
+  ok('a retry missed again is one miss, not two', B.asks(Object.assign({}, m, { states: B.states(qs, { 0: { selected: 0 }, 1: { selected: 1 }, 2: { selected: 0 }, 3: { selected: 1 } }, 3) }))[0][0] === 'Go over my 1 miss');
+  const dock = B.dockHtml(m, 3, x => x, () => '', false);
+  ok('the panel\'s share and its brain count the graded three', dock.includes('<b>67% right</b>') && dock.includes('2 right, 1 wrong, 0 not answered yet'), (dock.match(/<b>[^<]*% right<\/b>|\d+ not answered yet/g) || []).join(' | '));
+  ok('a flag on the retried question is counted once', B.counts(B.states(qs, {}, 0, id => id === 'b')).flagged === 1, J(B.counts(B.states(qs, {}, 0, id => id === 'b'))));
+}
+
 head('a tap and a key pick a question');
 {
   const pts = [{ x: 10, y: 10 }, { x: 50, y: 50 }, { x: 90, y: 10 }];
