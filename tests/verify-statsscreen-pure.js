@@ -563,8 +563,17 @@ const figures = (async () => {
        && line(true, 0, T0) === 'storage granted eviction protection (not permanent — keep exporting backups) · never backed up'
        && line(false, 0, T0) === 'storage not persistent — export regularly · never backed up', line(null, 0, T0));
     ok('a backup three days ago is three days ago', line(true, T0 - 3 * D, T0).endsWith(' · last backup 3d ago'), line(true, T0 - 3 * D, T0));
-    ok('the days are rounded: a day and a half is two, eleven hours none', line(true, T0 - 1.5 * D, T0).endsWith('last backup 2d ago') && line(true, T0 - 11 * 3600000, T0).endsWith('last backup 0d ago'),
-       line(true, T0 - 1.5 * D, T0) + ' | ' + line(true, T0 - 11 * 3600000, T0));
+    /* T0 is nine in the morning. By the calendar: earlier today is today, ten last night is yesterday, and eleven at night
+       three days back is three days ago. Elapsed hours rounded said 0 for the second and 2 for the third. */
+    const at = (d, h) => new Date(2026, 10, d, h, 0).getTime();
+    ok('the days are counted on the calendar: earlier today is 0, ten last night is 1, eleven at night three days back is 3',
+       line(true, at(16, 7), T0).endsWith('last backup 0d ago') && line(true, at(15, 22), T0).endsWith('last backup 1d ago') && line(true, at(13, 23), T0).endsWith('last backup 3d ago'),
+       [line(true, at(16, 7), T0), line(true, at(15, 22), T0), line(true, at(13, 23), T0)].map(s => s.split(' · ')[1]).join(' | '));
+    /* New York's clocks went forward on 8 March 2026: a backup at nine on the 7th is two days before nine on the 9th,
+       though only 47 hours passed. Under TZ=America/New_York (CI's logic job) this crosses the change. */
+    ok('and across a day the clocks change, still by the calendar', line(true, new Date(2026, 2, 7, 9).getTime(), new Date(2026, 2, 9, 9).getTime()).endsWith('last backup 2d ago')
+       && line(true, new Date(2026, 2, 8, 23, 30).getTime(), new Date(2026, 2, 9, 0, 30).getTime()).endsWith('last backup 1d ago'),
+       line(true, new Date(2026, 2, 8, 23, 30).getTime(), new Date(2026, 2, 9, 0, 30).getTime()));
     ok('a backup the clock says is still to come is 0 days ago, never fewer', line(true, T0 + 5 * D, T0).endsWith('last backup 0d ago'), line(true, T0 + 5 * D, T0));
     ok('no backup, or a time of 0, is never backed up', line(false, undefined, T0).endsWith(' · never backed up') && line(false, null, T0).endsWith(' · never backed up'));
     const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
