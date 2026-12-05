@@ -581,6 +581,18 @@ Then a Gemini turn (`src/core/geminiturn.js`, held by `verify-geminiturn-pure`):
 names through `GEMINI_TURN_ENV`, a getter for each so each is read when the turn runs, and `aiAbort` at each use, since
 the page replaces it every turn. The continuation's model went with it; `apexExplanationCache` stays in the page, which
 `verify-gemini` reads, and `oneTurnGemini()` stays one line there, which it calls.
+Then the page's small text helpers (`src/core/textkit.js`, `TextKit`, held by `verify-textkit-pure`): the escaper `e()`,
+`icon()` and `chIcon()`, `clip()`, `semText()`, `hasPeers()`, `shuf()` and `greet()`, one line each now, handed what each
+read of the page (`CH_ICONS`, `Math.random`, the clock's hour). The suites that build stand-in pages from the page's own
+lines load the module beside them. That ended the leaves the map listed with a rule in them: `paletteFor`, `validateKey` and
+`checkClaudeSession` are each a line over the page's own names and stay, and `closeThemeMenu()`, empty since the theme menu
+became Settings, was removed with its calls.
+Then more of the readers, each into the module that already holds its rule or its screen rather than a new one: a
+question's recall, which `qRecall()` wrote out a second time beside `ProgressStats.mastery`, is `ProgressStats.recall`, and
+the Brain page's neurons, `brainUnits()`, are `ProgressStats.brain`; the time an answer took, `answerMs()`, with its
+ceiling, is `Calib.answerMs` beside `Calib.speed`, which reads it (Apex's longer ceiling in `apexsignals.js` is what it
+quotes, not what is recorded, and stays); the figures to keep offline, `offlineFigures()`, are `StatsScreen.figures`, and
+what the Progress screen says of its storage, `storageLine()`, is `StatsScreen.storageLine`. Each old name is one line.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
@@ -1386,6 +1398,12 @@ intervals. `src/core/blueprint.js` ships empty: the line says a likely exam
 score waits for the blueprint, and a table naming a chapter the bank lacks is
 refused by name. Still the owner's: the weights, mapped onto the bank's
 chapter names, and their source.
+*The exam, and why the weights wait (December 2026):* the owner sits CPSP's
+FCPS-II Cardiology. CPSP publishes the written exam's format (a short-answer
+paper and a paper of single-best MCQs) and a syllabus without weights, but no
+table of specifications. The owner chose to leave `src/core/blueprint.js` empty
+rather than enter estimated weights: the per-chapter intervals stand alone, and
+the exam-wide score waits for a CPSP table, if CPSP or a supervisor shares one.
 
 **S8 — One physiology engine.** `src/core/physio.js` draws the resting cycle as
 curves whose crossings are measured, and solves the PV loop from the elastances
