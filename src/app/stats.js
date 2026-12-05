@@ -352,7 +352,7 @@ function confirmBackup(env){
 function reset(env){
   if(!confirm('Reset all scores, the missed-question list, and your spaced-repetition schedule?'))return;
   const S=env.state();
-  S.chStats={};S.missed=new Set();S.sessionCorrect=0;S.sessionTotal=0;
+  S.chStats={};S.missed=new Set();S.missedRight={};S.sessionCorrect=0;S.sessionTotal=0;
   env.unsummarise();
   S.quizCorrect=0;S.quizTotal=0;S.srs={};S.reviewStreak=0;S.lastReviewDay=null;S.daily={};
   S.resume={};S.resumed=false;

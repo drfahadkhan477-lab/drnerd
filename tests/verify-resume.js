@@ -57,15 +57,18 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   await booted(page);
 
   /* Answer `n` questions of a chapter, then go home. Returns the deck as it
-     was dealt, so the next entry can be compared against it. */
+     stood when left, so the next entry can be compared against it: option A is
+     often a miss, and a miss is dealt again at the end of the deck
+     (src/core/weaklist.js), so the deck left is the deck dealt and those. */
   const workThrough = (n) => page.evaluate((n) => {
     const ch = CHAPTERS[0];
     startQuiz(ch);
-    const ids = S.questions.map(q => q.id);
+    const dealt = S.questions.length;
     for (let k = 0; k < n; k++) { selectOpt(0); nextQ(); }
-    const at = S.qIdx, corr = S.quizCorrect, tot = S.quizTotal;
+    const ids = S.questions.map(q => q.id);
+    const at = S.qIdx, corr = S.quizCorrect, tot = S.quizTotal, grew = ids.length - dealt;
     goHome();
-    return { ch, ids, at, corr, tot };
+    return { ch, ids, at, corr, tot, grew };
   }, n);
 
   head('leaving a chapter and coming back');
@@ -83,6 +86,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   ok('and the deck is the same deck, in the same order',
      again.ids.length === first.ids.length && again.ids.every((id, i) => id === first.ids[i]),
      `${again.ids.length} questions, ${again.ids.filter((id, i) => id === first.ids[i]).length} in place`);
+  ok('a deck with misses dealt again at its end among them (precondition for the check above to cover them)', first.grew > 0, `${first.grew} dealt again`);
   ok('so the question on screen is the one you were on',
      again.shown === first.ids[first.at], `${again.shown} vs ${first.ids[first.at]}`);
   ok('the running score comes back with it',
@@ -122,8 +126,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const ch = CHAPTERS[1] || CHAPTERS[0], out = {};
     for (const [name, answer] of [['read', false], ['answered', true]]) {
       clearResume(ch, 'all'); startQuiz(ch);
-      const ids = S.questions.map(q => q.id);
       if (answer) selectOpt(0);
+      const ids = S.questions.map(q => q.id);          // after the answer: a miss is dealt again at the end
       goHome(); startQuiz(ch);
       out[name] = { same: S.questions.map(q => q.id).join() === ids.join(), at: S.qIdx, answered: S.answered };
     }
@@ -137,8 +141,9 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   const finished = await page.evaluate(() => {
     const ch = CHAPTERS[0];
     startQuiz(ch);
+    /* Worked to the end, misses dealt again included: the deck grows as it is worked, by one at most per question. */
     const n = S.questions.length;
-    for (let k = 0; k < n; k++) { selectOpt(0); nextQ(); }
+    for (let k = 0; k < 2 * n && S.screen === 'quiz'; k++) { selectOpt(0); nextQ(); }
     const screen = S.screen;
     const stored = !!S.resume['all|' + ch];
     startQuiz(ch);

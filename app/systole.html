@@ -460,6 +460,9 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('pagehide',()=>{ flushLog(); flushInk(); });
 /* grade is null for an ordinary practice answer, 0-5 for a real self-rating. */
 @@SLOT[src:src/core/calib.js]@@
+/* A miss dealt again at the end of its deck, kept on the missed list until it is right on two days, and its reason
+   suggested where the answer says it: src/core/weaklist.js. */
+@@SLOT[src:src/core/weaklist.js]@@
 /* setConfidence() and setMissReason(), which mark a chip of those rows in place, are src/app/quiz.js's, below its slot. */
 function logReview(q,grade,ok,mode,extra){
   try{
@@ -2128,7 +2131,7 @@ function apexDid(q){
   try{
     if(typeof ApexSignals==='undefined'||!q||S.screen!=='quiz'||!S.answered||S.questions[S.qIdx]!==q) return '';
     const a=S.answers[S.qIdx]||{}, row=lastAnswerRow(q.id);
-    const line=ApexSignals.answerLine({pick:S.selected,ok:S.selected===q.ci,cf:a.cf,why:row&&row.why,ms:row&&row.ms,
+    const line=ApexSignals.answerLine({pick:S.selected,ok:S.selected===q.ci,cf:a.cf,why:row&&row.why,wa:row&&row.wa,ms:row&&row.ms,
       flagged:S.flagged.has(q.id),grounded:AI_GROUNDED,letters:q.o.map(o=>o.l)});
     return ApexSignals.didBlock(line,AI_GROUNDED);
   }catch(_){ return ''; }
@@ -2847,7 +2850,7 @@ const KEY='accsap12.v2';
 const DATA_SCHEMA_VERSION=1;
 const SCHEMA_KEYS=['schemaVersion','chStats','missed','theme','homeLayout',
   'sessionCorrect','sessionTotal','srs','reviewStreak','lastReviewDay','daily',
-  'practice','sinceBackup','lastBackup','resume','focusMode','examDate','exams','flagged'];
+  'practice','sinceBackup','lastBackup','resume','focusMode','examDate','exams','flagged','missedRight'];
 let FOREIGN={};
 
 @@SLOT[src:src/core/progressdata.js]@@
@@ -2861,7 +2864,7 @@ function progressFromBackup(raw){ return ProgressData.fromBackup(raw); }
 
 function save(){try{const text=JSON.stringify(Object.assign({},FOREIGN,{
   schemaVersion:DATA_SCHEMA_VERSION,
-  chStats:S.chStats,missed:[...S.missed],theme:S.theme,homeLayout:S.homeLayout,
+  chStats:S.chStats,missed:[...S.missed],missedRight:S.missedRight,theme:S.theme,homeLayout:S.homeLayout,
   sessionCorrect:S.sessionCorrect,sessionTotal:S.sessionTotal,
   srs:S.srs,reviewStreak:S.reviewStreak,lastReviewDay:S.lastReviewDay,daily:S.daily,
   practice:S.practice,sinceBackup:S.sinceBackup,lastBackup:S.lastBackup,
@@ -2893,6 +2896,8 @@ let S={screen:'home',chapter:null,questions:[],qIdx:0,selected:null,answered:fal
   sessionCorrect:boot.sessionCorrect||0,sessionTotal:boot.sessionTotal||0,
   quizCorrect:0,quizTotal:0,
   chStats:boot.chStats||{},missed:new Set(boot.missed||[]),
+  /* {id: 'YYYY-MM-DD'}: the day a question still on the missed list was first right since its miss (src/core/weaklist.js). */
+  missedRight:WeakList.cleanRight(boot.missedRight,boot.missed),
   srs:boot.srs||{},reviewStreak:boot.reviewStreak||0,lastReviewDay:boot.lastReviewDay||null,
   daily:boot.daily||{},practice:boot.practice||{},
   sinceBackup:boot.sinceBackup||0,lastBackup:boot.lastBackup||null,
@@ -3561,8 +3566,9 @@ function hapticAnswer(ok){
 function recordAnswer(q,ok,mode,extra){
   const st=S.chStats[q.ch]||(S.chStats[q.ch]={correct:0,total:0});
   st.total++;S.sessionTotal++;
-  if(ok){st.correct++;S.sessionCorrect++;S.missed.delete(q.id);}
-  else S.missed.add(q.id);
+  if(ok){st.correct++;S.sessionCorrect++;}
+  /* The missed list keeps a question until it is right on two different days (src/core/weaklist.js, rule 2). */
+  WeakList.credit(S.missed,S.missedRight,q.id,ok,todayISO());
   /* Practice and review are different signals. A chapter drill records that it
      happened; only the review queue is allowed to move a card's due date.
      Otherwise drilling a chapter silently rewrites the schedule for every card
@@ -4988,7 +4994,7 @@ function buildQuiz(){ return QuizScreen.screenHtml(S,LOG,CH_COLORS,{BANK,RATINGS
 /* Answering and moving through a quiz are src/app/quiz.js too (docs/ROADMAP.md, E1): an option chosen, the next question
    or the end of the deck, the one before, and straight to any, over the page's names in QUIZ_ENV. The page's callers
    (the keys, the voice session, the session at the head of Apex's panel) still call these names. */
-const QUIZ_ENV={state:()=>S,record:(q,ok,mode,extra)=>recordAnswer(q,ok,mode,extra),seed:(q,ok,cf,mode)=>seedFirstCard(q,ok,cf,mode),
+const QUIZ_ENV={state:()=>S,weak:()=>WeakList,log:()=>LOG,saveLog:()=>saveLogSoon(),record:(q,ok,mode,extra)=>recordAnswer(q,ok,mode,extra),seed:(q,ok,cf,mode)=>seedFirstCard(q,ok,cf,mode),
   recordResume:()=>recordResume(),saveResume:()=>saveResume(),clearResume:(ch,mode)=>clearResume(ch,mode),save:()=>save(),render:()=>render(),
   top:()=>toTop(),announce:(ok,corr)=>announceResult(ok,corr),blip:(host,ok)=>feedbackBlip(host,ok),haptic:ok=>hapticAnswer(ok),
   focus:sel=>focusEl(sel),restore:()=>restoreQuizState(),quiet:()=>clearAnnounce(),mark:()=>markShown(),studied:()=>logStudyCompletion(),
@@ -4999,7 +5005,7 @@ function prevQ(){ QuizScreen.prev(QUIZ_ENV); }
 function goToQ(i){ QuizScreen.goTo(i,QUIZ_ENV); }
 /* Marking the question on screen is src/app/quiz.js too: how sure, why missed, and the flag, each painted in place
    rather than by render(), over QUIZ_MARK_ENV. paintFlag() is also called when another window changes the flags. */
-const QUIZ_MARK_ENV={state:()=>S,log:()=>LOG,saveLog:()=>saveLogSoon(),flags:()=>FlagSet,flagged:()=>flaggedQs(),save:()=>save(),
+const QUIZ_MARK_ENV={state:()=>S,weak:()=>WeakList,log:()=>LOG,saveLog:()=>saveLogSoon(),flags:()=>FlagSet,flagged:()=>flaggedQs(),save:()=>save(),
   paintFlag:on=>paintFlag(on)};
 function setConfidence(n){ QuizScreen.confidence(document,n,QUIZ_MARK_ENV); }
 function setMissReason(k){ QuizScreen.missReason(document,k,QUIZ_MARK_ENV); }

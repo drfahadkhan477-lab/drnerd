@@ -17,6 +17,8 @@
  * over the question (the Apex button wears the session; Apex opens on it; a tap or a key picks a question, Go goes,
  * an ask goes to Apex as written; off a question the button is Apex's alone); the keys offered only once a key is
  * pressed; the pencil's tools only once Settings turns them on.
+ * And a miss dealt again at the end of its deck, answered there without counting, and the missed list keeping a
+ * question until it is right on two days (src/core/weaklist.js).
  */
 'use strict';
 const path = require('path');
@@ -114,6 +116,42 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     ok('a question that was only skipped is fully answerable once revisited',
        r.q1AnsweredNow.answered && r.q1AnsweredNow.total === 3, `total=${r.q1AnsweredNow.total}`);
     ok('Previous does nothing before the first question', r.clamped === 0, String(r.clamped));
+  }
+
+  head('a miss is dealt again, and stays missed until it is right on two days (src/core/weaklist.js)');
+  {
+    const r = await page.evaluate(async () => {
+      const missedWas = new Set(S.missed), rightWas = Object.assign({}, S.missedRight);
+      (S.resume = {}, startQuiz)(CHAPTERS[0], 'all');
+      const n = S.questions.length, q0 = S.questions[0];
+      S.missed.delete(q0.id); delete S.missedRight[q0.id];
+      selectOpt(q0.ci === 0 ? 1 : 0);
+      const afterMiss = { len: S.questions.length, lastIsQ0: S.questions[S.questions.length - 1] === q0, missed: S.missed.has(q0.id), total: S.quizTotal, log: LOG.length };
+      goToQ(S.questions.length - 1);
+      await new Promise(res => setTimeout(res, 300));
+      const badge = !!document.querySelector('.q-card .retry-badge');
+      selectOpt(q0.ci);
+      const afterRetry = { answered: S.answered, total: S.quizTotal, log: LOG.length, missed: S.missed.has(q0.id), len: S.questions.length };
+      /* Graded answers, as a later session or a review would give them. */
+      const today = todayISO();
+      recordAnswer(q0, true, 'all');
+      const heldToday = { missed: S.missed.has(q0.id), day: S.missedRight[q0.id] };
+      save();
+      const stored = (JSON.parse(localStorage.getItem(KEY)).missedRight || {})[q0.id];
+      S.missedRight[q0.id] = '2000-01-01';                      // as if that right answer had been on an earlier day
+      recordAnswer(q0, true, 'all');
+      const graduated = !S.missed.has(q0.id) && !(q0.id in S.missedRight);
+      S.missed = missedWas; S.missedRight = rightWas; S.resume = {}; save();
+      return { n, afterMiss, badge, afterRetry, today, heldToday, stored, graduated };
+    });
+    ok('a miss in a chapter deck deals the question once more, at the end, and puts it on the missed list',
+       r.afterMiss.len === r.n + 1 && r.afterMiss.lastIsQ0 && r.afterMiss.missed && r.afterMiss.total === 1, JSON.stringify(r.afterMiss));
+    ok('the question dealt again says so on its card', r.badge);
+    ok('answered there, it is not counted or logged, not dealt a third time, and stays missed',
+       r.afterRetry.answered && r.afterRetry.total === 1 && r.afterRetry.log === r.afterMiss.log && r.afterRetry.missed && r.afterRetry.len === r.n + 1, JSON.stringify(r.afterRetry));
+    ok('a graded right answer keeps it on the missed list, noting the day, and the day is saved',
+       r.heldToday.missed && r.heldToday.day === r.today && r.stored === r.today, JSON.stringify(r.heldToday) + ' stored ' + r.stored);
+    ok('a right answer on a later day takes it off', r.graduated);
   }
 
   head('a rated review question cannot be rated twice');

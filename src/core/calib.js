@@ -134,6 +134,9 @@ function reasons(log) {
   return {
     counts: counts.map(c => ({ ...c, share: total ? c.n / total : null })),
     tagged: total,
+    /* Of the tagged, how many carry a reason the app suggested from the answer and the reader has not chosen
+       (src/core/weaklist.js): counted with the rest, and said apart wherever the mix is read out. */
+    suggested: tagged.filter(r => r.wa === 1).length,
     misses: rows.length,
     enough: total >= MIN_SAMPLES,
     top: total >= MIN_SAMPLES

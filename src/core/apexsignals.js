@@ -10,7 +10,7 @@
 
      standing({ log, mocks, flagged, daysLeft, now })   lines about how they answer: certain and wrong, why they miss,
                                                         pace, the last mock block, the exam, what they flagged
-     answerLine({ pick, ok, cf, why, ms, flagged, grounded, letters })
+     answerLine({ pick, ok, cf, why, wa, ms, flagged, grounded, letters })
                                                         what they did on the question in front of Apex
      digest({ log, missed, byId, limit, now, grounded, cap })   their recent misses, one per question, with what each was
                                                         (cap: characters of rows to give; a row is never over the default)
@@ -122,7 +122,8 @@ function reasonsLine(log) {
   if (!r.enough) return '';
   const top = r.counts.filter(c => c.n > 0).sort((a, b) => b.n - a.n).slice(0, 3);
   if (!top.length) return '';
-  return 'Why they say they miss (' + plural(r.tagged, 'miss', 'misses') + ' tagged): ' +
+  return 'Why they say they miss (' + plural(r.tagged, 'miss', 'misses') + ' tagged' +
+    (r.suggested ? ', ' + r.suggested + ' of them suggested by the app from the answer' : '') + '): ' +
     top.map(c => c.label + ' ' + c.n).join(', ') + '.';
 }
 
@@ -202,7 +203,9 @@ function answerLine(o) {
     if (ms !== null) parts.push('They took ' + secs(ms) + ' s.');
     if (!grounded && o.ok === false) {
       const why = reasonLabel(o.why);
-      if (why) parts.push('They say they missed it because: ' + why + '.');
+      /* wa 1: the app suggested the reason from the answer (src/core/weaklist.js), and the fellow has not chosen one. */
+      if (why) parts.push(o.wa === 1 ? 'The app suggests, from how they answered, that they missed it because: ' + why + ' (they have not chosen a reason).'
+        : 'They say they missed it because: ' + why + '.');
     }
     if (o.flagged === true) parts.push('They flagged it to come back to.');
     return parts.join(' ');
@@ -254,6 +257,8 @@ function digest(o) {
         cf: (whole(r.cf) && Calib && Calib.BANDS[r.cf]) ? r.cf : null,
         why: (typeof r.why === 'string' && reasonLabel(r.why)) ? r.why : null,
         ms: answerMs(r.ms) };
+      /* A reason the app suggested from the answer (src/core/weaklist.js) is said to be one; a row without says nothing new. */
+      if (row.why && r.wa === 1) row.suggested = true;
       if (!grounded) row.key = key;
       const bits = [];
       const when = ago(row.t, o.now);
@@ -263,7 +268,7 @@ function digest(o) {
       const facts = [];
       if (!grounded) facts.push((pick !== null ? 'Chose ' + letterOf(opts, pick) : 'Choice not recorded') + (key !== null ? '; the key is ' + letterOf(opts, key) : '') + '.');
       if (band) facts.push('Marked "' + band + '".');
-      if (row.why) facts.push('Reason given: ' + reasonLabel(row.why) + '.');
+      if (row.why) facts.push((row.suggested ? 'Reason suggested from the answer, not chosen: ' : 'Reason given: ') + reasonLabel(row.why) + '.');
       if (row.ms !== null) facts.push(secs(row.ms) + ' s.');
       let line = '[' + q.id + '] ' + clip(q.ch, NAME_CHARS) + ', item ' + q.n + (bits.length ? ' — ' + bits.join(', ') : '') + (facts.length ? '\n  ' + facts.join(' ') : '');
       if (!grounded) {

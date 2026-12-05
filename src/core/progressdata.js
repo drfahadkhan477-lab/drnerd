@@ -15,6 +15,8 @@
                                  kept to valid entries and the flags cleaned: what an export writes
      fromBackup(raw)             the state a restore takes: refused with an Error, before anything is stored,
                                  where any entry, count, string or list is not what the app writes
+                                 (missedRight, the day each missed question was first right since its miss,
+                                 is a map of real days; a day for a question no longer missed is left out)
 
    THE RULES, because each is a way a bad record outlives the restore that let it in:
 
@@ -119,6 +121,13 @@ function examDay(v){
   const [y,m,d]=v.split('-').map(Number), t=new Date(y,m-1,d);
   return t.getFullYear()===y&&t.getMonth()===m-1&&t.getDate()===d;
 }
+/* A day noted for a question no longer missed (an older copy of the app took it off the list) is dropped, not refused:
+   that copy carries the map through without reading it. */
+function rightFor(right,missed){
+  const on=new Set(Array.isArray(missed)?missed:[]), out={};
+  if(record(right)) for(const id of Object.keys(right)) if(on.has(id)&&day(right[id])) out[id]=right[id];
+  return out;
+}
 function fromBackup(raw){
   for(const k in ENTRY) if(raw[k]!=null&&!record(raw[k])) throw new Error('Invalid statistics.');
   /* Every entry too, before anything is stored: see ENTRY. */
@@ -127,10 +136,12 @@ function fromBackup(raw){
     if(raw[k]!=null&&(!Number.isFinite(raw[k])||raw[k]<0)) throw new Error('Invalid statistics.');
   for(const k of ['theme','homeLayout','lastReviewDay','examDate']) if(raw[k]!=null&&typeof raw[k]!=='string') throw new Error('Invalid statistics.');
   if(raw.missed!=null&&(!Array.isArray(raw.missed)||raw.missed.some(x=>typeof x!=='string'))) throw new Error('Invalid missed list.');
+  /* The day each question still missed was first right since its miss (src/core/weaklist.js): a map of real days. */
+  if(raw.missedRight!=null&&(!record(raw.missedRight)||Object.values(raw.missedRight).some(d=>!day(d)))) throw new Error('Invalid missed list.');
   if(raw.exams!=null&&(!Array.isArray(raw.exams)||raw.exams.some(x=>!root.MockExam.validEntry(x)))) throw new Error('Invalid exam history.');
   if(!root.FlagSet.valid(raw.flagged)) throw new Error('Invalid flagged list.');
   return {resume:raw.resume||{},resumed:false,sessionCorrect:raw.sessionCorrect||0,sessionTotal:raw.sessionTotal||0,
-    chStats:raw.chStats||{},missed:new Set(raw.missed||[]),srs:raw.srs||{},reviewStreak:raw.reviewStreak||0,
+    chStats:raw.chStats||{},missed:new Set(raw.missed||[]),missedRight:rightFor(raw.missedRight,raw.missed),srs:raw.srs||{},reviewStreak:raw.reviewStreak||0,
     lastReviewDay:raw.lastReviewDay||null,daily:raw.daily||{},practice:raw.practice||{},
     sinceBackup:raw.sinceBackup||0,lastBackup:raw.lastBackup||null,theme:raw.theme||'auto',homeLayout:raw.homeLayout||'signal',
     focusMode:!!raw.focusMode,examDate:examDay(raw.examDate)?raw.examDate:null,

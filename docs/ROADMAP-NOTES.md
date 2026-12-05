@@ -1584,6 +1584,29 @@ supply no due total, so a week without snapshots reports `null`. The
 observed due total and ranges from zero to one. A zero or missing due total
 leaves the rate `null`.
 
+**S10 — A miss comes back, and stays until it graduates.** Brought from
+Memorizer's study protocol (drfahadkhan477-lab/Memorizer, `session.js` and
+`skill.js`) and fitted to the question screen, in `src/core/weaklist.js`:
+- **In the deck.** A first-try miss in a practice deck is dealt once more at
+  its end. Only the first answer counts: the retry is not scored, logged or
+  carded. Reviews, mock blocks and a mock's review never retry.
+  `Resume.restore` now takes a deck holding a question twice.
+- **On the missed list.** A question leaves `S.missed` only after right
+  answers on two different days with no miss between (`S.missedRight`, saved,
+  restored and checked by `progressdata.js`). It used to leave at the first
+  right answer. `DATA_SCHEMA_VERSION` stays 1, as it did when `resume` was
+  added: an older copy carries the map through unread, and a day noted for a
+  question it took off the list is dropped on the next load.
+- **A suggested reason.** A miss marked Guess is suggested *Guessed*; a miss
+  missed again on its retry, *Didn't know it*. The row carries `wa: 1`, the
+  chip row says it is a suggestion, Apex says so too, and a reason the reader
+  chooses or clears (`wa: 0`) is never replaced. Memorizer's "confused it with
+  the option picked" is not read: in a single-best-answer bank every miss is
+  a wrong option picked.
+
+Not yet measured: whether the retry and the two-day rule help on real use.
+Read S9's numbers again after two weeks with it.
+
 ## 6. Phases
 
 - **Phase 0, this week.** Study: three real sessions, notes per the discovery doc.
