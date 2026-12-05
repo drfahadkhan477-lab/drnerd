@@ -420,11 +420,15 @@ head('the page\'s functions are the calls into this');
      && nt('const stream=await readApexStream(r,ApexWire.gemini.reader);') === 1 && n('stream.push(dec.decode(value,{stream:true}));') === 1 && nt('const turn=ApexWire.gemini.finish(stream), text=turn.text;') === 1,
      [nt('const contents=ApexWire.gemini.contents(messages);'), nt('const requestBody=ApexWire.gemini.request('), nt('explainOnly?null:TOOLS, contents, 4096, thinking);'), nt('const stream=await readApexStream(r,ApexWire.gemini.reader);'), n('stream.push(dec.decode(value,{stream:true}));'), nt('const turn=ApexWire.gemini.finish(stream), text=turn.text;')].join(' '));
   ok('the panel is told of words and of a call by the page\'s own three functions', n("speaking(){ apexSetState('speaking'); },") === 1 && n('words(){ apexPulse(); painter.schedule(); },') === 1 && n("tool(){ apexSetState('tool'); }});") === 1);
-  ok('the one-message requests are built and read by the module', n("body:ApexWire.gemini.plain('hi',16)});") === 1 && n('body:ApexWire.gemini.plain(prompt,maxTokens)});') === 1 && n('return ApexWire.gemini.text(j);') === 1);
+  /* The one-shot request left the page for src/core/oneshot.js, which is handed ApexWire as W. */
+  const shotSrc = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'oneshot.js'), 'utf8'));
+  const ns = text => shotSrc.split(text).length - 1;
+  ok('the one-message requests are built and read by the module', n("body:ApexWire.gemini.plain('hi',16)});") === 1 && ns('body:W.gemini.plain(prompt,maxTokens)});') === 1 && ns('return W.gemini.text(j);') === 1
+     && ns('const W=env.wire();') === 1 && n('ApexWire.gemini.plain(prompt') === 0);
   ok('the page reads a last line that came without a newline once the stream ends', n('stream.push(dec.decode());\n    if(stream.flush) stream.flush();') === 1, String(n('if(stream.flush) stream.flush();')));
   ok('a turn asks with its tier\'s thinking, and caches under the key it was sent with',
      nt('const thinking=ApexWire.gemini.thinking(tierName,model);') === 1 && nt('await explanationKey(requestBody,model,requestKey)') === 1
-     && n('const context=[normalized,AI_GROUNDED,AI.provider,model,key,apexHosted()];') === 1 && n('cur().key,apexHosted()') === 0);
+     && nt('const context=[normalized,idEnv.grounded(),idEnv.provider(),model,key,idEnv.hosted()];') === 1 && n('cur().key,apexHosted()') === 0);
   ok('cleanKey() and geminiDefaultModel() are the module\'s', n('function cleanKey(v){ return ApexWire.key(v); }') === 1 && n('function cleanKey(') === 1
      && n('function geminiDefaultModel(models){ return ApexWire.gemini.pick(models); }') === 1 && n('function geminiDefaultModel(') === 1);
   ok('geminiModels() reads each page it fetches through the module', n('const got=ApexWire.gemini.models(j);') === 1 && n('out.push(...got.models); raw.push(...got.raw);') === 1);

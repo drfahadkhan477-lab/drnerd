@@ -103,8 +103,12 @@ head('the page\'s geminiFetch() is the call into this');
      handed the page's geminiFetch by name. */
   const turn = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'geminiturn.js'), 'utf8'));
   const inTurn = turn.split('geminiFetch(gemUrl(').length - 1;
-  ok('its three callers still call it by name: two in the page, one in the Gemini turn, handed the page\'s',
-     n('geminiFetch(gemUrl(') === 2 && inTurn === 1 && page.includes('get geminiFetch(){ return geminiFetch; }'), `${n('geminiFetch(gemUrl(')} in the page, ${inTurn} in the turn`);
+  /* The one-shot request left the page for src/core/oneshot.js, which is handed the page's geminiFetch as env.fetch. */
+  const shot = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'oneshot.js'), 'utf8'));
+  const inShot = shot.split('env.fetch(env.url(').length - 1;
+  ok('its three callers still call it by name: one in the page, one in the Gemini turn and one in the one-shot request, each handed the page\'s',
+     n('geminiFetch(gemUrl(') === 1 && inTurn === 1 && inShot === 1 && page.includes('get geminiFetch(){ return geminiFetch; }') && page.includes('fetch:(u,i)=>geminiFetch(u,i)'),
+     `${n('geminiFetch(gemUrl(')} in the page, ${inTurn} in the turn, ${inShot} in the one-shot`);
   /* Each key the module reads from env is a key the page hands it. */
   const mod = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'geminifetch.js'), 'utf8'));
   const reads = [...new Set([...mod.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();

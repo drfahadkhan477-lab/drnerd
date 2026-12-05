@@ -464,31 +464,14 @@ window.addEventListener('pagehide',()=>{ flushLog(); flushInk(); });
    suggested where the answer says it: src/core/weaklist.js. */
 @@SLOT[src:src/core/weaklist.js]@@
 /* setConfidence() and setMissReason(), which mark a chip of those rows in place, are src/app/quiz.js's, below its slot. */
+/* One row of the review log, its fields and what each holds when it was not recorded, is src/core/reviewlog.js's; the page
+   hands it the card, the clock, today, the answer's time and the confidence marked on screen, and keeps LOG, its cap and
+   its saving. */
+@@SLOT[src:src/core/reviewlog.js]@@
 function logReview(q,grade,ok,mode,extra){
   try{
-    const c=S.srs[q.id];
-    LOG.push({t:Date.now(), q:q.id, ch:q.ch, g:grade, ok:ok?1:0, m:mode,
-      /* ms, cf and why are the calibrate step's three signals. A row written
-         before it exists simply lacks them — the same honesty the ef comment
-         below settled on, rather than backfilling history nobody recorded. */
-      ms:(extra&&'ms' in extra)?extra.ms:answerMs(),
-      cf:(extra&&'cf' in extra)?extra.cf:((S.answers[S.qIdx]&&S.answers[S.qIdx].cf!=null)?S.answers[S.qIdx].cf:null), why:null,
-      /* pick is the option chosen, an index into the question's options, so that Apex can say why that one tempted (src/core/apexsignals.js).
-         A row written before it existed, and a self-rating, have none: null, which is not option A. */
-      pick:(extra&&Number.isInteger(extra.pick)&&extra.pick>=0)?extra.pick:null,
-      /* ef was SM-2's ease factor and an FSRS card has never had one, so this
-         wrote an empty field on every review since the scheduler changed —
-         in the log that exists precisely to fit parameters to real history.
-         d and s are difficulty and stability, the two numbers that describe
-         the card. Rows written before this are honestly empty; rewriting them
-         would be inventing history that was not recorded. */
-      d:(c&&isFinite(c.difficulty))?Math.round(c.difficulty*100)/100:null,
-      s:(c&&isFinite(c.stability))?Math.round(c.stability*100)/100:null,
-      ivl:c?c.ivl:0, reps:c?c.reps:0,
-      /* Days on the calendar, as the scheduler counts them: a card last seen yesterday and rated at half past three is one day
-         since its last review, where hours over twenty-four rounded it up to two. This is the number the log is kept to fit on. */
-      el:(c&&c.last)?FSRS.daysBetween(c.last,todayISO()):null});
-    if(LOG.length>LOG_CAP) LOG.splice(0,LOG.length-LOG_CAP);
+    const a=S.answers[S.qIdx];
+    ReviewLog.append(LOG,ReviewLog.row(q,grade,ok,mode,extra,{card:S.srs[q.id],now:Date.now(),today:todayISO(),ms:answerMs(),cf:a&&a.cf}),LOG_CAP);
     saveLogSoon();
   }catch(_){}
 }
@@ -2566,36 +2549,11 @@ function makeStreamPainter(live,body,getText){
   };
 }
 
-/* One non-streaming completion, no tools, no question context. The three
-   oneTurn* functions cannot serve this — they are bound to aiCtx() and TOOLS —
-   so this carries the three wire shapes in the smallest form that works.
-   Returns '' rather than throwing: every caller here is best-effort. */
-async function oneShot(prompt,maxTokens){
-  if(AI.provider==='claude'){
-    try{
-      const model=cur().models.small;
-      if(!model||!apexHosted()) return '';
-      const adapter=await loadClaude();
-      const r=await adapter.request(checkClaudeSession,'generate',model,{messages:[{role:'user',content:prompt}],max_tokens:maxTokens});
-      const data=await r.json(), turn=adapter.outcome(data.stop_reason,data.content);
-      return turn.outcome==='answer'?turn.text:'';
-    }catch(_){return '';}
-  }
-  const p=AI.provider, k=cur().key, model=(!k&&cur().tiers?.small)||cur().model;
-  /* No key is not the end of it when the build is hosted: gemUrl and
-     gemHeaders already send a keyless call through this site. The same
-     condition buildAI opens the panel on. */
-  if(!k && !(p==='gemini' && apexHosted())) return '';
-  try{
-    const r=await geminiFetch(gemUrl('generate',model,k),{method:'POST',
-      headers:gemHeaders(k,true),
-      body:ApexWire.gemini.plain(prompt,maxTokens)});
-    if(!r.ok || apexSessionLapsed(r)) return '';
-    relayAnswered(r);
-    const j=await r.json();
-    return ApexWire.gemini.text(j);
-  }catch(_){ return ''; }
-}
+/* One non-streaming completion, no tools, no question context: src/core/oneshot.js. It never throws. */
+@@SLOT[src:src/core/oneshot.js]@@
+const ONE_SHOT_ENV={provider:()=>AI.provider,cur:()=>cur(),hosted:()=>apexHosted(),claude:()=>loadClaude(),checkSession:r=>checkClaudeSession(r),
+  fetch:(u,i)=>geminiFetch(u,i),url:(...a)=>gemUrl(...a),headers:(k,j)=>gemHeaders(k,j),lapsed:r=>apexSessionLapsed(r),relayAnswered:r=>relayAnswered(r),wire:()=>ApexWire};
+async function oneShot(prompt,maxTokens){ return OneShot.ask(ONE_SHOT_ENV,prompt,maxTokens); }
 
 /* Written once at the end of a sitting, never per question. The fellow chose
    to have sessions summarised, but a summary is only worth its API call if
@@ -2609,30 +2567,10 @@ const APEX_SUMMARY_ENV={summarised:()=>sessionSummarised,setSummarised:v=>{ sess
 function summariseSession(){ return ApexSummary.run(APEX_SUMMARY_ENV); }
 // Session-only: never persist additional private content or credentials.
 const apexExplanationCache=new Map();
-let refDigestMemo={sources:'',hash:''};
-async function explanationKey(body,model=cur().model,key=cur().key){
-  try{
-    if(!crypto.subtle) return null;
-    let normalized=body;
-    for(const label of ['NOTE','MEMORY']) for(const close of ['', '/']){
-      normalized=normalized.split('<<<'+close+label+'-'+refFence()+'>>>').join('<<<'+close+label+'-SESSION>>>');
-    }
-    // Capture mutable context before hashing yields; preserve every source
-    // byte without charging the whole library against the request-size cap.
-    const context=[normalized,AI_GROUNDED,AI.provider,model,key,apexHosted()];
-    if(JSON.stringify(context).length>1000000) return null;
-    const sources=JSON.stringify(REF);
-    let library=refDigestMemo.sources===sources?refDigestMemo.hash:'';
-    if(!library){
-      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sources));
-      library=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
-      refDigestMemo={sources,hash:library};
-    }
-    const identity=JSON.stringify([...context,library]);
-    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));
-    return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
-  }catch(_){return null;}
-}
+/* The name an explanation is kept under is src/core/geminiturn.js's (GeminiTurn.identity). */
+const EXPLANATION_ID_ENV={subtle:()=>(typeof crypto!=='undefined'?crypto.subtle:undefined),fence:()=>refFence(),grounded:()=>AI_GROUNDED,
+  provider:()=>AI.provider,hosted:()=>apexHosted(),notes:()=>REF};
+async function explanationKey(body,model=cur().model,key=cur().key){ return GeminiTurn.identity(EXPLANATION_ID_ENV,body,model,key); }
 async function apexMessages(wire,q){
   return Vision.withImages(
     Vision.withFigures(wire, q, (typeof IMGS!=='undefined'?IMGS[q&&q.id]:null), AI.provider),
