@@ -15,6 +15,11 @@
    And two that make calibration something to practise (docs/ROADMAP.md, S5): the questions answered
    Certain and wrong and not since answered right, and a Brier score a week.
 
+   And the time a row records (ms), which SPEED reads: answerMs(shownAt, now), the milliseconds since the
+   question was shown, or null when it was never marked shown, when the clock has moved backwards, or past
+   ANSWER_MS_CEILING. It was app/systole.html's answerMs() (docs/ROADMAP.md, E1); the page hands it the
+   moment it marked and the clock's.
+
    EVERY READING DEGRADES HONESTLY. Rows written before these fields existed
    carry nulls, and so do answers where the learner skipped the prompt — which
    is the common path by design. A band with too few samples reports that it
@@ -86,6 +91,16 @@ function calibration(log) {
     certainButWrong: certain.accuracy == null ? null : 1 - certain.accuracy,
     enough: rows.length >= MIN_SAMPLES,
   };
+}
+
+/* Long enough for a hard vignette with a figure, short enough that a walk
+   away from the iPad is not recorded as thinking. What is recorded, not what is
+   quoted: Apex quotes up to half an hour (apexsignals.js, MAX_ANSWER_MS). */
+const ANSWER_MS_CEILING = 5 * 60 * 1000;
+function answerMs(shownAt, now) {
+  if (!shownAt) return null;
+  const d = now - shownAt;
+  return (d >= 0 && d <= ANSWER_MS_CEILING) ? d : null;
 }
 
 /* Median time correct vs incorrect. Rows with a null ms — skipped, or written
@@ -174,6 +189,6 @@ function brierTrend(log, weeks) {
   return { weeks: all, enough: all.filter(w => w.brier != null).length >= 2 };
 }
 
-root.Calib = { calibration, speed, reasons, certainWrong, brierTrend, weekOf, median, BANDS, REASONS, MIN_SAMPLES };
+root.Calib = { calibration, speed, reasons, certainWrong, brierTrend, weekOf, median, answerMs, BANDS, REASONS, MIN_SAMPLES, ANSWER_MS_CEILING };
 
 })(typeof window !== 'undefined' ? window : this);
