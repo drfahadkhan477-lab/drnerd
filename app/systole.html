@@ -2308,13 +2308,8 @@ function apexSetState(s){ if(apexAv) apexAv.setState(s); if(fabAvatar) fabAvatar
 function apexPulse(n){ if(apexAv) apexAv.pulse(n); }
 /* A quiet signal that the figures went with the question — and, on a
    text-only provider, that they did not. */
-function visionBadge(q){
-  if(!q||!q.img) return '';
-  const n=q.img, plural=n>1?'s':'';
-  return Vision.providerSeesFigures(AI.provider)
-    ? ` · sees ${n} figure${plural}`
-    : ` · ${n} figure${plural}, not visible to this model`;
-}
+/* What the panel's head says of the question's figures: src/core/vision.js. */
+function visionBadge(q){ return Vision.badge(q,AI.provider); }
 function setupHtml(p){ return ApexSetup.html(APEX_SETUP_ENV,p); }
 function switchProvider(p){
   if(AI.provider===p)return;

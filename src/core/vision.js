@@ -38,6 +38,17 @@ const VISION_PROVIDERS = { gemini: true, claude: true };
 
 function providerSeesFigures(provider) { return !!VISION_PROVIDERS[provider]; }
 
+/* What the Apex panel's head says after the item's number: how many figures the question has, and whether the
+   model in use is sent them. Nothing for a question with none. It was app/systole.html's visionBadge()
+   (docs/ROADMAP.md, E1); the page hands it the provider. */
+function badge(q, provider) {
+  if (!q || !q.img) return '';
+  const n = q.img, plural = n > 1 ? 's' : '';
+  return providerSeesFigures(provider)
+    ? ` · sees ${n} figure${plural}`
+    : ` · ${n} figure${plural}, not visible to this model`;
+}
+
 /* Split a data: URL into the pieces the API wants. Returns null for anything
    that is not a base64 data URL of a supported type, so a malformed entry
    degrades to "no image" rather than a 400 from the API. */
@@ -189,7 +200,7 @@ function withImages(wire, images, provider) {
 }
 
 root.Vision = {
-  withFigures, figureBlocks, figureContextLine, providerSeesFigures, dataUrlToSource,
+  withFigures, figureBlocks, figureContextLine, providerSeesFigures, badge, dataUrlToSource,
   refImageBlocks, withImages,
   IMAGE_RULE,
   VISION_PROVIDERS,

@@ -129,5 +129,21 @@ head('and it reaches the wire on the turn the figures do');
      V.withFigures([{ role: 'user', content: [{ type: 'text', text: 'x' }] }], q1, [PIX], SEEING)[0].content.length === 1);
 }
 
+head('the panel\'s word on a question\'s figures');
+{
+  const NONE = 'text-only';
+  ok('a provider this has no row for is one that does not see', V.providerSeesFigures(NONE) === false);
+  ok('one figure, seen', V.badge(q1, SEEING) === ' · sees 1 figure', V.badge(q1, SEEING));
+  ok('two figures, seen, in the plural', V.badge(q2, SEEING) === ' · sees 2 figures', V.badge(q2, SEEING));
+  ok('and where the model is not sent them, it says so, in the singular and the plural', V.badge(q1, NONE) === ' · 1 figure, not visible to this model'
+     && V.badge(q2, NONE) === ' · 2 figures, not visible to this model', V.badge(q1, NONE) + ' |' + V.badge(q2, NONE));
+  ok('nothing for a question with no figure, or no question', V.badge({ id: 'X', img: 0 }, SEEING) === '' && V.badge({ id: 'X' }, SEEING) === '' && V.badge(null, SEEING) === '');
+  const { blankComments } = require('./_source.js');
+  const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const L = 'function visionBadge(q){ return Vision.badge(q,AI.provider); }';
+  ok('the page\'s visionBadge() is one line handing over the provider in use, and the words are no longer the page\'s',
+     page.split(L).length === 2 && page.split('function visionBadge(').length === 2 && !page.includes('not visible to this model'), String(page.split(L).length - 1));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
