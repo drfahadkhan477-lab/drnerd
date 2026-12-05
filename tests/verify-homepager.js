@@ -697,15 +697,28 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     ok(`${w}x${h}: no switch, the pearl and the question side by side`,!o.tabs&&o.question&&o.pearl>0&&o.pearl<o.duo-100,JSON.stringify(o));
   }
   /* The narrow hero on its side (December 2026): the title, wider than the hero's text column, ran 22 to 60px under the
-     heart's top from 1024 to 1280px wide. The heart now starts under it. */
+     heart's top from 1024 to 1280px wide. The heart now starts under it. The greeting above the title changes with the
+     hour, and the longest, before 5 a.m., wrapped and put the title under the heart's top, so a run of this before 5
+     failed and one after passed: each of the day's greetings is put in its place and measured, whatever the clock says,
+     and the greeting itself must end inside the hero, above the heart. */
   for (const [w,h] of [[1024,768],[1180,820],[1280,800]]) {
     await page.setViewportSize({width:w,height:h}); await page.evaluate(()=>{ homePage=0; S.screen='home'; render(); });
     await still(`the hero's title at ${w}x${h}`);
-    const t=await page.evaluate(()=>{ const h=document.querySelector('#homePage0 .hero-h1'), s=document.getElementById('heroHeart3dSlot');
-      if(!h||!s) return null; const r=s.getBoundingClientRect(), g=document.createRange(); g.selectNodeContents(h);
-      const rs=[...g.getClientRects()].filter(q=>q.width>0);
-      return {lines:rs.length,over:Math.round(Math.max(0,...rs.map(q=>Math.min(q.right,r.right)-Math.max(q.left,r.left)>0?Math.min(q.bottom,r.bottom)-Math.max(q.top,r.top):0)))}; });
-    ok(`${w}x${h}: the hero's title stands clear of the heart`,!!t&&t.lines>0&&t.over<=0,JSON.stringify(t));
+    const t=await page.evaluate(()=>{ const h=document.querySelector('#homePage0 .hero-h1'), s=document.getElementById('heroHeart3dSlot'),
+        gr=document.querySelector('#homePage0 .hero-greet'), live=document.querySelector('#homePage0 .hero-live');
+      if(!h||!s||!gr||!live) return null; const was=gr.textContent, out=[];
+      const rects=el=>{ const g=document.createRange(); g.selectNodeContents(el); return [...g.getClientRects()].filter(q=>q.width>0); };
+      for(const hour of [0,5,12,17,22]){
+        gr.textContent=TextKit.greeting(hour);
+        const r=s.getBoundingClientRect(), L=live.getBoundingClientRect(), pad=parseFloat(getComputedStyle(live).paddingRight)||0;
+        const rs=rects(h), gs=rects(gr);
+        out.push({hour,lines:rs.length,greetLines:gs.length,
+          over:Math.round(Math.max(0,...rs.concat(gs).map(q=>Math.min(q.right,r.right)-Math.max(q.left,r.left)>0?Math.min(q.bottom,r.bottom)-Math.max(q.top,r.top):0))),
+          outside:Math.round(Math.max(0,...gs.map(q=>q.right-(L.right-pad))))});
+      }
+      gr.textContent=was; return out; });
+    const worst=t&&t.find(x=>!(x.lines>0&&x.over<=0&&x.outside<=0));
+    ok(`${w}x${h}: the hero's title stands clear of the heart, with each of the day's greetings above it, inside the hero`,!!t&&t.length===5&&!worst,JSON.stringify(worst||t&&t[0]));
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({width:1180,height:820}); await page.evaluate(()=>homeGo(0)); await still('Home back at 1180x820');
