@@ -10,7 +10,8 @@
  * What is measured, rather than assumed:
  *   - a practice deck retries a miss, and a review, a mock block and a mock's review never do;
  *   - a retry is known from the deck alone (the id dealt earlier), so it survives a resume;
- *   - a miss is dealt again once: not a right answer, not a retry, not one already dealt again further on;
+ *   - a miss is dealt again once: not a right answer, not a retry, not one already dealt again further on, and not
+ *     the deck's last question;
  *   - the missed list keeps a question after one right answer, the same day again keeps it, a later day graduates it,
  *     a miss in between wipes the noted day, and a right answer to a question never missed notes nothing;
  *   - what a load keeps of the noted days: real days, for questions still missed;
@@ -57,6 +58,8 @@ head('a miss is dealt again once');
   ok('not when it is already dealt again further on (Back to it, and missed)', !W.shouldRetry(again, 1, 'all', false));
   ok('not the retry itself, missed again', !W.shouldRetry(again, 3, 'all', false));
   ok('not a place outside the deck', !W.shouldRetry(d, 7, 'all', false));
+  ok('not the last question: it would follow itself, its answer still on screen', !W.shouldRetry(d, 2, 'all', false) && !W.shouldRetry(deck(['a']), 0, 'all', false));
+  ok('but a miss with a retry after it is dealt again after that', W.shouldRetry(deck(['a', 'b', 'c', 'a']), 2, 'all', false));
 }
 
 head('the missed list keeps a question until it is right on two days');

@@ -1589,8 +1589,10 @@ Memorizer's study protocol (drfahadkhan477-lab/Memorizer, `session.js` and
 `skill.js`) and fitted to the question screen, in `src/core/weaklist.js`:
 - **In the deck.** A first-try miss in a practice deck is dealt once more at
   its end. Only the first answer counts: the retry is not scored, logged or
-  carded. Reviews, mock blocks and a mock's review never retry.
-  `Resume.restore` now takes a deck holding a question twice.
+  carded. Reviews, mock blocks and a mock's review never retry, nor does a
+  miss on a deck's last question, which would follow itself with its answer
+  still on screen (a question opened alone from search or Apex is such a
+  deck). `Resume.restore` now takes a deck holding a question twice.
 - **On the missed list.** A question leaves `S.missed` only after right
   answers on two different days with no miss between (`S.missedRight`, saved,
   restored and checked by `progressdata.js`). It used to leave at the first

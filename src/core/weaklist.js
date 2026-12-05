@@ -7,13 +7,15 @@
      1. A MISS COMES BACK IN THE SAME DECK. A question missed on its first showing in a practice deck is dealt once
         more at the end of that deck, the way a teacher comes back to the thing you got wrong before letting you go.
         Only the first answer counts: the retry is not logged, not scored, and makes or moves no card. A review
-        (FSRS rates it), a mock block and a mock's review never retry.
+        (FSRS rates it), a mock block and a mock's review never retry, and nor does a miss on the deck's last question:
+        dealt again there it would follow itself with its answer still on screen (a question opened alone, from
+        search or Apex, is such a deck).
 
           retries(mode)               whether a deck of this mode deals a miss again
           isRetry(questions, i)       the question at i was dealt earlier in the same deck
           shouldRetry(questions, i, mode, ok)
-                                      a miss at i, on its first showing, in a deck that retries, and not already dealt
-                                      again further on
+                                      a miss at i, on its first showing, in a deck that retries, not its last
+                                      question, and not already dealt again further on
 
      2. A MISS STAYS UNTIL IT GRADUATES. The missed list (S.missed) used to forget a question at its first right
         answer, which may be the retry a minute later or a lucky guess. Now it leaves after right answers on two
@@ -66,7 +68,7 @@ function isRetry(questions, i) {
 function shouldRetry(questions, i, mode, ok) {
   if (ok || !retries(mode)) return false;
   const id = idAt(questions, i);
-  if (id === undefined || isRetry(questions, i)) return false;
+  if (id === undefined || i >= questions.length - 1 || isRetry(questions, i)) return false;
   for (let k = i + 1; k < questions.length; k++) if (idAt(questions, k) === id) return false;
   return true;
 }
