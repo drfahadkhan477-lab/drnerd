@@ -4511,12 +4511,13 @@ function paintHeroLabel(kind){
   setHeroBeatRate(kind);
 }
 /* the hero's FIRST rhythm still reflects how the day is going — a small,
-   honest bit of feedback — before the rotation takes over and shows variety */
+   honest bit of feedback — before the rotation takes over and shows variety:
+   sinus for a day not begun or answered at 60% or better, tachycardia below.
+   (It read 80% → sinus, else 60% → sinus: one rule written as two.) */
 function heroRhythm(){
   const d=S.daily[todayISO()];
   if(!d||!d.a) return 'sinus';
-  const acc=d.c/d.a;
-  return acc>=0.8?'sinus':acc>=0.6?'sinus':'tachy';
+  return d.c/d.a>=0.6?'sinus':'tachy';
 }
 function greet(){ return TextKit.greeting(new Date().getHours()); }
 
