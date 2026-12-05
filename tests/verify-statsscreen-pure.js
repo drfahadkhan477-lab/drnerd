@@ -328,7 +328,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = ['calib', 'fsrs', 'reviewqueue', 'mockexam', 'progressstats'].map(m => read('src/core/' + m + '.js')).concat([whole('function icon(name, cls){', '\n'), whole('function certainWrongQs(){', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
     whole('function isoLocal(d){', '\n'), whole('function todayISO(){', '\n'), whole('function addDays(iso,n){', '\n'), whole('function dueQuestions(){', '\n'), whole('let pendingBackupSave=null;', '\n'),
-    whole('function safariTabStorage(){', '\n}'), whole('function storageLine(){', '\n}'), whole('function storageOK(){', '\n}'), whole('function masteryFor(ch){', '\n'), whole('function retentionSummary(){', '\n'),
+    whole('function safariTabStorage(){', '\n}'), whole('function storageLine(){', '\n'), whole('function storageOK(){', '\n}'), whole('function masteryFor(ch){', '\n'), whole('function retentionSummary(){', '\n'),
     whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n}'), read('src/app/stats.js'), whole('const STATS_ENV={', '};\n'), whole('function buildStats(){', '\n}')]).join('\n');
   const NOW = new Date(2026, 10, 16, 9, 0).getTime();
   class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
@@ -555,6 +555,22 @@ const figures = (async () => {
     ok('asked twenty-four at a time, never more', w.most() === 24, w.most());
     ok('a reply that is not an image, or a cache that throws, is not counted and does not stop the count', w.job().counted === true && w.job().total === 50, J(w.job()));
     ok('it paints once, at the end, with the count and counted set, and hands back the job', J(paints(w.log)) === J([{ have: 17, total: 50, bad: 0, busy: false, stop: false, counted: true }]) && got === w.job(), J(paints(w.log))); }
+
+  head('what the page says of its storage');
+  { const safe = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+    const T0 = new Date(2026, 10, 16, 9, 0).getTime(), D = 86400000, line = (p, b, now) => safe(() => M.storageLine(p, b, now));
+    ok('not yet answered, granted, and refused, each in its words', line(null, 0, T0) === 'checking storage · never backed up'
+       && line(true, 0, T0) === 'storage granted eviction protection (not permanent — keep exporting backups) · never backed up'
+       && line(false, 0, T0) === 'storage not persistent — export regularly · never backed up', line(null, 0, T0));
+    ok('a backup three days ago is three days ago', line(true, T0 - 3 * D, T0).endsWith(' · last backup 3d ago'), line(true, T0 - 3 * D, T0));
+    ok('the days are rounded: a day and a half is two, eleven hours none', line(true, T0 - 1.5 * D, T0).endsWith('last backup 2d ago') && line(true, T0 - 11 * 3600000, T0).endsWith('last backup 0d ago'),
+       line(true, T0 - 1.5 * D, T0) + ' | ' + line(true, T0 - 11 * 3600000, T0));
+    ok('a backup the clock says is still to come is 0 days ago, never fewer', line(true, T0 + 5 * D, T0).endsWith('last backup 0d ago'), line(true, T0 + 5 * D, T0));
+    ok('no backup, or a time of 0, is never backed up', line(false, undefined, T0).endsWith(' · never backed up') && line(false, null, T0).endsWith(' · never backed up'));
+    const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+    const L = 'function storageLine(){ return StatsScreen.storageLine(PERSISTED,S.lastBackup,Date.now()); }';
+    ok('the page\'s storageLine() is one line, handing over PERSISTED, the last backup and the clock, and its words are no longer the page\'s',
+       page.split(L).length === 2 && page.split('function storageLine(').length === 2 && !page.includes('never backed up') && !page.includes('eviction protection'), String(page.split(L).length - 1)); }
 
   head('the figures card: which figures');
   { const safe = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
