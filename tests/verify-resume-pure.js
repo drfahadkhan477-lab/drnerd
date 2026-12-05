@@ -10,7 +10,7 @@
  *   - only an "all" deck is kept, under its chapter or the whole bank; review, missed and the rest never are;
  *   - a deck kept is written under its key, and past twelve the oldest touched goes, a record with no time first;
  *   - a kept deck comes back in its saved order, at the question it was on (question one included), with its
- *     answers and counts;
+ *     answers and counts, a miss dealt again at its end included (twice at most, every question at least once);
  *   - and does not when the bank has lost one of its questions, when the pool is not the deck's, when it sits on an
  *     answered last question, when its place is outside the deck, or when it is no record at all;
  *   - the page's names are the calls into this, written into the page once, above them, with no second copy.
@@ -67,6 +67,14 @@ head('a kept deck comes back as it was');
   ok('a deck on its last question, not yet answered, comes back', last && last.i === 3);
   const odd = safely(() => R.restore(rec({ answers: 'torn', correct: 'x', total: undefined }), POOL));
   ok('torn answers are none, and torn counts nought', odd && J(odd.answers) === '{}' && odd.correct === 0 && odd.total === 0, J(odd && [odd.answers, odd.correct, odd.total]));
+}
+
+head('a deck with a miss dealt again at its end');
+{
+  const again = safely(() => R.restore(rec({ ids: ['q3', 'q1', 'q4', 'q2', 'q1'], i: 4, answers: {} }), POOL));
+  ok('comes back with the question twice, at the retry', again && J(again.deck.map(q => q.id)) === J(['q3', 'q1', 'q4', 'q2', 'q1']) && again.i === 4, J(again && again.deck.map(q => q.id)));
+  ok('but not with a question three times', safely(() => R.restore(rec({ ids: ['q3', 'q1', 'q4', 'q2', 'q1', 'q1'] }), POOL)) === null);
+  ok('nor with a repeat standing in for a question of the pool', safely(() => R.restore(rec({ ids: ['q3', 'q1', 'q4', 'q1'] }), POOL)) === null);
 }
 
 head('and does not, when it is no longer that deck');

@@ -690,7 +690,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const plan = q.map((x, k) => k < 4 ? x.ci : k < 7 ? (x.ci + 1) % x.n : null);
   const flagged = [1, 5, 8];                    // one right, one wrong, one left blank
   await startWith(ids, 60);
-  await page.evaluate(id => { S.missed.add(id); save(); }, ids[0]);            // a question missed before, answered right now
+  /* A question missed before and already right once on an earlier day, answered right now: a second day, so it leaves
+     the missed list (src/core/weaklist.js), and a block's answer counts toward that as any graded answer does. */
+  await page.evaluate(id => { S.missed.add(id); S.missedRight[id] = '2000-01-01'; save(); }, ids[0]);
   const pre = await snap();
   const driven = await page.evaluate(({ plan, flagged }) => {
     plan.forEach((p, k) => { mockGo(k); if (p != null) mockPick(p); if (flagged.includes(k)) mockFlag(); });
@@ -719,6 +721,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   ok('each chapter\'s right and total moved by exactly the answers given in it', same(post.chStats, exp.chStats), JSON.stringify(post.chStats).slice(0, 160));
   ok('the session counts moved by seven answered and four right: blanks are not answers', post.sessionTotal === pre.sessionTotal + 7 && post.sessionCorrect === pre.sessionCorrect + 4, `${post.sessionTotal - pre.sessionTotal}/${post.sessionCorrect - pre.sessionCorrect}`);
   ok('the missed list lost the one answered right and gained the three answered wrong, and no blank', same(post.missed, [...exp.missed].sort()), post.missed.length + ' ids');
+  ok('and the day noted for it went with it', await page.evaluate(id => !(id in S.missedRight), ids[0]));
   ok('each answered question has one more practice answer, and a blank has none', same(Object.fromEntries(Object.entries(post.practice).map(([k, v]) => [k, [v.n, v.c]])), Object.fromEntries(Object.entries(exp.practice).map(([k, v]) => [k, [v.n, v.c]]))));
   ok('today\'s count moved by seven answered, four right, and one completed session',
     post.day.a === pre.day.a + 7 && post.day.c === pre.day.c + 4 && post.day.sessions === (pre.day.sessions || 0) + 1, JSON.stringify(post.day));
@@ -754,7 +757,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   head('the same answers, made as practice, count the same');
   {
     /* The progress record after a block is the one after the same answers given in the quiz. */
-    await clean(true); await page.evaluate(id => { S.missed.add(id); save(); }, ids[0]);
+    await clean(true); await page.evaluate(id => { S.missed.add(id); S.missedRight[id] = '2000-01-01'; save(); }, ids[0]);   // as the first block's setup
     await page.evaluate(({ ids, plan }) => {
       const deck = ids.map(id => QBYID[id]);
       Object.assign(S, { screen: 'quiz', chapter: null, questions: deck, qIdx: 0, selected: null, answered: false, mode: 'all', zoomed: -1, quizCorrect: 0, quizTotal: 0, answers: {}, resumed: false });

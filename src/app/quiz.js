@@ -54,7 +54,10 @@
    handlers stay the page's for now.
      select(doc, idx, env)  once per question, an option within the question's: counted, logged, its first card seeded,
                             kept with the confidence chosen before, saved and drawn; then said, the keyboard on the
-                            verdict, the blip beside it and the haptic, each of which may fail without stopping it
+                            verdict, the blip beside it and the haptic, each of which may fail without stopping it.
+                            A miss dealt again (src/core/weaklist.js) is answered but not counted, logged or carded; a
+                            miss has its reason suggested on its first answer's row where the answer says it; and a
+                            first miss in a deck that retries is dealt once more at the end
      next(env)              on the quiz: at its top; the next question, or at the last, the deck finished (counted as
                             studied if anything was answered and it was not a mock review), the resume cleared, and the
                             results or the mock report shown, with the session summarised for Apex
@@ -62,7 +65,7 @@
      goTo(i, env)           straight to question i of the session, if it is one and not the one on screen
    Moving to a question draws it fresh, quiets the live region, puts the keyboard on the card, marks when it was shown
    and keeps the place. env is what they use of the page, each asked when it is used: env.state() the page's S, written
-   in place; record(), seed(), recordResume(), saveResume() and clearResume() its recordAnswer(), seedFirstCard() and the
+   in place; weak() WeakList; log() and saveLog() its LOG and saveLogSoon(); record(), seed(), recordResume(), saveResume() and clearResume() its recordAnswer(), seedFirstCard() and the
    resume's; announce(), blip() and haptic() its announceResult(), feedbackBlip() and hapticAnswer(); restore(), quiet()
    and mark() its restoreQuizState(), clearAnnounce() and markShown(); studied() logStudyCompletion(); summarise()
    summariseSession(); save(), render(), top() and focus(sel) the page's.
@@ -73,13 +76,14 @@
    closes a sticky note being typed into and drops the keyboard's place.
      confidence(doc, n, env)   before answering, band n chosen for this question, or taken back if it was the one
                                chosen; the chips (.cf-chip) marked and pressed to match
-     missReason(doc, k, env)   reason k set on this question's newest answer in the log, or taken back; the chips
+     missReason(doc, k, env)   reason k set on this question's newest answer in the log as the reader's own (wa: 0), or
+                               taken back; the chips
                                (.miss-chip) marked to match, and the log saved soon (a failure there is let go). With no
                                answer of this question in the log, nothing
      flag(doc, env)            on the quiz, the question flagged or not, saved, painted (by the page's paintFlag()), and
                                a screen reader told how many are flagged now
      paintFlag(doc, on, env)   the flag button (#qFlag) pressed or not, and the badge (#qFlagBadge) shown or hidden
-   env.log() is the page's LOG; saveLog() its saveLogSoon(); flags() FlagSet; flagged() flaggedQs(); paintFlag(on) the
+   env.log() is the page's LOG; saveLog() its saveLogSoon(); weak() WeakList; flags() FlagSet; flagged() flaggedQs(); paintFlag(on) the
    page's paintFlag(), by name; state() and save() as above.
 
    RATING (docs/ROADMAP.md, E1). What a rating button does came here too, as the page wrote it; the page keeps
@@ -124,8 +128,8 @@ function missRow(S,LOG,kit,wasCorrect){
   const {Calib,e,icon}=kit;
   if(wasCorrect) return "";
   const q=S.questions[S.qIdx];
-  let why=null;
-  if(q) for(let i=LOG.length-1;i>=0;i--){ if(LOG[i].q===q.id){ why=LOG[i].why; break; } }
+  let why=null, suggested=false;
+  if(q) for(let i=LOG.length-1;i>=0;i--){ if(LOG[i].q===q.id){ why=LOG[i].why; suggested=!!why&&LOG[i].wa===1; break; } }
   const chips=Calib.REASONS.map(function(r){
     const on = why===r.id;
     return '<button class="miss-chip'+(on?" on":"")+'" type="button" data-why="'+r.id+'"'
@@ -133,8 +137,17 @@ function missRow(S,LOG,kit,wasCorrect){
       + e(r.label) + '</button>';
   }).join("");
   return '<div class="miss-row" role="group" aria-label="Why did you miss it?">'
-    + '<span class="miss-lab">Why did you miss it?</span>' + chips
+    + '<span class="miss-lab">Why did you miss it?'
+    + (suggested ? ' Suggested from how you answered; tap another to change it.' : '') + '</span>' + chips
     + '<button class="miss-ask" type="button" data-action="askApexWhy">' + icon('zap','icon-sm') + ' Ask Apex why</button></div>';
+}
+
+/* The question at i was dealt earlier in this deck: a miss dealt again (src/core/weaklist.js, rule 1). The same test as
+   WeakList.isRetry, written here so the screen is drawn from S alone. */
+function isRetry(questions,i){
+  const q=questions[i]; if(!q) return false;
+  for(let k=0;k<i;k++) if(questions[k]&&questions[k].id===q.id) return true;
+  return false;
 }
 
 /* What the quiz is, in the words the results screen's heading uses (roadmap D1): the chapter when it has one, else the
@@ -233,6 +246,7 @@ function screenHtml(S, LOG, CH_COLORS, kit){
     <div class="reading-columns"><div class="reading-question">${hasFigs?`<div class="reading-figs">${figHtml}</div>`:figHtml}<div class="reading-text">
     <div class="q-card anim-pop" tabindex="-1" aria-labelledby="qTag" style="border-left-color:${chColor}">
       <div class="q-tag" id="qTag"><span class="q-tag-dot" style="color:${chColor}"></span>Question ${q.n} · ${e(q.ch)}
+        ${isRetry(questions,qIdx)?`<span class="src-badge retry-badge">${icon('repeat','icon-sm')} again: missed earlier in this session, and only the first answer counts</span>`:''}
         <span class="src-badge flag-badge" id="qFlagBadge"${flagOn?'':' hidden'}>${icon('flag','icon-sm')} flagged</span>
         ${typeof hasMarkup==='function'&&hasMarkup(q.id)?`<span class="src-badge" style="color:var(--amber-ink);background:var(--amber-bg);border-color:var(--amber-b)">${icon('pencil','icon-sm')} annotated</span>`:''}</div>
       ${e(q.s)}
@@ -285,9 +299,17 @@ function select(doc,idx,env){
   if(!(idx>=0&&idx<q.o.length))return;                 // guard: key beyond option count
   const ok=idx===q.ci;
   const cf=(S.answers[S.qIdx]&&S.answers[S.qIdx].cf!=null)?S.answers[S.qIdx].cf:null;
-  S.quizTotal++; if(ok)S.quizCorrect++;
-  env.record(q,ok,S.mode,{pick:idx});
-  env.seed(q,ok,cf,S.mode);
+  const W=env.weak(), retry=W.isRetry(S.questions,S.qIdx);
+  /* Only the first answer counts (src/core/weaklist.js, rule 1): a miss dealt again is not scored, logged or carded. */
+  if(!retry){
+    S.quizTotal++; if(ok)S.quizCorrect++;
+    env.record(q,ok,S.mode,{pick:idx});
+    env.seed(q,ok,cf,S.mode);
+  }
+  /* A reason read from the answer, kept as a suggestion on the first answer's row (rule 3). */
+  if(!ok) try{ if(W.suggest(env.log(),q.id,W.suggestReason({cf,retryMissed:retry}))) env.saveLog(); }catch(_){}
+  /* And a first miss is dealt once more, at the end of the deck. */
+  if(W.shouldRetry(S.questions,S.qIdx,S.mode,ok)) S.questions.push(q);
   S.selected=idx;S.answered=true;
   S.answers[S.qIdx]={selected:idx,rated:false,cf};
   env.recordResume();env.save();env.render();
@@ -345,7 +367,8 @@ function missReason(doc,k,env){
   let hit=-1;
   for(let i=LOG.length-1;i>=0;i--){ if(LOG[i].q===q.id){ hit=i; break; } }
   if(hit<0) return;
-  LOG[hit].why = (LOG[hit].why===k) ? null : k;
+  /* The reader's own choice, or clearing, which no suggestion replaces afterwards (src/core/weaklist.js, rule 3). */
+  env.weak().choose(LOG[hit], LOG[hit].why===k ? null : k);
   doc.querySelectorAll(".miss-chip").forEach(function(el){
     const on = LOG[hit].why===el.dataset.why;
     el.classList.toggle("on", on);

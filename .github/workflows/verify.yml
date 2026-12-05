@@ -209,8 +209,10 @@ jobs:
         run: node tests/verify-sessionbrain-pure.js
       - name: the build's notes reach a device and are kept up to date, and a note the fellow wrote or edited is never touched (19 checks)
         run: node tests/verify-refseed-pure.js
-      - name: only an all deck is kept, twelve at most, and a kept deck comes back as it was or not at all (20 checks)
+      - name: only an all deck is kept, twelve at most, and a kept deck comes back as it was or not at all (23 checks)
         run: node tests/verify-resume-pure.js
+      - name: a first miss is dealt again at the end of a practice deck, the missed list keeps a question until it is right on two days, and a reason is suggested only where the answer says it (37 checks)
+        run: node tests/verify-weaklist-pure.js
       - name: one press zooms 1.4 times about the middle, held between fitted and the most allowed, Fit goes back, and the readout and the zoomed mark keep with the level; and a figure opens with the others of its group, at its own place (27 checks)
         run: node tests/verify-figzoom-pure.js
       - name: batch work on your own notes sends nothing that is not yours, shares one cached prefix, and keeps only a contradiction whose quotes are in your notes and a question that cites them (37 checks)
@@ -245,7 +247,7 @@ jobs:
         run: node tests/verify-selftest-pure.js
       - name: an expired sign-in's HTML page is told from data, the sign-in probe from the manifest it asked for, and a figure from anything that is not an ok image (12 checks)
         run: node tests/verify-accessgate-pure.js
-      - name: a progress record the app wrote is restored as it was, one it never wrote is refused whole before anything is taken, and an export leaves out what a restore would refuse (22 checks)
+      - name: a progress record the app wrote is restored as it was, one it never wrote is refused whole before anything is taken, and an export leaves out what a restore would refuse (31 checks)
         run: node tests/verify-progressdata-pure.js
       - name: an encrypted backup is the five fields of its envelope, opened only at its fixed cost with its format and version as additional data, refusing what is damaged, the same letters open it however they were typed, and a new one needs twelve characters (24 checks)
         run: node tests/verify-backupcrypto-pure.js
@@ -279,7 +281,7 @@ jobs:
         run: node tests/verify-study-pure.js
       - name: the reference library shows a page of notes and a pager, one note on its own, and the form as editing needs it, the page's line draws it through its own refCard(), its buttons name actions where they had inline handlers, and its wiring pages, saves, edits, deletes, exports and opens as the page did, and one note's card escapes what it is given, shows eight tags and counts the rest, and nests an excerpt's headings under its title (77 checks)
         run: node tests/verify-refs-pure.js
-      - name: the question screen shows the question before and after answering, the reveal, how sure and why missed, the review ratings with when each card comes back over the real FSRS, the question's figures as cards with the one enlarged, and its buttons name actions where they had inline handlers, answering and moving through a quiz answer, finish a deck and go to any question, marking it sets how sure, why missed and the flag in place, rating it schedules and moves on, and its figure zoom and keys work as the page's did (139 checks)
+      - name: the question screen shows the question before and after answering, the reveal, how sure and why missed, the review ratings with when each card comes back over the real FSRS, the question's figures as cards with the one enlarged, and its buttons name actions where they had inline handlers, answering and moving through a quiz answer, finish a deck and go to any question, marking it sets how sure, why missed and the flag in place, rating it schedules and moves on, and its figure zoom and keys work as the page's did (152 checks)
         run: node tests/verify-quiz-pure.js
       - name: a mock block shows the question, clock, pace, flag and grid, paused or not, and the summary before handing in, the page's line draws a block over the real MockExam, its buttons name actions where they had inline handlers, working the block chooses, flags, moves, pauses, repaints and takes keys, its clock mounts, ticks, says and stops, and a block starts, resumes and is handed in as the page did (131 checks)
         run: node tests/verify-mock-pure.js

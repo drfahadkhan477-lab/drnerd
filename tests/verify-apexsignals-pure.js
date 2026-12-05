@@ -80,6 +80,9 @@ head('miss reasons: the commonest three, once twelve misses are tagged');
     one(why({ gap: 7, misread: 5 }).concat(many(20, () => R({ ok: 0 })))) === 'Why they say they miss (12 misses tagged): Didn\'t know it 7, Misread the stem 5.');
   ok('a miss in a mock block counts: its reason is asked in the review', has(one(why({ gap: 7, misread: 5 }, 'exam')), '12 misses tagged'));
   ok('a right answer carrying a reason is not a miss', lines({ log: many(14, () => R({ ok: 1, why: 'gap' })) }).length === 0);
+  const sug = why({ gap: 7, misread: 5 }); sug[0].wa = 1; sug[1].wa = 1; sug[2].wa = 0;
+  ok('reasons the app suggested from the answer (src/core/weaklist.js) are counted, and said apart',
+    one(sug) === 'Why they say they miss (12 misses tagged, 2 of them suggested by the app from the answer): Didn\'t know it 7, Misread the stem 5.', one(sug));
   ok('a reason that is not one of the five is not counted', lines({ log: many(14, () => R({ ok: 0, why: 'laziness' })) }).length === 0);
 }
 
@@ -191,6 +194,9 @@ head('answerLine: what they did on the question in front of Apex');
     line(base) === 'The fellow chose B, which was not the answer. Before answering they marked themselves "Certain". They took 94 s. They say they missed it because: Misread the stem. They flagged it to come back to.', String(line(base)));
   ok('a right answer says so and gives no reason, even with a stale one',
     line(Object.assign({}, base, { ok: true })) === 'The fellow chose B, which was right. Before answering they marked themselves "Certain". They took 94 s. They flagged it to come back to.');
+  ok('a reason the app suggested is never told as theirs',
+    line(Object.assign({}, base, { wa: 1 })) === 'The fellow chose B, which was not the answer. Before answering they marked themselves "Certain". They took 94 s. The app suggests, from how they answered, that they missed it because: Misread the stem (they have not chosen a reason). They flagged it to come back to.', String(line(Object.assign({}, base, { wa: 1 }))));
+  ok('and one the reader chose (wa 0) is theirs', line(Object.assign({}, base, { wa: 0 })) === line(base));
   ok('right or wrong unknown: no verdict', line({ pick: 2, letters: ['A', 'B', 'C'] }) === 'The fellow chose C.' && line({ pick: 2, ok: null, letters: ['A', 'B', 'C'] }) === 'The fellow chose C.');
   ok('grounded: that they answered, how sure, how long, and never which option, right, wrong or why',
     line(Object.assign({}, base, { grounded: true })) === 'They have answered; the option they chose is withheld in grounded mode. Before answering they marked themselves "Certain". They took 94 s. They flagged it to come back to.');
@@ -240,7 +246,14 @@ head('digest: recent misses, one per question');
   ok('the first row, as the tutor reads it', has(d.text, '[Q1] Valvular Disease, item 7 — 5 days ago\n  Chose B; the key is C. Marked "Certain". Reason given: Misread the stem. 94 s.\n  Stem: A 54-year-old with exertional dyspnea.\n  B: Beta drug\n  C: Gamma drug'), d.text);
   ok('a row with nothing to add: no confidence, no reason, time only',
     has(d.text, '[Q2] Arrhythmias, item 3 — 4 days ago\n  Chose C; the key is A. Marked "Unsure". 20 s.\n  Stem: A runner with a slow pulse.\n  C: Gamma drug\n  A: Alpha drug'));
-  ok('a review answer and a block answer are named as such', has(d.text, '[Q3] Coronary Artery Disease, item 11 — 3 days ago, in a review') && has(d.text, '[Q4] Pericardial Disease, item 2 — 2 days ago, in a mock block'));
+  ok('a review answer and a block answer are named as such',
+    has(d.text, '[Q3] Coronary Artery Disease, item 11 — 3 days ago, in a review') && has(d.text, '[Q4] Pericardial Disease, item 2 — 2 days ago, in a mock block'));
+  {
+    const sl = log.map(r => Object.assign({}, r)); sl[0].wa = 1;
+    const ds = dig({ log: sl });
+    ok('a reason the app suggested is said to be one, in the row and as the tutor reads it',
+      ds.rows.find(r => r.id === 'Q1').suggested === true && has(ds.text, 'Reason suggested from the answer, not chosen: Misread the stem.') && !has(ds.text, 'Reason given: Misread'), ds.text.slice(0, 200));
+  }
   ok('a choice that was not recorded says so, and does not invent option A', has(d.text, '[Q5] Heart Failure & Cardiomyopathies, item 9 — yesterday\n  Choice not recorded; the key is A.'));
   ok('the headline counts the rows and names the keyed option', has(d.text, 'Recent misses, newest first (5).') && has(d.text, 'the keyed option') && d.total === 5 && d.more === false);
   ok('the rows are separated by a blank line', d.text.split('\n\n').length === 6);

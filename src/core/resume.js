@@ -54,8 +54,15 @@ function restore(rec,qs){
   if(!rec||!Array.isArray(rec.ids)||!rec.ids.length) return null;
   /* No prototype: a saved "toString" or "constructor" (a restored backup's ids are any strings) is no question. */
   const have=Object.create(null); qs.forEach(q=>{ have[q.id]=q; });
-  const deck=[]; for(const id of rec.ids){ const q=have[id]; if(!q) return null; deck.push(q); }
-  if(deck.length!==qs.length) return null;
+  /* A deck may hold a question twice: a miss dealt again at its end (src/core/weaklist.js). Never three times, and
+     every question of the pool once at least. */
+  const deck=[], times=Object.create(null); let distinct=0;
+  for(const id of rec.ids){
+    const q=have[id]; if(!q) return null;
+    times[id]=(times[id]|0)+1; if(times[id]>2) return null; if(times[id]===1) distinct++;
+    deck.push(q);
+  }
+  if(distinct!==qs.length) return null;
   const i=rec.i|0;
   /* QUESTION ONE IS A PLACE TOO (28 October 2026, reported from the app: open a chapter, answer the first question or
      only read it, go back, open the chapter again, and it was a freshly shuffled deck). This declined every record at
