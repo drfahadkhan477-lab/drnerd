@@ -195,5 +195,25 @@ head('a Brier score a week, from the bands\' stated chances');
   ok('only the last eight weeks are kept', long.weeks.length === 8 && long.weeks[7].week === C.weekOf(day(2026, 9, 64)), long.weeks.map(w => w.week).join(' '));
 }
 
+head('the time an answer took, as a row records it');
+{
+  const at = 1_000_000, cap = C.ANSWER_MS_CEILING;
+  ok('the ceiling is five minutes', cap === 300000, String(cap));
+  ok('the milliseconds since the question was shown', C.answerMs(at, at + 4321) === 4321 && C.answerMs(at, at) === 0, String(C.answerMs(at, at + 4321)));
+  ok('exactly the ceiling is kept, a millisecond past it is a walk away, null', C.answerMs(at, at + cap) === cap && C.answerMs(at, at + cap + 1) === null,
+     C.answerMs(at, at + cap) + ' ' + C.answerMs(at, at + cap + 1));
+  ok('a clock moved backwards is null, not a negative time', C.answerMs(at, at - 1) === null, String(C.answerMs(at, at - 1)));
+  /* A start of 0 is "never marked", not the epoch: with a clock a second after it, the subtraction alone would be 1000. */
+  ok('a question never marked shown is null, even with a clock within five minutes of 0', C.answerMs(undefined, at) === null && C.answerMs(null, at) === null && C.answerMs(0, 1000) === null,
+     String(C.answerMs(0, 1000)));
+  const { blankComments } = require('./_source.js');
+  const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const line = 'function answerMs(){ return Calib.answerMs(S.shownAt,Date.now()); }';
+  const slot = page.indexOf('@@SLOT[src:src/core/calib.js]@@');
+  ok('the page\'s answerMs() is one line handing over the moment marked and the clock, below the module, and keeps no ceiling of its own',
+     page.split(line).length === 2 && page.split('function answerMs(').length === 2 && slot >= 0 && page.indexOf(line) > slot && !/ANSWER_MS_CEILING|5\s*\*\s*60\s*\*\s*1000/.test(page),
+     slot < 0 ? 'no slot' : 'line at ' + page.indexOf(line));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
