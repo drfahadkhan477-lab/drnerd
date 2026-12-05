@@ -87,6 +87,11 @@
                              until done or stopped, a reply that is not an image counted bad and purged, painting
                              after each; then the job is not busy and not stopping, and painted
      stop(env)               the running download asked to stop after the figures it is fetching
+     storageLine(persisted, lastBackup, now)
+                             what the page says of its storage: whether the browser has granted it eviction protection
+                             (persisted true), refused it (false) or not said yet (null), and how many days ago, rounded,
+                             the last backup was (lastBackup, ms), never fewer than 0, or that there has been none; the
+                             page's storageLine(), handed PERSISTED, S.lastBackup and the clock
      figures(imgs)           every distinct figure URL the bank's IMGS (question id → URLs) names, in the order
                              first named: not a data: URI (the single file's, which is already here), not a value
                              that is not a string, and nothing for no IMGS; the page's offlineFigures()
@@ -359,6 +364,16 @@ function go(env){ env.state().screen='stats'; env.render(); env.top(); }
    env.offline() is the page's OFFLINE_STATE, whose job is the page's offlineJob, read afresh at every use: the
    download replaces it, and Stop and the ACTIONS table reach it by name. */
 
+function storageLine(persisted, lastBackup, now){
+  const p = persisted===null ? 'checking storage'
+          : persisted ? 'storage granted eviction protection (not permanent — keep exporting backups)'
+          : 'storage not persistent — export regularly';
+  const b = lastBackup
+          ? 'last backup '+Math.max(0,Math.round((now-lastBackup)/86400000))+'d ago'
+          : 'never backed up';
+  return p+' · '+b;
+}
+
 /* Every distinct figure URL the bank references. IMGS is id → array of URLs in
    the split build; a data: URI here would mean the single-file build, where
    this whole feature is inapplicable, so those are filtered rather than
@@ -550,6 +565,6 @@ function importBackup(trigger, doc, env){
   inp.click();
 }
 
-root.StatsScreen = { screenHtml, calibHtml, retentionHtml, mockHtml, survey, confirmBackup, reset, go, countFigures, download, stop, figures, paintFigures,
+root.StatsScreen = { screenHtml, calibHtml, retentionHtml, mockHtml, survey, confirmBackup, reset, go, countFigures, download, stop, storageLine, figures, paintFigures,
   exportBackup, importBackup };
 })(typeof window !== 'undefined' ? window : this);

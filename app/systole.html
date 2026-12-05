@@ -1106,15 +1106,8 @@ function safariTabStorage(){
   try{ return navigator.vendor==='Apple Computer, Inc.'&&!document.documentElement.classList.contains('installed'); }
   catch(_){ return false; }
 }
-function storageLine(){
-  const p = PERSISTED===null ? 'checking storage'
-          : PERSISTED ? 'storage granted eviction protection (not permanent — keep exporting backups)'
-          : 'storage not persistent — export regularly';
-  const b = S.lastBackup
-          ? 'last backup '+Math.max(0,Math.round((Date.now()-S.lastBackup)/86400000))+'d ago'
-          : 'never backed up';
-  return p+' · '+b;
-}
+/* What the Progress screen says of the storage and the last backup: src/app/stats.js. */
+function storageLine(){ return StatsScreen.storageLine(PERSISTED,S.lastBackup,Date.now()); }
 function logRated(){
   const d=todayISO(), day=S.daily[d]||(S.daily[d]={a:0,c:0,r:0});
   // Older progress records may omit the rating count.
