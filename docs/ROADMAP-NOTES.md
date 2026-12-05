@@ -1386,6 +1386,12 @@ intervals. `src/core/blueprint.js` ships empty: the line says a likely exam
 score waits for the blueprint, and a table naming a chapter the bank lacks is
 refused by name. Still the owner's: the weights, mapped onto the bank's
 chapter names, and their source.
+*The exam, and why the weights wait (December 2026):* the owner sits CPSP's
+FCPS-II Cardiology. CPSP publishes the written exam's format (a short-answer
+paper and a paper of single-best MCQs) and a syllabus without weights, but no
+table of specifications. The owner chose to leave `src/core/blueprint.js` empty
+rather than enter estimated weights: the per-chapter intervals stand alone, and
+the exam-wide score waits for a CPSP table, if CPSP or a supervisor shares one.
 
 **S8 — One physiology engine.** `src/core/physio.js` draws the resting cycle as
 curves whose crossings are measured, and solves the PV loop from the elastances
