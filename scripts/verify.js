@@ -357,7 +357,7 @@ const SUITES = [
   /* A pen stroke made small enough to keep, and its outline drawn (docs/ROADMAP.md, E1): moved to src/core/stroke.js. */
   /* The numbers the Progress, Study and Brain screens lead with (docs/ROADMAP.md, E1, the readers): moved to
      src/core/progressstats.js. */
-  ['progressstats-pure', 'a chapter\'s mastery, the mean recall of the scheduled cards, the next seven days\' due cards, the questions started in this bank and the last thirty days are worked out as the screens read them, by the calendar across the day the clocks change, changing nothing'],
+  ['progressstats-pure', 'a question\'s recall, a chapter\'s mastery, the Brain page\'s neurons and their states, the mean recall of the scheduled cards, the next seven days\' due cards, the questions started in this bank and the last thirty days are worked out as the screens read them, by the calendar across the day the clocks change, changing nothing'],
   ['textkit-pure', 'the page\'s small text helpers, a value escaped for HTML, a line icon and a chapter\'s, a string clipped at a word, a fill\'s ink, a question\'s shares, a shuffled copy by the rand given, and the greeting for an hour'],
   ['stroke-pure', 'a pen point keeps what a screen can show, points a line already describes are dropped and a corner kept, a stroke is simplified in place from three points, and an outline is filled as one curved path'],
   ['progressdata-pure', 'a progress record the app wrote restores to the state it keeps; one it never wrote (a day off the calendar, more correct than answered, a negative count, a resume past its deck, a list for a map) is refused whole; an absent flag list leaves the flags alone; an export keeps the good entries and leaves out the bad'],
