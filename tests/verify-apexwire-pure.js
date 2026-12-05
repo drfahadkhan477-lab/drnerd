@@ -431,7 +431,11 @@ head('the page\'s functions are the calls into this');
      && nt('const context=[normalized,idEnv.grounded(),idEnv.provider(),model,key,idEnv.hosted()];') === 1 && n('cur().key,apexHosted()') === 0);
   ok('cleanKey() and geminiDefaultModel() are the module\'s', n('function cleanKey(v){ return ApexWire.key(v); }') === 1 && n('function cleanKey(') === 1
      && n('function geminiDefaultModel(models){ return ApexWire.gemini.pick(models); }') === 1 && n('function geminiDefaultModel(') === 1);
-  ok('geminiModels() reads each page it fetches through the module', n('const got=ApexWire.gemini.models(j);') === 1 && n('out.push(...got.models); raw.push(...got.raw);') === 1);
+  /* Asking for the pages moved into src/core/geminimodels.js, which is handed ApexWire through its env. */
+  const listSrc = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'geminimodels.js'), 'utf8'));
+  const nl = text => listSrc.split(text).length - 1;
+  ok('geminiModels() reads each page it fetches through the module', nl('const got=env.wire().gemini.models(j);') === 1 && nl('out.push(...got.models); raw.push(...got.raw);') === 1
+     && n('networkError:(err,n)=>networkErrorMsg(err,n),relayAnswered:r=>relayAnswered(r),wire:()=>ApexWire};') === 1 && n('ApexWire.gemini.models(') === 0);
   const slot = page.indexOf('@@SLOT[src:src/core/apexwire.js]@@');
   ok('the module is written into the page once, above the first of them', slot >= 0 && page.indexOf('@@SLOT[src:src/core/apexwire.js]@@', slot + 1) < 0 && slot < page.indexOf('function gemUrl('), slot < 0 ? 'no slot' : 'slot at ' + slot);
   const kept = ['streamGenerateContent', 'functionDeclarations', 'functionResponse', 'inlineData', 'skip_thought_signature_validator', 'x-goog-api-key', '&pageToken=', 'Earlier messages in this thread', 'function toGeminiContents(', 'function geminiParts(', 'function toGeminiTools(', 'APEX_SEND', 'thoughtSignature', 'GEM_NOT_CHAT', 'supportedGenerationMethods', 'Bearer\\s+', 'lite|image|tts'].filter(t => n(t) > 0);
