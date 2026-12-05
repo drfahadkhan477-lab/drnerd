@@ -87,6 +87,9 @@
                              until done or stopped, a reply that is not an image counted bad and purged, painting
                              after each; then the job is not busy and not stopping, and painted
      stop(env)               the running download asked to stop after the figures it is fetching
+     figures(imgs)           every distinct figure URL the bank's IMGS (question id → URLs) names, in the order
+                             first named: not a data: URI (the single file's, which is already here), not a value
+                             that is not a string, and nothing for no IMGS; the page's offlineFigures()
      paintFigures(doc, env)  the card painted in place: its bar, its count, its note, whether all are here or
                              any failed, and the button's words and whether it can be tapped
    env (OFFLINE_ENV): offline() the page's OFFLINE_STATE, whose job is its offlineJob; capable(), figures(),
@@ -356,6 +359,24 @@ function go(env){ env.state().screen='stats'; env.render(); env.top(); }
    env.offline() is the page's OFFLINE_STATE, whose job is the page's offlineJob, read afresh at every use: the
    download replaces it, and Stop and the ACTIONS table reach it by name. */
 
+/* Every distinct figure URL the bank references. IMGS is id → array of URLs in
+   the split build; a data: URI here would mean the single-file build, where
+   this whole feature is inapplicable, so those are filtered rather than
+   fetched. */
+function figures(imgs){
+  const seen=Object.create(null), out=[];
+  try{
+    for(const id in imgs){
+      const list=imgs[id]; if(!list||!list.length) continue;
+      for(const u of list){
+        if(typeof u!=='string'||u.slice(0,5)==='data:'||seen[u]) continue;
+        seen[u]=1; out.push(u);
+      }
+    }
+  }catch(_){ }
+  return out;
+}
+
 /* caches.match() with no cache named searches every cache the origin has, so
    this asks the same question the worker's fetch handler asks, without needing
    to know what the worker called its cache. */
@@ -529,6 +550,6 @@ function importBackup(trigger, doc, env){
   inp.click();
 }
 
-root.StatsScreen = { screenHtml, calibHtml, retentionHtml, mockHtml, survey, confirmBackup, reset, go, countFigures, download, stop, paintFigures,
+root.StatsScreen = { screenHtml, calibHtml, retentionHtml, mockHtml, survey, confirmBackup, reset, go, countFigures, download, stop, figures, paintFigures,
   exportBackup, importBackup };
 })(typeof window !== 'undefined' ? window : this);

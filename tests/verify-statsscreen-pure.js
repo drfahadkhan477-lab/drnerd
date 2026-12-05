@@ -556,6 +556,22 @@ const figures = (async () => {
     ok('a reply that is not an image, or a cache that throws, is not counted and does not stop the count', w.job().counted === true && w.job().total === 50, J(w.job()));
     ok('it paints once, at the end, with the count and counted set, and hands back the job', J(paints(w.log)) === J([{ have: 17, total: 50, bad: 0, busy: false, stop: false, counted: true }]) && got === w.job(), J(paints(w.log))); }
 
+  head('the figures card: which figures');
+  { const safe = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+    const imgs = { q1: ['a.png', 'b.png'], q2: ['b.png', 'data:image/png;base64,AAAA', 'c.png'], q3: [], q4: null, q5: [7, null, 'a.png'], q6: ['d.png'] };
+    const f = safe(() => M.figures(imgs));
+    ok('each URL once, in the order first named', J(f) === J(['a.png', 'b.png', 'c.png', 'd.png']), J(f));
+    ok('a data: URI is not fetched: the single file already has it', J(safe(() => M.figures({ q: ['data:image/jpeg;base64,/9j/', 'e.png'] }))) === J(['e.png']));
+    /* Each bad value comes before a good one: the module reads them inside a try, and a bad value that threw would end
+       the list there, which a list of bad values alone could not show. */
+    ok('a value that is not a string is passed over, and what follows it is still listed', J(safe(() => M.figures({ a: [1, {}, null, 'x.png'] }))) === J(['x.png']),
+       J(safe(() => M.figures({ a: [1, {}, null, 'x.png'] }))));
+    ok('an empty list and no list are passed over, and the questions after them still read', J(safe(() => M.figures({ b: [], c: null, d: undefined, e: ['y.png'] }))) === J(['y.png']),
+       J(safe(() => M.figures({ b: [], c: null, d: undefined, e: ['y.png'] }))));
+    ok('no IMGS is no figures', J(safe(() => M.figures(undefined))) === J([]) && J(safe(() => M.figures(null))) === J([]));
+    ok('a URL that is a name every object has, "constructor" or "__proto__", is listed like any other, once', J(safe(() => M.figures({ q: ['constructor', '__proto__', 'constructor'] }))) === J(['constructor', '__proto__']),
+       J(safe(() => M.figures({ q: ['constructor', '__proto__', 'constructor'] })))); }
+
   head('the figures card: the download');
   { const w = make({ capable: false, urls: ['a'] }); const got = await M.download(w.env);
     ok('where the figures cannot be kept, it does nothing', got === undefined && J(w.log) === J(['capable']) && w.fetched.length === 0, J(w.log)); }
@@ -627,10 +643,11 @@ const figures = (async () => {
   const page = blankComments(raw);
   const count = text => page.split(text).length - 1;
   const LINES = ['function offlineSurvey(){ return StatsScreen.countFigures(OFFLINE_ENV); }', 'function offlineDownload(){ return StatsScreen.download(OFFLINE_ENV); }',
-    'function offlineStop(){ StatsScreen.stop(OFFLINE_ENV); }', 'function offlinePaint(){ StatsScreen.paintFigures(document,OFFLINE_ENV); }'];
-  ok('the page keeps the survey, the download, Stop and the paint as one line each, handing the module OFFLINE_ENV',
-     LINES.every(l => count(l) === 1) && ['offlineSurvey', 'offlineDownload', 'offlineStop', 'offlinePaint'].every(n => count('function ' + n + '(') === 1), LINES.map(l => count(l)).join(' '));
-  const GONE = ['offlineJob.have++', 'async function worker(){', "'checking…'", 'i+=24', 'offlineJob.stop=true'];
+    'function offlineStop(){ StatsScreen.stop(OFFLINE_ENV); }', 'function offlinePaint(){ StatsScreen.paintFigures(document,OFFLINE_ENV); }',
+    'function offlineFigures(){ return StatsScreen.figures(IMGS); }'];
+  ok('the page keeps the survey, the download, Stop and the paint as one line each, handing the module OFFLINE_ENV, and the list of figures handing it IMGS',
+     LINES.every(l => count(l) === 1) && ['offlineSurvey', 'offlineDownload', 'offlineStop', 'offlinePaint', 'offlineFigures'].every(n => count('function ' + n + '(') === 1), LINES.map(l => count(l)).join(' '));
+  const GONE = ['offlineJob.have++', 'async function worker(){', "'checking…'", 'i+=24', 'offlineJob.stop=true', "u.slice(0,5)==='data:'"];
   ok('and their bodies are no longer in the page', GONE.every(t => count(t) === 0), GONE.map(t => count(t)).join(' '));
   const STATE = 'const OFFLINE_STATE={get job(){ return offlineJob; },set job(v){ offlineJob=v; }};';
   const ENV = "const OFFLINE_ENV={offline:()=>OFFLINE_STATE,capable:()=>offlineCapable(),figures:()=>offlineFigures(),isImage:r=>offlineIsImage(r),\n"
