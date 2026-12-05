@@ -32,7 +32,7 @@ button,summary{cursor:pointer} :focus-visible{outline:2px solid var(--teal);outl
 .livegrid h3{font-size:1rem} .livegrid ul{padding-left:1.3rem} .livegrid li{margin:.5rem 0;overflow-wrap:anywhere}
 .prmeta{display:block;color:var(--muted);font-size:.84rem;overflow-wrap:anywhere}
 .prrow{padding:.55rem 0;border-top:1px solid var(--line)} .prrow details{margin-top:.35rem}
-#overlaps li code{color:var(--gold)} [hidden]{display:none!important}
+#overlaps li code{color:var(--gold)} .panel .metric{white-space:normal} [hidden]{display:none!important}
 @media(max-width:54rem){.tree{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:38rem){.tree,.livegrid{grid-template-columns:1fr} .tree{margin-left:.8rem;padding-left:1rem;border-left:1px solid var(--line)} .tree:before{display:none} .root{margin-left:0}}
 </style>
@@ -60,6 +60,37 @@ button,summary{cursor:pointer} :focus-visible{outline:2px solid var(--teal);outl
   <p id="map-result" class="muted" role="status"></p>
   <div class="root">Systole</div>
   <div class="tree" id="tree"></div>
+</section>
+
+<section class="panel" aria-labelledby="e1-heading">
+  <h2 id="e1-heading">E1 progress: the shell, emptied one module at a time</h2>
+  <p class="muted">Measured with <code>tools/shell-map.js</code> at <a href="https://github.com/drfahadkhan477-lab/drnerd/commit/911fe15f">911fe15f</a> (29 November) and <a href="https://github.com/drfahadkhan477-lab/drnerd/commit/ede1560">ede1560</a> (5 December). <a href="https://github.com/drfahadkhan477-lab/drnerd/blob/master/docs/SHELL-MAP.md">The shell map</a> holds the current snapshot.</p>
+  <div class="summary">
+    <span class="metric">Shell 440,674 → 344,151 bytes</span>
+    <span class="metric done">Functions that are a call into a module: 120 → 232 of 533</span>
+    <span class="metric partial">Functions reaching the DOM, storage or network: 334 → 236</span>
+    <span class="metric">Module slots: 84 → 104</span>
+  </div>
+  <div class="livegrid">
+    <div><h3 class="done">Done</h3><ul>
+      <li><b>The map</b>: every shell function, what it reads, writes and calls, and an order of extraction.</li>
+      <li><b>Leaves</b>: all but <code>paletteFor</code>, <code>validateKey</code> and <code>checkClaudeSession</code>. The page's escaper, icons and text helpers are in <code>src/core/textkit.js</code>.</li>
+      <li><b>Thirteen screens</b> draw from modules: Annotations, Echo Studio, Memory, Mock exam, Mock report, Practice, Results, Rhythm Lab, References, Search, Sessions, Quiz and Notes search.</li>
+      <li><b>Apex</b>: the turn's state, its tools, the library context, what a sitting keeps, the setup panel, Gemini's retries and turns.</li>
+      <li><b>Pictures and the pen</b>: the figure viewer, the pen's layer, tool rail and sticky notes, Home's moving pictures, the pearl's card, the live Brain page, and the on-device self-test.</li>
+      <li><b>Search</b>: the index and its BM25 ranking, and the library's importer.</li>
+      <li><b>Readers</b>, begun: a question's recall and the Brain page's neurons in <code>ProgressStats</code>.</li>
+    </ul></div>
+    <div><h3 class="open">Remaining, in the map's order</h3><ul>
+      <li><b>In review</b>: the time an answer took joins <code>Calib</code> (<a href="https://github.com/drfahadkhan477-lab/drnerd/pull/580">#580</a>).</li>
+      <li><b>The last three leaves</b>, each with a pure suite.</li>
+      <li><b>The readers</b>: what is due, what a session holds, what Apex is told, the mock exam's lookups.</li>
+      <li><b>The 3D heart on demand</b>: <code>heart3d.js</code> still loads with the shell; the split build can fetch it when first drawn, as it already does Echo Studio and hosted Claude.</li>
+      <li><b>What every screen calls</b>: <code>render</code>, <code>toast</code>, <code>save</code>, <code>toTop</code>, <code>buildAI</code> and the theme and display settings, given a module before the screens that need them.</li>
+      <li><b>Three screens</b>: Study, Progress, then Home, the most entangled.</li>
+      <li><b>Last, the state</b>: <code>S</code>, its <code>save()</code> and <code>load()</code>, and <code>render()</code>, leaving the shell as markup, slots and a boot.</li>
+    </ul></div>
+  </div>
 </section>
 
 <section class="panel" aria-labelledby="owner-heading">
@@ -123,7 +154,7 @@ F6|done|Remove retired patch references|Recovered the rationale from the old bui
 F7|done|Separate session and question numbers|The quiz distinguishes position in the session from the bank item number.
 F8|partial|Shared Apex rate limiting|The optional D1 limiter shipped. Verify the production APEX_DB binding before expanding access.
 F9|done|Apex data-use decision|The owner accepted the documented Gemini arrangement and its licensing uncertainty. See the notes before changing provider data use.
-E1|partial|Extract application modules|Practice, Rhythm Lab, Echo, search ranking, Apex tools and context, Gemini turns, the figure viewer, the pen, the self-test and the page's text helpers have left the shell. Readers are joining ProgressStats and Calib. Next: load the 3D heart on demand, then the remaining screens.|#458 #510 #519 #525 #534 #535 #536 #543 #552 #559 #562 #574 #575 #576 #578 #580
+E1|partial|Extract application modules|Thirteen of sixteen screens draw from modules; Home, Study and Progress remain in the shell, with the readers, the functions every screen calls, and the state itself. The panel below lists what has moved and what is left.|#458 #510 #519 #525 #534 #535 #536 #543 #552 #559 #562 #574 #575 #576 #578 #580
 E2|done|Delegated actions and split CSP|Action delegation and split-build script policy shipped.
 E3|done|Simpler CI workflows|Workflow documentation and required check names were reconciled.|#436
 E4|done|Measure and control CI cost|Measured after the movement and leak-guard fixes, and closed. Targeted Home CI, rebalanced shards and suite reuse stay in force.|#503 #507 #508 #515 #526 #565
