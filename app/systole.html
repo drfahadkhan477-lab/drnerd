@@ -4639,23 +4639,8 @@ function offlineCapable(){
   return typeof window!=='undefined' && window.SPLIT_BUILD===true
       && typeof caches!=='undefined' && typeof IMGS!=='undefined';
 }
-/* Every distinct figure URL the bank references. IMGS is id → array of URLs in
-   the split build; a data: URI here would mean the single-file build, where
-   this whole feature is inapplicable, so those are filtered rather than
-   fetched. */
-function offlineFigures(){
-  const seen=Object.create(null), out=[];
-  try{
-    for(const id in IMGS){
-      const list=IMGS[id]; if(!list||!list.length) continue;
-      for(const u of list){
-        if(typeof u!=='string'||u.slice(0,5)==='data:'||seen[u]) continue;
-        seen[u]=1; out.push(u);
-      }
-    }
-  }catch(_){ }
-  return out;
-}
+/* Every distinct figure URL the bank references: src/app/stats.js. */
+function offlineFigures(){ return StatsScreen.figures(IMGS); }
 let offlineJob={have:0,total:0,bad:0,busy:false,stop:false,counted:false};
 /* A cached or fetched reply is a figure only when it is an image: a 200 sign-in page is not (src/core/accessgate.js). */
 function offlineIsImage(res){ return AccessGate.isImage(res); }
