@@ -180,7 +180,6 @@ function homeHtml(S, CHAPTERS, kit){
           <span class="hl-item"><b>${today.a}</b> today</span>`:''}
         </div>
         <div class="hero-rhythm-label" id="heroRhythmLabel">&nbsp;</div>
-        <button type="button" class="hero-study" data-action="${dueN?'startDue':'startPlan'}"${dueN?'':' data-plan="10"'}>${dueN?'Review due ('+dueN+')':'Continue studying'} ${icon('arrow-right','icon-sm')}</button>
       </div>
       <div class="hero-heart-plate" id="heroHeart" aria-hidden="true">
         <div class="h-beat">${HERO_IMG}</div>
@@ -201,15 +200,16 @@ function homeHtml(S, CHAPTERS, kit){
         <p class="hero-scan-credit" id="heroScanCredit" hidden></p>
       </div>
       <div class="hero-steampunk" id="heroSteampunk" hidden>
-        <div class="hero-steampunk-bar">
-          <a href="https://sketchfab.com/3d-models/steampunk-heart-ec87f12a8f2c49bf9b4f8586204e0ba1" target="_blank" rel="noopener noreferrer">Steampunk Heart by okotaru</a>
-          <button type="button" data-action="closeSteampunk">Anatomical heart</button>
-        </div>
         <div class="hero-steampunk-view"></div>
+        <div class="hero-steampunk-bar">
+          <button type="button" data-action="closeSteampunk" title="Switch to the anatomical heart"><span>Anatomical view</span></button>
+          <a href="https://sketchfab.com/3d-models/steampunk-heart-ec87f12a8f2c49bf9b4f8586204e0ba1" target="_blank" rel="noopener noreferrer"
+            title="Steampunk Heart by okotaru on Sketchfab" aria-label="Model credits and viewer on Sketchfab">${icon('info','icon-sm')}</a>
+        </div>
         <template id="steampunkModel">
           <iframe title="Steampunk Heart — okotaru"
-            src="https://sketchfab.com/models/ec87f12a8f2c49bf9b4f8586204e0ba1/embed?autostart=1"
-            loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" allow="autoplay; fullscreen" allowfullscreen></iframe>
+            src="https://sketchfab.com/models/ec87f12a8f2c49bf9b4f8586204e0ba1/embed?autostart=1&amp;ui_infos=0"
+            loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" allow="autoplay" allowfullscreen></iframe>
         </template>
       </div>
     </div>
@@ -247,8 +247,8 @@ function homeHtml(S, CHAPTERS, kit){
     ${hello&&!helloPaired?helloHtml(''):''}
     <nav class="home-doors" aria-label="More of Systole">
       ${masteryDoor()}
-      <button class="home-door home-door-labs" data-action="homeOpen" data-page="2"><span class="home-shortcut-icon">${icon('activity')}</span><b>Labs / Chapters</b></button>
-      <button type="button" class="home-door home-door-apex" data-action="openHomeApex" aria-label="Open the Apex tutor"><span class="home-shortcut-icon">${icon('message-circle')}</span><b>Apex</b></button>
+      <button class="home-door home-door-labs" data-action="homeOpen" data-page="2"><span class="home-shortcut-icon" aria-hidden="true">${icon('activity')}</span><b>Labs / Chapters</b></button>
+      <button type="button" class="home-door home-door-apex" data-action="openHomeApex" aria-label="Open the Apex tutor"><span class="home-shortcut-icon" aria-hidden="true">${icon('message-circle')}</span><b>Apex</b></button>
     </nav>
     </div></div></section>
     <section class="home-page home-brain" id="homePage1" role="region" aria-label="Brain"><div class="home-page-in"><button class="home-back" data-action="homeOpen" data-page="0">${icon('arrow-left','icon-sm')}<span>Home</span></button>${buildBrain(dueN,seenN,covered,masteryPct,today)}${buildProgress?`<section id="brainProgress" aria-label="Progress">${buildProgress()}</section>`:''}</div></section>

@@ -73,7 +73,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   const model = page.locator('#heroSteampunk iframe');
   ok('Steampunk is the visible default heart', await model.isVisible() &&
      (await model.getAttribute('src')).includes('ec87f12a8f2c49bf9b4f8586204e0ba1'));
-  await page.getByRole('button', { name: 'Anatomical heart' }).click();
+  await page.getByRole('button', { name: 'Anatomical view' }).click();
   await require('./_atlas-landing')(page,ok,settled);
   await still('after Home study actions');
 

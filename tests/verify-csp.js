@@ -110,7 +110,7 @@ head('the allowlist covers every host the shipped app can reach');
     const source = fs.readFileSync(file, 'utf8');
     if (relPath(file) !== 'src/app/home.js') return source;
     return source.replace(/(<template id="steampunkModel">\s*<iframe\b[^<>]*?\bsrc=")([^"]+)(")/g, (match, start, url, end) => {
-      if (url !== CSP.HEART_FRAME + '?autostart=1') return match;
+      if (url !== CSP.HEART_FRAME + '?autostart=1&amp;ui_infos=0') return match;
       viewers++;
       return start + '/checked-heart-frame' + end;
     });

@@ -1120,39 +1120,46 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 
 @keyframes studyToolPulse{0%,65%,100%{transform:scale(1)}25%{transform:scale(1.16)}}
 
-.hero-study{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:4px;padding:0 16px;
-  border:0;border-radius:14px;background:var(--teal-ink);color:var(--white);font:inherit;font-weight:700;cursor:pointer;pointer-events:auto}
 .hero-steampunk{position:absolute;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--border2)}
 #app[data-screen="home"] #homePage0 .hero-steampunk{z-index:3}
 .hero-steampunk[hidden]{display:none}
 #homePage0 .hero-live.has-steampunk .hero-heart-plate,
 #homePage0 .hero-live.has-steampunk .hero-heart-3d,
 #homePage0 .hero-live.has-steampunk .hero-heart-hit{visibility:hidden}
-.hero-steampunk-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 6px;flex:none;}
-.hero-steampunk-bar a{font-size:var(--t-tiny);color:var(--teal-ink)}
-.hero-steampunk-bar button{min-height:44px;padding:0 8px;font-size:var(--t-meta);color:var(--text);background:var(--card);border:none;cursor:pointer}
+.hero-steampunk-bar{display:flex;align-items:center;justify-content:space-between;flex:none;padding:0 3px}
+.hero-steampunk-bar button,.hero-steampunk-bar a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;
+  padding:0 4px;color:var(--text);background:transparent;border:0;font:inherit;font-size:var(--t-tiny)}
+.hero-steampunk-bar button{cursor:pointer}
+.hero-steampunk-bar a{color:var(--teal-ink)}
+.hero-steampunk-bar :focus-visible{outline:2px solid var(--teal);outline-offset:-2px;border-radius:8px}
 .hero-steampunk-view{flex:1;min-height:0}
 .hero-steampunk-view iframe{display:block;border:0;width:100%;height:100%}
 
 #app[data-screen="home"] #homePage0 .home-doors{margin-right:0;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
 #homePage0 .home-door-mastery{grid-column:1/-1}
 @media(min-width:700px){
-  #app[data-screen="home"] #homePage0 .home-doors{grid-template-columns:minmax(0,1fr) repeat(2,clamp(72px,12vw,104px))}
+  #app[data-screen="home"] #homePage0 .home-doors{grid-template-columns:minmax(0,1fr) repeat(2,clamp(88px,12vw,104px))}
   #homePage0 .home-door-mastery{grid-column:auto}
 }
-#homePage0 .home-door-labs,#homePage0 .home-door-apex{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;
-  justify-self:center;width:clamp(72px,12vw,104px);height:clamp(72px,12vw,104px);min-height:72px;padding:4px;border-radius:50%;text-align:center;
-  background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
-#homePage0 .home-door-labs b,#homePage0 .home-door-apex b{font-size:var(--t-tiny);line-height:1.15}
-.home-shortcut-icon .icon{width:28px;height:28px;color:var(--teal-ink)}
-#homePages[data-page="0"]:not(.atlas-paused) .home-shortcut-icon .icon,
-#homePages[data-page="0"]:not(.atlas-paused) .home-bullseye{animation:studyToolPulse 3.2s ease-in-out infinite}
-#homePage0 .home-door-apex .icon{animation-delay:.65s}
-body.on-home.home-dashboard-active #aiFab{display:none!important}
-@media(prefers-reduced-motion:reduce){
-  #homePages[data-page="0"]:not(.atlas-paused) .home-shortcut-icon .icon,
-  #homePages[data-page="0"]:not(.atlas-paused) .home-bullseye{animation:none}
+#app[data-screen="home"] #homePage0 .home-door{background:var(--card);border:1px solid var(--border2);
+  box-shadow:inset 0 1px 0 var(--gl-rim);-webkit-backdrop-filter:none;backdrop-filter:none}
+#app[data-screen="home"] #homePage0 .home-door-labs,#app[data-screen="home"] #homePage0 .home-door-apex{
+  --shortcut-size:clamp(88px,12vw,104px);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;
+  justify-self:center;width:var(--shortcut-size);height:var(--shortcut-size);min-height:0;padding:7px;border-radius:50%;text-align:center}
+#homePage0 .home-door-labs b,#homePage0 .home-door-apex b{max-width:68px;font-size:var(--t-tiny);line-height:1.2}
+#homePage0 .home-shortcut-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border:1px solid var(--border2);border-radius:50%;
+  background:var(--teal4);color:var(--teal-ink)}
+#homePage0 .home-door-apex .home-shortcut-icon{background:var(--card);color:var(--purple)}
+#homePage0 .home-shortcut-icon .icon{width:24px;height:24px}
+@keyframes homeBrainEnter{0%{transform:scale(.91)}60%{transform:scale(1.05)}100%{transform:none}}
+@keyframes homeLabsEnter{0%{transform:translateX(-3px)}50%{transform:translateX(3px)}100%{transform:none}}
+@keyframes homeApexEnter{0%{transform:translateY(3px)}55%{transform:translateY(-3px)}100%{transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  #homePages[data-page="0"]:not(.atlas-paused) .home-bullseye{animation:homeBrainEnter .65s ease-out}
+  #homePages[data-page="0"]:not(.atlas-paused) .home-door-labs .icon{animation:homeLabsEnter .6s ease-out}
+  #homePages[data-page="0"]:not(.atlas-paused) .home-door-apex .icon{animation:homeApexEnter .65s ease-out}
 }
+body.on-home.home-dashboard-active #aiFab{display:none!important}
 /* Without a pearl the question and the introduction share the reading column. */
 .home-without-pearl{grid-area:pearl;display:flex;flex-direction:column;gap:16px;min-width:0;min-height:0;overflow:auto}
 .home-without-pearl>.dq-card,.home-without-pearl>.atlas-intro{flex:none}
