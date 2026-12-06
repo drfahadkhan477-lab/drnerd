@@ -616,6 +616,9 @@ what the Progress screen says of its storage, `storageLine()`, is `StatsScreen.s
 siblings: `checkClaudeSession()` is `AccessGate.check(r, msg)` (held by `verify-accessgate-pure`), `validateKey()` is
 `OneShot.validateKey(env, key, model)`, handed `ONE_SHOT_ENV` (held by `verify-oneshot-pure`), and `paletteFor()` is
 `Rail.palette(tool, hl, ink)` (held by `verify-rail-pure`). Each old name is one line; the map's leaves are none.
+*Done (6 December 2026):* the mock exam's readers: `mockHas()`, `mockLookup()`, `mockSeen()`, `mockEnv()`, `mockAvail()`
+and `mockQ()` are `MockExam.has`, `lookup`, `seen`, `restoreEnv`, `avail` and `question` in `src/core/mockexam.js`,
+handed `QBYID`, `S`, `POOL` and the card's chapter (held by `verify-mock-pure`). Each old name is one line.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

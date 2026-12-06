@@ -3847,11 +3847,10 @@ function resetProgress(){ StatsScreen.reset(STATS_ENV); }
    progress: the block in progress (MOCK_KEY) and the block last handed in (MOCK_LAST_KEY), kept so its
    report can be opened again after a reload. What is kept of every finished block is in the blob (S.mocks). */
 const MOCK_KEY='accsap12.mock', MOCK_LAST_KEY='accsap12.mocklast';
-/* An id is a question only if QBYID owns it: a plain object also answers to "constructor" and "__proto__". */
-const mockHas=id=>Object.prototype.hasOwnProperty.call(QBYID,id);
-const mockLookup=id=>{ const q=mockHas(id)?QBYID[id]:null; return q?{ch:q.ch,ci:q.ci}:null; };
-/* Met before, by any route: a mock block takes questions never met first. */
-const mockSeen=id=>!!(S.practice[id]||S.srs[id]||S.missed.has(id));
+/* What a block reads of the bank and of progress is src/core/mockexam.js's, handed QBYID, S and POOL (roadmap E1). */
+const mockHas=id=>MockExam.has(QBYID,id);
+const mockLookup=id=>MockExam.lookup(QBYID,id);
+const mockSeen=id=>MockExam.seen(S,id);
 function mockRead(k){ try{ const t=localStorage.getItem(k); return t?JSON.parse(t):null; }catch(_){ return null; } }
 let _mockWarned=false;
 function mockWrite(k,v){
@@ -3861,10 +3860,7 @@ function mockWrite(k,v){
     return false;
   }
 }
-function mockEnv(last){
-  return {has:id=>mockHas(id)&&!QBYID[id].bad, nOpts:id=>mockHas(id)&&QBYID[id].o?QBYID[id].o.length:0,
-    lastStartedAt:last&&Number.isFinite(last.startedAt)?last.startedAt:null};
-}
+function mockEnv(last){ return MockExam.restoreEnv(QBYID,last); }
 function mockLoadLast(){ return MockExam.restoreDone(mockRead(MOCK_LAST_KEY),mockEnv(null)); }
 let _mockLost=false;            // a block was open when the page closed and could not be carried on: the Study card says so until another is started
 function mockLoad(){
@@ -3886,13 +3882,13 @@ S.mock=mockLoad(); S.mockLast=mockLoadLast(); S.mockView='q';
 
 /* What the Study card is set to start. Not saved: a block is chosen each time, from the last choice this visit. */
 let _mockCfg={n:40,sec:MockExam.DEFAULT_PACE,ch:''}, _mockArm=false;
-function mockAvail(){ return POOL.filter(q=>!_mockCfg.ch||q.ch===_mockCfg.ch).length; }
+function mockAvail(){ return MockExam.avail(POOL,_mockCfg.ch); }
 /* What a block of this card's choice would be, and says it will be: src/core/mockexam.js. */
 function mockSizes(){ return MockExam.sizes(mockAvail()); }
 function mockSize(){ return MockExam.size(mockAvail(),_mockCfg.n); }
 function mockStartText(){ return MockExam.startText(mockSize(),_mockCfg.sec); }
 
-function mockQ(){ const r=S.mock; return r?QBYID[r.ids[r.i]]||null:null; }
+function mockQ(){ return MockExam.question(S.mock,QBYID); }
 /* What the block's screen says of its clock, its pace and each cell of its grid: src/core/mockexam.js. */
 function mockClockText(r){ return MockExam.clockText(r); }
 function mockPaceText(r){ return MockExam.paceText(r); }
