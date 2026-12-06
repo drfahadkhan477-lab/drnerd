@@ -322,6 +322,7 @@ function isSvg(text) {
 /* Paths a person has decided are fine, with the reason. Nothing is here yet;
    when something is, it should say why on the same line. */
 const ALLOW = [
+  'assets/medical-heart/heart.glb', // Brian Trepanier, CC BY 4.0; attribution in assets/medical-heart/ATTRIBUTION.md
   // 'tests/fixtures/big-thing.json',   // synthetic, contains no licensed text
 ];
 

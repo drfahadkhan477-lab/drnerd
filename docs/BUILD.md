@@ -11,14 +11,25 @@ node scripts/verify.js --pwa                           # → 7282 + 155 checks
 Open `build/systole.html` in a browser. That single file is the whole app.
 
 
-For the private Pages build with the mechanical hero, supply the prepared GLB downloaded
-from the project's private R2 assets. Keep the Blender archive as the editable source.
-The original GLB can be simplified with glTF Transform while retaining its embedded texture.
+The split PWA includes the optimized mechanical hero from
+`assets/medical-heart/heart.glb`. A normal `npm run pwa` uses only local assets.
+For an anatomical-only split build, use `SYSTOLE_HERO_GLB= npm run pwa`.
+
+To regenerate the web model from the project's R2 original, keep the original
+GLB under `source/` and keep the Blender archive as the editable master.
 
 ```bash
-npx --yes @gltf-transform/cli@4.4.0 simplify medical-original.glb medical-web.glb --ratio 0.32 --error 0.001
-SYSTOLE_HERO_GLB=medical-web.glb npm run pwa
+SYSTOLE_HERO_GLB=source/medical-original.glb npm run pwa
 ```
+
+The packager measures the model before replacing `dist/`. For an override over
+3 MiB or 90,000 triangles, it runs glTF Transform CLI 4.4.0 through npm to
+simplify and join the geometry, quantize its vertices, and resize the original
+texture to at most 2048 pixels per side. The bundled viewer reads quantized
+vertices directly. The model retains the artist's credit and is packaged at
+`dist/content/medical-heart-*.glb`. To prepare an oversized source offline,
+set `SYSTOLE_GLTF_CLI` to an installed `@gltf-transform/cli/bin/cli.js`
+(version 4.4.0).
 
 The split build packages the model and viewer as same-origin assets and opens the
 anatomical heart when the model cannot load. The single-file build uses the built-in

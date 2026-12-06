@@ -107,6 +107,9 @@ async function heapAfterBoot(page, url) {
   onDeath(() => ({ section, checks: passed + failed, errors,
                    events: events.length ? events.join(', ') : 'none' }));
 
+  head('the live mechanical heart');
+  await require('./_medical-heart')(browser,target,ok);
+
   head('the shell no longer carries the content');
   {
     const shellHtml = await (await fetch(target)).text();
@@ -230,8 +233,18 @@ async function heapAfterBoot(page, url) {
   {
     const sw = await (await fetch(new URL('sw.js', target).href)).text();
     const files = ['heart-scan.json', 'heart-scan.bin', 'base.webp', 'normal.webp', 'mr.webp'];
-    ok('the service worker keeps the scan for offline use', files.every(f => sw.includes(`'heart-scan/${f}'`) || sw.includes(`"heart-scan/${f}"`)),
-       files.filter(f => !sw.includes(`heart-scan/${f}`)).join(', ') || 'all five');
+    const code = await (await fetch(new URL('app.js', target).href)).text();
+    const medical = code.match(/window\.HERO_MEDICAL_ASSET=(\{[^;]+\});/);
+    const cachedScan = files.filter(f => sw.includes(`heart-scan/${f}`));
+    if (medical) {
+      const paths = JSON.parse(medical[1]);
+      const viewer = await (await fetch(new URL(paths.viewer, target).href)).text();
+      const library = viewer.match(/from ['"]\.\/(three-gltf-[a-f0-9]+\.js)['"]/);
+      ok('the worker installs the mechanical model and its renderer and defers the anatomical scan',
+         !cachedScan.length && sw.includes(paths.model) && sw.includes(paths.viewer) && library && sw.includes(library[1]));
+    } else {
+      ok('the service worker keeps the anatomical scan for offline use', cachedScan.length === files.length);
+    }
     const man = await (await fetch(new URL('heart-scan/heart-scan.json', target).href)).json().catch(() => null);
     ok('its manifest is served and names a CC BY licence and an author',
        !!man && /CC-BY/i.test(man.credit && man.credit.license || '') && !!(man.credit && man.credit.author),
@@ -441,9 +454,10 @@ async function heapAfterBoot(page, url) {
     }
     /* Counting `if (keepable(...))` rather than every mention, because the
        function's own declaration matches the bare name too. */
-    const calls = (swSrc.match(/if \(keepable\(req, res\)\)/g) || []).length;
-    ok('both cache writes go through it, not through res.ok',
-       !/if \(res\.ok\) c\.put/.test(swSrc) && calls === 2, calls + ' call sites');
+    const fetchSrc = swSrc.slice(swSrc.indexOf("self.addEventListener('fetch'"));
+    const calls = (fetchSrc.match(/if \(keepable\(req, res\)\)/g) || []).length;
+    ok('fetch cache writes go through it, not through res.ok',
+       !/if \(res\.ok\) c\.put/.test(swSrc) && calls === 3, calls + ' call sites');
 
     /* THE WRITE MUST OUTLIVE respondWith's OWN PROMISE. Once the function
        handling a fetch event returns its response, that promise settles, and
@@ -455,9 +469,9 @@ async function heapAfterBoot(page, url) {
        persisted for offline use is a real, not theoretical, failure mode
        here. Both call sites — figures and the shell's background refresh —
        must wrap their cache write in e.waitUntil(), not call it bare. */
-    const waitUntilWrites = (swSrc.match(/e\.waitUntil\(c\.put\(req, res\.clone\(\)\)\)/g) || []).length;
-    ok('both cache writes are kept alive with e.waitUntil, not fired and forgotten',
-       waitUntilWrites === 2, waitUntilWrites + ' of 2 wrapped');
+    const waitUntilWrites = (fetchSrc.match(/e\.waitUntil\(c\.put\(req, res\.clone\(\)\)\)/g) || []).length;
+    ok('fetch cache writes are kept alive with e.waitUntil',
+       waitUntilWrites === 3, waitUntilWrites + ' of 3 wrapped');
 
     /* INSTALL IS THE PATH THAT MATTERED, and it was the one without the check.
        cache.addAll() stores whatever comes back, so a Cloudflare Access
