@@ -48,17 +48,36 @@
 (function (root) {
 'use strict';
 
-const DB = 'systole-bank', VERSION = 2;
+const DB = 'systole-bank', VERSION = 2, OPEN_TIMEOUT_MS = 4000;
 
-function open(idb) {
+function open(idb, openMs) {
   return new Promise((resolve, reject) => {
-    const r = (idb || root.indexedDB).open(DB, VERSION);
+    let r, settled = false;
+    const ms = openMs > 0 ? openMs : OPEN_TIMEOUT_MS;
+    const fail = err => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(err);
+    };
+    const timer = setTimeout(() => fail(new Error('opening the bank database timed out')), ms);
+    try { r = (idb || root.indexedDB).open(DB, VERSION); }
+    catch (e) { return fail(e || new Error('could not open the bank database')); }
     r.onupgradeneeded = () => {
       const d = r.result;
+      d.onversionchange = () => { try { d.close(); } catch (_) {} };
       for (const s of ['meta', 'bank', 'figs', 'probe']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s);
     };
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error || new Error('could not open the bank database'));
+    r.onsuccess = () => {
+      const d = r.result;
+      if (settled) { try { d.close(); } catch (_) {} return; }
+      settled = true;
+      clearTimeout(timer);
+      d.onversionchange = () => { try { d.close(); } catch (_) {} };
+      resolve(d);
+    };
+    r.onerror = () => fail(r.error || new Error('could not open the bank database'));
+    r.onblocked = () => fail(new Error('the bank database upgrade is blocked by another tab'));
   });
 }
 const req = r => new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
@@ -84,7 +103,7 @@ async function save(verdict, opts) {
 /* Does a Blob put commit here, within o.probeMs (default 4 s)? A failure, an
    abort or silence all answer no. */
 async function blobsCommit(o) {
-  const db = await open(o.idb);
+  const db = await open(o.idb, o.openMs);
   try {
     return await new Promise(resolve => {
       let t, timer;
@@ -105,7 +124,7 @@ const asStored = (bytes, type, buffers) => buffers
 const asBlob = v => (v && v.b !== undefined && !(v instanceof root.Blob)) ? new root.Blob([v.b], { type: v.t || '' }) : v;
 
 async function saveAs(verdict, o, buffers) {
-  const db = await open(o.idb);
+  const db = await open(o.idb, o.openMs);
   try {
     const t = db.transaction(['meta', 'bank', 'figs'], 'readwrite');
     const finished = done(t);
@@ -140,7 +159,7 @@ async function saveAs(verdict, o, buffers) {
 /* → null when nothing is imported; else { questions, imgs, figures }. */
 async function load(opts) {
   const o = opts || {};
-  const db = await open(o.idb);
+  const db = await open(o.idb, o.openMs);
   try {
     const t = db.transaction(['meta', 'bank', 'figs'], 'readonly');
     const active = await req(t.objectStore('meta').get('active'));
@@ -165,7 +184,8 @@ async function load(opts) {
 }
 
 async function clear(opts) {
-  const db = await open((opts || {}).idb);
+  const o = opts || {};
+  const db = await open(o.idb, o.openMs);
   try {
     const t = db.transaction(['meta', 'bank', 'figs'], 'readwrite');
     const finished = done(t);
@@ -174,6 +194,6 @@ async function clear(opts) {
   } finally { db.close(); }
 }
 
-root.BankStore = { save, load, clear, DB };
+root.BankStore = { save, load, clear, DB, OPEN_TIMEOUT_MS };
 
 })(typeof window !== 'undefined' ? window : this);

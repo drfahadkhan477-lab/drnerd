@@ -119,6 +119,70 @@ const MIRRORED = ['accsap12.v2'];
    name space for both would let a key added to both lists overwrite itself. */
 const MIRROR_PREFIX = 'mirror:';
 
+const KEYED_MAPS = ['accsap12.ink', 'accsap12.notes', 'accsap12.chat'];
+
+function isPlainObj(v) {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function dedupArray(a, b, byId) {
+  const keyOf = x => {
+    if (byId && x && typeof x === 'object' && (typeof x.id === 'string' || typeof x.id === 'number')) {
+      return 'id:' + x.id;
+    }
+    try { return 'v:' + JSON.stringify(x); } catch (_) { return x; }
+  };
+  const seen = new Set(b.map(keyOf));
+  const extras = a.filter(x => !seen.has(keyOf(x)));
+  return extras.concat(b);
+}
+
+function mergeChatArray(a, b) {
+  const str = x => { try { return JSON.stringify(x); } catch (_) { return String(x); } };
+  const singleSeen = new Set(b.map(str));
+  const pairSeen = new Set();
+  for (let i = 0; i + 1 < b.length; i++) {
+    if (b[i] && b[i].role === 'user' && b[i + 1] && b[i + 1].role === 'assistant') {
+      pairSeen.add(str(b[i]) + '\n' + str(b[i + 1]));
+    }
+  }
+  const extras = [];
+  for (let i = 0; i < a.length; i++) {
+    if (i + 1 < a.length && a[i] && a[i].role === 'user' && a[i + 1] && a[i + 1].role === 'assistant') {
+      if (!pairSeen.has(str(a[i]) + '\n' + str(a[i + 1]))) {
+        extras.push(a[i], a[i + 1]);
+      }
+      i++;
+      continue;
+    }
+    if (!singleSeen.has(str(a[i]))) extras.push(a[i]);
+  }
+  return extras.concat(b);
+}
+
+function mergeEntry(key, sVal, wVal) {
+  if (wVal === undefined) return sVal;
+  if (sVal === undefined) return wVal;
+  if (Array.isArray(sVal) && Array.isArray(wVal)) {
+    if (key === 'accsap12.chat') return mergeChatArray(sVal, wVal);
+    return dedupArray(sVal, wVal, key === 'accsap12.notes');
+  }
+  if (isPlainObj(sVal) && isPlainObj(wVal)) {
+    return mergeKeyedMap(key, sVal, wVal);
+  }
+  return wVal;
+}
+
+function mergeKeyedMap(key, stored, written) {
+  const out = Object.assign({}, stored);
+  for (const k of Object.keys(written)) {
+    out[k] = Object.prototype.hasOwnProperty.call(stored, k)
+      ? mergeEntry(key, stored[k], written[k])
+      : written[k];
+  }
+  return out;
+}
+
 /* How to fold an early write into the value that was already stored. The two
    shapes this app uses are a map keyed by question and an append-only array. */
 function merge(key, stored, written) {
@@ -133,14 +197,10 @@ function merge(key, stored, written) {
        Keep only the rows of `stored` that `written` has not already got, and
        keep `written` whole: genuinely repeated rows inside `written` survive,
        because it is never the side that gets filtered. */
-    const seen = new Set(b.map(x => { try { return JSON.stringify(x); } catch (_) { return x; } }));
-    const extras = a.filter(x => {
-      let k; try { k = JSON.stringify(x); } catch (_) { k = x; }
-      return !seen.has(k);
-    });
-    return extras.concat(b);
+    return dedupArray(a, b, false);
   }
-  if (stored && written && typeof stored === 'object' && typeof written === 'object') {
+  if (isPlainObj(stored) && isPlainObj(written)) {
+    if (KEYED_MAPS.indexOf(key) > -1) return mergeKeyedMap(key, stored, written);
     return Object.assign({}, stored, written);      // what was just made wins
   }
   return written === undefined ? stored : written;
@@ -206,16 +266,32 @@ function writeList(name, a) {
   try {
     if (a.length) localStorage.setItem(name, JSON.stringify(a));
     else localStorage.removeItem(name);
-  } catch (_) {}
+    return true;
+  } catch (_) { return false; }
 }
 /* Called on every fallback write, which with no database is every write, so
    each list is written only when this key's entry in it changes. */
 function markFellBack(key, whole) {
-  const a = fellBack();
-  if (a.indexOf(key) < 0) { a.push(key); writeList(FALLBACK_KEY, a); }
+  const a = fellBack(), added = a.indexOf(key) < 0;
+  if (added) {
+    a.push(key);
+    if (!writeList(FALLBACK_KEY, a)) return false;
+  }
   const w = wholeCopies(), at = w.indexOf(key);
-  if (whole && at < 0) { w.push(key); writeList(WHOLE_KEY, w); }
-  else if (!whole && at > -1) { w.splice(at, 1); writeList(WHOLE_KEY, w); }
+  if (whole && at < 0) {
+    w.push(key);
+    if (!writeList(WHOLE_KEY, w)) {
+      if (added) writeList(FALLBACK_KEY, a.filter(k => k !== key));
+      return false;
+    }
+  } else if (!whole && at > -1) {
+    w.splice(at, 1);
+    if (!writeList(WHOLE_KEY, w)) {
+      if (added) writeList(FALLBACK_KEY, a.filter(k => k !== key));
+      return false;
+    }
+  }
+  return true;
 }
 function clearFellBack(key) {
   writeList(FALLBACK_KEY, fellBack().filter(k => k !== key));
@@ -260,10 +336,13 @@ function open() {
     setTimeout(() => settle(null), OPEN_TIMEOUT_MS);
     req.onupgradeneeded = () => {
       const d = req.result;
+      d.onversionchange = () => { try { d.close(); } catch (_) {} if (db === d) { db = null; opened = null; } };
       if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE);
     };
     req.onsuccess = () => {
-      if (!settle(req.result)) { try { req.result.close(); } catch (_) {} }
+      const d = req.result;
+      if (!settle(d)) { try { d.close(); } catch (_) {} return; }
+      d.onversionchange = () => { try { d.close(); } catch (_) {} if (db === d) { db = null; opened = null; } };
     };
     req.onerror = () => settle(null);
     req.onblocked = () => settle(null);
@@ -333,6 +412,7 @@ for (const key of MIRRORED) atLoad[key] = lsGet(key);
    long before ready() resolves, and an unarmed mirror is what stops that save
    from overwriting the copy it is about to be rescued by. */
 let mirrorArmed = false;
+let restoring = false;
 let mirrorBusy = Object.create(null);
 let mirrorAgain = Object.create(null);
 /* The exact text last copied, so an unchanged blob costs nothing. Cleared on a
@@ -349,7 +429,7 @@ let mirrorLast = Object.create(null);
    flight sets a flag instead, and exactly one more follows it with whatever
    localStorage holds by then. */
 function mirror(key) {
-  if (!mirrorArmed || MIRRORED.indexOf(key) < 0) return false;
+  if (restoring || !mirrorArmed || MIRRORED.indexOf(key) < 0) return false;
   if (mirrorBusy[key]) { mirrorAgain[key] = 1; return true; }
   const raw = lsRaw(key);
   if (raw == null) return false;                    // nothing to copy
@@ -400,9 +480,11 @@ async function remirror(d) {
     }
     const kept = await idbGet(d, MIRROR_PREFIX + key);
     if (kept === undefined) continue;
-    if (!lsSet(key, kept)) continue;                // quota: leave the copy be
+    restoring = true;
+    if (!lsSet(key, kept)) { restoring = restored.length > 0; continue; } // quota: leave the copy be
     restored.push(key);
   }
+  restoring = restored.length > 0;
   return restored;
 }
 
@@ -486,12 +568,15 @@ function ready() {
     dirty = Object.create(null);
     /* A refused flush falls back like any refused write: these are the
        writes made before hydration, and they were the ones lost silently. */
-    for (const key of pending) await landed(d, key);
-    /* LAST, and only then armed. Everything above is about the four keys the
-       database owns; this is about the one it only keeps a copy of, and the
-       copy must not be writable until it has been read. */
+    for (const key of pending) {
+      if (!(await landed(d, key)) && onFail) { try { onFail(key); } catch (_) {} }
+    }
+    /* LAST, and only armed when nothing is waiting on a reload into restored
+       progress. Everything above is about the four keys the database owns;
+       this is about the one it only keeps a copy of, and the copy must not be
+       writable until a boot on the restored state has read it. */
     const restored = await remirror(d);
-    mirrorArmed = true;
+    if (!restored.length) mirrorArmed = true;
     return { available: true, migrated, restored };
   }).catch(() => {
     hydrated = true; usable = false;
@@ -535,6 +620,8 @@ function get(key, fallback) {
    So a failed write now falls back to localStorage and stamps the key, which
    both keeps the data and tells the next migrate() which copy is newer. */
 const pendingWrites = new Set();
+let onFail = null;
+function onFailure(fn) { onFail = typeof fn === 'function' ? fn : null; }
 
 function set(key, value) {
   if (MANAGED.indexOf(key) < 0) return lsSet(key, value);
@@ -545,7 +632,10 @@ function set(key, value) {
     if (!d) return lsFallback(key, value);
     if (!hydrated) return true;          // ready() will flush it against the merge
     return landed(d, key);
-  }).catch(() => lsFallback(key, mem[key]));
+  }).catch(() => lsFallback(key, mem[key])).then(ok => {
+    if (!ok && onFail) { try { onFail(key); } catch (_) {} }
+    return ok;
+  });
   pendingWrites.add(write);
   write.then(() => pendingWrites.delete(write));
   return true;
@@ -582,13 +672,29 @@ function landed(d, key) {
    it. Unstamped on success is not an option — an unstamped local copy is
    exactly what migrate() is entitled to delete. */
 function lsFallback(key, value) {
-  const wrote = lsSet(key, value);
-  if (wrote) { markFellBack(key, usable === true ? hydrated : wholeAtLoad[key]); fellThisSession[key] = 1; }
-  return wrote;
+  const prevRaw = lsRaw(key);
+  const prevFell = fellBack(), prevWhole = wholeCopies();
+  const whole = usable === true ? hydrated : wholeAtLoad[key];
+  if (!markFellBack(key, whole)) return false;
+  if (!lsSet(key, value)) {
+    writeList(FALLBACK_KEY, prevFell);
+    writeList(WHOLE_KEY, prevWhole);
+    return false;
+  }
+  if (fellBack().indexOf(key) < 0) {
+    try {
+      if (prevRaw === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, prevRaw);
+    } catch (_) {}
+    return false;
+  }
+  fellThisSession[key] = 1;
+  return true;
 }
 
 function available() { return usable === true; }
 function isHydrated() { return hydrated; }
+function isRestoring() { return restoring; }
 
 /* Diagnostics, for the storage card and for tests. */
 function bytes() {
@@ -605,7 +711,7 @@ function health() {
   return { usable: usable === true, hydrated, fellBack: fellBack(), mirroring: mirrorArmed };
 }
 
-root.Store = { ready, get, set, flush, available, isHydrated, bytes, merge, health, mirror,
+root.Store = { ready, get, set, flush, available, isHydrated, isRestoring, onFailure, bytes, merge, health, mirror,
                MANAGED, MIRRORED, MIRROR_PREFIX, DB_NAME, STORE, FALLBACK_KEY };
 
 })(typeof window !== 'undefined' ? window : this);
