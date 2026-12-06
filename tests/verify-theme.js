@@ -244,46 +244,47 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   ok('and Settings marks that kept theme as the one chosen', legacy.marked === 'midnight', String(legacy.marked));
 
   head('the pre-paint boot script applies the theme on a cold load');
-  /* Save a theme, then RELOAD this same context (a fresh page on a file:// URL
-     does not inherit another page's localStorage, so reload is the honest test
-     of persistence). The inline boot script near the top of <body> runs long
-     before the app defines S, and must stamp the attributes off localStorage so
-     the very first paint is already the saved palette — no flash of the wrong
-     one. If it applied them correctly on this cold load, it applies them on
-     every cold launch. */
+  /* Each cold page starts with the saved preference in its real localStorage.
+     The earlier persistence check covers the app's write. These pages measure
+     the separate read before startup, without reloading the active UI page. */
   const coldLoad = async saved => {
-    await page.evaluate(t => { const s = JSON.parse(localStorage.getItem('accsap12.v2') || '{}'); s.theme = t; localStorage.setItem('accsap12.v2', JSON.stringify(s)); }, saved);
-    await page.reload({ waitUntil: 'domcontentloaded', timeout: 250000 });
-    return page.evaluate(() => ({
-      theme: document.documentElement.getAttribute('data-theme'),
-      palette: document.documentElement.getAttribute('data-palette'),
-      savedFromStorage: (JSON.parse(localStorage.getItem('accsap12.v2') || '{}')).theme,
-    }));
+    const cold = await browser.newPage();
+    try {
+      await cold.addInitScript(theme => {
+        localStorage.setItem('accsap12.v2', JSON.stringify({ theme }));
+        // The palette script precedes the splash in the document. Capture the
+        // attributes there before app startup can write them again.
+        const observer = new MutationObserver(() => {
+          if (!document.getElementById('splash')) return;
+          observer.disconnect();
+          const root = document.documentElement;
+          window.__themeAtSplash = {
+            beforeApp: typeof S === 'undefined',
+            theme: root.getAttribute('data-theme'),
+            palette: root.getAttribute('data-palette'),
+            savedFromStorage: JSON.parse(localStorage.getItem('accsap12.v2') || '{}').theme,
+          };
+        });
+        observer.observe(document, { childList: true, subtree: true });
+      }, saved);
+      await cold.goto(URL, { waitUntil: 'load', timeout: 250000 });
+      await settled(cold, () => !!window.__themeAtSplash, { label: 'the cold document to reach its splash' });
+      return await cold.evaluate(() => window.__themeAtSplash);
+    } finally {
+      await cold.close();
+    }
   };
   /* A retired theme, saved before D6: the script before paint draws its successor, so the first paint is not a palette
      the stylesheet no longer has (a dark page with no palette, which is Midnight). */
   const retired = await coldLoad('cathlab');
   ok('a cold load of a theme retired with D6 paints the kept theme of its lightness, before the app is there',
-     retired.theme === 'dark' && retired.palette === null && retired.savedFromStorage === 'cathlab', JSON.stringify(retired));
-  await booted(page);
+     retired.beforeApp && retired.theme === 'dark' && retired.palette === null && retired.savedFromStorage === 'cathlab', JSON.stringify(retired));
   const early = await coldLoad('contrast');
   ok('a cold load restores the saved palette from localStorage, attributes and all',
-     early.theme === 'dark' && early.palette === 'contrast' && early.savedFromStorage === 'contrast', JSON.stringify(early));
+     early.beforeApp && early.theme === 'dark' && early.palette === 'contrast' && early.savedFromStorage === 'contrast', JSON.stringify(early));
 
-  /* AND NOW LET THE APP COME BACK, which this did not do. The read above is
-     deliberately early — the whole point is the pre-paint script, before the
-     app exists — but everything after this section needs the app, and
-     `domcontentloaded` does not mean the app is there.
-
-     In the single file it nearly does: every line is inline and has run by
-     then. In the split build index.html fetches content/questions.json and
-     only THEN injects app.js, so the event fires long before a single
-     application symbol exists. The next section's first evaluate died with
-     "ReferenceError: Can't find variable: setTheme" — which reads like a
-     missing function and was a missing wait. verify-engine.js now refuses any
-     reload that waits for nothing. */
+  await page.goto(URL, { waitUntil: 'load', timeout: 250000 });
   await booted(page);
-
   head('no painted surface is blind to the palette');
   /* The theme checks above assert that the surfaces we tokenised read their
      tokens. They cannot catch a surface nobody thought to tokenise, and three
