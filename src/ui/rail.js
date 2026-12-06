@@ -1,7 +1,7 @@
 /* ═════════════════════════════════════════════
    rail.js — the pen's tool rail and the sticky notes on a question (docs/ROADMAP.md, E1).
 
-   These were app/systole.html's buildRail(), railAction(), selectTool(), buildSticky() and addSticky(); the page keeps
+   These were app/systole.html's buildRail(), railAction(), selectTool(), buildSticky(), addSticky() and paletteFor(); the page keeps
    each name as one line, handing in RAIL_ENV, so no caller, handler or suite changed (verify-readsize redraws the rail
    through the page's buildRail):
 
@@ -18,6 +18,9 @@
                                   one note: its text kept as it is typed and the box grown to it, deleted with its x,
                                   dragged by its head within the host and kept where it is dropped.
      addSticky(env)               a new note on the current question's card, in the next colour, and focused.
+     palette(tool, hl, ink)       the colours a tool offers: the highlighter's (hl) for 'hl', the pen's (ink) for any
+                                  other tool. It was the page's paletteFor(), which keeps its name and hands in
+                                  HL_COLORS and INK_COLORS; the rail asks for it through env.paletteFor.
 
    icon is taken from env as a local, so the buttons' markup reads as the page's did and verify-ui-pure's scan of
    icon-only buttons still sees every one of them.
@@ -174,6 +177,8 @@ function railAction(a,env){
   buildRail(env); env.syncInkMode(); env.armAutoMinimize();
 }
 
-root.Rail = { buildRail, railAction, selectTool, buildSticky, addSticky };
+function palette(tool,hl,ink){ return tool==='hl'?hl:ink; }
+
+root.Rail = { buildRail, railAction, selectTool, buildSticky, addSticky, palette };
 
 })(typeof window !== 'undefined' ? window : this);

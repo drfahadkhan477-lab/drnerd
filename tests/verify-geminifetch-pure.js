@@ -99,15 +99,16 @@ head('the page\'s geminiFetch() is the call into this');
   ok('the page keeps no second copy: no geminiPause(), no retry statuses, no RetryInfo reading',
      n('function geminiPause(') === 0 && n('geminiPause(') === 0 && n('[429,500,502,503,504]') === 0 && n('RetryInfo') === 0,
      `${n('geminiPause(')} geminiPause, ${n('[429,500,502,503,504]')} status lists, ${n('RetryInfo')} RetryInfo`);
-  /* Two callers are the page's; the third is a Gemini turn, which left for src/core/geminiturn.js and is
-     handed the page's geminiFetch by name. */
+  /* None is the page's own now: a Gemini turn left for src/core/geminiturn.js and is handed the page's
+     geminiFetch by name. */
   const turn = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'geminiturn.js'), 'utf8'));
   const inTurn = turn.split('geminiFetch(gemUrl(').length - 1;
-  /* The one-shot request left the page for src/core/oneshot.js, which is handed the page's geminiFetch as env.fetch. */
+  /* The one-shot request and the key's validation left the page for src/core/oneshot.js, which is handed the page's
+     geminiFetch as env.fetch. */
   const shot = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'oneshot.js'), 'utf8'));
   const inShot = shot.split('env.fetch(env.url(').length - 1;
-  ok('its three callers still call it by name: one in the page, one in the Gemini turn and one in the one-shot request, each handed the page\'s',
-     n('geminiFetch(gemUrl(') === 1 && inTurn === 1 && inShot === 1 && page.includes('get geminiFetch(){ return geminiFetch; }') && page.includes('fetch:(u,i)=>geminiFetch(u,i)'),
+  ok('its three callers still call it by name: one in the Gemini turn and two in src/core/oneshot.js (the one-shot request and the key\'s validation), each handed the page\'s, and none left in the page',
+     n('geminiFetch(gemUrl(') === 0 && inTurn === 1 && inShot === 2 && page.includes('get geminiFetch(){ return geminiFetch; }') && page.includes('fetch:(u,i)=>geminiFetch(u,i)'),
      `${n('geminiFetch(gemUrl(')} in the page, ${inTurn} in the turn, ${inShot} in the one-shot`);
   /* Each key the module reads from env is a key the page hands it. */
   const mod = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'geminifetch.js'), 'utf8'));

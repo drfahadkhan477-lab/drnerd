@@ -17,8 +17,11 @@
  *   - a reply that is not ok, or is the sign-in page, is '' and is not told as the relay's; one that is ok is told, and
  *     read by ApexWire;
  *   - nothing throws: a failed fetch, a failed adapter and a reply that is not JSON are each '';
- *   - the page's oneShot() is one line, ONE_SHOT_ENV hands over each name this reads, and the module is written into the
- *     page once, above it.
+ *   - validating a Gemini key asks once, through the page's fetch: POST to the generate address of the model with the key,
+ *     the key's posting headers, and ApexWire's one-message body for 'hi' at 16 tokens; the reply comes back as it is,
+ *     unread even when it is a refusal, and a failure is thrown on rather than swallowed;
+ *   - the page's oneShot() and validateKey() are one line each, ONE_SHOT_ENV hands over each name this reads, and the
+ *     module is written into the page once, above the env.
  */
 'use strict';
 const fs = require('fs');
@@ -109,6 +112,21 @@ head('Gemini');
   ok('a reply that is not JSON is nothing, not an error', notJson === '', String(notJson));
 }
 
+head('validating a Gemini key');
+{
+  const refusal = { ok: false, status: 400, json: () => { throw new Error('read'); } };
+  const v = page({ reply: refusal });
+  const got = await settled(() => O.validateKey(v.env, 'k-typed', 'gemini-pick'));
+  ok('asked once, through the page\'s fetch: POST to the model\'s generate address with the key',
+     v.fetched.length === 1 && v.fetched[0].u === 'URL:generate:gemini-pick:k-typed' && v.fetched[0].i.method === 'POST', J(v.fetched.map(f => [f.u, f.i.method])));
+  ok('with the key\'s posting headers and ApexWire\'s one-message body for \'hi\' at 16 tokens',
+     v.fetched.length === 1 && J(v.fetched[0].i.headers) === J({ K: 'k-typed', json: true }) && v.fetched[0].i.body === W.gemini.plain('hi', 16),
+     v.fetched.length ? `${J(v.fetched[0].i.headers)} ${v.fetched[0].i.body}` : 'nothing asked');
+  ok('the reply comes back as it is, unread and not told as the relay\'s, even a refusal', got === refusal && v.relayed.length === 0, got === refusal ? 'the reply itself' : typeof got === 'string' ? got : 'another object');
+  const down = await settled(() => O.validateKey(page({ fetchFails: true }).env, 'k', 'm'));
+  ok('a failure is thrown on, for the setup panel to say, not swallowed', down === 'THREW offline', String(down));
+}
+
 head('the page hands its names to this');
 {
   const pg = blankComments(read('app/systole.html'));
@@ -122,6 +140,10 @@ head('the page hands its names to this');
   const slot = pg.indexOf('@@SLOT[src:src/core/oneshot.js]@@');
   ok('the module is written into the page once, above the env and the line', slot >= 0 && pg.indexOf('@@SLOT[src:src/core/oneshot.js]@@', slot + 1) < 0 && slot < eAt && eAt < pg.indexOf(LINE),
      slot < 0 ? 'no slot' : `slot ${slot}, env ${eAt}`);
+  const VK = 'function validateKey(p,k,model){ return OneShot.validateKey(ONE_SHOT_ENV,k,model); }';
+  ok('validateKey() is one line handing over ONE_SHOT_ENV, defined once, and the page keeps no copy of the request',
+     pg.split(VK).length === 2 && pg.split('function validateKey(').length === 2 && pg.split("plain('hi',16)").length === 1,
+     `${pg.split(VK).length - 1} of that line, ${pg.split('function validateKey(').length - 1} in all, ${pg.split("plain('hi',16)").length - 1} copies of the body`);
 }
 
 summarised = true;
