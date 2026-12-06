@@ -25,7 +25,7 @@
 'use strict';
 const path = require('path');
 const { launch, isEngineNoise } = require('./_engine');
-const { booted, settled, onScreen } = require('./_render.js');
+const { booted, settled, onScreen, atRest } = require('./_render.js');
 const { onDeath } = require('./_deathnote.js');
 
 const target = process.argv[2];
@@ -262,6 +262,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
             beforeApp: typeof S === 'undefined',
             theme: root.getAttribute('data-theme'),
             palette: root.getAttribute('data-palette'),
+            metaTheme: (document.querySelector('meta[name="theme-color"]') || {}).content || '',
             savedFromStorage: JSON.parse(localStorage.getItem('accsap12.v2') || '{}').theme,
           };
         });
@@ -282,6 +283,13 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   const early = await coldLoad('contrast');
   ok('a cold load restores the saved palette from localStorage, attributes and all',
      early.beforeApp && early.theme === 'dark' && early.palette === 'contrast' && early.savedFromStorage === 'contrast', JSON.stringify(early));
+  const daylightCold = await coldLoad('daylight');
+  const paperCold = await coldLoad('paper');
+  ok('a cold load sets meta[name="theme-color"] before paint so light themes never flash dark chrome',
+     daylightCold.beforeApp && daylightCold.metaTheme.toUpperCase() === '#EFF3F8' &&
+     paperCold.beforeApp && paperCold.metaTheme.toUpperCase() === '#EFF3F8' &&
+     retired.metaTheme.toUpperCase() === '#0A1628' && early.metaTheme.toUpperCase() === '#060606',
+     JSON.stringify({ daylight: daylightCold.metaTheme, paper: paperCold.metaTheme, retired: retired.metaTheme, contrast: early.metaTheme }));
 
   await page.goto(URL, { waitUntil: 'load', timeout: 250000 });
   await booted(page);
@@ -563,6 +571,55 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     ok('Midnight and Contrast declare a dark scheme, and so does Auto on a dark device',
        ['midnight', 'contrast', 'autoDark'].every(k => /\bdark\b/.test(seen[k])), JSON.stringify(seen));
     ok('and Daylight, and Auto on a light device, do not', !/\bdark\b/.test(seen.daylight) && !/\bdark\b/.test(seen.autoLight), JSON.stringify(seen));
+  }
+
+  head('installed standalone status-bar legibility in light mode');
+  {
+    /* Installed iPadOS standalone status bar under black-translucent: iPadOS draws white (#FFFFFF) clock and battery
+       glyphs across the top 24px (--sat). Measure actual rendered pixels on Home in every light-group theme the page
+       offers (Auto, Daylight, Paper), and on Quiz in Daylight. */
+    const blank = await browser.newPage();
+    try {
+      await page.setViewportSize({ width: 1194, height: 834 });
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.evaluate(() => document.documentElement.classList.add('installed'));
+      const lightIds = await page.evaluate(() => THEMES.filter(t => t.group === 'light').map(t => t.id));
+      const home = () => { goHome(); homeGo(0, false); };
+      const statusBar = [];
+      for (const [themeId, screenName, go] of [
+        ...lightIds.map(id => [id, 'Home', home]),
+        ['daylight', 'Quiz', () => { const q = POOL.find(x => !x.bad); startAdhocQuiz([q], q.ch); }],
+      ]) {
+        await page.evaluate(id => setTheme(id), themeId);
+        await page.evaluate(`(${go})()`);
+        await settled(page, () => !window.__vtLive, { timeout: 15000, label: 'status-bar screen change' });
+        await atRest(page, { timeout: 15000 });
+        const stripPng = (await page.screenshot({ clip: { x: 0, y: 0, width: 1194, height: 24 } })).toString('base64');
+        const ratio = await blank.evaluate(async png => {
+          const img = new Image(); img.src = 'data:image/png;base64,' + png; await img.decode();
+          const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+          const g = cv.getContext('2d'); g.drawImage(img, 0, 0);
+          const d = g.getImageData(0, 0, cv.width, cv.height).data;
+          const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const rs = [];
+          for (let i = 0; i < cv.width * cv.height; i += 16) {
+            const lum = 0.2126 * lin(d[i * 4]) + 0.7152 * lin(d[i * 4 + 1]) + 0.0722 * lin(d[i * 4 + 2]);
+            rs.push(1.05 / (lum + 0.05));
+          }
+          rs.sort((a, b) => a - b);
+          return +rs[Math.floor(rs.length / 2)].toFixed(2);
+        }, stripPng);
+        statusBar.push({ where: `${themeId}/${screenName}`, ratio });
+      }
+      await page.evaluate(() => document.documentElement.classList.remove('installed'));
+      await page.emulateMedia({ colorScheme: null });
+      ok('installed standalone status-bar strip clears 4.5:1 under white iPadOS clock/battery glyphs in every light theme',
+         lightIds.includes('auto') && lightIds.includes('daylight') && lightIds.includes('paper') &&
+         statusBar.length === lightIds.length + 1 && statusBar.every(s => s.ratio >= 4.5),
+         statusBar.map(s => `${s.where} ${s.ratio}:1`).join(', '));
+    } finally {
+      await blank.close();
+    }
   }
 
   ok('no console or page errors across the run', errors.length === 0, errors.slice(0, 3).join(' | '));

@@ -33,7 +33,7 @@
 'use strict';
 const path = require('path');
 const { launch, isEngineNoise, routablePage } = require('./_engine');
-const { booted, watchTransitions, resized } = require('./_render.js');
+const { booted, settled, watchTransitions, resized } = require('./_render.js');
 const { onDeath } = require('./_deathnote.js');
 
 const target = process.argv[2];
@@ -460,6 +460,182 @@ const sse = text => [
     const hidden = rows.filter(([, r]) => !r || !r.inputVisible).map(([n]) => n);
     ok('and the question box is never pushed off the bottom', hidden.length === 0,
        hidden.join('; ') || 'visible at every frame');
+  }
+
+  head('11-inch iPad Pro standalone safe areas, Slide Over, Stage Manager, and pre-15.5 inert fallback');
+  {
+    /* Settings dialog safe-area clearance: 11-inch iPad Pro landscape (1194x834) and Slide Over (<600px width, 375x834). */
+    await resized(page, 1194, 834);
+    const settingsWide = await page.evaluate(() => {
+      const h = document.documentElement;
+      h.style.setProperty('--sat', '28px'); h.style.setProperty('--sab', '20px');
+      h.style.setProperty('--sal', '16px'); h.style.setProperty('--sar', '44px');
+      openSettings();
+      const box = document.getElementById('generalSettings');
+      const r = box.getBoundingClientRect();
+      closeSettings();
+      ['--sat', '--sab', '--sal', '--sar'].forEach(p => h.style.removeProperty(p));
+      return { top: Math.round(r.top), rightGap: Math.round(innerWidth - r.right), bottomGap: Math.round(innerHeight - r.bottom) };
+    });
+    await resized(page, 375, 834);
+    const settingsSlideOver = await page.evaluate(() => {
+      const h = document.documentElement;
+      h.style.setProperty('--sat', '28px'); h.style.setProperty('--sab', '20px');
+      h.style.setProperty('--sal', '12px'); h.style.setProperty('--sar', '12px');
+      openSettings();
+      const box = document.getElementById('generalSettings');
+      box.scrollTop = 260;
+      const title = document.getElementById('settingsTitle').getBoundingClientRect();
+      const close = box.querySelector('[aria-label="Close settings"]').getBoundingClientRect();
+      closeSettings();
+      ['--sat', '--sab', '--sal', '--sar'].forEach(p => h.style.removeProperty(p));
+      return { titleTop: Math.round(title.top), closeTop: Math.round(close.top) };
+    });
+    ok('#generalSettings clears safe-area insets on 11" iPad Pro and keeps its sticky header below --sat in Slide Over (<600px)',
+       settingsWide.top >= 39 && settingsWide.rightGap >= 55 && settingsWide.bottomGap >= 31 &&
+       settingsSlideOver.titleTop >= 28 && settingsSlideOver.closeTop >= 28,
+       JSON.stringify({ settingsWide, settingsSlideOver }));
+
+    /* .tool-rail, reading column, and .nav asymmetric safe-area clearance on 11-inch iPad Pro landscape & portrait split. */
+    await resized(page, 1194, 834);
+    await page.evaluate(() => {
+      updateDisplaySetting('pencil', 'on');
+      setReadWidth(3);
+      startAdhocQuiz([POOL.find(q => !q.bad)], null);
+    });
+    await settled(page, () => !window.__vtLive && S.screen === 'quiz' && !!document.querySelector('.q-card') && !!document.getElementById('rail'),
+      { label: 'quiz and pencil rail for safe-area check' });
+    const railWide = await page.evaluate(async () => {
+      const h = document.documentElement;
+      h.style.setProperty('--sat', '28px'); h.style.setProperty('--sab', '20px');
+      h.style.setProperty('--sal', '20px'); h.style.setProperty('--sar', '48px');
+      T.min = false; buildRail();
+      await Promise.all(document.getElementById('rail').getAnimations({ subtree: true })
+        .filter(a => Number.isFinite(a.effect && a.effect.getTiming().iterations))
+        .map(a => a.finished.catch(() => {})));
+      const rr = document.getElementById('rail').getBoundingClientRect();
+      const nr = document.getElementById('navbar').getBoundingClientRect();
+      const nav = document.querySelector('#navbar .nav').getBoundingClientRect();
+      const card = document.querySelector('.q-card').getBoundingClientRect();
+      setReadWidth(2);
+      ['--sat', '--sab', '--sal', '--sar'].forEach(p => h.style.removeProperty(p));
+      return {
+        railTopGap: Math.round(rr.top - nr.bottom),
+        railBottomGap: Math.round(innerHeight - rr.bottom),
+        cardLeft: Math.round(card.left),
+        cardRightGap: Math.round(innerWidth - card.right),
+        navLeft: Math.round(nav.left),
+        navRightGap: Math.round(innerWidth - nav.right),
+      };
+    });
+    await resized(page, 834, 1194);
+    const railPortrait = await page.evaluate(async () => {
+      const h = document.documentElement;
+      h.style.setProperty('--sat', '28px'); h.style.setProperty('--sab', '20px');
+      h.style.setProperty('--sal', '16px'); h.style.setProperty('--sar', '48px');
+      AI.provider = 'gemini'; AI.gemini = { key: 'layout-check', model: 'gemini-2.5-flash' };
+      const sh = document.getElementById('shell');
+      if (!sh.classList.contains('ai-open')) toggleAI();
+      buildAI();
+      T.min = false; buildRail();
+      await new Promise(r => setTimeout(r, 380));
+      const rr = document.getElementById('rail').getBoundingClientRect();
+      const ar = document.getElementById('ai').getBoundingClientRect();
+      const nav = document.querySelector('#navbar .nav').getBoundingClientRect();
+      if (sh.classList.contains('ai-open')) toggleAI();
+      updateDisplaySetting('pencil', 'off');
+      ['--sat', '--sab', '--sal', '--sar'].forEach(p => h.style.removeProperty(p));
+      return {
+        gapAboveAi: Math.round(ar.top - rr.bottom),
+        railRightGap: Math.round(innerWidth - rr.right),
+        navLeft: Math.round(nav.left),
+        navRightGap: Math.round(innerWidth - nav.right),
+      };
+    });
+    ok('.tool-rail, Full reading padding, and .nav honour --sat/--sab/--sal/--sar and match #ai\'s portrait-split height',
+       railWide.railTopGap >= 11 && railWide.railBottomGap >= 31 &&
+       railWide.cardLeft >= 111 && railWide.cardRightGap >= 139 &&
+       railPortrait.gapAboveAi >= 9 && railPortrait.gapAboveAi <= 12 &&
+       railPortrait.railRightGap >= 47 && railPortrait.navLeft >= 15 && railPortrait.navRightGap >= 47,
+       JSON.stringify({ railWide, railPortrait }));
+
+    /* Compact Stage Manager window (<600px height) vs iPhone landscape when installed. */
+    await resized(page, 680, 500);
+    const stageMgr = await page.evaluate(() => {
+      document.documentElement.classList.add('installed');
+      const navEl = document.querySelector('.nav'), nav = navEl.getBoundingClientRect();
+      const sat = nav.top - parseFloat(getComputedStyle(navEl).marginTop);
+      document.documentElement.classList.remove('installed');
+      return Math.round(sat);
+    });
+    await resized(page, 844, 390);
+    const phoneLand = await page.evaluate(() => {
+      document.documentElement.classList.add('installed');
+      const navEl = document.querySelector('.nav'), nav = navEl.getBoundingClientRect();
+      const sat = nav.top - parseFloat(getComputedStyle(navEl).marginTop);
+      document.documentElement.classList.remove('installed');
+      return Math.round(sat);
+    });
+    ok('compact Stage Manager windows (<600px height) retain 24px --sat when installed while iPhone landscape stays unpadded',
+       stageMgr >= 24 && phoneLand === 0, `stageMgr=${stageMgr}px, phoneLandscape=${phoneLand}px`);
+
+    /* Inline fixed overlays (#signinBar, #toast) respect safe-area insets. */
+    await resized(page, 1194, 834);
+    const overlays = await page.evaluate(() => {
+      const h = document.documentElement;
+      h.style.setProperty('--sat', '28px'); h.style.setProperty('--sab', '20px');
+      h.style.setProperty('--sal', '20px'); h.style.setProperty('--sar', '48px');
+      showSigninBar();
+      toast('Saved');
+      const sb = document.getElementById('signinBar').getBoundingClientRect();
+      const tb = document.getElementById('toast').getBoundingClientRect();
+      document.getElementById('signinBar').remove();
+      ['--sat', '--sab', '--sal', '--sar'].forEach(p => h.style.removeProperty(p));
+      return {
+        signinTop: Math.round(sb.top), signinLeft: Math.round(sb.left), signinRightGap: Math.round(innerWidth - sb.right),
+        toastBottomGap: Math.round(innerHeight - tb.bottom),
+      };
+    });
+    ok('#signinBar and #toast offset from top, horizontal and bottom safe-area insets',
+       overlays.signinTop >= 39 && overlays.signinLeft >= 31 && overlays.signinRightGap >= 59 && overlays.toastBottomGap >= 99,
+       JSON.stringify(overlays));
+
+    /* Pre-15.5 el.inert fallback: off-screen Home pages and legacy modal backdrops strip keyboard tabbability and restore cleanly. */
+    const inertFallback = await page.evaluate(() => {
+      const desc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'inert');
+      const savedShowModal = HTMLDialogElement.prototype.showModal;
+      delete HTMLElement.prototype.inert;
+      HTMLDialogElement.prototype.showModal = undefined;
+      try {
+        goHome(); renderNow(); homeGo(0); homeMark();
+        const tabbable = root => [...root.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')]
+          .filter(el => !el.disabled && el.tabIndex >= 0).length;
+        const p0 = document.getElementById('homePage0'), p1 = document.getElementById('homePage1'), p2 = document.getElementById('homePage2');
+        const homeBefore = { p0: tabbable(p0), p1: tabbable(p1), p2: tabbable(p2) };
+        openSettings();
+        const duringModal = {
+          nav: tabbable(document.getElementById('navbar')),
+          p0: tabbable(p0), p1: tabbable(p1),
+          settings: tabbable(document.getElementById('generalSettings')),
+        };
+        closeSettings();
+        const afterClose = { p0: tabbable(p0), p1: tabbable(p1), p2: tabbable(p2) };
+        homeGo(1); homeMark();
+        const onBrain = { p0: tabbable(p0), p1: tabbable(p1), p2: tabbable(p2) };
+        homeGo(0); homeMark();
+        return { homeBefore, duringModal, afterClose, onBrain };
+      } finally {
+        if (desc) Object.defineProperty(HTMLElement.prototype, 'inert', desc);
+        HTMLDialogElement.prototype.showModal = savedShowModal;
+        homeMark();
+      }
+    });
+    ok('without native HTMLElement.prototype.inert (iPadOS 13.4–15.4), off-screen pages and modal-covered trees have zero tabbable controls and restore cleanly',
+       inertFallback.homeBefore.p0 > 0 && inertFallback.homeBefore.p1 === 0 && inertFallback.homeBefore.p2 === 0 &&
+       inertFallback.duringModal.nav === 0 && inertFallback.duringModal.p0 === 0 && inertFallback.duringModal.p1 === 0 && inertFallback.duringModal.settings > 0 &&
+       inertFallback.afterClose.p0 === inertFallback.homeBefore.p0 && inertFallback.afterClose.p1 === 0 && inertFallback.afterClose.p2 === 0 &&
+       inertFallback.onBrain.p0 === 0 && inertFallback.onBrain.p1 > 0 && inertFallback.onBrain.p2 === 0,
+       JSON.stringify(inertFallback));
   }
 
   head('regression');

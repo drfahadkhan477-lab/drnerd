@@ -790,7 +790,32 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
         gaps.push(onOption.gap);
         if (onOption.gap < 350) break;
       }
-      return { onPlainSurface, onOption, foundOption: !!optEl, gaps, inWindow: !!onOption && onOption.gap < 350 };
+      /* Fast sequential tap across DISTINCT controls (answer option → Next button within 350 ms):
+         answering a question and immediately tapping Next or a rating button must NOT have its
+         second tap preventDefault()ed by a shared global timestamp. */
+      let acrossControls = null;
+      for (let i = 0; i < 6; i++) {
+        await new Promise(r => setTimeout(r, 400));
+        S.resume = {}; startQuiz(CHAPTERS[0], 'all');
+        const firstOpt = document.querySelector('.opt');
+        if (!firstOpt) break;
+        const t1 = Date.now();
+        firstOpt.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true }));
+        selectOpt(0);
+        await new Promise(r => setTimeout(r, 50));
+        const nextBtn = document.querySelector('.btn[data-action="nextQ"], .rate-btn, .btn');
+        if (!nextBtn || nextBtn === firstOpt) break;
+        const gap = Date.now() - t1;
+        const second = new TouchEvent('touchend', { bubbles: true, cancelable: true });
+        let asked = false;
+        const orig = second.preventDefault;
+        second.preventDefault = function () { asked = true; try { return orig.call(this); } catch (_) {} };
+        nextBtn.dispatchEvent(second);
+        acrossControls = { asked, gap, connected: nextBtn.isConnected };
+        if (gap < 350 && gap > 0) break;
+      }
+      return { onPlainSurface, onOption, foundOption: !!optEl, gaps, inWindow: !!onOption && onOption.gap < 350,
+               acrossControls, acrossInWindow: !!acrossControls && acrossControls.gap > 0 && acrossControls.gap < 350 };
     }, onPlainSurface);
     await touchPage.close();
     ok('a rapid double tap on a plain surface is no longer swallowed',
@@ -802,6 +827,9 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     ok('but the app still asks to suppress it on a quiz option, where it misfires',
        touch.foundOption === true && touch.inWindow === true && touch.onOption && touch.onOption.asked === true,
        JSON.stringify(touch));
+    ok('and a fast second tap on a distinct button (option → Next within 350ms) is not swallowed',
+       touch.acrossInWindow === true && touch.acrossControls && touch.acrossControls.connected === true && touch.acrossControls.asked === false,
+       JSON.stringify(touch.acrossControls));
   }
 
   head('perf: the hero rotation stops while the page is hidden');
