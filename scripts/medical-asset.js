@@ -6,8 +6,8 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const bundled = path.resolve(__dirname, '../assets/medical-heart/heart.glb');
-const maxBytes = 5 * 1024 * 1024;
-const maxTriangles = 180000;
+const maxBytes = 3 * 1024 * 1024;
+const maxTriangles = 90000;
 
 function inspect(bytes) {
   if (bytes.length < 20 || bytes.toString('ascii', 0, 4) !== 'glTF' ||
@@ -39,7 +39,7 @@ function loadMedicalAsset(file = bundled) {
     const out = path.join(dir, 'hero.glb');
     // A target count works with both the R2 master and the previously reduced GLB.
     // The error tolerance lets the simplifier retain detail around the fittings.
-    const ratio = Math.min(1, 112000 / Math.max(1, before.triangles)).toFixed(3);
+    const ratio = Math.min(1, 82000 / Math.max(1, before.triangles)).toFixed(3);
     const args = ['optimize', path.resolve(file), out, '--compress', 'quantize',
       '--simplify-ratio', ratio, '--simplify-error', '0.001', '--texture-compress', 'auto',
       '--texture-size', '2048', '--palette', 'false', '--instance', 'false'];
@@ -53,7 +53,7 @@ function loadMedicalAsset(file = bundled) {
     }
     const web = fs.readFileSync(out);
     const after = inspect(web);
-    if (!after.fits) throw new Error('The optimized hero exceeds the 5 MiB or 180,000 triangle budget.');
+    if (!after.fits) throw new Error('The optimized hero exceeds the 3 MiB or 90,000 triangle budget.');
     console.log('Mechanical hero: ' + before.triangles + ' → ' + after.triangles +
       ' triangles, ' + source.length + ' → ' + web.length + ' bytes');
     return web;

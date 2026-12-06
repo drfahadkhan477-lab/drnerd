@@ -23,7 +23,7 @@ SYSTOLE_HERO_GLB=source/medical-original.glb npm run pwa
 ```
 
 The packager measures the model before replacing `dist/`. For an override over
-5 MiB or 180,000 triangles, it runs glTF Transform CLI 4.4.0 through npm to
+3 MiB or 90,000 triangles, it runs glTF Transform CLI 4.4.0 through npm to
 simplify and join the geometry, quantize its vertices, and resize the original
 texture to at most 2048 pixels per side. The bundled viewer reads quantized
 vertices directly. The model retains the artist's credit and is packaged at

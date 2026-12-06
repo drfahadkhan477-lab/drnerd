@@ -216,7 +216,7 @@ head('the split build packages a small local mechanical model');
   const primitives = doc.meshes.flatMap(mesh => mesh.primitives);
   const triangles = primitives.reduce((n, p) => n + doc.accessors[p.indices ?? p.attributes.POSITION].count / 3, 0);
   ok('the home model needs one draw primitive and stays within the mobile mesh and transfer budgets',
-     primitives.length === 1 && triangles > 0 && triangles <= 180000 && bytes.length <= 5 * 1024 * 1024,
+     primitives.length === 1 && triangles > 0 && triangles <= 90000 && bytes.length <= 3 * 1024 * 1024,
      `${triangles} triangles, ${bytes.length} bytes`);
   ok('the GLB embeds the credited artist’s texture and has no external decoder requirement',
      doc.images.length === 1 && doc.images[0].mimeType === 'image/jpeg' && Number.isInteger(doc.images[0].bufferView)
