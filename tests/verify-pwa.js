@@ -107,6 +107,9 @@ async function heapAfterBoot(page, url) {
   onDeath(() => ({ section, checks: passed + failed, errors,
                    events: events.length ? events.join(', ') : 'none' }));
 
+  head('the live mechanical heart');
+  await require('./_medical-heart')(browser,target,ok);
+
   head('the shell no longer carries the content');
   {
     const shellHtml = await (await fetch(target)).text();
@@ -230,8 +233,18 @@ async function heapAfterBoot(page, url) {
   {
     const sw = await (await fetch(new URL('sw.js', target).href)).text();
     const files = ['heart-scan.json', 'heart-scan.bin', 'base.webp', 'normal.webp', 'mr.webp'];
-    ok('the service worker keeps the scan for offline use', files.every(f => sw.includes(`'heart-scan/${f}'`) || sw.includes(`"heart-scan/${f}"`)),
-       files.filter(f => !sw.includes(`heart-scan/${f}`)).join(', ') || 'all five');
+    const code = await (await fetch(new URL('app.js', target).href)).text();
+    const medical = code.match(/window\.HERO_MEDICAL_ASSET=(\{[^;]+\});/);
+    const cachedScan = files.filter(f => sw.includes(`heart-scan/${f}`));
+    if (medical) {
+      const paths = JSON.parse(medical[1]);
+      const viewer = await (await fetch(new URL(paths.viewer, target).href)).text();
+      const library = viewer.match(/from ['"]\.\/(three-gltf-[a-f0-9]+\.js)['"]/);
+      ok('the worker installs the mechanical model and its renderer and defers the anatomical scan',
+         !cachedScan.length && sw.includes(paths.model) && sw.includes(paths.viewer) && library && sw.includes(library[1]));
+    } else {
+      ok('the service worker keeps the anatomical scan for offline use', cachedScan.length === files.length);
+    }
     const man = await (await fetch(new URL('heart-scan/heart-scan.json', target).href)).json().catch(() => null);
     ok('its manifest is served and names a CC BY licence and an author',
        !!man && /CC-BY/i.test(man.credit && man.credit.license || '') && !!(man.credit && man.credit.author),

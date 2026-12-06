@@ -294,20 +294,24 @@ const LOADER = `<script>
      device that has no other way to say what it is running. */
   var SHELL_COMMIT = '__COMMIT__';
   try { window.SYSTOLE_BUILD = { build: SHELL_BUILD_ID, commit: SHELL_COMMIT }; } catch(_){}
-  /* The heart's baked mesh (see "a copy baked at build time" in
-     src/core/heart3d.js): fetched from the start, alongside the bank, and
-     handed to the heart as window.HEART3D_MESH before app.js runs. Replaced at
-     build time with its path under content/, or with nothing when the build
-     carries no mesh. It is never a reason not to launch: a failed fetch, a
-     sign-in page in its place, or a copy from other code all leave the heart
-     to mesh itself as it always did, and a slow one is waited for at most five
-     seconds, which is still less than meshing takes on an iPad. */
+  /* Preload the anatomical mesh only when it is the selected hero. A mechanical
+     build can still request the bake when the user switches or the GLB fails. */
   var HEART_MESH_URL = '__HEART_MESH__';
-  var heartMesh = HEART_MESH_URL
-    ? fetch(HEART_MESH_URL).then(function(r){ return r.ok ? r.arrayBuffer() : null; })
-        .then(function(b){ if(b) window.HEART3D_MESH = b; })
-        .catch(function(){})
-    : null;
+  var mechanical = '__MECHANICAL_HERO__' === 'enabled';
+  try { mechanical = mechanical && localStorage.getItem('systole.heartModel') !== 'anatomical'; } catch (_) {}
+  function fetchMesh() {
+    return fetch(HEART_MESH_URL).then(function(r){ return r.ok ? r.arrayBuffer() : null; })
+      .then(function(b){ if(b) window.HEART3D_MESH = b; }).catch(function(){});
+  }
+  var heartMesh = HEART_MESH_URL && !mechanical ? fetchMesh() : null;
+  if (HEART_MESH_URL && mechanical) window.prepareHeroMesh = function(refresh) {
+    if (heartMesh) return;
+    heartMesh = fetchMesh();
+    Promise.race([heartMesh, new Promise(function(r){ setTimeout(r, 5000); })]).then(function(){
+      delete window.prepareHeroMesh;
+      refresh();
+    });
+  };
   function fail(msg, err){
     console.error(msg, err||'');
     var sp = document.getElementById('splash');
@@ -1059,6 +1063,9 @@ step('correct the head for a build that has a network', () => {
 });
 
 /* ── 4. write it all out ─────────────────────────────────────────────────── */
+/* Prepare the hero before replacing the previous release. An explicit empty
+   override packages the anatomical-only variant. */
+const medicalAsset = require('./medical-asset').loadMedicalAsset(process.env.SYSTOLE_HERO_GLB);
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(path.join(DIST, 'icons'), { recursive: true });
 /* contentManifest and SRC_DIGEST are read at the top of this file, where the
@@ -1075,22 +1082,18 @@ fs.mkdirSync(path.join(DIST, 'icons'), { recursive: true });
    is how the app learns it is there. Before the digest, so the build id
    covers it. */
 appCode = "window.HEART_SCAN_BASE='heart-scan/';\n" + appCode;
-/* The mechanical hero is supplied from the owner's R2 file at packaging time. */
-const medicalSource = process.env.SYSTOLE_HERO_GLB;
-const medicalAsset = medicalSource ? fs.readFileSync(medicalSource) : null;
+/* The local model and viewer each have an immutable URL. */
 const medicalVendor = medicalAsset ? fs.readFileSync(path.join(ROOT,'docs/vendor/three/three-gltf.js')) : null;
 const medicalFile = (bytes, prefix, suffix) =>
   prefix + crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 12) + suffix;
-let medicalPaths, medicalViewer;
+let medicalPaths, medicalViewer, medicalLibrary;
 if (medicalAsset) {
-  if (medicalAsset.toString('ascii', 0, 4) !== 'glTF' || medicalAsset.length > 25000000)
-    throw new Error('SYSTOLE_HERO_GLB must name a GLB under the Pages per-file limit');
-  const library = medicalFile(medicalVendor, 'three-gltf-', '.js');
-  medicalViewer = fs.readFileSync(path.join(ROOT,'src/ui/medical-viewer.mjs'), 'utf8').replace('./three-gltf.js', './' + library);
+  medicalLibrary = medicalFile(medicalVendor, 'three-gltf-', '.js');
+  medicalViewer = fs.readFileSync(path.join(ROOT,'src/ui/medical-viewer.mjs'), 'utf8').replace('./three-gltf.js', './' + medicalLibrary);
   medicalPaths = { model: medicalFile(medicalAsset, './content/medical-heart-', '.glb'),
     viewer: medicalFile(medicalViewer, './vendor/medical-viewer-', '.js') };
   fs.mkdirSync(path.join(DIST,'vendor'), { recursive: true });
-  fs.writeFileSync(path.join(DIST,'vendor',library), medicalVendor);
+  fs.writeFileSync(path.join(DIST,'vendor',medicalLibrary), medicalVendor);
   appCode = 'window.HERO_MEDICAL_ASSET=' + JSON.stringify(medicalPaths) + ';\n' + appCode;
 }
 const shellDigest = crypto.createHash('sha256')
@@ -1107,7 +1110,7 @@ if (html.indexOf('__BUILD_ID__') >= 0) throw new Error('more than one build-stam
 /* The same both-directions check again: a placeholder left in would send the
    loader to fetch a file literally named __HEART_MESH__. */
 if (html.indexOf('__HEART_MESH__') < 0) throw new Error('the loader lost its heart-mesh placeholder');
-html = html.replace('__HEART_MESH__', heartMesh ? heartMesh.name : '');
+html = html.replace('__HEART_MESH__', heartMesh ? heartMesh.name : '').replace('__MECHANICAL_HERO__', medicalPaths ? 'enabled' : '');
 if (html.indexOf('__HEART_MESH__') >= 0) throw new Error('more than one heart-mesh placeholder in the loader');
 if (html.indexOf('__NO_CONTENT__') < 0) throw new Error('the loader lost its no-content placeholder');
 html = html.replace('__NO_CONTENT__', NO_CONTENT ? 'true' : 'false');
@@ -1268,7 +1271,6 @@ for (const [name, bytes] of echoAssets) fs.writeFileSync(path.join(echoDir, name
 /* The scanned heart (assets/heart-scan, CC BY 4.0, credit in its manifest)
    ships as files beside the app and is fetched after the first paint, so it
    costs the shell nothing; HEART_SCAN_BASE tells the app it is here. */
-/* The same five the service worker keeps (NICE_TO_HAVE, written out there because its template is read as text). */
 const SCAN_FILES = ['heart-scan.json', 'heart-scan.bin', 'base.webp', 'normal.webp', 'mr.webp'];
 const scanDir = path.join(DIST, 'heart-scan');
 fs.mkdirSync(scanDir, { recursive: true });
@@ -1405,6 +1407,7 @@ function contentVersion(dir) {
    code change would throw away the 408 figures the fellow pressed a button to
    download — 19 MB re-fetched because a stylesheet moved. Figures change when
    the content changes; the shell changes when the shell changes. */
+const heroAssets = medicalPaths ? [medicalPaths.model, medicalPaths.viewer, 'vendor/' + medicalLibrary] : SCAN_FILES.map(name => 'heart-scan/' + name);
 const SW = `/* Systole service worker.
    Shell is precached so a cold launch is instant and works offline. Figures
    are cache-first at runtime rather than precached: there are 408 of them and
@@ -1452,7 +1455,7 @@ const PRECACHE  = ['.', 'index.html', 'app.js', 'manifest.webmanifest', ${JSON.s
 const isContent = u => u.indexOf('content/') === 0 || u.indexOf('/content/') > -1;
 const NICE_TO_HAVE = ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
                       ${JSON.stringify(fontAssets.map(([n]) => 'fonts/' + n)).slice(1, -1)},
-                      'heart-scan/heart-scan.json', 'heart-scan/heart-scan.bin', 'heart-scan/base.webp', 'heart-scan/normal.webp', 'heart-scan/mr.webp'];
+                      ${JSON.stringify(heroAssets).slice(1, -1)}];
 
 /* INSTALL CHECKS WHAT IT IS STORING, because addAll does not. The note further
    down about authenticating proxies — Access answering 200 OK with a sign-in
@@ -1478,7 +1481,15 @@ self.addEventListener('install', e => {
     const bad = fresh.filter(([, res]) => !res).map(([u]) => u);
     if (bad.length) throw new Error('precache refused: ' + bad.join(', '));
     await Promise.all(fresh.map(([u, res]) => (isContent(u) ? cc : c).put(new Request(u), res)));
-    await Promise.all(NICE_TO_HAVE.map(u => c.add(u).catch(() => {})));
+    await Promise.all(NICE_TO_HAVE.map(async u => {
+      try {
+        const req = new Request(u);
+        const cache = isContent(req.url) ? cc : c;
+        if (await cache.match(req)) return;
+        const res = await fetch(req);
+        if (keepable(req, res)) await cache.put(req, res);
+      } catch (_) {} // optional artwork must never block an offline install
+    }));
     await self.skipWaiting();
   })());
 });

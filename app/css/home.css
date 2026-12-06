@@ -1121,25 +1121,42 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 
 @keyframes studyToolPulse{0%,65%,100%{transform:scale(1)}25%{transform:scale(1.16)}}
 
-.hero-medical{position:absolute;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--border2)}
+/* Both canvases share the hero's ground and a single viewport for the model and its exhaust. */
+.hero-medical{position:absolute;display:flex;flex-direction:column}
 #app[data-screen="home"] #homePage0 .hero-medical{z-index:3}
 .hero-medical[hidden]{display:none}
 .hero-medical:not(.is-ready){visibility:hidden;pointer-events:none}
 #homePage0 .hero-live.has-medical-heart .hero-heart-plate,
 #homePage0 .hero-live.has-medical-heart .hero-heart-3d,
 #homePage0 .hero-live.has-medical-heart .hero-heart-hit{visibility:hidden}
-.hero-medical-bar{display:flex;align-items:center;justify-content:space-between;flex:none;padding:0 3px}
+.hero-medical-bar{display:flex;align-items:center;align-self:flex-end;flex:none;border-radius:22px;
+  color:var(--text);background:var(--card);box-shadow:inset 0 0 0 1px var(--border2),var(--e1)}
 .hero-medical-bar button,.hero-medical-bar a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;
-  padding:0 4px;color:var(--text);background:transparent;border:0;font:inherit;font-size:var(--t-tiny)}
+  padding:0 6px;color:var(--text);background:transparent;border:0;font:inherit;font-size:var(--t-tiny);line-height:1.15}
 .hero-medical-bar button{cursor:pointer}
+.hero-medical-bar button:first-child{padding:0 10px}
 .hero-medical-bar [hidden]{display:none}
+/* The art activates the same Pause button as the toolbar. Its sibling controls keep the bottom row. */
+#medicalPause::before{content:'';position:absolute;top:0;right:0;bottom:44px;left:0;cursor:pointer}
 .hero-medical-bar a{color:var(--teal-ink)}
 .hero-medical-bar :focus-visible{outline:2px solid var(--teal);outline-offset:-2px;border-radius:8px}
 .hero-medical-view{position:relative;flex:1;min-height:0;overflow:hidden}
 .hero-medical-view canvas{position:absolute;top:0;right:0;bottom:0;left:0;display:block;width:100%;height:100%}
-.hero-medical-model{transform-origin:50% 75%;
-  transform:translateY(calc(var(--heart-pump,0) * 3px)) scale(calc(1 + var(--heart-pump,0) * .09),calc(1 - var(--heart-pump,0) * .12))}
+.hero-medical-model{transform-origin:var(--vent-x,50%) var(--vent-y,15%);
+  transform:scale(calc(1 + var(--heart-pump,0) * .09),calc(1 - var(--heart-pump,0) * .12))}
 .hero-medical-view canvas{pointer-events:none}
+.hero-medical-view canvas[aria-hidden]{color:var(--muted)}
+/* On a phone the model sits beside the copy and the controls in the lower right, clear of the rhythm label. */
+@media(max-width:699px){
+  #app[data-screen="home"] #homePage0 .hero-medical{--art-height:57%;top:10px;bottom:10px;right:10px;width:38%;height:auto}
+  .hero-medical-view{flex:0 0 var(--art-height)}
+  .hero-medical-bar{margin-top:auto}
+  #medicalPause::before{bottom:auto;height:var(--art-height)}
+}
+@media(max-width:359px){
+  #app[data-screen="home"] #homePage0 .hero-medical{--art-height:64%;top:26%}
+}
+@media(forced-colors:active){.hero-medical-bar{outline:1px solid ButtonText}}
 
 #app[data-screen="home"] #homePage0 .home-doors{margin-right:0;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
 #homePage0 .home-door-mastery{grid-column:1/-1}

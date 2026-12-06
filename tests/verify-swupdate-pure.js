@@ -297,7 +297,7 @@ head('(d), driven: a code deploy keeps the content cache, a content deploy renam
        template, as in a build: B's code differs from A's, C's does not. */
     const open = 'const SW = `', at = SRC.indexOf(open), end = SRC.indexOf('\n`;', at);
     const template = new Function('contentVersion', 'path', 'DIST', 'contentManifest', 'shellDigest',
-      'BUILD_ID', 'COMMIT', 'NO_CONTENT', 'fontAssets', 'echoAssets', 'psw', 'return `' + SRC.slice(at + open.length, end) + '\n`;');
+      'BUILD_ID', 'COMMIT', 'NO_CONTENT', 'fontAssets', 'echoAssets', 'psw', 'heroAssets = []', 'return `' + SRC.slice(at + open.length, end) + '\n`;');
     const shellDigest = { A: 'aaaaaaaaaaaaaaaa', B: 'bbbbbbbbbbbbbbbb', C: 'aaaaaaaaaaaaaaaa' };
     /* Run in a sandbox over a CacheStorage holding what a device already has;
        activate's deletions are recorded. */
@@ -384,6 +384,12 @@ head('(d), driven: a code deploy keeps the content cache, a content deploy renam
     ok('nor is a new heart mesh, named by its own digest and baked from code', v3 === v2);
     /* Left out by name, so only those names: a file beside the picture under
        a fixed name is served cache-first like any other, and must count. */
+    put('medical-heart-0123456789ab.glb', 'g');
+    const afterModel = contentVersion(dc);
+    fs.rmSync(path.join(dc, 'medical-heart-0123456789ab.glb'));
+    put('medical-heart-123456789abc.glb', 'g2');
+    ok('a packaged mechanical model can be added or replaced without evicting the question bank',
+       afterModel === v3 && contentVersion(dc) === v3);
     put('splash-heart/heart.webp', 'h3');
     ok('but a file under a fixed name beside the splash heart still renames the bucket', contentVersion(dc) !== v3);
   } finally {

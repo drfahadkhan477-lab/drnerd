@@ -2,91 +2,176 @@
 'use strict';
 
 let view = null;
-let enabled = false;
-let paused = false;
-let lastPulse = -Infinity;
-let previous = 0;
-let rhythm;
-let smoke = [];
+const STEAM_MS = 820;
 
-function clear() {
-  lastPulse = -Infinity;
-  previous = 0;
-  rhythm = undefined;
-  smoke = [];
-  if (!view) return;
-  view.model.style.removeProperty('--heart-pump');
-  view.canvas.getContext('2d')?.clearRect(0, 0, view.canvas.width, view.canvas.height);
+// Paint one translucent cloud in the current theme. Each beat reuses it.
+function steamSprite(canvas) {
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = 64;
+  const ctx = sprite.getContext('2d');
+  if (!ctx) return null;
+  const shade = getComputedStyle(canvas).color;
+  for (const [x, y, radius, color] of [[31, 34, 28, shade], [26, 26, 20, '#f1f4ef'], [40, 35, 16, '#d6dedc']]) {
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(1, 'transparent');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+  }
+  return sprite;
+}
+
+function clearMotion(v) {
+  v.lastPulse = -Infinity;
+  v.previous = 0;
+  v.rhythm = undefined;
+  v.smoke.length = 0;
+  v.pump = 0;
+  v.model.style.removeProperty('--heart-pump');
+  if (v.ink) v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height);
+  v.ink = false;
 }
 
 function sample(kind, time, voltage) {
-  if (!enabled || paused || !view?.ready) return;
-  if (rhythm !== kind || time < lastPulse) clear();
-  rhythm = kind;
+  const v = view;
+  if (!v?.moving) return;
+  if (v.rhythm !== kind || time < v.lastPulse) clearMotion(v);
+  v.rhythm = kind;
   const amplitude = Math.abs(voltage);
-  // Use the actual samples driving the ECG, so premature beats and pauses carry through.
-  if (kind !== 'asystole' && kind !== 'vfib' && previous < .62 && amplitude >= .62 && time - lastPulse >= 170) {
-    lastPulse = time;
-    for (let i = 0; i < 3; i++) smoke.push({ birth: time + i * 35, offset: (i - 1) * .047 });
+  if (kind !== 'asystole' && kind !== 'vfib' && v.previous < .62 && amplitude >= .62 && time - v.lastPulse >= 170) {
+    v.lastPulse = time;
+    // A short jet at systole breaks into three wisps over the outlet.
+    for (let i = 0; i < 3; i++) v.smoke.push({birth: time + 35 + i * 38, lane: i - 1});
   }
-  previous = amplitude;
+  v.previous = amplitude;
 }
 
 function draw(time) {
-  if (!enabled || paused || !view?.ready) return;
-  const elapsed = time - lastPulse;
-  const phase = (elapsed - 32) / 175;
-  const pump = phase >= 0 && phase <= 1 ? Math.sin(Math.PI * phase) : 0;
-  view.model.style.setProperty('--heart-pump', pump.toFixed(3));
-  const {canvas} = view, ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const width = canvas.width, height = canvas.height;
-  ctx.clearRect(0, 0, width, height);
-  smoke = smoke.filter(puff => time - puff.birth < 780);
-  for (const puff of smoke) {
-    const age = (time - puff.birth) / 780;
+  const v = view;
+  if (!v?.moving) return;
+  const phase = (time - v.lastPulse - 32) / 190;
+  const pump = phase > 0 && phase < 1 ? Math.round(100 * Math.sin(Math.PI * phase)) / 100 : 0;
+  if (pump !== v.pump) {
+    v.model.style.setProperty('--heart-pump', String(pump));
+    v.pump = pump;
+  }
+  if (!v.ctx || !v.sprite || !v.vent) return;
+  const {canvas, ctx, vent, smoke} = v;
+  while (smoke.length && time - smoke[0].birth >= STEAM_MS) smoke.shift();
+  if (!smoke.length && !v.ink) return;
+  const w = canvas.width, h = canvas.height, unit = Math.min(w, h);
+  ctx.clearRect(0, 0, w, h);
+  v.ink = smoke.length > 0;
+  for (const {birth, lane} of smoke) {
+    const age = (time - birth) / STEAM_MS;
     if (age < 0) continue;
-    const x = width * (.57 + puff.offset + age * (.16 + puff.offset));
-    const y = height * (.17 - age * .15);
-    const radius = Math.min(width, height) * (.026 + age * .105);
-    const mist = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    mist.addColorStop(0, 'rgba(226,238,244,' + (.53 * (1 - age)).toFixed(3) + ')');
-    mist.addColorStop(1, 'rgba(226,238,244,0)');
-    ctx.fillStyle = mist;
-    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    const size = unit * (.036 + .18 * age);
+    const x = w * vent.x + unit * age * (.08 + lane * .045 + .025 * Math.sin(age * 6));
+    const y = h * vent.y - unit * .22 * age;
+    ctx.globalAlpha = .72 * (1 - age) * Math.min(1, age * 18);
+    ctx.drawImage(v.sprite, x - size / 2, y - size / 2, size, size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function syncMotion(v) {
+  const moving = v.ready && v.active && v.inView && !v.paused;
+  if (v.moving && !moving) clearMotion(v);
+  v.moving = moving;
+}
+
+function release(v) {
+  v.observer?.disconnect();
+  v.controller.abort();
+  v.dispose?.();
+  clearMotion(v);
+}
+
+function fitSteam(v, vent) {
+  v.vent = vent;
+  v.model.style.setProperty('--vent-x', (100 * vent.x) + '%');
+  v.model.style.setProperty('--vent-y', (100 * vent.y) + '%');
+  const w = v.model.clientWidth, h = v.model.clientHeight;
+  if (!w || !h) return;
+  const scale = Math.min(devicePixelRatio || 1, 1.5, 480 / Math.max(w, h));
+  const width = Math.max(1, Math.round(w * scale)), height = Math.max(1, Math.round(h * scale));
+  if (v.canvas.width !== width || v.canvas.height !== height) {
+    v.canvas.width = width;
+    v.canvas.height = height;
+    v.ink = false;
   }
 }
 
+function load(v) {
+  if (v.loading || !v.active || !v.inView || v.failed || v.ready) return;
+  v.loading = true;
+  function failed() {
+    if (view !== v || v.controller.signal.aborted || v.failed) return;
+    v.failed = true;
+    v.ready = false;
+    syncMotion(v);
+    v.dispose?.();
+    v.dispose = null;
+    v.refresh();
+  }
+  import(v.config.viewer).then(viewer => viewer.mount(v.model, v.config.model, {
+    signal: v.controller.signal, onVent: vent => fitSteam(v, vent), onError: failed
+  })).then(dispose => {
+    if (view !== v || v.failed) { dispose(); return; }
+    v.dispose = dispose;
+    v.ready = true;
+    v.refresh();
+  }).catch(failed);
+}
+
 function sync(panel, config, active, stop, refresh) {
-  if (view?.panel !== panel) { clear(); view?.dispose?.(); view = null; }
-  if (active && panel && config && !view) {
+  if (view && (!panel || !config || view.config.model !== config.model || view.config.viewer !== config.viewer ||
+      (view.failed && (view.panel !== panel || !active)))) {
+    const old = view;
+    view = null;
+    release(old);
+  }
+  if (!panel) return false;
+  panel.hidden = !active;
+  if (active && config && !view) {
     const model = document.createElement('canvas');
     const canvas = document.createElement('canvas');
     model.className = 'hero-medical-model';
     model.setAttribute('role', 'img');
-    model.setAttribute('aria-label', 'Mechanical model of a heart');
-    canvas.width = 420;
-    canvas.height = 420;
+    model.setAttribute('aria-label', 'Steampunk heart with a pressure gauge and gears');
     canvas.setAttribute('aria-hidden', 'true');
-    const current = view = {panel, model, canvas, ready: false};
-    panel.querySelector('.hero-medical-view').replaceChildren(model, canvas);
-    import(config.viewer).then(viewer => viewer.mount(model, config.model)).then(dispose => {
-      if (view !== current) { dispose(); return; }
-      current.dispose = dispose;
-      current.ready = true;
-      refresh();
-    }).catch(() => { if (view === current) refresh(); });
+    const v = view = {config, model, canvas, ctx: canvas.getContext('2d'), refresh,
+      controller: new AbortController(), smoke: [], inView: !root.IntersectionObserver};
+    clearMotion(v);
+    if (root.IntersectionObserver) v.observer = new IntersectionObserver(entries => {
+      const entry = entries[entries.length - 1];
+      if (view !== v || entry.target !== v.panel) return;
+      v.inView = entry.isIntersecting;
+      syncMotion(v);
+      load(v);
+    });
   }
-  if (!panel) return false;
+  if (view) {
+    const v = view;
+    if (v.panel !== panel) {
+      v.observer?.disconnect();
+      v.panel = panel;
+      panel.querySelector('.hero-medical-view').replaceChildren(v.model, v.canvas);
+      v.sprite = steamSprite(v.canvas);
+      v.inView = !v.observer;
+      v.observer?.observe(panel);
+    }
+    v.refresh = refresh;
+    v.active = active;
+    v.paused = stop;
+    syncMotion(v);
+    load(v);
+  }
   const ready = active && !!view?.ready;
-  if (!ready || stop) { if (enabled && !paused) clear(); }
-  enabled = ready;
-  paused = stop;
-  panel.hidden = !active;
   panel.classList.toggle('is-ready', ready);
   panel.closest('.hero-live').classList.toggle('has-medical-heart', ready);
   return ready;
 }
 
-root.MedicalHeart = { sync, sample, draw };
+root.MedicalHeart = { sync, sample, draw, failed: panel => !!view?.failed && view.panel === panel };
 })(typeof window === 'undefined' ? this : window);
