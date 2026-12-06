@@ -27,6 +27,10 @@
                                         Home and End the ends), or -1 for any other key
      orbHtml(m)                         the button's brain: the ring and the session's points, drawn small
      fabLabel(m)                        what the button says to a screen reader, and fabCount(m) the place it shows
+     model(S)                           the session as the brain draws it, from the page's S: how many, the place, each
+                                        question's state (states() over S.questions, S.answers, S.qIdx and S.flagged),
+                                        each question's number, the chapter (the deck's, or the question's on screen)
+                                        and whether it was resumed. It was the page's sessionBrainModel(), one line now
      asks(m)                            the session's asks of Apex, [label, prompt]: its misses (when there are any),
                                         what to study next, a quiz; asksHtml(m, e) draws them for the tray under the chat
      dockHtml(m, sel, e, icon, open)    the panel's session: one row, the chapter, the place and the counts, that opens
@@ -214,6 +218,12 @@ function dockHtml(m, sel, e, icon, open) {
     + '</div></section>';
 }
 
-root.SessionBrain = { GLYPH, layout, states, counts, nearest, step, orbHtml, fabLabel, fabCount, asks, asksHtml, dockHtml, said, dotR };
+function model(S) {
+  const q = S.questions[S.qIdx];
+  return { n: S.questions.length, qIdx: S.qIdx, states: states(S.questions, S.answers, S.qIdx, id => S.flagged.has(id)),
+    items: S.questions.map(x => x && x.n), chapter: S.chapter || (q && q.ch) || '', resumed: !!S.resumed };
+}
+
+root.SessionBrain = { GLYPH, layout, states, counts, nearest, step, orbHtml, fabLabel, fabCount, asks, asksHtml, dockHtml, said, dotR, model };
 
 })(typeof window !== 'undefined' ? window : this);

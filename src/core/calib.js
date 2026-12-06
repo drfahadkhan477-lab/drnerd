@@ -192,6 +192,10 @@ function brierTrend(log, weeks) {
   return { weeks: all, enough: all.filter(w => w.brier != null).length >= 2 };
 }
 
-root.Calib = { calibration, speed, reasons, certainWrong, brierTrend, weekOf, median, answerMs, BANDS, REASONS, MIN_SAMPLES, ANSWER_MS_CEILING };
+/* The questions behind certainWrong(log), found in the bank by id; one the bank no longer has, or has quarantined (bad),
+   is left out. It was the page's certainWrongQs(), one line now handing over LOG and QBYID. */
+function certainWrongQs(log, byId) { return certainWrong(log).map(id => byId[id]).filter(q => q && !q.bad); }
+
+root.Calib = { calibration, speed, reasons, certainWrong, certainWrongQs, brierTrend, weekOf, median, answerMs, BANDS, REASONS, MIN_SAMPLES, ANSWER_MS_CEILING };
 
 })(typeof window !== 'undefined' ? window : this);

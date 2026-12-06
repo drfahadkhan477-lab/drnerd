@@ -19,6 +19,13 @@
                            the order it was planned in, and not a review, which is dealt in an order that keeps each
                            question beside the look-alike it is confused with (src/core/confusable.js)
 
+     WHAT THE PAGE READS OF THE DECK (roadmap E1, the readers), handed S; the page keeps currentQ(), onSession() and
+     renderQ() as one line each:
+       current(S)          the question on screen in a quiz: S.questions[S.qIdx], or null off the quiz or with no deck
+       onSession(S)        whether a quiz with questions is on screen
+       shown(S, mockQ)     the question whose figures a render draws: the quiz's, or on the mock screen mockQ() (asked
+                           only there), else null
+
    Pure: no DOM, no storage. ES2015; Safari 13.4 is the floor (README).
    ═════════════════════════════════════════════ */
 (function (root) {
@@ -44,6 +51,10 @@ function pick(env, ch, mode, deck){
 /* A review is dealt in its order; shuffling it would take each look-alike from its pair. */
 function shuffles(mode, deck){ return !deck&&mode!=='due'; }
 
-root.QuizDeck = { pick, shuffles, EMPTY };
+function current(S){ return (S.screen==='quiz'&&S.questions.length)?S.questions[S.qIdx]:null; }
+function onSession(S){ return S.screen==='quiz'&&S.questions.length>0; }
+function shown(S, mockQ){ return (S.screen==='quiz'&&S.questions.length)?S.questions[S.qIdx]:S.screen==='mock'?mockQ():null; }
+
+root.QuizDeck = { pick, shuffles, EMPTY, current, onSession, shown };
 
 })(typeof window !== 'undefined' ? window : this);
