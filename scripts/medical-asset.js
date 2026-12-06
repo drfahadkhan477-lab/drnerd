@@ -28,7 +28,7 @@ function inspect(bytes) {
 }
 
 function loadMedicalAsset(file = bundled) {
-  if (!file) return null;
+  if (!file || (file === bundled && !fs.existsSync(file))) return null;
   const source = fs.readFileSync(file);
   const before = inspect(source);
   if (before.fits) return source;
