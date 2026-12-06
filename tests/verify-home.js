@@ -30,7 +30,7 @@
 'use strict';
 const path = require('path');
 const { launch, isEngineNoise } = require('./_engine');
-const { booted, watchTransitions, resized, settled } = require('./_render.js');
+const { booted, watchTransitions, resized, settled, quiet } = require('./_render.js');
 const { onDeath } = require('./_deathnote.js');
 
 const target = process.argv[2];
@@ -766,7 +766,7 @@ onDeath(() => ({ section, checks: passed + failed, errors,
      does nothing without the 3D heart, which a headless engine may not draw, so that one is held to reaching
      toggleHeroMechanics(), recorded where the page looks it up. A tap that cannot be made, or that changes nothing, is a FAIL. */
   {
-    const { onScreen, quiet, transitionDone } = require('./_render.js');
+    const { onScreen, transitionDone } = require('./_render.js');
     /* After two minutes with no input the app raises its ambient screen over the page (src/ui/livingDiagram.js, IDLE_MS),
        and a suite's page.evaluate() is no input; a slow machine passes two minutes here. So each step begins with a key
        pressed, as a person's touch would begin it: input, which keeps the screen from rising, and a key, which puts it

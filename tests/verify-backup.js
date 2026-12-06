@@ -679,13 +679,16 @@ const restore = `(text) => new Promise((resolve, reject) => {
   }
 
   {
-    const context = await browser.newContext(), p = watch(await context.newPage(), events, 'brain-backup');
+    // Export does not depend on motion. Let this test measure the button and
+    // the file flow without waiting on Home and Brain's entrance animations.
+    const context = await browser.newContext({ reducedMotion: 'reduce' }), p = watch(await context.newPage(), events, 'brain-backup');
     await boot(p);
     await p.evaluate(() => { homePage = 1; goHome(); });
     await settled(p, () => !window.__vtLive && S.screen === 'home' && homePage === 1 && !!document.querySelector('#homePage1:not([inert])'),
       { label: 'Brain Progress opens' });
-    const save = p.locator('#homePage1 .data-row [data-action="exportMarkup"]');
-    const exported = await save.click({ timeout: 5000 }).then(() => true, () => false);
+    const save = p.locator('#homePage1 .data-row [data-action="exportMarkup"]:not([data-encrypted])');
+    await p.evaluate(() => document.querySelector('#homePage1 .data-row')?.scrollIntoView({ block: 'center' }));
+    const tapError = await save.click({ timeout: 5000 }).then(() => '', e => e.message.split('\n')[0]);
     await settled(p, () => !backupBusy && !window.__vtLive, { label: 'backup export completes' });
     const confirm = p.locator('#homePage1 .data-row [data-action="confirmBackupSaved"]');
     const pending = await p.evaluate(() => pendingBackupSave?.at);
@@ -696,8 +699,8 @@ const restore = `(text) => new Promise((resolve, reject) => {
     }
     const result = await p.evaluate(() => ({ screen:S.screen, page:homePage, saved:S.lastBackup, pending:pendingBackupSave }));
     ok('exporting in Brain reveals the backup confirmation there, and tapping it records the saved file',
-       exported && visible && pending > 0 && result.screen === 'home' && result.page === 1 && result.saved === pending && !result.pending && !(await confirm.count()),
-       JSON.stringify({ exported, visible, pending, result }));
+       !tapError && visible && pending > 0 && result.screen === 'home' && result.page === 1 && result.saved === pending && !result.pending && !(await confirm.count()),
+       JSON.stringify({ tapError, visible, pending, result }));
     await context.close();
   }
 
