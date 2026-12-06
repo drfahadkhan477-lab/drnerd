@@ -629,6 +629,12 @@ id and `FSRS` (held by `verify-notereviews-pure`, in UTC and New York), and `nsS
 `verify-sessionbrain-pure`); `hasMarkup()` is `Ink.hasMarkup`, handed `INK` and `NOTES` (`verify-ink-pure`); and `cur()` is
 `ApexWire.connection(AI)` (`verify-apexwire-pure`). Each old name is one line. `recordResume()` stays the page's: it writes
 `S.resume` through `Resume.keep`, which the map, reading the page alone, took for a reader.
+*Done (6 December 2026):* what Apex is told: `systemPrompt()` is `ApexContext.system`, handed `AI_GROUNDED`, `SYSTEM` and
+`GROUNDED` (the prompt, then the grounding rule: the stable head A2's caching needs; held by `verify-apexcontext-pure`, which
+also holds both strings to their hashes from before the move); `apexStandingLines()`, `apexStanding()` and `apexDid()` are
+`ApexSignals.standingLines`, `standingText` and `did`, handed `APEX_SIGNALS_ENV` (`verify-apexsignals-pure`); and
+`apexLocalHtml()` and `toolStrip()` are `ApexPanel.localHtml` and `toolStripHtml` (`verify-apexpanel-pure`). Each old name
+is one line; `aiCtx()`, which orders the blocks, and the fence stay the page's, unchanged.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

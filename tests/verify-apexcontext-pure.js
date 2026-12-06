@@ -11,6 +11,12 @@
  * fellow's own words lead the search (the stem only fills in a short question), leaves the open question out, puts their
  * own notes first when the search found none, and keeps notes and related questions to the context budget. And the page
  * keeps both names as one line each, beside an env that has every part the module asks for.
+ *
+ * The system prompt, moved from the page (roadmap E1): over the page's own SYSTEM and GROUNDED, built from its own lines, the
+ * page's systemPrompt() gives the prompt alone in open mode and the prompt then the grounding rule in grounded mode, nothing
+ * added and nothing reordered (the stable head prompt caching depends on, roadmap A2); and both strings are the ones the page
+ * gave before the move, by their SHA-256 and length, for the ACCSAP bank's name. An edit to the prompt's text is meant to
+ * change those two lines, on purpose, in the same change.
  */
 'use strict';
 const fs = require('fs');
@@ -125,6 +131,38 @@ head('the page keeps the names, and hands the module every part it asks for');
   const given = [...app.slice(env, app.indexOf(lines[0])).matchAll(/[{,]\s*(\w+):/g)].map(m => m[1]);
   const missing = asked.filter(k => !given.includes(k));
   ok('every part the module asks of env, the page\'s env gives', asked.length >= 9 && missing.length === 0, missing.join(', ') || `${asked.length} parts`);
+}
+
+head('the system prompt, moved from the page: the prompt first, the grounding rule after it, nothing else');
+{
+  const { cut } = require('./_appcut.js');
+  const crypto = require('crypto');
+  const raw = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
+  const LINE = 'function systemPrompt(){ return ApexContext.system(AI_GROUNDED,SYSTEM,GROUNDED); }';
+  const pg = { ALL_Q: [], BANK_INFO: require('../scripts/which-bank.js').ACCSAP, CH_ICONS: {} };
+  pg.window = pg;
+  vm.createContext(pg);
+  let built = 'built';
+  try {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', 'core', 'textkit.js'), 'utf8') + '\n' + MOD + '\n'
+      + cut('app/systole.html', 'const BANK=(window.SYSTOLE_BANK', '\n/* ═══════════ custom line-icon system') + '\n'
+      + cut('app/systole.html', 'const GROUNDED = `', '\n/* How the fellow answers, beyond right and wrong') + '\n'
+      + 'var AI_GROUNDED=false;\n' + (raw.split('\n').find(l => l.startsWith('function systemPrompt(')) || ''), pg);
+  } catch (err) { built = 'THREW ' + err.message; }
+  const ask = g => { try { pg.AI_GROUNDED = g; vm.runInContext('AI_GROUNDED=' + g, pg); return vm.runInContext('systemPrompt()', pg); } catch (err) { return 'THREW ' + err.message; } };
+  const SYS = built === 'built' ? vm.runInContext('SYSTEM', pg) : '', GR = built === 'built' ? vm.runInContext('GROUNDED', pg) : '';
+  const open = ask(false), grounded = ask(true);
+  ok('the page\'s own lines build: its prompt, its grounding rule and its systemPrompt()', built === 'built' && SYS.length > 1000 && GR.length > 200, built);
+  ok('open mode is the prompt alone, which opens with who Apex is', open === SYS && /^You go by Apex\./.test(open), open.slice(0, 40));
+  ok('grounded mode is the prompt first, then the grounding rule, and nothing else', grounded === SYS + GR && grounded.indexOf(SYS) === 0,
+     grounded.startsWith(SYS) ? `${grounded.length - SYS.length - GR.length} characters besides` : grounded.slice(0, 40));
+  const sha = t => crypto.createHash('sha256').update(t).digest('hex');
+  ok('and both are the strings the page gave before the move (SHA-256 and length, the ACCSAP bank)',
+     sha(open) === '3ced6251296f0885dfe9f66e5d1c0d6648c0ee06e99ea696f9f9a52b24264488' && open.length === 5518
+     && sha(grounded) === '91cdc7bc6a451a6f7db09a03e32b159db0c8f008bb56fbcf946f2dfc076ea7c8' && grounded.length === 6892,
+     `open ${sha(open).slice(0, 12)}… ${open.length}, grounded ${sha(grounded).slice(0, 12)}… ${grounded.length}`);
+  ok('the page keeps systemPrompt() as one line handing over AI_GROUNDED, SYSTEM and GROUNDED, defined once, with no copy of the joining',
+     raw.split(LINE).length === 2 && raw.split('function systemPrompt(').length === 2 && !raw.includes('SYSTEM+GROUNDED'), String(raw.split(LINE).length - 1));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

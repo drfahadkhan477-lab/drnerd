@@ -307,6 +307,28 @@ function didBlock(line, grounded) {
   return line ? `\n\nWHAT THE FELLOW DID ON THIS ITEM (their own answer; engage with it${grounded ? '' : '. A wrong answer given with high confidence is the most valuable thing to correct'}):\n${line}` : '';
 }
 
-root.ApexSignals = { lastAnswer, standingBlock, didBlock, standing, answerLine, digest, clip, ago, letterOf, ANSWER_MODES, MAX_LIMIT, CAP_CHARS };
+/* THE PAGE'S THREE READERS (roadmap E1), handed APEX_SIGNALS_ENV: log() LOG, mocks() S.mocks, flagged() how many are flagged,
+   daysLeft() examDaysLeft(), now() the clock, state() S, grounded() AI_GROUNDED, lastAnswer(id) the page's lastAnswerRow().
+   Each was the page's apexStandingLines(), apexStanding() and apexDid(), moved unchanged: each read in the order the page read it,
+   and a throw, from a torn log or a date that cannot be counted to, costs the block and not the turn. */
+function standingLines(env) {
+  try { return standing({ log: env.log(), mocks: env.mocks(), flagged: env.flagged(), daysLeft: env.daysLeft(), now: env.now() }); }
+  catch (_) { return []; }
+}
+function standingText(env) { try { return standingBlock(standingLines(env)); } catch (_) { return ''; } }
+/* What the fellow did on the question open now, once it is answered; grounded mode is told the choice, the confidence and the
+   time and never whether it was right (rule 2). Nothing for another question, a question not answered, or off the quiz. */
+function did(q, env) {
+  try {
+    const S = env.state();
+    if (!q || S.screen !== 'quiz' || !S.answered || S.questions[S.qIdx] !== q) return '';
+    const a = S.answers[S.qIdx] || {}, row = env.lastAnswer(q.id);
+    const line = answerLine({ pick: S.selected, ok: S.selected === q.ci, cf: a.cf, why: row && row.why, wa: row && row.wa, ms: row && row.ms,
+      flagged: S.flagged.has(q.id), grounded: env.grounded(), letters: q.o.map(o => o.l) });
+    return didBlock(line, env.grounded());
+  } catch (_) { return ''; }
+}
+
+root.ApexSignals = { standingLines, standingText, did, lastAnswer, standingBlock, didBlock, standing, answerLine, digest, clip, ago, letterOf, ANSWER_MODES, MAX_LIMIT, CAP_CHARS };
 
 })(typeof window !== 'undefined' ? window : this);

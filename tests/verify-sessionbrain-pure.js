@@ -191,8 +191,11 @@ head('the page writes it in, and answers what it names');
   const build = (page.match(/function buildAI\(\)\{[\s\S]*?\n\}/) || [''])[0], now = (page.match(/function renderNow\(\)\{[\s\S]*?\n\}/) || [''])[0];
   ok('the session is in Apex\'s head, on its setup screen too', /const session=apexSessionHtml\(\), kit=apexKit\(\), head=ApexPanel\.headHtml\(q,kit,session\);/.test(build) && build.indexOf('apexSessionHtml()') < build.indexOf('setupPanelHtml(head'));
   ok('and the button is set at each draw of a screen', /\bsyncApexBrain\(\);/.test(now));
-  const local = (page.match(/function apexLocalHtml\(inTray\)\{[\s\S]*?\n\}/) || [''])[0];
-  ok('the session\'s asks head the tray on a question, and only there', /return \(inTray&&onSession\(\)\?SessionBrain\.asksHtml\(sessionBrainModel\(\),e\):''\)\+/.test(local), local.slice(0, 120));
+  /* The row moved to src/app/apexpanel.js (ApexPanel.localHtml), handed APEX_LOCAL_ENV: the rule is there, the asks are the page's. */
+  const panel = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'apexpanel.js'), 'utf8'));
+  const local = (panel.match(/function localHtml\(inTray, env\)\{[\s\S]*?\n\}/) || [''])[0];
+  ok('the session\'s asks head the tray on a question, and only there: the rule in ApexPanel.localHtml, the asks the page\'s SessionBrain over its model',
+     /return \(inTray&&env\.onSession\(\)\?env\.asks\(\):''\)\+/.test(local) && page.includes('asks:()=>SessionBrain.asksHtml(sessionBrainModel(),e)'), local.slice(0, 120));
   ok('the button holds the brain and the place beside Apex\'s own mark', /<button class="ai-fab" id="aiFab"[^>]*>\s*<span class="fab-brain" id="fabBrain" aria-hidden="true"><\/span><canvas class="fab-av" id="apexFabAvatar"[^>]*><\/canvas> Apex <span class="fab-count" id="fabCount" aria-hidden="true"><\/span><\/button>/.test(page));
 }
 

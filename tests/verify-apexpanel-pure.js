@@ -254,7 +254,7 @@ ${' '.repeat(2)}`;
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = [read('src/core/textkit.js'), read('src/core/markdown.js'), read('src/core/vision.js'), read('src/core/imagesize.js'), whole('const REF_IMG_SIZE=new Map();', '\n}'), whole('function refImgAttrs(key,src){', '\n'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function clip(s,n){', '\n'),
     whole('const PROVIDERS=[', '\n];'), whole('const MODELS={', '\n};'), read('src/core/apexwire.js'), whole('function cur(){', '\n'), whole('function apexHosted(){', '\n}'), whole('const APEX_ASK={', '\n};'), whole('const CHIPS=[', '\n];'),
-    whole('function chatFor(q){', '\n'), whole('function apexLocalHtml(inTray){', '\n}'), whole('function apexIsFull(){', '\n}'), whole('function visionBadge(q){', '\n'), whole('const KEY_PREFIX=', '\n'), read('src/app/apexsetup.js'), whole('function setupHtml(p){', '\n'), whole('const APEX_SETUP_ENV={', '};'), whole('function md(t){', '\n'),
+    whole('function chatFor(q){', '\n'), whole('const APEX_LOCAL_ENV=', '\n'), whole('function apexLocalHtml(inTray){', '\n'), whole('function apexIsFull(){', '\n}'), whole('function visionBadge(q){', '\n'), whole('const KEY_PREFIX=', '\n'), read('src/app/apexsetup.js'), whole('function setupHtml(p){', '\n'), whole('const APEX_SETUP_ENV={', '};'), whole('function md(t){', '\n'),
     whole('let apexFigMemo=', '\n'), read('src/app/apexpanel.js'), whole('const apexKit=()=>', 'icon});'), whole('function buildAI(){', '\n}'), whole('function apexFigsFor(', '\n}')].join('\n');
   const log = [];
   const classes = [];
@@ -290,6 +290,45 @@ ${' '.repeat(2)}`;
   log.length = 0; ask('aiBusy=false; location.protocol="file:"; buildAI()');
   ok('with no key and no site to call through: the setup, bound, with no conversation', wrap.innerHTML.includes('id="aiKey"') && !wrap.innerHTML.includes('id="aiBody"') && wrap.innerHTML.endsWith('check anything that changes care.</div>') && J(log) === J(['state', 'bindSetup', 'avatar']), J(log));
   ok('and on the setup screen too, in the head', /<\/button>\[SESSION\]<\/div>/.test(wrap.innerHTML.replace(/\s*\n\s*/g, '')) && wrap.innerHTML.indexOf('[SESSION]') < wrap.innerHTML.indexOf('id="aiKey"'));
+}
+
+head('the actions on this device and the tool chips, moved from the page');
+{
+  /* Each expected string is what the page's own apexLocalHtml() and toolStrip() drew before they moved, over the same invented
+     state, with the real escape and icons (src/core/textkit.js). */
+  const GOLD = {
+   "plain": "<div class=\"src-strip\" data-apex-local-actions role=\"group\" aria-label=\"On this device — no AI request\">\n    <span class=\"src-lbl\">On this device · no AI request</span>\n    <button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"notes\" >Find notes</button><button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"bank\" >Find questions</button><button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"progress\" >My progress</button><button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"review\" disabled>No cards due</button>\n  </div>",
+   "busy": "<div class=\"src-strip\" data-apex-local-actions role=\"group\" aria-label=\"On this device — no AI request\">\n    <span class=\"src-lbl\">On this device · no AI request</span>\n    <button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"notes\" disabled>Find notes</button><button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"bank\" disabled>Find questions</button><button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"progress\" disabled>My progress</button><button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"review\" disabled>No cards due</button>\n  </div>",
+   "tray": "<div class=\"src-strip\" data-apex-local-actions role=\"group\" aria-label=\"On this device — no AI request\">\n    <span class=\"src-lbl\">On this device · no AI request</span>\n    <button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"notes\" >Find notes</button><button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"bank\" >Find questions</button><button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"progress\" >My progress</button><button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"review\" >Review due cards (2)</button>\n  </div>",
+   "trayAsks": "<div class=\"src-strip sb-asks\" role=\"group\" aria-label=\"Ask Apex about this session\"><span class=\"src-lbl\">This session</span><button class=\"src-pill sb-ask\" type=\"button\" data-action=\"apexAsk\" data-ask=\"This session on X: 0 right and 0 wrong of 0 answered, 0 to go. What should I study next, and why?\">What should I study next?</button><button class=\"src-pill sb-ask\" type=\"button\" data-action=\"apexAsk\" data-ask=\"Quiz me with three short questions on X, one at a time, and wait for my answer to each.\">Quiz me</button></div><div class=\"src-strip\" data-apex-local-actions role=\"group\" aria-label=\"On this device — no AI request\">\n    <span class=\"src-lbl\">On this device · no AI request</span>\n    <button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"notes\" >Find notes</button><button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"bank\" >Find questions</button><button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"progress\" >My progress</button><button type=\"button\" class=\"src-pill\" data-action=\"apexLocalAction\" data-local=\"review\" >Review due cards (2)</button>\n  </div>",
+   "tools": "<div class=\"tool-run\"><span class=\"tool-chip\"><svg class=\"icon icon-sm\" aria-hidden=\"true\"><use href=\"#i-zap\"></use></svg> searching your bank</span><span class=\"tool-chip\"><svg class=\"icon icon-sm\" aria-hidden=\"true\"><use href=\"#i-zap\"></use></svg> remembering that</span><span class=\"tool-chip\"><svg class=\"icon icon-sm\" aria-hidden=\"true\"><use href=\"#i-zap\"></use></svg> unknown_tool</span></div>"
+  };
+  const T = require('../src/core/textkit.js').TextKit;
+  const esc = s => T.esc(s), icon = (n, c) => T.icon(n, c);
+  const val = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  let asksAsked = 0;
+  const env = o => Object.assign({ due: () => 0, onSession: () => false, asks: () => (asksAsked++, '[ASKS]'), busy: () => false, e: esc }, o);
+  ok('the row is the page\'s, to the byte: nothing due, two due, and everything disabled while Apex writes',
+     val(() => M.localHtml(false, env())) === GOLD.plain && val(() => M.localHtml(false, env({ due: () => 2 }))) === GOLD.tray && val(() => M.localHtml(false, env({ busy: () => true }))) === GOLD.busy);
+  const SB = require('../src/ui/sessionbrain.js').SessionBrain;
+  const model = { n: 3, qIdx: 1, states: [], items: [1, 2, 3], chapter: 'X', resumed: false };
+  asksAsked = 0;
+  ok('in the tray on a question, the session\'s asks come first, as the page drew them', val(() => M.localHtml(true, env({ due: () => 2, onSession: () => true, asks: () => SB.asksHtml(model, esc) }))) === GOLD.trayAsks);
+  asksAsked = 0;
+  const off = [val(() => M.localHtml(true, env())), val(() => M.localHtml(false, env({ onSession: () => true })))];
+  ok('and only there: off a question, or out of the tray, the asks are not drawn, nor asked for', off.every(h => !h.includes('[ASKS]')) && asksAsked === 0, `${asksAsked} asks`);
+  const LABELS = { search_question_bank: 'searching your bank', remember: 'remembering that' };
+  const trace = [{ kind: 'call', name: 'search_question_bank' }, { kind: 'result', name: 'x' }, { kind: 'call', name: 'remember' }, { kind: 'call', name: 'unknown_tool' }];
+  ok('the chips are the page\'s, to the byte: each call by its label or its name, results left out', val(() => M.toolStripHtml(trace, LABELS, { icon, e: esc })) === GOLD.tools);
+  ok('no call, no strip', val(() => M.toolStripHtml([{ kind: 'result', name: 'x' }], LABELS, { icon, e: esc })) === '' && val(() => M.toolStripHtml([], LABELS, { icon, e: esc })) === '');
+  ok('a name that is not a label is escaped', val(() => M.toolStripHtml([{ kind: 'call', name: '<b>' }], {}, { icon, e: esc })).includes('&lt;b&gt;'));
+  const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const n = t => page.split(t).length - 1;
+  const LOCAL = 'function apexLocalHtml(inTray){ return ApexPanel.localHtml(inTray,APEX_LOCAL_ENV); }', TOOLS = 'function toolStrip(){ return ApexPanel.toolStripHtml(toolTrace,TOOL_LABEL,{icon,e}); }';
+  const ENV = "const APEX_LOCAL_ENV={due:()=>dueQuestions().length,onSession:()=>onSession(),asks:()=>SessionBrain.asksHtml(sessionBrainModel(),e),busy:()=>aiBusy,e:s=>e(s)};";
+  ok('the page keeps apexLocalHtml() and toolStrip() as one line each, defined once, beside the env the row is handed, and no copy of either',
+     n(LOCAL) === 1 && n(TOOLS) === 1 && n(ENV) === 1 && n('function apexLocalHtml(') === 1 && n('function toolStrip(') === 1 && n('data-apex-local-actions') === 0 && n('class="tool-run"') === 0,
+     [n(LOCAL), n(TOOLS), n(ENV), n('data-apex-local-actions'), n('class="tool-run"')].join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

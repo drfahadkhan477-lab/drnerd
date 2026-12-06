@@ -77,6 +77,11 @@ function retrieved(userText,q,env){
   };
 }
 
-root.ApexContext = { grounded, retrieved };
+/* THE SYSTEM PROMPT: the prompt, and in grounded mode its grounding rule after it, nothing else and in that order. The prompt
+   is the stable head of what is sent, which prompt caching depends on (roadmap A2), so this is concatenation and no more. It was
+   the page's systemPrompt(), one line now handing over AI_GROUNDED, SYSTEM and GROUNDED. */
+function system(isGrounded, base, groundedRule) { return isGrounded ? base + groundedRule : base; }
+
+root.ApexContext = { grounded, retrieved, system };
 
 })(typeof window !== 'undefined' ? window : this);
