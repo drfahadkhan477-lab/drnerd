@@ -4106,7 +4106,6 @@ function renderNow(){
   if(typeof mountHero==='function') mountHero();
   if(typeof mountHomePager==='function') mountHomePager();
   if(typeof mountBrainLive==='function') mountBrainLive();
-  if(typeof mountHeroHeart3d==='function') mountHeroHeart3d();
   if(typeof mountPhysio==='function') mountPhysio();
   if(typeof mountLab==='function') mountLab();
   if(typeof mountPractice==='function') mountPractice();
@@ -4329,7 +4328,7 @@ function mountHero(){
   if(heroRotateTimer){ clearInterval(heroRotateTimer); heroRotateTimer=null; }
   const cv=document.getElementById('heroECG');
   if(!cv){
-    if(heroHeart3d) heroHeart3d.stop();
+    syncHomeMotion();
     return;
   }
   heroCurrentKind=heroRhythm();
@@ -4338,7 +4337,6 @@ function mountHero(){
      the hero on a theme change, so a fresh read here is all it takes to follow. */
   const heroAccent=getComputedStyle(document.documentElement).getPropertyValue('--hero-accent').trim();
   heroMon=new ECGMonitor(cv,{kind:heroCurrentKind,speed:0.12,amp:34,lineWidth:2,color:heroAccent,onSample:MedicalHeart.sample,onFrame:MedicalHeart.draw});
-  mountHeroHeart3d();
   paintHeroLabel(heroCurrentKind);
   syncHomeMotion();
   return;
@@ -4360,7 +4358,11 @@ const HERO_HEART_ENV={Heart3D:()=>typeof Heart3D==='undefined'?undefined:Heart3D
   heart:()=>heroHeart3d,setHeart:v=>{ heroHeart3d=v; },canvas:()=>heroHeart3dCanvas,setCanvas:v=>{ heroHeart3dCanvas=v; },
   heroCurrentKind:()=>heroCurrentKind,heroCutaway:()=>heroCutaway,applyHeroLesion:()=>applyHeroLesion(),
   paintHeroScanCredit:()=>paintHeroScanCredit(),syncHomeMotion:()=>syncHomeMotion(),heroLoadScan:h=>heroLoadScan(h),
-  remount:()=>mountHeroHeart3d()};
+  remount:()=>{
+    const slot=document.getElementById('heroHeart3dSlot');
+    if(slot) delete slot.dataset.anatomyMounted;
+    syncHomeMotion();
+  }};
 function mountHeroHeart3d(){ return HeroHeart.mount(HERO_HEART_ENV); }
 /* THE SCANNED HEART. "Realistic Human Heart" by neshallads, CC BY 4.0, baked by
    scripts/prep-glb.js into this app's anatomy so it beats on the same clock as
@@ -4754,8 +4756,19 @@ function homeMark(){
 function syncHomeMotion(){
   const visible=S.screen==='home'&&homePage===0&&document.visibilityState!=='hidden'&&!figPs&&!apexIsFull();
   const stop=atlasPaused||matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const medical=MedicalHeart.sync(document.getElementById('heroMedicalHeart'),window.HERO_MEDICAL_ASSET,
-    visible&&prefersSteampunk(),stop,syncHomeMotion);
+  const panel=document.getElementById('heroMedicalHeart');
+  const mechanical=!!panel && !!window.HERO_MEDICAL_ASSET && prefersSteampunk();
+  MedicalHeart.sync(panel,window.HERO_MEDICAL_ASSET,visible&&mechanical,stop,syncHomeMotion);
+  const anatomy=visible&&atlas3D&&(!mechanical||MedicalHeart.failed(panel));
+  const slot=anatomy&&document.getElementById('heroHeart3dSlot');
+  if(slot&&!slot.dataset.anatomyMounted){
+    if(window.prepareHeroMesh) window.prepareHeroMesh(syncHomeMotion);
+    else {
+      // Mount calls syncHomeMotion again. Try once per slot even if WebGL is unavailable.
+      slot.dataset.anatomyMounted='1';
+      mountHeroHeart3d();
+    }
+  }
   const pm=document.getElementById('medicalPause');
   if(pm){const label=atlasPaused?'Play motion':'Pause motion'; if(pm.getAttribute('aria-label')!==label){
     pm.setAttribute('aria-label',label); pm.innerHTML=icon(atlasPaused?'play':'pause','icon-sm');
@@ -4763,7 +4776,7 @@ function syncHomeMotion(){
   const on=visible&&!atlasPaused;
   /* The strip is drawn only in the 3D view; the illustration hides it (home.css), and a loop drawing what no one sees is a frame spent on nothing. */
   if(heroMon) on&&atlas3D?heroMon.start():heroMon.stop();
-  if(heroHeart3d) on&&atlas3D&&!medical?heroHeart3d.start():heroHeart3d.stop();
+  if(heroHeart3d) on&&anatomy?heroHeart3d.start():heroHeart3d.stop();
   if(pearlTrace) on&&atlasReading?pearlTrace.resume():pearlTrace.pause();
   if(!on&&heroRotateTimer){ clearInterval(heroRotateTimer); heroRotateTimer=null; }
   else if(on&&heroMon&&!heroRotateTimer) heroRotateTimer=startHeroRotation();

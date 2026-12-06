@@ -152,6 +152,48 @@ head('a lost context, and a restored one');
   ok('restored: it is mounted again, but only on Home', w.did('remount').length === 1);
 }
 
+head('Home starts only the selected renderer');
+{
+  const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
+  const start = app.indexOf('function syncHomeMotion(){'), end = app.indexOf('\n}', start);
+  const panel = {}, slot = { dataset: {} };
+  let mechanical = true, failedModel = false, mounts = 0, starts = 0, stops = 0, waiting;
+  const ctx = {
+    S: { screen: 'home' }, homePage: 0, figPs: null, atlasPaused: false, atlas3D: true, atlasReading: false,
+    heroMon: null, heroHeart3d: null, pearlTrace: null, heroRotateTimer: null,
+    document: { visibilityState: 'visible', getElementById: id => ({ heroMedicalHeart: panel, heroHeart3dSlot: slot })[id] },
+    window: { HERO_MEDICAL_ASSET: {}, prepareHeroMesh: callback => { waiting = callback; } },
+    MedicalHeart: { sync() {}, failed: target => target === panel && failedModel },
+    matchMedia: () => ({ matches: false }), apexIsFull: () => false, prefersSteampunk: () => mechanical,
+    mountHeroHeart3d() {
+      mounts++;
+      ctx.heroHeart3d = { start() { starts++; }, stop() { stops++; } };
+      ctx.syncHomeMotion(); // the real anatomical mount resyncs after creation
+    },
+  };
+  vm.runInNewContext(app.slice(start, end + 2), ctx);
+  ctx.syncHomeMotion();
+  const defaultDeferred = !waiting && mounts === 0;
+  failedModel = true;
+  ctx.syncHomeMotion();                    // the GLB failed, the bake is loading
+  ctx.homePage = 1;                        // leave Home before its bake arrives
+  ctx.window.prepareHeroMesh = null;
+  if (waiting) waiting();
+  const away = mounts === 0;
+  ctx.homePage = 0;
+  ctx.syncHomeMotion();
+  ctx.syncHomeMotion();
+  const fallback = mounts === 1 && starts > 0;
+  const before = starts;
+  failedModel = false;
+  ctx.syncHomeMotion();                    // a working mechanical view replaces anatomy
+  const stopped = starts === before && stops > 0;
+  mechanical = false;
+  ctx.syncHomeMotion();
+  ok('the mechanical choice skips anatomy, falls back on failure only while on Home, and reuses it when selected',
+     defaultDeferred && away && fallback && stopped && mounts === 1 && starts > before);
+}
+
 head('the page keeps the name, and hands the module every part it asks for');
 {
   const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
@@ -164,6 +206,23 @@ head('the page keeps the name, and hands the module every part it asks for');
   const given = [...app.slice(env, app.indexOf(line)).matchAll(/[{,]\s*(\w+):/g)].map(m => m[1]);
   const missing = asked.filter(k => !given.includes(k));
   ok('every part the module asks of env, the page\'s env gives', asked.length >= 13 && missing.length === 0, missing.join(', ') || `${asked.length} parts`);
+}
+
+head('the split build packages a small local mechanical model');
+{
+  const { loadMedicalAsset } = require('../scripts/medical-asset');
+  const bytes = loadMedicalAsset();
+  const doc = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)));
+  const primitives = doc.meshes.flatMap(mesh => mesh.primitives);
+  const triangles = primitives.reduce((n, p) => n + doc.accessors[p.indices ?? p.attributes.POSITION].count / 3, 0);
+  ok('the home model needs one draw primitive and stays within the mobile mesh and transfer budgets',
+     primitives.length === 1 && triangles > 0 && triangles <= 90000 && bytes.length <= 3 * 1024 * 1024,
+     `${triangles} triangles, ${bytes.length} bytes`);
+  ok('the GLB embeds the credited artist’s texture and has no external decoder requirement',
+     doc.images.length === 1 && doc.images[0].mimeType === 'image/jpeg' && Number.isInteger(doc.images[0].bufferView)
+     && doc.asset.extras.author.includes('Brian Trepanier') && doc.asset.extras.license.includes('CC-BY-4.0')
+     && (doc.extensionsRequired || []).every(ext => ext === 'KHR_mesh_quantization'));
+  ok('the anatomical-only split build omits the mechanical asset', loadMedicalAsset('') === null);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

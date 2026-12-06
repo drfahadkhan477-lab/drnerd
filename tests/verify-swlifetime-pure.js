@@ -45,7 +45,7 @@ const ORIGIN = 'https://app.test';
 const open = 'const SW = `', at = SRC.indexOf(open), end = SRC.indexOf('\n`;', at);
 if (at < 0 || end < 0) throw new Error('build-pwa.js no longer defines the worker as const SW = `...`');
 const template = new Function('contentVersion', 'path', 'DIST', 'contentManifest', 'shellDigest',
-  'BUILD_ID', 'COMMIT', 'NO_CONTENT', 'fontAssets', 'echoAssets', 'psw', 'return `' + SRC.slice(at + open.length, end) + '\n`;');
+  'BUILD_ID', 'COMMIT', 'NO_CONTENT', 'fontAssets', 'echoAssets', 'psw', 'heroAssets = []', 'return `' + SRC.slice(at + open.length, end) + '\n`;');
 const SW = template(() => '0123456789abcdef', path, '/dist', {}, 'aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb', 'abc123def456', false, [], [], { name: 'vendor/photoswipe-0123456789ab.js', css: 'vendor/photoswipe-ba9876543210.css', pf: 'vendor/perfect-freehand-0a1b2c3d4e5f.js', lab: 'vendor/lab-5f4e3d2c1b0a.js' });
 
 const invalidState = message => Object.assign(new Error(message), { name: 'InvalidStateError' });
@@ -168,6 +168,22 @@ const JS = 'text/javascript', IMG = 'image/webp', HTML = 'text/html; charset=utf
     ok('and the event is over when the write is, not held for ever', ev.pending === 0, `${ev.pending} outstanding`);
   }
 
+  head('the mechanical model belongs to the shell and its hashed URL is immutable');
+  {
+    const model = '/content/medical-heart-0123456789ab.glb', mime = 'model/gltf-binary';
+    const w = worker(), miss = w.get(model);
+    await settle();
+    w.calls[0].answer(reply('heart', mime));
+    await settle();
+    const write = w.st.writes[0];
+    if (write) await write.release();
+    await settle();
+    const hit = w.get(model);
+    await settle();
+    ok('model requests cache once in the shell and a repeat incurs no network request',
+       !!write && write.bucket === w.names.SHELL && miss.settled && hit.settled &&
+       w.calls.length === 1 && await text(hit.answer) === 'heart');
+  }
   head('a cache hit while offline');
   {
     const w = worker({ shell: { '/app.js': ['old app', JS] } });

@@ -201,16 +201,17 @@ const LOADER = (() => {
   return i < 0 || j < 0 ? '' : PWA.slice(i, j).replace(/\\`/g, '`').replace(/\\\$/g, '$');
 })();
 const start = LOADER.indexOf("var HEART_MESH_URL = '__HEART_MESH__';");
-const fetchEnd = LOADER.indexOf('\n    : null;', start);   // the ternary's own line, not the one inside the callback
+const fetchEnd = LOADER.indexOf('  function fail(', start);
 const waitLine = (LOADER.match(/\n\s*if\(heartMesh\) await Promise\.race\(\[heartMesh, new Promise\(function\(r\)\{ setTimeout\(r, 5000\); \}\)\]\);/) || [''])[0];
 ok('the loader fetches the mesh from a placeholder the build fills', start > -1 && fetchEnd > start && waitLine !== '');
 ok('and waits for it before app.js is appended',
    waitLine !== '' && LOADER.indexOf(waitLine) < LOADER.indexOf("s.src = 'app.js'") && LOADER.indexOf(waitLine) > start);
 /* Run those lines, as the build fills them, against stand-ins. */
-const run = async (url, fetch, timer) => {
+const run = async (url, fetch, timer, mechanical = false, preference = null) => {
   const win = {};
-  const body = LOADER.slice(start, fetchEnd + '\n    : null;'.length).replace("'__HEART_MESH__'", JSON.stringify(url)) + waitLine;
-  await new Function('window', 'fetch', 'setTimeout', `return (async function(){ ${body} })();`)(win, fetch, timer || setTimeout);
+  const body = LOADER.slice(start, fetchEnd).replace("'__HEART_MESH__'", JSON.stringify(url))
+    .replace("'__MECHANICAL_HERO__'", JSON.stringify(mechanical ? 'enabled' : '')) + waitLine;
+  await new Function('window', 'localStorage', 'fetch', 'setTimeout', `return (async function(){ ${body} })();`)(win, { getItem: () => preference }, fetch, timer || setTimeout);
   return win;
 };
 const ab = new ArrayBuffer(8);
@@ -228,6 +229,19 @@ const ab = new ArrayBuffer(8);
   let asked = 0;
   const w5 = await run('', () => { asked++; return Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(ab) }); });
   ok('a build with no mesh fetches nothing', asked === 0 && w5.HEART3D_MESH === undefined, `${asked} fetches`);
+
+  let loads = 0;
+  const load = async () => { loads++; return { ok: true, arrayBuffer: async () => ab }; };
+  const mechanical = await run('mesh.bin', load, null, true);
+  const deferred = loads === 0 && mechanical.HEART3D_MESH === undefined;
+  if (mechanical.prepareHeroMesh) await new Promise(resolve => {
+    mechanical.prepareHeroMesh(resolve);
+    mechanical.prepareHeroMesh(resolve);
+  });
+  ok('a mechanical launch defers the anatomical transfer until selected and fetches it once',
+     deferred && loads === 1 && mechanical.HEART3D_MESH === ab && !mechanical.prepareHeroMesh);
+  const anatomical = await run('mesh.bin', load, null, true, 'anatomical');
+  ok('a saved anatomical choice gets its mesh at launch', anatomical.HEART3D_MESH === ab && !anatomical.prepareHeroMesh);
 
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
