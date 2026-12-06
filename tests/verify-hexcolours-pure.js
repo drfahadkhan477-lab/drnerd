@@ -126,11 +126,12 @@ const KNOWN = {
   ],
   'app/css/photoswipe.css': ['#000', '#222', '#4f4f4f', '#4f4f4f', '#fff'],
   'app/systole.html': [
-    '#0891b2', '#0f1e3d', '#10b981', '#111e35', '#34d399', '#5eead4', '#7dd3fc', '#86efac', '#ef4444',
-    '#f59e0b', '#f87171', '#f9a8d4', '#fdba74', '#fde047',
+    '#060606', '#07110d', '#0891b2', '#0a1628', '#0e0b1a', '#10b981', '#111e35', '#34d399', '#5eead4',
+    '#7dd3fc', '#86efac', '#ef4444', '#eff3f8', '#eff3f8', '#f59e0b', '#f87171', '#f9a8d4', '#fdba74',
+    '#fde047',
   ],
   'src/core/physio.js': ['#22b07d', '#2aa9e0', '#4bc3d6', '#a98bf0', '#c79be8', '#f0555f', '#f09a4a'],
-  'src/core/themes.js': ['#060606', '#07110d', '#0a1628', '#0a1628', '#0e0b1a', '#0f1e3d'],
+  'src/core/themes.js': ['#060606', '#07110d', '#0a1628', '#0a1628', '#0e0b1a', '#eff3f8'],
   'src/lab/ui.js': ['#888'],
   'src/ui/apex.js': ['#fff'],
   'src/ui/ecg12.js': [

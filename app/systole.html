@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Systole">
-<meta name="theme-color" content="#0F1E3D">
+<meta name="theme-color" content="#EFF3F8">
 <meta name="description" content="Systole — cardiology board review. A WebGL rhythm lab, a computed cardiac cycle, spaced repetition, and Apex, a grounded AI tutor.">
 <title>Systole · Cardiology Board Review</title>
 <!-- Typefaces are embedded in the stylesheet below (DM Sans, DM Serif Display,
@@ -169,6 +169,10 @@ try{var _t=(JSON.parse(localStorage.getItem('accsap12.v2')||'{}')||{}).theme||'a
   var _p=(Object.prototype.hasOwnProperty.call(_M,_t)&&_M[_t])||['',''], _h=document.documentElement;
   if(_p[0])_h.setAttribute('data-theme',_p[0]);
   if(_p[1])_h.setAttribute('data-palette',_p[1]);
+  var _B={nocturne:'#0E0B1A',monitor:'#07110D',contrast:'#060606'};
+  var _d=_p[0]==='dark'||(!_p[0]&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+  var _m=document.querySelector('meta[name="theme-color"]');
+  if(_m)_m.setAttribute('content',_d?(_B[_p[1]]||'#0A1628'):'#EFF3F8');
   if(localStorage.getItem('systole.keys')==='1')_h.setAttribute('data-keys','1');
 }catch(_e){}</script>
 <div id="splash" role="status" aria-label="Loading Systole">
@@ -660,6 +664,26 @@ let pendingBackupSave=null;
 let backupBusy=false;
 /* The Progress screen's confirmation of a saved backup is src/app/stats.js, handed STATS_ENV. */
 function confirmBackupSaved(){ StatsScreen.confirmBackup(STATS_ENV); }
+function setInert(el,on){
+  if(!el)return;
+  const d=typeof HTMLElement!=='undefined'&&Object.getOwnPropertyDescriptor(HTMLElement.prototype,'inert');
+  if(on){
+    el.inert=true;el.setAttribute('inert','');
+    if(!d||typeof d.set!=='function'){
+      el.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex],[contenteditable]:not([contenteditable="false"])').forEach(n=>{
+        if(!n.hasAttribute('data-inert-tab'))n.setAttribute('data-inert-tab',n.hasAttribute('tabindex')?n.getAttribute('tabindex'):'none');
+        n.setAttribute('tabindex','-1');
+      });
+    }
+  }else{
+    el.inert=false;el.removeAttribute('inert');
+    el.querySelectorAll('[data-inert-tab]').forEach(n=>{
+      if(n.closest('[inert]'))return;
+      const was=n.getAttribute('data-inert-tab');n.removeAttribute('data-inert-tab');
+      if(was==='none')n.removeAttribute('tabindex');else n.setAttribute('tabindex',was);
+    });
+  }
+}
 function requestBackupPassphrase(encrypt,trigger){
   if(!BackupCrypto.available()){
     toast('Encrypted backups need Web Crypto. Open Systole from its HTTPS address.');
@@ -693,7 +717,7 @@ function requestBackupPassphrase(encrypt,trigger){
       dialog.remove();
       backdrop?.remove();
       for(const [el,label] of hidden){
-        el.inert=false;
+        setInert(el,false);
         if(label===null)el.removeAttribute('aria-hidden');else el.setAttribute('aria-hidden',label);
       }
       if(trigger?.isConnected)trigger.focus();
@@ -740,9 +764,9 @@ function requestBackupPassphrase(encrypt,trigger){
     dialog.setAttribute('open','');
     form.elements.passphrase.focus();
     for(const el of document.body.children){
-      if(el===dialog||el===backdrop||el.inert)continue;
+      if(el===dialog||el===backdrop||el.hasAttribute('inert')||el.inert)continue;
       hidden.push([el,el.getAttribute('aria-hidden')]);
-      el.inert=true;
+      setInert(el,true);
       el.setAttribute('aria-hidden','true');
     }
   });
@@ -777,7 +801,7 @@ function importMarkup(trigger=document.activeElement){ StatsScreen.importBackup(
 function toast(msg){
   let t=document.getElementById('toast');
   if(!t){ t=document.createElement('div'); t.id='toast'; document.body.appendChild(t);
-    t.style.cssText='position:fixed;left:50%;bottom:80px;transform:translateX(-50%);'+
+    t.style.cssText='position:fixed;left:50%;bottom:calc(80px + max(var(--sab,0px),env(safe-area-inset-bottom,0px)));transform:translateX(-50%);'+
       'background:var(--toast-bg);color:var(--ink-on-dark);padding:10px 16px;border-radius:11px;font-size:13px;'+
       'z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:80vw;text-align:center';
   }
@@ -1691,7 +1715,7 @@ var AMBIENT = (function(){
       '.ambient{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9000;background:rgba(3,7,12,.96);' +
         'display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;' +
         'animation:ambientIn .9s ease both}' +
-      '.ambient-stage{width:min(88vw,1100px);height:min(72vh,720px);display:flex}' +
+      '.ambient-stage{width:min(88vw,1100px);height:min(72vh,720px);height:min(72dvh,720px);display:flex}' +
       '.ambient-canvas{width:100%;height:100%;display:block}' +
       '.ambient-caption{margin-top:18px;color:var(--ambient-caption-ink);font:500 13px/1.4 system-ui,-apple-system,sans-serif;text-align:center}' +
       '.ambient-name{color:var(--ambient-name-ink);font-weight:700}' +
@@ -2033,7 +2057,7 @@ function showSigninBar(){
   if(document.getElementById('signinBar')) return;
   /* Styled in place, as toast() is: a stylesheet rule would weigh on the shell's budget for a bar most launches never show. */
   const bar=document.createElement('div'); bar.id='signinBar'; bar.setAttribute('role','alert');
-  bar.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:400;padding:12px 16px;border-radius:14px;background:var(--recovery-bg);color:var(--ink-on-dark)';
+  bar.style.cssText='position:fixed;left:calc(12px + max(var(--sal,0px),env(safe-area-inset-left,0px)));right:calc(12px + max(var(--sar,0px),env(safe-area-inset-right,0px)));top:calc(12px + max(var(--sat,0px),env(safe-area-inset-top,0px)));z-index:400;padding:12px 16px;border-radius:14px;background:var(--recovery-bg);color:var(--ink-on-dark)';
   bar.innerHTML='Your sign-in has expired, so figures cannot load. <button type="button" class="signin-go" style="min-height:44px">Sign in again</button>';
   bar.querySelector('button').onclick=()=>{ location.href=location.pathname+'?signin='+Date.now(); };
   document.body.appendChild(bar);
@@ -3137,7 +3161,7 @@ let settingsReturnFocus=null, settingsProvider=null;
 function closeSettings(){
   const box=document.getElementById('generalSettings');if(!box)return;
   if(typeof box.close==='function')box.close();box.remove();document.getElementById('settingsBackdrop')?.remove();
-  document.querySelectorAll('[data-settings-inert]').forEach(el=>{el.inert=false;el.removeAttribute('data-settings-inert');const hidden=el.getAttribute('data-settings-hidden');if(hidden==='missing')el.removeAttribute('aria-hidden');else if(hidden!==null)el.setAttribute('aria-hidden',hidden);el.removeAttribute('data-settings-hidden');});settingsProvider=null;
+  document.querySelectorAll('[data-settings-inert]').forEach(el=>{setInert(el,false);el.removeAttribute('data-settings-inert');const hidden=el.getAttribute('data-settings-hidden');if(hidden==='missing')el.removeAttribute('aria-hidden');else if(hidden!==null)el.setAttribute('aria-hidden',hidden);el.removeAttribute('data-settings-hidden');});settingsProvider=null;
   if(typeof buildAI==='function')buildAI();  // a key connected or removed in Settings changes what the Apex panel shows
   const target=settingsReturnFocus?.isConnected&&settingsReturnFocus!==document.body?settingsReturnFocus:document.getElementById('settingsBtn');target?.focus();
 }
@@ -3220,7 +3244,7 @@ function openSettings(section='reading'){
   if(typeof box.showModal==='function')box.showModal();
   else {
     const backdrop=document.createElement('div');backdrop.id='settingsBackdrop';backdrop.onclick=closeSettings;document.body.insertBefore(backdrop,box);
-    for(const el of document.body.children){if(el!==box&&el!==backdrop&&!el.inert){el.inert=true;el.setAttribute('data-settings-inert','');el.setAttribute('data-settings-hidden',el.getAttribute('aria-hidden')??'missing');el.setAttribute('aria-hidden','true');}}
+    for(const el of document.body.children){if(el!==box&&el!==backdrop&&!el.hasAttribute('inert')&&!el.inert){setInert(el,true);el.setAttribute('data-settings-inert','');el.setAttribute('data-settings-hidden',el.getAttribute('aria-hidden')??'missing');el.setAttribute('aria-hidden','true');}}
     box.setAttribute('open','');
   }
   document.getElementById(section==='apex'?'apexSettingsHeading':'settingsTitle').focus();
@@ -4117,6 +4141,7 @@ function renderNow(){
   mountScrollReveal();
   if(typeof applyFocus==='function') applyFocus();
   if(typeof buildAI==='function' && document.getElementById('shell').classList.contains('ai-open')) buildAI();
+  document.querySelectorAll('[inert]').forEach(el=>setInert(el,true));
   requestAnimationFrame(()=>{
     const pf=document.querySelector('.prog-fill');
     if(pf)pf.style.transition='width .4s cubic-bezier(.16,1,.3,1)';
@@ -4743,8 +4768,8 @@ function homeMark(){
   document.body.classList.toggle('home-dashboard-active',homePage===0);
   for(let i=0;i<3;i++){
     const page=document.getElementById('homePage'+i);
-    if(page){ if(i===homePage){ page.removeAttribute('aria-hidden'); page.inert=false; page.removeAttribute('inert'); }
-      else { page.setAttribute('aria-hidden','true'); page.inert=true; page.setAttribute('inert',''); } }
+    if(page){ if(i===homePage){ page.removeAttribute('aria-hidden'); setInert(page,false); }
+      else { page.setAttribute('aria-hidden','true'); setInert(page,true); } }
   }
   if(homePage===1){ homeFillBrain(); StatsScreen.survey(STATS_ENV); }
   syncHomeMotion();
@@ -4971,16 +4996,18 @@ QuizScreen.installKeys(document,QUIZ_KEYS_ENV);
 
 /* iOS: suppress double-tap zoom without blocking single taps */
 let lastTap=0;
+let lastTapEl=null;
 document.addEventListener('touchend',ev=>{
   /* Scoped, not global. A bare document-level preventDefault here also
      suppressed double-tap zoom on figures and interfered with Pencil and
-     browser gestures — three separate audits flagged it. Only the controls
-     where a stray second tap actually misfires are guarded. */
+     browser gestures — three separate audits flagged it. Only repeated taps
+     on the SAME control are guarded, so tapping an option and immediately
+     tapping Next or a rating button never swallows the second tap. */
   const t=ev.target&&ev.target.closest&&ev.target.closest('.opt,.btn,.nav-item,.door,.rate-btn');
   if(!t)return;
   const now=Date.now();
-  if(now-lastTap<350&&now-lastTap>0)ev.preventDefault();
-  lastTap=now;},{passive:false});
+  if(t===lastTapEl&&now-lastTap<350&&now-lastTap>0)ev.preventDefault();
+  lastTap=now;lastTapEl=t;},{passive:false});
 
 applyTheme();
 applyReadSize();

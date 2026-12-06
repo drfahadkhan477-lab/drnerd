@@ -193,6 +193,7 @@ body.on-home #navbar .icon-btn{--icon-acc:var(--teal-ink);--icon-knob:var(--card
    the theme's own tokens, so it is light to paint and right in every theme; nothing is blurred. */
 #generalSettings{--icon-duo:rgba(56,189,248,.16);--icon-acc:var(--teal-ink);border-radius:24px}
 #generalSettings header{flex-wrap:wrap;row-gap:10px;padding:10px 0 12px;border-bottom:1px solid var(--border)}
+@media(max-width:600px){#generalSettings{border-radius:0}#generalSettings header{padding-top:calc(10px + var(--sat))}}
 #generalSettings .set-brand{display:flex;align-items:center;gap:12px;min-width:0}
 #generalSettings .set-mark{width:42px;height:42px;flex:none;border-radius:14px;display:flex;align-items:center;justify-content:center;
   color:var(--settings-mark-ink);--icon-acc:var(--header-icon-accent);--icon-knob:var(--settings-mark-knob);--icon-duo:rgba(125,211,252,.22);
@@ -226,8 +227,17 @@ body.on-home #navbar .icon-btn{--icon-acc:var(--teal-ink);--icon-knob:var(--card
    in WebKit (verify-contrast). */
 #navbar,body.on-home #navbar,html[data-palette="contrast"] #navbar{background:transparent;border:0;box-shadow:none;
   -webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
+/* Installed on an iPad in Daylight or Auto-light: #navbar is transparent and apple-mobile-web-app-status-bar-style is
+   black-translucent, so iPadOS draws white clock and battery glyphs over the top --sat strip. A dark navy scrim over
+   that strip alone keeps those glyphs legible on every screen, including Focus Mode where #navbar is hidden. */
+html.installed[data-theme="light"] body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--sat);
+  background:rgba(15,30,61,.68);pointer-events:none;z-index:2147483647}
+@media(prefers-color-scheme:light){
+  html.installed:not([data-theme]) body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--sat);
+    background:rgba(15,30,61,.68);pointer-events:none;z-index:2147483647}
+}
 .nav,body.on-home .nav{pointer-events:auto;color:var(--text);box-sizing:border-box;
-  height:max(0px,calc(var(--navh) - 10px));margin:8px auto 2px;width:calc(100% - 2 * max(12px,var(--sal)));
+  height:max(0px,calc(var(--navh) - 10px));margin:8px auto 2px max(12px,var(--sal),min(calc(100% - var(--measure) - max(12px,var(--sar))),calc((100% - var(--measure)) / 2)));width:calc(100% - max(12px,var(--sal)) - max(12px,var(--sar)));
   max-width:var(--measure);padding:0 8px 0 12px;border-radius:20px;border:1px solid var(--border2);
   background:var(--card);background:color-mix(in srgb,var(--card) 92%,transparent);
   -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
