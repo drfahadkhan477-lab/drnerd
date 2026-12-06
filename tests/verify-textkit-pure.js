@@ -80,6 +80,17 @@ head('hasPeers: whether a question carries the candidates\' shares');
   ok('no question, or no options, is none', safely(() => K.hasPeers(null)) === false && safely(() => K.hasPeers({})) === false && safely(() => K.hasPeers({ o: [null] })) === false);
 }
 
+head('answer metadata from older question banks');
+{
+  const legacy = { ci: 1, o: [{ l: '', p: 0 }, { l: ' ', p: 0 }] };
+  const measured = { ci: 0, o: [{ l: 'A', p: 100 }, { l: 'B', p: 0 }] };
+  safely(() => K.repairAnswerMetadata([legacy, measured]));
+  ok('blank answer letters regain their positions without changing the answer key',
+     legacy.o.map(o => o.l).join('') === 'AB' && legacy.ci === 1);
+  ok('an all-zero placeholder distribution is dropped and a genuine zero is preserved',
+     legacy.o.every(o => !('p' in o)) && !K.hasPeers(legacy) && K.hasPeers(measured) && measured.o[1].p === 0);
+}
+
 head('shuffle: a shuffled copy, by the rand it is given');
 {
   const a = [1, 2, 3, 4];

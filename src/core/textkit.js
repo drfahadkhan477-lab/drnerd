@@ -41,6 +41,19 @@ function clip(s, n){
 
 function semText(v){ return String(v).replace(/^var\(--(green|red|amber)\)$/, 'var(--$1-ink)'); }
 
+// Older imports used blank letters and an all-zero distribution as placeholders.
+function repairAnswerMetadata(questions){
+  for (const q of questions) {
+    if (!Array.isArray(q.o)) continue;
+    const placeholders = q.o.every(option => option?.p === 0);
+    q.o.forEach((option, index) => {
+      if (!option) return;
+      if (typeof option.l !== 'string' || !option.l.trim()) option.l = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[index] ?? String(index + 1);
+      if (placeholders) delete option.p;
+    });
+  }
+}
+
 function hasPeers(q){ return !!q && Array.isArray(q.o) && q.o.every(o => o && typeof o.p === 'number'); }
 
 function shuffle(a, rand){
@@ -57,6 +70,6 @@ function greeting(hour){
   return h < 5 ? 'Burning the midnight oil' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Late session';
 }
 
-root.TextKit = { esc, icon, chIcon, clip, semText, hasPeers, shuffle, greeting };
+root.TextKit = { esc, icon, chIcon, clip, semText, repairAnswerMetadata, hasPeers, shuffle, greeting };
 
 })(typeof window !== 'undefined' ? window : this);

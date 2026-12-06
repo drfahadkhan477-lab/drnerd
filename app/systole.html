@@ -212,6 +212,7 @@ const BANK_BY=BANK.by?BANK.by+' ':'';
 /* Peer statistics are ACCSAP's: how many candidates chose each option. A bank
    without them shows none, rather than "undefined%". */
 @@SLOT[src:src/core/textkit.js]@@
+TextKit.repairAnswerMetadata(ALL_Q);
 const hasPeers=q=>TextKit.hasPeers(q);
 /* ═══════════ custom line-icon system — no CDN, no external assets ═══════════
    24x24 viewBox, 1.8px stroke, round caps/joins. Chapter icons render in
