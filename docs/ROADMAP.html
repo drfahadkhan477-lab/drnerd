@@ -154,7 +154,7 @@ F6|done|Remove retired patch references|Recovered the rationale from the old bui
 F7|done|Separate session and question numbers|The quiz distinguishes position in the session from the bank item number.
 F8|partial|Shared Apex rate limiting|The optional D1 limiter shipped. Verify the production APEX_DB binding before expanding access.
 F9|done|Apex data-use decision|The owner accepted the documented Gemini arrangement and its licensing uncertainty. See the notes before changing provider data use.
-E1|partial|Extract application modules|Thirteen of sixteen screens draw from modules; Home, Study and Progress remain in the shell, with the readers, the functions every screen calls, and the state itself. The panel below lists what has moved and what is left.|#458 #510 #519 #525 #534 #535 #536 #543 #552 #559 #562 #574 #575 #576 #578 #580 #581
+E1|partial|Extract application modules|Thirteen of sixteen screens draw from modules; Home, Study and Progress remain in the shell, with the readers, the functions every screen calls, and the state itself. The panel below lists what has moved and what is left.|#458 #510 #519 #525 #534 #535 #536 #543 #552 #559 #562 #574 #575 #576 #578 #580 #581 #584 #585 #588 #589 #592 #594 #595 #596 #604
 E2|done|Delegated actions and split CSP|Action delegation and split-build script policy shipped.
 E3|done|Simpler CI workflows|Workflow documentation and required check names were reconciled.|#436
 E4|done|Measure and control CI cost|Measured after the movement and leak-guard fixes, and closed. Targeted Home CI, rebalanced shards and suite reuse stay in force.|#503 #507 #508 #515 #526 #565
@@ -162,14 +162,14 @@ E5|partial|iPad battery and frame budget|Frame diagnostics and offscreen draw fi
 E6|deferred|Multi-device sync|Proceed only if real study spans multiple devices.|S9
 E7|done|Encrypted backup and restore|Passphrase encryption, atomic restore and cryptography review shipped.|#411 #437
 D1|done|Design tokens and visual consistency|Shared colors live in one token sheet held by a lint. New hex colors outside the palette stylesheets are checked. Quiet Atlas stays on Home, and the inner screens share one page heading.|#466 #485 #514 #520 #528 #529 #537 #553
-D2|done|Measure text contrast|Contrast is read in every screen and theme state, scrolled, on the tablet and a smaller phone. The Auto-dark and page-glow fixes it found shipped.|#408 #453 #544 #551 #567
+D2|done|Measure text contrast|Contrast was read in every screen and theme state, scrolled, on the tablet and a smaller phone, and the fixes it found shipped. The suite and the brightness and contrast sliders were removed at the owner's request; nothing now reads text against its pixels.|#408 #453 #544 #551 #567 #603
 D3|done|Figure layout on iPad|Wide quiz layouts support a usable figure column.
 D4|done|Home focal point|Keep the live heart and remove empty first-run study figures.|#460
 D5|done|Floating-control clearance|Clearance at rest is the accepted rule. The tablet keeps the floating Apex control.
 D6|done|Supported themes, each kept correct|Auto, Daylight, Midnight and Contrast, with Nocturne and Monitor rebuilt as whole palettes at the owner's request. The contrast and ink sweeps read every one. Legacy selections migrate.|#459 #560
-A1|partial|Apex provider routing|Gemini and Claude adapters share outcomes. Hosted Claude reads thinking blocks and names refusals; Gemini has thinking, caching and the relay's tools. Live validation needs a configured Anthropic secret and a current Pages deployment.|#493 #494 #522 #555 #561
+A1|partial|Apex provider routing|Gemini and Claude adapters share outcomes. Hosted Claude reads thinking blocks and names refusals; Gemini has thinking, caching and the relay's tools. The owner chose Gemini alone for live work, so hosted Claude's live validation is set aside.|#493 #494 #522 #555 #561
 A2|partial|Measure prompt-cache usage|Claude breakpoint, paired coverage and offline reporting shipped. Capture live provider counters before claiming savings.|#495 #496 #504 #506
-A3|partial|Evaluate Apex answers|Synthetic capture, scoring and runner checkpoints shipped. Run the approved live sample and score claims against the rubric.|#497 #499 #500 #501 #502 #505 #509
+A3|partial|Evaluate Apex answers|Synthetic capture, scoring and runner checkpoints shipped. Run the live sample with Gemini once a key and a request limit are set, and score claims against the rubric.|#497 #499 #500 #501 #502 #505 #509
 A4|deferred|Check citations in the app|Proceed if A3 finds unsupported claims often enough to justify the extra pass.|A3
 A5|deferred|Improve evidence retrieval|Measure retrieval misses before changing BM25 or adding embeddings.|A3
 A6|partial|Batch review of owned notes|The contradiction audit and drafted study files are built and held by a stand-in for the API. A live run on the owner's notes needs the owner's key.|#530
@@ -182,6 +182,7 @@ S6|done|Interleave look-alikes|Confusable topics are interleaved in review.|#384
 S7|partial|Readiness with uncertainty|Per-chapter readiness intervals shipped and in use. The last step, one exam-wide score, waits on a CPSP table of specifications for FCPS-II Cardiology, which CPSP does not publish; until one is obtained, the blueprint stays empty by the owner’s choice.|#384
 S8|partial|Shared circulation and physiology|Shared models are wired into Home and Labs. The normal EDPVR now matches the textbook; the septum was tried for constriction's breathing signs and not adopted. Continue validating lesions against reference values.|#394 #471 #531 #533
 S9|partial|Measure actual study activity|Local, aggregate-only reporting and due completion shipped. Use real study data to choose the next improvement.|#478 #479 #482 #483 #492
+S10|done|A miss comes back|A first-try miss is dealt again at the deck's end and leaves the missed list only after right answers on two days. Measure its effect with S9's numbers.|#593 #597
 R1|open|Certify and deploy a private release|Choose a green source SHA, run the private gate and verify the live deployment. PR 374 is an older validation record.
 `.trim().split('\n').map(line => {
   const [id, state, title, detail, references = ''] = line.split('|');

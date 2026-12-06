@@ -230,9 +230,9 @@ html[data-theme="light"]{
    luminance .514; its accent-2 #5EEAD4, .660), so #38BDF8 (.440) and #7DD3FC
    (.580) were held inside that envelope, while still clearing 9.46:1
    against this palette's own ground. A first draft used #00E5FF (.633)
-   because it looked like the brightest thing available. The envelope is no
-   longer the evidence: verify-contrast reads every text on its screens in
-   this palette against the pixels under it.
+   because it looked like the brightest thing available. verify-contrast,
+   which read every text against the pixels under it, was removed at the
+   owner's request (December 2026); no suite now reads these composites.
 
    THE BORDER LADDER IS MEASURED TOO. Against --card they measure
    2.11 / 3.26 / 4.36:1 (--border2 / --border / --border3), so --border, which
@@ -276,7 +276,7 @@ html[data-theme="light"][data-palette="paper"]{
    page, a card and the raised surface), an accent that reads as text, a primary button with a dark label, and glass
    tinted by the accent, so the floating controls, the header capsule and the search bar are frosted in the theme's
    own light rather than Midnight's navy. The semantic inks (right, wrong, warning) stay Midnight's: "correct" means
-   the same thing in every theme. verify-contrast and verify-ink read both, on every screen they read.
+   the same thing in every theme. verify-ink reads both, on every screen it reads.
 
    Nocturne: violet on a deep indigo night. */
 html[data-theme="dark"][data-palette="nocturne"]{

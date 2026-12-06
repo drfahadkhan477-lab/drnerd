@@ -6,7 +6,7 @@
    other door.
    Each tile is solid, not blurred: the tools are content, not navigation, the page they sit on is a backdrop root while the pager
    glides, and six blurred tiles were six compositing layers over a flat ground. Each tool has its own hue, a wash on the tile and
-   a tint on its icon; the words keep the theme's text colours, which is what verify-contrast reads. Two rows of 88px are no taller
+   a tint on its icon; the words keep the theme's text colours. Two rows of 88px are no taller
    than the three rows they replace, so the page still fits the screens verify-homepager pins. High contrast keeps every tile
    solid and plain, as it keeps every other control. */
 #homePage2 .lab-doors{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
