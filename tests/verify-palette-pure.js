@@ -149,8 +149,8 @@ head('the properties Contrast exists for — floors, not snapshots');
   ok('the accent clears AA against the ground as well',
      ratio(CONTRAST['--accent'], bg) >= 4.5, `${r2(ratio(CONTRAST['--accent'], bg))}:1`);
   /* The envelope claim that stood here (the accent no brighter than Monitor's, the brightest accent any sweep had
-     passed) went with Monitor (D6). It was a proxy for the composites nothing read; verify-contrast now reads every
-     text on its screens in this palette against the pixels under it, which is the measurement the proxy stood in for. */
+     passed) went with Monitor (D6). It was a proxy for the composites nothing read. verify-contrast then read every text against the pixels under
+     it, until it was removed at the owner's request (December 2026); the composites are unread again. */
 }
 
 head('and the figures quoted beside the Contrast palette are those figures');
