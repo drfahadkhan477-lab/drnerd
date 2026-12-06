@@ -454,9 +454,10 @@ async function heapAfterBoot(page, url) {
     }
     /* Counting `if (keepable(...))` rather than every mention, because the
        function's own declaration matches the bare name too. */
-    const calls = (swSrc.match(/if \(keepable\(req, res\)\)/g) || []).length;
-    ok('both cache writes go through it, not through res.ok',
-       !/if \(res\.ok\) c\.put/.test(swSrc) && calls === 2, calls + ' call sites');
+    const fetchSrc = swSrc.slice(swSrc.indexOf("self.addEventListener('fetch'"));
+    const calls = (fetchSrc.match(/if \(keepable\(req, res\)\)/g) || []).length;
+    ok('fetch cache writes go through it, not through res.ok',
+       !/if \(res\.ok\) c\.put/.test(swSrc) && calls === 3, calls + ' call sites');
 
     /* THE WRITE MUST OUTLIVE respondWith's OWN PROMISE. Once the function
        handling a fetch event returns its response, that promise settles, and
@@ -468,9 +469,9 @@ async function heapAfterBoot(page, url) {
        persisted for offline use is a real, not theoretical, failure mode
        here. Both call sites — figures and the shell's background refresh —
        must wrap their cache write in e.waitUntil(), not call it bare. */
-    const waitUntilWrites = (swSrc.match(/e\.waitUntil\(c\.put\(req, res\.clone\(\)\)\)/g) || []).length;
-    ok('both cache writes are kept alive with e.waitUntil, not fired and forgotten',
-       waitUntilWrites === 2, waitUntilWrites + ' of 2 wrapped');
+    const waitUntilWrites = (fetchSrc.match(/e\.waitUntil\(c\.put\(req, res\.clone\(\)\)\)/g) || []).length;
+    ok('fetch cache writes are kept alive with e.waitUntil',
+       waitUntilWrites === 3, waitUntilWrites + ' of 3 wrapped');
 
     /* INSTALL IS THE PATH THAT MATTERED, and it was the one without the check.
        cache.addAll() stores whatever comes back, so a Cloudflare Access

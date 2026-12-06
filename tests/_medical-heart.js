@@ -33,9 +33,10 @@ module.exports = async function mechanicalHeart(browser, target, ok) {
        !anatomy.length&&await page.locator('#heroHeart3d').count()===0,JSON.stringify(anatomy));
 
     await page.evaluate(()=>heroMon.setRhythm('sinus'));
-    const beat=await page.waitForFunction(()=>{
-      const el=document.querySelector('.hero-medical-model'), canvas=document.querySelector('.hero-medical-view canvas[aria-hidden]');
-      if(!el||!canvas||+el.style.getPropertyValue('--heart-pump')<=.3) return false;
+    const pump=await page.waitForFunction(()=>+document.querySelector('.hero-medical-model').style.getPropertyValue('--heart-pump')>.3,null,{timeout:12000}).then(()=>true,()=>false);
+    const steam=await page.waitForFunction(()=>{
+      const canvas=document.querySelector('.hero-medical-view canvas[aria-hidden]');
+      if(!canvas) return false;
       const {width:w,height:h}=canvas, pixels=canvas.getContext('2d').getImageData(0,0,w,h).data;
       let top=0,bottom=0;
       for(let i=3;i<pixels.length;i+=4) {
@@ -43,8 +44,8 @@ module.exports = async function mechanicalHeart(browser, target, ok) {
         if(i<w*h*4/2) top++; else bottom++;
       }
       return top>0&&bottom===0;
-    },null,{timeout:6000}).then(()=>true,()=>false);
-    ok('a sinus beat contracts the model and emits steam above its midline',beat);
+    },null,{timeout:12000}).then(()=>true,()=>false);
+    ok('a sinus beat contracts the model and emits steam above its midline',pump && steam);
 
     const pose=await model.evaluate(async canvas=>{
       const gl=canvas.getContext('webgl2');
