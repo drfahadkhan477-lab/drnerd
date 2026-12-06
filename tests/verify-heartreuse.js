@@ -79,6 +79,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     };
   });
 
+  await page.addInitScript(() => localStorage.setItem('systole.heartModel', 'anatomical'));
   await page.goto(URL, { waitUntil: 'load', timeout: 200000 });
   await booted(page);
   // The live model is visible on Home without an entry action.
@@ -292,6 +293,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       return orig.call(this, type, ...rest);
     };
   });
+  await bare.addInitScript(() => localStorage.setItem('systole.heartModel', 'anatomical'));
   await bare.goto(URL, { waitUntil: 'load', timeout: 200000 });
   await booted(bare);
   await bare.waitForTimeout(800);

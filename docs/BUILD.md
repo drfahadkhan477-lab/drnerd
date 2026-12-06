@@ -10,6 +10,20 @@ node scripts/verify.js --pwa                           # → 7282 + 155 checks
 
 Open `build/systole.html` in a browser. That single file is the whole app.
 
+
+For the private Pages build with the mechanical hero, supply the prepared GLB downloaded
+from the project's private R2 assets. Keep the Blender archive as the editable source.
+The original GLB can be simplified with glTF Transform while retaining its embedded texture.
+
+```bash
+npx --yes @gltf-transform/cli@4.4.0 simplify medical-original.glb medical-web.glb --ratio 0.32 --error 0.001
+SYSTOLE_HERO_GLB=medical-web.glb npm run pwa
+```
+
+The split build packages the model and viewer as same-origin assets and opens the
+anatomical heart when the model cannot load. The single-file build uses the built-in
+anatomical heart.
+
 ---
 
 ## The source export is not in this repository

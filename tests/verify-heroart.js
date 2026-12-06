@@ -84,6 +84,7 @@ let section = '';
   const glWarnings = [];
   page.on('console', m => { if (/too many active webgl/i.test(m.text())) glWarnings.push(m.text()); });
 
+  await page.addInitScript(() => localStorage.setItem('systole.heartModel', 'anatomical'));
   await page.goto(URL, { waitUntil: 'commit', timeout: 250000 });
   const tMain = Date.now();
   await page.waitForFunction(() => !!document.getElementById('heroHeart'), null, { timeout: 60000 });
@@ -449,6 +450,7 @@ await head('a destroyed heart gives its context back');
   const rm = watch(await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' }), events, 'reduced-motion');
   rm.on('pageerror', e => errors.push('reduced-motion: ' + e.message));
   const t0 = Date.now();
+  await rm.addInitScript(() => localStorage.setItem('systole.heartModel', 'anatomical'));
   await rm.goto(URL, { waitUntil: 'commit', timeout: 250000 });
   /* The owner's run died here twice, "page events: none", with nothing said
      about why. What the page had got to goes into the death note first. */

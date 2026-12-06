@@ -32,7 +32,8 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { blankComments } = require('./_source.js');
-const M = require('../src/app/home.js').HomeScreen;
+const homeModule = require('../src/app/home.js');
+const M = homeModule.HomeScreen;
 
 let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
@@ -266,7 +267,7 @@ head('the hero');
   ok('and the rhythm, written in by the page', html.includes('<div class="hero-rhythm-label" id="heroRhythmLabel">&nbsp;</div>'));
   ok('no badge, no switch to the illustration, and no pause beside the heart: its menu has motion', !/hero-live-status|atlasExplore|atlasLandingPause|toggleAtlas3D|The living heart/.test(html) && homePage({}, { atlas3D: false }).includes('<div class="hero-live">'));
   ok('pause or play, by toggleAtlasMotion in the heart\'s menu, as the heart is', homePage({}, { atlasPaused: true }).includes('id="atlasPause" data-action="toggleAtlasMotion" aria-pressed="true">[icon play icon-sm]<span>Play motion</span>') && html.includes('id="atlasPause" data-action="toggleAtlasMotion" aria-pressed="false">[icon pause icon-sm]<span>Pause motion</span>'));
-  ok('the heart\'s menu, hidden, opened by toggleHeroMenu: chambers and flow, the lesion, motion, Steampunk, and the model\'s credit', html.includes('<div class="hero-menu" id="heroMenu" role="group" aria-label="Heart model" hidden>') && /id="heroHeartBtn" data-action="toggleHeroMenu"/.test(html) && J(actionsOf(String(g1(html, /(<div class="hero-menu"[\s\S]*?<\/div>)/)))) === J(['toggleHeroMechanics', 'heroLesion', 'toggleAtlasMotion', 'showSteampunk', 'toggleHeroCredit']));
+  ok('the heart\'s menu, hidden, opened by toggleHeroMenu: chambers and flow, the lesion, motion, and the model\'s credit', html.includes('<div class="hero-menu" id="heroMenu" role="group" aria-label="Heart model" hidden>') && /id="heroHeartBtn" data-action="toggleHeroMenu"/.test(html) && J(actionsOf(String(g1(html, /(<div class="hero-menu"[\s\S]*?<\/div>)/)))) === J(['toggleHeroMechanics', 'heroLesion', 'toggleAtlasMotion', 'toggleHeroCredit']));
   /* docs/ROADMAP.md, S8: the lesion the heart shows, chosen from the cycle panel's list. */
   const opts = h => [...String(g1(h, /<select id="heroLesion" data-action="heroLesion">([\s\S]*?)<\/select>/)).matchAll(/<option value="([^"]*)"( selected)?>([^<]*)<\/option>/g)].map(m => [m[1], m[3], !!m[2]]);
   ok('and the lesion it shows: an option for each, its name through e(), the chosen one selected',
@@ -283,10 +284,13 @@ head('the bank in the hero, and no session strip');
   /* What the line says, item by item: each item's number and the word after it. */
   const lineOf = h => [...String(g1(h, /<div class="hero-line">([\s\S]*?)<\/div>/) || '').matchAll(/<span class="hl-item"><b>([^<]*)<\/b>([^<]*)<\/span>/g)].map(m => m[1] + ' ' + m[2].trim()).join(' ');
   const all = [html, homePage({}, { dueQuestions: () => [] }), homePage({}, { dueQuestions: () => [], startedCount: () => 0 }), homePage({}, { showHello: () => true })];
-  ok('one study action in the hero, routed by whether reviews are due',
-     all.every(h => times(h, 'class="hero-study"') === 1 && !/atlas-session|observatory-/.test(h))
-     && html.includes('data-action="startDue">Review due')
-     && all[1].includes('data-action="startPlan" data-plan="10">Continue studying'));
+  homeModule.HERO_MEDICAL_ASSET = true;
+  const medical = homePage();
+  delete homeModule.HERO_MEDICAL_ASSET;
+  ok('a configured medical model has a native viewer slot and its author credit',
+    medical.includes('id="heroMedicalHeart"') && medical.includes('Brian Trepanier') && !medical.includes('<iframe')
+    && !html.includes('id="heroMedicalHeart"'));
+  ok('Home omits the hero study shortcut', all.every(h => !/hero-study|Continue studying|atlas-session|observatory-/.test(h)));
   ok('started is capped at all of the bank, and nothing with no bank', lineOf(homePage({}, { startedCount: () => 9 })) === '5 questions 100% started 6 today' && lineOf(homePage({}, { TOTAL_Q: 0 })) === '0 questions 0% started 6 today',
      lineOf(homePage({}, { startedCount: () => 9 })) + ' | ' + lineOf(homePage({}, { TOTAL_Q: 0 })));
   ok('today\'s answers are today\'s, not another day\'s, and none with none', lineOf(homePage({ daily: { '2026-11-16': { a: 9, c: 9 } } })) === '5 questions 80% started 0 today', lineOf(homePage({ daily: { '2026-11-16': { a: 9, c: 9 } } })));
@@ -442,7 +446,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('and the Home page\'s own words are no longer in the page', HWORDS.every(t => count(t) === 0), HWORDS.map(t => count(t)).join(' '));
   const hall = homePage({}, { showHello: () => true }) + homePage({}, { dueQuestions: () => [], startedCount: () => 0 }) + homePage({}, { dueQuestions: () => [] });
   const ha = [...new Set(actionsOf(hall))].sort();
-  ok('the Home page names its actions', J(ha) === J(['closeSteampunk', 'dismissHello', 'duoShow', 'goRefs', 'heroLesion', 'homeOpen', 'homePagerScroll', 'openHomeApex', 'pearlNext', 'pearlOpen', 'pearlScroll', 'pearlToggleAll', 'showSteampunk', 'startDue', 'startPlan', 'toggleAtlasMotion', 'toggleHeroCredit', 'toggleHeroMechanics', 'toggleHeroMenu']), ha.join(' '));
+  ok('the Home page names its actions', J(ha) === J(['dismissHello', 'duoShow', 'goRefs', 'heroLesion', 'homeOpen', 'homePagerScroll', 'openHomeApex', 'pearlNext', 'pearlOpen', 'pearlScroll', 'pearlToggleAll', 'toggleAtlasMotion', 'toggleHeroCredit', 'toggleHeroMechanics', 'toggleHeroMenu']), ha.join(' '));
   ok('and the strip\'s review of every card due is gone from the tables with it', ['ACTIONS', 'INPUT_ACTIONS', 'CHANGE_ACTIONS', 'KEY_ACTIONS', 'SCROLL_ACTIONS'].every(t => !new RegExp('(^|\\s)reviewAllDue:').test((page.match(new RegExp('const ' + t + '=\\{([\\s\\S]*?)\\n\\};')) || [])[1] || '')));
   ok('and the four the old hero and pearl named are gone from the page with their functions', ['pearlRecall', 'pearlReading', 'pearlSourceToggle', 'toggleAtlas3D'].every(n => count('function ' + n + '(') === 0 && !new RegExp('[^.\\w$]' + n + '[:(]').test(page)), ['pearlRecall', 'pearlReading', 'pearlSourceToggle', 'toggleAtlas3D'].map(n => n + ':' + count('function ' + n + '(')).join(' '));
   ok('and carries no inline handler', inlineOf(hall).length === 0, inlineOf(hall).join(' ') || 'no on* attribute');
@@ -463,7 +467,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const tableOf = name => (page.match(new RegExp('const ' + name + '=\\{([\\s\\S]*?)\\n\\};')) || [])[1] || '';
   const keyed = (t, n) => (tableOf(t).match(new RegExp('(^|\\s)' + n + ':', 'g')) || []).length;
   const TABLES = ['ACTIONS', 'INPUT_ACTIONS', 'CHANGE_ACTIONS', 'KEY_ACTIONS', 'SCROLL_ACTIONS'];
-  const ENTRY = { showSteampunk: 'showSteampunk:()=>setSteampunk(true),', closeSteampunk: 'closeSteampunk:()=>setSteampunk(false),', openHomeApex: 'openHomeApex:()=>toggleAI(),', startPlan: 'startPlan:el=>startPlan(Number(el.dataset.plan)),', goAnnotations: 'goAnnotations:()=>goAnnotations(),', goEcho: 'goEcho:()=>goEcho(),', goLab: 'goLab:()=>goLab(),', goMemory: 'goMemory:()=>goMemory(),', goPractice: 'goPractice:()=>goPractice(),',
+  const ENTRY = { showSteampunk: 'showSteampunk:()=>chooseSteampunk(true),', closeSteampunk: 'closeSteampunk:()=>chooseSteampunk(false),', openHomeApex: 'openHomeApex:()=>openHomeApex(),', goAnnotations: 'goAnnotations:()=>goAnnotations(),', goEcho: 'goEcho:()=>goEcho(),', goLab: 'goLab:()=>goLab(),', goMemory: 'goMemory:()=>goMemory(),', goPractice: 'goPractice:()=>goPractice(),',
     goRefs: 'goRefs:()=>goRefs(),', goSessions: 'goSessions:()=>goSessions(),', goStats: 'goStats:()=>goStats(),', goStudy: 'goStudy:()=>goStudy(),', openSearch: 'openSearch:()=>openSearch(),',
     dismissHello: 'dismissHello:()=>dismissHello(),', duoShow: 'duoShow:el=>duoShow(el.dataset.view),', homeOpen: 'homeOpen:el=>homeOpen(Number(el.dataset.page)),', pearlNext: 'pearlNext:()=>pearlNext(),', pearlOpen: 'pearlOpen:()=>pearlOpen(),',
     pearlToggleAll: 'pearlToggleAll:()=>pearlToggleAll(),', toggleAtlasMotion: 'toggleAtlasMotion:()=>toggleAtlasMotion(),', toggleHeroCredit: 'toggleHeroCredit:()=>toggleHeroCredit(),',
@@ -479,7 +483,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const held = n => (SCROLL_ONLY.has(n) || ENTRY[n]) && TABLES.every(t => keyed(t, n) === (entries(n).some(e => e[0] === t) ? 1 : 0)) && entries(n).every(([t, e]) => tableOf(t).split(e).length === 2);
   const named = [...new Set(la.concat(ha, ba))].sort();
   ok('the actions of the three pages: each in the tables for what it answers once, as written, and in no other; the brain in ACTIONS and KEY_ACTIONS, the two scrolls in SCROLL_ACTIONS alone, the lesion in CHANGE_ACTIONS alone',
-     named.length === 29 && named.every(held),
+     named.length === 26 && named.every(held),
      named.length + ' · ' + named.map(n => n + ':' + TABLES.map(t => keyed(t, n)).join('/') + (held(n) ? '' : ' (not as held)')).join(' '));
   const CALLS = ['brainTap', 'dismissHello', 'goAnnotations', 'goEcho', 'goLab', 'goMemory', 'goPractice', 'goRefs', 'goSessions', 'goStats', 'goStudy', 'homeGo', 'openSearch', 'pearlNext', 'pearlOpen',
     'pearlToggleAll', 'startQuiz', 'toggleAtlasMotion', 'toggleHeroCredit', 'toggleHeroMechanics', 'toggleHeroMenu', 'homeOpen', 'brainKey', 'homePagerScroll', 'pearlScroll'];
@@ -613,14 +617,14 @@ head('the page hands the module what it has, and keeps what the markup names');
   const homeTaps = fire('click', greeted);
   /* The first day: the welcome's Got it where the question of the day will be (the owner's choice, December 2026). */
   ok('tapped, the first day\'s Home: the notes, the heart\'s menu (handed the click), its chambers, motion and credit, the pearl\'s three, Got it in the question\'s place, the doors to Brain and Labs, and the way Home from each',
-     greeted.includes('homeHello') && greeted.includes('pearl-card') && J(homeTaps) === J(['goRefs', 'startQuiz [null,"due"]', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'setSteampunk [true]', 'toggleHeroCredit', 'setSteampunk [false]',
-       'duoShow ["p"]', 'duoShow ["q"]', 'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dismissHello', 'homeOpen [1]', 'homeOpen [2]', 'toggleAI', 'homeOpen [0]', 'homeOpen [0]']), J(homeTaps));
+     greeted.includes('homeHello') && greeted.includes('pearl-card') && J(homeTaps) === J(['goRefs', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'toggleHeroCredit',
+       'duoShow ["p"]', 'duoShow ["q"]', 'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dismissHello', 'homeOpen [1]', 'homeOpen [2]', 'openHomeApex', 'homeOpen [0]', 'homeOpen [0]']), J(homeTaps));
   store['accsap12.welcomed'] = '1';
   const dayTaps = fire('click', String(hask('buildHome()')));
   delete store['accsap12.welcomed'];
   ok('tapped, the everyday Home: the pearl\'s three, then the question of the day\'s options each with its place, Open and Another, and no Got it',
-     J(dayTaps) === J(['goRefs', 'startQuiz [null,"due"]', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'setSteampunk [true]', 'toggleHeroCredit', 'setSteampunk [false]',
-       'duoShow ["p"]', 'duoShow ["q"]', 'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dailyAnswer [0]', 'dailyAnswer [1]', 'dailyOpen', 'dailyAnother', 'homeOpen [1]', 'homeOpen [2]', 'toggleAI', 'homeOpen [0]', 'homeOpen [0]']), J(dayTaps));
+     J(dayTaps) === J(['goRefs', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'toggleHeroCredit',
+       'duoShow ["p"]', 'duoShow ["q"]', 'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dailyAnswer [0]', 'dailyAnswer [1]', 'dailyOpen', 'dailyAnother', 'homeOpen [1]', 'homeOpen [2]', 'openHomeApex', 'homeOpen [0]', 'homeOpen [0]']), J(dayTaps));
   const keys = fire('keydown', full + bpage + greeted), scrolls = fire('scroll', full + bpage + greeted);
   ok('a key: on the brain, brainKey() handed the key; on anything else, nothing (no tab is left to walk)',
      J(keys) === J(['brainKey ["the event"]']), J(keys));

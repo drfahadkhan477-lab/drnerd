@@ -34,8 +34,8 @@ async function checkHomeDefault(page,ok){
     return {greet:shown('#homePage0 .hero-greet'),title:shown('#homePage0 .hero-h1'),line:shown('#homePage0 .hero-line'),rhythm:shown('#heroRhythmLabel'),
       heart:hit===heart||heart.contains(hit),study:shown('.hero-study')};
   });
-  ok('the hero greets, names Systole, gives the bank and rhythm, and offers both a tappable heart and a study action',
-     !!hero.greet&&hero.title==='Systole'&&/questions/.test(hero.line||'')&&/bpm|\w/.test(hero.rhythm||'')&&hero.heart&&/^(Continue studying|Review due)/.test(hero.study||''),JSON.stringify(hero));
+  ok('the hero greets, names Systole, gives the bank and rhythm, and offers a tappable heart',
+     !!hero.greet&&hero.title==='Systole'&&/questions/.test(hero.line||'')&&/bpm|\w/.test(hero.rhythm||'')&&hero.heart&&!hero.study,JSON.stringify(hero));
 }
 // Home keeps the existing study controls; there is no invitation to enter first.
 module.exports = async function homeLanding(page,ok,settled){

@@ -35,6 +35,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   page.on('console', m => { if (m.type() === 'error' && !isEngineNoise(m.text())) errors.push(m.text()); });
   await watchTransitions(page);
 
+  await page.addInitScript(() => localStorage.setItem('systole.heartModel', 'anatomical'));
   await page.goto(URL, { waitUntil: 'load', timeout: 200000 });
   /* The Stage 1 build injects app.js only after its content fetch resolves,
      so 'load' no longer implies the app has booted. Wait for it explicitly —

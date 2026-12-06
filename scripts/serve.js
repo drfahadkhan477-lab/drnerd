@@ -30,6 +30,7 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.glb': 'model/gltf-binary',
   '.webp': 'image/webp',
   '.png': 'image/png',
   /* The older ACC bank's figures are JPEG (tools/older-acc-import.js), and

@@ -148,20 +148,24 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
      geo.mounted && geo.clipped && geo.rounded);
 
   head('the beat actually moves');
-  const frame = () => page.evaluate(() => {
-    const el = document.querySelector('#spHeartMount img');
-    return el ? getComputedStyle(el).transform : null;
+  /* The test runner can get to these reads after dismissal or miss frames
+     under load. Read the browser's transform at the beginning of the actual
+     CSS animation and at 150 ms on its timeline. The authored delay still
+     applies at both times. A missing or paused animation is a failure. */
+  const beat = await page.evaluate(async () => {
+    const image = document.querySelector('#spHeartMount img');
+    if (!image) return null;
+    const animation = image.getAnimations().find(a => a.animationName === 'spBeat');
+    if (!animation || animation.playState !== 'running') return null;
+    animation.pause();
+    await animation.ready;
+    animation.currentTime = 0;
+    const first = getComputedStyle(image).transform;
+    animation.currentTime = 150;
+    return { first, last: getComputedStyle(image).transform };
   });
-  const a = await frame();
-  await page.waitForTimeout(150);
-  const b = await frame();
-  /* Two real samples or a failure. This was `: true` when a sample was
-     missing, so the check counted as a pass having measured nothing — what
-     every WebKit run did. With the removal held a missing sample means the
-     image is not there, which is a failure in its own right. */
   ok('the image transform changes from one moment to the next',
-     a !== null && b !== null && a !== b,
-     a === null || b === null ? 'no image to sample' : (a === b ? 'identical' : `${a} → ${b}`));
+     !!beat && beat.first !== beat.last, beat ? (beat.first === beat.last ? 'identical during the first 150 ms' : `${beat.first} → ${beat.last}`) : 'no running heartbeat to sample');
 
   head('reduced motion actually stops it');
   const rmPage = watch(await browser.newPage({ viewport: { width: 440, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'reduce' }), events, 'reduced-motion');

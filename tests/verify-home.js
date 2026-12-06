@@ -61,6 +61,7 @@ onDeath(() => ({ section, checks: passed + failed, errors,
 (async () => {
   const browser = await launch();
   const page = await browser.newPage({ viewport: { width: 460, height: 1000 }, deviceScaleFactor: 2 });
+  await page.addInitScript(() => localStorage.setItem('systole.heartModel', 'anatomical'));
   await watchTransitions(page);   /* before goto: see _render.js */
   page.on('crash', () => events.push('the browser CRASHED the page'));
   page.on('close', () => events.push('the page closed'));

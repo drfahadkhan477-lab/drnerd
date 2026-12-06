@@ -78,7 +78,10 @@ function current(rec, list, day){
 
 function html(q, rec, day, kit){
   const {e,icon,hasPeers}=kit;
-  if(!q) return '';
+  if(!q) return `<section class="dq-card" id="dailyQ" aria-label="Question of the day">
+    <p class="dq-stem">No short questions in this bank.</p>
+    <div class="dq-actions"><button type="button" class="dq-open" data-action="goStudy">Browse chapters ${icon('arrow-right','icon-sm')}</button></div>
+  </section>`;
   const answered=rec.day===day&&rec.id===q.id&&rec.picked!=null, picked=answered?rec.picked:null;
   const right=answered&&picked===q.ci, peers=answered&&hasPeers(q);
   const streak=streakNow(rec, day);
