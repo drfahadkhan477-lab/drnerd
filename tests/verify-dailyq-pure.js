@@ -100,11 +100,22 @@ head('answering, and the streak');
   const next = D.answer(one, Q('c3'), 0, '2026-12-03');
   ok('the next day adds one', next.streak === 2 && next.last === '2026-12-03', J(next));
   const gap = D.answer(one, Q('c3'), 0, '2026-12-05');
-  ok('a day missed starts it again at one', gap.streak === 1, J(gap));
+  const bridged = D.answer(one, Q('c3'), 0, '2026-12-04');
+  const loaded = D.clean(JSON.parse(J(bridged)));
+  const second = D.answer(loaded, Q('d4'), 0, '2026-12-06');
+  ok('one missed day is saved as grace and counts no answer; a second missed day in that week or two consecutive missed days reset',
+     bridged.streak===2 && loaded.graceDay==='2026-12-03' && second.streak===1 && second.graceDay===loaded.graceDay && gap.streak===1,
+     J({bridged,second,gap}));
+  const sunday = D.answer({last:'2026-12-05',streak:4}, Q('c3'), 0, '2026-12-07');
+  const tuesday = D.answer(sunday, Q('d4'), 0, '2026-12-09');
+  ok('grace belongs to the calendar week of the missed day, including a Sunday missed before Monday’s answer',
+     sunday.streak===5 && sunday.graceDay==='2026-12-06' && tuesday.streak===6 && tuesday.graceDay==='2026-12-08',J({sunday,tuesday}));
   const yearEnd = D.answer({ day: '2026-12-31', id: 'a1', picked: 0, last: '2026-12-31', streak: 9 }, Q('z'), 0, '2027-01-01');
   ok('and the calendar decides what "next" is, across a year', yearEnd.streak === 10, J(yearEnd));
   ok('an option that is not one is not an answer', [-1, 4, 1.5, NaN, undefined].every(i => D.answer(fresh, q, i, '2026-12-02') === fresh));
-  ok('the streak is shown while unbroken: today, or answered yesterday and not yet today', D.streakNow(one, '2026-12-02') === 1 && D.streakNow(one, '2026-12-03') === 1 && D.streakNow(one, '2026-12-04') === 0);
+  ok('the displayed streak allows a single open grace day but expires after two missed days or if grace was used this week',
+     D.streakNow(one,'2026-12-02')===1 && D.streakNow(one,'2026-12-03')===1 && D.streakNow(one,'2026-12-04')===1 &&
+     D.streakNow(one,'2026-12-05')===0 && D.streakNow(loaded,'2026-12-06')===0);
 }
 
 head('the question shown');

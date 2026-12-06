@@ -61,15 +61,30 @@ function clean(raw){
     id:typeof r.id==='string'&&r.id?r.id:null,
     picked:n(r.picked),
     last:typeof r.last==='string'&&DAY.test(r.last)?r.last:null,
-    streak:n(r.streak)||0};
+    streak:n(r.streak)||0,
+    ...(typeof r.graceDay==='string'&&DAY.test(r.graceDay)?{graceDay:r.graceDay}:{})};
 }
-function streakNow(rec, day){ return rec.last===day||rec.last===prevDay(day)?rec.streak:0; }
+function weekStart(day){
+  let monday=day;
+  const weekday=new Date(day+'T12:00:00Z').getUTCDay();
+  for(let i=0;i<(weekday+6)%7;i++)monday=prevDay(monday);
+  return monday;
+}
+function canBridge(rec, missed){
+  return rec.last===prevDay(missed)&&(!rec.graceDay||weekStart(rec.graceDay)!==weekStart(missed));
+}
+function streakNow(rec, day){
+  const yesterday=prevDay(day);
+  return rec.last===day||rec.last===yesterday||canBridge(rec,yesterday)?rec.streak:0;
+}
 function answer(rec, q, idx, day){
   if(!q||!Number.isInteger(idx)||idx<0||idx>=q.o.length) return rec;
   if(rec.day===day&&rec.id===q.id&&rec.picked!=null) return rec;     // answered already: the first choice stands
   const counted=rec.last===day;                                       // a second question on one day is not a second day
-  const streak=counted?rec.streak:(rec.last===prevDay(day)?rec.streak+1:1);
-  return {day,id:q.id,picked:idx,last:day,streak};
+  const yesterday=prevDay(day), bridged=!counted&&canBridge(rec,yesterday);
+  const streak=counted?rec.streak:(rec.last===yesterday||bridged?rec.streak+1:1);
+  const graceDay=bridged?yesterday:rec.graceDay;
+  return {day,id:q.id,picked:idx,last:day,streak,...(graceDay?{graceDay}:{})};
 }
 function current(rec, list, day){
   if(rec.day===day&&rec.id){ const q=list.find(x=>x.id===rec.id); if(q) return q; }
@@ -104,7 +119,7 @@ function html(q, rec, day, kit){
     </div>
     <div class="dq-actions">
       <button class="dq-open" type="button" data-action="dailyOpen">${answered?'Read the explanation':'Open question'} ${icon('arrow-right','icon-sm')}</button>
-      ${streak?`<span class="dq-streak" title="Days in a row with a question of the day answered">${icon('zap','icon-sm')} ${streak}<span class="sr-only">-day streak</span></span>`:''}
+      ${streak?`<span class="dq-streak" title="Days answered in this streak, with one missed day allowed each calendar week">${icon('zap','icon-sm')} ${streak}<span class="sr-only">-day streak</span></span>`:''}
       <button class="dq-another" type="button" data-action="dailyAnother" title="Another question" aria-label="Another question">${icon('rotate-ccw','icon-sm')}</button>
     </div>
   </section>`;

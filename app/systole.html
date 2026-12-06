@@ -164,7 +164,7 @@
    tiny on purpose — it has to run ahead of the 25 MB below. */
 try{var _t=(JSON.parse(localStorage.getItem('accsap12.v2')||'{}')||{}).theme||'auto';
   var _M={auto:['',''],light:['light',''],daylight:['light',''],dark:['dark',''],midnight:['dark',''],
-    contrast:['dark','contrast'],slate:['light',''],parchment:['light',''],
+    contrast:['dark','contrast'],paper:['light','paper'],slate:['light',''],parchment:['light',''],
     nocturne:['dark','nocturne'],cathlab:['dark',''],monitor:['dark','monitor']};
   var _p=(Object.prototype.hasOwnProperty.call(_M,_t)&&_M[_t])||['',''], _h=document.documentElement;
   if(_p[0])_h.setAttribute('data-theme',_p[0]);
@@ -766,7 +766,7 @@ function validateAnnotationBackup(d){
   safe(d);
   for(const k of ['ink','notes','chat','stats']) if(d[k]!=null&&!record(d[k])) throw new Error('Invalid '+k);
   for(const k of ['refs','log','mem']) if(d[k]!=null&&!Array.isArray(d[k])) throw new Error('Invalid '+k);
-  if(d.refs&&d.refs.some(r=>!record(r)||typeof r.body!=='string')) throw new Error('Invalid reference.');
+  if(d.refs&&d.refs.some(r=>!record(r)||typeof r.body!=='string'||!NoteReviews.valid(r.recallSchedule,FSRS))) throw new Error('Invalid reference.');
   if(d.v===6&&!record(d.assets)) throw new Error('Missing backup images.');
   if(d.assets!=null) RefAssets.validateBackup(d.assets);
   return d.stats?progressFromBackup(d.stats):null;
@@ -934,6 +934,10 @@ function refAdd(title,body,tags,source){
 }
 function refUpdate(id,patch){
   const r=REF.find(x=>x.id===id); if(!r)return;
+  if(r.recallSchedule&&typeof patch.body==='string'&&patch.body!==r.body){
+    const remaining=new Set(NoteRecall.keys(md(patch.body)));
+    r.recallSchedule=Object.fromEntries(Object.entries(r.recallSchedule).filter(([key])=>remaining.has(key)));
+  }
   Object.assign(r,patch); saveJSON(REF_KEY,REF); invalidateIndex();
 }
 function refDelete(id){
@@ -1509,23 +1513,23 @@ const FIG_ERR='This figure could not be loaded. It may not be on this device yet
 const FIG_VIEWER_ENV={figPs:()=>figPs,setFigPs:v=>{ figPs=v; },closePeek:()=>closePeek(),syncHomeMotion:()=>syncHomeMotion(),
   figLib:()=>figLib(),figMeasure:it=>figMeasure(it),figZoomBy:(ps,k)=>figZoomBy(ps,k),figFit:ps=>figFit(ps),figSyncZoom:ps=>figSyncZoom(ps),
   step:()=>FIG_STEP,err:()=>FIG_ERR,e:s=>e(s),toast:m=>toast(m)};
-function openFigures(list,index){ return FigViewer.open(list,index,FIG_VIEWER_ENV); }
+function openFigures(list,index,trigger){ return FigViewer.open(list,index,FIG_VIEWER_ENV,trigger); }
 /* Which figures open together, and what each of them is, are src/ui/figzoom.js's. */
 function figFromEl(el){ return FigZoom.item(el); }
 function openFigureFrom(el){
   if(!el) return Promise.resolve(null);
   const g=FigZoom.gather(el);
-  return openFigures(g.items,g.at);
+  return openFigures(g.items,g.at,el);
 }
 /* A question's figures, full size: the expand button on each figure card. */
-function openQuestionFigures(qid,i,ev){
+function openQuestionFigures(qid,i,ev,trigger){
   if(ev){ ev.stopPropagation(); ev.preventDefault(); }
   const q=QBYID[qid]; const src=q&&IMGS[q.id];
   if(!src||!src.length) return Promise.resolve(null);
   const cards=document.querySelectorAll('.fig-card');
   return openFigures(src.map((u,j)=>({src:u,caption:figLabel(q,j,src.length),
     source:'Question '+(S.screen==='mock'&&S.mock?S.mock.i+1:q.n),
-    element:cards[j]&&cards[j].querySelector('.fig-img')})),i);
+    element:cards[j]&&cards[j].querySelector('.fig-img')})),i,trigger);
 }
 /* A deck nobody dealt from a chapter: a search's hits, one question jumped to, a deck Apex built. It starts
    clean, as startQuiz's do: the deck before's answers stayed in S.answers, and restoreQuizState() replayed
@@ -1562,10 +1566,38 @@ const refViewed=()=>(refViewing&&REF.find(r=>r.id===refViewing))||null;
    the pager watched, a note saved, edited, cancelled, deleted (which asks first) and exported, and the way in
    (docs/ROADMAP.md, E1). refCard(), refsNewestFirst() and refViewed() stay above, and so does the library's state, which
    the module reads and writes through REFS_STATE, as browser suites do by these names. */
+@@SLOT[src:src/core/notereviews.js]@@
+@@SLOT[src:src/ui/noterecall.js]@@
+@@SLOT[src:src/core/groundaudit.js]@@
+@@SLOT[src:src/ui/notestudy.js]@@
 @@SLOT[src:src/app/refs.js]@@
 function buildRefs(){ return RefsScreen.screenHtml(REF,{refViewed,refsNewestFirst,refShown,refEditing,refCard,REF_PAGE,icon}); }
 const REFS_STATE={get editing(){ return refEditing; },set editing(v){ refEditing=v; },get viewing(){ return refViewing; },set viewing(v){ refViewing=v; },
   get shown(){ return refShown; },set shown(v){ refShown=v; },get watch(){ return refPageWatch; },set watch(v){ refPageWatch=v; }};
+function refRecallSchedule(el){
+  const note=REF.find(r=>r.id===el.closest('.ref-card').dataset.noteId);
+  return note&&NoteReviews.valid(note.recallSchedule,FSRS)?note.recallSchedule||{}:{};
+}
+function rateNoteRecall(el,key,grade){
+  if(reloadingForRestore||Store.isRestoring()) return null;
+  const id=el.closest('.ref-card').dataset.noteId;
+  let text=null;
+  try{ text=localStorage.getItem(REF_KEY); }catch(_){}
+  if(text&&text!==SEEN[REF_KEY]){
+    if(!adoptRefs(text)) return null;
+    SEEN[REF_KEY]=text;
+  }
+  const note=REF.find(r=>r.id===id);
+  if(!note||!NoteRecall.keys(md(note.body)).includes(key)) return null;
+  const previous=NoteReviews.valid(note.recallSchedule,FSRS)?note.recallSchedule:{};
+  const updated=NoteReviews.rate(previous,key,grade,todayISO(),FSRS);
+  if(!updated) return null;
+  const old=note.recallSchedule;
+  note.recallSchedule=updated;
+  if(saveJSON(REF_KEY,REF)) return updated[key].due;
+  if(old===undefined) delete note.recallSchedule; else note.recallSchedule=old;
+  return null;
+}
 const REFS_ENV={state:()=>REFS_STATE,notes:()=>REF,page:()=>REF_PAGE,card:r=>refCard(r),newest:()=>refsNewestFirst(),viewed:()=>refViewed(),
   add:(t,b,g)=>refAdd(t,b,g),update:(id,p)=>refUpdate(id,p),del:id=>refDelete(id),more:()=>refMore(),observer:()=>window.IntersectionObserver,
   style:el=>getComputedStyle(el),screen:()=>S.screen,show:s=>{ S.screen=s; },render:()=>render(),top:()=>toTop(),toast:m=>toast(m)};
@@ -1581,7 +1613,14 @@ function goRefs(id){ RefsScreen.go(id,REFS_ENV); }
    before they delete, and the way in (docs/ROADMAP.md, E1). This asks Memory for what Apex has kept and hands it over
    with the two helpers the markup uses, and lends the module the page's names in MEMORY_ENV. */
 @@SLOT[src:src/app/memory.js]@@
-function buildMemory(){ return MemoryScreen.screenHtml((typeof Memory!=='undefined')?Memory.all():[],{e,icon}); }
+@@SLOT[src:src/ui/refcomparison.js]@@
+const MEMORY_COMPARE={terms:Confusable,lines:body=>Pearl.paragraphs(body).flatMap(Pearl.sentences)};
+function memoryPair(memory){ return RefComparison.pair(memory,REF,MEMORY_COMPARE); }
+function buildMemory(){ return MemoryScreen.screenHtml((typeof Memory!=='undefined')?Memory.all():[],{e,icon,memoryPair}); }
+function compareMemory(el){
+  const memory=Memory.all().find(entry=>entry.id===el.dataset.memoryId);
+  RefComparison.show(el,memoryPair(memory),goRefs,e);
+}
 const MEMORY_ENV={store:()=>Memory,render:()=>render(),toast:m=>toast(m),show:s=>{ S.screen=s; },top:()=>toTop()};
 function goMemory(){ MemoryScreen.go(MEMORY_ENV); }
 function memForget(id){ MemoryScreen.forget(id,MEMORY_ENV); }
@@ -2851,7 +2890,7 @@ function adoptProgress(text){
 }
 function adoptRefs(text){
   let list; try{ list=JSON.parse(text); }catch(_){ return false; }
-  if(!Array.isArray(list)||list.some(r=>!r||typeof r!=='object'||typeof r.body!=='string')) return false;
+  if(!Array.isArray(list)||list.some(r=>!r||typeof r!=='object'||typeof r.body!=='string'||!NoteReviews.valid(r.recallSchedule,FSRS))) return false;
   REF=list; invalidateIndex();
   return true;
 }
@@ -3640,6 +3679,7 @@ const ACTIONS={
   /* the header's capsule (src/app/gnav.js): the destination is the button's data */
   gnavGo:el=>gnavGo(el.dataset.go),
   /* the Memory screen (src/app/memory.js) */
+  memCompare:el=>compareMemory(el),
   memForget:el=>memForget(el.dataset.memoryId),
   memForgetAll:()=>memForgetAll(),
   /* the Rhythm Lab (src/app/rhythmlab.js): a chip carries its rhythm's key */
@@ -3777,11 +3817,14 @@ const ACTIONS={
   toggleAI:()=>toggleAI(),
   openFigureFrom:el=>openFigureFrom(el),
   /* a question's figure's full-screen button, which carries its question and its place among that question's figures */
-  openQuestionFigures:(el,ev)=>openQuestionFigures(el.dataset.qid,Number(el.dataset.i),ev),
+  openQuestionFigures:(el,ev)=>openQuestionFigures(el.dataset.qid,Number(el.dataset.i),ev,el),
   /* the related question (peekQuestion()): its close, and Go to this question, which is jumpTo above with the id in
      data-qid; a note card's Edit and Delete, which carry the note's id; Apex's actions on this device, each carrying
      which; and the voice dock's Stop. Leave focus mode is toggleFocusMode above. */
   closePeek:()=>closePeek(),
+  refRecall:el=>NoteRecall.open(el,{schedule:()=>refRecallSchedule(el),rate:(id,grade)=>rateNoteRecall(el,id,grade),today:todayISO}),
+  refTeach:el=>NoteStudy.teach(el),
+  refTable:el=>NoteStudy.table(el),
   refEdit:el=>refEdit(el.dataset.refId),
   refRemove:el=>refRemove(el.dataset.refId),
   apexLocalAction:el=>apexLocalAction(el.dataset.local),

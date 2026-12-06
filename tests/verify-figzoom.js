@@ -417,7 +417,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   if (!qf.none && !qf.btns) {
     ok('it opens the question\'s figures, at the one tapped', false, 'no button to tap');
     ok('and does not also zoom the card in place', false, 'no button to tap');
-    ok('Escape gives the question back', false, 'no button to tap');
+    ok('the viewer hides the background from keyboard and screen reader, and Escape gives focus back to the figure button', false, 'no button to tap');
   } else if (!qf.none) {
     const last = qf.n - 1;
     /* Opening awaits the real image dimensions. Observe the promise returned
@@ -433,7 +433,9 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       await page.locator('.fig-slot .fig-full').nth(last).click();
       qOpen = await page.evaluate(async () => {
         const ps = await __rest(await window.__questionFigureOpening);
-        return ps ? { n: ps.getNumItems(), at: ps.currIndex, zoomed: S.zoomed } : null;
+        const shell=document.getElementById('shell');
+        return ps ? { n: ps.getNumItems(), at: ps.currIndex, zoomed: S.zoomed,
+          backgroundHidden: shell.inert&&shell.getAttribute('aria-hidden')==='true' } : null;
       });
     } finally {
       await page.evaluate(() => {
@@ -447,7 +449,14 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const behind = await page.evaluate(() => ({screen:S.screen,answered:S.answered,index:S.qIdx,zoom:S.zoomed}));
     ok('gallery reading keys leave the underlying quiz untouched', !!qOpen && qOpen.zoomed === -1 && behind.screen === 'quiz' && !behind.answered && behind.index === 0 && behind.zoom === -1, JSON.stringify(behind));
     await page.keyboard.press('Escape');
-    ok('Escape gives the question back', !!qOpen && await closes() && await page.evaluate(() => S.screen === 'quiz'));
+    const closed=await closes();
+    const returned=await page.evaluate(i=>{
+      const shell=document.getElementById('shell');
+      return S.screen==='quiz'&&!shell.inert&&!shell.hasAttribute('aria-hidden')&&
+        document.activeElement===document.querySelectorAll('.fig-slot .fig-full')[i];
+    },last);
+    ok('the viewer hides the background from keyboard and screen reader, and Escape gives focus back to the figure button',
+       !!qOpen&&qOpen.backgroundHidden&&closed&&returned,JSON.stringify({ hidden:!!qOpen?.backgroundHidden, closed, returned }));
   }
 
   head('a TALL figure is whole at Fit');

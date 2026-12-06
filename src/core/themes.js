@@ -27,9 +27,11 @@
 /* EACH KEPT CORRECT (docs/ROADMAP.md, D6): Auto, one light, one dark and the high-contrast one, the floor the
    roadmap set in November 2026, and Nocturne and Monitor, which the owner brought back in December 2026. Every palette
    multiplies the contrast and floor checks, so each one the list holds is read by them. */
+const DAYLIGHT_BAR='#0F1E3D';
 const LIST=[
   {id:'auto',     name:'Auto',      group:'light', mode:'auto',  palette:null,        bar:'#0A1628'},
-  {id:'daylight', name:'Daylight',  group:'light', mode:'light', palette:null,        bar:'#0F1E3D'},
+  {id:'daylight', name:'Daylight',  group:'light', mode:'light', palette:null,        bar:DAYLIGHT_BAR},
+  {id:'paper',    name:'Paper',     group:'light', mode:'light', palette:'paper',     bar:DAYLIGHT_BAR},
   {id:'midnight', name:'Midnight',  group:'dark',  mode:'dark',  palette:null,        bar:'#0A1628'},
   {id:'nocturne', name:'Nocturne',  group:'dark',  mode:'dark',  palette:'nocturne',  bar:'#0E0B1A'},
   {id:'monitor',  name:'Monitor',   group:'dark',  mode:'dark',  palette:'monitor',   bar:'#07110D'},

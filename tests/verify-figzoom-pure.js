@@ -154,8 +154,8 @@ head('which figures open together');
   /* Read with its comments blanked: the shell explains itself, and quotes what is looked for. */
   const pg = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const n = t => pg.split(t).length - 1;
-  ok('the page\'s figFromEl() is one line, openFigureFrom() opens what gather() finds, and the page keeps no copy',
-     n('function figFromEl(el){ return FigZoom.item(el); }') === 1 && n('const g=FigZoom.gather(el);') === 1 && n('return openFigures(g.items,g.at);') === 1
+  ok('the page\'s figFromEl() is one line, openFigureFrom() opens what gather() finds with the element that opened it, and the page keeps no copy',
+     n('function figFromEl(el){ return FigZoom.item(el); }') === 1 && n('const g=FigZoom.gather(el);') === 1 && n('return openFigures(g.items,g.at,el);') === 1
      && n('FIG_GROUP') === 0 && n("cap.childNodes[0]") === 0);
 }
 
