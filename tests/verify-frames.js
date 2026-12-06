@@ -46,6 +46,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   onDeath(() => ({ section, checks: passed + failed, errors, events: events.length ? events.join(', ') : 'none' }));
   const page = watch(await browser.newPage({ viewport: { width: 1194, height: 834 } }), events, 'main');
   page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(() => localStorage.setItem('systole.heartModel', 'anatomical'));
   await page.goto(URL + '#frames', { waitUntil: 'load', timeout: 200000 });
   await booted(page);
   await quiet(page);

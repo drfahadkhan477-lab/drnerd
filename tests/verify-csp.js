@@ -103,7 +103,7 @@ head('the allowlist covers every host the shipped app can reach');
     ...fs.readdirSync(path.join(appDir, 'css')).filter(f => f.endsWith('.css')).sort().map(f => path.join(appDir, 'css', f))];
   files.push(...SHELL_FILES);
 
-  // The single opt-in frame has its own policy. Only exempt its iframe's
+  // The single Steampunk frame has its own policy. Only exempt its iframe's
   // exact src, leaving a picture, fetch or different frame subject to audit.
   let viewers = 0;
   const coveredSource = file => {

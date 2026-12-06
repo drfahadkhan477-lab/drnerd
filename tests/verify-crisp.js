@@ -62,6 +62,7 @@ const ratioOf = (page, sel) => page.evaluate(s => {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !isEngineNoise(m.text())) errors.push(m.text()); });
 
+  await page.addInitScript(() => localStorage.setItem('systole.heartModel', 'anatomical'));
   await page.goto(URL, { waitUntil: 'load', timeout: 250000 });
   await booted(page, { timeout: 150000 });
 
