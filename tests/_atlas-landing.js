@@ -32,10 +32,10 @@ async function checkHomeDefault(page,ok){
     const heart=document.getElementById('heroHeartBtn'),box=heart.getBoundingClientRect();
     const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
     return {greet:shown('#homePage0 .hero-greet'),title:shown('#homePage0 .hero-h1'),line:shown('#homePage0 .hero-line'),rhythm:shown('#heroRhythmLabel'),
-      heart:hit===heart||heart.contains(hit),others:[...document.querySelectorAll('#homePage0 .hero-live > button')].map(b=>b.id)};
+      heart:hit===heart||heart.contains(hit),study:shown('.hero-study')};
   });
-  ok('the hero greets, names Systole, gives the bank in one line and the rhythm, and its one control is the heart, which takes a tap',
-     !!hero.greet&&hero.title==='Systole'&&/questions/.test(hero.line||'')&&/bpm|\w/.test(hero.rhythm||'')&&hero.heart&&JSON.stringify(hero.others)==='["heroHeartBtn"]',JSON.stringify(hero));
+  ok('the hero greets, names Systole, gives the bank and rhythm, and offers both a tappable heart and a study action',
+     !!hero.greet&&hero.title==='Systole'&&/questions/.test(hero.line||'')&&/bpm|\w/.test(hero.rhythm||'')&&hero.heart&&/^(Continue studying|Review due)/.test(hero.study||''),JSON.stringify(hero));
 }
 // Home keeps the existing study controls; there is no invitation to enter first.
 module.exports = async function homeLanding(page,ok,settled){
@@ -53,7 +53,7 @@ module.exports = async function homeLanding(page,ok,settled){
   await settled(page,()=>homePage===2&&!homeTween,{label:'Labs opened'});
   await settled(page,()=>window.__doorStarts.size>=document.querySelectorAll('#homePage2 .door-ic .icon').length,{label:'study-tool entrances',timeout:8000}).catch(()=>{});
   const motion=await page.evaluate(()=>[...document.querySelectorAll('#homePage2 .door-ic .icon')].map(e=>window.__doorStarts.has(e)&&getComputedStyle(e).animationIterationCount==='1'));
-  ok('study-tool icons animate once when Labs opens',motion.length===6&&motion.every(Boolean));
+  ok('all five study-tool icons animate once when Labs opens',motion.length===5&&motion.every(Boolean));
   await page.emulateMedia({reducedMotion:'reduce'});
   ok('study-tool icons stop for reduced motion',await page.evaluate(()=>[...document.querySelectorAll('#homePage2 .door-ic .icon')].every(e=>getComputedStyle(e).animationName==='none'&&e.getAnimations().length===0)));
   await page.emulateMedia({reducedMotion:'no-preference'});

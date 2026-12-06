@@ -250,10 +250,9 @@ onDeath(() => ({ section, checks: passed + failed, errors,
   ok('the doors are a row on the Labs page, under the labs', homeShape.doors >= 5, String(homeShape.doors));
   const firstDoor = await page.evaluate(() => {
     const d = document.querySelector('#homePage2 .door-row .door');
-    /* The bento gives Chapters and Progress the first row, a tile as wide as two each, so Chapters is as wide as the widest,
-       not wider than the next (docs/UI-REVAMP.md, B). */
+    /* Progress is in Brain. Chapters owns the first row in Labs. */
     const w = d.getBoundingClientRect().width, rest = [...document.querySelectorAll('#homePage2 .door-row .door')].slice(1).map(e => e.getBoundingClientRect().width);
-    return { wide: d.classList.contains('door-wide'), w: Math.round(w), widest: rest.length === 5 && rest.every(x => w >= x - 0.5) && rest.some(x => w > x + 0.5) };
+    return { wide: d.classList.contains('door-wide'), w: Math.round(w), widest: rest.length === 4 && rest.every(x => w > x + 0.5) };
   });
   ok('Chapters is the first door, and the widest: none is wider, and the utilities are narrower',
      homeShape.labels[0] === 'Chapters' && firstDoor.wide && firstDoor.widest,
@@ -683,28 +682,30 @@ onDeath(() => ({ section, checks: passed + failed, errors,
     const rows = [];
     for (const [w, h] of [[390, 844], [375, 667], [320, 568]]) {
       await resized(page, w, h);
-      await page.evaluate(() => { goHome(); render(); });
-      await settled(page, () => { const f = document.getElementById('aiFab'), p = document.getElementById('homePager');
-        /* Still means no finite animation left: the button's glow runs for ever and is not a move. */
-        const moving = !!f && f.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity);
-        return S.screen === 'home' && !!f && !!p && !moving && p.getBoundingClientRect().height > 0; },
-        { label: 'Home drawn with the Apex button still' });
+      await page.evaluate(() => { homePage=0; goHome(); });
+      await settled(page, () => S.screen==='home' && !window.__vtLive && !!document.querySelector('#homePage0:not([inert])'),
+        { label: 'the Home dashboard is active' });
+      await quiet(page);
       rows.push(await page.evaluate(() => {
-        const r = e => e.getBoundingClientRect(), f = r(document.getElementById('aiFab')), p = r(document.getElementById('homePager'));
-        const meet = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
-        return { vw: innerWidth, vh: innerHeight, shown: getComputedStyle(document.getElementById('aiFab')).display !== 'none',
-          overPages: meet(f, p), inView: f.left >= 0 && f.right <= innerWidth && f.bottom <= innerHeight,
-          under: f.top >= p.bottom, scrolls: document.documentElement.scrollHeight - innerHeight,
-          size: [Math.round(f.width), Math.round(f.height)], name: document.getElementById('aiFab').getAttribute('aria-label') };
+        const fab=document.getElementById('aiFab'), pg=document.getElementById('homePage0');
+        const shortcut=pg.querySelector('.home-door-apex'), initial=pg.scrollTop;
+        if(!shortcut)return { vw:innerWidth,vh:innerHeight,missing:true };
+        shortcut.scrollIntoView({block:'center'});
+        const f=shortcut.getBoundingClientRect(), hit=document.elementFromPoint(f.x+f.width/2,f.y+f.height/2);
+        const result={ vw:innerWidth,vh:innerHeight,floating:!!fab.getClientRects().length,
+          hit:shortcut.contains(hit),scrolls:document.documentElement.scrollHeight-innerHeight,
+          size:[Math.round(f.width),Math.round(f.height)],name:shortcut.getAttribute('aria-label') };
+        pg.scrollTop=initial;
+        return result;
       }));
     }
     if (prev) await resized(page, prev.width, prev.height);
     for (const g of rows) {
       const at = `${g.vw}x${g.vh}`;
-      ok(`${at}: the Apex button is shown and its box never meets the pages'`, g.shown && !g.overPages, JSON.stringify(g));
-      ok(`${at}: it stands under the pages, on screen, and the screen does not scroll`, g.under && g.inView && g.scrolls <= 0, JSON.stringify(g));
+      ok(`${at}: Home places the Apex shortcut in the page without a floating duplicate`, !g.missing && !g.floating, JSON.stringify(g));
+      ok(`${at}: scroll the dashboard to Apex and tap it without scrolling the document`, g.hit && g.scrolls <= 0, JSON.stringify(g));
       ok(`${at}: it stays a touch target with a name`,
-         g.size[0] >= 44 && g.size[1] >= 44 && /Apex/.test(g.name || ''), JSON.stringify(g));
+         !!g.size && g.size[0] >= 44 && g.size[1] >= 44 && /Apex/.test(g.name || ''), JSON.stringify(g));
     }
   }
 

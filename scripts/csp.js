@@ -77,6 +77,7 @@ const CONNECT = ["'self'", 'blob:', 'https://generativelanguage.googleapis.com']
    only refimg:// images, so nothing loads it. Without this, `new Image().src`
    carried anything to any host while connect-src refused the same request. */
 const IMG = ["'self'", 'data:', 'blob:'];
+const HEART_FRAME = 'https://sketchfab.com/models/ec87f12a8f2c49bf9b4f8586204e0ba1/embed';
 
 /* Each of these is a thing the app provably does not do, so denying it cannot
    cost anything and closes a real exfiltration or hijack route:
@@ -89,7 +90,7 @@ const DIRECTIVES = [
   "base-uri 'none'",
   "object-src 'none'",
   "form-action 'none'",
-  "frame-src https://sketchfab.com",
+  `frame-src ${HEART_FRAME}`,
   `connect-src ${CONNECT.join(' ')}`,
   `img-src ${IMG.join(' ')}`,
 ];
@@ -126,4 +127,4 @@ const scriptPolicy = hashes => `${POLICY}; ${scriptSrc(hashes)}`;
    given, so the page's script-src applies on the deployed site under the header's other directives. */
 const scriptMeta = hashes => `<meta http-equiv="Content-Security-Policy" content="${scriptPolicy(hashes)}">`;
 
-module.exports = { CONNECT, IMG, DIRECTIVES, POLICY, HEADER_POLICY, META, HEADERS_FILE, scriptSrc, scriptPolicy, scriptMeta };
+module.exports = { CONNECT, IMG, HEART_FRAME, DIRECTIVES, POLICY, HEADER_POLICY, META, HEADERS_FILE, scriptSrc, scriptPolicy, scriptMeta };

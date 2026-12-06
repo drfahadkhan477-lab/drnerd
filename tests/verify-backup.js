@@ -22,7 +22,7 @@
 const path = require('path');
 const { launch, engineName } = require('./_engine');
 const { onDeath, watch } = require('./_deathnote.js');
-const { resolved } = require('./_render.js');
+const { resolved, settled } = require('./_render.js');
 
 const target = process.argv[2];
 if (!target) { console.error('usage: node tests/verify-backup.js <patched.html|url>'); process.exit(1); }
@@ -662,21 +662,42 @@ const restore = `(text) => new Promise((resolve, reject) => {
       return { made, taps: await p.evaluate(() => window.__taps), label }; };
     const chapter = await p.evaluate(() => CHAPTERS[0]);
     const rows = [
-      /* At this width the header's capsule is up and Progress's own Home button is set aside (app/css/gnav.css): the way back
-         is the capsule's Labs, which Progress lights, and it goes home to the Labs page through the same goHome. */
+      /* The standalone Progress screen lights Brain, and the capsule can open it. */
       [await p.evaluate(() => { const b = document.querySelector('#app .sb-back[data-action="goHome"]'); return !!b && !b.getClientRects().length; })
-        .then(aside => aside ? tap('#gnav .gnav-it[data-go="labs"]') : { made: false, taps: ['Progress\'s own Home button is still drawn'] }),
-        [['goHome']], 'Home goes home, by the capsule\'s Labs while the screen\'s own button is set aside'],
+        .then(aside => aside ? tap('#gnav .gnav-it[data-go="brain"][aria-current="page"]') : { made: false, taps: ['Progress\'s own Home button is still drawn'] }),
+        [['goHome']], 'the Brain capsule calls goHome while the standalone Home button is set aside'],
       [await tap('.off-btn'), [['offlineDownload']], 'Download the rest downloads the figures'],
       [await p.evaluate(() => { offlineJob.busy = true; }).then(() => tap('.off-btn')), [['offlineStop']], 'while a download runs, the same button stops it'],
       [await tap('.mast'), [['startQuiz', chapter]], 'a chapter\'s ring starts a quiz in that chapter'],
       [await tap('.data-row button:has-text("Export everything")'), [['exportMarkup']], 'Export everything exports'],
-      [await tap('.data-row button:has-text("I saved the backup file")'), [['confirmBackupSaved']], 'I saved the backup file confirms it'],
       [await tap('.data-row button:has-text("Import backup")'), [['importMarkup', true]], 'Import backup imports and passes its own button'],
       [await tap('.data-row button:has-text("Reset progress")'), [['resetProgress']], 'Reset progress resets'],
     ];
     await p.evaluate(() => { offlineJob.busy = false; });
     for (const [r, want, label] of rows) ok(label + ', by one call and no other', r.made && JSON.stringify(r.taps) === JSON.stringify(want), (r.made ? '' : 'the tap could not be made; ') + JSON.stringify(r.taps));
+    await context.close();
+  }
+
+  {
+    const context = await browser.newContext(), p = watch(await context.newPage(), events, 'brain-backup');
+    await boot(p);
+    await p.evaluate(() => { homePage = 1; goHome(); });
+    await settled(p, () => !window.__vtLive && S.screen === 'home' && homePage === 1 && !!document.querySelector('#homePage1:not([inert])'),
+      { label: 'Brain Progress opens' });
+    const save = p.locator('#homePage1 .data-row [data-action="exportMarkup"]');
+    const exported = await save.click({ timeout: 5000 }).then(() => true, () => false);
+    await settled(p, () => !backupBusy && !window.__vtLive, { label: 'backup export completes' });
+    const confirm = p.locator('#homePage1 .data-row [data-action="confirmBackupSaved"]');
+    const pending = await p.evaluate(() => pendingBackupSave?.at);
+    const visible = await confirm.isVisible();
+    if (visible) {
+      await confirm.click();
+      await settled(p, () => !window.__vtLive, { label: 'backup confirmation redraw' });
+    }
+    const result = await p.evaluate(() => ({ screen:S.screen, page:homePage, saved:S.lastBackup, pending:pendingBackupSave }));
+    ok('exporting in Brain reveals the backup confirmation there, and tapping it records the saved file',
+       exported && visible && pending > 0 && result.screen === 'home' && result.page === 1 && result.saved === pending && !result.pending && !(await confirm.count()),
+       JSON.stringify({ exported, visible, pending, result }));
     await context.close();
   }
 

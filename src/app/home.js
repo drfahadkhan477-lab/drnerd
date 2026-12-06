@@ -203,6 +203,11 @@ function homeHtml(S, CHAPTERS, kit){
           <button type="button" data-action="closeSteampunk">Back to heart</button>
         </div>
         <div class="hero-steampunk-view"></div>
+        <template id="steampunkModel">
+          <iframe title="Steampunk Heart — okotaru"
+            src="https://sketchfab.com/models/ec87f12a8f2c49bf9b4f8586204e0ba1/embed?autostart=1"
+            sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" allowfullscreen></iframe>
+        </template>
       </div>
     </div>
 
@@ -243,7 +248,7 @@ function homeHtml(S, CHAPTERS, kit){
       <button type="button" class="home-door home-door-apex" data-action="openHomeApex" aria-label="Open the Apex tutor"><span class="home-shortcut-icon">${icon('message-circle')}</span><b>Apex</b></button>
     </nav>
     </div></div></section>
-    <section class="home-page home-brain" id="homePage1" role="region" aria-label="Brain"><div class="home-page-in"><button class="home-back" data-action="homeOpen" data-page="0">${icon('arrow-left','icon-sm')}<span>Home</span></button>${buildBrain(dueN,seenN,covered,masteryPct,today)}${buildProgress?buildProgress():''}</div></section>
+    <section class="home-page home-brain" id="homePage1" role="region" aria-label="Brain"><div class="home-page-in"><button class="home-back" data-action="homeOpen" data-page="0">${icon('arrow-left','icon-sm')}<span>Home</span></button>${buildBrain(dueN,seenN,covered,masteryPct,today)}${buildProgress?`<section id="brainProgress" aria-label="Progress">${buildProgress()}</section>`:''}</div></section>
     <section class="home-page home-labs" id="homePage2" role="region" aria-label="Labs"><div class="home-page-in"><button class="home-back" data-action="homeOpen" data-page="0">${icon('arrow-left','icon-sm')}<span>Home</span></button>${buildLabs(dueN)}</div></section>
     </div>
   </div>`;

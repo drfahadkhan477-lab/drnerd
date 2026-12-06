@@ -277,4 +277,6 @@ html[data-mock] .ai-fab,html[data-mock] #ai{display:none!important}
 .anno-row .hit-fig{display:inline-flex;align-items:center;gap:4px}
 .sb-quiz:disabled{opacity:.5;cursor:default}
 .anno-wrap .sb-quiz,.anno-wrap .sb-back{min-height:44px}
+/* The search surface already blurs its backdrop. Buttons use a solid surface. */
+#app .anno-wrap .search-bar .btn{-webkit-backdrop-filter:none;backdrop-filter:none}
 .anno-wrap .sb-row input{min-height:44px}

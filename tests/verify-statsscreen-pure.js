@@ -750,8 +750,11 @@ const figures = (async () => {
     ok('on Progress it draws again, says to confirm the saved file, and is no longer busy',
        w.log.includes('render') && w.log.includes('toast Download requested. After checking the saved file, confirm it in Progress → Your data.') && w.st.busy === false
        && w.log.indexOf('set pending') < w.log.indexOf('render') && w.log.indexOf('render') < w.log.indexOf('toast Download requested. After checking the saved file, confirm it in Progress → Your data.'), J(w.log.slice(-5))); }
-  { const w = page2({ S: { screen: 'home', sinceBackup: undefined } }); await M.exportBackup(false, trig, w.doc, w.env);
-    ok('elsewhere it does not draw, and with nothing counted since the last backup, none', !w.log.includes('render') && J(w.st.pending) === J({ at: 777, reviews: 0 }), J(w.st.pending)); }
+  { const brain = page2({ S: { screen: 'home', sinceBackup: undefined } }); await M.exportBackup(false, trig, brain.doc, brain.env);
+    const quiz = page2({ S: { screen: 'quiz' } }); await M.exportBackup(false, trig, quiz.doc, quiz.env);
+    ok('Home redraws to refresh Progress, a quiz does not, and a missing review tally counts as zero',
+       brain.log.includes('render') && !quiz.log.includes('render') && J(brain.st.pending) === J({ at: 777, reviews: 0 }),
+       J({ brain: brain.log.slice(-4), quiz: quiz.log.slice(-4) })); }
   { const w = page2({ missing: ['x', 'y'] }); await M.exportBackup(false, trig, w.doc, w.env);
     ok('two images not on this device: nothing waits to be confirmed, and it says which', w.st.pending === null && w.log.includes('toast Backup exported without 2 images your notes cite: they are not on this device.')
        && !w.log.some(l => l.startsWith('toast Download requested')), J(w.log.filter(l => l.startsWith('toast')))); }

@@ -4631,11 +4631,7 @@ function setSteampunk(open, restoreFocus=true){
   const view=panel.querySelector('.hero-steampunk-view');
   if(open){
     if(!panel.hidden) return;
-    const frame=document.createElement('iframe');
-    frame.title='Steampunk Heart — okotaru';
-    frame.src='https://sketchfab.com/models/ec87f12a8f2c49bf9b4f8586204e0ba1/embed?autostart=1';
-    frame.allowFullscreen=true;
-    view.append(frame);
+    view.append(panel.querySelector('#steampunkModel').content.cloneNode(true));
     toggleHeroMenu(false);
     panel.hidden=false;
     panel.querySelector('button').focus();

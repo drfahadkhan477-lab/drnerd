@@ -506,7 +506,9 @@ async function exportBackup(encrypted, trigger, doc, env){
     a.download=(encrypted?'systole-encrypted-backup-':'accsap12-annotations-')+env.today()+'.json';
     a.click(); env.later(()=>env.url().revokeObjectURL(a.href),4000);
     B.pending=missing.length?null:prepared;
-    if(env.state().screen==='stats')env.render();
+    // Home mounts Brain's Progress panel even while another pager page is active.
+    const screen=env.state().screen;
+    if(screen==='stats'||screen==='home')env.render();
     if(!missing.length)env.toast('Download requested. After checking the saved file, confirm it in Progress → Your data.');
     if(missing.length) env.toast('Backup exported without '+missing.length+' image'+(missing.length>1?'s':'')+' your notes cite: '+(missing.length>1?'they are':'it is')+' not on this device.');
     return true;

@@ -1117,17 +1117,8 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 #homePage0 .dq-actions{gap:8px}
 #homePage0 .dq-streak{margin-left:0}
 #homePage0 .dq-streak+.dq-another{margin-left:auto}
-@media(min-width:700px){
-  #app[data-screen="home"] #homePage0 .home-doors{margin-right:124px;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
-}
 
-/* Small moving glyphs echo the Lab cards. Only animate on the visible page. */
-#homePages[data-page="2"] .lab-doors .door-ic .icon{animation:studyToolPulse 2.8s ease-in-out infinite}
-#homePages[data-page="2"] .lab-doors .door:nth-child(even) .door-ic .icon{animation-delay:.65s}
 @keyframes studyToolPulse{0%,65%,100%{transform:scale(1)}25%{transform:scale(1.16)}}
-@media(prefers-reduced-motion:reduce){
-  #homePages[data-page="2"] .lab-doors .door-ic .icon{animation:none}
-}
 
 .hero-study{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:4px;padding:0 16px;
   border:0;border-radius:14px;background:var(--teal-ink);color:var(--white);font:inherit;font-weight:700;cursor:pointer;pointer-events:auto}
@@ -1139,9 +1130,15 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 .hero-steampunk-view{flex:1;min-height:0}
 .hero-steampunk-view iframe{display:block;border:0;width:100%;height:100%}
 
-#app[data-screen="home"] #homePage0 .home-doors{margin-right:0;grid-template-columns:minmax(0,1fr) repeat(2,clamp(72px,12vw,104px));align-items:center}
+#app[data-screen="home"] #homePage0 .home-doors{margin-right:0;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+#homePage0 .home-door-mastery{grid-column:1/-1}
+@media(min-width:700px){
+  #app[data-screen="home"] #homePage0 .home-doors{grid-template-columns:minmax(0,1fr) repeat(2,clamp(72px,12vw,104px))}
+  #homePage0 .home-door-mastery{grid-column:auto}
+}
 #homePage0 .home-door-labs,#homePage0 .home-door-apex{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;
-  width:100%;height:clamp(72px,12vw,104px);min-height:72px;padding:4px;border-radius:50%;text-align:center}
+  justify-self:center;width:clamp(72px,12vw,104px);height:clamp(72px,12vw,104px);min-height:72px;padding:4px;border-radius:50%;text-align:center;
+  background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
 #homePage0 .home-door-labs b,#homePage0 .home-door-apex b{font-size:var(--t-tiny);line-height:1.15}
 .home-shortcut-icon .icon{width:28px;height:28px;color:var(--teal-ink)}
 #homePages[data-page="0"]:not(.atlas-paused) .home-shortcut-icon .icon,
