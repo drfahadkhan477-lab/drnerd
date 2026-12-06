@@ -21,7 +21,29 @@
 (function (root) {
 'use strict';
 
-function open(list,index,env){
+const BACKGROUND='#navbar,#shell,#focusExit,#aiFab';
+let background=null;
+let modalCount=0;
+function holdBackground(){
+  if(modalCount++>0)return;
+  background=Array.from(document.querySelectorAll(BACKGROUND),el=>{
+    const record=[el,el.getAttribute('inert'),el.getAttribute('aria-hidden')];
+    el.setAttribute('inert','');
+    el.setAttribute('aria-hidden','true');
+    return record;
+  });
+}
+function releaseBackground(){
+  if(--modalCount>0)return;
+  for(const [el,inert,hidden] of background){
+    if(inert===null)el.removeAttribute('inert'); else el.setAttribute('inert',inert);
+    if(hidden===null)el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden',hidden);
+  }
+  background=null;
+}
+
+function open(list,index,env,trigger){
+  const opener=trigger||document.activeElement;
   env.closePeek();
   const items=(list||[]).filter(it=>it&&it.src);
   if(!items.length) return Promise.resolve(null);
@@ -59,7 +81,7 @@ function open(list,index,env){
       zoom:false, closeTitle:'Close figure', arrowPrevTitle:'Previous figure', arrowNextTitle:'Next figure',
       indexIndicatorSep:' of ',
       errorMsg:env.err(),
-      mainClass:'figv-ps', returnFocus:true,
+      mainClass:'figv-ps', returnFocus:false,
       showHideAnimationType:data[at].element&&!data[at].broken?'zoom':'fade'
     });
     ps.on('uiRegister',()=>{
@@ -91,9 +113,17 @@ function open(list,index,env){
       else if(k==='-'||k==='_'){ ev.preventDefault(); env.figZoomBy(ps,1/env.step()); }
       else if(k==='0'){ ev.preventDefault(); env.figFit(ps); }
     });
-    ps.on('bindEvents',()=>{ ps.element.setAttribute('aria-modal','true'); });
+    let held=false;
+    ps.on('bindEvents',()=>{
+      ps.element.setAttribute('aria-modal','true');
+      holdBackground(); held=true;
+    });
     ps.on('destroy',()=>{
-      if(env.figPs()===ps) env.setFigPs(null);
+      if(held){ releaseBackground(); held=false; }
+      if(env.figPs()===ps){
+        env.setFigPs(null);
+        if(opener&&opener.isConnected&&!opener.closest('[inert]')) opener.focus({preventScroll:true});
+      }
       if(!env.figPs()) document.body.classList.remove('peek-locked');
       env.syncHomeMotion();
     });

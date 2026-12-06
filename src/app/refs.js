@@ -80,7 +80,7 @@ function cardHtml(r, kit){
     return `<${tag}>${text}</${tag}>`;
   });
   return `
-    <div class="ref-card">
+    <div class="ref-card" data-note-id="${e(r.id)}">
       <div class="ref-top">
         <h2 class="ref-title">${e(r.title||'Untitled note')}</h2>
         <div class="ref-acts">
@@ -94,6 +94,9 @@ function cardHtml(r, kit){
         const rest=T.length-8;
         return `<div class="ref-tags">${shown}${rest>0?`<span class="ref-more" title="${T.slice(8).join(', ')}">+${rest} more</span>`:''}</div>`;
       })():''}
+      ${body.includes('<strong>')||body.includes('<table>')?'<div class="ref-btns ref-practice-actions">'+
+        (body.includes('<strong>')?'<button class="chip" type="button" data-action="refRecall">Practise recall</button><button class="chip" type="button" data-action="refTeach">Teach back</button>':'')+
+        (body.includes('<table>')?'<button class="chip" type="button" data-action="refTable">Drill table</button>':'')+'</div>':''}
       <div class="ref-body" tabindex="0" role="group" aria-label="Note content">${body}</div>
     </div>`;
 }
@@ -125,7 +128,7 @@ function screenHtml(REF, kit){
         <button class="btn" style="background:var(--card);border:1.5px solid var(--border);color:var(--muted)" data-action="refExport">⤓ Export notes</button>
         <button class="btn" style="background:var(--card);border:1.5px solid var(--border);color:var(--muted)" data-action="goHome">${icon('arrow-left','icon-sm')} Back</button>
       </div>
-      <div class="ref-hint">Markdown files split on <code>#</code> headings — one note per section. Nothing you write leaves this device except as context on your own API calls.</div>
+      <div class="ref-hint">Bold a phrase in a sentence to practise recalling it. Markdown files split on <code>#</code> headings — one note per section. Nothing you write leaves this device except as context on your own API calls.</div>
     </div>
     <div class="section-label">${viewed?'Source note':`${REF.length} note${REF.length===1?'':'s'} indexed`}</div>
     ${viewed?`<div class="ref-btns"><button class="chip" data-action="goHome">Back to study</button><button class="chip" data-action="goRefs">Show all notes</button></div>`:''}

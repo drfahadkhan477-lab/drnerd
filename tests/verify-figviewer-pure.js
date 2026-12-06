@@ -43,7 +43,7 @@ class FakePS {
 }
 function world(over = {}) {
   const calls = [], body = new Set(), toasts = [];
-  const ctx = { document: { body: { classList: { add: c => body.add(c), remove: c => body.delete(c) } } },
+  const ctx = { document: { querySelectorAll: () => [], body: { classList: { add: c => body.add(c), remove: c => body.delete(c) } } },
     requestAnimationFrame: f => { calls.push('raf'); f(); } };
   vm.createContext(ctx);
   vm.runInContext(MOD, ctx);
@@ -150,7 +150,7 @@ const els = ps => Object.fromEntries(ps.els.map(d => [d.name, d]));
   head('the page keeps the name, and hands the module every part it asks for');
   {
     const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
-    const line = 'function openFigures(list,index){ return FigViewer.open(list,index,FIG_VIEWER_ENV); }';
+    const line = 'function openFigures(list,index,trigger){ return FigViewer.open(list,index,FIG_VIEWER_ENV,trigger); }';
     ok('openFigures is one line into the module, and the page keeps the open viewer', app.split(line).length === 2 && /\nlet figPs=null;/.test(app));
     const slot = app.indexOf('@@SLOT[src:src/ui/figviewer.js]@@'), env = app.indexOf('const FIG_VIEWER_ENV={');
     ok('the module is slotted once, before the env and the name', app.split('@@SLOT[src:src/ui/figviewer.js]@@').length === 2 && slot >= 0 && slot < env && env < app.indexOf(line));

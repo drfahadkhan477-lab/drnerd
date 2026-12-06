@@ -73,6 +73,10 @@ jobs:
           esac
       - name: the offline Apex scorer preserves the provider and unmeasured criteria and rejects stale reviews (44 checks)
         run: node tests/verify-apex-eval-offline.js
+      - name: offline Apex review flags new units and comparisons, checks polarity, and leaves missing evidence unmeasured (6 checks)
+        run: node tests/verify-groundaudit-pure.js
+      - name: note-specific review schedules validate dates and wait for the local due day (6 checks)
+        run: node tests/verify-notereviews-pure.js
       - name: cancelled Apex responses cannot execute tools (2 checks)
         run: node tests/verify-apex-cancel.js
       - name: offline Apex cache usage is measured from saved Gemini and Claude exchanges (2 checks)
@@ -281,17 +285,17 @@ jobs:
         run: node tests/verify-study-pure.js
       - name: the reference library shows a page of notes and a pager, one note on its own, and the form as editing needs it, the page's line draws it through its own refCard(), its buttons name actions where they had inline handlers, and its wiring pages, saves, edits, deletes, exports and opens as the page did, and one note's card escapes what it is given, shows eight tags and counts the rest, and nests an excerpt's headings under its title (77 checks)
         run: node tests/verify-refs-pure.js
-      - name: the question screen shows the question before and after answering, the reveal, how sure and why missed, the review ratings with when each card comes back over the real FSRS, the question's figures as cards with the one enlarged, and its buttons name actions where they had inline handlers, answering and moving through a quiz answer, finish a deck and go to any question, marking it sets how sure, why missed and the flag in place, rating it schedules and moves on, and its figure zoom and keys work as the page's did (152 checks)
+      - name: the question screen shows the question before and after answering, the reveal, how sure and why missed, the review ratings with when each card comes back over the real FSRS, the question's figures as cards with the one enlarged, and its buttons name actions where they had inline handlers, answering and moving through a quiz answer, finish a deck and go to any question, marking it sets how sure, why missed and the flag in place, rating it schedules and moves on, and its figure zoom and keys work as the page's did (153 checks)
         run: node tests/verify-quiz-pure.js
       - name: a mock block shows the question, clock, pace, flag and grid, paused or not, and the summary before handing in, the page's line draws a block over the real MockExam, its buttons name actions where they had inline handlers, working the block chooses, flags, moves, pauses, repaints and takes keys, its clock mounts, ticks, says and stops, and a block starts, resumes and is handed in as the page did (131 checks)
         run: node tests/verify-mock-pure.js
       - name: the Sessions screen shows the mock exam's card, a block in progress or one to set up, and the voice card, the page's lines draw it over its own setMockCfg() and the real MockExam, its controls name actions where they had inline handlers, and its wiring keeps a setting, asks twice to discard and opens the screen as the page did (88 checks)
         run: node tests/verify-sessions-pure.js
-      - name: the Progress screen shows the tiles, retention, calibration, the mock blocks, thirty days, mastery and the reader's data, the page's line draws it over the real Calib, FSRS, ReviewQueue and MockExam, and its buttons name actions where they had inline handlers; and its way in, its reset, the confirmation of a saved backup and the start of the survey, the figures card's count, download, Stop and paint, and export and import, as the page did them (206 checks)
+      - name: the Progress screen shows the tiles, retention, calibration, the mock blocks, weekly activity, thirty days, mastery and the reader's data, the page's line draws it over the real Calib, FSRS, ReviewQueue and MockExam, and its buttons name actions where they had inline handlers; and its way in, its reset, the confirmation of a saved backup and the start of the survey, the figures card's count, download, Stop and paint, and export and import, as the page did them (220 checks)
         run: node tests/verify-statsscreen-pure.js
       - name: the home screen's three pages show the pearl, the hero and the session strip, the labs and study tools, the brain and its chosen neuron, and the page's lines draw them over its own pearl, the real FSRS and BrainMap, and its buttons, keys and scrolls name actions where they had inline handlers; and the pearl's steps, the question of the day beside the pearl, and the Brain door's bullseye and words (151 checks)
         run: node tests/verify-homescreen-pure.js
-      - name: the question of the day - only a whole question with no figure, the same all day, Another never the one shown, the streak by the calendar, the first answer kept, and the card before and after (38 checks)
+      - name: the question of the day - only a whole question with no figure, the same all day, Another never the one shown, the streak by the calendar, the first answer kept, and the card before and after (39 checks)
         run: node tests/verify-dailyq-pure.js
       - name: the Brain door's bullseye - a segment per chapter, fills in proportion, drawn sharp, easing from what was shown, stopped when hidden or out of view, still with Reduce Motion (38 checks)
         run: node tests/verify-bullseye-pure.js

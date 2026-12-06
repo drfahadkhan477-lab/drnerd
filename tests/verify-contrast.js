@@ -48,9 +48,9 @@ let section = '';
 const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
 /* [theme, the device's own scheme, how a check names it]: verify-ink's states. */
-/* Every theme the app offers (src/core/themes.js; four since D6, six since Nocturne and Monitor came back), and Auto and Daylight on both kinds of device. */
+/* Every theme the app offers, and Auto and Daylight on both kinds of device. */
 const STATES = [['auto', 'dark', 'Auto on a dark device'], ['midnight', 'light', 'Midnight'], ['contrast', 'light', 'Contrast'], ['nocturne', 'light', 'Nocturne'], ['monitor', 'light', 'Monitor'],
-  ['auto', 'light', 'Auto on a light device'], ['daylight', 'light', 'Daylight'], ['daylight', 'dark', 'Daylight on a dark device']];
+  ['auto', 'light', 'Auto on a light device'], ['daylight', 'light', 'Daylight'], ['daylight', 'dark', 'Daylight on a dark device'], ['paper', 'dark', 'Paper on a dark device']];
 const SCREENS = [
   ['Home', () => { goHome(); homeGo(0, false); }],
   ['Brain', () => { goHome(); homeGo(1, false); }],
@@ -257,7 +257,7 @@ const READ = async ({ png, shown, boxes }) => {
     let photographed = 0, hiddenWorked = true;
     for (const [id, scheme, label] of STATES) {
       const fresh = await device(); page = fresh.page; blank = fresh.blank;
-      await page.emulateMedia({ colorScheme: scheme });
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
       await page.evaluate(id => setTheme(id), id);
       for (const [where, go, shows, leave] of screens) {
         await page.evaluate(`(${go})()`);

@@ -239,6 +239,135 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     ok('no page errors across the run', errors.length === 0, errors.slice(0, 3).join(' | '));
   }
 
+  head('typed recall from one chosen note');
+  {
+    const body = 'An invented sensor trips at **≥5 mV** during the first trial.\n\nThe second circuit uses a **violet filter** for calibration.';
+    await page.evaluate(text => {
+      const note = refAdd('Invented sensor exercise', text, '', 'Synthetic notebook');
+      goRefs(note.id);
+    }, body);
+    await onScreen(page, 'refs', { marker: '[data-action="refRecall"]' });
+    const open = page.locator('[data-action="refRecall"]'), source = page.locator('.ref-body');
+    const form = page.getByRole('form', { name: 'Typed recall' }), input = form.getByRole('textbox');
+    const result = form.getByRole('status');
+    async function answer(value) { await input.fill(value); await input.press('Enter'); }
+    await open.click();
+    ok('recall hides the source and blanks only the marked phrase in its original context',
+      !await source.isVisible() && await form.locator('.recall-prompt').textContent() === 'An invented sensor trips at ____ during the first trial.');
+    await answer('≥5 MV');
+    ok('the same number in a different unit is referred back to the exact source',
+      await result.textContent() === 'Compare with the note. An invented sensor trips at ≥5 mV during the first trial.');
+    await form.getByRole('button', { name: 'Next phrase' }).click();
+    await answer('violet filter');
+    ok('the next marked phrase can be answered with the keyboard and is the final prompt',
+      (await result.textContent()).startsWith('Matches the note. ') && !await form.getByRole('button', { name: 'Next phrase' }).isVisible());
+    await form.getByRole('button', { name: 'Back to note' }).click();
+    ok('leaving recall restores the note and the button that opened it',
+      await source.isVisible() && await open.evaluate(el => document.activeElement === el));
+    await open.click(); await answer('>5 mV');
+    ok('dropping the equality part of a threshold changes the answer', (await result.textContent()).startsWith('Compare with the note. '));
+    await form.getByRole('button', { name: 'Back to note' }).click();
+    await open.click(); await answer('>=5 mV');
+    ok('an equivalent keyboard comparison sign matches the source', (await result.textContent()).startsWith('Matches the note. '));
+    await form.getByRole('button', { name:'Remembered', exact:true }).click();
+    const saved = await page.evaluate(() => {
+      const id=document.querySelector('.ref-card').dataset.noteId;
+      const note=JSON.parse(localStorage.getItem(REF_KEY)).find(row=>row.id===id);
+      const card=Object.values(note.recallSchedule||{})[0];
+      return !!card && card.reps===1 && card.due>todayISO() && !Object.prototype.hasOwnProperty.call(S.srs,id);
+    });
+    ok('an explicit recall rating saves its own schedule on the source note', saved);
+    await form.getByRole('button', { name:'Back to note' }).click();
+    await page.reload();
+    await booted(page);
+    await page.evaluate(() => goRefs(REF.find(r=>r.title==='Invented sensor exercise').id));
+    await onScreen(page, 'refs', { marker:'[data-action="refRecall"]' });
+    await open.click();
+    ok('a new phrase comes before one scheduled for a later day after reload',
+      (await form.locator('.recall-prompt').textContent()).includes('second circuit'));
+    await form.getByRole('button', { name:'Back to note' }).click();
+    const pruned=await page.evaluate(() => {
+      const note=REF.find(r=>r.title==='Invented sensor exercise');
+      refUpdate(note.id,{body:note.body+'\n\nA separate paragraph.'});
+      const kept=Object.keys(note.recallSchedule||{}).length===1;
+      refUpdate(note.id,{body:note.body.replace('≥5 mV','≥6 mV')});
+      return kept&&Object.keys(note.recallSchedule||{}).length===0;
+    });
+    ok('an unrelated edit keeps the schedule and changing the fact retires it',pruned);
+
+  }
+
+  head('offline study from a note’s points and table');
+  {
+    await page.evaluate(() => {
+      const text = 'The fictional **workshop sensor activates** at ≥5 mV in the first trial.\n\n'+
+        'The **red pilot lamp** does not flash during inspection.\n\n'+
+        '| Stage | Sensor | Delay |\n| --- | --- | --- |\n| First | 5 mV | 7 ms |\n| Second | 8 mV | 9 ms |';
+      goRefs(refAdd('Invented workshop manual', text, '', 'Synthetic notebook').id);
+    });
+    await onScreen(page, 'refs', { marker: '[data-action="refTable"]' });
+    const teach = page.getByRole('button', { name:'Teach back', exact:true });
+    await teach.click();
+    const panel = page.getByRole('region', { name:'Teach back' });
+    await panel.locator('textarea').fill('The workshop sensor activates at >5 mV in the first trial.');
+    await panel.getByRole('button', { name:'Compare with note' }).click();
+    const notes = await panel.getByRole('status').textContent();
+    ok('teach-back highlights a mentioned point, a missed point and a changed comparison',
+      notes.includes('Terms mentioned. The fictional workshop sensor') &&
+      notes.includes('Revisit. The red pilot lamp') && notes.includes('>5mV'));
+    await panel.getByRole('button', { name:'Back to note' }).click();
+    await page.getByRole('button', { name:'Drill table' }).click();
+    const drill = page.getByRole('region', { name:'Table drill' });
+    ok('table drill shows the first row and column labels with the source and answers hidden',
+      (await drill.textContent()).includes('Stage: First') && (await drill.textContent()).includes('Sensor') &&
+      !(await drill.textContent()).includes('7 ms') && !await page.locator('.ref-body').isVisible());
+    await drill.getByRole('button', { name:'Reveal row' }).press('Enter');
+    ok('revealing the row gives its own values, including units',
+      (await drill.textContent()).includes('5 mV') && (await drill.textContent()).includes('7 ms') &&
+      !(await drill.textContent()).includes('9 ms'));
+    await drill.getByRole('button', { name:'Next row' }).click();
+    ok('the next row starts hidden under its own label',
+      (await drill.textContent()).includes('Stage: Second') && !(await drill.textContent()).includes('9 ms'));
+    await drill.getByRole('button', { name:'Back to note' }).click();
+  }
+
+  head('a study gap compares two attributed source notes');
+  {
+    await page.evaluate(() => {
+      refAdd('Telemetry scanner','The telemetry scanner reads a test pattern at ≥5 mV.','','Synthetic source A');
+      refAdd('Pressure monitor','The pressure monitor samples a fictional control at 12 ms.','','Synthetic source B');
+      Memory.add('Confuses the telemetry scanner versus the pressure monitor','gap');
+      Memory.add('Confuses the yellow indicator versus the pressure monitor','gap');
+      goMemory();
+    });
+    await onScreen(page, 'memory', { marker:'.ref-card' });
+    const compare=page.getByRole('button', { name:'Compare references' });
+    ok('only the gap with independent notes on both sides offers a comparison',await compare.count()===1);
+    const named=page.locator('.ref-card').filter({hasText:'telemetry scanner versus'}).getByRole('button',{name:'Compare references'});
+    if(await named.count()===1) {
+      await named.click();
+      const chart=page.locator('.ref-comparison');
+      const columns=await chart.locator('section').allTextContents();
+      ok('the comparison quotes and attributes each source on its own side',
+        columns.length===2&&columns[0].includes('≥5 mV')&&columns[0].includes('Synthetic source A')&&
+        columns[1].includes('12 ms')&&columns[1].includes('Synthetic source B'));
+      const svg=await page.evaluate(()=>{
+        const gap=Memory.all().find(m=>m.text.includes('telemetry scanner'));
+        return RefComparison.svg(memoryPair(gap),e);
+      });
+      ok('the chart’s SVG preserves both units and attributions',svg.includes('≥5 mV')&&svg.includes('12 ms')&&
+        svg.includes('Synthetic source A')&&svg.includes('Synthetic source B'));
+      await chart.getByRole('button', { name:'Read source note' }).last().click();
+      await onScreen(page,'refs',{marker:'#app[data-screen="refs"] .ref-card'});
+      ok('the comparison opens the source of the chosen column',
+        (await page.locator('#app[data-screen="refs"] .ref-card .ref-title').allTextContents()).join('')==='Pressure monitor');
+    } else {
+      ok('the comparison quotes and attributes each source on its own side',false,'no comparison control');
+      ok('the chart’s SVG preserves both units and attributions',false,'no comparison control');
+      ok('the comparison opens the source of the chosen column',false,'no comparison control');
+    }
+  }
+
   /* docs/ROADMAP.md, E2. The screen's buttons name actions, not inline handlers, which the page's ACTIONS table calls
      through one listener on the document (src/core/actions.js). The pager and Add note are pressed above through the
      real functions. The rest are tapped here, on a page of their own, with each function the table calls replaced by a

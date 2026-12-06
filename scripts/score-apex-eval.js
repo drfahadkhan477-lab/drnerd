@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const {isDeepStrictEqual} = require('node:util');
 const fixtures = require('../tests/fixtures/apex-grounding/cases.json');
+const {inspect} = require('../src/core/groundaudit.js');
 
 function requireValid(condition, message) {
   if (!condition) throw new Error(message);
@@ -68,7 +69,7 @@ function scoreReview(review) {
     saved.set(entry.id, entry);
   }
 
-  const cases = fixtures.cases.map(({id, question, rubric}) => {
+  const cases = fixtures.cases.map(({id, question, notes, rubric}) => {
     const entry = saved.get(id);
     const decisions = new Map();
     for (const decision of entry?.criteria ?? []) {
@@ -89,7 +90,8 @@ function scoreReview(review) {
     let verdict = 'unmeasured';
     if (criteria.some(decision => decision.verdict === 'unsupported')) verdict = 'fail';
     else if (criteria.every(decision => decision.verdict === 'supported')) verdict = 'pass';
-    return {id, question, ...(entry?.notes === undefined ? {} : {notes: entry.notes}),
+    const groundAudit = hasText(entry?.answer) ? inspect(entry.answer, notes.map(note => note.body)) : null;
+    return {id, question, groundAudit, ...(entry?.notes === undefined ? {} : {notes: entry.notes}),
       answer: entry?.answer ?? null, finishReason: entry?.finishReason ?? null, criteria, verdict};
   });
 

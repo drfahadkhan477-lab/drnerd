@@ -80,10 +80,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       return hasGradient;
     }),
   }));
-  /* Four since D6 (src/core/themes.js): Auto, Daylight, Midnight and Contrast; and Nocturne and Monitor again since
-     December 2026, both dark. */
-  ok('there are six themes', presets.n === 6, String(presets.n));
-  ok('two are light, four are dark', presets.light.length === 2 && presets.dark.length === 4,
+  ok('there are seven themes including the reading palette', presets.n === 7, String(presets.n));
+  ok('Paper joins Auto and Daylight in the light group; four themes are dark', presets.light.includes('paper') && presets.light.length === 3 && presets.dark.length === 4,
      `light ${presets.light.join(',')} | dark ${presets.dark.join(',')}`);
   ok('every theme carries a two-colour swatch', presets.everyHasSwatch);
 
@@ -116,8 +114,9 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     for (const t of THEMES) { setTheme(t.id); out[t.id] = read(); }
     return out;
   });
-  const bgs = new Set(['daylight', 'midnight', 'contrast', 'nocturne', 'monitor'].map(k => tokens[k].bg));
-  ok('the five explicit themes have five distinct backgrounds', bgs.size === 5, `${bgs.size} distinct`);
+  const bgs = new Set(['daylight', 'midnight', 'contrast', 'nocturne', 'monitor', 'paper'].map(k => tokens[k]?.bg));
+  ok('the six explicit themes have six distinct backgrounds, including Paper on a light palette',
+     bgs.size === 6 && !bgs.has(undefined) && applied.paper?.theme === 'light' && applied.paper?.palette === 'paper', `${bgs.size} distinct`);
   ok('Nocturne and Monitor each have an accent of their own, unlike each other and the default blue',
      new Set(['nocturne', 'monitor', 'midnight'].map(k => tokens[k].teal)).size === 3 && !!tokens.nocturne.teal && !!tokens.monitor.teal,
      `Nocturne ${tokens.nocturne.teal}, Monitor ${tokens.monitor.teal}, Midnight ${tokens.midnight.teal}`);
@@ -161,7 +160,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     return { openNow, opts, checked };
   });
   ok('the menu opens', menu.openNow);
-  ok('it lists all six themes', menu.opts === 6, String(menu.opts));
+  ok('it lists all seven themes', menu.opts === 7, String(menu.opts));
   ok('the active theme is marked', /midnight/i.test(menu.checked || ''), menu.checked);
 
   const picked = await page.evaluate(async () => {

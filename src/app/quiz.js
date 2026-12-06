@@ -138,7 +138,7 @@ function missRow(S,LOG,kit,wasCorrect){
   }).join("");
   return '<div class="miss-row" role="group" aria-label="Why did you miss it?">'
     + '<span class="miss-lab">Why did you miss it?'
-    + (suggested ? ' Suggested from how you answered; tap another to change it.' : '') + '</span>' + chips
+    + (suggested ? ' <span class="miss-suggestion">Suggested from how you answered. Tap to confirm or choose another.</span>' : '') + '</span>' + chips
     + '<button class="miss-ask" type="button" data-action="askApexWhy">' + icon('zap','icon-sm') + ' Ask Apex why</button></div>';
 }
 
@@ -368,7 +368,10 @@ function missReason(doc,k,env){
   for(let i=LOG.length-1;i>=0;i--){ if(LOG[i].q===q.id){ hit=i; break; } }
   if(hit<0) return;
   /* The reader's own choice, or clearing, which no suggestion replaces afterwards (src/core/weaklist.js, rule 3). */
-  env.weak().choose(LOG[hit], LOG[hit].why===k ? null : k);
+  const row=LOG[hit];
+  env.weak().choose(row, row.why===k&&row.wa!==1 ? null : k);
+  const hint=typeof doc.querySelector==='function'&&doc.querySelector('.miss-suggestion');
+  if(hint) hint.hidden=true;
   doc.querySelectorAll(".miss-chip").forEach(function(el){
     const on = LOG[hit].why===el.dataset.why;
     el.classList.toggle("on", on);

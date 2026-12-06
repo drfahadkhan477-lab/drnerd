@@ -221,6 +221,23 @@ function mockHtml(S, kit){
     <div class="ref-hint">Last: ${pc(last)}%, ${last.correct} of ${last.n} in ${e(MockExam.fmtClock(last.ms))}, about ${per} s a question. A question left blank counts as wrong, as it does in the real exam.</div></div>`;
 }
 
+function weekLine(days, daily){
+  let answered=0, correct=0, active=0, sessions=0, recordedSessions=false;
+  for(const day of days){
+    answered+=day.a;
+    correct+=day.c;
+    if(day.a>0) active++;
+    const row=daily[day.d];
+    if(row&&Number.isSafeInteger(row.sessions)&&row.sessions>=0){
+      sessions+=row.sessions;
+      recordedSessions=true;
+    }
+  }
+  const activity=answered?`${answered} answered · ${Math.round(100*correct/answered)}% correct · ${active} active ${active===1?'day':'days'}`:'No answers';
+  const completed=recordedSessions?` · ${sessions} ${sessions===1?'session':'sessions'} completed`:'';
+  return `<p class="ref-hint">${activity}${completed}</p>`;
+}
+
 function screenHtml(S, LOG, CHAPTERS, CH_COLORS, kit){
   const {TOTAL_Q,CH_SHORT,pendingBackupSave,last30,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon}=kit;
   const retentionTile=()=>retentionHtml(kit), calibPanel=()=>calibHtml(LOG,kit), mockPanel=()=>mockHtml({mocks:S.mocks},kit);
@@ -294,6 +311,14 @@ function screenHtml(S, LOG, CHAPTERS, CH_COLORS, kit){
     ${retentionTile()}
     ${calibPanel()}
     ${mockPanel()}
+
+    <section class="panel" aria-labelledby="weeklyActivity">
+      <h2 id="weeklyActivity" class="panel-h">Weekly activity</h2>
+      <h3 class="page-h3">Last 7 days</h3>
+      ${weekLine(days.slice(-7),S.daily)}
+      <h3 class="page-h3">Previous 7 days</h3>
+      ${weekLine(days.slice(-14,-7),S.daily)}
+    </section>
 
     <div class="panel">
       <div class="panel-h">Last 30 days</div>

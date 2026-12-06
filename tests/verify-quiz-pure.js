@@ -166,7 +166,7 @@ head('how sure, and why missed');
   ok('none after a right answer', !draw({ answered: true, selected: 1 }, {}, LOG).includes('miss-row') && run(() => M.missRowHtml(state(), LOG, kitOf(), true)) === '');
   const sug = draw({ answered: true, selected: 0 }, {}, [{ q: 'q1', why: 'gap', wa: 1 }]);
   ok('a reason the app suggested from the answer is marked, and said to be a suggestion (src/core/weaklist.js)',
-    sug.includes('class="miss-chip on" type="button" data-why="gap"') && sug.includes('Why did you miss it? Suggested from how you answered; tap another to change it.</span>'));
+    sug.includes('class="miss-chip on" type="button" data-why="gap"') && sug.includes('Why did you miss it? <span class="miss-suggestion">Suggested from how you answered. Tap to confirm or choose another.</span>'));
   const chosen = draw({ answered: true, selected: 0 }, {}, [{ q: 'q1', why: 'gap', wa: 0 }]);
   ok('one the reader chose is not', chosen.includes('<span class="miss-lab">Why did you miss it?</span>') && !miss.includes('Suggested from'));
 }
@@ -485,6 +485,8 @@ head('marking the question: how sure, why missed and the flag (docs/ROADMAP.md, 
   ok('missReason(): the reason chosen is the reader\'s own, which no suggestion replaces', w.LOG[2].wa === 0, J(w.LOG[2]));
   w = make({ LOG: [{ q: 'q0', why: 'guess', wa: 1 }] }); W.missReason(w.doc, 'misread', w.env);
   ok('missReason() over a suggestion: the reader\'s choice replaces it', w.LOG[0].why === 'misread' && w.LOG[0].wa === 0, J(w.LOG[0]));
+  w = make({ LOG: [{ q: 'q0', why: 'guess', wa: 1 }] }); W.missReason(w.doc, 'guess', w.env);
+  ok('missReason(): tapping the suggested reason confirms it as the reader’s own', w.LOG[0].why === 'guess' && w.LOG[0].wa === 0, J(w.LOG[0]));
   w = make(); W.missReason(w.doc, 'gap', w.env);
   ok('missReason() of the reason already set takes it back', w.LOG[2].why === null && pressed(w.miss) === '0false 0false 0false', pressed(w.miss));
   w = make({ S: { qIdx: 1 }, LOG: [{ q: 'q0', why: null }] }); const rn = (() => { try { W.missReason(w.doc, 'gap', w.env); return 'ran'; } catch (err) { return 'THREW ' + err.message; } })();

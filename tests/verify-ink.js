@@ -9,7 +9,7 @@
  * 4.5:1 that text needs, so text in them takes --green-ink, --red-ink or --amber-ink: a step darker in a light theme, a
  * step lighter in a dark one. What is measured, rather than assumed:
  *   · no stylesheet rule writes text in a fill colour (the rules as written, comments blanked);
- *   · in each of the six themes, and in Auto and Daylight on a device of the other scheme, each ink clears 4.5:1
+ *   · in each theme, and in Auto and Daylight on a device of the other scheme, each ink clears 4.5:1
  *     on the page, a card, the raised surface and its own tint; the green ink stays clear of every theme's accent;
  *   · real text the shell colours itself clears 4.5:1 against what is under it in every one of those, and is written in
  *     its ink: an option's peer figure, right and wrong, the Flag button on, and on a quiz's results the score, a
@@ -51,9 +51,9 @@ let section = '';
 const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
 /* [theme, the device's own scheme, how a check names it] */
-/* Every theme the app offers (src/core/themes.js; four since D6, six since Nocturne and Monitor came back), and Auto and Daylight on both kinds of device. */
+/* Every theme the app offers, and Auto and Daylight on both kinds of device. */
 const STATES = [['auto', 'dark', 'Auto on a dark device'], ['midnight', 'light', 'Midnight'], ['contrast', 'light', 'Contrast'], ['nocturne', 'light', 'Nocturne'], ['monitor', 'light', 'Monitor'],
-  ['auto', 'light', 'Auto on a light device'], ['daylight', 'light', 'Daylight'], ['daylight', 'dark', 'Daylight on a dark device']];
+  ['auto', 'light', 'Auto on a light device'], ['daylight', 'light', 'Daylight'], ['daylight', 'dark', 'Daylight on a dark device'], ['paper', 'dark', 'Paper on a dark device']];
 const INKS = ['green', 'red', 'amber'];
 
 /* In the page: colours as rgba arrays, alpha-composited grounds, WCAG contrast. Installed once per page. */
