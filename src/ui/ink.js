@@ -186,6 +186,12 @@ function attach(host,key,env){
   if(env.T().active||saved().length) make();
 }
 
-root.Ink = { attach };
+/* Whether a question carries the reader's marks: a stroke on any of its hosts (INK keys are "qid:host"), or a sticky
+   note. It was the page's hasMarkup(), one line now handing over INK and NOTES. */
+function hasMarkup(ink, notes, qid){
+  return Object.keys(ink).some(k=>k.startsWith(qid+':')&&ink[k].length) || !!(notes[qid]||[]).length;
+}
+
+root.Ink = { attach, hasMarkup };
 
 })(typeof window !== 'undefined' ? window : this);

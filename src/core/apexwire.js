@@ -351,7 +351,11 @@ function geminiTiers(models,tutor){
   return {small:prefer(/flash-lite/i)||prefer(/flash/i)||tutor,tutor,deep:prefer(/-pro(?:-|$)/i)||tutor};
 }
 
-root.ApexWire = { tier, SEND: APEX_SEND, KEEP: APEX_KEEP, wire: apexWire, trim: apexTrim, key: cleanKey,
+/* The connection in use: the settings kept for the provider chosen (AI[AI.provider]), the very object, so a write to its key
+   or model is a write to AI. It was the page's cur(), one line now handing over AI. */
+function connection(AI){ return AI[AI.provider]; }
+
+root.ApexWire = { tier, SEND: APEX_SEND, KEEP: APEX_KEEP, wire: apexWire, trim: apexTrim, key: cleanKey, connection,
   gemini: { url: gemUrl, headers: gemHeaders, models: geminiModels, tiers: geminiTiers, pick: geminiPick, tools: toGeminiTools, parts: geminiParts, contents: toGeminiContents,
             request: geminiRequest, thinking: geminiThinking, plain: geminiPlain, text: geminiText, reader: geminiReader, finish: geminiFinish, calls: geminiCalls,
             exchange: pushToolExchange } };

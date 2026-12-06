@@ -196,5 +196,26 @@ head('the page writes it in, and answers what it names');
   ok('the button holds the brain and the place beside Apex\'s own mark', /<button class="ai-fab" id="aiFab"[^>]*>\s*<span class="fab-brain" id="fabBrain" aria-hidden="true"><\/span><canvas class="fab-av" id="apexFabAvatar"[^>]*><\/canvas> Apex <span class="fab-count" id="fabCount" aria-hidden="true"><\/span><\/button>/.test(page));
 }
 
+head('the session as the brain draws it, moved from the page (roadmap E1, the readers)');
+{
+  const val = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  const qs = [{ id: 'a', n: 4, ch: 'valve', ci: 0 }, { id: 'b', n: 9, ch: 'hf', ci: 1 }, { id: 'c', n: 12, ch: 'hf', ci: 2 }];
+  const S = o => Object.assign({ questions: qs, qIdx: 1, answers: { 0: { selected: 0 }, 1: { selected: 0 } }, flagged: new Set(['c']), chapter: 'valve', resumed: 1 }, o);
+  const m = val(() => B.model(S()));
+  ok('how many, the place, each question\'s number, the deck\'s chapter, and resumed as true or false',
+     m.n === 3 && m.qIdx === 1 && J(m.items) === '[4,9,12]' && m.chapter === 'valve' && m.resumed === true, val(() => J({ n: m.n, qIdx: m.qIdx, items: m.items, chapter: m.chapter, resumed: m.resumed })));
+  ok('each question\'s state is states() over the questions, the answers, the place and the flags',
+     J(m.states) === J(B.states(qs, S().answers, 1, id => id === 'c')) && J(m.states.map(x => x.state)) === '["right","wrong","unseen"]' && m.states[2].flagged === true && m.states[1].current === true,
+     val(() => J(m.states.map(x => x.state + (x.flagged ? '+f' : '') + (x.current ? '+cur' : '')))));
+  const ch = [S({ chapter: null }), S({ chapter: null, qIdx: 5 }), S({ chapter: '', questions: [] })].map(s => val(() => J(B.model(s).chapter))).join(' ');
+  ok('with no deck chapter, the chapter of the question on screen, or none', ch === '"hf" "" ""', ch);
+  const nr = val(() => J([B.model(S({ resumed: undefined })).resumed, B.model(S({ resumed: 0 })).resumed]));
+  ok('and a session not resumed says false', nr === '[false,false]', nr);
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), page = blankComments(raw), cnt = t => page.split(t).length - 1;
+  const LINE = 'function sessionBrainModel(){ return SessionBrain.model(S); }';
+  ok('the page keeps sessionBrainModel() as one line handing over S, defined once, and no copy of the model',
+     cnt(LINE) === 1 && cnt('function sessionBrainModel(') === 1 && cnt('items:S.questions.map(') === 0, `${cnt(LINE)} of that line, ${cnt('items:S.questions.map(')} copies`);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
