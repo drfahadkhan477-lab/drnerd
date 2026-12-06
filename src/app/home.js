@@ -202,7 +202,7 @@ function homeHtml(S, CHAPTERS, kit){
       ${root.HERO_MEDICAL_ASSET?`<div class="hero-medical" id="heroMedicalHeart" hidden>
         <div class="hero-medical-view"></div>
         <div class="hero-medical-bar">
-          <button type="button" data-action="closeSteampunk" title="Switch to the anatomical heart">Anatomical view</button>
+          <button type="button" data-action="closeSteampunk" title="Switch to the anatomical heart" aria-label="Anatomical view">${icon('heart-pulse','icon-sm')}</button>
           <button type="button" id="medicalPause" data-action="toggleAtlasMotion" aria-label="Pause motion">${icon('pause','icon-sm')}</button>
           <a href="https://sketchfab.com/3d-models/heart-of-the-problem-medical-ed0017ddb16b41dc87b8746e1759d2d1" target="_blank" rel="noopener noreferrer"
             title="Heart of the Problem – medical by Brian Trepanier · CC BY 4.0 · mesh simplified, pump and steam added"

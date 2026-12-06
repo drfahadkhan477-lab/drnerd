@@ -56,7 +56,7 @@ export async function mount(canvas, modelUrl, { signal, onVent, onError } = {}) 
     if (disposed) return;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5, 640 / Math.max(w, h));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2, 1024 / Math.max(w, h));
     if (width === w && height === h && pixelRatio === dpr) return;
     width = w;
     height = h;

@@ -39,10 +39,10 @@ function loadMedicalAsset(file = bundled) {
     const out = path.join(dir, 'hero.glb');
     // A target count works with both the R2 master and the previously reduced GLB.
     // The error tolerance lets the simplifier retain detail around the fittings.
-    const ratio = Math.min(1, 45000 / Math.max(1, before.triangles)).toFixed(3);
+    const ratio = Math.min(1, 82000 / Math.max(1, before.triangles)).toFixed(3);
     const args = ['optimize', path.resolve(file), out, '--compress', 'quantize',
       '--simplify-ratio', ratio, '--simplify-error', '0.001', '--texture-compress', 'auto',
-      '--texture-size', '1024', '--palette', 'false', '--instance', 'false'];
+      '--texture-size', '2048', '--palette', 'false', '--instance', 'false'];
     if (process.env.SYSTOLE_GLTF_CLI) {
       execFileSync(process.execPath, [process.env.SYSTOLE_GLTF_CLI, ...args], { stdio: 'inherit' });
     } else {
