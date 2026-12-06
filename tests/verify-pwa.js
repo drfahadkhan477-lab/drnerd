@@ -884,24 +884,24 @@ async function heapAfterBoot(page, url) {
     await page.goto(transport.url, { waitUntil: 'load', timeout: 200000 });
     await booted(page);
     await page.evaluate(() => navigator.serviceWorker.ready);
-    /* IT LIVES ON PROGRESS NOW, not on the home screen. The landscape home grid
-       gives its whole one-screen budget to four named areas and appends
-       everything else outside it, so this card was 114.5px of guaranteed
-       overflow on an 11-inch iPad held sideways — see chain step 85. The
-       survey moved with it, so nothing is counted until Progress is open. */
-    const onHome = await page.evaluate(() => !!document.getElementById('offlineCard'));
-    ok('the home screen no longer carries the card', onHome === false);
-    await page.evaluate(() => goStats());
+    /* The download lives in Brain's Progress. The dashboard never needs an
+       extra row for it or the storage survey it starts. */
+    const onHome = await page.evaluate(() => ({
+      card: !!document.querySelector('#homePage0 #offlineCard'), counted: offlineJob.counted
+    }));
+    ok('the Home dashboard has no download card and does not start the figure survey',
+       !onHome.card && !onHome.counted, JSON.stringify(onHome));
+    await page.evaluate(() => homeGo(1,false));
     await page.waitForFunction(() => typeof offlineJob !== 'undefined' && offlineJob.counted, null,
                                { timeout: 60000 });
 
     const before = await page.evaluate(() => {
-      const c = document.getElementById('offlineCard');
+      const c = document.querySelector('#homePage1:not([inert]) #brainProgress #offlineCard');
       return c ? { total: offlineJob.total, have: offlineJob.have,
                    val: c.querySelector('.off-val').textContent,
                    btn: c.querySelector('.off-btn').textContent } : null;
     });
-    ok('the card is on the Progress screen of the split build', !!before);
+    ok('the card is on Brain’s active Progress panel in the split build', !!before);
     ok('and knows how many figures the independent source has', before && before.total === expectedFigures, String(before && before.total));
     /* Surveying must not BE a download: caches.match asks the question without
        fetching, and 408 fetches on every home screen would be the opposite of
@@ -932,7 +932,7 @@ async function heapAfterBoot(page, url) {
     await page.reload({ waitUntil: 'load', timeout: 200000 });
     /* A reload lands on home, and the survey now runs from Progress. */
     await page.waitForFunction(() => typeof goStats === 'function', null, { timeout: 120000 });
-    await page.evaluate(() => goStats());
+    await page.evaluate(() => homeGo(1,false));
     await page.waitForFunction(() => typeof offlineJob !== 'undefined' && offlineJob.counted, null,
                                { timeout: 60000 });
     const reloaded = await page.evaluate(() => ({ have: offlineJob.have, total: offlineJob.total }));
@@ -1420,7 +1420,7 @@ async function heapAfterBoot(page, url) {
         ` ${Math.round(pb.getBoundingClientRect().height)}px]` : ' [pearl: none on screen]';
       return {
         over: document.documentElement.scrollHeight - innerHeight,
-        card: !!document.getElementById('offlineCard'),
+        card: !!document.querySelector('#homePage0 #offlineCard'),
         appW: Math.round(document.getElementById('app').getBoundingClientRect().width),
         vw: innerWidth,
         lowest: lowestInApp(),
@@ -1439,13 +1439,11 @@ async function heapAfterBoot(page, url) {
        be using the width, which is what the landscape layout is for. */
     ok('and it is still filling the width while it does',
        m.appW / m.vw > 0.9, `${m.appW} of ${m.vw}`);
-    ok('the card that used to overflow it is on Progress instead', m.card === false);
-    /* render() goes through startViewTransition, so the markup it produces lands
-       in an async callback and is NOT in the document when goStats() returns. */
-    const onStats = await page.evaluate(() => { goStats(); }).then(() =>
-      page.waitForFunction(() => !!document.getElementById('offlineCard'), null, { timeout: 15000 })
-        .then(() => true, () => false));
-    ok('and it really is there, rather than merely gone', onStats === true);
+    ok('the download card does not add a row to the dashboard', m.card === false);
+    await page.evaluate(() => homeGo(1,false));
+    await settled(page, () => homePage===1 && !homeTween, { label: 'Brain page settles' });
+    ok('and Brain’s active Progress panel carries it', await page.evaluate(() =>
+      !!document.querySelector('#homePage1:not([inert]) #brainProgress #offlineCard')));
     await ctx.close();
   }
 

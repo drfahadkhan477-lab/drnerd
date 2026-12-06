@@ -82,17 +82,17 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       home: { hero: !!p(0).querySelector('.hero-live'), pearl: !!p(0).querySelector('#pearlCard'), prog: !!document.getElementById('homeProgress'),
         doors: p(0).querySelectorAll('.door').length },
       brain: { gauge: !!p(1).querySelector('.brain-gauge'), rows: p(1).querySelectorAll('.brain-ch').length, chapters: CHAPTERS.length,
-        doors: p(1).querySelectorAll('.door').length },
+        doors: p(1).querySelectorAll('.door').length, progress: !!p(1).querySelector('#brainProgress .data-row') },
       labs: [...p(2).querySelectorAll('.lab-card')].map(c => c.getAttribute('data-action')),
       labDoors: [...p(2).querySelectorAll('.door b')].map(b => b.textContent),
       after: (() => { const c = p(2).querySelectorAll('.lab-card'), d = p(2).querySelector('.door'); return !!(c.length && d && (c[c.length - 1].compareDocumentPosition(d) & 4)); })(),
     };
   });
-  ok('there are three pages and no tab bar: Home ends with a door to Brain and one to Labs, and each of those begins with the way Home',
-     parts.pages === 3 && parts.tabs === 0 && parts.homeDoors.join('|') === 'Brain|Labs' && parts.backs.join() === 'true,true', JSON.stringify({ pages: parts.pages, tabs: parts.tabs, doors: parts.homeDoors, backs: parts.backs }));
+  ok('there are three pages and no tab bar: Home ends with Brain, Labs / Chapters and Apex shortcuts, and Brain and Labs have a way Home',
+     parts.pages === 3 && parts.tabs === 0 && parts.homeDoors.join('|') === 'Brain|Labs / Chapters|Apex' && parts.backs.join() === 'true,true', JSON.stringify({ pages: parts.pages, tabs: parts.tabs, doors: parts.homeDoors, backs: parts.backs }));
   ok('Home holds the hero and the pearl, no progress bar and none of the study doors', parts.home.hero && parts.home.pearl && !parts.home.prog && parts.home.doors === 0, JSON.stringify(parts.home));
-  ok('Brain holds the gauge and a row for every chapter, and no doors', parts.brain.gauge && parts.brain.rows === parts.brain.chapters && parts.brain.rows > 0 && parts.brain.doors === 0,
-     `${parts.brain.rows} rows for ${parts.brain.chapters} chapters, ${parts.brain.doors} doors`);
+  ok('Brain holds the gauge, a row for every chapter, and Progress', parts.brain.gauge && parts.brain.rows === parts.brain.chapters && parts.brain.rows > 0 && parts.brain.doors === 0 && parts.brain.progress,
+     JSON.stringify(parts.brain));
   ok('Labs holds the Rhythm Lab, Echo, the Practice Lab and Sessions', parts.labs.join('|') === 'goLab|goEcho|goPractice|goSessions', parts.labs.join(' · '));
   /* Every card's white type sits on its own gradient: a card with none is white on the page (Sessions shipped so). */
   const bare = await page.evaluate(() => [...document.querySelectorAll('.lab-card')].filter(c => getComputedStyle(c).backgroundImage === 'none').map(c => c.className));
@@ -103,22 +103,22 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const cards = [...document.querySelectorAll('.lab-card')].map(c => { const s = getComputedStyle(c); return { img: s.backgroundImage.slice(0, 20), edge: parseFloat(s.borderTopWidth) }; });
     setTheme(was); return cards; });
   ok('in High contrast every Labs card is the palette\'s plain card, with an edge of 2px or more', hc.length === 4 && hc.every(c => c.img === 'none' && c.edge >= 2), JSON.stringify(hc));
-  ok('and under them the study tools, Chapters first', parts.after && parts.labDoors[0] === 'Chapters' && ['Search', 'Progress', 'Notes', 'Memory', 'Annotations'].every(d => parts.labDoors.includes(d)),
+  ok('and under them the study tools, Chapters first', parts.after && parts.labDoors.join('|') === 'Chapters|Search|Notes|Memory|Annotations',
      parts.labDoors.join(' · ') + (parts.after ? '' : ' (not under the labs)'));
 
   head('one screen tall');
-  /* One page (the owner's choice, November 2026): no rail and no bar, at any width. The screen does not scroll, the pages
-     do; Apex keeps its corner, clear of Home's doors. Either side of 700px, where the rail used to begin, too. */
+  /* The individual pages own scrolling. Home places Apex beside its other shortcuts. */
   const fits = async (label) => {
     const g = await page.evaluate(() => { const r = e => e.getBoundingClientRect(), fab = r(document.getElementById('aiFab'));
       const doors = [...document.querySelectorAll('#homePage0 .home-door')].map(r);
       return { doc: document.documentElement.scrollHeight, vh: innerHeight, bar: document.querySelectorAll('.home-tabs').length,
-        corner: Math.round(innerWidth - fab.right) < 40 && Math.round(innerHeight - fab.bottom) < 60,
-        fabClear: doors.length === 2 && doors.every(t => fab.right <= t.left || fab.left >= t.right || fab.bottom <= t.top || fab.top >= t.bottom) };
+        page: homePage, fabHidden: fab.width === 0 && fab.height === 0,
+        shortcutsClear: doors.length === 3 && doors.every((a, i) => doors.slice(i + 1).every(b =>
+          a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)) };
     });
     ok(`${label}: the screen does not scroll, the pages do`,g.doc<=g.vh+1,JSON.stringify(g));
-    ok(`${label}: no rail and no tab bar, and Apex in its corner`,g.bar===0&&g.corner,JSON.stringify(g));
-    ok(`${label}: and the Apex button is clear of Home's doors`,g.fabClear,JSON.stringify(g));
+    ok(`${label}: no tab bar, and floating Apex is hidden only on the dashboard`,g.bar===0&&g.fabHidden===(g.page===0),JSON.stringify(g));
+    ok(`${label}: and the three dashboard shortcuts don't overlap`,g.shortcutsClear,JSON.stringify(g));
   };
   await fits('landscape');
   for (const w of [699, 701]) {
@@ -133,8 +133,15 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     await page.setViewportSize(size);
     for(let i=0;i<3;i++) {
       await page.evaluate(i=>homeGo(i,false),i); await still('tablet landing page');
-      const g=await page.evaluate(i=>{const e=document.getElementById('homePage'+i);return {height:e.clientHeight,content:e.scrollHeight,width:e.clientWidth,contentWidth:e.scrollWidth};},i);
-      ok(`${size.width}×${size.height}: landing page ${i} fits without clipping or page scrolling`,g.height>0&&g.content<=g.height+1&&g.contentWidth<=g.width+1,JSON.stringify(g));
+      const g=await page.evaluate(i=>{
+        const e=document.getElementById('homePage'+i), progress=e.querySelector('#brainProgress');
+        const last=e.querySelector('.brain-ch:last-child');
+        return {height:e.clientHeight,content:e.scrollHeight,width:e.clientWidth,contentWidth:e.scrollWidth,
+          overview: last ? last.getBoundingClientRect().bottom-e.getBoundingClientRect().top+e.scrollTop : null,
+          progressScrolls: !!progress && /^(auto|scroll)$/.test(getComputedStyle(e).overflowY) && e.scrollHeight>e.clientHeight};
+      },i);
+      const fitsVertically=i===1?g.overview!==null&&g.overview<=g.height+1&&g.progressScrolls:g.content<=g.height+1;
+      ok(`${size.width}×${size.height}: landing page ${i} fits, with Progress scrollable in Brain`,g.height>0&&fitsVertically&&g.contentWidth<=g.width+1,JSON.stringify(g));
       const headings=await page.evaluate(()=>[...document.querySelectorAll('.home-page:not([inert]) h1')].filter(h=>h.getClientRects().length).length);
 
       ok(`${size.width}×${size.height}: active landing page ${i} has one H1`,headings===1,String(headings));
@@ -142,8 +149,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   }
 
   head('the study tools: a bento with no empty cell, solid tiles, and the keyboard going the way the eye does');
-  /* docs/UI-REVAMP.md, B. The six doors were a full row and a 3 + 2 grid, which left the last cell of the last row empty, under
-     Apex. Now Chapters and Progress share the first row and the four utilities the second; on a phone, two by two. Measured on
+  /* Chapters owns the first row, followed by four utilities, two across on a phone. Measured on
      the tiles themselves: a row is full when its tiles reach both edges of the grid with no gap wider than the grid's own. */
   for (const size of [{width:1180,height:820},{width:834,height:1194},{width:1024,height:768},{width:390,height:844}]) {
     await page.setViewportSize(size);
@@ -160,7 +166,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
         small: tiles.filter(x => x.h < 88 || x.w < 44).map(x => `${x.name} ${Math.round(x.w)}x${Math.round(x.h)}`), blurred: tiles.filter(x => x.blur).map(x => x.name) };
     });
     const at = `${size.width}×${size.height}`;
-    ok(`${at}: six study tools in ${size.width < 700 ? 'four rows' : 'two rows'}, Chapters and Progress first`, t.n === 6 && t.rows.length === (size.width < 700 ? 4 : 2) && t.visual[0] === 'Chapters' && t.visual[1] === 'Progress', JSON.stringify(t.rows));
+    ok(`${at}: five study tools in ${size.width < 700 ? 'three rows' : 'two rows'}, Chapters alone first`, t.n === 5 && t.rows.length === (size.width < 700 ? 3 : 2) && t.rows[0] === 'Chapters', JSON.stringify(t.rows));
     ok(`${at}: and every row is full, so no cell is left empty`, t.full.length > 0 && t.full.every(Boolean), JSON.stringify({ rows: t.rows, full: t.full }));
     ok(`${at}: each tile at least 88px tall, a target well past 44px`, t.small.length === 0, t.small.join(', '));
     ok(`${at}: no tile is blurred: they are content, not navigation`, t.blurred.length === 0, t.blurred.join(', '));
@@ -182,7 +188,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       clear: shown ? gr.left >= br.right && gr.right <= rr.left : null, inBar: shown ? gr.top >= bar.top && gr.bottom <= bar.bottom : null,
       short: shown ? [...g.querySelectorAll('.gnav-it')].filter(b => b.getBoundingClientRect().height < 44).length : null, search: search ? Math.round(search.width) : 0,
       screen: S.screen, page: homePage,
-      /* The screen's own way back (Brain's or Labs' Home, Chapters' Back): set aside while the capsule is up (gnav.css, T3.6). */
+      /* The screen's own way back (Brain's or Labs' Home, Chapters' Back): only Brain and Labs hide theirs while the capsule is up (gnav.css, T3.6). */
       back: (b => b ? b.getClientRects().length > 0 : null)(S.screen === 'study' ? document.querySelector('.study-back')
         : S.screen === 'home' && homePage > 0 ? document.querySelector('#homePage' + homePage + ' .home-back') : null) };
   });
@@ -198,7 +204,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     }
     await page.evaluate(()=>goStudy()); await settled(page, () => !window.__vtLive && S.screen === 'study', { label: 'Chapters' }); await quiet(page);
     const st = await capsule();
-    ok(`${at}: on Chapters, lit on Chapters and clear of the bar's buttons, Chapters' own Back set aside`, st.shown && st.lit === 'chapters' && st.inBar && st.clear && st.short === 0 && st.back === false, JSON.stringify(st));
+    ok(`${at}: on Chapters, the three-section capsule fits and Chapters keeps its Back button`, st.shown && st.lit === null && st.inBar && st.clear && st.short === 0 && st.back === true, JSON.stringify(st));
     await page.evaluate(()=>startAdhocQuiz([POOL.find(x => !x.bad)], null)); await settled(page, () => !window.__vtLive && S.screen === 'quiz', { label: 'a question' }); await quiet(page);
     const qz = await capsule();
     ok(`${at}: and not where a question is read`, !qz.shown && !qz.has, JSON.stringify(qz));
@@ -237,14 +243,16 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
        !drawn ? 'not drawn, or the capsule is up' : !tapped ? 'could not be tapped' : await page.evaluate(() => JSON.stringify({ screen: S.screen, page: homePage })));
   }
 
-  /* Tapped: the pages glide and the capsule keeps the focus; Chapters opens Chapters; Labs from there comes back to the Labs page. */
+  /* Tapped: the pages glide and the capsule keeps the focus; the Chapters tile opens Study; Labs from there goes back to Labs. */
   await page.setViewportSize({width:1180,height:820});
   await homeAt(2, 'Labs');
   await page.locator('#gnav [data-go="brain"]').click();
   await settled(page, () => homePage === 1 && !homeTween, { label: 'the pager at Brain' }); await quiet(page);
   const tb = await page.evaluate(() => ({ page: homePage, lit: (document.querySelector('#gnav [aria-current="page"]') || {}).dataset?.go, focus: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.go : null }));
   ok('tapped, Brain glides the pager to Brain, lights Brain and keeps the focus on the capsule', tb.page === 1 && tb.lit === 'brain' && tb.focus === 'brain', JSON.stringify(tb));
-  await page.locator('#gnav [data-go="chapters"]').click();
+  await page.locator('#gnav [data-go="labs"]').click();
+  await settled(page, () => homePage === 2 && !homeTween, { label: 'back at Labs' });
+  await page.locator('#homePage2 .door[data-action="goStudy"]').click();
   await settled(page, () => !window.__vtLive && S.screen === 'study', { label: 'Chapters' }); await quiet(page);
   await page.locator('#gnav [data-go="labs"]').click();
   await settled(page, () => !window.__vtLive && S.screen === 'home', { label: 'Labs from Chapters' }); await quiet(page);
@@ -622,11 +630,12 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     return page.evaluate(()=>{
       const R=s=>{const e=document.querySelector(s); if(!e) return null; const b=e.getBoundingClientRect(); return {top:b.top,bottom:b.bottom,left:b.left,right:b.right,width:b.width,height:b.height};};
       const hero=R('#homePage0 .hero-live'), heart=R('#homePage0 .hero-heart-3d');
-      const fab=R('#aiFab'), doors=R('#homePage0 .home-doors');
+      const apex=R('#homePage0 .home-door-apex'), labs=R('#homePage0 .home-door-labs'), brain=R('#homePage0 .home-door-mastery');
       const pager=document.getElementById('homePages'), aur=getComputedStyle(pager,'::before');
       const under=document.getAnimations().filter(a=>a.playState==='running'&&a.effect&&a.effect.target===pager).map(a=>a.animationName||'?');
       return {hero:hero&&Math.round(hero.height), heart:heart&&Math.round(heart.height),
-        doorsRow:!!fab&&!!doors&&fab.top<doors.bottom&&fab.bottom>doors.top, doorsClear:!!fab&&!!doors&&fab.left>=doors.right,
+        doorsRow:!!apex&&!!labs&&!!brain&&apex.top<labs.bottom&&apex.bottom>labs.top&&apex.top<brain.bottom&&apex.bottom>brain.top,
+        doorsClear:!!apex&&!!labs&&!!brain&&brain.right<=labs.left&&labs.right<=apex.left,
         aurora:aur.animationName, under, moving:!atlasPaused&&!matchMedia('(prefers-reduced-motion: reduce)').matches, heading:parseFloat(getComputedStyle(document.getElementById('pearlConcept')).fontSize)};
     });
   };
@@ -637,7 +646,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const m=await ipad(w,h), at=`${w}x${h}`;
     if (upright) ok(`${at}: the heart stands the hero's height, not a thumbnail in its corner`,m.heart>=0.8*m.hero,JSON.stringify({hero:m.hero,heart:m.heart}));
     /* The figure strip's two checks went with the pearl's figure (December 2026). */
-    ok(`${at}: the doors share Apex's row and end short of it`,m.doorsRow&&m.doorsClear,JSON.stringify({row:m.doorsRow,clear:m.doorsClear}));
+    ok(`${at}: Brain, Labs and Apex share a row and keep separate hit areas`,m.doorsRow&&m.doorsClear,JSON.stringify({row:m.doorsRow,clear:m.doorsClear}));
     ok(`${at}: with Home's motion playing (precondition)`,m.moving,JSON.stringify({moving:m.moving}));
     ok(`${at}: nothing animates under the glass: the aurora stands still`,m.moving&&m.aurora==='none'&&m.under.length===0,JSON.stringify({aurora:m.aurora,under:m.under}));
     ok(`${at}: the pearl's heading is a card's heading, 32px at most`,m.heading>0&&m.heading<=32,String(m.heading));

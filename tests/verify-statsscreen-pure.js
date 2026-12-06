@@ -271,7 +271,7 @@ const KIT_READS = new Set(), S_READS = new Set();
     watched(kitOf({ offlineCapable: () => true, safariTabStorage: () => true, pendingBackupSave: watched({ at: 1, reviews: 2 }, none(), 'pendingBackupSave'), CH_SHORT: watched({ 'Alpha beta': 'Al' }, none(), 'CH_SHORT') }), KIT_READS, 'kit'))));
   const names = s => [...s].sort().join(' ');
   ok('of the state it reads the days, the streak and the blocks, and nothing else', !outs.some(o => o.startsWith('THREW')) && names(S_READS) === 'daily mocks reviewStreak', names(S_READS) + ' · ' + outs.map(o => o.slice(0, 30)).join(' | '));
-  ok('of the kit, nineteen names', names(KIT_READS) === 'CH_SHORT Calib MockExam TOTAL_Q certainWrongQs chIcon dueQuestions e forecast7 icon last30 masteryFor offlineCapable pendingBackupSave retentionSummary safariTabStorage startedCount storageLine storageOK', names(KIT_READS));
+  ok('of the kit, twenty names', names(KIT_READS) === 'CH_SHORT Calib MockExam TOTAL_Q certainWrongQs chIcon dueQuestions e embedded forecast7 icon last30 masteryFor offlineCapable pendingBackupSave retentionSummary safariTabStorage startedCount storageLine storageOK', names(KIT_READS));
   ok('it sets, deletes and defines nothing on the state, the days, the cards, the blocks, the log, the chapters or the kit', wrote.length === 0, wrote.join(', ') || 'nothing');
   const deep = o => { if (o && typeof o === 'object') { Object.values(o).forEach(deep); Object.freeze(o); } return o; };
   const frozen = run(() => M.screenHtml(deep(state({ mocks: MOCKS() })), deep(LOG9.slice()), deep(CH.slice()), deep(Object.assign({}, COLORS)), deep(kitOf({ last30: () => deep(DAYS.map(d => Object.assign({}, d))), forecast7: () => deep(FC.map(d => Object.assign({}, d))), Calib: { MIN_SAMPLES: 5, calibration: () => deep(JSON.parse(J(CAL))), speed: () => deep(Object.assign({}, SP)), reasons: () => deep(JSON.parse(J(RS))), brierTrend: () => deep(JSON.parse(J(TR))) }, certainWrongQs: () => deep([{ id: 'cw1' }, { id: 'cw2' }]) }))));
@@ -284,14 +284,14 @@ head('the page hands the module what it has, and keeps what the markup names');
   const page = blankComments(raw);
   const count = text => page.split(text).length - 1;
   const SLOT = '@@SLOT[src:src/app/stats.js]@@';
-  const CALL = '  return StatsScreen.screenHtml(S,LOG,CHAPTERS,CH_COLORS,{Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,\n    certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon});\n}';
-  const SURVEY = '  StatsScreen.survey(STATS_ENV);\n';
-  const fn = (() => { const a = page.indexOf('function buildStats(){'); return a < 0 ? '' : page.slice(a, page.indexOf('\n}', a) + 2); })();
+  const CALL = '  return StatsScreen.screenHtml(S,LOG,CHAPTERS,CH_COLORS,{Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,\n    certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon,embedded});\n}';
+  const SURVEY = '  if(!embedded) StatsScreen.survey(STATS_ENV);\n';
+  const fn = (() => { const a = page.indexOf('function buildStats(embedded=false){'); return a < 0 ? '' : page.slice(a, page.indexOf('\n}', a) + 2); })();
   /* The comment in it is blanked to empty lines; with those dropped, the function is these lines and nothing else. */
-  ok('buildStats() starts the survey, then returns the module\'s screen: the state, the log, the chapters, their accents and the kit', count('function buildStats(') === 1 && fn.split('\n').filter(l => l.trim()).join('\n') + '\n' === 'function buildStats(){\n' + SURVEY + CALL + '\n', fn.replace(/\s+/g, ' ').slice(0, 120));
-  ok('the module is written into the page once, above it', count(SLOT) === 1 && page.indexOf('function buildStats(){') > page.indexOf(SLOT));
+  ok('buildStats() surveys on the standalone screen and returns the module\'s screen: the state, the log, the chapters, their accents and the kit', count('function buildStats(') === 1 && fn.split('\n').filter(l => l.trim()).join('\n') + '\n' === 'function buildStats(embedded=false){\n' + SURVEY + CALL + '\n', fn.replace(/\s+/g, ' ').slice(0, 120));
+  ok('the module is written into the page once, above it', count(SLOT) === 1 && page.indexOf('function buildStats(embedded=false){') > page.indexOf(SLOT));
   const handed = String(g1(page, /StatsScreen\.screenHtml\(S,LOG,CHAPTERS,CH_COLORS,\{([^}]*)\}\);/)).replace(/\s+/g, '');
-  ok('the kit is the nineteen names the module was seen to ask for, each the page\'s own under its own name', KIT_READS.size === 19 && handed.split(',').sort().join(' ') === [...KIT_READS].sort().join(' '), handed);
+  ok('the kit is the twenty names the module was seen to ask for, each the page\'s own under its own name', KIT_READS.size === 20 && handed.split(',').sort().join(' ') === [...KIT_READS].sort().join(' '), handed);
   const GONE = ['calibPanel', 'retentionTile', 'mockPanel', 'pct', 'secs'];
   ok('calibPanel(), retentionTile(), mockPanel(), pct() and secs() are no longer the page\'s, and nothing in it calls them', GONE.every(n => count('function ' + n + '(') === 0 && !new RegExp('[^.\\w$]' + n + '\\(').test(page)), GONE.map(n => n + ':' + count('function ' + n + '(') + '/' + new RegExp('[^.\\w$]' + n + '\\(').test(page)).join(' '));
   const KEPT = ['certainWrongQs', 'last30', 'forecast7', 'retentionSummary', 'startedCount', 'dueQuestions', 'masteryFor', 'storageOK', 'storageLine', 'safariTabStorage', 'offlineCapable', 'chIcon'];
@@ -329,7 +329,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const parts = ['calib', 'fsrs', 'reviewqueue', 'mockexam', 'progressstats'].map(m => read('src/core/' + m + '.js')).concat([whole('function icon(name, cls){', '\n'), whole('function certainWrongQs(){', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
     whole('function isoLocal(d){', '\n'), whole('function todayISO(){', '\n'), whole('function addDays(iso,n){', '\n'), whole('function dueQuestions(){', '\n'), whole('let pendingBackupSave=null;', '\n'),
     whole('function safariTabStorage(){', '\n}'), whole('function storageLine(){', '\n'), whole('function storageOK(){', '\n}'), whole('function masteryFor(ch){', '\n'), whole('function retentionSummary(){', '\n'),
-    whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n}'), read('src/app/stats.js'), whole('const STATS_ENV={', '};\n'), whole('function buildStats(){', '\n}')]).join('\n');
+    whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n}'), read('src/app/stats.js'), whole('const STATS_ENV={', '};\n'), whole('function buildStats(embedded=false){', '\n}')]).join('\n');
   const NOW = new Date(2026, 10, 16, 9, 0).getTime();
   class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
   const timers = [], flags = { installed: false }; let surveys = 0;
@@ -492,7 +492,7 @@ head('the wiring: the way in, the survey, a saved backup confirmed, and reset');
     + "  clearMock:()=>{ mockWrite(MOCK_KEY,null); mockWrite(MOCK_LAST_KEY,null); },\n"
     + "  capable:()=>typeof offlineCapable==='function'&&offlineCapable(),busy:()=>offlineJob.busy,later:f=>setTimeout(f,0),survey:()=>offlineSurvey()};";
   ok('STATS_ENV is written once, as here, after the module and before buildStats()', count(ENV) === 1 && count('const STATS_ENV=') === 1
-     && page.indexOf(ENV) > page.indexOf('@@SLOT[src:src/app/stats.js]@@') && page.indexOf(ENV) < page.indexOf('function buildStats(){'), count('const STATS_ENV='));
+     && page.indexOf(ENV) > page.indexOf('@@SLOT[src:src/app/stats.js]@@') && page.indexOf(ENV) < page.indexOf('function buildStats(embedded=false){'), count('const STATS_ENV='));
   /* The page's line over stand-ins of the page's names, each asked when it is used. */
   const at = page.indexOf('const STATS_ENV={');
   const envSrc = at < 0 ? 'var STATS_ENV={};' : raw.slice(at, page.indexOf('};', at) + 2).replace(/^const /, 'var ');
@@ -750,8 +750,11 @@ const figures = (async () => {
     ok('on Progress it draws again, says to confirm the saved file, and is no longer busy',
        w.log.includes('render') && w.log.includes('toast Download requested. After checking the saved file, confirm it in Progress → Your data.') && w.st.busy === false
        && w.log.indexOf('set pending') < w.log.indexOf('render') && w.log.indexOf('render') < w.log.indexOf('toast Download requested. After checking the saved file, confirm it in Progress → Your data.'), J(w.log.slice(-5))); }
-  { const w = page2({ S: { screen: 'home', sinceBackup: undefined } }); await M.exportBackup(false, trig, w.doc, w.env);
-    ok('elsewhere it does not draw, and with nothing counted since the last backup, none', !w.log.includes('render') && J(w.st.pending) === J({ at: 777, reviews: 0 }), J(w.st.pending)); }
+  { const brain = page2({ S: { screen: 'home', sinceBackup: undefined } }); await M.exportBackup(false, trig, brain.doc, brain.env);
+    const quiz = page2({ S: { screen: 'quiz' } }); await M.exportBackup(false, trig, quiz.doc, quiz.env);
+    ok('Home redraws to refresh Progress, a quiz does not, and a missing review tally counts as zero',
+       brain.log.includes('render') && !quiz.log.includes('render') && J(brain.st.pending) === J({ at: 777, reviews: 0 }),
+       J({ brain: brain.log.slice(-4), quiz: quiz.log.slice(-4) })); }
   { const w = page2({ missing: ['x', 'y'] }); await M.exportBackup(false, trig, w.doc, w.env);
     ok('two images not on this device: nothing waits to be confirmed, and it says which', w.st.pending === null && w.log.includes('toast Backup exported without 2 images your notes cite: they are not on this device.')
        && !w.log.some(l => l.startsWith('toast Download requested')), J(w.log.filter(l => l.startsWith('toast')))); }

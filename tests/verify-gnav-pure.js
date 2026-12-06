@@ -9,7 +9,7 @@
  *   - the four items, in order, and each one's action and destination;
  *   - for every screen the app has and every page of Home's pager, whether the capsule shows and which item it lights,
  *     against a table written out here (docs/UI-REVAMP.md, C): never on Home's first page or where a question is read,
- *     Labs for the screens reached from the Labs page, Chapters for Chapters, nothing for the searches;
+ *     Labs for the screens reached from the Labs page, Brain for Progress, nothing for Chapters and the searches;
  *   - that it is no tab bar: no role="tab", no .home-tabs, one aria-current at most, and hidden where it does not show;
  *   - the page's side, read from the shell's text: buildNav draws it between the brand and the buttons, renderNow and
  *     homeMark keep it in step, ACTIONS names gnavGo, and gnavGo sends Chapters to goStudy and the pages to Home's pager.
@@ -30,12 +30,12 @@ const J = v => JSON.stringify(v);
 const kit = { icon: (n, c) => '[icon ' + n + (c ? ' ' + c : '') + ']' };
 
 head('the items');
-ok('four, in order: Home, Brain, Labs, Chapters', J(G.ITEMS.map(i => i.key)) === J(['home', 'brain', 'labs', 'chapters']) && J(G.ITEMS.map(i => i.label)) === J(['Home', 'Brain', 'Labs', 'Chapters']), J(G.ITEMS));
+ok('three, in order: Home, Brain, Labs', J(G.ITEMS.map(i => i.key)) === J(['home', 'brain', 'labs']) && J(G.ITEMS.map(i => i.label)) === J(['Home', 'Brain', 'Labs']), J(G.ITEMS));
 {
   const html = G.gnavHtml('study', 0, kit);
   const btns = [...html.matchAll(/<button class="gnav-it" type="button" data-action="([^"]*)" data-go="([^"]*)" aria-label="([^"]*)"( aria-current="page")?>(\[icon [^\]]*\])<span>([^<]*)<\/span><\/button>/g)];
-  ok('each a button naming one action, gnavGo, with its destination as data', btns.length === 4 && btns.every(m => m[1] === 'gnavGo') && J(btns.map(m => m[2])) === J(['home', 'brain', 'labs', 'chapters']), J(btns.map(m => m[1] + ':' + m[2])));
-  ok('each with its own icon from the sprite and its name both spoken and shown', J(btns.map(m => m[5])) === J(['[icon home icon-sm]', '[icon brain icon-sm]', '[icon activity icon-sm]', '[icon book icon-sm]']) && btns.every(m => m[3] === m[6]), J(btns.map(m => m[5])));
+  ok('each a button naming one action, gnavGo, with its destination as data', btns.length === 3 && btns.every(m => m[1] === 'gnavGo') && J(btns.map(m => m[2])) === J(['home', 'brain', 'labs']), J(btns.map(m => m[1] + ':' + m[2])));
+  ok('each with its own icon from the sprite and its name both spoken and shown', J(btns.map(m => m[5])) === J(['[icon home icon-sm]', '[icon brain icon-sm]', '[icon activity icon-sm]']) && btns.every(m => m[3] === m[6]), J(btns.map(m => m[5])));
   ok('a labelled group with the lit capsule first, not a nav of its own (the header is the nav)', /^<div class="gnav" id="gnav" role="group" aria-label="Sections"><span class="gnav-ind" aria-hidden="true"><\/span><button/.test(html) && html.endsWith('</button></div>') && !/<nav\b/.test(html), html.slice(0, 120));
 }
 
@@ -44,9 +44,9 @@ head('where it shows and what it lights, screen by screen');
 const TABLE = [
   ['home', 0, false, null], ['home', 1, true, 'brain'], ['home', 2, true, 'labs'],
   ['quiz', 0, false, null], ['results', 0, false, null], ['mock', 0, false, null], ['mockreport', 0, false, null],
-  ['study', 0, true, 'chapters'],
+  ['study', 0, true, null],
   ['lab', 0, true, 'labs'], ['echo', 0, true, 'labs'], ['practice', 0, true, 'labs'], ['sessions', 0, true, 'labs'],
-  ['stats', 0, true, 'labs'], ['refs', 0, true, 'labs'], ['memory', 0, true, 'labs'], ['annotations', 0, true, 'labs'],
+  ['stats', 0, true, 'brain'], ['refs', 0, true, 'labs'], ['memory', 0, true, 'labs'], ['annotations', 0, true, 'labs'],
   ['search', 0, true, null], ['notesearch', 0, true, null],
 ];
 const shell = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
@@ -55,7 +55,7 @@ ok('the table names every screen buildScreen draws (precondition)', screens.leng
 const wrongShown = TABLE.filter(([s, p, sh]) => G.gnavShown(s, p, false) !== sh).map(r => r[0] + '/' + r[1]);
 ok('shown on Brain, Labs and every study screen; not on Home\'s first page or where a question is read', wrongShown.length === 0, wrongShown.join(', '));
 const wrongLit = TABLE.filter(([s, p, , lit]) => G.gnavActive(s, p) !== lit).map(r => `${r[0]}/${r[1]}: ${G.gnavActive(r[0], r[1])}`);
-ok('lit: Brain or Labs on their pages, Labs for what the Labs page opens, Chapters for Chapters, nothing for the searches', wrongLit.length === 0, wrongLit.join(', '));
+ok('lit: Brain or Labs on their pages, Labs for what the Labs page opens, Brain for Progress, nothing for Chapters and the searches', wrongLit.length === 0, wrongLit.join(', '));
 ok('and never in focus mode, where the header is gone', TABLE.every(([s, p]) => G.gnavShown(s, p, true) === false));
 
 head('no tab bar');
@@ -76,7 +76,7 @@ head('the page\'s side');
   ok('renderNow puts it right after drawing the bar, and homeMark when the page changes', /bar\.innerHTML=buildNav\(\); gnavSync\(\);/.test(code) && /function homeMark\(\)\{[\s\S]*?gnavSync\(\);\s*\}/.test(code));
   ok('ACTIONS names gnavGo, with the destination from the button', /gnavGo:el=>gnavGo\(el\.dataset\.go\)/.test(code));
   const fn = (code.match(/function gnavGo\(k\)\{[\s\S]*?\n\}/) || [''])[0];
-  ok('gnavGo: Chapters opens Chapters; Home, Brain and Labs glide the pager there (Home through homeOpen, which hands focus back to the door that was used), or open Home on that page', /if\(k==='chapters'\)\{ goStudy\(\); return; \}/.test(fn) && /\{home:0,brain:1,labs:2\}\[k\]/.test(fn) && /if\(S\.screen==='home'\)\{ if\(p===0\) homeOpen\(0\); else homeGo\(p\); \} else \{ homePage=p; goHome\(\); \}/.test(fn), fn.replace(/\s+/g, ' ').slice(0, 200));
+  ok('gnavGo: Home, Brain and Labs glide the pager there (Home through homeOpen, which hands focus back to the door that was used), or open Home on that page', /\{home:0,brain:1,labs:2\}\[k\]/.test(fn) && /if\(S\.screen==='home'\)\{ if\(p===0\) homeOpen\(0\); else homeGo\(p\); \} else \{ homePage=p; goHome\(\); \}/.test(fn), fn.replace(/\s+/g, ' ').slice(0, 200));
   ok('the session score beside it is spoken as what it is, not as bare numbers (docs/UI-REVAMP.md, D)',
      /<div class="score-pill" role="img" aria-label="This session: \$\{S\.sessionCorrect\} of \$\{S\.sessionTotal\} correct, \$\{p\}%"/.test(code));
   ok('gnavSync shows it only where the module says and only from 700px, and folds Home\'s search while it is up', /GNav\.gnavShown\(S\.screen,page,!!S\.focusMode\)&&!\(window\.matchMedia&&matchMedia\('\(max-width:699px\)'\)\.matches\)/.test(code) && /classList\.toggle\('has-gnav',want\)/.test(code));
@@ -93,8 +93,8 @@ head('the back buttons it takes over (app/css/gnav.css)');
   /* Written out: each back button whose destination is a capsule item (Home, Brain and Labs' Home button; Chapters' Back;
      the Rhythm Lab's, Search's and Progress's Home; Sessions' Labs; Annotations' Chapters; the Practice lab's Home; the
      Notes screen's Back and Back to study; Memory's Back). */
-  const WANT = ['.home-back', '.study-back', '.sb-back[data-action="goHome"]', '.sb-back[data-action="goLabs"]',
-    '.sb-back[data-action="goStudy"]', '.plab-back[data-act="leave"]', '.ref-btns [data-action="goHome"]'];
+  const WANT = ['.home-back', '.sb-back[data-action="goHome"]', '.sb-back[data-action="goLabs"]',
+    '.plab-back[data-act="leave"]', '.ref-btns [data-action="goHome"]'];
   ok('one rule, and only while the capsule is up (body.has-gnav), sets aside exactly these', rules.length === 1 && J(sels) === J(WANT), J(rules));
   /* Every button the app's modules draw: its classes, its attributes, and its file. A button in a module that draws a
      .ref-btns row counts as inside it: Notes (refs.js) and Memory (memory.js) hold their goHome buttons there. */
@@ -128,7 +128,7 @@ head('the back buttons it takes over (app/css/gnav.css)');
   const stray = hit.flatMap(h => h.b).filter(b => !dest(b) || /\/(quiz|results|mock[a-z]*)\.js$/.test(b.file));
   ok('and every one it sets aside goes where a capsule item goes, on a screen the capsule is drawn on', stray.length === 0,
      J(stray.map(b => b.file + ' ' + b.cls.join('.') + ' ' + J(b.attrs))));
-  const KEPT = [['the Practice lab\'s back to the lab', b => b.cls.includes('plab-back') && b.attrs['data-act'] === 'home'],
+  const KEPT = [['Chapters Back', b => b.cls.includes('study-back')], ['Annotations Back to Chapters', b => b.cls.includes('sb-back') && b.attrs['data-action'] === 'goStudy'], ['the Practice lab\'s back to the lab', b => b.cls.includes('plab-back') && b.attrs['data-act'] === 'home'],
     ['the note search\'s back to its results', b => b.cls.includes('ns-back')],
     ['the question screens\' Home', b => b.cls.includes('btn-home')],
     ['Progress\'s export and import buttons, which share the back button\'s style', b => b.cls.includes('sb-back') && /Markup|Backup|reset/i.test(b.attrs['data-action'] || '')]];

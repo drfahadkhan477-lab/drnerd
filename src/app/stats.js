@@ -269,9 +269,9 @@ function screenHtml(S, LOG, CHAPTERS, CH_COLORS, kit){
   }).join('');
 
   return `<div class="home-wrap anim-fade">
-    <button class="btn sb-back" data-action="goHome">${icon('arrow-left','icon-sm')} Home</button>
+    ${kit.embedded?'':`<button class="btn sb-back" data-action="goHome">${icon('arrow-left','icon-sm')} Home</button>`}
     <header class="page-head"><span class="page-eyebrow">${icon('trending-up','icon-sm')} Progress</span>
-      <h1 class="page-title">Your progress</h1>
+      <${kit.embedded?'h2':'h1'} class="page-title">Your progress</${kit.embedded?'h2':'h1'}>
       <p class="page-sub">${ok?icon('check','icon-sm')+' Saved locally on this device':icon('alert','icon-sm')+' Local storage unavailable — use Export'}</p></header>
 
     <div class="stat-grid">
@@ -506,7 +506,9 @@ async function exportBackup(encrypted, trigger, doc, env){
     a.download=(encrypted?'systole-encrypted-backup-':'accsap12-annotations-')+env.today()+'.json';
     a.click(); env.later(()=>env.url().revokeObjectURL(a.href),4000);
     B.pending=missing.length?null:prepared;
-    if(env.state().screen==='stats')env.render();
+    // Home mounts Brain's Progress panel even while another pager page is active.
+    const screen=env.state().screen;
+    if(screen==='stats'||screen==='home')env.render();
     if(!missing.length)env.toast('Download requested. After checking the saved file, confirm it in Progress → Your data.');
     if(missing.length) env.toast('Backup exported without '+missing.length+' image'+(missing.length>1?'s':'')+' your notes cite: '+(missing.length>1?'they are':'it is')+' not on this device.');
     return true;

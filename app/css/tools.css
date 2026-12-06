@@ -1,7 +1,7 @@
 /* ═══════════ Study Tools on the Labs page: a two-row bento (docs/UI-REVAMP.md, B) ═══════════
    The six doors were a full-width Chapters row over a 3 + 2 grid of identical tiles, which left an empty cell under the Apex
-   button and made the most-used tools the dimmest things on the page. Now Chapters and Progress take the first row, the four
-   utilities the second, and no width leaves a cell empty (verify-homepager reads every row). Loaded after home.css and scoped to
+   button and made the most-used tools the dimmest things on the page. Chapters takes the first row, with four
+   utilities below it, and no width leaves a cell empty (verify-homepager reads every row). Loaded after home.css and scoped to
    #homePage2 .lab-doors, so it is what holds there and nowhere else: the .door rules in cardiac.css and nav.css still serve every
    other door.
    Each tile is solid, not blurred: the tools are content, not navigation, the page they sit on is a backdrop root while the pager
@@ -16,8 +16,7 @@
   -webkit-backdrop-filter:none;backdrop-filter:none;
   box-shadow:inset 0 1px 0 var(--gl-rim),0 16px 30px -24px rgba(3,12,24,.45);
   transition:transform .3s var(--spring),box-shadow .3s var(--ease),border-color .3s var(--ease)}
-#homePage2 .lab-doors .door-wide,#homePage2 .lab-doors .door[data-action="goStats"]{grid-column:span 2}
-#homePage2 .lab-doors .door[data-action="goStats"]{--tool:var(--success);--tool-ink:var(--green-ink)}
+#homePage2 .lab-doors .door-wide{grid-column:1/-1}
 #homePage2 .lab-doors .door[data-action="openSearch"]{--tool:var(--accent-2);--tool-ink:var(--teal-ink)}
 #homePage2 .lab-doors .door[data-action="goRefs"]{--tool:var(--warning);--tool-ink:var(--amber-ink)}
 #homePage2 .lab-doors .door[data-action="goMemory"]{--tool:var(--purple);--tool-ink:var(--purple)}

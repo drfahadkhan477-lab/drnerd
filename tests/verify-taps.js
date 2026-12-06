@@ -97,20 +97,18 @@ const FITS = `(sel) => [...document.querySelectorAll(sel)].map(el => {
     await quiet(page);
     const homeButtons=await under('.nav .icon-btn',21,21);
     ok('Home search and theme controls retain full touch targets',homeButtons.length===3&&homeButtons[0].w>=200&&homeButtons.every(b=>b.h===36&&b.wrong===0)&&homeButtons.slice(1).every(b=>b.w===36),JSON.stringify(homeButtons));
-    /* One page (the owner's choice, November 2026): no rail and no tab bar. Apex floats in the corner, and Home ends with a
-       door to Brain and one to Labs; each takes a press anywhere within 21 px of its centre, and neither is under Apex. */
-    const fab = await under('#aiFab', 21, 21);
-    const corner = await page.evaluate(() => { const f = document.getElementById('aiFab').getBoundingClientRect();
-      return { right: Math.round(innerWidth - f.right), bottom: Math.round(innerHeight - f.bottom), rail: !!document.querySelector('.home-tabs,.home-tab') }; });
-    ok('on Home, Apex floats in the bottom right corner, no rail or tab bar beside it, and takes a press anywhere within 21 px of its centre',
-       fab.length === 1 && fab[0].w >= 44 && fab[0].h >= 44 && fab[0].wrong === 0 && corner.right >= 0 && corner.right < 40 && corner.bottom >= 0 && corner.bottom < 60 && !corner.rail, JSON.stringify({ fab, corner }));
+    const dashboard = await page.evaluate(() => ({
+      floating: document.getElementById('aiFab').getClientRects().length,
+      rail: !!document.querySelector('.home-tabs,.home-tab'),
+      apex: document.querySelectorAll('#homePage0 .home-doors [data-action="openHomeApex"]').length
+    }));
+    ok('on Home, the shortcuts include one Apex and there is no floating duplicate or tab bar',
+       dashboard.apex === 1 && !dashboard.floating && !dashboard.rail, JSON.stringify(dashboard));
     await page.evaluate(() => document.querySelector('#homePage0 .home-doors').scrollIntoView({ block: 'center' }));
     await quiet(page);
     const doors = await under('.home-door', 21, 21);
-    const clear = await page.evaluate(() => { const f = document.getElementById('aiFab').getBoundingClientRect();
-      return [...document.querySelectorAll('.home-door')].every(d => { const r = d.getBoundingClientRect(); return r.right <= f.left || r.left >= f.right || r.bottom <= f.top || r.top >= f.bottom; }); });
-    ok('and its two doors, to Brain and to Labs, each take a press anywhere within 21 px of their centre, clear of Apex',
-       doors.length === 2 && doors.every(d => d.h >= 44 && d.wrong === 0) && clear, JSON.stringify({ doors, clear }));
+    ok('Brain, Labs and Apex each take a press anywhere within 21 px of their centre',
+       doors.length === 3 && doors.every(d => d.w >= 44 && d.h >= 44 && d.wrong === 0), JSON.stringify(doors));
     const home = await page.evaluate(() => ({ bar: [...document.querySelectorAll('.nav .icon-btn')].map(b => b.getAttribute('data-action') || b.getAttribute('onclick') || b.id),
       rail: !!document.getElementById('homeEchoLink'), labs: !!document.querySelector('#homePage2 [data-action="goEcho"]') }));
     ok('and Echo is not in the bar there, only on the Labs page', !home.rail && !home.bar.some(c => /goEcho/.test(c)) && home.labs, JSON.stringify(home));
@@ -125,6 +123,11 @@ const FITS = `(sel) => [...document.querySelectorAll(sel)].map(el => {
     await onScreen(page, 'home', { marker: '.hero-h1' });
     await quiet(page);
     const hello = await fits('.hello-x'), home = await wide();
+    const brain = await page.evaluate(() => {
+      const door = document.querySelector('.home-door-mastery'), text = door.querySelector('.hm-text');
+      const r = door.getBoundingClientRect(), s = text.getBoundingClientRect();
+      return { door: r.width, text: s.width, overflow: door.scrollWidth > door.clientWidth + 1 || text.scrollWidth > text.clientWidth + 1 };
+    });
     await page.evaluate(() => { goStudy(); render(); });
     await onScreen(page, 'study', { marker: '#planCard' });
     await quiet(page);
@@ -132,7 +135,8 @@ const FITS = `(sel) => [...document.querySelectorAll(sel)].map(el => {
     ok(`at ${w} px the "Got it" button on home and the Back button on Study are inside the phone and the card that holds them`, hello.length === 1 && back.length >= 1 && ![...hello, ...back].some(c => c.out), JSON.stringify([hello.length, back.length, ...hello.filter(c => c.out), ...back.filter(c => c.out)]));
     /* A phone has no header capsule, so Study's own Back button is the way back here, and is measured here. */
     ok(`at ${w} px the Back button on Study is drawn and at least 44 px tall`, backTall.length >= 1 && backTall.every(h => h >= 44), JSON.stringify(backTall));
-    ok(`and neither home nor Study scrolls sideways`, home.scroll <= home.inner && study.scroll <= study.inner, `home ${home.scroll} of ${home.inner}, Study ${study.scroll} of ${study.inner}`);
+    ok(`at ${w} px, neither Home nor Study scrolls sideways and Brain shortcut text fits its button`,
+       home.scroll <= home.inner && study.scroll <= study.inner && brain.text > 0 && !brain.overflow, JSON.stringify({ home, study, brain }));
   }
   await resized(page, 834, 1194);
   await page.evaluate(() => { goHome(); render(); });
@@ -145,10 +149,10 @@ const FITS = `(sel) => [...document.querySelectorAll(sel)].map(el => {
     ok('the welcome card\'s "Got it" is at least 44 px tall', hello.length === 1 && hello[0] >= 44, JSON.stringify(hello));
     await page.evaluate(() => goStudy());
     await onScreen(page, 'study', { marker: '#planCard' });
-    /* At 834px the header's capsule is up and Study's own Back is set aside (app/css/gnav.css): the capsule's items take it. */
+    /* Chapters has its own Back at this width because it has no capsule item. */
     const back = await tall('.study-back'), items = await tall('#gnav .gnav-it');
-    ok('on a tablet the Study screen\'s way back is the capsule, each of its items at least 44 px tall, and its own Back is set aside',
-       back.length >= 1 && back.every(h => h === 0) && items.length === 4 && items.every(h => h >= 44), JSON.stringify({ back, items }));
+    ok('on a tablet Chapters keeps a 44 px Back beside the three 44 px capsule items',
+       back.length >= 1 && back.every(h => h >= 44) && items.length === 3 && items.every(h => h >= 44), JSON.stringify({ back, items }));
 
     await page.evaluate(() => { startAdhocQuiz(POOL.filter(q => q.o.length >= 4 && !q.imgopt).slice(0, 3), null); });
     await onScreen(page, 'quiz', { marker: '.opt' });

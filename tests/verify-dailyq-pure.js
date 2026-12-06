@@ -43,6 +43,10 @@ head('which questions the card can carry');
   const ids = D.eligible(pool).map(q => q.id);
   ok('only whole questions with no figure, in order of id', J(ids) === J(['a1', 'b2', 'c3']), J(ids));
   ok('and the bank it was given is left as it was', pool[0].id === 'c3' && pool.length === 11);
+  ok('only short stems fit the card, using word and character limits after whitespace is normalized',
+    J(D.eligible([Q('short', { s: 'word '.repeat(40) }), Q('many', { s: 'a '.repeat(41) }),
+      Q('long', { s: 'x'.repeat(241) }), Q('whitespace', { s: 'A' + ' '.repeat(300) + ' B' })]).map(q => q.id))
+    === J(['short', 'whitespace']));
   ok('with no bank, none', J(D.eligible(undefined)) === '[]' && J(D.eligible([null])) === '[]');
 }
 
@@ -125,7 +129,7 @@ head('the card');
   ok('no verdict and no shares yet, no heading rows (no title, no chapter), the card named by its label, and the ways on: the whole question, Apex, Another',
      !before.includes('dq-verdict') && !before.includes('dq-pct') && !before.includes('dq-head') && !before.includes('dq-pill') && !before.includes('Valves')
      && before.startsWith('<section class="dq-card" id="dailyQ" aria-label="Question of the day">')
-     && J([...before.matchAll(/data-action="(daily(?:Another|Open|Ask))"/g)].map(m => m[1])) === J(['dailyOpen', 'dailyAsk', 'dailyAnother']) && before.includes('Open question'), before.slice(0, 0));
+     && J([...before.matchAll(/data-action="(daily(?:Another|Open|Ask))"/g)].map(m => m[1])) === J(['dailyOpen', 'dailyAnother']) && before.includes('Open question'), before.slice(0, 0));
   const right = safely(() => D.html(q, { day, id: 'a1', picked: 2, last: day, streak: 3 }, day, kit));
   ok('answered right: Correct, the share who chose it, that option marked right and pressed, every option closed',
      /<div class="dq-verdict ok" role="status">\[check-circle\]\s*<span>Correct · 50% of candidates chose it<\/span><\/div>/.test(right)
@@ -152,9 +156,9 @@ head('the page keeps the record and names the actions');
      n('let dailyRec=DailyQ.clean(loadJSON(DAILYQ_KEY,null));') === 1 && n('dailyRec=next; saveJSON(DAILYQ_KEY,dailyRec); dailyPaint();') === 1
      && n('saveJSON(DAILYQ_KEY,dailyRec); dailyPaint();') === 2 && n('localStorage.setItem(DAILYQ_KEY') === 0);
   ok('each of the card\'s actions is in the page\'s table, by its own name, the option by its place in data-opt',
-     n('dailyAnswer:el=>dailyAnswer(Number(el.dataset.opt)),') === 1 && n('dailyAnother:()=>dailyAnother(),') === 1 && n('dailyOpen:()=>dailyOpen(),') === 1 && n('dailyAsk:()=>dailyAsk(),') === 1);
-  ok('the whole question is opened as any one question is, and Apex is asked with it open',
-     n('function dailyOpen(){ const q=dailyNow(); if(q) jumpTo(q.id); }') === 1 && /function dailyAsk\(\)\{[\s\S]*?jumpTo\(q\.id\);\n  askApex\(/.test(page));
+     n('dailyAnswer:el=>dailyAnswer(Number(el.dataset.opt)),') === 1 && n('dailyAnother:()=>dailyAnother(),') === 1 && n('dailyOpen:()=>dailyOpen(),') === 1 && n('dailyAsk:()=>dailyAsk(),') === 0);
+  ok('the whole question opens through the normal question route',
+     n('function dailyOpen(){ const q=dailyNow(); if(q) jumpTo(q.id); }') === 1);
   ok('the card is repainted in place, not by drawing Home again', /function dailyPaint\(\)\{\n  const el=document\.getElementById\('dailyQ'\); if\(!el\) return;\n  el\.outerHTML=dailyHtml\(\);\n\}/.test(page) && !/function daily\w*\(\)\{[^}]*render\(\)/.test(page));
 }
 

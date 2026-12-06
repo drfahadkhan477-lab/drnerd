@@ -103,6 +103,19 @@ head('the allowlist covers every host the shipped app can reach');
     ...fs.readdirSync(path.join(appDir, 'css')).filter(f => f.endsWith('.css')).sort().map(f => path.join(appDir, 'css', f))];
   files.push(...SHELL_FILES);
 
+  // The single opt-in frame has its own policy. Only exempt its iframe's
+  // exact src, leaving a picture, fetch or different frame subject to audit.
+  let viewers = 0;
+  const coveredSource = file => {
+    const source = fs.readFileSync(file, 'utf8');
+    if (relPath(file) !== 'src/app/home.js') return source;
+    return source.replace(/(<template id="steampunkModel">\s*<iframe\b[^<>]*?\bsrc=")([^"]+)(")/g, (match, start, url, end) => {
+      if (url !== CSP.HEART_FRAME + '?autostart=1') return match;
+      viewers++;
+      return start + '/checked-heart-frame' + end;
+    });
+  };
+  const sources = new Map(files.map(file => [file, coveredSource(file)]));
   // Literal anchor hrefs navigate when clicked; connect-src governs fetch,
   // not navigation. Mask only anchor destinations, preserving image/src URLs
   // and direct fetches even when they use the same host as a source link.
@@ -118,13 +131,17 @@ head('the allowlist covers every host the shipped app can reach');
      resourceHosts('<a style="background:url(https://example.org/image.jpg)" href="https://example.org/guideline">').has('example.org'));
   const hosts = new Set();
   for (const f of files) {
-    for (const host of resourceHosts(fs.readFileSync(f, 'utf8'))) hosts.add(host);
+    for (const host of resourceHosts(sources.get(f))) hosts.add(host);
   }
-  const allowed = new Set(CSP.CONNECT.filter(s => s.startsWith('https://'))
+  const connectionHosts = new Set(CSP.CONNECT.filter(s => s.startsWith('https://'))
                                      .map(s => s.replace('https://', '')));
+  const allowed = new Set([...connectionHosts, new URL(CSP.HEART_FRAME).hostname]);
   const unaccounted = [...hosts].filter(h => !allowed.has(h) && !(h in REMOVED));
-  ok('every resource https host is either allowed or removed by a named step',
-     unaccounted.length === 0, unaccounted.join(', ') || 'none');
+  const viewerOutsideFrame = resourceHosts(sources.get(path.join(__dirname, '..', 'src/app/home.js')))
+    .has(new URL(CSP.HEART_FRAME).hostname);
+  ok('every resource https host is accounted for, including exactly one approved heart frame',
+     unaccounted.length === 0 && viewers === 1 && !viewerOutsideFrame,
+     unaccounted.join(', ') || `${viewers} allowed viewer sources; viewer host outside its frame: ${viewerOutsideFrame}`);
   ok('and the allowlist is not empty', allowed.size > 0, [...allowed].join(', '));
   /* The resource-host check audits connections, and img-src is narrower
      than connect-src: it allows no other host at all. So a picture fetched
@@ -195,7 +212,7 @@ head('the allowlist covers every host the shipped app can reach');
      offHost.length === 0 && SHELL_FILES.length > 1, offHost.join('; ') || `${SHELL_FILES.length} files read`);
   /* The other direction: a host allowed by the policy but contacted by nothing
      is a permission granted for no reason. */
-  const unused = [...allowed].filter(h => !hosts.has(h));
+  const unused = [...connectionHosts].filter(h => !hosts.has(h));
   ok('nothing is allowed that the app never contacts', unused.length === 0, unused.join(', ') || 'none');
 }
 

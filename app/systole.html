@@ -1079,7 +1079,7 @@ function requestPersistence(){
   if(!navigator.storage||!navigator.storage.persist) return;
   navigator.storage.persist().then(granted=>{
     PERSISTED=granted;
-    if(S.screen==='stats') render();
+    if(S.screen==='stats'||(S.screen==='home'&&homePage===1)) render();
   }).catch(()=>{});
 }
 /* IN A SAFARI TAB THE DATA HAS SEVEN DAYS. WebKit deletes all of a site's script-writable storage (localStorage,
@@ -1127,10 +1127,10 @@ const STATS_ENV={state:()=>S,render:()=>render(),top:()=>toTop(),save:()=>save()
   pending:()=>pendingBackupSave,setPending:v=>{ pendingBackupSave=v; },unsummarise:()=>{ sessionSummarised=false; },
   clearMock:()=>{ mockWrite(MOCK_KEY,null); mockWrite(MOCK_LAST_KEY,null); },
   capable:()=>typeof offlineCapable==='function'&&offlineCapable(),busy:()=>offlineJob.busy,later:f=>setTimeout(f,0),survey:()=>offlineSurvey()};
-function buildStats(){
-  StatsScreen.survey(STATS_ENV);
+function buildStats(embedded=false){
+  if(!embedded) StatsScreen.survey(STATS_ENV);
   return StatsScreen.screenHtml(S,LOG,CHAPTERS,CH_COLORS,{Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,
-    certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon});
+    certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon,embedded});
 }
 /* The text colour for a semantic fill: var(--green) fills a bar or a ring, var(--green-ink) writes its figure, a step of
    the same green that reads on the theme's ground (base.css). Anything else is its own text colour. */
@@ -3717,6 +3717,9 @@ const ACTIONS={
      finds the neuron under it. A door, and the Home button on Brain and Labs, carries its page in data-page. */
   toggleAtlasMotion:()=>toggleAtlasMotion(),
   toggleHeroMenu:(el,ev)=>toggleHeroMenu(undefined,ev),
+  showSteampunk:()=>setSteampunk(true),
+  closeSteampunk:()=>setSteampunk(false),
+  openHomeApex:()=>toggleAI(),
   toggleHeroMechanics:()=>toggleHeroMechanics(),
   toggleHeroCredit:()=>toggleHeroCredit(),
   pearlNext:()=>pearlNext(),
@@ -3727,7 +3730,6 @@ const ACTIONS={
   dailyAnswer:el=>dailyAnswer(Number(el.dataset.opt)),
   dailyAnother:()=>dailyAnother(),
   dailyOpen:()=>dailyOpen(),
-  dailyAsk:()=>dailyAsk(),
   /* the iPad mini's switch between the pearl and the question (src/app/home.js) */
   duoShow:el=>duoShow(el.dataset.view),
   dismissHello:()=>dismissHello(),
@@ -4213,7 +4215,6 @@ function gnavSync(){
   gnavLast=to;
 }
 function gnavGo(k){
-  if(k==='chapters'){ goStudy(); return; }
   const p={home:0,brain:1,labs:2}[k]; if(p===undefined) return;
   /* On Home's pager the page glides and focus stays on the capsule; from any other screen Home opens on that page. */
   /* Home's first page has no capsule, so a press of its Home item would leave focus on a button that is gone: homeOpen(0)
@@ -4587,7 +4588,7 @@ function buildHome(){
   return HomeScreen.homeHtml(S,CHAPTERS,{POOL,TOTAL_Q,atlas3D,atlasPaused,atlasReading,heroCutaway,heroLesion,PHYSIO_LESIONS,
     ATLAS_IMG:'<img class="atlas-anatomy" data-atlas-heart="img" src="data:image/webp;base64,@@SLOT[asset:assets/atlas-heart/heart.webp]@@" alt="Illustrative anterior view of the heart" decoding="async">',
     HERO_IMG:'<img data-hero-heart="img" src="data:image/webp;base64,@@SLOT[asset:assets/hero-heart/heart.webp]@@" alt="" loading="eager" decoding="async">',
-    dueQuestions,startedCount,todayISO,masteryFor,pearlNow,pearlAll,pearlLadder,showHello,buildBrain,buildLabs,greet,e,icon,
+    dueQuestions,startedCount,todayISO,masteryFor,pearlNow,pearlAll,pearlLadder,showHello,buildBrain,buildLabs,buildProgress:()=>buildStats(true),greet,e,icon,
     CH_COLORS,dailyHtml});
 }
 /* ═══════════ The question of the day ═══════════
@@ -4625,14 +4626,22 @@ function duoShow(v){
   d.querySelectorAll('.duo-tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===duoView)));
 }
 function dailyOpen(){ const q=dailyNow(); if(q) jumpTo(q.id); }
-/* Apex on the day's question: the question opened, so Apex has it as the one on screen, and asked what the reader
-   chose here, which the question screen does not know. */
-function dailyAsk(){
-  const q=dailyNow(); if(!q) return;
-  const picked=dailyRec.day===todayISO()&&dailyRec.id===q.id&&dailyRec.picked!=null?q.o[dailyRec.picked]:null;
-  jumpTo(q.id);
-  askApex(picked?`On Home I answered ${picked.l} to this question${dailyRec.picked===q.ci?', which was right':', which was wrong'}. Teach me the idea it tests in a few lines: why the right answer is right, why mine ${dailyRec.picked===q.ci?'was':'was not'}, and the one thing to remember.`
-    :'Help me think this question through without giving the answer away: what is it really asking, and what in the stem matters most?');
+function setSteampunk(open, restoreFocus=true){
+  const panel=document.getElementById('heroSteampunk'); if(!panel) return;
+  const view=panel.querySelector('.hero-steampunk-view');
+  if(open){
+    if(!panel.hidden) return;
+    view.append(panel.querySelector('#steampunkModel').content.cloneNode(true));
+    toggleHeroMenu(false);
+    panel.hidden=false;
+    panel.querySelector('button').focus();
+  }else{
+    if(panel.hidden) return;
+    panel.hidden=true;
+    view.textContent='';
+    if(restoreFocus) document.getElementById('heroHeartBtn')?.focus({preventScroll:true});
+  }
+  syncHomeMotion();
 }
 
 /* ═══════════ The home screen's three pages ═══════════
@@ -4667,6 +4676,7 @@ document.addEventListener('pointerdown',ev=>{
 },true);
 document.addEventListener('keydown',ev=>{
   const menu=document.getElementById('heroMenu');
+  if(ev.key==='Escape') setSteampunk(false);
   if(ev.key==='Escape'&&menu&&!menu.hidden){ toggleHeroMenu(false); document.getElementById('heroHeartBtn')?.focus({preventScroll:true}); }
 });
 let homePage=0, homeRaf=0, homeTween=0, homeSized=false, homeLastGo=null;   /* homeLastGo: the last tab move, and whether it glided (the suite reads it) */
@@ -4741,12 +4751,14 @@ function homePagerSync(){
 function homeMark(){
   const root=document.getElementById('homePages'); if(!root) return;
   root.dataset.page=String(homePage);
+  document.body.classList.toggle('home-dashboard-active',homePage===0);
   for(let i=0;i<3;i++){
     const page=document.getElementById('homePage'+i);
     if(page){ if(i===homePage){ page.removeAttribute('aria-hidden'); page.inert=false; page.removeAttribute('inert'); }
       else { page.setAttribute('aria-hidden','true'); page.inert=true; page.setAttribute('inert',''); } }
   }
-  if(homePage===1) homeFillBrain();
+  if(homePage!==0) setSteampunk(false,false);
+  if(homePage===1){ homeFillBrain(); StatsScreen.survey(STATS_ENV); }
   syncHomeMotion();
   /* The header's capsule follows the page: shown on Brain and Labs, lit on the one in view (it runs when the page changes,
      not on every frame of a glide). */
@@ -4755,7 +4767,7 @@ function homeMark(){
 /* Home remains mounted behind pager panels and full-screen overlays. Its
    hidden canvases must not consume the foreground's frame budget. */
 function syncHomeMotion(){
-  const on=!atlasPaused&&S.screen==='home'&&homePage===0&&document.visibilityState!=='hidden'&&!figPs&&!apexIsFull();
+  const on=!atlasPaused&&document.getElementById('heroSteampunk')?.hidden!==false&&S.screen==='home'&&homePage===0&&document.visibilityState!=='hidden'&&!figPs&&!apexIsFull();
   /* The strip is drawn only in the 3D view; the illustration hides it (home.css), and a loop drawing what no one sees is a frame spent on nothing. */
   if(heroMon) on&&atlas3D?heroMon.start():heroMon.stop();
   if(heroHeart3d) on&&atlas3D?heroHeart3d.start():heroHeart3d.stop();
