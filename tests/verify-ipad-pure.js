@@ -440,24 +440,160 @@ head('and a viewport height Safari before 15.4 does not know always has one it d
      !braces('.a{height:100dvh').balanced && !braces('.a{}}').balanced && !braces('@media (x){.a{color:red}').balanced &&
      braces('.a{color:red}.b{content:"}"}').balanced && braces('@media (x){.a{color:red}}').balanced);
 
-  const FAMILIES = [['the Systole app', CSS_FILES]];
+  /* Style elements built in markup or with createElement('style') are stylesheets too (ambientStyle in the shell): read them
+     through the same vh-before-dvh and brace checks, while keeping dvh out of style="" attributes and element.style writes. */
+  function styleElements(src) {
+    const t = blankComments(src), sheets = []; let rest = t;
+    const wipe = (a, b) => { rest = rest.slice(0, a) + rest.slice(a, b).replace(/[^\n]/g, ' ') + rest.slice(b); };
+    for (const m of t.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
+      const start = m.index + m[0].indexOf('>') + 1;
+      sheets.push('\n'.repeat(lineOf(t, start) - 1) + m[1].replace(/@@SLOT\[[^\]]*\]@@/g, ' '));
+      wipe(start, start + m[1].length);
+    }
+    for (const mk of t.matchAll(/(\w+)\s*=\s*[\w.]*createElement\(\s*['"]style['"]\s*\)/g)) {
+      const re = new RegExp('(?<![\\w$.])' + mk[1] + '\\.(?:textContent|innerHTML)\\s*\\+?=\\s*', 'g');
+      re.lastIndex = mk.index;
+      for (let m; (m = re.exec(t)) && m.index - mk.index < 4000;) {
+        let k = m.index + m[0].length, css = '';
+        for (; k < t.length; k++) {
+          const c = t[k];
+          if (c === '"' || c === "'") {
+            let e = k + 1; for (; e < t.length && t[e] !== c; e++) if (t[e] === '\\') e++;
+            css += t.slice(k + 1, e).replace(/\\(.)/g, '$1'); k = e; continue;
+          }
+          if (c === ';') break;
+          if (c === '\n') css += '\n';
+          else if (c !== '+' && !/\s/.test(c)) break;
+        }
+        sheets.push('\n'.repeat(lineOf(t, m.index + m[0].length) - 1) + css);
+        wipe(m.index + m[0].length, k);
+      }
+    }
+    return { sheets, rest };
+  }
+  ok('a style element built in script is held to the same vh-before-dvh rule, while a style attribute is still refused',
+     newUnitsWithoutFallback(styleElements("var st=document.createElement('style');st.textContent='.a{height:100dvh}';").sheets[0]).bad.length === 1 &&
+     newUnitsWithoutFallback(styleElements("var st=document.createElement('style');st.textContent='.a{height:100vh;height:100dvh}';").sheets[0]).bad.length === 0 &&
+     NEW_UNIT.test(styleElements('<div style="height:100dvh">').rest));
+
+  const shellStyles = styleElements(fs.readFileSync(SHELL, 'utf8'));
+  const SOURCES = [
+    ...CSS_FILES.map(f => ({ label: rel(f), css: fs.readFileSync(f, 'utf8') })),
+    ...shellStyles.sheets.map((css, i) => ({ label: `${rel(SHELL)}#<style:${i + 1}>`, css })),
+  ];
+  const FAMILIES = [['the Systole app', SOURCES]];
   let used = 0;
-  for (const [name, files] of FAMILIES) {
-    const read = files.map(f => ({ f, ...newUnitsWithoutFallback(fs.readFileSync(f, 'utf8')) }));
+  for (const [name, entries] of FAMILIES) {
+    const read = entries.map(e => ({ label: e.label, ...newUnitsWithoutFallback(e.css) }));
     used += read.reduce((n, r) => n + r.used, 0);
-    const lost = read.flatMap(r => r.bad.map(x => `${rel(r.f)}: ${x}`));
+    const lost = read.flatMap(r => r.bad.map(x => `${r.label}: ${x}`));
     ok(`${name}: every viewport height Safari before 15.4 does not know has one it does before it`, lost.length === 0,
-       lost.slice(0, 3).join(' | ') || `${read.reduce((n, r) => n + r.used, 0)} declarations in ${files.length} file(s)`);
+       lost.slice(0, 3).join(' | ') || `${read.reduce((n, r) => n + r.used, 0)} declarations in ${entries.length} sheet(s)`);
   }
   ok('and there are such declarations to check, so the scan is not reading nothing', used > 0, `${used} declarations`);
-  const shape = FAMILIES.flatMap(([, files]) => files.map(f => ({ f, ...braces(fs.readFileSync(f, 'utf8')) })));
-  const unread = shape.flatMap(r => [...commentInUrl(fs.readFileSync(r.f, 'utf8')).map(n => `${rel(r.f)} line ${n} has a comment marker in an unquoted url`),
-                                      ...r.nested.map(n => `${rel(r.f)} line ${n} is nested`), ...r.mixed.map(n => `${rel(r.f)} line ${n} holds declarations and a block`),
-                                      ...(r.balanced ? [] : [`${rel(r.f)} does not balance`])]);
+  const shape = FAMILIES.flatMap(([, entries]) => entries.map(e => ({ label: e.label, css: e.css, ...braces(e.css) })));
+  const unread = shape.flatMap(r => [...commentInUrl(r.css).map(n => `${r.label} line ${n} has a comment marker in an unquoted url`),
+                                      ...r.nested.map(n => `${r.label} line ${n} is nested`), ...r.mixed.map(n => `${r.label} line ${n} holds declarations and a block`),
+                                      ...(r.balanced ? [] : [`${r.label} does not balance`])]);
   ok('no style rule in them is nested in another, no at-rule holds declarations and a block of its own, and every file\'s braces balance, or the reader would not read all of it',
-     unread.length === 0, unread.slice(0, 3).join(' | ') || `${shape.length} files`);
-  const inline = [...SAFARI_FILES, SHELL].filter(f => NEW_UNIT.test(blanked(f))).map(rel);
-  ok('none is written in the shell\'s markup or script or in a src/ module, where a style attribute cannot carry a fallback', inline.length === 0, inline.join(', ') || 'none');
+     unread.length === 0, unread.slice(0, 3).join(' | ') || `${shape.length} sheets`);
+  const inline = [
+    ...SAFARI_FILES.filter(f => NEW_UNIT.test(styleElements(fs.readFileSync(f, 'utf8')).rest)).map(rel),
+    ...(NEW_UNIT.test(shellStyles.rest) ? [rel(SHELL)] : []),
+  ];
+  ok('none is written in a style attribute or element.style assignment in the shell or src/', inline.length === 0, inline.join(', ') || 'none');
+}
+
+head('iPadOS standalone safe areas, fast sequential taps, cold-start chrome and pre-15.5 inert fallback');
+{
+  const shellRaw = fs.readFileSync(SHELL, 'utf8'), shellCode = blankComments(shellRaw);
+  const ipadCss = blankComments(fs.readFileSync(path.join(ROOT, 'app', 'css', 'ipad.css'), 'utf8'));
+  const tokensCss = blankComments(fs.readFileSync(path.join(ROOT, 'app', 'css', 'tokens.css'), 'utf8'));
+  const gnavCss = blankComments(fs.readFileSync(path.join(ROOT, 'app', 'css', 'gnav.css'), 'utf8'));
+  const pwaRaw = fs.readFileSync(path.join(ROOT, 'scripts', 'build-pwa.js'), 'utf8'), pwaCode = blankComments(pwaRaw);
+  const Themes = require('../src/core/themes.js').Themes;
+
+  /* 1. Fast sequential taps across distinct controls must not be swallowed by a global timestamp alone. */
+  const tapBlock = (shellCode.match(/let lastTap=0;[\s\S]{0,900}?\{passive:false\}\);/) || [''])[0];
+  ok('the double-tap guard compares the tapped control against the previous tap target and pairs touch-action: manipulation',
+     /t===lastTapEl/.test(tapBlock) && /lastTapEl=t/.test(tapBlock) &&
+     /\.opt,\.btn,\.nav-item,\.door,\.rate-btn\{[^}]*touch-action:\s*manipulation/.test(ipadCss),
+     tapBlock ? tapBlock.replace(/\s+/g, ' ').slice(0, 120) : 'missing tap block');
+
+  /* 2. Safe-area insets and dvh pairings in ipad.css, tokens.css and gnav.css. */
+  ok('#generalSettings offsets top, right, bottom and height by --sat/--sar/--sab, and pads below 600px so its sticky header clears --sat',
+     /#generalSettings\{[^}]*top:calc\(12px \+ var\(--sat\)\)[^}]*right:calc\(12px \+ var\(--sar\)\)[^}]*bottom:calc\(12px \+ var\(--sab\)\)/.test(ipadCss) &&
+     /@media\s*\(max-width:600px\)\s*\{[\s\S]*?#generalSettings\{[^}]*padding:calc\(24px \+ var\(--sat\)\)/.test(ipadCss),
+     'ipad.css #generalSettings');
+  ok('.tool-rail includes --sat/--sab/--sal/--sar, pairs 100vh with 100dvh, and aligns portrait split with #ai\'s 48% of (100dvh - --navh - --sat)',
+     /\.tool-rail\{[^}]*max-width:calc\(100vw - 20px - var\(--sal\) - var\(--sar\)\)/.test(ipadCss) &&
+     /\.tool-rail\{[^}]*max-height:calc\(100vh - var\(--navh\) - var\(--sat\) - var\(--sab\) - 24px\);max-height:calc\(100dvh - var\(--navh\) - var\(--sat\) - var\(--sab\) - 24px\)/.test(ipadCss) &&
+     /\.tool-rail:not\(\.mini\)\{top:calc\(var\(--navh\) \+ var\(--sat\) \+ 12px\)/.test(ipadCss) &&
+     /bottom:calc\(\(100vh - var\(--navh\) - var\(--sat\)\) \* 0\.48 \+ 10px\);bottom:calc\(\(100dvh - var\(--navh\) - var\(--sat\)\) \* 0\.48 \+ 10px\)/.test(ipadCss),
+     'ipad.css .tool-rail');
+  ok('reading padding includes --sal/--sar, .fig-img pairs min(60dvh,640px), compact Stage Manager windows keep --sat, and .nav subtracts both --sal and --sar',
+     /padding-left:max\(calc\(24px \+ var\(--sal\)\)/.test(ipadCss) &&
+     /padding-right:max\(calc\(24px \+ var\(--sar\)\)/.test(ipadCss) &&
+     /max-height:min\(60vh,640px\);max-height:min\(60dvh,640px\)/.test(ipadCss) &&
+     /@media\s*\(min-height:450px\),\s*\(orientation:portrait\)\s*\{\s*html\.installed\{--sat:max\(env\(safe-area-inset-top,0px\),24px\)\}/.test(tokensCss) &&
+     /width:calc\(100% - max\(12px,var\(--sal\)\) - max\(12px,var\(--sar\)\)\)/.test(gnavCss),
+     'ipad.css / tokens.css / gnav.css');
+
+  /* 3. Inline fixed overlays & ambient-stage dvh fallback. */
+  const signinFn = (shellCode.match(/function showSigninBar\(\)\{[\s\S]*?\n\}/) || [''])[0];
+  const toastFn = (shellCode.match(/function toast\(msg\)\{[\s\S]*?\n\}/) || [''])[0];
+  const importFn = (pwaCode.match(/function showImport\(\)\{[\s\S]*?document\.body\.appendChild\(box\);/) || [''])[0];
+  ok('#signinBar, #toast, #bankImport and .ambient-stage carry safe-area insets and the 72dvh fallback pair',
+     /env\(safe-area-inset-left/.test(signinFn) && /env\(safe-area-inset-right/.test(signinFn) && /env\(safe-area-inset-top/.test(signinFn) &&
+     /env\(safe-area-inset-bottom/.test(toastFn) &&
+     ['top', 'right', 'bottom', 'left'].every(s => new RegExp('env\\(safe-area-inset-' + s).test(importFn)) &&
+     /\.ambient-stage\{width:min\(88vw,1100px\);height:min\(72vh,720px\);height:min\(72dvh,720px\);display:flex\}/.test(shellCode),
+     'inline overlays & ambient-stage');
+
+  /* 4. Initial theme-color unified & pre-paint script updates meta[name="theme-color"]. */
+  const shellMeta = (shellRaw.match(/<meta name="theme-color" content="([^"]+)">/) || [])[1];
+  const pwaTheme = (pwaCode.match(/theme_color:\s*'([^']+)'/) || [])[1];
+  const bootScript = (shellRaw.match(/<script>\/\* Adopt the saved theme[\s\S]*?<\/script>/) || [''])[0]
+    .replace(/^<script>|<\/script>$/g, '');
+  const runBoot = (saved, sysDark) => {
+    let meta = shellMeta;
+    const attrs = {};
+    const doc = {
+      documentElement: { setAttribute: (k, v) => { attrs[k] = v; } },
+      querySelector: sel => sel === 'meta[name="theme-color"]' ? { setAttribute: (k, v) => { if (k === 'content') meta = v; } } : null,
+    };
+    const ls = { getItem: k => k === 'accsap12.v2' ? (saved == null ? null : JSON.stringify({ theme: saved })) : null };
+    const win = { matchMedia: q => ({ matches: q === '(prefers-color-scheme: dark)' ? !!sysDark : false }) };
+    if (bootScript) new Function('localStorage', 'document', 'window', bootScript)(ls, doc, win);
+    return meta;
+  };
+  const bootMismatches = [];
+  for (const t of Themes.LIST) {
+    for (const sysDark of [false, true]) {
+      const want = Themes.isDark(t, () => sysDark) ? t.bar : Themes.byId.daylight.bar;
+      const got = runBoot(t.id, sysDark);
+      if (got !== want) bootMismatches.push(`${t.id}/${sysDark ? 'dark' : 'light'}: ${got} vs ${want}`);
+    }
+  }
+  for (const [oldId, nowId] of Object.entries(Themes.OLD)) {
+    const t = Themes.byId[nowId];
+    const want = Themes.isDark(t, () => false) ? t.bar : Themes.byId.daylight.bar;
+    const got = runBoot(oldId, false);
+    if (got !== want) bootMismatches.push(`${oldId}: ${got} vs ${want}`);
+  }
+  ok('initial theme-color is unified with Daylight (#EFF3F8) across shell and manifest, and the pre-paint script sets meta[name="theme-color"] for every theme',
+     Themes.byId.daylight.bar.toUpperCase() === '#EFF3F8' &&
+     shellMeta && pwaTheme && shellMeta.toUpperCase() === '#EFF3F8' && pwaTheme.toUpperCase() === '#EFF3F8' &&
+     bootMismatches.length === 0,
+     `shell=${shellMeta}, pwa=${pwaTheme}, daylight=${Themes.byId.daylight.bar}` + (bootMismatches.length ? '; ' + bootMismatches.slice(0, 3).join(', ') : ''));
+
+  /* 5. setInert() fallback for iPadOS 13.4–15.4 where HTMLElement.prototype.inert is absent. */
+  const setInertSpan = shellCode.match(/function setInert\(el,on\)\{[\s\S]*?\n\}/);
+  const withoutSetInert = setInertSpan ? shellCode.replace(setInertSpan[0], '') : shellCode;
+  const rawInertWrites = (withoutSetInert.match(/\.inert\s*=/g) || []).length;
+  ok('every .inert write in the shell goes through setInert(), with focusable-descendant fallback for iPadOS 13.4–15.4',
+     !!setInertSpan && rawInertWrites === 0 && /data-inert-tab/.test(setInertSpan[0]) && /\[inert\]\{pointer-events:none\}/.test(ipadCss),
+     `setInert=${!!setInertSpan}, rawWrites=${rawInertWrites}`);
 }
 
 head('and the floor is written down where somebody will find it');
