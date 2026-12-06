@@ -452,7 +452,11 @@ function reload(prev, opts) {
     ok('and the empty blob the boot wrote has been replaced by it',
        JSON.parse(web.ls.get(V2)).reviewStreak === 63,
        String(JSON.parse(web.ls.get(V2)).reviewStreak));
-    ok('the mirror is armed once the pass is done', S.health().mirroring === true);
+    const reloaded = loadStore(reload(web, {}));
+    await reloaded.ready();
+    await settle();
+    ok('the mirror stays unarmed until the reloaded boot reads the restored state, and arms then',
+       S.health().mirroring === false && reloaded.health().mirroring === true);
   }
 
   head('a live localStorage is always the authority');

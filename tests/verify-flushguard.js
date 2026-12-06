@@ -323,6 +323,110 @@ const CALL_SSE = part({ functionCall: { name: 'get_performance', args: {} } }) +
     }
   }
 
+  head('pre-hydration chat saves merge with stored turns for the same question instead of wiping them');
+  {
+    const ctxChat = await browser.newContext();
+    const seedChat = await ctxChat.newPage();
+    await seedChat.goto(URL, { waitUntil: 'load', timeout: 200000 });
+    await booted(seedChat);
+    await seedChat.evaluate(async id => {
+      await Store.ready();
+      CHATS = { [id]: [{ role: 'user', content: 'earlier question' }, { role: 'assistant', content: 'earlier answer' }] };
+      saveJSON(AI_CHAT, CHATS);
+      await Store.flush();
+      localStorage.removeItem('accsap12.chat');
+    }, qid);
+    await seedChat.close();
+
+    const earlyChat = await ctxChat.newPage();
+    await earlyChat.addInitScript(() => {
+      const realOpen = IDBFactory.prototype.open;
+      window.__releaseStoreOpen = null;
+      IDBFactory.prototype.open = function (name) {
+        const req = realOpen.apply(this, arguments);
+        if (name !== 'accsap12.store') return req;
+        let handler = null, savedEv = null, released = false;
+        Object.defineProperty(req, 'onsuccess', {
+          configurable: true, get() { return handler; }, set(fn) { handler = fn; if (released && savedEv && handler) handler.call(req, savedEv); },
+        });
+        req.addEventListener('success', ev => {
+          savedEv = ev;
+          if (released && handler) handler.call(req, ev);
+        });
+        window.__releaseStoreOpen = () => {
+          released = true;
+          if (savedEv && handler) handler.call(req, savedEv);
+        };
+        return req;
+      };
+    });
+    await earlyChat.goto(URL, { waitUntil: 'load', timeout: 200000 });
+    await earlyChat.waitForFunction(() => typeof Store !== 'undefined' && typeof saveJSON === 'function', null, { timeout: 120000 });
+    const chatMerged = await earlyChat.evaluate(async ({ id, tail }) => {
+      const unhydrated = !Store.isHydrated();
+      CHATS = { [id]: [{ role: 'user', content: 'new question' }, { role: 'assistant', content: tail }] };
+      saveJSON(AI_CHAT, CHATS);
+      if (window.__releaseStoreOpen) window.__releaseStoreOpen();
+      await Store.ready();
+      await Store.flush();
+      const turns = Store.get('accsap12.chat', {})[id] || [];
+      return { unhydrated, len: turns.length, first: turns[0] && turns[0].content, last: turns[turns.length - 1] && turns[turns.length - 1].content };
+    }, { id: qid, tail: TAIL });
+    ok('an early chat write merges onto stored turns for the same question id',
+       chatMerged.unhydrated && chatMerged.len === 4 && chatMerged.first === 'earlier question' && chatMerged.last === TAIL,
+       JSON.stringify(chatMerged));
+    await ctxChat.close();
+  }
+
+  head('pagehide flush guard during pre-reload progress restore');
+  {
+    const ctxGuard = await browser.newContext();
+    const seedP = await ctxGuard.newPage();
+    await seedP.goto(URL, { waitUntil: 'load', timeout: 200000 });
+    await booted(seedP);
+    await seedP.evaluate(async () => {
+      await Store.ready();
+      localStorage.setItem('accsap12.v2', JSON.stringify({ schemaVersion: 1, sessionCorrect: 15, sessionTotal: 20, reviewStreak: 27 }));
+      Store.mirror('accsap12.v2');
+      await new Promise(r => setTimeout(r, 150));
+      localStorage.clear();
+    });
+    await seedP.close();
+
+    const guardP = await ctxGuard.newPage();
+    await guardP.addInitScript(() => {
+      const realSetTimeout = window.setTimeout;
+      window.setTimeout = function (fn, ms, ...args) {
+        if (ms === 1400 && /location\.reload/.test(String(fn))) return 0;
+        return realSetTimeout.call(this, fn, ms, ...args);
+      };
+    });
+    await guardP.goto(URL, { waitUntil: 'load', timeout: 200000 });
+    await guardP.waitForFunction(() => typeof S !== 'undefined' && typeof Store !== 'undefined', null, { timeout: 120000 });
+    const guardRes = await guardP.evaluate(async () => {
+      const r = await Store.ready();
+      save();
+      window.dispatchEvent(new Event('pagehide'));
+      await new Promise(res => setTimeout(res, 150));
+      const ls = JSON.parse(localStorage.getItem('accsap12.v2') || '{}');
+      const idb = await new Promise(res => {
+        const req = indexedDB.open(Store.DB_NAME, 1);
+        req.onsuccess = () => {
+          const d = req.result;
+          const g = d.transaction(Store.STORE, 'readonly').objectStore(Store.STORE).get(Store.MIRROR_PREFIX + 'accsap12.v2');
+          g.onsuccess = () => { d.close(); res(g.result || null); };
+          g.onerror = () => { d.close(); res(null); };
+        };
+        req.onerror = () => res(null);
+      });
+      return { restored: r.restored, lsStreak: ls.reviewStreak, idbStreak: idb && idb.reviewStreak };
+    });
+    ok('pagehide and save() during the pre-reload restore window leave restored progress and its IDB backup intact',
+       guardRes.restored.includes('accsap12.v2') && guardRes.lsStreak === 27 && guardRes.idbStreak === 27,
+       JSON.stringify(guardRes));
+    await ctxGuard.close();
+  }
+
   ok('no console or page errors across the run', errors.length === 0, errors.slice(0, 3).join(' | '));
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);
