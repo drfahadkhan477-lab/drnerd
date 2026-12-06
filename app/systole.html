@@ -379,7 +379,6 @@ const INK_COLORS=['#EF4444','#0891B2','#F59E0B','#10B981','#111E35'];
    colours a marker actually lays down, and they are chosen to stay legible
    under both multiply (light) and screen (dark). */
 const HL_COLORS=['#FDE047','#86EFAC','#7DD3FC','#F9A8D4','#FDBA74'];
-function paletteFor(tool){ return tool==='hl'?HL_COLORS:INK_COLORS; }
 
 let INK = loadJSON(INK_KEY, {});     // { "qid:slot": [stroke,…] }
 let NOTES = loadJSON(NOTE_KEY, {});  // { qid: [ {id,x,y,text,color} ] }
@@ -604,6 +603,8 @@ const RAIL_ENV={T:()=>T,PencilFX:()=>PencilFX,penSeen:()=>penSeen,toolColor:()=>
   refreshRail:()=>refreshRail()};
 function buildSticky(host,qid,n){ return Rail.buildSticky(host,qid,n,RAIL_ENV); }
 function addSticky(){ return Rail.addSticky(RAIL_ENV); }
+/* Which colours a tool offers: the highlighter's pigments, or the pen's inks. */
+function paletteFor(tool){ return Rail.palette(tool,HL_COLORS,INK_COLORS); }
 
 /* ── tool rail ────────────────────────────────────────────────────────────── */
 function buildRail(){ return Rail.buildRail(RAIL_ENV); }
@@ -2338,11 +2339,7 @@ function networkErrorMsg(err,name){ return ProviderError.network(err,name,e); }
 const GEMINI_FETCH_ENV={fetch:(u,i)=>fetch(u,i),setTimeout:(f,ms)=>setTimeout(f,ms),clearTimeout:t=>clearTimeout(t),
   now:()=>Date.now(),random:()=>Math.random(),abortError:()=>new DOMException('Stopped','AbortError')};
 async function geminiFetch(url,init={},onRetry){ return GeminiFetch.fetch(GEMINI_FETCH_ENV,url,init,onRetry); }
-function validateKey(p,k,model){
-  return geminiFetch(gemUrl('generate',model,k),{method:'POST',
-    headers:gemHeaders(k,true),
-    body:ApexWire.gemini.plain('hi',16)});
-}
+function validateKey(p,k,model){ return OneShot.validateKey(ONE_SHOT_ENV,k,model); }
 /* Ask Google what this key can actually reach.
  *
  * ListModels is both halves of Connect at once: a key that can list models is
@@ -2386,7 +2383,7 @@ function loadClaude(){
   });
   return claudeLoading;
 }
-function checkClaudeSession(r){ if(apexSessionLapsed(r)) throw new Error(APEX_LAPSED); }
+function checkClaudeSession(r){ AccessGate.check(r,APEX_LAPSED); }
 function geminiDefaultModel(models){ return ApexWire.gemini.pick(models); }
 
 function aiSettings(){ openSettings('apex'); }

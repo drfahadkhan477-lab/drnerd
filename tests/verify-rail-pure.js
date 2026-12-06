@@ -12,7 +12,8 @@
  * nothing of another question's, and clear asks first and clears only this question. A tool keeps the colour it last had.
  * A note sits where it was put, keeps what is typed, is deleted with its x, and is dragged by its head within its card and
  * kept where it is dropped, but a press on its x is not a drag. A new note goes on the current question's card, in the next
- * colour, focused. And the page keeps all five names as one line each, beside an env with every part the module asks for.
+ * colour, focused. A tool's palette is the highlighter's for the highlighter and the pen's for every other tool. And the page
+ * keeps all six names as one line each, beside an env with every part the module asks for.
  */
 'use strict';
 process.on('uncaughtException', e => { console.log('  FAIL  the suite threw  → ' + e.stack); process.exit(1); });
@@ -174,6 +175,14 @@ head('a tool keeps its colour');
   ok('a tool with none takes the first of its palette', fresh.T.color === '#ff0');
 }
 
+head('a tool\'s palette');
+{
+  const P = world().R, HL = ['#hl1', '#hl2'], INKS = ['#ink1', '#ink2', '#ink3'];
+  ok('the highlighter offers the highlighter\'s colours, the very list handed in', P.palette('hl', HL, INKS) === HL);
+  const others = ['pen', 'eraser', undefined, 'HL'];
+  ok('every other tool, an unknown one or none, offers the pen\'s', others.every(t => P.palette(t, HL, INKS) === INKS), others.map(t => P.palette(t, HL, INKS) === INKS).join(' '));
+}
+
 head('a note');
 {
   const w = world(), n = { id: 'a', x: 0.25, y: 0.5, text: 'hello', color: 'blue' };
@@ -221,8 +230,11 @@ head('the page keeps the names, and hands the module every part it asks for');
 {
   const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
   const lines = ['function buildSticky(host,qid,n){ return Rail.buildSticky(host,qid,n,RAIL_ENV); }', 'function addSticky(){ return Rail.addSticky(RAIL_ENV); }',
-    'function buildRail(){ return Rail.buildRail(RAIL_ENV); }', 'function selectTool(t){ return Rail.selectTool(t,RAIL_ENV); }', 'function railAction(a){ return Rail.railAction(a,RAIL_ENV); }'];
-  ok('all five are one line each into the module, and the page keeps each tool\'s colour', lines.every(l => app.split(l).length === 2) && /\nlet toolColor=\{/.test(app));
+    'function buildRail(){ return Rail.buildRail(RAIL_ENV); }', 'function selectTool(t){ return Rail.selectTool(t,RAIL_ENV); }', 'function railAction(a){ return Rail.railAction(a,RAIL_ENV); }',
+    'function paletteFor(tool){ return Rail.palette(tool,HL_COLORS,INK_COLORS); }'];
+  const once = ['buildSticky', 'addSticky', 'buildRail', 'selectTool', 'railAction', 'paletteFor'].filter(f => app.split('function ' + f + '(').length !== 2);
+  ok('all six are one line each into the module, each defined once, and the page keeps each tool\'s colour', lines.every(l => app.split(l).length === 2) && once.length === 0 && /\nlet toolColor=\{/.test(app),
+     lines.filter(l => app.split(l).length !== 2).concat(once.map(f => f + '() not defined once')).join(' | '));
   const slot = app.indexOf('@@SLOT[src:src/ui/rail.js]@@'), env = app.indexOf('const RAIL_ENV={');
   ok('the module is slotted once, before the env and the names', app.split('@@SLOT[src:src/ui/rail.js]@@').length === 2 && slot >= 0 && slot < env && lines.every(l => env < app.indexOf(l)));
   const asked = [...new Set([...MOD.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
