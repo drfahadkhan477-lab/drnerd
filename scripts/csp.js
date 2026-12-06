@@ -85,7 +85,7 @@ const HEART_FRAME = 'https://sketchfab.com/models/ec87f12a8f2c49bf9b4f8586204e0b
                  document — app.js, the bank, all 408 figures — at another host
      object-src  no <object>, <embed> or <applet> anywhere
      form-action no form is ever submitted; a planted one is pure exfiltration
-     frame-src   only the optional Sketchfab heart viewer */
+     frame-src   only the Sketchfab heart viewer */
 const DIRECTIVES = [
   "base-uri 'none'",
   "object-src 'none'",

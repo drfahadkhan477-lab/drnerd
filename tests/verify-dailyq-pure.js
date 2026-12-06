@@ -15,7 +15,7 @@
  *     day missed; a streak is shown only while it is unbroken;
  *   - the card says, before an answer, the options and the way to the whole question; after one, which was
  *     right and which was chosen, the share of candidates where the bank has it, and the way to the explanation;
- *     everything the bank wrote through e(); nothing at all with no question;
+ *     everything the bank wrote through e(); a compact way to Chapters when there is no short question;
  *   - the page keeps the record under its own key, through saveJSON, and hands each action its own name.
  */
 'use strict';
@@ -143,7 +143,8 @@ head('the card');
   ok('a streak is shown with its length, said in full to a screen reader, and not when there is none',
      right.includes(' 3<span class="sr-only">-day streak</span></span>') && !before.includes('dq-streak'));
   ok('an answer from another day is not shown on today\'s card', !safely(() => D.html(q, { day: '2026-12-01', id: 'a1', picked: 2, last: '2026-12-01', streak: 1 }, day, kit)).includes('dq-verdict'));
-  ok('with no question, no card', D.html(null, D.clean(null), day, kit) === '');
+  const empty = D.html(null, D.clean(null), day, kit);
+  ok('a bank without short questions explains the empty card and offers Chapters', empty.includes('No short questions in this bank') && empty.includes('data-action="goStudy"') && !empty.includes('data-action="dailyAnswer"'));
 }
 
 head('the page keeps the record and names the actions');

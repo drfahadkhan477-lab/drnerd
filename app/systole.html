@@ -2679,6 +2679,10 @@ function setApexGrounded(want){
   if(want!==AI_GROUNDED) toggleGrounded();
   syncSettingsControls();
 }
+function openHomeApex(){
+  if(!apexIsFull()) toggleApexFull();
+  document.querySelector('#ai .ai-mark')?.focus({preventScroll:true});
+}
 function toggleAI(){
   const sh=document.getElementById('shell');
   sh.classList.toggle('ai-open');
@@ -2688,6 +2692,7 @@ function toggleAI(){
   try{localStorage.setItem('accsap12.aiopen',open?'1':'0');}catch(_){}
   const fab=document.getElementById('aiFab'); if(fab)fab.style.display=open?'none':'flex';
   if(open)buildAI();
+  else if(S.screen==='home'&&homePage===0) document.querySelector('.home-door-apex')?.focus({preventScroll:true});
   syncHomeMotion();
 }
 
@@ -3717,9 +3722,9 @@ const ACTIONS={
      finds the neuron under it. A door, and the Home button on Brain and Labs, carries its page in data-page. */
   toggleAtlasMotion:()=>toggleAtlasMotion(),
   toggleHeroMenu:(el,ev)=>toggleHeroMenu(undefined,ev),
-  showSteampunk:()=>setSteampunk(true),
-  closeSteampunk:()=>setSteampunk(false),
-  openHomeApex:()=>toggleAI(),
+  showSteampunk:()=>chooseSteampunk(true),
+  closeSteampunk:()=>chooseSteampunk(false),
+  openHomeApex:()=>openHomeApex(),
   toggleHeroMechanics:()=>toggleHeroMechanics(),
   toggleHeroCredit:()=>toggleHeroCredit(),
   pearlNext:()=>pearlNext(),
@@ -4626,23 +4631,27 @@ function duoShow(v){
   d.querySelectorAll('.duo-tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===duoView)));
 }
 function dailyOpen(){ const q=dailyNow(); if(q) jumpTo(q.id); }
-function setSteampunk(open, restoreFocus=true){
-  const panel=document.getElementById('heroSteampunk'); if(!panel) return;
-  const view=panel.querySelector('.hero-steampunk-view');
-  if(open){
-    if(!panel.hidden) return;
-    view.append(panel.querySelector('#steampunkModel').content.cloneNode(true));
-    toggleHeroMenu(false);
-    panel.hidden=false;
-    panel.querySelector('button').focus();
-  }else{
-    if(panel.hidden) return;
-    panel.hidden=true;
-    view.textContent='';
-    if(restoreFocus) document.getElementById('heroHeartBtn')?.focus({preventScroll:true});
-  }
-  syncHomeMotion();
+function prefersSteampunk(){
+  try { return localStorage.getItem('systole.heartModel')!=='anatomical'; } catch(_) { return true; }
 }
+function chooseSteampunk(open){
+  try { localStorage.setItem('systole.heartModel',open?'steampunk':'anatomical'); } catch(_) {}
+  toggleHeroMenu(false);
+  syncHomeMotion();
+  document.querySelector(open && !document.getElementById('heroSteampunk')?.hidden
+    ? '#heroSteampunk button' : '#heroHeartBtn')?.focus({preventScroll:true});
+}
+function renderSteampunk(open){
+  const panel=document.getElementById('heroSteampunk');
+  if(!panel||panel.hidden===!open) return;
+  const view=panel.querySelector('.hero-steampunk-view');
+  panel.hidden=!open;
+  panel.closest('.hero-live').classList.toggle('has-steampunk',open);
+  if(!open){ view.replaceChildren(); return; }
+  const template=document.getElementById('steampunkModel');
+  view.append(template.content.cloneNode(true));
+}
+for(const event of ['online','offline']) window.addEventListener(event,()=>syncHomeMotion());
 
 /* ═══════════ The home screen's three pages ═══════════
    Home (the hero and the pearl), Brain (what is remembered, chapter by chapter) and Labs (the Rhythm Lab, Echo and the
@@ -4676,7 +4685,6 @@ document.addEventListener('pointerdown',ev=>{
 },true);
 document.addEventListener('keydown',ev=>{
   const menu=document.getElementById('heroMenu');
-  if(ev.key==='Escape') setSteampunk(false);
   if(ev.key==='Escape'&&menu&&!menu.hidden){ toggleHeroMenu(false); document.getElementById('heroHeartBtn')?.focus({preventScroll:true}); }
 });
 let homePage=0, homeRaf=0, homeTween=0, homeSized=false, homeLastGo=null;   /* homeLastGo: the last tab move, and whether it glided (the suite reads it) */
@@ -4757,7 +4765,6 @@ function homeMark(){
     if(page){ if(i===homePage){ page.removeAttribute('aria-hidden'); page.inert=false; page.removeAttribute('inert'); }
       else { page.setAttribute('aria-hidden','true'); page.inert=true; page.setAttribute('inert',''); } }
   }
-  if(homePage!==0) setSteampunk(false,false);
   if(homePage===1){ homeFillBrain(); StatsScreen.survey(STATS_ENV); }
   syncHomeMotion();
   /* The header's capsule follows the page: shown on Brain and Labs, lit on the one in view (it runs when the page changes,
@@ -4767,10 +4774,13 @@ function homeMark(){
 /* Home remains mounted behind pager panels and full-screen overlays. Its
    hidden canvases must not consume the foreground's frame budget. */
 function syncHomeMotion(){
-  const on=!atlasPaused&&document.getElementById('heroSteampunk')?.hidden!==false&&S.screen==='home'&&homePage===0&&document.visibilityState!=='hidden'&&!figPs&&!apexIsFull();
+  const visible=S.screen==='home'&&homePage===0&&document.visibilityState!=='hidden'&&!figPs&&!apexIsFull();
+  const steampunk=visible&&navigator.onLine&&prefersSteampunk();
+  renderSteampunk(steampunk);
+  const on=visible&&!atlasPaused;
   /* The strip is drawn only in the 3D view; the illustration hides it (home.css), and a loop drawing what no one sees is a frame spent on nothing. */
   if(heroMon) on&&atlas3D?heroMon.start():heroMon.stop();
-  if(heroHeart3d) on&&atlas3D?heroHeart3d.start():heroHeart3d.stop();
+  if(heroHeart3d) on&&atlas3D&&!steampunk?heroHeart3d.start():heroHeart3d.stop();
   if(pearlTrace) on&&atlasReading?pearlTrace.resume():pearlTrace.pause();
   if(!on&&heroRotateTimer){ clearInterval(heroRotateTimer); heroRotateTimer=null; }
   else if(on&&heroMon&&!heroRotateTimer) heroRotateTimer=startHeroRotation();

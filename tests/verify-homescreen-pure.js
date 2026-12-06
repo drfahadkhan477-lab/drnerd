@@ -463,7 +463,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const tableOf = name => (page.match(new RegExp('const ' + name + '=\\{([\\s\\S]*?)\\n\\};')) || [])[1] || '';
   const keyed = (t, n) => (tableOf(t).match(new RegExp('(^|\\s)' + n + ':', 'g')) || []).length;
   const TABLES = ['ACTIONS', 'INPUT_ACTIONS', 'CHANGE_ACTIONS', 'KEY_ACTIONS', 'SCROLL_ACTIONS'];
-  const ENTRY = { showSteampunk: 'showSteampunk:()=>setSteampunk(true),', closeSteampunk: 'closeSteampunk:()=>setSteampunk(false),', openHomeApex: 'openHomeApex:()=>toggleAI(),', startPlan: 'startPlan:el=>startPlan(Number(el.dataset.plan)),', goAnnotations: 'goAnnotations:()=>goAnnotations(),', goEcho: 'goEcho:()=>goEcho(),', goLab: 'goLab:()=>goLab(),', goMemory: 'goMemory:()=>goMemory(),', goPractice: 'goPractice:()=>goPractice(),',
+  const ENTRY = { showSteampunk: 'showSteampunk:()=>chooseSteampunk(true),', closeSteampunk: 'closeSteampunk:()=>chooseSteampunk(false),', openHomeApex: 'openHomeApex:()=>openHomeApex(),', startPlan: 'startPlan:el=>startPlan(Number(el.dataset.plan)),', goAnnotations: 'goAnnotations:()=>goAnnotations(),', goEcho: 'goEcho:()=>goEcho(),', goLab: 'goLab:()=>goLab(),', goMemory: 'goMemory:()=>goMemory(),', goPractice: 'goPractice:()=>goPractice(),',
     goRefs: 'goRefs:()=>goRefs(),', goSessions: 'goSessions:()=>goSessions(),', goStats: 'goStats:()=>goStats(),', goStudy: 'goStudy:()=>goStudy(),', openSearch: 'openSearch:()=>openSearch(),',
     dismissHello: 'dismissHello:()=>dismissHello(),', duoShow: 'duoShow:el=>duoShow(el.dataset.view),', homeOpen: 'homeOpen:el=>homeOpen(Number(el.dataset.page)),', pearlNext: 'pearlNext:()=>pearlNext(),', pearlOpen: 'pearlOpen:()=>pearlOpen(),',
     pearlToggleAll: 'pearlToggleAll:()=>pearlToggleAll(),', toggleAtlasMotion: 'toggleAtlasMotion:()=>toggleAtlasMotion(),', toggleHeroCredit: 'toggleHeroCredit:()=>toggleHeroCredit(),',
@@ -613,14 +613,14 @@ head('the page hands the module what it has, and keeps what the markup names');
   const homeTaps = fire('click', greeted);
   /* The first day: the welcome's Got it where the question of the day will be (the owner's choice, December 2026). */
   ok('tapped, the first day\'s Home: the notes, the heart\'s menu (handed the click), its chambers, motion and credit, the pearl\'s three, Got it in the question\'s place, the doors to Brain and Labs, and the way Home from each',
-     greeted.includes('homeHello') && greeted.includes('pearl-card') && J(homeTaps) === J(['goRefs', 'startQuiz [null,"due"]', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'setSteampunk [true]', 'toggleHeroCredit', 'setSteampunk [false]',
-       'duoShow ["p"]', 'duoShow ["q"]', 'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dismissHello', 'homeOpen [1]', 'homeOpen [2]', 'toggleAI', 'homeOpen [0]', 'homeOpen [0]']), J(homeTaps));
+     greeted.includes('homeHello') && greeted.includes('pearl-card') && J(homeTaps) === J(['goRefs', 'startQuiz [null,"due"]', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'chooseSteampunk [true]', 'toggleHeroCredit', 'chooseSteampunk [false]',
+       'duoShow ["p"]', 'duoShow ["q"]', 'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dismissHello', 'homeOpen [1]', 'homeOpen [2]', 'openHomeApex', 'homeOpen [0]', 'homeOpen [0]']), J(homeTaps));
   store['accsap12.welcomed'] = '1';
   const dayTaps = fire('click', String(hask('buildHome()')));
   delete store['accsap12.welcomed'];
   ok('tapped, the everyday Home: the pearl\'s three, then the question of the day\'s options each with its place, Open and Another, and no Got it',
-     J(dayTaps) === J(['goRefs', 'startQuiz [null,"due"]', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'setSteampunk [true]', 'toggleHeroCredit', 'setSteampunk [false]',
-       'duoShow ["p"]', 'duoShow ["q"]', 'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dailyAnswer [0]', 'dailyAnswer [1]', 'dailyOpen', 'dailyAnother', 'homeOpen [1]', 'homeOpen [2]', 'toggleAI', 'homeOpen [0]', 'homeOpen [0]']), J(dayTaps));
+     J(dayTaps) === J(['goRefs', 'startQuiz [null,"due"]', 'toggleHeroMenu ["undefined","the event"]', 'toggleHeroMechanics', 'toggleAtlasMotion', 'chooseSteampunk [true]', 'toggleHeroCredit', 'chooseSteampunk [false]',
+       'duoShow ["p"]', 'duoShow ["q"]', 'pearlNext', 'pearlToggleAll', 'pearlOpen', 'dailyAnswer [0]', 'dailyAnswer [1]', 'dailyOpen', 'dailyAnother', 'homeOpen [1]', 'homeOpen [2]', 'openHomeApex', 'homeOpen [0]', 'homeOpen [0]']), J(dayTaps));
   const keys = fire('keydown', full + bpage + greeted), scrolls = fire('scroll', full + bpage + greeted);
   ok('a key: on the brain, brainKey() handed the key; on anything else, nothing (no tab is left to walk)',
      J(keys) === J(['brainKey ["the event"]']), J(keys));

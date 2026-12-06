@@ -237,6 +237,7 @@ async function heapAfterBoot(page, url) {
        !!man && /CC-BY/i.test(man.credit && man.credit.license || '') && !!(man.credit && man.credit.author),
        man ? `${man.credit && man.credit.author}; ${man.credit && man.credit.license}` : 'not served');
     const page = watch(await browser.newPage({ viewport: { width: 1180, height: 820 } }), events, 'scanned heart', errors);
+    await page.addInitScript(() => localStorage.setItem('systole.heartModel', 'anatomical'));
     await page.goto(target, { waitUntil: 'load', timeout: 200000 });
     await booted(page);
     // Home opens with the real 3D view, including its model menu.

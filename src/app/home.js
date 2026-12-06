@@ -148,11 +148,8 @@ function homeHtml(S, CHAPTERS, kit){
       </div>
     </div>`;
 
-  return `<div class="home-pages${atlasPaused?' atlas-paused':''}" id="homePages">
-    <div class="home-pager" id="homePager" data-action="homePagerScroll">
-    <section class="home-page" id="homePage0" role="region" aria-label="Home"><div class="home-page-in">
-    <div class="home-wrap anim-fade${atlasReading?' atlas-reading':''}" data-home="${S.homeLayout}">
-    <section class="atlas-intro" id="atlasIntro"${atlasReading?' hidden':''} aria-labelledby="atlasTitle">
+  const pearl = pearlNow();
+  const intro = `<section class="atlas-intro" id="atlasIntro"${atlasReading?' hidden':''} aria-labelledby="atlasTitle">
       <div class="atlas-eyebrow">${icon('sun')} <span>Daily pearl</span></div>
       <h1 id="atlasTitle">Make one <br>idea stick.</h1>
       <p class="atlas-description">Explain the mechanism in your own words.<br>Then reveal the note and compare.</p>
@@ -162,7 +159,13 @@ function homeHtml(S, CHAPTERS, kit){
         <li><span class="atlas-step-icon">${icon('clipboard')}</span><strong>Recall</strong><span>Reveal the note<br>and compare.</span></li>
       </ol>
       <div class="atlas-intro-actions"><button class="atlas-primary" data-action="goRefs">Open notes${icon('arrow-right')}</button></div>
-    </section>
+    </section>`;
+
+  return `<div class="home-pages${atlasPaused?' atlas-paused':''}" id="homePages">
+    <div class="home-pager" id="homePager" data-action="homePagerScroll">
+    <section class="home-page" id="homePage0" role="region" aria-label="Home"><div class="home-page-in">
+    <div class="home-wrap anim-fade${atlasReading?' atlas-reading':''}" data-home="${S.homeLayout}">
+    ${pearl ? intro : `<div class="home-without-pearl">${dailyHtml()}${intro}</div>`}
     <div class="hero-live${atlas3D?' atlas-3d':''}">
       ${ATLAS_IMG}
       <div class="hero-orbit" aria-hidden="true"><span></span><span></span></div>
@@ -200,18 +203,18 @@ function homeHtml(S, CHAPTERS, kit){
       <div class="hero-steampunk" id="heroSteampunk" hidden>
         <div class="hero-steampunk-bar">
           <a href="https://sketchfab.com/3d-models/steampunk-heart-ec87f12a8f2c49bf9b4f8586204e0ba1" target="_blank" rel="noopener noreferrer">Steampunk Heart by okotaru</a>
-          <button type="button" data-action="closeSteampunk">Back to heart</button>
+          <button type="button" data-action="closeSteampunk">Anatomical heart</button>
         </div>
         <div class="hero-steampunk-view"></div>
         <template id="steampunkModel">
           <iframe title="Steampunk Heart — okotaru"
             src="https://sketchfab.com/models/ec87f12a8f2c49bf9b4f8586204e0ba1/embed?autostart=1"
-            sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" allowfullscreen></iframe>
+            loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" allow="autoplay; fullscreen" allowfullscreen></iframe>
         </template>
       </div>
     </div>
 
-    ${(()=>{ const p=pearlNow(); if(!p) return ''; helloPaired=hello;
+    ${(()=>{ const p=pearl; if(!p) return ''; helloPaired=hello;
       /* On an iPad mini upright the two share one card and this switch chooses which is shown (home.css, duoShow in the
          page); everywhere else it is not drawn and the two stand side by side. */
       return `<div class="home-duo" id="homeDuo"><div class="duo-tabs" role="group" aria-label="Show on Home">
