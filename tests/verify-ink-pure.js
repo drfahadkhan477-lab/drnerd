@@ -163,5 +163,22 @@ head('the page keeps the name, and hands the module every part it asks for');
   ok('every part the module asks of env, the page\'s env gives', asked.length >= 15 && missing.length === 0, missing.join(', ') || `${asked.length} parts`);
 }
 
+head('whether a question carries marks, moved from the page (roadmap E1, the readers)');
+{
+  const c = { window: {} }; vm.createContext(c); vm.runInContext(MOD, c);
+  const I = c.window.Ink;
+  const val = f => { try { return String(f()); } catch (err) { return 'THREW ' + err.message; } };
+  const INK = { 'q1:q': [[1]], 'q1:f0': [], 'q10:q': [[2]], 'q2:e': [] }, NOTES = { q3: [{ id: 'n' }], q4: [] };
+  const got = ['q1', 'q3', 'q2', 'q4', 'q5', 'q'].map(q => q + ':' + val(() => I.hasMarkup(INK, NOTES, q))).join(' ');
+  ok('a stroke on any host, or a note, marks it; empty strokes, empty notes, another question\'s ink, or a prefix of its id, do not',
+     got === 'q1:true q3:true q2:false q4:false q5:false q:false', got);
+  ok('ink on q10 is not ink on q1', val(() => I.hasMarkup({ 'q10:q': [[1]] }, {}, 'q1')) === 'false');
+  const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
+  const LINE = 'function hasMarkup(qid){ return Ink.hasMarkup(INK,NOTES,qid); }';
+  ok('the page keeps hasMarkup() as one line handing over INK and NOTES, defined once, below the module\'s slot, and no copy',
+     app.split(LINE).length === 2 && app.split('function hasMarkup(').length === 2 && app.indexOf(LINE) > app.indexOf('@@SLOT[src:src/ui/ink.js]@@') && !app.includes("k.startsWith(qid+':')&&INK[k].length"),
+     String(app.split(LINE).length - 1));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

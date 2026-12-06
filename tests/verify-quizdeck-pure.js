@@ -91,5 +91,40 @@ head('the page asks this for its deck');
      slot < 0 ? 'no slot' : `slot ${slot}, env ${pageSrc.indexOf(ENV)}, startQuiz ${a}`);
 }
 
+head('what the page reads of the deck, moved from the page (roadmap E1, the readers)');
+{
+  const val = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  const qs = [{ id: 'a' }, { id: 'b' }];
+  const S = (screen, questions, qIdx) => ({ screen, questions, qIdx });
+  ok('on a quiz with questions, the question on screen is the deck\'s at its place, the very question', val(() => D.current(S('quiz', qs, 1))) === qs[1]);
+  const offs = [S('home', qs, 0), S('quiz', [], 0), S('mock', qs, 0), S('stats', [], 0)].map(s => val(() => J(D.current(s)))).join(' ');
+  ok('off the quiz, or with no deck, there is none', offs === 'null null null null', offs);
+  const on = [S('quiz', qs, 0), S('quiz', [], 0), S('home', qs, 0), S('mock', qs, 0)].map(s => val(() => D.onSession(s))).join(' ');
+  ok('a session is on only on a quiz with questions', on === 'true false false false', on);
+  let asked = 0; const mq = { id: 'm1' }, mockQ = () => (asked++, mq);
+  ok('a render draws the quiz\'s question on a quiz, and does not ask the mock block', val(() => D.shown(S('quiz', qs, 0), mockQ)) === qs[0] && asked === 0, `${asked} asks of the block`);
+  ok('on the mock screen it draws the block\'s question, asked once', val(() => D.shown(S('mock', [], 0), mockQ)) === mq && asked === 1, `${asked} asks`);
+  const none = [S('home', [], 0), S('quiz', [], 0)].map(s => val(() => J(D.shown(s, mockQ)))).join(' ');
+  ok('anywhere else, or a quiz with no deck, none, and the block is not asked', none === 'null null' && asked === 1, `${none}, ${asked} asks`);
+
+  const C = require('../src/core/calib.js').Calib;
+  const wrong = q => ({ q, m: 'practice', ok: false, cf: 3 });
+  const LOG3 = [wrong('x'), wrong('gone'), wrong('y')];
+  const BANK = { x: { id: 'x' }, y: { id: 'y', bad: true } };
+  const ids = val(() => J(C.certainWrong(LOG3)));
+  const got = val(() => C.certainWrongQs(LOG3, BANK));
+  ok('the questions answered Certain and still wrong are certainWrong()\'s ids found in the bank, the very questions',
+     ids === J(['y', 'gone', 'x']) && Array.isArray(got) && got.length === 1 && got[0] === BANK.x, `ids ${ids}, questions ${val(() => J(got))}`);
+  const gone = val(() => J(C.certainWrongQs([wrong('gone'), wrong('y')], BANK)));
+  ok('one the bank no longer has, or has quarantined, is left out', gone === '[]', gone);
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), page = blankComments(raw), n = t => page.split(t).length - 1;
+  const LINES = ['function currentQ(){ return QuizDeck.current(S); }', 'function onSession(){ return QuizDeck.onSession(S); }', 'function renderQ(){ return QuizDeck.shown(S,mockQ); }',
+    'function certainWrongQs(){ return Calib.certainWrongQs(LOG,QBYID); }'];
+  ok('the page keeps currentQ(), onSession(), renderQ() and certainWrongQs(), each one line handing over S (and mockQ) or LOG and QBYID, defined once',
+     LINES.every(l => n(l) === 1) && ['currentQ', 'onSession', 'renderQ', 'certainWrongQs'].every(f => n('function ' + f + '(') === 1), LINES.map(n).join(' '));
+  const COPIES = ["S.questions[S.qIdx]:S.screen==='mock'?mockQ():null", 'Calib.certainWrong(LOG).map(', 'S.screen===\'quiz\'&&S.questions.length>0'];
+  ok('and the page keeps no copy of the moved bodies', COPIES.every(t => n(t) === 0), COPIES.map(t => t.slice(0, 24) + ':' + n(t)).join(' '));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

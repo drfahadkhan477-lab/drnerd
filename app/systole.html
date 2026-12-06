@@ -628,9 +628,7 @@ function repaintAll(){
   const q=currentQ();
   document.querySelectorAll('.ink-host').forEach(h=>{ if(h.__noteLayer&&q)drawNotes(h,q.id); });
 }
-function hasMarkup(qid){
-  return Object.keys(INK).some(k=>k.startsWith(qid+':')&&INK[k].length) || !!(NOTES[qid]||[]).length;
-}
+function hasMarkup(qid){ return Ink.hasMarkup(INK,NOTES,qid); }
 
 /* ── wire ink layers into the current question render ─────────────────────── */
 function mountInk(){
@@ -646,7 +644,7 @@ function mountInk(){
   if(rc) attachInk(rc,`${q.id}:e`);
   syncInkMode();
 }
-function currentQ(){ return (S.screen==='quiz'&&S.questions.length)?S.questions[S.qIdx]:null; }
+function currentQ(){ return QuizDeck.current(S); }
 
 /* ── export / import (survives file:// storage limits) ────────────────────── */
 @@SLOT[src:src/core/backupcrypto.js]@@
@@ -2002,7 +2000,7 @@ const KEY_PREFIX={gemini:['AQ.','AIza']};
 /* Both remaining providers need more than one URL — a chat endpoint and a
    models endpoint — so both entries are bases the call sites append onto. */
 const ENDPOINT={gemini:'https://generativelanguage.googleapis.com/v1beta/models'};
-function cur(){ return AI[AI.provider]; }
+function cur(){ return ApexWire.connection(AI); }
 
 /* ═══════════ Gemini, hosted ═══════════
    A key you typed always wins. Hosted is what happens when there isn't one —
@@ -3403,7 +3401,7 @@ function examDaysLeft(){ return S.examDate?FSRS.daysBetween(todayISO(),S.examDat
 /* Questions answered a day, over the last seven days (today included): src/core/progressstats.js. */
 function recentPerDay(){ return ProgressStats.recent(S.daily,todayISO()); }
 /* docs/ROADMAP.md, S5: the bank's questions answered Certain and wrong and not since answered right, newest first. */
-function certainWrongQs(){ return Calib.certainWrong(LOG).map(id=>QBYID[id]).filter(q=>q&&!q.bad); }
+function certainWrongQs(){ return Calib.certainWrongQs(LOG,QBYID); }
 /* Which questions a quiz asks, what an empty one says, and whether it is shuffled are src/core/quizdeck.js's. */
 @@SLOT[src:src/core/quizdeck.js]@@
 const QUIZ_DECK_ENV={missed:()=>S.missed,byId:id=>QBYID[id],flagged:()=>flaggedQs(),certain:()=>certainWrongQs(),
@@ -3527,12 +3525,8 @@ document.addEventListener('keydown',keysSeen,true);
    with the panel (buildAI()), and picked again in place, never by a rebuild of the panel, which would move its
    conversation. ── */
 let sbSel=-1, sbAt=-1, sbDrawn='', sbDetail=false;
-function sessionBrainModel(){
-  const q=S.questions[S.qIdx];
-  return {n:S.questions.length,qIdx:S.qIdx,states:SessionBrain.states(S.questions,S.answers,S.qIdx,id=>S.flagged.has(id)),
-    items:S.questions.map(x=>x&&x.n),chapter:S.chapter||(q&&q.ch)||'',resumed:!!S.resumed};
-}
-function onSession(){ return S.screen==='quiz'&&S.questions.length>0; }
+function sessionBrainModel(){ return SessionBrain.model(S); }
+function onSession(){ return QuizDeck.onSession(S); }
 function syncApexBrain(){
   const fab=document.getElementById('aiFab'), orb=document.getElementById('fabBrain'), count=document.getElementById('fabCount');
   if(!fab||!orb||!count) return;
@@ -4049,9 +4043,7 @@ function render(){
   }
 }
 /* The question whose figures this render draws: the quiz's, or the mock block's. */
-function renderQ(){
-  return (S.screen==='quiz'&&S.questions.length)?S.questions[S.qIdx]:S.screen==='mock'?mockQ():null;
-}
+function renderQ(){ return QuizDeck.shown(S,mockQ); }
 /* A screen redrawn in place (a query typed into it, a note saved, the theme changed) is the screen the fellow was looking at, and its
    new elements would each run their entrance from the start: the search results rose in again at every pause in typing, the box
    they were typing in with them, and the doors and cards of home and Study when the theme changed. An animation that is running

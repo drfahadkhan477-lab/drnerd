@@ -191,7 +191,7 @@ jobs:
         run: node tests/verify-geminimodels-pure.js
       - name: a related question's card escapes every word from the bank, marks only the right option, and the page keeps no markup of its own (13 checks)
         run: node tests/verify-peek-pure.js
-      - name: each mode asks the deck it should, says why when there is none, and never shuffles a review or a plan (18 checks)
+      - name: each mode asks the deck it should, says why when there is none, and never shuffles a review or a plan, and the question on screen, the session and the Certain-and-wrong questions are read as the page read them (28 checks)
         run: node tests/verify-quizdeck-pure.js
       - name: a question's recall, a chapter's mastery, the Brain page's neurons, the mean recall, the week's due cards, the questions started and the last thirty days are worked out as the screens read them, by the calendar (34 checks)
         run: node tests/verify-progressstats-pure.js
@@ -211,7 +211,7 @@ jobs:
         run: node tests/verify-fence-pure.js
       - name: every theme is one the app can draw, a saved choice is its theme or Auto, and the script before paint draws each as the table says (20 checks)
         run: node tests/verify-themes-pure.js
-      - name: a point per question in the brain, each in its state; the Apex button wears it and Apex opens on it, where a question is picked and gone to and the session asked about; one motion, which rests (52 checks)
+      - name: a point per question in the brain, each in its state; the Apex button wears it and Apex opens on it, where a question is picked and gone to and the session asked about; one motion, which rests, and the session's model is read from S as the page read it (64 checks)
         run: node tests/verify-sessionbrain-pure.js
       - name: the build's notes reach a device and are kept up to date, and a note the fellow wrote or edited is never touched (19 checks)
         run: node tests/verify-refseed-pure.js
@@ -231,7 +231,7 @@ jobs:
         run: node tests/verify-apexcontext-pure.js
       - name: what Apex keeps from a sitting - once, only where a model can be asked, three lines at most, each its own reading (17 checks)
         run: node tests/verify-apexsummary-pure.js
-      - name: the pen's layer over a host - a canvas only with ink or a pen in hand, the palm ignored near the Pencil, a stroke kept and saved, the eraser's reach, the live canvas (28 checks)
+      - name: the pen's layer over a host - a canvas only with ink or a pen in hand, the palm ignored near the Pencil, a stroke kept and saved, the eraser's reach, the live canvas, and whether a question carries marks (31 checks)
         run: node tests/verify-ink-pure.js
       - name: the ECG along the pearl's card - only on Home's first page and visible, once per column, the contrast budget halved when dark, the tail one stroke, still under reduced motion (31 checks)
         run: node tests/verify-pearlcurrent-pure.js
@@ -263,7 +263,7 @@ jobs:
         run: node tests/verify-refimport-pure.js
       - name: a review session is every due card then new questions across chapters up to its size, and an interval is said in days, weeks or months (42 checks)
         run: node tests/verify-reviewqueue-pure.js
-      - name: what Apex sends and reads back is the window, the request and the stream it should be, whatever the chunk boundaries, with every signature kept (120 checks)
+      - name: what Apex sends and reads back is the window, the request and the stream it should be, whatever the chunk boundaries, with every signature kept, and the connection in use is the provider's own settings (148 checks)
         run: node tests/verify-apexwire-pure.js
       - name: a turn's state is one object the page holds once, and each old name is a view of its own field (28 checks)
         run: node tests/verify-apexturn-pure.js

@@ -623,6 +623,12 @@ handed `QBYID`, `S`, `POOL` and the card's chapter (held by `verify-mock-pure`).
 `viewed` (held by `verify-refs-pure`), `refRecallSchedule()` is `NoteReviews.scheduleOf`, handed `REF`, the card's note
 id and `FSRS` (held by `verify-notereviews-pure`, in UTC and New York), and `nsShelf()` is `NoteSearchScreen.shelf`
 (held by `verify-notesearchscreen-pure`). Each old name is one line.
+*Done (6 December 2026):* the question's and the session's readers: `currentQ()`, `onSession()` and `renderQ()` are
+`QuizDeck.current`, `onSession` and `shown`, handed `S` (and `mockQ`); `certainWrongQs()` is `Calib.certainWrongQs`, handed
+`LOG` and `QBYID` (all four held by `verify-quizdeck-pure`); `sessionBrainModel()` is `SessionBrain.model(S)` (held by
+`verify-sessionbrain-pure`); `hasMarkup()` is `Ink.hasMarkup`, handed `INK` and `NOTES` (`verify-ink-pure`); and `cur()` is
+`ApexWire.connection(AI)` (`verify-apexwire-pure`). Each old name is one line. `recordResume()` stays the page's: it writes
+`S.resume` through `Resume.keep`, which the map, reading the page alone, took for a reader.
 *Done (6 December 2026):* what Apex is told: `systemPrompt()` is `ApexContext.system`, handed `AI_GROUNDED`, `SYSTEM` and
 `GROUNDED` (the prompt, then the grounding rule: the stable head A2's caching needs; held by `verify-apexcontext-pure`, which
 also holds both strings to their hashes from before the move); `apexStandingLines()`, `apexStanding()` and `apexDid()` are

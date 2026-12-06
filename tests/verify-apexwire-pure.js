@@ -525,5 +525,17 @@ head('a malformed part is skipped, not read');
     !threw && !!fin && fin.text === 'Safe text' && fin.calls.length === 0 && fin.outcome === 'answer', threw || J(fin));
 }
 
+head('the connection in use, moved from the page (roadmap E1, the readers)');
+{
+  const AI = { provider: 'gemini', gemini: { key: 'k', model: 'm' }, claude: { key: '' } };
+  let got; try { got = W.connection(AI); } catch (err) { got = 'THREW ' + err.message; }
+  ok('the settings kept for the provider chosen, the very object', got === AI.gemini);
+  try { got = W.connection(Object.assign({}, AI, { provider: 'claude' })); } catch (err) { got = 'THREW ' + err.message; }
+  ok('and another provider\'s when it is chosen', got === AI.claude);
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), page = blankComments(raw), cnt = t => page.split(t).length - 1;
+  const LINE = 'function cur(){ return ApexWire.connection(AI); }';
+  ok('the page keeps cur() as one line handing over AI, defined once, and no copy', cnt(LINE) === 1 && cnt('function cur(') === 1 && cnt('return AI[AI.provider]') === 0, `${cnt(LINE)} of that line`);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
