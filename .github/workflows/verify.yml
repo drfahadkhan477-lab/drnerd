@@ -75,7 +75,7 @@ jobs:
         run: node tests/verify-apex-eval-offline.js
       - name: offline Apex review flags new units and comparisons, checks polarity, and leaves missing evidence unmeasured (6 checks)
         run: node tests/verify-groundaudit-pure.js
-      - name: note-specific review schedules validate dates and wait for the local due day (6 checks)
+      - name: note-specific review schedules validate dates and wait for the local due day, and a note's recall schedule is its valid one or an empty one (13 checks)
         run: node tests/verify-notereviews-pure.js
       - name: cancelled Apex responses cannot execute tools (2 checks)
         run: node tests/verify-apex-cancel.js
@@ -285,7 +285,7 @@ jobs:
         run: node tests/verify-search-pure.js
       - name: the Study screen draws the chapters, the review queue, the study plan and the exam date, and its cards only when there is something, the page works out the topic runs first, its controls name actions where they had inline handlers, and its wiring opens, plans, runs, dates and clears the flags in two taps as the page did (91 checks)
         run: node tests/verify-study-pure.js
-      - name: the reference library shows a page of notes and a pager, one note on its own, and the form as editing needs it, the page's line draws it through its own refCard(), its buttons name actions where they had inline handlers, and its wiring pages, saves, edits, deletes, exports and opens as the page did, and one note's card escapes what it is given, shows eight tags and counts the rest, and nests an excerpt's headings under its title (77 checks)
+      - name: the reference library shows a page of notes and a pager, one note on its own, and the form as editing needs it, the page's line draws it through its own refCard(), its buttons name actions where they had inline handlers, and its wiring pages, saves, edits, deletes, exports and opens as the page did, and one note's card escapes what it is given, shows eight tags and counts the rest, and nests an excerpt's headings under its title, and the library reads its notes newest first and the note looked at (83 checks)
         run: node tests/verify-refs-pure.js
       - name: the question screen shows the question before and after answering, the reveal, how sure and why missed, the review ratings with when each card comes back over the real FSRS, the question's figures as cards with the one enlarged, and its buttons name actions where they had inline handlers, answering and moving through a quiz answer, finish a deck and go to any question, marking it sets how sure, why missed and the flag in place, rating it schedules and moves on, and its figure zoom and keys work as the page's did (153 checks)
         run: node tests/verify-quiz-pure.js
@@ -337,7 +337,7 @@ jobs:
         run: node tests/verify-echoscreen-pure.js
       - name: the notes search ranks, quotes and escapes (37 checks)
         run: node tests/verify-notesearch-pure.js
-      - name: the notes search's listeners keep the query as typed and repaint the results alone, open a note or go back to the list at the top of the page, and its way in opens no note (16 checks)
+      - name: the notes search's listeners keep the query as typed and repaint the results alone, open a note or go back to the list at the top of the page, and its way in opens no note, over the notes the page hands it (20 checks)
         run: node tests/verify-notesearchscreen-pure.js
       - name: the heart loads a mesh baked at build time, and refuses any other copy (39 checks)
         run: node tests/verify-heartbake-pure.js

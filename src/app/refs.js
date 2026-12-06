@@ -21,7 +21,12 @@
                      icon               the page's helper
 
    The parameters carry the names the page uses for the same things, so the bodies below moved as they
-   stood. tests/verify-refs-pure.js holds what follows, and the page's line that hands these over.
+   stood.
+
+   WHAT THE LIBRARY READS (roadmap E1, the readers), handed the notes; the page keeps refsNewestFirst() and refViewed()
+   as one line each, handing over REF and refViewing:
+     newestFirst(notes)    a copy of the notes, newest first by ts; the notes themselves are not reordered
+     viewed(notes, id)     the note with that id, if it is still there; no id, or an id with no note, is null tests/verify-refs-pure.js holds what follows, and the page's line that hands these over.
 
    ONE NOTE'S CARD, cardHtml(r, kit), the page's refCard() (kit: md, e, icon):
      its title, escaped, or "Untitled note"; Edit and Delete naming their actions with the note's escaped id; its
@@ -199,5 +204,8 @@ function exportNotes(doc,env){
 }
 function go(id,env){ const st=env.state(); env.show('refs'); st.editing=null; st.viewing=typeof id==='string'?id:null; st.shown=env.page(); env.render(); env.top(); }
 
-root.RefsScreen = { screenHtml, cardHtml, pagerHtml, more, mountPager, save, edit, cancel, remove, exportNotes, go };
+function newestFirst(notes){ return notes.slice().sort((a,b)=>b.ts-a.ts); }
+function viewed(notes,id){ return (id&&notes.find(r=>r.id===id))||null; }
+
+root.RefsScreen = { screenHtml, cardHtml, pagerHtml, more, mountPager, save, edit, cancel, remove, exportNotes, go, newestFirst, viewed };
 })(typeof window !== 'undefined' ? window : this);

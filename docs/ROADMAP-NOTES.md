@@ -619,6 +619,10 @@ siblings: `checkClaudeSession()` is `AccessGate.check(r, msg)` (held by `verify-
 *Done (6 December 2026):* the mock exam's readers: `mockHas()`, `mockLookup()`, `mockSeen()`, `mockEnv()`, `mockAvail()`
 and `mockQ()` are `MockExam.has`, `lookup`, `seen`, `restoreEnv`, `avail` and `question` in `src/core/mockexam.js`,
 handed `QBYID`, `S`, `POOL` and the card's chapter (held by `verify-mock-pure`). Each old name is one line.
+*Done (6 December 2026):* the references' readers: `refsNewestFirst()` and `refViewed()` are `RefsScreen.newestFirst` and
+`viewed` (held by `verify-refs-pure`), `refRecallSchedule()` is `NoteReviews.scheduleOf`, handed `REF`, the card's note
+id and `FSRS` (held by `verify-notereviews-pure`, in UTC and New York), and `nsShelf()` is `NoteSearchScreen.shelf`
+(held by `verify-notesearchscreen-pure`). Each old name is one line.
 *Done (6 December 2026):* the question's and the session's readers: `currentQ()`, `onSession()` and `renderQ()` are
 `QuizDeck.current`, `onSession` and `shown`, handed `S` (and `mockQ`); `certainWrongQs()` is `Calib.certainWrongQs`, handed
 `LOG` and `QBYID` (all four held by `verify-quizdeck-pure`); `sessionBrainModel()` is `SessionBrain.model(S)` (held by

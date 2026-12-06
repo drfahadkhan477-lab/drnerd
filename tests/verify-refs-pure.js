@@ -24,7 +24,10 @@
  *     and stand-in elements: the next page and the pager's watch, Save, Edit, Cancel, Delete (which asks),
  *     Export and the way in; the seventeen names it asks of the env; REFS_STATE over the page's own four
  *     variables; and the page's eight one-line names. That the old bodies and these behave alike on every input
- *     was replayed when they moved, outside this suite; verify-reflist pages the library in a browser.
+ *     was replayed when they moved, outside this suite; verify-reflist pages the library in a browser;
+ *   - what the library reads, moved from the page too: the notes newest first, as a copy that leaves the page's
+ *     order alone, and the note being looked at, if it is still there; the page's two lines handing over REF and
+ *     refViewing, and no copy of either rule.
  */
 'use strict';
 const fs = require('fs');
@@ -388,6 +391,24 @@ head('one note\'s card');
   const LINE = 'function refCard(r){ return RefsScreen.cardHtml(r,{md,e,icon}); }';
   ok('the page\'s refCard() is one line handing over its markdown, escaper and icons, and the card is no longer the page\'s',
      page.split(LINE).length === 2 && page.split('function refCard(').length === 2 && !page.includes('class="ref-card"') && !page.includes('hasSection'), String(page.split(LINE).length - 1));
+}
+
+head('what the library reads, moved from the page');
+{
+  const notes = [{ id: 'a', ts: 20 }, { id: 'b', ts: 30 }, { id: 'c', ts: 10 }];
+  const before = J(notes);
+  const sorted = run(() => J(M.newestFirst(notes).map(r => r.id)));
+  ok('the notes newest first, by when each was written', sorted === '["b","a","c"]', sorted);
+  const out = (() => { try { return M.newestFirst(notes); } catch (_) { return null; } })();
+  ok('as a list of its own: the page\'s notes keep their order', out !== notes && J(notes) === before, J(notes.map(r => r.id)));
+  const seen = ['b', 'gone', null, '', undefined].map(id => run(() => J(M.viewed(notes, id)))).join(' ');
+  ok('the note looked at is the note with that id, the very note', (() => { try { return M.viewed(notes, 'b') === notes[1]; } catch (_) { return false; } })());
+  ok('and a note deleted while looked at, or none looked at, is no view', seen === J(notes[1]) + ' null null null null', seen);
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), page = blankComments(raw), n = t => page.split(t).length - 1;
+  const LINES = ['const refsNewestFirst=()=>RefsScreen.newestFirst(REF);', 'const refViewed=()=>RefsScreen.viewed(REF,refViewing);'];
+  ok('the page keeps both names, each one line handing over REF and refViewing, defined once',
+     LINES.every(l => n(l) === 1) && n('const refsNewestFirst=') === 1 && n('const refViewed=') === 1, LINES.map(n).join(' '));
+  ok('and no copy of either rule', n('.sort((a,b)=>b.ts-a.ts)') === 0 && n('r.id===refViewing') === 0, [n('.sort((a,b)=>b.ts-a.ts)'), n('r.id===refViewing')].join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -1569,10 +1569,10 @@ const REF_PAGE=24;
 let refShown=REF_PAGE, refPageWatch=null;
 /* One note's card is src/app/refs.js's (RefsScreen.cardHtml), handed the page's markdown, escaper and icons. */
 function refCard(r){ return RefsScreen.cardHtml(r,{md,e,icon}); }
-const refsNewestFirst=()=>REF.slice().sort((a,b)=>b.ts-a.ts);
+const refsNewestFirst=()=>RefsScreen.newestFirst(REF);
 /* The note being looked at on its own, if it is still there. A note deleted while it was looked at leaves its id in refViewing,
    and an id with no note is no view: the library is what the screen shows then, and what it pages. */
-const refViewed=()=>(refViewing&&REF.find(r=>r.id===refViewing))||null;
+const refViewed=()=>RefsScreen.viewed(REF,refViewing);
 /* The library's markup, with its pager, is src/app/refs.js, and so is what its controls do: the next page added in place,
    the pager watched, a note saved, edited, cancelled, deleted (which asks first) and exported, and the way in
    (docs/ROADMAP.md, E1). refCard(), refsNewestFirst() and refViewed() stay above, and so does the library's state, which
@@ -1585,10 +1585,7 @@ const refViewed=()=>(refViewing&&REF.find(r=>r.id===refViewing))||null;
 function buildRefs(){ return RefsScreen.screenHtml(REF,{refViewed,refsNewestFirst,refShown,refEditing,refCard,REF_PAGE,icon}); }
 const REFS_STATE={get editing(){ return refEditing; },set editing(v){ refEditing=v; },get viewing(){ return refViewing; },set viewing(v){ refViewing=v; },
   get shown(){ return refShown; },set shown(v){ refShown=v; },get watch(){ return refPageWatch; },set watch(v){ refPageWatch=v; }};
-function refRecallSchedule(el){
-  const note=REF.find(r=>r.id===el.closest('.ref-card').dataset.noteId);
-  return note&&NoteReviews.valid(note.recallSchedule,FSRS)?note.recallSchedule||{}:{};
-}
+function refRecallSchedule(el){ return NoteReviews.scheduleOf(REF,el.closest('.ref-card').dataset.noteId,FSRS); }
 function rateNoteRecall(el,key,grade){
   if(reloadingForRestore||Store.isRestoring()) return null;
   const id=el.closest('.ref-card').dataset.noteId;
@@ -1881,7 +1878,7 @@ EchoScreen.install(document,ECHO_ENV);
 
 var NOTESEARCH = { q: '', open: null };
 
-function nsShelf(){ return (typeof REF !== 'undefined' && REF) ? REF : []; }
+function nsShelf(){ return NoteSearchScreen.shelf(typeof REF !== 'undefined' ? REF : null); }
 function nsSearch(q, o){ return typeof search === 'function' ? search(q, o) : []; }
 
 function buildNoteSearch(){
