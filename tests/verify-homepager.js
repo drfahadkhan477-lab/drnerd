@@ -40,7 +40,6 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !isEngineNoise(m.text())) errors.push(m.text()); });
   page.on('dialog', d => d.dismiss());
-  await ctx.route('https://sketchfab.com/models/**', route => route.fulfill({ body: '<title>Fixture model</title>', contentType: 'text/html' }));
   await watchTransitions(page);
   await page.goto(URL, { waitUntil: 'load', timeout: 200000 });
   await booted(page);
@@ -70,10 +69,21 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   await page.evaluate(() => { homePage = 0; S.screen = 'home'; render(); });
   await still('first render');
   head('Home opens on the pearl and live heart');
-  const model = page.locator('#heroSteampunk iframe');
-  ok('Steampunk is the visible default heart', await model.isVisible() &&
-     (await model.getAttribute('src')).includes('ec87f12a8f2c49bf9b4f8586204e0ba1'));
-  await page.getByRole('button', { name: 'Anatomical view' }).click();
+  if (await page.evaluate(() => !!window.HERO_MEDICAL_ASSET)) {
+    const panel = page.locator('#heroMedicalHeart.is-ready');
+    const loaded = await panel.waitFor({ timeout: 60000 }).then(() => true, () => false);
+    const motion = loaded && await page.waitForFunction(() => {
+      const model = document.querySelector('.hero-medical-model');
+      const canvas = document.querySelector('.hero-medical-view canvas[aria-hidden="true"]');
+      return +model.style.getPropertyValue('--heart-pump') > .3 &&
+        canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+          .some((value, index) => index % 4 === 3 && value > 10);
+    }, null, { timeout: 6000 }).then(() => true, () => false);
+    ok('the packaged mechanical heart loads and pumps with visible steam', loaded && motion);
+    if (loaded) await panel.getByRole('button', { name: 'Anatomical view' }).click();
+  }
+
+
   await require('./_atlas-landing')(page,ok,settled);
   await still('after Home study actions');
 

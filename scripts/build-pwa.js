@@ -1071,6 +1071,24 @@ fs.mkdirSync(path.join(DIST, 'icons'), { recursive: true });
    is how the app learns it is there. Before the digest, so the build id
    covers it. */
 appCode = "window.HEART_SCAN_BASE='heart-scan/';\n" + appCode;
+/* The mechanical hero is supplied from the owner's R2 file at packaging time. */
+const medicalSource = process.env.SYSTOLE_HERO_GLB;
+const medicalAsset = medicalSource ? fs.readFileSync(medicalSource) : null;
+const medicalVendor = medicalAsset ? fs.readFileSync(path.join(ROOT,'docs/vendor/three/three-gltf.js')) : null;
+const medicalFile = (bytes, prefix, suffix) =>
+  prefix + crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 12) + suffix;
+let medicalPaths, medicalViewer;
+if (medicalAsset) {
+  if (medicalAsset.toString('ascii', 0, 4) !== 'glTF' || medicalAsset.length > 25000000)
+    throw new Error('SYSTOLE_HERO_GLB must name a GLB under the Pages per-file limit');
+  const library = medicalFile(medicalVendor, 'three-gltf-', '.js');
+  medicalViewer = fs.readFileSync(path.join(ROOT,'src/ui/medical-viewer.mjs'), 'utf8').replace('./three-gltf.js', './' + library);
+  medicalPaths = { model: medicalFile(medicalAsset, './content/medical-heart-', '.glb'),
+    viewer: medicalFile(medicalViewer, './vendor/medical-viewer-', '.js') };
+  fs.mkdirSync(path.join(DIST,'vendor'), { recursive: true });
+  fs.writeFileSync(path.join(DIST,'vendor',library), medicalVendor);
+  appCode = 'window.HERO_MEDICAL_ASSET=' + JSON.stringify(medicalPaths) + ';\n' + appCode;
+}
 const shellDigest = crypto.createHash('sha256')
   .update(html).update(appCode).digest('hex').slice(0, 16);
 const BUILD_ID = crypto.createHash('sha256')
@@ -1231,6 +1249,13 @@ fs.writeFileSync(path.join(DIST, psw.echo), psw.echoBytes);
 fs.writeFileSync(path.join(DIST, psw.claude), psw.claudeBytes);
 /* perfect-freehand's too: it carries no notice in the file, so the licence is the notice. */
 fs.copyFileSync(path.join(ROOT, 'docs', 'vendor', 'perfect-freehand', 'LICENSE'), path.join(DIST, 'vendor', 'perfect-freehand-LICENSE.txt'));
+
+if (medicalPaths) {
+  fs.mkdirSync(path.join(DIST,'content'), { recursive: true });
+  fs.writeFileSync(path.join(DIST, medicalPaths.model), medicalAsset);
+  fs.writeFileSync(path.join(DIST, medicalPaths.viewer), medicalViewer);
+  fs.copyFileSync(path.join(ROOT,'docs/vendor/three/LICENSE'), path.join(DIST,'vendor/three-LICENSE.txt'));
+}
 
 const echoDir = path.join(DIST, 'echo');
 fs.mkdirSync(echoDir, { recursive: true });

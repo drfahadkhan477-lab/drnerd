@@ -300,6 +300,7 @@ class ECGMonitor{
       if(dt>80) dt=80;                                  // ignore tab-away jumps
       this.t+=dt;
       this.step(dt);
+      this.o.onFrame?.(this.t);
       this.raf=requestAnimationFrame(loop);
     };
     this.raf=requestAnimationFrame(loop);
@@ -313,8 +314,9 @@ class ECGMonitor{
     const stepMs=1000/240;                              // sample finer than the frame rate
     for(let m=0;m<dt;m+=stepMs){
       const tt=this.t-dt+m;
-      this.pts.push({x:(this.pts.length?this.pts[this.pts.length-1].x:0)+stepMs*pxPerMs,
-                     v:rhythmMV(this.o.kind,tt,this.state)});
+      const v=rhythmMV(this.o.kind,tt,this.state);
+      this.pts.push({x:(this.pts.length?this.pts[this.pts.length-1].x:0)+stepMs*pxPerMs,v});
+      this.o.onSample?.(this.o.kind,tt,v);
     }
     const shift=this.pts.length?this.pts[this.pts.length-1].x-this.w:0;
     if(shift>0){ for(const p of this.pts) p.x-=shift;
@@ -4354,7 +4356,7 @@ function mountHero(){
      the same colour as the greeting above it under every theme. render() remounts
      the hero on a theme change, so a fresh read here is all it takes to follow. */
   const heroAccent=getComputedStyle(document.documentElement).getPropertyValue('--hero-accent').trim();
-  heroMon=new ECGMonitor(cv,{kind:heroCurrentKind,speed:0.12,amp:34,lineWidth:2,color:heroAccent});
+  heroMon=new ECGMonitor(cv,{kind:heroCurrentKind,speed:0.12,amp:34,lineWidth:2,color:heroAccent,onSample:MedicalHeart.sample,onFrame:MedicalHeart.draw});
   mountHeroHeart3d();
   paintHeroLabel(heroCurrentKind);
   syncHomeMotion();
@@ -4638,20 +4640,11 @@ function chooseSteampunk(open){
   try { localStorage.setItem('systole.heartModel',open?'steampunk':'anatomical'); } catch(_) {}
   toggleHeroMenu(false);
   syncHomeMotion();
-  document.querySelector(open && !document.getElementById('heroSteampunk')?.hidden
-    ? '#heroSteampunk button' : '#heroHeartBtn')?.focus({preventScroll:true});
+  document.querySelector(open && document.getElementById('heroMedicalHeart')?.classList.contains('is-ready')
+    ? '#heroMedicalHeart button' : '#heroHeartBtn')?.focus({preventScroll:true});
 }
-function renderSteampunk(open){
-  const panel=document.getElementById('heroSteampunk');
-  if(!panel||panel.hidden===!open) return;
-  const view=panel.querySelector('.hero-steampunk-view');
-  panel.hidden=!open;
-  panel.closest('.hero-live').classList.toggle('has-steampunk',open);
-  if(!open){ view.replaceChildren(); return; }
-  const template=document.getElementById('steampunkModel');
-  view.append(template.content.cloneNode(true));
-}
-for(const event of ['online','offline']) window.addEventListener(event,()=>syncHomeMotion());
+@@SLOT[src:src/ui/medicalheart.js]@@
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',()=>syncHomeMotion());
 
 /* ═══════════ The home screen's three pages ═══════════
    Home (the hero and the pearl), Brain (what is remembered, chapter by chapter) and Labs (the Rhythm Lab, Echo and the
@@ -4775,12 +4768,17 @@ function homeMark(){
    hidden canvases must not consume the foreground's frame budget. */
 function syncHomeMotion(){
   const visible=S.screen==='home'&&homePage===0&&document.visibilityState!=='hidden'&&!figPs&&!apexIsFull();
-  const steampunk=visible&&navigator.onLine&&prefersSteampunk();
-  renderSteampunk(steampunk);
+  const stop=atlasPaused||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const medical=MedicalHeart.sync(document.getElementById('heroMedicalHeart'),window.HERO_MEDICAL_ASSET,
+    visible&&prefersSteampunk(),stop,syncHomeMotion);
+  const pm=document.getElementById('medicalPause');
+  if(pm){const label=atlasPaused?'Play motion':'Pause motion'; if(pm.getAttribute('aria-label')!==label){
+    pm.setAttribute('aria-label',label); pm.innerHTML=icon(atlasPaused?'play':'pause','icon-sm');
+  } pm.hidden=stop&&!atlasPaused; }
   const on=visible&&!atlasPaused;
   /* The strip is drawn only in the 3D view; the illustration hides it (home.css), and a loop drawing what no one sees is a frame spent on nothing. */
   if(heroMon) on&&atlas3D?heroMon.start():heroMon.stop();
-  if(heroHeart3d) on&&atlas3D&&!steampunk?heroHeart3d.start():heroHeart3d.stop();
+  if(heroHeart3d) on&&atlas3D&&!medical?heroHeart3d.start():heroHeart3d.stop();
   if(pearlTrace) on&&atlasReading?pearlTrace.resume():pearlTrace.pause();
   if(!on&&heroRotateTimer){ clearInterval(heroRotateTimer); heroRotateTimer=null; }
   else if(on&&heroMon&&!heroRotateTimer) heroRotateTimer=startHeroRotation();

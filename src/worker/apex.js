@@ -665,7 +665,7 @@ const SECURITY_HEADERS = {
      not hypothetical — it is what the first version of this did, and the build
      guard would have thrown on every build. */
   // eslint-disable-next-line max-len
-  'Content-Security-Policy': "base-uri 'none'; object-src 'none'; form-action 'none'; frame-src https://sketchfab.com/models/ec87f12a8f2c49bf9b4f8586204e0ba1/embed; connect-src 'self' blob: https://generativelanguage.googleapis.com; img-src 'self' data: blob:; frame-ancestors 'none'",
+  'Content-Security-Policy': "base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'; connect-src 'self' blob: https://generativelanguage.googleapis.com; img-src 'self' data: blob:; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
 };

@@ -194,24 +194,21 @@ function homeHtml(S, CHAPTERS, kit){
           <select id="heroLesion" data-action="heroLesion">${PHYSIO_LESIONS.map(([k,label])=>
             `<option value="${e(k)}"${heroLesion===k?' selected':''}>${e(label)}</option>`).join('')}</select></label>`:''}
         <button class="hero-tool atlas-pause" id="atlasPause" data-action="toggleAtlasMotion" aria-pressed="${atlasPaused}">${icon(atlasPaused?'play':'pause','icon-sm')}<span>${atlasPaused?'Play motion':'Pause motion'}</span></button>
-        <button type="button" class="hero-tool" data-action="showSteampunk" aria-controls="heroSteampunk">${icon('heart-pulse','icon-sm')}<span>Steampunk heart</span></button>
+        ${root.HERO_MEDICAL_ASSET?`<button type="button" class="hero-tool" data-action="showSteampunk" aria-controls="heroMedicalHeart">${icon('heart-pulse','icon-sm')}<span>Mechanical view</span></button>`:''}
         <button class="hero-tool hero-credit-btn" id="heroCreditBtn" data-action="toggleHeroCredit" hidden
           aria-expanded="false" aria-controls="heroScanCredit">${icon('info','icon-sm')}<span>Model credit</span></button>
         <p class="hero-scan-credit" id="heroScanCredit" hidden></p>
       </div>
-      <div class="hero-steampunk" id="heroSteampunk" hidden>
-        <div class="hero-steampunk-view"></div>
-        <div class="hero-steampunk-bar">
-          <button type="button" data-action="closeSteampunk" title="Switch to the anatomical heart"><span>Anatomical view</span></button>
-          <a href="https://sketchfab.com/3d-models/steampunk-heart-ec87f12a8f2c49bf9b4f8586204e0ba1" target="_blank" rel="noopener noreferrer"
-            title="Steampunk Heart by okotaru on Sketchfab" aria-label="Model credits and viewer on Sketchfab">${icon('info','icon-sm')}</a>
+      ${root.HERO_MEDICAL_ASSET?`<div class="hero-medical" id="heroMedicalHeart" hidden>
+        <div class="hero-medical-view"></div>
+        <div class="hero-medical-bar">
+          <button type="button" data-action="closeSteampunk" title="Switch to the anatomical heart">Anatomical view</button>
+          <button type="button" id="medicalPause" data-action="toggleAtlasMotion" aria-label="Pause motion">${icon('pause','icon-sm')}</button>
+          <a href="https://sketchfab.com/3d-models/heart-of-the-problem-medical-ed0017ddb16b41dc87b8746e1759d2d1" target="_blank" rel="noopener noreferrer"
+            title="Heart of the Problem – medical by Brian Trepanier · CC BY 4.0 · mesh simplified, pump and steam added"
+            aria-label="Model credits and license">${icon('info','icon-sm')}</a>
         </div>
-        <template id="steampunkModel">
-          <iframe title="Steampunk Heart — okotaru"
-            src="https://sketchfab.com/models/ec87f12a8f2c49bf9b4f8586204e0ba1/embed?autostart=1&amp;ui_infos=0"
-            loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" allow="autoplay" allowfullscreen></iframe>
-        </template>
-      </div>
+      </div>`:''}
     </div>
 
     ${(()=>{ const p=pearl; if(!p) return ''; helloPaired=hello;

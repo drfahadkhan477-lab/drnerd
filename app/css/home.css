@@ -286,12 +286,12 @@ html[data-palette="contrast"] .lab-card::after{display:none}
    narrow, tall card, and the heart sat on the "today" figure with half the card empty under it: there it moves to the
    middle of that space, larger, its orbit with it. On a phone it is smaller, and the figures wrap short of it. */
 @media (min-width:1024px) and (orientation:landscape){
-  #app[data-screen="home"] .hero-heart-plate,#app[data-screen="home"] .hero-heart-3d,#app[data-screen="home"] .hero-heart-hit,#app[data-screen="home"] .hero-steampunk{
+  #app[data-screen="home"] .hero-heart-plate,#app[data-screen="home"] .hero-heart-3d,#app[data-screen="home"] .hero-heart-hit,#app[data-screen="home"] .hero-medical{
     top:clamp(190px,36%,320px);right:0;left:0;margin:0 auto;width:clamp(210px,22vw,290px);height:clamp(228px,24vw,314px)}
   #app[data-screen="home"] .hero-orbit{top:calc(clamp(190px,36%,320px) - 26px);right:0;left:0;margin:0 auto;width:clamp(270px,28vw,360px);height:clamp(280px,29vw,370px)}
 }
 @media(max-width:520px){
-  .hero-heart-plate,.hero-heart-3d,.hero-heart-hit,.hero-steampunk{width:128px;height:148px;top:52px}
+  .hero-heart-plate,.hero-heart-3d,.hero-heart-hit,.hero-medical{width:128px;height:148px;top:52px}
   .hero-orbit{width:190px;height:214px;top:36px}
   .hero-line{max-width:calc(100% - 116px)}
 }
@@ -319,7 +319,7 @@ body.on-home{background:var(--bg)}
   #homePage0 .pearl-main{min-height:0;padding:22px;overflow:hidden}
 
   #homePage0 .hero-h1{font-size:var(--t-h3);margin-bottom:4px}
-  #homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit,#homePage0 .hero-steampunk{top:28%;left:0;right:0;margin:0 auto;width:90%;height:58%;max-width:380px}
+  #homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit,#homePage0 .hero-medical{top:28%;left:0;right:0;margin:0 auto;width:90%;height:58%;max-width:380px}
   #homePage0 .hero-orbit{display:none}
   #homePage0 .hero-ecg{height:48px;bottom:60px;opacity:.3}
   #homePage0 .hero-live-status{bottom:68px;left:22px;right:auto}
@@ -345,7 +345,7 @@ body.on-home{background:var(--bg)}
 }
 @media(min-width:700px) and (orientation:portrait){
   #app[data-screen="home"] #homePage0 .home-wrap{grid-template-columns:minmax(0,1fr);grid-template-rows:280px minmax(0,1fr) auto;grid-template-areas:"hero" "pearl" "hello"}
-  #homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit,#homePage0 .hero-steampunk{top:4%;left:auto;right:12px;width:48%;height:84%}
+  #homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit,#homePage0 .hero-medical{top:4%;left:auto;right:12px;width:48%;height:84%}
   .brain-chs{grid-template-columns:repeat(2,minmax(0,1fr))}
   .brain-hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"stage gauge" "stage side"}
 }
@@ -422,7 +422,7 @@ body.on-home .nav-title{line-height:1.1}
 @media(min-width:700px){
   #homePage0 [data-pearl-empty="true"] .hero-h1{font-size:var(--t-display)}
   #app[data-screen="home"] #homePage0 .home-wrap[data-pearl-empty="true"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"hero" "hello"}
-  #homePage0 [data-pearl-empty="true"] .hero-heart-plate,#homePage0 [data-pearl-empty="true"] .hero-heart-3d,#homePage0 [data-pearl-empty="true"] .hero-heart-hit,#homePage0 [data-pearl-empty="true"] .hero-steampunk{left:auto;right:22px;top:8%;width:42%;height:80%}
+  #homePage0 [data-pearl-empty="true"] .hero-heart-plate,#homePage0 [data-pearl-empty="true"] .hero-heart-3d,#homePage0 [data-pearl-empty="true"] .hero-heart-hit,#homePage0 [data-pearl-empty="true"] .hero-medical{left:auto;right:22px;top:8%;width:42%;height:80%}
 }
 
 /* ── Home, one screen (October 2026, round three) ───────────────────────────
@@ -514,7 +514,7 @@ body.on-home .nav-title{line-height:1.1}
 }
 @media(min-width:700px) and (orientation:portrait){
   #app[data-screen="home"] #homePage0 .home-wrap{grid-template-rows:240px minmax(0,1fr) auto;grid-template-areas:"hero" "pearl" "hello"}
-  #homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit,#homePage0 .hero-steampunk{right:18px;width:44%}
+  #homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit,#homePage0 .hero-medical{right:18px;width:44%}
 }
 @media(min-width:700px) and (max-height:1100px) and (orientation:portrait){
   #app[data-screen="home"] #homePage0 .home-wrap{grid-template-rows:208px minmax(0,1fr) auto}
@@ -715,7 +715,7 @@ body.on-home .nav-sub{font-family:Georgia,serif;font-style:italic;text-transform
 #homePage0 .hero-h1{font-family:'DM Serif Display',Georgia,serif;font-size:clamp(40px,5vw,76px);line-height:1;letter-spacing:-.045em}
 #homePage0 .hero-description{font-family:Georgia,serif;font-size:var(--t-lead);font-style:normal;color:var(--muted);line-height:1.55;margin:18px 0;max-width:none}
 #homePage0 .hero-description,#homePage0 .hero-rhythm-label{opacity:1}
-#homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit,#homePage0 .hero-steampunk{left:auto;right:0;top:6%;width:55%;height:82%;max-width:none}
+#homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit,#homePage0 .hero-medical{left:auto;right:0;top:6%;width:55%;height:82%;max-width:none}
 #homePage0 .hero-ecg{top:auto;right:0;bottom:22%;left:0;width:100%;min-width:0;max-width:none;height:42%!important;opacity:.24;z-index:0;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
 #homePage0 .hero-live-status{left:24px;bottom:22px;font-family:inherit;font-style:normal}
 #homePage0 .hero-stats-row{display:flex;flex-wrap:wrap;gap:6px;font-size:var(--t-tiny)}
@@ -767,7 +767,7 @@ body.on-home .nav-sub{font-family:Georgia,serif;font-style:italic;text-transform
 #app[data-screen="home"] #homePage0 .atlas-hero-summary{top:auto;right:140px;bottom:16px;left:20px;display:block}
 #homePage0 .hero-greet,#homePage0 .hero-stats-row,#homePage0 .hero-h1{display:none}
 #homePage0 .hero-rhythm-label{margin:0;font-size:var(--t-tiny)}
-#homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit,#homePage0 .hero-steampunk{top:0;left:10%;right:10%;width:80%;height:calc(100% - 124px)}
+#homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit,#homePage0 .hero-medical{top:0;left:10%;right:10%;width:80%;height:calc(100% - 124px)}
 #homePage0 .hero-ecg{left:4%;right:4%;bottom:44px;width:92%;height:88px!important;opacity:.7;border-bottom:1px solid var(--border2)}
 #homePage0 .hero-live-status{top:16px;bottom:auto;left:20px;font-size:var(--t-tiny)}
 #homePage0 .hero-live::before{background:radial-gradient(ellipse,var(--teal3),transparent 68%);opacity:.55}
@@ -872,7 +872,7 @@ html[data-theme="dark"] #homePages{--gl-bg:rgba(255,255,255,.05);--gl-edge:rgba(
 /* Its height is given with !important because the earlier layers give theirs so (home.css, the Quiet Atlas rounds). */
 #app[data-screen="home"] #homePage0 .hero-ecg{position:absolute;left:0;right:0;bottom:10px;z-index:1;width:100%;height:clamp(84px,12vh,120px)!important;
   margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;opacity:.95}
-#app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit,#app[data-screen="home"] #homePage0 .hero-steampunk{
+#app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit,#app[data-screen="home"] #homePage0 .hero-medical{
   top:14px;right:22px;bottom:auto;left:auto;margin:0;width:clamp(116px,15vw,176px);height:clamp(132px,17vw,200px);max-width:none;z-index:2}
 #app[data-screen="home"] #homePage0 .hero-menu{z-index:4}
 
@@ -908,7 +908,7 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 @media(forced-colors:active){#homePages::before,#app[data-screen="home"] #homePage0 .hero-live::before,#app[data-screen="home"] #homePage0 .hero-live::after{display:none}}
 /* On an iPad on its side the hero is a tall column beside the pearl: the heart grows into it and the trace rises. */
 @media(min-width:700px) and (orientation:landscape){
-  #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit,#app[data-screen="home"] #homePage0 .hero-steampunk{
+  #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit,#app[data-screen="home"] #homePage0 .hero-medical{
     top:clamp(24px,5vh,48px);bottom:auto;right:4%;left:auto;margin:0;width:min(40%,300px);height:min(56%,360px)}
   #app[data-screen="home"] #homePage0 .hero-inner{max-width:56%}
   #app[data-screen="home"] #homePage0 .hero-ecg{height:clamp(100px,15vh,150px)!important;bottom:16px}
@@ -919,7 +919,7 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
    "Burning the midnight oil" (before 5 a.m.), took two and put the title 17px under the heart's top; on one line it ends
    above the heart, inside the hero, 47px to spare at 1024px. */
 @media(min-width:700px) and (max-width:1299px) and (orientation:landscape){
-  #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit,#app[data-screen="home"] #homePage0 .hero-steampunk{
+  #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit,#app[data-screen="home"] #homePage0 .hero-medical{
     top:clamp(132px,18vh,148px);height:min(50%,300px)}
   #app[data-screen="home"] #homePage0 .hero-greet{white-space:nowrap}
 }
@@ -966,7 +966,7 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
     grid-template-areas:"hero" "pearl" "hello" "doors"}
   #app[data-screen="home"] #homePage0 div.home-wrap[data-home].pearl-all-open{grid-template-rows:minmax(min-content,clamp(208px,23vh,290px)) auto auto auto}
   /* The heart as tall as the hero, at its right, the trace running behind it: a thumbnail in the corner read as an icon. */
-  #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit,#app[data-screen="home"] #homePage0 .hero-steampunk{
+  #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit,#app[data-screen="home"] #homePage0 .hero-medical{
     top:8px;right:3%;bottom:auto;left:auto;width:min(32%,280px);height:calc(100% - 16px)}
   #app[data-screen="home"] #homePage0 .home-doors{grid-area:doors}
   #app[data-screen="home"] #homePage0 .hero-live{min-height:0;padding:20px 26px 0}
@@ -1120,20 +1120,25 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 
 @keyframes studyToolPulse{0%,65%,100%{transform:scale(1)}25%{transform:scale(1.16)}}
 
-.hero-steampunk{position:absolute;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--border2)}
-#app[data-screen="home"] #homePage0 .hero-steampunk{z-index:3}
-.hero-steampunk[hidden]{display:none}
-#homePage0 .hero-live.has-steampunk .hero-heart-plate,
-#homePage0 .hero-live.has-steampunk .hero-heart-3d,
-#homePage0 .hero-live.has-steampunk .hero-heart-hit{visibility:hidden}
-.hero-steampunk-bar{display:flex;align-items:center;justify-content:space-between;flex:none;padding:0 3px}
-.hero-steampunk-bar button,.hero-steampunk-bar a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;
+.hero-medical{position:absolute;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--border2)}
+#app[data-screen="home"] #homePage0 .hero-medical{z-index:3}
+.hero-medical[hidden]{display:none}
+.hero-medical:not(.is-ready){visibility:hidden;pointer-events:none}
+#homePage0 .hero-live.has-medical-heart .hero-heart-plate,
+#homePage0 .hero-live.has-medical-heart .hero-heart-3d,
+#homePage0 .hero-live.has-medical-heart .hero-heart-hit{visibility:hidden}
+.hero-medical-bar{display:flex;align-items:center;justify-content:space-between;flex:none;padding:0 3px}
+.hero-medical-bar button,.hero-medical-bar a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;
   padding:0 4px;color:var(--text);background:transparent;border:0;font:inherit;font-size:var(--t-tiny)}
-.hero-steampunk-bar button{cursor:pointer}
-.hero-steampunk-bar a{color:var(--teal-ink)}
-.hero-steampunk-bar :focus-visible{outline:2px solid var(--teal);outline-offset:-2px;border-radius:8px}
-.hero-steampunk-view{flex:1;min-height:0}
-.hero-steampunk-view iframe{display:block;border:0;width:100%;height:100%}
+.hero-medical-bar button{cursor:pointer}
+.hero-medical-bar [hidden]{display:none}
+.hero-medical-bar a{color:var(--teal-ink)}
+.hero-medical-bar :focus-visible{outline:2px solid var(--teal);outline-offset:-2px;border-radius:8px}
+.hero-medical-view{position:relative;flex:1;min-height:0;overflow:hidden}
+.hero-medical-view canvas{position:absolute;top:0;right:0;bottom:0;left:0;display:block;width:100%;height:100%}
+.hero-medical-model{transform-origin:50% 75%;
+  transform:translateY(calc(var(--heart-pump,0) * 3px)) scale(calc(1 + var(--heart-pump,0) * .09),calc(1 - var(--heart-pump,0) * .12))}
+.hero-medical-view canvas{pointer-events:none}
 
 #app[data-screen="home"] #homePage0 .home-doors{margin-right:0;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
 #homePage0 .home-door-mastery{grid-column:1/-1}
