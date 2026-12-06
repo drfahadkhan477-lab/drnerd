@@ -931,10 +931,18 @@ step('lift the cycle\'s diagrams out of the app code', () => {
 });
 
 /* Echo Studio uses these modules together when its screen opens. The split build
-   precaches their content-addressed script for the first offline visit. */
+   precaches their content-addressed script for the first offline visit.
+   The 3D heart (src/core/heart3d.js, E1) goes the same way: nothing reads it
+   until a heart is first drawn.
+   loadHeart3d() in the page fetches HEART3D_SRC then, and Home's heart waits
+   for it (src/ui/heroheart.js). Its baked mesh is lifted on its own (above): the
+   mesh's key is in app.js, and the module reads both when a heart is made.
+   The lift takes the module only as it is in src/, so a step that edited it
+   after its mesh was baked stops the build here. */
 const onDemandModules = {
   echo: ['src/core/echo.js', 'src/ui/echo.js'],
   claude: ['src/core/apexclaude.js'],
+  heart3d: ['src/core/heart3d.js'],
 };
 for (const [bundle, modules] of Object.entries(onDemandModules)) {
   step('separate ' + bundle + ' from the startup shell', () => {
@@ -971,8 +979,8 @@ step('ship src/\'s modules without their comments', () => {
   appCode = strippedModules.code;
   console.log(`  comments out of ${strippedModules.stripped.length} src/ modules` +
     (strippedModules.skipped.length ? `; left as they are (not verbatim in app.js): ${strippedModules.skipped.join(', ')}` : ''));
-  if (!strippedModules.stripped.includes('src/core/heart3d.js')) {
-    throw new Error('the heart\'s module was not found verbatim in app.js — a chain step edited it after its mesh was baked');
+  if (!psw.heart3dBytes || appCode.includes('root.Heart3D = {')) {
+    throw new Error('the heart\'s module is still in app.js — the split build ships it on demand (HEART3D_SRC)');
   }
 });
 
@@ -1254,6 +1262,7 @@ fs.writeFileSync(path.join(DIST, psw.circ), psw.circBytes);
 fs.writeFileSync(path.join(DIST, psw.wig), psw.wigBytes);
 fs.writeFileSync(path.join(DIST, psw.echo), psw.echoBytes);
 fs.writeFileSync(path.join(DIST, psw.claude), psw.claudeBytes);
+fs.writeFileSync(path.join(DIST, psw.heart3d), psw.heart3dBytes);
 /* perfect-freehand's too: it carries no notice in the file, so the licence is the notice. */
 fs.copyFileSync(path.join(ROOT, 'docs', 'vendor', 'perfect-freehand', 'LICENSE'), path.join(DIST, 'vendor', 'perfect-freehand-LICENSE.txt'));
 
@@ -1445,7 +1454,7 @@ const CONTENT = 'accsap-content-' + CONTENT_V;
    So: the files the app genuinely cannot start without are precached
    atomically and any failure is a real failure. Everything else is cached
    best-effort, one request at a time, and a miss is shrugged off. */
-const PRECACHE  = ['.', 'index.html', 'app.js', 'manifest.webmanifest', ${JSON.stringify(psw.name)}, ${JSON.stringify(psw.css)}, ${JSON.stringify(psw.pf)}, ${JSON.stringify(psw.lab)}, ${JSON.stringify(psw.circ)}, ${JSON.stringify(psw.wig)}, ${JSON.stringify(psw.echo)}, ${JSON.stringify(psw.claude)}, ${JSON.stringify(echoAssets.map(([n]) => 'echo/' + n)).slice(1, -1)}${NO_CONTENT ? '' : ", 'content/questions.json'"}];
+const PRECACHE  = ['.', 'index.html', 'app.js', 'manifest.webmanifest', ${JSON.stringify(psw.name)}, ${JSON.stringify(psw.css)}, ${JSON.stringify(psw.pf)}, ${JSON.stringify(psw.lab)}, ${JSON.stringify(psw.circ)}, ${JSON.stringify(psw.wig)}, ${JSON.stringify(psw.echo)}, ${JSON.stringify(psw.claude)}, ${JSON.stringify(psw.heart3d)}, ${JSON.stringify(echoAssets.map(([n]) => 'echo/' + n)).slice(1, -1)}${NO_CONTENT ? '' : ", 'content/questions.json'"}];
 /* Which bucket a precached URL belongs in. questions.json is precached because
    the app cannot start without it, and content-versioned because that is what
    it is — so install writes it to CONTENT while the shell files go to SHELL.

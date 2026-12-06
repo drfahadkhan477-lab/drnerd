@@ -4,12 +4,14 @@
    This was app/systole.html's mountHeroHeart3d(); the page keeps that name as one line, handing in HERO_HEART_ENV:
 
      mount(env)   with no slot on the screen, stops the heart's loop and keeps it; with the heart already built, moves its
-                  canvas into the slot and wakes it, allocating nothing; otherwise builds it once on a canvas of its own,
-                  and falls back to the photograph when there is no WebGL2.
+                  canvas into the slot and wakes it, allocating nothing; without Heart3D yet, loads it and mounts again;
+                  otherwise builds it once on a canvas of its own, and falls back to the photograph when there is no
+                  WebGL2.
 
-   env: Heart3D() (or undefined), S(), heart() and setHeart() (heroHeart3d), canvas() and setCanvas() (heroHeart3dCanvas;
-   the page keeps both, which verify-heroart reads), heroCurrentKind(), heroCutaway(), and the page's applyHeroLesion,
-   paintHeroScanCredit, syncHomeMotion, heroLoadScan and remount (mountHeroHeart3d, for a restored context).
+   env: Heart3D() (or undefined), load() (the page's loadHeart3d: a promise of whether Heart3D is now there), S(),
+   heart() and setHeart() (heroHeart3d), canvas() and setCanvas() (heroHeart3dCanvas; the page keeps both, which
+   verify-heroart reads), heroCurrentKind(), heroCutaway(), and the page's applyHeroLesion, paintHeroScanCredit,
+   syncHomeMotion, heroLoadScan and remount (mountHeroHeart3d, for a restored context or a module just loaded).
 
    As the page had it:
 
@@ -38,8 +40,12 @@ function mount(env){
      the first measured at 0.04 s with the CPU slowed 4x, and a slot of WebKit's sixteen held
      until it was collected. create() returns null when there is no WebGL2,
      and that is handled below exactly as the test's "no" was. */
+  /* THE FIRST DRAW WAITS FOR THE MODULE. The split build ships Heart3D on demand (scripts/build-pwa.js, HEART3D_SRC):
+     until it is in, the photograph stays, and once it is, the heart is mounted again through the page, which mounts
+     only while Home's slot is on the screen. A module that cannot be had leaves the photograph, as before. */
   if(typeof Heart3D==='undefined'){
     document.getElementById('heroHeart')?.classList.remove('heart-3d-active');
+    if(env.load) env.load().then(function(ok){ if(ok) env.remount(); });
     return;
   }
   /* THE HEART IS ALREADY BUILT: move it and wake it. This is the path taken on

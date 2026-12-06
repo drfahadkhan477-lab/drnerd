@@ -9,6 +9,7 @@
  * in the theme, rhythm and mode of the moment, and builds nothing; the first mount builds it on a canvas of its own,
  * #heroHeart3d, at the grid the bake uses, dark as the page is dark, and loads the scan; no WebGL2 falls back to the
  * photograph; a lost context drops the canvas so the next mount builds again, and a restored one remounts only on Home.
+ * In the split build, with Heart3D not yet loaded, the first mount asks the page to load it and mounts again once it is.
  * And the page keeps mountHeroHeart3d as one line, beside an env with every part the module asks for.
  * tests/verify-heroart.js and tests/verify-heartreuse.js draw the real heart in a browser.
  */
@@ -71,6 +72,8 @@ function world(over = {}) {
     applyHeroLesion: rec('lesion'), paintHeroScanCredit: rec('credit'), syncHomeMotion: rec('motion'), heroLoadScan: rec('scan'),
     remount: rec('remount'),
   };
+  /* The page's loadHeart3d, as a thenable this suite settles by hand, so the wait is measured without a clock. */
+  if (over.load) env.load = () => { calls.push(['load']); return { then: f => { over.load.pending.push(f); } }; };
   return { byId, calls, made, S, env, heart: () => heart, canvas: () => canvas, mount: () => { try { ctx.window.HeroHeart.mount(env); } catch (e) { threw.push(e); } }, threw,
     did: k => calls.filter(c => c[0] === k), setTheme: v => { theme = v; } };
 }
@@ -137,6 +140,23 @@ head('without WebGL2, and without the module');
   ok('and nothing is kept or loaded', w.heart() === null && w.canvas() === null && w.did('scan').length === 0);
   const m = world({ noHeart3D: true }); m.byId.heroHeart.cls.add('heart-3d-active'); m.mount();
   ok('no Heart3D: the photograph, and no canvas made', !m.byId.heroHeart.cls.has('heart-3d-active') && m.made.length === 0);
+}
+
+head('the split build: the first draw waits for the module');
+{
+  /* build-pwa lifts heart3d.js into vendor/ (HEART3D_SRC); the page's loadHeart3d fetches it the first time. */
+  const load = { pending: [] };
+  const w = world({ noHeart3D: true, load }); w.mount();
+  ok('without Heart3D, nothing is built yet, the photograph stays, and the module is asked for once',
+     w.did('create').length === 0 && w.made.length === 0 && !w.byId.heroHeart.cls.has('heart-3d-active') && w.did('load').length === 1 && load.pending.length === 1,
+     JSON.stringify(w.calls.map(c => c[0])));
+  ok('and the heart is not mounted again before it is in', w.did('remount').length === 0);
+  (load.pending[0] || (() => {}))(true);
+  ok('once it is in, the heart is mounted again through the page', w.did('remount').length === 1);
+  const f = { pending: [] }, n = world({ noHeart3D: true, load: f }); n.mount(); (f.pending[0] || (() => {}))(false);
+  ok('a module that cannot be had leaves the photograph, and nothing is mounted again', n.did('remount').length === 0 && n.made.length === 0 && !n.byId.heroHeart.cls.has('heart-3d-active'));
+  const b = { pending: [] }, h = world({ load: b }); h.mount();
+  ok('with Heart3D in the page already, as in the single file, nothing is loaded', h.did('load').length === 0 && h.did('create').length === 1);
 }
 
 head('a lost context, and a restored one');
