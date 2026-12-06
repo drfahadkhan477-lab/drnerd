@@ -1,0 +1,3 @@
+{
+  "install": "npm ci --no-audit --no-fund && npm run hooks && DEBIAN_FRONTEND=noninteractive npx playwright install --with-deps chromium webkit"
+}
