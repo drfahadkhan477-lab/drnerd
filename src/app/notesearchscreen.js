@@ -13,6 +13,8 @@
                              and the page put back at its top
      repaint(doc, env)   the results block (.ns-out) drawn again for the query, where there is one
      go(env)             the way in: the screen shown, with no note open
+     shelf(notes)        the notes there are to search: those handed, or none when the page has none (the page's
+                         nsShelf(), one line handing over REF where it is declared)
 
    env is what they use of the page, each asked when it is used:
      env.state()     the page's NOTESEARCH: the query and the note open
@@ -62,6 +64,8 @@ function install(doc, env){
 
 function go(env){ env.screen('notesearch'); env.state().open = null; env.render(); }
 
-root.NoteSearchScreen = { install: install, repaint: repaint, go: go };
+function shelf(notes){ return notes || []; }
+
+root.NoteSearchScreen = { install: install, repaint: repaint, go: go, shelf: shelf };
 
 })(typeof window !== 'undefined' ? window : this);

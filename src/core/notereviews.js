@@ -35,6 +35,13 @@ function rate(schedule,id,grade,today,fsrs){
   if((current&&!fsrs.isDue(current,today))||(!current&&Object.keys(before).length>=maxCards)) return null;
   return {...before,[id]:fsrs.update(current,grade,today,id)};
 }
-const api={key,valid,rate};
+/* The schedule a note's recall cards are on: the note with this id among notes, its schedule if it is a valid one,
+   and an empty one for a note with none, an invalid one, or no such note. It was app/systole.html's
+   refRecallSchedule(), which keeps its name as one line handing over REF, the card's note id and FSRS. */
+function scheduleOf(notes,id,fsrs){
+  const note=notes.find(r=>r.id===id);
+  return note&&valid(note.recallSchedule,fsrs)?note.recallSchedule||{}:{};
+}
+const api={key,valid,rate,scheduleOf};
 if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.NoteReviews=api;
 })(typeof window!=='undefined'?window:this);
