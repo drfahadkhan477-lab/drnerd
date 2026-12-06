@@ -154,5 +154,17 @@ head('the page');
      String(loaded === 'loaded' ? went : loaded));
 }
 
+head('the notes there are to search, moved from the page');
+{
+  const notes = [{ id: 'r1' }];
+  ok('the notes the page hands over, the very list', run(() => N.shelf(notes)) === notes);
+  const none = [null, undefined].map(v => run(() => J(N.shelf(v)))).join(' ');
+  ok('and none when the page has none', none === '[] []', none);
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), page = blankComments(raw), n = t => page.split(t).length - 1;
+  const LINE = "function nsShelf(){ return NoteSearchScreen.shelf(typeof REF !== 'undefined' ? REF : null); }";
+  ok('the page\'s nsShelf() is one line handing over REF where it is declared, defined once', n(LINE) === 1 && n('function nsShelf(') === 1, `${n(LINE)} of that line, ${n('function nsShelf(')} in all`);
+  ok('and no copy of the rule', n('&& REF) ? REF : []') === 0, String(n('&& REF) ? REF : []')));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
