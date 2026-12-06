@@ -922,7 +922,7 @@ const CTX_BUDGET=5200;
 /* What grounded searches may still add to one reply. Each search is held to CTX_BUDGET*3, but a reply runs up to six
    steps with any number of calls each, and grounded results skip the tool slice, so streamReply sets this per reply.
    groundedTurnLeft is a view of the turn's state, APEX_TURN.groundedLeft (below, and src/core/apexturn.js). */
-function systemPrompt(){ return AI_GROUNDED ? SYSTEM+GROUNDED : SYSTEM; }
+function systemPrompt(){ return ApexContext.system(AI_GROUNDED,SYSTEM,GROUNDED); }
 
 /* In grounded mode the library is the whole answer, not supporting material:
    the question bank is excluded entirely, more notes are returned, and each
@@ -2130,26 +2130,16 @@ You are reasoning from your own medical training, not quoting any textbook. Neve
 /* How the fellow answers, beyond right and wrong: certain and wrong, why they miss, pace, the last mock block, the exam (examDaysLeft, the
    countdown the Study screen uses), what they flagged (src/core/apexsignals.js). Their record, not the bank, so grounded mode has it too.
    A torn log, or a date that cannot be counted to, costs this block, not the turn. */
-function apexStandingLines(){
-  try{
-    if(typeof ApexSignals==='undefined') return [];
-    return ApexSignals.standing({log:LOG,mocks:S.mocks,flagged:flaggedQs().length,daysLeft:examDaysLeft(),now:Date.now()});
-  }catch(_){ return []; }
-}
+function apexStandingLines(){ return typeof ApexSignals==='undefined'?[]:ApexSignals.standingLines(APEX_SIGNALS_ENV); }
+/* What the three readers here are handed, each asked when it is used (src/core/apexsignals.js). */
+const APEX_SIGNALS_ENV={log:()=>LOG,mocks:()=>S.mocks,flagged:()=>flaggedQs().length,daysLeft:()=>examDaysLeft(),now:()=>Date.now(),
+  state:()=>S,grounded:()=>AI_GROUNDED,lastAnswer:id=>lastAnswerRow(id)};
 /* The block round those lines, and the latest answer to a question, are src/core/apexsignals.js's. */
-function apexStanding(){ try{ return ApexSignals.standingBlock(apexStandingLines()); }catch(_){ return ''; } }
+function apexStanding(){ return typeof ApexSignals==='undefined'?'':ApexSignals.standingText(APEX_SIGNALS_ENV); }
 function lastAnswerRow(id){ return ApexSignals.lastAnswer(LOG,id); }
 /* What the fellow did on the question open now, once it is answered. Grounded mode is told the choice, the confidence and the time
    and never whether it was right (src/core/apexsignals.js, rule 2). */
-function apexDid(q){
-  try{
-    if(typeof ApexSignals==='undefined'||!q||S.screen!=='quiz'||!S.answered||S.questions[S.qIdx]!==q) return '';
-    const a=S.answers[S.qIdx]||{}, row=lastAnswerRow(q.id);
-    const line=ApexSignals.answerLine({pick:S.selected,ok:S.selected===q.ci,cf:a.cf,why:row&&row.why,wa:row&&row.wa,ms:row&&row.ms,
-      flagged:S.flagged.has(q.id),grounded:AI_GROUNDED,letters:q.o.map(o=>o.l)});
-    return ApexSignals.didBlock(line,AI_GROUNDED);
-  }catch(_){ return ''; }
-}
+function apexDid(q){ return typeof ApexSignals==='undefined'?'':ApexSignals.did(q,APEX_SIGNALS_ENV); }
 function aiCtx(q){
   const profileBlock = (typeof Profile!=='undefined') ? Profile.build() : '';
   const memory = (typeof Memory!=='undefined') ? Memory.build() : '';
@@ -2237,14 +2227,9 @@ function apexLocalAction(action){
 }
 /* The actions on this device, which need no AI request: on the setup screen, and in the tray under the conversation
    (inTray), where on a question the session's asks of Apex come first (the master Apex Brain). */
-function apexLocalHtml(inTray){
-  const due=dueQuestions().length;
-  return (inTray&&onSession()?SessionBrain.asksHtml(sessionBrainModel(),e):'')+`<div class="src-strip" data-apex-local-actions role="group" aria-label="On this device — no AI request">
-    <span class="src-lbl">On this device · no AI request</span>
-    ${[['notes','Find notes'],['bank','Find questions'],['progress','My progress'],['review',due?'Review due cards ('+due+')':'No cards due']].map(([action,label])=>
-      `<button type="button" class="src-pill" data-action="apexLocalAction" data-local="${action}" ${aiBusy||(action==='review'&&!due)?'disabled':''}>${e(label)}</button>`).join('')}
-  </div>`;
-}
+const APEX_LOCAL_ENV={due:()=>dueQuestions().length,onSession:()=>onSession(),asks:()=>SessionBrain.asksHtml(sessionBrainModel(),e),busy:()=>aiBusy,e:s=>e(s)};
+function apexLocalHtml(inTray){ return ApexPanel.localHtml(inTray,APEX_LOCAL_ENV); }
+
 /* The Apex panel's markup is src/app/apexpanel.js. buildAI() keeps what touches the page: it reads what
    was being typed and where the panel was scrolled, draws the head and then the panel, puts them in, wires
    the questions drawn on and the chat (bindChat()), restores what it read, and starts the avatar again.
@@ -2653,12 +2638,7 @@ const TOOL_LABEL={search_question_bank:'searching your bank',get_performance:'re
   start_quiz:'building a quiz',open_question:'opening a question',save_reference_note:'saving a note',
   start_review_session:'opening your review queue',get_misses:'looking at your misses',plan_session:'planning your session',
   remember:'remembering that',forget:'forgetting that'};
-function toolStrip(){
-  const calls=toolTrace.filter(t=>t.kind==='call');
-  if(!calls.length)return '';
-  return `<div class="tool-run">${calls.map(c=>
-    `<span class="tool-chip">${icon('zap','icon-sm')} ${e(TOOL_LABEL[c.name]||c.name)}</span>`).join('')}</div>`;
-}
+function toolStrip(){ return ApexPanel.toolStripHtml(toolTrace,TOOL_LABEL,{icon,e}); }
 
 /* very small markdown → HTML (escaped first) */
 /* The build's figures and your imported ones share the refimg:// namespace

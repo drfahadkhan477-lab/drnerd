@@ -160,5 +160,27 @@ function keepPlace(body,st){
   if(Math.abs(body.scrollTop - want) > 1) body.scrollTop = want;
 }
 
-root.ApexPanel = { headHtml, setupPanelHtml, panelHtml, STICK, atBottom, stick, keepPlace };
+/* THE ACTIONS ON THIS DEVICE, which need no AI request: on the setup screen, and in the tray under the conversation (inTray),
+   where on a question the session's asks of Apex come first. It was the page's apexLocalHtml(), one line now handing over
+   APEX_LOCAL_ENV: due() how many cards are due, onSession(), asks() the session's asks as SessionBrain draws them, busy()
+   whether a reply is being written (every pill is disabled then), and e, the page's escape. */
+function localHtml(inTray, env){
+  const e=env.e, due=env.due();
+  return (inTray&&env.onSession()?env.asks():'')+`<div class="src-strip" data-apex-local-actions role="group" aria-label="On this device — no AI request">
+    <span class="src-lbl">On this device · no AI request</span>
+    ${[['notes','Find notes'],['bank','Find questions'],['progress','My progress'],['review',due?'Review due cards ('+due+')':'No cards due']].map(([action,label])=>
+      `<button type="button" class="src-pill" data-action="apexLocalAction" data-local="${action}" ${env.busy()||(action==='review'&&!due)?'disabled':''}>${e(label)}</button>`).join('')}
+  </div>`;
+}
+/* WHAT APEX DID THIS TURN, as chips over the reply: each tool it called, by its label (labels[name], else the name), the results
+   left out. It was the page's toolStrip(), one line now handing over toolTrace, TOOL_LABEL and its icon and escape. */
+function toolStripHtml(trace, labels, kit){
+  const icon=kit.icon, e=kit.e;
+  const calls=trace.filter(t=>t.kind==='call');
+  if(!calls.length)return '';
+  return `<div class="tool-run">${calls.map(c=>
+    `<span class="tool-chip">${icon('zap','icon-sm')} ${e(labels[c.name]||c.name)}</span>`).join('')}</div>`;
+}
+
+root.ApexPanel = { headHtml, setupPanelHtml, panelHtml, STICK, atBottom, stick, keepPlace, localHtml, toolStripHtml };
 })(typeof window !== 'undefined' ? window : this);

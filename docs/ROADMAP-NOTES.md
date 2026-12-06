@@ -623,6 +623,12 @@ handed `QBYID`, `S`, `POOL` and the card's chapter (held by `verify-mock-pure`).
 `viewed` (held by `verify-refs-pure`), `refRecallSchedule()` is `NoteReviews.scheduleOf`, handed `REF`, the card's note
 id and `FSRS` (held by `verify-notereviews-pure`, in UTC and New York), and `nsShelf()` is `NoteSearchScreen.shelf`
 (held by `verify-notesearchscreen-pure`). Each old name is one line.
+*Done (6 December 2026):* what Apex is told: `systemPrompt()` is `ApexContext.system`, handed `AI_GROUNDED`, `SYSTEM` and
+`GROUNDED` (the prompt, then the grounding rule: the stable head A2's caching needs; held by `verify-apexcontext-pure`, which
+also holds both strings to their hashes from before the move); `apexStandingLines()`, `apexStanding()` and `apexDid()` are
+`ApexSignals.standingLines`, `standingText` and `did`, handed `APEX_SIGNALS_ENV` (`verify-apexsignals-pure`); and
+`apexLocalHtml()` and `toolStrip()` are `ApexPanel.localHtml` and `toolStripHtml` (`verify-apexpanel-pure`). Each old name
+is one line; `aiCtx()`, which orders the blocks, and the fence stay the page's, unchanged.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

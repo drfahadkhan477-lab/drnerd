@@ -375,16 +375,68 @@ head('the latest answer, and the blocks the prompt carries');
   ok('and no line is no block', safely(() => A.didBlock('', false), 'x') === '' && safely(() => A.didBlock(null, true), 'x') === '');
 }
 
-head('the page\'s apexStanding(), lastAnswerRow() and apexDid() are the calls into this');
+head('the page\'s apexStandingLines(), apexStanding(), lastAnswerRow() and apexDid() are the calls into this');
 {
   /* Read with its comments blanked: the shell explains itself, and quotes what is looked for. */
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const n = t => page.split(t).length - 1;
-  ok('apexStanding() hands the page\'s lines to standingBlock(), and lastAnswerRow() the page\'s log to lastAnswer()',
-     n("function apexStanding(){ try{ return ApexSignals.standingBlock(apexStandingLines()); }catch(_){ return ''; } }") === 1 && n('function lastAnswerRow(id){ return ApexSignals.lastAnswer(LOG,id); }') === 1
-     && n('function apexStanding(') === 1 && n('function lastAnswerRow(') === 1);
-  ok('apexDid() ends in didBlock() with the page\'s grounded mode', n('    return ApexSignals.didBlock(line,AI_GROUNDED);') === 1);
+  ok('apexStanding() and apexStandingLines() hand APEX_SIGNALS_ENV to standingText() and standingLines(), and lastAnswerRow() the page\'s log to lastAnswer()',
+     n("function apexStanding(){ return typeof ApexSignals==='undefined'?'':ApexSignals.standingText(APEX_SIGNALS_ENV); }") === 1
+     && n("function apexStandingLines(){ return typeof ApexSignals==='undefined'?[]:ApexSignals.standingLines(APEX_SIGNALS_ENV); }") === 1
+     && n('function lastAnswerRow(id){ return ApexSignals.lastAnswer(LOG,id); }') === 1
+     && n('function apexStanding(') === 1 && n('function apexStandingLines(') === 1 && n('function lastAnswerRow(') === 1);
+  ok('apexDid() hands the question and APEX_SIGNALS_ENV to did(), and the page keeps no copy of its body',
+     n("function apexDid(q){ return typeof ApexSignals==='undefined'?'':ApexSignals.did(q,APEX_SIGNALS_ENV); }") === 1 && n('function apexDid(') === 1 && n('ApexSignals.didBlock(') === 0 && n('ApexSignals.answerLine(') === 0);
   ok('and the page keeps no second copy of the headings', n('HOW THE FELLOW ANSWERS') === 0 && n('WHAT THE FELLOW DID ON THIS ITEM') === 0);
+  const env = (page.match(/const APEX_SIGNALS_ENV=\{[\s\S]*?\};/) || [''])[0];
+  const LENDS = ['log:()=>LOG', 'mocks:()=>S.mocks', 'flagged:()=>flaggedQs().length', 'daysLeft:()=>examDaysLeft()', 'now:()=>Date.now()', 'state:()=>S', 'grounded:()=>AI_GROUNDED', 'lastAnswer:id=>lastAnswerRow(id)'];
+  ok('APEX_SIGNALS_ENV lends the eight names, each the page\'s own and asked when used, between apexStandingLines() and aiCtx(), where the suites that cut the page there find it',
+     n('const APEX_SIGNALS_ENV={') === 1 && LENDS.every(l => env.includes(l)) && page.indexOf('const APEX_SIGNALS_ENV={') > page.indexOf('function apexStandingLines(') && page.indexOf('const APEX_SIGNALS_ENV={') < page.indexOf('function aiCtx(q){'),
+     LENDS.filter(l => !env.includes(l)).join(' ') || 'all eight');
+}
+
+head('the three readers, moved from the page, give what the page gave');
+{
+  /* Each expected string below is what the page's own apexStanding() and apexDid() returned, before they moved, over the same
+     invented state (an answered question, a review log of 24 rows, an exam in 5 days and a flag), with the real Calib. */
+  const GOLD = {
+   "did_plain": "\n\nWHAT THE FELLOW DID ON THIS ITEM (their own answer; engage with it. A wrong answer given with high confidence is the most valuable thing to correct):\nThe fellow chose B, which was not the answer. Before answering they marked themselves \"Certain\". They took 94 s. They say they missed it because: Misread the stem.",
+   "did_grounded": "\n\nWHAT THE FELLOW DID ON THIS ITEM (their own answer; engage with it):\nThey have answered; the option they chose is withheld in grounded mode. Before answering they marked themselves \"Certain\". They took 94 s.",
+   "did_right": "\n\nWHAT THE FELLOW DID ON THIS ITEM (their own answer; engage with it. A wrong answer given with high confidence is the most valuable thing to correct):\nThe fellow chose C, which was right. Before answering they marked themselves \"Certain\". They took 94 s.",
+   "rich_lines": [
+    "Marked Certain on 12 answers and was wrong on 8 of them (67%).",
+    "Why they say they miss (16 misses tagged): Didn't know it 4, Misread the stem 4.",
+    "The exam is in 5 days.",
+    "1 question flagged to come back to."
+   ],
+   "rich_text": "\n\nHOW THE FELLOW ANSWERS (from their own review log: signals, not scores. Use them to choose what to press on; do not read them back as a report):\nMarked Certain on 12 answers and was wrong on 8 of them (67%).\nWhy they say they miss (16 misses tagged): Didn't know it 4, Misread the stem 4.\nThe exam is in 5 days.\n1 question flagged to come back to."
+  };
+  const NOW = Date.parse('2026-11-20T12:00:00Z'), DAY = 86400000;
+  const q = { id: 'ZZ_7', ch: 'Invented chapter', n: 7, ci: 2, s: 'An invented stem.', o: ['alpha', 'beta', 'gamma', 'delta'].map((t, i) => ({ l: 'ABCD'[i], t })) };
+  const row = o => Object.assign({ t: NOW - DAY, q: 'ZZ_7', ch: q.ch, g: null, ok: 0, m: 'practice', ms: 94000, cf: 3, why: 'misread', pick: 1 }, o || {});
+  const asked = [];
+  const envOf = o => {
+    o = o || {};
+    const LOG = o.log || [row(), row({ q: 'ZZ_8', ok: 1, cf: 1, why: null, ms: 30000, t: NOW - 2 * DAY })];
+    const S = Object.assign({ screen: 'quiz', questions: [q], qIdx: 0, answered: true, selected: 1, answers: { 0: { cf: 3 } }, flagged: new Set(), mocks: [] }, o.S || {});
+    const rec = (k, f) => () => (asked.push(k), f());
+    return { log: rec('log', () => LOG), mocks: rec('mocks', () => S.mocks), flagged: rec('flagged', () => (o.flagged || []).length), daysLeft: rec('daysLeft', () => (o.daysLeft === undefined ? null : o.daysLeft)),
+      now: rec('now', () => NOW), state: () => S, grounded: () => !!o.grounded, lastAnswer: id => A.lastAnswer(LOG, id) };
+  };
+  const val = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  const rich = { daysLeft: 5, flagged: [1], log: Array.from({ length: 24 }, (_, i) => row({ q: 'Q' + i, t: NOW - (i + 1) * 3600000, ok: i % 3 === 0 ? 1 : 0, cf: i % 2 ? 3 : 1, why: ['misread', 'gap', 'recall', 'distractor'][i % 4], ms: 20000 + i * 7000, pick: i % 4 })) };
+  asked.length = 0;
+  const lines = val(() => A.standingLines(envOf(rich)));
+  ok('the standing lines are the page\'s, read in the order it read them: the log, the mocks, the flags, the days left, the clock',
+     JSON.stringify(lines) === JSON.stringify(GOLD.rich_lines) && asked.join(' ') === 'log mocks flagged daysLeft now', `${asked.join(' ')} → ${JSON.stringify(lines).slice(0, 80)}`);
+  ok('the standing block round them is the page\'s, to the byte', val(() => A.standingText(envOf(rich))) === GOLD.rich_text);
+  const torn = Object.assign(envOf(rich), { log: () => { throw new Error('torn log'); } });
+  ok('a torn log costs the block, not the turn: no lines, and no block', JSON.stringify(val(() => A.standingLines(torn))) === '[]' && val(() => A.standingText(torn)) === '');
+  ok('what the fellow did is the page\'s, to the byte: a wrong answer, open mode', val(() => A.did(q, envOf())) === GOLD.did_plain);
+  ok('grounded mode is told the time and never whether it was right, as the page told it', val(() => A.did(q, envOf({ grounded: true }))) === GOLD.did_grounded);
+  ok('a right answer, as the page told it', val(() => A.did(q, envOf({ S: { selected: 2 }, log: [row({ ok: 1, pick: 2, why: null })] }))) === GOLD.did_right);
+  const none = [[q, { S: { answered: false } }], [q, { S: { screen: 'home' } }], [{ id: 'x', o: [] }, {}], [null, {}]].map(([qq, o]) => JSON.stringify(val(() => A.did(qq, envOf(o))))).join(' ');
+  ok('nothing for a question not answered, off the quiz, another question, or none', none === '"" "" "" ""', none);
 }
 
 head('the module is what it says it is');
