@@ -60,10 +60,14 @@ const negative=process.env.NEGATIVE_CHECK||'';
  await check('phone falls back without losing split preference',async()=>await page.evaluate(()=>!document.querySelector('.reading-split')&&displaySettings().layout==='split'),async()=>{await page.evaluate(()=>{document.querySelector('#app').classList.add('reading-split')});},4);
  await page.evaluate(()=>openSettings());await page.click('.read-opt[data-read="3"]');
  await check('text size applies without replacing the answered question',async()=>await page.evaluate(()=>S.answered&&document.documentElement.dataset.read==='3'&&document.querySelector('#generalSettings').open),async()=>{await page.evaluate(()=>{document.documentElement.removeAttribute('data-read')});},5);
- await page.locator('#tune-b').evaluate(e=>{e.value='50';e.dispatchEvent(new Event('input',{bubbles:true}));});
- await check('brightness uses the root filter without an input-blocking overlay',async()=>await page.evaluate(()=>{return document.documentElement.style.filter.includes('brightness(0.5)')&&!document.querySelector('#appDimmer')&&document.querySelector('#generalSettings').matches(':modal');}),async()=>{await page.evaluate(()=>{document.documentElement.style.filter='none'});},6);
+ /* Brightness and contrast were sliders here until the owner removed them (December 2026). */
+ await check('Settings offers no brightness or contrast slider',async()=>await page.evaluate(()=>{const box=document.querySelector('#generalSettings');return !!box&&!box.querySelector('input[type="range"]')&&!/brightness/i.test(box.textContent);}),async()=>{await page.evaluate(()=>document.querySelector('#appearanceSettingsHeading').closest('section').insertAdjacentHTML('beforeend','<label>Brightness<input type="range"></label>'));},6);
+ /* A device that saved a brightness or contrast before the sliders went has it cleared at boot, and nothing is left
+    filtering the page with no control to undo it. */
+ await page.evaluate(()=>{localStorage.setItem('systole.tune',JSON.stringify({b:50,c:120}));const d=JSON.parse(localStorage.getItem('systole.display')||'{}');d.brightness=50;localStorage.setItem('systole.display',JSON.stringify(d));});
  await page.locator('.width-opt[data-width="0"]').click({noWaitAfter:true});await page.reload();await booted(page);await quiet(page);
- await check('display preferences survive reload',async()=>await page.evaluate(()=>displaySettings().brightness===50&&displaySettings().width==='narrow'&&readSize()===3),async()=>{await page.evaluate(()=>{localStorage.removeItem(TUNE_KEY)});},7);
+ await check('display preferences survive reload',async()=>await page.evaluate(()=>displaySettings().width==='narrow'&&readSize()===3),async()=>{await page.evaluate(()=>{localStorage.removeItem(READ_KEY)});},7);
+ await check('a brightness or contrast saved before the sliders went is cleared at boot, and the page is unfiltered',async()=>await page.evaluate(()=>document.documentElement.style.filter===''&&getComputedStyle(document.documentElement).filter==='none'&&localStorage.getItem('systole.tune')===null&&!('brightness' in JSON.parse(localStorage.getItem('systole.display')||'{}'))),async()=>{await page.evaluate(()=>{document.documentElement.style.filter='brightness(0.5)'});},33);
  await page.evaluate(()=>{AI.provider='gemini';AI.gemini={...AI.gemini,key:'AIza-original'};openSettings('apex');});
  await page.locator('#generalSettings [data-prov="gemini"]').click({noWaitAfter:true});
  await check('opening the saved provider preserves its credential',async()=>await page.evaluate(()=>AI.provider==='gemini'&&AI.gemini.key==='AIza-original'),async()=>{await page.evaluate(()=>{AI.gemini.key=''});},8);
@@ -78,7 +82,7 @@ const negative=process.env.NEGATIVE_CHECK||'';
  await page.waitForFunction(()=>AI.gemini.key==='AIza-synthetic-replacement');
  await check('successful mocked connection saves the chosen credential',async()=>await page.evaluate(()=>AI.provider==='gemini'&&AI.gemini.key==='AIza-synthetic-replacement'),async()=>{await page.evaluate(()=>{AI.gemini.key=''});},11);
  await page.locator('#generalSettings [data-action="resetDisplaySettings"]').click({noWaitAfter:true});
- await check('display reset preserves Apex credentials',async()=>await page.evaluate(()=>readSize()===0&&displaySettings().brightness===100&&displaySettings().layout==='focused'&&AI.gemini.key==='AIza-synthetic-replacement'&&document.documentElement.style.filter===''),async()=>{await page.evaluate(()=>{AI.gemini.key=''});},12);
+ await check('display reset preserves Apex credentials',async()=>await page.evaluate(()=>readSize()===0&&displaySettings().layout==='focused'&&AI.gemini.key==='AIza-synthetic-replacement'&&document.documentElement.style.filter===''),async()=>{await page.evaluate(()=>{AI.gemini.key=''});},12);
  await page.keyboard.press('Escape');
  await check('Escape closes Settings and restores focus',async()=>await page.evaluate(()=>!document.querySelector('#generalSettings')&&document.activeElement.id==='settingsBtn'),async()=>{await page.evaluate(()=>{document.activeElement.blur()});},13);
  await check('no browser errors',async()=>errors.length===0,async()=>{errors.push('Injected settings error');},14);
@@ -126,15 +130,11 @@ const negative=process.env.NEGATIVE_CHECK||'';
  await page.keyboard.press('f');await page.keyboard.press('ArrowRight');await page.keyboard.press('Space');await quiet(page);
  await check('Settings owns keyboard shortcuts without changing the quiz',async()=>await page.evaluate(()=>S.qIdx===window.settingsQuizBefore.index&&S.answered&&S.flagged.has(S.questions[S.qIdx].id)===window.settingsQuizBefore.flagged),async()=>{await page.evaluate(()=>S.qIdx++);},23);
  // docs/ROADMAP.md, E2: Settings names actions (data-action) and carries no inline handler, so each control is tapped
- // here through the page's one listener on the document; the text size, width, layout and brightness above are too.
+ // here through the page's one listener on the document; the text size, width and layout above are too.
  await page.evaluate(()=>{closeSettings();openSettings();});
  /* The floor was 20 controls naming an action, nine of them the theme options; D6 kept four themes. It is the same
     floor in two parts now: one option per theme, and at least 11 of the rest (20 less the nine). */
- await check('Settings carries no inline handler, and its controls name actions',async()=>await page.evaluate(()=>{const box=document.querySelector('#generalSettings');const all=[box,...box.querySelectorAll('*')];return all.every(el=>![...el.attributes].some(a=>/^on/i.test(a.name)))&&box.querySelectorAll('[data-action="setTheme"]').length===THEMES.length&&box.querySelectorAll('[data-action]:not([data-action="setTheme"])').length>=11;}),async()=>{await page.evaluate(()=>document.querySelector('#tuneReset').setAttribute('onclick','resetTune()'));},26);
- await page.locator('#tune-c').evaluate(e=>{e.value='120';e.dispatchEvent(new Event('input',{bubbles:true}));});
- await check('the contrast slider sets contrast as it moves',async()=>await page.evaluate(()=>readTune().c===120&&/contrast\(1\.2\)/.test(document.documentElement.style.filter)&&document.querySelector('#tune-c-v').textContent==='120%'),async()=>{await page.evaluate(()=>setTune('c',100));},27);
- await page.locator('#tuneReset').click({noWaitAfter:true});
- await check('Reset to 100% puts brightness and contrast back and leaves Settings open',async()=>await page.evaluate(()=>readTune().b===100&&readTune().c===100&&document.documentElement.style.filter===''&&document.querySelector('#tuneReset').disabled&&!!document.querySelector('#generalSettings')?.open),async()=>{await page.evaluate(()=>setTune('c',120));},28);
+ await check('Settings carries no inline handler, and its controls name actions',async()=>await page.evaluate(()=>{const box=document.querySelector('#generalSettings');const all=[box,...box.querySelectorAll('*')];return all.every(el=>![...el.attributes].some(a=>/^on/i.test(a.name)))&&box.querySelectorAll('[data-action="setTheme"]').length===THEMES.length&&box.querySelectorAll('[data-action]:not([data-action="setTheme"])').length>=11;}),async()=>{await page.evaluate(()=>document.querySelector('#generalSettings [data-action="resetDisplaySettings"]').setAttribute('onclick','resetDisplaySettings()'));},26);
  await page.locator('#generalSettings .theme-opt[data-theme-id="contrast"]').click({noWaitAfter:true});
  await check('a theme tapped in Settings applies that theme',async()=>await page.evaluate(()=>S.theme==='contrast'&&document.documentElement.getAttribute('data-palette')==='contrast'&&document.querySelector('#generalSettings .theme-opt[data-theme-id="contrast"]').getAttribute('aria-checked')==='true'),async()=>{await page.evaluate(()=>setTheme('midnight'));},29);
  await page.locator('#generalSettings [aria-label="Close settings"]').click({noWaitAfter:true});

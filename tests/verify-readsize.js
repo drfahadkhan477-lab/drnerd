@@ -424,62 +424,23 @@ const FACTORS = [1, 1.125, 1.25, 1.4];
     await page.context().close();
   }
 
-  head('brightness and contrast');
-  /* A filter on the root element, which the spec exempts from holding fixed elements: so Apex's button stays on the screen. */
-  {
-    const page = await open({ width: 1024, height: 768 });
-    const tune = () => page.evaluate(() => ({ filter: document.documentElement.style.filter, own: localStorage.getItem('systole.tune'),
-      b: (document.getElementById('tune-b-v') || {}).textContent, reset: (document.getElementById('tuneReset') || {}).disabled }));
-    ok('by default nothing filters the page', (await tune()).filter === '', JSON.stringify(await tune()));
-    await page.evaluate(() => toggleThemeMenu());
-    await page.waitForFunction(() => document.getElementById('generalSettings').open, null, { timeout: 4000 }).catch(() => {});
-    const ctl = await page.evaluate(() => ['tune-b', 'tune-c'].map(id => { const i = document.getElementById(id); return i ? { type: i.type, min: +i.min, max: +i.max, h: i.getBoundingClientRect().height, name: i.closest('label') && i.closest('label').textContent.trim().split(/\s+/)[0] } : null; }));
-    ok('two sliders in the Display panel, named Brightness and Contrast, each 44px tall', ctl.every(Boolean) && ctl.map(c => c.name).join() === 'Brightness,Contrast' && ctl.every(c => c.type === 'range' && c.h >= 44), JSON.stringify(ctl));
-    await page.evaluate(() => { const i = document.getElementById('tune-b'); i.value = '120'; i.dispatchEvent(new Event('input', { bubbles: true })); });
-    const up = await tune();
-    ok('moving Brightness to 120% brightens the page, says 120%, enables Reset and is kept', /brightness\(1\.2\)/.test(up.filter) && up.b === '120%' && up.reset === false && JSON.parse(up.own || '{}').b === 120, JSON.stringify(up));
-    await page.evaluate(() => setTune('c', 500));
-    ok('a contrast beyond the range stops at its end, 140%', /contrast\(1\.4\)/.test((await tune()).filter), (await tune()).filter);
-    await page.reload({ waitUntil: 'load' }); await booted(page);
-    ok('after a reload the page is still brightened', /brightness\(1\.2\)/.test((await tune()).filter), (await tune()).filter);
-    await page.evaluate(() => goStudy());
-    await onScreen(page, 'study', { marker: '#planCard' });
-    /* Each reading waits for the button to be still: it has a transform transition, and a reading taken mid-way was off
-       by a pixel (CI WebKit, 753 then 754). The comparison stays exact. */
-    const fab = async () => { await page.waitForFunction(() => !document.querySelector('.ai-fab').getAnimations().length, null, { timeout: 8000 }).catch(() => {});
-      return page.evaluate(() => { const f = document.querySelector('.ai-fab'); const r = f.getBoundingClientRect(); return { bottom: Math.round(r.bottom), vh: innerHeight, y: Math.round(scrollY) }; }); };
-    const before = await fab();
-    /* The scroll is a precondition: wait until the page has moved, so a scroll WebKit has not yet applied is not measured as one. */
-    await page.waitForFunction(() => { window.scrollTo(0, 99999); return scrollY > 0; }, null, { timeout: 8000, polling: 100 }).catch(() => {});
-    const after = await fab();
-    ok('with the filter on, Apex\'s button stays fixed to the screen as the page scrolls', after.y > 0 && after.bottom === before.bottom && after.bottom <= after.vh, JSON.stringify({ before, after }));
-    await page.evaluate(() => resetTune());
-    const back = await tune();
-    const said = await page.evaluate(() => (document.getElementById('srLive') || {}).textContent);
-    ok('Reset takes the filter off, forgets it, and says so', back.filter === '' && back.own === null && said === 'Brightness and contrast reset.', JSON.stringify([back, said]));
-    for (const junk of ['{"b":5}', '{"b":"x","c":99999}', 'not json']) {
-      await page.evaluate(v => { localStorage.setItem('systole.tune', v); applyTune(); }, junk);
-      ok('a stored ' + junk + ' filters nothing', (await tune()).filter === '', (await tune()).filter);
-    }
-    await page.context().close();
-  }
-
   head('a burst of resizes is one display pass');
   {
     const page = await open({ width: 1024, height: 768 });
-    /* Counted through applyTune, which every pass calls by name: a listener bound to applyDisplaySettings itself never meets a
-       wrapper put on window, but its inner call does. */
+    /* Counted through syncRailShown, which every pass calls by name: a listener bound to applyDisplaySettings itself
+       never meets a wrapper put on window, but its inner call does. (It was applyTune, until the brightness and contrast
+       sliders were removed.) */
     const burst = await page.evaluate(async () => {
-      const real = window.applyTune; let n = 0;
+      const real = window.syncRailShown; let n = 0;
       const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-      window.applyTune = (...a) => { n++; return real(...a); };
+      window.syncRailShown = (...a) => { n++; return real(...a); };
       try {
         await frame(); n = 0; applyDisplaySettings(); const one = n;
         await frame(); n = 0;
         for (let i = 0; i < 10; i++) window.dispatchEvent(new Event('resize'));
         await frame();
         return { one, burst: n };
-      } finally { window.applyTune = real; }
+      } finally { window.syncRailShown = real; }
     });
     ok('ten resize events in one frame make one display pass', burst.one === 1 && burst.burst === 1, JSON.stringify(burst));
     await page.context().close();
