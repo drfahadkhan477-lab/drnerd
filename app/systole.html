@@ -164,7 +164,7 @@
    tiny on purpose — it has to run ahead of the 25 MB below. */
 try{var _t=(JSON.parse(localStorage.getItem('accsap12.v2')||'{}')||{}).theme||'auto';
   var _M={auto:['',''],light:['light',''],daylight:['light',''],dark:['dark',''],midnight:['dark',''],
-    contrast:['dark','contrast'],slate:['light',''],parchment:['light',''],
+    contrast:['dark','contrast'],paper:['light','paper'],slate:['light',''],parchment:['light',''],
     nocturne:['dark','nocturne'],cathlab:['dark',''],monitor:['dark','monitor']};
   var _p=(Object.prototype.hasOwnProperty.call(_M,_t)&&_M[_t])||['',''], _h=document.documentElement;
   if(_p[0])_h.setAttribute('data-theme',_p[0]);
@@ -379,7 +379,6 @@ const INK_COLORS=['#EF4444','#0891B2','#F59E0B','#10B981','#111E35'];
    colours a marker actually lays down, and they are chosen to stay legible
    under both multiply (light) and screen (dark). */
 const HL_COLORS=['#FDE047','#86EFAC','#7DD3FC','#F9A8D4','#FDBA74'];
-function paletteFor(tool){ return tool==='hl'?HL_COLORS:INK_COLORS; }
 
 let INK = loadJSON(INK_KEY, {});     // { "qid:slot": [stroke,…] }
 let NOTES = loadJSON(NOTE_KEY, {});  // { qid: [ {id,x,y,text,color} ] }
@@ -604,6 +603,8 @@ const RAIL_ENV={T:()=>T,PencilFX:()=>PencilFX,penSeen:()=>penSeen,toolColor:()=>
   refreshRail:()=>refreshRail()};
 function buildSticky(host,qid,n){ return Rail.buildSticky(host,qid,n,RAIL_ENV); }
 function addSticky(){ return Rail.addSticky(RAIL_ENV); }
+/* Which colours a tool offers: the highlighter's pigments, or the pen's inks. */
+function paletteFor(tool){ return Rail.palette(tool,HL_COLORS,INK_COLORS); }
 
 /* ── tool rail ────────────────────────────────────────────────────────────── */
 function buildRail(){ return Rail.buildRail(RAIL_ENV); }
@@ -766,7 +767,7 @@ function validateAnnotationBackup(d){
   safe(d);
   for(const k of ['ink','notes','chat','stats']) if(d[k]!=null&&!record(d[k])) throw new Error('Invalid '+k);
   for(const k of ['refs','log','mem']) if(d[k]!=null&&!Array.isArray(d[k])) throw new Error('Invalid '+k);
-  if(d.refs&&d.refs.some(r=>!record(r)||typeof r.body!=='string')) throw new Error('Invalid reference.');
+  if(d.refs&&d.refs.some(r=>!record(r)||typeof r.body!=='string'||!NoteReviews.valid(r.recallSchedule,FSRS))) throw new Error('Invalid reference.');
   if(d.v===6&&!record(d.assets)) throw new Error('Missing backup images.');
   if(d.assets!=null) RefAssets.validateBackup(d.assets);
   return d.stats?progressFromBackup(d.stats):null;
@@ -934,6 +935,10 @@ function refAdd(title,body,tags,source){
 }
 function refUpdate(id,patch){
   const r=REF.find(x=>x.id===id); if(!r)return;
+  if(r.recallSchedule&&typeof patch.body==='string'&&patch.body!==r.body){
+    const remaining=new Set(NoteRecall.keys(md(patch.body)));
+    r.recallSchedule=Object.fromEntries(Object.entries(r.recallSchedule).filter(([key])=>remaining.has(key)));
+  }
   Object.assign(r,patch); saveJSON(REF_KEY,REF); invalidateIndex();
 }
 function refDelete(id){
@@ -1395,29 +1400,16 @@ function flushNav(){
 /* ═══════ reference-note library UI + related-item peek ═══════ */
 'use strict';
 
+/* The related question's card is src/app/peek.js's (Peek.cardHtml), handed the page's escaper and icons; opening
+   and closing it are here. */
+@@SLOT[src:src/app/peek.js]@@
 function peekQuestion(id){
   const q=ALL_Q.find(x=>x.id===id); if(!q)return;
   closePeek();
   const wrap=document.getElementById('peek')||(()=>{
     const d=document.createElement('div'); d.id='peek'; document.body.appendChild(d); return d;})();
   wrap.className='peek-open';
-  wrap.innerHTML=`<div class="peek-card" role="dialog" aria-label="Related question">
-      <div class="peek-head">
-        <div><div class="peek-ch">${e(q.ch)} · item ${q.n}</div>
-             <div class="peek-sub">related item from your question bank</div></div>
-        <button class="icon-btn" style="background:var(--card);border-color:var(--border);color:var(--muted)"
-          aria-label="Close" data-action="closePeek">${icon('x','icon-sm')}</button>
-      </div>
-      <div class="peek-body">
-        <p>${e(q.s)}</p>
-        <ul class="peek-opts">${q.o.map((o,i)=>
-          `<li${i===q.ci?' class="ok"':''}><b>${o.l}.</b> ${e(o.t)}${i===q.ci?' '+icon('check','icon-sm'):''}</li>`).join('')}</ul>
-        <div class="peek-ex">${e(q.ex)}</div>
-      </div>
-      <div class="peek-foot">
-        <button class="btn btn-next" data-action="jumpTo" data-qid="${e(q.id)}">Go to this question ${icon('arrow-right','icon-sm')}</button>
-      </div>
-    </div>`;
+  wrap.innerHTML=Peek.cardHtml(q,{e,icon});
   wrap.onclick=ev=>{ if(ev.target===wrap) closePeek(); };
   peekKeyHandler=ev=>{if(ev.key==='Escape'){ev.preventDefault();closePeek();}};
   document.addEventListener('keydown',peekKeyHandler);
@@ -1509,23 +1501,23 @@ const FIG_ERR='This figure could not be loaded. It may not be on this device yet
 const FIG_VIEWER_ENV={figPs:()=>figPs,setFigPs:v=>{ figPs=v; },closePeek:()=>closePeek(),syncHomeMotion:()=>syncHomeMotion(),
   figLib:()=>figLib(),figMeasure:it=>figMeasure(it),figZoomBy:(ps,k)=>figZoomBy(ps,k),figFit:ps=>figFit(ps),figSyncZoom:ps=>figSyncZoom(ps),
   step:()=>FIG_STEP,err:()=>FIG_ERR,e:s=>e(s),toast:m=>toast(m)};
-function openFigures(list,index){ return FigViewer.open(list,index,FIG_VIEWER_ENV); }
+function openFigures(list,index,trigger){ return FigViewer.open(list,index,FIG_VIEWER_ENV,trigger); }
 /* Which figures open together, and what each of them is, are src/ui/figzoom.js's. */
 function figFromEl(el){ return FigZoom.item(el); }
 function openFigureFrom(el){
   if(!el) return Promise.resolve(null);
   const g=FigZoom.gather(el);
-  return openFigures(g.items,g.at);
+  return openFigures(g.items,g.at,el);
 }
 /* A question's figures, full size: the expand button on each figure card. */
-function openQuestionFigures(qid,i,ev){
+function openQuestionFigures(qid,i,ev,trigger){
   if(ev){ ev.stopPropagation(); ev.preventDefault(); }
   const q=QBYID[qid]; const src=q&&IMGS[q.id];
   if(!src||!src.length) return Promise.resolve(null);
   const cards=document.querySelectorAll('.fig-card');
   return openFigures(src.map((u,j)=>({src:u,caption:figLabel(q,j,src.length),
     source:'Question '+(S.screen==='mock'&&S.mock?S.mock.i+1:q.n),
-    element:cards[j]&&cards[j].querySelector('.fig-img')})),i);
+    element:cards[j]&&cards[j].querySelector('.fig-img')})),i,trigger);
 }
 /* A deck nobody dealt from a chapter: a search's hits, one question jumped to, a deck Apex built. It starts
    clean, as startQuiz's do: the deck before's answers stayed in S.answers, and restoreQuizState() replayed
@@ -1562,10 +1554,38 @@ const refViewed=()=>(refViewing&&REF.find(r=>r.id===refViewing))||null;
    the pager watched, a note saved, edited, cancelled, deleted (which asks first) and exported, and the way in
    (docs/ROADMAP.md, E1). refCard(), refsNewestFirst() and refViewed() stay above, and so does the library's state, which
    the module reads and writes through REFS_STATE, as browser suites do by these names. */
+@@SLOT[src:src/core/notereviews.js]@@
+@@SLOT[src:src/ui/noterecall.js]@@
+@@SLOT[src:src/core/groundaudit.js]@@
+@@SLOT[src:src/ui/notestudy.js]@@
 @@SLOT[src:src/app/refs.js]@@
 function buildRefs(){ return RefsScreen.screenHtml(REF,{refViewed,refsNewestFirst,refShown,refEditing,refCard,REF_PAGE,icon}); }
 const REFS_STATE={get editing(){ return refEditing; },set editing(v){ refEditing=v; },get viewing(){ return refViewing; },set viewing(v){ refViewing=v; },
   get shown(){ return refShown; },set shown(v){ refShown=v; },get watch(){ return refPageWatch; },set watch(v){ refPageWatch=v; }};
+function refRecallSchedule(el){
+  const note=REF.find(r=>r.id===el.closest('.ref-card').dataset.noteId);
+  return note&&NoteReviews.valid(note.recallSchedule,FSRS)?note.recallSchedule||{}:{};
+}
+function rateNoteRecall(el,key,grade){
+  if(reloadingForRestore||Store.isRestoring()) return null;
+  const id=el.closest('.ref-card').dataset.noteId;
+  let text=null;
+  try{ text=localStorage.getItem(REF_KEY); }catch(_){}
+  if(text&&text!==SEEN[REF_KEY]){
+    if(!adoptRefs(text)) return null;
+    SEEN[REF_KEY]=text;
+  }
+  const note=REF.find(r=>r.id===id);
+  if(!note||!NoteRecall.keys(md(note.body)).includes(key)) return null;
+  const previous=NoteReviews.valid(note.recallSchedule,FSRS)?note.recallSchedule:{};
+  const updated=NoteReviews.rate(previous,key,grade,todayISO(),FSRS);
+  if(!updated) return null;
+  const old=note.recallSchedule;
+  note.recallSchedule=updated;
+  if(saveJSON(REF_KEY,REF)) return updated[key].due;
+  if(old===undefined) delete note.recallSchedule; else note.recallSchedule=old;
+  return null;
+}
 const REFS_ENV={state:()=>REFS_STATE,notes:()=>REF,page:()=>REF_PAGE,card:r=>refCard(r),newest:()=>refsNewestFirst(),viewed:()=>refViewed(),
   add:(t,b,g)=>refAdd(t,b,g),update:(id,p)=>refUpdate(id,p),del:id=>refDelete(id),more:()=>refMore(),observer:()=>window.IntersectionObserver,
   style:el=>getComputedStyle(el),screen:()=>S.screen,show:s=>{ S.screen=s; },render:()=>render(),top:()=>toTop(),toast:m=>toast(m)};
@@ -1581,7 +1601,14 @@ function goRefs(id){ RefsScreen.go(id,REFS_ENV); }
    before they delete, and the way in (docs/ROADMAP.md, E1). This asks Memory for what Apex has kept and hands it over
    with the two helpers the markup uses, and lends the module the page's names in MEMORY_ENV. */
 @@SLOT[src:src/app/memory.js]@@
-function buildMemory(){ return MemoryScreen.screenHtml((typeof Memory!=='undefined')?Memory.all():[],{e,icon}); }
+@@SLOT[src:src/ui/refcomparison.js]@@
+const MEMORY_COMPARE={terms:Confusable,lines:body=>Pearl.paragraphs(body).flatMap(Pearl.sentences)};
+function memoryPair(memory){ return RefComparison.pair(memory,REF,MEMORY_COMPARE); }
+function buildMemory(){ return MemoryScreen.screenHtml((typeof Memory!=='undefined')?Memory.all():[],{e,icon,memoryPair}); }
+function compareMemory(el){
+  const memory=Memory.all().find(entry=>entry.id===el.dataset.memoryId);
+  RefComparison.show(el,memoryPair(memory),goRefs,e);
+}
 const MEMORY_ENV={store:()=>Memory,render:()=>render(),toast:m=>toast(m),show:s=>{ S.screen=s; },top:()=>toTop()};
 function goMemory(){ MemoryScreen.go(MEMORY_ENV); }
 function memForget(id){ MemoryScreen.forget(id,MEMORY_ENV); }
@@ -2312,11 +2339,7 @@ function networkErrorMsg(err,name){ return ProviderError.network(err,name,e); }
 const GEMINI_FETCH_ENV={fetch:(u,i)=>fetch(u,i),setTimeout:(f,ms)=>setTimeout(f,ms),clearTimeout:t=>clearTimeout(t),
   now:()=>Date.now(),random:()=>Math.random(),abortError:()=>new DOMException('Stopped','AbortError')};
 async function geminiFetch(url,init={},onRetry){ return GeminiFetch.fetch(GEMINI_FETCH_ENV,url,init,onRetry); }
-function validateKey(p,k,model){
-  return geminiFetch(gemUrl('generate',model,k),{method:'POST',
-    headers:gemHeaders(k,true),
-    body:ApexWire.gemini.plain('hi',16)});
-}
+function validateKey(p,k,model){ return OneShot.validateKey(ONE_SHOT_ENV,k,model); }
 /* Ask Google what this key can actually reach.
  *
  * ListModels is both halves of Connect at once: a key that can list models is
@@ -2360,7 +2383,7 @@ function loadClaude(){
   });
   return claudeLoading;
 }
-function checkClaudeSession(r){ if(apexSessionLapsed(r)) throw new Error(APEX_LAPSED); }
+function checkClaudeSession(r){ AccessGate.check(r,APEX_LAPSED); }
 function geminiDefaultModel(models){ return ApexWire.gemini.pick(models); }
 
 function aiSettings(){ openSettings('apex'); }
@@ -2851,7 +2874,7 @@ function adoptProgress(text){
 }
 function adoptRefs(text){
   let list; try{ list=JSON.parse(text); }catch(_){ return false; }
-  if(!Array.isArray(list)||list.some(r=>!r||typeof r!=='object'||typeof r.body!=='string')) return false;
+  if(!Array.isArray(list)||list.some(r=>!r||typeof r!=='object'||typeof r.body!=='string'||!NoteReviews.valid(r.recallSchedule,FSRS))) return false;
   REF=list; invalidateIndex();
   return true;
 }
@@ -3025,57 +3048,16 @@ function readSizeHtml(){
       `<button class="read-opt${i===cur?' on':''}" type="button" role="menuitemradio" tabindex="${i===cur?0:-1}" aria-checked="${i===cur}" data-read="${i}"
         aria-label="${label}" title="${label}" data-action="setReadSize"><span style="font-size:${[13,16,19,23][i]}px">A</span></button>`).join('')}</div>`;
 }
-/* Brightness and contrast, per device (round seven). A filter on the root element: the one element whose filter does not
-   become the containing block for fixed-position descendants, so the bars, the rail and Apex stay where they are. At
-   100% each the filter is removed, not set to 1, so the default page is drawn exactly as before. */
-const TUNE_KEY='systole.tune';
-const TUNE={b:{min:50,max:130,label:'Brightness'},c:{min:80,max:140,label:'Contrast'}};
-function readTune(){
-  const out={b:100,c:100};
-  try{ const saved=localStorage.getItem(TUNE_KEY);
-    const t=saved?JSON.parse(saved):{b:(JSON.parse(localStorage.getItem('systole.display')||'{}')||{}).brightness};
-    for(const k of ['b','c']){ const v=Number(t&&t[k]); if(Number.isFinite(v)&&v>=TUNE[k].min&&v<=TUNE[k].max) out[k]=Math.round(v); } }catch(_){}
-  return out;
-}
-function applyTune(){
-  const t=readTune(), r=document.documentElement;
-  if(t.b===100&&t.c===100) r.style.removeProperty('filter');
-  else r.style.filter='brightness('+t.b/100+') contrast('+t.c/100+')';
-}
-function setTune(k,v){
-  const t=readTune(); v=Math.round(Number(v));
-  if(!TUNE[k]||!Number.isFinite(v)) return;
-  t[k]=Math.min(TUNE[k].max,Math.max(TUNE[k].min,v));
-  clearLegacyBrightness();
-  try{ if(t.b===100&&t.c===100) localStorage.removeItem(TUNE_KEY); else localStorage.setItem(TUNE_KEY,JSON.stringify(t)); }catch(_){}
-  applyTune(); paintTune();
-}
-function clearLegacyBrightness(){
+/* Brightness and contrast were sliders in Settings until the owner removed them (December 2026). A device that saved
+   either still has it in storage, and a filter left on the root would dim or sharpen every screen with no control to
+   undo it, so the saved values are cleared once at boot and the root is left unfiltered. */
+function clearTune(){
   try{
+    localStorage.removeItem('systole.tune');
     const legacy=JSON.parse(localStorage.getItem('systole.display')||'{}');
     if(legacy&&typeof legacy==='object'&&'brightness' in legacy){delete legacy.brightness;localStorage.setItem('systole.display',JSON.stringify(legacy));}
   }catch(_){}
-}
-function resetTune(){ clearLegacyBrightness();try{ localStorage.removeItem(TUNE_KEY); }catch(_){} applyTune(); paintTune();
-  const live=document.getElementById('srLive'); if(live){ live.textContent=''; live.textContent='Brightness and contrast reset.'; } }
-function paintTune(){
-  const t=readTune();
-  for(const k of ['b','c']){
-    const i=document.getElementById('tune-'+k), o=document.getElementById('tune-'+k+'-v');
-    if(i){ i.value=t[k]; i.setAttribute('aria-valuetext',t[k]+'%'); }
-    if(o) o.textContent=t[k]+'%';
-  }
-  const r=document.getElementById('tuneReset'); if(r) r.disabled=t.b===100&&t.c===100;
-}
-function tuneHtml(){
-  const t=readTune();
-  const row=(k,ic)=>`<label class="tune-row" for="tune-${k}"><span class="tune-l">${ic}${TUNE[k].label}</span>
-      <output class="tune-v" id="tune-${k}-v" for="tune-${k}">${t[k]}%</output>
-      <input class="tune-in" type="range" id="tune-${k}" min="${TUNE[k].min}" max="${TUNE[k].max}" step="5" value="${t[k]}"
-        aria-valuetext="${t[k]}%" data-tune="${k}" data-action="setTune"></label>`;
-  return `<div class="tune" role="group" aria-labelledby="tuneH"><div class="theme-menu-h" id="tuneH">Brightness and contrast</div>
-    ${row('b',icon('sun','icon-sm'))}${row('c',icon('sun-moon','icon-sm'))}
-    <button class="tune-reset" id="tuneReset" type="button" data-action="resetTune"${t.b===100&&t.c===100?' disabled':''}>Reset to 100%</button></div>`;
+  document.documentElement.style.removeProperty('filter');
 }
 function themeOptHtml(t){
   const on=themeDef().id===t.id;
@@ -3103,7 +3085,7 @@ function readingAnchor(){
 }
 function displaySettings(){
   let v={};try{v=JSON.parse(localStorage.getItem(DISPLAY_KEY)||'{}')||{};}catch(_){}
-  return {layout:v.layout==='split'?'split':'focused',width:['narrow','standard','wide','full'][readWidth()],brightness:readTune().b,
+  return {layout:v.layout==='split'?'split':'focused',width:['narrow','standard','wide','full'][readWidth()],
     pencil:v.pencil==='on'?'on':'off'};
 }
 /* The pencil's tools on a question are offered only when the reader turns them on in Settings (the owner's choice,
@@ -3120,7 +3102,6 @@ function syncRailShown(){
 function applyDisplaySettings(){
   const v=displaySettings(),h=document.documentElement;
   h.dataset.readingWidth=v.width;
-  applyTune();
   const app=document.getElementById('app'),card=document.querySelector('.q-card');
   const size=card?parseFloat(getComputedStyle(card).fontSize):16;
   if(app){app.classList.toggle('reading-wide-layout',v.layout==='split'&&!!document.querySelector('.reveal-card'));app.classList.toggle('reading-split',v.layout==='split'&&!!document.querySelector('.reveal-card')&&app.clientWidth-parseFloat(getComputedStyle(app).paddingLeft)-parseFloat(getComputedStyle(app).paddingRight)>=size*56+24);}
@@ -3133,8 +3114,7 @@ function applyDisplaySettings(){
 }
 function updateDisplaySetting(key,value){
   if(key==='width'){setReadWidth(['narrow','standard','wide','full'].indexOf(value));return;}
-  if(key==='brightness'){setTune('b',value);return;}
-  const restore=readingAnchor(),v=displaySettings();setTune('b',v.brightness);v[key]=value;delete v.width;delete v.brightness;
+  const restore=readingAnchor(),v=displaySettings();v[key]=value;delete v.width;
   try{localStorage.setItem(DISPLAY_KEY,JSON.stringify(v));}catch(_){}
   applyDisplaySettings();restore();syncSettingsControls();
 }
@@ -3145,7 +3125,6 @@ function syncSettingsControls(){
   const pen=box.querySelector('[name="pencil"]'); if(pen) pen.value=v.pencil;
   const gr=box.querySelector('[name="apexGrounded"]'); if(gr) gr.value=AI_GROUNDED?'grounded':'open';
   const op=box.querySelector('[name="apexOpens"]'); if(op) op.value=apexOpensFull()?'full':'side';
-  paintTune();
 }
 function refreshSettingsThemes(){
   const box=document.getElementById('settingsThemes');if(!box)return;
@@ -3186,7 +3165,7 @@ function settingsApex(p=AI.provider){
 }
 function resetDisplaySettings(){
   try{localStorage.removeItem(DISPLAY_KEY);localStorage.removeItem(READ_KEY);}catch(_){}
-  resetTune();S.theme='auto';applyTheme();save();notifyThemeRenderers();setReadSize(0);setReadWidth(WIDTH_DEFAULT);applyDisplaySettings();syncSettingsControls();refreshSettingsThemes();render();
+  S.theme='auto';applyTheme();save();notifyThemeRenderers();setReadSize(0);setReadWidth(WIDTH_DEFAULT);applyDisplaySettings();syncSettingsControls();refreshSettingsThemes();render();
 }
 /* A section of Settings, from the way to it in its head: scrolled to under the head, which stays, and given the keyboard. */
 function settingsJump(id){
@@ -3210,9 +3189,7 @@ function openSettings(section='reading'){
       <p>On shows the pencil button on each question, for writing and highlighting with an Apple Pencil or a finger.</p>
       ${readSizeHtml().split('role="menuitemradio"').join('role="radio"').replace('role="group"','role="radiogroup"')}
       ${readWidthHtml().split('role="menuitemradio"').join('role="radio"').replace('role="group"','role="radiogroup"')}</section>
-    <section aria-labelledby="appearanceSettingsHeading"><h3 id="appearanceSettingsHeading" tabindex="-1"><span class="set-ico" aria-hidden="true">${icon('set-appearance')}</span>Appearance</h3><p class="set-lede">The theme, and how bright Systole is drawn.</p><div id="settingsThemes" role="radiogroup" aria-label="Theme"></div>
-      ${tuneHtml()}
-      <p>Brightness and contrast affect Systole only; device brightness is unchanged.</p>
+    <section aria-labelledby="appearanceSettingsHeading"><h3 id="appearanceSettingsHeading" tabindex="-1"><span class="set-ico" aria-hidden="true">${icon('set-appearance')}</span>Appearance</h3><p class="set-lede">The theme Systole is drawn in.</p><div id="settingsThemes" role="radiogroup" aria-label="Theme"></div>
       <button type="button" class="btn" data-action="resetDisplaySettings">Reset display settings</button></section>
     <section aria-labelledby="apexSettingsHeading"><h3 id="apexSettingsHeading" tabindex="-1"><span class="set-ico" aria-hidden="true">${icon('set-apex')}</span>Apex AI</h3><p class="set-lede">Where the tutor answers from, how it opens, and its connection.</p>
       <label>Apex answers from<select name="apexGrounded" data-action="setApexGrounded"><option value="open">Its own knowledge</option><option value="grounded">Your reference notes only</option></select></label>
@@ -3640,6 +3617,7 @@ const ACTIONS={
   /* the header's capsule (src/app/gnav.js): the destination is the button's data */
   gnavGo:el=>gnavGo(el.dataset.go),
   /* the Memory screen (src/app/memory.js) */
+  memCompare:el=>compareMemory(el),
   memForget:el=>memForget(el.dataset.memoryId),
   memForgetAll:()=>memForgetAll(),
   /* the Rhythm Lab (src/app/rhythmlab.js): a chip carries its rhythm's key */
@@ -3759,7 +3737,6 @@ const ACTIONS={
   setReadSize:el=>setReadSize(Number(el.dataset.read)),
   setReadWidth:el=>setReadWidth(Number(el.dataset.width)),
   setTheme:el=>setTheme(el.dataset.themeId),
-  resetTune:()=>resetTune(),
   resetDisplaySettings:()=>resetDisplaySettings(),
   closeSettings:()=>closeSettings(),
   settingsMemory:()=>{closeSettings();goMemory();},
@@ -3777,11 +3754,14 @@ const ACTIONS={
   toggleAI:()=>toggleAI(),
   openFigureFrom:el=>openFigureFrom(el),
   /* a question's figure's full-screen button, which carries its question and its place among that question's figures */
-  openQuestionFigures:(el,ev)=>openQuestionFigures(el.dataset.qid,Number(el.dataset.i),ev),
+  openQuestionFigures:(el,ev)=>openQuestionFigures(el.dataset.qid,Number(el.dataset.i),ev,el),
   /* the related question (peekQuestion()): its close, and Go to this question, which is jumpTo above with the id in
      data-qid; a note card's Edit and Delete, which carry the note's id; Apex's actions on this device, each carrying
      which; and the voice dock's Stop. Leave focus mode is toggleFocusMode above. */
   closePeek:()=>closePeek(),
+  refRecall:el=>NoteRecall.open(el,{schedule:()=>refRecallSchedule(el),rate:(id,grade)=>rateNoteRecall(el,id,grade),today:todayISO}),
+  refTeach:el=>NoteStudy.teach(el),
+  refTable:el=>NoteStudy.table(el),
   refEdit:el=>refEdit(el.dataset.refId),
   refRemove:el=>refRemove(el.dataset.refId),
   apexLocalAction:el=>apexLocalAction(el.dataset.local),
@@ -3795,8 +3775,6 @@ const INPUT_ACTIONS={
   annoInput:el=>annoInput(el.value),
   /* the topic search's box, the same */
   searchInput:el=>searchInput(el.value),
-  /* a brightness or contrast slider in Settings: which one it is, and where it stands */
-  setTune:el=>setTune(el.dataset.tune,el.value),
 };
 Actions.install(document,INPUT_ACTIONS,'input');
 /* What a choice does when another is chosen: the change event, as its onchange was. A table of its own too, so the
@@ -3869,11 +3847,10 @@ function resetProgress(){ StatsScreen.reset(STATS_ENV); }
    progress: the block in progress (MOCK_KEY) and the block last handed in (MOCK_LAST_KEY), kept so its
    report can be opened again after a reload. What is kept of every finished block is in the blob (S.mocks). */
 const MOCK_KEY='accsap12.mock', MOCK_LAST_KEY='accsap12.mocklast';
-/* An id is a question only if QBYID owns it: a plain object also answers to "constructor" and "__proto__". */
-const mockHas=id=>Object.prototype.hasOwnProperty.call(QBYID,id);
-const mockLookup=id=>{ const q=mockHas(id)?QBYID[id]:null; return q?{ch:q.ch,ci:q.ci}:null; };
-/* Met before, by any route: a mock block takes questions never met first. */
-const mockSeen=id=>!!(S.practice[id]||S.srs[id]||S.missed.has(id));
+/* What a block reads of the bank and of progress is src/core/mockexam.js's, handed QBYID, S and POOL (roadmap E1). */
+const mockHas=id=>MockExam.has(QBYID,id);
+const mockLookup=id=>MockExam.lookup(QBYID,id);
+const mockSeen=id=>MockExam.seen(S,id);
 function mockRead(k){ try{ const t=localStorage.getItem(k); return t?JSON.parse(t):null; }catch(_){ return null; } }
 let _mockWarned=false;
 function mockWrite(k,v){
@@ -3883,10 +3860,7 @@ function mockWrite(k,v){
     return false;
   }
 }
-function mockEnv(last){
-  return {has:id=>mockHas(id)&&!QBYID[id].bad, nOpts:id=>mockHas(id)&&QBYID[id].o?QBYID[id].o.length:0,
-    lastStartedAt:last&&Number.isFinite(last.startedAt)?last.startedAt:null};
-}
+function mockEnv(last){ return MockExam.restoreEnv(QBYID,last); }
 function mockLoadLast(){ return MockExam.restoreDone(mockRead(MOCK_LAST_KEY),mockEnv(null)); }
 let _mockLost=false;            // a block was open when the page closed and could not be carried on: the Study card says so until another is started
 function mockLoad(){
@@ -3908,13 +3882,13 @@ S.mock=mockLoad(); S.mockLast=mockLoadLast(); S.mockView='q';
 
 /* What the Study card is set to start. Not saved: a block is chosen each time, from the last choice this visit. */
 let _mockCfg={n:40,sec:MockExam.DEFAULT_PACE,ch:''}, _mockArm=false;
-function mockAvail(){ return POOL.filter(q=>!_mockCfg.ch||q.ch===_mockCfg.ch).length; }
+function mockAvail(){ return MockExam.avail(POOL,_mockCfg.ch); }
 /* What a block of this card's choice would be, and says it will be: src/core/mockexam.js. */
 function mockSizes(){ return MockExam.sizes(mockAvail()); }
 function mockSize(){ return MockExam.size(mockAvail(),_mockCfg.n); }
 function mockStartText(){ return MockExam.startText(mockSize(),_mockCfg.sec); }
 
-function mockQ(){ const r=S.mock; return r?QBYID[r.ids[r.i]]||null:null; }
+function mockQ(){ return MockExam.question(S.mock,QBYID); }
 /* What the block's screen says of its clock, its pace and each cell of its grid: src/core/mockexam.js. */
 function mockClockText(r){ return MockExam.clockText(r); }
 function mockPaceText(r){ return MockExam.paceText(r); }
@@ -5010,7 +4984,7 @@ document.addEventListener('touchend',ev=>{
 applyTheme();
 applyReadSize();
 applyReadWidth();
-applyTune();
+clearTune();
 /* After applyTheme so the first paint is already right, and before render so
    a flip during boot is not missed. */
 watchSystemTheme();

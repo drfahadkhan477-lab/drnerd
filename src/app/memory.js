@@ -56,7 +56,7 @@ function screenHtml(all, kit){
       <div class="ref-card">
         <div class="ref-top">
           <div class="ref-title" style="font-weight:500">${e(m.text)}</div>
-          <div class="ref-acts"><button class="chip" data-memory-id="${e(m.id)}" data-action="memForget">Delete</button></div>
+          <div class="ref-acts">${kit.memoryPair&&kit.memoryPair(m)?`<button class="chip" type="button" data-memory-id="${e(m.id)}" data-action="memCompare" aria-expanded="false">Compare references</button>`:''}<button class="chip" data-memory-id="${e(m.id)}" data-action="memForget">Delete</button></div>
         </div>
         <div class="ref-src">kept ${e(new Date(m.created||0).toLocaleDateString())}</div>
       </div>`).join('');

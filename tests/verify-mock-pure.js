@@ -28,7 +28,12 @@
  *     chapter in the page's order, taking an open block up again, and the hand-in's order (what was handed in
  *     written before any answer is counted), its flags, history, study, report and what is said; the page's lines.
  *     That the old bodies and these behave alike on every input, with the page's names stood in for as the browser
- *     suites do, was replayed when they moved, outside this suite.
+ *     suites do, was replayed when they moved, outside this suite;
+ *   - the page's readers for a block, moved to src/core/mockexam.js and handed the state they read: an id is a question
+ *     only if the bank owns it; the lookup gives a chapter and a place, or null; seen is any of practised, scheduled or
+ *     missed; restoring takes a question the bank has unquarantined, counts its options, and reads the last block's start
+ *     only when finite; the card's chapter offers its own questions, or all with none; the question on screen is the
+ *     block's current id in the bank, or null; and the page keeps the six names as one line each, and no copy.
  */
 'use strict';
 const fs = require('fs');
@@ -577,6 +582,49 @@ head('starting, resuming and handing in a block (docs/ROADMAP.md, E1)');
   ok('the env lends the twenty-nine names, each the page\'s own, asked when used', count('const MOCK_RUN_ENV={') === 1 && LENDS.every(l => ENV.includes(l)) && lent.length === LENDS.join(',').length, lent.slice(0, 160));
   const GONE = ['There are no questions to build a block from', 'MockExam.finish(r,now,!!ranOut)', 'mockWrite(MOCK_LAST_KEY,MockExam.serialize(r))', 'FlagSet.addAll(S.flagged', 'Time is up: the block was handed in', '_mockSaid=mockSaidNow()'];
   ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
+}
+
+head('the page\'s readers for a block, in MockExam (moved from the page, roadmap E1)');
+{
+  const X = require('../src/core/mockexam.js').MockExam;
+  const BANK = { a: { ch: 'valve', ci: 2, o: [1, 2, 3, 4], s: 'stem a' }, b: { ch: 'hf', ci: 0, o: [1, 2] }, c: { ch: 'valve', ci: 5, bad: true, o: [1, 2, 3] }, d: { ch: 'hf', ci: 1 } };
+  const ids = ['a', 'b', 'c', 'd'], strangers = ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'z', '', undefined];
+  const hasSaid = ids.concat(strangers).map(id => run(() => X.has(BANK, id))).join(' ');
+  ok('an id is a question only if the bank owns it, never what every object answers to', hasSaid === 'true true true true false false false false false false false', hasSaid);
+  const found = ['a', 'b'].map(id => run(() => J(X.lookup(BANK, id)))).join(' ');
+  ok('the lookup gives a question\'s chapter and its place in it, and nothing else', found === '{"ch":"valve","ci":2} {"ch":"hf","ci":0}', found);
+  const notFound = strangers.map(id => run(() => J(X.lookup(BANK, id)))).join(' ');
+  ok('and null for an id the bank does not have', notFound === strangers.map(() => 'null').join(' '), notFound);
+  const st = (p, r, m) => ({ practice: p || {}, srs: r || {}, missed: new Set(m || []) });
+  const seenSaid = [st({ a: { n: 1 } }), st(null, { a: { due: 1 } }), st(null, null, ['a'])].map(x => run(() => X.seen(x, 'a'))).join(' ');
+  ok('seen: practised, scheduled for review, or missed, each alone', seenSaid === 'true true true', seenSaid);
+  const unseenSaid = [st(), st({ b: {} }, { c: {} }, ['d'])].map(x => run(() => X.seen(x, 'a'))).join(' ');
+  ok('and not seen when none of the three has it, or another has', unseenSaid === 'false false', unseenSaid);
+  const env = X.restoreEnv(BANK, null);
+  const takes = ids.concat(strangers).map(id => run(() => env.has(id))).join(' ');
+  ok('restoring takes a question the bank has and has not quarantined, and nothing else', takes === 'true true false true false false false false false false false', takes);
+  const opts = ['a', 'c', 'd', 'z', 'constructor'].map(id => run(() => env.nOpts(id))).join(' ');
+  ok('and counts its options: none listed, or no such question, is none', opts === '4 3 0 0 0', opts);
+  const starts = [[{ startedAt: 1700 }, 1700], [{ startedAt: 0 }, 0], [null, null], [undefined, null], [{}, null], [{ startedAt: NaN }, null], [{ startedAt: Infinity }, null], [{ startedAt: '1700' }, null]];
+  const startSaid = starts.map(([l]) => run(() => X.restoreEnv(BANK, l).lastStartedAt));
+  ok('the last block\'s start is read only when it is a finite number', starts.every(([, want], i) => startSaid[i] === String(want)), startSaid.join(' '));
+  const POOL_ = [BANK.a, BANK.b, BANK.c, BANK.d, { ch: 'arrhythmia' }];
+  const offers = ['', undefined, 'valve', 'hf', 'none'].map(c => run(() => X.avail(POOL_, c))).join(' ');
+  ok('the card offers every question with no chapter chosen, and the chapter\'s own with one', offers === '5 5 2 2 0', offers);
+  const onScreen = [1, 0].map(i => { try { return X.question({ ids: ['b', 'a'], i }, BANK); } catch (err) { return 'THREW ' + err.message; } });
+  ok('the question on screen is the block\'s current id in the bank, itself', onScreen[0] === BANK.a && onScreen[1] === BANK.b, onScreen.map(q => typeof q === 'string' ? q : J(q)).join(' '));
+  const none = [null, undefined, { ids: ['gone'], i: 0 }].map(r => run(() => J(X.question(r, BANK)))).join(' ');
+  ok('and null with no block, or an id the bank no longer has', none === 'null null null', none);
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1, SLOT = '@@SLOT[src:src/core/mockexam.js]@@';
+  const LINES = ['const mockHas=id=>MockExam.has(QBYID,id);', 'const mockLookup=id=>MockExam.lookup(QBYID,id);', 'const mockSeen=id=>MockExam.seen(S,id);',
+    'function mockEnv(last){ return MockExam.restoreEnv(QBYID,last); }', 'function mockAvail(){ return MockExam.avail(POOL,_mockCfg.ch); }', 'function mockQ(){ return MockExam.question(S.mock,QBYID); }'];
+  const DEFS = ['const mockHas=', 'const mockLookup=', 'const mockSeen=', 'function mockEnv(', 'function mockAvail(', 'function mockQ('];
+  ok('the page keeps the six names, each one line handing over QBYID, S or POOL, defined once, below the module\'s slot',
+     LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)) && DEFS.every(d => count(d) === 1) && count(SLOT) === 1,
+     LINES.map(l => count(l)).join(' ') + ' | ' + DEFS.map(d => count(d)).join(' '));
+  const COPIES = ['hasOwnProperty.call(QBYID', '{ch:q.ch,ci:q.ci}', 'S.practice[id]||S.srs[id]', '!QBYID[id].bad', 'lastStartedAt:last', 'q.ch===_mockCfg.ch', 'QBYID[r.ids[r.i]]'];
+  ok('and the page keeps no copy of the rules', COPIES.every(t => count(t) === 0), COPIES.map(t => t.slice(0, 18) + ':' + count(t)).join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

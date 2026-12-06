@@ -12,6 +12,19 @@ table is in section 7.
 F7, F8 (it needs one dashboard step) and S1 (first answer only), in PR #340. Each item below says what
 was done.
 
+**On 6 December 2026** (master at `a13f199a`, through #602): since the
+overview of #582, E1 moved the readers and leaves of #584 to #596 (the
+related question's card is in review as #604); S10 landed (#593, with
+#597's retry count); and work outside the roadmap merged: the Home
+dashboard and its optional hero heart (#598, #599), five storage fixes
+(#600), the cloud environment file (#601) and Memorizer's note-study tools
+(#602). At the owner's request #603 removes `verify-contrast` (D2) and the
+brightness and contrast sliders. The owner chose Gemini alone for Apex's
+live work (A1, A3). Two things wait on the owner: a Gemini key in the
+environment and a spending limit for A3, and a working Cloudflare token
+(this session's was refused, so the `APEX_DB` binding of F8 and the Pages
+secrets were not read).
+
 ## How this review was done
 
 - **Read:** `AGENTS.md`, every page in `docs/`, `tasks/lessons.md`, the shell
@@ -599,6 +612,13 @@ the Brain page's neurons, `brainUnits()`, are `ProgressStats.brain`; the time an
 ceiling, is `Calib.answerMs` beside `Calib.speed`, which reads it (Apex's longer ceiling in `apexsignals.js` is what it
 quotes, not what is recorded, and stays); the figures to keep offline, `offlineFigures()`, are `StatsScreen.figures`, and
 what the Progress screen says of its storage, `storageLine()`, is `StatsScreen.storageLine`. Each old name is one line.
+*Done (6 December 2026):* the last three leaves left after all, at the owner's asking, each into the module of its
+siblings: `checkClaudeSession()` is `AccessGate.check(r, msg)` (held by `verify-accessgate-pure`), `validateKey()` is
+`OneShot.validateKey(env, key, model)`, handed `ONE_SHOT_ENV` (held by `verify-oneshot-pure`), and `paletteFor()` is
+`Rail.palette(tool, hl, ink)` (held by `verify-rail-pure`). Each old name is one line; the map's leaves are none.
+*Done (6 December 2026):* the mock exam's readers: `mockHas()`, `mockLookup()`, `mockSeen()`, `mockEnv()`, `mockAvail()`
+and `mockQ()` are `MockExam.has`, `lookup`, `seen`, `restoreEnv`, `avail` and `question` in `src/core/mockexam.js`,
+handed `QBYID`, `S`, `POOL` and the card's chapter (held by `verify-mock-pure`). Each old name is one line.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
@@ -1105,6 +1125,12 @@ one, which clears it; a dark rule needs
 its Auto twin (`AGENTS.md`). Moving text is left out on purpose: a
 frame of an entrance or a transition is not where a reader reads, and the
 suite reduces motion so each is read at rest. Nothing is left open here.
+*Removed (December 2026, the owner's choice):* `verify-contrast` is deleted
+(#603), with the brightness and contrast sliders it had read in Settings. The
+fixes above stay in the stylesheets, but no suite now reads text against the
+pixels under it; `verify-ink` still holds the semantic colours and
+`verify-a11y` runs axe. A palette or layout change can lower a text's
+contrast unnoticed until this is measured again.
 
 **D3 — Figure questions on iPad landscape.** A figure item shows the figure full
 width and pushes the stem below it. When there is width, default figure items to
@@ -1228,6 +1254,9 @@ before it, are not kept as an answer, and the notice says Claude declined
 (`verify-apexwire-pure`, `verify-apexloop-pure`). Still open: live validation,
 which needs the Anthropic secret on the Pages project and a deployment with
 this adapter.
+*The owner's choice (December 2026):* Gemini alone for live work. Hosted
+Claude's live validation is set aside, not passed; the adapter and its
+fixture checks stay.
 
 **A2 — Prompt caching.** The system instruction carries the prompt, the profile,
 memory and retrieved notes. Order it so the stable part (prompt, profile, memory)
@@ -1262,6 +1291,10 @@ follow-up request. Live answer measurements are pending. See
 Without live provider credentials, the fixture runs can establish routing,
 evidence delivery and scoring behavior. Real answers and cache counters
 remain unmeasured.
+*Next:* a run with Gemini alone (the owner's choice), once a Gemini key is in
+the environment (a network secret for `generativelanguage.googleapis.com` in
+the `x-goog-api-key` header, or `GEMINI_API_KEY`) and the owner has set a
+request limit; the same answers carry A2's Gemini cache counters.
 
 **A4 — Check citations in the app.** After a grounded answer, a small-model pass
 compares each sentence that cites a note with the fenced excerpt and marks the

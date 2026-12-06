@@ -454,6 +454,16 @@
   border:1px solid var(--green-b);border-radius:99px;padding:2px 8px}
 .ref-body{font-size:16px;line-height:1.7;color:var(--text);margin-top:10px;
   max-height:300px;overflow-y:auto;padding-right:4px}
+.ref-recall{margin-top:10px;color:var(--text)}
+.ref-recall label{display:block;font-weight:600}
+.ref-recall input,.ref-recall textarea{display:block;box-sizing:border-box;width:100%;max-width:32em;margin-top:4px;padding:8px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:6px}
+.ref-recall [hidden],.ref-card>.ref-body[hidden],.ref-practice-actions[hidden]{display:none}
+.ref-recall dt{font-weight:600}
+.ref-recall dd{margin:4px 0 12px}
+.ref-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:12px;color:var(--text)}
+.ref-comparison section{min-width:0;overflow-wrap:break-word}
+.ref-comparison h3{margin:0}
+@media(max-width:600px){.ref-comparison{grid-template-columns:minmax(0,1fr)}}
 .ref-body>*:first-child{margin-top:0}
 .ref-body>*:last-child{margin-bottom:0}
 /* The frame shrinks to the picture instead of the picture stretching to the

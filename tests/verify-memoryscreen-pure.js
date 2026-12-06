@@ -156,8 +156,8 @@ head('the page asks Memory for the list and hands over its own helpers');
   const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
   const page = blankComments(raw);
   const count = text => page.split(text).length - 1;
-  const LINE = 'function buildMemory(){ return MemoryScreen.screenHtml((typeof Memory!==\'undefined\')?Memory.all():[],{e,icon}); }';
-  ok('buildMemory() is one line: what Memory has, or nothing on a page with no Memory, and the two helpers', count(LINE) === 1 && count('function buildMemory(') === 1, `${count(LINE)} such line(s), ${count('function buildMemory(')} declaration(s)`);
+  const LINE = 'function buildMemory(){ return MemoryScreen.screenHtml((typeof Memory!==\'undefined\')?Memory.all():[],{e,icon,memoryPair}); }';
+  ok('buildMemory() is one line: what Memory has, or nothing on a page with no Memory, and the three helpers', count(LINE) === 1 && count('function buildMemory(') === 1, `${count(LINE)} such line(s), ${count('function buildMemory(')} declaration(s)`);
   const slot = page.indexOf('@@SLOT[src:src/app/memory.js]@@');
   ok('the module is written into the page once, above that line', slot >= 0 && count('@@SLOT[src:src/app/memory.js]@@') === 1 && page.indexOf(LINE) > slot, slot < 0 ? 'no slot' : 'slot at ' + slot);
   ok('and the screen\'s own words are no longer in the page', count('What Apex remembers') === 0 && count('has not kept anything') === 0 && count('How you like to be taught') === 0,
@@ -212,7 +212,7 @@ head('the page asks Memory for the list and hands over its own helpers');
      here, so it starts with nothing kept. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  const helpers = [whole('function icon(name, cls){', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('const e=s=>', '\n')].join('\n');
+  const helpers = [whole('function icon(name, cls){', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('const e=s=>', '\n'), 'const memoryPair=()=>null;'].join('\n');
   const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
   const ask = code => { try { return vm.runInContext(code, ctx); } catch (err) { return 'THREW ' + err.message; } };
   ask(helpers + '\n' + read('src/core/memory.js') + '\n' + read('src/app/memory.js') + '\n' + LINE);

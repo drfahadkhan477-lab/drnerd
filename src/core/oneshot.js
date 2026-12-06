@@ -5,6 +5,7 @@
    shapes in the smallest form that works. It never throws: every caller is best-effort (the end-of-sitting summary,
    src/core/apexsummary.js), so a refusal, a lapsed sign-in, a stop and a failure are each ''. It was app/systole.html's
    oneShot(); the page keeps that name, one line handing ONE_SHOT_ENV over. Held by tests/verify-oneshot-pure.js.
+   validateKey() is the page's too, kept as one line in the same way.
 
      ask(env, prompt, maxTokens)
        Claude: only through this site (env.hosted()), and only with the connection's small model; the adapter
@@ -12,6 +13,11 @@
        Gemini: with the reader's key, the connection's model; with none, only through this site, and then its small
                tier where it has one. A reply that is not ok, or is the sign-in page, is ''; one that is ok is told to
                the page as the relay's (env.relayAnswered) and read by ApexWire.gemini.text.
+
+     validateKey(env, key, model)
+       the throwaway call that proves a Gemini key can generate with a model: POST to its generate address, the key
+       in the posting headers, a one-word prompt of at most 16 tokens, through the page's retrying fetch. Unlike
+       ask(), it hands back the reply or the failure as they come, because Apex's setup panel reads both.
 
      env (ONE_SHOT_ENV): provider() AI.provider, cur() the connection, hosted() apexHosted(), claude() loadClaude(),
      checkSession the page's checkClaudeSession, fetch(url, init) geminiFetch(), url(…) gemUrl(), headers(…)
@@ -50,6 +56,12 @@ async function ask(env, prompt, maxTokens){
   }catch(_){ return ''; }
 }
 
-root.OneShot = { ask };
+function validateKey(env, key, model){
+  return env.fetch(env.url('generate',model,key),{method:'POST',
+    headers:env.headers(key,true),
+    body:env.wire().gemini.plain('hi',16)});
+}
+
+root.OneShot = { ask, validateKey };
 
 })(typeof window !== 'undefined' ? window : this);

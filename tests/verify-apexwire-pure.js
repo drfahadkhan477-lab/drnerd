@@ -420,10 +420,11 @@ head('the page\'s functions are the calls into this');
      && nt('const stream=await readApexStream(r,ApexWire.gemini.reader);') === 1 && n('stream.push(dec.decode(value,{stream:true}));') === 1 && nt('const turn=ApexWire.gemini.finish(stream), text=turn.text;') === 1,
      [nt('const contents=ApexWire.gemini.contents(messages);'), nt('const requestBody=ApexWire.gemini.request('), nt('explainOnly?null:TOOLS, contents, 4096, thinking);'), nt('const stream=await readApexStream(r,ApexWire.gemini.reader);'), n('stream.push(dec.decode(value,{stream:true}));'), nt('const turn=ApexWire.gemini.finish(stream), text=turn.text;')].join(' '));
   ok('the panel is told of words and of a call by the page\'s own three functions', n("speaking(){ apexSetState('speaking'); },") === 1 && n('words(){ apexPulse(); painter.schedule(); },') === 1 && n("tool(){ apexSetState('tool'); }});") === 1);
-  /* The one-shot request left the page for src/core/oneshot.js, which is handed ApexWire as W. */
+  /* The one-shot request and the key's validation left the page for src/core/oneshot.js, which is handed ApexWire as
+     W in the one and as env.wire() in the other. */
   const shotSrc = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'oneshot.js'), 'utf8'));
   const ns = text => shotSrc.split(text).length - 1;
-  ok('the one-message requests are built and read by the module', n("body:ApexWire.gemini.plain('hi',16)});") === 1 && ns('body:W.gemini.plain(prompt,maxTokens)});') === 1 && ns('return W.gemini.text(j);') === 1
+  ok('the one-message requests are built and read by the module', n("plain('hi',16)") === 0 && ns("body:env.wire().gemini.plain('hi',16)});") === 1 && ns('body:W.gemini.plain(prompt,maxTokens)});') === 1 && ns('return W.gemini.text(j);') === 1
      && ns('const W=env.wire();') === 1 && n('ApexWire.gemini.plain(prompt') === 0);
   ok('the page reads a last line that came without a newline once the stream ends', n('stream.push(dec.decode());\n    if(stream.flush) stream.flush();') === 1, String(n('if(stream.flush) stream.flush();')));
   ok('a turn asks with its tier\'s thinking, and caches under the key it was sent with',

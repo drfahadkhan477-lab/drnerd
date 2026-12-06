@@ -230,9 +230,9 @@ html[data-theme="light"]{
    luminance .514; its accent-2 #5EEAD4, .660), so #38BDF8 (.440) and #7DD3FC
    (.580) were held inside that envelope, while still clearing 9.46:1
    against this palette's own ground. A first draft used #00E5FF (.633)
-   because it looked like the brightest thing available. The envelope is no
-   longer the evidence: verify-contrast reads every text on its screens in
-   this palette against the pixels under it.
+   because it looked like the brightest thing available. verify-contrast,
+   which read every text against the pixels under it, was removed at the
+   owner's request (December 2026); no suite now reads these composites.
 
    THE BORDER LADDER IS MEASURED TOO. Against --card they measure
    2.11 / 3.26 / 4.36:1 (--border2 / --border / --border3), so --border, which
@@ -258,12 +258,25 @@ html[data-theme="dark"][data-palette="contrast"]{
   --hero-accent:#7DD3FC;
 }
 
+/* Paper borrows Memorizer's warm reading ground, paper-white cards and sienna
+   accents. Keep the heart on its dark field and retain the light semantic inks. */
+html[data-theme="light"][data-palette="paper"]{
+  --bg:#F3EEE4;--card:#FFFCF5;
+  --border:#C2B3A1;--border2:#E2D8C6;--border3:#AA9782;
+  --text:#221C15;--muted:#574C3F;--dim:#5E5144;
+  --accent:#8A3324;--accent-2:#A54B39;--teal-ink:var(--accent);
+  --teal3:#E9C5B8;--teal4:#F6E4DC;
+  --primary:#8A3324;--primary-2:#743024;
+  --glass:rgba(255,252,245,.84);
+  --aura-1:rgba(166,89,63,.15);--aura-2:rgba(219,183,120,.18);--aura-3:rgba(169,153,102,.12);
+}
+
 /* Nocturne and Monitor, the two moods the owner asked back (December 2026), rebuilt rather than restored. Each is a
    whole dark palette, not an accent swap: its own ink ladder (text, muted and dim, every one at least 4.5:1 on the
    page, a card and the raised surface), an accent that reads as text, a primary button with a dark label, and glass
    tinted by the accent, so the floating controls, the header capsule and the search bar are frosted in the theme's
    own light rather than Midnight's navy. The semantic inks (right, wrong, warning) stay Midnight's: "correct" means
-   the same thing in every theme. verify-contrast and verify-ink read both, on every screen they read.
+   the same thing in every theme. verify-ink reads both, on every screen it reads.
 
    Nocturne: violet on a deep indigo night. */
 html[data-theme="dark"][data-palette="nocturne"]{
@@ -378,6 +391,7 @@ html[data-theme="dark"] .plab{
 /* Fixed previews for themes that may be inactive. Midnight previews its
    lighter accent. Auto uses the Daylight preview. */
 .theme-opt{--swatch-bg:#EFF3F8;--swatch-accent:#0284C7}
+.theme-opt[data-theme-id="paper"]{--swatch-bg:#F3EEE4;--swatch-accent:#8A3324}
 .theme-opt[data-theme-id="midnight"]{--swatch-bg:#0A1628;--swatch-accent:#0EA5E9}
 .theme-opt[data-theme-id="nocturne"]{--swatch-bg:#0E0B1A;--swatch-accent:#A78BFA}
 .theme-opt[data-theme-id="monitor"]{--swatch-bg:#07110D;--swatch-accent:#0D9488}

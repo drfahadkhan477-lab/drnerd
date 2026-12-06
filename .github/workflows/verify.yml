@@ -73,6 +73,10 @@ jobs:
           esac
       - name: the offline Apex scorer preserves the provider and unmeasured criteria and rejects stale reviews (44 checks)
         run: node tests/verify-apex-eval-offline.js
+      - name: offline Apex review flags new units and comparisons, checks polarity, and leaves missing evidence unmeasured (6 checks)
+        run: node tests/verify-groundaudit-pure.js
+      - name: note-specific review schedules validate dates and wait for the local due day (6 checks)
+        run: node tests/verify-notereviews-pure.js
       - name: cancelled Apex responses cannot execute tools (2 checks)
         run: node tests/verify-apex-cancel.js
       - name: offline Apex cache usage is measured from saved Gemini and Claude exchanges (2 checks)
@@ -181,10 +185,12 @@ jobs:
         run: node tests/verify-geminifetch-pure.js
       - name: one turn with Gemini asks the right model with the key it began with, and keeps only a complete explanation, for fifteen minutes, under a name that changes with every setting it was asked under (47 checks)
         run: node tests/verify-geminiturn-pure.js
-      - name: one completion for Apex with no tools is asked only where it may be, on the model it should be, and never throws (20 checks)
+      - name: one completion for Apex with no tools is asked only where it may be, on the model it should be, and never throws, and a Gemini key's validation is asked as it was and handed back as it comes (25 checks)
         run: node tests/verify-oneshot-pure.js
       - name: a Gemini key's model pages are asked with each token, five at most, and every way it fails is said (14 checks)
         run: node tests/verify-geminimodels-pure.js
+      - name: a related question's card escapes every word from the bank, marks only the right option, and the page keeps no markup of its own (13 checks)
+        run: node tests/verify-peek-pure.js
       - name: each mode asks the deck it should, says why when there is none, and never shuffles a review or a plan (18 checks)
         run: node tests/verify-quizdeck-pure.js
       - name: a question's recall, a chapter's mastery, the Brain page's neurons, the mean recall, the week's due cards, the questions started and the last thirty days are worked out as the screens read them, by the calendar (34 checks)
@@ -237,7 +243,7 @@ jobs:
         run: node tests/verify-figviewer-pure.js
       - name: connecting Apex - no message carries a key, the saved connection tested, another vendor's key refused, the models asked for and kept, nothing once Settings closes, and its markup with model names escaped (51 checks)
         run: node tests/verify-apexsetup-pure.js
-      - name: the pen's tool rail and sticky notes - put away not redrawn for nothing, every tool, colour and size, undo and clear only this question's, a note kept and dragged (48 checks)
+      - name: the pen's tool rail and sticky notes - put away not redrawn for nothing, every tool, colour and size, undo and clear only this question's, a note kept and dragged, each tool's palette (50 checks)
         run: node tests/verify-rail-pure.js
       - name: the Brain page, live - never with reduced motion, thirty draws a second at most, paused while covered, sparks and flashes drawn, still under a finger (30 checks)
         run: node tests/verify-brainlive-pure.js
@@ -245,7 +251,7 @@ jobs:
         run: node tests/verify-pearlfit-pure.js
       - name: the on-device self-test - every figure counted, twenty-four measured as drawn, storage and sideways checked, a throw a failure, runs queued, the panel honest (29 checks)
         run: node tests/verify-selftest-pure.js
-      - name: an expired sign-in's HTML page is told from data, the sign-in probe from the manifest it asked for, and a figure from anything that is not an ok image (12 checks)
+      - name: an expired sign-in's HTML page is told from data, the sign-in probe from the manifest it asked for, and a figure from anything that is not an ok image, and the Claude adapter's check throws only on the sign-in page (14 checks)
         run: node tests/verify-accessgate-pure.js
       - name: a progress record the app wrote is restored as it was, one it never wrote is refused whole before anything is taken, and an export leaves out what a restore would refuse (31 checks)
         run: node tests/verify-progressdata-pure.js
@@ -281,17 +287,17 @@ jobs:
         run: node tests/verify-study-pure.js
       - name: the reference library shows a page of notes and a pager, one note on its own, and the form as editing needs it, the page's line draws it through its own refCard(), its buttons name actions where they had inline handlers, and its wiring pages, saves, edits, deletes, exports and opens as the page did, and one note's card escapes what it is given, shows eight tags and counts the rest, and nests an excerpt's headings under its title (77 checks)
         run: node tests/verify-refs-pure.js
-      - name: the question screen shows the question before and after answering, the reveal, how sure and why missed, the review ratings with when each card comes back over the real FSRS, the question's figures as cards with the one enlarged, and its buttons name actions where they had inline handlers, answering and moving through a quiz answer, finish a deck and go to any question, marking it sets how sure, why missed and the flag in place, rating it schedules and moves on, and its figure zoom and keys work as the page's did (152 checks)
+      - name: the question screen shows the question before and after answering, the reveal, how sure and why missed, the review ratings with when each card comes back over the real FSRS, the question's figures as cards with the one enlarged, and its buttons name actions where they had inline handlers, answering and moving through a quiz answer, finish a deck and go to any question, marking it sets how sure, why missed and the flag in place, rating it schedules and moves on, and its figure zoom and keys work as the page's did (153 checks)
         run: node tests/verify-quiz-pure.js
-      - name: a mock block shows the question, clock, pace, flag and grid, paused or not, and the summary before handing in, the page's line draws a block over the real MockExam, its buttons name actions where they had inline handlers, working the block chooses, flags, moves, pauses, repaints and takes keys, its clock mounts, ticks, says and stops, and a block starts, resumes and is handed in as the page did (131 checks)
+      - name: a mock block shows the question, clock, pace, flag and grid, paused or not, and the summary before handing in, the page's line draws a block over the real MockExam, its buttons name actions where they had inline handlers, working the block chooses, flags, moves, pauses, repaints and takes keys, its clock mounts, ticks, says and stops, a block starts, resumes and is handed in as the page did, and what it reads of the bank and progress is MockExam's (144 checks)
         run: node tests/verify-mock-pure.js
       - name: the Sessions screen shows the mock exam's card, a block in progress or one to set up, and the voice card, the page's lines draw it over its own setMockCfg() and the real MockExam, its controls name actions where they had inline handlers, and its wiring keeps a setting, asks twice to discard and opens the screen as the page did (88 checks)
         run: node tests/verify-sessions-pure.js
-      - name: the Progress screen shows the tiles, retention, calibration, the mock blocks, thirty days, mastery and the reader's data, the page's line draws it over the real Calib, FSRS, ReviewQueue and MockExam, and its buttons name actions where they had inline handlers; and its way in, its reset, the confirmation of a saved backup and the start of the survey, the figures card's count, download, Stop and paint, and export and import, as the page did them (206 checks)
+      - name: the Progress screen shows the tiles, retention, calibration, the mock blocks, weekly activity, thirty days, mastery and the reader's data, the page's line draws it over the real Calib, FSRS, ReviewQueue and MockExam, and its buttons name actions where they had inline handlers; and its way in, its reset, the confirmation of a saved backup and the start of the survey, the figures card's count, download, Stop and paint, and export and import, as the page did them (220 checks)
         run: node tests/verify-statsscreen-pure.js
       - name: the home screen's three pages show the pearl, the hero and the session strip, the labs and study tools, the brain and its chosen neuron, and the page's lines draw them over its own pearl, the real FSRS and BrainMap, and its buttons, keys and scrolls name actions where they had inline handlers; and the pearl's steps, the question of the day beside the pearl, and the Brain door's bullseye and words (151 checks)
         run: node tests/verify-homescreen-pure.js
-      - name: the question of the day - only a whole question with no figure, the same all day, Another never the one shown, the streak by the calendar, the first answer kept, and the card before and after (38 checks)
+      - name: the question of the day - only a whole question with no figure, the same all day, Another never the one shown, the streak by the calendar, the first answer kept, and the card before and after (39 checks)
         run: node tests/verify-dailyq-pure.js
       - name: the Brain door's bullseye - a segment per chapter, fills in proportion, drawn sharp, easing from what was shown, stopped when hidden or out of view, still with Reduce Motion (38 checks)
         run: node tests/verify-bullseye-pure.js

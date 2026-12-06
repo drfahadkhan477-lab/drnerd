@@ -14,10 +14,10 @@ An unanswered question never gains an explanation merely by changing layout.
 
 Text size uses the existing device preference. Reading width preserves the
 current Narrow, Medium, Wide and Full choices and the existing saved selection.
-Reading width, brightness and contrast are device preferences, outside the
-study backup. Brightness and contrast filter the app at its root, preserving
-fixed controls; they do not change the physical display. Existing Display
-panel preferences are retained. Themes retain their
+Reading width is a device preference, outside the study backup. The
+brightness and contrast sliders were removed (December 2026); a value a device
+saved before then is cleared when the app starts. Existing Display panel
+preferences are retained. Themes retain their
 existing storage and backup behavior. Reset display settings leaves study data
 and Apex credentials untouched.
 

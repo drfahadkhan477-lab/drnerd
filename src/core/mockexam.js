@@ -13,6 +13,9 @@
      sizes / size / startText                    what the Study card offers to start, and says it will
      clockText / paceText / cellLabel / said     what the block's screen says of its clock, pace and grid
      serialize / restore                         what survives the page being closed
+     has / lookup / seen / restoreEnv / avail / question
+                                                 what the page reads of its bank and its progress for a block,
+                                                 handed the state it reads (below)
 
    THE RULES, because each is a way a mock exam quietly stops being one:
 
@@ -384,7 +387,31 @@ function cellLabel(c) { return 'Question ' + c.n + (c.answered ? ', answered' : 
    told "five minutes left" a second time. No block is nothing said. */
 function said(rec) { const u = rec ? urgency(rec) : 'none'; return { five: u === 'low' || u === 'critical', one: u === 'critical' }; }
 
+/* The page's readers (roadmap E1): each was a function of app/systole.html reading its state, and is handed that
+   state now; the page keeps each name as one line.
+     byId    QBYID, the bank by question id
+     state   S: practice and srs, objects by id, and missed, a Set of ids
+     pool    POOL, the bank's questions in the page's order, each with its chapter ch */
+const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
+/* An id is a question only if the bank owns it: a plain object also answers to "constructor" and "__proto__". */
+function has(byId, id) { return own(byId, id); }
+/* What grade() asks of a question: its chapter and its place in it, or null for an id the bank does not have. */
+function lookup(byId, id) { const q = has(byId, id) ? byId[id] : null; return q ? { ch: q.ch, ci: q.ci } : null; }
+/* Met before, by any route (answered in practice, scheduled for review, or missed): a block takes questions never met first. */
+function seen(state, id) { return !!(state.practice[id] || state.srs[id] || state.missed.has(id)); }
+/* What restore() and restoreDone() are handed: a question the bank has and has not quarantined, its number of options,
+   and when the block last handed in started (null when there is none, or it has no finite start). */
+function restoreEnv(byId, last) {
+  return { has: id => has(byId, id) && !byId[id].bad, nOpts: id => has(byId, id) && byId[id].o ? byId[id].o.length : 0,
+    lastStartedAt: last && Number.isFinite(last.startedAt) ? last.startedAt : null };
+}
+/* How many questions the card's chapter offers: every one in the pool when no chapter is chosen. */
+function avail(pool, chapter) { return pool.filter(q => !chapter || q.ch === chapter).length; }
+/* The question on screen in an open block, or null with no block or an id the bank does not have. */
+function question(rec, byId) { return rec ? byId[rec.ids[rec.i]] || null : null; }
+
 root.MockExam = {
+  has, lookup, seen, restoreEnv, avail, question,
   sizes, size, startText, clockText, paceText, cellLabel, said,
   VERSION, SIZES, PACES, DEFAULT_PACE, MAX_GAP_MS, HISTORY_CAP,
   build, start, select, toggleFlag, go, states,

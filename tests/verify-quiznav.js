@@ -120,15 +120,23 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
   head('a miss is dealt again, and stays missed until it is right on two days (src/core/weaklist.js)');
   {
-    const r = await page.evaluate(async () => {
-      const missedWas = new Set(S.missed), rightWas = Object.assign({}, S.missedRight);
+    const r1 = await page.evaluate(() => {
+      window.__wl = { missedWas: new Set(S.missed), rightWas: Object.assign({}, S.missedRight) };
       (S.resume = {}, startQuiz)(CHAPTERS[0], 'all');
       const n = S.questions.length, q0 = S.questions[0];
+      window.__wl.q0 = q0;
       S.missed.delete(q0.id); delete S.missedRight[q0.id];
       selectOpt(q0.ci === 0 ? 1 : 0);
       const afterMiss = { len: S.questions.length, lastIsQ0: S.questions[S.questions.length - 1] === q0, missed: S.missed.has(q0.id), total: S.quizTotal, log: LOG.length };
       goToQ(S.questions.length - 1);
-      await new Promise(res => setTimeout(res, 300));
+      return { n, afterMiss };
+    });
+    /* A precondition, not the badge: the first question was left answered, its options disabled, so options that can be
+       chosen at the last place in the deck mean the retry's render has committed (tests/_render.js). */
+    await settled(page, () => S.qIdx === S.questions.length - 1 && !!document.querySelector('.q-card') && !!document.querySelector('.opt') && !document.querySelector('.opt[disabled]'),
+      { label: 'the question dealt again, unanswered, at the end of the deck' });
+    const r = await page.evaluate(r1 => {
+      const { missedWas, rightWas, q0 } = window.__wl;
       const badge = !!document.querySelector('.q-card .retry-badge');
       selectOpt(q0.ci);
       const afterRetry = { answered: S.answered, total: S.quizTotal, log: LOG.length, missed: S.missed.has(q0.id), len: S.questions.length };
@@ -141,9 +149,9 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       S.missedRight[q0.id] = '2000-01-01';                      // as if that right answer had been on an earlier day
       recordAnswer(q0, true, 'all');
       const graduated = !S.missed.has(q0.id) && !(q0.id in S.missedRight);
-      S.missed = missedWas; S.missedRight = rightWas; S.resume = {}; save();
-      return { n, afterMiss, badge, afterRetry, today, heldToday, stored, graduated };
-    });
+      S.missed = missedWas; S.missedRight = rightWas; S.resume = {}; save(); delete window.__wl;
+      return Object.assign({}, r1, { badge, afterRetry, today, heldToday, stored, graduated });
+    }, r1);
     ok('a miss in a chapter deck deals the question once more, at the end, and puts it on the missed list',
        r.afterMiss.len === r.n + 1 && r.afterMiss.lastIsQ0 && r.afterMiss.missed && r.afterMiss.total === 1, JSON.stringify(r.afterMiss));
     ok('the question dealt again says so on its card', r.badge);

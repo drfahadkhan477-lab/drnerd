@@ -123,6 +123,18 @@ head('the panels, in their order');
   ok('with no card scheduled, nothing rated and no block handed in, those three are not drawn, and the rest is', !bare.includes('Predicted retention') && !bare.includes('Calibration') && !bare.includes('mockPanel') && bare.includes('Last 30 days') && bare.includes('Your data'));
 }
 
+head('weekly activity');
+{
+  const d={D15:{a:80,c:40},D16:{a:3,c:1},D22:{a:2,c:2},D23:{a:2,c:1,sessions:2},D29:{a:1,c:1,sessions:1}};
+  const days=DAYS.map(row=>Object.assign({},row,d[row.d]||{a:0,c:0}));
+  const drawWeek=(daily,rows)=>g1(draw({daily},{last30:()=>rows}), /<section class="panel" aria-labelledby="weeklyActivity">([\s\S]*?)<\/section>/);
+  const active=drawWeek(d,days), empty=drawWeek({},days.map(row=>({d:row.d,a:0,c:0})));
+  ok('weekly activity compares adjacent seven-day periods and distinguishes no answers or sessions recorded from a score',
+     active.includes('Last 7 days</h3>\n      <p class="ref-hint">3 answered · 67% correct · 2 active days · 3 sessions completed</p>') &&
+     active.includes('Previous 7 days</h3>\n      <p class="ref-hint">5 answered · 60% correct · 2 active days</p>') &&
+     (empty.match(/>No answers<\/p>/g)||[]).length===2, active.trim().replace(/\s+/g,' '));
+}
+
 head('the last thirty days');
 {
   const html = draw();

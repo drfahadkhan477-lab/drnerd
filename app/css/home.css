@@ -665,20 +665,6 @@ body.on-home .nav-sub{font-family:Georgia,serif;font-style:italic;text-transform
 .sessions-page{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .sessions-page .sb-back{justify-self:start;min-height:44px}
 
-/* The Display panel: themes as a grid of swatches, then text size, reading width, and brightness and contrast, each a
-   section of its own under a clear heading, in a panel wide enough to read and scrolled inside itself when the window
-   is short. */
-.tune{display:grid;gap:10px}
-.tune-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 10px;color:var(--text);font-size:13px;font-weight:600}
-.tune-l{display:inline-flex;align-items:center;gap:8px}
-.tune-l .icon{color:var(--teal-ink)}
-.tune-v{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700}
-.tune-in{grid-column:1 / -1;width:100%;height:48px;background:transparent;margin:0;cursor:pointer}
-.tune-reset{justify-self:start;min-height:44px;padding:8px 14px;border:1px solid var(--border2);border-radius:12px;
-  background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-.tune-reset:disabled{opacity:.45;cursor:default}
-.tune-reset:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px}
-
 /* Study-tool icons greet once when Labs opens; interaction adds a small lift. */
 .door-ic .icon{transition:transform .2s ease;transform-origin:center}
 .door-ic [data-icon="book"]{--door-turn:-10deg}
@@ -828,7 +814,8 @@ html[data-theme="dark"] #homePages{--gl-bg:rgba(255,255,255,.05);--gl-edge:rgba(
    with the pages' tab bar in e924a3d, so from then on its background was void and it painted nothing. Given its colour
    back (UI revamp T1.2), it lowered the hero's greeting to 3.9-4.2:1 in Nocturne and a door's caption to 4.47:1 on a dark
    device (verify-contrast), so it is gone rather than restored, and Home draws as it did. Anything put back here has to
-   stand still (verify-homepager: nothing animates under the glass) and clear verify-contrast in every theme. */
+   stand still (verify-homepager: nothing animates under the glass) and keep that text at 4.5:1 in every theme, which no
+   suite reads since verify-contrast was removed (December 2026). */
 .home-pager{position:relative;z-index:1}
 
 /* The cards, glass. */

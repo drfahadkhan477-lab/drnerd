@@ -285,13 +285,21 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     JSON.stringify(review.persisted));
 
   head('durable storage and backup state');
+  await page.evaluate(() => {
+    const saved = new Date();
+    saved.setDate(saved.getDate() - 3);
+    S.lastBackup = saved.getTime();
+    goStats();
+  });
+  await onScreen(page, 'stats', { marker: '#app[data-screen="stats"] .data-row' });
   const storage = await page.evaluate(() => {
-    goStats(); render();
-    const hint = document.querySelector('.ref-hint');
-    return { persisted: PERSISTED, hint: hint ? hint.innerText.split('\n')[0] : '' };
+    const status = document.querySelector('#app[data-screen="stats"] .data-row')?.closest('.panel')?.querySelector('.ref-hint');
+    return { persisted: PERSISTED, reviews: LOG.length, hint: status ? status.innerText.split('\n')[0] : '' };
   });
   ok('persistence requested at boot', storage.persisted !== undefined, 'granted=' + storage.persisted);
-  ok('progress screen shows log size and backup age', /reviews logged/.test(storage.hint), storage.hint);
+  ok('progress screen shows log size and backup age',
+    storage.reviews > 0 && storage.hint.startsWith(`${storage.reviews} reviews logged · `) &&
+      storage.hint.endsWith(' · last backup 3d ago'), storage.hint);
 
   head('export carries the log');
   const exported = await page.evaluate(async () => {
