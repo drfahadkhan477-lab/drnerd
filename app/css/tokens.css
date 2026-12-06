@@ -50,7 +50,7 @@ html[data-focus="1"]{--navh:0px}
    notch is 47-59pt and must win. Gated on height because iPhone landscape
    hides the status bar entirely, and reserving room for a bar that is not
    there is the same bug in the other direction. */
-@media (min-height:600px){
+@media (min-height:450px),(orientation:portrait){
   html.installed{--sat:max(env(safe-area-inset-top,0px),24px)}
 }
 
