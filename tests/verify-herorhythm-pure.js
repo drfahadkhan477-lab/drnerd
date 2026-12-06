@@ -191,5 +191,18 @@ head('resolveRhythm answers from either registry, and never with nothing');
      String(H.resolveRhythm('nonsense', {}, {})));
 }
 
+head('the hero\'s rhythm for today, moved from the page (roadmap E1, the readers)');
+{
+  const val = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  const T = '2026-12-06';
+  const got = [{}, { [T]: { a: 0, c: 0 } }, { [T]: { a: 10, c: 6 } }, { [T]: { a: 10, c: 5 } }, { [T]: { a: 3, c: 3 } }, { '2026-12-05': { a: 10, c: 0 } }].map(d => val(() => H.forToday(d, T))).join(' ');
+  ok('sinus for a day not begun, at 60% or better, or another day\'s poor showing; tachycardia below 60% today',
+     got === 'sinus sinus sinus tachy sinus sinus', got);
+  const page = blankComments(read('app/systole.html'));
+  const LINE = 'function heroRhythm(){ return HeroRhythm.forToday(S.daily,todayISO()); }';
+  ok('the page keeps heroRhythm() as one line handing over S.daily and today, defined once, and no copy',
+     page.split(LINE).length === 2 && page.split('function heroRhythm(').length === 2 && !page.includes("d.c/d.a>=0.6?'sinus':'tachy'"), String(page.split(LINE).length - 1));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

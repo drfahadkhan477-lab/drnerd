@@ -302,5 +302,25 @@ head('S7: the page\'s blueprint is the owner\'s, and empty until filled in');
   ok('the page writes it in once, before studyplan.js', page.split('@@SLOT[src:src/core/blueprint.js]@@').length === 2 && at('@@SLOT[src:src/core/blueprint.js]@@') < at('@@SLOT[src:src/core/studyplan.js]@@'));
 }
 
+head('the days left to the exam, moved from the page (roadmap E1, the readers)');
+{
+  /* Days are stepped on the calendar and read back as the local day (AGENTS.md). 2026-03-08 and 2026-11-01 are the days New
+     York's clocks change; CI runs this file again under TZ=America/New_York, where a day counted in milliseconds is a day out. */
+  const step = (iso, n) => { const d = FSRS.isoToLocalDate(iso); d.setDate(d.getDate() + n); return FSRS.localDateToISO(d); };
+  const val = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  const cases = [['2026-03-07', 2], ['2026-03-08', 0], ['2026-10-31', 2], ['2026-11-01', 29], ['2026-12-06', -5], ['2026-12-31', 1]];
+  const got = cases.map(([today, n]) => val(() => SP.daysLeft(step(today, n), today)));
+  ok('the exam n calendar days on is n days away, across both nights the clocks change, and a day passed is negative',
+     JSON.stringify(got) === JSON.stringify(cases.map(c => c[1])), JSON.stringify(got));
+  ok('the exam the day after the clocks spring forward, asked on that 23-hour day itself, is one day away', val(() => SP.daysLeft('2026-03-09', '2026-03-08')) === 1,
+     String(val(() => SP.daysLeft('2026-03-09', '2026-03-08'))));
+  const none = [null, undefined, ''].map(x => JSON.stringify(val(() => SP.daysLeft(x, '2026-12-06')))).join(' ');
+  ok('no exam date is no count', none === 'null null null', none);
+  const page = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const LINE = 'function examDaysLeft(){ return StudyPlan.daysLeft(S.examDate,todayISO()); }';
+  ok('the page keeps examDaysLeft() as one line handing over S.examDate and today, defined once, and no copy of the count',
+     page.split(LINE).length === 2 && page.split('function examDaysLeft(').length === 2 && !page.includes('FSRS.daysBetween(todayISO(),S.examDate)'), String(page.split(LINE).length - 1));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
