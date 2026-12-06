@@ -58,8 +58,14 @@ const events = [];
 onDeath(() => ({ section, checks: passed + failed, errors,
                  events: events.length ? events.join(', ') : 'none' }));
 
+/* FILE:// STORAGE THAT SURVIVES A RELOAD. Without --allow-file-access-from-files, Chromium sometimes hands a file://
+   page in a fresh context an empty localStorage on its next load: every key the page wrote, gone. A two-line page
+   that writes one key and reloads lost it 12 times in 120 without the switch and never in 120 with it (and never
+   over HTTP, or in a profile kept on disk), so it is the browser's handling of file:// and not the app's. Here it
+   failed "the choice persists" in about one run in three, on master as on every branch. Chromium's switch only:
+   launch() drops args for WebKit and Firefox, which never lost the store. */
 (async () => {
-  const browser = await launch();
+  const browser = await launch({ args: ['--allow-file-access-from-files'] });
   const page = await browser.newPage({ viewport: { width: 460, height: 1000 }, deviceScaleFactor: 2 });
   await page.addInitScript(() => localStorage.setItem('systole.heartModel', 'anatomical'));
   await watchTransitions(page);   /* before goto: see _render.js */
