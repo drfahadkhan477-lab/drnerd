@@ -88,8 +88,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
        !!r.boardReadiness && r.boardReadiness.score === 71, JSON.stringify(r.boardReadiness));
     ok('and an unknown array field too, with its contents intact',
        Array.isArray(r.somethingElse) && r.somethingElse.join() === '1,2,3');
-    ok('while this build still stamps its OWN version, not the one it read',
-       r.schemaVersion === await page.evaluate(() => (typeof DATA_SCHEMA_VERSION === 'undefined' ? null : DATA_SCHEMA_VERSION)),
+    ok('while preserving the newer schemaVersion alongside the foreign fields it read',
+       r.schemaVersion === 99,
        String(r.schemaVersion));
     ok('and the fields this build does own are written from live state, not echoed back',
        Object.prototype.hasOwnProperty.call(r, 'chStats') && Object.prototype.hasOwnProperty.call(r, 'srs'));

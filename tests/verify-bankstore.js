@@ -344,6 +344,102 @@ const settle = (pg, fn, arg) => pg.waitForFunction(fn, arg === undefined ? null 
      miss.word === 'Could not load the question bank' && /404/.test(miss.sub) && !miss.dialog, miss.sub.slice(0, 60));
   await n2.ctx.close();
 
+  section = 'upgrade and blocked open';
+  head('BankStore closes on versionchange, and a blocked or hung IndexedDB open does not hang startup');
+  {
+    const vc = await open(true, null, () => {
+      const realOpen = IDBFactory.prototype.open;
+      window.__bankDbs = [];
+      IDBFactory.prototype.open = function (name, ver) {
+        const req = realOpen.apply(this, arguments);
+        if (name === 'systole-bank') {
+          req.addEventListener('success', () => { if (req.result) window.__bankDbs.push(req.result); });
+        }
+        return req;
+      };
+    });
+    await settle(vc.pg, () => document.getElementById('bankImport'));
+    const vcRes = await within(vc.pg.evaluate(async () => {
+      /* Keep a BankStore connection alive across a slow transaction while another open requests v3. */
+      let closedByHandler = false;
+      const firstDb = window.__bankDbs[0];
+      const hasHandler = !!firstDb && typeof firstDb.onversionchange === 'function';
+      const liveUpgrade = await new Promise(resolve => {
+        const r2 = indexedDB.open(BankStore.DB, 2);
+        r2.onsuccess = () => {
+          const d2 = r2.result;
+          /* Re-open through BankStore.load with a custom idb wrapper to observe live connection closing on versionchange. */
+          d2.close();
+          let activeDb = null;
+          const customIdb = {
+            open(name, version) {
+              const req = indexedDB.open(name, version);
+              req.addEventListener('success', () => {
+                activeDb = req.result;
+                const realClose = activeDb.close.bind(activeDb);
+                activeDb.close = () => { closedByHandler = true; return realClose(); };
+              });
+              return req;
+            },
+          };
+          BankStore.load({
+            idb: customIdb,
+            makeURL: () => 'u',
+          }).catch(() => {});
+          setTimeout(() => {
+            if (activeDb && typeof activeDb.onversionchange === 'function') {
+              closedByHandler = false;
+              activeDb.onversionchange({});
+              resolve({ handlerInstalled: true, closedByHandler });
+            } else {
+              resolve({ handlerInstalled: false, closedByHandler: false });
+            }
+          }, 50);
+        };
+        r2.onerror = () => resolve({ handlerInstalled: false, err: true });
+      });
+      return { hasHandler, liveUpgrade };
+    }), 8000) || { hasHandler: false, liveUpgrade: { handlerInstalled: false, closedByHandler: false } };
+    ok('BankStore attaches db.onversionchange = () => db.close() on opened connections',
+       vcRes.hasHandler === true && vcRes.liveUpgrade.handlerInstalled === true && vcRes.liveUpgrade.closedByHandler === true,
+       JSON.stringify(vcRes));
+    await vc.ctx.close();
+
+    /* A v1 connection that refuses to close makes open(DB, 2) fire onblocked and never onsuccess. */
+    const blk = await open(true, null, () => {
+      const realOpen = IDBFactory.prototype.open;
+      IDBFactory.prototype.open = function (name, version) {
+        if (name === 'systole-bank' && version === 2) {
+          const req = {};
+          setTimeout(() => { if (typeof req.onblocked === 'function') req.onblocked(new Event('blocked')); }, 10);
+          return req;
+        }
+        return realOpen.apply(this, arguments);
+      };
+    });
+    const blkSettled = await blk.pg.waitForFunction(
+      () => !!document.getElementById('bankImport'), null, { timeout: 6000 }
+    ).then(() => true, () => false);
+    ok('a blocked IndexedDB upgrade at startup falls back to the import screen instead of hanging',
+       blkSettled === true, blkSettled ? 'import screen shown' : 'hung at await BankStore.load()');
+    await blk.ctx.close();
+
+    /* An indexedDB.open() that fires neither onsuccess, onerror, nor onblocked still settles within a bounded timeout. */
+    const silent = await open(true, null, () => {
+      const realOpen = IDBFactory.prototype.open;
+      IDBFactory.prototype.open = function (name) {
+        if (name === 'systole-bank') return {};
+        return realOpen.apply(this, arguments);
+      };
+    });
+    const silentSettled = await silent.pg.waitForFunction(
+      () => !!document.getElementById('bankImport'), null, { timeout: 7500 }
+    ).then(() => true, () => false);
+    ok('a silent IndexedDB open times out within bounds so startup never hangs indefinitely',
+       silentSettled === true, silentSettled ? 'timed out cleanly to import screen' : 'hung past 7.5 s');
+    await silent.ctx.close();
+  }
+
   await browser.close();
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log(`\n${passed} passed, ${failed} failed`);

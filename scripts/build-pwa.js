@@ -354,8 +354,12 @@ const LOADER = `<script>
      was — false skips all of this. */
   var NO_CONTENT = __NO_CONTENT__;
   if(NO_CONTENT){
-    var imported = null;
-    try{ imported = (typeof BankStore !== 'undefined') ? await BankStore.load() : null; }catch(e){ console.error('bank store', e); }
+    var imported = null, bootTimer = null;
+    try{
+      imported = (typeof BankStore !== 'undefined')
+        ? await Promise.race([BankStore.load(), new Promise(function(_, rej){ bootTimer = setTimeout(function(){ rej(new Error('bank store load timed out')); }, 6000); })])
+        : null;
+    }catch(e){ console.error('bank store', e); }finally{ clearTimeout(bootTimer); }
     if(!imported) return showImport();
     window.ALL_Q = imported.questions;
     window.IMGS = imported.imgs;

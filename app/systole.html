@@ -403,7 +403,11 @@ function saveJSON(k,v){
   const saved=Store.set(k,v);
   if(!saved) warnStorage();
   /* Only the bytes this save wrote are seen. Another window may have replaced them before a read-back. */
-  else if(k in SEEN){ try{ SEEN[k]=JSON.stringify(v); }catch(_){} }
+  else{
+    if(k in SEEN){ try{ SEEN[k]=JSON.stringify(v); }catch(_){} }
+    if(k==='accsap12.v2'&&v&&typeof v==='object')
+      loadedSchemaVersion=Number.isFinite(+v.schemaVersion)?Math.max(DATA_SCHEMA_VERSION,+v.schemaVersion):DATA_SCHEMA_VERSION;
+  }
   return saved;
 }
 let storageWarned=false;
@@ -411,6 +415,7 @@ function warnStorage(){
   if(storageWarned)return; storageWarned=true;
   toast('Device storage is full or unavailable — use Export to save your annotations.');
 }
+if(typeof Store!=='undefined'&&Store.onFailure) Store.onFailure(warnStorage);
 
 /* ══════════ review log — append-only history of every answer and rating ══════════
    A scheduler is fitted to review history. FSRS needs, per review: which card,
@@ -2757,7 +2762,7 @@ const DATA_SCHEMA_VERSION=1;
 const SCHEMA_KEYS=['schemaVersion','chStats','missed','theme','homeLayout',
   'sessionCorrect','sessionTotal','srs','reviewStreak','lastReviewDay','daily',
   'practice','sinceBackup','lastBackup','resume','focusMode','examDate','exams','flagged','missedRight'];
-let FOREIGN={};
+let FOREIGN={}, loadedSchemaVersion=DATA_SCHEMA_VERSION, reloadingForRestore=false;
 
 @@SLOT[src:src/core/progressdata.js]@@
 /* What a saved progress record may hold, read before it is taken: the rules, and the one table they share, are
@@ -2768,8 +2773,8 @@ function statEntryOk(k,v,key){ return ProgressData.entryOk(k,v,key); }
 function usableStats(raw){ return ProgressData.usable(raw); }
 function progressFromBackup(raw){ return ProgressData.fromBackup(raw); }
 
-function save(){try{const text=JSON.stringify(Object.assign({},FOREIGN,{
-  schemaVersion:DATA_SCHEMA_VERSION,
+function save(){if(reloadingForRestore||(typeof Store!=='undefined'&&Store.isRestoring&&Store.isRestoring()))return;try{const text=JSON.stringify(Object.assign({},FOREIGN,{
+  schemaVersion:Object.keys(FOREIGN).length?Math.max(DATA_SCHEMA_VERSION,loadedSchemaVersion):DATA_SCHEMA_VERSION,
   chStats:S.chStats,missed:[...S.missed],missedRight:S.missedRight,theme:S.theme,homeLayout:S.homeLayout,
   sessionCorrect:S.sessionCorrect,sessionTotal:S.sessionTotal,
   srs:S.srs,reviewStreak:S.reviewStreak,lastReviewDay:S.lastReviewDay,daily:S.daily,
@@ -2788,11 +2793,12 @@ function load(){try{
      the wild today, and its shape is exactly version 1. Left unstamped until
      the next save rather than backfilled. */
   FOREIGN={}; for(const k in raw) if(SCHEMA_KEYS.indexOf(k)===-1) FOREIGN[k]=raw[k];
+  loadedSchemaVersion=Number.isFinite(+raw.schemaVersion)?Math.max(DATA_SCHEMA_VERSION,+raw.schemaVersion):DATA_SCHEMA_VERSION;
   /* Deferred past the splash, which is still up at boot. */
   if(+raw.schemaVersion>DATA_SCHEMA_VERSION)
     setTimeout(()=>toast(NEWER_DATA_NOTE),4200);
   return raw;
-}catch(_){return{};}}
+}catch(_){FOREIGN={};loadedSchemaVersion=DATA_SCHEMA_VERSION;return{};}}
 
 const boot=load();
 let S={screen:'home',chapter:null,questions:[],qIdx:0,selected:null,answered:false,answers:{},
@@ -2839,6 +2845,7 @@ function adoptProgress(text){
   const themeWas=S.theme;
   Object.assign(S,p);
   FOREIGN={}; for(const k in raw) if(SCHEMA_KEYS.indexOf(k)===-1) FOREIGN[k]=raw[k];
+  loadedSchemaVersion=Number.isFinite(+raw.schemaVersion)?Math.max(DATA_SCHEMA_VERSION,+raw.schemaVersion):DATA_SCHEMA_VERSION;
   if(S.theme!==themeWas){ applyTheme(); try{ notifyThemeRenderers(); }catch(_){} }
   return true;
 }
@@ -2868,9 +2875,8 @@ function showShared(what){
 }
 function takeShared(k,text){
   if(typeof text!=='string'||text===SEEN[k]) return;
-  SEEN[k]=text;
-  if(k===KEY){ if(adoptProgress(text)) showShared('progress'); }
-  else if(k===REF_KEY){ if(adoptRefs(text)) showShared('refs'); }
+  if(k===KEY){ if(adoptProgress(text)){ SEEN[k]=text; showShared('progress'); } }
+  else if(k===REF_KEY){ if(adoptRefs(text)){ SEEN[k]=text; showShared('refs'); } }
 }
 function onProgressStorage(e){
   if(e.storageArea!==localStorage||(e.key!==KEY&&e.key!==REF_KEY)) return;
@@ -4109,6 +4115,7 @@ function renderNow(){
      the whole iPad; every other screen is prose and keeps its measure. */
   app.dataset.screen=S.screen;
   app.innerHTML=withScreenTitle(buildScreen());
+  if(offlineJob.counted||offlineJob.busy) offlinePaint();
   app.classList.toggle('again',again);
   applyDisplaySettings();
   /* The Apex button is outside #app; on Home it shares the foot of the screen with the pages' tab bar (home.css). */
@@ -4423,7 +4430,11 @@ function paintHeroScanCredit(){
   if(btn){ btn.hidden=false; btn.setAttribute('aria-expanded',String(heroCreditOpen)); }
   el.hidden=!heroCreditOpen;
 }
-function toggleHeroCredit(){ heroCreditOpen=!heroCreditOpen; paintHeroScanCredit(); }
+function toggleHeroCredit(){
+  heroCreditOpen=!heroCreditOpen; paintHeroScanCredit();
+  const menu=document.getElementById('heroMenu'), credit=document.getElementById('heroScanCredit');
+  if(menu&&credit&&!credit.hidden) menu.scrollTop=Math.max(menu.scrollTop,credit.offsetTop+credit.offsetHeight+4-menu.clientHeight);
+}
 /* the fallback SVG's CSS beat animation is keyed to a fixed 1.1s regardless
    of what's on the trace — sync its duration to the rhythm actually showing,
    so a 150bpm flutter doesn't beat at the same rate as 44bpm bradycardia. */
@@ -5026,6 +5037,7 @@ Store.ready().then(r=>{
      store.js was evaluated; it now holds the restored blob, so the next boot
      takes the ordinary path. */
   if(r&&r.restored&&r.restored.length){
+    reloadingForRestore=true;
     try{ toast('Your progress was restored from this device.'); }catch(_){}
     setTimeout(()=>{ try{ location.reload(); }catch(_){} },1400);
     return;
@@ -5066,10 +5078,10 @@ Store.ready().then(r=>{
    localStorage still holds the truth until the day it is evicted. */
 (function(){
   var V2='accsap12.v2';
-  var tick=function(){ try{ if(window.Store&&Store.mirror) Store.mirror(V2); }catch(_){} };
+  var tick=function(){ if(reloadingForRestore||(window.Store&&Store.isRestoring&&Store.isRestoring())) return; try{ if(window.Store&&Store.mirror) Store.mirror(V2); }catch(_){} };
   /* Once the restore pass has armed it, for the copy a brand-new install has
      never had. */
-  Store.ready().then(tick).catch(function(){});
+  Store.ready().then(function(r){ if(!(r&&r.restored&&r.restored.length)) tick(); }).catch(function(){});
   /* The two moments the iPad actually gives us: switching away, and the tab
      going into the background. pagehide fires where unload does not on iOS. */
   document.addEventListener('visibilitychange',function(){

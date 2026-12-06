@@ -20,7 +20,7 @@ const fs = require('fs');
 const { splitBank, readStaging } = require('./_olderbank.js');
 const { launch, heapUsedBytes, engineName } = require('./_engine');
 const { onDeath, watch } = require('./_deathnote.js');
-const { booted, resolved, settled } = require('./_render.js');
+const { booted, resolved, settled, resized } = require('./_render.js');
 const SYN = require('../scripts/synthetic-export.js');
 const { originTransport } = require('./_origintransport.js');
 
@@ -271,7 +271,23 @@ async function heapAfterBoot(page, url) {
                expanded: document.getElementById('heroCreditBtn').getAttribute('aria-expanded'),
                links: [...el.querySelectorAll('a')].map(a => a.getAttribute('href')) };
     })()`);
-    ok('pressing it shows the credit, inside the hero', credit.seen && credit.expanded === 'true', credit.text);
+    await resized(page, 834, 1112);
+    await settled(page, () => heroHeart3d && heroHeart3d.model() === 'scan', { label: 'the portrait heart scan' });
+    const portraitCredit = await page.evaluate(`(() => {
+      const button = document.getElementById('heroCreditBtn');
+      const menuOpen = !document.getElementById('heroMenu').hidden;
+      if (!menuOpen) document.getElementById('heroHeartBtn').click();
+      if (button.getAttribute('aria-expanded') === 'true') button.click();
+      button.click();
+      const card = document.getElementById('heroScanCredit').getBoundingClientRect();
+      const menu = document.getElementById('heroMenu').getBoundingClientRect();
+      return { seen: (${inHero})('#heroScanCredit') && card.bottom <= menu.bottom && card.top >= menu.top,
+               expanded: button.getAttribute('aria-expanded') === 'true' };
+    })()`);
+    await resized(page, 1180, 820);
+    await settled(page, () => heroHeart3d && heroHeart3d.model() === 'scan', { label: 'the landscape heart scan' });
+    ok('pressing it shows the credit, inside the hero', credit.seen && credit.expanded === 'true' &&
+       portraitCredit.seen && portraitCredit.expanded, 'landscape ' + credit.seen + ', portrait ' + portraitCredit.seen);
     ok('it names the work, the author and the licence',
        /Realistic Human Heart/.test(credit.text) && /neshallads/.test(credit.text) && /CC BY 4\.0/.test(credit.text));
     ok('and links the source and the licence', !!man && credit.links.includes(man.credit.source) &&
@@ -892,9 +908,12 @@ async function heapAfterBoot(page, url) {
     }));
     ok('the Home dashboard has no download card and does not start the figure survey',
        !onHome.card && !onHome.counted, JSON.stringify(onHome));
-    await page.evaluate(() => homeGo(1,false));
-    await page.waitForFunction(() => typeof offlineJob !== 'undefined' && offlineJob.counted, null,
-                               { timeout: 60000 });
+    const openBrainProgress = async () => {
+      await page.evaluate(() => homeGo(1,false));
+      await settled(page, () => homePage===1 && !homeTween, { label: 'Brain page settles' });
+      await settled(page, () => offlineJob.counted, { timeout: 60000, label: 'the cached-figure survey' });
+    };
+    await openBrainProgress();
 
     const before = await page.evaluate(() => {
       const c = document.querySelector('#homePage1:not([inert]) #brainProgress #offlineCard');
@@ -913,6 +932,8 @@ async function heapAfterBoot(page, url) {
     await page.evaluate(() => offlineDownload());
     await page.waitForFunction(() => !offlineJob.busy, null, { timeout: 300000 });
     const after = await page.evaluate(() => {
+      /* A redraw can occur while the browser is still waiting on a new cache survey. Read the new card in the same task. */
+      render();
       const c = document.getElementById('offlineCard');
       return { have: offlineJob.have, total: offlineJob.total,
                val: c.querySelector('.off-val').textContent,
@@ -923,7 +944,7 @@ async function heapAfterBoot(page, url) {
     });
     ok('the download fetches every figure', after.have === after.total,
        `${after.have}/${after.total} in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
-    ok('and the card says so rather than still offering', /^all \d+ figures/.test(after.val) &&
+    ok('and the card still says so after a Progress redraw', /^all \d+ figures/.test(after.val) &&
        after.disabled && after.allHere && after.width === '100%', after.val + ' · ' + after.btn);
 
     /* It does not own a cache: it only requests, and the service worker's own
@@ -932,10 +953,8 @@ async function heapAfterBoot(page, url) {
     figReqs = 0;
     await page.reload({ waitUntil: 'load', timeout: 200000 });
     /* A reload lands on home, and the survey now runs from Progress. */
-    await page.waitForFunction(() => typeof goStats === 'function', null, { timeout: 120000 });
-    await page.evaluate(() => homeGo(1,false));
-    await page.waitForFunction(() => typeof offlineJob !== 'undefined' && offlineJob.counted, null,
-                               { timeout: 60000 });
+    await booted(page);
+    await openBrainProgress();
     const reloaded = await page.evaluate(() => ({ have: offlineJob.have, total: offlineJob.total }));
     ok('a reload finds them all still there', reloaded.have === reloaded.total,
        `${reloaded.have}/${reloaded.total}`);

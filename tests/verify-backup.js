@@ -704,6 +704,320 @@ const restore = `(text) => new Promise((resolve, reject) => {
     await context.close();
   }
 
+  head('restored accsap12.v2 survives save() and pagehide during the pre-reload window, and arms mirroring after reload');
+  {
+    const context = await browser.newContext();
+    const seedPage = watch(await context.newPage(), events, 'restore-race-seed');
+    await boot(seedPage);
+    await seedPage.evaluate(async () => {
+      const saved = {
+        schemaVersion: 1, sessionCorrect: 42, sessionTotal: 50, reviewStreak: 19,
+        srs: { BKUP_1: { reps: 5, due: '2026-12-01', stability: 12, difficulty: 4 } },
+      };
+      localStorage.setItem('accsap12.v2', JSON.stringify(saved));
+      Store.mirror('accsap12.v2');
+      await new Promise(r => setTimeout(r, 150));
+      localStorage.clear();
+    });
+    await seedPage.close();
+
+    const racePage = watch(await context.newPage(), events, 'restore-race-evicted');
+    await racePage.addInitScript(() => {
+      const realSetTimeout = window.setTimeout;
+      window.__reloadHeld = false;
+      window.setTimeout = function (fn, ms, ...args) {
+        if (!window.__allowReload && ms === 1400 && /location\.reload/.test(String(fn))) {
+          window.__reloadHeld = true;
+          return 0;
+        }
+        return realSetTimeout.call(this, fn, ms, ...args);
+      };
+    });
+    await racePage.goto(URL, { waitUntil: 'load', timeout: 200000 });
+    await racePage.waitForFunction(() => typeof S !== 'undefined' && typeof Store !== 'undefined', null, { timeout: 120000 });
+    const preReload = await racePage.evaluate(async () => {
+      const ready = await Store.ready();
+      const mirroringDuringWindow = Store.health().mirroring;
+      /* Empty boot state S tries to save and pagehide tries to mirror before reload completes. */
+      save();
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('pagehide'));
+      delete document.visibilityState;
+      await new Promise(r => setTimeout(r, 150));
+      const lsAfter = JSON.parse(localStorage.getItem('accsap12.v2') || '{}');
+      const idbMirror = await new Promise(res => {
+        const req = indexedDB.open(Store.DB_NAME, 1);
+        req.onsuccess = () => {
+          const d = req.result;
+          const g = d.transaction(Store.STORE, 'readonly').objectStore(Store.STORE).get(Store.MIRROR_PREFIX + 'accsap12.v2');
+          g.onsuccess = () => { d.close(); res(g.result || null); };
+          g.onerror = () => { d.close(); res(null); };
+        };
+        req.onerror = () => res(null);
+      });
+      return { restored: ready.restored, mirroringDuringWindow, lsStreak: lsAfter.reviewStreak,
+               lsCorrect: lsAfter.sessionCorrect, idbStreak: idbMirror && idbMirror.reviewStreak };
+    });
+    ok('mirroring stays unarmed while waiting to reload into restored progress',
+       preReload.restored.includes('accsap12.v2') && preReload.mirroringDuringWindow === false,
+       JSON.stringify(preReload));
+    ok('save() and pagehide before reload do not overwrite restored localStorage or its IDB backup',
+       preReload.lsStreak === 19 && preReload.lsCorrect === 42 && preReload.idbStreak === 19,
+       JSON.stringify(preReload));
+
+    await racePage.reload({ waitUntil: 'load', timeout: 200000 });
+    await racePage.waitForFunction(() => typeof S !== 'undefined' && typeof Store !== 'undefined', null, { timeout: 120000 });
+    const postReload = await racePage.evaluate(async () => {
+      await Store.ready();
+      return { streak: S.reviewStreak, correct: S.sessionCorrect, mirroring: Store.health().mirroring };
+    });
+    ok('after reload, the app boots with the restored progress and arms mirroring',
+       postReload.streak === 19 && postReload.correct === 42 && postReload.mirroring === true,
+       JSON.stringify(postReload));
+    await context.close();
+  }
+
+  head('quota failure on accsap12.store.fellback never leaves an unstamped key for migrate() to delete');
+  {
+    const context = await browser.newContext();
+    const p1 = watch(await context.newPage(), events, 'fellback-quota-seed');
+    await boot(p1);
+    await p1.evaluate(async () => {
+      NOTES = { Q_DB: [{ id: 'n_db', x: 0.1, y: 0.1, text: 'stored in db', color: '#f00' }] };
+      saveJSON(NOTE_KEY, NOTES);
+      await Store.flush();
+      localStorage.removeItem('accsap12.notes');
+      localStorage.removeItem('accsap12.store.fellback');
+      localStorage.removeItem('accsap12.store.fellback.whole');
+    });
+    await p1.close();
+
+    const p2 = watch(await context.newPage(), events, 'fellback-quota-fail');
+    await p2.addInitScript(() => {
+      /* IDB open fails so fallback writes go to localStorage, while localStorage quota blocks the fellback stamp. */
+      const realOpen = IDBFactory.prototype.open;
+      IDBFactory.prototype.open = function (name) {
+        if (name === 'accsap12.store') {
+          const req = {};
+          setTimeout(() => req.onerror && req.onerror(), 0);
+          return req;
+        }
+        return realOpen.apply(this, arguments);
+      };
+      const realSet = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        if (k === 'accsap12.store.fellback') {
+          throw new DOMException('QuotaExceededError', 'QuotaExceededError');
+        }
+        return realSet.call(this, k, v);
+      };
+    });
+    await boot(p2);
+    const quotaRes = await p2.evaluate(() => {
+      storageWarned = false;
+      let toasted = '';
+      const realToast = window.toast;
+      window.toast = m => { toasted = m; return realToast(m); };
+      try {
+        NOTES = { Q_NEW: [{ id: 'n_new', x: 0.2, y: 0.2, text: 'must not be silently deleted', color: '#0f0' }] };
+        const saved = saveJSON(NOTE_KEY, NOTES);
+        const rawNotes = localStorage.getItem('accsap12.notes');
+        const fell = JSON.parse(localStorage.getItem('accsap12.store.fellback') || '[]');
+        return { saved, warned: storageWarned, toasted, unstampedLocal: rawNotes !== null && !fell.includes('accsap12.notes') };
+      } finally { window.toast = realToast; }
+    });
+    ok('when the fellback marker hits quota, saveJSON surfaces failure and leaves no unstamped local value',
+       quotaRes.saved === false && quotaRes.warned === true && /storage/i.test(quotaRes.toasted) && quotaRes.unstampedLocal === false,
+       JSON.stringify(quotaRes));
+    await p2.close();
+    await context.close();
+  }
+
+  head('key-aware merge() preserves per-question strokes, notes, and chat across pre-hydration writes');
+  {
+    const direct = await page.evaluate(() => ({
+      ink: Store.merge('accsap12.ink',
+        { 'Q1:q': [{ p: [[1, 1]] }], 'Q2:q': [{ p: [[9, 9]] }] },
+        { 'Q1:q': [{ p: [[2, 2]] }] }),
+      inkNested: Store.merge('accsap12.ink',
+        { Q1: { q: [{ p: [[1, 1]] }] } },
+        { Q1: { e: [{ p: [[2, 2]] }] } }),
+      notes: Store.merge('accsap12.notes',
+        { Q1: [{ id: 'n1', text: 'first' }, { id: 'n2', text: 'before' }] },
+        { Q1: [{ id: 'n2', text: 'after' }, { id: 'n3', text: 'third' }] }),
+      chat: Store.merge('accsap12.chat',
+        { Q1: [{ role: 'user', content: 'q1' }, { role: 'assistant', content: 'a1' }] },
+        { Q1: [{ role: 'user', content: 'q2' }, { role: 'assistant', content: 'a2' }] }),
+    }));
+    ok('Store.merge merges per-question ink arrays and nested slot records instead of replacing Q1',
+       direct.ink['Q1:q'].length === 2 && direct.ink['Q2:q'].length === 1 &&
+       direct.inkNested.Q1.q.length === 1 && direct.inkNested.Q1.e.length === 1,
+       JSON.stringify(direct));
+    ok('Store.merge merges per-question notes and chat arrays for question Q1',
+       direct.notes.Q1.length === 3 && direct.notes.Q1[0].id === 'n1' &&
+       direct.notes.Q1.find(n => n.id === 'n2').text === 'after' &&
+       direct.chat.Q1.length === 4 && direct.chat.Q1[0].content === 'q1' && direct.chat.Q1[3].content === 'a2',
+       JSON.stringify({ notes: direct.notes.Q1, chat: direct.chat.Q1 }));
+
+    const context = await browser.newContext();
+    const seedP = watch(await context.newPage(), events, 'merge-prehyd-seed');
+    await boot(seedP);
+    await seedP.evaluate(async () => {
+      INK = { 'Q1:q': [{ p: [[0.1, 0.2]] }] };
+      NOTES = { Q1: [{ id: 'n1', x: 0.1, y: 0.1, text: 'prior note', color: '#f00' }] };
+      CHATS = { Q1: [{ role: 'user', content: 'prior q' }, { role: 'assistant', content: 'prior a' }] };
+      saveInkNow(); saveJSON(NOTE_KEY, NOTES); saveJSON(AI_CHAT, CHATS);
+      await Store.flush();
+      localStorage.removeItem('accsap12.ink');
+      localStorage.removeItem('accsap12.notes');
+      localStorage.removeItem('accsap12.chat');
+    });
+    await seedP.close();
+
+    const earlyP = watch(await context.newPage(), events, 'merge-prehyd-early');
+    await earlyP.addInitScript(() => {
+      const realOpen = IDBFactory.prototype.open;
+      window.__releaseStoreOpen = null;
+      IDBFactory.prototype.open = function (name) {
+        const req = realOpen.apply(this, arguments);
+        if (name !== 'accsap12.store') return req;
+        let handler = null, savedEv = null, released = false;
+        Object.defineProperty(req, 'onsuccess', {
+          configurable: true, get() { return handler; }, set(fn) { handler = fn; if (released && savedEv && handler) handler.call(req, savedEv); },
+        });
+        req.addEventListener('success', ev => {
+          savedEv = ev;
+          if (released && handler) handler.call(req, ev);
+        });
+        window.__releaseStoreOpen = () => {
+          released = true;
+          if (savedEv && handler) handler.call(req, savedEv);
+        };
+        return req;
+      };
+    });
+    await earlyP.goto(URL, { waitUntil: 'load', timeout: 200000 });
+    await earlyP.waitForFunction(() => typeof Store !== 'undefined' && typeof saveInkNow === 'function', null, { timeout: 120000 });
+    const mergedBoot = await earlyP.evaluate(async () => {
+      const wasHydrated = Store.isHydrated();
+      INK = { 'Q1:q': [{ p: [[0.5, 0.6]] }] };
+      NOTES = { Q1: [{ id: 'n2', x: 0.3, y: 0.3, text: 'early note', color: '#0f0' }] };
+      CHATS = { Q1: [{ role: 'user', content: 'early q' }, { role: 'assistant', content: 'early a' }] };
+      saveInkNow(); saveJSON(NOTE_KEY, NOTES); saveJSON(AI_CHAT, CHATS);
+      if (window.__releaseStoreOpen) window.__releaseStoreOpen();
+      await Store.ready();
+      await Store.flush();
+      return {
+        wasHydrated,
+        ink: Store.get('accsap12.ink', {})['Q1:q'] || [],
+        notes: Store.get('accsap12.notes', {}).Q1 || [],
+        chat: Store.get('accsap12.chat', {}).Q1 || [],
+      };
+    });
+    ok('pre-hydration writes merge into stored per-question ink, notes, and chat on ready()',
+       mergedBoot.wasHydrated === false && mergedBoot.ink.length === 2 &&
+       mergedBoot.notes.length === 2 && mergedBoot.chat.length === 4,
+       JSON.stringify(mergedBoot));
+    await context.close();
+  }
+
+  head('save() preserves newer schemaVersion with FOREIGN fields, and takeShared() stamps SEEN only after validation');
+  {
+    const context = await browser.newContext();
+    const sp = watch(await context.newPage(), events, 'schema-and-seen');
+    await boot(sp);
+    const schemaRes = await sp.evaluate(async ({ restoreFn }) => {
+      localStorage.setItem('accsap12.v2', JSON.stringify({
+        schemaVersion: 4, sessionCorrect: 5, sessionTotal: 6,
+        futureDeck: { mode: 'adaptive' },
+      }));
+      load();
+      save();
+      const afterLoadSave = JSON.parse(localStorage.getItem('accsap12.v2'));
+
+      const restoreCall = new Function('return ' + restoreFn)();
+      await restoreCall(JSON.stringify({
+        v: 5,
+        stats: { schemaVersion: 5, sessionCorrect: 8, sessionTotal: 10, futureMetric: [7, 8] },
+      }));
+      setTheme('midnight');
+      const afterRestoreSave = JSON.parse(localStorage.getItem('accsap12.v2'));
+
+      localStorage.setItem('accsap12.v2', JSON.stringify({ schemaVersion: 4, sessionCorrect: 2, sessionTotal: 3 }));
+      load();
+      save();
+      const withoutForeign = JSON.parse(localStorage.getItem('accsap12.v2'));
+      return {
+        loadVer: afterLoadSave.schemaVersion, loadForeign: afterLoadSave.futureDeck,
+        restoreVer: afterRestoreSave.schemaVersion, restoreForeign: afterRestoreSave.futureMetric,
+        noForeignVer: withoutForeign.schemaVersion, ownVer: DATA_SCHEMA_VERSION,
+      };
+    }, { restoreFn: restore });
+    ok('save() keeps Math.max(DATA_SCHEMA_VERSION, loadedSchemaVersion) when FOREIGN fields exist and stamps DATA_SCHEMA_VERSION otherwise',
+       schemaRes.loadVer === 4 && !!schemaRes.loadForeign &&
+       schemaRes.restoreVer === 5 && Array.isArray(schemaRes.restoreForeign) &&
+       schemaRes.noForeignVer === schemaRes.ownVer,
+       JSON.stringify(schemaRes));
+
+    const seenRes = await sp.evaluate(() => {
+      save();
+      const validBefore = SEEN[KEY];
+      takeShared(KEY, '{"missed":"not-an-array"}');
+      const afterInvalidRecord = SEEN[KEY];
+      takeShared(KEY, '{malformed-json');
+      const afterBadJson = SEEN[KEY];
+
+      /* Transient refusal on a valid payload must not mark it SEEN and block retry. */
+      const nextValid = JSON.stringify(Object.assign(JSON.parse(validBefore), { sessionCorrect: 11, sessionTotal: 12 }));
+      const realAdopt = adoptProgress;
+      let calls = 0;
+      adoptProgress = function (t) {
+        calls++;
+        if (calls === 1) return false;
+        return realAdopt.call(this, t);
+      };
+      try {
+        takeShared(KEY, nextValid);
+        const seenAfterRefusal = SEEN[KEY];
+        takeShared(KEY, nextValid);
+        return {
+          unchangedInvalid: afterInvalidRecord === validBefore && afterBadJson === validBefore,
+          notMarkedOnRefusal: seenAfterRefusal === validBefore,
+          adoptedOnRetry: calls === 2 && S.sessionCorrect === 11 && SEEN[KEY] === nextValid,
+        };
+      } finally { adoptProgress = realAdopt; }
+    });
+    ok('takeShared() updates SEEN[KEY] only after adoptProgress() succeeds',
+       seenRes.unchangedInvalid && seenRes.notMarkedOnRefusal && seenRes.adoptedOnRetry,
+       JSON.stringify(seenRes));
+    await context.close();
+  }
+
+  head('Store closes its IndexedDB connection on versionchange instead of blocking upgrades');
+  {
+    const context = await browser.newContext();
+    const vp = watch(await context.newPage(), events, 'store-versionchange');
+    await boot(vp);
+    const upgrade = await vp.evaluate(() => new Promise(resolve => {
+      let blocked = false;
+      const timer = setTimeout(() => resolve({ ok: false, blocked, timedOut: true }), 2000);
+      const req = indexedDB.open(Store.DB_NAME, 2);
+      req.onblocked = () => { blocked = true; };
+      req.onsuccess = () => {
+        clearTimeout(timer);
+        const v = req.result.version;
+        req.result.close();
+        resolve({ ok: true, blocked, version: v });
+      };
+      req.onerror = () => { clearTimeout(timer); resolve({ ok: false, blocked, err: String(req.error) }); };
+    }));
+    ok('Store closes db on versionchange so an IndexedDB upgrade completes without blocking',
+       upgrade.ok === true && upgrade.blocked === false && upgrade.version === 2,
+       JSON.stringify(upgrade));
+    await context.close();
+  }
+
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed\n`);
   process.exit(failed ? 1 : 0);
