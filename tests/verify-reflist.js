@@ -340,10 +340,13 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       Memory.add('Confuses the yellow indicator versus the pressure monitor','gap');
       goMemory();
     });
-    await onScreen(page, 'memory', { marker:'.ref-card' });
-    const compare=page.getByRole('button', { name:'Compare references' });
+    // Notes also contains ref cards. Wait for Memory's DOM to replace it.
+    const memoryScreen='#app[data-screen="memory"]';
+    await onScreen(page, 'memory', { marker:memoryScreen+' .ref-card' });
+    const memory=page.locator(memoryScreen);
+    const compare=memory.getByRole('button', { name:'Compare references' });
     ok('only the gap with independent notes on both sides offers a comparison',await compare.count()===1);
-    const named=page.locator('.ref-card').filter({hasText:'telemetry scanner versus'}).getByRole('button',{name:'Compare references'});
+    const named=memory.locator('.ref-card').filter({hasText:'telemetry scanner versus'}).getByRole('button',{name:'Compare references'});
     if(await named.count()===1) {
       await named.click();
       const chart=page.locator('.ref-comparison');
