@@ -11,7 +11,7 @@ function steamSprite(canvas) {
   const ctx = sprite.getContext('2d');
   if (!ctx) return null;
   const shade = getComputedStyle(canvas).color;
-  for (const [x, y, radius, color] of [[31, 34, 28, shade], [26, 26, 20, '#f1f4ef'], [40, 35, 16, '#d6dedc']]) {
+  for (const [x, y, radius, color] of [[31, 34, 28, shade], [26, 26, 20, 'rgb(241,244,239)'], [40, 35, 16, 'rgb(214,222,220)']]) {
     const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
     gradient.addColorStop(0, color);
     gradient.addColorStop(1, 'transparent');

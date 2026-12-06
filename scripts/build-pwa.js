@@ -1386,7 +1386,7 @@ function contentVersion(dir) {
   })(dir);
   const h = crypto.createHash('sha256');
   for (const rel of files.sort()) {
-    if (rel === 'manifest.json' || /^heart-mesh-[0-9a-f]+\.bin$/.test(rel) || /^splash-heart\/heart-[0-9a-f]{12}\.webp$/.test(rel)) continue;
+    if (rel === 'manifest.json' || /^medical-heart-[0-9a-f]{12}\.glb$/.test(rel) || /^heart-mesh-[0-9a-f]+\.bin$/.test(rel) || /^splash-heart\/heart-[0-9a-f]{12}\.webp$/.test(rel)) continue;
     const bytes = fs.readFileSync(path.join(dir, rel));
     h.update(rel + '\0' + bytes.length + '\0').update(bytes);
   }
@@ -1452,7 +1452,7 @@ const PRECACHE  = ['.', 'index.html', 'app.js', 'manifest.webmanifest', ${JSON.s
    Without this it would land in SHELL, be evicted by the next code deploy, and
    be re-fetched into CONTENT on first use: self-healing, but a 1.7 MB download
    nobody asked for. */
-const isContent = u => u.indexOf('content/') === 0 || u.indexOf('/content/') > -1;
+const isContent = u => !/medical-heart-[0-9a-f]{12}\\.glb(?:[?#]|$)/.test(u) && (u.indexOf('content/') === 0 || u.indexOf('/content/') > -1);
 const NICE_TO_HAVE = ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
                       ${JSON.stringify(fontAssets.map(([n]) => 'fonts/' + n)).slice(1, -1)},
                       ${JSON.stringify(heroAssets).slice(1, -1)}];
@@ -1525,6 +1525,16 @@ self.addEventListener('fetch', e => {
      a figure must come back as an image, and anything else must not come back
      as text/html — which is what an expired Cloudflare Access session looks
      like when it answers 200 OK with a sign-in page. */
+  if (url.pathname.includes('/content/') && !isContent(url.pathname)) {
+    e.respondWith(caches.open(SHELL).then(async c => {
+      const hit = await c.match(req);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (keepable(req, res)) e.waitUntil(c.put(req, res.clone()));
+      return res;
+    }));
+    return;
+  }
   if (url.pathname.includes('/content/')) {
     e.respondWith(caches.open(CONTENT).then(async c => {
       const hit = await c.match(req);
