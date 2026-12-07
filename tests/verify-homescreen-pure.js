@@ -258,11 +258,15 @@ head('the hero');
 {
   const html = homePage();
   ok('the anatomy and the beating heart are the page\'s two images, each in its place', html.includes('<div class="hero-live atlas-3d">\n      [ATLAS-IMG]\n') && html.includes('<div class="h-beat">[HERO-IMG]</div>'));
-  /* As it was before the Quiet Atlas (the owner's screenshot, November 2026): a greeting, Systole, the bank in one line
-     (its size, the share started, today's answers) and the rhythm; no badge, no illustration switch, no pause beside it. */
-  ok('the greeting the page hands over, through e(), then Systole', html.includes('<div class="hero-greet">E(Good <evening>)</div>\n        <div class="hero-h1">Systole</div>'));
-  const line = String(g1(html, /<div class="hero-line">([\s\S]*?)<\/div>/) || '').replace(/\s+/g, ' ').trim();
-  ok('the bank in one line: 5 questions, 80% started, 6 today, the dots between them hidden from a screen reader', line === '<span class="hl-item"><b>5</b> questions</span><span class="hl-dot" aria-hidden="true"></span> <span class="hl-item"><b>80%</b> started</span><span class="hl-dot" aria-hidden="true"></span> <span class="hl-item"><b>6</b> today</span>', line);
+  /* The owner's screenshot of December 2026: the hero's heading is the welcome, the greeting for the hour large under a
+     small "Welcome back" ("Welcome" for someone new), then the rhythm. Systole's name, the owner's credit (now under the
+     name in the header) and the bank's line are gone from it. */
+  const heroOf = h => String(g1(h, /<div class="hero-inner">([\s\S]*?)<div class="hero-rhythm-label"/) || '');
+  ok('the welcome, then the greeting the page hands over, through e(), as the hero\'s heading',
+     html.includes('<div class="hero-greet">Welcome back</div>\n        <div class="hero-h1">E(Good <evening>)</div>')
+     && homePage({}, { showHello: () => true }).includes('<div class="hero-greet">Welcome</div>\n        <div class="hero-h1">E(Good <evening>)</div>'), heroOf(html).trim().slice(0, 140));
+  ok('and the hero says nothing else: no Systole, no credit, no line of counts', heroOf(html).length > 0
+     && !/Systole|Fahad|hero-owner|hero-line|hl-item|questions/.test(heroOf(html)) && !html.includes('class="hero-line"'), heroOf(html).replace(/\s+/g, ' ').slice(0, 140));
   ok('and the rhythm, written in by the page', html.includes('<div class="hero-rhythm-label" id="heroRhythmLabel">&nbsp;</div>'));
   ok('no badge, no switch to the illustration, and no pause beside the heart: its menu has motion', !/hero-live-status|atlasExplore|atlasLandingPause|toggleAtlas3D|The living heart/.test(html) && homePage({}, { atlas3D: false }).includes('<div class="hero-live">'));
   ok('pause or play, by toggleAtlasMotion in the heart\'s menu, as the heart is', homePage({}, { atlasPaused: true }).includes('id="atlasPause" data-action="toggleAtlasMotion" aria-pressed="true">[icon play icon-sm]<span>Play motion</span>') && html.includes('id="atlasPause" data-action="toggleAtlasMotion" aria-pressed="false">[icon pause icon-sm]<span>Pause motion</span>'));
@@ -275,13 +279,12 @@ head('the hero');
   ok('chambers and flow pressed only with the cutaway on', homePage({}, { heroCutaway: true }).includes('id="heroMechanics" data-action="toggleHeroMechanics"\n          aria-pressed="true"') && html.includes('aria-pressed="false">[icon layers icon-sm]<span>Chambers and flow</span>'));
 }
 
-head('the bank in the hero, and no session strip');
+head('no session strip, and no bank line in the hero');
 {
-  /* The owner took the strip away (November 2026): its counts are the hero's line and the Brain page's, its button the
-     plans in Chapters and the review on Brain. */
+  /* The owner took the strip away (November 2026): its counts are the Brain page's, its button the plans in Chapters
+     and the review on Brain. */
   const html = homePage();
   /* What the line says, item by item: each item's number and the word after it. */
-  const lineOf = h => [...String(g1(h, /<div class="hero-line">([\s\S]*?)<\/div>/) || '').matchAll(/<span class="hl-item"><b>([^<]*)<\/b>([^<]*)<\/span>/g)].map(m => m[1] + ' ' + m[2].trim()).join(' ');
   const all = [html, homePage({}, { dueQuestions: () => [] }), homePage({}, { dueQuestions: () => [], startedCount: () => 0 }), homePage({}, { showHello: () => true })];
   homeModule.HERO_MEDICAL_ASSET = true;
   const medical = homePage();
@@ -293,17 +296,8 @@ head('the bank in the hero, and no session strip');
     && !medical.includes('hero-medical-bar') && !medical.includes('Brian Trepanier') && !medical.includes('<iframe')
     && !html.includes('id="heroMedicalHeart"'));
   ok('Home omits the hero study shortcut', all.every(h => !/hero-study|Continue studying|atlas-session|observatory-/.test(h)));
-  ok('started is capped at all of the bank, and nothing with no bank', lineOf(homePage({}, { startedCount: () => 9 })) === '5 questions 100% started 6 today' && lineOf(homePage({}, { TOTAL_Q: 0 })) === '0 questions 0% started 6 today',
-     lineOf(homePage({}, { startedCount: () => 9 })) + ' | ' + lineOf(homePage({}, { TOTAL_Q: 0 })));
-  ok('today\'s answers are today\'s, not another day\'s, and none with none', lineOf(homePage({ daily: { '2026-11-16': { a: 9, c: 9 } } })) === '5 questions 80% started 0 today', lineOf(homePage({ daily: { '2026-11-16': { a: 9, c: 9 } } })));
-  /* docs/ROADMAP.md, D4: for someone new the line said "0% started · 0 today", two zeros beside the pearl that teaches.
-     The bank's size stays (the owner's "bank in one line"); the two figures come once there is something to count. */
-  const fresh = homePage({ daily: {} }, { startedCount: () => 0 });
-  ok('with nothing started and nothing answered, the line is the bank\'s size alone, with no dot',
-     lineOf(fresh) === '5 questions' && !/hl-dot/.test(String(g1(fresh, /<div class="hero-line">([\s\S]*?)<\/div>/) || '')), lineOf(fresh));
-  ok('and a question answered today brings the whole line back, as one started does',
-     lineOf(homePage({}, { startedCount: () => 0 })) === '5 questions 0% started 6 today' && lineOf(homePage({ daily: {} })) === '5 questions 80% started 0 today',
-     lineOf(homePage({}, { startedCount: () => 0 })) + ' | ' + lineOf(homePage({ daily: {} })));
+  /* The bank's line left the hero with the owner's screenshot of December 2026: its counts are the Brain page's. */
+  ok('the hero has no line of counts, started or not, answered today or not', all.concat(homePage({ daily: {} }, { startedCount: () => 0 })).every(h => !h.includes('hero-line') && !h.includes('hl-item')));
   ok('mastery is the chapters\' weighed by their size: (0.666×3 + 0.25×2 + 0×0) of 5 is 50%, handed to the Brain page', (hcalls.length = 0, homePage(), hcalls.some(c => c.startsWith('brain [2,4,80,50,'))), J(hcalls));
   ok('for someone new, what Chapters and Apex are, with the bank\'s size, and Got it by dismissHello; for others, nothing', homePage({}, { showHello: () => true }).includes('<i><b>Chapters</b>, in Brain, holds all 5 questions, grouped by topic.') && homePage({}, { showHello: () => true }).includes('<button class="hello-x" data-action="dismissHello">Got it</button>') && !html.includes('homeHello'));
 }

@@ -128,12 +128,14 @@ onDeath(() => ({ section, checks: passed + failed, errors,
      `drawn ${prog.mastDrawn} of 100, number ${prog.mid}`);
   ok('and so does the coverage ring', Math.abs(prog.seenDrawn - prog.seenFrac) < 1, `drawn ${prog.seenDrawn}, ${prog.seenFrac}%`);
   ok('the gauge states both figures in words', /mastered/i.test(prog.label) && /seen/i.test(prog.label), prog.label);
-  /* The session strip and its meter are gone (the owner's choice, November 2026): the bank's figures are the hero's line,
-     the questions in the bank, how much of it is started, and how many were answered today. */
+  /* The session strip and its meter are gone (the owner's choice, November 2026), and the hero's line of the bank's figures
+     with the owner's screenshot of December 2026: how much of the bank is started, of how many, and how many were
+     answered today are the Brain page's. */
   const homeProgress = await page.evaluate(() => {
-    const numbers=[...document.querySelectorAll('#homePage0 .hero-line .hl-item b')].map(el=>parseInt(el.textContent,10));
+    const seenEl=document.querySelector('#homePage1 .bs-seen'), todayEl=document.querySelector('#homePage1 .bs-today b');
+    const numbers=seenEl?[parseInt(seenEl.querySelector('b').textContent,10)].concat((seenEl.querySelector('i').textContent.match(/(\d+) of (\d+)/)||[]).slice(1).map(Number)).concat(todayEl?[parseInt(todayEl.textContent,10)]:[]):[];
     const seen=startedCount(), percentage=TOTAL_Q?Math.min(100,Math.round(seen/TOTAL_Q*100)):0;
-    return {numbers, want:[TOTAL_Q,percentage,(S.daily[todayISO()]||{a:0}).a], strip:!!document.querySelector('.atlas-session,.observatory-meter')};
+    return {numbers, want:[percentage,seen,TOTAL_Q,(S.daily[todayISO()]||{a:0}).a], strip:!!document.querySelector('.atlas-session,.observatory-meter'), heroLine:!!document.querySelector('#homePage0 .hero-line')};
   });
   const metricEdges = await page.evaluate(() => {
     const srs=S.srs, practice=S.practice, daily=S.daily;
@@ -144,15 +146,37 @@ onDeath(() => ({ section, checks: passed + failed, errors,
       const coverage=startedCount()===1 && Object.hasOwn(S.practice,foreign);
       S.daily={[todayISO()]:{a:7,c:4,r:2}};
       const detached=document.createElement('div');detached.innerHTML=buildHome();
-      const today=detached.querySelectorAll('.hero-line .hl-item')[2];
-      const label=!!today && today.textContent.trim()==='7 today';
+      const today=detached.querySelector('#homePage1 .bs-today b');
+      const label=!!today && today.textContent.trim()==='7';
       return {coverage,label};
     } finally {
       S.srs=srs;S.practice=practice;S.daily=daily;
     }
   });
-  ok('Home\'s line counts the bank, what of it is started and today\'s answers, and no strip repeats them',
-    JSON.stringify(homeProgress.numbers)===JSON.stringify(homeProgress.want) && !homeProgress.strip && metricEdges.coverage && metricEdges.label,JSON.stringify({homeProgress,metricEdges}));
+  ok('Brain counts what of the bank is started, of how many, and today\'s answers; no strip and no hero line repeat them',
+    JSON.stringify(homeProgress.numbers)===JSON.stringify(homeProgress.want) && !homeProgress.strip && !homeProgress.heroLine && metricEdges.coverage && metricEdges.label,JSON.stringify({homeProgress,metricEdges}));
+
+  head('the owner\'s credit, under the name in the header');
+  /* The owner's screenshot of December 2026 moved the credit out of the hero to the header, under Systole, on Home. In full
+     on a phone it pushed the header's last button off the screen: there it is the name alone, and the line gives way. */
+  const credit = async (w, h) => {
+    await resized(page, w, h);
+    await page.evaluate(() => { S.screen = 'home'; homePage = 0; render(); }); await quiet(page);
+    return page.evaluate(() => {
+      const sub = document.querySelector('.nav-brand .nav-sub'), title = document.querySelector('.nav-brand .nav-title');
+      const btns = [...document.querySelectorAll('.nav-right button')].filter(b => b.getClientRects().length);
+      const s = sub && sub.getBoundingClientRect(), t = title && title.getBoundingClientRect();
+      /* The line as it is seen: not the screen reader's ", home", nor a part the phone hides. */
+      const seen = n => n.nodeType === 3 ? n.textContent : n.nodeType !== 1 || n.classList.contains('sr-only') || getComputedStyle(n).display === 'none' ? '' : [...n.childNodes].map(seen).join('');
+      return { text: sub ? seen(sub).replace(/\s+/g, ' ').trim() : '', under: !!(s && t) && s.top >= t.bottom - 2 && Math.abs(s.left - t.left) < 2,
+        onScreen: btns.length >= 2 && btns.every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }),
+        wide: document.documentElement.scrollWidth <= innerWidth, hero: /Fahad/.test(document.querySelector('#homePage0 .hero-live')?.textContent || '') };
+    });
+  };
+  const wasVp = page.viewportSize(), wideCredit = await credit(1180, 820), phoneCredit = await credit(390, 844);
+  await resized(page, wasVp.width, wasVp.height);
+  ok('on an iPad, the credit in full under the name, and not in the hero', wideCredit.text === '© 2026 Dr Fahad Khan · FCPS Cardiology' && wideCredit.under && !wideCredit.hero, JSON.stringify(wideCredit));
+  ok('on a phone, the name alone, under the name, with every header button on the screen', phoneCredit.text === '© 2026 Dr Fahad Khan' && phoneCredit.under && phoneCredit.onScreen && phoneCredit.wide, JSON.stringify(phoneCredit));
 
   head('it fills the display, like an app');
   /* Added to the Home Screen, iPadOS gives a web app the whole screen and draws

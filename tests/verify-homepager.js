@@ -573,48 +573,23 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   ok('a pearl whose note has a figure shows no figure on Home',figured.fixture&&figured.shown&&!figured.fig&&figured.img===0,JSON.stringify(figured));
 
   head('the hero: the bank in one line, the rhythm under it, and the heart is the control');
-  /* The hero as it was before the Quiet Atlas (the owner's screenshot, November 2026): the greeting, Systole, the bank in
-     one line and the rhythm under it, inside the hero; no 3D switch beside the heart, whose tap opens its menu. */
+  /* The hero's words (the owner's screenshot of December 2026): the welcome, its heading the greeting for the hour, and
+     the rhythm under it, inside the hero; no 3D switch beside the heart, whose tap opens its menu. The bank's line, and the
+     two checks of its dots when it wrapped, went with the line. */
   await page.evaluate(()=>{S.srs={};homePage=0;S.screen='home';render();});
   await still('hero, nothing due');
   const hero=await page.evaluate(()=>{
     const r=s=>{const e=document.querySelector(s);return e?e.getBoundingClientRect():null;};
-    const rhythm=r('#homePage0 .hero-rhythm-label'), stats=r('#homePage0 .hero-line'), live=r('#homePage0 .hero-live');
+    const rhythm=r('#homePage0 .hero-rhythm-label'), title=r('#homePage0 .hero-h1'), greet=r('#homePage0 .hero-greet'), live=r('#homePage0 .hero-live');
     const loose=[...document.querySelectorAll('#homePage0 .hero-tool')].filter(b=>!b.closest('#heroMenu')&&b.offsetWidth>0).length;
     return {entry:!!document.getElementById('atlasExplore'),
-      above:!!(rhythm&&stats)&&rhythm.top>=stats.bottom-1, inside:!!(stats&&live&&rhythm)&&rhythm.bottom<=live.bottom+1&&stats.top>=live.top,
+      order:!!(rhythm&&title&&greet)&&greet.bottom<=title.top+1&&rhythm.top>=title.bottom-1,
+      inside:!!(title&&live&&rhythm&&greet)&&rhythm.bottom<=live.bottom+1&&greet.top>=live.top,
+      line:!!document.querySelector('#homePage0 .hero-line'),
       loose, menuHidden:document.getElementById('heroMenu')?.hidden};
   });
-  ok('the bank\'s line, then the rhythm under it, both inside the hero, and no 3D switch',hero.above&&hero.inside&&!hero.entry,JSON.stringify(hero));
+  ok('the welcome, the greeting under it, then the rhythm, all inside the hero, and no line of counts or 3D switch',hero.order&&hero.inside&&!hero.line&&!hero.entry,JSON.stringify(hero));
   ok('no round tool stands beside the heart; they are in its menu, closed',hero.loose===0&&hero.menuHidden===true,JSON.stringify(hero));
-  /* A dot only between two items on one row: the line wraps on a narrower iPad held sideways, and a dot left hanging at the
-     end of a row read as a list with an item missing. Each item's dot is its ::before; the row is clipped on the left by
-     its clip-path, so what is drawn is read off the geometry and the clip together, and a wrap is a precondition. */
-  const dots=async(w,h)=>{
-    await page.setViewportSize({width:w,height:h}); await page.evaluate(()=>homeGo(0,false)); await still(`the hero at ${w}x${h}`);
-    return page.evaluate(()=>{
-      const line=document.querySelector('#homePage0 .hero-line'), lr=line.getBoundingClientRect();
-      const m=/inset\(\s*(-?[\d.]+)px\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(getComputedStyle(line).clipPath||'');
-      const clipLeft=m?lr.left+Number(m[4]):-Infinity;
-      const items=[...line.querySelectorAll('.hl-item')].map(el=>{const r=el.getBoundingClientRect(), b=getComputedStyle(el,'::before');
-        const drawn=b.content!=='none'&&b.display!=='none'&&parseFloat(b.width)>0&&parseFloat(b.opacity)>0;
-        const dotLeft=r.left+(parseFloat(b.left)||0), dotRight=dotLeft+(parseFloat(b.width)||0);
-        return {top:Math.round(r.top),left:Math.round(r.left),shown:drawn&&dotRight>clipLeft};});
-      const rows=[...new Set(items.map(i=>i.top))];
-      const first=items.map(i=>i.left===Math.min(...items.filter(j=>j.top===i.top).map(j=>j.left)));
-      const wrong=items.map((it,k)=>first[k]?(it.shown?'dot at the start of a row':''):(!it.shown?'no dot between two items':(items[k-1].top!==it.top?'dot after a wrap':''))).map((x,k)=>x&&k+': '+x).filter(Boolean);
-      const spans=[...line.querySelectorAll('.hl-dot')].filter(d=>d.getClientRects().length&&d.getBoundingClientRect().width>0).length;
-      return {rows:rows.length,items:items.length,shown:items.filter(i=>i.shown).length,wrong,spans};
-    });
-  };
-  /* The line has its three items only once something is answered (docs/ROADMAP.md, D4: for someone new it is the bank's
-     size alone), so the dots are measured with three answered today, and the day put back after. */
-  const daily=await page.evaluate(()=>{const was=JSON.stringify(S.daily||{});S.daily=Object.assign({},S.daily,{[todayISO()]:{a:3,c:2}});render();return was;});
-  const narrow=await dots(1024,768), wide=await dots(1366,1024);
-  await page.evaluate(was=>{S.daily=JSON.parse(was);render();},daily);
-  ok('at 1024x768 the bank\'s line wraps (precondition)',narrow.rows>=2,JSON.stringify(narrow));
-  ok('and a dot stands only between two items on one row, never at a row\'s start or end',narrow.rows>=2&&narrow.wrong.length===0&&narrow.spans===0&&narrow.shown===narrow.items-narrow.rows,JSON.stringify(narrow));
-  ok('at 1366x1024, one row with a dot between each pair',wide.rows===1&&wide.wrong.length===0&&wide.spans===0&&wide.shown===wide.items-1,JSON.stringify(wide));
   await page.setViewportSize({width:1180,height:820}); await page.evaluate(()=>homeGo(0,false)); await still('the hero back at 1180x820');
   await page.locator('#heroHeartBtn').click();
   const opened=await page.evaluate(()=>{const m=document.getElementById('heroMenu'),b=document.getElementById('heroHeartBtn');
@@ -725,25 +700,31 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
      heart's top from 1024 to 1280px wide. The heart now starts under it. The greeting above the title changes with the
      hour, and the longest, before 5 a.m., wrapped and put the title under the heart's top, so a run of this before 5
      failed and one after passed: each of the day's greetings is put in its place and measured, whatever the clock says,
-     and the greeting itself must end inside the hero, above the heart. */
+     and the greeting itself must end inside the hero, above the heart. Since December 2026 the greeting is the heading
+     itself, large, under the welcome: each greeting is put in the heading and measured with the welcome above it. */
   for (const [w,h] of [[1024,768],[1180,820],[1280,800]]) {
     await page.setViewportSize({width:w,height:h}); await page.evaluate(()=>{ homePage=0; S.screen='home'; render(); });
     await still(`the hero's title at ${w}x${h}`);
-    const t=await page.evaluate(()=>{ const h=document.querySelector('#homePage0 .hero-h1'), s=document.getElementById('heroHeart3dSlot'),
-        gr=document.querySelector('#homePage0 .hero-greet'), live=document.querySelector('#homePage0 .hero-live');
-      if(!h||!s||!gr||!live) return null; const was=gr.textContent, out=[];
+    /* Each hour is drawn by the page itself, its clock set to that hour, so the heading is the one it would draw then, the
+       long greeting's smaller size with it; the clock is put back after. */
+    const t=await page.evaluate(async()=>{ const out=[], was=HOME_ENV.hour;
       const rects=el=>{ const g=document.createRange(); g.selectNodeContents(el); return [...g.getClientRects()].filter(q=>q.width>0); };
-      for(const hour of [0,5,12,17,22]){
-        gr.textContent=TextKit.greeting(hour);
-        const r=s.getBoundingClientRect(), L=live.getBoundingClientRect(), pad=parseFloat(getComputedStyle(live).paddingRight)||0;
-        const rs=rects(h), gs=rects(gr);
-        out.push({hour,lines:rs.length,greetLines:gs.length,
-          over:Math.round(Math.max(0,...rs.concat(gs).map(q=>Math.min(q.right,r.right)-Math.max(q.left,r.left)>0?Math.min(q.bottom,r.bottom)-Math.max(q.top,r.top):0))),
-          outside:Math.round(Math.max(0,...gs.map(q=>q.right-(L.right-pad))))});
-      }
-      gr.textContent=was; return out; });
-    const worst=t&&t.find(x=>!(x.lines>0&&x.over<=0&&x.outside<=0));
-    ok(`${w}x${h}: the hero's title stands clear of the heart, with each of the day's greetings above it, inside the hero`,!!t&&t.length===5&&!worst,JSON.stringify(worst||t&&t[0]));
+      try {
+        for(const hour of [0,5,12,17,22]){
+          HOME_ENV.hour=()=>hour; renderNow(); await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          const h=document.querySelector('#homePage0 .hero-h1'), s=document.getElementById('heroHeart3dSlot'),
+            gr=document.querySelector('#homePage0 .hero-greet'), live=document.querySelector('#homePage0 .hero-live');
+          if(!h||!s||!gr||!live) return null;
+          const r=s.getBoundingClientRect(), L=live.getBoundingClientRect(), pad=parseFloat(getComputedStyle(live).paddingRight)||0;
+          const rs=rects(h), gs=rects(gr);
+          out.push({hour,text:h.textContent,lines:rs.length,greetLines:gs.length,
+            over:Math.round(Math.max(0,...rs.concat(gs).map(q=>Math.min(q.right,r.right)-Math.max(q.left,r.left)>0?Math.min(q.bottom,r.bottom)-Math.max(q.top,r.top):0))),
+            outside:Math.round(Math.max(0,...rs.concat(gs).map(q=>q.right-(L.right-pad))))});
+        }
+      } finally { HOME_ENV.hour=was; renderNow(); }
+      return out; });
+    const worst=t&&(t.find(x=>!(x.lines>0&&x.over<=0&&x.outside<=0))||(new Set(t.map(x=>x.text)).size<4&&{texts:t.map(x=>x.text)}));
+    ok(`${w}x${h}: each of the day's greetings, as the hero's heading under the welcome, stands clear of the heart, inside the hero`,!!t&&t.length===5&&!worst,JSON.stringify(worst||t&&t[0]));
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({width:1180,height:820}); await page.evaluate(()=>homeGo(0)); await still('Home back at 1180x820');

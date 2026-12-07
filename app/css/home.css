@@ -612,8 +612,6 @@ body.on-home .nav .atlas-search{width:auto;gap:10px;padding:0 16px}
 .atlas-search span{font-size:var(--t-tiny);color:var(--muted)}
 @media(min-width:1000px){
  body.on-home .nav{padding-left:104px}
- body.on-home .nav-brand>div:last-child{display:flex;align-items:center;gap:16px}
- body.on-home .nav-sub{padding-left:16px;border-left:1px solid var(--border2);font-family:Georgia,serif;font-style:italic}
  body.on-home .nav .atlas-search{min-width:280px}
 }
 @media(min-width:700px) and (orientation:portrait){
@@ -657,7 +655,15 @@ body.on-home .nav .atlas-search{width:auto;gap:10px;padding:0 16px}
 #homePage0 .hero-live:not(.atlas-3d) .hero-tools,#homePage0 .hero-live:not(.atlas-3d) .hero-scan-credit{display:none}
 
 #homePage0 .hero-live:not(.atlas-3d) .hero-heart-hit,#homePage0 .hero-live:not(.atlas-3d) .hero-menu{display:none}
-body.on-home .nav-sub{font-family:Georgia,serif;font-style:italic;text-transform:none;letter-spacing:0;font-weight:400}
+/* On Home the line under the name is the owner's credit (December 2026: the owner moved it out of the hero), in the
+   text face, stacked under the name on every width. */
+body.on-home .nav-sub{text-transform:none;letter-spacing:.01em;font-weight:600;white-space:nowrap}
+/* On a phone the credit is the name alone: in full it pushed the header's last button off the screen. Either way the
+   line gives way rather than push. */
+body.on-home .nav-brand,body.on-home .nav-brand>div:last-child{min-width:0}
+body.on-home .nav-sub{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:599px){body.on-home .nav-cred{display:none}}
+#app[data-screen="home"] #homePage0 .hero-h1.hero-h1-long{font-size:clamp(30px,3.4vw,46px);line-height:1.05}
 
 @media(min-width:700px) and (max-height:1100px) and (orientation:portrait){
  #homePage0 .atlas-reading .hello{padding:8px 12px;align-items:center}
@@ -916,8 +922,12 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
    above the heart, inside the hero, 47px to spare at 1024px. */
 @media(min-width:700px) and (max-width:1299px) and (orientation:landscape){
   #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit,#app[data-screen="home"] #homePage0 .hero-medical{
-    top:clamp(132px,18vh,148px);height:min(50%,300px)}
+    top:clamp(184px,23vh,200px);height:min(44%,264px)}
   #app[data-screen="home"] #homePage0 .hero-greet{white-space:nowrap}
+  /* The heading is the greeting since December 2026, two lines where the name was one: the heart starts under the second
+     line and stops short of the trace (verify-home, verify-homepager), and the heading is a step smaller so its longer
+     word stays inside the hero. */
+  #app[data-screen="home"] #homePage0 .hero-h1:not(.hero-h1-long){font-size:clamp(40px,4.6vw,60px)}
 }
 
 /* ── One page (the owner's choice, November 2026) ──
