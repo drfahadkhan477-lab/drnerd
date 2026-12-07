@@ -18,7 +18,14 @@
  *   - the plan card: the two rings, the pace, the three plans, the exam date and the days left;
  *   - the topic runs, missed, flagged and annotated cards, each only when there is something to show;
  *   - that it reads five names of the state and the names of the kit it is given, and changes nothing;
- *   - the page's lines: the runs worked out first into _runsShown, the kit, the actions its markup names (no
+ *   - the screen's own state (docs/ROADMAP.md, E1 part 5b): runsState() fresh each time; runsNow() working the runs out
+ *     with TopicRun over the questions not marked bad, what was missed and what is due, four to a run and three at most,
+ *     again only when the bank's size, the count missed or the count due changes, or the key is cleared, and to none when
+ *     TopicRun throws; build() working them out into shown before it asks for the kit, then drawing the screen; the
+ *     names they ask of the env;
+ *   - the page's lines: buildStudy() and topicRunsNow() one line each, _runsKey, _runs and _runsShown views of
+ *     STUDY_RUNS (a write through one lands in the state, and a replaced topicRunsNow() is the one buildStudy() asks),
+ *     the runs worked out first into _runsShown, the kit, the actions its markup names (no
  *     inline handler, each in the page's table for its event as written), the page's own line over the real
  *     src/core modules and the page's own helpers on a bank made here, and every control it drew tapped and
  *     chosen from through the real src/core/actions.js;
@@ -212,14 +219,18 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   const page = blankComments(raw);
   const count = text => page.split(text).length - 1;
   const SLOT = '@@SLOT[src:src/app/study.js]@@';
-  const LINE = 'function buildStudy(){\n  _runsShown=topicRunsNow();\n  return StudyScreen.screenHtml(S,CHAPTERS,CH_COLORS,{CH_SHORT,CH_ICONS,POOL,TOTAL_Q,NOTES,INK,QBYID,_flagArm,_runsShown,\n    dueQuestions,startedCount,masteryFor,planNow,recentPerDay,examDaysLeft,flaggedQs,todayISO,StudyPlan,FlagSet,FSRS,chIcon,chInk,e,icon});\n}';
-  ok('buildStudy() works out the topic runs into _runsShown, then asks the module once', count(LINE) === 1 && count('function buildStudy(') === 1, `${count(LINE)} such function(s)`);
-  ok('the module is written into the page once, above it', count(SLOT) === 1 && page.indexOf(LINE) > page.indexOf(SLOT), `${count(SLOT)} slot(s)`);
-  const handed = String(g1(page, /StudyScreen\.screenHtml\(S,CHAPTERS,CH_COLORS,\{([^}]*)\}\);/)).replace(/\s+/g, '');
-  ok('the kit is the names the module was seen to ask for, each the page\'s own under its own name', KIT_READS.size === 24 && handed.split(',').sort().join(' ') === [...KIT_READS].sort().join(' '), handed);
+  const OWN = ['const STUDY_RUNS=StudyScreen.runsState();', "const studyRunsView=f=>({get(){ return STUDY_RUNS[f]; },set(v){ STUDY_RUNS[f]=v; },configurable:true});",
+    "Object.defineProperties(window,{_runsKey:studyRunsView('key'),_runs:studyRunsView('runs'),_runsShown:studyRunsView('shown')});",
+    'function topicRunsNow(){ return StudyScreen.runsNow(STUDY_RUNS,STUDY_ENV); }', 'function buildStudy(){ return StudyScreen.build(STUDY_ENV); }'];
+  ok('buildStudy() and topicRunsNow() are one line each over the module, declared once; the runs\' state is the module\'s, the three old names views of it',
+     OWN.every(l => count(l) === 1) && count('function buildStudy(') === 1 && count('function topicRunsNow(') === 1, OWN.map(l => count(l)).join(' '));
+  ok('the module is written into the page once, above them, and the page declares none of the three names', count(SLOT) === 1 && OWN.every(l => page.indexOf(l) > page.indexOf(SLOT))
+     && !/(let|var|const)\s+_runs(Key|Shown)?\b/.test(page) && count('_runsShown=') === 0, `${count(SLOT)} slot(s)`);
+  const handed = String(g1(page, /kit:\(\)=>\(\{([^}]*)\}\)\};/)).replace(/\s+/g, '').replace('_runsShown:STUDY_RUNS.shown', '_runsShown');
+  ok('the kit is the names the module was seen to ask for, each the page\'s own under its own name, the runs from STUDY_RUNS', KIT_READS.size === 24 && handed.split(',').sort().join(' ') === [...KIT_READS].sort().join(' '), handed);
   /* What the buttons do moved into the module (docs/ROADMAP.md, E1); it reads the runs through STUDY_STATE, from _runsShown. */
   const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'study.js'), 'utf8'));
-  ok('run() reads the runs from _runsShown, where the page put them, through STUDY_STATE', MOD.split('const r=env.study().runs[i];').length === 2 && count('get runs(){ return _runsShown; }') === 1 && count('_runsShown=topicRunsNow();') === 1);
+  ok('run() reads the runs from STUDY_RUNS.shown, where build() put them, through STUDY_STATE', MOD.split('const r=env.study().runs[i];').length === 2 && count('get runs(){ return STUDY_RUNS.shown; }') === 1 && MOD.split('env.runs().shown=env.runsNow();').length === 2);
   ok('arc() and examLeftText() are no longer the page\'s', count('function arc(') === 0 && count('function examLeftText(') === 0 && !/[^.\w$]arc\(/.test(page) && !/[^.\w$]examLeftText\(/.test(page));
   const WORDS = ['SPACED REPETITION', 'Same topic, back to back', 'to reclaim', 'Tap again to clear all', 'you wrote on', 'Shuffle all', 'Your exam is tomorrow', 'data-frac="${f.toFixed(4)}"'];
   ok('and the screen\'s own words are no longer in the page', WORDS.every(t => count(t) === 0), WORDS.map(t => count(t)).join(' '));
@@ -250,7 +261,7 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = read('src/core/textkit.js') + '\n' + [['function icon(name, cls){', '\n'], ['const e=s=>', '\n'], ['function chInk(hex){', '\n}'], ['function chIcon(ch,cls){', '\n'], ['function isoLocal(d){', '\n'], ['function todayISO(){', '\n'],
-    ['function dueQuestions(){', '\n'], ['function masteryFor(ch){', '\n'], ['function startedCount(){', '\n'], ['function planNow(minutes){', '\n}'], ["let _runsKey='',_runs=[],_runsShown=[];", '\n'], ['function topicRunsNow(){', '\n}'],
+    ['function dueQuestions(){', '\n'], ['function masteryFor(ch){', '\n'], ['function startedCount(){', '\n'], ['function planNow(minutes){', '\n}'],
     ['function examDaysLeft(){', '\n'], ['function recentPerDay(){', '\n'], ['const flaggedQs=()=>', '\n']].map(([a, b]) => whole(a, b)).join('\n');
   const NOW = new Date(2026, 10, 15, 9, 0).getTime();
   class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
@@ -268,8 +279,8 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   });
   ctx.window = ctx; vm.createContext(ctx);
   const ask = code => { try { return vm.runInContext(code, ctx); } catch (err) { return 'THREW ' + err.message; } };
-  /* The page's own buildStudy(), as it stands in the page, not this file's copy of it. */
-  const own = whole('function buildStudy(){', '\n}');
+  /* The page's own buildStudy(), topicRunsNow(), runs' state, views and env, as they stand in the page, not this file's copy. */
+  const own = whole('const STUDY_RUNS=StudyScreen.runsState();', 'chIcon,chInk,e,icon})};');
   const loaded = ask(['fsrs', 'studyplan', 'reviewqueue', 'topicrun', 'flagset', 'progressstats'].map(m => read('src/core/' + m + '.js')).join('\n') + '\n' + parts + '\n' + read('src/app/study.js') + '\n' + own + '\n"loaded"');
   const html = String(ask('buildStudy()'));
   ok('the page\'s own lines draw the screen over the real modules', loaded === 'loaded' && !html.startsWith('THREW') && html.includes('study-wrap'), String(loaded).slice(0, 80) + ' · ' + html.slice(0, 60));
@@ -279,6 +290,14 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   const drawnRuns = [...html.matchAll(/data-run="(\d+)"/g)].map(m => +m[1]);
   ok('the page worked out topic runs into _runsShown, and the screen drew those, one for each',
      ask('_runsShown.length') > 0 && J(drawnRuns) === J(ask('_runsShown.map((r,i)=>i)')) && J([...html.matchAll(/<span class="run-n">(\d+) questions/g)].map(m => +m[1])) === J(ask('_runsShown.map(r=>r.ids.length)')), J(ask('_runsShown.map(r=>r.ids)')));
+  ok('the views are the state: _runsShown is STUDY_RUNS.shown, _runs its runs and _runsKey the counts they were worked out for',
+     ask('_runsShown===STUDY_RUNS.shown && _runs===STUDY_RUNS.runs && _runsShown===_runs && _runsKey===STUDY_RUNS.key') === true && ask('_runsKey') === '6|1|1', String(ask('_runsKey')));
+  /* As verify-topicrunscreen does from inside the page: TopicRun swapped, the key cleared through the view, the page drawn again. */
+  const swapped = ask('var __tr=TopicRun.runs, __n=0; TopicRun.runs=()=>{ __n++; return [{ch:"Rhythm",shared:["w"],ids:["a4","a5"]}]; }; buildStudy(); buildStudy(); var __a=__n; _runsKey=""; buildStudy(); var __b=__n; TopicRun.runs=__tr; _runsKey=""; JSON.stringify([__a,__b])');
+  ok('cached: drawn twice over the same counts, TopicRun is asked nothing; the key cleared through _runsKey, it is asked once more', swapped === J([0, 1]), String(swapped));
+  /* As verify-studyvisuals does: topicRunsNow() replaced from inside the page, and buildStudy() draws what the replacement gives. */
+  const replaced = ask('var __real=topicRunsNow; topicRunsNow=()=>[{ch:"Rhythm",shared:["invented"],ids:["a1","a2","a3","a4","a5"]}]; var __h=buildStudy(); topicRunsNow=__real; JSON.stringify([(__h.match(/data-run=/g)||[]).length, _runsShown.length, _runsShown[0].shared[0]])');
+  ok('a topicRunsNow() replaced in the page is the one buildStudy() asks, and _runsShown is what it gave', replaced === J([1, 1, 'invented']), String(replaced));
 
   /* A tap and a choice, as the page takes them: the real src/core/actions.js listening on a stand-in document over the
      page's three tables, with a recording stand-in for each function they call, and as the element each control the
@@ -306,6 +325,51 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   const chose = fire('change', html), keyedIn = fire('input', html);
   ok('chosen: the date box sets the date it holds, and nothing else answers a choice or a key', J(chose) === J(['setExamDate ["2026-12-24"]']) && J(keyedIn) === J([]), J(chose) + ' · ' + J(keyedIn));
 
+}
+
+head('the screen\'s own state: the topic runs, worked out once for each count (docs/ROADMAP.md, E1 part 5b)');
+{
+  const R = require('../src/app/study.js').StudyScreen;
+  const call = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  const a = call(() => R.runsState()), b = call(() => R.runsState());
+  ok('runsState() is { key: "", runs: [], shown: [] }, a fresh one each time', J(a) === J({ key: '', runs: [], shown: [] }) && a !== b && a.runs !== b.runs && a.shown !== b.shown, J(a));
+  /* An env over a bank of its own, a TopicRun that writes down what it was handed, and every name asked written down. */
+  const envOf = o => {
+    o = o || {}; const log = [], asked = [];
+    const S = { missed: new Set(['m1']) }, bank = { pool: [{ id: 'p1' }, { id: 'p2', bad: true }, { id: 'p3' }], due: [{ id: 'p1' }, { id: 'p3' }] };
+    const TR = { runs: arg => { log.push(arg); if (o.throws) throw new Error('boom'); return [{ ch: 'X', shared: ['w'], ids: ['p1', 'p3'], n: log.length }]; } };
+    const raw = { state: () => S, pool: () => bank.pool, due: () => bank.due, topicRun: () => TR };
+    const env = new Proxy(raw, { get: (t, k) => { asked.push(k); return t[k]; } });
+    return { S, bank, log, asked, env };
+  };
+  const t = envOf(), st = R.runsState();
+  const first = call(() => R.runsNow(st, t.env));
+  const arg = t.log[0] || {};
+  ok('worked out with TopicRun over the questions not marked bad, what was missed and what is due, four to a run and three at most',
+     t.log.length === 1 && J((arg.pool || []).map(q => q.id)) === J(['p1', 'p3']) && arg.missed === t.S.missed && arg.due instanceof Set && J([...arg.due]) === J(['p1', 'p3']) && arg.size === 4 && arg.max === 3
+       && J(Object.keys(arg).sort()) === J(['due', 'max', 'missed', 'pool', 'size']), J(arg));
+  ok('kept in the state, under the counts it was worked out for (bank|missed|due), and returned', first === st.runs && first[0].n === 1 && st.key === '3|1|2', J([st.key, first]));
+  const again = call(() => R.runsNow(st, t.env));
+  ok('asked again over the same counts, TopicRun is asked nothing and the same runs come back', t.log.length === 1 && again === first, String(t.log.length));
+  t.bank.due = [{ id: 'p3' }, { id: 'p1' }]; t.S.missed = new Set(['m9']);
+  call(() => R.runsNow(st, t.env));
+  ok('the same counts over other questions are the same key, so nothing is worked out again: as the page kept it', t.log.length === 1 && st.key === '3|1|2', String(t.log.length));
+  const steps = [['the bank\'s size', () => t.bank.pool.push({ id: 'p4' }), '4|1|2'], ['the count missed', () => t.S.missed.add('m2'), '4|2|2'], ['the count due', () => t.bank.due.pop(), '4|2|1'], ['the key cleared', () => { st.key = ''; }, '4|2|1']];
+  const moved = steps.map(([label, change, key]) => { const n = t.log.length; change(); const r = call(() => R.runsNow(st, t.env)); return [label, t.log.length - n, st.key === key, r === st.runs]; });
+  ok('worked out again, once, when the bank\'s size, the count missed or the count due changes, or the key is cleared', moved.every(m => m[1] === 1 && m[2] && m[3]), J(moved));
+  const x = envOf({ throws: true }), sx = R.runsState();
+  const thrown = call(() => R.runsNow(sx, x.env)), thrownAgain = call(() => R.runsNow(sx, x.env));
+  ok('a TopicRun that throws gives no runs, not a broken screen, and is not asked again over the same counts', J(thrown) === '[]' && J(thrownAgain) === '[]' && x.log.length === 1 && sx.key === '3|1|2', J([thrown, x.log.length, sx.key]));
+  ok('runsNow() asks the env for the state, the bank, what is due and TopicRun, and nothing else', J([...new Set(t.asked)].sort()) === J(['due', 'pool', 'state', 'topicRun']), J([...new Set(t.asked)].sort()));
+  /* build(): the runs worked out into shown first, then the kit asked for, so the kit holds them. */
+  const order = [], bst = R.runsState(), RUNS = [{ ch: 'Rhythm', shared: ['x'], ids: ['r1', 'r2', 'r3'] }];
+  const benv = new Proxy({ runs: () => bst, runsNow: () => { order.push('runsNow'); return RUNS; }, state: () => state({}), chapters: () => CHAPTERS, colors: () => COLORS,
+    kit: () => { order.push('kit, shown ' + bst.shown.length); return kitOf({ _runsShown: bst.shown }); } }, { get: (tg, k) => { order.push('ask ' + String(k)); return tg[k]; } });
+  const built = call(() => R.build(benv));
+  ok('build() works the runs out into the state\'s shown first, then asks for the kit, which holds them', bst.shown === RUNS && J(order.filter(s => !s.startsWith('ask'))) === J(['runsNow', 'kit, shown 1']), J(order));
+  ok('and draws the screen with them, as screenHtml() over the same state, bank, colours and kit', typeof built === 'string' && built === M.screenHtml(state({}), CHAPTERS, COLORS, kitOf({ _runsShown: RUNS })) && built.includes('run-card'), String(built).slice(0, 80));
+  ok('build() asks the env for the runs\' state, the page\'s topicRunsNow(), the state, the bank\'s chapters and colours, and the kit, and nothing else',
+     J([...new Set(order.filter(s => s.startsWith('ask')).map(s => s.slice(4)))].sort()) === J(['chapters', 'colors', 'kit', 'runs', 'runsNow', 'state']), J(order));
 }
 
 head('the wiring: the way in, a plan, a run, the exam date and clearing the flags (docs/ROADMAP.md, E1)');
@@ -389,14 +453,18 @@ head('the wiring: the way in, a plan, a run, the exam date and clearing the flag
   ok('the page keeps the five names, each one line over the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)), LINES.map(l => count(l)).join(' '));
   const ENV = (page.match(/const STUDY_ENV=\{[\s\S]*?\};/) || [''])[0];
   const LENDS = ['state:()=>S', 'study:()=>STUDY_STATE', 'dwell:()=>FLAG_DWELL_MS', 'flagged:()=>flaggedQs()', 'plan:m=>planNow(m)', 'byId:()=>QBYID', 'quiz:(ch,mode,deck)=>startQuiz(ch,mode,deck)',
-    'validDate:v=>validExamDate(v)', 'observe:d=>observeReviewQueue(d)', 'today:()=>todayISO()', 'save:()=>save()', 'render:()=>render()', 'top:()=>toTop()', 'focus:sel=>focusEl(sel)', 'toast:m=>toast(m)'];
+    'validDate:v=>validExamDate(v)', 'observe:d=>observeReviewQueue(d)', 'today:()=>todayISO()', 'save:()=>save()', 'render:()=>render()', 'top:()=>toTop()', 'focus:sel=>focusEl(sel)', 'toast:m=>toast(m)',
+    'runs:()=>STUDY_RUNS', 'runsNow:()=>topicRunsNow()', 'due:()=>dueQuestions()', 'pool:()=>POOL', 'topicRun:()=>TopicRun', 'chapters:()=>CHAPTERS', 'colors:()=>CH_COLORS',
+    'kit:()=>({CH_SHORT,CH_ICONS,POOL,TOTAL_Q,NOTES,INK,QBYID,_flagArm,_runsShown:STUDY_RUNS.shown,dueQuestions,startedCount,masteryFor,planNow,recentPerDay,examDaysLeft,flaggedQs,todayISO,StudyPlan,FlagSet,FSRS,chIcon,chInk,e,icon})'];
   const lent = ENV.replace(/^const STUDY_ENV=\{|\};$/g, '').replace(/\s*\n\s*/g, '');
-  ok('the env lends the fifteen names the module asks for, each the page\'s own, asked when used', count('const STUDY_ENV={') === 1 && LENDS.every(l => ENV.includes(l)) && lent.length === LENDS.join(',').length, lent.slice(0, 160));
+  ok('the env lends the twenty-three names the module asks for, each the page\'s own, asked when used', count('const STUDY_ENV={') === 1 && LENDS.every(l => lent.includes(l)) && lent.length === LENDS.join(',').length, lent.slice(0, 160));
   const STATE = (page.match(/const STUDY_STATE=\{[\s\S]*?\};/) || [''])[0];
   const decl = t => raw.slice(page.indexOf(t), page.indexOf('\n', page.indexOf(t)));
-  const sres = (() => { try { return vm.runInContext(decl("let _runsKey='',_runs=[],_runsShown=[];") + '\n' + decl('let _flagArm=false, _flagArmAt=0;') + '\n' + STATE
-    + '\n_runsShown=["r"]; const b=[STUDY_STATE.runs,STUDY_STATE.arm,STUDY_STATE.armAt]; STUDY_STATE.arm=true; STUDY_STATE.armAt=77; JSON.stringify([b,[_flagArm,_flagArmAt]])', vm.createContext({})); } catch (err) { return 'THREW ' + err.message; } })();
-  ok('STUDY_STATE reads the page\'s _runsShown, _flagArm and _flagArmAt, and writes the two arms', sres === J([[['r'], false, 0], [true, 77]]), sres);
+  const sctx = {}; sctx.window = sctx;
+  const sres = (() => { try { return vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'study.js'), 'utf8') + '\n' + decl('const STUDY_RUNS=StudyScreen.runsState();') + '\n' + decl('const studyRunsView=')
+    + '\n' + decl('Object.defineProperties(window,{_runsKey:') + '\n' + decl('let _flagArm=false, _flagArmAt=0;') + '\n' + STATE
+    + '\n_runsShown=["r"]; const b=[STUDY_STATE.runs,STUDY_STATE.arm,STUDY_STATE.armAt]; STUDY_STATE.arm=true; STUDY_STATE.armAt=77; JSON.stringify([b,[_flagArm,_flagArmAt],STUDY_RUNS.shown])', vm.createContext(sctx)); } catch (err) { return 'THREW ' + err.message; } })();
+  ok('STUDY_STATE reads the runs shown from STUDY_RUNS (written here through the _runsShown view), reads _flagArm and _flagArmAt, and writes the two arms', sres === J([[['r'], false, 0], [true, 77], ['r']]), sres);
   const GONE = ['Nothing to plan: there are no questions to draw from.', 'That run is no longer available.', 'else if(validExamDate(v)) S.examDate=v;', "_flagArm=true; _flagArmAt=Date.now();", 'All flags cleared.', 'if(observeReviewQueue(todayISO())?.created) save();'];
   ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
 }

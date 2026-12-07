@@ -668,6 +668,14 @@ are now `src/app/notesearchscreen.js`'s `NoteSearchScreen.screenHtml(NOTESEARCH,
 keeps what decides: the ranking, the quote and the marking. `buildNoteSearch()` is one line, below the module's slot.
 Held by `verify-notesearchscreen-pure`, which took the markup's checks from `verify-notesearch-pure` and adds the
 escaping of every word, the empty and no-match states and the counts, over the real `NoteSearch`.
+*Done (7 December 2026):* part 5b, the Study screen's own functions and the state only they write. `topicRunsNow()`
+and `buildStudy()` are `src/app/study.js`'s `StudyScreen.runsNow(st, env)` and `build(env)`, and `_runsKey`, `_runs`
+and `_runsShown` are the fields of `STUDY_RUNS`, made by `StudyScreen.runsState()`: the runs are worked out again only
+when the bank's size, the count missed or the count due changes, as before. The page keeps both names as one line each
+and the three as views of `STUDY_RUNS` (as `APEX_TURN` and `LAB` did), because `verify-topicrunscreen` and
+`verify-studyvisuals` clear `_runsKey`, read `_runsShown` and replace `topicRunsNow()` from inside the page; `build()`
+asks for the runs through `STUDY_ENV.runsNow`, so a replaced `topicRunsNow()` is still the one drawn. `STUDY_ENV` lends
+eight more names, the kit among them; `STUDY_STATE` reads `STUDY_RUNS.shown`. Held by `verify-study-pure`.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
