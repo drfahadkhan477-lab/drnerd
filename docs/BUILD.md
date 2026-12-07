@@ -896,14 +896,17 @@ iPad; use the device checks above for that validation.
 Chromium is launched with `--allow-file-access-from-files`, by `launch()`, for
 every suite, merged with any flags a suite passes; WebKit and Firefox are
 handed no flags. Without it, Playwright's Chromium sometimes gives a `file://`
-page an empty localStorage on its next load in the same context (a reload, a
-second `goto()`, a second page), and a suite that reads a saved setting back
-fails as though the app had lost it. It is the browser's: served over HTTP the
-store was kept, and IndexedDB kept its values either way. The switch also makes
+page that reads localStorage while it loads an empty store when it is
+reloaded, and a suite that reads a saved setting back fails as though the app
+had lost it. It is the browser's: served over HTTP the store was kept, and
+IndexedDB kept its values either way. The switch fixes the reload, not all of
+it: a new page opened in the same context can still see an empty store, as
+`verify-figreview`'s peer page does, and only serving the suites over HTTP
+removed that (FILE_ACCESS in `tests/_engine.js`). The switch also makes
 `file://` documents and images same-origin with one another, which is why every
-browser suite was compared with and without it before it moved into `launch()`
-(FILE_ACCESS in `tests/_engine.js`). It hides only the browser's loss: a build
-that does not save the value still fails the suite's persistence check.
+browser suite was compared with and without it before it moved into
+`launch()`. It hides only the browser's loss: a build that does not save the
+value still fails the suite's persistence check.
 
 Every suite asserts the *claim*, not that something rendered. `verify-physio`
 checks that valve events are measured pressure crossings and that raising

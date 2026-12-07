@@ -86,10 +86,10 @@ head('Chromium-only launch flags do not travel to engines that would choke');
   ok('no options at all is not an error', JSON.stringify(E.launchOptions(undefined, 'webkit')) === '{}');
 }
 
-head('Chromium keeps a file:// page’s localStorage across loads, and a suite’s own flags beside the switch');
+head('Chromium is handed the switch that keeps a file:// page’s localStorage across a reload, and a suite’s own flags beside it');
 {
-  /* See FILE_ACCESS in _engine.js: without the switch Chromium sometimes gives a file:// page an empty
-     localStorage on its next load. Every Chromium launch gets it, whatever the suite passes. */
+  /* See FILE_ACCESS in _engine.js: without the switch Chromium sometimes gives a reloaded file:// page an empty
+     localStorage. Every Chromium launch gets it, whatever the suite passes. These hold the options, not the store. */
   const F = '--allow-file-access-from-files';
   const none = E.launchOptions(undefined, 'chromium').args || [];
   ok('chromium is handed the file:// switch when the suite asks for nothing', none.includes(F), JSON.stringify(none));

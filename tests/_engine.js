@@ -57,23 +57,27 @@ function engineName() {
    equivalent of --enable-precise-memory-info, and the one caller already
    guards on `performance.memory` being absent. */
 
-/* FILE_ACCESS: FILE:// STORAGE THAT SURVIVES A SECOND LOAD. Without --allow-file-access-from-files, Chromium in the
-   off-the-record context browser.newPage() makes sometimes gives a file:// page an empty localStorage on its next
-   load: every key the page wrote is gone, by reload(), by a second goto() or in a second page of the context alike,
-   and every reload after it in that run finds it empty too. A two-line page that writes one key and reloads shows it;
-   over HTTP, or in a profile kept on disk, it never happened, and IndexedDB kept its values throughout. So it is
-   the browser's handling of file://, not the app's, which runs over HTTPS. Suites that read back a saved setting
-   after a reload failed on it intermittently, on master as on every branch; verify-home carried the switch alone
-   first, and is why it is here now, for every suite.
+/* FILE_ACCESS: FILE:// STORAGE ACROSS A RELOAD. Chromium in the off-the-record context browser.newPage() makes
+   sometimes gives a file:// page that reads localStorage while it loads an empty store on a later load in the same
+   context: every key the page wrote is gone, and every reload after it in that run finds it empty too. IndexedDB kept
+   its values, and over HTTP the store was kept, so it is the browser's handling of file://, not the app's, which runs
+   over HTTPS. Suites that read back a saved setting after a reload failed on it intermittently, on master as on
+   every branch; verify-home carried the switch alone first.
 
-   WHAT ELSE IT DOES. It also makes every file:// document and image same-origin with every other: a file:// page may
+   WHAT IT FIXES, AND WHAT IT DOES NOT. With --allow-file-access-from-files a reload, or a second goto() in the same
+   page, kept the store in every run measured. A NEW PAGE in the same context still sometimes sees an empty store,
+   with the switch as without it: verify-figreview's peer page does, and fails its precondition rather than its
+   reload check. A profile kept on disk did not help either; serving the page over HTTP did. Moving the suites to
+   HTTP is the whole fix and a larger change; until then a suite that opens a second page on file:// can still flake.
+
+   WHAT ELSE IT DOES. It makes every file:// document and image same-origin with every other: a file:// page may
    fetch() another file, read a figure drawn to a canvas, reach into a Lab iframe. Every browser suite was run on the
-   synthetic build with and without it, and none changed its count or its verdict except by the lost store; the
-   comparison is in the PR that moved it here. verify-pwa runs over HTTP, where the switch has nothing to act on.
+   synthetic build with and without it, once each, and none differed in count or labels; the comparison is in the PR
+   that moved it here. verify-pwa runs over HTTP, where the switch has nothing to act on.
 
    Merged, not replaced, so a suite's own flags (verify-pwa's --enable-precise-memory-info) still travel, and
-   Chromium's only: WebKit and Firefox are handed no args. The same two-line page kept its store in WebKit;
-   Firefox was not measured. */
+   Chromium's only: WebKit and Firefox are handed no args. A probe page kept its store in WebKit; Firefox was not
+   measured. */
 const CHROMIUM_ARGS = ['--allow-file-access-from-files'];
 
 /* Returned rather than applied so the stripping and the merge can be asserted

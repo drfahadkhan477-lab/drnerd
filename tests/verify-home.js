@@ -59,7 +59,7 @@ onDeath(() => ({ section, checks: passed + failed, errors,
                  events: events.length ? events.join(', ') : 'none' }));
 
 /* The persistence checks below read a localStorage key back after a reload: launch() gives Chromium the switch that
-   keeps a file:// page's localStorage across loads (FILE_ACCESS in _engine.js). */
+   keeps a file:// page's localStorage across a reload (FILE_ACCESS in _engine.js). */
 (async () => {
   const browser = await launch();
   const page = await browser.newPage({ viewport: { width: 460, height: 1000 }, deviceScaleFactor: 2 });
