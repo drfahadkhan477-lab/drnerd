@@ -119,10 +119,13 @@ head('the page hands its eight names to this');
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const once = text => page.split(text).length - 1 === 1;
   const lines = ['function icon(name, cls){ return TextKit.icon(name,cls); }', 'function chIcon(ch,cls){ return TextKit.chIcon(CH_ICONS,ch,cls); }', 'const e=s=>TextKit.esc(s);', 'function clip(s,n){ return TextKit.clip(s,n); }', 'function semText(v){ return TextKit.semText(v); }',
-    'const hasPeers=q=>TextKit.hasPeers(q);', 'function shuf(a){ return TextKit.shuffle(a,Math.random); }', 'function greet(){ return TextKit.greeting(new Date().getHours()); }'];
+    'const hasPeers=q=>TextKit.hasPeers(q);', 'function shuf(a){ return TextKit.shuffle(a,Math.random); }', 'function greet(){ return HomeScreen.greet(HOME_ENV); }'];
   const defs = ['function icon(', 'function chIcon(', 'const e=', 'function clip(', 'function semText(', 'const hasPeers=', 'function shuf(', 'function greet('];
   const missing = lines.filter((l, i) => !once(l) || !once(defs[i]));
   ok('each old name is one line handing over what it was given, the clock and Math.random its own, and is defined once', missing.length === 0, missing.join(' | ') || 'all eight');
+  /* greet() is the Home screen's own since E1 part 5d: one line into HomeScreen, whose env hands it the clock's hour and
+     this module's greeting (verify-homescreen-pure holds HOME_ENV). */
+  ok('greet() reaches TextKit.greeting through HOME_ENV, over the clock\'s hour', once('hour:()=>new Date().getHours(),') && once('greeting:h=>TextKit.greeting(h)}'), 'HOME_ENV');
   const slot = page.indexOf('@@SLOT[src:src/core/textkit.js]@@');
   ok('and the module is written into the page once, above all eight', slot >= 0 && page.indexOf('@@SLOT[src:src/core/textkit.js]@@', slot + 1) < 0
      && defs.every(d => page.indexOf(d) > slot), slot < 0 ? 'no slot' : 'slot at ' + slot);

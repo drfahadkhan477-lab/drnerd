@@ -706,6 +706,13 @@ that before: with the transition dropped, `verify-failsafe` and `verify-render` 
 it now, with the other paths of render and the draw's order (held, with `verify-gnav-pure` and `verify-sessionbrain-pure`
 now reading the draw in the module). E1 is not done: part 4b's second PR (`closePeek`, `apexHosted`), then `startQuiz`,
 `syncHomeMotion` and `applyDisplaySettings`.
+*Done (7 December 2026):* part 5d, the first of three Home moves: `greet()`, `helloSeen()` and `showHello()` are
+`src/app/home.js`'s `HomeScreen.greet`, `helloSeen` and `showHello`, handed `HOME_ENV` (the state, the review log where
+there is one, the store, the clock's hour and `TextKit.greeting`). The page keeps each name as one line, and `buildHome()`
+still hands the markup `greet` and `showHello` in its kit, so nothing on Home changes and no element is added. The
+welcome still counts as dismissed when the store cannot be read, and is offered only to someone with no cards and no
+reviews. Held by `verify-homescreen-pure`. The map's Screens row for `buildHome` goes from 11 own functions to 10:
+`helloSeen` leaves it, and `greet` and `showHello` stay listed, as one-line calls, while `buildHome()`'s kit names them.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

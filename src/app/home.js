@@ -20,6 +20,18 @@
                    CH_COLORS, for the Mastery door's chapters; and dailyHtml(), the question of the day's card
                    (src/app/dailyq.js). The page sets atlasReading from pearlNow() before it draws, and hands it over.
 
+     greet(env)                         the hero's greeting for the hour on the reader's clock (TextKit.greeting)
+     helloSeen(env)                     whether the welcome was dismissed on this device. TRUE when the record cannot be read,
+                                        deliberately: if the dismissal cannot be remembered then showing the card would mean
+                                        showing it on every launch for ever
+     showHello(env)                     whether to welcome: only someone who genuinely has not used this yet, not yet
+                                        welcomed, with an empty scheduler and an empty review log, not merely an unset flag;
+                                        a state or a log that cannot be read is let be, as the page let it be
+       env         what the three read of the page (the page's HOME_ENV), each asked when it is used: state() the page's S;
+                   log() its LOG, or undefined where it has none; storage() localStorage; hour() the clock's hour;
+                   greeting(h) TextKit.greeting. They were the page's greet(), helloSeen() and showHello() (E1 part 5d),
+                   which the page keeps as one line each, and still hands the markup as showHello and greet in the kit.
+
      labsHtml(S, CHAPTERS, dueN, kit)   the Labs page's markup, as a string
 
        S           the page's state. Read, never changed: mock (a block in progress, if any)
@@ -423,6 +435,18 @@ function brainInfoHtml(kit){
 const PEARL_KINDS=icon=>({'Key point':icon('target','icon-sm'),'Finding':icon('stethoscope','icon-sm'),'Key number':icon('bar-chart','icon-sm'),'Key fact':icon('check-circle','icon-sm'),
   'Typical':icon('repeat','icon-sm'),'Mechanism':icon('settings','icon-sm'),'Cause':icon('zap','icon-sm'),'Result':icon('arrow-right','icon-sm'),'Condition':icon('flag','icon-sm'),'Treatment':icon('heart-pulse','icon-sm'),
   'Contrast':icon('layers','icon-sm'),'Risk':icon('trending-up','icon-sm'),'Caveat':icon('alert','icon-sm'),'Avoid':icon('x-circle','icon-sm')});
+/* The welcome and the greeting, as the page wrote them: greet(), helloSeen() and showHello(). */
+function greet(env){ return env.greeting(env.hour()); }
+function helloSeen(env){
+  try{ return env.storage().getItem('accsap12.welcomed')==='1'; }catch(_){ return true; }
+}
+function showHello(env){
+  if(helloSeen(env)) return false;
+  try{ const S=env.state(); if(S.srs&&Object.keys(S.srs).length) return false; }catch(_){}
+  try{ const LOG=env.log(); if(LOG&&LOG.length) return false; }catch(_){}
+  return true;
+}
+
 function pearlLadderHtml(p,kit){
   const {Pearl,e,icon}=kit;
   let steps=[];
@@ -436,5 +460,5 @@ function pearlLadderHtml(p,kit){
       ${s.lead?`<em class="pearl-lead">${e(s.lead)}</em> `:''}${Pearl.mark(e(s.text))}</span></li>`; }).join('')}</ol>`;
 }
 
-root.HomeScreen = { homeHtml, labsHtml, brainHtml, brainArtHtml, brainInfoHtml, pearlLadderHtml };
+root.HomeScreen = { homeHtml, labsHtml, brainHtml, brainArtHtml, brainInfoHtml, pearlLadderHtml, greet, helloSeen, showHello };
 })(typeof window !== 'undefined' ? window : this);

@@ -4316,7 +4316,8 @@ function paintHeroLabel(kind){
    sinus for a day not begun or answered at 60% or better, tachycardia below.
    (It read 80% → sinus, else 60% → sinus: one rule written as two.) */
 function heroRhythm(){ return HeroRhythm.forToday(S.daily,todayISO()); }
-function greet(){ return TextKit.greeting(new Date().getHours()); }
+/* The hero's greeting for the hour: src/app/home.js (HomeScreen.greet), handed HOME_ENV. */
+function greet(){ return HomeScreen.greet(HOME_ENV); }
 
 /* Harvested once, and cached: render() is called on every answer. "A few
    milliseconds of regex" was true of a few hundred notes; with the full shelf
@@ -4424,19 +4425,10 @@ function offlineSurvey(){ return StatsScreen.countFigures(OFFLINE_ENV); }
 function offlineDownload(){ return StatsScreen.download(OFFLINE_ENV); }
 function offlineStop(){ StatsScreen.stop(OFFLINE_ENV); }
 function offlinePaint(){ StatsScreen.paintFigures(document,OFFLINE_ENV); }
-/* TRUE on failure, deliberately: if the dismissal cannot be remembered then
-   showing the card would mean showing it on every launch for ever. */
-function helloSeen(){
-  try{ return localStorage.getItem('accsap12.welcomed')==='1'; }catch(_){ return true; }
-}
-/* Only for someone who genuinely has not used this yet — an empty scheduler
-   and an empty review log, not merely an unset flag. */
-function showHello(){
-  if(helloSeen()) return false;
-  try{ if(S.srs&&Object.keys(S.srs).length) return false; }catch(_){}
-  try{ if(typeof LOG!=='undefined'&&LOG&&LOG.length) return false; }catch(_){}
-  return true;
-}
+/* Whether the welcome was dismissed, and whether to welcome: src/app/home.js (HomeScreen.helloSeen and showHello, which
+   say why a record that cannot be read counts as dismissed), handed HOME_ENV. */
+function helloSeen(){ return HomeScreen.helloSeen(HOME_ENV); }
+function showHello(){ return HomeScreen.showHello(HOME_ENV); }
 function dismissHello(){
   try{ localStorage.setItem('accsap12.welcomed','1'); }catch(_){}
   const el=document.getElementById('homeHello');
@@ -4457,6 +4449,10 @@ function dismissHello(){
    which the page's handlers read too, so that write stays here. The two heart images are handed over as whole <img>
    elements: the build fills a slot in the page only, and the split build finds each image by its element. */
 @@SLOT[src:src/app/home.js]@@
+/* What greet(), helloSeen() and showHello() read of the page, each asked when it is used: the state, the review log where
+   there is one, the store, the clock's hour, and TextKit's greeting. */
+const HOME_ENV={state:()=>S,log:()=>typeof LOG!=='undefined'?LOG:undefined,storage:()=>localStorage,hour:()=>new Date().getHours(),
+  greeting:h=>TextKit.greeting(h)};
 function buildHome(){
   atlasReading=!!pearlNow();
   return HomeScreen.homeHtml(S,CHAPTERS,{POOL,TOTAL_Q,atlas3D,atlasPaused,atlasReading,heroCutaway,heroLesion,PHYSIO_LESIONS,

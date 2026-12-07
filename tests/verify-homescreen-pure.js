@@ -408,6 +408,55 @@ head('the pearl\'s steps, and a key on its figure');
      lines.filter(l => n(l) !== 1).join(' | ') || 'both');
 }
 
+head('the greeting and the welcome, moved from the page (docs/ROADMAP.md, E1 part 5d)');
+{
+  const call = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  /* An env over a state, a log and a store of this file's, writing down each name it is asked for and each key read. */
+  const envOf = (o = {}) => {
+    const asked = [], read = [];
+    const raw = {
+      state: () => { if (o.stateThrows) throw new Error('no S'); return { srs: o.srs }; },
+      log: () => { if (o.logThrows) throw new Error('LOG in its dead zone'); return o.log; },
+      storage: () => { if (o.storeGone) throw new Error('SecurityError'); return { getItem: k => { read.push(k); if (o.getThrows) throw new Error('no'); return o.stored === undefined ? null : o.stored; } }; },
+      hour: () => o.hour, greeting: h => 'greeting for ' + h };
+    return { env: new Proxy(raw, { get: (t, k) => { asked.push(String(k)); return t[k]; } }), asked, read };
+  };
+  const g = envOf({ hour: 21 });
+  ok('greet(): the greeting for the hour the clock gives, and nothing else asked', call(() => M.greet(g.env)) === 'greeting for 21' && J(g.asked) === J(['greeting', 'hour']), J(g.asked));
+  const seen = o => { const w = envOf(o); return [call(() => M.helloSeen(w.env)), w.read]; };
+  ok('helloSeen(): the welcome dismissed when the store holds "1" under accsap12.welcomed, and only then',
+     J(seen({ stored: '1' })) === J([true, ['accsap12.welcomed']]) && seen({}).join() === 'false,accsap12.welcomed' && seen({ stored: '0' })[0] === false && seen({ stored: '' })[0] === false, J([seen({ stored: '1' }), seen({})]));
+  ok('and counted as dismissed when the store cannot be read, or cannot be reached', seen({ getThrows: true })[0] === true && seen({ storeGone: true })[0] === true);
+  const hello = o => { const w = envOf(o); return [call(() => M.showHello(w.env)), w.asked.filter(k => k !== 'storage')]; };
+  ok('showHello(): someone new, not yet welcomed, with no cards and no reviews, is welcomed',
+     J(hello({ srs: {}, log: [] })) === J([true, ['state', 'log']]) && hello({})[0] === true && hello({ srs: {} })[0] === true, J([hello({ srs: {}, log: [] }), hello({})]));
+  ok('once welcomed, no welcome, and neither the state nor the log is asked', J(hello({ stored: '1', srs: {}, log: [] })) === J([false, []]) && J(hello({ storeGone: true })) === J([false, []]), J(hello({ stored: '1' })));
+  ok('a card scheduled, or a review logged, means no welcome', hello({ srs: { q1: {} } })[0] === false && J(hello({ srs: { q1: {} }, log: [1] })[1]) === J(['state']) && hello({ srs: {}, log: [{ q: 'x' }] })[0] === false,
+     J([hello({ srs: { q1: {} } }), hello({ srs: {}, log: [{}] })]));
+  ok('a state or a log that cannot be read is let be, as the page let it be', hello({ stateThrows: true, log: [] })[0] === true && hello({ srs: {}, logThrows: true })[0] === true && hello({ stateThrows: true, log: [1] })[0] === false,
+     J([hello({ stateThrows: true, log: [] }), hello({ srs: {}, logThrows: true })]));
+
+  /* The page's lines: the three names one line each, HOME_ENV over the page's names, the bodies gone. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), page = blankComments(raw), n = t => page.split(t).length - 1;
+  const SLOT = '@@SLOT[src:src/app/home.js]@@';
+  const LINES = ['function greet(){ return HomeScreen.greet(HOME_ENV); }', 'function helloSeen(){ return HomeScreen.helloSeen(HOME_ENV); }', 'function showHello(){ return HomeScreen.showHello(HOME_ENV); }'];
+  ok('greet(), helloSeen() and showHello() are one line each over HOME_ENV, each declared once', LINES.every(l => n(l) === 1) && ['greet', 'helloSeen', 'showHello'].every(f => n('function ' + f + '(') === 1), LINES.map(l => n(l)).join(' '));
+  const ENV = "const HOME_ENV={state:()=>S,log:()=>typeof LOG!=='undefined'?LOG:undefined,storage:()=>localStorage,hour:()=>new Date().getHours(),\n  greeting:h=>TextKit.greeting(h)};";
+  ok('HOME_ENV is written once, as here, below the module\'s slot and above buildHome()', n(ENV) === 1 && n('const HOME_ENV=') === 1 && page.indexOf(ENV) > page.indexOf(SLOT) && page.indexOf(ENV) < page.indexOf('function buildHome(){'), String(n('const HOME_ENV=')));
+  const GONE = ["localStorage.getItem('accsap12.welcomed')", 'Object.keys(S.srs).length) return false', "typeof LOG!=='undefined'&&LOG&&LOG.length", 'TextKit.greeting(new Date().getHours())'];
+  ok('and their bodies are no longer the page\'s', GONE.every(t => n(t) === 0), GONE.map(t => t.slice(0, 20) + ':' + n(t)).join(' '));
+  /* HOME_ENV from the page's own line, over stand-ins of the page's names: a context with a LOG, and one with none. */
+  const at = page.indexOf('const HOME_ENV={');
+  const envSrc = at < 0 ? 'var HOME_ENV={};' : raw.slice(at, page.indexOf('};', at) + 2).replace(/^const /, 'var ');
+  const mk = withLog => { const c = { S: { s: 1 }, localStorage: { ls: 1 }, TextKit: { greeting: h => 'TK ' + h }, Date: class { getHours() { return 7; } } }; if (withLog) c.LOG = ['r']; vm.createContext(c);
+    try { vm.runInContext(envSrc, c); } catch (err) { c.err = err.message; } return c; };
+  const c1 = mk(true), c2 = mk(false), E1 = c1.HOME_ENV || {}, E2 = c2.HOME_ENV || {};
+  ok('HOME_ENV lends the page\'s S, LOG, localStorage, the clock\'s hour and TextKit\'s greeting, each as it is when asked',
+     call(() => E1.state()) === c1.S && call(() => E1.log()) === c1.LOG && call(() => E1.storage()) === c1.localStorage && call(() => E1.hour()) === 7 && call(() => E1.greeting(9)) === 'TK 9'
+       && (vm.runInContext('S={t:2}', c1), call(() => E1.state()).t === 2), String(c1.err || 'read'));
+  ok('and where the page has no LOG, log() is undefined rather than an error', call(() => E2.log()) === undefined && !c2.err, String(call(() => E2.log())));
+}
+
 head('the page hands the module what it has, and keeps what the markup names');
 {
   const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
@@ -550,7 +599,7 @@ head('the page hands the module what it has, and keeps what the markup names');
     whole('let pearlCache=null,', '\n'), whole('function greet(){', '\n'), whole('function pearlAll(){', '\n}'), whole('function pearlNow(){', '\n}'), whole('let pearlPicked=null,', '\n'),
     whole('function pearlMark(escaped){', '\n'), whole('function pearlLadder(p){', '\n'),
     read('src/app/dailyq.js'), whole('const DAILYQ_KEY=', '\n'), whole('let dailyRec=', '\n'), whole('function dailyList(){', '\n'), whole('function dailyNow(){', '\n'), whole('function dailyHtml(){', '\n}'),
-    whole('function helloSeen(){', '\n}'), whole('function showHello(){', '\n}'), read('src/app/home.js'), whole('function buildHome(){', '\n}')].join('\n');
+    whole('function helloSeen(){', '\n'), whole('function showHello(){', '\n'), read('src/app/home.js'), whole('const HOME_ENV={', '};\n'), whole('function buildHome(){', '\n}')].join('\n');
   const store = {};
   /* Each question with a stem, two options and an answer, so the question of the day has one to draw from the page's own lines. */
   const QO = [{ l: 'A', t: 'first' }, { l: 'B', t: 'second' }];
