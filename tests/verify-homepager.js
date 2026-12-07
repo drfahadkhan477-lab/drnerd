@@ -748,6 +748,59 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({width:1180,height:820}); await page.evaluate(()=>homeGo(0)); await still('Home back at 1180x820');
 
+  head('the live wallpaper behind Home');
+  /* Chosen in Settings (Home heart; the owner's choice, December 2026): a scene drawn behind Home's cards. What is measured:
+     it draws and moves on Home's own page (its pace is verify-heroheart-pure's); it stops, with one frame left standing,
+     while motion is paused or Reduce Motion is on, and stops on Brain; with one on, every word on Home sits on a solid
+     ground and nothing on Home blurs what is behind it, so no glass is blurred again each frame (the aurora above); and
+     None takes it all away. Each scene in a light and a dark theme, since two draw differently in each. */
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const wallAt = (kind, theme) => page.evaluate(async ([kind, theme]) => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    if (atlasPaused) toggleAtlasMotion();
+    setTheme(theme); setHomeWallpaper(kind); homePage = 0; S.screen = 'home'; render();
+    await wait(700);
+    const host = document.getElementById('homePages'), cv = host && host.querySelector('canvas.home-wall');
+    const inked = () => { if (!cv) return 0; const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n / (d.length / 4); };
+    const pixels = () => cv ? Array.from(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data.filter((_, i) => i % 97 === 0)).join() : '';
+    const f0 = Wallpaper.state().frames, t0 = performance.now(); const p0 = pixels(); await wait(1000);
+    const moving = { frames: Wallpaper.state().frames - f0, ms: Math.round(performance.now() - t0), changed: pixels() !== p0, running: Wallpaper.state().running };
+    const alpha = el => { const m = /rgba?\(([^)]+)\)/.exec(getComputedStyle(el).backgroundColor); if (!m) return 0; const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return p.length > 3 ? p[3] : 1; };
+    const pg = document.getElementById('homePage0'), loose = [];
+    for (const el of pg.querySelectorAll('*')) {
+      if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+      let n = el, solid = false; while (n && n !== host) { if (alpha(n) >= 1) { solid = true; break; } n = n.parentElement; }
+      if (!solid) loose.push((el.className || el.tagName) + ': ' + el.textContent.trim().slice(0, 24));
+    }
+    const blur = [...pg.querySelectorAll('*')].filter(e => { const c = getComputedStyle(e); return (c.backdropFilter && c.backdropFilter !== 'none') || (c.webkitBackdropFilter && c.webkitBackdropFilter !== 'none'); }).map(e => e.className).slice(0, 4);
+    const under = cv && getComputedStyle(cv).zIndex === '0' && getComputedStyle(document.getElementById('homePager')).zIndex === '1' && host.firstElementChild === cv;
+    toggleAtlasMotion(); await wait(150); const pf = Wallpaper.state().frames, pp = pixels(); await wait(500);
+    const paused = { running: Wallpaper.state().running, frames: Wallpaper.state().frames - pf, same: pixels() === pp, inked: inked() };
+    toggleAtlasMotion();
+    homeGo(1, false); await wait(900); const onBrain = { running: Wallpaper.state().running, shown: cv && getComputedStyle(cv).visibility }; homeGo(0, false); await wait(600);
+    return { kind: Wallpaper.state().kind, dark: Wallpaper.state().dark, has: !!cv && host.classList.contains('has-wall'), inked: inked(), under, moving, loose, blur, paused, onBrain };
+  }, [kind, theme]);
+  for (const [kind, theme] of [['dusk', 'daylight'], ['aurora', 'midnight'], ['aurora', 'flexoki'], ['fireflies', 'mocha'], ['fireflies', 'amber']]) {
+    const w = await wallAt(kind, theme), at = `${kind} in ${theme}`;
+    ok(`${at}: drawn on a canvas under the pager, the whole of it painted`, w.kind === kind && w.has && w.under && w.inked > .99, JSON.stringify({ kind: w.kind, has: w.has, under: w.under, inked: w.inked }));
+    ok(`${at}: in the theme's own light`, w.dark === ['midnight', 'mocha'].includes(theme), String(w.dark));
+    /* Its pace is held in verify-heroheart-pure: here the page costs more than a 30th of a second a frame, so a cap taken
+       away was not seen (December 2026), and this check claims only that the scene moves. */
+    ok(`${at}: it moves on Home`, w.moving.running && w.moving.changed && w.moving.frames >= 10, JSON.stringify(w.moving));
+    ok(`${at}: every word on Home sits on a solid ground, none on the scene`, w.loose.length === 0, w.loose.slice(0, 3).join(' | '));
+    ok(`${at}: nothing on Home blurs what is behind it, so no glass is blurred again each frame`, w.blur.length === 0, w.blur.join(' | '));
+    ok(`${at}: paused, it stops, and its last frame stays`, !w.paused.running && w.paused.frames === 0 && w.paused.same && w.paused.inked > .99, JSON.stringify(w.paused));
+    ok(`${at}: on Brain it stops and is not shown`, !w.onBrain.running && w.onBrain.shown === 'hidden', JSON.stringify(w.onBrain));
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const reducedWall = await page.evaluate(async () => { setHomeWallpaper('aurora'); homePage = 0; S.screen = 'home'; render(); await new Promise(r => setTimeout(r, 600));
+    const f = Wallpaper.state().frames; await new Promise(r => setTimeout(r, 600)); return { running: Wallpaper.state().running, frames: Wallpaper.state().frames, more: Wallpaper.state().frames - f }; });
+  ok('with Reduce Motion on, the scene is a still frame: drawn once, then nothing moves', !reducedWall.running && reducedWall.frames >= 1 && reducedWall.more === 0, JSON.stringify(reducedWall));
+  const noWall = await page.evaluate(async () => { setHomeWallpaper('none'); setTheme('daylight'); render(); await new Promise(r => setTimeout(r, 400));
+    const host = document.getElementById('homePages'); return { canvas: !!host.querySelector('canvas.home-wall'), cls: host.classList.contains('has-wall'), state: Wallpaper.state().kind, saved: localStorage.getItem('systole.wallpaper') }; });
+  ok('None takes the scene away, and Home is as it was', !noWall.canvas && !noWall.cls && noWall.state === 'none' && noWall.saved === 'none', JSON.stringify(noWall));
+  await still('Home without a wallpaper');
+
   head('the review on Brain');
 
   /* Home's session strip, with its Start, Continue and Review, is gone (the owner's choice, November 2026); what is due is

@@ -184,6 +184,7 @@ head('Home starts only the selected renderer');
     document: { visibilityState: 'visible', getElementById: id => ({ heroMedicalHeart: panel, heroHeart3dSlot: slot })[id] },
     window: { HERO_MEDICAL_ASSET: {}, prepareHeroMesh: callback => { waiting = callback; } },
     MedicalHeart: { sync() {}, failed: target => target === panel && failedModel },
+    Wallpaper: { sync() {} }, homeWallpaper: () => 'none', themeIsDark: () => false,
     matchMedia: () => ({ matches: false }), apexIsFull: () => false, prefersSteampunk: () => mechanical,
     mountHeroHeart3d() {
       mounts++;
@@ -289,6 +290,39 @@ head('the single file\'s heart: modules by URL, the model by its bytes');
   ok('and only the two modules get blob: URLs, made once however often the heart is drawn',
      JSON.stringify(made) === JSON.stringify(['text/javascript', 'text/javascript']) && sandbox.MedicalHeart.urls(cfg) === got && made.length === 2,
      JSON.stringify(made));
+}
+
+head('the live wallpaper keeps its pace: 30 frames a second at most, none while still or hidden');
+{
+  /* In a browser the real page costs more than a 30th of a second a frame, so a cap taken away was not seen there
+     (verify-homepager runs no faster than 30 either way). Here src/ui/wallpaper.js runs against a clock of its own that
+     ticks at 60 a second, on a canvas that draws nothing, so the cap is all that holds the count down. */
+  let now = 0, queue = [];
+  const noop = () => {}, grad = { addColorStop: noop };
+  const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (/^create/.test(k) ? () => grad : noop)), set: (o, k, v) => { o[k] = v; return true; } });
+  const el = () => ({ className: '', dataset: {}, isConnected: true, setAttribute: noop, remove() { this.isConnected = false; }, getContext: () => ctx, width: 0, height: 0 });
+  const host = { classList: { add: noop, remove: noop, contains: () => true }, dataset: {}, firstChild: null, insertBefore: noop,
+    getBoundingClientRect: () => ({ width: 1180, height: 820 }) };
+  const doc = { hidden: false, createElement: el };
+  const sb = { document: doc, performance: { now: () => now }, Date, Math, Array, Object, String, Number, parseInt,
+    requestAnimationFrame: f => { queue.push(f); return queue.length; }, cancelAnimationFrame: noop };
+  sb.window = sb;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'src/ui/wallpaper.js'), 'utf8'), sb);
+  const W = sb.Wallpaper, tick = ms => { for (const end = now + ms; now < end;) { now += 1000 / 60; const q = queue; queue = []; q.forEach(f => f(now)); } };
+  const counts = {};
+  for (const kind of ['dusk', 'aurora', 'fireflies']) {
+    W.sync(host, { kind, active: true, still: false, dark: true }); tick(200);
+    const f0 = W.state().frames; tick(1000); counts[kind] = W.state().frames - f0;
+  }
+  ok('each scene draws at 30 frames a second, not the clock\'s 60', Object.values(counts).every(n => n >= 28 && n <= 31), JSON.stringify(counts));
+  W.sync(host, { kind: 'aurora', active: true, still: true, dark: true }); const s0 = W.state().frames; tick(1000);
+  ok('still, it draws nothing more and does not run', W.state().frames === s0 && !W.state().running, JSON.stringify(W.state()));
+  W.sync(host, { kind: 'aurora', active: true, still: false, dark: true }); doc.hidden = true; const h0 = W.state().frames; tick(1000); doc.hidden = false;
+  ok('with the page hidden, it draws nothing', W.state().frames === h0, String(W.state().frames - h0));
+  W.sync(host, { kind: 'aurora', active: false, still: false, dark: true }); const a0 = W.state().frames; tick(1000);
+  ok('with Home not on screen, it does not run', !W.state().running && W.state().frames === a0, JSON.stringify(W.state()));
+  W.sync(host, { kind: 'none' });
+  ok('and None leaves nothing drawn and nothing running', W.state().kind === 'none' && !W.state().running);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

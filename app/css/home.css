@@ -1146,6 +1146,19 @@ html[data-theme="dark"] .hero-medical-view{--stage-glow:rgba(232,170,82,.22);--s
 @media(prefers-color-scheme:dark){html:not([data-theme]) .hero-medical-view{--stage-glow:rgba(232,170,82,.22);--stage-shadow:rgba(0,0,0,.55)}}
 @media(forced-colors:active){.hero-medical-view::before{display:none}}
 .hero-rhythm-label .nb{white-space:nowrap}
+/* The live wallpaper (src/ui/wallpaper.js): a canvas under the pager, shown only on Home's own page. While one is on,
+   Home's cards are solid and nothing on Home blurs what is behind it: no word sits on the moving scene, and no glass is
+   blurred again every frame, which is what the old aurora did on the owner's iPad (verify-homepager). */
+.home-wall{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none}
+#homePages:not([data-page="0"]) .home-wall{visibility:hidden}
+#app[data-screen="home"] #homePages.has-wall #homePage0 .hero-live,
+#app[data-screen="home"] #homePages.has-wall #homePage0 .pearl-card,
+#app[data-screen="home"] #homePages.has-wall #homePage0 .dq-card,
+#app[data-screen="home"] #homePages.has-wall #homePage0 .hello,
+#app[data-screen="home"] #homePages.has-wall #homePage0 .home-door{background-color:var(--card)}
+#app[data-screen="home"] #homePages.has-wall #homePage0 .home-door-labs,
+#app[data-screen="home"] #homePages.has-wall #homePage0 .home-door-apex{background-color:var(--navy)}
+#homePages.has-wall #homePage0 *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* On a phone the model sits beside the copy, above the trace and clear of the rhythm label. */
 @media(max-width:699px){
   #app[data-screen="home"] #homePage0 .hero-medical{top:10px;bottom:auto;right:10px;width:38%;height:62%}
