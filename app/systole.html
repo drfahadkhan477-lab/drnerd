@@ -4528,10 +4528,10 @@ document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'&&menu&&!menu.hidden){ toggleHeroMenu(false); document.getElementById('heroHeartBtn')?.focus({preventScroll:true}); }
 });
 let homePage=0, homeRaf=0, homeTween=0, homeSized=false, homeLastGo=null;   /* homeLastGo: the last tab move, and whether it glided (the suite reads it) */
-/* The Brain page is handed buildBrainArt() and brainInfoHtml(), below, which it draws in that order: the art can lay the
-   brain out anew, and the info reads that layout. */
-function buildBrain(dueN,seenN,covered,masteryPct,today){ return HomeScreen.brainHtml(S,CHAPTERS,CH_COLORS,dueN,seenN,covered,masteryPct,today,
-  {POOL,TOTAL_Q,avgRetention,masteryFor,todayISO,chInk,chIcon,buildBrainArt,brainInfoHtml,e,icon}); }
+/* The Brain page is src/app/home.js (HomeScreen.brainPage), handed BRAIN_ENV, below, whose page kit gives it
+   buildBrainArt() and brainInfoHtml(), which it draws in that order: the art can lay the brain out anew, and the info
+   reads that layout. */
+function buildBrain(dueN,seenN,covered,masteryPct,today){ return HomeScreen.brainPage(BRAIN_ENV,dueN,seenN,covered,masteryPct,today); }
 /* The Labs page's markup is src/app/home.js too. It is handed the notes and Apex's memory only where the app has them,
    as the page itself asked before reading either. */
 function buildLabs(dueN){ return HomeScreen.labsHtml(S,CHAPTERS,dueN,{REF:typeof REF!=='undefined'?REF:undefined,Memory:typeof Memory!=='undefined'?Memory:undefined,TOTAL_Q,icon}); }
@@ -4545,19 +4545,24 @@ const BRAIN_PER=16, BRAIN_STATE_LABEL={solid:'solid',fading:'fading',weak:'weak'
    "not seen yet", and at Memorizer's rates those pass an impulse on one time in seven, so a new fellow's brain sat
    still and read as a picture. Here the unseen still crackle, more faintly and more slowly than what is known. */
 const BRAIN_TUNE={MAX_SPARKS:24, AMBIENT_MS:260, FIRE:{'new':2}, RELAY:{'new':0.5}, PASS:{'new':0.45}};
-let brainArtL=null, brainLiveRun=null, brainSel=-1;
+/* The layout the brain was last given is src/app/home.js's (HomeScreen.brainState), kept in BRAIN_STATE; brainArtL stays,
+   a view of its field, because brainPick(), brainKey(), brainInfoHtml(), the live brain and browser suites read it. */
+const BRAIN_STATE=HomeScreen.brainState();
+Object.defineProperties(window,{brainArtL:{get(){ return BRAIN_STATE.art; },set(v){ BRAIN_STATE.art=v; },configurable:true}});
+let brainLiveRun=null, brainSel=-1;
 /* A question's recall and the neurons it lights are src/core/progressstats.js's, the rule mastery uses. */
 function qRecall(q){ return ProgressStats.recall(S.srs[q.id],S.practice[q.id],todayISO()); }
-function brainUnits(){ return ProgressStats.brain(POOL,CHAPTERS,S.srs,S.practice,todayISO(),BRAIN_PER); }
-function brainLayoutNow(){
-  const units=brainUnits(), sig=JSON.stringify(units.map(u=>u.sections.map(x=>x.state+(x.recall==null?'':x.recall))));
-  if(!brainArtL||brainArtL.sig!==sig) brainArtL={sig, L:BrainMap.brainLayout(units)};
-  return brainArtL.L;
-}
-/* The brain's svg and the chosen neuron's info are src/app/home.js too. Each kit is made as it is drawn: brainSel and
-   the kept layout, brainArtL, change as neurons are chosen and as the brain is laid out anew. brainPick() draws the
-   info again in place with brainInfoHtml(). */
-function buildBrainArt(){ return HomeScreen.brainArtHtml(CH_COLORS,{BrainMap:typeof BrainMap!=='undefined'?BrainMap:undefined,brainLayoutNow,brainSel,BRAIN_TUNE,BRAIN_STATE_LABEL,e}); }
+/* The neurons, the layout kept for them, and the brain's svg are src/app/home.js's (HomeScreen.brainUnits, brainLayout
+   and brainArt), handed BRAIN_ENV. Each kit is made as it is drawn: brainSel and the kept layout change as neurons are
+   chosen and as the brain is laid out anew. brainPick() draws the chosen neuron's info again in place with
+   brainInfoHtml(). */
+function brainUnits(){ return HomeScreen.brainUnits(BRAIN_ENV); }
+function brainLayoutNow(){ return HomeScreen.brainLayout(BRAIN_STATE,BRAIN_ENV); }
+function buildBrainArt(){ return HomeScreen.brainArt(BRAIN_ENV); }
+const BRAIN_ENV={state:()=>S,pool:()=>POOL,chapters:()=>CHAPTERS,colors:()=>CH_COLORS,today:()=>todayISO(),per:()=>BRAIN_PER,
+  progressStats:()=>ProgressStats,brainMap:()=>typeof BrainMap!=='undefined'?BrainMap:undefined,units:()=>brainUnits(),
+  pageKit:()=>({POOL,TOTAL_Q,avgRetention,masteryFor,todayISO,chInk,chIcon,buildBrainArt,brainInfoHtml,e,icon}),
+  artKit:()=>({BrainMap:typeof BrainMap!=='undefined'?BrainMap:undefined,brainLayoutNow,brainSel,BRAIN_TUNE,BRAIN_STATE_LABEL,e})};
 function brainInfoHtml(){ return HomeScreen.brainInfoHtml({brainArtL,brainSel,BRAIN_STATE_LABEL,e,icon}); }
 function brainPick(i,tap){
   const L=brainArtL&&brainArtL.L; if(!L||!L.nodes[i]) return;
