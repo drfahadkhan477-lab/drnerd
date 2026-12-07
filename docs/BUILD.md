@@ -32,8 +32,16 @@ set `SYSTOLE_GLTF_CLI` to an installed `@gltf-transform/cli/bin/cli.js`
 (version 4.4.0).
 
 The split build packages the model and viewer as same-origin assets and opens the
-anatomical heart when the model cannot load. The single-file build uses the built-in
-anatomical heart.
+anatomical heart when the model cannot load. The single file carries the same
+model, viewer and library inline, as one line of base64 after the anatomical
+mesh (`scripts/medical-asset.js`), which the page turns into blob URLs the first
+time the mechanical heart is drawn; the split build strips that line from
+`app.js`. `SYSTOLE_HERO_GLB=` leaves the heart out of both.
+
+The viewer draws the model once per size, so it spends that draw on quality: a
+metal and gloss map read from the colour texture by hue (brass and steel shine,
+the chambers stay lacquered), a studio environment for reflections, filmic tone
+mapping, and up to 1600 device pixels on the long side.
 
 ---
 

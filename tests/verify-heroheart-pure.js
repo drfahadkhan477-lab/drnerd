@@ -245,5 +245,28 @@ head('the split build packages a small local mechanical model');
   ok('the anatomical-only split build omits the mechanical asset', loadMedicalAsset('') === null);
 }
 
+head('the single file carries the mechanical heart, and the split build strips it');
+{
+  const { loadMedicalAsset, inlineMedicalHeart, stripInlineMedicalHeart } = require('../scripts/medical-asset');
+  const glb = loadMedicalAsset();
+  const page = "<script>\nwindow.HEART3D_MESH_B64='QUJD';\nconst after=1;\n</script>";
+  const filled = inlineMedicalHeart(page, glb);
+  const m = filled.match(/\nwindow\.HERO_MEDICAL_INLINE=(\{[^\n]*\});\n/);
+  const inline = m && JSON.parse(m[1]);
+  const viewer = inline && Buffer.from(inline.viewer, 'base64').toString('utf8');
+  const MED = fs.readFileSync(path.join(__dirname, '..', 'src/ui/medicalheart.js'), 'utf8');
+  ok('the model, the viewer and its library go in on their own line after the anatomical mesh, byte for byte',
+     !!inline && filled.indexOf(m[0]) === filled.indexOf("'QUJD';") + 7 && Buffer.from(inline.glb, 'base64').equals(glb)
+     && viewer === fs.readFileSync(path.join(__dirname, '..', 'src/ui/medical-viewer.mjs'), 'utf8')
+     && Buffer.from(inline.three, 'base64').equals(fs.readFileSync(path.join(__dirname, '..', 'docs/vendor/three/three-gltf.js'))));
+  ok('the viewer still names its library as the page rewrites it', viewer.includes("from './three-gltf.js'")
+     && MED.includes(`.replace("'./three-gltf.js'"`));
+  ok('the split build takes the line out again, leaving the page as it was', stripInlineMedicalHeart(filled) === page);
+  let twice = false;
+  try { inlineMedicalHeart(filled, glb); } catch (_) { twice = true; }
+  ok('a page already carrying the heart is refused rather than given two', twice);
+  ok('the anatomical-only single file is the page unchanged', inlineMedicalHeart(page, null) === page);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

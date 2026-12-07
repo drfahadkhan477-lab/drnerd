@@ -4406,7 +4406,9 @@ function paintHeroLabel(kind){
   if(!el) return;
   const r=RHYTHMS[kind]; if(!r) return;
   el.classList.remove('anim-in'); void el.offsetWidth; el.classList.add('anim-in');
-  el.textContent=r.name+(r.hr?' · '+r.hr+' bpm':'');
+  // The rate and its unit wrap as one: a narrow column broke "68 / bpm" apart.
+  const rate=document.createElement('span'); rate.className='nb'; rate.textContent=r.hr+' bpm';
+  el.replaceChildren(r.name, ...(r.hr?[' · ',rate]:[]));
   setHeroBeatRate(kind);
 }
 /* the hero's FIRST rhythm still reflects how the day is going — a small,
