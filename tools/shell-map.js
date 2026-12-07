@@ -778,6 +778,7 @@ function analyse(html, readFile) {
      here. A function reached from a statement that stands before the
      function's own text is one the script relies on hoisting for. */
   const loadReach = new Map();   // function name → the first load-time item that reaches it
+  const loadReachAll = new Map();   // function name → every load-time item that reaches it, in the script's order
   const loaders = items.filter(i => i.kind !== 'function' && i.kind !== 'class');
   for (const it of loaders) {
     const seen = new Set();
@@ -788,12 +789,39 @@ function analyse(html, readFile) {
       if (seen.has(n)) continue;
       seen.add(n);
       if (!loadReach.has(n)) loadReach.set(n, it);
+      if (!loadReachAll.has(n)) loadReachAll.set(n, []);
+      loadReachAll.get(n).push(it);
       for (const r of byName.get(n).refs) if (runs(r) && !seen.has(r.name)) stack.push(r.name);
     }
     it.loadCalls = [...seen];
   }
   const hoistedAtLoad = fnItems.filter(f => f.kind === 'function' && !f.viaConst && loadReach.has(f.name) && loadReach.get(f.name).start < f.start)
     .map(f => ({ name: f.name, by: loadReach.get(f.name) }));
+  /* Every function the load reaches, wherever its text stands, with every
+     load-time item that reaches it. A function moved into a module is defined
+     only from its slot on, so the slot, and every const the module's
+     environment reads, has to stand above the first of these. */
+  const reachedAtLoad = fnItems.filter(f => loadReachAll.has(f.name)).map(f => ({ name: f.name, item: f, by: loadReachAll.get(f.name) }));
+  /* What such a function needs that is defined only below the first item
+     reaching it: a module it calls, slotted lower, or a top-level const, let or
+     class declared lower (read in its temporal dead zone). */
+  const slotOfName = new Map();
+  for (const m of modules) for (const d of (m.defines || [])) if (!slotOfName.has(d)) slotOfName.set(d, m);
+  const needsAbove = [];
+  for (const r of reachedAtLoad) {
+    const first = r.by[0], seenNeed = new Set();
+    for (const mm of r.item.facts.modules) {
+      const m = slotOfName.get(mm.split('.')[0]);
+      const key = 'slot ' + (m && m.name);
+      if (m && m.start > first.start && !seenNeed.has(key)) { seenNeed.add(key); needsAbove.push({ name: r.name, first, slot: m, member: mm }); }
+    }
+    for (const ref of r.item.refs) {
+      const d = byName.get(ref.name);
+      if (!d || d === r.item || (d.kind === 'function' && !d.viaConst) || ref.later || d.start <= first.start || seenNeed.has('name ' + d.name)) continue;
+      seenNeed.add('name ' + d.name);
+      needsAbove.push({ name: r.name, first, decl: d });
+    }
+  }
 
   /* ── sections: the shell's own banners ── */
   const topLevel = c => ast.body.every(n => !(c.start > n.start && c.end < n.end));
@@ -842,7 +870,7 @@ function analyse(html, readFile) {
   });
   const unreached = fnItems.filter(f => !reachable.has(f.name)).map(f => f.name);
 
-  return { shell, items, fnItems, modules, byName, moduleOfName, sections, callers, hoistedAtLoad, loaders, screens: screenInfo, unreached, markupHandlers, isState, isFunc, place, TAGS, bank, mutated, views, viewOwners };
+  return { shell, items, fnItems, modules, byName, moduleOfName, sections, callers, hoistedAtLoad, reachedAtLoad, needsAbove, loaders, screens: screenInfo, unreached, markupHandlers, isState, isFunc, place, TAGS, bank, mutated, views, viewOwners };
 }
 
 /* ── the map, as text ───────────────────────────────────────────────────── */
@@ -859,6 +887,7 @@ const LIMITS = [
 ];
 
 const tick = s => '`' + s + '`';
+const loaderLabel = it => it.name ? tick(it.name) + '\'s initializer' : 'the statement ' + tick(it.text.replace(/`/g, '\'').slice(0, 60));
 const list = (set, max) => { const a = [...set].sort(); return (max && a.length > max ? a.slice(0, max).map(tick).join(' ') + ` and ${a.length - max} more` : a.map(tick).join(' ')); };
 const TIER_WORD = { pure: 'pure', clock: 'pure but for the clock', reads: 'reads state', writes: 'changes state', held: 'calls into an object held in state', outside: 'reaches the DOM, storage or the network' };
 
@@ -996,9 +1025,31 @@ function render(A) {
     L.push('Functions the load reaches from above their own text (by the widest reading: everything a called function mentions is taken to run):');
     L.push('');
     const byLoader = new Map();
-    for (const h of A.hoistedAtLoad) { const k = h.by.name ? tick(h.by.name) + '\'s initializer' : 'the statement ' + tick(h.by.text.replace(/`/g, '\'').slice(0, 60)); if (!byLoader.has(k)) byLoader.set(k, []); byLoader.get(k).push(h.name); }
+    for (const h of A.hoistedAtLoad) { const k = loaderLabel(h.by); if (!byLoader.has(k)) byLoader.set(k, []); byLoader.get(k).push(h.name); }
     for (const [k, names] of byLoader) L.push(`- from ${k}: ${names.sort().map(tick).join(' ')}`);
   } else L.push('No function is reached from above its own text.');
+  L.push('');
+  const lineOf = it => it.line + A.shell.lineOffset;
+  L.push('### Every function the load reaches, and what reaches it');
+  L.push('');
+  L.push('Wherever its own text stands, a function the load reaches runs before the script has finished. The list above misses one whose callers all stand below it: in E1 part 6b `saveJSON` became a call into a module whose slot, and the `const` its environment read, stood below `if(aiFixed) saveJSON(AI_CFG,AI);`, and the script threw as it loaded. So each function the load reaches is listed here, by name, with its own line and every load-time statement or initializer that reaches it (by the same widest reading), the first one first. A module that takes the function over must have its slot, and every `const` its environment reads, above the **first** line named.');
+  L.push('');
+  if (A.reachedAtLoad.length) {
+    for (const r of [...A.reachedAtLoad].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
+      const [first, ...rest] = r.by;
+      L.push(`- ${tick(r.name)} (line ${lineOf(r.item)}): first at line ${lineOf(first)}, ${loaderLabel(first)}${rest.length ? '; then ' + rest.map(b => `line ${lineOf(b)}, ${loaderLabel(b)}`).join('; ') : ''}`);
+    }
+  } else L.push('The load reaches no function.');
+  L.push('');
+  L.push('### What a function the load reaches needs from below its first reach');
+  L.push('');
+  L.push('A module slotted, or a top-level `const`, `let` or `class` declared, below the first load-time line that reaches a function using it. By the widest reading: each is a TypeError or a read in the temporal dead zone if that branch runs at load, not a proof that it does.');
+  L.push('');
+  if (A.needsAbove.length) {
+    for (const n of A.needsAbove) L.push(n.slot
+      ? `- ${tick(n.name)} calls ${tick(n.member)}, whose slot ${tick(n.slot.name)} stands at line ${lineOf(n.slot)}, below line ${lineOf(n.first)} (${loaderLabel(n.first)})`
+      : `- ${tick(n.name)} uses ${tick(n.decl.name)}, declared at line ${lineOf(n.decl)}, below line ${lineOf(n.first)} (${loaderLabel(n.first)})`);
+  } else L.push('*(none)*');
   L.push('');
 
   /* ── state index ── */
@@ -1095,6 +1146,7 @@ let S={n:0,srs:{},list:[]};
 const POOL=ALL_Q.filter(q=>!q.bad);
 const LIMIT=3;
 const LOG=[];
+const EARLY_TWICE=moduleCaller();
 @@SLOT[src:src/core/demo.js]@@
 early();
 window.addEventListener('x',listener);
@@ -1121,6 +1173,7 @@ function viewHeld(){ return oldTool.run(); }
 function held(){ return viewer.close(); }
 function plain(){ return LOG.map(x=>x).join(','); }
 function bankReader(){ return POOL.length; }
+function moduleCaller(){ return Demo.twice(1)+Demo.stamp(); }
 function moduleWriter(){ Demo.keep(1); }
 function moduleReader(){ return Demo.peek(); }
 function moduleClock(){ return Demo.stamp(); }
@@ -1133,6 +1186,14 @@ function handsOn(){ return Demo.passOn(S); }
 /* ── a light banner ── */
 function later(){ setTimeout(()=>writer(),0); return [1].map(v=>pureAdd(v,1)); }
 const table={a(){ writer(); }};
+function saver(){ LOG.push(2); }
+function seeder(){ saver(); return 1; }
+const SEEDED=seeder();
+if(LIMIT) saver();
+function lateUser(){ return LATE+MID+LIMIT; }
+const MID=2;
+lateUser();
+const LATE=1;
 </script></body></html>`;
 const FIXTURE_MODULE = `(function (root) {
 'use strict';
@@ -1187,6 +1248,16 @@ function selfTest() {
     ['and is changed where the member changes it, through a local name for a field; a function inside the member with a parameter of the same name is not the member', has(it('handsOver').facts.writes, 'S', 'srs') && it('handsOver').facts.writes.get('S').size === 1 && it('handsOver').tier === 'writes'],
     ['a constant handed over is still a constant, whether the member reads it whole or by a field', it('handsOver').facts.consts.has('LIMIT') && it('handsOver').facts.consts.has('SHAPE') && !it('handsOver').facts.reads.has('LIMIT') && !it('handsOver').facts.reads.has('SHAPE')],
     ['a member that hands the state on is taken to use the whole of it', it('handsOn').facts.reads.has('S') && it('handsOn').facts.reads.get('S').size === 0 && !it('handsOn').facts.writes.size],
+    ['a function the load reaches only from below its own text is listed with every item that reaches it, the first first',
+      (() => { const r = A.reachedAtLoad.find(x => x.name === 'saver'); return !!r && r.by.length === 2 && r.by[0].name === 'SEEDED' && !r.by[1].name && /if\(LIMIT\) saver\(\)/.test(r.by[1].text) && !A.hoistedAtLoad.some(h => h.name === 'saver'); })()],
+    ['the map names each item that reaches such a function, the first first',
+      (() => { const line = render(A).split('\n').find(l => l.startsWith('- `saver` (line ')); return !!line && /first at line \d+, `SEEDED`'s initializer; then line \d+, the statement `if\(LIMIT\) saver\(\);`$/.test(line); })()],
+    ['a name declared below the first item that reaches a function using it is named; one declared above that item is not, even below the function\'s own text',
+      A.needsAbove.some(n => n.name === 'lateUser' && n.decl && n.decl.name === 'LATE') && !A.needsAbove.some(n => n.decl && (n.decl.name === 'LIMIT' || n.decl.name === 'MID')) && !A.needsAbove.some(n => n.name === 'saver')],
+    ['and the map says so', render(A).includes('- `lateUser` uses `LATE`, declared at line ')],
+    ['a module called by a function the load reaches above the module\'s slot is named, once; a module called only later is not',
+      A.needsAbove.filter(n => n.name === 'moduleCaller' && n.slot && n.slot.name === 'src/core/demo.js').length === 1 && !A.needsAbove.some(n => n.slot && n.name !== 'moduleCaller')
+      && render(A).includes('- `moduleCaller` calls `Demo.')],
     ['nothing in the fixture is left unplaced', A.items.every(i => !i.facts.unplaced.size)],
     ['a script element is found whatever the case of its tag, with attributes on it and a space in its end tag, and its text is not taken for markup',
       (() => { try { const r = readShell(FIXTURE.replace('<script>', '<SCRIPT type="text/javascript">').replace('</script>', '</SCRIPT >')); return r.slots.length === 1 && r.src.includes('function early()') && !r.outside.includes('function early()'); } catch (_) { return false; } })()],
