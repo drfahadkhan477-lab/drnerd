@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /*
  * Search your notes, without a browser: the ranking, the quoting and the
- * markup.
+ * marking. The screen's markup, which draws with these, is held by
+ * tests/verify-notesearchscreen-pure.js.
  *
  *   node tests/verify-notesearch-pure.js
  *
@@ -105,34 +106,6 @@ head('highlight: escaped first, marked once');
      highlight() returns the text unchanged, and the check could not fail whatever highlight() did. */
   const x = N.highlight('a note quoting "><img src=x onerror=alert(1)> as text', '"><img src=x onerror=alert(1)>', esc);
   ok('a hostile query adds no tag but <mark>', (x.match(/<mark>/g) || []).length >= 3 && !/</.test(x.replace(/<\/?mark>/g, '')), x);
-}
-
-head('the markup the screen shows');
-{
-  const hint = N.resultsHtml('', [], 530, esc);
-  ok('an empty field says how many notes there are to search', /530 notes/.test(hint), hint.slice(0, 120));
-  const none = N.resultsHtml('zzzz', [], 530, esc);
-  ok('no match says so, naming the query', /No note matched <b>zzzz<\/b>/.test(none));
-  const list = N.resultsHtml('sotalol', [NOTES[1], NOTES[0]], 530, esc);
-  ok('hits are buttons carrying their note id', (list.match(/data-ns-open="n[12]"/g) || []).length === 2);
-  ok('with the chapter shown apart from the section', /class="ns-chapter">Arrhythmias · Therapy</.test(list));
-  ok('and a count', /2 notes/.test(list));
-  const hostile = N.resultsHtml('sotalol', [{ id: '"><script>', title: 'T — t', body: 'x' }], 1, esc);
-  ok('an id is escaped into its attribute', /data-ns-open="&quot;&gt;&lt;script&gt;"/.test(hostile) && !/<script/i.test(hostile),
-     (hostile.match(/data-ns-open="[^"]*"/) || ['no data-ns-open'])[0]);
-  let mdSeen = '';
-  const note = N.noteHtml(NOTES[1], esc, b => { mdSeen = b; return '<figure>rendered</figure>'; }, () => '<svg></svg>');
-  ok('an opened note\'s body goes through md(), so its figures render', mdSeen === NOTES[1].body && /<figure>rendered<\/figure>/.test(note));
-  ok('inside .ref-body, so it takes the Notes screen\'s figure styling', /<div class="ref-body"><figure>/.test(note));
-  ok('with a way back to the results', /data-ns-back/.test(note));
-  const scr = N.screenHtml({ q: '"><b>', open: null }, NOTES, fakeSearch([]), esc, x => x, () => '');
-  ok('the query is escaped into the field\'s value', /value="&quot;&gt;&lt;b&gt;"/.test(scr), (scr.match(/value="[^"]*"/) || [''])[0]);
-  ok('the field turns off autocorrect, which rewrites drug names on an iPad',
-     /autocorrect="off"/.test(scr) && /spellcheck="false"/.test(scr));
-  const opened = N.screenHtml({ q: 'sotalol', open: 'n2' }, NOTES, fakeSearch([]), esc, x => x, () => '');
-  ok('an open note replaces the list', /ns-note-title">Sotalol/.test(opened) && !/data-ns-q/.test(opened));
-  const missing = N.screenHtml({ q: 'sotalol', open: 'gone' }, NOTES, fakeSearch([]), esc, x => x, () => '');
-  ok('an open id no longer on the shelf falls back to the search', /data-ns-q/.test(missing));
 }
 
 head('Safari 13.4 can parse it');

@@ -1879,14 +1879,12 @@ var NOTESEARCH = { q: '', open: null };
 function nsShelf(){ return NoteSearchScreen.shelf(typeof REF !== 'undefined' ? REF : null); }
 function nsSearch(q, o){ return typeof search === 'function' ? search(q, o) : []; }
 
-function buildNoteSearch(){
-  return NoteSearch.screenHtml(NOTESEARCH, nsShelf(), nsSearch, e, md, icon);
-}
-
-/* The notes search's listeners, the repaint of its results and the way in are src/app/notesearchscreen.js's. The page
-   lends it NOTESEARCH, NoteSearch, the shelf and the ranker above, its escape, render(), the repaint, its screen and a
-   scroll to the top, each asked when it is used. */
+/* The notes search's markup, its listeners, the repaint of its results and the way in are
+   src/app/notesearchscreen.js's. The page hands its markup NOTESEARCH, the shelf, NoteSearch, the ranker above, its
+   escape, md() and icon(), and lends the wiring NOTESEARCH, NoteSearch, the shelf and the ranker, its escape, render(),
+   the repaint, its screen and a scroll to the top, each asked when it is used. */
 @@SLOT[src:src/app/notesearchscreen.js]@@
+function buildNoteSearch(){ return NoteSearchScreen.screenHtml(NOTESEARCH,nsShelf(),{ns:NoteSearch,search:nsSearch,e,md,icon}); }
 const NOTESEARCH_ENV={state:()=>NOTESEARCH,ns:()=>NoteSearch,shelf:()=>nsShelf(),search:nsSearch,e:s=>e(s),render:()=>render(),
   repaint:()=>nsRepaintResults(),screen:s=>{ S.screen=s; },top:()=>window.scrollTo(0,0)};
 function goNoteSearch(){ NoteSearchScreen.go(NOTESEARCH_ENV); }
