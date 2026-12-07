@@ -375,6 +375,10 @@ function feedbackBlip(host,ok){
 }
 
 @@SLOT[src:src/core/store.js]@@
+/* What every screen calls of the page itself, toast(), toTop() and applyTheme(), is src/app/page.js's (roadmap E1, part 4b),
+   handed the document and the window. Slotted here, above the first statement the load can run that reaches one of them
+   (Store.onFailure below, which can toast): the page's one-line functions are hoisted, the module is not. */
+@@SLOT[src:src/app/page.js]@@
 /* ══════════ Apple-Pencil annotation · sticky notes · local persistence ══════════ */
 'use strict';
 
@@ -805,16 +809,7 @@ function validateAnnotationBackup(d){
   return d.stats?progressFromBackup(d.stats):null;
 }
 function importMarkup(trigger=document.activeElement){ StatsScreen.importBackup(trigger,document,BACKUP_ENV); }
-function toast(msg){
-  let t=document.getElementById('toast');
-  if(!t){ t=document.createElement('div'); t.id='toast'; document.body.appendChild(t);
-    t.style.cssText='position:fixed;left:50%;bottom:calc(80px + max(var(--sab,0px),env(safe-area-inset-bottom,0px)));transform:translateX(-50%);'+
-      'background:var(--toast-bg);color:var(--ink-on-dark);padding:10px 16px;border-radius:11px;font-size:13px;'+
-      'z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:80vw;text-align:center';
-  }
-  t.textContent=msg; t.style.opacity='1';
-  clearTimeout(t.__h); t.__h=setTimeout(()=>{t.style.opacity='0';},3200);
-}
+function toast(msg){ Page.toast(msg,document,window); }
 
 /* ═══════ BM25 retrieval over the bank's commentary + the fellow's own reference ═══════ */
 'use strict';
@@ -2862,13 +2857,7 @@ document.addEventListener('visibilitychange',()=>{
 const THEMES=Themes.LIST, THEME_BY_ID=Themes.byId;
 function themeDef(){ return Themes.def(S.theme); }
 function themeIsDark(t){ return Themes.isDark(t||themeDef(),()=>!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)); }
-function applyTheme(){
-  const h=document.documentElement, t=themeDef();
-  if(t.mode==='auto')h.removeAttribute('data-theme'); else h.setAttribute('data-theme',t.mode);
-  if(t.palette)h.setAttribute('data-palette',t.palette); else h.removeAttribute('data-palette');
-  const m=document.querySelector('meta[name="theme-color"]');
-  if(m)m.setAttribute('content', themeIsDark(t)? t.bar : THEME_BY_ID.daylight.bar);
-}
+function applyTheme(){ Page.applyTheme(document,themeDef(),themeIsDark,THEME_BY_ID.daylight.bar); }
 /* ── focus mode ──
    The attribute goes on only while the preference is on AND the quiz is the
    screen, so walking away from the quiz restores the chrome without anything
@@ -3738,15 +3727,8 @@ const SCROLL_ACTIONS={
   pearlScroll:()=>pearlScroll(),
 };
 Actions.install(document,SCROLL_ACTIONS,'scroll',{capture:true,own:true});
-/* In a stacked split the document does not scroll — #app does. Every "go to
-   the top of this screen" has to ask the right one, or it quietly does nothing
-   and you arrive halfway down. Both are scrolled because only one of them is
-   ever the scroller, and which one depends on a media query. */
-function toTop(){
-  try{ window.scrollTo(0,0); }catch(_){}
-  const a=document.getElementById('app');
-  if(a&&a.scrollTop) a.scrollTop=0;
-}
+/* To the top of the screen: the window and #app both, since in a stacked split #app is what scrolls (src/app/page.js). */
+function toTop(){ Page.top(window,document); }
 /* The counterpart to resuming, and the reason resuming can be automatic: if
    the deck you came back to is not the one you wanted, one tap deals a new
    one. Forgetting first is what stops startQuiz simply restoring it again. */

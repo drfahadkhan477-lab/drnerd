@@ -541,7 +541,10 @@ head('iPadOS standalone safe areas, fast sequential taps, cold-start chrome and 
 
   /* 3. Inline fixed overlays & ambient-stage dvh fallback. */
   const signinFn = (shellCode.match(/function showSigninBar\(\)\{[\s\S]*?\n\}/) || [''])[0];
-  const toastFn = (shellCode.match(/function toast\(msg\)\{[\s\S]*?\n\}/) || [''])[0];
+  /* The toast is src/app/page.js's (roadmap E1, part 4b): its style is the inset only when the function puts that style on the bar. */
+  const pageCode = blankComments(fs.readFileSync(path.join(ROOT, 'src', 'app', 'page.js'), 'utf8'));
+  const toastBody = (pageCode.match(/function toast\(msg, doc, win\)\{[\s\S]*?\n\}/) || [''])[0];
+  const toastFn = /\.style\.cssText=TOAST_STYLE;/.test(toastBody) ? (pageCode.match(/const TOAST_STYLE = [\s\S]*?;\n/) || [''])[0] : '';
   const importFn = (pwaCode.match(/function showImport\(\)\{[\s\S]*?document\.body\.appendChild\(box\);/) || [''])[0];
   ok('#signinBar, #toast, #bankImport and .ambient-stage carry safe-area insets and the 72dvh fallback pair',
      /env\(safe-area-inset-left/.test(signinFn) && /env\(safe-area-inset-right/.test(signinFn) && /env\(safe-area-inset-top/.test(signinFn) &&

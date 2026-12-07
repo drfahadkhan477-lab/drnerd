@@ -654,6 +654,13 @@ drawn after a cold load offline) and `verify-heroheart-pure` (the first draw wai
 Then ambient mode's heart in the split build, which nothing checked: shown the heart before the module is there,
 it loads it offline from the precache, draws nothing yet, and draws the heart once it is in (`verify-pwa`, measured
 only while no other part of the page has loaded the module).
+*Done (7 December 2026):* part 4b's first PR, after the design of part 4a (`docs/ARCHITECTURE.md`, "What every screen
+calls"): `toast()`, `toTop()` and `applyTheme()` are `src/app/page.js`'s `Page.toast`, `top` and `applyTheme`, handed the
+document, the window, and `themeIsDark` as the function (held by `verify-page-pure`, which also holds every
+`const <NAME>_ENV`'s shared keys to the page's own functions, with `NOTESEARCH_ENV`'s `top` the one recorded exception).
+The module is slotted straight after `store.js`'s, above `Store.onFailure`, which can toast as the script loads; each
+old name is one line, and `verify-ipad-pure` reads the toast's inset in the module. `saveJSON()` waits for part 6 with
+`save()` and `load()`; `closePeek()` and `apexHosted()` are 4b's second PR.
 *Done (7 December 2026):* the progress record, the first change of part 6b (`docs/ARCHITECTURE.md`, "The state itself
 (E1 part 6)"). `S`'s initializer, `load()`, `save()`, `saveJSON()` and `adoptProgress()`, with the record's key, schema version,
 `SCHEMA_KEYS` and the note for a newer record, are `src/core/progress.js`'s `Progress.state`, `load`, `save`, `write` and
@@ -662,7 +669,7 @@ object every ENV hands out, and each old name as one line; `FOREIGN`, `loadedSch
 `reloadingForRestore` stay its own, lent by getter and setter, and `PROGRESS_ENV.halted` is both halves of #600's guard, which
 `save()` asks first. Each moved body is the page's text with its names read through env: undoing the renames gives back the
 shell's text exactly. `store.js`, the reload into restored progress, the mirror's tick and the service worker are untouched.
-`render()` is the second change, after part 4b makes `Page`.
+`render()` is the second change, into `Page`, which part 4b's first PR has now made.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
