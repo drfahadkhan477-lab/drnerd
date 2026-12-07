@@ -651,6 +651,9 @@ budget is): `app.js` 782,121 to 706,593 bytes; `index.html` and `app.js` togethe
 323,374 to 298,870 gzipped; `index.html` changed only in its provenance and hashes. The module ships as its own
 82,637 bytes (25,953 gzipped). Held by `verify-pwa` (the heart not in the shell, its file precached, and Home's heart
 drawn after a cold load offline) and `verify-heroheart-pure` (the first draw waits for the module).
+Then ambient mode's heart in the split build, which nothing checked: shown the heart before the module is there,
+it loads it offline from the precache, draws nothing yet, and draws the heart once it is in (`verify-pwa`, measured
+only while no other part of the page has loaded the module).
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
