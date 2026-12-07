@@ -363,6 +363,11 @@ function readiness(o) {
   };
 }
 
-root.StudyPlan = { rankedDue, plan, readiness, weakChapters, retrievability, examScore, betaCdf, betaQuantile, DEFAULT_SEC, PRIOR_N, LEVEL };
+/* Days from today to the exam, counted on the calendar (FSRS.daysBetween: local days, so a day the clocks change is still
+   one), negative once it has passed; null with no exam date. It was the page's examDaysLeft(), one line now handing over
+   S.examDate and todayISO(). */
+function daysLeft(examDate, today) { return examDate ? FSRS.daysBetween(today, examDate) : null; }
+
+root.StudyPlan = { daysLeft, rankedDue, plan, readiness, weakChapters, retrievability, examScore, betaCdf, betaQuantile, DEFAULT_SEC, PRIOR_N, LEVEL };
 
 })(typeof window !== 'undefined' ? window : this);

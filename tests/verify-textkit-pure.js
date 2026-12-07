@@ -128,5 +128,18 @@ head('the page hands its eight names to this');
      && defs.every(d => page.indexOf(d) > slot), slot < 0 ? 'no slot' : 'slot at ' + slot);
 }
 
+head('a screen\'s heading, moved from the page (roadmap E1, the readers)');
+{
+  const val = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  ok('a screen with a title and no h1 of its own gets the title as a hidden h1 first, escaped', val(() => K.withScreenTitle('<div>x</div>', 'Quiz <b>')) === '<h1 class="sr-only">Quiz &lt;b&gt;</h1><div>x</div>');
+  const same = [['<h1>own</h1>', 'Quiz'], ['<H1 class="a">x</H1>', 'Quiz'], ['<div>x</div>', undefined], ['', 'Quiz'], [null, 'Quiz']].map(([h, t]) => JSON.stringify(val(() => K.withScreenTitle(h, t))) === JSON.stringify(h)).join(' ');
+  ok('one with an h1 of its own (any case), no title, or no markup is left as it is', same === 'true true true true true', same);
+  ok('an element that only begins with h1 is not an h1', val(() => K.withScreenTitle('<h1x>no</h1x>', 'Quiz')) === '<h1 class="sr-only">Quiz</h1><h1x>no</h1x>');
+  const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const LINE = 'function withScreenTitle(html){ return TextKit.withScreenTitle(html,SCREEN_TITLES[S.screen]); }';
+  ok('the page keeps withScreenTitle() as one line handing over the screen\'s title, defined once, and no copy',
+     page.split(LINE).length === 2 && page.split('function withScreenTitle(').length === 2 && !page.includes('<h1 class="sr-only">'), String(page.split(LINE).length - 1));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

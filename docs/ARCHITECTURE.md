@@ -106,6 +106,125 @@ shell. `buildStudy()` worked out the topic runs into `_runsShown`, which
 `startRun()` reads when a run is tapped; the shell's `buildStudy()` now does that
 first and hands the result to `src/app/study.js`, which writes nothing.
 
+## What every screen calls (E1 part 4)
+
+Written 2026-12-06 as the design for part 4b; no code moved with it. The screens
+have left, but each still reaches the shell's most-called functions (the map's
+"What every screen calls") through its `<NAME>_ENV`: `render:()=>render()`,
+`top:()=>toTop()`, `toast:m=>toast(m)`. Before the shell can be emptied each of
+them needs a home a module can reach. Part 6 is the state itself: `S`, `save()`,
+`load()` and `render()`.
+
+**Where each goes.**
+
+- *Into a new `src/app/page.js` (`Page`), in 4b:* `toast`, `toTop` and
+  `applyTheme`. Each is handed the browser objects it touches
+  (`Page.toast(msg, document)`, `Page.top(window, document)`,
+  `Page.applyTheme(document, t, dark, bar)` with the theme, whether it is dark
+  and the light bar colour worked out by the page). `Page` keeps no state, so a
+  pure suite holds it with a stub document. The shell keeps each name as one
+  line.
+- *Into the module that already owns the thing, in 4b:* `closePeek` is
+  `Peek.close(PEEK_ENV)` in `src/app/peek.js`, beside the card it closes;
+  `figPs` and `peekKeyHandler` stay page `let`s, lent by getter and setter,
+  because browser suites read `figPs`. `apexHosted` is `ApexWire.hosted(AI,
+  location)`, beside `cur()`, which `ApexWire` already owns.
+- *Into their owners after 4b, a PR each:* `startQuiz` as
+  `QuizScreen.start(ch, mode, deck, QUIZ_START_ENV)`, the way `MockScreen.start`
+  went; `syncHomeMotion` to Home's (`src/app/home.js` or `src/ui/heroheart.js`),
+  handed Home's own state (`heroHeart3d`, `heroMon`, `pearlTrace`, `atlas3D`);
+  and `applyDisplaySettings` as `Page.display(DISPLAY_ENV)`. That one reads
+  storage through `displaySettings()`, puts the pen's rail away through
+  `syncRailShown()`, and measures the page, so it goes last.
+- *The page's until part 6:* `render` (with `renderNow`, `lastScreen` and the
+  view transition), `save`, and `saveJSON`, which writes `SEEN` and
+  `loadedSchemaVersion`, the record's bookkeeping across windows, and moves with
+  `load()`. `apexAway` is already one line reading `S` and an attribute, and
+  suites cut the page from its text, so it waits for `S`. `buildAI` stays the
+  page's, as the Apex panel's move decided: it is the part that touches the page.
+
+**What a screen is handed.** The shape does not change.
+
+- `kit`: the markup's helpers (`e`, `icon`, `chIcon`, `semText` …), `icon`
+  itself and never a wrapper.
+- `<NAME>_ENV`: getters and setters for its state, its own handlers, and the
+  page's shared functions under fixed keys, each an arrow into the shell's
+  function of the old name: `render`, `toast`, `top`, `save`, `saveJSON`,
+  `buildAI`, `syncHomeMotion`, `applyTheme`, `display`, `hosted`, `away`,
+  `closePeek`. The ENVs already use these keys, each for its own function, with
+  one exception: `NOTESEARCH_ENV`'s `top` scrolls the window alone, where
+  `toTop()` also scrolls `#app`, which is the scroller in a stacked split.
+  Whether that is meant is settled in a change of its own, not in a move.
+  `quiz` is not in the list: Study's ENV means `startQuiz` by it, and Search's
+  and Annotations' mean `startAdhocQuiz`; `startQuiz`'s key is chosen when it
+  moves. `display` is the one no ENV writes yet. A key bound with arguments
+  takes a name of its own (`startDue:()=>startQuiz(null,'due')`). `streamReply()`'s env for
+  `ApexTurn.run` uses `save` and `render` for the chats and the panel; it is
+  the turn's, not a screen's, and keeps them.
+- Not one shared `PAGE` object spread into every ENV: the map follows a call
+  inside an arrow and not a property read of a constant, and each screen's suite
+  reads its ENV's keys from the ENV's text. A spread would hide both. When part
+  6 moves `render` and `save`, the arrows' bodies change
+  (`render:()=>Page.render()`) and no module does.
+
+**Slot order.** `src/app/page.js` goes straight after `src/core/store.js`'s
+slot: above `saveJSON`, `warnStorage` and the `Store.onFailure(warnStorage)`
+statement, which can reach `toast` as the script loads, and above the boot's
+`applyTheme()` and the first screen's slot. The shell's one-line functions are
+hoisted and the module is not, so a call above the slot would be a TypeError.
+`Peek`, `ApexWire` and `QuizScreen` keep their slots; before a function moves
+into one, its entry in the map's "What runs as the script loads" says whether
+the load calls it above that slot.
+
+**4b, in order.** Every PR runs the pure suites, `tools/shell-map.js --write`
+then `--check`, `tests/verify-stats.js` and the leak guard, and registers a new
+suite as `peek-pure` was (`scripts/verify.js`, `PENDING_RECORD`, its workflow
+step). Every new or changed check is seen to fail on an injected defect, and
+the PR shows its `FAIL` line.
+
+1. *`Page`.* `src/app/page.js` with `toast`, `top` and `applyTheme`, and the
+   shell's one-liners. A new `verify-page-pure` holds the module on a stub
+   document, the shell's lines, the slot's place, and the keys above: every
+   `const <NAME>_ENV=` key from that list is an arrow into its own function,
+   read through `tests/_source.js`, with `NOTESEARCH_ENV`'s `top` named as the
+   one exception until it is settled. `verify-ipad-pure` finds the toast's
+   safe-area inset by cutting `function toast(msg){…}` from the shell; it reads
+   `page.js` instead. Browser, Chromium while iterating: `verify-layout` (the
+   toast clear of the insets), `verify-theme`, `verify-settings`,
+   `verify-splash`, `verify-floor` and `verify-pwa` (the shell's budget); WebKit
+   once at the end, since the toast's place and `theme-color` are seen on the
+   iPad.
+2. *Owners.* `closePeek` into `Peek` (held by `verify-peek-pure`; browser:
+   `verify-figprobe`, the figure viewer's suites and `verify-taps`) and
+   `apexHosted` into `ApexWire` (held by `verify-apexwire-pure`;
+   `verify-apexpanel-pure` cuts `function apexHosted(){` to the next `}` line,
+   and is changed to the one-line form). WebKit once at the end, for the peek's
+   overlay and PhotoSwipe's teardown.
+
+`startQuiz` (with `verify-quizdeck-pure` and `verify-results-pure`, which read
+its first lines), `syncHomeMotion` (with `verify-heroheart-pure`, which cuts it)
+and `applyDisplaySettings` (with `verify-readsize` and `verify-settings`) follow,
+a PR each.
+
+**Risks.**
+
+- *The view-transition gap.* `render()` runs `renderNow()` inside
+  `startViewTransition`'s callback, so `toTop()` and whatever follows `render()`
+  run before the new screen is in the document. A move keeps every call
+  synchronous and in the order it had: no frame or promise added. A new browser
+  check waits with `tests/_render.js` and never takes the draw as done when
+  `render()` returns. `applyDisplaySettings` measures inside that callback,
+  which is one more reason it goes last.
+- *WebKit.* Which element scrolls (`#app` or the window), the safe-area insets,
+  `theme-color` and the split measured in Split View are what the iPad shows,
+  and Chromium alone does not establish them.
+- *Hover and the floor.* `Page` sets inline styles and adds no stylesheet rule,
+  so no `:hover` comes with it; CSS text a later move adds puts any hover inside
+  `@media (hover:hover)`. The toast's `max()`, `env()` and `var()` move from the
+  shell into `src/`, which `verify-floor-css-pure` reads as well; a fallback the
+  table claims for a use moves with the use. A theme change keeps the Auto twin
+  of every dark rule.
+
 ## The clock
 
 The teaching win, and the thing to be careful with. One cardiac cycle time

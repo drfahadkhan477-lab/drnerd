@@ -66,6 +66,14 @@ function beatDurationMs(hr) {
   return Math.max(280, Math.min(1600, Math.round(60000 / bpm)));
 }
 
-root.HeroRhythm = { HERO_PLAYLIST, nextInPlaylist, resolveRhythm, beatDurationMs };
+/* The hero's first rhythm for today, before the rotation shows variety: sinus for a day not begun, or answered at 60% or
+   better; tachycardia below. It was the page's heroRhythm(), one line now handing over S.daily and todayISO(). */
+function forToday(daily, today) {
+  const d=daily[today];
+  if(!d||!d.a) return 'sinus';
+  return d.c/d.a>=0.6?'sinus':'tachy';
+}
+
+root.HeroRhythm = { forToday, HERO_PLAYLIST, nextInPlaylist, resolveRhythm, beatDurationMs };
 
 })(typeof window !== 'undefined' ? window : this);

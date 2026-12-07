@@ -3062,14 +3062,7 @@ function clearTune(){
   }catch(_){}
   document.documentElement.style.removeProperty('filter');
 }
-function themeOptHtml(t){
-  const on=themeDef().id===t.id;
-  return `<button class="theme-opt${on?' on':''}" role="menuitemradio" tabindex="${on?0:-1}" aria-checked="${on}"
-    data-theme-id="${t.id}" data-action="setTheme">
-    <span class="theme-sw"></span>
-    <span class="tk">${e(t.name)}</span>
-    <span class="tc">${icon('check')}</span></button>`;
-}
+function themeOptHtml(t){ return Themes.optHtml(t,themeDef().id,{e,icon}); }
 /* The theme menu became Settings; these names stay for the callers and suites that still use them. */
 function toggleThemeMenu(){ if(document.getElementById('generalSettings'))closeSettings();else openSettings(); }
 function openThemeMenu(){openSettings();}
@@ -3349,7 +3342,7 @@ function voiceDock(state,text){
 /* v.at is the question the session last put on the screen. The screen stays live while the voice runs, so a tap,
    a key or Skip can move the quiz without it, and a letter heard after that used to be recorded on the question
    the screen had moved to and rated with the verdict for the one read out. Off its question, a session is over. */
-function voiceLive(v){ return _voice===v && S.screen==='quiz' && S.questions===v.deck && S.qIdx===v.at; }
+function voiceLive(v){ return VoiceMode.live(v,_voice,S); }
 function startVoice(){
   if(!voiceAvailable()){toast('This browser cannot speak and listen. Try Safari or Chrome.');return;}
   const ids=planNow(10).items.map(it=>it.id);
@@ -3400,7 +3393,7 @@ async function runVoice(v,event){
 /* ── Exam date — one date the owner sets on the Study screen, kept with the rest of the progress. StudyPlan.readiness
    turns it into the countdown and the pace needed. A value that is not a real calendar day is refused, not stored. ── */
 function validExamDate(v){ return ProgressData.examDay(v); }
-function examDaysLeft(){ return S.examDate?FSRS.daysBetween(todayISO(),S.examDate):null; }
+function examDaysLeft(){ return StudyPlan.daysLeft(S.examDate,todayISO()); }
 /* Questions answered a day, over the last seven days (today included): src/core/progressstats.js. */
 function recentPerDay(){ return ProgressStats.recent(S.daily,todayISO()); }
 /* docs/ROADMAP.md, S5: the bank's questions answered Certain and wrong and not since answered right, newest first. */
@@ -4151,10 +4144,7 @@ function mountScrollReveal(){
 const SCREEN_TITLES={study:'Study',quiz:'Quiz',results:'Results',refs:'Notes',notesearch:'Search your notes',echo:'Echo Studio',
   memory:'Memory',search:'Search questions',annotations:'Annotations',mock:'Mock exam',mockreport:'Mock exam report',
   stats:'Statistics',lab:'Rhythm Lab',sessions:'Sessions'};
-function withScreenTitle(html){
-  const t=SCREEN_TITLES[S.screen];
-  return !html||!t||/<h1[\s>]/i.test(html)?html:`<h1 class="sr-only">${e(t)}</h1>`+html;
-}
+function withScreenTitle(html){ return TextKit.withScreenTitle(html,SCREEN_TITLES[S.screen]); }
 function buildScreen(){
   return S.screen==='home'?buildHome():S.screen==='quiz'?buildQuiz()
     :S.screen==='results'?buildResults():S.screen==='refs'?buildRefs()
@@ -4443,11 +4433,7 @@ function paintHeroLabel(kind){
    honest bit of feedback — before the rotation takes over and shows variety:
    sinus for a day not begun or answered at 60% or better, tachycardia below.
    (It read 80% → sinus, else 60% → sinus: one rule written as two.) */
-function heroRhythm(){
-  const d=S.daily[todayISO()];
-  if(!d||!d.a) return 'sinus';
-  return d.c/d.a>=0.6?'sinus':'tachy';
-}
+function heroRhythm(){ return HeroRhythm.forToday(S.daily,todayISO()); }
 function greet(){ return TextKit.greeting(new Date().getHours()); }
 
 /* Harvested once, and cached: render() is called on every answer. "A few

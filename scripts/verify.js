@@ -133,7 +133,7 @@ const SUITES = [
      this way — no DOM, no timers — so its rules can be called from a test
      without a browser, and then nobody wrote that test. The only suite that
      touched it drives a real build, which CI cannot do. */
-  ['herorhythm-pure', 'the home strip does not repeat itself, and keeps vfib and asystole out of the wallpaper'],
+  ['herorhythm-pure', 'the home strip does not repeat itself, and keeps vfib and asystole out of the wallpaper; and the hero\'s rhythm for today, moved from the page: sinus for a day not begun or at 60% or better, tachycardia below'],
   /* Written for the same reason as herorhythm-pure: pencil.js's own header
      says the width curve "can be unit-tested without a canvas or a real
      Pencil in the room". Nobody had. Only verify-polish touched it, and
@@ -246,7 +246,7 @@ const SUITES = [
      measuring the audio, not by reading the spec back. */
   ['lab-pure', 'each heart sound and murmur is on the valve events physio measures, with the shape and pitch of its lesion, and the heart map agrees with the audio on when it is heard'],
   /* The study planner and the readiness forecast, on real FSRS cards. */
-  ['plan-pure', 'the study plan fits the time, puts the most forgotten first and the weak chapters next, and never throws on damaged data'],
+  ['plan-pure', 'the study plan fits the time, puts the most forgotten first and the weak chapters next, and never throws on damaged data; and the days left to the exam, moved from the page, counted on the calendar across both nights the clocks change, negative once passed and none without a date'],
   ['mockexam-pure', 'a timed block is the size asked, counts only the time the app is on screen, scores a blank as wrong once, and is read back from storage whole or not at all'],
   /* Flags and annotations: the questions marked to come back to, and the ones with a sticky note or a mark on them. */
   ['flagset-pure', 'a flag is an id kept once and in order, read back from storage or a backup only if it is nothing but ids; the flagged deck holds the questions the bank has; a note or a mark lists a question, newest first, found by every word typed'],
@@ -257,7 +257,7 @@ const SUITES = [
   ['circulation-pure', 'one circulation of elastance chambers, valves with leaflets and blood with mass, and Windkessel beds makes each lesion fall in its textbook ranges, keeps its blood, settles, opens a valve only on a forward gradient and passes nothing once it is shut, and hands the views one beat whose events are where its leaflets open and seal and whose loop has its corners on its own lines and moves under each PV intervention as the textbook says and whose leaks run backward and whose two heart sounds split as the textbook says, and gives the 3D heart each lesion read off its beat'],
   ['confusable-pure', 'a gap Apex noted is read as the two things it names; a review deals a question on the other side straight after one on a side, keeps every due card, and takes chapters in turn, as the mock block does'],
   /* Voice mode's logic: what is read, what is heard, what happens next. */
-  ['voice-pure', 'a spoken answer is understood as speech recognition delivers it, a doubtful one is asked again, and the session ends with a summary'],
+  ['voice-pure', 'a spoken answer is understood as speech recognition delivers it, a doubtful one is asked again, and the session ends with a summary; and whether a voice session is still live, moved from the page: the session held, on the quiz, the same deck and its own question'],
   ['icons-pure', 'every icon the app names is drawn by the one sprite in the page, and no symbol is defined anywhere else'],
   /* The Lab's pressure tracings and the drill engine every Lab exercise shares. */
   ['drills-pure', 'each pressure tracing and ECG strip shows what it is named for, measured from the finished waveform; the drill offers what is due and the look-alikes; what the Lab remembers survives bad storage'],
@@ -346,7 +346,7 @@ const SUITES = [
   ['refseed-pure', 'the build\'s notes reach a device and are kept up to date, while a note the fellow wrote or edited is never touched; no seed yet or the same seed again is nothing to do; the hash is FNV-1a'],
   /* The app's themes, and which one a saved choice is (docs/ROADMAP.md, E1): the table and its rules, moved to
      src/core/themes.js; the script before paint is held to it. */
-  ['themes-pure', 'every theme has an id, a group and a mode it allows, a palette or none and its colours; a saved choice is its theme, the old names their new ones, anything else Auto; Auto alone follows the system; and the script before paint draws each theme as the table says'],
+  ['themes-pure', 'every theme has an id, a group and a mode it allows, a palette or none and its colours; a saved choice is its theme, the old names their new ones, anything else Auto; Auto alone follows the system; and the script before paint draws each theme as the table says; and a theme\'s row in Settings, moved from the page: checked, on and in the tab order only for the theme in use, its name escaped'],
   /* Where the reader is in a question session, drawn as a small brain (src/ui/sessionbrain.js): the owner's choice of
      November 2026 for the card that stood over the question, worn by the Apex button (the master Apex Brain). */
   ['sessionbrain-pure', 'a point per question in the brain, each in its state; the Apex button wears it and Apex opens on it, where a question is picked and gone to and the session asked about; one motion, which rests; and the session\'s model, moved from the page: its size, place, states, numbers, chapter and resumed, read from S'],
@@ -366,7 +366,7 @@ const SUITES = [
   /* The numbers the Progress, Study and Brain screens lead with (docs/ROADMAP.md, E1, the readers): moved to
      src/core/progressstats.js. */
   ['progressstats-pure', 'a question\'s recall, a chapter\'s mastery, the Brain page\'s neurons and their states, the mean recall of the scheduled cards, the next seven days\' due cards, the questions started in this bank and the last thirty days are worked out as the screens read them, by the calendar across the day the clocks change, changing nothing'],
-  ['textkit-pure', 'the page\'s small text helpers, a value escaped for HTML, a line icon and a chapter\'s, a string clipped at a word, a fill\'s ink, a question\'s shares, a shuffled copy by the rand given, and the greeting for an hour'],
+  ['textkit-pure', 'the page\'s small text helpers, a value escaped for HTML, a line icon and a chapter\'s, a string clipped at a word, a fill\'s ink, a question\'s shares, a shuffled copy by the rand given, and the greeting for an hour; and a screen\'s hidden heading, moved from the page: the title escaped first, unless the screen has an h1 of its own, no title or no markup'],
   ['reviewlog-pure', 'one row of the review log holds what was recorded and nothing it was not: ok as 1 or 0, the caller\'s time and confidence or the page\'s, an option only for a whole number from 0, the card\'s difficulty and stability to two places, days since its last review on the calendar, and the oldest dropped past the cap'],
   ['stroke-pure', 'a pen point keeps what a screen can show, points a line already describes are dropped and a corner kept, a stroke is simplified in place from three points, and an outline is filled as one curved path'],
   ['progressdata-pure', 'a progress record the app wrote restores to the state it keeps; one it never wrote (a day off the calendar, more correct than answered, a negative count, a resume past its deck, a list for a map) is refused whole; an absent flag list leaves the flags alone; an export keeps the good entries and leaves out the bad'],

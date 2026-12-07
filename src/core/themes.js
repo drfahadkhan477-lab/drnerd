@@ -56,6 +56,19 @@ function isDark(t, systemDark){
 function followsSystem(t){ return !t || t.mode==='auto'; }
 function next(id){ const i=LIST.findIndex(t=>t.id===id); return LIST[(i+1)%LIST.length].id; }
 
-root.Themes = { LIST, byId, def, isDark, followsSystem, next, OLD: Object.freeze(Object.assign({}, OLD)) };
+/* One theme's row in Settings: a radio item, checked and in the tab order when it is the theme in use (currentId), its
+   swatch, its name escaped, and the check. It was the page's themeOptHtml(), one line now handing over themeDef().id and
+   the page's escape and icons. */
+function optHtml(t, currentId, kit) {
+  const e = kit.e, icon = kit.icon;
+  const on=currentId===t.id;
+  return `<button class="theme-opt${on?' on':''}" role="menuitemradio" tabindex="${on?0:-1}" aria-checked="${on}"
+    data-theme-id="${t.id}" data-action="setTheme">
+    <span class="theme-sw"></span>
+    <span class="tk">${e(t.name)}</span>
+    <span class="tc">${icon('check')}</span></button>`;
+}
+
+root.Themes = { optHtml, LIST, byId, def, isDark, followsSystem, next, OLD: Object.freeze(Object.assign({}, OLD)) };
 
 })(typeof window !== 'undefined' ? window : this);
