@@ -661,6 +661,13 @@ document, the window, and `themeIsDark` as the function (held by `verify-page-pu
 The module is slotted straight after `store.js`'s, above `Store.onFailure`, which can toast as the script loads; each
 old name is one line, and `verify-ipad-pure` reads the toast's inset in the module. `saveJSON()` waits for part 6 with
 `save()` and `load()`; `closePeek()` and `apexHosted()` are 4b's second PR.
+*Done (7 December 2026):* part 5a, the notes search's markup beside its wiring. `buildNoteSearch()` called
+`NoteSearch.screenHtml`, which with `resultsHtml` and `noteHtml` drew the screen from `src/core/notesearch.js`; the three
+are now `src/app/notesearchscreen.js`'s `NoteSearchScreen.screenHtml(NOTESEARCH, notes, kit)`, `resultsHtml` and
+`noteHtml`, handed `{ns, search, e, md, icon}`, and `repaint()` draws with the module's own `resultsHtml`. `NoteSearch`
+keeps what decides: the ranking, the quote and the marking. `buildNoteSearch()` is one line, below the module's slot.
+Held by `verify-notesearchscreen-pure`, which took the markup's checks from `verify-notesearch-pure` and adds the
+escaping of every word, the empty and no-match states and the counts, over the real `NoteSearch`.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

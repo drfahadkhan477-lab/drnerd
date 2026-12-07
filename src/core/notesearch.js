@@ -18,9 +18,11 @@
 
    WHAT THIS MODULE DOES. Everything that decides something, as plain
    functions of their inputs: which notes answer a query and in what order,
-   which words to show around the match, and the markup. No DOM, no globals —
-   the app's search(), escaper and md() are passed in — so all of it is held by
-   tests/verify-notesearch-pure.js without a browser or a build.
+   which words to show around the match, and how a matched word is marked. No
+   DOM, no globals — the app's search() and escaper are passed in — so all of
+   it is held by tests/verify-notesearch-pure.js without a browser or a build.
+   The screen's markup, which draws with these, is src/app/notesearchscreen.js
+   (docs/ROADMAP.md, E1), held by tests/verify-notesearchscreen-pure.js.
 
    ONE RANKING CHANGE, AND WHY. search() ranks by BM25 over whole notes, so a
    note that MENTIONS sotalol four times can outrank the note whose section is
@@ -125,62 +127,7 @@ function highlight(text, query, esc) {
   return parts.join('');
 }
 
-function resultsHtml(query, list, total, esc) {
-  var q = String(query || '').trim();
-  if (q.length < MIN_QUERY) {
-    return '<p class="ns-hint">Type a drug, trial, sign or syndrome to search your ' +
-      esc(String(total)) + ' notes.</p>';
-  }
-  if (!list.length) {
-    return '<p class="ns-hint">No note matched <b>' + esc(q) + '</b>. ' +
-      'The index matches words, not meaning — try a shorter or broader term.</p>';
-  }
-  return '<p class="ns-count">' + list.length + (list.length === 1 ? ' note' : ' notes') + '</p>' +
-    '<ul class="ns-list">' + list.map(function (n) {
-      var t = splitTitle(n.title);
-      return '<li><button class="ns-hit" data-ns-open="' + esc(String(n.id)) + '">' +
-        (t.chapter ? '<span class="ns-chapter">' + esc(t.chapter) + '</span>' : '') +
-        '<span class="ns-title">' + highlight(t.section, q, esc) + '</span>' +
-        '<span class="ns-snippet">' + highlight(snippet(n.body, q), q, esc) + '</span>' +
-        '</button></li>';
-    }).join('') + '</ul>';
-}
-
-/* One note, whole. The body goes through the app's own md(), which is what
-   renders a refimg:// citation as its figure, and sits inside .ref-body so it
-   takes the same figure styling it has on the Notes screen. */
-function noteHtml(note, esc, md, icon) {
-  var t = splitTitle(note.title);
-  var ic = typeof icon === 'function' ? icon : function () { return ''; };
-  return '<div class="ns-note">' +
-    '<button class="ns-back" data-ns-back="1">' + ic('arrow-left') + ' Results</button>' +
-    (t.chapter ? '<p class="ns-chapter">' + esc(t.chapter) + '</p>' : '') +
-    '<h2 class="ns-note-title">' + esc(t.section) + '</h2>' +
-    (note.source ? '<p class="ns-source">' + esc(note.source) + '</p>' : '') +
-    '<div class="ref-body">' + md(String(note.body || '')) + '</div>' +
-    '</div>';
-}
-
-function screenHtml(state, notes, searchFn, esc, md, icon) {
-  var shelf = notes || [];
-  var open = null;
-  if (state.open != null) {
-    for (var i = 0; i < shelf.length; i++) if (shelf[i] && String(shelf[i].id) === String(state.open)) { open = shelf[i]; break; }
-  }
-  var body = open ? noteHtml(open, esc, md, icon)
-    : '<header class="page-head"><span class="page-eyebrow">' + icon('note', 'icon-sm') + ' Reference library</span>' +
-        '<h1 class="page-title">Search your notes</h1>' +
-        '<p class="page-sub">Your reference notes, found by what they say.</p></header>' +
-      '<div class="ns-bar"><input class="ns-q" data-ns-q="1" type="search" autocomplete="off" ' +
-        'autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" ' +
-        'placeholder="Search your notes" aria-label="Search your notes" value="' + esc(state.q || '') + '"></div>' +
-      '<div class="ns-out" aria-live="polite">' +
-        resultsHtml(state.q, results(state.q, shelf, searchFn), shelf.length, esc) + '</div>';
-  return '<section class="ns-screen" aria-label="Search your notes">' + body + '</section>';
-}
-
 root.NoteSearch = { splitTitle: splitTitle, words: words, plain: plain, results: results,
-                    snippet: snippet, highlight: highlight, resultsHtml: resultsHtml,
-                    noteHtml: noteHtml, screenHtml: screenHtml,
+                    snippet: snippet, highlight: highlight,
                     MIN_QUERY: MIN_QUERY, MAX_RESULTS: MAX_RESULTS };
 })(typeof window !== 'undefined' ? window : this);
