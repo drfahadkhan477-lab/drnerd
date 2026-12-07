@@ -176,15 +176,18 @@ head('the page\'s calls into this');
     'function masteryFor(ch){ return ProgressStats.mastery(POOL,S.srs,S.practice,ch,todayISO()); }',
     'function retentionSummary(){ return ProgressStats.retention(POOL,S.srs,todayISO()); }',
     'function avgRetention(){ return retentionSummary().percent; }',
-    'function forecast7(){ return ProgressStats.forecast(POOL,S.srs,todayISO(),S.examDate); }',
     'function startedCount(){ return ProgressStats.started(POOL,S.srs,S.practice); }',
-    'function last30(){ return ProgressStats.last30(S.daily,todayISO()); }',
     'function recentPerDay(){ return ProgressStats.recent(S.daily,todayISO()); }',
     'function qRecall(q){ return ProgressStats.recall(S.srs[q.id],S.practice[q.id],todayISO()); }',
     'function brainUnits(){ return ProgressStats.brain(POOL,CHAPTERS,S.srs,S.practice,todayISO(),BRAIN_PER); }',
   ];
   const missing = lines.filter(l => !once(l));
-  ok('each old name is one line handing over the bank, the record and today', missing.length === 0, missing.join(' | ') || 'all nine');
+  ok('each old name is one line handing over the bank, the record and today', missing.length === 0, missing.join(' | ') || 'all seven');
+  /* forecast7() and last30() are the Progress screen's own (docs/ROADMAP.md, E1 part 5c): one line each into StatsScreen,
+     which hands this module the same bank, record and today through STATS_ENV (verify-statsscreen-pure holds that). */
+  const viaStats = ['function forecast7(){ return StatsScreen.forecast(STATS_ENV); }', 'function last30(){ return StatsScreen.last30(STATS_ENV); }'];
+  ok('forecast7() and last30() are one line each into the Progress screen\'s module, and STATS_ENV lends it this module',
+     viaStats.every(once) && once('progressStats:()=>ProgressStats'), viaStats.filter(l => !once(l)).join(' | ') || 'both');
   const slot = page.indexOf('@@SLOT[src:src/core/progressstats.js]@@'), fsrs = page.indexOf('@@SLOT[src:src/core/fsrs.js]@@');
   ok('the module is written into the page once, after FSRS and above its callers', slot >= 0 && page.indexOf('@@SLOT[src:src/core/progressstats.js]@@', slot + 1) < 0 && fsrs >= 0 && fsrs < slot
      && ['function masteryFor(', 'function avgRetention(', 'function forecast7(', 'function startedCount(', 'function recentPerDay(', 'function last30(', 'function qRecall(', 'function brainUnits('].every(t => page.indexOf(t) > slot), slot < 0 ? 'no slot' : 'slot at ' + slot);
