@@ -36,6 +36,36 @@ function finishFromColour(image) {
   return texture;
 }
 
+/* Three hands a GLB's embedded image to fetch() as a blob: URL of its own making. WebKit on a file:// page (the single
+   file, origin null) refuses that fetch "due to access control checks" (CI: verify-stage2 and verify-resume in WebKit),
+   and the heart came up untextured. This plugin decodes each embedded image straight from its bytes, with the options
+   three's ImageBitmapLoader uses, so no URL is made or fetched in either build; an image by URI is left to three. */
+const WRAP = {33071: 1001, 33648: 1002, 10497: 1000};
+const FILTER = {9728: 1003, 9729: 1006, 9984: 1004, 9985: 1007, 9986: 1005, 9987: 1008};
+function embeddedImages(parser) {
+  return {
+    name: 'SYSTOLE_embedded_images',
+    loadTexture(index) {
+      const def = parser.json.textures[index], image = def && parser.json.images[def.source];
+      if (!image || image.bufferView === undefined) return null;
+      return parser.getDependency('bufferView', image.bufferView).then(bytes =>
+        createImageBitmap(new Blob([bytes], {type: image.mimeType}), {premultiplyAlpha: 'none', colorSpaceConversion: 'none'})
+      ).then(bitmap => {
+        const texture = new CanvasTexture(bitmap), sampler = (parser.json.samplers || {})[def.sampler] || {};
+        texture.flipY = false;
+        texture.name = def.name || image.name || '';
+        texture.magFilter = FILTER[sampler.magFilter] || 1006;
+        texture.minFilter = FILTER[sampler.minFilter] || 1008;
+        texture.wrapS = WRAP[sampler.wrapS] || 1000;
+        texture.wrapT = WRAP[sampler.wrapT] || 1000;
+        texture.needsUpdate = true;
+        parser.associations.set(texture, {textures: index});
+        return texture;
+      });
+    }
+  };
+}
+
 function polish(model, renderer) {
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const finishes = new Map();
@@ -168,7 +198,8 @@ export async function mount(canvas, modelUrl, { signal, onVent, onError } = {}) 
     if (disposed) throw aborted();
     // A blob URL (the single file's) has no folder; the GLB holds all it needs.
     const folder = url.protocol === 'blob:' ? '' : new URL('.', url).href;
-    const gltf = await new GLTFLoader().parseAsync(data, folder);
+    const loader = new GLTFLoader().register(parser => embeddedImages(parser));
+    const gltf = await loader.parseAsync(data, folder);
     if (disposed) {
       releaseModel(gltf.scene);
       throw aborted();
