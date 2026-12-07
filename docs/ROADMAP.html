@@ -64,12 +64,12 @@ button,summary{cursor:pointer} :focus-visible{outline:2px solid var(--teal);outl
 
 <section class="panel" aria-labelledby="e1-heading">
   <h2 id="e1-heading">E1 progress: the shell, emptied one module at a time</h2>
-  <p class="muted">Measured with <code>tools/shell-map.js</code> at <a href="https://github.com/drfahadkhan477-lab/drnerd/commit/911fe15f">911fe15f</a> (29 November) and at <a href="https://github.com/drfahadkhan477-lab/drnerd/commit/1efcf33">1efcf33</a> (7 December, the progress record moved). <a href="https://github.com/drfahadkhan477-lab/drnerd/blob/master/docs/SHELL-MAP.md">The shell map</a> holds the current snapshot.</p>
+  <p class="muted">Measured with <code>tools/shell-map.js</code> at <a href="https://github.com/drfahadkhan477-lab/drnerd/commit/911fe15f">911fe15f</a> (29 November) and at <a href="https://github.com/drfahadkhan477-lab/drnerd/commit/eaa7d2b">eaa7d2b</a> (7 December, the draw moved). <a href="https://github.com/drfahadkhan477-lab/drnerd/blob/master/docs/SHELL-MAP.md">The shell map</a> holds the current snapshot.</p>
   <div class="summary">
-    <span class="metric">Shell 440,674 → 336,989 bytes</span>
-    <span class="metric done">Functions that are a call into a module: 120 → 273 of 535</span>
-    <span class="metric partial">Functions reaching the DOM, storage or network: 334 → 219</span>
-    <span class="metric">Module slots: 84 → 117</span>
+    <span class="metric">Shell 440,674 → 333,670 bytes</span>
+    <span class="metric done">Functions that are a call into a module: 120 → 278 of 535</span>
+    <span class="metric partial">Functions reaching the DOM, storage or network: 334 → 212</span>
+    <span class="metric">Module slots: 84 → 118</span>
   </div>
   <div class="livegrid">
     <div><h3 class="done">Done</h3><ul>
@@ -81,11 +81,14 @@ button,summary{cursor:pointer} :focus-visible{outline:2px solid var(--teal);outl
       <li><b>Pictures and the pen</b>: the figure viewer, the pen's layer, tool rail and sticky notes, Home's moving pictures, the pearl's card, the live Brain page, the on-device self-test, and the 3D heart fetched when first drawn (<a href="https://github.com/drfahadkhan477-lab/drnerd/pull/617">#617</a>).</li>
       <li><b>Search</b>: the index and its BM25 ranking, and the library's importer.</li>
       <li><b>Designs</b> for what every screen calls (<a href="https://github.com/drfahadkhan477-lab/drnerd/pull/616">#616</a>) and for the state itself (<a href="https://github.com/drfahadkhan477-lab/drnerd/pull/618">#618</a>).</li>
+      <li><b>What every screen calls</b>, begun: <code>toast</code>, <code>toTop</code> and <code>applyTheme</code> are <code>src/app/page.js</code> (<a href="https://github.com/drfahadkhan477-lab/drnerd/pull/620">#620</a>).</li>
+      <li><b>The Study screen's own functions and state</b> (part 5b, <a href="https://github.com/drfahadkhan477-lab/drnerd/pull/627">#627</a>).</li>
+      <li><b>The Progress screen's own functions</b> (part 5c, <a href="https://github.com/drfahadkhan477-lab/drnerd/pull/630">#630</a>).</li>
+      <li><b>The draw</b>: <code>render()</code> and <code>renderNow()</code> are <code>Page.render</code> and <code>Page.renderNow</code>; a screen change still takes the view transition, and <code>verify-page-pure</code> now holds that it does.</li>
       <li><b>The progress record</b>: <code>S</code> as a launch builds it, <code>load()</code>, <code>save()</code>, <code>saveJSON()</code> and taking another window's record are <code>src/core/progress.js</code>; the page keeps <code>S</code> and the old names, one line each.</li>
     </ul></div>
     <div><h3 class="open">Remaining, in the designs' order</h3><ul>
-      <li><b>What every screen calls</b> (part 4b): <code>toast</code>, <code>toTop</code> and <code>applyTheme</code> into <code>src/app/page.js</code>; <code>closePeek</code> and <code>apexHosted</code> into their owners; then <code>startQuiz</code>, <code>syncHomeMotion</code> and <code>applyDisplaySettings</code>.</li>
-      <li><b>Last, the draw</b> (part 6b's second change, after 4b): <code>render()</code> and <code>renderNow()</code> into <code>Page</code>, keeping the view transition as it is, leaving the shell as markup, slots, the boot and the one-line names.</li>
+      <li><b>What every screen calls</b>, the rest: <code>closePeek</code> and <code>apexHosted</code> into their owners (part 4b's second PR); then <code>startQuiz</code>, <code>syncHomeMotion</code> and <code>applyDisplaySettings</code>, a change each.</li>
     </ul></div>
   </div>
 </section>
@@ -151,7 +154,7 @@ F6|done|Remove retired patch references|Recovered the rationale from the old bui
 F7|done|Separate session and question numbers|The quiz distinguishes position in the session from the bank item number.
 F8|partial|Shared Apex rate limiting|The optional D1 limiter shipped. Verify the production APEX_DB binding before expanding access.
 F9|done|Apex data-use decision|The owner accepted the documented Gemini arrangement and its licensing uncertainty. See the notes before changing provider data use.
-E1|partial|Extract application modules|Every screen draws from a module, and the progress record has left the shell. What every screen calls and render() remain, in that order. The panel below lists what has moved and what is left.|#458 #510 #519 #525 #534 #535 #536 #543 #552 #559 #562 #574 #575 #576 #578 #580 #581 #584 #585 #588 #589 #592 #594 #595 #596 #604 #616 #617 #618
+E1|partial|Extract application modules|Every screen draws from a module, and the progress record and the draw have left the shell. The rest of what every screen calls remains. The panel below lists what has moved and what is left.|#458 #510 #519 #525 #534 #535 #536 #543 #552 #559 #562 #574 #575 #576 #578 #580 #581 #584 #585 #588 #589 #592 #594 #595 #596 #604 #616 #617 #618 #620 #625 #627 #630
 E2|done|Delegated actions and split CSP|Action delegation and split-build script policy shipped.
 E3|done|Simpler CI workflows|Workflow documentation and required check names were reconciled.|#436
 E4|done|Measure and control CI cost|Measured after the movement and leak-guard fixes, and closed. Targeted Home CI, rebalanced shards and suite reuse stay in force.|#503 #507 #508 #515 #526 #565

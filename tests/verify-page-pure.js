@@ -23,7 +23,20 @@
  *   - the ENV keys the design fixes (docs/ARCHITECTURE.md, "What every screen calls"): in every `const <NAME>_ENV=`
  *     of the page, each of render, toast, top, save, saveJSON, buildAI, syncHomeMotion, applyTheme, hosted, away and
  *     closePeek is an arrow into the page's function of that name, each key is found at least once, and the one
- *     recorded exception (NOTESEARCH_ENV's top, the window alone) still stands.
+ *     recorded exception (NOTESEARCH_ENV's top, the window alone) still stands;
+ *   - render() (E1, part 6b): a screen change starts one view transition, and the draw runs in its callback, after
+ *     render() has returned; the crash screen hears a throw in that callback and the transition's other two promises
+ *     are swallowed; lastScreen is written before the transition starts; a redraw of the same screen, the first draw,
+ *     reduced motion and a document with no startViewTransition (asked again at each call) draw at once; a throw in
+ *     the plain draw reaches the crash screen and render() itself does not throw; the draw is always env.renderNow;
+ *   - renderNow(): the bar, the screen with its title, the display settings, the Apex brain, the events, the mounts,
+ *     the scroll reveal and focus, in the page's order; the same view drawn again wears .again and settles its
+ *     entrances, except on a quiz; a question's figures are drawn once and put back while the same question is drawn
+ *     unzoomed; the Apex panel is drawn again only when it is open;
+ *   - the page's side: render() one line and renderNow() with the line break verify-failsafe writes after, the bodies
+ *     gone, lastScreen still the page's let, every RENDER_ENV key a function or an accessor, each function an arrow into
+ *     the page's function of the same name, every key the module reads handed, and RENDER_ENV made before the load first
+ *     reaches render().
  */
 'use strict';
 const fs = require('fs');
@@ -184,6 +197,146 @@ head('the ENV keys the design fixes');
   ok('and every one of them is found in some ENV, so the check is not reading past them', missing.length === 0, 'not found: ' + missing.join(' '));
   ok('the one recorded exception still stands: NOTESEARCH_ENV\'s top scrolls the window alone (settle it, then drop it here)',
      J(excepted) === J(['NOTESEARCH_ENV.top']), J(excepted));
+}
+
+head('render(): a screen change takes the view transition, and nothing else does');
+/* A stub for render(): a document whose startViewTransition records the callback and hands back three promises whose
+   catch handlers are kept, a window whose matchMedia answers reduced motion, and an env that logs what it is asked. */
+function renderWorld({ vt = true, reduced = false, last = 'home', screen = 'quiz', drawThrows = false } = {}) {
+  const log = [], book = { lastScreen: last }, vts = [];
+  const promise = name => ({ handlers: [], catch(f) { this.handlers.push(f); log.push(name + '.catch'); return this; } });
+  const doc = {};
+  if (vt) doc.startViewTransition = cb => { const t = { cb, updateCallbackDone: promise('updateCallbackDone'), ready: promise('ready'), finished: promise('finished') }; vts.push(t); log.push('startViewTransition'); return t; };
+  const win = { matchMedia: q => ({ matches: reduced && /reduce/.test(q) }) };
+  const env = { doc: () => doc, win: () => win, state: () => ({ screen }),
+    get lastScreen() { return book.lastScreen; }, set lastScreen(v) { log.push('lastScreen=' + v); book.lastScreen = v; },
+    renderNow: () => { log.push('renderNow'); if (drawThrows) throw new Error('drawn wrong'); },
+    showCrashScreen: e => log.push('crash:' + (e && e.message)) };
+  return { log, book, vts, doc, env };
+}
+{
+  const w = renderWorld();
+  const threw = r(() => { P.render(w.env); return 'returned'; });
+  const atReturn = w.log.slice();
+  ok('a screen change starts one view transition, and the draw is not made before render() returns',
+     threw === 'returned' && w.vts.length === 1 && !atReturn.includes('renderNow'), J(atReturn));
+  if (w.vts[0]) w.vts[0].cb();
+  ok('and the draw runs in the transition\'s callback, through the page\'s renderNow', w.log.filter(x => x === 'renderNow').length === 1, J(w.log));
+  ok('lastScreen is the screen now, written before the transition starts',
+     w.book.lastScreen === 'quiz' && w.log.indexOf('lastScreen=quiz') > -1 && w.log.indexOf('lastScreen=quiz') < w.log.indexOf('startViewTransition'), J(w.log));
+  const t = w.vts[0] || { updateCallbackDone: { handlers: [] }, ready: { handlers: [] }, finished: { handlers: [] } };
+  const crash = t.updateCallbackDone.handlers[0];
+  if (crash) crash(new Error('in the callback'));
+  ok('a throw in the callback reaches the crash screen through updateCallbackDone', w.log.includes('crash:in the callback'), J(w.log));
+  const quiet = [t.ready.handlers[0], t.finished.handlers[0]];
+  ok('and ready and finished are caught, so a transition skipped by the next is no error',
+     quiet.every(f => typeof f === 'function' && !String(r(() => f(new Error('AbortError')))).startsWith('THREW')) && !w.log.some(x => /crash:AbortError/.test(x)), J(w.log));
+}
+for (const [label, opts] of [
+  ['a redraw of the same screen draws at once, with no transition', { last: 'quiz', screen: 'quiz' }],
+  ['the first draw, with no screen before it, draws at once', { last: null, screen: 'home' }],
+  ['with reduced motion a screen change draws at once', { reduced: true }],
+  ['a document with no startViewTransition (an older Safari, the WebKit harness) draws at once', { vt: false }],
+]) {
+  const w = renderWorld(opts);
+  P.render(w.env);
+  ok(label, w.vts.length === 0 && J(w.log.filter(x => x === 'renderNow' || x === 'startViewTransition')) === J(['renderNow']), J(w.log));
+}
+{
+  const w = renderWorld();
+  P.render(w.env); if (w.vts[0]) w.vts[0].cb();
+  delete w.doc.startViewTransition; w.env.state = () => ({ screen: 'stats' });
+  P.render(w.env);
+  ok('startViewTransition is asked for at each draw, not kept from the first', w.vts.length === 1 && w.log.filter(x => x === 'renderNow').length === 2, J(w.log));
+  const t = renderWorld({ last: 'quiz', screen: 'quiz', drawThrows: true });
+  const res = r(() => { P.render(t.env); return 'returned'; });
+  ok('a throw in the plain draw reaches the crash screen, and render() itself does not throw', res === 'returned' && t.log.includes('crash:drawn wrong'), res + ' ' + J(t.log));
+}
+
+head('renderNow(): the draw, in the page\'s order');
+/* A stub page for renderNow(): #app, the navbar, the shell, a body and a figure zone, and an env whose functions log. */
+function drawWorld({ screen = 'home', q = null, zoomed = -1, aiOpen = false, zone = false } = {}) {
+  const log = [], book = { lastView: '', figCache: { id: null, node: null } };
+  const cls = () => { const set = new Set(); return { set, toggle(c, on) { on ? set.add(c) : set.delete(c); }, contains: c => set.has(c) }; };
+  const zoneEl = zone ? { innerHTML: '', replaceWith(n) { log.push('replaceWith:' + (n === zoneEl ? 'itself' : 'cached')); } } : null;
+  const app = { dataset: {}, innerHTML: '', classList: cls(), querySelector: s => s === '.fig-zone' ? zoneEl : null };
+  const shell = { classList: cls() }; if (aiOpen) shell.classList.set.add('ai-open');
+  const nav = { innerHTML: '' };
+  const doc = { getElementById: id => ({ app, navbar: nav, shell }[id] || null), body: { classList: cls() },
+    querySelectorAll: () => [], querySelector: () => null };
+  const S = { screen, zoomed, answered: false, mode: 'all' };
+  const env = { doc: () => doc, raf: f => log.push('raf'), state: () => S,
+    get lastView() { return book.lastView; }, set lastView(v) { book.lastView = v; },
+    get figCache() { return book.figCache; }, set figCache(v) { book.figCache = v; },
+    get offlineJob() { return { counted: false, busy: false }; }, renderQ: () => q };
+  for (const n of ['buildNav', 'gnavSync', 'buildScreen', 'offlinePaint', 'applyDisplaySettings', 'syncApexBrain', 'attachEvents',
+    'mountHero', 'mountHomePager', 'mountBrainLive', 'mountPhysio', 'mountLab', 'mountPractice', 'mountInk', 'mockMount', 'mountChapterBars',
+    'mountRefPager', 'mountScrollReveal', 'applyFocus', 'buildAI', 'setInert', 'settleEntrances'])
+    env[n] = () => { log.push(n); return n === 'buildNav' ? '<nav>' : n === 'buildScreen' ? '<screen>' : undefined; };
+  env.withScreenTitle = h => { log.push('withScreenTitle'); return '<h1>' + h; };
+  env.buildFigures = q => { log.push('buildFigures'); return '<figs ' + q.id + '>'; };
+  return { log, book, app, nav, doc, env, S };
+}
+{
+  const w = drawWorld();
+  P.renderNow(w.env);
+  const ORDER = ['buildNav', 'gnavSync', 'buildScreen', 'withScreenTitle', 'applyDisplaySettings', 'syncApexBrain', 'attachEvents', 'mountHero',
+    'mountHomePager', 'mountBrainLive', 'mountPhysio', 'mountLab', 'mountPractice', 'mountInk', 'mockMount', 'mountChapterBars', 'mountRefPager',
+    'mountScrollReveal', 'applyFocus', 'raf'];
+  ok('the bar, the screen with its title, the display settings, the Apex brain, the events, the mounts, the scroll reveal and focus, in order',
+     J(w.log) === J(ORDER), J(w.log));
+  ok('and what was drawn is in the page: the bar, the screen under its title, and which screen it is',
+     w.nav.innerHTML === '<nav>' && w.app.innerHTML === '<h1><screen>' && w.app.dataset.screen === 'home');
+  w.log.length = 0; P.renderNow(w.env);
+  ok('the same view drawn again wears .again and settles its entrances', w.app.classList.contains('again') && w.log.includes('settleEntrances'), J(w.log.slice(-2)));
+  const qz = drawWorld({ screen: 'quiz', q: { id: 'q1' } });
+  P.renderNow(qz.env); qz.log.length = 0; P.renderNow(qz.env);
+  ok('but a quiz drawn again says what is new and settles nothing', qz.app.classList.contains('again') && !qz.log.includes('settleEntrances'), J(qz.log.slice(-3)));
+}
+{
+  const w = drawWorld({ screen: 'quiz', q: { id: 'q7' }, zone: true });
+  P.renderNow(w.env);
+  const first = w.log.includes('buildFigures') && w.book.figCache.id === 'q7';
+  w.log.length = 0; P.renderNow(w.env);
+  ok('a question\'s figures are drawn once, and put back while the same question is drawn unzoomed',
+     first && !w.log.includes('buildFigures') && w.log.includes('replaceWith:itself'), J(w.log));
+  w.S.zoomed = 0; w.log.length = 0; P.renderNow(w.env);
+  ok('and drawn again when a figure is zoomed', w.log.includes('buildFigures'), J(w.log));
+  const none = drawWorld(); none.book.figCache = { id: 'q7', node: {} }; P.renderNow(none.env);
+  ok('a screen with no question lets the kept figures go', none.book.figCache.id === null);
+  const open = drawWorld({ aiOpen: true }); P.renderNow(open.env);
+  ok('the Apex panel is drawn again only when it is open', open.log.includes('buildAI') && !drawWorld().log.includes('buildAI') && (() => { const c = drawWorld(); P.renderNow(c.env); return !c.log.includes('buildAI'); })());
+}
+
+head('the page hands its draw to this');
+{
+  ok('render() is one line into Page, and renderNow() hands over with the line break verify-failsafe writes after',
+     count('function render(){ Page.render(RENDER_ENV); }') === 1 && count('function renderNow(){\n  Page.renderNow(RENDER_ENV);\n}') === 1
+     && count('function render(') === 1 && count('function renderNow(') === 1);
+  ok('the draw\'s bodies are no longer in the page, and lastScreen is still its let',
+     count('startViewTransition') === 0 && count("bar.innerHTML=buildNav()") === 0 && count('let lastScreen=null;') === 1 && count('let lastView=') === 1 && count('let figCache=') === 1);
+  const envText = (pg.match(/const RENDER_ENV=\{([\s\S]*?)\};\n/) || [])[1] || '';
+  const parts = []; { let depth = 0, cur = ''; for (const ch of envText) { if ('({['.includes(ch)) depth++; if (')}]'.includes(ch)) depth--; if (ch === ',' && depth === 0) { parts.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) parts.push(cur.trim()); }
+  const bad = parts.filter(p => !/^(get|set) \w+\(\w*\)\{/.test(p) && !/^\w+:(\(\w*(,\w+)*\)|\w+)=>/.test(p));
+  ok('every RENDER_ENV key is a function or a getter and setter, never a value', parts.length > 0 && bad.length === 0, bad.join(' | ') || parts.length + ' keys');
+  const BROWSER = { doc: /^\(\)=>document$/, win: /^\(\)=>window$/, raf: /^(\w+)=>requestAnimationFrame\(\1\)$/, state: /^\(\)=>S$/ };
+  const notSame = parts.filter(p => /^\w+:/.test(p)).filter(p => {
+    const key = p.slice(0, p.indexOf(':')), val = p.slice(p.indexOf(':') + 1);
+    if (BROWSER[key]) return !BROWSER[key].test(val);
+    const m = val.match(/^\(?([\w,]*)\)?=>(\w+)\(([\w,]*)\)$/);
+    return !m || m[2] !== key || m[1] !== m[3];
+  });
+  ok('each function in it is an arrow into the page\'s function of the same name, so a swap of one reaches the draw', notSame.length === 0, notSame.join(' | '));
+  const names = new Set(parts.map(p => (p.match(/^(?:(?:get|set) )?(\w+)/) || [])[1]));
+  const modText = blankComments(read('src/app/page.js'));
+  const body = (modText.match(/function render\(env\)\{[\s\S]*?\n\}\n\nfunction renderNow\(env\)\{[\s\S]*?\n\}\n/) || [''])[0];
+  const used = [...new Set([...body.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))];
+  ok('and it hands every key the draw reads', body.length > 0 && used.length > 10 && used.every(k => names.has(k)), 'missing: ' + used.filter(k => !names.has(k)).join(' '));
+  /* The map says where the load first reaches render(); RENDER_ENV must be made above it. */
+  const map = read('docs/SHELL-MAP.md');
+  const first = +((map.match(/^- `render` \(line \d+\): first at line (\d+)/m) || [])[1] || 0);
+  const envLine = raw.slice(0, raw.indexOf('const RENDER_ENV={')).split('\n').length;
+  ok('RENDER_ENV is made above the first statement that reaches render() as the script loads', first > 0 && envLine > 0 && envLine < first, `RENDER_ENV at ${envLine}, first reach at ${first}`);
 }
 
 summarised = true;
