@@ -651,6 +651,15 @@ budget is): `app.js` 782,121 to 706,593 bytes; `index.html` and `app.js` togethe
 323,374 to 298,870 gzipped; `index.html` changed only in its provenance and hashes. The module ships as its own
 82,637 bytes (25,953 gzipped). Held by `verify-pwa` (the heart not in the shell, its file precached, and Home's heart
 drawn after a cold load offline) and `verify-heroheart-pure` (the first draw waits for the module).
+*Done (7 December 2026):* the progress record, the first change of part 6b (`docs/ARCHITECTURE.md`, "The state itself
+(E1 part 6)"). `S`'s initializer, `load()`, `save()`, `saveJSON()` and `adoptProgress()`, with the record's key, schema version,
+`SCHEMA_KEYS` and the note for a newer record, are `src/core/progress.js`'s `Progress.state`, `load`, `save`, `write` and
+`adopt`, handed `PROGRESS_ENV` (held by `verify-progress-pure`, on a stub storage). The page keeps `S` as `const S`, the same
+object every ENV hands out, and each old name as one line; `FOREIGN`, `loadedSchemaVersion`, `newerNoted` and
+`reloadingForRestore` stay its own, lent by getter and setter, and `PROGRESS_ENV.halted` is both halves of #600's guard, which
+`save()` asks first. Each moved body is the page's text with its names read through env: undoing the renames gives back the
+shell's text exactly. `store.js`, the reload into restored progress, the mirror's tick and the service worker are untouched.
+`render()` is the second change, after part 4b makes `Page`.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
