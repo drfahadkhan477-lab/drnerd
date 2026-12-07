@@ -685,6 +685,16 @@ and the three as views of `STUDY_RUNS` (as `APEX_TURN` and `LAB` did), because `
 `verify-studyvisuals` clear `_runsKey`, read `_runsShown` and replace `topicRunsNow()` from inside the page; `build()`
 asks for the runs through `STUDY_ENV.runsNow`, so a replaced `topicRunsNow()` is still the one drawn. `STUDY_ENV` lends
 eight more names, the kit among them; `STUDY_STATE` reads `STUDY_RUNS.shown`. Held by `verify-study-pure`.
+*Done (7 December 2026):* part 5c, the Progress screen's own functions. `buildStats()`, `forecast7()`, `last30()`,
+`safariTabStorage()`, `storageOK()` and `storageLine()` are `src/app/stats.js`'s `StatsScreen.build(embedded, env)`,
+`forecast`, `last30`, `safariTab`, `storageOK` and `storageNow`, handed `STATS_ENV`, which lends twelve more names (the
+bank, today, `ProgressStats`, `PERSISTED`, the clock, `navigator`, `document`, `localStorage`, the log, the chapters,
+their accents and the kit). The page keeps each name as one line, and the kit still hands the markup the five by those
+names, as `verify-backup` and `verify-examdate` call `forecast7()` from inside the page. The days stay
+`ProgressStats`'s, stepped by the calendar; `verify-statsscreen-pure` holds the next seven and the last thirty across
+New York's change of clocks (a 24-hour step read back locally fails there and not in UTC), and
+`verify-progressstats-pure` the two lines into `StatsScreen`. The map's Screens row for `buildStats` reads 1 own
+function.
 *Done (7 December 2026):* the draw, part 6b's second change. `render()` and `renderNow()` are `src/app/page.js`'s
 `Page.render` and `Page.renderNow`, handed `RENDER_ENV`: the page's document, window and next frame, `S`, `lastScreen`,
 `lastView` and `figCache` by getter and setter (the page's lets, which `verify-failsafe` rewrites), and every function the

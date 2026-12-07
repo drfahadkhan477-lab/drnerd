@@ -41,6 +41,28 @@
    The parameters carry the names the page uses for the same things, so the bodies below moved as they
    stood. tests/verify-statsscreen-pure.js holds what follows, and the page's lines that hand these over.
 
+   THE SCREEN'S OWN FUNCTIONS (docs/ROADMAP.md, E1 part 5c). buildStats() and the five functions only it reaches
+   came here too; the page keeps each name as one line over STATS_ENV, and still hands the five to the markup by
+   those names in the kit, because suites call forecast7() and buildStats() from inside the page.
+     build(embedded, env)   the survey of the figures started when the screen stands alone (not in Home's pager),
+                            then screenHtml() over the page's state, its log, its chapters, their accents and the kit
+     forecast(env)          the cards due each of the next seven days, from today on the reader's calendar:
+                            ProgressStats.forecast over the bank, the schedule, today and the exam date
+     last30(env)            the last thirty days answered, ending today: ProgressStats.last30 over the days kept
+     safariTab(env)         whether this is a Safari tab, whose data has seven days: WebKit deletes all of a site's
+                            script-writable storage (localStorage, IndexedDB, the service worker's registration and
+                            cache) after seven days of Safari use with no interaction on the site; the first party of a
+                            Home Screen web app is exempt (webkit.org/tracking-prevention). persist() is not said to
+                            lift that cap, and the database copy src/core/store.js keeps goes with the rest. So in a tab
+                            the defences are the Home Screen and a backup, and the data panel says so. Apple's vendor
+                            string marks WebKit; 'installed' is set on <html> at boot for a Home Screen app. A
+                            navigator or document that throws is no Safari tab
+     storageOK(env)         whether this device can save: a key written and removed; storage that throws cannot
+     storageNow(env)        storageLine() over whether storage was made persistent, the last backup and the clock
+   and of the env: env.log() LOG; env.chapters() CHAPTERS; env.colors() CH_COLORS; env.kit(embedded) the kit above;
+   env.pool() POOL; env.today() todayISO(); env.progressStats() ProgressStats; env.persisted() PERSISTED; env.now()
+   the clock; env.nav() navigator; env.doc() document; env.storage() localStorage, each asked when it is used.
+
    WHAT THE SCREEN SAYS:
 
      1. Whether progress is saved on this device, and the way home.
@@ -386,6 +408,24 @@ function reset(env){
 }
 function go(env){ env.state().screen='stats'; env.render(); env.top(); }
 
+/* The screen's own functions, as the page wrote them: buildStats(), forecast7(), last30(), safariTabStorage(),
+   storageOK() and storageLine()'s reading of the page. */
+function build(embedded, env){
+  if(!embedded) survey(env);
+  return screenHtml(env.state(),env.log(),env.chapters(),env.colors(),env.kit(embedded));
+}
+function forecast(env){ const S=env.state(); return env.progressStats().forecast(env.pool(),S.srs,env.today(),S.examDate); }
+function last30(env){ return env.progressStats().last30(env.state().daily,env.today()); }
+function safariTab(env){
+  try{ return env.nav().vendor==='Apple Computer, Inc.'&&!env.doc().documentElement.classList.contains('installed'); }
+  catch(_){ return false; }
+}
+function storageOK(env){
+  try{ const k='__t'+env.now(); const ls=env.storage(); ls.setItem(k,'1'); ls.removeItem(k); return true; }
+  catch(_){ return false; }
+}
+function storageNow(env){ return storageLine(env.persisted(),env.state().lastBackup,env.now()); }
+
 /* The figures card, as the page wrote it: offlineSurvey(), offlineDownload(), offlineStop() and offlinePaint().
    env.offline() is the page's OFFLINE_STATE, whose job is the page's offlineJob, read afresh at every use: the
    download replaces it, and Stop and the ACTIONS table reach it by name. */
@@ -598,5 +638,5 @@ function importBackup(trigger, doc, env){
 }
 
 root.StatsScreen = { screenHtml, calibHtml, retentionHtml, mockHtml, survey, confirmBackup, reset, go, countFigures, download, stop, storageLine, figures, paintFigures,
-  exportBackup, importBackup };
+  exportBackup, importBackup, build, forecast, last30, safariTab, storageOK, storageNow };
 })(typeof window !== 'undefined' ? window : this);
