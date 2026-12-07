@@ -492,13 +492,13 @@ const SUITES = [
      scaffold, with the repository's own Heart3D, ECG12, Wiggers and
      LivingDiagram. */
   ['ambient',      'the Living Diagram waits, stays off the quiz, wakes without a click-through, frees its GL'],
-  /* Search your notes: the ranking, quoting and markup in pure Node (with the
+  /* Search your notes: the ranking, quoting and marking in pure Node (with the
      proof that its four anchors are echo's own output), then the patched
      screen driven in a browser over a scaffold, the way echo is. */
   ['notesearch-pure','a note titled with the words is found first, quoted and escaped'],
-  /* The notes search's wiring, out of the shell (docs/ROADMAP.md, E1): its two listeners, the repaint of its results
-     and the way in, in src/app/notesearchscreen.js. */
-  ['notesearchscreen-pure', 'typing in the notes search keeps the query as typed and repaints the results alone, a tap on a note or inside its card opens it and the way back opens none, each drawing the screen again at its top, the results are NoteSearch\'s over the shelf with the page\'s ranker and escape, the way in opens no note, and the page installs the listeners once from its own section; and the notes to search, moved from the page: those handed, or none'],
+  /* The notes search's screen, out of the shell and out of NoteSearch (docs/ROADMAP.md, E1): its markup, its two
+     listeners, the repaint of its results and the way in, in src/app/notesearchscreen.js. */
+  ['notesearchscreen-pure', 'the notes search draws, over the real NoteSearch, how many notes there are before two characters are typed, that none matched naming the query, or "1 note" and "2 notes" with a button for each, every word of a note, its id and the query escaped, and an open note whole through md() in place of the list with a way back; typing in the notes search keeps the query as typed and repaints the results alone, a tap on a note or inside its card opens it and the way back opens none, each drawing the screen again at its top, the results are NoteSearch\'s over the shelf with the page\'s ranker and escape, the way in opens no note, and the page draws it with buildNoteSearch() and installs the listeners once from its own section; and the notes to search, moved from the page: those handed, or none'],
   ['heartbake-pure', 'the heart is loaded from a mesh baked at build time, value for value, and any other copy is refused'],
   /* The seeded notes' pearls, found at build time: exactly what the search finds,
      no note text in the table, and any entry that does not fit is searched afresh. */

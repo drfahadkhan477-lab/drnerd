@@ -341,7 +341,7 @@ jobs:
         run: node tests/verify-echoscreen-pure.js
       - name: the notes search ranks, quotes and escapes (37 checks)
         run: node tests/verify-notesearch-pure.js
-      - name: the notes search's listeners keep the query as typed and repaint the results alone, open a note or go back to the list at the top of the page, and its way in opens no note, over the notes the page hands it (20 checks)
+      - name: the notes search draws the count, the empty and no-match states and each note escaped, and an open note through md(); its listeners keep the query as typed and repaint the results alone, open a note or go back to the list at the top of the page, and its way in opens no note, over the notes the page hands it (49 checks)
         run: node tests/verify-notesearchscreen-pure.js
       - name: the heart loads a mesh baked at build time, and refuses any other copy (39 checks)
         run: node tests/verify-heartbake-pure.js
