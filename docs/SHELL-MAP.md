@@ -155,6 +155,161 @@ Functions the load reaches from above their own text (by the widest reading: eve
 - from `REF`'s initializer: `invalidateIndex`
 - from `AMBIENT`'s initializer: `loadHeart3d`
 
+### Every function the load reaches, and what reaches it
+
+Wherever its own text stands, a function the load reaches runs before the script has finished. The list above misses one whose callers all stand below it: in E1 part 6b `saveJSON` became a call into a module whose slot, and the `const` its environment read, stood below `if(aiFixed) saveJSON(AI_CFG,AI);`, and the script threw as it loaded. So each function the load reaches is listed here, by name, with its own line and every load-time statement or initializer that reaches it (by the same widest reading), the first one first. A module that takes the function over must have its slot, and every `const` its environment reads, above the **first** line named.
+
+- `ECGMonitor` (line 269): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `apexAtBottom` (line 2206): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `apexHosted` (line 2021): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `apexIsFull` (line 2677): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `apexKit` (line 2248): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `apexPanelRestore` (line 2214): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `apexPanelState` (line 2207): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `apexPutPanel` (line 2271): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `apexSessionHtml` (line 3474): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `apexTurnView` (line 1985): first at line 1986, the statement `Object.defineProperties(window,{aiBusy:apexTurnView('busy'),`
+- `applyDisplaySettings` (line 3029): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `applyFocus` (line 2877): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `applyReadSize` (line 2931): first at line 4916, the statement `applyReadSize();`
+- `applyReadWidth` (line 2960): first at line 4917, the statement `applyReadWidth();`
+- `applyTheme` (line 2865): first at line 4915, the statement `applyTheme();`; then line 4921, the statement `watchSystemTheme();`
+- `attachEvents` (line 4873): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `attachInk` (line 595): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `attachNotes` (line 598): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `bindChat` (line 2407): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `bindSetup` (line 2351): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `buildAI` (line 2250): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `buildAnnotations` (line 3525): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildEchoScreen` (line 1883): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildFigures` (line 3901): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildHome` (line 4509): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildIndex` (line 895): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildLab` (line 1189): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildMemory` (line 1636): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildMock` (line 3838): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildMockReport` (line 3884): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildNav` (line 4131): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildNoteSearch` (line 1896): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildPractice` (line 1328): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildQuiz` (line 4836): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildRail` (line 624): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildRefs` (line 1594): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildResults` (line 4871): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildScreen` (line 4079): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildSearch` (line 1661): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildSessions` (line 4824): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildStats` (line 1174): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildSticky` (line 618): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `buildStudy` (line 4799): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `chatFor` (line 2196): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `clearTune` (line 2988): first at line 4918, the statement `clearTune();`
+- `cur` (line 2015): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `currentQ` (line 656): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `dismissSplash` (line 5032): first at line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `displaySettings` (line 3013): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `drawNotes` (line 606): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `dueQuestions` (line 1066): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `duoShow` (line 4545): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `e` (line 2780): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `framesWanted` (line 5077): first at line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `glassSync` (line 1922): first at line 1934, the statement `(function(){ try{ glassSync(); if(typeof MutationObserver ==`
+- `gnavSync` (line 4098): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `heroRhythm` (line 4367): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `homeFillBrain` (line 4714): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `homeMark` (line 4668): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `homeMotionOK` (line 4654): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `homePagerSync` (line 4658): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `icon` (line 226): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `indexJob` (line 891): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `indexStep` (line 894): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `invalidateIndex` (line 921): first at line 859, `REF`'s initializer
+- `labView` (line 1244): first at line 1245, the statement `Object.defineProperties(window,{labMon:labView('mon'),labKin`
+- `load` (line 423): first at line 2793, `boot`'s initializer
+- `loadHeart3d` (line 4278): first at line 1692, `AMBIENT`'s initializer
+- `loadJSON` (line 394): first at line 388, `INK`'s initializer; then line 389, `NOTES`'s initializer; line 439, `LOG`'s initializer; line 1955, `AI`'s initializer; line 1977, `CHATS`'s initializer; line 4522, `dailyRec`'s initializer
+- `loadSeen` (line 400): first at line 859, `REF`'s initializer
+- `loadWiggers` (line 1286): first at line 1692, `AMBIENT`'s initializer
+- `md` (line 2676): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `mockEnv` (line 3786): first at line 3804, the statement `S.mock=mockLoad();`; then line 3804, the statement `S.mockLast=mockLoadLast();`
+- `mockLoad` (line 3789): first at line 3804, the statement `S.mock=mockLoad();`
+- `mockLoadLast` (line 3787): first at line 3804, the statement `S.mockLast=mockLoadLast();`
+- `mockMount` (line 3861): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `mockQ` (line 3814): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `mockRead` (line 3777): first at line 3804, the statement `S.mock=mockLoad();`; then line 3804, the statement `S.mockLast=mockLoadLast();`
+- `mockWrite` (line 3779): first at line 3804, the statement `S.mock=mockLoad();`
+- `mountApexAvatar` (line 2311): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `mountBrainLive` (line 4653): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `mountBullseye` (line 4230): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `mountChapterBars` (line 4789): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `mountFabAvatar` (line 5021): first at line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `mountHero` (line 4241): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `mountHeroHeart3d` (line 4299): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `mountHomePager` (line 4765): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `mountInk` (line 643): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `mountLab` (line 1315): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `mountPearlCurrent` (line 4212): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `mountPhysio` (line 1299): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `mountPractice` (line 1329): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `mountRefPager` (line 1622): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `mountScrollReveal` (line 4052): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `notifyThemeRenderers` (line 2885): first at line 4921, the statement `watchSystemTheme();`
+- `nsSearch` (line 1894): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `nsShelf` (line 1893): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `offlinePaint` (line 4475): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `onSession` (line 3456): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `openFrames` (line 5056): first at line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `paintHeroLabel` (line 4355): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `pearlAll` (line 4377): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `pearlNow` (line 4383): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `pearlWatch` (line 4219): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `pencilOn` (line 3021): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `prefersSteampunk` (line 4552): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `readSize` (line 2927): first at line 4916, the statement `applyReadSize();`
+- `readWidth` (line 2955): first at line 4917, the statement `applyReadWidth();`; then line 4921, the statement `watchSystemTheme();`; line 4935, the statement `render();`
+- `refImgSize` (line 2666): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `refImgSrc` (line 2657): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `refSeedApply` (line 846): first at line 859, `REF`'s initializer
+- `render` (line 3940): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `renderNow` (line 3996): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `renderQ` (line 3973): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `requestPersistence` (line 1122): first at line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `saveJSON` (line 425): first at line 859, `REF`'s initializer; then line 1976, the statement `if(aiFixed) saveJSON(AI_CFG,AI);`
+- `search` (line 925): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `sessionBrainModel` (line 3455): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`; line 5082, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `sessionsKit` (line 3893): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `setHeroBeatRate` (line 4350): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `setInert` (line 674): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `settleEntrances` (line 3981): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `showCrashScreen` (line 3910): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `startHeroRotation` (line 4265): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `stubTerms` (line 885): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `sweepInkHosts` (line 503): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `syncApexBrain` (line 3457): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `syncHomeMotion` (line 4685): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `syncInkMode` (line 629): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `syncRailShown` (line 3024): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `themeDef` (line 2863): first at line 4915, the statement `applyTheme();`; then line 4921, the statement `watchSystemTheme();`; line 4935, the statement `render();`
+- `themeFollowsSystem` (line 2891): first at line 4921, the statement `watchSystemTheme();`
+- `themeIsDark` (line 2864): first at line 4915, the statement `applyTheme();`; then line 4921, the statement `watchSystemTheme();`; line 4935, the statement `render();`
+- `themeSystemChanged` (line 2895): first at line 4921, the statement `watchSystemTheme();`
+- `toast` (line 808): first at line 431, the statement `if(typeof Store!=='undefined'&&Store.onFailure) Store.onFail`; then line 3804, the statement `S.mock=mockLoad();`
+- `todayISO` (line 1053): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `topicRunsNow` (line 3200): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+- `warnStorage` (line 427): first at line 431, the statement `if(typeof Store!=='undefined'&&Store.onFailure) Store.onFail`
+- `watchSystemTheme` (line 2901): first at line 4921, the statement `watchSystemTheme();`
+- `withScreenTitle` (line 4078): first at line 4921, the statement `watchSystemTheme();`; then line 4935, the statement `render();`
+
+### What a function the load reaches needs from below its first reach
+
+A module slotted, or a top-level `const`, `let` or `class` declared, below the first load-time line that reaches a function using it. By the widest reading: each is a TypeError or a read in the temporal dead zone if that branch runs at load, not a proof that it does.
+
+- `invalidateIndex` uses `pearlCache`, declared at line 4376, below line 859 (`REF`'s initializer)
+- `invalidateIndex` uses `IDX`, declared at line 877, below line 859 (`REF`'s initializer)
+- `invalidateIndex` uses `VOCAB`, declared at line 878, below line 859 (`REF`'s initializer)
+- `invalidateIndex` uses `IDXJOB`, declared at line 879, below line 859 (`REF`'s initializer)
+- `loadHeart3d` uses `heart3dLibP`, declared at line 4277, below line 1692 (`AMBIENT`'s initializer)
+
 ## Who touches what
 
 Each piece of state, with every item that writes it and every item that reads it. `(load)` is a statement or an initializer that runs as the script loads.

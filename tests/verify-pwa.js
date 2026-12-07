@@ -868,6 +868,29 @@ async function heapAfterBoot(page, url) {
        the offline diagram and falls back to ECG, regardless of WebGL availability. */
     await page.evaluate(() => goHome());
     await settled(page, () => S.screen === 'home' && document.body.classList.contains('on-home'), { label: 'Home before ambient mode' });
+    /* Ambient mode's heart, before anything else has loaded the 3D heart (build-pwa, HEART3D_SRC; E1). Home draws the
+       mechanical heart here, so this page has not asked for the module, unless the mechanical one could not draw and
+       Home fell back to the 3D heart, which loads it. Shown the heart while the module is not there, ambient mode must
+       start it loading (offline, from the precache), draw nothing yet, and draw the heart once it is in. Before the loop
+       below, whose random walk can pass through the heart. */
+    const heartColdForAmbient = await page.evaluate(() => typeof Heart3D === 'undefined' && !document.querySelector('script[src="' + window.HEART3D_SRC + '"]'));
+    if (!heartColdForAmbient) {
+      unmeasurable('ambient mode loads the 3D heart from its own file, offline, and then draws it', 'Home had already loaded the 3D heart in this page');
+    } else {
+      const onlyHeart = () => page.evaluate(() => {
+        const nextView = LivingDiagram.nextView;
+        LivingDiagram.nextView = () => 'heart';
+        try { AMBIENT.enter(); return { view: AMBIENT.view(), live: AMBIENT.live(), active: AMBIENT.active() }; }
+        finally { LivingDiagram.nextView = nextView; AMBIENT.exit(); }
+      });
+      const first = await onlyHeart();
+      const asked = await page.evaluate(() => !!document.querySelector('script[src="' + window.HEART3D_SRC + '"]'));
+      const loaded = await settled(page, () => typeof Heart3D !== 'undefined', { timeout: 30000, label: 'the 3D heart, loaded for ambient mode' }).then(() => true, () => false);
+      const second = await onlyHeart();
+      ok('ambient mode loads the 3D heart from its own file, offline, and then draws it',
+         first.live === false && asked && loaded && second.view === 'heart' && second.live === true,
+         JSON.stringify({ first, asked, loaded, second }));
+    }
     const advanceAmbient = enter => page.evaluate(enter => {
       const nextView = LivingDiagram.nextView;
       LivingDiagram.nextView = current => nextView(current, undefined, () => current === 'ecg' ? 0.9 : 0.5);

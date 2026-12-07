@@ -221,22 +221,32 @@ const PAGE = `<!doctype html><html><head>${CSP.META}
    listener reading data-action, and the policy with a script-src of 'self' and the hash of the one inline script it
    keeps, its boot. The hash is worked out here from the script's text, as the build that ships it will have to. */
 const BOOT = `
-  window.__boot = true; window.__actions = []; window.__violations = [];
+  window.__boot = true; window.__actions = []; window.__violations = []; window.__clicks = [];
   document.addEventListener('securitypolicyviolation', function(e){
-    window.__violations.push({ directive: e.effectiveDirective, violated: e.violatedDirective, sample: String(e.sample || '').slice(0, 40) });
+    window.__violations.push({ directive: e.effectiveDirective, violated: e.violatedDirective, sample: String(e.sample || '').slice(0, 40),
+                               target: (e.target && e.target.id) || '' });
   });
   document.addEventListener('click', function(e){
+    window.__clicks.push(e.target.id);
     var t = e.target.closest('[data-action]'); if (t) window.__actions.push(t.getAttribute('data-action'));
-  });
+  }, true);
 `;
 const BOOT_HASH = require('crypto').createHash('sha256').update(BOOT, 'utf8').digest('base64');
 const E2_POLICY = CSP.scriptPolicy([BOOT_HASH]);
 const E2_PAGE = `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${E2_POLICY}">
 <script>${BOOT}</script></head><body>
 <button id="act" data-action="open-figure">delegated</button>
-<button id="old" onclick="window.__inlineHandler=true">written in</button>
 <div id="slot"></div>
 <script src="/e2.js"></script>
+</body></html>`;
+/* WHEN A REFUSED HANDLER IS REPORTED IS THE BROWSER'S CHOICE, so a handler written into the markup has a page of its
+   own, and E2_PAGE's "loading raised no violation" means what it says. Measured: Chrome for Testing 153.0.8010.12
+   reported it when the button was first clicked; 158.0.8127.88 reported it while the parser set the attribute
+   (readyState "loading"), which is when the HTML spec's attribute-change steps check it, and a click then added
+   nothing. The check below reads every report since this page started, so it holds in either order. */
+const E2_OLD_PAGE = `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${E2_POLICY}">
+<script>${BOOT}</script></head><body>
+<button id="old" onclick="window.__inlineHandler=true">written in</button>
 </body></html>`;
 
 const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
@@ -262,6 +272,10 @@ const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
     if (req.url === '/e2') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
       return res.end(E2_PAGE);
+    }
+    if (req.url === '/e2-old') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      return res.end(E2_OLD_PAGE);
     }
     if (req.url === '/e2.js') {
       res.writeHead(200, { 'content-type': 'text/javascript' });
@@ -403,13 +417,17 @@ const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
   const e2 = watch(await (await browser.newContext()).newPage(), events);
   e2.on('pageerror', e => errors.push('e2: ' + e.message));
   await e2.goto(origin + '/e2', { waitUntil: 'load' });
-  const v2 = () => e2.evaluate(() => (window.__violations || []).slice());
-  /* A refused handler is reported by an event the browser queues; wait for the report a check expects, as above. */
-  const refusedBy = async (n, re) => {
-    await e2.waitForFunction(([k, src]) => (window.__violations || []).slice(k).some(v => new RegExp(src).test(v.directive)),
-      [n, re.source], { timeout: 5000 }).catch(() => {});
-    return (await v2()).slice(n);
+  const reports = p => p.evaluate(() => (window.__violations || []).slice());
+  const v2 = () => reports(e2);
+  /* A refused handler is reported by an event the browser queues; wait for the report a check expects, as above.
+     `target`, when given, is the id of the element the report must be about. */
+  const reportedOn = async (p, n, re, target) => {
+    await p.waitForFunction(([k, src, id]) => (window.__violations || []).slice(k)
+      .some(v => new RegExp(src).test(v.directive) && (id == null || v.target === id)),
+      [n, re.source, target], { timeout: 5000 }).catch(() => {});
+    return (await reports(p)).slice(n);
   };
+  const refusedBy = (n, re) => reportedOn(e2, n, re);
   ok('the policy the page ships has a script-src of \'self\' and the boot\'s hash, and is the header\'s directives otherwise',
      E2_POLICY === CSP.POLICY + "; script-src 'self' 'sha256-" + BOOT_HASH + "'" && !/script-src/.test(CSP.POLICY), E2_POLICY.slice(-80));
   ok('under it, the boot script runs, by its hash, and a script file from this origin runs',
@@ -418,12 +436,18 @@ const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
   ok('a button with data-action is heard by the one delegated listener',
      JSON.stringify(await e2.evaluate(() => window.__actions || null)) === '["open-figure"]', JSON.stringify(await e2.evaluate(() => window.__actions || null)));
   ok('and loading the page raised no violation', (await v2()).length === 0, JSON.stringify(await v2()));
-  let n = (await v2()).length;
-  await e2.click('#old');
-  const old = await refusedBy(n, /^script-src/);
+  /* From index 0: the report may come while the page parses or when the button is clicked (E2_OLD_PAGE). The click
+     must land, or "the handler did not run" would hold for a button nobody pressed. */
+  const e2old = watch(await (await browser.newContext()).newPage(), events);
+  e2old.on('pageerror', e => errors.push('e2-old: ' + e.message));
+  await e2old.goto(origin + '/e2-old', { waitUntil: 'load' });
+  await e2old.click('#old');
+  const old = await reportedOn(e2old, 0, /^script-src/, 'old');
+  const oldState = await e2old.evaluate(() => ({ ran: !!window.__inlineHandler, clicked: (window.__clicks || []).includes('old') }));
   ok('an onclick written into the page is refused, and the report names script-src',
-     !(await e2.evaluate(() => window.__inlineHandler)) && old.some(v => /^script-src/.test(v.directive)), JSON.stringify(old) || 'no violation');
-  n = (await v2()).length;
+     oldState.clicked && !oldState.ran && old.some(v => /^script-src/.test(v.directive) && v.target === 'old'),
+     JSON.stringify({ ...oldState, reports: old }));
+  let n = (await v2()).length;
   await e2.evaluate(() => { document.getElementById('slot').innerHTML = '<button id="planted" onclick="window.__planted=true">x</button>'; });
   await e2.click('#planted');
   const planted = await refusedBy(n, /^script-src/);

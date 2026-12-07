@@ -75,7 +75,8 @@ head('a name that is not an engine fails loudly, before any browser starts');
 head('Chromium-only launch flags do not travel to engines that would choke');
 {
   const args = { args: ['--enable-precise-memory-info'] };
-  ok('chromium keeps its flags', (E.launchOptions(args, 'chromium').args || []).length === 1);
+  ok('chromium keeps its flags', (E.launchOptions(args, 'chromium').args || []).includes('--enable-precise-memory-info'),
+     JSON.stringify(E.launchOptions(args, 'chromium').args));
   ok('webkit is handed none', E.launchOptions(args, 'webkit').args === undefined);
   ok('firefox is handed none', E.launchOptions(args, 'firefox').args === undefined);
   ok('and everything else is passed through untouched',
@@ -83,6 +84,30 @@ head('Chromium-only launch flags do not travel to engines that would choke');
   ok('the caller’s own options object is not mutated — it may be a shared constant',
      (E.launchOptions(args, 'webkit'), Array.isArray(args.args) && args.args.length === 1));
   ok('no options at all is not an error', JSON.stringify(E.launchOptions(undefined, 'webkit')) === '{}');
+}
+
+head('Chromium is handed the switch that keeps a file:// page’s localStorage across a reload, and a suite’s own flags beside it');
+{
+  /* See FILE_ACCESS in _engine.js: without the switch Chromium sometimes gives a reloaded file:// page an empty
+     localStorage. Every Chromium launch gets it, whatever the suite passes. These hold the options, not the store. */
+  const F = '--allow-file-access-from-files';
+  const none = E.launchOptions(undefined, 'chromium').args || [];
+  ok('chromium is handed the file:// switch when the suite asks for nothing', none.includes(F), JSON.stringify(none));
+  const merged = E.launchOptions({ args: ['--enable-precise-memory-info'] }, 'chromium').args || [];
+  ok('and a suite’s own flag travels with it, not instead of it',
+     merged.includes(F) && merged.includes('--enable-precise-memory-info') && merged.length === 2, JSON.stringify(merged));
+  const twice = E.launchOptions({ args: [F] }, 'chromium').args || [];
+  ok('a suite that names the switch too gets it once', twice.filter(a => a === F).length === 1, JSON.stringify(twice));
+  const shared = { args: ['--enable-precise-memory-info'] };
+  E.launchOptions(shared, 'chromium');
+  ok('merging does not write into the caller’s args', shared.args.length === 1, JSON.stringify(shared.args));
+  ok('webkit is still handed no args at all, the switch included', E.launchOptions({}, 'webkit').args === undefined);
+  ok('nor is firefox', E.launchOptions({}, 'firefox').args === undefined);
+  /* One place. A suite that sets it again is a second copy to keep in step, and a suite that sets it alone
+     (verify-home did, first) leaves every other suite without it. */
+  const copies = fs.readdirSync(TESTS).filter(f => /^verify-.*\.js$/.test(f) && f !== 'verify-engine.js')
+    .filter(f => /allow-file-access-from-files/.test(blankComments(fs.readFileSync(path.join(TESTS, f), 'utf8'))));
+  ok('no suite passes the switch itself: launch() does, for all of them', copies.length === 0, copies.join(', ') || 'none');
 }
 
 head('every browser suite goes through the helper, none launches an engine itself');

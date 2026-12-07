@@ -173,8 +173,9 @@ statement, which can reach `toast` as the script loads, and above the boot's
 `applyTheme()` and the first screen's slot. The shell's one-line functions are
 hoisted and the module is not, so a call above the slot would be a TypeError.
 `Peek`, `ApexWire` and `QuizScreen` keep their slots; before a function moves
-into one, its entry in the map's "What runs as the script loads" says whether
-the load calls it above that slot.
+into one, look it up in the map's "Every function the load reaches, and what
+reaches it": the slot has to stand above the first line named there, wherever
+the function's own text stands.
 
 **4b, in order.** Every PR runs the pure suites, `tools/shell-map.js --write`
 then `--check`, `tests/verify-stats.js` and the leak guard, and registers a new
@@ -274,9 +275,11 @@ alone (`verify-flushguard`, `verify-backup`).
   names and `PROGRESS_ENV` stand straight after `SEEN`, above `saveJSON`: the AI
   settings' repair calls `saveJSON()` as the script loads, long before the boot
   reads the record. (The first placement, after `src/core/progressdata.js`'s
-  slot, threw there, and the map did not say so: its load list names only
+  slot, threw there. The map said nothing then: its load list named only
   functions reached from above their own text, and `saveJSON`'s text stood
-  above that call.) `const boot=load()` and `S` stay after `ProgressData`'s
+  above that call. Since `c8ad4e6` it names every load-time statement that
+  reaches each function, and lists `REF`'s initializer and that statement for
+  `saveJSON`.) `const boot=load()` and `S` stay after `ProgressData`'s
   slot, which `state()` asks. It reaches
   `ProgressData`, `WeakList`, `MockExam` and `FlagSet` through `root` when it is
   asked, as `progressdata.js` does.
@@ -348,8 +351,16 @@ module: the order is the guarantee, and the boot is what E2 hashes.
 7. The mirror's tick, armed only after `ready`, and doing nothing while the page
    restores or waits to reload.
 
-Before a function moves, its entry in the map's "What runs as the script loads"
-says whether the load reaches it above the new slot; a module is not hoisted.
+Before a function moves, look it up in the map's "Every function the load
+reaches, and what reaches it" (under "What runs as the script loads"). The
+module's slot, and every `const` its environment reads, has to stand above the
+first line named there; a module and a `const` are not hoisted. The list of
+functions the load reaches from above their own text is not enough: 6b's
+`saveJSON` is reached only from below its text, by `if(aiFixed)
+saveJSON(AI_CFG,AI);` among others, and a slot and `PROGRESS_ENV` placed below
+that statement made the script throw as it loaded. After the move, the map's
+"What a function the load reaches needs from below its first reach" names a
+slot or a declaration left below.
 
 **Storage stays atomic, and a restore still reloads safely (#600).**
 

@@ -893,6 +893,23 @@ no Chromium heap API, and the launcher documents its view-transition
 workaround. Browser automation does not establish behavior on a physical
 iPad; use the device checks above for that validation.
 
+Chromium is launched with `--allow-file-access-from-files`, by `launch()`, for
+every suite, merged with any flags a suite passes; WebKit and Firefox are
+handed no flags. Without it, Playwright's Chromium sometimes gives a `file://`
+page that reads localStorage while it loads an empty store when it is
+reloaded, and a suite that reads a saved setting back fails as though the app
+had lost it. It is the browser's: served over HTTP the store was kept, and
+IndexedDB kept its values either way. The switch fixes the reload, not all of
+it: a new page opened in the same context can still see an empty store, and
+only serving over HTTP removed that. `verify-figreview`, whose second page met
+it, serves its own sheet over HTTP; the app's suites stay on `file://`, because
+over HTTP the app asks for files a static server does not have and the result
+cache sees only `file://` loads (FILE_ACCESS in `tests/_engine.js`). The switch also makes
+`file://` documents and images same-origin with one another, which is why every
+browser suite was compared with and without it before it moved into
+`launch()`. It hides only the browser's loss: a build that does not save the
+value still fails the suite's persistence check.
+
 Every suite asserts the *claim*, not that something rendered. `verify-physio`
 checks that valve events are measured pressure crossings and that raising
 afterload lowers ejection fraction; `verify-leads` checks that aVR is inverted
