@@ -241,6 +241,190 @@ synchronous and small. Large stores (reference images, bank packs) live in
 IndexedDB behind `src/core/refassets.js` and `src/core/bankstore.js`, written
 atomically so a half-finished write never strands the last good copy.
 
+## The state itself (E1 part 6)
+
+Written 2026-12-07 as the design for part 6b; no code moved with it. The screens
+have left the shell, and part 4 ("What every screen calls", PR #616) says where
+their shared helpers go. Last are the names everything holds on to: `S`,
+`save()`, `load()` and `render()` (`docs/SHELL-MAP.md`, "5. Last: the state
+itself"). This says where each goes, how the old names stay, what the boot keeps,
+and how each PR shows a fellow's data comes through.
+
+**What the design rests on.** `S` is never rebound: everything that writes it
+writes inside it (`Object.assign(S,…)` in `startQuiz`, `adoptProgress`, `goHome`,
+the mock report and the backup import). Browser suites read `S` and call
+`save()`, `load()`, `render()` and `renderNow()` by name from inside the page.
+Some of them replace a page function and expect its callers to reach the
+replacement: `verify-backup` swaps `adoptProgress` under `takeShared`,
+`verify-quietquiz` swaps `settleEntrances` under `renderNow`. `verify-failsafe`
+rewrites the built page at `function renderNow(){` and `let lastScreen=null;`,
+`verify-app-slots-pure` anchors on the shell's `function render(){`, and
+`verify-gnav-pure` and `verify-sessionbrain-pure` read `renderNow`'s body from the
+shell's text. No suite reads `save()`'s text, so its guard is held by behaviour
+alone (`verify-flushguard`, `verify-backup`).
+
+**Where each goes.**
+
+- *`src/core/progress.js` (`Progress`), no DOM, held by a new
+  `verify-progress-pure`:* the record's constants (its key, the schema version,
+  `SCHEMA_KEYS`, the note shown for a record from a newer copy);
+  `state(boot, env)`, which is today's initializer of `S`; `load(env)`;
+  `save(S, env)`; `write(k, v, env)`, which is `saveJSON`; and
+  `adopt(S, text, env)`, which is `adoptProgress`. Its slot goes straight after
+  `src/core/progressdata.js`'s, above `const boot=load()`. It reaches
+  `ProgressData`, `WeakList`, `MockExam` and `FlagSet` through `root` when it is
+  asked, as `progressdata.js` does.
+- *`PROGRESS_ENV`, what it is handed:* storage (`()=>localStorage`), the `Store`,
+  a getter and setter for `FOREIGN` and for `loadedSchemaVersion`,
+  `halted:()=>reloadingForRestore||Store.isRestoring()` (both halves of #600's
+  guard under one key), `SEEN`, `toast`, `warnStorage`, the timer, `applyTheme`
+  and `notifyThemeRenderers`. Each function is an arrow into the page's name.
+- *`render` and `renderNow` into `src/app/page.js`, as `Page.render(env)` and
+  `Page.renderNow(env)`, once part 4b has made `Page`:* handed `RENDER_ENV`, a
+  getter and setter for `lastScreen`, `lastView` and `figCache`, and every page
+  function they call (`buildNav`, `gnavSync`, `buildScreen`,
+  `withScreenTitle`, `buildFigures`, `attachEvents`, the mounts,
+  `settleEntrances`, `showCrashScreen`, `applyDisplaySettings`,
+  `syncApexBrain`, `applyFocus`, `buildAI`, `setInert`, `mountScrollReveal`,
+  `offlinePaint`, `offlineJob`), each an arrow into the page's name.
+  `Page.render` calls `env.renderNow()`, never its own function, because
+  `verify-failsafe` makes the page's `renderNow` throw to prove the crash screen
+  catches it. `buildScreen` stays the page's dispatch.
+- *The page's in 6b:* `takeShared`, `onProgressStorage`, `catchUpShared` and
+  `drawShared`, which listen and draw. `takeShared` keeps calling
+  `adoptProgress` by the page's name, because `verify-backup` swaps it to show
+  `SEEN` waits for a record to be taken.
+
+**How the old names stay.**
+
+- *`S`* stays the page's name for the same object:
+  `const S=Progress.state(boot,PROGRESS_ENV);`. It becomes `const`, so a rebind
+  is a TypeError at once rather than two copies of a fellow's progress, one
+  shown and one saved. It gets no accessor on `window`: that kind of view
+  (`APEX_TURN`, `LAB`) is for a name a module rebinds, and nothing rebinds `S`.
+  Every ENV's `state:()=>S` is unchanged.
+- *`FOREIGN`, `loadedSchemaVersion`, `reloadingForRestore` and `SEEN`* stay the
+  page's, lent by getter and setter. Suites read `FOREIGN` and `SEEN` by name;
+  `reloadingForRestore` is the boot's; `SEEN` holds the notes record's text as
+  well as the progress record's. Kept in the page, they leave `Progress` with no
+  state of its own, so its pure suite holds it on a stub storage.
+- *`save`, `load`, `saveJSON`, `adoptProgress`, `render` and `renderNow`* stay
+  one-line functions of the same names, so the ENVs' `save:()=>save()` and
+  `render:()=>render()`, and every suite that calls them, are unchanged. The
+  shell keeps the text `function render(){`, and writes `renderNow` with a line
+  break after `function renderNow(){`, so `verify-failsafe`'s sabotage still
+  lands; if it ever misses, its check fails rather than passing on nothing.
+- *Getters, never values,* for every name the boot rebinds once the database
+  answers (`INK`, `NOTES`, `CHATS`, `LOG`), and for `REF` and `FOREIGN`. An env
+  that held the earlier value would draw from, and add strokes to, an object
+  the next save no longer writes.
+
+**The boot.** It stays in the shell as statements in order, not a function in a
+module: the order is the guarantee, and the boot is what E2 hashes.
+
+1. `src/core/store.js`'s slot, first, so it reads what each mirrored key held
+   before any of the app's code can write; then `Store.onFailure(warnStorage)`.
+2. `INK`, `NOTES`, `LOG` and `CHATS`, read through `Store.get` before the
+   database has hydrated.
+3. The slots of `progressdata.js` and `progress.js`, then `const boot=load();`
+   and `const S=Progress.state(…)`, above the first statement that reads `S` as
+   the script loads (`S.mock=mockLoad()…`).
+4. The `storage`, `pageshow`, `visibilitychange` and `pagehide` listeners.
+5. The theme, reading size and width, `watchSystemTheme()`, the error listeners,
+   then `render()`. The first render has no screen before it, so it never takes
+   the view transition and draws before it returns.
+6. `Store.ready()`. On a restore: `reloadingForRestore=true` first, then the
+   toast, then the reload after its delay. Otherwise the large stores are
+   read again into the page's names, and the screen drawn again only if they
+   changed.
+7. The mirror's tick, armed only after `ready`, and doing nothing while the page
+   restores or waits to reload.
+
+Before a function moves, its entry in the map's "What runs as the script loads"
+says whether the load reaches it above the new slot; a module is not hoisted.
+
+**Storage stays atomic, and a restore still reloads safely (#600).**
+
+- `save()` stays one synchronous `setItem` of the whole record. `SEEN` changes
+  only after it succeeds; a failure calls `warnStorage()`. Its first statement is
+  the guard, `if(env.halted()) return;`, before the record is serialised.
+  Nothing becomes asynchronous or deferred: a write that waited could be lost
+  with a page the iPad kills.
+- `FOREIGN` is carried through every save, and the version written is the
+  greater of this build's and the one loaded whenever `FOREIGN` holds anything.
+  `adopt` refuses a record through `ProgressData.fromBackup` before it changes
+  `S`.
+- Untouched by 6b: `src/core/store.js` (its restore pass, `restoring`, the
+  unarmed mirror), the reload into restored progress, the mirror's tick,
+  `rateNoteRecall()`'s guard, and the service worker: the reload on
+  `controllerchange` and its once-per-tab flag live in `scripts/build-pwa.js`'s
+  boot, not in the shell, and `sw.js` is not the shell's.
+
+**The view-transition gap.** `render()` works out whether the screen changes and
+writes `lastScreen` at once, then hands `renderNow` to `startViewTransition`,
+whose callback runs later. Whatever follows `render()` (`toTop()`, a focus) runs
+while the old screen is still in the document. That is today's behaviour, and the
+move keeps it:
+
+- No `await`, frame or promise is added in or around `render`; `Page.render`
+  returns at once, as `render()` does now.
+- `updateCallbackDone` still reaches the crash screen, and `ready` and `finished`
+  are still swallowed, moved word for word.
+- `startViewTransition` is looked up on the `document` handed in at each call,
+  never kept: the WebKit harness deletes it (`tests/_engine.js`) and
+  `tests/_render.js` wraps it on the prototype.
+- WebKit runs do not take the transition, and the iPad's Safari does. Its path is
+  measured in Chromium alone, and the PR that moves `render` says so; the plain
+  path is measured in both.
+- A new browser check waits with `tests/_render.js`, and never takes the draw as
+  done when `render()` returns.
+
+**6b, in order.** Every PR runs the pure suites, `tools/shell-map.js --write`
+then `--check`, `tests/verify-stats.js` and the leak guard, and registers a new
+suite as `peek-pure` was (`scripts/verify.js`, `PENDING_RECORD`, its workflow
+step). Every new or changed check is seen to fail on an injected defect, and the
+PR shows its `FAIL` line. Every moved body is shown to be the shell's text:
+undoing each rename on the moved text gives back the shell's text exactly.
+
+1. *The record, into `progress.js`.* It does not need 4b. `verify-progress-pure`
+   holds, on a stub storage: the guard, both halves together and each alone;
+   the `setItem` made before `save` returns; `FOREIGN` and the version; the note
+   for a newer record, deferred; a record that does not parse read as nothing;
+   `write`'s `SEEN` and version; `state()` on a missing record, a bad exam date,
+   no flags list, and a day kept for a question no longer missed. From the
+   shell's text, through `tests/_source.js`: the one-line functions, the slot
+   above `const boot=load()`, every `PROGRESS_ENV` key an arrow or a getter, and
+   `const S=` with nothing assigning `S`. Pure suites run beside it:
+   `verify-progressdata-pure`, `verify-store-pure`, `verify-statsscreen-pure`.
+   Browser, in Chromium while iterating: `backup`, `flushguard`, `store`,
+   `schema`, `windows`, `flags`, `mockscreen`, `failsafe` and `inksave`; in
+   WebKit once at the end: `backup`, `flushguard`, `store`, `schema` and
+   `windows`.
+2. *The draw, into `Page`, after 4b.* `verify-page-pure` holds `Page.render` and
+   `Page.renderNow` and `RENDER_ENV`'s keys. `verify-gnav-pure` and
+   `verify-sessionbrain-pure` read `renderNow` from the module, and are seen to
+   fail there first; `verify-app-slots-pure`'s and `verify-failsafe`'s anchors
+   stay. Browser, in Chromium: `render`, `failsafe`, `focus`, `quietquiz`,
+   `layout`, `polish`, `engine`, `taps`, `floor`, and `pwa` for the shell's
+   budget; in WebKit once at the end, the same.
+
+**What could lose a fellow's data, and the proof each PR gives.**
+
+| What | PR | Shown by |
+|---|---|---|
+| A save while the page waits to reload into restored progress writes the empty boot over it, and over its copy | 1 | `verify-flushguard`'s and `verify-backup`'s checks of that window, in Chromium and WebKit; the new pure check of the guard, seen to fail |
+| A save drops a newer copy's fields, or stamps a lower version | 1 | `verify-backup`'s schema check, `verify-schema`, `verify-windows`, and a pure case |
+| `S` built differently from today, so the first save writes the difference | 1 | The moved text compared with the shell's, and the pure cases of `state()` |
+| Two progress objects, one drawn and one saved | 1 | `const S`, the check that nothing assigns it, `state:()=>S` unchanged |
+| Another window's record taken without the restore's rules, or `SEEN` marked before it is taken | 1 | `verify-backup`'s `takeShared` check, `verify-windows` |
+| A write made late, lost with the page | 1 | The pure check that `setItem` is called before `save` returns |
+| An env holding an old `INK`, `NOTES`, `CHATS` or `LOG`, so new strokes go into an object nothing saves | 1, 2 | The checks that ENV keys are arrows or getters; `verify-store`, `verify-inksave` |
+| A module slotted below a statement that calls it as the script loads: a blank app | 1, 2 | The map's load list, the slot check, `verify-failsafe`'s clean boot |
+
+When 6b is done, the shell holds its markup, its slots, the boot, and the
+one-line names and ENVs that join the page to its modules, with whatever the map
+still lists. Part 6 does not claim to empty those.
+
 ## Where the heart is baked
 
 Worth knowing before touching `src/core/heart3d.js` (2,118 lines).
