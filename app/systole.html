@@ -3236,18 +3236,9 @@ function planNow(minutes){
 }
 /* ── Topic runs — src/core/topicrun.js groups questions that are about the same thing (shared distinctive
    words, within one chapter) into runs of three to five, starting from what you missed, then what is due.
-   Asked back to back in the order it gives, as a review session: ratings move the schedule as usual. ── */
-let _runsKey='',_runs=[],_runsShown=[];
-function topicRunsNow(){
-  const dueIds=new Set(dueQuestions().map(q=>q.id));
-  const key=POOL.length+'|'+S.missed.size+'|'+dueIds.size;
-  if(key!==_runsKey){
-    _runsKey=key;
-    try{ _runs=TopicRun.runs({pool:POOL.filter(q=>!q.bad),missed:S.missed,due:dueIds,size:4,max:3}); }
-    catch(_){ _runs=[]; }   // a card that cannot be worked out is no card, not a broken screen
-  }
-  return _runs;
-}
+   Asked back to back in the order it gives, as a review session: ratings move the schedule as usual. The runs,
+   worked out once for each bank, missed count and due count, are src/app/study.js's (StudyScreen.runsNow), below
+   the Study screen's slot with topicRunsNow(). ── */
 /* ── Voice session — src/core/voicemode.js decides what to say and how to read what was said; the browser's
    speechSynthesis speaks and SpeechRecognition listens. It drives the ordinary quiz screen (startQuiz in review
    mode), so an answer is scored by selectOpt and rated by rateReview exactly as when tapped: right → Good, wrong →
@@ -4831,21 +4822,27 @@ function mountChapterBars(){
     bars.forEach(b=>{ b.style.width=(b.dataset.w||'0')+'%'; });
   }));
 }
-/* The Study screen's markup, with arc() and examLeftText(), is src/app/study.js. The topic runs are worked out
-   here first, into _runsShown, which startRun() reads when a run is tapped; the handlers the markup names stay here. */
+/* The Study screen is src/app/study.js: its markup with arc() and examLeftText(), the topic runs it works out first
+   (StudyScreen.runsNow) and its drawing (StudyScreen.build), which puts them in STUDY_RUNS.shown, where startRun() reads
+   them when a run is tapped. STUDY_RUNS is the runs' state, made by the module; _runsKey, _runs and _runsShown stay, each
+   a view of one field, because browser suites say them from inside the page. topicRunsNow() stays a name of the page's
+   because a suite replaces it, and buildStudy() asks for it through STUDY_ENV. */
 @@SLOT[src:src/app/study.js]@@
-function buildStudy(){
-  _runsShown=topicRunsNow();
-  return StudyScreen.screenHtml(S,CHAPTERS,CH_COLORS,{CH_SHORT,CH_ICONS,POOL,TOTAL_Q,NOTES,INK,QBYID,_flagArm,_runsShown,
-    dueQuestions,startedCount,masteryFor,planNow,recentPerDay,examDaysLeft,flaggedQs,todayISO,StudyPlan,FlagSet,FSRS,chIcon,chInk,e,icon});
-}
+const STUDY_RUNS=StudyScreen.runsState();
+const studyRunsView=f=>({get(){ return STUDY_RUNS[f]; },set(v){ STUDY_RUNS[f]=v; },configurable:true});
+Object.defineProperties(window,{_runsKey:studyRunsView('key'),_runs:studyRunsView('runs'),_runsShown:studyRunsView('shown')});
+function topicRunsNow(){ return StudyScreen.runsNow(STUDY_RUNS,STUDY_ENV); }
+function buildStudy(){ return StudyScreen.build(STUDY_ENV); }
 /* What the Study screen's buttons do is src/app/study.js too (docs/ROADMAP.md, E1): the way in, a plan, a topic run, the
    exam date, and clearing every flag in two taps. The runs shown, the flags' arming and the dwell stay here, lent through
    STUDY_STATE, as suites read and write them by these names. */
-const STUDY_STATE={get runs(){ return _runsShown; },get arm(){ return _flagArm; },set arm(v){ _flagArm=v; },get armAt(){ return _flagArmAt; },set armAt(v){ _flagArmAt=v; }};
+const STUDY_STATE={get runs(){ return STUDY_RUNS.shown; },get arm(){ return _flagArm; },set arm(v){ _flagArm=v; },get armAt(){ return _flagArmAt; },set armAt(v){ _flagArmAt=v; }};
 const STUDY_ENV={state:()=>S,study:()=>STUDY_STATE,dwell:()=>FLAG_DWELL_MS,flagged:()=>flaggedQs(),plan:m=>planNow(m),byId:()=>QBYID,
   quiz:(ch,mode,deck)=>startQuiz(ch,mode,deck),validDate:v=>validExamDate(v),observe:d=>observeReviewQueue(d),today:()=>todayISO(),
-  save:()=>save(),render:()=>render(),top:()=>toTop(),focus:sel=>focusEl(sel),toast:m=>toast(m)};
+  save:()=>save(),render:()=>render(),top:()=>toTop(),focus:sel=>focusEl(sel),toast:m=>toast(m),
+  runs:()=>STUDY_RUNS,runsNow:()=>topicRunsNow(),due:()=>dueQuestions(),pool:()=>POOL,topicRun:()=>TopicRun,chapters:()=>CHAPTERS,colors:()=>CH_COLORS,
+  kit:()=>({CH_SHORT,CH_ICONS,POOL,TOTAL_Q,NOTES,INK,QBYID,_flagArm,_runsShown:STUDY_RUNS.shown,
+    dueQuestions,startedCount,masteryFor,planNow,recentPerDay,examDaysLeft,flaggedQs,todayISO,StudyPlan,FlagSet,FSRS,chIcon,chInk,e,icon})};
 function goStudy(){ StudyScreen.go(STUDY_ENV); }
 function startPlan(minutes){ StudyScreen.plan(minutes,STUDY_ENV); }
 function startRun(i){ StudyScreen.run(i,STUDY_ENV); }
