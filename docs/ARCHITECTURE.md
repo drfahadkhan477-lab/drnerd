@@ -29,7 +29,7 @@ it to stay under: PhotoSwipe, perfect-freehand, and the Practice Lab.
 
 | Layer | Holds | Rule |
 |---|---|---|
-| `src/core/` | Models with no DOM: physio, FSRS, pearl, brain, store, flagset, apexsignals, and what has left the shell (markdown, providererror, geminifetch, geminiturn, reviewqueue, apexwire, apexturn, ranker, apextools, apexcontext, apexsummary, and actions, the one delegated listener E2 puts in place of inline handlers) | Must run under Node for the pure suites |
+| `src/core/` | Models with no DOM: physio, FSRS, pearl, brain, store, flagset, apexsignals, and what has left the shell (markdown, providererror, geminifetch, geminiturn, reviewqueue, apexwire, apexturn, ranker, apextools, apexcontext, apexsummary, progress (the progress record and S as a launch builds it), and actions, the one delegated listener E2 puts in place of inline handlers) | Must run under Node for the pure suites |
 | `src/ui/` | Presenters that draw: wiggers, ecg12, echo, heroRhythm, pencil, livingDiagram, and what left the shell in E1: ink (the pen's layer over a host), pearlcurrent (the ECG along the pearl's card), heroheart (the 3D heart on Home), figviewer (the figure viewer) rail (the pen's tool rail and sticky notes) brainlive (the Brain page, live) and pearlfit (the pearl's card, fitted) | DOM allowed, no business rules |
 | `src/lab/` | The Practice Lab: sounds, tracings, strips, heartmap, drill, progress, items, ui | Only `mountPractice()` reaches it |
 | `src/app/` | Screens that have left the shell, one file each: results, memory, rhythmlab, annotations, mockreport, search, study, refs, quiz, mock, sessions, stats, home, apexpanel, the Apex panel's markup, refimporter, what the library's Import does with the files picked, apexsetup, the setup panel's controls, selftest, the on-device self-test, and page, what every screen calls of the page itself (`toast`, `toTop`, `applyTheme`) | A function of what the page hands it; changes nothing it is given; must run under Node |
@@ -271,8 +271,16 @@ alone (`verify-flushguard`, `verify-backup`).
   `SCHEMA_KEYS`, the note shown for a record from a newer copy);
   `state(boot, env)`, which is today's initializer of `S`; `load(env)`;
   `save(S, env)`; `write(k, v, env)`, which is `saveJSON`; and
-  `adopt(S, text, env)`, which is `adoptProgress`. Its slot goes straight after
-  `src/core/progressdata.js`'s, above `const boot=load()`. It reaches
+  `adopt(S, text, env)`, which is `adoptProgress`. Its slot, the record's
+  names and `PROGRESS_ENV` stand straight after `SEEN`, above `saveJSON`: the AI
+  settings' repair calls `saveJSON()` as the script loads, long before the boot
+  reads the record. (The first placement, after `src/core/progressdata.js`'s
+  slot, threw there. The map said nothing then: its load list named only
+  functions reached from above their own text, and `saveJSON`'s text stood
+  above that call. Since `c8ad4e6` it names every load-time statement that
+  reaches each function, and lists `REF`'s initializer and that statement for
+  `saveJSON`.) `const boot=load()` and `S` stay after `ProgressData`'s
+  slot, which `state()` asks. It reaches
   `ProgressData`, `WeakList`, `MockExam` and `FlagSet` through `root` when it is
   asked, as `progressdata.js` does.
 - *`PROGRESS_ENV`, what it is handed:* storage (`()=>localStorage`), the `Store`,
@@ -327,9 +335,11 @@ module: the order is the guarantee, and the boot is what E2 hashes.
    before any of the app's code can write; then `Store.onFailure(warnStorage)`.
 2. `INK`, `NOTES`, `LOG` and `CHATS`, read through `Store.get` before the
    database has hydrated.
-3. The slots of `progressdata.js` and `progress.js`, then `const boot=load();`
-   and `const S=Progress.state(…)`, above the first statement that reads `S` as
-   the script loads (`S.mock=mockLoad()…`).
+3. `progress.js`'s slot, the record's names and `PROGRESS_ENV`, above every
+   statement that writes a store as the script loads; later, after
+   `progressdata.js`'s slot, `const boot=load();` and `const S=Progress.state(…)`,
+   above the first statement that reads `S` as the script loads
+   (`S.mock=mockLoad()…`).
 4. The `storage`, `pageshow`, `visibilitychange` and `pagehide` listeners.
 5. The theme, reading size and width, `watchSystemTheme()`, the error listeners,
    then `render()`. The first render has no screen before it, so it never takes
