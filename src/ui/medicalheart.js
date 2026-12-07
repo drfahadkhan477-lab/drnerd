@@ -4,6 +4,34 @@
 let view = null;
 const STEAM_MS = 820;
 
+/* The single file carries the model, the viewer and its library as base64
+   (scripts/medical-asset.js); the split build sets HERO_MEDICAL_ASSET to files.
+   The names here only identify the asset; urls() gives what to load. */
+if (root.HERO_MEDICAL_INLINE && !root.HERO_MEDICAL_ASSET)
+  root.HERO_MEDICAL_ASSET = {model: 'inline:medical-heart.glb', viewer: 'inline:medical-viewer.js', inline: root.HERO_MEDICAL_INLINE};
+
+function bytes(b64) {
+  const text = atob(b64), out = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
+  return out;
+}
+
+// Made once, on first use, and kept: the config outlives any one view of it. The viewer and its library are modules,
+// which only a URL can bring in; the model is handed over as bytes.
+function urls(config) {
+  const inline = config.inline;
+  if (!inline) return config;
+  if (!config.urls) {
+    const blob = (parts, type) => URL.createObjectURL(new Blob(parts, {type}));
+    const three = blob([bytes(inline.three)], 'text/javascript');
+    const viewer = new TextDecoder().decode(bytes(inline.viewer)).replace("'./three-gltf.js'", JSON.stringify(three));
+    /* The model goes to the viewer as its bytes, not a URL: fetching a blob: URL from the file:// page is what WebKit
+       refuses "due to access control checks" when a reload catches it in flight (CI, verify-resume in WebKit). */
+    config.urls = {model: bytes(inline.glb), viewer: blob([viewer], 'text/javascript')};
+  }
+  return config.urls;
+}
+
 // Paint one translucent cloud in the current theme. Each beat reuses it.
 function steamSprite(canvas) {
   const sprite = document.createElement('canvas');
@@ -91,6 +119,7 @@ function fitSteam(v, vent) {
   v.vent = vent;
   v.model.style.setProperty('--vent-x', (100 * vent.x) + '%');
   v.model.style.setProperty('--vent-y', (100 * vent.y) + '%');
+  if (Number.isFinite(vent.base)) v.panel?.style.setProperty('--heart-base', (100 * vent.base).toFixed(1) + '%');
   const w = v.model.clientWidth, h = v.model.clientHeight;
   if (!w || !h) return;
   const scale = Math.min(devicePixelRatio || 1, 1.5, 480 / Math.max(w, h));
@@ -114,9 +143,9 @@ function load(v) {
     v.dispose = null;
     v.refresh();
   }
-  import(v.config.viewer).then(viewer => viewer.mount(v.model, v.config.model, {
+  Promise.resolve().then(() => urls(v.config)).then(source => import(source.viewer).then(viewer => viewer.mount(v.model, source.model, {
     signal: v.controller.signal, onVent: vent => fitSteam(v, vent), onError: failed
-  })).then(dispose => {
+  }))).then(dispose => {
     if (view !== v || v.failed) { dispose(); return; }
     v.dispose = dispose;
     v.ready = true;
@@ -173,5 +202,5 @@ function sync(panel, config, active, stop, refresh) {
   return ready;
 }
 
-root.MedicalHeart = { sync, sample, draw, failed: panel => !!view?.failed && view.panel === panel };
+root.MedicalHeart = { sync, sample, draw, urls, failed: panel => !!view?.failed && view.panel === panel };
 })(typeof window === 'undefined' ? this : window);

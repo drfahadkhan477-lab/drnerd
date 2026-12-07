@@ -62,4 +62,29 @@ function loadMedicalAsset(file = bundled) {
   }
 }
 
-module.exports = { loadMedicalAsset };
+/* The single file has no files beside it, so it carries the model, the viewer
+   and the viewer's library as one line of base64 after the anatomical mesh's
+   (src/ui/medicalheart.js makes them blob URLs the first time the heart is
+   drawn). The split build ships the same three as files and strips the line. */
+const viewerFile = path.resolve(__dirname, '../src/ui/medical-viewer.mjs');
+const libraryFile = path.resolve(__dirname, '../docs/vendor/three/three-gltf.js');
+const MESH_LINE = /\nwindow\.HEART3D_MESH_B64='[A-Za-z0-9+\/=]*';/g;
+const INLINE_LINE = /\nwindow\.HERO_MEDICAL_INLINE=\{[^\n]*\};(?=\n)/g;
+
+function inlineMedicalHeart(html, glb) {
+  if (!glb) return html;
+  const anchors = html.match(MESH_LINE) || [];
+  if (anchors.length !== 1) throw new Error(`the mechanical heart goes after the anatomical mesh, found ${anchors.length} times, not once`);
+  if ((html.match(INLINE_LINE) || []).length) throw new Error('the single file already carries the mechanical heart');
+  const b64 = f => fs.readFileSync(f).toString('base64');
+  const line = '\nwindow.HERO_MEDICAL_INLINE=' + JSON.stringify({glb: glb.toString('base64'), viewer: b64(viewerFile), three: b64(libraryFile)}) + ';';
+  return html.replace(MESH_LINE, m => m + line);
+}
+
+function stripInlineMedicalHeart(code) {
+  const hits = code.match(INLINE_LINE) || [];
+  if (hits.length > 1) throw new Error(`${hits.length} inline mechanical hearts in app.js, expected one at most`);
+  return code.replace(INLINE_LINE, '');
+}
+
+module.exports = { loadMedicalAsset, inlineMedicalHeart, stripInlineMedicalHeart };

@@ -80,7 +80,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
           .some((value, index) => index % 4 === 3 && value > 10);
     }, null, { timeout: 6000 }).then(() => true, () => false);
     ok('the packaged mechanical heart loads and pumps with visible steam', loaded && motion);
-    if (loaded) await panel.getByRole('button', { name: 'Anatomical view' }).click();
+    // The model is chosen in Settings now (Home heart); the anatomical heart is what the rest of this suite measures.
+    if (loaded) await page.evaluate(() => setHeartModel('anatomical'));
   }
 
 
@@ -103,8 +104,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       after: (() => { const c = p(2).querySelectorAll('.lab-card'), d = p(2).querySelector('.door'); return !!(c.length && d && (c[c.length - 1].compareDocumentPosition(d) & 4)); })(),
     };
   });
-  ok('there are three pages and no tab bar: Home ends with Brain, Labs / Chapters and Apex shortcuts, and Brain and Labs have a way Home',
-     parts.pages === 3 && parts.tabs === 0 && parts.homeDoors.join('|') === 'Brain|Labs / Chapters|Apex' && parts.backs.join() === 'true,true', JSON.stringify({ pages: parts.pages, tabs: parts.tabs, doors: parts.homeDoors, backs: parts.backs }));
+  ok('there are three pages and no tab bar: Home ends with Brain, Labs and Apex shortcuts, and Brain and Labs have a way Home',
+     parts.pages === 3 && parts.tabs === 0 && parts.homeDoors.join('|') === 'Brain|Labs|Apex' && parts.backs.join() === 'true,true', JSON.stringify({ pages: parts.pages, tabs: parts.tabs, doors: parts.homeDoors, backs: parts.backs }));
   ok('Home holds the hero and the pearl, no progress bar and none of the study doors', parts.home.hero && parts.home.pearl && !parts.home.prog && parts.home.doors === 0, JSON.stringify(parts.home));
   ok('Brain holds the gauge, a row for every chapter, and Progress', parts.brain.gauge && parts.brain.rows === parts.brain.chapters && parts.brain.rows > 0 && parts.brain.doors === 0 && parts.brain.progress,
      JSON.stringify(parts.brain));
@@ -118,7 +119,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const cards = [...document.querySelectorAll('.lab-card')].map(c => { const s = getComputedStyle(c); return { img: s.backgroundImage.slice(0, 20), edge: parseFloat(s.borderTopWidth) }; });
     setTheme(was); return cards; });
   ok('in High contrast every Labs card is the palette\'s plain card, with an edge of 2px or more', hc.length === 4 && hc.every(c => c.img === 'none' && c.edge >= 2), JSON.stringify(hc));
-  ok('and under them the study tools, Chapters first', parts.after && parts.labDoors.join('|') === 'Chapters|Search|Notes|Memory|Annotations',
+  /* Chapters left Labs for Brain (the owner's choice, December 2026). */
+  ok('and under them the study tools, Search first, and no Chapters', parts.after && parts.labDoors.join('|') === 'Search|Notes|Memory|Annotations',
      parts.labDoors.join(' · ') + (parts.after ? '' : ' (not under the labs)'));
 
   head('one screen tall');
@@ -164,7 +166,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   }
 
   head('the study tools: a bento with no empty cell, solid tiles, and the keyboard going the way the eye does');
-  /* Chapters owns the first row, followed by four utilities, two across on a phone. Measured on
+  /* Four utilities: one row on an iPad, two across on a phone (Chapters went to Brain, December 2026). Measured on
      the tiles themselves: a row is full when its tiles reach both edges of the grid with no gap wider than the grid's own. */
   for (const size of [{width:1180,height:820},{width:834,height:1194},{width:1024,height:768},{width:390,height:844}]) {
     await page.setViewportSize(size);
@@ -181,7 +183,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
         small: tiles.filter(x => x.h < 88 || x.w < 44).map(x => `${x.name} ${Math.round(x.w)}x${Math.round(x.h)}`), blurred: tiles.filter(x => x.blur).map(x => x.name) };
     });
     const at = `${size.width}×${size.height}`;
-    ok(`${at}: five study tools in ${size.width < 700 ? 'three rows' : 'two rows'}, Chapters alone first`, t.n === 5 && t.rows.length === (size.width < 700 ? 3 : 2) && t.rows[0] === 'Chapters', JSON.stringify(t.rows));
+    ok(`${at}: four study tools in ${size.width < 700 ? 'two rows' : 'one row'}, Search first`, t.n === 4 && t.rows.length === (size.width < 700 ? 2 : 1) && t.rows[0].startsWith('Search+'), JSON.stringify(t.rows));
     ok(`${at}: and every row is full, so no cell is left empty`, t.full.length > 0 && t.full.every(Boolean), JSON.stringify({ rows: t.rows, full: t.full }));
     ok(`${at}: each tile at least 88px tall, a target well past 44px`, t.small.length === 0, t.small.join(', '));
     ok(`${at}: no tile is blurred: they are content, not navigation`, t.blurred.length === 0, t.blurred.join(', '));
@@ -258,21 +260,20 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
        !drawn ? 'not drawn, or the capsule is up' : !tapped ? 'could not be tapped' : await page.evaluate(() => JSON.stringify({ screen: S.screen, page: homePage })));
   }
 
-  /* Tapped: the pages glide and the capsule keeps the focus; the Chapters tile opens Study; Labs from there goes back to Labs. */
+  /* Tapped: the pages glide and the capsule keeps the focus; Brain's Browse all chapters opens Study (Chapters left
+     Labs for Brain, December 2026); Brain from there goes back to Brain. */
   await page.setViewportSize({width:1180,height:820});
   await homeAt(2, 'Labs');
   await page.locator('#gnav [data-go="brain"]').click();
   await settled(page, () => homePage === 1 && !homeTween, { label: 'the pager at Brain' }); await quiet(page);
   const tb = await page.evaluate(() => ({ page: homePage, lit: (document.querySelector('#gnav [aria-current="page"]') || {}).dataset?.go, focus: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.go : null }));
   ok('tapped, Brain glides the pager to Brain, lights Brain and keeps the focus on the capsule', tb.page === 1 && tb.lit === 'brain' && tb.focus === 'brain', JSON.stringify(tb));
-  await page.locator('#gnav [data-go="labs"]').click();
-  await settled(page, () => homePage === 2 && !homeTween, { label: 'back at Labs' });
-  await page.locator('#homePage2 .door[data-action="goStudy"]').click();
+  await page.locator('#homePage1 .brain-all[data-action="goStudy"]').click();
   await settled(page, () => !window.__vtLive && S.screen === 'study', { label: 'Chapters' }); await quiet(page);
-  await page.locator('#gnav [data-go="labs"]').click();
-  await settled(page, () => !window.__vtLive && S.screen === 'home', { label: 'Labs from Chapters' }); await quiet(page);
+  await page.locator('#gnav [data-go="brain"]').click();
+  await settled(page, () => !window.__vtLive && S.screen === 'home', { label: 'Brain from Chapters' }); await quiet(page);
   const tl = await capsule();
-  ok('Chapters opens Chapters, and Labs from there opens Home on the Labs page, lit on Labs', tl.screen === 'home' && tl.page === 2 && tl.lit === 'labs', JSON.stringify(tl));
+  ok('Browse all chapters, in Brain, opens Chapters, and Brain from there opens Home on the Brain page, lit on Brain', tl.screen === 'home' && tl.page === 1 && tl.lit === 'brain', JSON.stringify(tl));
   await page.setViewportSize({width:1180,height:820});
   await page.evaluate(()=>homeGo(0,false)); await still('Home after tablet sizes');
   // The pearl and live heart are already visible.

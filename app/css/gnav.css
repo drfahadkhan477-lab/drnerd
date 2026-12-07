@@ -216,6 +216,30 @@ body.on-home #navbar .icon-btn{--icon-acc:var(--teal-ink);--icon-knob:var(--card
 #generalSettings .set-ico .icon{width:19px;height:19px}
 #generalSettings .set-lede{margin:6px 0 4px;font-size:13px;line-height:1.45}
 #generalSettings select{border-radius:12px}
+#generalSettings .set-nav button[aria-current]{border-color:var(--teal-ink);background:var(--teal4);color:var(--teal-ink)}
+#generalSettings .set-nav{padding:12px 0 2px}
+#generalSettings a{color:var(--teal-ink)}
+#generalSettings .set-credit{font-size:13px}
+#generalSettings .set-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+#generalSettings .set-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:12px 0 0}
+#generalSettings .set-facts>div{min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+#generalSettings .set-facts dt{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#generalSettings .set-facts dd{margin:3px 0 0;font-size:var(--t-meta);line-height:1.4;overflow-wrap:break-word}
+/* A window of its own on an iPad (the owner's choice, December 2026): centred over a dimmed app, the sections' way in a
+   rail at the left that stays as they scroll, each section a card to its right. A phone keeps the full-screen sheet. */
+@media(min-width:700px){
+  #generalSettings{left:calc(12px + var(--sal));width:min(980px,calc(100vw - 24px - var(--sal) - var(--sar)));
+    height:min(860px,calc(100% - 24px - var(--sat) - var(--sab)));margin:auto;padding-top:0;border-radius:28px;
+    box-shadow:0 40px 90px -30px rgba(8,15,30,.55)}
+  #generalSettings[open]{display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:24px;align-content:flex-start}
+  #generalSettings header{grid-column:1/-1;top:0;padding:18px 0 14px}
+  #generalSettings .set-nav{grid-column:1;grid-row:2/span 8;align-self:flex-start;position:sticky;top:92px;flex-direction:column;
+    flex-wrap:nowrap;gap:4px;padding:16px 0 0}
+  #generalSettings .set-nav button{justify-content:flex-start;width:100%;border-color:transparent;background:transparent;border-radius:14px;
+    padding:0 12px;font-size:var(--t-meta)}
+  #generalSettings .set-nav button[aria-current]{background:var(--teal4);border-color:var(--teal-ink)}
+  #generalSettings section,#generalSettings footer{grid-column:2}
+}
 
 /* ═══ THE FLOATING ISLAND ═══
    The owner's choice of November 2026 (design B of two): the top bar is one frosted, rounded island floating just under the

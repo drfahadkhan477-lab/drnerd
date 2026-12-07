@@ -53,7 +53,7 @@ module.exports = async function homeLanding(page,ok,settled){
   await settled(page,()=>homePage===2&&!homeTween,{label:'Labs opened'});
   await settled(page,()=>window.__doorStarts.size>=document.querySelectorAll('#homePage2 .door-ic .icon').length,{label:'study-tool entrances',timeout:8000}).catch(()=>{});
   const motion=await page.evaluate(()=>[...document.querySelectorAll('#homePage2 .door-ic .icon')].map(e=>window.__doorStarts.has(e)&&getComputedStyle(e).animationIterationCount==='1'));
-  ok('all five study-tool icons animate once when Labs opens',motion.length===5&&motion.every(Boolean));
+  ok('all four study-tool icons animate once when Labs opens',motion.length===4&&motion.every(Boolean));
   await page.emulateMedia({reducedMotion:'reduce'});
   ok('study-tool icons stop for reduced motion',await page.evaluate(()=>[...document.querySelectorAll('#homePage2 .door-ic .icon')].every(e=>getComputedStyle(e).animationName==='none'&&e.getAnimations().length===0)));
   await page.emulateMedia({reducedMotion:'no-preference'});

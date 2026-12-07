@@ -250,16 +250,17 @@ onDeath(() => ({ section, checks: passed + failed, errors,
      behind the words, which is what the card wanted along its foot. */
   ok('the pearl carries a current of its own', homeShape.pearlCurrent);
   ok('and the corner loop it replaced is gone', homeShape.pearlPV === false);
-  ok('the doors are a row on the Labs page, under the labs', homeShape.doors >= 5, String(homeShape.doors));
-  const firstDoor = await page.evaluate(() => {
-    const d = document.querySelector('#homePage2 .door-row .door');
-    /* Progress is in Brain. Chapters owns the first row in Labs. */
-    const w = d.getBoundingClientRect().width, rest = [...document.querySelectorAll('#homePage2 .door-row .door')].slice(1).map(e => e.getBoundingClientRect().width);
-    return { wide: d.classList.contains('door-wide'), w: Math.round(w), widest: rest.length === 4 && rest.every(x => w > x + 0.5) };
+  ok('the doors are a row on the Labs page, under the labs', homeShape.doors >= 4, String(homeShape.doors));
+  const chapters = await page.evaluate(() => {
+    /* Chapters left Labs for Brain (the owner's choice, December 2026): Brain's Chapters heading carries the way to it,
+       and the four tools left in Labs share their row evenly. */
+    const ws = [...document.querySelectorAll('#homePage2 .door-row .door')].map(e => Math.round(e.getBoundingClientRect().width));
+    const all = document.querySelector('#homePage1 .brain-ch-head .brain-all');
+    return { inLabs: !!document.querySelector('#homePage2 [data-action="goStudy"]'), inBrain: !!all && all.dataset.action === 'goStudy' && /Browse all chapters/.test(all.textContent), ws };
   });
-  ok('Chapters is the first door, and the widest: none is wider, and the utilities are narrower',
-     homeShape.labels[0] === 'Chapters' && firstDoor.wide && firstDoor.widest,
-     homeShape.labels.join(', ') + ' · ' + JSON.stringify(firstDoor));
+  ok('Chapters is in Brain, beside its heading, and no longer in Labs, whose four tools are one width',
+     homeShape.labels.join(', ') === 'Search, Notes, Memory, Annotations' && !chapters.inLabs && chapters.inBrain && chapters.ws.length === 4 && chapters.ws.every(w => Math.abs(w - chapters.ws[0]) <= 1),
+     homeShape.labels.join(', ') + ' · ' + JSON.stringify(chapters));
   ok('the study material is NOT on the home screen any more',
      !homeShape.rail && !homeShape.feed && homeShape.tiles === 0,
      `rail ${homeShape.rail}, feed ${homeShape.feed}, ${homeShape.tiles} tiles`);
@@ -267,7 +268,7 @@ onDeath(() => ({ section, checks: passed + failed, errors,
   /* render() runs inside document.startViewTransition, so the DOM is not
      updated by the time the click handler returns — wait for the screen the
      door opens onto rather than reading straight after. */
-  await page.evaluate(() => document.querySelector('.door-wide').click());
+  await page.evaluate(() => document.querySelector('#homePage1 .brain-all').click());
   await page.waitForFunction(() => typeof S !== 'undefined' && S.screen === 'study'
     && !!document.querySelector('.ch-tile'), null, { timeout: 15000 });
   const study = await page.evaluate(() => ({
@@ -481,7 +482,7 @@ onDeath(() => ({ section, checks: passed + failed, errors,
     /* The doors moved off Home: it is the hero and the pearl now, and the doors are on the Labs page, two swipes away
        (verify-homepager). */
     ok('no doors under the hero any more: they are on the Labs page',
-       pro.homeDoors === 0 && pro.labDoors >= 5, `${pro.homeDoors} on Home, ${pro.labDoors} on Labs`);
+       pro.homeDoors === 0 && pro.labDoors >= 4, `${pro.homeDoors} on Home, ${pro.labDoors} on Labs`);
 
     const air = await at(1194, 834);
     ok('an 11-inch iPad in landscape fits too',
@@ -697,7 +698,9 @@ onDeath(() => ({ section, checks: passed + failed, errors,
         const f=shortcut.getBoundingClientRect(), hit=document.elementFromPoint(f.x+f.width/2,f.y+f.height/2);
         const result={ vw:innerWidth,vh:innerHeight,floating:!!fab.getClientRects().length,
           hit:shortcut.contains(hit),scrolls:document.documentElement.scrollHeight-innerHeight,
-          size:[Math.round(f.width),Math.round(f.height)],name:shortcut.getAttribute('aria-label') };
+          /* Its name is its words ("Apex", "Ask about any question"): an aria-label of its own left them out (axe's
+             label-content-name-mismatch), so the name is read as a screen reader would, the label first, else the text. */
+          size:[Math.round(f.width),Math.round(f.height)],name:shortcut.getAttribute('aria-label')||shortcut.textContent.replace(/\s+/g,' ').trim() };
         pg.scrollTop=initial;
         return result;
       }));

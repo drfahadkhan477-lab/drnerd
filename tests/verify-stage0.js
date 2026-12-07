@@ -49,7 +49,9 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
      resolve. For the Stage 1 build the app legitimately fetches its own
      content, so the same guarantee is "nothing off-origin". */
   const ownOrigin = /^https?:\/\//.test(target) ? new global.URL(target).origin : null;
-  const isOwn = u => u.startsWith('file://') || u.startsWith('data:') ||
+  /* A blob: URL is bytes the page made itself (the single file's mechanical heart, src/ui/medicalheart.js): it never
+     reaches a network, so it is the page's own, as file: and data: are. WebKit reports its loads as requests. */
+  const isOwn = u => u.startsWith('file://') || u.startsWith('data:') || u.startsWith('blob:') ||
                      (ownOrigin && u.startsWith(ownOrigin));
   page.on('request', r => { if (!isOwn(r.url())) external.push(r.url()); });
 
