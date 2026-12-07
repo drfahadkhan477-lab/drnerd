@@ -713,6 +713,17 @@ still hands the markup `greet` and `showHello` in its kit, so nothing on Home ch
 welcome still counts as dismissed when the store cannot be read, and is offered only to someone with no cards and no
 reviews. Held by `verify-homescreen-pure`. The map's Screens row for `buildHome` goes from 11 own functions to 10:
 `helloSeen` leaves it, and `greet` and `showHello` stay listed, as one-line calls, while `buildHome()`'s kit names them.
+*Done (7 December 2026):* part 4b's second PR, the two functions every screen calls that have owners already
+(`docs/ARCHITECTURE.md`, "What every screen calls (E1 part 4)"). `closePeek()` is `src/app/peek.js`'s `Peek.close`,
+handed `PEEK_ENV`: the page's document, `figPs` and `peekKeyHandler` by getter and setter (the page's lets, which browser
+suites read), and its `syncHomeMotion` as an arrow. `apexHosted()` is `src/core/apexwire.js`'s `ApexWire.hosted(AI,
+location)`, beside `connection`. Each page name is one line, so `verify-apexask` and `verify-flushguard`, which replace the
+page's `apexHosted` from inside it, still reach every caller. Both bodies are the page's text with its names read through
+env. Held by `verify-peek-pure` (the card emptied, the body unlocked, an open figure taken down once and at once, marked,
+with `figPs` already cleared; the Escape listener gone; Home's motion asked last) and `verify-apexwire-pure` (each branch:
+`file:`, Claude's tutor model, Gemini's typed key, another provider, a throw), each check seen to fail;
+`verify-apexpanel-pure` now cuts `apexHosted` in its one-line form. Next: `startQuiz`, `syncHomeMotion` and
+`applyDisplaySettings`, a PR each.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

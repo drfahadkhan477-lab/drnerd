@@ -13,7 +13,11 @@
  *   - the card is a dialog named "Related question", with Close (closePeek) and Go to this question (jumpTo with the
  *     question's id), and a question with no options still draws;
  *   - the page's peekQuestion() hands the card to this, with its escaper and icons, keeps no markup of its own, and the
- *     module is written into the page once, above it.
+ *     module is written into the page once, above it;
+ *   - close() (the page's closePeek, E1 part 4b) on a stub document: the card emptied and the body unlocked; an open
+ *     figure taken down at once, marked as being destroyed, with figPs cleared before destroy() runs; the Escape
+ *     listener removed and cleared; Home's motion asked last; no card, no figure and a figure with no destroy() are
+ *     no error; and the page's closePeek() one line into it, with PEEK_ENV's keys each a function or an accessor.
  */
 'use strict';
 const fs = require('fs');
@@ -33,6 +37,8 @@ const ok = (label, cond, detail = '') => {
   console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
 };
 const head = t => console.log('\n── ' + t + ' ──');
+const J = JSON.stringify;
+const r = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
 process.on('exit', () => { if (!summarised) { console.log('  FAIL  the suite ended before its summary'); process.exitCode = 1; } });
 
 /* Every field carries a tag, so one written unescaped is a tag in the card. */
@@ -77,6 +83,56 @@ head('the page hands the card to this');
   ok('and keeps no markup of its own', !/peek-card|peek-opts|<li|role="dialog"/.test(body));
   const slot = pg.indexOf('@@SLOT[src:src/app/peek.js]@@');
   ok('the module is written into the page once, above peekQuestion()', slot >= 0 && pg.indexOf('@@SLOT[src:src/app/peek.js]@@', slot + 1) < 0 && slot < at);
+}
+
+head('close(): the card put away, and an open figure with it');
+/* A stub page: #peek, a body whose class list records, a document that logs its listeners, and PEEK_ENV's shape. */
+function closeWorld({ card = true, viewer = 'live', handler = true } = {}) {
+  const log = [], book = {};
+  const cls = new Set(['peek-locked', 'other']);
+  const peek = card ? { className: 'peek-open', innerHTML: '<div class="peek-card"></div>' } : null;
+  const doc = { getElementById: id => (id === 'peek' ? peek : null), body: { classList: { remove: c => { cls.delete(c); log.push('unlock:' + c); } } },
+    removeEventListener: (t, f) => log.push('removeEventListener:' + t + ':' + (f === book.handler0 ? 'the handler' : 'another')) };
+  if (viewer === 'live') book.figPs = { isDestroying: false, destroy() { log.push('destroy figPs=' + (book.figPs === null ? 'null' : 'set') + ' marked=' + this.isDestroying); } };
+  else if (viewer === 'bare') book.figPs = { isDestroying: false };
+  else book.figPs = null;
+  book.peekKeyHandler = handler ? (book.handler0 = () => {}) : null;
+  const viewerObj = book.figPs;
+  const env = { doc: () => doc, get figPs() { return book.figPs; }, set figPs(v) { book.figPs = v; },
+    get peekKeyHandler() { return book.peekKeyHandler; }, set peekKeyHandler(v) { book.peekKeyHandler = v; },
+    syncHomeMotion: () => log.push('syncHomeMotion') };
+  return { log, book, peek, cls, env, viewerObj };
+}
+{
+  const w = closeWorld();
+  const res = r(() => { P.close(w.env); return 'returned'; });
+  ok('the card is emptied and the body unlocked', res === 'returned' && w.peek.className === '' && w.peek.innerHTML === '' && !w.cls.has('peek-locked') && w.cls.has('other'), J(w.log));
+  ok('an open figure is taken down at once, marked as being destroyed, with figPs already cleared',
+     J(w.log.filter(x => x.startsWith('destroy'))) === J(['destroy figPs=null marked=true']) && w.book.figPs === null, J(w.log));
+  ok('the Escape listener the card added is removed, and cleared', w.log.includes('removeEventListener:keydown:the handler') && w.book.peekKeyHandler === null, J(w.log));
+  ok('and Home\'s motion is asked last, once', w.log.filter(x => x === 'syncHomeMotion').length === 1 && w.log[w.log.length - 1] === 'syncHomeMotion', J(w.log));
+}
+{
+  const none = closeWorld({ card: false, viewer: null, handler: false });
+  const res = r(() => { P.close(none.env); return 'returned'; });
+  ok('with no card, no figure and no listener it is no error, and still asks Home\'s motion', res === 'returned'
+     && J(none.log) === J(['unlock:peek-locked', 'syncHomeMotion']), res + ' ' + J(none.log));
+  const bare = closeWorld({ viewer: 'bare' });
+  const res2 = r(() => { P.close(bare.env); return 'returned'; });
+  ok('a figure with no destroy() is let go, not an error', res2 === 'returned' && bare.book.figPs === null && bare.viewerObj.isDestroying === false, res2);
+}
+{
+  const pg = blankComments(read('app/systole.html'));
+  const n = t => pg.split(t).length - 1;
+  ok('the page\'s closePeek() is one line into Peek.close, and its body is gone',
+     n('function closePeek(){ Peek.close(PEEK_ENV); }') === 1 && n('function closePeek(') === 1 && n('v.isDestroying=true') === 0 && n("classList.remove('peek-locked')") === 0);
+  const envText = (pg.match(/const PEEK_ENV=\{([\s\S]*?)\};\n/) || [])[1] || '';
+  const parts = []; { let d = 0, cur = ''; for (const ch of envText) { if ('({['.includes(ch)) d++; if (')}]'.includes(ch)) d--; if (ch === ',' && d === 0) { parts.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) parts.push(cur.trim()); }
+  const bad = parts.filter(p => !/^(get|set) \w+\(\w*\)\{/.test(p) && !/^\w+:(\(\w*(,\w+)*\)|\w+)=>/.test(p));
+  const names = [...new Set(parts.map(p => (p.match(/^(?:(?:get|set) )?(\w+)/) || [])[1]))].sort();
+  ok('PEEK_ENV\'s keys are each a function or a getter and setter, and name the document, the two lets and Home\'s motion',
+     parts.length > 0 && bad.length === 0 && J(names) === J(['doc', 'figPs', 'peekKeyHandler', 'syncHomeMotion']) && /syncHomeMotion:\(\)=>syncHomeMotion\(\)/.test(envText), bad.join(' | ') || J(names));
+  ok('figPs and peekKeyHandler are still the page\'s lets', n('let figPs=null;') === 1 && n('let peekKeyHandler=null;') === 1);
 }
 
 summarised = true;
