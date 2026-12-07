@@ -123,5 +123,18 @@ head('the conversation');
   ok('an empty session is already finished', V.init(0).phase === 'done');
 }
 
+head('whether a voice session is still live, moved from the page (roadmap E1, the readers)');
+{
+  const deck = [{ id: 'a' }, { id: 'b' }], v = { deck, at: 1 };
+  const S = (o) => Object.assign({ screen: 'quiz', questions: deck, qIdx: 1 }, o);
+  const live = (cur, s) => { try { return V.live(v, cur, s); } catch (err) { return 'THREW ' + err.message; } };
+  ok('the session the page holds, on the quiz, the same deck, its own question: live', live(v, S()) === true);
+  const off = [[{}, S()], [null, S()], [v, S({ screen: 'home' })], [v, S({ questions: deck.slice() })], [v, S({ qIdx: 0 })]].map(([c, s]) => live(c, s)).join(' ');
+  ok('another session, none, off the quiz, another deck with the same questions, or another question: over', off === 'false false false false false', off);
+  const page = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const LINE = 'function voiceLive(v){ return VoiceMode.live(v,_voice,S); }';
+  ok('the page keeps voiceLive() as one line handing over _voice and S, defined once, and no copy', page.split(LINE).length === 2 && page.split('function voiceLive(').length === 2 && !page.includes('S.questions===v.deck'), String(page.split(LINE).length - 1));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

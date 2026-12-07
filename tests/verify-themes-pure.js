@@ -110,5 +110,20 @@ head('the page\'s names are the calls into this');
   ok('and the page keeps no second table', n("{id:'midnight'") === 0 && n('Object.fromEntries(THEMES') === 0);
 }
 
+head('one theme\'s row in Settings, moved from the page (roadmap E1, the readers)');
+{
+  const kit = { e: s => 'E(' + s + ')', icon: n => '[icon ' + n + ']' };
+  const val = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  const on = val(() => T.optHtml({ id: 'dark', name: 'Dark' }, 'dark', kit)), off = val(() => T.optHtml({ id: 'dark', name: 'Dark' }, 'light', kit));
+  ok('the theme in use is checked, marked on and in the tab order', /class="theme-opt on" role="menuitemradio" tabindex="0" aria-checked="true"/.test(on), on.slice(0, 90));
+  ok('another is not checked, not marked and out of the tab order', /class="theme-opt" role="menuitemradio" tabindex="-1" aria-checked="false"/.test(off), off.slice(0, 90));
+  ok('each names its theme and the setTheme action, its name through the escape and the check through the icons',
+     on.includes('data-theme-id="dark" data-action="setTheme"') && on.includes('<span class="tk">E(Dark)</span>') && on.includes('<span class="tc">[icon check]</span>') && on.includes('<span class="theme-sw"></span>'));
+  const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const LINE = 'function themeOptHtml(t){ return Themes.optHtml(t,themeDef().id,{e,icon}); }';
+  ok('the page keeps themeOptHtml() as one line handing over the theme in use and its escape and icons, defined once, and no copy',
+     page.split(LINE).length === 2 && page.split('function themeOptHtml(').length === 2 && !page.includes('class="theme-opt'), String(page.split(LINE).length - 1));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

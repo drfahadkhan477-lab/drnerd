@@ -210,6 +210,12 @@ function step(state, event, ctx) {
   return { state: s, effects: [] };
 }
 
-root.VoiceMode = { speakable, parseAnswer, init, step, feedbackText, clean };
+/* Whether a voice session v is still the one running, on its own question: the session the page holds now (current), the
+   quiz on screen, the same deck, and the question it last put up. Off its question, a session is over, so a letter heard
+   after a tap or Skip moved the quiz is never recorded on the wrong question. It was the page's voiceLive(), one line now
+   handing over _voice and S. */
+function live(v, current, S) { return current === v && S.screen === 'quiz' && S.questions === v.deck && S.qIdx === v.at; }
+
+root.VoiceMode = { live, speakable, parseAnswer, init, step, feedbackText, clean };
 
 })(typeof window !== 'undefined' ? window : this);

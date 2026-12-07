@@ -70,6 +70,13 @@ function greeting(hour){
   return h < 5 ? 'Burning the midnight oil' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Late session';
 }
 
-root.TextKit = { esc, icon, chIcon, clip, semText, repairAnswerMetadata, hasPeers, shuffle, greeting };
+/* A screen's markup with a heading a screen reader can find: the title as a hidden h1 before it, unless the screen has no
+   markup, no title, or an h1 of its own. It was the page's withScreenTitle(), one line now handing over SCREEN_TITLES for
+   the screen on show. */
+function withScreenTitle(html, title) {
+  return !html||!title||/<h1[\s>]/i.test(html)?html:`<h1 class="sr-only">${esc(title)}</h1>`+html;
+}
+
+root.TextKit = { withScreenTitle, esc, icon, chIcon, clip, semText, repairAnswerMetadata, hasPeers, shuffle, greeting };
 
 })(typeof window !== 'undefined' ? window : this);

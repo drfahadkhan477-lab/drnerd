@@ -635,6 +635,13 @@ also holds both strings to their hashes from before the move); `apexStandingLine
 `ApexSignals.standingLines`, `standingText` and `did`, handed `APEX_SIGNALS_ENV` (`verify-apexsignals-pure`); and
 `apexLocalHtml()` and `toolStrip()` are `ApexPanel.localHtml` and `toolStripHtml` (`verify-apexpanel-pure`). Each old name
 is one line; `aiCtx()`, which orders the blocks, and the fence stay the page's, unchanged.
+*Done (6 December 2026):* the small readers: `examDaysLeft()` is `StudyPlan.daysLeft` (held by `verify-plan-pure`, in UTC
+and New York), `voiceLive()` is `VoiceMode.live` (`verify-voice-pure`), `themeOptHtml()` is `Themes.optHtml`
+(`verify-themes-pure`), `withScreenTitle()` is `TextKit.withScreenTitle` (`verify-textkit-pure`) and `heroRhythm()` is
+`HeroRhythm.forToday` (`verify-herorhythm-pure`), each handed what it reads; each old name is one line. Two stay the page's:
+`observeReviewQueue()` writes today's review queues into `S.daily` (`ProgressData.captureReviewQueue` creates and clears
+them), and `pearlOpen()` opens a note (`goRefs()`): the map, reading the page alone, took both for readers. `avgRetention()`
+moves with Home.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
