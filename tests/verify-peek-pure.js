@@ -13,7 +13,13 @@
  *   - the card is a dialog named "Related question", with Close (closePeek) and Go to this question (jumpTo with the
  *     question's id), and a question with no options still draws;
  *   - the page's peekQuestion() hands the card to this, with its escaper and icons, keeps no markup of its own, and the
- *     module is written into the page once, above it.
+ *     module is written into the page once, above it;
+ *   - close(), on a stub document and an env that logs each read and write: #peek emptied and the body unlocked; an
+ *     open figure taken down at once, marked isDestroying before its destroy() and let go first; a viewer with no
+ *     destroy() still let go; the Escape listener removed, the very handler, and let go; syncHomeMotion() called last,
+ *     and called with nothing open; a page with no #peek is no error;
+ *   - the page: closePeek() is one line into Peek.close(PEEK_ENV), its body gone; PEEK_ENV lends figPs and
+ *     peekKeyHandler by getter and setter, syncHomeMotion as an arrow into the page's, and the document, nothing else.
  */
 'use strict';
 const fs = require('fs');
@@ -77,6 +83,76 @@ head('the page hands the card to this');
   ok('and keeps no markup of its own', !/peek-card|peek-opts|<li|role="dialog"/.test(body));
   const slot = pg.indexOf('@@SLOT[src:src/app/peek.js]@@');
   ok('the module is written into the page once, above peekQuestion()', slot >= 0 && pg.indexOf('@@SLOT[src:src/app/peek.js]@@', slot + 1) < 0 && slot < at);
+}
+
+head('close(): the overlay and any figure over the page, gone at once');
+/* A stub document that logs what it is asked, and an env whose getters and setters log each read and write, as the
+   page's PEEK_ENV reads and writes its lets. */
+function world({ peek = true, fig = true, destroy = true, handler = true } = {}) {
+  const log = [], lets = {};
+  const peekEl = peek ? { className: 'peek-open', innerHTML: '<div class="peek-card"></div>' } : null;
+  const doc = {
+    getElementById: id => (log.push('find ' + id), id === 'peek' ? peekEl : null),
+    body: { classList: { remove: c => log.push('unlock ' + c) } },
+    removeEventListener: (t, f) => log.push('unlisten ' + t + ' ' + (f === lets.peekKeyHandler0 ? 'the handler' : 'another')),
+  };
+  const viewer = fig ? { isDestroying: false } : null;
+  if (viewer && destroy) viewer.destroy = () => log.push('destroy marked=' + viewer.isDestroying + ' let=' + (lets.figPs === null ? 'null' : 'kept'));
+  lets.figPs = viewer;
+  lets.peekKeyHandler = handler ? function onEscape() {} : null;
+  lets.peekKeyHandler0 = lets.peekKeyHandler;
+  const env = {
+    get figPs() { log.push('read figPs'); return lets.figPs; }, set figPs(v) { log.push('write figPs ' + v); lets.figPs = v; },
+    get peekKeyHandler() { log.push('read peekKeyHandler'); return lets.peekKeyHandler; }, set peekKeyHandler(v) { log.push('write peekKeyHandler ' + v); lets.peekKeyHandler = v; },
+    syncHomeMotion: () => log.push('syncHomeMotion'),
+    doc,
+  };
+  return { log, lets, env, peekEl, viewer };
+}
+const run = w => { try { P.close(w.env); return 'ok'; } catch (err) { return 'THREW ' + err.message; } };
+{
+  const w = world();
+  const got = run(w), L = w.log, at = t => L.indexOf(t);
+  ok('#peek is emptied: no class, no card', got === 'ok' && w.peekEl.className === '' && w.peekEl.innerHTML === '', got + ' ' + JSON.stringify(w.peekEl));
+  ok('and the body unlocked', L.includes('unlock peek-locked'), JSON.stringify(L));
+  ok('an open figure is destroyed at once, marked isDestroying first, after the page has let it go',
+     w.viewer.isDestroying === true && JSON.stringify(L.filter(l => l.startsWith('destroy'))) === '["destroy marked=true let=null"]'
+     && at('write figPs null') < at('destroy marked=true let=null') && w.lets.figPs === null, JSON.stringify(L));
+  ok('the Escape listener is removed, the very handler the page keeps, and the page lets it go',
+     L.includes('unlisten keydown the handler') && at('unlisten keydown the handler') < at('write peekKeyHandler null') && w.lets.peekKeyHandler === null, JSON.stringify(L));
+  ok('then, last, Home\'s motion is synced', L[L.length - 1] === 'syncHomeMotion' && L.filter(l => l === 'syncHomeMotion').length === 1 && at('write peekKeyHandler null') < at('syncHomeMotion'), JSON.stringify(L));
+
+  const w2 = world({ fig: false, handler: false });
+  const got2 = run(w2);
+  ok('with nothing open: no figure, no listener touched, nothing written, and the motion is still synced',
+     got2 === 'ok' && !w2.log.some(l => /^(write|unlisten|destroy)/.test(l)) && w2.log[w2.log.length - 1] === 'syncHomeMotion', got2 + ' ' + JSON.stringify(w2.log));
+  const w3 = world({ destroy: false });
+  const got3 = run(w3);
+  ok('a viewer with no destroy() is still let go, and not marked', got3 === 'ok' && w3.lets.figPs === null && w3.viewer.isDestroying === false, got3 + ' ' + JSON.stringify(w3.log));
+  const w4 = world({ peek: false });
+  const got4 = run(w4);
+  ok('a page with no #peek is no error: the body is still unlocked and the rest still done',
+     got4 === 'ok' && w4.log.includes('unlock peek-locked') && w4.lets.figPs === null && w4.lets.peekKeyHandler === null && w4.log[w4.log.length - 1] === 'syncHomeMotion', got4 + ' ' + JSON.stringify(w4.log));
+}
+
+head('the page closes through this');
+{
+  const pg = blankComments(read('app/systole.html')), n = t => pg.split(t).length - 1;
+  const LINE = 'function closePeek(){ Peek.close(PEEK_ENV); }';
+  ok('closePeek() is one line into Peek.close, handed PEEK_ENV, defined once', n(LINE) === 1 && n('function closePeek(') === 1, n(LINE) + ' of that line');
+  const GONE = ["document.body.classList.remove('peek-locked')", 'v.isDestroying=true', "document.removeEventListener('keydown',peekKeyHandler)"];
+  ok('and its body is no longer in the page', GONE.every(t => n(t) === 0), GONE.map(t => n(t)).join(' '));
+  const ENV = "const PEEK_ENV={get figPs(){ return figPs; },set figPs(v){ figPs=v; },get peekKeyHandler(){ return peekKeyHandler; },set peekKeyHandler(v){ peekKeyHandler=v; },\n  syncHomeMotion:()=>syncHomeMotion(),doc:document};";
+  ok('PEEK_ENV lends figPs and peekKeyHandler by getter and setter, syncHomeMotion into the page\'s own, and the document; nothing else',
+     n(ENV) === 1 && n('const PEEK_ENV=') === 1, n(ENV) + ' of that env');
+  ok('and both lets stay the page\'s, declared once each', n('let figPs=null;') === 1 && n('let peekKeyHandler=null;') === 1, n('let figPs=null;') + ' ' + n('let peekKeyHandler=null;'));
+  /* The env the page hands over is the one close() is run on here: its keys, run against two lets of the page's names. */
+  const envCtx = { figPs: { destroy() { envCtx.destroyed = this.isDestroying; } }, peekKeyHandler: 'H', syncHomeMotion() { envCtx.synced = (envCtx.synced || 0) + 1; },
+    document: { getElementById: () => null, body: { classList: { remove() {} } }, removeEventListener: (t, f) => { envCtx.removed = t + ' ' + f; } }, Peek: P };
+  vm.createContext(envCtx);
+  const ran = (() => { try { return vm.runInContext('var figPs=this.figPs, peekKeyHandler=this.peekKeyHandler;' + (pg.match(/const PEEK_ENV=\{[\s\S]*?doc:document\};/) || ['throw new Error("no PEEK_ENV")'])[0] + '\n' + LINE + '\nclosePeek(); [figPs, peekKeyHandler]', envCtx); } catch (err) { return 'THREW ' + err.message; } })();
+  ok('and the page\'s own line and env, run, let go of both lets and sync the motion once', Array.isArray(ran) && ran[0] === null && ran[1] === null && envCtx.destroyed === true && envCtx.removed === 'keydown H' && envCtx.synced === 1,
+     JSON.stringify(ran) + ' ' + JSON.stringify({ d: envCtx.destroyed, r: envCtx.removed, s: envCtx.synced }));
 }
 
 summarised = true;

@@ -124,7 +124,7 @@ them needs a home a module can reach. Part 6 is the state itself: `S`, `save()`,
   and the light bar colour worked out by the page). `Page` keeps no state, so a
   pure suite holds it with a stub document. The shell keeps each name as one
   line.
-- *Into the module that already owns the thing, in 4b:* `closePeek` is
+- *Into the module that already owns the thing, in 4b (done):* `closePeek` is
   `Peek.close(PEEK_ENV)` in `src/app/peek.js`, beside the card it closes;
   `figPs` and `peekKeyHandler` stay page `let`s, lent by getter and setter,
   because browser suites read `figPs`. `apexHosted` is `ApexWire.hosted(AI,
@@ -195,7 +195,7 @@ the PR shows its `FAIL` line.
    `verify-splash`, `verify-floor` and `verify-pwa` (the shell's budget); WebKit
    once at the end, since the toast's place and `theme-color` are seen on the
    iPad.
-2. *Owners.* `closePeek` into `Peek` (held by `verify-peek-pure`; browser:
+2. *Owners (done).* `closePeek` into `Peek` (held by `verify-peek-pure`; browser:
    `verify-figprobe`, the figure viewer's suites and `verify-taps`) and
    `apexHosted` into `ApexWire` (held by `verify-apexwire-pure`;
    `verify-apexpanel-pure` cuts `function apexHosted(){` to the next `}` line,

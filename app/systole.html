@@ -1418,8 +1418,8 @@ function flushNav(){
 /* ═══════ reference-note library UI + related-item peek ═══════ */
 'use strict';
 
-/* The related question's card is src/app/peek.js's (Peek.cardHtml), handed the page's escaper and icons; opening
-   and closing it are here. */
+/* The related question's card is src/app/peek.js's (Peek.cardHtml), handed the page's escaper and icons; opening it is
+   here, and closing it is Peek.close, handed PEEK_ENV. */
 @@SLOT[src:src/app/peek.js]@@
 function peekQuestion(id){
   const q=ALL_Q.find(x=>x.id===id); if(!q)return;
@@ -1432,22 +1432,7 @@ function peekQuestion(id){
   peekKeyHandler=ev=>{if(ev.key==='Escape'){ev.preventDefault();closePeek();}};
   document.addEventListener('keydown',peekKeyHandler);
 }
-function closePeek(){
-  const p=document.getElementById('peek');
-  if(p){p.className='';p.innerHTML='';}
-  document.body.classList.remove('peek-locked');
-  /* An open figure goes at once, not after its closing animation: whatever
-     called this is about to draw something else. */
-  if(figPs){ const v=figPs; figPs=null;
-    /* PhotoSwipe's destroy() on a viewer not yet closing is close(), which
-       takes it down a frame or more later, and is ignored altogether while it
-       is still opening: a figure closed mid-entrance stayed over the app, its
-       slide catching every tap meant for the page. Marked as being destroyed,
-       it is taken down now. */
-    if(v.destroy){ v.isDestroying=true; v.destroy(); } }
-  if(peekKeyHandler){ document.removeEventListener('keydown',peekKeyHandler); peekKeyHandler=null; }
-  syncHomeMotion();
-}
+function closePeek(){ Peek.close(PEEK_ENV); }
 /* ═══════ a figure, full size ═══════
    Six-point legend type inside a 340px panel is not a figure, it is a
    thumbnail of one. The figure opens in PhotoSwipe (app/vendor/photoswipe,
@@ -1461,6 +1446,10 @@ function closePeek(){
 let peekKeyHandler=null;
 /* The open viewer, or null. */
 let figPs=null;
+/* What Peek.close (src/app/peek.js) is lent: the two lets above, read and written through getters and setters, so they
+   stay the page's (browser suites read figPs); Home's motion; and the document. */
+const PEEK_ENV={get figPs(){ return figPs; },set figPs(v){ figPs=v; },get peekKeyHandler(){ return peekKeyHandler; },set peekKeyHandler(v){ peekKeyHandler=v; },
+  syncHomeMotion:()=>syncHomeMotion(),doc:document};
 /* The single file carries PhotoSwipe here. The split build lifts it into
    vendor/ and leaves PSW_SRC naming the file (scripts/build-pwa.js), and
    figLib() loads it the first time a figure opens: the shell's transfer
@@ -2004,13 +1993,7 @@ function cur(){ return ApexWire.connection(AI); }
    A key you typed always wins. Hosted is what happens when there isn't one —
    and only where a server can exist, which is never the single-file build. */
 const APEX_API='/api/apex/gemini';
-function apexHosted(){
-  try{
-    if(location.protocol==='file:') return false;
-    if(AI.provider==='claude') return !!AI.claude.models.tutor;
-    return AI.provider==='gemini'&&!(AI.gemini&&AI.gemini.key);
-  }catch(_){ return false; }
-}
+function apexHosted(){ return ApexWire.hosted(AI,location); }
 @@SLOT[src:src/core/apexwire.js]@@
 @@SLOT[src:src/core/apexclaude.js]@@
 @@SLOT[src:src/core/providererror.js]@@

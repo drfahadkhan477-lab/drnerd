@@ -191,7 +191,7 @@ jobs:
         run: node tests/verify-geminimodels-pure.js
       - name: a toast made once above the home indicator, to the top of whichever scrolls, the theme as the browser reads it, and every screen's ENV keys into the page's own functions (22 checks)
         run: node tests/verify-page-pure.js
-      - name: a related question's card escapes every word from the bank, marks only the right option, and the page keeps no markup of its own (13 checks)
+      - name: a related question's card escapes every word from the bank, marks only the right option, and the page keeps no markup of its own; closing it empties the overlay, takes an open figure down at once and syncs Home's motion last (26 checks)
         run: node tests/verify-peek-pure.js
       - name: each mode asks the deck it should, says why when there is none, and never shuffles a review or a plan, and the question on screen, the session and the Certain-and-wrong questions are read as the page read them (28 checks)
         run: node tests/verify-quizdeck-pure.js
@@ -265,7 +265,7 @@ jobs:
         run: node tests/verify-refimport-pure.js
       - name: a review session is every due card then new questions across chapters up to its size, and an interval is said in days, weeks or months (42 checks)
         run: node tests/verify-reviewqueue-pure.js
-      - name: what Apex sends and reads back is the window, the request and the stream it should be, whatever the chunk boundaries, with every signature kept, and the connection in use is the provider's own settings (148 checks)
+      - name: what Apex sends and reads back is the window, the request and the stream it should be, whatever the chunk boundaries, with every signature kept, the connection in use is the provider's own settings, and a turn is hosted only off file:, for Claude with a tutor model and for Gemini with no key (154 checks)
         run: node tests/verify-apexwire-pure.js
       - name: a turn's state is one object the page holds once, and each old name is a view of its own field (28 checks)
         run: node tests/verify-apexturn-pure.js
@@ -303,7 +303,7 @@ jobs:
         run: node tests/verify-dailyq-pure.js
       - name: the Brain door's bullseye - a segment per chapter, fills in proportion, drawn sharp, easing from what was shown, stopped when hidden or out of view, still with Reduce Motion (38 checks)
         run: node tests/verify-bullseye-pure.js
-      - name: the Apex panel shows its head, the setup where there is no key, the thread, what a reply drew on, its figures, the prompts and the box, and the page's lines draw it over its own helpers, prompts and markdown; and the place you had scrolled to is kept, written only when it changes, and the actions on this device and the tool chips are drawn as the page drew them (73 checks)
+      - name: the Apex panel shows its head, the setup where there is no key, the thread, what a reply drew on, its figures, the prompts and the box, and the page's lines draw it over its own helpers, prompts and markdown; and the place you had scrolled to is kept, written only when it changes, and the actions on this device and the tool chips are drawn as the page drew them (74 checks)
         run: node tests/verify-apexpanel-pure.js
       - name: a big square is 0.2 s, on every canvas the panel is given (66 checks)
         run: node tests/verify-ecg12-pure.js

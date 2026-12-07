@@ -26,6 +26,8 @@
  *   - a pasted key loses the quotes, the "Bearer " and the spaces round and in it, and nothing else;
  *   - a page of ListModels keeps every id it named as evidence and gives back the ones that can chat, by
  *     their methods where reported and otherwise by name; the default is a plain Flash, then any Flash;
+ *   - hosted(): false on file:; Claude is hosted only with a tutor model, Gemini only with no key typed, any other
+ *     provider never; false when reading the settings throws; and the page's apexHosted() is one line into it;
  *   - the page's functions are the calls into this, and the page keeps no second copy of the shapes.
  *
  * The browser half is tests/verify-gemini.js, verify-chat.js and verify-flushguard.js, which read the
@@ -535,6 +537,29 @@ head('the connection in use, moved from the page (roadmap E1, the readers)');
   const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), page = blankComments(raw), cnt = t => page.split(t).length - 1;
   const LINE = 'function cur(){ return ApexWire.connection(AI); }';
   ok('the page keeps cur() as one line handing over AI, defined once, and no copy', cnt(LINE) === 1 && cnt('function cur(') === 1 && cnt('return AI[AI.provider]') === 0, `${cnt(LINE)} of that line`);
+}
+
+head('whether a turn goes through this site, moved from the page (roadmap E1, part 4b)');
+{
+  const HTTPS = { protocol: 'https:' }, FILE = { protocol: 'file:' };
+  const h = (AI, loc) => safely(() => W.hosted(AI, loc));
+  const gem = key => ({ provider: 'gemini', gemini: { key, model: 'gemini-2.5-flash' }, claude: { models: { tutor: 'c' } } });
+  const cla = tutor => ({ provider: 'claude', claude: { models: { tutor } }, gemini: { key: '' } });
+  ok('false on file:, whatever the settings say', h(gem(''), FILE) === false && h(cla('claude-tutor'), FILE) === false, J([h(gem(''), FILE), h(cla('claude-tutor'), FILE)]));
+  ok('Claude is hosted only with a tutor model', h(cla('claude-tutor'), HTTPS) === true && h(cla(''), HTTPS) === false && h(cla(undefined), HTTPS) === false,
+     J([h(cla('claude-tutor'), HTTPS), h(cla(''), HTTPS), h(cla(undefined), HTTPS)]));
+  ok('Gemini is hosted only with no key typed, and with no settings at all', h(gem(''), HTTPS) === true && h(gem('AIza-typed'), HTTPS) === false && h({ provider: 'gemini' }, HTTPS) === true,
+     J([h(gem(''), HTTPS), h(gem('AIza-typed'), HTTPS), h({ provider: 'gemini' }, HTTPS)]));
+  ok('another provider is never hosted', h({ provider: 'openai', openai: { key: '' }, gemini: { key: '' } }, HTTPS) === false);
+  const throwing = { get protocol() { throw new Error('no location here'); } };
+  ok('false when reading throws: a location that throws, Claude with no models, no settings at all',
+     h(gem(''), throwing) === false && h({ provider: 'claude', claude: {} }, HTTPS) === false && h(undefined, HTTPS) === false,
+     J([h(gem(''), throwing), h({ provider: 'claude', claude: {} }, HTTPS), h(undefined, HTTPS)]));
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), page = blankComments(raw), cnt = t => page.split(t).length - 1;
+  const LINE = 'function apexHosted(){ return ApexWire.hosted(AI,location); }';
+  ok('the page keeps apexHosted() as one line handing over AI and location, defined once, and no copy',
+     cnt(LINE) === 1 && cnt('function apexHosted(') === 1 && cnt("if(location.protocol==='file:') return false;") === 0 && cnt('!!AI.claude.models.tutor') === 0,
+     `${cnt(LINE)} of that line, ${cnt("if(location.protocol==='file:') return false;")} + ${cnt('!!AI.claude.models.tutor')} of the old body`);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

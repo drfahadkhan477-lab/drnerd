@@ -661,6 +661,12 @@ document, the window, and `themeIsDark` as the function (held by `verify-page-pu
 The module is slotted straight after `store.js`'s, above `Store.onFailure`, which can toast as the script loads; each
 old name is one line, and `verify-ipad-pure` reads the toast's inset in the module. `saveJSON()` waits for part 6 with
 `save()` and `load()`; `closePeek()` and `apexHosted()` are 4b's second PR.
+*Done (7 December 2026):* part 4b's second PR, each into the module that owns it: `closePeek()` is `Peek.close(PEEK_ENV)`
+in `src/app/peek.js`, beside the card it closes; `figPs` and `peekKeyHandler` stay the page's `let`s, lent by getter and
+setter, and `PEEK_ENV` also lends `syncHomeMotion` and the document (held by `verify-peek-pure`, which runs the page's own
+line and env). `apexHosted()` is `ApexWire.hosted(AI, location)`, beside `connection` (held by `verify-apexwire-pure`);
+`verify-apexpanel-pure` cuts its one line and runs it. Neither is reached while the script loads above its module's slot.
+Each old name is one line. Next in part 4: `startQuiz`, `syncHomeMotion` and `applyDisplaySettings`, a PR each.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

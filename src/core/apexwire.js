@@ -13,6 +13,9 @@
      wire(hist)           the thread as a request carries it: no failed turns, the last SEND, opening on a user turn
      trim(hist)           the thread as it is kept: cut in place to the last KEEP, on a user turn
      key(v)               a key as pasted, cleaned: surrounding quotes, a leading "Bearer ", and all space taken off
+     connection(AI)       the settings kept for the provider chosen
+     hosted(AI, location) whether a turn goes through this site's server: never from file:, Claude with a tutor model,
+                          Gemini with no key typed, and false when the settings cannot be read
 
    Gemini's shapes, as ApexWire.gemini:
      url(base, relay, op, model, key, page)   where a request goes: Google's, with a key; this site's relay, without
@@ -355,7 +358,19 @@ function geminiTiers(models,tutor){
    or model is a write to AI. It was the page's cur(), one line now handing over AI. */
 function connection(AI){ return AI[AI.provider]; }
 
-root.ApexWire = { tier, SEND: APEX_SEND, KEEP: APEX_KEEP, wire: apexWire, trim: apexTrim, key: cleanKey, connection,
+/* Whether Apex goes through this site rather than straight to the provider. A key you typed always wins; hosted is what
+   happens when there isn't one, and only where a server can exist, which is never a page opened from a file. Claude is
+   hosted only once a tutor model is set; Gemini only with no key typed. Settings that cannot be read are not hosted.
+   It was the page's apexHosted(), one line now handing over AI and location (roadmap E1, part 4b). */
+function hosted(AI, location){
+  try{
+    if(location.protocol==='file:') return false;
+    if(AI.provider==='claude') return !!AI.claude.models.tutor;
+    return AI.provider==='gemini'&&!(AI.gemini&&AI.gemini.key);
+  }catch(_){ return false; }
+}
+
+root.ApexWire = { tier, SEND: APEX_SEND, KEEP: APEX_KEEP, wire: apexWire, trim: apexTrim, key: cleanKey, connection, hosted,
   gemini: { url: gemUrl, headers: gemHeaders, models: geminiModels, tiers: geminiTiers, pick: geminiPick, tools: toGeminiTools, parts: geminiParts, contents: toGeminiContents,
             request: geminiRequest, thinking: geminiThinking, plain: geminiPlain, text: geminiText, reader: geminiReader, finish: geminiFinish, calls: geminiCalls,
             exchange: pushToolExchange } };

@@ -253,7 +253,7 @@ ${' '.repeat(2)}`;
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = [read('src/core/textkit.js'), read('src/core/markdown.js'), read('src/core/vision.js'), read('src/core/imagesize.js'), whole('const REF_IMG_SIZE=new Map();', '\n}'), whole('function refImgAttrs(key,src){', '\n'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function clip(s,n){', '\n'),
-    whole('const PROVIDERS=[', '\n];'), whole('const MODELS={', '\n};'), read('src/core/apexwire.js'), whole('function cur(){', '\n'), whole('function apexHosted(){', '\n}'), whole('const APEX_ASK={', '\n};'), whole('const CHIPS=[', '\n];'),
+    whole('const PROVIDERS=[', '\n];'), whole('const MODELS={', '\n};'), read('src/core/apexwire.js'), whole('function cur(){', '\n'), whole('function apexHosted(){', '\n'), whole('const APEX_ASK={', '\n};'), whole('const CHIPS=[', '\n];'),
     whole('function chatFor(q){', '\n'), whole('const APEX_LOCAL_ENV=', '\n'), whole('function apexLocalHtml(inTray){', '\n'), whole('function apexIsFull(){', '\n}'), whole('function visionBadge(q){', '\n'), whole('const KEY_PREFIX=', '\n'), read('src/app/apexsetup.js'), whole('function setupHtml(p){', '\n'), whole('const APEX_SETUP_ENV={', '};'), whole('function md(t){', '\n'),
     whole('let apexFigMemo=', '\n'), read('src/app/apexpanel.js'), whole('const apexKit=()=>', 'icon});'), whole('function buildAI(){', '\n}'), whole('function apexFigsFor(', '\n}')].join('\n');
   const log = [];
@@ -275,6 +275,12 @@ ${' '.repeat(2)}`;
   ctx.window = ctx; vm.createContext(ctx);
   const ask = code => { try { return vm.runInContext(code, ctx); } catch (err) { return 'THREW ' + err.message; } };
   const loaded = ask(parts + '\nCHATS.Q1=[{role:"user",content:"Why?"},{role:"assistant",content:"See refimg://f2 and **this**"}];\n"loaded"');
+  /* apexHosted() is one line into ApexWire.hosted since roadmap E1, part 4b: the cut is that line, and the panel below
+     asks it, through the module, on https: and again on file:. */
+  const HOSTED = 'function apexHosted(){ return ApexWire.hosted(AI,location); }';
+  const via = ask('(()=>{ const h=ApexWire.hosted; ApexWire.hosted=(a,l)=>"via "+a.provider+" "+l.protocol; try{ return apexHosted(); } finally{ ApexWire.hosted=h; } })()');
+  ok('the page\'s apexHosted() it runs is the page\'s one line, handing AI and location to ApexWire.hosted: hosted here, with no key',
+     whole('function apexHosted(){', '\n') === HOSTED + '\n' && via === 'via gemini https:' && ask('apexHosted()') === true, J([whole('function apexHosted(){', '\n').slice(0, 70), via, ask('apexHosted()')]));
   log.length = 0; ask('buildAI()');
   const first = wrap.innerHTML, firstLog = log.slice();
   ok('the page\'s own buildAI() draws the panel: the question\'s number, the thread as markdown, the actions on this device in the tray', loaded === 'loaded' && /<span class="ai-sub">\s*Item 12 · sees 1 figure<\/span>/.test(first) && first.includes('<div class="msg user">Why?</div>') && first.includes('<strong>this</strong>') && first.includes('Review due cards (2)'), String(loaded).slice(0, 60) + ' · ' + g1(first, /<span class="ai-sub">([^<]*)/));
