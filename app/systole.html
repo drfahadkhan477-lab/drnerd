@@ -1121,18 +1121,10 @@ function requestPersistence(){
     if(S.screen==='stats'||(S.screen==='home'&&homePage===1)) render();
   }).catch(()=>{});
 }
-/* IN A SAFARI TAB THE DATA HAS SEVEN DAYS. WebKit deletes all of a site's script-writable storage (localStorage,
-   IndexedDB, the service worker's registration and cache) after seven days of Safari use with no interaction on the
-   site; the first party of a Home Screen web app is exempt (webkit.org/tracking-prevention). persist() is not said to
-   lift that cap, and the database copy src/core/store.js keeps goes with the rest. So in a tab the defences are the
-   Home Screen and a backup, and the data panel says so. Apple's vendor string marks WebKit; 'installed' is set on
-   <html> at boot for a Home Screen app. */
-function safariTabStorage(){
-  try{ return navigator.vendor==='Apple Computer, Inc.'&&!document.documentElement.classList.contains('installed'); }
-  catch(_){ return false; }
-}
-/* What the Progress screen says of the storage and the last backup: src/app/stats.js. */
-function storageLine(){ return StatsScreen.storageLine(PERSISTED,S.lastBackup,Date.now()); }
+/* Whether this is a Safari tab, whose data has seven days, and what the Progress screen says of the storage and the last
+   backup: src/app/stats.js (StatsScreen.safariTab and storageNow, which say why). */
+function safariTabStorage(){ return StatsScreen.safariTab(STATS_ENV); }
+function storageLine(){ return StatsScreen.storageNow(STATS_ENV); }
 function logRated(){
   const d=todayISO(), day=S.daily[d]||(S.daily[d]={a:0,c:0,r:0});
   // Older progress records may omit the rating count.
@@ -1144,33 +1136,31 @@ function logStudyCompletion(){
   day.sessions=(day.sessions||0)+1;
 }
 
-function storageOK(){
-  try{ const k='__t'+Date.now(); localStorage.setItem(k,'1'); localStorage.removeItem(k); return true; }
-  catch(_){ return false; }
-}
+function storageOK(){ return StatsScreen.storageOK(STATS_ENV); }
 @@SLOT[src:src/core/progressstats.js]@@
 /* The numbers the Progress, Study and Brain screens lead with: src/core/progressstats.js, handed the bank, the record
    and today. */
 function masteryFor(ch){ return ProgressStats.mastery(POOL,S.srs,S.practice,ch,todayISO()); }
 function retentionSummary(){ return ProgressStats.retention(POOL,S.srs,todayISO()); }
 function avgRetention(){ return retentionSummary().percent; }
-function forecast7(){ return ProgressStats.forecast(POOL,S.srs,todayISO(),S.examDate); }
+function forecast7(){ return StatsScreen.forecast(STATS_ENV); }
 function startedCount(){ return ProgressStats.started(POOL,S.srs,S.practice); }
-function last30(){ return ProgressStats.last30(S.daily,todayISO()); }
-/* The Progress screen's markup, with its calibration, retention and mock panels, is src/app/stats.js, and so are its
-   way in, its reset, the confirmation of a saved backup and the start of the survey of the figures kept on this device,
-   handed the page's names in STATS_ENV. Backup export and import, the survey and the download stay here, as do the
-   functions it is handed, which read the page's state, storage and browser. */
+function last30(){ return StatsScreen.last30(STATS_ENV); }
+/* The Progress screen is src/app/stats.js: its markup, with its calibration, retention and mock panels, its way in, its
+   reset, the confirmation of a saved backup, the start of the survey of the figures kept on this device, and its own
+   functions (buildStats, forecast7, last30, safariTabStorage, storageOK, storageLine), handed the page's names in
+   STATS_ENV. The page keeps each name as one line, and hands the markup the five by those names; the survey and the
+   download stay here. */
 @@SLOT[src:src/app/stats.js]@@
 const STATS_ENV={state:()=>S,render:()=>render(),top:()=>toTop(),save:()=>save(),toast:m=>toast(m),home:()=>goHome(),
   pending:()=>pendingBackupSave,setPending:v=>{ pendingBackupSave=v; },unsummarise:()=>{ sessionSummarised=false; },
   clearMock:()=>{ mockWrite(MOCK_KEY,null); mockWrite(MOCK_LAST_KEY,null); },
-  capable:()=>typeof offlineCapable==='function'&&offlineCapable(),busy:()=>offlineJob.busy,later:f=>setTimeout(f,0),survey:()=>offlineSurvey()};
-function buildStats(embedded=false){
-  if(!embedded) StatsScreen.survey(STATS_ENV);
-  return StatsScreen.screenHtml(S,LOG,CHAPTERS,CH_COLORS,{Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,
-    certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon,embedded});
-}
+  capable:()=>typeof offlineCapable==='function'&&offlineCapable(),busy:()=>offlineJob.busy,later:f=>setTimeout(f,0),survey:()=>offlineSurvey(),
+  log:()=>LOG,chapters:()=>CHAPTERS,colors:()=>CH_COLORS,pool:()=>POOL,today:()=>todayISO(),progressStats:()=>ProgressStats,persisted:()=>PERSISTED,
+  now:()=>Date.now(),nav:()=>navigator,doc:()=>document,storage:()=>localStorage,
+  kit:embedded=>({Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,
+    certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon,embedded})};
+function buildStats(embedded=false){ return StatsScreen.build(embedded,STATS_ENV); }
 /* The text colour for a semantic fill: var(--green) fills a bar or a ring, var(--green-ink) writes its figure, a step of
    the same green that reads on the theme's ground (base.css). Anything else is its own text colour. */
 function semText(v){ return TextKit.semText(v); }

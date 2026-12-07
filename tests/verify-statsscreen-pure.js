@@ -296,14 +296,17 @@ head('the page hands the module what it has, and keeps what the markup names');
   const page = blankComments(raw);
   const count = text => page.split(text).length - 1;
   const SLOT = '@@SLOT[src:src/app/stats.js]@@';
-  const CALL = '  return StatsScreen.screenHtml(S,LOG,CHAPTERS,CH_COLORS,{Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,\n    certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon,embedded});\n}';
-  const SURVEY = '  if(!embedded) StatsScreen.survey(STATS_ENV);\n';
-  const fn = (() => { const a = page.indexOf('function buildStats(embedded=false){'); return a < 0 ? '' : page.slice(a, page.indexOf('\n}', a) + 2); })();
-  /* The comment in it is blanked to empty lines; with those dropped, the function is these lines and nothing else. */
-  ok('buildStats() surveys on the standalone screen and returns the module\'s screen: the state, the log, the chapters, their accents and the kit', count('function buildStats(') === 1 && fn.split('\n').filter(l => l.trim()).join('\n') + '\n' === 'function buildStats(embedded=false){\n' + SURVEY + CALL + '\n', fn.replace(/\s+/g, ' ').slice(0, 120));
-  ok('the module is written into the page once, above it', count(SLOT) === 1 && page.indexOf('function buildStats(embedded=false){') > page.indexOf(SLOT));
-  const handed = String(g1(page, /StatsScreen\.screenHtml\(S,LOG,CHAPTERS,CH_COLORS,\{([^}]*)\}\);/)).replace(/\s+/g, '');
-  ok('the kit is the twenty names the module was seen to ask for, each the page\'s own under its own name', KIT_READS.size === 20 && handed.split(',').sort().join(' ') === [...KIT_READS].sort().join(' '), handed);
+  /* buildStats() and the five functions only it reaches are the module's (docs/ROADMAP.md, E1 part 5c): one line each. */
+  const OWN = ['function buildStats(embedded=false){ return StatsScreen.build(embedded,STATS_ENV); }', 'function forecast7(){ return StatsScreen.forecast(STATS_ENV); }',
+    'function last30(){ return StatsScreen.last30(STATS_ENV); }', 'function safariTabStorage(){ return StatsScreen.safariTab(STATS_ENV); }',
+    'function storageOK(){ return StatsScreen.storageOK(STATS_ENV); }', 'function storageLine(){ return StatsScreen.storageNow(STATS_ENV); }'];
+  ok('buildStats(), forecast7(), last30(), safariTabStorage(), storageOK() and storageLine() are one line each over STATS_ENV, each declared once',
+     OWN.every(l => count(l) === 1) && ['buildStats', 'forecast7', 'last30', 'safariTabStorage', 'storageOK', 'storageLine'].every(n => count('function ' + n + '(') === 1), OWN.map(l => count(l)).join(' '));
+  ok('the module is written into the page once, above buildStats()', count(SLOT) === 1 && page.indexOf(OWN[0]) > page.indexOf(SLOT));
+  const handed = String(g1(page, /kit:embedded=>\(\{([^}]*)\}\)\};/)).replace(/\s+/g, '');
+  ok('the kit is the twenty names the module was seen to ask for, each the page\'s own under its own name, embedded the one build() is handed', KIT_READS.size === 20 && handed.split(',').sort().join(' ') === [...KIT_READS].sort().join(' '), handed);
+  const BODIES = ["navigator.vendor==='Apple Computer, Inc.'", "localStorage.setItem(k,'1')", 'ProgressStats.forecast(', 'ProgressStats.last30(', 'StatsScreen.screenHtml(', 'if(!embedded) StatsScreen.survey('];
+  ok('and their bodies are no longer the page\'s', BODIES.every(t => count(t) === 0), BODIES.map(t => t.slice(0, 18) + ':' + count(t)).join(' '));
   const GONE = ['calibPanel', 'retentionTile', 'mockPanel', 'pct', 'secs'];
   ok('calibPanel(), retentionTile(), mockPanel(), pct() and secs() are no longer the page\'s, and nothing in it calls them', GONE.every(n => count('function ' + n + '(') === 0 && !new RegExp('[^.\\w$]' + n + '\\(').test(page)), GONE.map(n => n + ':' + count('function ' + n + '(') + '/' + new RegExp('[^.\\w$]' + n + '\\(').test(page)).join(' '));
   const KEPT = ['certainWrongQs', 'last30', 'forecast7', 'retentionSummary', 'startedCount', 'dueQuestions', 'masteryFor', 'storageOK', 'storageLine', 'safariTabStorage', 'offlineCapable', 'chIcon'];
@@ -340,8 +343,8 @@ head('the page hands the module what it has, and keeps what the markup names');
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = ['calib', 'fsrs', 'reviewqueue', 'mockexam', 'progressstats'].map(m => read('src/core/' + m + '.js')).concat([whole('function icon(name, cls){', '\n'), whole('function certainWrongQs(){', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
     whole('function isoLocal(d){', '\n'), whole('function todayISO(){', '\n'), whole('function addDays(iso,n){', '\n'), whole('function dueQuestions(){', '\n'), whole('let pendingBackupSave=null;', '\n'),
-    whole('function safariTabStorage(){', '\n}'), whole('function storageLine(){', '\n'), whole('function storageOK(){', '\n}'), whole('function masteryFor(ch){', '\n'), whole('function retentionSummary(){', '\n'),
-    whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n}'), read('src/app/stats.js'), whole('const STATS_ENV={', '};\n'), whole('function buildStats(embedded=false){', '\n}')]).join('\n');
+    whole('function safariTabStorage(){', '\n'), whole('function storageLine(){', '\n'), whole('function storageOK(){', '\n'), whole('function masteryFor(ch){', '\n'), whole('function retentionSummary(){', '\n'),
+    whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n}'), read('src/app/stats.js'), whole('const STATS_ENV={', '};\n'), whole('function buildStats(embedded=false){', '\n')]).join('\n');
   const NOW = new Date(2026, 10, 16, 9, 0).getTime();
   class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
   const timers = [], flags = { installed: false }; let surveys = 0;
@@ -502,7 +505,11 @@ head('the wiring: the way in, the survey, a saved backup confirmed, and reset');
   const ENV = "const STATS_ENV={state:()=>S,render:()=>render(),top:()=>toTop(),save:()=>save(),toast:m=>toast(m),home:()=>goHome(),\n"
     + "  pending:()=>pendingBackupSave,setPending:v=>{ pendingBackupSave=v; },unsummarise:()=>{ sessionSummarised=false; },\n"
     + "  clearMock:()=>{ mockWrite(MOCK_KEY,null); mockWrite(MOCK_LAST_KEY,null); },\n"
-    + "  capable:()=>typeof offlineCapable==='function'&&offlineCapable(),busy:()=>offlineJob.busy,later:f=>setTimeout(f,0),survey:()=>offlineSurvey()};";
+    + "  capable:()=>typeof offlineCapable==='function'&&offlineCapable(),busy:()=>offlineJob.busy,later:f=>setTimeout(f,0),survey:()=>offlineSurvey(),\n"
+    + "  log:()=>LOG,chapters:()=>CHAPTERS,colors:()=>CH_COLORS,pool:()=>POOL,today:()=>todayISO(),progressStats:()=>ProgressStats,persisted:()=>PERSISTED,\n"
+    + "  now:()=>Date.now(),nav:()=>navigator,doc:()=>document,storage:()=>localStorage,\n"
+    + "  kit:embedded=>({Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,\n"
+    + "    certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon,embedded})};";
   ok('STATS_ENV is written once, as here, after the module and before buildStats()', count(ENV) === 1 && count('const STATS_ENV=') === 1
      && page.indexOf(ENV) > page.indexOf('@@SLOT[src:src/app/stats.js]@@') && page.indexOf(ENV) < page.indexOf('function buildStats(embedded=false){'), count('const STATS_ENV='));
   /* The page's line over stand-ins of the page's names, each asked when it is used. */
@@ -529,6 +536,95 @@ head('the wiring: the way in, the survey, a saved backup confirmed, and reset');
   ok('capable() is offlineCapable(), and false where the page has none', r(() => E.capable()) === true && (vm.runInContext('offlineCapable=undefined', ectx), r(() => E.capable()) === false)
      && (vm.runInContext('offlineCapable=()=>false', ectx), r(() => E.capable()) === false), r(() => E.capable()));
   ok('later(f) is a timer of no delay, and survey() the page\'s offlineSurvey()', (r(() => E.later(() => 'ran')), r(() => E.survey()), J(calls) === J(['setTimeout:0:ran', 'offlineSurvey'])), J(calls));
+}
+
+head('the screen\'s own functions, moved from the page (docs/ROADMAP.md, E1 part 5c)');
+{
+  const call = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  /* An env that writes down each name it is asked for, over a state, a bank and a ProgressStats of this file's. */
+  const spy = (raw, asked) => new Proxy(raw, { get: (t, k) => { asked.push(String(k)); return t[k]; } });
+  { const asked = [], got = [];
+    const S = { srs: { a: 1 }, examDate: '2027-01-02', daily: { x: 1 } }, POOL = [{ id: 'a' }];
+    const PS = { forecast: (...a) => { got.push(['forecast', a]); return 'F'; }, last30: (...a) => { got.push(['last30', a]); return 'L'; } };
+    const env = spy({ state: () => S, pool: () => POOL, today: () => '2026-11-16', progressStats: () => PS }, asked);
+    const f = call(() => M.forecast(env)), l = call(() => M.last30(env));
+    ok('forecast(): ProgressStats.forecast over the bank, the schedule, today and the exam date, as handed, and what it gives',
+       f === 'F' && got[0] && got[0][0] === 'forecast' && got[0][1][0] === POOL && got[0][1][1] === S.srs && got[0][1][2] === '2026-11-16' && got[0][1][3] === '2027-01-02' && got[0][1].length === 4, J(got[0]));
+    ok('last30(): ProgressStats.last30 over the days kept and today, and what it gives',
+       l === 'L' && got[1] && got[1][0] === 'last30' && got[1][1][0] === S.daily && got[1][1][1] === '2026-11-16' && got[1][1].length === 2, J(got[1]));
+    ok('the two ask the env for the state, the bank, today and ProgressStats, and nothing else', J([...new Set(asked)].sort()) === J(['pool', 'progressStats', 'state', 'today']), J([...new Set(asked)].sort())); }
+
+  /* Over the real FSRS and ProgressStats: each day is stepped on the calendar here with setDate and read back with
+     FSRS.localDateToISO, so a day the clocks change is one day. New York's went forward on 8 March 2026; under
+     TZ=America/New_York (CI's logic job) both windows below cross it. Seen there: days stepped by 24 hours and read back
+     on the local calendar lose a day thirty days back (green in UTC). Not seen, in New York or in UTC: days stepped by
+     24 hours and read back as the UTC day, which a zone east of UTC would show. */
+  { const FSRS = require('../src/core/fsrs.js').FSRS;
+    const real = { window: null }; real.window = real; vm.createContext(real);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'fsrs.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'progressstats.js'), 'utf8'), real);
+    const step = (y, m, d, n) => { const t = new Date(y, m, d); t.setDate(t.getDate() + n); return FSRS.localDateToISO(t); };
+    const envAt = (today, S, POOL) => ({ state: () => S, pool: () => POOL || [], today: () => today, progressStats: () => real.ProgressStats });
+    const daily = { [step(2026, 2, 20, -12)]: { a: 4, c: 3 }, [step(2026, 2, 20, -30)]: { a: 9, c: 9 } };
+    const L = call(() => M.last30(envAt(step(2026, 2, 20, 0), { daily })));
+    const want = Array.from({ length: 30 }, (_, i) => step(2026, 2, 20, i - 29));
+    ok('the last thirty days end today and begin twenty-nine days back, one a calendar day, across the day the clocks change',
+       Array.isArray(L) && J(L.map(x => x.d)) === J(want) && want.includes('2026-03-08') && want[0] === '2026-02-19', Array.isArray(L) ? L[0].d + ' … ' + L[29].d + ' (' + L.length + ')' : String(L));
+    ok('and each day carries what was answered on it; a day thirty days back is not among them',
+       Array.isArray(L) && J(L.find(x => x.d === step(2026, 2, 20, -12))) === J({ d: '2026-03-08', a: 4, c: 3 }) && !L.some(x => x.d === step(2026, 2, 20, -30)) && L.filter(x => x.a).length === 1, J(L && L.filter && L.filter(x => x.a)));
+    const due = step(2026, 2, 5, 4);
+    const F = call(() => M.forecast(envAt(step(2026, 2, 5, 0), { srs: { q1: { stability: 5, difficulty: 5, last: '2026-03-01', due, reps: 2, lapses: 0, state: 2 } }, examDate: null }, [{ id: 'q1' }])));
+    ok('the next seven days start today and step a calendar day at a time, across the change; a card due on the ninth is counted on the ninth',
+       Array.isArray(F) && J(F.map(x => x.d)) === J(Array.from({ length: 7 }, (_, i) => step(2026, 2, 5, i))) && due === '2026-03-09' && J(F.map(x => x.n)) === J([0, 0, 0, 0, 1, 0, 0]),
+       J(F)); }
+
+  { const browser = (vendor, installed, o = {}) => ({ nav: () => { if (o.navThrows) throw new Error('no navigator'); return { vendor }; },
+      doc: () => ({ documentElement: { classList: { contains: c => { if (o.docThrows) throw new Error('no document'); return c === 'installed' && installed; } } } }) });
+    const tab = (...a) => call(() => M.safariTab(browser(...a)));
+    ok('safariTab(): Apple\'s WebKit, not installed, is a Safari tab; installed to the Home Screen, or another browser, is not',
+       tab('Apple Computer, Inc.', false) === true && tab('Apple Computer, Inc.', true) === false && tab('Google Inc.', false) === false && tab('', false) === false,
+       [tab('Apple Computer, Inc.', false), tab('Apple Computer, Inc.', true), tab('Google Inc.', false)].join(' '));
+    ok('and a navigator or document that throws is no Safari tab', tab('Apple Computer, Inc.', false, { navThrows: true }) === false && tab('Apple Computer, Inc.', false, { docThrows: true }) === false); }
+
+  { const log = [], asked = [];
+    const store = o => ({ setItem: (k, v) => { log.push('set ' + k + '=' + v); if (o === 'set') throw new Error('QuotaExceededError'); }, removeItem: k => { log.push('remove ' + k); if (o === 'remove') throw new Error('no'); } });
+    const works = (o, getterThrows) => call(() => M.storageOK(spy({ now: () => 1234, storage: () => { if (getterThrows) throw new Error('SecurityError'); return store(o); } }, asked)));
+    ok('storageOK(): a key named by the clock written and removed, and the device can save', works() === true && J(log) === J(['set __t1234=1', 'remove __t1234']), J(log));
+    ok('storage that will not take the key, will not give it back, or cannot be reached at all cannot save', works('set') === false && works('remove') === false && works(null, true) === false);
+    ok('it asks the env for the clock and the storage, and nothing else', J([...new Set(asked)].sort()) === J(['now', 'storage']), J([...new Set(asked)].sort())); }
+
+  { const asked = [], T0 = new Date(2026, 10, 16, 9, 0).getTime();
+    const line = call(() => M.storageNow(spy({ persisted: () => true, state: () => ({ lastBackup: new Date(2026, 10, 13, 9).getTime() }), now: () => T0 }, asked)));
+    ok('storageNow(): storageLine() over whether storage was made persistent, the last backup and the clock', line === M.storageLine(true, new Date(2026, 10, 13, 9).getTime(), T0) && line.endsWith('last backup 3d ago'), line);
+    ok('and it asks the env for those three and nothing else', J([...new Set(asked)].sort()) === J(['now', 'persisted', 'state']), J([...new Set(asked)].sort())); }
+
+  { const run2 = embedded => { const log = [], kits = [];
+      const env = spy({ state: () => state({}), log: () => LOG9, chapters: () => CH, colors: () => COLORS, kit: e => { kits.push(e); log.push('kit'); return kitOf({ embedded: e }); },
+        capable: () => { log.push('capable'); return true; }, busy: () => { log.push('busy'); return false; }, later: f => { log.push('later'); }, survey: () => log.push('survey') }, []);
+      return { html: call(() => M.build(embedded, env)), log, kits }; };
+    const alone = run2(false), inHome = run2(true);
+    ok('build(): standing alone, the survey is started first (after the paint), then the kit is asked for, not embedded',
+       J(alone.log) === J(['capable', 'busy', 'later', 'kit']) && J(alone.kits) === J([false]), J(alone.log));
+    ok('in Home\'s pager, no survey, and the kit is asked for embedded', J(inHome.log) === J(['kit']) && J(inHome.kits) === J([true]), J(inHome.log));
+    ok('and each is screenHtml() over the state, the log, the chapters, their accents and that kit',
+       typeof alone.html === 'string' && alone.html === M.screenHtml(state({}), LOG9, CH, COLORS, kitOf({ embedded: false })) && inHome.html === M.screenHtml(state({}), LOG9, CH, COLORS, kitOf({ embedded: true })) && alone.html !== inHome.html,
+       String(alone.html).slice(0, 60)); }
+
+  /* STATS_ENV's new names, from the page's own line, over stand-ins of the page's names. */
+  { const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), page = blankComments(raw);
+    const at = page.indexOf('const STATS_ENV={');
+    const envSrc = at < 0 ? 'var STATS_ENV={};' : raw.slice(at, page.indexOf('};', at) + 2).replace(/^const /, 'var ');
+    const KIT = ['Calib', 'MockExam', 'TOTAL_Q', 'CH_SHORT', 'pendingBackupSave', 'last30', 'forecast7', 'retentionSummary', 'certainWrongQs', 'startedCount', 'dueQuestions', 'masteryFor', 'storageOK', 'storageLine', 'safariTabStorage', 'offlineCapable', 'chIcon', 'e', 'icon'];
+    const NAMES = { LOG: ['log'], CHAPTERS: ['ch'], CH_COLORS: { c: 1 }, POOL: [{ id: 'p' }], ProgressStats: { ps: 1 }, PERSISTED: false, navigator: { nav: 1 }, document: { doc: 1 }, localStorage: { ls: 1 } };
+    const ectx = Object.assign({ todayISO: () => '2026-11-16', Date: { now: () => 4321 } }, NAMES); KIT.forEach(n => { if (!(n in ectx)) ectx[n] = { kit: n }; });
+    vm.createContext(ectx); const E = (() => { try { vm.runInContext(envSrc, ectx); return ectx.STATS_ENV || {}; } catch (err) { return { err: err.message }; } })();
+    const lends = [['log', 'LOG'], ['chapters', 'CHAPTERS'], ['colors', 'CH_COLORS'], ['pool', 'POOL'], ['progressStats', 'ProgressStats'], ['persisted', 'PERSISTED'], ['nav', 'navigator'], ['doc', 'document'], ['storage', 'localStorage']];
+    ok('STATS_ENV lends the page\'s LOG, CHAPTERS, CH_COLORS, POOL, ProgressStats, PERSISTED, navigator, document and localStorage, each as it is when asked',
+       lends.every(([k, n]) => call(() => E[k]()) === ectx[n]) && (vm.runInContext('PERSISTED=true', ectx), call(() => E.persisted()) === true), lends.filter(([k, n]) => call(() => E[k]()) !== ectx[n]).map(x => x[0]).join(' ') || 'all');
+    ok('today() is the page\'s todayISO(), and now() its clock', call(() => E.today()) === '2026-11-16' && call(() => E.now()) === 4321);
+    const kit = call(() => E.kit(true));
+    ok('kit(embedded) is the twenty names the markup reads, each the page\'s own, with embedded as handed',
+       kit && typeof kit === 'object' && J(Object.keys(kit).sort()) === J(KIT.concat('embedded').sort()) && KIT.every(n => kit[n] === ectx[n]) && kit.embedded === true && call(() => E.kit(false)).embedded === false,
+       kit && typeof kit === 'object' ? Object.keys(kit).length + ' names' : String(kit)); }
 }
 
 /* The figures card: the survey, the download, Stop and the paint, as the page wrote them. They wait on the cache and
@@ -589,8 +685,8 @@ const figures = (async () => {
     ok('a backup the clock says is still to come is 0 days ago, never fewer', line(true, T0 + 5 * D, T0).endsWith('last backup 0d ago'), line(true, T0 + 5 * D, T0));
     ok('no backup, or a time of 0, is never backed up', line(false, undefined, T0).endsWith(' · never backed up') && line(false, null, T0).endsWith(' · never backed up'));
     const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
-    const L = 'function storageLine(){ return StatsScreen.storageLine(PERSISTED,S.lastBackup,Date.now()); }';
-    ok('the page\'s storageLine() is one line, handing over PERSISTED, the last backup and the clock, and its words are no longer the page\'s',
+    const L = 'function storageLine(){ return StatsScreen.storageNow(STATS_ENV); }';
+    ok('the page\'s storageLine() is one line over STATS_ENV (storageNow hands over PERSISTED, the last backup and the clock), and its words are no longer the page\'s',
        page.split(L).length === 2 && page.split('function storageLine(').length === 2 && !page.includes('never backed up') && !page.includes('eviction protection'), String(page.split(L).length - 1)); }
 
   head('the figures card: which figures');
