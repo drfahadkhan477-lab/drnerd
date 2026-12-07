@@ -668,6 +668,15 @@ are now `src/app/notesearchscreen.js`'s `NoteSearchScreen.screenHtml(NOTESEARCH,
 keeps what decides: the ranking, the quote and the marking. `buildNoteSearch()` is one line, below the module's slot.
 Held by `verify-notesearchscreen-pure`, which took the markup's checks from `verify-notesearch-pure` and adds the
 escaping of every word, the empty and no-match states and the counts, over the real `NoteSearch`.
+*Done (7 December 2026):* the progress record, the first change of part 6b (`docs/ARCHITECTURE.md`, "The state itself
+(E1 part 6)"). `S`'s initializer, `load()`, `save()`, `saveJSON()` and `adoptProgress()`, with the record's key, schema version,
+`SCHEMA_KEYS` and the note for a newer record, are `src/core/progress.js`'s `Progress.state`, `load`, `save`, `write` and
+`adopt`, handed `PROGRESS_ENV` (held by `verify-progress-pure`, on a stub storage). The page keeps `S` as `const S`, the same
+object every ENV hands out, and each old name as one line; `FOREIGN`, `loadedSchemaVersion`, `newerNoted` and
+`reloadingForRestore` stay its own, lent by getter and setter, and `PROGRESS_ENV.halted` is both halves of #600's guard, which
+`save()` asks first. Each moved body is the page's text with its names read through env: undoing the renames gives back the
+shell's text exactly. `store.js`, the reload into restored progress, the mirror's tick and the service worker are untouched.
+`render()` is the second change, into `Page`, which part 4b's first PR has now made.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
