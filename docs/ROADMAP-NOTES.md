@@ -677,6 +677,17 @@ object every ENV hands out, and each old name as one line; `FOREIGN`, `loadedSch
 `save()` asks first. Each moved body is the page's text with its names read through env: undoing the renames gives back the
 shell's text exactly. `store.js`, the reload into restored progress, the mirror's tick and the service worker are untouched.
 `render()` is the second change, into `Page`, which part 4b's first PR has now made.
+*Done (7 December 2026):* the draw, part 6b's second change. `render()` and `renderNow()` are `src/app/page.js`'s
+`Page.render` and `Page.renderNow`, handed `RENDER_ENV`: the page's document, window and next frame, `S`, `lastScreen`,
+`lastView` and `figCache` by getter and setter (the page's lets, which `verify-failsafe` rewrites), and every function the
+draw calls under its own name, each an arrow into the page's function, so `verify-quietquiz`'s swap of `settleEntrances`
+still reaches it. `render()` is one line and `renderNow()` keeps the line break `verify-failsafe` writes after; render
+asks `env.renderNow()`, never its own. Both bodies are the page's text with `env.` in front of its names. A screen
+change is still the only redraw that takes the view transition, and nothing now waits or adds a frame. No suite held
+that before: with the transition dropped, `verify-failsafe` and `verify-render` stayed green. `verify-page-pure` holds
+it now, with the other paths of render and the draw's order (held, with `verify-gnav-pure` and `verify-sessionbrain-pure`
+now reading the draw in the module). E1 is not done: part 4b's second PR (`closePeek`, `apexHosted`), then `startQuiz`,
+`syncHomeMotion` and `applyDisplaySettings`, and part 5b, open as #627.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

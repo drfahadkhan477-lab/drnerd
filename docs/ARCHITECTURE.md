@@ -32,7 +32,7 @@ it to stay under: PhotoSwipe, perfect-freehand, and the Practice Lab.
 | `src/core/` | Models with no DOM: physio, FSRS, pearl, brain, store, flagset, apexsignals, and what has left the shell (markdown, providererror, geminifetch, geminiturn, reviewqueue, apexwire, apexturn, ranker, apextools, apexcontext, apexsummary, progress (the progress record and S as a launch builds it), and actions, the one delegated listener E2 puts in place of inline handlers) | Must run under Node for the pure suites |
 | `src/ui/` | Presenters that draw: wiggers, ecg12, echo, heroRhythm, pencil, livingDiagram, and what left the shell in E1: ink (the pen's layer over a host), pearlcurrent (the ECG along the pearl's card), heroheart (the 3D heart on Home), figviewer (the figure viewer) rail (the pen's tool rail and sticky notes) brainlive (the Brain page, live) and pearlfit (the pearl's card, fitted) | DOM allowed, no business rules |
 | `src/lab/` | The Practice Lab: sounds, tracings, strips, heartmap, drill, progress, items, ui | Only `mountPractice()` reaches it |
-| `src/app/` | Screens that have left the shell, one file each: results, memory, rhythmlab, annotations, mockreport, search, study, refs, quiz, mock, sessions, stats, home, apexpanel, the Apex panel's markup, refimporter, what the library's Import does with the files picked, apexsetup, the setup panel's controls, selftest, the on-device self-test, and page, what every screen calls of the page itself (`toast`, `toTop`, `applyTheme`) | A function of what the page hands it; changes nothing it is given; must run under Node |
+| `src/app/` | Screens that have left the shell, one file each: results, memory, rhythmlab, annotations, mockreport, search, study, refs, quiz, mock, sessions, stats, home, apexpanel, the Apex panel's markup, refimporter, what the library's Import does with the files picked, apexsetup, the setup panel's controls, selftest, the on-device self-test, and page, what every screen calls of the page itself (`toast`, `toTop`, `applyTheme`) and the draw (`render`, `renderNow`) | A function of what the page hands it; changes nothing it is given; must run under Node |
 | `app/` | The shell, its CSS, vendored libraries | Slot tokens live here |
 
 ## The shell's script
@@ -419,13 +419,17 @@ undoing each rename on the moved text gives back the shell's text exactly.
    `schema`, `windows`, `flags`, `mockscreen`, `failsafe` and `inksave`; in
    WebKit once at the end: `backup`, `flushguard`, `store`, `schema` and
    `windows`.
-2. *The draw, into `Page`, after 4b.* `verify-page-pure` holds `Page.render` and
+2. *The draw, into `Page`, after 4b (done).* `verify-page-pure` holds `Page.render` and
    `Page.renderNow` and `RENDER_ENV`'s keys. `verify-gnav-pure` and
    `verify-sessionbrain-pure` read `renderNow` from the module, and are seen to
    fail there first; `verify-app-slots-pure`'s and `verify-failsafe`'s anchors
    stay. Browser, in Chromium: `render`, `failsafe`, `focus`, `quietquiz`,
    `layout`, `polish`, `engine`, `taps`, `floor`, and `pwa` for the shell's
    budget; in WebKit once at the end, the same.
+   Before the move, no suite held the transition: with `render()` made to skip it, `verify-failsafe` and
+   `verify-render` stayed green in Chromium. `verify-page-pure` now holds that a screen change starts one view
+   transition with the draw in its callback, and it is seen to fail when the transition is dropped. `RENDER_ENV`'s
+   keys are the page's own function names, so each moved body is the shell's text with `env.` in front of them.
 
 **What could lose a fellow's data, and the proof each PR gives.**
 

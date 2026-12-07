@@ -73,7 +73,9 @@ head('the page\'s side');
   const code = blankComments(shell);
   ok('the module is written into the page once', (shell.match(/@@SLOT\[src:src\/app\/gnav\.js\]@@/g) || []).length === 1);
   ok('buildNav draws it between the brand and the buttons', /<\/div>\s*\$\{GNav\.gnavHtml\(S\.screen,typeof homePage==='number'\?homePage:0,\{icon\}\)\}\s*<div class="nav-right">/.test(code));
-  ok('renderNow puts it right after drawing the bar, and homeMark when the page changes', /bar\.innerHTML=buildNav\(\); gnavSync\(\);/.test(code) && /function homeMark\(\)\{[\s\S]*?gnavSync\(\);\s*\}/.test(code));
+  /* The draw is src/app/page.js's renderNow (E1, part 6b), which reaches the page's functions through env. */
+  const draw = (blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'page.js'), 'utf8')).match(/function renderNow\(env\)\{[\s\S]*?\n\}/) || [''])[0];
+  ok('renderNow puts it right after drawing the bar, and homeMark when the page changes', /bar\.innerHTML=env\.buildNav\(\); env\.gnavSync\(\);/.test(draw) && /gnavSync:\(\)=>gnavSync\(\)/.test(code) && /function homeMark\(\)\{[\s\S]*?gnavSync\(\);\s*\}/.test(code));
   ok('ACTIONS names gnavGo, with the destination from the button', /gnavGo:el=>gnavGo\(el\.dataset\.go\)/.test(code));
   const fn = (code.match(/function gnavGo\(k\)\{[\s\S]*?\n\}/) || [''])[0];
   ok('gnavGo: Home, Brain and Labs glide the pager there (Home through homeOpen, which hands focus back to the door that was used), or open Home on that page', /\{home:0,brain:1,labs:2\}\[k\]/.test(fn) && /if\(S\.screen==='home'\)\{ if\(p===0\) homeOpen\(0\); else homeGo\(p\); \} else \{ homePage=p; goHome\(\); \}/.test(fn), fn.replace(/\s+/g, ' ').slice(0, 200));
