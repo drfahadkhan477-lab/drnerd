@@ -68,7 +68,8 @@ module.exports = async function mechanicalHeart(browser, target, ok) {
     const box=await art.boundingBox();
     const tap=()=>page.mouse.click(box.x+box.width/2,box.y+box.height/2);
     await tap();
-    const paused=await panel.getByRole('button',{name:'Play motion',exact:true}).isVisible();
+    // The heart is its own pause button (no icon bar under it): its name and pressed state say which.
+    const paused=await panel.locator('#medicalPause[aria-label="Play motion"][aria-pressed="true"]').count()===1;
     ok('tapping the model pauses its contraction and clears the exhaust',paused&&await art.evaluate(el=>{
       const canvas=el.querySelector('canvas[aria-hidden]');
       const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
@@ -76,7 +77,7 @@ module.exports = async function mechanicalHeart(browser, target, ok) {
         !pixels.some((value,index)=>index%4===3&&value>0);
     }));
     if(paused) await tap();
-    ok('a second tap on the model resumes motion',paused&&await panel.getByRole('button',{name:'Pause motion',exact:true}).isVisible());
+    ok('a second tap on the model resumes motion',paused&&await panel.locator('#medicalPause[aria-label="Pause motion"][aria-pressed="false"]').count()===1);
 
     for(const width of [820,390]) {
       await page.setViewportSize({width,height:width===820?1180:844});
@@ -93,11 +94,12 @@ module.exports = async function mechanicalHeart(browser, target, ok) {
           painted++;
           if(!x||!y||x===w-1||y===h-1) clipped++;
         }
+        // One control, the heart itself: a tap target over the art, inside the hero, with no icon of its own.
         const controls=[...el.querySelectorAll('button,a')].filter(b=>!b.hidden);
         return {area:painted/(w*h),clipped,stage:inside(el.querySelector('.hero-medical-view').getBoundingClientRect()),
-          controls:controls.length>=2&&controls.every(b=>inside(b.getBoundingClientRect()))};
+          controls:controls.length===1&&controls[0].id==='medicalPause'&&!controls[0].querySelector('svg')&&inside(controls[0].getBoundingClientRect())};
       });
-      ok('at '+width+'px the model silhouette and its controls fit inside the hero',fit.area>.025&&!fit.clipped&&fit.stage&&fit.controls,JSON.stringify(fit));
+      ok('at '+width+'px the model silhouette and its one control, the heart, fit inside the hero',fit.area>.025&&!fit.clipped&&fit.stage&&fit.controls,JSON.stringify(fit));
     }
   } finally { await ctx.close(); }
 };

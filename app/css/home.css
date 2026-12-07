@@ -83,6 +83,14 @@ body.on-home .ai-fab{bottom:max(14px,var(--sab))}
 .brain-go:active{transform:scale(.97)}
 .brain-chs{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 @media(min-width:700px){.brain-chs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Chapters lives in Brain (the owner's choice, December 2026): its heading carries the way to the whole Chapters screen. */
+.brain-ch-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 2px 4px}
+.brain-ch-head .page-h3{margin:0}
+.brain-all{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;cursor:pointer;
+  font:inherit;font-size:var(--t-meta);font-weight:700;color:var(--teal-ink);background:var(--card);border:1px solid var(--border2);
+  box-shadow:inset 0 1px 0 var(--gl-hi,transparent)}
+.brain-all:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px}
+@media(hover:hover){.brain-all:hover{border-color:var(--teal)}}
 .brain-ch{display:flex;align-items:center;gap:12px;width:100%;min-width:0;padding:12px 14px;cursor:pointer;
   border:1px solid var(--border2);border-radius:16px;background:var(--card);color:var(--text);text-align:left;font-family:inherit;
   box-shadow:inset 3px 0 0 var(--c),0 10px 24px -20px rgba(3,12,24,.5);transition:transform .25s var(--spring,ease),box-shadow .25s}
@@ -1116,17 +1124,12 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 #homePage0 .hero-live.has-medical-heart .hero-heart-plate,
 #homePage0 .hero-live.has-medical-heart .hero-heart-3d,
 #homePage0 .hero-live.has-medical-heart .hero-heart-hit{visibility:hidden}
-.hero-medical-bar{display:flex;align-items:center;align-self:flex-end;flex:none;border-radius:22px;
-  color:var(--text);background:var(--card);box-shadow:inset 0 0 0 1px var(--border2),var(--e1)}
-.hero-medical-bar button,.hero-medical-bar a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;
-  padding:0 6px;color:var(--text);background:transparent;border:0;font:inherit;font-size:var(--t-tiny);line-height:1.15}
-.hero-medical-bar button{cursor:pointer}
-.hero-medical-bar button:first-child{padding:0 10px}
-.hero-medical-bar [hidden]{display:none}
-/* The art activates the same Pause button as the toolbar. Its sibling controls keep the bottom row. */
-#medicalPause::before{content:'';position:absolute;top:0;right:0;bottom:44px;left:0;cursor:pointer}
-.hero-medical-bar a{color:var(--teal-ink)}
-.hero-medical-bar :focus-visible{outline:2px solid var(--teal);outline-offset:-2px;border-radius:8px}
+/* The heart is its own pause button, laid over the art with no icon of its own; the model, motion and credit are in
+   Settings (Home heart). */
+.hero-medical-tap{position:absolute;top:0;right:0;bottom:0;left:0;z-index:1;margin:0;padding:0;border:0;border-radius:24px;
+  background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hero-medical-tap[hidden]{display:none}
+.hero-medical-tap:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 .hero-medical-view{position:relative;flex:1;min-height:0;overflow:hidden}
 .hero-medical-view canvas{position:absolute;top:0;right:0;bottom:0;left:0;display:block;width:100%;height:100%}
 .hero-medical-model{transform-origin:var(--vent-x,50%) var(--vent-y,15%);
@@ -1143,34 +1146,65 @@ html[data-theme="dark"] .hero-medical-view{--stage-glow:rgba(232,170,82,.22);--s
 @media(prefers-color-scheme:dark){html:not([data-theme]) .hero-medical-view{--stage-glow:rgba(232,170,82,.22);--stage-shadow:rgba(0,0,0,.55)}}
 @media(forced-colors:active){.hero-medical-view::before{display:none}}
 .hero-rhythm-label .nb{white-space:nowrap}
-/* On a phone the model sits beside the copy and the controls in the lower right, clear of the rhythm label. */
+/* On a phone the model sits beside the copy, above the trace and clear of the rhythm label. */
 @media(max-width:699px){
-  #app[data-screen="home"] #homePage0 .hero-medical{--art-height:57%;top:10px;bottom:10px;right:10px;width:38%;height:auto}
-  .hero-medical-view{flex:0 0 var(--art-height)}
-  .hero-medical-bar{margin-top:auto}
-  #medicalPause::before{bottom:auto;height:var(--art-height)}
+  #app[data-screen="home"] #homePage0 .hero-medical{top:10px;bottom:auto;right:10px;width:38%;height:62%}
 }
 @media(max-width:359px){
-  #app[data-screen="home"] #homePage0 .hero-medical{--art-height:64%;top:26%}
+  #app[data-screen="home"] #homePage0 .hero-medical{top:26%;height:56%}
 }
-@media(forced-colors:active){.hero-medical-bar{outline:1px solid ButtonText}}
 
-#app[data-screen="home"] #homePage0 .home-doors{margin-right:0;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+/* ── Home's doors (the owner's choice, December 2026) ──
+   Three cards of one height: Brain on the app's paper lit from its corner in the palette's accent, Labs and Apex in the
+   gradients of the Labs page's cards, each with its own art (the Rhythm Lab's trace, Apex's orb) and a line saying
+   what is inside. On a phone Brain takes the row and the other two share the next. */
+#app[data-screen="home"] #homePage0 .home-doors{margin-right:0;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
 #homePage0 .home-door-mastery{grid-column:1/-1}
 @media(min-width:700px){
-  #app[data-screen="home"] #homePage0 .home-doors{grid-template-columns:minmax(0,1fr) repeat(2,clamp(88px,12vw,104px))}
+  #app[data-screen="home"] #homePage0 .home-doors{grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,1fr))}
   #homePage0 .home-door-mastery{grid-column:auto}
 }
-#app[data-screen="home"] #homePage0 .home-door{background:var(--card);border:1px solid var(--border2);
-  box-shadow:inset 0 1px 0 var(--gl-rim);-webkit-backdrop-filter:none;backdrop-filter:none}
+#app[data-screen="home"] #homePage0 .home-door{position:relative;overflow:hidden;border:1px solid var(--border2);
+  background:radial-gradient(120% 160% at 0% 0%,var(--teal4),transparent 58%),var(--card);
+  box-shadow:inset 0 1px 0 var(--gl-rim),0 18px 36px -28px rgba(46,18,78,.55);-webkit-backdrop-filter:none;backdrop-filter:none;
+  transition:transform .3s var(--spring,ease),box-shadow .3s}
 #app[data-screen="home"] #homePage0 .home-door-labs,#app[data-screen="home"] #homePage0 .home-door-apex{
-  --shortcut-size:clamp(88px,12vw,104px);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;
-  justify-self:center;width:var(--shortcut-size);height:var(--shortcut-size);min-height:0;padding:7px;border-radius:50%;text-align:center}
-#homePage0 .home-door-labs b,#homePage0 .home-door-apex b{max-width:68px;font-size:var(--t-tiny);line-height:1.2}
-#homePage0 .home-shortcut-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border:1px solid var(--border2);border-radius:50%;
-  background:var(--teal4);color:var(--teal-ink)}
-#homePage0 .home-door-apex .home-shortcut-icon{background:var(--card);color:var(--purple)}
-#homePage0 .home-shortcut-icon .icon{width:24px;height:24px}
+  display:flex;flex-direction:row;align-items:flex-end;justify-content:flex-start;gap:12px;min-height:96px;padding:14px 16px;
+  border:0;border-radius:22px;text-align:left;color:var(--door-ink);background:var(--door-bg);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 22px 40px -26px var(--door-glow)}
+#homePage0 .home-door-labs::after,#homePage0 .home-door-apex::after{content:'';position:absolute;top:0;left:-70%;width:45%;height:100%;
+  pointer-events:none;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.16),rgba(255,255,255,0));
+  transform:skewX(-18deg);animation:labShine 7s ease-in-out infinite}
+#homePage0 .home-door-apex::after{animation-delay:3s}
+#homePage0 .home-door .hd-txt{position:relative;display:flex;flex-direction:column;gap:2px;min-width:0}
+#homePage0 .home-door-labs b,#homePage0 .home-door-apex b{font-size:var(--t-body);line-height:1.2;color:var(--door-ink)}
+#homePage0 .home-door-labs i,#homePage0 .home-door-apex i{color:rgba(255,255,255,.78);line-height:1.3}
+#homePage0 .home-shortcut-icon{position:relative;display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:14px;
+  color:var(--door-ink);background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24)}
+#homePage0 .home-shortcut-icon .icon{width:22px;height:22px}
+#homePage0 .hd-art{position:absolute;top:12px;left:14px;width:calc(100% - 28px);height:34px;fill:none;stroke:rgba(255,255,255,.9);
+  stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+#homePage0 .hd-art path{stroke-dasharray:38 62;animation:labTrace 2.8s linear infinite;filter:drop-shadow(0 0 4px rgba(94,234,212,.9))}
+#homePage0 .hd-orb{position:absolute;top:-26px;right:-18px;width:104px;height:104px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.85),rgba(196,181,253,.7) 22%,rgba(124,58,237,.35) 55%,transparent 72%);
+  animation:homeOrb 4.5s ease-in-out infinite}
+@keyframes homeOrb{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.08);opacity:1}}
+.atlas-paused #homePage0 .hd-art path,.atlas-paused #homePage0 .hd-orb,
+.atlas-paused #homePage0 .home-door-labs::after,.atlas-paused #homePage0 .home-door-apex::after{animation:none}
+@media(prefers-reduced-motion:reduce){
+  #homePage0 .hd-art path,#homePage0 .hd-orb,#homePage0 .home-door-labs::after,#homePage0 .home-door-apex::after{animation:none}
+  #homePage0 .hd-art path{stroke-dasharray:none}
+}
+@media(hover:hover){#app[data-screen="home"] #homePage0 .home-door-labs:hover,#app[data-screen="home"] #homePage0 .home-door-apex:hover{transform:translateY(-2px)}}
+#homePage0 .home-door-labs:focus-visible,#homePage0 .home-door-apex:focus-visible{outline:2.5px solid var(--teal);outline-offset:3px}
+html[data-palette="contrast"] #homePage0 .home-door-labs,html[data-palette="contrast"] #homePage0 .home-door-apex{
+  color:var(--text);background:var(--card);border:2px solid var(--border3);box-shadow:none}
+html[data-palette="contrast"] #homePage0 .home-door-labs b,html[data-palette="contrast"] #homePage0 .home-door-apex b,
+html[data-palette="contrast"] #homePage0 .home-door-labs i,html[data-palette="contrast"] #homePage0 .home-door-apex i{color:var(--text)}
+html[data-palette="contrast"] #homePage0 .home-shortcut-icon{color:var(--text);background:none;border-color:var(--border3)}
+html[data-palette="contrast"] #homePage0 .hd-art,html[data-palette="contrast"] #homePage0 .hd-orb,
+html[data-palette="contrast"] #homePage0 .home-door-labs::after,html[data-palette="contrast"] #homePage0 .home-door-apex::after{display:none}
+@media(forced-colors:active){#homePage0 .hd-art,#homePage0 .hd-orb,#homePage0 .home-door-labs::after,#homePage0 .home-door-apex::after{display:none}}
 @keyframes homeBrainEnter{0%{transform:scale(.91)}60%{transform:scale(1.05)}100%{transform:none}}
 @keyframes homeLabsEnter{0%{transform:translateX(-3px)}50%{transform:translateX(3px)}100%{transform:none}}
 @keyframes homeApexEnter{0%{transform:translateY(3px)}55%{transform:translateY(-3px)}100%{transform:none}}
