@@ -162,7 +162,10 @@ head('the page keeps the name, and hands the module every part it asks for');
 {
   const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
   const line = 'function mountBrainLive(){ return BrainLive.mount(BRAIN_LIVE_ENV); }';
-  ok('mountBrainLive is one line into the module, and the page keeps the run', app.split(line).length === 2 && /\nlet brainArtL=null, brainLiveRun=null,/.test(app));
+  ok('mountBrainLive is one line into the module, and the page keeps the run', app.split(line).length === 2 && /\nlet brainLiveRun=null, brainSel=-1;/.test(app));
+  /* The layout the live brain reads is the Brain page's own, kept in BRAIN_STATE since E1 part 5e; brainArtL is a view of it. */
+  ok('BRAIN_LIVE_ENV reads the layout through brainArtL, the page\'s view of BRAIN_STATE.art', app.split('brainArtL:()=>brainArtL,').length === 2
+     && app.split("Object.defineProperties(window,{brainArtL:{get(){ return BRAIN_STATE.art; },set(v){ BRAIN_STATE.art=v; },configurable:true}});").length === 2);
   const slot = app.indexOf('@@SLOT[src:src/ui/brainlive.js]@@'), env = app.indexOf('const BRAIN_LIVE_ENV={');
   ok('the module is slotted once, before the env and the name', app.split('@@SLOT[src:src/ui/brainlive.js]@@').length === 2 && slot >= 0 && slot < env && env < app.indexOf(line));
   const asked = [...new Set([...MOD.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();

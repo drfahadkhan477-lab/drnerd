@@ -54,6 +54,25 @@
                    the page's own buildBrainArt() and brainInfoHtml(), below, which the Brain page draws
                    in that order: the art can lay the brain out anew, and the info reads that layout.
 
+     THE BRAIN PAGE'S OWN (E1 part 5e). buildBrain(), buildBrainArt(), brainLayoutNow() and brainUnits() came here
+     too, with the layout they keep, which was the page's brainArtL. The page keeps each name as one line over its
+     BRAIN_ENV, and brainArtL as a view of BRAIN_STATE.art, because brainPick(), brainKey(), brainInfoHtml(), the live
+     brain (BRAIN_LIVE_ENV, src/ui/brainlive.js) and two browser suites read it.
+     brainState()                       { art }: the layout last worked out, { sig, L }, or null before there is one
+     brainUnits(env)                    the neurons: ProgressStats.brain over the bank, the chapters, the schedule, the
+                                        practice, today and BRAIN_PER
+     brainLayout(st, env)               the brain's layout: worked out again by BrainMap.brainLayout only when what the
+                                        neurons show (each section's state and recall, from the page's brainUnits())
+                                        differs from st.art.sig, and kept in st.art; returned
+     brainArt(env)                      brainArtHtml() over the chapters' accents and the page's art kit
+     brainPage(env, dueN, seenN, covered, masteryPct, today)
+                                        brainHtml() over the state, the chapters, their accents, those counts and the
+                                        page's page kit
+       env         the page's BRAIN_ENV, each asked when it is used: state() S; pool() POOL; chapters() CHAPTERS;
+                   colors() CH_COLORS; today() todayISO(); per() BRAIN_PER; progressStats() ProgressStats; brainMap()
+                   BrainMap, or undefined where it is not loaded; units() the page's brainUnits(); pageKit() and
+                   artKit() the two kits below, as they stand when the page is drawn
+
      brainArtHtml(CH_COLORS, kit)        the brain itself, an svg, or nothing before there is one
        kit         BrainMap (src/core/brain.js, or undefined where it is not loaded), brainLayoutNow()
                    (the page's: it keeps the layout it worked out), brainSel (the neuron chosen, or -1),
@@ -444,6 +463,18 @@ function showHello(env){
   return true;
 }
 
+/* The Brain page's own, as the page wrote them: brainUnits(), brainLayoutNow() with the layout it kept (brainArtL),
+   buildBrainArt() and buildBrain(). */
+function brainState(){ return { art:null }; }
+function brainUnits(env){ const S=env.state(); return env.progressStats().brain(env.pool(),env.chapters(),S.srs,S.practice,env.today(),env.per()); }
+function brainLayout(st,env){
+  const units=env.units(), sig=JSON.stringify(units.map(u=>u.sections.map(x=>x.state+(x.recall==null?'':x.recall))));
+  if(!st.art||st.art.sig!==sig) st.art={sig, L:env.brainMap().brainLayout(units)};
+  return st.art.L;
+}
+function brainArt(env){ return brainArtHtml(env.colors(),env.artKit()); }
+function brainPage(env,dueN,seenN,covered,masteryPct,today){ return brainHtml(env.state(),env.chapters(),env.colors(),dueN,seenN,covered,masteryPct,today,env.pageKit()); }
+
 function pearlLadderHtml(p,kit){
   const {Pearl,e,icon}=kit;
   let steps=[];
@@ -457,5 +488,6 @@ function pearlLadderHtml(p,kit){
       ${s.lead?`<em class="pearl-lead">${e(s.lead)}</em> `:''}${Pearl.mark(e(s.text))}</span></li>`; }).join('')}</ol>`;
 }
 
-root.HomeScreen = { homeHtml, labsHtml, brainHtml, brainArtHtml, brainInfoHtml, pearlLadderHtml, greet, helloSeen, showHello };
+root.HomeScreen = { homeHtml, labsHtml, brainHtml, brainArtHtml, brainInfoHtml, pearlLadderHtml, greet, helloSeen, showHello,
+  brainState, brainUnits, brainLayout, brainArt, brainPage };
 })(typeof window !== 'undefined' ? window : this);

@@ -451,6 +451,73 @@ head('the greeting and the welcome, moved from the page (docs/ROADMAP.md, E1 par
   ok('and where the page has no LOG, log() is undefined rather than an error', call(() => E2.log()) === undefined && !c2.err, String(call(() => E2.log())));
 }
 
+head('the Brain page\'s own, moved from the page (docs/ROADMAP.md, E1 part 5e)');
+{
+  const call = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  const spy = (raw, asked) => new Proxy(raw, { get: (t, k) => { asked.push(String(k)); return t[k]; } });
+  const a = call(() => M.brainState()), b = call(() => M.brainState());
+  ok('brainState() is { art: null }, a fresh one each time', J(a) === J({ art: null }) && a !== b, J(a));
+  { const asked = [], got = [], S = { srs: { q: 1 }, practice: { p: 1 } }, POOL = [{ id: 'q' }], CHS = ['One'];
+    const env = spy({ state: () => S, pool: () => POOL, chapters: () => CHS, today: () => '2026-11-17', per: () => 16, progressStats: () => ({ brain: (...x) => { got.push(x); return 'UNITS'; } }) }, asked);
+    const u = call(() => M.brainUnits(env));
+    ok('brainUnits(): ProgressStats.brain over the bank, the chapters, the schedule, the practice, today and BRAIN_PER, and what it gives',
+       u === 'UNITS' && got.length === 1 && got[0][0] === POOL && got[0][1] === CHS && got[0][2] === S.srs && got[0][3] === S.practice && got[0][4] === '2026-11-17' && got[0][5] === 16 && got[0].length === 6, J(got));
+    ok('and it asks the env for those six and nothing else', J([...new Set(asked)].sort()) === J(['chapters', 'per', 'pool', 'progressStats', 'state', 'today']), J([...new Set(asked)].sort())); }
+  { /* Neurons whose sections say a state and a recall; a BrainMap that counts its layouts and hands back a fresh one each time. */
+    let units = [{ sections: [{ state: 'solid', recall: 0.9 }, { state: 'new', recall: null }] }];
+    const asked = [], laid = [];
+    const env = spy({ units: () => units, brainMap: () => ({ brainLayout: u => { laid.push(u); return { n: laid.length }; } }) }, asked);
+    const st = M.brainState();
+    const L1 = call(() => M.brainLayout(st, env)), L2 = call(() => M.brainLayout(st, env));
+    ok('brainLayout(): laid out by BrainMap over the page\'s neurons, kept in the state with what they showed, and returned',
+       L1 && L1.n === 1 && laid[0] === units && st.art && st.art.L === L1 && st.art.sig === J([['solid0.9', 'new']]), J(st.art));
+    ok('drawn again over neurons that show the same, BrainMap is not asked again and the same layout comes back', L2 === L1 && laid.length === 1, String(laid.length));
+    units = [{ sections: [{ state: 'solid', recall: 0.9 }, { state: 'new', recall: null }] }];
+    ok('new neurons that show the same are the same: still not laid out again', call(() => M.brainLayout(st, env)) === L1 && laid.length === 1, String(laid.length));
+    const steps = [['a section\'s state', () => { units = [{ sections: [{ state: 'fading', recall: 0.9 }, { state: 'new', recall: null }] }]; }],
+      ['a section\'s recall', () => { units = [{ sections: [{ state: 'fading', recall: 0.7 }, { state: 'new', recall: null }] }]; }],
+      ['a neuron more', () => { units = units.concat([{ sections: [] }]); }], ['the layout cleared', () => { st.art = null; }]];
+    const moved = steps.map(([label, change]) => { const n = laid.length; change(); const r = call(() => M.brainLayout(st, env)); return [label, laid.length - n, r === st.art.L]; });
+    ok('laid out again, once, when a section\'s state or recall changes, a neuron is added, or the layout is cleared', moved.every(m => m[1] === 1 && m[2]), J(moved));
+    ok('it asks the env for the neurons and BrainMap, and nothing else', J([...new Set(asked)].sort()) === J(['brainMap', 'units']), J([...new Set(asked)].sort())); }
+  { const asked = [], COLS = { One: '#112233' }, AK = artKit({ brainSel: 1 });
+    const out = call(() => M.brainArt(spy({ colors: () => COLS, artKit: () => AK }, asked)));
+    ok('brainArt(): brainArtHtml() over the chapters\' accents and the page\'s art kit, asking for nothing else', out === M.brainArtHtml(COLS, AK) && out.length > 0 && J(asked) === J(['colors', 'artKit']), J(asked)); }
+  { const asked = [], S = { srs: {}, practice: {}, examDate: null }, CHS = ['One'], COLS = {}, PK = { POOL: [], TOTAL_Q: 0, avgRetention: () => 0, masteryFor: () => 0, todayISO: () => '2026-11-17',
+      chInk: x => x, chIcon: () => '', buildBrainArt: () => '[ART]', brainInfoHtml: () => '[INFO]', e: String, icon: () => '' };
+    const out = call(() => M.brainPage(spy({ state: () => S, chapters: () => CHS, colors: () => COLS, pageKit: () => PK }, asked), 1, 2, 50, 37, { a: 3, c: 2 }));
+    ok('brainPage(): brainHtml() over the state, the chapters, their accents, the counts handed on and the page\'s page kit',
+       out === M.brainHtml(S, CHS, COLS, 1, 2, 50, 37, { a: 3, c: 2 }, PK) && out.includes('[ART]') && J(asked.sort()) === J(['chapters', 'colors', 'pageKit', 'state']), J(asked)); }
+
+  /* The page's lines. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), page = blankComments(raw), n = t => page.split(t).length - 1;
+  const SLOT = '@@SLOT[src:src/app/home.js]@@';
+  const LINES = ['function brainUnits(){ return HomeScreen.brainUnits(BRAIN_ENV); }', 'function brainLayoutNow(){ return HomeScreen.brainLayout(BRAIN_STATE,BRAIN_ENV); }',
+    'const BRAIN_STATE=HomeScreen.brainState();', "Object.defineProperties(window,{brainArtL:{get(){ return BRAIN_STATE.art; },set(v){ BRAIN_STATE.art=v; },configurable:true}});"];
+  ok('brainUnits() and brainLayoutNow() are one line each; the layout is BRAIN_STATE, made by the module, and brainArtL a view of it, all below the slot',
+     LINES.every(l => n(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)) && ['brainUnits', 'brainLayoutNow'].every(f => n('function ' + f + '(') === 1), LINES.map(l => n(l)).join(' '));
+  ok('and the page declares no brainArtL of its own, nor writes it', !/(let|var|const)\s+brainArtL\b/.test(page) && !/[^.\w$]brainArtL\s*=[^=]/.test(page) && n('BrainMap.brainLayout(') === 0, String(n('BrainMap.brainLayout(')));
+  const ENV = "const BRAIN_ENV={state:()=>S,pool:()=>POOL,chapters:()=>CHAPTERS,colors:()=>CH_COLORS,today:()=>todayISO(),per:()=>BRAIN_PER,\n"
+    + "  progressStats:()=>ProgressStats,brainMap:()=>typeof BrainMap!=='undefined'?BrainMap:undefined,units:()=>brainUnits(),\n"
+    + "  pageKit:()=>({POOL,TOTAL_Q,avgRetention,masteryFor,todayISO,chInk,chIcon,buildBrainArt,brainInfoHtml,e,icon}),\n"
+    + "  artKit:()=>({BrainMap:typeof BrainMap!=='undefined'?BrainMap:undefined,brainLayoutNow,brainSel,BRAIN_TUNE,BRAIN_STATE_LABEL,e})};";
+  ok('BRAIN_ENV is written once, as here, below the slot', n(ENV) === 1 && n('const BRAIN_ENV=') === 1 && page.indexOf(ENV) > page.indexOf(SLOT), String(n('const BRAIN_ENV=')));
+  /* BRAIN_ENV from the page's own line over stand-ins of the page's names: a page with BrainMap, and one without. */
+  const at = page.indexOf('const BRAIN_ENV={'), envSrc = at < 0 ? 'var BRAIN_ENV={};' : raw.slice(at, page.indexOf('})};', at) + 4).replace(/^const /, 'var ');
+  const KIT = ['POOL', 'TOTAL_Q', 'avgRetention', 'masteryFor', 'todayISO', 'chInk', 'chIcon', 'buildBrainArt', 'brainInfoHtml', 'e', 'icon', 'brainLayoutNow', 'brainSel', 'BRAIN_TUNE', 'BRAIN_STATE_LABEL'];
+  const mk = withMap => { const c = { S: { s: 1 }, CHAPTERS: ['c'], CH_COLORS: { c: 1 }, BRAIN_PER: 16, ProgressStats: { ps: 1 }, todayISO: () => 'TODAY', brainUnits: () => 'UNITS' };
+    KIT.forEach(k => { if (!(k in c)) c[k] = { kit: k }; }); if (withMap) c.BrainMap = { bm: 1 }; vm.createContext(c); try { vm.runInContext(envSrc, c); } catch (err) { c.err = err.message; } return c; };
+  const c1 = mk(true), c2 = mk(false), E1 = c1.BRAIN_ENV || {}, E2 = c2.BRAIN_ENV || {};
+  ok('BRAIN_ENV lends the page\'s S, POOL, CHAPTERS, CH_COLORS, todayISO(), BRAIN_PER, ProgressStats, BrainMap and brainUnits()',
+     call(() => E1.state()) === c1.S && call(() => E1.pool()) === c1.POOL && call(() => E1.chapters()) === c1.CHAPTERS && call(() => E1.colors()) === c1.CH_COLORS && call(() => E1.today()) === 'TODAY'
+       && call(() => E1.per()) === 16 && call(() => E1.progressStats()) === c1.ProgressStats && call(() => E1.brainMap()) === c1.BrainMap && call(() => E1.units()) === 'UNITS', String(c1.err || 'read'));
+  const pk = call(() => E1.pageKit()), ak = call(() => E1.artKit()), ak2 = call(() => E2.artKit());
+  ok('its page kit is the eleven names the Brain page reads, and its art kit the six the art reads, each the page\'s own as it stands',
+     J(Object.keys(pk).sort()) === J([...BK_READS].sort()) && Object.keys(pk).every(k => pk[k] === c1[k]) && J(Object.keys(ak).sort()) === J([...ART_READS].sort()) && ak.BrainMap === c1.BrainMap && ak.brainSel === c1.brainSel,
+     J([Object.keys(pk).length, Object.keys(ak).length]));
+  ok('and where BrainMap is not loaded, brainMap() and the art kit\'s BrainMap are undefined rather than an error', !c2.err && call(() => E2.brainMap()) === undefined && !!ak2 && typeof ak2 === 'object' && ak2.BrainMap === undefined && 'BrainMap' in ak2, String(c2.err || (typeof ak2 === 'object' ? 'read' : ak2)));
+}
+
 head('the page hands the module what it has, and keeps what the markup names');
 {
   const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
@@ -470,10 +537,10 @@ head('the page hands the module what it has, and keeps what the markup names');
   const la = [...new Set(actionsOf(all))].sort();
   ok('its markup names eight actions and carries no inline handler', J(la) === J(['goAnnotations', 'goEcho', 'goLab', 'goMemory', 'goPractice', 'goRefs', 'goSessions', 'openSearch']) && inlineOf(all).length === 0, la.join(' ') + ' · ' + (inlineOf(all).join(' ') || 'no on* attribute'));
 
-  const BRAIN = "function buildBrain(dueN,seenN,covered,masteryPct,today){ return HomeScreen.brainHtml(S,CHAPTERS,CH_COLORS,dueN,seenN,covered,masteryPct,today,\n  {POOL,TOTAL_Q,avgRetention,masteryFor,todayISO,chInk,chIcon,buildBrainArt,brainInfoHtml,e,icon}); }";
-  const ART = "function buildBrainArt(){ return HomeScreen.brainArtHtml(CH_COLORS,{BrainMap:typeof BrainMap!=='undefined'?BrainMap:undefined,brainLayoutNow,brainSel,BRAIN_TUNE,BRAIN_STATE_LABEL,e}); }";
+  const BRAIN = "function buildBrain(dueN,seenN,covered,masteryPct,today){ return HomeScreen.brainPage(BRAIN_ENV,dueN,seenN,covered,masteryPct,today); }";
+  const ART = "function buildBrainArt(){ return HomeScreen.brainArt(BRAIN_ENV); }";
   const INFO = "function brainInfoHtml(){ return HomeScreen.brainInfoHtml({brainArtL,brainSel,BRAIN_STATE_LABEL,e,icon}); }";
-  ok('buildBrain(), buildBrainArt() and brainInfoHtml() are each one line over the module, the art asking for BrainMap before it reads it', [BRAIN, ART, INFO].every(l => count(l) === 1) && ['function buildBrain(', 'function buildBrainArt(', 'function brainInfoHtml('].every(f => count(f) === 1) && page.indexOf(BRAIN) > page.indexOf(SLOT));
+  ok('buildBrain(), buildBrainArt() and brainInfoHtml() are each one line over the module (the art\'s kit, asking for BrainMap before it reads it, is BRAIN_ENV\'s)', [BRAIN, ART, INFO].every(l => count(l) === 1) && ['function buildBrain(', 'function buildBrainArt(', 'function brainInfoHtml('].every(f => count(f) === 1) && page.indexOf(BRAIN) > page.indexOf(SLOT));
   const HOME = "function buildHome(){\n  atlasReading=!!pearlNow();\n  return HomeScreen.homeHtml(S,CHAPTERS,{POOL,TOTAL_Q,atlas3D,atlasPaused,atlasReading,heroCutaway,heroLesion,PHYSIO_LESIONS,\n    ATLAS_IMG:'<img class=\"atlas-anatomy\" data-atlas-heart=\"img\" src=\"data:image/webp;base64,@@SLOT[asset:assets/atlas-heart/heart.webp]@@\" alt=\"Illustrative anterior view of the heart\" decoding=\"async\">',\n    HERO_IMG:'<img data-hero-heart=\"img\" src=\"data:image/webp;base64,@@SLOT[asset:assets/hero-heart/heart.webp]@@\" alt=\"\" loading=\"eager\" decoding=\"async\">',\n    dueQuestions,startedCount,todayISO,masteryFor,pearlNow,pearlAll,pearlLadder,showHello,buildBrain,buildLabs,buildProgress:()=>buildStats(true),greet,e,icon,\n    CH_COLORS,dailyHtml});\n}";
   ok('buildHome() decides whether there is a pearl to read, then is the module\'s home screen, the slot above it', count(HOME) === 1 && count('function buildHome(') === 1 && page.indexOf(HOME) > page.indexOf(SLOT) && page.indexOf(SLOT) > page.lastIndexOf('\n', page.indexOf(SLOT) - 2) - 1 && page.indexOf('function buildHome(') < page.indexOf('function buildBrain('));
   const homeKitNames = String(g1(page, /HomeScreen\.homeHtml\(S,CHAPTERS,\{([\s\S]*?)\}\);\n\}/)).replace(/'[^']*'/g, '').replace(/\s+/g, '').split(',').map(x => x.split(':')[0]).sort().join(' ');
@@ -496,7 +563,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('and the four the old hero and pearl named are gone from the page with their functions', ['pearlRecall', 'pearlReading', 'pearlSourceToggle', 'toggleAtlas3D'].every(n => count('function ' + n + '(') === 0 && !new RegExp('[^.\\w$]' + n + '[:(]').test(page)), ['pearlRecall', 'pearlReading', 'pearlSourceToggle', 'toggleAtlas3D'].map(n => n + ':' + count('function ' + n + '(')).join(' '));
   ok('and carries no inline handler', inlineOf(hall).length === 0, inlineOf(hall).join(' ') || 'no on* attribute');
   const kitNames = re => String(g1(page, re)).replace(/\s+/g, '').split(',').map(x => x.split(':')[0]).sort().join(' ');
-  ok('each hands the names its member was seen to ask for', kitNames(/HomeScreen\.brainHtml\([^{]*\{([^}]*)\}\); \}/) === [...BK_READS].sort().join(' ') && kitNames(/HomeScreen\.brainArtHtml\(CH_COLORS,\{([^}]*)\}\); \}/) === [...ART_READS].sort().join(' ') && kitNames(/HomeScreen\.brainInfoHtml\(\{([^}]*)\}\); \}/) === [...INFO_READS].sort().join(' '),
+  ok('each hands the names its member was seen to ask for', kitNames(/pageKit:\(\)=>\(\{([^}]*)\}\)/) === [...BK_READS].sort().join(' ') && kitNames(/artKit:\(\)=>\(\{([^}]*)\}\)/) === [...ART_READS].sort().join(' ') && kitNames(/HomeScreen\.brainInfoHtml\(\{([^}]*)\}\); \}/) === [...INFO_READS].sort().join(' '),
      kitNames(/HomeScreen\.brainArtHtml\(CH_COLORS,\{([^}]*)\}\); \}/));
   ok('the Home page draws Brain from its counts and places Progress after it; brainPick() refreshes its info', mod.split('<span>Home</span></button>${buildBrain(dueN,seenN,covered,masteryPct,today)}${buildProgress?`<section id="brainProgress" aria-label="Progress">${buildProgress()}</section>`:\'\'}</div></section>').length === 2 && count("const info=document.getElementById('brainInfo'); if(info) info.innerHTML=brainInfoHtml();") === 1
      && (page.match(/[^.\w$]buildBrain\(/g) || []).length === 1 && (page.match(/[^.\w$]buildBrainArt\(/g) || []).length === 1 && (page.match(/[^.\w$]brainInfoHtml\(/g) || []).length === 2);
@@ -567,7 +634,9 @@ head('the page hands the module what it has, and keeps what the markup names');
   class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOWB); } static now() { return NOWB; } }
   const bparts = [read('src/core/textkit.js'), read('src/core/fsrs.js'), read('src/core/progressstats.js'), read('src/core/brain.js'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'), whole('function chInk(hex){', '\n}'),
     whole('function isoLocal(d){', '\n'), whole('function todayISO(){', '\n'), whole('function masteryFor(ch){', '\n'), whole('function retentionSummary(){', '\n'), whole('function avgRetention(){', '\n'), whole('const BRAIN_PER=16,', '\n'), whole('const BRAIN_TUNE={', '\n'),
-    whole('let brainArtL=null,', '\n'), whole('function qRecall(q){', '\n'), whole('function brainUnits(){', '\n'), whole('function brainLayoutNow(){', '\n}'), read('src/app/home.js'), whole('function buildBrain(dueN,', '}); }'), whole('function buildBrainArt(){', '\n'), whole('function brainInfoHtml(){', '\n')].join('\n');
+    read('src/app/home.js'), whole('const BRAIN_STATE=', '\n'), whole('Object.defineProperties(window,{brainArtL:', '\n'), whole('let brainLiveRun=null,', '\n'),
+    whole('function qRecall(q){', '\n'), whole('function brainUnits(){', '\n'), whole('function brainLayoutNow(){', '\n'), whole('function buildBrain(dueN,', '\n'), whole('function buildBrainArt(){', '\n'), whole('function brainInfoHtml(){', '\n'),
+    whole('const BRAIN_ENV={', '})};\n')].join('\n');
   const bctx = { Date: FixedDate, themeIsDark: () => false, CHAPTERS: ['Valves & more', 'Rhythm', 'Empty'], CH_COLORS: { Rhythm: '#102030' }, CH_ICONS: {}, TOTAL_Q: 4,
     POOL: [{ id: 'v1', ch: 'Valves & more' }, { id: 'v2', ch: 'Valves & more' }, { id: 'r1', ch: 'Rhythm' }, { id: 'r2', ch: 'Rhythm' }],
     S: { srs: { v1: { stability: 1e9, difficulty: 5, last: '2026-11-17', due: '2026-11-17', reps: 3, lapses: 0 } }, practice: { r1: { c: 2, a: 2 } } } };
@@ -585,6 +654,19 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('and the page\'s figures as buildHome() handed them, with the real recall of the one scheduled card', bpage.includes('<b>50%</b><i>seen · 2 of 4</i>') && bpage.includes('<b>100%</b><i>recall, cards scheduled</i>') && bpage.includes('answered today · 2 right'), g1(bpage, /bs-ret"><b>([^<]*)</));
   bask('brainSel=2');
   ok('once another neuron is chosen, the page\'s own lines say so: the info, and the art marking it', String(bask('brainInfoHtml()')).includes('<b>Rhythm</b>') && String(bask('buildBrainArt()')).includes('<g class="neuron sel" data-i="2"'), g1(String(bask('brainInfoHtml()')), /<b>([^<]*)<\/b>/));
+  /* The layout the page keeps (E1 part 5e): BRAIN_STATE, made by the module, and brainArtL a view of its field. Laid out by
+     the real BrainMap, counted here; the live brain's env, from the page's own line, reads the same layout. */
+  bask('var __lays=0, __bl=BrainMap.brainLayout; BrainMap.brainLayout=u=>{ __lays++; return __bl(u); };');
+  const lay1 = bask('brainLayoutNow()'), lay2 = bask('brainLayoutNow()');
+  ok('brainArtL is a view of BRAIN_STATE.art: what the art laid out, read by either name',
+     bask('brainArtL===BRAIN_STATE.art && !!brainArtL && brainArtL.L===brainLayoutNow()') === true && bask('brainArtL.L.nodes.length') === 4, String(bask('typeof brainArtL')));
+  ok('laid out once: drawn again over the same neurons, BrainMap is not asked again, and the same layout comes back', lay1 === lay2 && bask('__lays') === 0, String(bask('__lays')));
+  ok('the layout cleared through brainArtL is laid out again, once, on the next drawing', (bask('brainArtL=null; buildBrainArt(); buildBrainArt();'), bask('__lays')) === 1 && bask('BRAIN_STATE.art!==null'), String(bask('__lays')));
+  bask('S.practice.v2={c:1,a:1};');
+  ok('and a neuron that shows something new lays the brain out again', (bask('buildBrainArt()'), bask('__lays')) === 2, String(bask('__lays')));
+  bask('BrainMap.brainLayout=__bl; delete S.practice.v2;');
+  const liveEnv = bask(whole('const BRAIN_LIVE_ENV={', '};\n').replace(/^const /, 'var ') + '\nBRAIN_LIVE_ENV.brainArtL()===BRAIN_STATE.art && BRAIN_LIVE_ENV.brainArtL()===brainArtL');
+  ok('the live brain\'s env, as the page writes it, reads that same layout', liveEnv === true, String(liveEnv));
 
   /* The Home page as the page draws it: its own buildHome() and its own pearl and greeting helpers, the real Pearl, and
      icon() and e(); the Brain and Labs pages are recorded stand-ins here, held above. First with a note's pearl, then with

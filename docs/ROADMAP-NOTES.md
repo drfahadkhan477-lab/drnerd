@@ -713,6 +713,17 @@ still hands the markup `greet` and `showHello` in its kit, so nothing on Home ch
 welcome still counts as dismissed when the store cannot be read, and is offered only to someone with no cards and no
 reviews. Held by `verify-homescreen-pure`. The map's Screens row for `buildHome` goes from 11 own functions to 10:
 `helloSeen` leaves it, and `greet` and `showHello` stay listed, as one-line calls, while `buildHome()`'s kit names them.
+*Done (7 December 2026):* part 5e, the second Home move: the Brain page's own. `buildBrain()`, `buildBrainArt()`,
+`brainLayoutNow()` and `brainUnits()` are `src/app/home.js`'s `HomeScreen.brainPage`, `brainArt`, `brainLayout` and
+`brainUnits`, handed `BRAIN_ENV` (the state, the bank, the chapters and their accents, today, `BRAIN_PER`,
+`ProgressStats`, `BrainMap` where it is loaded, the page's `brainUnits()`, and the two kits); the layout they keep,
+`brainArtL`, is the field of `BRAIN_STATE`, made by `HomeScreen.brainState()`, and the brain is laid out again only when
+what a neuron shows changes or the layout is cleared, as before. The page keeps the four names as one line each and
+`brainArtL` as a view of `BRAIN_STATE.art` (in the `Object.defineProperties(window,…)` form the map reads as a view),
+because `brainPick()`, `brainKey()`, `brainInfoHtml()`, `BRAIN_LIVE_ENV` and `verify-home` and `verify-homepager` read
+it; `BRAIN_LIVE_ENV` is unchanged. Held by `verify-homescreen-pure` and `verify-brainlive-pure`. The map's Screens row
+for `buildHome` goes from 10 own functions, 14 shared, 2 not pure and four pieces of state to 6, 10, 1 and three:
+`brainArtL` leaves it.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
