@@ -175,13 +175,12 @@ head('the page\'s calls into this');
   const lines = [
     'function masteryFor(ch){ return ProgressStats.mastery(POOL,S.srs,S.practice,ch,todayISO()); }',
     'function retentionSummary(){ return ProgressStats.retention(POOL,S.srs,todayISO()); }',
-    'function avgRetention(){ return retentionSummary().percent; }',
     'function startedCount(){ return ProgressStats.started(POOL,S.srs,S.practice); }',
     'function recentPerDay(){ return ProgressStats.recent(S.daily,todayISO()); }',
     'function qRecall(q){ return ProgressStats.recall(S.srs[q.id],S.practice[q.id],todayISO()); }',
   ];
   const missing = lines.filter(l => !once(l));
-  ok('each old name is one line handing over the bank, the record and today', missing.length === 0, missing.join(' | ') || 'all six');
+  ok('each old name is one line handing over the bank, the record and today', missing.length === 0, missing.join(' | ') || 'all five');
   /* forecast7() and last30() are the Progress screen's own (docs/ROADMAP.md, E1 part 5c): one line each into StatsScreen,
      which hands this module the same bank, record and today through STATS_ENV (verify-statsscreen-pure holds that). */
   const viaStats = ['function forecast7(){ return StatsScreen.forecast(STATS_ENV); }', 'function last30(){ return StatsScreen.last30(STATS_ENV); }'];
@@ -190,6 +189,10 @@ head('the page\'s calls into this');
      viaStats.every(once) && envText('STATS_ENV').split('progressStats:()=>ProgressStats').length === 2, viaStats.filter(l => !once(l)).join(' | ') || 'both');
   /* brainUnits() is the Brain page's own since E1 part 5e: one line into HomeScreen, whose BRAIN_ENV lends it this module
      (verify-homescreen-pure holds the bank, the record, today and BRAIN_PER handed on). */
+  /* avgRetention() is the Home screen's own since E1 part 5f: one line into HomeScreen, whose HOME_ENV lends it the
+     page's retentionSummary(), the line above (verify-homescreen-pure holds the percent read from it). */
+  ok('avgRetention() is one line into the Home screen\'s module, and HOME_ENV lends it the page\'s retentionSummary()',
+     once('function avgRetention(){ return HomeScreen.avgRetention(HOME_ENV); }') && envText('HOME_ENV').split('retention:()=>retentionSummary(),').length === 2, envText('HOME_ENV').slice(0, 60));
   ok('brainUnits() is one line into the Home screen\'s module, and BRAIN_ENV lends it this module',
      once('function brainUnits(){ return HomeScreen.brainUnits(BRAIN_ENV); }') && envText('BRAIN_ENV').split('progressStats:()=>ProgressStats').length === 2, envText('BRAIN_ENV').slice(0, 60));
   const slot = page.indexOf('@@SLOT[src:src/core/progressstats.js]@@'), fsrs = page.indexOf('@@SLOT[src:src/core/fsrs.js]@@');

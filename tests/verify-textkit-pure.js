@@ -125,7 +125,7 @@ head('the page hands its eight names to this');
   ok('each old name is one line handing over what it was given, the clock and Math.random its own, and is defined once', missing.length === 0, missing.join(' | ') || 'all eight');
   /* greet() is the Home screen's own since E1 part 5d: one line into HomeScreen, whose env hands it the clock's hour and
      this module's greeting (verify-homescreen-pure holds HOME_ENV). */
-  ok('greet() reaches TextKit.greeting through HOME_ENV, over the clock\'s hour', once('hour:()=>new Date().getHours(),') && once('greeting:h=>TextKit.greeting(h)}'), 'HOME_ENV');
+  ok('greet() reaches TextKit.greeting through HOME_ENV, over the clock\'s hour', once('hour:()=>new Date().getHours(),') && once('greeting:h=>TextKit.greeting(h),'), 'HOME_ENV');
   const slot = page.indexOf('@@SLOT[src:src/core/textkit.js]@@');
   ok('and the module is written into the page once, above all eight', slot >= 0 && page.indexOf('@@SLOT[src:src/core/textkit.js]@@', slot + 1) < 0
      && defs.every(d => page.indexOf(d) > slot), slot < 0 ? 'no slot' : 'slot at ' + slot);

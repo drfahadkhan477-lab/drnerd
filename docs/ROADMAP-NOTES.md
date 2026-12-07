@@ -724,6 +724,17 @@ because `brainPick()`, `brainKey()`, `brainInfoHtml()`, `BRAIN_LIVE_ENV` and `ve
 it; `BRAIN_LIVE_ENV` is unchanged. Held by `verify-homescreen-pure` and `verify-brainlive-pure`. The map's Screens row
 for `buildHome` goes from 10 own functions, 14 shared, 2 not pure and four pieces of state to 6, 10, 1 and three:
 `brainArtL` leaves it.
+*Done (7 December 2026):* part 5f, the last Home move. `pearlNow()`, `avgRetention()` and `buildHome()` are `src/app/home.js`'s
+`HomeScreen.pearlNow`, `avgRetention` and `home`, handed `HOME_ENV` (which gained the page's pearls, `Pearl` where it is
+loaded, `pearlNow()`, `retentionSummary()`, the chapters and the Home kit, which stays the page's because the build fills
+the heart images' slots in the page only). What they write, `atlasReading`, `pearlCurrent` and `pearlPicked`, is
+`HOME_STATE`, made by `HomeScreen.homeState()`; the three names stay as views of its fields, because `pearlNext()` writes
+the last two too, and `pearlOpen()`, `PEARL_FIT_ENV`, `syncHomeMotion()` and the browser suites read and write them.
+`home()` decides whether there is a pearl to read before it asks for the kit, as `buildHome()` did. Held by
+`verify-homescreen-pure` (with `verify-pearlfit-pure`, `verify-progressstats-pure` and `verify-textkit-pure`, which
+quoted the moved lines). The map's Screens row for `buildHome` is now 1 own function, 0 shared, writing `HOME_STATE`;
+every one of the sixteen screens keeps nothing of its own in the shell but one-line calls into a module, which the E1
+panel in `docs/ROADMAP.html` says and `verify-homescreen-pure` holds to the map.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

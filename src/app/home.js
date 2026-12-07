@@ -54,6 +54,26 @@
                    the page's own buildBrainArt() and brainInfoHtml(), below, which the Brain page draws
                    in that order: the art can lay the brain out anew, and the info reads that layout.
 
+     THE HOME PAGE'S OWN (E1 part 5f). buildHome(), pearlNow() and avgRetention() came here too, with the three names
+     only Home and the pearl's handlers write, which were the page's atlasReading, pearlCurrent and pearlPicked. The page
+     keeps each function as one line over HOME_ENV and HOME_STATE, and the three names as views of HOME_STATE's fields,
+     because pearlNext(), pearlOpen(), PEARL_FIT_ENV, syncHomeMotion() and the browser suites read and write them.
+     homeState()                        { reading, current, picked }: whether Home has a pearl to read (true before the
+                                        first drawing, as the page's let was), the pearl on Home, and the one Home chose
+                                        itself (null when the reader asked for another)
+     pearlNow(st, env)                  the pearl on Home: the one already up, or, where the notes have pearls, one picked by
+                                        Pearl.pick (the first, if it cannot pick), kept as both the current and Home's own
+                                        pick; with no notes, none, and no placeholder card
+     avgRetention(env)                  the mean recall the Brain page leads with: the page's retentionSummary()'s percent
+     home(st, env)                      the home screen: first whether there is a pearl to read, kept in st.reading, then
+                                        homeHtml() over the state, the chapters and the page's Home kit, asked for after,
+                                        so it holds the reading just decided
+       env         the page's HOME_ENV, each asked when it is used: besides what greet() and the welcome read, pearlAll()
+                   the page's harvested pearls; pearl() Pearl, or undefined where it is not loaded; pearlNow() the page's
+                   pearlNow(); retention() its retentionSummary(); chapters() CHAPTERS; homeKit() the kit homeHtml()
+                   reads (above), which stays the page's because the build fills the two heart images' slots in the page
+                   only
+
      THE BRAIN PAGE'S OWN (E1 part 5e). buildBrain(), buildBrainArt(), brainLayoutNow() and brainUnits() came here
      too, with the layout they keep, which was the page's brainArtL. The page keeps each name as one line over its
      BRAIN_ENV, and brainArtL as a view of BRAIN_STATE.art, because brainPick(), brainKey(), brainInfoHtml(), the live
@@ -466,6 +486,26 @@ function showHello(env){
   return true;
 }
 
+/* The Home page's own, as the page wrote them: pearlNow(), avgRetention() and buildHome(), with the three names they
+   write (atlasReading, pearlCurrent, pearlPicked). */
+function homeState(){ return { reading:true, current:null, picked:null }; }
+function pearlNow(st,env){
+  if(st.current) return st.current;
+  const all=env.pearlAll();
+  /* No notes, no card. 25dbcd0 returned a placeholder object here so a home-screen suite would not crash in a build with
+     no reference notes; the one caller already renders nothing for null, and verify-pearl ("no notes means no card,
+     rather than an empty one") caught the fake card on the owner's next full run. A suite that needs a pearl needs notes. */
+  if(!all.length) return null;
+  try{ st.current=env.pearl().pick(all, null); }catch(_){ st.current=all[0]; }
+  st.picked=st.current;
+  return st.current;
+}
+function avgRetention(env){ return env.retention().percent; }
+function home(st,env){
+  st.reading=!!env.pearlNow();
+  return homeHtml(env.state(),env.chapters(),env.homeKit());
+}
+
 /* The Brain page's own, as the page wrote them: brainUnits(), brainLayoutNow() with the layout it kept (brainArtL),
    buildBrainArt() and buildBrain(). */
 function brainState(){ return { art:null }; }
@@ -492,5 +532,5 @@ function pearlLadderHtml(p,kit){
 }
 
 root.HomeScreen = { homeHtml, labsHtml, brainHtml, brainArtHtml, brainInfoHtml, pearlLadderHtml, greet, helloSeen, showHello,
-  brainState, brainUnits, brainLayout, brainArt, brainPage };
+  brainState, brainUnits, brainLayout, brainArt, brainPage, homeState, pearlNow, avgRetention, home };
 })(typeof window !== 'undefined' ? window : this);

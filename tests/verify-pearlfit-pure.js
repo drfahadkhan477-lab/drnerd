@@ -191,7 +191,9 @@ head('the page keeps the names, and hands the module every part it asks for');
   const lines = ['function pearlScroll(){ return PearlFit.pearlScroll(PEARL_FIT_ENV); }', 'function pearlFit(){ return PearlFit.pearlFit(PEARL_FIT_ENV); }',
     'function pearlScale(card,wrap){ return PearlFit.pearlScale(card,wrap,PEARL_FIT_ENV); }', 'function pearlWatch(){ return PearlFit.pearlWatch(PEARL_FIT_ENV); }',
     'function pearlToggleAll(){ return PearlFit.pearlToggleAll(PEARL_FIT_ENV); }'];
-  ok('all five are one line each into the module, and the page keeps the pearls and the count', lines.every(l => app.split(l).length === 2) && /\nlet pearlPicked=null, pearlSkips=0;/.test(app) && !/\nlet pearlRO=/.test(app));
+  /* The pearl up and the one Home picked are HOME_STATE's since E1 part 5f, pearlCurrent and pearlPicked views of its fields. */
+  ok('all five are one line each into the module, and the page keeps the count, and the pearls as views of HOME_STATE', lines.every(l => app.split(l).length === 2) && /\nlet pearlSkips=0;/.test(app) && !/\nlet pearlRO=/.test(app)
+     && app.includes('pearlCurrent:{get(){ return HOME_STATE.current; },set(v){ HOME_STATE.current=v; },configurable:true}') && app.includes('pearlPicked:{get(){ return HOME_STATE.picked; },set(v){ HOME_STATE.picked=v; },configurable:true}'));
   const slot = app.indexOf('@@SLOT[src:src/ui/pearlfit.js]@@'), env = app.indexOf('const PEARL_FIT_ENV={');
   ok('the module is slotted once, before the env and the names', app.split('@@SLOT[src:src/ui/pearlfit.js]@@').length === 2 && slot >= 0 && slot < env && lines.every(l => env < app.indexOf(l)));
   const asked = [...new Set([...MOD.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
