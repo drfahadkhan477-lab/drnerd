@@ -142,6 +142,8 @@
 <symbol id="i-set-reading" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3" style="fill:var(--icon-duo,none)"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/><path d="M8 8.5h3" style="stroke:var(--icon-acc,currentColor);stroke-width:2.2"/></symbol>
 <symbol id="i-set-appearance" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" style="fill:var(--icon-duo,none)"/><path d="M12 4a8 8 0 0 1 0 16Z" style="fill:var(--icon-acc,currentColor);stroke:none"/><circle cx="12" cy="12" r="8"/></symbol>
 <symbol id="i-set-apex" viewBox="0 0 24 24"><path d="M11.4 5.2C9.8 3.9 7 4.3 6 6.2 4.2 6.5 3.2 8.4 3.9 10 2.9 11.4 3.3 13.6 4.8 14.4c-.1 2 1.7 3.6 3.6 3.3 1 1.4 2.6 1.6 3 1.1Z" style="fill:var(--icon-duo,none)"/><path d="M12.6 5.2c1.6-1.3 4.4-.9 5.4 1 1.8.3 2.8 2.2 2.1 3.8 1 1.4.6 3.6-.9 4.4.1 2-1.7 3.6-3.6 3.3-1 1.4-2.6 1.6-3 1.1Z" style="fill:var(--icon-duo,none)"/><path d="M12 5v14"/><circle cx="16.5" cy="9.5" r="1.4" style="fill:var(--icon-acc,currentColor);stroke:none"/><circle cx="8" cy="13" r="1.1" style="fill:var(--icon-acc,currentColor);stroke:none"/></symbol>
+<symbol id="i-set-device" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="3" style="fill:var(--icon-duo,none)"/><path d="M10 18.5h4"/><path d="M8.5 7.5h7" style="stroke:var(--icon-acc,currentColor);stroke-width:2.2"/><path d="M8.5 11h5"/></symbol>
+<symbol id="i-set-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10C19.5 15.4 12 20 12 20Z" style="fill:var(--icon-duo,none)"/><path d="M5 12h3.5l1.5-3 2.5 6 1.5-3H19" style="stroke:var(--icon-acc,currentColor);stroke-width:2"/></symbol>
 <symbol id="i-nav-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" style="fill:var(--icon-duo,none);stroke:var(--icon-acc,currentColor)"/><path d="M12 3v2M12 19v2M4.2 4.2l1.5 1.5M18.3 18.3l1.5 1.5M3 12h2M19 12h2M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></symbol>
 <symbol id="i-nav-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" style="fill:var(--icon-duo,none)"/><circle cx="17.5" cy="5.5" r="1.2" style="fill:var(--icon-acc,currentColor);stroke:none"/></symbol>
 <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M4.5 9H9V4.5M19.5 9H15V4.5M4.5 15H9v4.5M19.5 15H15v4.5"/></symbol>
@@ -3029,6 +3031,49 @@ function syncSettingsControls(){
   const pen=box.querySelector('[name="pencil"]'); if(pen) pen.value=v.pencil;
   const gr=box.querySelector('[name="apexGrounded"]'); if(gr) gr.value=AI_GROUNDED?'grounded':'open';
   const op=box.querySelector('[name="apexOpens"]'); if(op) op.value=apexOpensFull()?'full':'side';
+  const hm=box.querySelector('[name="heartModel"]'); if(hm) hm.value=prefersSteampunk()?'steampunk':'anatomical';
+  const mo=box.querySelector('[name="heartMotion"]'); if(mo) mo.value=atlasPaused?'paused':'on';
+}
+/* Home heart, from Settings: the same choice and motion as the heart's own menu, without moving the keyboard out of
+   the dialog. */
+function setHeartModel(v){
+  try { localStorage.setItem('systole.heartModel',v==='anatomical'?'anatomical':'steampunk'); } catch(_) {}
+  syncHomeMotion();syncSettingsControls();
+}
+function setHeartMotion(v){ if((v==='paused')!==atlasPaused) toggleAtlasMotion(); syncSettingsControls(); }
+/* This device: the build, how it is running, what it holds and its storage. Read when Settings opens; nothing here is
+   sent anywhere. The single file's build is its stamp, a comment in <head> (scripts/stamp.js); the split build also
+   sets SYSTOLE_BUILD. */
+function buildStamp(){
+  const w=document.createTreeWalker(document.head||document.documentElement,NodeFilter.SHOW_COMMENT);
+  for(let n=w.nextNode();n;n=w.nextNode()){const m=/systole-build ([0-9a-f]+) commit (\S+)(?: release (\S+))?/.exec(n.data);if(m)return {build:m[1],commit:m[2],release:m[3]||''};}
+  return window.SYSTOLE_BUILD||null;
+}
+function settingsDevice(){
+  const box=document.getElementById('settingsDevice');if(!box)return;
+  const st=buildStamp(), installed=document.documentElement.classList.contains('installed');
+  const kind=navigator.serviceWorker?.controller?(installed?'Home Screen app, offline':'Web app in a browser tab, offline'):(location.protocol==='file:'?'Single file':(installed?'Home Screen app':'Browser tab'));
+  const row=(k,v,id)=>`<div><dt>${k}</dt><dd${id?` id="${id}"`:''}>${e(String(v))}</dd></div>`;
+  box.innerHTML=row('Systole',st?(st.release?'Release '+st.release:'Build '+st.build):'Development build')+
+    (st?row('Build',st.build+' · commit '+st.commit):'')+row('Running as',kind)+
+    row('Question bank',(BANK&&BANK.name?BANK.name+' · ':'')+TOTAL_Q+' questions in '+CHAPTERS.length+' chapters')+
+    row('Storage',storageLine())+row('Space used','measuring…','settingsSpace')+
+    row('Screen',Math.round(innerWidth)+' × '+Math.round(innerHeight)+' points at '+(devicePixelRatio||1)+'×'+(navigator.onLine===false?' · offline now':''));
+  const mb=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':Math.max(0.1,n/1e6).toFixed(1)+' MB';
+  const space=document.getElementById('settingsSpace');
+  if(navigator.storage?.estimate) navigator.storage.estimate().then(x=>{ if(space?.isConnected) space.textContent=mb(x.usage||0)+' of '+mb(x.quota||0)+' this browser allows'; }).catch(()=>{ if(space) space.textContent='not reported by this browser'; });
+  else if(space) space.textContent='not reported by this browser';
+}
+/* The section in view is the one its way in the rail names (aria-current), as the window scrolls. */
+function settingsSpy(box){
+  const nav=[...box.querySelectorAll('.set-nav button')];
+  const mark=()=>{ const head=box.querySelector('header'), y=box.scrollTop+(head?head.offsetHeight:0)+24; let cur=nav[0];
+    for(const b of nav){ const h=document.getElementById(b.dataset.to), sec=h&&(h.closest('section')||h); if(sec&&sec.offsetTop<=y) cur=b; }
+    // Scrolled to the foot, the last section is the one in view even when it is too short to reach the top.
+    if(box.scrollTop>0&&box.scrollTop+box.clientHeight>=box.scrollHeight-2) cur=nav[nav.length-1];
+    nav.forEach(b=>b===cur?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')); };
+  // Marked once the dialog is open and laid out: before showModal() every height here is 0.
+  box.addEventListener('scroll',mark,{passive:true}); requestAnimationFrame(mark);
 }
 function refreshSettingsThemes(){
   const box=document.getElementById('settingsThemes');if(!box)return;
@@ -3084,8 +3129,8 @@ function openSettings(section='reading'){
   const box=document.createElement('dialog');box.id='generalSettings';box.setAttribute('aria-labelledby','settingsTitle');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
   /* A head with the way to each section, and each section a card with its own icon and a line saying what it holds
      (the owner's choice of November 2026). Drawn, not blurred: gradients and borders, no filter over what is behind. */
-  box.innerHTML=`<header><div class="set-brand"><span class="set-mark" aria-hidden="true">${icon('nav-settings')}</span><div><h2 id="settingsTitle" tabindex="-1">Settings</h2><p class="set-sub">Kept on this iPad</p></div></div><button type="button" class="icon-btn" data-action="closeSettings" aria-label="Close settings">${icon('x')}</button>
-      <nav class="set-nav" aria-label="Settings sections"><button type="button" data-action="settingsJump" data-to="readingSettingsHeading">${icon('set-reading')}Reading</button><button type="button" data-action="settingsJump" data-to="appearanceSettingsHeading">${icon('set-appearance')}Appearance</button><button type="button" data-action="settingsJump" data-to="apexSettingsHeading">${icon('set-apex')}Apex</button></nav></header>
+  box.innerHTML=`<header><div class="set-brand"><span class="set-mark" aria-hidden="true">${icon('nav-settings')}</span><div><h2 id="settingsTitle" tabindex="-1">Settings</h2><p class="set-sub">Kept on this iPad</p></div></div><button type="button" class="icon-btn" data-action="closeSettings" aria-label="Close settings">${icon('x')}</button></header>
+      <nav class="set-nav" aria-label="Settings sections"><button type="button" data-action="settingsJump" data-to="readingSettingsHeading">${icon('set-reading')}Reading</button><button type="button" data-action="settingsJump" data-to="appearanceSettingsHeading">${icon('set-appearance')}Appearance</button><button type="button" data-action="settingsJump" data-to="heartSettingsHeading">${icon('set-heart')}Home heart</button><button type="button" data-action="settingsJump" data-to="apexSettingsHeading">${icon('set-apex')}Apex</button><button type="button" data-action="settingsJump" data-to="deviceSettingsHeading">${icon('set-device')}This device</button></nav>
     <section aria-labelledby="readingSettingsHeading"><h3 id="readingSettingsHeading" tabindex="-1"><span class="set-ico" aria-hidden="true">${icon('set-reading')}</span>Reading</h3><p class="set-lede">How a question sits on the screen, and the tools on it.</p>
       <label>Question layout<select name="layout" data-action="setLayout"><option value="focused">Focused</option><option value="split">Side by side</option></select></label>
       <p>Side by side appears after answering when both columns have room to read comfortably.</p>
@@ -3095,13 +3140,22 @@ function openSettings(section='reading'){
       ${readWidthHtml().split('role="menuitemradio"').join('role="radio"').replace('role="group"','role="radiogroup"')}</section>
     <section aria-labelledby="appearanceSettingsHeading"><h3 id="appearanceSettingsHeading" tabindex="-1"><span class="set-ico" aria-hidden="true">${icon('set-appearance')}</span>Appearance</h3><p class="set-lede">The theme Systole is drawn in.</p><div id="settingsThemes" role="radiogroup" aria-label="Theme"></div>
       <button type="button" class="btn" data-action="resetDisplaySettings">Reset display settings</button></section>
+    <section aria-labelledby="heartSettingsHeading"><h3 id="heartSettingsHeading" tabindex="-1"><span class="set-ico" aria-hidden="true">${icon('set-heart')}</span>Home heart</h3><p class="set-lede">The heart that beats on Home, and whether it moves. A tap on the heart pauses it too.</p>
+      ${window.HERO_MEDICAL_ASSET?`<label>Heart model<select name="heartModel" data-action="setHeartModel"><option value="steampunk">Mechanical (steampunk)</option><option value="anatomical">Anatomical</option></select></label>`:''}
+      <label>Motion<select name="heartMotion" data-action="setHeartMotion"><option value="on">Beating</option><option value="paused">Paused</option></select></label>
+      <p>With Reduce Motion on in iPadOS, the heart stays still whatever is chosen here.</p>
+      ${window.HERO_MEDICAL_ASSET?`<p class="set-credit">The mechanical heart is <a href="https://sketchfab.com/3d-models/heart-of-the-problem-medical-ed0017ddb16b41dc87b8746e1759d2d1" target="_blank" rel="noopener noreferrer">Heart of the Problem – medical</a> by Brian Trepanier, licensed CC BY 4.0; its mesh is simplified, and the pump and steam are added.</p>`:''}</section>
     <section aria-labelledby="apexSettingsHeading"><h3 id="apexSettingsHeading" tabindex="-1"><span class="set-ico" aria-hidden="true">${icon('set-apex')}</span>Apex AI</h3><p class="set-lede">Where the tutor answers from, how it opens, and its connection.</p>
       <label>Apex answers from<select name="apexGrounded" data-action="setApexGrounded"><option value="open">Its own knowledge</option><option value="grounded">Your reference notes only</option></select></label>
       <label>Apex opens<select name="apexOpens" data-action="setApexOpens"><option value="side">Beside the question</option><option value="full">Full screen</option></select></label>
       <p>Close Apex by its name at the top of its panel, or with Escape.</p>
       <div id="settingsApex"></div></section>
+    <section aria-labelledby="deviceSettingsHeading"><h3 id="deviceSettingsHeading" tabindex="-1"><span class="set-ico" aria-hidden="true">${icon('set-device')}</span>This device</h3><p class="set-lede">What is installed here, what it keeps, and its backup.</p>
+      <dl class="set-facts" id="settingsDevice"></dl>
+      <div class="set-actions"><button type="button" class="btn" data-action="exportMarkup">Export everything</button><button type="button" class="btn" data-action="exportMarkup" data-encrypted="true">Export encrypted backup</button><button type="button" class="btn" data-action="importMarkup">Import backup</button></div>
+      <p>Progress, ink, notes and the review schedule live only on this device. Export a backup before clearing Safari's data or changing iPad. Reset progress is in Brain, under Progress.</p></section>
     <footer><p>© 2026 Dr Fahad Khan, FCPS Cardiology. All rights reserved in the Systole app.</p></footer>`;
-  document.body.append(box);syncSettingsControls();refreshSettingsThemes();settingsApex();
+  document.body.append(box);syncSettingsControls();refreshSettingsThemes();settingsApex();settingsDevice();settingsSpy(box);
   box.addEventListener('cancel',ev=>{ev.preventDefault();closeSettings();});
   box.addEventListener('click',ev=>{if(ev.target===box){const r=box.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)closeSettings();}});
   box.addEventListener('keydown',ev=>{
@@ -3686,6 +3740,8 @@ const CHANGE_ACTIONS={
   setLayout:el=>updateDisplaySetting('layout',el.value),
   /* Settings' pencil tools on questions */
   setPencil:el=>updateDisplaySetting('pencil',el.value),
+  setHeartModel:el=>setHeartModel(el.value),
+  setHeartMotion:el=>setHeartMotion(el.value),
 };
 Actions.install(document,CHANGE_ACTIONS,'change');
 /* What a key does, by the name of the element it is pressed on or in: the brain, whose neurons the arrows walk and Enter
@@ -4318,7 +4374,9 @@ function paintHeroLabel(kind){
   if(!el) return;
   const r=RHYTHMS[kind]; if(!r) return;
   el.classList.remove('anim-in'); void el.offsetWidth; el.classList.add('anim-in');
-  el.textContent=r.name+(r.hr?' · '+r.hr+' bpm':'');
+  // The rate and its unit wrap as one: a narrow column broke "68 / bpm" apart.
+  const rate=document.createElement('span'); rate.className='nb'; rate.textContent=r.hr+' bpm';
+  el.replaceChildren(r.name, ...(r.hr?[' · ',rate]:[]));
   setHeroBeatRate(kind);
 }
 /* the hero's FIRST rhythm still reflects how the day is going — a small,
@@ -4660,9 +4718,9 @@ function syncHomeMotion(){
     }
   }
   const pm=document.getElementById('medicalPause');
-  if(pm){const label=atlasPaused?'Play motion':'Pause motion'; if(pm.getAttribute('aria-label')!==label){
-    pm.setAttribute('aria-label',label); pm.innerHTML=icon(atlasPaused?'play':'pause','icon-sm');
-  } pm.hidden=stop&&!atlasPaused; }
+  // The mechanical heart is its own pause button: no icon, only its name (Settings holds the rest).
+  if(pm){const label=atlasPaused?'Play motion':'Pause motion'; if(pm.getAttribute('aria-label')!==label) pm.setAttribute('aria-label',label);
+    pm.setAttribute('aria-pressed',String(atlasPaused)); pm.hidden=stop&&!atlasPaused; }
   const on=visible&&!atlasPaused;
   /* The strip is drawn only in the 3D view; the illustration hides it (home.css), and a loop drawing what no one sees is a frame spent on nothing. */
   if(heroMon) on&&atlas3D?heroMon.start():heroMon.stop();

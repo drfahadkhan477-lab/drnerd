@@ -51,6 +51,7 @@ const { buildRefSeed, REFS_DIR } = require('./ref-seed.js');
 const { buildRefImages, IMAGES_DIR } = require('./ref-images.js');
 const { bake } = require('./heart-bake.js');
 const { bakePearls } = require('./pearl-bake.js');
+const { loadMedicalAsset, inlineMedicalHeart } = require('./medical-asset.js');
 const { gitCommit, stampBuffer, STAMP_RE, release } = require('./stamp.js');
 const { replaceWhole } = require('./atomic.js');
 
@@ -209,8 +210,8 @@ function unstampShell(shell) {
 
 /* assembleApp({ shell, resolve, commit, semver }) → { unstamped, out, digest } (Buffers).
    semver is the release for the stamp (stamp.js's release()); left out, the stamp names none. */
-function assembleApp({ shell, resolve, commit = gitCommit(), semver }) {
-  const html = Slots.assemble(unstampShell(shell), resolve);
+function assembleApp({ shell, resolve, commit = gitCommit(), semver, mechanical = null }) {
+  const html = inlineMedicalHeart(Slots.assemble(unstampShell(shell), resolve), mechanical);
   const unstamped = Buffer.from(html, 'utf8');
   const { out, digest } = stampBuffer(unstamped, commit, semver);
   return { unstamped, out, digest };
@@ -255,7 +256,10 @@ if (require.main === module) (async () => {
     const out = opt('--out') || path.join(ROOT, 'build', 'systole.assembled.html');
     const bank = isBankSource(source) ? await readBank(source) : null;
     const rel = release();
-    const r = assembleApp({ shell: fs.readFileSync(shellFile, 'utf8'), commit: rel.commit, semver: rel.semver, resolve: producers({
+    /* The mechanical hero, as the split build packages it (SYSTOLE_HERO_GLB= for the anatomical heart only). Not in a
+       comparison with the chain's output, which never had it. */
+    const mechanical = opt('--compare') ? null : loadMedicalAsset(process.env.SYSTOLE_HERO_GLB);
+    const r = assembleApp({ shell: fs.readFileSync(shellFile, 'utf8'), commit: rel.commit, semver: rel.semver, mechanical, resolve: producers({
       exportHtml: bank ? null : fs.readFileSync(source, 'utf8'), bank,
       refsDir: opt('--refs') ? path.resolve(opt('--refs')) : undefined,
       imagesDir: opt('--ref-images') ? path.resolve(opt('--ref-images')) : undefined,

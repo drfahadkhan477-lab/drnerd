@@ -82,20 +82,19 @@ head('the study tools');
   const d = doors(html);
   /* From where the row opens to the page's end: one div opened and closed, so the doors are inside it. */
   const row = html.slice(html.indexOf('<div class="door-row lab-doors">'));
-  ok('under their heading, after the labs, and all in their row, which ends the page', html.indexOf('<h2 class="page-h3">Study tools</h2>') > html.indexOf('lab-sessions') && html.indexOf('<div class="door-row lab-doors">') > html.indexOf('Study tools') && html.endsWith('</button>\n    </div>') && doors(row).length === 5 && times(row, '<div') === 1 && times(row, '</div>') === 1, doors(row).length + ' doors in a row of ' + times(row, '<div') + ' div');
-  ok('five doors in order: Chapters, Search, Notes, Memory, Annotations (the order the bento shows them, so the keyboard goes the way the eye does)', times(html, '<button class="door') === 5 && J(d.map(x => [x[0], x[3]])) === J([['door door-wide', 'Chapters'], ['door', 'Search'], ['door', 'Notes'], ['door', 'Memory'], ['door', 'Annotations']]), J(d.map(x => [x[0], x[3]])));
-  ok('each opens its own tool, and no other, by its action', J(d.map(x => x[1])) === J(['goStudy', 'openSearch', 'goRefs', 'goMemory', 'goAnnotations']), J(d.map(x => x[1])));
-  ok('each with its own icon', J(d.map(x => x[2])) === J(['[icon book]', '[icon search]', '[icon folder]', '[icon pin]', '[icon highlighter]']), J(d.map(x => x[2])));
-  ok('Chapters says how many chapters and how many cards are due', d.length === 5 && d[0][4] === '3 chapters · 7 due for review', (d[0] || [])[4]);
-  ok('or, with none due, how many questions the bank has', (doors(labs({}, 0))[0] || [])[4] === '3 chapters · 50 questions' && (doors(labs({}, 0, { TOTAL_Q: 9 }, ['Only']))[0] || [])[4] === '1 chapter · 9 questions', (doors(labs({}, 0))[0] || [])[4]);
-  ok('Search and Annotations say what they are', J([d[1], d[4]].map(x => (x || [])[4])) === J(['the whole bank', 'flags and notes']));
-  const notes = (ref) => (doors(labs({}, 7, { REF: ref }))[2] || [])[4];
+  ok('under their heading, after the labs, and all in their row, which ends the page', html.indexOf('<h2 class="page-h3">Study tools</h2>') > html.indexOf('lab-sessions') && html.indexOf('<div class="door-row lab-doors">') > html.indexOf('Study tools') && html.endsWith('</button>\n    </div>') && doors(row).length === 4 && times(row, '<div') === 1 && times(row, '</div>') === 1, doors(row).length + ' doors in a row of ' + times(row, '<div') + ' div');
+  /* Chapters left Labs for Brain (the owner's choice, December 2026): its way in is Brain's "Browse all chapters". */
+  ok('four doors in order: Search, Notes, Memory, Annotations (the order the bento shows them, so the keyboard goes the way the eye does)', times(html, '<button class="door') === 4 && J(d.map(x => [x[0], x[3]])) === J([['door', 'Search'], ['door', 'Notes'], ['door', 'Memory'], ['door', 'Annotations']]), J(d.map(x => [x[0], x[3]])));
+  ok('each opens its own tool, and no other, by its action, and none is Chapters', J(d.map(x => x[1])) === J(['openSearch', 'goRefs', 'goMemory', 'goAnnotations']) && !html.includes('goStudy'), J(d.map(x => x[1])));
+  ok('each with its own icon', J(d.map(x => x[2])) === J(['[icon search]', '[icon folder]', '[icon pin]', '[icon highlighter]']), J(d.map(x => x[2])));
+  ok('Search and Annotations say what they are', J([d[0], d[3]].map(x => (x || [])[4])) === J(['the whole bank', 'flags and notes']));
+  const notes = (ref) => (doors(labs({}, 7, { REF: ref }))[1] || [])[4];
   ok('Notes says how many references there are', notes([{}, {}, {}, {}]) === '4 references' && notes([{}]) === '1 reference', notes([{}, {}, {}, {}]));
   ok('or "your references" with none, and where the app has no notes at all', notes([]) === 'your references' && notes(undefined) === 'your references', notes([]) + ' | ' + notes(undefined));
-  const memory = mem => (doors(labs({}, 7, { Memory: mem }))[3] || [])[4];
+  const memory = mem => (doors(labs({}, 7, { Memory: mem }))[2] || [])[4];
   ok('Memory says how many things Apex knows', memory({ count: () => 6 }) === '6 things Apex knows' && memory({ count: () => 1 }) === '1 thing Apex knows', memory({ count: () => 6 }) + ' | ' + memory({ count: () => 1 }));
   ok('or "what Apex knows" with none, and where its memory is not loaded', memory({ count: () => 0 }) === 'what Apex knows' && memory(undefined) === 'what Apex knows', memory({ count: () => 0 }) + ' | ' + memory(undefined));
-  ok('the notes\' count and the memory\'s are each their own', (doors(labs({}, 7, { REF: [{}, {}], Memory: { count: () => 9 } })) || []).slice(2, 4).map(x => x[4]).join(' | ') === '2 references | 9 things Apex knows');
+  ok('the notes\' count and the memory\'s are each their own', (doors(labs({}, 7, { REF: [{}, {}], Memory: { count: () => 9 } })) || []).slice(1, 3).map(x => x[4]).join(' | ') === '2 references | 9 things Apex knows');
 }
 
 /* The Brain page, over a stand-in kit: the art and the info are the page's own lines, here recorded in the order called. */
@@ -213,7 +212,7 @@ head('the Home page');
   ok('at Home\'s foot, a door to Brain and one to Labs, each by homeOpen with its page in data-page, after the pearl and before the next page',
      J(doors.map(d => [d[0], d[1]])) === J([['home-door-mastery', '1'], ['home-door-labs', '2']]) && html.indexOf('class="home-doors"') > html.indexOf('id="pearlCard"') && html.indexOf('class="home-doors"') < html.indexOf('id="homePage1"'), J(doors.map(d => d.slice(0, 2))));
   ok('Brain begins with its bullseye, and Labs and Apex have shortcut icons',
-     doors.length === 2 && doors[0][2].startsWith('<canvas class="home-bullseye" id="homeBullseye" aria-hidden="true"></canvas>') && doors[1][2].includes('[icon activity]</span><b>Labs / Chapters</b>')
+     doors.length === 2 && doors[0][2].startsWith('<canvas class="home-bullseye" id="homeBullseye" aria-hidden="true"></canvas>') && doors[1][2].includes('[icon activity]</span>') && doors[1][2].includes('<b>Labs</b><i>Rhythm · Echo · Practice · Sessions</i>')
      && html.includes('data-action="openHomeApex"'), doors.map(d => d[2].slice(0, 60)).join(' | '));
   /* Its words are its name: an aria-label of its own left out what it shows ("What you remember", the weakest chapters), which
      WCAG 2.5.3 asks a name to hold (axe 4.14's label-content-name-mismatch). */
@@ -287,8 +286,11 @@ head('the bank in the hero, and no session strip');
   homeModule.HERO_MEDICAL_ASSET = true;
   const medical = homePage();
   delete homeModule.HERO_MEDICAL_ASSET;
-  ok('a configured medical model has a native viewer slot and its author credit',
-    medical.includes('id="heroMedicalHeart"') && medical.includes('Brian Trepanier') && !medical.includes('<iframe')
+  /* No icons under the mechanical heart (the owner's choice, December 2026): the model is its own pause button, and its
+     choice, motion and credit are in Settings (Home heart; the credit is held there by verify-heroheart-pure). */
+  ok('a configured medical model has a native viewer slot, and is its own pause button with no icon bar under it',
+    medical.includes('id="heroMedicalHeart"') && /<button type="button" class="hero-medical-tap" id="medicalPause" data-action="toggleAtlasMotion" aria-label="Pause motion"><\/button>/.test(medical)
+    && !medical.includes('hero-medical-bar') && !medical.includes('Brian Trepanier') && !medical.includes('<iframe')
     && !html.includes('id="heroMedicalHeart"'));
   ok('Home omits the hero study shortcut', all.every(h => !/hero-study|Continue studying|atlas-session|observatory-/.test(h)));
   ok('started is capped at all of the bank, and nothing with no bank', lineOf(homePage({}, { startedCount: () => 9 })) === '5 questions 100% started 6 today' && lineOf(homePage({}, { TOTAL_Q: 0 })) === '0 questions 0% started 6 today',
@@ -303,7 +305,7 @@ head('the bank in the hero, and no session strip');
      lineOf(homePage({}, { startedCount: () => 0 })) === '5 questions 0% started 6 today' && lineOf(homePage({ daily: {} })) === '5 questions 80% started 0 today',
      lineOf(homePage({}, { startedCount: () => 0 })) + ' | ' + lineOf(homePage({ daily: {} })));
   ok('mastery is the chapters\' weighed by their size: (0.666×3 + 0.25×2 + 0×0) of 5 is 50%, handed to the Brain page', (hcalls.length = 0, homePage(), hcalls.some(c => c.startsWith('brain [2,4,80,50,'))), J(hcalls));
-  ok('for someone new, what Chapters and Apex are, with the bank\'s size, and Got it by dismissHello; for others, nothing', homePage({}, { showHello: () => true }).includes('<i><b>Chapters</b> holds all 5 questions, grouped by topic.') && homePage({}, { showHello: () => true }).includes('<button class="hello-x" data-action="dismissHello">Got it</button>') && !html.includes('homeHello'));
+  ok('for someone new, what Chapters and Apex are, with the bank\'s size, and Got it by dismissHello; for others, nothing', homePage({}, { showHello: () => true }).includes('<i><b>Chapters</b>, in Brain, holds all 5 questions, grouped by topic.') && homePage({}, { showHello: () => true }).includes('<button class="hello-x" data-action="dismissHello">Got it</button>') && !html.includes('homeHello'));
 }
 
 head('it reads what it is given and changes nothing');
@@ -423,7 +425,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('and the Labs page\'s own words are no longer in the page', WORDS.every(t => count(t) === 0), WORDS.map(t => count(t)).join(' '));
   const all = labs() + labs({ mock: { ids: ['a'] } }, 0);
   const la = [...new Set(actionsOf(all))].sort();
-  ok('its markup names nine actions and carries no inline handler', J(la) === J(['goAnnotations', 'goEcho', 'goLab', 'goMemory', 'goPractice', 'goRefs', 'goSessions', 'goStudy', 'openSearch']) && inlineOf(all).length === 0, la.join(' ') + ' · ' + (inlineOf(all).join(' ') || 'no on* attribute'));
+  ok('its markup names eight actions and carries no inline handler', J(la) === J(['goAnnotations', 'goEcho', 'goLab', 'goMemory', 'goPractice', 'goRefs', 'goSessions', 'openSearch']) && inlineOf(all).length === 0, la.join(' ') + ' · ' + (inlineOf(all).join(' ') || 'no on* attribute'));
 
   const BRAIN = "function buildBrain(dueN,seenN,covered,masteryPct,today){ return HomeScreen.brainHtml(S,CHAPTERS,CH_COLORS,dueN,seenN,covered,masteryPct,today,\n  {POOL,TOTAL_Q,avgRetention,masteryFor,todayISO,chInk,chIcon,buildBrainArt,brainInfoHtml,e,icon}); }";
   const ART = "function buildBrainArt(){ return HomeScreen.brainArtHtml(CH_COLORS,{BrainMap:typeof BrainMap!=='undefined'?BrainMap:undefined,brainLayoutNow,brainSel,BRAIN_TUNE,BRAIN_STATE_LABEL,e}); }";
@@ -460,7 +462,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('and the Brain page\'s own words are no longer in the page', BWORDS.every(t => count(t) === 0), BWORDS.map(t => count(t)).join(' '));
   const ballx = brainPage() + art() + run(() => M.brainInfoHtml({ brainArtL: { L: LAY }, brainSel: 0, BRAIN_STATE_LABEL: LABEL, e: String, icon: () => '' }));
   const ba = [...new Set(actionsOf(ballx))].sort();
-  ok('the Brain page names three actions and carries no inline handler', J(ba) === J(['brainTap', 'startChapter', 'startDue']) && inlineOf(ballx).length === 0,
+  ok('the Brain page names four actions, Chapters\' among them, and carries no inline handler', J(ba) === J(['brainTap', 'goStudy', 'startChapter', 'startDue']) && inlineOf(ballx).length === 0,
      ba.join(' ') + ' · ' + inlineOf(ballx).join(' '));
   /* A tap is looked up in ACTIONS, a key in KEY_ACTIONS and a scroll in SCROLL_ACTIONS: each action the three pages name
      is held to the tables it is in, each entry as written, and to no other table. A tab and the brain are in two. */
@@ -509,11 +511,11 @@ head('the page hands the module what it has, and keeps what the markup names');
   const bare = String(ask('buildLabs(3)'));
   /* With the page's icons a door holds an svg, so what each says is read from its text alone. */
   const says = h => [...h.matchAll(/<span class="door-txt"><b>([^<]*)<\/b><i>([^<]*)<\/i>/g)].map(m => m[2]);
-  ok('the page\'s own line draws the Labs page in an app with no notes and no memory, without reading either', loaded === 'loaded' && J(says(bare)) === J(['2 chapters · 3 due for review', 'the whole bank', 'your references', 'what Apex knows', 'flags and notes']), String(loaded).slice(0, 60) + ' · ' + J(says(bare)));
-  ok('with the page\'s own icons: seventeen of them and the two traces drawn on the cards, nineteen svgs', times(bare, 'class="lab-card') === 4 && times(bare, '<svg') === 19 && !bare.includes('[icon') && !bare.includes('undefined'), times(bare, 'class="lab-card') + ' cards, ' + times(bare, '<svg') + ' svgs');
+  ok('the page\'s own line draws the Labs page in an app with no notes and no memory, without reading either', loaded === 'loaded' && J(says(bare)) === J(['the whole bank', 'your references', 'what Apex knows', 'flags and notes']), String(loaded).slice(0, 60) + ' · ' + J(says(bare)));
+  ok('with the page\'s own icons: fifteen of them and the two traces drawn on the cards, seventeen svgs', times(bare, 'class="lab-card') === 4 && times(bare, '<svg') === 17 && !bare.includes('[icon') && !bare.includes('undefined'), times(bare, 'class="lab-card') + ' cards, ' + times(bare, '<svg') + ' svgs');
   ask('REF=[{},{},{}]; Memory={count:()=>2}; S.mock={ids:["a"]}');
   const full = String(ask('buildLabs(0)'));
-  ok('and once the app has notes, a memory and a block open, the next drawing says so', full.includes('<i>3 references</i>') && full.includes('<i>2 things Apex knows</i>') && full.includes('<i>A mock block is open · resume it</i>') && full.includes('<i>2 chapters · 40 questions</i>'), g1(full, /<b>Notes<\/b><i>([^<]*)</) + ' | ' + g1(full, /<b>Memory<\/b><i>([^<]*)</));
+  ok('and once the app has notes, a memory and a block open, the next drawing says so', full.includes('<i>3 references</i>') && full.includes('<i>2 things Apex knows</i>') && full.includes('<i>A mock block is open · resume it</i>'), g1(full, /<b>Notes<\/b><i>([^<]*)</) + ' | ' + g1(full, /<b>Memory<\/b><i>([^<]*)</));
 
   /* The Brain page as the page draws it: its own lines and helpers over the real FSRS and BrainMap, a bank of three
      chapters made here, and the clock held at one moment. The layout starts unmade and a neuron already chosen, so the
@@ -607,10 +609,10 @@ head('the page hands the module what it has, and keeps what the markup names');
   const fire = (type, h) => { tcalls.length = 0; controls(h).forEach(el => { const ev = { type, target: el }; tctx.__ev = ev; tctx.listeners.filter(l => l[0] === type).forEach(l => l[1](ev)); }); return tcalls.slice(); };
   const labTaps = fire('click', full);
   ok('tapped, the Labs page: each lab, then each tool, each its own function',
-     J(labTaps) === J(['goLab', 'goEcho', 'goPractice', 'goSessions', 'goStudy', 'openSearch', 'goRefs', 'goMemory', 'goAnnotations']), J(labTaps));
+     J(labTaps) === J(['goLab', 'goEcho', 'goPractice', 'goSessions', 'openSearch', 'goRefs', 'goMemory', 'goAnnotations']), J(labTaps));
   const brainTaps = fire('click', bpage);
-  ok('tapped, the Brain page: the brain handed the click, the chosen neuron\'s chapter, the review, and each chapter\'s row, each by its own name',
-     J(brainTaps) === J(['brainTap ["the event"]', 'startQuiz ["Valves & more"]', 'startQuiz [null,"due"]', 'startQuiz ["Valves & more"]', 'startQuiz ["Rhythm"]', 'startQuiz ["Empty"]']), J(brainTaps));
+  ok('tapped, the Brain page: the brain handed the click, the chosen neuron\'s chapter, the review, Chapters, and each chapter\'s row, each by its own name',
+     J(brainTaps) === J(['brainTap ["the event"]', 'startQuiz ["Valves & more"]', 'startQuiz [null,"due"]', 'goStudy', 'startQuiz ["Valves & more"]', 'startQuiz ["Rhythm"]', 'startQuiz ["Empty"]']), J(brainTaps));
   delete store['accsap12.welcomed'];
   hask('pearlCache=[{concept:"One",title:"A",text:"First.",chapter:"Rhythm notes",source:"N1"},{concept:"Two",title:"B",text:"Second.",chapter:"Rhythm notes",source:"N2"}]; pearlCurrent=null; dueQuestions=()=>[1];');
   const greeted = String(hask('buildHome()'));

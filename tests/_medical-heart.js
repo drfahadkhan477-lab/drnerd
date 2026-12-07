@@ -15,6 +15,10 @@ module.exports = async function mechanicalHeart(browser, target, ok) {
           options={...options,preserveDrawingBuffer:true};
         return original.call(this,type,options);
       };
+      // Every fetch of a blob: URL: the GLB's own texture was one, which WebKit refused on a file:// page.
+      window.__blobFetches=[];
+      const f=window.fetch;
+      window.fetch=function(input,init){ const u=String(input&&input.url||input); if(u.startsWith('blob:')) window.__blobFetches.push(u); return f.call(this,input,init); };
     });
     const page = await ctx.newPage(), anatomy = [];
     page.on('request',r=>{
@@ -29,6 +33,18 @@ module.exports = async function mechanicalHeart(browser, target, ok) {
     if(!loaded) return;
 
     const model=panel.locator('.hero-medical-model');
+    /* The texture is decoded from the GLB's bytes (medical-viewer.mjs, embeddedImages), not fetched by a blob: URL; and the
+       heart is drawn in it. Without its texture the scan renders near-grey: a coloured share of its pixels says the
+       texture is on. */
+    const skin=await model.evaluate(canvas=>{
+      const gl=canvas.getContext('webgl2'), w=canvas.width, h=canvas.height, px=new Uint8Array(w*h*4);
+      gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+      let painted=0,coloured=0;
+      for(let i=0;i<px.length;i+=4){ if(px[i+3]<128) continue; painted++;
+        const mx=Math.max(px[i],px[i+1],px[i+2]), mn=Math.min(px[i],px[i+1],px[i+2]); if(mx>40&&(mx-mn)/mx>.35) coloured++; }
+      return {painted,coloured:painted?+(coloured/painted).toFixed(3):0,blobFetches:window.__blobFetches.length};
+    });
+    ok('the heart is drawn in its own texture, decoded from the model\'s bytes with no blob: fetch',skin.painted>0&&skin.coloured>.3&&skin.blobFetches===0,JSON.stringify(skin));
     ok('the mechanical heart loads without mounting or downloading anatomical 3D',
        !anatomy.length&&await page.locator('#heroHeart3d').count()===0,JSON.stringify(anatomy));
 
@@ -68,7 +84,8 @@ module.exports = async function mechanicalHeart(browser, target, ok) {
     const box=await art.boundingBox();
     const tap=()=>page.mouse.click(box.x+box.width/2,box.y+box.height/2);
     await tap();
-    const paused=await panel.getByRole('button',{name:'Play motion',exact:true}).isVisible();
+    // The heart is its own pause button (no icon bar under it): its name and pressed state say which.
+    const paused=await panel.locator('#medicalPause[aria-label="Play motion"][aria-pressed="true"]').count()===1;
     ok('tapping the model pauses its contraction and clears the exhaust',paused&&await art.evaluate(el=>{
       const canvas=el.querySelector('canvas[aria-hidden]');
       const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
@@ -76,7 +93,7 @@ module.exports = async function mechanicalHeart(browser, target, ok) {
         !pixels.some((value,index)=>index%4===3&&value>0);
     }));
     if(paused) await tap();
-    ok('a second tap on the model resumes motion',paused&&await panel.getByRole('button',{name:'Pause motion',exact:true}).isVisible());
+    ok('a second tap on the model resumes motion',paused&&await panel.locator('#medicalPause[aria-label="Pause motion"][aria-pressed="false"]').count()===1);
 
     for(const width of [820,390]) {
       await page.setViewportSize({width,height:width===820?1180:844});
@@ -93,11 +110,12 @@ module.exports = async function mechanicalHeart(browser, target, ok) {
           painted++;
           if(!x||!y||x===w-1||y===h-1) clipped++;
         }
+        // One control, the heart itself: a tap target over the art, inside the hero, with no icon of its own.
         const controls=[...el.querySelectorAll('button,a')].filter(b=>!b.hidden);
         return {area:painted/(w*h),clipped,stage:inside(el.querySelector('.hero-medical-view').getBoundingClientRect()),
-          controls:controls.length>=2&&controls.every(b=>inside(b.getBoundingClientRect()))};
+          controls:controls.length===1&&controls[0].id==='medicalPause'&&!controls[0].querySelector('svg')&&inside(controls[0].getBoundingClientRect())};
       });
-      ok('at '+width+'px the model silhouette and its controls fit inside the hero',fit.area>.025&&!fit.clipped&&fit.stage&&fit.controls,JSON.stringify(fit));
+      ok('at '+width+'px the model silhouette and its one control, the heart, fit inside the hero',fit.area>.025&&!fit.clipped&&fit.stage&&fit.controls,JSON.stringify(fit));
     }
   } finally { await ctx.close(); }
 };
