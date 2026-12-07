@@ -224,7 +224,7 @@ body.on-home #navbar .icon-btn{--icon-acc:var(--teal-ink);--icon-knob:var(--card
 #generalSettings .set-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:12px 0 0}
 #generalSettings .set-facts>div{min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
 #generalSettings .set-facts dt{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-#generalSettings .set-facts dd{margin:3px 0 0;font-size:14px;line-height:1.4;overflow-wrap:break-word}
+#generalSettings .set-facts dd{margin:3px 0 0;font-size:var(--t-meta);line-height:1.4;overflow-wrap:break-word}
 /* A window of its own on an iPad (the owner's choice, December 2026): centred over a dimmed app, the sections' way in a
    rail at the left that stays as they scroll, each section a card to its right. A phone keeps the full-screen sheet. */
 @media(min-width:700px){
@@ -236,7 +236,7 @@ body.on-home #navbar .icon-btn{--icon-acc:var(--teal-ink);--icon-knob:var(--card
   #generalSettings .set-nav{grid-column:1;grid-row:2/span 8;align-self:flex-start;position:sticky;top:92px;flex-direction:column;
     flex-wrap:nowrap;gap:4px;padding:16px 0 0}
   #generalSettings .set-nav button{justify-content:flex-start;width:100%;border-color:transparent;background:transparent;border-radius:14px;
-    padding:0 12px;font-size:14px}
+    padding:0 12px;font-size:var(--t-meta)}
   #generalSettings .set-nav button[aria-current]{background:var(--teal4);border-color:var(--teal-ink)}
   #generalSettings section,#generalSettings footer{grid-column:2}
 }
