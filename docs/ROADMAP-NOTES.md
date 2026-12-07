@@ -642,6 +642,15 @@ and New York), `voiceLive()` is `VoiceMode.live` (`verify-voice-pure`), `themeOp
 `observeReviewQueue()` writes today's review queues into `S.daily` (`ProgressData.captureReviewQueue` creates and clears
 them), and `pearlOpen()` opens a note (`goRefs()`): the map, reading the page alone, took both for readers. `avgRetention()`
 moves with Home.
+*Done (6 December 2026):* the 3D heart on demand. The split build lifts `src/core/heart3d.js` out of `app.js` as Echo
+Studio and hosted Claude are lifted (`onDemandModules`, `HEART3D_SRC`, precached by the service worker); the page's
+`loadHeart3d()` fetches it the first time a heart is drawn, Home's heart (`HeroHeart.mount`, handed `load`) waits for it
+and mounts again through the page, and ambient mode starts it loading as it does the loop. The single file keeps it
+inline and loads nothing. Measured on the synthetic split build, master at 87f8683 against this change made on that commit (gzip level 6, as the
+budget is): `app.js` 782,121 to 706,593 bytes; `index.html` and `app.js` together 1,099,906 to 1,024,380 bytes, and
+323,374 to 298,870 gzipped; `index.html` changed only in its provenance and hashes. The module ships as its own
+82,637 bytes (25,953 gzipped). Held by `verify-pwa` (the heart not in the shell, its file precached, and Home's heart
+drawn after a cold load offline) and `verify-heroheart-pure` (the first draw waits for the module).
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

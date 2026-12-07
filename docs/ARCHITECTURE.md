@@ -249,8 +249,10 @@ The mesh is **not** computed in the browser. `assemble-app.js` reads
 `heart3d.js` as a single file, evaluates it at build time, and bakes the surface
 mesh into the build as the `HEART_MESH` payload. `build-pwa.js` then lifts that
 baked mesh back out of `app.js` (`splitHeartMesh`) into its own digest-named
-file, and asserts the module reached `app.js` verbatim — if a build step edited
-it after the bake, the build fails on purpose.
+file, and lifts the module itself out of `app.js` into `vendor/` (`HEART3D_SRC`,
+loaded by the page's `loadHeart3d()` when a heart is first drawn). The lift takes
+the module only as it is in `src/` — if a build step edited it after the bake,
+the build fails on purpose.
 
 ### If you split heart3d.js
 
@@ -260,7 +262,7 @@ coupled to it being **one file**, and all four must move together:
 
 1. `app/systole.html` — the `@@SLOT[src:src/core/heart3d.js]@@` line becomes several, in dependency order.
 2. `scripts/assemble-app.js` — `HEART_MESH` reads one path; it would have to concatenate the pieces in the same order before baking.
-3. `scripts/build-pwa.js` — `splitHeartMesh()` and the verbatim-reached-app.js assertion.
+3. `scripts/build-pwa.js` — `splitHeartMesh()` and the `heart3d` entry of `onDemandModules`, which lifts one file.
 4. `tests/verify-heartreuse.js` and the floor suites, which drive the mounted heart.
 
 The risk is specific: the mesh is baked, so a wrong concatenation order produces

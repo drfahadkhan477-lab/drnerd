@@ -1745,6 +1745,9 @@ var AMBIENT = (function(){
           onLost: function(){ if (heart === h) { heart = null; heartCanvas = null; } } });
         live = heart = h; heartCanvas = cv;
       }
+      /* The split build lifts the heart too (loadHeart3d): asked for it before it is there, ambient mode starts it
+         loading and moves on, as for the loop below, and draws the heart on its next turn. */
+      else if (v === 'heart' && typeof loadHeart3d === 'function') loadHeart3d();
       else if (v === 'ecg' && window.ECG12) live = ECG12.mount(cv, { kind: 'sinus', hr: 68, dark: true });
       else if (v === 'pvloop' && window.Wiggers) live = Wiggers.mount(cv, { view: 'pv', dark: true, hr: 68 });
       /* The split build lifts the diagrams (loadWiggers): asked for the loop before they are there, ambient mode
@@ -4337,9 +4340,23 @@ function startHeroRotation(){
     paintHeroLabel(heroCurrentKind);
   },11000);
 }
+/* The 3D heart (src/core/heart3d.js), which the split build lifts into vendor/ and names in HEART3D_SRC (scripts/
+   build-pwa.js). Resolves true once Heart3D is there, loading it the first time a heart is drawn; false where it cannot
+   be had. Shared by Home's heart and ambient mode, so it is loaded once. A failed load is not remembered. */
+let heart3dLibP=null;
+function loadHeart3d(){
+  if(typeof Heart3D!=='undefined') return Promise.resolve(true);
+  if(!window.HEART3D_SRC) return Promise.resolve(false);
+  if(!heart3dLibP){
+    const s=document.createElement('script'); s.src=window.HEART3D_SRC;
+    heart3dLibP=new Promise(res=>{ s.onload=()=>res(typeof Heart3D!=='undefined'); s.onerror=()=>{ s.remove(); heart3dLibP=null; res(false); }; });
+    document.head.appendChild(s);
+  }
+  return heart3dLibP;
+}
 /* The 3D heart on Home is src/ui/heroheart.js; the page keeps the heart and its canvas. */
 @@SLOT[src:src/ui/heroheart.js]@@
-const HERO_HEART_ENV={Heart3D:()=>typeof Heart3D==='undefined'?undefined:Heart3D,S:()=>S,
+const HERO_HEART_ENV={Heart3D:()=>typeof Heart3D==='undefined'?undefined:Heart3D,load:()=>loadHeart3d(),S:()=>S,
   heart:()=>heroHeart3d,setHeart:v=>{ heroHeart3d=v; },canvas:()=>heroHeart3dCanvas,setCanvas:v=>{ heroHeart3dCanvas=v; },
   heroCurrentKind:()=>heroCurrentKind,heroCutaway:()=>heroCutaway,applyHeroLesion:()=>applyHeroLesion(),
   paintHeroScanCredit:()=>paintHeroScanCredit(),syncHomeMotion:()=>syncHomeMotion(),heroLoadScan:h=>heroLoadScan(h),
