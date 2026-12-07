@@ -820,6 +820,8 @@ function splitHeartMesh(code) {
 }
 let heartMesh = null;
 step('move the heart\'s baked mesh out of the app code', () => {
+  /* The single file's inline mechanical heart: here it ships as files (below), so the shell never carries it. */
+  appCode = require('./medical-asset').stripInlineMedicalHeart(appCode);
   heartMesh = splitHeartMesh(appCode);
   if (heartMesh) appCode = heartMesh.code;
 });

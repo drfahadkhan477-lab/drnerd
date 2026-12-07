@@ -51,7 +51,7 @@ const negative=process.env.NEGATIVE_CHECK||'';
  await page.goto(URL);await booted(page);await quiet(page);
  await page.evaluate(()=>{startAdhocQuiz([POOL.find(q=>!q.bad)],null);});await quiet(page);
  await page.click('#settingsBtn');
- await check('Settings opens with reading, appearance and Apex sections',async()=>await page.evaluate(()=>{const d=document.querySelector('#generalSettings');return !!d&&d.open&&d.querySelectorAll('section').length===3;}),async()=>{await page.evaluate(()=>{document.querySelector('#generalSettings section').remove()});},1);
+ await check('Settings opens with reading, appearance, Home heart, Apex and This device sections',async()=>await page.evaluate(()=>{const d=document.querySelector('#generalSettings');return !!d&&d.open&&[...d.querySelectorAll('section h3')].map(h=>h.id).join()==='readingSettingsHeading,appearanceSettingsHeading,heartSettingsHeading,apexSettingsHeading,deviceSettingsHeading';}),async()=>{await page.evaluate(()=>{document.querySelector('#generalSettings section').remove()});},1);
  await page.selectOption('[name="layout"]','split');
  await check('layout preference does not reveal an unanswered explanation',async()=>await page.evaluate(()=>!S.answered&&!document.querySelector('.reveal-card')&&!document.querySelector('.reading-split')),async()=>{await page.evaluate(()=>{document.querySelector('.reading-question').insertAdjacentHTML('beforeend','<div class="reveal-card">Premature answer</div>')});},2);
  await page.evaluate(()=>closeSettings());await page.evaluate(()=>selectOpt(S.questions[S.qIdx].ci));await quiet(page);
@@ -148,6 +148,25 @@ const negative=process.env.NEGATIVE_CHECK||'';
  await page.evaluate(()=>openSettings('apex'));
  await page.locator('#generalSettings [data-action="settingsMemory"]').click({noWaitAfter:true});await quiet(page);
  await check('Apex memory closes Settings and opens the Memory screen',async()=>await page.evaluate(()=>!document.querySelector('#generalSettings')&&S.screen==='memory'),async()=>{await page.evaluate(()=>{S.screen='home';});},31);
+ /* Home heart and This device (the owner's choice, December 2026): the heart's model, motion and credit left the icons
+    under it for Settings, and Settings says what is installed here and keeps the backup. */
+ await page.evaluate(()=>{closeSettings();openSettings();});
+ await page.waitForFunction(()=>document.querySelector('#generalSettings .set-nav [aria-current]'),null,{timeout:10000}).catch(()=>{});
+ await check('the rail marks the section in view: Reading, on opening',async()=>await page.evaluate(()=>{const cur=[...document.querySelectorAll('#generalSettings .set-nav button')].filter(b=>b.hasAttribute('aria-current'));return cur.length===1&&cur[0].dataset.to==='readingSettingsHeading';}),async()=>{await page.evaluate(()=>{const n=[...document.querySelectorAll('#generalSettings .set-nav button')];n.forEach(b=>b.removeAttribute('aria-current'));n[n.length-1].setAttribute('aria-current','true');});},32);
+ const hasMechanical=await page.evaluate(()=>!!window.HERO_MEDICAL_ASSET);
+ if(hasMechanical){
+   await page.selectOption('#generalSettings [name="heartModel"]','anatomical');
+   await check('Heart model in Settings: Anatomical is saved, and Home follows it',async()=>await page.evaluate(()=>localStorage.getItem('systole.heartModel')==='anatomical'&&!prefersSteampunk()),async()=>{await page.evaluate(()=>localStorage.setItem('systole.heartModel','steampunk'));},33);
+   await page.selectOption('#generalSettings [name="heartModel"]','steampunk');
+   await check('and Mechanical brings the steampunk heart back',async()=>await page.evaluate(()=>localStorage.getItem('systole.heartModel')==='steampunk'&&prefersSteampunk()),async()=>{await page.evaluate(()=>localStorage.setItem('systole.heartModel','anatomical'));},34);
+   await check('the mechanical heart\'s credit and licence are in Settings, linked to the model',async()=>await page.evaluate(()=>{const c=document.querySelector('#generalSettings .set-credit');return !!c&&/Brian Trepanier/.test(c.textContent)&&/CC BY 4\.0/.test(c.textContent)&&/^https:\/\/sketchfab\.com\//.test(c.querySelector('a')?.href||'');}),async()=>{await page.evaluate(()=>document.querySelector('#generalSettings .set-credit').remove());},35);
+ } else ok('Heart model in Settings: this build has no mechanical heart, so it offers none',await page.evaluate(()=>!document.querySelector('#generalSettings [name="heartModel"]')&&!document.querySelector('#generalSettings .set-credit')));
+ await page.selectOption('#generalSettings [name="heartMotion"]','paused');
+ await check('Motion in Settings pauses the Home heart, and says so',async()=>await page.evaluate(()=>atlasPaused===true&&document.querySelector('#generalSettings [name="heartMotion"]').value==='paused'),async()=>{await page.evaluate(()=>toggleAtlasMotion());},36);
+ await page.selectOption('#generalSettings [name="heartMotion"]','on');
+ await check('This device names the build, how it runs, the bank and its size, the storage and the space used',async()=>await page.evaluate(()=>{const rows=Object.fromEntries([...document.querySelectorAll('#settingsDevice > div')].map(d=>[d.querySelector('dt').textContent,d.querySelector('dd').textContent]));
+   return ['Systole','Running as','Question bank','Storage','Space used','Screen'].every(k=>rows[k]&&rows[k].trim())&&rows['Question bank'].includes(TOTAL_Q+' questions')&&rows['Storage']===storageLine();}),async()=>{await page.evaluate(()=>{document.getElementById('settingsDevice').innerHTML='';});},37);
+ await check('and keeps the backup: export, encrypted export and import, by the same actions as Progress',async()=>await page.evaluate(()=>JSON.stringify([...document.querySelectorAll('#generalSettings .set-actions button')].map(b=>[b.dataset.action,b.dataset.encrypted||''])))==='[["exportMarkup",""],["exportMarkup","true"],["importMarkup",""]]',async()=>{await page.evaluate(()=>document.querySelector('#generalSettings .set-actions button').remove());},38);
  await page.evaluate(()=>{closeSettings();AI.provider='gemini';AI.gemini={key:'AIza-synthetic-health',model:'gemini-test'};openSettings('apex');});
  const health=await page.evaluate(async()=>{
    const button=document.querySelector('#aiTestGeneration');if(!button)return {present:false};
