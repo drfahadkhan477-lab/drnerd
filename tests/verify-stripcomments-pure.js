@@ -119,8 +119,10 @@ head('build-pwa runs it');
 const PWA = blankComments(fs.readFileSync(path.join(ROOT, 'scripts', 'build-pwa.js'), 'utf8'));
 ok('build-pwa passes app.js and src/\'s modules through stripEmbedded',
    /require\('\.\/strip-comments\.js'\)/.test(PWA) && /stripEmbedded\(appCode, mods\)/.test(PWA) && /appCode = strippedModules\.code;/.test(PWA));
-ok('and stops if the heart\'s module was not among them',
-   /strippedModules\.stripped\.includes\('src\/core\/heart3d\.js'\)/.test(PWA));
+/* The heart's module is not among them: build-pwa lifts it whole for HEART3D_SRC, stripped there (E1), and stops if
+   app.js still carries it. */
+ok('and lifts the heart\'s module out of app.js, stopping if app.js still carries it',
+   /heart3d: \['src\/core\/heart3d\.js'\]/.test(PWA) && /appCode\.includes\('root\.Heart3D = \{'\)\) \{\s*throw new Error/.test(PWA));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -132,6 +132,16 @@ async function heapAfterBoot(page, url) {
     }));
     ok('and every one of those files is actually served', served.every(Boolean),
        `${served.filter(Boolean).length}/${faces.length}`);
+    /* The 3D heart (src/core/heart3d.js) leaves app.js for a file of its own, fetched when a heart is first drawn
+       (build-pwa, HEART3D_SRC; E1). bakedSurfaces is a function only that module defines, and it ships in it. */
+    const heartSrc = (appJs.match(/window\.HEART3D_SRC="(vendor\/heart3d-[0-9a-f]{12}\.js)";/) || [])[1];
+    const heartLib = heartSrc ? await (await fetch(new URL(heartSrc, target).href)).text().catch(() => '') : '';
+    ok('the 3D heart is not in the shell: app.js names a file of its own for it, served, that holds it',
+       !/\bbakedSurfaces\b|root\.Heart3D\s*=/.test(shellHtml + appJs) && !!heartSrc && /\bbakedSurfaces\b/.test(heartLib) && /root\.Heart3D\s*=/.test(heartLib),
+       heartSrc ? `${heartSrc}, ${heartLib.length} bytes` : 'no HEART3D_SRC in app.js');
+    const precache = ((await (await fetch(new URL('sw.js', target).href)).text()).match(/const PRECACHE\s*=\s*\[([^\]]*)\]/) || [])[1] || '';
+    ok('and the service worker precaches that file, so a heart first drawn offline has it',
+       !!heartSrc && precache.includes(JSON.stringify(heartSrc)));
     const shellBytes = Buffer.byteLength(shellHtml) + Buffer.byteLength(appJs);
     /* WHAT THIS BUDGET NOW MEASURES, AND WHY IT CHANGED.
 
@@ -897,6 +907,19 @@ async function heapAfterBoot(page, url) {
     ok('and a lesion tapped in the cycle panel then draws its beat, offline', circDrawn === true, JSON.stringify({ circDrawn }));
     ok('and the cycle panel draws from the diagrams\' own file', await page.evaluate(() =>
       typeof Wiggers !== 'undefined' && !!physio && !!document.querySelector('script[src="' + window.WIG_SRC + '"]')));
+    /* The 3D heart leaves app.js too (build-pwa, HEART3D_SRC; E1) and loads when a heart is first drawn. Home draws the
+       mechanical heart by default in this build, so nothing before the outage asked for the 3D one. With the anatomical
+       heart chosen, a cold load offline (a new document, nothing of the module in it) must find the file in the
+       precache, and Home's heart must wait for it and then draw: --pulse is written by the heart's first frame. */
+    await page.evaluate(() => localStorage.setItem('systole.heartModel', 'anatomical'));
+    await page.reload({ waitUntil: 'load', timeout: 120000 });
+    const heartDrawn = await settled(page, () => typeof S !== 'undefined' && S.screen === 'home' && typeof heroHeart3d !== 'undefined' && !!heroHeart3d
+      && !!document.querySelector('#heroHeart3dSlot > #heroHeart3d') && document.getElementById('heroHeart3dSlot').style.getPropertyValue('--pulse') !== '',
+      { timeout: 60000, label: 'Home\'s 3D heart, offline' }).then(() => true, e => e.message.slice(0, 160));
+    const heartFrom = await page.evaluate(() => ({ src: window.HEART3D_SRC, loaded: typeof Heart3D, script: !!document.querySelector('script[src="' + window.HEART3D_SRC + '"]'),
+      active: !!document.querySelector('#heroHeart.heart-3d-active') }));
+    ok('the 3D heart, out of app.js, draws on Home after a cold load offline, from its own file', heartDrawn === true
+       && typeof heartFrom.src === 'string' && heartFrom.loaded === 'object' && heartFrom.script && heartFrom.active, JSON.stringify({ heartDrawn, ...heartFrom }));
     transport.resume();
     await ctx.close();
     transport.close();
