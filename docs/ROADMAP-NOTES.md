@@ -677,6 +677,14 @@ object every ENV hands out, and each old name as one line; `FOREIGN`, `loadedSch
 `save()` asks first. Each moved body is the page's text with its names read through env: undoing the renames gives back the
 shell's text exactly. `store.js`, the reload into restored progress, the mirror's tick and the service worker are untouched.
 `render()` is the second change, into `Page`, which part 4b's first PR has now made.
+*Done (7 December 2026):* part 5b, the Study screen's own functions and the state only they write. `topicRunsNow()`
+and `buildStudy()` are `src/app/study.js`'s `StudyScreen.runsNow(st, env)` and `build(env)`, and `_runsKey`, `_runs`
+and `_runsShown` are the fields of `STUDY_RUNS`, made by `StudyScreen.runsState()`: the runs are worked out again only
+when the bank's size, the count missed or the count due changes, as before. The page keeps both names as one line each
+and the three as views of `STUDY_RUNS` (as `APEX_TURN` and `LAB` did), because `verify-topicrunscreen` and
+`verify-studyvisuals` clear `_runsKey`, read `_runsShown` and replace `topicRunsNow()` from inside the page; `build()`
+asks for the runs through `STUDY_ENV.runsNow`, so a replaced `topicRunsNow()` is still the one drawn. `STUDY_ENV` lends
+eight more names, the kit among them; `STUDY_STATE` reads `STUDY_RUNS.shown`. Held by `verify-study-pure`.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
