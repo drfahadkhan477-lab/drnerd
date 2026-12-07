@@ -695,6 +695,13 @@ names, as `verify-backup` and `verify-examdate` call `forecast7()` from inside t
 New York's change of clocks (a 24-hour step read back locally fails there and not in UTC), and
 `verify-progressstats-pure` the two lines into `StatsScreen`. The map's Screens row for `buildStats` reads 1 own
 function.
+*Done (7 December 2026):* part 5d, the first of three Home moves: `greet()`, `helloSeen()` and `showHello()` are
+`src/app/home.js`'s `HomeScreen.greet`, `helloSeen` and `showHello`, handed `HOME_ENV` (the state, the review log where
+there is one, the store, the clock's hour and `TextKit.greeting`). The page keeps each name as one line, and `buildHome()`
+still hands the markup `greet` and `showHello` in its kit, so nothing on Home changes and no element is added. The
+welcome still counts as dismissed when the store cannot be read, and is offered only to someone with no cards and no
+reviews. Held by `verify-homescreen-pure`. The map's Screens row for `buildHome` goes from 11 own functions to 10:
+`helloSeen` leaves it, and `greet` and `showHello` stay listed, as one-line calls, while `buildHome()`'s kit names them.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
