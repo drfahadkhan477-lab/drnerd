@@ -66,9 +66,12 @@ function engineName() {
 
    WHAT IT FIXES, AND WHAT IT DOES NOT. With --allow-file-access-from-files a reload, or a second goto() in the same
    page, kept the store in every run measured. A NEW PAGE in the same context still sometimes sees an empty store,
-   with the switch as without it: verify-figreview's peer page does, and fails its precondition rather than its
-   reload check. A profile kept on disk did not help either; serving the page over HTTP did. Moving the suites to
-   HTTP is the whole fix and a larger change; until then a suite that opens a second page on file:// can still flake.
+   with the switch as without it. verify-figreview's peer page did, so that suite now serves its own sheet over HTTP.
+   A profile kept on disk did not help; serving the page over HTTP did. The app's suites cannot simply follow: over
+   HTTP the app asks for files a file:// load never does (the sign-in probe's manifest, among them), a static server
+   answers 404, and the suites that hold the console clean fail on it; and the result cache (scripts/trace-inputs.js)
+   records only file:// loads, so it would stop seeing the build. Until that is designed, a suite that opens a
+   second page of the app in one context on file:// can still find the store empty.
 
    WHAT ELSE IT DOES. It makes every file:// document and image same-origin with every other: a file:// page may
    fetch() another file, read a figure drawn to a canvas, reach into a Lab iframe. Every browser suite was run on the
