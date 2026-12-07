@@ -1341,7 +1341,11 @@ sits on the scene and no glass is blurred again each frame. It draws at up to 30
 frames a second, at a fraction of the screen's pixels, only while Home's own page
 is on screen and the page is visible, and is a still frame while motion is paused
 or Reduce Motion is on. `verify-homepager` holds each of those, for each scene in
-a light and a dark theme. Not measured: its cost on the iPad's battery (E5).
+a light and a dark theme. Each scene draws its costly parts once per size and
+stamps them each frame: at four times slower a CPU, Aurora night had taken Home
+from 28 frames a second to 18 and Fireflies to 15, and now neither changes it
+(`verify-heroheart-pure` counts the gradients a frame). Not measured: its cost on
+the iPad's battery (E5).
 
 ## 4. AI — Apex
 

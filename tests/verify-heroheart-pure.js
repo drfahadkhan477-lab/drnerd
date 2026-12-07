@@ -325,5 +325,35 @@ head('the live wallpaper keeps its pace: 30 frames a second at most, none while 
   ok('and None leaves nothing drawn and nothing running', W.state().kind === 'none' && !W.state().running);
 }
 
+head('the live wallpaper does its costly drawing once, not every frame');
+{
+  /* At four times slower a CPU, Aurora night took Home from 28 frames a second to 18 and Fireflies to 15, with 19 and
+     23 frames over 50 ms in two seconds: Aurora made a gradient for every slice of its curtains each frame, Fireflies one
+     for each lit firefly and stroked every blade of grass again (December 2026). Each now draws those once per size and
+     stamps them. Counted here on a canvas that records what it is asked, a frame at a time, after the first. */
+  let now = 0, queue = [];
+  const counts = { gradients: 0, strokes: 0, stamps: 0 }, noop = () => {}, grad = { addColorStop: noop };
+  const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : /^create.*Gradient$/.test(k) ? () => { counts.gradients++; return grad; }
+    : k === 'stroke' ? () => { counts.strokes++; } : k === 'drawImage' ? () => { counts.stamps++; } : /^create/.test(k) ? () => grad : noop),
+    set: (o, k, v) => { o[k] = v; return true; } });
+  const el = () => ({ className: '', dataset: {}, isConnected: true, setAttribute: noop, remove() { this.isConnected = false; }, getContext: () => ctx, width: 0, height: 0 });
+  const host = { classList: { add: noop, remove: noop, contains: () => true }, dataset: {}, firstChild: null, insertBefore: noop, getBoundingClientRect: () => ({ width: 1180, height: 820 }) };
+  const sb = { document: { hidden: false, createElement: el }, performance: { now: () => now }, Date, Math, Array, Object, String, Number, parseInt,
+    requestAnimationFrame: f => { queue.push(f); return queue.length; }, cancelAnimationFrame: noop };
+  sb.window = sb;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'src/ui/wallpaper.js'), 'utf8'), sb);
+  const W = sb.Wallpaper, tick = ms => { for (const end = now + ms; now < end;) { now += 1000 / 60; const q = queue; queue = []; q.forEach(f => f(now)); } };
+  const per = {};
+  for (const kind of ['dusk', 'aurora', 'fireflies']) {
+    W.sync(host, { kind, active: true, still: false, dark: true }); tick(300);
+    counts.gradients = counts.strokes = counts.stamps = 0; const f0 = W.state().frames; tick(1000); const n = W.state().frames - f0;
+    per[kind] = { frames: n, gradients: +(counts.gradients / n).toFixed(1), strokes: +(counts.strokes / n).toFixed(1) };
+  }
+  W.sync(host, { kind: 'none' });
+  ok('Aurora night makes no gradient a frame: its sky, mountains and curtain colour are drawn once and stamped', per.aurora.frames > 0 && per.aurora.gradients === 0, JSON.stringify(per.aurora));
+  ok('Fireflies makes no gradient a frame and strokes no grass: its meadow and its glow are drawn once and stamped', per.fireflies.frames > 0 && per.fireflies.gradients === 0 && per.fireflies.strokes === 0, JSON.stringify(per.fireflies));
+  ok('Dusk landscape makes no more than three a frame, its sky and two banks of mist, which follow the clock and the drift', per.dusk.frames > 0 && per.dusk.gradients <= 3, JSON.stringify(per.dusk));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

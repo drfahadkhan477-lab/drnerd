@@ -661,7 +661,7 @@ body.on-home .nav-sub{text-transform:none;letter-spacing:.01em;font-weight:600;w
 /* On a phone the credit is the name alone: in full it pushed the header's last button off the screen. Either way the
    line gives way rather than push. */
 body.on-home .nav-brand,body.on-home .nav-brand>div:last-child{min-width:0}
-body.on-home .nav-sub{overflow:hidden;text-overflow:ellipsis}
+body.on-home .nav-sub{display:block;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:599px){body.on-home .nav-cred{display:none}}
 #app[data-screen="home"] #homePage0 .hero-h1.hero-h1-long{font-size:clamp(30px,3.4vw,46px);line-height:1.05}
 

@@ -744,8 +744,12 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const host = document.getElementById('homePages'), cv = host && host.querySelector('canvas.home-wall');
     const inked = () => { if (!cv) return 0; const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n / (d.length / 4); };
     const pixels = () => cv ? Array.from(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data.filter((_, i) => i % 97 === 0)).join() : '';
-    const f0 = Wallpaper.state().frames, t0 = performance.now(); const p0 = pixels(); await wait(1000);
-    const moving = { frames: Wallpaper.state().frames - f0, ms: Math.round(performance.now() - t0), changed: pixels() !== p0, running: Wallpaper.state().running };
+    /* The frames the browser gives the page in the same second, counted alongside: the scene is held to those, up to its
+       cap, rather than to a fixed rate, which measured the machine (CI's WebKit gave the whole page 6 or 7 a second, its
+       hearts drawn in software, and a floor of 10 failed a scene that drew at every one of them). */
+    let ticks = 0, counting = true; const tick = () => { if (!counting) return; ticks++; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+    const f0 = Wallpaper.state().frames, t0 = performance.now(); const p0 = pixels(); await wait(1000); counting = false;
+    const moving = { frames: Wallpaper.state().frames - f0, ticks, ms: Math.round(performance.now() - t0), changed: pixels() !== p0, running: Wallpaper.state().running };
     const alpha = el => { const m = /rgba?\(([^)]+)\)/.exec(getComputedStyle(el).backgroundColor); if (!m) return 0; const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return p.length > 3 ? p[3] : 1; };
     const pg = document.getElementById('homePage0'), loose = [];
     for (const el of pg.querySelectorAll('*')) {
@@ -765,9 +769,10 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const w = await wallAt(kind, theme), at = `${kind} in ${theme}`;
     ok(`${at}: drawn on a canvas under the pager, the whole of it painted`, w.kind === kind && w.has && w.under && w.inked > .99, JSON.stringify({ kind: w.kind, has: w.has, under: w.under, inked: w.inked }));
     ok(`${at}: in the theme's own light`, w.dark === ['midnight', 'mocha'].includes(theme), String(w.dark));
-    /* Its pace is held in verify-heroheart-pure: here the page costs more than a 30th of a second a frame, so a cap taken
-       away was not seen (December 2026), and this check claims only that the scene moves. */
-    ok(`${at}: it moves on Home`, w.moving.running && w.moving.changed && w.moving.frames >= 10, JSON.stringify(w.moving));
+    /* Its cap is held in verify-heroheart-pure: here the page costs more than a 30th of a second a frame, so a cap taken
+       away was not seen (December 2026). What is held here is that it keeps up with the browser's own frames. */
+    ok(`${at}: it moves on Home, drawing at the frames the page is given, up to 30 a second`,
+       w.moving.running && w.moving.changed && w.moving.frames >= 2 && w.moving.frames >= Math.min(w.moving.ticks, 30) - 2, JSON.stringify(w.moving));
     ok(`${at}: every word on Home sits on a solid ground, none on the scene`, w.loose.length === 0, w.loose.slice(0, 3).join(' | '));
     ok(`${at}: nothing on Home blurs what is behind it, so no glass is blurred again each frame`, w.blur.length === 0, w.blur.join(' | '));
     ok(`${at}: paused, it stops, and its last frame stays`, !w.paused.running && w.paused.frames === 0 && w.paused.same && w.paused.inked > .99, JSON.stringify(w.paused));
