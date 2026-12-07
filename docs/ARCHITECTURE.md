@@ -270,8 +270,14 @@ alone (`verify-flushguard`, `verify-backup`).
   `SCHEMA_KEYS`, the note shown for a record from a newer copy);
   `state(boot, env)`, which is today's initializer of `S`; `load(env)`;
   `save(S, env)`; `write(k, v, env)`, which is `saveJSON`; and
-  `adopt(S, text, env)`, which is `adoptProgress`. Its slot goes straight after
-  `src/core/progressdata.js`'s, above `const boot=load()`. It reaches
+  `adopt(S, text, env)`, which is `adoptProgress`. Its slot, the record's
+  names and `PROGRESS_ENV` stand straight after `SEEN`, above `saveJSON`: the AI
+  settings' repair calls `saveJSON()` as the script loads, long before the boot
+  reads the record. (The first placement, after `src/core/progressdata.js`'s
+  slot, threw there, and the map did not say so: its load list names only
+  functions reached from above their own text, and `saveJSON`'s text stood
+  above that call.) `const boot=load()` and `S` stay after `ProgressData`'s
+  slot, which `state()` asks. It reaches
   `ProgressData`, `WeakList`, `MockExam` and `FlagSet` through `root` when it is
   asked, as `progressdata.js` does.
 - *`PROGRESS_ENV`, what it is handed:* storage (`()=>localStorage`), the `Store`,
@@ -326,9 +332,11 @@ module: the order is the guarantee, and the boot is what E2 hashes.
    before any of the app's code can write; then `Store.onFailure(warnStorage)`.
 2. `INK`, `NOTES`, `LOG` and `CHATS`, read through `Store.get` before the
    database has hydrated.
-3. The slots of `progressdata.js` and `progress.js`, then `const boot=load();`
-   and `const S=Progress.state(…)`, above the first statement that reads `S` as
-   the script loads (`S.mock=mockLoad()…`).
+3. `progress.js`'s slot, the record's names and `PROGRESS_ENV`, above every
+   statement that writes a store as the script loads; later, after
+   `progressdata.js`'s slot, `const boot=load();` and `const S=Progress.state(…)`,
+   above the first statement that reads `S` as the script loads
+   (`S.mock=mockLoad()…`).
 4. The `storage`, `pageshow`, `visibilitychange` and `pagehide` listeners.
 5. The theme, reading size and width, `watchSystemTheme()`, the error listeners,
    then `render()`. The first render has no screen before it, so it never takes

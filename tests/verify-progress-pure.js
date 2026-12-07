@@ -257,10 +257,25 @@ head('the page\'s side');
   const missing = lines.filter(l => !once(l));
   ok('each old name is one line into the module, written once', missing.length === 0, missing.join(' | ') || 'all');
   const at = t => code.indexOf(t);
-  const order = ['@@SLOT[src:src/core/progressdata.js]@@', '@@SLOT[src:src/core/progress.js]@@', 'const KEY=Progress.KEY', 'const PROGRESS_ENV=', 'const boot=load();', 'const S=Progress.state(boot);', 'S.mock=mockLoad();'];
+  /* The load writes a store long before the boot reads the record (the AI settings' repair calls saveJSON()), and a hoisted
+     function is no help when what it calls is a module and a const further down. So the slot, the names and PROGRESS_ENV stand
+     above every statement at the top of the script that calls saveJSON, save or load as it runs (an arrow in an ENV runs later),
+     and S is built only once ProgressData, which it asks, is in the page. */
+  const rows = code.split('\n'); let p0 = 0; const loadCalls = [];
+  for (const l of rows) {
+    if (/^(?!function |async function |\s)/.test(l) && /(^|[^\w.$])(saveJSON|save|load)\(/.test(l) && !/=>[^;]*\b(saveJSON|save|load)\(/.test(l)) loadCalls.push([p0, l.slice(0, 60)]);
+    p0 += l.length + 1;
+  }
+  const env = at('const PROGRESS_ENV='), slot = at('@@SLOT[src:src/core/progress.js]@@');
+  const above = loadCalls.filter(([q]) => q < env);
+  ok('the module, its names and PROGRESS_ENV stand above every statement that writes or reads the record as the script loads',
+     code.split('@@SLOT[src:src/core/progress.js]@@').length === 2 && slot > at('@@SLOT[src:src/core/store.js]@@') && slot < at('const KEY=Progress.KEY')
+     && at('const KEY=Progress.KEY') < env && loadCalls.length >= 2 && above.length === 0,
+     above.length ? 'below them: ' + above.map(x => x[1]).join(' | ') : loadCalls.length + ' such statements, all below');
+  const order = ['@@SLOT[src:src/core/progressdata.js]@@', 'const boot=load();', 'const S=Progress.state(boot);', 'S.mock=mockLoad();'];
   const pos = order.map(at);
-  ok('the module is slotted once, after ProgressData, and above the names, the boot\'s read and the first load-time use of S',
-     code.split('@@SLOT[src:src/core/progress.js]@@').length === 2 && pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])), show(order.map((t, i) => t.slice(0, 20) + '@' + pos[i])));
+  ok('S is built after ProgressData is in the page, and before the first statement that reads it as the script loads',
+     pos.every((q, i) => q >= 0 && (i === 0 || q > pos[i - 1])), show(order.map((t, i) => t.slice(0, 20) + '@' + pos[i])));
   /* PROGRESS_ENV, its keys: each a function or an accessor, so the page's names are read when they are asked for. */
   const envText = (code.match(/const PROGRESS_ENV=\{([\s\S]*?)\};\n/) || [])[1] || '';
   const parts = []; { let depth = 0, cur = ''; for (const ch of envText) { if ('({['.includes(ch)) depth++; if (')}]'.includes(ch)) depth--; if (ch === ',' && depth === 0) { parts.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) parts.push(cur.trim()); }

@@ -403,6 +403,24 @@ function loadSeen(k,d){
   let v; try{ v=text==null?undefined:JSON.parse(text); }catch(_){}
   return v==null?d:v;
 }
+@@SLOT[src:src/core/progress.js]@@
+/* The progress record itself is src/core/progress.js: its key, shape and fields (the page keeps the names), S as a launch
+   builds it, load(), save(), saveJSON() and adoptProgress(). The page keeps S, the same object every ENV's state:()=>S hands
+   out and never rebound, and the record's bookkeeping, lent to the module by getter and setter: the fields a newer copy
+   wrote (FOREIGN), the version read, whether a newer record has been said, and the flag the boot sets before it reloads
+   into restored progress. PROGRESS_ENV's halted is both halves of that guard (#600), and save() asks it first.
+   HERE, above every statement that writes a store as the script loads: the AI settings' repair calls saveJSON() long before
+   the boot reads the record, and a function's text being hoisted does not make its module or this object exist yet. */
+const KEY=Progress.KEY, DATA_SCHEMA_VERSION=Progress.SCHEMA_VERSION, SCHEMA_KEYS=Progress.SCHEMA_KEYS, NEWER_DATA_NOTE=Progress.NEWER_NOTE;
+let FOREIGN={}, loadedSchemaVersion=DATA_SCHEMA_VERSION, reloadingForRestore=false;
+let newerNoted=false;        // a record from a newer copy was taken and the window has said so
+const PROGRESS_ENV={storage:()=>localStorage,store:()=>Store,seen:()=>SEEN,
+  get foreign(){ return FOREIGN; },set foreign(v){ FOREIGN=v; },get version(){ return loadedSchemaVersion; },set version(v){ loadedSchemaVersion=v; },
+  get noted(){ return newerNoted; },set noted(v){ newerNoted=v; },
+  halted:()=>reloadingForRestore||(typeof Store!=='undefined'&&Store.isRestoring&&Store.isRestoring()),
+  toast:m=>toast(m),warn:()=>warnStorage(),later:(f,ms)=>setTimeout(f,ms),applyTheme:()=>applyTheme(),themeRenderers:()=>notifyThemeRenderers()};
+function save(){ Progress.save(S,PROGRESS_ENV); }
+function load(){ return Progress.load(PROGRESS_ENV); }
 /* Any store written: said when it fails, and seen only when it lands, is src/core/progress.js's Progress.write. */
 function saveJSON(k,v){ return Progress.write(k,v,PROGRESS_ENV); }
 let storageWarned=false;
@@ -2771,22 +2789,6 @@ function statEntryOk(k,v,key){ return ProgressData.entryOk(k,v,key); }
 function usableStats(raw){ return ProgressData.usable(raw); }
 function progressFromBackup(raw){ return ProgressData.fromBackup(raw); }
 
-@@SLOT[src:src/core/progress.js]@@
-/* The progress record itself is src/core/progress.js: its key, shape and fields (the page keeps the names), S as a launch
-   builds it, load(), save(), saveJSON() and adoptProgress(). The page keeps S, the same object every ENV's state:()=>S hands
-   out and never rebound, and the record's bookkeeping, lent to the module by getter and setter: the fields a newer copy
-   wrote (FOREIGN), the version read, whether a newer record has been said, and the flag the boot sets before it reloads
-   into restored progress. PROGRESS_ENV's halted is both halves of that guard (#600), and save() asks it first. */
-const KEY=Progress.KEY, DATA_SCHEMA_VERSION=Progress.SCHEMA_VERSION, SCHEMA_KEYS=Progress.SCHEMA_KEYS, NEWER_DATA_NOTE=Progress.NEWER_NOTE;
-let FOREIGN={}, loadedSchemaVersion=DATA_SCHEMA_VERSION, reloadingForRestore=false;
-let newerNoted=false;        // a record from a newer copy was taken and the window has said so
-const PROGRESS_ENV={storage:()=>localStorage,store:()=>Store,seen:()=>SEEN,
-  get foreign(){ return FOREIGN; },set foreign(v){ FOREIGN=v; },get version(){ return loadedSchemaVersion; },set version(v){ loadedSchemaVersion=v; },
-  get noted(){ return newerNoted; },set noted(v){ newerNoted=v; },
-  halted:()=>reloadingForRestore||(typeof Store!=='undefined'&&Store.isRestoring&&Store.isRestoring()),
-  toast:m=>toast(m),warn:()=>warnStorage(),later:(f,ms)=>setTimeout(f,ms),applyTheme:()=>applyTheme(),themeRenderers:()=>notifyThemeRenderers()};
-function save(){ Progress.save(S,PROGRESS_ENV); }
-function load(){ return Progress.load(PROGRESS_ENV); }
 
 const boot=load();
 const S=Progress.state(boot);
