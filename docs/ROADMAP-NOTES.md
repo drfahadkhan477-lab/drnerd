@@ -695,6 +695,17 @@ names, as `verify-backup` and `verify-examdate` call `forecast7()` from inside t
 New York's change of clocks (a 24-hour step read back locally fails there and not in UTC), and
 `verify-progressstats-pure` the two lines into `StatsScreen`. The map's Screens row for `buildStats` reads 1 own
 function.
+*Done (7 December 2026):* the draw, part 6b's second change. `render()` and `renderNow()` are `src/app/page.js`'s
+`Page.render` and `Page.renderNow`, handed `RENDER_ENV`: the page's document, window and next frame, `S`, `lastScreen`,
+`lastView` and `figCache` by getter and setter (the page's lets, which `verify-failsafe` rewrites), and every function the
+draw calls under its own name, each an arrow into the page's function, so `verify-quietquiz`'s swap of `settleEntrances`
+still reaches it. `render()` is one line and `renderNow()` keeps the line break `verify-failsafe` writes after; render
+asks `env.renderNow()`, never its own. Both bodies are the page's text with `env.` in front of its names. A screen
+change is still the only redraw that takes the view transition, and nothing now waits or adds a frame. No suite held
+that before: with the transition dropped, `verify-failsafe` and `verify-render` stayed green. `verify-page-pure` holds
+it now, with the other paths of render and the draw's order (held, with `verify-gnav-pure` and `verify-sessionbrain-pure`
+now reading the draw in the module). E1 is not done: part 4b's second PR (`closePeek`, `apexHosted`), then `startQuiz`,
+`syncHomeMotion` and `applyDisplaySettings`.
 *Done (7 December 2026):* part 5d, the first of three Home moves: `greet()`, `helloSeen()` and `showHello()` are
 `src/app/home.js`'s `HomeScreen.greet`, `helloSeen` and `showHello`, handed `HOME_ENV` (the state, the review log where
 there is one, the store, the clock's hour and `TextKit.greeting`). The page keeps each name as one line, and `buildHome()`
