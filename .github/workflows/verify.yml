@@ -189,6 +189,8 @@ jobs:
         run: node tests/verify-oneshot-pure.js
       - name: a Gemini key's model pages are asked with each token, five at most, and every way it fails is said (14 checks)
         run: node tests/verify-geminimodels-pure.js
+      - name: a toast made once above the home indicator, to the top of whichever scrolls, the theme as the browser reads it, and every screen's ENV keys into the page's own functions (22 checks)
+        run: node tests/verify-page-pure.js
       - name: a related question's card escapes every word from the bank, marks only the right option, and the page keeps no markup of its own (13 checks)
         run: node tests/verify-peek-pure.js
       - name: each mode asks the deck it should, says why when there is none, and never shuffles a review or a plan, and the question on screen, the session and the Certain-and-wrong questions are read as the page read them (28 checks)

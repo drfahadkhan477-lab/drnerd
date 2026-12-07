@@ -642,6 +642,13 @@ and New York), `voiceLive()` is `VoiceMode.live` (`verify-voice-pure`), `themeOp
 `observeReviewQueue()` writes today's review queues into `S.daily` (`ProgressData.captureReviewQueue` creates and clears
 them), and `pearlOpen()` opens a note (`goRefs()`): the map, reading the page alone, took both for readers. `avgRetention()`
 moves with Home.
+*Done (7 December 2026):* part 4b's first PR, after the design of part 4a (`docs/ARCHITECTURE.md`, "What every screen
+calls"): `toast()`, `toTop()` and `applyTheme()` are `src/app/page.js`'s `Page.toast`, `top` and `applyTheme`, handed the
+document, the window, and `themeIsDark` as the function (held by `verify-page-pure`, which also holds every
+`const <NAME>_ENV`'s shared keys to the page's own functions, with `NOTESEARCH_ENV`'s `top` the one recorded exception).
+The module is slotted straight after `store.js`'s, above `Store.onFailure`, which can toast as the script loads; each
+old name is one line, and `verify-ipad-pure` reads the toast's inset in the module. `saveJSON()` waits for part 6 with
+`save()` and `load()`; `closePeek()` and `apexHosted()` are 4b's second PR.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

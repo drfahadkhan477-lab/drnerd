@@ -32,7 +32,7 @@ it to stay under: PhotoSwipe, perfect-freehand, and the Practice Lab.
 | `src/core/` | Models with no DOM: physio, FSRS, pearl, brain, store, flagset, apexsignals, and what has left the shell (markdown, providererror, geminifetch, geminiturn, reviewqueue, apexwire, apexturn, ranker, apextools, apexcontext, apexsummary, and actions, the one delegated listener E2 puts in place of inline handlers) | Must run under Node for the pure suites |
 | `src/ui/` | Presenters that draw: wiggers, ecg12, echo, heroRhythm, pencil, livingDiagram, and what left the shell in E1: ink (the pen's layer over a host), pearlcurrent (the ECG along the pearl's card), heroheart (the 3D heart on Home), figviewer (the figure viewer) rail (the pen's tool rail and sticky notes) brainlive (the Brain page, live) and pearlfit (the pearl's card, fitted) | DOM allowed, no business rules |
 | `src/lab/` | The Practice Lab: sounds, tracings, strips, heartmap, drill, progress, items, ui | Only `mountPractice()` reaches it |
-| `src/app/` | Screens that have left the shell, one file each: results, memory, rhythmlab, annotations, mockreport, search, study, refs, quiz, mock, sessions, stats, home, apexpanel, the Apex panel's markup, refimporter, what the library's Import does with the files picked, apexsetup, the setup panel's controls, and selftest, the on-device self-test | A function of what the page hands it; changes nothing it is given; must run under Node |
+| `src/app/` | Screens that have left the shell, one file each: results, memory, rhythmlab, annotations, mockreport, search, study, refs, quiz, mock, sessions, stats, home, apexpanel, the Apex panel's markup, refimporter, what the library's Import does with the files picked, apexsetup, the setup panel's controls, selftest, the on-device self-test, and page, what every screen calls of the page itself (`toast`, `toTop`, `applyTheme`) | A function of what the page hands it; changes nothing it is given; must run under Node |
 | `app/` | The shell, its CSS, vendored libraries | Slot tokens live here |
 
 ## The shell's script
@@ -117,7 +117,7 @@ them needs a home a module can reach. Part 6 is the state itself: `S`, `save()`,
 
 **Where each goes.**
 
-- *Into a new `src/app/page.js` (`Page`), in 4b:* `toast`, `toTop` and
+- *Into a new `src/app/page.js` (`Page`), in 4b (done):* `toast`, `toTop` and
   `applyTheme`. Each is handed the browser objects it touches
   (`Page.toast(msg, document)`, `Page.top(window, document)`,
   `Page.applyTheme(document, t, dark, bar)` with the theme, whether it is dark
