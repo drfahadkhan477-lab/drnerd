@@ -50,6 +50,25 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'figreview-'));
 const SRC = path.join(TMP, 'src');
 const OUT = path.join(TMP, 'review.html');
 
+/* SERVED FROM TMP OVER HTTP, NOT OPENED AS A FILE. Chromium sometimes gives a file:// page that reads localStorage
+   while it loads an empty store on a later load in the same context. --allow-file-access-from-files (FILE_ACCESS in
+   _engine.js) keeps it across this page's own reload, but not for the second page the reload section opens: that
+   page found no decisions for the whole ten seconds in some runs, with the switch on, while the reload read both.
+   Over HTTP neither happened. The sheet is self-contained (the checks below read its HTML for that), so serving
+   it changes what origin it lives on and nothing it loads. Its real use is a file on an iPad: what is tested here is
+   the sheet's own storage and record, not Safari's handling of file://. */
+const http = require('http');
+const server = http.createServer((q, r) => {
+  const file = path.join(TMP, decodeURIComponent(new URL(q.url, 'http://sheet').pathname));
+  if (!file.startsWith(TMP + path.sep)) { r.writeHead(403); r.end(); return; }
+  fs.readFile(file, (e, body) => {
+    if (e) { r.writeHead(404); r.end(); return; }
+    r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(body);
+  });
+});
+server.unref();
+const serve = () => new Promise(res => server.listen(0, '127.0.0.1', () => res(`http://127.0.0.1:${server.address().port}/`)));
+
 /* A tall page-shaped image with a band of "prose" on top and artwork below,
    and a small clean one. Different sizes on purpose: one box scaled wrong
    would still look plausible if every fixture were the same shape. */
@@ -136,12 +155,13 @@ const py = (args, opts) => execFileSync(PY[0], [...PY.slice(1), ...args], opts);
   ok('nothing is fetched from anywhere',
      !/https?:\/\//.test(html.replace(/data:image[^"']+/g, '')));
 
+  const BASE = await serve();
   const browser = await launch();
   /* A context of its own, so a second page can share its storage (the reload below waits on one). */
   const context = await browser.newContext({ viewport: { width: 900, height: 1100 }, hasTouch: true });
   const page = watch(await context.newPage(), events);
   page.on('pageerror', e => errs.push(String(e)));
-  await page.goto('file://' + OUT);
+  await page.goto(BASE + 'review.html');
   await page.waitForSelector('.card');
 
   head('both figures arrive undecided');
@@ -233,7 +253,7 @@ const py = (args, opts) => execFileSync(PY[0], [...PY.slice(1), ...args], opts);
       .reduce((n, k) => { try { return n + Object.values(JSON.parse(localStorage.getItem(k)) || {}).filter(x => x && x.v).length; } catch (e) { return n; } }, 0));
     let seen = 0;
     for (const until = Date.now() + 10000; Date.now() < until;) {
-      await peer.goto('file://' + OUT);
+      await peer.goto(BASE + 'review.html');
       seen = await stored();
       if (seen >= 2) break;
       await peer.waitForTimeout(100);
@@ -338,7 +358,7 @@ py(['-c', pageFixture, pagesDir], { stdio: 'pipe' });
        /2 figures/.test(said), said.trim().split('\n')[0]);
     ok('and the sheet says they are shown on their page', /full page/.test(said));
 
-    await page.goto('file://' + path.join(TMP, 'page.html'));
+    await page.goto(BASE + 'page.html');
     await page.waitForSelector('.card');
     ok('two cards, from one image', await page.locator('.card').count() === 2);
 
@@ -391,6 +411,7 @@ py(['-c', pageFixture, pagesDir], { stdio: 'pipe' });
   ok('no uncaught errors', errs.length === 0, errs.join(' | '));
 
   await browser.close();
+  server.close();
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
