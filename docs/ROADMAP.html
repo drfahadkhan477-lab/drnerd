@@ -82,12 +82,12 @@ button,summary{cursor:pointer} :focus-visible{outline:2px solid var(--teal);outl
       <li><b>Search</b>: the index and its BM25 ranking, and the library's importer.</li>
       <li><b>Designs</b> for what every screen calls (<a href="https://github.com/drfahadkhan477-lab/drnerd/pull/616">#616</a>) and for the state itself (<a href="https://github.com/drfahadkhan477-lab/drnerd/pull/618">#618</a>).</li>
       <li><b>What every screen calls</b>, begun: <code>toast</code>, <code>toTop</code> and <code>applyTheme</code> are <code>src/app/page.js</code> (<a href="https://github.com/drfahadkhan477-lab/drnerd/pull/620">#620</a>).</li>
+      <li><b>The Study screen's own functions and state</b> (part 5b, <a href="https://github.com/drfahadkhan477-lab/drnerd/pull/627">#627</a>).</li>
       <li><b>The draw</b>: <code>render()</code> and <code>renderNow()</code> are <code>Page.render</code> and <code>Page.renderNow</code>; a screen change still takes the view transition, and <code>verify-page-pure</code> now holds that it does.</li>
       <li><b>The progress record</b>: <code>S</code> as a launch builds it, <code>load()</code>, <code>save()</code>, <code>saveJSON()</code> and taking another window's record are <code>src/core/progress.js</code>; the page keeps <code>S</code> and the old names, one line each.</li>
     </ul></div>
     <div><h3 class="open">Remaining, in the designs' order</h3><ul>
       <li><b>What every screen calls</b>, the rest: <code>closePeek</code> and <code>apexHosted</code> into their owners (part 4b's second PR); then <code>startQuiz</code>, <code>syncHomeMotion</code> and <code>applyDisplaySettings</code>, a change each.</li>
-      <li><b>Part 5b</b>: the Study screen's own functions and state (<a href="https://github.com/drfahadkhan477-lab/drnerd/pull/627">#627</a>, open).</li>
     </ul></div>
   </div>
 </section>
@@ -153,7 +153,7 @@ F6|done|Remove retired patch references|Recovered the rationale from the old bui
 F7|done|Separate session and question numbers|The quiz distinguishes position in the session from the bank item number.
 F8|partial|Shared Apex rate limiting|The optional D1 limiter shipped. Verify the production APEX_DB binding before expanding access.
 F9|done|Apex data-use decision|The owner accepted the documented Gemini arrangement and its licensing uncertainty. See the notes before changing provider data use.
-E1|partial|Extract application modules|Every screen draws from a module, and the progress record and the draw have left the shell. The rest of what every screen calls, and part 5b, remain. The panel below lists what has moved and what is left.|#458 #510 #519 #525 #534 #535 #536 #543 #552 #559 #562 #574 #575 #576 #578 #580 #581 #584 #585 #588 #589 #592 #594 #595 #596 #604 #616 #617 #618 #620 #625
+E1|partial|Extract application modules|Every screen draws from a module, and the progress record and the draw have left the shell. The rest of what every screen calls remains. The panel below lists what has moved and what is left.|#458 #510 #519 #525 #534 #535 #536 #543 #552 #559 #562 #574 #575 #576 #578 #580 #581 #584 #585 #588 #589 #592 #594 #595 #596 #604 #616 #617 #618 #620 #625 #627
 E2|done|Delegated actions and split CSP|Action delegation and split-build script policy shipped.
 E3|done|Simpler CI workflows|Workflow documentation and required check names were reconciled.|#436
 E4|done|Measure and control CI cost|Measured after the movement and leak-guard fixes, and closed. Targeted Home CI, rebalanced shards and suite reuse stay in force.|#503 #507 #508 #515 #526 #565

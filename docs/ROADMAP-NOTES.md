@@ -677,6 +677,14 @@ object every ENV hands out, and each old name as one line; `FOREIGN`, `loadedSch
 `save()` asks first. Each moved body is the page's text with its names read through env: undoing the renames gives back the
 shell's text exactly. `store.js`, the reload into restored progress, the mirror's tick and the service worker are untouched.
 `render()` is the second change, into `Page`, which part 4b's first PR has now made.
+*Done (7 December 2026):* part 5b, the Study screen's own functions and the state only they write. `topicRunsNow()`
+and `buildStudy()` are `src/app/study.js`'s `StudyScreen.runsNow(st, env)` and `build(env)`, and `_runsKey`, `_runs`
+and `_runsShown` are the fields of `STUDY_RUNS`, made by `StudyScreen.runsState()`: the runs are worked out again only
+when the bank's size, the count missed or the count due changes, as before. The page keeps both names as one line each
+and the three as views of `STUDY_RUNS` (as `APEX_TURN` and `LAB` did), because `verify-topicrunscreen` and
+`verify-studyvisuals` clear `_runsKey`, read `_runsShown` and replace `topicRunsNow()` from inside the page; `build()`
+asks for the runs through `STUDY_ENV.runsNow`, so a replaced `topicRunsNow()` is still the one drawn. `STUDY_ENV` lends
+eight more names, the kit among them; `STUDY_STATE` reads `STUDY_RUNS.shown`. Held by `verify-study-pure`.
 *Done (7 December 2026):* the draw, part 6b's second change. `render()` and `renderNow()` are `src/app/page.js`'s
 `Page.render` and `Page.renderNow`, handed `RENDER_ENV`: the page's document, window and next frame, `S`, `lastScreen`,
 `lastView` and `figCache` by getter and setter (the page's lets, which `verify-failsafe` rewrites), and every function the
@@ -687,7 +695,7 @@ change is still the only redraw that takes the view transition, and nothing now 
 that before: with the transition dropped, `verify-failsafe` and `verify-render` stayed green. `verify-page-pure` holds
 it now, with the other paths of render and the draw's order (held, with `verify-gnav-pure` and `verify-sessionbrain-pure`
 now reading the draw in the module). E1 is not done: part 4b's second PR (`closePeek`, `apexHosted`), then `startQuiz`,
-`syncHomeMotion` and `applyDisplaySettings`, and part 5b, open as #627.
+`syncHomeMotion` and `applyDisplaySettings`.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

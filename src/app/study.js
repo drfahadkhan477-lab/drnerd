@@ -24,7 +24,7 @@
                      chIcon, chInk, e, icon                   the page's helpers
 
    The parameters carry the names the page uses for the same things, so the bodies below moved as they
-   stood, less one line: the page works out the topic runs into _runsShown before it asks for the screen,
+   stood, less one line: the topic runs are worked out before the screen is asked for (build(), below),
    because startRun() and three browser suites read them from there. tests/verify-study-pure.js holds what
    follows, and the page's line that hands these over.
 
@@ -47,7 +47,7 @@
 
    THE WIRING (docs/ROADMAP.md, E1). What five of those functions do came here, as the page wrote it; the page keeps
    goStudy(), startPlan(), startRun(), setExamDate() and clearFlags() as one line each. startChapter, startQuiz and the
-   rest stay the page's, and so does topicRunsNow(), which buildStudy() calls to work the runs out first.
+   rest stay the page's.
      go(env)               the review queue noted for today (kept if that made a new record), then the screen, at its top
      plan(minutes, env)    a plan of that many minutes, the questions the bank still has, as a review deck in its order;
                            with none, a toast says so
@@ -61,6 +61,21 @@
    FLAG_DWELL_MS; env.flagged() flaggedQs(); env.plan(m) planNow(); env.byId() QBYID; env.quiz(ch, mode, deck)
    startQuiz(); env.validDate(v) validExamDate(); env.observe(d) observeReviewQueue(); env.today() todayISO();
    env.save(), render(), top(), focus(sel) and toast(m) the page's.
+
+   THE SCREEN'S OWN STATE (docs/ROADMAP.md, E1 part 5b). The topic runs, and the drawing that shows them, came here
+   too; the page keeps buildStudy() and topicRunsNow() as one line each, and _runsKey, _runs and _runsShown as views
+   of runsState()'s three fields, because three browser suites say those names from inside the page.
+     runsState()           { key, runs, shown }: what the runs were last worked out for ('' for never), those runs, and
+                           the runs the screen last drew, which run() reads through STUDY_STATE
+     runsNow(st, env)      the topic runs: worked out again only when the bank's size, the count missed or the count due
+                           differs from st.key, as TopicRun.runs over the questions not marked bad, what was missed and
+                           what is due, four to a run and three runs at most; a TopicRun that throws gives no runs, not a
+                           broken screen. Kept in st.runs and returned
+     build(env)            the runs worked out first, through env.runsNow() (the page's topicRunsNow(), which a suite may
+                           replace), into st.shown; then screenHtml() over the state, the bank, the colours and the kit,
+                           the kit asked for after the runs are in it
+   and of the env: env.runs() the page's STUDY_RUNS; env.runsNow() its topicRunsNow(); env.due() its dueQuestions();
+   env.pool() POOL; env.topicRun() TopicRun; env.chapters() CHAPTERS; env.colors() CH_COLORS; env.kit() the kit above.
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -245,6 +260,24 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
   </div>`;
 }
 
+/* The screen's own state: the topic runs, worked out once for each bank, missed count and due count. */
+function runsState(){ return { key:'', runs:[], shown:[] }; }
+function runsNow(st,env){
+  const dueIds=new Set(env.due().map(q=>q.id));
+  const POOL=env.pool(), S=env.state();
+  const key=POOL.length+'|'+S.missed.size+'|'+dueIds.size;
+  if(key!==st.key){
+    st.key=key;
+    try{ st.runs=env.topicRun().runs({pool:POOL.filter(q=>!q.bad),missed:S.missed,due:dueIds,size:4,max:3}); }
+    catch(_){ st.runs=[]; }   // a card that cannot be worked out is no card, not a broken screen
+  }
+  return st.runs;
+}
+function build(env){
+  env.runs().shown=env.runsNow();
+  return screenHtml(env.state(),env.chapters(),env.colors(),env.kit());
+}
+
 /* The wiring, as the page wrote it. */
 function go(env){
   const S=env.state();
@@ -290,5 +323,5 @@ function clearFlags(doc,env){
   const live=doc.getElementById('srLive'); if(live){ live.textContent=''; live.textContent='All flags cleared.'; }
 }
 
-root.StudyScreen = { screenHtml, arc, examLeftText: examLeft, go, plan, run, examDate, clearFlags };
+root.StudyScreen = { screenHtml, arc, examLeftText: examLeft, runsState, runsNow, build, go, plan, run, examDate, clearFlags };
 })(typeof window !== 'undefined' ? window : this);
