@@ -16,7 +16,8 @@ function bytes(b64) {
   return out;
 }
 
-// Made once, on first use, and kept: the config outlives any one view of it.
+// Made once, on first use, and kept: the config outlives any one view of it. The viewer and its library are modules,
+// which only a URL can bring in; the model is handed over as bytes.
 function urls(config) {
   const inline = config.inline;
   if (!inline) return config;
@@ -24,7 +25,9 @@ function urls(config) {
     const blob = (parts, type) => URL.createObjectURL(new Blob(parts, {type}));
     const three = blob([bytes(inline.three)], 'text/javascript');
     const viewer = new TextDecoder().decode(bytes(inline.viewer)).replace("'./three-gltf.js'", JSON.stringify(three));
-    config.urls = {model: blob([bytes(inline.glb)], 'model/gltf-binary'), viewer: blob([viewer], 'text/javascript')};
+    /* The model goes to the viewer as its bytes, not a URL: fetching a blob: URL from the file:// page is what WebKit
+       refuses "due to access control checks" when a reload catches it in flight (CI, verify-resume in WebKit). */
+    config.urls = {model: bytes(inline.glb), viewer: blob([viewer], 'text/javascript')};
   }
   return config.urls;
 }
@@ -199,5 +202,5 @@ function sync(panel, config, active, stop, refresh) {
   return ready;
 }
 
-root.MedicalHeart = { sync, sample, draw, failed: panel => !!view?.failed && view.panel === panel };
+root.MedicalHeart = { sync, sample, draw, urls, failed: panel => !!view?.failed && view.panel === panel };
 })(typeof window === 'undefined' ? this : window);

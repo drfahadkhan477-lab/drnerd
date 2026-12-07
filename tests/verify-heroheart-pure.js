@@ -268,5 +268,28 @@ head('the single file carries the mechanical heart, and the split build strips i
   ok('the anatomical-only single file is the page unchanged', inlineMedicalHeart(page, null) === page);
 }
 
+head('the single file\'s heart: modules by URL, the model by its bytes');
+{
+  /* WebKit refuses a fetch of a blob: URL from the file:// page "due to access control checks" when a reload catches it
+     in flight (CI, verify-resume in WebKit): the model must reach the viewer with no URL to fetch. Run in a sandbox,
+     with every blob: URL made recorded. */
+  const { loadMedicalAsset } = require('../scripts/medical-asset');
+  const glb = loadMedicalAsset();
+  const made = [];
+  const sandbox = { atob: b => Buffer.from(b, 'base64').toString('latin1'), TextDecoder, Uint8Array,
+    Blob: class { constructor(parts, opts) { this.parts = parts; this.type = opts && opts.type; } },
+    URL: { createObjectURL: b => { made.push(b.type); return 'blob:null/' + made.length; } } };
+  sandbox.window = sandbox;
+  sandbox.HERO_MEDICAL_INLINE = { glb: glb.toString('base64'), viewer: Buffer.from("import { X } from './three-gltf.js';").toString('base64'), three: Buffer.from('export const X = 1;').toString('base64') };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'src/ui/medicalheart.js'), 'utf8'), sandbox);
+  const cfg = sandbox.HERO_MEDICAL_ASSET, got = cfg && sandbox.MedicalHeart.urls(cfg);
+  ok('the model is handed over as its bytes, byte for byte, with no blob: URL made for it',
+     !!got && got.model instanceof sandbox.Uint8Array && Buffer.from(got.model).equals(glb) && !made.includes('model/gltf-binary'),
+     JSON.stringify({ made, model: got && Object.prototype.toString.call(got.model) }));
+  ok('and only the two modules get blob: URLs, made once however often the heart is drawn',
+     JSON.stringify(made) === JSON.stringify(['text/javascript', 'text/javascript']) && sandbox.MedicalHeart.urls(cfg) === got && made.length === 2,
+     JSON.stringify(made));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

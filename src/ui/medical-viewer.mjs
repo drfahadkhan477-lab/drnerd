@@ -191,13 +191,18 @@ export async function mount(canvas, modelUrl, { signal, onVent, onError } = {}) 
   canvas.addEventListener('webglcontextlost', contextLost);
   signal?.addEventListener('abort', dispose, {once: true});
   try {
-    const url = new URL(modelUrl, document.baseURI);
-    const response = await fetch(url, {signal});
-    if (!response.ok) throw new Error('Heart model returned HTTP ' + response.status);
-    const data = await response.arrayBuffer();
+    // The split build names a file; the single file hands over the model's bytes (src/ui/medicalheart.js).
+    let data, folder = '';
+    if (typeof modelUrl === 'string') {
+      const url = new URL(modelUrl, document.baseURI);
+      const response = await fetch(url, {signal});
+      if (!response.ok) throw new Error('Heart model returned HTTP ' + response.status);
+      data = await response.arrayBuffer();
+      folder = new URL('.', url).href;
+    } else {
+      data = modelUrl.buffer.slice(modelUrl.byteOffset, modelUrl.byteOffset + modelUrl.byteLength);
+    }
     if (disposed) throw aborted();
-    // A blob URL (the single file's) has no folder; the GLB holds all it needs.
-    const folder = url.protocol === 'blob:' ? '' : new URL('.', url).href;
     const loader = new GLTFLoader().register(parser => embeddedImages(parser));
     const gltf = await loader.parseAsync(data, folder);
     if (disposed) {
