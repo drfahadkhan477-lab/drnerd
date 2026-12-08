@@ -537,5 +537,24 @@ head('the connection in use, moved from the page (roadmap E1, the readers)');
   ok('the page keeps cur() as one line handing over AI, defined once, and no copy', cnt(LINE) === 1 && cnt('function cur(') === 1 && cnt('return AI[AI.provider]') === 0, `${cnt(LINE)} of that line`);
 }
 
+head('whether Apex goes through the hosted Worker, moved from the page (roadmap E1, part 4b)');
+{
+  const web = { protocol: 'https:' }, file = { protocol: 'file:' };
+  const h = (AI, loc) => { try { return W.hosted(AI, loc); } catch (err) { return 'THREW ' + err.message; } };
+  const gem = key => ({ provider: 'gemini', gemini: { key, model: 'm' }, claude: { models: {} } });
+  ok('Gemini with no key typed goes through the Worker', h(gem(''), web) === true);
+  ok('Gemini with a key typed does not: a key you typed always wins', h(gem('AIzaTyped'), web) === false);
+  ok('and Gemini with no settings at all goes through the Worker', h({ provider: 'gemini', claude: { models: {} } }, web) === true);
+  ok('a file:// page never does, whatever it is set to, for there is no server', h(gem(''), file) === false && h({ provider: 'claude', claude: { models: { tutor: 't' } } }, file) === false);
+  ok('Claude does when a tutor model is set, and not when none is', h({ provider: 'claude', claude: { models: { tutor: 'claude-x' } } }, web) === true
+     && h({ provider: 'claude', claude: { models: {} } }, web) === false);
+  ok('another provider does not', h({ provider: 'mistral', gemini: { key: '' }, claude: { models: {} } }, web) === false);
+  ok('settings that throw when read are no, not an error', h({ provider: 'claude', claude: null }, web) === false && h(gem(''), null) === false);
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), page = blankComments(raw), cnt = t => page.split(t).length - 1;
+  const LINE = 'function apexHosted(){ return ApexWire.hosted(AI,location); }';
+  ok('the page keeps apexHosted() as one line handing over AI and location, defined once, and no copy of the rule',
+     cnt(LINE) === 1 && cnt('function apexHosted(') === 1 && cnt("location.protocol==='file:') return false;") === 0 && cnt('!!AI.claude.models.tutor') === 0, `${cnt(LINE)} of that line`);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

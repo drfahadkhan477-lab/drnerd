@@ -724,6 +724,17 @@ because `brainPick()`, `brainKey()`, `brainInfoHtml()`, `BRAIN_LIVE_ENV` and `ve
 it; `BRAIN_LIVE_ENV` is unchanged. Held by `verify-homescreen-pure` and `verify-brainlive-pure`. The map's Screens row
 for `buildHome` goes from 10 own functions, 14 shared, 2 not pure and four pieces of state to 6, 10, 1 and three:
 `brainArtL` leaves it.
+*Done (7 December 2026):* part 4b's second PR, the two functions every screen calls that have owners already
+(`docs/ARCHITECTURE.md`, "What every screen calls (E1 part 4)"). `closePeek()` is `src/app/peek.js`'s `Peek.close`,
+handed `PEEK_ENV`: the page's document, `figPs` and `peekKeyHandler` by getter and setter (the page's lets, which browser
+suites read), and its `syncHomeMotion` as an arrow. `apexHosted()` is `src/core/apexwire.js`'s `ApexWire.hosted(AI,
+location)`, beside `connection`. Each page name is one line, so `verify-apexask` and `verify-flushguard`, which replace the
+page's `apexHosted` from inside it, still reach every caller. Both bodies are the page's text with its names read through
+env. Held by `verify-peek-pure` (the card emptied, the body unlocked, an open figure taken down once and at once, marked,
+with `figPs` already cleared; the Escape listener gone; Home's motion asked last) and `verify-apexwire-pure` (each branch:
+`file:`, Claude's tutor model, Gemini's typed key, another provider, a throw), each check seen to fail;
+`verify-apexpanel-pure` now cuts `apexHosted` in its one-line form. Next: `startQuiz`, `syncHomeMotion` and
+`applyDisplaySettings`, a PR each.
 *Done (7 December 2026):* part 5f, the last Home move. `pearlNow()`, `avgRetention()` and `buildHome()` are `src/app/home.js`'s
 `HomeScreen.pearlNow`, `avgRetention` and `home`, handed `HOME_ENV` (which gained the page's pearls, `Pearl` where it is
 loaded, `pearlNow()`, `retentionSummary()`, the chapters and the Home kit, which stays the page's because the build fills

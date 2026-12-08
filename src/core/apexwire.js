@@ -354,8 +354,19 @@ function geminiTiers(models,tutor){
 /* The connection in use: the settings kept for the provider chosen (AI[AI.provider]), the very object, so a write to its key
    or model is a write to AI. It was the page's cur(), one line now handing over AI. */
 function connection(AI){ return AI[AI.provider]; }
+/* Whether Apex goes through the hosted Worker: never from a file:// page, where no server can exist; for Claude, when a
+   tutor model is set; for Gemini, when no key was typed, since a key you typed always wins. Anything that throws is no.
+   It was the page's apexHosted(), which stays its name as one line, handed the page's AI and location: suites replace
+   the page's apexHosted from inside the page, so every caller still reaches it by that name. */
+function hosted(AI,location){
+  try{
+    if(location.protocol==='file:') return false;
+    if(AI.provider==='claude') return !!AI.claude.models.tutor;
+    return AI.provider==='gemini'&&!(AI.gemini&&AI.gemini.key);
+  }catch(_){ return false; }
+}
 
-root.ApexWire = { tier, SEND: APEX_SEND, KEEP: APEX_KEEP, wire: apexWire, trim: apexTrim, key: cleanKey, connection,
+root.ApexWire = { tier, SEND: APEX_SEND, KEEP: APEX_KEEP, wire: apexWire, trim: apexTrim, key: cleanKey, connection, hosted,
   gemini: { url: gemUrl, headers: gemHeaders, models: geminiModels, tiers: geminiTiers, pick: geminiPick, tools: toGeminiTools, parts: geminiParts, contents: toGeminiContents,
             request: geminiRequest, thinking: geminiThinking, plain: geminiPlain, text: geminiText, reader: geminiReader, finish: geminiFinish, calls: geminiCalls,
             exchange: pushToolExchange } };
