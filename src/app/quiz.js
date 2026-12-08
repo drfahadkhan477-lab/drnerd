@@ -70,6 +70,19 @@
    and mark() its restoreQuizState(), clearAnnounce() and markShown(); studied() logStudyCompletion(); summarise()
    summariseSession(); save(), render(), top() and focus(sel) the page's.
 
+   STARTING (docs/ROADMAP.md, E1, part 4c). Starting a quiz came here too, as the page wrote it; the page keeps
+   startQuiz(ch, mode, deck) as one line, over QUIZ_START_ENV, and every caller still calls that name.
+     start(ch, mode, deck, env)  the deck picked (src/core/quizdeck.js); an empty one says why and nothing else happens.
+                                 A deck saved for resuming comes back where it was left: the state set to that question,
+                                 its answer restored, drawn, at the top, marked shown, and the live region told "Resumed
+                                 at question i of n". Otherwise the deck is shuffled where QuizDeck says so, the state set
+                                 to its first question, kept for resuming, drawn, at the top, the live region quieted and
+                                 the question marked shown. Each call in the order the page made it, none deferred
+   env.state() is the page's S; deckEnv() QUIZ_DECK_ENV and QuizDeck() the module; toast(m), render() and top() the
+   page's toast(), render() and toTop(); restoreDeck(qs, key), resumeKey(ch, mode), shuf(qs), saveResume(),
+   clearAnnounce() and markShown() the page's of those names; restoreQuizState() hands the page's function of that
+   name where it is one, and null where it is not; doc() the document.
+
    MARKING THE QUESTION (docs/ROADMAP.md, E1). How sure, why missed and the flag came here too, as the page wrote them;
    the page keeps setConfidence(), setMissReason(), toggleFlag() and paintFlag() as one line each, over QUIZ_MARK_ENV.
    Each paints its own controls in place rather than drawing the screen again: a redraw replays the card's entrance,
@@ -349,6 +362,42 @@ function goTo(i,env){
   S.qIdx=i;arrive(env);
 }
 
+/* Starting a quiz, as the page wrote it (roadmap E1, part 4c). Every call is made where the page made it, and none is put
+   off to a frame or a promise: render() swaps the screen inside a view transition's callback. */
+function start(ch,mode,deck,env){
+  const picked=env.QuizDeck().pick(env.deckEnv(),ch,mode,deck);
+  if(picked.empty){env.toast(picked.empty);return;}
+  let qs=picked.qs;
+  /* A deck handed in (the study plan) is asked in the order it was planned in, not shuffled below. (Only
+     'all' decks are ever saved for resuming: resumeKey is null for review, so a plan has nothing to resume.) */
+  const back=env.restoreDeck(qs,env.resumeKey(ch,mode));
+  if(back){
+    Object.assign(env.state(),{screen:'quiz',chapter:ch,questions:back.deck,qIdx:back.i,
+      selected:null,answered:false,mode,zoomed:-1,
+      quizCorrect:back.correct,quizTotal:back.total,answers:back.answers,resumed:true});
+    /* quiznav's restoreQuizState() is what turns S.answers[qIdx] back into
+       S.selected/S.answered for the question being shown. Resuming lands on a
+       question the same way Previous does, so it uses the same one function
+       rather than a second copy of that reasoning. The page lends it only
+       where it is a function. */
+    const restore=env.restoreQuizState();
+    if(typeof restore==='function') restore();
+    env.render();env.top();env.markShown();
+    /* Written INTO the live region rather than cleared out of it — the one
+       screen change in the app that has something to say. #srLive is the
+       region announceResult already speaks through. */
+    const live=env.doc().getElementById('srLive');
+    if(live) live.textContent='Resumed at question '+(back.i+1)+' of '+back.deck.length;
+    return;
+  }
+  if(env.QuizDeck().shuffles(mode,deck)) qs=env.shuf(qs);
+  Object.assign(env.state(),{screen:'quiz',chapter:ch,questions:qs,qIdx:0,selected:null,
+    answered:false,mode,zoomed:-1,quizCorrect:0,quizTotal:0,answers:{},resumed:false});
+  /* The order is kept the moment it is dealt, so leaving from the first question comes back to it (restoreDeck). */
+  env.saveResume();
+  env.render();env.top();env.clearAnnounce();env.markShown();
+}
+
 /* Marking the question, as the page wrote it. */
 function confidence(doc,n,env){
   const S=env.state();
@@ -462,6 +511,6 @@ function installKeys(doc,env){
   });
 }
 
-root.QuizScreen = { screenHtml, sessionName, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figuresHtml, select, next, prev, goTo,
+root.QuizScreen = { screenHtml, sessionName, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figuresHtml, start, select, next, prev, goTo,
   confidence, missReason, flag, paintFlag, rate, zoom, installKeys };
 })(typeof window !== 'undefined' ? window : this);

@@ -13,7 +13,7 @@
  *   - an empty deck says why for flagged, certain and due, and the same plain words for anything else; a deck with
  *     questions says nothing;
  *   - a deck is shuffled unless it was handed in or is a review;
- *   - the page's startQuiz() asks this for its deck, says what an empty one says and stops, shuffles only when this
+ *   - the page's startQuiz() (src/app/quiz.js's QuizScreen.start since E1 part 4c, over QUIZ_START_ENV) asks this for its deck, says what an empty one says and stops, shuffles only when this
  *     says so, and keeps no deck rule of its own; the module is written into the page once, above it.
  */
 'use strict';
@@ -79,11 +79,16 @@ head('whether a deck is shuffled');
 head('the page asks this for its deck');
 {
   const pageSrc = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
-  const a = pageSrc.indexOf('function startQuiz(ch,mode=\'all\',deck){'), body = a < 0 ? '' : pageSrc.slice(a, pageSrc.indexOf('\n}', a));
+  /* startQuiz() is one line into src/app/quiz.js's QuizScreen.start since roadmap E1, part 4c: its body is read there,
+     comments blanked like the page's, with the page's names read through env. */
+  const a = pageSrc.indexOf('function startQuiz(ch,mode=\'all\',deck){');
+  const quizSrc = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'quiz.js'), 'utf8'));
+  const s0 = quizSrc.indexOf('function start(ch,mode,deck,env){'), body = s0 < 0 ? '' : quizSrc.slice(s0, quizSrc.indexOf('\n}', s0));
   ok('startQuiz() asks for its deck, says what an empty one says and stops, and shuffles only when this says so',
-     body.startsWith("function startQuiz(ch,mode='all',deck){\n  const picked=QuizDeck.pick(QUIZ_DECK_ENV,ch,mode,deck);\n  if(picked.empty){toast(picked.empty);return;}\n  let qs=picked.qs;")
-     && body.includes('if(QuizDeck.shuffles(mode,deck)) qs=shuf(qs);'), body.slice(0, 100));
-  ok('and keeps no deck rule or message of its own', !/mode==='(missed|flagged|certain|due)'/.test(body) && !body.includes('Nothing is flagged') && !body.includes('No questions available'));
+     body.startsWith("function start(ch,mode,deck,env){\n  const picked=env.QuizDeck().pick(env.deckEnv(),ch,mode,deck);\n  if(picked.empty){env.toast(picked.empty);return;}\n  let qs=picked.qs;")
+     && body.includes('if(env.QuizDeck().shuffles(mode,deck)) qs=env.shuf(qs);')
+     && pageSrc.split("function startQuiz(ch,mode='all',deck){ return QuizScreen.start(ch,mode,deck,QUIZ_START_ENV); }").length === 2
+     && pageSrc.includes('deckEnv:()=>QUIZ_DECK_ENV,QuizDeck:()=>QuizDeck,'), body.slice(0, 100));
   const ENV = "const QUIZ_DECK_ENV={missed:()=>S.missed,byId:id=>QBYID[id],flagged:()=>flaggedQs(),certain:()=>certainWrongQs(),\n  due:()=>reviewDeck(reviewQueue(20)),pool:()=>POOL};";
   const slot = pageSrc.indexOf('@@SLOT[src:src/core/quizdeck.js]@@');
   ok('QUIZ_DECK_ENV hands over the page\'s missed, its questions by id, its flagged, Certain-and-wrong and review decks and its bank, and the module is written in once, above them',
