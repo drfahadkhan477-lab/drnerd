@@ -3,7 +3,7 @@
    sticky: a fixed element reaches both edges without 100vw, and 100vw counts
    the scrollbar, which on a desktop would have added a horizontal scroll. */
 #navbar{position:fixed;top:0;left:0;right:0;z-index:100;
-  background:var(--navy);color:#fff;
+  background:var(--navy);color:var(--ink-on-dark);
   padding-top:var(--sat);
   box-shadow:0 2px 16px rgba(0,0,0,.25);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
@@ -78,12 +78,12 @@
 .echo-visual-card p{line-height:1.6}
 .echo-cycle{max-width:520px;margin:20px auto;background:var(--echo-diagram-bg);border-radius:18px;padding:12px}
 .echo-cycle svg{display:block;width:100%;height:auto}
-.echo-sector{fill:#172c48;stroke:#294764}
+.echo-sector{fill:var(--echo-172c48);stroke:var(--echo-294764)}
 .echo-ventricle{transform-box:fill-box;transform-origin:center;animation:echo-contract 2.4s ease-in-out infinite}
-.echo-ventricle path{fill:#193652;stroke:#86d4ed;stroke-width:12;stroke-linejoin:round}
-.echo-lv path{fill:#352c47;stroke:#f0a3a7;stroke-width:16}
-.echo-atrium{fill:#263b54;stroke:#abc0d7;stroke-width:8}
-.echo-valve{fill:none;stroke:#f6e2ba;stroke-width:4}
+.echo-ventricle path{fill:var(--echo-193652);stroke:var(--echo-86d4ed);stroke-width:12;stroke-linejoin:round}
+.echo-lv path{fill:var(--echo-352c47);stroke:var(--echo-f0a3a7);stroke-width:16}
+.echo-atrium{fill:var(--echo-263b54);stroke:var(--echo-abc0d7);stroke-width:8}
+.echo-valve{fill:none;stroke:var(--echo-f6e2ba);stroke-width:4}
 .echo-diagram-labels{fill:var(--ink-on-dark);font:600 19px system-ui;text-anchor:middle}
 .echo-phase-key{display:flex;justify-content:space-between;gap:8px;color:var(--echo-phase-ink);font-size:.8rem;padding:8px}
 .echo-phase-controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -257,7 +257,7 @@ html:not([data-palette="contrast"]) .chip:active,
 html:not([data-palette="contrast"]) .echo-tab:active,
 html:not([data-palette="contrast"]) .hello-x:active{transform:none}
 }
-.nav{color:#fff;height:var(--navh);display:flex;align-items:center;
+.nav{color:var(--ink-on-dark);height:var(--navh);display:flex;align-items:center;
   justify-content:space-between;
   max-width:var(--measure);margin:0 auto;
   padding-left:max(20px,var(--sal));padding-right:max(20px,var(--sar))}

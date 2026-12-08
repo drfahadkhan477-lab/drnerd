@@ -560,3 +560,16 @@ html[data-theme="dark"] .plab{
 .theme-opt[data-theme-id="softdark"]{--swatch-bg:#121212;--swatch-accent:#4DB6AC}
 .theme-opt[data-theme-id="amber"]{--swatch-bg:#EADFC8;--swatch-accent:#A0522D}
 .theme-opt[data-theme-id="ink"]{--swatch-bg:#000000;--swatch-accent:#B08D55}
+
+/* Fixed colours that used to be written as literals in the feature sheets (roadmap D1). Each keeps the value it had; no
+   theme overrides them, as before. The sticky notes keep their paper colours in every theme, the echo diagram its own
+   dark plate, and the rest are the brain map, the cardiac art and the navigation glass, which are drawn the same on every ground. */
+:root{
+  --black:#000;
+  /* sticky */
+  --sticky-e6fbf7:#e6fbf7;--sticky-fef3c7:#fef3c7;--sticky-fcd34d:#fcd34d;--sticky-3f2d06:#3f2d06;--sticky-dbeafe:#dbeafe;--sticky-93c5fd:#93c5fd;--sticky-0c2a5b:#0c2a5b;--sticky-d1fae5:#d1fae5;--sticky-6ee7b7:#6ee7b7;--sticky-053e2e:#053e2e;--sticky-fce7f3:#fce7f3;--sticky-f9a8d4:#f9a8d4;--sticky-500724:#500724;
+  /* fixed */
+  --fixed-0b1622:#0b1622;--fixed-5eead4:#5eead4;--fixed-050d1a:#050d1a;--fixed-0b2236:#0b2236;--fixed-06131f:#06131f;--fixed-8ff3ea:#8ff3ea;--fixed-2a8fa8:#2a8fa8;--fixed-0b3247:#0b3247;--fixed-9af5ec:#9af5ec;--fixed-05202e:#05202e;--fixed-c8fbf5:#c8fbf5;--fixed-4ade80:#4ade80;--fixed-fb7185:#fb7185;--fixed-fbbf24:#fbbf24;--fixed-f0f9ff:#f0f9ff;--fixed-38bdf8:#38bdf8;--fixed-7dd3fc:#7dd3fc;--fixed-f1f5f9:#f1f5f9;--fixed-113046:#113046;--fixed-c3cfdc:#c3cfdc;--fixed-fda4af:#fda4af;--fixed-d5dee8:#d5dee8;--fixed-2e1065:#2e1065;--fixed-2dd4bf:#2dd4bf;--fixed-c4b5fd:#c4b5fd;--fixed-04222a:#04222a;--fixed-99f6e4:#99f6e4;--fixed-5ef2b0:#5ef2b0;
+  /* echo */
+  --echo-172c48:#172c48;--echo-294764:#294764;--echo-193652:#193652;--echo-86d4ed:#86d4ed;--echo-352c47:#352c47;--echo-f0a3a7:#f0a3a7;--echo-263b54:#263b54;--echo-abc0d7:#abc0d7;--echo-f6e2ba:#f6e2ba;
+}
