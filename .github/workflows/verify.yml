@@ -191,6 +191,8 @@ jobs:
         run: node tests/verify-geminimodels-pure.js
       - name: a toast made once above the home indicator, to the top of whichever scrolls, the theme as the browser reads it, every screen's ENV keys into the page's own functions, a screen change drawn through one view transition with everything else drawn at once, and the reading settings applied where they are measured, the figure beside its stem only where two columns fit (64 checks)
         run: node tests/verify-page-pure.js
+      - name: every function at the top of the shell is a call into a module or placed by part 7's design, each placed once and still the page's own, the dead named nowhere else, and the design's table and the E1 panel saying the same (12 checks)
+        run: node tests/verify-e1done-pure.js
       - name: the progress record is written whole, at once, with a newer copy's fields carried through and never while the page restores or waits to reload, read at launch, and taken from another window only as a restore would take it (53 checks)
         run: node tests/verify-progress-pure.js
       - name: a related question's card escapes every word from the bank, marks only the right option, the page keeps no markup of its own, and closing it takes an open figure down at once (22 checks)
