@@ -400,7 +400,9 @@ py(['-c', pageFixture, pagesDir], { stdio: 'pipe' });
     fs.copyFileSync(path.join(SRC, 'demo', 'small_FIG.1.2_p002.jpg'),
                     path.join(other, 'small_FIG.1.2_p002.jpg'));
     const a = sheet(SRC, 'a.html'), b = sheet(other, 'b.html');
-    const nameOf = t => (t.match(/record: (\S+)\)/) || [])[1] || '';
+    /* The record path may hold spaces (a Windows home folder such as
+       C:\Users\Dr Junaid\...), so capture up to the closing parenthesis. */
+    const nameOf = t => (t.match(/record: (.+?)\)/) || [])[1] || '';
     ok('each tree names a record of its own', nameOf(a) !== nameOf(b),
        `${path.basename(nameOf(a))} vs ${path.basename(nameOf(b))}`);
     ok('and the name is derived from the tree, not invented',

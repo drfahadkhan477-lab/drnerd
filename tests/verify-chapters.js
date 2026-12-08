@@ -178,8 +178,9 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     await booted(page2);
     await page2.waitForTimeout(900);
     await page2.evaluate(() => {
-      const q = POOL[0];
-      S.srs[q.id] = { difficulty: 5, stability: 20, ivl: 20, reps: 3, lapses: 0, last: '2026-08-20', due: '2026-09-20' };
+      /* Every question, not one: a chapter's bar is its mean recall over ALL its questions, so a single
+         seeded card on a 244-question chapter is under 1% and rounds to a 0 px target. */
+      for (const q of POOL) S.srs[q.id] = { difficulty: 5, stability: 20, ivl: 20, reps: 3, lapses: 0, last: '2026-08-20', due: '2026-09-20' };
       goStudy(); render();
     });
     /* A PRECONDITION, NOT A PAUSE. This was a fixed 200 ms, and on the owner's laptop, 50 minutes
