@@ -860,7 +860,7 @@ that replaces one inside the page is still the one reached. `sharedStale` stays 
 listener reads it. The three listeners stay where they stood, below the slot and env; nothing the load runs calls the seven.
 Held by `verify-shared-pure`, new, each check seen to fail; `verify-progress-pure`'s check that `takeShared` takes a record
 through the page's `adoptProgress` now reads the page's line, the env's arrow and the module, and was seen to fail on each.
-Next: 7g, reading, theme and focus (7e is in its own PR).
+Next: 7g, reading, theme and focus.
 *Done (8 December 2026):* part 7g, reading, theme and focus (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)").
 Twenty-one functions are `src/app/page.js`'s, each body as it stood (undoing the renames gives back the shell's text exactly):
 the text size, the reading width, the display settings and the frame they are measured in (`READING_ENV`); focus mode, the
