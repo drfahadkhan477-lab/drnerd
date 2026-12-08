@@ -313,7 +313,7 @@ html[data-theme="dark"][data-palette="monitor"]{
   --gl-sweep:rgba(94,234,212,.16);--gl-lift:0 8px 24px rgba(0,10,6,.55);
   --hero-a:#0A1F16;--hero-b:#103828;--hero-c:#07160F;
   --hero-edge:rgba(45,212,191,.26);
-  --aura-1:rgba(45,212,191,.24);--aura-2:rgba(94,234,212,.18);--aura-3:rgba(132,204,22,.12);
+  --aura-1:rgba(45,212,191,.24);--aura-2:rgba(94,234,212,.18);--aura-3:rgba(16,185,129,.14);
   --hero-accent:#5EEAD4;
 }
 
