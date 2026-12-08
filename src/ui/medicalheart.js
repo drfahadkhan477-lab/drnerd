@@ -153,14 +153,25 @@ function load(v) {
   }).catch(failed);
 }
 
+/* The view is built once and then only moved, as the anatomical heart is (src/ui/heroheart.js). With no panel on the
+   screen (Home is not drawn) it is kept, still: building it again at every return to Home parsed the model, lit the
+   studio and compiled the shaders each time, with the page waiting for each draw on a device without a graphics
+   processor, and asked for a WebGL context each time, which WebKit does not hand back. A new asset, or a failed view,
+   is let go. */
 function sync(panel, config, active, stop, refresh) {
-  if (view && (!panel || !config || view.config.model !== config.model || view.config.viewer !== config.viewer ||
+  if (view && (!config || view.config.model !== config.model || view.config.viewer !== config.viewer ||
       (view.failed && (view.panel !== panel || !active)))) {
     const old = view;
     view = null;
     release(old);
   }
-  if (!panel) return false;
+  if (!panel) {
+    if (view) {
+      view.active = false;
+      syncMotion(view);
+    }
+    return false;
+  }
   panel.hidden = !active;
   if (active && config && !view) {
     const model = document.createElement('canvas');

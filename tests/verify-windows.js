@@ -69,10 +69,10 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   }), [fn.toString(), arg === undefined ? null : arg, ms]).then(r => r === true, () => false);
   const pause = ms => new Promise(r => setTimeout(r, ms));
   /* A window has come to Home when Home's mechanical heart has: mounted, or failed. The heading is drawn first and the heart mounted after it,
-     again at every return to Home (it is let go while Home is not on screen): its model parsed, its studio lit, its shaders compiled. With no
-     graphics processor that is done on the processor, and the page waits for each draw while the compositor reads the canvas back. A check that
-     wrote from the other window in that time measured the mount, not the record: on CI's shard 1, after the heart came into the single file (#628),
-     "the window was not told" within the check's wait. Nothing is mounted with no heart in the build, the anatomical one chosen, or the page
+     once a page: its model parsed, its studio lit, its shaders compiled. With no graphics processor that is done on the processor, and the page
+     waits for each draw while the compositor reads the canvas back. A check that wrote from the other window in that time measured the mount, not
+     the record: on CI's shard 1, after the heart came into the single file (#628), "the window was not told" within the check's wait, when the
+     heart was still mounted again at every return to Home (it is kept now; tests/_medical-heart.js). Nothing is mounted with no heart in the build, the anatomical one chosen, or the page
      hidden. A precondition: it throws, saying what it waited for, rather than let the checks after it start early. */
   const atHome = async pg => {
     const there = await until(pg, () => {

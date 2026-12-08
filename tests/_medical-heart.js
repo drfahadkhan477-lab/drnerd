@@ -10,9 +10,14 @@ module.exports = async function mechanicalHeart(browser, target, ok) {
     // visible silhouette, including transparent margins, directly on both engines.
     await ctx.addInitScript(() => {
       const original = HTMLCanvasElement.prototype.getContext;
+      // Every canvas the heart asks for a WebGL context on, once each: a return to Home that builds the view again asks on a new one.
+      const asked = new WeakSet();
+      window.__heartContexts = 0;
       HTMLCanvasElement.prototype.getContext = function(type, options) {
-        if(this.classList.contains('hero-medical-model') && type==='webgl2')
+        if(this.classList.contains('hero-medical-model') && type==='webgl2') {
           options={...options,preserveDrawingBuffer:true};
+          if(!asked.has(this)) { asked.add(this); window.__heartContexts++; }
+        }
         return original.call(this,type,options);
       };
       // Every fetch of a blob: URL: the GLB's own texture was one, which WebKit refused on a file:// page.
@@ -94,6 +99,54 @@ module.exports = async function mechanicalHeart(browser, target, ok) {
     }));
     if(paused) await tap();
     ok('a second tap on the model resumes motion',paused&&await panel.locator('#medicalPause[aria-label="Pause motion"][aria-pressed="false"]').count()===1);
+
+    /* Leaving Home and coming back builds nothing: the view is kept while Home is not drawn and moved into the new panel
+       (src/ui/medicalheart.js, sync). Built again, it parsed the model and compiled its shaders at every return, with
+       the page waiting on each draw where there is no graphics processor (CI's verify-windows measured that, not the
+       record), and asked for a WebGL context each time, which WebKit does not hand back. The pixels on screen, not the
+       canvas's own buffer (kept here for reading), say it still shows the heart: a screenshot of the stage, against
+       the same stage with the model hidden. */
+    {
+      const until=(fn,ms)=>page.waitForFunction(fn,null,{timeout:ms,polling:40}).then(()=>true,()=>false);
+      const view=panel.locator('.hero-medical-view');
+      await tap();
+      const still=await panel.locator('#medicalPause[aria-pressed="true"]').count()===1;
+      const shot=async()=>(await view.screenshot()).toString('base64');
+      const shown=async()=>{
+        const drawn=await shot();
+        await model.evaluate(c=>{ c.style.visibility='hidden'; });
+        const bare=await shot();
+        await model.evaluate(c=>{ c.style.removeProperty('visibility'); });
+        return page.evaluate(async([a,b])=>{
+          const read=async src=>{ const img=new Image(); img.src='data:image/png;base64,'+src; await img.decode();
+            const c=document.createElement('canvas'); c.width=img.width; c.height=img.height;
+            const x=c.getContext('2d'); x.drawImage(img,0,0); return x.getImageData(0,0,c.width,c.height).data; };
+          const p=await read(a), q=await read(b);
+          let differ=0;
+          for(let i=0;i<p.length;i+=4) if(Math.max(Math.abs(p[i]-q[i]),Math.abs(p[i+1]-q[i+1]),Math.abs(p[i+2]-q[i+2]))>24) differ++;
+          return +(differ/(p.length/4)).toFixed(3);
+        },[drawn,bare]);
+      };
+      const before=await shown();
+      const start=await page.evaluate(()=>{ document.querySelector('.hero-medical-model').dataset.kept='1'; return window.__heartContexts; });
+      let trips=0;
+      for(let i=0;i<3;i++) {
+        await page.evaluate(()=>goStats());
+        if(!await until(()=>S.screen==='stats'&&!document.getElementById('heroMedicalHeart'),15000)) break;
+        await page.evaluate(()=>goHome());
+        if(!await until(()=>!!document.querySelector('#heroMedicalHeart.is-ready'),30000)) break;
+        trips++;
+      }
+      const back=trips===3&&await page.evaluate(()=>({kept:document.querySelector('#heroMedicalHeart .hero-medical-model')?.dataset.kept==='1',
+        contexts:window.__heartContexts}));
+      ok('the heart was drawn, paused, before leaving Home: the precondition of what follows',still&&before>.02,JSON.stringify({still,before}));
+      ok('three trips away from Home and back: each time the screen changed, and Home came back with its heart',trips===3,trips+' of 3');
+      ok('and the heart came back the very canvas it was, with no WebGL context asked for on another',
+         !!back&&back.kept&&back.contexts===start,JSON.stringify({start,back}));
+      const after=back?await shown():0;
+      ok('and it is still on screen: the stage shows the heart as it did before leaving',after>before/2,JSON.stringify({before,after}));
+      if(still) await tap();
+    }
 
     for(const width of [820,390]) {
       await page.setViewportSize({width,height:width===820?1180:844});
