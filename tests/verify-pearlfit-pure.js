@@ -12,8 +12,8 @@
  * measure starts from the same card. The prose's foot is where its column ends. Show all appears only when the steps run
  * past the column, says Show less when open, and the fade is shown while there is more below. A pearl Home chose that is
  * cut even so is passed over for the next, twelve at most. Show all opens and closes, and closing goes back to the top.
- * The card is measured again when it or its column changes size, once a frame, when an entrance ends, and when the fonts
- * arrive. And the page keeps all five names as one line each, beside an env with every part the module asks for.
+ * The card is measured again when it or its column changes size, when an entrance ends, and when the fonts arrive: on the
+ * next frame, once however many ask. And the page keeps all five names as one line each, beside an env with every part the module asks for.
  * tests/verify-pearl.js fits real pearls in a browser.
  */
 'use strict';
@@ -175,10 +175,21 @@ head('measured again when it changes');
   ok('a burst of changes is one measure, on the next frame, never inside the observer', measured === m0 && w.frames.length === 1 && (w.run(), measured > m0));
   ro.f();
   ok('and the next change is measured again', w.frames.length === 1);
-  const m1 = measured; (w.wrap.onanimationend || (() => {}))();
-  ok('an entrance ending measures it', measured > m1);
+  w.run();
+  /* The steps rise in together and their entrances end in the same frame: four ends are one measure on the next frame, not
+     one each as they come. measured counts the reads of the pearl up, several to a measure, so one measure's count is
+     taken first, from a measure made directly. */
+  const k0 = measured; w.fit(); const one = measured - k0;
+  const m1 = measured, end = w.wrap.onanimationend || (() => {});
+  end(); end(); end(); end();
+  const queued = { measures: (measured - m1) / one, frames: w.frames.length };
+  w.run();
+  ok('entrances ending, all four in one frame, are one measure, on the next frame', one > 0 && queued.measures === 0 && queued.frames === 1 && measured - m1 === one,
+     JSON.stringify({ before: queued, after: (measured - m1) / one }));
   const m2 = measured; (w.fonts.thens[0] || (() => {}))();
-  ok('and the fonts arriving', measured > m2);
+  const waiting = measured === m2 && w.frames.length === 1;
+  w.run();
+  ok('and the fonts arriving measure it, on the next frame', one > 0 && waiting && measured - m2 === one);
   w.P.pearlWatch(w.env);
   ok('watched again, the old observer is let go', ro.off === true && w.observers.length === 2);
   const none = world({ noCard: true }); none.P.pearlWatch(none.env);
