@@ -435,8 +435,9 @@ head('the greeting and the welcome, moved from the page (docs/ROADMAP.md, E1 par
   const SLOT = '@@SLOT[src:src/app/home.js]@@';
   const LINES = ['function greet(){ return HomeScreen.greet(HOME_ENV); }', 'function helloSeen(){ return HomeScreen.helloSeen(HOME_ENV); }', 'function showHello(){ return HomeScreen.showHello(HOME_ENV); }'];
   ok('greet(), helloSeen() and showHello() are one line each over HOME_ENV, each declared once', LINES.every(l => n(l) === 1) && ['greet', 'helloSeen', 'showHello'].every(f => n('function ' + f + '(') === 1), LINES.map(l => n(l)).join(' '));
-  const ENV = "const HOME_ENV={state:()=>S,log:()=>typeof LOG!=='undefined'?LOG:undefined,storage:()=>localStorage,hour:()=>new Date().getHours(),\n  greeting:h=>TextKit.greeting(h)};";
-  ok('HOME_ENV is written once, as here, below the module\'s slot and above buildHome()', n(ENV) === 1 && n('const HOME_ENV=') === 1 && page.indexOf(ENV) > page.indexOf(SLOT) && page.indexOf(ENV) < page.indexOf('function buildHome(){'), String(n('const HOME_ENV=')));
+  /* HOME_ENV opens with the five names greet() and the welcome read; part 5f added Home's own after them (held below). */
+  const ENV = "const HOME_ENV={state:()=>S,log:()=>typeof LOG!=='undefined'?LOG:undefined,storage:()=>localStorage,hour:()=>new Date().getHours(),\n  greeting:h=>TextKit.greeting(h),";
+  ok('HOME_ENV is written once, opening as here, below the module\'s slot and above buildHome()', n(ENV) === 1 && n('const HOME_ENV=') === 1 && page.indexOf(ENV) > page.indexOf(SLOT) && page.indexOf(ENV) < page.indexOf('function buildHome(){'), String(n('const HOME_ENV=')));
   const GONE = ["localStorage.getItem('accsap12.welcomed')", 'Object.keys(S.srs).length) return false', "typeof LOG!=='undefined'&&LOG&&LOG.length", 'TextKit.greeting(new Date().getHours())'];
   ok('and their bodies are no longer the page\'s', GONE.every(t => n(t) === 0), GONE.map(t => t.slice(0, 20) + ':' + n(t)).join(' '));
   /* HOME_ENV from the page's own line, over stand-ins of the page's names: a context with a LOG, and one with none. */
@@ -518,6 +519,83 @@ head('the Brain page\'s own, moved from the page (docs/ROADMAP.md, E1 part 5e)')
   ok('and where BrainMap is not loaded, brainMap() and the art kit\'s BrainMap are undefined rather than an error', !c2.err && call(() => E2.brainMap()) === undefined && !!ak2 && typeof ak2 === 'object' && ak2.BrainMap === undefined && 'BrainMap' in ak2, String(c2.err || (typeof ak2 === 'object' ? 'read' : ak2)));
 }
 
+head('the Home page\'s own, moved from the page (docs/ROADMAP.md, E1 part 5f)');
+{
+  const call = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  const spy = (raw, asked) => new Proxy(raw, { get: (t, k) => { asked.push(String(k)); return t[k]; } });
+  const a = call(() => M.homeState()), b = call(() => M.homeState());
+  ok('homeState() is { reading: true, current: null, picked: null }, a fresh one each time: a pearl to read before the first drawing, as the page\'s let was', J(a) === J({ reading: true, current: null, picked: null }) && a !== b, J(a));
+  const P1 = { concept: 'One' }, P2 = { concept: 'Two' };
+  const pick = (o = {}) => { const asked = [], picks = []; const st = Object.assign(M.homeState(), o.st || {});
+    const env = spy({ pearlAll: () => (o.all === undefined ? [P1, P2] : o.all), pearl: () => (o.noPearl ? undefined : { pick: (all, prev) => { picks.push([all.length, prev]); if (o.throws) throw new Error('no'); return all[1]; } }) }, asked);
+    return { got: call(() => M.pearlNow(st, env)), st, asked, picks }; };
+  const fresh = pick();
+  ok('pearlNow(): with none up, Pearl.pick over the pearls with nothing to avoid, kept as the one up and as Home\'s own pick',
+     fresh.got === P2 && fresh.st.current === P2 && fresh.st.picked === P2 && J(fresh.picks) === J([[2, null]]) && J(fresh.asked) === J(['pearlAll', 'pearl']), J([fresh.picks, fresh.asked]));
+  const up = pick({ st: { current: P1, picked: null } });
+  ok('with one up, that one, and nothing asked: not the pearls, not Pearl, and Home\'s pick left as it was', up.got === P1 && up.st.picked === null && J(up.asked) === J([]), J(up.asked));
+  const none = pick({ all: [] });
+  ok('with no notes, no card: null, and nothing kept', none.got === null && none.st.current === null && none.st.picked === null && J(none.asked) === J(['pearlAll']), J(none));
+  const threw = pick({ throws: true }), missing = pick({ noPearl: true });
+  ok('a Pearl.pick that throws, or no Pearl at all, takes the first pearl, kept as both', threw.got === P1 && threw.st.picked === P1 && missing.got === P1 && missing.st.current === P1 && missing.st.picked === P1, J([threw.got, missing.got]));
+  { const asked = []; const r = call(() => M.avgRetention(spy({ retention: () => ({ percent: 73, count: 4 }) }, asked)));
+    ok('avgRetention(): the percent of the page\'s retention summary, and nothing else asked', r === 73 && J(asked) === J(['retention']), J([r, asked])); }
+  { const order = [], S = { sessionTotal: 0, sessionCorrect: 0, daily: {}, homeLayout: 'signal' }, st = M.homeState();
+    const kit = homeKit({});
+    const env = { state: () => S, chapters: () => BCH, pearlNow: () => { order.push('pearlNow'); return PEARL; }, homeKit: () => { order.push('kit, reading ' + st.reading); return Object.assign({}, kit, { atlasReading: st.reading }); } };
+    const html = call(() => M.home(st, env));
+    ok('home(): whether there is a pearl is decided first and kept, then the kit asked for, which holds it',
+       J(order) === J(['pearlNow', 'kit, reading true']) && st.reading === true, J(order));
+    ok('and the screen is homeHtml() over the state, the chapters and that kit', typeof html === 'string' && html === M.homeHtml(S, BCH, Object.assign({}, kit, { atlasReading: true })) && html.includes('pearl-card'), String(html).slice(0, 60));
+    const st2 = M.homeState(), order2 = [];
+    call(() => M.home(st2, { state: () => S, chapters: () => BCH, pearlNow: () => null, homeKit: () => { order2.push('kit, reading ' + st2.reading); return kit; } }));
+    ok('with no pearl, the reading is false before the kit is asked for', st2.reading === false && J(order2) === J(['kit, reading false']), J(order2)); }
+
+  /* The page's lines. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), page = blankComments(raw), n = t => page.split(t).length - 1;
+  const SLOT = '@@SLOT[src:src/app/home.js]@@';
+  const LINES = ['function pearlNow(){ return HomeScreen.pearlNow(HOME_STATE,HOME_ENV); }', 'function avgRetention(){ return HomeScreen.avgRetention(HOME_ENV); }',
+    'function buildHome(){ return HomeScreen.home(HOME_STATE,HOME_ENV); }', 'const HOME_STATE=HomeScreen.homeState();'];
+  ok('pearlNow(), avgRetention() and buildHome() are one line each, and what they write is HOME_STATE, made by the module below its slot',
+     LINES.every(l => n(l) === 1) && ['pearlNow', 'avgRetention', 'buildHome'].every(f => n('function ' + f + '(') === 1) && page.indexOf(LINES[3]) > page.indexOf(SLOT), LINES.map(l => n(l)).join(' '));
+  const VIEWS = "Object.defineProperties(window,{atlasReading:{get(){ return HOME_STATE.reading; },set(v){ HOME_STATE.reading=v; },configurable:true},\n"
+    + "  pearlCurrent:{get(){ return HOME_STATE.current; },set(v){ HOME_STATE.current=v; },configurable:true},\n"
+    + "  pearlPicked:{get(){ return HOME_STATE.picked; },set(v){ HOME_STATE.picked=v; },configurable:true}});";
+  ok('atlasReading, pearlCurrent and pearlPicked are views of its three fields, written once, just below it', n(VIEWS) === 1 && page.indexOf(VIEWS) > page.indexOf(LINES[3]), String(n(VIEWS)));
+  ok('and the page declares none of the three of its own', !/(let|var|const)\s+(atlasReading|pearlCurrent|pearlPicked)\b/.test(page) && !/,\s*(atlasReading|pearlCurrent|pearlPicked)\s*=/.test(page.replace(VIEWS, '')), 'no declaration');
+  const GONE = ['atlasReading=!!pearlNow();', 'pearlCurrent=Pearl.pick(all, null)', 'return retentionSummary().percent', 'HomeScreen.homeHtml(S,CHAPTERS,'];
+  ok('and the bodies are no longer the page\'s', GONE.every(t => n(t) === 0), GONE.map(t => t.slice(0, 16) + ':' + n(t)).join(' '));
+  /* HOME_ENV's part 5f names from the page's own line, over stand-ins of the page's names. */
+  const at = page.indexOf('const HOME_ENV={'), envSrc = at < 0 ? 'var HOME_ENV={};' : raw.slice(at, page.indexOf('})};', at) + 4).replace(/^const /, 'var ').replace(/@@SLOT\[[^\]]+\]@@/g, 'SLOT');
+  const mk = withPearl => { const c = { S: {}, CHAPTERS: ['c'], pearlAll: () => 'ALL', pearlNow: () => 'NOW', retentionSummary: () => ({ percent: 9 }) };
+    [...HK_READS].forEach(k => { if (!(k in c)) c[k] = { kit: k }; }); if (withPearl) c.Pearl = { p: 1 }; vm.createContext(c); try { vm.runInContext(envSrc, c); } catch (err) { c.err = err.message; } return c; };
+  const c1 = mk(true), c2 = mk(false), E1 = c1.HOME_ENV || {}, E2 = c2.HOME_ENV || {};
+  ok('HOME_ENV lends the page\'s pearlAll(), Pearl, pearlNow(), retentionSummary() and CHAPTERS, each as it is when asked',
+     call(() => E1.pearlAll()) === 'ALL' && call(() => E1.pearl()) === c1.Pearl && call(() => E1.pearlNow()) === 'NOW' && J(call(() => E1.retention())) === J({ percent: 9 }) && call(() => E1.chapters()) === c1.CHAPTERS, String(c1.err || 'read'));
+  ok('and where Pearl is not loaded, pearl() is undefined rather than an error', !c2.err && call(() => E2.pearl()) === undefined, String(c2.err || ''));
+  const hk = call(() => E1.homeKit());
+  ok('its Home kit is the twenty-six names homeHtml() reads, each the page\'s own as it stands, the two images whole',
+     hk && typeof hk === 'object' && J(Object.keys(hk).sort()) === J([...HK_READS].sort()) && Object.keys(hk).filter(k => !/_IMG$|buildProgress/.test(k)).every(k => hk[k] === c1[k]) && /^<img [^>]*src="data:image\/webp;base64,SLOT"/.test(hk.HERO_IMG) && /^<img class="atlas-anatomy"/.test(hk.ATLAS_IMG),
+     hk && typeof hk === 'object' ? Object.keys(hk).length + ' names' : String(hk));
+}
+
+head('the E1 panel\'s count of screens is the map\'s (docs/ROADMAP.html, docs/SHELL-MAP.md)');
+{
+  /* The map's Screens table, as tools/shell-map.js wrote it; each screen's own functions; and each function's kind. A screen
+     counts when every function it owns is its builder or a one-line call into a module ("a call into"). */
+  const map = fs.readFileSync(path.join(__dirname, '..', 'docs', 'SHELL-MAP.md'), 'utf8');
+  const table = map.slice(map.indexOf('### 4. Screens'), map.indexOf('What each screen owns:'));
+  const rows = [...table.matchAll(/^\| `(build\w+)` \|/gm)].map(m => m[1]);
+  const owns = Object.fromEntries([...map.matchAll(/^- `(build\w+)`: (.*)$/gm)].map(m => [m[1], [...m[2].matchAll(/`(\w+)`/g)].map(x => x[1])]));
+  const kind = f => (map.match(new RegExp('^- \\*\\*`' + f + '\\([^)]*\\)`\\*\\* — \\*([^*]+)\\*', 'm')) || [])[1] || '';
+  const left = rows.filter(r => !(owns[r] || []).every(f => f === r || kind(f).startsWith('a call into')));
+  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen'];
+  const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'ROADMAP.html'), 'utf8');
+  const said = (html.match(/(\w+) of (\w+) screens keep nothing of their own in the shell/) || []);
+  ok('the panel\'s "N of M screens keep nothing of their own in the shell" is the map\'s: M its screens, N those whose own functions are all one-line calls into a module',
+     rows.length > 0 && said.length === 3 && words.indexOf(said[2]) === rows.length && words.indexOf(said[1]) === rows.length - left.length, `map: ${rows.length - left.length} of ${rows.length}${left.length ? ' (not yet: ' + left.join(' ') + ')' : ''}; panel: ${said[1]} of ${said[2]}`);
+}
+
 head('the page hands the module what it has, and keeps what the markup names');
 {
   const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
@@ -541,19 +619,21 @@ head('the page hands the module what it has, and keeps what the markup names');
   const ART = "function buildBrainArt(){ return HomeScreen.brainArt(BRAIN_ENV); }";
   const INFO = "function brainInfoHtml(){ return HomeScreen.brainInfoHtml({brainArtL,brainSel,BRAIN_STATE_LABEL,e,icon}); }";
   ok('buildBrain(), buildBrainArt() and brainInfoHtml() are each one line over the module (the art\'s kit, asking for BrainMap before it reads it, is BRAIN_ENV\'s)', [BRAIN, ART, INFO].every(l => count(l) === 1) && ['function buildBrain(', 'function buildBrainArt(', 'function brainInfoHtml('].every(f => count(f) === 1) && page.indexOf(BRAIN) > page.indexOf(SLOT));
-  const HOME = "function buildHome(){\n  atlasReading=!!pearlNow();\n  return HomeScreen.homeHtml(S,CHAPTERS,{POOL,TOTAL_Q,atlas3D,atlasPaused,atlasReading,heroCutaway,heroLesion,PHYSIO_LESIONS,\n    ATLAS_IMG:'<img class=\"atlas-anatomy\" data-atlas-heart=\"img\" src=\"data:image/webp;base64,@@SLOT[asset:assets/atlas-heart/heart.webp]@@\" alt=\"Illustrative anterior view of the heart\" decoding=\"async\">',\n    HERO_IMG:'<img data-hero-heart=\"img\" src=\"data:image/webp;base64,@@SLOT[asset:assets/hero-heart/heart.webp]@@\" alt=\"\" loading=\"eager\" decoding=\"async\">',\n    dueQuestions,startedCount,todayISO,masteryFor,pearlNow,pearlAll,pearlLadder,showHello,buildBrain,buildLabs,buildProgress:()=>buildStats(true),greet,e,icon,\n    CH_COLORS,dailyHtml});\n}";
-  ok('buildHome() decides whether there is a pearl to read, then is the module\'s home screen, the slot above it', count(HOME) === 1 && count('function buildHome(') === 1 && page.indexOf(HOME) > page.indexOf(SLOT) && page.indexOf(SLOT) > page.lastIndexOf('\n', page.indexOf(SLOT) - 2) - 1 && page.indexOf('function buildHome(') < page.indexOf('function buildBrain('));
-  const homeKitNames = String(g1(page, /HomeScreen\.homeHtml\(S,CHAPTERS,\{([\s\S]*?)\}\);\n\}/)).replace(/'[^']*'/g, '').replace(/\s+/g, '').split(',').map(x => x.split(':')[0]).sort().join(' ');
+  const HOME = 'function buildHome(){ return HomeScreen.home(HOME_STATE,HOME_ENV); }';
+  ok('buildHome() is one line over the module, which decides whether there is a pearl to read and then draws, the slot above it', count(HOME) === 1 && count('function buildHome(') === 1 && page.indexOf(HOME) > page.indexOf(SLOT) && page.indexOf('function buildHome(') < page.indexOf('function buildBrain('));
+  /* The Home kit stays the page's (the build fills the heart images' slots in the page only), lent as HOME_ENV.homeKit. */
+  const KIT_TEXT = String(g1(raw, /(homeKit:\(\)=>\(\{[\s\S]*?dailyHtml\}\))/));
+  const homeKitNames = String(g1(page, /homeKit:\(\)=>\(\{([\s\S]*?)\}\)\}/)).replace(/'[^']*'/g, '').replace(/\s+/g, '').split(',').map(x => x.split(':')[0]).sort().join(' ');
   ok('it hands the twenty-six names the Home page was seen to ask for', homeKitNames === [...HK_READS].sort().join(' '), homeKitNames);
   /* The split build (scripts/build-pwa.js) takes each heart image out of the app's code by its whole <img> element. Built as
      the build builds it, the page's line still holds both, where those patterns find them. */
   const pwa = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'build-pwa.js'), 'utf8');
   const HERO_RE = '/(<img data-hero-heart="img" src=")data:image\\/webp;base64,[A-Za-z0-9+/=]+(")/', ATLAS_RE = '/(<img class="atlas-anatomy" data-atlas-heart="img" src=")data:image\\/webp;base64,([A-Za-z0-9+/=]+)(")/';
-  const built = String(g1(raw, /(function buildHome\(\)\{[\s\S]*?\n\})/)).replace(/@@SLOT\[asset:([^\]]+)\]@@/g, (m, f) => fs.readFileSync(path.join(__dirname, '..', f)).toString('base64'));
+  const built = KIT_TEXT.replace(/@@SLOT\[asset:([^\]]+)\]@@/g, (m, f) => fs.readFileSync(path.join(__dirname, '..', f)).toString('base64'));
   const re = src => new RegExp(src.slice(1, src.lastIndexOf('/')));
   ok('the split build\'s patterns for the two heart images are the ones held here, and each finds its image in the page\'s line as built', pwa.includes('const heroRe = ' + HERO_RE + ';') && pwa.includes('const atlasRe = ' + ATLAS_RE + ';') && re(HERO_RE).test(built) && re(ATLAS_RE).test(built) && built.length > 60000,
      pwa.includes('const heroRe = ' + HERO_RE + ';') + ' ' + pwa.includes('const atlasRe = ' + ATLAS_RE + ';') + ' ' + built.length);
-  ok('each image is filled from the asset the splash shares, once each in the page\'s line, and in no module', (count('@@SLOT[asset:assets/hero-heart/heart.webp]@@') >= 2) && (HOME.split('@@SLOT[asset:').length - 1) === 2 && !fs.readdirSync(path.join(__dirname, '..', 'src', 'app')).some(f => fs.readFileSync(path.join(__dirname, '..', 'src', 'app', f), 'utf8').includes('@@SLOT[')), String(count('@@SLOT[asset:assets/hero-heart/heart.webp]@@')));
+  ok('each image is filled from the asset the splash shares, once each in the page\'s line, and in no module', (count('@@SLOT[asset:assets/hero-heart/heart.webp]@@') >= 2) && (KIT_TEXT.split('@@SLOT[asset:').length - 1) === 2 && !fs.readdirSync(path.join(__dirname, '..', 'src', 'app')).some(f => fs.readFileSync(path.join(__dirname, '..', 'src', 'app', f), 'utf8').includes('@@SLOT[')), String(count('@@SLOT[asset:assets/hero-heart/heart.webp]@@')));
   const HWORDS = ['Make one <br>idea stick.', 'questions</span>', 'Rhythms, echo, sessions', 'New here?', 'Chambers and flow'];
   ok('and the Home page\'s own words are no longer in the page', HWORDS.every(t => count(t) === 0), HWORDS.map(t => count(t)).join(' '));
   const hall = homePage({}, { showHello: () => true }) + homePage({}, { dueQuestions: () => [], startedCount: () => 0 }) + homePage({}, { dueQuestions: () => [] });
@@ -634,7 +714,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOWB); } static now() { return NOWB; } }
   const bparts = [read('src/core/textkit.js'), read('src/core/fsrs.js'), read('src/core/progressstats.js'), read('src/core/brain.js'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'), whole('function chInk(hex){', '\n}'),
     whole('function isoLocal(d){', '\n'), whole('function todayISO(){', '\n'), whole('function masteryFor(ch){', '\n'), whole('function retentionSummary(){', '\n'), whole('function avgRetention(){', '\n'), whole('const BRAIN_PER=16,', '\n'), whole('const BRAIN_TUNE={', '\n'),
-    read('src/app/home.js'), whole('const BRAIN_STATE=', '\n'), whole('Object.defineProperties(window,{brainArtL:', '\n'), whole('let brainLiveRun=null,', '\n'),
+    read('src/app/home.js'), whole('const HOME_STATE=', '\n'), whole('Object.defineProperties(window,{atlasReading:', '}});\n'), whole('const HOME_ENV={', '})};\n'), whole('const BRAIN_STATE=', '\n'), whole('Object.defineProperties(window,{brainArtL:', '\n'), whole('let brainLiveRun=null,', '\n'),
     whole('function qRecall(q){', '\n'), whole('function brainUnits(){', '\n'), whole('function brainLayoutNow(){', '\n'), whole('function buildBrain(dueN,', '\n'), whole('function buildBrainArt(){', '\n'), whole('function brainInfoHtml(){', '\n'),
     whole('const BRAIN_ENV={', '})};\n')].join('\n');
   const bctx = { Date: FixedDate, themeIsDark: () => false, CHAPTERS: ['Valves & more', 'Rhythm', 'Empty'], CH_COLORS: { Rhythm: '#102030' }, CH_ICONS: {}, TOTAL_Q: 4,
@@ -672,10 +752,10 @@ head('the page hands the module what it has, and keeps what the markup names');
      icon() and e(); the Brain and Labs pages are recorded stand-ins here, held above. First with a note's pearl, then with
      none, then for someone new. */
   const hparts = [read('src/core/pearl.js'), read('src/core/textkit.js'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
-    whole('let pearlCache=null,', '\n'), whole('function greet(){', '\n'), whole('function pearlAll(){', '\n}'), whole('function pearlNow(){', '\n}'), whole('let pearlPicked=null,', '\n'),
+    whole('let pearlCache=null;', '\n'), whole('function greet(){', '\n'), whole('function pearlAll(){', '\n}'), whole('function pearlNow(){', '\n'), whole('let pearlSkips=0;', '\n'),
     whole('function pearlMark(escaped){', '\n'), whole('function pearlLadder(p){', '\n'),
     read('src/app/dailyq.js'), whole('const DAILYQ_KEY=', '\n'), whole('let dailyRec=', '\n'), whole('function dailyList(){', '\n'), whole('function dailyNow(){', '\n'), whole('function dailyHtml(){', '\n}'),
-    whole('function helloSeen(){', '\n'), whole('function showHello(){', '\n'), read('src/app/home.js'), whole('const HOME_ENV={', '};\n'), whole('function buildHome(){', '\n}')].join('\n');
+    whole('function helloSeen(){', '\n'), whole('function showHello(){', '\n'), read('src/app/home.js'), whole('const HOME_STATE=', '\n'), whole('Object.defineProperties(window,{atlasReading:', '}});\n'), whole('const HOME_ENV={', '})};\n'), whole('function buildHome(){', '\n')].join('\n');
   const store = {};
   /* Each question with a stem, two options and an answer, so the question of the day has one to draw from the page's own lines. */
   const QO = [{ l: 'A', t: 'first' }, { l: 'B', t: 'second' }];
@@ -685,7 +765,7 @@ head('the page hands the module what it has, and keeps what the markup names');
     dueQuestions: () => [], startedCount: () => 0, todayISO: () => '2026-11-17', masteryFor: () => 0, buildBrain: () => '[BRAIN]', buildLabs: () => '[LABS]', buildStats: embedded => embedded ? '[PROGRESS]' : '[STANDALONE]' };
   hctx.window = hctx; vm.createContext(hctx);
   const hask = code => { try { return vm.runInContext(code, hctx); } catch (err) { return 'THREW ' + err.message; } };
-  const hloaded = hask(hparts + '\nvar atlasPaused=false, atlasReading=false, atlas3D=true, heroCutaway=false, heroLesion=\'normal\', PHYSIO_LESIONS=[[\'normal\',\'Normal\'],[\'as\',\'AS\']];\npearlCache=[{concept:"Dose & timing",title:"T",text:"Give 5 mg within 12 hours of onset.",chapter:"Rhythm notes",source:"My note"}];\n"loaded"');
+  const hloaded = hask(hparts + '\nvar atlasPaused=false, atlas3D=true;\natlasReading=false;\nvar heroCutaway=false, heroLesion=\'normal\', PHYSIO_LESIONS=[[\'normal\',\'Normal\'],[\'as\',\'AS\']];\npearlCache=[{concept:"Dose & timing",title:"T",text:"Give 5 mg within 12 hours of onset.",chapter:"Rhythm notes",source:"My note"}];\n"loaded"');
   const withPearl = String(hask('buildHome()'));
   /* The everyday Home, the welcome dismissed: on the first day the welcome stands in the question's place (checked next). */
   store['accsap12.welcomed'] = '1'; const everyday = String(hask('buildHome()')); delete store['accsap12.welcomed'];
@@ -703,6 +783,19 @@ head('the page hands the module what it has, and keeps what the markup names');
   hask('pearlCache=[]; pearlCurrent=null;');
   const noPearl = String(hask('buildHome()'));
   ok('with no notes, no card: the reading flag cleared and the intro shown', !noPearl.includes('pearl-card') && hask('atlasReading') === false && noPearl.includes('<section class="atlas-intro" id="atlasIntro" aria-labelledby="atlasTitle">'), String(hask('atlasReading')));
+  /* What Home writes is HOME_STATE (E1 part 5f): atlasReading, pearlCurrent and pearlPicked are views of its fields, written
+     and read as the pearl's handlers and the browser suites write and read them. */
+  ok('the three names are views of HOME_STATE: the reading just cleared, and no pearl up or picked',
+     hask('atlasReading===HOME_STATE.reading && pearlCurrent===HOME_STATE.current && pearlPicked===HOME_STATE.picked') === true && hask('HOME_STATE.reading') === false && hask('HOME_STATE.current') === null);
+  hask('pearlCache=[{concept:"Alpha",title:"A",text:"First.",chapter:"Rhythm notes",source:"N1"},{concept:"Beta",title:"B",text:"Second.",chapter:"Rhythm notes",source:"N2"}]; pearlCurrent=null; pearlPicked=null;');
+  const firstDraw = String(hask('buildHome()'));
+  ok('drawn with notes, Home picks a pearl, keeps it as the one up and as its own pick, and reads it',
+     hask('!!HOME_STATE.current && HOME_STATE.current===pearlCurrent && HOME_STATE.picked===HOME_STATE.current && HOME_STATE.reading===true && atlasReading===true') === true && firstDraw.includes('pearl-card'), String(hask('HOME_STATE.current&&HOME_STATE.current.concept')));
+  const chosen = hask('pearlCurrent=pearlCache.find(p=>p!==HOME_STATE.current); pearlCurrent.concept');
+  const setDraw = String(hask('buildHome()'));
+  ok('a pearl set through pearlCurrent, as the suites and pearlNext() set it, is the one Home draws, and Home\'s own pick is left as it was',
+     setDraw.includes(chosen + '</h1>') && hask('HOME_STATE.current.concept') === chosen && hask('HOME_STATE.picked!==HOME_STATE.current') === true, String(chosen));
+  hask('pearlCurrent=null; pearlCache=[];');
 
   /* A tap, as the page takes it: the real src/core/actions.js listening on a stand-in document over the page's three
      tables, with a recording stand-in for each function they call, and as the element each control the page's own lines

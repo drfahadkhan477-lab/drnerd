@@ -1146,7 +1146,8 @@ function storageOK(){ return StatsScreen.storageOK(STATS_ENV); }
    and today. */
 function masteryFor(ch){ return ProgressStats.mastery(POOL,S.srs,S.practice,ch,todayISO()); }
 function retentionSummary(){ return ProgressStats.retention(POOL,S.srs,todayISO()); }
-function avgRetention(){ return retentionSummary().percent; }
+/* The mean recall the Brain page leads with: src/app/home.js (HomeScreen.avgRetention), handed HOME_ENV. */
+function avgRetention(){ return HomeScreen.avgRetention(HOME_ENV); }
 function forecast7(){ return StatsScreen.forecast(STATS_ENV); }
 function startedCount(){ return ProgressStats.started(POOL,S.srs,S.practice); }
 function last30(){ return StatsScreen.last30(STATS_ENV); }
@@ -4319,31 +4320,21 @@ function greet(){ return HomeScreen.greet(HOME_ENV); }
    pearls are found at build time (REF_PEARLS) and only notes edited or added
    on this device are searched here. Rebuilt when the library changes, which is
    what invalidateIndex signals. */
-let pearlCache=null, pearlCurrent=null;
+let pearlCache=null;
 function pearlAll(){
   if(pearlCache) return pearlCache;
   try{ pearlCache=(typeof Pearl!=='undefined'&&typeof REF!=='undefined')?Pearl.harvest(REF, typeof REF_PEARLS==='object'?REF_PEARLS:null):[]; }
   catch(_){ pearlCache=[]; }
   return pearlCache;
 }
-function pearlNow(){
-  if(pearlCurrent) return pearlCurrent;
-  const all=pearlAll();
-  /* No notes, no card. 25dbcd0 returned a placeholder object here so a home-
-     screen suite would not crash in a build with no reference notes; the one
-     caller already renders nothing for null, and verify-pearl ("no notes
-     means no card, rather than an empty one") caught the fake card on the
-     owner's next full run. A suite that needs a pearl needs notes. */
-  if(!all.length) return null;
-  try{ pearlCurrent=Pearl.pick(all, null); }catch(_){ pearlCurrent=all[0]; }
-  pearlPicked=pearlCurrent;
-  return pearlCurrent;
-}
+/* The pearl on Home, picked once and kept: src/app/home.js (HomeScreen.pearlNow, which says why no notes means no card),
+   over HOME_STATE, whose fields pearlCurrent and pearlPicked are views of (below, by the module's slot). */
+function pearlNow(){ return HomeScreen.pearlNow(HOME_STATE,HOME_ENV); }
 /* A PEARL IS TAKEN IN AT A GLANCE (round five). On a smaller iPad window some of the owner's notes ran past the card even
    at the smallest scale pearlScale allows, and stood there under a Show all. A pearl Home chose itself (pearlPicked) that
    does not fit is passed over for another, up to twelve times; one opened on purpose is left as it is. The long ones
    still come up on a window they fit. */
-let pearlPicked=null, pearlSkips=0;
+let pearlSkips=0;
 /* The pearl on Home is text only (the owner's choice, December 2026): no note's figure and no chapter emblem beside it,
    so it sits compact beside the question of the day. Its note, figures and all, is a tap away in Read note. */
 /* The measurements are what the question turns on, so they are marked: src/core/pearl.js, after escaping. */
@@ -4439,22 +4430,29 @@ function dismissHello(){
     const t=document.querySelector('#homeDuo .duo-tab[data-view="q"]'); if(t) t.textContent='Question';
     const f=had&&document.querySelector('#dailyQ .dq-opt'); if(f) f.focus({preventScroll:true}); },260);
 }
-/* The home screen's markup is src/app/home.js. Drawing it decides first whether there is a pearl to read (atlasReading),
-   which the page's handlers read too, so that write stays here. The two heart images are handed over as whole <img>
-   elements: the build fills a slot in the page only, and the split build finds each image by its element. */
+/* The home screen is src/app/home.js: its markup, and buildHome() itself, which decides first whether there is a pearl to
+   read and then draws. What Home and the pearl's handlers write, whether there is a pearl to read, the pearl up and the
+   one Home picked, is HOME_STATE, made by the module; atlasReading, pearlCurrent and pearlPicked stay, each a view of one
+   field, because pearlNext(), pearlOpen(), PEARL_FIT_ENV, syncHomeMotion() and the browser suites read and write them. */
 @@SLOT[src:src/app/home.js]@@
-/* What greet(), helloSeen() and showHello() read of the page, each asked when it is used: the state, the review log where
-   there is one, the store, the clock's hour, and TextKit's greeting. */
+const HOME_STATE=HomeScreen.homeState();
+Object.defineProperties(window,{atlasReading:{get(){ return HOME_STATE.reading; },set(v){ HOME_STATE.reading=v; },configurable:true},
+  pearlCurrent:{get(){ return HOME_STATE.current; },set(v){ HOME_STATE.current=v; },configurable:true},
+  pearlPicked:{get(){ return HOME_STATE.picked; },set(v){ HOME_STATE.picked=v; },configurable:true}});
+/* What Home's own functions read of the page, each asked when it is used: the state, the review log where there is one,
+   the store, the clock's hour and TextKit's greeting (greet() and the welcome); the pearls, Pearl, the page's pearlNow(),
+   its retention summary and the chapters; and the Home kit. The kit is made here because the build fills the two heart
+   images' slots in the page only, and the split build finds each image by its element; it is asked for after
+   atlasReading is decided, so it holds the reading just made. */
 const HOME_ENV={state:()=>S,log:()=>typeof LOG!=='undefined'?LOG:undefined,storage:()=>localStorage,hour:()=>new Date().getHours(),
-  greeting:h=>TextKit.greeting(h)};
-function buildHome(){
-  atlasReading=!!pearlNow();
-  return HomeScreen.homeHtml(S,CHAPTERS,{POOL,TOTAL_Q,atlas3D,atlasPaused,atlasReading,heroCutaway,heroLesion,PHYSIO_LESIONS,
+  greeting:h=>TextKit.greeting(h),pearlAll:()=>pearlAll(),pearl:()=>typeof Pearl!=='undefined'?Pearl:undefined,pearlNow:()=>pearlNow(),
+  retention:()=>retentionSummary(),chapters:()=>CHAPTERS,
+  homeKit:()=>({POOL,TOTAL_Q,atlas3D,atlasPaused,atlasReading,heroCutaway,heroLesion,PHYSIO_LESIONS,
     ATLAS_IMG:'<img class="atlas-anatomy" data-atlas-heart="img" src="data:image/webp;base64,@@SLOT[asset:assets/atlas-heart/heart.webp]@@" alt="Illustrative anterior view of the heart" decoding="async">',
     HERO_IMG:'<img data-hero-heart="img" src="data:image/webp;base64,@@SLOT[asset:assets/hero-heart/heart.webp]@@" alt="" loading="eager" decoding="async">',
     dueQuestions,startedCount,todayISO,masteryFor,pearlNow,pearlAll,pearlLadder,showHello,buildBrain,buildLabs,buildProgress:()=>buildStats(true),greet,e,icon,
-    CH_COLORS,dailyHtml});
-}
+    CH_COLORS,dailyHtml})};
+function buildHome(){ return HomeScreen.home(HOME_STATE,HOME_ENV); }
 /* ═══════════ The question of the day ═══════════
    One question a day on Home, answered on its card: src/app/dailyq.js. The page keeps the record (accsap12.dailyq,
    written through saveJSON like the rest), which question is up, and the four handlers. */
@@ -4515,7 +4513,7 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',()=>s
    was on is kept while the app is open: back from a lab, the Labs page is still the one showing. */
 // Home opens on the study material and live model. Only an empty note library
 // needs the invitation; an illustration remains an optional model view.
-let atlasPaused=false, atlasReading=true, atlas3D=true;
+let atlasPaused=false, atlas3D=true;
 function toggleAtlasMotion(){
   atlasPaused=!atlasPaused;
   document.getElementById('homePages')?.classList.toggle('atlas-paused',atlasPaused);

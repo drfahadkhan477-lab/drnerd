@@ -197,7 +197,7 @@ jobs:
         run: node tests/verify-peek-pure.js
       - name: each mode asks the deck it should, says why when there is none, and never shuffles a review or a plan, and the question on screen, the session and the Certain-and-wrong questions are read as the page read them (28 checks)
         run: node tests/verify-quizdeck-pure.js
-      - name: a question's recall, a chapter's mastery, the Brain page's neurons, the mean recall, the week's due cards, the questions started and the last thirty days are worked out as the screens read them, by the calendar (36 checks)
+      - name: a question's recall, a chapter's mastery, the Brain page's neurons, the mean recall, the week's due cards, the questions started and the last thirty days are worked out as the screens read them, by the calendar (37 checks)
         run: node tests/verify-progressstats-pure.js
       - name: the page's small text helpers, a value escaped for HTML, a line icon and a chapter's, a string clipped at a word, a fill's ink, a question's shares, a shuffled copy by the rand given, and the greeting for an hour, and a screen's hidden heading (37 checks)
         run: node tests/verify-textkit-pure.js
@@ -299,7 +299,7 @@ jobs:
         run: node tests/verify-sessions-pure.js
       - name: the Progress screen shows the tiles, retention, calibration, the mock blocks, weekly activity, thirty days, mastery and the reader's data, the page's line draws it over the real Calib, FSRS, ReviewQueue and MockExam, and its buttons name actions where they had inline handlers; and its way in, its reset, the confirmation of a saved backup and the start of the survey, the figures card's count, download, Stop and paint, and export and import, as the page did them, and its own six functions as one line each over STATS_ENV, the next seven and the last thirty days by the calendar (240 checks)
         run: node tests/verify-statsscreen-pure.js
-      - name: the home screen's three pages show the pearl, the hero and the session strip, the labs and study tools, the brain and its chosen neuron, and the page's lines draw them over its own pearl, the real FSRS and BrainMap, and its buttons, keys and scrolls name actions where they had inline handlers; and the pearl's steps, the question of the day beside the pearl, and the Brain door's bullseye and words, and the greeting and the welcome as one line each over HOME_ENV, and the Brain page's own over BRAIN_ENV with the layout kept until the neurons change (186 checks)
+      - name: the home screen's three pages show the pearl, the hero and the session strip, the labs and study tools, the brain and its chosen neuron, and the page's lines draw them over its own pearl, the real FSRS and BrainMap, and its buttons, keys and scrolls name actions where they had inline handlers; and the pearl's steps, the question of the day beside the pearl, and the Brain door's bullseye and words, and the greeting and the welcome as one line each over HOME_ENV, and the Brain page's own over BRAIN_ENV with the layout kept until the neurons change, and the pearl and the draw over HOME_STATE, and the E1 panel's count of screens the map's (203 checks)
         run: node tests/verify-homescreen-pure.js
       - name: the question of the day - only a whole question with no figure, the same all day, Another never the one shown, the streak by the calendar, the first answer kept, and the card before and after (39 checks)
         run: node tests/verify-dailyq-pure.js
