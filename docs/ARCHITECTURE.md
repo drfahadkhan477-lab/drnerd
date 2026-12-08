@@ -554,7 +554,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* None: nothing the load runs reaches them.
    *Suites that read them by name or text:* `verify-apexsetup-pure` `verify-themes-pure` `verify-a11y` `verify-gemini` `verify-home` `verify-readsize` `verify-theme`.
    *Browser, Chromium while iterating:* `home`, `readsize`, `theme`, `a11y`. *WebKit once at the end:* `readsize`, `theme`.
-2. **7c, the lazy loaders.** Into `Lazy` (new, `src/app/lazy.js`): `inkLib`, `figLib`, `loadCirculation`, `loadWiggers`, `loadHeart3d`, `loadClaude`.
+2. **7c, the lazy loaders.** Into `Lazy` (new, `src/app/lazy.js`): `inkLib`, `figLib`, `loadCirculation`, `loadWiggers`, `loadHeart3d`, `loadClaude` (done: part 7c, `LAZY_ENV` lending `repaintAll` and `circLibP`, held by `verify-lazy-pure`).
    *Load:* `loadWiggers` and `loadHeart3d` are reached at load through `var AMBIENT = (function(){`: `Lazy`'s slot, and every `const` its env reads, stand above that line. The split build names `figLib()`, `inkLib()`, `loadWiggers()` and `loadHeart3d()` in its comments and fills `PF_SRC`, `WIG_SRC`, `HEART3D_SRC` and `CLAUDE_SRC` on `window` (`scripts/build-pwa.js`); the module asks for them on `window` when it is called, never as it loads.
    *Suites that read them by name or text:* `verify-rhythmlab-pure`. *Replaced from inside the page:* `verify-rhythmlab-pure` replaces `loadWiggers` (a pure suite's own context, not the page).
    *Browser, Chromium while iterating:* `lazyink`, `physio`, `lab`, `figzoom`, `home`, `heartreuse`, `stage0`, `pwa` (`--pwa`). *WebKit once at the end:* `lazyink`, `physio`, `home`, `pwa` (`--pwa`).
@@ -694,7 +694,7 @@ copy). The map's section is the heading it stands under.
 | `flushInk` | review log | `Ink` | 7e | `BACKUP_ENV` | statsscreen-pure |
 | `logReview` | review log | `ReviewLog` | 7e | `QUIZ_RATE_ENV` | calibrate quiz-pure reviewlog-pure store |
 | `sweepInkHosts` | ink hosts are released when they leave the document | `Ink` | 7i | — | — |
-| `inkLib` | the pen's line is one outline, filled (perfect-freehand) | `Lazy` (new, `src/app/lazy.js`) | 7c | `INK_ENV` | — |
+| `inkLib` | the pen's line is one outline, filled (perfect-freehand) | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `INK_ENV` | — |
 | `inkComp` | the pen's line is one outline, filled (perfect-freehand) | `Ink` | 7i | `INK_ENV` | — |
 | `armAutoMinimize` | the pen's line is one outline, filled (perfect-freehand) | `Rail` | 7i | `INK_ENV` `RAIL_ENV` | pencil-pure |
 | `disarmAutoMinimize` | the pen's line is one outline, filled (perfect-freehand) | `Rail` | 7i | `INK_ENV` `RAIL_ENV` | — |
@@ -727,16 +727,16 @@ copy). The map's section is the heading it stands under.
 | `requestPersistence` | local progress tracking + stats | `Store` | 7e | load: the boot | — |
 | `logRated` | local progress tracking + stats | `ProgressData` | 7l | `QUIZ_RATE_ENV` | quiz-pure |
 | `logStudyCompletion` | local progress tracking + stats | `ProgressData` | 7l | `MOCK_RUN_ENV` `QUIZ_ENV` | mock-pure quiz-pure |
-| `loadCirculation` | interactive Rhythm Lab | `Lazy` (new, `src/app/lazy.js`) | 7c | `LAB_ENV` `PRACTICE_ENV` | rhythmlab-pure |
+| `loadCirculation` | interactive Rhythm Lab | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `LAB_ENV` `PRACTICE_ENV` | rhythmlab-pure |
 | `labView` | the lab's state has one owner | one line: the Rhythm Lab's old names as views of `LAB` | stays: join | load: the lab views | rhythmlab-pure |
-| `loadWiggers` | the lab's state has one owner | `Lazy` (new, `src/app/lazy.js`) | 7c | `LAB_ENV` load: `var AMBIENT` | rhythmlab-pure ⇄ |
+| `loadWiggers` | the lab's state has one owner | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `LAB_ENV` load: `var AMBIENT` | rhythmlab-pure ⇄ |
 | `goLab` | the lab's state has one owner | `RhythmLabScreen` | 7m | `ACTIONS` | a11y apex crisp floor frames glassbudget homepager homescreen-pure ink layout leads loops physio polish pwa readsize stage0 stage2 |
 | `goPractice` | the lab's state has one owner | `PracticeScreen` | 7m | `ACTIONS` | a11y echo examdate frames glassbudget homepager homescreen-pure lab pwa |
 | `toggleGrounded` | Apex agent — client-side tool loop | `ApexPanel` | 7q | — | bankname boundary braunwald |
 | `apexAway` | Apex agent — client-side tool loop | `MockScreen` | 7o | `APEX_TOOLS_ENV` | apexctx-pure apexloop-pure apextools-pure memory-pure |
 | `flushNav` | Apex agent — client-side tool loop | `ApexTurn` | 7q | — | apexctx-pure apexloop-pure memory-pure resume |
 | `peekQuestion` | reference-note library UI + related-item peek | `Peek` | 7k | — | apexpanel-pure figzoom peek-pure |
-| `figLib` | a figure, full size | `Lazy` (new, `src/app/lazy.js`) | 7c | `FIG_VIEWER_ENV` | — |
+| `figLib` | a figure, full size | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `FIG_VIEWER_ENV` | — |
 | `figMeasure` | a figure, full size | `FigViewer` | 7k | `FIG_VIEWER_ENV` | — |
 | `openFigure` | a figure, full size | `FigViewer` | 7k | `SELF_TEST_ENV` | apexpage figzoom homepager layout |
 | `openFigureFrom` | a figure, full size | `FigViewer` | 7k | `ACTIONS` | apexpanel-pure figzoom-pure figzoom md-pure |
@@ -767,7 +767,7 @@ copy). The map's section is the heading it stands under.
 | `apexPulse` | the live avatar | `ApexPanel` | 7r | — | apex apexwire-pure |
 | `switchProvider` | the live avatar | `ApexWire` | 7q | `APEX_SETUP_ENV` | — |
 | `keyMsg` | the live avatar | removed | done (7b) | — | apexsetup-pure gemini |
-| `loadClaude` | the live avatar | `Lazy` (new, `src/app/lazy.js`) | 7c | `APEX_SETUP_ENV` `ONE_SHOT_ENV` | — |
+| `loadClaude` | the live avatar | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `APEX_SETUP_ENV` `ONE_SHOT_ENV` | — |
 | `aiSettings` | the live avatar | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | apexpage gemini ink |
 | `bindChat` | the live avatar | `ApexPanel` | 7q | load: the boot | apexpanel-pure |
 | `fire` | the live avatar | `ApexPanel` | 7q | — | annotations-pure apexask bankname boundary braunwald chat chatfigs engine figviewer-pure flushguard gemini homescreen-pure layout memory mock-pure readsize search-pure sessions-pure stage3 study-pure quiznav ⇄ |
@@ -891,7 +891,7 @@ copy). The map's section is the heading it stands under.
 | `mountBullseye` | The header's capsule | `Bullseye` | 7t | — | bullseye-pure |
 | `mountHero` | The header's capsule | `HeroHeart` | 7t | `RENDER_ENV` | bullseye-pure homescreen-pure page-pure |
 | `startHeroRotation` | The header's capsule | `HeroHeart` | 7t | `HOME_MOTION_ENV` | homescreen-pure |
-| `loadHeart3d` | The header's capsule | `Lazy` (new, `src/app/lazy.js`) | 7c | `HERO_HEART_ENV` load: `var AMBIENT` | — |
+| `loadHeart3d` | The header's capsule | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `HERO_HEART_ENV` load: `var AMBIENT` | — |
 | `heroLoadScan` | The header's capsule | `HeroHeart` | 7t | `HERO_HEART_ENV` | — |
 | `paintHeroScanCredit` | The header's capsule | `HeroHeart` | 7t | `HERO_HEART_ENV` | pwa |
 | `toggleHeroCredit` | The header's capsule | `HeroHeart` | 7t | `ACTIONS` | homescreen-pure |

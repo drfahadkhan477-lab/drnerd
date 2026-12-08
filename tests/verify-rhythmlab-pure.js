@@ -660,7 +660,7 @@ head('the page hands over what it has, and keeps what is chosen');
   const pageCode = [whole('function icon(name, cls){', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('const e=s=>', '\n'), whole('const PHYSIO_VIEWS=[', '];'), whole('const PHYSIO_SPEEDS=[', '\n'),
     whole('const PHYSIO_LESIONS=[', '];'), whole('const LEAD12_MAP={', '};'), whole('const LAB=RhythmLabScreen.state(', '\n'), whole('const labView=', '\n'), whole('Object.defineProperties(window,{labMon:', '});'), whole('const LAB_ENV=', '};\n'), whole('function physioIsPlaying(){', '\n'), whole('function setPhysioSlow(n){', '\n'),
     whole('function setPhysioPlaying(on){', '\n'), whole('function setLab(k){', '\n'), whole('function leadCardHtml(id){', '\n'),
-    whole('let circLibP=null, labCircWait=null;', '\n'), whole('function loadCirculation(){', '\n}'), whole('function physioCycle(id){', '\n'), whole('function physioRef(){', '\n'), whole('function physioApplyLesion(){', '\n'),
+    whole('let circLibP=null, labCircWait=null;', '\n'), whole('const LAZY_ENV=', '\n'), whole('function loadCirculation(){', '\n'), whole('function physioCycle(id){', '\n'), whole('function physioRef(){', '\n'), whole('function physioApplyLesion(){', '\n'),
     whole('function physioPhaseNow(){', '\n'), whole('function paintPhysioNote(){', '\n'), whole('function mountPhysio(){', '\n'), whole('function mountTwelve(){', '\n'),
     whole('function mountLab(){', '\n')].join('\n');
   const world = (state, opts) => {
@@ -668,7 +668,7 @@ head('the page hands over what it has, and keeps what is chosen');
     ctx.window = ctx; if (opts && opts.reduce !== undefined) ctx.matchMedia = () => ({ matches: opts.reduce });
     vm.createContext(ctx);
     const ask = code => { try { return vm.runInContext(code, ctx); } catch (err) { return 'THREW ' + err.message; } };
-    const loaded = ask((opts && opts.noPhysio ? '' : file('src/core/physio.js') + '\n') + file('src/core/leads12.js') + '\n' + file('src/app/rhythmlab.js') + '\n' + pageCode + '\n' + LINE + '\n"loaded"');
+    const loaded = ask((opts && opts.noPhysio ? '' : file('src/core/physio.js') + '\n') + file('src/core/leads12.js') + '\n' + file('src/app/rhythmlab.js') + '\n' + file('src/app/lazy.js') + '\n' + pageCode + '\n' + LINE + '\n"loaded"');
     /* The state is set after the page's lines have run, as a suite sets it from inside a loaded page: written into the
        same script, its vars are hoisted above them and made before LAB's views can be. */
     if (loaded === 'loaded') ask(state);

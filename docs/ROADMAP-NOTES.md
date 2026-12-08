@@ -812,6 +812,18 @@ through the old names and call `openSettings()`; `verify-home` holds that the fu
 no longer lists `cycleTheme` among the page's theme lines (`Themes.next` has no caller in the page since). Each changed
 check seen to fail. `verify-e1done-pure`'s `DEAD` list is empty and the five rows read "done (7b)".
 Next: 7c, the lazy loaders.
+*Done (8 December 2026):* part 7c, the lazy loaders (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). `inkLib()`,
+`figLib()`, `loadCirculation()`, `loadWiggers()`, `loadHeart3d()` and `loadClaude()` are `src/app/lazy.js`'s `Lazy.ink`,
+`fig`, `circulation`, `wiggers`, `heart3d` and `claude`: the page's bodies as they stood (undoing the two renames,
+`env.repaintAll()` and `env.circLibP`, gives back the shell's text exactly). The loads under way of five of them are the
+module's own; `circLibP` stays the page's `let`, because `verify-pwa` reads it from inside the page, and is lent through
+`LAZY_ENV` with the page's `repaintAll`. The slot and `LAZY_ENV` stand above `var AMBIENT`, which asks for Wiggers and the
+3D heart as the script loads. Each module function reads `window` and `document` as the page did. Held by
+`verify-lazy-pure`, new: each load made once however many ask, a failed one removed and asked again, the strokes drawn
+again when the pen's library arrives, the stylesheet not given twice, the page's six lines, the slot's place, the env
+read from the page and run, and the loads' state gone from the page; each check seen to fail. `verify-rhythmlab-pure`,
+which cut `loadCirculation` from the page, runs the page's line and `LAZY_ENV` over the module.
+Next: 7d, the trace monitor.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

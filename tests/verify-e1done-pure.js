@@ -62,8 +62,7 @@ const DEAD = [
 ];
 /* Pending part 7: each PR, in order, with what it moves. A PR takes its names off as it moves them. */
 const PENDING = [
-  ['7c', 'the lazy loaders', [
-   'inkLib', 'figLib', 'loadCirculation', 'loadWiggers', 'loadHeart3d', 'loadClaude']],
+  ['7c', 'the lazy loaders', []],   // done: inkLib, figLib, loadCirculation, loadWiggers, loadHeart3d, loadClaude (Lazy)
   ['7d', 'the trace monitor', [
    'ECGMonitor', 'feedbackBlip']],
   ['7e', 'the record\'s writers, the backup and the figures card', [
