@@ -558,8 +558,8 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* `loadWiggers` and `loadHeart3d` are reached at load through `var AMBIENT = (function(){`: `Lazy`'s slot, and every `const` its env reads, stand above that line. The split build names `figLib()`, `inkLib()`, `loadWiggers()` and `loadHeart3d()` in its comments and fills `PF_SRC`, `WIG_SRC`, `HEART3D_SRC` and `CLAUDE_SRC` on `window` (`scripts/build-pwa.js`); the module asks for them on `window` when it is called, never as it loads.
    *Suites that read them by name or text:* `verify-rhythmlab-pure`. *Replaced from inside the page:* `verify-rhythmlab-pure` replaces `loadWiggers` (a pure suite's own context, not the page).
    *Browser, Chromium while iterating:* `lazyink`, `physio`, `lab`, `figzoom`, `home`, `heartreuse`, `stage0`, `pwa` (`--pwa`). *WebKit once at the end:* `lazyink`, `physio`, `home`, `pwa` (`--pwa`).
-3. **7d, the trace monitor.** Into `EcgMonitor` (new, `src/ui/ecgmonitor.js`): `ECGMonitor`, `feedbackBlip`.
-   *Load:* None. `ECGMonitor` is a class, so the page keeps `const ECGMonitor=EcgMonitor.Monitor;` above `LAB_ENV`, `mountHero` and `feedbackBlip`'s line; a `const` is not hoisted, so it stands above the first statement that can make a monitor.
+3. **7d, the trace monitor.** Into `EcgMonitor` (new, `src/ui/ecgmonitor.js`): `ECGMonitor`, `feedbackBlip` (done: part 7d, `ECG_MONITOR_ENV` lending `rhythmMV` and the page's `ECGMonitor`, held by `verify-ecgmonitor-pure`).
+   *Load:* None. `ECGMonitor` is a class, so the page keeps `const ECGMonitor=EcgMonitor.bind(ECG_MONITOR_ENV);` (the class closes over the env, which reaches the page's `rhythmMV`) above `LAB_ENV`, `mountHero` and `feedbackBlip`'s line; a `const` is not hoisted, so it stands above the first statement that can make a monitor.
    *Suites that read them by name or text:* `verify-quiz-pure` `verify-rhythmlab-pure`. *Replaced from inside the page:* `verify-rhythmlab-pure` replaces `ECGMonitor` (a pure suite's own context, not the page).
    *Browser, Chromium while iterating:* `lab`, `physio`, `quiznav`, `home`, `loops`, `crisp`. *WebKit once at the end:* `physio`, `lab`, `home`.
 4. **7e, the record's writers, the backup and the figures card.** Into `Progress`, `Store`, `ReviewLog`, `Ink`, `StatsScreen`: `loadSeen`, `warnStorage`, `storeReadyOrNull`, `requestPersistence`, `saveLogSoon`, `flushLog`, `logReview`, `saveInkNow`, `saveInkSoon`, `flushInk`, `requestBackupPassphrase`, `validateAnnotationBackup`, `offlineCapable`, `offlinePurge`.
@@ -683,8 +683,8 @@ copy). The map's section is the heading it stands under.
 
 | Function | Map section | Goes to | Status | ENV and load | Suites |
 |---|---|---|---|---|---|
-| `ECGMonitor` | live scrolling monitor on a canvas | `EcgMonitor` (new, `src/ui/ecgmonitor.js`) | 7d | — | rhythmlab-pure ⇄ |
-| `feedbackBlip` | one-shot feedback blip | `EcgMonitor` (new, `src/ui/ecgmonitor.js`) | 7d | `QUIZ_ENV` | quiz-pure |
+| `ECGMonitor` | live scrolling monitor on a canvas | `EcgMonitor` (new, `src/ui/ecgmonitor.js`) | done (7d) | — | rhythmlab-pure ⇄ |
+| `feedbackBlip` | one-shot feedback blip | `EcgMonitor` (new, `src/ui/ecgmonitor.js`) | done (7d) | `QUIZ_ENV` | quiz-pure |
 | `loadSeen` | Apple-Pencil annotation · sticky notes · local persistence | `Progress` | 7e | load: `let REF=` | — |
 | `warnStorage` | Apple-Pencil annotation · sticky notes · local persistence | `Progress` | 7e | `PROGRESS_ENV` load: `Store.onFailure(warnStorage)` | — |
 | `saveLogSoon` | review log | `ReviewLog` | 7e | `QUIZ_ENV` `QUIZ_MARK_ENV` | quiz-pure reviewlog-pure |
