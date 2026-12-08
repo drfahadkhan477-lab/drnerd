@@ -158,7 +158,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   head('the picker');
   await page.evaluate(() => setTheme('midnight'));
   const menu = await page.evaluate(async () => {
-    toggleThemeMenu();
+    openSettings();
     await new Promise(r => setTimeout(r, 60));
     const m = document.getElementById('generalSettings');
     const openNow = m.open;

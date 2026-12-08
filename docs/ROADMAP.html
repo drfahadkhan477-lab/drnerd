@@ -92,10 +92,10 @@ button,summary{cursor:pointer} :focus-visible{outline:2px solid var(--teal);outl
       <li><b>The reading settings</b>: <code>applyDisplaySettings</code> is <code>Page.display</code> in <code>src/app/page.js</code>, handed <code>DISPLAY_ENV</code>, and measured where it was, inside the draw's callback; <code>RENDER_ENV</code> lends it as <code>display</code>, the last of the fixed keys. That ends part 4 (part 4e).</li>
       <li><b>The progress record</b>: <code>S</code> as a launch builds it, <code>load()</code>, <code>save()</code>, <code>saveJSON()</code> and taking another window's record are <code>src/core/progress.js</code>; the page keeps <code>S</code> and the old names, one line each.</li>
       <li><b>The design for what is left</b> (part 7a): each remaining function moves, stays the page's for a named reason, or is dead, and <code>verify-e1done-pure</code> holds the shell to that.</li>
+      <li><b>Dead code</b> (part 7b): <code>setHomeLayout</code>, <code>keyMsg</code>, <code>cycleTheme</code>, <code>toggleThemeMenu</code> and <code>openThemeMenu</code>, which nothing in the app called, are gone; the suites that opened Settings through the old names call <code>openSettings()</code>.</li>
     </ul></div>
     <div><h3 class="open">Remaining, in the design's order</h3><ul>
       <li>The design for the rest (part 7, <code>docs/ARCHITECTURE.md</code>, "What is left (E1 part 7)") places every top-level function of the shell that is not yet a call into a module. <code>verify-e1done-pure</code> fails on one it does not place, and E1 is done when its pending lists are empty. In order:</li>
-      <li><b>Part 7b</b>: dead code (removed, not moved).</li>
       <li><b>Part 7c</b>: the lazy loaders.</li>
       <li><b>Part 7d</b>: the trace monitor.</li>
       <li><b>Part 7e</b>: the record's writers, the backup and the figures card.</li>

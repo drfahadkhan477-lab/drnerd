@@ -58,7 +58,7 @@ const STAYS = {
 };
 /* Removed in a PR of their own: nothing in the page names them but their own declaration. */
 const DEAD = [
-  ['7b', 'dead code', ['setHomeLayout', 'keyMsg', 'cycleTheme', 'toggleThemeMenu', 'openThemeMenu']],
+  ['7b', 'dead code', []],   // done: setHomeLayout, keyMsg, cycleTheme, toggleThemeMenu and openThemeMenu removed (part 7b)
 ];
 /* Pending part 7: each PR, in order, with what it moves. A PR takes its names off as it moves them. */
 const PENDING = [

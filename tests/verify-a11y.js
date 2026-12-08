@@ -70,7 +70,7 @@ const SCREENS = [
   ['the Practice Lab', () => { goPractice(); }, null, 'practice'],
   ['a Practice Lab drill', () => { goPractice(); }, () => { const t = document.querySelector('.plab-tile[data-act="open"]'); if (t) t.click(); }, 'practice'],
   ['a mock exam', () => { startMock(); }, null, 'mock'],
-  ['the theme menu', () => { goHome(); }, () => { openThemeMenu(); }, 'home'],
+  ['the theme menu', () => { goHome(); }, () => { openSettings(); }, 'home'],
 ];
 const THEMES = [['daylight', 'light', 'Daylight'], ['midnight', 'dark', 'Midnight']];
 

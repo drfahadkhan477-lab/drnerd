@@ -804,6 +804,14 @@ reading to the map's, and fails on a function the design does not place, a name 
 own, a reason not on the list, a dead name named elsewhere in the page, or a table row or panel entry that says
 otherwise; each check seen to fail. Each part 7 PR takes its names off its lists; E1 is done when they are empty.
 Next: 7b, the dead code.
+*Done (8 December 2026):* part 7b, the dead code (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). `setHomeLayout`,
+`keyMsg`, `cycleTheme`, `toggleThemeMenu` and `openThemeMenu` are gone from the shell, with `HOME_LAYOUTS`, which only
+`setHomeLayout` read; nothing in the app called them. `verify-readsize`, `verify-theme` and `verify-a11y` opened Settings
+through the old names and call `openSettings()`; `verify-home` holds that the function is gone and that a stored layout
+(written to `S` and saved) still does not change Chapters, is saved, and survives a cold load on Home; `verify-themes-pure`
+no longer lists `cycleTheme` among the page's theme lines (`Themes.next` has no caller in the page since). Each changed
+check seen to fail. `verify-e1done-pure`'s `DEAD` list is empty and the five rows read "done (7b)".
+Next: 7c, the lazy loaders.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

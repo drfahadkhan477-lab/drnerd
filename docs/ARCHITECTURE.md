@@ -549,7 +549,7 @@ the leak guard; registers a new suite as `page-pure` was (`scripts/verify.js`,
 `PENDING_RECORD`, its workflow step); shows each new or changed check failing on
 an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
 
-1. **7b, dead code.** Removed: `setHomeLayout`, `keyMsg`, `cycleTheme`, `toggleThemeMenu`, `openThemeMenu`.
+1. **7b, dead code.** Removed: `setHomeLayout`, `keyMsg`, `cycleTheme`, `toggleThemeMenu`, `openThemeMenu` (done: removed in part 7b, with `HOME_LAYOUTS`, which only `setHomeLayout` read).
    The map finds no caller of any of them, and neither the page's markup, an inline handler nor an `ACTIONS`, `CHANGE_ACTIONS`, `KEY_ACTIONS` or `SCROLL_ACTIONS` entry names them. `setHomeLayout` lost its last control with the study flow (`verify-home` says so, and still calls it to hold that the choice persists); `keyMsg` became `src/app/apexsetup.js`'s own local (`verify-gemini` and `verify-apexsetup-pure` name the `#keyMsg` element, not the function); `cycleTheme` lost its control to the theme menu (`verify-themes-pure` quotes its line among the theme one-liners); `toggleThemeMenu` and `openThemeMenu` are called only by `verify-readsize`, `verify-theme` and `verify-a11y`, which open Settings through them. The PR changes those suites to call `openSettings`/`closeSettings`, and `verify-home` to hold what the Home screen draws without `setHomeLayout`.
    *Load:* None: nothing the load runs reaches them.
    *Suites that read them by name or text:* `verify-apexsetup-pure` `verify-themes-pure` `verify-a11y` `verify-gemini` `verify-home` `verify-readsize` `verify-theme`.
@@ -766,7 +766,7 @@ copy). The map's section is the heading it stands under.
 | `apexSetState` | the live avatar | `ApexPanel` | 7r | — | apex apexwire-pure |
 | `apexPulse` | the live avatar | `ApexPanel` | 7r | — | apex apexwire-pure |
 | `switchProvider` | the live avatar | `ApexWire` | 7q | `APEX_SETUP_ENV` | — |
-| `keyMsg` | the live avatar | removed | dead (7b) | — | apexsetup-pure gemini |
+| `keyMsg` | the live avatar | removed | done (7b) | — | apexsetup-pure gemini |
 | `loadClaude` | the live avatar | `Lazy` (new, `src/app/lazy.js`) | 7c | `APEX_SETUP_ENV` `ONE_SHOT_ENV` | — |
 | `aiSettings` | the live avatar | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | apexpage gemini ink |
 | `bindChat` | the live avatar | `ApexPanel` | 7q | load: the boot | apexpanel-pure |
@@ -795,7 +795,7 @@ copy). The map's section is the heading it stands under.
 | `setApexGrounded` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | — |
 | `openHomeApex` | how much of a thread rides on a request | `ApexPanel` | 7r | `ACTIONS` | homescreen-pure taps |
 | `toggleAI` | how much of a thread rides on a request | `ApexPanel` | 7r | `ACTIONS` | a11y apex apexask apexpage apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini homepager ink layout memory mockscreen polish quiznav readsize resume settings stage3 |
-| `setHomeLayout` | application logic (v2) | removed | dead (7b) | — | home |
+| `setHomeLayout` | application logic (v2) | removed | done (7b) | — | home |
 | `chInk` | application logic (v2) | `TextKit` | 7g | `BRAIN_ENV` `STUDY_ENV` | annotations-pure homescreen-pure ink quiz-pure search-pure study-pure |
 | `adoptRefs` | one record, several windows | `RefsScreen` | 7n | — | — |
 | `refDrafted` | one record, several windows | `Shared` (new, `src/app/shared.js`) | 7f | — | — |
@@ -811,7 +811,7 @@ copy). The map's section is the heading it stands under.
 | `themeSystemChanged` | focus mode | `Page` | 7g | load: `watchSystemTheme();` | — |
 | `watchSystemTheme` | focus mode | `Page` | 7g | load: `watchSystemTheme();` | — |
 | `setTheme` | focus mode | `Page` | 7g | `ACTIONS` | _atlas-landing a11y backup cause-pure glassbudget homepager ink lab pearl settings theme themes-pure tokens |
-| `cycleTheme` | focus mode | removed | dead (7b) | — | themes-pure |
+| `cycleTheme` | focus mode | removed | done (7b) | — | themes-pure |
 | `readSize` | reading size | `Page` | 7g | load: `applyReadSize();` | readsize settings |
 | `applyReadSize` | reading size | `Page` | 7g | load: `applyReadSize();` | readsize |
 | `setReadSize` | reading size | `Page` | 7g | `ACTIONS` | readsize settings |
@@ -821,8 +821,8 @@ copy). The map's section is the heading it stands under.
 | `readWidthHtml` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
 | `readSizeHtml` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
 | `clearTune` | reading width | `Page` | 7g | load: `clearTune();` | — |
-| `toggleThemeMenu` | reading width | removed | dead (7b) | — | readsize theme |
-| `openThemeMenu` | reading width | removed | dead (7b) | — | a11y |
+| `toggleThemeMenu` | reading width | removed | done (7b) | — | readsize theme |
+| `openThemeMenu` | reading width | removed | done (7b) | — | a11y |
 | `readingAnchor` | reading width | `Page` | 7g | — | — |
 | `displaySettings` | reading width | `Page` | 7g | `DISPLAY_ENV` | page-pure settings |
 | `pencilOn` | reading width | `Rail` | 7i | `INK_ENV` | — |
