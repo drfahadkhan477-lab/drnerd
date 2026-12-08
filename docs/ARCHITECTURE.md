@@ -133,7 +133,10 @@ them needs a home a module can reach. Part 6 is the state itself: `S`, `save()`,
   `QuizScreen.start(ch, mode, deck, QUIZ_START_ENV)`, the way `MockScreen.start`
   went (done, part 4c; `verify-results-pure` only counts its declaration, and
   `verify-quizdeck-pure` reads its first lines in `src/app/quiz.js` now); `syncHomeMotion` to Home's (`src/app/home.js` or `src/ui/heroheart.js`),
-  handed Home's own state (`heroHeart3d`, `heroMon`, `pearlTrace`, `atlas3D`);
+  handed Home's own state (`heroHeart3d`, `heroMon`, `pearlTrace`, `atlas3D`)
+  (done, part 4d: `HomeScreen.syncMotion(HOME_MOTION_ENV)` in `src/app/home.js`,
+  held by `verify-homescreen-pure`; `verify-heroheart-pure` runs the page's env
+  and line over it);
   and `applyDisplaySettings` as `Page.display(DISPLAY_ENV)`. That one reads
   storage through `displaySettings()`, puts the pen's rail away through
   `syncRailShown()`, and measures the page, so it goes last.

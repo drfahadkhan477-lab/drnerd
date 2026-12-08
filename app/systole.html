@@ -4603,39 +4603,15 @@ function homeMark(){
      not on every frame of a glide). */
   if(typeof gnavSync==='function') gnavSync();
 }
-/* Home remains mounted behind pager panels and full-screen overlays. Its
-   hidden canvases must not consume the foreground's frame budget. */
-function syncHomeMotion(){
-  const visible=S.screen==='home'&&homePage===0&&document.visibilityState!=='hidden'&&!figPs&&!apexIsFull();
-  const stop=atlasPaused||matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const panel=document.getElementById('heroMedicalHeart');
-  const mechanical=!!panel && !!window.HERO_MEDICAL_ASSET && prefersSteampunk();
-  MedicalHeart.sync(panel,window.HERO_MEDICAL_ASSET,visible&&mechanical,stop,syncHomeMotion);
-  // The live wallpaper behind Home's cards (Settings, Home heart): drawn only while Home's own page is on screen, and
-  // still while motion is paused or Reduce Motion is on.
-  Wallpaper.sync(document.getElementById('homePages'),{kind:homeWallpaper(),active:visible,still:stop,dark:themeIsDark()});
-  const anatomy=visible&&atlas3D&&(!mechanical||MedicalHeart.failed(panel));
-  const slot=anatomy&&document.getElementById('heroHeart3dSlot');
-  if(slot&&!slot.dataset.anatomyMounted){
-    if(window.prepareHeroMesh) window.prepareHeroMesh(syncHomeMotion);
-    else {
-      // Mount calls syncHomeMotion again. Try once per slot even if WebGL is unavailable.
-      slot.dataset.anatomyMounted='1';
-      mountHeroHeart3d();
-    }
-  }
-  const pm=document.getElementById('medicalPause');
-  // The mechanical heart is its own pause button: no icon, only its name (Settings holds the rest).
-  if(pm){const label=atlasPaused?'Play motion':'Pause motion'; if(pm.getAttribute('aria-label')!==label) pm.setAttribute('aria-label',label);
-    pm.setAttribute('aria-pressed',String(atlasPaused)); pm.hidden=stop&&!atlasPaused; }
-  const on=visible&&!atlasPaused;
-  /* The strip is drawn only in the 3D view; the illustration hides it (home.css), and a loop drawing what no one sees is a frame spent on nothing. */
-  if(heroMon) on&&atlas3D?heroMon.start():heroMon.stop();
-  if(heroHeart3d) on&&anatomy?heroHeart3d.start():heroHeart3d.stop();
-  if(pearlTrace) on&&atlasReading?pearlTrace.resume():pearlTrace.pause();
-  if(!on&&heroRotateTimer){ clearInterval(heroRotateTimer); heroRotateTimer=null; }
-  else if(on&&heroMon&&!heroRotateTimer) heroRotateTimer=startHeroRotation();
-}
+/* Whether Home's moving parts run is src/app/home.js's (HomeScreen.syncMotion); the page keeps the name, which the
+   screens' ENVs call, and heroRotateTimer, which mountHero() clears too. */
+const HOME_MOTION_ENV={S:()=>S,homePage:()=>homePage,figPs:()=>figPs,apexIsFull:()=>apexIsFull(),atlasPaused:()=>atlasPaused,
+  atlas3D:()=>atlas3D,atlasReading:()=>atlasReading,reduced:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,
+  doc:()=>document,win:()=>window,MedicalHeart:()=>MedicalHeart,Wallpaper:()=>Wallpaper,prefersSteampunk:()=>prefersSteampunk(),
+  homeWallpaper:()=>homeWallpaper(),themeIsDark:()=>themeIsDark(),mountHeroHeart3d:()=>mountHeroHeart3d(),heroMon:()=>heroMon,
+  heroHeart3d:()=>heroHeart3d,pearlTrace:()=>pearlTrace,rotateTimer:()=>heroRotateTimer,setRotateTimer:v=>{ heroRotateTimer=v; },
+  startHeroRotation:()=>startHeroRotation(),self:()=>syncHomeMotion};
+function syncHomeMotion(){ return HomeScreen.syncMotion(HOME_MOTION_ENV); }
 /* The gauge and the chapter bars fill when the Brain page is first seen, not while it is off to the side. */
 function homeFillBrain(){
   const page=document.getElementById('homePage1'); if(!page||page.dataset.filled) return;

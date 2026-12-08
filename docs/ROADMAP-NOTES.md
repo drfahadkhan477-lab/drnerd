@@ -759,6 +759,21 @@ has `restoreQuizState`, the order and the live region's words; a fresh deck shuf
 the names asked, and the page's line and env read from the page and run), each check seen to fail; `verify-quizdeck-pure`
 reads the deck's first lines in the module, and `verify-results-pure`, which counts only the declaration, is unchanged.
 Next: `syncHomeMotion`, then `applyDisplaySettings`.
+*Done (8 December 2026):* part 4d, the second of the three after 4b (`docs/ARCHITECTURE.md`, "What every screen calls (E1
+part 4)"). `syncHomeMotion()` is `src/app/home.js`'s `HomeScreen.syncMotion(HOME_MOTION_ENV)`. Home's module rather than
+`src/ui/heroheart.js`, because home.js already holds Home's state (`HOME_STATE`, `BRAIN_STATE`) and the decision is all of
+Home's, not the hero's alone: the wallpaper, the pearl's trace, the mechanical heart and the rotation as well as the 3D
+heart. The body moved as it stood, every call synchronous and in its order. `HOME_MOTION_ENV` lends the page's names, each
+an arrow asked when it is used; `heroRotateTimer` stays the page's `let`, because `mountHero()` clears it too, and is lent
+by `rotateTimer()` and `setRotateTimer()`; `self()` hands the page's own `syncHomeMotion` as it stands, so the callback
+`MedicalHeart.sync` and `prepareHeroMesh` keep is still the one a suite may have replaced. The page keeps the name as one
+line, which every ENV's `syncHomeMotion:()=>syncHomeMotion()` still calls. Nothing reaches it while the script loads, so
+the module's slot stays where it stood, above the env. Held by `verify-homescreen-pure` over a stub env (each condition
+of visible alone; paused against Reduce Motion; the anatomy once per slot, or the split build's `prepareHeroMesh`; the
+pause button's label, pressed and hidden states; the three loops; the rotation started once and cleared; the order; the
+callback; the page's line and env read from the page and run), each check seen to fail; `verify-heroheart-pure`, which
+cut the body from the page, runs the page's env and line over the module.
+Next: `applyDisplaySettings`.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
