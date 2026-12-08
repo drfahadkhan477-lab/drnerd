@@ -99,10 +99,10 @@ button,summary{cursor:pointer} :focus-visible{outline:2px solid var(--teal);outl
       <li><b>Several windows</b> (part 7f): what this window takes and draws when another window writes the progress record or the notes is <code>src/app/shared.js</code>; the page keeps each name as one line, and the three listeners.</li>
       <li><b>Reading, theme and focus</b> (part 7g): the text size, the reading width, the display settings, focus mode, the theme and the system's, the glass colour, a chapter's ink, the inert fallback, the keyboard hints and the splash are <code>src/app/page.js</code>'s; the page keeps each name as one line.</li>
       <li><b>The Settings sheet</b> (part 7h): the sheet itself, what it draws and what each of its controls does are <code>src/app/settings.js</code>; the page keeps each name as one line.</li>
+      <li><b>The pen and its rail</b> (part 7i): hosts released, the highlighter's blend, the canvases repainted, the pen wired into a question, the rail minimised and shown, and sticky notes are <code>src/ui/ink.js</code>'s and <code>src/ui/rail.js</code>'s.</li>
     </ul></div>
     <div><h3 class="open">Remaining, in the design's order</h3><ul>
       <li>The design for the rest (part 7, <code>docs/ARCHITECTURE.md</code>, "What is left (E1 part 7)") places every top-level function of the shell that is not yet a call into a module. <code>verify-e1done-pure</code> fails on one it does not place, and E1 is done when its pending lists are empty. In order:</li>
-      <li><b>Part 7i</b>: the pen and its rail.</li>
       <li><b>Part 7j</b>: the draw's parts and the header's capsule.</li>
       <li><b>Part 7k</b>: figures and the related question.</li>
       <li><b>Part 7l</b>: an answer's bookkeeping.</li>

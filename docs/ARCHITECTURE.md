@@ -578,7 +578,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* None: the sheet is opened by a tap.
    *Suites that read them by name or text:* `verify-apexpage` `verify-gemini` `verify-homepager` `verify-ink` `verify-layout` `verify-polish` `verify-pwa` `verify-quietquiz` `verify-quiznav` `verify-readsize` `verify-settings` `verify-theme`.
    *Browser, Chromium while iterating:* `settings`, `readsize`, `theme`, `layout`, `apexpage`, `gemini`, `quiznav`, `homepager`, `taps`, `a11y`, `pwa` (`--pwa`). *WebKit once at the end:* `settings`, `readsize`, `layout`, `taps`.
-8. **7i, the pen and its rail.** Into `Ink`, `Rail`: `sweepInkHosts`, `inkComp`, `armAutoMinimize`, `disarmAutoMinimize`, `railMin`, `attachNotes`, `drawNotes`, `refreshRail`, `syncInkMode`, `repaintAll`, `mountInk`, `pencilOn`, `syncRailShown`.
+8. **7i, the pen and its rail.** Into `Ink`, `Rail`: `sweepInkHosts`, `inkComp`, `armAutoMinimize`, `disarmAutoMinimize`, `railMin`, `attachNotes`, `drawNotes`, `refreshRail`, `syncInkMode`, `repaintAll`, `mountInk`, `pencilOn`, `syncRailShown` (done: part 7i, over `PEN_ENV`; `autoMinTimer` stays the page's `let`, which `verify-polish` reads).
    *Load:* None at load. `repaintAll` is reached by the boot's resize listener, which runs later.
    *Suites that read them by name or text:* `verify-ink-pure` `verify-page-pure` `verify-pencil-pure` `verify-rail-pure` `verify-inkpaint` `verify-inksave` `verify-lazyink` `verify-polish` `verify-quietquiz`. *Replaced from inside the page:* `verify-readsize` replaces `syncRailShown`.
    *Browser, Chromium while iterating:* `ink`, `inkpaint`, `inksave`, `lazyink`, `polish`, `quietquiz`, `readsize`, `taps`. *WebKit once at the end:* `ink`, `inkpaint`, `lazyink`, `readsize`, `taps`.
@@ -693,18 +693,18 @@ copy). The map's section is the heading it stands under.
 | `saveInkSoon` | review log | `Ink` | done (7e) | `INK_ENV` `RAIL_ENV` | inksave |
 | `flushInk` | review log | `Ink` | done (7e) | `BACKUP_ENV` | statsscreen-pure |
 | `logReview` | review log | `ReviewLog` | done (7e) | `QUIZ_RATE_ENV` | calibrate quiz-pure reviewlog-pure store |
-| `sweepInkHosts` | ink hosts are released when they leave the document | `Ink` | 7i | — | — |
+| `sweepInkHosts` | ink hosts are released when they leave the document | `Ink` | done (7i) | — | — |
 | `inkLib` | the pen's line is one outline, filled (perfect-freehand) | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `INK_ENV` | — |
-| `inkComp` | the pen's line is one outline, filled (perfect-freehand) | `Ink` | 7i | `INK_ENV` | — |
-| `armAutoMinimize` | the pen's line is one outline, filled (perfect-freehand) | `Rail` | 7i | `INK_ENV` `RAIL_ENV` | pencil-pure |
-| `disarmAutoMinimize` | the pen's line is one outline, filled (perfect-freehand) | `Rail` | 7i | `INK_ENV` `RAIL_ENV` | — |
-| `railMin` | the pen's line is one outline, filled (perfect-freehand) | `Rail` | 7i | `INK_ENV` `RAIL_ENV` | ink-pure polish quietquiz rail-pure |
-| `attachNotes` | sticky notes | `Rail` | 7i | `RAIL_ENV` | rail-pure |
-| `drawNotes` | sticky notes | `Rail` | 7i | `RAIL_ENV` | rail-pure |
-| `refreshRail` | tool rail | `Rail` | 7i | `INK_ENV` `RAIL_ENV` | rail-pure |
-| `syncInkMode` | tool rail | `Rail` | 7i | `RAIL_ENV` | polish |
-| `repaintAll` | tool rail | `Ink` | 7i | `RAIL_ENV` | inkpaint inksave lazyink |
-| `mountInk` | wire ink layers into the current question render | `Ink` | 7i | `RENDER_ENV` | page-pure |
+| `inkComp` | the pen's line is one outline, filled (perfect-freehand) | `Ink` | done (7i) | `INK_ENV` | — |
+| `armAutoMinimize` | the pen's line is one outline, filled (perfect-freehand) | `Rail` | done (7i) | `INK_ENV` `RAIL_ENV` | pencil-pure |
+| `disarmAutoMinimize` | the pen's line is one outline, filled (perfect-freehand) | `Rail` | done (7i) | `INK_ENV` `RAIL_ENV` | — |
+| `railMin` | the pen's line is one outline, filled (perfect-freehand) | `Rail` | done (7i) | `INK_ENV` `RAIL_ENV` | ink-pure polish quietquiz rail-pure |
+| `attachNotes` | sticky notes | `Rail` | done (7i) | `RAIL_ENV` | rail-pure |
+| `drawNotes` | sticky notes | `Rail` | done (7i) | `RAIL_ENV` | rail-pure |
+| `refreshRail` | tool rail | `Rail` | done (7i) | `INK_ENV` `RAIL_ENV` | rail-pure |
+| `syncInkMode` | tool rail | `Rail` | done (7i) | `RAIL_ENV` | polish |
+| `repaintAll` | tool rail | `Ink` | done (7i) | `RAIL_ENV` | inkpaint inksave lazyink |
+| `mountInk` | wire ink layers into the current question render | `Ink` | done (7i) | `RENDER_ENV` | page-pure |
 | `storeReadyOrNull` | export and import (survives file:// storage limits) | `Store` | done (7e) | `BACKUP_ENV` | statsscreen-pure |
 | `setInert` | export and import (survives file:// storage limits) | `Page` | done (7g) | `RENDER_ENV` | ipad-pure page-pure |
 | `requestBackupPassphrase` | export and import (survives file:// storage limits) | `StatsScreen` | done (7e) | `BACKUP_ENV` | ipad-pure statsscreen-pure |
@@ -825,8 +825,8 @@ copy). The map's section is the heading it stands under.
 | `openThemeMenu` | reading width | removed | done (7b) | — | a11y |
 | `readingAnchor` | reading width | `Page` | done (7g) | — | — |
 | `displaySettings` | reading width | `Page` | done (7g) | `DISPLAY_ENV` | page-pure settings |
-| `pencilOn` | reading width | `Rail` | 7i | `INK_ENV` | — |
-| `syncRailShown` | reading width | `Rail` | 7i | `DISPLAY_ENV` | page-pure readsize ⇄ |
+| `pencilOn` | reading width | `Rail` | done (7i) | `INK_ENV` | — |
+| `syncRailShown` | reading width | `Rail` | done (7i) | `DISPLAY_ENV` | page-pure readsize ⇄ |
 | `updateDisplaySetting` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | layout polish quietquiz readsize settings |
 | `syncSettingsControls` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
 | `setHeartModel` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | homepager |

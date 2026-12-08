@@ -212,6 +212,51 @@ function saveSoon(env){
 
 function flush(env){ if(inkDirtyAt) env.saveNow(); }
 
-root.Ink = { attach, hasMarkup, saveNow, saveSoon, flush };
+/* Moved from the page in E1, part 7i, each as it stood (undoing the renames gives back the shell's text exactly), handed
+   PEN_ENV: sweep() releases the hosts that left the document; comp(cfg) is the highlighter's blend for the theme in force;
+   repaintAll() makes the canvases that have strokes or a pen and redraws them and the notes; mount() wires the pen's layers
+   into the question on screen. */
+function sweep(env){
+  for(const h of env.INK_HOSTS()){
+    if(h.isConnected) continue;
+    if(h.__ro){ h.__ro.disconnect(); h.__ro=null; }
+    if(h.__onResize){ window.removeEventListener('resize',h.__onResize); h.__onResize=null; }
+    h.__ink=null; h.__notes=null; h.__redraw=null; h.__fit=null; h.__make=null; h.__noteLayer=null;
+    env.INK_HOSTS().delete(h);
+  }
+}
+
+function comp(cfg){
+  if(cfg.comp!=='multiply') return cfg.comp;
+  return document.documentElement.getAttribute('data-theme')==='dark'
+    || (!document.documentElement.hasAttribute('data-theme')
+        && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+    ? 'screen' : 'multiply';
+}
+
+function repaintAll(env){
+  document.querySelectorAll('.ink-host').forEach(h=>{
+    if(h.__make&&(env.T().active||(env.INK()[h.__ink]&&env.INK()[h.__ink].length)))h.__make();
+    if(h.__redraw)h.__redraw();
+  });
+  const q=env.currentQ();
+  document.querySelectorAll('.ink-host').forEach(h=>{ if(h.__noteLayer&&q)env.drawNotes(h,q.id); });
+}
+
+function mount(env){
+  env.sweepInkHosts();
+  const q=env.currentQ();
+  env.buildRail();
+  env.syncRailShown();
+  if(env.S().screen!=='quiz')return;
+  document.querySelectorAll('.fig-card').forEach((el,i)=>env.attachInk(el,`${q.id}:f${i}`));
+  const qc=document.querySelector('.q-card');
+  if(qc){ env.attachInk(qc,`${q.id}:q`); env.attachNotes(qc,q.id); }
+  const rc=document.querySelector('.reveal-body');
+  if(rc) env.attachInk(rc,`${q.id}:e`);
+  env.syncInkMode();
+}
+
+root.Ink = { attach, hasMarkup, saveNow, saveSoon, flush, sweep, comp, repaintAll, mount };
 
 })(typeof window !== 'undefined' ? window : this);

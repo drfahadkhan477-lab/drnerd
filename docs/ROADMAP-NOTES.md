@@ -887,6 +887,16 @@ that call `openSettings`, `closeSettings` and the rest from inside the page reac
 returns focus, and the provider it shows, are now the module's. Held by `verify-settings-pure`, new, over a stub document
 and storage and a recording env, each check seen to fail.
 Next: 7i, the pen and its rail.
+*Done (9 December 2026):* part 7i, the pen and its rail (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). `sweepInkHosts`,
+`inkComp`, `repaintAll` and `mountInk` are `src/ui/ink.js`'s (`Ink.sweep`, `comp`, `repaintAll`, `mount`); `armAutoMinimize`,
+`disarmAutoMinimize`, `railMin`, `attachNotes`, `drawNotes`, `refreshRail`, `syncInkMode`, `pencilOn` and `syncRailShown` are
+`src/ui/rail.js`'s. Each body as it stood (undoing the renames gives back the shell's text exactly), handed `PEN_ENV`: the
+page's names, `autoMinTimer` by getter and setter (`verify-polish` reads it from inside the page), and an arrow into each page
+name called, so `verify-readsize`'s replacement of `syncRailShown` is still the one reached. Held by `verify-ink-pure` and
+`verify-rail-pure`, each extended with the moved behaviour over stub documents and envs, the page's one-line names, and
+`PEN_ENV` read from the page and run; their scans of what each module asks of `INK_SAVE_ENV` and `RAIL_ENV` stop where the 7i
+part begins. Each new or changed check seen to fail.
+Next: 7j, the draw's parts and the header's capsule.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
