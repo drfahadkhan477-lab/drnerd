@@ -37,8 +37,17 @@
        returns as it did. startViewTransition is looked up on the document at each call, never kept, because the WebKit
        harness deletes it and tests/_render.js wraps it.
 
-   What it does not hold: save() and saveJSON() are src/core/progress.js's; applyDisplaySettings() moves later, alone,
-   because it measures the page inside the view transition.
+     display(env)                  was applyDisplaySettings() (E1, part 4e): the reading settings on the screen as it is
+       env                         DISPLAY_ENV: the page's document, getComputedStyle, displaySettings() and
+                                   syncRailShown(), each an arrow into the page's own (they read storage, S and the pen)
+       <html> takes the reading width. #app is laid out wide, and split with the explanation beside the question where
+       the layout is split, an explanation is on screen and two columns of 28em fit (56em of the question's text size,
+       16px without a question, and 24px, inside #app's padding). A figure question takes the figure beside its stem
+       where the same width fits, but not while the explanation stands beside the question. Then the pen's rail is
+       shown or put away, last. Measured where it is called: renderNow calls it as env.display() inside the view
+       transition's callback, so it measures the new screen. Nothing waits or adds a frame.
+
+   What it does not hold: save() and saveJSON() are src/core/progress.js's.
 
    Pure but for what it is handed: no globals, no storage, no state of its own. render and renderNow name `document`,
    `window` and `requestAnimationFrame` as locals taken from env, so their text is the page's. ES2015; Safari 13.4 is the floor (README).
@@ -130,7 +139,7 @@ function renderNow(env){
   app.innerHTML=env.withScreenTitle(env.buildScreen());
   if(env.offlineJob.counted||env.offlineJob.busy) env.offlinePaint();
   app.classList.toggle('again',again);
-  env.applyDisplaySettings();
+  env.display();
   /* The Apex button is outside #app; on Home it shares the foot of the screen with the pages' tab bar (home.css). */
   document.body.classList.toggle('on-home',S.screen==='home');
   env.syncApexBrain();
@@ -164,5 +173,23 @@ function renderNow(env){
   if(again&&S.screen!=='quiz'&&S.screen!=='mock') env.settleEntrances(app);
 }
 
-root.Page = { toast, top, applyTheme, render, renderNow, TOAST_MS };
+/* The reading settings, applied to the screen as it now stands: the page's applyDisplaySettings(), as it stood. The
+   measurements are taken here, where the call is made, and nothing waits: inside render()'s view transition this runs
+   in renderNow's callback, on the new screen. */
+function display(env){
+  const document=env.doc(),getComputedStyle=el=>env.getComputedStyle(el);
+  const v=env.displaySettings(),h=document.documentElement;
+  h.dataset.readingWidth=v.width;
+  const app=document.getElementById('app'),card=document.querySelector('.q-card');
+  const size=card?parseFloat(getComputedStyle(card).fontSize):16;
+  if(app){app.classList.toggle('reading-wide-layout',v.layout==='split'&&!!document.querySelector('.reveal-card'));app.classList.toggle('reading-split',v.layout==='split'&&!!document.querySelector('.reveal-card')&&app.clientWidth-parseFloat(getComputedStyle(app).paddingLeft)-parseFloat(getComputedStyle(app).paddingRight)>=size*56+24);}
+  /* A figure question, where two columns of 28em each fit: the figure on the left, the stem and the options beside it, so
+     the question is read with the figure in view (D3). Measured as the split above is, so it follows the text size, the
+     reading width, Split View and Apex's panel; not while the explanation stands beside the question, three columns. */
+  if(app)app.classList.toggle('fig-split',!!app.querySelector('.reading-figs')&&!app.classList.contains('reading-split')
+    &&app.clientWidth-parseFloat(getComputedStyle(app).paddingLeft)-parseFloat(getComputedStyle(app).paddingRight)>=size*56+24);
+  env.syncRailShown();
+}
+
+root.Page = { toast, top, applyTheme, render, renderNow, display, TOAST_MS };
 })(typeof window !== 'undefined' ? window : this);
