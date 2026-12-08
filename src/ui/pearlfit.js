@@ -12,7 +12,7 @@
      pearlScale(card,wrap,env)   the largest text scale at which the steps fit, 4 px short of the edge, only where the grid
                                  sets the card's height (700 px and wider).
      pearlWatch(env)             measures again when the column or card changes size, a step's entrance ends, or the fonts
-                                 arrive; on the next frame, never inside the observer.
+                                 arrive; on the next frame, once however many ask, never inside the observer.
      pearlScroll(env)            the fade, as the column is scrolled.
      pearlToggleAll(env)         Show all and Show less.
 
@@ -133,13 +133,15 @@ function pearlWatch(env){
   if(pearlRO){ pearlRO.disconnect(); pearlRO=null; }
   const wrap=document.getElementById('pearlBody'), card=document.getElementById('pearlCard');
   if(!wrap||!card) return;
-  /* Measured on the next frame, not inside the observer: pearlFit changes the card (the fade, the button), and a change
-     made in the callback to what is observed is a ResizeObserver loop, which the page reports as an error. */
-  if(window.ResizeObserver){ pearlRO=new ResizeObserver(()=>{ if(!pearlFitRaf) pearlFitRaf=requestAnimationFrame(()=>{ pearlFitRaf=0; pearlFit(env); }); });
-    pearlRO.observe(wrap); pearlRO.observe(card); }
-  wrap.onanimationend=()=>pearlFit(env);
-  requestAnimationFrame(()=>pearlFit(env));
-  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>pearlFit(env),()=>{});
+  /* Measured on the next frame, and once a frame however many ask. Not inside the observer: pearlFit changes the card
+     (the fade, the button), and a change made in the callback to what is observed is a ResizeObserver loop, which the
+     page reports as an error. Not at each entrance's end either: the steps rise in together, so their ends come in the
+     same frame, and each was a whole measure of its own, a dozen layouts forced apiece, on every redraw of Home. */
+  const soon=()=>{ if(!pearlFitRaf) pearlFitRaf=requestAnimationFrame(()=>{ pearlFitRaf=0; pearlFit(env); }); };
+  if(window.ResizeObserver){ pearlRO=new ResizeObserver(soon); pearlRO.observe(wrap); pearlRO.observe(card); }
+  wrap.onanimationend=soon;
+  soon();
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(soon,()=>{});
 }
 function pearlToggleAll(env){
   const card=document.getElementById('pearlCard'), wrap=document.getElementById('pearlBody'); if(!card||!wrap) return;
