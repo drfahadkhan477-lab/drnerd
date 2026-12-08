@@ -861,6 +861,16 @@ listener reads it. The three listeners stay where they stood, below the slot and
 Held by `verify-shared-pure`, new, each check seen to fail; `verify-progress-pure`'s check that `takeShared` takes a record
 through the page's `adoptProgress` now reads the page's line, the env's arrow and the module, and was seen to fail on each.
 Next: 7g, reading, theme and focus.
+*Done (8 December 2026):* part 7s, the session brain (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken out of
+order at the owner's ask. `syncApexBrain()`, `apexSessionHtml()`, `paintApexSession()`, `toggleSessionDetail()`,
+`sessionBrainTap()` and `sessionBrainKey()` are `src/ui/sessionbrain.js`'s `SessionBrain.sync`, `panelHtml`, `paint`, `toggle`,
+`tap` and `key`: the page's bodies as they stood, reaching the page through `env.` and the module's own `orbHtml`, `dockHtml`,
+`nearest`, `layout` and `step` without the `SessionBrain.` prefix. The reader's pick and the button's last drawing (`sbSel`,
+`sbAt`, `sbDrawn`, `sbDetail`) are the module's: only these read them. `SESSION_BRAIN_ENV` stands below the slot and above the
+boot, which asks for the panel's session. `sessionBrainModel()` and `onSession()` stay the page's one-liners. Held by
+`verify-sessionbrain-pure`, extended by 13 checks over a fresh module and a stub document, each seen to fail (the one for no
+screen transform only as the suite throwing).
+Next: 7g, reading, theme and focus.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

@@ -106,9 +106,7 @@ const PENDING = [
   ['7r', 'Apex\'s panel', [
    'apexPanelState', 'apexPanelRestore', 'apexLocalAction', 'apexPutPanel', 'apexFigsFor', 'mountApexAvatar',
    'apexSetState', 'apexPulse', 'mountFabAvatar', 'toggleApexFull', 'apexIsFull', 'openHomeApex', 'toggleAI', 'buildAI']],
-  ['7s', 'the session brain', [
-   'syncApexBrain', 'apexSessionHtml', 'paintApexSession', 'toggleSessionDetail', 'sessionBrainTap',
-   'sessionBrainKey']],
+  ['7s', 'the session brain', []],   // done: syncApexBrain, apexSessionHtml, paintApexSession, toggleSessionDetail, sessionBrainTap, sessionBrainKey (SessionBrain)
   ['7t', 'Home\'s heart', [
    'setHeroLesion', 'applyHeroLesion', 'toggleHeroMechanics', 'cssColor', 'mountBullseye', 'mountHero',
    'startHeroRotation', 'heroLoadScan', 'paintHeroScanCredit', 'toggleHeroCredit', 'setHeroBeatRate',

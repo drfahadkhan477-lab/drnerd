@@ -618,7 +618,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* `apexPanelState`, `apexPanelRestore`, `apexPutPanel`, `mountApexAvatar` and `mountFabAvatar` are reached by the boot, and so is `buildAI` (an open panel is drawn at launch); `ApexPanel`'s slot stands above it. `buildAI` is read or replaced by `verify-apexpanel-pure`, `verify-page-pure`, `verify-sessionbrain-pure` and `verify-apexpage` (⇄), among the browser suites already listed.
    *Suites that read them by name or text:* `verify-apexpanel-pure` `verify-apexwire-pure` `verify-homescreen-pure` `verify-a11y` `verify-apex` `verify-apexask` `verify-apexpage` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-chat` `verify-chatfigs` `verify-flushguard` `verify-gemini` `verify-homepager` `verify-ink` `verify-layout` `verify-memory` `verify-mockscreen` `verify-polish` `verify-quiznav` `verify-readsize` `verify-resume` `verify-settings` `verify-stage3` `verify-taps`.
    *Browser, Chromium while iterating:* `apex`, `apexpage`, `chat`, `homepager`, `mockscreen`, `readsize`, `taps`, `a11y`, `polish`, `settings`, `layout`. *WebKit once at the end:* `apexpage`, `apex`, `layout`, `readsize`, `taps`.
-18. **7s, the session brain.** Into `SessionBrain`: `syncApexBrain`, `apexSessionHtml`, `paintApexSession`, `toggleSessionDetail`, `sessionBrainTap`, `sessionBrainKey`.
+18. **7s, the session brain.** Into `SessionBrain`: `syncApexBrain`, `apexSessionHtml`, `paintApexSession`, `toggleSessionDetail`, `sessionBrainTap`, `sessionBrainKey` (done: part 7s, `SESSION_BRAIN_ENV` below the slot and above the boot; the picks `sbSel`, `sbAt`, `sbDrawn`, `sbDetail` are the module's).
    *Load:* `apexSessionHtml` is reached by the boot; `SessionBrain`'s slot stands above it.
    *Suites that read them by name or text:* `verify-apexpanel-pure` `verify-page-pure` `verify-sessionbrain-pure`.
    *Browser, Chromium while iterating:* `quiznav`, `apexpage`, `polish`, `a11y`, `taps`. *WebKit once at the end:* `apexpage`, `taps`.
@@ -862,12 +862,12 @@ copy). The map's section is the heading it stands under.
 | `clearAnnounce` | Exam date | `QuizScreen` | 7m | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | mockreport-pure quiz-pure |
 | `markShown` | Exam date | `QuizScreen` | 7m | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | mockreport-pure quiz-pure |
 | `keysSeen` | keys | `Page` | 7g | — | — |
-| `syncApexBrain` | the master Apex Brain | `SessionBrain` | 7s | `RENDER_ENV` | page-pure sessionbrain-pure |
-| `apexSessionHtml` | the master Apex Brain | `SessionBrain` | 7s | load: the boot | apexpanel-pure sessionbrain-pure |
-| `paintApexSession` | the master Apex Brain | `SessionBrain` | 7s | — | sessionbrain-pure |
-| `toggleSessionDetail` | the master Apex Brain | `SessionBrain` | 7s | `ACTIONS` | sessionbrain-pure |
-| `sessionBrainTap` | the master Apex Brain | `SessionBrain` | 7s | `ACTIONS` | sessionbrain-pure |
-| `sessionBrainKey` | the master Apex Brain | `SessionBrain` | 7s | `KEY_ACTIONS` | sessionbrain-pure |
+| `syncApexBrain` | the master Apex Brain | `SessionBrain` | done (7s) | `RENDER_ENV` | page-pure sessionbrain-pure |
+| `apexSessionHtml` | the master Apex Brain | `SessionBrain` | done (7s) | load: the boot | apexpanel-pure sessionbrain-pure |
+| `paintApexSession` | the master Apex Brain | `SessionBrain` | done (7s) | — | sessionbrain-pure |
+| `toggleSessionDetail` | the master Apex Brain | `SessionBrain` | done (7s) | `ACTIONS` | sessionbrain-pure |
+| `sessionBrainTap` | the master Apex Brain | `SessionBrain` | done (7s) | `ACTIONS` | sessionbrain-pure |
+| `sessionBrainKey` | the master Apex Brain | `SessionBrain` | done (7s) | `KEY_ACTIONS` | sessionbrain-pure |
 | `annoPage` | Your annotations | what `ANNO_ENV.page` hands `AnnotationsScreen` | stays: join | `ANNO_ENV` | annotations-pure |
 | `restartQuiz` | Actions | `QuizScreen` | 7m | `ACTIONS` | quiz-pure results-pure resume sessionbrain-pure |
 | `goHome` | Actions | `Page` | 7m | `STATS_ENV` `ACTIONS` | _atlas-landing _medical-heart a11y annotations-pure apex backup bankname calibrate echoscreen-pure echoui-pure floor focus glassbudget gnav-pure heartreuse home homepager ink lab layout loops memoryscreen-pure mockreport-pure mockscreen notesearchscreen-pure pearl polish pwa quietquiz quiz-pure quiznav readsize reflist refs-pure results-pure resume rhythmlab-pure search-pure stage2 statsscreen-pure study-pure taps theme voicescreen windows |

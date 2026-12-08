@@ -220,5 +220,69 @@ head('the session as the brain draws it, moved from the page (roadmap E1, the re
      cnt(LINE) === 1 && cnt('function sessionBrainModel(') === 1 && cnt('items:S.questions.map(') === 0, `${cnt(LINE)} of that line, ${cnt('items:S.questions.map(')} copies`);
 }
 
+head('the button and the panel\'s session, moved from the page (E1 part 7s): SessionBrain.sync, panelHtml, paint, toggle, tap, key');
+{
+  const vm = require('vm');
+  /* A fresh module in a context of its own, so the reader's pick starts as the page's did; a document written here. */
+  const fresh = () => {
+    const els = {}, focused = [];
+    const el = id => els[id] || (els[id] = { id, innerHTML: '', textContent: '', outerHTML: '', attrs: {}, cls: new Set(),
+      classList: { add: c => els[id].cls.add(c), remove: c => els[id].cls.delete(c), contains: c => els[id].cls.has(c) },
+      setAttribute: (k, v) => { els[id].attrs[k] = v; } });
+    const c = { document: { getElementById: id => els[id] || null, querySelector: q => ({ focus: () => focused.push(q) }) } };
+    c.window = c; vm.createContext(c);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'sessionbrain.js'), 'utf8'), c);
+    return { M: c.SessionBrain, el, els, focused };
+  };
+  const S10 = { screen: 'quiz', qIdx: 2, questions: Array.from({ length: 10 }, (_, i) => ({ id: 'q' + i })), answers: {}, flagged: new Set() };
+  const envOf = (o = {}) => { const log = [];
+    const env = { S: o.S || S10, onSession: () => o.on !== false, sessionBrainModel: () => B.model(o.S || S10), e, icon,
+      goToQ: i => log.push('goToQ ' + i), paintApexSession: f => log.push('paint ' + (f || '')), apexSessionHtml: () => '[SESSION]' };
+    return { env, log }; };
+  const w = fresh(); ['aiFab', 'fabBrain', 'fabCount'].forEach(w.el);
+  const a = envOf(); w.M.sync(a.env);
+  const fab = w.els.aiFab;
+  ok('sync(): on a session the button wears the brain, its count and its name', fab.cls.has('has-brain') && w.els.fabBrain.innerHTML.length > 0 && w.els.fabCount.textContent === B.fabCount(B.model(S10)) && fab.attrs['aria-label'] === B.fabLabel(B.model(S10)), J([[...fab.cls], w.els.fabCount.textContent, fab.attrs]));
+  w.els.fabBrain.innerHTML = 'kept'; w.M.sync(a.env);
+  ok('the same session is not drawn again', w.els.fabBrain.innerHTML === 'kept');
+  w.M.sync(envOf({ on: false }).env);
+  ok('off a session the brain is taken off and the button is Apex\'s', !fab.cls.has('has-brain') && w.els.fabBrain.innerHTML === '' && fab.attrs['aria-label'] === 'Open the Apex tutor');
+  const p = fresh();
+  ok('panelHtml(): nothing off a session; on one, the dock opened on the question on screen, shut', p.M.panelHtml(envOf({ on: false }).env) === '' && p.M.panelHtml(envOf().env) === B.dockHtml(B.model(S10), 2, e, icon, false));
+  const t = envOf(); p.M.toggle(t.env);
+  ok('toggle(): the brain opens, and the session is painted with the row focused', J(t.log) === J(['paint .sb-row']) && p.M.panelHtml(envOf().env) === B.dockHtml(B.model(S10), 2, e, icon, true));
+  const k = envOf(), ev = key => ({ key, prevented: 0, preventDefault() { this.prevented++; } });
+  const right = ev('ArrowRight'); p.M.key(right, k.env);
+  const want = B.step(2, 'ArrowRight', 10);
+  ok('key(): an arrow picks the next question and paints, nothing gone to', want >= 0 && right.prevented === 1 && J(k.log) === J(['paint ']) && p.M.panelHtml(envOf().env) === B.dockHtml(B.model(S10), want, e, icon, true), J([want, k.log]));
+  const enter = ev('Enter'); p.M.key(enter, k.env);
+  ok('Enter goes to the question picked', enter.prevented === 1 && k.log[k.log.length - 1] === 'goToQ ' + want, J(k.log));
+  const moved = Object.assign({}, S10, { qIdx: 5 });
+  ok('when the question on screen changes, the pick follows it', p.M.panelHtml(envOf({ S: moved }).env) === B.dockHtml(B.model(moved), 5, e, icon, true));
+  const q = fresh(), tp = envOf();
+  q.M.panelHtml(envOf().env);   // the panel is drawn before it is tapped, as in the page
+  const pts = B.layout(10), at = pts[7];
+  q.M.tap({ getScreenCTM: () => ({ a: 2, d: 2, e: 10, f: 20 }) }, { clientX: 10 + at.x * 2, clientY: 20 + at.y * 2 }, tp.env);
+  ok('tap(): the point nearest the finger is picked, and painted', J(tp.log) === J(['paint ']) && q.M.panelHtml(envOf().env) === B.dockHtml(B.model(S10), 7, e, icon, false), J([at, tp.log]));
+  q.M.tap({ getScreenCTM: () => null }, { clientX: 0, clientY: 0 }, tp.env);
+  ok('without a screen transform nothing is picked', tp.log.length === 1, J(tp.log));
+  const r = fresh(), pe = envOf(); r.el('aiSession').outerHTML = 'old';
+  r.M.paint('.sb-row', pe.env);
+  ok('paint(): the panel\'s session is drawn again from the page\'s apexSessionHtml, and the part asked for is focused', r.els.aiSession.outerHTML === '[SESSION]' && J(r.focused) === J(['#aiSession .sb-row']));
+  const page2 = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const LINES = ['function syncApexBrain(){ return SessionBrain.sync(SESSION_BRAIN_ENV); }', 'function apexSessionHtml(){ return SessionBrain.panelHtml(SESSION_BRAIN_ENV); }',
+    'function paintApexSession(focusSel){ return SessionBrain.paint(focusSel,SESSION_BRAIN_ENV); }', 'function toggleSessionDetail(){ return SessionBrain.toggle(SESSION_BRAIN_ENV); }',
+    'function sessionBrainTap(el,ev){ return SessionBrain.tap(el,ev,SESSION_BRAIN_ENV); }', 'function sessionBrainKey(ev){ return SessionBrain.key(ev,SESSION_BRAIN_ENV); }'];
+  const SL = '@@SLOT[src:src/ui/sessionbrain.js]@@', EV = 'const SESSION_BRAIN_ENV=', BOOT = '(function boot(){';
+  ok('the page keeps each name as one line, its env below the slot and above the boot, which asks for the panel\'s session, and none of the picks',
+     LINES.every(l => count(page2, l) === 1) && count(page2, EV) === 1 && page2.indexOf(SL) < page2.indexOf(EV) && page2.indexOf(EV) < page2.indexOf(BOOT) && !/\bsbSel\b|\bsbDetail\b|\bsbDrawn\b|\bsbAt\b/.test(page2),
+     LINES.map(l => count(page2, l)).join(' '));
+  const envText = (page2.match(/const SESSION_BRAIN_ENV=\{[\s\S]*?\};\n/) || [''])[0];
+  const mod = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'sessionbrain.js'), 'utf8'));
+  const asked = [...new Set([...mod.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  const given = [...new Set([...envText.matchAll(/[{,]\s*(?:get )?(\w+)\s*(?=[:(,}])/g)].map(m => m[1]))].sort();
+  ok('every part the module asks of env, the page\'s env gives, and it gives nothing more', asked.length > 0 && J(asked) === J(given), J([asked, given]));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
