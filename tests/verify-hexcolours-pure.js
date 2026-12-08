@@ -100,30 +100,7 @@ const found = new Map(files.map(f => {
 
 /* Legacy allowances. These include artwork, platform colors and vendor CSS. */
 const KNOWN = {
-  'app/css/apex.css': [
-    '#053e2e', '#0c2a5b', '#3f2d06', '#500724', '#6ee7b7', '#93c5fd', '#d1fae5', '#dbeafe', '#e6fbf7',
-    '#e6fbf7', '#e6fbf7', '#f9a8d4', '#fcd34d', '#fce7f3', '#fef3c7', '#fff', '#fff',
-  ],
-  'app/css/cardiac.css': [
-    '#000', '#000', '#000', '#000', '#000', '#000', '#000', '#000', '#050d1a',
-    '#0b1622', '#0b1622', '#5eead4', '#5eead4', '#fff', '#fff', '#fff',
-  ],
-  'app/css/gnav.css': [
-    '#000', '#000', '#05202e', '#06131f', '#0b2236', '#0b3247', '#113046', '#2a8fa8', '#38bdf8',
-    '#4ade80', '#4ade80', '#5eead4', '#5eead4', '#5eead4', '#5eead4', '#5eead4', '#5eead4', '#5eead4',
-    '#7dd3fc', '#8ff3ea', '#9af5ec', '#c3cfdc', '#c3cfdc', '#c3cfdc', '#c3cfdc', '#c8fbf5', '#d5dee8',
-    '#d5dee8', '#f0f9ff', '#f1f5f9', '#f1f5f9', '#f1f5f9', '#fb7185', '#fbbf24', '#fbbf24', '#fda4af',
-    '#fff', '#fff', '#fff',
-  ],
-  'app/css/home.css': [
-    '#000', '#000', '#000', '#04222a', '#2dd4bf', '#2e1065', '#38bdf8', '#38bdf8', '#5eead4',
-    '#5ef2b0', '#5ef2b0', '#7dd3fc', '#7dd3fc', '#7dd3fc', '#7dd3fc', '#99f6e4', '#c4b5fd', '#fff',
-    '#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#fff',
-  ],
-  'app/css/nav.css': [
-    '#172c48', '#193652', '#263b54', '#294764', '#352c47', '#86d4ed', '#abc0d7', '#f0a3a7', '#f6e2ba',
-    '#fff', '#fff',
-  ],
+  /* Feature stylesheets (apex, cardiac, gnav, home, nav) hold no literal now: theirs moved to tokens.css (D1, December 2026). */
   'app/css/photoswipe.css': ['#000', '#222', '#4f4f4f', '#4f4f4f', '#fff'],
   /* The browser bar colours of the dark themes, written twice by necessity: the pre-paint script in the shell (_B) and
      the theme table run before and outside any stylesheet, and a meta theme-color takes no var(). The five of December
@@ -139,7 +116,9 @@ const KNOWN = {
      takes no var(); artwork, as physio.js's chambers are. */
   'src/ui/wallpaper.js': ['#030716', '#04070f', '#060a1a', '#060a1a', '#06130a', '#070c18', '#0b1028', '#0b1a1a', '#0e1430', '#0e1628', '#0e1a33', '#0e2214', '#141b3a', '#141b3a', '#16213a', '#1e2148', '#262a5c', '#3a2a55', '#3f4566', '#3f4a2c', '#4c4a86', '#5b6fa8', '#5b6fa8', '#5c6b8f', '#5e668e', '#6e7a52', '#6fb4ee', '#7d86ae', '#7fa8d8', '#8ec5f2', '#9b4f72', '#c9a27e', '#c9b8d8', '#d2eafb', '#dceefb', '#f08a5d', '#f4a27a', '#f6d3a2', '#ffffff', '#ffffff'],
   'src/core/themes.js': ['#000000', '#060606', '#07110d', '#0a1628', '#0a1628', '#0e0b1a', '#100f0f', '#121212', '#181825', '#242933', '#eff3f8'],
+  /* A canvas takes no var(): this is the colour cssVar() falls back to when a token cannot be read. */
   'src/lab/ui.js': ['#888'],
+  /* The annotation badge's ink, drawn into a canvas (stored annotation colours keep their fixed values). */
   'src/ui/apex.js': ['#fff'],
   'src/ui/ecg12.js': [
     '#0284c7', '#0e1622', '#111827', '#2dd4bf', '#6b7280', '#94a3b8', '#f1f5f9', '#fff8f7',
