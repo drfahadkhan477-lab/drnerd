@@ -4045,6 +4045,8 @@ function gnavGo(k){
   /* Home's first page has no capsule, so a press of its Home item would leave focus on a button that is gone: homeOpen(0)
      glides there and hands focus to the door of the page that was left, as Brain's and Labs' own Home button did. */
   if(S.screen==='home'){ if(p===0) homeOpen(0); else homeGo(p); } else { homePage=p; goHome(); }
+  /* Kept, not assumed: WebKit (Safari, so the iPad) gives a clicked button no focus, so the pressed item is focused here. */
+  if(S.screen==='home'&&p!==0){ const b=document.querySelector('#gnav [data-go="'+k+'"]'); if(b&&document.activeElement!==b) b.focus({preventScroll:true}); }
 }
 if(typeof window!=='undefined'&&window.addEventListener) window.addEventListener('resize',()=>requestAnimationFrame(gnavSync));
 function buildNav(){
