@@ -861,6 +861,19 @@ listener reads it. The three listeners stay where they stood, below the slot and
 Held by `verify-shared-pure`, new, each check seen to fail; `verify-progress-pure`'s check that `takeShared` takes a record
 through the page's `adoptProgress` now reads the page's line, the env's arrow and the module, and was seen to fail on each.
 Next: 7g, reading, theme and focus (7e is in its own PR).
+*Done (8 December 2026):* part 7g, reading, theme and focus (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)").
+Twenty-one functions are `src/app/page.js`'s, each body as it stood (undoing the renames gives back the shell's text exactly):
+the text size, the reading width, the display settings and the frame they are measured in (`READING_ENV`); focus mode, the
+theme chosen and the system's, the renderers told, and a chapter's ink (`THEME_ENV`, which asks for the 3D heart, the 12-lead
+and the cycle diagram when it uses them); the glass colour (`GLASS_ENV`, above the IIFE that runs it as the script loads);
+and `readingAnchor`, `clearTune`, the inert fallback (`Page.inert`), the keyboard hints and the splash, which use no page name.
+Each reads the browser's own names as the page did. `chInk` went to `Page` rather than the design's `TextKit`, which keeps no
+DOM: it reads a computed style. `verify-theme`, which replaces `notifyThemeRenderers` from inside the page, is still the one
+reached: the module calls it through `THEME_ENV`. Held by `verify-page-pure`, extended with each moved behaviour over a stub
+document and storage, the page's twenty-one lines, the three envs read from the page and run, and their places in the load;
+`verify-ipad-pure` reads the inert fallback in the module and still holds every `.inert` write to it; the five kit suites that
+cut `chInk` from the page run its line, `THEME_ENV` and the module. Each new or changed check seen to fail.
+Next: 7h, the Settings sheet.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
