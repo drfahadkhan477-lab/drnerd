@@ -135,7 +135,7 @@ const ASKED = { buildAI: '7r' };
 /* ── reading the shell ────────────────────────────────────────────────────────────────────────────────── */
 function readShell(html) {
   const page = blankComments(html);
-  const scripts = [...page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m => !/\bsrc\s*=/.test(m[1])).map(m => m[2]);
+  const scripts = [...page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)].filter(m => !/\bsrc\s*=/.test(m[1])).map(m => m[2]);
   const app = scripts.find(s => s.includes('@@SLOT[src:')) || '';
   const lines = app.split('\n');
   const DECL = /^(?:async\s+)?function\s*\*?\s*([\w$]+)\s*\(|^class\s+([\w$]+)|^(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s*)?(?:\((?:[^()]|\([^()]*\))*\)|[\w$]+)\s*=>|^(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s+)?function\b/;
