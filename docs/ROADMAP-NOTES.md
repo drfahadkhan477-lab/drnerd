@@ -851,6 +851,16 @@ the Progress screen. Every write stays synchronous, through `saveJSON` as it was
 `verify-reviewlog-pure`, `verify-ink-pure` and `verify-statsscreen-pure`, each extended with the moved behaviour over stub
 envs, the page's one-line names and each env read from the page and run; each new or changed check seen to fail.
 Next: 7f, several windows.
+*Done (8 December 2026):* part 7f, several windows (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). `refDrafted()`,
+`fieldFocused()`, `drawShared()`, `showShared()`, `takeShared()`, `onProgressStorage()` and `catchUpShared()` are
+`src/app/shared.js`'s `Shared.refDrafted`, `fieldFocused`, `draw`, `show`, `take`, `onStorage` and `catchUp`: the page's bodies as
+they stood (taking off `env.` gives back the shell's text exactly). `SHARED_ENV` lends `S`, `sharedStale`, `SEEN` and
+`refEditing` by getter, `KEY` and `REF_KEY`, and an arrow into each page name called, the seven moved among them, so a suite
+that replaces one inside the page is still the one reached. `sharedStale` stays the page's `const`: the visibilitychange
+listener reads it. The three listeners stay where they stood, below the slot and env; nothing the load runs calls the seven.
+Held by `verify-shared-pure`, new, each check seen to fail; `verify-progress-pure`'s check that `takeShared` takes a record
+through the page's `adoptProgress` now reads the page's line, the env's arrow and the module, and was seen to fail on each.
+Next: 7g, reading, theme and focus (7e is in its own PR).
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

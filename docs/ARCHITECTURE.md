@@ -566,7 +566,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* `warnStorage` is reached at `Store.onFailure(warnStorage)` and `loadSeen` at `let REF = refSeedApply(loadSeen(…))`; `Progress`'s slot and `PROGRESS_ENV` already stand above both. `requestPersistence` is the boot's; `Store`'s slot stands above it.
    *Suites that read them by name or text:* `verify-ipad-pure` `verify-quiz-pure` `verify-reviewlog-pure` `verify-statsscreen-pure` `verify-backup` `verify-backupcrypto` `verify-calibrate` `verify-flags` `verify-inksave` `verify-pwa` `verify-store`. *Replaced from inside the page:* `verify-backup` replaces `offlineCapable`.
    *Browser, Chromium while iterating:* `store`, `inksave`, `flushguard`, `backup`, `backupcrypto`, `calibrate`, `windows`, `lazyink`, `flags`, `pwa` (`--pwa`). *WebKit once at the end:* `store`, `inksave`, `flushguard`, `backup`, `backupcrypto`.
-5. **7f, several windows.** Into `Shared` (new, `src/app/shared.js`): `refDrafted`, `fieldFocused`, `drawShared`, `showShared`, `takeShared`, `onProgressStorage`, `catchUpShared`.
+5. **7f, several windows.** Into `Shared` (new, `src/app/shared.js`): `refDrafted`, `fieldFocused`, `drawShared`, `showShared`, `takeShared`, `onProgressStorage`, `catchUpShared` (done: part 7f, `SHARED_ENV` lending `S`, `sharedStale`, `SEEN`, `refEditing` and an arrow into each page name called, held by `verify-shared-pure`).
    *Load:* None of the functions; the three listeners (`storage`, `pageshow`, `visibilitychange`) are statements, not functions, and stay where they stand, below `Shared`'s slot and env.
    *Suites that read them by name or text:* `verify-progress-pure` `verify-backup` `verify-windows`.
    *Browser, Chromium while iterating:* `windows`, `backup`, `flushguard`, `reflist`. *WebKit once at the end:* `windows`, `backup`.
@@ -798,13 +798,13 @@ copy). The map's section is the heading it stands under.
 | `setHomeLayout` | application logic (v2) | removed | done (7b) | — | home |
 | `chInk` | application logic (v2) | `TextKit` | 7g | `BRAIN_ENV` `STUDY_ENV` | annotations-pure homescreen-pure ink quiz-pure search-pure study-pure |
 | `adoptRefs` | one record, several windows | `RefsScreen` | 7n | — | — |
-| `refDrafted` | one record, several windows | `Shared` (new, `src/app/shared.js`) | 7f | — | — |
-| `fieldFocused` | one record, several windows | `Shared` (new, `src/app/shared.js`) | 7f | — | — |
-| `drawShared` | one record, several windows | `Shared` (new, `src/app/shared.js`) | 7f | — | — |
-| `showShared` | one record, several windows | `Shared` (new, `src/app/shared.js`) | 7f | — | — |
-| `takeShared` | one record, several windows | `Shared` (new, `src/app/shared.js`) | 7f | — | backup progress-pure |
-| `onProgressStorage` | one record, several windows | `Shared` (new, `src/app/shared.js`) | 7f | — | windows |
-| `catchUpShared` | one record, several windows | `Shared` (new, `src/app/shared.js`) | 7f | — | windows |
+| `refDrafted` | one record, several windows | `Shared` (new, `src/app/shared.js`) | done (7f) | — | — |
+| `fieldFocused` | one record, several windows | `Shared` (new, `src/app/shared.js`) | done (7f) | — | — |
+| `drawShared` | one record, several windows | `Shared` (new, `src/app/shared.js`) | done (7f) | — | — |
+| `showShared` | one record, several windows | `Shared` (new, `src/app/shared.js`) | done (7f) | — | — |
+| `takeShared` | one record, several windows | `Shared` (new, `src/app/shared.js`) | done (7f) | — | backup progress-pure |
+| `onProgressStorage` | one record, several windows | `Shared` (new, `src/app/shared.js`) | done (7f) | — | windows |
+| `catchUpShared` | one record, several windows | `Shared` (new, `src/app/shared.js`) | done (7f) | — | windows |
 | `applyFocus` | focus mode | `Page` | 7g | `RENDER_ENV` | page-pure |
 | `toggleFocusMode` | focus mode | `Page` | 7g | `ACTIONS` | focus windows |
 | `notifyThemeRenderers` | focus mode | `Page` | 7g | `PROGRESS_ENV` load: `watchSystemTheme();` | theme ⇄ |

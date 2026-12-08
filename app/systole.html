@@ -2492,33 +2492,20 @@ function adoptRefs(text){
    one with a field being typed in or a note being written, and it shows what was taken the next time it is. A window that is hidden draws when
    it is seen. */
 const sharedStale={progress:false,refs:false};
-function refDrafted(){ return ['refT','refG','refB'].some(id=>{ const el=document.getElementById(id); return !!el&&el.value.trim()!==''; }); }
-function fieldFocused(){ const a=document.activeElement, app=document.getElementById('app'); return !!a&&!!app&&app.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
-function drawShared(){
-  const s=S.screen, p=sharedStale.progress, r=sharedStale.refs;
-  sharedStale.progress=sharedStale.refs=false;
-  if(p&&s==='quiz'){ const q=S.questions[S.qIdx]; if(q) paintFlag(S.flagged.has(q.id)); }   // the question stays as it is; its flag follows, painted in place
-  if(fieldFocused()) return;
-  if((p&&(s==='home'||s==='stats'||s==='study'||s==='search'||s==='annotations'))||(r&&(s==='home'||(s==='refs'&&!refEditing&&!refDrafted())))) render();
-}
-function showShared(what){
-  sharedStale[what]=true;
-  if(document.visibilityState!=='hidden') drawShared();
-}
-function takeShared(k,text){
-  if(typeof text!=='string'||text===SEEN[k]) return;
-  if(k===KEY){ if(adoptProgress(text)){ SEEN[k]=text; showShared('progress'); } }
-  else if(k===REF_KEY){ if(adoptRefs(text)){ SEEN[k]=text; showShared('refs'); } }
-}
-function onProgressStorage(e){
-  if(e.storageArea!==localStorage||(e.key!==KEY&&e.key!==REF_KEY)) return;
-  /* A queued event can describe a record older than this window's own save or catch-up. Read what is there now. */
-  let text; try{ text=localStorage.getItem(e.key); }catch(_){ return; }
-  takeShared(e.key,text);
-}
-function catchUpShared(){
-  for(const k of [KEY,REF_KEY]){ let text=null; try{ text=localStorage.getItem(k); }catch(_){ return; } takeShared(k,text); }
-}
+/* What is drawn and taken when another window writes (refDrafted, fieldFocused, drawShared, showShared, takeShared,
+   onProgressStorage, catchUpShared) is src/app/shared.js's (roadmap E1, part 7f). The page keeps each name as one line, and
+   sharedStale, which the visibilitychange listener below reads; the three listeners stay here, below the slot and env. */
+@@SLOT[src:src/app/shared.js]@@
+const SHARED_ENV={get S(){ return S; },get sharedStale(){ return sharedStale; },get SEEN(){ return SEEN; },KEY,REF_KEY,get refEditing(){ return refEditing; },
+  adoptProgress:t=>adoptProgress(t),adoptRefs:t=>adoptRefs(t),render:()=>render(),paintFlag:on=>paintFlag(on),refDrafted:()=>refDrafted(),
+  fieldFocused:()=>fieldFocused(),drawShared:()=>drawShared(),showShared:w=>showShared(w),takeShared:(k,t)=>takeShared(k,t)};
+function refDrafted(){ return Shared.refDrafted(); }
+function fieldFocused(){ return Shared.fieldFocused(); }
+function drawShared(){ return Shared.draw(SHARED_ENV); }
+function showShared(what){ return Shared.show(what,SHARED_ENV); }
+function takeShared(k,text){ return Shared.take(k,text,SHARED_ENV); }
+function onProgressStorage(e){ return Shared.onStorage(e,SHARED_ENV); }
+function catchUpShared(){ return Shared.catchUp(SHARED_ENV); }
 window.addEventListener('storage',onProgressStorage);
 window.addEventListener('pageshow',catchUpShared);
 document.addEventListener('visibilitychange',()=>{
