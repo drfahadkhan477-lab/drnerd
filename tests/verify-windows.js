@@ -66,7 +66,16 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
   /* A wait is a precondition, never the claim. polling is a number: the default polls on animation frames, which a window behind the front one
      is not given. */
-  const until = (pg, fn, arg, ms = 8000) => pg.waitForFunction(fn, arg === undefined ? null : arg, { timeout: ms, polling: 40 }).then(() => true, () => false);
+  /* The deadline is counted inside the page, from when the page starts to look, as the condition is polled there every 40 ms. Counted around
+     page.waitForFunction it also held Playwright's own round trip: on a loaded machine (four busy cores) that took up to 2.7 s to see a condition
+     already true, so a 3-second wait for another window's storage event had 0.3 s left for the event. It failed on CI (#631, #634, #635: "the
+     window was not told"), and under that load here with the record taken, counted after the wait had given up. A condition that throws ends the wait false at once, as waitForFunction's did. The test page
+     carries no Content-Security-Policy; one that refused new Function() would make every wait false, loudly, not pass one. */
+  const until = (pg, fn, arg, ms = 8000) => pg.evaluate(([src, a, ms]) => new Promise(resolve => {
+    const f = new Function('return (' + src + ')')(), t0 = performance.now();
+    const tick = () => { let v; try { v = f(a); } catch (_) { return resolve(false); } if (v) return resolve(true); if (performance.now() - t0 >= ms) return resolve(false); setTimeout(tick, 40); };
+    tick();
+  }), [fn.toString(), arg === undefined ? null : arg, ms]).then(r => r === true, () => false);
   const pause = ms => new Promise(r => setTimeout(r, ms));
   const answer = async (pg, n) => {
     const id = await pg.evaluate(n => { const q = POOL.filter(q => q.o.length >= 4 && !q.imgopt)[n]; startAdhocQuiz([q], null); return q.id; }, n);
