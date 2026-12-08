@@ -20,8 +20,12 @@
  *     themeIsDark as the function; the bodies are gone from it; the module is slotted once, after store.js's slot and
  *     above everything that can reach one of the three while the script loads (saveJSON, Store.onFailure, the boot's
  *     applyTheme()) and above every screen's slot;
+ *   - display(): each reading width written; split against focused, with and without an explanation on screen; fig-split
+ *     at the 56em + 24px edge, just under and just over, and not with the explanation beside the question; no #app, and
+ *     no question card (16px); syncRailShown last and once; the page's order; and the page: applyDisplaySettings() one
+ *     line, DISPLAY_ENV read from the page's own line, above the first line that reaches the draw at load, and run;
  *   - the ENV keys the design fixes (docs/ARCHITECTURE.md, "What every screen calls"): in every `const <NAME>_ENV=`
- *     of the page, each of render, toast, top, save, saveJSON, buildAI, syncHomeMotion, applyTheme, hosted, away and
+ *     of the page, each of render, toast, top, save, saveJSON, buildAI, syncHomeMotion, applyTheme, display, hosted, away and
  *     closePeek is an arrow into the page's function of that name, each key is found at least once, and the one
  *     recorded exception (NOTESEARCH_ENV's top, the window alone) still stands;
  *   - render() (E1, part 6b): a screen change starts one view transition, and the draw runs in its callback, after
@@ -176,7 +180,7 @@ head('the ENV keys the design fixes');
   const FORMS = {
     render: /^\(\)=>render\(\)/, toast: /^(\w+)=>toast\(\1\)/, top: /^\(\)=>toTop\(\)/, save: /^\(\)=>save\(\)/,
     saveJSON: /^\((\w+),(\w+)\)=>saveJSON\(\1,\2\)/, buildAI: /^\(\)=>buildAI\(\)/, syncHomeMotion: /^\(\)=>syncHomeMotion\(\)/,
-    applyTheme: /^\(\)=>applyTheme\(\)/, hosted: /^\(\)=>apexHosted\(\)/, away: /^\(\)=>apexAway\(\)/, closePeek: /^\(\)=>closePeek\(\)/,
+    applyTheme: /^\(\)=>applyTheme\(\)/, display: /^\(\)=>applyDisplaySettings\(\)/, hosted: /^\(\)=>apexHosted\(\)/, away: /^\(\)=>apexAway\(\)/, closePeek: /^\(\)=>closePeek\(\)/,
   };
   const EXCEPT = { 'NOTESEARCH_ENV.top': /^\(\)=>window\.scrollTo\(0,0\)/ };
   const seen = {}, wrong = [], excepted = [];
@@ -269,7 +273,7 @@ function drawWorld({ screen = 'home', q = null, zoomed = -1, aiOpen = false, zon
     get lastView() { return book.lastView; }, set lastView(v) { book.lastView = v; },
     get figCache() { return book.figCache; }, set figCache(v) { book.figCache = v; },
     get offlineJob() { return { counted: false, busy: false }; }, renderQ: () => q };
-  for (const n of ['buildNav', 'gnavSync', 'buildScreen', 'offlinePaint', 'applyDisplaySettings', 'syncApexBrain', 'attachEvents',
+  for (const n of ['buildNav', 'gnavSync', 'buildScreen', 'offlinePaint', 'display', 'syncApexBrain', 'attachEvents',
     'mountHero', 'mountHomePager', 'mountBrainLive', 'mountPhysio', 'mountLab', 'mountPractice', 'mountInk', 'mockMount', 'mountChapterBars',
     'mountRefPager', 'mountScrollReveal', 'applyFocus', 'buildAI', 'setInert', 'settleEntrances'])
     env[n] = () => { log.push(n); return n === 'buildNav' ? '<nav>' : n === 'buildScreen' ? '<screen>' : undefined; };
@@ -280,7 +284,7 @@ function drawWorld({ screen = 'home', q = null, zoomed = -1, aiOpen = false, zon
 {
   const w = drawWorld();
   P.renderNow(w.env);
-  const ORDER = ['buildNav', 'gnavSync', 'buildScreen', 'withScreenTitle', 'applyDisplaySettings', 'syncApexBrain', 'attachEvents', 'mountHero',
+  const ORDER = ['buildNav', 'gnavSync', 'buildScreen', 'withScreenTitle', 'display', 'syncApexBrain', 'attachEvents', 'mountHero',
     'mountHomePager', 'mountBrainLive', 'mountPhysio', 'mountLab', 'mountPractice', 'mountInk', 'mockMount', 'mountChapterBars', 'mountRefPager',
     'mountScrollReveal', 'applyFocus', 'raf'];
   ok('the bar, the screen with its title, the display settings, the Apex brain, the events, the mounts, the scroll reveal and focus, in order',
@@ -319,14 +323,16 @@ head('the page hands its draw to this');
   const parts = []; { let depth = 0, cur = ''; for (const ch of envText) { if ('({['.includes(ch)) depth++; if (')}]'.includes(ch)) depth--; if (ch === ',' && depth === 0) { parts.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) parts.push(cur.trim()); }
   const bad = parts.filter(p => !/^(get|set) \w+\(\w*\)\{/.test(p) && !/^\w+:(\(\w*(,\w+)*\)|\w+)=>/.test(p));
   ok('every RENDER_ENV key is a function or a getter and setter, never a value', parts.length > 0 && bad.length === 0, bad.join(' | ') || parts.length + ' keys');
+  /* A fixed key of the design's list goes by that key, into the page's function it names: display is applyDisplaySettings. */
+  const FIXED = { display: 'applyDisplaySettings' };
   const BROWSER = { doc: /^\(\)=>document$/, win: /^\(\)=>window$/, raf: /^(\w+)=>requestAnimationFrame\(\1\)$/, state: /^\(\)=>S$/ };
   const notSame = parts.filter(p => /^\w+:/.test(p)).filter(p => {
     const key = p.slice(0, p.indexOf(':')), val = p.slice(p.indexOf(':') + 1);
     if (BROWSER[key]) return !BROWSER[key].test(val);
     const m = val.match(/^\(?([\w,]*)\)?=>(\w+)\(([\w,]*)\)$/);
-    return !m || m[2] !== key || m[1] !== m[3];
+    return !m || m[2] !== (FIXED[key] || key) || m[1] !== m[3];
   });
-  ok('each function in it is an arrow into the page\'s function of the same name, so a swap of one reaches the draw', notSame.length === 0, notSame.join(' | '));
+  ok('each function in it is an arrow into the page\'s function of the same name (display, the fixed key, into applyDisplaySettings), so a swap of one reaches the draw', notSame.length === 0, notSame.join(' | '));
   const names = new Set(parts.map(p => (p.match(/^(?:(?:get|set) )?(\w+)/) || [])[1]));
   const modText = blankComments(read('src/app/page.js'));
   const body = (modText.match(/function render\(env\)\{[\s\S]*?\n\}\n\nfunction renderNow\(env\)\{[\s\S]*?\n\}\n/) || [''])[0];
@@ -337,6 +343,94 @@ head('the page hands its draw to this');
   const first = +((map.match(/^- `render` \(line \d+\): first at line (\d+)/m) || [])[1] || 0);
   const envLine = raw.slice(0, raw.indexOf('const RENDER_ENV={')).split('\n').length;
   ok('RENDER_ENV is made above the first statement that reaches render() as the script loads', first > 0 && envLine > 0 && envLine < first, `RENDER_ENV at ${envLine}, first reach at ${first}`);
+}
+
+head('display(): the reading settings on the screen as it is');
+/* A stub page for display(): <html>, #app with its classes, width and padding, a question card with its text size, an
+   explanation and a figure row where asked for, and an env whose functions log what they were asked, in order. */
+function dispWorld({ width = 'standard', layout = 'split', app = true, card = true, font = '20px', reveal = false, figs = false, clientWidth = 2000, padL = '10px', padR = '14px' } = {}) {
+  const log = [];
+  const set = new Set();
+  const html = { dataset: {} };
+  Object.defineProperty(html.dataset, 'readingWidth', { set(v) { log.push('width ' + v); this._w = v; }, get() { return this._w; }, enumerable: true });
+  const appEl = app ? { id: 'app', clientWidth, classList: { toggle(c, on) { log.push('toggle ' + c + ' ' + on); on ? set.add(c) : set.delete(c); }, contains: c => set.has(c) },
+    querySelector: q => (q === '.reading-figs' ? (figs ? { figs: 1 } : null) : null) } : null;
+  const cardEl = card ? { card: 1 } : null;
+  const doc = { documentElement: html,
+    getElementById: id => { log.push('find #' + id); return id === 'app' ? appEl : null; },
+    querySelector: q => { log.push('query ' + q); return q === '.q-card' ? cardEl : q === '.reveal-card' ? (reveal ? { reveal: 1 } : null) : null; } };
+  const env = { doc: () => doc,
+    getComputedStyle: el => { log.push('style ' + (el === cardEl ? 'card' : el === appEl ? 'app' : '?')); return el === cardEl ? { fontSize: font } : { paddingLeft: padL, paddingRight: padR }; },
+    displaySettings: () => { log.push('displaySettings'); return { width, layout }; },
+    syncRailShown: () => log.push('syncRailShown') };
+  return { log, set, html, env, run: () => { try { P.display(env); return 'ok'; } catch (err) { return 'THREW ' + err.message; } } };
+}
+{
+  const widths = ['narrow', 'standard', 'wide', 'full'].map(width => { const w = dispWorld({ width }); w.run(); return w.html.dataset.readingWidth; });
+  ok('each width the settings hold is written on <html>', J(widths) === J(['narrow', 'standard', 'wide', 'full']), J(widths));
+
+  const cls = o => { const w = dispWorld(o); const r = w.run(); return r === 'ok' ? [...w.set].sort().join(' ') || '(none)' : r; };
+  const split = cls({ layout: 'split', reveal: true }), focused = cls({ layout: 'focused', reveal: true }), noReveal = cls({ layout: 'split', reveal: false });
+  ok('split with an explanation on screen and room: laid out wide, and split', split === 'reading-split reading-wide-layout', split);
+  ok('focused, or split with no explanation on screen: neither', focused === '(none)' && noReveal === '(none)', focused + ' / ' + noReveal);
+  const narrow = cls({ layout: 'split', reveal: true, clientWidth: 600 });
+  ok('split with an explanation but no room for two columns: wide, not split', narrow === 'reading-wide-layout', narrow);
+
+  /* 20px text: 56em is 1120px, and 24px more; #app's padding is 10 + 14. So the edge is a clientWidth of 1168. */
+  const edge = cw => cls({ layout: 'focused', figs: true, clientWidth: cw });
+  ok('fig-split at the edge of 56em + 24px, inside the padding: on at 1168, off at 1167, on at 1169',
+     edge(1168) === 'fig-split' && edge(1167) === '(none)' && edge(1169) === 'fig-split', [1167, 1168, 1169].map(edge).join(' / '));
+  ok('and only for a figure question', cls({ layout: 'focused', figs: false, clientWidth: 3000 }) === '(none)');
+  const three = cls({ layout: 'split', reveal: true, figs: true, clientWidth: 3000 });
+  ok('not while the explanation stands beside the question: split, and no fig-split', three === 'reading-split reading-wide-layout', three);
+
+  /* With no question card the text size is 16px: 896 + 24, and the 24px of padding: the edge is 944. */
+  const bare = cw => cls({ layout: 'focused', card: false, figs: true, clientWidth: cw });
+  ok('with no .q-card the size is 16px: fig-split on at 944, off at 943', bare(944) === 'fig-split' && bare(943) === '(none)', bare(943) + ' / ' + bare(944));
+  const none = dispWorld({ app: false, reveal: true, figs: true });
+  const nr = none.run();
+  ok('with no #app: no error, the width still written, nothing toggled, and the rail still synced',
+     nr === 'ok' && none.html.dataset.readingWidth === 'standard' && !none.log.some(l => l.startsWith('toggle')) && none.log[none.log.length - 1] === 'syncRailShown', nr + ' ' + J(none.log));
+
+  const w = dispWorld({ layout: 'split', reveal: true, figs: true });
+  w.run();
+  ok('syncRailShown is called last, and once', w.log[w.log.length - 1] === 'syncRailShown' && w.log.filter(l => l === 'syncRailShown').length === 1, J(w.log.slice(-3)));
+  ok('in the page\'s order: the settings, the width, #app and the card found, the card measured, the layout, the split, then the figures, then the rail',
+     J(w.log) === J(['displaySettings', 'width standard', 'find #app', 'query .q-card', 'style card', 'query .reveal-card', 'toggle reading-wide-layout true', 'query .reveal-card', 'style app', 'style app',
+       'toggle reading-split true', 'toggle fig-split false', 'syncRailShown']), J(w.log));
+}
+
+head('the page hands its display settings to this');
+{
+  const LINE = 'function applyDisplaySettings(){ return Page.display(DISPLAY_ENV); }';
+  ok('applyDisplaySettings() is one line into Page.display, handed DISPLAY_ENV, defined once', count(LINE) === 1 && count('function applyDisplaySettings(') === 1, count(LINE) + ' of that line');
+  const GONE = ["h.dataset.readingWidth=v.width;", "app.classList.toggle('fig-split'", "app.classList.toggle('reading-split'"];
+  ok('and its body is no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 26) + ':' + count(t)).join(' '));
+  const ENV = (pg.match(/const DISPLAY_ENV=\{[^\n]*\};/) || [''])[0];
+  const WANT = 'const DISPLAY_ENV={doc:()=>document,getComputedStyle:el=>getComputedStyle(el),displaySettings:()=>displaySettings(),syncRailShown:()=>syncRailShown()};';
+  ok('DISPLAY_ENV lends the document, getComputedStyle, displaySettings() and syncRailShown(), each an arrow into the page\'s own, and nothing else',
+     ENV === WANT && count('const DISPLAY_ENV=') === 1, ENV.slice(0, 160));
+  ok('displaySettings() and syncRailShown() stay the page\'s', count('function displaySettings(){') === 1 && count('function syncRailShown(){') === 1);
+  const map = read('docs/SHELL-MAP.md');
+  const first = +((map.match(/^- `render` \(line \d+\): first at line (\d+)/m) || [])[1] || 0);
+  const envLine = raw.slice(0, raw.indexOf('const DISPLAY_ENV={')).split('\n').length;
+  const slotLine = raw.slice(0, raw.indexOf('@@SLOT[src:src/app/page.js]@@')).split('\n').length;
+  ok('the module\'s slot and DISPLAY_ENV both stand above the first line that reaches the draw, and so applyDisplaySettings(), as the script loads',
+     first > 0 && slotLine > 1 && envLine > slotLine && envLine < first, `slot at ${slotLine}, DISPLAY_ENV at ${envLine}, first reach at ${first}`);
+  /* The page's own line and env, run over stand-ins named as the page names them, with this module as Page. */
+  const ran = (() => {
+    const calls = [], set = new Set();
+    const app = { clientWidth: 1168, classList: { toggle: (c, on) => { calls.push(c + ' ' + on); on ? set.add(c) : set.delete(c); }, contains: c => set.has(c) }, querySelector: q => (q === '.reading-figs' ? {} : null) };
+    const card = {};
+    const c2 = { calls, Page: P, document: { documentElement: { dataset: {} }, getElementById: id => (id === 'app' ? app : null), querySelector: q => (q === '.q-card' ? card : null) },
+      getComputedStyle: el => (calls.push('style'), el === card ? { fontSize: '20px' } : { paddingLeft: '10px', paddingRight: '14px' }),
+      displaySettings: () => (calls.push('displaySettings'), { width: 'wide', layout: 'focused' }), syncRailShown: () => calls.push('syncRailShown') };
+    vm.createContext(c2);
+    try { vm.runInContext(ENV.replace(/^const /, 'var ') + '\n' + LINE + '\napplyDisplaySettings();', c2); } catch (err) { return 'THREW ' + err.message; }
+    return J(calls) + ' ' + c2.document.documentElement.dataset.readingWidth;
+  })();
+  ok('and the page\'s own line and env, run, reach the page\'s displaySettings(), getComputedStyle and syncRailShown()',
+     ran === J(['displaySettings', 'style', 'reading-wide-layout false', 'reading-split false', 'style', 'style', 'fig-split true', 'syncRailShown']) + ' wide', ran);
 }
 
 summarised = true;

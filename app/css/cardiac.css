@@ -13,7 +13,7 @@
   /* The plate: its own dark ground, a hairline ring to separate it from a
      cream splash, and a shadow deep enough to sit it on the page rather than
      float above it. */
-  background:#0b1622;
+  background:var(--fixed-0b1622);
   box-shadow:0 18px 46px rgba(3,12,24,.5), 0 0 0 1px rgba(148,190,220,.14),
              inset 0 0 60px rgba(4,10,18,.55);
   overflow:hidden;
@@ -136,8 +136,8 @@
 .hero-live{padding-bottom:clamp(104px,min(16vw,13vh),158px)!important}
 .hero-ecg{position:absolute;left:0;right:0;bottom:0;height:62px;width:100%;
   z-index:0;opacity:.72;pointer-events:none;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
-  mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+  -webkit-mask-image:linear-gradient(90deg,transparent,var(--black) 8%,var(--black) 92%,transparent);
+  mask-image:linear-gradient(90deg,transparent,var(--black) 8%,var(--black) 92%,transparent)}
 .hero-inner{position:relative;z-index:2}
 .hero-greet{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
   color:color-mix(in srgb,var(--hero-accent) 88%,transparent);margin-bottom:6px;animation:riseIn .5s var(--glide) both}
@@ -149,13 +149,13 @@
    a theme token for the mix, so the same ground in the same theme, without the
    tint or the glow. None of them applies where color-mix() is read. */
 @supports not (color:color-mix(in srgb,red,blue)){.hero-greet{color:var(--hero-accent)}}
-.hero-h1{font-family:var(--font-display);font-size:48px;line-height:1;color:#fff;
+.hero-h1{font-family:var(--font-display);font-size:48px;line-height:1;color:var(--ink-on-dark);
   margin-top:0;font-weight:400;
   letter-spacing:-.02em;margin-bottom:12px;animation:riseIn .55s var(--glide) .05s both}
 .hero-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
   animation:riseIn .55s var(--glide) .12s both}
 .hl-item{font-size:13px;color:rgba(255,255,255,.62)}
-.hl-item b{color:#fff;font-weight:700;font-size:13px}
+.hl-item b{color:var(--ink-on-dark);font-weight:700;font-size:13px}
 .hl-dot{width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.28)}
 
 /* live rhythm label under the hero stats, crossfades on each rotation */
@@ -224,8 +224,8 @@
     repeating-linear-gradient(0deg,  color-mix(in srgb, var(--teal) 42%, transparent) 0 1px, transparent 1px 25px),
     repeating-linear-gradient(90deg, color-mix(in srgb, var(--teal) 42%, transparent) 0 1px, transparent 1px 25px);
   opacity:.16;
-  -webkit-mask-image:radial-gradient(120% 90% at 12% 0%, #000 0%, transparent 72%);
-  mask-image:radial-gradient(120% 90% at 12% 0%, #000 0%, transparent 72%);
+  -webkit-mask-image:radial-gradient(120% 90% at 12% 0%, var(--black) 0%, transparent 72%);
+  mask-image:radial-gradient(120% 90% at 12% 0%, var(--black) 0%, transparent 72%);
   animation:pearlPaper 28s linear infinite}
 @supports not (color:color-mix(in srgb,red,blue)){.pearl-card::before{background-image:none}}
 /* A wash of the accent moving out of phase with the paper, so the card is
@@ -465,7 +465,7 @@
   position:absolute;right:clamp(10px,2.4vw,22px);top:clamp(6px,1.6vw,16px);
   width:clamp(124px,15vw,168px);height:clamp(132px,16vw,178px);z-index:1}
 .hero-heart-plate{
-  border-radius:24%;overflow:hidden;background:#0b1622;pointer-events:none;
+  border-radius:24%;overflow:hidden;background:var(--fixed-0b1622);pointer-events:none;
   transition:opacity .5s var(--glide);
   box-shadow:0 10px 26px rgba(3,12,24,.34), 0 0 0 1px rgba(148,190,220,.13),
              inset 0 0 34px rgba(4,10,18,.5)}
@@ -673,8 +673,8 @@ html[data-palette="contrast"] .ref-card{background:var(--card);border-color:var(
 .pearl-morecue .icon{transition:transform .25s var(--spring,ease)}
 .pearl-card.pearl-all .pearl-morecue .icon{transform:rotate(180deg)}
 .pearl-morecue:active{transform:scale(.97)}
-.pearl-card.pearl-more .pearl-bodywrap{-webkit-mask-image:linear-gradient(180deg,#000 80%,transparent);
-  mask-image:linear-gradient(180deg,#000 80%,transparent)}
+.pearl-card.pearl-more .pearl-bodywrap{-webkit-mask-image:linear-gradient(180deg,var(--black) 80%,transparent);
+  mask-image:linear-gradient(180deg,var(--black) 80%,transparent)}
 .pearl-card.pearl-all .pearl-bodywrap{overflow:visible}
 /* The figure: on a white mat, since reference diagrams are drawn on white and a dark theme put them in a dark well;
    larger; named, with how to enlarge it; and a caption in the text colour at a reading size. */
@@ -826,10 +826,10 @@ html[data-palette="contrast"] .door{background:var(--card)}
 .miss-card{border-color:var(--red-b)}
 .miss-card .fc-cta{color:var(--red-ink)}
 .all-card{background:linear-gradient(135deg,var(--hero-a),var(--hero-b));border-color:rgba(255,255,255,.12)}
-.all-card .fc-title{color:#fff}
+.all-card .fc-title{color:var(--ink-on-dark)}
 .all-card .fc-sub{color:rgba(255,255,255,.6)}
 .all-card .fc-badge{color:rgba(255,255,255,.7);border-color:rgba(255,255,255,.22)}
-.all-card .fc-cta{color:#5EEAD4}
+.all-card .fc-cta{color:var(--fixed-5eead4)}
 
 /* ── chapter tiles ── */
 .ch-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--s3)}
@@ -946,7 +946,7 @@ html[data-palette="contrast"] .door{background:var(--card)}
 
 /* ── rhythm lab ── */
 .lab-monitor{position:relative;border-radius:18px;overflow:hidden;height:210px;
-  background:#050D1A;border:1px solid rgba(94,234,212,.2);margin-bottom:10px;
+  background:var(--fixed-050d1a);border:1px solid rgba(94,234,212,.2);margin-bottom:10px;
   box-shadow:inset 0 0 40px rgba(45,212,191,.07)}
 .lab-monitor canvas{width:100%;height:100%;display:block}
 /* No backdrop-filter: the trace under it is drawn every frame, and a blur over a canvas that moves is blurred again on every
@@ -954,7 +954,7 @@ html[data-palette="contrast"] .door{background:var(--card)}
 .lab-readout{position:absolute;left:14px;bottom:10px;display:flex;align-items:baseline;gap:8px;
   background:rgba(5,13,26,.9);padding:4px 10px;border-radius:99px;
   border:1px solid rgba(94,234,212,.22)}
-.lab-name{font-size:13px;font-weight:800;color:#5EEAD4;letter-spacing:-.01em}
+.lab-name{font-size:13px;font-weight:800;color:var(--fixed-5eead4);letter-spacing:-.01em}
 .lab-hr{font-family:var(--font-mono);font-size:11px;color:rgba(255,255,255,.5)}
 .physio-panel{padding:0;overflow:hidden}
 .physio-panel>.panel-h,.twelve-panel>.panel-h{

@@ -175,7 +175,9 @@ head('a lost context, and a restored one');
 head('Home starts only the selected renderer');
 {
   const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
-  const start = app.indexOf('function syncHomeMotion(){'), end = app.indexOf('\n}', start);
+  /* syncHomeMotion is src/app/home.js's since E1 part 4d: the page's HOME_MOTION_ENV and its one line, run over the module. */
+  const LINE = 'function syncHomeMotion(){ return HomeScreen.syncMotion(HOME_MOTION_ENV); }';
+  const start = app.indexOf('const HOME_MOTION_ENV={'), end = app.indexOf(LINE, start) + LINE.length;
   const panel = {}, slot = { dataset: {} };
   let mechanical = true, failedModel = false, mounts = 0, starts = 0, stops = 0, waiting;
   const ctx = {
@@ -186,13 +188,14 @@ head('Home starts only the selected renderer');
     MedicalHeart: { sync() {}, failed: target => target === panel && failedModel },
     Wallpaper: { sync() {} }, homeWallpaper: () => 'none', themeIsDark: () => false,
     matchMedia: () => ({ matches: false }), apexIsFull: () => false, prefersSteampunk: () => mechanical,
+    HomeScreen: require('../src/app/home.js').HomeScreen, clearInterval,
     mountHeroHeart3d() {
       mounts++;
       ctx.heroHeart3d = { start() { starts++; }, stop() { stops++; } };
       ctx.syncHomeMotion(); // the real anatomical mount resyncs after creation
     },
   };
-  vm.runInNewContext(app.slice(start, end + 2), ctx);
+  vm.runInNewContext(start < 0 || end < LINE.length ? '' : app.slice(start, end), ctx);
   ctx.syncHomeMotion();
   const defaultDeferred = !waiting && mounts === 0;
   failedModel = true;

@@ -80,7 +80,8 @@ var S = {};
   };
   const APP_CSS = require('./_appcut.js').stylesheet();
   const APP_HTML = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
-  const NAV = '.nav{color:#fff;height:var(--navh);display:flex;align-items:center;';
+  const NAV = '.nav{color:#fff;height:var(--navh);display:flex;align-items:center;';        /* the fixture's own rule */
+  const APP_NAV = '.nav{color:var(--ink-on-dark);height:var(--navh);display:flex;align-items:center;'; /* the shipped one */
   const MEMORY = '/* ══════════════ Durable memory — see src/core/memory.js ══════════════ */';
   const BANNER = '/* ── glass — why, in app/systole.html "Glass" ── */';
   const cssFrom = once(APP_CSS, BANNER, 'the stylesheet') + BANNER.length;
@@ -88,7 +89,7 @@ var S = {};
   const nextTokens = '/* Explicit Daylight and Midnight */';
   const tokenFrom = once(APP_CSS, glassTokens, 'the stylesheet') + glassTokens.length;
   const tokens = APP_CSS.slice(tokenFrom, once(APP_CSS, nextTokens, 'the stylesheet'));
-  const css = tokens + APP_CSS.slice(cssFrom, once(APP_CSS, NAV, 'the stylesheet'));
+  const css = tokens + APP_CSS.slice(cssFrom, once(APP_CSS, APP_NAV, 'the stylesheet'));
   const jsFrom = once(APP_HTML, '/* ══════════════ Glass ══════════════', 'app/systole.html');
   const js = APP_HTML.slice(jsFrom, APP_HTML.indexOf(MEMORY, jsFrom));
   ok('the tokens, rules and script were found, and are whole', /--gl-shine:/.test(tokens) && css.length > 2000 && /backdrop-filter/.test(css) &&

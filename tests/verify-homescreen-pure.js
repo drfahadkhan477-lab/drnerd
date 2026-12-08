@@ -21,6 +21,9 @@
  *   - the brain: nothing without BrainMap or neurons; a neuron for each part, chosen or not; lobes, axons,
  *     signals, glow, flashes, sparks and branches as the layout says; and what the chosen neuron holds;
  *   - that each reads the names it should of the state and the kit, and changes nothing;
+ *   - Home's motion (syncMotion, E1 part 4d) over a stub env: what makes Home visible, pause and Reduce Motion, the
+ *     anatomy mounted once per slot, the pause button, the three loops, the rotation, the page's callback, and the
+ *     page's one line and HOME_MOTION_ENV read from the page;
  *   - the page's lines, the actions the markup names (each in the page's table as written; no inline handler
  *     but the scroll and key ones left), and those lines over the page's own helpers: the Labs
  *     page with and without notes and Apex's memory, the Brain page over the real FSRS and BrainMap, the Home
@@ -577,6 +580,130 @@ head('the Home page\'s own, moved from the page (docs/ROADMAP.md, E1 part 5f)');
   ok('its Home kit is the twenty-six names homeHtml() reads, each the page\'s own as it stands, the two images whole',
      hk && typeof hk === 'object' && J(Object.keys(hk).sort()) === J([...HK_READS].sort()) && Object.keys(hk).filter(k => !/_IMG$|buildProgress/.test(k)).every(k => hk[k] === c1[k]) && /^<img [^>]*src="data:image\/webp;base64,SLOT"/.test(hk.HERO_IMG) && /^<img class="atlas-anatomy"/.test(hk.ATLAS_IMG),
      hk && typeof hk === 'object' ? Object.keys(hk).length + ' names' : String(hk));
+}
+
+head('Home\'s motion, moved from the page (docs/ROADMAP.md, E1 part 4d)');
+{
+  /* A stub page: the four elements syncMotion() asks the document for, the three loops, the timer and a log of every
+     call, in order. clearInterval is the module's global, so it is replaced here for the length of each call. */
+  const SELF = function pageSync() {};
+  const world = (o = {}) => {
+    const log = [], w = { timer: o.timer === undefined ? null : o.timer, self: SELF };
+    const loop = name => ({ start: () => log.push(name + '.start'), stop: () => log.push(name + '.stop'), resume: () => log.push(name + '.resume'), pause: () => log.push(name + '.pause') });
+    const attrs = {};
+    const pause = { hidden: 'unset', getAttribute: k => (k in attrs ? attrs[k] : null), setAttribute: (k, v) => { attrs[k] = v; log.push('pause.' + k + '=' + v); }, attrs };
+    const els = { heroMedicalHeart: o.noPanel ? null : { id: 'panel' }, homePages: { id: 'pages' }, heroHeart3dSlot: o.slot || { dataset: {} }, medicalPause: o.noPause ? null : pause };
+    const doc = { visibilityState: o.hidden ? 'hidden' : 'visible', getElementById: id => els[id] === undefined ? null : els[id] };
+    const win = { HERO_MEDICAL_ASSET: o.noAsset ? undefined : { model: 'm' } };
+    if (o.prepare) win.prepareHeroMesh = cb => log.push(['prepare', cb]);
+    const env = {
+      S: () => ({ screen: o.screen || 'home' }), homePage: () => (o.homePage === undefined ? 0 : o.homePage), figPs: () => o.figPs || null,
+      apexIsFull: () => !!o.apexFull, atlasPaused: () => !!o.paused, atlas3D: () => o.atlas3D !== false, atlasReading: () => o.reading !== false,
+      reduced: () => !!o.reduced, doc: () => doc, win: () => win,
+      MedicalHeart: () => ({ sync: (panel, cfg, active, stop, cb) => log.push(['medical', panel && panel.id, cfg === win.HERO_MEDICAL_ASSET, active, stop, cb]), failed: () => !!o.failed }),
+      Wallpaper: () => ({ sync: (host, opt) => log.push(['wallpaper', host && host.id, opt]) }),
+      prefersSteampunk: () => !!o.mechanical, homeWallpaper: () => 'dusk', themeIsDark: () => !!o.dark,
+      mountHeroHeart3d: () => log.push('mount'),
+      heroMon: () => (o.noMon ? null : loop('heroMon')), heroHeart3d: () => (o.noHeart ? null : loop('heroHeart3d')), pearlTrace: () => (o.noTrace ? null : loop('pearlTrace')),
+      rotateTimer: () => w.timer, setRotateTimer: v => { w.timer = v; log.push('setTimer ' + v); },
+      startHeroRotation: () => { log.push('startHeroRotation'); return 'T' + (log.filter(x => x === 'startHeroRotation').length); },
+      self: () => w.self,
+    };
+    const sync = () => { const ci = global.clearInterval; global.clearInterval = t => log.push('clearInterval ' + t);
+      try { return M.syncMotion(env); } catch (err) { log.push('THREW ' + err.message); } finally { global.clearInterval = ci; } };
+    return { log, w, env, els, attrs, pause, sync, win };
+  };
+  const wp = w => (w.log.find(x => x[0] === 'wallpaper') || [])[2] || {};
+  const med = w => w.log.find(x => x[0] === 'medical') || [];
+  const loops = w => w.log.filter(x => typeof x === 'string' && /^(heroMon|heroHeart3d|pearlTrace)\./.test(x));
+  ok('syncMotion is the module\'s', typeof M.syncMotion === 'function');
+
+  const base = world({ mechanical: true }); base.sync();
+  ok('on Home, its own page, shown, no figure, Apex not full: visible — the wallpaper active and moving, in the page\'s theme',
+     J(wp(base)) === J({ kind: 'dusk', active: true, still: false, dark: false }) && (base.log.find(x => x[0] === 'wallpaper') || [])[1] === 'pages', J(wp(base)));
+  ok('and the mechanical heart told it is active, not stopped, over its panel and the page\'s model', J(med(base).slice(1, 5)) === J(['panel', true, true, false]), J(med(base).slice(1, 5)));
+  const CONDS = { 'another screen': { screen: 'quiz' }, 'the Brain page': { homePage: 1 }, 'a hidden document': { hidden: true }, 'a figure open': { figPs: {} }, 'Apex full': { apexFull: true } };
+  const notVisible = Object.entries(CONDS).map(([k, c]) => { const w = world(Object.assign({ mechanical: true }, c)); w.sync();
+    return [k, wp(w).active === false && med(w)[3] === false && J(loops(w)) === J(['heroMon.stop', 'heroHeart3d.stop', 'pearlTrace.pause'])]; });
+  ok('each condition alone makes Home not visible: the wallpaper and the mechanical heart inactive, every loop stopped',
+     notVisible.every(x => x[1]), J(notVisible));
+
+  const paused = world({ paused: true }), reduced = world({ reduced: true }); paused.sync(); reduced.sync();
+  ok('paused, and Reduce Motion, each stop it: the wallpaper still, the mechanical heart told to stop',
+     wp(paused).still === true && wp(reduced).still === true && med(paused)[4] === true && med(reduced)[4] === true && wp(paused).active === true, J([wp(paused), wp(reduced)]));
+  ok('paused stops the loops; Reduce Motion alone leaves them to run (each draws its own still frame)',
+     J(loops(paused)) === J(['heroMon.stop', 'heroHeart3d.stop', 'pearlTrace.pause']) && J(loops(reduced)) === J(['heroMon.start', 'heroHeart3d.start', 'pearlTrace.resume']), J([loops(paused), loops(reduced)]));
+  ok('the pause button: paused, "Play motion", pressed, shown', paused.attrs['aria-label'] === 'Play motion' && paused.attrs['aria-pressed'] === 'true' && paused.pause.hidden === false, J([paused.attrs, paused.pause.hidden]));
+  ok('Reduce Motion alone: "Pause motion", not pressed, and hidden (Settings holds the rest)', reduced.attrs['aria-label'] === 'Pause motion' && reduced.attrs['aria-pressed'] === 'false' && reduced.pause.hidden === true, J([reduced.attrs, reduced.pause.hidden]));
+  ok('moving: "Pause motion", not pressed, shown', base.attrs['aria-label'] === 'Pause motion' && base.attrs['aria-pressed'] === 'false' && base.pause.hidden === false, J([base.attrs, base.pause.hidden]));
+  { const w = world(); w.sync(); const n = w.log.length; w.sync();
+    ok('a label already right is not written again; pressed is', w.log.slice(n).filter(x => /^pause\.aria-label/.test(x)).length === 0 && w.log.slice(n).includes('pause.aria-pressed=false'), J(w.log.slice(n).filter(x => /^pause/.test(x)))); }
+  { const w = world({ noPause: true, noPanel: true }); w.sync(); ok('with no pause button and no panel, nothing throws', !w.log.some(x => /THREW/.test(x)), J(w.log.filter(x => /THREW/.test(x)))); }
+
+  { const slot = { dataset: {} }, w = world({ slot }); w.sync(); w.sync();
+    ok('the 3D anatomy heart is mounted once per slot: the slot marked, mountHeroHeart3d() once over two syncs', w.log.filter(x => x === 'mount').length === 1 && slot.dataset.anatomyMounted === '1', J(w.log.filter(x => x === 'mount')));
+    const fresh = world({ slot: { dataset: {} } }); fresh.sync();
+    ok('and a new slot is mounted again', fresh.log.filter(x => x === 'mount').length === 1); }
+  { const slot = { dataset: {} }, w = world({ slot, prepare: true }); w.sync();
+    ok('with the split build\'s prepareHeroMesh, that is asked instead, the slot left unmarked', w.log.filter(x => x === 'mount').length === 0 && w.log.filter(x => x[0] === 'prepare').length === 1 && !slot.dataset.anatomyMounted, J(w.log.filter(x => x === 'mount' || x[0] === 'prepare').map(x => x === 'mount' ? x : x[0]))); }
+  const noMount = { 'not visible': { homePage: 1 }, 'the illustration (no 3D)': { atlas3D: false }, 'the mechanical heart, working': { mechanical: true } };
+  const nm = Object.entries(noMount).map(([k, c]) => { const w = world(c); w.sync(); return [k, w.log.filter(x => x === 'mount').length === 0 && !w.els.heroHeart3dSlot.dataset.anatomyMounted]; });
+  ok('no anatomy mounted when Home is not visible, in the illustration, or while the mechanical heart works', nm.every(x => x[1]), J(nm));
+  { const w = world({ mechanical: true, failed: true }); w.sync(); ok('but one is when the mechanical heart failed', w.log.filter(x => x === 'mount').length === 1); }
+  { const w = world({ mechanical: true }); w.sync();
+    ok('while the mechanical heart works the 3D heart is stopped, and the strip still runs', J(loops(w)) === J(['heroMon.start', 'heroHeart3d.stop', 'pearlTrace.resume']), J(loops(w))); }
+  { const w = world({ atlas3D: false }); w.sync(); ok('in the illustration the strip and the 3D heart stop', J(loops(w)) === J(['heroMon.stop', 'heroHeart3d.stop', 'pearlTrace.resume']), J(loops(w))); }
+  { const w = world({ reading: false }); w.sync(); ok('with no pearl to read, the pearl\'s trace pauses', J(loops(w)) === J(['heroMon.start', 'heroHeart3d.start', 'pearlTrace.pause']), J(loops(w))); }
+  { const w = world({ noMon: true, noHeart: true, noTrace: true }); w.sync(); ok('with no loops made yet, nothing is started and nothing throws', loops(w).length === 0 && !w.log.some(x => /THREW|startHeroRotation/.test(x)), J(w.log.filter(x => typeof x === 'string'))); }
+
+  { const w = world(); w.sync(); w.sync();
+    ok('the rotation is started once while Home moves, and kept', w.log.filter(x => x === 'startHeroRotation').length === 1 && w.w.timer === 'T1', J(w.log.filter(x => /Rotation|Timer/.test(x))));
+    w.env.atlasPaused = () => true; w.sync();
+    ok('and cleared, and forgotten, when it stops', w.log.includes('clearInterval T1') && w.w.timer === null, J(w.log.filter(x => /clearInterval|setTimer/.test(x)))); }
+  { const w = world({ homePage: 1 }); w.sync(); ok('with no timer and nothing moving, nothing is cleared or started', !w.log.some(x => /clearInterval|setTimer|startHeroRotation/.test(x))); }
+  { const w = world({ noMon: true }); w.sync(); ok('with no strip, the rotation is not started', !w.log.includes('startHeroRotation')); }
+  { const order = world({ mechanical: true, failed: true }); order.sync();
+    const names = order.log.map(x => Array.isArray(x) ? x[0] : x.replace(/[ =].*/, '').replace(/\.(start|stop|resume|pause)$/, ''));
+    ok('in the page\'s order: the mechanical heart, the wallpaper, the mount, the pause button, the strip, the 3D heart, the trace, the rotation',
+       J(names.filter((x, i) => names.indexOf(x) === i)) === J(['medical', 'wallpaper', 'mount', 'pause.aria-label', 'pause.aria-pressed', 'heroMon', 'heroHeart3d', 'pearlTrace', 'startHeroRotation', 'setTimer']), J(names)); }
+
+  { const w = world({ mechanical: true, prepare: true }); const other = function replaced() {}; w.sync(); w.w.self = other; w.env.MedicalHeart = () => ({ sync: (...a) => w.log.push(['medical2', a[4]]), failed: () => true }); w.sync();
+    const first = med(w)[5], prep = w.log.filter(x => x[0] === 'prepare').map(x => x[1]), second = (w.log.find(x => x[0] === 'medical2') || [])[1];
+    ok('the callback handed to MedicalHeart.sync and prepareHeroMesh is the page\'s own syncHomeMotion, asked each time, so a replaced one is the one called back',
+       first === SELF && second === other && prep.length === 1 && prep[0] === other, J([first && first.name, second && second.name, prep.map(f => f && f.name)])); }
+
+  /* The page's lines. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), page = blankComments(raw), n = t => page.split(t).length - 1;
+  const LINE = 'function syncHomeMotion(){ return HomeScreen.syncMotion(HOME_MOTION_ENV); }';
+  ok('syncHomeMotion() is one line into the module, declared once, and its body is no longer the page\'s',
+     n(LINE) === 1 && n('function syncHomeMotion(') === 1 && n("const visible=S.screen==='home'") === 0 && n('heroRotateTimer=startHeroRotation()') === 0, n(LINE) + ' ' + n('function syncHomeMotion('));
+  const at = page.indexOf('const HOME_MOTION_ENV={'), envEnd = at < 0 ? -1 : page.indexOf('};\n', at) + 2;
+  ok('HOME_MOTION_ENV stands below the module\'s slot and above the line', at > page.indexOf('@@SLOT[src:src/app/home.js]@@') && page.indexOf('@@SLOT[src:src/app/home.js]@@') >= 0 && envEnd > 0 && envEnd < page.indexOf(LINE), J([at, envEnd, page.indexOf(LINE)]));
+  ok('and the page keeps heroRotateTimer as its own let, which mountHero() clears too', /\nlet heroMon=null,[^\n]*\bheroRotateTimer=null\b/.test(page) && /function mountHero\(\)\{[\s\S]*?clearInterval\(heroRotateTimer\); heroRotateTimer=null;/.test(page));
+  /* The page's own line as it stands, wherever it is, not the line this file expects. */
+  const lineAt = page.indexOf('function syncHomeMotion('), own = lineAt < 0 ? '' : raw.slice(lineAt, raw.indexOf('\n', lineAt));
+  const src = at < 0 ? '' : raw.slice(at, envEnd).replace(/^const /, 'var ') + '\n' + own;
+  const names = { S: { s: 1 }, homePage: 0, figPs: { f: 1 }, atlasPaused: true, atlas3D: false, atlasReading: true, MedicalHeart: { m: 1 }, Wallpaper: { w: 1 },
+    heroMon: { mon: 1 }, heroHeart3d: { h: 1 }, pearlTrace: { t: 1 }, heroRotateTimer: 'T9', document: { d: 1 }, queries: [] };
+  const c = Object.assign({}, names, { apexIsFull: () => 'FULL', prefersSteampunk: () => 'STEAM', homeWallpaper: () => 'aurora', themeIsDark: () => 'DARK',
+    mountHeroHeart3d: () => 'MOUNTED', startHeroRotation: () => 'ROT', matchMedia: q => { c.queries.push(q); return { matches: 'REDUCED' }; },
+    HomeScreen: { syncMotion: env => { c.handed = env; return 'R'; } } });
+  c.window = { win: 1 }; vm.createContext(c);
+  try { vm.runInContext(src, c); } catch (err) { c.err = err.message; }
+  const E = c.HOME_MOTION_ENV || {}, call = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  ok('the page\'s line hands the module HOME_MOTION_ENV and returns what it returns', call(() => c.syncHomeMotion()) === 'R' && c.handed === E && !!c.HOME_MOTION_ENV, String(c.err || ''));
+  const read = Object.keys(names).filter(k => k !== 'queries' && k !== 'document' && k !== 'heroRotateTimer').every(k => call(() => E[k]()) === c[k]);
+  ok('HOME_MOTION_ENV lends the page\'s S, homePage, figPs, atlasPaused, atlas3D, atlasReading, MedicalHeart, Wallpaper, heroMon, heroHeart3d and pearlTrace, as they are when asked',
+     read && (c.heroMon = { mon: 2 }, call(() => E.heroMon()) === c.heroMon), String(c.err || 'read'));
+  ok('and its functions: apexIsFull, prefersSteampunk, homeWallpaper, themeIsDark, mountHeroHeart3d, startHeroRotation, the document and the window',
+     J(['apexIsFull', 'prefersSteampunk', 'homeWallpaper', 'themeIsDark', 'mountHeroHeart3d', 'startHeroRotation'].map(k => call(() => E[k]()))) === J(['FULL', 'STEAM', 'aurora', 'DARK', 'MOUNTED', 'ROT']) && call(() => E.doc()) === c.document && call(() => E.win()) === c.window,
+     J(['apexIsFull', 'prefersSteampunk', 'homeWallpaper', 'themeIsDark', 'mountHeroHeart3d', 'startHeroRotation'].map(k => call(() => E[k]()))) + ' doc ' + (call(() => E.doc()) === c.document) + ' win ' + (call(() => E.win()) === c.window));
+  ok('reduced() asks the page\'s matchMedia for Reduce Motion', call(() => E.reduced()) === 'REDUCED' && J(c.queries) === J(['(prefers-reduced-motion: reduce)']), J(c.queries));
+  ok('rotateTimer() reads heroRotateTimer, and setRotateTimer() writes it', call(() => E.rotateTimer()) === 'T9' && (call(() => E.setRotateTimer('T10')), c.heroRotateTimer === 'T10') && call(() => E.rotateTimer()) === 'T10', String(c.heroRotateTimer));
+  const before = call(() => E.self()), other = function other() {}; c.syncHomeMotion = other;
+  ok('self() is the page\'s syncHomeMotion as it stands when asked: a suite that replaces it is the one handed out', typeof before === 'function' && /HomeScreen\.syncMotion/.test(String(before)) && call(() => E.self()) === other);
+  const asked = [...new Set([...String(M.syncMotion).matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  ok('every part the module asks of env, the page\'s env gives, and it gives nothing more', asked.length >= 20 && J(asked) === J(Object.keys(E).sort()), J(asked.filter(k => !(k in E))) + ' / ' + J(Object.keys(E).filter(k => !asked.includes(k))));
 }
 
 head('the E1 panel\'s count of screens is the map\'s (docs/ROADMAP.html, docs/SHELL-MAP.md)');

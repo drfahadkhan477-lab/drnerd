@@ -2992,19 +2992,11 @@ function syncRailShown(){
   rail.classList.toggle('hidden',S.screen!=='quiz'||!pencilOn());
   if(!pencilOn()&&(T.active||T.erase)){ T.active=false; T.erase=false; syncInkMode(); buildRail(); }
 }
-function applyDisplaySettings(){
-  const v=displaySettings(),h=document.documentElement;
-  h.dataset.readingWidth=v.width;
-  const app=document.getElementById('app'),card=document.querySelector('.q-card');
-  const size=card?parseFloat(getComputedStyle(card).fontSize):16;
-  if(app){app.classList.toggle('reading-wide-layout',v.layout==='split'&&!!document.querySelector('.reveal-card'));app.classList.toggle('reading-split',v.layout==='split'&&!!document.querySelector('.reveal-card')&&app.clientWidth-parseFloat(getComputedStyle(app).paddingLeft)-parseFloat(getComputedStyle(app).paddingRight)>=size*56+24);}
-  /* A figure question, where two columns of 28em each fit: the figure on the left, the stem and the options beside it, so
-     the question is read with the figure in view (D3). Measured as the split above is, so it follows the text size, the
-     reading width, Split View and Apex's panel; not while the explanation stands beside the question, three columns. */
-  if(app)app.classList.toggle('fig-split',!!app.querySelector('.reading-figs')&&!app.classList.contains('reading-split')
-    &&app.clientWidth-parseFloat(getComputedStyle(app).paddingLeft)-parseFloat(getComputedStyle(app).paddingRight)>=size*56+24);
-  syncRailShown();
-}
+/* The reading settings on the screen as it is: src/app/page.js's Page.display (E1, part 4e), handed the page's document,
+   getComputedStyle, and its displaySettings() and syncRailShown(), which read storage, S and the pen and stay here. Made
+   above the first line that reaches the draw as the script loads (docs/SHELL-MAP.md). */
+const DISPLAY_ENV={doc:()=>document,getComputedStyle:el=>getComputedStyle(el),displaySettings:()=>displaySettings(),syncRailShown:()=>syncRailShown()};
+function applyDisplaySettings(){ return Page.display(DISPLAY_ENV); }
 function updateDisplaySetting(key,value){
   if(key==='width'){setReadWidth(['narrow','standard','wide','full'].indexOf(value));return;}
   const restore=readingAnchor(),v=displaySettings();v[key]=value;delete v.width;
@@ -3949,12 +3941,13 @@ function settleEntrances(root){
 let lastView='';
 /* What the draw reaches of the page: its document, window and next frame, S, the three render lets (the page's, which
    suites read and rewrite: verify-failsafe starts lastScreen elsewhere), and each function it calls, under its own name,
-   as an arrow into the page's function, so a suite that swaps one (verify-quietquiz's settleEntrances) reaches the draw. */
+   as an arrow into the page's function, so a suite that swaps one (verify-quietquiz's settleEntrances) reaches the draw.
+   applyDisplaySettings is lent under display, the key every screen's ENV gives it (docs/ARCHITECTURE.md, part 4). */
 const RENDER_ENV={doc:()=>document,win:()=>window,raf:f=>requestAnimationFrame(f),state:()=>S,
   get lastScreen(){ return lastScreen; },set lastScreen(v){ lastScreen=v; },get lastView(){ return lastView; },set lastView(v){ lastView=v; },
   get figCache(){ return figCache; },set figCache(v){ figCache=v; },get offlineJob(){ return offlineJob; },
   renderNow:()=>renderNow(),showCrashScreen:err=>showCrashScreen(err),renderQ:()=>renderQ(),buildNav:()=>buildNav(),gnavSync:()=>gnavSync(),
-  withScreenTitle:h=>withScreenTitle(h),buildScreen:()=>buildScreen(),offlinePaint:()=>offlinePaint(),applyDisplaySettings:()=>applyDisplaySettings(),
+  withScreenTitle:h=>withScreenTitle(h),buildScreen:()=>buildScreen(),offlinePaint:()=>offlinePaint(),display:()=>applyDisplaySettings(),
   syncApexBrain:()=>syncApexBrain(),buildFigures:q=>buildFigures(q),attachEvents:()=>attachEvents(),
   mountHero:()=>mountHero(),mountHomePager:()=>mountHomePager(),mountBrainLive:()=>mountBrainLive(),mountPhysio:()=>mountPhysio(),
   mountLab:()=>mountLab(),mountPractice:()=>mountPractice(),mountInk:()=>mountInk(),mockMount:()=>mockMount(),
@@ -4605,39 +4598,15 @@ function homeMark(){
      not on every frame of a glide). */
   if(typeof gnavSync==='function') gnavSync();
 }
-/* Home remains mounted behind pager panels and full-screen overlays. Its
-   hidden canvases must not consume the foreground's frame budget. */
-function syncHomeMotion(){
-  const visible=S.screen==='home'&&homePage===0&&document.visibilityState!=='hidden'&&!figPs&&!apexIsFull();
-  const stop=atlasPaused||matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const panel=document.getElementById('heroMedicalHeart');
-  const mechanical=!!panel && !!window.HERO_MEDICAL_ASSET && prefersSteampunk();
-  MedicalHeart.sync(panel,window.HERO_MEDICAL_ASSET,visible&&mechanical,stop,syncHomeMotion);
-  // The live wallpaper behind Home's cards (Settings, Home heart): drawn only while Home's own page is on screen, and
-  // still while motion is paused or Reduce Motion is on.
-  Wallpaper.sync(document.getElementById('homePages'),{kind:homeWallpaper(),active:visible,still:stop,dark:themeIsDark()});
-  const anatomy=visible&&atlas3D&&(!mechanical||MedicalHeart.failed(panel));
-  const slot=anatomy&&document.getElementById('heroHeart3dSlot');
-  if(slot&&!slot.dataset.anatomyMounted){
-    if(window.prepareHeroMesh) window.prepareHeroMesh(syncHomeMotion);
-    else {
-      // Mount calls syncHomeMotion again. Try once per slot even if WebGL is unavailable.
-      slot.dataset.anatomyMounted='1';
-      mountHeroHeart3d();
-    }
-  }
-  const pm=document.getElementById('medicalPause');
-  // The mechanical heart is its own pause button: no icon, only its name (Settings holds the rest).
-  if(pm){const label=atlasPaused?'Play motion':'Pause motion'; if(pm.getAttribute('aria-label')!==label) pm.setAttribute('aria-label',label);
-    pm.setAttribute('aria-pressed',String(atlasPaused)); pm.hidden=stop&&!atlasPaused; }
-  const on=visible&&!atlasPaused;
-  /* The strip is drawn only in the 3D view; the illustration hides it (home.css), and a loop drawing what no one sees is a frame spent on nothing. */
-  if(heroMon) on&&atlas3D?heroMon.start():heroMon.stop();
-  if(heroHeart3d) on&&anatomy?heroHeart3d.start():heroHeart3d.stop();
-  if(pearlTrace) on&&atlasReading?pearlTrace.resume():pearlTrace.pause();
-  if(!on&&heroRotateTimer){ clearInterval(heroRotateTimer); heroRotateTimer=null; }
-  else if(on&&heroMon&&!heroRotateTimer) heroRotateTimer=startHeroRotation();
-}
+/* Whether Home's moving parts run is src/app/home.js's (HomeScreen.syncMotion); the page keeps the name, which the
+   screens' ENVs call, and heroRotateTimer, which mountHero() clears too. */
+const HOME_MOTION_ENV={S:()=>S,homePage:()=>homePage,figPs:()=>figPs,apexIsFull:()=>apexIsFull(),atlasPaused:()=>atlasPaused,
+  atlas3D:()=>atlas3D,atlasReading:()=>atlasReading,reduced:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,
+  doc:()=>document,win:()=>window,MedicalHeart:()=>MedicalHeart,Wallpaper:()=>Wallpaper,prefersSteampunk:()=>prefersSteampunk(),
+  homeWallpaper:()=>homeWallpaper(),themeIsDark:()=>themeIsDark(),mountHeroHeart3d:()=>mountHeroHeart3d(),heroMon:()=>heroMon,
+  heroHeart3d:()=>heroHeart3d,pearlTrace:()=>pearlTrace,rotateTimer:()=>heroRotateTimer,setRotateTimer:v=>{ heroRotateTimer=v; },
+  startHeroRotation:()=>startHeroRotation(),self:()=>syncHomeMotion};
+function syncHomeMotion(){ return HomeScreen.syncMotion(HOME_MOTION_ENV); }
 /* The gauge and the chapter bars fill when the Brain page is first seen, not while it is off to the side. */
 function homeFillBrain(){
   const page=document.getElementById('homePage1'); if(!page||page.dataset.filled) return;

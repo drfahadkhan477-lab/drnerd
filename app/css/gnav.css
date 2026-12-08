@@ -84,27 +84,27 @@ body.has-gnav .sessions-page{padding-top:24px}
 .ai-fab.has-brain .fab-brain .sb-orb{width:42px;height:42px}
 /* Apex's own mark, a badge on the brain: the same live creature, smaller, at the brain's lower right. */
 .ai-fab.has-brain .fab-av{position:absolute;left:31px;top:31px;transform:scale(.62);transform-origin:0 0;border-radius:50%;
-  box-shadow:0 0 0 2px #0B2236}
+  box-shadow:0 0 0 2px var(--fixed-0b2236)}
 .ai-fab.has-brain .fab-count{display:inline;white-space:nowrap;font-weight:700;color:inherit}
 .ai-fab.has-brain .fab-count::before{content:"·";margin:0 6px 0 2px;opacity:.6}
 .sb-orb{display:block}
-.sb-orb-ground{fill:#06131F}
+.sb-orb-ground{fill:var(--fixed-06131f)}
 .sb-ring-track{fill:none;stroke:rgba(94,234,212,.18);stroke-width:3}
-.sb-ring{fill:none;stroke:#5EEAD4;stroke-width:3;stroke-linecap:round}
-.sb-l0{stop-color:#8FF3EA}.sb-l1{stop-color:#2A8FA8}.sb-l2{stop-color:#0B3247}
-.sb-s0{stop-color:#000;stop-opacity:0}.sb-s1{stop-color:#000;stop-opacity:.42}
-.sb-h0{stop-color:#fff;stop-opacity:.5}.sb-h1{stop-color:#fff;stop-opacity:0}
-.sb-rim{fill:none;stroke:#9AF5EC;stroke-opacity:.75;stroke-width:1.4}
+.sb-ring{fill:none;stroke:var(--fixed-5eead4);stroke-width:3;stroke-linecap:round}
+.sb-l0{stop-color:var(--fixed-8ff3ea)}.sb-l1{stop-color:var(--fixed-2a8fa8)}.sb-l2{stop-color:var(--fixed-0b3247)}
+.sb-s0{stop-color:var(--black);stop-opacity:0}.sb-s1{stop-color:var(--black);stop-opacity:.42}
+.sb-h0{stop-color:var(--ink-on-dark);stop-opacity:.5}.sb-h1{stop-color:var(--ink-on-dark);stop-opacity:0}
+.sb-rim{fill:none;stroke:var(--fixed-9af5ec);stroke-opacity:.75;stroke-width:1.4}
 .sb-orb .sb-rim{stroke-width:5}
-.sb-folds-dark path{fill:none;stroke:#05202E;stroke-opacity:.55;stroke-width:1.3;stroke-linecap:round}
-.sb-folds-lit path{fill:none;stroke:#C8FBF5;stroke-opacity:.45;stroke-width:.8;stroke-linecap:round}
+.sb-folds-dark path{fill:none;stroke:var(--fixed-05202e);stroke-opacity:.55;stroke-width:1.3;stroke-linecap:round}
+.sb-folds-lit path{fill:none;stroke:var(--fixed-c8fbf5);stroke-opacity:.45;stroke-width:.8;stroke-linecap:round}
 .sb-dot{fill:rgba(203,213,225,.5)}
-.sb-dot[data-state="right"]{fill:#4ADE80}
-.sb-dot[data-state="wrong"]{fill:#FB7185}
-.sb-dot[data-flagged]{stroke:#FBBF24;stroke-width:.9}
-.sb-dot[data-current]{fill:#F0F9FF;stroke:#38BDF8;stroke-width:1}
+.sb-dot[data-state="right"]{fill:var(--fixed-4ade80)}
+.sb-dot[data-state="wrong"]{fill:var(--fixed-fb7185)}
+.sb-dot[data-flagged]{stroke:var(--fixed-fbbf24);stroke-width:.9}
+.sb-dot[data-current]{fill:var(--fixed-f0f9ff);stroke:var(--fixed-38bdf8);stroke-width:1}
 .sb-orb .sb-dot[data-flagged],.sb-orb .sb-dot[data-current]{stroke-width:2.6}
-.sb-halo{fill:#7DD3FC;opacity:.3}
+.sb-halo{fill:var(--fixed-7dd3fc);opacity:.3}
 .sb-fresh .sb-halo{animation:sbPulse .9s ease-in-out 2}
 @keyframes sbPulse{0%,100%{opacity:.3}50%{opacity:.85}}
 @media(prefers-reduced-motion:reduce){.sb-fresh .sb-halo{animation:none}}
@@ -113,39 +113,39 @@ body.has-gnav .sessions-page{padding-top:24px}
    and gone to. Dark in every theme, it paints a colour under its gradient, the lighter end, which is the ground its
    text is read on (tests/verify-ink.js). At most a little under half the panel, and it scrolls within itself; it never
    shrinks under what follows it (on the setup screen, shrunk, the actions on this device lay over its row). */
-.ai-session{flex:0 1 auto;min-width:0;max-height:45vh;overflow-y:auto;margin:0;border-radius:16px;color:#F1F5F9;
-  background:#113046 linear-gradient(160deg,rgba(17,48,70,.98),rgba(9,24,40,.98));border:1px solid rgba(94,234,212,.28);
+.ai-session{flex:0 1 auto;min-width:0;max-height:45vh;overflow-y:auto;margin:0;border-radius:16px;color:var(--fixed-f1f5f9);
+  background:var(--fixed-113046) linear-gradient(160deg,rgba(17,48,70,.98),rgba(9,24,40,.98));border:1px solid rgba(94,234,212,.28);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .sb-row{width:100%;min-height:48px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:3px 12px 3px 5px;
   margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:16px}
-.sb-row:focus-visible{outline:2px solid #5EEAD4;outline-offset:-2px}
+.sb-row:focus-visible{outline:2px solid var(--fixed-5eead4);outline-offset:-2px}
 .sb-mini{display:block;width:38px;height:38px;flex:none}
 .sb-mini .sb-orb{width:38px;height:38px}
 .sb-row-text{display:flex;flex-direction:column;gap:2px;min-width:7.5em;flex:1 1 9em}
-.sb-title{font-size:13px;font-weight:700;line-height:1.2;color:#F1F5F9;overflow-wrap:break-word}
-.sb-resumed{font-weight:600;color:#C3CFDC}
-.sb-where{font-size:11px;color:#C3CFDC}
+.sb-title{font-size:13px;font-weight:700;line-height:1.2;color:var(--fixed-f1f5f9);overflow-wrap:break-word}
+.sb-resumed{font-weight:600;color:var(--fixed-c3cfdc)}
+.sb-where{font-size:11px;color:var(--fixed-c3cfdc)}
 .sb-stats{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;min-width:0;flex:0 1 auto;max-width:62%}
-.sb-stat{padding:2px 7px;border-radius:999px;font-size:11px;line-height:1.5;color:#C3CFDC;background:rgba(203,213,225,.1);white-space:nowrap}
-.sb-stat b{font-weight:700;color:#F1F5F9}
-.sb-stat[data-state="right"]{background:rgba(74,222,128,.14)}.sb-stat[data-state="right"] b{color:#4ADE80}
-.sb-stat[data-state="wrong"]{background:rgba(251,113,133,.16)}.sb-stat[data-state="wrong"] b{color:#FDA4AF}
-.sb-stat[data-state="flagged"]{background:rgba(251,191,36,.14)}.sb-stat[data-state="flagged"] b{color:#FBBF24}
-.sb-stat[data-state="share"] b{color:#5EEAD4}
-.sb-chev{display:inline-flex;flex:none;color:#C3CFDC}
+.sb-stat{padding:2px 7px;border-radius:999px;font-size:11px;line-height:1.5;color:var(--fixed-c3cfdc);background:rgba(203,213,225,.1);white-space:nowrap}
+.sb-stat b{font-weight:700;color:var(--fixed-f1f5f9)}
+.sb-stat[data-state="right"]{background:rgba(74,222,128,.14)}.sb-stat[data-state="right"] b{color:var(--fixed-4ade80)}
+.sb-stat[data-state="wrong"]{background:rgba(251,113,133,.16)}.sb-stat[data-state="wrong"] b{color:var(--fixed-fda4af)}
+.sb-stat[data-state="flagged"]{background:rgba(251,191,36,.14)}.sb-stat[data-state="flagged"] b{color:var(--fixed-fbbf24)}
+.sb-stat[data-state="share"] b{color:var(--fixed-5eead4)}
+.sb-chev{display:inline-flex;flex:none;color:var(--fixed-c3cfdc)}
 .ai-session.open .sb-chev{transform:rotate(180deg)}
 .sb-detail{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 12px;align-items:center;padding:2px 12px 12px}
 .sb-detail[hidden]{display:none}
 .sb-brain{width:120px;height:100px;display:block;cursor:pointer;overflow:visible}
-.sb-brain:focus-visible{outline:2px solid #5EEAD4;outline-offset:3px;border-radius:12px}
-.sb-pick{fill:none;stroke:#fff;stroke-width:1}
+.sb-brain:focus-visible{outline:2px solid var(--fixed-5eead4);outline-offset:3px;border-radius:12px}
+.sb-pick{fill:none;stroke:var(--ink-on-dark);stroke-width:1}
 .sb-picked{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(6,19,31,.7);border:1px solid rgba(94,234,212,.2)}
-.sb-picked-t{margin:0;font-size:13px;color:#D5DEE8}
-.sb-here{margin:0;font-size:13px;color:#5EEAD4}
+.sb-picked-t{margin:0;font-size:13px;color:var(--fixed-d5dee8)}
+.sb-here{margin:0;font-size:13px;color:var(--fixed-5eead4)}
 .sb-go,.ai-session .q-restart{min-height:44px;padding:0 14px;border-radius:12px;font:700 13px/1 var(--font-sans);cursor:pointer;
   display:inline-flex;align-items:center;gap:6px}
-.sb-go{border:1px solid #5EEAD4;background:transparent;color:#5EEAD4}
-.ai-session .q-restart{grid-column:1/-1;justify-self:start;border:1px solid rgba(148,197,255,.28);background:transparent;color:#D5DEE8}
+.sb-go{border:1px solid var(--fixed-5eead4);background:transparent;color:var(--fixed-5eead4)}
+.ai-session .q-restart{grid-column:1/-1;justify-self:start;border:1px solid rgba(148,197,255,.28);background:transparent;color:var(--fixed-d5dee8)}
 /* The tray under the conversation (the ⚡ button): the session's asks, then the actions on this device, each a row. */
 #aiChips>.src-strip{flex:1 0 100%;padding:0}
 #aiChips .src-pill{font:600 13px/1.2 var(--font-sans);letter-spacing:0;min-height:36px;padding:0 12px}
