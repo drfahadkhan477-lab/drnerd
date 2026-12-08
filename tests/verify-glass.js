@@ -91,9 +91,12 @@ var S = {};
   const tokens = APP_CSS.slice(tokenFrom, once(APP_CSS, nextTokens, 'the stylesheet'));
   const css = tokens + APP_CSS.slice(cssFrom, once(APP_CSS, APP_NAV, 'the stylesheet'));
   const jsFrom = once(APP_HTML, '/* ══════════════ Glass ══════════════', 'app/systole.html');
-  const js = APP_HTML.slice(jsFrom, APP_HTML.indexOf(MEMORY, jsFrom));
+  /* Since E1 part 7g the colour is src/app/page.js's Page.glassSync, and the page's block runs it through GLASS_ENV: the
+     module goes in front of the block, as its slot stands above it in the app. */
+  const block = APP_HTML.slice(jsFrom, APP_HTML.indexOf(MEMORY, jsFrom));
+  const js = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'page.js'), 'utf8') + '\n' + block;
   ok('the tokens, rules and script were found, and are whole', /--gl-shine:/.test(tokens) && css.length > 2000 && /backdrop-filter/.test(css) &&
-     js.length > 500 && /--card-glass/.test(js) && /\}\)\(\);\s*$/.test(js), `css ${css.length}, script ${js.length} characters`);
+     block.length > 300 && /--card-glass/.test(js) && /Page\.glassSync\(GLASS_ENV\)/.test(block) && /\}\)\(\);\s*$/.test(block), `css ${css.length}, script ${js.length} characters`);
   /* Functions, not strings, as the replacement: a "$'" in the css would
      otherwise be read as a replacement pattern. */
   const out = FIXTURE.replace(NAV, () => css + NAV).replace(MEMORY, () => js + MEMORY);

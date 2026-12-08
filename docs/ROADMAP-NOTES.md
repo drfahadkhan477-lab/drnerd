@@ -872,7 +872,9 @@ DOM: it reads a computed style. `verify-theme`, which replaces `notifyThemeRende
 reached: the module calls it through `THEME_ENV`. Held by `verify-page-pure`, extended with each moved behaviour over a stub
 document and storage, the page's twenty-one lines, the three envs read from the page and run, and their places in the load;
 `verify-ipad-pure` reads the inert fallback in the module and still holds every `.inert` write to it; the five kit suites that
-cut `chInk` from the page run its line, `THEME_ENV` and the module. Each new or changed check seen to fail.
+cut `chInk` from the page run its line, `THEME_ENV` and the module. Each new or changed check seen to fail. `verify-glass`,
+which builds its fixture from the shell's Glass block, failed five checks in Chromium (the block's `glassSync()` reached a
+`Page` the fixture did not have); it now puts `src/app/page.js` in front of the block, as the slot stands in the app.
 Next: 7h, the Settings sheet.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
