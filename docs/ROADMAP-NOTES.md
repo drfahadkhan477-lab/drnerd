@@ -836,6 +836,16 @@ blip's two forms and its timing, the page's lines, the slot's place, and the env
 seen to fail (the one for no host only as the part throwing). `verify-rhythmlab-pure` and `verify-quiz-pure` needed no
 change: the first already stands in its own `ECGMonitor`, the second reads the `blip` arrow, which did not move.
 Next: 7e, the record's writers, the backup and the figures card.
+*Done (8 December 2026):* part 7f, several windows (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). `refDrafted()`,
+`fieldFocused()`, `drawShared()`, `showShared()`, `takeShared()`, `onProgressStorage()` and `catchUpShared()` are
+`src/app/shared.js`'s `Shared.refDrafted`, `fieldFocused`, `draw`, `show`, `take`, `onStorage` and `catchUp`: the page's bodies as
+they stood (taking off `env.` gives back the shell's text exactly). `SHARED_ENV` lends `S`, `sharedStale`, `SEEN` and
+`refEditing` by getter, `KEY` and `REF_KEY`, and an arrow into each page name called, the seven moved among them, so a suite
+that replaces one inside the page is still the one reached. `sharedStale` stays the page's `const`: the visibilitychange
+listener reads it. The three listeners stay where they stood, below the slot and env; nothing the load runs calls the seven.
+Held by `verify-shared-pure`, new, each check seen to fail; `verify-progress-pure`'s check that `takeShared` takes a record
+through the page's `adoptProgress` now reads the page's line, the env's arrow and the module, and was seen to fail on each.
+Next: 7g, reading, theme and focus (7e is in its own PR).
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

@@ -68,8 +68,7 @@ const PENDING = [
    'loadSeen', 'warnStorage', 'storeReadyOrNull', 'requestPersistence', 'saveLogSoon', 'flushLog', 'logReview',
    'saveInkNow', 'saveInkSoon', 'flushInk', 'requestBackupPassphrase', 'validateAnnotationBackup', 'offlineCapable',
    'offlinePurge']],
-  ['7f', 'several windows', [
-   'refDrafted', 'fieldFocused', 'drawShared', 'showShared', 'takeShared', 'onProgressStorage', 'catchUpShared']],
+  ['7f', 'several windows', []],   // done: refDrafted, fieldFocused, drawShared, showShared, takeShared, onProgressStorage, catchUpShared (Shared)
   ['7g', 'reading, theme and focus', [
    'readSize', 'applyReadSize', 'setReadSize', 'readWidth', 'applyReadWidth', 'setReadWidth', 'clearTune',
    'readingAnchor', 'displaySettings', 'scheduleDisplaySettings', 'applyFocus', 'toggleFocusMode',

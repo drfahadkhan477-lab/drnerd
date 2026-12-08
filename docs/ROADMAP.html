@@ -95,11 +95,11 @@ button,summary{cursor:pointer} :focus-visible{outline:2px solid var(--teal);outl
       <li><b>Dead code</b> (part 7b): <code>setHomeLayout</code>, <code>keyMsg</code>, <code>cycleTheme</code>, <code>toggleThemeMenu</code> and <code>openThemeMenu</code>, which nothing in the app called, are gone; the suites that opened Settings through the old names call <code>openSettings()</code>.</li>
       <li><b>The lazy loaders</b> (part 7c): what the split build lifts out of the page (the pen's line, the figure viewer, the circulation engine, Wiggers, the 3D heart, the Claude adapter) is loaded by <code>src/app/lazy.js</code>; the page keeps each name as one line.</li>
       <li><b>The trace monitor</b> (part 7d): the live scrolling ECG and the blip an answer draws are <code>src/ui/ecgmonitor.js</code>; the page keeps <code>ECGMonitor</code> as a const and <code>feedbackBlip</code> as one line.</li>
+      <li><b>Several windows</b> (part 7f): what this window takes and draws when another window writes the progress record or the notes is <code>src/app/shared.js</code>; the page keeps each name as one line, and the three listeners.</li>
     </ul></div>
     <div><h3 class="open">Remaining, in the design's order</h3><ul>
       <li>The design for the rest (part 7, <code>docs/ARCHITECTURE.md</code>, "What is left (E1 part 7)") places every top-level function of the shell that is not yet a call into a module. <code>verify-e1done-pure</code> fails on one it does not place, and E1 is done when its pending lists are empty. In order:</li>
       <li><b>Part 7e</b>: the record's writers, the backup and the figures card.</li>
-      <li><b>Part 7f</b>: several windows.</li>
       <li><b>Part 7g</b>: reading, theme and focus.</li>
       <li><b>Part 7h</b>: the Settings sheet.</li>
       <li><b>Part 7i</b>: the pen and its rail.</li>
