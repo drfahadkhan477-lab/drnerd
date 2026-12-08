@@ -2303,8 +2303,6 @@ function switchProvider(p){
   if(inSettings) aiSettings(); else buildAI();
 }
 function cleanKey(v){ return ApexWire.key(v); }
-function keyMsg(t,cls){ const el=document.getElementById('keyMsg');
-  if(el){ el.className='key-msg '+(cls||''); el.innerHTML=t; } }
 /* One discover-then-connect flow, driven by provider. Adding a second
    provider with live model discovery should mean adding an entry here, not
    pasting the ~40 lines below a second time with different vendor names. */
@@ -2716,14 +2714,6 @@ function toggleAI(){
 const CH_ICONS={"Arrhythmias":"zap","Congenital Heart Disease":"ribbon","Coronary Artery Disease":"activity","Heart Failure & Cardiomyopathies":"heart-solid","Miscellaneous Topics":"clipboard","Pericardial Disease":"shield","Pulmonary Circulation Disorders":"lungs","Systemic Disorders":"stethoscope","Systemic Hypertension & Hypotension":"bar-chart","Valvular Disease":"ring","Vascular Disease":"droplet"};
 function chIcon(ch,cls){ return TextKit.chIcon(CH_ICONS,ch,cls); }
 
-/* The three arrangements of the home screen. The markup is identical for all
-   three; only a data-home attribute and the CSS above differ, so nothing here
-   can drift out of step with what is drawn. */
-const HOME_LAYOUTS=[['signal','Signal'],['focus','Focus'],['grid','Grid']];
-function setHomeLayout(id){
-  if(!HOME_LAYOUTS.some(l=>l[0]===id)) return;
-  S.homeLayout=id; save(); render();
-}
 const CH_SHORT={"Arrhythmias":"Rhythm","Congenital Heart Disease":"Congenital",
   "Coronary Artery Disease":"Coronary","Heart Failure & Cardiomyopathies":"HF / CM",
   "Miscellaneous Topics":"Misc","Pericardial Disease":"Pericardium",
@@ -2881,9 +2871,6 @@ function setTheme(id){
   render();
   notifyThemeRenderers();
 }
-/* Kept so anything still calling it (or a keyboard shortcut) advances sensibly
-   through the presets rather than throwing. */
-function cycleTheme(){ setTheme(Themes.next(themeDef().id)); }
 /* ── reading size ──
    How large the question, its options, the explanation and Apex's thread are drawn (app/css/ipad.css). Kept on the device and
    not in the saved record or a backup: the iPad and the phone that share one want different sizes. Standard is no attribute
@@ -2960,9 +2947,6 @@ function clearTune(){
   document.documentElement.style.removeProperty('filter');
 }
 function themeOptHtml(t){ return Themes.optHtml(t,themeDef().id,{e,icon}); }
-/* The theme menu became Settings; these names stay for the callers and suites that still use them. */
-function toggleThemeMenu(){ if(document.getElementById('generalSettings'))closeSettings();else openSettings(); }
-function openThemeMenu(){openSettings();}
 
 
 /* Device display preferences deliberately stay outside the study record. */

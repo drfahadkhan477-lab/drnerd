@@ -16,7 +16,8 @@
 
    They were app/systole.html's THEMES, THEME_BY_ID, themeDef(), themeIsDark(), themeFollowsSystem() and the step
    in cycleTheme(), moved unchanged but for what they read of the page (S.theme, matchMedia), which they are now
-   handed. The page keeps each name. The script that adopts the saved theme before anything paints has its own
+   handed. The page keeps each name but cycleTheme(), which nothing called and E1 part 7b removed; next() has no
+   caller in the page since. The script that adopts the saved theme before anything paints has its own
    small map, because it runs ahead of this; tests/verify-themes-pure.js holds the two to each other.
 
    Pure: no DOM, no clock, no storage. ES2015; Safari 13.4 is the floor (README).
