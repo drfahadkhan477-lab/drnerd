@@ -876,6 +876,17 @@ cut `chInk` from the page run its line, `THEME_ENV` and the module. Each new or 
 which builds its fixture from the shell's Glass block, failed five checks in Chromium (the block's `glassSync()` reached a
 `Page` the fixture did not have); it now puts `src/app/page.js` in front of the block, as the slot stands in the app.
 Next: 7h, the Settings sheet.
+*Done (9 December 2026):* part 7h, the Settings sheet (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). Twenty functions
+are `src/app/settings.js`'s (`SettingsScreen`): the sheet opened and closed, the text-size and reading-width rows, a display
+choice and reset, the selects set to what holds, the Home heart's and Apex's choices, the sheet's Apex, device and theme
+parts, the build's stamp, the section in view and a jump to one. Each body as it stood: undoing the renames gives back the
+shell's text exactly, but for the two locals the markup-drawing functions keep (`const icon=env.icon`, `const e=env.e`),
+so `${icon(` stays where `verify-ui-pure` and `verify-icons-pure` read it. `SETTINGS_ENV` hands the page's names, each
+asked for when used, `icon` itself, and an arrow into each page name called, the twenty among them, so the browser suites
+that call `openSettings`, `closeSettings` and the rest from inside the page reach the same functions. Where the sheet
+returns focus, and the provider it shows, are now the module's. Held by `verify-settings-pure`, new, over a stub document
+and storage and a recording env, each check seen to fail.
+Next: 7i, the pen and its rail.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
