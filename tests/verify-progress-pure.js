@@ -291,7 +291,10 @@ head('the page\'s side');
   /* S is the page's const and nothing assigns it: two objects, one drawn and one saved, cannot happen quietly. */
   const assigns = [...code.matchAll(/(^|[^\w$.])S\s*=(?![=>])/g)].map(m => code.slice(Math.max(0, m.index - 20), m.index + 25).replace(/\n/g, ' '));
   ok('S is a const, and nothing else in the page assigns it', /\nconst S=Progress\.state\(boot\);/.test(code) && !/\blet S\b|\bvar S\b/.test(code) && assigns.length === 1, show(assigns));
-  ok('takeShared still takes a record through the page\'s adoptProgress', /function takeShared\(k,text\)\{[\s\S]*?if\(adoptProgress\(text\)\)\{ SEEN\[k\]=text;/.test(code));
+  /* takeShared is src/app/shared.js's since E1 part 7f: it reaches adoptProgress through SHARED_ENV, an arrow into the page's name. */
+  const shared = blankComments(read('src/app/shared.js'));
+  ok('takeShared still takes a record through the page\'s adoptProgress', /function takeShared\(k,text\)\{ return Shared\.take\(k,text,SHARED_ENV\); \}/.test(code)
+     && /adoptProgress:t=>adoptProgress\(t\)/.test(code) && /function take\(k,text,env\)\{[\s\S]*?if\(env\.adoptProgress\(text\)\)\{ env\.SEEN\[k\]=text;/.test(shared));
   ok('and the old bodies are not left in the page', !/localStorage\.setItem\(KEY,/.test(code) && !/function save\(\)\{if\(/.test(code)
      && !/const DATA_SCHEMA_VERSION=1/.test(code) && !/Store\.set\(k,v\)/.test(code) && !/let S=\{/.test(code));
 }

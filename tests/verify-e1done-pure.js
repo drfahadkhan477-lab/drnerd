@@ -65,8 +65,7 @@ const PENDING = [
   ['7c', 'the lazy loaders', []],   // done: inkLib, figLib, loadCirculation, loadWiggers, loadHeart3d, loadClaude (Lazy)
   ['7d', 'the trace monitor', []],   // done: ECGMonitor, feedbackBlip (EcgMonitor)
   ['7e', 'the record\'s writers, the backup and the figures card', []],   // done: part 7e (Progress, Store, ReviewLog, Ink, StatsScreen)
-  ['7f', 'several windows', [
-   'refDrafted', 'fieldFocused', 'drawShared', 'showShared', 'takeShared', 'onProgressStorage', 'catchUpShared']],
+  ['7f', 'several windows', []],   // done: refDrafted, fieldFocused, drawShared, showShared, takeShared, onProgressStorage, catchUpShared (Shared)
   ['7g', 'reading, theme and focus', [
    'readSize', 'applyReadSize', 'setReadSize', 'readWidth', 'applyReadWidth', 'setReadWidth', 'clearTune',
    'readingAnchor', 'displaySettings', 'scheduleDisplaySettings', 'applyFocus', 'toggleFocusMode',
