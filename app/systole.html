@@ -2992,19 +2992,11 @@ function syncRailShown(){
   rail.classList.toggle('hidden',S.screen!=='quiz'||!pencilOn());
   if(!pencilOn()&&(T.active||T.erase)){ T.active=false; T.erase=false; syncInkMode(); buildRail(); }
 }
-function applyDisplaySettings(){
-  const v=displaySettings(),h=document.documentElement;
-  h.dataset.readingWidth=v.width;
-  const app=document.getElementById('app'),card=document.querySelector('.q-card');
-  const size=card?parseFloat(getComputedStyle(card).fontSize):16;
-  if(app){app.classList.toggle('reading-wide-layout',v.layout==='split'&&!!document.querySelector('.reveal-card'));app.classList.toggle('reading-split',v.layout==='split'&&!!document.querySelector('.reveal-card')&&app.clientWidth-parseFloat(getComputedStyle(app).paddingLeft)-parseFloat(getComputedStyle(app).paddingRight)>=size*56+24);}
-  /* A figure question, where two columns of 28em each fit: the figure on the left, the stem and the options beside it, so
-     the question is read with the figure in view (D3). Measured as the split above is, so it follows the text size, the
-     reading width, Split View and Apex's panel; not while the explanation stands beside the question, three columns. */
-  if(app)app.classList.toggle('fig-split',!!app.querySelector('.reading-figs')&&!app.classList.contains('reading-split')
-    &&app.clientWidth-parseFloat(getComputedStyle(app).paddingLeft)-parseFloat(getComputedStyle(app).paddingRight)>=size*56+24);
-  syncRailShown();
-}
+/* The reading settings on the screen as it is: src/app/page.js's Page.display (E1, part 4e), handed the page's document,
+   getComputedStyle, and its displaySettings() and syncRailShown(), which read storage, S and the pen and stay here. Made
+   above the first line that reaches the draw as the script loads (docs/SHELL-MAP.md). */
+const DISPLAY_ENV={doc:()=>document,getComputedStyle:el=>getComputedStyle(el),displaySettings:()=>displaySettings(),syncRailShown:()=>syncRailShown()};
+function applyDisplaySettings(){ return Page.display(DISPLAY_ENV); }
 function updateDisplaySetting(key,value){
   if(key==='width'){setReadWidth(['narrow','standard','wide','full'].indexOf(value));return;}
   const restore=readingAnchor(),v=displaySettings();v[key]=value;delete v.width;
@@ -3949,12 +3941,13 @@ function settleEntrances(root){
 let lastView='';
 /* What the draw reaches of the page: its document, window and next frame, S, the three render lets (the page's, which
    suites read and rewrite: verify-failsafe starts lastScreen elsewhere), and each function it calls, under its own name,
-   as an arrow into the page's function, so a suite that swaps one (verify-quietquiz's settleEntrances) reaches the draw. */
+   as an arrow into the page's function, so a suite that swaps one (verify-quietquiz's settleEntrances) reaches the draw.
+   applyDisplaySettings is lent under display, the key every screen's ENV gives it (docs/ARCHITECTURE.md, part 4). */
 const RENDER_ENV={doc:()=>document,win:()=>window,raf:f=>requestAnimationFrame(f),state:()=>S,
   get lastScreen(){ return lastScreen; },set lastScreen(v){ lastScreen=v; },get lastView(){ return lastView; },set lastView(v){ lastView=v; },
   get figCache(){ return figCache; },set figCache(v){ figCache=v; },get offlineJob(){ return offlineJob; },
   renderNow:()=>renderNow(),showCrashScreen:err=>showCrashScreen(err),renderQ:()=>renderQ(),buildNav:()=>buildNav(),gnavSync:()=>gnavSync(),
-  withScreenTitle:h=>withScreenTitle(h),buildScreen:()=>buildScreen(),offlinePaint:()=>offlinePaint(),applyDisplaySettings:()=>applyDisplaySettings(),
+  withScreenTitle:h=>withScreenTitle(h),buildScreen:()=>buildScreen(),offlinePaint:()=>offlinePaint(),display:()=>applyDisplaySettings(),
   syncApexBrain:()=>syncApexBrain(),buildFigures:q=>buildFigures(q),attachEvents:()=>attachEvents(),
   mountHero:()=>mountHero(),mountHomePager:()=>mountHomePager(),mountBrainLive:()=>mountBrainLive(),mountPhysio:()=>mountPhysio(),
   mountLab:()=>mountLab(),mountPractice:()=>mountPractice(),mountInk:()=>mountInk(),mockMount:()=>mockMount(),

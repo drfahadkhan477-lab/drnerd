@@ -139,7 +139,9 @@ them needs a home a module can reach. Part 6 is the state itself: `S`, `save()`,
   and line over it);
   and `applyDisplaySettings` as `Page.display(DISPLAY_ENV)`. That one reads
   storage through `displaySettings()`, puts the pen's rail away through
-  `syncRailShown()`, and measures the page, so it goes last.
+  `syncRailShown()`, and measures the page, so it goes last (done, part 4e:
+  `Page.display(DISPLAY_ENV)` in `src/app/page.js`, held by `verify-page-pure`;
+  `displaySettings()` and `syncRailShown()` stay the page's, lent as arrows).
 - *The page's until part 6:* `render` (with `renderNow`, `lastScreen` and the
   view transition), `save`, and `saveJSON`, which writes `SEEN` and
   `loadedSchemaVersion`, the record's bookkeeping across windows, and moves with
@@ -161,7 +163,8 @@ them needs a home a module can reach. Part 6 is the state itself: `S`, `save()`,
   Whether that is meant is settled in a change of its own, not in a move.
   `quiz` is not in the list: Study's ENV means `startQuiz` by it, and Search's
   and Annotations' mean `startAdhocQuiz`; `startQuiz`'s key is chosen when it
-  moves. `display` is the one no ENV writes yet. A key bound with arguments
+  moves. `display` is `RENDER_ENV`'s since part 4e, the one key there not named
+  for its function (`display:()=>applyDisplaySettings()`). A key bound with arguments
   takes a name of its own (`startDue:()=>startQuiz(null,'due')`). `streamReply()`'s env for
   `ApexTurn.run` uses `save` and `render` for the chats and the panel; it is
   the turn's, not a screen's, and keeps them.
@@ -209,7 +212,7 @@ the PR shows its `FAIL` line.
 `startQuiz` (with `verify-quizdeck-pure` and `verify-results-pure`, which read
 its first lines), `syncHomeMotion` (with `verify-heroheart-pure`, which cuts it)
 and `applyDisplaySettings` (with `verify-readsize` and `verify-settings`) follow,
-a PR each.
+a PR each. All three are done (parts 4c, 4d and 4e), and with them part 4.
 
 **Risks.**
 

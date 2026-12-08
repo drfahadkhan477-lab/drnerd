@@ -774,6 +774,21 @@ pause button's label, pressed and hidden states; the three loops; the rotation s
 callback; the page's line and env read from the page and run), each check seen to fail; `verify-heroheart-pure`, which
 cut the body from the page, runs the page's env and line over the module.
 Next: `applyDisplaySettings`.
+*Done (8 December 2026):* part 4e, the last of part 4 (`docs/ARCHITECTURE.md`, "What every screen calls (E1 part 4)").
+`applyDisplaySettings()` is `src/app/page.js`'s `Page.display(DISPLAY_ENV)`: the page's body as it stood, every read and
+write synchronous and in its order, so it still measures the new screen inside the draw's view-transition callback, with
+no frame added. `DISPLAY_ENV` lends the page's document, `getComputedStyle`, `displaySettings()` and `syncRailShown()`,
+each an arrow; the last two stay the page's, since they read storage, `S` and the pen. The page keeps the name as one
+line. `RENDER_ENV` lends it as `display:()=>applyDisplaySettings()`, the one fixed key no ENV wrote, so `renderNow` calls
+`env.display()`. The map has the load first reach the draw at the boot's `watchSystemTheme();`, and `page.js`'s slot
+(after `store.js`'s) and `DISPLAY_ENV` both stand above it. Held by `verify-page-pure` (each width; split against focused,
+with and without an explanation on screen; the figure columns at the 56em + 24px edge, just under and just over, and not
+beside the explanation; no `#app`; no question card, at 16px; the rail synced last and once; the order; the page's line,
+`DISPLAY_ENV` read from the page and run; the slot and env above the first reach), each check seen to fail.
+That ends part 4, and part 6's design (the record and the draw) is done too. E1 is not: the map still counts logic of the
+page's own beyond its one-line names, ENVs and boot (Settings, the header's capsule, the pen's line, Apex's thread window
+and sign-in, the Brain page, the mock screen's handlers), and no design covers it yet. Next: that design, or a decision
+that some of it stays the page's.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
