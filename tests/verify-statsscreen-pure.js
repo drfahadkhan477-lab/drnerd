@@ -344,7 +344,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const parts = ['calib', 'fsrs', 'reviewqueue', 'mockexam', 'progressstats'].map(m => read('src/core/' + m + '.js')).concat([whole('function icon(name, cls){', '\n'), whole('function certainWrongQs(){', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
     whole('function isoLocal(d){', '\n'), whole('function todayISO(){', '\n'), whole('function addDays(iso,n){', '\n'), whole('function dueQuestions(){', '\n'), whole('let pendingBackupSave=null;', '\n'),
     whole('function safariTabStorage(){', '\n'), whole('function storageLine(){', '\n'), whole('function storageOK(){', '\n'), whole('function masteryFor(ch){', '\n'), whole('function retentionSummary(){', '\n'),
-    whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n}'), read('src/app/stats.js'), whole('const STATS_ENV={', '};\n'), whole('function buildStats(embedded=false){', '\n')]).join('\n');
+    whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n'), whole('const OFFLINE_ENV={', '};\n'), read('src/app/stats.js'), whole('const STATS_ENV={', '};\n'), whole('function buildStats(embedded=false){', '\n')]).join('\n');
   const NOW = new Date(2026, 10, 16, 9, 0).getTime();
   class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
   const timers = [], flags = { installed: false }; let surveys = 0;
@@ -784,7 +784,8 @@ const figures = (async () => {
   ok('and their bodies are no longer in the page', GONE.every(t => count(t) === 0), GONE.map(t => count(t)).join(' '));
   const STATE = 'const OFFLINE_STATE={get job(){ return offlineJob; },set job(v){ offlineJob=v; }};';
   const ENV = "const OFFLINE_ENV={offline:()=>OFFLINE_STATE,capable:()=>offlineCapable(),figures:()=>offlineFigures(),isImage:r=>offlineIsImage(r),\n"
-    + "  purge:u=>offlinePurge(u),match:u=>caches.match(u),fetch:(u,o)=>fetch(u,o),paint:()=>offlinePaint()};";
+    + "  purge:u=>offlinePurge(u),match:u=>caches.match(u),fetch:(u,o)=>fetch(u,o),paint:()=>offlinePaint(),\n"
+    + "  imgs:()=>typeof IMGS!=='undefined'?IMGS:undefined,caches:()=>caches};";
   ok('OFFLINE_STATE and OFFLINE_ENV are written once, as here, after offlineJob and before the four lines',
      count(STATE) === 1 && count(ENV) === 1 && page.indexOf('let offlineJob=') < page.indexOf(STATE) && page.indexOf(ENV) < page.indexOf(LINES[0]), count(STATE) + ' ' + count(ENV));
   const at = page.indexOf(STATE);
@@ -946,15 +947,20 @@ const figures = (async () => {
        LINES2.every(l => count(l) === 1) && count('function exportMarkup(') === 1 && count('function importMarkup(') === 1, LINES2.map(l => count(l)).join(' '));
     const GONE2 = ['accsap12-annotations-', 'Annotations restored', 'Backup could not be exported', 'RefAssets.backup(', 'restoreBackup('];
     ok('and their bodies are no longer in the page', GONE2.every(t => count(t) === 0), GONE2.map(t => count(t)).join(' '));
-    ok('the passphrase dialog and the backup\'s check stay the page\'s, once each', count('function requestBackupPassphrase(') === 1 && count('function validateAnnotationBackup(') === 1, '');
+    const MOVED = ['function requestBackupPassphrase(encrypt,trigger){ return StatsScreen.passphrase(encrypt,trigger,BACKUP_ENV); }',
+      'function validateAnnotationBackup(d){ return StatsScreen.validate(d,BACKUP_ENV); }'];
+    ok('the passphrase dialog and the backup\'s check are one line each into the module (E1, part 7e), handing it BACKUP_ENV, declared once',
+       MOVED.every(l => count(l) === 1) && count('function requestBackupPassphrase(') === 1 && count('function validateAnnotationBackup(') === 1, MOVED.map(l => count(l)).join(' '));
+    const GONE3 = ['Encrypted backups need Web Crypto', "'Unsafe backup key.'", "'Missing backup images.'", 'backupPassphraseTitle'];
+    ok('and their words are no longer in the page', GONE3.every(t => count(t) === 0), GONE3.map(t => count(t)).join(' '));
     const a = page.indexOf('const BACKUP_STATE={'), b = page.indexOf('const BACKUP_ENV={');
     const src2 = a < 0 || b < 0 ? '' : raw.slice(a, page.indexOf('};', b) + 2).replace(/const /g, 'var ');
     const calls2 = [];
     const c2 = { calls2 }; vm.createContext(c2);
-    const names = ['requestBackupPassphrase', 'storeReadyOrNull', 'toast', 'render', 'flushLog', 'flushInk', 'loadJSON', 'usableStats', 'validateAnnotationBackup', 'saveInkNow', 'saveJSON', 'invalidateIndex', 'applyTheme', 'todayISO', 'setTimeout'];
+    const names = ['requestBackupPassphrase', 'storeReadyOrNull', 'toast', 'render', 'flushLog', 'flushInk', 'loadJSON', 'usableStats', 'validateAnnotationBackup', 'saveInkNow', 'saveJSON', 'invalidateIndex', 'applyTheme', 'todayISO', 'setTimeout', 'setInert', 'progressFromBackup'];
     vm.runInContext(names.map(n => `function ${n}(){ calls2.push('${n} ' + JSON.stringify([].slice.call(arguments))); return '${n}'; }`).join('\n')
       + `\nvar backupBusy=false, pendingBackupSave=null, INK='I', NOTES='N', REF='R', LOG='L', CHATS='C', FOREIGN='F', S={s:1}, RefAssets='RA', Memory='ME', Store='ST', BackupCrypto='BC',
-        NOTE_KEY='NK', LOG_KEY='LK', SCHEMA_KEYS=['k'], STORE_WAIT_MS=15000, URL='U'; function Blob(p,o){ this.p=p; this.o=o; } function FileReader(){ this.fr=1; } var Date={ now:()=>99 };\n` + src2, c2);
+        NOTE_KEY='NK', LOG_KEY='LK', SCHEMA_KEYS=['k'], STORE_WAIT_MS=15000, URL='U', document='DOC', NoteReviews='NR', FSRS='FS'; function Blob(p,o){ this.p=p; this.o=o; } function FileReader(){ this.fr=1; } var Date={ now:()=>99 };\n` + src2, c2);
     const E = c2.BACKUP_ENV || {}, BS = c2.BACKUP_STATE || {};
     const r = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
     const v = n => vm.runInContext(n, c2);
@@ -974,6 +980,56 @@ const figures = (async () => {
        J([call('backup') === BS, call('state'), call('refAssets'), call('memory'), call('store'), call('crypto'), call('noteKey'), call('logKey'), call('schemaKeys'), call('wait'), call('now'), call('url')])
          === J([true, { s: 1 }, 'RA', 'ME', 'ST', 'BC', 'NK', 'LK', ['k'], 15000, 99, 'U'])
        && J(r(() => E.blob(['x'], { type: 't' }))) === J({ p: ['x'], o: { type: 't' } }) && r(() => E.reader().fr) === 1 && r(() => E.reader() !== E.reader()), '');
+    calls2.length = 0;
+    const more = [call('doc'), call('noteReviews'), call('fsrs'), call('inert', 'EL', true), call('fromBackup', 'ST')];
+    ok('and what the dialog and the check moved with (E1, part 7e): the document, NoteReviews and FSRS as they are, and setInert and progressFromBackup handed what they were given',
+       J(more) === J(['DOC', 'NR', 'FS', 'setInert', 'progressFromBackup']) && J(calls2) === J(['setInert ["EL",true]', 'progressFromBackup ["ST"]']), J(more) + ' ' + J(calls2));
+  }
+
+  head('moved from the page in E1, part 7e: the backup\'s check, the device asked to keep the data, and the figures card\'s two helpers');
+  {
+    const r = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+    const seen = [];
+    const venv = { noteReviews: () => ({ valid: s => s === undefined || s === 'ok' }), fsrs: () => 'FSRS', refAssets: () => ({ validateBackup: a => seen.push('assets ' + J(a)) }),
+      fromBackup: st => ({ from: st }) };
+    const V = d => r(() => M.validate(d, venv));
+    ok('the check refuses what is not a backup: no record, a version outside 1 to 6, a key that would reach a prototype',
+       [V(null), V([]), V({ v: 0 }), V({ v: 7 }), V({ v: 2.5 }), V(JSON.parse('{"ink":{"__proto__":{"x":1}}}'))].join(' | ')
+         === ['THREW Invalid backup.', 'THREW Invalid backup.', 'THREW Invalid backup.', 'THREW Invalid backup.', 'THREW Invalid backup.', 'THREW Unsafe backup key.'].join(' | '),
+       [V(null), V({ v: 7 }), V(JSON.parse('{"a":{"constructor":1}}'))].join(' | '));
+    ok('a part of the wrong shape is named: ink, notes, chat and stats are records, refs, log and mem are lists',
+       [V({ ink: [] }), V({ stats: 'x' }), V({ refs: {} }), V({ mem: 'x' })].join(' | ') === 'THREW Invalid ink | THREW Invalid stats | THREW Invalid refs | THREW Invalid mem',
+       [V({ ink: [] }), V({ refs: {} })].join(' | '));
+    ok('a note with no body, or a schedule NoteReviews does not take, is not a reference',
+       V({ refs: [{ body: 1 }] }) === 'THREW Invalid reference.' && V({ refs: [{ body: 'b', recallSchedule: 'bad' }] }) === 'THREW Invalid reference.' && V({ refs: [{ body: 'b', recallSchedule: 'ok' }] }) === null,
+       V({ refs: [{ body: 'b', recallSchedule: 'bad' }] }));
+    ok('a version 6 backup must carry its images, and images given are handed to RefAssets to check',
+       V({ v: 6 }) === 'THREW Missing backup images.' && (seen.length = 0, V({ v: 6, assets: { a: 1 } })) === null && J(seen) === J(['assets {"a":1}']), J(seen));
+    ok('it hands back the progress the backup holds, read through the page\'s progressFromBackup, or null', J(V({ stats: { s: 1 } })) === J({ from: { s: 1 } }) && V({ v: 5 }) === null, J(V({ stats: { s: 1 } })));
+
+    const cenv = over => Object.assign({ imgs: () => ({}) }, over);
+    const cap = (win, env) => r(() => { const was = global.window, wc = global.caches; global.window = win; if ('caches' in win) global.caches = win.caches; else delete global.caches;
+      try { return M.capable(cenv(env)); } finally { global.window = was; if (wc === undefined) delete global.caches; else global.caches = wc; } });
+    ok('the figures card is offered only in the split build, with a cache and the bank\'s figures',
+       cap({ SPLIT_BUILD: true, caches: {} }) === true && cap({ SPLIT_BUILD: 'yes', caches: {} }) === false && cap({ SPLIT_BUILD: true }) === false && cap({ SPLIT_BUILD: true, caches: {} }, { imgs: () => undefined }) === false,
+       [cap({ SPLIT_BUILD: true, caches: {} }), cap({ SPLIT_BUILD: true }), cap({ SPLIT_BUILD: true, caches: {} }, { imgs: () => undefined })].join());
+
+    const deleted = [];
+    const cachesStub = { keys: async () => ['a', 'b'], open: async n => ({ delete: async u => deleted.push(n + ' ' + u) }) };
+    await M.purge('fig.png', { caches: () => cachesStub });
+    const threw = await M.purge('x', { caches: () => ({ keys: async () => { throw new Error('no'); } }) }).then(() => 'settled', e => 'rejected ' + e.message);
+    ok('what is not a figure is hunted out of every cache this origin has, and a cache that throws is no error', J(deleted) === J(['a fig.png', 'b fig.png']) && threw === 'settled', J(deleted) + ' ' + threw);
+
+    const run = async (screen, homePage, granted, nav) => {
+      const log = []; const env = { nav: () => nav || { storage: { persist: async () => granted } }, persisted: null, S: () => ({ screen }), homePage: () => homePage, render: () => log.push('render') };
+      M.persist(env); await new Promise(res => setImmediate(res)); return [env.persisted, log.length];
+    };
+    const runs = [await run('stats', 0, true), await run('home', 1, false), await run('home', 0, true), await run('quiz', 1, true), await run('stats', 0, true, {})];
+    ok('the device is asked to keep the data; the answer is the page\'s PERSISTED, and only the Progress screen or Home\'s second page is drawn again; no storage.persist, nothing asked',
+       J(runs) === J([[true, 1], [false, 1], [true, 0], [true, 0], [null, 0]]), J(runs));
+    const toasts = [];
+    const none = r(() => M.passphrase(true, null, { crypto: () => ({ available: () => false }), toast: m => toasts.push(m) }));
+    ok('without Web Crypto the dialog is not drawn: it says why and hands back null', none === null && J(toasts) === J(['Encrypted backups need Web Crypto. Open Systole from its HTTPS address.']), J(toasts));
   }
 })().catch(err => { failed++; console.log('  FAIL  the figures card\'s checks ran to the end  → THREW ' + err.message); });
 

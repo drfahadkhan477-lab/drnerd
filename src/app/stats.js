@@ -637,6 +637,132 @@ function importBackup(trigger, doc, env){
   inp.click();
 }
 
+/* Moved from the page in E1, part 7e, each as it stood: persist(env) was requestPersistence() (PERSIST_ENV, PERSISTED the
+   page's); passphrase(encrypt, trigger, env) the passphrase dialog and validate(d, env) the backup's check, both handed
+   BACKUP_ENV; capable(env) and purge(url, env) were offlineCapable() and offlinePurge(), handed OFFLINE_ENV. */
+function persist(env){
+  if(!env.nav().storage||!env.nav().storage.persist) return;
+  env.nav().storage.persist().then(granted=>{
+    env.persisted=granted;
+    if(env.S().screen==='stats'||(env.S().screen==='home'&&env.homePage()===1)) env.render();
+  }).catch(()=>{});
+}
+
+function passphrase(encrypt,trigger,env){
+  if(!env.crypto().available()){
+    env.toast('Encrypted backups need Web Crypto. Open Systole from its HTTPS address.');
+    return null;
+  }
+  const dialog=env.doc().createElement('dialog');
+  const native=typeof dialog.showModal==='function';
+  const action=encrypt?'Export encrypted backup':'Restore encrypted backup';
+  dialog.id='backupPassphrase';
+  dialog.setAttribute('role','dialog');
+  dialog.setAttribute('aria-modal','true');
+  dialog.setAttribute('aria-labelledby','backupPassphraseTitle');
+  dialog.innerHTML=`<form method="dialog">
+    <h2 id="backupPassphraseTitle">${action}</h2>
+    ${encrypt?'<p>Choose a unique passphrase of at least '+env.crypto().MIN_PASSPHRASE+' characters and keep it somewhere safe. You will need it to restore this file.</p>':'<p>Enter the passphrase used to export this file.</p>'}
+    <label>Passphrase<input name="passphrase" type="password" autocomplete="${encrypt?'new-password':'current-password'}" required></label>
+    ${encrypt?'<label>Confirm passphrase<input name="confirmation" type="password" autocomplete="new-password" required></label>':''}
+    <p role="status"></p>
+    <div class="data-row">
+      <button type="submit" class="btn sb-back">${encrypt?'Download encrypted file':'Unlock and restore'}</button>
+      <button type="button" class="btn sb-back">Cancel</button>
+    </div>
+  </form>`;
+  const form=dialog.querySelector('form');
+  return new Promise((resolve,reject)=>{
+    let passphrase=null;
+    const backdrop=native?null:env.doc().createElement('div');
+    const hidden=[];
+    const finish=()=>{
+      form.reset();
+      dialog.remove();
+      backdrop?.remove();
+      for(const [el,label] of hidden){
+        env.inert(el,false);
+        if(label===null)el.removeAttribute('aria-hidden');else el.setAttribute('aria-hidden',label);
+      }
+      if(trigger?.isConnected)trigger.focus();
+      resolve(passphrase);
+    };
+    const close=()=>{if(native)dialog.close();else finish();};
+    dialog.addEventListener('close',finish,{once:true});
+    dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
+    dialog.addEventListener('keydown',event=>{
+      event.stopPropagation();
+      if(event.key==='Escape'){event.preventDefault();close();return;}
+      if(native||event.key!=='Tab')return;
+      const controls=form.querySelectorAll('input,button');
+      const first=controls[0],last=controls[controls.length-1];
+      if(event.shiftKey&&env.doc().activeElement===first){event.preventDefault();last.focus();}
+      else if(!event.shiftKey&&env.doc().activeElement===last){event.preventDefault();first.focus();}
+    });
+    form.querySelector('button[type="button"]').onclick=close;
+    form.onsubmit=event=>{
+      event.preventDefault();
+      const value=form.elements.passphrase.value;
+      /* A new file needs the length BackupCrypto asks of it; a restore asks none, so an older file opens with its own. */
+      if(encrypt&&!env.crypto().longEnough(value)){
+        form.querySelector('[role="status"]').textContent='Use at least '+env.crypto().MIN_PASSPHRASE+' characters.';
+        form.elements.passphrase.focus();
+        return;
+      }
+      if(encrypt&&value!==form.elements.confirmation.value){
+        form.querySelector('[role="status"]').textContent='The passphrases do not match.';
+        form.elements.confirmation.focus();
+        return;
+      }
+      passphrase=value;
+      close();
+    };
+    env.doc().body.appendChild(dialog);
+    if(native){
+      try{dialog.showModal();form.elements.passphrase.focus();}catch(error){dialog.remove();reject(error);}
+      return;
+    }
+    backdrop.id='backupPassphraseBackdrop';
+    env.doc().body.insertBefore(backdrop,dialog);
+    dialog.setAttribute('data-fallback','');
+    dialog.setAttribute('open','');
+    form.elements.passphrase.focus();
+    for(const el of env.doc().body.children){
+      if(el===dialog||el===backdrop||el.hasAttribute('inert')||el.inert)continue;
+      hidden.push([el,el.getAttribute('aria-hidden')]);
+      env.inert(el,true);
+      el.setAttribute('aria-hidden','true');
+    }
+  });
+}
+
+function validate(d,env){
+  const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+  if(!record(d)||(d.v!=null&&(!Number.isInteger(d.v)||d.v<1||d.v>6))) throw new Error('Invalid backup.');
+  const safe=v=>{ if(v&&typeof v==='object') for(const k of Object.keys(v)){
+    if(['__proto__','constructor','prototype'].includes(k)) throw new Error('Unsafe backup key.'); safe(v[k]);
+  }};
+  safe(d);
+  for(const k of ['ink','notes','chat','stats']) if(d[k]!=null&&!record(d[k])) throw new Error('Invalid '+k);
+  for(const k of ['refs','log','mem']) if(d[k]!=null&&!Array.isArray(d[k])) throw new Error('Invalid '+k);
+  if(d.refs&&d.refs.some(r=>!record(r)||typeof r.body!=='string'||!env.noteReviews().valid(r.recallSchedule,env.fsrs()))) throw new Error('Invalid reference.');
+  if(d.v===6&&!record(d.assets)) throw new Error('Missing backup images.');
+  if(d.assets!=null) env.refAssets().validateBackup(d.assets);
+  return d.stats?env.fromBackup(d.stats):null;
+}
+
+function capable(env){
+  return typeof window!=='undefined' && window.SPLIT_BUILD===true
+      && typeof caches!=='undefined' && env.imgs()!==undefined;
+}
+
+async function purge(url,env){
+  try{
+    const names=await env.caches().keys();
+    for(const n of names){ const c=await env.caches().open(n); await c.delete(url); }
+  }catch(_){ }
+}
+
 root.StatsScreen = { screenHtml, calibHtml, retentionHtml, mockHtml, survey, confirmBackup, reset, go, countFigures, download, stop, storageLine, figures, paintFigures,
-  exportBackup, importBackup, build, forecast, last30, safariTab, storageOK, storageNow };
+  exportBackup, importBackup, build, forecast, last30, safariTab, storageOK, storageNow, persist, passphrase, validate, capable, purge };
 })(typeof window !== 'undefined' ? window : this);

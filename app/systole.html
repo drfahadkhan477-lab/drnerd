@@ -304,12 +304,7 @@ function loadJSON(k,d){ return Store.get(k,d); }
 const SEEN=Object.create(null);
 /* A whole record another window may write, read at launch: parsed from the text read, and that text is what this window has seen of it. Reading it
    a second time for SEEN, later in the script, would take in a write made in between and call it seen, and the window would never take it. */
-function loadSeen(k,d){
-  let text=null; try{ text=localStorage.getItem(k); }catch(_){}
-  SEEN[k]=text;
-  let v; try{ v=text==null?undefined:JSON.parse(text); }catch(_){}
-  return v==null?d:v;
-}
+function loadSeen(k,d){ return Progress.readSeen(k,d,PROGRESS_ENV); }
 @@SLOT[src:src/core/progress.js]@@
 /* The progress record itself is src/core/progress.js: its key, shape and fields (the page keeps the names), S as a launch
    builds it, load(), save(), saveJSON() and adoptProgress(). The page keeps S, the same object every ENV's state:()=>S hands
@@ -325,16 +320,13 @@ const PROGRESS_ENV={storage:()=>localStorage,store:()=>Store,seen:()=>SEEN,
   get foreign(){ return FOREIGN; },set foreign(v){ FOREIGN=v; },get version(){ return loadedSchemaVersion; },set version(v){ loadedSchemaVersion=v; },
   get noted(){ return newerNoted; },set noted(v){ newerNoted=v; },
   halted:()=>reloadingForRestore||(typeof Store!=='undefined'&&Store.isRestoring&&Store.isRestoring()),
-  toast:m=>toast(m),warn:()=>warnStorage(),later:(f,ms)=>setTimeout(f,ms),applyTheme:()=>applyTheme(),themeRenderers:()=>notifyThemeRenderers()};
+  toast:m=>toast(m),warn:()=>warnStorage(),get warned(){ return storageWarned; },set warned(v){ storageWarned=v; },later:(f,ms)=>setTimeout(f,ms),applyTheme:()=>applyTheme(),themeRenderers:()=>notifyThemeRenderers()};
 function save(){ Progress.save(S,PROGRESS_ENV); }
 function load(){ return Progress.load(PROGRESS_ENV); }
 /* Any store written: said when it fails, and seen only when it lands, is src/core/progress.js's Progress.write. */
 function saveJSON(k,v){ return Progress.write(k,v,PROGRESS_ENV); }
 let storageWarned=false;
-function warnStorage(){
-  if(storageWarned)return; storageWarned=true;
-  toast('Device storage is full or unavailable — use Export to save your annotations.');
-}
+function warnStorage(){ Progress.warn(PROGRESS_ENV); }
 if(typeof Store!=='undefined'&&Store.onFailure) Store.onFailure(warnStorage);
 
 /* ══════════ review log — append-only history of every answer and rating ══════════
@@ -344,16 +336,11 @@ if(typeof Store!=='undefined'&&Store.onFailure) Store.onFailure(warnStorage);
    the log starts now even though nothing reads it yet. */
 const LOG_KEY='accsap12.log', LOG_CAP=20000;
 let LOG=loadJSON(LOG_KEY,[]);
-let logDirty=false, logTimer=null;
-function saveLogSoon(){
-  logDirty=true;
-  if(logTimer)return;
-  logTimer=setTimeout(()=>{ logTimer=null; if(!logDirty)return; logDirty=false; saveJSON(LOG_KEY,LOG); },1500);
-}
-function flushLog(){
-  if(logTimer){ clearTimeout(logTimer); logTimer=null; }
-  if(logDirty){ logDirty=false; saveJSON(LOG_KEY,LOG); }
-}
+/* Saving it (soon, or at once when the page hides) and writing a row are src/core/reviewlog.js's, handed LOG_ENV. */
+const LOG_ENV={saveJSON:(k,v)=>saveJSON(k,v),key:()=>LOG_KEY,log:()=>LOG,cap:()=>LOG_CAP,S:()=>S,today:()=>todayISO(),answerMs:()=>answerMs(),
+  saveSoon:()=>saveLogSoon()};
+function saveLogSoon(){ ReviewLog.saveSoon(LOG_ENV); }
+function flushLog(){ ReviewLog.flush(LOG_ENV); }
 /* THE INK IS SAVED WHEN THE PEN HAS BEEN STILL, and not at every pen-up. Saving it hands IndexedDB the whole store, which clones everything ever
    written, on the main thread, inside the put: with nothing else running, 24 ms on Chromium and 84 on WebKit at three thousand strokes, 88 and
    316 at twelve thousand, every time the pen is lifted, which is when the next stroke begins and the first of its points wait behind the clone.
@@ -365,19 +352,12 @@ function flushLog(){
    depends on its having been made (src/core/store.js). What is lost if the page is killed with no warning is what was drawn since the last save,
    at most INK_IDLE_MS of writing and at the outside INK_MAX_MS; hiding the page, which comes first on an iPad, saves it. */
 const INK_IDLE_MS=900, INK_MAX_MS=10000;
-let inkDirtyAt=0, inkTimer=null;
-function saveInkNow(){
-  if(inkTimer){ clearTimeout(inkTimer); inkTimer=null; }
-  inkDirtyAt=0; return saveJSON(INK_KEY,INK);
-}
-function saveInkSoon(){
-  if(!Store.isHydrated()){ saveInkNow(); return; }
-  const now=Date.now();
-  if(!inkDirtyAt) inkDirtyAt=now;
-  if(inkTimer) clearTimeout(inkTimer);
-  inkTimer=setTimeout(flushInk,Math.max(0,Math.min(INK_IDLE_MS,inkDirtyAt+INK_MAX_MS-now)));
-}
-function flushInk(){ if(inkDirtyAt) saveInkNow(); }
+/* When it is saved is src/ui/ink.js's (Ink.saveNow, saveSoon and flush), handed INK_SAVE_ENV; the pen's stillness is the module's. */
+const INK_SAVE_ENV={saveJSON:(k,v)=>saveJSON(k,v),key:()=>INK_KEY,ink:()=>INK,store:()=>Store,idle:()=>INK_IDLE_MS,max:()=>INK_MAX_MS,
+  saveNow:()=>saveInkNow(),flush:()=>flushInk()};
+function saveInkNow(){ return Ink.saveNow(INK_SAVE_ENV); }
+function saveInkSoon(){ Ink.saveSoon(INK_SAVE_ENV); }
+function flushInk(){ Ink.flush(INK_SAVE_ENV); }
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     flushLog(); flushInk();
@@ -395,13 +375,7 @@ window.addEventListener('pagehide',()=>{ flushLog(); flushInk(); });
    hands it the card, the clock, today, the answer's time and the confidence marked on screen, and keeps LOG, its cap and
    its saving. */
 @@SLOT[src:src/core/reviewlog.js]@@
-function logReview(q,grade,ok,mode,extra){
-  try{
-    const a=S.answers[S.qIdx];
-    ReviewLog.append(LOG,ReviewLog.row(q,grade,ok,mode,extra,{card:S.srs[q.id],now:Date.now(),today:todayISO(),ms:answerMs(),cf:a&&a.cf}),LOG_CAP);
-    saveLogSoon();
-  }catch(_){}
-}
+function logReview(q,grade,ok,mode,extra){ ReviewLog.log(q,grade,ok,mode,extra,LOG_ENV); }
 
 /* ══════════ ink hosts are released when they leave the document ══════════
    Every render replaces .q-card, so each render used to leak one
@@ -566,9 +540,7 @@ function currentQ(){ return QuizDeck.current(S); }
    hydration would hold only what localStorage had, and an import written then
    would land nowhere durable. */
 const STORE_WAIT_MS=15000;
-function storeReadyOrNull(){
-  return Promise.race([Store.ready(),new Promise(r=>setTimeout(()=>r(null),STORE_WAIT_MS))]);
-}
+function storeReadyOrNull(){ return Store.readyOrNull(STORE_WAIT_MS); }
 let pendingBackupSave=null;
 let backupBusy=false;
 /* The Progress screen's confirmation of a saved backup is src/app/stats.js, handed STATS_ENV. */
@@ -593,93 +565,7 @@ function setInert(el,on){
     });
   }
 }
-function requestBackupPassphrase(encrypt,trigger){
-  if(!BackupCrypto.available()){
-    toast('Encrypted backups need Web Crypto. Open Systole from its HTTPS address.');
-    return null;
-  }
-  const dialog=document.createElement('dialog');
-  const native=typeof dialog.showModal==='function';
-  const action=encrypt?'Export encrypted backup':'Restore encrypted backup';
-  dialog.id='backupPassphrase';
-  dialog.setAttribute('role','dialog');
-  dialog.setAttribute('aria-modal','true');
-  dialog.setAttribute('aria-labelledby','backupPassphraseTitle');
-  dialog.innerHTML=`<form method="dialog">
-    <h2 id="backupPassphraseTitle">${action}</h2>
-    ${encrypt?'<p>Choose a unique passphrase of at least '+BackupCrypto.MIN_PASSPHRASE+' characters and keep it somewhere safe. You will need it to restore this file.</p>':'<p>Enter the passphrase used to export this file.</p>'}
-    <label>Passphrase<input name="passphrase" type="password" autocomplete="${encrypt?'new-password':'current-password'}" required></label>
-    ${encrypt?'<label>Confirm passphrase<input name="confirmation" type="password" autocomplete="new-password" required></label>':''}
-    <p role="status"></p>
-    <div class="data-row">
-      <button type="submit" class="btn sb-back">${encrypt?'Download encrypted file':'Unlock and restore'}</button>
-      <button type="button" class="btn sb-back">Cancel</button>
-    </div>
-  </form>`;
-  const form=dialog.querySelector('form');
-  return new Promise((resolve,reject)=>{
-    let passphrase=null;
-    const backdrop=native?null:document.createElement('div');
-    const hidden=[];
-    const finish=()=>{
-      form.reset();
-      dialog.remove();
-      backdrop?.remove();
-      for(const [el,label] of hidden){
-        setInert(el,false);
-        if(label===null)el.removeAttribute('aria-hidden');else el.setAttribute('aria-hidden',label);
-      }
-      if(trigger?.isConnected)trigger.focus();
-      resolve(passphrase);
-    };
-    const close=()=>{if(native)dialog.close();else finish();};
-    dialog.addEventListener('close',finish,{once:true});
-    dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
-    dialog.addEventListener('keydown',event=>{
-      event.stopPropagation();
-      if(event.key==='Escape'){event.preventDefault();close();return;}
-      if(native||event.key!=='Tab')return;
-      const controls=form.querySelectorAll('input,button');
-      const first=controls[0],last=controls[controls.length-1];
-      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
-      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
-    });
-    form.querySelector('button[type="button"]').onclick=close;
-    form.onsubmit=event=>{
-      event.preventDefault();
-      const value=form.elements.passphrase.value;
-      /* A new file needs the length BackupCrypto asks of it; a restore asks none, so an older file opens with its own. */
-      if(encrypt&&!BackupCrypto.longEnough(value)){
-        form.querySelector('[role="status"]').textContent='Use at least '+BackupCrypto.MIN_PASSPHRASE+' characters.';
-        form.elements.passphrase.focus();
-        return;
-      }
-      if(encrypt&&value!==form.elements.confirmation.value){
-        form.querySelector('[role="status"]').textContent='The passphrases do not match.';
-        form.elements.confirmation.focus();
-        return;
-      }
-      passphrase=value;
-      close();
-    };
-    document.body.appendChild(dialog);
-    if(native){
-      try{dialog.showModal();form.elements.passphrase.focus();}catch(error){dialog.remove();reject(error);}
-      return;
-    }
-    backdrop.id='backupPassphraseBackdrop';
-    document.body.insertBefore(backdrop,dialog);
-    dialog.setAttribute('data-fallback','');
-    dialog.setAttribute('open','');
-    form.elements.passphrase.focus();
-    for(const el of document.body.children){
-      if(el===dialog||el===backdrop||el.hasAttribute('inert')||el.inert)continue;
-      hidden.push([el,el.getAttribute('aria-hidden')]);
-      setInert(el,true);
-      el.setAttribute('aria-hidden','true');
-    }
-  });
-}
+function requestBackupPassphrase(encrypt,trigger){ return StatsScreen.passphrase(encrypt,trigger,BACKUP_ENV); }
 /* Export and import are src/app/stats.js, as the page wrote them, handed BACKUP_ENV: what they read and write stays
    here, lent through BACKUP_STATE, and so do the passphrase dialog above and the check below. */
 const BACKUP_STATE={get busy(){ return backupBusy; },set busy(v){ backupBusy=v; },set pending(v){ pendingBackupSave=v; },
@@ -690,22 +576,10 @@ const BACKUP_ENV={backup:()=>BACKUP_STATE,state:()=>S,passphrase:(enc,trigger)=>
   crypto:()=>BackupCrypto,load:(k,d)=>loadJSON(k,d),usable:raw=>usableStats(raw),validate:d=>validateAnnotationBackup(d),saveInk:()=>saveInkNow(),
   saveJSON:(k,v)=>saveJSON(k,v),invalidate:()=>invalidateIndex(),applyTheme:()=>applyTheme(),noteKey:()=>NOTE_KEY,logKey:()=>LOG_KEY,
   schemaKeys:()=>SCHEMA_KEYS,wait:()=>STORE_WAIT_MS,now:()=>Date.now(),today:()=>todayISO(),later:(f,ms)=>setTimeout(f,ms),
-  blob:(parts,o)=>new Blob(parts,o),url:()=>URL,reader:()=>new FileReader()};
+  blob:(parts,o)=>new Blob(parts,o),url:()=>URL,reader:()=>new FileReader(),
+  doc:()=>document,inert:(el,on)=>setInert(el,on),noteReviews:()=>NoteReviews,fsrs:()=>FSRS,fromBackup:st=>progressFromBackup(st)};
 function exportMarkup(encrypted=false,trigger=document.activeElement){ return StatsScreen.exportBackup(encrypted,trigger,document,BACKUP_ENV); }
-function validateAnnotationBackup(d){
-  const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
-  if(!record(d)||(d.v!=null&&(!Number.isInteger(d.v)||d.v<1||d.v>6))) throw new Error('Invalid backup.');
-  const safe=v=>{ if(v&&typeof v==='object') for(const k of Object.keys(v)){
-    if(['__proto__','constructor','prototype'].includes(k)) throw new Error('Unsafe backup key.'); safe(v[k]);
-  }};
-  safe(d);
-  for(const k of ['ink','notes','chat','stats']) if(d[k]!=null&&!record(d[k])) throw new Error('Invalid '+k);
-  for(const k of ['refs','log','mem']) if(d[k]!=null&&!Array.isArray(d[k])) throw new Error('Invalid '+k);
-  if(d.refs&&d.refs.some(r=>!record(r)||typeof r.body!=='string'||!NoteReviews.valid(r.recallSchedule,FSRS))) throw new Error('Invalid reference.');
-  if(d.v===6&&!record(d.assets)) throw new Error('Missing backup images.');
-  if(d.assets!=null) RefAssets.validateBackup(d.assets);
-  return d.stats?progressFromBackup(d.stats):null;
-}
+function validateAnnotationBackup(d){ return StatsScreen.validate(d,BACKUP_ENV); }
 function importMarkup(trigger=document.activeElement){ StatsScreen.importBackup(trigger,document,BACKUP_ENV); }
 function toast(msg){ Page.toast(msg,document,window); }
 
@@ -1012,13 +886,8 @@ function logAnswer(ok){
 /* iPadOS clears storage for sites it thinks are disposable. Asking to persist
    is the difference between losing a month of review history and not. */
 let PERSISTED=null;
-function requestPersistence(){
-  if(!navigator.storage||!navigator.storage.persist) return;
-  navigator.storage.persist().then(granted=>{
-    PERSISTED=granted;
-    if(S.screen==='stats'||(S.screen==='home'&&homePage===1)) render();
-  }).catch(()=>{});
-}
+const PERSIST_ENV={nav:()=>navigator,get persisted(){ return PERSISTED; },set persisted(v){ PERSISTED=v; },S:()=>S,homePage:()=>homePage,render:()=>render()};
+function requestPersistence(){ StatsScreen.persist(PERSIST_ENV); }
 /* Whether this is a Safari tab, whose data has seven days, and what the Progress screen says of the storage and the last
    backup: src/app/stats.js (StatsScreen.safariTab and storageNow, which say why). */
 function safariTabStorage(){ return StatsScreen.safariTab(STATS_ENV); }
@@ -4156,10 +4025,7 @@ function pearlNext(auto){
    only requests and keeps no cache of its own to drift from the worker's. In
    the single file every figure is already a data: URI, and a button offering a
    download would be a lie. */
-function offlineCapable(){
-  return typeof window!=='undefined' && window.SPLIT_BUILD===true
-      && typeof caches!=='undefined' && typeof IMGS!=='undefined';
-}
+function offlineCapable(){ return StatsScreen.capable(OFFLINE_ENV); }
 /* Every distinct figure URL the bank references: src/app/stats.js. */
 function offlineFigures(){ return StatsScreen.figures(IMGS); }
 let offlineJob={have:0,total:0,bad:0,busy:false,stop:false,counted:false};
@@ -4169,18 +4035,14 @@ function offlineIsImage(res){ return AccessGate.isImage(res); }
    be one, or every later survey counts it as present. The worker's fetch
    handler has already stored it by the time we can look, so it is hunted down
    across whatever caches this origin has and removed. */
-async function offlinePurge(url){
-  try{
-    const names=await caches.keys();
-    for(const n of names){ const c=await caches.open(n); await c.delete(url); }
-  }catch(_){ }
-}
+function offlinePurge(url){ return StatsScreen.purge(url,OFFLINE_ENV); }
 /* The survey, the download, Stop and the card's paint are src/app/stats.js, as the page wrote them, handed
    OFFLINE_ENV: offlineJob stays here, lent through OFFLINE_STATE, and so do the four functions above, with
    caches.match() and fetch(), which the module asks for by these names when it uses them. */
 const OFFLINE_STATE={get job(){ return offlineJob; },set job(v){ offlineJob=v; }};
 const OFFLINE_ENV={offline:()=>OFFLINE_STATE,capable:()=>offlineCapable(),figures:()=>offlineFigures(),isImage:r=>offlineIsImage(r),
-  purge:u=>offlinePurge(u),match:u=>caches.match(u),fetch:(u,o)=>fetch(u,o),paint:()=>offlinePaint()};
+  purge:u=>offlinePurge(u),match:u=>caches.match(u),fetch:(u,o)=>fetch(u,o),paint:()=>offlinePaint(),
+  imgs:()=>typeof IMGS!=='undefined'?IMGS:undefined,caches:()=>caches};
 function offlineSurvey(){ return StatsScreen.countFigures(OFFLINE_ENV); }
 function offlineDownload(){ return StatsScreen.download(OFFLINE_ENV); }
 function offlineStop(){ StatsScreen.stop(OFFLINE_ENV); }
