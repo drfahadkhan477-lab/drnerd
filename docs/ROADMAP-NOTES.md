@@ -789,6 +789,21 @@ That ends part 4, and part 6's design (the record and the draw) is done too. E1 
 page's own beyond its one-line names, ENVs and boot (Settings, the header's capsule, the pen's line, Apex's thread window
 and sign-in, the Brain page, the mock screen's handlers), and no design covers it yet. Next: that design, or a decision
 that some of it stays the page's.
+*Done (8 December 2026):* part 7a, the design that finishes E1 (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)");
+no code moved. Every top-level function of the shell that is not a call into a module is placed, from the map: it moves
+in one of the part 7 PRs, 7b to 7w in order (dead code first, then the lazy loaders, the trace monitor, the record's
+writers, several windows, reading and theme, Settings, the pen, the draw's parts, figures, an answer's bookkeeping, the
+ways in and out of a question, the notes and their index, the mock exam's record and voice, Apex's wire, conversation,
+panel and session brain, Home's heart, pearl and pager, and the frames panel); it stays the page's as an ENV or a
+one-line name that joins the page to a module (the old names' views, the kits, the `ApexSignals` lines); or it is dead
+(7b removes it). `buildAI` was asked of the owner, since part 4's reason for keeping it is not one of the four; the owner
+decided it moves into `ApexPanel` in 7r. A browser suite
+that replaces a function from inside the page keeps its one-line name and is reached through an env arrow, so none
+stays for that reason. Held by `verify-e1done-pure`, new: it reads the shell through `tests/_source.js`, holds its
+reading to the map's, and fails on a function the design does not place, a name placed twice or no longer the page's
+own, a reason not on the list, a dead name named elsewhere in the page, or a table row or panel entry that says
+otherwise; each check seen to fail. Each part 7 PR takes its names off its lists; E1 is done when they are empty.
+Next: 7b, the dead code.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

@@ -455,6 +455,485 @@ When 6b is done, the shell holds its markup, its slots, the boot, and the
 one-line names and ENVs that join the page to its modules, with whatever the map
 still lists. Part 6 does not claim to empty those.
 
+## What is left (E1 part 7)
+
+Written 2026-12-08 as the design that finishes E1; no code moved with it. Parts 4
+and 6 are done as designed, and every screen draws from a module, but the shell
+still holds page logic no design covered: functions that are neither a call into
+a module, an ENV, nor the boot (`docs/SHELL-MAP.md`, "The snapshot in numbers").
+E1's target (`docs/ROADMAP-NOTES.md`, E1) is a shell of markup, slots and a boot,
+with the application's logic in `src/app/*.js` and `src/core/*.js`. This places
+every remaining top-level function, and makes "E1 done" a check.
+
+**What "E1 done" means, as a check.** `tests/verify-e1done-pure.js` reads the
+shell's application script through `tests/_source.js` and finds every function
+and class declared at its top level. Each must be a call into a module (one
+statement that returns or makes one call on a member of a module a slot writes
+into the page, as the map's "a call into"), or be on one of its lists: `STAYS`,
+with one of the four reasons below; `PENDING`, under the part 7 PR that moves it;
+`DEAD`, under the PR that removes it; or `ASKED`, waiting for the owner. A
+function on none of them fails, and so does a listed name that is no longer the
+page's own logic, so each PR takes its names off as it moves them and the lists
+only shrink. The suite holds its reading of the text to the map's (written from
+a real parser): the same names, the same calls into a module, into the same
+member. It holds this section's table and the E1 panel's Remaining list to its
+lists. E1 is done when `PENDING`, `DEAD` and `ASKED` are empty, and its last line
+says so.
+
+**How each function was placed.** From the map, function by function, one of:
+
+1. *It moves* into the module that already owns its subject (as `closePeek` went
+   to `Peek`, `startQuiz` to `QuizScreen`, `syncHomeMotion` to `HomeScreen`), or
+   into a new module, named below. The page keeps its name as one line.
+2. *It stays the page's*, for one of four reasons only: it is the boot; it is an
+   ENV or a one-line name that joins the page to a module; it installs a listener
+   on `window` or `document` where the order of the boot matters; or a browser
+   suite replaces it from inside the page and its callers must reach the
+   replacement. Any other reason is asked of the owner.
+3. *It is dead*: the map finds no caller, and no inline handler or `ACTIONS`
+   entry names it. Its removal is a PR of its own.
+
+A browser suite that replaces a function from inside the page (`verify-apexpage`
+`buildAI`, `verify-quiznav` `fire`, `verify-chat` `refFiguresForHits`,
+`verify-flushguard` `makeStreamPainter`, `verify-theme` `notifyThemeRenderers`,
+`verify-readsize` `syncRailShown`, `verify-quietquiz` `settleEntrances`,
+`verify-home` `toggleHeroMechanics` and `homePagerScroll`, `verify-homepager`
+`search`, `verify-figzoom` `openQuestionFigures`, `verify-backup`
+`offlineCapable`) is no reason for its body to stay: the page keeps the name as
+one line, and the module reaches it through an env arrow into that name, never a
+call of its own, so the replacement is still the one reached (the rule
+`HOME_MOTION_ENV.self()` set in part 4d). None of the four reasons needed more
+than the second.
+
+**What stays the page's.** All for the second reason:
+
+- `labView`, `apexTurnView` and `studyRunsView`: one line each, making the old
+  names views of a field a module owns (`LAB`, `APEX_TURN`, `STUDY_RUNS`).
+- `apexKit`, `sessionsKit` and `annoPage`: the kit handed to `ApexPanel`,
+  `SessionsScreen` and `AnnotationsScreen`, made when it is asked, as an ENV is.
+- `apexStandingLines`, `apexStanding` and `apexDid`: one line into
+  `ApexSignals`, asking whether its slot was filled before reading it.
+
+**Asked of the owner, and decided.** `buildAI`. Part 4 kept it the page's
+because "it is the part that touches the page", which is not one of the four
+reasons. The owner decided (8 December 2026) that it moves into `ApexPanel` in
+7r, as `ApexPanel.build(APEX_BUILD_ENV)` with the page's one line;
+`verify-apexpage` replaces it from inside the page, and every caller (the boot,
+`RENDER_ENV`, the panel's own buttons) already reaches it by the page's name or
+an env arrow. `ASKED` is empty.
+
+**Rules for every move**, as parts 4 and 6 set them:
+
+- The body moves as it stood, renamed only to reach through its env; undoing
+  each rename gives back the shell's text exactly, and that comparison is how
+  the move is checked. Every call stays synchronous and in its order.
+- The page keeps the old name as one line (`function x(a){ return M.x(a,X_ENV); }`),
+  so no inline handler, `ACTIONS` entry, other ENV or suite changes. The ENV is a
+  getter for each name read, a setter for each rebound, and an arrow into the
+  page's name for each function called. `icon` and `e` are handed as themselves.
+- State that only the module uses moves into it; state a browser suite reads stays
+  a page `let`, lent by getter and setter.
+- A handler that asks with `confirm()` stays where `verify-ui-pure` reads it. None
+  of the functions here does.
+- Before a function moves, its entry in the map's "Every function the load
+  reaches, and what reaches it": the slot, and every `const` its ENV reads, stand
+  above the first line named there.
+- `node tools/shell-map.js --write` then `--check`; `verify-e1done-pure` with the
+  PR's names taken off its list and this table's rows for them set to
+  "done (7x)"; the E1 panel's Remaining loses the PR when its list is empty.
+
+**The PRs, in order.** Least entangled first; a module or a subject each, small
+enough that the browser suites listed run in Chromium and WebKit in one session.
+Every PR runs the pure suites, the map's `--check`, `tests/verify-stats.js` and
+the leak guard; registers a new suite as `page-pure` was (`scripts/verify.js`,
+`PENDING_RECORD`, its workflow step); shows each new or changed check failing on
+an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
+
+1. **7b, dead code.** Removed: `setHomeLayout`, `keyMsg`, `cycleTheme`, `toggleThemeMenu`, `openThemeMenu`.
+   The map finds no caller of any of them, and neither the page's markup, an inline handler nor an `ACTIONS`, `CHANGE_ACTIONS`, `KEY_ACTIONS` or `SCROLL_ACTIONS` entry names them. `setHomeLayout` lost its last control with the study flow (`verify-home` says so, and still calls it to hold that the choice persists); `keyMsg` became `src/app/apexsetup.js`'s own local (`verify-gemini` and `verify-apexsetup-pure` name the `#keyMsg` element, not the function); `cycleTheme` lost its control to the theme menu (`verify-themes-pure` quotes its line among the theme one-liners); `toggleThemeMenu` and `openThemeMenu` are called only by `verify-readsize`, `verify-theme` and `verify-a11y`, which open Settings through them. The PR changes those suites to call `openSettings`/`closeSettings`, and `verify-home` to hold what the Home screen draws without `setHomeLayout`.
+   *Load:* None: nothing the load runs reaches them.
+   *Suites that read them by name or text:* `verify-apexsetup-pure` `verify-themes-pure` `verify-a11y` `verify-gemini` `verify-home` `verify-readsize` `verify-theme`.
+   *Browser, Chromium while iterating:* `home`, `readsize`, `theme`, `a11y`. *WebKit once at the end:* `readsize`, `theme`.
+2. **7c, the lazy loaders.** Into `Lazy` (new, `src/app/lazy.js`): `inkLib`, `figLib`, `loadCirculation`, `loadWiggers`, `loadHeart3d`, `loadClaude`.
+   *Load:* `loadWiggers` and `loadHeart3d` are reached at load through `var AMBIENT = (function(){`: `Lazy`'s slot, and every `const` its env reads, stand above that line. The split build names `figLib()`, `inkLib()`, `loadWiggers()` and `loadHeart3d()` in its comments and fills `PF_SRC`, `WIG_SRC`, `HEART3D_SRC` and `CLAUDE_SRC` on `window` (`scripts/build-pwa.js`); the module asks for them on `window` when it is called, never as it loads.
+   *Suites that read them by name or text:* `verify-rhythmlab-pure`. *Replaced from inside the page:* `verify-rhythmlab-pure` replaces `loadWiggers` (a pure suite's own context, not the page).
+   *Browser, Chromium while iterating:* `lazyink`, `physio`, `lab`, `figzoom`, `home`, `heartreuse`, `stage0`, `pwa` (`--pwa`). *WebKit once at the end:* `lazyink`, `physio`, `home`, `pwa` (`--pwa`).
+3. **7d, the trace monitor.** Into `EcgMonitor` (new, `src/ui/ecgmonitor.js`): `ECGMonitor`, `feedbackBlip`.
+   *Load:* None. `ECGMonitor` is a class, so the page keeps `const ECGMonitor=EcgMonitor.Monitor;` above `LAB_ENV`, `mountHero` and `feedbackBlip`'s line; a `const` is not hoisted, so it stands above the first statement that can make a monitor.
+   *Suites that read them by name or text:* `verify-quiz-pure` `verify-rhythmlab-pure`. *Replaced from inside the page:* `verify-rhythmlab-pure` replaces `ECGMonitor` (a pure suite's own context, not the page).
+   *Browser, Chromium while iterating:* `lab`, `physio`, `quiznav`, `home`, `loops`, `crisp`. *WebKit once at the end:* `physio`, `lab`, `home`.
+4. **7e, the record's writers, the backup and the figures card.** Into `Progress`, `Store`, `ReviewLog`, `Ink`, `StatsScreen`: `loadSeen`, `warnStorage`, `storeReadyOrNull`, `requestPersistence`, `saveLogSoon`, `flushLog`, `logReview`, `saveInkNow`, `saveInkSoon`, `flushInk`, `requestBackupPassphrase`, `validateAnnotationBackup`, `offlineCapable`, `offlinePurge`.
+   *Load:* `warnStorage` is reached at `Store.onFailure(warnStorage)` and `loadSeen` at `let REF = refSeedApply(loadSeen(…))`; `Progress`'s slot and `PROGRESS_ENV` already stand above both. `requestPersistence` is the boot's; `Store`'s slot stands above it.
+   *Suites that read them by name or text:* `verify-ipad-pure` `verify-quiz-pure` `verify-reviewlog-pure` `verify-statsscreen-pure` `verify-backup` `verify-backupcrypto` `verify-calibrate` `verify-flags` `verify-inksave` `verify-pwa` `verify-store`. *Replaced from inside the page:* `verify-backup` replaces `offlineCapable`.
+   *Browser, Chromium while iterating:* `store`, `inksave`, `flushguard`, `backup`, `backupcrypto`, `calibrate`, `windows`, `lazyink`, `flags`, `pwa` (`--pwa`). *WebKit once at the end:* `store`, `inksave`, `flushguard`, `backup`, `backupcrypto`.
+5. **7f, several windows.** Into `Shared` (new, `src/app/shared.js`): `refDrafted`, `fieldFocused`, `drawShared`, `showShared`, `takeShared`, `onProgressStorage`, `catchUpShared`.
+   *Load:* None of the functions; the three listeners (`storage`, `pageshow`, `visibilitychange`) are statements, not functions, and stay where they stand, below `Shared`'s slot and env.
+   *Suites that read them by name or text:* `verify-progress-pure` `verify-backup` `verify-windows`.
+   *Browser, Chromium while iterating:* `windows`, `backup`, `flushguard`, `reflist`. *WebKit once at the end:* `windows`, `backup`.
+6. **7g, reading, theme and focus.** Into `Page`, `TextKit`: `readSize`, `applyReadSize`, `setReadSize`, `readWidth`, `applyReadWidth`, `setReadWidth`, `clearTune`, `readingAnchor`, `displaySettings`, `scheduleDisplaySettings`, `applyFocus`, `toggleFocusMode`, `notifyThemeRenderers`, `themeSystemChanged`, `watchSystemTheme`, `setTheme`, `glassSync`, `setInert`, `keysSeen`, `chInk`, `dismissSplash`.
+   *Load:* `glassSync` is reached at load by the glass IIFE; `applyReadSize`, `applyReadWidth`, `clearTune` and `watchSystemTheme` (with `themeSystemChanged` and `notifyThemeRenderers`) by the boot's statements; `dismissSplash` by the boot. `Page`'s slot (after `store.js`'s) stands above all of them; the new env (`READING_ENV` or more `DISPLAY_ENV` keys) has to stand above the glass IIFE too.
+   *Suites that read them by name or text:* `verify-annotations-pure` `verify-cause-pure` `verify-homescreen-pure` `verify-ipad-pure` `verify-page-pure` `verify-quiz-pure` `verify-search-pure` `verify-study-pure` `verify-themes-pure` `_atlas-landing` `verify-a11y` `verify-backup` `verify-focus` `verify-glassbudget` `verify-home` `verify-homepager` `verify-ink` `verify-lab` `verify-layout` `verify-pearl` `verify-readsize` `verify-settings` `verify-theme` `verify-tokens` `verify-windows`. *Replaced from inside the page:* `verify-theme` replaces `notifyThemeRenderers`.
+   *Browser, Chromium while iterating:* `readsize`, `settings`, `theme`, `focus`, `layout`, `glassbudget`, `floor`, `tokens`, `splash`, `a11y`. *WebKit once at the end:* `readsize`, `layout`, `theme`, `focus`, `floor`, `splash`.
+7. **7h, the Settings sheet.** Into `SettingsScreen` (new, `src/app/settings.js`): `readWidthHtml`, `readSizeHtml`, `updateDisplaySetting`, `syncSettingsControls`, `setHeartModel`, `setHomeWallpaper`, `setHeartMotion`, `buildStamp`, `settingsDevice`, `settingsSpy`, `refreshSettingsThemes`, `closeSettings`, `settingsApex`, `resetDisplaySettings`, `settingsJump`, `openSettings`, `aiSettings`, `setApexOpens`, `setApexGrounded`, `apexOpensFull`.
+   *Load:* None: the sheet is opened by a tap.
+   *Suites that read them by name or text:* `verify-apexpage` `verify-gemini` `verify-homepager` `verify-ink` `verify-layout` `verify-polish` `verify-pwa` `verify-quietquiz` `verify-quiznav` `verify-readsize` `verify-settings` `verify-theme`.
+   *Browser, Chromium while iterating:* `settings`, `readsize`, `theme`, `layout`, `apexpage`, `gemini`, `quiznav`, `homepager`, `taps`, `a11y`, `pwa` (`--pwa`). *WebKit once at the end:* `settings`, `readsize`, `layout`, `taps`.
+8. **7i, the pen and its rail.** Into `Ink`, `Rail`: `sweepInkHosts`, `inkComp`, `armAutoMinimize`, `disarmAutoMinimize`, `railMin`, `attachNotes`, `drawNotes`, `refreshRail`, `syncInkMode`, `repaintAll`, `mountInk`, `pencilOn`, `syncRailShown`.
+   *Load:* None at load. `repaintAll` is reached by the boot's resize listener, which runs later.
+   *Suites that read them by name or text:* `verify-ink-pure` `verify-page-pure` `verify-pencil-pure` `verify-rail-pure` `verify-inkpaint` `verify-inksave` `verify-lazyink` `verify-polish` `verify-quietquiz`. *Replaced from inside the page:* `verify-readsize` replaces `syncRailShown`.
+   *Browser, Chromium while iterating:* `ink`, `inkpaint`, `inksave`, `lazyink`, `polish`, `quietquiz`, `readsize`, `taps`. *WebKit once at the end:* `ink`, `inkpaint`, `lazyink`, `readsize`, `taps`.
+9. **7j, the draw's parts and the header's capsule.** Into `Page`, `GNav`: `showCrashScreen`, `settleEntrances`, `mountScrollReveal`, `buildScreen`, `mountChapterBars`, `attachEvents`, `gnavSync`, `gnavGo`, `buildNav`.
+   *Load:* None at load: `gnavSync` is reached by a resize listener and the draw, `showCrashScreen` by the error listener, both later.
+   *Suites that read them by name or text:* `verify-gnav-pure` `verify-page-pure` `verify-chapters` `verify-quietquiz`. *Replaced from inside the page:* `verify-quietquiz` replaces `settleEntrances`.
+   *Browser, Chromium while iterating:* `render`, `failsafe`, `quietquiz`, `polish`, `chapters`, `layout`, `taps`, `floor`, `homepager`. *WebKit once at the end:* `render`, `failsafe`, `quietquiz`, `polish`, `layout`, `taps`, `floor`.
+10. **7k, figures and the related question.** Into `FigViewer`, `Peek`: `figMeasure`, `openFigure`, `openFigureFrom`, `openQuestionFigures`, `peekQuestion`.
+   *Load:* None.
+   *Suites that read them by name or text:* `verify-apexpanel-pure` `verify-figzoom-pure` `verify-md-pure` `verify-peek-pure` `verify-quiz-pure` `verify-apexpage` `verify-figzoom` `verify-homepager` `verify-layout`. *Replaced from inside the page:* `verify-figzoom` replaces `openQuestionFigures`.
+   *Browser, Chromium while iterating:* `figzoom`, `figprobe`, `apexpage`, `layout`, `homepager`. *WebKit once at the end:* `figzoom`, `figprobe`, `layout`.
+11. **7l, an answer's bookkeeping.** Into `ProgressData`, `ReviewQueue`, `QuizDeck`, `QuizScreen`, `Resume`: `logAnswer`, `logRated`, `logStudyCompletion`, `bumpStreak`, `observeReviewQueue`, `reviewDeck`, `recordAnswer`, `seedFirstCard`, `hapticAnswer`, `announceResult`, `recordResume`, `saveResume`, `clearResume`.
+   *Load:* None.
+   *Suites that read them by name or text:* `verify-confusable-pure` `verify-mock-pure` `verify-quiz-pure` `verify-quizdeck-pure` `verify-resume-pure` `verify-study-pure` `verify-mockscreen` `verify-quiznav` `verify-resume`.
+   *Browser, Chromium while iterating:* `quiznav`, `resume`, `calibrate`, `flags`, `mockscreen`, `store`, `loops`, `stage2`. *WebKit once at the end:* `quiznav`, `resume`, `calibrate`.
+12. **7m, the ways in and out of a question.** Into `QuizScreen`, `Page`, `RhythmLabScreen`, `PracticeScreen`, `HomeScreen`: `restoreQuizState`, `focusEl`, `clearAnnounce`, `markShown`, `restartQuiz`, `startAdhocQuiz`, `jumpTo`, `goHome`, `goLab`, `goPractice`, `goLabs`.
+   *Load:* None. `goHome` is called by name from inside the page by most browser suites; the page keeps it as one line.
+   *Suites that read them by name or text:* `verify-annotations-pure` `verify-dailyq-pure` `verify-echoscreen-pure` `verify-echoui-pure` `verify-gnav-pure` `verify-homescreen-pure` `verify-memoryscreen-pure` `verify-mock-pure` `verify-mockreport-pure` `verify-notesearchscreen-pure` `verify-peek-pure` `verify-quiz-pure` `verify-refs-pure` `verify-results-pure` `verify-rhythmlab-pure` `verify-search-pure` `verify-sessionbrain-pure` `verify-sessions-pure` `verify-statsscreen-pure` `verify-study-pure` `_atlas-landing` `_medical-heart` `verify-a11y` `verify-apex` `verify-apexask` `verify-apexpage` `verify-backup` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-calibrate` `verify-chat` `verify-chatfigs` `verify-crisp` `verify-echo` `verify-examdate` `verify-figzoom` `verify-flags` `verify-floor` `verify-flushguard` `verify-focus` `verify-frames` `verify-gemini` `verify-glassbudget` `verify-heartreuse` `verify-home` `verify-homepager` `verify-ink` `verify-inkpaint` `verify-inksave` `verify-lab` `verify-layout` `verify-lazyink` `verify-leads` `verify-loops` `verify-memory` `verify-mockscreen` `verify-pearl` `verify-physio` `verify-polish` `verify-pwa` `verify-quietquiz` `verify-quiznav` `verify-readsize` `verify-reflist` `verify-resume` `verify-settings` `verify-stage0` `verify-stage2` `verify-stage3` `verify-taps` `verify-theme` `verify-voicescreen` `verify-windows`.
+   *Browser, Chromium while iterating:* `quiznav`, `resume`, `flags`, `home`, `a11y`, `taps`, `figzoom`, `lab`, `mockscreen`, `homepager`, `focus`. *WebKit once at the end:* `quiznav`, `taps`, `home`, `homepager`.
+13. **7n, the notes and their index.** Into `RefSeed`, `Ranker`, `NOTESEARCH_ENV`, as an arrow, `RefsScreen`, `RefImporter`, `RefAssets`, `MemoryScreen`: `refSeedApply`, `indexStep`, `buildIndex`, `warmIndex`, `invalidateIndex`, `search`, `nsSearch`, `refAdd`, `refUpdate`, `refDelete`, `adoptRefs`, `blobBytes`, `blobText`, `refImgSrc`, `refImgSize`, `rateNoteRecall`, `compareMemory`.
+   *Load:* `refSeedApply` and `invalidateIndex` are reached at `let REF = refSeedApply(loadSeen(REF_KEY, []), REF_SEED);`. `RefSeed`'s slot stands above it; `Ranker`'s stands below, so the PR moves `src/core/ranker.js`'s slot above that line (the module reads nothing of the page as it loads), with the index's env. The split build calls `refSeedApply`, `invalidateIndex` and `search` by name (`scripts/build-pwa.js`), so the names stay.
+   *Suites that read them by name or text:* `verify-annotations-pure` `verify-apexctx-pure` `verify-apextools-pure` `verify-apexwire-pure` `verify-gnav-pure` `verify-imagesize-pure` `verify-indexwarm-pure` `verify-ipad-pure` `verify-memory-pure` `verify-mock-pure` `verify-notesearch-pure` `verify-notesearchscreen-pure` `verify-phrase-pure` `verify-ranker-pure` `verify-refimgdefer-pure` `verify-refimporter-pure` `verify-refs-pure` `verify-refseed-pure` `verify-search-pure` `verify-statsscreen-pure` `verify-a11y` `verify-assets` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-chat` `verify-flags` `verify-gemini` `verify-home` `verify-homepager` `verify-ink` `verify-layout` `verify-loops` `verify-notesearch` `verify-pearl` `verify-quietquiz` `verify-references` `verify-reflist` `verify-retrieval` `verify-searchwarm` `verify-theme` `verify-windows`. *Replaced from inside the page:* `verify-homepager` replaces `search`.
+   *Browser, Chromium while iterating:* `references`, `reflist`, `retrieval`, `searchwarm`, `assets`, `notesearch`, `windows`, `chat`, `pearl`, `homepager`, `boundary`, `pwa` (`--pwa`). *WebKit once at the end:* `reflist`, `references`, `searchwarm`.
+14. **7o, the mock exam's record and the voice session.** Into `MockExam`, `MockScreen`, `VoiceSession` (new, `src/app/voice.js`): `mockRead`, `mockWrite`, `mockLoad`, `mockPersist`, `mockFresh`, `apexAway`, `VOICE_SR`, `voiceAvailable`, `voiceSay`, `voiceHear`, `voiceDock`, `startVoice`, `stopVoice`, `runVoice`.
+   *Load:* `mockRead`, `mockWrite` and `mockLoad` are reached at `S.mock=mockLoad(); …`, above `src/app/mock.js`'s slot: they go to `MockExam`, whose slot stands above that line, and their env stands above it too. Nothing else here is reached at load.
+   *Suites that read them by name or text:* `verify-apexctx-pure` `verify-apexloop-pure` `verify-apextools-pure` `verify-memory-pure` `verify-mock-pure` `verify-progress-pure` `verify-sessions-pure` `verify-statsscreen-pure` `verify-mockscreen` `verify-studyvisuals` `verify-voicescreen`.
+   *Browser, Chromium while iterating:* `mockscreen`, `voicescreen`, `studyvisuals`, `memory`, `sessions`. *WebKit once at the end:* `mockscreen`, `voicescreen`.
+15. **7p, Apex's wire.** Into `ApexWire`, `ApexClaude`, `ApexContext`, `RefAssets`: `oneTurn`, `oneTurnClaude`, `readApexStream`, `makeStreamPainter`, `apexInstruction`, `aiCtx`, `viaRelay`, `relayAnswered`, `relayKnown`, `apiError`, `refFiguresForHits`, `refImagesForHits`.
+   *Load:* None.
+   *Suites that read them by name or text:* `verify-apexctx-pure` `verify-apexloop-pure` `verify-apexpanel-pure` `verify-apexsignals-pure` `verify-apexwire-pure` `verify-memory-pure` `verify-providererror-pure` `verify-assets` `verify-gemini` `verify-memory`. *Replaced from inside the page:* `verify-flushguard` replaces `makeStreamPainter`; `verify-chat` replaces `refFiguresForHits`.
+   *Browser, Chromium while iterating:* `chat`, `chatfigs`, `gemini`, `flushguard`, `memory`, `assets`, `apex`, `boundary`, `braunwald`, `bankname`. *WebKit once at the end:* `chat`, `gemini`, `flushguard`.
+16. **7q, Apex's conversation and sign-in.** Into `ApexPanel`, `ApexWire`, `ApexTurn`, `AccessGate`: `bindChat`, `fire`, `askApex`, `askApexWhy`, `askApexMisses`, `chatFor`, `apexReady`, `toggleGrounded`, `switchProvider`, `flushNav`, `signinLapsed`, `showSigninBar`.
+   *Load:* `bindChat` and `chatFor` are reached by the boot (an open panel is drawn at launch); `ApexPanel`'s slot stands above it. The sign-in check runs from the `load` listener, later.
+   *Suites that read them by name or text:* `verify-accessgate-pure` `verify-annotations-pure` `verify-apexctx-pure` `verify-apexloop-pure` `verify-apexpanel-pure` `verify-figviewer-pure` `verify-homescreen-pure` `verify-ipad-pure` `verify-memory-pure` `verify-mock-pure` `verify-mockreport-pure` `verify-quiz-pure` `verify-results-pure` `verify-search-pure` `verify-sessionbrain-pure` `verify-sessions-pure` `verify-study-pure` `verify-apex` `verify-apexask` `verify-apexpage` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-chat` `verify-chatfigs` `verify-engine` `verify-flushguard` `verify-gemini` `verify-layout` `verify-memory` `verify-readsize` `verify-resume` `verify-stage3`. *Replaced from inside the page:* `verify-quiznav` replaces `fire`.
+   *Browser, Chromium while iterating:* `apexask`, `chat`, `quiznav`, `gemini`, `layout`, `resume`, `memory`, `stage3`, `boundary`. *WebKit once at the end:* `apexask`, `chat`, `layout`.
+17. **7r, Apex's panel.** Into `ApexPanel`: `apexPanelState`, `apexPanelRestore`, `apexLocalAction`, `apexPutPanel`, `apexFigsFor`, `mountApexAvatar`, `apexSetState`, `apexPulse`, `mountFabAvatar`, `toggleApexFull`, `apexIsFull`, `openHomeApex`, `toggleAI`, `buildAI`.
+   *Load:* `apexPanelState`, `apexPanelRestore`, `apexPutPanel`, `mountApexAvatar` and `mountFabAvatar` are reached by the boot, and so is `buildAI` (an open panel is drawn at launch); `ApexPanel`'s slot stands above it. `buildAI` is read or replaced by `verify-apexpanel-pure`, `verify-page-pure`, `verify-sessionbrain-pure` and `verify-apexpage` (⇄), among the browser suites already listed.
+   *Suites that read them by name or text:* `verify-apexpanel-pure` `verify-apexwire-pure` `verify-homescreen-pure` `verify-a11y` `verify-apex` `verify-apexask` `verify-apexpage` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-chat` `verify-chatfigs` `verify-flushguard` `verify-gemini` `verify-homepager` `verify-ink` `verify-layout` `verify-memory` `verify-mockscreen` `verify-polish` `verify-quiznav` `verify-readsize` `verify-resume` `verify-settings` `verify-stage3` `verify-taps`.
+   *Browser, Chromium while iterating:* `apex`, `apexpage`, `chat`, `homepager`, `mockscreen`, `readsize`, `taps`, `a11y`, `polish`, `settings`, `layout`. *WebKit once at the end:* `apexpage`, `apex`, `layout`, `readsize`, `taps`.
+18. **7s, the session brain.** Into `SessionBrain`: `syncApexBrain`, `apexSessionHtml`, `paintApexSession`, `toggleSessionDetail`, `sessionBrainTap`, `sessionBrainKey`.
+   *Load:* `apexSessionHtml` is reached by the boot; `SessionBrain`'s slot stands above it.
+   *Suites that read them by name or text:* `verify-apexpanel-pure` `verify-page-pure` `verify-sessionbrain-pure`.
+   *Browser, Chromium while iterating:* `quiznav`, `apexpage`, `polish`, `a11y`, `taps`. *WebKit once at the end:* `apexpage`, `taps`.
+19. **7t, Home's heart.** Into `HeroHeart`, `Bullseye`: `setHeroLesion`, `applyHeroLesion`, `toggleHeroMechanics`, `cssColor`, `mountBullseye`, `mountHero`, `startHeroRotation`, `heroLoadScan`, `paintHeroScanCredit`, `toggleHeroCredit`, `setHeroBeatRate`, `paintHeroLabel`.
+   *Load:* None.
+   *Suites that read them by name or text:* `verify-bullseye-pure` `verify-homescreen-pure` `verify-page-pure` `verify-heroart` `verify-home` `verify-polish` `verify-pwa`. *Replaced from inside the page:* `verify-home` replaces `toggleHeroMechanics`.
+   *Browser, Chromium while iterating:* `home`, `heroart`, `polish`, `homepager`, `heartreuse`, `loops`, `floor`, `pwa` (`--pwa`). *WebKit once at the end:* `home`, `heroart`, `homepager`, `floor`.
+20. **7u, Home's pearl, question of the day and wallpaper.** Into `HomeScreen`, `DailyQ`: `pearlAll`, `pearlOpen`, `pearlNext`, `dailyPaint`, `dailyAnswer`, `dailyAnother`, `duoShow`, `dailyOpen`, `homeWallpaper`, `prefersSteampunk`, `chooseSteampunk`, `toggleAtlasMotion`, `toggleHeroMenu`, `dismissHello`.
+   *Load:* None. The split build calls `pearlAll` by name (`scripts/build-pwa.js`), so the name stays.
+   *Suites that read them by name or text:* `verify-dailyq-pure` `verify-homescreen-pure` `verify-pearlbake-pure` `_pearl-stability` `verify-floor` `verify-glassbudget` `verify-home` `verify-homepager` `verify-pearl` `verify-pwa` `verify-settings` `verify-windows`.
+   *Browser, Chromium while iterating:* `pearl`, `homepager`, `home`, `settings`, `windows`, `floor`, `glassbudget`, `pwa` (`--pwa`). *WebKit once at the end:* `pearl`, `homepager`, `home`.
+21. **7v, Home's pager and the Brain page.** Into `HomeScreen`: `brainPick`, `brainTap`, `brainKey`, `homeMotionOK`, `homePagerScroll`, `homePagerSync`, `homeMark`, `homeFillBrain`, `homeGo`, `homeOpen`, `mountHomePager`.
+   *Load:* None.
+   *Suites that read them by name or text:* `verify-gnav-pure` `verify-homescreen-pure` `verify-page-pure` `_atlas-landing` `verify-a11y` `verify-floor` `verify-frames` `verify-glassbudget` `verify-home` `verify-homepager` `verify-layout` `verify-pwa` `verify-theme`. *Replaced from inside the page:* `verify-home` replaces `homePagerScroll`.
+   *Browser, Chromium while iterating:* `home`, `homepager`, `layout`, `a11y`, `floor`, `frames`, `glassbudget`, `theme`, `taps`. *WebKit once at the end:* `home`, `homepager`, `layout`, `taps`.
+22. **7w, the frames panel.** Into `FramesPanel` (new, `src/app/frames.js`): `openFrames`, `closeFrames`, `framesWanted`.
+   *Load:* `framesWanted` and `openFrames` are reached by the boot: `FramesPanel`'s slot stands above it.
+   *Suites that read them by name or text:* none.
+   *Browser, Chromium while iterating:* `frames`, `stage0`, `splash`. *WebKit once at the end:* `frames`.
+
+**Risks**, as parts 4 and 6 wrote them:
+
+- *The view-transition gap.* `render()` swaps the screen inside
+  `startViewTransition`'s callback, so what follows `render()` runs before the
+  new screen is in the document. A move adds no frame and no promise; a new
+  browser check waits with `tests/_render.js` and never takes the draw as done
+  when `render()` returns. 7j moves the draw's own parts (`buildScreen`,
+  `settleEntrances`, `mountScrollReveal`, `attachEvents`) and keeps `RENDER_ENV`'s
+  order; `verify-page-pure` holds that order.
+- *WebKit for what the iPad lays out.* The split and the reading width (7g), the
+  Settings sheet and its safe areas (7h), the rail (7i), the figure columns (7k),
+  the Apex panel beside the question (7r) and Home's pager (7v) are measured in
+  WebKit before the PR is called done; Chromium alone does not establish them.
+  WebKit runs do not take the view transition; the PR that touches the draw (7j)
+  says its transition path was measured in Chromium alone.
+- *Hover.* No move adds a stylesheet rule. Markup a module writes keeps the
+  classes it had; a rule a PR adds puts any `:hover` inside `@media (hover:hover)`.
+- *The CSS floor.* Inline styles that move (the toast's insets went in part 4b;
+  `glassSync`'s `--card-glass`) move with any fallback
+  `tests/css-floor-table.json` claims for them; `verify-floor-css-pure` reads
+  `src/` as well as the shell.
+- *A dark rule's Auto twin.* 7g moves the theme's own functions (`setTheme`,
+  `watchSystemTheme`, `themeSystemChanged`, `notifyThemeRenderers`, `glassSync`,
+  `inkComp` in 7i reads it too): Auto on a dark device has no `data-theme`, and
+  each still asks `prefers-color-scheme` where it asked it.
+- *Storage, synchronous and atomic.* 7e moves the writers of the review log and
+  the ink, and 7f the taking of another window's record. Each write stays
+  synchronous, through `saveJSON` (`Progress.write`) as it is, with #600's guard
+  asked first; `verify-flushguard`, `verify-backup`, `verify-store`,
+  `verify-inksave` and `verify-windows` run in both engines.
+- *The split build.* `scripts/build-pwa.js` calls `pearlAll`, `refSeedApply`,
+  `invalidateIndex` and `search` by name from the page, and names the lazy
+  loaders in its comments: the one-line names keep the first, and 7c, 7n and 7u
+  run `verify-pwa` (`--pwa`).
+
+**Every function.** Status is the PR that moves it, `dead (7b)`, `stays: join`
+(the second reason) or `asked`; a row becomes `done (7x)` when its PR merges.
+"ENV and load" is what reaches it besides other functions: an ENV, an action
+table, or a statement the load runs. "Suites" read its name or its text; ⇄
+replaces it from inside the page (or, for a pure suite, from inside its own
+copy). The map's section is the heading it stands under.
+
+| Function | Map section | Goes to | Status | ENV and load | Suites |
+|---|---|---|---|---|---|
+| `ECGMonitor` | live scrolling monitor on a canvas | `EcgMonitor` (new, `src/ui/ecgmonitor.js`) | 7d | — | rhythmlab-pure ⇄ |
+| `feedbackBlip` | one-shot feedback blip | `EcgMonitor` (new, `src/ui/ecgmonitor.js`) | 7d | `QUIZ_ENV` | quiz-pure |
+| `loadSeen` | Apple-Pencil annotation · sticky notes · local persistence | `Progress` | 7e | load: `let REF=` | — |
+| `warnStorage` | Apple-Pencil annotation · sticky notes · local persistence | `Progress` | 7e | `PROGRESS_ENV` load: `Store.onFailure(warnStorage)` | — |
+| `saveLogSoon` | review log | `ReviewLog` | 7e | `QUIZ_ENV` `QUIZ_MARK_ENV` | quiz-pure reviewlog-pure |
+| `flushLog` | review log | `ReviewLog` | 7e | `BACKUP_ENV` | statsscreen-pure store |
+| `saveInkNow` | review log | `Ink` | 7e | `RAIL_ENV` `BACKUP_ENV` | backup backupcrypto inksave statsscreen-pure |
+| `saveInkSoon` | review log | `Ink` | 7e | `INK_ENV` `RAIL_ENV` | inksave |
+| `flushInk` | review log | `Ink` | 7e | `BACKUP_ENV` | statsscreen-pure |
+| `logReview` | review log | `ReviewLog` | 7e | `QUIZ_RATE_ENV` | calibrate quiz-pure reviewlog-pure store |
+| `sweepInkHosts` | ink hosts are released when they leave the document | `Ink` | 7i | — | — |
+| `inkLib` | the pen's line is one outline, filled (perfect-freehand) | `Lazy` (new, `src/app/lazy.js`) | 7c | `INK_ENV` | — |
+| `inkComp` | the pen's line is one outline, filled (perfect-freehand) | `Ink` | 7i | `INK_ENV` | — |
+| `armAutoMinimize` | the pen's line is one outline, filled (perfect-freehand) | `Rail` | 7i | `INK_ENV` `RAIL_ENV` | pencil-pure |
+| `disarmAutoMinimize` | the pen's line is one outline, filled (perfect-freehand) | `Rail` | 7i | `INK_ENV` `RAIL_ENV` | — |
+| `railMin` | the pen's line is one outline, filled (perfect-freehand) | `Rail` | 7i | `INK_ENV` `RAIL_ENV` | ink-pure polish quietquiz rail-pure |
+| `attachNotes` | sticky notes | `Rail` | 7i | `RAIL_ENV` | rail-pure |
+| `drawNotes` | sticky notes | `Rail` | 7i | `RAIL_ENV` | rail-pure |
+| `refreshRail` | tool rail | `Rail` | 7i | `INK_ENV` `RAIL_ENV` | rail-pure |
+| `syncInkMode` | tool rail | `Rail` | 7i | `RAIL_ENV` | polish |
+| `repaintAll` | tool rail | `Ink` | 7i | `RAIL_ENV` | inkpaint inksave lazyink |
+| `mountInk` | wire ink layers into the current question render | `Ink` | 7i | `RENDER_ENV` | page-pure |
+| `storeReadyOrNull` | export and import (survives file:// storage limits) | `Store` | 7e | `BACKUP_ENV` | statsscreen-pure |
+| `setInert` | export and import (survives file:// storage limits) | `Page` | 7g | `RENDER_ENV` | ipad-pure page-pure |
+| `requestBackupPassphrase` | export and import (survives file:// storage limits) | `StatsScreen` | 7e | `BACKUP_ENV` | ipad-pure statsscreen-pure |
+| `validateAnnotationBackup` | export and import (survives file:// storage limits) | `StatsScreen` | 7e | `BACKUP_ENV` | flags statsscreen-pure |
+| `refSeedApply` | BM25 retrieval over the bank's commentary + the fellow's own | `RefSeed` | 7n | load: `let REF=` | references refimgdefer-pure refseed-pure |
+| `indexStep` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | 7n | — | ranker-pure |
+| `buildIndex` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | 7n | — | indexwarm-pure phrase-pure ranker-pure |
+| `warmIndex` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | 7n | `SEARCH_ENV` | indexwarm-pure search-pure |
+| `invalidateIndex` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | 7n | `BACKUP_ENV` load: `let REF=` | assets boundary braunwald flags gemini pearl references refimgdefer-pure retrieval searchwarm statsscreen-pure |
+| `search` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | 7n | `APEX_CONTEXT_ENV` `APEX_TOOLS_ENV` `SEARCH_ENV` | a11y annotations-pure apextools-pure apexwire-pure bankname flags gnav-pure home indexwarm-pure ink layout loops mock-pure notesearch-pure notesearch notesearchscreen-pure phrase-pure quietquiz ranker-pure retrieval search-pure searchwarm theme windows homepager ⇄ |
+| `refAdd` | reference store CRUD | `RefsScreen` | 7n | `REF_IMPORTER_ENV` `APEX_TOOLS_ENV` `REFS_ENV` | a11y apexctx-pure apextools-pure assets memory-pure references reflist refs-pure searchwarm windows |
+| `refUpdate` | reference store CRUD | `RefsScreen` | 7n | `REFS_ENV` | reflist refs-pure |
+| `refDelete` | reference store CRUD | `RefsScreen` | 7n | `REFS_ENV` | assets refs-pure windows |
+| `blobBytes` | reference store CRUD | `RefImporter` | 7n | `REF_IMPORTER_ENV` | ipad-pure refimporter-pure |
+| `blobText` | reference store CRUD | `RefImporter` | 7n | `REF_IMPORTER_ENV` | ipad-pure refimporter-pure |
+| `reviewDeck` | Spaced repetition (FSRS-5, src/core/fsrs.js) + active recall | `QuizDeck` | 7l | `QUIZ_DECK_ENV` | confusable-pure quizdeck-pure |
+| `observeReviewQueue` | active-recall rating (shown after the explanation, review se | `ReviewQueue` | 7l | `STUDY_ENV` `QUIZ_RATE_ENV` | quiz-pure study-pure |
+| `bumpStreak` | active-recall rating (shown after the explanation, review se | `ProgressData` | 7l | `QUIZ_RATE_ENV` | quiz-pure |
+| `logAnswer` | local progress tracking + stats | `ProgressData` | 7l | — | — |
+| `requestPersistence` | local progress tracking + stats | `Store` | 7e | load: the boot | — |
+| `logRated` | local progress tracking + stats | `ProgressData` | 7l | `QUIZ_RATE_ENV` | quiz-pure |
+| `logStudyCompletion` | local progress tracking + stats | `ProgressData` | 7l | `MOCK_RUN_ENV` `QUIZ_ENV` | mock-pure quiz-pure |
+| `loadCirculation` | interactive Rhythm Lab | `Lazy` (new, `src/app/lazy.js`) | 7c | `LAB_ENV` `PRACTICE_ENV` | rhythmlab-pure |
+| `labView` | the lab's state has one owner | one line: the Rhythm Lab's old names as views of `LAB` | stays: join | load: the lab views | rhythmlab-pure |
+| `loadWiggers` | the lab's state has one owner | `Lazy` (new, `src/app/lazy.js`) | 7c | `LAB_ENV` load: `var AMBIENT` | rhythmlab-pure ⇄ |
+| `goLab` | the lab's state has one owner | `RhythmLabScreen` | 7m | `ACTIONS` | a11y apex crisp floor frames glassbudget homepager homescreen-pure ink layout leads loops physio polish pwa readsize stage0 stage2 |
+| `goPractice` | the lab's state has one owner | `PracticeScreen` | 7m | `ACTIONS` | a11y echo examdate frames glassbudget homepager homescreen-pure lab pwa |
+| `toggleGrounded` | Apex agent — client-side tool loop | `ApexPanel` | 7q | — | bankname boundary braunwald |
+| `apexAway` | Apex agent — client-side tool loop | `MockScreen` | 7o | `APEX_TOOLS_ENV` | apexctx-pure apexloop-pure apextools-pure memory-pure |
+| `flushNav` | Apex agent — client-side tool loop | `ApexTurn` | 7q | — | apexctx-pure apexloop-pure memory-pure resume |
+| `peekQuestion` | reference-note library UI + related-item peek | `Peek` | 7k | — | apexpanel-pure figzoom peek-pure |
+| `figLib` | a figure, full size | `Lazy` (new, `src/app/lazy.js`) | 7c | `FIG_VIEWER_ENV` | — |
+| `figMeasure` | a figure, full size | `FigViewer` | 7k | `FIG_VIEWER_ENV` | — |
+| `openFigure` | a figure, full size | `FigViewer` | 7k | `SELF_TEST_ENV` | apexpage figzoom homepager layout |
+| `openFigureFrom` | a figure, full size | `FigViewer` | 7k | `ACTIONS` | apexpanel-pure figzoom-pure figzoom md-pure |
+| `openQuestionFigures` | a figure, full size | `FigViewer` | 7k | `ACTIONS` | quiz-pure figzoom ⇄ |
+| `startAdhocQuiz` | a figure, full size | `QuizScreen` | 7m | `SEARCH_ENV` `ANNO_ENV` | a11y annotations-pure apexask apexpage figzoom flags floor homepager ink inkpaint inksave lab layout lazyink loops quietquiz quiznav readsize search-pure settings stage2 taps theme windows |
+| `jumpTo` | a figure, full size | `QuizScreen` | 7m | `ANNO_ENV` `ACTIONS` | annotations-pure apex bankname boundary braunwald chat chatfigs dailyq-pure figzoom flags flushguard gemini home memory peek-pure pwa quietquiz resume search-pure stage0 stage3 |
+| `rateNoteRecall` | the reference library screen | `RefsScreen` | 7n | `ACTIONS` | — |
+| `compareMemory` | the reference library screen | `MemoryScreen` | 7n | `ACTIONS` | — |
+| `nsSearch` | Search your notes | `NOTESEARCH_ENV`, as an arrow | 7n | `NOTESEARCH_ENV` | notesearchscreen-pure |
+| `glassSync` | Glass | `Page` | 7g | load: the glass IIFE | — |
+| `apexTurnView` | the turn's state has one owner | one line: the turn's old names as views of `APEX_TURN` | stays: join | load: the turn views | apexctx-pure apexloop-pure apexturn-pure memory-pure |
+| `signinLapsed` | a lapsed sign-in is said, and can be renewed | `AccessGate` | 7q | — | accessgate-pure |
+| `showSigninBar` | a lapsed sign-in is said, and can be renewed | `AccessGate` | 7q | — | ipad-pure layout |
+| `apexStandingLines` | a lapsed sign-in is said, and can be renewed | one line into `ApexSignals`, asking for it before it reads it | stays: join | `APEX_TOOLS_ENV` | apexctx-pure apexsignals-pure memory-pure |
+| `apexStanding` | a lapsed sign-in is said, and can be renewed | one line into `ApexSignals`, asking for it before it reads it | stays: join | — | apexsignals-pure |
+| `apexDid` | a lapsed sign-in is said, and can be renewed | one line into `ApexSignals`, asking for it before it reads it | stays: join | — | apexsignals-pure |
+| `aiCtx` | a lapsed sign-in is said, and can be renewed | `ApexContext` | 7p | — | apexctx-pure apexsignals-pure memory-pure |
+| `chatFor` | a lapsed sign-in is said, and can be renewed | `ApexPanel` | 7q | load: the boot | apex apexask apexpage apexpanel-pure |
+| `apexPanelState` | what survives a rebuild | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
+| `apexPanelRestore` | what survives a rebuild | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
+| `apexLocalAction` | what survives a rebuild | `ApexPanel` | 7r | `ACTIONS` | chat |
+| `apexKit` | what survives a rebuild | the kit handed to `ApexPanel`, as an ENV is | stays: join | load: the boot | apexpanel-pure |
+| `buildAI` | what survives a rebuild | `ApexPanel` | 7r | `APEX_SETUP_ENV` `RENDER_ENV` load: the boot | apex apexpage ⇄ apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini ink layout memory page-pure polish quiznav readsize sessionbrain-pure settings stage3 |
+| `apexPutPanel` | what survives a rebuild | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
+| `apexFigsFor` | what survives a rebuild | `ApexPanel` | 7r | — | apexpanel-pure |
+| `mountApexAvatar` | the live avatar | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
+| `apexSetState` | the live avatar | `ApexPanel` | 7r | — | apex apexwire-pure |
+| `apexPulse` | the live avatar | `ApexPanel` | 7r | — | apex apexwire-pure |
+| `switchProvider` | the live avatar | `ApexWire` | 7q | `APEX_SETUP_ENV` | — |
+| `keyMsg` | the live avatar | removed | dead (7b) | — | apexsetup-pure gemini |
+| `loadClaude` | the live avatar | `Lazy` (new, `src/app/lazy.js`) | 7c | `APEX_SETUP_ENV` `ONE_SHOT_ENV` | — |
+| `aiSettings` | the live avatar | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | apexpage gemini ink |
+| `bindChat` | the live avatar | `ApexPanel` | 7q | load: the boot | apexpanel-pure |
+| `fire` | the live avatar | `ApexPanel` | 7q | — | annotations-pure apexask bankname boundary braunwald chat chatfigs engine figviewer-pure flushguard gemini homescreen-pure layout memory mock-pure readsize search-pure sessions-pure stage3 study-pure quiznav ⇄ |
+| `apexReady` | the live avatar | `ApexWire` | 7q | — | — |
+| `askApex` | the live avatar | `ApexPanel` | 7q | `ACTIONS` | apexask sessionbrain-pure |
+| `askApexWhy` | the live avatar | `ApexPanel` | 7q | `ACTIONS` | quiz-pure |
+| `askApexMisses` | the live avatar | `ApexPanel` | 7q | `ACTIONS` | annotations-pure mockreport-pure results-pure |
+| `oneTurn` | how much of a thread rides on a request | `ApexWire` | 7p | — | apexloop-pure |
+| `refFiguresForHits` | how much of a thread rides on a request | `RefAssets` | 7p | — | apexpanel-pure chat ⇄ |
+| `refImagesForHits` | how much of a thread rides on a request | `RefAssets` | 7p | — | assets |
+| `makeStreamPainter` | how much of a thread rides on a request | `ApexWire` | 7p | — | flushguard ⇄ |
+| `apexInstruction` | how much of a thread rides on a request | `ApexContext` | 7p | `GEMINI_TURN_ENV` | — |
+| `oneTurnClaude` | how much of a thread rides on a request | `ApexClaude` | 7p | — | — |
+| `readApexStream` | how much of a thread rides on a request | `ApexWire` | 7p | `GEMINI_TURN_ENV` | apexwire-pure |
+| `viaRelay` | how much of a thread rides on a request | `ApexWire` | 7p | — | — |
+| `relayAnswered` | how much of a thread rides on a request | `ApexWire` | 7p | `GEMINI_MODELS_ENV` `ONE_SHOT_ENV` `GEMINI_TURN_ENV` | apexwire-pure |
+| `relayKnown` | how much of a thread rides on a request | `ApexWire` | 7p | `APEX_SUMMARY_ENV` | memory |
+| `apiError` | how much of a thread rides on a request | `ApexWire` | 7p | `APEX_SETUP_ENV` `GEMINI_MODELS_ENV` `GEMINI_TURN_ENV` | gemini providererror-pure |
+| `refImgSrc` | how much of a thread rides on a request | `RefAssets` | 7n | — | chat homepager pearl refs-pure |
+| `refImgSize` | how much of a thread rides on a request | `RefAssets` | 7n | — | imagesize-pure |
+| `apexIsFull` | how much of a thread rides on a request | `ApexPanel` | 7r | `BRAIN_LIVE_ENV` `HOME_MOTION_ENV` | apexpanel-pure homepager homescreen-pure |
+| `toggleApexFull` | how much of a thread rides on a request | `ApexPanel` | 7r | — | apexpage homepager mockscreen readsize |
+| `apexOpensFull` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
+| `setApexOpens` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | apexpage |
+| `setApexGrounded` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | — |
+| `openHomeApex` | how much of a thread rides on a request | `ApexPanel` | 7r | `ACTIONS` | homescreen-pure taps |
+| `toggleAI` | how much of a thread rides on a request | `ApexPanel` | 7r | `ACTIONS` | a11y apex apexask apexpage apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini homepager ink layout memory mockscreen polish quiznav readsize resume settings stage3 |
+| `setHomeLayout` | application logic (v2) | removed | dead (7b) | — | home |
+| `chInk` | application logic (v2) | `TextKit` | 7g | `BRAIN_ENV` `STUDY_ENV` | annotations-pure homescreen-pure ink quiz-pure search-pure study-pure |
+| `adoptRefs` | one record, several windows | `RefsScreen` | 7n | — | — |
+| `refDrafted` | one record, several windows | `Shared` (new, `src/app/shared.js`) | 7f | — | — |
+| `fieldFocused` | one record, several windows | `Shared` (new, `src/app/shared.js`) | 7f | — | — |
+| `drawShared` | one record, several windows | `Shared` (new, `src/app/shared.js`) | 7f | — | — |
+| `showShared` | one record, several windows | `Shared` (new, `src/app/shared.js`) | 7f | — | — |
+| `takeShared` | one record, several windows | `Shared` (new, `src/app/shared.js`) | 7f | — | backup progress-pure |
+| `onProgressStorage` | one record, several windows | `Shared` (new, `src/app/shared.js`) | 7f | — | windows |
+| `catchUpShared` | one record, several windows | `Shared` (new, `src/app/shared.js`) | 7f | — | windows |
+| `applyFocus` | focus mode | `Page` | 7g | `RENDER_ENV` | page-pure |
+| `toggleFocusMode` | focus mode | `Page` | 7g | `ACTIONS` | focus windows |
+| `notifyThemeRenderers` | focus mode | `Page` | 7g | `PROGRESS_ENV` load: `watchSystemTheme();` | theme ⇄ |
+| `themeSystemChanged` | focus mode | `Page` | 7g | load: `watchSystemTheme();` | — |
+| `watchSystemTheme` | focus mode | `Page` | 7g | load: `watchSystemTheme();` | — |
+| `setTheme` | focus mode | `Page` | 7g | `ACTIONS` | _atlas-landing a11y backup cause-pure glassbudget homepager ink lab pearl settings theme themes-pure tokens |
+| `cycleTheme` | focus mode | removed | dead (7b) | — | themes-pure |
+| `readSize` | reading size | `Page` | 7g | load: `applyReadSize();` | readsize settings |
+| `applyReadSize` | reading size | `Page` | 7g | load: `applyReadSize();` | readsize |
+| `setReadSize` | reading size | `Page` | 7g | `ACTIONS` | readsize settings |
+| `readWidth` | reading width | `Page` | 7g | load: `applyReadWidth();` | readsize |
+| `applyReadWidth` | reading width | `Page` | 7g | load: `applyReadWidth();` | readsize |
+| `setReadWidth` | reading width | `Page` | 7g | `ACTIONS` | home layout readsize |
+| `readWidthHtml` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
+| `readSizeHtml` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
+| `clearTune` | reading width | `Page` | 7g | load: `clearTune();` | — |
+| `toggleThemeMenu` | reading width | removed | dead (7b) | — | readsize theme |
+| `openThemeMenu` | reading width | removed | dead (7b) | — | a11y |
+| `readingAnchor` | reading width | `Page` | 7g | — | — |
+| `displaySettings` | reading width | `Page` | 7g | `DISPLAY_ENV` | page-pure settings |
+| `pencilOn` | reading width | `Rail` | 7i | `INK_ENV` | — |
+| `syncRailShown` | reading width | `Rail` | 7i | `DISPLAY_ENV` | page-pure readsize ⇄ |
+| `updateDisplaySetting` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | layout polish quietquiz readsize settings |
+| `syncSettingsControls` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
+| `setHeartModel` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | homepager |
+| `setHomeWallpaper` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | homepager |
+| `setHeartMotion` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | — |
+| `buildStamp` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
+| `settingsDevice` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | settings |
+| `settingsSpy` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
+| `refreshSettingsThemes` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
+| `closeSettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `ACTIONS` | apexpage gemini layout pwa quiznav readsize settings theme |
+| `settingsApex` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
+| `resetDisplaySettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `ACTIONS` | settings |
+| `settingsJump` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `ACTIONS` | — |
+| `openSettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `ACTIONS` | apexpage gemini layout quiznav readsize settings theme |
+| `scheduleDisplaySettings` | reading width | `Page` | 7g | — | — |
+| `recordResume` | navigation | `Resume` | 7l | `QUIZ_ENV` | quiz-pure resume-pure |
+| `saveResume` | navigation | `Resume` | 7l | `QUIZ_START_ENV` `QUIZ_ENV` | quiz-pure |
+| `clearResume` | navigation | `Resume` | 7l | `QUIZ_ENV` | quiz-pure resume |
+| `VOICE_SR` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | — | — |
+| `voiceAvailable` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | — | sessions-pure |
+| `voiceSay` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | — | — |
+| `voiceHear` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | — | — |
+| `voiceDock` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | — | studyvisuals voicescreen |
+| `startVoice` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | `ACTIONS` | sessions-pure voicescreen |
+| `stopVoice` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | `MOCK_RUN_ENV` `ACTIONS` | mock-pure voicescreen |
+| `runVoice` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | — | — |
+| `hapticAnswer` | Exam date | `QuizScreen` | 7l | `QUIZ_ENV` | quiz-pure |
+| `recordAnswer` | Exam date | `QuizScreen` | 7l | `MOCK_RUN_ENV` `QUIZ_ENV` | mock-pure quiz-pure quiznav |
+| `seedFirstCard` | Exam date | `QuizScreen` | 7l | `QUIZ_ENV` | quiz-pure |
+| `restoreQuizState` | Exam date | `QuizScreen` | 7m | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | flags mockreport-pure mockscreen quiz-pure |
+| `announceResult` | Exam date | `QuizScreen` | 7l | `QUIZ_ENV` | mockscreen quiz-pure |
+| `focusEl` | Exam date | `Page` | 7m | `MOCK_ENV` `STUDY_ENV` `SESSIONS_ENV` `QUIZ_ENV` | flags mock-pure quiz-pure sessions-pure study-pure |
+| `clearAnnounce` | Exam date | `QuizScreen` | 7m | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | mockreport-pure quiz-pure |
+| `markShown` | Exam date | `QuizScreen` | 7m | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | mockreport-pure quiz-pure |
+| `keysSeen` | keys | `Page` | 7g | — | — |
+| `syncApexBrain` | the master Apex Brain | `SessionBrain` | 7s | `RENDER_ENV` | page-pure sessionbrain-pure |
+| `apexSessionHtml` | the master Apex Brain | `SessionBrain` | 7s | load: the boot | apexpanel-pure sessionbrain-pure |
+| `paintApexSession` | the master Apex Brain | `SessionBrain` | 7s | — | sessionbrain-pure |
+| `toggleSessionDetail` | the master Apex Brain | `SessionBrain` | 7s | `ACTIONS` | sessionbrain-pure |
+| `sessionBrainTap` | the master Apex Brain | `SessionBrain` | 7s | `ACTIONS` | sessionbrain-pure |
+| `sessionBrainKey` | the master Apex Brain | `SessionBrain` | 7s | `KEY_ACTIONS` | sessionbrain-pure |
+| `annoPage` | Your annotations | what `ANNO_ENV.page` hands `AnnotationsScreen` | stays: join | `ANNO_ENV` | annotations-pure |
+| `restartQuiz` | Actions | `QuizScreen` | 7m | `ACTIONS` | quiz-pure results-pure resume sessionbrain-pure |
+| `goHome` | Actions | `Page` | 7m | `STATS_ENV` `ACTIONS` | _atlas-landing _medical-heart a11y annotations-pure apex backup bankname calibrate echoscreen-pure echoui-pure floor focus glassbudget gnav-pure heartreuse home homepager ink lab layout loops memoryscreen-pure mockreport-pure mockscreen notesearchscreen-pure pearl polish pwa quietquiz quiz-pure quiznav readsize reflist refs-pure results-pure resume rhythmlab-pure search-pure stage2 statsscreen-pure study-pure taps theme voicescreen windows |
+| `mockRead` | Mock exam | `MockExam` | 7o | load: `S.mock=mockLoad()` | — |
+| `mockWrite` | Mock exam | `MockExam` | 7o | `STATS_ENV` `MOCK_RUN_ENV` `SESSIONS_ENV` load: `S.mock=mockLoad()` | mock-pure sessions-pure statsscreen-pure |
+| `mockLoad` | Mock exam | `MockExam` | 7o | load: `S.mock=mockLoad()` | progress-pure |
+| `mockPersist` | Mock exam | `MockExam` | 7o | `MOCK_ENV` `MOCK_CLOCK_ENV` `MOCK_RUN_ENV` | mock-pure mockscreen |
+| `mockFresh` | the clock and what hides while a block is open | `MockScreen` | 7o | `MOCK_ENV` `MOCK_RUN_ENV` | mock-pure |
+| `sessionsKit` | the screens | the kit handed to `SessionsScreen`, as an ENV is | stays: join | — | sessions-pure |
+| `showCrashScreen` | render | `Page` | 7j | `RENDER_ENV` | — |
+| `settleEntrances` | render | `Page` | 7j | `RENDER_ENV` | page-pure quietquiz ⇄ |
+| `mountScrollReveal` | render | `Page` | 7j | `RENDER_ENV` | page-pure |
+| `buildScreen` | render | `Page` | 7j | `RENDER_ENV` | page-pure |
+| `gnavSync` | The header's capsule | `GNav` | 7j | `RENDER_ENV` | page-pure |
+| `gnavGo` | The header's capsule | `GNav` | 7j | `ACTIONS` | gnav-pure |
+| `buildNav` | The header's capsule | `GNav` | 7j | `RENDER_ENV` | page-pure |
+| `setHeroLesion` | The header's capsule | `HeroHeart` | 7t | `CHANGE_ACTIONS` | homescreen-pure |
+| `applyHeroLesion` | The header's capsule | `HeroHeart` | 7t | `HERO_HEART_ENV` | — |
+| `toggleHeroMechanics` | The header's capsule | `HeroHeart` | 7t | `ACTIONS` | heroart home ⇄ homescreen-pure |
+| `cssColor` | The header's capsule | `Bullseye` | 7t | — | bullseye-pure |
+| `mountBullseye` | The header's capsule | `Bullseye` | 7t | — | bullseye-pure |
+| `mountHero` | The header's capsule | `HeroHeart` | 7t | `RENDER_ENV` | bullseye-pure homescreen-pure page-pure |
+| `startHeroRotation` | The header's capsule | `HeroHeart` | 7t | `HOME_MOTION_ENV` | homescreen-pure |
+| `loadHeart3d` | The header's capsule | `Lazy` (new, `src/app/lazy.js`) | 7c | `HERO_HEART_ENV` load: `var AMBIENT` | — |
+| `heroLoadScan` | The header's capsule | `HeroHeart` | 7t | `HERO_HEART_ENV` | — |
+| `paintHeroScanCredit` | The header's capsule | `HeroHeart` | 7t | `HERO_HEART_ENV` | pwa |
+| `toggleHeroCredit` | The header's capsule | `HeroHeart` | 7t | `ACTIONS` | homescreen-pure |
+| `setHeroBeatRate` | The header's capsule | `HeroHeart` | 7t | — | heroart polish |
+| `paintHeroLabel` | The header's capsule | `HeroHeart` | 7t | — | polish |
+| `pearlAll` | The header's capsule | `HomeScreen` | 7u | `HOME_ENV` | _pearl-stability homepager homescreen-pure pearl pearlbake-pure pwa |
+| `pearlOpen` | The header's capsule | `HomeScreen` | 7u | `ACTIONS` | homescreen-pure pearl |
+| `pearlNext` | The header's capsule | `HomeScreen` | 7u | `PEARL_FIT_ENV` `ACTIONS` | _pearl-stability homescreen-pure pearl |
+| `offlineCapable` | Putting the whole bank on the device | `StatsScreen` | 7e | `STATS_ENV` `OFFLINE_ENV` | statsscreen-pure backup ⇄ |
+| `offlinePurge` | Putting the whole bank on the device | `StatsScreen` | 7e | `OFFLINE_ENV` | pwa statsscreen-pure |
+| `dismissHello` | Putting the whole bank on the device | `HomeScreen` | 7u | `ACTIONS` | glassbudget home homepager homescreen-pure pearl pwa |
+| `dailyPaint` | The question of the day | `DailyQ` | 7u | — | dailyq-pure |
+| `dailyAnswer` | The question of the day | `DailyQ` | 7u | `ACTIONS` | dailyq-pure |
+| `dailyAnother` | The question of the day | `DailyQ` | 7u | `ACTIONS` | dailyq-pure homescreen-pure |
+| `duoShow` | The question of the day | `DailyQ` | 7u | `ACTIONS` | homepager homescreen-pure |
+| `dailyOpen` | The question of the day | `DailyQ` | 7u | `ACTIONS` | dailyq-pure homescreen-pure |
+| `homeWallpaper` | The question of the day | `HomeScreen` | 7u | `HOME_MOTION_ENV` | homescreen-pure settings |
+| `prefersSteampunk` | The question of the day | `HomeScreen` | 7u | `HOME_MOTION_ENV` | homescreen-pure settings windows |
+| `chooseSteampunk` | The question of the day | `HomeScreen` | 7u | `ACTIONS` | homescreen-pure |
+| `toggleAtlasMotion` | The home screen's three pages | `HomeScreen` | 7u | `ACTIONS` | floor glassbudget home homepager homescreen-pure settings |
+| `toggleHeroMenu` | The home screen's three pages | `HomeScreen` | 7u | `ACTIONS` | home homescreen-pure |
+| `brainPick` | The brain on the Brain page | `HomeScreen` | 7v | — | home homescreen-pure |
+| `brainTap` | The brain on the Brain page | `HomeScreen` | 7v | `ACTIONS` | homescreen-pure |
+| `brainKey` | The brain on the Brain page | `HomeScreen` | 7v | `KEY_ACTIONS` | homescreen-pure |
+| `homeMotionOK` | The brain on the Brain page | `HomeScreen` | 7v | `BRAIN_LIVE_ENV` | — |
+| `homePagerScroll` | The brain on the Brain page | `HomeScreen` | 7v | `SCROLL_ACTIONS` | home ⇄ homescreen-pure |
+| `homePagerSync` | The brain on the Brain page | `HomeScreen` | 7v | — | — |
+| `homeMark` | The brain on the Brain page | `HomeScreen` | 7v | — | gnav-pure layout |
+| `homeFillBrain` | The brain on the Brain page | `HomeScreen` | 7v | — | — |
+| `homeGo` | The brain on the Brain page | `HomeScreen` | 7v | — | _atlas-landing a11y floor frames glassbudget home homepager homescreen-pure layout pwa theme |
+| `homeOpen` | The brain on the Brain page | `HomeScreen` | 7v | `ACTIONS` | gnav-pure homescreen-pure |
+| `mountHomePager` | The brain on the Brain page | `HomeScreen` | 7v | `RENDER_ENV` | page-pure |
+| `mountChapterBars` | the page the material moved to | `Page` | 7j | `RENDER_ENV` | chapters page-pure |
+| `studyRunsView` | the page the material moved to | one line: the topic runs' old names as views of `STUDY_RUNS` | stays: join | load: the runs views | study-pure |
+| `goLabs` | the page the material moved to | `HomeScreen` | 7m | `ACTIONS` | gnav-pure mockscreen sessions-pure |
+| `attachEvents` | the page the material moved to | `Page` | 7j | `RENDER_ENV` | page-pure |
+| `mountFabAvatar` | keeping the progress blob copied | `ApexPanel` | 7r | load: the boot | — |
+| `dismissSplash` | keeping the progress blob copied | `Page` | 7g | load: the boot | — |
+| `openFrames` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | 7w | load: the boot | — |
+| `closeFrames` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | 7w | — | — |
+| `framesWanted` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | 7w | load: the boot | — |
+
 ## Where the heart is baked
 
 Worth knowing before touching `src/core/heart3d.js` (2,118 lines).
