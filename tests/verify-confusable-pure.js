@@ -166,8 +166,13 @@ head('the page: a review keeps every due card, and the mock block is arranged');
   const inDeck = t => DECK.split(t).length - 1;
   ok('the review the page starts by itself is reviewDeck() over the queue, and Home\'s review of every card due is gone',
      inDeck("else if(mode==='due') qs=deck||env.due();") === 1 && count('due:()=>reviewDeck(reviewQueue(20)),') === 1 && count('reviewAllDue') === 0);
+  /* startQuiz() is src/app/quiz.js's QuizScreen.start since roadmap E1, part 4c: its one shuffle is read there, and the
+     page has none left of its own. */
+  const QUIZ = blankComments(read('src/app/quiz.js'));
+  const startBody = (a => (a < 0 ? '' : QUIZ.slice(a, QUIZ.indexOf('\n}', a))))(QUIZ.indexOf('function start(ch,mode,deck,env){'));
   ok('and startQuiz() does not shuffle a review afterwards, which would part each pair', inDeck("function shuffles(mode, deck){ return !deck&&mode!=='due'; }") === 1
-     && count('if(QuizDeck.shuffles(mode,deck)) qs=shuf(qs);') === 1 && count('qs=shuf(qs)') === 1);
+     && startBody.split('if(env.QuizDeck().shuffles(mode,deck)) qs=env.shuf(qs);').length === 2 && startBody.split('shuf(').length === 2
+     && count("function startQuiz(ch,mode='all',deck){ return QuizScreen.start(ch,mode,deck,QUIZ_START_ENV); }") === 1 && count('qs=shuf(qs)') === 0);
   /* Dealing the block moved into src/app/mock.js (docs/ROADMAP.md, E1); the page lends it Confusable.arrange. */
   const MOD = blankComments(read('src/app/mock.js'));
   ok('the mock block is dealt by MockExam with the page\'s Confusable.arrange as its order',

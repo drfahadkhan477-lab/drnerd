@@ -746,6 +746,19 @@ the last two too, and `pearlOpen()`, `PEARL_FIT_ENV`, `syncHomeMotion()` and the
 quoted the moved lines). The map's Screens row for `buildHome` is now 1 own function, 0 shared, writing `HOME_STATE`;
 every one of the sixteen screens keeps nothing of its own in the shell but one-line calls into a module, which the E1
 panel in `docs/ROADMAP.html` says and `verify-homescreen-pure` holds to the map.
+*Done (8 December 2026):* part 4c, the first of the three after 4b (`docs/ARCHITECTURE.md`, "What every screen calls (E1
+part 4)"). `startQuiz()` is `src/app/quiz.js`'s `QuizScreen.start(ch, mode, deck, QUIZ_START_ENV)`, the way
+`MockScreen.start` went: the page's body with its names read through env, every call synchronous and in its order (no frame
+or promise, since `render()` swaps the screen inside a view transition's callback). `QUIZ_START_ENV` lends the page's `S`,
+`QUIZ_DECK_ENV`, `QuizDeck`, `toast`, `restoreDeck`, `resumeKey`, `shuf`, `saveResume`, `render`, `toTop` (as `top`),
+`clearAnnounce`, `markShown` and the document, each an arrow, and `restoreQuizState` only where it is a function. The page
+keeps `startQuiz` as one line, so `verify-figprobe` and `verify-home`, which replace it from inside the page, still reach
+every caller. Nothing reaches it while the script loads, so the module's slot stays where it stood, below. Held by
+`verify-quiz-pure` (an empty deck toasted and nothing else; a resumed deck's state, its answer restored only where the page
+has `restoreQuizState`, the order and the live region's words; a fresh deck shuffled or not, kept for resuming, the order;
+the names asked, and the page's line and env read from the page and run), each check seen to fail; `verify-quizdeck-pure`
+reads the deck's first lines in the module, and `verify-results-pure`, which counts only the declaration, is unchanged.
+Next: `syncHomeMotion`, then `applyDisplaySettings`.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

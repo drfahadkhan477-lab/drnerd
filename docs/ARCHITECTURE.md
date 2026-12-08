@@ -131,7 +131,8 @@ them needs a home a module can reach. Part 6 is the state itself: `S`, `save()`,
   location)`, beside `cur()`, which `ApexWire` already owns.
 - *Into their owners after 4b, a PR each:* `startQuiz` as
   `QuizScreen.start(ch, mode, deck, QUIZ_START_ENV)`, the way `MockScreen.start`
-  went; `syncHomeMotion` to Home's (`src/app/home.js` or `src/ui/heroheart.js`),
+  went (done, part 4c; `verify-results-pure` only counts its declaration, and
+  `verify-quizdeck-pure` reads its first lines in `src/app/quiz.js` now); `syncHomeMotion` to Home's (`src/app/home.js` or `src/ui/heroheart.js`),
   handed Home's own state (`heroHeart3d`, `heroMon`, `pearlTrace`, `atlas3D`);
   and `applyDisplaySettings` as `Page.display(DISPLAY_ENV)`. That one reads
   storage through `displaySettings()`, puts the pen's rail away through
@@ -252,7 +253,7 @@ itself"). This says where each goes, how the old names stay, what the boot keeps
 and how each PR shows a fellow's data comes through.
 
 **What the design rests on.** `S` is never rebound: everything that writes it
-writes inside it (`Object.assign(S,…)` in `startQuiz`, `adoptProgress`, `goHome`,
+writes inside it (`Object.assign(S,…)` in `startQuiz` (`QuizScreen.start`, on `env.state()`), `adoptProgress`, `goHome`,
 the mock report and the backup import). Browser suites read `S` and call
 `save()`, `load()`, `render()` and `renderNow()` by name from inside the page.
 Some of them replace a page function and expect its callers to reach the
