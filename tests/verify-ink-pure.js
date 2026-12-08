@@ -26,6 +26,8 @@ const ok = (label, cond, detail = '') => {
 const head = t => console.log('\n── ' + t + ' ──');
 
 const ROOT = path.join(__dirname, '..');
+const J = x => JSON.stringify(x);
+const { blankComments } = require('./_source.js');
 const MOD = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'ink.js'), 'utf8');
 
 /* A canvas that keeps what is done to it. */
@@ -157,7 +159,9 @@ head('the page keeps the name, and hands the module every part it asks for');
   ok('attachInk is one line into the module, and the page keeps penSeen', app.split(line).length === 2 && /\nlet penSeen=0;/.test(app));
   const slot = app.indexOf('@@SLOT[src:src/ui/ink.js]@@'), env = app.indexOf('const INK_ENV={');
   ok('the module is slotted once, before the env and the name', app.split('@@SLOT[src:src/ui/ink.js]@@').length === 2 && slot >= 0 && slot < env && env < app.indexOf(line));
-  const asked = [...new Set([...MOD.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  /* The layer's env, INK_ENV; the saving's (E1, part 7e) is INK_SAVE_ENV, held below. */
+  const LAYER = MOD.slice(0, MOD.indexOf('/* saveNow(env), saveSoon(env) and flush(env)'));
+  const asked = [...new Set([...LAYER.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
   const given = [...app.slice(env, app.indexOf(line)).matchAll(/[{,]\s*(\w+):/g)].map(m => m[1]);
   const missing = asked.filter(k => !given.includes(k));
   ok('every part the module asks of env, the page\'s env gives', asked.length >= 15 && missing.length === 0, missing.join(', ') || `${asked.length} parts`);
@@ -178,6 +182,50 @@ head('whether a question carries marks, moved from the page (roadmap E1, the rea
   ok('the page keeps hasMarkup() as one line handing over INK and NOTES, defined once, below the module\'s slot, and no copy',
      app.split(LINE).length === 2 && app.split('function hasMarkup(').length === 2 && app.indexOf(LINE) > app.indexOf('@@SLOT[src:src/ui/ink.js]@@') && !app.includes("k.startsWith(qid+':')&&INK[k].length"),
      String(app.split(LINE).length - 1));
+}
+
+head('when the ink is saved, moved from the page (roadmap E1, part 7e)');
+{
+  /* A clock and timers held by hand: Date.now() is t, each setTimeout is kept until it is run. */
+  const c = { window: {}, t: 1000 };
+  c.timers = []; c.setTimeout = (f, ms) => { c.timers.push({ f, ms, live: true }); return c.timers.length; }; c.clearTimeout = id => { if (c.timers[id - 1]) c.timers[id - 1].live = false; };
+  c.Date = { now: () => c.t };
+  vm.createContext(c); vm.runInContext(MOD, c);
+  const I = c.window.Ink;
+  const saves = [];
+  let hydrated = false;
+  const env = { saveJSON: (k, v) => (saves.push(k + '=' + v), 'wrote'), key: () => 'K', ink: () => 'INK', store: () => ({ isHydrated: () => hydrated }), idle: () => 900, max: () => 10000,
+    saveNow: () => I.saveNow(env), flush: () => I.flush(env) };
+  const live = () => c.timers.filter(x => x.live);
+  I.saveSoon(env);
+  ok('before the store has hydrated, the ink is saved at once and no timer is left', J(saves) === J(['K=INK']) && live().length === 0, J(saves) + ' ' + live().length);
+  hydrated = true; saves.length = 0; c.timers.length = 0;
+  I.saveSoon(env);
+  ok('after, it waits for the pen to be still: one timer, of the idle time', live().length === 1 && live()[0].ms === 900 && saves.length === 0, J(live().map(x => x.ms)));
+  c.t += 9500; I.saveSoon(env);
+  ok('a stroke later starts the wait again, never past the outside limit from the first stroke not yet saved', live().length === 1 && live()[0].ms === 500, J(live().map(x => x.ms)));
+  live()[0].f();
+  ok('when the wait ends, the ink is saved once and nothing waits', J(saves) === J(['K=INK']) && live().length === 0, J(saves));
+  saves.length = 0; I.flush(env);
+  ok('a flush with nothing new saves nothing', saves.length === 0, J(saves));
+  I.saveSoon(env); const back = I.saveNow(env);
+  ok('saving now clears the wait, saves, and hands back what the write said', back === 'wrote' && J(saves) === J(['K=INK']) && live().length === 0, String(back) + ' ' + live().length);
+  saves.length = 0; I.saveSoon(env); I.flush(env);
+  ok('a flush with a stroke waiting saves it at once', J(saves) === J(['K=INK']) && live().length === 0, J(saves));
+  const app = blankComments(fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8'));
+  const LINES = ['function saveInkNow(){ return Ink.saveNow(INK_SAVE_ENV); }', 'function saveInkSoon(){ Ink.saveSoon(INK_SAVE_ENV); }', 'function flushInk(){ Ink.flush(INK_SAVE_ENV); }'];
+  ok('the page keeps saveInkNow(), saveInkSoon() and flushInk() as one line each, declared once', LINES.every(l => app.split(l).length === 2) && ['saveInkNow', 'saveInkSoon', 'flushInk'].every(n => app.split('function ' + n + '(').length === 2), LINES.map(l => app.split(l).length - 1).join(' '));
+  const envLine = (app.match(/const INK_SAVE_ENV=\{[\s\S]*?\};\n/) || [''])[0];
+  const pc = { calls: [] }; vm.createContext(pc);
+  const ran = (() => { try { vm.runInContext("var INK_KEY='IK', INK={i:1}, Store='ST', INK_IDLE_MS=911, INK_MAX_MS=10007;\nfunction saveJSON(k,v){ calls.push('saveJSON '+k); return 'S'; }\nfunction saveInkNow(){ calls.push('saveInkNow'); }\nfunction flushInk(){ calls.push('flushInk'); }\n" + envLine.replace(/^const /, 'var '), pc);
+    const E = pc.INK_SAVE_ENV; return J([E.saveJSON('k', 1), E.key(), E.ink(), E.store(), E.idle(), E.max(), E.saveNow(), E.flush(), pc.calls]); } catch (err) { return 'THREW ' + err.message; } })();
+  ok('INK_SAVE_ENV, read from the page and run, reaches the page\'s saveJSON, INK_KEY, INK, Store, the two waits, saveInkNow and flushInk',
+     ran === J(['S', 'IK', { i: 1 }, 'ST', 911, 10007, null, null, ['saveJSON k', 'saveInkNow', 'flushInk']]), ran);
+  const SAVE = MOD.slice(MOD.indexOf('/* saveNow(env), saveSoon(env) and flush(env)'));
+  const askedS = [...new Set([...SAVE.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  const givenS = [...envLine.matchAll(/[{,]\s*(\w+):/g)].map(m => m[1]).sort();
+  ok('every part the saving asks of env, INK_SAVE_ENV gives, and nothing more', askedS.length > 0 && J(askedS) === J(givenS), J(askedS) + ' / ' + J(givenS));
+  ok('and the page keeps no copy of the pen\'s stillness', !/\binkDirtyAt\b|\binkTimer\b/.test(app), (app.match(/\binkDirtyAt\b|\binkTimer\b/) || [''])[0]);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

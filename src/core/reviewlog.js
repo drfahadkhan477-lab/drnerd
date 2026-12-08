@@ -62,6 +62,29 @@ function append(log, r, cap){
   return log;
 }
 
-root.ReviewLog = { row, append };
+/* saveSoon(env), flush(env) and log(q, grade, ok, mode, extra, env) were the page's saveLogSoon(), flushLog() and logReview()
+   (E1, part 7e), handed LOG_ENV: the log saved a moment after the last row, or at once when the page hides, and a row
+   written for an answer. Whether a save is waiting is this module's. */
+let logDirty=false, logTimer=null;
+function saveSoon(env){
+  logDirty=true;
+  if(logTimer)return;
+  logTimer=setTimeout(()=>{ logTimer=null; if(!logDirty)return; logDirty=false; env.saveJSON(env.key(),env.log()); },1500);
+}
+
+function flush(env){
+  if(logTimer){ clearTimeout(logTimer); logTimer=null; }
+  if(logDirty){ logDirty=false; env.saveJSON(env.key(),env.log()); }
+}
+
+function log(q,grade,ok,mode,extra,env){
+  try{
+    const a=env.S().answers[env.S().qIdx];
+    append(env.log(),row(q,grade,ok,mode,extra,{card:env.S().srs[q.id],now:Date.now(),today:env.today(),ms:env.answerMs(),cf:a&&a.cf}),env.cap());
+    env.saveSoon();
+  }catch(_){}
+}
+
+root.ReviewLog = { row, append, saveSoon, flush, log };
 
 })(typeof window !== 'undefined' ? window : this);

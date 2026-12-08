@@ -64,10 +64,7 @@ const DEAD = [
 const PENDING = [
   ['7c', 'the lazy loaders', []],   // done: inkLib, figLib, loadCirculation, loadWiggers, loadHeart3d, loadClaude (Lazy)
   ['7d', 'the trace monitor', []],   // done: ECGMonitor, feedbackBlip (EcgMonitor)
-  ['7e', 'the record\'s writers, the backup and the figures card', [
-   'loadSeen', 'warnStorage', 'storeReadyOrNull', 'requestPersistence', 'saveLogSoon', 'flushLog', 'logReview',
-   'saveInkNow', 'saveInkSoon', 'flushInk', 'requestBackupPassphrase', 'validateAnnotationBackup', 'offlineCapable',
-   'offlinePurge']],
+  ['7e', 'the record\'s writers, the backup and the figures card', []],   // done: part 7e (Progress, Store, ReviewLog, Ink, StatsScreen)
   ['7f', 'several windows', [
    'refDrafted', 'fieldFocused', 'drawShared', 'showShared', 'takeShared', 'onProgressStorage', 'catchUpShared']],
   ['7g', 'reading, theme and focus', [

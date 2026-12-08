@@ -711,7 +711,13 @@ function health() {
   return { usable: usable === true, hydrated, fellBack: fellBack(), mirroring: mirrorArmed };
 }
 
+/* readyOrNull(ms) was the page's storeReadyOrNull() (E1, part 7e): ready(), but resolving null after ms rather than waiting for
+   a database that opened and then stopped answering. */
+function readyOrNull(ms){
+  return Promise.race([ready(),new Promise(r=>setTimeout(()=>r(null),ms))]);
+}
+
 root.Store = { ready, get, set, flush, available, isHydrated, isRestoring, onFailure, bytes, merge, health, mirror,
-               MANAGED, MIRRORED, MIRROR_PREFIX, DB_NAME, STORE, FALLBACK_KEY };
+               MANAGED, MIRRORED, MIRROR_PREFIX, DB_NAME, STORE, FALLBACK_KEY, readyOrNull };
 
 })(typeof window !== 'undefined' ? window : this);

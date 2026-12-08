@@ -282,7 +282,7 @@ head('the page\'s side');
   const bad = parts.filter(p => !/^(get|set) \w+\(\w*\)\{/.test(p) && !/^\w+:(\(\w*(,\w+)*\)|\w+)=>/.test(p));
   const names = [...new Set(parts.map(p => (p.match(/^(?:(?:get|set) )?(\w+)/) || [])[1]))].sort();
   ok('every PROGRESS_ENV key is a function or a getter and setter, never a value', parts.length > 0 && bad.length === 0, bad.join(' | ') || parts.length + ' keys');
-  ok('and it names every key the module reads', show(names) === show(['applyTheme', 'foreign', 'halted', 'later', 'noted', 'seen', 'storage', 'store', 'themeRenderers', 'toast', 'version', 'warn']), show(names));
+  ok('and it names every key the module reads', show(names) === show(['applyTheme', 'foreign', 'halted', 'later', 'noted', 'seen', 'storage', 'store', 'themeRenderers', 'toast', 'version', 'warn', 'warned']), show(names));
   const mod = blankComments(read('src/core/progress.js'));
   const used = [...new Set([...mod.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
   ok('and the module reads no key the page does not hand it', used.every(k => names.includes(k)), show(used));
@@ -294,6 +294,32 @@ head('the page\'s side');
   ok('takeShared still takes a record through the page\'s adoptProgress', /function takeShared\(k,text\)\{[\s\S]*?if\(adoptProgress\(text\)\)\{ SEEN\[k\]=text;/.test(code));
   ok('and the old bodies are not left in the page', !/localStorage\.setItem\(KEY,/.test(code) && !/function save\(\)\{if\(/.test(code)
      && !/const DATA_SCHEMA_VERSION=1/.test(code) && !/Store\.set\(k,v\)/.test(code) && !/let S=\{/.test(code));
+}
+
+head('a record another window may write, read at launch; and storage that failed, said once (moved from the page, E1 part 7e)');
+{
+  const seen = Object.create(null);
+  const store = { 'a': '{"x":1}', 'b': 'not json', 'n': 'null' };
+  const env = { storage: () => ({ getItem: k => (k in store ? store[k] : null) }), seen: () => seen };
+  const rs = k => { try { return P.readSeen(k, 'D', env); } catch (err) { return 'THREW ' + err.message; } };
+  const got = [rs('a'), rs('b'), rs('n'), rs('m')];
+  ok('readSeen parses what was read, and hands back the default for nothing, null or text that does not parse', show(got) === show([{ x: 1 }, 'D', 'D', 'D']), show(got));
+  ok('and keeps the very text read in seen, null where there was none', show([seen.a, seen.b, seen.n, seen.m]) === show(['{"x":1}', 'not json', 'null', null]), show([seen.a, seen.b, seen.m]));
+  const throwing = { storage: () => ({ getItem: () => { throw new Error('blocked'); } }), seen: () => seen };
+  ok('storage that throws reads as nothing: the default, and null seen', show(P.readSeen('t', 'D', throwing)) === show('D') && seen.t === null, String(seen.t));
+  const toasts = []; const w = { warned: false, toast: m => toasts.push(m) };
+  P.warn(w); P.warn(w);
+  ok('warn says once that storage is full or unavailable, and marks it said', toasts.length === 1 && /Device storage is full or unavailable/.test(toasts[0]) && w.warned === true, show(toasts));
+  w.warned = false; P.warn(w);
+  ok('and says it again once the page has cleared the mark, as the suites do from inside it', toasts.length === 2, String(toasts.length));
+  const code = blankComments(read('app/systole.html'));
+  const LINES = ['function loadSeen(k,d){ return Progress.readSeen(k,d,PROGRESS_ENV); }', 'function warnStorage(){ Progress.warn(PROGRESS_ENV); }'];
+  ok('the page keeps loadSeen() and warnStorage() as one line each, and storageWarned, which browser suites reset', LINES.every(l => code.split(l).length === 2) && /\nlet storageWarned=false;/.test(code), LINES.map(l => code.split(l).length - 1).join(' '));
+  const envText = (code.match(/const PROGRESS_ENV=\{[\s\S]*?\};\n/) || [''])[0];
+  const pc = {}; vm.createContext(pc);
+  const ran = (() => { try { vm.runInContext("var storageWarned=false, SEEN={}, localStorage='LS', Store='ST';\n" + envText.replace(/^const /, 'var ') + "\nvar a=PROGRESS_ENV.warned; PROGRESS_ENV.warned=true; [a, storageWarned, PROGRESS_ENV.seen()===SEEN, PROGRESS_ENV.storage()];", pc);
+    return show(vm.runInContext("[a, storageWarned, PROGRESS_ENV.seen()===SEEN, PROGRESS_ENV.storage()]", pc)); } catch (err) { return 'THREW ' + err.message; } })();
+  ok('PROGRESS_ENV, read from the page and run, reads and writes the page\'s storageWarned, and hands its SEEN and localStorage', ran === show([false, true, true, 'LS']), ran);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

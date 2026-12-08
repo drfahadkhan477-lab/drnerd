@@ -134,6 +134,21 @@ function adopt(S,text,env){
   return true;
 }
 
-root.Progress = { KEY, SCHEMA_VERSION, SCHEMA_KEYS, NEWER_NOTE, state, load, save, write, adopt };
+/* readSeen(k, d, env) and warn(env) were the page's loadSeen() and warnStorage() (E1, part 7c's next, 7e): a whole record
+   another window may write, read at launch with its text kept in env.seen(); and the one toast that storage has failed,
+   said once, with env.warned the page's storageWarned (browser suites reset it from inside the page). */
+function readSeen(k,d,env){
+  let text=null; try{ text=env.storage().getItem(k); }catch(_){}
+  env.seen()[k]=text;
+  let v; try{ v=text==null?undefined:JSON.parse(text); }catch(_){}
+  return v==null?d:v;
+}
+
+function warn(env){
+  if(env.warned)return; env.warned=true;
+  env.toast('Device storage is full or unavailable — use Export to save your annotations.');
+}
+
+root.Progress = { KEY, SCHEMA_VERSION, SCHEMA_KEYS, NEWER_NOTE, state, load, save, write, adopt, readSeen, warn };
 
 })(typeof window !== 'undefined' ? window : this);

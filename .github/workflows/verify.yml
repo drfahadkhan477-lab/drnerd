@@ -197,7 +197,7 @@ jobs:
         run: node tests/verify-ecgmonitor-pure.js
       - name: what the split build lifts out of the page is loaded once when first wanted, a failed load asked again, and the page's six names are one line each above the load's first ask (35 checks)
         run: node tests/verify-lazy-pure.js
-      - name: the progress record is written whole, at once, with a newer copy's fields carried through and never while the page restores or waits to reload, read at launch, and taken from another window only as a restore would take it (53 checks)
+      - name: the progress record is written whole, at once, with a newer copy's fields carried through and never while the page restores or waits to reload, read at launch, and taken from another window only as a restore would take it (61 checks)
         run: node tests/verify-progress-pure.js
       - name: a related question's card escapes every word from the bank, marks only the right option, the page keeps no markup of its own, and closing it takes an open figure down at once (22 checks)
         run: node tests/verify-peek-pure.js
@@ -207,7 +207,7 @@ jobs:
         run: node tests/verify-progressstats-pure.js
       - name: the page's small text helpers, a value escaped for HTML, a line icon and a chapter's, a string clipped at a word, a fill's ink, a question's shares, a shuffled copy by the rand given, and the greeting for an hour, and a screen's hidden heading (37 checks)
         run: node tests/verify-textkit-pure.js
-      - name: one row of the review log holds what was recorded and nothing it was not, its days since the last review counted on the calendar (20 checks)
+      - name: one row of the review log holds what was recorded and nothing it was not, its days since the last review counted on the calendar (30 checks)
         run: node tests/verify-reviewlog-pure.js
       - name: a pen point keeps what a screen can show, points a line already describes are dropped and a corner kept, and an outline is filled as one curved path (16 checks)
         run: node tests/verify-stroke-pure.js
@@ -241,7 +241,7 @@ jobs:
         run: node tests/verify-apexcontext-pure.js
       - name: what Apex keeps from a sitting - once, only where a model can be asked, three lines at most, each its own reading (17 checks)
         run: node tests/verify-apexsummary-pure.js
-      - name: the pen's layer over a host - a canvas only with ink or a pen in hand, the palm ignored near the Pencil, a stroke kept and saved, the eraser's reach, the live canvas, and whether a question carries marks (31 checks)
+      - name: the pen's layer over a host - a canvas only with ink or a pen in hand, the palm ignored near the Pencil, a stroke kept and saved, the eraser's reach, the live canvas, and whether a question carries marks (42 checks)
         run: node tests/verify-ink-pure.js
       - name: the ECG along the pearl's card - only on Home's first page and visible, once per column, the contrast budget halved when dark, the tail one stroke, still under reduced motion (31 checks)
         run: node tests/verify-pearlcurrent-pure.js
@@ -303,7 +303,7 @@ jobs:
         run: node tests/verify-mock-pure.js
       - name: the Sessions screen shows the mock exam's card, a block in progress or one to set up, and the voice card, the page's lines draw it over its own setMockCfg() and the real MockExam, its controls name actions where they had inline handlers, and its wiring keeps a setting, asks twice to discard and opens the screen as the page did (88 checks)
         run: node tests/verify-sessions-pure.js
-      - name: the Progress screen shows the tiles, retention, calibration, the mock blocks, weekly activity, thirty days, mastery and the reader's data, the page's line draws it over the real Calib, FSRS, ReviewQueue and MockExam, and its buttons name actions where they had inline handlers; and its way in, its reset, the confirmation of a saved backup and the start of the survey, the figures card's count, download, Stop and paint, and export and import, as the page did them, and its own six functions as one line each over STATS_ENV, the next seven and the last thirty days by the calendar (240 checks)
+      - name: the Progress screen shows the tiles, retention, calibration, the mock blocks, weekly activity, thirty days, mastery and the reader's data, the page's line draws it over the real Calib, FSRS, ReviewQueue and MockExam, and its buttons name actions where they had inline handlers; and its way in, its reset, the confirmation of a saved backup and the start of the survey, the figures card's count, download, Stop and paint, and export and import, as the page did them, and its own six functions as one line each over STATS_ENV, the next seven and the last thirty days by the calendar (251 checks)
         run: node tests/verify-statsscreen-pure.js
       - name: the home screen's three pages show the pearl, the hero and the session strip, the labs and study tools, the brain and its chosen neuron, and the page's lines draw them over its own pearl, the real FSRS and BrainMap, and its buttons, keys and scrolls name actions where they had inline handlers; and the pearl's steps, the question of the day beside the pearl, and the Brain door's bullseye and words, and the greeting and the welcome as one line each over HOME_ENV, and the Brain page's own over BRAIN_ENV with the layout kept until the neurons change, and the pearl and the draw over HOME_STATE, and the E1 panel's count of screens the map's (203 checks)
         run: node tests/verify-homescreen-pure.js

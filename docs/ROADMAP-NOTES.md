@@ -836,6 +836,21 @@ blip's two forms and its timing, the page's lines, the slot's place, and the env
 seen to fail (the one for no host only as the part throwing). `verify-rhythmlab-pure` and `verify-quiz-pure` needed no
 change: the first already stands in its own `ECGMonitor`, the second reads the `blip` arrow, which did not move.
 Next: 7e, the record's writers, the backup and the figures card.
+*Done (8 December 2026):* part 7e, the record's writers, the backup and the figures card (`docs/ARCHITECTURE.md`, "What is
+left (E1 part 7)"). Fourteen functions left the shell, each body as it stood (undoing the renames gives back the shell's
+text exactly): `loadSeen` and `warnStorage` are `Progress.readSeen` and `Progress.warn` over `PROGRESS_ENV`, which now
+lends `storageWarned` by getter and setter (browser suites reset it from inside the page); `storeReadyOrNull` is
+`Store.readyOrNull(STORE_WAIT_MS)`; `saveLogSoon`, `flushLog` and `logReview` are `ReviewLog.saveSoon`, `flush` and `log`
+over `LOG_ENV`, whether a save waits now the module's; `saveInkNow`, `saveInkSoon` and `flushInk` are `Ink.saveNow`,
+`saveSoon` and `flush` over `INK_SAVE_ENV`, the pen's stillness now the module's; and `requestPersistence`, the passphrase
+dialog, the backup's check, `offlineCapable` and `offlinePurge` are `StatsScreen.persist` (over `PERSIST_ENV`, `PERSISTED`
+the page's, which `verify-stage0` reads), `passphrase` and `validate` (over `BACKUP_ENV`, which lends the document,
+`setInert`, `NoteReviews`, `FSRS` and `progressFromBackup` too), `capable` and `purge` (over `OFFLINE_ENV`, which lends the
+bank's figures and the caches). `requestPersistence` went to `StatsScreen` rather than the design's `Store`: it redraws
+the Progress screen. Every write stays synchronous, through `saveJSON` as it was. Held by `verify-progress-pure`,
+`verify-reviewlog-pure`, `verify-ink-pure` and `verify-statsscreen-pure`, each extended with the moved behaviour over stub
+envs, the page's one-line names and each env read from the page and run; each new or changed check seen to fail.
+Next: 7f, several windows.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
