@@ -824,6 +824,18 @@ again when the pen's library arrives, the stylesheet not given twice, the page's
 read from the page and run, and the loads' state gone from the page; each check seen to fail. `verify-rhythmlab-pure`,
 which cut `loadCirculation` from the page, runs the page's line and `LAZY_ENV` over the module.
 Next: 7d, the trace monitor.
+*Done (8 December 2026):* part 7d, the trace monitor (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). The class
+`ECGMonitor` and `feedbackBlip()` are `src/ui/ecgmonitor.js`'s `EcgMonitor.bind(env)` and `EcgMonitor.blip`: the page's
+bodies as they stood (undoing the two renames, `env.rhythmMV(` and `new env.ECGMonitor(`, gives back the shell's text
+exactly). The design named the page's line `const ECGMonitor=EcgMonitor.Monitor;`; the class samples the page's
+`rhythmMV`, so it is made by `bind(ECG_MONITOR_ENV)` and closes over the env instead, and the design's line says so. The
+slot, `ECG_MONITOR_ENV` and the const stand just below `rhythmMV`, above `LAB_ENV`, `mountHero` and every monitor the page
+makes. Held by `verify-ecgmonitor-pure`, new: the fit at the device's pixel ratio, every sample through the env, one frame
+at a time and at most 80 ms a step, nothing drawn out of view, the still strip under reduced motion, stop and destroy, the
+blip's two forms and its timing, the page's lines, the slot's place, and the env read from the page and run; each check
+seen to fail (the one for no host only as the part throwing). `verify-rhythmlab-pure` and `verify-quiz-pure` needed no
+change: the first already stands in its own `ECGMonitor`, the second reads the `blip` arrow, which did not move.
+Next: 7e, the record's writers, the backup and the figures card.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

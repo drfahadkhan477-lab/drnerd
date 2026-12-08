@@ -107,8 +107,8 @@ const KNOWN = {
      2026 are Flexoki Dark, Catppuccin Mocha, Nord Night, Soft Dark and Ink. */
   'app/systole.html': [
     '#000000', '#060606', '#07110d', '#0891b2', '#0a1628', '#0e0b1a', '#100f0f', '#10b981', '#111e35', '#121212', '#181825',
-    '#242933', '#34d399', '#5eead4',
-    '#7dd3fc', '#86efac', '#ef4444', '#eff3f8', '#eff3f8', '#f59e0b', '#f87171', '#f9a8d4', '#fdba74',
+    '#242933',
+    '#7dd3fc', '#86efac', '#ef4444', '#eff3f8', '#eff3f8', '#f59e0b', '#f9a8d4', '#fdba74',
     '#fde047',
   ],
   'src/core/physio.js': ['#22b07d', '#2aa9e0', '#4bc3d6', '#a98bf0', '#c79be8', '#f0555f', '#f09a4a'],
@@ -120,6 +120,9 @@ const KNOWN = {
   'src/lab/ui.js': ['#888'],
   /* The annotation badge's ink, drawn into a canvas (stored annotation colours keep their fixed values). */
   'src/ui/apex.js': ['#fff'],
+  /* The trace monitor's line and the answer blip's beat and flatline, drawn into a canvas, which takes no var(); they left
+     the shell's allowance with the monitor (E1, part 7d). */
+  'src/ui/ecgmonitor.js': ['#34d399', '#5eead4', '#f87171'],
   'src/ui/ecg12.js': [
     '#0284c7', '#0e1622', '#111827', '#2dd4bf', '#6b7280', '#94a3b8', '#f1f5f9', '#fff8f7',
   ],

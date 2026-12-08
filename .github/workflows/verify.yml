@@ -193,6 +193,8 @@ jobs:
         run: node tests/verify-page-pure.js
       - name: every function at the top of the shell is a call into a module or placed by part 7's design, each placed once and still the page's own, the dead named nowhere else, and the design's table and the E1 panel saying the same (12 checks)
         run: node tests/verify-e1done-pure.js
+      - name: the trace monitor sweeps each frame from the page's rhythm generator, waits out of view, draws one still strip under reduced motion, its blip is a beat or a flatline taken down on time, and the page keeps ECGMonitor as a const above every monitor it makes (29 checks)
+        run: node tests/verify-ecgmonitor-pure.js
       - name: what the split build lifts out of the page is loaded once when first wanted, a failed load asked again, and the page's six names are one line each above the load's first ask (35 checks)
         run: node tests/verify-lazy-pure.js
       - name: the progress record is written whole, at once, with a newer copy's fields carried through and never while the page restores or waits to reload, read at launch, and taken from another window only as a restore would take it (53 checks)
