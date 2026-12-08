@@ -167,11 +167,13 @@
 try{var _t=(JSON.parse(localStorage.getItem('accsap12.v2')||'{}')||{}).theme||'auto';
   var _M={auto:['',''],light:['light',''],daylight:['light',''],dark:['dark',''],midnight:['dark',''],
     contrast:['dark','contrast'],paper:['light','paper'],slate:['light',''],parchment:['light',''],
-    nocturne:['dark','nocturne'],cathlab:['dark',''],monitor:['dark','monitor']};
+    nocturne:['dark','nocturne'],cathlab:['dark',''],monitor:['dark','monitor'],
+    flexoki:['light','flexoki'],latte:['light','latte'],nord:['light','nord'],amber:['light','amber'],
+    flexokidark:['dark','flexokidark'],mocha:['dark','mocha'],nordnight:['dark','nordnight'],softdark:['dark','softdark'],ink:['dark','ink']};
   var _p=(Object.prototype.hasOwnProperty.call(_M,_t)&&_M[_t])||['',''], _h=document.documentElement;
   if(_p[0])_h.setAttribute('data-theme',_p[0]);
   if(_p[1])_h.setAttribute('data-palette',_p[1]);
-  var _B={nocturne:'#0E0B1A',monitor:'#07110D',contrast:'#060606'};
+  var _B={nocturne:'#0E0B1A',monitor:'#07110D',contrast:'#060606',flexokidark:'#100F0F',mocha:'#181825',nordnight:'#242933',softdark:'#121212',ink:'#000000'};
   var _d=_p[0]==='dark'||(!_p[0]&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
   var _m=document.querySelector('meta[name="theme-color"]');
   if(_m)_m.setAttribute('content',_d?(_B[_p[1]]||'#0A1628'):'#EFF3F8');
@@ -3033,11 +3035,16 @@ function syncSettingsControls(){
   const op=box.querySelector('[name="apexOpens"]'); if(op) op.value=apexOpensFull()?'full':'side';
   const hm=box.querySelector('[name="heartModel"]'); if(hm) hm.value=prefersSteampunk()?'steampunk':'anatomical';
   const mo=box.querySelector('[name="heartMotion"]'); if(mo) mo.value=atlasPaused?'paused':'on';
+  const hw=box.querySelector('[name="homeWallpaper"]'); if(hw) hw.value=homeWallpaper();
 }
 /* Home heart, from Settings: the same choice and motion as the heart's own menu, without moving the keyboard out of
    the dialog. */
 function setHeartModel(v){
   try { localStorage.setItem('systole.heartModel',v==='anatomical'?'anatomical':'steampunk'); } catch(_) {}
+  syncHomeMotion();syncSettingsControls();
+}
+function setHomeWallpaper(v){
+  try { localStorage.setItem('systole.wallpaper',Wallpaper.KINDS.indexOf(v)>0?v:'none'); } catch(_) {}
   syncHomeMotion();syncSettingsControls();
 }
 function setHeartMotion(v){ if((v==='paused')!==atlasPaused) toggleAtlasMotion(); syncSettingsControls(); }
@@ -3143,6 +3150,8 @@ function openSettings(section='reading'){
     <section aria-labelledby="heartSettingsHeading"><h3 id="heartSettingsHeading" tabindex="-1"><span class="set-ico" aria-hidden="true">${icon('set-heart')}</span>Home heart</h3><p class="set-lede">The heart that beats on Home, and whether it moves. A tap on the heart pauses it too.</p>
       ${window.HERO_MEDICAL_ASSET?`<label>Heart model<select name="heartModel" data-action="setHeartModel"><option value="steampunk">Mechanical (steampunk)</option><option value="anatomical">Anatomical</option></select></label>`:''}
       <label>Motion<select name="heartMotion" data-action="setHeartMotion"><option value="on">Beating</option><option value="paused">Paused</option></select></label>
+      <label>Home wallpaper<select name="homeWallpaper" data-action="setHomeWallpaper"><option value="none">None</option><option value="dusk">Dusk landscape</option><option value="aurora">Aurora night</option><option value="fireflies">Fireflies</option></select></label>
+      <p>A live scene behind Home's cards, at up to 30 frames a second, and still while motion is paused. The dusk sky follows your clock. While one is on, the cards are solid, so no words sit on it.</p>
       <p>With Reduce Motion on in iPadOS, the heart stays still whatever is chosen here.</p>
       ${window.HERO_MEDICAL_ASSET?`<p class="set-credit">The mechanical heart is <a href="https://sketchfab.com/3d-models/heart-of-the-problem-medical-ed0017ddb16b41dc87b8746e1759d2d1" target="_blank" rel="noopener noreferrer">Heart of the Problem – medical</a> by Brian Trepanier, licensed CC BY 4.0; its mesh is simplified, and the pump and steam are added.</p>`:''}</section>
     <section aria-labelledby="apexSettingsHeading"><h3 id="apexSettingsHeading" tabindex="-1"><span class="set-ico" aria-hidden="true">${icon('set-apex')}</span>Apex AI</h3><p class="set-lede">Where the tutor answers from, how it opens, and its connection.</p>
@@ -3742,6 +3751,7 @@ const CHANGE_ACTIONS={
   setPencil:el=>updateDisplaySetting('pencil',el.value),
   setHeartModel:el=>setHeartModel(el.value),
   setHeartMotion:el=>setHeartMotion(el.value),
+  setHomeWallpaper:el=>setHomeWallpaper(el.value),
 };
 Actions.install(document,CHANGE_ACTIONS,'change');
 /* What a key does, by the name of the element it is pressed on or in: the brain, whose neurons the arrows walk and Enter
@@ -4085,7 +4095,7 @@ function buildNav(){
       <div class="nav-logo">${icon("heart-pulse")}</div>
       <div>
         <div class="nav-title">Systole</div>
-        <div class="nav-sub">${S.screen==='home'?'Cardiology, in motion.':`<span>Board review</span><b class="nav-count">${TOTAL_Q} Q</b>`}<span class="sr-only">, home</span></div>
+        <div class="nav-sub">${S.screen==='home'?'© 2026 Dr Fahad Khan<span class="nav-cred"> · FCPS Cardiology</span>':`<span>Board review</span><b class="nav-count">${TOTAL_Q} Q</b>`}<span class="sr-only">, home</span></div>
 
       </div>
     </div>
@@ -4496,6 +4506,9 @@ function duoShow(v){
   d.querySelectorAll('.duo-tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===duoView)));
 }
 function dailyOpen(){ const q=dailyNow(); if(q) jumpTo(q.id); }
+function homeWallpaper(){
+  try { const v=localStorage.getItem('systole.wallpaper'); return Wallpaper.KINDS.indexOf(v)>0?v:'none'; } catch(_) { return 'none'; }
+}
 function prefersSteampunk(){
   try { return localStorage.getItem('systole.heartModel')!=='anatomical'; } catch(_) { return true; }
 }
@@ -4507,6 +4520,7 @@ function chooseSteampunk(open){
     ? '#heroMedicalHeart button' : '#heroHeartBtn')?.focus({preventScroll:true});
 }
 @@SLOT[src:src/ui/medicalheart.js]@@
+@@SLOT[src:src/ui/wallpaper.js]@@
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',()=>syncHomeMotion());
 
 /* ═══════════ The home screen's three pages ═══════════
@@ -4640,6 +4654,9 @@ function syncHomeMotion(){
   const panel=document.getElementById('heroMedicalHeart');
   const mechanical=!!panel && !!window.HERO_MEDICAL_ASSET && prefersSteampunk();
   MedicalHeart.sync(panel,window.HERO_MEDICAL_ASSET,visible&&mechanical,stop,syncHomeMotion);
+  // The live wallpaper behind Home's cards (Settings, Home heart): drawn only while Home's own page is on screen, and
+  // still while motion is paused or Reduce Motion is on.
+  Wallpaper.sync(document.getElementById('homePages'),{kind:homeWallpaper(),active:visible,still:stop,dark:themeIsDark()});
   const anatomy=visible&&atlas3D&&(!mechanical||MedicalHeart.failed(panel));
   const slot=anatomy&&document.getElementById('heroHeart3dSlot');
   if(slot&&!slot.dataset.anatomyMounted){

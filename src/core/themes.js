@@ -25,16 +25,26 @@
 'use strict';
 
 /* EACH KEPT CORRECT (docs/ROADMAP.md, D6): Auto, one light, one dark and the high-contrast one, the floor the
-   roadmap set in November 2026, and Nocturne and Monitor, which the owner brought back in December 2026. Every palette
-   multiplies the contrast and floor checks, so each one the list holds is read by them. */
+   roadmap set in November 2026; Nocturne and Monitor, which the owner brought back in December 2026; and nine more the
+   owner chose that month: Flexoki, Catppuccin and Nord, each light and dark, and Soft Dark, Amber and Ink for reading
+   at night. Every palette multiplies the contrast and floor checks, so each one the list holds is read by them. */
 const DAYLIGHT_BAR='#EFF3F8';
 const LIST=[
   {id:'auto',     name:'Auto',      group:'light', mode:'auto',  palette:null,        bar:'#0A1628'},
   {id:'daylight', name:'Daylight',  group:'light', mode:'light', palette:null,        bar:DAYLIGHT_BAR},
   {id:'paper',    name:'Paper',     group:'light', mode:'light', palette:'paper',     bar:DAYLIGHT_BAR},
+  {id:'flexoki',  name:'Flexoki',   group:'light', mode:'light', palette:'flexoki',   bar:DAYLIGHT_BAR},
+  {id:'latte',    name:'Catppuccin Latte', group:'light', mode:'light', palette:'latte', bar:DAYLIGHT_BAR},
+  {id:'nord',     name:'Nord Snow', group:'light', mode:'light', palette:'nord',      bar:DAYLIGHT_BAR},
+  {id:'amber',    name:'Amber',     group:'light', mode:'light', palette:'amber',     bar:DAYLIGHT_BAR},
   {id:'midnight', name:'Midnight',  group:'dark',  mode:'dark',  palette:null,        bar:'#0A1628'},
   {id:'nocturne', name:'Nocturne',  group:'dark',  mode:'dark',  palette:'nocturne',  bar:'#0E0B1A'},
   {id:'monitor',  name:'Monitor',   group:'dark',  mode:'dark',  palette:'monitor',   bar:'#07110D'},
+  {id:'flexokidark', name:'Flexoki Dark', group:'dark', mode:'dark', palette:'flexokidark', bar:'#100F0F'},
+  {id:'mocha',    name:'Catppuccin Mocha', group:'dark', mode:'dark', palette:'mocha', bar:'#181825'},
+  {id:'nordnight', name:'Nord Night', group:'dark', mode:'dark', palette:'nordnight',  bar:'#242933'},
+  {id:'softdark', name:'Soft Dark', group:'dark',  mode:'dark',  palette:'softdark',  bar:'#121212'},
+  {id:'ink',      name:'Ink',       group:'dark',  mode:'dark',  palette:'ink',       bar:'#000000'},
   {id:'contrast', name:'Contrast',  group:'dark',  mode:'dark',  palette:'contrast',  bar:'#060606'},
 ];
 const byId=Object.fromEntries(LIST.map(t=>[t.id,t]));

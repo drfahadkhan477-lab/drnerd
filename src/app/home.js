@@ -167,6 +167,9 @@ function homeHtml(S, CHAPTERS, kit){
      beside the pearl (the owner's choice, December 2026), so nothing is squeezed and nothing scrolls, and Got it brings
      the question in (dismissHello in the page); with no pearl it keeps a row of its own. */
   const hello=showHello();
+  /* The hero's heading (the owner's screenshot, December 2026). The longest of the day's greetings, before 5 a.m., is drawn
+     smaller: at the heading's size it took four lines and ran under the heart's top (verify-homepager). */
+  const greeting=greet();
   let helloPaired=false;
   const helloHtml=cls=>`<div class="hello${cls}" id="homeHello">
       <span class="hello-ic">${icon('zap')}</span>
@@ -202,14 +205,8 @@ function homeHtml(S, CHAPTERS, kit){
       <div class="hero-orbit" aria-hidden="true"><span></span><span></span></div>
       <canvas id="heroECG" class="hero-ecg" aria-hidden="true"></canvas>
       <div class="hero-inner">
-        <div class="hero-greet">${e(greet())}</div>
-        <div class="hero-h1">Systole</div>
-        <div class="hero-owner">© 2026 Dr Fahad Khan · FCPS Cardiology</div>
-        <div class="hero-line">
-          <span class="hl-item"><b>${TOTAL_Q}</b> questions</span>${seenN>0||today.a>0?`<span class="hl-dot" aria-hidden="true"></span>
-          <span class="hl-item"><b>${covered}%</b> started</span><span class="hl-dot" aria-hidden="true"></span>
-          <span class="hl-item"><b>${today.a}</b> today</span>`:''}
-        </div>
+        <div class="hero-greet">${hello?'Welcome':'Welcome back'}</div>
+        <div class="hero-h1${greeting.length>14?' hero-h1-long':''}">${e(greeting)}</div>
         <div class="hero-rhythm-label" id="heroRhythmLabel">&nbsp;</div>
       </div>
       <div class="hero-heart-plate" id="heroHeart" aria-hidden="true">

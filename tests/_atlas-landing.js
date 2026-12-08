@@ -25,17 +25,19 @@ async function checkHomeDefault(page,ok){
     }finally{context.drawElements=draw;}
   });
   ok('Home immediately displays and draws the live 3D heart without an Explore tap',!!live&&live.mode&&live.visibility!=='hidden'&&live.width>=100&&live.height>=100&&live.paints>0,JSON.stringify(live));
-  /* The hero as it was before the Quiet Atlas (the owner's screenshot, November 2026): its words, and the heart as its one
-     control; the switch to the illustration, the pause beside it and the badge are gone. */
+  /* The hero's words, and the heart as its one control; the switch to the illustration, the pause beside it and the badge
+     are gone (the owner's screenshot, November 2026). */
   const hero=await page.evaluate(()=>{
     const shown=sel=>{const el=document.querySelector(sel);return !!el&&getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0&&el.textContent.trim();};
     const heart=document.getElementById('heroHeartBtn'),box=heart.getBoundingClientRect();
     const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
-    return {greet:shown('#homePage0 .hero-greet'),title:shown('#homePage0 .hero-h1'),line:shown('#homePage0 .hero-line'),rhythm:shown('#heroRhythmLabel'),
+    return {greet:shown('#homePage0 .hero-greet'),title:shown('#homePage0 .hero-h1'),hour:TextKit.greeting(new Date().getHours()),line:shown('#homePage0 .hero-line'),rhythm:shown('#heroRhythmLabel'),
       heart:hit===heart||heart.contains(hit),study:shown('.hero-study')};
   });
-  ok('the hero greets, names Systole, gives the bank and rhythm, and offers a tappable heart',
-     !!hero.greet&&hero.title==='Systole'&&/questions/.test(hero.line||'')&&/bpm|\w/.test(hero.rhythm||'')&&hero.heart&&!hero.study,JSON.stringify(hero));
+  /* The owner's screenshot of December 2026: the heading is the welcome, the greeting for the hour under "Welcome back"
+     ("Welcome" for someone new); Systole's name and the bank's line left the hero. */
+  ok('the hero welcomes, its heading the greeting for the hour, gives the rhythm, and offers a tappable heart, with no name or line of counts',
+     /^Welcome( back)?$/.test(hero.greet||'')&&hero.title===hero.hour&&!hero.line&&/bpm|\w/.test(hero.rhythm||'')&&hero.heart&&!hero.study,JSON.stringify(hero));
 }
 // Home keeps the existing study controls; there is no invitation to enter first.
 module.exports = async function homeLanding(page,ok,settled){
