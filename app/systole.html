@@ -4588,32 +4588,12 @@ function closeSelfTest(){ return SelfTest.closeSelfTest(); }
    On for this tab until the line is tapped, so a reload mid-session keeps it;
    the meter it installs (src/core/framemeter.js) stays until the page closes.
    The line itself costs a timer once a second, which is said rather than hidden. */
-let framesTimer=null;
-function openFrames(){
-  const meter=FrameMeter.install(window);
-  try{ sessionStorage.setItem('systole.frames','1'); }catch(_){}
-  let el=document.getElementById('framesLine');
-  if(!el){
-    el=document.createElement('button'); el.id='framesLine'; el.type='button';
-    el.setAttribute('aria-label','Frames per canvas. Tap to close.');
-    el.addEventListener('click',closeFrames);
-    document.body.appendChild(el);
-  }
-  const tick=()=>{ el.textContent=meter.line(); };
-  tick(); clearInterval(framesTimer); framesTimer=setInterval(tick,1000);
-}
-function closeFrames(){
-  clearInterval(framesTimer); framesTimer=null;
-  const el=document.getElementById('framesLine'); if(el) el.remove();
-  try{ sessionStorage.removeItem('systole.frames'); }catch(_){}
-  if(location.hash==='#frames'){
-    try{ history.replaceState(null,'',location.pathname+location.search); }catch(_){}
-  }
-}
-function framesWanted(){
-  if(location.hash==='#frames') return true;
-  try{ return sessionStorage.getItem('systole.frames')==='1'; }catch(_){ return false; }
-}
+/* The line is src/app/frames.js's (roadmap E1, part 7w): written into the page here, above the boot that asks for it. */
+@@SLOT[src:src/app/frames.js]@@
+const FRAMES_ENV={closeFrames:()=>closeFrames()};
+function openFrames(){ return FramesPanel.open(FRAMES_ENV); }
+function closeFrames(){ return FramesPanel.close(); }
+function framesWanted(){ return FramesPanel.wanted(); }
 
 (function boot(){
   dismissSplash();

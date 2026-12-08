@@ -871,6 +871,12 @@ boot, which asks for the panel's session. `sessionBrainModel()` and `onSession()
 `verify-sessionbrain-pure`, extended by 13 checks over a fresh module and a stub document, each seen to fail (the one for no
 screen transform only as the suite throwing).
 Next: 7g, reading, theme and focus.
+*Done (8 December 2026):* part 7w, the frames panel, also out of order at the owner's ask. `openFrames()`, `closeFrames()`
+and `framesWanted()` are `src/app/frames.js`'s `FramesPanel.open`, `close` and `wanted`: the page's bodies as they stood
+(`env.closeFrames` the only rename), with the line's timer the module's. The slot and `FRAMES_ENV` stand above the boot, which
+asks for both. Held by `verify-framemeter-pure`, extended by 8 checks over the module in a context of its own and the page's
+lines, each seen to fail (the tap's only as the suite throwing).
+Next: 7g, reading, theme and focus.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

@@ -634,7 +634,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* None.
    *Suites that read them by name or text:* `verify-gnav-pure` `verify-homescreen-pure` `verify-page-pure` `_atlas-landing` `verify-a11y` `verify-floor` `verify-frames` `verify-glassbudget` `verify-home` `verify-homepager` `verify-layout` `verify-pwa` `verify-theme`. *Replaced from inside the page:* `verify-home` replaces `homePagerScroll`.
    *Browser, Chromium while iterating:* `home`, `homepager`, `layout`, `a11y`, `floor`, `frames`, `glassbudget`, `theme`, `taps`. *WebKit once at the end:* `home`, `homepager`, `layout`, `taps`.
-22. **7w, the frames panel.** Into `FramesPanel` (new, `src/app/frames.js`): `openFrames`, `closeFrames`, `framesWanted`.
+22. **7w, the frames panel.** Into `FramesPanel` (new, `src/app/frames.js`): `openFrames`, `closeFrames`, `framesWanted` (done: part 7w, `FRAMES_ENV` lending `closeFrames`; the line's timer is the module's; held by `verify-framemeter-pure`).
    *Load:* `framesWanted` and `openFrames` are reached by the boot: `FramesPanel`'s slot stands above it.
    *Suites that read them by name or text:* none.
    *Browser, Chromium while iterating:* `frames`, `stage0`, `splash`. *WebKit once at the end:* `frames`.
@@ -930,9 +930,9 @@ copy). The map's section is the heading it stands under.
 | `attachEvents` | the page the material moved to | `Page` | 7j | `RENDER_ENV` | page-pure |
 | `mountFabAvatar` | keeping the progress blob copied | `ApexPanel` | 7r | load: the boot | — |
 | `dismissSplash` | keeping the progress blob copied | `Page` | 7g | load: the boot | — |
-| `openFrames` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | 7w | load: the boot | — |
-| `closeFrames` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | 7w | — | — |
-| `framesWanted` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | 7w | load: the boot | — |
+| `openFrames` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | done (7w) | load: the boot | — |
+| `closeFrames` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | done (7w) | — | — |
+| `framesWanted` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | done (7w) | load: the boot | — |
 
 ## Where the heart is baked
 

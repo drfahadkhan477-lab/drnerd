@@ -117,8 +117,7 @@ const PENDING = [
   ['7v', 'Home\'s pager and the Brain page', [
    'brainPick', 'brainTap', 'brainKey', 'homeMotionOK', 'homePagerScroll', 'homePagerSync', 'homeMark',
    'homeFillBrain', 'homeGo', 'homeOpen', 'mountHomePager']],
-  ['7w', 'the frames panel', [
-   'openFrames', 'closeFrames', 'framesWanted']],
+  ['7w', 'the frames panel', []],   // done: openFrames, closeFrames, framesWanted (FramesPanel)
 ];
 /* Waiting for the owner: nothing now. buildAI was here (part 4 kept it the page's as "the part that touches the page",
    which is not one of the four reasons); the owner decided it moves into ApexPanel in 7r. */
