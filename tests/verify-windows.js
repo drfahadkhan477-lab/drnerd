@@ -55,15 +55,6 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   onDeath(() => ({ section, checks: passed + failed, errors, events: events.length ? events.join(', ') : 'none' }));
   const browser = await launch();
   const ctx = await browser.newContext({ viewport: { width: 1194, height: 834 } });
-  /* One page is booted before the next is opened: the later page is the one in front, and a page behind it is not given animation frames, which
-     the boot wait polls on. */
-  const A = watch(await ctx.newPage(), events, 'A', errors);
-  await A.goto(base, { waitUntil: 'load', timeout: 200000 });
-  await booted(A, { timeout: 150000 });
-  const B = watch(await ctx.newPage(), events, 'B', errors);
-  await B.goto(base, { waitUntil: 'load', timeout: 200000 });
-  await booted(B, { timeout: 150000 });
-
   /* A wait is a precondition, never the claim. polling is a number: the default polls on animation frames, which a window behind the front one
      is not given. */
   /* The deadline is counted inside the page, from when the page starts to look, as the condition is polled there every 40 ms. Counted around
@@ -77,6 +68,34 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     tick();
   }), [fn.toString(), arg === undefined ? null : arg, ms]).then(r => r === true, () => false);
   const pause = ms => new Promise(r => setTimeout(r, ms));
+  /* A window has come to Home when Home's mechanical heart has: mounted, or failed. The heading is drawn first and the heart mounted after it,
+     again at every return to Home (it is let go while Home is not on screen): its model parsed, its studio lit, its shaders compiled. With no
+     graphics processor that is done on the processor, and the page waits for each draw while the compositor reads the canvas back. A check that
+     wrote from the other window in that time measured the mount, not the record: on CI's shard 1, after the heart came into the single file (#628),
+     "the window was not told" within the check's wait. Nothing is mounted with no heart in the build, the anatomical one chosen, or the page
+     hidden. A precondition: it throws, saying what it waited for, rather than let the checks after it start early. */
+  const atHome = async pg => {
+    const there = await until(pg, () => {
+      if (typeof S === 'undefined' || S.screen !== 'home' || !document.querySelector('.hero-h1')) return false;
+      if (document.visibilityState === 'hidden' || !window.HERO_MEDICAL_ASSET || !prefersSteampunk()) return true;
+      const panel = document.getElementById('heroMedicalHeart');
+      return !!panel && (panel.classList.contains('is-ready') || MedicalHeart.failed(panel));
+    }, undefined, 30000);
+    if (!there) throw new Error('waited 30 s for Home and its mechanical heart to be mounted (or to fail), and it was not: ' +
+      JSON.stringify(await pg.evaluate(() => ({ screen: S.screen, heading: !!document.querySelector('.hero-h1'), visibility: document.visibilityState,
+        panel: (document.getElementById('heroMedicalHeart') || {}).className || 'none' }))));
+  };
+  /* One page is booted, and has come to Home, before the next is opened: the later page is the one in front, and a page behind it is not given
+     animation frames, which the boot wait polls on and the heart's mount needs to see its panel. */
+  const A = watch(await ctx.newPage(), events, 'A', errors);
+  await A.goto(base, { waitUntil: 'load', timeout: 200000 });
+  await booted(A, { timeout: 150000 });
+  await atHome(A);
+  const B = watch(await ctx.newPage(), events, 'B', errors);
+  await B.goto(base, { waitUntil: 'load', timeout: 200000 });
+  await booted(B, { timeout: 150000 });
+  await atHome(B);
+
   const answer = async (pg, n) => {
     const id = await pg.evaluate(n => { const q = POOL.filter(q => q.o.length >= 4 && !q.imgopt)[n]; startAdhocQuiz([q], null); return q.id; }, n);
     await until(pg, id => S.screen === 'quiz' && !!document.querySelector('.q-card') && S.questions[S.qIdx].id === id, id);
@@ -217,7 +236,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
        `told: ${heard}, before ${JSON.stringify(focusBefore)}, after ${JSON.stringify(focusAfter)}`);
 
     await B.evaluate(() => { goHome(); });
-    await until(B, () => S.screen === 'home' && !!document.querySelector('.hero-h1'));
+    await atHome(B);
     await B.evaluate(() => { window.__renders = 0; });
     await answer(A, 8);
     await until(B, () => S.sessionTotal === 9);
@@ -276,7 +295,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const missed = await until(B, () => document.querySelectorAll('.hits .hit-flag').length === 1);
     ok('the results of a search on screen show a question the other window missed', unmarked === 0 && missed, `${unmarked} marks before, ${await mark(B, '.hits .hit-flag')} after, ${await where(B)}`);
     await B.evaluate(() => { SQ.hits = []; SQ.q = ''; goHome(); });
-    await until(B, () => S.screen === 'home' && !!document.querySelector('.hero-h1'));
+    await atHome(B);
   }
 
   head('a record from a newer copy of the app');
@@ -367,7 +386,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     ok('a window that is hidden takes the note and draws nothing, and shows it when it is seen', tookHidden && whileHidden === 0 && shown,
        `${whileHidden} redraws while hidden, shown once seen: ${shown}`);
     await B.evaluate(() => { goHome(); });
-    await until(B, () => S.screen === 'home' && !!document.querySelector('.hero-h1'));
+    await atHome(B);
   }
 
   head('a note being edited is not lost when the other window deletes it');
