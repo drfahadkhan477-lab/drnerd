@@ -234,7 +234,7 @@ head('what is dead is named nowhere else in the page');
   /* The page with the function's own text taken out: what is left names it nowhere, as a call, a handler, an action
      or a value handed on. */
   const named = n => { const own = byName.has(n) ? byName.get(n).text : ''; const rest = own ? page.split(own).join('') : page;
-    return (rest.match(new RegExp('(?<![\\w$.])' + n.replace(/\$/g, '\\$') + '(?![\\w$])', 'g')) || []).length; };
+    return (rest.match(new RegExp('(?<![\\w$.])' + n.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&') + '(?![\\w$])', 'g')) || []).length; };
   const alive = DEAD.flatMap(([, , names]) => names).filter(n => !byName.has(n) || named(n) !== 0).map(n => n + ' ×' + named(n));
   ok('outside its own text, the page (comments blanked) names no dead function: no caller, handler or action', alive.length === 0, alive.join('; '));
 }
