@@ -192,6 +192,26 @@ function hasMarkup(ink, notes, qid){
   return Object.keys(ink).some(k=>k.startsWith(qid+':')&&ink[k].length) || !!(notes[qid]||[]).length;
 }
 
-root.Ink = { attach, hasMarkup };
+/* saveNow(env), saveSoon(env) and flush(env) were the page's saveInkNow(), saveInkSoon() and flushInk() (E1, part 7e), handed
+   INK_SAVE_ENV: the ink saved once the pen has been still for env.idle(), never later than env.max() after the first stroke
+   not yet saved, and at once before the store has hydrated (app/systole.html says why). When the pen last moved is this
+   module's. */
+let inkDirtyAt=0, inkTimer=null;
+function saveNow(env){
+  if(inkTimer){ clearTimeout(inkTimer); inkTimer=null; }
+  inkDirtyAt=0; return env.saveJSON(env.key(),env.ink());
+}
+
+function saveSoon(env){
+  if(!env.store().isHydrated()){ env.saveNow(); return; }
+  const now=Date.now();
+  if(!inkDirtyAt) inkDirtyAt=now;
+  if(inkTimer) clearTimeout(inkTimer);
+  inkTimer=setTimeout(env.flush,Math.max(0,Math.min(env.idle(),inkDirtyAt+env.max()-now)));
+}
+
+function flush(env){ if(inkDirtyAt) env.saveNow(); }
+
+root.Ink = { attach, hasMarkup, saveNow, saveSoon, flush };
 
 })(typeof window !== 'undefined' ? window : this);

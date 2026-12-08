@@ -17,8 +17,10 @@
  *   - el counts calendar days from the card's last review to today, across a day the clocks change, and is null for a
  *     card never seen;
  *   - append adds the row and drops the oldest past the cap, in place;
- *   - the page's logReview() hands this the card, the clock, today, the answer's time and the marked confidence, and keeps
- *     no field of its own, and the module is written into the page once, above it.
+ *   - log(), saveSoon() and flush(), moved from the page in E1 part 7e: the row written from the answer on screen and kept
+ *     within the cap, a row that cannot be written throwing nothing, one save a moment after the last row, a flush that
+ *     writes only what waits; the page's three names one line each over LOG_ENV, read from the page and run, and no row
+ *     or save state of the page's own.
  *
  * Run it in a zone whose clocks change (CI's logic job runs it again under TZ=America/New_York): one card below was last
  * seen before 8 March 2026, when New York's clocks went forward.
@@ -101,17 +103,55 @@ head('appending, under a cap');
   ok('under the cap, nothing is dropped', J(roomy) === J([{ n: 1 }, { n: 2 }]));
 }
 
-head('the page\'s logReview() hands this its state');
+head('writing a row for an answer, and saving the log (moved from the page, E1 part 7e)');
 {
+  /* Timers held by hand; the clock as the row's own tests hold it. */
+  const c = {}; vm.createContext(c);
+  c.timers = []; c.setTimeout = (f, ms) => { c.timers.push({ f, ms, live: true }); return c.timers.length; }; c.clearTimeout = id => { if (c.timers[id - 1]) c.timers[id - 1].live = false; };
+  for (const m of ['fsrs', 'reviewlog']) vm.runInContext(read('src/core/' + m + '.js'), c);
+  const R = c.ReviewLog;
+  const live = () => c.timers.filter(x => x.live);
+  const run = x => { x.live = false; x.f(); };
+  const saves = [], LOG = [], calls = [];
+  const S = { answers: [{ cf: 2 }], qIdx: 0, srs: { q1: { reps: 1, last: '2026-11-10', difficulty: 5, stability: 3, due: '2026-11-15' } } };
+  const env = { saveJSON: (k, v) => saves.push(k + ' ' + v.length), key: () => 'LK', log: () => LOG, cap: () => 2, S: () => S, today: () => '2026-11-16', answerMs: () => 4321,
+    saveSoon: () => { calls.push('saveSoon'); R.saveSoon(env); } };
+  R.log({ id: 'q1', ch: 'Rhythm' }, null, true, 'practice', undefined, env);
+  const row = LOG[0] || {};
+  ok('log() writes the row: the card, today, the answer\'s time and the confidence marked on screen, then asks for a save', LOG.length === 1 && row.q === 'q1' && row.ms === 4321 && row.cf === 2 && row.el === 6 && J(calls) === J(['saveSoon']),
+     J({ q: row.q, ms: row.ms, cf: row.cf, el: row.el, calls }));
+  R.log({ id: 'q2' }, null, false, 'practice', undefined, env); R.log({ id: 'q3' }, null, false, 'practice', undefined, env);
+  ok('it keeps the log within the cap, dropping the oldest, in the same list', LOG.length === 2 && LOG[0].q === 'q2' && LOG[1].q === 'q3', J(LOG.map(x => x.q)));
+  const bad = { ...env, S: () => { throw new Error('no state'); } };
+  let thrown = null; try { R.log({ id: 'q4' }, null, true, 'practice', undefined, bad); } catch (err) { thrown = err.message; }
+  ok('a row that cannot be written throws nothing at the answer', thrown === null, String(thrown));
+  ok('the saves asked for are one timer, of a second and a half, and nothing written yet', live().length === 1 && live()[0].ms === 1500 && saves.length === 0, J(live().map(x => x.ms)));
+  run(live()[0]);
+  ok('when it runs the log is written once, under its key', J(saves) === J(['LK 2']) && live().length === 0, J(saves));
+  saves.length = 0; R.flush(env);
+  ok('a flush with nothing new writes nothing', saves.length === 0, J(saves));
+  R.saveSoon(env); R.flush(env);
+  ok('a flush with a save waiting clears the timer and writes at once', J(saves) === J(['LK 2']) && live().length === 0, J(saves) + ' ' + live().length);
+  saves.length = 0; c.timers.length = 0; R.saveSoon(env); R.saveSoon(env);
+  ok('a save asked while one waits sets no second timer, and the one writes once', c.timers.length === 1 && (run(c.timers[0]), J(saves) === J(['LK 2'])), c.timers.length + ' ' + J(saves));
+
   const page = blankComments(read('app/systole.html'));
-  const LINE = "ReviewLog.append(LOG,ReviewLog.row(q,grade,ok,mode,extra,{card:S.srs[q.id],now:Date.now(),today:todayISO(),ms:answerMs(),cf:a&&a.cf}),LOG_CAP);";
-  const a = page.indexOf('function logReview(q,grade,ok,mode,extra){'), body = a < 0 ? '' : page.slice(a, page.indexOf('\n}', a));
-  ok('logReview() reads the answer on screen, hands the module the card, the clock, today, the time and the confidence, then saves',
-     page.split('function logReview(').length === 2 && body.includes('const a=S.answers[S.qIdx];') && body.includes(LINE) && body.includes('saveLogSoon();'), body.slice(0, 80));
-  const OWN = /\bLOG\.push\(|\bLOG\[[^\]]*\]\.\w+\s*=|pick:|el:|ivl:/;
-  ok('and writes no field of a row itself', !OWN.test(body), (body.match(OWN) || [''])[0]);
+  const LINES = ['function saveLogSoon(){ ReviewLog.saveSoon(LOG_ENV); }', 'function flushLog(){ ReviewLog.flush(LOG_ENV); }',
+    'function logReview(q,grade,ok,mode,extra){ ReviewLog.log(q,grade,ok,mode,extra,LOG_ENV); }'];
+  ok('the page keeps saveLogSoon(), flushLog() and logReview() as one line each, declared once', LINES.every(l => page.split(l).length === 2) && ['saveLogSoon', 'flushLog', 'logReview'].every(n => page.split('function ' + n + '(').length === 2), LINES.map(l => page.split(l).length - 1).join(' '));
+  const OWN = /\bLOG\.push\(|\bLOG\[[^\]]*\]\.\w+\s*=|ReviewLog\.row\(|ReviewLog\.append\(|\blogDirty\b|\blogTimer\b/;
+  ok('and writes no row itself, nor keeps whether a save waits', !OWN.test(page), (page.match(OWN) || [''])[0]);
+  const envText = (page.match(/const LOG_ENV=\{[\s\S]*?\};\n/) || [''])[0];
+  const pc = { calls: [] }; vm.createContext(pc);
+  const ran = (() => { try { vm.runInContext("var LOG_KEY='LK', LOG=['l'], LOG_CAP=20000, S={s:1};\nfunction saveJSON(k,v){ calls.push('saveJSON '+k); return 'W'; }\nfunction todayISO(){ return 'T'; }\nfunction answerMs(){ return 7; }\nfunction saveLogSoon(){ calls.push('saveLogSoon'); }\n" + envText.replace(/^const /, 'var '), pc);
+    const E = pc.LOG_ENV; return J([E.saveJSON('k', 1), E.key(), E.log(), E.cap(), E.S(), E.today(), E.answerMs(), E.saveSoon(), pc.calls]); } catch (err) { return 'THREW ' + err.message; } })();
+  ok('LOG_ENV, read from the page and run, reaches the page\'s saveJSON, LOG_KEY, LOG, LOG_CAP, S, todayISO, answerMs and saveLogSoon', ran === J(['W', 'LK', ['l'], 20000, { s: 1 }, 'T', 7, null, ['saveJSON k', 'saveLogSoon']]), ran);
+  const MOD = read('src/core/reviewlog.js');
+  const asked = [...new Set([...MOD.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  const given = [...envText.matchAll(/[{,]\s*(\w+):/g)].map(m => m[1]).sort();
+  ok('every part the module asks of env, LOG_ENV gives, and nothing more', asked.length > 0 && J(asked) === J(given), J(asked) + ' / ' + J(given));
   const slot = page.indexOf('@@SLOT[src:src/core/reviewlog.js]@@');
-  ok('the module is written into the page once, above logReview()', slot >= 0 && page.indexOf('@@SLOT[src:src/core/reviewlog.js]@@', slot + 1) < 0 && slot < a, slot < 0 ? 'no slot' : 'slot at ' + slot);
+  ok('the module is written into the page once', slot >= 0 && page.indexOf('@@SLOT[src:src/core/reviewlog.js]@@', slot + 1) < 0, slot < 0 ? 'no slot' : 'slot at ' + slot);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

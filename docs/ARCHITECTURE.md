@@ -562,7 +562,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* None. `ECGMonitor` is a class, so the page keeps `const ECGMonitor=EcgMonitor.bind(ECG_MONITOR_ENV);` (the class closes over the env, which reaches the page's `rhythmMV`) above `LAB_ENV`, `mountHero` and `feedbackBlip`'s line; a `const` is not hoisted, so it stands above the first statement that can make a monitor.
    *Suites that read them by name or text:* `verify-quiz-pure` `verify-rhythmlab-pure`. *Replaced from inside the page:* `verify-rhythmlab-pure` replaces `ECGMonitor` (a pure suite's own context, not the page).
    *Browser, Chromium while iterating:* `lab`, `physio`, `quiznav`, `home`, `loops`, `crisp`. *WebKit once at the end:* `physio`, `lab`, `home`.
-4. **7e, the record's writers, the backup and the figures card.** Into `Progress`, `Store`, `ReviewLog`, `Ink`, `StatsScreen`: `loadSeen`, `warnStorage`, `storeReadyOrNull`, `requestPersistence`, `saveLogSoon`, `flushLog`, `logReview`, `saveInkNow`, `saveInkSoon`, `flushInk`, `requestBackupPassphrase`, `validateAnnotationBackup`, `offlineCapable`, `offlinePurge`.
+4. **7e, the record's writers, the backup and the figures card.** Into `Progress`, `Store`, `ReviewLog`, `Ink`, `StatsScreen`: `loadSeen`, `warnStorage`, `storeReadyOrNull`, `requestPersistence`, `saveLogSoon`, `flushLog`, `logReview`, `saveInkNow`, `saveInkSoon`, `flushInk`, `requestBackupPassphrase`, `validateAnnotationBackup`, `offlineCapable`, `offlinePurge` (done: part 7e; `requestPersistence` went to `StatsScreen` rather than `Store`, since it redraws the Progress screen and writes the page's `PERSISTED`; `storageWarned` and `PERSISTED` stay page `let`s, which browser suites read).
    *Load:* `warnStorage` is reached at `Store.onFailure(warnStorage)` and `loadSeen` at `let REF = refSeedApply(loadSeen(…))`; `Progress`'s slot and `PROGRESS_ENV` already stand above both. `requestPersistence` is the boot's; `Store`'s slot stands above it.
    *Suites that read them by name or text:* `verify-ipad-pure` `verify-quiz-pure` `verify-reviewlog-pure` `verify-statsscreen-pure` `verify-backup` `verify-backupcrypto` `verify-calibrate` `verify-flags` `verify-inksave` `verify-pwa` `verify-store`. *Replaced from inside the page:* `verify-backup` replaces `offlineCapable`.
    *Browser, Chromium while iterating:* `store`, `inksave`, `flushguard`, `backup`, `backupcrypto`, `calibrate`, `windows`, `lazyink`, `flags`, `pwa` (`--pwa`). *WebKit once at the end:* `store`, `inksave`, `flushguard`, `backup`, `backupcrypto`.
@@ -685,14 +685,14 @@ copy). The map's section is the heading it stands under.
 |---|---|---|---|---|---|
 | `ECGMonitor` | live scrolling monitor on a canvas | `EcgMonitor` (new, `src/ui/ecgmonitor.js`) | done (7d) | — | rhythmlab-pure ⇄ |
 | `feedbackBlip` | one-shot feedback blip | `EcgMonitor` (new, `src/ui/ecgmonitor.js`) | done (7d) | `QUIZ_ENV` | quiz-pure |
-| `loadSeen` | Apple-Pencil annotation · sticky notes · local persistence | `Progress` | 7e | load: `let REF=` | — |
-| `warnStorage` | Apple-Pencil annotation · sticky notes · local persistence | `Progress` | 7e | `PROGRESS_ENV` load: `Store.onFailure(warnStorage)` | — |
-| `saveLogSoon` | review log | `ReviewLog` | 7e | `QUIZ_ENV` `QUIZ_MARK_ENV` | quiz-pure reviewlog-pure |
-| `flushLog` | review log | `ReviewLog` | 7e | `BACKUP_ENV` | statsscreen-pure store |
-| `saveInkNow` | review log | `Ink` | 7e | `RAIL_ENV` `BACKUP_ENV` | backup backupcrypto inksave statsscreen-pure |
-| `saveInkSoon` | review log | `Ink` | 7e | `INK_ENV` `RAIL_ENV` | inksave |
-| `flushInk` | review log | `Ink` | 7e | `BACKUP_ENV` | statsscreen-pure |
-| `logReview` | review log | `ReviewLog` | 7e | `QUIZ_RATE_ENV` | calibrate quiz-pure reviewlog-pure store |
+| `loadSeen` | Apple-Pencil annotation · sticky notes · local persistence | `Progress` | done (7e) | load: `let REF=` | — |
+| `warnStorage` | Apple-Pencil annotation · sticky notes · local persistence | `Progress` | done (7e) | `PROGRESS_ENV` load: `Store.onFailure(warnStorage)` | — |
+| `saveLogSoon` | review log | `ReviewLog` | done (7e) | `QUIZ_ENV` `QUIZ_MARK_ENV` | quiz-pure reviewlog-pure |
+| `flushLog` | review log | `ReviewLog` | done (7e) | `BACKUP_ENV` | statsscreen-pure store |
+| `saveInkNow` | review log | `Ink` | done (7e) | `RAIL_ENV` `BACKUP_ENV` | backup backupcrypto inksave statsscreen-pure |
+| `saveInkSoon` | review log | `Ink` | done (7e) | `INK_ENV` `RAIL_ENV` | inksave |
+| `flushInk` | review log | `Ink` | done (7e) | `BACKUP_ENV` | statsscreen-pure |
+| `logReview` | review log | `ReviewLog` | done (7e) | `QUIZ_RATE_ENV` | calibrate quiz-pure reviewlog-pure store |
 | `sweepInkHosts` | ink hosts are released when they leave the document | `Ink` | 7i | — | — |
 | `inkLib` | the pen's line is one outline, filled (perfect-freehand) | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `INK_ENV` | — |
 | `inkComp` | the pen's line is one outline, filled (perfect-freehand) | `Ink` | 7i | `INK_ENV` | — |
@@ -705,10 +705,10 @@ copy). The map's section is the heading it stands under.
 | `syncInkMode` | tool rail | `Rail` | 7i | `RAIL_ENV` | polish |
 | `repaintAll` | tool rail | `Ink` | 7i | `RAIL_ENV` | inkpaint inksave lazyink |
 | `mountInk` | wire ink layers into the current question render | `Ink` | 7i | `RENDER_ENV` | page-pure |
-| `storeReadyOrNull` | export and import (survives file:// storage limits) | `Store` | 7e | `BACKUP_ENV` | statsscreen-pure |
+| `storeReadyOrNull` | export and import (survives file:// storage limits) | `Store` | done (7e) | `BACKUP_ENV` | statsscreen-pure |
 | `setInert` | export and import (survives file:// storage limits) | `Page` | 7g | `RENDER_ENV` | ipad-pure page-pure |
-| `requestBackupPassphrase` | export and import (survives file:// storage limits) | `StatsScreen` | 7e | `BACKUP_ENV` | ipad-pure statsscreen-pure |
-| `validateAnnotationBackup` | export and import (survives file:// storage limits) | `StatsScreen` | 7e | `BACKUP_ENV` | flags statsscreen-pure |
+| `requestBackupPassphrase` | export and import (survives file:// storage limits) | `StatsScreen` | done (7e) | `BACKUP_ENV` | ipad-pure statsscreen-pure |
+| `validateAnnotationBackup` | export and import (survives file:// storage limits) | `StatsScreen` | done (7e) | `BACKUP_ENV` | flags statsscreen-pure |
 | `refSeedApply` | BM25 retrieval over the bank's commentary + the fellow's own | `RefSeed` | 7n | load: `let REF=` | references refimgdefer-pure refseed-pure |
 | `indexStep` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | 7n | — | ranker-pure |
 | `buildIndex` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | 7n | — | indexwarm-pure phrase-pure ranker-pure |
@@ -724,7 +724,7 @@ copy). The map's section is the heading it stands under.
 | `observeReviewQueue` | active-recall rating (shown after the explanation, review se | `ReviewQueue` | 7l | `STUDY_ENV` `QUIZ_RATE_ENV` | quiz-pure study-pure |
 | `bumpStreak` | active-recall rating (shown after the explanation, review se | `ProgressData` | 7l | `QUIZ_RATE_ENV` | quiz-pure |
 | `logAnswer` | local progress tracking + stats | `ProgressData` | 7l | — | — |
-| `requestPersistence` | local progress tracking + stats | `Store` | 7e | load: the boot | — |
+| `requestPersistence` | local progress tracking + stats | `StatsScreen` | done (7e) | load: the boot | — |
 | `logRated` | local progress tracking + stats | `ProgressData` | 7l | `QUIZ_RATE_ENV` | quiz-pure |
 | `logStudyCompletion` | local progress tracking + stats | `ProgressData` | 7l | `MOCK_RUN_ENV` `QUIZ_ENV` | mock-pure quiz-pure |
 | `loadCirculation` | interactive Rhythm Lab | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `LAB_ENV` `PRACTICE_ENV` | rhythmlab-pure |
@@ -900,8 +900,8 @@ copy). The map's section is the heading it stands under.
 | `pearlAll` | The header's capsule | `HomeScreen` | 7u | `HOME_ENV` | _pearl-stability homepager homescreen-pure pearl pearlbake-pure pwa |
 | `pearlOpen` | The header's capsule | `HomeScreen` | 7u | `ACTIONS` | homescreen-pure pearl |
 | `pearlNext` | The header's capsule | `HomeScreen` | 7u | `PEARL_FIT_ENV` `ACTIONS` | _pearl-stability homescreen-pure pearl |
-| `offlineCapable` | Putting the whole bank on the device | `StatsScreen` | 7e | `STATS_ENV` `OFFLINE_ENV` | statsscreen-pure backup ⇄ |
-| `offlinePurge` | Putting the whole bank on the device | `StatsScreen` | 7e | `OFFLINE_ENV` | pwa statsscreen-pure |
+| `offlineCapable` | Putting the whole bank on the device | `StatsScreen` | done (7e) | `STATS_ENV` `OFFLINE_ENV` | statsscreen-pure backup ⇄ |
+| `offlinePurge` | Putting the whole bank on the device | `StatsScreen` | done (7e) | `OFFLINE_ENV` | pwa statsscreen-pure |
 | `dismissHello` | Putting the whole bank on the device | `HomeScreen` | 7u | `ACTIONS` | glassbudget home homepager homescreen-pure pearl pwa |
 | `dailyPaint` | The question of the day | `DailyQ` | 7u | — | dailyq-pure |
 | `dailyAnswer` | The question of the day | `DailyQ` | 7u | `ACTIONS` | dailyq-pure |
