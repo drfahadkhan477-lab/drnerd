@@ -74,6 +74,24 @@
                    reads (above), which stays the page's because the build fills the two heart images' slots in the page
                    only
 
+     HOME'S MOTION (E1 part 4d). syncHomeMotion() came here, the page's decision whether Home's moving parts run; the
+     page keeps it as one line over HOME_MOTION_ENV, which the screens' ENVs and the pager call by that name.
+     syncMotion(env)                    Home is visible when it is the screen, its own page (0) is the one in view, the
+                                        document is not hidden, no figure is open and Apex is not full; motion stops when
+                                        it is paused or Reduce Motion is on. Then, in the page's order: the mechanical
+                                        heart (MedicalHeart.sync) and the wallpaper (Wallpaper.sync) are told; the 3D
+                                        anatomy heart is mounted once per slot (the split build's prepareHeroMesh, or
+                                        mountHeroHeart3d with the slot marked); the pause button is labelled, pressed and
+                                        hidden; the strip, the 3D heart and the pearl's trace are started or stopped; the
+                                        rhythm's rotation is started once, or cleared
+       env         the page's HOME_MOTION_ENV, each asked when it is used: S(), homePage(), figPs(), apexIsFull(),
+                   atlasPaused(), atlas3D(), atlasReading(), reduced() (prefers-reduced-motion), doc(), win(),
+                   MedicalHeart(), Wallpaper(), prefersSteampunk(), homeWallpaper(), themeIsDark(), mountHeroHeart3d(),
+                   heroMon(), heroHeart3d(), pearlTrace(), rotateTimer() and setRotateTimer(v) (heroRotateTimer, which
+                   mountHero() clears too, so it stays the page's), startHeroRotation(), and self(): the page's own
+                   syncHomeMotion as it stands when asked, handed as the callback, so a suite that replaces it is still
+                   the one called back
+
      THE BRAIN PAGE'S OWN (E1 part 5e). buildBrain(), buildBrainArt(), brainLayoutNow() and brainUnits() came here
      too, with the layout they keep, which was the page's brainArtL. The page keeps each name as one line over its
      BRAIN_ENV, and brainArtL as a view of BRAIN_STATE.art, because brainPick(), brainKey(), brainInfoHtml(), the live
@@ -503,6 +521,42 @@ function home(st,env){
   return homeHtml(env.state(),env.chapters(),env.homeKit());
 }
 
+/* Home's motion, as the page wrote it in syncHomeMotion(): Home remains mounted behind pager panels and full-screen
+   overlays, and its hidden canvases must not consume the foreground's frame budget. Every call synchronous and in the
+   page's order. */
+function syncMotion(env){
+  const document=env.doc(), window=env.win();
+  const visible=env.S().screen==='home'&&env.homePage()===0&&document.visibilityState!=='hidden'&&!env.figPs()&&!env.apexIsFull();
+  const stop=env.atlasPaused()||env.reduced();
+  const panel=document.getElementById('heroMedicalHeart');
+  const mechanical=!!panel && !!window.HERO_MEDICAL_ASSET && env.prefersSteampunk();
+  env.MedicalHeart().sync(panel,window.HERO_MEDICAL_ASSET,visible&&mechanical,stop,env.self());
+  // The live wallpaper behind Home's cards (Settings, Home heart): drawn only while Home's own page is on screen, and
+  // still while motion is paused or Reduce Motion is on.
+  env.Wallpaper().sync(document.getElementById('homePages'),{kind:env.homeWallpaper(),active:visible,still:stop,dark:env.themeIsDark()});
+  const anatomy=visible&&env.atlas3D()&&(!mechanical||env.MedicalHeart().failed(panel));
+  const slot=anatomy&&document.getElementById('heroHeart3dSlot');
+  if(slot&&!slot.dataset.anatomyMounted){
+    if(window.prepareHeroMesh) window.prepareHeroMesh(env.self());
+    else {
+      // Mount calls syncHomeMotion again. Try once per slot even if WebGL is unavailable.
+      slot.dataset.anatomyMounted='1';
+      env.mountHeroHeart3d();
+    }
+  }
+  const pm=document.getElementById('medicalPause');
+  // The mechanical heart is its own pause button: no icon, only its name (Settings holds the rest).
+  if(pm){const paused=env.atlasPaused(), label=paused?'Play motion':'Pause motion'; if(pm.getAttribute('aria-label')!==label) pm.setAttribute('aria-label',label);
+    pm.setAttribute('aria-pressed',String(paused)); pm.hidden=stop&&!paused; }
+  const on=visible&&!env.atlasPaused();
+  /* The strip is drawn only in the 3D view; the illustration hides it (home.css), and a loop drawing what no one sees is a frame spent on nothing. */
+  if(env.heroMon()) on&&env.atlas3D()?env.heroMon().start():env.heroMon().stop();
+  if(env.heroHeart3d()) on&&anatomy?env.heroHeart3d().start():env.heroHeart3d().stop();
+  if(env.pearlTrace()) on&&env.atlasReading()?env.pearlTrace().resume():env.pearlTrace().pause();
+  if(!on&&env.rotateTimer()){ clearInterval(env.rotateTimer()); env.setRotateTimer(null); }
+  else if(on&&env.heroMon()&&!env.rotateTimer()) env.setRotateTimer(env.startHeroRotation());
+}
+
 /* The Brain page's own, as the page wrote them: brainUnits(), brainLayoutNow() with the layout it kept (brainArtL),
    buildBrainArt() and buildBrain(). */
 function brainState(){ return { art:null }; }
@@ -529,5 +583,5 @@ function pearlLadderHtml(p,kit){
 }
 
 root.HomeScreen = { homeHtml, labsHtml, brainHtml, brainArtHtml, brainInfoHtml, pearlLadderHtml, greet, helloSeen, showHello,
-  brainState, brainUnits, brainLayout, brainArt, brainPage, homeState, pearlNow, avgRetention, home };
+  brainState, brainUnits, brainLayout, brainArt, brainPage, homeState, pearlNow, avgRetention, home, syncMotion };
 })(typeof window !== 'undefined' ? window : this);
