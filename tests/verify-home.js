@@ -311,36 +311,33 @@ onDeath(() => ({ section, checks: passed + failed, errors,
   ok('there is a way back', study.back);
 
   head('chapters is one fixed design now, not a switch between three');
-  /* studyflow removed the only control that ever called setHomeLayout() from
-     the UI. The rail/feed/tile density it used to govern all lived on this
-     page, so the honest claim now is "the switch is gone and Chapters no
-     longer varies", not "Focus/Grid still work" — calling setHomeLayout
-     directly and checking for an effect on this screen would be asserting a
-     behavior no user can ever reach again. */
+  /* studyflow removed the only control that ever called setHomeLayout(), and
+     E1 part 7b removed the function itself, which nothing called. The rail,
+     feed and tile density it used to govern all lived on this page, so the
+     claim is "the switch is gone and Chapters does not vary with a stored
+     layout". 'focus' is the value that used to hide the rail outright. */
   const gone = await page.evaluate(async () => {
     const before = document.querySelectorAll('.hl-seg').length;
     const railBefore = getComputedStyle(document.querySelector('.story-rail')).display;
-    /* 'focus' specifically, not 'grid': focus is the one value that used to
-       hide the rail outright, so this is the value that actually exercises
-       whether calling the function still reaches this page at all. */
-    setHomeLayout('focus');                     // still callable — see "the choice persists" below
+    const fnGone = typeof setHomeLayout === 'undefined';
+    S.homeLayout = 'focus'; save(); render();
     await new Promise(r => setTimeout(r, 260));
     const railAfter = getComputedStyle(document.querySelector('.story-rail')).display;
     return {
-      segsOnPage: before,
+      segsOnPage: before, fnGone,
       studyWrapAttr: document.querySelector('.study-wrap').getAttribute('data-home'),
-      railUnaffectedByGrid: railBefore === railAfter,
+      railUnaffected: railBefore === railAfter,
     };
   });
-  ok('no layout switch remains on the page', gone.segsOnPage === 0, String(gone.segsOnPage));
+  ok('no layout switch remains on the page, nor the function it called', gone.segsOnPage === 0 && gone.fnGone, String(gone.segsOnPage) + ' ' + gone.fnGone);
   ok('the study wrapper carries no data-home for anything to key off',
      gone.studyWrapAttr === null, String(gone.studyWrapAttr));
-  ok('calling the old function directly no longer changes this page',
-     gone.railUnaffectedByGrid);
+  ok('a stored Focus layout does not change this page',
+     gone.railUnaffected);
 
-  head('the choice persists');
+  head('a stored layout persists');
   const persisted = await page.evaluate(() => {
-    setHomeLayout('focus');
+    S.homeLayout = 'focus'; save();
     return JSON.parse(localStorage.getItem('accsap12.v2')).homeLayout;
   });
   ok('the layout is saved', persisted === 'focus', persisted);

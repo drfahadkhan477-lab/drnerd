@@ -102,9 +102,9 @@ head('the page\'s names are the calls into this');
   const n = t => page.split(t).length - 1;
   const lines = ['const THEMES=Themes.LIST, THEME_BY_ID=Themes.byId;', 'function themeDef(){ return Themes.def(S.theme); }',
     "function themeIsDark(t){ return Themes.isDark(t||themeDef(),()=>!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)); }",
-    'function themeFollowsSystem(){ return Themes.followsSystem(themeDef()); }', 'function cycleTheme(){ setTheme(Themes.next(themeDef().id)); }'];
+    'function themeFollowsSystem(){ return Themes.followsSystem(themeDef()); }'];
   const missing = lines.filter(l => n(l) !== 1);
-  ok('each is one line handing over what the page holds', missing.length === 0, missing.join(' | ') || 'all five');
+  ok('each is one line handing over what the page holds', missing.length === 0, missing.join(' | ') || 'all ' + lines.length);
   const slot = page.indexOf('@@SLOT[src:src/core/themes.js]@@');
   ok('the module is written into the page once, above them', slot >= 0 && n('@@SLOT[src:src/core/themes.js]@@') === 1 && slot < page.indexOf('const THEMES=Themes.LIST'), slot < 0 ? 'no slot' : 'slot at ' + slot);
   ok('and the page keeps no second table', n("{id:'midnight'") === 0 && n('Object.fromEntries(THEMES') === 0);
