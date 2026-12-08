@@ -282,7 +282,7 @@ head('the page hands the module what it has, and keeps what the markup names');
      screen's is a recorder: the elements typing writes into, and the functions that leave the screen. */
   const whole = (from, to, after) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, after ? page.indexOf(after, a) : a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  const helpers = [fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function clip(s,n){', '\n'), whole('function chInk(hex){', '\n}')].join('\n');
+  const helpers = [fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function clip(s,n){', '\n'), whole('function chInk(hex){', '\n'), whole('const THEME_ENV={', '};\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'page.js'), 'utf8')].join('\n');
   const stretch = whole('const ANNO={q:\'\',rows:[]};', 'AnnotationsScreen.install(document,ANNO_ENV);');
   /* What typing looks up is the module's input() now; read with its comments blanked. */
   const modSrc = blankComments(read('src/app/annotations.js')), inputAt = modSrc.indexOf('function input(doc,v,env){');
