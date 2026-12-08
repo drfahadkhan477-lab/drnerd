@@ -573,48 +573,23 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   ok('a pearl whose note has a figure shows no figure on Home',figured.fixture&&figured.shown&&!figured.fig&&figured.img===0,JSON.stringify(figured));
 
   head('the hero: the bank in one line, the rhythm under it, and the heart is the control');
-  /* The hero as it was before the Quiet Atlas (the owner's screenshot, November 2026): the greeting, Systole, the bank in
-     one line and the rhythm under it, inside the hero; no 3D switch beside the heart, whose tap opens its menu. */
+  /* The hero's words (the owner's screenshot of December 2026): the welcome, its heading the greeting for the hour, and
+     the rhythm under it, inside the hero; no 3D switch beside the heart, whose tap opens its menu. The bank's line, and the
+     two checks of its dots when it wrapped, went with the line. */
   await page.evaluate(()=>{S.srs={};homePage=0;S.screen='home';render();});
   await still('hero, nothing due');
   const hero=await page.evaluate(()=>{
     const r=s=>{const e=document.querySelector(s);return e?e.getBoundingClientRect():null;};
-    const rhythm=r('#homePage0 .hero-rhythm-label'), stats=r('#homePage0 .hero-line'), live=r('#homePage0 .hero-live');
+    const rhythm=r('#homePage0 .hero-rhythm-label'), title=r('#homePage0 .hero-h1'), greet=r('#homePage0 .hero-greet'), live=r('#homePage0 .hero-live');
     const loose=[...document.querySelectorAll('#homePage0 .hero-tool')].filter(b=>!b.closest('#heroMenu')&&b.offsetWidth>0).length;
     return {entry:!!document.getElementById('atlasExplore'),
-      above:!!(rhythm&&stats)&&rhythm.top>=stats.bottom-1, inside:!!(stats&&live&&rhythm)&&rhythm.bottom<=live.bottom+1&&stats.top>=live.top,
+      order:!!(rhythm&&title&&greet)&&greet.bottom<=title.top+1&&rhythm.top>=title.bottom-1,
+      inside:!!(title&&live&&rhythm&&greet)&&rhythm.bottom<=live.bottom+1&&greet.top>=live.top,
+      line:!!document.querySelector('#homePage0 .hero-line'),
       loose, menuHidden:document.getElementById('heroMenu')?.hidden};
   });
-  ok('the bank\'s line, then the rhythm under it, both inside the hero, and no 3D switch',hero.above&&hero.inside&&!hero.entry,JSON.stringify(hero));
+  ok('the welcome, the greeting under it, then the rhythm, all inside the hero, and no line of counts or 3D switch',hero.order&&hero.inside&&!hero.line&&!hero.entry,JSON.stringify(hero));
   ok('no round tool stands beside the heart; they are in its menu, closed',hero.loose===0&&hero.menuHidden===true,JSON.stringify(hero));
-  /* A dot only between two items on one row: the line wraps on a narrower iPad held sideways, and a dot left hanging at the
-     end of a row read as a list with an item missing. Each item's dot is its ::before; the row is clipped on the left by
-     its clip-path, so what is drawn is read off the geometry and the clip together, and a wrap is a precondition. */
-  const dots=async(w,h)=>{
-    await page.setViewportSize({width:w,height:h}); await page.evaluate(()=>homeGo(0,false)); await still(`the hero at ${w}x${h}`);
-    return page.evaluate(()=>{
-      const line=document.querySelector('#homePage0 .hero-line'), lr=line.getBoundingClientRect();
-      const m=/inset\(\s*(-?[\d.]+)px\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(getComputedStyle(line).clipPath||'');
-      const clipLeft=m?lr.left+Number(m[4]):-Infinity;
-      const items=[...line.querySelectorAll('.hl-item')].map(el=>{const r=el.getBoundingClientRect(), b=getComputedStyle(el,'::before');
-        const drawn=b.content!=='none'&&b.display!=='none'&&parseFloat(b.width)>0&&parseFloat(b.opacity)>0;
-        const dotLeft=r.left+(parseFloat(b.left)||0), dotRight=dotLeft+(parseFloat(b.width)||0);
-        return {top:Math.round(r.top),left:Math.round(r.left),shown:drawn&&dotRight>clipLeft};});
-      const rows=[...new Set(items.map(i=>i.top))];
-      const first=items.map(i=>i.left===Math.min(...items.filter(j=>j.top===i.top).map(j=>j.left)));
-      const wrong=items.map((it,k)=>first[k]?(it.shown?'dot at the start of a row':''):(!it.shown?'no dot between two items':(items[k-1].top!==it.top?'dot after a wrap':''))).map((x,k)=>x&&k+': '+x).filter(Boolean);
-      const spans=[...line.querySelectorAll('.hl-dot')].filter(d=>d.getClientRects().length&&d.getBoundingClientRect().width>0).length;
-      return {rows:rows.length,items:items.length,shown:items.filter(i=>i.shown).length,wrong,spans};
-    });
-  };
-  /* The line has its three items only once something is answered (docs/ROADMAP.md, D4: for someone new it is the bank's
-     size alone), so the dots are measured with three answered today, and the day put back after. */
-  const daily=await page.evaluate(()=>{const was=JSON.stringify(S.daily||{});S.daily=Object.assign({},S.daily,{[todayISO()]:{a:3,c:2}});render();return was;});
-  const narrow=await dots(1024,768), wide=await dots(1366,1024);
-  await page.evaluate(was=>{S.daily=JSON.parse(was);render();},daily);
-  ok('at 1024x768 the bank\'s line wraps (precondition)',narrow.rows>=2,JSON.stringify(narrow));
-  ok('and a dot stands only between two items on one row, never at a row\'s start or end',narrow.rows>=2&&narrow.wrong.length===0&&narrow.spans===0&&narrow.shown===narrow.items-narrow.rows,JSON.stringify(narrow));
-  ok('at 1366x1024, one row with a dot between each pair',wide.rows===1&&wide.wrong.length===0&&wide.spans===0&&wide.shown===wide.items-1,JSON.stringify(wide));
   await page.setViewportSize({width:1180,height:820}); await page.evaluate(()=>homeGo(0,false)); await still('the hero back at 1180x820');
   await page.locator('#heroHeartBtn').click();
   const opened=await page.evaluate(()=>{const m=document.getElementById('heroMenu'),b=document.getElementById('heroHeartBtn');
@@ -725,28 +700,92 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
      heart's top from 1024 to 1280px wide. The heart now starts under it. The greeting above the title changes with the
      hour, and the longest, before 5 a.m., wrapped and put the title under the heart's top, so a run of this before 5
      failed and one after passed: each of the day's greetings is put in its place and measured, whatever the clock says,
-     and the greeting itself must end inside the hero, above the heart. */
+     and the greeting itself must end inside the hero, above the heart. Since December 2026 the greeting is the heading
+     itself, large, under the welcome: each greeting is put in the heading and measured with the welcome above it. */
   for (const [w,h] of [[1024,768],[1180,820],[1280,800]]) {
     await page.setViewportSize({width:w,height:h}); await page.evaluate(()=>{ homePage=0; S.screen='home'; render(); });
     await still(`the hero's title at ${w}x${h}`);
-    const t=await page.evaluate(()=>{ const h=document.querySelector('#homePage0 .hero-h1'), s=document.getElementById('heroHeart3dSlot'),
-        gr=document.querySelector('#homePage0 .hero-greet'), live=document.querySelector('#homePage0 .hero-live');
-      if(!h||!s||!gr||!live) return null; const was=gr.textContent, out=[];
+    /* Each hour is drawn by the page itself, its clock set to that hour, so the heading is the one it would draw then, the
+       long greeting's smaller size with it; the clock is put back after. */
+    const t=await page.evaluate(async()=>{ const out=[], was=HOME_ENV.hour;
       const rects=el=>{ const g=document.createRange(); g.selectNodeContents(el); return [...g.getClientRects()].filter(q=>q.width>0); };
-      for(const hour of [0,5,12,17,22]){
-        gr.textContent=TextKit.greeting(hour);
-        const r=s.getBoundingClientRect(), L=live.getBoundingClientRect(), pad=parseFloat(getComputedStyle(live).paddingRight)||0;
-        const rs=rects(h), gs=rects(gr);
-        out.push({hour,lines:rs.length,greetLines:gs.length,
-          over:Math.round(Math.max(0,...rs.concat(gs).map(q=>Math.min(q.right,r.right)-Math.max(q.left,r.left)>0?Math.min(q.bottom,r.bottom)-Math.max(q.top,r.top):0))),
-          outside:Math.round(Math.max(0,...gs.map(q=>q.right-(L.right-pad))))});
-      }
-      gr.textContent=was; return out; });
-    const worst=t&&t.find(x=>!(x.lines>0&&x.over<=0&&x.outside<=0));
-    ok(`${w}x${h}: the hero's title stands clear of the heart, with each of the day's greetings above it, inside the hero`,!!t&&t.length===5&&!worst,JSON.stringify(worst||t&&t[0]));
+      try {
+        for(const hour of [0,5,12,17,22]){
+          HOME_ENV.hour=()=>hour; renderNow(); await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          const h=document.querySelector('#homePage0 .hero-h1'), s=document.getElementById('heroHeart3dSlot'),
+            gr=document.querySelector('#homePage0 .hero-greet'), live=document.querySelector('#homePage0 .hero-live');
+          if(!h||!s||!gr||!live) return null;
+          const r=s.getBoundingClientRect(), L=live.getBoundingClientRect(), pad=parseFloat(getComputedStyle(live).paddingRight)||0;
+          const rs=rects(h), gs=rects(gr);
+          out.push({hour,text:h.textContent,lines:rs.length,greetLines:gs.length,
+            over:Math.round(Math.max(0,...rs.concat(gs).map(q=>Math.min(q.right,r.right)-Math.max(q.left,r.left)>0?Math.min(q.bottom,r.bottom)-Math.max(q.top,r.top):0))),
+            outside:Math.round(Math.max(0,...rs.concat(gs).map(q=>q.right-(L.right-pad))))});
+        }
+      } finally { HOME_ENV.hour=was; renderNow(); }
+      return out; });
+    const worst=t&&(t.find(x=>!(x.lines>0&&x.over<=0&&x.outside<=0))||(new Set(t.map(x=>x.text)).size<4&&{texts:t.map(x=>x.text)}));
+    ok(`${w}x${h}: each of the day's greetings, as the hero's heading under the welcome, stands clear of the heart, inside the hero`,!!t&&t.length===5&&!worst,JSON.stringify(worst||t&&t[0]));
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({width:1180,height:820}); await page.evaluate(()=>homeGo(0)); await still('Home back at 1180x820');
+
+  head('the live wallpaper behind Home');
+  /* Chosen in Settings (Home heart; the owner's choice, December 2026): a scene drawn behind Home's cards. What is measured:
+     it draws and moves on Home's own page (its pace is verify-heroheart-pure's); it stops, with one frame left standing,
+     while motion is paused or Reduce Motion is on, and stops on Brain; with one on, every word on Home sits on a solid
+     ground and nothing on Home blurs what is behind it, so no glass is blurred again each frame (the aurora above); and
+     None takes it all away. Each scene in a light and a dark theme, since two draw differently in each. */
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const wallAt = (kind, theme) => page.evaluate(async ([kind, theme]) => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    if (atlasPaused) toggleAtlasMotion();
+    setTheme(theme); setHomeWallpaper(kind); homePage = 0; S.screen = 'home'; render();
+    await wait(700);
+    const host = document.getElementById('homePages'), cv = host && host.querySelector('canvas.home-wall');
+    const inked = () => { if (!cv) return 0; const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n / (d.length / 4); };
+    const pixels = () => cv ? Array.from(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data.filter((_, i) => i % 97 === 0)).join() : '';
+    /* The frames the browser gives the page in the same second, counted alongside: the scene is held to those, up to its
+       cap, rather than to a fixed rate, which measured the machine (CI's WebKit gave the whole page 6 or 7 a second, its
+       hearts drawn in software, and a floor of 10 failed a scene that drew at every one of them). */
+    let ticks = 0, counting = true; const tick = () => { if (!counting) return; ticks++; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+    const f0 = Wallpaper.state().frames, t0 = performance.now(); const p0 = pixels(); await wait(1000); counting = false;
+    const moving = { frames: Wallpaper.state().frames - f0, ticks, ms: Math.round(performance.now() - t0), changed: pixels() !== p0, running: Wallpaper.state().running };
+    const alpha = el => { const m = /rgba?\(([^)]+)\)/.exec(getComputedStyle(el).backgroundColor); if (!m) return 0; const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return p.length > 3 ? p[3] : 1; };
+    const pg = document.getElementById('homePage0'), loose = [];
+    for (const el of pg.querySelectorAll('*')) {
+      if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+      let n = el, solid = false; while (n && n !== host) { if (alpha(n) >= 1) { solid = true; break; } n = n.parentElement; }
+      if (!solid) loose.push((el.className || el.tagName) + ': ' + el.textContent.trim().slice(0, 24));
+    }
+    const blur = [...pg.querySelectorAll('*')].filter(e => { const c = getComputedStyle(e); return (c.backdropFilter && c.backdropFilter !== 'none') || (c.webkitBackdropFilter && c.webkitBackdropFilter !== 'none'); }).map(e => e.className).slice(0, 4);
+    const under = cv && getComputedStyle(cv).zIndex === '0' && getComputedStyle(document.getElementById('homePager')).zIndex === '1' && host.firstElementChild === cv;
+    toggleAtlasMotion(); await wait(150); const pf = Wallpaper.state().frames, pp = pixels(); await wait(500);
+    const paused = { running: Wallpaper.state().running, frames: Wallpaper.state().frames - pf, same: pixels() === pp, inked: inked() };
+    toggleAtlasMotion();
+    homeGo(1, false); await wait(900); const onBrain = { running: Wallpaper.state().running, shown: cv && getComputedStyle(cv).visibility }; homeGo(0, false); await wait(600);
+    return { kind: Wallpaper.state().kind, dark: Wallpaper.state().dark, has: !!cv && host.classList.contains('has-wall'), inked: inked(), under, moving, loose, blur, paused, onBrain };
+  }, [kind, theme]);
+  for (const [kind, theme] of [['dusk', 'daylight'], ['aurora', 'midnight'], ['aurora', 'flexoki'], ['fireflies', 'mocha'], ['fireflies', 'amber']]) {
+    const w = await wallAt(kind, theme), at = `${kind} in ${theme}`;
+    ok(`${at}: drawn on a canvas under the pager, the whole of it painted`, w.kind === kind && w.has && w.under && w.inked > .99, JSON.stringify({ kind: w.kind, has: w.has, under: w.under, inked: w.inked }));
+    ok(`${at}: in the theme's own light`, w.dark === ['midnight', 'mocha'].includes(theme), String(w.dark));
+    /* Its cap is held in verify-heroheart-pure: here the page costs more than a 30th of a second a frame, so a cap taken
+       away was not seen (December 2026). What is held here is that it keeps up with the browser's own frames. */
+    ok(`${at}: it moves on Home, drawing at the frames the page is given, up to 30 a second`,
+       w.moving.running && w.moving.changed && w.moving.frames >= 2 && w.moving.frames >= Math.min(w.moving.ticks, 30) - 2, JSON.stringify(w.moving));
+    ok(`${at}: every word on Home sits on a solid ground, none on the scene`, w.loose.length === 0, w.loose.slice(0, 3).join(' | '));
+    ok(`${at}: nothing on Home blurs what is behind it, so no glass is blurred again each frame`, w.blur.length === 0, w.blur.join(' | '));
+    ok(`${at}: paused, it stops, and its last frame stays`, !w.paused.running && w.paused.frames === 0 && w.paused.same && w.paused.inked > .99, JSON.stringify(w.paused));
+    ok(`${at}: on Brain it stops and is not shown`, !w.onBrain.running && w.onBrain.shown === 'hidden', JSON.stringify(w.onBrain));
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const reducedWall = await page.evaluate(async () => { setHomeWallpaper('aurora'); homePage = 0; S.screen = 'home'; render(); await new Promise(r => setTimeout(r, 600));
+    const f = Wallpaper.state().frames; await new Promise(r => setTimeout(r, 600)); return { running: Wallpaper.state().running, frames: Wallpaper.state().frames, more: Wallpaper.state().frames - f }; });
+  ok('with Reduce Motion on, the scene is a still frame: drawn once, then nothing moves', !reducedWall.running && reducedWall.frames >= 1 && reducedWall.more === 0, JSON.stringify(reducedWall));
+  const noWall = await page.evaluate(async () => { setHomeWallpaper('none'); setTheme('daylight'); render(); await new Promise(r => setTimeout(r, 400));
+    const host = document.getElementById('homePages'); return { canvas: !!host.querySelector('canvas.home-wall'), cls: host.classList.contains('has-wall'), state: Wallpaper.state().kind, saved: localStorage.getItem('systole.wallpaper') }; });
+  ok('None takes the scene away, and Home is as it was', !noWall.canvas && !noWall.cls && noWall.state === 'none' && noWall.saved === 'none', JSON.stringify(noWall));
+  await still('Home without a wallpaper');
 
   head('the review on Brain');
 

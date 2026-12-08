@@ -53,7 +53,10 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 /* [theme, the device's own scheme, how a check names it] */
 /* Every theme the app offers, and Auto and Daylight on both kinds of device. */
 const STATES = [['auto', 'dark', 'Auto on a dark device'], ['midnight', 'light', 'Midnight'], ['contrast', 'light', 'Contrast'], ['nocturne', 'light', 'Nocturne'], ['monitor', 'light', 'Monitor'],
-  ['auto', 'light', 'Auto on a light device'], ['daylight', 'light', 'Daylight'], ['daylight', 'dark', 'Daylight on a dark device'], ['paper', 'dark', 'Paper on a dark device']];
+  ['auto', 'light', 'Auto on a light device'], ['daylight', 'light', 'Daylight'], ['daylight', 'dark', 'Daylight on a dark device'], ['paper', 'dark', 'Paper on a dark device'],
+  /* The nine of December 2026, each on a device of the other scheme, as Paper and the dark ones above are. */
+  ['flexoki', 'dark', 'Flexoki'], ['latte', 'dark', 'Catppuccin Latte'], ['nord', 'dark', 'Nord Snow'], ['amber', 'dark', 'Amber'],
+  ['flexokidark', 'light', 'Flexoki Dark'], ['mocha', 'light', 'Catppuccin Mocha'], ['nordnight', 'light', 'Nord Night'], ['softdark', 'light', 'Soft Dark'], ['ink', 'light', 'Ink']];
 const INKS = ['green', 'red', 'amber'];
 
 /* In the page: colours as rgba arrays, alpha-composited grounds, WCAG contrast. Installed once per page. */
