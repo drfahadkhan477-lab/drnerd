@@ -13,7 +13,7 @@ must work with synthetic fixtures; the licensed question bank stays private.
   bank of your own from reviewed study files, `scripts/import-bank.js` one
   from a licensed bank's CSV or JSON export (`docs/OWN-BANK.md`), and
   `scripts/which-bank.js` keeps ACCSAP's corrections to ACCSAP's bank.
-- `lab/` and `src/lab/`: interactive learning tools.
+- `src/lab/`: interactive learning tools.
 - `docs/SHELL-MAP.md`: what each function of the shell's script reads, writes
   and calls, and the order they can leave it. `tools/shell-map.js --write`
   writes it and `--check` says whether it is current; write it again in any
@@ -93,6 +93,10 @@ browser suite to establish a baseline: CI measured the base commit, so read its
 result and measure your change.
 
 `npm run build` and `npm run test:private` require the owner's private export.
+The export and the Cloudflare login live only on the owner's laptop, so the
+build and deploy run there; a cloud session hands them over (Remote Control, or
+a laptop session) instead of searching for them. Deploy: `npm run build`,
+`npm run pwa`, then deploy `dist/` to the systole Pages project (`docs/BUILD.md`).
 On the owner's Windows laptop, a suite that stops with a device or a closed
 browser under load is run again alone before it is called a regression
 (`docs/BUILD.md`, "The private run on a Windows laptop").
