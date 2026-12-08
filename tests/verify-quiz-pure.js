@@ -35,6 +35,10 @@
  *     page's four lines;
  *   - rating, moved from the page too: once per answered question, the due review credited, the card scheduled from
  *     the one it had, and on by the page's nextQ(); its ten names and the page's line;
+ *   - starting a quiz, moved from the page too (E1, part 4c), over an env that writes down each name it is asked: an
+ *     empty deck toasted and nothing else; a resumed deck's state, its answer restored only where the page has
+ *     restoreQuizState, the call order and the live region's words; a fresh deck shuffled or not, kept for resuming,
+ *     the call order; its fourteen names, the page's one line and QUIZ_START_ENV read from the page and run as they stand;
  *   - the figure zoom and the keys, moved from the page too: a figure enlarged and shrunk in place, and every branch
  *     of the keydown listener. That the old bodies and these behave alike on every input was replayed when they
  *     moved, outside this suite.
@@ -621,6 +625,117 @@ head('the figure zoom and the keys (docs/ROADMAP.md, E1)');
   ok('the env lends the page\'s figPs and the handlers a tap calls, by name', count(ENV) === 1, count(ENV) + ' env line(s)');
   const GONE = ["S.zoomed = (S.zoomed===i) ? -1 : i;", "if(S.screen==='mock'){ mockKey(ev); return; }", "const idx='abcde'.indexOf(ev.key.toLowerCase());"];
   ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
+}
+
+head('starting a quiz (docs/ROADMAP.md, E1, part 4c)');
+{
+  /* QuizScreen.start over an env that writes down each name it is asked for, in order, with what it was handed. Every
+     call is made before start() returns: the log is read straight after it, with nothing awaited. */
+  const W = require('../src/app/quiz.js').QuizScreen;
+  const asked = new Set();
+  const make = o => {
+    o = o || {}; const log = [];
+    const S = { screen: 'home', chapter: 'old', questions: ['old'], qIdx: 5, selected: 3, answered: true, mode: 'due', zoomed: 2, quizCorrect: 9, quizTotal: 9, answers: { 5: 1 }, resumed: false, keep: 'kept' };
+    const live = o.noLive ? null : { textContent: 'before' };
+    const DENV = { tag: 'QUIZ_DECK_ENV' };
+    const QD = {
+      pick: (denv, ch, mode, deck) => { log.push('pick ' + (denv === DENV ? 'QUIZ_DECK_ENV' : 'another') + ' ' + ch + ' ' + mode + ' ' + J(deck)); return o.empty ? { empty: o.empty } : { qs: ['a', 'b', 'c'] }; },
+      shuffles: (mode, deck) => { log.push('shuffles ' + mode + ' ' + J(deck)); return !!o.shuffles; },
+    };
+    const restoreQuizState = function () { log.push('restored at ' + S.qIdx + ' ' + S.screen); };
+    const fns = {
+      state: () => S, deckEnv: () => DENV, QuizDeck: () => QD, toast: m => log.push('toast ' + m),
+      restoreDeck: (qs, key) => { log.push('restoreDeck ' + J(qs) + ' ' + key); return o.back || null; },
+      resumeKey: (ch, mode) => 'key:' + ch + '/' + mode,
+      restoreQuizState: () => (o.noRestore ? null : restoreQuizState),
+      shuf: qs => { log.push('shuf ' + J(qs)); return qs.slice().reverse(); },
+      saveResume: () => log.push('saveResume ' + J(S.questions) + ' ' + S.qIdx), render: () => log.push('render ' + S.screen + ' ' + S.qIdx), top: () => log.push('top'),
+      clearAnnounce: () => log.push('clearAnnounce'), markShown: () => log.push('markShown'),
+      doc: () => ({ getElementById: id => { log.push('find ' + id); return id === 'srLive' ? live : null; } }),
+    };
+    const env = {};
+    for (const k of Object.keys(fns)) env[k] = (...a) => { asked.add(k); log.push(k); return fns[k](...a); };
+    return { S, env, log, live };
+  };
+  const go = (w, ch, mode, deck) => run(() => W.start(ch, mode, deck, w.env));
+
+  /* the empty deck */
+  let w = make({ empty: 'Nothing is flagged yet.' });
+  const e0 = go(w, 'V', 'flagged', undefined);
+  ok('an empty deck: the deck picked from QUIZ_DECK_ENV, what it says toasted, and nothing else',
+     e0 === 'undefined' && J(w.log) === J(['QuizDeck', 'deckEnv', 'pick QUIZ_DECK_ENV V flagged undefined', 'toast', 'toast Nothing is flagged yet.']), J(w.log));
+  ok('and the state, the live region and the screen are left as they were', w.S.screen === 'home' && w.S.qIdx === 5 && w.live.textContent === 'before', J(w.S));
+
+  /* the resumed deck */
+  const back = { deck: ['b', 'c', 'a'], i: 1, correct: 1, total: 1, answers: { 0: { selected: 1 } } };
+  w = make({ back });
+  go(w, 'V', 'all', undefined);
+  const want = { screen: 'quiz', chapter: 'V', questions: ['b', 'c', 'a'], qIdx: 1, selected: null, answered: false, mode: 'all', zoomed: -1, quizCorrect: 1, quizTotal: 1, answers: { 0: { selected: 1 } }, resumed: true };
+  ok('a resumed deck: the state set to where it was left, every field, and nothing else of it touched',
+     Object.keys(want).every(k => J(w.S[k]) === J(want[k])) && w.S.keep === 'kept' && w.S.answers === back.answers && w.S.questions === back.deck, J(w.S));
+  ok('in the page\'s order: picked, looked up by its resume key, the state written, its answer restored there, drawn, to the top, marked shown, then the live region',
+     J(w.log) === J(['QuizDeck', 'deckEnv', 'pick QUIZ_DECK_ENV V all undefined', 'resumeKey', 'restoreDeck', 'restoreDeck ["a","b","c"] key:V/all', 'state', 'restoreQuizState', 'restored at 1 quiz', 'render', 'render quiz 1', 'top', 'top', 'markShown', 'markShown', 'doc', 'find srLive']), J(w.log));
+  ok('and the live region says where: "Resumed at question 2 of 3"', w.live.textContent === 'Resumed at question 2 of 3', w.live.textContent);
+  ok('a resumed deck is not shuffled, saved again or quieted', !w.log.some(l => /^(shuf|shuffles|saveResume|clearAnnounce)/.test(l)), J(w.log));
+  w = make({ back, noRestore: true });
+  const r0 = go(w, 'V', 'all', undefined);
+  ok('restoreQuizState is asked for, and run only where the page has one: without it the rest goes on in order',
+     r0 === 'undefined' && w.log.includes('restoreQuizState') && !w.log.some(l => l.startsWith('restored')) && J(w.log.slice(6)) === J(['state', 'restoreQuizState', 'render', 'render quiz 1', 'top', 'top', 'markShown', 'markShown', 'doc', 'find srLive']) && w.live.textContent === 'Resumed at question 2 of 3', J(w.log));
+  w = make({ back, noLive: true });
+  ok('with no live region, no error and nothing else changed', go(w, 'V', 'all', undefined) === 'undefined' && w.log[w.log.length - 1] === 'find srLive' && w.S.qIdx === 1, J(w.log));
+
+  /* the fresh deck */
+  w = make({ shuffles: true });
+  go(w, 'V', 'all', undefined);
+  const fresh = { screen: 'quiz', chapter: 'V', questions: ['c', 'b', 'a'], qIdx: 0, selected: null, answered: false, mode: 'all', zoomed: -1, quizCorrect: 0, quizTotal: 0, answers: {}, resumed: false };
+  ok('a fresh deck that shuffles: shuffled, and the state set to its first question, every field',
+     Object.keys(fresh).every(k => J(w.S[k]) === J(fresh[k])) && w.S.keep === 'kept' && w.log.includes('shuf ["a","b","c"]'), J(w.S));
+  ok('in the page\'s order: nothing to resume, shuffled as QuizDeck says, the state written, kept for resuming as dealt, drawn, to the top, quieted, marked shown',
+     J(w.log) === J(['QuizDeck', 'deckEnv', 'pick QUIZ_DECK_ENV V all undefined', 'resumeKey', 'restoreDeck', 'restoreDeck ["a","b","c"] key:V/all', 'QuizDeck', 'shuffles all undefined', 'shuf', 'shuf ["a","b","c"]', 'state', 'saveResume', 'saveResume ["c","b","a"] 0', 'render', 'render quiz 0', 'top', 'top', 'clearAnnounce', 'clearAnnounce', 'markShown', 'markShown']), J(w.log));
+  w = make({ shuffles: false });
+  const plan = ['p1', 'p2'];
+  go(w, null, 'due', plan);
+  ok('a deck that does not shuffle (a review, or one handed in) is dealt in its order, and still kept for resuming',
+     J(w.S.questions) === J(['a', 'b', 'c']) && w.S.mode === 'due' && w.S.chapter === null && w.log.includes('shuffles due ["p1","p2"]') && !w.log.includes('shuf') && w.log.includes('saveResume ["a","b","c"] 0')
+     && w.log.includes('pick QUIZ_DECK_ENV null due ["p1","p2"]'), J(w.log));
+  ok('the fresh deck leaves the live region to clearAnnounce()', w.live.textContent === 'before' && !w.log.includes('find srLive') && w.log.filter(l => l === 'clearAnnounce').length === 2, w.live.textContent + ' ' + J(w.log.slice(-4)));
+
+  const START = ['QuizDeck', 'clearAnnounce', 'deckEnv', 'doc', 'markShown', 'render', 'restoreDeck', 'restoreQuizState', 'resumeKey', 'saveResume', 'shuf', 'state', 'toast', 'top'];
+  ok('start() asks the env for fourteen names and no other', START.length === 14 && J([...asked].sort()) === J(START), J([...asked].sort()));
+
+  /* The page: its one line over QUIZ_START_ENV, the env read from the page's own text, and both run as they stand over
+     stand-ins named as the page names them. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1;
+  const LINE = "function startQuiz(ch,mode='all',deck){ return QuizScreen.start(ch,mode,deck,QUIZ_START_ENV); }";
+  ok('the page keeps startQuiz() as one line into QuizScreen.start, handed QUIZ_START_ENV, defined once', count(LINE) === 1 && count('function startQuiz(') === 1, count(LINE) + ' of that line');
+  const GONE = ['const picked=QuizDeck.pick(QUIZ_DECK_ENV,ch,mode,deck);', "if(typeof restoreQuizState==='function') restoreQuizState();", "'Resumed at question '", 'if(QuizDeck.shuffles(mode,deck)) qs=shuf(qs);'];
+  ok('and its body is no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 24) + ':' + count(t)).join(' '));
+  const ENV = (page.match(/const QUIZ_START_ENV=\{[\s\S]*?\};/) || [''])[0];
+  const LENDS = ['state:()=>S', 'deckEnv:()=>QUIZ_DECK_ENV', 'QuizDeck:()=>QuizDeck', 'toast:m=>toast(m)', 'restoreDeck:(qs,k)=>restoreDeck(qs,k)', 'resumeKey:(ch,mode)=>resumeKey(ch,mode)',
+    "restoreQuizState:()=>(typeof restoreQuizState==='function'?restoreQuizState:null)", 'shuf:qs=>shuf(qs)', 'saveResume:()=>saveResume()', 'render:()=>render()', 'top:()=>toTop()',
+    'clearAnnounce:()=>clearAnnounce()', 'markShown:()=>markShown()', 'doc:()=>document'];
+  const lent = ENV.replace(/^const QUIZ_START_ENV=\{|\};$/g, '').replace(/\s*\n\s*/g, '');
+  ok('QUIZ_START_ENV lends the fourteen, each an arrow into the page\'s own, and nothing else', count('const QUIZ_START_ENV={') === 1 && J(lent.split(/,(?=[A-Za-z]+:)/)) === J(LENDS), lent.slice(0, 160));
+  const SLOT = '@@SLOT[src:src/app/quiz.js]@@';
+  ok('the env stands above the line, and the module\'s slot below both, as the map allows: nothing reaches startQuiz() while the script loads',
+     page.indexOf(ENV) >= 0 && page.indexOf(ENV) < page.indexOf(LINE) && page.indexOf(LINE) < page.indexOf(SLOT), [page.indexOf(ENV), page.indexOf(LINE), page.indexOf(SLOT)].join(' '));
+  const pageRun = hasRestore => {
+    const calls = [];
+    const ctx = { calls, QuizScreen: W };
+    vm.createContext(ctx);
+    const stand = `var S={keep:1}; var QUIZ_DECK_ENV={}; var QuizDeck={ pick:(d,ch,m,deck)=>(calls.push('pick '+(d===QUIZ_DECK_ENV)),{qs:[1,2]}), shuffles:()=>true };
+      function toast(m){calls.push('toast '+m);} function restoreDeck(qs,k){calls.push('restoreDeck '+k); return k==='key:R/all'?{deck:[2,1],i:1,correct:0,total:1,answers:{}}:null;}
+      function resumeKey(ch,mode){return 'key:'+ch+'/'+mode;} function shuf(qs){calls.push('shuf'); return qs.slice().reverse();} function saveResume(){calls.push('saveResume');}
+      function render(){calls.push('render');} function toTop(){calls.push('toTop');} function clearAnnounce(){calls.push('clearAnnounce');} function markShown(){calls.push('markShown');}
+      ${hasRestore ? "function restoreQuizState(){calls.push('restoreQuizState');}" : ''}
+      var document={ getElementById:id=>(calls.push('getElementById '+id),{}) };`;
+    return run(() => { vm.runInContext(stand + '\n' + ENV + '\n' + LINE + "\nstartQuiz('C');\nstartQuiz('R');", ctx); return J(calls) + ' ' + J(ctx.S && Object.keys(ctx.S).length); });
+  };
+  const withR = pageRun(true), withoutR = pageRun(false);
+  ok('the page\'s own line and env, run: a fresh deck and a resumed one reach the page\'s functions in order, restoreQuizState() where there is one',
+     withR === J(['pick true', 'restoreDeck key:C/all', 'shuf', 'saveResume', 'render', 'toTop', 'clearAnnounce', 'markShown', 'pick true', 'restoreDeck key:R/all', 'restoreQuizState', 'render', 'toTop', 'markShown', 'getElementById srLive']) + ' 13', withR);
+  ok('and, where the page has none, the resumed deck goes on without it', withoutR === J(['pick true', 'restoreDeck key:C/all', 'shuf', 'saveResume', 'render', 'toTop', 'clearAnnounce', 'markShown', 'pick true', 'restoreDeck key:R/all', 'render', 'toTop', 'markShown', 'getElementById srLive']) + ' 13', withoutR);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

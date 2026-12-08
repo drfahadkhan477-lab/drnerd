@@ -3349,37 +3349,12 @@ function certainWrongQs(){ return Calib.certainWrongQs(LOG,QBYID); }
 @@SLOT[src:src/core/quizdeck.js]@@
 const QUIZ_DECK_ENV={missed:()=>S.missed,byId:id=>QBYID[id],flagged:()=>flaggedQs(),certain:()=>certainWrongQs(),
   due:()=>reviewDeck(reviewQueue(20)),pool:()=>POOL};
-function startQuiz(ch,mode='all',deck){
-  const picked=QuizDeck.pick(QUIZ_DECK_ENV,ch,mode,deck);
-  if(picked.empty){toast(picked.empty);return;}
-  let qs=picked.qs;
-  /* A deck handed in (the study plan) is asked in the order it was planned in, not shuffled below. (Only
-     'all' decks are ever saved for resuming: resumeKey is null for review, so a plan has nothing to resume.) */
-  const back=restoreDeck(qs,resumeKey(ch,mode));
-  if(back){
-    Object.assign(S,{screen:'quiz',chapter:ch,questions:back.deck,qIdx:back.i,
-      selected:null,answered:false,mode,zoomed:-1,
-      quizCorrect:back.correct,quizTotal:back.total,answers:back.answers,resumed:true});
-    /* quiznav's restoreQuizState() is what turns S.answers[qIdx] back into
-       S.selected/S.answered for the question being shown. Resuming lands on a
-       question the same way Previous does, so it uses the same one function
-       rather than a second copy of that reasoning. */
-    if(typeof restoreQuizState==='function') restoreQuizState();
-    render();toTop();markShown();
-    /* Written INTO the live region rather than cleared out of it — the one
-       screen change in the app that has something to say. #srLive is the
-       region announceResult already speaks through. */
-    const live=document.getElementById('srLive');
-    if(live) live.textContent='Resumed at question '+(back.i+1)+' of '+back.deck.length;
-    return;
-  }
-  if(QuizDeck.shuffles(mode,deck)) qs=shuf(qs);
-  Object.assign(S,{screen:'quiz',chapter:ch,questions:qs,qIdx:0,selected:null,
-    answered:false,mode,zoomed:-1,quizCorrect:0,quizTotal:0,answers:{},resumed:false});
-  /* The order is kept the moment it is dealt, so leaving from the first question comes back to it (restoreDeck). */
-  saveResume();
-  render();toTop();clearAnnounce();markShown();
-}
+/* Starting a quiz is src/app/quiz.js's (QuizScreen.start, roadmap E1 part 4c), below its slot, handed what it uses of
+   the page; restoreQuizState is handed only where it is a function. */
+const QUIZ_START_ENV={state:()=>S,deckEnv:()=>QUIZ_DECK_ENV,QuizDeck:()=>QuizDeck,toast:m=>toast(m),restoreDeck:(qs,k)=>restoreDeck(qs,k),
+  resumeKey:(ch,mode)=>resumeKey(ch,mode),restoreQuizState:()=>(typeof restoreQuizState==='function'?restoreQuizState:null),shuf:qs=>shuf(qs),
+  saveResume:()=>saveResume(),render:()=>render(),top:()=>toTop(),clearAnnounce:()=>clearAnnounce(),markShown:()=>markShown(),doc:()=>document};
+function startQuiz(ch,mode='all',deck){ return QuizScreen.start(ch,mode,deck,QUIZ_START_ENV); }
 /* One short pulse for right, a short-pause-short triplet for wrong — the
    same correct/wrong split feedbackBlip already draws, felt as well as
    seen. */
