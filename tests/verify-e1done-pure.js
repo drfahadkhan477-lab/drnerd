@@ -111,7 +111,7 @@ const PENDING = [
    'switchProvider', 'flushNav', 'signinLapsed', 'showSigninBar']],
   ['7r', 'Apex\'s panel', [
    'apexPanelState', 'apexPanelRestore', 'apexLocalAction', 'apexPutPanel', 'apexFigsFor', 'mountApexAvatar',
-   'apexSetState', 'apexPulse', 'mountFabAvatar', 'toggleApexFull', 'apexIsFull', 'openHomeApex', 'toggleAI']],
+   'apexSetState', 'apexPulse', 'mountFabAvatar', 'toggleApexFull', 'apexIsFull', 'openHomeApex', 'toggleAI', 'buildAI']],
   ['7s', 'the session brain', [
    'syncApexBrain', 'apexSessionHtml', 'paintApexSession', 'toggleSessionDetail', 'sessionBrainTap',
    'sessionBrainKey']],
@@ -128,9 +128,9 @@ const PENDING = [
   ['7w', 'the frames panel', [
    'openFrames', 'closeFrames', 'framesWanted']],
 ];
-/* Waiting for the owner. buildAI: part 4 kept it the page's as "the part that touches the page", which is not one of
-   the four reasons; the design moves it in 7r if the owner agrees. */
-const ASKED = { buildAI: '7r' };
+/* Waiting for the owner: nothing now. buildAI was here (part 4 kept it the page's as "the part that touches the page",
+   which is not one of the four reasons); the owner decided it moves into ApexPanel in 7r. */
+const ASKED = {};
 
 /* ── reading the shell ────────────────────────────────────────────────────────────────────────────────── */
 function readShell(html) {

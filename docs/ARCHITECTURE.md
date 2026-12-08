@@ -514,12 +514,13 @@ than the second.
 - `apexStandingLines`, `apexStanding` and `apexDid`: one line into
   `ApexSignals`, asking whether its slot was filled before reading it.
 
-**Asked of the owner.** `buildAI`. Part 4 kept it the page's because "it is the
-part that touches the page", which is not one of the four reasons. The design
-moves it into `ApexPanel` in 7r, as `ApexPanel.build(APEX_BUILD_ENV)` with the
-page's one line; `verify-apexpage` replaces it from inside the page, and every
-caller (the boot, `RENDER_ENV`, the panel's own buttons) already reaches it by
-the page's name or an env arrow. Until the owner decides, it is on `ASKED`.
+**Asked of the owner, and decided.** `buildAI`. Part 4 kept it the page's
+because "it is the part that touches the page", which is not one of the four
+reasons. The owner decided (8 December 2026) that it moves into `ApexPanel` in
+7r, as `ApexPanel.build(APEX_BUILD_ENV)` with the page's one line;
+`verify-apexpage` replaces it from inside the page, and every caller (the boot,
+`RENDER_ENV`, the panel's own buttons) already reaches it by the page's name or
+an env arrow. `ASKED` is empty.
 
 **Rules for every move**, as parts 4 and 6 set them:
 
@@ -613,8 +614,8 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* `bindChat` and `chatFor` are reached by the boot (an open panel is drawn at launch); `ApexPanel`'s slot stands above it. The sign-in check runs from the `load` listener, later.
    *Suites that read them by name or text:* `verify-accessgate-pure` `verify-annotations-pure` `verify-apexctx-pure` `verify-apexloop-pure` `verify-apexpanel-pure` `verify-figviewer-pure` `verify-homescreen-pure` `verify-ipad-pure` `verify-memory-pure` `verify-mock-pure` `verify-mockreport-pure` `verify-quiz-pure` `verify-results-pure` `verify-search-pure` `verify-sessionbrain-pure` `verify-sessions-pure` `verify-study-pure` `verify-apex` `verify-apexask` `verify-apexpage` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-chat` `verify-chatfigs` `verify-engine` `verify-flushguard` `verify-gemini` `verify-layout` `verify-memory` `verify-readsize` `verify-resume` `verify-stage3`. *Replaced from inside the page:* `verify-quiznav` replaces `fire`.
    *Browser, Chromium while iterating:* `apexask`, `chat`, `quiznav`, `gemini`, `layout`, `resume`, `memory`, `stage3`, `boundary`. *WebKit once at the end:* `apexask`, `chat`, `layout`.
-17. **7r, Apex's panel.** Into `ApexPanel`: `apexPanelState`, `apexPanelRestore`, `apexLocalAction`, `apexPutPanel`, `apexFigsFor`, `mountApexAvatar`, `apexSetState`, `apexPulse`, `mountFabAvatar`, `toggleApexFull`, `apexIsFull`, `openHomeApex`, `toggleAI`.
-   *Load:* `apexPanelState`, `apexPanelRestore`, `apexPutPanel`, `mountApexAvatar` and `mountFabAvatar` are reached by the boot; `ApexPanel`'s slot stands above it. With `buildAI`, if the owner agrees.
+17. **7r, Apex's panel.** Into `ApexPanel`: `apexPanelState`, `apexPanelRestore`, `apexLocalAction`, `apexPutPanel`, `apexFigsFor`, `mountApexAvatar`, `apexSetState`, `apexPulse`, `mountFabAvatar`, `toggleApexFull`, `apexIsFull`, `openHomeApex`, `toggleAI`, `buildAI`.
+   *Load:* `apexPanelState`, `apexPanelRestore`, `apexPutPanel`, `mountApexAvatar` and `mountFabAvatar` are reached by the boot, and so is `buildAI` (an open panel is drawn at launch); `ApexPanel`'s slot stands above it. `buildAI` is read or replaced by `verify-apexpanel-pure`, `verify-page-pure`, `verify-sessionbrain-pure` and `verify-apexpage` (⇄), among the browser suites already listed.
    *Suites that read them by name or text:* `verify-apexpanel-pure` `verify-apexwire-pure` `verify-homescreen-pure` `verify-a11y` `verify-apex` `verify-apexask` `verify-apexpage` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-chat` `verify-chatfigs` `verify-flushguard` `verify-gemini` `verify-homepager` `verify-ink` `verify-layout` `verify-memory` `verify-mockscreen` `verify-polish` `verify-quiznav` `verify-readsize` `verify-resume` `verify-settings` `verify-stage3` `verify-taps`.
    *Browser, Chromium while iterating:* `apex`, `apexpage`, `chat`, `homepager`, `mockscreen`, `readsize`, `taps`, `a11y`, `polish`, `settings`, `layout`. *WebKit once at the end:* `apexpage`, `apex`, `layout`, `readsize`, `taps`.
 18. **7s, the session brain.** Into `SessionBrain`: `syncApexBrain`, `apexSessionHtml`, `paintApexSession`, `toggleSessionDetail`, `sessionBrainTap`, `sessionBrainKey`.
@@ -758,7 +759,7 @@ copy). The map's section is the heading it stands under.
 | `apexPanelRestore` | what survives a rebuild | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
 | `apexLocalAction` | what survives a rebuild | `ApexPanel` | 7r | `ACTIONS` | chat |
 | `apexKit` | what survives a rebuild | the kit handed to `ApexPanel`, as an ENV is | stays: join | load: the boot | apexpanel-pure |
-| `buildAI` | what survives a rebuild | `ApexPanel`, if the owner agrees (below) | asked | `APEX_SETUP_ENV` `RENDER_ENV` load: the boot | apex apexpage ⇄ apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini ink layout memory page-pure polish quiznav readsize sessionbrain-pure settings stage3 |
+| `buildAI` | what survives a rebuild | `ApexPanel` | 7r | `APEX_SETUP_ENV` `RENDER_ENV` load: the boot | apex apexpage ⇄ apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini ink layout memory page-pure polish quiznav readsize sessionbrain-pure settings stage3 |
 | `apexPutPanel` | what survives a rebuild | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
 | `apexFigsFor` | what survives a rebuild | `ApexPanel` | 7r | — | apexpanel-pure |
 | `mountApexAvatar` | the live avatar | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
