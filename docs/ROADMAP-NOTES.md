@@ -1329,6 +1329,35 @@ Slate, Parchment and Cath Lab stay retired. The contrast and ink sweeps read
 both (`verify-contrast`, `verify-ink`), and `verify-ink` now reads `--dim` too,
 since the Wiggers diagram writes its labels in it.
 
+*Nine added (December 2026; the owner chose them from a preview of the real
+screens):* Flexoki, Catppuccin (Latte and Mocha) and Nord (Snow and Night), each
+light and dark, from palettes published under MIT; and three for reading at
+night: Soft Dark (Material's dark grey, text at about 87%), Amber (sepia paper,
+brown ink) and Ink (true black, dimmed warm text). Each is built as Nocturne and
+Monitor are, and where the default right, wrong and warning inks fell under
+4.5:1 on a palette's grounds, it carries its own: Mocha and Nord Night their
+palettes' green, red and peach, lightened; Flexoki its olive green, kept 20° of
+hue from its teal accent; Amber its light inks a step deeper. Mocha's fills take a
+deeper blue than its text accent, as Monitor's do, after `verify-ink` read the
+session's place on the Apex button at 3.82:1. `verify-ink` reads all nine, each
+on a device of the other scheme; `verify-theme` holds the table, a swatch drawn
+from each palette's own page and accent, and a background of its own for each.
+
+*A live wallpaper behind Home (December 2026; the owner asked):* Dusk landscape
+(its sky follows the device's clock), Aurora night and Fireflies, chosen in
+Settings under Home heart, None by default (`src/ui/wallpaper.js`). The rule
+above, that nothing moves under Home's glass, stands: while a scene is drawn,
+Home's cards are solid and nothing on Home blurs what is behind it, so no word
+sits on the scene and no glass is blurred again each frame. It draws at up to 30
+frames a second, at a fraction of the screen's pixels, only while Home's own page
+is on screen and the page is visible, and is a still frame while motion is paused
+or Reduce Motion is on. `verify-homepager` holds each of those, for each scene in
+a light and a dark theme. Each scene draws its costly parts once per size and
+stamps them each frame: at four times slower a CPU, Aurora night had taken Home
+from 28 frames a second to 18 and Fireflies to 15, and now neither changes it
+(`verify-heroheart-pure` counts the gradients a frame). Not measured: its cost on
+the iPad's battery (E5).
+
 ## 4. AI — Apex
 
 **A1 — A provider seam, and a second provider.** The tool list is already written

@@ -318,6 +318,157 @@ html[data-theme="dark"][data-palette="monitor"]{
 }
 
 
+/* The nine added in December 2026 at the owner's request: three pairs from open palettes (Flexoki, Catppuccin, Nord)
+   and three for reading at night (Soft Dark, Amber, Ink). Built as Nocturne and Monitor are: a whole palette, its own
+   ink ladder (text, muted and dim each at least 4.5:1 on the page, a card and the raised surface), an accent that reads
+   as text, a primary button whose label reads, and, for a dark one, glass and a hero in its own light. Where the default
+   right, wrong and warning inks fell under 4.5:1 on a palette's grounds, it sets its own, of the same meaning.
+   verify-ink reads every one of them. */
+/* Flexoki (Steph Ango, MIT; stephango.com/flexoki): ink on warm paper, its cyan as the accent. Its own olive green
+   is the "correct" ink, so right does not read as the teal accent (verify-ink: 20 degrees of hue apart). */
+html[data-theme="light"][data-palette="flexoki"]{
+  --bg:#F2F0E5;--card:#FFFCF0;--white:#FFFEF8;
+  --border:#B7B5AC;--border2:#E6E4D9;--border3:#9F9D96;
+  --text:#100F0F;--muted:#4D4C48;--dim:#575653;
+  --accent:#24837B;--accent-2:#3AA99F;--teal:var(--accent);--teal2:var(--accent-2);--teal-ink:#1A645F;
+  --teal3:#A9D9D0;--teal4:#DDF1E4;
+  --primary:#1E7068;--primary-2:#1A5F59;
+  --glass:rgba(255,252,240,.84);
+  --aura-1:rgba(36,131,123,.14);--aura-2:rgba(173,131,1,.14);--aura-3:rgba(188,82,21,.10);
+  --green-ink:#4A5E08;
+}
+/* Flexoki Dark: the same inks on its black, the raised surface its ui tone. */
+html[data-theme="dark"][data-palette="flexokidark"]{
+  --bg:#100F0F;--card:#1C1B1A;--white:#282726;
+  --border:#575653;--border2:#343331;--border3:#6F6E69;
+  --text:#CECDC3;--muted:#AFADA5;--dim:#9F9D96;
+  --accent:#24837B;--accent-2:#3AA99F;--teal:var(--accent);--teal2:var(--accent-2);--teal-ink:#4FB8AE;
+  --teal3:#164F4A;--teal4:#13302D;
+  --navy:#1C1B1A;--navy2:#282726;--navy3:#343331;
+  --primary:#3AA99F;--primary-2:#5ABDAC;--on-primary:#100F0F;
+  --shadow-glow:0 0 0 3px rgba(58,169,159,.28);
+  --glass:rgba(28,27,26,.76);
+  --gl-shine:rgba(206,205,195,.08);--gl-rim:rgba(206,205,195,.18);--gl-edge:rgba(58,169,159,.14);
+  --gl-sweep:rgba(206,205,195,.12);--gl-lift:0 8px 24px rgba(0,0,0,.55);
+  --hero-a:#1C1B1A;--hero-b:#20302D;--hero-c:#100F0F;
+  --hero-edge:rgba(58,169,159,.24);
+  --aura-1:rgba(58,169,159,.20);--aura-2:rgba(208,162,21,.14);--aura-3:rgba(209,77,65,.10);
+  --hero-accent:#5ABDAC;
+}
+/* Catppuccin Latte (MIT; catppuccin.com): its base as the cards, mantle as the page, blue as the accent. */
+html[data-theme="light"][data-palette="latte"]{
+  --bg:#E6E9EF;--card:#EFF1F5;--white:#FFFFFF;
+  --border:#ACB0BE;--border2:#CCD0DA;--border3:#9CA0B0;
+  --text:#4C4F69;--muted:#4C4F69;--dim:#5C5F77;
+  --accent:#1E66F5;--accent-2:#209FB5;--teal:var(--accent);--teal2:var(--accent-2);--teal-ink:#1450C8;
+  --teal3:#BCD0FA;--teal4:#DCE6FB;
+  --primary:#1E66F5;--primary-2:#1450C8;
+  --glass:rgba(239,241,245,.84);
+  --aura-1:rgba(30,102,245,.14);--aura-2:rgba(136,57,239,.12);--aura-3:rgba(234,118,203,.10);
+}
+/* Catppuccin Mocha: mantle page, base cards, surface0 raised; its own green, red and peach as the inks, each 4.5:1
+   on all three and on its tint. Its blue is the text accent; the accent that fills is a deeper blue, as Monitor's is:
+   mixed into the Apex button the bright one left the session's place on it at 3.82:1 (verify-ink). */
+html[data-theme="dark"][data-palette="mocha"]{
+  --bg:#181825;--card:#1E1E2E;--white:#313244;
+  --border:#585B70;--border2:#313244;--border3:#6C7086;
+  --text:#CDD6F4;--muted:#BAC2DE;--dim:#A6ADC8;
+  --accent:#4A6DB5;--accent-2:#89B4FA;--teal:var(--accent);--teal2:var(--accent-2);--teal-ink:#89B4FA;
+  --teal3:#3B4E78;--teal4:#23283F;
+  --navy:#181825;--navy2:#313244;--navy3:#45475A;
+  --primary:#89B4FA;--primary-2:#B4BEFE;--on-primary:#11111B;
+  --shadow-glow:0 0 0 3px rgba(137,180,250,.28);
+  --glass:rgba(30,30,46,.76);
+  --gl-shine:rgba(205,214,244,.08);--gl-rim:rgba(205,214,244,.18);--gl-edge:rgba(137,180,250,.14);
+  --gl-sweep:rgba(205,214,244,.12);--gl-lift:0 8px 24px rgba(0,0,0,.55);
+  --hero-a:#1E1E2E;--hero-b:#2A2B47;--hero-c:#11111B;
+  --hero-edge:rgba(137,180,250,.24);
+  --aura-1:rgba(137,180,250,.22);--aura-2:rgba(203,166,247,.18);--aura-3:rgba(245,194,231,.12);
+  --hero-accent:#B4BEFE;
+  --green-ink:#A6E3A1;--red-ink:#F38BA8;--amber-ink:#FAB387;
+}
+/* Nord Snow (MIT; nordtheme.com): Snow Storm grounds, Polar Night text, Frost blue as the accent. */
+html[data-theme="light"][data-palette="nord"]{
+  --bg:#E5E9F0;--card:#ECEFF4;--white:#F7F9FB;
+  --border:#A8B3C6;--border2:#D8DEE9;--border3:#8F9CB3;
+  --text:#2E3440;--muted:#3B4252;--dim:#434C5E;
+  --accent:#5E81AC;--accent-2:#81A1C1;--teal:var(--accent);--teal2:var(--accent-2);--teal-ink:#3F5A80;
+  --teal3:#B7C8DD;--teal4:#DCE4EF;
+  --primary:#4C6A92;--primary-2:#3F5A80;
+  --glass:rgba(236,239,244,.84);
+  --aura-1:rgba(94,129,172,.16);--aura-2:rgba(136,192,208,.16);--aura-3:rgba(163,190,140,.10);
+}
+/* Nord Night: Polar Night grounds. Its raised surface is lighter than Midnight's, so the default red and amber inks
+   fell under 4.5:1 there; the inks are Aurora's, lightened to clear it. */
+html[data-theme="dark"][data-palette="nordnight"]{
+  --bg:#242933;--card:#2E3440;--white:#3B4252;
+  --border:#4C566A;--border2:#3B4252;--border3:#616E88;
+  --text:#ECEFF4;--muted:#D8DEE9;--dim:#C0C8D6;
+  --accent:#5E81AC;--accent-2:#88C0D0;--teal:var(--accent);--teal2:var(--accent-2);--teal-ink:#9FD0DE;
+  --teal3:#3E5470;--teal4:#2C3646;
+  --navy:#2E3440;--navy2:#3B4252;--navy3:#434C5E;
+  --primary:#88C0D0;--primary-2:#8FBCBB;--on-primary:#1F232B;
+  --shadow-glow:0 0 0 3px rgba(136,192,208,.28);
+  --glass:rgba(46,52,64,.78);
+  --gl-shine:rgba(216,222,233,.08);--gl-rim:rgba(216,222,233,.18);--gl-edge:rgba(136,192,208,.14);
+  --gl-sweep:rgba(216,222,233,.12);--gl-lift:0 8px 24px rgba(0,0,0,.55);
+  --hero-a:#2E3440;--hero-b:#34405A;--hero-c:#242933;
+  --hero-edge:rgba(136,192,208,.24);
+  --aura-1:rgba(136,192,208,.20);--aura-2:rgba(129,161,193,.16);--aura-3:rgba(180,142,173,.12);
+  --hero-accent:#8FBCBB;
+  --green-ink:#A3D9A5;--red-ink:#F4A3A8;--amber-ink:#EBCB8B;
+}
+/* Soft Dark, for night study: Material's dark grey rather than black, text at about 87% white so letters do not
+   bleed, and a desaturated teal. */
+html[data-theme="dark"][data-palette="softdark"]{
+  --bg:#121212;--card:#1E1E1E;--white:#262626;
+  --border:#3A3A3A;--border2:#2A2A2A;--border3:#4A4A4A;
+  --text:#E1E1E1;--muted:#B0B0B0;--dim:#A0A0A0;
+  --accent:#4DB6AC;--accent-2:#80CBC4;--teal:var(--accent);--teal2:var(--accent-2);--teal-ink:#80CBC4;
+  --teal3:#1F4744;--teal4:#16302E;
+  --navy:#1E1E1E;--navy2:#262626;--navy3:#333333;
+  --primary:#80CBC4;--primary-2:#A7DCD6;--on-primary:#0E1A19;
+  --shadow-glow:0 0 0 3px rgba(128,203,196,.28);
+  --glass:rgba(30,30,30,.78);
+  --gl-shine:rgba(255,255,255,.08);--gl-rim:rgba(255,255,255,.18);--gl-edge:rgba(128,203,196,.14);
+  --gl-sweep:rgba(255,255,255,.12);--gl-lift:0 8px 24px rgba(0,0,0,.55);
+  --hero-a:#1A1A1A;--hero-b:#1F2A29;--hero-c:#101010;
+  --hero-edge:rgba(128,203,196,.24);
+  --aura-1:rgba(128,203,196,.18);--aura-2:rgba(77,182,172,.14);--aura-3:rgba(255,255,255,.06);
+  --hero-accent:#A7DCD6;
+}
+/* Amber, for evening reading: warm sepia paper and brown ink, as in an e-reader's sepia; the light inks a step
+   deeper so each clears 4.5:1 on the darker paper. */
+html[data-theme="light"][data-palette="amber"]{
+  --bg:#EADFC8;--card:#F4ECD8;--white:#FAF4E6;
+  --border:#B8A47C;--border2:#DDCFB0;--border3:#A08C66;
+  --text:#3B2E20;--muted:#55432F;--dim:#5E4B36;
+  --accent:#A0522D;--accent-2:#B8693F;--teal:var(--accent);--teal2:var(--accent-2);--teal-ink:#7A3D11;
+  --teal3:#E2C9A0;--teal4:#F2E3CA;
+  --primary:#8B4513;--primary-2:#74390F;
+  --glass:rgba(244,236,216,.86);
+  --aura-1:rgba(160,82,45,.14);--aura-2:rgba(205,160,90,.16);--aura-3:rgba(140,110,60,.10);
+  --green-ink:#03603F;--red-ink:#A11818;--amber-ink:#7F380C;
+}
+/* Ink, for reading with the lights off: true black (an OLED iPad turns those pixels off) and dimmed, warm text. */
+html[data-theme="dark"][data-palette="ink"]{
+  --bg:#000000;--card:#0B0B0B;--white:#141414;
+  --border:#333333;--border2:#1C1C1C;--border3:#444444;
+  --text:#D6CFC2;--muted:#ABA294;--dim:#9C9385;
+  --accent:#B08D55;--accent-2:#C9A66B;--teal:var(--accent);--teal2:var(--accent-2);--teal-ink:#D2B27A;
+  --teal3:#3A2F1C;--teal4:#1F1A10;
+  --navy:#0B0B0B;--navy2:#141414;--navy3:#1F1F1F;
+  --primary:#C9A66B;--primary-2:#D9BC88;--on-primary:#0A0805;
+  --shadow-glow:0 0 0 3px rgba(201,166,107,.28);
+  --glass:rgba(11,11,11,.82);
+  --gl-shine:rgba(214,207,194,.08);--gl-rim:rgba(214,207,194,.18);--gl-edge:rgba(201,166,107,.14);
+  --gl-sweep:rgba(214,207,194,.12);--gl-lift:0 8px 24px rgba(0,0,0,.55);
+  --hero-a:#0A0A0A;--hero-b:#15120C;--hero-c:#000000;
+  --hero-edge:rgba(201,166,107,.24);
+  --aura-1:rgba(201,166,107,.14);--aura-2:rgba(160,120,60,.10);--aura-3:rgba(255,255,255,.04);
+  --hero-accent:#D9BC88;
+}
+
 /* Figure glass and motion */
 :root{
   --spring:cubic-bezier(.34,1.56,.64,1);
@@ -400,3 +551,12 @@ html[data-theme="dark"] .plab{
 .theme-opt[data-theme-id="nocturne"]{--swatch-bg:#0E0B1A;--swatch-accent:#A78BFA}
 .theme-opt[data-theme-id="monitor"]{--swatch-bg:#07110D;--swatch-accent:#0D9488}
 .theme-opt[data-theme-id="contrast"]{--swatch-bg:#060606;--swatch-accent:#38BDF8}
+.theme-opt[data-theme-id="flexoki"]{--swatch-bg:#F2F0E5;--swatch-accent:#24837B}
+.theme-opt[data-theme-id="flexokidark"]{--swatch-bg:#100F0F;--swatch-accent:#24837B}
+.theme-opt[data-theme-id="latte"]{--swatch-bg:#E6E9EF;--swatch-accent:#1E66F5}
+.theme-opt[data-theme-id="mocha"]{--swatch-bg:#181825;--swatch-accent:#4A6DB5}
+.theme-opt[data-theme-id="nord"]{--swatch-bg:#E5E9F0;--swatch-accent:#5E81AC}
+.theme-opt[data-theme-id="nordnight"]{--swatch-bg:#242933;--swatch-accent:#5E81AC}
+.theme-opt[data-theme-id="softdark"]{--swatch-bg:#121212;--swatch-accent:#4DB6AC}
+.theme-opt[data-theme-id="amber"]{--swatch-bg:#EADFC8;--swatch-accent:#A0522D}
+.theme-opt[data-theme-id="ink"]{--swatch-bg:#000000;--swatch-accent:#B08D55}
