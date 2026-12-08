@@ -165,8 +165,10 @@ head('install() counts every context, before or after it, and changes nothing th
   ok('the frames line: open() installs the meter, keeps the choice for the tab, adds one line however often it is opened, labelled and a button',
      w.log.filter(x => x === 'install').length === 2 && w.store['systole.frames'] === '1' && lines.length === 1 && lines[0].tag === 'button' && lines[0].type === 'button'
      && lines[0].attrs['aria-label'] === 'Frames per canvas. Tap to close.', J([w.log, w.store, lines.length]));
-  let closed = 0; const w2 = world(); w2.F.open({ closeFrames: () => closed++ }); w2.body[0].listeners.click();
-  ok('a tap on the line closes it through the page\'s closeFrames', closed === 1);
+  /* Caught, so a line with no listener fails this check by name rather than stopping the suite. */
+  let closed = 0, tapErr = null; const w2 = world(); w2.F.open({ closeFrames: () => closed++ });
+  try { w2.body[0].listeners.click(); } catch (err) { tapErr = String(err && err.message || err); }
+  ok('a tap on the line closes it through the page\'s closeFrames', !tapErr && closed === 1, tapErr || String(closed));
   ok('the line is written at once and once a second, by one timer at a time', w.timers.length === 2 && w.timers.every(t => t.ms === 1000) && !w.timers[0].on && w.timers[1].on && /^LINE /.test(lines[0].textContent), J(w.timers.map(t => [t.ms, t.on])));
   const h = world({ hash: '#frames' }); h.F.open(env); h.F.close();
   ok('close(): the timer stopped, the line taken off, the tab\'s choice forgotten, and #frames dropped from the address',

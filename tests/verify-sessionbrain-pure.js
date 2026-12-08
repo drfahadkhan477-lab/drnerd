@@ -264,8 +264,10 @@ head('the button and the panel\'s session, moved from the page (E1 part 7s): Ses
   const pts = B.layout(10), at = pts[7];
   q.M.tap({ getScreenCTM: () => ({ a: 2, d: 2, e: 10, f: 20 }) }, { clientX: 10 + at.x * 2, clientY: 20 + at.y * 2 }, tp.env);
   ok('tap(): the point nearest the finger is picked, and painted', J(tp.log) === J(['paint ']) && q.M.panelHtml(envOf().env) === B.dockHtml(B.model(S10), 7, e, icon, false), J([at, tp.log]));
-  q.M.tap({ getScreenCTM: () => null }, { clientX: 0, clientY: 0 }, tp.env);
-  ok('without a screen transform nothing is picked', tp.log.length === 1, J(tp.log));
+  /* Caught, so a tap with no guard fails this check by name rather than stopping the suite. */
+  let ctmErr = null;
+  try { q.M.tap({ getScreenCTM: () => null }, { clientX: 0, clientY: 0 }, tp.env); } catch (err) { ctmErr = String(err && err.message || err); }
+  ok('without a screen transform nothing is picked, and nothing throws', !ctmErr && tp.log.length === 1, ctmErr || J(tp.log));
   const r = fresh(), pe = envOf(); r.el('aiSession').outerHTML = 'old';
   r.M.paint('.sb-row', pe.env);
   ok('paint(): the panel\'s session is drawn again from the page\'s apexSessionHtml, and the part asked for is focused', r.els.aiSession.outerHTML === '[SESSION]' && J(r.focused) === J(['#aiSession .sb-row']));
