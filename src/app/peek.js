@@ -13,7 +13,16 @@
        only it, is marked (class "ok" and a check). Close is data-action="closePeek"; Go to this question is
        data-action="jumpTo" with the id in data-qid. The card is a dialog named "Related question".
 
-   Pure: no DOM, no clock, no storage. ES2015; Safari 13.4 is the floor (README).
+     close(env)                    was the page's closePeek() (E1, part 4b): the card put away, and whatever else was
+                                   open over the page with it
+       env                         PEEK_ENV: the page's document; figPs and peekKeyHandler by getter and setter, since
+                                   browser suites read figPs; the page's syncHomeMotion, as an arrow into it.
+       An open figure goes at once: figPs is cleared before the viewer is destroyed, and the viewer is marked as being
+       destroyed, so one still opening is taken down now and not a frame later. The Escape listener goes with the card.
+       Home's motion is asked last, since what called this is about to draw something else.
+
+   cardHtml is pure: no DOM, no clock, no storage. close reaches only what env hands it. ES2015; Safari 13.4 is the floor
+   (README).
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -39,5 +48,23 @@ function cardHtml(q, kit){
     </div>`;
 }
 
-root.Peek = { cardHtml };
+function close(env){
+  const document=env.doc();
+  const p=document.getElementById('peek');
+  if(p){p.className='';p.innerHTML='';}
+  document.body.classList.remove('peek-locked');
+  /* An open figure goes at once, not after its closing animation: whatever
+     called this is about to draw something else. */
+  if(env.figPs){ const v=env.figPs; env.figPs=null;
+    /* PhotoSwipe's destroy() on a viewer not yet closing is close(), which
+       takes it down a frame or more later, and is ignored altogether while it
+       is still opening: a figure closed mid-entrance stayed over the app, its
+       slide catching every tap meant for the page. Marked as being destroyed,
+       it is taken down now. */
+    if(v.destroy){ v.isDestroying=true; v.destroy(); } }
+  if(env.peekKeyHandler){ document.removeEventListener('keydown',env.peekKeyHandler); env.peekKeyHandler=null; }
+  env.syncHomeMotion();
+}
+
+root.Peek = { cardHtml, close };
 })(typeof window !== 'undefined' ? window : this);

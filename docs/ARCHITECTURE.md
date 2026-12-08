@@ -195,7 +195,7 @@ the PR shows its `FAIL` line.
    `verify-splash`, `verify-floor` and `verify-pwa` (the shell's budget); WebKit
    once at the end, since the toast's place and `theme-color` are seen on the
    iPad.
-2. *Owners.* `closePeek` into `Peek` (held by `verify-peek-pure`; browser:
+2. *Owners (done).* `closePeek` into `Peek` (held by `verify-peek-pure`; browser:
    `verify-figprobe`, the figure viewer's suites and `verify-taps`) and
    `apexHosted` into `ApexWire` (held by `verify-apexwire-pure`;
    `verify-apexpanel-pure` cuts `function apexHosted(){` to the next `}` line,
