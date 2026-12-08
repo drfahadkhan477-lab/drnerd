@@ -574,7 +574,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* `glassSync` is reached at load by the glass IIFE; `applyReadSize`, `applyReadWidth`, `clearTune` and `watchSystemTheme` (with `themeSystemChanged` and `notifyThemeRenderers`) by the boot's statements; `dismissSplash` by the boot. `Page`'s slot (after `store.js`'s) stands above all of them; the new env (`READING_ENV` or more `DISPLAY_ENV` keys) has to stand above the glass IIFE too.
    *Suites that read them by name or text:* `verify-annotations-pure` `verify-cause-pure` `verify-homescreen-pure` `verify-ipad-pure` `verify-page-pure` `verify-quiz-pure` `verify-search-pure` `verify-study-pure` `verify-themes-pure` `_atlas-landing` `verify-a11y` `verify-backup` `verify-focus` `verify-glassbudget` `verify-home` `verify-homepager` `verify-ink` `verify-lab` `verify-layout` `verify-pearl` `verify-readsize` `verify-settings` `verify-theme` `verify-tokens` `verify-windows`. *Replaced from inside the page:* `verify-theme` replaces `notifyThemeRenderers`.
    *Browser, Chromium while iterating:* `readsize`, `settings`, `theme`, `focus`, `layout`, `glassbudget`, `floor`, `tokens`, `splash`, `a11y`. *WebKit once at the end:* `readsize`, `layout`, `theme`, `focus`, `floor`, `splash`.
-7. **7h, the Settings sheet.** Into `SettingsScreen` (new, `src/app/settings.js`): `readWidthHtml`, `readSizeHtml`, `updateDisplaySetting`, `syncSettingsControls`, `setHeartModel`, `setHomeWallpaper`, `setHeartMotion`, `buildStamp`, `settingsDevice`, `settingsSpy`, `refreshSettingsThemes`, `closeSettings`, `settingsApex`, `resetDisplaySettings`, `settingsJump`, `openSettings`, `aiSettings`, `setApexOpens`, `setApexGrounded`, `apexOpensFull`.
+7. **7h, the Settings sheet.** Into `SettingsScreen` (new, `src/app/settings.js`): `readWidthHtml`, `readSizeHtml`, `updateDisplaySetting`, `syncSettingsControls`, `setHeartModel`, `setHomeWallpaper`, `setHeartMotion`, `buildStamp`, `settingsDevice`, `settingsSpy`, `refreshSettingsThemes`, `closeSettings`, `settingsApex`, `resetDisplaySettings`, `settingsJump`, `openSettings`, `aiSettings`, `setApexOpens`, `setApexGrounded`, `apexOpensFull` (done: part 7h, over `SETTINGS_ENV`; where the sheet returns focus, and the provider it shows, are the module's).
    *Load:* None: the sheet is opened by a tap.
    *Suites that read them by name or text:* `verify-apexpage` `verify-gemini` `verify-homepager` `verify-ink` `verify-layout` `verify-polish` `verify-pwa` `verify-quietquiz` `verify-quiznav` `verify-readsize` `verify-settings` `verify-theme`.
    *Browser, Chromium while iterating:* `settings`, `readsize`, `theme`, `layout`, `apexpage`, `gemini`, `quiznav`, `homepager`, `taps`, `a11y`, `pwa` (`--pwa`). *WebKit once at the end:* `settings`, `readsize`, `layout`, `taps`.
@@ -768,7 +768,7 @@ copy). The map's section is the heading it stands under.
 | `switchProvider` | the live avatar | `ApexWire` | 7q | `APEX_SETUP_ENV` | — |
 | `keyMsg` | the live avatar | removed | done (7b) | — | apexsetup-pure gemini |
 | `loadClaude` | the live avatar | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `APEX_SETUP_ENV` `ONE_SHOT_ENV` | — |
-| `aiSettings` | the live avatar | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | apexpage gemini ink |
+| `aiSettings` | the live avatar | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | apexpage gemini ink |
 | `bindChat` | the live avatar | `ApexPanel` | 7q | load: the boot | apexpanel-pure |
 | `fire` | the live avatar | `ApexPanel` | 7q | — | annotations-pure apexask bankname boundary braunwald chat chatfigs engine figviewer-pure flushguard gemini homescreen-pure layout memory mock-pure readsize search-pure sessions-pure stage3 study-pure quiznav ⇄ |
 | `apexReady` | the live avatar | `ApexWire` | 7q | — | — |
@@ -790,9 +790,9 @@ copy). The map's section is the heading it stands under.
 | `refImgSize` | how much of a thread rides on a request | `RefAssets` | 7n | — | imagesize-pure |
 | `apexIsFull` | how much of a thread rides on a request | `ApexPanel` | 7r | `BRAIN_LIVE_ENV` `HOME_MOTION_ENV` | apexpanel-pure homepager homescreen-pure |
 | `toggleApexFull` | how much of a thread rides on a request | `ApexPanel` | 7r | — | apexpage homepager mockscreen readsize |
-| `apexOpensFull` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
-| `setApexOpens` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | apexpage |
-| `setApexGrounded` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | — |
+| `apexOpensFull` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
+| `setApexOpens` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | apexpage |
+| `setApexGrounded` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | — |
 | `openHomeApex` | how much of a thread rides on a request | `ApexPanel` | 7r | `ACTIONS` | homescreen-pure taps |
 | `toggleAI` | how much of a thread rides on a request | `ApexPanel` | 7r | `ACTIONS` | a11y apex apexask apexpage apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini homepager ink layout memory mockscreen polish quiznav readsize resume settings stage3 |
 | `setHomeLayout` | application logic (v2) | removed | done (7b) | — | home |
@@ -818,8 +818,8 @@ copy). The map's section is the heading it stands under.
 | `readWidth` | reading width | `Page` | done (7g) | load: `applyReadWidth();` | readsize |
 | `applyReadWidth` | reading width | `Page` | done (7g) | load: `applyReadWidth();` | readsize |
 | `setReadWidth` | reading width | `Page` | done (7g) | `ACTIONS` | home layout readsize |
-| `readWidthHtml` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
-| `readSizeHtml` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
+| `readWidthHtml` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
+| `readSizeHtml` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
 | `clearTune` | reading width | `Page` | done (7g) | load: `clearTune();` | — |
 | `toggleThemeMenu` | reading width | removed | done (7b) | — | readsize theme |
 | `openThemeMenu` | reading width | removed | done (7b) | — | a11y |
@@ -827,20 +827,20 @@ copy). The map's section is the heading it stands under.
 | `displaySettings` | reading width | `Page` | done (7g) | `DISPLAY_ENV` | page-pure settings |
 | `pencilOn` | reading width | `Rail` | 7i | `INK_ENV` | — |
 | `syncRailShown` | reading width | `Rail` | 7i | `DISPLAY_ENV` | page-pure readsize ⇄ |
-| `updateDisplaySetting` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | layout polish quietquiz readsize settings |
-| `syncSettingsControls` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
-| `setHeartModel` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | homepager |
-| `setHomeWallpaper` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | homepager |
-| `setHeartMotion` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | — |
-| `buildStamp` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
-| `settingsDevice` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | settings |
-| `settingsSpy` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
-| `refreshSettingsThemes` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
-| `closeSettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `ACTIONS` | apexpage gemini layout pwa quiznav readsize settings theme |
-| `settingsApex` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
-| `resetDisplaySettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `ACTIONS` | settings |
-| `settingsJump` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `ACTIONS` | — |
-| `openSettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `ACTIONS` | apexpage gemini layout quiznav readsize settings theme |
+| `updateDisplaySetting` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | layout polish quietquiz readsize settings |
+| `syncSettingsControls` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
+| `setHeartModel` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | homepager |
+| `setHomeWallpaper` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | homepager |
+| `setHeartMotion` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | — |
+| `buildStamp` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
+| `settingsDevice` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | settings |
+| `settingsSpy` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
+| `refreshSettingsThemes` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
+| `closeSettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `ACTIONS` | apexpage gemini layout pwa quiznav readsize settings theme |
+| `settingsApex` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
+| `resetDisplaySettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `ACTIONS` | settings |
+| `settingsJump` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `ACTIONS` | — |
+| `openSettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `ACTIONS` | apexpage gemini layout quiznav readsize settings theme |
 | `scheduleDisplaySettings` | reading width | `Page` | done (7g) | — | — |
 | `recordResume` | navigation | `Resume` | 7l | `QUIZ_ENV` | quiz-pure resume-pure |
 | `saveResume` | navigation | `Resume` | 7l | `QUIZ_START_ENV` `QUIZ_ENV` | quiz-pure |

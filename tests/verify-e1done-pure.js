@@ -67,11 +67,7 @@ const PENDING = [
   ['7e', 'the record\'s writers, the backup and the figures card', []],   // done: part 7e (Progress, Store, ReviewLog, Ink, StatsScreen)
   ['7f', 'several windows', []],   // done: refDrafted, fieldFocused, drawShared, showShared, takeShared, onProgressStorage, catchUpShared (Shared)
   ['7g', 'reading, theme and focus', []],   // done: part 7g (Page)
-  ['7h', 'the Settings sheet', [
-   'readWidthHtml', 'readSizeHtml', 'updateDisplaySetting', 'syncSettingsControls', 'setHeartModel',
-   'setHomeWallpaper', 'setHeartMotion', 'buildStamp', 'settingsDevice', 'settingsSpy', 'refreshSettingsThemes',
-   'closeSettings', 'settingsApex', 'resetDisplaySettings', 'settingsJump', 'openSettings', 'aiSettings',
-   'setApexOpens', 'setApexGrounded', 'apexOpensFull']],
+  ['7h', 'the Settings sheet', []],   // done: part 7h (SettingsScreen, src/app/settings.js)
   ['7i', 'the pen and its rail', [
    'sweepInkHosts', 'inkComp', 'armAutoMinimize', 'disarmAutoMinimize', 'railMin', 'attachNotes', 'drawNotes',
    'refreshRail', 'syncInkMode', 'repaintAll', 'mountInk', 'pencilOn', 'syncRailShown']],
