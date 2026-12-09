@@ -256,6 +256,8 @@ html[data-theme="dark"][data-palette="contrast"]{
   --hero-edge:rgba(56,189,248,.32);
   --aura-1:rgba(56,189,248,.22);--aura-2:rgba(125,211,252,.16);--aura-3:rgba(255,255,255,.10);
   --hero-accent:#7DD3FC;
+  /* The mechanical heart's stage: no glow behind it, a white rim for a crisp edge, white steam. */
+  --brass-rim:#FFFFFF;--stage-glow:transparent;--steam-ink:#FAFAFA
 }
 
 /* Paper borrows Memorizer's warm reading ground, paper-white cards and sienna
@@ -269,6 +271,8 @@ html[data-theme="light"][data-palette="paper"]{
   --primary:#8A3324;--primary-2:#743024;
   --glass:rgba(255,252,245,.84);
   --aura-1:rgba(166,89,63,.15);--aura-2:rgba(219,183,120,.18);--aura-3:rgba(169,153,102,.12);
+  /* The mechanical heart's stage: lit from its own sienna lamp. */
+  --stage-glow:rgba(166,89,63,.20)
 }
 
 /* Nocturne and Monitor, the two moods the owner asked back (December 2026), rebuilt rather than restored. Each is a
@@ -295,6 +299,8 @@ html[data-theme="dark"][data-palette="nocturne"]{
   --hero-edge:rgba(167,139,250,.26);
   --aura-1:rgba(167,139,250,.24);--aura-2:rgba(139,92,246,.20);--aura-3:rgba(236,72,153,.12);
   --hero-accent:#C4B5FD;
+  /* The mechanical heart's stage: rims the brass in its own violet. */
+  --brass-rim:#C4B5FD;--stage-glow:rgba(167,139,250,.24)
 }
 /* Monitor: phosphor teal-green on the dark of a bedside monitor. */
 html[data-theme="dark"][data-palette="monitor"]{
@@ -315,6 +321,8 @@ html[data-theme="dark"][data-palette="monitor"]{
   --hero-edge:rgba(45,212,191,.26);
   --aura-1:rgba(45,212,191,.24);--aura-2:rgba(94,234,212,.18);--aura-3:rgba(16,185,129,.14);
   --hero-accent:#5EEAD4;
+  /* The mechanical heart's stage: rims the brass in its phosphor. */
+  --brass-rim:#5EEAD4;--stage-glow:rgba(45,212,191,.20)
 }
 
 
@@ -354,6 +362,8 @@ html[data-theme="dark"][data-palette="flexokidark"]{
   --hero-edge:rgba(58,169,159,.24);
   --aura-1:rgba(58,169,159,.20);--aura-2:rgba(208,162,21,.14);--aura-3:rgba(209,77,65,.10);
   --hero-accent:#5ABDAC;
+  /* The mechanical heart's stage: rims the brass in its cyan. */
+  --brass-rim:#3AA99F
 }
 /* Catppuccin Latte (MIT; catppuccin.com): its base as the cards, mantle as the page, blue as the accent. */
 html[data-theme="light"][data-palette="latte"]{
@@ -386,6 +396,8 @@ html[data-theme="dark"][data-palette="mocha"]{
   --aura-1:rgba(137,180,250,.22);--aura-2:rgba(203,166,247,.18);--aura-3:rgba(245,194,231,.12);
   --hero-accent:#B4BEFE;
   --green-ink:#A6E3A1;--red-ink:#F38BA8;--amber-ink:#FAB387;
+  /* The mechanical heart's stage: rims the brass in its lavender. */
+  --brass-rim:#B4BEFE;--stage-glow:rgba(180,190,254,.18)
 }
 /* Nord Snow (MIT; nordtheme.com): Snow Storm grounds, Polar Night text, Frost blue as the accent. */
 html[data-theme="light"][data-palette="nord"]{
@@ -417,6 +429,8 @@ html[data-theme="dark"][data-palette="nordnight"]{
   --aura-1:rgba(136,192,208,.20);--aura-2:rgba(129,161,193,.16);--aura-3:rgba(180,142,173,.12);
   --hero-accent:#8FBCBB;
   --green-ink:#A3D9A5;--red-ink:#F4A3A8;--amber-ink:#EBCB8B;
+  /* The mechanical heart's stage: rims the brass in its frost. */
+  --brass-rim:#88C0D0
 }
 /* Soft Dark, for night study: Material's dark grey rather than black, text at about 87% white so letters do not
    bleed, and a desaturated teal. */
@@ -436,6 +450,8 @@ html[data-theme="dark"][data-palette="softdark"]{
   --hero-edge:rgba(128,203,196,.24);
   --aura-1:rgba(128,203,196,.18);--aura-2:rgba(77,182,172,.14);--aura-3:rgba(255,255,255,.06);
   --hero-accent:#A7DCD6;
+  /* The mechanical heart's stage: rims the brass in its teal. */
+  --brass-rim:#80CBC4
 }
 /* Amber, for evening reading: warm sepia paper and brown ink, as in an e-reader's sepia; the light inks a step
    deeper so each clears 4.5:1 on the darker paper. */
@@ -449,6 +465,8 @@ html[data-theme="light"][data-palette="amber"]{
   --glass:rgba(244,236,216,.86);
   --aura-1:rgba(160,82,45,.14);--aura-2:rgba(205,160,90,.16);--aura-3:rgba(140,110,60,.10);
   --green-ink:#03603F;--red-ink:#A11818;--amber-ink:#7F380C;
+  /* The mechanical heart's stage: its own lamp, and a brown-grey steam. */
+  --brass-key:#FFD9A8;--stage-glow:rgba(160,82,45,.20);--steam-ink:#7D6E5A
 }
 /* Ink, for reading with the lights off: true black (an OLED iPad turns those pixels off) and dimmed, warm text. */
 html[data-theme="dark"][data-palette="ink"]{
@@ -467,6 +485,8 @@ html[data-theme="dark"][data-palette="ink"]{
   --hero-edge:rgba(201,166,107,.24);
   --aura-1:rgba(201,166,107,.14);--aura-2:rgba(160,120,60,.10);--aura-3:rgba(255,255,255,.04);
   --hero-accent:#D9BC88;
+  /* The mechanical heart's stage: a low warm lamp, a dim rim, less exposure and fainter steam, for reading with the lights off. */
+  --brass-key:#FFD08A;--brass-rim:#8A7350;--brass-exposure:1; --stage-glow:rgba(201,166,107,.16);--stage-shadow:rgba(0,0,0,.7);--steam-ink:#BDB4A6
 }
 
 /* Figure glass and motion */
@@ -573,3 +593,13 @@ html[data-theme="dark"] .plab{
   /* echo */
   --echo-172c48:#172c48;--echo-294764:#294764;--echo-193652:#193652;--echo-86d4ed:#86d4ed;--echo-352c47:#352c47;--echo-f0a3a7:#f0a3a7;--echo-263b54:#263b54;--echo-abc0d7:#abc0d7;--echo-f6e2ba:#f6e2ba;
 }
+
+/* The mechanical heart's stage (docs/DESIGN-PLAN.md, C2): the lamp behind it and the shadow under it (home.css), the ink
+   of its steam (src/ui/medicalheart.js), and the key, rim and fill lights and exposure its viewer draws it with
+   (src/ui/medical-viewer.mjs, read once at mount and again only when the theme changes). The defaults are the values the
+   stage and the viewer had, so Daylight and Midnight light it as before; the steam takes a grey ink on a light card, where
+   white steam vanished. Each palette's own block restates only what it changes, with a line saying why. */
+:root{--brass-key:#FFE4C2;--brass-rim:#BCD6FF;--brass-fill:#FFD9B0;--brass-exposure:1.15;
+  --stage-glow:rgba(214,158,74,.26);--stage-shadow:rgba(52,30,12,.30);--steam-ink:#7C8682}
+html[data-theme="dark"]{--stage-glow:rgba(232,170,82,.22);--stage-shadow:rgba(0,0,0,.55);--steam-ink:#E6ECE9}
+@media(prefers-color-scheme:dark){html:not([data-theme]){--stage-glow:rgba(232,170,82,.22);--stage-shadow:rgba(0,0,0,.55);--steam-ink:#E6ECE9}}

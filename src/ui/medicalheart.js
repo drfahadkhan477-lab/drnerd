@@ -32,21 +32,31 @@ function urls(config) {
   return config.urls;
 }
 
-// Paint one translucent cloud in the current theme. Each beat reuses it.
+/* Paint one translucent cloud in the theme's steam ink (--steam-ink, app/css/tokens.css), a core and two lighter lobes of
+   the same ink: grey on a light card, where white steam vanished and the old grey core read as a smudge, and pale on a
+   dark one. Each beat reuses it; a theme with another ink paints it again (sync). */
 function steamSprite(canvas) {
   const sprite = document.createElement('canvas');
   sprite.width = sprite.height = 64;
   const ctx = sprite.getContext('2d');
   if (!ctx) return null;
-  const shade = getComputedStyle(canvas).color;
-  for (const [x, y, radius, color] of [[31, 34, 28, shade], [26, 26, 20, 'rgb(241,244,239)'], [40, 35, 16, 'rgb(214,222,220)']]) {
+  const rgb = (getComputedStyle(canvas).color.match(/[\d.]+/g) || ['200', '200', '200']).slice(0, 3).join(',');
+  for (const [x, y, radius, alpha] of [[31, 34, 28, .9], [26, 26, 20, .7], [40, 35, 16, .55]]) {
     const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    gradient.addColorStop(0, color);
-    gradient.addColorStop(1, 'transparent');
+    gradient.addColorStop(0, `rgba(${rgb},${alpha})`);
+    gradient.addColorStop(1, `rgba(${rgb},0)`);
     ctx.fillStyle = gradient;
     ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
   }
   return sprite;
+}
+
+/* The theme's light for the model (app/css/tokens.css, the stage tokens; docs/DESIGN-PLAN.md, C2), read where the
+   model is, and the steam's ink with it: one string, so a change is one comparison. */
+function lightsOf(v) {
+  const style = getComputedStyle(v.model), read = name => style.getPropertyValue(name).trim();
+  const lights = {key: read('--brass-key'), rim: read('--brass-rim'), fill: read('--brass-fill'), exposure: read('--brass-exposure')};
+  return {lights, sig: [lights.key, lights.rim, lights.fill, lights.exposure, getComputedStyle(v.canvas).color].join('|')};
 }
 
 function clearMotion(v) {
@@ -115,11 +125,33 @@ function release(v) {
   clearMotion(v);
 }
 
+/* The heart as drawn, in page pixels: the model's projected box (medical-viewer.mjs) over the model canvas. */
+function silhouette(v) {
+  const box = v && v.box;
+  if (!box || !v.model.isConnected) return null;
+  const r = v.model.getBoundingClientRect();
+  return {left: r.left + box.left * r.width, top: r.top + box.top * r.height,
+    right: r.left + box.right * r.width, bottom: r.top + box.bottom * r.height};
+}
+
+/* The hero's glow sits behind the heart, wherever the layout puts it, rather than in the card's corner
+   (docs/DESIGN-PLAN.md, A3): its centre, as a share of the hero, goes to --heart-cx and --heart-cy (home.css). */
+function placeGlow(v) {
+  const hero = v.panel?.closest('.hero-live'), s = silhouette(v);
+  if (!hero || !s) return;
+  const h = hero.getBoundingClientRect();
+  if (!h.width || !h.height) return;
+  hero.style.setProperty('--heart-cx', (100 * ((s.left + s.right) / 2 - h.left) / h.width).toFixed(1) + '%');
+  hero.style.setProperty('--heart-cy', (100 * ((s.top + s.bottom) / 2 - h.top) / h.height).toFixed(1) + '%');
+}
+
 function fitSteam(v, vent) {
   v.vent = vent;
+  v.box = vent.box || null;
   v.model.style.setProperty('--vent-x', (100 * vent.x) + '%');
   v.model.style.setProperty('--vent-y', (100 * vent.y) + '%');
   if (Number.isFinite(vent.base)) v.panel?.style.setProperty('--heart-base', (100 * vent.base).toFixed(1) + '%');
+  placeGlow(v);
   const w = v.model.clientWidth, h = v.model.clientHeight;
   if (!w || !h) return;
   const scale = Math.min(devicePixelRatio || 1, 1.5, 480 / Math.max(w, h));
@@ -144,7 +176,7 @@ function load(v) {
     v.refresh();
   }
   Promise.resolve().then(() => urls(v.config)).then(source => import(source.viewer).then(viewer => viewer.mount(v.model, source.model, {
-    signal: v.controller.signal, onVent: vent => fitSteam(v, vent), onError: failed
+    signal: v.controller.signal, onVent: vent => fitSteam(v, vent), onError: failed, lights: (v.look = lightsOf(v)).lights
   }))).then(dispose => {
     if (view !== v || v.failed) { dispose(); return; }
     v.dispose = dispose;
@@ -206,6 +238,18 @@ function sync(panel, config, active, stop, refresh) {
     v.paused = stop;
     syncMotion(v);
     load(v);
+    // A render draws a new hero around the same heart: it takes the glow's place again.
+    if (v.ready) placeGlow(v);
+    /* A theme change renders Home again: if its light or steam ink differs, the heart is lit again (one draw) and the
+       cloud painted again. Nothing is drawn when nothing changed. */
+    if (v.ready && v.dispose?.relight) {
+      const look = lightsOf(v);
+      if (!v.look || look.sig !== v.look.sig) {
+        v.dispose.relight(look.lights);
+        v.sprite = steamSprite(v.canvas);
+        v.look = look;
+      }
+    }
   }
   const ready = active && !!view?.ready;
   panel.classList.toggle('is-ready', ready);
@@ -213,5 +257,6 @@ function sync(panel, config, active, stop, refresh) {
   return ready;
 }
 
-root.MedicalHeart = { sync, sample, draw, urls, failed: panel => !!view?.failed && view.panel === panel };
+root.MedicalHeart = { sync, sample, draw, urls, failed: panel => !!view?.failed && view.panel === panel,
+  silhouette: () => view?.ready ? silhouette(view) : null };
 })(typeof window === 'undefined' ? this : window);

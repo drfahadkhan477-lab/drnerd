@@ -844,6 +844,15 @@ html[data-theme="dark"] #homePages{--gl-bg:rgba(255,255,255,.05);--gl-edge:rgba(
    greeting, in the theme's own accent, below AA in Nocturne (verify-contrast, 4.04:1). */
 #app[data-screen="home"] #homePage0 .hero-live::before{content:'';display:block;position:absolute;top:0;right:0;bottom:0;left:0;z-index:0;pointer-events:none;
   background:radial-gradient(90% 110% at 100% 0%,var(--teal) 0,transparent 62%);opacity:.2;border-radius:inherit}
+/* With the mechanical heart, the tint is centred on the heart wherever the layout puts it (src/ui/medicalheart.js sets
+   --heart-cx and --heart-cy), not in a corner where on an iPad on its side there is nothing. On a light card a dark accent
+   read as a grey or brown smudge, so there it is not drawn: the heart's own stage lights it (docs/DESIGN-PLAN.md, A3;
+   verify-homepager). Auto on a dark device has no data-theme, so the dark rule has its twin. */
+#app[data-screen="home"] #homePage0 .hero-live.has-medical-heart::before{opacity:0}
+html[data-theme="dark"] #app[data-screen="home"] #homePage0 .hero-live.has-medical-heart::before{opacity:.2;
+  background:radial-gradient(40% 34% at var(--heart-cx,80%) var(--heart-cy,50%),var(--teal) 0,transparent 70%)}
+@media(prefers-color-scheme:dark){html:not([data-theme]) #app[data-screen="home"] #homePage0 .hero-live.has-medical-heart::before{opacity:.2;
+  background:radial-gradient(40% 34% at var(--heart-cx,80%) var(--heart-cy,50%),var(--teal) 0,transparent 70%)}}
 /* A sheen that crosses the glass now and then. */
 #app[data-screen="home"] #homePage0 .hero-live::after{content:'';display:block;position:absolute;top:0;bottom:0;left:-40%;width:30%;z-index:1;pointer-events:none;
   background:linear-gradient(100deg,transparent,rgba(255,255,255,.14),transparent);transform:skewX(-18deg) translateX(0);
@@ -1118,7 +1127,9 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 .atlas-paused .hero-heart-3d::before{transform:none;opacity:.45}
 
 /* Give Home's controls a consistent hit area and keep Apex clear of the doors. */
-#app[data-screen="home"] #homePage0 .pearl-cap{white-space:normal;overflow-wrap:break-word;letter-spacing:.08em}
+/* Wrapped, the label needs no clip: the overflow:hidden of its one-line, ellipsis form shaved the left edge of each line's
+   first letter (docs/DESIGN-PLAN.md, A2; verify-homepager). */
+#app[data-screen="home"] #homePage0 .pearl-cap{white-space:normal;overflow-wrap:break-word;letter-spacing:.08em;overflow:visible}
 #homePage0 .pearl-next{min-width:44px;min-height:44px}
 #app[data-screen="home"] #homePage0 .pearl-actions{justify-content:flex-start}
 #homePage0 .pearl-open{padding:0 12px;border:1px solid var(--border2);border-radius:14px}
@@ -1147,15 +1158,12 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 .hero-medical-model{transform-origin:var(--vent-x,50%) var(--vent-y,15%);
   transform:scale(calc(1 + var(--heart-pump,0) * .09),calc(1 - var(--heart-pump,0) * .12))}
 .hero-medical-view canvas{pointer-events:none}
-.hero-medical-view canvas[aria-hidden]{color:var(--muted)}
-/* The stage: a warm lamp behind the brass and a soft shadow under the apex (--heart-base, from the viewer), drawn once in
+.hero-medical-view canvas[aria-hidden]{color:var(--steam-ink)}
+/* The stage: a lamp behind the brass and a soft shadow under the apex (--heart-base, from the viewer), drawn once in
    CSS so the model still needs only its one WebGL draw. The canvases are positioned, so they paint over it. */
-.hero-medical-view{--stage-glow:rgba(214,158,74,.26);--stage-shadow:rgba(52,30,12,.30)}
 .hero-medical-view::before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;
   background:radial-gradient(42% 7% at 50% min(var(--heart-base,90%),94%),var(--stage-shadow),transparent 70%),
     radial-gradient(46% 40% at 50% 46%,var(--stage-glow),transparent 72%)}
-html[data-theme="dark"] .hero-medical-view{--stage-glow:rgba(232,170,82,.22);--stage-shadow:rgba(0,0,0,.55)}
-@media(prefers-color-scheme:dark){html:not([data-theme]) .hero-medical-view{--stage-glow:rgba(232,170,82,.22);--stage-shadow:rgba(0,0,0,.55)}}
 @media(forced-colors:active){.hero-medical-view::before{display:none}}
 .hero-rhythm-label .nb{white-space:nowrap}
 /* The live wallpaper (src/ui/wallpaper.js): a canvas under the pager, shown only on Home's own page. While one is on,
@@ -1171,9 +1179,12 @@ html[data-theme="dark"] .hero-medical-view{--stage-glow:rgba(232,170,82,.22);--s
 #app[data-screen="home"] #homePages.has-wall #homePage0 .home-door-labs,
 #app[data-screen="home"] #homePages.has-wall #homePage0 .home-door-apex{background-color:var(--navy)}
 #homePages.has-wall #homePage0 *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-/* On a phone the model sits beside the copy, above the trace and clear of the rhythm label. */
+/* On a phone the model sits beside the copy, above the trace and clear of the rhythm label. The heading's size follows the
+   width, so each of the day's greetings ends before the heart: at 56px "Good afternoon" ran under it at 360, 390 and 430px
+   wide (docs/DESIGN-PLAN.md, A1; verify-homepager). The long greeting keeps its own, smaller size. */
 @media(max-width:699px){
   #app[data-screen="home"] #homePage0 .hero-medical{top:10px;bottom:auto;right:10px;width:38%;height:62%}
+  #app[data-screen="home"] #homePage0 .hero-h1:not(.hero-h1-long){font-size:clamp(30px,9.6vw,44px)}
 }
 @media(max-width:359px){
   #app[data-screen="home"] #homePage0 .hero-medical{top:26%;height:56%}
