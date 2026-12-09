@@ -128,6 +128,10 @@ every screen opens on a first-run profile.
 - **F4 Contact sheets on demand**: `tools/design-shots.js`, screens × themes × sizes with the header cropped. A review
   aid, never a gate.
 
+*Done (December 2026), F1 and F4:* `tools/design-shots.js` draws contact sheets of screens × themes × sizes, clipped
+below the header; with `--history` it first plays six weeks of study through the page's own FSRS, review log and practice
+records (`tests/_study-history.js`), so Brain, Progress and the due chips draw real shapes, and stops if the page took none.
+
 ## F. Order of work
 
 One task per session; each new or changed check seen to fail (`AGENTS.md`); Chromium while iterating, WebKit once at
