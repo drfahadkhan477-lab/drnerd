@@ -65,9 +65,30 @@ function clearMotion(v) {
   v.rhythm = undefined;
   v.smoke.length = 0;
   v.pump = 0;
+  v.volume = undefined;
+  v.ejected = 0;
   v.model.style.removeProperty('--heart-pump');
   if (v.ink) v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height);
   v.ink = false;
+}
+
+/* The heart on the cardiac cycle (docs/DESIGN-PLAN.md, B1 and B2). The hero's trace gives the R waves; Physio
+   (src/core/physio.js) gives the left ventricle's volume over one cycle, whose mitral closure, just after the R wave, is at
+   t = 0.1, and whose systole ends with isovolumetric relaxation at t = 0.485. Systole keeps most of its length as the rate
+   rises (308 ms at 75 a minute) and filling takes what is left, so a short R-R fills less and the next beat ejects less:
+   its stroke is scaled by the square root of the filling time over its 492 ms at 75 a minute, at least 0.3 of it (a stand-in
+   for Physio.starling). Returns the cycle's t, that factor, the share of the stroke ejected (the pump: 0 at end-diastole,
+   1 at end-systole for a full beat), and the volume in the ventricle. Pure: P is Physio. */
+const R_AT = .1, SYS_END = .485, NOM_SYS = 308, NOM_FILL = 492, PUFF_ML = 9;
+function cycle(sinceR, rr, P) {
+  rr = rr > 0 ? rr : 800;
+  let sys = NOM_SYS * Math.pow(Math.min(1, rr / 800), .4);
+  if (sys > rr * .8) sys = rr * .8;
+  const fill = rr - sys, f = Math.sqrt(Math.max(.09, Math.min(1, fill / NOM_FILL)));
+  const t = (sinceR < sys ? R_AT + (SYS_END - R_AT) * sinceR / sys
+    : SYS_END + (1 + R_AT - SYS_END) * Math.min(1, (sinceR - sys) / fill)) % 1;
+  const share = (P.EDV - P.lvVolume(t)) / (P.EDV - P.ESV);
+  return {t, f, pump: f * share, volume: P.EDV - f * share * (P.EDV - P.ESV)};
 }
 
 function sample(kind, time, voltage) {
@@ -77,9 +98,10 @@ function sample(kind, time, voltage) {
   v.rhythm = kind;
   const amplitude = Math.abs(voltage);
   if (kind !== 'asystole' && kind !== 'vfib' && v.previous < .62 && amplitude >= .62 && time - v.lastPulse >= 170) {
+    // The R-R that ends here is the filling the beat now starting had.
+    const rr = time - v.lastPulse;
+    if (rr > 170 && rr < 2500) v.rr = rr;
     v.lastPulse = time;
-    // A short jet at systole breaks into three wisps over the outlet.
-    for (let i = 0; i < 3; i++) v.smoke.push({birth: time + 35 + i * 38, lane: i - 1});
   }
   v.previous = amplitude;
 }
@@ -87,8 +109,23 @@ function sample(kind, time, voltage) {
 function draw(time) {
   const v = view;
   if (!v?.moving) return;
-  const phase = (time - v.lastPulse - 32) / 190;
-  const pump = phase > 0 && phase < 1 ? Math.round(100 * Math.sin(Math.PI * phase)) / 100 : 0;
+  const P = root.Physio, beating = !!P && time - v.lastPulse < 2500;
+  let pump = 0;
+  if (beating) {
+    const c = cycle(time - v.lastPulse, v.rr, P);
+    pump = Math.round(100 * c.pump) / 100;
+    /* The steam is the stroke volume: a puff for every 9 mL the ventricle loses, so a full beat sends out about eight, a
+       weak one fewer, and a rhythm that ejects nothing sends none. It leaves from the outlet where it is now, as the base
+       descends. */
+    const out = v.volume === undefined ? 0 : Math.max(0, v.volume - c.volume);
+    v.volume = c.volume;
+    v.ejected += out;
+    while (v.ejected >= PUFF_ML && v.vent) {
+      v.ejected -= PUFF_ML;
+      const base = Number.isFinite(v.vent.base) ? v.vent.base : .95;
+      v.smoke.push({birth: time, lane: (v.smoke.length % 3) - 1, y: base + (v.vent.y - base) * (1 - .1 * c.pump)});
+    }
+  } else v.volume = undefined;
   if (pump !== v.pump) {
     v.model.style.setProperty('--heart-pump', String(pump));
     v.pump = pump;
@@ -100,13 +137,13 @@ function draw(time) {
   const w = canvas.width, h = canvas.height, unit = Math.min(w, h);
   ctx.clearRect(0, 0, w, h);
   v.ink = smoke.length > 0;
-  for (const {birth, lane} of smoke) {
+  for (const {birth, lane, y: from} of smoke) {
     const age = (time - birth) / STEAM_MS;
     if (age < 0) continue;
-    const size = unit * (.036 + .18 * age);
+    const size = unit * (.03 + .16 * age);
     const x = w * vent.x + unit * age * (.08 + lane * .045 + .025 * Math.sin(age * 6));
-    const y = h * vent.y - unit * .22 * age;
-    ctx.globalAlpha = .72 * (1 - age) * Math.min(1, age * 18);
+    const y = h * from - unit * .22 * age;
+    ctx.globalAlpha = .6 * (1 - age) * Math.min(1, age * 18);
     ctx.drawImage(v.sprite, x - size / 2, y - size / 2, size, size);
   }
   ctx.globalAlpha = 1;
@@ -257,6 +294,6 @@ function sync(panel, config, active, stop, refresh) {
   return ready;
 }
 
-root.MedicalHeart = { sync, sample, draw, urls, failed: panel => !!view?.failed && view.panel === panel,
+root.MedicalHeart = { sync, sample, draw, urls, cycle, failed: panel => !!view?.failed && view.panel === panel,
   silhouette: () => view?.ready ? silhouette(view) : null };
 })(typeof window === 'undefined' ? this : window);

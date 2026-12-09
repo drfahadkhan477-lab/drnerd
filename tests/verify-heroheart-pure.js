@@ -487,6 +487,35 @@ head('the single file\'s heart: modules by URL, the model by its bytes');
      JSON.stringify(made));
 }
 
+head('the mechanical heart beats on the cardiac cycle: the pump is the ventricle\'s ejection (docs/DESIGN-PLAN.md, B1, B2)');
+{
+  /* MedicalHeart.cycle(sinceR, rr, Physio) puts the heart on Physio's cycle from the hero's R waves. Run against the real
+     src/core/physio.js: the pump is the share of the stroke ejected, so it must hold still while both valves are shut,
+     rise while the aortic valve is open, hold at its peak through relaxation, and be back by the next R wave. */
+  const box = { window: null }; box.window = box;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'src/core/physio.js'), 'utf8'), box);
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'src/ui/medicalheart.js'), 'utf8'), box);
+  const P = box.Physio, cycle = box.MedicalHeart && box.MedicalHeart.cycle;
+  ok('the cycle and the physiology are both there to measure (precondition)', typeof cycle === 'function' && !!P && typeof P.lvVolume === 'function' && P.EDV > P.ESV);
+  if (typeof cycle === 'function' && P) {
+    const rr = 60000 / 68, walk = (r, n) => Array.from({ length: n + 1 }, (_, i) => cycle(r * i / n, r, P));
+    const beat = walk(rr, 400), at = t0 => beat.filter(c => c.t >= t0[0] && c.t <= t0[1]);
+    const ivc = at([0.1, 0.155]), ej = at([0.156, 0.42]), ivr = at([0.425, 0.485]);
+    ok('at the R wave and through isovolumetric contraction the heart holds still', beat[0].pump < 0.01 && ivc.length > 3 && ivc.every(c => c.pump < 0.02),
+       JSON.stringify({ atR: +beat[0].pump.toFixed(3), ivcMax: +Math.max(...ivc.map(c => c.pump)).toFixed(3), n: ivc.length }));
+    const rising = ej.every((c, i) => i === 0 || c.pump >= ej[i - 1].pump - 1e-6);
+    ok('it contracts while the aortic valve is open, to the whole stroke at its close', ej.length > 10 && rising && ej[ej.length - 1].pump > 0.97,
+       JSON.stringify({ end: +ej[ej.length - 1].pump.toFixed(3), rising }));
+    ok('and holds there through isovolumetric relaxation', ivr.length > 3 && ivr.every(c => c.pump > 0.97), JSON.stringify(ivr.map(c => +c.pump.toFixed(2)).slice(0, 4)));
+    ok('it is back at rest by the next R wave', beat[beat.length - 1].pump < 0.05, String(+beat[beat.length - 1].pump.toFixed(3)));
+    const out = cs => cs.reduce((a, c, i) => a + (i ? Math.max(0, cs[i - 1].volume - c.volume) : 0), 0);
+    const sv = out(beat), fast = walk(60000 / 180, 400), svFast = out(fast);
+    ok('a sinus beat ejects Physio\'s stroke volume, which is what the steam is drawn from', Math.abs(sv - (P.EDV - P.ESV)) < 1.5, `${sv.toFixed(1)} mL of ${P.EDV - P.ESV}`);
+    ok('at 180 a minute the short filling makes a weaker beat, but still a beat', svFast < 0.75 * sv && svFast >= 0.29 * (P.EDV - P.ESV) && Math.max(...fast.map(c => c.pump)) < 0.75,
+       `${svFast.toFixed(1)} mL`);
+  }
+}
+
 head('the live wallpaper keeps its pace: 30 frames a second at most, none while still or hidden');
 {
   /* In a browser the real page costs more than a 30th of a second a frame, so a cap taken away was not seen there
