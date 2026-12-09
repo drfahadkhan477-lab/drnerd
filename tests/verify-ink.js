@@ -239,7 +239,12 @@ const TOOLS = () => {
         [['the session\'s place, on the Apex button', '#aiFab .fab-count'], ['a figure\'s zoom hint', '.fig-zoom-hint']]],
       /* Its pill, opened, says the chapter and the counts in words; the asks wait in the tray under the conversation, opened here to be read, with
          a key so the conversation is drawn rather than the setup (nothing is sent). */
-      ['the quiz, with Apex open on the session', () => { startAdhocQuiz([POOL.find(x => !x.bad && x.img)], null); }, () => { AI.provider = 'gemini'; AI.gemini = Object.assign({}, AI.gemini, { key: 'test-key' }); if (!document.getElementById('shell').classList.contains('ai-open')) toggleAI(); apexChipsOpen = true; sbDetail = true; buildAI(); },
+      ['the quiz, with Apex open on the session', () => { startAdhocQuiz([POOL.find(x => !x.bad && x.img)], null); }, () => { AI.provider = 'gemini'; AI.gemini = Object.assign({}, AI.gemini, { key: 'test-key' }); if (!document.getElementById('shell').classList.contains('ai-open')) toggleAI(); apexChipsOpen = true; buildAI();
+        /* The session's detail is the module's own state since E1 part 7s: it is opened as the reader opens it, by its row,
+           and whether it stood open is kept, so a title read while hidden is a FAIL below rather than a quiet pass. */
+        const row = () => document.querySelector('#aiSession .sb-row');
+        if (row() && row().getAttribute('aria-expanded') !== 'true') toggleSessionDetail();
+        (window.__sbOpen = window.__sbOpen || []).push(!!row() && row().getAttribute('aria-expanded') === 'true' && !!document.querySelector('#aiSession #sbDetail:not([hidden])')); },
         [['its chapter', '#aiSession .sb-title'], ['where the reader is', '#aiSession .sb-where'], ['the right answers it counts', '#aiSession .sb-stat[data-state="right"] b'],
          ['the wrong ones', '#aiSession .sb-stat[data-state="wrong"] b'], ['what each count is', '#aiSession .sb-stat[data-state="right"]'], ['an ask of Apex, in the tray', '#aiChips .sb-ask']]],
       ['the search screen', () => { openSearch(); }, () => {
@@ -272,6 +277,8 @@ const TOOLS = () => {
         for (const r of await read(probes)) { const k = where + ': ' + r.name; if (!per[k]) { per[k] = []; names.push(k); } per[k].push([label, r]); }
       }
     }
+    const sbOpen = await page.evaluate(() => window.__sbOpen || []);
+    ok('Apex\'s session was read opened, in every theme', sbOpen.length === STATES.length && sbOpen.every(Boolean), JSON.stringify(sbOpen));
     for (const k of names) {
       const bad = per[k].filter(([, r]) => r.missing || !(r.ratio >= 4.5));
       ok(`${k} clears 4.5:1 in every theme`, bad.length === 0,

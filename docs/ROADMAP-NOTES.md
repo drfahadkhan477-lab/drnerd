@@ -886,7 +886,20 @@ asked for when used, `icon` itself, and an arrow into each page name called, the
 that call `openSettings`, `closeSettings` and the rest from inside the page reach the same functions. Where the sheet
 returns focus, and the provider it shows, are now the module's. Held by `verify-settings-pure`, new, over a stub document
 and storage and a recording env, each check seen to fail.
-Next: 7i, the pen and its rail.
+*Done (8 December 2026):* part 7s, the session brain (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken out of
+order at the owner's ask. `syncApexBrain()`, `apexSessionHtml()`, `paintApexSession()`, `toggleSessionDetail()`,
+`sessionBrainTap()` and `sessionBrainKey()` are `src/ui/sessionbrain.js`'s `SessionBrain.sync`, `panelHtml`, `paint`, `toggle`,
+`tap` and `key`: the page's bodies as they stood, reaching the page through `env.` and the module's own `orbHtml`, `dockHtml`,
+`nearest`, `layout` and `step` without the `SessionBrain.` prefix. The reader's pick and the button's last drawing (`sbSel`,
+`sbAt`, `sbDrawn`, `sbDetail`) are the module's: only these read them. `SESSION_BRAIN_ENV` stands below the slot and above the
+boot, which asks for the panel's session. `sessionBrainModel()` and `onSession()` stay the page's one-liners. Held by
+`verify-sessionbrain-pure`, extended by 13 checks over a fresh module and a stub document, each seen to fail (the one for no
+screen transform only as the suite throwing).
+*Done (8 December 2026):* part 7w, the frames panel, also out of order at the owner's ask. `openFrames()`, `closeFrames()`
+and `framesWanted()` are `src/app/frames.js`'s `FramesPanel.open`, `close` and `wanted`: the page's bodies as they stood
+(`env.closeFrames` the only rename), with the line's timer the module's. The slot and `FRAMES_ENV` stand above the boot, which
+asks for both. Held by `verify-framemeter-pure`, extended by 8 checks over the module in a context of its own and the page's
+lines, each seen to fail (the tap's only as the suite throwing).
 *Done (9 December 2026):* part 7i, the pen and its rail (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). `sweepInkHosts`,
 `inkComp`, `repaintAll` and `mountInk` are `src/ui/ink.js`'s (`Ink.sweep`, `comp`, `repaintAll`, `mount`); `armAutoMinimize`,
 `disarmAutoMinimize`, `railMin`, `attachNotes`, `drawNotes`, `refreshRail`, `syncInkMode`, `pencilOn` and `syncRailShown` are

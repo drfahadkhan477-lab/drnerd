@@ -134,5 +134,60 @@ head('install() counts every context, before or after it, and changes nothing th
   ok('the line reads the installed meter', /^frames\/s \d+/.test(meter.line()) && /unseen: 5 off screen/.test(meter.line()), meter.line());
 }
 
+/* The line itself, opened and closed: src/app/frames.js (roadmap E1, part 7w), in a context of its own with a document,
+   timers, sessionStorage, location and history written here. */
+{
+  const fs = require('fs'), vm = require('vm');
+  const { blankComments } = require('./_source.js');
+  const J = x => JSON.stringify(x);
+  const world = ({ hash = '', stored = {}, throwing = false } = {}) => {
+    const log = [], body = [], timers = [];
+    const store = Object.assign({}, stored);
+    const sessionStorage = { getItem: k => { if (throwing) throw new Error('no'); return k in store ? store[k] : null; },
+      setItem: (k, v) => { if (throwing) throw new Error('no'); store[k] = String(v); }, removeItem: k => { if (throwing) throw new Error('no'); delete store[k]; } };
+    const doc = { body: { appendChild: el => { body.push(el); el.parent = body; } },
+      getElementById: id => body.find(el => el.id === id && !el.gone) || null,
+      createElement: t => { const el = { tag: t, attrs: {}, listeners: {}, textContent: '', setAttribute: (k, v) => { el.attrs[k] = v; },
+        addEventListener: (k, f) => { el.listeners[k] = f; }, remove: () => { el.gone = true; } }; return el; } };
+    const c = { document: doc, sessionStorage, location: { hash, pathname: '/app', search: '?x=1' },
+      history: { replaceState: (a, b, u) => log.push('replace ' + u) },
+      setInterval: (f, ms) => { timers.push({ f, ms, on: true }); return timers.length; },
+      clearInterval: id => { if (id && timers[id - 1]) timers[id - 1].on = false; log.push('clear ' + id); },
+      FrameMeter: { install: w => { log.push('install'); return { line: () => 'LINE ' + log.length }; } } };
+    c.window = c; vm.createContext(c);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'frames.js'), 'utf8'), c);
+    return { F: c.FramesPanel, c, log, body, timers, store };
+  };
+  const env = { closeFrames: () => {} };
+  const w = world();
+  w.F.open(env); w.F.open(env);
+  const lines = w.body.filter(el => el.id === 'framesLine');
+  ok('the frames line: open() installs the meter, keeps the choice for the tab, adds one line however often it is opened, labelled and a button',
+     w.log.filter(x => x === 'install').length === 2 && w.store['systole.frames'] === '1' && lines.length === 1 && lines[0].tag === 'button' && lines[0].type === 'button'
+     && lines[0].attrs['aria-label'] === 'Frames per canvas. Tap to close.', J([w.log, w.store, lines.length]));
+  /* Caught, so a line with no listener fails this check by name rather than stopping the suite. */
+  let closed = 0, tapErr = null; const w2 = world(); w2.F.open({ closeFrames: () => closed++ });
+  try { w2.body[0].listeners.click(); } catch (err) { tapErr = String(err && err.message || err); }
+  ok('a tap on the line closes it through the page\'s closeFrames', !tapErr && closed === 1, tapErr || String(closed));
+  ok('the line is written at once and once a second, by one timer at a time', w.timers.length === 2 && w.timers.every(t => t.ms === 1000) && !w.timers[0].on && w.timers[1].on && /^LINE /.test(lines[0].textContent), J(w.timers.map(t => [t.ms, t.on])));
+  const h = world({ hash: '#frames' }); h.F.open(env); h.F.close();
+  ok('close(): the timer stopped, the line taken off, the tab\'s choice forgotten, and #frames dropped from the address',
+     !h.timers[0].on && h.body[0].gone && !('systole.frames' in h.store) && h.log.includes('replace /app?x=1'), J(h.log));
+  const n = world(); n.F.close();
+  ok('closing with no line and no #frames touches nothing else', !n.log.some(x => /^replace/.test(x)));
+  ok('wanted(): #frames in the address, or the tab\'s choice; nothing else; false where the tab\'s storage throws',
+     world({ hash: '#frames' }).F.wanted() === true && world({ stored: { 'systole.frames': '1' } }).F.wanted() === true && world().F.wanted() === false
+     && world({ hash: '#other', stored: { 'systole.frames': '0' } }).F.wanted() === false && world({ throwing: true }).F.wanted() === false);
+  const t = world({ throwing: true }); let threw = false; try { t.F.open(env); t.F.close(); } catch (_) { threw = true; }
+  ok('a tab whose storage throws still opens and closes the line', !threw && t.body.length === 1 && t.body[0].gone);
+  const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const cnt = x => page.split(x).length - 1;
+  const LINES = ['function openFrames(){ return FramesPanel.open(FRAMES_ENV); }', 'function closeFrames(){ return FramesPanel.close(); }', 'function framesWanted(){ return FramesPanel.wanted(); }'];
+  const SL = '@@SLOT[src:src/app/frames.js]@@', EV = 'const FRAMES_ENV={closeFrames:()=>closeFrames()};', BOOT = '(function boot(){';
+  ok('the page keeps each name as one line, the slot and FRAMES_ENV above the boot that asks for them, and no timer of its own',
+     LINES.every(l => cnt(l) === 1) && cnt(SL) === 1 && cnt(EV) === 1 && page.indexOf(SL) < page.indexOf(EV) && page.indexOf(EV) < page.indexOf(BOOT) && !/\bframesTimer\b/.test(page),
+     LINES.map(cnt).join(' '));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

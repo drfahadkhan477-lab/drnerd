@@ -224,6 +224,57 @@ function model(S) {
     items: S.questions.map(x => x && x.n), chapter: S.chapter || (q && q.ch) || '', resumed: !!S.resumed };
 }
 
-root.SessionBrain = { GLYPH, layout, states, counts, nearest, step, orbHtml, fabLabel, fabCount, asks, asksHtml, dockHtml, said, dotR, model };
+/* ── the session in the Apex button and at the head of its panel (roadmap E1, part 7s): app/systole.html's syncApexBrain(),
+   apexSessionHtml(), paintApexSession(), toggleSessionDetail(), sessionBrainTap() and sessionBrainKey(), moved as they
+   stood, with the reader's pick (sbSel, sbAt), the button's last drawing (sbDrawn) and whether the brain is open
+   (sbDetail). The page keeps each name as one line over SESSION_BRAIN_ENV: S by getter; onSession, sessionBrainModel,
+   goToQ, paintApexSession and apexSessionHtml as arrows into the page's names; e and icon as themselves. These read the
+   document as the page did. ── */
+let sbSel=-1, sbAt=-1, sbDrawn='', sbDetail=false;
+function sync(env){
+  const fab=document.getElementById('aiFab'), orb=document.getElementById('fabBrain'), count=document.getElementById('fabCount');
+  if(!fab||!orb||!count) return;
+  if(!env.onSession()){
+    if(fab.classList.contains('has-brain')){ fab.classList.remove('has-brain'); orb.innerHTML=''; count.textContent=''; }
+    fab.setAttribute('aria-label','Open the Apex tutor'); sbDrawn=''; return;
+  }
+  /* The halo brightens when the session has changed since the button was last drawn, not at every draw of the same. */
+  const m=env.sessionBrainModel(), was=sbDrawn;
+  sbDrawn=m.qIdx+':'+m.states.map(x=>x.state.charAt(0)).join('');
+  if(sbDrawn===was) return;
+  m.fresh=true;
+  fab.classList.add('has-brain'); orb.innerHTML=orbHtml(m); count.textContent=fabCount(m);
+  fab.setAttribute('aria-label',fabLabel(m));
+}
+/* The panel's session, opened on the question on screen; '' off a question. buildAI() hands it to the head, where it is a
+   pill beside Apex's name on the setup screen and the conversation alike, so the conversation keeps the panel. */
+function panelHtml(env){
+  if(!env.onSession()) return '';
+  const m=env.sessionBrainModel();
+  /* The question picked is the one on screen whenever that changes (Next, Back, Go), and the reader's pick until then. */
+  if(sbAt!==m.qIdx||!(sbSel>=0&&sbSel<m.n)){ sbSel=m.qIdx; sbAt=m.qIdx; }
+  return dockHtml(m,sbSel,env.e,env.icon,sbDetail);
+}
+function paint(focusSel,env){
+  const old=document.getElementById('aiSession'); if(!old) return;
+  old.outerHTML=env.apexSessionHtml();
+  document.querySelector('#aiSession '+(focusSel||'.sb-brain'))?.focus({preventScroll:true});
+}
+/* The session's row opens on the brain, and shuts to one line over the conversation. */
+function toggle(env){ sbDetail=!sbDetail; env.paintApexSession('.sb-row'); }
+/* A tap anywhere on the brain picks the question nearest it: a point is a few pixels across, and a finger is not. */
+function tap(el,ev,env){
+  const m=el.getScreenCTM&&el.getScreenCTM(); if(!m||!m.a||!m.d) return;
+  const i=nearest(layout(env.S.questions.length),(ev.clientX-m.e)/m.a,(ev.clientY-m.f)/m.d);
+  if(i<0) return;
+  sbSel=i; env.paintApexSession();
+}
+function key(ev,env){
+  const k=step(sbSel,ev.key,env.S.questions.length);
+  if(k>=0){ ev.preventDefault(); sbSel=k; env.paintApexSession(); return; }
+  if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); env.goToQ(sbSel); }
+}
+
+root.SessionBrain = { GLYPH, sync, panelHtml, paint, toggle, tap, key, layout, states, counts, nearest, step, orbHtml, fabLabel, fabCount, asks, asksHtml, dockHtml, said, dotR, model };
 
 })(typeof window !== 'undefined' ? window : this);

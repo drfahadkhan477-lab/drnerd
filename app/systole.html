@@ -2808,52 +2808,16 @@ document.addEventListener('keydown',keysSeen,true);
    line). The button is outside #app, so a draw of a screen sets it (syncApexBrain()); the panel's session is drawn
    with the panel (buildAI()), and picked again in place, never by a rebuild of the panel, which would move its
    conversation. ── */
-let sbSel=-1, sbAt=-1, sbDrawn='', sbDetail=false;
 function sessionBrainModel(){ return SessionBrain.model(S); }
 function onSession(){ return QuizDeck.onSession(S); }
-function syncApexBrain(){
-  const fab=document.getElementById('aiFab'), orb=document.getElementById('fabBrain'), count=document.getElementById('fabCount');
-  if(!fab||!orb||!count) return;
-  if(!onSession()){
-    if(fab.classList.contains('has-brain')){ fab.classList.remove('has-brain'); orb.innerHTML=''; count.textContent=''; }
-    fab.setAttribute('aria-label','Open the Apex tutor'); sbDrawn=''; return;
-  }
-  /* The halo brightens when the session has changed since the button was last drawn, not at every draw of the same. */
-  const m=sessionBrainModel(), was=sbDrawn;
-  sbDrawn=m.qIdx+':'+m.states.map(x=>x.state.charAt(0)).join('');
-  if(sbDrawn===was) return;
-  m.fresh=true;
-  fab.classList.add('has-brain'); orb.innerHTML=SessionBrain.orbHtml(m); count.textContent=SessionBrain.fabCount(m);
-  fab.setAttribute('aria-label',SessionBrain.fabLabel(m));
-}
-/* The panel's session, opened on the question on screen; '' off a question. buildAI() hands it to the head, where it is a
-   pill beside Apex's name on the setup screen and the conversation alike, so the conversation keeps the panel. */
-function apexSessionHtml(){
-  if(!onSession()) return '';
-  const m=sessionBrainModel();
-  /* The question picked is the one on screen whenever that changes (Next, Back, Go), and the reader's pick until then. */
-  if(sbAt!==m.qIdx||!(sbSel>=0&&sbSel<m.n)){ sbSel=m.qIdx; sbAt=m.qIdx; }
-  return SessionBrain.dockHtml(m,sbSel,e,icon,sbDetail);
-}
-function paintApexSession(focusSel){
-  const old=document.getElementById('aiSession'); if(!old) return;
-  old.outerHTML=apexSessionHtml();
-  document.querySelector('#aiSession '+(focusSel||'.sb-brain'))?.focus({preventScroll:true});
-}
-/* The session's row opens on the brain, and shuts to one line over the conversation. */
-function toggleSessionDetail(){ sbDetail=!sbDetail; paintApexSession('.sb-row'); }
-/* A tap anywhere on the brain picks the question nearest it: a point is a few pixels across, and a finger is not. */
-function sessionBrainTap(el,ev){
-  const m=el.getScreenCTM&&el.getScreenCTM(); if(!m||!m.a||!m.d) return;
-  const i=SessionBrain.nearest(SessionBrain.layout(S.questions.length),(ev.clientX-m.e)/m.a,(ev.clientY-m.f)/m.d);
-  if(i<0) return;
-  sbSel=i; paintApexSession();
-}
-function sessionBrainKey(ev){
-  const k=SessionBrain.step(sbSel,ev.key,S.questions.length);
-  if(k>=0){ ev.preventDefault(); sbSel=k; paintApexSession(); return; }
-  if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); goToQ(sbSel); }
-}
+/* The button's brain and the panel's session, with what the reader has picked (sbSel, sbAt, sbDrawn, sbDetail), are
+   src/ui/sessionbrain.js's (roadmap E1, part 7s), over SESSION_BRAIN_ENV below its slot. The page keeps each name as one line. */
+function syncApexBrain(){ return SessionBrain.sync(SESSION_BRAIN_ENV); }
+function apexSessionHtml(){ return SessionBrain.panelHtml(SESSION_BRAIN_ENV); }
+function paintApexSession(focusSel){ return SessionBrain.paint(focusSel,SESSION_BRAIN_ENV); }
+function toggleSessionDetail(){ return SessionBrain.toggle(SESSION_BRAIN_ENV); }
+function sessionBrainTap(el,ev){ return SessionBrain.tap(el,ev,SESSION_BRAIN_ENV); }
+function sessionBrainKey(ev){ return SessionBrain.key(ev,SESSION_BRAIN_ENV); }
 /* ── Flag: mark the question on screen to come back to (src/core/flagset.js). Painted in place, not by render():
    a redraw replays the card's entrance, closes a sticky note being typed into and drops the keyboard's place.
    The count is what the bank still has, which is also what the Flagged card and deck count. toggleFlag() and
@@ -4092,6 +4056,8 @@ function goSessions(){ SessionsScreen.go(SESSIONS_ENV); }
 /* The question screen's markup, with the confidence and miss rows, is src/app/quiz.js. setConfidence() and
    setMissReason(), which repaint those rows' chips in place, stay where the rows were, with every other handler. */
 @@SLOT[src:src/ui/sessionbrain.js]@@
+const SESSION_BRAIN_ENV={get S(){ return S; },onSession:()=>onSession(),sessionBrainModel:()=>sessionBrainModel(),goToQ:i=>goToQ(i),
+  paintApexSession:f=>paintApexSession(f),apexSessionHtml:()=>apexSessionHtml(),e,icon};
 @@SLOT[src:src/app/quiz.js]@@
 function buildQuiz(){ return QuizScreen.screenHtml(S,LOG,CH_COLORS,{BANK,RATINGS,IMGS,Calib,hasPeers,hasMarkup,fmtInterval,fsrsPreview,chInk,e,icon,window}); }
 /* Answering and moving through a quiz are src/app/quiz.js too (docs/ROADMAP.md, E1): an option chosen, the next question
@@ -4305,32 +4271,12 @@ function closeSelfTest(){ return SelfTest.closeSelfTest(); }
    On for this tab until the line is tapped, so a reload mid-session keeps it;
    the meter it installs (src/core/framemeter.js) stays until the page closes.
    The line itself costs a timer once a second, which is said rather than hidden. */
-let framesTimer=null;
-function openFrames(){
-  const meter=FrameMeter.install(window);
-  try{ sessionStorage.setItem('systole.frames','1'); }catch(_){}
-  let el=document.getElementById('framesLine');
-  if(!el){
-    el=document.createElement('button'); el.id='framesLine'; el.type='button';
-    el.setAttribute('aria-label','Frames per canvas. Tap to close.');
-    el.addEventListener('click',closeFrames);
-    document.body.appendChild(el);
-  }
-  const tick=()=>{ el.textContent=meter.line(); };
-  tick(); clearInterval(framesTimer); framesTimer=setInterval(tick,1000);
-}
-function closeFrames(){
-  clearInterval(framesTimer); framesTimer=null;
-  const el=document.getElementById('framesLine'); if(el) el.remove();
-  try{ sessionStorage.removeItem('systole.frames'); }catch(_){}
-  if(location.hash==='#frames'){
-    try{ history.replaceState(null,'',location.pathname+location.search); }catch(_){}
-  }
-}
-function framesWanted(){
-  if(location.hash==='#frames') return true;
-  try{ return sessionStorage.getItem('systole.frames')==='1'; }catch(_){ return false; }
-}
+/* The line is src/app/frames.js's (roadmap E1, part 7w): written into the page here, above the boot that asks for it. */
+@@SLOT[src:src/app/frames.js]@@
+const FRAMES_ENV={closeFrames:()=>closeFrames()};
+function openFrames(){ return FramesPanel.open(FRAMES_ENV); }
+function closeFrames(){ return FramesPanel.close(); }
+function framesWanted(){ return FramesPanel.wanted(); }
 
 (function boot(){
   dismissSplash();

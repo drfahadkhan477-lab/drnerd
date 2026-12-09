@@ -96,9 +96,7 @@ const PENDING = [
   ['7r', 'Apex\'s panel', [
    'apexPanelState', 'apexPanelRestore', 'apexLocalAction', 'apexPutPanel', 'apexFigsFor', 'mountApexAvatar',
    'apexSetState', 'apexPulse', 'mountFabAvatar', 'toggleApexFull', 'apexIsFull', 'openHomeApex', 'toggleAI', 'buildAI']],
-  ['7s', 'the session brain', [
-   'syncApexBrain', 'apexSessionHtml', 'paintApexSession', 'toggleSessionDetail', 'sessionBrainTap',
-   'sessionBrainKey']],
+  ['7s', 'the session brain', []],   // done: syncApexBrain, apexSessionHtml, paintApexSession, toggleSessionDetail, sessionBrainTap, sessionBrainKey (SessionBrain)
   ['7t', 'Home\'s heart', [
    'setHeroLesion', 'applyHeroLesion', 'toggleHeroMechanics', 'cssColor', 'mountBullseye', 'mountHero',
    'startHeroRotation', 'heroLoadScan', 'paintHeroScanCredit', 'toggleHeroCredit', 'setHeroBeatRate',
@@ -109,8 +107,7 @@ const PENDING = [
   ['7v', 'Home\'s pager and the Brain page', [
    'brainPick', 'brainTap', 'brainKey', 'homeMotionOK', 'homePagerScroll', 'homePagerSync', 'homeMark',
    'homeFillBrain', 'homeGo', 'homeOpen', 'mountHomePager']],
-  ['7w', 'the frames panel', [
-   'openFrames', 'closeFrames', 'framesWanted']],
+  ['7w', 'the frames panel', []],   // done: openFrames, closeFrames, framesWanted (FramesPanel)
 ];
 /* Waiting for the owner: nothing now. buildAI was here (part 4 kept it the page's as "the part that touches the page",
    which is not one of the four reasons); the owner decided it moves into ApexPanel in 7r. */
