@@ -55,7 +55,7 @@ function world(over = {}) {
   const log = [], timers = [], cleared = [], saved = [], stored = {}, messages = [];
   const fetches = [];
   const ctx = {
-    document: rootEl, location: { protocol: over.protocol || 'https:' },
+    document: rootEl, location: { protocol: over.protocol || 'https:' }, SYSTOLE_PUBLIC: over.pub === true,
     fetch: async (url, o) => { fetches.push({ url, o }); if (over.fetchThrows) throw new Error('offline'); return over.response || { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'hi' }] } }] }) }; },
     navigator: { clipboard: { readText: async () => { if (over.clipBlocked) throw new Error('blocked'); return '  AIzaPASTED  '; } } },
     localStorage: { setItem: (k, v) => { if (over.storageFull) throw new Error('quota'); stored[k] = v; } },
@@ -128,6 +128,8 @@ const last = w => w.messages[w.messages.length - 1] || '';
     ok('no answer at all: the network is named, and the button is back', /could not reach the service/.test(down.E.aiTestResult.textContent) && down.E.aiTestGeneration.disabled === false);
     const file = world({ protocol: 'file:', AI: { gemini: { key: '', model: 'm1' } } }); file.bind(); await press(file, 'aiTestGeneration');
     ok('opened as a file with no key saved: asked to save one, and nothing sent', file.E.aiTestResult.textContent === 'Save a key before testing.' && file.fetches.length === 0);
+    const pubT = world({ pub: true, AI: { gemini: { key: '', model: 'm1' } } }); pubT.bind(); await press(pubT, 'aiTestGeneration');
+    ok('the public build with no key saved: asked to save one, and nothing sent to a relay it does not have', pubT.E.aiTestResult.textContent === 'Save a key before testing.' && pubT.fetches.length === 0);
     const gone = world(); gone.bind(); const p = gone.E.aiTestGeneration.onclick(); gone.E.aiTestGeneration.isConnected = false; await p; await settle();
     ok('a panel closed while it waited is not written to', !/Generation succeeded/.test(gone.E.aiTestResult.textContent));
   }
@@ -165,6 +167,8 @@ const last = w => w.messages[w.messages.length - 1] || '';
   {
     const file = world({ protocol: 'file:' }); file.bind(); await press(file, 'aiSave');
     ok('opened as a file with no key: asked to paste one first', last(file) === 'Paste your key first.' && file.log.length === 0);
+    const pubC = world({ pub: true }); pubC.bind(); await press(pubC, 'aiSave');
+    ok('the public build with no key: asked to paste one first', last(pubC) === 'Paste your key first.' && pubC.log.length === 0);
     const wrong = world(); wrong.bind(); wrong.E.aiKey.value = 'sk-nope'; await press(wrong, 'aiSave');
     ok('another vendor\'s shape of key is refused before anything is asked', /A Gemini key starts with <b>AQ\.<\/b> or <b>AIza<\/b>/.test(last(wrong)) && wrong.log.length === 0 && wrong.saved.length === 0, last(wrong));
     const w = world(); w.bind(); w.E.aiKey.value = 'AIzaNEW1'; await press(w, 'aiSave');
@@ -214,6 +218,7 @@ const last = w => w.messages[w.messages.length - 1] || '';
     vm.createContext(ctxH); vm.runInContext(MOD, ctxH);
     const H = (over = {}) => {
       ctxH.location.protocol = over.file ? 'file:' : 'https:';
+      ctxH.SYSTOLE_PUBLIC = over.pub === true;
       const AI = Object.assign({ provider: 'gemini', gemini: { key: '', model: 'm2' }, openai: { key: 'sk-<saved>', model: 'gpt' },
         claude: { models: over.claudeModels || {} } }, over.AI || {});
       const env = { AI: () => AI, e: esc, icon: (n, c) => `<i:${n}>`,
@@ -226,6 +231,9 @@ const last = w => w.messages[w.messages.length - 1] || '';
     ok('a button for each provider on the site, Gemini alone opened as a file, the one in use marked, names escaped',
        J(provs(site)) === J(['gemini', 'openai', 'claude']) && J(provs(file)) === J(['gemini']) && /class="prov-pick on" data-prov="gemini"/.test(site) && site.includes('free &lt;tier&gt;'));
     ok('by default the provider in use', provs(H({ AI: { provider: 'openai' } })).length === 3 && /class="prov-pick on" data-prov="openai"/.test(H({ AI: { provider: 'openai' } })));
+    const pub = H({ pub: true });
+    ok('the public build is set up as a file is: Gemini alone, the one-time setup, and no hosted key in use (docs/PUBLIC-APP.md)',
+       J(provs(pub)) === J(['gemini']) && pub.includes('<h2>One-time setup</h2>') && pub.includes('Active connection: No key configured · m2') && !pub.includes('Hosted key'));
     ok('on the site its settings, as a file the one-time setup', site.includes('<h2>Provider settings</h2>') && file.includes('<h2>One-time setup</h2>'));
     ok('the key\'s field: the vendor\'s shape as its hint, or a plain one, and the saved key escaped', site.includes('placeholder="AQ...."') && H({ p: 'openai' }).includes('placeholder="sk-..."') && H({ p: 'openai' }).includes('value="sk-&lt;saved&gt;"'));
     ok('Paste, named, with its clipboard; Show; the message line; the test and its result', site.includes('<button class="key-paste" id="aiPaste" title="Paste from clipboard"><i:clipboard></button>') && site.includes('id="aiKeyVisibility" aria-pressed="false">Show key<') && site.includes('<div id="keyMsg" class="key-msg" role="status"></div>') && site.includes('id="aiTestGeneration"') && site.includes('<p id="aiTestResult" role="status">'));

@@ -52,10 +52,10 @@ function loaderText() {
   return new Function('return `' + body + '`;')();
 }
 const BUILD_ID = '1111111111111111';
-function page(noContent) {
+function page(noContent, pub = false) {
   const mods = noContent ? '<script>\n' + ['zipread.js', 'bankpack.js', 'bankstore.js'].map(f => read('src/core/' + f)).join('\n') + '\n</script>\n' : '';
   return '<!doctype html><html><head><meta charset="utf-8"></head><body><div id="splash"><span class="sp-word"></span><span class="sp-sub"></span></div>' + mods +
-    loaderText().replace('__BUILD_ID__', BUILD_ID).replace('__APP_INTEGRITY__', 'sha256-' + require('crypto').createHash('sha256').update(APP).digest('base64')).replace('__COMMIT__', 'c1').replace('__HEART_MESH__', '').replace('__NO_CONTENT__', noContent ? 'true' : 'false') +
+    loaderText().replace('__BUILD_ID__', BUILD_ID).replace('__APP_INTEGRITY__', 'sha256-' + require('crypto').createHash('sha256').update(APP).digest('base64')).replace('__COMMIT__', 'c1').replace('__HEART_MESH__', '').replace('__NO_CONTENT__', noContent ? 'true' : 'false').replace('__PUBLIC_BUILD__', pub ? 'true' : 'false') +
     '</body></html>';
 }
 /* The stand-in app does what the real one does with the notes: fetches the
@@ -136,6 +136,18 @@ const settle = (pg, fn, arg) => pg.waitForFunction(fn, arg === undefined ? null 
     splashHidden: document.getElementById('splash').style.display === 'none' }));
   ok('the import screen is shown, over a hidden splash', first.dialog && first.splashHidden, JSON.stringify(first));
   ok('and the app is not started on nothing', !first.ran);
+  /* The words on it: the owner's build names the packer; the public build (docs/PUBLIC-APP.md) speaks to anyone. */
+  const ownerSaid = await pg.evaluate(() => (document.getElementById('bankImport') || {}).textContent || '');
+  ok('the owner\'s import screen names the package tools/pack-content.js makes', /tools\/pack-content\.js/.test(ownerSaid) && !/right to use/.test(ownerSaid), ownerSaid.slice(0, 160));
+  {
+    const pp = await ctx.newPage();
+    await pp.route('**/*', r => r.fulfill({ status: 200, contentType: 'text/html', body: page(true, true) }));
+    await pp.goto('http://public.test/');
+    await settle(pp, () => document.getElementById('bankImport'));
+    const pubSaid = await pp.evaluate(() => (document.getElementById('bankImport') || {}).textContent || '');
+    ok('the public build\'s speaks to anyone: a bank they have the right to use, and no tools/pack-content.js', /right to use/.test(pubSaid) && !/pack-content/.test(pubSaid), pubSaid.slice(0, 160));
+    await pp.close();
+  }
   ok('no request went to content/ at all', contentHits.length === 0, contentHits.join(','));
 
   section = 'refused package';

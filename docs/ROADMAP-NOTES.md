@@ -25,6 +25,11 @@ environment and a spending limit for A3, and a working Cloudflare token
 (this session's was refused, so the `APEX_DB` binding of F8 and the Pages
 secrets were not read).
 
+**On 9 December 2026** (master at `c973d66`, through #665): E1 is done.
+The owner chose to make Systole a public app: import-only questions, Apex
+with the user's own key, Google Play first. `docs/PUBLIC-APP.md` is that
+plan and its order; its first PR adds `npm run build:public`.
+
 ## How this review was done
 
 - **Read:** `AGENTS.md`, every page in `docs/`, `tasks/lessons.md`, the shell

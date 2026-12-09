@@ -32,12 +32,16 @@
 (function (root) {
 'use strict';
 
+/* No relay behind this copy (ApexWire.noRelay: a file:// page, or the public build), so only a typed key works. Read
+   here rather than through env.ApexWire(), which html()'s callers do not hand in; the rule is the same two clauses. */
+const noRelay=()=>location.protocol==='file:'||root.SYSTOLE_PUBLIC===true;
+
 function bind(env, root=document, provider=()=>env.AI().provider, switched=env.switchProvider, connected=()=>env.buildAI(), detachCancels=false){
   const find=id=>root.querySelector('#'+id);
   const test=find('aiTestGeneration');
   if(test) test.onclick=async()=>{
     const p=provider(), saved={...env.AI()[p]}, output=find('aiTestResult');
-    if(!saved.key&&location.protocol==='file:'){output.textContent='Save a key before testing.';return;}
+    if(!saved.key&&noRelay()){output.textContent='Save a key before testing.';return;}
     test.disabled=true;output.textContent='Testing saved connection…';
     const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),30000);
     try{
@@ -81,7 +85,7 @@ function bind(env, root=document, provider=()=>env.AI().provider, switched=env.s
   btn.onclick=async()=>{
     const p=provider(), name=(env.PROVIDERS().find(x=>x[0]===p)||['',p])[1];
     const k=env.cleanKey(inp.value);
-    if(!k&&location.protocol==='file:'){ keyMsg('Paste your key first.','warn'); return; }
+    if(!k&&noRelay()){ keyMsg('Paste your key first.','warn'); return; }
     const validPrefixes=[].concat(env.KEY_PREFIX()[p]);
     if(k&&!validPrefixes.some(pfx=>k.startsWith(pfx))){
       keyMsg(`A ${name} key starts with <b>${validPrefixes.join('</b> or <b>')}</b>. That looks like a different kind of key.`,'warn');
@@ -137,7 +141,7 @@ function html(env, p=env.AI().provider){
   const icon=env.icon, e=env.e;
   const meta=env.PROVIDERS().find(x=>x[0]===p);
   const models=env.MODELS()[p], active=env.AI()[p];
-  const onSite=location.protocol!=='file:';
+  const onSite=!noRelay();
   const buttons=env.PROVIDERS().filter(([id])=>onSite||id==='gemini').map(([id,name,tag])=>
     `<button class="prov-pick${id===p?' on':''}" data-prov="${id}"><span class="pp-name">${e(name)}</span><span class="pp-tag">${e(tag)}</span></button>`).join('');
   if(p==='claude') return `<div class="setup"><h2>Hosted Claude</h2><div class="prov-row">${buttons}</div>
