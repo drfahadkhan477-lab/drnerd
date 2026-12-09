@@ -67,6 +67,10 @@ had, so Daylight and Midnight are lit as before); each dark palette rims the bra
 and Contrast no glow. A theme change lights the heart again with one draw. The steam takes `--steam-ink`: grey on a light
 card, pale on a dark one (the old steam averaged a luminance of 94 of 255 even on Midnight). `verify-homepager` holds all three.
 
+*Done (December 2026), C3:* on an iPad on its side the mechanical heart has its own box, centred under the words with
+the trace behind it: as drawn it covers 28%, 26% and 31% of the hero card at 1024, 1180 and 1366px wide (it was 11%, 11%
+and 16%), clear of every greeting (`verify-homepager`).
+
 ## D. The palette stops at the feature cards
 
 The Rhythm, Echo, Practice and Sessions cards and Home's Labs and Apex doors are gradients with fixed hues
