@@ -72,9 +72,7 @@ const PENDING = [
   ['7j', 'the draw\'s parts and the header\'s capsule', []],   // done: part 7j (Page, GNav)
   ['7k', 'figures and the related question', []],   // done: part 7k (FigViewer, Peek)
   ['7l', 'an answer\'s bookkeeping', []],   // done: part 7l (ProgressData, ReviewQueue, QuizDeck, QuizScreen, Resume)
-  ['7m', 'the ways in and out of a question', [
-   'restoreQuizState', 'focusEl', 'clearAnnounce', 'markShown', 'restartQuiz', 'startAdhocQuiz', 'jumpTo', 'goHome',
-   'goLab', 'goPractice', 'goLabs']],
+  ['7m', 'the ways in and out of a question', []],   // done: part 7m (QuizScreen, Page, RhythmLabScreen, PracticeScreen, HomeScreen)
   ['7n', 'the notes and their index', [
    'refSeedApply', 'indexStep', 'buildIndex', 'warmIndex', 'invalidateIndex', 'search', 'nsSearch', 'refAdd',
    'refUpdate', 'refDelete', 'adoptRefs', 'blobBytes', 'blobText', 'refImgSrc', 'refImgSize', 'rateNoteRecall',

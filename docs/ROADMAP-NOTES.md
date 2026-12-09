@@ -936,6 +936,16 @@ Next: 7k, figures and the related question.
 env, each env read from the page and held to what the module asks) and `verify-confusable-pure`, which now deals through the
 module over the page's own `REVIEW_DECK_ENV`; each new or changed check seen to fail.
 Next: 7k, figures and the related question.
+*Done (9 December 2026):* part 7m, the ways in and out of a question (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), also
+before 7k at the owner's word. `startAdhocQuiz`, `jumpTo`, `restoreQuizState`, `clearAnnounce`, `markShown` and `restartQuiz` are
+`QuizScreen`'s (`QUIZ_WAY_ENV`); `goHome` and `focusEl` are `Page`'s, and `goLab`, `goPractice` and `goLabs` are
+`RhythmLabScreen`'s, `PracticeScreen`'s and `HomeScreen`'s (`GO_ENV`). Both envs hand `closePeek` by a getter that is undefined
+where the page has none, so `goHome`'s guard reads as it did; `GO_ENV` lends `homePage` by getter and setter. Each body as it
+stood (undoing the renames gives back the shell's text exactly). Held by `verify-quiz-pure` and `verify-page-pure` (each moved
+body run over a stub env, each env read from the page and held to what the modules ask); the 7j and 7l env checks, which read
+to the end of their module, now stop at 7m's section, and were seen to fail on a defect in their own; each new or changed
+check seen to fail.
+Next: 7k, figures and the related question.
 *Done (9 December 2026):* parts 7k and 7o, in one PR (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). 7k: `figMeasure`, `openFigure`, `openFigureFrom` and `openQuestionFigures` are `src/ui/figviewer.js`'s (`FigViewer.measure`,
 `openOne`, `openFrom`, `openQuestion`), over `FIG_VIEWER_ENV`, which now lends an arrow into the page's `openFigures`, `figLabel`,
 `FigZoom`, `QBYID`, `IMGS` and `S`, so `verify-figzoom`'s replacement of `openQuestionFigures` is still the one reached;
@@ -952,7 +962,7 @@ markup-drawing functions keep) and the card's `const document=env.doc()` (as `Pe
 the page and run, and by `verify-voicesession-pure`, new; `verify-apexctx-pure` and `verify-memory-pure` take `src/app/mock.js`
 with `apexAway`, `verify-sessions-pure` the voice module with `voiceAvailable`, and `verify-figzoom-pure` and
 `verify-apexpanel-pure` read the gathering in the module. Each new or changed check seen to fail.
-Next: 7m, the ways in and out of a question.
+Next: 7n, the notes and their index.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
