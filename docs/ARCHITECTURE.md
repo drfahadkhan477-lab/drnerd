@@ -622,7 +622,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* `apexSessionHtml` is reached by the boot; `SessionBrain`'s slot stands above it.
    *Suites that read them by name or text:* `verify-apexpanel-pure` `verify-page-pure` `verify-sessionbrain-pure`.
    *Browser, Chromium while iterating:* `quiznav`, `apexpage`, `polish`, `a11y`, `taps`. *WebKit once at the end:* `apexpage`, `taps`.
-19. **7t, Home's heart.** Into `HeroHeart`, `Bullseye`: `setHeroLesion`, `applyHeroLesion`, `toggleHeroMechanics`, `cssColor`, `mountBullseye`, `mountHero`, `startHeroRotation`, `heroLoadScan`, `paintHeroScanCredit`, `toggleHeroCredit`, `setHeroBeatRate`, `paintHeroLabel`.
+19. **7t, Home's heart.** Into `HeroHeart`, `Bullseye`: `setHeroLesion`, `applyHeroLesion`, `toggleHeroMechanics`, `cssColor`, `mountBullseye`, `mountHero`, `startHeroRotation`, `heroLoadScan`, `paintHeroScanCredit`, `toggleHeroCredit`, `setHeroBeatRate`, `paintHeroLabel` (done: part 7t, over `HERO_ENV` below `HeroHeart`'s slot; the page's `hero…` lets stay, lent by getter and setter, since browser suites read and set them; `heroCreditOpen` and `homeBull` are the modules').
    *Load:* None.
    *Suites that read them by name or text:* `verify-bullseye-pure` `verify-homescreen-pure` `verify-page-pure` `verify-heroart` `verify-home` `verify-polish` `verify-pwa`. *Replaced from inside the page:* `verify-home` replaces `toggleHeroMechanics`.
    *Browser, Chromium while iterating:* `home`, `heroart`, `polish`, `homepager`, `heartreuse`, `loops`, `floor`, `pwa` (`--pwa`). *WebKit once at the end:* `home`, `heroart`, `homepager`, `floor`.
@@ -884,19 +884,19 @@ copy). The map's section is the heading it stands under.
 | `gnavSync` | The header's capsule | `GNav` | 7j | `RENDER_ENV` | page-pure |
 | `gnavGo` | The header's capsule | `GNav` | 7j | `ACTIONS` | gnav-pure |
 | `buildNav` | The header's capsule | `GNav` | 7j | `RENDER_ENV` | page-pure |
-| `setHeroLesion` | The header's capsule | `HeroHeart` | 7t | `CHANGE_ACTIONS` | homescreen-pure |
-| `applyHeroLesion` | The header's capsule | `HeroHeart` | 7t | `HERO_HEART_ENV` | — |
-| `toggleHeroMechanics` | The header's capsule | `HeroHeart` | 7t | `ACTIONS` | heroart home ⇄ homescreen-pure |
-| `cssColor` | The header's capsule | `Bullseye` | 7t | — | bullseye-pure |
-| `mountBullseye` | The header's capsule | `Bullseye` | 7t | — | bullseye-pure |
-| `mountHero` | The header's capsule | `HeroHeart` | 7t | `RENDER_ENV` | bullseye-pure homescreen-pure page-pure |
-| `startHeroRotation` | The header's capsule | `HeroHeart` | 7t | `HOME_MOTION_ENV` | homescreen-pure |
+| `setHeroLesion` | The header's capsule | `HeroHeart` | done (7t) | `CHANGE_ACTIONS` | homescreen-pure |
+| `applyHeroLesion` | The header's capsule | `HeroHeart` | done (7t) | `HERO_HEART_ENV` | — |
+| `toggleHeroMechanics` | The header's capsule | `HeroHeart` | done (7t) | `ACTIONS` | heroart home ⇄ homescreen-pure |
+| `cssColor` | The header's capsule | `Bullseye` | done (7t) | — | bullseye-pure |
+| `mountBullseye` | The header's capsule | `Bullseye` | done (7t) | — | bullseye-pure |
+| `mountHero` | The header's capsule | `HeroHeart` | done (7t) | `RENDER_ENV` | bullseye-pure homescreen-pure page-pure |
+| `startHeroRotation` | The header's capsule | `HeroHeart` | done (7t) | `HOME_MOTION_ENV` | homescreen-pure |
 | `loadHeart3d` | The header's capsule | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `HERO_HEART_ENV` load: `var AMBIENT` | — |
-| `heroLoadScan` | The header's capsule | `HeroHeart` | 7t | `HERO_HEART_ENV` | — |
-| `paintHeroScanCredit` | The header's capsule | `HeroHeart` | 7t | `HERO_HEART_ENV` | pwa |
-| `toggleHeroCredit` | The header's capsule | `HeroHeart` | 7t | `ACTIONS` | homescreen-pure |
-| `setHeroBeatRate` | The header's capsule | `HeroHeart` | 7t | — | heroart polish |
-| `paintHeroLabel` | The header's capsule | `HeroHeart` | 7t | — | polish |
+| `heroLoadScan` | The header's capsule | `HeroHeart` | done (7t) | `HERO_HEART_ENV` | — |
+| `paintHeroScanCredit` | The header's capsule | `HeroHeart` | done (7t) | `HERO_HEART_ENV` | pwa |
+| `toggleHeroCredit` | The header's capsule | `HeroHeart` | done (7t) | `ACTIONS` | homescreen-pure |
+| `setHeroBeatRate` | The header's capsule | `HeroHeart` | done (7t) | — | heroart polish |
+| `paintHeroLabel` | The header's capsule | `HeroHeart` | done (7t) | — | polish |
 | `pearlAll` | The header's capsule | `HomeScreen` | 7u | `HOME_ENV` | _pearl-stability homepager homescreen-pure pearl pearlbake-pure pwa |
 | `pearlOpen` | The header's capsule | `HomeScreen` | 7u | `ACTIONS` | homescreen-pure pearl |
 | `pearlNext` | The header's capsule | `HomeScreen` | 7u | `PEARL_FIT_ENV` `ACTIONS` | _pearl-stability homescreen-pure pearl |
