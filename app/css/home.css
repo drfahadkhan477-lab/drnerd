@@ -939,6 +939,18 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
   #app[data-screen="home"] #homePage0 .hero-h1:not(.hero-h1-long){font-size:clamp(40px,4.6vw,60px)}
 }
 
+/* The mechanical heart on an iPad on its side (docs/DESIGN-PLAN.md, C3): capped by the anatomical heart's narrow column it
+   covered 11% of the hero card, as drawn. It stands centred under the words instead, from the card's foot up to the
+   greeting, with the trace running behind it as it does upright: a quarter of the card or more, clear of every greeting
+   (verify-homepager). The anatomical heart keeps its place above. */
+@media(min-width:700px) and (orientation:landscape){
+  #app[data-screen="home"] #homePage0 .hero-medical{top:auto;bottom:clamp(16px,3vh,32px);left:0;right:0;margin:0 auto;width:100%;height:min(62%,560px)}
+}
+/* Under 1300px the hero is the narrow column, its rhythm line lower: half the card's height keeps the heart under it. */
+@media(min-width:700px) and (max-width:1299px) and (orientation:landscape){
+  #app[data-screen="home"] #homePage0 .hero-medical{height:50%}
+}
+
 /* ── One page (the owner's choice, November 2026) ──
    No tab bar and no sideways swipe: the pager still holds the three pages, side by side, but only a door moves it
    (homeOpen), so Home scrolls up and down and nothing else. On an iPad the doors share the bottom row with the Apex button,
