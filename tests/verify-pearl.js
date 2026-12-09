@@ -31,6 +31,17 @@ const ok = (label, cond, detail = '') => {
 };
 let section = '';
 
+/* THE CARD ON SCREEN HAS BEEN MEASURED since it was drawn: a precondition of every check that reads what the measure
+   decides (the fade, Show all), never the decision itself. pearlFit() writes data-pearl-fit-id on #pearlCard each time it
+   runs, whatever it decides, and the card's markup (src/app/home.js) has none, so a card just drawn has none until then.
+   Since #645 the measure waits for the next frame (pearlWatch), and a redraw of Home over Home finishes the steps'
+   entrances at once (settleEntrances), so "no animation running" is true before any frame has come; headless WebKit on
+   a loaded runner then drew that frame seconds later, and the checks read the markup's own state: the card 1052px over
+   with no fade and Show all hidden, which no painted frame shows, since the frame runs the measure before it paints.
+   Before #645 the fonts' promise measured the card in a microtask straight after the draw, and the waits leaned on that
+   without saying so. */
+const pearlMeasured = () => { const c = document.getElementById('pearlCard'); return !!c && c.dataset.pearlFitId !== undefined; };
+
 
 (async () => {
   const browser = await launch();
@@ -534,6 +545,7 @@ let section = '';
   await settled(page, () => !!document.querySelector('#pearlCard .pearl-step') && !window.__vtLive, { label: 'the longest pearl in landscape' });
   await settled(page, () => !document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity),
     { label: 'the steps to arrive' });
+  await settled(page, pearlMeasured, { label: 'the longest pearl\'s card to be measured, in landscape' });
   const more = await page.evaluate(() => {
     const wrap = document.getElementById('pearlBody'), card = document.getElementById('pearlCard');
     const cue = () => { const b = card.querySelector('.pearl-morecue'); return !!b && getComputedStyle(b).display !== 'none' && b.tagName === 'BUTTON'; };
@@ -571,6 +583,7 @@ let section = '';
   await settled(page, () => !!document.querySelector('#pearlCard .pearl-step') && !window.__vtLive, { label: 'the longest pearl in portrait' });
   await settled(page, () => !document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity),
     { label: 'the steps to land, in portrait' });
+  await settled(page, pearlMeasured, { label: 'the longest pearl\'s card to be measured, in portrait' });
   const port = await page.evaluate(() => { const w = document.getElementById('pearlBody'), c = document.getElementById('pearlCard'), b = document.getElementById('pearlMore');
     return { over: w.scrollHeight - w.clientHeight, fade: c.classList.contains('pearl-more'), btn: getComputedStyle(b).display, stacked: getComputedStyle(c).flexDirection }; });
   ok('in portrait the pearl is stacked, the steps across the whole card', port.stacked === 'column', port.stacked);
