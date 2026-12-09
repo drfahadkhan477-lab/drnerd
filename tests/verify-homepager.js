@@ -111,6 +111,20 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
         const c = await crossing();
         ok(`${width}px: no word of any of the day's greetings sits under the heart`, !!c && c.hours === 5 && c.over.length === 0, JSON.stringify(c));
       }
+      /* C3 (docs/DESIGN-PLAN.md): on an iPad on its side the heart was capped by a narrow column, 17% of the hero card. It
+         now fills at least a quarter of the card's area, as drawn, inside the card and clear of every greeting. */
+      for (const [width, height] of [[1024, 768], [1180, 820], [1366, 1024]]) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => homeGo(0, false)); await still('Home on its side');
+        await settled(page, () => { const s = MedicalHeart.silhouette(), h = document.querySelector('#homePage0 .hero-live').getBoundingClientRect();
+          return !!s && s.right <= h.right + 1 && s.right - s.left > 40; }, { label: 'the heart to be drawn at ' + width + 'px' });
+        const c = await crossing();
+        const fit = await page.evaluate(() => { const s = MedicalHeart.silhouette(), h = document.querySelector('#homePage0 .hero-live').getBoundingClientRect();
+          return { share: +(((s.right - s.left) * (s.bottom - s.top)) / (h.width * h.height)).toFixed(3),
+            inside: s.left >= h.left - 1 && s.right <= h.right + 1 && s.top >= h.top - 1 && s.bottom <= h.bottom + 1 }; });
+        ok(`${width}×${height}: the heart fills a quarter of the hero or more, inside it, under no word of any greeting`,
+           !!c && c.hours === 5 && c.over.length === 0 && fit.share >= 0.25 && fit.inside, JSON.stringify({ ...fit, over: c && c.over }));
+      }
       await page.setViewportSize({ width: 1180, height: 820 });
       await page.evaluate(() => homeGo(0, false)); await still('Home after the phones');
 
