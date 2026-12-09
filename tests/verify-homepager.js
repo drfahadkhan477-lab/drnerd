@@ -251,8 +251,10 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
           const c = document.querySelector('.hero-medical-view canvas[aria-hidden="true"]'), m = document.querySelector('.hero-medical-model');
           await new Promise(r => setTimeout(r, 1200));
           let ink = 0, pump = 0, frames = 0, other = 0;
+          /* Two seconds and twenty frames, whichever ends later: software WebKit on a loaded machine drew ten frames in
+             two seconds, and a window counted by the clock alone is as long as the machine is fast. */
           const end = performance.now() + 2000;
-          while (performance.now() < end) {
+          while (performance.now() < end || frames < 20) {
             await new Promise(r => requestAnimationFrame(r)); frames++;
             if ((typeof heroMon.o.kind === 'function' ? heroMon.o.kind() : heroMon.o.kind) !== k) other++;
             const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
@@ -262,7 +264,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
           return { ink, pump, frames, other };
         }, kind);
         ok(`in ${kind === 'vfib' ? 'VF' : kind === 'pea' ? 'PEA' : 'asystole'} the heart ejects nothing: no beat and no steam for two seconds`,
-           out.frames > 10 && out.other === 0 && out.ink === 0 && out.pump === 0, JSON.stringify(out));
+           out.frames >= 20 && out.other === 0 && out.ink === 0 && out.pump === 0, JSON.stringify(out));
       }
       await page.evaluate(() => { heroRotateTimer = null; heroMon.setRhythm('sinus'); syncHomeMotion(); });
       await page.evaluate(t => setTheme(t), was);
