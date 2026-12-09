@@ -946,8 +946,25 @@ body run over a stub env, each env read from the page and held to what the modul
 to the end of their module, now stop at 7m's section, and were seen to fail on a defect in their own; each new or changed
 check seen to fail.
 Next: 7k, figures and the related question.
+*Done (9 December 2026):* parts 7k and 7o, in one PR (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). 7k: `figMeasure`, `openFigure`, `openFigureFrom` and `openQuestionFigures` are `src/ui/figviewer.js`'s (`FigViewer.measure`,
+`openOne`, `openFrom`, `openQuestion`), over `FIG_VIEWER_ENV`, which now lends an arrow into the page's `openFigures`, `figLabel`,
+`FigZoom`, `QBYID`, `IMGS` and `S`, so `verify-figzoom`'s replacement of `openQuestionFigures` is still the one reached;
+`peekQuestion` is `src/app/peek.js`'s `Peek.open`, over `PEEK_ENV`, which lends the bank, `closePeek`, `e` and `icon` too. 7o:
+`mockRead`, `mockWrite`, `mockLoad` and `mockPersist` are `src/core/mockexam.js`'s (`readStored`, `writeStored`, `load`,
+`persist`), storage reaching it only through `MOCK_STORE_ENV`, which stands above `S.mock=mockLoad();` and lends `_mockWarned`
+and `_mockLost` by getter and setter (`sessionsKit` reads the second); `mockFresh` and `apexAway` are `src/app/mock.js`'s
+(`MockScreen.fresh` over `MOCK_FRESH_ENV`, `MockScreen.away` handed the document and `S`); and `VOICE_SR`, `voiceAvailable`,
+`voiceSay`, `voiceHear`, `voiceDock`, `startVoice`, `stopVoice` and `runVoice` are `src/app/voice.js`'s (`VoiceSession`, new),
+over `VOICE_ENV`, with `_voice` the page's `let` (browser suites read it) and the open listener the module's. Each body as it
+stood: undoing the renames gives back the shell's text exactly, but for two locals, the dock's `const icon=env.icon` (as 7h's
+markup-drawing functions keep) and the card's `const document=env.doc()` (as `Peek.close` has). Held by `verify-figviewer-pure`, `verify-peek-pure` and
+`verify-mock-pure`, each extended with the moved behaviour over stub envs, the page's one-line names and each env read from
+the page and run, and by `verify-voicesession-pure`, new; `verify-apexctx-pure` and `verify-memory-pure` take `src/app/mock.js`
+with `apexAway`, `verify-sessions-pure` the voice module with `voiceAvailable`, and `verify-figzoom-pure` and
+`verify-apexpanel-pure` read the gathering in the module. Each new or changed check seen to fail.
+Next: 7n, the notes and their index.
 *Done (9 December 2026):* part 7n, the notes and their index (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken out
-of order, before 7k. Each body as it stood (undoing the renames gives back the shell's text exactly; inside a module
+of order. Each body as it stood (undoing the renames gives back the shell's text exactly; inside a module
 its own `Ranker.step`, `Ranker.search` and `RefSeed.apply` lose the prefix): `refSeedApply` is `RefSeed.sync` over
 `REF_SEED_ENV`; `indexStep`, `buildIndex`, `warmIndex`, `invalidateIndex` and `search` are `Ranker.indexStep`, `build`, `warm`,
 `invalidate` and `find` over `INDEX_ENV`, which lends `IDX`, `VOCAB`, `IDXJOB`, `IDXWARM` (the page's `let`s, which
@@ -964,6 +981,7 @@ page's lines; `verify-indexwarm-pure`, `verify-phrase-pure`, `verify-apexctx-pur
 place as a part of its own; `verify-ipad-pure` finds the two Blob reads in the importer and none in the shell. Each new or
 changed check seen to fail, but one: with no figure store a delete's guard is behind its catch, so that check claims only that
 nothing is thrown out of the delete.
+Next: 7p, Apex's wire.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
