@@ -17,7 +17,9 @@
     "test:plan": "node scripts/test-public.js --plan",
     "test:pure": "node scripts/test-public.js --pure",
     "test:private": "node scripts/verify.js",
+    "test:private:reuse": "node scripts/verify.js --reuse",
     "test:laptop": "node scripts/verify.js --tag laptop",
+    "test:ipad": "node scripts/verify.js --engine webkit --tag browser --reuse",
     "doctor": "node scripts/doctor.js",
     "clean": "node scripts/clean.js",
     "clean:private": "node scripts/clean.js --private",
@@ -32,7 +34,7 @@
   },
   "comments": {
     "dependencies": "The BUILD has none on purpose — it is Node's standard library and the scripts in scripts/, and `npm run build` needs no install at all. devDependencies are for the TESTS only: playwright drives the suites, ts-fsrs regenerates tests/fixtures/fsrs-oracle.json and is otherwise unused (the fixture itself is committed, so verify-oracle runs without it). Both are pinned to exact versions rather than ranges, and package-lock.json pins their transitive tree, because a suite that measures a browser is measuring a specific browser.",
-    "usage": "npm test runs every check that needs no export (the suites CI runs). With your export: npm run build -- path/to/ACCSAP_export.html   then   npm run test:private",
+    "usage": "npm test runs every check that needs no export (the suites CI runs). With your export: npm run build -- path/to/ACCSAP_export.html   then   npm run test:private. Again after a change: npm run test:private:reuse measures only the browser suites the change reaches, and npm run test:ipad does that in WebKit",
     "browsers": "Playwright downloads its own browsers on install. Set PLAYWRIGHT_BROWSERS_PATH to share one copy, and PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 where they are already provisioned. `npx playwright install chromium webkit` is the minimum for a full run, and all CI runs. CI no longer runs Firefox; install `firefox` only for a run by hand with --engine firefox."
   },
   "devDependencies": {

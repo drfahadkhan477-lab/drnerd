@@ -182,7 +182,9 @@ const node = (args, env) => spawnSync(process.execPath, args, { cwd: ROOT, encod
        mapping from the source instead. */
     const { blankComments } = require('./_source.js');
     const vsrc = blankComments(fs.readFileSync(path.join(ROOT, 'scripts', 'verify.js'), 'utf8'));
-    ok('a suite that died is "died", one that failed is "fail" — never "pass"', /status: r\.failed === null \? 'died' : \(r\.ok \? 'pass' : 'fail'\)/.test(vsrc));
+    ok('a suite that died is "died", one that failed is "fail", one reused is "reused" — never "pass"',
+       /status: r\.failed === null \? 'died' : \(r\.ok \? 'pass' : 'fail'\)/.test(vsrc)
+       && /return r\.reused \? Object\.assign\(row, \{ status: 'reused' \}\) : row;/.test(vsrc));
     const { countsOf } = require('../scripts/cause.js');
     const died = countsOf('  PASS  a\n  PASS  b\n  FAIL  c\nTypeError: x\n');
     ok('a suite that died after some checks is counted for what it ran, and marked as never reporting',

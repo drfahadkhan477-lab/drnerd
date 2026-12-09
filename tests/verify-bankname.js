@@ -30,7 +30,7 @@
 'use strict';
 const path = require('path');
 const { launch, isEngineNoise, routablePage } = require('./_engine');
-const { booted, onScreen, resolved } = require('./_render.js');
+const { booted, onScreen, resolved, settled } = require('./_render.js');
 const { onDeath } = require('./_deathnote.js');
 const { systemText } = require('./_wire');
 
@@ -118,6 +118,15 @@ async function screens(page) {
   out.refs = await page.evaluate(() => document.body.innerText);
   await page.evaluate(() => { goHome(); render(); (S.resume = {}, startQuiz)(CHAPTERS[0], 'all'); });
   await onScreen(page, 'quiz', { marker: '.opt' });
+  /* The first question of the deck WITH peer statistics, where it has one. ACCSAP 12's export carries all-zero
+     placeholder shares on part of its bank, which TextKit.repairAnswerMetadata rightly drops, so the question dealt
+     first decided the as-built check below (a private run, 9 December 2026). A bank with no shares at all keeps the
+     question dealt first, which is what the no-statistics check reads. */
+  const peerAt = await page.evaluate(() => { const i = S.questions.findIndex(hasPeers); if (i > 0) goToQ(i); return i; });
+  if (peerAt > 0) await settled(page, () => {
+    const q = S.questions[S.qIdx], el = document.querySelector('.opt .opt-text');
+    return !!q && hasPeers(q) && !!el && el.textContent === q.o[0].t;
+  }, { label: 'the question with peer statistics, drawn' });
   /* Answered right: that is when the reveal says how many candidates did too. */
   await page.evaluate(() => { const q = S.questions[S.qIdx]; selectOpt(q.ci); });
   await onScreen(page, 'quiz', { marker: '.reveal-card' });

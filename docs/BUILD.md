@@ -390,12 +390,26 @@ SYSTOLE_NO_CACHE=1 npm test       # no cache at all
 ```
 
 What it never does. A failure is never kept, and it drops any kept pass that
-the failure contradicts. The pure suites, the split build and
-`scripts/verify.js` (`test:private`, and the record) are always measured. CI
-never reuses anything: with `CI` set the cache is off. A run the tracer cannot
+the failure contradicts. The pure suites and the split build are always
+measured, and so is `scripts/verify.js` (`test:private`, and the record) unless
+it is given `--reuse`. CI never reuses anything: with `CI` set the cache is off. A run the tracer cannot
 vouch for is measured every time, with the reason on the last lines: it
 starts a program other than node and the browser, uses `fs.glob` or
 `fs.watch`, or changes its own input while it runs.
+
+On the private build. `npm run test:private` measures everything, as a
+record needs. After a change, `npm run test:private:reuse` asks the same cache
+and measures only the browser suites the change reaches, and `npm run
+test:ipad` does that in WebKit, for the browser suites, which is the run
+`AGENTS.md` asks for at the end of a change that can reach the iPad. The first
+such run in a clone measures everything, as `npm test`'s does. The key is the
+one above, plus the code of `scripts/verify.js` itself; the build must be
+inside the repository (a build elsewhere, or a URL, turns `--reuse` off and
+says why), and it is held less its stamp as above, so a rebuild whose only
+difference is the commit is reused while a change to anything the build
+carries is measured. A run that reused anything prints `REUSED` for each such
+suite, ends with how many were measured now and how many reused, marks them
+`reused` in `--report-json`, and writes no counts record.
 
 What it cannot know. Playwright reports no `file://` request in Firefox, so a
 Firefox page loaded from the repository depends on files nothing here would
