@@ -1156,15 +1156,12 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 .hero-medical-model{transform-origin:var(--vent-x,50%) var(--vent-y,15%);
   transform:scale(calc(1 + var(--heart-pump,0) * .09),calc(1 - var(--heart-pump,0) * .12))}
 .hero-medical-view canvas{pointer-events:none}
-.hero-medical-view canvas[aria-hidden]{color:var(--muted)}
-/* The stage: a warm lamp behind the brass and a soft shadow under the apex (--heart-base, from the viewer), drawn once in
+.hero-medical-view canvas[aria-hidden]{color:var(--steam-ink)}
+/* The stage: a lamp behind the brass and a soft shadow under the apex (--heart-base, from the viewer), drawn once in
    CSS so the model still needs only its one WebGL draw. The canvases are positioned, so they paint over it. */
-.hero-medical-view{--stage-glow:rgba(214,158,74,.26);--stage-shadow:rgba(52,30,12,.30)}
 .hero-medical-view::before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;
   background:radial-gradient(42% 7% at 50% min(var(--heart-base,90%),94%),var(--stage-shadow),transparent 70%),
     radial-gradient(46% 40% at 50% 46%,var(--stage-glow),transparent 72%)}
-html[data-theme="dark"] .hero-medical-view{--stage-glow:rgba(232,170,82,.22);--stage-shadow:rgba(0,0,0,.55)}
-@media(prefers-color-scheme:dark){html:not([data-theme]) .hero-medical-view{--stage-glow:rgba(232,170,82,.22);--stage-shadow:rgba(0,0,0,.55)}}
 @media(forced-colors:active){.hero-medical-view::before{display:none}}
 .hero-rhythm-label .nb{white-space:nowrap}
 /* The live wallpaper (src/ui/wallpaper.js): a canvas under the pager, shown only on Home's own page. While one is on,

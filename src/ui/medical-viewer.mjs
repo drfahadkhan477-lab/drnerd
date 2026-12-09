@@ -115,7 +115,7 @@ function releaseModel(model) {
   for (const bitmap of bitmaps) bitmap.close();
 }
 
-export async function mount(canvas, modelUrl, { signal, onVent, onError } = {}) {
+export async function mount(canvas, modelUrl, { signal, onVent, onError, lights } = {}) {
   const aborted = () => new DOMException('Heart viewer closed', 'AbortError');
   if (signal?.aborted) throw aborted();
   // Ask for the context here: with none, three logs an error before it throws, and the page's fallback is quiet.
@@ -149,6 +149,18 @@ export async function mount(canvas, modelUrl, { signal, onVent, onError } = {}) 
   const fill = new DirectionalLight(0xffd9b0, .6);
   fill.position.set(2, -.6, 2.4);
   scene.add(heart, key, rim, fill, new HemisphereLight(0xfff3e4, 0x3b2a1e, .55));
+  /* The theme's light (app/css/tokens.css, the stage tokens; docs/DESIGN-PLAN.md, C2): the key, rim and fill colours and
+     the exposure. What a theme leaves unset, or sets to something that is not a colour, keeps the studio's own above. */
+  const studio = {key: key.color.getHex(), rim: rim.color.getHex(), fill: fill.color.getHex(), exposure: renderer.toneMappingExposure};
+  function light(l) {
+    for (const [name, lamp] of [['key', key], ['rim', rim], ['fill', fill]]) {
+      lamp.color.setHex(studio[name]);
+      if (l && /^(#[0-9a-f]{3,8}|rgba?\([^)]*\))$/i.test(l[name] || '')) lamp.color.setStyle(l[name]);
+    }
+    const exposure = l && parseFloat(l.exposure);
+    renderer.toneMappingExposure = Number.isFinite(exposure) && exposure > 0 ? exposure : studio.exposure;
+  }
+  light(lights);
 
   let model, observer, disposed = false, corners = [];
   let width = 0, height = 0, pixelRatio = 0;
@@ -232,6 +244,12 @@ export async function mount(canvas, modelUrl, { signal, onVent, onError } = {}) 
     resize();
     observer = new ResizeObserver(resize);
     observer.observe(canvas);
+    // A theme changed: light the heart again, one draw, at the size it already has.
+    dispose.relight = l => {
+      if (disposed) return;
+      light(l);
+      renderer.render(scene, camera);
+    };
     return dispose;
   } catch (error) {
     dispose();

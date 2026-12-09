@@ -62,6 +62,11 @@ the viewer reads them at mount and when `data-theme` or `data-palette` changes: 
 On a landscape iPad the heart filled 17% of the hero card against 30% upright: make it larger, and fold its fourteen
 position rules in `home.css` into one table of custom properties per layout band (a refactor of its own).
 
+*Done (December 2026), C2:* the stage tokens are in `app/css/tokens.css` (defaults are the values the viewer and stage
+had, so Daylight and Midnight are lit as before); each dark palette rims the brass in its own colour, Ink gets a low lamp
+and Contrast no glow. A theme change lights the heart again with one draw. The steam takes `--steam-ink`: grey on a light
+card, pale on a dark one (the old steam averaged a luminance of 94 of 255 even on Midnight). `verify-homepager` holds all three.
+
 ## D. The palette stops at the feature cards
 
 The Rhythm, Echo, Practice and Sessions cards and Home's Labs and Apex doors are gradients with fixed hues
