@@ -554,6 +554,40 @@ function announceResult(ok,corr){
   live.textContent=ok?'Correct.':'Incorrect. The correct answer is '+corr.l+'. '+corr.t;
 }
 
+/* Moved from the page in E1, part 7m, each as it stood (undoing the renames gives back the shell's text exactly). */
+function startAdhocQuiz(qs,ch,env){
+  Object.assign(env.S(),{screen:'quiz',chapter:ch,questions:qs,qIdx:0,selected:null,
+    answered:false,zoomed:-1,mode:'pick',quizCorrect:0,quizTotal:0,answers:{},resumed:false});
+  env.render(); env.toTop(); env.markShown();
+}
+
+function jumpTo(id,env){
+  const q=env.ALL_Q().find(x=>x.id===id); if(!q||q.bad)return;
+  env.closePeek();
+  env.startAdhocQuiz([q],q.ch);
+}
+
+function restoreQuizState(env){
+  const a=env.S().answers[env.S().qIdx];
+  env.S().selected=a?a.selected:null;
+  env.S().answered=!!(a && a.selected!=null);
+  env.S().zoomed=-1;
+}
+
+function clearAnnounce(){
+  const live=document.getElementById('srLive');
+  if(live)live.textContent='';
+}
+
+function markShown(env){ env.S().shownAt=Date.now(); }
+
+function restartQuiz(env){
+  const ch=env.S().chapter, mode=env.S().mode;
+  env.clearResume(ch,mode);
+  env.S().resumed=false;
+  env.startQuiz(ch,mode);
+}
+
 root.QuizScreen = { screenHtml, sessionName, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figuresHtml, start, select, next, prev, goTo,
-  confidence, missReason, flag, paintFlag, rate, zoom, installKeys, hapticAnswer, recordAnswer, seedFirstCard, announceResult };
+  confidence, missReason, flag, paintFlag, rate, zoom, installKeys, startAdhocQuiz, jumpTo, restoreQuizState, clearAnnounce, markShown, restartQuiz, hapticAnswer, recordAnswer, seedFirstCard, announceResult };
 })(typeof window !== 'undefined' ? window : this);

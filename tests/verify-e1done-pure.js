@@ -73,9 +73,7 @@ const PENDING = [
   ['7k', 'figures and the related question', [
    'figMeasure', 'openFigure', 'openFigureFrom', 'openQuestionFigures', 'peekQuestion']],
   ['7l', 'an answer\'s bookkeeping', []],   // done: part 7l (ProgressData, ReviewQueue, QuizDeck, QuizScreen, Resume)
-  ['7m', 'the ways in and out of a question', [
-   'restoreQuizState', 'focusEl', 'clearAnnounce', 'markShown', 'restartQuiz', 'startAdhocQuiz', 'jumpTo', 'goHome',
-   'goLab', 'goPractice', 'goLabs']],
+  ['7m', 'the ways in and out of a question', []],   // done: part 7m (QuizScreen, Page, RhythmLabScreen, PracticeScreen, HomeScreen)
   ['7n', 'the notes and their index', []],   // done: part 7n (RefSeed, Ranker, RefsScreen, RefImporter, RefAssets, MemoryScreen; nsSearch an arrow in NOTESEARCH_ENV)
   ['7o', 'the mock exam\'s record and the voice session', [
    'mockRead', 'mockWrite', 'mockLoad', 'mockPersist', 'mockFresh', 'apexAway', 'VOICE_SR', 'voiceAvailable',

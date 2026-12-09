@@ -936,8 +936,18 @@ Next: 7k, figures and the related question.
 env, each env read from the page and held to what the module asks) and `verify-confusable-pure`, which now deals through the
 module over the page's own `REVIEW_DECK_ENV`; each new or changed check seen to fail.
 Next: 7k, figures and the related question.
+*Done (9 December 2026):* part 7m, the ways in and out of a question (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), also
+before 7k at the owner's word. `startAdhocQuiz`, `jumpTo`, `restoreQuizState`, `clearAnnounce`, `markShown` and `restartQuiz` are
+`QuizScreen`'s (`QUIZ_WAY_ENV`); `goHome` and `focusEl` are `Page`'s, and `goLab`, `goPractice` and `goLabs` are
+`RhythmLabScreen`'s, `PracticeScreen`'s and `HomeScreen`'s (`GO_ENV`). Both envs hand `closePeek` by a getter that is undefined
+where the page has none, so `goHome`'s guard reads as it did; `GO_ENV` lends `homePage` by getter and setter. Each body as it
+stood (undoing the renames gives back the shell's text exactly). Held by `verify-quiz-pure` and `verify-page-pure` (each moved
+body run over a stub env, each env read from the page and held to what the modules ask); the 7j and 7l env checks, which read
+to the end of their module, now stop at 7m's section, and were seen to fail on a defect in their own; each new or changed
+check seen to fail.
+Next: 7k, figures and the related question.
 *Done (9 December 2026):* part 7n, the notes and their index (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken out
-of order, before 7k and 7m. Each body as it stood (undoing the renames gives back the shell's text exactly; inside a module
+of order, before 7k. Each body as it stood (undoing the renames gives back the shell's text exactly; inside a module
 its own `Ranker.step`, `Ranker.search` and `RefSeed.apply` lose the prefix): `refSeedApply` is `RefSeed.sync` over
 `REF_SEED_ENV`; `indexStep`, `buildIndex`, `warmIndex`, `invalidateIndex` and `search` are `Ranker.indexStep`, `build`, `warm`,
 `invalidate` and `find` over `INDEX_ENV`, which lends `IDX`, `VOCAB`, `IDXJOB`, `IDXWARM` (the page's `let`s, which
