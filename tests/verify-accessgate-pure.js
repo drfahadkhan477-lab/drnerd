@@ -26,6 +26,7 @@ const fs = require('fs');
 const path = require('path');
 const { blankComments } = require('./_source.js');
 const G = require('../src/core/accessgate.js').AccessGate;
+const J = JSON.stringify;
 
 let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
@@ -90,14 +91,45 @@ head('the page\'s names are the calls into this');
   const n = t => page.split(t).length - 1;
   const lines = ['function apexSessionLapsed(r){ return AccessGate.lapsed(r); }', 'function offlineIsImage(res){ return AccessGate.isImage(res); }',
     'function checkClaudeSession(r){ AccessGate.check(r,APEX_LAPSED); }',
-    '.then(r=>{ const lapsed=AccessGate.probeLapsed(r);'];
-  const missing = lines.filter(l => n(l) !== 1).concat(['apexSessionLapsed', 'offlineIsImage', 'signinLapsed', 'checkClaudeSession'].filter(x => n('function ' + x + '(') !== 1).map(x => x + '() not defined once'));
-  ok('each is one line handing over the reply, and is defined once', missing.length === 0, missing.join(' | ') || 'all four');
+    'function signinLapsed(){ return AccessGate.signinLapsed(APEX_CHAT_ENV); }', 'function showSigninBar(){ AccessGate.showBar(); }'];
+  const missing = lines.filter(l => n(l) !== 1).concat(['apexSessionLapsed', 'offlineIsImage', 'signinLapsed', 'showSigninBar', 'checkClaudeSession'].filter(x => n('function ' + x + '(') !== 1).map(x => x + '() not defined once'));
+  ok('each is one line handing over the reply, and is defined once', missing.length === 0, missing.join(' | ') || 'all six');
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'accessgate.js'), 'utf8'));
+  ok('the probe is read by the module\'s own probeLapsed, and when it was last asked is the module\'s alone', MOD.split('.then(r=>{ const lapsed=probeLapsed(r);').length === 2 && n('signinAsked') === 0 && MOD.split('let signinAsked=0;').length === 2);
   const slot = page.indexOf('@@SLOT[src:src/core/accessgate.js]@@');
   ok('the module is written into the page once, above them', slot >= 0 && n('@@SLOT[src:src/core/accessgate.js]@@') === 1
      && ['function apexSessionLapsed(', 'function signinLapsed(', 'function offlineIsImage(', 'function checkClaudeSession('].every(t => page.indexOf(t) > slot), slot < 0 ? 'no slot' : 'slot at ' + slot);
   ok('and the page keeps no copy of the rules', n('opaqueredirect') === 0 && n("indexOf('image/')") === 0 && n("indexOf('text/html')") === 0 && n('throw new Error(APEX_LAPSED)') === 0);
 }
 
-console.log(`\n${passed} passed, ${failed} failed`);
-process.exit(failed ? 1 : 0);
+head('a lapsed sign-in, said and renewed: moved from the page in E1, part 7q');
+(async () => {
+  const vm = require('vm');
+  const SRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'accessgate.js'), 'utf8');
+  const world = (over = {}) => {
+    const log = [], kids = [];
+    const make = () => { const el = { id: '', style: {}, attrs: {}, setAttribute: (k, v) => { el.attrs[k] = v; }, innerHTML: '', onclick: null,
+      querySelector: sel => (sel === 'button' ? (el.btn = el.btn || { onclick: null }) : null) }; return el; };
+    const c = { Date, Promise, location: Object.assign({ protocol: 'https:', pathname: '/app/', href: '' }, over.location || {}), navigator: { onLine: over.offline ? false : true },
+      document: { getElementById: id => kids.find(k => k.id === id) || null, createElement: () => make(), body: { appendChild: el => kids.push(el) } },
+      fetch: (u, init) => { log.push(['fetch', u, init.cache, init.redirect, init.credentials]); return over.fetchFails ? Promise.reject(new Error('offline')) : Promise.resolve(over.reply || { ok: true, status: 200, type: 'basic', headers: { get: () => 'application/manifest+json' } }); } };
+    c.window = c; vm.createContext(c); vm.runInContext(SRC, c);
+    const env = { showSigninBar: () => { log.push('bar'); c.AccessGate.showBar(); } };
+    return { A: c.AccessGate, c, env, log, kids };
+  };
+  { const w = world();
+    const fine = await w.A.signinLapsed(w.env);
+    ok('a session still signed in: the probe asked of the network alone, by redirect kept opaque, and no bar', fine === false && J(w.log) === J([['fetch', 'manifest.webmanifest?signin=probe', 'no-store', 'manual', 'same-origin']]), J(w.log));
+    const again = await w.A.signinLapsed(w.env);
+    ok('and not asked again within thirty seconds', again === false && w.log.length === 1, J(w.log)); }
+  { const w = world({ reply: { ok: false, status: 0, type: 'opaqueredirect', headers: { get: () => null } } });
+    const lapsed = await w.A.signinLapsed(w.env);
+    ok('a lapsed session: true, and the bar shown through the page\'s name', lapsed === true && w.log.includes('bar') && w.kids.length === 1 && w.kids[0].id === 'signinBar' && w.kids[0].attrs.role === 'alert', J(w.log));
+    w.A.showBar();
+    ok('the bar is shown once, with insets, and its button opens the app at ?signin', w.kids.length === 1 && /env\(safe-area-inset-top/.test(w.kids[0].style.cssText) && (w.kids[0].btn.onclick(), /^\/app\/\?signin=\d+$/.test(w.c.location.href)), w.c.location.href); }
+  { const off = world({ offline: true }), file = world({ location: { protocol: 'file:' } }), broke = world({ fetchFails: true });
+    const r = [await off.A.signinLapsed(off.env), await file.A.signinLapsed(file.env), await broke.A.signinLapsed(broke.env)];
+    ok('offline, or from a file, nothing is asked; a probe that fails is no lapse', J(r) === J([false, false, false]) && off.log.length === 0 && file.log.length === 0 && broke.log.length === 1 && !broke.log.includes('bar'), J([r, off.log, file.log, broke.log])); }
+  console.log(`\n${passed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+})().catch(err => { console.log('  FAIL  the sign-in checks threw before the tally  → ' + err.message); process.exit(1); });

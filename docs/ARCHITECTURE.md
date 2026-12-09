@@ -457,6 +457,9 @@ still lists. Part 6 does not claim to empty those.
 
 ## What is left (E1 part 7)
 
+**Done (9 December 2026).** Every part below has moved, and `tests/verify-e1done-pure.js` finds its
+pending lists empty: E1 is done. The design is kept as the record of where each function went.
+
 Written 2026-12-08 as the design that finishes E1; no code moved with it. Parts 4
 and 6 are done as designed, and every screen draws from a module, but the shell
 still holds page logic no design covered: functions that are neither a call into
@@ -606,15 +609,15 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* `mockRead`, `mockWrite` and `mockLoad` are reached at `S.mock=mockLoad(); …`, above `src/app/mock.js`'s slot: they go to `MockExam`, whose slot stands above that line, and their env stands above it too. Nothing else here is reached at load.
    *Suites that read them by name or text:* `verify-apexctx-pure` `verify-apexloop-pure` `verify-apextools-pure` `verify-memory-pure` `verify-mock-pure` `verify-progress-pure` `verify-sessions-pure` `verify-statsscreen-pure` `verify-mockscreen` `verify-studyvisuals` `verify-voicescreen`.
    *Browser, Chromium while iterating:* `mockscreen`, `voicescreen`, `studyvisuals`, `memory`, `sessions`. *WebKit once at the end:* `mockscreen`, `voicescreen`.
-15. **7p, Apex's wire.** Into `ApexWire`, `ApexClaude`, `ApexContext`, `RefAssets`: `oneTurn`, `oneTurnClaude`, `readApexStream`, `makeStreamPainter`, `apexInstruction`, `aiCtx`, `viaRelay`, `relayAnswered`, `relayKnown`, `apiError`, `refFiguresForHits`, `refImagesForHits`.
+15. **7p, Apex's wire.** Into `ApexWire`, `ApexClaude`, `ApexContext`, `RefAssets`: `oneTurn`, `oneTurnClaude`, `readApexStream`, `makeStreamPainter`, `apexInstruction`, `aiCtx`, `viaRelay`, `relayAnswered`, `relayKnown`, `apiError`, `refFiguresForHits`, `refImagesForHits` (done: part 7p; `aiCtx` and `apexInstruction` are `ApexContext.ctx` and `instruction` over `APEX_CONTEXT_ENV`, the rest over `APEX_WIRE_ENV`, which stands above the boot; held by `verify-apexwire-pure`, `verify-apexcontext-pure` and `verify-refassets-pure`).
    *Load:* None.
    *Suites that read them by name or text:* `verify-apexctx-pure` `verify-apexloop-pure` `verify-apexpanel-pure` `verify-apexsignals-pure` `verify-apexwire-pure` `verify-memory-pure` `verify-providererror-pure` `verify-assets` `verify-gemini` `verify-memory`. *Replaced from inside the page:* `verify-flushguard` replaces `makeStreamPainter`; `verify-chat` replaces `refFiguresForHits`.
    *Browser, Chromium while iterating:* `chat`, `chatfigs`, `gemini`, `flushguard`, `memory`, `assets`, `apex`, `boundary`, `braunwald`, `bankname`. *WebKit once at the end:* `chat`, `gemini`, `flushguard`.
-16. **7q, Apex's conversation and sign-in.** Into `ApexPanel`, `ApexWire`, `ApexTurn`, `AccessGate`: `bindChat`, `fire`, `askApex`, `askApexWhy`, `askApexMisses`, `chatFor`, `apexReady`, `toggleGrounded`, `switchProvider`, `flushNav`, `signinLapsed`, `showSigninBar`.
+16. **7q, Apex's conversation and sign-in.** Into `ApexPanel`, `ApexWire`, `ApexTurn`, `AccessGate`: `bindChat`, `fire`, `askApex`, `askApexWhy`, `askApexMisses`, `chatFor`, `apexReady`, `toggleGrounded`, `switchProvider`, `flushNav`, `signinLapsed`, `showSigninBar` (done: part 7q, over `APEX_CHAT_ENV`, above the boot; `aiBusy`, `lastHits`, `lastHitsKey`, `pendingNav`, `AI_GROUNDED`, `apexChipsOpen` and `apexFigsOpen` stay the page's, lent by getter and setter; `signinAsked` is `AccessGate`'s; `askApex` is `ApexPanel.ask` and `showSigninBar` `AccessGate.showBar`; held by `verify-apexpanel-pure`, `verify-apexwire-pure`, `verify-apexturn-pure` and `verify-accessgate-pure`).
    *Load:* `bindChat` and `chatFor` are reached by the boot (an open panel is drawn at launch); `ApexPanel`'s slot stands above it. The sign-in check runs from the `load` listener, later.
    *Suites that read them by name or text:* `verify-accessgate-pure` `verify-annotations-pure` `verify-apexctx-pure` `verify-apexloop-pure` `verify-apexpanel-pure` `verify-figviewer-pure` `verify-homescreen-pure` `verify-ipad-pure` `verify-memory-pure` `verify-mock-pure` `verify-mockreport-pure` `verify-quiz-pure` `verify-results-pure` `verify-search-pure` `verify-sessionbrain-pure` `verify-sessions-pure` `verify-study-pure` `verify-apex` `verify-apexask` `verify-apexpage` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-chat` `verify-chatfigs` `verify-engine` `verify-flushguard` `verify-gemini` `verify-layout` `verify-memory` `verify-readsize` `verify-resume` `verify-stage3`. *Replaced from inside the page:* `verify-quiznav` replaces `fire`.
    *Browser, Chromium while iterating:* `apexask`, `chat`, `quiznav`, `gemini`, `layout`, `resume`, `memory`, `stage3`, `boundary`. *WebKit once at the end:* `apexask`, `chat`, `layout`.
-17. **7r, Apex's panel.** Into `ApexPanel`: `apexPanelState`, `apexPanelRestore`, `apexLocalAction`, `apexPutPanel`, `apexFigsFor`, `mountApexAvatar`, `apexSetState`, `apexPulse`, `mountFabAvatar`, `toggleApexFull`, `apexIsFull`, `openHomeApex`, `toggleAI`, `buildAI`.
+17. **7r, Apex's panel.** Into `ApexPanel`: `apexPanelState`, `apexPanelRestore`, `apexLocalAction`, `apexPutPanel`, `apexFigsFor`, `mountApexAvatar`, `apexSetState`, `apexPulse`, `mountFabAvatar`, `toggleApexFull`, `apexIsFull`, `openHomeApex`, `toggleAI`, `buildAI` (done: part 7r, over `APEX_BUILD_ENV`, which stands above the boot; the figures' memo, `apexFigMemo`, is the module's `figMemo`, since nothing else read it; `aiBusy`, `apexAv` and `fabAvatar` stay the page's, lent by getter and setter, and `homePage` is lent by getter).
    *Load:* `apexPanelState`, `apexPanelRestore`, `apexPutPanel`, `mountApexAvatar` and `mountFabAvatar` are reached by the boot, and so is `buildAI` (an open panel is drawn at launch); `ApexPanel`'s slot stands above it. `buildAI` is read or replaced by `verify-apexpanel-pure`, `verify-page-pure`, `verify-sessionbrain-pure` and `verify-apexpage` (⇄), among the browser suites already listed.
    *Suites that read them by name or text:* `verify-apexpanel-pure` `verify-apexwire-pure` `verify-homescreen-pure` `verify-a11y` `verify-apex` `verify-apexask` `verify-apexpage` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-chat` `verify-chatfigs` `verify-flushguard` `verify-gemini` `verify-homepager` `verify-ink` `verify-layout` `verify-memory` `verify-mockscreen` `verify-polish` `verify-quiznav` `verify-readsize` `verify-resume` `verify-settings` `verify-stage3` `verify-taps`.
    *Browser, Chromium while iterating:* `apex`, `apexpage`, `chat`, `homepager`, `mockscreen`, `readsize`, `taps`, `a11y`, `polish`, `settings`, `layout`. *WebKit once at the end:* `apexpage`, `apex`, `layout`, `readsize`, `taps`.
@@ -732,9 +735,9 @@ copy). The map's section is the heading it stands under.
 | `loadWiggers` | the lab's state has one owner | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `LAB_ENV` load: `var AMBIENT` | rhythmlab-pure ⇄ |
 | `goLab` | the lab's state has one owner | `RhythmLabScreen` | done (7m) | `ACTIONS` | a11y apex crisp floor frames glassbudget homepager homescreen-pure ink layout leads loops physio polish pwa readsize stage0 stage2 |
 | `goPractice` | the lab's state has one owner | `PracticeScreen` | done (7m) | `ACTIONS` | a11y echo examdate frames glassbudget homepager homescreen-pure lab pwa |
-| `toggleGrounded` | Apex agent — client-side tool loop | `ApexPanel` | 7q | — | bankname boundary braunwald |
+| `toggleGrounded` | Apex agent — client-side tool loop | `ApexPanel` | done (7q) | — | bankname boundary braunwald |
 | `apexAway` | Apex agent — client-side tool loop | `MockScreen` | done (7o) | `APEX_TOOLS_ENV` | apexctx-pure apexloop-pure apextools-pure memory-pure |
-| `flushNav` | Apex agent — client-side tool loop | `ApexTurn` | 7q | — | apexctx-pure apexloop-pure memory-pure resume |
+| `flushNav` | Apex agent — client-side tool loop | `ApexTurn` | done (7q) | — | apexctx-pure apexloop-pure memory-pure resume |
 | `peekQuestion` | reference-note library UI + related-item peek | `Peek` | done (7k) | — | apexpanel-pure figzoom peek-pure |
 | `figLib` | a figure, full size | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `FIG_VIEWER_ENV` | — |
 | `figMeasure` | a figure, full size | `FigViewer` | done (7k) | `FIG_VIEWER_ENV` | — |
@@ -748,53 +751,53 @@ copy). The map's section is the heading it stands under.
 | `nsSearch` | Search your notes | `NOTESEARCH_ENV`, as an arrow | done (7n) | `NOTESEARCH_ENV` | notesearchscreen-pure |
 | `glassSync` | Glass | `Page` | done (7g) | load: the glass IIFE | — |
 | `apexTurnView` | the turn's state has one owner | one line: the turn's old names as views of `APEX_TURN` | stays: join | load: the turn views | apexctx-pure apexloop-pure apexturn-pure memory-pure |
-| `signinLapsed` | a lapsed sign-in is said, and can be renewed | `AccessGate` | 7q | — | accessgate-pure |
-| `showSigninBar` | a lapsed sign-in is said, and can be renewed | `AccessGate` | 7q | — | ipad-pure layout |
+| `signinLapsed` | a lapsed sign-in is said, and can be renewed | `AccessGate` | done (7q) | — | accessgate-pure |
+| `showSigninBar` | a lapsed sign-in is said, and can be renewed | `AccessGate` | done (7q) | — | ipad-pure layout |
 | `apexStandingLines` | a lapsed sign-in is said, and can be renewed | one line into `ApexSignals`, asking for it before it reads it | stays: join | `APEX_TOOLS_ENV` | apexctx-pure apexsignals-pure memory-pure |
 | `apexStanding` | a lapsed sign-in is said, and can be renewed | one line into `ApexSignals`, asking for it before it reads it | stays: join | — | apexsignals-pure |
 | `apexDid` | a lapsed sign-in is said, and can be renewed | one line into `ApexSignals`, asking for it before it reads it | stays: join | — | apexsignals-pure |
-| `aiCtx` | a lapsed sign-in is said, and can be renewed | `ApexContext` | 7p | — | apexctx-pure apexsignals-pure memory-pure |
-| `chatFor` | a lapsed sign-in is said, and can be renewed | `ApexPanel` | 7q | load: the boot | apex apexask apexpage apexpanel-pure |
-| `apexPanelState` | what survives a rebuild | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
-| `apexPanelRestore` | what survives a rebuild | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
-| `apexLocalAction` | what survives a rebuild | `ApexPanel` | 7r | `ACTIONS` | chat |
+| `aiCtx` | a lapsed sign-in is said, and can be renewed | `ApexContext` | done (7p) | — | apexctx-pure apexsignals-pure memory-pure |
+| `chatFor` | a lapsed sign-in is said, and can be renewed | `ApexPanel` | done (7q) | load: the boot | apex apexask apexpage apexpanel-pure |
+| `apexPanelState` | what survives a rebuild | `ApexPanel` | done (7r) | load: the boot | apexpanel-pure |
+| `apexPanelRestore` | what survives a rebuild | `ApexPanel` | done (7r) | load: the boot | apexpanel-pure |
+| `apexLocalAction` | what survives a rebuild | `ApexPanel` | done (7r) | `ACTIONS` | chat |
 | `apexKit` | what survives a rebuild | the kit handed to `ApexPanel`, as an ENV is | stays: join | load: the boot | apexpanel-pure |
-| `buildAI` | what survives a rebuild | `ApexPanel` | 7r | `APEX_SETUP_ENV` `RENDER_ENV` load: the boot | apex apexpage ⇄ apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini ink layout memory page-pure polish quiznav readsize sessionbrain-pure settings stage3 |
-| `apexPutPanel` | what survives a rebuild | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
-| `apexFigsFor` | what survives a rebuild | `ApexPanel` | 7r | — | apexpanel-pure |
-| `mountApexAvatar` | the live avatar | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
-| `apexSetState` | the live avatar | `ApexPanel` | 7r | — | apex apexwire-pure |
-| `apexPulse` | the live avatar | `ApexPanel` | 7r | — | apex apexwire-pure |
-| `switchProvider` | the live avatar | `ApexWire` | 7q | `APEX_SETUP_ENV` | — |
+| `buildAI` | what survives a rebuild | `ApexPanel` | done (7r) | `APEX_SETUP_ENV` `RENDER_ENV` load: the boot | apex apexpage ⇄ apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini ink layout memory page-pure polish quiznav readsize sessionbrain-pure settings stage3 |
+| `apexPutPanel` | what survives a rebuild | `ApexPanel` | done (7r) | load: the boot | apexpanel-pure |
+| `apexFigsFor` | what survives a rebuild | `ApexPanel` | done (7r) | — | apexpanel-pure |
+| `mountApexAvatar` | the live avatar | `ApexPanel` | done (7r) | load: the boot | apexpanel-pure |
+| `apexSetState` | the live avatar | `ApexPanel` | done (7r) | — | apex apexwire-pure |
+| `apexPulse` | the live avatar | `ApexPanel` | done (7r) | — | apex apexwire-pure |
+| `switchProvider` | the live avatar | `ApexWire` | done (7q) | `APEX_SETUP_ENV` | — |
 | `keyMsg` | the live avatar | removed | done (7b) | — | apexsetup-pure gemini |
 | `loadClaude` | the live avatar | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `APEX_SETUP_ENV` `ONE_SHOT_ENV` | — |
 | `aiSettings` | the live avatar | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | apexpage gemini ink |
-| `bindChat` | the live avatar | `ApexPanel` | 7q | load: the boot | apexpanel-pure |
-| `fire` | the live avatar | `ApexPanel` | 7q | — | annotations-pure apexask bankname boundary braunwald chat chatfigs engine figviewer-pure flushguard gemini homescreen-pure layout memory mock-pure readsize search-pure sessions-pure stage3 study-pure quiznav ⇄ |
-| `apexReady` | the live avatar | `ApexWire` | 7q | — | — |
-| `askApex` | the live avatar | `ApexPanel` | 7q | `ACTIONS` | apexask sessionbrain-pure |
-| `askApexWhy` | the live avatar | `ApexPanel` | 7q | `ACTIONS` | quiz-pure |
-| `askApexMisses` | the live avatar | `ApexPanel` | 7q | `ACTIONS` | annotations-pure mockreport-pure results-pure |
-| `oneTurn` | how much of a thread rides on a request | `ApexWire` | 7p | — | apexloop-pure |
-| `refFiguresForHits` | how much of a thread rides on a request | `RefAssets` | 7p | — | apexpanel-pure chat ⇄ |
-| `refImagesForHits` | how much of a thread rides on a request | `RefAssets` | 7p | — | assets |
-| `makeStreamPainter` | how much of a thread rides on a request | `ApexWire` | 7p | — | flushguard ⇄ |
-| `apexInstruction` | how much of a thread rides on a request | `ApexContext` | 7p | `GEMINI_TURN_ENV` | — |
-| `oneTurnClaude` | how much of a thread rides on a request | `ApexClaude` | 7p | — | — |
-| `readApexStream` | how much of a thread rides on a request | `ApexWire` | 7p | `GEMINI_TURN_ENV` | apexwire-pure |
-| `viaRelay` | how much of a thread rides on a request | `ApexWire` | 7p | — | — |
-| `relayAnswered` | how much of a thread rides on a request | `ApexWire` | 7p | `GEMINI_MODELS_ENV` `ONE_SHOT_ENV` `GEMINI_TURN_ENV` | apexwire-pure |
-| `relayKnown` | how much of a thread rides on a request | `ApexWire` | 7p | `APEX_SUMMARY_ENV` | memory |
-| `apiError` | how much of a thread rides on a request | `ApexWire` | 7p | `APEX_SETUP_ENV` `GEMINI_MODELS_ENV` `GEMINI_TURN_ENV` | gemini providererror-pure |
+| `bindChat` | the live avatar | `ApexPanel` | done (7q) | load: the boot | apexpanel-pure |
+| `fire` | the live avatar | `ApexPanel` | done (7q) | — | annotations-pure apexask bankname boundary braunwald chat chatfigs engine figviewer-pure flushguard gemini homescreen-pure layout memory mock-pure readsize search-pure sessions-pure stage3 study-pure quiznav ⇄ |
+| `apexReady` | the live avatar | `ApexWire` | done (7q) | — | — |
+| `askApex` | the live avatar | `ApexPanel` | done (7q) | `ACTIONS` | apexask sessionbrain-pure |
+| `askApexWhy` | the live avatar | `ApexPanel` | done (7q) | `ACTIONS` | quiz-pure |
+| `askApexMisses` | the live avatar | `ApexPanel` | done (7q) | `ACTIONS` | annotations-pure mockreport-pure results-pure |
+| `oneTurn` | how much of a thread rides on a request | `ApexWire` | done (7p) | — | apexloop-pure |
+| `refFiguresForHits` | how much of a thread rides on a request | `RefAssets` | done (7p) | — | apexpanel-pure chat ⇄ |
+| `refImagesForHits` | how much of a thread rides on a request | `RefAssets` | done (7p) | — | assets |
+| `makeStreamPainter` | how much of a thread rides on a request | `ApexWire` | done (7p) | — | flushguard ⇄ |
+| `apexInstruction` | how much of a thread rides on a request | `ApexContext` | done (7p) | `GEMINI_TURN_ENV` | — |
+| `oneTurnClaude` | how much of a thread rides on a request | `ApexClaude` | done (7p) | — | — |
+| `readApexStream` | how much of a thread rides on a request | `ApexWire` | done (7p) | `GEMINI_TURN_ENV` | apexwire-pure |
+| `viaRelay` | how much of a thread rides on a request | `ApexWire` | done (7p) | — | — |
+| `relayAnswered` | how much of a thread rides on a request | `ApexWire` | done (7p) | `GEMINI_MODELS_ENV` `ONE_SHOT_ENV` `GEMINI_TURN_ENV` | apexwire-pure |
+| `relayKnown` | how much of a thread rides on a request | `ApexWire` | done (7p) | `APEX_SUMMARY_ENV` | memory |
+| `apiError` | how much of a thread rides on a request | `ApexWire` | done (7p) | `APEX_SETUP_ENV` `GEMINI_MODELS_ENV` `GEMINI_TURN_ENV` | gemini providererror-pure |
 | `refImgSrc` | how much of a thread rides on a request | `RefAssets` | done (7n) | — | chat homepager pearl refs-pure |
 | `refImgSize` | how much of a thread rides on a request | `RefAssets` | done (7n) | — | imagesize-pure |
-| `apexIsFull` | how much of a thread rides on a request | `ApexPanel` | 7r | `BRAIN_LIVE_ENV` `HOME_MOTION_ENV` | apexpanel-pure homepager homescreen-pure |
-| `toggleApexFull` | how much of a thread rides on a request | `ApexPanel` | 7r | — | apexpage homepager mockscreen readsize |
+| `apexIsFull` | how much of a thread rides on a request | `ApexPanel` | done (7r) | `BRAIN_LIVE_ENV` `HOME_MOTION_ENV` | apexpanel-pure homepager homescreen-pure |
+| `toggleApexFull` | how much of a thread rides on a request | `ApexPanel` | done (7r) | — | apexpage homepager mockscreen readsize |
 | `apexOpensFull` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
 | `setApexOpens` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | apexpage |
 | `setApexGrounded` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | — |
-| `openHomeApex` | how much of a thread rides on a request | `ApexPanel` | 7r | `ACTIONS` | homescreen-pure taps |
-| `toggleAI` | how much of a thread rides on a request | `ApexPanel` | 7r | `ACTIONS` | a11y apex apexask apexpage apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini homepager ink layout memory mockscreen polish quiznav readsize resume settings stage3 |
+| `openHomeApex` | how much of a thread rides on a request | `ApexPanel` | done (7r) | `ACTIONS` | homescreen-pure taps |
+| `toggleAI` | how much of a thread rides on a request | `ApexPanel` | done (7r) | `ACTIONS` | a11y apex apexask apexpage apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini homepager ink layout memory mockscreen polish quiznav readsize resume settings stage3 |
 | `setHomeLayout` | application logic (v2) | removed | done (7b) | — | home |
 | `chInk` | application logic (v2) | `Page` | done (7g) | `BRAIN_ENV` `STUDY_ENV` | annotations-pure homescreen-pure ink quiz-pure search-pure study-pure |
 | `adoptRefs` | one record, several windows | `RefsScreen` | done (7n) | — | — |
@@ -928,7 +931,7 @@ copy). The map's section is the heading it stands under.
 | `studyRunsView` | the page the material moved to | one line: the topic runs' old names as views of `STUDY_RUNS` | stays: join | load: the runs views | study-pure |
 | `goLabs` | the page the material moved to | `HomeScreen` | done (7m) | `ACTIONS` | gnav-pure mockscreen sessions-pure |
 | `attachEvents` | the page the material moved to | `Page` | done (7j) | `RENDER_ENV` | page-pure |
-| `mountFabAvatar` | keeping the progress blob copied | `ApexPanel` | 7r | load: the boot | — |
+| `mountFabAvatar` | keeping the progress blob copied | `ApexPanel` | done (7r) | load: the boot | — |
 | `dismissSplash` | keeping the progress blob copied | `Page` | done (7g) | load: the boot | — |
 | `openFrames` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | done (7w) | load: the boot | — |
 | `closeFrames` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | done (7w) | — | — |

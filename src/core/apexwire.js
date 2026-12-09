@@ -50,7 +50,10 @@
    they moved here (docs/ROADMAP.md, E1 step 2). cleanKey(), geminiDefaultModel(), GEM_NOT_CHAT and the reading of a
    ListModels page in geminiModels() followed (E1); the page keeps the fetch, the pages and the errors. tests/verify-apexwire-pure.js holds them.
 
-   No DOM, no clock, no storage, no network: bare Node can test it. calls() uses Math.random for ids.
+   No DOM, no clock, no storage, no network: bare Node can test it. calls() uses Math.random for ids. The page's own side of
+   a turn, moved here in E1 parts 7p and 7q (turn, read, painter, viaRelay, relayAnswered, relayKnown, error, switchProvider), is
+   the exception, and
+   says so where it stands: it is handed its world, and the suite hands it a stand-in one.
    ES2018 for object spread (Safari 11.1); Safari 13.4 is the floor (README).
    ═════════════════════════════════════════════ */
 (function (root) {
@@ -366,7 +369,93 @@ function hosted(AI,location){
   }catch(_){ return false; }
 }
 
+/* Moved from the page in E1, part 7p, each as it stood (undoing the renames gives back the shell's text exactly), handed
+   APEX_WIRE_ENV: the page's names, each asked for when used, and an arrow into each page function called, so a suite that
+   replaces makeStreamPainter from inside the page (verify-flushguard) still reaches the one it put there. Unlike the shapes
+   above, these are the page's side of a turn and touch the browser: read() reads the panel's two elements and a response's
+   body, painter() paints on animation frames, relayAnswered() and relayKnown() keep a flag in localStorage.
+     turn(q, wire, extra, explainOnly, env)   one streamed request, to the provider in use (the page's oneTurn)
+     read(r, reader, env)                      a response's stream, read through the provider's reader, the avatar told
+                                               and the reply painted as it arrives (readApexStream)
+     painter(live, body, getText, env)         a streaming reply's repaints coalesced onto animation frames: schedule()
+                                               on every delta, flush() once the stream ends (makeStreamPainter)
+     viaRelay(r, env)                          whether a response came from this site's own relay
+     relayAnswered(r, env), relayKnown(env)    that flag, set by a relay's answer and read for the provider in use
+     error(r, provider, env)                   a refused request said in words (apiError) */
+function turn(q,wire,extra,explainOnly,env){
+  return env.AI().provider==='claude'?env.oneTurnClaude(q,wire,extra,explainOnly):env.oneTurnGemini(q,wire,extra,explainOnly);
+}
+
+async function read(r,reader,env){
+  const rd=r.body.getReader(), dec=new TextDecoder();
+  const live=document.getElementById('aiLive'), body=document.getElementById('aiBody');
+  /* The stream is read by the reader above, which holds the text, the parts in
+     the order they arrived and the reason the model stopped. What the panel does
+     as they arrive is the page's: the avatar's state, its pulse, the paint. */
+  const stream=reader({
+    speaking(){ env.apexSetState('speaking'); },
+    words(){ env.apexPulse(); painter.schedule(); },
+    tool(){ env.apexSetState('tool'); }});
+  const painter=env.makeStreamPainter(live,body,()=>stream.text);
+  try{
+    while(true){
+      const {done,value}=await rd.read(); if(done)break;
+      stream.push(dec.decode(value,{stream:true}));
+    }
+    stream.push(dec.decode());
+    if(stream.flush) stream.flush();
+  } finally { painter.flush(); }
+  return stream;
+}
+
+/* Coalesces repeated paints of a streaming reply onto animation frames
+   instead of network chunks. schedule() is cheap to call on every delta —
+   it only ever queues one frame at a time, no matter how many deltas arrive
+   before it fires. flush() is the correctness guarantee: called once after
+   the stream ends, it cancels any pending frame and paints text's CURRENT
+   value synchronously, so the very last chunk is never left unpainted
+   waiting on a frame that may not come before the caller moves on. */
+function painter(live,body,getText,env){
+  let raf=0;
+  const paint=()=>{ raf=0; if(live){ live.innerHTML=env.md(getText())+env.toolStrip(); env.apexStick(body); } };
+  return {
+    schedule(){ if(!raf) raf=requestAnimationFrame(paint); },
+    flush(){ if(raf){ cancelAnimationFrame(raf); raf=0; } paint(); },
+  };
+}
+
+/* A refusal from this site's own relay (hosted: no key typed) is not about a
+   key the fellow can re-enter. It is the Worker's gate (Access not set up, or
+   its token refused) or the site's key, and the Worker's message says which,
+   in words for whoever deployed the site. Told apart by where the response
+   came from, not by what is typed now: that is the request that failed. */
+function viaRelay(r,env){
+  try{ const path=new URL(r.url,location.href).pathname; return path.indexOf(env.APEX_API()+'/')===0||path.indexOf('/api/apex/claude/')===0; }catch(_){ return false; }
+}
+/* Whether this site's relay has ever answered: set by a hosted call that came
+   back ok and was not Access's sign-in page. The summary of a sitting reads it. */
+function relayAnswered(r,env){ if(r&&r.ok&&env.viaRelay(r)){ try{ localStorage.setItem(env.RELAY_OK_KEY()+(new URL(r.url,location.href).pathname.startsWith('/api/apex/claude/')?'.claude':''),'1'); }catch(_){} } }
+function relayKnown(env){ try{ return localStorage.getItem(env.RELAY_OK_KEY()+(env.AI().provider==='claude'?'.claude':''))==='1'; }catch(_){ return false; } }
+async function error(r,provider,env){
+  let j=null; try{ j=await r.json(); }catch(_){}
+  return ProviderError.message(r,provider,j,env.viaRelay,env.e,Date.now);
+}
+
+/* Moved from the page in E1, part 7q, as they stood, handed APEX_CHAT_ENV:
+     switchProvider(p, env)   another provider chosen: a reply on its way stopped, the choice saved, and the settings or the
+                              panel drawn again, whichever was open (it reads the panel's title)
+     ready(env)               whether a model can be called: a key typed, or the hosted relay (the page's apexReady) */
+function switchProvider(p,env){
+  if(env.AI().provider===p)return;
+  if(env.aiAbort()) env.aiAbort().abort();
+  env.AI().provider=p; env.saveJSON(env.AI_CFG(),env.AI());
+  const inSettings=document.querySelector('#ai .ai-title')?.textContent==='Tutor settings';
+  if(inSettings) env.aiSettings(); else env.buildAI();
+}
+function ready(env){ return !!(env.cur().key||env.apexHosted()); }
+
 root.ApexWire = { tier, SEND: APEX_SEND, KEEP: APEX_KEEP, wire: apexWire, trim: apexTrim, key: cleanKey, connection, hosted,
+  turn, read, painter, viaRelay, relayAnswered, relayKnown, error, switchProvider, ready,
   gemini: { url: gemUrl, headers: gemHeaders, models: geminiModels, tiers: geminiTiers, pick: geminiPick, tools: toGeminiTools, parts: geminiParts, contents: toGeminiContents,
             request: geminiRequest, thinking: geminiThinking, plain: geminiPlain, text: geminiText, reader: geminiReader, finish: geminiFinish, calls: geminiCalls,
             exchange: pushToolExchange } };

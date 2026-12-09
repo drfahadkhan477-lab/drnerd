@@ -182,5 +182,260 @@ function toolStripHtml(trace, labels, kit){
     `<span class="tool-chip">${icon('zap','icon-sm')} ${e(labels[c.name]||c.name)}</span>`).join('')}</div>`;
 }
 
-root.ApexPanel = { headHtml, setupPanelHtml, panelHtml, STICK, atBottom, stick, keepPlace, localHtml, toolStripHtml };
+/* THE CONVERSATION, moved from the page in E1, part 7q, each as it stood (undoing the renames gives back the shell's text
+   exactly), handed APEX_CHAT_ENV: the page's names, each asked for when used; aiBusy, lastHits, lastHitsKey, AI_GROUNDED,
+   apexChipsOpen and apexFigsOpen by getter and setter (browser suites read them from inside the page); and an arrow into each
+   page name called, so verify-quiznav's replacement of fire is still the one a tap and askApex reach.
+     chatFor(q, env)             the thread of the question open, or the general one, made the first time it is asked for
+     bindChat(q, env)            the panel's box, send button, prompts, figures and chips wired to what they do
+     fire(text, explainOnly, env)   a message sent: the box emptied if it holds it, the thread trimmed and saved, the fence
+                                 rolled, the library searched, the panel drawn busy, and the reply asked for
+     ask(prompt, env)            the panel opened if shut and the prompt sent, unless a mock block is open, there is no way to
+                                 call a model, or a reply is still on its way; true when sent (the page's askApex)
+     askWhy(env), askMisses(env) the two asks a question and the results offer
+     toggleGrounded(env)         Apex answers from the notes alone, or not; refused while there are no notes */
+function chatFor(q,env){ const k=q?q.id:'_general'; return env.CHATS()[k]||(env.CHATS()[k]=[]); }
+
+function bindChat(q,env){
+  const ta=document.getElementById('aiIn'), send=document.getElementById('aiSend');
+  if(ta){
+    ta.oninput=()=>{
+      ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,120)+'px';
+      if(!env.aiBusy) env.apexSetState(ta.value.trim()?'listening':'idle');
+    };
+    ta.onkeydown=ev=>{ if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();env.fire(ta.value);} };
+  }
+  if(send) send.onclick=()=>{ if(env.aiBusy){ if(env.aiAbort())env.aiAbort().abort(); } else env.fire(ta.value); };
+  const panel=document.getElementById('ai')||document;
+  const more=document.getElementById('aiMore');
+  if(more) more.onclick=()=>{
+    env.apexChipsOpen=!env.apexChipsOpen;
+    const strip=document.getElementById('aiChips');
+    if(strip) strip.classList.toggle('open',env.apexChipsOpen);
+    more.classList.toggle('on',env.apexChipsOpen);
+    more.setAttribute('aria-expanded',env.apexChipsOpen?'true':'false');
+  };
+  /* Class toggle, not buildAI(): a rebuild here would discard whatever is
+     half-typed in the textarea, which is the bug the chips control already
+     avoids this way. */
+  const figsBtn=document.getElementById('aiFigs');
+  if(figsBtn) figsBtn.onclick=()=>{
+    env.apexFigsOpen=!env.apexFigsOpen;
+    const fw=document.getElementById('aiFigWrap');
+    if(fw) fw.classList.toggle('open',env.apexFigsOpen);
+    figsBtn.setAttribute('aria-expanded',env.apexFigsOpen?'true':'false');
+  };
+  panel.querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.chip==='explain'){ const draft=document.getElementById('aiIn'); if(draft&&draft.value.trim()) env.fire(draft.value,true); else if(draft) draft.focus(); return; }
+    if(b.dataset.chip==='clear'){ delete env.CHATS()[q?q.id:'_general']; env.saveJSON(env.AI_CHAT(),env.CHATS()); env.buildAI(); return; }
+    env.fire(env.CHIPS()[+b.dataset.chip][1]);
+  });
+  /* Scroll is restored by apexPanelRestore, which knows whether you were at
+     the bottom. Forcing it here would undo that on every rebuild. */
+}
+
+function fire(text,explainOnly,env){
+  text=(text||'').trim(); if(!text||env.aiBusy||env.apexAway())return;
+  /* Empty the composer BEFORE buildAI(). buildAI() reads the panel through
+     apexPanelState() and writes it back through apexPanelRestore(), so a draft
+     survives a rebuild that happens mid-typing — which is right, and is also
+     why the question you had just sent came back into the box and sat there
+     under the next one. Only when the composer holds exactly what is going:
+     a chip fires its own text, and a half-typed draft beside it is not ours
+     to throw away. */
+  const ta=document.getElementById('aiIn');
+  if(ta && ta.value.trim()===text){ ta.value=''; ta.style.height='auto'; }
+  const q=(env.S().screen==='quiz'&&env.S().questions.length)?env.S().questions[env.S().qIdx]:null;
+  const hist=env.apexTrim(env.chatFor(q));
+  hist.push({role:'user',content:text});
+  env.saveJSON(env.AI_CHAT(),env.CHATS());
+  env.refFenceRoll();
+  let extra={text:'',hits:[]};
+  try{ extra=env.retrievedContext(text,q); }catch(_){}
+  env.lastHits=extra.hits; env.lastHitsKey=q?q.id:'_general';
+  env.aiBusy=true; env.buildAI();
+  env.streamReply(q,hist,extra.text,explainOnly);
+}
+
+function ask(prompt,env){
+  if(env.apexAway()) return false;
+  const sh=document.getElementById('shell'); if(!sh) return false;
+  if(!sh.classList.contains('ai-open')) env.toggleAI();
+  if(!env.apexReady()||env.aiBusy) return false;      // a reply still on its way: the panel is open, and the prompt is not sent over it
+  env.fire(prompt);
+  return true;
+}
+function askWhy(env){ return env.askApex(env.APEX_ASK().why); }
+function askMisses(env){ return env.askApex(env.APEX_ASK().misses); }
+
+function toggleGrounded(env){
+  if(!env.AI_GROUNDED && !env.REF().length){ env.toast('Import your reference notes first — grounded mode has nothing to read yet.'); return; }
+  env.AI_GROUNDED=!env.AI_GROUNDED;
+  try{localStorage.setItem('accsap12.grounded',env.AI_GROUNDED?'1':'0');}catch(_){}
+  env.buildAI();
+  env.toast(env.AI_GROUNDED?'Grounded: Apex will answer only from your reference library.'
+                   :'Open mode: Apex will use its own knowledge again.');
+}
+
+/* THE PANEL ITSELF, moved from the page in E1, part 7r, each as it stood (undoing the renames gives back the shell's text
+   exactly), handed APEX_BUILD_ENV: the page's names, each asked for when used; aiBusy, apexAv and fabAvatar by getter and
+   setter (verify-apex reads the avatars from inside the page); and an arrow into each page name called, so verify-apexpage's
+   replacement of buildAI, and a pure suite's of the page's parts, are still the ones reached. The figures' memo is this
+   module's alone (figMemo), since nothing else reads it.
+     panelState(env), panelRestore(st, env)   what is read of the panel before a rebuild (the draft and its selection,
+                                 focus, the scroll and whether it was at the bottom), and put back after
+     localAction(action, env)    an action on this device, which needs no AI request: notes, questions, progress, or the due
+                                 cards when there are any; none while a reply is on its way or a mock block is open
+     build(env)                  the panel drawn: the head, then the setup where there is no way to call a model, or the
+                                 conversation, put in around the thread, wired, restored and the avatar started (buildAI)
+     putPanel(wrap, html)        the conversation kept across a redraw, only what it says put in, and only when it changed
+     figsFor(hits, lastBot, hist, env)   the figures from the notes drawn on, not already in the reply, three at most, none
+                                 while a reply is being written; remembered for the same notes, reply and state
+     mountAvatar(env), setState(s, env), pulse(n, env), mountFab(env)   the panel's avatar made again with the panel, both
+                                 avatars told one state, the panel's pulsed, and the floating button's made once
+     isFull(), toggleFull(env), openHome(env), toggle(env)   whether the panel fills the screen; full screen and back; Home's
+                                 door into it; and the panel opened or shut, remembered, as Settings says it opens */
+function panelState(env){
+  const ta=document.getElementById('aiIn'), body=document.getElementById('aiBody');
+  return { text: ta?ta.value:'', start: ta?ta.selectionStart:0, end: ta?ta.selectionEnd:0,
+           focus: !!ta && document.activeElement===ta,
+           reading: !!body && document.activeElement===body,
+           top: body?body.scrollTop:0, pinned: env.apexAtBottom(body) };
+}
+function panelRestore(st,env){
+  if(!st) return;
+  const ta=document.getElementById('aiIn'), body=document.getElementById('aiBody');
+  if(ta && st.text){
+    ta.value=st.text;
+    /* Height is grown by the input handler, which has not run on this element
+       yet — set it here or a multi-line draft comes back one line tall. */
+    ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight,120)+'px';
+    if(st.focus){ try{ ta.focus(); ta.setSelectionRange(st.start,st.end); }catch(_){} }
+  }
+  if(body){
+    if(st.reading){ try{body.focus({preventScroll:true});}catch(_){body.focus();} }
+    keepPlace(body,st);
+  }
+}
+
+function localAction(action,env){
+  if(env.aiBusy||env.apexAway()) return;
+  if(action==='notes') env.goNoteSearch();
+  else if(action==='bank') env.openSearch();
+  else if(action==='progress') env.goStats();
+  else if(action==='review'&&env.dueQuestions().length) env.startQuiz(null,'due');
+}
+
+function build(env){
+  const wrap=document.getElementById('ai'); if(!wrap)return;
+  const panelWas=env.apexPanelState();
+  const q=(env.S().screen==='quiz'&&env.S().questions.length)?env.S().questions[env.S().qIdx]:null;
+  const hist=env.chatFor(q);
+  const session=env.apexSessionHtml(), kit=env.apexKit(), head=headHtml(q,kit,session);
+  wrap.classList.toggle('has-session',!!session);
+  /* Hosted Gemini needs nothing typed, so the setup screen would be a door
+     with no lock on it. Every other provider still asks. */
+  if(!env.cur().key && !env.apexHosted()) {
+    wrap.innerHTML=setupPanelHtml(head,kit); env.bindSetup(); env.mountApexAvatar(); return; }
+  env.apexPutPanel(wrap,panelHtml(head,q,hist,kit));
+  wrap.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>env.peekQuestion(b.dataset.jump));
+  env.bindChat(q);
+  env.apexPanelRestore(panelWas);
+  env.mountApexAvatar();
+}
+/* The conversation is kept across a redraw, and only what it says is put in: everything around it is new. A scroll is
+   the element's, so a new conversation in its place drops one under way. A Page Down has not begun when its key is
+   handled (it scrolls smoothly), and a finger's momentum on iOS goes on after it lifts, so a redraw then, after a tool
+   step, lost the key press or stopped the scroll. What it says is put in only when it changed. */
+function putPanel(wrap,html){
+  const body=p=>Array.prototype.find.call(p.children,n=>n.id==='aiBody');
+  const was=body(wrap);
+  if(!was){ wrap.innerHTML=html; return; }
+  const t=document.createElement('template'); t.innerHTML=html;
+  const now=body(t.content);
+  if(!now){ wrap.innerHTML=html; return; }
+  while(wrap.firstChild!==was) wrap.firstChild.remove();
+  while(was.nextSibling) was.nextSibling.remove();
+  while(t.content.firstChild!==now) wrap.insertBefore(t.content.firstChild,was);
+  now.remove(); wrap.append(t.content);
+  if(was.innerHTML!==now.innerHTML) was.innerHTML=now.innerHTML;
+}
+let figMemo={key:null,figs:[]};
+function figsFor(hits,lastBot,hist,env){
+  /* refFiguresForHits walks REF and resolves a data: URL per figure, and the
+     strip it feeds is several hundred KB of base64 in the HTML string. buildAI
+     runs after every tool step, so all of that was being redone to show a chip.
+     Memoised on the only things it depends on. */
+  const figKey=hits.map(h=>h.id).join(',')+'|'+lastBot.length+'|'+(env.aiBusy?1:0);
+  if(figMemo.key!==figKey){
+    figMemo={ key:figKey, figs:(hist.length&&!env.aiBusy)
+      ? env.refFiguresForHits(hits,3).filter(f=>lastBot.indexOf('refimg://'+f.key)<0)
+      : [] };
+  }
+  return figMemo.figs;
+}
+
+function mountAvatar(env){
+  const cv=document.getElementById('apexAvatar');
+  if(env.apexAv){ env.apexAv.destroy(); env.apexAv=null; }
+  if(!cv) return;
+  env.apexAv=env.Apex().avatar(cv, { state: env.aiBusy?'thinking':'idle' });
+}
+/* The panel's mark and the floating button's run the same states, so the button still says Apex is thinking, working
+   or speaking once the panel is closed. ApexTurn.run() always ends on 'idle', in its finally, so neither is left mid-state. */
+function setState(s,env){ if(env.apexAv) env.apexAv.setState(s); if(env.fabAvatar) env.fabAvatar.setState(s); }
+function pulse(n,env){ if(env.apexAv) env.apexAv.pulse(n); }
+/* The avatar was already built and already state-driven; the button just
+   never used it. Mounting it here means the mark on screen is the same
+   creature as the one in the panel header, running the same states. */
+function mountFab(env){
+  const cv=document.getElementById('apexFabAvatar');
+  if(!cv||typeof env.Apex()==='undefined') return;
+  if(env.fabAvatar) return;
+  env.fabAvatar=env.Apex().avatar(cv,{size:26,badge:true});
+  const fab=document.getElementById('aiFab');
+  if(!fab) return;
+  /* It should feel alive to the touch, not just animate at you. */
+  fab.addEventListener('pointerenter',()=>env.fabAvatar&&env.fabAvatar.pulse(2));
+  fab.addEventListener('pointerdown', ()=>env.fabAvatar&&env.fabAvatar.pulse(4));
+}
+
+function isFull(){
+  const sh=document.getElementById('shell');
+  return !!sh && sh.classList.contains('ai-full');
+}
+/* Expanding an unopened panel opens it — the button is only reachable from
+   inside the panel today, but a keyboard shortcut or a deep link would not
+   be, and a toggle that silently does nothing is worse than one that does the
+   obvious thing. */
+function toggleFull(env){
+  const sh=document.getElementById('shell'); if(!sh) return;
+  sh.classList.add('ai-open');
+  const full=sh.classList.toggle('ai-full');
+  try{ localStorage.setItem('accsap12.aifull',full?'1':'0'); }catch(_){}
+  try{ localStorage.setItem('accsap12.aiopen','1'); }catch(_){}
+  const fab=document.getElementById('aiFab'); if(fab) fab.style.display='none';
+  env.buildAI();
+  env.syncHomeMotion();
+}
+function openHome(env){
+  if(!env.apexIsFull()) env.toggleApexFull();
+  document.querySelector('#ai .ai-mark')?.focus({preventScroll:true});
+}
+function toggle(env){
+  const sh=document.getElementById('shell');
+  sh.classList.toggle('ai-open');
+  const open=sh.classList.contains('ai-open');
+  if(open&&env.apexOpensFull()) sh.classList.add('ai-full');
+  if(!open){ sh.classList.remove('ai-full'); try{localStorage.setItem('accsap12.aifull','0');}catch(_){} }
+  try{localStorage.setItem('accsap12.aiopen',open?'1':'0');}catch(_){}
+  const fab=document.getElementById('aiFab'); if(fab)fab.style.display=open?'none':'flex';
+  if(open)env.buildAI();
+  else if(env.S().screen==='home'&&env.homePage===0) document.querySelector('.home-door-apex')?.focus({preventScroll:true});
+  env.syncHomeMotion();
+}
+
+root.ApexPanel = { headHtml, setupPanelHtml, panelHtml, STICK, atBottom, stick, keepPlace, localHtml, toolStripHtml,
+  chatFor, bindChat, fire, ask, askWhy, askMisses, toggleGrounded,
+  panelState, panelRestore, localAction, build, putPanel, figsFor, mountAvatar, setState, pulse, mountFab, isFull, toggleFull, openHome, toggle };
 })(typeof window !== 'undefined' ? window : this);

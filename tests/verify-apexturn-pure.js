@@ -152,5 +152,20 @@ head('the forms the page and the suites use, through a view');
   ok('pendingNav set and cleared, as the tools and flushNav do', usable && safely(() => { p.run("pendingNav={kind:'plan',minutes:20}"); const a = J(p.owner().nav); p.run('var nav=pendingNav; pendingNav=null'); return a === '{"kind":"plan","minutes":20}' && p.owner().nav === null && p.run('nav.kind') === 'plan'; }) === true);
 }
 
+head('moved from the page in E1, part 7q: what a tool queued opens once the reply is in');
+{
+  const mk = (nav, away) => { const log = []; const env = { pendingNav: nav, apexAway: () => !!away, jumpTo: id => log.push('open ' + id), startQuiz: (c, m) => log.push('quiz ' + c + ' ' + m),
+    startPlan: m => log.push('plan ' + m), ALL_Q: () => [{ id: 'a' }, { id: 'b' }], shuf: a => a.slice().reverse(), startAdhocQuiz: (qs, c) => log.push('adhoc ' + qs.map(q => q.id).join(',') + ' ' + c) };
+    try { T.flushNav(env); } catch (err) { log.push('THREW ' + err.message); } return { log, left: env.pendingNav }; };
+  const all = [mk({ kind: 'open', id: 'q7' }), mk({ kind: 'due' }), mk({ kind: 'plan', minutes: 30 }), mk({ kind: 'quiz', ids: ['a', 'gone', 'b'] })];
+  ok('a question opened, the due cards, a planned session, or a quiz of the questions it finds, shuffled; each queue emptied',
+     J(all.map(x => x.log)) === J([['open q7'], ['quiz null due'], ['plan 30'], ['adhoc b,a null']]) && all.every(x => x.left === null), J(all.map(x => x.log)));
+  const none = mk({ kind: 'quiz', ids: ['gone'] }), away = mk({ kind: 'open', id: 'q7' }, true), empty = mk(null);
+  ok('a quiz of nothing found, or a mock block open, opens nothing, and the queue is emptied all the same; nothing queued is nothing done',
+     none.log.length === 0 && away.log.length === 0 && away.left === null && none.left === null && empty.log.length === 0, J([none, away, empty]));
+  const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  ok('the page keeps flushNav() as one line', page.split('function flushNav(){ ApexTurn.flushNav(APEX_CHAT_ENV); }').length === 2 && page.split('function flushNav(').length === 2);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

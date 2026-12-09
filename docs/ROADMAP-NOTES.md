@@ -1006,6 +1006,43 @@ listener (`homeRaf`, `homeSized`) are the module's. The split build still calls 
 `verify-dailyq-pure` (the card's five, and `DAILYQ_ENV`), with `verify-pearlbake-pure` and `verify-gnav-pure` reading the
 bodies where they now are; each new or changed check seen to fail.
 Next: 7p, 7q and 7r.
+*Done (9 December 2026):* part 7p, Apex's wire (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). `oneTurn`,
+`readApexStream`, `makeStreamPainter`, `viaRelay`, `relayAnswered`, `relayKnown` and `apiError` are `src/core/apexwire.js`'s
+(`ApexWire.turn`, `read`, `painter`, `viaRelay`, `relayAnswered`, `relayKnown`, `error`); `oneTurnClaude` is
+`src/core/apexclaude.js`'s `ApexClaude.turn`; `refFiguresForHits` and `refImagesForHits` are `src/core/refassets.js`'s
+(`figuresForHits`, `imagesForHits`), all handed `APEX_WIRE_ENV`, which stands above the boot; `aiCtx` and `apexInstruction` are
+`src/core/apexcontext.js`'s (`ctx`, `instruction`), handed `APEX_CONTEXT_ENV` with ten more names. Each body as it stood
+(undoing the renames gives back the shell's text exactly); every page function they call is reached by an env arrow into its
+name, so `verify-flushguard`'s replacement of `makeStreamPainter` and `verify-chat`'s of `refFiguresForHits` are still the ones
+reached. Held by `verify-apexwire-pure`, `verify-apexcontext-pure` and `verify-refassets-pure`, each extended with the moved
+behaviour over a stand-in world, the page's one-line names, and the env read from the page and run; `verify-providererror-pure`
+and `verify-geminiturn-pure` read the moved lines where they now stand. Each new or changed check seen to fail.
+*Done (9 December 2026):* part 7q, Apex's conversation and sign-in (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)").
+`chatFor`, `bindChat`, `fire`, `askApex`, `askApexWhy`, `askApexMisses` and `toggleGrounded` are `src/app/apexpanel.js`'s
+(`ApexPanel.chatFor`, `bindChat`, `fire`, `ask`, `askWhy`, `askMisses`, `toggleGrounded`); `switchProvider` and `apexReady` are
+`src/core/apexwire.js`'s (`switchProvider`, `ready`); `flushNav` is `src/core/apexturn.js`'s; `signinLapsed` and `showSigninBar`
+are `src/core/accessgate.js`'s (`signinLapsed`, `showBar`), with `signinAsked`, which nothing else read. All handed
+`APEX_CHAT_ENV`, above the boot: the page's names; `aiBusy`, `lastHits`, `lastHitsKey`, `pendingNav`, `AI_GROUNDED`,
+`apexChipsOpen` and `apexFigsOpen` by getter and setter, since browser suites read them from inside the page; and an arrow into
+each page name called, so `verify-quiznav`'s replacement of `fire` is still the one a tap and `askApex` reach. Each body as it
+stood. Held by `verify-apexpanel-pure`, `verify-apexwire-pure`, `verify-apexturn-pure` and `verify-accessgate-pure`, each extended
+with the moved behaviour over a stand-in world, the page's one-line names, and `APEX_CHAT_ENV` read from the page and run;
+`verify-apexctx-pure` and `verify-apexpanel-pure` cut the env with the page's lines they run, and `verify-ipad-pure` reads the
+sign-in bar's insets where they now stand. Each new or changed check seen to fail.
+*Done (9 December 2026):* part 7r, Apex's panel (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). `apexPanelState`,
+`apexPanelRestore`, `apexLocalAction`, `buildAI`, `apexPutPanel`, `apexFigsFor`, `mountApexAvatar`, `apexSetState`, `apexPulse`,
+`mountFabAvatar`, `apexIsFull`, `toggleApexFull`, `openHomeApex` and `toggleAI` are `src/app/apexpanel.js`'s (`panelState`,
+`panelRestore`, `localAction`, `build`, `putPanel`, `figsFor`, `mountAvatar`, `setState`, `pulse`, `mountFab`, `isFull`,
+`toggleFull`, `openHome`, `toggle`), handed `APEX_BUILD_ENV`, above the boot; `buildAI` is `ApexPanel.build(APEX_BUILD_ENV)`, as
+the owner decided. The figures' memo moved with `figsFor`, which alone wrote it; `aiBusy`, `apexAv` and `fabAvatar` stay the
+page's, lent by getter and setter, and every page function the panel calls is reached by an arrow into its name, so
+`verify-apexpage`'s replacement of `buildAI` is still the one reached. Each body as it stood (undoing the renames gives back the
+shell's text exactly). Held by `verify-apexpanel-pure`, extended with the moved behaviour over a stand-in world, the page's
+fourteen one-line names, and `APEX_BUILD_ENV` read from the page and run; `verify-sessionbrain-pure` reads `build` where it now
+stands. Each new or changed check seen to fail.
+*Done (9 December 2026):* E1. With parts 7p, 7q and 7r, every part of the design for the rest has moved, and
+`verify-e1done-pure` finds PENDING, DEAD and ASKED empty: every top-level function of the shell is a call into a module or
+stays the page's for a reason the design gives.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

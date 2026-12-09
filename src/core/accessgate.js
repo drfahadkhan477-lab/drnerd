@@ -15,7 +15,7 @@
    checkClaudeSession(), moved unchanged; the page keeps its names, and hands check() its APEX_LAPSED. tests/verify-accessgate-pure.js holds them over replies of its own, and
    verify-pwa a gated reply in a browser.
 
-   Pure: no DOM, no network, no storage. ES2015; Safari 13.4 is the floor (README).
+   Pure: no DOM, no network, no storage, but for the sign-in bar below (E1 part 7q). ES2015; Safari 13.4 is the floor (README).
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -53,6 +53,31 @@ function isImage(res){
 /* The adapter calls this on every reply it is about to read. */
 function check(r,msg){ if(lapsed(r)) throw new Error(msg); }
 
-root.AccessGate = { lapsed, probeLapsed, isImage, check };
+/* A LAPSED SIGN-IN, SAID AND RENEWED: moved from the page in E1, part 7q, as they stood, with when it was last asked, which
+   nothing else reads. Unlike the tests above these touch the browser, and say so here.
+     signinLapsed(env)   online, over http(s), and at most once in thirty seconds: a probe that the service worker never
+                         answers, which resolves true and shows the bar when the session has lapsed, and false otherwise
+                         (also when the probe could not be made); the bar is shown through env.showSigninBar, the page's name
+     showBar()           the bar that says so, once, with the button that opens the app at ?signin (the page's showSigninBar) */
+let signinAsked=0;
+function signinLapsed(env){
+  if(location.protocol!=='https:'&&location.protocol!=='http:') return Promise.resolve(false);
+  if(navigator.onLine===false||Date.now()-signinAsked<30000) return Promise.resolve(false);
+  signinAsked=Date.now();
+  return fetch('manifest.webmanifest?signin=probe',{cache:'no-store',redirect:'manual',credentials:'same-origin'})
+    .then(r=>{ const lapsed=probeLapsed(r);
+      if(lapsed) env.showSigninBar(); return lapsed; },()=>false);
+}
+function showBar(){
+  if(document.getElementById('signinBar')) return;
+  /* Styled in place, as toast() is: a stylesheet rule would weigh on the shell's budget for a bar most launches never show. */
+  const bar=document.createElement('div'); bar.id='signinBar'; bar.setAttribute('role','alert');
+  bar.style.cssText='position:fixed;left:calc(12px + max(var(--sal,0px),env(safe-area-inset-left,0px)));right:calc(12px + max(var(--sar,0px),env(safe-area-inset-right,0px)));top:calc(12px + max(var(--sat,0px),env(safe-area-inset-top,0px)));z-index:400;padding:12px 16px;border-radius:14px;background:var(--recovery-bg);color:var(--ink-on-dark)';
+  bar.innerHTML='Your sign-in has expired, so figures cannot load. <button type="button" class="signin-go" style="min-height:44px">Sign in again</button>';
+  bar.querySelector('button').onclick=()=>{ location.href=location.pathname+'?signin='+Date.now(); };
+  document.body.appendChild(bar);
+}
+
+root.AccessGate = { lapsed, probeLapsed, isImage, check, signinLapsed, showBar };
 
 })(typeof window !== 'undefined' ? window : this);

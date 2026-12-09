@@ -75,15 +75,9 @@ const PENDING = [
   ['7m', 'the ways in and out of a question', []],   // done: part 7m (QuizScreen, Page, RhythmLabScreen, PracticeScreen, HomeScreen)
   ['7n', 'the notes and their index', []],   // done: part 7n (RefSeed, Ranker, RefsScreen, RefImporter, RefAssets, MemoryScreen; nsSearch an arrow in NOTESEARCH_ENV)
   ['7o', 'the mock exam\'s record and the voice session', []],   // done: part 7o (MockExam, MockScreen, VoiceSession, src/app/voice.js)
-  ['7p', 'Apex\'s wire', [
-   'oneTurn', 'oneTurnClaude', 'readApexStream', 'makeStreamPainter', 'apexInstruction', 'aiCtx', 'viaRelay',
-   'relayAnswered', 'relayKnown', 'apiError', 'refFiguresForHits', 'refImagesForHits']],
-  ['7q', 'Apex\'s conversation and sign-in', [
-   'bindChat', 'fire', 'askApex', 'askApexWhy', 'askApexMisses', 'chatFor', 'apexReady', 'toggleGrounded',
-   'switchProvider', 'flushNav', 'signinLapsed', 'showSigninBar']],
-  ['7r', 'Apex\'s panel', [
-   'apexPanelState', 'apexPanelRestore', 'apexLocalAction', 'apexPutPanel', 'apexFigsFor', 'mountApexAvatar',
-   'apexSetState', 'apexPulse', 'mountFabAvatar', 'toggleApexFull', 'apexIsFull', 'openHomeApex', 'toggleAI', 'buildAI']],
+  ['7p', 'Apex\'s wire', []],   // done: part 7p (ApexWire, ApexClaude, ApexContext, RefAssets)
+  ['7q', 'Apex\'s conversation and sign-in', []],   // done: part 7q (ApexPanel, ApexWire, ApexTurn, AccessGate)
+  ['7r', 'Apex\'s panel', []],   // done: part 7r (ApexPanel; buildAI as ApexPanel.build)
   ['7s', 'the session brain', []],   // done: syncApexBrain, apexSessionHtml, paintApexSession, toggleSessionDetail, sessionBrainTap, sessionBrainKey (SessionBrain)
   ['7t', 'Home\'s heart', []],   // done: setHeroLesion, applyHeroLesion, toggleHeroMechanics, mountHero, startHeroRotation, heroLoadScan, paintHeroScanCredit, toggleHeroCredit, setHeroBeatRate, paintHeroLabel (HeroHeart); cssColor, mountBullseye (Bullseye)
   ['7u', 'Home\'s pearl, question of the day and wallpaper', []],   // done: pearlAll, pearlOpen, pearlNext, homeWallpaper, prefersSteampunk, chooseSteampunk, toggleAtlasMotion, toggleHeroMenu, dismissHello (HomeScreen); dailyPaint, dailyAnswer, dailyAnother, duoShow, dailyOpen (DailyQ)

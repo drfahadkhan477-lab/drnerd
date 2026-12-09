@@ -104,7 +104,10 @@ head('the page\'s oneTurnGemini() is the call into this');
   const SLOT = '@@SLOT[src:src/core/geminiturn.js]@@';
   const CALL = 'async function oneTurnGemini(q,wire,extra,explainOnly=false){ return GeminiTurn.run(GEMINI_TURN_ENV,q,wire,extra,explainOnly); }';
   ok('oneTurnGemini() is one line into the module, and the only one in the page', n(CALL) === 1 && n('function oneTurnGemini(') === 1, `${n(CALL)} of that line, ${n('function oneTurnGemini(')} in all`);
-  ok('and the turn is still asked for by name where the provider is chosen', n(':oneTurnGemini(q,wire,extra,explainOnly);') === 1);
+  /* Where the provider is chosen is src/core/apexwire.js's turn() since E1 part 7p, which reaches the page's name through APEX_WIRE_ENV. */
+  const wire = blankComments(fs.readFileSync(path.join(ROOT, 'src', 'core', 'apexwire.js'), 'utf8'));
+  ok('and the turn is still asked for by name where the provider is chosen', wire.split(':env.oneTurnGemini(q,wire,extra,explainOnly);').length - 1 === 1
+     && n('oneTurnGemini:(q,w,x,o)=>oneTurnGemini(q,w,x,o)') === 1);
   const envAt = page.indexOf('const GEMINI_TURN_ENV={'), envEnd = page.indexOf('};', envAt);
   const ENV = envAt >= 0 ? page.slice(envAt, envEnd + 2) : '';
   const at = page.indexOf(SLOT);

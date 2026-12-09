@@ -24,7 +24,7 @@
  *     function, with the response it was given;
  *   - a request that got no response says who could not be reached, the browser's reason escaped (and no
  *     empty brackets without one), and what to check;
- *   - the page's apiError() and networkErrorMsg() are the calls into this, with the page's viaRelay, e and
+ *   - the page's apiError() (through src/core/apexwire.js's error(), E1 part 7p) and networkErrorMsg() are the calls into this, with the page's viaRelay, e and
  *     Date.now.
  *
  * The browser half is tests/verify-gemini.js, which calls apiError() in the built page with real
@@ -220,10 +220,15 @@ head('the page\'s apiError() is the call into this');
   /* The module decides; the page reads the body and says where the response came from. The page is
      read with its comments blanked: the shell explains itself, and quotes what is looked for. */
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
-  const CALL = 'async function apiError(r,provider){\n  let j=null; try{ j=await r.json(); }catch(_){}\n  return ProviderError.message(r,provider,j,viaRelay,e,Date.now);\n}';
-  ok('apiError() reads the body, then hands the module the page\'s viaRelay, e and Date.now',
-     page.split(CALL).length - 1 === 1 && page.split('function apiError(').length - 1 === 1,
-     `${page.split(CALL).length - 1} of those lines, ${page.split('function apiError(').length - 1} apiError() in the page`);
+  /* apiError's body is src/core/apexwire.js's error() since E1 part 7p; the page keeps the name as one line, handing
+     APEX_WIRE_ENV, whose viaRelay and e are arrows into the page's own. */
+  const CALL = 'async function apiError(r,provider){ return ApexWire.error(r,provider,APEX_WIRE_ENV); }';
+  const wire = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'apexwire.js'), 'utf8'));
+  const BODY = 'async function error(r,provider,env){\n  let j=null; try{ j=await r.json(); }catch(_){}\n  return ProviderError.message(r,provider,j,env.viaRelay,env.e,Date.now);\n}';
+  ok('apiError() is one line into ApexWire.error, which reads the body, then hands the module the page\'s viaRelay, e and Date.now',
+     page.split(CALL).length - 1 === 1 && page.split('function apiError(').length - 1 === 1 && wire.split(BODY).length - 1 === 1
+     && page.split('viaRelay:r=>viaRelay(r)').length - 1 === 1 && page.split('e:s=>e(s)').length - 1 >= 1,
+     `${page.split(CALL).length - 1} of those lines, ${page.split('function apiError(').length - 1} apiError() in the page, ${wire.split(BODY).length - 1} body in apexwire.js`);
   const slot = page.indexOf('@@SLOT[src:src/core/providererror.js]@@');
   ok('and the module is written into the page once, above it', slot >= 0 && slot < page.indexOf(CALL) && page.indexOf('@@SLOT[src:src/core/providererror.js]@@', slot + 1) < 0, slot < 0 ? 'no slot' : 'slot at ' + slot);
   ok('networkErrorMsg() hands the module the page\'s e, below the module', page.split('function networkErrorMsg(err,name){ return ProviderError.network(err,name,e); }').length - 1 === 1

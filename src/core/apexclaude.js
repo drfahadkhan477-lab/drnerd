@@ -99,5 +99,19 @@ async function connect(checkSession){
   if(!models.length) throw new Error('This site has no available Claude models. Check its model settings.');
   return {small:pick(models,'small'),tutor:pick(models,'tutor'),deep:pick(models,'deep')};
 }
-root.ApexClaude={pick,systemBlocks,exchange,reader,outcome,connect,request};
+/* Moved from the page in E1, part 7p, as it stood (undoing the renames gives back the shell's text exactly), handed
+   APEX_WIRE_ENV: turn(q, wire, extra, explainOnly, env) is one streamed turn with Claude through this site's relay, the
+   model chosen by the tier of what is asked, the stream read by the page's readApexStream (the page's oneTurnClaude). */
+async function turn(q,wire,extra,explainOnly,env){
+  const models=env.cur().models, signal=env.aiAbort().signal;
+  const adapter=await env.loadClaude(), messages=await env.apexMessages(wire,q);
+  const model=models[ApexWire.tier(messages,env.APEX_ASK().why)];
+  if(!model||!env.apexHosted()) throw new Error('Connect Claude in Apex settings first.');
+  const r=await adapter.request(env.checkClaudeSession,'stream',model,{messages,
+    system:env.apexInstruction(q,extra,explainOnly,adapter.systemBlocks),tools:explainOnly?undefined:env.TOOLS(),max_tokens:2000},signal);
+  env.relayAnswered(r);
+  const stream=await env.readApexStream(r,adapter.reader);
+  return {...stream.finish(),provider:'claude'};
+}
+root.ApexClaude={pick,systemBlocks,exchange,reader,outcome,connect,request,turn};
 })(typeof window!=='undefined'?window:this);

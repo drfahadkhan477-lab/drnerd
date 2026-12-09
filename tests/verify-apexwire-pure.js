@@ -411,22 +411,26 @@ head('the page\'s functions are the calls into this');
   /* A Gemini turn left the page for src/core/geminiturn.js (roadmap E1); its lines are read there. */
   const turnSrc = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'geminiturn.js'), 'utf8'));
   const nt = text => turnSrc.split(text).length - 1;
+  /* The page's side of a turn, readApexStream among it, left the page for this module in E1 part 7p; its lines are read here. */
+  const wireSrc = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'apexwire.js'), 'utf8'));
+  const nw = text => wireSrc.split(text).length - 1;
   ok('gemUrl() hands over the page\'s two addresses', n('function gemUrl(op,model,key,page){ return ApexWire.gemini.url(ENDPOINT.gemini,APEX_API,op,model,key,page); }') === 1 && n('function gemUrl(') === 1);
   ok('gemHeaders() is the module\'s', n('function gemHeaders(key,post){ return ApexWire.gemini.headers(key,post); }') === 1 && n('function gemHeaders(') === 1);
   ok('apexWire() and apexTrim() are the module\'s', n('function apexWire(hist){ return ApexWire.wire(hist); }') === 1 && n('function apexTrim(hist){ return ApexWire.trim(hist); }') === 1 && n('function apexWire(') === 1 && n('function apexTrim(') === 1);
   ok('pushToolExchange() is the module\'s', n('function pushToolExchange(wire,turn,results){ ApexWire.gemini.exchange(wire,turn,results); }') === 1 && n('function pushToolExchange(') === 1);
   ok('a turn\'s contents, its body, its stream and its calls are the module\'s',
      nt('const contents=ApexWire.gemini.contents(messages);') === 1 && nt('const requestBody=ApexWire.gemini.request(') === 1 && nt('explainOnly?null:TOOLS, contents, 4096, thinking);') === 1
-     && nt('const stream=await readApexStream(r,ApexWire.gemini.reader);') === 1 && n('stream.push(dec.decode(value,{stream:true}));') === 1 && nt('const turn=ApexWire.gemini.finish(stream), text=turn.text;') === 1,
-     [nt('const contents=ApexWire.gemini.contents(messages);'), nt('const requestBody=ApexWire.gemini.request('), nt('explainOnly?null:TOOLS, contents, 4096, thinking);'), nt('const stream=await readApexStream(r,ApexWire.gemini.reader);'), n('stream.push(dec.decode(value,{stream:true}));'), nt('const turn=ApexWire.gemini.finish(stream), text=turn.text;')].join(' '));
-  ok('the panel is told of words and of a call by the page\'s own three functions', n("speaking(){ apexSetState('speaking'); },") === 1 && n('words(){ apexPulse(); painter.schedule(); },') === 1 && n("tool(){ apexSetState('tool'); }});") === 1);
+     && nt('const stream=await readApexStream(r,ApexWire.gemini.reader);') === 1 && nw('stream.push(dec.decode(value,{stream:true}));') === 1 && n('stream.push(dec.decode(') === 0 && nt('const turn=ApexWire.gemini.finish(stream), text=turn.text;') === 1,
+     [nt('const contents=ApexWire.gemini.contents(messages);'), nt('const requestBody=ApexWire.gemini.request('), nt('explainOnly?null:TOOLS, contents, 4096, thinking);'), nt('const stream=await readApexStream(r,ApexWire.gemini.reader);'), nw('stream.push(dec.decode(value,{stream:true}));'), nt('const turn=ApexWire.gemini.finish(stream), text=turn.text;')].join(' '));
+  ok('the panel is told of words and of a call by the page\'s own three functions', nw("speaking(){ env.apexSetState('speaking'); },") === 1 && nw('words(){ env.apexPulse(); painter.schedule(); },') === 1 && nw("tool(){ env.apexSetState('tool'); }});") === 1
+     && /const APEX_WIRE_ENV=\{[^;]*apexSetState:s=>apexSetState\(s\)[^;]*apexPulse:\(\)=>apexPulse\(\)/.test(page));
   /* The one-shot request and the key's validation left the page for src/core/oneshot.js, which is handed ApexWire as
      W in the one and as env.wire() in the other. */
   const shotSrc = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'oneshot.js'), 'utf8'));
   const ns = text => shotSrc.split(text).length - 1;
   ok('the one-message requests are built and read by the module', n("plain('hi',16)") === 0 && ns("body:env.wire().gemini.plain('hi',16)});") === 1 && ns('body:W.gemini.plain(prompt,maxTokens)});') === 1 && ns('return W.gemini.text(j);') === 1
      && ns('const W=env.wire();') === 1 && n('ApexWire.gemini.plain(prompt') === 0);
-  ok('the page reads a last line that came without a newline once the stream ends', n('stream.push(dec.decode());\n    if(stream.flush) stream.flush();') === 1, String(n('if(stream.flush) stream.flush();')));
+  ok('the page\'s reading of the stream takes a last line that came without a newline once the stream ends', nw('stream.push(dec.decode());\n    if(stream.flush) stream.flush();') === 1, String(nw('if(stream.flush) stream.flush();')));
   ok('a turn asks with its tier\'s thinking, and caches under the key it was sent with',
      nt('const thinking=ApexWire.gemini.thinking(tierName,model);') === 1 && nt('await explanationKey(requestBody,model,requestKey)') === 1
      && nt('const context=[normalized,idEnv.grounded(),idEnv.provider(),model,key,idEnv.hosted()];') === 1 && n('cur().key,apexHosted()') === 0);
@@ -556,5 +560,149 @@ head('whether Apex goes through the hosted Worker, moved from the page (roadmap 
      cnt(LINE) === 1 && cnt('function apexHosted(') === 1 && cnt("location.protocol==='file:') return false;") === 0 && cnt('!!AI.claude.models.tutor') === 0, `${cnt(LINE)} of that line`);
 }
 
-console.log(`\n${passed} passed, ${failed} failed`);
-process.exit(failed ? 1 : 0);
+
+head('moved from the page in E1, part 7p: a turn asked, its stream read and painted, the relay told apart and remembered, a refusal said');
+{
+  const vm = require('vm');
+  const WSRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'apexwire.js'), 'utf8');
+  const CSRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'apexclaude.js'), 'utf8');
+  /* A stand-in browser: the panel's two elements, frames that run only when asked, storage that can refuse. */
+  const world = (over = {}) => {
+    const log = [], store = Object.assign({}, over.store || {}), frames = [];
+    const els = { aiLive: over.noLive ? null : { innerHTML: '' }, aiBody: { id: 'aiBody' } };
+    const c = { document: { getElementById: id => els[id] || null }, TextDecoder, URL, location: { href: 'https://systole.example/app/' },
+      localStorage: { getItem: k => { if (over.broken) throw new Error('denied'); return k in store ? store[k] : null; },
+                      setItem: (k, v) => { if (over.broken) throw new Error('quota'); store[k] = String(v); } },
+      requestAnimationFrame: f => { frames.push(f); return frames.length; }, cancelAnimationFrame: id => { log.push('cancel ' + id); frames[id - 1] = null; },
+      ProviderError: { message: (r, p, j, via, e, now) => { log.push(['message', r.status, p, J(j), via(r), e('<b>'), typeof now()]); return 'said'; } } };
+    c.window = c; vm.createContext(c); vm.runInContext(WSRC + '\n' + CSRC, c);
+    const env = { AI: () => over.AI || { provider: 'gemini' }, APEX_API: () => '/api/apex/gemini', RELAY_OK_KEY: () => 'relay.ok',
+      oneTurnClaude: (...a) => { log.push(['claude', ...a]); return 'C'; }, oneTurnGemini: (...a) => { log.push(['gemini', ...a]); return 'G'; },
+      apexSetState: st => log.push('state ' + st), apexPulse: () => log.push('pulse'), md: t => '<p>' + t + '</p>', toolStrip: () => '[tools]',
+      apexStick: b => log.push('stick ' + b.id), e: t => String(t).replace(/</g, '&lt;') };
+    env.viaRelay = r => c.ApexWire.viaRelay(r, env);
+    env.makeStreamPainter = (l, b, g) => { log.push('painter'); return c.ApexWire.painter(l, b, g, env); };
+    return { W: c.ApexWire, C: c.ApexClaude, c, env, log, store, frames, els };
+  };
+  { const g = world(), cl = world({ AI: { provider: 'claude' } });
+    const a = g.W.turn('q', ['w'], 'x', true, g.env), b = cl.W.turn('q', ['w'], 'x', false, cl.env);
+    ok('a turn goes to Gemini unless Claude is the provider in use, with its question, wire, extra and explain-only as given',
+       a === 'G' && b === 'C' && J(g.log) === J([['gemini', 'q', ['w'], 'x', true]]) && J(cl.log) === J([['claude', 'q', ['w'], 'x', false]]), J([g.log, cl.log])); }
+  /* A body that hands over these byte chunks; the arrow's three bytes are split across two chunks. */
+  const enc = new TextEncoder(), arrow = enc.encode('→');
+  const chunks = [enc.encode('Hello '), Uint8Array.from([...enc.encode('world '), arrow[0]]), Uint8Array.from([arrow[1], arrow[2], ...enc.encode(' done')])];
+  const body = (list, failAt) => ({ body: { getReader: () => { let i = 0; return { read: async () => { if (i === failAt) throw new Error('cut'); return i < list.length ? { done: false, value: list[i++] } : { done: true }; } }; } } });
+  const reader = on => { const st = { text: '', parts: 0, push(t) { if (!t) return; if (!st.text) on.speaking(); st.text += t; st.parts++; on.words(); if (t.includes('[call]')) on.tool(); }, flush() { st.flushed = true; } }; return st; };
+  (async () => {
+    { const w = world(); const st = await w.W.read(body(chunks), reader, w.env);
+      ok('the stream is read to its end, a character split across two chunks decoded whole, and the reader flushed',
+         st.text === 'Hello world → done' && st.flushed === true, J(st.text));
+      ok('the avatar speaks before the first words and pulses with each part', J(w.log.filter(x => /^state|^pulse/.test(x))) === J(['state speaking', 'pulse', 'pulse', 'pulse']), J(w.log));
+      ok('the painter is the page\'s, made once; one frame is queued however many parts arrive, and the last paint is not left to it',
+         w.log.filter(x => x === 'painter').length === 1 && w.frames.length === 1 && w.log.includes('cancel 1'), J([w.frames.length, w.log]));
+      ok('the reply is painted, all of it, with the tool strip, and the panel kept at the bottom', w.els.aiLive.innerHTML === '<p>Hello world → done</p>[tools]' && w.log.includes('stick aiBody'), w.els.aiLive.innerHTML); }
+    { const w = world(); await w.W.read(body([enc.encode('[call]')]), reader, w.env);
+      ok('a call kept says so on the avatar', w.log.includes('state tool'), J(w.log)); }
+    { const w = world(); let threw = '';
+      try { await w.W.read(body(chunks, 1), reader, w.env); } catch (err) { threw = err.message; }
+      ok('a stream cut short throws, and what had come is painted first', threw === 'cut' && w.els.aiLive.innerHTML === '<p>Hello </p>[tools]', J([threw, w.els.aiLive.innerHTML])); }
+    { const w = world(), p = w.W.painter(w.els.aiLive, w.els.aiBody, () => 'one', w.env);
+      p.schedule(); p.schedule();
+      const queued = w.frames.length; w.frames[0](); const painted = w.els.aiLive.innerHTML;
+      w.els.aiLive.innerHTML = ''; p.schedule(); const second = w.frames.length;
+      ok('schedule() queues one frame at a time, which paints; a later one queues another', queued === 1 && painted === '<p>one</p>[tools]' && second === 2, J([queued, painted, second]));
+      const n = world({ noLive: true }), q = n.W.painter(null, n.els.aiBody, () => 'x', n.env); let threw = '';
+      try { q.schedule(); n.frames[0](); q.flush(); } catch (err) { threw = err.message; }
+      ok('with no panel to paint into, nothing is painted and nothing throws', threw === '' && !n.log.some(x => /^stick/.test(x)), threw || J(n.log)); }
+    { const w = world(), via = u => w.W.viaRelay({ url: u }, w.env);
+      ok('a response is the relay\'s when it came from the Gemini relay or the Claude one, on this site',
+         via('/api/apex/gemini/stream') && via('https://systole.example/api/apex/claude/v1/messages') && !via('https://generativelanguage.googleapis.com/v1beta/models')
+         && !via('/api/apex/geminiX/stream') && !via('https://other.example/app/x') && w.W.viaRelay(null, w.env) === false); }
+    { const w = world();
+      w.W.relayAnswered({ ok: true, url: '/api/apex/gemini/stream' }, w.env); w.W.relayAnswered({ ok: true, url: '/api/apex/claude/v1/messages' }, w.env);
+      w.W.relayAnswered({ ok: false, url: '/api/apex/gemini/x' }, w.env); w.W.relayAnswered({ ok: true, url: 'https://generativelanguage.googleapis.com/x' }, w.env); w.W.relayAnswered(null, w.env);
+      ok('the relay\'s answer is remembered, for Claude under its own key; a refusal, another server or no response is not', J(w.store) === J({ 'relay.ok': '1', 'relay.ok.claude': '1' }), J(w.store));
+      const known = (prov, store) => { const k = world({ AI: { provider: prov }, store }); return k.W.relayKnown(k.env); };
+      ok('and read back for the provider in use', known('gemini', { 'relay.ok': '1' }) === true && known('claude', { 'relay.ok': '1' }) === false && known('claude', { 'relay.ok.claude': '1' }) === true && known('gemini', {}) === false);
+      const b = world({ broken: true }); let threw = false;
+      try { b.W.relayAnswered({ ok: true, url: '/api/apex/gemini/x' }, b.env); threw = b.W.relayKnown(b.env) !== false; } catch (_) { threw = true; }
+      ok('storage that refuses costs the flag, not the turn', threw === false); }
+    { const w = world();
+      const said = await w.W.error({ status: 429, url: '/api/apex/gemini/x', json: async () => ({ error: { message: 'slow down' } }) }, 'gemini', w.env);
+      const noBody = await w.W.error({ status: 500, url: 'https://x.example/', json: async () => { throw new Error('not json'); } }, 'claude', w.env);
+      ok('a refusal is said by ProviderError, handed the body read (or none), the page\'s viaRelay and e, and the clock',
+         said === 'said' && noBody === 'said' && J(w.log) === J([['message', 429, 'gemini', '{"error":{"message":"slow down"}}', true, '&lt;b>', 'number'], ['message', 500, 'claude', 'null', false, '&lt;b>', 'number']]), J(w.log)); }
+    { const w = world(), asked = [];
+      const adapter = { systemBlocks: (p, c) => ['blocks', p, c], reader: 'READER',
+        request: async (check, op, model, req, signal) => { asked.push({ check: check('r'), op, model, sys: req.system, tools: req.tools, max: req.max_tokens, n: req.messages.length, signal }); return { ok: true, status: 200 }; } };
+      const env = { cur: () => ({ models: { small: 'claude-haiku-x', tutor: 'claude-sonnet-x', deep: 'claude-opus-x' } }), aiAbort: () => ({ signal: 'SIG' }), loadClaude: async () => adapter,
+        apexMessages: async (wire, q) => wire.concat([{ role: 'user', content: 'Explain preload' }]), APEX_ASK: () => ({ why: 'WHY' }), apexHosted: () => true,
+        checkClaudeSession: r => 'checked ' + r, apexInstruction: (q, x, o, f) => f('PREFIX' + (o ? ' explain' : ''), 'CTX ' + q + x), TOOLS: () => ['T'],
+        relayAnswered: r => asked.push('relayed ' + r.status), readApexStream: async (r, rd) => { asked.push('read ' + rd); return { finish: () => ({ text: 'Done.', outcome: 'answer' }) }; } };
+      const out = await w.C.turn('q1', [], '+x', false, env);
+      ok('a Claude turn asks the tier\'s model with the instruction as cache blocks, the tools, and the turn\'s signal, then reads the stream',
+         J(out) === J({ text: 'Done.', outcome: 'answer', provider: 'claude' }) && asked[0].model === 'claude-sonnet-x' && asked[0].op === 'stream' && asked[0].check === 'checked r'
+         && J(asked[0].sys) === J(['blocks', 'PREFIX', 'CTX q1+x']) && J(asked[0].tools) === J(['T']) && asked[0].max === 2000 && asked[0].signal === 'SIG' && J(asked.slice(1)) === J(['relayed 200', 'read READER']), J([out, asked]));
+      asked.length = 0; await w.C.turn('q1', [], '', true, env);
+      ok('explain-only sends no tools', asked[0].tools === undefined && /explain/.test(asked[0].sys[1]), J(asked[0]));
+      let refused = ''; try { await w.C.turn('q1', [], '', false, Object.assign({}, env, { apexHosted: () => false })); } catch (err) { refused = err.message; }
+      ok('without the relay, nothing is asked: the fellow is told to connect Claude', refused === 'Connect Claude in Apex settings first.', refused); }
+
+    /* The page's side: the one-line names, and the env read from the page and run. */
+    const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+    const cnt = t => page.split(t).length - 1;
+    const LINES = ['function oneTurn(q,wire,extra,explainOnly=false){ return ApexWire.turn(q,wire,extra,explainOnly,APEX_WIRE_ENV); }',
+      'async function oneTurnClaude(q,wire,extra,explainOnly){ return ApexClaude.turn(q,wire,extra,explainOnly,APEX_WIRE_ENV); }',
+      'async function readApexStream(r,reader){ return ApexWire.read(r,reader,APEX_WIRE_ENV); }',
+      'function makeStreamPainter(live,body,getText){ return ApexWire.painter(live,body,getText,APEX_WIRE_ENV); }',
+      'function viaRelay(r){ return ApexWire.viaRelay(r,APEX_WIRE_ENV); }', 'function relayAnswered(r){ ApexWire.relayAnswered(r,APEX_WIRE_ENV); }',
+      'function relayKnown(){ return ApexWire.relayKnown(APEX_WIRE_ENV); }', 'async function apiError(r,provider){ return ApexWire.error(r,provider,APEX_WIRE_ENV); }',
+      'function refFiguresForHits(hits,cap){ return RefAssets.figuresForHits(hits,cap,APEX_WIRE_ENV); }', 'function refImagesForHits(hits){ return RefAssets.imagesForHits(hits,APEX_WIRE_ENV); }'];
+    ok('the page keeps the ten as one line each into the module', LINES.every(l => cnt(l) === 1), LINES.filter(l => cnt(l) !== 1).join(' | '));
+    const envText = (page.match(/const APEX_WIRE_ENV=\{[\s\S]*?\};\n/) || [''])[0];
+    ok('APEX_WIRE_ENV is made once, above the boot, which draws an open panel', cnt('const APEX_WIRE_ENV={') === 1 && page.indexOf('const APEX_WIRE_ENV={') < page.indexOf('(function boot(){'));
+    /* Each module's 7p part, to where its 7q part begins (src/core/apexwire.js's switchProvider and ready, handed APEX_CHAT_ENV). */
+    const part = (t, mark) => { const from = t.slice(t.indexOf(mark)), to = from.indexOf('/* Moved from the page in E1, part 7q'); return blankComments(to > 0 ? from.slice(0, to) : from); };
+    const RA = fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'refassets.js'), 'utf8');
+    const MARK = '/* Moved from the page in E1, part 7p';
+    const asked = [...new Set([part(WSRC, MARK), part(CSRC, MARK), part(RA, MARK)].flatMap(t => [...t.matchAll(/\benv\.(\w+)/g)].map(m => m[1])))].sort();
+    const given = [...new Set([...envText.matchAll(/[{,]\s*(\w+)\s*:/g)].map(m => m[1]))].sort();
+    ok('every part the three modules\' 7p parts ask of env, APEX_WIRE_ENV gives, and nothing more', asked.length > 20 && J(asked) === J(given),
+       J(asked.filter(k => !given.includes(k))) + ' / ' + J(given.filter(k => !asked.includes(k))));
+    /* How many arguments the page's own function takes: each arrow passes on that many, no fewer. */
+    /* apexPulse(n) takes a count the moved body never gave it: the stream's words() pulses once, as it did in the page. */
+    const arity = n => { if (n === 'apexPulse') return 0; const m = page.match(new RegExp('\\bfunction ' + n + '\\(([^)]*)\\)')) || page.match(new RegExp('\\b' + n + '=\\(([^)]*)\\)=>'));
+      return m ? (m[1].trim() ? m[1].split(',').length : 0) : (n === 'e' ? 1 : -1); };
+    const pc = { calls: [] }; vm.createContext(pc);
+    const fns = given.filter(k => /^[a-z]/.test(k) && k !== 'aiAbort');
+    const vals = given.filter(k => !fns.includes(k));
+    const ran = (() => { try {
+      vm.runInContext(fns.map(n => `function ${n}(){ calls.push('${n} ' + JSON.stringify([].slice.call(arguments))); return '${n}'; }`).join('\n') + '\n'
+        + vals.map(v => `var ${v}='${v}';`).join('\n') + '\n' + envText.replace(/^const /, 'var '), pc);
+      const E = pc.APEX_WIRE_ENV;
+      return J([vals.every(v => E[v]() === v), fns.every(n => E[n]('a', 'b', 'c', 'd') === n), pc.calls.length === fns.length,
+        pc.calls.every(cl => { const [n, args] = [cl.split(' ')[0], JSON.parse(cl.slice(cl.indexOf(' ') + 1))]; return args.length === arity(n) && args.every((x, i) => x === 'abcd'[i]); })]);
+    } catch (err) { return 'THREW ' + err.message; } })();
+    ok('APEX_WIRE_ENV, read from the page and run, hands the page\'s names and reaches each page function with every argument it is given',
+       ran === J([true, true, true, true]), ran);
+    head('moved from the page in E1, part 7q: another provider chosen, and whether a model can be called');
+    { const mk = (over = {}) => { const log = [], title = over.title || null;
+        const c = { document: { querySelector: sel => (sel === '#ai .ai-title' && title ? { textContent: title } : null) }, TextDecoder, URL };
+        c.window = c; vm.createContext(c); vm.runInContext(WSRC, c);
+        const AI = { provider: 'gemini' };
+        const env = { AI: () => AI, aiAbort: () => (over.noTurn ? null : { abort: () => log.push('abort') }), AI_CFG: () => 'cfg', saveJSON: (k, v) => log.push('save ' + k + ' ' + v.provider),
+          aiSettings: () => log.push('settings'), buildAI: () => log.push('buildAI'), cur: () => ({ key: over.key || '' }), apexHosted: () => !!over.hosted };
+        return { W: c.ApexWire, env, log, AI }; };
+      const a = mk(); a.W.switchProvider('claude', a.env);
+      ok('another provider: the reply on its way stopped, the choice saved, the panel drawn again', a.AI.provider === 'claude' && J(a.log) === J(['abort', 'save cfg claude', 'buildAI']), J(a.log));
+      const b = mk({ title: 'Tutor settings', noTurn: true }); b.W.switchProvider('claude', b.env);
+      ok('from the tutor\'s settings, the settings drawn again; with nothing on its way, nothing stopped', J(b.log) === J(['save cfg claude', 'settings']), J(b.log));
+      const same = mk(); same.W.switchProvider('gemini', same.env);
+      ok('the provider already in use: nothing at all', same.log.length === 0, J(same.log));
+      ok('a model can be called with a key typed, or through the hosted relay, and not otherwise',
+         mk({ key: 'k' }).W.ready(mk({ key: 'k' }).env) === true && mk({ hosted: true }).W.ready(mk({ hosted: true }).env) === true && mk().W.ready(mk().env) === false);
+      ok('the page keeps both as one line', cnt('function switchProvider(p){ ApexWire.switchProvider(p,APEX_CHAT_ENV); }') === 1 && cnt('const apexReady=()=>ApexWire.ready(APEX_CHAT_ENV);') === 1); }
+    console.log(`\n${passed} passed, ${failed} failed`);
+    process.exit(failed ? 1 : 0);
+  })().catch(err => { console.log('  FAIL  the 7p checks threw before the tally  → ' + err.message); process.exit(1); });
+}
