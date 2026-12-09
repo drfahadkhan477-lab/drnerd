@@ -7,7 +7,7 @@
 - **Study Tools** (the circled block) becomes a two-row bento of solid tinted tiles: Chapters and Progress on top, four utilities below, no empty cell, no blur on the tiles, and the due count readable at a glance.
 - **One glass language**: a single token set shared by Home, Labs and the inner screens, and a lint for CSS variables that are used but never defined. Two exist today (`--hp-b`, `--font-serif`); fixing either changes pixels, so each is your call.
 - **A glass capsule in the header band** (Home · Brain · Labs · Chapters) on inner screens, with a sliding active indicator. Home's first page, the reading screens and phones stay as they are in v1. Apex stays a floating button, restyled as the orb.
-- **Guards**: contrast by pixels, a ceiling on blurred surfaces, the Safari-13.4 CSS floor and the shell budget (288 KiB then, 300 KiB from 29 November 2026, 320 KiB since 2 December 2026), each new check seen to fail first.
+- **Guards**: contrast by pixels, a ceiling on blurred surfaces, the Safari-13.4 CSS floor and the shell budget (288 KiB then, 300 KiB from 29 November 2026, 320 KiB from 2 December 2026, 340 KiB since 9 December 2026), each new check seen to fail first.
 - **First step**: a clickable preview on invented content that you open on the iPad, before any app code changes. Every task below names its model and effort.
 
 **Baseline measured (T0.1)**: `docs/validation/ui-revamp-baseline.json`, written by `tools/ui-baseline.js` on a synthetic build in Chromium.
@@ -96,7 +96,7 @@ behind it.
    needs `vh` first). Rules of thumb for all new CSS: grid rather than flex `gap` (Safari 14.5); `:focus-visible` in a rule of its own; no
    `aspect-ratio`, `translate` or `:has`; decorative wrappers `pointer-events:none`. Verified by `verify-floor-css-pure` and `verify-floor`.
 2. **Every `:hover` inside `@media (hover:hover)`** (`verify-hover-pure`, `verify-taps`); `pointer:coarse` and `any-hover` are not allowed guards.
-3. **Shell budget** gzip(index.html) + gzip(app.js) < 288 KiB (since raised to 300 KiB, then 320 KiB; `tests/verify-pwa.js`). This plan is estimated at +2 to 2.5 KiB gzipped (4
+3. **Shell budget** gzip(index.html) + gzip(app.js) < 288 KiB (since raised to 300 KiB, then 320 KiB, then 340 KiB; `tests/verify-pwa.js`). This plan is estimated at +2 to 2.5 KiB gzipped (4
    pessimistic; CSS compresses about 0.24, JS about 0.3). T0.1 measured 278,756 B on the synthetic build, about 15.8 KiB under the cap
    (the real build may differ); the cap is owner-approved, so it is not raised. Offsets: merge the three `.door` layers (about 0.5 KB); delete the aurora gradient if you choose to drop it
    (about 0.2 KB); trim the `.door` entries at `nav.css:156-176` only together with `verify-glass`, which pins them.

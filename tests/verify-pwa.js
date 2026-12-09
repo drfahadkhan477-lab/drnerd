@@ -188,7 +188,12 @@ async function heapAfterBoot(page, url) {
        simply not the thing a download budget should be denominated in. */
     const gzip = buf => require('zlib').gzipSync(buf, { level: 6 }).length;
     const wireBytes = gzip(Buffer.from(shellHtml)) + gzip(Buffer.from(appJs));
-    // Owner-approved allowance: 320 KiB (2 December 2026), up from 300 KiB, which
+    // Owner-approved allowance: 340 KiB (9 December 2026), up from 320 KiB, which
+    // master had reached to within 2,210 bytes (325,470) once the mechanical heart's
+    // physiology, gauge and theme light had landed (docs/DESIGN-PLAN.md); the owner
+    // raised it for the theme work still to come, and Inspect mode loads on demand
+    // all the same. Before that:
+    // 320 KiB (2 December 2026), up from 300 KiB, which
     // master had reached to within 124 bytes once Home's question of the day,
     // its bullseye and the scanned heart's current had landed. Before that:
     // 300 KiB (29 November 2026), up from 288 KiB, so
@@ -197,7 +202,7 @@ async function heapAfterBoot(page, url) {
     // 2.86% from 280 KiB, measured at 287,785 bytes before redundant markup
     // removal. This budget concerns transfer only; rendering and accessibility
     // checks stay separate.
-    ok('the shell transfers under 320 KB', wireBytes < 320 * 1024,
+    ok('the shell transfers under 340 KB', wireBytes < 340 * 1024,
        `${kb(wireBytes)} gzipped, from ${kb(shellBytes)} on disk`);
 
   }
