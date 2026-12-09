@@ -30,6 +30,7 @@ const head = t => console.log('\n── ' + t + ' ──');
 const J = JSON.stringify;
 
 const ROOT = path.join(__dirname, '..');
+const { blankComments } = require('./_source.js');
 const MOD = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'rail.js'), 'utf8');
 
 /* An element whose children are found by reading the markup written into it. */
@@ -237,10 +238,63 @@ head('the page keeps the names, and hands the module every part it asks for');
      lines.filter(l => app.split(l).length !== 2).concat(once.map(f => f + '() not defined once')).join(' | '));
   const slot = app.indexOf('@@SLOT[src:src/ui/rail.js]@@'), env = app.indexOf('const RAIL_ENV={');
   ok('the module is slotted once, before the env and the names', app.split('@@SLOT[src:src/ui/rail.js]@@').length === 2 && slot >= 0 && slot < env && lines.every(l => env < app.indexOf(l)));
-  const asked = [...new Set([...MOD.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  /* RAIL_ENV's part of the module: E1 part 7i's functions, below, are handed PEN_ENV and held in their own section. */
+  const asked = [...new Set([...MOD.slice(0, MOD.indexOf('/* Moved from the page in E1, part 7i')).matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
   const given = [...app.slice(env, app.indexOf(lines[0])).matchAll(/[{,]\s*(\w+)(?=\s*[:,}])/g)].map(m => m[1]);
   const missing = asked.filter(k => !given.includes(k));
   ok('every part the module asks of env, the page\'s env gives', asked.length >= 20 && missing.length === 0, missing.join(', ') || `${asked.length} parts`);
+}
+
+head('moved from the page in E1, part 7i: the rail minimised, sticky notes, the pen\'s mode, the rail shown');
+{
+  const mk = (cls = []) => { const c = new Set(cls); return { kids: [], cls: c, classList: { add: k => c.add(k), toggle: (k, on) => (on ? c.add(k) : c.delete(k)), contains: k => c.has(k) }, appendChild(k) { this.kids.push(k); return k; }, set innerHTML(v) { this.kids = []; this._h = v; } }; };
+  const world = (over = {}) => {
+    const log = [], stored = {}, timers = [];
+    const els = over.els || {}, hosts = over.hosts || [];
+    const c = { document: { getElementById: id => els[id] || null, querySelectorAll: sel => (sel === '.ink-host' ? hosts : []), createElement: () => mk() },
+      localStorage: { setItem: (k, v) => { stored[k] = v; } }, clearTimeout: id => log.push('clear ' + id), setTimeout: f => f(), Date: { now: () => 1 }, Math };
+    vm.createContext(c); vm.runInContext(MOD, c);
+    const T = Object.assign({ active: false, erase: false, min: false, autoMin: true }, over.T || {});
+    const env = { T: () => T, NOTES: () => over.NOTES || {}, S: () => over.S || { screen: 'quiz' }, PencilFX: () => ({ armAutoMinimize: (ms, f) => (log.push('arm ' + ms), over.fire && f(), 'TID') }),
+      autoMinTimer: over.timer === undefined ? null : over.timer, disarmAutoMinimize: () => log.push('disarm'), railMin: v => log.push('railMin ' + v), syncInkMode: () => log.push('sync'),
+      buildRail: () => log.push('buildRail'), drawNotes: (h, q) => log.push('drawNotes ' + q), buildSticky: (h, q, n) => (log.push('sticky ' + n.id), mk()),
+      pencilOn: () => !!over.pencil, displaySettings: () => ({ pencil: over.pencil ? 'on' : 'off' }) };
+    return { R: c.Rail || {}, env, T, log, stored };
+  };
+  { const w = world(); w.R.armAutoMinimize(w.env);
+    ok('a still pen arms the countdown when auto-minimise is on and the rail is out, disarming first, and keeps its timer in the page\'s autoMinTimer', J(w.log) === J(['disarm', 'arm 2400']) && w.env.autoMinTimer === 'TID', J(w.log) + ' ' + w.env.autoMinTimer);
+    const off = world({ T: { autoMin: false } }); off.R.armAutoMinimize(off.env); const min = world({ T: { min: true } }); min.R.armAutoMinimize(min.env);
+    ok('and does not arm with auto-minimise off or the rail already in', J(off.log) === J(['disarm']) && J(min.log) === J(['disarm']), J([off.log, min.log]));
+    const f = world({ fire: true }); f.R.armAutoMinimize(f.env);
+    ok('when it runs out, the rail is minimised', f.log.includes('railMin true'), J(f.log)); }
+  { const w = world({ timer: 'T7' }); w.R.disarmAutoMinimize(w.env); const n = world(); n.R.disarmAutoMinimize(n.env);
+    ok('disarming clears the page\'s timer, and nothing without one', J(w.log) === J(['clear T7']) && w.env.autoMinTimer === null && n.log.length === 0, J(w.log)); }
+  { const w = world({ T: { active: true } }); w.R.railMin(true, w.env); const up = J(w.log); const v = world({ T: { active: true } }); v.R.railMin(false, v.env);
+    ok('minimising puts the pen down, syncs and redraws the rail, and is kept; opening keeps the pen and redraws', w.T.min === true && w.T.active === false && up === J(['sync', 'buildRail']) && w.stored['accsap12.railmin'] === '1'
+       && v.T.active === true && J(v.log) === J(['buildRail']) && v.stored['accsap12.railmin'] === '0', up + ' ' + J(v.log)); }
+  { const host = mk(); const w = world(); w.R.attachNotes(host, 'q1', w.env); const again = J(w.log); w.R.attachNotes(host, 'q1', w.env);
+    ok('a host is given one note layer and its notes drawn, once', host.__notes === 'q1' && host.cls.has('ink-host') && host.kids.length === 1 && host.__noteLayer === host.kids[0] && again === J(['drawNotes q1']) && J(w.log) === again, J(w.log));
+    ok('and a missing host is passed over', (() => { try { w.R.attachNotes(null, 'q', w.env); return true; } catch (_) { return false; } })()); }
+  { const layer = mk(); const host = { __noteLayer: layer }; const w = world({ NOTES: { q1: [{ id: 'a' }, { id: 'b' }] } }); w.R.drawNotes(host, 'q1', w.env);
+    const none = world(); none.R.drawNotes({}, 'q1', none.env);
+    ok('a host\'s notes are drawn afresh, a sticky each; a host with no layer is passed over', layer.kids.length === 2 && J(w.log) === J(['sticky a', 'sticky b']) && none.log.length === 0, J(w.log)); }
+  { const w = world({ els: { rail: {} } }); w.R.refreshRail(w.env); const n = world(); n.R.refreshRail(n.env);
+    ok('the rail is drawn again only where it is', J(w.log) === J(['buildRail']) && n.log.length === 0); }
+  { const made = []; const h1 = Object.assign(mk(), { __make: () => made.push('h1') }), h2 = mk(); const w = world({ T: { active: true }, hosts: [h1, h2] }); w.R.syncInkMode(w.env);
+    const off = world({ T: { active: false }, hosts: [h1] }); off.R.syncInkMode(off.env);
+    ok('with the pen in hand each host makes its canvas and is marked ink-on; with it down, none is made and the mark is taken off', J(made) === J(['h1']) && h2.cls.has('ink-on') && !h1.cls.has('ink-on'), J(made)); }
+  { const on = world({ pencil: true }), off = world({ pencil: false });
+    ok('the pencil\'s tools are offered only when Settings turns them on', on.R.pencilOn(on.env) === true && off.R.pencilOn(off.env) === false); }
+  { const rail = mk(['rail']); const shown = (screen, pencil, T) => { const w = world({ els: { rail }, S: { screen }, pencil, T }); w.R.syncRailShown(w.env); return [rail.cls.has('hidden'), w.log, w.T]; };
+    const a = shown('quiz', true, {}), b = shown('home', true, {}), c = shown('quiz', false, { active: true, erase: true });
+    ok('the rail is hidden off a question and with the tools off; put away, the pen and eraser are put down, the mode synced and the rail redrawn',
+       a[0] === false && a[1].length === 0 && b[0] === true && c[0] === true && c[2].active === false && c[2].erase === false && J(c[1]) === J(['sync', 'buildRail']), J([a[0], b[0], c[0], c[1]]));
+    const n = world(); ok('and no rail is no error', (() => { try { n.R.syncRailShown(n.env); return true; } catch (_) { return false; } })()); }
+  const app = blankComments(fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8'));
+  const LINES = ['function armAutoMinimize(){ Rail.armAutoMinimize(PEN_ENV); }', 'function disarmAutoMinimize(){ Rail.disarmAutoMinimize(PEN_ENV); }', 'function railMin(v){ Rail.railMin(v,PEN_ENV); }',
+    'function attachNotes(host,qid){ Rail.attachNotes(host,qid,PEN_ENV); }', 'function drawNotes(host,qid){ Rail.drawNotes(host,qid,PEN_ENV); }', 'function refreshRail(){ Rail.refreshRail(PEN_ENV); }',
+    'function syncInkMode(){ Rail.syncInkMode(PEN_ENV); }', 'function pencilOn(){ return Rail.pencilOn(PEN_ENV); }', 'function syncRailShown(){ Rail.syncRailShown(PEN_ENV); }'];
+  ok('the page keeps the nine as one line each into Rail over PEN_ENV, and autoMinTimer, which verify-polish reads', LINES.every(l => app.split(l).length === 2) && /\nlet autoMinTimer=null;/.test(app), LINES.filter(l => app.split(l).length !== 2).join(' | '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

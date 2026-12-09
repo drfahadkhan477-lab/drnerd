@@ -221,11 +221,67 @@ head('when the ink is saved, moved from the page (roadmap E1, part 7e)');
     const E = pc.INK_SAVE_ENV; return J([E.saveJSON('k', 1), E.key(), E.ink(), E.store(), E.idle(), E.max(), E.saveNow(), E.flush(), pc.calls]); } catch (err) { return 'THREW ' + err.message; } })();
   ok('INK_SAVE_ENV, read from the page and run, reaches the page\'s saveJSON, INK_KEY, INK, Store, the two waits, saveInkNow and flushInk',
      ran === J(['S', 'IK', { i: 1 }, 'ST', 911, 10007, null, null, ['saveJSON k', 'saveInkNow', 'flushInk']]), ran);
-  const SAVE = MOD.slice(MOD.indexOf('/* saveNow(env), saveSoon(env) and flush(env)'));
+  const SAVE = MOD.slice(MOD.indexOf('/* saveNow(env), saveSoon(env) and flush(env)'), MOD.indexOf('/* Moved from the page in E1, part 7i'));
   const askedS = [...new Set([...SAVE.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
   const givenS = [...envLine.matchAll(/[{,]\s*(\w+):/g)].map(m => m[1]).sort();
   ok('every part the saving asks of env, INK_SAVE_ENV gives, and nothing more', askedS.length > 0 && J(askedS) === J(givenS), J(askedS) + ' / ' + J(givenS));
   ok('and the page keeps no copy of the pen\'s stillness', !/\binkDirtyAt\b|\binkTimer\b/.test(app), (app.match(/\binkDirtyAt\b|\binkTimer\b/) || [''])[0]);
+}
+
+head('moved from the page in E1, part 7i: hosts released, the highlighter\'s blend, the canvases repainted, the pen wired in');
+{
+  const world = (over = {}) => {
+    const log = [], removed = [], hosts = over.hosts || [], els = over.els || {};
+    const root = { getAttribute: k => (over.theme && k === 'data-theme' ? over.theme : null), hasAttribute: k => !!(over.theme && k === 'data-theme') };
+    const c = { document: { documentElement: root, querySelectorAll: sel => (sel === '.ink-host' ? hosts : sel === '.fig-card' ? (over.figs || []) : []), querySelector: sel => els[sel] || null },
+      window: {} };
+    c.window.removeEventListener = (t, f) => removed.push(t); c.window.matchMedia = q => ({ matches: !!over.systemDark });
+    vm.createContext(c); vm.runInContext(MOD, c);
+    const env = { INK_HOSTS: () => over.set || new Set(), T: () => over.T || { active: false }, INK: () => over.INK || {}, S: () => over.S || { screen: 'quiz' },
+      currentQ: () => (over.noQ ? null : { id: 'q1' }), drawNotes: (h, q) => log.push('drawNotes ' + q), sweepInkHosts: () => log.push('sweep'), buildRail: () => log.push('buildRail'),
+      syncRailShown: () => log.push('shown'), attachInk: (h, k) => log.push('attachInk ' + k), attachNotes: (h, q) => log.push('attachNotes ' + q), syncInkMode: () => log.push('sync') };
+    return { I: c.window.Ink || {}, env, log, removed };
+  };
+  { const gone = { isConnected: false, __ro: { disconnect() { gone.dis = 1; } }, __onResize: () => {}, __ink: 'k', __notes: 'n', __redraw: 1, __fit: 1, __make: 1, __noteLayer: 1 }, here = { isConnected: true, __ink: 'x' };
+    const set = new Set([gone, here]); const w = world({ set }); w.I.sweep(w.env);
+    ok('a host that left the document is released: its observer disconnected, its resize listener removed, its references dropped, and it leaves the set; one still there is kept',
+       gone.dis === 1 && J(w.removed) === J(['resize']) && gone.__ink === null && gone.__noteLayer === null && gone.__make === null && !set.has(gone) && set.has(here) && here.__ink === 'x', J(w.removed)); }
+  { const comp = (cfg, over) => { const w = world(over); return w.I.comp(cfg); };
+    ok('the highlighter multiplies on a light theme and screens on a dark one, set or followed from the system; any other tool keeps its own',
+       comp({ comp: 'multiply' }, {}) === 'multiply' && comp({ comp: 'multiply' }, { theme: 'dark' }) === 'screen' && comp({ comp: 'multiply' }, { systemDark: true }) === 'screen'
+       && comp({ comp: 'multiply' }, { theme: 'light', systemDark: true }) === 'multiply' && comp({ comp: 'source-over' }, { theme: 'dark' }) === 'source-over'); }
+  { const made = [], drawn = [];
+    const h = (n, ink, layer) => ({ __ink: ink, __make: () => made.push(n), __redraw: () => drawn.push(n), __noteLayer: layer });
+    const w = world({ hosts: [h('a', 'k1', true), h('b', 'k2'), h('c', 'k3')], INK: { k1: [[1]], k2: [] } }); w.I.repaintAll(w.env);
+    ok('repainting makes a canvas only where there are strokes (or the pen is in hand), redraws every host, and draws each host\'s notes for the question on screen',
+       J(made) === J(['a']) && J(drawn) === J(['a', 'b', 'c']) && J(w.log) === J(['drawNotes q1']), J([made, drawn, w.log]));
+    made.length = 0; const p = world({ hosts: [h('b', 'k2')], T: { active: true } }); p.I.repaintAll(p.env);
+    ok('with the pen in hand, every host has its canvas', J(made) === J(['b']), J(made)); }
+  { const qc = {}, rc = {}; const w = world({ figs: [{}, {}], els: { '.q-card': qc, '.reveal-body': rc } }); w.I.mount(w.env);
+    ok('wiring a question: hosts swept, the rail drawn and shown, a layer on each figure, the card (with its notes) and the explanation, then the pen\'s mode, in that order',
+       J(w.log) === J(['sweep', 'buildRail', 'shown', 'attachInk q1:f0', 'attachInk q1:f1', 'attachInk q1:q', 'attachNotes q1', 'attachInk q1:e', 'sync']), J(w.log));
+    const off = world({ S: { screen: 'home' } }); off.I.mount(off.env);
+    ok('off a question, only the sweep and the rail', J(off.log) === J(['sweep', 'buildRail', 'shown']), J(off.log)); }
+  const app = blankComments(fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8'));
+  const LINES = ['function sweepInkHosts(){ Ink.sweep(PEN_ENV); }', 'function inkComp(cfg){ return Ink.comp(cfg); }', 'function repaintAll(){ Ink.repaintAll(PEN_ENV); }', 'function mountInk(){ Ink.mount(PEN_ENV); }'];
+  ok('the page keeps the four as one line each into Ink', LINES.every(l => app.split(l).length === 2), LINES.filter(l => app.split(l).length !== 2).join(' | '));
+  /* PEN_ENV, the env of both modules' 7i parts. */
+  const envLine = (app.match(/const PEN_ENV=\{[\s\S]*?\};\n/) || [''])[0];
+  const RAIL = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'rail.js'), 'utf8');
+  const part = t => blankComments(t.slice(t.indexOf('/* Moved from the page in E1, part 7i')));
+  const askedP = [...new Set([...part(MOD).matchAll(/\benv\.(\w+)/g), ...part(RAIL).matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  const givenP = [...new Set([...envLine.matchAll(/[{,]\s*(?:get |set )?(\w+)\s*[:(]/g)].map(m => m[1]))].sort();
+  ok('every part the moved functions ask of env, PEN_ENV gives, and nothing more', askedP.length > 10 && J(askedP) === J(givenP), J(askedP.filter(k => !givenP.includes(k))) + ' / ' + J(givenP.filter(k => !askedP.includes(k))));
+  const names = ['disarmAutoMinimize', 'railMin', 'syncInkMode', 'buildRail', 'drawNotes', 'buildSticky', 'currentQ', 'sweepInkHosts', 'syncRailShown', 'attachInk', 'attachNotes', 'pencilOn', 'displaySettings'];
+  const pc = { calls: [] }; vm.createContext(pc);
+  const ran = (() => { try {
+    vm.runInContext(names.map(n => `function ${n}(){ calls.push('${n} ' + JSON.stringify([].slice.call(arguments))); return '${n}'; }`).join('\n')
+      + "\nvar T='T', INK='I', NOTES='N', S='S', INK_HOSTS='H', PencilFX='P', autoMinTimer=null;\n" + envLine.replace(/^const /, 'var '), pc);
+    const E = pc.PEN_ENV; const vals = ['T', 'INK', 'NOTES', 'S', 'INK_HOSTS', 'PencilFX'].map(k => E[k]());
+    const back = names.map(n => E[n]('a', 'b', 'c')); const t0 = E.autoMinTimer; E.autoMinTimer = 'X';
+    return J([vals, back.every((v, i) => v === names[i]), t0, vm.runInContext('autoMinTimer', pc)]); } catch (err) { return 'THREW ' + err.message; } })();
+  ok('PEN_ENV, read from the page and run, hands the page\'s names, reaches each page function, and reads and writes autoMinTimer',
+     ran === J([['T', 'I', 'N', 'S', 'H', 'P'], true, null, 'X']), ran);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -410,7 +410,8 @@ head('the page hands its display settings to this');
   const WANT = 'const DISPLAY_ENV={doc:()=>document,getComputedStyle:el=>getComputedStyle(el),displaySettings:()=>displaySettings(),syncRailShown:()=>syncRailShown()};';
   ok('DISPLAY_ENV lends the document, getComputedStyle, displaySettings() and syncRailShown(), each an arrow into the page\'s own, and nothing else',
      ENV === WANT && count('const DISPLAY_ENV=') === 1, ENV.slice(0, 160));
-  ok('displaySettings() and syncRailShown() stay the page\'s', count('function displaySettings(){') === 1 && count('function syncRailShown(){') === 1);
+  /* Each is one line into its module since E1 parts 7g (Page.displaySettings) and 7i (Rail.syncRailShown); DISPLAY_ENV reaches them by the page's names. */
+  ok('displaySettings() and syncRailShown() keep their page names, declared once', count('function displaySettings(){') === 1 && count('function syncRailShown(){') === 1);
   const map = read('docs/SHELL-MAP.md');
   const first = +((map.match(/^- `render` \(line \d+\): first at line (\d+)/m) || [])[1] || 0);
   const envLine = raw.slice(0, raw.indexOf('const DISPLAY_ENV={')).split('\n').length;
