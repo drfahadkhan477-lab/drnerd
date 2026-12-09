@@ -582,6 +582,9 @@ function pearlLadderHtml(p,kit){
       ${s.lead?`<em class="pearl-lead">${e(s.lead)}</em> `:''}${Pearl.mark(e(s.text))}</span></li>`; }).join('')}</ol>`;
 }
 
-root.HomeScreen = { homeHtml, labsHtml, brainHtml, brainArtHtml, brainInfoHtml, pearlLadderHtml, greet, helloSeen, showHello,
+/* Moved from the page in E1, part 7m, each as it stood (undoing the renames gives back the shell's text exactly). */
+function goLabs(env){ env.homePage=2; env.goHome(); }
+
+root.HomeScreen = { goLabs, homeHtml, labsHtml, brainHtml, brainArtHtml, brainInfoHtml, pearlLadderHtml, greet, helloSeen, showHello,
   brainState, brainUnits, brainLayout, brainArt, brainPage, homeState, pearlNow, avgRetention, home, syncMotion };
 })(typeof window !== 'undefined' ? window : this);

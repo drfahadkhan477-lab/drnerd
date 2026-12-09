@@ -607,7 +607,7 @@ head('moved from the page in E1, part 7j: the crash screen, the entrances settle
     'function buildScreen(){ return Page.buildScreen(DRAW_ENV); }', 'function mountChapterBars(){ Page.mountChapterBars(); }', 'function attachEvents(){ Page.attachEvents(DRAW_ENV); }'];
   ok('the page keeps the six as one line each into Page, and none of their state', LINES.every(l => count(l) === 1) && count('surfaceRevealObserver') === 0, LINES.filter(l => count(l) !== 1).join(' | '));
   const envText = (page.match(/const DRAW_ENV=\{[\s\S]*?\};\n/) || [''])[0];
-  const M7 = read('src/app/page.js'); const part = blankComments(M7.slice(M7.indexOf('/* Moved from the page in E1, part 7j')));
+  const M7 = read('src/app/page.js'); const part = blankComments(M7.slice(M7.indexOf('/* Moved from the page in E1, part 7j'), M7.indexOf('/* Moved from the page in E1, part 7m')));   // 7m's two are handed GO_ENV
   const asked = [...new Set([...part.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
   const given = [...envText.matchAll(/[{,]\s*(\w+):/g)].map(m => m[1]).sort();
   ok('every part the six ask of env, DRAW_ENV gives, and nothing more', asked.length > 10 && J(asked) === J(given), J(asked.filter(k => !given.includes(k))) + ' / ' + J(given.filter(k => !asked.includes(k))));
@@ -621,5 +621,42 @@ head('moved from the page in E1, part 7j: the crash screen, the entrances settle
 }
 
 summarised = true;
+head('moved from the page in E1, part 7m: the ways to Home, the Lab, Practice and Labs, and the focus put on a thing');
+{
+  /* The four ways out over GO_ENV, each module run in a context of its own. */
+  const mod = (file, name) => { const c = { module: { exports: {} } }; vm.createContext(c); try { vm.runInContext(read(file), c); } catch (_) {} return c[name] || c.module.exports[name] || {}; };   // practicescreen.js writes itself on module.exports where there is no window
+  const world = (o = {}) => {
+    const log = [], S = Object.assign({ screen: 'quiz', selected: 2, answered: true, zoomed: 1 }, o.S || {});
+    let home = o.homePage || 0;
+    const env = { S: () => S, render: () => log.push('render'), toTop: () => log.push('top'), goHome: () => log.push('goHome'),
+      get closePeek() { return o.noPeek ? undefined : () => log.push('closePeek'); }, get homePage() { return home; }, set homePage(v) { home = v; log.push('homePage ' + v); } };
+    return { env, S, log, home: () => home };
+  };
+  const safe = f => { try { f(); return ''; } catch (e) { return 'THREW ' + e.message; } };
+  { const w = world(); const e = safe(() => mod('src/app/page.js', 'Page').goHome(w.env));
+    ok('Home: any open peek closed, the answer state put down, Home drawn and the page to the top', !e && J(w.log) === J(['closePeek', 'render', 'top'])
+       && w.S.screen === 'home' && w.S.selected === null && w.S.answered === false && w.S.zoomed === -1, e + J([w.log, w.S]));
+    const n = world({ noPeek: true }); const e2 = safe(() => mod('src/app/page.js', 'Page').goHome(n.env));
+    ok('and with no peek to close, the same without it', !e2 && J(n.log) === J(['render', 'top']) && n.S.screen === 'home', e2 + J(n.log)); }
+  { const a = world(), b = world(), c = world({ homePage: 0 });
+    const e = safe(() => { mod('src/app/rhythmlab.js', 'RhythmLabScreen').goLab(a.env); mod('src/app/practicescreen.js', 'PracticeScreen').goPractice(b.env); mod('src/app/home.js', 'HomeScreen').goLabs(c.env); });
+    ok('the Lab and Practice are each their screen, drawn, to the top; Labs is Home\'s third page, by Home', !e && a.S.screen === 'lab' && J(a.log) === J(['render', 'top'])
+       && b.S.screen === 'practice' && J(b.log) === J(['render', 'top']) && c.home() === 2 && J(c.log) === J(['homePage 2', 'goHome']), e + J([a.log, b.log, c.log])); }
+  { const calls = []; const el = { focus: o => { calls.push(J(o)); if (o) throw new Error('old'); } };
+    const c = { document: { querySelector: s => (s === '#x' ? el : null) } }; c.window = c; vm.createContext(c); vm.runInContext(read('src/app/page.js'), c);
+    const e = safe(() => { c.Page.focusEl('#x'); c.Page.focusEl('#none'); });
+    ok('the focus is put on what is asked for without scrolling, or plainly where that is refused; nothing found, no error', !e && J(calls) === J(['{"preventScroll":true}', undefined]), e + J(calls)); }
+  const app = blankComments(read('app/systole.html'));
+  const LINES = ['function goHome(){ Page.goHome(GO_ENV); }', 'function focusEl(sel){ Page.focusEl(sel); }', 'function goLab(){ RhythmLabScreen.goLab(GO_ENV); }',
+    'function goPractice(){ PracticeScreen.goPractice(GO_ENV); }', 'function goLabs(){ HomeScreen.goLabs(GO_ENV); }'];
+  ok('the page keeps the five as one line each into their modules', LINES.every(l => app.split(l).length === 2), LINES.filter(l => app.split(l).length !== 2).join(' | '));
+  const ENV = "const GO_ENV={S:()=>S,render:()=>render(),toTop:()=>toTop(),goHome:()=>goHome(),get closePeek(){ return typeof closePeek==='function'?closePeek:undefined; },\n  get homePage(){ return homePage; },set homePage(v){ homePage=v; }};";
+  const part = (file, from) => { const m = blankComments(read(file)); const i = m.indexOf(from); return i < 0 ? '' : m.slice(i, m.indexOf('\n}', i)); };
+  const bodies = [part('src/app/page.js', 'function goHome('), part('src/app/rhythmlab.js', 'function goLab('), part('src/app/practicescreen.js', 'function goPractice('), part('src/app/home.js', 'function goLabs(')];
+  const asked = [...new Set(bodies.join('\n').match(/\benv\.(\w+)/g) || [])].map(s => s.slice(4)).sort();
+  ok('GO_ENV lends the page\'s own names, and only what the four ask', app.split(ENV).length === 2 && bodies.every(Boolean) && J(asked) === J(['S', 'closePeek', 'goHome', 'homePage', 'render', 'toTop']), J(asked));
+  ok('and GO_ENV stands above the first of them', app.indexOf('const GO_ENV=') >= 0 && app.indexOf('const GO_ENV=') < app.indexOf('function goLab(){'));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
