@@ -20,7 +20,9 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-let passed = 0, failed = 0;
+let passed = 0, failed = 0, summarised = false;
+/* A check whose promise nothing settles would let Node exit before the tally, with status 0: that is a failure. */
+process.on('exit', () => { if (!summarised) { console.log('  FAIL  the suite ended before its tally'); process.exitCode = 1; } });
 const ok = (label, cond, detail = '') => {
   cond ? passed++ : failed++;
   console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
@@ -160,6 +162,80 @@ const els = ps => Object.fromEntries(ps.els.map(d => [d.name, d]));
     ok('every part the module asks of env, the page\'s env gives', asked.length >= 13 && missing.length === 0, missing.join(', ') || `${asked.length} parts`);
   }
 
+  head('moved from the page in E1, part 7k: a figure measured, one opened, the figures around one, a question\'s');
+  {
+    /* measure(): an Image and timers made here, run by hand. */
+    const mw = (o = {}) => {
+      const made = [], timers = [];
+      class Img { constructor() { made.push(this); this.complete = false; this.naturalWidth = 0; } }
+      const ctx = { document: {}, Image: Img, setTimeout: (f, ms) => timers.push([f, ms]), Promise, Object };
+      vm.createContext(ctx); vm.runInContext(MOD, ctx);
+      return { V: ctx.FigViewer, made, timers };
+    };
+    /* What a measure has come to so far: its value, or PENDING while nothing has settled it. */
+    const settled = async p => { let out = 'PENDING'; p.then(v => { out = v; }); for (let k = 0; k < 3; k++) await new Promise(r => setImmediate(r)); return out; };
+    { const w = mw(); const known = { tagName: 'IMG', complete: true, naturalWidth: 640, naturalHeight: 480, currentSrc: 'a.png' };
+      const r = await settled(w.V.measure({ src: 'a.png', element: known, caption: 'C' }));
+      ok('a picture already on the page with the same file is measured from it, without loading another', r.width === 640 && r.height === 480 && r.caption === 'C' && w.made.length === 0, JSON.stringify(r)); }
+    { const w = mw(); const card = { tagName: 'DIV', querySelector: () => ({ complete: true, naturalWidth: 10, naturalHeight: 20, src: 'other.png' }) };
+      const p = w.V.measure({ src: 'a.png', element: card }); const im = w.made[0];
+      ok('one inside a card is looked for, but a different file is loaded', w.made.length === 1 && im.src === 'a.png' && w.timers.length === 1 && w.timers[0][1] === 8000);
+      im.naturalWidth = 300; im.naturalHeight = 200; im.onload(); im.onerror(); const r = await settled(p);
+      ok('a loaded picture gives its own size, not the broken one an error after it would', r.width === 300 && r.height === 200 && !r.broken, JSON.stringify(r)); }
+    { const w = mw(); const p = w.V.measure({ src: 'gone.png' }); w.made[0].onerror(); const r = await settled(p);
+      ok('one that will not load opens at a placeholder size, marked broken', r.width === 1200 && r.height === 900 && r.broken === true, JSON.stringify(r)); }
+    { const w = mw(); const p = w.V.measure({ src: 'slow.png' }); const fire = (w.timers[0] || [() => {}])[0]; fire(); const r = await settled(p);
+      ok('and one that never answers is given up on after eight seconds, broken', r.broken === true, JSON.stringify(r)); }
+    /* The three ways one opens, over a stand-in env whose openFigures records what it was handed. */
+    const ow = (o = {}) => {
+      const log = [];
+      const cards = o.cards || [];
+      const ctx = { document: { querySelectorAll: sel => (sel === '.fig-card' ? cards : []) } };
+      vm.createContext(ctx); vm.runInContext(MOD, ctx);
+      const env = { openFigures: (l, i, t) => (log.push([l, i, t]), 'OPENED'), FigZoom: () => ({ gather: el => ({ items: ['g:' + el.id], at: 4 }) }),
+        QBYID: () => o.byId || {}, IMGS: () => o.imgs || {}, S: () => o.S || { screen: 'quiz' }, figLabel: (q, j, n) => 'Fig ' + (j + 1) + '/' + n };
+      return { V: ctx.FigViewer, env, log };
+    };
+    { const w = ow(); const none = await w.V.openOne('', 'c', 's', w.env); const r = w.V.openOne('x.png', 'Cap', 'Src', w.env);
+      ok('openFigure: nothing without a picture; otherwise that one figure, at the first place, through the page\'s openFigures', none === null && r === 'OPENED'
+         && JSON.stringify(w.log) === JSON.stringify([[[{ src: 'x.png', caption: 'Cap', source: 'Src' }], 0, null]]), JSON.stringify(w.log)); }
+    { const w = ow(); const none = await w.V.openFrom(null, w.env); w.V.openFrom({ id: 'el' }, w.env);
+      ok('openFigureFrom: nothing without an element; otherwise what gather() finds, at its place, the element handed on to return focus to', none === null
+         && JSON.stringify(w.log) === JSON.stringify([[['g:el'], 4, { id: 'el' }]]), JSON.stringify(w.log)); }
+    { const cards = [0, 1].map(j => ({ querySelector: sel => (sel === '.fig-img' ? 'IMG' + j : null) }));
+      const q = { id: 'q1', n: 12 };
+      const w = ow({ cards, byId: { q1: q }, imgs: { q1: ['a.png', 'b.png'] } });
+      let stopped = 0, prevented = 0; const ev = { stopPropagation: () => stopped++, preventDefault: () => prevented++ };
+      w.V.openQuestion('q1', 1, ev, 'BTN', w.env);
+      ok('openQuestionFigures: the tap goes no further, and every figure of the question opens at the one tapped, each from its card',
+         stopped === 1 && prevented === 1 && JSON.stringify(w.log) === JSON.stringify([[[{ src: 'a.png', caption: 'Fig 1/2', source: 'Question 12', element: 'IMG0' }, { src: 'b.png', caption: 'Fig 2/2', source: 'Question 12', element: 'IMG1' }], 1, 'BTN']]),
+         JSON.stringify(w.log));
+      const m = ow({ byId: { q1: q }, imgs: { q1: ['a.png'] }, S: { screen: 'mock', mock: { i: 6 } } }); m.V.openQuestion('q1', 0, null, null, m.env);
+      ok('in a mock block the source is the block\'s question number, not the bank\'s', m.log[0][0][0].source === 'Question 7' && m.log[0][0][0].element === undefined, JSON.stringify(m.log));
+      const n = ow({ byId: { q1: q, q2: { id: 'q2', n: 2 } }, imgs: { q1: [] } }); const empty = await n.V.openQuestion('q1', 0, null, null, n.env);
+      const none = await n.V.openQuestion('q2', 0, null, null, n.env); const gone = await n.V.openQuestion('zz', 0, null, null, n.env);
+      ok('and a question with an empty list of figures, none listed, or no question at all, opens nothing', empty === null && none === null && gone === null && n.log.length === 0, JSON.stringify(n.log)); }
+    const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
+    const LINES = ['function figMeasure(it){ return FigViewer.measure(it); }', 'function openFigure(src,caption,source){ return FigViewer.openOne(src,caption,source,FIG_VIEWER_ENV); }',
+      'function openFigureFrom(el){ return FigViewer.openFrom(el,FIG_VIEWER_ENV); }', 'function openQuestionFigures(qid,i,ev,trigger){ return FigViewer.openQuestion(qid,i,ev,trigger,FIG_VIEWER_ENV); }'];
+    const once = ['function figMeasure(', 'function openFigure(', 'function openFigureFrom(', 'function openQuestionFigures('];
+    const bad = LINES.filter(l => app.split(l).length !== 2).concat(once.filter(f => app.split(f).length !== 2).map(f => f + ' not defined once'));
+    ok('the page keeps the four as one line each into FigViewer, each defined once, and no body', bad.length === 0 && !app.includes('const im=new Image();') && !app.includes("document.querySelectorAll('.fig-card');"), bad.join(' | '));
+    /* FIG_VIEWER_ENV read from the page and run: each arrow reaches the page name it is named for. */
+    const envText = (app.match(/\nconst FIG_VIEWER_ENV=\{[\s\S]*?\};\n/) || [''])[0];
+    const names = ['openFigures', 'figLabel', 'closePeek', 'figMeasure'];
+    const called = [];
+    const c = { QBYID: 'THE_QBYID', IMGS: 'THE_IMGS', S: 'THE_S', FigZoom: 'THE_FIGZOOM', figPs: null };
+    for (const n of names) c[n] = () => (called.push(n), n);
+    vm.createContext(c);
+    let E = null; try { vm.runInContext(envText.replace('const FIG_VIEWER_ENV=', 'var FIG_VIEWER_ENV=') + ';', c); E = c.FIG_VIEWER_ENV; } catch (err) { E = null; }
+    const reached = E ? names.filter(n => { try { return E[n]() === n; } catch (_) { return false; } }) : [];
+    ok('FIG_VIEWER_ENV, run, reaches the page\'s openFigures, figLabel, closePeek and figMeasure by their names, and hands QBYID, IMGS, S and FigZoom as they are',
+       !!E && JSON.stringify(reached) === JSON.stringify(names) && E.QBYID() === 'THE_QBYID' && E.IMGS() === 'THE_IMGS' && E.S() === 'THE_S' && E.FigZoom() === 'THE_FIGZOOM',
+       JSON.stringify(names.filter(n => !reached.includes(n))));
+  }
+
+  summarised = true;
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })();

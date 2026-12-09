@@ -946,6 +946,23 @@ body run over a stub env, each env read from the page and held to what the modul
 to the end of their module, now stop at 7m's section, and were seen to fail on a defect in their own; each new or changed
 check seen to fail.
 Next: 7k, figures and the related question.
+*Done (9 December 2026):* parts 7k and 7o, in one PR (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). 7k: `figMeasure`, `openFigure`, `openFigureFrom` and `openQuestionFigures` are `src/ui/figviewer.js`'s (`FigViewer.measure`,
+`openOne`, `openFrom`, `openQuestion`), over `FIG_VIEWER_ENV`, which now lends an arrow into the page's `openFigures`, `figLabel`,
+`FigZoom`, `QBYID`, `IMGS` and `S`, so `verify-figzoom`'s replacement of `openQuestionFigures` is still the one reached;
+`peekQuestion` is `src/app/peek.js`'s `Peek.open`, over `PEEK_ENV`, which lends the bank, `closePeek`, `e` and `icon` too. 7o:
+`mockRead`, `mockWrite`, `mockLoad` and `mockPersist` are `src/core/mockexam.js`'s (`readStored`, `writeStored`, `load`,
+`persist`), storage reaching it only through `MOCK_STORE_ENV`, which stands above `S.mock=mockLoad();` and lends `_mockWarned`
+and `_mockLost` by getter and setter (`sessionsKit` reads the second); `mockFresh` and `apexAway` are `src/app/mock.js`'s
+(`MockScreen.fresh` over `MOCK_FRESH_ENV`, `MockScreen.away` handed the document and `S`); and `VOICE_SR`, `voiceAvailable`,
+`voiceSay`, `voiceHear`, `voiceDock`, `startVoice`, `stopVoice` and `runVoice` are `src/app/voice.js`'s (`VoiceSession`, new),
+over `VOICE_ENV`, with `_voice` the page's `let` (browser suites read it) and the open listener the module's. Each body as it
+stood: undoing the renames gives back the shell's text exactly, but for two locals, the dock's `const icon=env.icon` (as 7h's
+markup-drawing functions keep) and the card's `const document=env.doc()` (as `Peek.close` has). Held by `verify-figviewer-pure`, `verify-peek-pure` and
+`verify-mock-pure`, each extended with the moved behaviour over stub envs, the page's one-line names and each env read from
+the page and run, and by `verify-voicesession-pure`, new; `verify-apexctx-pure` and `verify-memory-pure` take `src/app/mock.js`
+with `apexAway`, `verify-sessions-pure` the voice module with `voiceAvailable`, and `verify-figzoom-pure` and
+`verify-apexpanel-pure` read the gathering in the module. Each new or changed check seen to fail.
+Next: 7n, the notes and their index.
 *Done (9 December 2026):* part 7t, Home's heart (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken out of order at
 the owner's ask. `setHeroLesion`, `applyHeroLesion`, `toggleHeroMechanics`, `mountHero`, `startHeroRotation`, `heroLoadScan`,
 `paintHeroScanCredit`, `toggleHeroCredit`, `setHeroBeatRate` and `paintHeroLabel` are `src/ui/heroheart.js`'s (`HeroHeart.setLesion`,
@@ -957,7 +974,7 @@ and an arrow into each page name called, so `verify-home`'s replacement of `togg
 Whether the scan's credit is open (`heroCreditOpen`) and the bullseye drawn (`homeBull`) are the modules'. Held by
 `verify-heroheart-pure` (39 new checks over a stub document and env, and `HERO_ENV` read from the page and run) and
 `verify-bullseye-pure` (the page's reading replaced by `mountHome` run over a window), each new or changed check seen to fail.
-Next: 7u and 7v, Home's pearl, question of the day, wallpaper, pager and Brain page, as one PR; then 7k.
+Next: 7u and 7v, Home's pearl, question of the day, wallpaper, pager and Brain page, as one PR; then 7n.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

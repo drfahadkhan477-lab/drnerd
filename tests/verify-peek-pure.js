@@ -77,10 +77,13 @@ head('the card and its two ways out');
 head('the page hands the card to this');
 {
   const pg = blankComments(read('app/systole.html'));
-  const at = pg.indexOf('function peekQuestion(id){'), body = at < 0 ? '' : pg.slice(at, pg.indexOf('\n}\n', at));
-  ok('peekQuestion() hands the question, the escaper and the icons to Peek.cardHtml, once',
-     body.split('wrap.innerHTML=Peek.cardHtml(q,{e,icon});').length === 2 && pg.split('function peekQuestion(').length === 2, body.slice(0, 60));
-  ok('and keeps no markup of its own', !/peek-card|peek-opts|<li|role="dialog"/.test(body));
+  /* Since E1 part 7k, opening the card is Peek.open, and the page keeps peekQuestion() as one line over PEEK_ENV. */
+  const at = pg.indexOf('function peekQuestion(id){'), body = at < 0 ? '' : pg.slice(at, pg.indexOf('\n', at));
+  const mod = blankComments(read('src/app/peek.js'));
+  ok('peekQuestion() is one line into Peek.open over PEEK_ENV, which hands the question, the escaper and the icons to cardHtml, once',
+     body === 'function peekQuestion(id){ Peek.open(id,PEEK_ENV); }' && pg.split('function peekQuestion(').length === 2
+     && mod.split('wrap.innerHTML=cardHtml(q,{e:env.e,icon:env.icon});').length === 2 && pg.split('Peek.cardHtml(').length === 1, body.slice(0, 60));
+  ok('and keeps no markup of its own', !/peek-card|peek-opts|<li|role="dialog"/.test(body) && !pg.includes("wrap.className='peek-open'"));
   const slot = pg.indexOf('@@SLOT[src:src/app/peek.js]@@');
   ok('the module is written into the page once, above peekQuestion()', slot >= 0 && pg.indexOf('@@SLOT[src:src/app/peek.js]@@', slot + 1) < 0 && slot < at);
 }
@@ -130,9 +133,37 @@ function closeWorld({ card = true, viewer = 'live', handler = true } = {}) {
   const parts = []; { let d = 0, cur = ''; for (const ch of envText) { if ('({['.includes(ch)) d++; if (')}]'.includes(ch)) d--; if (ch === ',' && d === 0) { parts.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) parts.push(cur.trim()); }
   const bad = parts.filter(p => !/^(get|set) \w+\(\w*\)\{/.test(p) && !/^\w+:(\(\w*(,\w+)*\)|\w+)=>/.test(p));
   const names = [...new Set(parts.map(p => (p.match(/^(?:(?:get|set) )?(\w+)/) || [])[1]))].sort();
-  ok('PEEK_ENV\'s keys are each a function or a getter and setter, and name the document, the two lets and Home\'s motion',
-     parts.length > 0 && bad.length === 0 && J(names) === J(['doc', 'figPs', 'peekKeyHandler', 'syncHomeMotion']) && /syncHomeMotion:\(\)=>syncHomeMotion\(\)/.test(envText), bad.join(' | ') || J(names));
+  ok('PEEK_ENV\'s keys are each a function or a getter and setter, and name the document, the two lets, Home\'s motion, and since E1 part 7k the bank, closePeek, e and icon',
+     parts.length > 0 && bad.length === 0 && J(names) === J(['ALL_Q', 'closePeek', 'doc', 'e', 'figPs', 'icon', 'peekKeyHandler', 'syncHomeMotion']) && /syncHomeMotion:\(\)=>syncHomeMotion\(\)/.test(envText)
+     && parts.includes('ALL_Q:()=>ALL_Q') && parts.includes('closePeek:()=>closePeek()') && parts.includes('e:s=>e(s)') && parts.includes('icon:(name,cls)=>icon(name,cls)'), bad.join(' | ') || J(names));
   ok('figPs and peekKeyHandler are still the page\'s lets', n('let figPs=null;') === 1 && n('let peekKeyHandler=null;') === 1);
+}
+
+head('open(): the card shown over the page (moved from the page in E1, part 7k)');
+{
+  const world = (o = {}) => {
+    const log = [], book = { peekKeyHandler: null };
+    const made = [];
+    const existing = o.existing ? { id: 'peek', className: '', innerHTML: '' } : null;
+    const doc = { getElementById: id => (id === 'peek' ? existing || made[0] || null : null), createElement: t => { const d = { tag: t, className: '', innerHTML: '' }; made.push(d); return d; },
+      body: { appendChild: d => log.push('append ' + d.id) }, addEventListener: (t, f) => log.push('listen ' + t + (f === book.peekKeyHandler ? ' the handler' : ' another')) };
+    const bank = [{ id: 'a', ch: 'C', n: 1, s: 'S', o: [{ l: 'A', t: 't' }], ci: 0, ex: 'E' }];
+    const env = { doc: () => doc, ALL_Q: () => bank, closePeek: () => log.push('closePeek'), e, icon,
+      get peekKeyHandler() { return book.peekKeyHandler; }, set peekKeyHandler(v) { book.peekKeyHandler = v; } };
+    return { log, book, made, existing, env, bank, doc };
+  };
+  { const w = world(); P.open('zz', w.env);
+    ok('an id the bank does not have opens nothing, and closes nothing', w.log.length === 0 && w.made.length === 0, J(w.log)); }
+  { const w = world(); P.open('a', w.env); const wrap = w.made[0];
+    ok('what was open is closed first, then a #peek made once on the body and opened', w.log[0] === 'closePeek' && w.log[1] === 'append peek' && w.made.length === 1 && wrap.id === 'peek' && wrap.className === 'peek-open', J(w.log));
+    ok('holding the card for that question', wrap.innerHTML === P.cardHtml(w.bank[0], { e, icon }));
+    ok('Escape is listened for on the document, by the handler kept in the page\'s peekKeyHandler', typeof w.book.peekKeyHandler === 'function' && w.log[2] === 'listen keydown the handler', J(w.log));
+    let prevented = 0; w.book.peekKeyHandler({ key: 'Enter', preventDefault: () => prevented++ }); const quiet = w.log.length; w.book.peekKeyHandler({ key: 'Escape', preventDefault: () => prevented++ });
+    ok('which closes the card on Escape only', quiet === 3 && w.log.length === 4 && w.log[3] === 'closePeek' && prevented === 1, J(w.log));
+    wrap.onclick({ target: {} }); const inside = w.log.length; wrap.onclick({ target: wrap });
+    ok('and a tap on the backdrop closes it, a tap on the card does not', inside === 4 && w.log.length === 5 && w.log[4] === 'closePeek', J(w.log)); }
+  { const w = world({ existing: true }); P.open('a', w.env);
+    ok('an existing #peek is used, not another made', w.made.length === 0 && w.existing.className === 'peek-open' && !w.log.includes('append peek'), J(w.log)); }
 }
 
 summarised = true;

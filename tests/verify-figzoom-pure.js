@@ -154,8 +154,13 @@ head('which figures open together');
   /* Read with its comments blanked: the shell explains itself, and quotes what is looked for. */
   const pg = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const n = t => pg.split(t).length - 1;
+  /* openFigureFrom() is src/ui/figviewer.js's since E1 part 7k, one line in the page over FIG_VIEWER_ENV, whose FigZoom and openFigures
+     are the page's. */
+  const viewer = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'figviewer.js'), 'utf8'));
+  const v = t => viewer.split(t).length - 1;
   ok('the page\'s figFromEl() is one line, openFigureFrom() opens what gather() finds with the element that opened it, and the page keeps no copy',
-     n('function figFromEl(el){ return FigZoom.item(el); }') === 1 && n('const g=FigZoom.gather(el);') === 1 && n('return openFigures(g.items,g.at,el);') === 1
+     n('function figFromEl(el){ return FigZoom.item(el); }') === 1 && n('function openFigureFrom(el){ return FigViewer.openFrom(el,FIG_VIEWER_ENV); }') === 1
+     && v('const g=env.FigZoom().gather(el);') === 1 && v('return env.openFigures(g.items,g.at,el);') === 1 && n('FigZoom.gather(') === 0
      && n('FIG_GROUP') === 0 && n("cap.childNodes[0]") === 0);
 }
 
