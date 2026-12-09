@@ -163,6 +163,48 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       const night = await glow('midnight');
       ok('Midnight: the hero\'s tint is centred on the heart, and none of it reaches the top-right corner', night.centred && night.diff <= 2, JSON.stringify(night));
       await page.evaluate(t => setTheme(t), was);
+
+      /* C2 (docs/DESIGN-PLAN.md): the theme lights the heart. Its viewer draws once per size; a theme with another light
+         draws it once more, and nothing else does. Counted at the model's own context. */
+      const draws = async change => page.evaluate(async t => {
+        const gl = document.querySelector('.hero-medical-model').getContext('webgl2');
+        const de = gl.drawElements, da = gl.drawArrays; let n = 0;
+        gl.drawElements = function (...a) { n++; return de.apply(this, a); }; gl.drawArrays = function (...a) { n++; return da.apply(this, a); };
+        try {
+          if (t) setTheme(t);
+          for (let i = 0; i < 30; i++) await new Promise(r => requestAnimationFrame(r));
+          return n;
+        } finally { delete gl.drawElements; delete gl.drawArrays; }
+      }, change);
+      await page.evaluate(() => setTheme('midnight'));
+      const idle = await draws(null), relit = await draws('nocturne'), same = await draws(null);
+      ok('a theme change lights the heart again with one draw, and thirty frames without one draw nothing', idle === 0 && relit === 1 && same === 0, JSON.stringify({ idle, relit, same }));
+      /* And the light is the theme's: with the page's own grounds blacked out and motion still, the heart drawn in
+         Nocturne is not the heart drawn in Midnight, and Midnight again is the same pixels as before. */
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.evaluate(() => { const s = document.createElement('style'); s.id = 'stageOff';
+        s.textContent = '#homePage0 .hero-live{background:#000!important;box-shadow:none!important}#homePage0 .hero-live::before,#homePage0 .hero-live::after,.hero-medical-view::before{display:none!important}';
+        document.head.appendChild(s); });
+      const heartShot = async t => { await page.evaluate(t => setTheme(t), t);
+        for (let i = 0; i < 3; i++) await page.evaluate(() => new Promise(r => requestAnimationFrame(r)));
+        const b = await page.locator('.hero-medical-model').boundingBox(); return page.screenshot({ clip: b, animations: 'disabled' }); };
+      const m1 = await heartShot('midnight'), noc = await heartShot('nocturne'), m2 = await heartShot('midnight');
+      await page.evaluate(() => document.getElementById('stageOff').remove());
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      ok('the heart is lit in the theme\'s own light: Nocturne draws it otherwise than Midnight, and Midnight again as before',
+         !noc.equals(m1) && m2.equals(m1), JSON.stringify({ nocturneDiffers: !noc.equals(m1), midnightAgain: m2.equals(m1) }));
+      /* The steam's ink: grey on Daylight's card, where white steam vanished, pale on Midnight's. Read from the steam's own
+         canvas while it puffs, weighted by how opaque each pixel is. */
+      const steam = async t => { await page.evaluate(t => { setTheme(t); heroMon.setRhythm('sinus'); }, t);
+        return page.waitForFunction(() => {
+          const c = document.querySelector('.hero-medical-view canvas[aria-hidden="true"]'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+          let w = 0, l = 0;
+          for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 20) { w += d[i + 3]; l += d[i + 3] * (.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]); }
+          return w > 2000 ? Math.round(l / w) : false;
+        }, null, { timeout: 8000 }).then(h => h.jsonValue(), () => null); };
+      const greyDay = await steam('daylight'), paleNight = await steam('midnight');
+      ok('the steam is a grey ink on a light card and a pale one on a dark card', greyDay !== null && paleNight !== null && greyDay < 160 && paleNight > 200, JSON.stringify({ daylight: greyDay, midnight: paleNight }));
+      await page.evaluate(t => setTheme(t), was);
     }
     // The model is chosen in Settings now (Home heart); the anatomical heart is what the rest of this suite measures.
     if (loaded) await page.evaluate(() => setHeartModel('anatomical'));
