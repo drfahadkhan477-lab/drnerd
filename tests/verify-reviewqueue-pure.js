@@ -142,5 +142,29 @@ head('the page\'s four functions are the calls into this');
      && ['function dueQuestions(', 'function newQuestionsForReview(', 'function reviewQueue(', 'function fmtInterval('].every(t => page.indexOf(t) > slot), slot < 0 ? 'no slot' : 'slot at ' + slot);
 }
 
+head('moved from the page in E1, part 7l: the review queue noted on the day\'s record');
+{
+  /* ProgressData's capture, recorded rather than run: what it is handed is what is held here. */
+  const world = (pool, srs) => {
+    const log = [], S = { daily: { d: 1 }, srs, examDate: null };
+    const env = { S: () => S, POOL: () => pool, BANK: () => ({ id: 'BK' }),
+      ProgressData: () => ({ captureReviewQueue: (daily, today, bank, getDue) => { log.push([daily === S.daily, today, bank, ids(getDue())]); return 'NOTED'; } }) };
+    return { env, log };
+  };
+  const w = world(POOL, { A2: card(-1), C1: card(0), B1: card(2) });
+  const got = safely(() => R.observeReviewQueue(TODAY, w.env));
+  ok('the day\'s record, the day and the bank are handed to ProgressData, and the queue it notes is what is due that day',
+     got === 'NOTED' && same(w.log, [[true, TODAY, 'BK', ['A2', 'C1']]]), JSON.stringify([got, w.log]));
+  const n = world([], {}); const none = safely(() => R.observeReviewQueue(TODAY, n.env));
+  ok('and with no bank nothing is noted', none === null && n.log.length === 0, JSON.stringify([none, n.log]));
+  const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'reviewqueue.js'), 'utf8'));
+  const asked = [...new Set([...MOD.slice(MOD.indexOf('function observeReviewQueue(')).matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  ok('the page keeps it as one line into ReviewQueue over REVIEW_OBSERVE_ENV, which lends the page\'s own names and only what it asks',
+     page.split('function observeReviewQueue(today){ return ReviewQueue.observeReviewQueue(today,REVIEW_OBSERVE_ENV); }').length === 2
+     && page.split('const REVIEW_OBSERVE_ENV={S:()=>S,POOL:()=>POOL,BANK:()=>BANK,ProgressData:()=>ProgressData};').length === 2
+     && same(asked, ['BANK', 'POOL', 'ProgressData', 'S']) && !page.includes('ProgressData.captureReviewQueue('), JSON.stringify(asked));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

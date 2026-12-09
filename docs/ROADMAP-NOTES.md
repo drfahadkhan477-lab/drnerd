@@ -910,8 +910,34 @@ name called, so `verify-readsize`'s replacement of `syncRailShown` is still the 
 `PEN_ENV` read from the page and run; their scans of what each module asks of `INK_SAVE_ENV` and `RAIL_ENV` stop where the 7i
 part begins. Each new or changed check seen to fail.
 Next: 7j, the draw's parts and the header's capsule.
+*Done (9 December 2026):* part 7j, the draw's parts and the header's capsule (`docs/ARCHITECTURE.md`, "What is left (E1 part
+7)"). `showCrashScreen`, `settleEntrances`, `mountScrollReveal`, `buildScreen`, `mountChapterBars` and `attachEvents` are `Page.crash`,
+`settle`, `mountScrollReveal`, `buildScreen`, `mountChapterBars` and `attachEvents` (`DRAW_ENV`: `S`, the page's `e`, and an arrow
+into each screen's builder and the two handlers); `gnavSync`, `gnavGo` and `buildNav` are `GNav`'s (`GNAV_ENV`, which lends
+`homePage` by getter and setter). Each body as it stood (undoing the renames gives back the shell's text exactly, but for the
+`e` and `icon` locals the markup keeps). `RENDER_ENV` still reaches each by the page's name, so `verify-quietquiz`'s replacement
+of `settleEntrances` is still the one the draw calls. With `buildScreen` one line, `tools/shell-map.js` read no screens; it now
+takes them from every `*_ENV` the router hands over, and `verify-homescreen-pure`, which held the Screens table to the panel,
+was seen to fail without that change. Held by `verify-page-pure` (the six over stub documents and envs, `DRAW_ENV` read from the
+page and run) and `verify-gnav-pure` (the moved bodies read in the module, `GNAV_ENV` read from the page and run); each new or
+changed check seen to fail. Chromium caught what the pure checks had not: the moved bodies called `env.homePage()`, a getter, and
+every header threw. They read it as a property now, and `verify-gnav-pure` holds that no accessor of `GNAV_ENV` is called and
+draws the header over the page's own `GNAV_ENV`, both seen to fail on that defect.
+Next: 7k, figures and the related question.
+*Done (9 December 2026):* part 7l, an answer's bookkeeping (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken before
+7k at the owner's word. `bumpStreak`, `logAnswer`, `logRated` and `logStudyCompletion` are `ProgressData`'s (`PROGRESS_LOG_ENV`),
+`observeReviewQueue` is `ReviewQueue`'s (`REVIEW_OBSERVE_ENV`), `reviewDeck` is `QuizDeck`'s (`REVIEW_DECK_ENV`, which hands
+`Memory` only where the page has it), `hapticAnswer`, `recordAnswer`, `seedFirstCard` and `announceResult` are `QuizScreen`'s
+(`QUIZ_ANSWER_ENV` for the two that write the record), and `recordResume`, `saveResume` and `clearResume` are `Resume`'s
+(`RESUME_ENV`). Each body as it stood (undoing the renames gives back the shell's text exactly; `ReviewQueue.due` and
+`Resume.keep` became the modules' own `due` and `keep`). The page keeps each name as one line, so `QUIZ_ENV`, `QUIZ_RATE_ENV`,
+`MOCK_RUN_ENV`, `STUDY_ENV`, `QUIZ_DECK_ENV` and `QUIZ_START_ENV` are unchanged. Held by `verify-progressdata-pure`,
+`verify-reviewqueue-pure`, `verify-quizdeck-pure`, `verify-quiz-pure` and `verify-resume-pure` (each moved body run over a stub
+env, each env read from the page and held to what the module asks) and `verify-confusable-pure`, which now deals through the
+module over the page's own `REVIEW_DECK_ENV`; each new or changed check seen to fail.
+Next: 7k, figures and the related question.
 *Done (9 December 2026):* part 7n, the notes and their index (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken out
-of order while #657 holds 7j. Each body as it stood (undoing the renames gives back the shell's text exactly; inside a module
+of order, before 7k and 7m. Each body as it stood (undoing the renames gives back the shell's text exactly; inside a module
 its own `Ranker.step`, `Ranker.search` and `RefSeed.apply` lose the prefix): `refSeedApply` is `RefSeed.sync` over
 `REF_SEED_ENV`; `indexStep`, `buildIndex`, `warmIndex`, `invalidateIndex` and `search` are `Ranker.indexStep`, `build`, `warm`,
 `invalidate` and `find` over `INDEX_ENV`, which lends `IDX`, `VOCAB`, `IDXJOB`, `IDXWARM` (the page's `let`s, which

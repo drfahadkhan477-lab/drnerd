@@ -189,7 +189,7 @@ jobs:
         run: node tests/verify-oneshot-pure.js
       - name: a Gemini key's model pages are asked with each token, five at most, and every way it fails is said (14 checks)
         run: node tests/verify-geminimodels-pure.js
-      - name: a toast made once above the home indicator, to the top of whichever scrolls, the theme as the browser reads it, every screen's ENV keys into the page's own functions, a screen change drawn through one view transition with everything else drawn at once, and the reading settings applied where they are measured, the figure beside its stem only where two columns fit (93 checks)
+      - name: a toast made once above the home indicator, to the top of whichever scrolls, the theme as the browser reads it, every screen's ENV keys into the page's own functions, a screen change drawn through one view transition with everything else drawn at once, and the reading settings applied where they are measured, the figure beside its stem only where two columns fit (103 checks)
         run: node tests/verify-page-pure.js
       - name: every function at the top of the shell is a call into a module or placed by part 7's design, each placed once and still the page's own, the dead named nowhere else, and the design's table and the E1 panel saying the same, and no ENV reading a name declared below it as the script loads (13 checks)
         run: node tests/verify-e1done-pure.js
@@ -205,7 +205,7 @@ jobs:
         run: node tests/verify-progress-pure.js
       - name: a related question's card escapes every word from the bank, marks only the right option, the page keeps no markup of its own, and closing it takes an open figure down at once (22 checks)
         run: node tests/verify-peek-pure.js
-      - name: each mode asks the deck it should, says why when there is none, and never shuffles a review or a plan, and the question on screen, the session and the Certain-and-wrong questions are read as the page read them (28 checks)
+      - name: each mode asks the deck it should, says why when there is none, and never shuffles a review or a plan, and the question on screen, the session and the Certain-and-wrong questions are read as the page read them, and a review session is dealt as the page dealt it (31 checks)
         run: node tests/verify-quizdeck-pure.js
       - name: a question's recall, a chapter's mastery, the Brain page's neurons, the mean recall, the week's due cards, the questions started and the last thirty days are worked out as the screens read them, by the calendar (37 checks)
         run: node tests/verify-progressstats-pure.js
@@ -229,7 +229,7 @@ jobs:
         run: node tests/verify-sessionbrain-pure.js
       - name: the build's notes reach a device and are kept up to date, and a note the fellow wrote or edited is never touched (24 checks)
         run: node tests/verify-refseed-pure.js
-      - name: only an all deck is kept, twelve at most, and a kept deck comes back as it was or not at all (23 checks)
+      - name: only an all deck is kept, twelve at most, and a kept deck comes back as it was or not at all, and the deck on screen is kept, saved and cleared as the page did it (29 checks)
         run: node tests/verify-resume-pure.js
       - name: a first miss is dealt again at the end of a practice deck, the missed list keeps a question until it is right on two days, and a reason is suggested only where the answer says it (37 checks)
         run: node tests/verify-weaklist-pure.js
@@ -267,7 +267,7 @@ jobs:
         run: node tests/verify-selftest-pure.js
       - name: an expired sign-in's HTML page is told from data, the sign-in probe from the manifest it asked for, and a figure from anything that is not an ok image, and the Claude adapter's check throws only on the sign-in page (14 checks)
         run: node tests/verify-accessgate-pure.js
-      - name: a progress record the app wrote is restored as it was, one it never wrote is refused whole before anything is taken, and an export leaves out what a restore would refuse (31 checks)
+      - name: a progress record the app wrote is restored as it was, one it never wrote is refused whole before anything is taken, and an export leaves out what a restore would refuse, and the streak and the day's answers, ratings and sessions are counted as the page counted them (39 checks)
         run: node tests/verify-progressdata-pure.js
       - name: an encrypted backup is the five fields of its envelope, opened only at its fixed cost with its format and version as additional data, refusing what is damaged, the same letters open it however they were typed, and a new one needs twelve characters (24 checks)
         run: node tests/verify-backupcrypto-pure.js
@@ -275,7 +275,7 @@ jobs:
         run: node tests/verify-framemeter-pure.js
       - name: an imported file becomes notes, its front matter read and never a note, one note per heading outside a fenced block, and an image link finds its figure only where the match is unique (30 checks)
         run: node tests/verify-refimport-pure.js
-      - name: a review session is every due card then new questions across chapters up to its size, and an interval is said in days, weeks or months (42 checks)
+      - name: a review session is every due card then new questions across chapters up to its size, and an interval is said in days, weeks or months, and the day's queue is noted as the page noted it (45 checks)
         run: node tests/verify-reviewqueue-pure.js
       - name: what Apex sends and reads back is the window, the request and the stream it should be, whatever the chunk boundaries, with every signature kept, and the connection in use is the provider's own settings (156 checks)
         run: node tests/verify-apexwire-pure.js
@@ -301,7 +301,7 @@ jobs:
         run: node tests/verify-study-pure.js
       - name: the reference library shows a page of notes and a pager, one note on its own, and the form as editing needs it, the page's line draws it through its own refCard(), its buttons name actions where they had inline handlers, and its wiring pages, saves, edits, deletes, exports and opens as the page did, and one note's card escapes what it is given, shows eight tags and counts the rest, and nests an excerpt's headings under its title, and the library reads its notes newest first and the note looked at (98 checks)
         run: node tests/verify-refs-pure.js
-      - name: the question screen shows the question before and after answering, the reveal, how sure and why missed, the review ratings with when each card comes back over the real FSRS, the question's figures as cards with the one enlarged, and its buttons name actions where they had inline handlers, answering and moving through a quiz answer, finish a deck and go to any question, marking it sets how sure, why missed and the flag in place, rating it schedules and moves on, starting it deals, resumes or says why there is nothing in the page's order, and its figure zoom and keys work as the page's did (172 checks)
+      - name: the question screen shows the question before and after answering, the reveal, how sure and why missed, the review ratings with when each card comes back over the real FSRS, the question's figures as cards with the one enlarged, and its buttons name actions where they had inline handlers, answering and moving through a quiz answer, finish a deck and go to any question, marking it sets how sure, why missed and the flag in place, rating it schedules and moves on, starting it deals, resumes or says why there is nothing in the page's order, and its figure zoom and keys work as the page's did, and an answer is felt, recorded, given its first card and said aloud as the page did it (181 checks)
         run: node tests/verify-quiz-pure.js
       - name: a mock block shows the question, clock, pace, flag and grid, paused or not, and the summary before handing in, the page's line draws a block over the real MockExam, its buttons name actions where they had inline handlers, working the block chooses, flags, moves, pauses, repaints and takes keys, its clock mounts, ticks, says and stops, a block starts, resumes and is handed in as the page did, and what it reads of the bank and progress is MockExam's (144 checks)
         run: node tests/verify-mock-pure.js
@@ -335,7 +335,7 @@ jobs:
         run: node tests/verify-hexcolours-pure.js
       - name: a dark token reaches Auto on a dark device, and an element that drops its outline shows keyboard focus another way (6 checks)
         run: node tests/verify-cssstates-pure.js
-      - name: the header's capsule shows where it should, lights the right section, is no tab bar, takes over only the back buttons it covers, and the page keeps it in step (23 checks)
+      - name: the header's capsule shows where it should, lights the right section, is no tab bar, takes over only the back buttons it covers, and the page keeps it in step (28 checks)
         run: node tests/verify-gnav-pure.js
       - name: every CSS feature the stylesheets use is in the table of what iPadOS 13.4 reads, and one that is newer has the fallback its row says (142 checks)
         run: node tests/verify-floor-css-pure.js

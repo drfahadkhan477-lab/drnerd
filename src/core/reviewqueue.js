@@ -31,7 +31,7 @@
    POOL, S.srs and todayISO(). queue() calls due() and fresh() here where reviewQueue() called the page's
    two functions; nothing else differs. tests/verify-reviewqueue-pure.js holds it.
 
-   No DOM, no clock, no storage: bare Node can test it. ES2015; Safari 13.4 is the floor (README).
+   No DOM, no clock, no storage: bare Node can test it. observeReviewQueue() (E1, part 7l) writes the day's record env lends. ES2015; Safari 13.4 is the floor (README).
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -75,6 +75,13 @@ function fmtInterval(days){
   return `in ${Math.round(days/30)} months`;
 }
 
-root.ReviewQueue = { due, fresh, queue, fmtInterval };
+/* Moved from the page in E1, part 7l, as it stood (undoing the renames gives back the shell's text exactly, and
+   ReviewQueue.due for due), handed REVIEW_OBSERVE_ENV: the review queue noted on the day's record, once a day. */
+function observeReviewQueue(today,env){
+  if(!env.POOL().length) return null;
+  return env.ProgressData().captureReviewQueue(env.S().daily,today,env.BANK().id,()=>due(env.POOL(),env.S().srs,today,env.S().examDate));
+}
+
+root.ReviewQueue = { due, fresh, queue, fmtInterval, observeReviewQueue };
 
 })(typeof window !== 'undefined' ? window : this);
