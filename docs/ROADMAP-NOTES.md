@@ -1456,6 +1456,9 @@ made before still open.
 
 ## 3. Design, themes and UI
 
+*Proposed (December 2026):* [DESIGN-PLAN.md](DESIGN-PLAN.md) plans the mechanical heart on the physiology
+(beat from LV volume, steam from aortic flow, a live pressure gauge), stage lighting per palette, feature-card hues
+as palette tokens, realistic synthetic fixtures, and three Home layout fixes found on screenshots.
 *Planned (November 2026):* [UI-REVAMP.md](UI-REVAMP.md) takes D1's first slice (one glass token set, a
 lint for CSS variables used but never defined), the Labs page's Study Tools, and D5's navigation question (a glass
 capsule in the header band on inner screens; Apex stays a floating button). Each of its tasks names a model and effort.
