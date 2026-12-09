@@ -86,6 +86,11 @@ card, pale on a dark one (the old steam averaged a luminance of 94 of 255 even o
 the trace behind it: as drawn it covers 28%, 26% and 31% of the hero card at 1024, 1180 and 1366px wide (it was 11%, 11%
 and 16%), clear of every greeting (`verify-homepager`).
 
+*Done (December 2026), C1:* one rule in `home.css` places the mechanical heart, from `--hm-t`, `--hm-r`, `--hm-b`,
+`--hm-l`, `--hm-w` and `--hm-h`; the phone, upright and on-its-side bands set only those, and `.hero-medical` has left the
+anatomical heart's selector lists. Its box and its silhouette were the same, to the pixel, before and after, in every
+size and pearl state swept.
+
 ## D. The palette stops at the feature cards
 
 The Rhythm, Echo, Practice and Sessions cards and Home's Labs and Apex doors are gradients with fixed hues
