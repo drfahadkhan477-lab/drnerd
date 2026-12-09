@@ -274,9 +274,42 @@ function sweep(bodies, opts) {
   return gone.length;
 }
 
+/* Moved from the page in E1, part 7p, each as it stood (undoing the renames gives back the shell's text exactly), handed
+   APEX_WIRE_ENV: REF(), extractRefImages(body), refImgSrc(key), AI_GROUNDED() and refFiguresForHits(hits, cap), an arrow
+   into the page's name, so a suite that replaces it from inside the page (verify-chat) still counts what reaches it.
+     figuresForHits(hits, cap, env)   every figure carried by the notes this turn drew on, each once, cap of them (4 when
+                                      none is given): { key, caption, dataUrl, noteTitle } (the page's refFiguresForHits)
+     imagesForHits(hits, env)         what rides on the request: those figures in grounded mode only (refImagesForHits) */
+/* Every figure carried by the notes this turn drew on. No mode gate: what is
+   worth showing and what is worth paying to send are different questions, and
+   conflating them is why the figures were invisible. */
+function figuresForHits(hits,cap,env){
+  const out=[]; const seen=Object.create(null);
+  for(const h of (hits||[])){
+    if(!h||h.kind!=='r') continue;
+    const r=env.REF().find(x=>x.id===h.id); if(!r) continue;
+    for(const img of env.extractRefImages(r.body)){
+      if(seen[img.key]) continue;               // two notes may cite one figure
+      const dataUrl=env.refImgSrc(img.key);
+      if(!dataUrl) continue;
+      seen[img.key]=1;
+      out.push({key:img.key, caption:img.caption, dataUrl, noteTitle:r.title});
+      if(out.length>=(cap||4)) return out;
+    }
+  }
+  return out;
+}
+/* What actually rides on the request. Still grounded-mode only: an image costs
+   tokens on every turn, and the free tiers this app is aimed at are metered in
+   tokens per minute. Rendering the same figure costs nothing, so the panel
+   shows it either way. */
+function imagesForHits(hits,env){
+  return env.AI_GROUNDED() ? env.refFiguresForHits(hits,4) : [];
+}
+
 root.RefAssets = { ready, add, get, has, keys, count, bytes, drop, sweep, flush, pending,
                    backup, validateBackup, restoreBackup, openInfo, OPEN_TIMEOUT_MS,
-                   isImageName, mimeFor, hashBytes, PREFIX,
+                   isImageName, mimeFor, hashBytes, PREFIX, figuresForHits, imagesForHits,
                    _mem: () => mem };
 
 })(typeof window !== 'undefined' ? window : this);

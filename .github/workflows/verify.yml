@@ -241,7 +241,7 @@ jobs:
         run: node tests/verify-ranker-pure.js
       - name: each of Apex's tools as the model calls it - refused in a mock block, grounded search within the reply's budget, no withdrawn question opened, the quiz's filters (41 checks)
         run: node tests/verify-apextools-pure.js
-      - name: what Apex is handed from the library - grounded, the notes alone in the fence and the budget, or a refusal; open, the fellow's words and notes first, and the system prompt is the prompt then the grounding rule, the strings the page gave (28 checks)
+      - name: what Apex is handed from the library - grounded, the notes alone in the fence and the budget, or a refusal; open, the fellow's words and notes first, and the system prompt is the prompt then the grounding rule, the strings the page gave; what Apex is told of the fellow and the question, and a turn's instruction (37 checks)
         run: node tests/verify-apexcontext-pure.js
       - name: what Apex keeps from a sitting - once, only where a model can be asked, three lines at most, each its own reading (17 checks)
         run: node tests/verify-apexsummary-pure.js
@@ -277,7 +277,7 @@ jobs:
         run: node tests/verify-refimport-pure.js
       - name: a review session is every due card then new questions across chapters up to its size, and an interval is said in days, weeks or months (42 checks)
         run: node tests/verify-reviewqueue-pure.js
-      - name: what Apex sends and reads back is the window, the request and the stream it should be, whatever the chunk boundaries, with every signature kept, and the connection in use is the provider's own settings (156 checks)
+      - name: what Apex sends and reads back is the window, the request and the stream it should be, whatever the chunk boundaries, with every signature kept, and the connection in use is the provider's own settings; the page's side of a turn, its stream painted, the relay remembered and a refusal said (177 checks)
         run: node tests/verify-apexwire-pure.js
       - name: a turn's state is one object the page holds once, and each old name is a view of its own field (28 checks)
         run: node tests/verify-apexturn-pure.js

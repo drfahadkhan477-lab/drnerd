@@ -177,6 +177,27 @@ head('what it reports about itself');
   ok('an empty store reports zero', fresh().count() === 0 && fresh().bytes() === 0);
 }
 
+head('moved from the page in E1, part 7p: the figures a turn\'s notes carry, and the ones that ride on a request');
+{
+  const R = fresh(), J = JSON.stringify, log = [];
+  const REF = [{ id: 'r1', title: 'Valve note', body: 'B1' }, { id: 'r2', title: 'Second', body: 'B2' }, { id: 'r3', title: 'Empty', body: 'B3' }];
+  const IMGS = { B1: [{ key: 'k1', caption: 'one' }, { key: 'k2', caption: 'two' }, { key: 'gone', caption: 'no bytes' }], B2: [{ key: 'k2', caption: 'two again' }, { key: 'k3', caption: 'three' }, { key: 'k4', caption: 'four' }, { key: 'k5', caption: 'five' }], B3: [] };
+  const env = (over = {}) => Object.assign({ REF: () => REF, extractRefImages: b => IMGS[b] || [], refImgSrc: k => (k === 'gone' ? '' : 'data:' + k), AI_GROUNDED: () => false,
+    refFiguresForHits: (h, c) => { log.push('figures ' + c); return R.figuresForHits(h, c, env(over)); } }, over);
+  const hits = [{ kind: 'q', id: 'r1' }, null, { kind: 'r', id: 'missing' }, { kind: 'r', id: 'r1' }, { kind: 'r', id: 'r2' }, { kind: 'r', id: 'r3' }];
+  const all = R.figuresForHits(hits, 10, env());
+  ok('each note\'s figures in order, a figure two notes cite once, one with no bytes left out, and only notes found',
+     J(all.map(f => f.key)) === J(['k1', 'k2', 'k3', 'k4', 'k5']) && J(all[0]) === J({ key: 'k1', caption: 'one', dataUrl: 'data:k1', noteTitle: 'Valve note' }) && all[1].noteTitle === 'Valve note', J(all.map(f => f.key)));
+  ok('at most the cap asked for, and four when none is', R.figuresForHits(hits, 2, env()).length === 2 && R.figuresForHits(hits, undefined, env()).length === 4 && R.figuresForHits(null, 3, env()).length === 0);
+  log.length = 0;
+  ok('nothing rides on a request in open mode, and the page\'s refFiguresForHits is not asked', J(R.imagesForHits(hits, env())) === '[]' && log.length === 0, J(log));
+  const g = R.imagesForHits(hits, env({ AI_GROUNDED: () => true }));
+  ok('in grounded mode four ride, asked of the page\'s refFiguresForHits by name', g.length === 4 && J(log) === J(['figures 4']), J(log));
+  const app = require('./_source.js').blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const LINES = ['function refFiguresForHits(hits,cap){ return RefAssets.figuresForHits(hits,cap,APEX_WIRE_ENV); }', 'function refImagesForHits(hits){ return RefAssets.imagesForHits(hits,APEX_WIRE_ENV); }'];
+  ok('the page keeps both as one line into the module', LINES.every(l => app.split(l).length === 2), LINES.filter(l => app.split(l).length !== 2).join(' | '));
+}
+
 (async()=>{
   head('backup includes cited images and rejects corrupt data before writing');
   const R=fresh(),key=R.add(bytesOf('synthetic image bytes'),'fig.png');

@@ -654,10 +654,14 @@ function refFence(){ return Fence.current(); }
 function refFenceRoll(){ return Fence.roll(); }
 function refSafe(s){ return Fence.safe(s); }
 function refBlock(label,head,body){ return Fence.block(label,head,body); }
-/* What Apex is handed from the library with each question, grounded or open, is src/core/apexcontext.js. */
+/* What Apex is handed from the library with each question, grounded or open, is src/core/apexcontext.js, and since E1 part 7p
+   what it is told of the fellow and the question (aiCtx) and the instruction a turn carries (apexInstruction). */
 @@SLOT[src:src/core/apexcontext.js]@@
 const APEX_CONTEXT_ENV={search:(t,o)=>search(t,o),refs:()=>REF,bank:()=>ALL_Q,fence:(l,h,b)=>refBlock(l,h,b),safe:t=>refSafe(t),
-  clip:(t,n)=>clip(t,n),tok:t=>tok(t),grounded:()=>AI_GROUNDED,bankBy:()=>BANK_BY,ctxBudget:()=>CTX_BUDGET};
+  clip:(t,n)=>clip(t,n),tok:t=>tok(t),grounded:()=>AI_GROUNDED,bankBy:()=>BANK_BY,ctxBudget:()=>CTX_BUDGET,
+  Profile:()=>typeof Profile==='undefined'?undefined:Profile,Memory:()=>typeof Memory==='undefined'?undefined:Memory,
+  NOTES:()=>typeof NOTES==='undefined'?undefined:NOTES,BANK:()=>BANK,AI:()=>AI,Vision:()=>Vision,apexStanding:()=>apexStanding(),apexDid:q=>apexDid(q),
+  systemPrompt:()=>systemPrompt(),aiCtx:q=>aiCtx(q)};
 function groundedContext(userText,q,limit=6,budget=CTX_BUDGET*3){ return ApexContext.grounded(userText,q,limit,budget,APEX_CONTEXT_ENV); }
 function retrievedContext(userText,q){ return ApexContext.retrieved(userText,q,APEX_CONTEXT_ENV); }
 function clip(s,n){ return TextKit.clip(s,n); }
@@ -1777,26 +1781,7 @@ function lastAnswerRow(id){ return ApexSignals.lastAnswer(LOG,id); }
 /* What the fellow did on the question open now, once it is answered. Grounded mode is told the choice, the confidence and the time
    and never whether it was right (src/core/apexsignals.js, rule 2). */
 function apexDid(q){ return typeof ApexSignals==='undefined'?'':ApexSignals.did(q,APEX_SIGNALS_ENV); }
-function aiCtx(q){
-  const profileBlock = (typeof Profile!=='undefined') ? Profile.build() : '';
-  const memory = (typeof Memory!=='undefined') ? Memory.build() : '';
-  /* Put the fellow's profile before the turn-specific context. Memory stays
-     fenced with the current turn's nonce because it can come from a note. */
-  const memoryBlock = memory ? '\n\n'+refBlock('MEMORY','what you have learned about this fellow:',memory) : '';
-  const personalization = (profileBlock+apexStanding()+memoryBlock).trimStart();
-  const prefix = personalization ? personalization+'\n\n' : '';
-  if(!q) return prefix+'The fellow is browsing the question index; no question is open.';
-  /* The mark on the keyed option IS the answer key, and how many candidates
-     chose each option hints at it, so grounded mode, which tells the model the
-     key is withheld, sends each option as its letter and text alone. */
-  const opts=q.o.map((o,i)=>`  ${o.l}. ${o.t}`+(AI_GROUNDED?'':(typeof o.p==='number'?`  [${o.p}% of candidates chose this]`:'')+(i===q.ci?'  ← CORRECT':''))).join('\n');
-  const own=(typeof NOTES!=='undefined'&&NOTES[q.id]||[]).map(n=>n.text).filter(Boolean);
-  const ownBlock=own.length?`\n\nTHE FELLOW'S OWN NOTE ON THIS ITEM (they wrote this while working through it — engage with it directly, and correct it if it is wrong):\n${own.map(t=>'• '+t).join('\n')}`:'';
-  if(AI_GROUNDED){
-    return prefix+`CURRENT QUESTION — ${BANK.name}, ${q.ch}, item ${q.n}\n\nSTEM\n${q.s}\n\nOPTIONS\n${opts}\n\n(The official ${BANK_BY}commentary for this item is withheld in grounded mode. You can see what is being asked; you may not read the answer key. Teach from the fellow's reference notes below, and if they do not cover it, say so.)\n\n${Vision.figureContextLine(q, AI.provider)}${ownBlock}${apexDid(q)}`;
-  }
-  return prefix+`CURRENT QUESTION — ${BANK.name}, ${q.ch}, item ${q.n}\n\nSTEM\n${q.s}\n\nOPTIONS\n${opts}\n\nOFFICIAL ${BANK_BY.toUpperCase()}COMMENTARY\n${q.ex}\n\n${Vision.figureContextLine(q, AI.provider)}Use this as the ground truth for the item. You may go well beyond it.${ownBlock}${apexDid(q)}`;
-}
+function aiCtx(q){ return ApexContext.ctx(q,APEX_CONTEXT_ENV); }
 
 /* What the fellow can ask of Apex about how they answer: a chip in the panel, and a button where it is needed. */
 const APEX_ASK={
@@ -2109,65 +2094,18 @@ function streamReply(q,hist,extra,explainOnly=false){
 function pushToolExchange(wire,turn,results){ ApexWire.gemini.exchange(wire,turn,results); }
 
 /* One streamed request, with the provider adapter’s outcome for the turn loop. */
-function oneTurn(q,wire,extra,explainOnly=false){
-  return AI.provider==='claude'?oneTurnClaude(q,wire,extra,explainOnly):oneTurnGemini(q,wire,extra,explainOnly);
-}
+function oneTurn(q,wire,extra,explainOnly=false){ return ApexWire.turn(q,wire,extra,explainOnly,APEX_WIRE_ENV); }
 
-/* lastHits holds whichever notes retrievedContext/groundedContext put in
-   front of Apex this turn (plus anything a tool call cited afterward) — the
-   same list the "cited from" UI already reads. Turning those into images
-   here, at call time, means no new state has to be threaded through fire() /
-   streamReply() / oneTurn(): the images always match what the fellow can see
-   was actually retrieved.
+/* lastHits holds whichever notes retrievedContext/groundedContext put in front of Apex this turn (plus anything a tool call
+   cited afterward), the list the "cited from" UI reads. Every figure those notes carry, and the ones that ride on a request
+   (grounded mode only), are src/core/refassets.js's (E1, part 7p), handed APEX_WIRE_ENV; refImagesForHits reaches
+   refFiguresForHits by the page's name, which verify-chat replaces from inside the page. */
+function refFiguresForHits(hits,cap){ return RefAssets.figuresForHits(hits,cap,APEX_WIRE_ENV); }
+function refImagesForHits(hits){ return RefAssets.imagesForHits(hits,APEX_WIRE_ENV); }
 
-   Grounded mode only. In the default mode retrievedContext's "further
-   material" fallback surfaces a note even on thin, coincidental keyword
-   overlap — fine for an optional citation, not fine for putting a random
-   figure in front of the fellow on an unrelated question. Grounded mode is
-   the opposite: the fellow has told Apex these notes are the only material
-   it may teach from, so a cited note's own figure belongs in view. */
-/* Every figure carried by the notes this turn drew on. No mode gate: what is
-   worth showing and what is worth paying to send are different questions, and
-   conflating them is why the figures were invisible. */
-function refFiguresForHits(hits,cap){
-  const out=[]; const seen=Object.create(null);
-  for(const h of (hits||[])){
-    if(!h||h.kind!=='r') continue;
-    const r=REF.find(x=>x.id===h.id); if(!r) continue;
-    for(const img of extractRefImages(r.body)){
-      if(seen[img.key]) continue;               // two notes may cite one figure
-      const dataUrl=refImgSrc(img.key);
-      if(!dataUrl) continue;
-      seen[img.key]=1;
-      out.push({key:img.key, caption:img.caption, dataUrl, noteTitle:r.title});
-      if(out.length>=(cap||4)) return out;
-    }
-  }
-  return out;
-}
-/* What actually rides on the request. Still grounded-mode only: an image costs
-   tokens on every turn, and the free tiers this app is aimed at are metered in
-   tokens per minute. Rendering the same figure costs nothing, so the panel
-   shows it either way — see the strip in buildAI. */
-function refImagesForHits(hits){
-  return AI_GROUNDED ? refFiguresForHits(hits,4) : [];
-}
-
-/* Coalesces repeated paints of a streaming reply onto animation frames
-   instead of network chunks. schedule() is cheap to call on every delta —
-   it only ever queues one frame at a time, no matter how many deltas arrive
-   before it fires. flush() is the correctness guarantee: called once after
-   the stream ends, it cancels any pending frame and paints text's CURRENT
-   value synchronously, so the very last chunk is never left unpainted
-   waiting on a frame that may not come before the caller moves on. */
-function makeStreamPainter(live,body,getText){
-  let raf=0;
-  const paint=()=>{ raf=0; if(live){ live.innerHTML=md(getText())+toolStrip(); apexStick(body); } };
-  return {
-    schedule(){ if(!raf) raf=requestAnimationFrame(paint); },
-    flush(){ if(raf){ cancelAnimationFrame(raf); raf=0; } paint(); },
-  };
-}
+/* A streaming reply's repaints, coalesced onto animation frames, are src/core/apexwire.js's (E1, part 7p). The page keeps the
+   name, which verify-flushguard replaces from inside the page; readApexStream reaches it through APEX_WIRE_ENV's arrow. */
+function makeStreamPainter(live,body,getText){ return ApexWire.painter(live,body,getText,APEX_WIRE_ENV); }
 
 /* One non-streaming completion, no tools, no question context: src/core/oneshot.js. It never throws. */
 @@SLOT[src:src/core/oneshot.js]@@
@@ -2196,66 +2134,35 @@ async function apexMessages(wire,q){
     Vision.withFigures(wire, q, (typeof IMGS!=='undefined'?IMGS[q&&q.id]:null), AI.provider),
     refImagesForHits(lastHits), AI.provider);
 }
-function apexInstruction(q,extra,explainOnly,format){
-  const explainInstruction=explainOnly?'\n\nExplain the supplied context concisely. No tools are available in this mode. Do not claim to search, save or change study state. If the supplied evidence is insufficient, say so.':'';
-  const prefix=systemPrompt()+explainInstruction;
-  const context='\n\n'+aiCtx(q)+(extra||'');
-  return format?format(prefix,context):prefix+context;
-}
-async function oneTurnClaude(q,wire,extra,explainOnly){
-  const models=cur().models, signal=aiAbort.signal;
-  const adapter=await loadClaude(), messages=await apexMessages(wire,q);
-  const model=models[ApexWire.tier(messages,APEX_ASK.why)];
-  if(!model||!apexHosted()) throw new Error('Connect Claude in Apex settings first.');
-  const r=await adapter.request(checkClaudeSession,'stream',model,{messages,
-    system:apexInstruction(q,extra,explainOnly,adapter.systemBlocks),tools:explainOnly?undefined:TOOLS,max_tokens:2000},signal);
-  relayAnswered(r);
-  const stream=await readApexStream(r,adapter.reader);
-  return {...stream.finish(),provider:'claude'};
-}
+function apexInstruction(q,extra,explainOnly,format){ return ApexContext.instruction(q,extra,explainOnly,format,APEX_CONTEXT_ENV); }
+async function oneTurnClaude(q,wire,extra,explainOnly){ return ApexClaude.turn(q,wire,extra,explainOnly,APEX_WIRE_ENV); }
 /* One turn with Gemini, asked and read: src/core/geminiturn.js. */
 @@SLOT[src:src/core/geminiturn.js]@@
 const GEMINI_TURN_ENV={get cur(){ return cur; },get apexMessages(){ return apexMessages; },get ApexWire(){ return ApexWire; },get APEX_ASK(){ return APEX_ASK; },get TOOLS(){ return TOOLS; },get apexInstruction(){ return apexInstruction; },get explanationKey(){ return explanationKey; },get apexExplanationCache(){ return apexExplanationCache; },get geminiFetch(){ return geminiFetch; },get gemUrl(){ return gemUrl; },get gemHeaders(){ return gemHeaders; },get apexSessionLapsed(){ return apexSessionLapsed; },get APEX_LAPSED(){ return APEX_LAPSED; },get apiError(){ return apiError; },get relayAnswered(){ return relayAnswered; },get readApexStream(){ return readApexStream; },
   get aiAbort(){ return aiAbort; },abortError:()=>new DOMException('Stopped','AbortError'),now:()=>Date.now(),byId:id=>document.getElementById(id)};
 async function oneTurnGemini(q,wire,extra,explainOnly=false){ return GeminiTurn.run(GEMINI_TURN_ENV,q,wire,extra,explainOnly); }
-async function readApexStream(r,reader){
-  const rd=r.body.getReader(), dec=new TextDecoder();
-  const live=document.getElementById('aiLive'), body=document.getElementById('aiBody');
-  /* The stream is read by src/core/apexwire.js, which holds the text, the parts in
-     the order they arrived and the reason the model stopped. What the panel does
-     as they arrive is the page's: the avatar's state, its pulse, the paint. */
-  const stream=reader({
-    speaking(){ apexSetState('speaking'); },
-    words(){ apexPulse(); painter.schedule(); },
-    tool(){ apexSetState('tool'); }});
-  const painter=makeStreamPainter(live,body,()=>stream.text);
-  try{
-    while(true){
-      const {done,value}=await rd.read(); if(done)break;
-      stream.push(dec.decode(value,{stream:true}));
-    }
-    stream.push(dec.decode());
-    if(stream.flush) stream.flush();
-  } finally { painter.flush(); }
-  return stream;
-}
+async function readApexStream(r,reader){ return ApexWire.read(r,reader,APEX_WIRE_ENV); }
 /* A refusal from this site's own relay (hosted: no key typed) is not about a
    key the fellow can re-enter. It is the Worker's gate (Access not set up, or
    its token refused) or the site's key, and the Worker's message says which,
    in words for whoever deployed the site. Told apart by where the response
    came from, not by what is typed now: that is the request that failed. */
-function viaRelay(r){
-  try{ const path=new URL(r.url,location.href).pathname; return path.indexOf(APEX_API+'/')===0||path.indexOf('/api/apex/claude/')===0; }catch(_){ return false; }
-}
+function viaRelay(r){ return ApexWire.viaRelay(r,APEX_WIRE_ENV); }
 /* Whether this site's relay has ever answered: set by a hosted call that came
    back ok and was not Access's sign-in page. summariseSession reads it. */
 const RELAY_OK_KEY='accsap12.relayok';
-function relayAnswered(r){ if(r&&r.ok&&viaRelay(r)){ try{ localStorage.setItem(RELAY_OK_KEY+(new URL(r.url,location.href).pathname.startsWith('/api/apex/claude/')?'.claude':''),'1'); }catch(_){} } }
-function relayKnown(){ try{ return localStorage.getItem(RELAY_OK_KEY+(AI.provider==='claude'?'.claude':''))==='1'; }catch(_){ return false; } }
-async function apiError(r,provider){
-  let j=null; try{ j=await r.json(); }catch(_){}
-  return ProviderError.message(r,provider,j,viaRelay,e,Date.now);
-}
+function relayAnswered(r){ ApexWire.relayAnswered(r,APEX_WIRE_ENV); }
+function relayKnown(){ return ApexWire.relayKnown(APEX_WIRE_ENV); }
+async function apiError(r,provider){ return ApexWire.error(r,provider,APEX_WIRE_ENV); }
+/* Apex's wire is src/core/apexwire.js's, src/core/apexclaude.js's and src/core/refassets.js's (E1, part 7p), handed APEX_WIRE_ENV:
+   the page's names, each asked for when used, and an arrow into each page name called, so verify-flushguard's replacement of
+   makeStreamPainter and verify-chat's of refFiguresForHits are still the ones reached. Above the boot, which draws an open panel. */
+const APEX_WIRE_ENV={AI:()=>AI,AI_GROUNDED:()=>AI_GROUNDED,APEX_API:()=>APEX_API,APEX_ASK:()=>APEX_ASK,RELAY_OK_KEY:()=>RELAY_OK_KEY,REF:()=>REF,TOOLS:()=>TOOLS,
+  aiAbort:()=>aiAbort,cur:()=>cur(),apexHosted:()=>apexHosted(),loadClaude:()=>loadClaude(),checkClaudeSession:r=>checkClaudeSession(r),
+  apexMessages:(w,q)=>apexMessages(w,q),apexInstruction:(q,x,o,f)=>apexInstruction(q,x,o,f),oneTurnClaude:(q,w,x,o)=>oneTurnClaude(q,w,x,o),
+  oneTurnGemini:(q,w,x,o)=>oneTurnGemini(q,w,x,o),readApexStream:(r,rd)=>readApexStream(r,rd),relayAnswered:r=>relayAnswered(r),viaRelay:r=>viaRelay(r),
+  makeStreamPainter:(l,b,g)=>makeStreamPainter(l,b,g),apexSetState:s=>apexSetState(s),apexPulse:()=>apexPulse(),md:t=>md(t),toolStrip:()=>toolStrip(),
+  apexStick:b=>apexStick(b),e:s=>e(s),extractRefImages:b=>extractRefImages(b),refImgSrc:k=>refImgSrc(k),refFiguresForHits:(h,c)=>refFiguresForHits(h,c)};
 const TOOL_LABEL={search_question_bank:'searching your bank',get_performance:'reading your scores',
   start_quiz:'building a quiz',open_question:'opening a question',save_reference_note:'saving a note',
   start_review_session:'opening your review queue',get_misses:'looking at your misses',plan_session:'planning your session',

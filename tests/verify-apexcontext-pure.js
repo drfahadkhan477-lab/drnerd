@@ -165,5 +165,45 @@ head('the system prompt, moved from the page: the prompt first, the grounding ru
      raw.split(LINE).length === 2 && raw.split('function systemPrompt(').length === 2 && !raw.includes('SYSTEM+GROUNDED'), String(raw.split(LINE).length - 1));
 }
 
+head('moved from the page in E1, part 7p: what Apex is told of the fellow and the question, and the instruction a turn carries');
+{
+  const J = JSON.stringify;
+  const QQ = { id: 'qx', ch: 'Valves', n: 4, s: 'An invented stem.', ci: 1, ex: 'Invented commentary.', o: [{ l: 'A', t: 'first', p: 30 }, { l: 'B', t: 'second', p: 70 }] };
+  const env = (over = {}) => Object.assign({ Profile: () => ({ build: () => 'PROFILE' }), Memory: () => ({ build: () => 'remembered' }), NOTES: () => ({ qx: [{ text: 'my own note' }, { text: '' }] }),
+    BANK: () => ({ name: 'Invented bank' }), AI: () => ({ provider: 'gemini' }), Vision: () => ({ figureContextLine: (q, p) => '[fig ' + q.id + ' ' + p + '] ' }),
+    apexStanding: () => ' STANDING', apexDid: q => ' DID ' + q.id, fence: (l, h, b) => '<' + l + '|' + h + '|' + b + '>', grounded: () => false, bankBy: () => 'ACC ',
+    systemPrompt: () => 'SYSTEM', aiCtx: q => 'CTX ' + (q && q.id) }, over);
+  const open = C.ctx(QQ, env());
+  ok('open mode: the profile, standing and fenced memory first, then the question, every option with its share and the key marked, the commentary, the figure line, their own note and what they did',
+     open.startsWith('PROFILE STANDING\n\n<MEMORY|what you have learned about this fellow:|remembered>\n\nCURRENT QUESTION — Invented bank, Valves, item 4')
+     && open.includes('  A. first  [30% of candidates chose this]\n  B. second  [70% of candidates chose this]  ← CORRECT') && open.includes('OFFICIAL ACC COMMENTARY\nInvented commentary.')
+     && open.includes('[fig qx gemini] Use this as the ground truth') && open.endsWith('\n• my own note DID qx'), open.slice(-260));
+  const g = C.ctx(QQ, env({ grounded: () => true }));
+  ok('grounded mode: each option its letter and text alone, no key and no commentary', g.includes('  A. first\n  B. second\n') && !g.includes('CORRECT') && !g.includes('Invented commentary') && !g.includes('%')
+     && g.includes('(The official ACC commentary for this item is withheld in grounded mode.'), g.slice(0, 400));
+  const bare = C.ctx(null, env({ Profile: () => undefined, Memory: () => undefined, apexStanding: () => '' }));
+  ok('with nothing known of the fellow and no question open, only the browsing line', bare === 'The fellow is browsing the question index; no question is open.', bare);
+  const noNotes = C.ctx(QQ, env({ NOTES: () => undefined, Memory: () => ({ build: () => '' }) }));
+  ok('without notes or a memory, neither block', !noNotes.includes('OWN NOTE') && !noNotes.includes('<MEMORY'), noNotes.slice(0, 80));
+  ok('the instruction is the system prompt, then the context and what is added', C.instruction(QQ, ' +X', false, null, env()) === 'SYSTEM\n\nCTX qx +X');
+  ok('explain-only adds its rule after the prompt, and a format joins the two halves', J(C.instruction(QQ, '', true, (p, c) => [p, c], env())) === J(['SYSTEM\n\nExplain the supplied context concisely. No tools are available in this mode. Do not claim to search, save or change study state. If the supplied evidence is insufficient, say so.', '\n\nCTX qx']));
+  const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
+  const LINES = ['function aiCtx(q){ return ApexContext.ctx(q,APEX_CONTEXT_ENV); }', 'function apexInstruction(q,extra,explainOnly,format){ return ApexContext.instruction(q,extra,explainOnly,format,APEX_CONTEXT_ENV); }'];
+  ok('the page keeps both as one line into the module', LINES.every(l => app.split(l).length === 2), LINES.filter(l => app.split(l).length !== 2).join(' | '));
+  const envText = (app.match(/const APEX_CONTEXT_ENV=\{[\s\S]*?\};\n/) || [''])[0];
+  const NEW = ['Profile', 'Memory', 'NOTES', 'BANK', 'AI', 'Vision', 'apexStanding', 'apexDid', 'systemPrompt', 'aiCtx'];
+  const pc = { calls: [] }; vm.createContext(pc);
+  const ran = (() => { try {
+    vm.runInContext(['apexStanding', 'apexDid', 'systemPrompt', 'aiCtx', 'search', 'refBlock', 'refSafe', 'clip', 'tok'].map(n => `function ${n}(){ calls.push('${n} ' + JSON.stringify([].slice.call(arguments))); return '${n}'; }`).join('\n')
+      + "\nvar Memory='M', NOTES='N', BANK='B', AI='A', Vision='V', REF=1, ALL_Q=2, AI_GROUNDED=3, BANK_BY=4, CTX_BUDGET=5;\n" + envText.replace(/^const /, 'var '), pc);
+    const E = pc.APEX_CONTEXT_ENV;
+    return J([NEW.map(k => E[k]('q')), pc.calls]); } catch (err) { return 'THREW ' + err.message; } })();
+  ok('APEX_CONTEXT_ENV, read from the page and run, lends the ten new names, undefined for a module the page lacks, and reaches each page function',
+     ran === J([[undefined, 'M', 'N', 'B', 'A', 'V', 'apexStanding', 'apexDid', 'systemPrompt', 'aiCtx'], ['apexStanding []', 'apexDid ["q"]', 'systemPrompt []', 'aiCtx ["q"]']]).replace('[undefined', '[null'), ran);
+  const asked = [...new Set([...MOD.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  const given = [...new Set([...envText.matchAll(/[{,]\s*(\w+)\s*:/g)].map(m => m[1]))].sort();
+  ok('and gives nothing the module does not ask for', J(asked) === J(given), J(given.filter(k => !asked.includes(k))));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

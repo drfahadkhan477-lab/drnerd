@@ -910,6 +910,17 @@ name called, so `verify-readsize`'s replacement of `syncRailShown` is still the 
 `PEN_ENV` read from the page and run; their scans of what each module asks of `INK_SAVE_ENV` and `RAIL_ENV` stop where the 7i
 part begins. Each new or changed check seen to fail.
 Next: 7j, the draw's parts and the header's capsule.
+*Done (9 December 2026):* part 7p, Apex's wire (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). `oneTurn`,
+`readApexStream`, `makeStreamPainter`, `viaRelay`, `relayAnswered`, `relayKnown` and `apiError` are `src/core/apexwire.js`'s
+(`ApexWire.turn`, `read`, `painter`, `viaRelay`, `relayAnswered`, `relayKnown`, `error`); `oneTurnClaude` is
+`src/core/apexclaude.js`'s `ApexClaude.turn`; `refFiguresForHits` and `refImagesForHits` are `src/core/refassets.js`'s
+(`figuresForHits`, `imagesForHits`), all handed `APEX_WIRE_ENV`, which stands above the boot; `aiCtx` and `apexInstruction` are
+`src/core/apexcontext.js`'s (`ctx`, `instruction`), handed `APEX_CONTEXT_ENV` with ten more names. Each body as it stood
+(undoing the renames gives back the shell's text exactly); every page function they call is reached by an env arrow into its
+name, so `verify-flushguard`'s replacement of `makeStreamPainter` and `verify-chat`'s of `refFiguresForHits` are still the ones
+reached. Held by `verify-apexwire-pure`, `verify-apexcontext-pure` and `verify-refassets-pure`, each extended with the moved
+behaviour over a stand-in world, the page's one-line names, and the env read from the page and run; `verify-providererror-pure`
+and `verify-geminiturn-pure` read the moved lines where they now stand. Each new or changed check seen to fail.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

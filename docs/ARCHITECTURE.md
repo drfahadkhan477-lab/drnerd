@@ -606,7 +606,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* `mockRead`, `mockWrite` and `mockLoad` are reached at `S.mock=mockLoad(); …`, above `src/app/mock.js`'s slot: they go to `MockExam`, whose slot stands above that line, and their env stands above it too. Nothing else here is reached at load.
    *Suites that read them by name or text:* `verify-apexctx-pure` `verify-apexloop-pure` `verify-apextools-pure` `verify-memory-pure` `verify-mock-pure` `verify-progress-pure` `verify-sessions-pure` `verify-statsscreen-pure` `verify-mockscreen` `verify-studyvisuals` `verify-voicescreen`.
    *Browser, Chromium while iterating:* `mockscreen`, `voicescreen`, `studyvisuals`, `memory`, `sessions`. *WebKit once at the end:* `mockscreen`, `voicescreen`.
-15. **7p, Apex's wire.** Into `ApexWire`, `ApexClaude`, `ApexContext`, `RefAssets`: `oneTurn`, `oneTurnClaude`, `readApexStream`, `makeStreamPainter`, `apexInstruction`, `aiCtx`, `viaRelay`, `relayAnswered`, `relayKnown`, `apiError`, `refFiguresForHits`, `refImagesForHits`.
+15. **7p, Apex's wire.** Into `ApexWire`, `ApexClaude`, `ApexContext`, `RefAssets`: `oneTurn`, `oneTurnClaude`, `readApexStream`, `makeStreamPainter`, `apexInstruction`, `aiCtx`, `viaRelay`, `relayAnswered`, `relayKnown`, `apiError`, `refFiguresForHits`, `refImagesForHits` (done: part 7p; `aiCtx` and `apexInstruction` are `ApexContext.ctx` and `instruction` over `APEX_CONTEXT_ENV`, the rest over `APEX_WIRE_ENV`, which stands above the boot; held by `verify-apexwire-pure`, `verify-apexcontext-pure` and `verify-refassets-pure`).
    *Load:* None.
    *Suites that read them by name or text:* `verify-apexctx-pure` `verify-apexloop-pure` `verify-apexpanel-pure` `verify-apexsignals-pure` `verify-apexwire-pure` `verify-memory-pure` `verify-providererror-pure` `verify-assets` `verify-gemini` `verify-memory`. *Replaced from inside the page:* `verify-flushguard` replaces `makeStreamPainter`; `verify-chat` replaces `refFiguresForHits`.
    *Browser, Chromium while iterating:* `chat`, `chatfigs`, `gemini`, `flushguard`, `memory`, `assets`, `apex`, `boundary`, `braunwald`, `bankname`. *WebKit once at the end:* `chat`, `gemini`, `flushguard`.
@@ -753,7 +753,7 @@ copy). The map's section is the heading it stands under.
 | `apexStandingLines` | a lapsed sign-in is said, and can be renewed | one line into `ApexSignals`, asking for it before it reads it | stays: join | `APEX_TOOLS_ENV` | apexctx-pure apexsignals-pure memory-pure |
 | `apexStanding` | a lapsed sign-in is said, and can be renewed | one line into `ApexSignals`, asking for it before it reads it | stays: join | — | apexsignals-pure |
 | `apexDid` | a lapsed sign-in is said, and can be renewed | one line into `ApexSignals`, asking for it before it reads it | stays: join | — | apexsignals-pure |
-| `aiCtx` | a lapsed sign-in is said, and can be renewed | `ApexContext` | 7p | — | apexctx-pure apexsignals-pure memory-pure |
+| `aiCtx` | a lapsed sign-in is said, and can be renewed | `ApexContext` | done (7p) | — | apexctx-pure apexsignals-pure memory-pure |
 | `chatFor` | a lapsed sign-in is said, and can be renewed | `ApexPanel` | 7q | load: the boot | apex apexask apexpage apexpanel-pure |
 | `apexPanelState` | what survives a rebuild | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
 | `apexPanelRestore` | what survives a rebuild | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
@@ -775,17 +775,17 @@ copy). The map's section is the heading it stands under.
 | `askApex` | the live avatar | `ApexPanel` | 7q | `ACTIONS` | apexask sessionbrain-pure |
 | `askApexWhy` | the live avatar | `ApexPanel` | 7q | `ACTIONS` | quiz-pure |
 | `askApexMisses` | the live avatar | `ApexPanel` | 7q | `ACTIONS` | annotations-pure mockreport-pure results-pure |
-| `oneTurn` | how much of a thread rides on a request | `ApexWire` | 7p | — | apexloop-pure |
-| `refFiguresForHits` | how much of a thread rides on a request | `RefAssets` | 7p | — | apexpanel-pure chat ⇄ |
-| `refImagesForHits` | how much of a thread rides on a request | `RefAssets` | 7p | — | assets |
-| `makeStreamPainter` | how much of a thread rides on a request | `ApexWire` | 7p | — | flushguard ⇄ |
-| `apexInstruction` | how much of a thread rides on a request | `ApexContext` | 7p | `GEMINI_TURN_ENV` | — |
-| `oneTurnClaude` | how much of a thread rides on a request | `ApexClaude` | 7p | — | — |
-| `readApexStream` | how much of a thread rides on a request | `ApexWire` | 7p | `GEMINI_TURN_ENV` | apexwire-pure |
-| `viaRelay` | how much of a thread rides on a request | `ApexWire` | 7p | — | — |
-| `relayAnswered` | how much of a thread rides on a request | `ApexWire` | 7p | `GEMINI_MODELS_ENV` `ONE_SHOT_ENV` `GEMINI_TURN_ENV` | apexwire-pure |
-| `relayKnown` | how much of a thread rides on a request | `ApexWire` | 7p | `APEX_SUMMARY_ENV` | memory |
-| `apiError` | how much of a thread rides on a request | `ApexWire` | 7p | `APEX_SETUP_ENV` `GEMINI_MODELS_ENV` `GEMINI_TURN_ENV` | gemini providererror-pure |
+| `oneTurn` | how much of a thread rides on a request | `ApexWire` | done (7p) | — | apexloop-pure |
+| `refFiguresForHits` | how much of a thread rides on a request | `RefAssets` | done (7p) | — | apexpanel-pure chat ⇄ |
+| `refImagesForHits` | how much of a thread rides on a request | `RefAssets` | done (7p) | — | assets |
+| `makeStreamPainter` | how much of a thread rides on a request | `ApexWire` | done (7p) | — | flushguard ⇄ |
+| `apexInstruction` | how much of a thread rides on a request | `ApexContext` | done (7p) | `GEMINI_TURN_ENV` | — |
+| `oneTurnClaude` | how much of a thread rides on a request | `ApexClaude` | done (7p) | — | — |
+| `readApexStream` | how much of a thread rides on a request | `ApexWire` | done (7p) | `GEMINI_TURN_ENV` | apexwire-pure |
+| `viaRelay` | how much of a thread rides on a request | `ApexWire` | done (7p) | — | — |
+| `relayAnswered` | how much of a thread rides on a request | `ApexWire` | done (7p) | `GEMINI_MODELS_ENV` `ONE_SHOT_ENV` `GEMINI_TURN_ENV` | apexwire-pure |
+| `relayKnown` | how much of a thread rides on a request | `ApexWire` | done (7p) | `APEX_SUMMARY_ENV` | memory |
+| `apiError` | how much of a thread rides on a request | `ApexWire` | done (7p) | `APEX_SETUP_ENV` `GEMINI_MODELS_ENV` `GEMINI_TURN_ENV` | gemini providererror-pure |
 | `refImgSrc` | how much of a thread rides on a request | `RefAssets` | 7n | — | chat homepager pearl refs-pure |
 | `refImgSize` | how much of a thread rides on a request | `RefAssets` | 7n | — | imagesize-pure |
 | `apexIsFull` | how much of a thread rides on a request | `ApexPanel` | 7r | `BRAIN_LIVE_ENV` `HOME_MOTION_ENV` | apexpanel-pure homepager homescreen-pure |
