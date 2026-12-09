@@ -131,5 +131,39 @@ head('what the page reads of the deck, moved from the page (roadmap E1, the read
   ok('and the page keeps no copy of the moved bodies', COPIES.every(t => n(t) === 0), COPIES.map(t => t.slice(0, 24) + ':' + n(t)).join(' '));
 }
 
+head('moved from the page in E1, part 7l: a review session dealt');
+{
+  const val = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };
+  const Q = ['d1', 'n1', 'd2', 'n2'].map(id => ({ id }));
+  /* Confusable and FSRS recorded rather than run: what reviewDeck() hands them, and what it makes of their answers. */
+  const world = (o = {}) => {
+    const log = [], S = { srs: { d1: { due: 'past' }, d2: { due: 'past' }, n2: { due: 'later' } }, examDate: o.exam || null };
+    const env = { S: () => S, POOL: () => POOL, PAIR_MAX: () => 4, QBYID: () => BY, todayISO: () => '2026-03-08',
+      shuf: qs => (log.push('shuf ' + qs.map(q => q.id)), qs.slice().reverse()),
+      Memory: () => o.memory,
+      Confusable: () => ({ sets: (mem, pool) => (log.push('sets ' + J(mem) + ' ' + (pool === POOL)), 'SETS'),
+        partners: (base, sets, pool, opt) => (log.push('partners ' + base.map(q => q.id) + ' ' + sets + ' ' + opt.max + ' ' + ['d1', 'zz'].map(opt.prefer)), 'EXTRA'),
+        arrange: (base, opt) => (log.push('arrange ' + base.map(q => q.id) + ' ' + opt.partners + ' ' + (opt.byId === BY)), [Q[3], Q[1], Q[2], Q[0], { id: 'p' }]) }),
+      FSRS: () => ({ examWindow: (today, exam) => (exam ? { finalFortnight: exam === 'near' } : null), isDue: card => !!card && card.due === 'past' }) };
+    return { env, log };
+  };
+  const w = world();
+  const dealt = val(() => D.reviewDeck(Q, w.env).map(q => q.id).join(','));
+  ok('shuffled, the look-alikes Apex noted put beside their partners (a card met first), and arranged: Confusable\'s order, as it gives it',
+     dealt === 'n2,n1,d2,d1,p' && J(w.log) === J(['shuf d1,n1,d2,n2', 'sets [] true', 'partners n2,d2,n1,d1 SETS 4 0,1', 'arrange n2,d2,n1,d1 EXTRA true']), dealt + ' ' + J(w.log));
+  const m = world({ memory: { all: () => ['gap'] } }); val(() => D.reviewDeck(Q, m.env));
+  ok('the gap memories are read where the page has Memory', m.log[1] === 'sets ["gap"] true', J(m.log));
+  const far = world({ exam: 'far' }); const near = world({ exam: 'near' });
+  const a = val(() => D.reviewDeck(Q, far.env).map(q => q.id).join(',')), b = val(() => D.reviewDeck(Q, near.env).map(q => q.id).join(','));
+  ok('in an exam\'s last fortnight the due cards come first, in the queue\'s order, then the rest as arranged; before it, as arranged', a === 'n2,n1,d2,d1,p' && b === 'd1,d2,n2,n1,p', a + ' | ' + b);
+  const src = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'quizdeck.js'), 'utf8'));
+  const asked = [...new Set([...MOD.slice(MOD.indexOf('function reviewDeck(')).matchAll(/\benv\.(\w+)/g)].map(x => x[1]))].sort();
+  const ENV = "const REVIEW_DECK_ENV={S:()=>S,POOL:()=>POOL,Confusable:()=>Confusable,Memory:()=>(typeof Memory!=='undefined'?Memory:undefined),PAIR_MAX:()=>PAIR_MAX,\n  QBYID:()=>QBYID,FSRS:()=>FSRS,shuf:qs=>shuf(qs),todayISO:()=>todayISO()};";
+  ok('the page keeps it as one line into QuizDeck over REVIEW_DECK_ENV, which lends the page\'s own names and only what it asks',
+     src.split('function reviewDeck(qs){ return QuizDeck.reviewDeck(qs,REVIEW_DECK_ENV); }').length === 2 && src.split(ENV).length === 2
+     && J(asked) === J(['Confusable', 'FSRS', 'Memory', 'PAIR_MAX', 'POOL', 'QBYID', 'S', 'shuf', 'todayISO']) && !src.includes('Confusable.partners('), J(asked));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
