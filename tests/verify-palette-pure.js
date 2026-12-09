@@ -188,5 +188,38 @@ head('and the figures quoted beside the Contrast palette are those figures');
   }
 }
 
+head('the Labs cards and Home\'s doors: white type on every stop of every palette');
+{
+  /* docs/DESIGN-PLAN.md, D1. The cards' hues were literals in the card rules, so a palette could not reach them. Now
+     each card fades from --lab-ground through its two stops, defaults at :root, and a palette may set its own. White
+     type sits on all three stops, so each must clear 4.5:1 against white, in every palette and with none. */
+  const KEYS = ['rhythm', 'echo', 'practice', 'sessions', 'apex'].flatMap(k => ['--lab-' + k + '-mid', '--lab-' + k + '-end']);
+  const rootBlock = /:root\s*\{([^}]*--lab-rhythm-mid[^}]*)\}/.exec(THEME);
+  const base = {};
+  if (rootBlock) for (const m of rootBlock[1].matchAll(/(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})/g)) base[m[1]] = m[2];
+  const navy = (/:root\s*\{[^}]*--navy\s*:\s*(#[0-9a-fA-F]{6})/.exec(THEME) || [])[1];
+  ok('the defaults are read: every stop, and the navy the ground defaults to (precondition)', KEYS.every(k => base[k]) && !!navy,
+     KEYS.filter(k => !base[k]).join(', ') || Object.keys(base).length + ' stops, navy ' + navy);
+  /* And the cards draw from them: a token no rule reads would make every figure below a figure about nothing. */
+  const rules = ['rhythm', 'echo', 'practice', 'sessions'].map(k => new RegExp('\\.lab-' + k + '\\s*\\{[^}]*var\\(--lab-ground\\)[^}]*var\\(--lab-' + k + '-mid\\)[^}]*var\\(--lab-' + k + '-end\\)').test(THEME));
+  rules.push(/\.home-door-labs\s*\{[^}]*var\(--lab-rhythm-mid\)[^}]*var\(--lab-rhythm-end\)/.test(THEME), /\.home-door-apex\s*\{[^}]*var\(--lab-apex-mid\)[^}]*var\(--lab-apex-end\)/.test(THEME));
+  ok('each of the four cards and the two doors is painted from its ground and its two stops', rules.every(Boolean), JSON.stringify(rules));
+  const Themes = require('../src/core/themes.js').Themes;
+  const palettes = [null, ...new Set(Themes.LIST.map(t => t.palette).filter(p => p && p !== 'contrast'))];
+  const low = [], read = [];
+  for (const id of palettes) {
+    const own = id ? palette(THEME, id, 'the stylesheet') : {};
+    const stops = { '--lab-ground': own['--lab-ground'] || own['--navy'] || navy };
+    for (const k of KEYS) stops[k] = own[k] || base[k];
+    for (const [k, hex] of Object.entries(stops)) {
+      read.push(hex);
+      const r = ratio('#FFFFFF', hex);
+      if (r < 4.5) low.push(`${id || 'default'} ${k} ${hex} ${r2(r)}:1`);
+    }
+  }
+  ok(`white type clears 4.5:1 on all ${read.length} stops, ${palettes.length} palettes counting none`,
+     read.length === palettes.length * (KEYS.length + 1) && low.length === 0, low.join(' | ') || 'lowest ' + r2(Math.min(...read.map(h => ratio('#FFFFFF', h)))) + ':1');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
