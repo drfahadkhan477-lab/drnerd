@@ -17,8 +17,10 @@
  *     something changed; one seeded before fingerprints existed is adopted;
  *   - a seeded note the fellow deleted comes back when the corpus changes;
  *   - the version to store is the hash of the whole seed;
- *   - the page's refHash() and refSeedApply() are the calls into this, the module is written into the page above the
- *     line that seeds the library as it loads, and the page keeps no second copy of the rules.
+ *   - sync(), which was the page's refSeedApply() (E1 part 7n): the version stored, the notes saved and the index thrown
+ *     away only when a note was added or changed, and the notes returned whatever the storage throws;
+ *   - the page's refHash() and refSeedApply() are the calls into this, the module and its env are written into the page
+ *     above the line that seeds the library as it loads, and the page keeps no second copy of the rules.
  *
  * verify-references is the browser half: it drives the built page's refSeedApply() across corpus versions.
  */
@@ -107,18 +109,49 @@ head('a deleted seeded note comes back with a new corpus');
   ok('the corpus changed, so the deleted note is added again', r && r.added === 1 && cur.length === 2 && cur[1].title === 'HCM', J(r));
 }
 
+head('the page\'s refSeedApply(), as the module\'s sync() (E1 part 7n)');
+{
+  /* The browser's localStorage, a map that can be made to throw; an env that records what the page is asked. */
+  const mk = (stored, opts = {}) => {
+    const store = new Map(stored === null ? [] : [['accsap12.refseed', stored]]), calls = [];
+    global.localStorage = { getItem: k => { if (opts.throwGet) throw new Error('private mode'); return store.has(k) ? store.get(k) : null; },
+      setItem: (k, v) => { if (opts.throwSet) throw new Error('quota'); store.set(k, v); } };
+    const e = { REF_SEED_KEY: 'accsap12.refseed', REF_KEY: 'accsap12.ref', saveJSON: (k, v) => calls.push(['save', k, v.length]), invalidateIndex: () => calls.push(['invalidate']) };
+    return { store, calls, env: e };
+  };
+  const real = global.localStorage;
+  try {
+    const a = mk(null), cur = [];
+    const back = safely(() => R.sync(cur, SEED, a.env));
+    ok('a fresh device: the notes synced in place and returned, the version stored, the notes saved under REF_KEY and the index thrown away, in that order',
+       back === cur && cur.length === SEED.length && a.store.get('accsap12.refseed') === R.hash(J(SEED)) &&
+       J(a.calls) === J([['save', 'accsap12.ref', SEED.length], ['invalidate']]), J(a.calls) + ' stored ' + a.store.get('accsap12.refseed'));
+    const b = mk(R.hash(J(SEED))), cur2 = clone(cur);
+    const back2 = safely(() => R.sync(cur2, SEED, b.env));
+    ok('the same seed again: nothing stored, saved or thrown away, the notes returned as they were', back2 === cur2 && b.calls.length === 0 && J(cur2) === J(cur), J(b.calls));
+    const c = mk('an older version'), cur3 = clone(cur);
+    safely(() => R.sync(cur3, SEED, c.env));
+    ok('a new version with nothing to change: the version stored, nothing saved or thrown away', c.store.get('accsap12.refseed') === R.hash(J(SEED)) && c.calls.length === 0, J(c.calls));
+    const d = mk(null, { throwSet: true }), cur4 = [];
+    const back4 = safely(() => R.sync(cur4, SEED, d.env));
+    ok('storage that throws (private mode, quota): the notes come back, nothing saved, nothing thrown out of it', back4 === cur4 && d.calls.length === 0, typeof back4 === 'string' ? back4 : J(d.calls));
+  } finally { global.localStorage = real; }
+}
+
 head('the page\'s names are the calls into this');
 {
   /* Read with its comments blanked: the shell explains itself, and quotes what is looked for. */
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const n = t => page.split(t).length - 1;
-  ok('refHash() is one line into the module, and refSeedApply() hands it the page\'s storage, clock and ids', n('function refHash(s){ return RefSeed.hash(s); }') === 1
-     && n('const r=RefSeed.apply(cur,seed,{stored:()=>localStorage.getItem(REF_SEED_KEY),now:Date.now(),') === 1 && n('function refSeedApply(') === 1);
-  ok('and stores the version, saving and re-indexing only when a note was added or changed',
-     n('localStorage.setItem(REF_SEED_KEY, r.version);') === 1 && n('if(r.added || r.updated){') === 1);
-  const slot = page.indexOf('@@SLOT[src:src/core/refseed.js]@@');
-  ok('the module is written into the page once, above the line that seeds the library as it loads', slot >= 0 && n('@@SLOT[src:src/core/refseed.js]@@') === 1 && slot < page.indexOf('let REF = refSeedApply('), slot < 0 ? 'no slot' : 'slot at ' + slot);
-  ok('and the page keeps no second copy of the rules', n('0x811c9dc5') === 0 && n('if(!r.seed) continue;') === 0);
+  ok('refHash() and refSeedApply() are one line each into the module, refSeedApply() over REF_SEED_ENV', n('function refHash(s){ return RefSeed.hash(s); }') === 1
+     && n('function refSeedApply(cur, seed){ return RefSeed.sync(cur,seed,REF_SEED_ENV); }') === 1 && n('function refSeedApply(') === 1);
+  ok('and REF_SEED_ENV lends the two keys, and an arrow into saveJSON and invalidateIndex',
+     n('const REF_SEED_ENV={REF_SEED_KEY,REF_KEY,saveJSON:(k,v)=>saveJSON(k,v),invalidateIndex:()=>invalidateIndex()};') === 1);
+  const slot = page.indexOf('@@SLOT[src:src/core/refseed.js]@@'), envAt = page.indexOf('const REF_SEED_ENV='), ref = page.indexOf('let REF = refSeedApply(');
+  ok('the module is written into the page once, and it and REF_SEED_ENV stand above the line that seeds the library as it loads, below the keys the env reads',
+     slot >= 0 && n('@@SLOT[src:src/core/refseed.js]@@') === 1 && slot < ref && envAt > page.indexOf('const REF_SEED_KEY') && envAt > page.indexOf('const REF_KEY=') && envAt < ref,
+     slot < 0 ? 'no slot' : `slot ${slot}, env ${envAt}, REF ${ref}`);
+  ok('and the page keeps no second copy of the rules', n('0x811c9dc5') === 0 && n('if(!r.seed) continue;') === 0 && n('localStorage.setItem(REF_SEED_KEY') === 0);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

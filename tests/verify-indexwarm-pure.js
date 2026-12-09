@@ -32,15 +32,18 @@ const head = t => console.log('\n── ' + t + ' ──');
 
 const APP = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
 /* From the tokenizer's slot (src/core/terms.js, whose text is put where the build puts it) to the end of search(). */
-const FROM = '@@SLOT[src:src/core/terms.js]@@', TO = 'function search(query,opts){ if(!IDX) buildIndex(); return Ranker.search(IDX,query,opts,stubTerms); }';
-for (const a of [FROM, TO]) {
+const FROM = '@@SLOT[src:src/core/terms.js]@@', TO = 'function search(query,opts){ return Ranker.find(query,opts,INDEX_ENV); }';
+/* Since E1 part 7n the ranker's slot, the index's state and INDEX_ENV stand above REF's initializer, which reaches the index
+   at load, so they are a cut of their own, run first: from the slot to the end of INDEX_ENV. */
+const FROM0 = '@@SLOT[src:src/core/ranker.js]@@', TO0 = 'stubTerms:t=>stubTerms(t)};';
+for (const a of [FROM, TO, FROM0, TO0]) {
   const n = APP.split(a).length - 1;
   if (n !== 1) throw new Error(`app/systole.html: expected the anchor once, found ${n}: ${a.slice(0, 50)}`);
 }
-const RANKER = APP.slice(APP.indexOf(FROM), APP.indexOf(TO) + TO.length)
+const RANKER = (APP.slice(APP.indexOf(FROM0), APP.indexOf(TO0) + TO0.length) + '\n' + APP.slice(APP.indexOf(FROM), APP.indexOf(TO) + TO.length))
   .replace(FROM, () => fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'terms.js'), 'utf8'))
   /* The ranker itself left the page for src/core/ranker.js (E1); its text goes where the build puts it. */
-  .replace('@@SLOT[src:src/core/ranker.js]@@', () => fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'ranker.js'), 'utf8'));
+  .replace(FROM0, () => fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'ranker.js'), 'utf8'));
 /* The way in is src/app/search.js's open() (docs/ROADMAP.md, E1); the page lends it warmIndex() as env.warm. */
 const SearchScreen = require('../src/app/search.js').SearchScreen;
 const PAGE_CODE = blankComments(APP);

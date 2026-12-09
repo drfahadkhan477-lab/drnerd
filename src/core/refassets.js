@@ -274,9 +274,29 @@ function sweep(bodies, opts) {
   return gone.length;
 }
 
+/* ── a figure's address and size, wherever it is kept (roadmap E1, part 7n) ─────────────────────────────────────
+   app/systole.html's refImgSrc() and refImgSize(), each body as it stood, the page's names reached through env
+   (REF_IMG_ENV): REF_IMGS (the build's figures, which the split build replaces), RefAssets (this module, or undefined)
+   and ImageSize, by getter. The build's figures and your imported ones share the refimg:// namespace and differ only in
+   where they are kept. A figure's width and height are read from its own header once for each picture a key names, and
+   kept here (REF_IMG_SIZE), which only size() reads. */
+function src(key,env){
+  const baked=(typeof env.REF_IMGS!=='undefined'&&env.REF_IMGS[key])||'';
+  if(baked) return baked;
+  return (typeof env.RefAssets!=='undefined'&&env.RefAssets.get(key))||'';
+}
+const REF_IMG_SIZE=new Map();
+function size(key,src,env){
+  const had=REF_IMG_SIZE.get(key);
+  if(had&&had.src===src) return had.z;
+  const z=env.ImageSize.of(src);
+  REF_IMG_SIZE.set(key,{src,z});
+  return z;
+}
+
 root.RefAssets = { ready, add, get, has, keys, count, bytes, drop, sweep, flush, pending,
                    backup, validateBackup, restoreBackup, openInfo, OPEN_TIMEOUT_MS,
-                   isImageName, mimeFor, hashBytes, PREFIX,
+                   isImageName, mimeFor, hashBytes, PREFIX, src, size,
                    _mem: () => mem };
 
 })(typeof window !== 'undefined' ? window : this);

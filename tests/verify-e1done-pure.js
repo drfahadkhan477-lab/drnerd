@@ -73,10 +73,7 @@ const PENDING = [
   ['7k', 'figures and the related question', []],   // done: part 7k (FigViewer, Peek)
   ['7l', 'an answer\'s bookkeeping', []],   // done: part 7l (ProgressData, ReviewQueue, QuizDeck, QuizScreen, Resume)
   ['7m', 'the ways in and out of a question', []],   // done: part 7m (QuizScreen, Page, RhythmLabScreen, PracticeScreen, HomeScreen)
-  ['7n', 'the notes and their index', [
-   'refSeedApply', 'indexStep', 'buildIndex', 'warmIndex', 'invalidateIndex', 'search', 'nsSearch', 'refAdd',
-   'refUpdate', 'refDelete', 'adoptRefs', 'blobBytes', 'blobText', 'refImgSrc', 'refImgSize', 'rateNoteRecall',
-   'compareMemory']],
+  ['7n', 'the notes and their index', []],   // done: part 7n (RefSeed, Ranker, RefsScreen, RefImporter, RefAssets, MemoryScreen; nsSearch an arrow in NOTESEARCH_ENV)
   ['7o', 'the mock exam\'s record and the voice session', []],   // done: part 7o (MockExam, MockScreen, VoiceSession, src/app/voice.js)
   ['7p', 'Apex\'s wire', [
    'oneTurn', 'oneTurnClaude', 'readApexStream', 'makeStreamPainter', 'apexInstruction', 'aiCtx', 'viaRelay',
@@ -206,6 +203,40 @@ head('what is dead is named nowhere else in the page');
     return (rest.match(new RegExp('(?<![\\w$.])' + n.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&') + '(?![\\w$])', 'g')) || []).length; };
   const alive = DEAD.flatMap(([, , names]) => names).filter(n => !byName.has(n) || named(n) !== 0).map(n => n + ' ×' + named(n));
   ok('outside its own text, the page (comments blanked) names no dead function: no caller, handler or action', alive.length === 0, alive.join('; '));
+}
+
+head('an ENV reads nothing as the script loads that the page declares below it');
+{
+  /* Each move hands a module an ENV, a const read as the script loads. A getter or an arrow is read when the module asks; a
+     bare name (a shorthand, or key:name) is read there and then, and a const, let or class the page declares below the ENV
+     is in its temporal dead zone: the script throws and the app never starts (part 7n's first MEMORY_ENV, which handed e
+     as itself above `const e=`). */
+  const lines = app.split('\n');
+  const declAt = new Map();
+  lines.forEach((l, k) => { const m = l.match(/^(?:const|let|class)\s+([\w$]+)/); if (m && !declAt.has(m[1])) declAt.set(m[1], k); });
+  const late = [];
+  let envs = 0;
+  lines.forEach((l, k) => {
+    const m = l.match(/^const\s+([\w$]+_ENV)\s*=\s*\{/);
+    if (!m) return;
+    envs++;
+    /* The object's text, to its closing brace; then its parts at depth one. */
+    const from = app.indexOf(l) + l.indexOf('{');
+    let d = 0, j = from;
+    const t = noStrings(app.slice(from));
+    for (; j - from < t.length; j++) { const c = t[j - from]; if ('([{'.includes(c)) d++; else if (')]}'.includes(c) && --d === 0) break; }
+    const body = t.slice(1, j - from);
+    const parts = []; let cur = '', dd = 0;
+    for (const c of body) { if ('([{'.includes(c)) dd++; else if (')]}'.includes(c)) dd--; if (c === ',' && dd === 0) { parts.push(cur); cur = ''; } else cur += c; }
+    parts.push(cur);
+    for (const raw of parts) {
+      const q = raw.trim();
+      if (!q || /^(?:get|set)\s/.test(q) || q.includes('=>') || /^\.\.\./.test(q)) continue;
+      const v = (q.match(/^([A-Za-z_$][\w$]*)$/) || q.match(/^[\w$]+\s*:\s*([A-Za-z_$][\w$]*)(?:\.[\w$.]+)?$/) || [])[1];
+      if (v && declAt.has(v) && declAt.get(v) > k) late.push(m[1] + ' reads ' + v + ' (declared ' + (declAt.get(v) - k) + ' lines below)');
+    }
+  });
+  ok('each ENV is found, and none reads a const, let or class declared below it but through a getter or an arrow', envs > 20 && late.length === 0, late.join('; ') || envs + ' ENVs');
 }
 
 head('the design and the E1 panel say what this says');
