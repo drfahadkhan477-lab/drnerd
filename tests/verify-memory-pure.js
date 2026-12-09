@@ -168,6 +168,8 @@ head('grounded mode keeps who is taught, and withholds the key');
        came back as "Tool error", citing nothing. `window` is this world itself, as in the page. */
     cut(APP, '@@SLOT[src:src/core/apexturn.js]@@', "pendingNav:apexTurnView('nav')});", { inclusive: true }),
     cut(APP, '@@SLOT[src:src/core/terms.js]@@', 'function refAdd(title,body,tags,source){'),
+    /* apexAway() is one line into src/app/mock.js since E1 part 7o: the module, as its slot writes it, comes too. */
+    cut(APP, '@@SLOT[src:src/app/mock.js]@@', '\nfunction buildMock(){'),
     cut(APP, 'function apexAway(){', '\nfunction runTool(name,input){'),
     cut(APP, 'function runTool(name,input){', '\nfunction flushNav(){'),
     /* What aiCtx() reads about the answer just given and how the fellow answers: apexStandingLines() to apexDid(). */

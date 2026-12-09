@@ -410,7 +410,41 @@ function avail(pool, chapter) { return pool.filter(q => !chapter || q.ch === cha
 /* The question on screen in an open block, or null with no block or an id the bank does not have. */
 function question(rec, byId) { return rec ? byId[rec.ids[rec.i]] || null : null; }
 
+/* Moved from the page in E1, part 7o, each as it stood (undoing the renames gives back the shell's text exactly): the
+   two small records read and written, the block in progress taken up as the page loads, and kept. Storage, the page's
+   toast and its two flags reach this only through env (MOCK_STORE_ENV): this file still touches no storage of its own.
+     readStored(k, env)      the record at k, or null when there is none, it is not JSON, or storage cannot be read
+     writeStored(k, v, env)  v stored at k (null removes it); true when kept. The first failure says once that the
+                             block will be lost if the app closes (env.warned, the page's), and every failure is false
+     load(env)               the block in progress, or null; a record this build cannot carry on is forgotten, and
+                             env.lost set, unless it was the block already handed in (the same start time)
+     persist(env)            the open block written, and nothing without one */
+function readStored(k,env){ try{ const t=env.storage().getItem(k); return t?JSON.parse(t):null; }catch(_){ return null; } }
+function writeStored(k,v,env){
+  try{ if(v==null) env.storage().removeItem(k); else env.storage().setItem(k,JSON.stringify(v)); return true; }
+  catch(_){
+    if(!env.warned){ env.warned=true; env.toast('This device cannot store the block: it will be lost if the app closes.'); }
+    return false;
+  }
+}
+function load(env){
+  let text=null, raw=null;
+  try{ text=env.storage().getItem(env.KEY()); }catch(_){}
+  if(text==null) return null;
+  try{ raw=JSON.parse(text); }catch(_){}
+  const last=env.mockRead(env.LAST_KEY());
+  const rec=restore(raw,env.mockEnv(last));
+  if(!rec){
+    env.mockWrite(env.KEY(),null);          // a record this build cannot carry on, even one that is not JSON, is forgotten, not offered
+    /* The one handed in already (the page closed between its hand-in and the clearing of this record) is left over, not lost. */
+    if(!(raw&&last&&Number.isFinite(last.startedAt)&&raw.startedAt===last.startedAt)) env.lost=true;
+  }
+  return rec;
+}
+function persist(env){ if(env.S().mock) env.mockWrite(env.KEY(),serialize(env.S().mock)); }
+
 root.MockExam = {
+  readStored, writeStored, load, persist,
   has, lookup, seen, restoreEnv, avail, question,
   sizes, size, startText, clockText, paceText, cellLabel, said,
   VERSION, SIZES, PACES, DEFAULT_PACE, MAX_GAP_MS, HISTORY_CAP,
