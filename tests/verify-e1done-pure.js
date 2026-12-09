@@ -70,17 +70,14 @@ const PENDING = [
   ['7h', 'the Settings sheet', []],   // done: part 7h (SettingsScreen, src/app/settings.js)
   ['7i', 'the pen and its rail', []],   // done: part 7i (Ink, Rail)
   ['7j', 'the draw\'s parts and the header\'s capsule', []],   // done: part 7j (Page, GNav)
-  ['7k', 'figures and the related question', [
-   'figMeasure', 'openFigure', 'openFigureFrom', 'openQuestionFigures', 'peekQuestion']],
+  ['7k', 'figures and the related question', []],   // done: part 7k (FigViewer, Peek)
   ['7l', 'an answer\'s bookkeeping', []],   // done: part 7l (ProgressData, ReviewQueue, QuizDeck, QuizScreen, Resume)
   ['7m', 'the ways in and out of a question', []],   // done: part 7m (QuizScreen, Page, RhythmLabScreen, PracticeScreen, HomeScreen)
   ['7n', 'the notes and their index', [
    'refSeedApply', 'indexStep', 'buildIndex', 'warmIndex', 'invalidateIndex', 'search', 'nsSearch', 'refAdd',
    'refUpdate', 'refDelete', 'adoptRefs', 'blobBytes', 'blobText', 'refImgSrc', 'refImgSize', 'rateNoteRecall',
    'compareMemory']],
-  ['7o', 'the mock exam\'s record and the voice session', [
-   'mockRead', 'mockWrite', 'mockLoad', 'mockPersist', 'mockFresh', 'apexAway', 'VOICE_SR', 'voiceAvailable',
-   'voiceSay', 'voiceHear', 'voiceDock', 'startVoice', 'stopVoice', 'runVoice']],
+  ['7o', 'the mock exam\'s record and the voice session', []],   // done: part 7o (MockExam, MockScreen, VoiceSession, src/app/voice.js)
   ['7p', 'Apex\'s wire', [
    'oneTurn', 'oneTurnClaude', 'readApexStream', 'makeStreamPainter', 'apexInstruction', 'aiCtx', 'viaRelay',
    'relayAnswered', 'relayKnown', 'apiError', 'refFiguresForHits', 'refImagesForHits']],

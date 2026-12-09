@@ -3,9 +3,8 @@
 
    Apex's panel names the bank's questions that bear on a conversation; tapping one shows it here, over whatever is on
    screen: its chapter and number, the stem, the options with the right one marked, the explanation, and a way to the
-   question itself. It was the markup inside app/systole.html's peekQuestion(); the page keeps that function, which finds
-   the question, opens the overlay and closes it (closePeek, Escape, a tap outside the card). Held by
-   tests/verify-peek-pure.js.
+   question itself. It was the markup inside app/systole.html's peekQuestion(); since E1 part 7k opening the card is
+   open() below too, and the page keeps peekQuestion() as one line. Held by tests/verify-peek-pure.js.
 
      cardHtml(q, kit) → string
        q is a bank question ({ id, ch, n, s, o: [{ l, t }], ci, ex }); kit is { e, icon }, the page's escaper and icons.
@@ -21,7 +20,12 @@
        destroyed, so one still opening is taken down now and not a frame later. The Escape listener goes with the card.
        Home's motion is asked last, since what called this is about to draw something else.
 
-   cardHtml is pure: no DOM, no clock, no storage. close reaches only what env hands it. ES2015; Safari 13.4 is the floor
+     open(id, env)                 was the page's peekQuestion() (E1, part 7k): the question found in env.ALL_Q(), what
+                                   was open closed, #peek made once on the body and opened with the card; a tap on its
+                                   backdrop or Escape closes it (env.closePeek), the Escape listener kept in the page's
+                                   peekKeyHandler. An id the bank does not have opens nothing.
+
+   cardHtml is pure: no DOM, no clock, no storage. close and open reach only what env hands them. ES2015; Safari 13.4 is the floor
    (README).
    ═════════════════════════════════════════════ */
 (function (root) {
@@ -66,5 +70,22 @@ function close(env){
   env.syncHomeMotion();
 }
 
-root.Peek = { cardHtml, close };
+/* Moved from the page in E1, part 7k, as it stood (undoing the renames gives back the shell's text exactly, but for the
+   local document, from env as close() has it): the card
+   opened over the page, handed PEEK_ENV, which now lends the bank, the page's closePeek, escaper and icons too. The
+   page's lets stay the page's, written through env's setter. */
+function open(id,env){
+  const q=env.ALL_Q().find(x=>x.id===id); if(!q)return;
+  env.closePeek();
+  const document=env.doc();
+  const wrap=document.getElementById('peek')||(()=>{
+    const d=document.createElement('div'); d.id='peek'; document.body.appendChild(d); return d;})();
+  wrap.className='peek-open';
+  wrap.innerHTML=cardHtml(q,{e:env.e,icon:env.icon});
+  wrap.onclick=ev=>{ if(ev.target===wrap) env.closePeek(); };
+  env.peekKeyHandler=ev=>{if(ev.key==='Escape'){ev.preventDefault();env.closePeek();}};
+  document.addEventListener('keydown',env.peekKeyHandler);
+}
+
+root.Peek = { cardHtml, close, open };
 })(typeof window !== 'undefined' ? window : this);
