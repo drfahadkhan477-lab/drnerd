@@ -73,8 +73,12 @@ const LETTERS = 'ABCDE';
    are, and no one's figure. verify-figzoom reads every figure's header and
    wants them over 400px tall at the median; verify-selftest removes the
    viewer's max-height and needs figures taller than its 834px frame to
-   overflow, as most of the bank's are. So heights run 480 to 1200px. Grey ground, one
-   darker band whose place depends on the seed, so no two are the same bytes.
+   overflow, as most of the bank's are. So heights run 480 to 1200px, as before.
+   What is drawn looks like a figure (docs/DESIGN-PLAN.md, F3): three in four are
+   rhythm strips on ECG paper, rows of a rhythm drawn by the app's own generator
+   (src/core/rhythms.js) on its 1 mm and 5 mm grid; one in four is an echo-like
+   sector of speckle on black. Which rhythm, where each row starts and the speckle
+   all follow the seed, so no two are the same bytes and a build is the same twice.
    Encoded here, with zlib, because the repository has no image library. */
 const CRC = (() => {
   const t = new Uint32Array(256);
@@ -87,16 +91,58 @@ function chunk(type, data) {
   const crc = Buffer.alloc(4); crc.writeUInt32BE(CRC(td));
   return Buffer.concat([len, td, crc]);
 }
+const { Rhythms } = require('../src/core/rhythms.js');
+const { RhythmsExtra } = require('../src/core/rhythms-extra.js');
+const RHYTHM_TABLE = Object.assign({}, Rhythms.BASE, RhythmsExtra.EXTRA);
+const STRIP_KINDS = ['sinus', 'afib', 'flutter', 'vt', 'chb', 'stemi', 'brady', 'tachy', 'lbbb', 'rbbb', 'wpw', 'mobitz1', 'svt', 'hyperk'];
+
+function seeded(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) ^ (s + 0x6D2B79F5)) >>> 0) / 4294967296; }
+
+/* Rows of a rhythm on ECG paper: 8px to the millimetre, 25 mm/s and 10 mm/mV, as a printed strip is read. */
+function drawStrip(px, w, h, seed) {
+  const put = (x, y, c) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const i = y * (w * 3 + 1) + 1 + x * 3; px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; };
+  const paper = [255, 247, 246], minor = [246, 214, 212], major = [232, 160, 158], ink = [32, 30, 44];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) put(x, y, x % 40 === 0 || y % 40 === 0 ? major : x % 8 === 0 || y % 8 === 0 ? minor : paper);
+  const kind = STRIP_KINDS[seed % STRIP_KINDS.length], rnd = seeded(seed), rowH = 160, rows = Math.max(1, Math.floor(h / rowH));
+  const msPerPx = 1000 / (25 * 8), pxPerMv = 10 * 8;
+  for (let r = 0; r < rows; r++) {
+    const base = Math.round(r * rowH + rowH * 0.62), state = {}, t0 = Math.round(rnd() * 3000) + r * w * msPerPx;
+    let prev = null;
+    for (let x = 0; x < w; x++) {
+      const mv = Rhythms.mv(kind, t0 + x * msPerPx, state, RHYTHM_TABLE, RhythmsExtra);
+      const y = Math.round(base - mv * pxPerMv);
+      const a = prev === null ? y : prev, lo = Math.min(a, y), hi = Math.max(a, y);
+      for (let yy = lo - 1; yy <= hi + 1; yy++) { put(x, yy, ink); put(x + 1, yy, ink); }
+      prev = y;
+    }
+  }
+}
+
+/* An echo-like sector: a fan of speckle on black, brighter where the "walls" are. */
+function drawSector(px, w, h, seed) {
+  const rnd = seeded(seed), cx = w / 2, top = 24, R = Math.min(h - 48, w * 0.95), half = 0.62;
+  const walls = [0.32 + rnd() * 0.1, 0.55 + rnd() * 0.1, 0.8 + rnd() * 0.08];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * (w * 3 + 1) + 1 + x * 3, dx = x - cx, dy = y - top, r = Math.hypot(dx, dy), a = Math.atan2(dx, dy);
+    let v = 0;
+    if (dy > 0 && r < R && Math.abs(a) < half) {
+      const d = r / R, wall = walls.reduce((m, c) => Math.max(m, Math.exp(-(((d - c) * 26) ** 2))), 0);
+      /* Speckle in cells of 6x3 pixels and twelve grey levels, hashed from the cell: noise drawn pixel by pixel does not
+         compress, and made each sector half a megabyte (the single file went from 12 to 56 MB). */
+      const cell = Math.imul((x / 6 | 0) * 73856093 ^ (y / 3 | 0) * 19349663 ^ seed * 83492791, 2654435761) >>> 0;
+      const grain = 0.45 + 0.55 * ((cell >>> 8) % 1000) / 1000;
+      v = Math.round(Math.min(1, (0.12 + 0.75 * wall) * grain) * 11) * 23;
+    }
+    px[i] = px[i + 1] = px[i + 2] = v;
+  }
+}
+
 function figurePng(seed, w = 900, h = [480, 640, 820, 1000, 1200][seed % 5]) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4);
   ihdr[8] = 8; ihdr[9] = 2;                       // 8-bit RGB
-  const band = 40 + (seed * 37) % (h - 80);
-  const raw = Buffer.alloc((w * 3 + 1) * h);
-  for (let y = 0; y < h; y++) {
-    const v = y >= band && y < band + 40 ? 90 : 225;
-    raw.fill(v, y * (w * 3 + 1) + 1, (y + 1) * (w * 3 + 1));
-  }
+  const raw = Buffer.alloc((w * 3 + 1) * h);      // each row starts with filter byte 0
+  if (seed % 4 === 3) drawSector(raw, w, h, seed); else drawStrip(raw, w, h, seed);
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }

@@ -132,6 +132,10 @@ every screen opens on a first-run profile.
 below the header; with `--history` it first plays six weeks of study through the page's own FSRS, review log and practice
 records (`tests/_study-history.js`), so Brain, Progress and the due chips draw real shapes, and stops if the page took none.
 
+*Done (December 2026), F3:* the synthetic figures are rhythm strips on ECG paper, rows of a rhythm drawn by
+`src/core/rhythms.js` on its 1 mm and 5 mm grid, and one in four an echo-like sector of speckle, at the sizes the figure
+suites need; deterministic, no one's figure.
+
 ## F. Order of work
 
 One task per session; each new or changed check seen to fail (`AGENTS.md`); Chromium while iterating, WebKit once at
