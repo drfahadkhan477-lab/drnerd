@@ -76,6 +76,11 @@ construction), then sets per family: earth pigments for Paper, Amber and Flexoki
 Frost and Aurora for Nord; Catppuccin's accents; solid cards for Contrast. A pure check holds white text at both
 gradient stops to 4.5:1 in every palette.
 
+*Done (December 2026), D1:* the cards and the two doors paint from `--lab-ground` and two stops per card, defaults
+the old values. Paper, Amber and the Flexoki pair take earth pigments on a walnut ground; Ink and Soft Dark low chroma;
+Nord Snow and Night Frost and Aurora; Latte and Mocha Catppuccin's own hues, deepened. `verify-palette-pure` holds white
+type to 4.5:1 on every stop in every palette (lowest 5.38:1).
+
 **Foundry** (owner's decision): a dark brass theme made for the heart. Grounds `#14100C`, `#1E1812`, `#28201A`; text
 `#EDE3D1`, muted `#C2B39A`, dim `#A8977C`, accent ink `#DDBD6E`, fill `#A87A2E`, primary `#D2A85A` with label
 `#1A130B`; correct `#7FCB9A`, wrong `#F47A8A`, warning `#F28D5C`; lab gradients verdigris `#1B4A40→#2A6B5C`, indigo
