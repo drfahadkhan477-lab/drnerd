@@ -294,12 +294,12 @@ html[data-palette="contrast"] .lab-card::after{display:none}
    narrow, tall card, and the heart sat on the "today" figure with half the card empty under it: there it moves to the
    middle of that space, larger, its orbit with it. On a phone it is smaller, and the figures wrap short of it. */
 @media (min-width:1024px) and (orientation:landscape){
-  #app[data-screen="home"] .hero-heart-plate,#app[data-screen="home"] .hero-heart-3d,#app[data-screen="home"] .hero-heart-hit,#app[data-screen="home"] .hero-medical{
+  #app[data-screen="home"] .hero-heart-plate,#app[data-screen="home"] .hero-heart-3d,#app[data-screen="home"] .hero-heart-hit{
     top:clamp(190px,36%,320px);right:0;left:0;margin:0 auto;width:clamp(210px,22vw,290px);height:clamp(228px,24vw,314px)}
   #app[data-screen="home"] .hero-orbit{top:calc(clamp(190px,36%,320px) - 26px);right:0;left:0;margin:0 auto;width:clamp(270px,28vw,360px);height:clamp(280px,29vw,370px)}
 }
 @media(max-width:520px){
-  .hero-heart-plate,.hero-heart-3d,.hero-heart-hit,.hero-medical{width:128px;height:148px;top:52px}
+  .hero-heart-plate,.hero-heart-3d,.hero-heart-hit{width:128px;height:148px;top:52px}
   .hero-orbit{width:190px;height:214px;top:36px}
   .hero-line{max-width:calc(100% - 116px)}
 }
@@ -327,7 +327,7 @@ body.on-home{background:var(--bg)}
   #homePage0 .pearl-main{min-height:0;padding:22px;overflow:hidden}
 
   #homePage0 .hero-h1{font-size:var(--t-h3);margin-bottom:4px}
-  #homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit,#homePage0 .hero-medical{top:28%;left:0;right:0;margin:0 auto;width:90%;height:58%;max-width:380px}
+  #homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit{top:28%;left:0;right:0;margin:0 auto;width:90%;height:58%;max-width:380px}
   #homePage0 .hero-orbit{display:none}
   #homePage0 .hero-ecg{height:48px;bottom:60px;opacity:.3}
   #homePage0 .hero-live-status{bottom:68px;left:22px;right:auto}
@@ -353,7 +353,7 @@ body.on-home{background:var(--bg)}
 }
 @media(min-width:700px) and (orientation:portrait){
   #app[data-screen="home"] #homePage0 .home-wrap{grid-template-columns:minmax(0,1fr);grid-template-rows:280px minmax(0,1fr) auto;grid-template-areas:"hero" "pearl" "hello"}
-  #homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit,#homePage0 .hero-medical{top:4%;left:auto;right:12px;width:48%;height:84%}
+  #homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit{top:4%;left:auto;right:12px;width:48%;height:84%}
   .brain-chs{grid-template-columns:repeat(2,minmax(0,1fr))}
   .brain-hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"stage gauge" "stage side"}
 }
@@ -430,7 +430,7 @@ body.on-home .nav-title{line-height:1.1}
 @media(min-width:700px){
   #homePage0 [data-pearl-empty="true"] .hero-h1{font-size:var(--t-display)}
   #app[data-screen="home"] #homePage0 .home-wrap[data-pearl-empty="true"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"hero" "hello"}
-  #homePage0 [data-pearl-empty="true"] .hero-heart-plate,#homePage0 [data-pearl-empty="true"] .hero-heart-3d,#homePage0 [data-pearl-empty="true"] .hero-heart-hit,#homePage0 [data-pearl-empty="true"] .hero-medical{left:auto;right:22px;top:8%;width:42%;height:80%}
+  #homePage0 [data-pearl-empty="true"] .hero-heart-plate,#homePage0 [data-pearl-empty="true"] .hero-heart-3d,#homePage0 [data-pearl-empty="true"] .hero-heart-hit{left:auto;right:22px;top:8%;width:42%;height:80%}
 }
 
 /* ── Home, one screen (October 2026, round three) ───────────────────────────
@@ -523,7 +523,7 @@ body.on-home .nav-title{line-height:1.1}
 }
 @media(min-width:700px) and (orientation:portrait){
   #app[data-screen="home"] #homePage0 .home-wrap{grid-template-rows:240px minmax(0,1fr) auto;grid-template-areas:"hero" "pearl" "hello"}
-  #homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit,#homePage0 .hero-medical{right:18px;width:44%}
+  #homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit{right:18px;width:44%}
 }
 @media(min-width:700px) and (max-height:1100px) and (orientation:portrait){
   #app[data-screen="home"] #homePage0 .home-wrap{grid-template-rows:208px minmax(0,1fr) auto}
@@ -716,7 +716,7 @@ body.on-home .nav-sub{display:block;overflow:hidden;text-overflow:ellipsis}
 #homePage0 .hero-h1{font-family:'DM Serif Display',Georgia,serif;font-size:clamp(40px,5vw,76px);line-height:1;letter-spacing:-.045em}
 #homePage0 .hero-description{font-family:Georgia,serif;font-size:var(--t-lead);font-style:normal;color:var(--muted);line-height:1.55;margin:18px 0;max-width:none}
 #homePage0 .hero-description,#homePage0 .hero-rhythm-label{opacity:1}
-#homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit,#homePage0 .hero-medical{left:auto;right:0;top:6%;width:55%;height:82%;max-width:none}
+#homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit{left:auto;right:0;top:6%;width:55%;height:82%;max-width:none}
 #homePage0 .hero-ecg{top:auto;right:0;bottom:22%;left:0;width:100%;min-width:0;max-width:none;height:42%!important;opacity:.24;z-index:0;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
 #homePage0 .hero-live-status{left:24px;bottom:22px;font-family:inherit;font-style:normal}
 #homePage0 .hero-stats-row{display:flex;flex-wrap:wrap;gap:6px;font-size:var(--t-tiny)}
@@ -768,7 +768,7 @@ body.on-home .nav-sub{display:block;overflow:hidden;text-overflow:ellipsis}
 #app[data-screen="home"] #homePage0 .atlas-hero-summary{top:auto;right:140px;bottom:16px;left:20px;display:block}
 #homePage0 .hero-greet,#homePage0 .hero-stats-row,#homePage0 .hero-h1{display:none}
 #homePage0 .hero-rhythm-label{margin:0;font-size:var(--t-tiny)}
-#homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit,#homePage0 .hero-medical{top:0;left:10%;right:10%;width:80%;height:calc(100% - 124px)}
+#homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit{top:0;left:10%;right:10%;width:80%;height:calc(100% - 124px)}
 #homePage0 .hero-ecg{left:4%;right:4%;bottom:44px;width:92%;height:88px!important;opacity:.7;border-bottom:1px solid var(--border2)}
 #homePage0 .hero-live-status{top:16px;bottom:auto;left:20px;font-size:var(--t-tiny)}
 #homePage0 .hero-live::before{background:radial-gradient(ellipse,var(--teal3),transparent 68%);opacity:.55}
@@ -883,7 +883,7 @@ html[data-theme="dark"] #app[data-screen="home"] #homePage0 .hero-live.has-medic
 /* Its height is given with !important because the earlier layers give theirs so (home.css, the Quiet Atlas rounds). */
 #app[data-screen="home"] #homePage0 .hero-ecg{position:absolute;left:0;right:0;bottom:10px;z-index:1;width:100%;height:clamp(84px,12vh,120px)!important;
   margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;opacity:.95}
-#app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit,#app[data-screen="home"] #homePage0 .hero-medical{
+#app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit{
   top:14px;right:22px;bottom:auto;left:auto;margin:0;width:clamp(116px,15vw,176px);height:clamp(132px,17vw,200px);max-width:none;z-index:2}
 #app[data-screen="home"] #homePage0 .hero-menu{z-index:4}
 
@@ -919,7 +919,7 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 @media(forced-colors:active){#homePages::before,#app[data-screen="home"] #homePage0 .hero-live::before,#app[data-screen="home"] #homePage0 .hero-live::after{display:none}}
 /* On an iPad on its side the hero is a tall column beside the pearl: the heart grows into it and the trace rises. */
 @media(min-width:700px) and (orientation:landscape){
-  #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit,#app[data-screen="home"] #homePage0 .hero-medical{
+  #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit{
     top:clamp(24px,5vh,48px);bottom:auto;right:4%;left:auto;margin:0;width:min(40%,300px);height:min(56%,360px)}
   #app[data-screen="home"] #homePage0 .hero-inner{max-width:56%}
   #app[data-screen="home"] #homePage0 .hero-ecg{height:clamp(100px,15vh,150px)!important;bottom:16px}
@@ -930,7 +930,7 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
    "Burning the midnight oil" (before 5 a.m.), took two and put the title 17px under the heart's top; on one line it ends
    above the heart, inside the hero, 47px to spare at 1024px. */
 @media(min-width:700px) and (max-width:1299px) and (orientation:landscape){
-  #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit,#app[data-screen="home"] #homePage0 .hero-medical{
+  #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit{
     top:clamp(184px,23vh,200px);height:min(44%,264px)}
   #app[data-screen="home"] #homePage0 .hero-greet{white-space:nowrap}
   /* The heading is the greeting since December 2026, two lines where the name was one: the heart starts under the second
@@ -939,17 +939,6 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
   #app[data-screen="home"] #homePage0 .hero-h1:not(.hero-h1-long){font-size:clamp(40px,4.6vw,60px)}
 }
 
-/* The mechanical heart on an iPad on its side (docs/DESIGN-PLAN.md, C3): capped by the anatomical heart's narrow column it
-   covered 11% of the hero card, as drawn. It stands centred under the words instead, from the card's foot up to the
-   greeting, with the trace running behind it as it does upright: a quarter of the card or more, clear of every greeting
-   (verify-homepager). The anatomical heart keeps its place above. */
-@media(min-width:700px) and (orientation:landscape){
-  #app[data-screen="home"] #homePage0 .hero-medical{top:auto;bottom:clamp(16px,3vh,32px);left:0;right:0;margin:0 auto;width:100%;height:min(62%,560px)}
-}
-/* Under 1300px the hero is the narrow column, its rhythm line lower: half the card's height keeps the heart under it. */
-@media(min-width:700px) and (max-width:1299px) and (orientation:landscape){
-  #app[data-screen="home"] #homePage0 .hero-medical{height:50%}
-}
 
 /* ── One page (the owner's choice, November 2026) ──
    No tab bar and no sideways swipe: the pager still holds the three pages, side by side, but only a door moves it
@@ -995,7 +984,7 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
     grid-template-areas:"hero" "pearl" "hello" "doors"}
   #app[data-screen="home"] #homePage0 div.home-wrap[data-home].pearl-all-open{grid-template-rows:minmax(min-content,clamp(208px,23vh,290px)) auto auto auto}
   /* The heart as tall as the hero, at its right, the trace running behind it: a thumbnail in the corner read as an icon. */
-  #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit,#app[data-screen="home"] #homePage0 .hero-medical{
+  #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit{
     top:8px;right:3%;bottom:auto;left:auto;width:min(32%,280px);height:calc(100% - 16px)}
   #app[data-screen="home"] #homePage0 .home-doors{grid-area:doors}
   #app[data-screen="home"] #homePage0 .hero-live{min-height:0;padding:20px 26px 0}
@@ -1153,7 +1142,19 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 
 /* Both canvases share the hero's ground and a single viewport for the model and its exhaust. */
 .hero-medical{position:absolute;display:flex;flex-direction:column}
-#app[data-screen="home"] #homePage0 .hero-medical{z-index:3}
+/* Where the mechanical heart stands (docs/DESIGN-PLAN.md, C1): this rule alone places it, and each band below sets only
+   its --hm-* (top, right, bottom, left, width, height). The fallbacks hold only between bands, at a width of 699.5px. */
+#app[data-screen="home"] #homePage0 .hero-medical{z-index:3;top:var(--hm-t,14px);right:var(--hm-r,22px);
+  bottom:var(--hm-b,auto);left:var(--hm-l,auto);margin:0;width:var(--hm-w,clamp(116px,15vw,176px));
+  height:var(--hm-h,clamp(132px,17vw,200px))}
+/* A phone: beside the copy (A1). */
+@media(max-width:699px){.hero-medical{--hm-t:10px;--hm-r:10px;--hm-w:38%;--hm-h:62%}}
+@media(max-width:359px){.hero-medical{--hm-t:26%;--hm-h:56%}}
+/* An iPad upright: at the hero's right. */
+@media(min-width:700px) and (orientation:portrait){.hero-medical{--hm-t:8px;--hm-r:3%;--hm-w:min(32%,280px);--hm-h:calc(100% - 16px)}}
+/* An iPad on its side (C3): centred under the words. */
+@media(min-width:700px) and (orientation:landscape){.hero-medical{--hm-t:auto;--hm-r:0;--hm-b:clamp(16px,3vh,32px);--hm-l:0;--hm-w:100%;--hm-h:min(62%,560px)}}
+@media(min-width:700px) and (max-width:1299px) and (orientation:landscape){.hero-medical{--hm-h:50%}}
 .hero-medical[hidden]{display:none}
 .hero-medical:not(.is-ready){visibility:hidden;pointer-events:none}
 #homePage0 .hero-live.has-medical-heart .hero-heart-plate,
@@ -1194,15 +1195,11 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 #app[data-screen="home"] #homePages.has-wall #homePage0 .home-door-labs,
 #app[data-screen="home"] #homePages.has-wall #homePage0 .home-door-apex{background-color:var(--navy)}
 #homePages.has-wall #homePage0 *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-/* On a phone the model sits beside the copy, above the trace and clear of the rhythm label. The heading's size follows the
+/* On a phone the model sits beside the copy (its place: the table above). The heading's size follows the
    width, so each of the day's greetings ends before the heart: at 56px "Good afternoon" ran under it at 360, 390 and 430px
    wide (docs/DESIGN-PLAN.md, A1; verify-homepager). The long greeting keeps its own, smaller size. */
 @media(max-width:699px){
-  #app[data-screen="home"] #homePage0 .hero-medical{top:10px;bottom:auto;right:10px;width:38%;height:62%}
   #app[data-screen="home"] #homePage0 .hero-h1:not(.hero-h1-long){font-size:clamp(30px,9.6vw,44px)}
-}
-@media(max-width:359px){
-  #app[data-screen="home"] #homePage0 .hero-medical{top:26%;height:56%}
 }
 
 /* ── Home's doors (the owner's choice, December 2026) ──
