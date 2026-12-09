@@ -284,5 +284,18 @@ head('what the app says of a lesion is the lesion the engine runs');
      areas.map(x => `${x.id} ${x.valve}: says ${x.said}, runs ${x.runs}`).join('; ') || 'no area found');
 }
 
+head('pulseless electrical activity in the 3D heart: the wave travels, the muscle does not pump (docs/DESIGN-PLAN.md, B4)');
+{
+  const hx = {}; vm.createContext(hx); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'heart3d.js'), 'utf8'), hx);
+  const H3 = hx.Heart3D, beat = kind => { const st = {}, out = []; for (let t = 0; t < 1900; t += 5) out.push(H3.cycle(t, kind, st)); return out; };
+  const pea = beat('pea'), sinus = beat('sinus'), max = (xs, f) => Math.max(...xs.map(f));
+  ok('a sinus beat squeezes and opens its outflow valves, so the comparison below means something (precondition)', max(sinus, m => m.v) > 0.8 && max(sinus, m => m.valves[2]) > 0.9);
+  ok('in PEA the depolarisation wave still runs, beat after beat, at its rate', pea.filter((m, i) => m.act >= 0 && (i === 0 || pea[i - 1].act < 0)).length >= 2 && H3.RHYTHM_HR.pea > 0,
+     `${pea.filter((m, i) => m.act >= 0 && (i === 0 || pea[i - 1].act < 0)).length} waves in 1.9 s, ${H3.RHYTHM_HR.pea}/min`);
+  ok('but the ventricles hardly move, the aortic and pulmonary valves never open, and there is no cycle for the Wiggers view',
+     max(pea, m => m.v) < 0.1 && max(pea, m => Math.max(m.valves[2], m.valves[3])) === 0 && pea.every(m => m.cyc === -1),
+     JSON.stringify({ v: +max(pea, m => m.v).toFixed(3), outflow: max(pea, m => Math.max(m.valves[2], m.valves[3])), cyc: [...new Set(pea.map(m => m.cyc))].slice(0, 3) }));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

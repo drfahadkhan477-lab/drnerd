@@ -525,6 +525,20 @@ head('the mechanical heart beats on the cardiac cycle: the pump is the ventricle
   }
 }
 
+head('which rhythms the mechanical heart pumps on (docs/DESIGN-PLAN.md, B4)');
+{
+  const box = { window: null }; box.window = box;
+  for (const f of ['src/core/rhythms.js', 'src/core/rhythms-extra.js', 'src/ui/medicalheart.js'])
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), box);
+  const kinds = [...Object.keys(box.Rhythms.BASE), ...Object.keys(box.RhythmsExtra.EXTRA)], ejects = box.MedicalHeart.ejects;
+  ok('every rhythm is read, PEA among them (precondition)', kinds.length > 20 && kinds.includes('pea') && typeof ejects === 'function', kinds.length + ' rhythms');
+  if (typeof ejects === 'function') {
+    const none = kinds.filter(k => !ejects(k)).sort();
+    ok('VF, asystole and PEA eject nothing, and every other rhythm ejects', JSON.stringify(none) === JSON.stringify(['asystole', 'pea', 'vfib']), none.join(', '));
+    ok('and a rhythm the table does not know is a beat, not a stopped heart', ejects('constructor') && ejects('__proto__') && ejects('not-a-rhythm'));
+  }
+}
+
 head('the live wallpaper keeps its pace: 30 frames a second at most, none while still or hidden');
 {
   /* In a browser the real page costs more than a 30th of a second a frame, so a cap taken away was not seen there

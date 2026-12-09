@@ -59,6 +59,10 @@ canvas of its own draws an enamel face, ticks every 25 mmHg and a red needle at 
 `MedicalHeart.cycle()` (121 mmHg at its peak, 9 at end-diastole; a weak beat peaks lower; VF quivers near zero).
 The colours are tokens (`--gauge-face`, `--gauge-ink`, `--gauge-needle`).
 
+*Done (December 2026), B4:* `MedicalHeart.ejects()` is the table: every rhythm with an organised ventricular beat ejects,
+and VF, asystole and PEA do not. PEA is a rhythm of its own in the Rhythm Lab (an organised trace with no pulse), and in
+the 3D heart its depolarisation wave still runs while the muscle hardly moves and the outflow valves stay shut.
+
 **Inspect the engine** (owner's decision): a full-screen viewer opened from the hero's menu, so a tap still pauses
 the heart. Drag to turn, pinch to zoom, draw only while a finger moves. Hotspots map the metaphor to the physiology:
 the gauge to the Wiggers diagram, the exhaust to stroke volume and output, the gears to the conduction system and the

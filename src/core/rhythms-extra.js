@@ -102,6 +102,8 @@ const EXTRA = {
     desc: 'Markedly prolonged repolarisation — the substrate for torsades.' },
   pericarditis: { name: 'Acute Pericarditis', hr: 88,
     desc: 'Diffuse concave ST elevation with PR depression — not a coronary territory.' },
+  pea: { name: 'Pulseless Electrical Activity', hr: 64,
+    desc: 'An organised rhythm with no pulse: the heart is depolarised but does not pump. The monitor cannot tell it from a perfusing rhythm; only the pulse can. Look for the Hs and Ts.' },
 };
 
 function extraRhythmMV(kind, tms, state) {
@@ -185,6 +187,10 @@ function extraRhythmMV(kind, tms, state) {
 
     case 'pericarditis':
       return xBeat(tms % RR, { stElev: 0.16, concave: true, prDepress: 0.07, tAmp: 0.30 });
+
+    case 'pea':
+      // Organised and unremarkable on purpose: a slightly broad QRS and a low T, nothing a strip alone condemns.
+      return xBeat(tms % RR, { qrsW: 1.3, tAmp: 0.18 });
   }
   return null;
 }
