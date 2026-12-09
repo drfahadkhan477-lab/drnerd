@@ -423,7 +423,7 @@ head('the page\'s functions are the calls into this');
      && nt('const stream=await readApexStream(r,ApexWire.gemini.reader);') === 1 && nw('stream.push(dec.decode(value,{stream:true}));') === 1 && n('stream.push(dec.decode(') === 0 && nt('const turn=ApexWire.gemini.finish(stream), text=turn.text;') === 1,
      [nt('const contents=ApexWire.gemini.contents(messages);'), nt('const requestBody=ApexWire.gemini.request('), nt('explainOnly?null:TOOLS, contents, 4096, thinking);'), nt('const stream=await readApexStream(r,ApexWire.gemini.reader);'), nw('stream.push(dec.decode(value,{stream:true}));'), nt('const turn=ApexWire.gemini.finish(stream), text=turn.text;')].join(' '));
   ok('the panel is told of words and of a call by the page\'s own three functions', nw("speaking(){ env.apexSetState('speaking'); },") === 1 && nw('words(){ env.apexPulse(); painter.schedule(); },') === 1 && nw("tool(){ env.apexSetState('tool'); }});") === 1
-     && n('apexSetState:s=>apexSetState(s)') === 1 && n('apexPulse:()=>apexPulse()') === 1);
+     && /const APEX_WIRE_ENV=\{[^;]*apexSetState:s=>apexSetState\(s\)[^;]*apexPulse:\(\)=>apexPulse\(\)/.test(page));
   /* The one-shot request and the key's validation left the page for src/core/oneshot.js, which is handed ApexWire as
      W in the one and as env.wire() in the other. */
   const shotSrc = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'oneshot.js'), 'utf8'));
@@ -661,7 +661,8 @@ head('moved from the page in E1, part 7p: a turn asked, its stream read and pain
     ok('the page keeps the ten as one line each into the module', LINES.every(l => cnt(l) === 1), LINES.filter(l => cnt(l) !== 1).join(' | '));
     const envText = (page.match(/const APEX_WIRE_ENV=\{[\s\S]*?\};\n/) || [''])[0];
     ok('APEX_WIRE_ENV is made once, above the boot, which draws an open panel', cnt('const APEX_WIRE_ENV={') === 1 && page.indexOf('const APEX_WIRE_ENV={') < page.indexOf('(function boot(){'));
-    const part = (t, mark) => blankComments(t.slice(t.indexOf(mark)));
+    /* Each module's 7p part, to where its 7q part begins (src/core/apexwire.js's switchProvider and ready, handed APEX_CHAT_ENV). */
+    const part = (t, mark) => { const from = t.slice(t.indexOf(mark)), to = from.indexOf('/* Moved from the page in E1, part 7q'); return blankComments(to > 0 ? from.slice(0, to) : from); };
     const RA = fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'refassets.js'), 'utf8');
     const MARK = '/* Moved from the page in E1, part 7p';
     const asked = [...new Set([part(WSRC, MARK), part(CSRC, MARK), part(RA, MARK)].flatMap(t => [...t.matchAll(/\benv\.(\w+)/g)].map(m => m[1])))].sort();
@@ -684,6 +685,23 @@ head('moved from the page in E1, part 7p: a turn asked, its stream read and pain
     } catch (err) { return 'THREW ' + err.message; } })();
     ok('APEX_WIRE_ENV, read from the page and run, hands the page\'s names and reaches each page function with every argument it is given',
        ran === J([true, true, true, true]), ran);
+    head('moved from the page in E1, part 7q: another provider chosen, and whether a model can be called');
+    { const mk = (over = {}) => { const log = [], title = over.title || null;
+        const c = { document: { querySelector: sel => (sel === '#ai .ai-title' && title ? { textContent: title } : null) }, TextDecoder, URL };
+        c.window = c; vm.createContext(c); vm.runInContext(WSRC, c);
+        const AI = { provider: 'gemini' };
+        const env = { AI: () => AI, aiAbort: () => (over.noTurn ? null : { abort: () => log.push('abort') }), AI_CFG: () => 'cfg', saveJSON: (k, v) => log.push('save ' + k + ' ' + v.provider),
+          aiSettings: () => log.push('settings'), buildAI: () => log.push('buildAI'), cur: () => ({ key: over.key || '' }), apexHosted: () => !!over.hosted };
+        return { W: c.ApexWire, env, log, AI }; };
+      const a = mk(); a.W.switchProvider('claude', a.env);
+      ok('another provider: the reply on its way stopped, the choice saved, the panel drawn again', a.AI.provider === 'claude' && J(a.log) === J(['abort', 'save cfg claude', 'buildAI']), J(a.log));
+      const b = mk({ title: 'Tutor settings', noTurn: true }); b.W.switchProvider('claude', b.env);
+      ok('from the tutor\'s settings, the settings drawn again; with nothing on its way, nothing stopped', J(b.log) === J(['save cfg claude', 'settings']), J(b.log));
+      const same = mk(); same.W.switchProvider('gemini', same.env);
+      ok('the provider already in use: nothing at all', same.log.length === 0, J(same.log));
+      ok('a model can be called with a key typed, or through the hosted relay, and not otherwise',
+         mk({ key: 'k' }).W.ready(mk({ key: 'k' }).env) === true && mk({ hosted: true }).W.ready(mk({ hosted: true }).env) === true && mk().W.ready(mk().env) === false);
+      ok('the page keeps both as one line', cnt('function switchProvider(p){ ApexWire.switchProvider(p,APEX_CHAT_ENV); }') === 1 && cnt('const apexReady=()=>ApexWire.ready(APEX_CHAT_ENV);') === 1); }
     console.log(`\n${passed} passed, ${failed} failed`);
     process.exit(failed ? 1 : 0);
   })().catch(err => { console.log('  FAIL  the 7p checks threw before the tally  → ' + err.message); process.exit(1); });

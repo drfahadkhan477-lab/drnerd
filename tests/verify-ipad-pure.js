@@ -540,7 +540,9 @@ head('iPadOS standalone safe areas, fast sequential taps, cold-start chrome and 
      'ipad.css / tokens.css / gnav.css');
 
   /* 3. Inline fixed overlays & ambient-stage dvh fallback. */
-  const signinFn = (shellCode.match(/function showSigninBar\(\)\{[\s\S]*?\n\}/) || [''])[0];
+  /* The sign-in bar is src/core/accessgate.js's (E1, part 7q): AccessGate.showBar, which the page's showSigninBar() calls. */
+  const gateCode = blankComments(fs.readFileSync(path.join(ROOT, 'src', 'core', 'accessgate.js'), 'utf8'));
+  const signinFn = /function showSigninBar\(\)\{ AccessGate\.showBar\(\); \}/.test(shellCode) ? (gateCode.match(/function showBar\(\)\{[\s\S]*?\n\}/) || [''])[0] : '';
   /* The toast is src/app/page.js's (roadmap E1, part 4b): its style is the inset only when the function puts that style on the bar. */
   const pageCode = blankComments(fs.readFileSync(path.join(ROOT, 'src', 'app', 'page.js'), 'utf8'));
   const toastBody = (pageCode.match(/function toast\(msg, doc, win\)\{[\s\S]*?\n\}/) || [''])[0];

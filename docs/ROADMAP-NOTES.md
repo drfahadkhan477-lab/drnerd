@@ -921,6 +921,18 @@ name, so `verify-flushguard`'s replacement of `makeStreamPainter` and `verify-ch
 reached. Held by `verify-apexwire-pure`, `verify-apexcontext-pure` and `verify-refassets-pure`, each extended with the moved
 behaviour over a stand-in world, the page's one-line names, and the env read from the page and run; `verify-providererror-pure`
 and `verify-geminiturn-pure` read the moved lines where they now stand. Each new or changed check seen to fail.
+*Done (9 December 2026):* part 7q, Apex's conversation and sign-in (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)").
+`chatFor`, `bindChat`, `fire`, `askApex`, `askApexWhy`, `askApexMisses` and `toggleGrounded` are `src/app/apexpanel.js`'s
+(`ApexPanel.chatFor`, `bindChat`, `fire`, `ask`, `askWhy`, `askMisses`, `toggleGrounded`); `switchProvider` and `apexReady` are
+`src/core/apexwire.js`'s (`switchProvider`, `ready`); `flushNav` is `src/core/apexturn.js`'s; `signinLapsed` and `showSigninBar`
+are `src/core/accessgate.js`'s (`signinLapsed`, `showBar`), with `signinAsked`, which nothing else read. All handed
+`APEX_CHAT_ENV`, above the boot: the page's names; `aiBusy`, `lastHits`, `lastHitsKey`, `pendingNav`, `AI_GROUNDED`,
+`apexChipsOpen` and `apexFigsOpen` by getter and setter, since browser suites read them from inside the page; and an arrow into
+each page name called, so `verify-quiznav`'s replacement of `fire` is still the one a tap and `askApex` reach. Each body as it
+stood. Held by `verify-apexpanel-pure`, `verify-apexwire-pure`, `verify-apexturn-pure` and `verify-accessgate-pure`, each extended
+with the moved behaviour over a stand-in world, the page's one-line names, and `APEX_CHAT_ENV` read from the page and run;
+`verify-apexctx-pure` and `verify-apexpanel-pure` cut the env with the page's lines they run, and `verify-ipad-pure` reads the
+sign-in bar's insets where they now stand. Each new or changed check seen to fail.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

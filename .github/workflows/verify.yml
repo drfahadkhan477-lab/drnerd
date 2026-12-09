@@ -265,7 +265,7 @@ jobs:
         run: node tests/verify-pearlfit-pure.js
       - name: the on-device self-test - every figure counted, twenty-four measured as drawn, storage and sideways checked, a throw a failure, runs queued, the panel honest (29 checks)
         run: node tests/verify-selftest-pure.js
-      - name: an expired sign-in's HTML page is told from data, the sign-in probe from the manifest it asked for, and a figure from anything that is not an ok image, and the Claude adapter's check throws only on the sign-in page (14 checks)
+      - name: an expired sign-in's HTML page is told from data, the sign-in probe from the manifest it asked for, and a figure from anything that is not an ok image, and the Claude adapter's check throws only on the sign-in page, and the sign-in bar asked at most every thirty seconds, online, and shown once (20 checks)
         run: node tests/verify-accessgate-pure.js
       - name: a progress record the app wrote is restored as it was, one it never wrote is refused whole before anything is taken, and an export leaves out what a restore would refuse (31 checks)
         run: node tests/verify-progressdata-pure.js
@@ -277,9 +277,9 @@ jobs:
         run: node tests/verify-refimport-pure.js
       - name: a review session is every due card then new questions across chapters up to its size, and an interval is said in days, weeks or months (42 checks)
         run: node tests/verify-reviewqueue-pure.js
-      - name: what Apex sends and reads back is the window, the request and the stream it should be, whatever the chunk boundaries, with every signature kept, and the connection in use is the provider's own settings; the page's side of a turn, its stream painted, the relay remembered and a refusal said (177 checks)
+      - name: what Apex sends and reads back is the window, the request and the stream it should be, whatever the chunk boundaries, with every signature kept, and the connection in use is the provider's own settings; the page's side of a turn, its stream painted, the relay remembered and a refusal said; another provider chosen (182 checks)
         run: node tests/verify-apexwire-pure.js
-      - name: a turn's state is one object the page holds once, and each old name is a view of its own field (28 checks)
+      - name: a turn's state is one object the page holds once, and each old name is a view of its own field; what a tool queued opens once the reply is in (31 checks)
         run: node tests/verify-apexturn-pure.js
       - name: the loop that runs a turn keeps its rules, stopped, explain-only, cut off, interrupted or too long, and the page hands it its own parts (60 checks)
         run: node tests/verify-apexloop-pure.js
@@ -315,7 +315,7 @@ jobs:
         run: node tests/verify-dailyq-pure.js
       - name: the Brain door's bullseye - a segment per chapter, fills in proportion, drawn sharp, easing from what was shown, stopped when hidden or out of view, still with Reduce Motion (38 checks)
         run: node tests/verify-bullseye-pure.js
-      - name: the Apex panel shows its head, the setup where there is no key, the thread, what a reply drew on, its figures, the prompts and the box, and the page's lines draw it over its own helpers, prompts and markdown; and the place you had scrolled to is kept, written only when it changes, and the actions on this device and the tool chips are drawn as the page drew them (73 checks)
+      - name: the Apex panel shows its head, the setup where there is no key, the thread, what a reply drew on, its figures, the prompts and the box, and the page's lines draw it over its own helpers, prompts and markdown; and the place you had scrolled to is kept, written only when it changes, and the actions on this device and the tool chips are drawn as the page drew them; the conversation, a message sent, an ask and grounded mode (96 checks)
         run: node tests/verify-apexpanel-pure.js
       - name: a big square is 0.2 s, on every canvas the panel is given (66 checks)
         run: node tests/verify-ecg12-pure.js

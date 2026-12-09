@@ -47,6 +47,8 @@ const code = [
   cut(APP, 'function apexAway(){', '\nfunction runTool(name,input){'),
   cut(APP, 'function runTool(name,input){', '\nfunction flushNav(){'),
   cut(APP, 'function flushNav(){', '\n/* ═══════ reference-note library UI'),
+  /* flushNav() is src/core/apexturn.js's since E1 part 7q, handed APEX_CHAT_ENV, which the page makes below. */
+  cut(APP, 'const APEX_CHAT_ENV={', '\n/* ═══════════ how much of a thread rides on a request'),
   cut(APP, 'function apexStandingLines(){', '\nfunction aiCtx(q){'),
   cut(APP, 'function aiCtx(q){', '\nconst CHIPS=['),
 ].join('\n');

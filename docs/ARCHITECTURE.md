@@ -610,7 +610,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* None.
    *Suites that read them by name or text:* `verify-apexctx-pure` `verify-apexloop-pure` `verify-apexpanel-pure` `verify-apexsignals-pure` `verify-apexwire-pure` `verify-memory-pure` `verify-providererror-pure` `verify-assets` `verify-gemini` `verify-memory`. *Replaced from inside the page:* `verify-flushguard` replaces `makeStreamPainter`; `verify-chat` replaces `refFiguresForHits`.
    *Browser, Chromium while iterating:* `chat`, `chatfigs`, `gemini`, `flushguard`, `memory`, `assets`, `apex`, `boundary`, `braunwald`, `bankname`. *WebKit once at the end:* `chat`, `gemini`, `flushguard`.
-16. **7q, Apex's conversation and sign-in.** Into `ApexPanel`, `ApexWire`, `ApexTurn`, `AccessGate`: `bindChat`, `fire`, `askApex`, `askApexWhy`, `askApexMisses`, `chatFor`, `apexReady`, `toggleGrounded`, `switchProvider`, `flushNav`, `signinLapsed`, `showSigninBar`.
+16. **7q, Apex's conversation and sign-in.** Into `ApexPanel`, `ApexWire`, `ApexTurn`, `AccessGate`: `bindChat`, `fire`, `askApex`, `askApexWhy`, `askApexMisses`, `chatFor`, `apexReady`, `toggleGrounded`, `switchProvider`, `flushNav`, `signinLapsed`, `showSigninBar` (done: part 7q, over `APEX_CHAT_ENV`, above the boot; `aiBusy`, `lastHits`, `lastHitsKey`, `pendingNav`, `AI_GROUNDED`, `apexChipsOpen` and `apexFigsOpen` stay the page's, lent by getter and setter; `signinAsked` is `AccessGate`'s; `askApex` is `ApexPanel.ask` and `showSigninBar` `AccessGate.showBar`; held by `verify-apexpanel-pure`, `verify-apexwire-pure`, `verify-apexturn-pure` and `verify-accessgate-pure`).
    *Load:* `bindChat` and `chatFor` are reached by the boot (an open panel is drawn at launch); `ApexPanel`'s slot stands above it. The sign-in check runs from the `load` listener, later.
    *Suites that read them by name or text:* `verify-accessgate-pure` `verify-annotations-pure` `verify-apexctx-pure` `verify-apexloop-pure` `verify-apexpanel-pure` `verify-figviewer-pure` `verify-homescreen-pure` `verify-ipad-pure` `verify-memory-pure` `verify-mock-pure` `verify-mockreport-pure` `verify-quiz-pure` `verify-results-pure` `verify-search-pure` `verify-sessionbrain-pure` `verify-sessions-pure` `verify-study-pure` `verify-apex` `verify-apexask` `verify-apexpage` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-chat` `verify-chatfigs` `verify-engine` `verify-flushguard` `verify-gemini` `verify-layout` `verify-memory` `verify-readsize` `verify-resume` `verify-stage3`. *Replaced from inside the page:* `verify-quiznav` replaces `fire`.
    *Browser, Chromium while iterating:* `apexask`, `chat`, `quiznav`, `gemini`, `layout`, `resume`, `memory`, `stage3`, `boundary`. *WebKit once at the end:* `apexask`, `chat`, `layout`.
@@ -732,9 +732,9 @@ copy). The map's section is the heading it stands under.
 | `loadWiggers` | the lab's state has one owner | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `LAB_ENV` load: `var AMBIENT` | rhythmlab-pure ⇄ |
 | `goLab` | the lab's state has one owner | `RhythmLabScreen` | 7m | `ACTIONS` | a11y apex crisp floor frames glassbudget homepager homescreen-pure ink layout leads loops physio polish pwa readsize stage0 stage2 |
 | `goPractice` | the lab's state has one owner | `PracticeScreen` | 7m | `ACTIONS` | a11y echo examdate frames glassbudget homepager homescreen-pure lab pwa |
-| `toggleGrounded` | Apex agent — client-side tool loop | `ApexPanel` | 7q | — | bankname boundary braunwald |
+| `toggleGrounded` | Apex agent — client-side tool loop | `ApexPanel` | done (7q) | — | bankname boundary braunwald |
 | `apexAway` | Apex agent — client-side tool loop | `MockScreen` | 7o | `APEX_TOOLS_ENV` | apexctx-pure apexloop-pure apextools-pure memory-pure |
-| `flushNav` | Apex agent — client-side tool loop | `ApexTurn` | 7q | — | apexctx-pure apexloop-pure memory-pure resume |
+| `flushNav` | Apex agent — client-side tool loop | `ApexTurn` | done (7q) | — | apexctx-pure apexloop-pure memory-pure resume |
 | `peekQuestion` | reference-note library UI + related-item peek | `Peek` | 7k | — | apexpanel-pure figzoom peek-pure |
 | `figLib` | a figure, full size | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `FIG_VIEWER_ENV` | — |
 | `figMeasure` | a figure, full size | `FigViewer` | 7k | `FIG_VIEWER_ENV` | — |
@@ -748,13 +748,13 @@ copy). The map's section is the heading it stands under.
 | `nsSearch` | Search your notes | `NOTESEARCH_ENV`, as an arrow | 7n | `NOTESEARCH_ENV` | notesearchscreen-pure |
 | `glassSync` | Glass | `Page` | done (7g) | load: the glass IIFE | — |
 | `apexTurnView` | the turn's state has one owner | one line: the turn's old names as views of `APEX_TURN` | stays: join | load: the turn views | apexctx-pure apexloop-pure apexturn-pure memory-pure |
-| `signinLapsed` | a lapsed sign-in is said, and can be renewed | `AccessGate` | 7q | — | accessgate-pure |
-| `showSigninBar` | a lapsed sign-in is said, and can be renewed | `AccessGate` | 7q | — | ipad-pure layout |
+| `signinLapsed` | a lapsed sign-in is said, and can be renewed | `AccessGate` | done (7q) | — | accessgate-pure |
+| `showSigninBar` | a lapsed sign-in is said, and can be renewed | `AccessGate` | done (7q) | — | ipad-pure layout |
 | `apexStandingLines` | a lapsed sign-in is said, and can be renewed | one line into `ApexSignals`, asking for it before it reads it | stays: join | `APEX_TOOLS_ENV` | apexctx-pure apexsignals-pure memory-pure |
 | `apexStanding` | a lapsed sign-in is said, and can be renewed | one line into `ApexSignals`, asking for it before it reads it | stays: join | — | apexsignals-pure |
 | `apexDid` | a lapsed sign-in is said, and can be renewed | one line into `ApexSignals`, asking for it before it reads it | stays: join | — | apexsignals-pure |
 | `aiCtx` | a lapsed sign-in is said, and can be renewed | `ApexContext` | done (7p) | — | apexctx-pure apexsignals-pure memory-pure |
-| `chatFor` | a lapsed sign-in is said, and can be renewed | `ApexPanel` | 7q | load: the boot | apex apexask apexpage apexpanel-pure |
+| `chatFor` | a lapsed sign-in is said, and can be renewed | `ApexPanel` | done (7q) | load: the boot | apex apexask apexpage apexpanel-pure |
 | `apexPanelState` | what survives a rebuild | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
 | `apexPanelRestore` | what survives a rebuild | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
 | `apexLocalAction` | what survives a rebuild | `ApexPanel` | 7r | `ACTIONS` | chat |
@@ -765,16 +765,16 @@ copy). The map's section is the heading it stands under.
 | `mountApexAvatar` | the live avatar | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
 | `apexSetState` | the live avatar | `ApexPanel` | 7r | — | apex apexwire-pure |
 | `apexPulse` | the live avatar | `ApexPanel` | 7r | — | apex apexwire-pure |
-| `switchProvider` | the live avatar | `ApexWire` | 7q | `APEX_SETUP_ENV` | — |
+| `switchProvider` | the live avatar | `ApexWire` | done (7q) | `APEX_SETUP_ENV` | — |
 | `keyMsg` | the live avatar | removed | done (7b) | — | apexsetup-pure gemini |
 | `loadClaude` | the live avatar | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `APEX_SETUP_ENV` `ONE_SHOT_ENV` | — |
 | `aiSettings` | the live avatar | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | apexpage gemini ink |
-| `bindChat` | the live avatar | `ApexPanel` | 7q | load: the boot | apexpanel-pure |
-| `fire` | the live avatar | `ApexPanel` | 7q | — | annotations-pure apexask bankname boundary braunwald chat chatfigs engine figviewer-pure flushguard gemini homescreen-pure layout memory mock-pure readsize search-pure sessions-pure stage3 study-pure quiznav ⇄ |
-| `apexReady` | the live avatar | `ApexWire` | 7q | — | — |
-| `askApex` | the live avatar | `ApexPanel` | 7q | `ACTIONS` | apexask sessionbrain-pure |
-| `askApexWhy` | the live avatar | `ApexPanel` | 7q | `ACTIONS` | quiz-pure |
-| `askApexMisses` | the live avatar | `ApexPanel` | 7q | `ACTIONS` | annotations-pure mockreport-pure results-pure |
+| `bindChat` | the live avatar | `ApexPanel` | done (7q) | load: the boot | apexpanel-pure |
+| `fire` | the live avatar | `ApexPanel` | done (7q) | — | annotations-pure apexask bankname boundary braunwald chat chatfigs engine figviewer-pure flushguard gemini homescreen-pure layout memory mock-pure readsize search-pure sessions-pure stage3 study-pure quiznav ⇄ |
+| `apexReady` | the live avatar | `ApexWire` | done (7q) | — | — |
+| `askApex` | the live avatar | `ApexPanel` | done (7q) | `ACTIONS` | apexask sessionbrain-pure |
+| `askApexWhy` | the live avatar | `ApexPanel` | done (7q) | `ACTIONS` | quiz-pure |
+| `askApexMisses` | the live avatar | `ApexPanel` | done (7q) | `ACTIONS` | annotations-pure mockreport-pure results-pure |
 | `oneTurn` | how much of a thread rides on a request | `ApexWire` | done (7p) | — | apexloop-pure |
 | `refFiguresForHits` | how much of a thread rides on a request | `RefAssets` | done (7p) | — | apexpanel-pure chat ⇄ |
 | `refImagesForHits` | how much of a thread rides on a request | `RefAssets` | done (7p) | — | assets |

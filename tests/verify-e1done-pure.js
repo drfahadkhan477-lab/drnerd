@@ -88,9 +88,7 @@ const PENDING = [
    'mockRead', 'mockWrite', 'mockLoad', 'mockPersist', 'mockFresh', 'apexAway', 'VOICE_SR', 'voiceAvailable',
    'voiceSay', 'voiceHear', 'voiceDock', 'startVoice', 'stopVoice', 'runVoice']],
   ['7p', 'Apex\'s wire', []],   // done: part 7p (ApexWire, ApexClaude, ApexContext, RefAssets)
-  ['7q', 'Apex\'s conversation and sign-in', [
-   'bindChat', 'fire', 'askApex', 'askApexWhy', 'askApexMisses', 'chatFor', 'apexReady', 'toggleGrounded',
-   'switchProvider', 'flushNav', 'signinLapsed', 'showSigninBar']],
+  ['7q', 'Apex\'s conversation and sign-in', []],   // done: part 7q (ApexPanel, ApexWire, ApexTurn, AccessGate)
   ['7r', 'Apex\'s panel', [
    'apexPanelState', 'apexPanelRestore', 'apexLocalAction', 'apexPutPanel', 'apexFigsFor', 'mountApexAvatar',
    'apexSetState', 'apexPulse', 'mountFabAvatar', 'toggleApexFull', 'apexIsFull', 'openHomeApex', 'toggleAI', 'buildAI']],

@@ -142,6 +142,24 @@ async function run(st, d, q, hist, extra, explainOnly=false){
   }
 }
 
-root.ApexTurn = { state, run };
+/* Moved from the page in E1, part 7q, as it stood (undoing the renames gives back the shell's text exactly), handed
+   APEX_CHAT_ENV: flushNav(env) opens what a tool queued once the reply is in (a question, the due cards, a planned session or
+   a quiz of the questions named, those it finds), and nothing while a mock block is open; pendingNav is read and emptied by
+   getter and setter, a view of this state's nav. */
+function flushNav(env){
+  if(!env.pendingNav) return;
+  const nav=env.pendingNav; env.pendingNav=null;
+  if(env.apexAway()) return;
+  if(nav.kind==='open'){ env.jumpTo(nav.id); }
+  else if(nav.kind==='due'){ env.startQuiz(null,'due'); }
+  else if(nav.kind==='plan'){ env.startPlan(nav.minutes); }
+  else if(nav.kind==='quiz'){
+    const qs=nav.ids.map(id=>env.ALL_Q().find(q=>q.id===id)).filter(Boolean);
+    if(!qs.length)return;
+    env.startAdhocQuiz(env.shuf(qs),null);
+  }
+}
+
+root.ApexTurn = { state, run, flushNav };
 
 })(typeof window !== 'undefined' ? window : this);

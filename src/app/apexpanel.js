@@ -182,5 +182,101 @@ function toolStripHtml(trace, labels, kit){
     `<span class="tool-chip">${icon('zap','icon-sm')} ${e(labels[c.name]||c.name)}</span>`).join('')}</div>`;
 }
 
-root.ApexPanel = { headHtml, setupPanelHtml, panelHtml, STICK, atBottom, stick, keepPlace, localHtml, toolStripHtml };
+/* THE CONVERSATION, moved from the page in E1, part 7q, each as it stood (undoing the renames gives back the shell's text
+   exactly), handed APEX_CHAT_ENV: the page's names, each asked for when used; aiBusy, lastHits, lastHitsKey, AI_GROUNDED,
+   apexChipsOpen and apexFigsOpen by getter and setter (browser suites read them from inside the page); and an arrow into each
+   page name called, so verify-quiznav's replacement of fire is still the one a tap and askApex reach.
+     chatFor(q, env)             the thread of the question open, or the general one, made the first time it is asked for
+     bindChat(q, env)            the panel's box, send button, prompts, figures and chips wired to what they do
+     fire(text, explainOnly, env)   a message sent: the box emptied if it holds it, the thread trimmed and saved, the fence
+                                 rolled, the library searched, the panel drawn busy, and the reply asked for
+     ask(prompt, env)            the panel opened if shut and the prompt sent, unless a mock block is open, there is no way to
+                                 call a model, or a reply is still on its way; true when sent (the page's askApex)
+     askWhy(env), askMisses(env) the two asks a question and the results offer
+     toggleGrounded(env)         Apex answers from the notes alone, or not; refused while there are no notes */
+function chatFor(q,env){ const k=q?q.id:'_general'; return env.CHATS()[k]||(env.CHATS()[k]=[]); }
+
+function bindChat(q,env){
+  const ta=document.getElementById('aiIn'), send=document.getElementById('aiSend');
+  if(ta){
+    ta.oninput=()=>{
+      ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,120)+'px';
+      if(!env.aiBusy) env.apexSetState(ta.value.trim()?'listening':'idle');
+    };
+    ta.onkeydown=ev=>{ if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();env.fire(ta.value);} };
+  }
+  if(send) send.onclick=()=>{ if(env.aiBusy){ if(env.aiAbort())env.aiAbort().abort(); } else env.fire(ta.value); };
+  const panel=document.getElementById('ai')||document;
+  const more=document.getElementById('aiMore');
+  if(more) more.onclick=()=>{
+    env.apexChipsOpen=!env.apexChipsOpen;
+    const strip=document.getElementById('aiChips');
+    if(strip) strip.classList.toggle('open',env.apexChipsOpen);
+    more.classList.toggle('on',env.apexChipsOpen);
+    more.setAttribute('aria-expanded',env.apexChipsOpen?'true':'false');
+  };
+  /* Class toggle, not buildAI(): a rebuild here would discard whatever is
+     half-typed in the textarea, which is the bug the chips control already
+     avoids this way. */
+  const figsBtn=document.getElementById('aiFigs');
+  if(figsBtn) figsBtn.onclick=()=>{
+    env.apexFigsOpen=!env.apexFigsOpen;
+    const fw=document.getElementById('aiFigWrap');
+    if(fw) fw.classList.toggle('open',env.apexFigsOpen);
+    figsBtn.setAttribute('aria-expanded',env.apexFigsOpen?'true':'false');
+  };
+  panel.querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.chip==='explain'){ const draft=document.getElementById('aiIn'); if(draft&&draft.value.trim()) env.fire(draft.value,true); else if(draft) draft.focus(); return; }
+    if(b.dataset.chip==='clear'){ delete env.CHATS()[q?q.id:'_general']; env.saveJSON(env.AI_CHAT(),env.CHATS()); env.buildAI(); return; }
+    env.fire(env.CHIPS()[+b.dataset.chip][1]);
+  });
+  /* Scroll is restored by apexPanelRestore, which knows whether you were at
+     the bottom. Forcing it here would undo that on every rebuild. */
+}
+
+function fire(text,explainOnly,env){
+  text=(text||'').trim(); if(!text||env.aiBusy||env.apexAway())return;
+  /* Empty the composer BEFORE buildAI(). buildAI() reads the panel through
+     apexPanelState() and writes it back through apexPanelRestore(), so a draft
+     survives a rebuild that happens mid-typing — which is right, and is also
+     why the question you had just sent came back into the box and sat there
+     under the next one. Only when the composer holds exactly what is going:
+     a chip fires its own text, and a half-typed draft beside it is not ours
+     to throw away. */
+  const ta=document.getElementById('aiIn');
+  if(ta && ta.value.trim()===text){ ta.value=''; ta.style.height='auto'; }
+  const q=(env.S().screen==='quiz'&&env.S().questions.length)?env.S().questions[env.S().qIdx]:null;
+  const hist=env.apexTrim(env.chatFor(q));
+  hist.push({role:'user',content:text});
+  env.saveJSON(env.AI_CHAT(),env.CHATS());
+  env.refFenceRoll();
+  let extra={text:'',hits:[]};
+  try{ extra=env.retrievedContext(text,q); }catch(_){}
+  env.lastHits=extra.hits; env.lastHitsKey=q?q.id:'_general';
+  env.aiBusy=true; env.buildAI();
+  env.streamReply(q,hist,extra.text,explainOnly);
+}
+
+function ask(prompt,env){
+  if(env.apexAway()) return false;
+  const sh=document.getElementById('shell'); if(!sh) return false;
+  if(!sh.classList.contains('ai-open')) env.toggleAI();
+  if(!env.apexReady()||env.aiBusy) return false;      // a reply still on its way: the panel is open, and the prompt is not sent over it
+  env.fire(prompt);
+  return true;
+}
+function askWhy(env){ return env.askApex(env.APEX_ASK().why); }
+function askMisses(env){ return env.askApex(env.APEX_ASK().misses); }
+
+function toggleGrounded(env){
+  if(!env.AI_GROUNDED && !env.REF().length){ env.toast('Import your reference notes first — grounded mode has nothing to read yet.'); return; }
+  env.AI_GROUNDED=!env.AI_GROUNDED;
+  try{localStorage.setItem('accsap12.grounded',env.AI_GROUNDED?'1':'0');}catch(_){}
+  env.buildAI();
+  env.toast(env.AI_GROUNDED?'Grounded: Apex will answer only from your reference library.'
+                   :'Open mode: Apex will use its own knowledge again.');
+}
+
+root.ApexPanel = { headHtml, setupPanelHtml, panelHtml, STICK, atBottom, stick, keepPlace, localHtml, toolStripHtml,
+  chatFor, bindChat, fire, ask, askWhy, askMisses, toggleGrounded };
 })(typeof window !== 'undefined' ? window : this);

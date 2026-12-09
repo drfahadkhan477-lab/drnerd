@@ -1065,14 +1065,7 @@ const TOOLS=[
 /* Grounded mode: answer from the reference library alone. Off by default —
    with an empty library it would leave Apex with nothing to say. */
 let AI_GROUNDED=(()=>{try{return localStorage.getItem('accsap12.grounded')==='1';}catch(_){return false;}})();
-function toggleGrounded(){
-  if(!AI_GROUNDED && !REF.length){ toast('Import your reference notes first — grounded mode has nothing to read yet.'); return; }
-  AI_GROUNDED=!AI_GROUNDED;
-  try{localStorage.setItem('accsap12.grounded',AI_GROUNDED?'1':'0');}catch(_){}
-  buildAI();
-  toast(AI_GROUNDED?'Grounded: Apex will answer only from your reference library.'
-                   :'Open mode: Apex will use its own knowledge again.');
-}
+function toggleGrounded(){ ApexPanel.toggleGrounded(APEX_CHAT_ENV); }
 
 /* A mock block is open: the tutor is put away until it is handed in (mockMount). A reply already on its way when the block was opened
    must not carry on into it, so every tool refuses, and so does fire() and flushNav(). The screen is asked as well as the attribute:
@@ -1089,19 +1082,7 @@ const APEX_TOOLS_ENV={away:()=>apexAway(),state:()=>S,grounded:()=>AI_GROUNDED,b
   flagged:()=>flaggedQs(),refAdd:(t,b,tags)=>refAdd(t,b,tags),signals:()=>ApexSignals,studyPlan:()=>StudyPlan,
   memory:()=>typeof Memory==='undefined'?undefined:Memory,now:()=>Date.now()};
 function runTool(name,input){ return ApexTools.run(name,input,APEX_TOOLS_ENV); }
-function flushNav(){
-  if(!pendingNav) return;
-  const nav=pendingNav; pendingNav=null;
-  if(apexAway()) return;
-  if(nav.kind==='open'){ jumpTo(nav.id); }
-  else if(nav.kind==='due'){ startQuiz(null,'due'); }
-  else if(nav.kind==='plan'){ startPlan(nav.minutes); }
-  else if(nav.kind==='quiz'){
-    const qs=nav.ids.map(id=>ALL_Q.find(q=>q.id===id)).filter(Boolean);
-    if(!qs.length)return;
-    startAdhocQuiz(shuf(qs),null);
-  }
-}
+function flushNav(){ ApexTurn.flushNav(APEX_CHAT_ENV); }
 
 /* ═══════ reference-note library UI + related-item peek ═══════ */
 'use strict';
@@ -1682,24 +1663,8 @@ const APEX_LAPSED='Your sign-in has expired. Tap Sign in again at the top, then 
    it is, a bar says so, and its button opens the app at ?signin, which goes
    to Access, which signs in and returns here. Asked at launch and when a
    figure fails to load, and only online: offline, nothing can be renewed. */
-let signinAsked=0;
-function signinLapsed(){
-  if(location.protocol!=='https:'&&location.protocol!=='http:') return Promise.resolve(false);
-  if(navigator.onLine===false||Date.now()-signinAsked<30000) return Promise.resolve(false);
-  signinAsked=Date.now();
-  return fetch('manifest.webmanifest?signin=probe',{cache:'no-store',redirect:'manual',credentials:'same-origin'})
-    .then(r=>{ const lapsed=AccessGate.probeLapsed(r);
-      if(lapsed) showSigninBar(); return lapsed; },()=>false);
-}
-function showSigninBar(){
-  if(document.getElementById('signinBar')) return;
-  /* Styled in place, as toast() is: a stylesheet rule would weigh on the shell's budget for a bar most launches never show. */
-  const bar=document.createElement('div'); bar.id='signinBar'; bar.setAttribute('role','alert');
-  bar.style.cssText='position:fixed;left:calc(12px + max(var(--sal,0px),env(safe-area-inset-left,0px)));right:calc(12px + max(var(--sar,0px),env(safe-area-inset-right,0px)));top:calc(12px + max(var(--sat,0px),env(safe-area-inset-top,0px)));z-index:400;padding:12px 16px;border-radius:14px;background:var(--recovery-bg);color:var(--ink-on-dark)';
-  bar.innerHTML='Your sign-in has expired, so figures cannot load. <button type="button" class="signin-go" style="min-height:44px">Sign in again</button>';
-  bar.querySelector('button').onclick=()=>{ location.href=location.pathname+'?signin='+Date.now(); };
-  document.body.appendChild(bar);
-}
+function signinLapsed(){ return AccessGate.signinLapsed(APEX_CHAT_ENV); }
+function showSigninBar(){ AccessGate.showBar(); }
 /* Back from signing in: the address loses its ?signin, so a later reload is the app's own again. */
 if(/[?&]signin=/.test(location.search)){ try{ history.replaceState(null,'',location.pathname+location.hash); }catch(_){} }
 document.addEventListener('error',ev=>{
@@ -1805,7 +1770,7 @@ const CHIPS=[
   ['Save this as a note','Write what you just taught me into my reference library as a tight, board-focused note.'],
 ];
 
-function chatFor(q){ const k=q?q.id:'_general'; return CHATS[k]||(CHATS[k]=[]); }
+function chatFor(q){ return ApexPanel.chatFor(q,APEX_CHAT_ENV); }
 
 /* ═══════════ what survives a rebuild ═══════════
    buildAI() replaces the whole panel, and it runs after every tool step. These
@@ -1935,13 +1900,7 @@ function apexPulse(n){ if(apexAv) apexAv.pulse(n); }
 /* What the panel's head says of the question's figures: src/core/vision.js. */
 function visionBadge(q){ return Vision.badge(q,AI.provider); }
 function setupHtml(p){ return ApexSetup.html(APEX_SETUP_ENV,p); }
-function switchProvider(p){
-  if(AI.provider===p)return;
-  if(aiAbort) aiAbort.abort();
-  AI.provider=p; saveJSON(AI_CFG,AI);
-  const inSettings=document.querySelector('#ai .ai-title')?.textContent==='Tutor settings';
-  if(inSettings) aiSettings(); else buildAI();
-}
+function switchProvider(p){ ApexWire.switchProvider(p,APEX_CHAT_ENV); }
 function cleanKey(v){ return ApexWire.key(v); }
 /* One discover-then-connect flow, driven by provider. Adding a second
    provider with live model discovery should mean adding an entry here, not
@@ -2001,79 +1960,30 @@ function checkClaudeSession(r){ AccessGate.check(r,APEX_LAPSED); }
 function geminiDefaultModel(models){ return ApexWire.gemini.pick(models); }
 
 function aiSettings(){ SettingsScreen.aiSettings(SETTINGS_ENV); }
-function bindChat(q){
-  const ta=document.getElementById('aiIn'), send=document.getElementById('aiSend');
-  if(ta){
-    ta.oninput=()=>{
-      ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,120)+'px';
-      if(!aiBusy) apexSetState(ta.value.trim()?'listening':'idle');
-    };
-    ta.onkeydown=ev=>{ if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();fire(ta.value);} };
-  }
-  if(send) send.onclick=()=>{ if(aiBusy){ if(aiAbort)aiAbort.abort(); } else fire(ta.value); };
-  const panel=document.getElementById('ai')||document;
-  const more=document.getElementById('aiMore');
-  if(more) more.onclick=()=>{
-    apexChipsOpen=!apexChipsOpen;
-    const strip=document.getElementById('aiChips');
-    if(strip) strip.classList.toggle('open',apexChipsOpen);
-    more.classList.toggle('on',apexChipsOpen);
-    more.setAttribute('aria-expanded',apexChipsOpen?'true':'false');
-  };
-  /* Class toggle, not buildAI(): a rebuild here would discard whatever is
-     half-typed in the textarea, which is the bug the chips control already
-     avoids this way. */
-  const figsBtn=document.getElementById('aiFigs');
-  if(figsBtn) figsBtn.onclick=()=>{
-    apexFigsOpen=!apexFigsOpen;
-    const fw=document.getElementById('aiFigWrap');
-    if(fw) fw.classList.toggle('open',apexFigsOpen);
-    figsBtn.setAttribute('aria-expanded',apexFigsOpen?'true':'false');
-  };
-  panel.querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{
-    if(b.dataset.chip==='explain'){ const draft=document.getElementById('aiIn'); if(draft&&draft.value.trim()) fire(draft.value,true); else if(draft) draft.focus(); return; }
-    if(b.dataset.chip==='clear'){ delete CHATS[q?q.id:'_general']; saveJSON(AI_CHAT,CHATS); buildAI(); return; }
-    fire(CHIPS[+b.dataset.chip][1]);
-  });
-  /* Scroll is restored by apexPanelRestore, which knows whether you were at
-     the bottom. Forcing it here would undo that on every rebuild. */
-}
+function bindChat(q){ ApexPanel.bindChat(q,APEX_CHAT_ENV); }
 /* lastHits and lastHitsKey are views of the turn's state, APEX_TURN.hits and .hitsKey. */
-function fire(text,explainOnly=false){
-  text=(text||'').trim(); if(!text||aiBusy||apexAway())return;
-  /* Empty the composer BEFORE buildAI(). buildAI() reads the panel through
-     apexPanelState() and writes it back through apexPanelRestore(), so a draft
-     survives a rebuild that happens mid-typing — which is right, and is also
-     why the question you had just sent came back into the box and sat there
-     under the next one. Only when the composer holds exactly what is going:
-     a chip fires its own text, and a half-typed draft beside it is not ours
-     to throw away. */
-  const ta=document.getElementById('aiIn');
-  if(ta && ta.value.trim()===text){ ta.value=''; ta.style.height='auto'; }
-  const q=(S.screen==='quiz'&&S.questions.length)?S.questions[S.qIdx]:null;
-  const hist=apexTrim(chatFor(q));
-  hist.push({role:'user',content:text});
-  saveJSON(AI_CHAT,CHATS);
-  refFenceRoll();
-  let extra={text:'',hits:[]};
-  try{ extra=retrievedContext(text,q); }catch(_){}
-  lastHits=extra.hits; lastHitsKey=q?q.id:'_general';
-  aiBusy=true; buildAI();
-  streamReply(q,hist,extra.text,explainOnly);
-}
+function fire(text,explainOnly=false){ ApexPanel.fire(text,explainOnly,APEX_CHAT_ENV); }
 /* Open the panel if it is shut and ask it something. With no key the panel shows its setup screen, which is the answer; nothing is sent.
    Not into a mock block: the panel is put away there. */
-const apexReady=()=>!!(cur().key||apexHosted());
-function askApex(prompt){
-  if(apexAway()) return false;
-  const sh=document.getElementById('shell'); if(!sh) return false;
-  if(!sh.classList.contains('ai-open')) toggleAI();
-  if(!apexReady()||aiBusy) return false;      // a reply still on its way: the panel is open, and the prompt is not sent over it
-  fire(prompt);
-  return true;
-}
-function askApexWhy(){ return askApex(APEX_ASK.why); }
-function askApexMisses(){ return askApex(APEX_ASK.misses); }
+const apexReady=()=>ApexWire.ready(APEX_CHAT_ENV);
+function askApex(prompt){ return ApexPanel.ask(prompt,APEX_CHAT_ENV); }
+function askApexWhy(){ return ApexPanel.askWhy(APEX_CHAT_ENV); }
+function askApexMisses(){ return ApexPanel.askMisses(APEX_CHAT_ENV); }
+/* Apex's conversation and sign-in are src/app/apexpanel.js's, src/core/apexwire.js's, src/core/apexturn.js's and
+   src/core/accessgate.js's (E1, part 7q), handed APEX_CHAT_ENV: the page's names, each asked for when used; aiBusy, lastHits,
+   lastHitsKey and pendingNav (views of APEX_TURN), AI_GROUNDED, apexChipsOpen and apexFigsOpen by getter and setter, which
+   browser suites read from inside the page; and an arrow into each page name called, so verify-quiznav's replacement of fire
+   is still the one reached. Above the boot, which binds an open panel's chat. */
+const APEX_CHAT_ENV={AI:()=>AI,AI_CFG:()=>AI_CFG,AI_CHAT:()=>AI_CHAT,ALL_Q:()=>ALL_Q,APEX_ASK:()=>APEX_ASK,CHATS:()=>CHATS,CHIPS:()=>CHIPS,REF:()=>REF,S:()=>S,
+  aiAbort:()=>aiAbort,get aiBusy(){ return aiBusy; },set aiBusy(v){ aiBusy=v; },get lastHits(){ return lastHits; },set lastHits(v){ lastHits=v; },
+  get lastHitsKey(){ return lastHitsKey; },set lastHitsKey(v){ lastHitsKey=v; },get pendingNav(){ return pendingNav; },set pendingNav(v){ pendingNav=v; },
+  get AI_GROUNDED(){ return AI_GROUNDED; },set AI_GROUNDED(v){ AI_GROUNDED=v; },get apexChipsOpen(){ return apexChipsOpen; },set apexChipsOpen(v){ apexChipsOpen=v; },
+  get apexFigsOpen(){ return apexFigsOpen; },set apexFigsOpen(v){ apexFigsOpen=v; },
+  apexAway:()=>apexAway(),apexHosted:()=>apexHosted(),apexReady:()=>apexReady(),apexSetState:s=>apexSetState(s),apexTrim:h=>apexTrim(h),
+  aiSettings:()=>aiSettings(),askApex:p=>askApex(p),buildAI:()=>buildAI(),chatFor:q=>chatFor(q),cur:()=>cur(),fire:(t,x)=>fire(t,x),
+  jumpTo:id=>jumpTo(id),refFenceRoll:()=>refFenceRoll(),retrievedContext:(t,q)=>retrievedContext(t,q),saveJSON:(k,v)=>saveJSON(k,v),
+  showSigninBar:()=>showSigninBar(),shuf:a=>shuf(a),startAdhocQuiz:(qs,c)=>startAdhocQuiz(qs,c),startPlan:m=>startPlan(m),startQuiz:(c,m)=>startQuiz(c,m),
+  streamReply:(q,h,x,o)=>streamReply(q,h,x,o),toast:m=>toast(m),toggleAI:()=>toggleAI()};
 /* ═══════════ how much of a thread rides on a request ═══════════
    The window a request carries (apexWire) and the ceiling on what is kept
    (apexTrim) are the wire's rules: src/core/apexwire.js. */

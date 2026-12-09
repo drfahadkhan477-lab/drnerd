@@ -240,8 +240,12 @@ ${' '.repeat(2)}`;
   const figzoom = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'figzoom.js'), 'utf8'));
   ok('and openFigureFrom() gathers the figures that name its action, with the pearl\'s',
      figzoom.split(`querySelectorAll('figure[data-action="openFigureFrom"],.ref-fig[data-action="openFigureFrom"]')`).length === 2 && count('const g=FigZoom.gather(el);') === 1);
+  /* Found by the page, or by what moved out of it in E1 parts 7p and 7q: the stream's reading (src/core/apexwire.js) and the
+     panel's wiring (src/app/apexpanel.js), each read with its comments blanked. */
+  const moved = ['src/core/apexwire.js', 'src/app/apexpanel.js'].map(f => blankComments(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')));
+  const found = id => count("getElementById('" + id + "')") + moved.reduce((n, t) => n + t.split("getElementById('" + id + "')").length - 1, 0);
   const IDS = ['apexAvatar', 'aiBody', 'aiLive', 'aiFigWrap', 'aiFigs', 'aiFigList', 'aiChips', 'aiMore', 'aiIn', 'aiSend'];
-  ok('the ids the page finds again are each drawn once: the avatar, the conversation, the figures, the prompts, the box', IDS.every(id => times(headOf(Q) + panel(Q, HIST, { aiBusy: true }), 'id="' + id + '"') === 1) && IDS.every(id => count("getElementById('" + id + "')") >= 1 || id === 'aiFigList' || id === 'aiLive' || id === 'aiChips'), IDS.map(id => id + ':' + count("getElementById('" + id + "')")).join(' '));
+  ok('the ids the page finds again are each drawn once: the avatar, the conversation, the figures, the prompts, the box', IDS.every(id => times(headOf(Q) + panel(Q, HIST, { aiBusy: true }), 'id="' + id + '"') === 1) && IDS.every(id => found(id) >= 1 || id === 'aiFigList'), IDS.map(id => id + ':' + found(id)).join(' '));
   const WORDS = ['Cardiology tutor', 'Ask me anything about the item', 'Reused explanation · matching context', 'from those notes', 'Explain draft · no tools', 'Clear thread', 'called directly from this device'];
   ok('and the panel\'s own words are no longer in the page', WORDS.every(t => count(t) === 0), WORDS.map(t => count(t)).join(' '));
 
@@ -254,7 +258,7 @@ ${' '.repeat(2)}`;
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = [read('src/core/textkit.js'), read('src/core/markdown.js'), read('src/core/vision.js'), read('src/core/imagesize.js'), whole('const REF_IMG_SIZE=new Map();', '\n}'), whole('function refImgAttrs(key,src){', '\n'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function clip(s,n){', '\n'),
     whole('const PROVIDERS=[', '\n];'), whole('const MODELS={', '\n};'), read('src/core/apexwire.js'), whole('function cur(){', '\n'), whole('function apexHosted(){', '\n'), whole('const APEX_ASK={', '\n};'), whole('const CHIPS=[', '\n];'),
-    whole('function chatFor(q){', '\n'), whole('const APEX_LOCAL_ENV=', '\n'), whole('function apexLocalHtml(inTray){', '\n'), whole('function apexIsFull(){', '\n}'), whole('function visionBadge(q){', '\n'), whole('const KEY_PREFIX=', '\n'), read('src/app/apexsetup.js'), whole('function setupHtml(p){', '\n'), whole('const APEX_SETUP_ENV={', '};'), whole('function md(t){', '\n'),
+    whole('function chatFor(q){', '\n'), whole('const APEX_CHAT_ENV={', '};\n'), whole('const APEX_LOCAL_ENV=', '\n'), whole('function apexLocalHtml(inTray){', '\n'), whole('function apexIsFull(){', '\n}'), whole('function visionBadge(q){', '\n'), whole('const KEY_PREFIX=', '\n'), read('src/app/apexsetup.js'), whole('function setupHtml(p){', '\n'), whole('const APEX_SETUP_ENV={', '};'), whole('function md(t){', '\n'),
     whole('let apexFigMemo=', '\n'), read('src/app/apexpanel.js'), whole('const apexKit=()=>', 'icon});'), whole('function buildAI(){', '\n}'), whole('function apexFigsFor(', '\n}')].join('\n');
   const log = [];
   const classes = [];
@@ -329,6 +333,122 @@ head('the actions on this device and the tool chips, moved from the page');
   ok('the page keeps apexLocalHtml() and toolStrip() as one line each, defined once, beside the env the row is handed, and no copy of either',
      n(LOCAL) === 1 && n(TOOLS) === 1 && n(ENV) === 1 && n('function apexLocalHtml(') === 1 && n('function toolStrip(') === 1 && n('data-apex-local-actions') === 0 && n('class="tool-run"') === 0,
      [n(LOCAL), n(TOOLS), n(ENV), n('data-apex-local-actions'), n('class="tool-run"')].join(' '));
+}
+
+head('the conversation, moved from the page in E1, part 7q: the thread, the box and its controls, a message sent, an ask, grounded mode');
+{
+  const SRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'apexpanel.js'), 'utf8');
+  const el = (id, over = {}) => { const cls = new Set(over.cls || []); const e = Object.assign({ id, value: '', style: {}, attrs: {}, dataset: {}, scrollHeight: 300,
+    classList: { toggle: (c, on) => { (on === undefined ? !cls.has(c) : on) ? cls.add(c) : cls.delete(c); }, contains: c => cls.has(c), add: c => cls.add(c) },
+    setAttribute: (k, v) => { e.attrs[k] = v; }, focus: () => { e.focused = true; }, querySelectorAll: () => over.chips || [] }, over); e.cls = cls; return e; };
+  const world = (over = {}) => {
+    const log = [], els = {};
+    ['aiIn', 'aiSend', 'aiMore', 'aiChips', 'aiFigs', 'aiFigWrap'].forEach(id => { els[id] = el(id); });
+    const chips = ['explain', 'clear', '1'].map(c => el('chip-' + c, { dataset: { chip: c } }));
+    els.ai = el('ai', { chips }); els.shell = el('shell', { cls: over.open ? ['ai-open'] : [] });
+    (over.missing || []).forEach(id => { delete els[id]; });
+    const c = { document: { getElementById: id => els[id] || null, querySelectorAll: () => [] },
+      localStorage: { setItem: (k, v) => log.push('store ' + k + '=' + v) } };
+    c.window = c; vm.createContext(c); vm.runInContext(SRC, c);
+    const CHATS = over.CHATS || {};
+    const env = { aiBusy: !!over.busy, AI_GROUNDED: !!over.grounded, apexChipsOpen: false, apexFigsOpen: false, lastHits: null, lastHitsKey: null,
+      CHATS: () => CHATS, AI_CHAT: () => 'chat-key', CHIPS: () => [['A', 'first prompt'], ['B', 'second prompt']], REF: () => over.REF || [{ id: 'r1' }], APEX_ASK: () => ({ why: 'WHY?', misses: 'MISSES?' }),
+      S: () => over.S || { screen: 'quiz', questions: [{ id: 'Q1' }, { id: 'Q2' }], qIdx: 1 },
+      aiAbort: () => (over.noAbort ? null : { abort: () => log.push('abort') }), apexSetState: st => log.push('state ' + st), apexAway: () => !!over.away,
+      apexTrim: h => { log.push('trim ' + h.length); return h; }, refFenceRoll: () => log.push('roll'), saveJSON: (k, v) => log.push('save ' + k + ' ' + J(v)),
+      retrievedContext: (t, q) => { if (over.searchThrows) throw new Error('index'); log.push('search ' + t + ' ' + (q && q.id)); return { text: '+ctx', hits: ['h1'] }; },
+      buildAI: () => log.push('buildAI busy=' + env.aiBusy), streamReply: (q, h, x, o) => log.push('reply ' + (q && q.id) + ' ' + h.length + ' ' + x + ' ' + o),
+      toggleAI: () => { log.push('toggleAI'); els.shell.cls.add('ai-open'); }, apexReady: () => over.ready !== false, toast: m => log.push('toast ' + m),
+      askApex: p => { log.push('askApex ' + p); return 'asked'; } };
+    env.fire = (t, x) => { log.push('fire ' + t + (x ? ' explain' : '')); };
+    env.chatFor = q => c.ApexPanel.chatFor(q, env);
+    return { P: c.ApexPanel, env, log, els, chips, CHATS, c };
+  };
+  { const w = world(); const t1 = w.P.chatFor({ id: 'Q1' }, w.env), t2 = w.P.chatFor({ id: 'Q1' }, w.env), g = w.P.chatFor(null, w.env);
+    ok('a question\'s thread is made once and kept; away from a question, the general one', t1 === t2 && Array.isArray(t1) && w.CHATS.Q1 === t1 && w.CHATS._general === g && t1.length === 0); }
+  { const w = world(); w.P.bindChat({ id: 'Q1' }, w.env); const ta = w.els.aiIn;
+    ta.value = 'Why'; ta.oninput(); ta.value = '  '; ta.oninput();
+    ok('typing grows the box to its text, 120 px at most, and the avatar listens while there are words', ta.style.height === '120px' && J(w.log) === J(['state listening', 'state idle']), J([ta.style.height, w.log]));
+    w.log.length = 0; let prevented = 0; ta.value = 'Ask this';
+    ta.onkeydown({ key: 'Enter', shiftKey: true, preventDefault: () => prevented++ }); ta.onkeydown({ key: 'Enter', shiftKey: false, preventDefault: () => prevented++ });
+    w.els.aiSend.onclick();
+    ok('Enter sends what is in the box (Shift-Enter does not), and so does the send button', J(w.log) === J(['fire Ask this', 'fire Ask this']) && prevented === 1, J(w.log));
+    w.log.length = 0; w.env.aiBusy = true; ta.oninput(); w.els.aiSend.onclick();
+    ok('while a reply is being written the avatar is left alone, and the button stops the reply', J(w.log) === J(['abort']), J(w.log));
+    w.log.length = 0; w.els.aiMore.onclick();
+    const chipsOpen = [w.env.apexChipsOpen, w.els.aiChips.cls.has('open'), w.els.aiMore.cls.has('on'), w.els.aiMore.attrs['aria-expanded']];
+    w.els.aiMore.onclick();
+    ok('the prompts open and close in place, said to assistive technology', J(chipsOpen) === J([true, true, true, 'true']) && w.env.apexChipsOpen === false && !w.els.aiChips.cls.has('open') && w.els.aiMore.attrs['aria-expanded'] === 'false' && w.log.length === 0, J(chipsOpen));
+    w.els.aiFigs.onclick();
+    ok('so do the figures, without drawing the panel again', w.env.apexFigsOpen === true && w.els.aiFigWrap.cls.has('open') && w.els.aiFigs.attrs['aria-expanded'] === 'true' && w.log.length === 0, J(w.log));
+    w.env.aiBusy = false; w.CHATS.Q1 = [{ role: 'user', content: 'x' }]; ta.value = 'my draft';
+    w.chips[0].onclick(); ta.value = ''; w.chips[0].onclick(); w.chips[2].onclick(); w.chips[1].onclick();
+    ok('Explain sends the draft explain-only, or puts the cursor in an empty box; a numbered prompt sends its text; Clear empties this thread, saves and redraws',
+       J(w.log) === J(['fire my draft explain', 'fire second prompt', 'save chat-key {}', 'buildAI busy=false']) && ta.focused === true && !('Q1' in w.CHATS), J(w.log));
+    const bare = world({ missing: ['aiIn', 'aiSend', 'aiMore', 'aiFigs'] }); let threw = '';
+    try { bare.P.bindChat(null, bare.env); } catch (err) { threw = err.message; }
+    ok('a panel without the box or its controls is bound without a fault', threw === '', threw); }
+  { const w = world({ CHATS: { Q2: [{ role: 'user', content: 'before' }] } }); w.els.aiIn.value = ' Why B? '; w.els.aiIn.style.height = '80px';
+    w.P.fire(' Why B? ', true, w.env);
+    ok('a message sent: the box emptied, the thread trimmed and saved with it, the fence rolled, the library searched, the panel drawn busy, and the reply asked for, in that order',
+       J(w.log) === J(['trim 1', 'save chat-key {"Q2":[{"role":"user","content":"before"},{"role":"user","content":"Why B?"}]}', 'roll', 'search Why B? Q2', 'buildAI busy=true', 'reply Q2 2 +ctx true'])
+       && w.els.aiIn.value === '' && w.els.aiIn.style.height === 'auto' && J(w.env.lastHits) === J(['h1']) && w.env.lastHitsKey === 'Q2' && w.env.aiBusy === true, J(w.log)); }
+  { const w = world({ S: { screen: 'home', questions: [], qIdx: 0 }, searchThrows: true }); w.els.aiIn.value = 'a half-typed draft';
+    let threw = ''; try { w.P.fire('A chip\'s prompt', false, w.env); } catch (err) { threw = err.message; }
+    ok('away from a question, the general thread; a draft that is not what went is kept; a search that fails costs the context, not the message',
+       threw === '' && w.els.aiIn.value === 'a half-typed draft' && w.CHATS._general.length === 1 && w.env.lastHitsKey === '_general' && J(w.env.lastHits) === '[]' && w.log[w.log.length - 1] === 'reply null 1  false', J(w.log)); }
+  { const r = ['', '   ', null].map(t => { const w = world(); w.P.fire(t, false, w.env); return w.log.length; });
+    const busy = world({ busy: true }); busy.P.fire('x', false, busy.env); const away = world({ away: true }); away.P.fire('x', false, away.env);
+    ok('nothing is sent with nothing written, while a reply is on its way, or while a mock block is open', J(r) === '[0,0,0]' && busy.log.length === 0 && away.log.length === 0 && !away.CHATS._general); }
+  { const ask = over => { const w = world(over); const r = w.P.ask('Explain', w.env); return [r, w.log]; };
+    ok('an ask opens the panel and sends', J(ask({})) === J([true, ['toggleAI', 'fire Explain']]), J(ask({})));
+    ok('with the panel open it only sends', J(ask({ open: true })) === J([true, ['fire Explain']]));
+    ok('with no way to call a model the panel opens on its setup, and nothing is sent; nor while a reply is on its way', J(ask({ ready: false })) === J([false, ['toggleAI']]) && J(ask({ busy: true, open: true })) === J([false, []]));
+    ok('in a mock block, or with no shell, nothing at all', J(ask({ away: true })) === J([false, []]) && J(ask({ missing: ['shell'] })) === J([false, []]));
+    const w = world();
+    ok('the two asks offered on a question and the results send the page\'s why and misses prompts through askApex', w.P.askWhy(w.env) === 'asked' && w.P.askMisses(w.env) === 'asked' && J(w.log) === J(['askApex WHY?', 'askApex MISSES?']), J(w.log)); }
+  { const no = world({ REF: [] }); no.P.toggleGrounded(no.env);
+    ok('grounded mode is refused while there are no notes: nothing changed, said why', no.env.AI_GROUNDED === false && J(no.log) === J(['toast Import your reference notes first — grounded mode has nothing to read yet.']), J(no.log));
+    const w = world(); w.P.toggleGrounded(w.env); const on = w.log.slice(); w.log.length = 0; w.P.toggleGrounded(w.env);
+    ok('on: kept on the device, the panel drawn, said; and off again', J(on) === J(['store accsap12.grounded=1', 'buildAI busy=false', 'toast Grounded: Apex will answer only from your reference library.'])
+       && J(w.log) === J(['store accsap12.grounded=0', 'buildAI busy=false', 'toast Open mode: Apex will use its own knowledge again.']) && w.env.AI_GROUNDED === false, J([on, w.log]));
+    const off = world({ REF: [], grounded: true }); off.P.toggleGrounded(off.env);
+    ok('and turned off even when the notes are gone', off.env.AI_GROUNDED === false, J(off.log)); }
+
+  /* The page's side: the one-line names, and APEX_CHAT_ENV, which the four modules' 7q parts are handed. */
+  const app = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const LINES = ['function chatFor(q){ return ApexPanel.chatFor(q,APEX_CHAT_ENV); }', 'function bindChat(q){ ApexPanel.bindChat(q,APEX_CHAT_ENV); }',
+    'function fire(text,explainOnly=false){ ApexPanel.fire(text,explainOnly,APEX_CHAT_ENV); }', 'function askApex(prompt){ return ApexPanel.ask(prompt,APEX_CHAT_ENV); }',
+    'function askApexWhy(){ return ApexPanel.askWhy(APEX_CHAT_ENV); }', 'function askApexMisses(){ return ApexPanel.askMisses(APEX_CHAT_ENV); }',
+    'function toggleGrounded(){ ApexPanel.toggleGrounded(APEX_CHAT_ENV); }'];
+  ok('the page keeps the seven as one line each into ApexPanel', LINES.every(l => app.split(l).length === 2), LINES.filter(l => app.split(l).length !== 2).join(' | '));
+  const envText = (app.match(/const APEX_CHAT_ENV=\{[\s\S]*?\};\n/) || [''])[0];
+  ok('APEX_CHAT_ENV is made once, above the boot, which binds an open panel\'s chat', app.split('const APEX_CHAT_ENV={').length === 2 && app.indexOf('const APEX_CHAT_ENV={') < app.indexOf('(function boot(){'));
+  const MARK = '/* Moved from the page in E1, part 7q', MARK2 = '/* THE CONVERSATION, moved from the page in E1, part 7q', MARK3 = '/* A LAPSED SIGN-IN, SAID AND RENEWED: moved from the page in E1, part 7q';
+  const partOf = (f, mark) => { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); const a = t.indexOf(mark); const rest = t.slice(a); const b = rest.indexOf('\nroot.'); return a < 0 ? '' : blankComments(rest.slice(0, b)); };
+  const parts = [partOf('src/app/apexpanel.js', MARK2), partOf('src/core/apexwire.js', MARK), partOf('src/core/apexturn.js', MARK), partOf('src/core/accessgate.js', MARK3)];
+  const asked = [...new Set(parts.flatMap(t => [...t.matchAll(/\benv\.(\w+)/g)].map(m => m[1])))].sort();
+  const given = [...new Set([...envText.matchAll(/[{,]\s*(?:get |set )?(\w+)\s*[:(]/g)].map(m => m[1]))].sort();
+  ok('every part the four modules\' 7q parts ask of env, APEX_CHAT_ENV gives, and nothing more', parts.every(t => t.length > 0) && asked.length > 30 && J(asked) === J(given),
+     J(asked.filter(k => !given.includes(k))) + ' / ' + J(given.filter(k => !asked.includes(k))));
+  const LETS = ['aiBusy', 'lastHits', 'lastHitsKey', 'pendingNav', 'AI_GROUNDED', 'apexChipsOpen', 'apexFigsOpen'];
+  const fns = given.filter(k => /^[a-z]/.test(k) && k !== 'aiAbort' && !LETS.includes(k));
+  const vals = given.filter(k => !fns.includes(k) && !LETS.includes(k));
+  /* startQuiz(ch,mode,deck) takes a deck flushNav never handed it: the due cards are asked for by chapter and mode, as in the page. */
+  const arity = n => { if (n === 'startQuiz') return 2; const m = app.match(new RegExp('\\bfunction ' + n + '\\(([^)]*)\\)')) || app.match(new RegExp('\\bconst ' + n + '=\\(([^)]*)\\)=>'));
+    return m ? (m[1].trim() ? m[1].split(',').length : 0) : -1; };
+  const pc = { calls: [] }; vm.createContext(pc);
+  const ran = (() => { try {
+    vm.runInContext(fns.map(n => `function ${n}(){ calls.push('${n} ' + JSON.stringify([].slice.call(arguments))); return '${n}'; }`).join('\n') + '\n'
+      + vals.map(v => `var ${v}='${v}';`).join('\n') + '\n' + LETS.map(v => `var ${v}='was ${v}';`).join('\n') + '\n' + envText.replace(/^const /, 'var '), pc);
+    const E = pc.APEX_CHAT_ENV;
+    const lent = LETS.map(k => E[k]); LETS.forEach(k => { E[k] = 'now ' + k; });
+    const back = LETS.map(k => vm.runInContext(k, pc));
+    return J([vals.every(v => E[v]() === v), fns.every(n => E[n]('a', 'b', 'c', 'd') === n), lent.every((v, i) => v === 'was ' + LETS[i]), back.every((v, i) => v === 'now ' + LETS[i]),
+      pc.calls.every(cl => { const [n, args] = [cl.split(' ')[0], JSON.parse(cl.slice(cl.indexOf(' ') + 1))]; return args.length === arity(n) && args.every((x, i) => x === 'abcd'[i]); }) || pc.calls.filter(cl => { const [n, args] = [cl.split(' ')[0], JSON.parse(cl.slice(cl.indexOf(' ') + 1))]; return args.length !== arity(n); })]);
+  } catch (err) { return 'THREW ' + err.message; } })();
+  ok('APEX_CHAT_ENV, read from the page and run, hands the page\'s names, reads and writes its seven lets and views, and reaches each page function with every argument it takes',
+     ran === J([true, true, true, true, true]), ran);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
