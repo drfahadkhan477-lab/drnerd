@@ -128,6 +128,10 @@ every screen opens on a first-run profile.
 - **F4 Contact sheets on demand**: `tools/design-shots.js`, screens × themes × sizes with the header cropped. A review
   aid, never a gate.
 
+*Done (December 2026), F1 and F4:* `tools/design-shots.js` draws contact sheets of screens × themes × sizes, clipped
+below the header; with `--history` it first plays six weeks of study through the page's own FSRS, review log and practice
+records (`tests/_study-history.js`), so Brain, Progress and the due chips draw real shapes, and stops if the page took none.
+
 *Done (December 2026), F3:* the synthetic figures are rhythm strips on ECG paper, rows of a rhythm drawn by
 `src/core/rhythms.js` on its 1 mm and 5 mm grid, and one in four an echo-like sector of speckle, at the sizes the figure
 suites need; deterministic, no one's figure.
