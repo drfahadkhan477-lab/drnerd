@@ -357,13 +357,19 @@ function geminiTiers(models,tutor){
 /* The connection in use: the settings kept for the provider chosen (AI[AI.provider]), the very object, so a write to its key
    or model is a write to AI. It was the page's cur(), one line now handing over AI. */
 function connection(AI){ return AI[AI.provider]; }
+/* Whether this copy has no relay behind it, so Apex can only use a key typed on this device: a file:// page, where no
+   server can exist, or the public build (scripts/build-pwa.js --public, docs/PUBLIC-APP.md), which ships no Worker and
+   whose host holds no key of the owner's. The build sets window.SYSTOLE_PUBLIC; pub is that flag, handed in by suites. */
+function noRelay(location,pub=root.SYSTOLE_PUBLIC===true){
+  return location.protocol==='file:'||pub===true;
+}
 /* Whether Apex goes through the hosted Worker: never from a file:// page, where no server can exist; for Claude, when a
    tutor model is set; for Gemini, when no key was typed, since a key you typed always wins. Anything that throws is no.
    It was the page's apexHosted(), which stays its name as one line, handed the page's AI and location: suites replace
    the page's apexHosted from inside the page, so every caller still reaches it by that name. */
-function hosted(AI,location){
+function hosted(AI,location,pub){
   try{
-    if(location.protocol==='file:') return false;
+    if(noRelay(location,pub)) return false;
     if(AI.provider==='claude') return !!AI.claude.models.tutor;
     return AI.provider==='gemini'&&!(AI.gemini&&AI.gemini.key);
   }catch(_){ return false; }
@@ -454,7 +460,7 @@ function switchProvider(p,env){
 }
 function ready(env){ return !!(env.cur().key||env.apexHosted()); }
 
-root.ApexWire = { tier, SEND: APEX_SEND, KEEP: APEX_KEEP, wire: apexWire, trim: apexTrim, key: cleanKey, connection, hosted,
+root.ApexWire = { tier, SEND: APEX_SEND, KEEP: APEX_KEEP, wire: apexWire, trim: apexTrim, key: cleanKey, connection, hosted, noRelay,
   turn, read, painter, viaRelay, relayAnswered, relayKnown, error, switchProvider, ready,
   gemini: { url: gemUrl, headers: gemHeaders, models: geminiModels, tiers: geminiTiers, pick: geminiPick, tools: toGeminiTools, parts: geminiParts, contents: toGeminiContents,
             request: geminiRequest, thinking: geminiThinking, plain: geminiPlain, text: geminiText, reader: geminiReader, finish: geminiFinish, calls: geminiCalls,

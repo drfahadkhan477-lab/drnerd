@@ -842,6 +842,24 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
      failed and one after passed: each of the day's greetings is put in its place and measured, whatever the clock says,
      and the greeting itself must end inside the hero, above the heart. Since December 2026 the greeting is the heading
      itself, large, under the welcome: each greeting is put in the heading and measured with the welcome above it. */
+  /* Home with no pearl (docs/PUBLIC-APP.md): a bank with no notes, as every bank imported in the public app is. On an iPad
+     on its side the question and the introduction ran under the hero, and upright they stood in the left half of the
+     page. The page's pearlNow() says there is none, as it does with no notes, and is put back after. */
+  await page.evaluate(()=>{ window.__realPearlNow=pearlNow; pearlNow=()=>null; try{ dismissHello(); }catch(_){} });
+  for (const [w,h] of [[1180,820],[1366,1024],[1024,768],[820,1180]]) {
+    await page.setViewportSize({width:w,height:h}); await page.evaluate(()=>{ homePage=0; S.screen='home'; render(); });
+    await still(`Home with no pearl at ${w}x${h}`);
+    const np=await page.evaluate(()=>{ const box=el=>{ const r=el&&el.getBoundingClientRect(); return r&&r.width>0?{l:r.left,r:r.right,t:r.top,b:r.bottom}:null; };
+      const a=box(document.querySelector('#homePage0 .home-without-pearl')), hero=box(document.querySelector('#homePage0 .hero-live')),
+        wrap=box(document.querySelector('#homePage0 .home-wrap'));
+      if(!a||!hero||!wrap) return {missing:{block:!!a,hero:!!hero,wrap:!!wrap}};
+      const over=Math.max(0,Math.min(a.r,hero.r)-Math.max(a.l,hero.l))*Math.max(0,Math.min(a.b,hero.b)-Math.max(a.t,hero.t));
+      return {over:Math.round(over),width:Math.round(a.r-a.l),wrap:Math.round(wrap.r-wrap.l)}; });
+    ok(`${w}x${h}, no pearl: the question and the introduction do not run under the hero`,np.over===0,JSON.stringify(np));
+    if (h>w) ok(`${w}x${h}, no pearl: and they take the page's whole width, not its left half`,np.width>=np.wrap-2,JSON.stringify(np));
+  }
+  await page.evaluate(()=>{ pearlNow=window.__realPearlNow; homePage=0; S.screen='home'; render(); });
+
   for (const [w,h] of [[1024,768],[1180,820],[1280,800]]) {
     await page.setViewportSize({width:w,height:h}); await page.evaluate(()=>{ homePage=0; S.screen='home'; render(); });
     await still(`the hero's title at ${w}x${h}`);

@@ -257,7 +257,7 @@ jobs:
         run: node tests/verify-refimporter-pure.js
       - name: the figure viewer - only figures with a picture, a broken one shown as the message, the latest open wins, its zoom bar, caption and keys, the page held still (42 checks)
         run: node tests/verify-figviewer-pure.js
-      - name: connecting Apex - no message carries a key, the saved connection tested, another vendor's key refused, the models asked for and kept, nothing once Settings closes, and its markup with model names escaped (51 checks)
+      - name: connecting Apex - no message carries a key, the saved connection tested, another vendor's key refused, the models asked for and kept, nothing once Settings closes, and its markup with model names escaped (54 checks)
         run: node tests/verify-apexsetup-pure.js
       - name: the pen's tool rail and sticky notes - put away not redrawn for nothing, every tool, colour and size, undo and clear only this question's, a note kept and dragged, each tool's palette (64 checks)
         run: node tests/verify-rail-pure.js
@@ -269,6 +269,10 @@ jobs:
         run: node tests/verify-selftest-pure.js
       - name: an expired sign-in's HTML page is told from data, the sign-in probe from the manifest it asked for, and a figure from anything that is not an ok image, and the Claude adapter's check throws only on the sign-in page, and the sign-in bar asked at most every thirty seconds, online, and shown once (20 checks)
         run: node tests/verify-accessgate-pure.js
+      - name: the public build - no Worker, a header policy, no bank, figures or notes, the public and code-only flags, and build-pwa refusing --public without its own folders or an --out it would empty that is not a build folder (25 checks)
+        run: node tests/verify-public-pure.js
+      - name: a bank picked on the device - its name and id, a CSV or JSON list made into a package the import screen accepts, refusals by row, a zip's bank file and figures, and a module that can be inlined (27 checks)
+        run: node tests/verify-bankimport-pure.js
       - name: a progress record the app wrote is restored as it was, one it never wrote is refused whole before anything is taken, and an export leaves out what a restore would refuse, and the streak and the day's answers, ratings and sessions are counted as the page counted them (39 checks)
         run: node tests/verify-progressdata-pure.js
       - name: an encrypted backup is the five fields of its envelope, opened only at its fixed cost with its format and version as additional data, refusing what is damaged, the same letters open it however they were typed, and a new one needs twelve characters (24 checks)
@@ -279,7 +283,7 @@ jobs:
         run: node tests/verify-refimport-pure.js
       - name: a review session is every due card then new questions across chapters up to its size, and an interval is said in days, weeks or months, and the day's queue is noted as the page noted it (45 checks)
         run: node tests/verify-reviewqueue-pure.js
-      - name: what Apex sends and reads back is the window, the request and the stream it should be, whatever the chunk boundaries, with every signature kept, and the connection in use is the provider's own settings; the page's side of a turn, its stream painted, the relay remembered and a refusal said; another provider chosen (182 checks)
+      - name: what Apex sends and reads back is the window, the request and the stream it should be, whatever the chunk boundaries, with every signature kept, and the connection in use is the provider's own settings; the page's side of a turn, its stream painted, the relay remembered and a refusal said; another provider chosen (186 checks)
         run: node tests/verify-apexwire-pure.js
       - name: a turn's state is one object the page holds once, and each old name is a view of its own field; what a tool queued opens once the reply is in (31 checks)
         run: node tests/verify-apexturn-pure.js

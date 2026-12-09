@@ -18,7 +18,8 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 
-const OUT = path.join(__dirname, '..', 'dist', 'icons');
+/* SYSTOLE_ICONS_OUT: where build-pwa.js is writing, when that is not dist/ (--out, as the public build does). */
+const OUT = process.env.SYSTOLE_ICONS_OUT || path.join(__dirname, '..', 'dist', 'icons');
 
 const NAVY = '#0A1628', NAVY2 = '#12243F', TEAL = '#2DD4BF', TEAL2 = '#38BDF8';
 

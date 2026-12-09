@@ -21,6 +21,11 @@
  *   --report-json <file>  also write the results as JSON: suite, tags, status,
  *                  counts and time. No output text, so nothing licensed.
  *   --list         print the suites, their tags and what each covers, then exit
+ *   --reuse        do not measure a browser suite again when everything its
+ *                  last pass read is byte-identical (scripts/suite-cache.js,
+ *                  as `npm test` does). Printed REUSED, never as a pass; a run
+ *                  that reused anything writes no counts. Off by default: a
+ *                  private run is a measurement unless you ask otherwise.
  *
  * WHY THIS EXISTS. There are 158 suites and roughly 7282 checks, and they
  * were only ever runnable by remembering both the file name and that Playwright
@@ -338,6 +343,10 @@ const SUITES = [
      nothing of its own, moved to src/core/refimport.js. */
   /* What a saved progress record may hold (docs/ROADMAP.md, E1): the rules a restore, an export and a record from
      another window go through, moved to src/core/progressdata.js. */
+  /* A bank picked on the device (docs/PUBLIC-APP.md, step 2): src/core/bankimport.js's side for the import screen. */
+  ['bankimport-pure', 'a picked file\'s name is the bank\'s, held to what the app shows and never ACCSAP 12\'s id; a CSV or JSON list becomes a package the import screen\'s check accepts, with its bank block, counts and key, the bank\'s name as the chapter where there is no column; a refused file says why by row; a zip\'s one bank file and figures folder are found, junk left out, and the figure carried; the module can be inlined in a page'],
+  /* The public build (docs/PUBLIC-APP.md): scripts/build-public.js's check of its output and build-pwa.js's --public guards. */
+  ['public-pure', 'a folder is the public build or says why: no Worker, a header policy, no bank, figures or notes, and the public and code-only flags in the app and loader; build-pwa.js refuses --public without --no-content, --content and --out, and an --out it would empty that is not a build folder of the checkout'],
   /* A reply told from the sign-in page an expired session gets instead (docs/ROADMAP.md, E1): moved to
      src/core/accessgate.js. */
   ['accessgate-pure', 'an HTML reply where data was asked for is a lapsed session; the sign-in probe is lapsed on an opaque redirect, a 3xx or the sign-in page; a figure is an ok reply with an image type, never a 200 sign-in page, an octet-stream or nothing cached; the Claude adapter\'s check throws its message on the sign-in page and on nothing else'],
@@ -668,7 +677,8 @@ const SUITES = [
    and since its screens: results-pure, memoryscreen-pure, rhythmlab-pure, annotations-pure, mockreport-pure,
    search-pure, study-pure, refs-pure, quiz-pure, mock-pure,
    sessions-pure, statsscreen-pure, homescreen-pure, apexpanel-pure. And since roadmap E5: framemeter-pure, frames. And since roadmap E2: actions-pure. And since E1's leaves: refimport-pure, progressdata-pure, stroke-pure; and its readers: progressstats-pure. And since E7's review: backupcrypto-pure. And since figures were written with their size: imagesize-pure. And since E1's tokenizer: terms-pure; and the pearl's card: pearl-pure; and the fence: fence-pure; and the themes: themes-pure; and the notes seeding: refseed-pure; and resuming a deck: resume-pure; and the figure viewer's zoom row: figzoom-pure; and the sign-in page told from a reply: accessgate-pure. And since the UI revamp's CSS-variable lint: cssvars-pure; and its header capsule: gnav-pure; and its glass budget: glassbudget. And since E1's screens' wiring: echoscreen-pure, notesearchscreen-pure. And since roadmap D1's colour lint: hexcolours-pure. And since the design review's Auto and focus lint: cssstates-pure. */
-const PENDING_RECORD = ['voicesession-pure', 'settings-pure', 'shared-pure', 'ecgmonitor-pure', 'lazy-pure', 'e1done-pure', 'progress-pure', 'page-pure', 'peek-pure', 'notereviews-pure', 'groundaudit-pure', 'geminimodels-pure', 'quizdeck-pure', 'oneshot-pure', 'reviewlog-pure', 'textkit-pure', 'dailyq-pure', 'bullseye-pure', 'geminiturn-pure', 'geminifetch-pure', 'cssstates-pure', 'selftest-pure', 'pearlfit-pure', 'brainlive-pure', 'rail-pure', 'apexsetup-pure', 'figviewer-pure', 'refimporter-pure', 'pearlcurrent-pure', 'heroheart-pure', 'ink-pure', 'apexsummary-pure', 'apexcontext-pure', 'apextools-pure', 'ranker-pure', 'notesbatch-pure', 'apex-cache-usage', 'apex-eval-offline', 'sessionbrain-pure', 'glassbudget', 'gnav-pure', 'framemeter-pure', 'frames', 'cssvars-pure', 'backupcrypto-pure', 'accessgate-pure', 'figzoom-pure', 'resume-pure', 'refseed-pure', 'themes-pure', 'fence-pure', 'pearl-pure', 'terms-pure', 'imagesize-pure', 'backupcrypto', 'progressstats-pure', 'stroke-pure', 'progressdata-pure', 'refimport-pure', 'providererror-pure', 'reviewqueue-pure', 'apexwire-pure', 'apexturn-pure', 'apexloop-pure', 'results-pure', 'memoryscreen-pure', 'rhythmlab-pure', 'annotations-pure', 'mockreport-pure', 'search-pure', 'study-pure', 'refs-pure', 'quiz-pure', 'mock-pure', 'sessions-pure', 'statsscreen-pure', 'homescreen-pure', 'apexpanel-pure', 'actions-pure', 'confusable-pure', 'circulation-pure', 'echoscreen-pure', 'hexcolours-pure', 'notesearchscreen-pure', 'weaklist-pure'];
+/* Waiting since the public build (docs/PUBLIC-APP.md): public-pure, and its step 2: bankimport-pure. */
+const PENDING_RECORD = ['bankimport-pure', 'public-pure', 'voicesession-pure', 'settings-pure', 'shared-pure', 'ecgmonitor-pure', 'lazy-pure', 'e1done-pure', 'progress-pure', 'page-pure', 'peek-pure', 'notereviews-pure', 'groundaudit-pure', 'geminimodels-pure', 'quizdeck-pure', 'oneshot-pure', 'reviewlog-pure', 'textkit-pure', 'dailyq-pure', 'bullseye-pure', 'geminiturn-pure', 'geminifetch-pure', 'cssstates-pure', 'selftest-pure', 'pearlfit-pure', 'brainlive-pure', 'rail-pure', 'apexsetup-pure', 'figviewer-pure', 'refimporter-pure', 'pearlcurrent-pure', 'heroheart-pure', 'ink-pure', 'apexsummary-pure', 'apexcontext-pure', 'apextools-pure', 'ranker-pure', 'notesbatch-pure', 'apex-cache-usage', 'apex-eval-offline', 'sessionbrain-pure', 'glassbudget', 'gnav-pure', 'framemeter-pure', 'frames', 'cssvars-pure', 'backupcrypto-pure', 'accessgate-pure', 'figzoom-pure', 'resume-pure', 'refseed-pure', 'themes-pure', 'fence-pure', 'pearl-pure', 'terms-pure', 'imagesize-pure', 'backupcrypto', 'progressstats-pure', 'stroke-pure', 'progressdata-pure', 'refimport-pure', 'providererror-pure', 'reviewqueue-pure', 'apexwire-pure', 'apexturn-pure', 'apexloop-pure', 'results-pure', 'memoryscreen-pure', 'rhythmlab-pure', 'annotations-pure', 'mockreport-pure', 'search-pure', 'study-pure', 'refs-pure', 'quiz-pure', 'mock-pure', 'sessions-pure', 'statsscreen-pure', 'homescreen-pure', 'apexpanel-pure', 'actions-pure', 'confusable-pure', 'circulation-pure', 'echoscreen-pure', 'hexcolours-pure', 'notesearchscreen-pure', 'weaklist-pure'];
 
 /* ── suites deleted since the record was last written ───────────────────────
    The mirror of PENDING_RECORD. A suite removed from the registry is still in
@@ -754,6 +764,8 @@ if (flag('--help') || flag('-h')) {
   --suite-timeout <N>    Set the per-suite limit in minutes (0 disables it)
   --report-json <file>   Write counts and timings without suite output
   --no-record           Preserve the existing recorded test counts
+  --reuse               Reuse a browser suite's pass when nothing it read has
+                        changed (printed REUSED; such a run writes no counts)
   --bail                Stop at the first failure
   --pwa                 Build, serve and verify the split build
                         (with --only pwa, and no other suite)
@@ -764,7 +776,7 @@ if (flag('--help') || flag('-h')) {
 }
 
 const VALUED = ['--only', '--skip', '--engine', '--tag', '--report-json', '--suite-timeout', '--jobs'];
-const SWITCHES = new Set(['--bail', '--pwa', '--list', '--no-record']);
+const SWITCHES = new Set(['--bail', '--pwa', '--list', '--no-record', '--reuse']);
 const positional = [], seenOptions = new Set();
 const argumentError = message => {
   console.error(`${message}\nUse --help to see verification options.`);
@@ -1049,6 +1061,46 @@ if (JOBS > 1) {
    below, where provenance() is in scope. */
 let STARTED_ON = '';
 const results = [];
+
+/* ── --reuse: the result cache, for a private run ─────────────────────────────
+   `npm test` stopped re-measuring what had not changed (scripts/suite-cache.js);
+   this runner did not, so every private run was the whole hour again in each
+   engine, and a WebKit run asked for one changed suite still measured eighty.
+   --reuse asks the same cache, under the same rule: a browser suite's pass is
+   reused only when everything it read is byte-identical, the build it was
+   handed included (less its stamp), along with the tools, the day and the
+   variables its source reads. A pure suite is always measured: they are the
+   guards, and they are fast.
+
+   This runner adds two things to the key. Its own source, as a part of the
+   fingerprint, since it decides how a suite is started; and the build must be
+   inside the repository, because the cache keys only files there: a build
+   elsewhere would be no part of the key, and one pass would be reused for any
+   build at all. So a URL target, or a build outside the repository, turns
+   --reuse off and says why. CI and SYSTOLE_NO_CACHE turn it off as they do for
+   npm test, and so does Firefox, which the cache cannot trace.
+
+   A reuse is not a measurement. It prints REUSED with the time of the pass,
+   counts no checks, is reported as `reused` in --report-json, and a run that
+   reused anything writes no counts record (writeStats). */
+const SuiteCache = require(path.join(ROOT, 'scripts', 'suite-cache.js'));
+const TARGET_REL = TARGET_IS_URL ? null : (() => {
+  const { relativeIn, rootsOf } = require(path.join(ROOT, 'scripts', 'trace-inputs.js'));
+  const r = relativeIn(TARGET, rootsOf(ROOT));
+  return r === null ? null : r.split(path.sep).join('/');
+})();
+let CACHE = null;
+const REUSE_OFF = !flag('--reuse') ? '' : TARGET_IS_URL ? 'the target is a URL, which the cache cannot read'
+  : TARGET_REL === null ? 'the build is outside the repository, so it would be no part of the key'
+  : SuiteCache.disabledBy(process.env, ENGINE);
+const reusable = name => !!CACHE && tagsOf(name).includes('browser') && !tagsOf(name).includes('pure');
+function openCache() {
+  if (!flag('--reuse')) return;
+  if (REUSE_OFF) { console.log(`  --reuse: off (${REUSE_OFF}); every suite is measured.\n`); return; }
+  const self = require('crypto').createHash('sha256').update(fs.readFileSync(__filename)).digest('hex').slice(0, 16);
+  CACHE = SuiteCache.open({ root: ROOT, engine: ENGINE, commit: STARTED_ON, override: { verifier: self } });
+  console.log('  --reuse: a browser suite whose inputs are identical to an earlier pass is REUSED, not measured.\n');
+}
 /* The --pwa phases, which run outside the suite loop. Recorded here so the
    report covers everything the invocation measured: without them a run whose
    split build failed reported every suite it listed as passing, and only
@@ -1069,8 +1121,10 @@ if (REPORT_JSON) process.on('exit', code => {
   const git = c => { try { return execSync(c, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (_) { return ''; } };
   const suites = results.map(r => {
     const c = countsOf(r.out);   // a suite that died still ran what it printed
-    return { suite: r.name, tags: tagsFor(r.name), status: r.failed === null ? 'died' : (r.ok ? 'pass' : 'fail'),
+    const row = { suite: r.name, tags: tagsFor(r.name), status: r.failed === null ? 'died' : (r.ok ? 'pass' : 'fail'),
              checks: c.checks, passed: c.passed, failed: c.failed, durationMs: r.ms };
+    /* --reuse: a pass from an earlier run, measured then and not now. */
+    return r.reused ? Object.assign(row, { status: 'reused' }) : row;
   }).concat(phases);
   const doc = {
     format: 'systole-verify-report', version: 1,
@@ -1078,6 +1132,7 @@ if (REPORT_JSON) process.on('exit', code => {
     target: TARGET_IS_URL ? 'url' : 'file', exitCode: code,
     selected: chosen.length, ran: suites.length,
     passed: suites.filter(s => s.status === 'pass').length,
+    reused: suites.filter(s => s.status === 'reused').length,
     checks: suites.reduce((n, s) => n + s.checks, 0),
     suites,
   };
@@ -1098,8 +1153,21 @@ for (const [signal, status] of [['SIGINT', 130], ['SIGTERM', 143]])
 function runSuite(name, claim) {
   return new Promise(resolve => {
     const t = Date.now();
+    /* --reuse: asked first, and failing open, to measuring. The key names the
+       suite's file and the build as the repository spells it. */
+    const key = `verify-${name}`, keyArgs = [TARGET_REL];
+    let prep = null;
+    if (reusable(name)) {
+      let d; try { d = CACHE.decide(key, keyArgs); } catch (e) { d = { reuse: false }; }
+      if (d.reuse) {
+        return resolve({ name, claim, reused: true, at: d.entry.result.at, saved: d.entry.result.seconds || 0,
+          passed: 0, failed: 0, checks: 0, secs: '0', ms: 0, ok: true, out: '', sections: [] });
+      }
+      try { prep = CACHE.prepare(key); } catch (e) { prep = null; }
+    }
+    const base = childEnv({ NODE_PATH: nodePath, SYSTOLE_ENGINE: ENGINE });
     const ch = spawn(process.execPath, [path.join(ROOT, 'tests', `verify-${name}.js`), TARGET], {
-      env: childEnv({ NODE_PATH: nodePath, SYSTOLE_ENGINE: ENGINE }),
+      env: prep ? CACHE.env(base, prep) : base,
       detached: process.platform !== 'win32',
     });
     activeChildren.add(ch);
@@ -1126,6 +1194,14 @@ function runSuite(name, claim) {
       cancel();
       const m = out.match(/(\d+)\s+passed,\s+(\d+)\s+failed/);
       const passed = m ? +m[1] : 0, failed = stopped ? null : (m ? +m[2] : null);
+      /* Only a pass the tracer vouches for is kept; anything else forgets the
+         passes that held for these inputs (scripts/suite-cache.js store()). */
+      if (prep) {
+        const ok = !stopped && status === 0 && failed === 0;
+        try { CACHE.store(key, keyArgs, prep, { status: ok ? 'pass' : 'fail', seconds: (Date.now() - t) / 1000, startedAt: t }); }
+        catch (e) { CACHE.notRemembered.push({ name: key, why: `the cache could not keep it (${e.code || e.message})` }); }
+        CACHE.discard(prep);
+      }
       resolve({
         name, claim, passed, failed, checks: passed + (failed || 0),
         secs: ((Date.now() - t) / 1000).toFixed(0), ms: Date.now() - t,
@@ -1161,6 +1237,10 @@ const { causeOf, noteOf, countsOf } = require(path.join(ROOT, 'scripts', 'cause.
 function report(r) {
   const head = JOBS > 1 ? `  ${r.name.padEnd(14)} ` : '';
   let said = '', note = [];
+  if (r.reused) {
+    console.log(`${head}REUSED  inputs identical to the pass of ${String(r.at).slice(0, 16).replace('T', ' ')}Z  (${Number(r.saved).toFixed(0)}s not spent)`);
+    return;
+  }
   if (r.failed === null) {
     /* Checks that ran before the throw are real and are lost from the count,
        so say how many rather than letting the table imply none happened. */
@@ -1228,6 +1308,7 @@ async function runSerial(list) {
    preserved, which is what every previous run printed. */
 (async () => {
 STARTED_ON = provenance();
+openCache();
 if (JOBS === 1) {
   await runSerial(chosen);
 } else {
@@ -1258,6 +1339,10 @@ if (flag('--bail') && stopScheduling) console.log('\n  --bail: stopping here.\n'
    run still writes nothing: it measures a different browser. */
 function writeStats(pwaCount) {
   if (flag('--no-record')) return;
+  /* A reused suite was not measured in this run, and the record holds what a
+     run measured. */
+  const reusedN = results.filter(r => r.reused).length;
+  if (reusedN) { console.log(`  counts not written: ${reusedN} suite${reusedN === 1 ? ' was' : 's were'} reused, not measured\n`); return; }
   /* A URL run measures the split build, and the numbers in the docs are the
      single-file build's. Same reason --engine webkit does not write: a true
      number about the wrong thing is still wrong in the sentence it lands in. */
@@ -1362,7 +1447,15 @@ const blockers = results.filter(r => !r.ok && r.name !== 'stats');
 
 const total = results.reduce((n, r) => n + r.checks, 0);
 const bad = results.filter(r => !r.ok);
-console.log(`\n  ${total} checks across ${results.length} suites in ${((Date.now() - t0) / 60000).toFixed(1)} min`);
+const reusedList = results.filter(r => r.reused);
+console.log(`\n  ${total} checks across ${results.length - reusedList.length} suites in ${((Date.now() - t0) / 60000).toFixed(1)} min`);
+if (CACHE) {
+  /* The line AGENTS.md asks a report to quote as it stands. */
+  console.log(`  ${results.length - reusedList.length} measured now, ${reusedList.length} reused`
+    + (reusedList.length ? ` (${(reusedList.reduce((n, r) => n + Number(r.saved || 0), 0) / 60).toFixed(1)} min not spent)` : ''));
+  const kept = CACHE.notRemembered.slice(0, 8);
+  for (const x of kept) console.log(`    not kept for reuse: ${x.name} — ${x.why}`);
+}
 /* Where the time went: the longest sections of the run, so the next speed-up
    is aimed at a measured step. Section names are the suites' own headings,
    never suite output. */

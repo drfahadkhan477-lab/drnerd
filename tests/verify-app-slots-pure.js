@@ -217,11 +217,11 @@ head('every module of src/ the app runs is a slot of the committed shell');
      file never reaches the app, and nothing above would say so, because a
      module left inline is reported only at a cut. apex.js, wiggers.js and
      vision.js were such copies, the inline ones newer, until they were cut.
-     src/worker and src/lab are other deployables. The two bank modules are
+     src/worker and src/lab are other deployables. The three bank modules are
      read by the split build's own scripts (build-pwa, csp, extract-content),
-     not by the shell. */
+     not by the shell; bankimport.js also by scripts/import-bank.js. */
   const SHELL = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
-  const NOT_IN_SHELL = ['src/core/bankpack.js', 'src/core/bankstore.js'];
+  const NOT_IN_SHELL = ['src/core/bankimport.js', 'src/core/bankpack.js', 'src/core/bankstore.js'];
   const mods = Object.keys(Slots.repoSources(ROOT).srcs).filter(n => !/^src\/(worker|lab)\//.test(n)).sort();
   const slots = n => SHELL.split(Slots.token('src', n)).length - 1;
   const loose = mods.filter(n => !NOT_IN_SHELL.includes(n) && slots(n) !== 1);

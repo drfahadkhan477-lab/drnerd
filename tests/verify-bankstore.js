@@ -52,10 +52,10 @@ function loaderText() {
   return new Function('return `' + body + '`;')();
 }
 const BUILD_ID = '1111111111111111';
-function page(noContent) {
-  const mods = noContent ? '<script>\n' + ['zipread.js', 'bankpack.js', 'bankstore.js'].map(f => read('src/core/' + f)).join('\n') + '\n</script>\n' : '';
+function page(noContent, pub = false) {
+  const mods = noContent ? '<script>\n' + ['zipread.js', 'bankpack.js', 'bankimport.js', 'bankstore.js'].map(f => read('src/core/' + f)).join('\n') + '\n</script>\n' : '';
   return '<!doctype html><html><head><meta charset="utf-8"></head><body><div id="splash"><span class="sp-word"></span><span class="sp-sub"></span></div>' + mods +
-    loaderText().replace('__BUILD_ID__', BUILD_ID).replace('__APP_INTEGRITY__', 'sha256-' + require('crypto').createHash('sha256').update(APP).digest('base64')).replace('__COMMIT__', 'c1').replace('__HEART_MESH__', '').replace('__NO_CONTENT__', noContent ? 'true' : 'false') +
+    loaderText().replace('__BUILD_ID__', BUILD_ID).replace('__APP_INTEGRITY__', 'sha256-' + require('crypto').createHash('sha256').update(APP).digest('base64')).replace('__COMMIT__', 'c1').replace('__HEART_MESH__', '').replace('__NO_CONTENT__', noContent ? 'true' : 'false').replace('__PUBLIC_BUILD__', pub ? 'true' : 'false') +
     '</body></html>';
 }
 /* The stand-in app does what the real one does with the notes: fetches the
@@ -136,6 +136,18 @@ const settle = (pg, fn, arg) => pg.waitForFunction(fn, arg === undefined ? null 
     splashHidden: document.getElementById('splash').style.display === 'none' }));
   ok('the import screen is shown, over a hidden splash', first.dialog && first.splashHidden, JSON.stringify(first));
   ok('and the app is not started on nothing', !first.ran);
+  /* The words on it: the owner's build names the packer; the public build (docs/PUBLIC-APP.md) speaks to anyone. */
+  const ownerSaid = await pg.evaluate(() => (document.getElementById('bankImport') || {}).textContent || '');
+  ok('the owner\'s import screen names the package tools/pack-content.js makes', /tools\/pack-content\.js/.test(ownerSaid) && !/right to use/.test(ownerSaid), ownerSaid.slice(0, 160));
+  {
+    const pp = await ctx.newPage();
+    await pp.route('**/*', r => r.fulfill({ status: 200, contentType: 'text/html', body: page(true, true) }));
+    await pp.goto('http://public.test/');
+    await settle(pp, () => document.getElementById('bankImport'));
+    const pubSaid = await pp.evaluate(() => (document.getElementById('bankImport') || {}).textContent || '');
+    ok('the public build\'s speaks to anyone: a bank they have the right to use, and no tools/pack-content.js', /right to use/.test(pubSaid) && !/pack-content/.test(pubSaid), pubSaid.slice(0, 160));
+    await pp.close();
+  }
   ok('no request went to content/ at all', contentHits.length === 0, contentHits.join(','));
 
   section = 'refused package';
@@ -327,6 +339,39 @@ const settle = (pg, fn, arg) => pg.waitForFunction(fn, arg === undefined ? null 
   ok('and the app starts on it at the next launch, the page still lacking the method',
      await within(ob.pg.evaluate(() => !!window.__appRan && window.__appRan.q === 2 && typeof new File(['x'], 'p.zip').arrayBuffer === 'undefined'), 5000) === true);
   await within(ob.ctx.close(), 5000);
+
+  section = 'csv and zip';
+  head('a CSV, and a zip of one with its figures, imported as a package is (docs/PUBLIC-APP.md)');
+  {
+    /* What a spreadsheet saves: the columns by their own names, an answer letter. Invented text. */
+    const CSV = 'ID,Category,Question,Option A,Option B,Option C,Correct Answer,Figures\n' +
+                'CZ_1,Valves,Zq one,Za,Zb,Zc,B,\nCZ_2,Rhythm,Zq two,Zd,Ze,,A,CZ_2.jpg\n';
+    const pickAndRun = async (name, mimeType, buffer) => {
+      const w = await open(true);
+      await settle(w.pg, () => document.getElementById('bankFile'));
+      const nav = w.pg.waitForNavigation({ timeout: 15000 }).catch(() => null);
+      if (await w.pg.$('#bankFile')) await w.pg.setInputFiles('#bankFile', { name, mimeType, buffer });
+      const said = await w.pg.waitForFunction(() => { const s = document.getElementById('bankStatus'); return s && /Imported|Not imported/.test(s.textContent) && s.textContent; }, null, { timeout: 15000 }).then(h => h.jsonValue()).catch(() => '');
+      if (/^Imported/.test(said)) { await nav; await settle(w.pg, () => window.__appRan); }
+      const ran = await within(w.pg.evaluate(() => window.__appRan ? { q: window.__appRan.q, ids: window.__appRan.ids, bank: window.__appRan.bank, figs: Object.keys(window.__appRan.imgs || {}) } : null), 5000);
+      await within(w.ctx.close(), 5000);
+      return { said, ran };
+    };
+    const lone = await pickAndRun('Valve Bank.csv', 'text/csv', Buffer.from(CSV.replace('A,CZ_2.jpg', 'A,')));
+    ok('a CSV picked on the import screen is stored, in counts', /^Imported 2 questions and 0 figures/.test(lone.said), lone.said);
+    ok('and the app starts on it, named after the file', !!lone.ran && lone.ran.q === 2 && lone.ran.ids.join(',') === 'CZ_1,CZ_2' && lone.ran.bank && lone.ran.bank.bank && lone.ran.bank.bank.name === 'Valve Bank' && lone.ran.bank.bank.id === 'valve-bank',
+       JSON.stringify(lone.ran && { q: lone.ran.q, ids: lone.ran.ids, bank: lone.ran.bank && lone.ran.bank.bank }));
+    const zdir = path.join(TMP, 'csvzip');
+    fs.mkdirSync(path.join(zdir, 'Mine', 'figures'), { recursive: true });
+    fs.writeFileSync(path.join(zdir, 'Mine', 'bank.csv'), CSV);
+    fs.writeFileSync(path.join(zdir, 'Mine', 'figures', 'CZ_2.jpg'), JPG);
+    const zipped = await pickAndRun('mine.zip', 'application/zip', require('../scripts/zip.js').zipOf(zdir, ['Mine/bank.csv', 'Mine/figures/CZ_2.jpg']));
+    ok('a zip of a CSV and its figures folder is stored with the figure', /^Imported 2 questions and 1 figures/.test(zipped.said), zipped.said);
+    ok('and the app starts on it, the figure on its question', !!zipped.ran && zipped.ran.q === 2 && zipped.ran.figs.join(',') === 'CZ_2', JSON.stringify(zipped.ran && { q: zipped.ran.q, figs: zipped.ran.figs }));
+    const refused = await pickAndRun('bad.csv', 'text/csv', Buffer.from('ID,Question,A,B,Answer\nBZ_1,Zq,x,y,E\n'));
+    ok('a CSV the reader refuses says why, by row, with no word of the question, and nothing is stored',
+       /^Not imported: no bank was written \(1 problem\(s\)\): row 2 \(id BZ_1\): its answer is not one of its 2 options/.test(refused.said) && /Nothing was changed\.$/.test(refused.said) && !/Zq/.test(refused.said) && refused.ran === null, refused.said);
+  }
 
   section = 'normal build';
   head('a normal build\'s loader is exactly as it was');

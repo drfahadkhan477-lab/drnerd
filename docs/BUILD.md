@@ -134,6 +134,9 @@ mkdir -p source && cp ~/Downloads/ACCSAP*.html source/       # dropped in source
 
 ## How the build works
 
+The public app, which ships no bank and has no relay, is built separately by
+`npm run build:public` into `build/public/`. See `docs/PUBLIC-APP.md`.
+
 `npm run build -- path/to/export.html` runs `scripts/assemble-app.js`.
 `app/systole.html` is the app with every payload replaced by a slot token
 (`scripts/app-slots.js`), and the assembler fills each slot:
@@ -387,12 +390,26 @@ SYSTOLE_NO_CACHE=1 npm test       # no cache at all
 ```
 
 What it never does. A failure is never kept, and it drops any kept pass that
-the failure contradicts. The pure suites, the split build and
-`scripts/verify.js` (`test:private`, and the record) are always measured. CI
-never reuses anything: with `CI` set the cache is off. A run the tracer cannot
+the failure contradicts. The pure suites and the split build are always
+measured, and so is `scripts/verify.js` (`test:private`, and the record) unless
+it is given `--reuse`. CI never reuses anything: with `CI` set the cache is off. A run the tracer cannot
 vouch for is measured every time, with the reason on the last lines: it
 starts a program other than node and the browser, uses `fs.glob` or
 `fs.watch`, or changes its own input while it runs.
+
+On the private build. `npm run test:private` measures everything, as a
+record needs. After a change, `npm run test:private:reuse` asks the same cache
+and measures only the browser suites the change reaches, and `npm run
+test:ipad` does that in WebKit, for the browser suites, which is the run
+`AGENTS.md` asks for at the end of a change that can reach the iPad. The first
+such run in a clone measures everything, as `npm test`'s does. The key is the
+one above, plus the code of `scripts/verify.js` itself; the build must be
+inside the repository (a build elsewhere, or a URL, turns `--reuse` off and
+says why), and it is held less its stamp as above, so a rebuild whose only
+difference is the commit is reused while a change to anything the build
+carries is measured. A run that reused anything prints `REUSED` for each such
+suite, ends with how many were measured now and how many reused, marks them
+`reused` in `--report-json`, and writes no counts record.
 
 What it cannot know. Playwright reports no `file://` request in Firefox, so a
 Firefox page loaded from the repository depends on files nothing here would
@@ -772,7 +789,7 @@ checks over HTTP. Those extra synthetic split-build checks have their own
 results. The published count uses the split build measured from the licensed
 bank, and synthetic runs cannot write the recorded counts.
 
-`syntax` parses source and lists suites. `logic` runs the 160 suites that are pure Node
+`syntax` parses source and lists suites. `logic` runs the 162 suites that are pure Node
 and repeats them under `TZ=America/New_York` to catch local date and DST bugs.
 If a suite stalls during that repeat or a local public test run, the test
 runner stops it, names the suite and continues to the remaining checks.
@@ -1107,7 +1124,7 @@ src/core/     heart3d · physio · leads12 · fsrs · vision · profile · rhyth
 src/ui/       wiggers · ecg12 · apex · pencil · heroRhythm · echo
 app/          systole.html · css/*.css          (the app, payloads as slots)
 scripts/      assemble-app · verify · build-pwa · serve · shots
-tests/        158 suites · 160 need no browser · + pwa
+tests/        158 suites · 162 need no browser · + pwa
 docs/         BUILD · BUILD-PLAN · REFERENCE-GUIDE · reference-examples/
 ```
 
