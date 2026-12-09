@@ -229,5 +229,43 @@ head('the page\'s names are the calls into this');
      slot < 0 ? 'no slot' : 'slot at ' + slot);
 }
 
+head('moved from the page in E1, part 7l: the streak, and the day\'s answers, ratings and sessions');
+{
+  /* Run in a context of their own, with a clock held still: the backup reminder is a timer. */
+  const world = (S, today = '2026-03-08') => {
+    const log = [], c = { setTimeout: (f, ms) => { log.push('timer ' + ms); f(); } };
+    vm.createContext(c); vm.runInContext(read('src/core/progressdata.js'), c);
+    const env = { S: () => S, todayISO: () => today, addDays: (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); },
+      toast: m => log.push('toast ' + m) };
+    return { P: c.ProgressData || {}, env, S, log };
+  };
+  const safe = f => { try { f(); return ''; } catch (e) { return 'THREW ' + e.message; } };
+  { const a = world({ lastReviewDay: '2026-03-07', reviewStreak: 4 }); const e1 = safe(() => a.P.bumpStreak(a.env));
+    const b = world({ lastReviewDay: '2026-03-05', reviewStreak: 4 }); const e2 = safe(() => b.P.bumpStreak(b.env));
+    const c = world({ lastReviewDay: '2026-03-08', reviewStreak: 4 }); const e3 = safe(() => c.P.bumpStreak(c.env));
+    ok('a review the day after the last adds a day to the streak; after a gap it starts again at one; twice in a day changes nothing',
+       !e1 && !e2 && !e3 && a.S.reviewStreak === 5 && a.S.lastReviewDay === '2026-03-08' && b.S.reviewStreak === 1 && b.S.lastReviewDay === '2026-03-08' && c.S.reviewStreak === 4,
+       e1 + e2 + e3 + show([a.S, b.S, c.S])); }
+  { const w = world({ daily: {}, sinceBackup: 0 }); const e = safe(() => { w.P.logAnswer(true, w.env); w.P.logAnswer(false, w.env); });
+    ok('an answer counts on the day, a right one twice over, and since the last backup', !e && show(w.S.daily) === show({ '2026-03-08': { a: 2, c: 1, r: 0 } }) && w.S.sinceBackup === 2 && w.log.length === 0, e + show(w.S) + show(w.log));
+    const r = world({ daily: {}, sinceBackup: 149 }); const e2 = safe(() => r.P.logAnswer(true, r.env));
+    ok('and the hundred-and-fiftieth since the last backup is told to back up, after a moment', !e2 && r.S.sinceBackup === 150 && r.log[0] === 'timer 900' && /^toast 150 answers since your last backup/.test(r.log[1] || ''), e2 + show(r.log)); }
+  { const w = world({ daily: { '2026-03-08': { a: 3, c: 2 } } }); const n = world({ daily: {} });
+    const e = safe(() => { w.P.logRated(w.env); w.P.logRated(w.env); n.P.logRated(n.env); });
+    ok('a rating counts on the day, from none on an older record, and makes a day that had none', !e && w.S.daily['2026-03-08'].r === 2 && w.S.daily['2026-03-08'].a === 3 && show(n.S.daily) === show({ '2026-03-08': { a: 0, c: 0, r: 1 } }), e + show([w.S.daily, n.S.daily])); }
+  { const w = world({ daily: { '2026-03-08': { a: 3, c: 2, r: 1, sessions: 1 } } }); const n = world({ daily: {} });
+    const e = safe(() => { w.P.logStudyCompletion(w.env); n.P.logStudyCompletion(n.env); });
+    ok('a session finished counts on the day, and makes a day that had none', !e && w.S.daily['2026-03-08'].sessions === 2 && show(n.S.daily) === show({ '2026-03-08': { a: 0, c: 0, sessions: 1 } }), e + show([w.S.daily, n.S.daily])); }
+  const page = blankComments(read('app/systole.html'));
+  const LINES = ['function bumpStreak(){ ProgressData.bumpStreak(PROGRESS_LOG_ENV); }', 'function logAnswer(ok){ ProgressData.logAnswer(ok,PROGRESS_LOG_ENV); }',
+    'function logRated(){ ProgressData.logRated(PROGRESS_LOG_ENV); }', 'function logStudyCompletion(){ ProgressData.logStudyCompletion(PROGRESS_LOG_ENV); }'];
+  ok('the page keeps the four as one line each into ProgressData, over PROGRESS_LOG_ENV', LINES.every(l => page.split(l).length === 2), LINES.filter(l => page.split(l).length !== 2).join(' | '));
+  const ENV = 'const PROGRESS_LOG_ENV={S:()=>S,todayISO:()=>todayISO(),addDays:(d,n)=>addDays(d,n),toast:m=>toast(m)};';
+  const MOD = blankComments(read('src/core/progressdata.js'));
+  const asked = [...new Set([...MOD.slice(MOD.indexOf('function bumpStreak(env)')).matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  ok('PROGRESS_LOG_ENV lends the page\'s own names, and they are what the four ask of env', page.split(ENV).length === 2 && show(asked) === show(['S', 'addDays', 'toast', 'todayISO']), show(asked));
+  ok('and the bodies are no longer the page\'s', !page.includes("setTimeout(()=>toast('150 answers") && !page.includes('S.reviewStreak = (S.lastReviewDay===addDays(t,-1))'));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

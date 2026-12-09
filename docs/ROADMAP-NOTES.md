@@ -924,6 +924,18 @@ changed check seen to fail. Chromium caught what the pure checks had not: the mo
 every header threw. They read it as a property now, and `verify-gnav-pure` holds that no accessor of `GNAV_ENV` is called and
 draws the header over the page's own `GNAV_ENV`, both seen to fail on that defect.
 Next: 7k, figures and the related question.
+*Done (9 December 2026):* part 7l, an answer's bookkeeping (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken before
+7k at the owner's word. `bumpStreak`, `logAnswer`, `logRated` and `logStudyCompletion` are `ProgressData`'s (`PROGRESS_LOG_ENV`),
+`observeReviewQueue` is `ReviewQueue`'s (`REVIEW_OBSERVE_ENV`), `reviewDeck` is `QuizDeck`'s (`REVIEW_DECK_ENV`, which hands
+`Memory` only where the page has it), `hapticAnswer`, `recordAnswer`, `seedFirstCard` and `announceResult` are `QuizScreen`'s
+(`QUIZ_ANSWER_ENV` for the two that write the record), and `recordResume`, `saveResume` and `clearResume` are `Resume`'s
+(`RESUME_ENV`). Each body as it stood (undoing the renames gives back the shell's text exactly; `ReviewQueue.due` and
+`Resume.keep` became the modules' own `due` and `keep`). The page keeps each name as one line, so `QUIZ_ENV`, `QUIZ_RATE_ENV`,
+`MOCK_RUN_ENV`, `STUDY_ENV`, `QUIZ_DECK_ENV` and `QUIZ_START_ENV` are unchanged. Held by `verify-progressdata-pure`,
+`verify-reviewqueue-pure`, `verify-quizdeck-pure`, `verify-quiz-pure` and `verify-resume-pure` (each moved body run over a stub
+env, each env read from the page and held to what the module asks) and `verify-confusable-pure`, which now deals through the
+module over the page's own `REVIEW_DECK_ENV`; each new or changed check seen to fail.
+Next: 7k, figures and the related question.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
