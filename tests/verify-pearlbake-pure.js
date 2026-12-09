@@ -278,8 +278,12 @@ ok('assemble-app fills REF_PEARLS from the REF_SEED it builds',
 const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
 ok('the page carries the slot exactly once',
    app.split('/*REF_PEARLS_START*/@@SLOT[payload:REF_PEARLS]@@/*REF_PEARLS_END*/').length === 2);
+/* pearlAll() is src/app/home.js's since roadmap E1, part 7u: the page keeps the name, and lends REF_PEARLS through HOME_PAGE_ENV. */
+const homeMod = blankComments(fs.readFileSync(path.join(ROOT, 'src', 'app', 'home.js'), 'utf8'));
 ok('and pearlAll() hands it to harvest()',
-   /Pearl\.harvest\(REF,\s*typeof REF_PEARLS==='object'\?REF_PEARLS:null\)/.test(app));
+   /env\.Pearl\.harvest\(env\.REF,\s*typeof env\.REF_PEARLS==='object'\?env\.REF_PEARLS:null\)/.test(homeMod)
+   && app.split('function pearlAll(){ return HomeScreen.pearlAll(HOME_PAGE_ENV); }').length === 2
+   && app.split("get REF_PEARLS(){ return typeof REF_PEARLS==='undefined'?undefined:REF_PEARLS; }").length === 2);
 
 /* WHAT THE OWNER'S iPAD SHOWED AS PEARLS (22 October 2026): a figure's caption titled "Caption:", a bolded grade
    ("Class IIb") as the title, an extraction heading ("Extracted text (7)") as the title, a descriptive sentence with

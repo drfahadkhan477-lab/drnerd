@@ -582,6 +582,205 @@ function pearlLadderHtml(p,kit){
       ${s.lead?`<em class="pearl-lead">${e(s.lead)}</em> `:''}${Pearl.mark(e(s.text))}</span></li>`; }).join('')}</ol>`;
 }
 
+/* ── Home's own handlers (roadmap E1, parts 7u and 7v): app/systole.html's pearlAll(), pearlOpen(), pearlNext(),
+   dismissHello(), homeWallpaper(), prefersSteampunk(), chooseSteampunk(), toggleAtlasMotion(), toggleHeroMenu(),
+   brainPick(), brainTap(), brainKey(), homeMotionOK(), homePagerScroll(), homePagerSync(), homeMark(), homeFillBrain(),
+   homeGo(), homeOpen() and mountHomePager(), moved as they stood, with the pager's pending frame (homeRaf) and whether its
+   resize listener is on (homeSized), which only these read. The page keeps each name as one line over HOME_PAGE_ENV: the
+   lets and views browser suites read and set from inside the page (pearlCache, pearlCurrent, pearlPicked, pearlSkips,
+   atlasPaused, homePage, homeTween, homeLastGo, brainSel) by getter and setter; brainArtL, brainLiveRun, REF,
+   REF_PEARLS, Pearl, Wallpaper, BrainMap, StatsScreen and STATS_ENV by getter; icon as itself; and an arrow into each
+   page name called, so a replacement made in the page is the one reached (verify-home replaces homePagerScroll, which
+   the scroll's action calls by the page's name). These read the document,
+   the window, storage and the clock as the page did. ── */
+let homeRaf=0, homeSized=false;
+function pearlAll(env){
+  if(env.pearlCache) return env.pearlCache;
+  try{ env.pearlCache=(typeof env.Pearl!=='undefined'&&typeof env.REF!=='undefined')?env.Pearl.harvest(env.REF, typeof env.REF_PEARLS==='object'?env.REF_PEARLS:null):[]; }
+  catch(_){ env.pearlCache=[]; }
+  return env.pearlCache;
+}
+function pearlOpen(env){ if(env.pearlCurrent)env.goRefs(env.pearlCurrent.id); }
+function pearlNext(auto,env){
+  const all=env.pearlAll();
+  if(all.length<2) return;
+  try{ env.pearlCurrent=env.Pearl.pick(all, env.pearlCurrent&&env.pearlCurrent.id); }catch(_){}
+  // Automatic fit retries belong to Home's selection, never to a note the
+  // reader deliberately requested with Another pearl.
+  env.pearlPicked=auto===true?env.pearlCurrent:null;
+  if(auto!==true) env.pearlSkips=0;
+  const el=document.getElementById('pearlBody');
+  if(!el||!env.pearlCurrent) return;
+  /* Repaint in place: re-rendering the whole home screen to change one
+     sentence would restart the ECG canvas and the heart behind it. Rebuilding
+     the ladder from scratch also restarts its own stagger, which is the point
+     — the steps should arrive one at a time on every pearl, not just the first. */
+  el.innerHTML=env.pearlLadder(env.pearlCurrent);
+  const announcement=document.getElementById('pearlAnnounce'); if(announcement&&auto!==true)announcement.textContent='New pearl: '+(env.pearlCurrent.concept||env.pearlCurrent.title);
+  el.hidden=false;
+  document.getElementById('pearlConcept').textContent=env.pearlCurrent.concept||env.pearlCurrent.title;
+  const sourceButton=document.querySelector('.pearl-open'); if(sourceButton)sourceButton.title=env.pearlCurrent.source||'Your reference notes';
+  const cap=document.getElementById('pearlCap');
+  if(cap) cap.textContent=env.pearlCurrent.chapter||'From your notes';
+  const card=document.getElementById('pearlCard');
+  if(card){ card.classList.remove('pearl-all'); const home=card.closest('.home-wrap'); if(home) home.classList.remove('pearl-all-open'); }
+  el.scrollTop=0;
+  env.pearlFit();
+}
+function dismissHello(env){
+  try{ localStorage.setItem('accsap12.welcomed','1'); }catch(_){}
+  const el=document.getElementById('homeHello');
+  if(!el) return;
+  /* Faded out rather than yanked: the card is directly under the doors, and
+     removing it in one frame jumps everything below it upward. */
+  el.classList.add('gone');
+  /* Beside the pearl the welcome stood in the question of the day's place (src/app/home.js): the question takes it back,
+     and the keyboard, if it was on the welcome, goes to the question's first option rather than to the page. */
+  const had=el.contains(document.activeElement);
+  setTimeout(()=>{ if(!el.parentNode) return;
+    if(!el.classList.contains('hello-duo')){ el.remove(); return; }
+    el.outerHTML=env.dailyHtml();
+    const t=document.querySelector('#homeDuo .duo-tab[data-view="q"]'); if(t) t.textContent='Question';
+    const f=had&&document.querySelector('#dailyQ .dq-opt'); if(f) f.focus({preventScroll:true}); },260);
+}
+function wallpaper(env){
+  try { const v=localStorage.getItem('systole.wallpaper'); return env.Wallpaper.KINDS.indexOf(v)>0?v:'none'; } catch(_) { return 'none'; }
+}
+function prefersSteampunk(env){
+  try { return localStorage.getItem('systole.heartModel')!=='anatomical'; } catch(_) { return true; }
+}
+function chooseSteampunk(open,env){
+  try { localStorage.setItem('systole.heartModel',open?'steampunk':'anatomical'); } catch(_) {}
+  env.toggleHeroMenu(false);
+  env.syncHomeMotion();
+  document.querySelector(open && document.getElementById('heroMedicalHeart')?.classList.contains('is-ready')
+    ? '#heroMedicalHeart button' : '#heroHeartBtn')?.focus({preventScroll:true});
+}
+function toggleMotion(env){
+  env.atlasPaused=!env.atlasPaused;
+  document.getElementById('homePages')?.classList.toggle('atlas-paused',env.atlasPaused);
+  const b=document.getElementById('atlasPause');
+  if(b){b.innerHTML=env.icon(env.atlasPaused?'play':'pause','icon-sm')+'<span>'+(env.atlasPaused?'Play motion':'Pause motion')+'</span>';b.setAttribute('aria-pressed',String(env.atlasPaused));}
+
+  env.syncHomeMotion();
+}
+/* The heart is the hero's one control: a tap opens its menu (motion, the chambers, the model's credit), where three
+   round tools used to stand beside it. Closed by a second tap, by Escape, or by a tap anywhere else. */
+function toggleMenu(force,ev,env){
+  const menu=document.getElementById('heroMenu'), btn=document.getElementById('heroHeartBtn'); if(!menu||!btn) return;
+  const open=typeof force==='boolean'?force:menu.hidden;
+  menu.hidden=!open; btn.setAttribute('aria-expanded',String(open));
+  /* Opened from the keyboard (a click with no pointer behind it), focus goes into the menu; a tap leaves it be. */
+  if(open&&ev&&ev.detail===0){ const first=menu.querySelector('button:not([hidden])'); if(first) first.focus({preventScroll:true}); }
+}
+function brainPick(i,tap,env){
+  const L=env.brainArtL&&env.brainArtL.L; if(!L||!L.nodes[i]) return;
+  env.brainSel=i;
+  if(tap&&env.brainLiveRun&&env.brainLiveRun.L===L) env.BrainMap.liveFire(env.brainLiveRun.st,L,i,Math.random,-1,'tap');
+  document.querySelectorAll('#brainArt .neuron').forEach(g=>{ const on=+g.dataset.i===i; g.classList.toggle('sel',on); g.setAttribute('aria-pressed',String(on)); });
+  const info=document.getElementById('brainInfo'); if(info) info.innerHTML=env.brainInfoHtml();
+}
+function brainTap(ev,env){ const g=ev.target.closest&&ev.target.closest('.neuron'); if(g) env.brainPick(+g.dataset.i,true); }
+function brainKey(ev,env){
+  const g=ev.target.closest&&ev.target.closest('.neuron'); if(!g) return;
+  const L=env.brainArtL.L, i=+g.dataset.i, k=ev.key;
+  if(k==='Enter'||k===' '){ ev.preventDefault(); env.brainPick(i,true); env.startQuiz(L.nodes[i].docId); return; }
+  const step=k==='ArrowRight'||k==='ArrowDown'?1:k==='ArrowLeft'||k==='ArrowUp'?-1:0; if(!step) return;
+  ev.preventDefault();
+  const j=(i+step+L.nodes.length)%L.nodes.length, nx=document.querySelector(`#brainArt .neuron[data-i="${j}"]`);
+  g.setAttribute('tabindex','-1'); if(nx){ nx.setAttribute('tabindex','0'); nx.focus(); }
+}
+function motionOK(env){ return !(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+/* Where the scroller is, as a fraction of a page (0 to 2): each page's depth, and which page is the current one. Read in
+   a frame, so a glide costs one layout read per frame. */
+function pagerScroll(env){ if(!homeRaf) homeRaf=requestAnimationFrame(()=>{ homeRaf=0; env.homePagerSync(); }); }
+function pagerSync(env){
+  const pg=document.getElementById('homePager'), root=document.getElementById('homePages');
+  if(!pg||!root) return;
+  const w=pg.clientWidth||1, f=Math.max(0,Math.min(2,pg.scrollLeft/w));
+  pg.querySelectorAll('.home-page').forEach((el,i)=>el.style.setProperty('--hp-d',Math.min(1,Math.abs(f-i)).toFixed(4)));
+  const i=Math.round(f);
+  if(i!==env.homePage||!root.dataset.page){ env.homePage=i; env.homeMark(); }
+}
+/* The current page is the one a screen reader reads; the others are inert until a door brings them in, so Tab never
+   walks into a page that is off the screen. */
+function mark(env){
+  const root=document.getElementById('homePages'); if(!root) return;
+  root.dataset.page=String(env.homePage);
+  document.body.classList.toggle('home-dashboard-active',env.homePage===0);
+  for(let i=0;i<3;i++){
+    const page=document.getElementById('homePage'+i);
+    if(page){ if(i===env.homePage){ page.removeAttribute('aria-hidden'); env.setInert(page,false); }
+      else { page.setAttribute('aria-hidden','true'); env.setInert(page,true); } }
+  }
+  if(env.homePage===1){ env.homeFillBrain(); env.StatsScreen.survey(env.STATS_ENV); }
+  env.syncHomeMotion();
+  /* The header's capsule follows the page: shown on Brain and Labs, lit on the one in view (it runs when the page changes,
+     not on every frame of a glide). */
+  if(typeof env.gnavSync==='function') env.gnavSync();
+}
+/* The gauge and the chapter bars fill when the Brain page is first seen, not while it is off to the side. */
+function fillBrain(env){
+  const page=document.getElementById('homePage1'); if(!page||page.dataset.filled) return;
+  page.dataset.filled='1';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    /* A round cap on a zero-length arc is a dot, so an empty ring is not drawn at all. */
+    page.querySelectorAll('circle[data-frac]').forEach(c=>{ const f=+c.dataset.frac||0;
+      c.style.strokeDasharray=f.toFixed(1)+' 100'; c.classList.toggle('is-on',f>0); });
+    page.querySelectorAll('.brain-bar i[data-w]').forEach(b=>{ b.style.width=(b.dataset.w||'0')+'%'; });
+  }));
+}
+function go(i,env){
+  const pg=document.getElementById('homePager'); if(!pg) return;
+  i=Math.max(0,Math.min(2,i)); env.homePage=i; env.homeMark();
+  const width=pg.clientWidth, from=pg.scrollLeft, to=i*width;
+  if(env.homeTween){ cancelAnimationFrame(env.homeTween); env.homeTween=0; }
+  const glide=width>0&&env.homeMotionOK()&&Math.abs(to-from)>=1; env.homeLastGo={to:i, glide};
+  if(!glide){ pg.scrollLeft=to; env.homePagerSync(); return; }
+  /* Eased by hand rather than scrollTo's smooth behaviour, which an iPad before 15.4 does not have; the snap is lifted
+     for the glide, or it would pull every intermediate position back to a page. */
+  pg.style.scrollSnapType='none';
+  const t0=performance.now(), dur=420, start=from/width;
+  const step=now=>{
+    const k=Math.min(1,Math.max(0,(now-t0)/dur)), ease=1-Math.pow(1-k,3);
+    /* An iPad can turn during the glide. Keep the same page fraction at the new width. */
+    pg.scrollLeft=(start+(i-start)*ease)*pg.clientWidth;
+    if(k<1) env.homeTween=requestAnimationFrame(step); else { env.homeTween=0; pg.style.scrollSnapType=''; env.homePagerSync(); }
+  };
+  env.homeTween=requestAnimationFrame(step);
+}
+/* Home is one page to the reader (the owner's choice, November 2026): no tab bar and no sideways swipe. Brain and Labs
+   are reached by the two doors at its foot and left by the Home button at their top; the keyboard follows, to the page's
+   Home button, or back to the door that was used. */
+function open(i,env){
+  const from=env.homePage; env.homeGo(i);
+  /* Brain's and Labs' Home button is set aside while the header's capsule is up (gnav.css), so the way back is then the
+     capsule's Home item. homeGo has already marked the page (homeMark runs gnavSync), so which one is drawn is known here. */
+  const back=i===0?null:document.querySelector('#homePage'+i+' .home-back');
+  const to=i===0?document.querySelector('#homePage0 .home-door[data-page="'+from+'"]')
+    :back&&back.getClientRects().length?back:document.querySelector('#gnav .gnav-it[data-go="home"]');
+  /* While the pages glide, each frame marks the page nearer the middle current and the others inert (homePagerSync), and
+     an inert button loses focus: so focus is offered once the glide is over (homeTween is 0), each frame until it holds,
+     for at most a few seconds. */
+  let tries=240;
+  const offer=()=>{ if(!to||!to.isConnected||--tries<=0) return;
+    if(env.homeTween){ requestAnimationFrame(offer); return; }
+    try{ to.focus({preventScroll:true}); }catch(_){ to.focus(); }
+    if(document.activeElement!==to) requestAnimationFrame(offer); };
+  requestAnimationFrame(offer);
+}
+/* After every render of the home screen: back to the page that was showing, without a glide, and kept there if the
+   iPad turns (the page width changes and the scroller would otherwise land between two pages). */
+function mountPager(env){
+  const pg=document.getElementById('homePager'); if(!pg) return;
+  pg.scrollLeft=env.homePage*pg.clientWidth;
+  env.homePagerSync(); env.homeMark();
+  if(!homeSized){ homeSized=true;
+    window.addEventListener('resize',()=>{ const p=document.getElementById('homePager'); if(p){ p.scrollLeft=env.homePage*p.clientWidth; env.homePagerSync(); env.homeMark(); } }); }
+}
+
 root.HomeScreen = { homeHtml, labsHtml, brainHtml, brainArtHtml, brainInfoHtml, pearlLadderHtml, greet, helloSeen, showHello,
-  brainState, brainUnits, brainLayout, brainArt, brainPage, homeState, pearlNow, avgRetention, home, syncMotion };
+  brainState, brainUnits, brainLayout, brainArt, brainPage, homeState, pearlNow, avgRetention, home, syncMotion,
+  pearlAll, pearlOpen, pearlNext, dismissHello, wallpaper, prefersSteampunk, chooseSteampunk, toggleMotion, toggleMenu,
+  brainPick, brainTap, brainKey, motionOK, pagerScroll, pagerSync, mark, fillBrain, go, open, mountPager };
 })(typeof window !== 'undefined' ? window : this);
