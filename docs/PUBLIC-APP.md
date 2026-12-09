@@ -57,10 +57,11 @@ store reviewer.
    column puts every question in a chapter of that name. The columns are
    listed at the head of `scripts/import-bank.js`.
    `verify-bankimport-pure` and `verify-bankstore` hold this.
-3. **Home with a bank that has no notes.** An imported bank carries no
-   reference notes, and Home then lays out wrongly at iPad landscape width:
-   the Welcome card overlaps the placeholder "Daily pearl". Seen in Chromium
-   on the public build with a two-question CSV; the fix is its own change.
+3. **Done: Home with a bank that has no notes.** An imported bank has no
+   reference notes, so Home has no pearl. On an iPad on its side the
+   question and the introduction ran under the hero, and upright they
+   filled only the left half. Two CSS rules lost on specificity;
+   `verify-homepager` now measures Home with no pearl at four iPad sizes.
 4. **A public host.** Create a Cloudflare Pages project separate from the
    Access-protected `systole` project, with no Access and no secrets, and
    deploy `build/public/dist` to it. Add a privacy policy (nothing is

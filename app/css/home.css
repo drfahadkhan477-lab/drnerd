@@ -968,7 +968,9 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 /* An iPad upright: the hero a band of its own height, the pearl the rest, and the doors a compact row at the foot, so the
    pearl keeps its lines on a mini as well as on a 13-inch screen (verify-pearl measures it at 744x1133 and 744x1000). */
 @media(min-width:700px) and (orientation:portrait){
-  #app[data-screen="home"] #homePage0 div.home-wrap[data-home]{grid-template-rows:minmax(min-content,clamp(208px,23vh,290px)) minmax(0,1fr) auto auto;
+  /* One column for the one-column areas: without it, Home with no pearl kept the two columns of the rule for a Home not
+     reading one (.home-wrap:not(.atlas-reading), above) and stood in the left half of an upright iPad. */
+  #app[data-screen="home"] #homePage0 div.home-wrap[data-home]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(min-content,clamp(208px,23vh,290px)) minmax(0,1fr) auto auto;
     grid-template-areas:"hero" "pearl" "hello" "doors"}
   #app[data-screen="home"] #homePage0 div.home-wrap[data-home].pearl-all-open{grid-template-rows:minmax(min-content,clamp(208px,23vh,290px)) auto auto auto}
   /* The heart as tall as the hero, at its right, the trace running behind it: a thumbnail in the corner read as an icon. */
@@ -1237,8 +1239,12 @@ html[data-palette="contrast"] #homePage0 .home-door-labs::after,html[data-palett
   #homePages[data-page="0"]:not(.atlas-paused) .home-door-apex .icon{animation:homeApexEnter .65s ease-out}
 }
 body.on-home.home-dashboard-active #aiFab{display:none!important}
-/* Without a pearl the question and the introduction share the reading column. */
+/* Without a pearl the question and the introduction share the reading column. A bank with no notes has no pearl, which
+   is every bank imported in the public app (docs/PUBLIC-APP.md). The area is asked for with the page's two ids: an iPad
+   on its side gives every child but the hero and the pearl's card the whole row (grid-column:1/-1, by one id), and with
+   this column only one class strong, the block ran under the hero (verify-homepager measures it). */
 .home-without-pearl{grid-area:pearl;display:flex;flex-direction:column;gap:16px;min-width:0;min-height:0;overflow:auto}
+#app[data-screen="home"] #homePage0 .home-wrap>.home-without-pearl{grid-area:pearl}
 .home-without-pearl>.dq-card,.home-without-pearl>.atlas-intro{flex:none}
 #homePage0 .dq-actions{justify-content:space-between}
 #homePage0 .pearl-actions .pearl-open{min-width:112px;justify-content:center}
