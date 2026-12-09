@@ -1781,37 +1781,11 @@ function chatFor(q){ return ApexPanel.chatFor(q,APEX_CHAT_ENV); }
 /* Whether you are at the bottom, staying there as a reply arrives, and going back to your place are
    src/app/apexpanel.js's; what is read of the panel and put back into it stays here. */
 function apexAtBottom(el){ return ApexPanel.atBottom(el); }
-function apexPanelState(){
-  const ta=document.getElementById('aiIn'), body=document.getElementById('aiBody');
-  return { text: ta?ta.value:'', start: ta?ta.selectionStart:0, end: ta?ta.selectionEnd:0,
-           focus: !!ta && document.activeElement===ta,
-           reading: !!body && document.activeElement===body,
-           top: body?body.scrollTop:0, pinned: apexAtBottom(body) };
-}
-function apexPanelRestore(st){
-  if(!st) return;
-  const ta=document.getElementById('aiIn'), body=document.getElementById('aiBody');
-  if(ta && st.text){
-    ta.value=st.text;
-    /* Height is grown by the input handler, which has not run on this element
-       yet — set it here or a multi-line draft comes back one line tall. */
-    ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight,120)+'px';
-    if(st.focus){ try{ ta.focus(); ta.setSelectionRange(st.start,st.end); }catch(_){} }
-  }
-  if(body){
-    if(st.reading){ try{body.focus({preventScroll:true});}catch(_){body.focus();} }
-    ApexPanel.keepPlace(body,st);
-  }
-}
+function apexPanelState(){ return ApexPanel.panelState(APEX_BUILD_ENV); }
+function apexPanelRestore(st){ ApexPanel.panelRestore(st,APEX_BUILD_ENV); }
 function apexStick(body){ ApexPanel.stick(body); }
 
-function apexLocalAction(action){
-  if(aiBusy||apexAway()) return;
-  if(action==='notes') goNoteSearch();
-  else if(action==='bank') openSearch();
-  else if(action==='progress') goStats();
-  else if(action==='review'&&dueQuestions().length) startQuiz(null,'due');
-}
+function apexLocalAction(action){ ApexPanel.localAction(action,APEX_BUILD_ENV); }
 /* The actions on this device, which need no AI request: on the setup screen, and in the tray under the conversation
    (inTray), where on a question the session's asks of Apex come first (the master Apex Brain). */
 const APEX_LOCAL_ENV={due:()=>dueQuestions().length,onSession:()=>onSession(),asks:()=>SessionBrain.asksHtml(sessionBrainModel(),e),busy:()=>aiBusy,e:s=>e(s)};
@@ -1824,53 +1798,9 @@ function apexLocalHtml(inTray){ return ApexPanel.localHtml(inTray,APEX_LOCAL_ENV
 @@SLOT[src:src/app/apexpanel.js]@@
 const apexKit=()=>({AI_GROUNDED,REF,CHIPS,aiBusy,lastHits,lastHitsKey,apexChipsOpen,apexFigsOpen,apexFigsFor,refImgAttrs,
   apexLocalHtml,setupHtml,visionBadge,clip,md,e,icon});
-function buildAI(){
-  const wrap=document.getElementById('ai'); if(!wrap)return;
-  const panelWas=apexPanelState();
-  const q=(S.screen==='quiz'&&S.questions.length)?S.questions[S.qIdx]:null;
-  const hist=chatFor(q);
-  const session=apexSessionHtml(), kit=apexKit(), head=ApexPanel.headHtml(q,kit,session);
-  wrap.classList.toggle('has-session',!!session);
-  /* Hosted Gemini needs nothing typed, so the setup screen would be a door
-     with no lock on it. Every other provider still asks. */
-  if(!cur().key && !apexHosted()) {
-    wrap.innerHTML=ApexPanel.setupPanelHtml(head,kit); bindSetup(); mountApexAvatar(); return; }
-  apexPutPanel(wrap,ApexPanel.panelHtml(head,q,hist,kit));
-  wrap.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>peekQuestion(b.dataset.jump));
-  bindChat(q);
-  apexPanelRestore(panelWas);
-  mountApexAvatar();
-}
-/* The conversation is kept across a redraw, and only what it says is put in: everything around it is new. A scroll is
-   the element's, so a new conversation in its place drops one under way. A Page Down has not begun when its key is
-   handled (it scrolls smoothly), and a finger's momentum on iOS goes on after it lifts, so a redraw then, after a tool
-   step, lost the key press or stopped the scroll. What it says is put in only when it changed. */
-function apexPutPanel(wrap,html){
-  const body=p=>Array.prototype.find.call(p.children,n=>n.id==='aiBody');
-  const was=body(wrap);
-  if(!was){ wrap.innerHTML=html; return; }
-  const t=document.createElement('template'); t.innerHTML=html;
-  const now=body(t.content);
-  if(!now){ wrap.innerHTML=html; return; }
-  while(wrap.firstChild!==was) wrap.firstChild.remove();
-  while(was.nextSibling) was.nextSibling.remove();
-  while(t.content.firstChild!==now) wrap.insertBefore(t.content.firstChild,was);
-  now.remove(); wrap.append(t.content);
-  if(was.innerHTML!==now.innerHTML) was.innerHTML=now.innerHTML;
-}
-function apexFigsFor(hits,lastBot,hist){
-  /* refFiguresForHits walks REF and resolves a data: URL per figure, and the
-     strip it feeds is several hundred KB of base64 in the HTML string. buildAI
-     runs after every tool step, so all of that was being redone to show a chip.
-     Memoised on the only things it depends on. */
-  const figKey=hits.map(h=>h.id).join(',')+'|'+lastBot.length+'|'+(aiBusy?1:0);
-  if(apexFigMemo.key!==figKey){
-    apexFigMemo={ key:figKey, figs:(hist.length&&!aiBusy)
-      ? refFiguresForHits(hits,3).filter(f=>lastBot.indexOf('refimg://'+f.key)<0)
-      : [] };
-  }
-  return apexFigMemo.figs;
-}
+function buildAI(){ ApexPanel.build(APEX_BUILD_ENV); }
+function apexPutPanel(wrap,html){ ApexPanel.putPanel(wrap,html); }
+function apexFigsFor(hits,lastBot,hist){ return ApexPanel.figsFor(hits,lastBot,hist,APEX_BUILD_ENV); }
 /* ── the live avatar: one instance, recreated whenever buildAI() re-renders
    the panel (a few times per exchange, not per token — see fire()/streamReply
    below for the per-token updates that happen without a full re-render) ── */
@@ -1883,18 +1813,11 @@ let apexChipsOpen=false;
    conversation, and figures are what the answer drew on rather than the
    answer. Kept for the session, so opening them repeatedly is not a fight. */
 let apexFigsOpen=false;
-let apexFigMemo={key:null,figs:[]};
 let apexAv=null;
-function mountApexAvatar(){
-  const cv=document.getElementById('apexAvatar');
-  if(apexAv){ apexAv.destroy(); apexAv=null; }
-  if(!cv) return;
-  apexAv=Apex.avatar(cv, { state: aiBusy?'thinking':'idle' });
-}
-/* The panel's mark and the floating button's run the same states, so the button still says Apex is thinking, working
-   or speaking once the panel is closed. ApexTurn.run() always ends on 'idle', in its finally, so neither is left mid-state. */
-function apexSetState(s){ if(apexAv) apexAv.setState(s); if(fabAvatar) fabAvatar.setState(s); }
-function apexPulse(n){ if(apexAv) apexAv.pulse(n); }
+function mountApexAvatar(){ ApexPanel.mountAvatar(APEX_BUILD_ENV); }
+/* The panel's mark and the floating button's run the same states (src/app/apexpanel.js, E1 part 7r). */
+function apexSetState(s){ ApexPanel.setState(s,APEX_BUILD_ENV); }
+function apexPulse(n){ ApexPanel.pulse(n,APEX_BUILD_ENV); }
 /* A quiet signal that the figures went with the question — and, on a
    text-only provider, that they did not. */
 /* What the panel's head says of the question's figures: src/core/vision.js. */
@@ -2103,24 +2026,8 @@ function refImgSize(key,src){
 function refImgAttrs(key,src){ return ImageSize.attrs(refImgSize(key,src)); }
 @@SLOT[src:src/core/markdown.js]@@
 function md(t){ return Markdown.render(t,e,refImgSrc,refImgSize); }
-function apexIsFull(){
-  const sh=document.getElementById('shell');
-  return !!sh && sh.classList.contains('ai-full');
-}
-/* Expanding an unopened panel opens it — the button is only reachable from
-   inside the panel today, but a keyboard shortcut or a deep link would not
-   be, and a toggle that silently does nothing is worse than one that does the
-   obvious thing. */
-function toggleApexFull(){
-  const sh=document.getElementById('shell'); if(!sh) return;
-  sh.classList.add('ai-open');
-  const full=sh.classList.toggle('ai-full');
-  try{ localStorage.setItem('accsap12.aifull',full?'1':'0'); }catch(_){}
-  try{ localStorage.setItem('accsap12.aiopen','1'); }catch(_){}
-  const fab=document.getElementById('aiFab'); if(fab) fab.style.display='none';
-  buildAI();
-  syncHomeMotion();
-}
+function apexIsFull(){ return ApexPanel.isFull(); }
+function toggleApexFull(){ ApexPanel.toggleFull(APEX_BUILD_ENV); }
 /* Escape leaves full-page and stops there. It deliberately does NOT go on to
    close the panel on a second press: someone reading a long answer full
    screen who hits Escape twice out of habit should end up looking at the
@@ -2143,22 +2050,21 @@ function setApexOpens(v){ SettingsScreen.setApexOpens(v,SETTINGS_ENV); }
 /* Where Apex answers from, a Settings choice (the grounding button was in its head). With no notes to read it stays
    open, and says why (toggleGrounded()), and the choice shows what holds. */
 function setApexGrounded(want){ SettingsScreen.setApexGrounded(want,SETTINGS_ENV); }
-function openHomeApex(){
-  if(!apexIsFull()) toggleApexFull();
-  document.querySelector('#ai .ai-mark')?.focus({preventScroll:true});
-}
-function toggleAI(){
-  const sh=document.getElementById('shell');
-  sh.classList.toggle('ai-open');
-  const open=sh.classList.contains('ai-open');
-  if(open&&apexOpensFull()) sh.classList.add('ai-full');
-  if(!open){ sh.classList.remove('ai-full'); try{localStorage.setItem('accsap12.aifull','0');}catch(_){} }
-  try{localStorage.setItem('accsap12.aiopen',open?'1':'0');}catch(_){}
-  const fab=document.getElementById('aiFab'); if(fab)fab.style.display=open?'none':'flex';
-  if(open)buildAI();
-  else if(S.screen==='home'&&homePage===0) document.querySelector('.home-door-apex')?.focus({preventScroll:true});
-  syncHomeMotion();
-}
+function openHomeApex(){ ApexPanel.openHome(APEX_BUILD_ENV); }
+function toggleAI(){ ApexPanel.toggle(APEX_BUILD_ENV); }
+/* Apex's panel is src/app/apexpanel.js's (E1, part 7r; buildAI as ApexPanel.build, the owner's decision of 8 December 2026),
+   handed APEX_BUILD_ENV: the page's names, each asked for when used; aiBusy, apexAv and fabAvatar by getter and setter, which
+   verify-apex reads from inside the page; homePage by getter; and an arrow into each page name called, so verify-apexpage's
+   replacement of buildAI is still the one reached. Above the boot, which draws an open panel and mounts both avatars. */
+const APEX_BUILD_ENV={S:()=>S,Apex:()=>typeof Apex==='undefined'?undefined:Apex,
+  get aiBusy(){ return aiBusy; },set aiBusy(v){ aiBusy=v; },get apexAv(){ return apexAv; },set apexAv(v){ apexAv=v; },
+  get fabAvatar(){ return fabAvatar; },set fabAvatar(v){ fabAvatar=v; },get homePage(){ return homePage; },
+  apexAtBottom:el=>apexAtBottom(el),apexAway:()=>apexAway(),apexHosted:()=>apexHosted(),apexIsFull:()=>apexIsFull(),apexKit:()=>apexKit(),
+  apexOpensFull:()=>apexOpensFull(),apexPanelRestore:st=>apexPanelRestore(st),apexPanelState:()=>apexPanelState(),apexPutPanel:(w,h)=>apexPutPanel(w,h),
+  apexSessionHtml:()=>apexSessionHtml(),bindChat:q=>bindChat(q),bindSetup:()=>bindSetup(),buildAI:()=>buildAI(),chatFor:q=>chatFor(q),cur:()=>cur(),
+  dueQuestions:()=>dueQuestions(),goNoteSearch:()=>goNoteSearch(),goStats:()=>goStats(),mountApexAvatar:()=>mountApexAvatar(),openSearch:()=>openSearch(),
+  peekQuestion:id=>peekQuestion(id),refFiguresForHits:(h,c)=>refFiguresForHits(h,c),startQuiz:(c,m)=>startQuiz(c,m),syncHomeMotion:()=>syncHomeMotion(),
+  toggleApexFull:()=>toggleApexFull()};
 
 /* ══════════════ Systole · Cardiology Board Review — application logic (v2) ══════════════ */
 'use strict';
@@ -4057,21 +3963,9 @@ Store.ready().then(r=>{
 /* One frame's grace so the reveal lands on a painted screen rather than
    racing it, then fade and remove — leaving the node in place would keep a
    full-screen element alive over the app for no reason. */
-/* The avatar was already built and already state-driven; the button just
-   never used it. Mounting it here means the mark on screen is the same
-   creature as the one in the panel header, running the same states. */
+/* The floating button's avatar, the same creature as the panel's, made by src/app/apexpanel.js (E1, part 7r). */
 let fabAvatar=null;
-function mountFabAvatar(){
-  const cv=document.getElementById('apexFabAvatar');
-  if(!cv||typeof Apex==='undefined') return;
-  if(fabAvatar) return;
-  fabAvatar=Apex.avatar(cv,{size:26,badge:true});
-  const fab=document.getElementById('aiFab');
-  if(!fab) return;
-  /* It should feel alive to the touch, not just animate at you. */
-  fab.addEventListener('pointerenter',()=>fabAvatar&&fabAvatar.pulse(2));
-  fab.addEventListener('pointerdown', ()=>fabAvatar&&fabAvatar.pulse(4));
-}
+function mountFabAvatar(){ ApexPanel.mountFab(APEX_BUILD_ENV); }
 function dismissSplash(){ Page.dismissSplash(); }
 /* ══════════ on-device self-test (#selftest): src/app/selftest.js ══════════ */
 @@SLOT[src:src/app/selftest.js]@@

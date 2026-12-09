@@ -188,8 +188,10 @@ head('the page writes it in, and answers what it names');
   ok('its actions are in the page\'s tables once each, as written: the row, the tap and the keys, go, the asks, start over', missing.length === 0, missing.join(' | ') || 'all');
   const fns = ['toggleSessionDetail', 'sessionBrainTap', 'sessionBrainKey', 'goToQ', 'paintApexSession', 'sessionBrainModel', 'syncApexBrain', 'apexSessionHtml', 'askApex', 'restartQuiz'];
   ok('and the functions they call are the page\'s, once each', fns.every(f => n('function ' + f + '(') === 1), fns.map(f => f + ':' + n('function ' + f + '(')).join(' '));
-  const build = (page.match(/function buildAI\(\)\{[\s\S]*?\n\}/) || [''])[0], now = (blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'page.js'), 'utf8')).match(/function renderNow\(env\)\{[\s\S]*?\n\}/) || [''])[0];
-  ok('the session is in Apex\'s head, on its setup screen too', /const session=apexSessionHtml\(\), kit=apexKit\(\), head=ApexPanel\.headHtml\(q,kit,session\);/.test(build) && build.indexOf('apexSessionHtml()') < build.indexOf('setupPanelHtml(head'));
+  /* buildAI() is src/app/apexpanel.js's ApexPanel.build since E1 part 7r; the page keeps the name as one line. */
+  const panelSrc = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'apexpanel.js'), 'utf8'));
+  const build = n('function buildAI(){ ApexPanel.build(APEX_BUILD_ENV); }') === 1 ? (panelSrc.match(/function build\(env\)\{[\s\S]*?\n\}/) || [''])[0] : '', now = (blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'page.js'), 'utf8')).match(/function renderNow\(env\)\{[\s\S]*?\n\}/) || [''])[0];
+  ok('the session is in Apex\'s head, on its setup screen too', /const session=env\.apexSessionHtml\(\), kit=env\.apexKit\(\), head=headHtml\(q,kit,session\);/.test(build) && build.indexOf('apexSessionHtml()') < build.indexOf('setupPanelHtml(head'));
   ok('and the button is set at each draw of a screen (src/app/page.js\'s renderNow, through the page\'s syncApexBrain)', /\benv\.syncApexBrain\(\);/.test(now) && /syncApexBrain:\(\)=>syncApexBrain\(\)/.test(page));
   /* The row moved to src/app/apexpanel.js (ApexPanel.localHtml), handed APEX_LOCAL_ENV: the rule is there, the asks are the page's. */
   const panel = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'apexpanel.js'), 'utf8'));

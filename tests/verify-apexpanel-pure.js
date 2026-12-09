@@ -164,7 +164,9 @@ head('the place you had scrolled to');
   const pg = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const n = t => pg.split(t).length - 1;
   ok('the page\'s apexAtBottom() and apexStick() are one line each, apexPanelRestore() puts you back through keepPlace(), and the page keeps no copy',
-     n('function apexAtBottom(el){ return ApexPanel.atBottom(el); }') === 1 && n('function apexStick(body){ ApexPanel.stick(body); }') === 1 && n('ApexPanel.keepPlace(body,st);') === 1
+     n('function apexAtBottom(el){ return ApexPanel.atBottom(el); }') === 1 && n('function apexStick(body){ ApexPanel.stick(body); }') === 1
+     /* apexPanelRestore() is the module's panelRestore() since E1 part 7r, which calls its own keepPlace(). */
+     && n('function apexPanelRestore(st){ ApexPanel.panelRestore(st,APEX_BUILD_ENV); }') === 1 && (blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'apexpanel.js'), 'utf8')).match(/function panelRestore\(st,env\)\{[\s\S]*?\n\}/) || [''])[0].includes('    keepPlace(body,st);')
      && n('APEX_STICK') === 0 && n('body.scrollTop = want') === 0 && n('body.scrollTop=body.scrollHeight') === 0);
 }
 
@@ -200,32 +202,38 @@ head('the page hands the module what it has, and keeps what touches the page');
   const count = text => page.split(text).length - 1;
   const SLOT = '@@SLOT[src:src/app/apexpanel.js]@@';
   const KIT = 'const apexKit=()=>({AI_GROUNDED,REF,CHIPS,aiBusy,lastHits,lastHitsKey,apexChipsOpen,apexFigsOpen,apexFigsFor,refImgAttrs,\n  apexLocalHtml,setupHtml,visionBadge,clip,md,e,icon});';
-  const BUILD = `function buildAI(){
+  /* buildAI() and apexFigsFor() are src/app/apexpanel.js's build() and figsFor() since E1 part 7r (buildAI as ApexPanel.build,
+     the owner's decision); the page keeps each name as one line, handing APEX_BUILD_ENV. Their text is read in the module. */
+  const mod = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'apexpanel.js'), 'utf8'));
+  const mcount = text => mod.split(text).length - 1;
+  const PAGE_BUILD = 'function buildAI(){ ApexPanel.build(APEX_BUILD_ENV); }';
+  const BUILD = `function build(env){
   const wrap=document.getElementById('ai'); if(!wrap)return;
-  const panelWas=apexPanelState();
-  const q=(S.screen==='quiz'&&S.questions.length)?S.questions[S.qIdx]:null;
-  const hist=chatFor(q);
-  const session=apexSessionHtml(), kit=apexKit(), head=ApexPanel.headHtml(q,kit,session);
+  const panelWas=env.apexPanelState();
+  const q=(env.S().screen==='quiz'&&env.S().questions.length)?env.S().questions[env.S().qIdx]:null;
+  const hist=env.chatFor(q);
+  const session=env.apexSessionHtml(), kit=env.apexKit(), head=headHtml(q,kit,session);
   wrap.classList.toggle('has-session',!!session);`;
-  const BRANCH = `  if(!cur().key && !apexHosted()) {
-    wrap.innerHTML=ApexPanel.setupPanelHtml(head,kit); bindSetup(); mountApexAvatar(); return; }
-  apexPutPanel(wrap,ApexPanel.panelHtml(head,q,hist,kit));
-  wrap.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>peekQuestion(b.dataset.jump));
-  bindChat(q);
-  apexPanelRestore(panelWas);
-  mountApexAvatar();
+  const BRANCH = `  if(!env.cur().key && !env.apexHosted()) {
+    wrap.innerHTML=setupPanelHtml(head,kit); env.bindSetup(); env.mountApexAvatar(); return; }
+  env.apexPutPanel(wrap,panelHtml(head,q,hist,kit));
+  wrap.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>env.peekQuestion(b.dataset.jump));
+  env.bindChat(q);
+  env.apexPanelRestore(panelWas);
+  env.mountApexAvatar();
 }`;
-  const MEMO = `function apexFigsFor(hits,lastBot,hist){
+  const MEMO = `function figsFor(hits,lastBot,hist,env){
 ${' '.repeat(2)}`;
-  ok('buildAI() reads the panel\'s state and the thread, makes the kit once, and draws the head first, with the session in it (the master Apex Brain)', count(BUILD) === 1 && count('function buildAI(') === 1);
-  ok('then, with no key, the setup, bound; otherwise the panel, its questions wired to peekQuestion(), the chat bound, the state restored, the avatar started', count(BRANCH) === 1 && page.indexOf(BRANCH) > page.indexOf(BUILD) && page.indexOf(BRANCH) - page.indexOf(BUILD) < BUILD.length + 200);
-  ok('the module is written into the page once, above apexKit() and buildAI()', count(SLOT) === 1 && page.indexOf(SLOT) < page.indexOf('const apexKit=') && page.indexOf(SLOT) < page.indexOf(BUILD));
-  ok('the kit is made at each drawing, never kept: a function, called by buildAI() alone', count(KIT) === 1 && count('apexKit') === 2 && count('apexKit()') === 1, count('apexKit') + ' ' + count('apexKit()'));
+  ok('buildAI() reads the panel\'s state and the thread, makes the kit once, and draws the head first, with the session in it (the master Apex Brain)', mcount(BUILD) === 1 && count(PAGE_BUILD) === 1 && count('function buildAI(') === 1);
+  ok('then, with no key, the setup, bound; otherwise the panel, its questions wired to peekQuestion(), the chat bound, the state restored, the avatar started', mcount(BRANCH) === 1 && mod.indexOf(BRANCH) > mod.indexOf(BUILD) && mod.indexOf(BRANCH) - mod.indexOf(BUILD) < BUILD.length + 200);
+  ok('the module is written into the page once, above apexKit() and buildAI()', count(SLOT) === 1 && page.indexOf(SLOT) < page.indexOf('const apexKit=') && page.indexOf(SLOT) < page.indexOf(PAGE_BUILD));
+  ok('the kit is made at each drawing, never kept: a function, called by buildAI() alone, through APEX_BUILD_ENV', count(KIT) === 1 && count('apexKit') === 3 && count('apexKit:()=>apexKit()') === 1 && count('apexKit()') === 1 && mcount('apexKit') === 1 && mcount('env.apexKit()') === 1, count('apexKit') + ' ' + count('apexKit()') + ' ' + mcount('env.apexKit()'));
   const handed = String(g1(page, /const apexKit=\(\)=>\(\{([^}]*)\}\);/)).replace(/\s+/g, '');
   ok('the kit is the seventeen names the module was seen to ask for, each under its own name', KIT_READS.size === 17 && handed.split(',').sort().join(' ') === [...KIT_READS].sort().join(' '), handed);
-  const memo = g1(page, /(function apexFigsFor\(hits,lastBot,hist\)\{[\s\S]*?\n\})/) || '';
-  ok('the figures\' memo is the page\'s: keyed on the notes, the reply\'s length and whether one is being written, kept in apexFigMemo, which it alone writes', memo.startsWith(MEMO) && memo.includes("const figKey=hits.map(h=>h.id).join(',')+'|'+lastBot.length+'|'+(aiBusy?1:0);") && memo.includes('if(apexFigMemo.key!==figKey){') && memo.endsWith('  return apexFigMemo.figs;\n}') && count('let apexFigMemo={key:null,figs:[]};') === 1 && count('apexFigMemo=') === 2, memo.slice(0, 80));
-  ok('and finds none while a reply is being written or with no thread, three at most, none the reply already placed', memo.includes("apexFigMemo={ key:figKey, figs:(hist.length&&!aiBusy)\n      ? refFiguresForHits(hits,3).filter(f=>lastBot.indexOf('refimg://'+f.key)<0)\n      : [] };"));
+  const memo = g1(mod, /(function figsFor\(hits,lastBot,hist,env\)\{[\s\S]*?\n\})/) || '';
+  ok('the figures\' memo is the module\'s: keyed on the notes, the reply\'s length and whether one is being written, kept in figMemo, which figsFor alone writes', memo.startsWith(MEMO) && memo.includes("const figKey=hits.map(h=>h.id).join(',')+'|'+lastBot.length+'|'+(env.aiBusy?1:0);") && memo.includes('if(figMemo.key!==figKey){') && memo.endsWith('  return figMemo.figs;\n}') && mcount('let figMemo={key:null,figs:[]};') === 1 && mcount('figMemo=') === 2 && count('apexFigMemo') === 0
+     && count('function apexFigsFor(hits,lastBot,hist){ return ApexPanel.figsFor(hits,lastBot,hist,APEX_BUILD_ENV); }') === 1, memo.slice(0, 80));
+  ok('and finds none while a reply is being written or with no thread, three at most, none the reply already placed', memo.includes("figMemo={ key:figKey, figs:(hist.length&&!env.aiBusy)\n      ? env.refFiguresForHits(hits,3).filter(f=>lastBot.indexOf('refimg://'+f.key)<0)\n      : [] };"));
   const all = headOf(Q) + panel(Q, HIST) + setup();
   const handlers = [...new Set(actionsOf(all))].sort();
   ok('its markup names two actions, and carries no inline handler', J(handlers) === J(['openFigureFrom', 'toggleAI']) && inlineOf(all).length === 0, handlers.join(' ') + ' · inline: ' + (inlineOf(all).join(' ') || 'none'));
@@ -258,8 +266,8 @@ ${' '.repeat(2)}`;
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = [read('src/core/textkit.js'), read('src/core/markdown.js'), read('src/core/vision.js'), read('src/core/imagesize.js'), whole('const REF_IMG_SIZE=new Map();', '\n}'), whole('function refImgAttrs(key,src){', '\n'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function clip(s,n){', '\n'),
     whole('const PROVIDERS=[', '\n];'), whole('const MODELS={', '\n};'), read('src/core/apexwire.js'), whole('function cur(){', '\n'), whole('function apexHosted(){', '\n'), whole('const APEX_ASK={', '\n};'), whole('const CHIPS=[', '\n];'),
-    whole('function chatFor(q){', '\n'), whole('const APEX_CHAT_ENV={', '};\n'), whole('const APEX_LOCAL_ENV=', '\n'), whole('function apexLocalHtml(inTray){', '\n'), whole('function apexIsFull(){', '\n}'), whole('function visionBadge(q){', '\n'), whole('const KEY_PREFIX=', '\n'), read('src/app/apexsetup.js'), whole('function setupHtml(p){', '\n'), whole('const APEX_SETUP_ENV={', '};'), whole('function md(t){', '\n'),
-    whole('let apexFigMemo=', '\n'), read('src/app/apexpanel.js'), whole('const apexKit=()=>', 'icon});'), whole('function buildAI(){', '\n}'), whole('function apexFigsFor(', '\n}')].join('\n');
+    whole('function chatFor(q){', '\n'), whole('const APEX_CHAT_ENV={', '};\n'), whole('const APEX_LOCAL_ENV=', '\n'), whole('function apexLocalHtml(inTray){', '\n'), whole('function apexIsFull(){', '\n'), whole('function visionBadge(q){', '\n'), whole('const KEY_PREFIX=', '\n'), read('src/app/apexsetup.js'), whole('function setupHtml(p){', '\n'), whole('const APEX_SETUP_ENV={', '};'), whole('function md(t){', '\n'),
+    read('src/app/apexpanel.js'), whole('const apexKit=()=>', 'icon});'), whole('function buildAI(){', '\n'), whole('function apexFigsFor(', '\n'), whole('const APEX_BUILD_ENV={', '};\n')].join('\n');
   const log = [];
   const classes = [];
   const wrap = { innerHTML: '', classList: { toggle: (c, on) => classes.push(c + ' ' + on) }, querySelectorAll: () => [...wrap.innerHTML.matchAll(/data-jump="([^"]*)"/g)].map(m => ({ dataset: { jump: m[1] } })) };
@@ -290,7 +298,12 @@ ${' '.repeat(2)}`;
   ok('the session is in the head, after Apex\'s name, before the conversation', /<\/button>\[SESSION\]<\/div><div class="ai-body"/.test(first.replace(/\s*\n\s*/g, '')), (first.match(/.{40}\[SESSION\].{30}/) || ['no session'])[0]);
   ok('drawn again with nothing changed, the same panel, and the figures are not looked for again', wrap.innerHTML === first && !log.some(l => l.startsWith('figures')), J(log));
   log.length = 0; ask('aiBusy=true; buildAI()');
-  ok('with a reply being written: the dots, Stop, no figures, none looked for, and the memo kept for this reply in progress', wrap.innerHTML.includes('id="aiLive"') && wrap.innerHTML.includes('aria-label="Stop generating"') && !wrap.innerHTML.includes('fig-strip') && !log.some(l => l.startsWith('figures')) && String(ask('JSON.stringify(apexFigMemo)')) === '{"key":"n1,Q9|28|1","figs":[]}', String(ask('JSON.stringify(apexFigMemo)')));
+  const busyLog = log.slice(); log.length = 0; ask('aiBusy=false; buildAI()');
+  /* The memo is the module's own since E1 part 7r: that it was kept for the reply in progress is seen in the next drawing,
+     which, the reply done, looks the figures up again (the key it holds says one is being written). */
+  ok('with a reply being written: the dots, Stop, no figures, none looked for, and the memo kept for this reply in progress', busyLog.indexOf('state') === 0 && !busyLog.some(l => l.startsWith('figures')) && J(log.filter(l => l.startsWith('figures'))) === J(['figures n1,Q9 3']), J([busyLog, log]));
+  ask('aiBusy=true; buildAI()');
+  ok('and it was drawn with the dots and Stop, and no figures', wrap.innerHTML.includes('id="aiLive"') && wrap.innerHTML.includes('aria-label="Stop generating"') && !wrap.innerHTML.includes('fig-strip'));
   log.length = 0; ask('aiBusy=false; location.protocol="file:"; buildAI()');
   ok('with no key and no site to call through: the setup, bound, with no conversation', wrap.innerHTML.includes('id="aiKey"') && !wrap.innerHTML.includes('id="aiBody"') && wrap.innerHTML.endsWith('check anything that changes care.</div>') && J(log) === J(['state', 'bindSetup', 'avatar']), J(log));
   ok('and on the setup screen too, in the head', /<\/button>\[SESSION\]<\/div>/.test(wrap.innerHTML.replace(/\s*\n\s*/g, '')) && wrap.innerHTML.indexOf('[SESSION]') < wrap.innerHTML.indexOf('id="aiKey"'));
@@ -425,7 +438,8 @@ head('the conversation, moved from the page in E1, part 7q: the thread, the box 
   const envText = (app.match(/const APEX_CHAT_ENV=\{[\s\S]*?\};\n/) || [''])[0];
   ok('APEX_CHAT_ENV is made once, above the boot, which binds an open panel\'s chat', app.split('const APEX_CHAT_ENV={').length === 2 && app.indexOf('const APEX_CHAT_ENV={') < app.indexOf('(function boot(){'));
   const MARK = '/* Moved from the page in E1, part 7q', MARK2 = '/* THE CONVERSATION, moved from the page in E1, part 7q', MARK3 = '/* A LAPSED SIGN-IN, SAID AND RENEWED: moved from the page in E1, part 7q';
-  const partOf = (f, mark) => { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); const a = t.indexOf(mark); const rest = t.slice(a); const b = rest.indexOf('\nroot.'); return a < 0 ? '' : blankComments(rest.slice(0, b)); };
+  const partOf = (f, mark) => { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); const a = t.indexOf(mark); const rest = t.slice(a);
+    const ends = ['\nroot.', '/* THE PANEL ITSELF, moved from the page in E1, part 7r'].map(x => rest.indexOf(x)).filter(x => x > 0); return a < 0 ? '' : blankComments(rest.slice(0, Math.min(...ends))); };
   const parts = [partOf('src/app/apexpanel.js', MARK2), partOf('src/core/apexwire.js', MARK), partOf('src/core/apexturn.js', MARK), partOf('src/core/accessgate.js', MARK3)];
   const asked = [...new Set(parts.flatMap(t => [...t.matchAll(/\benv\.(\w+)/g)].map(m => m[1])))].sort();
   const given = [...new Set([...envText.matchAll(/[{,]\s*(?:get |set )?(\w+)\s*[:(]/g)].map(m => m[1]))].sort();
@@ -449,6 +463,122 @@ head('the conversation, moved from the page in E1, part 7q: the thread, the box 
   } catch (err) { return 'THREW ' + err.message; } })();
   ok('APEX_CHAT_ENV, read from the page and run, hands the page\'s names, reads and writes its seven lets and views, and reaches each page function with every argument it takes',
      ran === J([true, true, true, true, true]), ran);
+}
+
+head('the panel itself, moved from the page in E1, part 7r: what survives a rebuild, the actions here, the figures\' memo, the avatars, full screen, open and shut');
+{
+  const SRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'apexpanel.js'), 'utf8');
+  const node = (id, over = {}) => { const cls = new Set(over.cls || []); const n = Object.assign({ id, value: '', style: {}, scrollTop: 0, scrollHeight: 1000, clientHeight: 200, selectionStart: 0, selectionEnd: 0, log: [],
+    classList: { add: c => cls.add(c), remove: c => cls.delete(c), contains: c => cls.has(c), toggle: c => { if (cls.has(c)) { cls.delete(c); return false; } cls.add(c); return true; } },
+    focus: o => n.log.push('focus' + (o && o.preventScroll ? ' preventScroll' : '')), setSelectionRange: (a, b) => n.log.push('select ' + a + '-' + b),
+    addEventListener: (t, f) => { n.listeners = n.listeners || {}; n.listeners[t] = f; } }, over); n.cls = cls; return n; };
+  const world = (over = {}) => {
+    const log = [], store = {}, els = {};
+    ['aiIn', 'aiBody', 'shell', 'aiFab', 'apexAvatar', 'apexFabAvatar', 'markEl', 'doorEl'].forEach(id => { els[id] = node(id, (over.nodes || {})[id]); });
+    (over.missing || []).forEach(id => { delete els[id]; });
+    const doc = { activeElement: over.active ? els[over.active] : null, getElementById: id => els[id] || null,
+      querySelector: sel => (sel === '#ai .ai-mark' ? els.markEl : sel === '.home-door-apex' ? els.doorEl : null) };
+    const c = { document: doc, localStorage: { setItem: (k, v) => { store[k] = v; } } };
+    c.window = c; vm.createContext(c); vm.runInContext(SRC, c);
+    let made = 0;
+    const Apex = { avatar: (cv, o) => { const a = { n: ++made, cv: cv.id, o, st: o.state, destroyed: false, pulses: [], setState: x => { a.st = x; }, pulse: k => a.pulses.push(k), destroy: () => { a.destroyed = true; } }; return a; } };
+    const env = { aiBusy: !!over.busy, apexAv: null, fabAvatar: null, homePage: over.homePage === undefined ? 0 : over.homePage,
+      S: () => over.S || { screen: 'home' }, Apex: () => (over.noApex ? undefined : Apex), apexAtBottom: el => { log.push('atBottom ' + (el && el.id)); return !!over.atBottom; },
+      apexAway: () => !!over.away, goNoteSearch: () => log.push('notes'), openSearch: () => log.push('bank'), goStats: () => log.push('progress'),
+      dueQuestions: () => over.due || [], startQuiz: (ch, m) => log.push('quiz ' + ch + ' ' + m), refFiguresForHits: (h, n) => { log.push('figures ' + n); return over.figs || []; },
+      buildAI: () => log.push('buildAI'), syncHomeMotion: () => log.push('motion'), apexOpensFull: () => !!over.opensFull,
+      apexIsFull: () => c.ApexPanel.isFull(), toggleApexFull: () => { log.push('toggleFull'); c.ApexPanel.toggleFull(env); } };
+    return { P: c.ApexPanel, env, log, store, els, doc };
+  };
+  { const w = world({ nodes: { aiIn: { value: 'half a question', selectionStart: 2, selectionEnd: 6 }, aiBody: { scrollTop: 340 } }, active: 'aiIn', atBottom: true });
+    const st = w.P.panelState(w.env);
+    ok('before a rebuild: the draft and its selection, the caret in the box, not reading, the scroll, and whether it was at the bottom (asked of the page)',
+       J(st) === J({ text: 'half a question', start: 2, end: 6, focus: true, reading: false, top: 340, pinned: true }) && J(w.log) === J(['atBottom aiBody']), J(st));
+    const r = world({ active: 'aiBody', missing: ['aiIn'] }).P; const none = world({ missing: ['aiIn', 'aiBody'] });
+    ok('reading the conversation, or with no panel at all, it says so', r.panelState(world({ active: 'aiBody' }).env).reading === true
+       && J(none.P.panelState(none.env)) === J({ text: '', start: 0, end: 0, focus: false, reading: false, top: 0, pinned: false }), J(none.P.panelState(none.env))); }
+  { const w = world({ nodes: { aiIn: { scrollHeight: 90 }, aiBody: { scrollTop: 0, scrollHeight: 900 } } });
+    w.P.panelRestore({ text: 'draft', start: 1, end: 3, focus: true, reading: true, top: 120, pinned: false }, w.env);
+    ok('after it: the draft back at its height, the caret and selection back, the conversation focused without a jump, and the place kept',
+       w.els.aiIn.value === 'draft' && w.els.aiIn.style.height === '90px' && J(w.els.aiIn.log) === J(['focus', 'select 1-3']) && J(w.els.aiBody.log) === J(['focus preventScroll']) && w.els.aiBody.scrollTop === 120, J([w.els.aiIn, w.els.aiBody.log, w.els.aiBody.scrollTop]));
+    const p = world({ nodes: { aiBody: { scrollTop: 0, scrollHeight: 900 } } }); p.P.panelRestore({ text: '', pinned: true }, p.env);
+    ok('at the bottom it stays at the bottom; an empty draft is not written; nothing read is nothing put back', p.els.aiBody.scrollTop === 900 && p.els.aiIn.value === '' && p.els.aiIn.log.length === 0
+       && (() => { try { p.P.panelRestore(null, p.env); return true; } catch (_) { return false; } })()); }
+  { const act = (a, over) => { const w = world(over); w.P.localAction(a, w.env); return w.log; };
+    ok('the actions here open the notes\' search, the bank\'s, progress, and the due cards', J(['notes', 'bank', 'progress'].map(a => act(a))) === J([['notes'], ['bank'], ['progress']]) && J(act('review', { due: [1] })) === J(['quiz null due']));
+    ok('none while a reply is on its way or a mock block is open, and no review with nothing due', act('notes', { busy: true }).length === 0 && act('notes', { away: true }).length === 0 && act('review', {}).length === 0); }
+  { const w = world({ figs: [{ key: 'a' }, { key: 'b' }] }), hits = [{ id: 'n1' }];
+    const first = w.P.figsFor(hits, 'see refimg://b', [1], w.env), again = w.P.figsFor(hits, 'see refimg://b', [1], w.env);
+    ok('the figures from the notes drawn on, three asked for, less the one the reply placed; the same notes and reply are not looked up again',
+       J(first) === J([{ key: 'a' }]) && again === first && J(w.log) === J(['figures 3']), J([first, w.log]));
+    const longer = w.P.figsFor(hits, 'see refimg://b and refimg://a', [1], w.env);
+    w.env.aiBusy = true; const busy = w.P.figsFor(hits, 'see refimg://b', [1], w.env); w.env.aiBusy = false; const empty = w.P.figsFor([{ id: 'n2' }], '', [], w.env);
+    ok('while a reply is written, none and none looked for; a longer reply is looked up again; with no thread, none', J(busy) === '[]' && J(longer) === '[]' && J(empty) === '[]' && J(w.log) === J(['figures 3', 'figures 3']), J(w.log)); }
+  { const w = world({ busy: true }); w.P.mountAvatar(w.env); const a1 = w.env.apexAv; w.env.aiBusy = false; w.P.mountAvatar(w.env); const a2 = w.env.apexAv;
+    ok('the panel\'s avatar is made again with each drawing, the last one destroyed, thinking while a reply is written', a1.cv === 'apexAvatar' && a1.st === 'thinking' && a1.destroyed === true && a2.st === 'idle' && a2.destroyed === false && a2.n === 2, J([a1, a2]));
+    const gone = world({ missing: ['apexAvatar'] }); gone.env.apexAv = a2; gone.P.mountAvatar(gone.env);
+    ok('with no canvas, the old one destroyed and none made', gone.env.apexAv === null && a2.destroyed === true);
+    w.P.mountFab(w.env); const fab = w.env.fabAvatar; w.P.mountFab(w.env);
+    ok('the floating button\'s avatar is made once, small and badged, and pulses to the touch', fab && fab.cv === 'apexFabAvatar' && fab.o.size === 26 && fab.o.badge === true && w.env.fabAvatar === fab
+       && (w.els.aiFab.listeners.pointerenter(), w.els.aiFab.listeners.pointerdown(), J(fab.pulses) === '[2,4]'), J(fab && fab.pulses));
+    w.P.setState('speaking', w.env); w.P.pulse(3, w.env);
+    ok('both avatars are told one state; the panel\'s alone pulses with the words', a2.st === 'speaking' && fab.st === 'speaking' && J(a2.pulses) === '[3]' && J(fab.pulses) === '[2,4]');
+    const bare = world(); let threw = ''; try { bare.P.setState('tool', bare.env); bare.P.pulse(1, bare.env); } catch (err) { threw = err.message; }
+    const noApex = world({ noApex: true }); noApex.P.mountFab(noApex.env); const noCv = world({ missing: ['apexFabAvatar'] }); noCv.P.mountFab(noCv.env);
+    ok('with no avatar, telling it is nothing; with no avatar script or no canvas, the button has none', threw === '' && noApex.env.fabAvatar === null && noCv.env.fabAvatar === null, threw); }
+  { const w = world();
+    const was = w.P.isFull(); w.P.toggleFull(w.env);
+    ok('full screen opens the panel too, is remembered with it, hides the floating button, draws the panel and asks Home\'s motion again',
+       was === false && w.P.isFull() === true && w.els.shell.cls.has('ai-open') && w.store['accsap12.aifull'] === '1' && w.store['accsap12.aiopen'] === '1' && w.els.aiFab.style.display === 'none' && J(w.log) === J(['buildAI', 'motion']), J([w.store, w.log]));
+    w.P.toggleFull(w.env);
+    ok('and back beside the question, the panel still open', w.P.isFull() === false && w.els.shell.cls.has('ai-open') && w.store['accsap12.aifull'] === '0');
+    const none = world({ missing: ['shell'] }); none.P.toggleFull(none.env);
+    ok('with no shell, nothing', none.log.length === 0 && none.P.isFull() === false); }
+  { const w = world(); w.P.openHome(w.env); const once = w.log.filter(x => x === 'toggleFull').length; w.P.openHome(w.env);
+    ok('Home\'s door opens Apex full screen, once, and puts the focus on its mark without a jump', once === 1 && w.log.filter(x => x === 'toggleFull').length === 1 && w.P.isFull() && J(w.els.markEl.log) === J(['focus preventScroll', 'focus preventScroll']), J(w.log)); }
+  { const w = world({ opensFull: true }); w.P.toggle(w.env);
+    ok('opened: full screen when Settings says so, remembered, the floating button hidden, the panel drawn, Home\'s motion asked',
+       w.els.shell.cls.has('ai-open') && w.els.shell.cls.has('ai-full') && w.store['accsap12.aiopen'] === '1' && w.els.aiFab.style.display === 'none' && J(w.log) === J(['buildAI', 'motion']), J([w.store, w.log]));
+    w.log.length = 0; w.P.toggle(w.env);
+    ok('shut: full screen left, both remembered, the button back, nothing drawn, and on Home\'s first page the focus goes back to its door',
+       !w.els.shell.cls.has('ai-open') && !w.els.shell.cls.has('ai-full') && w.store['accsap12.aifull'] === '0' && w.store['accsap12.aiopen'] === '0' && w.els.aiFab.style.display === 'flex' && J(w.log) === J(['motion']) && J(w.els.doorEl.log) === J(['focus preventScroll']), J([w.store, w.log]));
+    const side = world(); side.P.toggle(side.env);
+    const q = world({ S: { screen: 'quiz' }, nodes: { shell: { cls: ['ai-open'] } } }); q.P.toggle(q.env); const p2 = world({ homePage: 2, nodes: { shell: { cls: ['ai-open'] } } }); p2.P.toggle(p2.env);
+    ok('beside the question when Settings says so; shut away from Home\'s first page, the focus is left where it is', side.els.shell.cls.has('ai-open') && !side.els.shell.cls.has('ai-full') && q.els.doorEl.log.length === 0 && p2.els.doorEl.log.length === 0); }
+
+  /* The page's side: the fourteen one-line names, and APEX_BUILD_ENV. */
+  const app = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const LINES = ['function apexPanelState(){ return ApexPanel.panelState(APEX_BUILD_ENV); }', 'function apexPanelRestore(st){ ApexPanel.panelRestore(st,APEX_BUILD_ENV); }',
+    'function apexLocalAction(action){ ApexPanel.localAction(action,APEX_BUILD_ENV); }', 'function buildAI(){ ApexPanel.build(APEX_BUILD_ENV); }',
+    'function apexPutPanel(wrap,html){ ApexPanel.putPanel(wrap,html); }', 'function apexFigsFor(hits,lastBot,hist){ return ApexPanel.figsFor(hits,lastBot,hist,APEX_BUILD_ENV); }',
+    'function mountApexAvatar(){ ApexPanel.mountAvatar(APEX_BUILD_ENV); }', 'function apexSetState(s){ ApexPanel.setState(s,APEX_BUILD_ENV); }', 'function apexPulse(n){ ApexPanel.pulse(n,APEX_BUILD_ENV); }',
+    'function mountFabAvatar(){ ApexPanel.mountFab(APEX_BUILD_ENV); }', 'function apexIsFull(){ return ApexPanel.isFull(); }', 'function toggleApexFull(){ ApexPanel.toggleFull(APEX_BUILD_ENV); }',
+    'function openHomeApex(){ ApexPanel.openHome(APEX_BUILD_ENV); }', 'function toggleAI(){ ApexPanel.toggle(APEX_BUILD_ENV); }'];
+  ok('the page keeps the fourteen as one line each into ApexPanel', LINES.every(l => app.split(l).length === 2), LINES.filter(l => app.split(l).length !== 2).join(' | '));
+  const envText = (app.match(/const APEX_BUILD_ENV=\{[\s\S]*?\};\n/) || [''])[0];
+  ok('APEX_BUILD_ENV is made once, above the boot, which draws an open panel and mounts both avatars', app.split('const APEX_BUILD_ENV={').length === 2 && app.indexOf('const APEX_BUILD_ENV={') < app.indexOf('(function boot(){'));
+  const t = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'apexpanel.js'), 'utf8');
+  const part7r = blankComments(t.slice(t.indexOf('/* THE PANEL ITSELF, moved from the page in E1, part 7r'), t.indexOf('\nroot.ApexPanel')));
+  const asked = [...new Set([...part7r.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  const given = [...new Set([...envText.matchAll(/[{,]\s*(?:get |set )?(\w+)\s*[:(]/g)].map(m => m[1]))].sort();
+  ok('every part the module\'s 7r part asks of env, APEX_BUILD_ENV gives, and nothing more', asked.length > 20 && J(asked) === J(given), J(asked.filter(k => !given.includes(k))) + ' / ' + J(given.filter(k => !asked.includes(k))));
+  const LETS = ['aiBusy', 'apexAv', 'fabAvatar'], RO = ['homePage'];
+  const fns = given.filter(k => /^[a-z]/.test(k) && !LETS.includes(k) && !RO.includes(k)), vals = given.filter(k => !fns.includes(k) && !LETS.includes(k) && !RO.includes(k));
+  const arity = n => { const m = app.match(new RegExp('\\bfunction ' + n + '\\(([^)]*)\\)')) || app.match(new RegExp('\\bconst ' + n + '=\\(([^)]*)\\)=>')); return m ? (m[1].trim() ? m[1].split(',').length : 0) : -1; };
+  /* Two the panel calls with fewer than they take, as the page did: startQuiz(chapter,mode) and bindSetup(), whose root and the rest default. */
+  const CALLED = { startQuiz: 2, bindSetup: 0 };
+  const pc = { calls: [] }; vm.createContext(pc);
+  const ran = (() => { try {
+    vm.runInContext(fns.map(n => `function ${n}(){ calls.push('${n} ' + JSON.stringify([].slice.call(arguments))); return '${n}'; }`).join('\n') + '\n'
+      + vals.filter(v => v !== 'Apex').map(v => `var ${v}='${v}';`).join('\n') + '\nvar homePage=2;\n' + LETS.map(v => `var ${v}='was ${v}';`).join('\n') + '\n' + envText.replace(/^const /, 'var '), pc);
+    const E = pc.APEX_BUILD_ENV;
+    const noApex = E.Apex(); vm.runInContext("var Apex='Apex';", pc);
+    const lent = LETS.map(k => E[k]); LETS.forEach(k => { E[k] = 'now ' + k; });
+    return J([noApex === undefined, vals.every(v => E[v]() === v), E.homePage === 2, fns.every(n => E[n]('a', 'b', 'c') === n), lent.every((v, i) => v === 'was ' + LETS[i]), LETS.every(k => vm.runInContext(k, pc) === 'now ' + k),
+      pc.calls.filter(cl => { const [n, args] = [cl.split(' ')[0], JSON.parse(cl.slice(cl.indexOf(' ') + 1))]; return args.length !== (n in CALLED ? CALLED[n] : arity(n)) || !args.every((x, i) => x === 'abc'[i]); })]);
+  } catch (err) { return 'THREW ' + err.message; } })();
+  ok('APEX_BUILD_ENV, read from the page and run, hands the page\'s names (no avatar script is none), reads and writes aiBusy and both avatars, reads homePage, and reaches each page function with every argument it takes',
+     ran === J([true, true, true, true, true, true, []]), ran);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

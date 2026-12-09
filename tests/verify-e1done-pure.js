@@ -89,9 +89,7 @@ const PENDING = [
    'voiceSay', 'voiceHear', 'voiceDock', 'startVoice', 'stopVoice', 'runVoice']],
   ['7p', 'Apex\'s wire', []],   // done: part 7p (ApexWire, ApexClaude, ApexContext, RefAssets)
   ['7q', 'Apex\'s conversation and sign-in', []],   // done: part 7q (ApexPanel, ApexWire, ApexTurn, AccessGate)
-  ['7r', 'Apex\'s panel', [
-   'apexPanelState', 'apexPanelRestore', 'apexLocalAction', 'apexPutPanel', 'apexFigsFor', 'mountApexAvatar',
-   'apexSetState', 'apexPulse', 'mountFabAvatar', 'toggleApexFull', 'apexIsFull', 'openHomeApex', 'toggleAI', 'buildAI']],
+  ['7r', 'Apex\'s panel', []],   // done: part 7r (ApexPanel; buildAI as ApexPanel.build)
   ['7s', 'the session brain', []],   // done: syncApexBrain, apexSessionHtml, paintApexSession, toggleSessionDetail, sessionBrainTap, sessionBrainKey (SessionBrain)
   ['7t', 'Home\'s heart', [
    'setHeroLesion', 'applyHeroLesion', 'toggleHeroMechanics', 'cssColor', 'mountBullseye', 'mountHero',

@@ -614,7 +614,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* `bindChat` and `chatFor` are reached by the boot (an open panel is drawn at launch); `ApexPanel`'s slot stands above it. The sign-in check runs from the `load` listener, later.
    *Suites that read them by name or text:* `verify-accessgate-pure` `verify-annotations-pure` `verify-apexctx-pure` `verify-apexloop-pure` `verify-apexpanel-pure` `verify-figviewer-pure` `verify-homescreen-pure` `verify-ipad-pure` `verify-memory-pure` `verify-mock-pure` `verify-mockreport-pure` `verify-quiz-pure` `verify-results-pure` `verify-search-pure` `verify-sessionbrain-pure` `verify-sessions-pure` `verify-study-pure` `verify-apex` `verify-apexask` `verify-apexpage` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-chat` `verify-chatfigs` `verify-engine` `verify-flushguard` `verify-gemini` `verify-layout` `verify-memory` `verify-readsize` `verify-resume` `verify-stage3`. *Replaced from inside the page:* `verify-quiznav` replaces `fire`.
    *Browser, Chromium while iterating:* `apexask`, `chat`, `quiznav`, `gemini`, `layout`, `resume`, `memory`, `stage3`, `boundary`. *WebKit once at the end:* `apexask`, `chat`, `layout`.
-17. **7r, Apex's panel.** Into `ApexPanel`: `apexPanelState`, `apexPanelRestore`, `apexLocalAction`, `apexPutPanel`, `apexFigsFor`, `mountApexAvatar`, `apexSetState`, `apexPulse`, `mountFabAvatar`, `toggleApexFull`, `apexIsFull`, `openHomeApex`, `toggleAI`, `buildAI`.
+17. **7r, Apex's panel.** Into `ApexPanel`: `apexPanelState`, `apexPanelRestore`, `apexLocalAction`, `apexPutPanel`, `apexFigsFor`, `mountApexAvatar`, `apexSetState`, `apexPulse`, `mountFabAvatar`, `toggleApexFull`, `apexIsFull`, `openHomeApex`, `toggleAI`, `buildAI` (done: part 7r, over `APEX_BUILD_ENV`, which stands above the boot; the figures' memo, `apexFigMemo`, is the module's `figMemo`, since nothing else read it; `aiBusy`, `apexAv` and `fabAvatar` stay the page's, lent by getter and setter, and `homePage` is lent by getter).
    *Load:* `apexPanelState`, `apexPanelRestore`, `apexPutPanel`, `mountApexAvatar` and `mountFabAvatar` are reached by the boot, and so is `buildAI` (an open panel is drawn at launch); `ApexPanel`'s slot stands above it. `buildAI` is read or replaced by `verify-apexpanel-pure`, `verify-page-pure`, `verify-sessionbrain-pure` and `verify-apexpage` (⇄), among the browser suites already listed.
    *Suites that read them by name or text:* `verify-apexpanel-pure` `verify-apexwire-pure` `verify-homescreen-pure` `verify-a11y` `verify-apex` `verify-apexask` `verify-apexpage` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-chat` `verify-chatfigs` `verify-flushguard` `verify-gemini` `verify-homepager` `verify-ink` `verify-layout` `verify-memory` `verify-mockscreen` `verify-polish` `verify-quiznav` `verify-readsize` `verify-resume` `verify-settings` `verify-stage3` `verify-taps`.
    *Browser, Chromium while iterating:* `apex`, `apexpage`, `chat`, `homepager`, `mockscreen`, `readsize`, `taps`, `a11y`, `polish`, `settings`, `layout`. *WebKit once at the end:* `apexpage`, `apex`, `layout`, `readsize`, `taps`.
@@ -755,16 +755,16 @@ copy). The map's section is the heading it stands under.
 | `apexDid` | a lapsed sign-in is said, and can be renewed | one line into `ApexSignals`, asking for it before it reads it | stays: join | — | apexsignals-pure |
 | `aiCtx` | a lapsed sign-in is said, and can be renewed | `ApexContext` | done (7p) | — | apexctx-pure apexsignals-pure memory-pure |
 | `chatFor` | a lapsed sign-in is said, and can be renewed | `ApexPanel` | done (7q) | load: the boot | apex apexask apexpage apexpanel-pure |
-| `apexPanelState` | what survives a rebuild | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
-| `apexPanelRestore` | what survives a rebuild | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
-| `apexLocalAction` | what survives a rebuild | `ApexPanel` | 7r | `ACTIONS` | chat |
+| `apexPanelState` | what survives a rebuild | `ApexPanel` | done (7r) | load: the boot | apexpanel-pure |
+| `apexPanelRestore` | what survives a rebuild | `ApexPanel` | done (7r) | load: the boot | apexpanel-pure |
+| `apexLocalAction` | what survives a rebuild | `ApexPanel` | done (7r) | `ACTIONS` | chat |
 | `apexKit` | what survives a rebuild | the kit handed to `ApexPanel`, as an ENV is | stays: join | load: the boot | apexpanel-pure |
-| `buildAI` | what survives a rebuild | `ApexPanel` | 7r | `APEX_SETUP_ENV` `RENDER_ENV` load: the boot | apex apexpage ⇄ apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini ink layout memory page-pure polish quiznav readsize sessionbrain-pure settings stage3 |
-| `apexPutPanel` | what survives a rebuild | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
-| `apexFigsFor` | what survives a rebuild | `ApexPanel` | 7r | — | apexpanel-pure |
-| `mountApexAvatar` | the live avatar | `ApexPanel` | 7r | load: the boot | apexpanel-pure |
-| `apexSetState` | the live avatar | `ApexPanel` | 7r | — | apex apexwire-pure |
-| `apexPulse` | the live avatar | `ApexPanel` | 7r | — | apex apexwire-pure |
+| `buildAI` | what survives a rebuild | `ApexPanel` | done (7r) | `APEX_SETUP_ENV` `RENDER_ENV` load: the boot | apex apexpage ⇄ apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini ink layout memory page-pure polish quiznav readsize sessionbrain-pure settings stage3 |
+| `apexPutPanel` | what survives a rebuild | `ApexPanel` | done (7r) | load: the boot | apexpanel-pure |
+| `apexFigsFor` | what survives a rebuild | `ApexPanel` | done (7r) | — | apexpanel-pure |
+| `mountApexAvatar` | the live avatar | `ApexPanel` | done (7r) | load: the boot | apexpanel-pure |
+| `apexSetState` | the live avatar | `ApexPanel` | done (7r) | — | apex apexwire-pure |
+| `apexPulse` | the live avatar | `ApexPanel` | done (7r) | — | apex apexwire-pure |
 | `switchProvider` | the live avatar | `ApexWire` | done (7q) | `APEX_SETUP_ENV` | — |
 | `keyMsg` | the live avatar | removed | done (7b) | — | apexsetup-pure gemini |
 | `loadClaude` | the live avatar | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `APEX_SETUP_ENV` `ONE_SHOT_ENV` | — |
@@ -788,13 +788,13 @@ copy). The map's section is the heading it stands under.
 | `apiError` | how much of a thread rides on a request | `ApexWire` | done (7p) | `APEX_SETUP_ENV` `GEMINI_MODELS_ENV` `GEMINI_TURN_ENV` | gemini providererror-pure |
 | `refImgSrc` | how much of a thread rides on a request | `RefAssets` | 7n | — | chat homepager pearl refs-pure |
 | `refImgSize` | how much of a thread rides on a request | `RefAssets` | 7n | — | imagesize-pure |
-| `apexIsFull` | how much of a thread rides on a request | `ApexPanel` | 7r | `BRAIN_LIVE_ENV` `HOME_MOTION_ENV` | apexpanel-pure homepager homescreen-pure |
-| `toggleApexFull` | how much of a thread rides on a request | `ApexPanel` | 7r | — | apexpage homepager mockscreen readsize |
+| `apexIsFull` | how much of a thread rides on a request | `ApexPanel` | done (7r) | `BRAIN_LIVE_ENV` `HOME_MOTION_ENV` | apexpanel-pure homepager homescreen-pure |
+| `toggleApexFull` | how much of a thread rides on a request | `ApexPanel` | done (7r) | — | apexpage homepager mockscreen readsize |
 | `apexOpensFull` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
 | `setApexOpens` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | apexpage |
 | `setApexGrounded` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | — |
-| `openHomeApex` | how much of a thread rides on a request | `ApexPanel` | 7r | `ACTIONS` | homescreen-pure taps |
-| `toggleAI` | how much of a thread rides on a request | `ApexPanel` | 7r | `ACTIONS` | a11y apex apexask apexpage apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini homepager ink layout memory mockscreen polish quiznav readsize resume settings stage3 |
+| `openHomeApex` | how much of a thread rides on a request | `ApexPanel` | done (7r) | `ACTIONS` | homescreen-pure taps |
+| `toggleAI` | how much of a thread rides on a request | `ApexPanel` | done (7r) | `ACTIONS` | a11y apex apexask apexpage apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini homepager ink layout memory mockscreen polish quiznav readsize resume settings stage3 |
 | `setHomeLayout` | application logic (v2) | removed | done (7b) | — | home |
 | `chInk` | application logic (v2) | `Page` | done (7g) | `BRAIN_ENV` `STUDY_ENV` | annotations-pure homescreen-pure ink quiz-pure search-pure study-pure |
 | `adoptRefs` | one record, several windows | `RefsScreen` | 7n | — | — |
@@ -928,7 +928,7 @@ copy). The map's section is the heading it stands under.
 | `studyRunsView` | the page the material moved to | one line: the topic runs' old names as views of `STUDY_RUNS` | stays: join | load: the runs views | study-pure |
 | `goLabs` | the page the material moved to | `HomeScreen` | 7m | `ACTIONS` | gnav-pure mockscreen sessions-pure |
 | `attachEvents` | the page the material moved to | `Page` | 7j | `RENDER_ENV` | page-pure |
-| `mountFabAvatar` | keeping the progress blob copied | `ApexPanel` | 7r | load: the boot | — |
+| `mountFabAvatar` | keeping the progress blob copied | `ApexPanel` | done (7r) | load: the boot | — |
 | `dismissSplash` | keeping the progress blob copied | `Page` | done (7g) | load: the boot | — |
 | `openFrames` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | done (7w) | load: the boot | — |
 | `closeFrames` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | done (7w) | — | — |

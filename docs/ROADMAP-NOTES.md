@@ -933,6 +933,17 @@ stood. Held by `verify-apexpanel-pure`, `verify-apexwire-pure`, `verify-apexturn
 with the moved behaviour over a stand-in world, the page's one-line names, and `APEX_CHAT_ENV` read from the page and run;
 `verify-apexctx-pure` and `verify-apexpanel-pure` cut the env with the page's lines they run, and `verify-ipad-pure` reads the
 sign-in bar's insets where they now stand. Each new or changed check seen to fail.
+*Done (9 December 2026):* part 7r, Apex's panel (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). `apexPanelState`,
+`apexPanelRestore`, `apexLocalAction`, `buildAI`, `apexPutPanel`, `apexFigsFor`, `mountApexAvatar`, `apexSetState`, `apexPulse`,
+`mountFabAvatar`, `apexIsFull`, `toggleApexFull`, `openHomeApex` and `toggleAI` are `src/app/apexpanel.js`'s (`panelState`,
+`panelRestore`, `localAction`, `build`, `putPanel`, `figsFor`, `mountAvatar`, `setState`, `pulse`, `mountFab`, `isFull`,
+`toggleFull`, `openHome`, `toggle`), handed `APEX_BUILD_ENV`, above the boot; `buildAI` is `ApexPanel.build(APEX_BUILD_ENV)`, as
+the owner decided. The figures' memo moved with `figsFor`, which alone wrote it; `aiBusy`, `apexAv` and `fabAvatar` stay the
+page's, lent by getter and setter, and every page function the panel calls is reached by an arrow into its name, so
+`verify-apexpage`'s replacement of `buildAI` is still the one reached. Each body as it stood (undoing the renames gives back the
+shell's text exactly). Held by `verify-apexpanel-pure`, extended with the moved behaviour over a stand-in world, the page's
+fourteen one-line names, and `APEX_BUILD_ENV` read from the page and run; `verify-sessionbrain-pure` reads `build` where it now
+stands. Each new or changed check seen to fail.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
