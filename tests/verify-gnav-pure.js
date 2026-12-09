@@ -16,6 +16,7 @@
  */
 'use strict';
 const fs = require('fs');
+const vm = require('vm');
 const path = require('path');
 const { blankComments } = require('./_source.js');
 const G = require('../src/app/gnav.js').GNav;
@@ -50,7 +51,8 @@ const TABLE = [
   ['search', 0, true, null], ['notesearch', 0, true, null],
 ];
 const shell = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
-const screens = [...new Set([...blankComments(shell).matchAll(/S\.screen==='([a-z]+)'\?/g)].map(m => m[1]))];
+/* buildScreen's dispatch is src/app/page.js's since E1 part 7j (env.S().screen there). */
+const screens = [...new Set([...(blankComments(shell) + blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'page.js'), 'utf8'))).matchAll(/(?:env\.S\(\)|\bS)\.screen==='([a-z]+)'\?/g)].map(m => m[1]))];
 ok('the table names every screen buildScreen draws (precondition)', screens.length >= 15 && screens.every(s => TABLE.some(r => r[0] === s)), 'buildScreen: ' + screens.join(' '));
 const wrongShown = TABLE.filter(([s, p, sh]) => G.gnavShown(s, p, false) !== sh).map(r => r[0] + '/' + r[1]);
 ok('shown on Brain, Labs and every study screen; not on Home\'s first page or where a question is read', wrongShown.length === 0, wrongShown.join(', '));
@@ -71,17 +73,36 @@ head('no tab bar');
 head('the page\'s side');
 {
   const code = blankComments(shell);
+  /* Since E1 part 7j the capsule's three page functions are src/app/gnav.js's, each body as it stood but for reaching the page
+     through GNAV_ENV: their text is read there, with env.S() and env.homePage() back to the page's S and homePage. */
+  const GNAV = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'gnav.js'), 'utf8'));
+  const moved = GNAV.slice(GNAV.indexOf('function gnavSync(env){')).replace(/env\.S\(\)/g, 'S').replace(/env\.homePage\(\)/g, 'homePage').replace(/env\.homePage=/g, 'homePage=')
+    .replace(/env\.(\w+)\(/g, '$1(').replace(/function (\w+)\(([^)]*?),?env\)\{/g, 'function $1($2){').replace(/\n  const icon=env\.icon;/, '');
+  const genv = (code.match(/const GNAV_ENV=\{[\s\S]*?\};\n/) || [''])[0];
+  const GRAW = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'gnav.js'), 'utf8');
+  const gpart = blankComments(GRAW.slice(GRAW.indexOf('/* Moved from the page in E1, part 7j')));
+  const gAsked = [...new Set([...gpart.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  const gGiven = [...new Set([...genv.matchAll(/[{,]\s*(?:get |set )?(\w+)\s*(?=[:(,}])/g)].map(m => m[1]))].sort();
+  ok('every part the three ask of env, GNAV_ENV gives, and nothing more', gAsked.length > 5 && J(gAsked) === J(gGiven), J(gAsked.filter(k => !gGiven.includes(k))) + ' / ' + J(gGiven.filter(k => !gAsked.includes(k))));
+  const gc = { calls: [] }; vm.createContext(gc);
+  const gran = (() => { try { vm.runInContext("var S='S', TOTAL_Q=9, homePage=1; function icon(){ return 'I'; }\n" + ['homeMotionOK', 'homeOpen', 'homeGo', 'goHome', 'themeIsDark'].map(n => `function ${n}(){ calls.push('${n} ' + JSON.stringify([].slice.call(arguments))); return '${n}'; }`).join('\n') + '\n' + genv.replace(/^const /, 'var '), gc);
+    const E = gc.GNAV_ENV; const r = [E.S(), E.TOTAL_Q(), E.icon === gc.icon, E.homePage]; E.homePage = 2; r.push(vm.runInContext('homePage', gc));
+    r.push(['homeMotionOK', 'homeOpen', 'homeGo', 'goHome', 'themeIsDark'].map(k => E[k](4)).join(','), gc.calls.join('|')); return J(r); } catch (err) { return 'THREW ' + err.message; } })();
+  ok('GNAV_ENV, read from the page and run, hands S, the count and icon itself, reads and writes homePage, and reaches each page function',
+     gran === J(['S', 9, true, 1, 2, 'homeMotionOK,homeOpen,homeGo,goHome,themeIsDark', 'homeMotionOK []|homeOpen [4]|homeGo [4]|goHome []|themeIsDark []']), gran);
+  ok('gnavSync, gnavGo and buildNav are one line each into the module over GNAV_ENV',
+     ['function gnavSync(){ GNav.gnavSync(GNAV_ENV); }', 'function gnavGo(k){ GNav.gnavGo(k,GNAV_ENV); }', 'function buildNav(){ return GNav.buildNav(GNAV_ENV); }'].every(l => code.split(l).length === 2));
   ok('the module is written into the page once', (shell.match(/@@SLOT\[src:src\/app\/gnav\.js\]@@/g) || []).length === 1);
-  ok('buildNav draws it between the brand and the buttons', /<\/div>\s*\$\{GNav\.gnavHtml\(S\.screen,typeof homePage==='number'\?homePage:0,\{icon\}\)\}\s*<div class="nav-right">/.test(code));
+  ok('buildNav draws it between the brand and the buttons', /<\/div>\s*\$\{GNav\.gnavHtml\(S\.screen,typeof homePage==='number'\?homePage:0,\{icon\}\)\}\s*<div class="nav-right">/.test(moved));
   /* The draw is src/app/page.js's renderNow (E1, part 6b), which reaches the page's functions through env. */
   const draw = (blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'page.js'), 'utf8')).match(/function renderNow\(env\)\{[\s\S]*?\n\}/) || [''])[0];
   ok('renderNow puts it right after drawing the bar, and homeMark when the page changes', /bar\.innerHTML=env\.buildNav\(\); env\.gnavSync\(\);/.test(draw) && /gnavSync:\(\)=>gnavSync\(\)/.test(code) && /function homeMark\(\)\{[\s\S]*?gnavSync\(\);\s*\}/.test(code));
   ok('ACTIONS names gnavGo, with the destination from the button', /gnavGo:el=>gnavGo\(el\.dataset\.go\)/.test(code));
-  const fn = (code.match(/function gnavGo\(k\)\{[\s\S]*?\n\}/) || [''])[0];
+  const fn = (moved.match(/function gnavGo\(k\)\{[\s\S]*?\n\}/) || [''])[0];
   ok('gnavGo: Home, Brain and Labs glide the pager there (Home through homeOpen, which hands focus back to the door that was used), or open Home on that page', /\{home:0,brain:1,labs:2\}\[k\]/.test(fn) && /if\(S\.screen==='home'\)\{ if\(p===0\) homeOpen\(0\); else homeGo\(p\); \} else \{ homePage=p; goHome\(\); \}/.test(fn), fn.replace(/\s+/g, ' ').slice(0, 200));
   ok('the session score beside it is spoken as what it is, not as bare numbers (docs/UI-REVAMP.md, D)',
-     /<div class="score-pill" role="img" aria-label="This session: \$\{S\.sessionCorrect\} of \$\{S\.sessionTotal\} correct, \$\{p\}%"/.test(code));
-  ok('gnavSync shows it only where the module says and only from 700px, and folds Home\'s search while it is up', /GNav\.gnavShown\(S\.screen,page,!!S\.focusMode\)&&!\(window\.matchMedia&&matchMedia\('\(max-width:699px\)'\)\.matches\)/.test(code) && /classList\.toggle\('has-gnav',want\)/.test(code));
+     /<div class="score-pill" role="img" aria-label="This session: \$\{S\.sessionCorrect\} of \$\{S\.sessionTotal\} correct, \$\{p\}%"/.test(moved));
+  ok('gnavSync shows it only where the module says and only from 700px, and folds Home\'s search while it is up', /GNav\.gnavShown\(S\.screen,page,!!S\.focusMode\)&&!\(window\.matchMedia&&matchMedia\('\(max-width:699px\)'\)\.matches\)/.test(moved) && /classList\.toggle\('has-gnav',want\)/.test(moved));
 }
 
 head('the back buttons it takes over (app/css/gnav.css)');

@@ -189,7 +189,7 @@ jobs:
         run: node tests/verify-oneshot-pure.js
       - name: a Gemini key's model pages are asked with each token, five at most, and every way it fails is said (14 checks)
         run: node tests/verify-geminimodels-pure.js
-      - name: a toast made once above the home indicator, to the top of whichever scrolls, the theme as the browser reads it, every screen's ENV keys into the page's own functions, a screen change drawn through one view transition with everything else drawn at once, and the reading settings applied where they are measured, the figure beside its stem only where two columns fit (93 checks)
+      - name: a toast made once above the home indicator, to the top of whichever scrolls, the theme as the browser reads it, every screen's ENV keys into the page's own functions, a screen change drawn through one view transition with everything else drawn at once, and the reading settings applied where they are measured, the figure beside its stem only where two columns fit (103 checks)
         run: node tests/verify-page-pure.js
       - name: every function at the top of the shell is a call into a module or placed by part 7's design, each placed once and still the page's own, the dead named nowhere else, and the design's table and the E1 panel saying the same (12 checks)
         run: node tests/verify-e1done-pure.js
@@ -335,7 +335,7 @@ jobs:
         run: node tests/verify-hexcolours-pure.js
       - name: a dark token reaches Auto on a dark device, and an element that drops its outline shows keyboard focus another way (6 checks)
         run: node tests/verify-cssstates-pure.js
-      - name: the header's capsule shows where it should, lights the right section, is no tab bar, takes over only the back buttons it covers, and the page keeps it in step (23 checks)
+      - name: the header's capsule shows where it should, lights the right section, is no tab bar, takes over only the back buttons it covers, and the page keeps it in step (26 checks)
         run: node tests/verify-gnav-pure.js
       - name: every CSS feature the stylesheets use is in the table of what iPadOS 13.4 reads, and one that is newer has the fallback its row says (142 checks)
         run: node tests/verify-floor-css-pure.js

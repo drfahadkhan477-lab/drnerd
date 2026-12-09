@@ -69,9 +69,7 @@ const PENDING = [
   ['7g', 'reading, theme and focus', []],   // done: part 7g (Page)
   ['7h', 'the Settings sheet', []],   // done: part 7h (SettingsScreen, src/app/settings.js)
   ['7i', 'the pen and its rail', []],   // done: part 7i (Ink, Rail)
-  ['7j', 'the draw\'s parts and the header\'s capsule', [
-   'showCrashScreen', 'settleEntrances', 'mountScrollReveal', 'buildScreen', 'mountChapterBars', 'attachEvents',
-   'gnavSync', 'gnavGo', 'buildNav']],
+  ['7j', 'the draw\'s parts and the header\'s capsule', []],   // done: part 7j (Page, GNav)
   ['7k', 'figures and the related question', [
    'figMeasure', 'openFigure', 'openFigureFrom', 'openQuestionFigures', 'peekQuestion']],
   ['7l', 'an answer\'s bookkeeping', [

@@ -582,7 +582,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* None at load. `repaintAll` is reached by the boot's resize listener, which runs later.
    *Suites that read them by name or text:* `verify-ink-pure` `verify-page-pure` `verify-pencil-pure` `verify-rail-pure` `verify-inkpaint` `verify-inksave` `verify-lazyink` `verify-polish` `verify-quietquiz`. *Replaced from inside the page:* `verify-readsize` replaces `syncRailShown`.
    *Browser, Chromium while iterating:* `ink`, `inkpaint`, `inksave`, `lazyink`, `polish`, `quietquiz`, `readsize`, `taps`. *WebKit once at the end:* `ink`, `inkpaint`, `lazyink`, `readsize`, `taps`.
-9. **7j, the draw's parts and the header's capsule.** Into `Page`, `GNav`: `showCrashScreen`, `settleEntrances`, `mountScrollReveal`, `buildScreen`, `mountChapterBars`, `attachEvents`, `gnavSync`, `gnavGo`, `buildNav`.
+9. **7j, the draw's parts and the header's capsule.** Into `Page`, `GNav`: `showCrashScreen`, `settleEntrances`, `mountScrollReveal`, `buildScreen`, `mountChapterBars`, `attachEvents`, `gnavSync`, `gnavGo`, `buildNav` (done: part 7j, over `DRAW_ENV` and `GNAV_ENV`; `tools/shell-map.js` now reads the screens from the env `buildScreen` hands over).
    *Load:* None at load: `gnavSync` is reached by a resize listener and the draw, `showCrashScreen` by the error listener, both later.
    *Suites that read them by name or text:* `verify-gnav-pure` `verify-page-pure` `verify-chapters` `verify-quietquiz`. *Replaced from inside the page:* `verify-quietquiz` replaces `settleEntrances`.
    *Browser, Chromium while iterating:* `render`, `failsafe`, `quietquiz`, `polish`, `chapters`, `layout`, `taps`, `floor`, `homepager`. *WebKit once at the end:* `render`, `failsafe`, `quietquiz`, `polish`, `layout`, `taps`, `floor`.
@@ -877,13 +877,13 @@ copy). The map's section is the heading it stands under.
 | `mockPersist` | Mock exam | `MockExam` | 7o | `MOCK_ENV` `MOCK_CLOCK_ENV` `MOCK_RUN_ENV` | mock-pure mockscreen |
 | `mockFresh` | the clock and what hides while a block is open | `MockScreen` | 7o | `MOCK_ENV` `MOCK_RUN_ENV` | mock-pure |
 | `sessionsKit` | the screens | the kit handed to `SessionsScreen`, as an ENV is | stays: join | — | sessions-pure |
-| `showCrashScreen` | render | `Page` | 7j | `RENDER_ENV` | — |
-| `settleEntrances` | render | `Page` | 7j | `RENDER_ENV` | page-pure quietquiz ⇄ |
-| `mountScrollReveal` | render | `Page` | 7j | `RENDER_ENV` | page-pure |
-| `buildScreen` | render | `Page` | 7j | `RENDER_ENV` | page-pure |
-| `gnavSync` | The header's capsule | `GNav` | 7j | `RENDER_ENV` | page-pure |
-| `gnavGo` | The header's capsule | `GNav` | 7j | `ACTIONS` | gnav-pure |
-| `buildNav` | The header's capsule | `GNav` | 7j | `RENDER_ENV` | page-pure |
+| `showCrashScreen` | render | `Page` | done (7j) | `RENDER_ENV` | — |
+| `settleEntrances` | render | `Page` | done (7j) | `RENDER_ENV` | page-pure quietquiz ⇄ |
+| `mountScrollReveal` | render | `Page` | done (7j) | `RENDER_ENV` | page-pure |
+| `buildScreen` | render | `Page` | done (7j) | `RENDER_ENV` | page-pure |
+| `gnavSync` | The header's capsule | `GNav` | done (7j) | `RENDER_ENV` | page-pure |
+| `gnavGo` | The header's capsule | `GNav` | done (7j) | `ACTIONS` | gnav-pure |
+| `buildNav` | The header's capsule | `GNav` | done (7j) | `RENDER_ENV` | page-pure |
 | `setHeroLesion` | The header's capsule | `HeroHeart` | 7t | `CHANGE_ACTIONS` | homescreen-pure |
 | `applyHeroLesion` | The header's capsule | `HeroHeart` | 7t | `HERO_HEART_ENV` | — |
 | `toggleHeroMechanics` | The header's capsule | `HeroHeart` | 7t | `ACTIONS` | heroart home ⇄ homescreen-pure |
@@ -924,10 +924,10 @@ copy). The map's section is the heading it stands under.
 | `homeGo` | The brain on the Brain page | `HomeScreen` | 7v | — | _atlas-landing a11y floor frames glassbudget home homepager homescreen-pure layout pwa theme |
 | `homeOpen` | The brain on the Brain page | `HomeScreen` | 7v | `ACTIONS` | gnav-pure homescreen-pure |
 | `mountHomePager` | The brain on the Brain page | `HomeScreen` | 7v | `RENDER_ENV` | page-pure |
-| `mountChapterBars` | the page the material moved to | `Page` | 7j | `RENDER_ENV` | chapters page-pure |
+| `mountChapterBars` | the page the material moved to | `Page` | done (7j) | `RENDER_ENV` | chapters page-pure |
 | `studyRunsView` | the page the material moved to | one line: the topic runs' old names as views of `STUDY_RUNS` | stays: join | load: the runs views | study-pure |
 | `goLabs` | the page the material moved to | `HomeScreen` | 7m | `ACTIONS` | gnav-pure mockscreen sessions-pure |
-| `attachEvents` | the page the material moved to | `Page` | 7j | `RENDER_ENV` | page-pure |
+| `attachEvents` | the page the material moved to | `Page` | done (7j) | `RENDER_ENV` | page-pure |
 | `mountFabAvatar` | keeping the progress blob copied | `ApexPanel` | 7r | load: the boot | — |
 | `dismissSplash` | keeping the progress blob copied | `Page` | done (7g) | load: the boot | — |
 | `openFrames` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | 7w | load: the boot | — |

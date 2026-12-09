@@ -897,6 +897,18 @@ name called, so `verify-readsize`'s replacement of `syncRailShown` is still the 
 `PEN_ENV` read from the page and run; their scans of what each module asks of `INK_SAVE_ENV` and `RAIL_ENV` stop where the 7i
 part begins. Each new or changed check seen to fail.
 Next: 7j, the draw's parts and the header's capsule.
+*Done (9 December 2026):* part 7j, the draw's parts and the header's capsule (`docs/ARCHITECTURE.md`, "What is left (E1 part
+7)"). `showCrashScreen`, `settleEntrances`, `mountScrollReveal`, `buildScreen`, `mountChapterBars` and `attachEvents` are `Page.crash`,
+`settle`, `mountScrollReveal`, `buildScreen`, `mountChapterBars` and `attachEvents` (`DRAW_ENV`: `S`, the page's `e`, and an arrow
+into each screen's builder and the two handlers); `gnavSync`, `gnavGo` and `buildNav` are `GNav`'s (`GNAV_ENV`, which lends
+`homePage` by getter and setter). Each body as it stood (undoing the renames gives back the shell's text exactly, but for the
+`e` and `icon` locals the markup keeps). `RENDER_ENV` still reaches each by the page's name, so `verify-quietquiz`'s replacement
+of `settleEntrances` is still the one the draw calls. With `buildScreen` one line, `tools/shell-map.js` read no screens; it now
+takes them from every `*_ENV` the router hands over, and `verify-homescreen-pure`, which held the Screens table to the panel,
+was seen to fail without that change. Held by `verify-page-pure` (the six over stub documents and envs, `DRAW_ENV` read from the
+page and run) and `verify-gnav-pure` (the moved bodies read in the module, `GNAV_ENV` read from the page and run); each new or
+changed check seen to fail.
+Next: 7k, figures and the related question.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
