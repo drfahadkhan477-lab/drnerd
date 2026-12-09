@@ -18,6 +18,9 @@
        env.reduced()            whether motion is to be kept still
        env.dark()               whether the theme is dark, for the track's strength
        env.root                 window (requestAnimationFrame, devicePixelRatio, IntersectionObserver, document)
+     cssColor(v)                a chapter's colour, a token resolved to the theme's value (app/systole.html's cssColor)
+     mountHome(env)             Home's bullseye on #homeBullseye, the last one destroyed first (the page's
+                                mountBullseye, over HERO_ENV; roadmap E1, part 7t)
 
    tests/verify-bullseye-pure.js holds the layout and the drawing's rules.
    ═════════════════════════════════════════════ */
@@ -151,6 +154,29 @@ function mount(canvas, env){
   };
 }
 
-root.Bullseye = { layout, mount, draw, wedge, FALLBACK, _shown: shown };
+/* ── the Mastery door's bullseye on Home (roadmap E1, part 7t): app/systole.html's cssColor() and mountBullseye(),
+   moved as they stood, with the bullseye drawn (homeBull), which only these read. The page keeps each name as one
+   line; mountBullseye's over HERO_ENV: CHAPTERS, POOL, S and CH_COLORS by getter, and masteryFor, cssColor and
+   themeIsDark as arrows into the page's names. These read the document and the window as the page did. ── */
+let homeBull=null;
+/* A chapter's colour is a token (var(--chapter-…)), which a canvas cannot read: it is resolved to the theme's value. */
+function cssColor(v){
+  const tok=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const m=/^var\((--[\w-]+)\)$/.exec(String(v||'').trim());
+  return (m?tok(m[1]):String(v||'').trim())||tok('--teal')||'teal';
+}
+function mountHome(env){
+  if(homeBull){ homeBull.destroy(); homeBull=null; }
+  const cv=document.getElementById('homeBullseye'); if(!cv) return;
+  homeBull=mount(cv,{root:window,
+    data:()=>env.CHAPTERS.filter(ch=>env.POOL.some(q=>q.ch===ch)).map(ch=>{
+      const qs=env.POOL.filter(q=>q.ch===ch), seen=qs.filter(q=>env.S.srs[q.id]).length;
+      return {name:ch,m:env.masteryFor(ch),seen:qs.length?seen/qs.length:0,color:env.cssColor(env.CH_COLORS[ch])};
+    }),
+    reduced:()=>!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+    dark:()=>typeof env.themeIsDark==='function'&&env.themeIsDark()});
+}
+
+root.Bullseye = { layout, mount, draw, wedge, cssColor, mountHome, FALLBACK, _shown: shown };
 
 })(typeof window !== 'undefined' ? window : this);

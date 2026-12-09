@@ -13,6 +13,11 @@
    verify-heroart reads), heroCurrentKind(), heroCutaway(), and the page's applyHeroLesion, paintHeroScanCredit,
    syncHomeMotion, heroLoadScan and remount (mountHeroHeart3d, for a restored context or a module just loaded).
 
+   Since roadmap E1, part 7t, it is also the rest of Home's heart: the page's setHeroLesion, applyHeroLesion,
+   toggleHeroMechanics, mountHero, startHeroRotation, heroLoadScan, paintHeroScanCredit, toggleHeroCredit,
+   setHeroBeatRate and paintHeroLabel are setLesion, applyLesion, toggleMechanics, mountHero, startRotation, loadScan,
+   paintCredit, toggleCredit, setBeatRate and paintLabel, over HERO_ENV (described where they stand, below).
+
    As the page had it:
 
    Same identity-checked mount pattern as the lab heart (see mountLabHeart) —
@@ -141,6 +146,136 @@ function mount(env){
   env.heroLoadScan(env.heart());
 }
 
-root.HeroHeart = { mount };
+/* ── Home's heart, its strip and its menu (roadmap E1, part 7t): app/systole.html's setHeroLesion(), applyHeroLesion(),
+   toggleHeroMechanics(), mountHero(), startHeroRotation(), heroLoadScan(), paintHeroScanCredit(), toggleHeroCredit(),
+   setHeroBeatRate() and paintHeroLabel(), moved as they stood, with whether the scan's credit is open (heroCreditOpen),
+   which only these read. The page keeps each name as one line over HERO_ENV: the page's lets heroLesion, heroCutaway,
+   heroMon, heroHeart3d, heroRotateTimer and heroCurrentKind by getter and setter (browser suites read and set them
+   from inside the page); S, duoView, RHYTHMS, PHYSIO_LESIONS, ECGMonitor, HeroRhythm, MedicalHeart and Circulation
+   (undefined until loaded) by getter; e as itself; and an arrow into each page name called, so verify-home's
+   replacement of toggleHeroMechanics is still the one reached. These read the document, the window, storage and the
+   network as the page did. ── */
+let heroCreditOpen=false;
+function setLesion(id,env){
+  env.heroLesion=env.PHYSIO_LESIONS.some(x=>x[0]===id)?id:'normal';
+  try{ localStorage.setItem('accsap12.herolesion',env.heroLesion); }catch(_){}
+  env.applyHeroLesion();
+}
+function applyLesion(env){
+  if(!env.heroHeart3d||!env.heroHeart3d.setLesion) return;
+  if(env.heroLesion!=='normal'&&typeof env.Circulation==='undefined'){
+    env.heroHeart3d.setLesion(null);
+    const load=env.loadCirculation();
+    if(load) load.then(()=>{ if(typeof env.Circulation!=='undefined') env.applyHeroLesion(); });
+    return;
+  }
+  try{ env.heroHeart3d.setLesion(env.heroLesion==='normal'?null:env.Circulation.heartSpec(env.heroLesion)); }catch(_){ env.heroHeart3d.setLesion(null); }
+}
+function toggleMechanics(env){
+  if(!env.heroHeart3d)return;
+  env.heroCutaway=!env.heroCutaway;
+  env.heroHeart3d.setMode(env.heroCutaway?'cutaway':'whole');
+  const button=document.getElementById('heroMechanics');
+  if(button){button.setAttribute('aria-pressed',String(env.heroCutaway));button.classList.toggle('is-active',env.heroCutaway);}
+}
+function mountHero(env){
+  env.mountPearlCurrent();
+  env.pearlWatch();
+  env.mountBullseye();
+  env.duoShow(env.duoView);
+  if(env.heroMon){ env.heroMon.destroy(); env.heroMon=null; }
+  if(env.heroRotateTimer){ clearInterval(env.heroRotateTimer); env.heroRotateTimer=null; }
+  const cv=document.getElementById('heroECG');
+  if(!cv){
+    env.syncHomeMotion();
+    return;
+  }
+  env.heroCurrentKind=env.heroRhythm();
+  /* Read the accent off the page rather than hard-coding mint, so the strip is
+     the same colour as the greeting above it under every theme. render() remounts
+     the hero on a theme change, so a fresh read here is all it takes to follow. */
+  const heroAccent=getComputedStyle(document.documentElement).getPropertyValue('--hero-accent').trim();
+  env.heroMon=new env.ECGMonitor(cv,{kind:env.heroCurrentKind,speed:0.12,amp:34,lineWidth:2,color:heroAccent,onSample:env.MedicalHeart.sample,onFrame:env.MedicalHeart.draw});
+  env.paintHeroLabel(env.heroCurrentKind);
+  env.syncHomeMotion();
+  return;
+}
+/* Extracted so visibilitychange can restart exactly what mountHero started.
+   Two hand-copied interval bodies would drift the moment either changed. */
+function startRotation(env){
+  return setInterval(()=>{
+    env.heroCurrentKind=env.HeroRhythm.nextInPlaylist(env.heroCurrentKind);
+    env.heroMon.setRhythm(env.heroCurrentKind);
+    if(env.heroHeart3d) env.heroHeart3d.setRhythm(env.heroCurrentKind);
+    env.setHeroBeatRate(env.heroCurrentKind);
+    env.paintHeroLabel(env.heroCurrentKind);
+  },11000);
+}
+/* THE SCANNED HEART. "Realistic Human Heart" by neshallads, CC BY 4.0, baked by
+   scripts/prep-glb.js into this app's anatomy so it beats on the same clock as
+   the procedural one. Only the split build ships it (scripts/build-pwa.js sets
+   HEART_SCAN_BASE and copies assets/heart-scan/ beside the app); the single
+   file has no URL to fetch it from and keeps the procedural heart. It loads
+   after the first paint, and any failure leaves the procedural heart turning.
+
+   The credit is the licence's condition, not decoration. It is painted from
+   the manifest the scan was loaded with, and offered only while the scan is
+   what is drawn: an info button in the hero's tools, which opens the full
+   credit (work, author, source, licence) in place. CC BY asks for attribution
+   in a manner reasonable for the medium; a one-tap credit on the model it
+   names is that, the way a map credits its tiles (tests/verify-pwa.js). */
+function loadScan(h,env){
+  const base=window.HEART_SCAN_BASE;
+  if(!base||!h||h.hasScan()) return;
+  fetch(base+'heart-scan.json').then(r=>{ if(!r.ok) throw new Error('heart-scan.json '+r.status); return r.json(); })
+    .then(man=>{
+      const t=man.textures||{};
+      return h.loadScan({manifest:man,bin:base+'heart-scan.bin',base:base+t.base,normal:base+t.normal,mr:base+t.mr});
+    })
+    .then(credit=>{
+      /* The instance may have been lost and replaced while this loaded; a scan
+         belongs to the context it was uploaded to. */
+      if(!credit||h!==env.heroHeart3d) return;
+      h.setModel('scan');
+      env.paintHeroScanCredit();
+    })
+    .catch(err=>{ console.warn('heart scan not loaded; keeping the procedural heart:', err&&err.message); });
+}
+function paintCredit(env){
+  const el=document.getElementById('heroScanCredit'), btn=document.getElementById('heroCreditBtn'); if(!el) return;
+  const c=env.heroHeart3d&&env.heroHeart3d.model()==='scan'&&env.heroHeart3d.scanCredit();
+  if(!c){ el.hidden=true; el.textContent=''; if(btn){btn.hidden=true;btn.setAttribute('aria-expanded','false');} return; }
+  const author=String(c.author||'').replace(/\s*\(.*\)\s*$/,'');
+  const lic=/CC-BY-4\.0/i.test(c.license||'')?'CC BY 4.0':String(c.license||'').replace(/\s*\(.*\)\s*$/,'');
+  el.innerHTML='3D heart adapted from <a href="'+env.e(c.source||'')+'" target="_blank" rel="noopener">\u201c'+env.e(c.title||'')+'\u201d</a> by '
+    +env.e(author)+', <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">'+env.e(lic)+'</a>';
+  if(btn){ btn.hidden=false; btn.setAttribute('aria-expanded',String(heroCreditOpen)); }
+  el.hidden=!heroCreditOpen;
+}
+function toggleCredit(env){
+  heroCreditOpen=!heroCreditOpen; env.paintHeroScanCredit();
+  const menu=document.getElementById('heroMenu'), credit=document.getElementById('heroScanCredit');
+  if(menu&&credit&&!credit.hidden) menu.scrollTop=Math.max(menu.scrollTop,credit.offsetTop+credit.offsetHeight+4-menu.clientHeight);
+}
+/* the fallback SVG's CSS beat animation is keyed to a fixed 1.1s regardless
+   of what's on the trace — sync its duration to the rhythm actually showing,
+   so a 150bpm flutter doesn't beat at the same rate as 44bpm bradycardia. */
+function setBeatRate(kind,env){
+  const hr=(env.RHYTHMS[kind]||{}).hr;
+  const beatEl=document.querySelector('#heroHeart .h-beat');
+  if(beatEl) beatEl.style.animationDuration=env.HeroRhythm.beatDurationMs(hr)+'ms';
+}
+function paintLabel(kind,env){
+  const el=document.getElementById('heroRhythmLabel');
+  if(!el) return;
+  const r=env.RHYTHMS[kind]; if(!r) return;
+  el.classList.remove('anim-in'); void el.offsetWidth; el.classList.add('anim-in');
+  // The rate and its unit wrap as one: a narrow column broke "68 / bpm" apart.
+  const rate=document.createElement('span'); rate.className='nb'; rate.textContent=r.hr+' bpm';
+  el.replaceChildren(r.name, ...(r.hr?[' · ',rate]:[]));
+  env.setHeroBeatRate(kind);
+}
+
+root.HeroHeart = { mount, setLesion, applyLesion, toggleMechanics, mountHero, startRotation, loadScan, paintCredit, toggleCredit, setBeatRate, paintLabel };
 
 })(typeof window !== 'undefined' ? window : this);

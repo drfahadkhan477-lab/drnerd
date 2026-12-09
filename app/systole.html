@@ -3005,28 +3005,12 @@ let heroMon=null, heroHeart3d=null, heroHeart3dCanvas=null, heroRotateTimer=null
    so the first lesion chosen loads it, sharing the cycle panel's load, and is shown when it is there. */
 let heroLesion=(()=>{try{const v=localStorage.getItem('accsap12.herolesion');
   return PHYSIO_LESIONS.some(x=>x[0]===v)?v:'normal';}catch(_){return 'normal';}})();
-function setHeroLesion(id){
-  heroLesion=PHYSIO_LESIONS.some(x=>x[0]===id)?id:'normal';
-  try{ localStorage.setItem('accsap12.herolesion',heroLesion); }catch(_){}
-  applyHeroLesion();
-}
-function applyHeroLesion(){
-  if(!heroHeart3d||!heroHeart3d.setLesion) return;
-  if(heroLesion!=='normal'&&typeof Circulation==='undefined'){
-    heroHeart3d.setLesion(null);
-    const load=loadCirculation();
-    if(load) load.then(()=>{ if(typeof Circulation!=='undefined') applyHeroLesion(); });
-    return;
-  }
-  try{ heroHeart3d.setLesion(heroLesion==='normal'?null:Circulation.heartSpec(heroLesion)); }catch(_){ heroHeart3d.setLesion(null); }
-}
-function toggleHeroMechanics(){
-  if(!heroHeart3d)return;
-  heroCutaway=!heroCutaway;
-  heroHeart3d.setMode(heroCutaway?'cutaway':'whole');
-  const button=document.getElementById('heroMechanics');
-  if(button){button.setAttribute('aria-pressed',String(heroCutaway));button.classList.toggle('is-active',heroCutaway);}
-}
+/* Home's heart, its strip and its menu, with whether the scan's credit is open, are src/ui/heroheart.js's (roadmap E1,
+   part 7t), over HERO_ENV below its slot; the Mastery door's bullseye is src/ui/bullseye.js's. The page keeps each name
+   as one line, and the lets above, which browser suites read and set from inside the page. */
+function setHeroLesion(id){ return HeroHeart.setLesion(id,HERO_ENV); }
+function applyHeroLesion(){ return HeroHeart.applyLesion(HERO_ENV); }
+function toggleHeroMechanics(){ return HeroHeart.toggleMechanics(HERO_ENV); }
 /* THE APP'S OWN PHYSIOLOGY, DRAWN SMALL. Physio.lvPressure(t) and
    Physio.lvVolume(t) over one normalised cycle are the pressure–volume loop —
    the same pair of functions the cardiac-cycle screen plots, so the loop in
@@ -3055,57 +3039,10 @@ function pearlWatch(){ return PearlFit.pearlWatch(PEARL_FIT_ENV); }
 function pearlToggleAll(){ return PearlFit.pearlToggleAll(PEARL_FIT_ENV); }
 /* The Mastery door's bullseye, live: src/ui/bullseye.js. Drawn each time Home is, from the same mastery the Brain page shows. */
 @@SLOT[src:src/ui/bullseye.js]@@
-let homeBull=null;
-/* A chapter's colour is a token (var(--chapter-…)), which a canvas cannot read: it is resolved to the theme's value. */
-function cssColor(v){
-  const tok=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const m=/^var\((--[\w-]+)\)$/.exec(String(v||'').trim());
-  return (m?tok(m[1]):String(v||'').trim())||tok('--teal')||'teal';
-}
-function mountBullseye(){
-  if(homeBull){ homeBull.destroy(); homeBull=null; }
-  const cv=document.getElementById('homeBullseye'); if(!cv) return;
-  homeBull=Bullseye.mount(cv,{root:window,
-    data:()=>CHAPTERS.filter(ch=>POOL.some(q=>q.ch===ch)).map(ch=>{
-      const qs=POOL.filter(q=>q.ch===ch), seen=qs.filter(q=>S.srs[q.id]).length;
-      return {name:ch,m:masteryFor(ch),seen:qs.length?seen/qs.length:0,color:cssColor(CH_COLORS[ch])};
-    }),
-    reduced:()=>!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches),
-    dark:()=>typeof themeIsDark==='function'&&themeIsDark()});
-}
-function mountHero(){
-  mountPearlCurrent();
-  pearlWatch();
-  mountBullseye();
-  duoShow(duoView);
-  if(heroMon){ heroMon.destroy(); heroMon=null; }
-  if(heroRotateTimer){ clearInterval(heroRotateTimer); heroRotateTimer=null; }
-  const cv=document.getElementById('heroECG');
-  if(!cv){
-    syncHomeMotion();
-    return;
-  }
-  heroCurrentKind=heroRhythm();
-  /* Read the accent off the page rather than hard-coding mint, so the strip is
-     the same colour as the greeting above it under every theme. render() remounts
-     the hero on a theme change, so a fresh read here is all it takes to follow. */
-  const heroAccent=getComputedStyle(document.documentElement).getPropertyValue('--hero-accent').trim();
-  heroMon=new ECGMonitor(cv,{kind:heroCurrentKind,speed:0.12,amp:34,lineWidth:2,color:heroAccent,onSample:MedicalHeart.sample,onFrame:MedicalHeart.draw});
-  paintHeroLabel(heroCurrentKind);
-  syncHomeMotion();
-  return;
-}
-/* Extracted so visibilitychange can restart exactly what mountHero started.
-   Two hand-copied interval bodies would drift the moment either changed. */
-function startHeroRotation(){
-  return setInterval(()=>{
-    heroCurrentKind=HeroRhythm.nextInPlaylist(heroCurrentKind);
-    heroMon.setRhythm(heroCurrentKind);
-    if(heroHeart3d) heroHeart3d.setRhythm(heroCurrentKind);
-    setHeroBeatRate(heroCurrentKind);
-    paintHeroLabel(heroCurrentKind);
-  },11000);
-}
+function cssColor(v){ return Bullseye.cssColor(v); }
+function mountBullseye(){ return Bullseye.mountHome(HERO_ENV); }
+function mountHero(){ return HeroHeart.mountHero(HERO_ENV); }
+function startHeroRotation(){ return HeroHeart.startRotation(HERO_ENV); }
 /* The 3D heart (src/core/heart3d.js), which the split build lifts into vendor/ and names in HEART3D_SRC (scripts/
    build-pwa.js). Resolves true once Heart3D is there, loading it the first time a heart is drawn; false where it cannot
    be had. Shared by Home's heart and ambient mode, so it is loaded once. A failed load is not remembered. */
@@ -3122,71 +3059,26 @@ const HERO_HEART_ENV={Heart3D:()=>typeof Heart3D==='undefined'?undefined:Heart3D
     syncHomeMotion();
   }};
 function mountHeroHeart3d(){ return HeroHeart.mount(HERO_HEART_ENV); }
-/* THE SCANNED HEART. "Realistic Human Heart" by neshallads, CC BY 4.0, baked by
-   scripts/prep-glb.js into this app's anatomy so it beats on the same clock as
-   the procedural one. Only the split build ships it (scripts/build-pwa.js sets
-   HEART_SCAN_BASE and copies assets/heart-scan/ beside the app); the single
-   file has no URL to fetch it from and keeps the procedural heart. It loads
-   after the first paint, and any failure leaves the procedural heart turning.
-
-   The credit is the licence's condition, not decoration. It is painted from
-   the manifest the scan was loaded with, and offered only while the scan is
-   what is drawn: an info button in the hero's tools, which opens the full
-   credit (work, author, source, licence) in place. CC BY asks for attribution
-   in a manner reasonable for the medium; a one-tap credit on the model it
-   names is that, the way a map credits its tiles (tests/verify-pwa.js). */
-function heroLoadScan(h){
-  const base=window.HEART_SCAN_BASE;
-  if(!base||!h||h.hasScan()) return;
-  fetch(base+'heart-scan.json').then(r=>{ if(!r.ok) throw new Error('heart-scan.json '+r.status); return r.json(); })
-    .then(man=>{
-      const t=man.textures||{};
-      return h.loadScan({manifest:man,bin:base+'heart-scan.bin',base:base+t.base,normal:base+t.normal,mr:base+t.mr});
-    })
-    .then(credit=>{
-      /* The instance may have been lost and replaced while this loaded; a scan
-         belongs to the context it was uploaded to. */
-      if(!credit||h!==heroHeart3d) return;
-      h.setModel('scan');
-      paintHeroScanCredit();
-    })
-    .catch(err=>{ console.warn('heart scan not loaded; keeping the procedural heart:', err&&err.message); });
-}
-let heroCreditOpen=false;
-function paintHeroScanCredit(){
-  const el=document.getElementById('heroScanCredit'), btn=document.getElementById('heroCreditBtn'); if(!el) return;
-  const c=heroHeart3d&&heroHeart3d.model()==='scan'&&heroHeart3d.scanCredit();
-  if(!c){ el.hidden=true; el.textContent=''; if(btn){btn.hidden=true;btn.setAttribute('aria-expanded','false');} return; }
-  const author=String(c.author||'').replace(/\s*\(.*\)\s*$/,'');
-  const lic=/CC-BY-4\.0/i.test(c.license||'')?'CC BY 4.0':String(c.license||'').replace(/\s*\(.*\)\s*$/,'');
-  el.innerHTML='3D heart adapted from <a href="'+e(c.source||'')+'" target="_blank" rel="noopener">\u201c'+e(c.title||'')+'\u201d</a> by '
-    +e(author)+', <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">'+e(lic)+'</a>';
-  if(btn){ btn.hidden=false; btn.setAttribute('aria-expanded',String(heroCreditOpen)); }
-  el.hidden=!heroCreditOpen;
-}
-function toggleHeroCredit(){
-  heroCreditOpen=!heroCreditOpen; paintHeroScanCredit();
-  const menu=document.getElementById('heroMenu'), credit=document.getElementById('heroScanCredit');
-  if(menu&&credit&&!credit.hidden) menu.scrollTop=Math.max(menu.scrollTop,credit.offsetTop+credit.offsetHeight+4-menu.clientHeight);
-}
-/* the fallback SVG's CSS beat animation is keyed to a fixed 1.1s regardless
-   of what's on the trace — sync its duration to the rhythm actually showing,
-   so a 150bpm flutter doesn't beat at the same rate as 44bpm bradycardia. */
-function setHeroBeatRate(kind){
-  const hr=(RHYTHMS[kind]||{}).hr;
-  const beatEl=document.querySelector('#heroHeart .h-beat');
-  if(beatEl) beatEl.style.animationDuration=HeroRhythm.beatDurationMs(hr)+'ms';
-}
-function paintHeroLabel(kind){
-  const el=document.getElementById('heroRhythmLabel');
-  if(!el) return;
-  const r=RHYTHMS[kind]; if(!r) return;
-  el.classList.remove('anim-in'); void el.offsetWidth; el.classList.add('anim-in');
-  // The rate and its unit wrap as one: a narrow column broke "68 / bpm" apart.
-  const rate=document.createElement('span'); rate.className='nb'; rate.textContent=r.hr+' bpm';
-  el.replaceChildren(r.name, ...(r.hr?[' · ',rate]:[]));
-  setHeroBeatRate(kind);
-}
+const HERO_ENV={get S(){ return S; },get duoView(){ return duoView; },get RHYTHMS(){ return RHYTHMS; },
+  get PHYSIO_LESIONS(){ return PHYSIO_LESIONS; },get CHAPTERS(){ return CHAPTERS; },get POOL(){ return POOL; },
+  get CH_COLORS(){ return CH_COLORS; },get ECGMonitor(){ return ECGMonitor; },get HeroRhythm(){ return HeroRhythm; },
+  get MedicalHeart(){ return MedicalHeart; },get Circulation(){ return typeof Circulation==='undefined'?undefined:Circulation; },
+  get heroLesion(){ return heroLesion; },set heroLesion(v){ heroLesion=v; },
+  get heroCutaway(){ return heroCutaway; },set heroCutaway(v){ heroCutaway=v; },
+  get heroMon(){ return heroMon; },set heroMon(v){ heroMon=v; },
+  get heroHeart3d(){ return heroHeart3d; },set heroHeart3d(v){ heroHeart3d=v; },
+  get heroRotateTimer(){ return heroRotateTimer; },set heroRotateTimer(v){ heroRotateTimer=v; },
+  get heroCurrentKind(){ return heroCurrentKind; },set heroCurrentKind(v){ heroCurrentKind=v; },
+  applyHeroLesion:()=>applyHeroLesion(),loadCirculation:()=>loadCirculation(),mountPearlCurrent:()=>mountPearlCurrent(),
+  pearlWatch:()=>pearlWatch(),mountBullseye:()=>mountBullseye(),duoShow:v=>duoShow(v),syncHomeMotion:()=>syncHomeMotion(),
+  heroRhythm:()=>heroRhythm(),paintHeroLabel:k=>paintHeroLabel(k),setHeroBeatRate:k=>setHeroBeatRate(k),
+  paintHeroScanCredit:()=>paintHeroScanCredit(),masteryFor:ch=>masteryFor(ch),cssColor:v=>cssColor(v),
+  themeIsDark:()=>typeof themeIsDark==='function'&&themeIsDark(),e};
+function heroLoadScan(h){ return HeroHeart.loadScan(h,HERO_ENV); }
+function paintHeroScanCredit(){ return HeroHeart.paintCredit(HERO_ENV); }
+function toggleHeroCredit(){ return HeroHeart.toggleCredit(HERO_ENV); }
+function setHeroBeatRate(kind){ return HeroHeart.setBeatRate(kind,HERO_ENV); }
+function paintHeroLabel(kind){ return HeroHeart.paintLabel(kind,HERO_ENV); }
 /* the hero's FIRST rhythm still reflects how the day is going — a small,
    honest bit of feedback — before the rotation takes over and shows variety:
    sinus for a day not begun or answered at 60% or better, tachycardia below.

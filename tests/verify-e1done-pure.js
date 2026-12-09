@@ -85,10 +85,7 @@ const PENDING = [
    'apexPanelState', 'apexPanelRestore', 'apexLocalAction', 'apexPutPanel', 'apexFigsFor', 'mountApexAvatar',
    'apexSetState', 'apexPulse', 'mountFabAvatar', 'toggleApexFull', 'apexIsFull', 'openHomeApex', 'toggleAI', 'buildAI']],
   ['7s', 'the session brain', []],   // done: syncApexBrain, apexSessionHtml, paintApexSession, toggleSessionDetail, sessionBrainTap, sessionBrainKey (SessionBrain)
-  ['7t', 'Home\'s heart', [
-   'setHeroLesion', 'applyHeroLesion', 'toggleHeroMechanics', 'cssColor', 'mountBullseye', 'mountHero',
-   'startHeroRotation', 'heroLoadScan', 'paintHeroScanCredit', 'toggleHeroCredit', 'setHeroBeatRate',
-   'paintHeroLabel']],
+  ['7t', 'Home\'s heart', []],   // done: setHeroLesion, applyHeroLesion, toggleHeroMechanics, mountHero, startHeroRotation, heroLoadScan, paintHeroScanCredit, toggleHeroCredit, setHeroBeatRate, paintHeroLabel (HeroHeart); cssColor, mountBullseye (Bullseye)
   ['7u', 'Home\'s pearl, question of the day and wallpaper', [
    'pearlAll', 'pearlOpen', 'pearlNext', 'dailyPaint', 'dailyAnswer', 'dailyAnother', 'duoShow', 'dailyOpen',
    'homeWallpaper', 'prefersSteampunk', 'chooseSteampunk', 'toggleAtlasMotion', 'toggleHeroMenu', 'dismissHello']],

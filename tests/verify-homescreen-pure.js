@@ -679,7 +679,11 @@ head('Home\'s motion, moved from the page (docs/ROADMAP.md, E1 part 4d)');
      n(LINE) === 1 && n('function syncHomeMotion(') === 1 && n("const visible=S.screen==='home'") === 0 && n('heroRotateTimer=startHeroRotation()') === 0, n(LINE) + ' ' + n('function syncHomeMotion('));
   const at = page.indexOf('const HOME_MOTION_ENV={'), envEnd = at < 0 ? -1 : page.indexOf('};\n', at) + 2;
   ok('HOME_MOTION_ENV stands below the module\'s slot and above the line', at > page.indexOf('@@SLOT[src:src/app/home.js]@@') && page.indexOf('@@SLOT[src:src/app/home.js]@@') >= 0 && envEnd > 0 && envEnd < page.indexOf(LINE), J([at, envEnd, page.indexOf(LINE)]));
-  ok('and the page keeps heroRotateTimer as its own let, which mountHero() clears too', /\nlet heroMon=null,[^\n]*\bheroRotateTimer=null\b/.test(page) && /function mountHero\(\)\{[\s\S]*?clearInterval\(heroRotateTimer\); heroRotateTimer=null;/.test(page));
+  /* mountHero() is src/ui/heroheart.js's since roadmap E1, part 7t, and clears the page's let through HERO_ENV's setter. */
+  const HERO = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'heroheart.js'), 'utf8'));
+  ok('and the page keeps heroRotateTimer as its own let, which mountHero() clears too', /\nlet heroMon=null,[^\n]*\bheroRotateTimer=null\b/.test(page)
+     && /function mountHero\(env\)\{[\s\S]*?clearInterval\(env\.heroRotateTimer\); env\.heroRotateTimer=null;/.test(HERO)
+     && /get heroRotateTimer\(\)\{ return heroRotateTimer; \},set heroRotateTimer\(v\)\{ heroRotateTimer=v; \}/.test(page));
   /* The page's own line as it stands, wherever it is, not the line this file expects. */
   const lineAt = page.indexOf('function syncHomeMotion('), own = lineAt < 0 ? '' : raw.slice(lineAt, raw.indexOf('\n', lineAt));
   const src = at < 0 ? '' : raw.slice(at, envEnd).replace(/^const /, 'var ') + '\n' + own;

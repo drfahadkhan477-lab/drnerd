@@ -963,6 +963,18 @@ the page and run, and by `verify-voicesession-pure`, new; `verify-apexctx-pure` 
 with `apexAway`, `verify-sessions-pure` the voice module with `voiceAvailable`, and `verify-figzoom-pure` and
 `verify-apexpanel-pure` read the gathering in the module. Each new or changed check seen to fail.
 Next: 7n, the notes and their index.
+*Done (9 December 2026):* part 7t, Home's heart (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken out of order at
+the owner's ask. `setHeroLesion`, `applyHeroLesion`, `toggleHeroMechanics`, `mountHero`, `startHeroRotation`, `heroLoadScan`,
+`paintHeroScanCredit`, `toggleHeroCredit`, `setHeroBeatRate` and `paintHeroLabel` are `src/ui/heroheart.js`'s (`HeroHeart.setLesion`,
+`applyLesion`, `toggleMechanics`, `mountHero`, `startRotation`, `loadScan`, `paintCredit`, `toggleCredit`, `setBeatRate`,
+`paintLabel`); `cssColor` and `mountBullseye` are `src/ui/bullseye.js`'s (`Bullseye.cssColor`, `mountHome`). Each body as it
+stood (undoing the renames gives back the shell's text exactly), handed `HERO_ENV`, below both slots and above the boot: the
+page's `hero…` lets by getter and setter (browser suites read and set them from inside the page), the names read by getter,
+and an arrow into each page name called, so `verify-home`'s replacement of `toggleHeroMechanics` is still the one reached.
+Whether the scan's credit is open (`heroCreditOpen`) and the bullseye drawn (`homeBull`) are the modules'. Held by
+`verify-heroheart-pure` (39 new checks over a stub document and env, and `HERO_ENV` read from the page and run) and
+`verify-bullseye-pure` (the page's reading replaced by `mountHome` run over a window), each new or changed check seen to fail.
+Next: 7u and 7v, Home's pearl, question of the day, wallpaper, pager and Brain page, as one PR; then 7n.
 *Done (9 December 2026):* part 7n, the notes and their index (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken out
 of order. Each body as it stood (undoing the renames gives back the shell's text exactly; inside a module
 its own `Ranker.step`, `Ranker.search` and `RefSeed.apply` lose the prefix): `refSeedApply` is `RefSeed.sync` over
@@ -981,7 +993,7 @@ page's lines; `verify-indexwarm-pure`, `verify-phrase-pure`, `verify-apexctx-pur
 place as a part of its own; `verify-ipad-pure` finds the two Blob reads in the importer and none in the shell. Each new or
 changed check seen to fail, but one: with no figure store a delete's guard is behind its catch, so that check claims only that
 nothing is thrown out of the delete.
-Next: 7p, Apex's wire.
+Next: 7u and 7v, as one PR; then 7p, 7q and 7r.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
