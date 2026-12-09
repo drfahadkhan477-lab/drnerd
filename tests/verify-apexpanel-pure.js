@@ -247,7 +247,10 @@ ${' '.repeat(2)}`;
   /* The gathering is src/ui/figzoom.js's (FigZoom.gather), read with its comments blanked like the page. */
   const figzoom = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'figzoom.js'), 'utf8'));
   ok('and openFigureFrom() gathers the figures that name its action, with the pearl\'s',
-     figzoom.split(`querySelectorAll('figure[data-action="openFigureFrom"],.ref-fig[data-action="openFigureFrom"]')`).length === 2 && count('const g=FigZoom.gather(el);') === 1);
+     figzoom.split(`querySelectorAll('figure[data-action="openFigureFrom"],.ref-fig[data-action="openFigureFrom"]')`).length === 2
+     /* openFigureFrom() is one line into src/ui/figviewer.js since E1 part 7k, which gathers through the page's FigZoom. */
+     && count('function openFigureFrom(el){ return FigViewer.openFrom(el,FIG_VIEWER_ENV); }') === 1
+     && blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'figviewer.js'), 'utf8')).split('const g=env.FigZoom().gather(el);').length === 2);
   /* Found by the page, or by what moved out of it in E1 parts 7p and 7q: the stream's reading (src/core/apexwire.js) and the
      panel's wiring (src/app/apexpanel.js), each read with its comments blanked. */
   const moved = ['src/core/apexwire.js', 'src/app/apexpanel.js'].map(f => blankComments(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')));
@@ -264,7 +267,7 @@ ${' '.repeat(2)}`;
      reply being written, then one where the key is gone. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  const parts = [read('src/core/textkit.js'), read('src/core/markdown.js'), read('src/core/vision.js'), read('src/core/imagesize.js'), whole('const REF_IMG_SIZE=new Map();', '\n}'), whole('function refImgAttrs(key,src){', '\n'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function clip(s,n){', '\n'),
+  const parts = [read('src/core/textkit.js'), read('src/core/markdown.js'), read('src/core/vision.js'), read('src/core/imagesize.js'), read('src/core/refassets.js'), whole('function refImgSize(key,src){', '\n'), whole('const REF_IMG_ENV=', '\n'), whole('function refImgAttrs(key,src){', '\n'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function clip(s,n){', '\n'),
     whole('const PROVIDERS=[', '\n];'), whole('const MODELS={', '\n};'), read('src/core/apexwire.js'), whole('function cur(){', '\n'), whole('function apexHosted(){', '\n'), whole('const APEX_ASK={', '\n};'), whole('const CHIPS=[', '\n];'),
     whole('function chatFor(q){', '\n'), whole('const APEX_CHAT_ENV={', '};\n'), whole('const APEX_LOCAL_ENV=', '\n'), whole('function apexLocalHtml(inTray){', '\n'), whole('function apexIsFull(){', '\n'), whole('function visionBadge(q){', '\n'), whole('const KEY_PREFIX=', '\n'), read('src/app/apexsetup.js'), whole('function setupHtml(p){', '\n'), whole('const APEX_SETUP_ENV={', '};'), whole('function md(t){', '\n'),
     read('src/app/apexpanel.js'), whole('const apexKit=()=>', 'icon});'), whole('function buildAI(){', '\n'), whole('function apexFigsFor(', '\n'), whole('const APEX_BUILD_ENV={', '};\n')].join('\n');

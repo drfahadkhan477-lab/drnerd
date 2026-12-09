@@ -55,6 +55,22 @@ function current(S){ return (S.screen==='quiz'&&S.questions.length)?S.questions[
 function onSession(S){ return S.screen==='quiz'&&S.questions.length>0; }
 function shown(S, mockQ){ return (S.screen==='quiz'&&S.questions.length)?S.questions[S.qIdx]:S.screen==='mock'?mockQ():null; }
 
-root.QuizDeck = { pick, shuffles, EMPTY, current, onSession, shown };
+/* Moved from the page in E1, part 7l, as it stood (undoing the renames gives back the shell's text exactly), handed
+   REVIEW_DECK_ENV: a review session dealt from the questions it is to hold (docs/ROADMAP.md, S6). */
+function reviewDeck(qs,env){
+  const base=env.shuf(qs);
+  const sets=env.Confusable().sets((typeof env.Memory()!=='undefined')?env.Memory().all():[],env.POOL());
+  const extra=env.Confusable().partners(base,sets,env.POOL(),{max:env.PAIR_MAX(),prefer:id=>env.S().srs[id]?0:1});
+  const arranged=env.Confusable().arrange(base,{partners:extra,byId:env.QBYID()});
+  const today=env.todayISO(), exam=env.FSRS().examWindow(today,env.S().examDate);
+  if(!exam || !exam.finalFortnight) return arranged;
+  /* Restore the queue's ranked due prefix. Everything else, including any
+     extra look-alikes, keeps its interleaved order. */
+  const due=qs.filter(q=>env.FSRS().isDue(env.S().srs[q.id],today,exam));
+  const ids=new Set(due.map(q=>q.id));
+  return due.concat(arranged.filter(q=>!ids.has(q.id)));
+}
+
+root.QuizDeck = { pick, shuffles, EMPTY, current, onSession, shown, reviewDeck };
 
 })(typeof window !== 'undefined' ? window : this);

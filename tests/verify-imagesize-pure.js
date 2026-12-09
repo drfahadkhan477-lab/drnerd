@@ -128,17 +128,32 @@ head('the page reads a size once for each picture');
 {
   /* Read with its comments blanked: the shell explains itself, and quotes what is looked for. */
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
-  const from = page.indexOf('const REF_IMG_SIZE=new Map();'), to = page.indexOf('\n}', page.indexOf('function refImgSize(key,src){')) + 2;
+  /* Since E1 part 7n the reader and its cache are src/core/refassets.js's size(), handed REF_IMG_ENV; the page keeps
+     refImgSize() as one line into it. The module runs in a context of its own, over an env whose ImageSize counts. */
   const reads = [];
-  const ctx = { ImageSize: { of: src => { reads.push(src); return { w: src.length, h: 1 }; } } };
+  const ctx = {};
   vm.createContext(ctx);
-  safely(() => vm.runInContext(page.slice(from, to).replace('const REF_IMG_SIZE', 'var REF_IMG_SIZE') + '\nthis.refImgSize=refImgSize;', ctx));
-  const f = ctx.refImgSize || (() => null);
+  safely(() => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'refassets.js'), 'utf8'), ctx));
+  const env = { ImageSize: { of: src => { reads.push(src); return { w: src.length, h: 1 }; } } };
+  const f = ctx.RefAssets && ctx.RefAssets.size ? (k, src) => ctx.RefAssets.size(k, src, env) : () => null;
+  const from = page.split('function refImgSize(key,src){ return RefAssets.size(key,src,REF_IMG_ENV); }').length - 1 === 1 ? 0 : -1;
   const a1 = safely(() => f('k', 'data:aa')), a2 = safely(() => f('k', 'data:aa')), once = reads.length;
-  ok('a key\'s picture is read once, however often its note is drawn', from >= 0 && J(a1) === J({ w: 7, h: 1 }) && J(a2) === J(a1) && once === 1, J(reads));
+  ok('a key\'s picture is read once, however often its note is drawn (the page\'s refImgSize() one line into it)', from >= 0 && J(a1) === J({ w: 7, h: 1 }) && J(a2) === J(a1) && once === 1, J(reads));
   const b = safely(() => f('k', 'data:bbbb'));
   ok('and read again when the key names another picture (a figure imported again under its name)', J(b) === J({ w: 9, h: 1 }) && reads.indexOf('data:bbbb') >= 0, J(reads));
-  ok('a picture the module could not read is not asked again', safely(() => { ctx.ImageSize.of = src => { reads.push(src); return null; }; f('n', 'data:n'); f('n', 'data:n'); return reads.filter(r => r === 'data:n').length; }) === 1);
+  ok('a picture the module could not read is not asked again', safely(() => { env.ImageSize.of = src => { reads.push(src); return null; }; f('n', 'data:n'); f('n', 'data:n'); return reads.filter(r => r === 'data:n').length; }) === 1);
+  /* refImgSrc(), the address the reader and md() draw from, is the module's src() over the same env (part 7n). */
+  const srcOf = (key, e) => safely(() => ctx.RefAssets.src(key, e));
+  const stored = { get: k => (k === 'u/x' || k === 'hf/a' ? 'data:stored-' + k : '') };
+  ok('a figure\'s address: the build\'s figure first, then one imported and stored, else nothing; and none when the build\'s figures or the store are not there',
+     srcOf('hf/a', { REF_IMGS: { 'hf/a': 'data:baked' }, RefAssets: stored }) === 'data:baked' && srcOf('u/x', { REF_IMGS: {}, RefAssets: stored }) === 'data:stored-u/x' &&
+     srcOf('u/none', { REF_IMGS: {}, RefAssets: stored }) === '' && srcOf('u/x', { REF_IMGS: undefined, RefAssets: stored }) === 'data:stored-u/x' &&
+     srcOf('hf/a', { REF_IMGS: {}, RefAssets: undefined }) === '' && page.split('function refImgSrc(key){ return RefAssets.src(key,REF_IMG_ENV); }').length === 2,
+     [srcOf('hf/a', { REF_IMGS: { 'hf/a': 'data:baked' }, RefAssets: stored }), srcOf('u/x', { REF_IMGS: {}, RefAssets: stored })].join(' '));
+  const imgEnv = (page.match(/const REF_IMG_ENV=\{[^\n]*\};/) || [''])[0];
+  ok('and the page\'s REF_IMG_ENV lends the build\'s figures, RefAssets and ImageSize, each by getter, asked for when used',
+     imgEnv.includes('get REF_IMGS(){ return REF_IMGS; }') && imgEnv.includes("get RefAssets(){ return typeof RefAssets==='undefined'?undefined:RefAssets; }") &&
+     imgEnv.includes('get ImageSize(){ return ImageSize; }') && page.split('REF_IMG_SIZE').length === 1, imgEnv.slice(0, 60) || 'no env');
   const sizeSlot = page.indexOf('@@SLOT[src:src/core/imagesize.js]@@'), mdSlot = page.indexOf('@@SLOT[src:src/core/markdown.js]@@');
   ok('the module is written into the page once, before the Markdown renderer, and md() hands the renderer the page\'s reader',
      sizeSlot >= 0 && page.indexOf('@@SLOT[src:src/core/imagesize.js]@@', sizeSlot + 1) < 0 && sizeSlot < mdSlot

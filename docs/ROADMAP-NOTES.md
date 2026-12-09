@@ -910,6 +910,90 @@ name called, so `verify-readsize`'s replacement of `syncRailShown` is still the 
 `PEN_ENV` read from the page and run; their scans of what each module asks of `INK_SAVE_ENV` and `RAIL_ENV` stop where the 7i
 part begins. Each new or changed check seen to fail.
 Next: 7j, the draw's parts and the header's capsule.
+*Done (9 December 2026):* part 7j, the draw's parts and the header's capsule (`docs/ARCHITECTURE.md`, "What is left (E1 part
+7)"). `showCrashScreen`, `settleEntrances`, `mountScrollReveal`, `buildScreen`, `mountChapterBars` and `attachEvents` are `Page.crash`,
+`settle`, `mountScrollReveal`, `buildScreen`, `mountChapterBars` and `attachEvents` (`DRAW_ENV`: `S`, the page's `e`, and an arrow
+into each screen's builder and the two handlers); `gnavSync`, `gnavGo` and `buildNav` are `GNav`'s (`GNAV_ENV`, which lends
+`homePage` by getter and setter). Each body as it stood (undoing the renames gives back the shell's text exactly, but for the
+`e` and `icon` locals the markup keeps). `RENDER_ENV` still reaches each by the page's name, so `verify-quietquiz`'s replacement
+of `settleEntrances` is still the one the draw calls. With `buildScreen` one line, `tools/shell-map.js` read no screens; it now
+takes them from every `*_ENV` the router hands over, and `verify-homescreen-pure`, which held the Screens table to the panel,
+was seen to fail without that change. Held by `verify-page-pure` (the six over stub documents and envs, `DRAW_ENV` read from the
+page and run) and `verify-gnav-pure` (the moved bodies read in the module, `GNAV_ENV` read from the page and run); each new or
+changed check seen to fail. Chromium caught what the pure checks had not: the moved bodies called `env.homePage()`, a getter, and
+every header threw. They read it as a property now, and `verify-gnav-pure` holds that no accessor of `GNAV_ENV` is called and
+draws the header over the page's own `GNAV_ENV`, both seen to fail on that defect.
+Next: 7k, figures and the related question.
+*Done (9 December 2026):* part 7l, an answer's bookkeeping (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken before
+7k at the owner's word. `bumpStreak`, `logAnswer`, `logRated` and `logStudyCompletion` are `ProgressData`'s (`PROGRESS_LOG_ENV`),
+`observeReviewQueue` is `ReviewQueue`'s (`REVIEW_OBSERVE_ENV`), `reviewDeck` is `QuizDeck`'s (`REVIEW_DECK_ENV`, which hands
+`Memory` only where the page has it), `hapticAnswer`, `recordAnswer`, `seedFirstCard` and `announceResult` are `QuizScreen`'s
+(`QUIZ_ANSWER_ENV` for the two that write the record), and `recordResume`, `saveResume` and `clearResume` are `Resume`'s
+(`RESUME_ENV`). Each body as it stood (undoing the renames gives back the shell's text exactly; `ReviewQueue.due` and
+`Resume.keep` became the modules' own `due` and `keep`). The page keeps each name as one line, so `QUIZ_ENV`, `QUIZ_RATE_ENV`,
+`MOCK_RUN_ENV`, `STUDY_ENV`, `QUIZ_DECK_ENV` and `QUIZ_START_ENV` are unchanged. Held by `verify-progressdata-pure`,
+`verify-reviewqueue-pure`, `verify-quizdeck-pure`, `verify-quiz-pure` and `verify-resume-pure` (each moved body run over a stub
+env, each env read from the page and held to what the module asks) and `verify-confusable-pure`, which now deals through the
+module over the page's own `REVIEW_DECK_ENV`; each new or changed check seen to fail.
+Next: 7k, figures and the related question.
+*Done (9 December 2026):* part 7m, the ways in and out of a question (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), also
+before 7k at the owner's word. `startAdhocQuiz`, `jumpTo`, `restoreQuizState`, `clearAnnounce`, `markShown` and `restartQuiz` are
+`QuizScreen`'s (`QUIZ_WAY_ENV`); `goHome` and `focusEl` are `Page`'s, and `goLab`, `goPractice` and `goLabs` are
+`RhythmLabScreen`'s, `PracticeScreen`'s and `HomeScreen`'s (`GO_ENV`). Both envs hand `closePeek` by a getter that is undefined
+where the page has none, so `goHome`'s guard reads as it did; `GO_ENV` lends `homePage` by getter and setter. Each body as it
+stood (undoing the renames gives back the shell's text exactly). Held by `verify-quiz-pure` and `verify-page-pure` (each moved
+body run over a stub env, each env read from the page and held to what the modules ask); the 7j and 7l env checks, which read
+to the end of their module, now stop at 7m's section, and were seen to fail on a defect in their own; each new or changed
+check seen to fail.
+Next: 7k, figures and the related question.
+*Done (9 December 2026):* parts 7k and 7o, in one PR (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). 7k: `figMeasure`, `openFigure`, `openFigureFrom` and `openQuestionFigures` are `src/ui/figviewer.js`'s (`FigViewer.measure`,
+`openOne`, `openFrom`, `openQuestion`), over `FIG_VIEWER_ENV`, which now lends an arrow into the page's `openFigures`, `figLabel`,
+`FigZoom`, `QBYID`, `IMGS` and `S`, so `verify-figzoom`'s replacement of `openQuestionFigures` is still the one reached;
+`peekQuestion` is `src/app/peek.js`'s `Peek.open`, over `PEEK_ENV`, which lends the bank, `closePeek`, `e` and `icon` too. 7o:
+`mockRead`, `mockWrite`, `mockLoad` and `mockPersist` are `src/core/mockexam.js`'s (`readStored`, `writeStored`, `load`,
+`persist`), storage reaching it only through `MOCK_STORE_ENV`, which stands above `S.mock=mockLoad();` and lends `_mockWarned`
+and `_mockLost` by getter and setter (`sessionsKit` reads the second); `mockFresh` and `apexAway` are `src/app/mock.js`'s
+(`MockScreen.fresh` over `MOCK_FRESH_ENV`, `MockScreen.away` handed the document and `S`); and `VOICE_SR`, `voiceAvailable`,
+`voiceSay`, `voiceHear`, `voiceDock`, `startVoice`, `stopVoice` and `runVoice` are `src/app/voice.js`'s (`VoiceSession`, new),
+over `VOICE_ENV`, with `_voice` the page's `let` (browser suites read it) and the open listener the module's. Each body as it
+stood: undoing the renames gives back the shell's text exactly, but for two locals, the dock's `const icon=env.icon` (as 7h's
+markup-drawing functions keep) and the card's `const document=env.doc()` (as `Peek.close` has). Held by `verify-figviewer-pure`, `verify-peek-pure` and
+`verify-mock-pure`, each extended with the moved behaviour over stub envs, the page's one-line names and each env read from
+the page and run, and by `verify-voicesession-pure`, new; `verify-apexctx-pure` and `verify-memory-pure` take `src/app/mock.js`
+with `apexAway`, `verify-sessions-pure` the voice module with `voiceAvailable`, and `verify-figzoom-pure` and
+`verify-apexpanel-pure` read the gathering in the module. Each new or changed check seen to fail.
+Next: 7n, the notes and their index.
+*Done (9 December 2026):* part 7t, Home's heart (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken out of order at
+the owner's ask. `setHeroLesion`, `applyHeroLesion`, `toggleHeroMechanics`, `mountHero`, `startHeroRotation`, `heroLoadScan`,
+`paintHeroScanCredit`, `toggleHeroCredit`, `setHeroBeatRate` and `paintHeroLabel` are `src/ui/heroheart.js`'s (`HeroHeart.setLesion`,
+`applyLesion`, `toggleMechanics`, `mountHero`, `startRotation`, `loadScan`, `paintCredit`, `toggleCredit`, `setBeatRate`,
+`paintLabel`); `cssColor` and `mountBullseye` are `src/ui/bullseye.js`'s (`Bullseye.cssColor`, `mountHome`). Each body as it
+stood (undoing the renames gives back the shell's text exactly), handed `HERO_ENV`, below both slots and above the boot: the
+page's `hero…` lets by getter and setter (browser suites read and set them from inside the page), the names read by getter,
+and an arrow into each page name called, so `verify-home`'s replacement of `toggleHeroMechanics` is still the one reached.
+Whether the scan's credit is open (`heroCreditOpen`) and the bullseye drawn (`homeBull`) are the modules'. Held by
+`verify-heroheart-pure` (39 new checks over a stub document and env, and `HERO_ENV` read from the page and run) and
+`verify-bullseye-pure` (the page's reading replaced by `mountHome` run over a window), each new or changed check seen to fail.
+Next: 7u and 7v, Home's pearl, question of the day, wallpaper, pager and Brain page, as one PR; then 7n.
+*Done (9 December 2026):* part 7n, the notes and their index (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken out
+of order. Each body as it stood (undoing the renames gives back the shell's text exactly; inside a module
+its own `Ranker.step`, `Ranker.search` and `RefSeed.apply` lose the prefix): `refSeedApply` is `RefSeed.sync` over
+`REF_SEED_ENV`; `indexStep`, `buildIndex`, `warmIndex`, `invalidateIndex` and `search` are `Ranker.indexStep`, `build`, `warm`,
+`invalidate` and `find` over `INDEX_ENV`, which lends `IDX`, `VOCAB`, `IDXJOB`, `IDXWARM` (the page's `let`s, which
+`verify-searchwarm` and `verify-retrieval` read) and `pearlCache`; `refAdd`, `refUpdate`, `refDelete`, `adoptRefs` and
+`rateNoteRecall` are `RefsScreen.addNote`, `updateNote`, `deleteNote`, `adopt` and `rateRecall` over `REF_STORE_ENV` (`REF` by
+getter and setter); `blobBytes` and `blobText` are `RefImporter.bytes` and `text`; `refImgSrc` and `refImgSize` are
+`RefAssets.src` and `size` over `REF_IMG_ENV`, the sizes read now the module's; `compareMemory` is `MemoryScreen.compare` over
+`MEMORY_ENV`. `nsSearch` is gone: the kit and `NOTESEARCH_ENV` hand `(q,o)=>search(q,o)`. `REF`'s initializer reaches
+`invalidateIndex` at load, so `ranker.js`'s slot, the index's state and `INDEX_ENV` now stand above it, with `REF_SEED_ENV`;
+`pearlCache` is still declared far below, and the map still says so: at load the throw is caught inside the sync, as before.
+Held by `verify-refseed-pure`, `verify-ranker-pure`, `verify-refs-pure`, `verify-refimporter-pure`, `verify-imagesize-pure`,
+`verify-memoryscreen-pure` and `verify-notesearchscreen-pure`, each extended with the moved behaviour over stub envs and the
+page's lines; `verify-indexwarm-pure`, `verify-phrase-pure`, `verify-apexctx-pure` and `verify-memory-pure` cut the ranker's new
+place as a part of its own; `verify-ipad-pure` finds the two Blob reads in the importer and none in the shell. Each new or
+changed check seen to fail, but one: with no figure store a delete's guard is behind its catch, so that check claims only that
+nothing is thrown out of the delete.
+Next: 7u and 7v, as one PR; then 7p, 7q and 7r.
 *Done (9 December 2026):* part 7p, Apex's wire (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). `oneTurn`,
 `readApexStream`, `makeStreamPainter`, `viaRelay`, `relayAnswered`, `relayKnown` and `apiError` are `src/core/apexwire.js`'s
 (`ApexWire.turn`, `read`, `painter`, `viaRelay`, `relayAnswered`, `relayKnown`, `error`); `oneTurnClaude` is

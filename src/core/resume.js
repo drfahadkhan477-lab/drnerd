@@ -16,7 +16,8 @@
    restoreDeck(), moved unchanged but for what they read of the page (S.resume and the record's entry), which they
    are now handed. tests/verify-resume-pure.js holds them, and verify-resume the page's use in a browser.
 
-   Pure: no DOM, no clock, no storage. ES2015; Safari 13.4 is the floor (README).
+   Pure but for recordResume(), saveResume() and clearResume(), moved from the page in E1 part 7l: no DOM, no storage,
+   and no clock but the time recordResume() writes on the record. ES2015; Safari 13.4 is the floor (README).
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -75,6 +76,26 @@ function restore(rec,qs){
   return {deck,i,answers,correct:rec.correct|0,total:rec.total|0};
 }
 
-root.Resume = { key, keep, restore, MAX };
+/* Moved from the page in E1, part 7l, each as it stood (undoing the renames gives back the shell's text exactly, and
+   Resume.keep for keep), handed RESUME_ENV: the deck on screen kept, kept and saved, and a kept deck cleared. */
+function recordResume(env){
+  const key=env.resumeKey(env.S().chapter,env.S().mode);
+  if(!key||env.S().screen!=='quiz'||!env.S().questions.length) return false;
+  keep(env.S().resume,key,{ids:env.S().questions.map(q=>q.id), i:env.S().qIdx,
+    answers:env.S().answers, correct:env.S().quizCorrect, total:env.S().quizTotal, ts:Date.now()});
+  return true;
+}
+
+function saveResume(env){ if(env.recordResume()) env.save(); }
+
+function clearResume(ch,mode,env){
+  const key=env.resumeKey(ch,mode);
+  if(!key||!env.S().resume[key]) return false;
+  delete env.S().resume[key];
+  env.save();
+  return true;
+}
+
+root.Resume = { key, keep, restore, MAX, recordResume, saveResume, clearResume };
 
 })(typeof window !== 'undefined' ? window : this);

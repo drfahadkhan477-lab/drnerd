@@ -131,14 +131,68 @@ head('the page keeps the names');
     'function stubTerms(t){ return Ranker.stubTerms(IDX,()=>VOCAB||(VOCAB=Object.keys(IDX.df).sort()),t); }',
     'function indexJob(){ return Ranker.job(ALL_Q,REF.slice()); }',
     'function indexAdd(job,key,text,meta){ return Ranker.add(job,key,text,meta); }',
-    'function indexStep(job,until){ const idx=Ranker.step(job,until,()=>performance.now()); if(!idx) return false; IDX=idx; return true; }',
-    'function search(query,opts){ if(!IDX) buildIndex(); return Ranker.search(IDX,query,opts,stubTerms); }',
+    'function indexStep(job,until){ return Ranker.indexStep(job,until,INDEX_ENV); }',
+    'function buildIndex(){ return Ranker.build(INDEX_ENV); }',
+    'function warmIndex(){ return Ranker.warm(INDEX_ENV); }',
+    'function invalidateIndex(){ return Ranker.invalidate(INDEX_ENV); }',
+    'function search(query,opts){ return Ranker.find(query,opts,INDEX_ENV); }',
   ];
   const missing = lines.filter(l => page.split(l).length !== 2);
-  ok('the page\'s stubTerms, indexJob, indexAdd, indexStep and search are each one line into the module', missing.length === 0, missing.map(l => l.slice(0, 40)).join(' | ') || 'all five');
-  const slot = page.indexOf('@@SLOT[src:src/core/ranker.js]@@'), terms = page.indexOf('@@SLOT[src:src/core/terms.js]@@');
-  ok('and the module is slotted once, after the tokenizer it uses and before the first line that calls it',
-     page.split('@@SLOT[src:src/core/ranker.js]@@').length === 2 && terms >= 0 && slot > terms && slot < page.indexOf(lines[0]));
+  ok('the page\'s stubTerms, indexJob, indexAdd, indexStep, buildIndex, warmIndex, invalidateIndex and search are each one line into the module',
+     missing.length === 0, missing.map(l => l.slice(0, 40)).join(' | ') || 'all eight');
+  /* REF's initializer reaches invalidateIndex() at load (refSeedApply, when the seed adds or changes a note), so the slot, the
+     state and INDEX_ENV stand above it (E1 part 7n); the module reads Terms only when it is called. */
+  const slot = page.indexOf('@@SLOT[src:src/core/ranker.js]@@'), env = page.indexOf('const INDEX_ENV='), ref = page.indexOf('let REF = refSeedApply(');
+  const idx = ['let IDX=null;', 'let VOCAB=null;', 'let IDXJOB=null;', 'let IDXWARM=null;'].map(d => page.indexOf(d));
+  ok('and the module is slotted once, with the index\'s state and INDEX_ENV, above REF\'s initializer and the first line that calls it',
+     page.split('@@SLOT[src:src/core/ranker.js]@@').length === 2 && slot >= 0 && idx.every(i => i > slot && i < env) && env > slot && ref > env &&
+     ref < page.indexOf(lines[0]), `slot ${slot}, state ${idx}, env ${env}, REF ${ref}`);
+  const src = fs.readFileSync(path.join(ROOT, 'src', 'core', 'ranker.js'), 'utf8');
+  ok('the module reads Terms only inside a function, never as it loads', !/^[^\s/*].*\bTerms\.(?!tok\(s\))/m.test(src) && /^const tok = s => root\.Terms\.tok\(s\);$/m.test(src));
+}
+
+head('the page\'s index over INDEX_ENV (E1 part 7n): build, warm, invalidate and find, as the page wrote them');
+{
+  /* A stub env: the page's state as plain fields, its names as recording arrows; a job of three documents. */
+  const R = ctx.Ranker; let clock = 0; ctx.performance = { now: () => clock++ };   // the page's clock, a millisecond a look
+  const mk = () => {
+    const calls = [], queue = [];
+    const env = { IDX: null, VOCAB: 'v', IDXJOB: null, IDXWARM: null, pearlCache: 'p', INDEX_SLICE_MS: 8,
+      indexJob: () => { calls.push('job'); const j = R.job([], []); R.add(j, 'r:a', 'mitral valve', { id: 'a' }); R.add(j, 'r:b', 'aortic valve', { id: 'b' }); return j; },
+      indexStep: (j, u) => { calls.push('step ' + u); return R.indexStep(j, u, env); }, buildIndex: () => { calls.push('build'); return R.build(env); },
+      indexYield: f => { calls.push('yield'); queue.push(f); }, stubTerms: t => R.stubTerms(env.IDX, () => Object.keys(env.IDX.df).sort(), t) };
+    return { env, calls, queue };
+  };
+  const a = mk();
+  const built = R.build(a.env);
+  ok('build: a new job, stepped to the end at once (until 0), the index set through the env and returned', built && built === a.env.IDX && a.env.IDXJOB === null && JSON.stringify(a.calls) === JSON.stringify(['job', 'step 0']), JSON.stringify(a.calls));
+  const h = mk(), half = h.env.indexJob(); h.calls.length = 0; h.env.IDXJOB = half;
+  const hb = R.build(h.env);
+  ok('and with a job half built, build finishes that one, makes none, and lets it go', hb && hb.docs.length === 2 && h.env.IDXJOB === null && JSON.stringify(h.calls) === JSON.stringify(['step 0']),
+     JSON.stringify(h.calls) + ' job ' + (h.env.IDXJOB === null ? 'gone' : 'still held'));
+  const hits = R.find('mitral', { limit: 5 }, a.env);
+  ok('find: over the index there is, not built again, ranked by search()', hits.length === 1 && hits[0].meta.id === 'a' && !a.calls.includes('build'), JSON.stringify(hits.map(h => h.meta.id)));
+  const b = mk();
+  let bh; try { bh = R.find('aortic', {}, b.env); } catch (err) { bh = []; b.calls.push('THREW ' + err.message); }
+  ok('find with no index builds it first, through the page\'s buildIndex', b.calls[0] === 'build' && bh.length === 1 && bh[0].meta.id === 'b', JSON.stringify(b.calls));
+  R.invalidate(b.env);
+  ok('invalidate: the index, its vocabulary, the job and the pearl\'s cache all thrown away', b.env.IDX === null && b.env.VOCAB === null && b.env.IDXJOB === null && b.env.pearlCache === null,
+     JSON.stringify([b.env.IDX, b.env.VOCAB, b.env.IDXJOB, b.env.pearlCache]));
+  const c = mk();
+  R.warm(c.env); R.warm(c.env);
+  ok('warm: one job made and marked, one slice queued, however many ask', c.env.IDXJOB && c.env.IDXWARM === c.env.IDXJOB && c.queue.length === 1 && c.calls.filter(x => x === 'job').length === 1, JSON.stringify(c.calls));
+  while (c.queue.length) c.queue.shift()();
+  ok('and its slices, run, leave the index whole and the job and the mark cleared', c.env.IDX && c.env.IDX.docs.length === 2 && c.env.IDXJOB === null && c.env.IDXWARM === null);
+  const d = mk(); d.env.IDX = { df: {}, docs: [] };
+  R.warm(d.env);
+  ok('and with an index there, warm does nothing', d.calls.length === 0 && d.queue.length === 0, JSON.stringify(d.calls));
+  const page = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
+  const envText = (page.match(/const INDEX_ENV=\{[\s\S]*?\};/) || [''])[0];
+  const want = ['get IDX(){ return IDX; }', 'set IDX(v){ IDX=v; }', 'set VOCAB(v){ VOCAB=v; }', 'get IDXJOB(){ return IDXJOB; }', 'set IDXJOB(v){ IDXJOB=v; }',
+    'get IDXWARM(){ return IDXWARM; }', 'set IDXWARM(v){ IDXWARM=v; }', 'set pearlCache(v){ pearlCache=v; }', 'get INDEX_SLICE_MS(){ return INDEX_SLICE_MS; }',
+    'indexJob:()=>indexJob()', 'indexStep:(j,u)=>indexStep(j,u)', 'buildIndex:()=>buildIndex()', 'indexYield:f=>indexYield(f)', 'stubTerms:t=>stubTerms(t)'];
+  const lacks = want.filter(w => !envText.includes(w));
+  ok('INDEX_ENV lends the page\'s state by getter and setter and an arrow into each page name called', envText && lacks.length === 0, lacks.join(' | '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

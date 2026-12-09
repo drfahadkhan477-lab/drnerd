@@ -345,6 +345,14 @@ function submit(ranOut,env){
   if(ranOut) env.say('Time is up: the block was handed in.');
 }
 
+/* Moved from the page in E1, part 7o, each as it stood (undoing the renames gives back the shell's text exactly).
+     away(document, S)   whether a block is open, so Apex is put away: the attribute the render draws, or the screen
+                         already set to a block's (a view transition draws it a frame or more later)
+     fresh(env)          a question taken up as new: the live region's verdict cleared, no figure left enlarged, and the
+                         kept figure dropped (MOCK_FRESH_ENV: the page's clearAnnounce, S, and figCache by setter) */
+function away(document,S){ return document.documentElement.hasAttribute('data-mock')||(S.screen==='mock'&&!!S.mock); }
+function fresh(env){ env.clearAnnounce(); env.S().zoomed=-1; env.figCache={id:null,node:null}; }
+
 root.MockScreen = { screenHtml, endHtml, pick, flag, go, next, prev, end, pause, unpause, paint, key,
-  mount, startTicker, stopTicker, leave, tick, say, paintClock, stop, installClock, start, resume, submit };
+  mount, startTicker, stopTicker, leave, tick, say, paintClock, stop, installClock, start, resume, submit, away, fresh };
 })(typeof window !== 'undefined' ? window : this);

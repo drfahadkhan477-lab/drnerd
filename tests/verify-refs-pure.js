@@ -165,7 +165,9 @@ head('the page hands the module what it has, and keeps what the markup names');
      module, in a context that has nothing else. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  const parts = [read('src/core/markdown.js'), whole('function icon(name, cls){', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('const e=s=>', '\n'), 'function refImgSrc(){ return ""; }', read('src/core/imagesize.js'), whole('const REF_IMG_SIZE=new Map();', '\n}'),
+  const parts = [read('src/core/markdown.js'), whole('function icon(name, cls){', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('const e=s=>', '\n'), 'function refImgSrc(){ return ""; }', read('src/core/imagesize.js'),
+    /* refImgSize() is one line into src/core/refassets.js since E1 part 7n, over REF_IMG_ENV. */
+    read('src/core/refassets.js'), whole('function refImgSize(key,src){', '\n'), whole('const REF_IMG_ENV=', '\n'),
     whole('function md(t){', '\n'), whole('const REF_PAGE=', '\n'), whole('let refShown=REF_PAGE', '\n').replace(/^let /, 'var '), whole('let refEditing=null, refViewing=null;', '\n').replace(/^let /, 'var '),
     whole('function refCard(r){', '\n'), whole('const refsNewestFirst=()=>', '\n'), whole('const refViewed=()=>', '\n'), read('src/app/refs.js'), whole('function buildRefs(){', '\n')].join('\n');
   const ctx = { REF: Array.from({ length: 30 }, (_, k) => ({ id: 'n' + k, title: k === 29 ? 'Amyloid <b>red</b> flags' : 'Note ' + k, tags: '', body: '### Head\nbody ' + k, ts: k, source: '' })) };
@@ -409,6 +411,84 @@ head('what the library reads, moved from the page');
   ok('the page keeps both names, each one line handing over REF and refViewing, defined once',
      LINES.every(l => n(l) === 1) && n('const refsNewestFirst=') === 1 && n('const refViewed=') === 1, LINES.map(n).join(' '));
   ok('and no copy of either rule', n('.sort((a,b)=>b.ts-a.ts)') === 0 && n('r.id===refViewing') === 0, [n('.sort((a,b)=>b.ts-a.ts)'), n('r.id===refViewing')].join(' '));
+}
+
+head('the notes written: added, changed, deleted, taken from another window, and a recall rated (E1 part 7n)');
+{
+  const W = require('../src/app/refs.js').RefsScreen;
+  /* A stub REF_STORE_ENV: REF a plain field the setter replaces, the page's names recording arrows, NoteReviews and FSRS
+     enough to rate. */
+  const mk = (notes, o = {}) => {
+    const calls = [];
+    const env = { REF: notes, REF_KEY: 'k.ref', SEEN: { 'k.ref': o.seen === undefined ? null : o.seen }, reloadingForRestore: !!o.reloading,
+      Store: { isRestoring: () => !!o.restoring }, NoteRecall: { keys: html => [...html.matchAll(/\[(\w+)\]/g)].map(m => m[1]) },
+      NoteReviews: { valid: v => v === undefined || (v && typeof v === 'object'), rate: (prev, key, grade, day, F) => (o.noRate ? null : Object.assign({}, prev, { [key]: { due: day + '+' + grade, F } })) },
+      FSRS: 'fsrs', RefAssets: o.assets, saveJSON: (k, v) => { calls.push(['save', k, v.length]); return o.saveFails ? false : true; },
+      invalidateIndex: () => calls.push(['invalidate']), md: t => '<p>' + t + '</p>', todayISO: () => '2026-12-09',
+      adoptRefs: t => { calls.push(['adopt']); return W.adopt(t, env); } };
+    return { env, calls };
+  };
+  const a = mk([]);
+  const r = W.addNote('T', 'B', 'g', undefined, a.env);
+  ok('add: a note stamped with an id and the time, blanks for what is missing, pushed, saved under REF_KEY and the index thrown away, in that order',
+     a.env.REF.length === 1 && a.env.REF[0] === r && /^r[0-9a-z]{9,}$/.test(r.id) && r.title === 'T' && r.source === '' && typeof r.ts === 'number' &&
+     J(a.calls) === J([['save', 'k.ref', 1], ['invalidate']]), J(r) + ' ' + J(a.calls));
+  const ids = new Set(Array.from({ length: 40 }, () => W.addNote('', '', '', '', mk([]).env).id));
+  ok('and forty added in one tick have forty ids', ids.size === 40, String(ids.size));
+  const b = mk([{ id: 'x', body: 'a [k1] [k2]', recallSchedule: { k1: 1, k2: 2 } }]);
+  W.updateNote('x', { body: 'a [k2]', title: 'new' }, b.env);
+  ok('update: the patch applied, the recall schedule keeps only the keys the new body still has, saved and re-indexed',
+     J(b.env.REF[0]) === J({ id: 'x', body: 'a [k2]', recallSchedule: { k2: 2 }, title: 'new' }) && J(b.calls) === J([['save', 'k.ref', 1], ['invalidate']]), J(b.env.REF[0]));
+  const b2 = mk([{ id: 'x', body: 'a' }]);
+  W.updateNote('nope', { body: 'z' }, b2.env);
+  ok('and a note that is not there: nothing changed, saved or thrown away', b2.calls.length === 0 && b2.env.REF[0].body === 'a');
+  const swept = [], notes = [{ id: 'x', body: 'one' }, { id: 'y', body: 'two' }];
+  const c = mk(notes, { assets: { sweep: (bodies, opts) => swept.push([bodies, opts]) } });
+  W.deleteNote('x', c.env);
+  ok('delete: REF replaced through the setter by the notes left, saved, re-indexed, and the figures swept against what is left, authoritatively',
+     c.env.REF !== notes && J(c.env.REF) === J([{ id: 'y', body: 'two' }]) && J(c.calls) === J([['save', 'k.ref', 1], ['invalidate']]) && J(swept) === J([[['two'], { authoritative: true }]]), J(swept));
+  const c2 = mk([{ id: 'x', body: 'one' }], { assets: { sweep: () => { throw new Error('db'); } } }), c3 = mk([{ id: 'x', body: 'one' }]);
+  ok('and a sweep that throws, or no figure store at all, throws nothing out of the delete', (() => { try { W.deleteNote('x', c2.env); W.deleteNote('x', c3.env); return c2.env.REF.length === 0 && c3.env.REF.length === 0; } catch (_) { return false; } })());
+  const d = mk([{ id: 'old', body: '' }]);
+  ok('adopt: notes that are all whole replace REF and the index is thrown away; true',
+     W.adopt(J([{ id: 'n', body: 'b' }]), d.env) === true && d.env.REF[0].id === 'n' && J(d.calls) === J([['invalidate']]));
+  const bad = ['not json', '{}', J([null]), J([{ id: 'n' }]), J([{ id: 'n', body: 'b', recallSchedule: 7 }])].map(t => { const e = mk([{ id: 'old', body: '' }]); return W.adopt(t, e.env) === false && e.env.REF[0].id === 'old' && e.calls.length === 0; });
+  ok('and anything else (not JSON, not a list, a note without a body or with a broken schedule) is refused, nothing changed', bad.every(Boolean), J(bad));
+
+  const realLS = global.localStorage;
+  const rate = (o, stored) => { global.localStorage = { getItem: () => { if (o.lsThrows) throw new Error('denied'); return stored === undefined ? null : stored; } };
+    const m = mk(o.notes || [{ id: 'n1', body: 'x [k1]' }], o); const el = { closest: () => ({ dataset: { noteId: o.id || 'n1' } }) };
+    let due; try { due = W.rateRecall(el, o.key || 'k1', 3, m.env); } catch (err) { due = 'THREW ' + err.message; }
+    return { due, m }; };
+  try {
+    const e1 = rate({});
+    ok('rate: the due day the module gives, the schedule kept on the note and saved', e1.due === '2026-12-09+3' && e1.m.env.REF[0].recallSchedule.k1.F === 'fsrs' && J(e1.m.calls) === J([['save', 'k.ref', 1]]), J([e1.due, e1.m.calls]));
+    const e2 = rate({ saveFails: true, notes: [{ id: 'n1', body: 'x [k1]', recallSchedule: { k0: 1 } }] });
+    const e3 = rate({ saveFails: true });
+    ok('a save that fails gives null and puts back the schedule there was, or none', e2.due === null && J(e2.m.env.REF[0].recallSchedule) === J({ k0: 1 }) && e3.due === null && !('recallSchedule' in e3.m.env.REF[0]), J([e2.m.env.REF[0], e3.m.env.REF[0]]));
+    const none = [rate({ reloading: true }), rate({ restoring: true }), rate({ id: 'gone' }), rate({ key: 'k9' }), rate({ noRate: true })];
+    ok('null, nothing saved, with a restore reloading or under way, the note gone, a key the note no longer has, or nothing rated', none.every(x => x.due === null && x.m.calls.length === 0), J(none.map(x => [x.due, x.m.calls])));
+    const other = J([{ id: 'n1', body: 'y [k1]' }]);
+    const e4 = rate({ seen: 'what this window last read' }, other);
+    ok('notes another window saved since are taken first, and what was read written down as seen', e4.due === '2026-12-09+3' && e4.m.env.REF[0].body === 'y [k1]' && e4.m.env.SEEN['k.ref'] === other &&
+       J(e4.m.calls.map(c => c[0])) === J(['adopt', 'invalidate', 'save']), J(e4.m.calls));
+    const e5 = rate({ seen: 'x' }, 'broken'), e6 = rate({ lsThrows: true }), e7 = rate({ seen: 'same' }, 'same');
+    ok('notes from another window that are broken: null, and nothing saved; storage that throws, or the text already seen, is passed over',
+       e5.due === null && J(e5.m.calls) === J([['adopt']]) && e6.due === '2026-12-09+3' && e7.due === '2026-12-09+3' && J(e7.m.calls) === J([['save', 'k.ref', 1]]), J([e5.due, e6.due, e7.m.calls]));
+  } finally { global.localStorage = realLS; }
+
+  const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const n = t => page.split(t).length - 1;
+  const LINES = ['function refAdd(title,body,tags,source){ return RefsScreen.addNote(title,body,tags,source,REF_STORE_ENV); }',
+    'function refUpdate(id,patch){ return RefsScreen.updateNote(id,patch,REF_STORE_ENV); }', 'function refDelete(id){ return RefsScreen.deleteNote(id,REF_STORE_ENV); }',
+    'function adoptRefs(text){ return RefsScreen.adopt(text,REF_STORE_ENV); }', 'function rateNoteRecall(el,key,grade){ return RefsScreen.rateRecall(el,key,grade,REF_STORE_ENV); }'];
+  ok('the page keeps refAdd, refUpdate, refDelete, adoptRefs and rateNoteRecall as one line each over REF_STORE_ENV', LINES.every(l => n(l) === 1), LINES.map(n).join(' '));
+  const envText = (page.match(/const REF_STORE_ENV=\{[\s\S]*?\};/) || [''])[0];
+  const asked = [...new Set([...fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'refs.js'), 'utf8').slice(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'refs.js'), 'utf8').indexOf('function addNote(')).matchAll(/\benv\.(\w+)/g)].map(m => m[1]))];
+  const lacks = asked.filter(k => !new RegExp('(?:get |set |[{,]\\s*)' + k + '\\b').test(envText));
+  ok('REF_STORE_ENV gives every name the five ask of it, REF by getter and setter, and stands below the module\'s slot',
+     asked.length >= 13 && lacks.length === 0 && envText.includes('get REF(){ return REF; },set REF(v){ REF=v; }') && page.indexOf('const REF_STORE_ENV=') > page.indexOf('@@SLOT[src:src/app/refs.js]@@'),
+     lacks.join(' ') || asked.length + ' names');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

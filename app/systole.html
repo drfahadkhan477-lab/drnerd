@@ -548,19 +548,23 @@ const REF_SEED_KEY = 'accsap12.refseed';
    the save and the index. */
 @@SLOT[src:src/core/refseed.js]@@
 function refHash(s){ return RefSeed.hash(s); }
-function refSeedApply(cur, seed){
-  try{
-    const r=RefSeed.apply(cur,seed,{stored:()=>localStorage.getItem(REF_SEED_KEY),now:Date.now(),
-      id:n=>'seed'+n.toString(36)+Math.random().toString(36).slice(2,6)});
-    if(!r) return cur;
-    localStorage.setItem(REF_SEED_KEY, r.version);
-    if(r.added || r.updated){
-      saveJSON(REF_KEY, cur);
-      if(typeof invalidateIndex === 'function') invalidateIndex();
-    }
-  }catch(_){ /* private mode, quota, anything — an unseeded library still works */ }
-  return cur;
-}
+/* The sync's storage, its save and the index thrown away are RefSeed.sync (roadmap E1, part 7n); REF_SEED_ENV lends the
+   page's names. The index's slot, its state and INDEX_ENV stand here too, above REF's initializer, which reaches
+   invalidateIndex() when the seed adds or changes a note (docs/SHELL-MAP.md, "Every function the load reaches"). */
+const REF_SEED_ENV={REF_SEED_KEY,REF_KEY,saveJSON:(k,v)=>saveJSON(k,v),invalidateIndex:()=>invalidateIndex()};
+function refSeedApply(cur, seed){ return RefSeed.sync(cur,seed,REF_SEED_ENV); }
+/* The index and its ranking (what a document holds, a stub's prefix, BM25 with the notes' boost and the phrase credit), and
+   the index built, warmed a slice at a time, thrown away and searched, are src/core/ranker.js (roadmap E1, part 7n). The page
+   keeps the state, IDX and VOCAB and the jobs, which browser suites read, lent to the module by INDEX_ENV, and the names as
+   one line each. The module reads nothing of the page as it loads. */
+@@SLOT[src:src/core/ranker.js]@@
+let IDX=null;      // {df, docs:[{key,len,tf}], avg, N}
+let VOCAB=null;    // IDX.df's keys, sorted — rebuilt with IDX, never apart
+let IDXJOB=null;   // an index half built by warmIndex(): a search that cannot wait finishes it where it stands
+let IDXWARM=null;  // the job a chain of slices is working on
+const INDEX_ENV={get IDX(){ return IDX; },set IDX(v){ IDX=v; },set VOCAB(v){ VOCAB=v; },get IDXJOB(){ return IDXJOB; },set IDXJOB(v){ IDXJOB=v; },
+  get IDXWARM(){ return IDXWARM; },set IDXWARM(v){ IDXWARM=v; },set pearlCache(v){ pearlCache=v; },get INDEX_SLICE_MS(){ return INDEX_SLICE_MS; },
+  indexJob:()=>indexJob(),indexStep:(j,u)=>indexStep(j,u),buildIndex:()=>buildIndex(),indexYield:f=>indexYield(f),stubTerms:t=>stubTerms(t)};
 let REF = refSeedApply(loadSeen(REF_KEY, []), REF_SEED);          // [{id,title,tags,body,ts,source}]
 /* Figures cited by the reference notes above, keyed by the refimg:// path
    each note uses to name them. Reassignable ('let') because the split PWA
@@ -579,14 +583,7 @@ function stem(w){ return Terms.stem(w); }
 function stemWord(w){ return Terms.stemWord(w); }
 function tok(s){ return Terms.tok(s); }
 
-let IDX=null;      // {df, docs:[{key,len,tf}], avg, N}
-let VOCAB=null;    // IDX.df's keys, sorted — rebuilt with IDX, never apart
-let IDXJOB=null;   // an index half built by warmIndex(): a search that cannot wait finishes it where it stands
-let IDXWARM=null;  // the job a chain of slices is working on
-
-/* The index and its ranking (what a document holds, a stub's prefix, BM25 with the notes' boost and the phrase credit) are
-   src/core/ranker.js. The page keeps the state, IDX and VOCAB and the jobs, and these names as one line each. */
-@@SLOT[src:src/core/ranker.js]@@
+/* The index's slot and state stand above REF's initializer (part 7n). */
 function stubTerms(t){ return Ranker.stubTerms(IDX,()=>VOCAB||(VOCAB=Object.keys(IDX.df).sort()),t); }
 /* THE INDEX IS BUILT A SLICE AT A TIME when nobody is waiting for it, and all at once when somebody is. Building it takes about
    a second on a library the size of the real one (1,785 documents), and an iPad takes longer: done in the one call that the
@@ -596,12 +593,8 @@ function stubTerms(t){ return Ranker.stubTerms(IDX,()=>VOCAB||(VOCAB=Object.keys
 function indexJob(){ return Ranker.job(ALL_Q,REF.slice()); }
 function indexAdd(job,key,text,meta){ return Ranker.add(job,key,text,meta); }
 /* True when the index is whole, and then it is IDX. */
-function indexStep(job,until){ const idx=Ranker.step(job,until,()=>performance.now()); if(!idx) return false; IDX=idx; return true; }
-function buildIndex(){
-  const job=IDXJOB||indexJob(); IDXJOB=null;
-  indexStep(job,0);
-  return IDX;
-}
+function indexStep(job,until){ return Ranker.indexStep(job,until,INDEX_ENV); }
+function buildIndex(){ return Ranker.build(INDEX_ENV); }
 const INDEX_SLICE_MS=8;
 /* The next slice runs as a message, not as setTimeout(…,0): a browser holds a timer that sets itself again to at least 4 ms, which
    made a build of a second take a second and a half, and runs timers late in low-power mode. Input and drawing still go first. */
@@ -611,23 +604,11 @@ const indexYield=(function(){
   ch.port1.onmessage=()=>{ const fn=next.shift(); if(fn) fn(); };
   return fn=>{ next.push(fn); ch.port2.postMessage(0); };
 })();
-function warmIndex(){
-  if(IDX||(IDXJOB&&IDXWARM===IDXJOB)) return;
-  const job=IDXJOB||(IDXJOB=indexJob());
-  IDXWARM=job;
-  const slice=()=>{
-    /* Thrown away since (a note was changed), or finished by a search that could not wait: it is not this job's turn. */
-    if(IDXJOB!==job){ if(IDXWARM===job) IDXWARM=null; return; }
-    if(indexStep(job,performance.now()+INDEX_SLICE_MS)){ IDXJOB=null; IDXWARM=null; }
-    else indexYield(slice);
-  };
-  indexYield(slice);
-}
-function invalidateIndex(){
-  pearlCache=null; IDX=null; VOCAB=null; IDXJOB=null; }
+function warmIndex(){ return Ranker.warm(INDEX_ENV); }
+function invalidateIndex(){ return Ranker.invalidate(INDEX_ENV); }
 
 /* kind: rank only that kind of document ('q' questions, 'r' notes); exclude: a question's id to leave out; limit: how many. */
-function search(query,opts){ if(!IDX) buildIndex(); return Ranker.search(IDX,query,opts,stubTerms); }
+function search(query,opts){ return Ranker.find(query,opts,INDEX_ENV); }
 
 /* ── build the extra context block handed to the tutor ────────────────────── */
 const CTX_BUDGET=5200;
@@ -667,30 +648,11 @@ function retrievedContext(userText,q){ return ApexContext.retrieved(userText,q,A
 function clip(s,n){ return TextKit.clip(s,n); }
 
 /* ── reference store CRUD ─────────────────────────────────────────────────── */
-function refAdd(title,body,tags,source){
-  /* Date.now() alone collides when a whole chapter is imported in one tick —
-     every note in the file would land on the same id and the last would win. */
-  const r={id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
-           title:title||'',body:body||'',tags:tags||'',source:source||'',ts:Date.now()};
-  REF.push(r); saveJSON(REF_KEY,REF); invalidateIndex(); return r;
-}
-function refUpdate(id,patch){
-  const r=REF.find(x=>x.id===id); if(!r)return;
-  if(r.recallSchedule&&typeof patch.body==='string'&&patch.body!==r.body){
-    const remaining=new Set(NoteRecall.keys(md(patch.body)));
-    r.recallSchedule=Object.fromEntries(Object.entries(r.recallSchedule).filter(([key])=>remaining.has(key)));
-  }
-  Object.assign(r,patch); saveJSON(REF_KEY,REF); invalidateIndex();
-}
-function refDelete(id){
-  REF=REF.filter(x=>x.id!==id); saveJSON(REF_KEY,REF); invalidateIndex();
-  /* Import is content-addressed, deletion is not, so without this an imported
-     chapter that gets deleted would leave its figures in the store for ever.
-     authoritative: REF was just rebuilt from the live array, so an empty list
-     here means every note really is gone — including the last one, whose
-     figure would otherwise never be reclaimed. */
-  try{ if(typeof RefAssets!=='undefined') RefAssets.sweep(REF.map(r=>r.body),{authoritative:true}); }catch(_){}
-}
+/* A note added, changed or deleted, the notes another window wrote taken, and a note's recall rated are src/app/refs.js's
+   (roadmap E1, part 7n), over REF_STORE_ENV, below the module's slot. */
+function refAdd(title,body,tags,source){ return RefsScreen.addNote(title,body,tags,source,REF_STORE_ENV); }
+function refUpdate(id,patch){ return RefsScreen.updateNote(id,patch,REF_STORE_ENV); }
+function refDelete(id){ return RefsScreen.deleteNote(id,REF_STORE_ENV); }
 /* A file's text and name into notes, its front matter and its sections, and the file an image link names:
    src/core/refimport.js. */
 function stripFrontmatter(raw){ return RefImport.frontmatter(raw); }
@@ -702,17 +664,9 @@ function refResolveAsset(ref, byPath, byName){ return RefImport.resolveAsset(ref
 @@SLOT[src:src/app/refimporter.js]@@
 function refAbsorbImages(body, byPath, byName, report){ return RefImporter.absorb(body,byPath,byName,report,REF_IMPORTER_ENV); }
 
-/* A file the picker hands over, read. Blob.arrayBuffer() and Blob.text() came in Safari 14, and the floor is iPadOS 13.4, where calling them is a
-   TypeError and the import says "could not be read" for every file. FileReader is on every Safari. A Response has both methods from Safari 10, so
-   the scan of the floor (tests/verify-ipad-pure.js) cannot tell a Blob's apart from it by their spelling, and the picker's files go through these. */
-function blobBytes(f){
-  if(typeof f.arrayBuffer==='function') return f.arrayBuffer();
-  return new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=()=>no(r.error||new Error('unreadable')); r.readAsArrayBuffer(f); });
-}
-function blobText(f){
-  if(typeof f.text==='function') return f.text();
-  return new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=()=>no(r.error||new Error('unreadable')); r.readAsText(f); });
-}
+/* A file the picker hands over, read, with FileReader below Safari 14: src/app/refimporter.js's bytes() and text() (part 7n). */
+function blobBytes(f){ return RefImporter.bytes(f); }
+function blobText(f){ return RefImporter.text(f); }
 const REF_IMPORTER_ENV={toast:m=>toast(m),render:()=>render(),refAdd:(t,b,g,s)=>refAdd(t,b,g,s),
   parseImportText:(r,n)=>parseImportText(r,n),refResolveAsset:(r,p,n)=>refResolveAsset(r,p,n),blobBytes:f=>blobBytes(f),blobText:f=>blobText(f),
   ZipRead:()=>typeof ZipRead==='undefined'?undefined:ZipRead,RefAssets:()=>typeof RefAssets==='undefined'?undefined:RefAssets};
@@ -781,50 +735,30 @@ function reviewQueue(target){ return ReviewQueue.queue(POOL,S.srs,todayISO(),tar
    PAIR_MAX of them, a card already met before one never met; then no two in a row from one chapter while another
    has questions left (src/core/confusable.js). Every due card stays in it. */
 const PAIR_MAX=4;
-function reviewDeck(qs){
-  const base=shuf(qs);
-  const sets=Confusable.sets((typeof Memory!=='undefined')?Memory.all():[],POOL);
-  const extra=Confusable.partners(base,sets,POOL,{max:PAIR_MAX,prefer:id=>S.srs[id]?0:1});
-  const arranged=Confusable.arrange(base,{partners:extra,byId:QBYID});
-  const today=todayISO(), exam=FSRS.examWindow(today,S.examDate);
-  if(!exam || !exam.finalFortnight) return arranged;
-  /* Restore the queue's ranked due prefix. Everything else, including any
-     extra look-alikes, keeps its interleaved order. */
-  const due=qs.filter(q=>FSRS.isDue(S.srs[q.id],today,exam));
-  const ids=new Set(due.map(q=>q.id));
-  return due.concat(arranged.filter(q=>!ids.has(q.id)));
-}
+/* Dealing it is src/core/quizdeck.js's (E1, part 7l), handed REVIEW_DECK_ENV; Memory is handed only where the page has it. */
+const REVIEW_DECK_ENV={S:()=>S,POOL:()=>POOL,Confusable:()=>Confusable,Memory:()=>(typeof Memory!=='undefined'?Memory:undefined),PAIR_MAX:()=>PAIR_MAX,
+  QBYID:()=>QBYID,FSRS:()=>FSRS,shuf:qs=>shuf(qs),todayISO:()=>todayISO()};
+function reviewDeck(qs){ return QuizDeck.reviewDeck(qs,REVIEW_DECK_ENV); }
 
 /* ── active-recall rating (shown after the explanation, review sessions only) ──
    Each rating's colour is a token (base.css, --rate-*), so a theme can reach it (roadmap D1). */
 const RATINGS=[['again','Again',1,'var(--rate-again)'],['hard','Hard',2,'var(--rate-hard)'],
                ['good','Good',3,'var(--rate-good)'],['easy','Easy',4,'var(--rate-easy)']];
-function observeReviewQueue(today){
-  if(!POOL.length) return null;
-  return ProgressData.captureReviewQueue(S.daily,today,BANK.id,()=>ReviewQueue.due(POOL,S.srs,today,S.examDate));
-}
+/* Noting the review queue on the day's record is src/core/reviewqueue.js's (E1, part 7l), handed REVIEW_OBSERVE_ENV. */
+const REVIEW_OBSERVE_ENV={S:()=>S,POOL:()=>POOL,BANK:()=>BANK,ProgressData:()=>ProgressData};
+function observeReviewQueue(today){ return ReviewQueue.observeReviewQueue(today,REVIEW_OBSERVE_ENV); }
 /* rateReview(), which rates the answer on screen and moves on, is src/app/quiz.js's, below its slot. */
-function bumpStreak(){
-  const t=todayISO();
-  if(S.lastReviewDay!==t){
-    S.reviewStreak = (S.lastReviewDay===addDays(t,-1)) ? S.reviewStreak+1 : 1;
-    S.lastReviewDay=t;
-  }
-}
+/* The day's record of answers, ratings and sessions, and the streak, are src/core/progressdata.js's (E1, part 7l), handed
+   PROGRESS_LOG_ENV. */
+const PROGRESS_LOG_ENV={S:()=>S,todayISO:()=>todayISO(),addDays:(d,n)=>addDays(d,n),toast:m=>toast(m)};
+function bumpStreak(){ ProgressData.bumpStreak(PROGRESS_LOG_ENV); }
 function fmtInterval(days){ return ReviewQueue.fmtInterval(days); }
 
 /* ═══════════ local progress tracking + stats ═══════════ */
 'use strict';
 
 /* daily activity log: { 'YYYY-MM-DD': {a:answered, c:correct, r:rated, sessions:completed} } */
-function logAnswer(ok){
-  const d=todayISO();
-  const day=S.daily[d]||(S.daily[d]={a:0,c:0,r:0});
-  day.a++; if(ok) day.c++;
-  S.sinceBackup=(S.sinceBackup||0)+1;
-  if(S.sinceBackup>0 && S.sinceBackup%150===0)
-    setTimeout(()=>toast('150 answers since your last backup — Progress → Export everything.'),900);
-}
+function logAnswer(ok){ ProgressData.logAnswer(ok,PROGRESS_LOG_ENV); }
 /* iPadOS clears storage for sites it thinks are disposable. Asking to persist
    is the difference between losing a month of review history and not. */
 let PERSISTED=null;
@@ -834,16 +768,9 @@ function requestPersistence(){ StatsScreen.persist(PERSIST_ENV); }
    backup: src/app/stats.js (StatsScreen.safariTab and storageNow, which say why). */
 function safariTabStorage(){ return StatsScreen.safariTab(STATS_ENV); }
 function storageLine(){ return StatsScreen.storageNow(STATS_ENV); }
-function logRated(){
-  const d=todayISO(), day=S.daily[d]||(S.daily[d]={a:0,c:0,r:0});
-  // Older progress records may omit the rating count.
-  day.r=(day.r||0)+1;
-}
+function logRated(){ ProgressData.logRated(PROGRESS_LOG_ENV); }
 
-function logStudyCompletion(){
-  const d=todayISO(), day=S.daily[d]||(S.daily[d]={a:0,c:0});
-  day.sessions=(day.sessions||0)+1;
-}
+function logStudyCompletion(){ ProgressData.logStudyCompletion(PROGRESS_LOG_ENV); }
 
 function storageOK(){ return StatsScreen.storageOK(STATS_ENV); }
 @@SLOT[src:src/core/progressstats.js]@@
@@ -988,7 +915,11 @@ function setLab(k){ RhythmLabScreen.setKind(LAB,k,LAB_ENV); }
 /* Every draw asks for this, not only a draw of the Lab, so the monitor's loop ends with the screen (RhythmLabScreen.mountLab). */
 function mountLab(){ RhythmLabScreen.mountLab(LAB,LAB_ENV); }
 let __lastReadoutPaint=0;
-function goLab(){ S.screen='lab'; render(); toTop(); }
+/* The ways to Home, the Lab, Practice and Labs are src/app/page.js's, rhythmlab.js's, practicescreen.js's and home.js's
+   (E1, part 7m), handed GO_ENV; closePeek is handed only where the page has it, and homePage by getter and setter. */
+const GO_ENV={S:()=>S,render:()=>render(),toTop:()=>toTop(),goHome:()=>goHome(),get closePeek(){ return typeof closePeek==='function'?closePeek:undefined; },
+  get homePage(){ return homePage; },set homePage(v){ homePage=v; }};
+function goLab(){ RhythmLabScreen.goLab(GO_ENV); }
 
 /* Practice Lab's wiring is available before the split build loads its UI. */
 @@SLOT[src:src/app/practicescreen.js]@@
@@ -1001,7 +932,7 @@ const PRACTICE_ENV={
 };
 function buildPractice(){ return PracticeScreen.screenHtml(); }
 function mountPractice(){ PracticeScreen.mount(PRACTICE_ENV); }
-function goPractice(){ S.screen='practice'; render(); toTop(); }
+function goPractice(){ PracticeScreen.goPractice(GO_ENV); }
 
 /* ═══════════ Apex agent — client-side tool loop ═══════════ */
 'use strict';
@@ -1070,7 +1001,7 @@ function toggleGrounded(){ ApexPanel.toggleGrounded(APEX_CHAT_ENV); }
 /* A mock block is open: the tutor is put away until it is handed in (mockMount). A reply already on its way when the block was opened
    must not carry on into it, so every tool refuses, and so does fire() and flushNav(). The screen is asked as well as the attribute:
    the attribute is drawn by the render, which a view transition runs a frame or more after the screen is set. */
-function apexAway(){ return document.documentElement.hasAttribute('data-mock')||(S.screen==='mock'&&!!S.mock); }
+function apexAway(){ return MockScreen.away(document,S); }
 /* What each tool does is src/core/apextools.js; the page hands it what the tools read and change. groundedLeft, nav and
    trace are written on APEX_TURN, whose views the page's groundedTurnLeft, pendingNav and toolTrace are. */
 @@SLOT[src:src/core/apextools.js]@@
@@ -1087,20 +1018,10 @@ function flushNav(){ ApexTurn.flushNav(APEX_CHAT_ENV); }
 /* ═══════ reference-note library UI + related-item peek ═══════ */
 'use strict';
 
-/* The related question's card is src/app/peek.js's (Peek.cardHtml), handed the page's escaper and icons; opening
-   and closing it are here. */
+/* The related question's card is src/app/peek.js's (Peek.cardHtml), and so are opening it (Peek.open, E1 part 7k) and
+   closing it, each handed PEEK_ENV (below, beside the lets it lends). */
 @@SLOT[src:src/app/peek.js]@@
-function peekQuestion(id){
-  const q=ALL_Q.find(x=>x.id===id); if(!q)return;
-  closePeek();
-  const wrap=document.getElementById('peek')||(()=>{
-    const d=document.createElement('div'); d.id='peek'; document.body.appendChild(d); return d;})();
-  wrap.className='peek-open';
-  wrap.innerHTML=Peek.cardHtml(q,{e,icon});
-  wrap.onclick=ev=>{ if(ev.target===wrap) closePeek(); };
-  peekKeyHandler=ev=>{if(ev.key==='Escape'){ev.preventDefault();closePeek();}};
-  document.addEventListener('keydown',peekKeyHandler);
-}
+function peekQuestion(id){ Peek.open(id,PEEK_ENV); }
 /* Putting the card away, and an open figure with it, is Peek.close, handed PEEK_ENV (below, beside the lets it lends). */
 function closePeek(){ Peek.close(PEEK_ENV); }
 /* ═══════ a figure, full size ═══════
@@ -1116,9 +1037,11 @@ function closePeek(){ Peek.close(PEEK_ENV); }
 let peekKeyHandler=null;
 /* The open viewer, or null. */
 let figPs=null;
-/* What closing the card reaches of the page: its document, the two lets above (suites read figPs), and Home's motion. */
+/* What opening and closing the card reach of the page: its document, the two lets above (suites read figPs), Home's
+   motion, and, to open it, the bank, the page's closePeek, escaper and icons. */
 const PEEK_ENV={doc:()=>document,get figPs(){ return figPs; },set figPs(v){ figPs=v; },
-  get peekKeyHandler(){ return peekKeyHandler; },set peekKeyHandler(v){ peekKeyHandler=v; },syncHomeMotion:()=>syncHomeMotion()};
+  get peekKeyHandler(){ return peekKeyHandler; },set peekKeyHandler(v){ peekKeyHandler=v; },syncHomeMotion:()=>syncHomeMotion(),
+  ALL_Q:()=>ALL_Q,closePeek:()=>closePeek(),e:s=>e(s),icon:(name,cls)=>icon(name,cls)};
 /* The single file carries PhotoSwipe here. The split build lifts it into
    vendor/ and leaves PSW_SRC naming the file (scripts/build-pwa.js), and
    figLib() loads it the first time a figure opens: the shell's transfer
@@ -1131,19 +1054,7 @@ function figLib(){ return Lazy.fig(); }
    opens, at a placeholder size, and PhotoSwipe says it could not be loaded:
    the overlay is never an empty black box with no way to tell a slow network
    from a missing file. */
-function figMeasure(it){
-  const known=it.element&&it.element.tagName==='IMG'?it.element:it.element&&it.element.querySelector('img');
-  if(known&&known.complete&&known.naturalWidth&&(known.currentSrc||known.src)===it.src)
-    return Promise.resolve(Object.assign({},it,{width:known.naturalWidth,height:known.naturalHeight}));
-  return new Promise(res=>{
-    const im=new Image(); let done=0;
-    const fin=ok=>{ if(done++) return; res(Object.assign({},it,ok&&im.naturalWidth
-      ?{width:im.naturalWidth,height:im.naturalHeight}:{width:1200,height:900,broken:true})); };
-    im.onload=()=>fin(true); im.onerror=()=>fin(false);
-    setTimeout(()=>fin(im.complete&&im.naturalWidth>0),8000);
-    im.src=it.src;
-  });
-}
+function figMeasure(it){ return FigViewer.measure(it); }
 /* The zoom row of the figure viewer (+ and −, Fit, the readout) is src/ui/figzoom.js. */
 @@SLOT[src:src/ui/figzoom.js]@@
 const FIG_STEP=FigZoom.STEP;
@@ -1151,49 +1062,33 @@ function figZoomBy(ps,k){ FigZoom.by(ps,k); }
 function figFit(ps){ FigZoom.fit(ps); }
 function figPct(ps){ return FigZoom.pct(ps); }
 function figSyncZoom(ps){ FigZoom.sync(ps); }
-function openFigure(src,caption,source){
-  if(!src) return Promise.resolve(null);
-  return openFigures([{src,caption,source}],0);
-}
+function openFigure(src,caption,source){ return FigViewer.openOne(src,caption,source,FIG_VIEWER_ENV); }
 const FIG_ERR='This figure could not be loaded. It may not be on this device yet.';
-/* The viewer itself is src/ui/figviewer.js; the page keeps the open viewer, figPs. */
+/* The viewer itself is src/ui/figviewer.js, and so are measuring a figure and the three ways one opens (E1 part 7k);
+   the page keeps the open viewer, figPs, and each name as one line. FIG_VIEWER_ENV hands an arrow into each page name
+   called, so verify-figzoom's replacement of openQuestionFigures, and any of openFigures, is still the one reached. */
 @@SLOT[src:src/ui/figviewer.js]@@
 const FIG_VIEWER_ENV={figPs:()=>figPs,setFigPs:v=>{ figPs=v; },closePeek:()=>closePeek(),syncHomeMotion:()=>syncHomeMotion(),
   figLib:()=>figLib(),figMeasure:it=>figMeasure(it),figZoomBy:(ps,k)=>figZoomBy(ps,k),figFit:ps=>figFit(ps),figSyncZoom:ps=>figSyncZoom(ps),
-  step:()=>FIG_STEP,err:()=>FIG_ERR,e:s=>e(s),toast:m=>toast(m)};
+  step:()=>FIG_STEP,err:()=>FIG_ERR,e:s=>e(s),toast:m=>toast(m),
+  openFigures:(l,i,t)=>openFigures(l,i,t),FigZoom:()=>FigZoom,QBYID:()=>QBYID,IMGS:()=>IMGS,S:()=>S,figLabel:(q,j,n)=>figLabel(q,j,n)};
 function openFigures(list,index,trigger){ return FigViewer.open(list,index,FIG_VIEWER_ENV,trigger); }
 /* Which figures open together, and what each of them is, are src/ui/figzoom.js's. */
 function figFromEl(el){ return FigZoom.item(el); }
-function openFigureFrom(el){
-  if(!el) return Promise.resolve(null);
-  const g=FigZoom.gather(el);
-  return openFigures(g.items,g.at,el);
-}
+function openFigureFrom(el){ return FigViewer.openFrom(el,FIG_VIEWER_ENV); }
 /* A question's figures, full size: the expand button on each figure card. */
-function openQuestionFigures(qid,i,ev,trigger){
-  if(ev){ ev.stopPropagation(); ev.preventDefault(); }
-  const q=QBYID[qid]; const src=q&&IMGS[q.id];
-  if(!src||!src.length) return Promise.resolve(null);
-  const cards=document.querySelectorAll('.fig-card');
-  return openFigures(src.map((u,j)=>({src:u,caption:figLabel(q,j,src.length),
-    source:'Question '+(S.screen==='mock'&&S.mock?S.mock.i+1:q.n),
-    element:cards[j]&&cards[j].querySelector('.fig-img')})),i,trigger);
-}
+function openQuestionFigures(qid,i,ev,trigger){ return FigViewer.openQuestion(qid,i,ev,trigger,FIG_VIEWER_ENV); }
 /* A deck nobody dealt from a chapter: a search's hits, one question jumped to, a deck Apex built. It starts
    clean, as startQuiz's do: the deck before's answers stayed in S.answers, and restoreQuizState() replayed
    them onto these questions by position, so question 2 opened answered, its options locked, never scored.
    And it has no saved place ('pick' is no mode resumeKey() keeps): as 'all' it took the chapter's or the
    whole bank's place, overwrote it with its own at the first answer, and deleted it when it finished. */
-function startAdhocQuiz(qs,ch){
-  Object.assign(S,{screen:'quiz',chapter:ch,questions:qs,qIdx:0,selected:null,
-    answered:false,zoomed:-1,mode:'pick',quizCorrect:0,quizTotal:0,answers:{},resumed:false});
-  render(); toTop(); markShown();
-}
-function jumpTo(id){
-  const q=ALL_Q.find(x=>x.id===id); if(!q||q.bad)return;
-  closePeek();
-  startAdhocQuiz([q],q.ch);
-}
+/* The ways into a question and back over it are src/app/quiz.js's (E1, part 7m): a deck of the questions picked, one question
+   by id, the answer restored, the time it was shown, and the deck started again, handed QUIZ_WAY_ENV. */
+const QUIZ_WAY_ENV={S:()=>S,ALL_Q:()=>ALL_Q,render:()=>render(),toTop:()=>toTop(),markShown:()=>markShown(),startAdhocQuiz:(qs,ch)=>startAdhocQuiz(qs,ch),
+  get closePeek(){ return typeof closePeek==='function'?closePeek:undefined; },clearResume:(ch,mode)=>clearResume(ch,mode),startQuiz:(ch,mode)=>startQuiz(ch,mode)};
+function startAdhocQuiz(qs,ch){ QuizScreen.startAdhocQuiz(qs,ch,QUIZ_WAY_ENV); }
+function jumpTo(id){ QuizScreen.jumpTo(id,QUIZ_WAY_ENV); }
 
 /* ── the reference library screen ─────────────────────────────────────────── */
 let refEditing=null, refViewing=null;
@@ -1223,26 +1118,13 @@ function buildRefs(){ return RefsScreen.screenHtml(REF,{refViewed,refsNewestFirs
 const REFS_STATE={get editing(){ return refEditing; },set editing(v){ refEditing=v; },get viewing(){ return refViewing; },set viewing(v){ refViewing=v; },
   get shown(){ return refShown; },set shown(v){ refShown=v; },get watch(){ return refPageWatch; },set watch(v){ refPageWatch=v; }};
 function refRecallSchedule(el){ return NoteReviews.scheduleOf(REF,el.closest('.ref-card').dataset.noteId,FSRS); }
-function rateNoteRecall(el,key,grade){
-  if(reloadingForRestore||Store.isRestoring()) return null;
-  const id=el.closest('.ref-card').dataset.noteId;
-  let text=null;
-  try{ text=localStorage.getItem(REF_KEY); }catch(_){}
-  if(text&&text!==SEEN[REF_KEY]){
-    if(!adoptRefs(text)) return null;
-    SEEN[REF_KEY]=text;
-  }
-  const note=REF.find(r=>r.id===id);
-  if(!note||!NoteRecall.keys(md(note.body)).includes(key)) return null;
-  const previous=NoteReviews.valid(note.recallSchedule,FSRS)?note.recallSchedule:{};
-  const updated=NoteReviews.rate(previous,key,grade,todayISO(),FSRS);
-  if(!updated) return null;
-  const old=note.recallSchedule;
-  note.recallSchedule=updated;
-  if(saveJSON(REF_KEY,REF)) return updated[key].due;
-  if(old===undefined) delete note.recallSchedule; else note.recallSchedule=old;
-  return null;
-}
+function rateNoteRecall(el,key,grade){ return RefsScreen.rateRecall(el,key,grade,REF_STORE_ENV); }
+/* What the notes' writers read and call of the page (part 7n): REF by getter and setter, the restore's flag, the modules by
+   getter, and an arrow into each page name called. */
+const REF_STORE_ENV={get REF(){ return REF; },set REF(v){ REF=v; },REF_KEY,get SEEN(){ return SEEN; },get reloadingForRestore(){ return reloadingForRestore; },
+  get Store(){ return Store; },get NoteRecall(){ return NoteRecall; },get NoteReviews(){ return NoteReviews; },get FSRS(){ return FSRS; },
+  get RefAssets(){ return typeof RefAssets==='undefined'?undefined:RefAssets; },saveJSON:(k,v)=>saveJSON(k,v),invalidateIndex:()=>invalidateIndex(),
+  md:t=>md(t),todayISO:()=>todayISO(),adoptRefs:t=>adoptRefs(t)};
 const REFS_ENV={state:()=>REFS_STATE,notes:()=>REF,page:()=>REF_PAGE,card:r=>refCard(r),newest:()=>refsNewestFirst(),viewed:()=>refViewed(),
   add:(t,b,g)=>refAdd(t,b,g),update:(id,p)=>refUpdate(id,p),del:id=>refDelete(id),more:()=>refMore(),observer:()=>window.IntersectionObserver,
   style:el=>getComputedStyle(el),screen:()=>S.screen,show:s=>{ S.screen=s; },render:()=>render(),top:()=>toTop(),toast:m=>toast(m)};
@@ -1262,11 +1144,9 @@ function goRefs(id){ RefsScreen.go(id,REFS_ENV); }
 const MEMORY_COMPARE={terms:Confusable,lines:body=>Pearl.paragraphs(body).flatMap(Pearl.sentences)};
 function memoryPair(memory){ return RefComparison.pair(memory,REF,MEMORY_COMPARE); }
 function buildMemory(){ return MemoryScreen.screenHtml((typeof Memory!=='undefined')?Memory.all():[],{e,icon,memoryPair}); }
-function compareMemory(el){
-  const memory=Memory.all().find(entry=>entry.id===el.dataset.memoryId);
-  RefComparison.show(el,memoryPair(memory),goRefs,e);
-}
-const MEMORY_ENV={store:()=>Memory,render:()=>render(),toast:m=>toast(m),show:s=>{ S.screen=s; },top:()=>toTop()};
+function compareMemory(el){ return MemoryScreen.compare(el,MEMORY_ENV); }
+const MEMORY_ENV={store:()=>Memory,render:()=>render(),toast:m=>toast(m),show:s=>{ S.screen=s; },top:()=>toTop(),
+  get Memory(){ return Memory; },get RefComparison(){ return RefComparison; },memoryPair:m=>memoryPair(m),goRefs:id=>goRefs(id),get e(){ return e; }};
 function goMemory(){ MemoryScreen.go(MEMORY_ENV); }
 function memForget(id){ MemoryScreen.forget(id,MEMORY_ENV); }
 function memForgetAll(){ MemoryScreen.forgetAll(MEMORY_ENV); }
@@ -1519,15 +1399,14 @@ EchoScreen.install(document,ECHO_ENV);
 var NOTESEARCH = { q: '', open: null };
 
 function nsShelf(){ return NoteSearchScreen.shelf(typeof REF !== 'undefined' ? REF : null); }
-function nsSearch(q, o){ return typeof search === 'function' ? search(q, o) : []; }
 
 /* The notes search's markup, its listeners, the repaint of its results and the way in are
    src/app/notesearchscreen.js's. The page hands its markup NOTESEARCH, the shelf, NoteSearch, the ranker above, its
    escape, md() and icon(), and lends the wiring NOTESEARCH, NoteSearch, the shelf and the ranker, its escape, render(),
    the repaint, its screen and a scroll to the top, each asked when it is used. */
 @@SLOT[src:src/app/notesearchscreen.js]@@
-function buildNoteSearch(){ return NoteSearchScreen.screenHtml(NOTESEARCH,nsShelf(),{ns:NoteSearch,search:nsSearch,e,md,icon}); }
-const NOTESEARCH_ENV={state:()=>NOTESEARCH,ns:()=>NoteSearch,shelf:()=>nsShelf(),search:nsSearch,e:s=>e(s),render:()=>render(),
+function buildNoteSearch(){ return NoteSearchScreen.screenHtml(NOTESEARCH,nsShelf(),{ns:NoteSearch,search:(q,o)=>search(q,o),e,md,icon}); }
+const NOTESEARCH_ENV={state:()=>NOTESEARCH,ns:()=>NoteSearch,shelf:()=>nsShelf(),search:(q,o)=>search(q,o),e:s=>e(s),render:()=>render(),
   repaint:()=>nsRepaintResults(),screen:s=>{ S.screen=s; },top:()=>window.scrollTo(0,0)};
 function goNoteSearch(){ NoteSearchScreen.go(NOTESEARCH_ENV); }
 function nsRepaintResults(){ NoteSearchScreen.repaint(document,NOTESEARCH_ENV); }
@@ -2006,22 +1885,14 @@ function toolStrip(){ return ApexPanel.toolStripHtml(toolTrace,TOOL_LABEL,{icon,
 /* The build's figures and your imported ones share the refimg:// namespace
    and differ only in where they are kept — so everything downstream of this
    line (rendering, vision, export) can stop caring which is which. */
-function refImgSrc(key){
-  const baked=(typeof REF_IMGS!=='undefined'&&REF_IMGS[key])||'';
-  if(baked) return baked;
-  return (typeof RefAssets!=='undefined'&&RefAssets.get(key))||'';
-}
+function refImgSrc(key){ return RefAssets.src(key,REF_IMG_ENV); }
 /* A figure's width and height, read from its own header (src/core/imagesize.js) once for each picture a key names:
    a figure written with its size keeps its room while it loads, and a card does not grow under a finger. */
 @@SLOT[src:src/core/imagesize.js]@@
-const REF_IMG_SIZE=new Map();
-function refImgSize(key,src){
-  const had=REF_IMG_SIZE.get(key);
-  if(had&&had.src===src) return had.z;
-  const z=ImageSize.of(src);
-  REF_IMG_SIZE.set(key,{src,z});
-  return z;
-}
+function refImgSize(key,src){ return RefAssets.size(key,src,REF_IMG_ENV); }
+/* What the two read of the page (part 7n): the build's figures, which the split build replaces, and the modules. The sizes
+   read are RefAssets's own. */
+const REF_IMG_ENV={get REF_IMGS(){ return REF_IMGS; },get RefAssets(){ return typeof RefAssets==='undefined'?undefined:RefAssets; },get ImageSize(){ return ImageSize; }};
 /* The same, as an <img>'s width and height attributes, or nothing: the pearl's figure and Apex's strip of them. */
 function refImgAttrs(key,src){ return ImageSize.attrs(refImgSize(key,src)); }
 @@SLOT[src:src/core/markdown.js]@@
@@ -2120,12 +1991,7 @@ const S=Progress.state(boot);
    windows, and are still decided by who wrote last. */
 for(const k of [KEY,REF_KEY]) if(!(k in SEEN)) SEEN[k]=null;     // set at launch by the reads that built S and REF, from the text they parsed
 function adoptProgress(text){ return Progress.adopt(S,text,PROGRESS_ENV); }
-function adoptRefs(text){
-  let list; try{ list=JSON.parse(text); }catch(_){ return false; }
-  if(!Array.isArray(list)||list.some(r=>!r||typeof r!=='object'||typeof r.body!=='string'||!NoteReviews.valid(r.recallSchedule,FSRS))) return false;
-  REF=list; invalidateIndex();
-  return true;
-}
+function adoptRefs(text){ return RefsScreen.adopt(text,REF_STORE_ENV); }
 /* What was taken is drawn where it shows: the progress record on the screens that show it (the lists of questions carry its missed and flagged
    marks), the notes on the library and on the home screen (its pearl comes from them). A screen with a question on it is not drawn again, nor
    one with a field being typed in or a note being written, and it shows what was taken the next time it is. A window that is hidden draws when
@@ -2292,21 +2158,11 @@ function resumeKey(ch,mode){ return Resume.key(ch,mode); }
    already calls save() and a second write per answer would be pure waste.
    recordResume() updates S.resume and stops; saveResume() does both, for the
    navigation paths that were not going to save anyway. */
-function recordResume(){
-  const key=resumeKey(S.chapter,S.mode);
-  if(!key||S.screen!=='quiz'||!S.questions.length) return false;
-  Resume.keep(S.resume,key,{ids:S.questions.map(q=>q.id), i:S.qIdx,
-    answers:S.answers, correct:S.quizCorrect, total:S.quizTotal, ts:Date.now()});
-  return true;
-}
-function saveResume(){ if(recordResume()) save(); }
-function clearResume(ch,mode){
-  const key=resumeKey(ch,mode);
-  if(!key||!S.resume[key]) return false;
-  delete S.resume[key];
-  save();
-  return true;
-}
+/* recordResume(), saveResume() and clearResume() are src/core/resume.js's too (E1, part 7l), handed RESUME_ENV. */
+const RESUME_ENV={S:()=>S,resumeKey:(ch,mode)=>resumeKey(ch,mode),recordResume:()=>recordResume(),save:()=>save()};
+function recordResume(){ return Resume.recordResume(RESUME_ENV); }
+function saveResume(){ Resume.saveResume(RESUME_ENV); }
+function clearResume(ch,mode){ return Resume.clearResume(ch,mode,RESUME_ENV); }
 function restoreDeck(qs,key){ return Resume.restore(key&&S.resume[key],qs); }
 /* ── "I have N minutes" — src/core/studyplan.js chooses what, in what order and why (due first, most
    forgotten first; then the weaker chapters; then new). It runs as a review session (mode 'due'), so a
@@ -2324,115 +2180,28 @@ function planNow(minutes){
    mode), so an answer is scored by selectOpt and rated by rateReview exactly as when tapped: right → Good, wrong →
    Again. Nothing starts without a tap (iPad Safari will not speak or listen otherwise), and a browser without
    both speech halves simply has no card. Leaving the quiz screen, or moving it by hand, ends the session. ── */
-const VOICE_SR=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
-function voiceAvailable(){ return !!(window.speechSynthesis&&window.SpeechSynthesisUtterance&&VOICE_SR()); }
+/* The session itself is src/app/voice.js's (E1, part 7o), handed VOICE_ENV: _voice by getter and setter (browser suites read it
+   from inside the page), the page's names, each asked for when used, and an arrow into each page name called, the eight moved
+   among them, so a suite that replaces one inside the page is still the one reached. */
+@@SLOT[src:src/app/voice.js]@@
 let _voice=null;
-function voiceSay(text){
-  if(_voice) voiceDock('speaking');
-  return new Promise(res=>{
-    let done=false; const fin=()=>{ if(!done){done=true;clearTimeout(t);res();} };
-    const t=setTimeout(fin,4000+text.length*90);          // some browsers never fire onend
-    try{ const u=new SpeechSynthesisUtterance(text); u.onend=fin; u.onerror=fin; speechSynthesis.speak(u); }catch(_){ fin(); }
-  });
-}
-/* The listener that is open now, so stopVoice() can close it at once. It used
-   to close only when its own 250 ms watch next looked, and the watch asked
-   whether ANY session was running: stop, start again inside that quarter
-   second, and the old listener stayed open and took the new session's first
-   answer, which its ended session then threw away ("I did not catch that").
-   verify-voicescreen found it once WebKit's screen swaps became instant. */
-let _hearing=null;
-function voiceHear(session){
-  if(_voice) voiceDock('listening','Say a letter, or “repeat”');
-  return new Promise(res=>{
-    let done=false, rec=null; const fin=v=>{ if(!done){done=true;clearTimeout(t);clearInterval(watch);if(_hearing===fin)_hearing=null;try{rec&&rec.stop();}catch(_){} res(v);} };
-    _hearing=fin;
-    const t=setTimeout(()=>fin(null),9000);
-    /* The microphone does not stay open on another screen, past its own session, or on a question moved to by hand:
-       it asked only the first two, so a tap that moved the quiz left it open, the dock saying "Listening", until the
-       timeout above. Off its question a session is over, so this ends it as the other paths do (this one only). */
-    /* Nor on a question answered by hand: the voice listens only before it records an answer (src/core/voicemode.js),
-       so an answer during a listen is a tap, and a session whose question is answered has nothing left to hear. */
-    const watch=setInterval(()=>{ if(!voiceLive(session)||S.answered){ clearInterval(watch); if(_voice===session) stopVoice(); fin(null); } },250);
-    try{
-      rec=new (VOICE_SR())(); rec.lang='en-US'; rec.interimResults=false; rec.maxAlternatives=1;
-      rec.onresult=ev=>{ try{ fin(ev.results[0][0].transcript); }catch(_){ fin(null); } };
-      rec.onerror=()=>fin(null); rec.onend=()=>fin(null);
-      rec.start();
-    }catch(_){ fin(null); }
-  });
-}
-/* The voice dock: a bar over the quiz screen while a voice session runs, saying whether the app is speaking or
-   listening, and holding the only Stop button that works with the hands full of something else. It lives on
-   <body>, outside #app, so render() swapping the screen does not take it away mid-sentence. */
-function voiceDock(state,text){
-  let d=document.getElementById('voiceDock');
-  if(state===null){ if(d) d.remove(); document.body.classList.remove('voice-on'); return; }
-  if(!d){
-    d=document.createElement('div'); d.id='voiceDock'; d.setAttribute('role','status'); d.setAttribute('aria-live','polite');
-    d.innerHTML=`<span class="vd-orb" aria-hidden="true"><span class="vd-ring"></span>${icon('mic')}</span>
-      <span class="vd-bars" aria-hidden="true">${'<i></i>'.repeat(5)}</span>
-      <span class="vd-text"><b class="vd-state"></b><span class="vd-sub"></span></span>
-      <button class="vd-stop" id="voiceStop" data-action="stopVoice" aria-label="Stop the voice session">${icon('stop')}<span>Stop</span></button>`;
-    document.body.appendChild(d);
-  }
-  document.body.classList.add('voice-on');
-  const v=_voice, n=v?Math.min(v.state.i+1,v.state.count):0, of=v?v.state.count:0;
-  d.dataset.state=state;
-  d.querySelector('.vd-state').textContent=state==='listening'?'Listening':state==='speaking'?'Speaking':'Voice';
-  d.querySelector('.vd-sub').textContent=[of?`Question ${n} of ${of}`:'',text||''].filter(Boolean).join(' · ');
-}
+const VOICE_ENV={get _voice(){ return _voice; },set _voice(v){ _voice=v; },S:()=>S,QBYID:()=>QBYID,VoiceMode:()=>VoiceMode,
+  icon:(name,cls)=>icon(name,cls),toast:m=>toast(m),planNow:m=>planNow(m),startQuiz:(c,m,qs)=>startQuiz(c,m,qs),nextQ:()=>nextQ(),
+  selectOpt:i=>selectOpt(i),rateReview:g=>rateReview(g),voiceLive:v=>voiceLive(v),VOICE_SR:()=>VOICE_SR(),
+  voiceAvailable:()=>voiceAvailable(),voiceSay:t=>voiceSay(t),voiceHear:v=>voiceHear(v),voiceDock:(st,t)=>voiceDock(st,t),
+  stopVoice:()=>stopVoice(),runVoice:(v,ev)=>runVoice(v,ev)};
+const VOICE_SR=()=>VoiceSession.sr();
+function voiceAvailable(){ return VoiceSession.available(VOICE_ENV); }
+function voiceSay(text){ return VoiceSession.say(text,VOICE_ENV); }
+function voiceHear(session){ return VoiceSession.hear(session,VOICE_ENV); }
+function voiceDock(state,text){ VoiceSession.dock(state,text,VOICE_ENV); }
 /* v.at is the question the session last put on the screen. The screen stays live while the voice runs, so a tap,
    a key or Skip can move the quiz without it, and a letter heard after that used to be recorded on the question
    the screen had moved to and rated with the verdict for the one read out. Off its question, a session is over. */
 function voiceLive(v){ return VoiceMode.live(v,_voice,S); }
-function startVoice(){
-  if(!voiceAvailable()){toast('This browser cannot speak and listen. Try Safari or Chrome.');return;}
-  const ids=planNow(10).items.map(it=>it.id);
-  const qs=ids.map(id=>QBYID[id]).filter(q=>q&&!q.bad&&q.o&&q.o.length);
-  if(!qs.length){toast('Nothing to ask: there are no questions to draw from.');return;}
-  startQuiz(null,'due',qs);
-  if(S.screen!=='quiz') return;
-  const v=_voice={deck:S.questions,state:VoiceMode.init(S.questions.length),pending:[],at:S.qIdx};
-  runVoice(v,{type:'start'});
-}
-function stopVoice(){ _voice=null; if(_hearing) _hearing(null); voiceDock(null); try{speechSynthesis.cancel();}catch(_){} }
-async function runVoice(v,event){
-  let queue=[event];
-  while(queue.length&&_voice===v){
-    const ev=queue.shift();
-    /* Feedback has been read: rate the answer as a tap would (right → Good, wrong → Again). That moves the quiz on,
-       or, after the last question, to the results screen; the spoken summary still follows. */
-    if(ev.type==='feedbackRead'&&voiceLive(v)){
-      const last=v.state.results[v.state.results.length-1];
-      rateReview(last&&last.correct?3:1); v.at=S.qIdx;   // the session's own move
-    }
-    const r=VoiceMode.step(v.state,ev,{q:v.deck[v.state.i]||{}}); v.state=r.state;
-    for(const fx of r.effects){
-      if(_voice!==v) return;
-      if(fx.type==='done'){ await voiceSay(fx.summary); if(_voice===v){ _voice=null; voiceDock(null); } return; }
-      if(!voiceLive(v)) { stopVoice(); return; }
-      if(fx.type==='ask'){
-        while(S.qIdx<fx.i&&S.qIdx<S.questions.length-1) nextQ();   // a skipped question leaves the screen behind
-        v.at=S.qIdx;
-        for(const part of VoiceMode.speakable(v.deck[fx.i]).parts){ if(!voiceLive(v)){ if(_voice===v) stopVoice(); return; } await voiceSay(part); }   // after an await, _voice may be a newer session: end only this one
-        queue.push({type:'questionRead'});
-      }else if(fx.type==='speak'){
-        await voiceSay(fx.text);
-        if(v.state.phase==='feedback') queue.push({type:'feedbackRead'});
-      }else if(fx.type==='listen'){
-        const t=await voiceHear(v);
-        if(t!=null&&_voice===v) voiceDock('speaking',`Heard “${t}”`);
-        queue.push(t==null?{type:'silence'}:{type:'heard',transcript:t});
-      }else if(fx.type==='record'){
-        /* Answered by hand while the voice listened (an option tapped, the quiz not moved): the letter heard is
-           not this card's answer, and rating it with the voice's verdict graded the tapped answer as the spoken one. */
-        if(S.answered){ stopVoice(); return; }
-        selectOpt(fx.choice);
-      }
-    }
-  }
-}
+function startVoice(){ VoiceSession.start(VOICE_ENV); }
+function stopVoice(){ VoiceSession.stop(VOICE_ENV); }
+function runVoice(v,event){ return VoiceSession.run(v,event,VOICE_ENV); }
 /* ── Exam date — one date the owner sets on the Study screen, kept with the rest of the progress. StudyPlan.readiness
    turns it into the countdown and the pace needed. A value that is not a real calendar day is refused, not stored. ── */
 function validExamDate(v){ return ProgressData.examDay(v); }
@@ -2454,69 +2223,30 @@ function startQuiz(ch,mode='all',deck){ return QuizScreen.start(ch,mode,deck,QUI
 /* One short pulse for right, a short-pause-short triplet for wrong — the
    same correct/wrong split feedbackBlip already draws, felt as well as
    seen. */
-function hapticAnswer(ok){
-  if(!navigator.vibrate) return;
-  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  navigator.vibrate(ok?30:[30,60,30]);
-}
+/* An answer felt, recorded, its first card made, and said aloud are src/app/quiz.js's (E1, part 7l); recordAnswer() and
+   seedFirstCard() are handed QUIZ_ANSWER_ENV. */
+const QUIZ_ANSWER_ENV={S:()=>S,WeakList:()=>WeakList,todayISO:()=>todayISO(),logReview:(q,grade,ok,mode,extra)=>logReview(q,grade,ok,mode,extra),
+  logAnswer:ok=>logAnswer(ok),fsrsPreview:(card,grade,id)=>fsrsPreview(card,grade,id),FSRS:()=>FSRS};
+function hapticAnswer(ok){ QuizScreen.hapticAnswer(ok); }
 /* What one graded answer does to the record, in one place: the chapter's right and total, the session, the
    missed list, the review log, the practice count and the day. selectOpt calls it as an answer is chosen; a
    mock exam calls it for each question it answered when the block is handed in, so the two cannot count
    differently. */
-function recordAnswer(q,ok,mode,extra){
-  const st=S.chStats[q.ch]||(S.chStats[q.ch]={correct:0,total:0});
-  st.total++;S.sessionTotal++;
-  if(ok){st.correct++;S.sessionCorrect++;}
-  /* The missed list keeps a question until it is right on two different days (src/core/weaklist.js, rule 2). */
-  WeakList.credit(S.missed,S.missedRight,q.id,ok,todayISO());
-  /* Practice and review are different signals. A chapter drill records that it
-     happened; only the review queue is allowed to move a card's due date.
-     Otherwise drilling a chapter silently rewrites the schedule for every card
-     it touches, and answering twice in a day compresses its interval. The one
-     exception is a question with no card at all: its first answer makes the
-     card (seedFirstCard below), and moves nothing that existed. */
-  logReview(q,null,ok,mode==='due'?'review-answer':mode==='exam'?'exam':'practice',extra);
-  if(mode!=='due'){
-    const pr=S.practice[q.id]||(S.practice[q.id]={n:0,c:0,t:0});
-    pr.n++; if(ok)pr.c++; pr.t=Date.now();
-  }
-  logAnswer(ok);
-}
+function recordAnswer(q,ok,mode,extra){ QuizScreen.recordAnswer(q,ok,mode,extra,QUIZ_ANSWER_ENV); }
 /* A question's first answer in a quiz makes its card, rated from the answer and the confidence given
    (FSRS.firstRating, src/core/fsrs.js). Never in the review queue, which rates on its own row; never in
    a mock block or its review, which schedule nothing (a blank answered there is one practice answer and
    only that); never over a card that exists. */
-function seedFirstCard(q,ok,cf,mode){
-  if(mode==='due'||mode==='exam'||mode==='mockreview'||!q||Object.prototype.hasOwnProperty.call(S.srs,q.id)) return;
-  S.srs[q.id]=fsrsPreview(null,FSRS.firstRating(ok,cf),q.id);
-}
-function restoreQuizState(){
-  const a=S.answers[S.qIdx];
-  S.selected=a?a.selected:null;
-  S.answered=!!(a && a.selected!=null);
-  S.zoomed=-1;
-}
-function announceResult(ok,corr){
-  const live=document.getElementById('srLive');
-  if(!live)return;
-  /* Cleared first: setting the same string twice in a row is not a mutation,
-     so two identical verdicts in a row would announce only once. */
-  live.textContent='';
-  live.textContent=ok?'Correct.':'Incorrect. The correct answer is '+corr.l+'. '+corr.t;
-}
-function focusEl(sel){
-  const el=document.querySelector(sel);
-  if(el){ try{ el.focus({preventScroll:true}); }catch(_){ el.focus(); } }
-}
+function seedFirstCard(q,ok,cf,mode){ QuizScreen.seedFirstCard(q,ok,cf,mode,QUIZ_ANSWER_ENV); }
+function restoreQuizState(){ QuizScreen.restoreQuizState(QUIZ_WAY_ENV); }
+function announceResult(ok,corr){ QuizScreen.announceResult(ok,corr); }
+function focusEl(sel){ Page.focusEl(sel); }
 /* A permanent region keeps whatever it last said. Left alone, a verdict from
    the previous question sits in the accessibility tree while a new, unanswered
    question is on screen — so anyone who navigates back to the region reads a
    result that belongs to a question they have left. Cleared on every move. */
-function clearAnnounce(){
-  const live=document.getElementById('srLive');
-  if(live)live.textContent='';
-}
-function markShown(){ S.shownAt=Date.now(); }
+function clearAnnounce(){ QuizScreen.clearAnnounce(); }
+function markShown(){ QuizScreen.markShown(QUIZ_WAY_ENV); }
 /* The time an answer took, and its five-minute ceiling, are src/core/calib.js's. */
 function answerMs(){ return Calib.answerMs(S.shownAt,Date.now()); }
 /* ── keys: the keyboard hints (.kb-keys, app/css/home-quiz.css) are offered only once a key is pressed outside a text
@@ -2790,14 +2520,8 @@ function toTop(){ Page.top(window,document); }
 /* The counterpart to resuming, and the reason resuming can be automatic: if
    the deck you came back to is not the one you wanted, one tap deals a new
    one. Forgetting first is what stops startQuiz simply restoring it again. */
-function restartQuiz(){
-  const ch=S.chapter, mode=S.mode;
-  clearResume(ch,mode);
-  S.resumed=false;
-  startQuiz(ch,mode);
-}
-function goHome(){if(typeof closePeek==='function')closePeek();
-  Object.assign(S,{screen:'home',selected:null,answered:false,zoomed:-1});render();toTop();}
+function restartQuiz(){ QuizScreen.restartQuiz(QUIZ_WAY_ENV); }
+function goHome(){ Page.goHome(GO_ENV); }
 /* Reset, with its confirm(), is src/app/stats.js, handed STATS_ENV. */
 function resetProgress(){ StatsScreen.reset(STATS_ENV); }
 /* ═══════════ Mock exam — the rules are src/core/mockexam.js; this is the screen ═══════════
@@ -2814,33 +2538,20 @@ const MOCK_KEY='accsap12.mock', MOCK_LAST_KEY='accsap12.mocklast';
 const mockHas=id=>MockExam.has(QBYID,id);
 const mockLookup=id=>MockExam.lookup(QBYID,id);
 const mockSeen=id=>MockExam.seen(S,id);
-function mockRead(k){ try{ const t=localStorage.getItem(k); return t?JSON.parse(t):null; }catch(_){ return null; } }
 let _mockWarned=false;
-function mockWrite(k,v){
-  try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); return true; }
-  catch(_){
-    if(!_mockWarned){ _mockWarned=true; toast('This device cannot store the block: it will be lost if the app closes.'); }
-    return false;
-  }
-}
 function mockEnv(last){ return MockExam.restoreEnv(QBYID,last); }
-function mockLoadLast(){ return MockExam.restoreDone(mockRead(MOCK_LAST_KEY),mockEnv(null)); }
 let _mockLost=false;            // a block was open when the page closed and could not be carried on: the Study card says so until another is started
-function mockLoad(){
-  let text=null, raw=null;
-  try{ text=localStorage.getItem(MOCK_KEY); }catch(_){}
-  if(text==null) return null;
-  try{ raw=JSON.parse(text); }catch(_){}
-  const last=mockRead(MOCK_LAST_KEY);
-  const rec=MockExam.restore(raw,mockEnv(last));
-  if(!rec){
-    mockWrite(MOCK_KEY,null);          // a record this build cannot carry on, even one that is not JSON, is forgotten, not offered
-    /* The one handed in already (the page closed between its hand-in and the clearing of this record) is left over, not lost. */
-    if(!(raw&&last&&Number.isFinite(last.startedAt)&&raw.startedAt===last.startedAt)) _mockLost=true;
-  }
-  return rec;
-}
-function mockPersist(){ if(S.mock) mockWrite(MOCK_KEY,MockExam.serialize(S.mock)); }
+/* Reading, writing, taking up and keeping the block are src/core/mockexam.js's (E1, part 7o), handed MOCK_STORE_ENV: storage, the
+   toast, the two keys, the two flags above by getter and setter (sessionsKit reads _mockLost), and an arrow into each page name
+   called. It stands above the line below, which runs them as the script loads. */
+const MOCK_STORE_ENV={storage:()=>localStorage,toast:m=>toast(m),KEY:()=>MOCK_KEY,LAST_KEY:()=>MOCK_LAST_KEY,S:()=>S,
+  get warned(){ return _mockWarned; },set warned(v){ _mockWarned=v; },get lost(){ return _mockLost; },set lost(v){ _mockLost=v; },
+  mockRead:k=>mockRead(k),mockWrite:(k,v)=>mockWrite(k,v),mockEnv:last=>mockEnv(last)};
+function mockRead(k){ return MockExam.readStored(k,MOCK_STORE_ENV); }
+function mockWrite(k,v){ return MockExam.writeStored(k,v,MOCK_STORE_ENV); }
+function mockLoadLast(){ return MockExam.restoreDone(mockRead(MOCK_LAST_KEY),mockEnv(null)); }
+function mockLoad(){ return MockExam.load(MOCK_STORE_ENV); }
+function mockPersist(){ MockExam.persist(MOCK_STORE_ENV); }
 S.mock=mockLoad(); S.mockLast=mockLoadLast(); S.mockView='q';
 
 /* What the Study card is set to start. Not saved: a block is chosen each time, from the last choice this visit. */
@@ -2865,7 +2576,8 @@ let _mockTimer=null, _mockBeat=0, _mockSaid={five:false,one:false}, _mockApex=nu
 function mockSaidNow(){ return MockExam.said(S.mock); }
 /* Taking up a question as new: no verdict left in the live region from a quiz answer (a screen reader can still read it),
    and no figure left enlarged from the question before. The kept figure is dropped too, or it would come back enlarged. */
-function mockFresh(){ clearAnnounce(); S.zoomed=-1; figCache={id:null,node:null}; }
+const MOCK_FRESH_ENV={clearAnnounce:()=>clearAnnounce(),S:()=>S,get figCache(){ return figCache; },set figCache(v){ figCache=v; }};
+function mockFresh(){ MockScreen.fresh(MOCK_FRESH_ENV); }
 /* The clock itself, what hides while a block is open, and the two listeners that stop it when the page is hidden or
    closed are src/app/mock.js, below its slot (docs/ROADMAP.md, E1); the state above stays here, lent as MOCK_CLOCK. */
 
@@ -2943,36 +2655,7 @@ function buildFigures(q){ return QuizScreen.figuresHtml(q,IMGS[q.id],{zoomed:S.z
 /* ── render ── */
 let figCache={id:null,node:null};
 let lastScreen=null;
-function showCrashScreen(err){
-  try{ console.error('Systole: a screen failed to render —', err); }catch(_){}
-  try{
-    const app=document.getElementById('app');
-    if(!app) return;
-    const msg=err&&err.message?err.message:String(err);
-    const stack=err&&err.stack?err.stack:'';
-    app.innerHTML=
-      '<div style="max-width:26rem;margin:18vh auto 0;padding:0 1.5rem;text-align:center;'+
-      'font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif;">'+
-      '<div style="font-size:2.25rem;margin-bottom:.6rem;">\u26A0\uFE0F</div>'+
-      '<h2 style="margin:0 0 .4rem;font-size:1.1rem;">Something went wrong</h2>'+
-      '<p style="opacity:.7;margin:0 0 1.1rem;font-size:.9rem;line-height:1.4;">'+
-      'This screen could not draw itself. Nothing already answered or saved is lost — '+
-      'reloading should bring it back.</p>'+
-      '<button id="crashReload" type="button" style="padding:.55rem 1.3rem;border:none;'+
-      'border-radius:.6rem;background:var(--reload-action-bg);color:var(--ink-on-dark);font-size:.9rem;font-weight:600;'+
-      'cursor:pointer;">Reload</button>'+
-      '<details style="margin-top:1.1rem;text-align:left;opacity:.55;font-size:.72rem;">'+
-      '<summary style="cursor:pointer;">Details</summary>'+
-      '<pre style="white-space:pre-wrap;word-break:break-word;margin:.5rem 0 0;">'+e(msg)+'\n'+e(stack)+'</pre>'+
-      '</details></div>';
-    /* Its own listener, not an action: this screen is drawn when something has already failed, perhaps before the
-       page's one listener was installed. A listener added by script is no inline handler (docs/ROADMAP.md, E2). */
-    app.querySelector('#crashReload').addEventListener('click',()=>location.reload());
-  }catch(_){
-    /* A link to this page itself: following it loads the page again, with no script in the markup. */
-    try{ document.body.innerHTML='<p style="padding:2rem;font-family:sans-serif;">Something went wrong. <a href="">Reload</a></p>'; }catch(__){}
-  }
-}
+function showCrashScreen(err){ Page.crash(err,DRAW_ENV); }
 /* The draw, and the view transition a screen change takes, are src/app/page.js's Page.render and renderNow, handed
    RENDER_ENV below; the page keeps both names, render() as one line. */
 function render(){ Page.render(RENDER_ENV); }
@@ -2985,19 +2668,7 @@ function renderQ(){ return QuizDeck.shown(S,mockQ); }
    the end of an entrance with a transition of the transform, from the value it rests at to the same one, which moves nothing
    and is an animation all the same: so they are asked for again until a pass finds none to finish. Each pass reads them all
    before it finishes any: finishing one and asking the next for its timing made the page work its styles out again between. */
-function settleEntrances(root){
-  try{
-    if(!document.getAnimations) return;
-    for(let pass=0;pass<4;pass++){
-      const ending=document.getAnimations().filter(a=>{
-        const fx=a.effect, t=fx&&fx.target;
-        return a.playState==='running'&&t&&root.contains(t)&&fx.getComputedTiming().iterations!==Infinity;
-      });
-      if(!ending.length) break;
-      for(const a of ending){ try{ a.finish(); }catch(_){} }
-    }
-  }catch(_){}   // a screen that has been drawn is drawn: an engine that cannot list its animations does not take the draw down with it
-}
+function settleEntrances(root){ Page.settle(root); }
 /* Where the fellow is: the screen, and on a quiz or a mock block the question. */
 let lastView='';
 /* What the draw reaches of the page: its document, window and next frame, S, the three render lets (the page's, which
@@ -3021,123 +2692,35 @@ function renderNow(){
 /* Reveal below-fold surfaces once, using the browser's actual scroll root.
    No scroll handler or perpetual animation loop is needed. Every render
    releases observations of the previous screen. */
-let surfaceRevealObserver=null;
-function mountScrollReveal(){
-  if(surfaceRevealObserver){surfaceRevealObserver.disconnect();surfaceRevealObserver=null;}
-  if(!window.IntersectionObserver||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const app=document.getElementById('app');
-  const scrolls=/auto|scroll/.test(getComputedStyle(app).overflowY);
-  const root=scrolls?app:null;
-  const bottom=root?root.getBoundingClientRect().bottom:window.innerHeight;
-  const cards=Array.from(app.querySelectorAll('.ch-tile,.feed-card,.ref-card,.door'))
-    .filter(el=>el.getBoundingClientRect().top>=bottom);
-  if(!cards.length)return;
-  surfaceRevealObserver=new IntersectionObserver(entries=>{
-    for(const entry of entries)if(entry.isIntersecting){
-      entry.target.classList.add('is-visible');surfaceRevealObserver?.unobserve(entry.target);
-    }
-  },{root,threshold:0.08});
-  for(const card of cards){
-    card.classList.add('scroll-reveal');surfaceRevealObserver.observe(card);
-    card.addEventListener('focusin',()=>card.classList.add('is-visible'),{once:true});
-  }
-}
+function mountScrollReveal(){ Page.mountScrollReveal(); }
 /* Every screen has one level-one heading, so a screen reader's heading list starts with where you are. Home and the
    Practice Lab draw their own; the rest had none, and get one that is read but not shown. Nothing is added to a screen that
    drew nothing, so the crash screen's test for an empty #app still sees one. */
+/* What the screen is drawn from, the crash screen and the answer's taps are src/app/page.js's (E1, part 7j), handed DRAW_ENV:
+   S, the page's escaper, and an arrow into each screen's builder and the two handlers, so a suite that replaces one inside the
+   page is still the one reached. */
+const DRAW_ENV={S:()=>S,e:s=>e(s),buildHome:()=>buildHome(),buildQuiz:()=>buildQuiz(),buildResults:()=>buildResults(),buildRefs:()=>buildRefs(),buildNoteSearch:()=>buildNoteSearch(),buildEchoScreen:()=>buildEchoScreen(),buildMemory:()=>buildMemory(),buildStudy:()=>buildStudy(),buildSearch:()=>buildSearch(),buildAnnotations:()=>buildAnnotations(),buildMock:()=>buildMock(),buildMockReport:()=>buildMockReport(),buildStats:()=>buildStats(),buildLab:()=>buildLab(),buildPractice:()=>buildPractice(),buildSessions:()=>buildSessions(),
+  toggleZoom:i=>toggleZoom(i),selectOpt:i=>selectOpt(i)};
 const SCREEN_TITLES={study:'Study',quiz:'Quiz',results:'Results',refs:'Notes',notesearch:'Search your notes',echo:'Echo Studio',
   memory:'Memory',search:'Search questions',annotations:'Annotations',mock:'Mock exam',mockreport:'Mock exam report',
   stats:'Statistics',lab:'Rhythm Lab',sessions:'Sessions'};
 function withScreenTitle(html){ return TextKit.withScreenTitle(html,SCREEN_TITLES[S.screen]); }
-function buildScreen(){
-  return S.screen==='home'?buildHome():S.screen==='quiz'?buildQuiz()
-    :S.screen==='results'?buildResults():S.screen==='refs'?buildRefs()
-    :S.screen==='notesearch'?buildNoteSearch()
-    :S.screen==='echo'?buildEchoScreen()
-    :S.screen==='memory'?buildMemory():S.screen==='study'?buildStudy()
-    :S.screen==='search'?buildSearch()
-    :S.screen==='annotations'?buildAnnotations()
-    :S.screen==='mock'?buildMock():S.screen==='mockreport'?buildMockReport()
-    :S.screen==='stats'?buildStats():S.screen==='lab'?buildLab()
-    :S.screen==='practice'?buildPractice():S.screen==='sessions'?buildSessions():'';
-}
+function buildScreen(){ return Page.buildScreen(DRAW_ENV); }
 /* ══════════════ The header's capsule: Home, Brain, Labs, Chapters (docs/UI-REVAMP.md, C) ══════════════ */
 @@SLOT[src:src/app/gnav.js]@@
+/* The capsule drawn, kept in step and pressed is src/app/gnav.js's (E1, part 7j), handed GNAV_ENV: S, the bank's count, icon,
+   homePage by getter and setter (the pager writes it), and an arrow into each page name called. Where the lit capsule last
+   stood is the module's. */
+const GNAV_ENV={S:()=>S,TOTAL_Q:()=>TOTAL_Q,icon,get homePage(){ return homePage; },set homePage(v){ homePage=v; },
+  homeMotionOK:()=>homeMotionOK(),homeOpen:i=>homeOpen(i),homeGo:i=>homeGo(i),goHome:()=>goHome(),themeIsDark:()=>themeIsDark()};
 /* buildNav draws the capsule on every render; a move along Home's pager redraws nothing, so gnavSync puts the capsule
    right after either: shown or not, which item is lit, labels or icons only (whichever the header has room for: measured
    0-73 px free on a phone, so below 700px there is none), and the lit capsule slid from where it last stood. The body's
    has-gnav class lets Home's header fold its wide search into a button while the capsule is up (gnav.css). */
-let gnavLast=null;
-function gnavSync(){
-  const nav=document.getElementById('gnav'); if(!nav) return;
-  const page=typeof homePage==='number'?homePage:0;
-  const want=GNav.gnavShown(S.screen,page,!!S.focusMode)&&!(window.matchMedia&&matchMedia('(max-width:699px)').matches);
-  document.body.classList.toggle('has-gnav',want);
-  nav.hidden=!want;
-  const on=GNav.gnavActive(S.screen,page);
-  nav.querySelectorAll('.gnav-it').forEach(b=>{ if(b.dataset.go===on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
-  if(!want){ gnavLast=null; return; }
-  const bar=nav.parentNode, brand=bar.querySelector('.nav-brand'), right=bar.querySelector('.nav-right');
-  const cs=getComputedStyle(bar), room=bar.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)
-    -(brand?brand.offsetWidth:0)-(right?right.offsetWidth:0)-32;
-  nav.classList.remove('compact');
-  if(nav.offsetWidth>room) nav.classList.add('compact');
-  if(nav.offsetWidth>room){ nav.hidden=true; document.body.classList.remove('has-gnav'); gnavLast=null; return; }
-  const ind=nav.querySelector('.gnav-ind'), btn=nav.querySelector('.gnav-it[aria-current="page"]');
-  if(!btn){ ind.classList.remove('on'); gnavLast=null; return; }
-  const to={x:btn.offsetLeft,w:btn.offsetWidth};
-  if(gnavLast&&homeMotionOK()&&(gnavLast.x!==to.x||gnavLast.w!==to.w)){
-    ind.style.transition='none'; ind.style.width=gnavLast.w+'px'; ind.style.transform='translateX('+gnavLast.x+'px)';
-    void ind.offsetWidth; ind.style.transition='';
-  }
-  ind.style.width=to.w+'px'; ind.style.transform='translateX('+to.x+'px)'; ind.classList.add('on');
-  gnavLast=to;
-}
-function gnavGo(k){
-  const p={home:0,brain:1,labs:2}[k]; if(p===undefined) return;
-  /* On Home's pager the page glides and focus stays on the capsule; from any other screen Home opens on that page. */
-  /* Home's first page has no capsule, so a press of its Home item would leave focus on a button that is gone: homeOpen(0)
-     glides there and hands focus to the door of the page that was left, as Brain's and Labs' own Home button did. */
-  if(S.screen==='home'){ if(p===0) homeOpen(0); else homeGo(p); } else { homePage=p; goHome(); }
-  /* Kept, not assumed: WebKit (Safari, so the iPad) gives a clicked button no focus, so the pressed item is focused here. */
-  if(S.screen==='home'&&p!==0){ const b=document.querySelector('#gnav [data-go="'+k+'"]'); if(b&&document.activeElement!==b) b.focus({preventScroll:true}); }
-}
+function gnavSync(){ GNav.gnavSync(GNAV_ENV); }
+function gnavGo(k){ GNav.gnavGo(k,GNAV_ENV); }
 if(typeof window!=='undefined'&&window.addEventListener) window.addEventListener('resize',()=>requestAnimationFrame(gnavSync));
-function buildNav(){
-  const p=S.sessionTotal>0?Math.round(S.sessionCorrect/S.sessionTotal*100):null;
-  const col=S.screen==='home'?(p===null?'var(--teal-ink)':p>=70?'var(--green-ink)':p>=50?'var(--amber-ink)':'var(--red-ink)'):(p===null?'var(--nav-session-idle)':p>=70?'var(--nav-session-good)':p>=50?'var(--nav-session-mid)':'var(--nav-session-low)');
-  return `<nav class="nav">
-    <div class="nav-brand" data-action="goHome" role="button" tabindex="0">
-      <div class="nav-logo">${icon("heart-pulse")}</div>
-      <div>
-        <div class="nav-title">Systole</div>
-        <div class="nav-sub">${S.screen==='home'?'© 2026 Dr Fahad Khan<span class="nav-cred"> · FCPS Cardiology</span>':`<span>Board review</span><b class="nav-count">${TOTAL_Q} Q</b>`}<span class="sr-only">, home</span></div>
-
-      </div>
-    </div>
-    ${GNav.gnavHtml(S.screen,typeof homePage==='number'?homePage:0,{icon})}
-    <div class="nav-right">
-      ${p!==null?`<div class="score-pill" role="img" aria-label="This session: ${S.sessionCorrect} of ${S.sessionTotal} correct, ${p}%" title="This session: ${S.sessionCorrect} of ${S.sessionTotal} correct">
-        <span class="score-dot" style="background:${col};box-shadow:0 0 6px ${col}"></span>
-        <span>${S.sessionCorrect}/${S.sessionTotal}</span>
-        <span style="opacity:.6">·</span>
-        <span style="color:${col}">${p}%</span>
-      </div>`:''}
-      <button class="icon-btn${S.screen==='home'?' atlas-search':''}" data-action="openSearch" title="Search questions by topic" aria-label="Search questions, topics, or figures">${icon('nav-search')}${S.screen==='home'?'<span>Search questions, topics, or figures…</span>':''}</button>
-      ${S.screen==='quiz'?`<button class="icon-btn" data-action="toggleFocusMode" title="Focus mode"
-        aria-label="Focus mode — hide the top bar while answering"
-        aria-pressed="${S.focusMode?'true':'false'}">${icon('nav-focus')}</button>`:''}
-      ${S.screen!=='home'?`
-      <button class="icon-btn" data-action="goNoteSearch" title="Search your notes"
-        aria-label="Search your notes">${icon('nav-notes')}</button>
-      <!-- Study shortcuts end -->
-      `:''}
-      ${S.screen==='home'?`<button class="icon-btn" data-action="toggleLightDark" aria-label="${themeIsDark()?'Switch to light theme':'Switch to dark theme'}">${icon(themeIsDark()?'nav-sun':'nav-moon')}</button>`:''}
-      <button class="icon-btn" data-action="openSettings" title="Settings" aria-label="Settings"
-        aria-haspopup="dialog" id="settingsBtn">${icon('nav-settings')}</button>
-    </div>
-  </nav>`;
-}
+function buildNav(){ return GNav.buildNav(GNAV_ENV); }
 
 let heroMon=null, heroHeart3d=null, heroHeart3dCanvas=null, heroRotateTimer=null, heroCurrentKind=null, heroCutaway=false;
 /* docs/ROADMAP.md, S8. The lesion the Home heart shows, from the cycle panel's list, remembered: its chambers, squeeze
@@ -3145,28 +2728,12 @@ let heroMon=null, heroHeart3d=null, heroHeart3dCanvas=null, heroRotateTimer=null
    so the first lesion chosen loads it, sharing the cycle panel's load, and is shown when it is there. */
 let heroLesion=(()=>{try{const v=localStorage.getItem('accsap12.herolesion');
   return PHYSIO_LESIONS.some(x=>x[0]===v)?v:'normal';}catch(_){return 'normal';}})();
-function setHeroLesion(id){
-  heroLesion=PHYSIO_LESIONS.some(x=>x[0]===id)?id:'normal';
-  try{ localStorage.setItem('accsap12.herolesion',heroLesion); }catch(_){}
-  applyHeroLesion();
-}
-function applyHeroLesion(){
-  if(!heroHeart3d||!heroHeart3d.setLesion) return;
-  if(heroLesion!=='normal'&&typeof Circulation==='undefined'){
-    heroHeart3d.setLesion(null);
-    const load=loadCirculation();
-    if(load) load.then(()=>{ if(typeof Circulation!=='undefined') applyHeroLesion(); });
-    return;
-  }
-  try{ heroHeart3d.setLesion(heroLesion==='normal'?null:Circulation.heartSpec(heroLesion)); }catch(_){ heroHeart3d.setLesion(null); }
-}
-function toggleHeroMechanics(){
-  if(!heroHeart3d)return;
-  heroCutaway=!heroCutaway;
-  heroHeart3d.setMode(heroCutaway?'cutaway':'whole');
-  const button=document.getElementById('heroMechanics');
-  if(button){button.setAttribute('aria-pressed',String(heroCutaway));button.classList.toggle('is-active',heroCutaway);}
-}
+/* Home's heart, its strip and its menu, with whether the scan's credit is open, are src/ui/heroheart.js's (roadmap E1,
+   part 7t), over HERO_ENV below its slot; the Mastery door's bullseye is src/ui/bullseye.js's. The page keeps each name
+   as one line, and the lets above, which browser suites read and set from inside the page. */
+function setHeroLesion(id){ return HeroHeart.setLesion(id,HERO_ENV); }
+function applyHeroLesion(){ return HeroHeart.applyLesion(HERO_ENV); }
+function toggleHeroMechanics(){ return HeroHeart.toggleMechanics(HERO_ENV); }
 /* THE APP'S OWN PHYSIOLOGY, DRAWN SMALL. Physio.lvPressure(t) and
    Physio.lvVolume(t) over one normalised cycle are the pressure–volume loop —
    the same pair of functions the cardiac-cycle screen plots, so the loop in
@@ -3195,57 +2762,10 @@ function pearlWatch(){ return PearlFit.pearlWatch(PEARL_FIT_ENV); }
 function pearlToggleAll(){ return PearlFit.pearlToggleAll(PEARL_FIT_ENV); }
 /* The Mastery door's bullseye, live: src/ui/bullseye.js. Drawn each time Home is, from the same mastery the Brain page shows. */
 @@SLOT[src:src/ui/bullseye.js]@@
-let homeBull=null;
-/* A chapter's colour is a token (var(--chapter-…)), which a canvas cannot read: it is resolved to the theme's value. */
-function cssColor(v){
-  const tok=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const m=/^var\((--[\w-]+)\)$/.exec(String(v||'').trim());
-  return (m?tok(m[1]):String(v||'').trim())||tok('--teal')||'teal';
-}
-function mountBullseye(){
-  if(homeBull){ homeBull.destroy(); homeBull=null; }
-  const cv=document.getElementById('homeBullseye'); if(!cv) return;
-  homeBull=Bullseye.mount(cv,{root:window,
-    data:()=>CHAPTERS.filter(ch=>POOL.some(q=>q.ch===ch)).map(ch=>{
-      const qs=POOL.filter(q=>q.ch===ch), seen=qs.filter(q=>S.srs[q.id]).length;
-      return {name:ch,m:masteryFor(ch),seen:qs.length?seen/qs.length:0,color:cssColor(CH_COLORS[ch])};
-    }),
-    reduced:()=>!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches),
-    dark:()=>typeof themeIsDark==='function'&&themeIsDark()});
-}
-function mountHero(){
-  mountPearlCurrent();
-  pearlWatch();
-  mountBullseye();
-  duoShow(duoView);
-  if(heroMon){ heroMon.destroy(); heroMon=null; }
-  if(heroRotateTimer){ clearInterval(heroRotateTimer); heroRotateTimer=null; }
-  const cv=document.getElementById('heroECG');
-  if(!cv){
-    syncHomeMotion();
-    return;
-  }
-  heroCurrentKind=heroRhythm();
-  /* Read the accent off the page rather than hard-coding mint, so the strip is
-     the same colour as the greeting above it under every theme. render() remounts
-     the hero on a theme change, so a fresh read here is all it takes to follow. */
-  const heroAccent=getComputedStyle(document.documentElement).getPropertyValue('--hero-accent').trim();
-  heroMon=new ECGMonitor(cv,{kind:heroCurrentKind,speed:0.12,amp:34,lineWidth:2,color:heroAccent,onSample:MedicalHeart.sample,onFrame:MedicalHeart.draw});
-  paintHeroLabel(heroCurrentKind);
-  syncHomeMotion();
-  return;
-}
-/* Extracted so visibilitychange can restart exactly what mountHero started.
-   Two hand-copied interval bodies would drift the moment either changed. */
-function startHeroRotation(){
-  return setInterval(()=>{
-    heroCurrentKind=HeroRhythm.nextInPlaylist(heroCurrentKind);
-    heroMon.setRhythm(heroCurrentKind);
-    if(heroHeart3d) heroHeart3d.setRhythm(heroCurrentKind);
-    setHeroBeatRate(heroCurrentKind);
-    paintHeroLabel(heroCurrentKind);
-  },11000);
-}
+function cssColor(v){ return Bullseye.cssColor(v); }
+function mountBullseye(){ return Bullseye.mountHome(HERO_ENV); }
+function mountHero(){ return HeroHeart.mountHero(HERO_ENV); }
+function startHeroRotation(){ return HeroHeart.startRotation(HERO_ENV); }
 /* The 3D heart (src/core/heart3d.js), which the split build lifts into vendor/ and names in HEART3D_SRC (scripts/
    build-pwa.js). Resolves true once Heart3D is there, loading it the first time a heart is drawn; false where it cannot
    be had. Shared by Home's heart and ambient mode, so it is loaded once. A failed load is not remembered. */
@@ -3262,71 +2782,26 @@ const HERO_HEART_ENV={Heart3D:()=>typeof Heart3D==='undefined'?undefined:Heart3D
     syncHomeMotion();
   }};
 function mountHeroHeart3d(){ return HeroHeart.mount(HERO_HEART_ENV); }
-/* THE SCANNED HEART. "Realistic Human Heart" by neshallads, CC BY 4.0, baked by
-   scripts/prep-glb.js into this app's anatomy so it beats on the same clock as
-   the procedural one. Only the split build ships it (scripts/build-pwa.js sets
-   HEART_SCAN_BASE and copies assets/heart-scan/ beside the app); the single
-   file has no URL to fetch it from and keeps the procedural heart. It loads
-   after the first paint, and any failure leaves the procedural heart turning.
-
-   The credit is the licence's condition, not decoration. It is painted from
-   the manifest the scan was loaded with, and offered only while the scan is
-   what is drawn: an info button in the hero's tools, which opens the full
-   credit (work, author, source, licence) in place. CC BY asks for attribution
-   in a manner reasonable for the medium; a one-tap credit on the model it
-   names is that, the way a map credits its tiles (tests/verify-pwa.js). */
-function heroLoadScan(h){
-  const base=window.HEART_SCAN_BASE;
-  if(!base||!h||h.hasScan()) return;
-  fetch(base+'heart-scan.json').then(r=>{ if(!r.ok) throw new Error('heart-scan.json '+r.status); return r.json(); })
-    .then(man=>{
-      const t=man.textures||{};
-      return h.loadScan({manifest:man,bin:base+'heart-scan.bin',base:base+t.base,normal:base+t.normal,mr:base+t.mr});
-    })
-    .then(credit=>{
-      /* The instance may have been lost and replaced while this loaded; a scan
-         belongs to the context it was uploaded to. */
-      if(!credit||h!==heroHeart3d) return;
-      h.setModel('scan');
-      paintHeroScanCredit();
-    })
-    .catch(err=>{ console.warn('heart scan not loaded; keeping the procedural heart:', err&&err.message); });
-}
-let heroCreditOpen=false;
-function paintHeroScanCredit(){
-  const el=document.getElementById('heroScanCredit'), btn=document.getElementById('heroCreditBtn'); if(!el) return;
-  const c=heroHeart3d&&heroHeart3d.model()==='scan'&&heroHeart3d.scanCredit();
-  if(!c){ el.hidden=true; el.textContent=''; if(btn){btn.hidden=true;btn.setAttribute('aria-expanded','false');} return; }
-  const author=String(c.author||'').replace(/\s*\(.*\)\s*$/,'');
-  const lic=/CC-BY-4\.0/i.test(c.license||'')?'CC BY 4.0':String(c.license||'').replace(/\s*\(.*\)\s*$/,'');
-  el.innerHTML='3D heart adapted from <a href="'+e(c.source||'')+'" target="_blank" rel="noopener">\u201c'+e(c.title||'')+'\u201d</a> by '
-    +e(author)+', <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">'+e(lic)+'</a>';
-  if(btn){ btn.hidden=false; btn.setAttribute('aria-expanded',String(heroCreditOpen)); }
-  el.hidden=!heroCreditOpen;
-}
-function toggleHeroCredit(){
-  heroCreditOpen=!heroCreditOpen; paintHeroScanCredit();
-  const menu=document.getElementById('heroMenu'), credit=document.getElementById('heroScanCredit');
-  if(menu&&credit&&!credit.hidden) menu.scrollTop=Math.max(menu.scrollTop,credit.offsetTop+credit.offsetHeight+4-menu.clientHeight);
-}
-/* the fallback SVG's CSS beat animation is keyed to a fixed 1.1s regardless
-   of what's on the trace — sync its duration to the rhythm actually showing,
-   so a 150bpm flutter doesn't beat at the same rate as 44bpm bradycardia. */
-function setHeroBeatRate(kind){
-  const hr=(RHYTHMS[kind]||{}).hr;
-  const beatEl=document.querySelector('#heroHeart .h-beat');
-  if(beatEl) beatEl.style.animationDuration=HeroRhythm.beatDurationMs(hr)+'ms';
-}
-function paintHeroLabel(kind){
-  const el=document.getElementById('heroRhythmLabel');
-  if(!el) return;
-  const r=RHYTHMS[kind]; if(!r) return;
-  el.classList.remove('anim-in'); void el.offsetWidth; el.classList.add('anim-in');
-  // The rate and its unit wrap as one: a narrow column broke "68 / bpm" apart.
-  const rate=document.createElement('span'); rate.className='nb'; rate.textContent=r.hr+' bpm';
-  el.replaceChildren(r.name, ...(r.hr?[' · ',rate]:[]));
-  setHeroBeatRate(kind);
-}
+const HERO_ENV={get S(){ return S; },get duoView(){ return duoView; },get RHYTHMS(){ return RHYTHMS; },
+  get PHYSIO_LESIONS(){ return PHYSIO_LESIONS; },get CHAPTERS(){ return CHAPTERS; },get POOL(){ return POOL; },
+  get CH_COLORS(){ return CH_COLORS; },get ECGMonitor(){ return ECGMonitor; },get HeroRhythm(){ return HeroRhythm; },
+  get MedicalHeart(){ return MedicalHeart; },get Circulation(){ return typeof Circulation==='undefined'?undefined:Circulation; },
+  get heroLesion(){ return heroLesion; },set heroLesion(v){ heroLesion=v; },
+  get heroCutaway(){ return heroCutaway; },set heroCutaway(v){ heroCutaway=v; },
+  get heroMon(){ return heroMon; },set heroMon(v){ heroMon=v; },
+  get heroHeart3d(){ return heroHeart3d; },set heroHeart3d(v){ heroHeart3d=v; },
+  get heroRotateTimer(){ return heroRotateTimer; },set heroRotateTimer(v){ heroRotateTimer=v; },
+  get heroCurrentKind(){ return heroCurrentKind; },set heroCurrentKind(v){ heroCurrentKind=v; },
+  applyHeroLesion:()=>applyHeroLesion(),loadCirculation:()=>loadCirculation(),mountPearlCurrent:()=>mountPearlCurrent(),
+  pearlWatch:()=>pearlWatch(),mountBullseye:()=>mountBullseye(),duoShow:v=>duoShow(v),syncHomeMotion:()=>syncHomeMotion(),
+  heroRhythm:()=>heroRhythm(),paintHeroLabel:k=>paintHeroLabel(k),setHeroBeatRate:k=>setHeroBeatRate(k),
+  paintHeroScanCredit:()=>paintHeroScanCredit(),masteryFor:ch=>masteryFor(ch),cssColor:v=>cssColor(v),
+  themeIsDark:()=>typeof themeIsDark==='function'&&themeIsDark(),e};
+function heroLoadScan(h){ return HeroHeart.loadScan(h,HERO_ENV); }
+function paintHeroScanCredit(){ return HeroHeart.paintCredit(HERO_ENV); }
+function toggleHeroCredit(){ return HeroHeart.toggleCredit(HERO_ENV); }
+function setHeroBeatRate(kind){ return HeroHeart.setBeatRate(kind,HERO_ENV); }
+function paintHeroLabel(kind){ return HeroHeart.paintLabel(kind,HERO_ENV); }
 /* the hero's FIRST rhythm still reflects how the day is going — a small,
    honest bit of feedback — before the rotation takes over and shows variety:
    sinus for a day not begun or answered at 60% or better, tachycardia below.
@@ -3727,13 +3202,7 @@ function mountHomePager(){
    has actually painted the starting state before the transition is asked to
    run from it. A single frame is not reliably enough for that on every
    engine. A no-op wherever the study screen is not on display. */
-function mountChapterBars(){
-  const bars=document.querySelectorAll('.ct-bar i[data-w]');
-  if(!bars.length)return;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    bars.forEach(b=>{ b.style.width=(b.dataset.w||'0')+'%'; });
-  }));
-}
+function mountChapterBars(){ Page.mountChapterBars(); }
 /* The Study screen is src/app/study.js: its markup with arc() and examLeftText(), the topic runs it works out first
    (StudyScreen.runsNow) and its drawing (StudyScreen.build), which puts them in STUDY_RUNS.shown, where startRun() reads
    them when a run is tapped. STUDY_RUNS is the runs' state, made by the module; _runsKey, _runs and _runsShown stay, each
@@ -3762,7 +3231,7 @@ function setExamDate(v){ StudyScreen.examDate(v,STUDY_ENV); }
 function clearFlags(){ StudyScreen.clearFlags(document,STUDY_ENV); }
 /* Sessions (round seven): the timed mock block and the voice drill, out of Study and into Labs, with the other things
    you do rather than read. */
-function goLabs(){ homePage=2; goHome(); }
+function goLabs(){ HomeScreen.goLabs(GO_ENV); }
 /* The Sessions screen's markup, with the mock exam's card and the voice card, is src/app/sessions.js, and so is what its
    card does: a setting chosen, the two-tap discard and the way in (docs/ROADMAP.md, E1). What the card is set to, whether
    discard is armed and the block itself stay the page's, lent in SESSIONS_ENV. goLabs() above, startMock() and
@@ -3819,15 +3288,7 @@ const QUIZ_KEYS_ENV={state:()=>S,viewer:()=>figPs,mockKey:ev=>mockKey(ev),flag:(
 @@SLOT[src:src/app/results.js]@@
 function buildResults(){ return ResultsScreen.screenHtml(S,CHAPTERS,CH_COLORS,{chIcon,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S)}); }
 
-function attachEvents(){
-  document.querySelectorAll('[data-fig]').forEach(fc=>{
-    if(fc.__bound)return; fc.__bound=true;
-    fc.addEventListener('click',()=>toggleZoom(parseInt(fc.dataset.fig,10)));
-  });
-  document.querySelectorAll('[data-idx]').forEach(b=>{
-    b.addEventListener('click',()=>{if(!S.answered)selectOpt(parseInt(b.dataset.idx,10));});
-  });
-}
+function attachEvents(){ Page.attachEvents(DRAW_ENV); }
 
 /* Enter and Space press anything that says role="button" the way they press a <button>. One listener for the page,
    not one per element bound after each render: the Apex panel and the figure viewer are drawn after that pass, so a

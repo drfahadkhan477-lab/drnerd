@@ -18,6 +18,7 @@ process.on('uncaughtException', e => { console.log('  FAIL  the suite threw  →
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { blankComments } = require('./_source.js');
 
 let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
@@ -28,6 +29,10 @@ const head = t => console.log('\n── ' + t + ' ──');
 
 const ROOT = path.join(__dirname, '..');
 const MOD = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'heroheart.js'), 'utf8');
+const PART_7T = '/* ── Home\'s heart, its strip and its menu (roadmap E1, part 7t)';
+const J = JSON.stringify;
+/* The checks that wait on a promise; the tally waits for every one of them, so none is skipped by Node exiting first. */
+const pending = [];
 
 function el(id) {
   const e = { id, kids: [], parentNode: null, style: {}, disabled: undefined, cls: new Set(), appended: 0,
@@ -226,10 +231,197 @@ head('the page keeps the name, and hands the module every part it asks for');
      app.split(line).length === 2 && /\nlet heroMon=null, heroHeart3d=null, heroHeart3dCanvas=null,/.test(app));
   const slot = app.indexOf('@@SLOT[src:src/ui/heroheart.js]@@'), env = app.indexOf('const HERO_HEART_ENV={');
   ok('the module is slotted once, before the env and the name', app.split('@@SLOT[src:src/ui/heroheart.js]@@').length === 2 && slot >= 0 && slot < env && env < app.indexOf(line));
-  const asked = [...new Set([...MOD.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  /* The mount's part of the module, up to where part 7t's begins: HERO_ENV hands the rest, checked below. */
+  const MOUNT = MOD.slice(0, MOD.indexOf(PART_7T) < 0 ? MOD.length : MOD.indexOf(PART_7T));
+  const asked = [...new Set([...MOUNT.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
   const given = [...app.slice(env, app.indexOf(line)).matchAll(/[{,]\s*(\w+):/g)].map(m => m[1]);
   const missing = asked.filter(k => !given.includes(k));
   ok('every part the module asks of env, the page\'s env gives', asked.length >= 13 && missing.length === 0, missing.join(', ') || `${asked.length} parts`);
+}
+
+/* Part 7t: the page's setHeroLesion() … paintHeroLabel() are the module's, over HERO_ENV. Each run here is a fresh copy
+   of the module (whether the credit is open is its own), a stub document, and an env that records what it is asked. */
+function hero(over = {}) {
+  const log = [], byId = {}, stored = {}, timers = [], fetched = [];
+  const node = id => { const n = { id, attrs: {}, cls: new Set(), style: {}, hidden: undefined, textContent: '', innerHTML: '', kids: null,
+    setAttribute(k, v) { n.attrs[k] = String(v); }, getAttribute: k => n.attrs[k],
+    classList: { add: c => { n.cls.add(c); log.push(id + '.add ' + c); }, remove: c => { n.cls.delete(c); log.push(id + '.remove ' + c); },
+      toggle: (c, on) => { if (on) n.cls.add(c); else n.cls.delete(c); } },
+    get offsetWidth() { log.push(id + '.reflow'); return 1; },
+    replaceChildren: (...k) => { n.kids = k; } }; byId[id] = n; return n; };
+  (over.ids || []).forEach(node);
+  const ctx = {
+    document: { getElementById: id => byId[id] || null, documentElement: {},
+      querySelector: q => q === '#heroHeart .h-beat' ? (byId.beat || null) : null,
+      createElement: tag => ({ tag, className: '', textContent: '' }) },
+    getComputedStyle: () => ({ getPropertyValue: k => k === '--hero-accent' ? ' #abcdef ' : '' }),
+    localStorage: { setItem: (k, v) => { if (over.noStorage) throw new Error('quota'); stored[k] = v; } },
+    window: { HEART_SCAN_BASE: over.base },
+    setInterval: (f, ms) => { timers.push([f, ms]); return 'T' + timers.length; },
+    clearInterval: t => log.push('clearInterval ' + t),
+    console: { warn: (...a) => log.push('warn ' + a.join(' ')) },
+    fetch: url => { fetched.push(url); return over.fetch ? over.fetch(url) : new Promise(() => {}); },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(MOD, ctx);
+  const rec = k => (...a) => { log.push(k + (a.length ? ' ' + J(a) : '')); return over[k + 'Returns']; };
+  const env = {
+    S: { screen: 'home' }, duoView: 'q', PHYSIO_LESIONS: [['normal', 'Normal'], ['as', 'AS']],
+    RHYTHMS: { sinus: { name: 'Sinus', hr: 68 }, afib: { name: 'AF', hr: 0 } },
+    ECGMonitor: function (cv, o) { log.push('new ECGMonitor ' + J([cv.id, o.kind, o.speed, o.amp, o.lineWidth, o.color, o.onSample === 'SAMPLE', o.onFrame === 'DRAW'])); this.made = o; },
+    HeroRhythm: { nextInPlaylist: k => k + '+', beatDurationMs: hr => hr * 10 },
+    MedicalHeart: { sample: 'SAMPLE', draw: 'DRAW' }, Circulation: over.Circulation,
+    heroLesion: over.lesion || 'normal', heroCutaway: !!over.cutaway, heroMon: over.mon || null, heroHeart3d: over.heart || null,
+    heroRotateTimer: over.timer || null, heroCurrentKind: over.kind || null,
+    applyHeroLesion: rec('applyHeroLesion'), loadCirculation: rec('loadCirculation'), mountPearlCurrent: rec('mountPearlCurrent'),
+    pearlWatch: rec('pearlWatch'), mountBullseye: rec('mountBullseye'), duoShow: rec('duoShow'), syncHomeMotion: rec('syncHomeMotion'),
+    heroRhythm: () => { log.push('heroRhythm'); return 'sinus'; }, paintHeroLabel: rec('paintHeroLabel'), setHeroBeatRate: rec('setHeroBeatRate'),
+    paintHeroScanCredit: rec('paintHeroScanCredit'), e: x => '«' + x + '»',
+  };
+  return { ctx, H: ctx.window.HeroHeart, env, log, byId, stored, timers, fetched, run: f => { try { return f(); } catch (err) { log.push('THREW ' + err.message); } } };
+}
+const heartStub = (log, over = {}) => ({ setLesion: v => log.push('setLesion ' + J(v)), setMode: m => log.push('setMode ' + m),
+  setRhythm: k => log.push('heart.setRhythm ' + k), setModel: m => log.push('setModel ' + m), hasScan: () => !!over.hasScan,
+  loadScan: o => { log.push('loadScan ' + J(o)); return over.credit; }, model: () => over.model || 'procedural', scanCredit: () => over.scanCredit });
+
+head('the heart\'s lesion (part 7t)');
+{
+  const w = hero(); w.run(() => w.H.setLesion('as', w.env));
+  ok('a lesion offered is kept, remembered and applied', w.env.heroLesion === 'as' && w.stored['accsap12.herolesion'] === 'as' && J(w.log) === J(['applyHeroLesion']), J(w.log));
+  const u = hero({ lesion: 'as' }); u.run(() => u.H.setLesion('nope', u.env));
+  ok('one not offered is the normal heart', u.env.heroLesion === 'normal' && u.stored['accsap12.herolesion'] === 'normal');
+  const q = hero({ noStorage: true }); q.run(() => q.H.setLesion('as', q.env));
+  ok('storage that refuses is passed over, and the lesion still applied', q.env.heroLesion === 'as' && J(q.log) === J(['applyHeroLesion']), J(q.log));
+  const n = hero({ lesion: 'as' }); n.run(() => n.H.applyLesion(n.env));
+  ok('with no heart, nothing is applied or loaded', n.log.length === 0, J(n.log));
+  const h0 = hero(); h0.env.heroHeart3d = heartStub(h0.log); h0.run(() => h0.H.applyLesion(h0.env));
+  ok('the normal heart has no lesion, and loads nothing', J(h0.log) === J(['setLesion null']), J(h0.log));
+  let settle; const l = hero({ lesion: 'as', loadCirculationReturns: { then: f => { settle = f; } } });
+  l.env.heroHeart3d = heartStub(l.log); l.run(() => l.H.applyLesion(l.env));
+  ok('a lesion before the engine is in: none shown yet, and the engine asked for', J(l.log) === J(['setLesion null', 'loadCirculation']), J(l.log));
+  l.env.Circulation = { heartSpec: id => 'SPEC ' + id }; (settle || (() => {}))();
+  ok('and applied again once it is', J(l.log.slice(2)) === J(['applyHeroLesion']), J(l.log));
+  const c = hero({ lesion: 'as', Circulation: { heartSpec: id => 'SPEC ' + id } }); c.env.heroHeart3d = heartStub(c.log); c.run(() => c.H.applyLesion(c.env));
+  ok('with the engine in, the heart takes the lesion\'s spec', J(c.log) === J(['setLesion "SPEC as"']), J(c.log));
+  const t = hero({ lesion: 'as', Circulation: { heartSpec: () => { throw new Error('x'); } } }); t.env.heroHeart3d = heartStub(t.log); t.run(() => t.H.applyLesion(t.env));
+  ok('a spec that throws leaves the normal heart', J(t.log) === J(['setLesion null']), J(t.log));
+}
+
+head('chambers and flow (part 7t)');
+{
+  const n = hero({ ids: ['heroMechanics'] }); n.run(() => n.H.toggleMechanics(n.env));
+  ok('with no heart, the cutaway is not changed', n.env.heroCutaway === false && n.byId.heroMechanics.attrs['aria-pressed'] === undefined);
+  const w = hero({ ids: ['heroMechanics'] }); w.env.heroHeart3d = heartStub(w.log); w.run(() => w.H.toggleMechanics(w.env));
+  ok('on: the page\'s cutaway set, the heart cut away, the button pressed', w.env.heroCutaway === true && w.log.includes('setMode cutaway') && w.byId.heroMechanics.attrs['aria-pressed'] === 'true' && w.byId.heroMechanics.cls.has('is-active'));
+  w.run(() => w.H.toggleMechanics(w.env));
+  ok('and off again', w.env.heroCutaway === false && w.log.includes('setMode whole') && w.byId.heroMechanics.attrs['aria-pressed'] === 'false' && !w.byId.heroMechanics.cls.has('is-active'));
+}
+
+head('Home\'s hero mounted, and its strip turning (part 7t)');
+{
+  const n = hero({ mon: { destroy() {} }, timer: 'OLD' }); n.env.heroMon.destroy = () => n.log.push('destroy'); n.run(() => n.H.mountHero(n.env));
+  ok('the pearl, the bullseye and the duo first; the last strip destroyed and its timer cleared; with no strip, motion synced and no more',
+     J(n.log) === J(['mountPearlCurrent', 'pearlWatch', 'mountBullseye', 'duoShow ["q"]', 'destroy', 'clearInterval OLD', 'syncHomeMotion']) && n.env.heroMon === null && n.env.heroRotateTimer === null, J(n.log));
+  const w = hero({ ids: ['heroECG'] }); w.run(() => w.H.mountHero(w.env));
+  ok('with a strip: today\'s rhythm, a monitor in the page\'s accent beating with the medical heart, its label, then motion',
+     J(w.log.slice(4)) === J(['heroRhythm', 'new ECGMonitor ["heroECG","sinus",0.12,34,2,"#abcdef",true,true]', 'paintHeroLabel ["sinus"]', 'syncHomeMotion']) && w.env.heroCurrentKind === 'sinus' && w.env.heroMon && w.env.heroMon.made, J(w.log));
+  const r = hero({ kind: 'sinus', mon: { setRhythm: k => r.log.push('mon.setRhythm ' + k) } });
+  const handle = r.run(() => r.H.startRotation(r.env));
+  ok('the rotation is an interval of eleven seconds, handed back', handle === 'T1' && r.timers.length === 1 && r.timers[0][1] === 11000);
+  r.env.heroHeart3d = heartStub(r.log); r.timers[0][0]();
+  ok('each turn: the next rhythm, to the strip, the heart, the beat and the label', r.env.heroCurrentKind === 'sinus+'
+     && J(r.log) === J(['mon.setRhythm sinus+', 'heart.setRhythm sinus+', 'setHeroBeatRate ["sinus+"]', 'paintHeroLabel ["sinus+"]']), J(r.log));
+}
+
+head('the rhythm\'s label and the fallback\'s beat (part 7t)');
+{
+  const w = hero({ ids: ['heroRhythmLabel'] }); w.run(() => w.H.paintLabel('sinus', w.env));
+  const k = w.byId.heroRhythmLabel.kids || [];
+  ok('the name, then the rate and its unit as one span, the entrance replayed, and the beat set',
+     k[0] === 'Sinus' && k[1] === ' · ' && k[2] && k[2].className === 'nb' && k[2].textContent === '68 bpm' && w.byId.heroRhythmLabel.cls.has('anim-in')
+     && J(w.log) === J(['heroRhythmLabel.remove anim-in', 'heroRhythmLabel.reflow', 'heroRhythmLabel.add anim-in', 'setHeroBeatRate ["sinus"]']), J(w.log));
+  const z = hero({ ids: ['heroRhythmLabel'] }); z.run(() => z.H.paintLabel('afib', z.env));
+  ok('a rhythm with no rate is its name alone', J(z.byId.heroRhythmLabel.kids) === J(['AF']));
+  const u = hero({ ids: ['heroRhythmLabel'] }); u.run(() => u.H.paintLabel('nope', u.env));
+  ok('a rhythm not known, or no label, paints nothing', u.log.length === 0 && (() => { const v = hero(); v.run(() => v.H.paintLabel('sinus', v.env)); return v.log.length === 0; })(), J(u.log));
+  const b = hero({ ids: ['beat'] }); b.run(() => b.H.setBeatRate('sinus', b.env));
+  ok('the fallback beats at the rhythm\'s rate', b.byId.beat.style.animationDuration === '680ms', b.byId.beat.style.animationDuration);
+}
+
+head('the scanned heart and its credit (part 7t)');
+{
+  const none = hero(); none.run(() => none.H.loadScan(heartStub(none.log), none.env));
+  ok('the single file has no scan to fetch', none.fetched.length === 0);
+  const has = hero({ base: 'b/' }); has.run(() => has.H.loadScan(heartStub(has.log, { hasScan: true }), has.env));
+  ok('a heart that has its scan fetches nothing', has.fetched.length === 0);
+  const go = async (replace) => {
+    const man = { textures: { base: 'c.jpg', normal: 'n.jpg', mr: 'm.jpg' } };
+    const w = hero({ base: 'b/', fetch: () => Promise.resolve({ ok: true, json: () => man }) });
+    const h = heartStub(w.log, { credit: 'CREDIT' }); w.env.heroHeart3d = replace ? {} : h;
+    w.run(() => w.H.loadScan(h, w.env));
+    for (let i = 0; i < 5; i++) await null;
+    return w;
+  };
+  const failing = hero({ base: 'b/', fetch: () => Promise.resolve({ ok: false, status: 404 }) });
+  failing.run(() => failing.H.loadScan(heartStub(failing.log), failing.env));
+  pending.push((async () => {
+    const w = await go(false), r = await go(true);
+    for (let i = 0; i < 5; i++) await null;
+    ok('the manifest, then the scan from beside it; on this heart, the scan drawn and its credit painted',
+       J(w.fetched) === J(['b/heart-scan.json']) && J(w.log) === J(['loadScan {"manifest":{"textures":{"base":"c.jpg","normal":"n.jpg","mr":"m.jpg"}},"bin":"b/heart-scan.bin","base":"b/c.jpg","normal":"b/n.jpg","mr":"b/m.jpg"}', 'setModel scan', 'paintHeroScanCredit']), J(w.log));
+    ok('a heart replaced while the scan loaded is not given it', r.log.length === 1 && r.log[0].startsWith('loadScan'), J(r.log));
+    ok('a scan that cannot be had is a warning, and the procedural heart stays', J(failing.log) === J(['warn heart scan not loaded; keeping the procedural heart: heart-scan.json 404']), J(failing.log));
+  })());
+  const p = hero({ ids: ['heroScanCredit', 'heroCreditBtn'] }); p.run(() => p.H.paintCredit(p.env));
+  ok('with no scan drawn, the credit and its button are hidden', p.byId.heroScanCredit.hidden === true && p.byId.heroCreditBtn.hidden === true && p.byId.heroCreditBtn.attrs['aria-expanded'] === 'false');
+  const c = hero({ ids: ['heroScanCredit', 'heroCreditBtn', 'heroMenu'] });
+  c.env.heroHeart3d = heartStub(c.log, { model: 'scan', scanCredit: { title: 'Heart', author: 'A (x)', source: 'S', license: 'CC-BY-4.0 (y)' } });
+  c.run(() => c.H.paintCredit(c.env));
+  ok('with the scan drawn: the work, its author and licence, escaped; the button shown, closed',
+     c.byId.heroScanCredit.innerHTML === '3D heart adapted from <a href="«S»" target="_blank" rel="noopener">“«Heart»”</a> by «A», <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">«CC BY 4.0»</a>'
+     && c.byId.heroCreditBtn.hidden === false && c.byId.heroCreditBtn.attrs['aria-expanded'] === 'false' && c.byId.heroScanCredit.hidden === true, c.byId.heroScanCredit.innerHTML);
+  c.env.paintHeroScanCredit = () => { c.log.push('paintHeroScanCredit'); c.H.paintCredit(c.env); };
+  Object.assign(c.byId.heroMenu, { scrollTop: 0, clientHeight: 100 }); Object.assign(c.byId.heroScanCredit, { offsetTop: 150, offsetHeight: 20 });
+  c.run(() => c.H.toggleCredit(c.env));
+  ok('tapped: the credit open through the page\'s paint, and the menu scrolled to show it', c.byId.heroScanCredit.hidden === false && c.byId.heroCreditBtn.attrs['aria-expanded'] === 'true' && c.log.includes('paintHeroScanCredit') && c.byId.heroMenu.scrollTop === 74, String(c.byId.heroMenu.scrollTop));
+  c.run(() => c.H.toggleCredit(c.env));
+  ok('and tapped again, shut', c.byId.heroScanCredit.hidden === true && c.byId.heroCreditBtn.attrs['aria-expanded'] === 'false');
+}
+
+head('the page keeps each name as one line over HERO_ENV (part 7t)');
+{
+  const raw = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8'), page = blankComments(raw), n = t => page.split(t).length - 1;
+  const LINES = { setHeroLesion: ['id', 'setLesion(id,'], applyHeroLesion: ['', 'applyLesion('], toggleHeroMechanics: ['', 'toggleMechanics('], mountHero: ['', 'mountHero('],
+    startHeroRotation: ['', 'startRotation('], heroLoadScan: ['h', 'loadScan(h,'], paintHeroScanCredit: ['', 'paintCredit('], toggleHeroCredit: ['', 'toggleCredit('],
+    setHeroBeatRate: ['kind', 'setBeatRate(kind,'], paintHeroLabel: ['kind', 'paintLabel(kind,'] };
+  const bad = Object.entries(LINES).filter(([k, [a, call]]) => n(`function ${k}(${a}){ return HeroHeart.${call}HERO_ENV); }`) !== 1 || n(`function ${k}(`) !== 1).map(([k]) => k);
+  ok('each of the ten is one line into HeroHeart, declared once', bad.length === 0, bad.join(' '));
+  ok('and its body is no longer the page\'s', n('heroCreditOpen') === 0 && n("heroCurrentKind=HeroRhythm.nextInPlaylist(heroCurrentKind)") === 0 && n("localStorage.setItem('accsap12.herolesion',heroLesion)") === 0);
+  const env = page.indexOf('const HERO_ENV={'), envEnd = env < 0 ? -1 : page.indexOf('};\n', env) + 2, first = page.indexOf('function setHeroLesion(');
+  ok('HERO_ENV once, below both slots and above the boot\'s first draw', n('const HERO_ENV={') === 1 && env > page.indexOf('@@SLOT[src:src/ui/heroheart.js]@@') && env > page.indexOf('@@SLOT[src:src/ui/bullseye.js]@@') && envEnd < page.lastIndexOf('\nrender();'), J([env, envEnd]));
+  ok('and the page keeps the lets the browser suites read and set', /\nlet heroMon=null, heroHeart3d=null, heroHeart3dCanvas=null, heroRotateTimer=null, heroCurrentKind=null, heroCutaway=false;/.test(page) && /\nlet heroLesion=/.test(page) && first > 0);
+  /* HERO_ENV, read from the page and run over page names declared here. */
+  const c = { calls: [] };
+  vm.createContext(c);
+  const names = ['S', 'duoView', 'RHYTHMS', 'PHYSIO_LESIONS', 'CHAPTERS', 'POOL', 'CH_COLORS', 'ECGMonitor', 'HeroRhythm', 'MedicalHeart', 'heroLesion', 'heroCutaway', 'heroMon', 'heroHeart3d', 'heroRotateTimer', 'heroCurrentKind'];
+  const fns = ['applyHeroLesion', 'loadCirculation', 'mountPearlCurrent', 'pearlWatch', 'mountBullseye', 'duoShow', 'syncHomeMotion', 'heroRhythm', 'paintHeroLabel', 'setHeroBeatRate', 'paintHeroScanCredit', 'masteryFor', 'cssColor', 'themeIsDark', 'e'];
+  const src = names.map(k => `var ${k}='page ${k}';`).join('\n') + '\n' + fns.map(k => `function ${k}(...a){ calls.push(['${k}',...a]); return '${k} back'; }`).join('\n')
+    + '\n' + (envEnd > 0 ? page.slice(env, envEnd).replace(/^const /, 'var ') : '');
+  const ran = (() => { try { vm.runInContext(src, c); return 'ran'; } catch (err) { return 'THREW ' + err.message; } })();
+  const E = c.HERO_ENV || {};
+  const MOD7 = blankComments(MOD.slice(Math.max(0, MOD.indexOf(PART_7T))));
+  const BULL = blankComments(fs.readFileSync(path.join(ROOT, 'src', 'ui', 'bullseye.js'), 'utf8'));
+  const asked = [...new Set([...MOD7.matchAll(/\benv\.(\w+)/g), ...BULL.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].filter(k => k !== 'root' && k !== 'data' && k !== 'reduced' && k !== 'dark').sort();
+  const missing = asked.filter(k => !(k in E));
+  ok('every part HeroHeart\'s and the bullseye\'s part 7t asks of env, HERO_ENV gives', ran === 'ran' && asked.length >= 30 && missing.length === 0, ran !== 'ran' ? ran : missing.join(', ') || asked.length + ' parts');
+  const reads = names.filter(k => E[k] !== 'page ' + k);
+  ok('each name read is the page\'s, asked for when read', reads.length === 0 && (() => { vm.runInContext("S='later'", c); return E.S === 'later'; })(), reads.join(' '));
+  const rebound = [...new Set([...MOD7.matchAll(/\benv\.(\w+)=(?!=)/g)].map(m => m[1]))].sort();
+  const unset = rebound.filter(k => { try { E[k] = 'SET ' + k; return vm.runInContext(k, c) !== 'SET ' + k; } catch (_) { return true; } });
+  ok('each name the module rebinds is the page\'s let, set through HERO_ENV', J(rebound) === J(['heroCurrentKind', 'heroCutaway', 'heroLesion', 'heroMon', 'heroRotateTimer']) && unset.length === 0, J(rebound) + ' unset ' + unset.join(' '));
+  const arrows = fns.filter(k => k !== 'e' && k !== 'themeIsDark').filter(k => { c.calls.length = 0; const r = E[k]('A1'); return r !== k + ' back' || J(c.calls) !== J([[k, ...(E[k].length ? ['A1'] : [])]]); });
+  ok('each function called is an arrow into the page\'s name, so a replacement made in the page is the one reached', arrows.length === 0 && E.e === c.e && (() => { c.calls.length = 0; return E.themeIsDark() === 'themeIsDark back' && c.calls.length === 1; })(), arrows.join(' '));
+  ok('and Circulation is the page\'s once loaded, undefined before', E.Circulation === undefined && (() => { vm.runInContext("var Circulation='engine'", c); return E.Circulation === 'engine'; })());
 }
 
 head('the split build packages a small local mechanical model');
@@ -358,5 +550,7 @@ head('the live wallpaper does its costly drawing once, not every frame');
   ok('Dusk landscape makes no more than three a frame, its sky and two banks of mist, which follow the clock and the drift', per.dusk.frames > 0 && per.dusk.gradients <= 3, JSON.stringify(per.dusk));
 }
 
-console.log(`\n${passed} passed, ${failed} failed`);
-process.exit(failed ? 1 : 0);
+Promise.all(pending).then(() => {
+  console.log(`\n${passed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+}, err => { console.log('  FAIL  a waited check threw  → ' + (err && err.stack)); process.exit(1); });

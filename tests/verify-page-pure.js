@@ -558,7 +558,7 @@ head('moved from the page in E1, part 7g: reading, theme and focus');
   ok('THEME_ENV, read from the page and run, hands S, reaches each page name, and asks for each renderer, a missing one undefined',
      J(run('THEME_ENV', tk)) === J([{ s: 1 }, 'save', 'render', 'applyTheme', 'themeIsDark', 'themeFollowsSystem', 'notifyThemeRenderers', 'themeSystemChanged', 'refreshSettingsThemes', 'H', null, 'PH']), J(run('THEME_ENV', tk)));
   ok('GLASS_ENV hands the page\'s alpha', J(run('GLASS_ENV', ['GLASS_ALPHA'])) === J([0.5]));
-  const MOD = read('src/app/page.js'), moved = MOD.slice(MOD.indexOf('/* Moved from the page in E1, part 7g'));
+  const MOD = read('src/app/page.js'), moved = MOD.slice(MOD.indexOf('/* Moved from the page in E1, part 7g'), MOD.indexOf('/* Moved from the page in E1, part 7j'));
   const asked = [...new Set([...moved.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
   const given = [...new Set(['READING_ENV', 'THEME_ENV', 'GLASS_ENV'].flatMap(n => [...envOf(n).matchAll(/[{,]\s*(\w+):/g)].map(m => m[1])))].sort();
   ok('every part the moved functions ask of env, the three envs give, and they give nothing more', asked.length > 0 && J(asked) === J(given), J(asked.filter(k => !given.includes(k))) + ' / ' + J(given.filter(k => !asked.includes(k))));
@@ -568,6 +568,95 @@ head('moved from the page in E1, part 7g: reading, theme and focus');
      slot >= 0 && slot < glass && glass < iife && iife > 0 && renvAt > 0 && renvAt < boot && tenv > 0 && tenv < watch, J([slot, glass, iife, renvAt, boot, tenv, watch]));
 }
 
+head('moved from the page in E1, part 7j: the crash screen, the entrances settled, the reveal, the screen\'s builder, the chapter bars, the answer\'s taps');
+{
+  const mk = () => { const l = {}; return { listeners: l, innerHTML: '', addEventListener(t, f) { l[t] = f; }, querySelector() { return this.btn; }, classList: { add() {} } }; };
+  const world = (globals = {}) => { const c = Object.assign({ console: { error() {} } }, globals); c.window = c; vm.createContext(c); vm.runInContext(read('src/app/page.js'), c); return c; };
+  { const app = mk(); app.btn = mk(); let reloaded = 0;
+    const c = world({ document: { getElementById: id => (id === 'app' ? app : null), body: {} }, location: { reload: () => reloaded++ } });
+    c.Page.crash(new Error('<boom>'), { e: x => String(x).replace(/</g, '&lt;') }); try { app.btn.listeners.click(); } catch (_) {}
+    ok('a screen that fails is replaced by the crash screen: what went wrong escaped by the page\'s e(), and its own Reload, which reloads',
+       /Something went wrong/.test(app.innerHTML) && app.innerHTML.includes('&lt;boom>') && !app.innerHTML.includes('<boom>') && reloaded === 1, app.innerHTML.slice(0, 60));
+    const body = {}; const d = world({ document: { getElementById: () => { throw new Error('gone'); }, body } }); d.Page.crash('x', { e: x => x });
+    ok('and if even that fails, the body is a link back to the page', /<a href="">Reload<\/a>/.test(body.innerHTML || ''), String(body.innerHTML)); }
+  { const fin = []; const root = { contains: t => t !== 'outside' };
+    const anim = (t, it, state = 'running') => ({ playState: state, effect: { target: t, getComputedTiming: () => ({ iterations: it }) }, finish() { fin.push(t); this.playState = 'finished'; } });
+    const list = [anim('a', 1), anim('b', Infinity), anim('outside', 1), anim('c', 1, 'finished')];
+    const c = world({ document: { getAnimations: () => list.filter(a => a.playState === 'running') } }); c.Page.settle(root);
+    ok('a redrawn screen\'s running entrances are put at their end; one that runs for ever, one outside, and one done are left', J(fin) === J(['a']), J(fin));
+    const n = world({ document: {} }); ok('and an engine that cannot list its animations is no error', (() => { try { n.Page.settle(root); return true; } catch (_) { return false; } })()); }
+  { const seen = [];
+    const env = { S: () => ({ screen: 'stats' }), e: x => x };
+    for (const b of ['buildHome', 'buildQuiz', 'buildResults', 'buildRefs', 'buildNoteSearch', 'buildEchoScreen', 'buildMemory', 'buildStudy', 'buildSearch', 'buildAnnotations', 'buildMock', 'buildMockReport', 'buildStats', 'buildLab', 'buildPractice', 'buildSessions'])
+      env[b] = () => (seen.push(b), b);
+    const c = world({}); const got = c.Page.buildScreen(env); const S2 = { screen: 'nowhere' };
+    ok('the screen S says is drawn by its builder, and only that one; a screen with none draws nothing', got === 'buildStats' && J(seen) === J(['buildStats']) && c.Page.buildScreen(Object.assign({}, env, { S: () => S2 })) === '', J(seen)); }
+  { const frames = []; const bars = [{ dataset: { w: '40' }, style: {} }, { dataset: {}, style: {} }];
+    const c = world({ document: { querySelectorAll: () => bars }, requestAnimationFrame: f => frames.push(f) });
+    c.Page.mountChapterBars(); const before = bars[0].style.width; const next = () => { const f = frames.shift(); if (typeof f === 'function') f(); }; next(); const mid = bars[0].style.width; next();
+    ok('the chapter bars are given their width two frames on, none without a width at 0%', before === undefined && mid === undefined && bars[0].style.width === '40%' && bars[1].style.width === '0%', J(bars.map(b => b.style.width))); }
+  { const fig = { dataset: { fig: '2' }, l: {}, addEventListener(t, f) { this.l[t] = f; } }, opt = { dataset: { idx: '1' }, l: {}, addEventListener(t, f) { this.l[t] = f; } };
+    const calls = []; const S = { answered: false };
+    const c = world({ document: { querySelectorAll: sel => (sel === '[data-fig]' ? [fig] : sel === '[data-idx]' ? [opt] : []) } });
+    const env = { S: () => S, toggleZoom: i => calls.push('zoom ' + i), selectOpt: i => calls.push('select ' + i) };
+    c.Page.attachEvents(env); c.Page.attachEvents(env); fig.l.click(); opt.l.click(); S.answered = true; opt.l.click();
+    ok('a figure card zooms its own figure, bound once however often the screen is wired; an option is chosen only before the answer', J(calls) === J(['zoom 2', 'select 1']) && fig.__bound === true, J(calls)); }
+  const page = blankComments(read('app/systole.html'));
+  const count = t => page.split(t).length - 1;
+  const LINES = ['function showCrashScreen(err){ Page.crash(err,DRAW_ENV); }', 'function settleEntrances(root){ Page.settle(root); }', 'function mountScrollReveal(){ Page.mountScrollReveal(); }',
+    'function buildScreen(){ return Page.buildScreen(DRAW_ENV); }', 'function mountChapterBars(){ Page.mountChapterBars(); }', 'function attachEvents(){ Page.attachEvents(DRAW_ENV); }'];
+  ok('the page keeps the six as one line each into Page, and none of their state', LINES.every(l => count(l) === 1) && count('surfaceRevealObserver') === 0, LINES.filter(l => count(l) !== 1).join(' | '));
+  const envText = (page.match(/const DRAW_ENV=\{[\s\S]*?\};\n/) || [''])[0];
+  const M7 = read('src/app/page.js'); const part = blankComments(M7.slice(M7.indexOf('/* Moved from the page in E1, part 7j'), M7.indexOf('/* Moved from the page in E1, part 7m')));   // 7m's two are handed GO_ENV
+  const asked = [...new Set([...part.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  const given = [...envText.matchAll(/[{,]\s*(\w+):/g)].map(m => m[1]).sort();
+  ok('every part the six ask of env, DRAW_ENV gives, and nothing more', asked.length > 10 && J(asked) === J(given), J(asked.filter(k => !given.includes(k))) + ' / ' + J(given.filter(k => !asked.includes(k))));
+  const fnKeys = given.filter(k => k !== 'S' && k !== 'e');
+  const ec = { calls: [] }; vm.createContext(ec);
+  const ran = (() => { try { vm.runInContext(fnKeys.map(n => `function ${n}(){ calls.push('${n} ' + JSON.stringify([].slice.call(arguments))); return '${n}'; }`).join('\n')
+      + "\nvar S='S'; function e(x){ return 'E' + x; }\n" + envText.replace(/^const /, 'var '), ec);
+    const E = ec.DRAW_ENV; return J([E.S(), E.e('x'), fnKeys.every(k => E[k](3) === k), ec.calls.filter(c => / \[3\]$/.test(c)).map(c => c.split(' ')[0]).sort()]); } catch (err) { return 'THREW ' + err.message; } })();
+  ok('DRAW_ENV, read from the page and run, hands S and the page\'s e(), each builder reaches the page\'s, and the two handlers are handed what they are given',
+     ran === J(['S', 'Ex', true, ['selectOpt', 'toggleZoom']]), ran);
+}
+
 summarised = true;
+head('moved from the page in E1, part 7m: the ways to Home, the Lab, Practice and Labs, and the focus put on a thing');
+{
+  /* The four ways out over GO_ENV, each module run in a context of its own. */
+  const mod = (file, name) => { const c = { module: { exports: {} } }; vm.createContext(c); try { vm.runInContext(read(file), c); } catch (_) {} return c[name] || c.module.exports[name] || {}; };   // practicescreen.js writes itself on module.exports where there is no window
+  const world = (o = {}) => {
+    const log = [], S = Object.assign({ screen: 'quiz', selected: 2, answered: true, zoomed: 1 }, o.S || {});
+    let home = o.homePage || 0;
+    const env = { S: () => S, render: () => log.push('render'), toTop: () => log.push('top'), goHome: () => log.push('goHome'),
+      get closePeek() { return o.noPeek ? undefined : () => log.push('closePeek'); }, get homePage() { return home; }, set homePage(v) { home = v; log.push('homePage ' + v); } };
+    return { env, S, log, home: () => home };
+  };
+  const safe = f => { try { f(); return ''; } catch (e) { return 'THREW ' + e.message; } };
+  { const w = world(); const e = safe(() => mod('src/app/page.js', 'Page').goHome(w.env));
+    ok('Home: any open peek closed, the answer state put down, Home drawn and the page to the top', !e && J(w.log) === J(['closePeek', 'render', 'top'])
+       && w.S.screen === 'home' && w.S.selected === null && w.S.answered === false && w.S.zoomed === -1, e + J([w.log, w.S]));
+    const n = world({ noPeek: true }); const e2 = safe(() => mod('src/app/page.js', 'Page').goHome(n.env));
+    ok('and with no peek to close, the same without it', !e2 && J(n.log) === J(['render', 'top']) && n.S.screen === 'home', e2 + J(n.log)); }
+  { const a = world(), b = world(), c = world({ homePage: 0 });
+    const e = safe(() => { mod('src/app/rhythmlab.js', 'RhythmLabScreen').goLab(a.env); mod('src/app/practicescreen.js', 'PracticeScreen').goPractice(b.env); mod('src/app/home.js', 'HomeScreen').goLabs(c.env); });
+    ok('the Lab and Practice are each their screen, drawn, to the top; Labs is Home\'s third page, by Home', !e && a.S.screen === 'lab' && J(a.log) === J(['render', 'top'])
+       && b.S.screen === 'practice' && J(b.log) === J(['render', 'top']) && c.home() === 2 && J(c.log) === J(['homePage 2', 'goHome']), e + J([a.log, b.log, c.log])); }
+  { const calls = []; const el = { focus: o => { calls.push(J(o)); if (o) throw new Error('old'); } };
+    const c = { document: { querySelector: s => (s === '#x' ? el : null) } }; c.window = c; vm.createContext(c); vm.runInContext(read('src/app/page.js'), c);
+    const e = safe(() => { c.Page.focusEl('#x'); c.Page.focusEl('#none'); });
+    ok('the focus is put on what is asked for without scrolling, or plainly where that is refused; nothing found, no error', !e && J(calls) === J(['{"preventScroll":true}', undefined]), e + J(calls)); }
+  const app = blankComments(read('app/systole.html'));
+  const LINES = ['function goHome(){ Page.goHome(GO_ENV); }', 'function focusEl(sel){ Page.focusEl(sel); }', 'function goLab(){ RhythmLabScreen.goLab(GO_ENV); }',
+    'function goPractice(){ PracticeScreen.goPractice(GO_ENV); }', 'function goLabs(){ HomeScreen.goLabs(GO_ENV); }'];
+  ok('the page keeps the five as one line each into their modules', LINES.every(l => app.split(l).length === 2), LINES.filter(l => app.split(l).length !== 2).join(' | '));
+  const ENV = "const GO_ENV={S:()=>S,render:()=>render(),toTop:()=>toTop(),goHome:()=>goHome(),get closePeek(){ return typeof closePeek==='function'?closePeek:undefined; },\n  get homePage(){ return homePage; },set homePage(v){ homePage=v; }};";
+  const part = (file, from) => { const m = blankComments(read(file)); const i = m.indexOf(from); return i < 0 ? '' : m.slice(i, m.indexOf('\n}', i)); };
+  const bodies = [part('src/app/page.js', 'function goHome('), part('src/app/rhythmlab.js', 'function goLab('), part('src/app/practicescreen.js', 'function goPractice('), part('src/app/home.js', 'function goLabs(')];
+  const asked = [...new Set(bodies.join('\n').match(/\benv\.(\w+)/g) || [])].map(s => s.slice(4)).sort();
+  ok('GO_ENV lends the page\'s own names, and only what the four ask', app.split(ENV).length === 2 && bodies.every(Boolean) && J(asked) === J(['S', 'closePeek', 'goHome', 'homePage', 'render', 'toTop']), J(asked));
+  ok('and GO_ENV stands above the first of them', app.indexOf('const GO_ENV=') >= 0 && app.indexOf('const GO_ENV=') < app.indexOf('function goLab(){'));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

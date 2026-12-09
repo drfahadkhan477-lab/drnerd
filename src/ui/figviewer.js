@@ -1,7 +1,9 @@
 /* ═════════════════════════════════════════════
    figviewer.js — the figure viewer: one figure or a set, opened over the page (docs/ROADMAP.md, E1).
 
-   This was app/systole.html's openFigures(list, index); the page keeps that name as one line, handing in FIG_VIEWER_ENV:
+   This was app/systole.html's openFigures(list, index); the page keeps that name as one line, handing in FIG_VIEWER_ENV.
+   E1 part 7k brought figMeasure, openFigure, openFigureFrom and openQuestionFigures here too (measure, openOne, openFrom,
+   openQuestion, below), each a line in the page:
 
      open(list, index, env)   closes a peek, keeps the items that have a src, and opens PhotoSwipe at the index (held to
                               the list) once the library and every figure's size are in. A second open before the first
@@ -13,7 +15,8 @@
    env: figPs() and setFigPs() (the open viewer, or the ticket of one opening: the page keeps it, and verify-chatfigs and
    verify-apexpage read it), closePeek, syncHomeMotion, figLib (PhotoSwipe, loaded), figMeasure (a figure's size, or
    broken), figZoomBy, figFit and figSyncZoom (src/ui/figzoom.js, through the page's names), step() (FIG_STEP), err()
-   (FIG_ERR), e (the page's escaper) and toast.
+   (FIG_ERR), e (the page's escaper) and toast; and, for the three ways one opens, openFigures (an arrow into the page's
+   name), FigZoom, QBYID, IMGS, S and figLabel.
 
    document and requestAnimationFrame are the browser's. ES2015; Safari 13.4 is the floor (README). Held by
    tests/verify-figviewer-pure.js, over a PhotoSwipe written there; tests/verify-figzoom.js opens the real one.
@@ -141,6 +144,45 @@ function open(list,index,env,trigger){
   });
 }
 
-root.FigViewer = { open };
+/* Moved from the page in E1, part 7k, each as it stood (undoing the renames gives back the shell's text exactly): a
+   figure's size measured before PhotoSwipe lays its slide out, one figure opened, the figures around a tapped one, and a
+   question's figures from the expand button on each card. The last three are handed FIG_VIEWER_ENV, whose openFigures is an
+   arrow into the page's name, so the viewer opened is the one the page's openFigures() opens. */
+function measure(it){
+  const known=it.element&&it.element.tagName==='IMG'?it.element:it.element&&it.element.querySelector('img');
+  if(known&&known.complete&&known.naturalWidth&&(known.currentSrc||known.src)===it.src)
+    return Promise.resolve(Object.assign({},it,{width:known.naturalWidth,height:known.naturalHeight}));
+  return new Promise(res=>{
+    const im=new Image(); let done=0;
+    const fin=ok=>{ if(done++) return; res(Object.assign({},it,ok&&im.naturalWidth
+      ?{width:im.naturalWidth,height:im.naturalHeight}:{width:1200,height:900,broken:true})); };
+    im.onload=()=>fin(true); im.onerror=()=>fin(false);
+    setTimeout(()=>fin(im.complete&&im.naturalWidth>0),8000);
+    im.src=it.src;
+  });
+}
+
+function openOne(src,caption,source,env){
+  if(!src) return Promise.resolve(null);
+  return env.openFigures([{src,caption,source}],0);
+}
+
+function openFrom(el,env){
+  if(!el) return Promise.resolve(null);
+  const g=env.FigZoom().gather(el);
+  return env.openFigures(g.items,g.at,el);
+}
+
+function openQuestion(qid,i,ev,trigger,env){
+  if(ev){ ev.stopPropagation(); ev.preventDefault(); }
+  const q=env.QBYID()[qid]; const src=q&&env.IMGS()[q.id];
+  if(!src||!src.length) return Promise.resolve(null);
+  const cards=document.querySelectorAll('.fig-card');
+  return env.openFigures(src.map((u,j)=>({src:u,caption:env.figLabel(q,j,src.length),
+    source:'Question '+(env.S().screen==='mock'&&env.S().mock?env.S().mock.i+1:q.n),
+    element:cards[j]&&cards[j].querySelector('.fig-img')})),i,trigger);
+}
+
+root.FigViewer = { open, measure, openOne, openFrom, openQuestion };
 
 })(typeof window !== 'undefined' ? window : this);

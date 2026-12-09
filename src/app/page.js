@@ -375,6 +375,120 @@ function dismissSplash(){
   });
 }
 
-root.Page = { toast, top, applyTheme, render, renderNow, display, TOAST_MS,
-  readSize, applyReadSize, setReadSize, readWidth, applyReadWidth, setReadWidth, clearTune, readingAnchor, displaySettings, scheduleDisplay, applyFocus, toggleFocusMode, notifyThemeRenderers, themeSystemChanged, watchSystemTheme, setTheme, glassSync, inert, keysSeen, chInk, dismissSplash };
+/* Moved from the page in E1, part 7j, each body as it stood (undoing the renames gives back the shell's text exactly, but for
+   crash's local const e=env.e): crash(err, env) the screen drawn when a screen fails, with its own Reload; settle(root) a
+   redrawn screen's entrances put at their end; mountScrollReveal() the cards below the fold revealed once each; buildScreen(env)
+   the screen S says, from its builder; mountChapterBars() the chapter bars given their width two frames on; attachEvents(env)
+   the figure cards' and options' taps. DRAW_ENV hands S, the page's escaper and an arrow into each builder and handler. Which
+   cards the reveal is watching is this module's. */
+let surfaceRevealObserver=null;
+function crash(err,env){
+  const e=env.e;
+  try{ console.error('Systole: a screen failed to render —', err); }catch(_){}
+  try{
+    const app=document.getElementById('app');
+    if(!app) return;
+    const msg=err&&err.message?err.message:String(err);
+    const stack=err&&err.stack?err.stack:'';
+    app.innerHTML=
+      '<div style="max-width:26rem;margin:18vh auto 0;padding:0 1.5rem;text-align:center;'+
+      'font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif;">'+
+      '<div style="font-size:2.25rem;margin-bottom:.6rem;">\u26A0\uFE0F</div>'+
+      '<h2 style="margin:0 0 .4rem;font-size:1.1rem;">Something went wrong</h2>'+
+      '<p style="opacity:.7;margin:0 0 1.1rem;font-size:.9rem;line-height:1.4;">'+
+      'This screen could not draw itself. Nothing already answered or saved is lost — '+
+      'reloading should bring it back.</p>'+
+      '<button id="crashReload" type="button" style="padding:.55rem 1.3rem;border:none;'+
+      'border-radius:.6rem;background:var(--reload-action-bg);color:var(--ink-on-dark);font-size:.9rem;font-weight:600;'+
+      'cursor:pointer;">Reload</button>'+
+      '<details style="margin-top:1.1rem;text-align:left;opacity:.55;font-size:.72rem;">'+
+      '<summary style="cursor:pointer;">Details</summary>'+
+      '<pre style="white-space:pre-wrap;word-break:break-word;margin:.5rem 0 0;">'+e(msg)+'\n'+e(stack)+'</pre>'+
+      '</details></div>';
+    /* Its own listener, not an action: this screen is drawn when something has already failed, perhaps before the
+       page's one listener was installed. A listener added by script is no inline handler (docs/ROADMAP.md, E2). */
+    app.querySelector('#crashReload').addEventListener('click',()=>location.reload());
+  }catch(_){
+    /* A link to this page itself: following it loads the page again, with no script in the markup. */
+    try{ document.body.innerHTML='<p style="padding:2rem;font-family:sans-serif;">Something went wrong. <a href="">Reload</a></p>'; }catch(__){}
+  }
+}
+
+function settle(root){
+  try{
+    if(!document.getAnimations) return;
+    for(let pass=0;pass<4;pass++){
+      const ending=document.getAnimations().filter(a=>{
+        const fx=a.effect, t=fx&&fx.target;
+        return a.playState==='running'&&t&&root.contains(t)&&fx.getComputedTiming().iterations!==Infinity;
+      });
+      if(!ending.length) break;
+      for(const a of ending){ try{ a.finish(); }catch(_){} }
+    }
+  }catch(_){}   // a screen that has been drawn is drawn: an engine that cannot list its animations does not take the draw down with it
+}
+
+function mountScrollReveal(){
+  if(surfaceRevealObserver){surfaceRevealObserver.disconnect();surfaceRevealObserver=null;}
+  if(!window.IntersectionObserver||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const app=document.getElementById('app');
+  const scrolls=/auto|scroll/.test(getComputedStyle(app).overflowY);
+  const root=scrolls?app:null;
+  const bottom=root?root.getBoundingClientRect().bottom:window.innerHeight;
+  const cards=Array.from(app.querySelectorAll('.ch-tile,.feed-card,.ref-card,.door'))
+    .filter(el=>el.getBoundingClientRect().top>=bottom);
+  if(!cards.length)return;
+  surfaceRevealObserver=new IntersectionObserver(entries=>{
+    for(const entry of entries)if(entry.isIntersecting){
+      entry.target.classList.add('is-visible');surfaceRevealObserver?.unobserve(entry.target);
+    }
+  },{root,threshold:0.08});
+  for(const card of cards){
+    card.classList.add('scroll-reveal');surfaceRevealObserver.observe(card);
+    card.addEventListener('focusin',()=>card.classList.add('is-visible'),{once:true});
+  }
+}
+
+function buildScreen(env){
+  return env.S().screen==='home'?env.buildHome():env.S().screen==='quiz'?env.buildQuiz()
+    :env.S().screen==='results'?env.buildResults():env.S().screen==='refs'?env.buildRefs()
+    :env.S().screen==='notesearch'?env.buildNoteSearch()
+    :env.S().screen==='echo'?env.buildEchoScreen()
+    :env.S().screen==='memory'?env.buildMemory():env.S().screen==='study'?env.buildStudy()
+    :env.S().screen==='search'?env.buildSearch()
+    :env.S().screen==='annotations'?env.buildAnnotations()
+    :env.S().screen==='mock'?env.buildMock():env.S().screen==='mockreport'?env.buildMockReport()
+    :env.S().screen==='stats'?env.buildStats():env.S().screen==='lab'?env.buildLab()
+    :env.S().screen==='practice'?env.buildPractice():env.S().screen==='sessions'?env.buildSessions():'';
+}
+
+function mountChapterBars(){
+  const bars=document.querySelectorAll('.ct-bar i[data-w]');
+  if(!bars.length)return;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    bars.forEach(b=>{ b.style.width=(b.dataset.w||'0')+'%'; });
+  }));
+}
+
+function attachEvents(env){
+  document.querySelectorAll('[data-fig]').forEach(fc=>{
+    if(fc.__bound)return; fc.__bound=true;
+    fc.addEventListener('click',()=>env.toggleZoom(parseInt(fc.dataset.fig,10)));
+  });
+  document.querySelectorAll('[data-idx]').forEach(b=>{
+    b.addEventListener('click',()=>{if(!env.S().answered)env.selectOpt(parseInt(b.dataset.idx,10));});
+  });
+}
+
+/* Moved from the page in E1, part 7m, each as it stood (undoing the renames gives back the shell's text exactly). */
+function focusEl(sel){
+  const el=document.querySelector(sel);
+  if(el){ try{ el.focus({preventScroll:true}); }catch(_){ el.focus(); } }
+}
+
+function goHome(env){if(typeof env.closePeek==='function')env.closePeek();
+  Object.assign(env.S(),{screen:'home',selected:null,answered:false,zoomed:-1});env.render();env.toTop();}
+
+root.Page = { focusEl, goHome, toast, top, applyTheme, render, renderNow, display, TOAST_MS,
+  readSize, applyReadSize, setReadSize, readWidth, applyReadWidth, setReadWidth, clearTune, readingAnchor, displaySettings, scheduleDisplay, applyFocus, toggleFocusMode, notifyThemeRenderers, themeSystemChanged, watchSystemTheme, setTheme, glassSync, inert, keysSeen, chInk, dismissSplash, crash, settle, mountScrollReveal, buildScreen, mountChapterBars, attachEvents };
 })(typeof window !== 'undefined' ? window : this);

@@ -78,8 +78,10 @@ function assemble(name, refsDir, imgsDir) {
 }
 const REF_IMGS = page => (page.match(/let REF_IMGS = \/\*REF_IMGS_START\*\/([\s\S]*?)\/\*REF_IMGS_END\*\//) || [])[1];
 /* md()'s figure branch, which runs whatever REF_IMGS holds: the renderer
-   must be in the page whether or not anything was baked into it. */
-const RENDERER = "const baked=(typeof REF_IMGS!=='undefined'&&REF_IMGS[key])||'';";
+   must be in the page whether or not anything was baked into it. Since E1 part
+   7n it is src/core/refassets.js's src(), slotted into the built page, reading
+   REF_IMGS through the page's REF_IMG_ENV. */
+const RENDERER = "const baked=(typeof env.REF_IMGS!=='undefined'&&env.REF_IMGS[key])||'';";
 
 head('a corpus that cites no figures — the shipped worked examples');
 {
