@@ -29,6 +29,13 @@ const S = (id, points, confusableWith) => ({
   id, site: 'ECG', name: RX.EXTRA[id].name, blurb: RX.EXTRA[id].desc, points, confusableWith,
 });
 
+/* The rhythms the Lab draws whose diagnosis is not on the strip, each with why. A drill asks what a strip is; for these
+   the strip is the wrong question, so they are not drill items (verify-drills-pure holds every other rhythm to a strip,
+   and each of these to a reason). */
+const NOT_ON_A_STRIP = {
+  pea: 'Pulseless electrical activity is an organised rhythm with no pulse. Its strip looks like the rhythm it is; only the pulse tells them apart, so asking what the strip shows would teach the wrong thing.',
+};
+
 /* Teaching points and look-alikes are the app author's, not the rhythm module's. */
 const STRIPS = [
   S('sinus_arrhythmia',
@@ -184,6 +191,6 @@ function features(samples, rate) {
   };
 }
 
-root.Strips = { STRIPS, RATE, byId, trace, features };
+root.Strips = { STRIPS, NOT_ON_A_STRIP, RATE, byId, trace, features };
 
 })(typeof window !== 'undefined' ? window : this);
