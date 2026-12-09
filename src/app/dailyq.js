@@ -125,6 +125,33 @@ function html(q, rec, day, kit){
   </section>`;
 }
 
-root.DailyQ = { eligible, pick, another, prevDay, clean, answer, streakNow, current, html };
+/* ── the card's handlers (roadmap E1, part 7u): app/systole.html's dailyPaint(), dailyAnswer(), dailyAnother(), duoShow()
+   and dailyOpen(), moved as they stood, calling answer() and another() above without the DailyQ. prefix. The page keeps
+   each name as one line over DAILYQ_ENV: dailyRec and duoView by getter and setter (the record is the page's, and
+   HERO_ENV reads duoView too), DAILYQ_KEY by getter, and an arrow into each page name called. These read the document
+   as the page did. ── */
+/* Repainted in place, as the pearl is: drawing Home again would restart the heart and the trace behind it. */
+function paint(env){
+  const el=document.getElementById('dailyQ'); if(!el) return;
+  el.outerHTML=env.dailyHtml();
+}
+function choose(idx,env){
+  const q=env.dailyNow(), day=env.todayISO(); if(!q) return;
+  const next=answer(env.dailyRec,q,idx,day); if(next===env.dailyRec) return;
+  env.dailyRec=next; env.saveJSON(env.DAILYQ_KEY,env.dailyRec); env.dailyPaint();     // the verdict is role="status", so it is heard
+}
+function swap(env){
+  const q=env.dailyNow(), next=another(env.dailyList(),q&&q.id,Math.random); if(!next) return;
+  env.dailyRec=Object.assign({},env.dailyRec,{day:env.todayISO(),id:next.id,picked:null}); env.saveJSON(env.DAILYQ_KEY,env.dailyRec); env.dailyPaint();
+}
+function show(v,env){
+  env.duoView=v==='q'?'q':'p';
+  const d=document.getElementById('homeDuo'); if(!d) return;
+  d.dataset.view=env.duoView;
+  d.querySelectorAll('.duo-tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===env.duoView)));
+}
+function open(env){ const q=env.dailyNow(); if(q) env.jumpTo(q.id); }
+
+root.DailyQ = { eligible, pick, another, prevDay, clean, answer, streakNow, current, html, paint, choose, swap, show, open };
 
 })(typeof window !== 'undefined' ? window : this);

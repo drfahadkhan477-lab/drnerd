@@ -994,6 +994,18 @@ place as a part of its own; `verify-ipad-pure` finds the two Blob reads in the i
 changed check seen to fail, but one: with no figure store a delete's guard is behind its catch, so that check claims only that
 nothing is thrown out of the delete.
 Next: 7u and 7v, as one PR; then 7p, 7q and 7r.
+*Done (9 December 2026):* parts 7u and 7v, Home's pearl, question of the day, wallpaper, pager and Brain page, as one PR at the
+owner's ask. `dailyPaint`, `dailyAnswer`, `dailyAnother`, `duoShow` and `dailyOpen` are `src/app/dailyq.js`'s (`DailyQ.paint`,
+`choose`, `swap`, `show`, `open`), over `DAILYQ_ENV`; `pearlAll`, `pearlOpen`, `pearlNext`, `dismissHello`, `homeWallpaper`,
+`prefersSteampunk`, `chooseSteampunk`, `toggleAtlasMotion`, `toggleHeroMenu`, `brainPick`, `brainTap`, `brainKey`, `homeMotionOK`,
+`homePagerScroll`, `homePagerSync`, `homeMark`, `homeFillBrain`, `homeGo`, `homeOpen` and `mountHomePager` are `src/app/home.js`'s, over
+`HOME_PAGE_ENV`. Each body as it stood (undoing the renames gives back the shell's text exactly). The lets and views the browser
+suites read and set from inside the page stay the page's, lent by getter and setter; the pager's pending frame and its resize
+listener (`homeRaf`, `homeSized`) are the module's. The split build still calls `pearlAll` by the page's name. Held by
+`verify-homescreen-pure` (the twenty handlers over a stub document, and `HOME_PAGE_ENV` read from the page and run) and
+`verify-dailyq-pure` (the card's five, and `DAILYQ_ENV`), with `verify-pearlbake-pure` and `verify-gnav-pure` reading the
+bodies where they now are; each new or changed check seen to fail.
+Next: 7p, 7q and 7r.
 *Done (9 December 2026):* part 7p, Apex's wire (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). `oneTurn`,
 `readApexStream`, `makeStreamPainter`, `viaRelay`, `relayAnswered`, `relayKnown` and `apiError` are `src/core/apexwire.js`'s
 (`ApexWire.turn`, `read`, `painter`, `viaRelay`, `relayAnswered`, `relayKnown`, `error`); `oneTurnClaude` is
@@ -1028,6 +1040,9 @@ page's, lent by getter and setter, and every page function the panel calls is re
 shell's text exactly). Held by `verify-apexpanel-pure`, extended with the moved behaviour over a stand-in world, the page's
 fourteen one-line names, and `APEX_BUILD_ENV` read from the page and run; `verify-sessionbrain-pure` reads `build` where it now
 stands. Each new or changed check seen to fail.
+*Done (9 December 2026):* E1. With parts 7p, 7q and 7r, every part of the design for the rest has moved, and
+`verify-e1done-pure` finds PENDING, DEAD and ASKED empty: every top-level function of the shell is a call into a module or
+stays the page's for a reason the design gives.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
