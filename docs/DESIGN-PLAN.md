@@ -106,6 +106,9 @@ Smaller theme work: a picker with a small drawing of Home per palette, grouped L
 Accessibility; Auto pairs (Auto follows the system within a family, and the pre-paint script learns the pair); and
 night-safe decoration in Ink, Soft Dark and Amber (no sheen sweep, low-chroma glows).
 
+*Done (December 2026), D5:* in Ink, Soft Dark and Amber no sheen sweeps across the hero, the doors or the Labs cards,
+and the cards' art draws without its glow (`verify-homepager`).
+
 ## E. Fixtures that look like the real bank
 
 Synthetic figures are grey PNGs with one dark band (`scripts/synthetic-export.js`), options are one short line, and
