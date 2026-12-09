@@ -626,11 +626,11 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* None.
    *Suites that read them by name or text:* `verify-bullseye-pure` `verify-homescreen-pure` `verify-page-pure` `verify-heroart` `verify-home` `verify-polish` `verify-pwa`. *Replaced from inside the page:* `verify-home` replaces `toggleHeroMechanics`.
    *Browser, Chromium while iterating:* `home`, `heroart`, `polish`, `homepager`, `heartreuse`, `loops`, `floor`, `pwa` (`--pwa`). *WebKit once at the end:* `home`, `heroart`, `homepager`, `floor`.
-20. **7u, Home's pearl, question of the day and wallpaper.** Into `HomeScreen`, `DailyQ`: `pearlAll`, `pearlOpen`, `pearlNext`, `dailyPaint`, `dailyAnswer`, `dailyAnother`, `duoShow`, `dailyOpen`, `homeWallpaper`, `prefersSteampunk`, `chooseSteampunk`, `toggleAtlasMotion`, `toggleHeroMenu`, `dismissHello`.
+20. **7u, Home's pearl, question of the day and wallpaper.** Into `HomeScreen`, `DailyQ`: `pearlAll`, `pearlOpen`, `pearlNext`, `dailyPaint`, `dailyAnswer`, `dailyAnother`, `duoShow`, `dailyOpen`, `homeWallpaper`, `prefersSteampunk`, `chooseSteampunk`, `toggleAtlasMotion`, `toggleHeroMenu`, `dismissHello` (done: part 7u, with 7v in one PR; the card's five into `DailyQ` over `DAILYQ_ENV`, the rest into `HomeScreen` over `HOME_PAGE_ENV`; `pearlCache`, `pearlSkips`, `dailyRec`, `duoView` and `atlasPaused` stay page `let`s, lent by getter and setter).
    *Load:* None. The split build calls `pearlAll` by name (`scripts/build-pwa.js`), so the name stays.
    *Suites that read them by name or text:* `verify-dailyq-pure` `verify-homescreen-pure` `verify-pearlbake-pure` `_pearl-stability` `verify-floor` `verify-glassbudget` `verify-home` `verify-homepager` `verify-pearl` `verify-pwa` `verify-settings` `verify-windows`.
    *Browser, Chromium while iterating:* `pearl`, `homepager`, `home`, `settings`, `windows`, `floor`, `glassbudget`, `pwa` (`--pwa`). *WebKit once at the end:* `pearl`, `homepager`, `home`.
-21. **7v, Home's pager and the Brain page.** Into `HomeScreen`: `brainPick`, `brainTap`, `brainKey`, `homeMotionOK`, `homePagerScroll`, `homePagerSync`, `homeMark`, `homeFillBrain`, `homeGo`, `homeOpen`, `mountHomePager`.
+21. **7v, Home's pager and the Brain page.** Into `HomeScreen`: `brainPick`, `brainTap`, `brainKey`, `homeMotionOK`, `homePagerScroll`, `homePagerSync`, `homeMark`, `homeFillBrain`, `homeGo`, `homeOpen`, `mountHomePager` (done: part 7v, over `HOME_PAGE_ENV`; `homePage`, `homeTween`, `homeLastGo` and `brainSel` stay page `let`s, lent by getter and setter; `homeRaf` and `homeSized` are the module's).
    *Load:* None.
    *Suites that read them by name or text:* `verify-gnav-pure` `verify-homescreen-pure` `verify-page-pure` `_atlas-landing` `verify-a11y` `verify-floor` `verify-frames` `verify-glassbudget` `verify-home` `verify-homepager` `verify-layout` `verify-pwa` `verify-theme`. *Replaced from inside the page:* `verify-home` replaces `homePagerScroll`.
    *Browser, Chromium while iterating:* `home`, `homepager`, `layout`, `a11y`, `floor`, `frames`, `glassbudget`, `theme`, `taps`. *WebKit once at the end:* `home`, `homepager`, `layout`, `taps`.
@@ -897,33 +897,33 @@ copy). The map's section is the heading it stands under.
 | `toggleHeroCredit` | The header's capsule | `HeroHeart` | done (7t) | `ACTIONS` | homescreen-pure |
 | `setHeroBeatRate` | The header's capsule | `HeroHeart` | done (7t) | — | heroart polish |
 | `paintHeroLabel` | The header's capsule | `HeroHeart` | done (7t) | — | polish |
-| `pearlAll` | The header's capsule | `HomeScreen` | 7u | `HOME_ENV` | _pearl-stability homepager homescreen-pure pearl pearlbake-pure pwa |
-| `pearlOpen` | The header's capsule | `HomeScreen` | 7u | `ACTIONS` | homescreen-pure pearl |
-| `pearlNext` | The header's capsule | `HomeScreen` | 7u | `PEARL_FIT_ENV` `ACTIONS` | _pearl-stability homescreen-pure pearl |
+| `pearlAll` | The header's capsule | `HomeScreen` | done (7u) | `HOME_ENV` | _pearl-stability homepager homescreen-pure pearl pearlbake-pure pwa |
+| `pearlOpen` | The header's capsule | `HomeScreen` | done (7u) | `ACTIONS` | homescreen-pure pearl |
+| `pearlNext` | The header's capsule | `HomeScreen` | done (7u) | `PEARL_FIT_ENV` `ACTIONS` | _pearl-stability homescreen-pure pearl |
 | `offlineCapable` | Putting the whole bank on the device | `StatsScreen` | done (7e) | `STATS_ENV` `OFFLINE_ENV` | statsscreen-pure backup ⇄ |
 | `offlinePurge` | Putting the whole bank on the device | `StatsScreen` | done (7e) | `OFFLINE_ENV` | pwa statsscreen-pure |
-| `dismissHello` | Putting the whole bank on the device | `HomeScreen` | 7u | `ACTIONS` | glassbudget home homepager homescreen-pure pearl pwa |
-| `dailyPaint` | The question of the day | `DailyQ` | 7u | — | dailyq-pure |
-| `dailyAnswer` | The question of the day | `DailyQ` | 7u | `ACTIONS` | dailyq-pure |
-| `dailyAnother` | The question of the day | `DailyQ` | 7u | `ACTIONS` | dailyq-pure homescreen-pure |
-| `duoShow` | The question of the day | `DailyQ` | 7u | `ACTIONS` | homepager homescreen-pure |
-| `dailyOpen` | The question of the day | `DailyQ` | 7u | `ACTIONS` | dailyq-pure homescreen-pure |
-| `homeWallpaper` | The question of the day | `HomeScreen` | 7u | `HOME_MOTION_ENV` | homescreen-pure settings |
-| `prefersSteampunk` | The question of the day | `HomeScreen` | 7u | `HOME_MOTION_ENV` | homescreen-pure settings windows |
-| `chooseSteampunk` | The question of the day | `HomeScreen` | 7u | `ACTIONS` | homescreen-pure |
-| `toggleAtlasMotion` | The home screen's three pages | `HomeScreen` | 7u | `ACTIONS` | floor glassbudget home homepager homescreen-pure settings |
-| `toggleHeroMenu` | The home screen's three pages | `HomeScreen` | 7u | `ACTIONS` | home homescreen-pure |
-| `brainPick` | The brain on the Brain page | `HomeScreen` | 7v | — | home homescreen-pure |
-| `brainTap` | The brain on the Brain page | `HomeScreen` | 7v | `ACTIONS` | homescreen-pure |
-| `brainKey` | The brain on the Brain page | `HomeScreen` | 7v | `KEY_ACTIONS` | homescreen-pure |
-| `homeMotionOK` | The brain on the Brain page | `HomeScreen` | 7v | `BRAIN_LIVE_ENV` | — |
-| `homePagerScroll` | The brain on the Brain page | `HomeScreen` | 7v | `SCROLL_ACTIONS` | home ⇄ homescreen-pure |
-| `homePagerSync` | The brain on the Brain page | `HomeScreen` | 7v | — | — |
-| `homeMark` | The brain on the Brain page | `HomeScreen` | 7v | — | gnav-pure layout |
-| `homeFillBrain` | The brain on the Brain page | `HomeScreen` | 7v | — | — |
-| `homeGo` | The brain on the Brain page | `HomeScreen` | 7v | — | _atlas-landing a11y floor frames glassbudget home homepager homescreen-pure layout pwa theme |
-| `homeOpen` | The brain on the Brain page | `HomeScreen` | 7v | `ACTIONS` | gnav-pure homescreen-pure |
-| `mountHomePager` | The brain on the Brain page | `HomeScreen` | 7v | `RENDER_ENV` | page-pure |
+| `dismissHello` | Putting the whole bank on the device | `HomeScreen` | done (7u) | `ACTIONS` | glassbudget home homepager homescreen-pure pearl pwa |
+| `dailyPaint` | The question of the day | `DailyQ` | done (7u) | — | dailyq-pure |
+| `dailyAnswer` | The question of the day | `DailyQ` | done (7u) | `ACTIONS` | dailyq-pure |
+| `dailyAnother` | The question of the day | `DailyQ` | done (7u) | `ACTIONS` | dailyq-pure homescreen-pure |
+| `duoShow` | The question of the day | `DailyQ` | done (7u) | `ACTIONS` | homepager homescreen-pure |
+| `dailyOpen` | The question of the day | `DailyQ` | done (7u) | `ACTIONS` | dailyq-pure homescreen-pure |
+| `homeWallpaper` | The question of the day | `HomeScreen` | done (7u) | `HOME_MOTION_ENV` | homescreen-pure settings |
+| `prefersSteampunk` | The question of the day | `HomeScreen` | done (7u) | `HOME_MOTION_ENV` | homescreen-pure settings windows |
+| `chooseSteampunk` | The question of the day | `HomeScreen` | done (7u) | `ACTIONS` | homescreen-pure |
+| `toggleAtlasMotion` | The home screen's three pages | `HomeScreen` | done (7u) | `ACTIONS` | floor glassbudget home homepager homescreen-pure settings |
+| `toggleHeroMenu` | The home screen's three pages | `HomeScreen` | done (7u) | `ACTIONS` | home homescreen-pure |
+| `brainPick` | The brain on the Brain page | `HomeScreen` | done (7v) | — | home homescreen-pure |
+| `brainTap` | The brain on the Brain page | `HomeScreen` | done (7v) | `ACTIONS` | homescreen-pure |
+| `brainKey` | The brain on the Brain page | `HomeScreen` | done (7v) | `KEY_ACTIONS` | homescreen-pure |
+| `homeMotionOK` | The brain on the Brain page | `HomeScreen` | done (7v) | `BRAIN_LIVE_ENV` | — |
+| `homePagerScroll` | The brain on the Brain page | `HomeScreen` | done (7v) | `SCROLL_ACTIONS` | home ⇄ homescreen-pure |
+| `homePagerSync` | The brain on the Brain page | `HomeScreen` | done (7v) | — | — |
+| `homeMark` | The brain on the Brain page | `HomeScreen` | done (7v) | — | gnav-pure layout |
+| `homeFillBrain` | The brain on the Brain page | `HomeScreen` | done (7v) | — | — |
+| `homeGo` | The brain on the Brain page | `HomeScreen` | done (7v) | — | _atlas-landing a11y floor frames glassbudget home homepager homescreen-pure layout pwa theme |
+| `homeOpen` | The brain on the Brain page | `HomeScreen` | done (7v) | `ACTIONS` | gnav-pure homescreen-pure |
+| `mountHomePager` | The brain on the Brain page | `HomeScreen` | done (7v) | `RENDER_ENV` | page-pure |
 | `mountChapterBars` | the page the material moved to | `Page` | done (7j) | `RENDER_ENV` | chapters page-pure |
 | `studyRunsView` | the page the material moved to | one line: the topic runs' old names as views of `STUDY_RUNS` | stays: join | load: the runs views | study-pure |
 | `goLabs` | the page the material moved to | `HomeScreen` | done (7m) | `ACTIONS` | gnav-pure mockscreen sessions-pure |

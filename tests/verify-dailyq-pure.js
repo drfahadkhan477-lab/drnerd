@@ -16,7 +16,9 @@
  *   - the card says, before an answer, the options and the way to the whole question; after one, which was
  *     right and which was chosen, the share of candidates where the bank has it, and the way to the explanation;
  *     everything the bank wrote through e(); a compact way to Chapters when there is no short question;
- *   - the page keeps the record under its own key, through saveJSON, and hands each action its own name.
+ *   - the page keeps the record under its own key, through saveJSON, and hands each action its own name;
+ *   - the card's handlers (the module's since E1 part 7u): repainted in place, an answer and Another written and
+ *     repainted, Open to the whole question, the iPad mini's switch, each over DAILYQ_ENV read from the page.
  */
 'use strict';
 const fs = require('fs');
@@ -164,14 +166,76 @@ head('the page keeps the record and names the actions');
   const n = t => page.split(t).length - 1;
   const slot = page.indexOf('@@SLOT[src:src/app/dailyq.js]@@');
   ok('the module is slotted once, above the page\'s record', slot >= 0 && n('@@SLOT[src:src/app/dailyq.js]@@') === 1 && slot < page.indexOf("const DAILYQ_KEY='accsap12.dailyq';"));
-  ok('the record is read through loadJSON and cleaned, and written through saveJSON after an answer and after Another',
-     n('let dailyRec=DailyQ.clean(loadJSON(DAILYQ_KEY,null));') === 1 && n('dailyRec=next; saveJSON(DAILYQ_KEY,dailyRec); dailyPaint();') === 1
-     && n('saveJSON(DAILYQ_KEY,dailyRec); dailyPaint();') === 2 && n('localStorage.setItem(DAILYQ_KEY') === 0);
+  /* The card's handlers are the module's since roadmap E1, part 7u; the page keeps the record, its key and one line each. */
+  ok('the record is read through loadJSON and cleaned, and is the page\'s, lent to the module through DAILYQ_ENV',
+     n('let dailyRec=DailyQ.clean(loadJSON(DAILYQ_KEY,null));') === 1 && n('get dailyRec(){ return dailyRec; },set dailyRec(v){ dailyRec=v; }') === 1 && n('localStorage.setItem(DAILYQ_KEY') === 0);
   ok('each of the card\'s actions is in the page\'s table, by its own name, the option by its place in data-opt',
      n('dailyAnswer:el=>dailyAnswer(Number(el.dataset.opt)),') === 1 && n('dailyAnother:()=>dailyAnother(),') === 1 && n('dailyOpen:()=>dailyOpen(),') === 1 && n('dailyAsk:()=>dailyAsk(),') === 0);
-  ok('the whole question opens through the normal question route',
-     n('function dailyOpen(){ const q=dailyNow(); if(q) jumpTo(q.id); }') === 1);
-  ok('the card is repainted in place, not by drawing Home again', /function dailyPaint\(\)\{\n  const el=document\.getElementById\('dailyQ'\); if\(!el\) return;\n  el\.outerHTML=dailyHtml\(\);\n\}/.test(page) && !/function daily\w*\(\)\{[^}]*render\(\)/.test(page));
+  const LINES = ['function dailyPaint(){ return DailyQ.paint(DAILYQ_ENV); }', 'function dailyAnswer(idx){ return DailyQ.choose(idx,DAILYQ_ENV); }',
+    'function dailyAnother(){ return DailyQ.swap(DAILYQ_ENV); }', 'function duoShow(v){ return DailyQ.show(v,DAILYQ_ENV); }', 'function dailyOpen(){ return DailyQ.open(DAILYQ_ENV); }'];
+  const badLines = LINES.filter(l => n(l) !== 1 || n(l.slice(0, l.indexOf('{') + 1)) !== 1);
+  ok('the card\'s five handlers are one line each into the module, declared once', badLines.length === 0, badLines.join(' | '));
+  const env = page.indexOf('const DAILYQ_ENV={'), envEnd = env < 0 ? -1 : page.indexOf('};\n', env) + 2;
+  ok('DAILYQ_ENV once, below the slot and the record and above the five lines', n('const DAILYQ_ENV={') === 1 && env > page.indexOf('let dailyRec=') && env > slot && LINES.every(l => page.indexOf(l) > envEnd) && envEnd > 0);
+  /* DAILYQ_ENV, read from the page and run over page names declared here. */
+  const vm = require('vm'), c = { calls: [] };
+  vm.createContext(c);
+  const fns = ['dailyNow', 'todayISO', 'saveJSON', 'dailyPaint', 'dailyHtml', 'dailyList', 'jumpTo'];
+  const ran = safely(() => vm.runInContext("var dailyRec='page rec', duoView='p', DAILYQ_KEY='page key';\n" + fns.map(k => `function ${k}(...a){ calls.push(['${k}',...a]); return '${k} back'; }`).join('\n')
+    + '\n' + (envEnd > 0 ? page.slice(env, envEnd).replace(/^const /, 'var ') : '') + '\n"ran"', c));
+  const E = c.DAILYQ_ENV || {};
+  const mod = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'dailyq.js'), 'utf8'));
+  const asked = [...new Set([...mod.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  ok('every part the module asks of env, DAILYQ_ENV gives', ran === 'ran' && asked.length === 10 && asked.every(k => k in E), ran !== 'ran' ? ran : asked.filter(k => !(k in E)).join(' ') || J(asked));
+  const sets = safely(() => { E.dailyRec = 'R2'; E.duoView = 'q'; return vm.runInContext('dailyRec+" "+duoView', c); });
+  ok('the record and the switch are the page\'s lets, read when asked and set through the env', E.dailyRec === 'R2' && E.DAILYQ_KEY === 'page key' && sets === 'R2 q', String(sets));
+  const arrows = fns.filter(k => { c.calls.length = 0; const r = E[k]('A1', 'A2'); return r !== k + ' back' || J(c.calls) !== J([[k, ...['A1', 'A2'].slice(0, E[k].length)]]); });
+  ok('each function called is an arrow into the page\'s name', arrows.length === 0, arrows.join(' '));
+}
+
+head('the card\'s handlers, over an env (part 7u)');
+{
+  const vm = require('vm');
+  const SRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'dailyq.js'), 'utf8');
+  /* The module in a context of its own; a document with the card and the iPad mini's switch, or without; an env recording. */
+  const card = (o = {}) => {
+    const log = [], els = {};
+    const tab = v => ({ dataset: { view: v }, attrs: {}, setAttribute(k, x) { this.attrs[k] = x; } });
+    const tabs = [tab('p'), tab('q')];
+    if (!o.noCard) els.dailyQ = { outerHTML: 'old card' };
+    if (!o.noDuo) els.homeDuo = { dataset: {}, querySelectorAll: q => q === '.duo-tab' ? tabs : [] };
+    const c = { document: { getElementById: id => els[id] || null }, Math };
+    vm.createContext(c); vm.runInContext(SRC, c);
+    const day = '2026-12-09', q = Object.prototype.hasOwnProperty.call(o, 'q') ? o.q : Q('a1');
+    const env = { dailyRec: o.rec || { day, id: 'a1', picked: null, last: null, streak: 0 }, duoView: 'p', DAILYQ_KEY: 'KEY',
+      dailyNow: () => q, todayISO: () => day, saveJSON: (k, v) => log.push('saveJSON ' + k + ' ' + J(v)), dailyPaint: () => log.push('dailyPaint'),
+      dailyHtml: () => 'new card', dailyList: () => o.list || [Q('a1'), Q('b2')], jumpTo: id => log.push('jumpTo ' + id) };
+    return { M: c.window ? c.window.DailyQ : c.DailyQ, env, log, els, tabs };
+  };
+  const p = card(); p.M.paint(p.env);
+  ok('the card repainted in place from the page\'s dailyHtml(), not by drawing Home again', p.els.dailyQ.outerHTML === 'new card' && !/\brender\(/.test(blankComments(SRC)));
+  const p0 = card({ noCard: true });
+  ok('with no card on the screen, nothing is drawn', safely(() => { p0.M.paint(p0.env); return 'ok'; }) === 'ok');
+  const a = card(); a.M.choose(2, a.env);
+  ok('an option chosen: the record kept for the day, written through saveJSON under its key, then the card repainted',
+     a.env.dailyRec.picked === 2 && a.env.dailyRec.streak === 1 && J(a.log) === J(['saveJSON KEY ' + J(a.env.dailyRec), 'dailyPaint']), J(a.log));
+  a.log.length = 0; const kept = a.env.dailyRec; a.M.choose(1, a.env);
+  ok('a second choice the same day changes nothing, and writes nothing', a.env.dailyRec === kept && a.log.length === 0, J(a.log));
+  const none = card({ q: null }); none.M.choose(0, none.env); none.M.open(none.env);
+  ok('with no question, an answer and Open do nothing', none.log.length === 0, J(none.log));
+  const s = card({ rec: { day: '2026-12-09', id: 'a1', picked: 1, last: '2026-12-09', streak: 1 } }); s.M.swap(s.env);
+  ok('Another: a different question for the day, not yet answered, written and repainted',
+     s.env.dailyRec.id === 'b2' && s.env.dailyRec.day === '2026-12-09' && s.env.dailyRec.picked === null && J(s.log) === J(['saveJSON KEY ' + J(s.env.dailyRec), 'dailyPaint']), J(s.log));
+  const s1 = card({ list: [] }); s1.M.swap(s1.env);
+  ok('with no question to give, Another does nothing', s1.log.length === 0 && s1.env.dailyRec.id === 'a1', J(s1.log));
+  const op = card(); op.M.open(op.env);
+  ok('Open question goes to the whole question by the page\'s jumpTo()', J(op.log) === J(['jumpTo a1']));
+  const d = card(); d.M.show('q', d.env);
+  ok('the switch to the question: the page\'s duoView set, the card told, the tab pressed', d.env.duoView === 'q' && d.els.homeDuo.dataset.view === 'q' && J(d.tabs.map(t => t.attrs['aria-pressed'])) === J(['false', 'true']));
+  d.M.show('anything', d.env);
+  ok('anything else is the pearl', d.env.duoView === 'p' && d.els.homeDuo.dataset.view === 'p' && J(d.tabs.map(t => t.attrs['aria-pressed'])) === J(['true', 'false']));
+  const dn = card({ noDuo: true }); dn.M.show('q', dn.env);
+  ok('with no switch on the screen, the choice is still kept for the next drawing', dn.env.duoView === 'q');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

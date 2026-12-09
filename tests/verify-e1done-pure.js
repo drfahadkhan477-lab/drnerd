@@ -86,12 +86,8 @@ const PENDING = [
    'apexSetState', 'apexPulse', 'mountFabAvatar', 'toggleApexFull', 'apexIsFull', 'openHomeApex', 'toggleAI', 'buildAI']],
   ['7s', 'the session brain', []],   // done: syncApexBrain, apexSessionHtml, paintApexSession, toggleSessionDetail, sessionBrainTap, sessionBrainKey (SessionBrain)
   ['7t', 'Home\'s heart', []],   // done: setHeroLesion, applyHeroLesion, toggleHeroMechanics, mountHero, startHeroRotation, heroLoadScan, paintHeroScanCredit, toggleHeroCredit, setHeroBeatRate, paintHeroLabel (HeroHeart); cssColor, mountBullseye (Bullseye)
-  ['7u', 'Home\'s pearl, question of the day and wallpaper', [
-   'pearlAll', 'pearlOpen', 'pearlNext', 'dailyPaint', 'dailyAnswer', 'dailyAnother', 'duoShow', 'dailyOpen',
-   'homeWallpaper', 'prefersSteampunk', 'chooseSteampunk', 'toggleAtlasMotion', 'toggleHeroMenu', 'dismissHello']],
-  ['7v', 'Home\'s pager and the Brain page', [
-   'brainPick', 'brainTap', 'brainKey', 'homeMotionOK', 'homePagerScroll', 'homePagerSync', 'homeMark',
-   'homeFillBrain', 'homeGo', 'homeOpen', 'mountHomePager']],
+  ['7u', 'Home\'s pearl, question of the day and wallpaper', []],   // done: pearlAll, pearlOpen, pearlNext, homeWallpaper, prefersSteampunk, chooseSteampunk, toggleAtlasMotion, toggleHeroMenu, dismissHello (HomeScreen); dailyPaint, dailyAnswer, dailyAnother, duoShow, dailyOpen (DailyQ)
+  ['7v', 'Home\'s pager and the Brain page', []],   // done: brainPick, brainTap, brainKey, homeMotionOK, homePagerScroll, homePagerSync, homeMark, homeFillBrain, homeGo, homeOpen, mountHomePager (HomeScreen)
   ['7w', 'the frames panel', []],   // done: openFrames, closeFrames, framesWanted (FramesPanel)
 ];
 /* Waiting for the owner: nothing now. buildAI was here (part 4 kept it the page's as "the part that touches the page",

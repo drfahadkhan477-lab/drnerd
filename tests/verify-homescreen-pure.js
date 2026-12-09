@@ -28,7 +28,11 @@
  *     but the scroll and key ones left), and those lines over the page's own helpers: the Labs
  *     page with and without notes and Apex's memory, the Brain page over the real FSRS and BrainMap, the Home
  *     page over the page's own pearl and greeting, and the two heart images where the split build finds them;
- *     and every control those lines drew tapped through the real src/core/actions.js.
+ *     and every control those lines drew tapped through the real src/core/actions.js;
+ *   - Home's handlers (E1 parts 7u and 7v): the pearl harvested, opened and changed, the welcome let go, the
+ *     wallpaper and the heart's model, motion paused, the heart's menu, the brain's neurons picked by tap and key,
+ *     and the pager's frame, depth, marking, glide, doors and remount, over a stub document, with the page's twenty
+ *     lines and HOME_PAGE_ENV read from the page and run.
  */
 'use strict';
 const fs = require('fs');
@@ -776,7 +780,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const kitNames = re => String(g1(page, re)).replace(/\s+/g, '').split(',').map(x => x.split(':')[0]).sort().join(' ');
   ok('each hands the names its member was seen to ask for', kitNames(/pageKit:\(\)=>\(\{([^}]*)\}\)/) === [...BK_READS].sort().join(' ') && kitNames(/artKit:\(\)=>\(\{([^}]*)\}\)/) === [...ART_READS].sort().join(' ') && kitNames(/HomeScreen\.brainInfoHtml\(\{([^}]*)\}\); \}/) === [...INFO_READS].sort().join(' '),
      kitNames(/HomeScreen\.brainArtHtml\(CH_COLORS,\{([^}]*)\}\); \}/));
-  ok('the Home page draws Brain from its counts and places Progress after it; brainPick() refreshes its info', mod.split('<span>Home</span></button>${buildBrain(dueN,seenN,covered,masteryPct,today)}${buildProgress?`<section id="brainProgress" aria-label="Progress">${buildProgress()}</section>`:\'\'}</div></section>').length === 2 && count("const info=document.getElementById('brainInfo'); if(info) info.innerHTML=brainInfoHtml();") === 1
+  ok('the Home page draws Brain from its counts and places Progress after it; brainPick() refreshes its info', mod.split('<span>Home</span></button>${buildBrain(dueN,seenN,covered,masteryPct,today)}${buildProgress?`<section id="brainProgress" aria-label="Progress">${buildProgress()}</section>`:\'\'}</div></section>').length === 2 && mod.split("const info=document.getElementById('brainInfo'); if(info) info.innerHTML=env.brainInfoHtml();").length === 2
      && (page.match(/[^.\w$]buildBrain\(/g) || []).length === 1 && (page.match(/[^.\w$]buildBrainArt\(/g) || []).length === 1 && (page.match(/[^.\w$]brainInfoHtml\(/g) || []).length === 2);
   ok('brainHash(), brainDendrites() and brainAxon() are no longer the page\'s; brainUnits(), brainLayoutNow() and brainPick() are', ['brainHash', 'brainDendrites', 'brainAxon'].every(n => count('function ' + n + '(') === 0 && !new RegExp('[^.\\w$]' + n + '\\(').test(page)) && ['brainUnits', 'brainLayoutNow', 'brainPick'].every(n => count('function ' + n + '(') === 1));
   const BWORDS = ['What you remember', 'recall, cards scheduled', 'Practise this chapter', 'Tap a neuron', 'parts of the bank lit', 'percent mastered'];
@@ -813,10 +817,11 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('they call twenty-five functions the page declares, once each, and the page listens on the document for taps, for keys, and for scrolls as they go down, acting only for the element scrolled',
      CALLS.length === 25 && CALLS.every(n => count('function ' + n + '(') === 1) && count('Actions.install(document,ACTIONS);') === 1 && count("Actions.install(document,KEY_ACTIONS,'keydown');") === 1 && count("Actions.install(document,SCROLL_ACTIONS,'scroll',{capture:true,own:true});") === 1, CALLS.map(n => n + ':' + count('function ' + n + '(')).join(' '));
   /* The live brain, which looks up the tilt and the net, is src/ui/brainlive.js since roadmap E1 moved it out of the page;
-     what the page looks for is its own script and that module, read only while the page slots it. */
+     what the page looks for is its own script, that module, read only while the page slots it, and src/app/home.js. */
   const LIVE = '@@SLOT[src:src/ui/brainlive.js]@@';
   const live = page.includes(LIVE) ? blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'brainlive.js'), 'utf8')) : '';
-  const shipped = text => count(text) + live.split(text).length - 1;
+  /* brainPick(), which looks up the info and the neurons, is src/app/home.js's since roadmap E1, part 7v: that is read too. */
+  const shipped = text => count(text) + live.split(text).length - 1 + mod.split(text).length - 1;
   ok('and the ids the page looks for are drawn: the brain, its tilt, its net and the info', ['brain3d', 'brainTilt', 'brainInfo'].every(id => times(brainPage(), 'id="' + id + '"') === 1) && ['brainArt', 'brainNet'].every(id => times(art(), 'id="' + id + '"') === 1)
      && ["getElementById('brainInfo')", "getElementById('brainTilt')", "getElementById('brainNet')"].every(t => shipped(t) >= 1) && shipped("'#brainArt") >= 1, ["getElementById('brainInfo')", "getElementById('brainTilt')", "getElementById('brainNet')", "'#brainArt"].map(t => shipped(t)).join(' '));
 
@@ -883,10 +888,12 @@ head('the page hands the module what it has, and keeps what the markup names');
      icon() and e(); the Brain and Labs pages are recorded stand-ins here, held above. First with a note's pearl, then with
      none, then for someone new. */
   const hparts = [read('src/core/pearl.js'), read('src/core/textkit.js'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
-    whole('let pearlCache=null;', '\n'), whole('function greet(){', '\n'), whole('function pearlAll(){', '\n}'), whole('function pearlNow(){', '\n'), whole('let pearlSkips=0;', '\n'),
+    whole('let pearlCache=null;', '\n'), whole('function greet(){', '\n'), whole('function pearlAll(){', '\n'), whole('function pearlNow(){', '\n'), whole('let pearlSkips=0;', '\n'),
     whole('function pearlMark(escaped){', '\n'), whole('function pearlLadder(p){', '\n'),
     read('src/app/dailyq.js'), whole('const DAILYQ_KEY=', '\n'), whole('let dailyRec=', '\n'), whole('function dailyList(){', '\n'), whole('function dailyNow(){', '\n'), whole('function dailyHtml(){', '\n}'),
-    whole('function helloSeen(){', '\n'), whole('function showHello(){', '\n'), read('src/app/home.js'), whole('const HOME_STATE=', '\n'), whole('Object.defineProperties(window,{atlasReading:', '}});\n'), whole('const HOME_ENV={', '})};\n'), whole('function buildHome(){', '\n')].join('\n');
+    whole('function helloSeen(){', '\n'), whole('function showHello(){', '\n'), read('src/app/home.js'), whole('const HOME_STATE=', '\n'), whole('Object.defineProperties(window,{atlasReading:', '}});\n'), whole('const HOME_ENV={', '})};\n'), whole('function buildHome(){', '\n'),
+    /* pearlAll() is src/app/home.js's since roadmap E1, part 7u, over the page's HOME_PAGE_ENV. */
+    whole('const HOME_PAGE_ENV={', '};\n')].join('\n');
   const store = {};
   /* Each question with a stem, two options and an answer, so the question of the day has one to draw from the page's own lines. */
   const QO = [{ l: 'A', t: 'first' }, { l: 'B', t: 'second' }];
@@ -983,6 +990,246 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('something typed calls nothing here, and choosing AS as the heart\'s lesion calls setHeroLesion() with it, once',
      J(fire('input', full + bpage + greeted)) === J([]) && J(fire('change', full + bpage + greeted)) === J(['setHeroLesion ["as"]']), J(fire('change', full + bpage + greeted)));
 
+}
+
+/* ── Home's handlers (roadmap E1, parts 7u and 7v): the page's pearlAll() … mountHomePager() are src/app/home.js's, over
+   HOME_PAGE_ENV. Each run is a fresh copy of the module (the pager's pending frame and its resize listener are its own),
+   a stub document whose elements record what is done to them, and an env that records what it is asked. ── */
+function stubEl(id, o = {}) {
+  const el = { id, cls: new Set(o.cls || []), attrs: {}, dataset: Object.assign({}, o.dataset), style: { props: {}, setProperty(k, v) { this.props[k] = v; } },
+    hidden: o.hidden, textContent: '', innerHTML: '', outerHTML: '', parentNode: o.detached ? null : {}, focused: 0, kids: o.kids || {}, all: o.all || {},
+    clientWidth: o.width || 0, scrollLeft: o.scrollLeft || 0, scrollTop: 5, isConnected: true, rects: o.rects === undefined ? 1 : o.rects,
+    classList: { add: c => el.cls.add(c), remove: c => el.cls.delete(c), contains: c => el.cls.has(c), toggle: (c, on) => { if (on === undefined ? !el.cls.has(c) : on) el.cls.add(c); else el.cls.delete(c); } },
+    setAttribute(k, v) { el.attrs[k] = String(v); }, getAttribute: k => el.attrs[k], removeAttribute(k) { delete el.attrs[k]; },
+    querySelector: q => el.kids[q] || null, querySelectorAll: q => el.all[q] || [], contains: x => x === el || Object.values(el.kids).includes(x),
+    closest: q => (o.closest && o.closest[q]) || null, focus() { el.focused++; doc.activeElement = el; }, remove() { el.removed = true; el.parentNode = null; },
+    getClientRects: () => ({ length: el.rects }) };
+  return el;
+}
+let doc;
+function homeWorld(o = {}) {
+  const log = [], ids = {}, sels = {}, frames = [], timers = [], store = Object.assign({}, o.store), listeners = [];
+  doc = { activeElement: null, body: stubEl('body'), getElementById: id => ids[id] || null, querySelector: q => sels[q] || null,
+    querySelectorAll: q => (o.all && o.all[q]) || [] };
+  const ctx = { document: doc, Math, JSON, String, Number, Object, Array,
+    localStorage: { getItem: k => { if (o.noStorage) throw new Error('blocked'); return k in store ? store[k] : null; },
+      setItem: (k, v) => { if (o.noStorage) throw new Error('blocked'); store[k] = String(v); } },
+    window: { matchMedia: q => ({ matches: q === '(prefers-reduced-motion: reduce)' && !!o.reduced }), addEventListener: (t, f) => listeners.push([t, f]) },
+    requestAnimationFrame: f => { frames.push(f); return frames.length; }, cancelAnimationFrame: h => log.push('cancel ' + h),
+    setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, performance: { now: () => 1000 } };
+  vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'home.js'), 'utf8'), ctx);
+  const rec = (k, back) => (...a) => { log.push(k + (a.length ? ' ' + J(a) : '')); return back; };
+  const env = { pearlCache: null, pearlCurrent: null, pearlPicked: null, pearlSkips: 3, atlasPaused: false, homePage: 0, homeTween: 0, homeLastGo: null,
+    brainSel: -1, brainArtL: null, brainLiveRun: null, REF: ['note'], REF_PEARLS: undefined, Pearl: undefined,
+    Wallpaper: { KINDS: ['plain', 'aurora', 'dusk'] }, BrainMap: { liveFire: rec('liveFire') }, StatsScreen: { survey: rec('survey') }, STATS_ENV: 'STATS_ENV',
+    pearlAll: () => env.__pearls || [], goRefs: rec('goRefs'), pearlLadder: p => 'LADDER ' + p.concept, pearlFit: rec('pearlFit'), dailyHtml: () => 'DAILY',
+    toggleHeroMenu: rec('toggleHeroMenu'), syncHomeMotion: rec('syncHomeMotion'), setInert: (el, on) => log.push('inert ' + el.id + ' ' + on),
+    homeFillBrain: rec('homeFillBrain'), homeMark: rec('homeMark'), homePagerSync: rec('homePagerSync'), gnavSync: rec('gnavSync'),
+    brainInfoHtml: () => 'INFO ' + env.brainSel, brainPick: rec('brainPick'), startQuiz: rec('startQuiz'), homeGo: rec('homeGo'), homeMotionOK: () => !o.reduced,
+    icon: (n, c) => '[' + n + ' ' + c + ']' };
+  return { H: ctx.window.HomeScreen, env, log, ids, sels, frames, timers, store, listeners, ctx,
+    tick() { const f = frames.splice(0); f.forEach(fn => fn(2000)); }, run: f => { try { return f(); } catch (err) { log.push('THREW ' + err.message); } } };
+}
+
+head('the pearl (part 7u)');
+{
+  const P = { harvest: (ref, baked) => [{ ref, baked }], pick: (all, id) => all.find(x => x.id !== id) };
+  const a = homeWorld(); a.env.Pearl = P; a.env.REF_PEARLS = { baked: 1 };
+  const got = a.run(() => a.H.pearlAll(a.env));
+  ok('harvested once from the notes with the build\'s pearls, and kept: the page\'s pearlCache', J(got) === J([{ ref: ['note'], baked: { baked: 1 } }]) && a.env.pearlCache === got && a.run(() => a.H.pearlAll(a.env)) === got);
+  const b = homeWorld(); b.env.Pearl = P; b.env.REF_PEARLS = 'not an object';
+  ok('pearls not baked are harvested without them; no Pearl or no notes is none; a harvest that throws is none',
+     J(b.run(() => b.H.pearlAll(b.env))) === J([{ ref: ['note'], baked: null }]) && (() => { const c = homeWorld(); return J(c.H.pearlAll(c.env)) === '[]'; })()
+     && (() => { const c = homeWorld(); c.env.Pearl = P; c.env.REF = undefined; return J(c.H.pearlAll(c.env)) === '[]'; })()
+     && (() => { const c = homeWorld(); c.env.Pearl = { harvest() { throw new Error('x'); } }; return J(c.H.pearlAll(c.env)) === '[]'; })());
+  const o = homeWorld(); o.H.pearlOpen(o.env); o.env.pearlCurrent = { id: 'n7' }; o.H.pearlOpen(o.env);
+  ok('Read note opens the pearl\'s note, and with no pearl does nothing', J(o.log) === J(['goRefs ["n7"]']), J(o.log));
+  const pearls = [{ id: 'a', concept: 'Alpha', title: 'A', chapter: 'Ch', source: 'Src' }, { id: 'b', concept: '', title: 'Beta' }];
+  const n = homeWorld(); n.env.Pearl = P; n.env.__pearls = [pearls[0]]; n.run(() => n.H.pearlNext(undefined, n.env));
+  ok('with fewer than two pearls, Another pearl does nothing', n.env.pearlCurrent === null && n.log.length === 0);
+  const m = homeWorld(); m.env.Pearl = P; m.env.__pearls = pearls; m.env.pearlCurrent = pearls[1];
+  ['pearlBody', 'pearlAnnounce', 'pearlConcept', 'pearlCap'].forEach(id => { m.ids[id] = stubEl(id); });
+  const card = stubEl('pearlCard', { cls: ['pearl-all'] }), wrap = stubEl('wrap', { cls: ['pearl-all-open'] }); card.closest = q => (q === '.home-wrap' ? wrap : null); m.ids.pearlCard = card;
+  m.sels['.pearl-open'] = stubEl('open');
+  m.run(() => m.H.pearlNext(undefined, m.env));
+  ok('asked for: another pearl, not Home\'s pick, the skips reset, announced, painted in place, unfolded, to the top, and fitted',
+     m.env.pearlCurrent === pearls[0] && m.env.pearlPicked === null && m.env.pearlSkips === 0 && m.ids.pearlAnnounce.textContent === 'New pearl: Alpha'
+     && m.ids.pearlBody.innerHTML === 'LADDER Alpha' && m.ids.pearlBody.hidden === false && m.ids.pearlConcept.textContent === 'Alpha' && m.ids.pearlCap.textContent === 'Ch'
+     && m.sels['.pearl-open'].title === 'Src' && !card.cls.has('pearl-all') && !wrap.cls.has('pearl-all-open') && m.ids.pearlBody.scrollTop === 0 && J(m.log) === J(['pearlFit']), J(m.log));
+  m.log.length = 0; m.env.pearlSkips = 4; m.ids.pearlAnnounce.textContent = ''; m.run(() => m.H.pearlNext(true, m.env));
+  ok('Home\'s own retry: kept as Home\'s pick, the skips counted on, nothing announced, a title for a pearl with no concept and a plain cap',
+     m.env.pearlCurrent === pearls[1] && m.env.pearlPicked === pearls[1] && m.env.pearlSkips === 4 && m.ids.pearlAnnounce.textContent === '' && m.ids.pearlConcept.textContent === 'Beta'
+     && m.ids.pearlCap.textContent === 'From your notes' && m.sels['.pearl-open'].title === 'Your reference notes');
+}
+
+head('the welcome, the wallpaper and the heart\'s model (part 7u)');
+{
+  const w = homeWorld(); w.H.dismissHello(w.env);
+  ok('Got it remembers the welcome, even with no card on the screen', w.store['accsap12.welcomed'] === '1' && w.timers.length === 0);
+  const q = homeWorld({ noStorage: true }); const ran = q.run(() => { q.H.dismissHello(q.env); return 'ok'; });
+  ok('storage that refuses is passed over', ran === 'ok');
+  const r = homeWorld(); r.ids.homeHello = stubEl('homeHello'); r.H.dismissHello(r.env);
+  ok('the card fades, and goes after a quarter second', r.ids.homeHello.cls.has('gone') && r.timers.length === 1 && r.timers[0][1] === 260 && !r.ids.homeHello.removed);
+  r.timers[0][0]();
+  ok('a card on its own row is removed', r.ids.homeHello.removed === true);
+  const d = homeWorld(); const opt = stubEl('opt'), tab = stubEl('tab'); d.ids.homeHello = stubEl('homeHello', { cls: ['hello-duo'], kids: { x: 'child' } });
+  d.sels['#homeDuo .duo-tab[data-view="q"]'] = tab; d.sels['#dailyQ .dq-opt'] = opt; doc.activeElement = 'child';
+  d.H.dismissHello(d.env); d.timers[0][0]();
+  ok('beside the pearl, the question of the day takes its place, its tab named, and the keyboard goes to its first option', d.ids.homeHello.outerHTML === 'DAILY' && tab.textContent === 'Question' && opt.focused === 1);
+  const g = homeWorld(); g.ids.homeHello = stubEl('homeHello', { cls: ['hello-duo'], detached: true }); g.H.dismissHello(g.env); g.timers[0][0]();
+  ok('a card already gone is left alone', g.ids.homeHello.outerHTML === '');
+  const wp = st => { const x = homeWorld({ store: st }); return x.H.wallpaper(x.env); };
+  ok('the wallpaper is the stored kind; none for an unknown one, the first kind, nothing stored or storage that refuses',
+     wp({ 'systole.wallpaper': 'dusk' }) === 'dusk' && wp({ 'systole.wallpaper': 'plain' }) === 'none' && wp({ 'systole.wallpaper': 'x' }) === 'none' && wp({}) === 'none' && (() => { const x = homeWorld({ noStorage: true }); return x.H.wallpaper(x.env); })() === 'none');
+  const sp = st => { const x = homeWorld(st); return x.H.prefersSteampunk(x.env); };
+  ok('the mechanical heart unless anatomy was chosen, and when storage refuses', sp({ store: { 'systole.heartModel': 'anatomical' } }) === false && sp({ store: { 'systole.heartModel': 'steampunk' } }) === true && sp({}) === true && sp({ noStorage: true }) === true);
+  const c = homeWorld(); const med = stubEl('heroMedicalHeart', { cls: ['is-ready'] }), mb = stubEl('mb'), hb = stubEl('hb');
+  c.ids.heroMedicalHeart = med; c.sels['#heroMedicalHeart button'] = mb; c.sels['#heroHeartBtn'] = hb;
+  c.H.chooseSteampunk(true, c.env);
+  ok('a model chosen: remembered, the menu closed, motion synced, and the mechanical heart\'s button focused once it is ready',
+     c.store['systole.heartModel'] === 'steampunk' && J(c.log) === J(['toggleHeroMenu [false]', 'syncHomeMotion']) && mb.focused === 1 && hb.focused === 0, J(c.log));
+  c.H.chooseSteampunk(false, c.env); med.cls.delete('is-ready'); c.H.chooseSteampunk(true, c.env);
+  ok('anatomy, or a mechanical heart not ready, focuses the heart', c.store['systole.heartModel'] === 'steampunk' && hb.focused === 2 && mb.focused === 1);
+}
+
+head('motion and the heart\'s menu (part 7u)');
+{
+  const t = homeWorld(); t.ids.homePages = stubEl('homePages'); t.ids.atlasPause = stubEl('atlasPause');
+  t.H.toggleMotion(t.env);
+  ok('paused: the page\'s atlasPaused set, the pages told, the button says Play, pressed, and motion synced',
+     t.env.atlasPaused === true && t.ids.homePages.cls.has('atlas-paused') && t.ids.atlasPause.innerHTML === '[play icon-sm]<span>Play motion</span>' && t.ids.atlasPause.attrs['aria-pressed'] === 'true' && J(t.log) === J(['syncHomeMotion']));
+  t.H.toggleMotion(t.env);
+  ok('and playing again', t.env.atlasPaused === false && !t.ids.homePages.cls.has('atlas-paused') && t.ids.atlasPause.innerHTML === '[pause icon-sm]<span>Pause motion</span>' && t.ids.atlasPause.attrs['aria-pressed'] === 'false');
+  const n = homeWorld(); n.ids.heroMenu = stubEl('heroMenu', { hidden: true });
+  ok('with no heart button, the menu is left alone', n.run(() => { n.H.toggleMenu(undefined, undefined, n.env); return 'ok'; }) === 'ok' && n.ids.heroMenu.hidden === true);
+  const m = homeWorld(); const first = stubEl('first'); m.ids.heroMenu = stubEl('heroMenu', { hidden: true, kids: { 'button:not([hidden])': first } }); m.ids.heroHeartBtn = stubEl('heroHeartBtn');
+  m.H.toggleMenu(undefined, { detail: 1 }, m.env);
+  ok('a tap opens it, says so, and leaves focus be', m.ids.heroMenu.hidden === false && m.ids.heroHeartBtn.attrs['aria-expanded'] === 'true' && first.focused === 0);
+  m.H.toggleMenu(undefined, undefined, m.env);
+  ok('a second shuts it', m.ids.heroMenu.hidden === true && m.ids.heroHeartBtn.attrs['aria-expanded'] === 'false');
+  m.H.toggleMenu(undefined, { detail: 0 }, m.env);
+  ok('opened from the keyboard, focus goes to its first button', m.ids.heroMenu.hidden === false && first.focused === 1);
+  m.H.toggleMenu(true, undefined, m.env); const kept = m.ids.heroMenu.hidden; m.H.toggleMenu(false, undefined, m.env);
+  ok('and a forced state is that state', kept === false && m.ids.heroMenu.hidden === true);
+}
+
+head('the brain\'s neurons (part 7v)');
+{
+  const L = { nodes: [{ docId: 'Valves' }, { docId: 'Rhythm' }, { docId: 'HF' }] };
+  const neurons = [0, 1, 2].map(i => stubEl('n' + i, { dataset: { i: String(i) } }));
+  const world = o => { const w = homeWorld(o); w.env.brainArtL = { L }; w.ids.brainInfo = stubEl('brainInfo'); w.ctx.document.querySelectorAll = q => (q === '#brainArt .neuron' ? neurons : []); return w; };
+  const n = homeWorld(); n.H.brainPick(0, true, n.env);
+  ok('with no layout, a neuron cannot be picked', n.env.brainSel === -1 && n.log.length === 0);
+  const p = world(); p.H.brainPick(1, false, p.env);
+  ok('picked: the page\'s brainSel, the neuron marked and pressed and the others not, its info drawn in place',
+     p.env.brainSel === 1 && J(neurons.map(x => [x.cls.has('sel'), x.attrs['aria-pressed']])) === J([[false, 'false'], [true, 'true'], [false, 'false']]) && p.ids.brainInfo.innerHTML === 'INFO 1' && p.log.length === 0, J(p.log));
+  p.H.brainPick(9, true, p.env);
+  ok('a neuron the layout has not is passed over', p.env.brainSel === 1);
+  const f = world(); f.env.brainLiveRun = { L, st: 'ST' }; f.H.brainPick(2, true, f.env);
+  /* Math.random, a function, is null once recorded as JSON. */
+  ok('tapped while the brain is live on this layout, the neuron fires', J(f.log) === J(['liveFire ' + J(['ST', L, 2, null, -1, 'tap'])]), J(f.log));
+  const s = world(); s.env.brainLiveRun = { L: { nodes: [] }, st: 'ST' }; s.H.brainPick(2, true, s.env);
+  ok('but not on a layout it was not given', !s.log.some(x => x.startsWith('liveFire')));
+  const t = world(); const g = stubEl('g', { dataset: { i: '2' } });
+  t.H.brainTap({ target: { closest: q => (q === '.neuron' ? g : null) } }, t.env); t.H.brainTap({ target: { closest: () => null } }, t.env);
+  ok('a tap on a neuron picks it, as a tap; anywhere else, nothing', J(t.log) === J(['brainPick [2,true]']), J(t.log));
+  const k = world(); const at = i => stubEl('k' + i, { dataset: { i: String(i) } }); const cur = at(2), next = at(0);
+  k.ctx.document.querySelector = q => (q === '#brainArt .neuron[data-i="0"]' ? next : null);
+  let prevented = 0; const key = (key, el) => ({ key, target: { closest: q => (q === '.neuron' ? el : null) }, preventDefault: () => prevented++ });
+  k.H.brainKey(key('Enter', cur), k.env);
+  ok('Enter on a neuron picks it and practises its chapter', J(k.log) === J(['brainPick [2,true]', 'startQuiz ["HF"]']) && prevented === 1, J(k.log));
+  k.log.length = 0; k.H.brainKey(key('ArrowRight', cur), k.env);
+  ok('an arrow walks to the next neuron, round from the last to the first, and takes the tab stop with it', next.focused === 1 && cur.attrs.tabindex === '-1' && next.attrs.tabindex === '0' && prevented === 2 && k.log.length === 0);
+  k.H.brainKey(key('a', cur), k.env); k.H.brainKey(key('Enter', null), k.env);
+  ok('another key, or a key off the brain, does nothing', prevented === 2 && k.log.length === 0);
+}
+
+head('the pager (part 7v)');
+{
+  const m = homeWorld(); const r = homeWorld({ reduced: true });
+  ok('motion is allowed unless Reduce Motion is asked for', m.H.motionOK(m.env) === true && r.H.motionOK(r.env) === false);
+  const s = homeWorld(); s.H.pagerScroll(s.env); s.H.pagerScroll(s.env);
+  ok('a scroll asks for one frame however many scrolls come before it', s.frames.length === 1 && s.log.length === 0);
+  s.tick(); s.H.pagerScroll(s.env);
+  ok('and the frame syncs the pager, after which the next scroll asks again', J(s.log) === J(['homePagerSync']) && s.frames.length === 1, J(s.log));
+  const pages = [0, 1, 2].map(i => stubEl('p' + i));
+  const y = homeWorld(); y.ids.homePager = stubEl('homePager', { width: 100, scrollLeft: 130, all: { '.home-page': pages } }); y.ids.homePages = stubEl('homePages');
+  y.H.pagerSync(y.env);
+  ok('each page\'s depth is its distance from where the scroller is, and the nearest page is marked current',
+     J(pages.map(x => x.style.props['--hp-d'])) === J(['1.0000', '0.3000', '0.7000']) && y.env.homePage === 1 && J(y.log) === J(['homeMark']), J([pages.map(x => x.style.props['--hp-d']), y.log]));
+  y.log.length = 0; y.ids.homePages.dataset.page = '1'; y.H.pagerSync(y.env);
+  ok('on the same page, nothing is marked again', y.log.length === 0);
+  const z = homeWorld(); z.run(() => z.H.pagerSync(z.env)); z.ids.homePager = stubEl('homePager', { width: 100 }); z.run(() => z.H.pagerSync(z.env));
+  ok('with no pager, or no pages, on the screen, nothing', z.log.length === 0, J(z.log));
+  const k = homeWorld(); k.ids.homePages = stubEl('homePages'); [0, 1, 2].forEach(i => { k.ids['homePage' + i] = stubEl('homePage' + i); }); k.env.homePage = 1;
+  k.H.mark(k.env);
+  ok('the current page marked: read by a screen reader and live, the others hidden and inert; the Brain page filled and surveyed; motion and the capsule synced',
+     k.ids.homePages.dataset.page === '1' && !doc.body.cls.has('home-dashboard-active') && k.ids.homePage1.attrs['aria-hidden'] === undefined && k.ids.homePage0.attrs['aria-hidden'] === 'true'
+     && J(k.log) === J(['inert homePage0 true', 'inert homePage1 false', 'inert homePage2 true', 'homeFillBrain', 'survey ["STATS_ENV"]', 'syncHomeMotion', 'gnavSync']), J(k.log));
+  k.log.length = 0; k.env.homePage = 0; k.H.mark(k.env);
+  ok('Home itself: the dashboard\'s class, and no Brain to fill', doc.body.cls.has('home-dashboard-active') && !k.log.includes('homeFillBrain'), J(k.log));
+  const b = homeWorld(); const circ = stubEl('c', { dataset: { frac: '42.25' } }), zero = stubEl('z', { dataset: { frac: '0' } }), bar = stubEl('b', { dataset: { w: '30' } });
+  b.ids.homePage1 = stubEl('homePage1', { all: { 'circle[data-frac]': [circ, zero], '.brain-bar i[data-w]': [bar] } });
+  b.H.fillBrain(b.env);
+  ok('the Brain page fills two frames after it is first seen', b.ids.homePage1.dataset.filled === '1' && circ.style.strokeDasharray === undefined && (b.tick(), b.tick(), circ.style.strokeDasharray === '42.3 100' && circ.cls.has('is-on') && !zero.cls.has('is-on') && bar.style.width === '30%'));
+  const before = b.frames.length; b.H.fillBrain(b.env);
+  ok('and only once', b.frames.length === before);
+  const gr = homeWorld({ reduced: true }); gr.ids.homePager = stubEl('homePager', { width: 100 });
+  gr.H.go(5, gr.env);
+  ok('Go, without motion: to the last page at most, marked, and there at once', gr.env.homePage === 2 && gr.ids.homePager.scrollLeft === 200 && J(gr.env.homeLastGo) === J({ to: 2, glide: false }) && J(gr.log) === J(['homeMark', 'homePagerSync']), J(gr.log));
+  const gg = homeWorld(); gg.ids.homePager = stubEl('homePager', { width: 100 }); gg.env.homeTween = 7;
+  gg.H.go(1, gg.env);
+  ok('Go, with motion: the last glide stopped, the snap lifted, and a glide begun', J(gg.env.homeLastGo) === J({ to: 1, glide: true }) && gg.log.includes('cancel 7') && gg.ids.homePager.style.scrollSnapType === 'none' && gg.env.homeTween === 1);
+  gg.tick();
+  ok('which lands on the page, the snap given back and the pager synced', gg.ids.homePager.scrollLeft === 100 && gg.ids.homePager.style.scrollSnapType === '' && gg.env.homeTween === 0 && gg.log[gg.log.length - 1] === 'homePagerSync', J(gg.log));
+  const op = homeWorld(); const back = stubEl('back'); op.sels['#homePage1 .home-back'] = back; op.env.homeTween = 3;
+  op.H.open(1, op.env);
+  ok('a door glides to its page and offers focus to the way back once the glide is over', J(op.log) === J(['homeGo [1]']) && (op.tick(), back.focused === 0) && (op.env.homeTween = 0, op.tick(), back.focused === 1));
+  const oh = homeWorld(); const door = stubEl('door'); oh.sels['#homePage0 .home-door[data-page="2"]'] = door; oh.env.homePage = 2;
+  oh.H.open(0, oh.env); oh.tick();
+  ok('and Home gives focus back to the door that was used', door.focused === 1);
+  const cap = homeWorld(); const item = stubEl('item'); cap.sels['#homePage2 .home-back'] = stubEl('hiddenBack', { rects: 0 }); cap.sels['#gnav .gnav-it[data-go="home"]'] = item;
+  cap.H.open(2, cap.env); cap.tick();
+  ok('with the page\'s own Home button set aside, the capsule\'s Home item takes it', item.focused === 1);
+  const mp = homeWorld(); mp.ids.homePager = stubEl('homePager', { width: 300 }); mp.env.homePage = 2;
+  mp.H.mountPager(mp.env); mp.H.mountPager(mp.env);
+  ok('after each drawing, back on the page that was showing, synced and marked, with one resize listener',
+     mp.ids.homePager.scrollLeft === 600 && J(mp.log) === J(['homePagerSync', 'homeMark', 'homePagerSync', 'homeMark']) && mp.listeners.length === 1 && mp.listeners[0][0] === 'resize');
+  mp.ids.homePager.clientWidth = 400; mp.log.length = 0; mp.listeners[0][1]();
+  ok('which keeps the page when the iPad turns', mp.ids.homePager.scrollLeft === 800 && J(mp.log) === J(['homePagerSync', 'homeMark']));
+}
+
+head('the page keeps each name as one line over HOME_PAGE_ENV (parts 7u and 7v)');
+{
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), page = blankComments(raw), n = t => page.split(t).length - 1;
+  const LINES = { pearlAll: ['', 'pearlAll('], pearlOpen: ['', 'pearlOpen('], pearlNext: ['auto', 'pearlNext(auto,'], dismissHello: ['', 'dismissHello('],
+    homeWallpaper: ['', 'wallpaper('], prefersSteampunk: ['', 'prefersSteampunk('], chooseSteampunk: ['open', 'chooseSteampunk(open,'], toggleAtlasMotion: ['', 'toggleMotion('],
+    toggleHeroMenu: ['force,ev', 'toggleMenu(force,ev,'], brainPick: ['i,tap', 'brainPick(i,tap,'], brainTap: ['ev', 'brainTap(ev,'], brainKey: ['ev', 'brainKey(ev,'],
+    homeMotionOK: ['', 'motionOK('], homePagerScroll: ['', 'pagerScroll('], homePagerSync: ['', 'pagerSync('], homeMark: ['', 'mark('], homeFillBrain: ['', 'fillBrain('],
+    homeGo: ['i', 'go(i,'], homeOpen: ['i', 'open(i,'], mountHomePager: ['', 'mountPager('] };
+  const bad = Object.entries(LINES).filter(([k, [a, call]]) => n(`function ${k}(${a}){ return HomeScreen.${call}HOME_PAGE_ENV); }`) !== 1 || n(`function ${k}(`) !== 1).map(([k]) => k);
+  ok('each of the twenty is one line into HomeScreen, declared once', bad.length === 0, bad.join(' '));
+  ok('and the bodies are no longer the page\'s, nor the pager\'s frame and listener', n('homeRaf') === 0 && n('homeSized') === 0 && n("localStorage.setItem('accsap12.welcomed'") === 0 && n('Pearl.harvest(') === 0);
+  const env = page.indexOf('const HOME_PAGE_ENV={'), envEnd = env < 0 ? -1 : page.indexOf('};\n', env) + 2;
+  ok('HOME_PAGE_ENV once, below the module\'s slot and above the boot\'s first draw', n('const HOME_PAGE_ENV={') === 1 && env > page.indexOf('@@SLOT[src:src/app/home.js]@@') && envEnd > 0 && envEnd < page.lastIndexOf('\nrender();'));
+  ok('and the page keeps the lets the browser suites read and set', /\nlet pearlCache=null;/.test(page) && /\nlet pearlSkips=0;/.test(page) && /\nlet atlasPaused=false, atlas3D=true;/.test(page)
+     && /\nlet homePage=0, homeTween=0, homeLastGo=null;/.test(page) && /\nlet brainLiveRun=null, brainSel=-1;/.test(page));
+  const c = { calls: [] }; vm.createContext(c);
+  const lets = ['pearlCache', 'pearlCurrent', 'pearlPicked', 'pearlSkips', 'atlasPaused', 'homePage', 'homeTween', 'homeLastGo', 'brainSel', 'brainArtL', 'brainLiveRun', 'REF', 'REF_PEARLS', 'Pearl', 'Wallpaper', 'BrainMap', 'StatsScreen', 'STATS_ENV'];
+  const fns = ['pearlAll', 'goRefs', 'pearlLadder', 'pearlFit', 'dailyHtml', 'toggleHeroMenu', 'syncHomeMotion', 'setInert', 'homeFillBrain', 'homeMark', 'homePagerSync', 'gnavSync', 'brainInfoHtml', 'brainPick', 'startQuiz', 'homeGo', 'homeMotionOK', 'icon'];
+  const ran = (() => { try { vm.runInContext(lets.map(k => `var ${k}='page ${k}';`).join('\n') + '\n' + fns.map(k => `function ${k}(...a){ calls.push(['${k}',...a]); return '${k} back'; }`).join('\n') + '\n' + (envEnd > 0 ? page.slice(env, envEnd).replace(/^const /, 'var ') : ''), c); return 'ran'; } catch (err) { return 'THREW ' + err.message; } })();
+  const E = c.HOME_PAGE_ENV || {};
+  const HMOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'home.js'), 'utf8'));
+  const part = HMOD.slice(Math.max(0, HMOD.indexOf('let homeRaf=0, homeSized=false;')), HMOD.indexOf('function goLabs('));   // 7m's goLabs is handed GO_ENV
+  const asked = [...new Set([...part.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  ok('every part Home\'s handlers ask of env, HOME_PAGE_ENV gives', ran === 'ran' && asked.length === 36 && asked.every(k => k in E), ran !== 'ran' ? ran : asked.filter(k => !(k in E)).join(' ') || asked.length + ' parts');
+  const reads = lets.filter(k => E[k] !== 'page ' + k);
+  ok('each name read is the page\'s, asked for when read', reads.length === 0 && (vm.runInContext("homePage='later'", c), E.homePage === 'later'), reads.join(' '));
+  const rebound = [...new Set([...part.matchAll(/\benv\.(\w+)=(?!=)/g)].map(m => m[1]))].sort();
+  const unset = rebound.filter(k => { try { E[k] = 'SET ' + k; return vm.runInContext(k, c) !== 'SET ' + k; } catch (_) { return true; } });
+  ok('each name the module rebinds is the page\'s, set through HOME_PAGE_ENV', J(rebound) === J(['atlasPaused', 'brainSel', 'homeLastGo', 'homePage', 'homeTween', 'pearlCache', 'pearlCurrent', 'pearlPicked', 'pearlSkips']) && unset.length === 0, J(rebound) + ' unset ' + unset.join(' '));
+  const arrows = fns.filter(k => k !== 'icon').filter(k => { c.calls.length = 0; const r = E[k]('A1', 'A2'); return r !== k + ' back' || J(c.calls) !== J([[k, ...['A1', 'A2'].slice(0, E[k].length)]]); });
+  ok('each function called is an arrow into the page\'s name, so a replacement made in the page is the one reached', arrows.length === 0 && E.icon === c.icon, arrows.join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -109,7 +109,10 @@ head('the page\'s side');
   ok('buildNav draws it between the brand and the buttons', /<\/div>\s*\$\{GNav\.gnavHtml\(S\.screen,typeof homePage==='number'\?homePage:0,\{icon\}\)\}\s*<div class="nav-right">/.test(moved));
   /* The draw is src/app/page.js's renderNow (E1, part 6b), which reaches the page's functions through env. */
   const draw = (blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'page.js'), 'utf8')).match(/function renderNow\(env\)\{[\s\S]*?\n\}/) || [''])[0];
-  ok('renderNow puts it right after drawing the bar, and homeMark when the page changes', /bar\.innerHTML=env\.buildNav\(\); env\.gnavSync\(\);/.test(draw) && /gnavSync:\(\)=>gnavSync\(\)/.test(code) && /function homeMark\(\)\{[\s\S]*?gnavSync\(\);\s*\}/.test(code));
+  ok('renderNow puts it right after drawing the bar, and homeMark when the page changes', /bar\.innerHTML=env\.buildNav\(\); env\.gnavSync\(\);/.test(draw) && /gnavSync:\(\)=>gnavSync\(\)/.test(code)
+     /* homeMark() is src/app/home.js's mark() since roadmap E1, part 7v, over HOME_PAGE_ENV, which hands it the page's gnavSync. */
+     && /function homeMark\(\)\{ return HomeScreen\.mark\(HOME_PAGE_ENV\); \}/.test(code) && /const HOME_PAGE_ENV=\{[\s\S]*?gnavSync:\(\)=>gnavSync\(\)[\s\S]*?\};\n/.test(code)
+     && /function mark\(env\)\{[\s\S]*?env\.gnavSync\(\);\s*\}/.test(blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'home.js'), 'utf8'))));
   ok('ACTIONS names gnavGo, with the destination from the button', /gnavGo:el=>gnavGo\(el\.dataset\.go\)/.test(code));
   const fn = (moved.match(/function gnavGo\(k\)\{[\s\S]*?\n\}/) || [''])[0];
   ok('gnavGo: Home, Brain and Labs glide the pager there (Home through homeOpen, which hands focus back to the door that was used), or open Home on that page', /\{home:0,brain:1,labs:2\}\[k\]/.test(fn) && /if\(S\.screen==='home'\)\{ if\(p===0\) homeOpen\(0\); else homeGo\(p\); \} else \{ homePage=p; goHome\(\); \}/.test(fn), fn.replace(/\s+/g, ' ').slice(0, 200));
