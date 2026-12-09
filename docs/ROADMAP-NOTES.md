@@ -907,7 +907,9 @@ of `settleEntrances` is still the one the draw calls. With `buildScreen` one lin
 takes them from every `*_ENV` the router hands over, and `verify-homescreen-pure`, which held the Screens table to the panel,
 was seen to fail without that change. Held by `verify-page-pure` (the six over stub documents and envs, `DRAW_ENV` read from the
 page and run) and `verify-gnav-pure` (the moved bodies read in the module, `GNAV_ENV` read from the page and run); each new or
-changed check seen to fail.
+changed check seen to fail. Chromium caught what the pure checks had not: the moved bodies called `env.homePage()`, a getter, and
+every header threw. They read it as a property now, and `verify-gnav-pure` holds that no accessor of `GNAV_ENV` is called and
+draws the header over the page's own `GNAV_ENV`, both seen to fail on that defect.
 Next: 7k, figures and the related question.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`

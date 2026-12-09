@@ -76,7 +76,7 @@ head('the page\'s side');
   /* Since E1 part 7j the capsule's three page functions are src/app/gnav.js's, each body as it stood but for reaching the page
      through GNAV_ENV: their text is read there, with env.S() and env.homePage() back to the page's S and homePage. */
   const GNAV = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'gnav.js'), 'utf8'));
-  const moved = GNAV.slice(GNAV.indexOf('function gnavSync(env){')).replace(/env\.S\(\)/g, 'S').replace(/env\.homePage\(\)/g, 'homePage').replace(/env\.homePage=/g, 'homePage=')
+  const moved = GNAV.slice(GNAV.indexOf('function gnavSync(env){')).replace(/env\.S\(\)/g, 'S').replace(/env\.homePage(?![\w=])/g, 'homePage').replace(/env\.homePage=/g, 'homePage=')
     .replace(/env\.(\w+)\(/g, '$1(').replace(/function (\w+)\(([^)]*?),?env\)\{/g, 'function $1($2){').replace(/\n  const icon=env\.icon;/, '');
   const genv = (code.match(/const GNAV_ENV=\{[\s\S]*?\};\n/) || [''])[0];
   const GRAW = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'gnav.js'), 'utf8');
@@ -90,6 +90,19 @@ head('the page\'s side');
     r.push(['homeMotionOK', 'homeOpen', 'homeGo', 'goHome', 'themeIsDark'].map(k => E[k](4)).join(','), gc.calls.join('|')); return J(r); } catch (err) { return 'THREW ' + err.message; } })();
   ok('GNAV_ENV, read from the page and run, hands S, the count and icon itself, reads and writes homePage, and reaches each page function',
      gran === J(['S', 9, true, 1, 2, 'homeMotionOK,homeOpen,homeGo,goHome,themeIsDark', 'homeMotionOK []|homeOpen [4]|homeGo [4]|goHome []|themeIsDark []']), gran);
+  /* A getter or setter on the env is a property, never a function: a call of one throws as the page draws (it did, in Chromium,
+     before this check: env.homePage() on every header). */
+  const accessors = [...genv.matchAll(/[{,]\s*(?:get|set) (\w+)\(/g)].map(m => m[1]);
+  const calledAccessors = [...new Set([...gpart.matchAll(/\benv\.(\w+)\(/g)].map(m => m[1]))].filter(k => accessors.includes(k));
+  ok('no getter or setter of GNAV_ENV is called as a function', accessors.length > 0 && calledAccessors.length === 0, J(calledAccessors));
+  /* The header drawn and kept in step through the page's own GNAV_ENV, not a stand-in: the module over the env as the page builds it. */
+  const drawn = (() => { try {
+    const dc = { calls: [], document: { getElementById: () => null, body: { classList: { toggle() {} } } } }; dc.window = dc; vm.createContext(dc);
+    vm.runInContext(GRAW + "\nvar S={screen:'study',sessionTotal:4,sessionCorrect:3,focusMode:false}, TOTAL_Q=9, homePage=2; function icon(n){ return '['+n+']'; }\n"
+      + ['homeMotionOK', 'homeOpen', 'homeGo', 'goHome'].map(n => `function ${n}(){ calls.push('${n}'); }`).join('\n') + "\nfunction themeIsDark(){ return false; }\n" + genv.replace(/^const /, 'var '), dc);
+    const html = vm.runInContext('GNav.buildNav(GNAV_ENV)', dc); vm.runInContext('GNav.gnavSync(GNAV_ENV)', dc); vm.runInContext("S.screen='stats'; GNav.gnavGo('brain',GNAV_ENV)", dc);
+    return J([/class="nav"/.test(html) && /score-pill/.test(html), vm.runInContext('homePage', dc), dc.calls]); } catch (err) { return 'THREW ' + err.message; } })();
+  ok('over the page\'s own GNAV_ENV the header draws, keeps in step, and a capsule item opens Home on its page', drawn === J([true, 1, ['goHome']]), drawn);
   ok('gnavSync, gnavGo and buildNav are one line each into the module over GNAV_ENV',
      ['function gnavSync(){ GNav.gnavSync(GNAV_ENV); }', 'function gnavGo(k){ GNav.gnavGo(k,GNAV_ENV); }', 'function buildNav(){ return GNav.buildNav(GNAV_ENV); }'].every(l => code.split(l).length === 2));
   ok('the module is written into the page once', (shell.match(/@@SLOT\[src:src\/app\/gnav\.js\]@@/g) || []).length === 1);

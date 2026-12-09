@@ -77,7 +77,7 @@ function gnavHtml(screen, page, kit){
 let gnavLast=null;
 function gnavSync(env){
   const nav=document.getElementById('gnav'); if(!nav) return;
-  const page=typeof env.homePage()==='number'?env.homePage():0;
+  const page=typeof env.homePage==='number'?env.homePage:0;
   const want=GNav.gnavShown(env.S().screen,page,!!env.S().focusMode)&&!(window.matchMedia&&matchMedia('(max-width:699px)').matches);
   document.body.classList.toggle('has-gnav',want);
   nav.hidden=!want;
@@ -124,7 +124,7 @@ function buildNav(env){
 
       </div>
     </div>
-    ${GNav.gnavHtml(env.S().screen,typeof env.homePage()==='number'?env.homePage():0,{icon})}
+    ${GNav.gnavHtml(env.S().screen,typeof env.homePage==='number'?env.homePage:0,{icon})}
     <div class="nav-right">
       ${p!==null?`<div class="score-pill" role="img" aria-label="This session: ${env.S().sessionCorrect} of ${env.S().sessionTotal} correct, ${p}%" title="This session: ${env.S().sessionCorrect} of ${env.S().sessionTotal} correct">
         <span class="score-dot" style="background:${col};box-shadow:0 0 6px ${col}"></span>
