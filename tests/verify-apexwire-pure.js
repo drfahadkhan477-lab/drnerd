@@ -550,6 +550,9 @@ head('whether Apex goes through the hosted Worker, moved from the page (roadmap 
   ok('Gemini with a key typed does not: a key you typed always wins', h(gem('AIzaTyped'), web) === false);
   ok('and Gemini with no settings at all goes through the Worker', h({ provider: 'gemini', claude: { models: {} } }, web) === true);
   ok('a file:// page never does, whatever it is set to, for there is no server', h(gem(''), file) === false && h({ provider: 'claude', claude: { models: { tutor: 't' } } }, file) === false);
+  ok('the public build never does either: it ships no Worker, so a key typed on the device is the only way (docs/PUBLIC-APP.md)',
+     h(gem(''), web) === true && W.hosted(gem(''), web, true) === false && W.hosted({ provider: 'claude', claude: { models: { tutor: 't' } } }, web, true) === false);
+  ok('and noRelay says so for a file:// page and the public build, and for no other site', W.noRelay(file) === true && W.noRelay(web, true) === true && W.noRelay(web) === false && W.noRelay(web, false) === false);
   ok('Claude does when a tutor model is set, and not when none is', h({ provider: 'claude', claude: { models: { tutor: 'claude-x' } } }, web) === true
      && h({ provider: 'claude', claude: { models: {} } }, web) === false);
   ok('another provider does not', h({ provider: 'mistral', gemini: { key: '' }, claude: { models: {} } }, web) === false);

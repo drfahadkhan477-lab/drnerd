@@ -1468,7 +1468,8 @@ for(const p of Object.keys(AI_DEFAULT)){
    The set of real providers is the keys of AI_DEFAULT. */
 if(AI.provider==='provider' || !AI_DEFAULT[AI.provider]){ AI.provider=AI_DEFAULT.provider; aiFixed=true; }
 if(!AI.claude.models||typeof AI.claude.models!=='object'||'key' in AI.claude){ AI.claude={models:{}}; aiFixed=true; }
-if(AI.provider==='claude'&&location.protocol==='file:'){ AI.provider='gemini'; aiFixed=true; }
+/* Hosted Claude needs the relay; a file:// page and the public build have none (ApexWire.noRelay, whose slot comes later). */
+if(AI.provider==='claude'&&(location.protocol==='file:'||window.SYSTOLE_PUBLIC===true)){ AI.provider='gemini'; aiFixed=true; }
 if(aiFixed) saveJSON(AI_CFG,AI);
 let CHATS = loadJSON(AI_CHAT,{});
 @@SLOT[src:src/core/apexturn.js]@@

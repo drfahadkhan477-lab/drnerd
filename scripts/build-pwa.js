@@ -46,14 +46,38 @@ const { execFileSync } = require('child_process');
    digest checks and the build stamp: the build is the same build, it only
    ships less. Without the flag nothing below changes. */
 const NO_CONTENT = process.argv.includes('--no-content');
-const SRC = process.argv.slice(2).find((a, i, all) => !a.startsWith('--') && all[i - 1] !== '--package');
+/* --public: THE PUBLIC APP (docs/PUBLIC-APP.md). A code-only build for anyone,
+   not the owner's: no _worker.js (so no relay, no Access, no key of the
+   owner's — Apex takes only a key typed on the device, ApexWire.noRelay),
+   window.SYSTOLE_PUBLIC set for the app to read, and a _headers file to carry
+   the policy the Worker would have. It needs --no-content, and --content and
+   --out keep its input and output away from content/ and dist/, which on the
+   owner's laptop hold the private build. */
+const PUBLIC = process.argv.includes('--public');
+const VALUED = ['--package', '--content', '--out'];
+const argValue = flag => { const at = process.argv.indexOf(flag); return at > -1 ? process.argv[at + 1] : null; };
+const SRC = process.argv.slice(2).find((a, i, all) => !a.startsWith('--') && !VALUED.includes(all[i - 1]));
 if (!SRC) {
-  console.error('usage: node scripts/build-pwa.js <standalone.html> [--no-content [--package out.zip]]');
+  console.error('usage: node scripts/build-pwa.js <standalone.html> [--no-content [--package out.zip]] [--public --content <dir> --out <dir>]');
   process.exit(1);
 }
 const ROOT = path.join(__dirname, '..');
-const CONTENT = path.join(ROOT, 'content');
-const DIST = path.join(ROOT, 'dist');
+const CONTENT = argValue('--content') ? path.resolve(argValue('--content')) : path.join(ROOT, 'content');
+const DIST = argValue('--out') ? path.resolve(argValue('--out')) : path.join(ROOT, 'dist');
+if (PUBLIC && (!NO_CONTENT || !argValue('--content') || !argValue('--out'))) {
+  console.error('build-pwa: --public needs --no-content, --content <dir> and --out <dir>, so that it never reads or replaces\n'
+    + '  the private content/ and dist/ (docs/PUBLIC-APP.md). npm run build:public passes all three.');
+  process.exit(1);
+}
+/* The output directory is emptied before the build, so it must be a folder of
+   this checkout's own and never the checkout itself or one of its sources. */
+{
+  const rel = path.relative(ROOT, DIST);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || /^(app|src|scripts|tests|docs|assets|tools|content|source|node_modules|\.git)(\/|\\|$)/.test(rel)) {
+    console.error('build-pwa: refusing to empty ' + DIST + ' — the output must be a build folder inside this checkout');
+    process.exit(1);
+  }
+}
 const CSP = require('./csp.js');
 
 if (!fs.existsSync(path.join(CONTENT, 'questions.json'))) {
@@ -357,6 +381,8 @@ const LOADER = `<script>
      import screen takes the splash's place. A normal build is exactly as it
      was — false skips all of this. */
   var NO_CONTENT = __NO_CONTENT__;
+  /* The public build (--public): the import screen speaks to anyone, not to the owner of tools/pack-content.js. */
+  var PUBLIC_BUILD = __PUBLIC_BUILD__;
   if(NO_CONTENT){
     var imported = null, bootTimer = null;
     try{
@@ -416,7 +442,9 @@ const LOADER = `<script>
     box.setAttribute('role', 'dialog');
     box.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(24px + max(var(--sat,0px),env(safe-area-inset-top,0px))) calc(24px + max(var(--sar,0px),env(safe-area-inset-right,0px))) calc(24px + max(var(--sab,0px),env(safe-area-inset-bottom,0px))) calc(24px + max(var(--sal,0px),env(safe-area-inset-left,0px)));background:#0b1512;color:#e8f2ee;font:16px/1.45 system-ui,-apple-system,sans-serif;text-align:center';
     box.innerHTML = '<div style="font-size:24px;font-weight:600">Import your study content</div>' +
-      '<div style="max-width:30em;opacity:.8">This copy of Systole carries no question bank. Pick the package you made with tools/pack-content.js (systole-content-v1.zip). It stays on this device.</div>' +
+      '<div style="max-width:30em;opacity:.8">' + (PUBLIC_BUILD
+        ? 'Systole comes with no questions of its own. Import a question bank package (.zip) that you have the right to use. It stays on this device and is never uploaded.'
+        : 'This copy of Systole carries no question bank. Pick the package you made with tools/pack-content.js (systole-content-v1.zip). It stays on this device.') + '</div>' +
       '<label style="padding:12px 20px;border-radius:12px;background:#1f8a6a;color:#fff;cursor:pointer">Choose file<input id="bankFile" type="file" accept=".zip,application/zip" style="display:none"></label>' +
       '<div id="bankStatus" aria-live="polite" style="min-height:3em;max-width:34em;opacity:.9"></div>';
     document.body.appendChild(box);
@@ -1092,6 +1120,8 @@ fs.mkdirSync(path.join(DIST, 'icons'), { recursive: true });
    is how the app learns it is there. Before the digest, so the build id
    covers it. */
 appCode = "window.HEART_SCAN_BASE='heart-scan/';\n" + appCode;
+/* The public build's flag (--public, above), also before the digest. */
+if (PUBLIC) appCode = 'window.SYSTOLE_PUBLIC=true;\n' + appCode;
 /* The local model and viewer each have an immutable URL. */
 const medicalVendor = medicalAsset ? fs.readFileSync(path.join(ROOT,'docs/vendor/three/three-gltf.js')) : null;
 const medicalFile = (bytes, prefix, suffix) =>
@@ -1124,6 +1154,9 @@ html = html.replace('__HEART_MESH__', heartMesh ? heartMesh.name : '').replace('
 if (html.indexOf('__HEART_MESH__') >= 0) throw new Error('more than one heart-mesh placeholder in the loader');
 if (html.indexOf('__NO_CONTENT__') < 0) throw new Error('the loader lost its no-content placeholder');
 html = html.replace('__NO_CONTENT__', NO_CONTENT ? 'true' : 'false');
+if (html.indexOf('__PUBLIC_BUILD__') < 0) throw new Error('the loader lost its public-build placeholder');
+html = html.replace('__PUBLIC_BUILD__', PUBLIC ? 'true' : 'false');
+if (html.indexOf('__PUBLIC_BUILD__') >= 0) throw new Error('more than one public-build placeholder in the loader');
 if (html.indexOf('__NO_CONTENT__') >= 0) throw new Error('more than one no-content placeholder in the loader');
 if (html.indexOf('__COMMIT__') < 0) throw new Error('the loader lost its commit placeholder');
 html = html.replace('__COMMIT__', COMMIT);
@@ -1298,7 +1331,12 @@ for (const [name, body] of splashAssets) fs.writeFileSync(path.join(splashDir, n
    site publishes the API with it. In advanced mode it owns every request, so it
    is also what serves all of the above; see src/worker/apex.js. */
 const WORKER_SRC = path.join(ROOT, 'src', 'worker', 'apex.js');
-step('ship the Worker that holds the Gemini key', () => {
+/* The public build ships no Worker: its host holds no key, and with no
+   _worker.js Pages reads _headers, so the header policy goes there instead. */
+if (PUBLIC) step('ship no Worker, and the header policy as _headers', () => {
+  fs.writeFileSync(path.join(DIST, '_headers'), CSP.HEADERS_FILE);
+});
+else step('ship the Worker that holds the Gemini key', () => {
   if (!fs.existsSync(WORKER_SRC)) throw new Error('src/worker/apex.js is missing');
   const src = fs.readFileSync(WORKER_SRC, 'utf8');
   if (!/env\.ASSETS\.fetch/.test(src)) {
@@ -1679,7 +1717,9 @@ if (NO_CONTENT) step('pack the bank and the notes for the device, and take them 
   const ri = path.join(dc, 'refs-images');
   if (fs.existsSync(ri)) for (const f of fs.readdirSync(ri).filter(f => f.endsWith('.json')).sort()) extras['refs-images/' + f] = fs.readFileSync(path.join(ri, f));
   const argAt = process.argv.indexOf('--package');
-  const out = path.resolve(argAt > -1 && process.argv[argAt + 1] ? process.argv[argAt + 1] : path.join(ROOT, 'source', 'systole-content-v1.zip'));
+  /* Never source/'s package from the public build: on the owner's laptop that is the real one. */
+  const fallback = PUBLIC ? path.join(path.dirname(DIST), 'public-sample-content.zip') : path.join(ROOT, 'source', 'systole-content-v1.zip');
+  const out = path.resolve(argAt > -1 && process.argv[argAt + 1] ? process.argv[argAt + 1] : fallback);
   const r = require('../tools/pack-content.js').pack(dc, out, extras);
   for (const name of SHIPPED.concat(['refs-seed.json', 'refs-images'])) fs.rmSync(path.join(dc, name), { recursive: true, force: true });
   console.log(`      ✓ packed ${r.questions} questions, ${r.figures} figures and ${r.extras} note file(s) → ${path.relative(ROOT, out)}`);
@@ -1735,7 +1775,7 @@ try {
   const globalRoot = require('child_process').execSync('npm root -g', { encoding: 'utf8' }).trim();
   const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'make-icons.js')], {
     encoding: 'utf8',
-    env: { ...process.env, NODE_PATH: [process.env.NODE_PATH, globalRoot].filter(Boolean).join(path.delimiter) },
+    env: { ...process.env, SYSTOLE_ICONS_OUT: path.join(DIST, 'icons'), NODE_PATH: [process.env.NODE_PATH, globalRoot].filter(Boolean).join(path.delimiter) },
   });
   const made = fs.existsSync(path.join(DIST, 'icons', 'icon-192.png'));
   console.log(made ? '\n  icons                generated'

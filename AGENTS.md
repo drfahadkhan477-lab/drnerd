@@ -13,6 +13,8 @@ must work with synthetic fixtures; the licensed question bank stays private.
   bank of your own from reviewed study files, `scripts/import-bank.js` one
   from a licensed bank's CSV or JSON export (`docs/OWN-BANK.md`), and
   `scripts/which-bank.js` keeps ACCSAP's corrections to ACCSAP's bank.
+  `npm run build:public` makes the public app, with no bank and no relay,
+  into `build/public/` (`docs/PUBLIC-APP.md`).
 - `src/lab/`: interactive learning tools.
 - `docs/SHELL-MAP.md`: what each function of the shell's script reads, writes
   and calls, and the order they can leave it. `tools/shell-map.js --write`
