@@ -48,6 +48,11 @@ clock. Drive the heart from it:
 New heart logic belongs in the viewer module, which loads on demand: the shell had 16,801 bytes left under its
 320 KiB (gzip level 6, synthetic build, one merge behind `faacbdd`).
 
+*Done (December 2026), B1 and B2:* `MedicalHeart.cycle()` puts the heart on Physio's cycle from the hero's R waves:
+the pump is the share of the stroke ejected (still through isovolumetric contraction, the whole stroke at aortic
+closure, held through relaxation), scaled for a short filling time; the base descends to a still apex; a puff of steam
+leaves for every 9 mL ejected, so VF makes none. `verify-heroheart-pure` and `verify-homepager` hold it.
+
 **Inspect the engine** (owner's decision): a full-screen viewer opened from the hero's menu, so a tap still pauses
 the heart. Drag to turn, pinch to zoom, draw only while a finger moves. Hotspots map the metaphor to the physiology:
 the gauge to the Wiggers diagram, the exhaust to stroke volume and output, the gears to the conduction system and the

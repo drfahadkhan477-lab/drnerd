@@ -204,6 +204,24 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
         }, null, { timeout: 8000 }).then(h => h.jsonValue(), () => null); };
       const greyDay = await steam('daylight'), paleNight = await steam('midnight');
       ok('the steam is a grey ink on a light card and a pale one on a dark card', greyDay !== null && paleNight !== null && greyDay < 160 && paleNight > 200, JSON.stringify({ daylight: greyDay, midnight: paleNight }));
+      /* B2 (docs/DESIGN-PLAN.md): the steam is the stroke volume, so a rhythm that ejects nothing makes none. In VF, after
+         the last sinus puff has risen away, the heart is still and the steam canvas empty for two seconds. */
+      await page.evaluate(() => heroMon.setRhythm('vfib'));
+      const vf = await page.evaluate(async () => {
+        const c = document.querySelector('.hero-medical-view canvas[aria-hidden="true"]'), m = document.querySelector('.hero-medical-model');
+        await new Promise(r => setTimeout(r, 1200));
+        let ink = 0, pump = 0, frames = 0;
+        const end = performance.now() + 2000;
+        while (performance.now() < end) {
+          await new Promise(r => requestAnimationFrame(r)); frames++;
+          const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+          for (let i = 3; i < d.length; i += 4) if (d[i] > 10) ink++;
+          pump = Math.max(pump, +m.style.getPropertyValue('--heart-pump') || 0);
+        }
+        return { ink, pump, frames };
+      });
+      await page.evaluate(() => heroMon.setRhythm('sinus'));
+      ok('in VF the heart ejects nothing: no beat and no steam for two seconds', vf.frames > 10 && vf.ink === 0 && vf.pump === 0, JSON.stringify(vf));
       await page.evaluate(t => setTheme(t), was);
     }
     // The model is chosen in Settings now (Home heart); the anatomical heart is what the rest of this suite measures.

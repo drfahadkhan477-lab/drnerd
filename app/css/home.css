@@ -1155,8 +1155,11 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 .hero-medical-tap:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 .hero-medical-view{position:relative;flex:1;min-height:0;overflow:hidden}
 .hero-medical-view canvas{position:absolute;top:0;right:0;bottom:0;left:0;display:block;width:100%;height:100%}
-.hero-medical-model{transform-origin:var(--vent-x,50%) var(--vent-y,15%);
-  transform:scale(calc(1 + var(--heart-pump,0) * .09),calc(1 - var(--heart-pump,0) * .12))}
+/* The beat (src/ui/medicalheart.js, --heart-pump: the share of the stroke ejected). As on echo, the apex stays still and the
+   base descends toward it, the long axis shortening by a tenth, the width by a little; the squash this replaced was
+   anchored at the outlet, so the apex rose to meet a fixed top (docs/DESIGN-PLAN.md, B1). */
+.hero-medical-model{transform-origin:50% var(--heart-base,92%);
+  transform:scale(calc(1 - var(--heart-pump,0) * .035),calc(1 - var(--heart-pump,0) * .1))}
 .hero-medical-view canvas{pointer-events:none}
 .hero-medical-view canvas[aria-hidden]{color:var(--steam-ink)}
 /* The stage: a lamp behind the brass and a soft shadow under the apex (--heart-base, from the viewer), drawn once in
