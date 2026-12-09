@@ -110,7 +110,12 @@ head('every ECG strip is a drill item with a reason to be one');
 const SF = {};
 {
   const ids = Strips.STRIPS.map(t => t.id);
-  ok('every rhythm the Rhythm Lab can draw has a strip, and every strip is a rhythm it can draw', JSON.stringify(ids.slice().sort()) === JSON.stringify(Object.keys(RX.EXTRA).sort()), ids.length + ' strips, ' + Object.keys(RX.EXTRA).length + ' rhythms');
+  /* A rhythm whose diagnosis is not on the strip (PEA: only the pulse tells it from the rhythm its strip shows) is no
+     drill item; Strips.NOT_ON_A_STRIP names each with its reason. Every other rhythm the Lab draws is a strip. */
+  const off = Strips.NOT_ON_A_STRIP || {}, offIds = Object.keys(off);
+  const want = Object.keys(RX.EXTRA).filter(k => !offIds.includes(k)).sort();
+  ok('every rhythm the Rhythm Lab can draw has a strip, but those not diagnosed from one, and every strip is a rhythm it can draw', JSON.stringify(ids.slice().sort()) === JSON.stringify(want), ids.length + ' strips, ' + want.length + ' rhythms to drill');
+  ok('and each rhythm left out is one the Lab draws, with its reason, and has no strip', offIds.every(k => RX.EXTRA[k] && typeof off[k] === 'string' && off[k].length > 40 && !ids.includes(k)), offIds.join(', ') || 'none');
   ok('ids are unique and each has a name (the rhythm\'s own), a description, teaching points and a site', new Set(ids).size === ids.length && Strips.STRIPS.every(t => t.name === RX.EXTRA[t.id].name && t.blurb.length > 30 && t.points.length >= 1 && t.points.every(p => p.length > 30) && t.site === 'ECG'));
   const confus = Strips.STRIPS.filter(t => !t.confusableWith.length || t.confusableWith.some(c => !ids.includes(c) || c === t.id));
   ok('every strip names at least one look-alike, and each is another strip', confus.length === 0, confus.map(t => t.id).join(', ') || 'all');

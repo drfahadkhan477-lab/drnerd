@@ -255,7 +255,7 @@ function icon(name, cls){ return TextKit.icon(name,cls); }
 @@SLOT[src:src/ui/coronaryTree.js]@@
 
 /* the heart's surfaces, baked by scripts/heart-bake.js — build-pwa moves the base64 into content/ */
-window.HEART3D_MESH_KEY='9af9bb3997be4b92';
+window.HEART3D_MESH_KEY='18040eebf3feaa7a';
 window.HEART3D_MESH_B64='@@SLOT[payload:HEART_MESH]@@';
 
 /* ═══════════ cardiac waveform engine — original, offline, no external assets ═══════════
@@ -901,7 +901,7 @@ function mountPhysio(){ RhythmLabScreen.mountPhysio(LAB,LAB_ENV); }
 /* The caption and the phase pill, painted (RhythmLabScreen.paintNote): in Wiggers only when the phase turns over. */
 function paintPhysioNote(){ RhythmLabScreen.paintNote(LAB,LAB_ENV); }
 
-/* Which of the lab's 27 rhythms have a genuinely modelled vector sequence.
+/* Which of the lab's rhythms have a genuinely modelled vector sequence.
    Anything else gets an honest note instead of a normal-looking 12-lead with
    an abnormal name on it. */
 const LEAD12_MAP={sinus:'sinus',brady:'brady',tachy:'tachy',afib:'afib',flutter:'flutter',

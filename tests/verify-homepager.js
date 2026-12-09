@@ -242,24 +242,31 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       /* B2 (docs/DESIGN-PLAN.md): the steam is the stroke volume, so a rhythm that ejects nothing makes none. In VF, after
          the last sinus puff has risen away, the heart is still and the steam canvas empty for two seconds. */
       /* A precondition: Home's rhythm rotation is held for the check, or it moves on to a beating rhythm mid-window (it did,
-         in WebKit, at 1.8 s), and every frame counted is a frame of VF. */
-      await page.evaluate(() => { clearInterval(heroRotateTimer); heroRotateTimer = -1; heroMon.setRhythm('vfib'); });
-      const vf = await page.evaluate(async () => {
-        const c = document.querySelector('.hero-medical-view canvas[aria-hidden="true"]'), m = document.querySelector('.hero-medical-model');
-        await new Promise(r => setTimeout(r, 1200));
-        let ink = 0, pump = 0, frames = 0, other = 0;
-        const end = performance.now() + 2000;
-        while (performance.now() < end) {
-          await new Promise(r => requestAnimationFrame(r)); frames++;
-          if ((typeof heroMon.o.kind === 'function' ? heroMon.o.kind() : heroMon.o.kind) !== 'vfib') other++;
-          const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-          for (let i = 3; i < d.length; i += 4) if (d[i] > 10) ink++;
-          pump = Math.max(pump, +m.style.getPropertyValue('--heart-pump') || 0);
-        }
-        return { ink, pump, frames, other };
-      });
+         in WebKit, at 1.8 s), and every frame counted is a frame of the rhythm under test. B4: PEA, whose R waves still come,
+         ejects nothing either, nor does asystole: in each the heart is still and no steam leaves. */
+      await page.evaluate(() => { clearInterval(heroRotateTimer); heroRotateTimer = -1; });
+      for (const kind of ['vfib', 'asystole', 'pea']) {
+        await page.evaluate(k => heroMon.setRhythm(k), kind);
+        const out = await page.evaluate(async k => {
+          const c = document.querySelector('.hero-medical-view canvas[aria-hidden="true"]'), m = document.querySelector('.hero-medical-model');
+          await new Promise(r => setTimeout(r, 1200));
+          let ink = 0, pump = 0, frames = 0, other = 0;
+          /* Two seconds and twenty frames, whichever ends later: software WebKit on a loaded machine drew ten frames in
+             two seconds, and a window counted by the clock alone is as long as the machine is fast. */
+          const end = performance.now() + 2000;
+          while (performance.now() < end || frames < 20) {
+            await new Promise(r => requestAnimationFrame(r)); frames++;
+            if ((typeof heroMon.o.kind === 'function' ? heroMon.o.kind() : heroMon.o.kind) !== k) other++;
+            const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+            for (let i = 3; i < d.length; i += 4) if (d[i] > 10) ink++;
+            pump = Math.max(pump, +m.style.getPropertyValue('--heart-pump') || 0);
+          }
+          return { ink, pump, frames, other };
+        }, kind);
+        ok(`in ${kind === 'vfib' ? 'VF' : kind === 'pea' ? 'PEA' : 'asystole'} the heart ejects nothing: no beat and no steam for two seconds`,
+           out.frames >= 20 && out.other === 0 && out.ink === 0 && out.pump === 0, JSON.stringify(out));
+      }
       await page.evaluate(() => { heroRotateTimer = null; heroMon.setRhythm('sinus'); syncHomeMotion(); });
-      ok('in VF the heart ejects nothing: no beat and no steam for two seconds', vf.frames > 10 && vf.other === 0 && vf.ink === 0 && vf.pump === 0, JSON.stringify(vf));
       await page.evaluate(t => setTheme(t), was);
     }
     // The model is chosen in Settings now (Home heart); the anatomical heart is what the rest of this suite measures.

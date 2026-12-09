@@ -48,12 +48,13 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     total: RHYTHM_KEYS.length,
     hasNew: ['avb1', 'mobitz1', 'mobitz2', 'wpw', 'lbbb', 'rbbb', 'hyperk', 'longqt',
              'pericarditis', 'svt', 'bigeminy', 'pac', 'junctional', 'idioventricular',
-             'sinus_arrhythmia'].every(k => k in RHYTHMS),
+             'sinus_arrhythmia', 'pea'].every(k => k in RHYTHMS),
     labChipCount: (() => { goLab(); render(); return document.querySelectorAll('.lab-chips .chip').length; })(),
   }));
-  ok('registry grew from 12 to 27 rhythms', registry.total === 27, registry.total);
-  ok('all 15 new arrhythmias are in RHYTHMS', registry.hasNew);
-  ok('Rhythm Lab chip list reflects all 27', registry.labChipCount === 27, registry.labChipCount);
+  /* Pulseless electrical activity made it 28 (docs/DESIGN-PLAN.md, B4). */
+  ok('registry grew from 12 to 28 rhythms', registry.total === 28, registry.total);
+  ok('all 16 new rhythms are in RHYTHMS, PEA among them', registry.hasNew);
+  ok('Rhythm Lab chip list reflects all 28', registry.labChipCount === 28, registry.labChipCount);
 
   const waveforms = await page.evaluate(() => {
     const out = {};

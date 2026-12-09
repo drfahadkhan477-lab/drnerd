@@ -733,7 +733,7 @@ function withLesion(c, L) {
    chamber is squeezing, how open each valve is, and where the depolarisation
    wave has reached. Rhythms mirror the ECG engine so the two agree.         */
 const RHYTHM_HR = { sinus: 68, brady: 44, tachy: 130, afib: 110, flutter: 150, vt: 180,
-                    vfib: 0, chb: 38, torsades: 230, stemi: 88, paced: 70, asystole: 0 };
+                    vfib: 0, chb: 38, torsades: 230, stemi: 88, paced: 70, asystole: 0, pea: 64 };
 
 function cycle(tms, kind, state) {
   const st = state || {};
@@ -816,6 +816,10 @@ function cycle(tms, kind, state) {
   const actWindow = 320;
   out.act = (vPhase >= 0 && vPhase < actWindow) ? vPhase : -1;
   if (kind === 'afib') out.act = (vPhase < 120 && vPhase >= 0) ? 150 + vPhase : -1;
+  /* Pulseless electrical activity: the depolarisation wave still travels the conduction system, beat by beat, but the
+     muscle hardly moves and the semilunar valves never open, so nothing leaves the heart. There is no mechanical cycle
+     for the Wiggers diagram to point at, as in VF and asystole (docs/DESIGN-PLAN.md, B4). */
+  if (kind === 'pea') { out.v *= 0.08; out.a *= 0.08; out.beat = out.v; out.valves = [st.mv, st.mv, 0, 0]; out.cyc = -1; }
   return out;
 }
 

@@ -124,6 +124,13 @@ function drawDial(v, ctx, w, h, mmHg, pump) {
   return true;
 }
 
+/* Which rhythms the engine runs on (docs/DESIGN-PLAN.md, B4). Every rhythm with an organised ventricular beat ejects:
+   its R waves start the cycle, and its rate sets how full each beat is (a fast VT or torsades is a weak one). Three
+   eject nothing: VF and asystole, which have no R wave to start one, and PEA, which has its R waves and no pulse. In
+   all three the heart is still, no steam leaves, and the gauge rests near zero (in VF it quivers there). */
+const NO_OUTPUT = {vfib: 1, asystole: 1, pea: 1};
+function ejects(kind) { return !Object.prototype.hasOwnProperty.call(NO_OUTPUT, kind); }
+
 function sample(kind, time, voltage) {
   const v = view;
   if (!v?.moving) return;
@@ -142,7 +149,7 @@ function sample(kind, time, voltage) {
 function draw(time) {
   const v = view;
   if (!v?.moving) return;
-  const P = root.Physio, beating = !!P && time - v.lastPulse < 2500;
+  const P = root.Physio, beating = !!P && ejects(v.rhythm) && time - v.lastPulse < 2500;
   let pump = 0;
   /* With no beat the needle rests near zero, and in VF it quivers there: a ventricle that fibrillates makes no pressure. */
   v.mmHg = v.rhythm === 'vfib' ? 6 + 3 * Math.sin(time / 41) + 2 * Math.sin(time / 13) : 2;
@@ -341,7 +348,7 @@ function sync(panel, config, active, stop, refresh) {
   return ready;
 }
 
-root.MedicalHeart = { sync, sample, draw, urls, cycle, needle, failed: panel => !!view?.failed && view.panel === panel,
+root.MedicalHeart = { sync, sample, draw, urls, cycle, needle, ejects, failed: panel => !!view?.failed && view.panel === panel,
   silhouette: () => view?.ready ? silhouette(view) : null,
   // What the gauge last drew: whether it drew, and the needle's angle (verify-homepager).
   gauge: () => view?.ready ? {drawn: !!view.dialInk, deg: view.needleDeg} : null };
