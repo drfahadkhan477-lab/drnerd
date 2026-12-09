@@ -1274,3 +1274,14 @@ body.on-home.home-dashboard-active #aiFab{display:none!important}
 .home-without-pearl>.dq-card,.home-without-pearl>.atlas-intro{flex:none}
 #homePage0 .dq-actions{justify-content:space-between}
 #homePage0 .pearl-actions .pearl-open{min-width:112px;justify-content:center}
+
+/* Night-safe decoration (docs/DESIGN-PLAN.md, D5). Ink, Soft Dark and Amber are for reading with the lights low: no sheen
+   sweeps across the hero, the doors or the Labs cards, and the cards' art draws without its glow. The art still moves;
+   only the light it threw is gone (verify-homepager). */
+html[data-palette="ink"] .lab-card::after,html[data-palette="softdark"] .lab-card::after,html[data-palette="amber"] .lab-card::after,
+html[data-palette="ink"] #homePage0 .home-door-labs::after,html[data-palette="softdark"] #homePage0 .home-door-labs::after,html[data-palette="amber"] #homePage0 .home-door-labs::after,
+html[data-palette="ink"] #homePage0 .home-door-apex::after,html[data-palette="softdark"] #homePage0 .home-door-apex::after,html[data-palette="amber"] #homePage0 .home-door-apex::after,
+html[data-palette="ink"] #app[data-screen="home"] #homePage0 .hero-live::after,html[data-palette="softdark"] #app[data-screen="home"] #homePage0 .hero-live::after,html[data-palette="amber"] #app[data-screen="home"] #homePage0 .hero-live::after{display:none}
+html[data-palette="ink"] .lab-rhythm .lab-art path,html[data-palette="softdark"] .lab-rhythm .lab-art path,html[data-palette="amber"] .lab-rhythm .lab-art path,
+html[data-palette="ink"] .lab-art-beat .icon,html[data-palette="softdark"] .lab-art-beat .icon,html[data-palette="amber"] .lab-art-beat .icon,
+html[data-palette="ink"] #homePage0 .hd-art path,html[data-palette="softdark"] #homePage0 .hd-art path,html[data-palette="amber"] #homePage0 .hd-art path{filter:none}

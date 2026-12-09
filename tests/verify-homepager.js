@@ -308,6 +308,27 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const cards = [...document.querySelectorAll('.lab-card')].map(c => { const s = getComputedStyle(c); return { img: s.backgroundImage.slice(0, 20), edge: parseFloat(s.borderTopWidth) }; });
     setTheme(was); return cards; });
   ok('in High contrast every Labs card is the palette\'s plain card, with an edge of 2px or more', hc.length === 4 && hc.every(c => c.img === 'none' && c.edge >= 2), JSON.stringify(hc));
+  /* D5 (docs/DESIGN-PLAN.md): in the night palettes (Ink, Soft Dark, Amber) no sheen sweeps across the Labs cards, the
+     doors or the hero, and the cards' art throws no glow. Read from the elements' computed styles in each palette, after
+     Midnight shows the sheen and the glow are there to take away. */
+  const night = await page.evaluate(async () => {
+    const was = themeDef().id, out = {};
+    const read = () => {
+      const cards = [...document.querySelectorAll('.lab-card')], doors = [...document.querySelectorAll('#homePage0 .home-door-labs, #homePage0 .home-door-apex')];
+      const hero = document.querySelector('#homePage0 .hero-live');
+      const sheens = [...cards, ...doors, hero].filter(Boolean).filter(el => getComputedStyle(el, '::after').display !== 'none').length;
+      const glows = [...document.querySelectorAll('.lab-rhythm .lab-art path, .lab-art-beat .icon, #homePage0 .hd-art path')].filter(el => getComputedStyle(el).filter !== 'none').length;
+      return { sheens, glows };
+    };
+    for (const t of ['midnight', 'ink', 'softdark', 'amber']) {
+      setTheme(t); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); out[t] = read();
+    }
+    setTheme(was); return out;
+  });
+  /* The Labs cards' own sheen is already off at this size (home.css), so Midnight's are the two doors' and the hero's. */
+  ok('Midnight shows the sheens and the glows the night palettes take away (precondition)', night.midnight.sheens === 3 && night.midnight.glows >= 3, JSON.stringify(night.midnight));
+  ok('in Ink, Soft Dark and Amber no sheen sweeps across the cards, doors or hero, and the art throws no glow',
+     ['ink', 'softdark', 'amber'].every(t => night[t].sheens === 0 && night[t].glows === 0), JSON.stringify(night));
   /* Chapters left Labs for Brain (the owner's choice, December 2026). */
   ok('and under them the study tools, Search first, and no Chapters', parts.after && parts.labDoors.join('|') === 'Search|Notes|Memory|Annotations',
      parts.labDoors.join(' · ') + (parts.after ? '' : ' (not under the labs)'));
