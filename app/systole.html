@@ -777,50 +777,30 @@ function reviewQueue(target){ return ReviewQueue.queue(POOL,S.srs,todayISO(),tar
    PAIR_MAX of them, a card already met before one never met; then no two in a row from one chapter while another
    has questions left (src/core/confusable.js). Every due card stays in it. */
 const PAIR_MAX=4;
-function reviewDeck(qs){
-  const base=shuf(qs);
-  const sets=Confusable.sets((typeof Memory!=='undefined')?Memory.all():[],POOL);
-  const extra=Confusable.partners(base,sets,POOL,{max:PAIR_MAX,prefer:id=>S.srs[id]?0:1});
-  const arranged=Confusable.arrange(base,{partners:extra,byId:QBYID});
-  const today=todayISO(), exam=FSRS.examWindow(today,S.examDate);
-  if(!exam || !exam.finalFortnight) return arranged;
-  /* Restore the queue's ranked due prefix. Everything else, including any
-     extra look-alikes, keeps its interleaved order. */
-  const due=qs.filter(q=>FSRS.isDue(S.srs[q.id],today,exam));
-  const ids=new Set(due.map(q=>q.id));
-  return due.concat(arranged.filter(q=>!ids.has(q.id)));
-}
+/* Dealing it is src/core/quizdeck.js's (E1, part 7l), handed REVIEW_DECK_ENV; Memory is handed only where the page has it. */
+const REVIEW_DECK_ENV={S:()=>S,POOL:()=>POOL,Confusable:()=>Confusable,Memory:()=>(typeof Memory!=='undefined'?Memory:undefined),PAIR_MAX:()=>PAIR_MAX,
+  QBYID:()=>QBYID,FSRS:()=>FSRS,shuf:qs=>shuf(qs),todayISO:()=>todayISO()};
+function reviewDeck(qs){ return QuizDeck.reviewDeck(qs,REVIEW_DECK_ENV); }
 
 /* ── active-recall rating (shown after the explanation, review sessions only) ──
    Each rating's colour is a token (base.css, --rate-*), so a theme can reach it (roadmap D1). */
 const RATINGS=[['again','Again',1,'var(--rate-again)'],['hard','Hard',2,'var(--rate-hard)'],
                ['good','Good',3,'var(--rate-good)'],['easy','Easy',4,'var(--rate-easy)']];
-function observeReviewQueue(today){
-  if(!POOL.length) return null;
-  return ProgressData.captureReviewQueue(S.daily,today,BANK.id,()=>ReviewQueue.due(POOL,S.srs,today,S.examDate));
-}
+/* Noting the review queue on the day's record is src/core/reviewqueue.js's (E1, part 7l), handed REVIEW_OBSERVE_ENV. */
+const REVIEW_OBSERVE_ENV={S:()=>S,POOL:()=>POOL,BANK:()=>BANK,ProgressData:()=>ProgressData};
+function observeReviewQueue(today){ return ReviewQueue.observeReviewQueue(today,REVIEW_OBSERVE_ENV); }
 /* rateReview(), which rates the answer on screen and moves on, is src/app/quiz.js's, below its slot. */
-function bumpStreak(){
-  const t=todayISO();
-  if(S.lastReviewDay!==t){
-    S.reviewStreak = (S.lastReviewDay===addDays(t,-1)) ? S.reviewStreak+1 : 1;
-    S.lastReviewDay=t;
-  }
-}
+/* The day's record of answers, ratings and sessions, and the streak, are src/core/progressdata.js's (E1, part 7l), handed
+   PROGRESS_LOG_ENV. */
+const PROGRESS_LOG_ENV={S:()=>S,todayISO:()=>todayISO(),addDays:(d,n)=>addDays(d,n),toast:m=>toast(m)};
+function bumpStreak(){ ProgressData.bumpStreak(PROGRESS_LOG_ENV); }
 function fmtInterval(days){ return ReviewQueue.fmtInterval(days); }
 
 /* ═══════════ local progress tracking + stats ═══════════ */
 'use strict';
 
 /* daily activity log: { 'YYYY-MM-DD': {a:answered, c:correct, r:rated, sessions:completed} } */
-function logAnswer(ok){
-  const d=todayISO();
-  const day=S.daily[d]||(S.daily[d]={a:0,c:0,r:0});
-  day.a++; if(ok) day.c++;
-  S.sinceBackup=(S.sinceBackup||0)+1;
-  if(S.sinceBackup>0 && S.sinceBackup%150===0)
-    setTimeout(()=>toast('150 answers since your last backup — Progress → Export everything.'),900);
-}
+function logAnswer(ok){ ProgressData.logAnswer(ok,PROGRESS_LOG_ENV); }
 /* iPadOS clears storage for sites it thinks are disposable. Asking to persist
    is the difference between losing a month of review history and not. */
 let PERSISTED=null;
@@ -830,16 +810,9 @@ function requestPersistence(){ StatsScreen.persist(PERSIST_ENV); }
    backup: src/app/stats.js (StatsScreen.safariTab and storageNow, which say why). */
 function safariTabStorage(){ return StatsScreen.safariTab(STATS_ENV); }
 function storageLine(){ return StatsScreen.storageNow(STATS_ENV); }
-function logRated(){
-  const d=todayISO(), day=S.daily[d]||(S.daily[d]={a:0,c:0,r:0});
-  // Older progress records may omit the rating count.
-  day.r=(day.r||0)+1;
-}
+function logRated(){ ProgressData.logRated(PROGRESS_LOG_ENV); }
 
-function logStudyCompletion(){
-  const d=todayISO(), day=S.daily[d]||(S.daily[d]={a:0,c:0});
-  day.sessions=(day.sessions||0)+1;
-}
+function logStudyCompletion(){ ProgressData.logStudyCompletion(PROGRESS_LOG_ENV); }
 
 function storageOK(){ return StatsScreen.storageOK(STATS_ENV); }
 @@SLOT[src:src/core/progressstats.js]@@
@@ -2569,21 +2542,11 @@ function resumeKey(ch,mode){ return Resume.key(ch,mode); }
    already calls save() and a second write per answer would be pure waste.
    recordResume() updates S.resume and stops; saveResume() does both, for the
    navigation paths that were not going to save anyway. */
-function recordResume(){
-  const key=resumeKey(S.chapter,S.mode);
-  if(!key||S.screen!=='quiz'||!S.questions.length) return false;
-  Resume.keep(S.resume,key,{ids:S.questions.map(q=>q.id), i:S.qIdx,
-    answers:S.answers, correct:S.quizCorrect, total:S.quizTotal, ts:Date.now()});
-  return true;
-}
-function saveResume(){ if(recordResume()) save(); }
-function clearResume(ch,mode){
-  const key=resumeKey(ch,mode);
-  if(!key||!S.resume[key]) return false;
-  delete S.resume[key];
-  save();
-  return true;
-}
+/* recordResume(), saveResume() and clearResume() are src/core/resume.js's too (E1, part 7l), handed RESUME_ENV. */
+const RESUME_ENV={S:()=>S,resumeKey:(ch,mode)=>resumeKey(ch,mode),recordResume:()=>recordResume(),save:()=>save()};
+function recordResume(){ return Resume.recordResume(RESUME_ENV); }
+function saveResume(){ Resume.saveResume(RESUME_ENV); }
+function clearResume(ch,mode){ return Resume.clearResume(ch,mode,RESUME_ENV); }
 function restoreDeck(qs,key){ return Resume.restore(key&&S.resume[key],qs); }
 /* ── "I have N minutes" — src/core/studyplan.js chooses what, in what order and why (due first, most
    forgotten first; then the weaker chapters; then new). It runs as a review session (mode 'due'), so a
@@ -2731,56 +2694,28 @@ function startQuiz(ch,mode='all',deck){ return QuizScreen.start(ch,mode,deck,QUI
 /* One short pulse for right, a short-pause-short triplet for wrong — the
    same correct/wrong split feedbackBlip already draws, felt as well as
    seen. */
-function hapticAnswer(ok){
-  if(!navigator.vibrate) return;
-  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  navigator.vibrate(ok?30:[30,60,30]);
-}
+/* An answer felt, recorded, its first card made, and said aloud are src/app/quiz.js's (E1, part 7l); recordAnswer() and
+   seedFirstCard() are handed QUIZ_ANSWER_ENV. */
+const QUIZ_ANSWER_ENV={S:()=>S,WeakList:()=>WeakList,todayISO:()=>todayISO(),logReview:(q,grade,ok,mode,extra)=>logReview(q,grade,ok,mode,extra),
+  logAnswer:ok=>logAnswer(ok),fsrsPreview:(card,grade,id)=>fsrsPreview(card,grade,id),FSRS:()=>FSRS};
+function hapticAnswer(ok){ QuizScreen.hapticAnswer(ok); }
 /* What one graded answer does to the record, in one place: the chapter's right and total, the session, the
    missed list, the review log, the practice count and the day. selectOpt calls it as an answer is chosen; a
    mock exam calls it for each question it answered when the block is handed in, so the two cannot count
    differently. */
-function recordAnswer(q,ok,mode,extra){
-  const st=S.chStats[q.ch]||(S.chStats[q.ch]={correct:0,total:0});
-  st.total++;S.sessionTotal++;
-  if(ok){st.correct++;S.sessionCorrect++;}
-  /* The missed list keeps a question until it is right on two different days (src/core/weaklist.js, rule 2). */
-  WeakList.credit(S.missed,S.missedRight,q.id,ok,todayISO());
-  /* Practice and review are different signals. A chapter drill records that it
-     happened; only the review queue is allowed to move a card's due date.
-     Otherwise drilling a chapter silently rewrites the schedule for every card
-     it touches, and answering twice in a day compresses its interval. The one
-     exception is a question with no card at all: its first answer makes the
-     card (seedFirstCard below), and moves nothing that existed. */
-  logReview(q,null,ok,mode==='due'?'review-answer':mode==='exam'?'exam':'practice',extra);
-  if(mode!=='due'){
-    const pr=S.practice[q.id]||(S.practice[q.id]={n:0,c:0,t:0});
-    pr.n++; if(ok)pr.c++; pr.t=Date.now();
-  }
-  logAnswer(ok);
-}
+function recordAnswer(q,ok,mode,extra){ QuizScreen.recordAnswer(q,ok,mode,extra,QUIZ_ANSWER_ENV); }
 /* A question's first answer in a quiz makes its card, rated from the answer and the confidence given
    (FSRS.firstRating, src/core/fsrs.js). Never in the review queue, which rates on its own row; never in
    a mock block or its review, which schedule nothing (a blank answered there is one practice answer and
    only that); never over a card that exists. */
-function seedFirstCard(q,ok,cf,mode){
-  if(mode==='due'||mode==='exam'||mode==='mockreview'||!q||Object.prototype.hasOwnProperty.call(S.srs,q.id)) return;
-  S.srs[q.id]=fsrsPreview(null,FSRS.firstRating(ok,cf),q.id);
-}
+function seedFirstCard(q,ok,cf,mode){ QuizScreen.seedFirstCard(q,ok,cf,mode,QUIZ_ANSWER_ENV); }
 function restoreQuizState(){
   const a=S.answers[S.qIdx];
   S.selected=a?a.selected:null;
   S.answered=!!(a && a.selected!=null);
   S.zoomed=-1;
 }
-function announceResult(ok,corr){
-  const live=document.getElementById('srLive');
-  if(!live)return;
-  /* Cleared first: setting the same string twice in a row is not a mutation,
-     so two identical verdicts in a row would announce only once. */
-  live.textContent='';
-  live.textContent=ok?'Correct.':'Incorrect. The correct answer is '+corr.l+'. '+corr.t;
-}
+function announceResult(ok,corr){ QuizScreen.announceResult(ok,corr); }
 function focusEl(sel){
   const el=document.querySelector(sel);
   if(el){ try{ el.focus({preventScroll:true}); }catch(_){ el.focus(); } }

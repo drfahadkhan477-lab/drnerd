@@ -72,9 +72,7 @@ const PENDING = [
   ['7j', 'the draw\'s parts and the header\'s capsule', []],   // done: part 7j (Page, GNav)
   ['7k', 'figures and the related question', [
    'figMeasure', 'openFigure', 'openFigureFrom', 'openQuestionFigures', 'peekQuestion']],
-  ['7l', 'an answer\'s bookkeeping', [
-   'logAnswer', 'logRated', 'logStudyCompletion', 'bumpStreak', 'observeReviewQueue', 'reviewDeck', 'recordAnswer',
-   'seedFirstCard', 'hapticAnswer', 'announceResult', 'recordResume', 'saveResume', 'clearResume']],
+  ['7l', 'an answer\'s bookkeeping', []],   // done: part 7l (ProgressData, ReviewQueue, QuizDeck, QuizScreen, Resume)
   ['7m', 'the ways in and out of a question', [
    'restoreQuizState', 'focusEl', 'clearAnnounce', 'markShown', 'restartQuiz', 'startAdhocQuiz', 'jumpTo', 'goHome',
    'goLab', 'goPractice', 'goLabs']],

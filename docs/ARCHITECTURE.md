@@ -590,7 +590,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* None.
    *Suites that read them by name or text:* `verify-apexpanel-pure` `verify-figzoom-pure` `verify-md-pure` `verify-peek-pure` `verify-quiz-pure` `verify-apexpage` `verify-figzoom` `verify-homepager` `verify-layout`. *Replaced from inside the page:* `verify-figzoom` replaces `openQuestionFigures`.
    *Browser, Chromium while iterating:* `figzoom`, `figprobe`, `apexpage`, `layout`, `homepager`. *WebKit once at the end:* `figzoom`, `figprobe`, `layout`.
-11. **7l, an answer's bookkeeping.** Into `ProgressData`, `ReviewQueue`, `QuizDeck`, `QuizScreen`, `Resume`: `logAnswer`, `logRated`, `logStudyCompletion`, `bumpStreak`, `observeReviewQueue`, `reviewDeck`, `recordAnswer`, `seedFirstCard`, `hapticAnswer`, `announceResult`, `recordResume`, `saveResume`, `clearResume`.
+11. **7l, an answer's bookkeeping.** Into `ProgressData`, `ReviewQueue`, `QuizDeck`, `QuizScreen`, `Resume`: `logAnswer`, `logRated`, `logStudyCompletion`, `bumpStreak`, `observeReviewQueue`, `reviewDeck`, `recordAnswer`, `seedFirstCard`, `hapticAnswer`, `announceResult`, `recordResume`, `saveResume`, `clearResume` (done: part 7l, over `PROGRESS_LOG_ENV`, `REVIEW_OBSERVE_ENV`, `REVIEW_DECK_ENV`, `QUIZ_ANSWER_ENV` and `RESUME_ENV`; `hapticAnswer` and `announceResult` read only the browser's own `navigator`, `window` and `document`, and take no env).
    *Load:* None.
    *Suites that read them by name or text:* `verify-confusable-pure` `verify-mock-pure` `verify-quiz-pure` `verify-quizdeck-pure` `verify-resume-pure` `verify-study-pure` `verify-mockscreen` `verify-quiznav` `verify-resume`.
    *Browser, Chromium while iterating:* `quiznav`, `resume`, `calibrate`, `flags`, `mockscreen`, `store`, `loops`, `stage2`. *WebKit once at the end:* `quiznav`, `resume`, `calibrate`.
@@ -720,13 +720,13 @@ copy). The map's section is the heading it stands under.
 | `refDelete` | reference store CRUD | `RefsScreen` | 7n | `REFS_ENV` | assets refs-pure windows |
 | `blobBytes` | reference store CRUD | `RefImporter` | 7n | `REF_IMPORTER_ENV` | ipad-pure refimporter-pure |
 | `blobText` | reference store CRUD | `RefImporter` | 7n | `REF_IMPORTER_ENV` | ipad-pure refimporter-pure |
-| `reviewDeck` | Spaced repetition (FSRS-5, src/core/fsrs.js) + active recall | `QuizDeck` | 7l | `QUIZ_DECK_ENV` | confusable-pure quizdeck-pure |
-| `observeReviewQueue` | active-recall rating (shown after the explanation, review se | `ReviewQueue` | 7l | `STUDY_ENV` `QUIZ_RATE_ENV` | quiz-pure study-pure |
-| `bumpStreak` | active-recall rating (shown after the explanation, review se | `ProgressData` | 7l | `QUIZ_RATE_ENV` | quiz-pure |
-| `logAnswer` | local progress tracking + stats | `ProgressData` | 7l | — | — |
+| `reviewDeck` | Spaced repetition (FSRS-5, src/core/fsrs.js) + active recall | `QuizDeck` | done (7l) | `QUIZ_DECK_ENV` | confusable-pure quizdeck-pure |
+| `observeReviewQueue` | active-recall rating (shown after the explanation, review se | `ReviewQueue` | done (7l) | `STUDY_ENV` `QUIZ_RATE_ENV` | quiz-pure study-pure |
+| `bumpStreak` | active-recall rating (shown after the explanation, review se | `ProgressData` | done (7l) | `QUIZ_RATE_ENV` | quiz-pure |
+| `logAnswer` | local progress tracking + stats | `ProgressData` | done (7l) | — | — |
 | `requestPersistence` | local progress tracking + stats | `StatsScreen` | done (7e) | load: the boot | — |
-| `logRated` | local progress tracking + stats | `ProgressData` | 7l | `QUIZ_RATE_ENV` | quiz-pure |
-| `logStudyCompletion` | local progress tracking + stats | `ProgressData` | 7l | `MOCK_RUN_ENV` `QUIZ_ENV` | mock-pure quiz-pure |
+| `logRated` | local progress tracking + stats | `ProgressData` | done (7l) | `QUIZ_RATE_ENV` | quiz-pure |
+| `logStudyCompletion` | local progress tracking + stats | `ProgressData` | done (7l) | `MOCK_RUN_ENV` `QUIZ_ENV` | mock-pure quiz-pure |
 | `loadCirculation` | interactive Rhythm Lab | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `LAB_ENV` `PRACTICE_ENV` | rhythmlab-pure |
 | `labView` | the lab's state has one owner | one line: the Rhythm Lab's old names as views of `LAB` | stays: join | load: the lab views | rhythmlab-pure |
 | `loadWiggers` | the lab's state has one owner | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `LAB_ENV` load: `var AMBIENT` | rhythmlab-pure ⇄ |
@@ -842,9 +842,9 @@ copy). The map's section is the heading it stands under.
 | `settingsJump` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `ACTIONS` | — |
 | `openSettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `ACTIONS` | apexpage gemini layout quiznav readsize settings theme |
 | `scheduleDisplaySettings` | reading width | `Page` | done (7g) | — | — |
-| `recordResume` | navigation | `Resume` | 7l | `QUIZ_ENV` | quiz-pure resume-pure |
-| `saveResume` | navigation | `Resume` | 7l | `QUIZ_START_ENV` `QUIZ_ENV` | quiz-pure |
-| `clearResume` | navigation | `Resume` | 7l | `QUIZ_ENV` | quiz-pure resume |
+| `recordResume` | navigation | `Resume` | done (7l) | `QUIZ_ENV` | quiz-pure resume-pure |
+| `saveResume` | navigation | `Resume` | done (7l) | `QUIZ_START_ENV` `QUIZ_ENV` | quiz-pure |
+| `clearResume` | navigation | `Resume` | done (7l) | `QUIZ_ENV` | quiz-pure resume |
 | `VOICE_SR` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | — | — |
 | `voiceAvailable` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | — | sessions-pure |
 | `voiceSay` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | — | — |
@@ -853,11 +853,11 @@ copy). The map's section is the heading it stands under.
 | `startVoice` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | `ACTIONS` | sessions-pure voicescreen |
 | `stopVoice` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | `MOCK_RUN_ENV` `ACTIONS` | mock-pure voicescreen |
 | `runVoice` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | — | — |
-| `hapticAnswer` | Exam date | `QuizScreen` | 7l | `QUIZ_ENV` | quiz-pure |
-| `recordAnswer` | Exam date | `QuizScreen` | 7l | `MOCK_RUN_ENV` `QUIZ_ENV` | mock-pure quiz-pure quiznav |
-| `seedFirstCard` | Exam date | `QuizScreen` | 7l | `QUIZ_ENV` | quiz-pure |
+| `hapticAnswer` | Exam date | `QuizScreen` | done (7l) | `QUIZ_ENV` | quiz-pure |
+| `recordAnswer` | Exam date | `QuizScreen` | done (7l) | `MOCK_RUN_ENV` `QUIZ_ENV` | mock-pure quiz-pure quiznav |
+| `seedFirstCard` | Exam date | `QuizScreen` | done (7l) | `QUIZ_ENV` | quiz-pure |
 | `restoreQuizState` | Exam date | `QuizScreen` | 7m | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | flags mockreport-pure mockscreen quiz-pure |
-| `announceResult` | Exam date | `QuizScreen` | 7l | `QUIZ_ENV` | mockscreen quiz-pure |
+| `announceResult` | Exam date | `QuizScreen` | done (7l) | `QUIZ_ENV` | mockscreen quiz-pure |
 | `focusEl` | Exam date | `Page` | 7m | `MOCK_ENV` `STUDY_ENV` `SESSIONS_ENV` `QUIZ_ENV` | flags mock-pure quiz-pure sessions-pure study-pure |
 | `clearAnnounce` | Exam date | `QuizScreen` | 7m | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | mockreport-pure quiz-pure |
 | `markShown` | Exam date | `QuizScreen` | 7m | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | mockreport-pure quiz-pure |
