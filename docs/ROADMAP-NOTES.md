@@ -861,6 +861,55 @@ listener reads it. The three listeners stay where they stood, below the slot and
 Held by `verify-shared-pure`, new, each check seen to fail; `verify-progress-pure`'s check that `takeShared` takes a record
 through the page's `adoptProgress` now reads the page's line, the env's arrow and the module, and was seen to fail on each.
 Next: 7g, reading, theme and focus.
+*Done (8 December 2026):* part 7g, reading, theme and focus (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)").
+Twenty-one functions are `src/app/page.js`'s, each body as it stood (undoing the renames gives back the shell's text exactly):
+the text size, the reading width, the display settings and the frame they are measured in (`READING_ENV`); focus mode, the
+theme chosen and the system's, the renderers told, and a chapter's ink (`THEME_ENV`, which asks for the 3D heart, the 12-lead
+and the cycle diagram when it uses them); the glass colour (`GLASS_ENV`, above the IIFE that runs it as the script loads);
+and `readingAnchor`, `clearTune`, the inert fallback (`Page.inert`), the keyboard hints and the splash, which use no page name.
+Each reads the browser's own names as the page did. `chInk` went to `Page` rather than the design's `TextKit`, which keeps no
+DOM: it reads a computed style. `verify-theme`, which replaces `notifyThemeRenderers` from inside the page, is still the one
+reached: the module calls it through `THEME_ENV`. Held by `verify-page-pure`, extended with each moved behaviour over a stub
+document and storage, the page's twenty-one lines, the three envs read from the page and run, and their places in the load;
+`verify-ipad-pure` reads the inert fallback in the module and still holds every `.inert` write to it; the five kit suites that
+cut `chInk` from the page run its line, `THEME_ENV` and the module. Each new or changed check seen to fail. `verify-glass`,
+which builds its fixture from the shell's Glass block, failed five checks in Chromium (the block's `glassSync()` reached a
+`Page` the fixture did not have); it now puts `src/app/page.js` in front of the block, as the slot stands in the app.
+Next: 7h, the Settings sheet.
+*Done (9 December 2026):* part 7h, the Settings sheet (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). Twenty functions
+are `src/app/settings.js`'s (`SettingsScreen`): the sheet opened and closed, the text-size and reading-width rows, a display
+choice and reset, the selects set to what holds, the Home heart's and Apex's choices, the sheet's Apex, device and theme
+parts, the build's stamp, the section in view and a jump to one. Each body as it stood: undoing the renames gives back the
+shell's text exactly, but for the two locals the markup-drawing functions keep (`const icon=env.icon`, `const e=env.e`),
+so `${icon(` stays where `verify-ui-pure` and `verify-icons-pure` read it. `SETTINGS_ENV` hands the page's names, each
+asked for when used, `icon` itself, and an arrow into each page name called, the twenty among them, so the browser suites
+that call `openSettings`, `closeSettings` and the rest from inside the page reach the same functions. Where the sheet
+returns focus, and the provider it shows, are now the module's. Held by `verify-settings-pure`, new, over a stub document
+and storage and a recording env, each check seen to fail.
+*Done (8 December 2026):* part 7s, the session brain (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken out of
+order at the owner's ask. `syncApexBrain()`, `apexSessionHtml()`, `paintApexSession()`, `toggleSessionDetail()`,
+`sessionBrainTap()` and `sessionBrainKey()` are `src/ui/sessionbrain.js`'s `SessionBrain.sync`, `panelHtml`, `paint`, `toggle`,
+`tap` and `key`: the page's bodies as they stood, reaching the page through `env.` and the module's own `orbHtml`, `dockHtml`,
+`nearest`, `layout` and `step` without the `SessionBrain.` prefix. The reader's pick and the button's last drawing (`sbSel`,
+`sbAt`, `sbDrawn`, `sbDetail`) are the module's: only these read them. `SESSION_BRAIN_ENV` stands below the slot and above the
+boot, which asks for the panel's session. `sessionBrainModel()` and `onSession()` stay the page's one-liners. Held by
+`verify-sessionbrain-pure`, extended by 13 checks over a fresh module and a stub document, each seen to fail (the one for no
+screen transform only as the suite throwing).
+*Done (8 December 2026):* part 7w, the frames panel, also out of order at the owner's ask. `openFrames()`, `closeFrames()`
+and `framesWanted()` are `src/app/frames.js`'s `FramesPanel.open`, `close` and `wanted`: the page's bodies as they stood
+(`env.closeFrames` the only rename), with the line's timer the module's. The slot and `FRAMES_ENV` stand above the boot, which
+asks for both. Held by `verify-framemeter-pure`, extended by 8 checks over the module in a context of its own and the page's
+lines, each seen to fail (the tap's only as the suite throwing).
+*Done (9 December 2026):* part 7i, the pen and its rail (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). `sweepInkHosts`,
+`inkComp`, `repaintAll` and `mountInk` are `src/ui/ink.js`'s (`Ink.sweep`, `comp`, `repaintAll`, `mount`); `armAutoMinimize`,
+`disarmAutoMinimize`, `railMin`, `attachNotes`, `drawNotes`, `refreshRail`, `syncInkMode`, `pencilOn` and `syncRailShown` are
+`src/ui/rail.js`'s. Each body as it stood (undoing the renames gives back the shell's text exactly), handed `PEN_ENV`: the
+page's names, `autoMinTimer` by getter and setter (`verify-polish` reads it from inside the page), and an arrow into each page
+name called, so `verify-readsize`'s replacement of `syncRailShown` is still the one reached. Held by `verify-ink-pure` and
+`verify-rail-pure`, each extended with the moved behaviour over stub documents and envs, the page's one-line names, and
+`PEN_ENV` read from the page and run; their scans of what each module asks of `INK_SAVE_ENV` and `RAIL_ENV` stop where the 7i
+part begins. Each new or changed check seen to fail.
+Next: 7j, the draw's parts and the header's capsule.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

@@ -189,7 +189,7 @@ jobs:
         run: node tests/verify-oneshot-pure.js
       - name: a Gemini key's model pages are asked with each token, five at most, and every way it fails is said (14 checks)
         run: node tests/verify-geminimodels-pure.js
-      - name: a toast made once above the home indicator, to the top of whichever scrolls, the theme as the browser reads it, every screen's ENV keys into the page's own functions, a screen change drawn through one view transition with everything else drawn at once, and the reading settings applied where they are measured, the figure beside its stem only where two columns fit (64 checks)
+      - name: a toast made once above the home indicator, to the top of whichever scrolls, the theme as the browser reads it, every screen's ENV keys into the page's own functions, a screen change drawn through one view transition with everything else drawn at once, and the reading settings applied where they are measured, the figure beside its stem only where two columns fit (93 checks)
         run: node tests/verify-page-pure.js
       - name: every function at the top of the shell is a call into a module or placed by part 7's design, each placed once and still the page's own, the dead named nowhere else, and the design's table and the E1 panel saying the same (12 checks)
         run: node tests/verify-e1done-pure.js
@@ -199,6 +199,8 @@ jobs:
         run: node tests/verify-ecgmonitor-pure.js
       - name: what the split build lifts out of the page is loaded once when first wanted, a failed load asked again, and the page's six names are one line each above the load's first ask (35 checks)
         run: node tests/verify-lazy-pure.js
+      - name: the Settings sheet draws its rows, keeps and applies each choice in the page's order, opens and closes as it did, and the page's twenty names are one line each over its env (31 checks)
+        run: node tests/verify-settings-pure.js
       - name: the progress record is written whole, at once, with a newer copy's fields carried through and never while the page restores or waits to reload, read at launch, and taken from another window only as a restore would take it (61 checks)
         run: node tests/verify-progress-pure.js
       - name: a related question's card escapes every word from the bank, marks only the right option, the page keeps no markup of its own, and closing it takes an open figure down at once (22 checks)
@@ -223,7 +225,7 @@ jobs:
         run: node tests/verify-fence-pure.js
       - name: every theme is one the app can draw, a saved choice is its theme or Auto, and the script before paint draws each as the table says, and a theme's row in Settings (28 checks)
         run: node tests/verify-themes-pure.js
-      - name: a point per question in the brain, each in its state; the Apex button wears it and Apex opens on it, where a question is picked and gone to and the session asked about; one motion, which rests, and the session's model is read from S as the page read it (64 checks)
+      - name: a point per question in the brain, each in its state; the Apex button wears it and Apex opens on it, where a question is picked and gone to and the session asked about; one motion, which rests, and the session's model is read from S as the page read it (77 checks)
         run: node tests/verify-sessionbrain-pure.js
       - name: the build's notes reach a device and are kept up to date, and a note the fellow wrote or edited is never touched (19 checks)
         run: node tests/verify-refseed-pure.js
@@ -243,7 +245,7 @@ jobs:
         run: node tests/verify-apexcontext-pure.js
       - name: what Apex keeps from a sitting - once, only where a model can be asked, three lines at most, each its own reading (17 checks)
         run: node tests/verify-apexsummary-pure.js
-      - name: the pen's layer over a host - a canvas only with ink or a pen in hand, the palm ignored near the Pencil, a stroke kept and saved, the eraser's reach, the live canvas, and whether a question carries marks (42 checks)
+      - name: the pen's layer over a host - a canvas only with ink or a pen in hand, the palm ignored near the Pencil, a stroke kept and saved, the eraser's reach, the live canvas, and whether a question carries marks (51 checks)
         run: node tests/verify-ink-pure.js
       - name: the ECG along the pearl's card - only on Home's first page and visible, once per column, the contrast budget halved when dark, the tail one stroke, still under reduced motion (31 checks)
         run: node tests/verify-pearlcurrent-pure.js
@@ -255,7 +257,7 @@ jobs:
         run: node tests/verify-figviewer-pure.js
       - name: connecting Apex - no message carries a key, the saved connection tested, another vendor's key refused, the models asked for and kept, nothing once Settings closes, and its markup with model names escaped (51 checks)
         run: node tests/verify-apexsetup-pure.js
-      - name: the pen's tool rail and sticky notes - put away not redrawn for nothing, every tool, colour and size, undo and clear only this question's, a note kept and dragged, each tool's palette (50 checks)
+      - name: the pen's tool rail and sticky notes - put away not redrawn for nothing, every tool, colour and size, undo and clear only this question's, a note kept and dragged, each tool's palette (64 checks)
         run: node tests/verify-rail-pure.js
       - name: the Brain page, live - never with reduced motion, thirty draws a second at most, paused while covered, sparks and flashes drawn, still under a finger, reading the layout the Brain page keeps (31 checks)
         run: node tests/verify-brainlive-pure.js
@@ -269,7 +271,7 @@ jobs:
         run: node tests/verify-progressdata-pure.js
       - name: an encrypted backup is the five fields of its envelope, opened only at its fixed cost with its format and version as additional data, refusing what is damaged, the same letters open it however they were typed, and a new one needs twelve characters (24 checks)
         run: node tests/verify-backupcrypto-pure.js
-      - name: the frame meter counts a canvas's frames, not its draw calls, a canvas apart from another, and what was drawn off screen or behind a hidden page outside an animation frame (20 checks)
+      - name: the frame meter counts a canvas's frames, not its draw calls, a canvas apart from another, and what was drawn off screen or behind a hidden page outside an animation frame (28 checks)
         run: node tests/verify-framemeter-pure.js
       - name: an imported file becomes notes, its front matter read and never a note, one note per heading outside a fenced block, and an image link finds its figure only where the match is unique (30 checks)
         run: node tests/verify-refimport-pure.js

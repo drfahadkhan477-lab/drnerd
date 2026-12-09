@@ -179,6 +179,51 @@ function railAction(a,env){
 
 function palette(tool,hl,ink){ return tool==='hl'?hl:ink; }
 
-root.Rail = { buildRail, railAction, selectTool, buildSticky, addSticky, palette };
+/* Moved from the page in E1, part 7i, each as it stood (undoing the renames gives back the shell's text exactly), handed
+   PEN_ENV: the rail minimised after a still pen and on demand, a host's sticky notes, the rail drawn again, the pen's mode on
+   each host, whether the pencil's tools are offered, and the rail shown only on a question with the tools on. autoMinTimer
+   stays the page's (verify-polish reads it), reached through env's getter and setter. */
+function armAutoMinimize(env){
+  env.disarmAutoMinimize();
+  if(!env.T().autoMin||env.T().min) return;
+  env.autoMinTimer=env.PencilFX().armAutoMinimize(2400,()=>{ if(env.T().autoMin&&!env.T().min) env.railMin(true); });
+}
+
+function disarmAutoMinimize(env){ if(env.autoMinTimer){ clearTimeout(env.autoMinTimer); env.autoMinTimer=null; } }
+
+function railMin(v,env){ env.T().min=v; if(!v)env.T().active=env.T().active;
+  try{localStorage.setItem('accsap12.railmin',v?'1':'0');}catch(_){}
+  if(v){env.T().active=false;env.syncInkMode();} env.buildRail(); }
+
+function attachNotes(host,qid,env){
+  if(!host||host.__notes)return;
+  host.__notes=qid; host.classList.add('ink-host');
+  const layer=document.createElement('div');
+  layer.className='note-layer'; host.appendChild(layer);
+  host.__noteLayer=layer;
+  env.drawNotes(host,qid);
+}
+
+function drawNotes(host,qid,env){
+  const layer=host.__noteLayer; if(!layer)return;
+  layer.innerHTML='';
+  (env.NOTES()[qid]||[]).forEach(n=>layer.appendChild(env.buildSticky(host,qid,n)));
+}
+
+function refreshRail(env){ if(document.getElementById('rail')) env.buildRail(); }
+
+function syncInkMode(env){
+  document.querySelectorAll('.ink-host').forEach(h=>{ if(env.T().active&&h.__make)h.__make(); h.classList.toggle('ink-on',env.T().active); });
+}
+
+function pencilOn(env){ return env.displaySettings().pencil==='on'; }
+
+function syncRailShown(env){
+  const rail=document.getElementById('rail'); if(!rail) return;
+  rail.classList.toggle('hidden',env.S().screen!=='quiz'||!env.pencilOn());
+  if(!env.pencilOn()&&(env.T().active||env.T().erase)){ env.T().active=false; env.T().erase=false; env.syncInkMode(); env.buildRail(); }
+}
+
+root.Rail = { buildRail, railAction, selectTool, buildSticky, addSticky, palette, armAutoMinimize, disarmAutoMinimize, railMin, attachNotes, drawNotes, refreshRail, syncInkMode, pencilOn, syncRailShown };
 
 })(typeof window !== 'undefined' ? window : this);

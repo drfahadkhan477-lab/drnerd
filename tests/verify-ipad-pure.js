@@ -590,13 +590,18 @@ head('iPadOS standalone safe areas, fast sequential taps, cold-start chrome and 
      bootMismatches.length === 0,
      `shell=${shellMeta}, pwa=${pwaTheme}, daylight=${Themes.byId.daylight.bar}` + (bootMismatches.length ? '; ' + bootMismatches.slice(0, 3).join(', ') : ''));
 
-  /* 5. setInert() fallback for iPadOS 13.4–15.4 where HTMLElement.prototype.inert is absent. */
-  const setInertSpan = shellCode.match(/function setInert\(el,on\)\{[\s\S]*?\n\}/);
-  const withoutSetInert = setInertSpan ? shellCode.replace(setInertSpan[0], '') : shellCode;
-  const rawInertWrites = (withoutSetInert.match(/\.inert\s*=/g) || []).length;
-  ok('every .inert write in the shell goes through setInert(), with focusable-descendant fallback for iPadOS 13.4–15.4',
-     !!setInertSpan && rawInertWrites === 0 && /data-inert-tab/.test(setInertSpan[0]) && /\[inert\]\{pointer-events:none\}/.test(ipadCss),
-     `setInert=${!!setInertSpan}, rawWrites=${rawInertWrites}`);
+  /* 5. setInert() fallback for iPadOS 13.4–15.4 where HTMLElement.prototype.inert is absent. Since E1 part 7g the
+     page's setInert() is one line into src/app/page.js's Page.inert, which holds the fallback; every other .inert write,
+     in the shell or in src/, is a write that skips it. */
+  const pageMod = blanked(path.join(ROOT, 'src', 'app', 'page.js'));
+  const inertSpan = pageMod.match(/function inert\(el,on\)\{[\s\S]*?\n\}/);
+  const oneLine = shellCode.split('function setInert(el,on){ Page.inert(el,on); }').length === 2;
+  const rawWrites = [['app/systole.html', shellCode]].concat(SRC_FILES.map(f => [path.relative(ROOT, f), blanked(f)]))
+    .map(([f, t]) => [f, (f === path.join('src', 'app', 'page.js') && inertSpan ? t.replace(inertSpan[0], '') : t).match(/\.inert\s*=/g) || []])
+    .filter(([, m]) => m.length).map(([f, m]) => f + ' ×' + m.length);
+  ok('every .inert write goes through setInert(), one line into Page.inert, with focusable-descendant fallback for iPadOS 13.4–15.4',
+     oneLine && !!inertSpan && rawWrites.length === 0 && /data-inert-tab/.test(inertSpan[0]) && /\[inert\]\{pointer-events:none\}/.test(ipadCss),
+     `setInert one line=${oneLine}, Page.inert=${!!inertSpan}, raw writes: ${rawWrites.join(' ') || 'none'}`);
 }
 
 head('and the floor is written down where somebody will find it');

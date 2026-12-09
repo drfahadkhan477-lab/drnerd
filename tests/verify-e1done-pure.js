@@ -66,19 +66,9 @@ const PENDING = [
   ['7d', 'the trace monitor', []],   // done: ECGMonitor, feedbackBlip (EcgMonitor)
   ['7e', 'the record\'s writers, the backup and the figures card', []],   // done: part 7e (Progress, Store, ReviewLog, Ink, StatsScreen)
   ['7f', 'several windows', []],   // done: refDrafted, fieldFocused, drawShared, showShared, takeShared, onProgressStorage, catchUpShared (Shared)
-  ['7g', 'reading, theme and focus', [
-   'readSize', 'applyReadSize', 'setReadSize', 'readWidth', 'applyReadWidth', 'setReadWidth', 'clearTune',
-   'readingAnchor', 'displaySettings', 'scheduleDisplaySettings', 'applyFocus', 'toggleFocusMode',
-   'notifyThemeRenderers', 'themeSystemChanged', 'watchSystemTheme', 'setTheme', 'glassSync', 'setInert', 'keysSeen',
-   'chInk', 'dismissSplash']],
-  ['7h', 'the Settings sheet', [
-   'readWidthHtml', 'readSizeHtml', 'updateDisplaySetting', 'syncSettingsControls', 'setHeartModel',
-   'setHomeWallpaper', 'setHeartMotion', 'buildStamp', 'settingsDevice', 'settingsSpy', 'refreshSettingsThemes',
-   'closeSettings', 'settingsApex', 'resetDisplaySettings', 'settingsJump', 'openSettings', 'aiSettings',
-   'setApexOpens', 'setApexGrounded', 'apexOpensFull']],
-  ['7i', 'the pen and its rail', [
-   'sweepInkHosts', 'inkComp', 'armAutoMinimize', 'disarmAutoMinimize', 'railMin', 'attachNotes', 'drawNotes',
-   'refreshRail', 'syncInkMode', 'repaintAll', 'mountInk', 'pencilOn', 'syncRailShown']],
+  ['7g', 'reading, theme and focus', []],   // done: part 7g (Page)
+  ['7h', 'the Settings sheet', []],   // done: part 7h (SettingsScreen, src/app/settings.js)
+  ['7i', 'the pen and its rail', []],   // done: part 7i (Ink, Rail)
   ['7j', 'the draw\'s parts and the header\'s capsule', [
    'showCrashScreen', 'settleEntrances', 'mountScrollReveal', 'buildScreen', 'mountChapterBars', 'attachEvents',
    'gnavSync', 'gnavGo', 'buildNav']],
@@ -106,9 +96,7 @@ const PENDING = [
   ['7r', 'Apex\'s panel', [
    'apexPanelState', 'apexPanelRestore', 'apexLocalAction', 'apexPutPanel', 'apexFigsFor', 'mountApexAvatar',
    'apexSetState', 'apexPulse', 'mountFabAvatar', 'toggleApexFull', 'apexIsFull', 'openHomeApex', 'toggleAI', 'buildAI']],
-  ['7s', 'the session brain', [
-   'syncApexBrain', 'apexSessionHtml', 'paintApexSession', 'toggleSessionDetail', 'sessionBrainTap',
-   'sessionBrainKey']],
+  ['7s', 'the session brain', []],   // done: syncApexBrain, apexSessionHtml, paintApexSession, toggleSessionDetail, sessionBrainTap, sessionBrainKey (SessionBrain)
   ['7t', 'Home\'s heart', [
    'setHeroLesion', 'applyHeroLesion', 'toggleHeroMechanics', 'cssColor', 'mountBullseye', 'mountHero',
    'startHeroRotation', 'heroLoadScan', 'paintHeroScanCredit', 'toggleHeroCredit', 'setHeroBeatRate',
@@ -119,8 +107,7 @@ const PENDING = [
   ['7v', 'Home\'s pager and the Brain page', [
    'brainPick', 'brainTap', 'brainKey', 'homeMotionOK', 'homePagerScroll', 'homePagerSync', 'homeMark',
    'homeFillBrain', 'homeGo', 'homeOpen', 'mountHomePager']],
-  ['7w', 'the frames panel', [
-   'openFrames', 'closeFrames', 'framesWanted']],
+  ['7w', 'the frames panel', []],   // done: openFrames, closeFrames, framesWanted (FramesPanel)
 ];
 /* Waiting for the owner: nothing now. buildAI was here (part 4 kept it the page's as "the part that touches the page",
    which is not one of the four reasons); the owner decided it moves into ApexPanel in 7r. */
