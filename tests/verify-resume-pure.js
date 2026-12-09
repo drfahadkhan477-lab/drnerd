@@ -96,10 +96,44 @@ head('the page\'s names are the calls into this');
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const n = t => page.split(t).length - 1;
   ok('resumeKey() and restoreDeck() are one line each, handing over the page\'s record', n('function resumeKey(ch,mode){ return Resume.key(ch,mode); }') === 1 && n('function restoreDeck(qs,key){ return Resume.restore(key&&S.resume[key],qs); }') === 1);
-  ok('recordResume() keeps the deck through the module, with the time', n('  Resume.keep(S.resume,key,{ids:S.questions.map(q=>q.id), i:S.qIdx,') === 1 && n('answers:S.answers, correct:S.quizCorrect, total:S.quizTotal, ts:Date.now()});') === 1);
+  /* recordResume(), saveResume() and clearResume() are the module's since E1 part 7l; the page keeps a line each. */
+  const LINES = ['function recordResume(){ return Resume.recordResume(RESUME_ENV); }', 'function saveResume(){ Resume.saveResume(RESUME_ENV); }',
+    'function clearResume(ch,mode){ return Resume.clearResume(ch,mode,RESUME_ENV); }'];
+  ok('recordResume(), saveResume() and clearResume() are one line each into the module, over RESUME_ENV', LINES.every(l => n(l) === 1), LINES.filter(l => n(l) !== 1).join(' | '));
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'resume.js'), 'utf8'));
+  ok('recordResume() keeps the deck through keep(), with the time', MOD.split('  keep(env.S().resume,key,{ids:env.S().questions.map(q=>q.id), i:env.S().qIdx,').length === 2
+     && MOD.split('answers:env.S().answers, correct:env.S().quizCorrect, total:env.S().quizTotal, ts:Date.now()});').length === 2);
   const slot = page.indexOf('@@SLOT[src:src/core/resume.js]@@');
   ok('the module is written into the page once, above them', slot >= 0 && n('@@SLOT[src:src/core/resume.js]@@') === 1 && slot < page.indexOf('function resumeKey('), slot < 0 ? 'no slot' : 'slot at ' + slot);
   ok('and the page keeps no second copy of the rules', n('RESUME_MAX') === 0 && n("'all|'+") === 0 && n('answers[i].selected!=null') === 0);
+}
+
+head('moved from the page in E1, part 7l: the deck on screen kept, saved, and cleared');
+{
+  const world = (S, keyed = true) => {
+    const log = [];
+    const env = { S: () => S, resumeKey: (ch, mode) => (keyed ? ch + '/' + mode : null), save: () => log.push('save'), recordResume: () => (log.push('recordResume'), keyed) };
+    return { env, log, S };
+  };
+  const quiz = () => ({ chapter: 'V', mode: 'all', screen: 'quiz', questions: POOL.slice(0, 3), qIdx: 1, answers: { 0: { selected: 2 } }, quizCorrect: 1, quizTotal: 1, resume: {} });
+  { const w = world(quiz()); const kept = safely(() => R.recordResume(w.env)); const rec = w.S.resume['V/all'] || {};
+    ok('the deck on screen is kept under its key, with where it is, what was answered and when, and nothing saved',
+       kept === true && J(rec.ids) === J(['q1', 'q2', 'q3']) && rec.i === 1 && J(rec.answers) === J({ 0: { selected: 2 } }) && rec.correct === 1 && rec.total === 1 && typeof rec.ts === 'number' && w.log.length === 0, J([kept, rec, w.log]));
+    const off = world(Object.assign(quiz(), { screen: 'home' })), none = world(Object.assign(quiz(), { questions: [] })), nokey = world(quiz(), false);
+    const r = [off, none, nokey].map(x => safely(() => R.recordResume(x.env)));
+    ok('off the quiz, with no deck, or in a mode never kept, nothing is kept', J(r) === J([false, false, false]) && [off, none, nokey].every(x => J(x.S.resume) === '{}'), J(r)); }
+  { const w = world(quiz()); safely(() => R.saveResume(w.env)); const n = world(quiz(), false); safely(() => R.saveResume(n.env));
+    ok('saving keeps the deck and then saves, and saves nothing when nothing was kept', J(w.log) === J(['recordResume', 'save']) && J(n.log) === J(['recordResume']), J([w.log, n.log])); }
+  { const S = quiz(); S.resume = { 'V/all': { ids: ['q1'] }, 'W/all': { ids: ['q2'] } }; const w = world(S);
+    const a = safely(() => R.clearResume('V', 'all', w.env)), b = safely(() => R.clearResume('X', 'all', w.env));
+    const n = world(quiz(), false); const c = safely(() => R.clearResume('V', 'all', n.env));
+    ok('clearing drops that deck alone and saves; one not kept, or a mode never kept, is no change and no save',
+       a === true && b === false && c === false && J(Object.keys(w.S.resume)) === J(['W/all']) && J(w.log) === J(['save']) && n.log.length === 0, J([a, b, c, w.S.resume, w.log])); }
+  const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'resume.js'), 'utf8'));
+  const asked = [...new Set([...MOD.slice(MOD.indexOf('function recordResume(')).matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  ok('RESUME_ENV lends the page\'s own names, and only what the three ask', page.split('const RESUME_ENV={S:()=>S,resumeKey:(ch,mode)=>resumeKey(ch,mode),recordResume:()=>recordResume(),save:()=>save()};').length === 2
+     && J(asked) === J(['S', 'recordResume', 'resumeKey', 'save']) && !page.includes('delete S.resume[key]'), J(asked));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
