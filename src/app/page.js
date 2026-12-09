@@ -480,6 +480,15 @@ function attachEvents(env){
   });
 }
 
-root.Page = { toast, top, applyTheme, render, renderNow, display, TOAST_MS,
+/* Moved from the page in E1, part 7m, each as it stood (undoing the renames gives back the shell's text exactly). */
+function focusEl(sel){
+  const el=document.querySelector(sel);
+  if(el){ try{ el.focus({preventScroll:true}); }catch(_){ el.focus(); } }
+}
+
+function goHome(env){if(typeof env.closePeek==='function')env.closePeek();
+  Object.assign(env.S(),{screen:'home',selected:null,answered:false,zoomed:-1});env.render();env.toTop();}
+
+root.Page = { focusEl, goHome, toast, top, applyTheme, render, renderNow, display, TOAST_MS,
   readSize, applyReadSize, setReadSize, readWidth, applyReadWidth, setReadWidth, clearTune, readingAnchor, displaySettings, scheduleDisplay, applyFocus, toggleFocusMode, notifyThemeRenderers, themeSystemChanged, watchSystemTheme, setTheme, glassSync, inert, keysSeen, chInk, dismissSplash, crash, settle, mountScrollReveal, buildScreen, mountChapterBars, attachEvents };
 })(typeof window !== 'undefined' ? window : this);

@@ -957,7 +957,11 @@ function setLab(k){ RhythmLabScreen.setKind(LAB,k,LAB_ENV); }
 /* Every draw asks for this, not only a draw of the Lab, so the monitor's loop ends with the screen (RhythmLabScreen.mountLab). */
 function mountLab(){ RhythmLabScreen.mountLab(LAB,LAB_ENV); }
 let __lastReadoutPaint=0;
-function goLab(){ S.screen='lab'; render(); toTop(); }
+/* The ways to Home, the Lab, Practice and Labs are src/app/page.js's, rhythmlab.js's, practicescreen.js's and home.js's
+   (E1, part 7m), handed GO_ENV; closePeek is handed only where the page has it, and homePage by getter and setter. */
+const GO_ENV={S:()=>S,render:()=>render(),toTop:()=>toTop(),goHome:()=>goHome(),get closePeek(){ return typeof closePeek==='function'?closePeek:undefined; },
+  get homePage(){ return homePage; },set homePage(v){ homePage=v; }};
+function goLab(){ RhythmLabScreen.goLab(GO_ENV); }
 
 /* Practice Lab's wiring is available before the split build loads its UI. */
 @@SLOT[src:src/app/practicescreen.js]@@
@@ -970,7 +974,7 @@ const PRACTICE_ENV={
 };
 function buildPractice(){ return PracticeScreen.screenHtml(); }
 function mountPractice(){ PracticeScreen.mount(PRACTICE_ENV); }
-function goPractice(){ S.screen='practice'; render(); toTop(); }
+function goPractice(){ PracticeScreen.goPractice(GO_ENV); }
 
 /* ═══════════ Apex agent — client-side tool loop ═══════════ */
 'use strict';
@@ -1172,16 +1176,12 @@ function openQuestionFigures(qid,i,ev,trigger){
    them onto these questions by position, so question 2 opened answered, its options locked, never scored.
    And it has no saved place ('pick' is no mode resumeKey() keeps): as 'all' it took the chapter's or the
    whole bank's place, overwrote it with its own at the first answer, and deleted it when it finished. */
-function startAdhocQuiz(qs,ch){
-  Object.assign(S,{screen:'quiz',chapter:ch,questions:qs,qIdx:0,selected:null,
-    answered:false,zoomed:-1,mode:'pick',quizCorrect:0,quizTotal:0,answers:{},resumed:false});
-  render(); toTop(); markShown();
-}
-function jumpTo(id){
-  const q=ALL_Q.find(x=>x.id===id); if(!q||q.bad)return;
-  closePeek();
-  startAdhocQuiz([q],q.ch);
-}
+/* The ways into a question and back over it are src/app/quiz.js's (E1, part 7m): a deck of the questions picked, one question
+   by id, the answer restored, the time it was shown, and the deck started again, handed QUIZ_WAY_ENV. */
+const QUIZ_WAY_ENV={S:()=>S,ALL_Q:()=>ALL_Q,render:()=>render(),toTop:()=>toTop(),markShown:()=>markShown(),startAdhocQuiz:(qs,ch)=>startAdhocQuiz(qs,ch),
+  get closePeek(){ return typeof closePeek==='function'?closePeek:undefined; },clearResume:(ch,mode)=>clearResume(ch,mode),startQuiz:(ch,mode)=>startQuiz(ch,mode)};
+function startAdhocQuiz(qs,ch){ QuizScreen.startAdhocQuiz(qs,ch,QUIZ_WAY_ENV); }
+function jumpTo(id){ QuizScreen.jumpTo(id,QUIZ_WAY_ENV); }
 
 /* ── the reference library screen ─────────────────────────────────────────── */
 let refEditing=null, refViewing=null;
@@ -2709,26 +2709,15 @@ function recordAnswer(q,ok,mode,extra){ QuizScreen.recordAnswer(q,ok,mode,extra,
    a mock block or its review, which schedule nothing (a blank answered there is one practice answer and
    only that); never over a card that exists. */
 function seedFirstCard(q,ok,cf,mode){ QuizScreen.seedFirstCard(q,ok,cf,mode,QUIZ_ANSWER_ENV); }
-function restoreQuizState(){
-  const a=S.answers[S.qIdx];
-  S.selected=a?a.selected:null;
-  S.answered=!!(a && a.selected!=null);
-  S.zoomed=-1;
-}
+function restoreQuizState(){ QuizScreen.restoreQuizState(QUIZ_WAY_ENV); }
 function announceResult(ok,corr){ QuizScreen.announceResult(ok,corr); }
-function focusEl(sel){
-  const el=document.querySelector(sel);
-  if(el){ try{ el.focus({preventScroll:true}); }catch(_){ el.focus(); } }
-}
+function focusEl(sel){ Page.focusEl(sel); }
 /* A permanent region keeps whatever it last said. Left alone, a verdict from
    the previous question sits in the accessibility tree while a new, unanswered
    question is on screen — so anyone who navigates back to the region reads a
    result that belongs to a question they have left. Cleared on every move. */
-function clearAnnounce(){
-  const live=document.getElementById('srLive');
-  if(live)live.textContent='';
-}
-function markShown(){ S.shownAt=Date.now(); }
+function clearAnnounce(){ QuizScreen.clearAnnounce(); }
+function markShown(){ QuizScreen.markShown(QUIZ_WAY_ENV); }
 /* The time an answer took, and its five-minute ceiling, are src/core/calib.js's. */
 function answerMs(){ return Calib.answerMs(S.shownAt,Date.now()); }
 /* ── keys: the keyboard hints (.kb-keys, app/css/home-quiz.css) are offered only once a key is pressed outside a text
@@ -3002,14 +2991,8 @@ function toTop(){ Page.top(window,document); }
 /* The counterpart to resuming, and the reason resuming can be automatic: if
    the deck you came back to is not the one you wanted, one tap deals a new
    one. Forgetting first is what stops startQuiz simply restoring it again. */
-function restartQuiz(){
-  const ch=S.chapter, mode=S.mode;
-  clearResume(ch,mode);
-  S.resumed=false;
-  startQuiz(ch,mode);
-}
-function goHome(){if(typeof closePeek==='function')closePeek();
-  Object.assign(S,{screen:'home',selected:null,answered:false,zoomed:-1});render();toTop();}
+function restartQuiz(){ QuizScreen.restartQuiz(QUIZ_WAY_ENV); }
+function goHome(){ Page.goHome(GO_ENV); }
 /* Reset, with its confirm(), is src/app/stats.js, handed STATS_ENV. */
 function resetProgress(){ StatsScreen.reset(STATS_ENV); }
 /* ═══════════ Mock exam — the rules are src/core/mockexam.js; this is the screen ═══════════
@@ -3839,7 +3822,7 @@ function setExamDate(v){ StudyScreen.examDate(v,STUDY_ENV); }
 function clearFlags(){ StudyScreen.clearFlags(document,STUDY_ENV); }
 /* Sessions (round seven): the timed mock block and the voice drill, out of Study and into Labs, with the other things
    you do rather than read. */
-function goLabs(){ homePage=2; goHome(); }
+function goLabs(){ HomeScreen.goLabs(GO_ENV); }
 /* The Sessions screen's markup, with the mock exam's card and the voice card, is src/app/sessions.js, and so is what its
    card does: a setting chosen, the two-tap discard and the way in (docs/ROADMAP.md, E1). What the card is set to, whether
    discard is armed and the block itself stay the page's, lent in SESSIONS_ENV. goLabs() above, startMock() and
