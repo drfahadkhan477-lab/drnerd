@@ -48,31 +48,41 @@ store reviewer.
 ## What is left, in order
 
 1. **Done: the public build** (this document's first PR).
-2. **A user's own bank, imported in the app.** Today the import screen takes
-   only the zip that `tools/pack-content.js` makes, which needs Node and this
-   repository. Move `scripts/import-bank.js`'s CSV/JSON reading into a module
-   that the import screen also runs, so a user can pick a spreadsheet export.
-   Document the columns for users, not developers.
-3. **A public host.** Create a Cloudflare Pages project separate from the
+2. **Done: a user's own bank, imported in the app.** The import screen
+   takes a CSV, TSV or JSON file, or a .zip of one with a `figures/` folder,
+   as well as a package. `src/core/bankimport.js` is
+   `scripts/import-bank.js`'s reader, moved so that the app runs it too; the
+   app turns the file into a package and checks it with `BankPack.validate`
+   like any other. The bank is named after the file. A file with no chapter
+   column puts every question in a chapter of that name. The columns are
+   listed at the head of `scripts/import-bank.js`.
+   `verify-bankimport-pure` and `verify-bankstore` hold this.
+3. **Done: Home with a bank that has no notes.** An imported bank has no
+   reference notes, so Home has no pearl. On an iPad on its side the
+   question and the introduction ran under the hero, and upright they
+   filled only the left half. Two CSS rules lost on specificity;
+   `verify-homepager` now measures Home with no pearl at four iPad sizes.
+4. **A public host.** Create a Cloudflare Pages project separate from the
    Access-protected `systole` project, with no Access and no secrets, and
    deploy `build/public/dist` to it. Add a privacy policy (nothing is
    collected; Apex requests go from the device to the provider the user
    chose), terms, and a medical-education disclaimer. Decide whether the
    header keeps the owner's name and credentials.
-4. **Android.** Generate a Trusted Web Activity with Bubblewrap from the
+5. **Android.** Generate a Trusted Web Activity with Bubblewrap from the
    public site's manifest. Serve `/.well-known/assetlinks.json` with the
    signing key's fingerprint, and build the AAB. The owner holds the
    upload key; Play App Signing holds the app key.
-5. **Google Play.** A developer account ($25 once). The store listing,
+6. **Google Play.** A developer account ($25 once). The store listing,
    screenshots, data-safety form, content rating, and a closed test.
    Google requires new personal accounts to run a closed test with a
    minimum number of testers for a minimum period before production; read
    the current numbers in Play Console when the account is made.
-6. **Later.** A Claude key as well as a Gemini key in the public build
+7. **Later.** A Claude key as well as a Gemini key in the public build
    (today only hosted Claude exists). The App Store via Capacitor, built on a
    Mac. The 320 KB shell budget (`verify-pwa`) is measured on the full split
-   build; the code-only build is about 323 KB because it also carries the
-   zip reader and bank store, and nothing checks it against the budget yet.
+   build. The code-only build is larger because it also carries the zip
+   reader, the bank store and the importer, and nothing checks it against
+   that budget yet.
 
 ## Rules that stay
 
