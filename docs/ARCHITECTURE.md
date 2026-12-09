@@ -570,11 +570,11 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* None of the functions; the three listeners (`storage`, `pageshow`, `visibilitychange`) are statements, not functions, and stay where they stand, below `Shared`'s slot and env.
    *Suites that read them by name or text:* `verify-progress-pure` `verify-backup` `verify-windows`.
    *Browser, Chromium while iterating:* `windows`, `backup`, `flushguard`, `reflist`. *WebKit once at the end:* `windows`, `backup`.
-6. **7g, reading, theme and focus.** Into `Page`, `TextKit`: `readSize`, `applyReadSize`, `setReadSize`, `readWidth`, `applyReadWidth`, `setReadWidth`, `clearTune`, `readingAnchor`, `displaySettings`, `scheduleDisplaySettings`, `applyFocus`, `toggleFocusMode`, `notifyThemeRenderers`, `themeSystemChanged`, `watchSystemTheme`, `setTheme`, `glassSync`, `setInert`, `keysSeen`, `chInk`, `dismissSplash`.
+6. **7g, reading, theme and focus.** Into `Page`, `TextKit`: `readSize`, `applyReadSize`, `setReadSize`, `readWidth`, `applyReadWidth`, `setReadWidth`, `clearTune`, `readingAnchor`, `displaySettings`, `scheduleDisplaySettings`, `applyFocus`, `toggleFocusMode`, `notifyThemeRenderers`, `themeSystemChanged`, `watchSystemTheme`, `setTheme`, `glassSync`, `setInert`, `keysSeen`, `chInk`, `dismissSplash` (done: part 7g, all into `Page` over `READING_ENV`, `THEME_ENV` and `GLASS_ENV`; `chInk` went to `Page` rather than `TextKit`, which keeps no DOM, since it reads a computed style; `setInert` is `Page.inert`).
    *Load:* `glassSync` is reached at load by the glass IIFE; `applyReadSize`, `applyReadWidth`, `clearTune` and `watchSystemTheme` (with `themeSystemChanged` and `notifyThemeRenderers`) by the boot's statements; `dismissSplash` by the boot. `Page`'s slot (after `store.js`'s) stands above all of them; the new env (`READING_ENV` or more `DISPLAY_ENV` keys) has to stand above the glass IIFE too.
    *Suites that read them by name or text:* `verify-annotations-pure` `verify-cause-pure` `verify-homescreen-pure` `verify-ipad-pure` `verify-page-pure` `verify-quiz-pure` `verify-search-pure` `verify-study-pure` `verify-themes-pure` `_atlas-landing` `verify-a11y` `verify-backup` `verify-focus` `verify-glassbudget` `verify-home` `verify-homepager` `verify-ink` `verify-lab` `verify-layout` `verify-pearl` `verify-readsize` `verify-settings` `verify-theme` `verify-tokens` `verify-windows`. *Replaced from inside the page:* `verify-theme` replaces `notifyThemeRenderers`.
    *Browser, Chromium while iterating:* `readsize`, `settings`, `theme`, `focus`, `layout`, `glassbudget`, `floor`, `tokens`, `splash`, `a11y`. *WebKit once at the end:* `readsize`, `layout`, `theme`, `focus`, `floor`, `splash`.
-7. **7h, the Settings sheet.** Into `SettingsScreen` (new, `src/app/settings.js`): `readWidthHtml`, `readSizeHtml`, `updateDisplaySetting`, `syncSettingsControls`, `setHeartModel`, `setHomeWallpaper`, `setHeartMotion`, `buildStamp`, `settingsDevice`, `settingsSpy`, `refreshSettingsThemes`, `closeSettings`, `settingsApex`, `resetDisplaySettings`, `settingsJump`, `openSettings`, `aiSettings`, `setApexOpens`, `setApexGrounded`, `apexOpensFull`.
+7. **7h, the Settings sheet.** Into `SettingsScreen` (new, `src/app/settings.js`): `readWidthHtml`, `readSizeHtml`, `updateDisplaySetting`, `syncSettingsControls`, `setHeartModel`, `setHomeWallpaper`, `setHeartMotion`, `buildStamp`, `settingsDevice`, `settingsSpy`, `refreshSettingsThemes`, `closeSettings`, `settingsApex`, `resetDisplaySettings`, `settingsJump`, `openSettings`, `aiSettings`, `setApexOpens`, `setApexGrounded`, `apexOpensFull` (done: part 7h, over `SETTINGS_ENV`; where the sheet returns focus, and the provider it shows, are the module's).
    *Load:* None: the sheet is opened by a tap.
    *Suites that read them by name or text:* `verify-apexpage` `verify-gemini` `verify-homepager` `verify-ink` `verify-layout` `verify-polish` `verify-pwa` `verify-quietquiz` `verify-quiznav` `verify-readsize` `verify-settings` `verify-theme`.
    *Browser, Chromium while iterating:* `settings`, `readsize`, `theme`, `layout`, `apexpage`, `gemini`, `quiznav`, `homepager`, `taps`, `a11y`, `pwa` (`--pwa`). *WebKit once at the end:* `settings`, `readsize`, `layout`, `taps`.
@@ -706,7 +706,7 @@ copy). The map's section is the heading it stands under.
 | `repaintAll` | tool rail | `Ink` | 7i | `RAIL_ENV` | inkpaint inksave lazyink |
 | `mountInk` | wire ink layers into the current question render | `Ink` | 7i | `RENDER_ENV` | page-pure |
 | `storeReadyOrNull` | export and import (survives file:// storage limits) | `Store` | done (7e) | `BACKUP_ENV` | statsscreen-pure |
-| `setInert` | export and import (survives file:// storage limits) | `Page` | 7g | `RENDER_ENV` | ipad-pure page-pure |
+| `setInert` | export and import (survives file:// storage limits) | `Page` | done (7g) | `RENDER_ENV` | ipad-pure page-pure |
 | `requestBackupPassphrase` | export and import (survives file:// storage limits) | `StatsScreen` | done (7e) | `BACKUP_ENV` | ipad-pure statsscreen-pure |
 | `validateAnnotationBackup` | export and import (survives file:// storage limits) | `StatsScreen` | done (7e) | `BACKUP_ENV` | flags statsscreen-pure |
 | `refSeedApply` | BM25 retrieval over the bank's commentary + the fellow's own | `RefSeed` | 7n | load: `let REF=` | references refimgdefer-pure refseed-pure |
@@ -746,7 +746,7 @@ copy). The map's section is the heading it stands under.
 | `rateNoteRecall` | the reference library screen | `RefsScreen` | 7n | `ACTIONS` | — |
 | `compareMemory` | the reference library screen | `MemoryScreen` | 7n | `ACTIONS` | — |
 | `nsSearch` | Search your notes | `NOTESEARCH_ENV`, as an arrow | 7n | `NOTESEARCH_ENV` | notesearchscreen-pure |
-| `glassSync` | Glass | `Page` | 7g | load: the glass IIFE | — |
+| `glassSync` | Glass | `Page` | done (7g) | load: the glass IIFE | — |
 | `apexTurnView` | the turn's state has one owner | one line: the turn's old names as views of `APEX_TURN` | stays: join | load: the turn views | apexctx-pure apexloop-pure apexturn-pure memory-pure |
 | `signinLapsed` | a lapsed sign-in is said, and can be renewed | `AccessGate` | 7q | — | accessgate-pure |
 | `showSigninBar` | a lapsed sign-in is said, and can be renewed | `AccessGate` | 7q | — | ipad-pure layout |
@@ -768,7 +768,7 @@ copy). The map's section is the heading it stands under.
 | `switchProvider` | the live avatar | `ApexWire` | 7q | `APEX_SETUP_ENV` | — |
 | `keyMsg` | the live avatar | removed | done (7b) | — | apexsetup-pure gemini |
 | `loadClaude` | the live avatar | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `APEX_SETUP_ENV` `ONE_SHOT_ENV` | — |
-| `aiSettings` | the live avatar | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | apexpage gemini ink |
+| `aiSettings` | the live avatar | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | apexpage gemini ink |
 | `bindChat` | the live avatar | `ApexPanel` | 7q | load: the boot | apexpanel-pure |
 | `fire` | the live avatar | `ApexPanel` | 7q | — | annotations-pure apexask bankname boundary braunwald chat chatfigs engine figviewer-pure flushguard gemini homescreen-pure layout memory mock-pure readsize search-pure sessions-pure stage3 study-pure quiznav ⇄ |
 | `apexReady` | the live avatar | `ApexWire` | 7q | — | — |
@@ -790,13 +790,13 @@ copy). The map's section is the heading it stands under.
 | `refImgSize` | how much of a thread rides on a request | `RefAssets` | 7n | — | imagesize-pure |
 | `apexIsFull` | how much of a thread rides on a request | `ApexPanel` | 7r | `BRAIN_LIVE_ENV` `HOME_MOTION_ENV` | apexpanel-pure homepager homescreen-pure |
 | `toggleApexFull` | how much of a thread rides on a request | `ApexPanel` | 7r | — | apexpage homepager mockscreen readsize |
-| `apexOpensFull` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
-| `setApexOpens` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | apexpage |
-| `setApexGrounded` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | — |
+| `apexOpensFull` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
+| `setApexOpens` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | apexpage |
+| `setApexGrounded` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | — |
 | `openHomeApex` | how much of a thread rides on a request | `ApexPanel` | 7r | `ACTIONS` | homescreen-pure taps |
 | `toggleAI` | how much of a thread rides on a request | `ApexPanel` | 7r | `ACTIONS` | a11y apex apexask apexpage apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini homepager ink layout memory mockscreen polish quiznav readsize resume settings stage3 |
 | `setHomeLayout` | application logic (v2) | removed | done (7b) | — | home |
-| `chInk` | application logic (v2) | `TextKit` | 7g | `BRAIN_ENV` `STUDY_ENV` | annotations-pure homescreen-pure ink quiz-pure search-pure study-pure |
+| `chInk` | application logic (v2) | `Page` | done (7g) | `BRAIN_ENV` `STUDY_ENV` | annotations-pure homescreen-pure ink quiz-pure search-pure study-pure |
 | `adoptRefs` | one record, several windows | `RefsScreen` | 7n | — | — |
 | `refDrafted` | one record, several windows | `Shared` (new, `src/app/shared.js`) | done (7f) | — | — |
 | `fieldFocused` | one record, several windows | `Shared` (new, `src/app/shared.js`) | done (7f) | — | — |
@@ -805,43 +805,43 @@ copy). The map's section is the heading it stands under.
 | `takeShared` | one record, several windows | `Shared` (new, `src/app/shared.js`) | done (7f) | — | backup progress-pure |
 | `onProgressStorage` | one record, several windows | `Shared` (new, `src/app/shared.js`) | done (7f) | — | windows |
 | `catchUpShared` | one record, several windows | `Shared` (new, `src/app/shared.js`) | done (7f) | — | windows |
-| `applyFocus` | focus mode | `Page` | 7g | `RENDER_ENV` | page-pure |
-| `toggleFocusMode` | focus mode | `Page` | 7g | `ACTIONS` | focus windows |
-| `notifyThemeRenderers` | focus mode | `Page` | 7g | `PROGRESS_ENV` load: `watchSystemTheme();` | theme ⇄ |
-| `themeSystemChanged` | focus mode | `Page` | 7g | load: `watchSystemTheme();` | — |
-| `watchSystemTheme` | focus mode | `Page` | 7g | load: `watchSystemTheme();` | — |
-| `setTheme` | focus mode | `Page` | 7g | `ACTIONS` | _atlas-landing a11y backup cause-pure glassbudget homepager ink lab pearl settings theme themes-pure tokens |
+| `applyFocus` | focus mode | `Page` | done (7g) | `RENDER_ENV` | page-pure |
+| `toggleFocusMode` | focus mode | `Page` | done (7g) | `ACTIONS` | focus windows |
+| `notifyThemeRenderers` | focus mode | `Page` | done (7g) | `PROGRESS_ENV` load: `watchSystemTheme();` | theme ⇄ |
+| `themeSystemChanged` | focus mode | `Page` | done (7g) | load: `watchSystemTheme();` | — |
+| `watchSystemTheme` | focus mode | `Page` | done (7g) | load: `watchSystemTheme();` | — |
+| `setTheme` | focus mode | `Page` | done (7g) | `ACTIONS` | _atlas-landing a11y backup cause-pure glassbudget homepager ink lab pearl settings theme themes-pure tokens |
 | `cycleTheme` | focus mode | removed | done (7b) | — | themes-pure |
-| `readSize` | reading size | `Page` | 7g | load: `applyReadSize();` | readsize settings |
-| `applyReadSize` | reading size | `Page` | 7g | load: `applyReadSize();` | readsize |
-| `setReadSize` | reading size | `Page` | 7g | `ACTIONS` | readsize settings |
-| `readWidth` | reading width | `Page` | 7g | load: `applyReadWidth();` | readsize |
-| `applyReadWidth` | reading width | `Page` | 7g | load: `applyReadWidth();` | readsize |
-| `setReadWidth` | reading width | `Page` | 7g | `ACTIONS` | home layout readsize |
-| `readWidthHtml` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
-| `readSizeHtml` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
-| `clearTune` | reading width | `Page` | 7g | load: `clearTune();` | — |
+| `readSize` | reading size | `Page` | done (7g) | load: `applyReadSize();` | readsize settings |
+| `applyReadSize` | reading size | `Page` | done (7g) | load: `applyReadSize();` | readsize |
+| `setReadSize` | reading size | `Page` | done (7g) | `ACTIONS` | readsize settings |
+| `readWidth` | reading width | `Page` | done (7g) | load: `applyReadWidth();` | readsize |
+| `applyReadWidth` | reading width | `Page` | done (7g) | load: `applyReadWidth();` | readsize |
+| `setReadWidth` | reading width | `Page` | done (7g) | `ACTIONS` | home layout readsize |
+| `readWidthHtml` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
+| `readSizeHtml` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
+| `clearTune` | reading width | `Page` | done (7g) | load: `clearTune();` | — |
 | `toggleThemeMenu` | reading width | removed | done (7b) | — | readsize theme |
 | `openThemeMenu` | reading width | removed | done (7b) | — | a11y |
-| `readingAnchor` | reading width | `Page` | 7g | — | — |
-| `displaySettings` | reading width | `Page` | 7g | `DISPLAY_ENV` | page-pure settings |
+| `readingAnchor` | reading width | `Page` | done (7g) | — | — |
+| `displaySettings` | reading width | `Page` | done (7g) | `DISPLAY_ENV` | page-pure settings |
 | `pencilOn` | reading width | `Rail` | 7i | `INK_ENV` | — |
 | `syncRailShown` | reading width | `Rail` | 7i | `DISPLAY_ENV` | page-pure readsize ⇄ |
-| `updateDisplaySetting` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | layout polish quietquiz readsize settings |
-| `syncSettingsControls` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
-| `setHeartModel` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | homepager |
-| `setHomeWallpaper` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | homepager |
-| `setHeartMotion` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `CHANGE_ACTIONS` | — |
-| `buildStamp` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
-| `settingsDevice` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | settings |
-| `settingsSpy` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
-| `refreshSettingsThemes` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
-| `closeSettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `ACTIONS` | apexpage gemini layout pwa quiznav readsize settings theme |
-| `settingsApex` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | — | — |
-| `resetDisplaySettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `ACTIONS` | settings |
-| `settingsJump` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `ACTIONS` | — |
-| `openSettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | 7h | `ACTIONS` | apexpage gemini layout quiznav readsize settings theme |
-| `scheduleDisplaySettings` | reading width | `Page` | 7g | — | — |
+| `updateDisplaySetting` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | layout polish quietquiz readsize settings |
+| `syncSettingsControls` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
+| `setHeartModel` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | homepager |
+| `setHomeWallpaper` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | homepager |
+| `setHeartMotion` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `CHANGE_ACTIONS` | — |
+| `buildStamp` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
+| `settingsDevice` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | settings |
+| `settingsSpy` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
+| `refreshSettingsThemes` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
+| `closeSettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `ACTIONS` | apexpage gemini layout pwa quiznav readsize settings theme |
+| `settingsApex` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
+| `resetDisplaySettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `ACTIONS` | settings |
+| `settingsJump` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `ACTIONS` | — |
+| `openSettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `ACTIONS` | apexpage gemini layout quiznav readsize settings theme |
+| `scheduleDisplaySettings` | reading width | `Page` | done (7g) | — | — |
 | `recordResume` | navigation | `Resume` | 7l | `QUIZ_ENV` | quiz-pure resume-pure |
 | `saveResume` | navigation | `Resume` | 7l | `QUIZ_START_ENV` `QUIZ_ENV` | quiz-pure |
 | `clearResume` | navigation | `Resume` | 7l | `QUIZ_ENV` | quiz-pure resume |
@@ -861,7 +861,7 @@ copy). The map's section is the heading it stands under.
 | `focusEl` | Exam date | `Page` | 7m | `MOCK_ENV` `STUDY_ENV` `SESSIONS_ENV` `QUIZ_ENV` | flags mock-pure quiz-pure sessions-pure study-pure |
 | `clearAnnounce` | Exam date | `QuizScreen` | 7m | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | mockreport-pure quiz-pure |
 | `markShown` | Exam date | `QuizScreen` | 7m | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | mockreport-pure quiz-pure |
-| `keysSeen` | keys | `Page` | 7g | — | — |
+| `keysSeen` | keys | `Page` | done (7g) | — | — |
 | `syncApexBrain` | the master Apex Brain | `SessionBrain` | done (7s) | `RENDER_ENV` | page-pure sessionbrain-pure |
 | `apexSessionHtml` | the master Apex Brain | `SessionBrain` | done (7s) | load: the boot | apexpanel-pure sessionbrain-pure |
 | `paintApexSession` | the master Apex Brain | `SessionBrain` | done (7s) | — | sessionbrain-pure |
@@ -929,7 +929,7 @@ copy). The map's section is the heading it stands under.
 | `goLabs` | the page the material moved to | `HomeScreen` | 7m | `ACTIONS` | gnav-pure mockscreen sessions-pure |
 | `attachEvents` | the page the material moved to | `Page` | 7j | `RENDER_ENV` | page-pure |
 | `mountFabAvatar` | keeping the progress blob copied | `ApexPanel` | 7r | load: the boot | — |
-| `dismissSplash` | keeping the progress blob copied | `Page` | 7g | load: the boot | — |
+| `dismissSplash` | keeping the progress blob copied | `Page` | done (7g) | load: the boot | — |
 | `openFrames` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | done (7w) | load: the boot | — |
 | `closeFrames` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | done (7w) | — | — |
 | `framesWanted` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | done (7w) | load: the boot | — |

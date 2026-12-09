@@ -191,5 +191,190 @@ function display(env){
   env.syncRailShown();
 }
 
-root.Page = { toast, top, applyTheme, render, renderNow, display, TOAST_MS };
+/* Moved from the page in E1, part 7g, each body as it stood (undoing the renames gives back the shell's text exactly).
+   Each reads the browser's own names (document, window, localStorage, the timers) as the page did, and the page's names
+   through its env, an arrow or getter for each:
+     readSize, applyReadSize, setReadSize, readWidth, applyReadWidth, setReadWidth, displaySettings, scheduleDisplay
+                                    the text size, the reading width and the display settings, over READING_ENV
+     readingAnchor, clearTune       where the reader is, held across a change of size; brightness and contrast cleared
+     applyFocus, toggleFocusMode, notifyThemeRenderers, themeSystemChanged, watchSystemTheme, setTheme, chInk
+                                    focus mode, the theme and the system's, and a chapter's ink, over THEME_ENV
+     glassSync                      the glass card's colour, from the theme's own --card, over GLASS_ENV
+     inert, keysSeen, dismissSplash a part of the page made inert, the keyboard hints offered, the splash taken down
+   scheduleDisplay keeps whether a frame is already asked for; nothing else here keeps state. */
+let displayRaf=0;
+function readSize(env){
+  try{ const v=Number(localStorage.getItem(env.READ_KEY())); return Number.isInteger(v)&&v>=0&&v<env.READ_SIZES().length?v:0; }
+  catch(_){ return 0; }
+}
+
+function applyReadSize(env){
+  const n=env.readSize(), h=document.documentElement;
+  if(n) h.setAttribute('data-read',String(n)); else h.removeAttribute('data-read');
+}
+
+function setReadSize(n,env){
+  if(!(Number.isInteger(n)&&n>=0&&n<env.READ_SIZES().length)) return;
+  const restore=env.readingAnchor();
+  try{ if(n) localStorage.setItem(env.READ_KEY(),String(n)); else localStorage.removeItem(env.READ_KEY()); }catch(_){}
+  env.applyReadSize(); env.applyDisplaySettings();restore();
+  /* What is shown is what was kept: storage that refused the write leaves the size, and the menu, as they were. */
+  const kept=env.readSize();
+  /* Painted in place: a render would close the menu the fellow is choosing in, and the question would move under them. */
+  document.querySelectorAll('.read-opt').forEach(b=>{ const on=+b.dataset.read===kept; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false');b.tabIndex=on?0:-1; });
+  const live=document.getElementById('srLive');
+  if(live){ live.textContent=''; live.textContent='Text size: '+env.READ_SIZES()[kept]+'.'; }
+}
+
+function readWidth(env){
+  try{ const r=localStorage.getItem(env.WIDTH_KEY()); if(r===null||r.trim()==='') return env.WIDTH_DEFAULT();
+    const v=Number(r); return Number.isInteger(v)&&v>=0&&v<env.READ_WIDTHS().length?v:env.WIDTH_DEFAULT(); }
+  catch(_){ return env.WIDTH_DEFAULT(); }
+}
+
+function applyReadWidth(env){ document.documentElement.setAttribute('data-width',String(env.readWidth())); }
+
+function setReadWidth(n,env){
+  if(!(Number.isInteger(n)&&n>=0&&n<env.READ_WIDTHS().length)) return;
+  const restore=env.readingAnchor();
+  try{ if(n===env.WIDTH_DEFAULT()) localStorage.removeItem(env.WIDTH_KEY()); else localStorage.setItem(env.WIDTH_KEY(),String(n)); }catch(_){}
+  env.applyReadWidth();env.applyDisplaySettings();restore();
+  const kept=env.readWidth();
+  document.querySelectorAll('.width-opt').forEach(b=>{ const on=+b.dataset.width===kept; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false');b.tabIndex=on?0:-1; });
+  const live=document.getElementById('srLive');
+  if(live){ live.textContent=''; live.textContent='Reading width: '+env.READ_WIDTHS()[kept]+'.'; }
+}
+
+function clearTune(){
+  try{
+    localStorage.removeItem('systole.tune');
+    const legacy=JSON.parse(localStorage.getItem('systole.display')||'{}');
+    if(legacy&&typeof legacy==='object'&&'brightness' in legacy){delete legacy.brightness;localStorage.setItem('systole.display',JSON.stringify(legacy));}
+  }catch(_){}
+  document.documentElement.style.removeProperty('filter');
+}
+
+function readingAnchor(){
+  const candidates=[...document.querySelectorAll('.q-card,.opt,.exp-text p,.exp-text,.msg,.pearl-step')];
+  const el=candidates.find(x=>{const r=x.getBoundingClientRect();return r.bottom>80&&r.top<innerHeight;});
+  if(!el)return ()=>{};
+  const top=el.getBoundingClientRect().top;
+  let parent=el.parentElement;
+  while(parent&&parent!==document.body){if(/auto|scroll/.test(getComputedStyle(parent).overflowY)&&parent.scrollHeight>parent.clientHeight)break;parent=parent.parentElement;}
+  return ()=>{if(!el.isConnected)return;const delta=el.getBoundingClientRect().top-top;if(parent&&parent!==document.body)parent.scrollTop+=delta;else window.scrollBy(0,delta);};
+}
+
+function displaySettings(env){
+  let v={};try{v=JSON.parse(localStorage.getItem(env.DISPLAY_KEY())||'{}')||{};}catch(_){}
+  return {layout:v.layout==='split'?'split':'focused',width:['narrow','standard','wide','full'][env.readWidth()],
+    pencil:v.pencil==='on'?'on':'off'};
+}
+
+function scheduleDisplay(env){ if(!displayRaf) displayRaf=requestAnimationFrame(()=>{ displayRaf=0; env.applyDisplaySettings(); }); }
+
+function applyFocus(env){
+  const h=document.documentElement;
+  if(env.S().focusMode && env.S().screen==='quiz') h.setAttribute('data-focus','1');
+  else h.removeAttribute('data-focus');
+}
+
+function toggleFocusMode(env){
+  env.S().focusMode=!env.S().focusMode; env.save(); env.render();
+}
+
+function notifyThemeRenderers(env){
+  const d=env.themeIsDark();
+  if(env.heroHeart3d()) env.heroHeart3d().setDark(d);
+  if(env.twelve()) env.twelve().setDark(d);
+  if(env.physio()) env.physio().setDark(d);
+}
+
+function themeSystemChanged(env){
+  if(!env.themeFollowsSystem()) return;
+  env.applyTheme();
+  try{ env.render(); }catch(_){}
+  env.notifyThemeRenderers();
+}
+
+function watchSystemTheme(env){
+  if(!window.matchMedia) return null;
+  const mq=window.matchMedia('(prefers-color-scheme: dark)');
+  if(!mq) return null;
+  /* addEventListener on a MediaQueryList landed in Safari 14; addListener is
+     the deprecated spelling that works before it. Trying both costs a line. */
+  if(mq.addEventListener) mq.addEventListener('change',env.themeSystemChanged);
+  else if(mq.addListener) mq.addListener(env.themeSystemChanged);
+  return mq;
+}
+
+function setTheme(id,env){
+  env.S().theme=id; env.applyTheme(); env.save();
+  /* The page under Settings is redrawn too: its chapter inks and the Home theme button were drawn for the old theme. */
+  if(document.getElementById('generalSettings')) env.refreshSettingsThemes();
+  env.render();
+  env.notifyThemeRenderers();
+}
+
+function glassSync(env){
+  var h = document.documentElement;
+  var c = getComputedStyle(h).getPropertyValue('--card').trim(), r, g, b, m;
+  if((m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c))){
+    var x = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+    r = parseInt(x.slice(0, 2), 16); g = parseInt(x.slice(2, 4), 16); b = parseInt(x.slice(4, 6), 16);
+  } else if((m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(c))){
+    r = +m[1]; g = +m[2]; b = +m[3];
+  }
+  if(r === undefined){ h.style.removeProperty('--card-glass'); return; }
+  h.style.setProperty('--card-glass', 'rgba(' + r + ',' + g + ',' + b + ',' + env.GLASS_ALPHA() + ')');
+}
+
+function inert(el,on){
+  if(!el)return;
+  const d=typeof HTMLElement!=='undefined'&&Object.getOwnPropertyDescriptor(HTMLElement.prototype,'inert');
+  if(on){
+    el.inert=true;el.setAttribute('inert','');
+    if(!d||typeof d.set!=='function'){
+      el.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex],[contenteditable]:not([contenteditable="false"])').forEach(n=>{
+        if(!n.hasAttribute('data-inert-tab'))n.setAttribute('data-inert-tab',n.hasAttribute('tabindex')?n.getAttribute('tabindex'):'none');
+        n.setAttribute('tabindex','-1');
+      });
+    }
+  }else{
+    el.inert=false;el.removeAttribute('inert');
+    el.querySelectorAll('[data-inert-tab]').forEach(n=>{
+      if(n.closest('[inert]'))return;
+      const was=n.getAttribute('data-inert-tab');n.removeAttribute('data-inert-tab');
+      if(was==='none')n.removeAttribute('tabindex');else n.setAttribute('tabindex',was);
+    });
+  }
+}
+
+function keysSeen(ev){
+  const h=document.documentElement;
+  if(h.hasAttribute('data-keys')||!ev.isTrusted||ev.metaKey||ev.ctrlKey||ev.altKey) return;
+  if(/^(Shift|Meta|Control|Alt|AltGraph|CapsLock|Unidentified|Process|Dead)$/.test(ev.key)) return;
+  const t=ev.target; if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||''))) return;
+  h.setAttribute('data-keys','1');
+  try{localStorage.setItem('systole.keys','1');}catch(_){}
+}
+
+function chInk(hex,env){
+  const token=/^var\((--chapter-[a-z-]+)\)$/.exec(hex||'');
+  const color=token ? getComputedStyle(document.documentElement).getPropertyValue(token[1]).trim() : hex;
+  const m=/^#([0-9a-f]{6})$/i.exec(color||''); if(!m) return 'var(--teal-ink)';
+  const to=env.themeIsDark()?[255,255,255]:[15,23,42], n=parseInt(m[1],16), c=[n>>16&255,n>>8&255,n&255];
+  return '#'+c.map((v,k)=>Math.round(v+(to[k]-v)*0.45).toString(16).padStart(2,'0')).join('');
+}
+
+function dismissSplash(){
+  const sp=document.getElementById('splash');
+  if(!sp) return;
+  requestAnimationFrame(()=>{
+    sp.classList.add('gone');
+    setTimeout(()=>{ if(sp.parentNode) sp.remove(); },520);
+  });
+}
+
+root.Page = { toast, top, applyTheme, render, renderNow, display, TOAST_MS,
+  readSize, applyReadSize, setReadSize, readWidth, applyReadWidth, setReadWidth, clearTune, readingAnchor, displaySettings, scheduleDisplay, applyFocus, toggleFocusMode, notifyThemeRenderers, themeSystemChanged, watchSystemTheme, setTheme, glassSync, inert, keysSeen, chInk, dismissSplash };
 })(typeof window !== 'undefined' ? window : this);

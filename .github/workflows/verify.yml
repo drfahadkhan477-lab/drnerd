@@ -189,7 +189,7 @@ jobs:
         run: node tests/verify-oneshot-pure.js
       - name: a Gemini key's model pages are asked with each token, five at most, and every way it fails is said (14 checks)
         run: node tests/verify-geminimodels-pure.js
-      - name: a toast made once above the home indicator, to the top of whichever scrolls, the theme as the browser reads it, every screen's ENV keys into the page's own functions, a screen change drawn through one view transition with everything else drawn at once, and the reading settings applied where they are measured, the figure beside its stem only where two columns fit (64 checks)
+      - name: a toast made once above the home indicator, to the top of whichever scrolls, the theme as the browser reads it, every screen's ENV keys into the page's own functions, a screen change drawn through one view transition with everything else drawn at once, and the reading settings applied where they are measured, the figure beside its stem only where two columns fit (93 checks)
         run: node tests/verify-page-pure.js
       - name: every function at the top of the shell is a call into a module or placed by part 7's design, each placed once and still the page's own, the dead named nowhere else, and the design's table and the E1 panel saying the same (12 checks)
         run: node tests/verify-e1done-pure.js
@@ -199,6 +199,8 @@ jobs:
         run: node tests/verify-ecgmonitor-pure.js
       - name: what the split build lifts out of the page is loaded once when first wanted, a failed load asked again, and the page's six names are one line each above the load's first ask (35 checks)
         run: node tests/verify-lazy-pure.js
+      - name: the Settings sheet draws its rows, keeps and applies each choice in the page's order, opens and closes as it did, and the page's twenty names are one line each over its env (31 checks)
+        run: node tests/verify-settings-pure.js
       - name: the progress record is written whole, at once, with a newer copy's fields carried through and never while the page restores or waits to reload, read at launch, and taken from another window only as a restore would take it (61 checks)
         run: node tests/verify-progress-pure.js
       - name: a related question's card escapes every word from the bank, marks only the right option, the page keeps no markup of its own, and closing it takes an open figure down at once (22 checks)

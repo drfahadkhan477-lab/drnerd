@@ -433,6 +433,140 @@ head('the page hands its display settings to this');
      ran === J(['displaySettings', 'style', 'reading-wide-layout false', 'reading-split false', 'style', 'style', 'fig-split true', 'syncRailShown']) + ' wide', ran);
 }
 
+head('moved from the page in E1, part 7g: reading, theme and focus');
+{
+  /* A world: page.js with a stub document root that records its attributes, a stub localStorage, and frames and timers
+     held by hand. */
+  const world = (store = {}, extra = {}) => {
+    const attrs = {}, style = {}, calls = [];
+    const root = { setAttribute: (k, v) => { attrs[k] = String(v); }, removeAttribute: k => { delete attrs[k]; }, hasAttribute: k => k in attrs, getAttribute: k => (k in attrs ? attrs[k] : null),
+      style: { setProperty: (k, v) => { style[k] = v; }, removeProperty: k => { delete style[k]; } } };
+    const els = {}, frames = [], timers = [];
+    const document = { documentElement: root, getElementById: id => els[id] || null, querySelectorAll: () => [], body: { children: [] } };
+    const localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
+    const c = Object.assign({ document, localStorage, requestAnimationFrame: f => (frames.push(f), frames.length), setTimeout: (f, ms) => timers.push([f, ms]),
+      getComputedStyle: () => ({ getPropertyValue: () => extra.card || '' }), calls }, extra.globals || {});
+    c.window = c; vm.createContext(c); vm.runInContext(read('src/app/page.js'), c);
+    return { P: c.Page, attrs, style, store, els, frames, timers, calls, c };
+  };
+  const R = { READ_KEY: () => 'RK', READ_SIZES: () => ['Standard', 'Large', 'Larger', 'Largest'], WIDTH_KEY: () => 'WK', READ_WIDTHS: () => ['Narrow', 'Medium', 'Wide', 'Full'],
+    WIDTH_DEFAULT: () => 2, DISPLAY_KEY: () => 'DK' };
+  const renv = (w, log) => Object.assign({}, R, { readSize: () => w.P.readSize(renv(w, log)), readWidth: () => w.P.readWidth(renv(w, log)), applyReadSize: () => { log.push('applyReadSize'); w.P.applyReadSize(renv(w, log)); },
+    applyReadWidth: () => { log.push('applyReadWidth'); w.P.applyReadWidth(renv(w, log)); }, readingAnchor: () => (log.push('anchor'), () => log.push('restore')), applyDisplaySettings: () => log.push('display') });
+  const sizes = ['2', 'x', '7', '-1', '1.5'].map(v => { const w = world({ RK: v }); return w.P.readSize(renv(w, [])); });
+  ok('the text size is the stored step, and Standard for anything that is not one', J(sizes) === J([2, 0, 0, 0, 0]), J(sizes));
+  const widths = [null, '', '0', '3', '9'].map(v => { const w = world(v === null ? {} : { WK: v }); return w.P.readWidth(renv(w, [])); });
+  ok('the reading width is the stored step, and Wide for nothing, a blank or anything else', J(widths) === J([2, 2, 0, 3, 2]), J(widths));
+  { const w = world({ RK: '3' }); w.P.applyReadSize(renv(w, [])); const on = w.attrs['data-read']; const v = world({}); v.P.applyReadSize(renv(v, []));
+    ok('a size is data-read on <html>, and Standard is no attribute at all', on === '3' && !('data-read' in v.attrs), J([on, v.attrs])); }
+  { const w = world({ WK: '0' }); w.P.applyReadWidth(renv(w, [])); ok('the width is data-width on <html>', w.attrs['data-width'] === '0', J(w.attrs)); }
+  { const w = world({}), log = []; w.P.setReadSize(2, renv(w, log));
+    ok('choosing a size: the place is held, the size kept, applied, the reading settings measured, the place put back, in that order', w.store.RK === '2' && J(log) === J(['anchor', 'applyReadSize', 'display', 'restore']) && w.attrs['data-read'] === '2', J(log) + ' ' + J(w.store));
+    w.P.setReadSize(0, renv(w, [])); const back = 'RK' in w.store;
+    const v = world({}), vlog = []; v.P.setReadSize(9, renv(v, vlog));
+    ok('Standard removes the stored size, and a step that is not one does nothing', !back && vlog.length === 0 && J(v.store) === '{}', J([back, vlog])); }
+  { const w = world({ WK: '0' }), log = []; w.P.setReadWidth(2, renv(w, log));
+    ok('choosing Wide removes the stored width; another is kept; each held, applied and measured in order', !('WK' in w.store) && J(log) === J(['anchor', 'applyReadWidth', 'display', 'restore']) && (w.P.setReadWidth(3, renv(w, [])), w.store.WK === '3'), J(w.store) + ' ' + J(log)); }
+  { const ds = (store) => { const w = world(store); return J(w.P.displaySettings(renv(w, []))); };
+    ok('the display settings: focused unless split is stored, the width named, the pencil off unless on, and storage that does not parse is nothing',
+       ds({}) === J({ layout: 'focused', width: 'wide', pencil: 'off' }) && ds({ DK: '{"layout":"split","pencil":"on"}', WK: '0' }) === J({ layout: 'split', width: 'narrow', pencil: 'on' }) && ds({ DK: '{oops' }) === J({ layout: 'focused', width: 'wide', pencil: 'off' }),
+       ds({ DK: '{"layout":"split","pencil":"on"}', WK: '0' })); }
+  { const w = world({}), log = []; const e = Object.assign({}, R, { applyDisplaySettings: () => log.push('display') });
+    w.P.scheduleDisplay(e); w.P.scheduleDisplay(e); const asked = w.frames.length; w.frames[0](); w.P.scheduleDisplay(e);
+    ok('the display is measured once a frame however many ask, and asked again after', asked === 1 && J(log) === J(['display']) && w.frames.length === 2, J([asked, log, w.frames.length])); }
+  { const w = world({ 'systole.tune': 'x', 'systole.display': '{"brightness":1,"layout":"split"}' }); w.style.filter = 'x'; w.P.clearTune();
+    ok('brightness and contrast are cleared once: the tune gone, the display\'s brightness gone and its layout kept, the root unfiltered',
+       !('systole.tune' in w.store) && w.store['systole.display'] === '{"layout":"split"}' && !('filter' in w.style), J(w.store)); }
+
+  const T = (w, S, log, over = {}) => Object.assign({ S: () => S, save: () => log.push('save'), render: () => log.push('render'), applyTheme: () => log.push('applyTheme'), themeIsDark: () => true,
+    themeFollowsSystem: () => true, notifyThemeRenderers: () => log.push('notify'), themeSystemChanged: () => log.push('systemChanged'), refreshSettingsThemes: () => log.push('refresh'),
+    heroHeart3d: () => undefined, twelve: () => undefined, physio: () => undefined }, over);
+  { const w = world(); const S = { focusMode: true, screen: 'quiz' }; w.P.applyFocus(T(w, S, [])); const on = w.attrs['data-focus'];
+    S.screen = 'home'; w.P.applyFocus(T(w, S, []));
+    ok('focus mode is data-focus only while it is on and the quiz is the screen', on === '1' && !('data-focus' in w.attrs), J([on, w.attrs])); }
+  { const w = world(), log = [], S = { focusMode: false }; w.P.toggleFocusMode(T(w, S, log));
+    ok('toggling focus mode flips it, saves and draws', S.focusMode === true && J(log) === J(['save', 'render']), J(log)); }
+  { const w = world(), told = []; const r = n => ({ setDark: d => told.push(n + ' ' + d) });
+    w.P.notifyThemeRenderers(T(w, {}, [], { heroHeart3d: () => r('heart'), twelve: () => r('twelve'), physio: () => undefined, themeIsDark: () => false }));
+    ok('the renderers that exist are told whether the theme is dark; one not made is passed over', J(told) === J(['heart false', 'twelve false']), J(told)); }
+  { const safe = f => { try { f(); } catch (err) { return 'THREW ' + err.message; } };
+    const w = world(), log = []; safe(() => w.P.themeSystemChanged(T(w, {}, log))); const v = world(), vlog = []; safe(() => v.P.themeSystemChanged(T(v, {}, vlog, { themeFollowsSystem: () => false })));
+    const x = world(), xlog = []; const threw = safe(() => x.P.themeSystemChanged(T(x, {}, xlog, { render: () => { xlog.push('render'); throw new Error('mid-draw'); } }))); if (threw) xlog.push(threw);
+    ok('the system\'s change is followed only by a theme that follows it: applied, drawn, the renderers told; a draw that throws does not stop the renderers',
+       J(log) === J(['applyTheme', 'render', 'notify']) && vlog.length === 0 && J(xlog) === J(['applyTheme', 'render', 'notify']), J([log, vlog, xlog])); }
+  { const heard = []; const mq = { addEventListener: (t, f) => heard.push(['add', t, f]) };
+    const w = world({}, { globals: { matchMedia: q => (heard.push(['q', q]), mq) } });
+    const e = T(w, {}, []); const got = w.P.watchSystemTheme(e);
+    const old = world({}, { globals: { matchMedia: () => ({ addListener: f => heard.push(['old', f]) }) } }); const e2 = T(old, {}, []); old.P.watchSystemTheme(e2);
+    const none = world({}, { globals: {} }); const n = none.P.watchSystemTheme(T(none, {}, []));
+    ok('the system\'s scheme is watched with the page\'s themeSystemChanged, by addEventListener or, before Safari 14, addListener; none without matchMedia',
+       got === mq && J((heard[0] || []).slice(0, 2)) === J(['q', '(prefers-color-scheme: dark)']) && J((heard[1] || []).slice(0, 2)) === J(['add', 'change']) && (heard[1] || [])[2] === e.themeSystemChanged
+         && J((heard[2] || []).slice(0, 2)) === J(['old', e2.themeSystemChanged]) && n === null, J(heard.map(h => h.slice(0, 2)))); }
+  { const w = world(), log = [], S = { theme: 'a' }; w.P.setTheme('midnight', T(w, S, log)); const open = world(); open.els.generalSettings = {}; const olog = [];
+    open.P.setTheme('b', T(open, {}, olog));
+    ok('a theme chosen: kept, applied, saved, the page drawn and the renderers told; Settings\' own rows redrawn only while it is open',
+       S.theme === 'midnight' && J(log) === J(['applyTheme', 'save', 'render', 'notify']) && J(olog) === J(['applyTheme', 'save', 'refresh', 'render', 'notify']), J([log, olog])); }
+  { const g = card => { const w = world({}, { card }); w.P.glassSync({ GLASS_ALPHA: () => 0.62 }); return w.style['--card-glass']; };
+    ok('the glass is the theme\'s card at the alpha it is handed, from #rgb, #rrggbb or rgb(), and none for a colour it cannot read',
+       g('#fff') === 'rgba(255,255,255,0.62)' && g('#102030') === 'rgba(16,32,48,0.62)' && g('rgb(1, 2, 3)') === 'rgba(1,2,3,0.62)' && g('var(--x)') === undefined, J([g('#fff'), g('#102030'), g('rgb(1, 2, 3)'), g('var(--x)')])); }
+  { const w = world({}, { card: '#6366F1' }); const ink = (hex, dark) => w.P.chInk(hex, { themeIsDark: () => dark });
+    ok('a chapter\'s ink is its colour taken towards white on a dark theme and towards slate on a light one; a colour it cannot read is the teal ink',
+       ink('#000000', true) === '#737373' && ink('#ffffff', false) === '#93979f' && ink('var(--chapter-x)', false) === '#3d4297' && ink('red', false) === 'var(--teal-ink)', J([ink('#000000', true), ink('#ffffff', false), ink('var(--chapter-x)', false), ink('red', false)])); }
+  { const mk = tab => { const a = {}; if (tab !== undefined) a.tabindex = tab; return { a, hasAttribute: k => k in a, getAttribute: k => (k in a ? a[k] : null), setAttribute: (k, v) => { a[k] = String(v); }, removeAttribute: k => { delete a[k]; }, closest: () => null }; };
+    const kids = [mk(), mk('3')];
+    const el = Object.assign(mk(), { querySelectorAll: () => kids });
+    const w = world({}, { globals: { HTMLElement: function () {} } }); w.c.HTMLElement.prototype = {};
+    w.P.inert(el, true); const during = J([el.inert, el.a.inert, kids.map(k => [k.a.tabindex, k.a['data-inert-tab']])]);
+    w.P.inert(el, false); const after = J([el.inert, 'inert' in el.a, kids.map(k => [k.a.tabindex, 'data-inert-tab' in k.a])]);
+    ok('where the browser has no inert, each focusable inside is taken out of the tab order and given back as it was', during === J([true, '', [['-1', 'none'], ['-1', '3']]]) && after === J([false, false, [[undefined, false], ['3', false]]]), during + ' ' + after);
+    ok('and no element is no error', (() => { try { w.P.inert(null, true); return true; } catch (_) { return false; } })()); }
+  { const w = world(); const k = ev => w.P.keysSeen(Object.assign({ isTrusted: true, key: 'a', target: { tagName: 'DIV' } }, ev));
+    k({ key: 'Shift' }); k({ metaKey: true }); k({ target: { tagName: 'INPUT' } }); k({ isTrusted: false }); const before = J([w.attrs, w.store]);
+    k({});
+    ok('the keyboard hints are offered once a real key is pressed outside a field, a modifier alone or a synthetic key saying nothing, and the device keeps it',
+       before === J([{}, {}]) && w.attrs['data-keys'] === '1' && w.store['systole.keys'] === '1', before + ' ' + J([w.attrs, w.store])); }
+  { const w = world(); const sp = { classList: { add: c => w.calls.push('add ' + c) }, parentNode: {}, remove: () => w.calls.push('remove') }; w.els.splash = sp;
+    w.P.dismissSplash(); const before = w.calls.length; w.frames[0](); w.timers[0][0]();
+    const none = world(); none.P.dismissSplash();
+    ok('the splash fades on the next frame and is taken out after its fade; a page without one is left alone', before === 0 && J(w.calls) === J(['add gone', 'remove']) && w.timers[0][1] === 520 && none.frames.length === 0, J(w.calls)); }
+
+  const page = blankComments(read('app/systole.html'));
+  const count = t => page.split(t).length - 1;
+  const LINES = ['function readSize(){ return Page.readSize(READING_ENV); }', 'function applyReadSize(){ Page.applyReadSize(READING_ENV); }', 'function setReadSize(n){ Page.setReadSize(n,READING_ENV); }',
+    'function readWidth(){ return Page.readWidth(READING_ENV); }', 'function applyReadWidth(){ Page.applyReadWidth(READING_ENV); }', 'function setReadWidth(n){ Page.setReadWidth(n,READING_ENV); }',
+    'function clearTune(){ Page.clearTune(); }', 'function readingAnchor(){ return Page.readingAnchor(); }', 'function displaySettings(){ return Page.displaySettings(READING_ENV); }',
+    'const scheduleDisplaySettings=()=>Page.scheduleDisplay(READING_ENV);', 'function applyFocus(){ Page.applyFocus(THEME_ENV); }', 'function toggleFocusMode(){ Page.toggleFocusMode(THEME_ENV); }',
+    'function notifyThemeRenderers(){ Page.notifyThemeRenderers(THEME_ENV); }', 'function themeSystemChanged(){ Page.themeSystemChanged(THEME_ENV); }',
+    'function watchSystemTheme(){ return Page.watchSystemTheme(THEME_ENV); }', 'function setTheme(id){ Page.setTheme(id,THEME_ENV); }', 'function glassSync(){ Page.glassSync(GLASS_ENV); }',
+    'function setInert(el,on){ Page.inert(el,on); }', 'function keysSeen(ev){ Page.keysSeen(ev); }', 'function chInk(hex){ return Page.chInk(hex,THEME_ENV); }', 'function dismissSplash(){ Page.dismissSplash(); }'];
+  ok('the page keeps each of the twenty-one names as one line into Page', LINES.every(l => count(l) === 1), LINES.filter(l => count(l) !== 1).join(' | '));
+  const GONE = ['let displayRaf', "'(prefers-color-scheme: dark)').matches)?", "'Text size: '", "'Reading width: '", "ev.isTrusted", "'--card-glass'", 'data-inert-tab'];
+  ok('and keeps none of their bodies', GONE.every(t => count(t) === 0), GONE.filter(t => count(t)).join(' '));
+  /* Each env, read from the page and run over stand-ins for the page's names. */
+  const envOf = name => (page.match(new RegExp('const ' + name + '=\\{[\\s\\S]*?\\};\\n')) || [''])[0];
+  const PAGE_NAMES = ['readSize', 'applyReadSize', 'readWidth', 'applyReadWidth', 'readingAnchor', 'applyDisplaySettings', 'save', 'render', 'applyTheme', 'themeIsDark', 'themeFollowsSystem',
+    'notifyThemeRenderers', 'themeSystemChanged', 'refreshSettingsThemes'];
+  const ec = { calls: [] }; vm.createContext(ec);
+  vm.runInContext(PAGE_NAMES.map(n => `function ${n}(){ calls.push('${n}'); return '${n}'; }`).join('\n') + "\nvar READ_KEY='RK', READ_SIZES='RS', WIDTH_KEY='WK', READ_WIDTHS='RW', WIDTH_DEFAULT=2, DISPLAY_KEY='DK', S={s:1}, GLASS_ALPHA=0.5, heroHeart3d='H', physio='PH';\n"
+    + ['READING_ENV', 'THEME_ENV', 'GLASS_ENV'].map(n => envOf(n).replace(/^const /, 'var ')).join('\n'), ec);
+  const run = (env, keys) => keys.map(k => { try { return ec[env][k](); } catch (err) { return 'THREW ' + err.message; } });
+  const rk = ['READ_KEY', 'READ_SIZES', 'WIDTH_KEY', 'READ_WIDTHS', 'WIDTH_DEFAULT', 'DISPLAY_KEY', 'readSize', 'applyReadSize', 'readWidth', 'applyReadWidth', 'readingAnchor', 'applyDisplaySettings'];
+  const tk = ['S', 'save', 'render', 'applyTheme', 'themeIsDark', 'themeFollowsSystem', 'notifyThemeRenderers', 'themeSystemChanged', 'refreshSettingsThemes', 'heroHeart3d', 'twelve', 'physio'];
+  ok('READING_ENV, read from the page and run, hands the page\'s keys and lists and reaches each page name',
+     J(run('READING_ENV', rk)) === J(['RK', 'RS', 'WK', 'RW', 2, 'DK', 'readSize', 'applyReadSize', 'readWidth', 'applyReadWidth', 'readingAnchor', 'applyDisplaySettings']), J(run('READING_ENV', rk)));
+  ok('THEME_ENV, read from the page and run, hands S, reaches each page name, and asks for each renderer, a missing one undefined',
+     J(run('THEME_ENV', tk)) === J([{ s: 1 }, 'save', 'render', 'applyTheme', 'themeIsDark', 'themeFollowsSystem', 'notifyThemeRenderers', 'themeSystemChanged', 'refreshSettingsThemes', 'H', null, 'PH']), J(run('THEME_ENV', tk)));
+  ok('GLASS_ENV hands the page\'s alpha', J(run('GLASS_ENV', ['GLASS_ALPHA'])) === J([0.5]));
+  const MOD = read('src/app/page.js'), moved = MOD.slice(MOD.indexOf('/* Moved from the page in E1, part 7g'));
+  const asked = [...new Set([...moved.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  const given = [...new Set(['READING_ENV', 'THEME_ENV', 'GLASS_ENV'].flatMap(n => [...envOf(n).matchAll(/[{,]\s*(\w+):/g)].map(m => m[1])))].sort();
+  ok('every part the moved functions ask of env, the three envs give, and they give nothing more', asked.length > 0 && J(asked) === J(given), J(asked.filter(k => !given.includes(k))) + ' / ' + J(given.filter(k => !asked.includes(k))));
+  const slot = page.indexOf('@@SLOT[src:src/app/page.js]@@'), glass = page.indexOf('const GLASS_ENV='), iife = page.indexOf("glassSync();\n    if(typeof MutationObserver");
+  const boot = page.indexOf('\napplyReadSize();'), renvAt = page.indexOf('const READING_ENV='), tenv = page.indexOf('const THEME_ENV='), watch = page.indexOf('\nwatchSystemTheme();');
+  ok('the slot stands above the glass IIFE, which runs glassSync as the script loads, with GLASS_ENV between; READING_ENV above the boot\'s applyReadSize(); THEME_ENV above its watchSystemTheme()',
+     slot >= 0 && slot < glass && glass < iife && iife > 0 && renvAt > 0 && renvAt < boot && tenv > 0 && tenv < watch, J([slot, glass, iife, renvAt, boot, tenv, watch]));
+}
+
 summarised = true;
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

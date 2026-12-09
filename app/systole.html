@@ -545,26 +545,7 @@ let pendingBackupSave=null;
 let backupBusy=false;
 /* The Progress screen's confirmation of a saved backup is src/app/stats.js, handed STATS_ENV. */
 function confirmBackupSaved(){ StatsScreen.confirmBackup(STATS_ENV); }
-function setInert(el,on){
-  if(!el)return;
-  const d=typeof HTMLElement!=='undefined'&&Object.getOwnPropertyDescriptor(HTMLElement.prototype,'inert');
-  if(on){
-    el.inert=true;el.setAttribute('inert','');
-    if(!d||typeof d.set!=='function'){
-      el.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex],[contenteditable]:not([contenteditable="false"])').forEach(n=>{
-        if(!n.hasAttribute('data-inert-tab'))n.setAttribute('data-inert-tab',n.hasAttribute('tabindex')?n.getAttribute('tabindex'):'none');
-        n.setAttribute('tabindex','-1');
-      });
-    }
-  }else{
-    el.inert=false;el.removeAttribute('inert');
-    el.querySelectorAll('[data-inert-tab]').forEach(n=>{
-      if(n.closest('[inert]'))return;
-      const was=n.getAttribute('data-inert-tab');n.removeAttribute('data-inert-tab');
-      if(was==='none')n.removeAttribute('tabindex');else n.setAttribute('tabindex',was);
-    });
-  }
-}
+function setInert(el,on){ Page.inert(el,on); }
 function requestBackupPassphrase(encrypt,trigger){ return StatsScreen.passphrase(encrypt,trigger,BACKUP_ENV); }
 /* Export and import are src/app/stats.js, as the page wrote them, handed BACKUP_ENV: what they read and write stays
    here, lent through BACKUP_STATE, and so do the passphrase dialog above and the check below. */
@@ -1622,18 +1603,9 @@ NoteSearchScreen.install(document,NOTESEARCH_ENV);
    remembering to add it. Recomputed whenever the theme changes: setTheme()
    sets data-theme/data-palette on <html>, and "auto" follows the system. */
 var GLASS_ALPHA = 0.62;
-function glassSync(){
-  var h = document.documentElement;
-  var c = getComputedStyle(h).getPropertyValue('--card').trim(), r, g, b, m;
-  if((m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c))){
-    var x = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
-    r = parseInt(x.slice(0, 2), 16); g = parseInt(x.slice(2, 4), 16); b = parseInt(x.slice(4, 6), 16);
-  } else if((m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(c))){
-    r = +m[1]; g = +m[2]; b = +m[3];
-  }
-  if(r === undefined){ h.style.removeProperty('--card-glass'); return; }
-  h.style.setProperty('--card-glass', 'rgba(' + r + ',' + g + ',' + b + ',' + GLASS_ALPHA + ')');
-}
+/* The colour itself is src/app/page.js's Page.glassSync (E1, part 7g), handed the alpha. HERE, above the IIFE below, which runs it as the script loads. */
+const GLASS_ENV={GLASS_ALPHA:()=>GLASS_ALPHA};
+function glassSync(){ Page.glassSync(GLASS_ENV); }
 (function(){
   try{
     glassSync();
@@ -2086,7 +2058,7 @@ function loadClaude(){ return Lazy.claude(); }
 function checkClaudeSession(r){ AccessGate.check(r,APEX_LAPSED); }
 function geminiDefaultModel(models){ return ApexWire.gemini.pick(models); }
 
-function aiSettings(){ openSettings('apex'); }
+function aiSettings(){ SettingsScreen.aiSettings(SETTINGS_ENV); }
 function bindChat(q){
   const ta=document.getElementById('aiIn'), send=document.getElementById('aiSend');
   if(ta){
@@ -2392,18 +2364,11 @@ document.addEventListener('keydown',ev=>{
 /* How Apex opens, a Settings choice (the full-screen button was in its head): full screen, or beside the question. Set
    while it is open, it takes effect at once. */
 const APEX_OPENS='systole.apexOpens';
-function apexOpensFull(){ try{ return localStorage.getItem(APEX_OPENS)==='full'; }catch(_){ return false; } }
-function setApexOpens(v){
-  try{ localStorage.setItem(APEX_OPENS,v==='full'?'full':'side'); }catch(_){}
-  const sh=document.getElementById('shell');
-  if(sh&&sh.classList.contains('ai-open')&&apexIsFull()!==(v==='full')) toggleApexFull();
-}
+function apexOpensFull(){ return SettingsScreen.apexOpensFull(SETTINGS_ENV); }
+function setApexOpens(v){ SettingsScreen.setApexOpens(v,SETTINGS_ENV); }
 /* Where Apex answers from, a Settings choice (the grounding button was in its head). With no notes to read it stays
    open, and says why (toggleGrounded()), and the choice shows what holds. */
-function setApexGrounded(want){
-  if(want!==AI_GROUNDED) toggleGrounded();
-  syncSettingsControls();
-}
+function setApexGrounded(want){ SettingsScreen.setApexGrounded(want,SETTINGS_ENV); }
 function openHomeApex(){
   if(!apexIsFull()) toggleApexFull();
   document.querySelector('#ai .ai-mark')?.focus({preventScroll:true});
@@ -2436,13 +2401,7 @@ const CH_COLORS={"Arrhythmias":"var(--chapter-arrhythmias)","Congenital Heart Di
 /* A chapter's colour as text: its badge's name sits on the colour at a tint, and the colour itself read at 3.2-3.8:1 there.
    The ink is the colour taken 45% of the way to the theme's text, dark or light, so the hue still says which chapter. A
    chapter with no colour of its own (a bank's own chapters) is given 'var(--teal)' by its caller, and takes the accent ink. */
-function chInk(hex){
-  const token=/^var\((--chapter-[a-z-]+)\)$/.exec(hex||'');
-  const color=token ? getComputedStyle(document.documentElement).getPropertyValue(token[1]).trim() : hex;
-  const m=/^#([0-9a-f]{6})$/i.exec(color||''); if(!m) return 'var(--teal-ink)';
-  const to=themeIsDark()?[255,255,255]:[15,23,42], n=parseInt(m[1],16), c=[n>>16&255,n>>8&255,n&255];
-  return '#'+c.map((v,k)=>Math.round(v+(to[k]-v)*0.45).toString(16).padStart(2,'0')).join('');
-}
+function chInk(hex){ return Page.chInk(hex,THEME_ENV); }
 
 /* Quarantined items never enter a quiz pool. */
 const POOL     = ALL_Q.filter(q=>!q.bad);
@@ -2525,78 +2484,36 @@ const THEMES=Themes.LIST, THEME_BY_ID=Themes.byId;
 function themeDef(){ return Themes.def(S.theme); }
 function themeIsDark(t){ return Themes.isDark(t||themeDef(),()=>!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)); }
 function applyTheme(){ Page.applyTheme(document,themeDef(),themeIsDark,THEME_BY_ID.daylight.bar); }
+/* Focus mode, the theme chosen and the system's, and a chapter's ink are src/app/page.js's (E1, part 7g), handed THEME_ENV. The
+   three renderers are asked for when they are used: each is a page name that may not be made yet. */
+const THEME_ENV={S:()=>S,save:()=>save(),render:()=>render(),applyTheme:()=>applyTheme(),themeIsDark:()=>themeIsDark(),themeFollowsSystem:()=>themeFollowsSystem(),
+  notifyThemeRenderers:()=>notifyThemeRenderers(),themeSystemChanged:()=>themeSystemChanged(),refreshSettingsThemes:()=>refreshSettingsThemes(),
+  heroHeart3d:()=>typeof heroHeart3d!=='undefined'?heroHeart3d:undefined,twelve:()=>typeof twelve!=='undefined'?twelve:undefined,
+  physio:()=>typeof physio!=='undefined'?physio:undefined};
 /* ── focus mode ──
    The attribute goes on only while the preference is on AND the quiz is the
    screen, so walking away from the quiz restores the chrome without anything
    having to remember to. Called from renderNow()'s mount list, so every
    screen change re-decides it. */
-function applyFocus(){
-  const h=document.documentElement;
-  if(S.focusMode && S.screen==='quiz') h.setAttribute('data-focus','1');
-  else h.removeAttribute('data-focus');
-}
-function toggleFocusMode(){
-  S.focusMode=!S.focusMode; save(); render();
-}
-function notifyThemeRenderers(){
-  const d=themeIsDark();
-  if(typeof heroHeart3d!=='undefined'&&heroHeart3d) heroHeart3d.setDark(d);
-  if(typeof twelve!=='undefined'&&twelve) twelve.setDark(d);
-  if(typeof physio!=='undefined'&&physio) physio.setDark(d);
-}
+function applyFocus(){ Page.applyFocus(THEME_ENV); }
+function toggleFocusMode(){ Page.toggleFocusMode(THEME_ENV); }
+function notifyThemeRenderers(){ Page.notifyThemeRenderers(THEME_ENV); }
 function themeFollowsSystem(){ return Themes.followsSystem(themeDef()); }
 /* Everything setTheme does except the two things that would be wrong here:
    it does not save (nothing was chosen) and it does not close the menu
    (nothing was opened). */
-function themeSystemChanged(){
-  if(!themeFollowsSystem()) return;
-  applyTheme();
-  try{ render(); }catch(_){}
-  notifyThemeRenderers();
-}
-function watchSystemTheme(){
-  if(!window.matchMedia) return null;
-  const mq=window.matchMedia('(prefers-color-scheme: dark)');
-  if(!mq) return null;
-  /* addEventListener on a MediaQueryList landed in Safari 14; addListener is
-     the deprecated spelling that works before it. Trying both costs a line. */
-  if(mq.addEventListener) mq.addEventListener('change',themeSystemChanged);
-  else if(mq.addListener) mq.addListener(themeSystemChanged);
-  return mq;
-}
-function setTheme(id){
-  S.theme=id; applyTheme(); save();
-  /* The page under Settings is redrawn too: its chapter inks and the Home theme button were drawn for the old theme. */
-  if(document.getElementById('generalSettings')) refreshSettingsThemes();
-  render();
-  notifyThemeRenderers();
-}
+function themeSystemChanged(){ Page.themeSystemChanged(THEME_ENV); }
+function watchSystemTheme(){ return Page.watchSystemTheme(THEME_ENV); }
+function setTheme(id){ Page.setTheme(id,THEME_ENV); }
 /* ── reading size ──
    How large the question, its options, the explanation and Apex's thread are drawn (app/css/ipad.css). Kept on the device and
    not in the saved record or a backup: the iPad and the phone that share one want different sizes. Standard is no attribute
    at all, so the default page is the page it was. */
 const READ_KEY='accsap12.readsize';
 const READ_SIZES=['Standard','Large','Larger','Largest'];
-function readSize(){
-  try{ const v=Number(localStorage.getItem(READ_KEY)); return Number.isInteger(v)&&v>=0&&v<READ_SIZES.length?v:0; }
-  catch(_){ return 0; }
-}
-function applyReadSize(){
-  const n=readSize(), h=document.documentElement;
-  if(n) h.setAttribute('data-read',String(n)); else h.removeAttribute('data-read');
-}
-function setReadSize(n){
-  if(!(Number.isInteger(n)&&n>=0&&n<READ_SIZES.length)) return;
-  const restore=readingAnchor();
-  try{ if(n) localStorage.setItem(READ_KEY,String(n)); else localStorage.removeItem(READ_KEY); }catch(_){}
-  applyReadSize(); applyDisplaySettings();restore();
-  /* What is shown is what was kept: storage that refused the write leaves the size, and the menu, as they were. */
-  const kept=readSize();
-  /* Painted in place: a render would close the menu the fellow is choosing in, and the question would move under them. */
-  document.querySelectorAll('.read-opt').forEach(b=>{ const on=+b.dataset.read===kept; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false');b.tabIndex=on?0:-1; });
-  const live=document.getElementById('srLive');
-  if(live){ live.textContent=''; live.textContent='Text size: '+READ_SIZES[kept]+'.'; }
-}
+function readSize(){ return Page.readSize(READING_ENV); }
+function applyReadSize(){ Page.applyReadSize(READING_ENV); }
+function setReadSize(n){ Page.setReadSize(n,READING_ENV); }
 /* ── reading width ──
    How wide the reading column is on a tablet, the way a reader app offers margins: Narrow keeps a book's measure, Wide
    (the default) uses an iPad's landscape screen, Full runs edge to edge. It moves --measure (app/css/base.css), which the
@@ -2605,66 +2522,27 @@ function setReadSize(n){
 const WIDTH_KEY='systole.readwidth';
 const READ_WIDTHS=['Narrow','Medium','Wide','Full'];
 const WIDTH_DEFAULT=2;
-function readWidth(){
-  try{ const r=localStorage.getItem(WIDTH_KEY); if(r===null||r.trim()==='') return WIDTH_DEFAULT;
-    const v=Number(r); return Number.isInteger(v)&&v>=0&&v<READ_WIDTHS.length?v:WIDTH_DEFAULT; }
-  catch(_){ return WIDTH_DEFAULT; }
-}
-function applyReadWidth(){ document.documentElement.setAttribute('data-width',String(readWidth())); }
-function setReadWidth(n){
-  if(!(Number.isInteger(n)&&n>=0&&n<READ_WIDTHS.length)) return;
-  const restore=readingAnchor();
-  try{ if(n===WIDTH_DEFAULT) localStorage.removeItem(WIDTH_KEY); else localStorage.setItem(WIDTH_KEY,String(n)); }catch(_){}
-  applyReadWidth();applyDisplaySettings();restore();
-  const kept=readWidth();
-  document.querySelectorAll('.width-opt').forEach(b=>{ const on=+b.dataset.width===kept; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false');b.tabIndex=on?0:-1; });
-  const live=document.getElementById('srLive');
-  if(live){ live.textContent=''; live.textContent='Reading width: '+READ_WIDTHS[kept]+'.'; }
-}
-function readWidthHtml(){
-  const cur=readWidth();
-  return `<div class="theme-menu-h" id="readWidthH">Reading width</div>
-    <div class="read-row" role="group" aria-labelledby="readWidthH">${READ_WIDTHS.map((label,i)=>
-      `<button class="width-opt${i===cur?' on':''}" type="button" role="menuitemradio" tabindex="${i===cur?0:-1}" aria-checked="${i===cur}" data-width="${i}"
-        aria-label="${label}" title="${label}" data-action="setReadWidth"><span class="width-glyph" style="width:${[8,12,16,20][i]}px"></span></button>`).join('')}</div>`;
-}
-function readSizeHtml(){
-  const cur=readSize();
-  return `<div class="theme-menu-h" id="readSizeH">Text size</div>
-    <div class="read-row" role="group" aria-labelledby="readSizeH">${READ_SIZES.map((label,i)=>
-      `<button class="read-opt${i===cur?' on':''}" type="button" role="menuitemradio" tabindex="${i===cur?0:-1}" aria-checked="${i===cur}" data-read="${i}"
-        aria-label="${label}" title="${label}" data-action="setReadSize"><span style="font-size:${[13,16,19,23][i]}px">A</span></button>`).join('')}</div>`;
-}
+function readWidth(){ return Page.readWidth(READING_ENV); }
+function applyReadWidth(){ Page.applyReadWidth(READING_ENV); }
+function setReadWidth(n){ Page.setReadWidth(n,READING_ENV); }
+function readWidthHtml(){ return SettingsScreen.readWidthHtml(SETTINGS_ENV); }
+function readSizeHtml(){ return SettingsScreen.readSizeHtml(SETTINGS_ENV); }
 /* Brightness and contrast were sliders in Settings until the owner removed them (December 2026). A device that saved
    either still has it in storage, and a filter left on the root would dim or sharpen every screen with no control to
    undo it, so the saved values are cleared once at boot and the root is left unfiltered. */
-function clearTune(){
-  try{
-    localStorage.removeItem('systole.tune');
-    const legacy=JSON.parse(localStorage.getItem('systole.display')||'{}');
-    if(legacy&&typeof legacy==='object'&&'brightness' in legacy){delete legacy.brightness;localStorage.setItem('systole.display',JSON.stringify(legacy));}
-  }catch(_){}
-  document.documentElement.style.removeProperty('filter');
-}
+function clearTune(){ Page.clearTune(); }
 function themeOptHtml(t){ return Themes.optHtml(t,themeDef().id,{e,icon}); }
 
 
 /* Device display preferences deliberately stay outside the study record. */
 const DISPLAY_KEY='systole.display';
-function readingAnchor(){
-  const candidates=[...document.querySelectorAll('.q-card,.opt,.exp-text p,.exp-text,.msg,.pearl-step')];
-  const el=candidates.find(x=>{const r=x.getBoundingClientRect();return r.bottom>80&&r.top<innerHeight;});
-  if(!el)return ()=>{};
-  const top=el.getBoundingClientRect().top;
-  let parent=el.parentElement;
-  while(parent&&parent!==document.body){if(/auto|scroll/.test(getComputedStyle(parent).overflowY)&&parent.scrollHeight>parent.clientHeight)break;parent=parent.parentElement;}
-  return ()=>{if(!el.isConnected)return;const delta=el.getBoundingClientRect().top-top;if(parent&&parent!==document.body)parent.scrollTop+=delta;else window.scrollBy(0,delta);};
-}
-function displaySettings(){
-  let v={};try{v=JSON.parse(localStorage.getItem(DISPLAY_KEY)||'{}')||{};}catch(_){}
-  return {layout:v.layout==='split'?'split':'focused',width:['narrow','standard','wide','full'][readWidth()],
-    pencil:v.pencil==='on'?'on':'off'};
-}
+/* The text size, the reading width and the display settings are src/app/page.js's (E1, part 7g), handed READING_ENV: the page's
+   keys and lists, and an arrow into each page name they call. */
+const READING_ENV={READ_KEY:()=>READ_KEY,READ_SIZES:()=>READ_SIZES,WIDTH_KEY:()=>WIDTH_KEY,READ_WIDTHS:()=>READ_WIDTHS,WIDTH_DEFAULT:()=>WIDTH_DEFAULT,
+  DISPLAY_KEY:()=>DISPLAY_KEY,readSize:()=>readSize(),applyReadSize:()=>applyReadSize(),readWidth:()=>readWidth(),applyReadWidth:()=>applyReadWidth(),
+  readingAnchor:()=>readingAnchor(),applyDisplaySettings:()=>applyDisplaySettings()};
+function readingAnchor(){ return Page.readingAnchor(); }
+function displaySettings(){ return Page.displaySettings(READING_ENV); }
 /* The pencil's tools on a question are offered only when the reader turns them on in Settings (the owner's choice,
    November 2026): a web page cannot tell that an Apple Pencil is paired, and the button stood over every question
    for readers who never write. Kept with the other display preferences on the device. */
@@ -2681,180 +2559,46 @@ function syncRailShown(){
    above the first line that reaches the draw as the script loads (docs/SHELL-MAP.md). */
 const DISPLAY_ENV={doc:()=>document,getComputedStyle:el=>getComputedStyle(el),displaySettings:()=>displaySettings(),syncRailShown:()=>syncRailShown()};
 function applyDisplaySettings(){ return Page.display(DISPLAY_ENV); }
-function updateDisplaySetting(key,value){
-  if(key==='width'){setReadWidth(['narrow','standard','wide','full'].indexOf(value));return;}
-  const restore=readingAnchor(),v=displaySettings();v[key]=value;delete v.width;
-  try{localStorage.setItem(DISPLAY_KEY,JSON.stringify(v));}catch(_){}
-  applyDisplaySettings();restore();syncSettingsControls();
-}
-function syncSettingsControls(){
-  const box=document.getElementById('generalSettings');if(!box)return;
-  const v=displaySettings();
-  box.querySelector('[name="layout"]').value=v.layout;
-  const pen=box.querySelector('[name="pencil"]'); if(pen) pen.value=v.pencil;
-  const gr=box.querySelector('[name="apexGrounded"]'); if(gr) gr.value=AI_GROUNDED?'grounded':'open';
-  const op=box.querySelector('[name="apexOpens"]'); if(op) op.value=apexOpensFull()?'full':'side';
-  const hm=box.querySelector('[name="heartModel"]'); if(hm) hm.value=prefersSteampunk()?'steampunk':'anatomical';
-  const mo=box.querySelector('[name="heartMotion"]'); if(mo) mo.value=atlasPaused?'paused':'on';
-  const hw=box.querySelector('[name="homeWallpaper"]'); if(hw) hw.value=homeWallpaper();
-}
+function updateDisplaySetting(key,value){ SettingsScreen.updateDisplaySetting(key,value,SETTINGS_ENV); }
+function syncSettingsControls(){ SettingsScreen.syncSettingsControls(SETTINGS_ENV); }
 /* Home heart, from Settings: the same choice and motion as the heart's own menu, without moving the keyboard out of
    the dialog. */
-function setHeartModel(v){
-  try { localStorage.setItem('systole.heartModel',v==='anatomical'?'anatomical':'steampunk'); } catch(_) {}
-  syncHomeMotion();syncSettingsControls();
-}
-function setHomeWallpaper(v){
-  try { localStorage.setItem('systole.wallpaper',Wallpaper.KINDS.indexOf(v)>0?v:'none'); } catch(_) {}
-  syncHomeMotion();syncSettingsControls();
-}
-function setHeartMotion(v){ if((v==='paused')!==atlasPaused) toggleAtlasMotion(); syncSettingsControls(); }
+function setHeartModel(v){ SettingsScreen.setHeartModel(v,SETTINGS_ENV); }
+function setHomeWallpaper(v){ SettingsScreen.setHomeWallpaper(v,SETTINGS_ENV); }
+function setHeartMotion(v){ SettingsScreen.setHeartMotion(v,SETTINGS_ENV); }
 /* This device: the build, how it is running, what it holds and its storage. Read when Settings opens; nothing here is
    sent anywhere. The single file's build is its stamp, a comment in <head> (scripts/stamp.js); the split build also
    sets SYSTOLE_BUILD. */
-function buildStamp(){
-  const w=document.createTreeWalker(document.head||document.documentElement,NodeFilter.SHOW_COMMENT);
-  for(let n=w.nextNode();n;n=w.nextNode()){const m=/systole-build ([0-9a-f]+) commit (\S+)(?: release (\S+))?/.exec(n.data);if(m)return {build:m[1],commit:m[2],release:m[3]||''};}
-  return window.SYSTOLE_BUILD||null;
-}
-function settingsDevice(){
-  const box=document.getElementById('settingsDevice');if(!box)return;
-  const st=buildStamp(), installed=document.documentElement.classList.contains('installed');
-  const kind=navigator.serviceWorker?.controller?(installed?'Home Screen app, offline':'Web app in a browser tab, offline'):(location.protocol==='file:'?'Single file':(installed?'Home Screen app':'Browser tab'));
-  const row=(k,v,id)=>`<div><dt>${k}</dt><dd${id?` id="${id}"`:''}>${e(String(v))}</dd></div>`;
-  box.innerHTML=row('Systole',st?(st.release?'Release '+st.release:'Build '+st.build):'Development build')+
-    (st?row('Build',st.build+' · commit '+st.commit):'')+row('Running as',kind)+
-    row('Question bank',(BANK&&BANK.name?BANK.name+' · ':'')+TOTAL_Q+' questions in '+CHAPTERS.length+' chapters')+
-    row('Storage',storageLine())+row('Space used','measuring…','settingsSpace')+
-    row('Screen',Math.round(innerWidth)+' × '+Math.round(innerHeight)+' points at '+(devicePixelRatio||1)+'×'+(navigator.onLine===false?' · offline now':''));
-  const mb=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':Math.max(0.1,n/1e6).toFixed(1)+' MB';
-  const space=document.getElementById('settingsSpace');
-  if(navigator.storage?.estimate) navigator.storage.estimate().then(x=>{ if(space?.isConnected) space.textContent=mb(x.usage||0)+' of '+mb(x.quota||0)+' this browser allows'; }).catch(()=>{ if(space) space.textContent='not reported by this browser'; });
-  else if(space) space.textContent='not reported by this browser';
-}
+function buildStamp(){ return SettingsScreen.buildStamp(); }
+function settingsDevice(){ SettingsScreen.settingsDevice(SETTINGS_ENV); }
 /* The section in view is the one its way in the rail names (aria-current), as the window scrolls. */
-function settingsSpy(box){
-  const nav=[...box.querySelectorAll('.set-nav button')];
-  const mark=()=>{ const head=box.querySelector('header'), y=box.scrollTop+(head?head.offsetHeight:0)+24; let cur=nav[0];
-    for(const b of nav){ const h=document.getElementById(b.dataset.to), sec=h&&(h.closest('section')||h); if(sec&&sec.offsetTop<=y) cur=b; }
-    // Scrolled to the foot, the last section is the one in view even when it is too short to reach the top.
-    if(box.scrollTop>0&&box.scrollTop+box.clientHeight>=box.scrollHeight-2) cur=nav[nav.length-1];
-    nav.forEach(b=>b===cur?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')); };
-  // Marked once the dialog is open and laid out: before showModal() every height here is 0.
-  box.addEventListener('scroll',mark,{passive:true}); requestAnimationFrame(mark);
-}
-function refreshSettingsThemes(){
-  const box=document.getElementById('settingsThemes');if(!box)return;
-  const focused=box.contains(document.activeElement);
-  box.innerHTML=THEMES.map(t=>themeOptHtml(t).replace('role="menuitemradio"','role="radio"')).join('');
-  if(focused)box.querySelector('[aria-checked="true"]')?.focus();
-}
-let settingsReturnFocus=null, settingsProvider=null;
-function closeSettings(){
-  const box=document.getElementById('generalSettings');if(!box)return;
-  if(typeof box.close==='function')box.close();box.remove();document.getElementById('settingsBackdrop')?.remove();
-  document.querySelectorAll('[data-settings-inert]').forEach(el=>{setInert(el,false);el.removeAttribute('data-settings-inert');const hidden=el.getAttribute('data-settings-hidden');if(hidden==='missing')el.removeAttribute('aria-hidden');else if(hidden!==null)el.setAttribute('aria-hidden',hidden);el.removeAttribute('data-settings-hidden');});settingsProvider=null;
-  if(typeof buildAI==='function')buildAI();  // a key connected or removed in Settings changes what the Apex panel shows
-  const target=settingsReturnFocus?.isConnected&&settingsReturnFocus!==document.body?settingsReturnFocus:document.getElementById('settingsBtn');target?.focus();
-}
-function settingsApex(p=AI.provider){
-  const box=document.getElementById('settingsApex');if(!box)return;
-  settingsProvider=p;
-  if(p==='claude'){
-    box.innerHTML=setupHtml(p)+'<button type="button" class="btn" data-action="settingsMemory">Apex memory</button>';
-    bindSetup(box,()=>settingsProvider,settingsApex,()=>settingsApex(AI.provider),true); return;
-  }
-  box.innerHTML=setupHtml(p)+`<p role="status">${AI[p].key?'A personal key is saved on this device.':p==='gemini'&&apexHosted()?'Using the site connection.':'No personal key saved.'}</p>
-    <button type="button" class="btn" id="removeApexKey">Remove saved key</button>
-    <div id="removeApexConfirm" hidden><p>Remove this provider's saved key from this device?</p>
-      <button type="button" class="btn" id="confirmRemoveApexKey">Remove key</button>
-      <button type="button" class="btn" id="cancelRemoveApexKey">Cancel</button></div>
-    <button type="button" class="btn" data-action="settingsMemory">Apex memory</button>`;
-  bindSetup(box,()=>settingsProvider,settingsApex,()=>{if(document.getElementById('settingsApex'))settingsApex(AI.provider);},true);
-  const remove=box.querySelector('#removeApexKey'),confirmation=box.querySelector('#removeApexConfirm');
-  const cancel=box.querySelector('#cancelRemoveApexKey');
-  remove.onclick=()=>{confirmation.hidden=false;cancel.focus();};
-  cancel.onclick=()=>{confirmation.hidden=true;remove.focus();};
-  box.querySelector('#confirmRemoveApexKey').onclick=()=>{
-    AI[p].key='';saveJSON(AI_CFG,AI);settingsApex(p);
-    document.getElementById('removeApexKey')?.focus();
-  };
-}
-function resetDisplaySettings(){
-  try{localStorage.removeItem(DISPLAY_KEY);localStorage.removeItem(READ_KEY);}catch(_){}
-  S.theme='auto';applyTheme();save();notifyThemeRenderers();setReadSize(0);setReadWidth(WIDTH_DEFAULT);applyDisplaySettings();syncSettingsControls();refreshSettingsThemes();render();
-}
+function settingsSpy(box){ SettingsScreen.settingsSpy(box); }
+function refreshSettingsThemes(){ SettingsScreen.refreshSettingsThemes(SETTINGS_ENV); }
+/* The Settings sheet is src/app/settings.js (SettingsScreen, E1 part 7h), handed SETTINGS_ENV: the page's names it reads, each
+   asked for when it is used, and an arrow into each page name it calls, the twenty moved among them, so a suite that
+   replaces one inside the page is still the one reached. Where the sheet's focus returns, and which provider it shows,
+   are the module's. */
+const SETTINGS_ENV={READ_WIDTHS:()=>READ_WIDTHS,READ_SIZES:()=>READ_SIZES,DISPLAY_KEY:()=>DISPLAY_KEY,READ_KEY:()=>READ_KEY,WIDTH_DEFAULT:()=>WIDTH_DEFAULT,
+  AI_GROUNDED:()=>AI_GROUNDED,atlasPaused:()=>atlasPaused,Wallpaper:()=>Wallpaper,BANK:()=>BANK,TOTAL_Q:()=>TOTAL_Q,CHAPTERS:()=>CHAPTERS,THEMES:()=>THEMES,
+  AI:()=>AI,AI_CFG:()=>AI_CFG,S:()=>S,APEX_OPENS:()=>APEX_OPENS,icon,e:s=>e(s),
+  readWidth:()=>readWidth(),readSize:()=>readSize(),setReadWidth:n=>setReadWidth(n),setReadSize:n=>setReadSize(n),readingAnchor:()=>readingAnchor(),
+  displaySettings:()=>displaySettings(),applyDisplaySettings:()=>applyDisplaySettings(),apexOpensFull:()=>apexOpensFull(),prefersSteampunk:()=>prefersSteampunk(),
+  homeWallpaper:()=>homeWallpaper(),syncHomeMotion:()=>syncHomeMotion(),toggleAtlasMotion:()=>toggleAtlasMotion(),buildStamp:()=>buildStamp(),
+  storageLine:()=>storageLine(),themeOptHtml:t=>themeOptHtml(t),setInert:(el,on)=>setInert(el,on),buildAI:()=>buildAI(),setupHtml:p=>setupHtml(p),
+  bindSetup:(...a)=>bindSetup(...a),settingsApex:p=>settingsApex(p),apexHosted:()=>apexHosted(),saveJSON:(k,v)=>saveJSON(k,v),applyTheme:()=>applyTheme(),
+  save:()=>save(),notifyThemeRenderers:()=>notifyThemeRenderers(),refreshSettingsThemes:()=>refreshSettingsThemes(),render:()=>render(),
+  syncSettingsControls:()=>syncSettingsControls(),readSizeHtml:()=>readSizeHtml(),readWidthHtml:()=>readWidthHtml(),settingsDevice:()=>settingsDevice(),
+  settingsSpy:box=>settingsSpy(box),closeSettings:()=>closeSettings(),openSettings:section=>openSettings(section),apexIsFull:()=>apexIsFull(),
+  toggleApexFull:()=>toggleApexFull(),toggleGrounded:()=>toggleGrounded()};
+@@SLOT[src:src/app/settings.js]@@
+function closeSettings(){ SettingsScreen.closeSettings(SETTINGS_ENV); }
+function settingsApex(p){ SettingsScreen.settingsApex(SETTINGS_ENV,p); }
+function resetDisplaySettings(){ SettingsScreen.resetDisplaySettings(SETTINGS_ENV); }
 /* A section of Settings, from the way to it in its head: scrolled to under the head, which stays, and given the keyboard. */
-function settingsJump(id){
-  const box=document.getElementById('generalSettings'), h=document.getElementById(id); if(!box||!h) return;
-  const head=box.querySelector('header'), sec=h.closest('section')||h;
-  box.scrollTop=Math.max(0,sec.offsetTop-(head?head.offsetHeight:0)-8);
-  h.focus({preventScroll:true});
-}
-function openSettings(section='reading'){
-  if(document.getElementById('generalSettings')){document.getElementById(section==='apex'?'apexSettingsHeading':'settingsTitle')?.focus();return;}
-  settingsReturnFocus=document.activeElement;
-  const box=document.createElement('dialog');box.id='generalSettings';box.setAttribute('aria-labelledby','settingsTitle');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
-  /* A head with the way to each section, and each section a card with its own icon and a line saying what it holds
-     (the owner's choice of November 2026). Drawn, not blurred: gradients and borders, no filter over what is behind. */
-  box.innerHTML=`<header><div class="set-brand"><span class="set-mark" aria-hidden="true">${icon('nav-settings')}</span><div><h2 id="settingsTitle" tabindex="-1">Settings</h2><p class="set-sub">Kept on this iPad</p></div></div><button type="button" class="icon-btn" data-action="closeSettings" aria-label="Close settings">${icon('x')}</button></header>
-      <nav class="set-nav" aria-label="Settings sections"><button type="button" data-action="settingsJump" data-to="readingSettingsHeading">${icon('set-reading')}Reading</button><button type="button" data-action="settingsJump" data-to="appearanceSettingsHeading">${icon('set-appearance')}Appearance</button><button type="button" data-action="settingsJump" data-to="heartSettingsHeading">${icon('set-heart')}Home heart</button><button type="button" data-action="settingsJump" data-to="apexSettingsHeading">${icon('set-apex')}Apex</button><button type="button" data-action="settingsJump" data-to="deviceSettingsHeading">${icon('set-device')}This device</button></nav>
-    <section aria-labelledby="readingSettingsHeading"><h3 id="readingSettingsHeading" tabindex="-1"><span class="set-ico" aria-hidden="true">${icon('set-reading')}</span>Reading</h3><p class="set-lede">How a question sits on the screen, and the tools on it.</p>
-      <label>Question layout<select name="layout" data-action="setLayout"><option value="focused">Focused</option><option value="split">Side by side</option></select></label>
-      <p>Side by side appears after answering when both columns have room to read comfortably.</p>
-      <label>Pencil tools on questions<select name="pencil" data-action="setPencil"><option value="off">Off</option><option value="on">On</option></select></label>
-      <p>On shows the pencil button on each question, for writing and highlighting with an Apple Pencil or a finger.</p>
-      ${readSizeHtml().split('role="menuitemradio"').join('role="radio"').replace('role="group"','role="radiogroup"')}
-      ${readWidthHtml().split('role="menuitemradio"').join('role="radio"').replace('role="group"','role="radiogroup"')}</section>
-    <section aria-labelledby="appearanceSettingsHeading"><h3 id="appearanceSettingsHeading" tabindex="-1"><span class="set-ico" aria-hidden="true">${icon('set-appearance')}</span>Appearance</h3><p class="set-lede">The theme Systole is drawn in.</p><div id="settingsThemes" role="radiogroup" aria-label="Theme"></div>
-      <button type="button" class="btn" data-action="resetDisplaySettings">Reset display settings</button></section>
-    <section aria-labelledby="heartSettingsHeading"><h3 id="heartSettingsHeading" tabindex="-1"><span class="set-ico" aria-hidden="true">${icon('set-heart')}</span>Home heart</h3><p class="set-lede">The heart that beats on Home, and whether it moves. A tap on the heart pauses it too.</p>
-      ${window.HERO_MEDICAL_ASSET?`<label>Heart model<select name="heartModel" data-action="setHeartModel"><option value="steampunk">Mechanical (steampunk)</option><option value="anatomical">Anatomical</option></select></label>`:''}
-      <label>Motion<select name="heartMotion" data-action="setHeartMotion"><option value="on">Beating</option><option value="paused">Paused</option></select></label>
-      <label>Home wallpaper<select name="homeWallpaper" data-action="setHomeWallpaper"><option value="none">None</option><option value="dusk">Dusk landscape</option><option value="aurora">Aurora night</option><option value="fireflies">Fireflies</option></select></label>
-      <p>A live scene behind Home's cards, at up to 30 frames a second, and still while motion is paused. The dusk sky follows your clock. While one is on, the cards are solid, so no words sit on it.</p>
-      <p>With Reduce Motion on in iPadOS, the heart stays still whatever is chosen here.</p>
-      ${window.HERO_MEDICAL_ASSET?`<p class="set-credit">The mechanical heart is <a href="https://sketchfab.com/3d-models/heart-of-the-problem-medical-ed0017ddb16b41dc87b8746e1759d2d1" target="_blank" rel="noopener noreferrer">Heart of the Problem – medical</a> by Brian Trepanier, licensed CC BY 4.0; its mesh is simplified, and the pump and steam are added.</p>`:''}</section>
-    <section aria-labelledby="apexSettingsHeading"><h3 id="apexSettingsHeading" tabindex="-1"><span class="set-ico" aria-hidden="true">${icon('set-apex')}</span>Apex AI</h3><p class="set-lede">Where the tutor answers from, how it opens, and its connection.</p>
-      <label>Apex answers from<select name="apexGrounded" data-action="setApexGrounded"><option value="open">Its own knowledge</option><option value="grounded">Your reference notes only</option></select></label>
-      <label>Apex opens<select name="apexOpens" data-action="setApexOpens"><option value="side">Beside the question</option><option value="full">Full screen</option></select></label>
-      <p>Close Apex by its name at the top of its panel, or with Escape.</p>
-      <div id="settingsApex"></div></section>
-    <section aria-labelledby="deviceSettingsHeading"><h3 id="deviceSettingsHeading" tabindex="-1"><span class="set-ico" aria-hidden="true">${icon('set-device')}</span>This device</h3><p class="set-lede">What is installed here, what it keeps, and its backup.</p>
-      <dl class="set-facts" id="settingsDevice"></dl>
-      <div class="set-actions"><button type="button" class="btn" data-action="exportMarkup">Export everything</button><button type="button" class="btn" data-action="exportMarkup" data-encrypted="true">Export encrypted backup</button><button type="button" class="btn" data-action="importMarkup">Import backup</button></div>
-      <p>Progress, ink, notes and the review schedule live only on this device. Export a backup before clearing Safari's data or changing iPad. Reset progress is in Brain, under Progress.</p></section>
-    <footer><p>© 2026 Dr Fahad Khan, FCPS Cardiology. All rights reserved in the Systole app.</p></footer>`;
-  document.body.append(box);syncSettingsControls();refreshSettingsThemes();settingsApex();settingsDevice();settingsSpy(box);
-  box.addEventListener('cancel',ev=>{ev.preventDefault();closeSettings();});
-  box.addEventListener('click',ev=>{if(ev.target===box){const r=box.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)closeSettings();}});
-  box.addEventListener('keydown',ev=>{
-    // Settings owns its keys; quiz shortcuts must never receive them.
-    ev.stopPropagation();
-    if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();closeSettings();return;}
-    if(ev.key==='Tab'){
-      const items=[...box.querySelectorAll('button,input,select,[tabindex="0"]')].filter(el=>!el.disabled&&el.getClientRects().length);
-      const first=items[0],last=items[items.length-1];
-      if(ev.shiftKey&&(document.activeElement===first||!items.includes(document.activeElement))){ev.preventDefault();last?.focus();}
-      else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first?.focus();}
-    }
-    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(ev.key)||ev.target.getAttribute('role')!=='radio')return;
-    const group=ev.target.closest('[role="radiogroup"]');if(!group)return;
-    const radios=[...group.querySelectorAll('[role="radio"]')],i=radios.indexOf(ev.target);
-    const n=ev.key==='Home'?0:ev.key==='End'?radios.length-1:(i+(['ArrowLeft','ArrowUp'].includes(ev.key)?-1:1)+radios.length)%radios.length;
-    ev.preventDefault();radios[n].click();group.querySelectorAll('[role="radio"]')[n]?.focus();
-  });
-  if(typeof box.showModal==='function')box.showModal();
-  else {
-    const backdrop=document.createElement('div');backdrop.id='settingsBackdrop';backdrop.onclick=closeSettings;document.body.insertBefore(backdrop,box);
-    for(const el of document.body.children){if(el!==box&&el!==backdrop&&!el.hasAttribute('inert')&&!el.inert){setInert(el,true);el.setAttribute('data-settings-inert','');el.setAttribute('data-settings-hidden',el.getAttribute('aria-hidden')??'missing');el.setAttribute('aria-hidden','true');}}
-    box.setAttribute('open','');
-  }
-  document.getElementById(section==='apex'?'apexSettingsHeading':'settingsTitle').focus();
-}
+function settingsJump(id){ SettingsScreen.settingsJump(id); }
+function openSettings(section){ SettingsScreen.openSettings(SETTINGS_ENV,section); }
 /* A drag of the Split View divider fires resize many times a frame, and each pass reads computed styles: one pass a frame is enough. */
-let displayRaf=0;
-const scheduleDisplaySettings=()=>{ if(!displayRaf) displayRaf=requestAnimationFrame(()=>{ displayRaf=0; applyDisplaySettings(); }); };
+const scheduleDisplaySettings=()=>Page.scheduleDisplay(READING_ENV);
 window.addEventListener('resize',scheduleDisplaySettings);
 if(document.getElementById('shell'))new MutationObserver(scheduleDisplaySettings).observe(document.getElementById('shell'),{attributes:true,attributeFilter:['class']});
 /* Apex's column opens over a transition, so the class change above comes before the width it makes: the column's own size
@@ -3102,14 +2846,7 @@ function answerMs(){ return Calib.answerMs(S.shownAt,Date.now()); }
 /* ── keys: the keyboard hints (.kb-keys, app/css/home-quiz.css) are offered only once a key is pressed outside a text
    field, and the device keeps that (the script before paint reads it). An iPad with no keyboard showed "Press A to
    answer" to a finger. A key typed into a field, a modifier alone, or a key an input method composes says nothing. ── */
-function keysSeen(ev){
-  const h=document.documentElement;
-  if(h.hasAttribute('data-keys')||!ev.isTrusted||ev.metaKey||ev.ctrlKey||ev.altKey) return;
-  if(/^(Shift|Meta|Control|Alt|AltGraph|CapsLock|Unidentified|Process|Dead)$/.test(ev.key)) return;
-  const t=ev.target; if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||''))) return;
-  h.setAttribute('data-keys','1');
-  try{localStorage.setItem('systole.keys','1');}catch(_){}
-}
+function keysSeen(ev){ Page.keysSeen(ev); }
 document.addEventListener('keydown',keysSeen,true);
 /* goToQ(), straight to a question of the session from the session in Apex's panel, is src/app/quiz.js's, below its slot. */
 /* ── the master Apex Brain: where the reader is in the session, as a small brain, in the Apex button and at the head of
@@ -4565,14 +4302,7 @@ function mountFabAvatar(){
   fab.addEventListener('pointerenter',()=>fabAvatar&&fabAvatar.pulse(2));
   fab.addEventListener('pointerdown', ()=>fabAvatar&&fabAvatar.pulse(4));
 }
-function dismissSplash(){
-  const sp=document.getElementById('splash');
-  if(!sp) return;
-  requestAnimationFrame(()=>{
-    sp.classList.add('gone');
-    setTimeout(()=>{ if(sp.parentNode) sp.remove(); },520);
-  });
-}
+function dismissSplash(){ Page.dismissSplash(); }
 /* ══════════ on-device self-test (#selftest): src/app/selftest.js ══════════ */
 @@SLOT[src:src/app/selftest.js]@@
 const SELF_TEST_ENV={IMGS:()=>IMGS,closePeek:()=>closePeek(),openFigure:(s,c,src)=>openFigure(s,c,src),icon,e:s=>e(s)};
