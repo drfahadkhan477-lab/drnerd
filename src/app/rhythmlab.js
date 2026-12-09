@@ -466,7 +466,10 @@ function mountLab(st,env){
   mountPhysio(st,env);
 }
 
-root.RhythmLabScreen = { screenHtml, physioHtml, twelveHtml, leadCardHtml, state, noteHtml,
+/* Moved from the page in E1, part 7m, each as it stood (undoing the renames gives back the shell's text exactly). */
+function goLab(env){ env.S().screen='lab'; env.render(); env.toTop(); }
+
+root.RhythmLabScreen = { goLab, screenHtml, physioHtml, twelveHtml, leadCardHtml, state, noteHtml,
   isPlaying, setPlaying, setSlow, setKind, chooseLesion, chooseView, chooseIv,
   cycle, ref, applyLesion, phaseNow, paintNote,
   mountPhysio, mountTwelve, mountLab };

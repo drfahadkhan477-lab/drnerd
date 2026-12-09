@@ -909,6 +909,43 @@ name called, so `verify-readsize`'s replacement of `syncRailShown` is still the 
 `verify-rail-pure`, each extended with the moved behaviour over stub documents and envs, the page's one-line names, and
 `PEN_ENV` read from the page and run; their scans of what each module asks of `INK_SAVE_ENV` and `RAIL_ENV` stop where the 7i
 part begins. Each new or changed check seen to fail.
+Next: 7j, the draw's parts and the header's capsule.
+*Done (9 December 2026):* part 7j, the draw's parts and the header's capsule (`docs/ARCHITECTURE.md`, "What is left (E1 part
+7)"). `showCrashScreen`, `settleEntrances`, `mountScrollReveal`, `buildScreen`, `mountChapterBars` and `attachEvents` are `Page.crash`,
+`settle`, `mountScrollReveal`, `buildScreen`, `mountChapterBars` and `attachEvents` (`DRAW_ENV`: `S`, the page's `e`, and an arrow
+into each screen's builder and the two handlers); `gnavSync`, `gnavGo` and `buildNav` are `GNav`'s (`GNAV_ENV`, which lends
+`homePage` by getter and setter). Each body as it stood (undoing the renames gives back the shell's text exactly, but for the
+`e` and `icon` locals the markup keeps). `RENDER_ENV` still reaches each by the page's name, so `verify-quietquiz`'s replacement
+of `settleEntrances` is still the one the draw calls. With `buildScreen` one line, `tools/shell-map.js` read no screens; it now
+takes them from every `*_ENV` the router hands over, and `verify-homescreen-pure`, which held the Screens table to the panel,
+was seen to fail without that change. Held by `verify-page-pure` (the six over stub documents and envs, `DRAW_ENV` read from the
+page and run) and `verify-gnav-pure` (the moved bodies read in the module, `GNAV_ENV` read from the page and run); each new or
+changed check seen to fail. Chromium caught what the pure checks had not: the moved bodies called `env.homePage()`, a getter, and
+every header threw. They read it as a property now, and `verify-gnav-pure` holds that no accessor of `GNAV_ENV` is called and
+draws the header over the page's own `GNAV_ENV`, both seen to fail on that defect.
+Next: 7k, figures and the related question.
+*Done (9 December 2026):* part 7l, an answer's bookkeeping (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken before
+7k at the owner's word. `bumpStreak`, `logAnswer`, `logRated` and `logStudyCompletion` are `ProgressData`'s (`PROGRESS_LOG_ENV`),
+`observeReviewQueue` is `ReviewQueue`'s (`REVIEW_OBSERVE_ENV`), `reviewDeck` is `QuizDeck`'s (`REVIEW_DECK_ENV`, which hands
+`Memory` only where the page has it), `hapticAnswer`, `recordAnswer`, `seedFirstCard` and `announceResult` are `QuizScreen`'s
+(`QUIZ_ANSWER_ENV` for the two that write the record), and `recordResume`, `saveResume` and `clearResume` are `Resume`'s
+(`RESUME_ENV`). Each body as it stood (undoing the renames gives back the shell's text exactly; `ReviewQueue.due` and
+`Resume.keep` became the modules' own `due` and `keep`). The page keeps each name as one line, so `QUIZ_ENV`, `QUIZ_RATE_ENV`,
+`MOCK_RUN_ENV`, `STUDY_ENV`, `QUIZ_DECK_ENV` and `QUIZ_START_ENV` are unchanged. Held by `verify-progressdata-pure`,
+`verify-reviewqueue-pure`, `verify-quizdeck-pure`, `verify-quiz-pure` and `verify-resume-pure` (each moved body run over a stub
+env, each env read from the page and held to what the module asks) and `verify-confusable-pure`, which now deals through the
+module over the page's own `REVIEW_DECK_ENV`; each new or changed check seen to fail.
+Next: 7k, figures and the related question.
+*Done (9 December 2026):* part 7m, the ways in and out of a question (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), also
+before 7k at the owner's word. `startAdhocQuiz`, `jumpTo`, `restoreQuizState`, `clearAnnounce`, `markShown` and `restartQuiz` are
+`QuizScreen`'s (`QUIZ_WAY_ENV`); `goHome` and `focusEl` are `Page`'s, and `goLab`, `goPractice` and `goLabs` are
+`RhythmLabScreen`'s, `PracticeScreen`'s and `HomeScreen`'s (`GO_ENV`). Both envs hand `closePeek` by a getter that is undefined
+where the page has none, so `goHome`'s guard reads as it did; `GO_ENV` lends `homePage` by getter and setter. Each body as it
+stood (undoing the renames gives back the shell's text exactly). Held by `verify-quiz-pure` and `verify-page-pure` (each moved
+body run over a stub env, each env read from the page and held to what the modules ask); the 7j and 7l env checks, which read
+to the end of their module, now stop at 7m's section, and were seen to fail on a defect in their own; each new or changed
+check seen to fail.
+Next: 7k, figures and the related question.
 *Done (9 December 2026):* part 7t, Home's heart (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken out of order at
 the owner's ask. `setHeroLesion`, `applyHeroLesion`, `toggleHeroMechanics`, `mountHero`, `startHeroRotation`, `heroLoadScan`,
 `paintHeroScanCredit`, `toggleHeroCredit`, `setHeroBeatRate` and `paintHeroLabel` are `src/ui/heroheart.js`'s (`HeroHeart.setLesion`,
@@ -920,7 +957,7 @@ and an arrow into each page name called, so `verify-home`'s replacement of `togg
 Whether the scan's credit is open (`heroCreditOpen`) and the bullseye drawn (`homeBull`) are the modules'. Held by
 `verify-heroheart-pure` (39 new checks over a stub document and env, and `HERO_ENV` read from the page and run) and
 `verify-bullseye-pure` (the page's reading replaced by `mountHome` run over a window), each new or changed check seen to fail.
-Next: 7u and 7v, Home's pearl, question of the day, wallpaper, pager and Brain page, as one PR.
+Next: 7u and 7v, Home's pearl, question of the day, wallpaper, pager and Brain page, as one PR; then 7k.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

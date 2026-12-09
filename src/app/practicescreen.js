@@ -31,5 +31,8 @@ function mount(env){
   if(env.screen()==='practice') env.ui().mount(env.doc.getElementById('plabRoot'),env.examDate());
   else env.ui().unmount();
 }
-root.PracticeScreen = { screenHtml, mount };
+/* Moved from the page in E1, part 7m, each as it stood (undoing the renames gives back the shell's text exactly). */
+function goPractice(env){ env.S().screen='practice'; env.render(); env.toTop(); }
+
+root.PracticeScreen = { goPractice, screenHtml, mount };
 })(typeof window !== 'undefined' ? window : module.exports);

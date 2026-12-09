@@ -33,7 +33,9 @@
    suite can load them beside it. The page keeps the old names (statRecord, statEntryOk, usableStats,
    progressFromBackup, validExamDate) as one line each.
 
-   No DOM, clock or storage. The S9 writers update the daily record they are given.
+   No DOM, clock or storage. The S9 writers update the daily record they are given. logAnswer() alone, moved from the
+   page in E1 part 7l with bumpStreak(), logRated() and logStudyCompletion(), sets a timer: the backup reminder, told
+   through env.toast.
    Safari 13.4 is the floor (README).
    ═════════════════════════════════════════════ */
 (function (root) {
@@ -150,6 +152,37 @@ function fromBackup(raw){
     ...(raw.flagged!=null?{flagged:new Set(root.FlagSet.clean(raw.flagged))}:{})};
 }
 
-root.ProgressData = { ENTRY, record, day, examDay, entryOk, usable, fromBackup, reviewQueuesOk, captureReviewQueue, creditDueReview };
+/* Moved from the page in E1, part 7l, each as it stood (undoing the renames gives back the shell's text exactly), handed
+   PROGRESS_LOG_ENV: the streak of review days, and the day's record of answers (with the reminder to back up every 150),
+   of ratings and of sessions finished. They write the page's S, which env lends. */
+function bumpStreak(env){
+  const t=env.todayISO();
+  if(env.S().lastReviewDay!==t){
+    env.S().reviewStreak = (env.S().lastReviewDay===env.addDays(t,-1)) ? env.S().reviewStreak+1 : 1;
+    env.S().lastReviewDay=t;
+  }
+}
+
+function logAnswer(ok,env){
+  const d=env.todayISO();
+  const day=env.S().daily[d]||(env.S().daily[d]={a:0,c:0,r:0});
+  day.a++; if(ok) day.c++;
+  env.S().sinceBackup=(env.S().sinceBackup||0)+1;
+  if(env.S().sinceBackup>0 && env.S().sinceBackup%150===0)
+    setTimeout(()=>env.toast('150 answers since your last backup — Progress → Export everything.'),900);
+}
+
+function logRated(env){
+  const d=env.todayISO(), day=env.S().daily[d]||(env.S().daily[d]={a:0,c:0,r:0});
+  // Older progress records may omit the rating count.
+  day.r=(day.r||0)+1;
+}
+
+function logStudyCompletion(env){
+  const d=env.todayISO(), day=env.S().daily[d]||(env.S().daily[d]={a:0,c:0});
+  day.sessions=(day.sessions||0)+1;
+}
+
+root.ProgressData = { ENTRY, record, day, examDay, entryOk, usable, fromBackup, reviewQueuesOk, captureReviewQueue, creditDueReview, bumpStreak, logAnswer, logRated, logStudyCompletion };
 
 })(typeof window !== 'undefined' ? window : this);

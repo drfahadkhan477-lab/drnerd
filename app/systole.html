@@ -777,50 +777,30 @@ function reviewQueue(target){ return ReviewQueue.queue(POOL,S.srs,todayISO(),tar
    PAIR_MAX of them, a card already met before one never met; then no two in a row from one chapter while another
    has questions left (src/core/confusable.js). Every due card stays in it. */
 const PAIR_MAX=4;
-function reviewDeck(qs){
-  const base=shuf(qs);
-  const sets=Confusable.sets((typeof Memory!=='undefined')?Memory.all():[],POOL);
-  const extra=Confusable.partners(base,sets,POOL,{max:PAIR_MAX,prefer:id=>S.srs[id]?0:1});
-  const arranged=Confusable.arrange(base,{partners:extra,byId:QBYID});
-  const today=todayISO(), exam=FSRS.examWindow(today,S.examDate);
-  if(!exam || !exam.finalFortnight) return arranged;
-  /* Restore the queue's ranked due prefix. Everything else, including any
-     extra look-alikes, keeps its interleaved order. */
-  const due=qs.filter(q=>FSRS.isDue(S.srs[q.id],today,exam));
-  const ids=new Set(due.map(q=>q.id));
-  return due.concat(arranged.filter(q=>!ids.has(q.id)));
-}
+/* Dealing it is src/core/quizdeck.js's (E1, part 7l), handed REVIEW_DECK_ENV; Memory is handed only where the page has it. */
+const REVIEW_DECK_ENV={S:()=>S,POOL:()=>POOL,Confusable:()=>Confusable,Memory:()=>(typeof Memory!=='undefined'?Memory:undefined),PAIR_MAX:()=>PAIR_MAX,
+  QBYID:()=>QBYID,FSRS:()=>FSRS,shuf:qs=>shuf(qs),todayISO:()=>todayISO()};
+function reviewDeck(qs){ return QuizDeck.reviewDeck(qs,REVIEW_DECK_ENV); }
 
 /* ── active-recall rating (shown after the explanation, review sessions only) ──
    Each rating's colour is a token (base.css, --rate-*), so a theme can reach it (roadmap D1). */
 const RATINGS=[['again','Again',1,'var(--rate-again)'],['hard','Hard',2,'var(--rate-hard)'],
                ['good','Good',3,'var(--rate-good)'],['easy','Easy',4,'var(--rate-easy)']];
-function observeReviewQueue(today){
-  if(!POOL.length) return null;
-  return ProgressData.captureReviewQueue(S.daily,today,BANK.id,()=>ReviewQueue.due(POOL,S.srs,today,S.examDate));
-}
+/* Noting the review queue on the day's record is src/core/reviewqueue.js's (E1, part 7l), handed REVIEW_OBSERVE_ENV. */
+const REVIEW_OBSERVE_ENV={S:()=>S,POOL:()=>POOL,BANK:()=>BANK,ProgressData:()=>ProgressData};
+function observeReviewQueue(today){ return ReviewQueue.observeReviewQueue(today,REVIEW_OBSERVE_ENV); }
 /* rateReview(), which rates the answer on screen and moves on, is src/app/quiz.js's, below its slot. */
-function bumpStreak(){
-  const t=todayISO();
-  if(S.lastReviewDay!==t){
-    S.reviewStreak = (S.lastReviewDay===addDays(t,-1)) ? S.reviewStreak+1 : 1;
-    S.lastReviewDay=t;
-  }
-}
+/* The day's record of answers, ratings and sessions, and the streak, are src/core/progressdata.js's (E1, part 7l), handed
+   PROGRESS_LOG_ENV. */
+const PROGRESS_LOG_ENV={S:()=>S,todayISO:()=>todayISO(),addDays:(d,n)=>addDays(d,n),toast:m=>toast(m)};
+function bumpStreak(){ ProgressData.bumpStreak(PROGRESS_LOG_ENV); }
 function fmtInterval(days){ return ReviewQueue.fmtInterval(days); }
 
 /* ═══════════ local progress tracking + stats ═══════════ */
 'use strict';
 
 /* daily activity log: { 'YYYY-MM-DD': {a:answered, c:correct, r:rated, sessions:completed} } */
-function logAnswer(ok){
-  const d=todayISO();
-  const day=S.daily[d]||(S.daily[d]={a:0,c:0,r:0});
-  day.a++; if(ok) day.c++;
-  S.sinceBackup=(S.sinceBackup||0)+1;
-  if(S.sinceBackup>0 && S.sinceBackup%150===0)
-    setTimeout(()=>toast('150 answers since your last backup — Progress → Export everything.'),900);
-}
+function logAnswer(ok){ ProgressData.logAnswer(ok,PROGRESS_LOG_ENV); }
 /* iPadOS clears storage for sites it thinks are disposable. Asking to persist
    is the difference between losing a month of review history and not. */
 let PERSISTED=null;
@@ -830,16 +810,9 @@ function requestPersistence(){ StatsScreen.persist(PERSIST_ENV); }
    backup: src/app/stats.js (StatsScreen.safariTab and storageNow, which say why). */
 function safariTabStorage(){ return StatsScreen.safariTab(STATS_ENV); }
 function storageLine(){ return StatsScreen.storageNow(STATS_ENV); }
-function logRated(){
-  const d=todayISO(), day=S.daily[d]||(S.daily[d]={a:0,c:0,r:0});
-  // Older progress records may omit the rating count.
-  day.r=(day.r||0)+1;
-}
+function logRated(){ ProgressData.logRated(PROGRESS_LOG_ENV); }
 
-function logStudyCompletion(){
-  const d=todayISO(), day=S.daily[d]||(S.daily[d]={a:0,c:0});
-  day.sessions=(day.sessions||0)+1;
-}
+function logStudyCompletion(){ ProgressData.logStudyCompletion(PROGRESS_LOG_ENV); }
 
 function storageOK(){ return StatsScreen.storageOK(STATS_ENV); }
 @@SLOT[src:src/core/progressstats.js]@@
@@ -984,7 +957,11 @@ function setLab(k){ RhythmLabScreen.setKind(LAB,k,LAB_ENV); }
 /* Every draw asks for this, not only a draw of the Lab, so the monitor's loop ends with the screen (RhythmLabScreen.mountLab). */
 function mountLab(){ RhythmLabScreen.mountLab(LAB,LAB_ENV); }
 let __lastReadoutPaint=0;
-function goLab(){ S.screen='lab'; render(); toTop(); }
+/* The ways to Home, the Lab, Practice and Labs are src/app/page.js's, rhythmlab.js's, practicescreen.js's and home.js's
+   (E1, part 7m), handed GO_ENV; closePeek is handed only where the page has it, and homePage by getter and setter. */
+const GO_ENV={S:()=>S,render:()=>render(),toTop:()=>toTop(),goHome:()=>goHome(),get closePeek(){ return typeof closePeek==='function'?closePeek:undefined; },
+  get homePage(){ return homePage; },set homePage(v){ homePage=v; }};
+function goLab(){ RhythmLabScreen.goLab(GO_ENV); }
 
 /* Practice Lab's wiring is available before the split build loads its UI. */
 @@SLOT[src:src/app/practicescreen.js]@@
@@ -997,7 +974,7 @@ const PRACTICE_ENV={
 };
 function buildPractice(){ return PracticeScreen.screenHtml(); }
 function mountPractice(){ PracticeScreen.mount(PRACTICE_ENV); }
-function goPractice(){ S.screen='practice'; render(); toTop(); }
+function goPractice(){ PracticeScreen.goPractice(GO_ENV); }
 
 /* ═══════════ Apex agent — client-side tool loop ═══════════ */
 'use strict';
@@ -1199,16 +1176,12 @@ function openQuestionFigures(qid,i,ev,trigger){
    them onto these questions by position, so question 2 opened answered, its options locked, never scored.
    And it has no saved place ('pick' is no mode resumeKey() keeps): as 'all' it took the chapter's or the
    whole bank's place, overwrote it with its own at the first answer, and deleted it when it finished. */
-function startAdhocQuiz(qs,ch){
-  Object.assign(S,{screen:'quiz',chapter:ch,questions:qs,qIdx:0,selected:null,
-    answered:false,zoomed:-1,mode:'pick',quizCorrect:0,quizTotal:0,answers:{},resumed:false});
-  render(); toTop(); markShown();
-}
-function jumpTo(id){
-  const q=ALL_Q.find(x=>x.id===id); if(!q||q.bad)return;
-  closePeek();
-  startAdhocQuiz([q],q.ch);
-}
+/* The ways into a question and back over it are src/app/quiz.js's (E1, part 7m): a deck of the questions picked, one question
+   by id, the answer restored, the time it was shown, and the deck started again, handed QUIZ_WAY_ENV. */
+const QUIZ_WAY_ENV={S:()=>S,ALL_Q:()=>ALL_Q,render:()=>render(),toTop:()=>toTop(),markShown:()=>markShown(),startAdhocQuiz:(qs,ch)=>startAdhocQuiz(qs,ch),
+  get closePeek(){ return typeof closePeek==='function'?closePeek:undefined; },clearResume:(ch,mode)=>clearResume(ch,mode),startQuiz:(ch,mode)=>startQuiz(ch,mode)};
+function startAdhocQuiz(qs,ch){ QuizScreen.startAdhocQuiz(qs,ch,QUIZ_WAY_ENV); }
+function jumpTo(id){ QuizScreen.jumpTo(id,QUIZ_WAY_ENV); }
 
 /* ── the reference library screen ─────────────────────────────────────────── */
 let refEditing=null, refViewing=null;
@@ -2569,21 +2542,11 @@ function resumeKey(ch,mode){ return Resume.key(ch,mode); }
    already calls save() and a second write per answer would be pure waste.
    recordResume() updates S.resume and stops; saveResume() does both, for the
    navigation paths that were not going to save anyway. */
-function recordResume(){
-  const key=resumeKey(S.chapter,S.mode);
-  if(!key||S.screen!=='quiz'||!S.questions.length) return false;
-  Resume.keep(S.resume,key,{ids:S.questions.map(q=>q.id), i:S.qIdx,
-    answers:S.answers, correct:S.quizCorrect, total:S.quizTotal, ts:Date.now()});
-  return true;
-}
-function saveResume(){ if(recordResume()) save(); }
-function clearResume(ch,mode){
-  const key=resumeKey(ch,mode);
-  if(!key||!S.resume[key]) return false;
-  delete S.resume[key];
-  save();
-  return true;
-}
+/* recordResume(), saveResume() and clearResume() are src/core/resume.js's too (E1, part 7l), handed RESUME_ENV. */
+const RESUME_ENV={S:()=>S,resumeKey:(ch,mode)=>resumeKey(ch,mode),recordResume:()=>recordResume(),save:()=>save()};
+function recordResume(){ return Resume.recordResume(RESUME_ENV); }
+function saveResume(){ Resume.saveResume(RESUME_ENV); }
+function clearResume(ch,mode){ return Resume.clearResume(ch,mode,RESUME_ENV); }
 function restoreDeck(qs,key){ return Resume.restore(key&&S.resume[key],qs); }
 /* ── "I have N minutes" — src/core/studyplan.js chooses what, in what order and why (due first, most
    forgotten first; then the weaker chapters; then new). It runs as a review session (mode 'due'), so a
@@ -2731,69 +2694,30 @@ function startQuiz(ch,mode='all',deck){ return QuizScreen.start(ch,mode,deck,QUI
 /* One short pulse for right, a short-pause-short triplet for wrong — the
    same correct/wrong split feedbackBlip already draws, felt as well as
    seen. */
-function hapticAnswer(ok){
-  if(!navigator.vibrate) return;
-  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  navigator.vibrate(ok?30:[30,60,30]);
-}
+/* An answer felt, recorded, its first card made, and said aloud are src/app/quiz.js's (E1, part 7l); recordAnswer() and
+   seedFirstCard() are handed QUIZ_ANSWER_ENV. */
+const QUIZ_ANSWER_ENV={S:()=>S,WeakList:()=>WeakList,todayISO:()=>todayISO(),logReview:(q,grade,ok,mode,extra)=>logReview(q,grade,ok,mode,extra),
+  logAnswer:ok=>logAnswer(ok),fsrsPreview:(card,grade,id)=>fsrsPreview(card,grade,id),FSRS:()=>FSRS};
+function hapticAnswer(ok){ QuizScreen.hapticAnswer(ok); }
 /* What one graded answer does to the record, in one place: the chapter's right and total, the session, the
    missed list, the review log, the practice count and the day. selectOpt calls it as an answer is chosen; a
    mock exam calls it for each question it answered when the block is handed in, so the two cannot count
    differently. */
-function recordAnswer(q,ok,mode,extra){
-  const st=S.chStats[q.ch]||(S.chStats[q.ch]={correct:0,total:0});
-  st.total++;S.sessionTotal++;
-  if(ok){st.correct++;S.sessionCorrect++;}
-  /* The missed list keeps a question until it is right on two different days (src/core/weaklist.js, rule 2). */
-  WeakList.credit(S.missed,S.missedRight,q.id,ok,todayISO());
-  /* Practice and review are different signals. A chapter drill records that it
-     happened; only the review queue is allowed to move a card's due date.
-     Otherwise drilling a chapter silently rewrites the schedule for every card
-     it touches, and answering twice in a day compresses its interval. The one
-     exception is a question with no card at all: its first answer makes the
-     card (seedFirstCard below), and moves nothing that existed. */
-  logReview(q,null,ok,mode==='due'?'review-answer':mode==='exam'?'exam':'practice',extra);
-  if(mode!=='due'){
-    const pr=S.practice[q.id]||(S.practice[q.id]={n:0,c:0,t:0});
-    pr.n++; if(ok)pr.c++; pr.t=Date.now();
-  }
-  logAnswer(ok);
-}
+function recordAnswer(q,ok,mode,extra){ QuizScreen.recordAnswer(q,ok,mode,extra,QUIZ_ANSWER_ENV); }
 /* A question's first answer in a quiz makes its card, rated from the answer and the confidence given
    (FSRS.firstRating, src/core/fsrs.js). Never in the review queue, which rates on its own row; never in
    a mock block or its review, which schedule nothing (a blank answered there is one practice answer and
    only that); never over a card that exists. */
-function seedFirstCard(q,ok,cf,mode){
-  if(mode==='due'||mode==='exam'||mode==='mockreview'||!q||Object.prototype.hasOwnProperty.call(S.srs,q.id)) return;
-  S.srs[q.id]=fsrsPreview(null,FSRS.firstRating(ok,cf),q.id);
-}
-function restoreQuizState(){
-  const a=S.answers[S.qIdx];
-  S.selected=a?a.selected:null;
-  S.answered=!!(a && a.selected!=null);
-  S.zoomed=-1;
-}
-function announceResult(ok,corr){
-  const live=document.getElementById('srLive');
-  if(!live)return;
-  /* Cleared first: setting the same string twice in a row is not a mutation,
-     so two identical verdicts in a row would announce only once. */
-  live.textContent='';
-  live.textContent=ok?'Correct.':'Incorrect. The correct answer is '+corr.l+'. '+corr.t;
-}
-function focusEl(sel){
-  const el=document.querySelector(sel);
-  if(el){ try{ el.focus({preventScroll:true}); }catch(_){ el.focus(); } }
-}
+function seedFirstCard(q,ok,cf,mode){ QuizScreen.seedFirstCard(q,ok,cf,mode,QUIZ_ANSWER_ENV); }
+function restoreQuizState(){ QuizScreen.restoreQuizState(QUIZ_WAY_ENV); }
+function announceResult(ok,corr){ QuizScreen.announceResult(ok,corr); }
+function focusEl(sel){ Page.focusEl(sel); }
 /* A permanent region keeps whatever it last said. Left alone, a verdict from
    the previous question sits in the accessibility tree while a new, unanswered
    question is on screen — so anyone who navigates back to the region reads a
    result that belongs to a question they have left. Cleared on every move. */
-function clearAnnounce(){
-  const live=document.getElementById('srLive');
-  if(live)live.textContent='';
-}
-function markShown(){ S.shownAt=Date.now(); }
+function clearAnnounce(){ QuizScreen.clearAnnounce(); }
+function markShown(){ QuizScreen.markShown(QUIZ_WAY_ENV); }
 /* The time an answer took, and its five-minute ceiling, are src/core/calib.js's. */
 function answerMs(){ return Calib.answerMs(S.shownAt,Date.now()); }
 /* ── keys: the keyboard hints (.kb-keys, app/css/home-quiz.css) are offered only once a key is pressed outside a text
@@ -3067,14 +2991,8 @@ function toTop(){ Page.top(window,document); }
 /* The counterpart to resuming, and the reason resuming can be automatic: if
    the deck you came back to is not the one you wanted, one tap deals a new
    one. Forgetting first is what stops startQuiz simply restoring it again. */
-function restartQuiz(){
-  const ch=S.chapter, mode=S.mode;
-  clearResume(ch,mode);
-  S.resumed=false;
-  startQuiz(ch,mode);
-}
-function goHome(){if(typeof closePeek==='function')closePeek();
-  Object.assign(S,{screen:'home',selected:null,answered:false,zoomed:-1});render();toTop();}
+function restartQuiz(){ QuizScreen.restartQuiz(QUIZ_WAY_ENV); }
+function goHome(){ Page.goHome(GO_ENV); }
 /* Reset, with its confirm(), is src/app/stats.js, handed STATS_ENV. */
 function resetProgress(){ StatsScreen.reset(STATS_ENV); }
 /* ═══════════ Mock exam — the rules are src/core/mockexam.js; this is the screen ═══════════
@@ -3220,36 +3138,7 @@ function buildFigures(q){ return QuizScreen.figuresHtml(q,IMGS[q.id],{zoomed:S.z
 /* ── render ── */
 let figCache={id:null,node:null};
 let lastScreen=null;
-function showCrashScreen(err){
-  try{ console.error('Systole: a screen failed to render —', err); }catch(_){}
-  try{
-    const app=document.getElementById('app');
-    if(!app) return;
-    const msg=err&&err.message?err.message:String(err);
-    const stack=err&&err.stack?err.stack:'';
-    app.innerHTML=
-      '<div style="max-width:26rem;margin:18vh auto 0;padding:0 1.5rem;text-align:center;'+
-      'font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif;">'+
-      '<div style="font-size:2.25rem;margin-bottom:.6rem;">\u26A0\uFE0F</div>'+
-      '<h2 style="margin:0 0 .4rem;font-size:1.1rem;">Something went wrong</h2>'+
-      '<p style="opacity:.7;margin:0 0 1.1rem;font-size:.9rem;line-height:1.4;">'+
-      'This screen could not draw itself. Nothing already answered or saved is lost — '+
-      'reloading should bring it back.</p>'+
-      '<button id="crashReload" type="button" style="padding:.55rem 1.3rem;border:none;'+
-      'border-radius:.6rem;background:var(--reload-action-bg);color:var(--ink-on-dark);font-size:.9rem;font-weight:600;'+
-      'cursor:pointer;">Reload</button>'+
-      '<details style="margin-top:1.1rem;text-align:left;opacity:.55;font-size:.72rem;">'+
-      '<summary style="cursor:pointer;">Details</summary>'+
-      '<pre style="white-space:pre-wrap;word-break:break-word;margin:.5rem 0 0;">'+e(msg)+'\n'+e(stack)+'</pre>'+
-      '</details></div>';
-    /* Its own listener, not an action: this screen is drawn when something has already failed, perhaps before the
-       page's one listener was installed. A listener added by script is no inline handler (docs/ROADMAP.md, E2). */
-    app.querySelector('#crashReload').addEventListener('click',()=>location.reload());
-  }catch(_){
-    /* A link to this page itself: following it loads the page again, with no script in the markup. */
-    try{ document.body.innerHTML='<p style="padding:2rem;font-family:sans-serif;">Something went wrong. <a href="">Reload</a></p>'; }catch(__){}
-  }
-}
+function showCrashScreen(err){ Page.crash(err,DRAW_ENV); }
 /* The draw, and the view transition a screen change takes, are src/app/page.js's Page.render and renderNow, handed
    RENDER_ENV below; the page keeps both names, render() as one line. */
 function render(){ Page.render(RENDER_ENV); }
@@ -3262,19 +3151,7 @@ function renderQ(){ return QuizDeck.shown(S,mockQ); }
    the end of an entrance with a transition of the transform, from the value it rests at to the same one, which moves nothing
    and is an animation all the same: so they are asked for again until a pass finds none to finish. Each pass reads them all
    before it finishes any: finishing one and asking the next for its timing made the page work its styles out again between. */
-function settleEntrances(root){
-  try{
-    if(!document.getAnimations) return;
-    for(let pass=0;pass<4;pass++){
-      const ending=document.getAnimations().filter(a=>{
-        const fx=a.effect, t=fx&&fx.target;
-        return a.playState==='running'&&t&&root.contains(t)&&fx.getComputedTiming().iterations!==Infinity;
-      });
-      if(!ending.length) break;
-      for(const a of ending){ try{ a.finish(); }catch(_){} }
-    }
-  }catch(_){}   // a screen that has been drawn is drawn: an engine that cannot list its animations does not take the draw down with it
-}
+function settleEntrances(root){ Page.settle(root); }
 /* Where the fellow is: the screen, and on a quiz or a mock block the question. */
 let lastView='';
 /* What the draw reaches of the page: its document, window and next frame, S, the three render lets (the page's, which
@@ -3298,123 +3175,35 @@ function renderNow(){
 /* Reveal below-fold surfaces once, using the browser's actual scroll root.
    No scroll handler or perpetual animation loop is needed. Every render
    releases observations of the previous screen. */
-let surfaceRevealObserver=null;
-function mountScrollReveal(){
-  if(surfaceRevealObserver){surfaceRevealObserver.disconnect();surfaceRevealObserver=null;}
-  if(!window.IntersectionObserver||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const app=document.getElementById('app');
-  const scrolls=/auto|scroll/.test(getComputedStyle(app).overflowY);
-  const root=scrolls?app:null;
-  const bottom=root?root.getBoundingClientRect().bottom:window.innerHeight;
-  const cards=Array.from(app.querySelectorAll('.ch-tile,.feed-card,.ref-card,.door'))
-    .filter(el=>el.getBoundingClientRect().top>=bottom);
-  if(!cards.length)return;
-  surfaceRevealObserver=new IntersectionObserver(entries=>{
-    for(const entry of entries)if(entry.isIntersecting){
-      entry.target.classList.add('is-visible');surfaceRevealObserver?.unobserve(entry.target);
-    }
-  },{root,threshold:0.08});
-  for(const card of cards){
-    card.classList.add('scroll-reveal');surfaceRevealObserver.observe(card);
-    card.addEventListener('focusin',()=>card.classList.add('is-visible'),{once:true});
-  }
-}
+function mountScrollReveal(){ Page.mountScrollReveal(); }
 /* Every screen has one level-one heading, so a screen reader's heading list starts with where you are. Home and the
    Practice Lab draw their own; the rest had none, and get one that is read but not shown. Nothing is added to a screen that
    drew nothing, so the crash screen's test for an empty #app still sees one. */
+/* What the screen is drawn from, the crash screen and the answer's taps are src/app/page.js's (E1, part 7j), handed DRAW_ENV:
+   S, the page's escaper, and an arrow into each screen's builder and the two handlers, so a suite that replaces one inside the
+   page is still the one reached. */
+const DRAW_ENV={S:()=>S,e:s=>e(s),buildHome:()=>buildHome(),buildQuiz:()=>buildQuiz(),buildResults:()=>buildResults(),buildRefs:()=>buildRefs(),buildNoteSearch:()=>buildNoteSearch(),buildEchoScreen:()=>buildEchoScreen(),buildMemory:()=>buildMemory(),buildStudy:()=>buildStudy(),buildSearch:()=>buildSearch(),buildAnnotations:()=>buildAnnotations(),buildMock:()=>buildMock(),buildMockReport:()=>buildMockReport(),buildStats:()=>buildStats(),buildLab:()=>buildLab(),buildPractice:()=>buildPractice(),buildSessions:()=>buildSessions(),
+  toggleZoom:i=>toggleZoom(i),selectOpt:i=>selectOpt(i)};
 const SCREEN_TITLES={study:'Study',quiz:'Quiz',results:'Results',refs:'Notes',notesearch:'Search your notes',echo:'Echo Studio',
   memory:'Memory',search:'Search questions',annotations:'Annotations',mock:'Mock exam',mockreport:'Mock exam report',
   stats:'Statistics',lab:'Rhythm Lab',sessions:'Sessions'};
 function withScreenTitle(html){ return TextKit.withScreenTitle(html,SCREEN_TITLES[S.screen]); }
-function buildScreen(){
-  return S.screen==='home'?buildHome():S.screen==='quiz'?buildQuiz()
-    :S.screen==='results'?buildResults():S.screen==='refs'?buildRefs()
-    :S.screen==='notesearch'?buildNoteSearch()
-    :S.screen==='echo'?buildEchoScreen()
-    :S.screen==='memory'?buildMemory():S.screen==='study'?buildStudy()
-    :S.screen==='search'?buildSearch()
-    :S.screen==='annotations'?buildAnnotations()
-    :S.screen==='mock'?buildMock():S.screen==='mockreport'?buildMockReport()
-    :S.screen==='stats'?buildStats():S.screen==='lab'?buildLab()
-    :S.screen==='practice'?buildPractice():S.screen==='sessions'?buildSessions():'';
-}
+function buildScreen(){ return Page.buildScreen(DRAW_ENV); }
 /* ══════════════ The header's capsule: Home, Brain, Labs, Chapters (docs/UI-REVAMP.md, C) ══════════════ */
 @@SLOT[src:src/app/gnav.js]@@
+/* The capsule drawn, kept in step and pressed is src/app/gnav.js's (E1, part 7j), handed GNAV_ENV: S, the bank's count, icon,
+   homePage by getter and setter (the pager writes it), and an arrow into each page name called. Where the lit capsule last
+   stood is the module's. */
+const GNAV_ENV={S:()=>S,TOTAL_Q:()=>TOTAL_Q,icon,get homePage(){ return homePage; },set homePage(v){ homePage=v; },
+  homeMotionOK:()=>homeMotionOK(),homeOpen:i=>homeOpen(i),homeGo:i=>homeGo(i),goHome:()=>goHome(),themeIsDark:()=>themeIsDark()};
 /* buildNav draws the capsule on every render; a move along Home's pager redraws nothing, so gnavSync puts the capsule
    right after either: shown or not, which item is lit, labels or icons only (whichever the header has room for: measured
    0-73 px free on a phone, so below 700px there is none), and the lit capsule slid from where it last stood. The body's
    has-gnav class lets Home's header fold its wide search into a button while the capsule is up (gnav.css). */
-let gnavLast=null;
-function gnavSync(){
-  const nav=document.getElementById('gnav'); if(!nav) return;
-  const page=typeof homePage==='number'?homePage:0;
-  const want=GNav.gnavShown(S.screen,page,!!S.focusMode)&&!(window.matchMedia&&matchMedia('(max-width:699px)').matches);
-  document.body.classList.toggle('has-gnav',want);
-  nav.hidden=!want;
-  const on=GNav.gnavActive(S.screen,page);
-  nav.querySelectorAll('.gnav-it').forEach(b=>{ if(b.dataset.go===on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
-  if(!want){ gnavLast=null; return; }
-  const bar=nav.parentNode, brand=bar.querySelector('.nav-brand'), right=bar.querySelector('.nav-right');
-  const cs=getComputedStyle(bar), room=bar.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)
-    -(brand?brand.offsetWidth:0)-(right?right.offsetWidth:0)-32;
-  nav.classList.remove('compact');
-  if(nav.offsetWidth>room) nav.classList.add('compact');
-  if(nav.offsetWidth>room){ nav.hidden=true; document.body.classList.remove('has-gnav'); gnavLast=null; return; }
-  const ind=nav.querySelector('.gnav-ind'), btn=nav.querySelector('.gnav-it[aria-current="page"]');
-  if(!btn){ ind.classList.remove('on'); gnavLast=null; return; }
-  const to={x:btn.offsetLeft,w:btn.offsetWidth};
-  if(gnavLast&&homeMotionOK()&&(gnavLast.x!==to.x||gnavLast.w!==to.w)){
-    ind.style.transition='none'; ind.style.width=gnavLast.w+'px'; ind.style.transform='translateX('+gnavLast.x+'px)';
-    void ind.offsetWidth; ind.style.transition='';
-  }
-  ind.style.width=to.w+'px'; ind.style.transform='translateX('+to.x+'px)'; ind.classList.add('on');
-  gnavLast=to;
-}
-function gnavGo(k){
-  const p={home:0,brain:1,labs:2}[k]; if(p===undefined) return;
-  /* On Home's pager the page glides and focus stays on the capsule; from any other screen Home opens on that page. */
-  /* Home's first page has no capsule, so a press of its Home item would leave focus on a button that is gone: homeOpen(0)
-     glides there and hands focus to the door of the page that was left, as Brain's and Labs' own Home button did. */
-  if(S.screen==='home'){ if(p===0) homeOpen(0); else homeGo(p); } else { homePage=p; goHome(); }
-  /* Kept, not assumed: WebKit (Safari, so the iPad) gives a clicked button no focus, so the pressed item is focused here. */
-  if(S.screen==='home'&&p!==0){ const b=document.querySelector('#gnav [data-go="'+k+'"]'); if(b&&document.activeElement!==b) b.focus({preventScroll:true}); }
-}
+function gnavSync(){ GNav.gnavSync(GNAV_ENV); }
+function gnavGo(k){ GNav.gnavGo(k,GNAV_ENV); }
 if(typeof window!=='undefined'&&window.addEventListener) window.addEventListener('resize',()=>requestAnimationFrame(gnavSync));
-function buildNav(){
-  const p=S.sessionTotal>0?Math.round(S.sessionCorrect/S.sessionTotal*100):null;
-  const col=S.screen==='home'?(p===null?'var(--teal-ink)':p>=70?'var(--green-ink)':p>=50?'var(--amber-ink)':'var(--red-ink)'):(p===null?'var(--nav-session-idle)':p>=70?'var(--nav-session-good)':p>=50?'var(--nav-session-mid)':'var(--nav-session-low)');
-  return `<nav class="nav">
-    <div class="nav-brand" data-action="goHome" role="button" tabindex="0">
-      <div class="nav-logo">${icon("heart-pulse")}</div>
-      <div>
-        <div class="nav-title">Systole</div>
-        <div class="nav-sub">${S.screen==='home'?'© 2026 Dr Fahad Khan<span class="nav-cred"> · FCPS Cardiology</span>':`<span>Board review</span><b class="nav-count">${TOTAL_Q} Q</b>`}<span class="sr-only">, home</span></div>
-
-      </div>
-    </div>
-    ${GNav.gnavHtml(S.screen,typeof homePage==='number'?homePage:0,{icon})}
-    <div class="nav-right">
-      ${p!==null?`<div class="score-pill" role="img" aria-label="This session: ${S.sessionCorrect} of ${S.sessionTotal} correct, ${p}%" title="This session: ${S.sessionCorrect} of ${S.sessionTotal} correct">
-        <span class="score-dot" style="background:${col};box-shadow:0 0 6px ${col}"></span>
-        <span>${S.sessionCorrect}/${S.sessionTotal}</span>
-        <span style="opacity:.6">·</span>
-        <span style="color:${col}">${p}%</span>
-      </div>`:''}
-      <button class="icon-btn${S.screen==='home'?' atlas-search':''}" data-action="openSearch" title="Search questions by topic" aria-label="Search questions, topics, or figures">${icon('nav-search')}${S.screen==='home'?'<span>Search questions, topics, or figures…</span>':''}</button>
-      ${S.screen==='quiz'?`<button class="icon-btn" data-action="toggleFocusMode" title="Focus mode"
-        aria-label="Focus mode — hide the top bar while answering"
-        aria-pressed="${S.focusMode?'true':'false'}">${icon('nav-focus')}</button>`:''}
-      ${S.screen!=='home'?`
-      <button class="icon-btn" data-action="goNoteSearch" title="Search your notes"
-        aria-label="Search your notes">${icon('nav-notes')}</button>
-      <!-- Study shortcuts end -->
-      `:''}
-      ${S.screen==='home'?`<button class="icon-btn" data-action="toggleLightDark" aria-label="${themeIsDark()?'Switch to light theme':'Switch to dark theme'}">${icon(themeIsDark()?'nav-sun':'nav-moon')}</button>`:''}
-      <button class="icon-btn" data-action="openSettings" title="Settings" aria-label="Settings"
-        aria-haspopup="dialog" id="settingsBtn">${icon('nav-settings')}</button>
-    </div>
-  </nav>`;
-}
+function buildNav(){ return GNav.buildNav(GNAV_ENV); }
 
 let heroMon=null, heroHeart3d=null, heroHeart3dCanvas=null, heroRotateTimer=null, heroCurrentKind=null, heroCutaway=false;
 /* docs/ROADMAP.md, S8. The lesion the Home heart shows, from the cycle panel's list, remembered: its chambers, squeeze
@@ -3896,13 +3685,7 @@ function mountHomePager(){
    has actually painted the starting state before the transition is asked to
    run from it. A single frame is not reliably enough for that on every
    engine. A no-op wherever the study screen is not on display. */
-function mountChapterBars(){
-  const bars=document.querySelectorAll('.ct-bar i[data-w]');
-  if(!bars.length)return;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    bars.forEach(b=>{ b.style.width=(b.dataset.w||'0')+'%'; });
-  }));
-}
+function mountChapterBars(){ Page.mountChapterBars(); }
 /* The Study screen is src/app/study.js: its markup with arc() and examLeftText(), the topic runs it works out first
    (StudyScreen.runsNow) and its drawing (StudyScreen.build), which puts them in STUDY_RUNS.shown, where startRun() reads
    them when a run is tapped. STUDY_RUNS is the runs' state, made by the module; _runsKey, _runs and _runsShown stay, each
@@ -3931,7 +3714,7 @@ function setExamDate(v){ StudyScreen.examDate(v,STUDY_ENV); }
 function clearFlags(){ StudyScreen.clearFlags(document,STUDY_ENV); }
 /* Sessions (round seven): the timed mock block and the voice drill, out of Study and into Labs, with the other things
    you do rather than read. */
-function goLabs(){ homePage=2; goHome(); }
+function goLabs(){ HomeScreen.goLabs(GO_ENV); }
 /* The Sessions screen's markup, with the mock exam's card and the voice card, is src/app/sessions.js, and so is what its
    card does: a setting chosen, the two-tap discard and the way in (docs/ROADMAP.md, E1). What the card is set to, whether
    discard is armed and the block itself stay the page's, lent in SESSIONS_ENV. goLabs() above, startMock() and
@@ -3988,15 +3771,7 @@ const QUIZ_KEYS_ENV={state:()=>S,viewer:()=>figPs,mockKey:ev=>mockKey(ev),flag:(
 @@SLOT[src:src/app/results.js]@@
 function buildResults(){ return ResultsScreen.screenHtml(S,CHAPTERS,CH_COLORS,{chIcon,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S)}); }
 
-function attachEvents(){
-  document.querySelectorAll('[data-fig]').forEach(fc=>{
-    if(fc.__bound)return; fc.__bound=true;
-    fc.addEventListener('click',()=>toggleZoom(parseInt(fc.dataset.fig,10)));
-  });
-  document.querySelectorAll('[data-idx]').forEach(b=>{
-    b.addEventListener('click',()=>{if(!S.answered)selectOpt(parseInt(b.dataset.idx,10));});
-  });
-}
+function attachEvents(){ Page.attachEvents(DRAW_ENV); }
 
 /* Enter and Space press anything that says role="button" the way they press a <button>. One listener for the page,
    not one per element bound after each render: the Apex panel and the figure viewer are drawn after that pass, so a

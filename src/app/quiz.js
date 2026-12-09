@@ -511,6 +511,83 @@ function installKeys(doc,env){
   });
 }
 
+/* Moved from the page in E1, part 7l, each as it stood (undoing the renames gives back the shell's text exactly): an
+   answer felt, an answer recorded and a question's first card made (handed QUIZ_ANSWER_ENV), and the verdict said aloud.
+   hapticAnswer() and announceResult() read only the browser's own navigator, window and document. */
+function hapticAnswer(ok){
+  if(!navigator.vibrate) return;
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  navigator.vibrate(ok?30:[30,60,30]);
+}
+
+function recordAnswer(q,ok,mode,extra,env){
+  const st=env.S().chStats[q.ch]||(env.S().chStats[q.ch]={correct:0,total:0});
+  st.total++;env.S().sessionTotal++;
+  if(ok){st.correct++;env.S().sessionCorrect++;}
+  /* The missed list keeps a question until it is right on two different days (src/core/weaklist.js, rule 2). */
+  env.WeakList().credit(env.S().missed,env.S().missedRight,q.id,ok,env.todayISO());
+  /* Practice and review are different signals. A chapter drill records that it
+     happened; only the review queue is allowed to move a card's due date.
+     Otherwise drilling a chapter silently rewrites the schedule for every card
+     it touches, and answering twice in a day compresses its interval. The one
+     exception is a question with no card at all: its first answer makes the
+     card (seedFirstCard below), and moves nothing that existed. */
+  env.logReview(q,null,ok,mode==='due'?'review-answer':mode==='exam'?'exam':'practice',extra);
+  if(mode!=='due'){
+    const pr=env.S().practice[q.id]||(env.S().practice[q.id]={n:0,c:0,t:0});
+    pr.n++; if(ok)pr.c++; pr.t=Date.now();
+  }
+  env.logAnswer(ok);
+}
+
+function seedFirstCard(q,ok,cf,mode,env){
+  if(mode==='due'||mode==='exam'||mode==='mockreview'||!q||Object.prototype.hasOwnProperty.call(env.S().srs,q.id)) return;
+  env.S().srs[q.id]=env.fsrsPreview(null,env.FSRS().firstRating(ok,cf),q.id);
+}
+
+function announceResult(ok,corr){
+  const live=document.getElementById('srLive');
+  if(!live)return;
+  /* Cleared first: setting the same string twice in a row is not a mutation,
+     so two identical verdicts in a row would announce only once. */
+  live.textContent='';
+  live.textContent=ok?'Correct.':'Incorrect. The correct answer is '+corr.l+'. '+corr.t;
+}
+
+/* Moved from the page in E1, part 7m, each as it stood (undoing the renames gives back the shell's text exactly). */
+function startAdhocQuiz(qs,ch,env){
+  Object.assign(env.S(),{screen:'quiz',chapter:ch,questions:qs,qIdx:0,selected:null,
+    answered:false,zoomed:-1,mode:'pick',quizCorrect:0,quizTotal:0,answers:{},resumed:false});
+  env.render(); env.toTop(); env.markShown();
+}
+
+function jumpTo(id,env){
+  const q=env.ALL_Q().find(x=>x.id===id); if(!q||q.bad)return;
+  env.closePeek();
+  env.startAdhocQuiz([q],q.ch);
+}
+
+function restoreQuizState(env){
+  const a=env.S().answers[env.S().qIdx];
+  env.S().selected=a?a.selected:null;
+  env.S().answered=!!(a && a.selected!=null);
+  env.S().zoomed=-1;
+}
+
+function clearAnnounce(){
+  const live=document.getElementById('srLive');
+  if(live)live.textContent='';
+}
+
+function markShown(env){ env.S().shownAt=Date.now(); }
+
+function restartQuiz(env){
+  const ch=env.S().chapter, mode=env.S().mode;
+  env.clearResume(ch,mode);
+  env.S().resumed=false;
+  env.startQuiz(ch,mode);
+}
+
 root.QuizScreen = { screenHtml, sessionName, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figuresHtml, start, select, next, prev, goTo,
-  confidence, missReason, flag, paintFlag, rate, zoom, installKeys };
+  confidence, missReason, flag, paintFlag, rate, zoom, installKeys, startAdhocQuiz, jumpTo, restoreQuizState, clearAnnounce, markShown, restartQuiz, hapticAnswer, recordAnswer, seedFirstCard, announceResult };
 })(typeof window !== 'undefined' ? window : this);

@@ -738,5 +738,95 @@ head('starting a quiz (docs/ROADMAP.md, E1, part 4c)');
   ok('and, where the page has none, the resumed deck goes on without it', withoutR === J(['pick true', 'restoreDeck key:C/all', 'shuf', 'saveResume', 'render', 'toTop', 'clearAnnounce', 'markShown', 'pick true', 'restoreDeck key:R/all', 'render', 'toTop', 'markShown', 'getElementById srLive']) + ' 13', withoutR);
 }
 
+head('moved from the page in E1, part 7l: an answer felt, recorded, its first card made, and said aloud');
+{
+  /* Run in a context of their own: navigator, window and document are the browser's, here held. */
+  const world = (o = {}) => {
+    const log = [], live = { said: [], set textContent(v) { this.said.push(v); } };
+    const c = { navigator: o.vibrate === false ? {} : { vibrate: p => log.push('vibrate ' + J(p)) },
+      window: { matchMedia: q => ({ matches: !!o.reduce && q === '(prefers-reduced-motion: reduce)' }) },
+      document: { getElementById: id => (id === 'srLive' && !o.noLive ? live : null) }, Date: { now: () => 77 } };
+    vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'quiz.js'), 'utf8'), c);
+    const S = o.S || { chStats: {}, sessionTotal: 0, sessionCorrect: 0, missed: new Set(), missedRight: {}, practice: {}, srs: {} };
+    const env = { S: () => S, todayISO: () => '2026-03-08', FSRS: () => ({ firstRating: (ok, cf) => 'R' + (ok ? 1 : 0) + cf }),
+      WeakList: () => ({ credit: (missed, right, id, ok, today) => log.push('credit ' + (missed === S.missed) + ' ' + (right === S.missedRight) + ' ' + id + ' ' + ok + ' ' + today) }),
+      logReview: (q, g, ok, mode, extra) => log.push('logReview ' + q.id + ' ' + g + ' ' + ok + ' ' + mode + ' ' + J(extra)), logAnswer: ok => log.push('logAnswer ' + ok),
+      fsrsPreview: (card, g, id) => ({ card, g, id }) };
+    return { Q: c.window.QuizScreen || {}, env, S, log, live };   // the module writes itself on window, where there is one
+  };
+  const safe = f => { try { f(); return ''; } catch (e) { return 'THREW ' + e.message; } };
+  { const a = world(), b = world(), r = world({ reduce: true }), n = world({ vibrate: false });
+    const e = safe(() => { a.Q.hapticAnswer(true); b.Q.hapticAnswer(false); r.Q.hapticAnswer(true); n.Q.hapticAnswer(true); });
+    ok('a right answer is one short pulse, a wrong one three; none with reduced motion, and none without a vibrator',
+       !e && J(a.log) === J(['vibrate 30']) && J(b.log) === J(['vibrate [30,60,30]']) && r.log.length === 0 && n.log.length === 0, e + J([a.log, b.log, r.log])); }
+  { const w = world(); const q = { id: 'q1', ch: 'Valves' };
+    const e = safe(() => { w.Q.recordAnswer(q, true, 'all', { pick: 1 }, w.env); w.Q.recordAnswer(q, false, 'due', undefined, w.env); w.Q.recordAnswer(q, false, 'exam', undefined, w.env); });
+    ok('an answer counts for its chapter and the session, right or wrong', !e && J(w.S.chStats) === J({ Valves: { correct: 1, total: 3 } }) && w.S.sessionTotal === 3 && w.S.sessionCorrect === 1, e + J(w.S));
+    ok('the missed list is credited, the review log written as practice, review or exam, and the day counted, in that order',
+       J(w.log) === J(['credit true true q1 true 2026-03-08', 'logReview q1 null true practice {"pick":1}', 'logAnswer true', 'credit true true q1 false 2026-03-08',
+         'logReview q1 null false review-answer undefined', 'logAnswer false', 'credit true true q1 false 2026-03-08', 'logReview q1 null false exam undefined', 'logAnswer false']), J(w.log));
+    ok('and practice is counted off the review queue only', J(w.S.practice) === J({ q1: { n: 2, c: 1, t: 77 } }), J(w.S.practice)); }
+  { const w = world(); const e = safe(() => { w.Q.seedFirstCard({ id: 'q1' }, true, 2, 'all', w.env); w.Q.seedFirstCard({ id: 'q2' }, false, 1, 'study', w.env); });
+    ok('a question\'s first answer makes its card, rated from the answer and how sure', !e && J(w.S.srs) === J({ q1: { card: null, g: 'R12', id: 'q1' }, q2: { card: null, g: 'R01', id: 'q2' } }), e + J(w.S.srs));
+    const k = world(); k.S.srs.q1 = { old: 1 };
+    const e2 = safe(() => { for (const m of ['due', 'exam', 'mockreview']) k.Q.seedFirstCard({ id: 'q9' }, true, 2, m, k.env); k.Q.seedFirstCard({ id: 'q1' }, true, 2, 'all', k.env); k.Q.seedFirstCard(null, true, 2, 'all', k.env); });
+    ok('never in a review, a mock block or its review, never over a card, and not for no question', !e2 && J(k.S.srs) === J({ q1: { old: 1 } }), e2 + J(k.S.srs)); }
+  { const w = world(); const n = world({ noLive: true });
+    const e = safe(() => { w.Q.announceResult(true, { l: 'B', t: 'x' }); w.Q.announceResult(false, { l: 'C', t: 'The answer.' }); n.Q.announceResult(true, { l: 'A', t: '' }); });
+    ok('the verdict is said in the live region, cleared first, with the right answer after a miss; no region, no error',
+       !e && J(w.live.said) === J(['', 'Correct.', '', 'Incorrect. The correct answer is C. The answer.']), e + J(w.live.said)); }
+  const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const LINES = ['function hapticAnswer(ok){ QuizScreen.hapticAnswer(ok); }', 'function recordAnswer(q,ok,mode,extra){ QuizScreen.recordAnswer(q,ok,mode,extra,QUIZ_ANSWER_ENV); }',
+    'function seedFirstCard(q,ok,cf,mode){ QuizScreen.seedFirstCard(q,ok,cf,mode,QUIZ_ANSWER_ENV); }', 'function announceResult(ok,corr){ QuizScreen.announceResult(ok,corr); }'];
+  ok('the page keeps the four as one line each into QuizScreen', LINES.every(l => page.split(l).length === 2), LINES.filter(l => page.split(l).length !== 2).join(' | '));
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'quiz.js'), 'utf8'));
+  const part = MOD.slice(MOD.indexOf('function hapticAnswer('), MOD.indexOf('function startAdhocQuiz('));   // 7m's, below, are handed QUIZ_WAY_ENV
+  const asked = [...new Set([...part.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  const ENV = 'const QUIZ_ANSWER_ENV={S:()=>S,WeakList:()=>WeakList,todayISO:()=>todayISO(),logReview:(q,grade,ok,mode,extra)=>logReview(q,grade,ok,mode,extra),\n  logAnswer:ok=>logAnswer(ok),fsrsPreview:(card,grade,id)=>fsrsPreview(card,grade,id),FSRS:()=>FSRS};';
+  ok('QUIZ_ANSWER_ENV lends the page\'s own names, and only what recordAnswer() and seedFirstCard() ask', page.split(ENV).length === 2
+     && J(asked) === J(['FSRS', 'S', 'WeakList', 'fsrsPreview', 'logAnswer', 'logReview', 'todayISO']) && !page.includes("live.textContent=ok?'Correct.'") && !page.includes('WeakList.credit('), J(asked));
+}
+
+head('moved from the page in E1, part 7m: the ways into a question, and back over it');
+{
+  const world = (o = {}) => {
+    const log = [], live = { said: [], set textContent(v) { this.said.push(v); } };
+    const c = { document: { getElementById: id => (id === 'srLive' && !o.noLive ? live : null) }, Date: { now: () => 4242 } };
+    c.window = c; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'quiz.js'), 'utf8'), c);
+    const S = Object.assign({ screen: 'home', answers: {}, qIdx: 0 }, o.S || {});
+    const env = { S: () => S, ALL_Q: () => o.bank || [], render: () => log.push('render'), toTop: () => log.push('top'), markShown: () => log.push('markShown'),
+      startAdhocQuiz: (qs, ch) => log.push('adhoc ' + qs.map(q => q.id) + ' ' + ch), get closePeek() { return () => log.push('closePeek'); },
+      clearResume: (ch, mode) => log.push('clearResume ' + ch + ' ' + mode), startQuiz: (ch, mode) => log.push('startQuiz ' + ch + ' ' + mode + ' ' + S.resumed) };
+    return { Q: c.window.QuizScreen || {}, env, S, log, live };
+  };
+  const safe = f => { try { f(); return ''; } catch (e) { return 'THREW ' + e.message; } };
+  { const w = world({ S: { qIdx: 4, selected: 1, answered: true, zoomed: 2, answers: { 0: {} }, resumed: true, mode: 'due' } }); const qs = [{ id: 'a' }, { id: 'b' }];
+    const e = safe(() => w.Q.startAdhocQuiz(qs, 'V', w.env));
+    ok('a deck of the questions picked is a fresh quiz of its own, drawn, to the top, its first question timed', !e && w.S.screen === 'quiz' && w.S.chapter === 'V' && w.S.questions === qs
+       && w.S.qIdx === 0 && w.S.selected === null && w.S.answered === false && w.S.zoomed === -1 && w.S.mode === 'pick' && w.S.quizCorrect === 0 && w.S.quizTotal === 0
+       && J(w.S.answers) === '{}' && w.S.resumed === false && J(w.log) === J(['render', 'top', 'markShown']), e + J(w.log)); }
+  { const w = world({ bank: [{ id: 'q1', ch: 'V' }, { id: 'q2', ch: 'R', bad: true }] }); const e = safe(() => { w.Q.jumpTo('q1', w.env); w.Q.jumpTo('q2', w.env); w.Q.jumpTo('zz', w.env); });
+    ok('a question by id closes the peek and is asked alone, in its chapter; one quarantined or not in the bank, nothing', !e && J(w.log) === J(['closePeek', 'adhoc q1 V']), e + J(w.log)); }
+  { const w = world({ S: { qIdx: 1, answers: { 1: { selected: 3 } }, zoomed: 2 } }); const n = world({ S: { qIdx: 0, answers: { 0: { selected: null } }, selected: 4, answered: true } });
+    const e = safe(() => { w.Q.restoreQuizState(w.env); n.Q.restoreQuizState(n.env); });
+    ok('the answer given at this place is restored, with the figure put back; a place unanswered is unanswered', !e && w.S.selected === 3 && w.S.answered === true && w.S.zoomed === -1
+       && n.S.selected === null && n.S.answered === false, e + J([w.S, n.S])); }
+  { const w = world(), n = world({ noLive: true }); const e = safe(() => { w.Q.clearAnnounce(); n.Q.clearAnnounce(); w.Q.markShown(w.env); });
+    ok('the live region is emptied, and no region is no error; the time a question is shown is noted', !e && J(w.live.said) === J(['']) && w.S.shownAt === 4242, e + J([w.live.said, w.S.shownAt])); }
+  { const w = world({ S: { chapter: 'V', mode: 'all', resumed: true } }); const e = safe(() => w.Q.restartQuiz(w.env));
+    ok('starting the deck again clears its kept place first, and starts it fresh, not resumed', !e && J(w.log) === J(['clearResume V all', 'startQuiz V all false']), e + J(w.log)); }
+  const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const LINES = ['function startAdhocQuiz(qs,ch){ QuizScreen.startAdhocQuiz(qs,ch,QUIZ_WAY_ENV); }', 'function jumpTo(id){ QuizScreen.jumpTo(id,QUIZ_WAY_ENV); }',
+    'function restoreQuizState(){ QuizScreen.restoreQuizState(QUIZ_WAY_ENV); }', 'function clearAnnounce(){ QuizScreen.clearAnnounce(); }',
+    'function markShown(){ QuizScreen.markShown(QUIZ_WAY_ENV); }', 'function restartQuiz(){ QuizScreen.restartQuiz(QUIZ_WAY_ENV); }'];
+  ok('the page keeps the six as one line each into QuizScreen', LINES.every(l => page.split(l).length === 2), LINES.filter(l => page.split(l).length !== 2).join(' | '));
+  const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'quiz.js'), 'utf8'));
+  const part = MOD.slice(MOD.indexOf('function startAdhocQuiz('), MOD.indexOf('root.QuizScreen ='));
+  const asked = [...new Set([...part.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
+  const ENV = "const QUIZ_WAY_ENV={S:()=>S,ALL_Q:()=>ALL_Q,render:()=>render(),toTop:()=>toTop(),markShown:()=>markShown(),startAdhocQuiz:(qs,ch)=>startAdhocQuiz(qs,ch),\n  get closePeek(){ return typeof closePeek==='function'?closePeek:undefined; },clearResume:(ch,mode)=>clearResume(ch,mode),startQuiz:(ch,mode)=>startQuiz(ch,mode)};";
+  ok('QUIZ_WAY_ENV lends the page\'s own names, and only what the six ask', page.split(ENV).length === 2
+     && J(asked) === J(['ALL_Q', 'S', 'clearResume', 'closePeek', 'markShown', 'render', 'startAdhocQuiz', 'startQuiz', 'toTop']) && !page.includes("mode:'pick',quizCorrect:0"), J(asked));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

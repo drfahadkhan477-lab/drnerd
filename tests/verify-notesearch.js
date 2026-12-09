@@ -113,8 +113,11 @@ try {
   pieces = {
     glue: cut('app/systole.html', '/* ═════════ Echo Studio — see src/core/echo.js, src/ui/echo.js ═════════ */',
       '/* ══════════════ Glass ══════════════'),
-    route: cut('app/systole.html', "    :S.screen==='notesearch'?buildNoteSearch()", "    :S.screen==='echo'?buildEchoScreen()"),
-    doors: cut('app/systole.html', '      <button class="icon-btn" data-action="goNoteSearch" title="Search your notes"',
+    /* Since E1 part 7j the screen's route is src/app/page.js's buildScreen and the button is src/app/gnav.js's buildNav, each
+       reaching the page through its env: the scaffold's own buildScreen and bar take them with the page's names back. */
+    route: cut('src/app/page.js', "    :env.S().screen==='notesearch'?env.buildNoteSearch()", "    :env.S().screen==='echo'?env.buildEchoScreen()")
+      .replace(/env\.S\(\)/g, 'S').replace(/env\.(\w+)\(/g, '$1('),
+    doors: cut('src/app/gnav.js', '      <button class="icon-btn" data-action="goNoteSearch" title="Search your notes"',
       '      <!-- Study shortcuts end -->'),
     /* The button names an action (docs/ROADMAP.md, E2), so the page's listener and its table come with it, as
        verify-echo brings them: the real src/core/actions.js, filled into its slot, and ACTIONS as the page writes it,
