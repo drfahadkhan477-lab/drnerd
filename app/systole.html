@@ -381,15 +381,7 @@ function logReview(q,grade,ok,mode,extra){ ReviewLog.log(q,grade,ok,mode,extra,L
    Every render replaces .q-card, so each render used to leak one
    ResizeObserver still watching a node nobody could see. */
 const INK_HOSTS=new Set();
-function sweepInkHosts(){
-  for(const h of INK_HOSTS){
-    if(h.isConnected) continue;
-    if(h.__ro){ h.__ro.disconnect(); h.__ro=null; }
-    if(h.__onResize){ window.removeEventListener('resize',h.__onResize); h.__onResize=null; }
-    h.__ink=null; h.__notes=null; h.__redraw=null; h.__fit=null; h.__make=null; h.__noteLayer=null;
-    INK_HOSTS.delete(h);
-  }
-}
+function sweepInkHosts(){ Ink.sweep(PEN_ENV); }
 
 /* ══════════ strokes are rounded and simplified before they are stored ══════════
    A raw pointer coordinate serialises to ~18 characters; four decimals is
@@ -431,13 +423,7 @@ const INK_TOOLS={pen:{w:2.6,alpha:1,comp:'source-over'},
    is meant to lift toward black. Screen does the lifting instead. Resolved at
    paint time rather than stroke time, so the same saved stroke reads correctly
    in whichever theme you open it in later. */
-function inkComp(cfg){
-  if(cfg.comp!=='multiply') return cfg.comp;
-  return document.documentElement.getAttribute('data-theme')==='dark'
-    || (!document.documentElement.hasAttribute('data-theme')
-        && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
-    ? 'screen' : 'multiply';
-}
+function inkComp(cfg){ return Ink.comp(cfg); }
 let T={tool:'pen',color:INK_COLORS[0],active:false,erase:false,
        // minimised by default — an unobtrusive floating pencil until tapped or the
        // Apple Pencil actually touches the glass (see attachInk's palm-rejection path)
@@ -445,15 +431,18 @@ let T={tool:'pen',color:INK_COLORS[0],active:false,erase:false,
        sizeKey:(()=>{try{return localStorage.getItem('accsap12.inksize')||'M';}catch(_){return 'M';}})(),
        autoMin:(()=>{try{return localStorage.getItem('accsap12.autominimize')==='1';}catch(_){return false;}})()};
 let autoMinTimer=null;
-function armAutoMinimize(){
-  disarmAutoMinimize();
-  if(!T.autoMin||T.min) return;
-  autoMinTimer=PencilFX.armAutoMinimize(2400,()=>{ if(T.autoMin&&!T.min) railMin(true); });
-}
-function disarmAutoMinimize(){ if(autoMinTimer){ clearTimeout(autoMinTimer); autoMinTimer=null; } }
-function railMin(v){ T.min=v; if(!v)T.active=T.active;
-  try{localStorage.setItem('accsap12.railmin',v?'1':'0');}catch(_){}
-  if(v){T.active=false;syncInkMode();} buildRail(); }
+/* The pen's own functions are src/ui/ink.js's and src/ui/rail.js's (E1, part 7i), handed PEN_ENV: the page's names, each asked for
+   when used, autoMinTimer by getter and setter (verify-polish reads it from inside the page), and an arrow into each page name
+   called, the thirteen moved among them, so verify-readsize's replacement of syncRailShown is still the one reached. */
+const PEN_ENV={T:()=>T,INK:()=>INK,NOTES:()=>NOTES,S:()=>S,INK_HOSTS:()=>INK_HOSTS,PencilFX:()=>PencilFX,
+  get autoMinTimer(){ return autoMinTimer; },set autoMinTimer(v){ autoMinTimer=v; },
+  disarmAutoMinimize:()=>disarmAutoMinimize(),railMin:v=>railMin(v),syncInkMode:()=>syncInkMode(),buildRail:()=>buildRail(),
+  drawNotes:(h,q)=>drawNotes(h,q),buildSticky:(h,q,n)=>buildSticky(h,q,n),currentQ:()=>currentQ(),sweepInkHosts:()=>sweepInkHosts(),
+  syncRailShown:()=>syncRailShown(),attachInk:(h,k)=>attachInk(h,k),attachNotes:(h,q)=>attachNotes(h,q),pencilOn:()=>pencilOn(),
+  displaySettings:()=>displaySettings()};
+function armAutoMinimize(){ Rail.armAutoMinimize(PEN_ENV); }
+function disarmAutoMinimize(){ Rail.disarmAutoMinimize(PEN_ENV); }
+function railMin(v){ Rail.railMin(v,PEN_ENV); }
 let penSeen=0;                                    // Apple-Pencil detection
 
 /* ── canvas layer bound to one host element ───────────────────────────────── */
@@ -471,19 +460,8 @@ const INK_ENV={T:()=>T,ink:()=>INK,tools:()=>INK_TOOLS,hosts:()=>INK_HOSTS,fx:()
 function attachInk(host,key){ return Ink.attach(host,key,INK_ENV); }
 /* ── sticky notes ─────────────────────────────────────────────────────────── */
 const NOTE_COLORS=['','blue','green','pink'];
-function attachNotes(host,qid){
-  if(!host||host.__notes)return;
-  host.__notes=qid; host.classList.add('ink-host');
-  const layer=document.createElement('div');
-  layer.className='note-layer'; host.appendChild(layer);
-  host.__noteLayer=layer;
-  drawNotes(host,qid);
-}
-function drawNotes(host,qid){
-  const layer=host.__noteLayer; if(!layer)return;
-  layer.innerHTML='';
-  (NOTES[qid]||[]).forEach(n=>layer.appendChild(buildSticky(host,qid,n)));
-}
+function attachNotes(host,qid){ Rail.attachNotes(host,qid,PEN_ENV); }
+function drawNotes(host,qid){ Rail.drawNotes(host,qid,PEN_ENV); }
 /* A note, and a new one, are src/ui/rail.js's, with the tool rail. */
 @@SLOT[src:src/ui/rail.js]@@
 const RAIL_ENV={T:()=>T,PencilFX:()=>PencilFX,penSeen:()=>penSeen,toolColor:()=>toolColor,INK:()=>INK,NOTES:()=>NOTES,NOTE_KEY:()=>NOTE_KEY,
@@ -498,37 +476,16 @@ function paletteFor(tool){ return Rail.palette(tool,HL_COLORS,INK_COLORS); }
 
 /* ── tool rail ────────────────────────────────────────────────────────────── */
 function buildRail(){ return Rail.buildRail(RAIL_ENV); }
-function refreshRail(){ if(document.getElementById('rail')) buildRail(); }
+function refreshRail(){ Rail.refreshRail(PEN_ENV); }
 let toolColor={pen:INK_COLORS[0],hl:HL_COLORS[0]};
 function selectTool(t){ return Rail.selectTool(t,RAIL_ENV); }
 function railAction(a){ return Rail.railAction(a,RAIL_ENV); }
-function syncInkMode(){
-  document.querySelectorAll('.ink-host').forEach(h=>{ if(T.active&&h.__make)h.__make(); h.classList.toggle('ink-on',T.active); });
-}
-function repaintAll(){
-  document.querySelectorAll('.ink-host').forEach(h=>{
-    if(h.__make&&(T.active||(INK[h.__ink]&&INK[h.__ink].length)))h.__make();
-    if(h.__redraw)h.__redraw();
-  });
-  const q=currentQ();
-  document.querySelectorAll('.ink-host').forEach(h=>{ if(h.__noteLayer&&q)drawNotes(h,q.id); });
-}
+function syncInkMode(){ Rail.syncInkMode(PEN_ENV); }
+function repaintAll(){ Ink.repaintAll(PEN_ENV); }
 function hasMarkup(qid){ return Ink.hasMarkup(INK,NOTES,qid); }
 
 /* ── wire ink layers into the current question render ─────────────────────── */
-function mountInk(){
-  sweepInkHosts();
-  const q=currentQ();
-  buildRail();
-  syncRailShown();
-  if(S.screen!=='quiz')return;
-  document.querySelectorAll('.fig-card').forEach((el,i)=>attachInk(el,`${q.id}:f${i}`));
-  const qc=document.querySelector('.q-card');
-  if(qc){ attachInk(qc,`${q.id}:q`); attachNotes(qc,q.id); }
-  const rc=document.querySelector('.reveal-body');
-  if(rc) attachInk(rc,`${q.id}:e`);
-  syncInkMode();
-}
+function mountInk(){ Ink.mount(PEN_ENV); }
 function currentQ(){ return QuizDeck.current(S); }
 
 /* ── export / import (survives file:// storage limits) ────────────────────── */
@@ -2546,14 +2503,10 @@ function displaySettings(){ return Page.displaySettings(READING_ENV); }
 /* The pencil's tools on a question are offered only when the reader turns them on in Settings (the owner's choice,
    November 2026): a web page cannot tell that an Apple Pencil is paired, and the button stood over every question
    for readers who never write. Kept with the other display preferences on the device. */
-function pencilOn(){ return displaySettings().pencil==='on'; }
+function pencilOn(){ return Rail.pencilOn(PEN_ENV); }
 /* The tools are away on every screen but a question, and on a question until Settings turns them on. Put away by
    Settings, the tool in hand is put down too: a pen still active would draw on a question that shows no tools. */
-function syncRailShown(){
-  const rail=document.getElementById('rail'); if(!rail) return;
-  rail.classList.toggle('hidden',S.screen!=='quiz'||!pencilOn());
-  if(!pencilOn()&&(T.active||T.erase)){ T.active=false; T.erase=false; syncInkMode(); buildRail(); }
-}
+function syncRailShown(){ Rail.syncRailShown(PEN_ENV); }
 /* The reading settings on the screen as it is: src/app/page.js's Page.display (E1, part 4e), handed the page's document,
    getComputedStyle, and its displaySettings() and syncRailShown(), which read storage, S and the pen and stay here. Made
    above the first line that reaches the draw as the script loads (docs/SHELL-MAP.md). */

@@ -900,7 +900,16 @@ and `framesWanted()` are `src/app/frames.js`'s `FramesPanel.open`, `close` and `
 (`env.closeFrames` the only rename), with the line's timer the module's. The slot and `FRAMES_ENV` stand above the boot, which
 asks for both. Held by `verify-framemeter-pure`, extended by 8 checks over the module in a context of its own and the page's
 lines, each seen to fail (the tap's only as the suite throwing).
-Next: 7i, the pen and its rail.
+*Done (9 December 2026):* part 7i, the pen and its rail (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"). `sweepInkHosts`,
+`inkComp`, `repaintAll` and `mountInk` are `src/ui/ink.js`'s (`Ink.sweep`, `comp`, `repaintAll`, `mount`); `armAutoMinimize`,
+`disarmAutoMinimize`, `railMin`, `attachNotes`, `drawNotes`, `refreshRail`, `syncInkMode`, `pencilOn` and `syncRailShown` are
+`src/ui/rail.js`'s. Each body as it stood (undoing the renames gives back the shell's text exactly), handed `PEN_ENV`: the
+page's names, `autoMinTimer` by getter and setter (`verify-polish` reads it from inside the page), and an arrow into each page
+name called, so `verify-readsize`'s replacement of `syncRailShown` is still the one reached. Held by `verify-ink-pure` and
+`verify-rail-pure`, each extended with the moved behaviour over stub documents and envs, the page's one-line names, and
+`PEN_ENV` read from the page and run; their scans of what each module asks of `INK_SAVE_ENV` and `RAIL_ENV` stop where the 7i
+part begins. Each new or changed check seen to fail.
+Next: 7j, the draw's parts and the header's capsule.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by
