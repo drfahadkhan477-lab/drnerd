@@ -18,7 +18,10 @@
    FileReader below Safari 14: tests/verify-ipad-pure.js holds that the page reads a Blob only there), ZipRead() and
    RefAssets() (or undefined).
 
-   document, TextDecoder and Uint8Array are the browser's. ES2015 with async functions, as the page uses; Safari 13.4 is
+     bytes(f), text(f)                  a picked file's bytes or text, by FileReader where the Blob has no method for it
+                                        (the page's blobBytes() and blobText(), part 7n)
+
+   document, TextDecoder, Uint8Array and FileReader are the browser's. ES2015 with async functions, as the page uses; Safari 13.4 is
    the floor (README). Held by tests/verify-refimporter-pure.js, over a picker and files written there.
    ═════════════════════════════════════════════ */
 (function (root) {
@@ -110,6 +113,20 @@ function pick(env){
   inp.click();
 }
 
-root.RefImporter = { pick, absorb };
+/* A file the picker hands over, read: app/systole.html's blobBytes() and blobText(), as they stood (roadmap E1, part 7n).
+   Blob.arrayBuffer() and Blob.text() came in Safari 14, and the floor is iPadOS 13.4, where calling them is a TypeError and
+   the import says "could not be read" for every file. FileReader is on every Safari. A Response has both methods from
+   Safari 10, so the scan of the floor (tests/verify-ipad-pure.js) cannot tell a Blob's apart from it by their spelling, and
+   the picker's files go through these. */
+function bytes(f){
+  if(typeof f.arrayBuffer==='function') return f.arrayBuffer();
+  return new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=()=>no(r.error||new Error('unreadable')); r.readAsArrayBuffer(f); });
+}
+function text(f){
+  if(typeof f.text==='function') return f.text();
+  return new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=()=>no(r.error||new Error('unreadable')); r.readAsText(f); });
+}
+
+root.RefImporter = { pick, absorb, bytes, text };
 
 })(typeof window !== 'undefined' ? window : this);

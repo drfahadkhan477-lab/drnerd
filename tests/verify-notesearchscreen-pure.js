@@ -231,16 +231,21 @@ head('the page');
   const n = t => shell.split(t).length - 1;
   const slot = '@@SLOT[src:src/app/notesearchscreen.js]@@', section = shell.indexOf('@@SLOT[src:src/core/notesearch.js]@@');
   ok('the module is written into the page once, in the notes search\'s section, below NoteSearch', n(slot) === 1 && section >= 0 && shell.indexOf(slot) > section, [n(slot), shell.indexOf(slot) - section].join(' '));
-  const LINES = ['function buildNoteSearch(){ return NoteSearchScreen.screenHtml(NOTESEARCH,nsShelf(),{ns:NoteSearch,search:nsSearch,e,md,icon}); }',
+  const LINES = ['function buildNoteSearch(){ return NoteSearchScreen.screenHtml(NOTESEARCH,nsShelf(),{ns:NoteSearch,search:(q,o)=>search(q,o),e,md,icon}); }',
     'function goNoteSearch(){ NoteSearchScreen.go(NOTESEARCH_ENV); }', 'function nsRepaintResults(){ NoteSearchScreen.repaint(document,NOTESEARCH_ENV); }', 'NoteSearchScreen.install(document,NOTESEARCH_ENV);'];
   ok('buildNoteSearch(), goNoteSearch() and nsRepaintResults() are one line each, declared once, and the page installs the listeners once, all below the slot',
      LINES.every(l => n(l) === 1 && shell.indexOf(l) > shell.indexOf(slot)) && ['buildNoteSearch', 'goNoteSearch', 'nsRepaintResults'].every(f => n('function ' + f + '(') === 1), LINES.map(l => n(l)).join(' '));
+  /* nsSearch() was the page's one guard between this screen and the ranker; search() is always the page's, so since E1 part
+     7n the kit and NOTESEARCH_ENV each hand an arrow into it, and the name is gone. */
+  const envText = (shell.match(/const NOTESEARCH_ENV=\{[\s\S]*?\};/) || [''])[0];
+  ok('the kit and NOTESEARCH_ENV hand the ranker as an arrow into the page\'s search(), and nsSearch is gone',
+     n('nsSearch') === 0 && envText.split('search:(q,o)=>search(q,o),').length === 2, [n('nsSearch'), envText.split('search:(q,o)=>search(q,o),').length - 1].join(' '));
   ok('and the page calls no markup of NoteSearch\'s', n('NoteSearch.screenHtml') === 0 && n('NoteSearch.resultsHtml') === 0 && n('NoteSearch.noteHtml') === 0,
      ['screenHtml', 'resultsHtml', 'noteHtml'].map(f => n('NoteSearch.' + f)).join(' '));
   ok('and the page adds no listener of its own for it', n("hasAttribute('data-ns-q')") === 0 && n("closest('[data-ns-open],[data-ns-back]')") === 0, [n("hasAttribute('data-ns-q')"), n("closest('[data-ns-open],[data-ns-back]')")].join(' '));
   /* The page's own lines, from its NOTESEARCH to the install (the module's slot left out, as the module is loaded first),
      over this suite's document, with the page's own nsShelf()
-     and nsSearch() reading a REF and a search() of the suite's. */
+     and its arrows into search() reading a REF and a search() of the suite's. */
   const at = raw.indexOf('var NOTESEARCH = '), end = raw.indexOf('NoteSearchScreen.install(document,NOTESEARCH_ENV);');
   const pageLines = at >= 0 && end > at ? raw.slice(at, end + 'NoteSearchScreen.install(document,NOTESEARCH_ENV);'.length).replace(/^@@SLOT\[[^\]]+\]@@$/gm, '') : 'throw new Error("no notes search section")';
   const s = screen();

@@ -202,8 +202,17 @@ head('the page asks Memory for the list and hands over its own helpers');
   ok('the three ask the env for five names and no other', J([...names].sort()) === J(['render', 'show', 'store', 'toast', 'top']), J([...names].sort()));
   const LINES = ['function goMemory(){ MemoryScreen.go(MEMORY_ENV); }', 'function memForget(id){ MemoryScreen.forget(id,MEMORY_ENV); }', 'function memForgetAll(){ MemoryScreen.forgetAll(MEMORY_ENV); }'];
   ok('the page keeps the three names, each one line over the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > slot), LINES.map(l => count(l)).join(' '));
-  const ENV = 'const MEMORY_ENV={store:()=>Memory,render:()=>render(),toast:m=>toast(m),show:s=>{ S.screen=s; },top:()=>toTop()};';
-  ok('the env lends those five, each the page\'s own, asked when used, and lends no dialog', count(ENV) === 1 && count('const MEMORY_ENV=') === 1, count(ENV) + ' env line(s)');
+  const ENV = 'const MEMORY_ENV={store:()=>Memory,render:()=>render(),toast:m=>toast(m),show:s=>{ S.screen=s; },top:()=>toTop(),\n' +
+    '  get Memory(){ return Memory; },get RefComparison(){ return RefComparison; },memoryPair:m=>memoryPair(m),goRefs:id=>goRefs(id),get e(){ return e; }};';
+  ok('the env lends those five, each the page\'s own, asked when used, and lends no dialog; and, for the comparison, Memory, RefComparison, memoryPair, goRefs and e',
+     count(ENV) === 1 && count('const MEMORY_ENV=') === 1 && !/confirm/.test(ENV), count(ENV) + ' env line(s)');
+  /* compareMemory() moved in E1 part 7n: the memory the button names, set beside the notes through the page's RefComparison. */
+  const compared = [];
+  const cenv = { Memory: { all: () => [{ id: 'm1', text: 'one' }, { id: 'm2', text: 'two' }] }, memoryPair: m => 'pair of ' + (m && m.text),
+    RefComparison: { show: (el, pair, go, esc) => compared.push([el.dataset.memoryId, pair, go === cenv.goRefs, esc === cenv.e]) }, goRefs: () => {}, e: x => x };
+  try { W.compare({ dataset: { memoryId: 'm2' } }, cenv); } catch (err) { compared.push('THREW ' + err.message); }
+  ok('compare: the memory the button names, paired by the page\'s memoryPair, compared with the page\'s goRefs and e', J(compared) === J([['m2', 'pair of two', true, true]]), J(compared));
+  ok('and the page\'s compareMemory() is one line into it, over MEMORY_ENV', count('function compareMemory(el){ return MemoryScreen.compare(el,MEMORY_ENV); }') === 1);
   const GONE = ['Memory.remove(id)', 'Memory.clear(); render();', "S.screen='memory'", 'Delete this memory?', 'Forget everything Apex knows'];
   ok('and the bodies, and their dialogs, are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t + ':' + count(t)).join(' '));
 

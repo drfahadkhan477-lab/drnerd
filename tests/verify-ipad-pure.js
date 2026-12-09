@@ -259,9 +259,9 @@ head('and a file is read through the fallbacks, because the list cannot tell a B
 {
   /* Blob.arrayBuffer(), Blob.text() and Blob.stream() came in Safari 14. A Response has the first two from Safari 10 and spells them the same,
      so the list above cannot name the spelling without flagging every fetch. The sites are counted
-     instead: in the shell each is the line in blobBytes() or blobText() that uses the method only where it exists, and anywhere else it is a
-     Response. A site that is neither fails here until somebody says which it is, which for a file the picker hands over means those two
-     helpers. The import that uses them is run on a page made to lack the methods in tests/verify-assets.js.
+     instead: each is the line in src/app/refimporter.js's bytes() or text() (the shell's blobBytes() and blobText() until E1 part 7n, each now
+     one line into them) that uses the method only where it exists, and anywhere else it is a Response. The shell has none. A site that is
+     neither fails here until somebody says which it is, which for a file the picker hands over means those two helpers. The import that uses them is run on a page made to lack the methods in tests/verify-assets.js.
 
      THE GENERATED LOADER IS BROWSER CODE TOO. scripts/build-pwa.js holds the page that opens a code-only deploy as a template literal, and its
      import screen reads the package the user picks before the app can open at all; a Blob call there fails on the floor with the app still
@@ -275,9 +275,15 @@ head('and a file is read through the fallbacks, because the list cannot tell a B
   const response = l => RESPONSES.some(re => re.test(l));
   const at = f => blanked(f).split('\n').map((line, i) => ({ at: `${rel(f)}:${i + 1}`, line })).filter(s => SITE.test(s.line));
   const show = a => a.map(s => `${s.at}: ${s.line.trim().slice(0, 70)}`).join('; ');
-  const shell = at(SHELL), loader = at(path.join(ROOT, 'scripts', 'build-pwa.js')), elsewhere = SAFARI_FILES.flatMap(at);
-  ok('the shell reads a Blob only in blobBytes() and blobText(), where the method is used only if it exists',
-     shell.length === 2 && shell.every(s => GUARDED.test(s.line)), show(shell) || 'no site');
+  const IMPORTER = path.join(ROOT, 'src', 'app', 'refimporter.js');
+  const shell = at(SHELL), importer = at(IMPORTER), loader = at(path.join(ROOT, 'scripts', 'build-pwa.js'));
+  const elsewhere = SAFARI_FILES.filter(f => path.resolve(f) !== IMPORTER).flatMap(at);
+  ok('a Blob is read only in the importer\'s bytes() and text(), where the method is used only if it exists, and the shell reads none',
+     SAFARI_FILES.some(f => path.resolve(f) === IMPORTER) && importer.length === 2 && importer.every(s => GUARDED.test(s.line)) && shell.length === 0,
+     show(importer.concat(shell)) || 'no site');
+  const shellText = blanked(SHELL);
+  ok('and the shell\'s blobBytes() and blobText() are one line each into them', shellText.split('function blobBytes(f){ return RefImporter.bytes(f); }').length === 2 &&
+     shellText.split('function blobText(f){ return RefImporter.text(f); }').length === 2);
   ok('the generated loader reads the package only in packageBytes(), where the method is used only if it exists, and calls the others on a Response',
      loader.filter(s => GUARDED.test(s.line)).length === 1 && loader.every(s => GUARDED.test(s.line) || response(s.line)), show(loader) || 'no site');
   ok('and nothing else Safari parses calls them on anything but a Response',

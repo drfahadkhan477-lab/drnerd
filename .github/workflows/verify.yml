@@ -191,7 +191,7 @@ jobs:
         run: node tests/verify-geminimodels-pure.js
       - name: a toast made once above the home indicator, to the top of whichever scrolls, the theme as the browser reads it, every screen's ENV keys into the page's own functions, a screen change drawn through one view transition with everything else drawn at once, and the reading settings applied where they are measured, the figure beside its stem only where two columns fit (93 checks)
         run: node tests/verify-page-pure.js
-      - name: every function at the top of the shell is a call into a module or placed by part 7's design, each placed once and still the page's own, the dead named nowhere else, and the design's table and the E1 panel saying the same (12 checks)
+      - name: every function at the top of the shell is a call into a module or placed by part 7's design, each placed once and still the page's own, the dead named nowhere else, and the design's table and the E1 panel saying the same, and no ENV reading a name declared below it as the script loads (13 checks)
         run: node tests/verify-e1done-pure.js
       - name: a record another window wrote is taken through the page only when it is new and valid, read as stored now, and drawn where it shows but never over a field being typed in or a hidden window, and the page keeps seven one-line names above its three listeners (31 checks)
         run: node tests/verify-shared-pure.js
@@ -215,7 +215,7 @@ jobs:
         run: node tests/verify-reviewlog-pure.js
       - name: a pen point keeps what a screen can show, points a line already describes are dropped and a corner kept, and an outline is filled as one curved path (16 checks)
         run: node tests/verify-stroke-pure.js
-      - name: a figure's width and height are read from its own header, in each format the notes can hold, from the header alone, and nothing is said for what cannot be read (32 checks)
+      - name: a figure's width and height are read from its own header, in each format the notes can hold, from the header alone, and nothing is said for what cannot be read (36 checks)
         run: node tests/verify-imagesize-pure.js
       - name: a text becomes the terms the search scores, without stopwords, numbers or short words but clinical abbreviations, its forms stemmed to meet (23 checks)
         run: node tests/verify-terms-pure.js
@@ -227,7 +227,7 @@ jobs:
         run: node tests/verify-themes-pure.js
       - name: a point per question in the brain, each in its state; the Apex button wears it and Apex opens on it, where a question is picked and gone to and the session asked about; one motion, which rests, and the session's model is read from S as the page read it (77 checks)
         run: node tests/verify-sessionbrain-pure.js
-      - name: the build's notes reach a device and are kept up to date, and a note the fellow wrote or edited is never touched (19 checks)
+      - name: the build's notes reach a device and are kept up to date, and a note the fellow wrote or edited is never touched (24 checks)
         run: node tests/verify-refseed-pure.js
       - name: only an all deck is kept, twelve at most, and a kept deck comes back as it was or not at all (23 checks)
         run: node tests/verify-resume-pure.js
@@ -237,7 +237,7 @@ jobs:
         run: node tests/verify-figzoom-pure.js
       - name: batch work on your own notes sends nothing that is not yours, shares one cached prefix, and keeps only a contradiction whose quotes are in your notes and a question that cites them (37 checks)
         run: node tests/verify-notesbatch-pure.js
-      - name: the search index and its ranking, held rule by rule - rarer words, the notes' boost, the phrase credit, kind, exclusion, the weak tail and stubs (23 checks)
+      - name: the search index and its ranking, held rule by rule - rarer words, the notes' boost, the phrase credit, kind, exclusion, the weak tail and stubs (32 checks)
         run: node tests/verify-ranker-pure.js
       - name: each of Apex's tools as the model calls it - refused in a mock block, grounded search within the reply's budget, no withdrawn question opened, the quiz's filters (41 checks)
         run: node tests/verify-apextools-pure.js
@@ -251,7 +251,7 @@ jobs:
         run: node tests/verify-pearlcurrent-pure.js
       - name: the 3D heart on Home - built once at the bake's grid, then moved and woken, the photograph without WebGL2, a lost context rebuilt, and in the split build the first draw waits for the module (38 checks)
         run: node tests/verify-heroheart-pure.js
-      - name: importing into the library - notes by section, figures stored and linked by path, a zip without its macOS shadows, a summary that says what was lost (28 checks)
+      - name: importing into the library - notes by section, figures stored and linked by path, a zip without its macOS shadows, a summary that says what was lost (29 checks)
         run: node tests/verify-refimporter-pure.js
       - name: the figure viewer - only figures with a picture, a broken one shown as the message, the latest open wins, its zoom bar, caption and keys, the page held still (30 checks)
         run: node tests/verify-figviewer-pure.js
@@ -285,7 +285,7 @@ jobs:
         run: node tests/verify-apexloop-pure.js
       - name: the results screen says the score, the chapters answered and what to do next, changes nothing it is given, names actions where it had inline handlers, and the page hands it its own state and helpers (60 checks)
         run: node tests/verify-results-pure.js
-      - name: the Memory screen shows what Apex has kept in four groups, each memory with its words, its day and a Delete that carries its id as data, names actions where it had inline handlers, and its wiring, moved from the page, asks before it deletes and opens the screen as the page did (48 checks)
+      - name: the Memory screen shows what Apex has kept in four groups, each memory with its words, its day and a Delete that carries its id as data, names actions where it had inline handlers, and its wiring, moved from the page, asks before it deletes and opens the screen as the page did (50 checks)
         run: node tests/verify-memoryscreen-pure.js
       - name: a tap on a data-action calls that action from the page's table, the nearest one winning, and nothing outside the table or the root; a scroll caught as it goes down, for the element scrolled alone (19 checks)
         run: node tests/verify-actions-pure.js
@@ -299,7 +299,7 @@ jobs:
         run: node tests/verify-search-pure.js
       - name: the Study screen draws the chapters, the review queue, the study plan and the exam date, and its cards only when there is something, the page works out the topic runs first, its controls name actions where they had inline handlers, and its wiring opens, plans, runs, dates and clears the flags in two taps as the page did, and its topic runs are worked out once for each count and drawn first, the page's old names views of their state (105 checks)
         run: node tests/verify-study-pure.js
-      - name: the reference library shows a page of notes and a pager, one note on its own, and the form as editing needs it, the page's line draws it through its own refCard(), its buttons name actions where they had inline handlers, and its wiring pages, saves, edits, deletes, exports and opens as the page did, and one note's card escapes what it is given, shows eight tags and counts the rest, and nests an excerpt's headings under its title, and the library reads its notes newest first and the note looked at (83 checks)
+      - name: the reference library shows a page of notes and a pager, one note on its own, and the form as editing needs it, the page's line draws it through its own refCard(), its buttons name actions where they had inline handlers, and its wiring pages, saves, edits, deletes, exports and opens as the page did, and one note's card escapes what it is given, shows eight tags and counts the rest, and nests an excerpt's headings under its title, and the library reads its notes newest first and the note looked at (98 checks)
         run: node tests/verify-refs-pure.js
       - name: the question screen shows the question before and after answering, the reveal, how sure and why missed, the review ratings with when each card comes back over the real FSRS, the question's figures as cards with the one enlarged, and its buttons name actions where they had inline handlers, answering and moving through a quiz answer, finish a deck and go to any question, marking it sets how sure, why missed and the flag in place, rating it schedules and moves on, starting it deals, resumes or says why there is nothing in the page's order, and its figure zoom and keys work as the page's did (172 checks)
         run: node tests/verify-quiz-pure.js
@@ -351,7 +351,7 @@ jobs:
         run: node tests/verify-echoscreen-pure.js
       - name: the notes search ranks, quotes and escapes (37 checks)
         run: node tests/verify-notesearch-pure.js
-      - name: the notes search draws the count, the empty and no-match states and each note escaped, and an open note through md(); its listeners keep the query as typed and repaint the results alone, open a note or go back to the list at the top of the page, and its way in opens no note, over the notes the page hands it (49 checks)
+      - name: the notes search draws the count, the empty and no-match states and each note escaped, and an open note through md(); its listeners keep the query as typed and repaint the results alone, open a note or go back to the list at the top of the page, and its way in opens no note, over the notes the page hands it (50 checks)
         run: node tests/verify-notesearchscreen-pure.js
       - name: the heart loads a mesh baked at build time, and refuses any other copy (39 checks)
         run: node tests/verify-heartbake-pure.js

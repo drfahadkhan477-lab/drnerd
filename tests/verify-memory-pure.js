@@ -167,6 +167,8 @@ head('grounded mode keeps who is taught, and withholds the key');
        from a `let` that happened to stand inside the next cut; with it gone, the search threw inside runTool and
        came back as "Tool error", citing nothing. `window` is this world itself, as in the page. */
     cut(APP, '@@SLOT[src:src/core/apexturn.js]@@', "pendingNav:apexTurnView('nav')});", { inclusive: true }),
+    /* The ranker, the index's state and INDEX_ENV stand above REF's initializer since E1 part 7n: their own cut, first. */
+    cut(APP, '@@SLOT[src:src/core/ranker.js]@@', 'stubTerms:t=>stubTerms(t)};', { inclusive: true }),
     cut(APP, '@@SLOT[src:src/core/terms.js]@@', 'function refAdd(title,body,tags,source){'),
     cut(APP, 'function apexAway(){', '\nfunction runTool(name,input){'),
     cut(APP, 'function runTool(name,input){', '\nfunction flushNav(){'),

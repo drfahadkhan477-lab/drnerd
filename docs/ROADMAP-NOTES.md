@@ -910,6 +910,24 @@ name called, so `verify-readsize`'s replacement of `syncRailShown` is still the 
 `PEN_ENV` read from the page and run; their scans of what each module asks of `INK_SAVE_ENV` and `RAIL_ENV` stop where the 7i
 part begins. Each new or changed check seen to fail.
 Next: 7j, the draw's parts and the header's capsule.
+*Done (9 December 2026):* part 7n, the notes and their index (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken out
+of order while #657 holds 7j. Each body as it stood (undoing the renames gives back the shell's text exactly; inside a module
+its own `Ranker.step`, `Ranker.search` and `RefSeed.apply` lose the prefix): `refSeedApply` is `RefSeed.sync` over
+`REF_SEED_ENV`; `indexStep`, `buildIndex`, `warmIndex`, `invalidateIndex` and `search` are `Ranker.indexStep`, `build`, `warm`,
+`invalidate` and `find` over `INDEX_ENV`, which lends `IDX`, `VOCAB`, `IDXJOB`, `IDXWARM` (the page's `let`s, which
+`verify-searchwarm` and `verify-retrieval` read) and `pearlCache`; `refAdd`, `refUpdate`, `refDelete`, `adoptRefs` and
+`rateNoteRecall` are `RefsScreen.addNote`, `updateNote`, `deleteNote`, `adopt` and `rateRecall` over `REF_STORE_ENV` (`REF` by
+getter and setter); `blobBytes` and `blobText` are `RefImporter.bytes` and `text`; `refImgSrc` and `refImgSize` are
+`RefAssets.src` and `size` over `REF_IMG_ENV`, the sizes read now the module's; `compareMemory` is `MemoryScreen.compare` over
+`MEMORY_ENV`. `nsSearch` is gone: the kit and `NOTESEARCH_ENV` hand `(q,o)=>search(q,o)`. `REF`'s initializer reaches
+`invalidateIndex` at load, so `ranker.js`'s slot, the index's state and `INDEX_ENV` now stand above it, with `REF_SEED_ENV`;
+`pearlCache` is still declared far below, and the map still says so: at load the throw is caught inside the sync, as before.
+Held by `verify-refseed-pure`, `verify-ranker-pure`, `verify-refs-pure`, `verify-refimporter-pure`, `verify-imagesize-pure`,
+`verify-memoryscreen-pure` and `verify-notesearchscreen-pure`, each extended with the moved behaviour over stub envs and the
+page's lines; `verify-indexwarm-pure`, `verify-phrase-pure`, `verify-apexctx-pure` and `verify-memory-pure` cut the ranker's new
+place as a part of its own; `verify-ipad-pure` finds the two Blob reads in the importer and none in the shell. Each new or
+changed check seen to fail, but one: with no figure store a delete's guard is behind its catch, so that check claims only that
+nothing is thrown out of the delete.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

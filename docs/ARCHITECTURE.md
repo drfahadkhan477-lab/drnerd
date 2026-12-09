@@ -598,7 +598,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* None. `goHome` is called by name from inside the page by most browser suites; the page keeps it as one line.
    *Suites that read them by name or text:* `verify-annotations-pure` `verify-dailyq-pure` `verify-echoscreen-pure` `verify-echoui-pure` `verify-gnav-pure` `verify-homescreen-pure` `verify-memoryscreen-pure` `verify-mock-pure` `verify-mockreport-pure` `verify-notesearchscreen-pure` `verify-peek-pure` `verify-quiz-pure` `verify-refs-pure` `verify-results-pure` `verify-rhythmlab-pure` `verify-search-pure` `verify-sessionbrain-pure` `verify-sessions-pure` `verify-statsscreen-pure` `verify-study-pure` `_atlas-landing` `_medical-heart` `verify-a11y` `verify-apex` `verify-apexask` `verify-apexpage` `verify-backup` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-calibrate` `verify-chat` `verify-chatfigs` `verify-crisp` `verify-echo` `verify-examdate` `verify-figzoom` `verify-flags` `verify-floor` `verify-flushguard` `verify-focus` `verify-frames` `verify-gemini` `verify-glassbudget` `verify-heartreuse` `verify-home` `verify-homepager` `verify-ink` `verify-inkpaint` `verify-inksave` `verify-lab` `verify-layout` `verify-lazyink` `verify-leads` `verify-loops` `verify-memory` `verify-mockscreen` `verify-pearl` `verify-physio` `verify-polish` `verify-pwa` `verify-quietquiz` `verify-quiznav` `verify-readsize` `verify-reflist` `verify-resume` `verify-settings` `verify-stage0` `verify-stage2` `verify-stage3` `verify-taps` `verify-theme` `verify-voicescreen` `verify-windows`.
    *Browser, Chromium while iterating:* `quiznav`, `resume`, `flags`, `home`, `a11y`, `taps`, `figzoom`, `lab`, `mockscreen`, `homepager`, `focus`. *WebKit once at the end:* `quiznav`, `taps`, `home`, `homepager`.
-13. **7n, the notes and their index.** Into `RefSeed`, `Ranker`, `NOTESEARCH_ENV`, as an arrow, `RefsScreen`, `RefImporter`, `RefAssets`, `MemoryScreen`: `refSeedApply`, `indexStep`, `buildIndex`, `warmIndex`, `invalidateIndex`, `search`, `nsSearch`, `refAdd`, `refUpdate`, `refDelete`, `adoptRefs`, `blobBytes`, `blobText`, `refImgSrc`, `refImgSize`, `rateNoteRecall`, `compareMemory`.
+13. **7n, the notes and their index.** Into `RefSeed`, `Ranker`, `NOTESEARCH_ENV`, as an arrow, `RefsScreen`, `RefImporter`, `RefAssets`, `MemoryScreen`: `refSeedApply`, `indexStep`, `buildIndex`, `warmIndex`, `invalidateIndex`, `search`, `nsSearch`, `refAdd`, `refUpdate`, `refDelete`, `adoptRefs`, `blobBytes`, `blobText`, `refImgSrc`, `refImgSize`, `rateNoteRecall`, `compareMemory` (done: part 7n; `RefSeed.sync` over `REF_SEED_ENV`; the index over `INDEX_ENV`, whose state `IDX`, `VOCAB`, `IDXJOB` and `IDXWARM` stays the page's, which browser suites read; the notes' writers over `REF_STORE_ENV`, `REF` by getter and setter; `REF_IMG_SIZE` is `RefAssets`'s own; `nsSearch` is gone, an arrow into `search` in the kit and `NOTESEARCH_ENV`).
    *Load:* `refSeedApply` and `invalidateIndex` are reached at `let REF = refSeedApply(loadSeen(REF_KEY, []), REF_SEED);`. `RefSeed`'s slot stands above it; `Ranker`'s stands below, so the PR moves `src/core/ranker.js`'s slot above that line (the module reads nothing of the page as it loads), with the index's env. The split build calls `refSeedApply`, `invalidateIndex` and `search` by name (`scripts/build-pwa.js`), so the names stay.
    *Suites that read them by name or text:* `verify-annotations-pure` `verify-apexctx-pure` `verify-apextools-pure` `verify-apexwire-pure` `verify-gnav-pure` `verify-imagesize-pure` `verify-indexwarm-pure` `verify-ipad-pure` `verify-memory-pure` `verify-mock-pure` `verify-notesearch-pure` `verify-notesearchscreen-pure` `verify-phrase-pure` `verify-ranker-pure` `verify-refimgdefer-pure` `verify-refimporter-pure` `verify-refs-pure` `verify-refseed-pure` `verify-search-pure` `verify-statsscreen-pure` `verify-a11y` `verify-assets` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-chat` `verify-flags` `verify-gemini` `verify-home` `verify-homepager` `verify-ink` `verify-layout` `verify-loops` `verify-notesearch` `verify-pearl` `verify-quietquiz` `verify-references` `verify-reflist` `verify-retrieval` `verify-searchwarm` `verify-theme` `verify-windows`. *Replaced from inside the page:* `verify-homepager` replaces `search`.
    *Browser, Chromium while iterating:* `references`, `reflist`, `retrieval`, `searchwarm`, `assets`, `notesearch`, `windows`, `chat`, `pearl`, `homepager`, `boundary`, `pwa` (`--pwa`). *WebKit once at the end:* `reflist`, `references`, `searchwarm`.
@@ -709,17 +709,17 @@ copy). The map's section is the heading it stands under.
 | `setInert` | export and import (survives file:// storage limits) | `Page` | done (7g) | `RENDER_ENV` | ipad-pure page-pure |
 | `requestBackupPassphrase` | export and import (survives file:// storage limits) | `StatsScreen` | done (7e) | `BACKUP_ENV` | ipad-pure statsscreen-pure |
 | `validateAnnotationBackup` | export and import (survives file:// storage limits) | `StatsScreen` | done (7e) | `BACKUP_ENV` | flags statsscreen-pure |
-| `refSeedApply` | BM25 retrieval over the bank's commentary + the fellow's own | `RefSeed` | 7n | load: `let REF=` | references refimgdefer-pure refseed-pure |
-| `indexStep` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | 7n | — | ranker-pure |
-| `buildIndex` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | 7n | — | indexwarm-pure phrase-pure ranker-pure |
-| `warmIndex` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | 7n | `SEARCH_ENV` | indexwarm-pure search-pure |
-| `invalidateIndex` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | 7n | `BACKUP_ENV` load: `let REF=` | assets boundary braunwald flags gemini pearl references refimgdefer-pure retrieval searchwarm statsscreen-pure |
-| `search` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | 7n | `APEX_CONTEXT_ENV` `APEX_TOOLS_ENV` `SEARCH_ENV` | a11y annotations-pure apextools-pure apexwire-pure bankname flags gnav-pure home indexwarm-pure ink layout loops mock-pure notesearch-pure notesearch notesearchscreen-pure phrase-pure quietquiz ranker-pure retrieval search-pure searchwarm theme windows homepager ⇄ |
-| `refAdd` | reference store CRUD | `RefsScreen` | 7n | `REF_IMPORTER_ENV` `APEX_TOOLS_ENV` `REFS_ENV` | a11y apexctx-pure apextools-pure assets memory-pure references reflist refs-pure searchwarm windows |
-| `refUpdate` | reference store CRUD | `RefsScreen` | 7n | `REFS_ENV` | reflist refs-pure |
-| `refDelete` | reference store CRUD | `RefsScreen` | 7n | `REFS_ENV` | assets refs-pure windows |
-| `blobBytes` | reference store CRUD | `RefImporter` | 7n | `REF_IMPORTER_ENV` | ipad-pure refimporter-pure |
-| `blobText` | reference store CRUD | `RefImporter` | 7n | `REF_IMPORTER_ENV` | ipad-pure refimporter-pure |
+| `refSeedApply` | BM25 retrieval over the bank's commentary + the fellow's own | `RefSeed` | done (7n) | load: `let REF=` | references refimgdefer-pure refseed-pure |
+| `indexStep` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | done (7n) | — | ranker-pure |
+| `buildIndex` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | done (7n) | — | indexwarm-pure phrase-pure ranker-pure |
+| `warmIndex` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | done (7n) | `SEARCH_ENV` | indexwarm-pure search-pure |
+| `invalidateIndex` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | done (7n) | `BACKUP_ENV` load: `let REF=` | assets boundary braunwald flags gemini pearl references refimgdefer-pure retrieval searchwarm statsscreen-pure |
+| `search` | BM25 retrieval over the bank's commentary + the fellow's own | `Ranker` | done (7n) | `APEX_CONTEXT_ENV` `APEX_TOOLS_ENV` `SEARCH_ENV` | a11y annotations-pure apextools-pure apexwire-pure bankname flags gnav-pure home indexwarm-pure ink layout loops mock-pure notesearch-pure notesearch notesearchscreen-pure phrase-pure quietquiz ranker-pure retrieval search-pure searchwarm theme windows homepager ⇄ |
+| `refAdd` | reference store CRUD | `RefsScreen` | done (7n) | `REF_IMPORTER_ENV` `APEX_TOOLS_ENV` `REFS_ENV` | a11y apexctx-pure apextools-pure assets memory-pure references reflist refs-pure searchwarm windows |
+| `refUpdate` | reference store CRUD | `RefsScreen` | done (7n) | `REFS_ENV` | reflist refs-pure |
+| `refDelete` | reference store CRUD | `RefsScreen` | done (7n) | `REFS_ENV` | assets refs-pure windows |
+| `blobBytes` | reference store CRUD | `RefImporter` | done (7n) | `REF_IMPORTER_ENV` | ipad-pure refimporter-pure |
+| `blobText` | reference store CRUD | `RefImporter` | done (7n) | `REF_IMPORTER_ENV` | ipad-pure refimporter-pure |
 | `reviewDeck` | Spaced repetition (FSRS-5, src/core/fsrs.js) + active recall | `QuizDeck` | 7l | `QUIZ_DECK_ENV` | confusable-pure quizdeck-pure |
 | `observeReviewQueue` | active-recall rating (shown after the explanation, review se | `ReviewQueue` | 7l | `STUDY_ENV` `QUIZ_RATE_ENV` | quiz-pure study-pure |
 | `bumpStreak` | active-recall rating (shown after the explanation, review se | `ProgressData` | 7l | `QUIZ_RATE_ENV` | quiz-pure |
@@ -743,9 +743,9 @@ copy). The map's section is the heading it stands under.
 | `openQuestionFigures` | a figure, full size | `FigViewer` | 7k | `ACTIONS` | quiz-pure figzoom ⇄ |
 | `startAdhocQuiz` | a figure, full size | `QuizScreen` | 7m | `SEARCH_ENV` `ANNO_ENV` | a11y annotations-pure apexask apexpage figzoom flags floor homepager ink inkpaint inksave lab layout lazyink loops quietquiz quiznav readsize search-pure settings stage2 taps theme windows |
 | `jumpTo` | a figure, full size | `QuizScreen` | 7m | `ANNO_ENV` `ACTIONS` | annotations-pure apex bankname boundary braunwald chat chatfigs dailyq-pure figzoom flags flushguard gemini home memory peek-pure pwa quietquiz resume search-pure stage0 stage3 |
-| `rateNoteRecall` | the reference library screen | `RefsScreen` | 7n | `ACTIONS` | — |
-| `compareMemory` | the reference library screen | `MemoryScreen` | 7n | `ACTIONS` | — |
-| `nsSearch` | Search your notes | `NOTESEARCH_ENV`, as an arrow | 7n | `NOTESEARCH_ENV` | notesearchscreen-pure |
+| `rateNoteRecall` | the reference library screen | `RefsScreen` | done (7n) | `ACTIONS` | — |
+| `compareMemory` | the reference library screen | `MemoryScreen` | done (7n) | `ACTIONS` | — |
+| `nsSearch` | Search your notes | `NOTESEARCH_ENV`, as an arrow | done (7n) | `NOTESEARCH_ENV` | notesearchscreen-pure |
 | `glassSync` | Glass | `Page` | done (7g) | load: the glass IIFE | — |
 | `apexTurnView` | the turn's state has one owner | one line: the turn's old names as views of `APEX_TURN` | stays: join | load: the turn views | apexctx-pure apexloop-pure apexturn-pure memory-pure |
 | `signinLapsed` | a lapsed sign-in is said, and can be renewed | `AccessGate` | 7q | — | accessgate-pure |
@@ -786,8 +786,8 @@ copy). The map's section is the heading it stands under.
 | `relayAnswered` | how much of a thread rides on a request | `ApexWire` | 7p | `GEMINI_MODELS_ENV` `ONE_SHOT_ENV` `GEMINI_TURN_ENV` | apexwire-pure |
 | `relayKnown` | how much of a thread rides on a request | `ApexWire` | 7p | `APEX_SUMMARY_ENV` | memory |
 | `apiError` | how much of a thread rides on a request | `ApexWire` | 7p | `APEX_SETUP_ENV` `GEMINI_MODELS_ENV` `GEMINI_TURN_ENV` | gemini providererror-pure |
-| `refImgSrc` | how much of a thread rides on a request | `RefAssets` | 7n | — | chat homepager pearl refs-pure |
-| `refImgSize` | how much of a thread rides on a request | `RefAssets` | 7n | — | imagesize-pure |
+| `refImgSrc` | how much of a thread rides on a request | `RefAssets` | done (7n) | — | chat homepager pearl refs-pure |
+| `refImgSize` | how much of a thread rides on a request | `RefAssets` | done (7n) | — | imagesize-pure |
 | `apexIsFull` | how much of a thread rides on a request | `ApexPanel` | 7r | `BRAIN_LIVE_ENV` `HOME_MOTION_ENV` | apexpanel-pure homepager homescreen-pure |
 | `toggleApexFull` | how much of a thread rides on a request | `ApexPanel` | 7r | — | apexpage homepager mockscreen readsize |
 | `apexOpensFull` | how much of a thread rides on a request | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | — | — |
@@ -797,7 +797,7 @@ copy). The map's section is the heading it stands under.
 | `toggleAI` | how much of a thread rides on a request | `ApexPanel` | 7r | `ACTIONS` | a11y apex apexask apexpage apexpanel-pure bankname boundary braunwald chat chatfigs flushguard gemini homepager ink layout memory mockscreen polish quiznav readsize resume settings stage3 |
 | `setHomeLayout` | application logic (v2) | removed | done (7b) | — | home |
 | `chInk` | application logic (v2) | `Page` | done (7g) | `BRAIN_ENV` `STUDY_ENV` | annotations-pure homescreen-pure ink quiz-pure search-pure study-pure |
-| `adoptRefs` | one record, several windows | `RefsScreen` | 7n | — | — |
+| `adoptRefs` | one record, several windows | `RefsScreen` | done (7n) | — | — |
 | `refDrafted` | one record, several windows | `Shared` (new, `src/app/shared.js`) | done (7f) | — | — |
 | `fieldFocused` | one record, several windows | `Shared` (new, `src/app/shared.js`) | done (7f) | — | — |
 | `drawShared` | one record, several windows | `Shared` (new, `src/app/shared.js`) | done (7f) | — | — |

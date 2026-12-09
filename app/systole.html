@@ -548,19 +548,23 @@ const REF_SEED_KEY = 'accsap12.refseed';
    the save and the index. */
 @@SLOT[src:src/core/refseed.js]@@
 function refHash(s){ return RefSeed.hash(s); }
-function refSeedApply(cur, seed){
-  try{
-    const r=RefSeed.apply(cur,seed,{stored:()=>localStorage.getItem(REF_SEED_KEY),now:Date.now(),
-      id:n=>'seed'+n.toString(36)+Math.random().toString(36).slice(2,6)});
-    if(!r) return cur;
-    localStorage.setItem(REF_SEED_KEY, r.version);
-    if(r.added || r.updated){
-      saveJSON(REF_KEY, cur);
-      if(typeof invalidateIndex === 'function') invalidateIndex();
-    }
-  }catch(_){ /* private mode, quota, anything — an unseeded library still works */ }
-  return cur;
-}
+/* The sync's storage, its save and the index thrown away are RefSeed.sync (roadmap E1, part 7n); REF_SEED_ENV lends the
+   page's names. The index's slot, its state and INDEX_ENV stand here too, above REF's initializer, which reaches
+   invalidateIndex() when the seed adds or changes a note (docs/SHELL-MAP.md, "Every function the load reaches"). */
+const REF_SEED_ENV={REF_SEED_KEY,REF_KEY,saveJSON:(k,v)=>saveJSON(k,v),invalidateIndex:()=>invalidateIndex()};
+function refSeedApply(cur, seed){ return RefSeed.sync(cur,seed,REF_SEED_ENV); }
+/* The index and its ranking (what a document holds, a stub's prefix, BM25 with the notes' boost and the phrase credit), and
+   the index built, warmed a slice at a time, thrown away and searched, are src/core/ranker.js (roadmap E1, part 7n). The page
+   keeps the state, IDX and VOCAB and the jobs, which browser suites read, lent to the module by INDEX_ENV, and the names as
+   one line each. The module reads nothing of the page as it loads. */
+@@SLOT[src:src/core/ranker.js]@@
+let IDX=null;      // {df, docs:[{key,len,tf}], avg, N}
+let VOCAB=null;    // IDX.df's keys, sorted — rebuilt with IDX, never apart
+let IDXJOB=null;   // an index half built by warmIndex(): a search that cannot wait finishes it where it stands
+let IDXWARM=null;  // the job a chain of slices is working on
+const INDEX_ENV={get IDX(){ return IDX; },set IDX(v){ IDX=v; },set VOCAB(v){ VOCAB=v; },get IDXJOB(){ return IDXJOB; },set IDXJOB(v){ IDXJOB=v; },
+  get IDXWARM(){ return IDXWARM; },set IDXWARM(v){ IDXWARM=v; },set pearlCache(v){ pearlCache=v; },get INDEX_SLICE_MS(){ return INDEX_SLICE_MS; },
+  indexJob:()=>indexJob(),indexStep:(j,u)=>indexStep(j,u),buildIndex:()=>buildIndex(),indexYield:f=>indexYield(f),stubTerms:t=>stubTerms(t)};
 let REF = refSeedApply(loadSeen(REF_KEY, []), REF_SEED);          // [{id,title,tags,body,ts,source}]
 /* Figures cited by the reference notes above, keyed by the refimg:// path
    each note uses to name them. Reassignable ('let') because the split PWA
@@ -579,14 +583,7 @@ function stem(w){ return Terms.stem(w); }
 function stemWord(w){ return Terms.stemWord(w); }
 function tok(s){ return Terms.tok(s); }
 
-let IDX=null;      // {df, docs:[{key,len,tf}], avg, N}
-let VOCAB=null;    // IDX.df's keys, sorted — rebuilt with IDX, never apart
-let IDXJOB=null;   // an index half built by warmIndex(): a search that cannot wait finishes it where it stands
-let IDXWARM=null;  // the job a chain of slices is working on
-
-/* The index and its ranking (what a document holds, a stub's prefix, BM25 with the notes' boost and the phrase credit) are
-   src/core/ranker.js. The page keeps the state, IDX and VOCAB and the jobs, and these names as one line each. */
-@@SLOT[src:src/core/ranker.js]@@
+/* The index's slot and state stand above REF's initializer (part 7n). */
 function stubTerms(t){ return Ranker.stubTerms(IDX,()=>VOCAB||(VOCAB=Object.keys(IDX.df).sort()),t); }
 /* THE INDEX IS BUILT A SLICE AT A TIME when nobody is waiting for it, and all at once when somebody is. Building it takes about
    a second on a library the size of the real one (1,785 documents), and an iPad takes longer: done in the one call that the
@@ -596,12 +593,8 @@ function stubTerms(t){ return Ranker.stubTerms(IDX,()=>VOCAB||(VOCAB=Object.keys
 function indexJob(){ return Ranker.job(ALL_Q,REF.slice()); }
 function indexAdd(job,key,text,meta){ return Ranker.add(job,key,text,meta); }
 /* True when the index is whole, and then it is IDX. */
-function indexStep(job,until){ const idx=Ranker.step(job,until,()=>performance.now()); if(!idx) return false; IDX=idx; return true; }
-function buildIndex(){
-  const job=IDXJOB||indexJob(); IDXJOB=null;
-  indexStep(job,0);
-  return IDX;
-}
+function indexStep(job,until){ return Ranker.indexStep(job,until,INDEX_ENV); }
+function buildIndex(){ return Ranker.build(INDEX_ENV); }
 const INDEX_SLICE_MS=8;
 /* The next slice runs as a message, not as setTimeout(…,0): a browser holds a timer that sets itself again to at least 4 ms, which
    made a build of a second take a second and a half, and runs timers late in low-power mode. Input and drawing still go first. */
@@ -611,23 +604,11 @@ const indexYield=(function(){
   ch.port1.onmessage=()=>{ const fn=next.shift(); if(fn) fn(); };
   return fn=>{ next.push(fn); ch.port2.postMessage(0); };
 })();
-function warmIndex(){
-  if(IDX||(IDXJOB&&IDXWARM===IDXJOB)) return;
-  const job=IDXJOB||(IDXJOB=indexJob());
-  IDXWARM=job;
-  const slice=()=>{
-    /* Thrown away since (a note was changed), or finished by a search that could not wait: it is not this job's turn. */
-    if(IDXJOB!==job){ if(IDXWARM===job) IDXWARM=null; return; }
-    if(indexStep(job,performance.now()+INDEX_SLICE_MS)){ IDXJOB=null; IDXWARM=null; }
-    else indexYield(slice);
-  };
-  indexYield(slice);
-}
-function invalidateIndex(){
-  pearlCache=null; IDX=null; VOCAB=null; IDXJOB=null; }
+function warmIndex(){ return Ranker.warm(INDEX_ENV); }
+function invalidateIndex(){ return Ranker.invalidate(INDEX_ENV); }
 
 /* kind: rank only that kind of document ('q' questions, 'r' notes); exclude: a question's id to leave out; limit: how many. */
-function search(query,opts){ if(!IDX) buildIndex(); return Ranker.search(IDX,query,opts,stubTerms); }
+function search(query,opts){ return Ranker.find(query,opts,INDEX_ENV); }
 
 /* ── build the extra context block handed to the tutor ────────────────────── */
 const CTX_BUDGET=5200;
@@ -663,30 +644,11 @@ function retrievedContext(userText,q){ return ApexContext.retrieved(userText,q,A
 function clip(s,n){ return TextKit.clip(s,n); }
 
 /* ── reference store CRUD ─────────────────────────────────────────────────── */
-function refAdd(title,body,tags,source){
-  /* Date.now() alone collides when a whole chapter is imported in one tick —
-     every note in the file would land on the same id and the last would win. */
-  const r={id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
-           title:title||'',body:body||'',tags:tags||'',source:source||'',ts:Date.now()};
-  REF.push(r); saveJSON(REF_KEY,REF); invalidateIndex(); return r;
-}
-function refUpdate(id,patch){
-  const r=REF.find(x=>x.id===id); if(!r)return;
-  if(r.recallSchedule&&typeof patch.body==='string'&&patch.body!==r.body){
-    const remaining=new Set(NoteRecall.keys(md(patch.body)));
-    r.recallSchedule=Object.fromEntries(Object.entries(r.recallSchedule).filter(([key])=>remaining.has(key)));
-  }
-  Object.assign(r,patch); saveJSON(REF_KEY,REF); invalidateIndex();
-}
-function refDelete(id){
-  REF=REF.filter(x=>x.id!==id); saveJSON(REF_KEY,REF); invalidateIndex();
-  /* Import is content-addressed, deletion is not, so without this an imported
-     chapter that gets deleted would leave its figures in the store for ever.
-     authoritative: REF was just rebuilt from the live array, so an empty list
-     here means every note really is gone — including the last one, whose
-     figure would otherwise never be reclaimed. */
-  try{ if(typeof RefAssets!=='undefined') RefAssets.sweep(REF.map(r=>r.body),{authoritative:true}); }catch(_){}
-}
+/* A note added, changed or deleted, the notes another window wrote taken, and a note's recall rated are src/app/refs.js's
+   (roadmap E1, part 7n), over REF_STORE_ENV, below the module's slot. */
+function refAdd(title,body,tags,source){ return RefsScreen.addNote(title,body,tags,source,REF_STORE_ENV); }
+function refUpdate(id,patch){ return RefsScreen.updateNote(id,patch,REF_STORE_ENV); }
+function refDelete(id){ return RefsScreen.deleteNote(id,REF_STORE_ENV); }
 /* A file's text and name into notes, its front matter and its sections, and the file an image link names:
    src/core/refimport.js. */
 function stripFrontmatter(raw){ return RefImport.frontmatter(raw); }
@@ -698,17 +660,9 @@ function refResolveAsset(ref, byPath, byName){ return RefImport.resolveAsset(ref
 @@SLOT[src:src/app/refimporter.js]@@
 function refAbsorbImages(body, byPath, byName, report){ return RefImporter.absorb(body,byPath,byName,report,REF_IMPORTER_ENV); }
 
-/* A file the picker hands over, read. Blob.arrayBuffer() and Blob.text() came in Safari 14, and the floor is iPadOS 13.4, where calling them is a
-   TypeError and the import says "could not be read" for every file. FileReader is on every Safari. A Response has both methods from Safari 10, so
-   the scan of the floor (tests/verify-ipad-pure.js) cannot tell a Blob's apart from it by their spelling, and the picker's files go through these. */
-function blobBytes(f){
-  if(typeof f.arrayBuffer==='function') return f.arrayBuffer();
-  return new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=()=>no(r.error||new Error('unreadable')); r.readAsArrayBuffer(f); });
-}
-function blobText(f){
-  if(typeof f.text==='function') return f.text();
-  return new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=()=>no(r.error||new Error('unreadable')); r.readAsText(f); });
-}
+/* A file the picker hands over, read, with FileReader below Safari 14: src/app/refimporter.js's bytes() and text() (part 7n). */
+function blobBytes(f){ return RefImporter.bytes(f); }
+function blobText(f){ return RefImporter.text(f); }
 const REF_IMPORTER_ENV={toast:m=>toast(m),render:()=>render(),refAdd:(t,b,g,s)=>refAdd(t,b,g,s),
   parseImportText:(r,n)=>parseImportText(r,n),refResolveAsset:(r,p,n)=>refResolveAsset(r,p,n),blobBytes:f=>blobBytes(f),blobText:f=>blobText(f),
   ZipRead:()=>typeof ZipRead==='undefined'?undefined:ZipRead,RefAssets:()=>typeof RefAssets==='undefined'?undefined:RefAssets};
@@ -1238,26 +1192,13 @@ function buildRefs(){ return RefsScreen.screenHtml(REF,{refViewed,refsNewestFirs
 const REFS_STATE={get editing(){ return refEditing; },set editing(v){ refEditing=v; },get viewing(){ return refViewing; },set viewing(v){ refViewing=v; },
   get shown(){ return refShown; },set shown(v){ refShown=v; },get watch(){ return refPageWatch; },set watch(v){ refPageWatch=v; }};
 function refRecallSchedule(el){ return NoteReviews.scheduleOf(REF,el.closest('.ref-card').dataset.noteId,FSRS); }
-function rateNoteRecall(el,key,grade){
-  if(reloadingForRestore||Store.isRestoring()) return null;
-  const id=el.closest('.ref-card').dataset.noteId;
-  let text=null;
-  try{ text=localStorage.getItem(REF_KEY); }catch(_){}
-  if(text&&text!==SEEN[REF_KEY]){
-    if(!adoptRefs(text)) return null;
-    SEEN[REF_KEY]=text;
-  }
-  const note=REF.find(r=>r.id===id);
-  if(!note||!NoteRecall.keys(md(note.body)).includes(key)) return null;
-  const previous=NoteReviews.valid(note.recallSchedule,FSRS)?note.recallSchedule:{};
-  const updated=NoteReviews.rate(previous,key,grade,todayISO(),FSRS);
-  if(!updated) return null;
-  const old=note.recallSchedule;
-  note.recallSchedule=updated;
-  if(saveJSON(REF_KEY,REF)) return updated[key].due;
-  if(old===undefined) delete note.recallSchedule; else note.recallSchedule=old;
-  return null;
-}
+function rateNoteRecall(el,key,grade){ return RefsScreen.rateRecall(el,key,grade,REF_STORE_ENV); }
+/* What the notes' writers read and call of the page (part 7n): REF by getter and setter, the restore's flag, the modules by
+   getter, and an arrow into each page name called. */
+const REF_STORE_ENV={get REF(){ return REF; },set REF(v){ REF=v; },REF_KEY,get SEEN(){ return SEEN; },get reloadingForRestore(){ return reloadingForRestore; },
+  get Store(){ return Store; },get NoteRecall(){ return NoteRecall; },get NoteReviews(){ return NoteReviews; },get FSRS(){ return FSRS; },
+  get RefAssets(){ return typeof RefAssets==='undefined'?undefined:RefAssets; },saveJSON:(k,v)=>saveJSON(k,v),invalidateIndex:()=>invalidateIndex(),
+  md:t=>md(t),todayISO:()=>todayISO(),adoptRefs:t=>adoptRefs(t)};
 const REFS_ENV={state:()=>REFS_STATE,notes:()=>REF,page:()=>REF_PAGE,card:r=>refCard(r),newest:()=>refsNewestFirst(),viewed:()=>refViewed(),
   add:(t,b,g)=>refAdd(t,b,g),update:(id,p)=>refUpdate(id,p),del:id=>refDelete(id),more:()=>refMore(),observer:()=>window.IntersectionObserver,
   style:el=>getComputedStyle(el),screen:()=>S.screen,show:s=>{ S.screen=s; },render:()=>render(),top:()=>toTop(),toast:m=>toast(m)};
@@ -1277,11 +1218,9 @@ function goRefs(id){ RefsScreen.go(id,REFS_ENV); }
 const MEMORY_COMPARE={terms:Confusable,lines:body=>Pearl.paragraphs(body).flatMap(Pearl.sentences)};
 function memoryPair(memory){ return RefComparison.pair(memory,REF,MEMORY_COMPARE); }
 function buildMemory(){ return MemoryScreen.screenHtml((typeof Memory!=='undefined')?Memory.all():[],{e,icon,memoryPair}); }
-function compareMemory(el){
-  const memory=Memory.all().find(entry=>entry.id===el.dataset.memoryId);
-  RefComparison.show(el,memoryPair(memory),goRefs,e);
-}
-const MEMORY_ENV={store:()=>Memory,render:()=>render(),toast:m=>toast(m),show:s=>{ S.screen=s; },top:()=>toTop()};
+function compareMemory(el){ return MemoryScreen.compare(el,MEMORY_ENV); }
+const MEMORY_ENV={store:()=>Memory,render:()=>render(),toast:m=>toast(m),show:s=>{ S.screen=s; },top:()=>toTop(),
+  get Memory(){ return Memory; },get RefComparison(){ return RefComparison; },memoryPair:m=>memoryPair(m),goRefs:id=>goRefs(id),get e(){ return e; }};
 function goMemory(){ MemoryScreen.go(MEMORY_ENV); }
 function memForget(id){ MemoryScreen.forget(id,MEMORY_ENV); }
 function memForgetAll(){ MemoryScreen.forgetAll(MEMORY_ENV); }
@@ -1534,15 +1473,14 @@ EchoScreen.install(document,ECHO_ENV);
 var NOTESEARCH = { q: '', open: null };
 
 function nsShelf(){ return NoteSearchScreen.shelf(typeof REF !== 'undefined' ? REF : null); }
-function nsSearch(q, o){ return typeof search === 'function' ? search(q, o) : []; }
 
 /* The notes search's markup, its listeners, the repaint of its results and the way in are
    src/app/notesearchscreen.js's. The page hands its markup NOTESEARCH, the shelf, NoteSearch, the ranker above, its
    escape, md() and icon(), and lends the wiring NOTESEARCH, NoteSearch, the shelf and the ranker, its escape, render(),
    the repaint, its screen and a scroll to the top, each asked when it is used. */
 @@SLOT[src:src/app/notesearchscreen.js]@@
-function buildNoteSearch(){ return NoteSearchScreen.screenHtml(NOTESEARCH,nsShelf(),{ns:NoteSearch,search:nsSearch,e,md,icon}); }
-const NOTESEARCH_ENV={state:()=>NOTESEARCH,ns:()=>NoteSearch,shelf:()=>nsShelf(),search:nsSearch,e:s=>e(s),render:()=>render(),
+function buildNoteSearch(){ return NoteSearchScreen.screenHtml(NOTESEARCH,nsShelf(),{ns:NoteSearch,search:(q,o)=>search(q,o),e,md,icon}); }
+const NOTESEARCH_ENV={state:()=>NOTESEARCH,ns:()=>NoteSearch,shelf:()=>nsShelf(),search:(q,o)=>search(q,o),e:s=>e(s),render:()=>render(),
   repaint:()=>nsRepaintResults(),screen:s=>{ S.screen=s; },top:()=>window.scrollTo(0,0)};
 function goNoteSearch(){ NoteSearchScreen.go(NOTESEARCH_ENV); }
 function nsRepaintResults(){ NoteSearchScreen.repaint(document,NOTESEARCH_ENV); }
@@ -2266,22 +2204,14 @@ function toolStrip(){ return ApexPanel.toolStripHtml(toolTrace,TOOL_LABEL,{icon,
 /* The build's figures and your imported ones share the refimg:// namespace
    and differ only in where they are kept — so everything downstream of this
    line (rendering, vision, export) can stop caring which is which. */
-function refImgSrc(key){
-  const baked=(typeof REF_IMGS!=='undefined'&&REF_IMGS[key])||'';
-  if(baked) return baked;
-  return (typeof RefAssets!=='undefined'&&RefAssets.get(key))||'';
-}
+function refImgSrc(key){ return RefAssets.src(key,REF_IMG_ENV); }
 /* A figure's width and height, read from its own header (src/core/imagesize.js) once for each picture a key names:
    a figure written with its size keeps its room while it loads, and a card does not grow under a finger. */
 @@SLOT[src:src/core/imagesize.js]@@
-const REF_IMG_SIZE=new Map();
-function refImgSize(key,src){
-  const had=REF_IMG_SIZE.get(key);
-  if(had&&had.src===src) return had.z;
-  const z=ImageSize.of(src);
-  REF_IMG_SIZE.set(key,{src,z});
-  return z;
-}
+function refImgSize(key,src){ return RefAssets.size(key,src,REF_IMG_ENV); }
+/* What the two read of the page (part 7n): the build's figures, which the split build replaces, and the modules. The sizes
+   read are RefAssets's own. */
+const REF_IMG_ENV={get REF_IMGS(){ return REF_IMGS; },get RefAssets(){ return typeof RefAssets==='undefined'?undefined:RefAssets; },get ImageSize(){ return ImageSize; }};
 /* The same, as an <img>'s width and height attributes, or nothing: the pearl's figure and Apex's strip of them. */
 function refImgAttrs(key,src){ return ImageSize.attrs(refImgSize(key,src)); }
 @@SLOT[src:src/core/markdown.js]@@
@@ -2397,12 +2327,7 @@ const S=Progress.state(boot);
    windows, and are still decided by who wrote last. */
 for(const k of [KEY,REF_KEY]) if(!(k in SEEN)) SEEN[k]=null;     // set at launch by the reads that built S and REF, from the text they parsed
 function adoptProgress(text){ return Progress.adopt(S,text,PROGRESS_ENV); }
-function adoptRefs(text){
-  let list; try{ list=JSON.parse(text); }catch(_){ return false; }
-  if(!Array.isArray(list)||list.some(r=>!r||typeof r!=='object'||typeof r.body!=='string'||!NoteReviews.valid(r.recallSchedule,FSRS))) return false;
-  REF=list; invalidateIndex();
-  return true;
-}
+function adoptRefs(text){ return RefsScreen.adopt(text,REF_STORE_ENV); }
 /* What was taken is drawn where it shows: the progress record on the screens that show it (the lists of questions carry its missed and flagged
    marks), the notes on the library and on the home screen (its pearl comes from them). A screen with a question on it is not drawn again, nor
    one with a field being typed in or a note being written, and it shows what was taken the next time it is. A window that is hidden draws when

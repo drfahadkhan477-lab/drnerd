@@ -18,7 +18,14 @@
                                          opts { exclude, limit, kind }; stubs is the page's stubTerms
      PREFIX_MIN                          the shortest token that may stand for the words it begins
 
-   Pure but for the clock it is handed: no DOM, no storage. ES2015; Safari 13.4 is the floor (README).
+   And, since E1 part 7n, the page's own index over its state, each handed env (the page's INDEX_ENV):
+     indexStep(job, until, env)          step() with the page's clock; the whole index into env.IDX, true when done
+     build(env)                          the job found (or a new one) finished at once; the index
+     warm(env)                           the index built a slice of INDEX_SLICE_MS at a time, yielding between slices
+     invalidate(env)                     the index, its vocabulary, the job and the pearl's cache thrown away
+     find(query, opts, env)              search() over the page's index, built first if there is none
+
+   No DOM, no storage: the pure part reads only the clock it is handed, the page's index the browser's performance.now(). ES2015; Safari 13.4 is the floor (README).
    tests/verify-ranker-pure.js holds the ranking rules; tests/verify-phrase-pure.js and verify-indexwarm-pure.js run
    this file, as the page includes it, in a sandbox.
    ═════════════════════════════════════════════ */
@@ -181,6 +188,34 @@ function search(IDX, query, opt, stubTerms) {
   return top.filter(r=>r.score>=cut);
 }
 
-root.Ranker = { job, add, step, stubTerms, search, PREFIX_MIN };
+/* ── the page's index, built, warmed, thrown away and searched (roadmap E1, part 7n) ──────────────────────────────
+   app/systole.html's indexStep(), buildIndex(), warmIndex(), invalidateIndex() and search(), each body as it stood, the
+   page's names reached through env (INDEX_ENV): IDX, IDXJOB and IDXWARM by getter and setter, VOCAB and pearlCache by
+   setter, INDEX_SLICE_MS by getter, and indexJob, indexStep, buildIndex, indexYield and stubTerms as arrows into the
+   page's names. The state stays the page's: browser suites read IDX and IDXJOB from inside it. performance is the
+   browser's. Ranker.step and Ranker.search are this file's own step and search. */
+function indexStep(job,until,env){ const idx=step(job,until,()=>performance.now()); if(!idx) return false; env.IDX=idx; return true; }
+function build(env){
+  const job=env.IDXJOB||env.indexJob(); env.IDXJOB=null;
+  env.indexStep(job,0);
+  return env.IDX;
+}
+function warm(env){
+  if(env.IDX||(env.IDXJOB&&env.IDXWARM===env.IDXJOB)) return;
+  const job=env.IDXJOB||(env.IDXJOB=env.indexJob());
+  env.IDXWARM=job;
+  const slice=()=>{
+    /* Thrown away since (a note was changed), or finished by a search that could not wait: it is not this job's turn. */
+    if(env.IDXJOB!==job){ if(env.IDXWARM===job) env.IDXWARM=null; return; }
+    if(env.indexStep(job,performance.now()+env.INDEX_SLICE_MS)){ env.IDXJOB=null; env.IDXWARM=null; }
+    else env.indexYield(slice);
+  };
+  env.indexYield(slice);
+}
+function invalidate(env){
+  env.pearlCache=null; env.IDX=null; env.VOCAB=null; env.IDXJOB=null; }
+function find(query,opts,env){ if(!env.IDX) env.buildIndex(); return search(env.IDX,query,opts,env.stubTerms); }
+
+root.Ranker = { job, add, step, stubTerms, search, PREFIX_MIN, indexStep, build, warm, invalidate, find };
 
 })(typeof window !== 'undefined' ? window : this);

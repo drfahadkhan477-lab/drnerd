@@ -25,8 +25,11 @@
        env.now                     the time to stamp a note added now
        env.id(n)                   the id for the n-th note added in this sync (n from 0)
 
-   They were app/systole.html's refHash() and the rules inside refSeedApply(), which keeps the storage, the save and
-   the index; tests/verify-refseed-pure.js holds them, and verify-references the page's use in a browser.
+     sync(cur, seed, env)          the page's refSeedApply(): apply(), then the version stored, the notes saved and
+                                   the index thrown away when a note was added or changed; cur either way
+
+   They were app/systole.html's refHash() and the rules inside refSeedApply(), and since E1 part 7n refSeedApply()'s
+   body too; tests/verify-refseed-pure.js holds them, and verify-references the page's use in a browser.
 
    Pure: no DOM, no clock, no storage of its own. ES2015; Safari 13.4 is the floor (README).
    ═════════════════════════════════════════════ */
@@ -72,6 +75,23 @@ function apply(cur, seed, env){
   return { version, added, updated };
 }
 
-root.RefSeed = { hash, apply };
+/* app/systole.html's refSeedApply(), its body as it stood: the page keeps the name as one line, handing in REF_SEED_ENV
+   (REF_SEED_KEY, REF_KEY, saveJSON, invalidateIndex). localStorage, Date and Math are the browser's, read when it is
+   called. The device's notes come back, synced in place, whatever fails: private mode, quota, anything. */
+function sync(cur, seed, env){
+  try{
+    const r=apply(cur,seed,{stored:()=>localStorage.getItem(env.REF_SEED_KEY),now:Date.now(),
+      id:n=>'seed'+n.toString(36)+Math.random().toString(36).slice(2,6)});
+    if(!r) return cur;
+    localStorage.setItem(env.REF_SEED_KEY, r.version);
+    if(r.added || r.updated){
+      env.saveJSON(env.REF_KEY, cur);
+      if(typeof env.invalidateIndex === 'function') env.invalidateIndex();
+    }
+  }catch(_){ /* private mode, quota, anything — an unseeded library still works */ }
+  return cur;
+}
+
+root.RefSeed = { hash, apply, sync };
 
 })(typeof window !== 'undefined' ? window : this);
