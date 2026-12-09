@@ -20,6 +20,12 @@ None is a record of the iPad, and none is held by a check until a task below add
 | A2 | The pearl card's chapter label loses the left edge of its first letter on every wrapped line, in every theme and size | `.pearl-cap` keeps the `overflow:hidden` of its one-line ellipsis form after Home's rule lets it wrap | `overflow:visible` on the wrapped label (confirmed in Chromium on the same pearl, before and after) | The label draws the same pixels with and without its clip |
 | A3 | In light themes the hero's glow is a grey-teal (Daylight) or brown (Paper) smudge in an empty corner | `#homePage0 .hero-live::before` paints the accent at 20% from the card's top-right corner, written for a heart at the top right; on a landscape iPad the brass heart sits lower | Put the glow behind the heart (from the viewer's projected centre); on light grounds use a contact shadow | The glow's centre falls inside the heart's box; on a light ground the corner matches the card |
 
+*Done (December 2026):* all three. On a phone the heading takes a size that follows the width, so each of the day's
+greetings ends before the heart (at 56px "Good afternoon" ran under it at 360, 390 and 430px wide, worse than the morning
+case above); the wrapped label is no longer clipped; and with the mechanical heart the tint is centred on it in the dark
+themes and not drawn on a light card. The viewer now reports the heart's projected box (`MedicalHeart.silhouette()`).
+`verify-homepager` holds each, and each of its checks failed on the old stylesheet.
+
 ## B. The heart should run on the app's own physiology
 
 What it is today (`src/ui/medical-viewer.mjs`, `src/ui/medicalheart.js`, `docs/3DHEART-HANDOFF.md`): one mesh, one

@@ -115,11 +115,33 @@ function release(v) {
   clearMotion(v);
 }
 
+/* The heart as drawn, in page pixels: the model's projected box (medical-viewer.mjs) over the model canvas. */
+function silhouette(v) {
+  const box = v && v.box;
+  if (!box || !v.model.isConnected) return null;
+  const r = v.model.getBoundingClientRect();
+  return {left: r.left + box.left * r.width, top: r.top + box.top * r.height,
+    right: r.left + box.right * r.width, bottom: r.top + box.bottom * r.height};
+}
+
+/* The hero's glow sits behind the heart, wherever the layout puts it, rather than in the card's corner
+   (docs/DESIGN-PLAN.md, A3): its centre, as a share of the hero, goes to --heart-cx and --heart-cy (home.css). */
+function placeGlow(v) {
+  const hero = v.panel?.closest('.hero-live'), s = silhouette(v);
+  if (!hero || !s) return;
+  const h = hero.getBoundingClientRect();
+  if (!h.width || !h.height) return;
+  hero.style.setProperty('--heart-cx', (100 * ((s.left + s.right) / 2 - h.left) / h.width).toFixed(1) + '%');
+  hero.style.setProperty('--heart-cy', (100 * ((s.top + s.bottom) / 2 - h.top) / h.height).toFixed(1) + '%');
+}
+
 function fitSteam(v, vent) {
   v.vent = vent;
+  v.box = vent.box || null;
   v.model.style.setProperty('--vent-x', (100 * vent.x) + '%');
   v.model.style.setProperty('--vent-y', (100 * vent.y) + '%');
   if (Number.isFinite(vent.base)) v.panel?.style.setProperty('--heart-base', (100 * vent.base).toFixed(1) + '%');
+  placeGlow(v);
   const w = v.model.clientWidth, h = v.model.clientHeight;
   if (!w || !h) return;
   const scale = Math.min(devicePixelRatio || 1, 1.5, 480 / Math.max(w, h));
@@ -206,6 +228,8 @@ function sync(panel, config, active, stop, refresh) {
     v.paused = stop;
     syncMotion(v);
     load(v);
+    // A render draws a new hero around the same heart: it takes the glow's place again.
+    if (v.ready) placeGlow(v);
   }
   const ready = active && !!view?.ready;
   panel.classList.toggle('is-ready', ready);
@@ -213,5 +237,6 @@ function sync(panel, config, active, stop, refresh) {
   return ready;
 }
 
-root.MedicalHeart = { sync, sample, draw, urls, failed: panel => !!view?.failed && view.panel === panel };
+root.MedicalHeart = { sync, sample, draw, urls, failed: panel => !!view?.failed && view.panel === panel,
+  silhouette: () => view?.ready ? silhouette(view) : null };
 })(typeof window === 'undefined' ? this : window);
