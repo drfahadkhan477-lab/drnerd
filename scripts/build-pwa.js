@@ -443,9 +443,9 @@ const LOADER = `<script>
     box.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(24px + max(var(--sat,0px),env(safe-area-inset-top,0px))) calc(24px + max(var(--sar,0px),env(safe-area-inset-right,0px))) calc(24px + max(var(--sab,0px),env(safe-area-inset-bottom,0px))) calc(24px + max(var(--sal,0px),env(safe-area-inset-left,0px)));background:#0b1512;color:#e8f2ee;font:16px/1.45 system-ui,-apple-system,sans-serif;text-align:center';
     box.innerHTML = '<div style="font-size:24px;font-weight:600">Import your study content</div>' +
       '<div style="max-width:30em;opacity:.8">' + (PUBLIC_BUILD
-        ? 'Systole comes with no questions of its own. Import a question bank package (.zip) that you have the right to use. It stays on this device and is never uploaded.'
+        ? 'Systole comes with no questions of its own. Import a question bank you have the right to use: a spreadsheet saved as CSV, a JSON file, or a .zip of either with a figures folder. It stays on this device and is never uploaded.'
         : 'This copy of Systole carries no question bank. Pick the package you made with tools/pack-content.js (systole-content-v1.zip). It stays on this device.') + '</div>' +
-      '<label style="padding:12px 20px;border-radius:12px;background:#1f8a6a;color:#fff;cursor:pointer">Choose file<input id="bankFile" type="file" accept=".zip,application/zip" style="display:none"></label>' +
+      '<label style="padding:12px 20px;border-radius:12px;background:#1f8a6a;color:#fff;cursor:pointer">Choose file<input id="bankFile" type="file" accept=".zip,.csv,.tsv,.txt,.json,application/zip,text/csv,text/tab-separated-values,text/plain,application/json" style="display:none"></label>' +
       '<div id="bankStatus" aria-live="polite" style="min-height:3em;max-width:34em;opacity:.9"></div>';
     document.body.appendChild(box);
     var status = box.querySelector('#bankStatus');
@@ -453,10 +453,19 @@ const LOADER = `<script>
       var file = ev.target.files && ev.target.files[0];
       if(!file) return;
       try{
-        status.textContent = 'Reading the package…';
-        var zip = await ZipRead.read(await packageBytes(file));
-        status.textContent = 'Checking ' + zip.files.length + ' files…';
-        var verdict = BankPack.validate(zip.files);
+        /* A package (a zip with a manifest) is checked as it is. A CSV, TSV or
+           JSON file, or a zip of one with a figures folder, is read by
+           BankImport (src/core/bankimport.js, the reader scripts/import-bank.js
+           runs) into the files of a package first, and checked the same way. */
+        status.textContent = 'Reading ' + (file.name || 'the file') + '…';
+        var bytes = new Uint8Array(await packageBytes(file)), files;
+        if (BankImport.DATA_FILE.test(file.name || '')) files = BankImport.toPackage({ fileName: file.name, bytes: bytes }).files;
+        else {
+          files = (await ZipRead.read(bytes.buffer)).files;
+          if (!files.some(function(f){ return f.name.replace(/^[.]?[/]/, '') === 'manifest.json'; })) files = BankImport.toPackage(BankImport.fromZip(files)).files;
+        }
+        status.textContent = 'Checking ' + files.length + ' files…';
+        var verdict = BankPack.validate(files);
         if(!verdict.ok){
           status.textContent = 'Not imported: ' + verdict.problemCount + ' problem(s). ' + verdict.problems.slice(0, 3).join('; ');
           return;
@@ -467,7 +476,9 @@ const LOADER = `<script>
         setTimeout(function(){ location.reload(); }, 400);
       }catch(e){
         console.error('import', e);
-        status.textContent = 'Not imported: ' + (e && e.message ? e.message : 'the file could not be read') + '. Nothing was changed.';
+        /* A refusal lists its problems a line each; the first few are shown. */
+        var lines = String(e && e.message ? e.message : 'the file could not be read').split(String.fromCharCode(10)).map(function(l){ return l.trim(); }).filter(Boolean);
+        status.textContent = 'Not imported: ' + lines.slice(0, 4).join(' ') + (lines.length > 4 ? ' …' : '') + ' Nothing was changed.';
       }
     });
   }
@@ -592,7 +603,7 @@ step('swap the inline payloads for the content loader', () => {
      the store before app.js exists — they run on the import screen, which is
      shown INSTEAD of app.js. A normal build carries none of it. */
   const bankModules = NO_CONTENT
-    ? '<script>\n' + ['zipread.js', 'bankpack.js', 'bankstore.js']
+    ? '<script>\n' + ['zipread.js', 'bankpack.js', 'bankimport.js', 'bankstore.js']
         .map(f => fs.readFileSync(path.join(ROOT, 'src', 'core', f), 'utf8')).join('\n') + '\n</script>\n'
     : '';
   html = html.slice(0, openAt) + bankModules + LOADER + html.slice(closeAt + '</script>'.length);
