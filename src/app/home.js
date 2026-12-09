@@ -779,7 +779,10 @@ function mountPager(env){
     window.addEventListener('resize',()=>{ const p=document.getElementById('homePager'); if(p){ p.scrollLeft=env.homePage*p.clientWidth; env.homePagerSync(); env.homeMark(); } }); }
 }
 
-root.HomeScreen = { homeHtml, labsHtml, brainHtml, brainArtHtml, brainInfoHtml, pearlLadderHtml, greet, helloSeen, showHello,
+/* Moved from the page in E1, part 7m, each as it stood (undoing the renames gives back the shell's text exactly). */
+function goLabs(env){ env.homePage=2; env.goHome(); }
+
+root.HomeScreen = { goLabs, homeHtml, labsHtml, brainHtml, brainArtHtml, brainInfoHtml, pearlLadderHtml, greet, helloSeen, showHello,
   brainState, brainUnits, brainLayout, brainArt, brainPage, homeState, pearlNow, avgRetention, home, syncMotion,
   pearlAll, pearlOpen, pearlNext, dismissHello, wallpaper, prefersSteampunk, chooseSteampunk, toggleMotion, toggleMenu,
   brainPick, brainTap, brainKey, motionOK, pagerScroll, pagerSync, mark, fillBrain, go, open, mountPager };

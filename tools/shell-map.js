@@ -849,7 +849,10 @@ function analyse(html, readFile) {
 
   /* ── screens: what buildScreen() dispatches to, and what only each reaches ── */
   const router = byName.get('buildScreen');
-  const screens = router ? [...router.facts.calls].filter(n => /^build[A-Z]/.test(n)) : [];
+  /* Since E1 part 7j buildScreen() is one line into Page.buildScreen, handed DRAW_ENV, whose arrows name each screen's
+     builder: the dispatch is read from what the router calls and from every *_ENV constant it hands over. */
+  const routed = router ? [router, ...router.refs.filter(r => /_ENV$/.test(r.name) && byName.has(r.name)).map(r => byName.get(r.name))] : [];
+  const screens = [...new Set(routed.flatMap(it => [...it.facts.calls]))].filter(n => /^build[A-Z]/.test(n));
   const graph = n => { const it = byName.get(n); return it ? [...it.facts.calls, ...it.facts.wires].filter(isFunc) : []; };
   const reachFrom = (roots, without) => {
     const seen = new Set(), stack = roots.filter(r => r !== without);

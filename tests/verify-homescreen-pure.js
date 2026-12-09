@@ -1220,7 +1220,7 @@ head('the page keeps each name as one line over HOME_PAGE_ENV (parts 7u and 7v)'
   const ran = (() => { try { vm.runInContext(lets.map(k => `var ${k}='page ${k}';`).join('\n') + '\n' + fns.map(k => `function ${k}(...a){ calls.push(['${k}',...a]); return '${k} back'; }`).join('\n') + '\n' + (envEnd > 0 ? page.slice(env, envEnd).replace(/^const /, 'var ') : ''), c); return 'ran'; } catch (err) { return 'THREW ' + err.message; } })();
   const E = c.HOME_PAGE_ENV || {};
   const HMOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'home.js'), 'utf8'));
-  const part = HMOD.slice(Math.max(0, HMOD.indexOf('let homeRaf=0, homeSized=false;')));
+  const part = HMOD.slice(Math.max(0, HMOD.indexOf('let homeRaf=0, homeSized=false;')), HMOD.indexOf('function goLabs('));   // 7m's goLabs is handed GO_ENV
   const asked = [...new Set([...part.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
   ok('every part Home\'s handlers ask of env, HOME_PAGE_ENV gives', ran === 'ran' && asked.length === 36 && asked.every(k => k in E), ran !== 'ran' ? ran : asked.filter(k => !(k in E)).join(' ') || asked.length + ' parts');
   const reads = lets.filter(k => E[k] !== 'page ' + k);

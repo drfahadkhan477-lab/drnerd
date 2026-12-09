@@ -582,7 +582,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* None at load. `repaintAll` is reached by the boot's resize listener, which runs later.
    *Suites that read them by name or text:* `verify-ink-pure` `verify-page-pure` `verify-pencil-pure` `verify-rail-pure` `verify-inkpaint` `verify-inksave` `verify-lazyink` `verify-polish` `verify-quietquiz`. *Replaced from inside the page:* `verify-readsize` replaces `syncRailShown`.
    *Browser, Chromium while iterating:* `ink`, `inkpaint`, `inksave`, `lazyink`, `polish`, `quietquiz`, `readsize`, `taps`. *WebKit once at the end:* `ink`, `inkpaint`, `lazyink`, `readsize`, `taps`.
-9. **7j, the draw's parts and the header's capsule.** Into `Page`, `GNav`: `showCrashScreen`, `settleEntrances`, `mountScrollReveal`, `buildScreen`, `mountChapterBars`, `attachEvents`, `gnavSync`, `gnavGo`, `buildNav`.
+9. **7j, the draw's parts and the header's capsule.** Into `Page`, `GNav`: `showCrashScreen`, `settleEntrances`, `mountScrollReveal`, `buildScreen`, `mountChapterBars`, `attachEvents`, `gnavSync`, `gnavGo`, `buildNav` (done: part 7j, over `DRAW_ENV` and `GNAV_ENV`; `tools/shell-map.js` now reads the screens from the env `buildScreen` hands over).
    *Load:* None at load: `gnavSync` is reached by a resize listener and the draw, `showCrashScreen` by the error listener, both later.
    *Suites that read them by name or text:* `verify-gnav-pure` `verify-page-pure` `verify-chapters` `verify-quietquiz`. *Replaced from inside the page:* `verify-quietquiz` replaces `settleEntrances`.
    *Browser, Chromium while iterating:* `render`, `failsafe`, `quietquiz`, `polish`, `chapters`, `layout`, `taps`, `floor`, `homepager`. *WebKit once at the end:* `render`, `failsafe`, `quietquiz`, `polish`, `layout`, `taps`, `floor`.
@@ -590,11 +590,11 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Load:* None.
    *Suites that read them by name or text:* `verify-apexpanel-pure` `verify-figzoom-pure` `verify-md-pure` `verify-peek-pure` `verify-quiz-pure` `verify-apexpage` `verify-figzoom` `verify-homepager` `verify-layout`. *Replaced from inside the page:* `verify-figzoom` replaces `openQuestionFigures`.
    *Browser, Chromium while iterating:* `figzoom`, `figprobe`, `apexpage`, `layout`, `homepager`. *WebKit once at the end:* `figzoom`, `figprobe`, `layout`.
-11. **7l, an answer's bookkeeping.** Into `ProgressData`, `ReviewQueue`, `QuizDeck`, `QuizScreen`, `Resume`: `logAnswer`, `logRated`, `logStudyCompletion`, `bumpStreak`, `observeReviewQueue`, `reviewDeck`, `recordAnswer`, `seedFirstCard`, `hapticAnswer`, `announceResult`, `recordResume`, `saveResume`, `clearResume`.
+11. **7l, an answer's bookkeeping.** Into `ProgressData`, `ReviewQueue`, `QuizDeck`, `QuizScreen`, `Resume`: `logAnswer`, `logRated`, `logStudyCompletion`, `bumpStreak`, `observeReviewQueue`, `reviewDeck`, `recordAnswer`, `seedFirstCard`, `hapticAnswer`, `announceResult`, `recordResume`, `saveResume`, `clearResume` (done: part 7l, over `PROGRESS_LOG_ENV`, `REVIEW_OBSERVE_ENV`, `REVIEW_DECK_ENV`, `QUIZ_ANSWER_ENV` and `RESUME_ENV`; `hapticAnswer` and `announceResult` read only the browser's own `navigator`, `window` and `document`, and take no env).
    *Load:* None.
    *Suites that read them by name or text:* `verify-confusable-pure` `verify-mock-pure` `verify-quiz-pure` `verify-quizdeck-pure` `verify-resume-pure` `verify-study-pure` `verify-mockscreen` `verify-quiznav` `verify-resume`.
    *Browser, Chromium while iterating:* `quiznav`, `resume`, `calibrate`, `flags`, `mockscreen`, `store`, `loops`, `stage2`. *WebKit once at the end:* `quiznav`, `resume`, `calibrate`.
-12. **7m, the ways in and out of a question.** Into `QuizScreen`, `Page`, `RhythmLabScreen`, `PracticeScreen`, `HomeScreen`: `restoreQuizState`, `focusEl`, `clearAnnounce`, `markShown`, `restartQuiz`, `startAdhocQuiz`, `jumpTo`, `goHome`, `goLab`, `goPractice`, `goLabs`.
+12. **7m, the ways in and out of a question.** Into `QuizScreen`, `Page`, `RhythmLabScreen`, `PracticeScreen`, `HomeScreen`: `restoreQuizState`, `focusEl`, `clearAnnounce`, `markShown`, `restartQuiz`, `startAdhocQuiz`, `jumpTo`, `goHome`, `goLab`, `goPractice`, `goLabs` (done: part 7m, over `QUIZ_WAY_ENV` and `GO_ENV`, which hand `closePeek` only where the page has it and `homePage` by getter and setter; `focusEl` and `clearAnnounce` read only the browser's own `document`, and take no env).
    *Load:* None. `goHome` is called by name from inside the page by most browser suites; the page keeps it as one line.
    *Suites that read them by name or text:* `verify-annotations-pure` `verify-dailyq-pure` `verify-echoscreen-pure` `verify-echoui-pure` `verify-gnav-pure` `verify-homescreen-pure` `verify-memoryscreen-pure` `verify-mock-pure` `verify-mockreport-pure` `verify-notesearchscreen-pure` `verify-peek-pure` `verify-quiz-pure` `verify-refs-pure` `verify-results-pure` `verify-rhythmlab-pure` `verify-search-pure` `verify-sessionbrain-pure` `verify-sessions-pure` `verify-statsscreen-pure` `verify-study-pure` `_atlas-landing` `_medical-heart` `verify-a11y` `verify-apex` `verify-apexask` `verify-apexpage` `verify-backup` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-calibrate` `verify-chat` `verify-chatfigs` `verify-crisp` `verify-echo` `verify-examdate` `verify-figzoom` `verify-flags` `verify-floor` `verify-flushguard` `verify-focus` `verify-frames` `verify-gemini` `verify-glassbudget` `verify-heartreuse` `verify-home` `verify-homepager` `verify-ink` `verify-inkpaint` `verify-inksave` `verify-lab` `verify-layout` `verify-lazyink` `verify-leads` `verify-loops` `verify-memory` `verify-mockscreen` `verify-pearl` `verify-physio` `verify-polish` `verify-pwa` `verify-quietquiz` `verify-quiznav` `verify-readsize` `verify-reflist` `verify-resume` `verify-settings` `verify-stage0` `verify-stage2` `verify-stage3` `verify-taps` `verify-theme` `verify-voicescreen` `verify-windows`.
    *Browser, Chromium while iterating:* `quiznav`, `resume`, `flags`, `home`, `a11y`, `taps`, `figzoom`, `lab`, `mockscreen`, `homepager`, `focus`. *WebKit once at the end:* `quiznav`, `taps`, `home`, `homepager`.
@@ -720,18 +720,18 @@ copy). The map's section is the heading it stands under.
 | `refDelete` | reference store CRUD | `RefsScreen` | 7n | `REFS_ENV` | assets refs-pure windows |
 | `blobBytes` | reference store CRUD | `RefImporter` | 7n | `REF_IMPORTER_ENV` | ipad-pure refimporter-pure |
 | `blobText` | reference store CRUD | `RefImporter` | 7n | `REF_IMPORTER_ENV` | ipad-pure refimporter-pure |
-| `reviewDeck` | Spaced repetition (FSRS-5, src/core/fsrs.js) + active recall | `QuizDeck` | 7l | `QUIZ_DECK_ENV` | confusable-pure quizdeck-pure |
-| `observeReviewQueue` | active-recall rating (shown after the explanation, review se | `ReviewQueue` | 7l | `STUDY_ENV` `QUIZ_RATE_ENV` | quiz-pure study-pure |
-| `bumpStreak` | active-recall rating (shown after the explanation, review se | `ProgressData` | 7l | `QUIZ_RATE_ENV` | quiz-pure |
-| `logAnswer` | local progress tracking + stats | `ProgressData` | 7l | — | — |
+| `reviewDeck` | Spaced repetition (FSRS-5, src/core/fsrs.js) + active recall | `QuizDeck` | done (7l) | `QUIZ_DECK_ENV` | confusable-pure quizdeck-pure |
+| `observeReviewQueue` | active-recall rating (shown after the explanation, review se | `ReviewQueue` | done (7l) | `STUDY_ENV` `QUIZ_RATE_ENV` | quiz-pure study-pure |
+| `bumpStreak` | active-recall rating (shown after the explanation, review se | `ProgressData` | done (7l) | `QUIZ_RATE_ENV` | quiz-pure |
+| `logAnswer` | local progress tracking + stats | `ProgressData` | done (7l) | — | — |
 | `requestPersistence` | local progress tracking + stats | `StatsScreen` | done (7e) | load: the boot | — |
-| `logRated` | local progress tracking + stats | `ProgressData` | 7l | `QUIZ_RATE_ENV` | quiz-pure |
-| `logStudyCompletion` | local progress tracking + stats | `ProgressData` | 7l | `MOCK_RUN_ENV` `QUIZ_ENV` | mock-pure quiz-pure |
+| `logRated` | local progress tracking + stats | `ProgressData` | done (7l) | `QUIZ_RATE_ENV` | quiz-pure |
+| `logStudyCompletion` | local progress tracking + stats | `ProgressData` | done (7l) | `MOCK_RUN_ENV` `QUIZ_ENV` | mock-pure quiz-pure |
 | `loadCirculation` | interactive Rhythm Lab | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `LAB_ENV` `PRACTICE_ENV` | rhythmlab-pure |
 | `labView` | the lab's state has one owner | one line: the Rhythm Lab's old names as views of `LAB` | stays: join | load: the lab views | rhythmlab-pure |
 | `loadWiggers` | the lab's state has one owner | `Lazy` (new, `src/app/lazy.js`) | done (7c) | `LAB_ENV` load: `var AMBIENT` | rhythmlab-pure ⇄ |
-| `goLab` | the lab's state has one owner | `RhythmLabScreen` | 7m | `ACTIONS` | a11y apex crisp floor frames glassbudget homepager homescreen-pure ink layout leads loops physio polish pwa readsize stage0 stage2 |
-| `goPractice` | the lab's state has one owner | `PracticeScreen` | 7m | `ACTIONS` | a11y echo examdate frames glassbudget homepager homescreen-pure lab pwa |
+| `goLab` | the lab's state has one owner | `RhythmLabScreen` | done (7m) | `ACTIONS` | a11y apex crisp floor frames glassbudget homepager homescreen-pure ink layout leads loops physio polish pwa readsize stage0 stage2 |
+| `goPractice` | the lab's state has one owner | `PracticeScreen` | done (7m) | `ACTIONS` | a11y echo examdate frames glassbudget homepager homescreen-pure lab pwa |
 | `toggleGrounded` | Apex agent — client-side tool loop | `ApexPanel` | 7q | — | bankname boundary braunwald |
 | `apexAway` | Apex agent — client-side tool loop | `MockScreen` | 7o | `APEX_TOOLS_ENV` | apexctx-pure apexloop-pure apextools-pure memory-pure |
 | `flushNav` | Apex agent — client-side tool loop | `ApexTurn` | 7q | — | apexctx-pure apexloop-pure memory-pure resume |
@@ -741,8 +741,8 @@ copy). The map's section is the heading it stands under.
 | `openFigure` | a figure, full size | `FigViewer` | 7k | `SELF_TEST_ENV` | apexpage figzoom homepager layout |
 | `openFigureFrom` | a figure, full size | `FigViewer` | 7k | `ACTIONS` | apexpanel-pure figzoom-pure figzoom md-pure |
 | `openQuestionFigures` | a figure, full size | `FigViewer` | 7k | `ACTIONS` | quiz-pure figzoom ⇄ |
-| `startAdhocQuiz` | a figure, full size | `QuizScreen` | 7m | `SEARCH_ENV` `ANNO_ENV` | a11y annotations-pure apexask apexpage figzoom flags floor homepager ink inkpaint inksave lab layout lazyink loops quietquiz quiznav readsize search-pure settings stage2 taps theme windows |
-| `jumpTo` | a figure, full size | `QuizScreen` | 7m | `ANNO_ENV` `ACTIONS` | annotations-pure apex bankname boundary braunwald chat chatfigs dailyq-pure figzoom flags flushguard gemini home memory peek-pure pwa quietquiz resume search-pure stage0 stage3 |
+| `startAdhocQuiz` | a figure, full size | `QuizScreen` | done (7m) | `SEARCH_ENV` `ANNO_ENV` | a11y annotations-pure apexask apexpage figzoom flags floor homepager ink inkpaint inksave lab layout lazyink loops quietquiz quiznav readsize search-pure settings stage2 taps theme windows |
+| `jumpTo` | a figure, full size | `QuizScreen` | done (7m) | `ANNO_ENV` `ACTIONS` | annotations-pure apex bankname boundary braunwald chat chatfigs dailyq-pure figzoom flags flushguard gemini home memory peek-pure pwa quietquiz resume search-pure stage0 stage3 |
 | `rateNoteRecall` | the reference library screen | `RefsScreen` | 7n | `ACTIONS` | — |
 | `compareMemory` | the reference library screen | `MemoryScreen` | 7n | `ACTIONS` | — |
 | `nsSearch` | Search your notes | `NOTESEARCH_ENV`, as an arrow | 7n | `NOTESEARCH_ENV` | notesearchscreen-pure |
@@ -842,9 +842,9 @@ copy). The map's section is the heading it stands under.
 | `settingsJump` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `ACTIONS` | — |
 | `openSettings` | reading width | `SettingsScreen` (new, `src/app/settings.js`) | done (7h) | `ACTIONS` | apexpage gemini layout quiznav readsize settings theme |
 | `scheduleDisplaySettings` | reading width | `Page` | done (7g) | — | — |
-| `recordResume` | navigation | `Resume` | 7l | `QUIZ_ENV` | quiz-pure resume-pure |
-| `saveResume` | navigation | `Resume` | 7l | `QUIZ_START_ENV` `QUIZ_ENV` | quiz-pure |
-| `clearResume` | navigation | `Resume` | 7l | `QUIZ_ENV` | quiz-pure resume |
+| `recordResume` | navigation | `Resume` | done (7l) | `QUIZ_ENV` | quiz-pure resume-pure |
+| `saveResume` | navigation | `Resume` | done (7l) | `QUIZ_START_ENV` `QUIZ_ENV` | quiz-pure |
+| `clearResume` | navigation | `Resume` | done (7l) | `QUIZ_ENV` | quiz-pure resume |
 | `VOICE_SR` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | — | — |
 | `voiceAvailable` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | — | sessions-pure |
 | `voiceSay` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | — | — |
@@ -853,14 +853,14 @@ copy). The map's section is the heading it stands under.
 | `startVoice` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | `ACTIONS` | sessions-pure voicescreen |
 | `stopVoice` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | `MOCK_RUN_ENV` `ACTIONS` | mock-pure voicescreen |
 | `runVoice` | Voice session | `VoiceSession` (new, `src/app/voice.js`) | 7o | — | — |
-| `hapticAnswer` | Exam date | `QuizScreen` | 7l | `QUIZ_ENV` | quiz-pure |
-| `recordAnswer` | Exam date | `QuizScreen` | 7l | `MOCK_RUN_ENV` `QUIZ_ENV` | mock-pure quiz-pure quiznav |
-| `seedFirstCard` | Exam date | `QuizScreen` | 7l | `QUIZ_ENV` | quiz-pure |
-| `restoreQuizState` | Exam date | `QuizScreen` | 7m | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | flags mockreport-pure mockscreen quiz-pure |
-| `announceResult` | Exam date | `QuizScreen` | 7l | `QUIZ_ENV` | mockscreen quiz-pure |
-| `focusEl` | Exam date | `Page` | 7m | `MOCK_ENV` `STUDY_ENV` `SESSIONS_ENV` `QUIZ_ENV` | flags mock-pure quiz-pure sessions-pure study-pure |
-| `clearAnnounce` | Exam date | `QuizScreen` | 7m | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | mockreport-pure quiz-pure |
-| `markShown` | Exam date | `QuizScreen` | 7m | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | mockreport-pure quiz-pure |
+| `hapticAnswer` | Exam date | `QuizScreen` | done (7l) | `QUIZ_ENV` | quiz-pure |
+| `recordAnswer` | Exam date | `QuizScreen` | done (7l) | `MOCK_RUN_ENV` `QUIZ_ENV` | mock-pure quiz-pure quiznav |
+| `seedFirstCard` | Exam date | `QuizScreen` | done (7l) | `QUIZ_ENV` | quiz-pure |
+| `restoreQuizState` | Exam date | `QuizScreen` | done (7m) | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | flags mockreport-pure mockscreen quiz-pure |
+| `announceResult` | Exam date | `QuizScreen` | done (7l) | `QUIZ_ENV` | mockscreen quiz-pure |
+| `focusEl` | Exam date | `Page` | done (7m) | `MOCK_ENV` `STUDY_ENV` `SESSIONS_ENV` `QUIZ_ENV` | flags mock-pure quiz-pure sessions-pure study-pure |
+| `clearAnnounce` | Exam date | `QuizScreen` | done (7m) | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | mockreport-pure quiz-pure |
+| `markShown` | Exam date | `QuizScreen` | done (7m) | `QUIZ_START_ENV` `MOCKREPORT_ENV` `QUIZ_ENV` | mockreport-pure quiz-pure |
 | `keysSeen` | keys | `Page` | done (7g) | — | — |
 | `syncApexBrain` | the master Apex Brain | `SessionBrain` | done (7s) | `RENDER_ENV` | page-pure sessionbrain-pure |
 | `apexSessionHtml` | the master Apex Brain | `SessionBrain` | done (7s) | load: the boot | apexpanel-pure sessionbrain-pure |
@@ -869,21 +869,21 @@ copy). The map's section is the heading it stands under.
 | `sessionBrainTap` | the master Apex Brain | `SessionBrain` | done (7s) | `ACTIONS` | sessionbrain-pure |
 | `sessionBrainKey` | the master Apex Brain | `SessionBrain` | done (7s) | `KEY_ACTIONS` | sessionbrain-pure |
 | `annoPage` | Your annotations | what `ANNO_ENV.page` hands `AnnotationsScreen` | stays: join | `ANNO_ENV` | annotations-pure |
-| `restartQuiz` | Actions | `QuizScreen` | 7m | `ACTIONS` | quiz-pure results-pure resume sessionbrain-pure |
-| `goHome` | Actions | `Page` | 7m | `STATS_ENV` `ACTIONS` | _atlas-landing _medical-heart a11y annotations-pure apex backup bankname calibrate echoscreen-pure echoui-pure floor focus glassbudget gnav-pure heartreuse home homepager ink lab layout loops memoryscreen-pure mockreport-pure mockscreen notesearchscreen-pure pearl polish pwa quietquiz quiz-pure quiznav readsize reflist refs-pure results-pure resume rhythmlab-pure search-pure stage2 statsscreen-pure study-pure taps theme voicescreen windows |
+| `restartQuiz` | Actions | `QuizScreen` | done (7m) | `ACTIONS` | quiz-pure results-pure resume sessionbrain-pure |
+| `goHome` | Actions | `Page` | done (7m) | `STATS_ENV` `ACTIONS` | _atlas-landing _medical-heart a11y annotations-pure apex backup bankname calibrate echoscreen-pure echoui-pure floor focus glassbudget gnav-pure heartreuse home homepager ink lab layout loops memoryscreen-pure mockreport-pure mockscreen notesearchscreen-pure pearl polish pwa quietquiz quiz-pure quiznav readsize reflist refs-pure results-pure resume rhythmlab-pure search-pure stage2 statsscreen-pure study-pure taps theme voicescreen windows |
 | `mockRead` | Mock exam | `MockExam` | 7o | load: `S.mock=mockLoad()` | — |
 | `mockWrite` | Mock exam | `MockExam` | 7o | `STATS_ENV` `MOCK_RUN_ENV` `SESSIONS_ENV` load: `S.mock=mockLoad()` | mock-pure sessions-pure statsscreen-pure |
 | `mockLoad` | Mock exam | `MockExam` | 7o | load: `S.mock=mockLoad()` | progress-pure |
 | `mockPersist` | Mock exam | `MockExam` | 7o | `MOCK_ENV` `MOCK_CLOCK_ENV` `MOCK_RUN_ENV` | mock-pure mockscreen |
 | `mockFresh` | the clock and what hides while a block is open | `MockScreen` | 7o | `MOCK_ENV` `MOCK_RUN_ENV` | mock-pure |
 | `sessionsKit` | the screens | the kit handed to `SessionsScreen`, as an ENV is | stays: join | — | sessions-pure |
-| `showCrashScreen` | render | `Page` | 7j | `RENDER_ENV` | — |
-| `settleEntrances` | render | `Page` | 7j | `RENDER_ENV` | page-pure quietquiz ⇄ |
-| `mountScrollReveal` | render | `Page` | 7j | `RENDER_ENV` | page-pure |
-| `buildScreen` | render | `Page` | 7j | `RENDER_ENV` | page-pure |
-| `gnavSync` | The header's capsule | `GNav` | 7j | `RENDER_ENV` | page-pure |
-| `gnavGo` | The header's capsule | `GNav` | 7j | `ACTIONS` | gnav-pure |
-| `buildNav` | The header's capsule | `GNav` | 7j | `RENDER_ENV` | page-pure |
+| `showCrashScreen` | render | `Page` | done (7j) | `RENDER_ENV` | — |
+| `settleEntrances` | render | `Page` | done (7j) | `RENDER_ENV` | page-pure quietquiz ⇄ |
+| `mountScrollReveal` | render | `Page` | done (7j) | `RENDER_ENV` | page-pure |
+| `buildScreen` | render | `Page` | done (7j) | `RENDER_ENV` | page-pure |
+| `gnavSync` | The header's capsule | `GNav` | done (7j) | `RENDER_ENV` | page-pure |
+| `gnavGo` | The header's capsule | `GNav` | done (7j) | `ACTIONS` | gnav-pure |
+| `buildNav` | The header's capsule | `GNav` | done (7j) | `RENDER_ENV` | page-pure |
 | `setHeroLesion` | The header's capsule | `HeroHeart` | done (7t) | `CHANGE_ACTIONS` | homescreen-pure |
 | `applyHeroLesion` | The header's capsule | `HeroHeart` | done (7t) | `HERO_HEART_ENV` | — |
 | `toggleHeroMechanics` | The header's capsule | `HeroHeart` | done (7t) | `ACTIONS` | heroart home ⇄ homescreen-pure |
@@ -924,10 +924,10 @@ copy). The map's section is the heading it stands under.
 | `homeGo` | The brain on the Brain page | `HomeScreen` | done (7v) | — | _atlas-landing a11y floor frames glassbudget home homepager homescreen-pure layout pwa theme |
 | `homeOpen` | The brain on the Brain page | `HomeScreen` | done (7v) | `ACTIONS` | gnav-pure homescreen-pure |
 | `mountHomePager` | The brain on the Brain page | `HomeScreen` | done (7v) | `RENDER_ENV` | page-pure |
-| `mountChapterBars` | the page the material moved to | `Page` | 7j | `RENDER_ENV` | chapters page-pure |
+| `mountChapterBars` | the page the material moved to | `Page` | done (7j) | `RENDER_ENV` | chapters page-pure |
 | `studyRunsView` | the page the material moved to | one line: the topic runs' old names as views of `STUDY_RUNS` | stays: join | load: the runs views | study-pure |
-| `goLabs` | the page the material moved to | `HomeScreen` | 7m | `ACTIONS` | gnav-pure mockscreen sessions-pure |
-| `attachEvents` | the page the material moved to | `Page` | 7j | `RENDER_ENV` | page-pure |
+| `goLabs` | the page the material moved to | `HomeScreen` | done (7m) | `ACTIONS` | gnav-pure mockscreen sessions-pure |
+| `attachEvents` | the page the material moved to | `Page` | done (7j) | `RENDER_ENV` | page-pure |
 | `mountFabAvatar` | keeping the progress blob copied | `ApexPanel` | 7r | load: the boot | — |
 | `dismissSplash` | keeping the progress blob copied | `Page` | done (7g) | load: the boot | — |
 | `openFrames` | frames per canvas (#frames) — roadmap E5 | `FramesPanel` (new, `src/app/frames.js`) | done (7w) | load: the boot | — |

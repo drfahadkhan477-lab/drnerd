@@ -12,7 +12,7 @@
  *     as many as asked, and chosen the same way every time;
  *   - arranged, every question is there exactly once, a partner straight after its question, and no two in a row
  *     share a chapter while another chapter has questions left;
- *   - the page's own reviewDeck() keeps every due card (reviewqueue.js, rule 1), and its mock block is arranged.
+ *   - the page's reviewDeck() (src/core/quizdeck.js's since E1 part 7l) keeps every due card (reviewqueue.js, rule 1), and its mock block is arranged.
  */
 'use strict';
 const fs = require('fs');
@@ -147,8 +147,10 @@ head('the page: a review keeps every due card, and the mock block is arranged');
   };
   ctx.QBYID = Object.fromEntries(ctx.POOL.map(q => [q.id, q]));
   vm.createContext(ctx);
-  const code = [read('src/core/fsrs.js'), read('src/core/studyplan.js'), read('src/core/reviewqueue.js'), read('src/core/confusable.js'), 'function shuf(a){ return a.slice(); }',
-    cut('function reviewQueue(target){', '\n'), cut('const PAIR_MAX=', '\n'), cut('function reviewDeck(qs){', '\n}')].join('\n');
+  /* reviewDeck() is src/core/quizdeck.js's since E1 part 7l: the page's one line into it, over the page's REVIEW_DECK_ENV. */
+  const code = [read('src/core/fsrs.js'), read('src/core/studyplan.js'), read('src/core/reviewqueue.js'), read('src/core/confusable.js'), read('src/core/quizdeck.js'),
+    'function shuf(a){ return a.slice(); }', cut('function reviewQueue(target){', '\n'), cut('const PAIR_MAX=', '\n'), cut('const REVIEW_DECK_ENV=', '};'),
+    cut('function reviewDeck(qs){', '\n')].join('\n');
   let err = '';
   try { vm.runInContext(code + '\nvar dealt = reviewDeck(reviewQueue(4)).map(q => q.id); var all = reviewDeck(ReviewQueue.due(POOL,S.srs,todayISO())).map(q => q.id);', ctx); } catch (e) { err = e.message; }
   const dealt = ctx.dealt || [], all = ctx.all || [];
