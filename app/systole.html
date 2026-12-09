@@ -1073,7 +1073,7 @@ function toggleGrounded(){
 /* A mock block is open: the tutor is put away until it is handed in (mockMount). A reply already on its way when the block was opened
    must not carry on into it, so every tool refuses, and so does fire() and flushNav(). The screen is asked as well as the attribute:
    the attribute is drawn by the render, which a view transition runs a frame or more after the screen is set. */
-function apexAway(){ return document.documentElement.hasAttribute('data-mock')||(S.screen==='mock'&&!!S.mock); }
+function apexAway(){ return MockScreen.away(document,S); }
 /* What each tool does is src/core/apextools.js; the page hands it what the tools read and change. groundedLeft, nav and
    trace are written on APEX_TURN, whose views the page's groundedTurnLeft, pendingNav and toolTrace are. */
 @@SLOT[src:src/core/apextools.js]@@
@@ -1102,20 +1102,10 @@ function flushNav(){
 /* ═══════ reference-note library UI + related-item peek ═══════ */
 'use strict';
 
-/* The related question's card is src/app/peek.js's (Peek.cardHtml), handed the page's escaper and icons; opening
-   and closing it are here. */
+/* The related question's card is src/app/peek.js's (Peek.cardHtml), and so are opening it (Peek.open, E1 part 7k) and
+   closing it, each handed PEEK_ENV (below, beside the lets it lends). */
 @@SLOT[src:src/app/peek.js]@@
-function peekQuestion(id){
-  const q=ALL_Q.find(x=>x.id===id); if(!q)return;
-  closePeek();
-  const wrap=document.getElementById('peek')||(()=>{
-    const d=document.createElement('div'); d.id='peek'; document.body.appendChild(d); return d;})();
-  wrap.className='peek-open';
-  wrap.innerHTML=Peek.cardHtml(q,{e,icon});
-  wrap.onclick=ev=>{ if(ev.target===wrap) closePeek(); };
-  peekKeyHandler=ev=>{if(ev.key==='Escape'){ev.preventDefault();closePeek();}};
-  document.addEventListener('keydown',peekKeyHandler);
-}
+function peekQuestion(id){ Peek.open(id,PEEK_ENV); }
 /* Putting the card away, and an open figure with it, is Peek.close, handed PEEK_ENV (below, beside the lets it lends). */
 function closePeek(){ Peek.close(PEEK_ENV); }
 /* ═══════ a figure, full size ═══════
@@ -1131,9 +1121,11 @@ function closePeek(){ Peek.close(PEEK_ENV); }
 let peekKeyHandler=null;
 /* The open viewer, or null. */
 let figPs=null;
-/* What closing the card reaches of the page: its document, the two lets above (suites read figPs), and Home's motion. */
+/* What opening and closing the card reach of the page: its document, the two lets above (suites read figPs), Home's
+   motion, and, to open it, the bank, the page's closePeek, escaper and icons. */
 const PEEK_ENV={doc:()=>document,get figPs(){ return figPs; },set figPs(v){ figPs=v; },
-  get peekKeyHandler(){ return peekKeyHandler; },set peekKeyHandler(v){ peekKeyHandler=v; },syncHomeMotion:()=>syncHomeMotion()};
+  get peekKeyHandler(){ return peekKeyHandler; },set peekKeyHandler(v){ peekKeyHandler=v; },syncHomeMotion:()=>syncHomeMotion(),
+  ALL_Q:()=>ALL_Q,closePeek:()=>closePeek(),e:s=>e(s),icon:(name,cls)=>icon(name,cls)};
 /* The single file carries PhotoSwipe here. The split build lifts it into
    vendor/ and leaves PSW_SRC naming the file (scripts/build-pwa.js), and
    figLib() loads it the first time a figure opens: the shell's transfer
@@ -1146,19 +1138,7 @@ function figLib(){ return Lazy.fig(); }
    opens, at a placeholder size, and PhotoSwipe says it could not be loaded:
    the overlay is never an empty black box with no way to tell a slow network
    from a missing file. */
-function figMeasure(it){
-  const known=it.element&&it.element.tagName==='IMG'?it.element:it.element&&it.element.querySelector('img');
-  if(known&&known.complete&&known.naturalWidth&&(known.currentSrc||known.src)===it.src)
-    return Promise.resolve(Object.assign({},it,{width:known.naturalWidth,height:known.naturalHeight}));
-  return new Promise(res=>{
-    const im=new Image(); let done=0;
-    const fin=ok=>{ if(done++) return; res(Object.assign({},it,ok&&im.naturalWidth
-      ?{width:im.naturalWidth,height:im.naturalHeight}:{width:1200,height:900,broken:true})); };
-    im.onload=()=>fin(true); im.onerror=()=>fin(false);
-    setTimeout(()=>fin(im.complete&&im.naturalWidth>0),8000);
-    im.src=it.src;
-  });
-}
+function figMeasure(it){ return FigViewer.measure(it); }
 /* The zoom row of the figure viewer (+ and −, Fit, the readout) is src/ui/figzoom.js. */
 @@SLOT[src:src/ui/figzoom.js]@@
 const FIG_STEP=FigZoom.STEP;
@@ -1166,34 +1146,22 @@ function figZoomBy(ps,k){ FigZoom.by(ps,k); }
 function figFit(ps){ FigZoom.fit(ps); }
 function figPct(ps){ return FigZoom.pct(ps); }
 function figSyncZoom(ps){ FigZoom.sync(ps); }
-function openFigure(src,caption,source){
-  if(!src) return Promise.resolve(null);
-  return openFigures([{src,caption,source}],0);
-}
+function openFigure(src,caption,source){ return FigViewer.openOne(src,caption,source,FIG_VIEWER_ENV); }
 const FIG_ERR='This figure could not be loaded. It may not be on this device yet.';
-/* The viewer itself is src/ui/figviewer.js; the page keeps the open viewer, figPs. */
+/* The viewer itself is src/ui/figviewer.js, and so are measuring a figure and the three ways one opens (E1 part 7k);
+   the page keeps the open viewer, figPs, and each name as one line. FIG_VIEWER_ENV hands an arrow into each page name
+   called, so verify-figzoom's replacement of openQuestionFigures, and any of openFigures, is still the one reached. */
 @@SLOT[src:src/ui/figviewer.js]@@
 const FIG_VIEWER_ENV={figPs:()=>figPs,setFigPs:v=>{ figPs=v; },closePeek:()=>closePeek(),syncHomeMotion:()=>syncHomeMotion(),
   figLib:()=>figLib(),figMeasure:it=>figMeasure(it),figZoomBy:(ps,k)=>figZoomBy(ps,k),figFit:ps=>figFit(ps),figSyncZoom:ps=>figSyncZoom(ps),
-  step:()=>FIG_STEP,err:()=>FIG_ERR,e:s=>e(s),toast:m=>toast(m)};
+  step:()=>FIG_STEP,err:()=>FIG_ERR,e:s=>e(s),toast:m=>toast(m),
+  openFigures:(l,i,t)=>openFigures(l,i,t),FigZoom:()=>FigZoom,QBYID:()=>QBYID,IMGS:()=>IMGS,S:()=>S,figLabel:(q,j,n)=>figLabel(q,j,n)};
 function openFigures(list,index,trigger){ return FigViewer.open(list,index,FIG_VIEWER_ENV,trigger); }
 /* Which figures open together, and what each of them is, are src/ui/figzoom.js's. */
 function figFromEl(el){ return FigZoom.item(el); }
-function openFigureFrom(el){
-  if(!el) return Promise.resolve(null);
-  const g=FigZoom.gather(el);
-  return openFigures(g.items,g.at,el);
-}
+function openFigureFrom(el){ return FigViewer.openFrom(el,FIG_VIEWER_ENV); }
 /* A question's figures, full size: the expand button on each figure card. */
-function openQuestionFigures(qid,i,ev,trigger){
-  if(ev){ ev.stopPropagation(); ev.preventDefault(); }
-  const q=QBYID[qid]; const src=q&&IMGS[q.id];
-  if(!src||!src.length) return Promise.resolve(null);
-  const cards=document.querySelectorAll('.fig-card');
-  return openFigures(src.map((u,j)=>({src:u,caption:figLabel(q,j,src.length),
-    source:'Question '+(S.screen==='mock'&&S.mock?S.mock.i+1:q.n),
-    element:cards[j]&&cards[j].querySelector('.fig-img')})),i,trigger);
-}
+function openQuestionFigures(qid,i,ev,trigger){ return FigViewer.openQuestion(qid,i,ev,trigger,FIG_VIEWER_ENV); }
 /* A deck nobody dealt from a chapter: a search's hits, one question jumped to, a deck Apex built. It starts
    clean, as startQuiz's do: the deck before's answers stayed in S.answers, and restoreQuizState() replayed
    them onto these questions by position, so question 2 opened answered, its options locked, never scored.
@@ -2601,115 +2569,28 @@ function planNow(minutes){
    mode), so an answer is scored by selectOpt and rated by rateReview exactly as when tapped: right → Good, wrong →
    Again. Nothing starts without a tap (iPad Safari will not speak or listen otherwise), and a browser without
    both speech halves simply has no card. Leaving the quiz screen, or moving it by hand, ends the session. ── */
-const VOICE_SR=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
-function voiceAvailable(){ return !!(window.speechSynthesis&&window.SpeechSynthesisUtterance&&VOICE_SR()); }
+/* The session itself is src/app/voice.js's (E1, part 7o), handed VOICE_ENV: _voice by getter and setter (browser suites read it
+   from inside the page), the page's names, each asked for when used, and an arrow into each page name called, the eight moved
+   among them, so a suite that replaces one inside the page is still the one reached. */
+@@SLOT[src:src/app/voice.js]@@
 let _voice=null;
-function voiceSay(text){
-  if(_voice) voiceDock('speaking');
-  return new Promise(res=>{
-    let done=false; const fin=()=>{ if(!done){done=true;clearTimeout(t);res();} };
-    const t=setTimeout(fin,4000+text.length*90);          // some browsers never fire onend
-    try{ const u=new SpeechSynthesisUtterance(text); u.onend=fin; u.onerror=fin; speechSynthesis.speak(u); }catch(_){ fin(); }
-  });
-}
-/* The listener that is open now, so stopVoice() can close it at once. It used
-   to close only when its own 250 ms watch next looked, and the watch asked
-   whether ANY session was running: stop, start again inside that quarter
-   second, and the old listener stayed open and took the new session's first
-   answer, which its ended session then threw away ("I did not catch that").
-   verify-voicescreen found it once WebKit's screen swaps became instant. */
-let _hearing=null;
-function voiceHear(session){
-  if(_voice) voiceDock('listening','Say a letter, or “repeat”');
-  return new Promise(res=>{
-    let done=false, rec=null; const fin=v=>{ if(!done){done=true;clearTimeout(t);clearInterval(watch);if(_hearing===fin)_hearing=null;try{rec&&rec.stop();}catch(_){} res(v);} };
-    _hearing=fin;
-    const t=setTimeout(()=>fin(null),9000);
-    /* The microphone does not stay open on another screen, past its own session, or on a question moved to by hand:
-       it asked only the first two, so a tap that moved the quiz left it open, the dock saying "Listening", until the
-       timeout above. Off its question a session is over, so this ends it as the other paths do (this one only). */
-    /* Nor on a question answered by hand: the voice listens only before it records an answer (src/core/voicemode.js),
-       so an answer during a listen is a tap, and a session whose question is answered has nothing left to hear. */
-    const watch=setInterval(()=>{ if(!voiceLive(session)||S.answered){ clearInterval(watch); if(_voice===session) stopVoice(); fin(null); } },250);
-    try{
-      rec=new (VOICE_SR())(); rec.lang='en-US'; rec.interimResults=false; rec.maxAlternatives=1;
-      rec.onresult=ev=>{ try{ fin(ev.results[0][0].transcript); }catch(_){ fin(null); } };
-      rec.onerror=()=>fin(null); rec.onend=()=>fin(null);
-      rec.start();
-    }catch(_){ fin(null); }
-  });
-}
-/* The voice dock: a bar over the quiz screen while a voice session runs, saying whether the app is speaking or
-   listening, and holding the only Stop button that works with the hands full of something else. It lives on
-   <body>, outside #app, so render() swapping the screen does not take it away mid-sentence. */
-function voiceDock(state,text){
-  let d=document.getElementById('voiceDock');
-  if(state===null){ if(d) d.remove(); document.body.classList.remove('voice-on'); return; }
-  if(!d){
-    d=document.createElement('div'); d.id='voiceDock'; d.setAttribute('role','status'); d.setAttribute('aria-live','polite');
-    d.innerHTML=`<span class="vd-orb" aria-hidden="true"><span class="vd-ring"></span>${icon('mic')}</span>
-      <span class="vd-bars" aria-hidden="true">${'<i></i>'.repeat(5)}</span>
-      <span class="vd-text"><b class="vd-state"></b><span class="vd-sub"></span></span>
-      <button class="vd-stop" id="voiceStop" data-action="stopVoice" aria-label="Stop the voice session">${icon('stop')}<span>Stop</span></button>`;
-    document.body.appendChild(d);
-  }
-  document.body.classList.add('voice-on');
-  const v=_voice, n=v?Math.min(v.state.i+1,v.state.count):0, of=v?v.state.count:0;
-  d.dataset.state=state;
-  d.querySelector('.vd-state').textContent=state==='listening'?'Listening':state==='speaking'?'Speaking':'Voice';
-  d.querySelector('.vd-sub').textContent=[of?`Question ${n} of ${of}`:'',text||''].filter(Boolean).join(' · ');
-}
+const VOICE_ENV={get _voice(){ return _voice; },set _voice(v){ _voice=v; },S:()=>S,QBYID:()=>QBYID,VoiceMode:()=>VoiceMode,
+  icon:(name,cls)=>icon(name,cls),toast:m=>toast(m),planNow:m=>planNow(m),startQuiz:(c,m,qs)=>startQuiz(c,m,qs),nextQ:()=>nextQ(),
+  selectOpt:i=>selectOpt(i),rateReview:g=>rateReview(g),voiceLive:v=>voiceLive(v),VOICE_SR:()=>VOICE_SR(),
+  voiceAvailable:()=>voiceAvailable(),voiceSay:t=>voiceSay(t),voiceHear:v=>voiceHear(v),voiceDock:(st,t)=>voiceDock(st,t),
+  stopVoice:()=>stopVoice(),runVoice:(v,ev)=>runVoice(v,ev)};
+const VOICE_SR=()=>VoiceSession.sr();
+function voiceAvailable(){ return VoiceSession.available(VOICE_ENV); }
+function voiceSay(text){ return VoiceSession.say(text,VOICE_ENV); }
+function voiceHear(session){ return VoiceSession.hear(session,VOICE_ENV); }
+function voiceDock(state,text){ VoiceSession.dock(state,text,VOICE_ENV); }
 /* v.at is the question the session last put on the screen. The screen stays live while the voice runs, so a tap,
    a key or Skip can move the quiz without it, and a letter heard after that used to be recorded on the question
    the screen had moved to and rated with the verdict for the one read out. Off its question, a session is over. */
 function voiceLive(v){ return VoiceMode.live(v,_voice,S); }
-function startVoice(){
-  if(!voiceAvailable()){toast('This browser cannot speak and listen. Try Safari or Chrome.');return;}
-  const ids=planNow(10).items.map(it=>it.id);
-  const qs=ids.map(id=>QBYID[id]).filter(q=>q&&!q.bad&&q.o&&q.o.length);
-  if(!qs.length){toast('Nothing to ask: there are no questions to draw from.');return;}
-  startQuiz(null,'due',qs);
-  if(S.screen!=='quiz') return;
-  const v=_voice={deck:S.questions,state:VoiceMode.init(S.questions.length),pending:[],at:S.qIdx};
-  runVoice(v,{type:'start'});
-}
-function stopVoice(){ _voice=null; if(_hearing) _hearing(null); voiceDock(null); try{speechSynthesis.cancel();}catch(_){} }
-async function runVoice(v,event){
-  let queue=[event];
-  while(queue.length&&_voice===v){
-    const ev=queue.shift();
-    /* Feedback has been read: rate the answer as a tap would (right → Good, wrong → Again). That moves the quiz on,
-       or, after the last question, to the results screen; the spoken summary still follows. */
-    if(ev.type==='feedbackRead'&&voiceLive(v)){
-      const last=v.state.results[v.state.results.length-1];
-      rateReview(last&&last.correct?3:1); v.at=S.qIdx;   // the session's own move
-    }
-    const r=VoiceMode.step(v.state,ev,{q:v.deck[v.state.i]||{}}); v.state=r.state;
-    for(const fx of r.effects){
-      if(_voice!==v) return;
-      if(fx.type==='done'){ await voiceSay(fx.summary); if(_voice===v){ _voice=null; voiceDock(null); } return; }
-      if(!voiceLive(v)) { stopVoice(); return; }
-      if(fx.type==='ask'){
-        while(S.qIdx<fx.i&&S.qIdx<S.questions.length-1) nextQ();   // a skipped question leaves the screen behind
-        v.at=S.qIdx;
-        for(const part of VoiceMode.speakable(v.deck[fx.i]).parts){ if(!voiceLive(v)){ if(_voice===v) stopVoice(); return; } await voiceSay(part); }   // after an await, _voice may be a newer session: end only this one
-        queue.push({type:'questionRead'});
-      }else if(fx.type==='speak'){
-        await voiceSay(fx.text);
-        if(v.state.phase==='feedback') queue.push({type:'feedbackRead'});
-      }else if(fx.type==='listen'){
-        const t=await voiceHear(v);
-        if(t!=null&&_voice===v) voiceDock('speaking',`Heard “${t}”`);
-        queue.push(t==null?{type:'silence'}:{type:'heard',transcript:t});
-      }else if(fx.type==='record'){
-        /* Answered by hand while the voice listened (an option tapped, the quiz not moved): the letter heard is
-           not this card's answer, and rating it with the voice's verdict graded the tapped answer as the spoken one. */
-        if(S.answered){ stopVoice(); return; }
-        selectOpt(fx.choice);
-      }
-    }
-  }
-}
+function startVoice(){ VoiceSession.start(VOICE_ENV); }
+function stopVoice(){ VoiceSession.stop(VOICE_ENV); }
+function runVoice(v,event){ return VoiceSession.run(v,event,VOICE_ENV); }
 /* ── Exam date — one date the owner sets on the Study screen, kept with the rest of the progress. StudyPlan.readiness
    turns it into the countdown and the pace needed. A value that is not a real calendar day is refused, not stored. ── */
 function validExamDate(v){ return ProgressData.examDay(v); }
@@ -3091,33 +2972,20 @@ const MOCK_KEY='accsap12.mock', MOCK_LAST_KEY='accsap12.mocklast';
 const mockHas=id=>MockExam.has(QBYID,id);
 const mockLookup=id=>MockExam.lookup(QBYID,id);
 const mockSeen=id=>MockExam.seen(S,id);
-function mockRead(k){ try{ const t=localStorage.getItem(k); return t?JSON.parse(t):null; }catch(_){ return null; } }
 let _mockWarned=false;
-function mockWrite(k,v){
-  try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); return true; }
-  catch(_){
-    if(!_mockWarned){ _mockWarned=true; toast('This device cannot store the block: it will be lost if the app closes.'); }
-    return false;
-  }
-}
 function mockEnv(last){ return MockExam.restoreEnv(QBYID,last); }
-function mockLoadLast(){ return MockExam.restoreDone(mockRead(MOCK_LAST_KEY),mockEnv(null)); }
 let _mockLost=false;            // a block was open when the page closed and could not be carried on: the Study card says so until another is started
-function mockLoad(){
-  let text=null, raw=null;
-  try{ text=localStorage.getItem(MOCK_KEY); }catch(_){}
-  if(text==null) return null;
-  try{ raw=JSON.parse(text); }catch(_){}
-  const last=mockRead(MOCK_LAST_KEY);
-  const rec=MockExam.restore(raw,mockEnv(last));
-  if(!rec){
-    mockWrite(MOCK_KEY,null);          // a record this build cannot carry on, even one that is not JSON, is forgotten, not offered
-    /* The one handed in already (the page closed between its hand-in and the clearing of this record) is left over, not lost. */
-    if(!(raw&&last&&Number.isFinite(last.startedAt)&&raw.startedAt===last.startedAt)) _mockLost=true;
-  }
-  return rec;
-}
-function mockPersist(){ if(S.mock) mockWrite(MOCK_KEY,MockExam.serialize(S.mock)); }
+/* Reading, writing, taking up and keeping the block are src/core/mockexam.js's (E1, part 7o), handed MOCK_STORE_ENV: storage, the
+   toast, the two keys, the two flags above by getter and setter (sessionsKit reads _mockLost), and an arrow into each page name
+   called. It stands above the line below, which runs them as the script loads. */
+const MOCK_STORE_ENV={storage:()=>localStorage,toast:m=>toast(m),KEY:()=>MOCK_KEY,LAST_KEY:()=>MOCK_LAST_KEY,S:()=>S,
+  get warned(){ return _mockWarned; },set warned(v){ _mockWarned=v; },get lost(){ return _mockLost; },set lost(v){ _mockLost=v; },
+  mockRead:k=>mockRead(k),mockWrite:(k,v)=>mockWrite(k,v),mockEnv:last=>mockEnv(last)};
+function mockRead(k){ return MockExam.readStored(k,MOCK_STORE_ENV); }
+function mockWrite(k,v){ return MockExam.writeStored(k,v,MOCK_STORE_ENV); }
+function mockLoadLast(){ return MockExam.restoreDone(mockRead(MOCK_LAST_KEY),mockEnv(null)); }
+function mockLoad(){ return MockExam.load(MOCK_STORE_ENV); }
+function mockPersist(){ MockExam.persist(MOCK_STORE_ENV); }
 S.mock=mockLoad(); S.mockLast=mockLoadLast(); S.mockView='q';
 
 /* What the Study card is set to start. Not saved: a block is chosen each time, from the last choice this visit. */
@@ -3142,7 +3010,8 @@ let _mockTimer=null, _mockBeat=0, _mockSaid={five:false,one:false}, _mockApex=nu
 function mockSaidNow(){ return MockExam.said(S.mock); }
 /* Taking up a question as new: no verdict left in the live region from a quiz answer (a screen reader can still read it),
    and no figure left enlarged from the question before. The kept figure is dropped too, or it would come back enlarged. */
-function mockFresh(){ clearAnnounce(); S.zoomed=-1; figCache={id:null,node:null}; }
+const MOCK_FRESH_ENV={clearAnnounce:()=>clearAnnounce(),S:()=>S,get figCache(){ return figCache; },set figCache(v){ figCache=v; }};
+function mockFresh(){ MockScreen.fresh(MOCK_FRESH_ENV); }
 /* The clock itself, what hides while a block is open, and the two listeners that stop it when the page is hidden or
    closed are src/app/mock.js, below its slot (docs/ROADMAP.md, E1); the state above stays here, lent as MOCK_CLOCK. */
 

@@ -197,13 +197,15 @@ jobs:
         run: node tests/verify-shared-pure.js
       - name: the trace monitor sweeps each frame from the page's rhythm generator, waits out of view, draws one still strip under reduced motion, its blip is a beat or a flatline taken down on time, and the page keeps ECGMonitor as a const above every monitor it makes (29 checks)
         run: node tests/verify-ecgmonitor-pure.js
+      - name: the voice session speaks and listens only where the browser does both, hears one answer or none, closes its listener the moment it stops, drives the quiz as a tap would, and the page keeps eight one-line names over its env (46 checks)
+        run: node tests/verify-voicesession-pure.js
       - name: what the split build lifts out of the page is loaded once when first wanted, a failed load asked again, and the page's six names are one line each above the load's first ask (35 checks)
         run: node tests/verify-lazy-pure.js
       - name: the Settings sheet draws its rows, keeps and applies each choice in the page's order, opens and closes as it did, and the page's twenty names are one line each over its env (31 checks)
         run: node tests/verify-settings-pure.js
       - name: the progress record is written whole, at once, with a newer copy's fields carried through and never while the page restores or waits to reload, read at launch, and taken from another window only as a restore would take it (61 checks)
         run: node tests/verify-progress-pure.js
-      - name: a related question's card escapes every word from the bank, marks only the right option, the page keeps no markup of its own, and closing it takes an open figure down at once (22 checks)
+      - name: a related question's card escapes every word from the bank, marks only the right option, the page keeps no markup of its own, opening it closes what was open and listens for Escape, and closing it takes an open figure down at once (29 checks)
         run: node tests/verify-peek-pure.js
       - name: each mode asks the deck it should, says why when there is none, and never shuffles a review or a plan, and the question on screen, the session and the Certain-and-wrong questions are read as the page read them (28 checks)
         run: node tests/verify-quizdeck-pure.js
@@ -253,7 +255,7 @@ jobs:
         run: node tests/verify-heroheart-pure.js
       - name: importing into the library - notes by section, figures stored and linked by path, a zip without its macOS shadows, a summary that says what was lost (28 checks)
         run: node tests/verify-refimporter-pure.js
-      - name: the figure viewer - only figures with a picture, a broken one shown as the message, the latest open wins, its zoom bar, caption and keys, the page held still (30 checks)
+      - name: the figure viewer - only figures with a picture, a broken one shown as the message, the latest open wins, its zoom bar, caption and keys, the page held still (42 checks)
         run: node tests/verify-figviewer-pure.js
       - name: connecting Apex - no message carries a key, the saved connection tested, another vendor's key refused, the models asked for and kept, nothing once Settings closes, and its markup with model names escaped (51 checks)
         run: node tests/verify-apexsetup-pure.js
@@ -303,7 +305,7 @@ jobs:
         run: node tests/verify-refs-pure.js
       - name: the question screen shows the question before and after answering, the reveal, how sure and why missed, the review ratings with when each card comes back over the real FSRS, the question's figures as cards with the one enlarged, and its buttons name actions where they had inline handlers, answering and moving through a quiz answer, finish a deck and go to any question, marking it sets how sure, why missed and the flag in place, rating it schedules and moves on, starting it deals, resumes or says why there is nothing in the page's order, and its figure zoom and keys work as the page's did (172 checks)
         run: node tests/verify-quiz-pure.js
-      - name: a mock block shows the question, clock, pace, flag and grid, paused or not, and the summary before handing in, the page's line draws a block over the real MockExam, its buttons name actions where they had inline handlers, working the block chooses, flags, moves, pauses, repaints and takes keys, its clock mounts, ticks, says and stops, a block starts, resumes and is handed in as the page did, and what it reads of the bank and progress is MockExam's (144 checks)
+      - name: a mock block shows the question, clock, pace, flag and grid, paused or not, and the summary before handing in, the page's line draws a block over the real MockExam, its buttons name actions where they had inline handlers, working the block chooses, flags, moves, pauses, repaints and takes keys, its clock mounts, ticks, says and stops, a block starts, resumes and is handed in as the page did, and what it reads of the bank and progress is MockExam's (163 checks)
         run: node tests/verify-mock-pure.js
       - name: the Sessions screen shows the mock exam's card, a block in progress or one to set up, and the voice card, the page's lines draw it over its own setMockCfg() and the real MockExam, its controls name actions where they had inline handlers, and its wiring keeps a setting, asks twice to discard and opens the screen as the page did (88 checks)
         run: node tests/verify-sessions-pure.js

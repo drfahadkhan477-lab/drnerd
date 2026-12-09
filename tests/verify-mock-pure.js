@@ -627,5 +627,82 @@ head('the page\'s readers for a block, in MockExam (moved from the page, roadmap
   ok('and the page keeps no copy of the rules', COPIES.every(t => count(t) === 0), COPIES.map(t => t.slice(0, 18) + ':' + count(t)).join(' '));
 }
 
+head('the block\'s two records, a question taken up as new, and Apex put away: moved from the page in E1, part 7o');
+{
+  const X = require('../src/core/mockexam.js').MockExam;
+  /* A storage written here: what it holds, what it is asked, and whether it throws. */
+  const store = (init = {}, o = {}) => { const m = Object.assign({}, init), log = [];
+    return { m, log, getItem: k => { log.push('get ' + k); if (o.readThrows) throw new Error('denied'); return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; },
+      setItem: (k, v) => { log.push('set ' + k); if (o.writeThrows) throw new Error('full'); m[k] = String(v); }, removeItem: k => { log.push('remove ' + k); if (o.writeThrows) throw new Error('full'); delete m[k]; } }; };
+  const envFor = (st, o = {}) => { const log = [], book = { warned: !!o.warned, lost: false };
+    const S = o.S || { mock: null };
+    const env = { storage: () => st, toast: m => log.push('toast ' + m), KEY: () => 'MK', LAST_KEY: () => 'MLK', S: () => S,
+      get warned() { return book.warned; }, set warned(v) { book.warned = v; }, get lost() { return book.lost; }, set lost(v) { book.lost = v; },
+      mockRead: k => X.readStored(k, env), mockWrite: (k, v) => (log.push('write ' + k + ' ' + J(v)), X.writeStored(k, v, env)), mockEnv: last => (log.push('restoreEnv ' + J(last)), o.restoreEnv || X.restoreEnv({}, last)) };
+    return { env, log, book, S }; };
+  { const st = store({ a: '{"x":1}', bad: '{nope' }); const { env } = envFor(st);
+    ok('readStored(): the record, or null when there is none or it is not JSON', J(X.readStored('a', env)) === '{"x":1}' && X.readStored('none', env) === null && X.readStored('bad', env) === null);
+    ok('and null when storage cannot be read', X.readStored('a', envFor(store({ a: '1' }, { readThrows: true })).env) === null); }
+  { const st = store({ k: '1' }); const { env, log } = envFor(st);
+    const kept = X.writeStored('w', { y: 2 }, env), gone = X.writeStored('k', null, env);
+    ok('writeStored(): the value kept as JSON, null removing it, each true, saying nothing', kept === true && gone === true && st.m.w === '{"y":2}' && !('k' in st.m) && log.length === 0, J(st.m)); }
+  { const st = store({}, { writeThrows: true }); const w = envFor(st);
+    const a = X.writeStored('w', 1, w.env), b = X.writeStored('w', null, w.env);
+    ok('a write that fails is false, and says once, through the page\'s flag, that the block will be lost if the app closes',
+       a === false && b === false && J(w.log) === J(['toast This device cannot store the block: it will be lost if the app closes.']) && w.book.warned === true, J(w.log));
+    const said = envFor(store({}, { writeThrows: true }), { warned: true }); X.writeStored('w', 1, said.env);
+    ok('and nothing once the page has said it', said.log.length === 0); }
+  { const w = envFor(store({})); const r = X.load(w.env);
+    ok('load(): no record is no block, and nothing else asked or written', r === null && J(w.log) === '[]' && w.book.lost === false, J(w.log)); }
+  { const rec = X.start({ ids: ['a', 'b'], secPerQ: 60, now: 5 }); const BANKX = { a: { id: 'a', ch: 'c', o: [1, 2] }, b: { id: 'b', ch: 'c', o: [1, 2] } };
+    const w = envFor(store({ MK: J(X.serialize(rec)), MLK: J({ startedAt: 4 }) }), { restoreEnv: X.restoreEnv(BANKX, null) }); const r = X.load(w.env);
+    ok('a record this build can carry on is taken up, the last block read first for it', !!r && J(r.ids) === J(['a', 'b']) && w.log[0] === 'restoreEnv {"startedAt":4}' && w.book.lost === false && !w.log.some(x => x.startsWith('write')), J(w.log)); }
+  { const w = envFor(store({ MK: '{nope' })); const r = X.load(w.env);
+    ok('one that is not JSON is forgotten and the block marked lost', r === null && w.log.includes('write MK null') && w.book.lost === true, J(w.log)); }
+  { const w = envFor(store({ MK: J({ v: 1, startedAt: 77, ids: [] }), MLK: J({ startedAt: 77 }) })); const r = X.load(w.env);
+    ok('but the block already handed in (the same start time) is forgotten and not lost', r === null && w.log.includes('write MK null') && w.book.lost === false, J(w.log)); }
+  { const w = envFor(store({ MK: J({ v: 1, startedAt: 78, ids: [] }), MLK: J({ startedAt: 77 }) })); X.load(w.env);
+    ok('and another start time is lost', w.book.lost === true); }
+  { const w = envFor(store({}, { readThrows: true })); const r = X.load(w.env);
+    ok('storage that cannot be read is no block, and nothing lost', r === null && w.book.lost === false); }
+  { const st = store({}); const rec = X.start({ ids: ['a'], secPerQ: 60, now: 5 }); const w = envFor(st, { S: { mock: rec } }); X.persist(w.env);
+    const none = envFor(store({})); X.persist(none.env);
+    ok('persist(): the open block written, serialized, and nothing without one', st.m.MK === J(X.serialize(rec)) && none.log.length === 0, J(w.log)); }
+  /* MockScreen.away and fresh. */
+  { const doc = has => ({ documentElement: { hasAttribute: a => a === 'data-mock' && has } });
+    ok('away(): the attribute the render draws, or the block\'s screen set with a block; not a screen without one, nor a block elsewhere',
+       M.away(doc(true), { screen: 'home', mock: null }) === true && M.away(doc(false), { screen: 'mock', mock: {} }) === true
+       && M.away(doc(false), { screen: 'mock', mock: null }) === false && M.away(doc(false), { screen: 'home', mock: {} }) === false); }
+  { const log = [], S = { zoomed: 3 }; let fc = { id: 'q', node: {} };
+    const env = { clearAnnounce: () => log.push('clear'), S: () => S, get figCache() { return fc; }, set figCache(v) { fc = v; } };
+    M.fresh(env);
+    ok('fresh(): the live region cleared, no figure enlarged, the kept figure dropped', J(log) === J(['clear']) && S.zoomed === -1 && J(fc) === J({ id: null, node: null }), J([log, S, fc])); }
+  /* The page's lines and its two envs, read from the page and run. */
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const page = blankComments(raw), count = t => page.split(t).length - 1;
+  const LINES = ['function mockRead(k){ return MockExam.readStored(k,MOCK_STORE_ENV); }', 'function mockWrite(k,v){ return MockExam.writeStored(k,v,MOCK_STORE_ENV); }',
+    'function mockLoad(){ return MockExam.load(MOCK_STORE_ENV); }', 'function mockPersist(){ MockExam.persist(MOCK_STORE_ENV); }', 'function mockFresh(){ MockScreen.fresh(MOCK_FRESH_ENV); }',
+    'function apexAway(){ return MockScreen.away(document,S); }'];
+  const DEFS = ['function mockRead(', 'function mockWrite(', 'function mockLoad(', 'function mockPersist(', 'function mockFresh(', 'function apexAway('];
+  ok('the page keeps the six as one line each, defined once, and no body', LINES.every(l => count(l) === 1) && DEFS.every(d => count(d) === 1) && count('MockExam.restore(raw,') === 0
+     && count('localStorage.getItem(MOCK_KEY)') === 0 && count("hasAttribute('data-mock')") === 0, LINES.map(l => count(l)).join(' '));
+  const envAt = page.indexOf('const MOCK_STORE_ENV={'), loadAt = page.indexOf('S.mock=mockLoad();'), lostAt = page.indexOf('let _mockLost=false;'), warnAt = page.indexOf('let _mockWarned=false;');
+  ok('MOCK_STORE_ENV stands below the two flags and above the line that loads the block, the module\'s slot above all', envAt > lostAt && envAt > warnAt && lostAt > 0 && warnAt > 0 && envAt < loadAt
+     && page.indexOf('@@SLOT[src:src/core/mockexam.js]@@') < envAt, J([warnAt, lostAt, envAt, loadAt]));
+  const envOf = name => (raw.match(new RegExp('\\nconst ' + name + '=\\{[\\s\\S]*?\\};\\n')) || [''])[0];
+  const c = { localStorage: 'THE_STORAGE', MOCK_KEY: 'MK', MOCK_LAST_KEY: 'MLK', S: 'THE_S', _mockWarned: false, _mockLost: false, figCache: 'FC0' };
+  const called = [];
+  for (const n of ['toast', 'mockRead', 'mockWrite', 'mockEnv', 'clearAnnounce']) c[n] = (...a) => (called.push(n), n);
+  vm.createContext(c);
+  let E = null, F = null; try { vm.runInContext('var _mockWarned=false,_mockLost=false,figCache="FC0";' + envOf('MOCK_STORE_ENV').replace('const MOCK_STORE_ENV=', 'var MOCK_STORE_ENV=') + envOf('MOCK_FRESH_ENV').replace('const MOCK_FRESH_ENV=', 'var MOCK_FRESH_ENV='), c); E = c.MOCK_STORE_ENV; F = c.MOCK_FRESH_ENV; } catch (err) { E = null; }
+  const arrows = E ? ['toast', 'mockRead', 'mockWrite', 'mockEnv'].filter(n => { try { return E[n]('x', 'y') === n; } catch (_) { return false; } }) : [];
+  ok('MOCK_STORE_ENV, run, hands storage, the keys and S, and reaches the page\'s toast, mockRead, mockWrite and mockEnv by their names',
+     !!E && E.storage() === 'THE_STORAGE' && E.KEY() === 'MK' && E.LAST_KEY() === 'MLK' && E.S() === 'THE_S' && J(arrows) === J(['toast', 'mockRead', 'mockWrite', 'mockEnv']), J(arrows));
+  let flags = false; if (E) { E.warned = true; E.lost = true; flags = c._mockWarned === true && c._mockLost === true && E.warned === true; c._mockLost = false; flags = flags && E.lost === false; }
+  ok('and reads and writes the page\'s _mockWarned and _mockLost', flags);
+  let fresh = false; if (F) { F.clearAnnounce(); F.figCache = 'FC1'; fresh = called.includes('clearAnnounce') && c.figCache === 'FC1' && F.figCache === 'FC1' && F.S() === 'THE_S'; }
+  ok('MOCK_FRESH_ENV, run, reaches the page\'s clearAnnounce, hands S, and writes the page\'s figCache', fresh);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
