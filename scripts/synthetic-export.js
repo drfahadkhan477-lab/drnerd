@@ -127,7 +127,11 @@ function drawSector(px, w, h, seed) {
     let v = 0;
     if (dy > 0 && r < R && Math.abs(a) < half) {
       const d = r / R, wall = walls.reduce((m, c) => Math.max(m, Math.exp(-(((d - c) * 26) ** 2))), 0);
-      v = Math.round(255 * Math.min(1, (0.12 + 0.75 * wall) * (0.45 + 0.55 * rnd())));
+      /* Speckle in cells of 6x3 pixels and twelve grey levels, hashed from the cell: noise drawn pixel by pixel does not
+         compress, and made each sector half a megabyte (the single file went from 12 to 56 MB). */
+      const cell = Math.imul((x / 6 | 0) * 73856093 ^ (y / 3 | 0) * 19349663 ^ seed * 83492791, 2654435761) >>> 0;
+      const grain = 0.45 + 0.55 * ((cell >>> 8) % 1000) / 1000;
+      v = Math.round(Math.min(1, (0.12 + 0.75 * wall) * grain) * 11) * 23;
     }
     px[i] = px[i + 1] = px[i + 2] = v;
   }
