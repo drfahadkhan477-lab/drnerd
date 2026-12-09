@@ -218,24 +218,48 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
         }, null, { timeout: 8000 }).then(h => h.jsonValue(), () => null); };
       const greyDay = await steam('daylight'), paleNight = await steam('midnight');
       ok('the steam is a grey ink on a light card and a pale one on a dark card', greyDay !== null && paleNight !== null && greyDay < 160 && paleNight > 200, JSON.stringify({ daylight: greyDay, midnight: paleNight }));
+      /* B3 (docs/DESIGN-PLAN.md): the gauge's needle, drawn on a canvas of its own over the painted dial, turns with the
+         ventricle's pressure. At the hero's size the needle is a few pixels, too few to read an angle from, so the two
+         halves are read apart: pixels of the needle's colour (--gauge-needle) are on the gauge's canvas in most frames,
+         and the angle the drawing used, which MedicalHeart.gauge() reports, swings more than 60 degrees over a second of
+         sinus beats (a needle that does not turn reports one angle). */
+      await page.evaluate(() => heroMon.setRhythm('sinus'));
+      const gauge = await page.evaluate(async () => {
+        const c = document.querySelector('.hero-medical-gauge'), g = c.getContext('2d'), st = getComputedStyle(document.querySelector('.hero-medical-model'));
+        const t = document.createElement('canvas').getContext('2d'); t.fillStyle = st.getPropertyValue('--gauge-needle').trim(); t.fillRect(0, 0, 1, 1);
+        const [nr, ng, nb] = t.getImageData(0, 0, 1, 1).data, degs = []; let inked = 0;
+        // A precondition: the beats are under way, so the needle has left its rest before the first R wave.
+        await new Promise(r => setTimeout(r, 1500));
+        for (let f = 0; f < 40; f++) {
+          await new Promise(r => requestAnimationFrame(r));
+          const d = g.getImageData(0, 0, c.width, c.height).data;
+          for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && Math.abs(d[i] - nr) < 24 && Math.abs(d[i + 1] - ng) < 24 && Math.abs(d[i + 2] - nb) < 24) { inked++; break; }
+          const s = MedicalHeart.gauge(); if (s && s.drawn && Number.isFinite(s.deg)) degs.push(s.deg);
+        }
+        return { inked, frames: degs.length, swing: degs.length ? +(Math.max(...degs) - Math.min(...degs)).toFixed(1) : 0 };
+      });
+      ok('the gauge\'s needle is drawn on the dial and turns with the pressure', gauge.inked >= 30 && gauge.frames >= 30 && gauge.swing > 60, JSON.stringify(gauge));
       /* B2 (docs/DESIGN-PLAN.md): the steam is the stroke volume, so a rhythm that ejects nothing makes none. In VF, after
          the last sinus puff has risen away, the heart is still and the steam canvas empty for two seconds. */
-      await page.evaluate(() => heroMon.setRhythm('vfib'));
+      /* A precondition: Home's rhythm rotation is held for the check, or it moves on to a beating rhythm mid-window (it did,
+         in WebKit, at 1.8 s), and every frame counted is a frame of VF. */
+      await page.evaluate(() => { clearInterval(heroRotateTimer); heroRotateTimer = -1; heroMon.setRhythm('vfib'); });
       const vf = await page.evaluate(async () => {
         const c = document.querySelector('.hero-medical-view canvas[aria-hidden="true"]'), m = document.querySelector('.hero-medical-model');
         await new Promise(r => setTimeout(r, 1200));
-        let ink = 0, pump = 0, frames = 0;
+        let ink = 0, pump = 0, frames = 0, other = 0;
         const end = performance.now() + 2000;
         while (performance.now() < end) {
           await new Promise(r => requestAnimationFrame(r)); frames++;
+          if ((typeof heroMon.o.kind === 'function' ? heroMon.o.kind() : heroMon.o.kind) !== 'vfib') other++;
           const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
           for (let i = 3; i < d.length; i += 4) if (d[i] > 10) ink++;
           pump = Math.max(pump, +m.style.getPropertyValue('--heart-pump') || 0);
         }
-        return { ink, pump, frames };
+        return { ink, pump, frames, other };
       });
-      await page.evaluate(() => heroMon.setRhythm('sinus'));
-      ok('in VF the heart ejects nothing: no beat and no steam for two seconds', vf.frames > 10 && vf.ink === 0 && vf.pump === 0, JSON.stringify(vf));
+      await page.evaluate(() => { heroRotateTimer = null; heroMon.setRhythm('sinus'); syncHomeMotion(); });
+      ok('in VF the heart ejects nothing: no beat and no steam for two seconds', vf.frames > 10 && vf.other === 0 && vf.ink === 0 && vf.pump === 0, JSON.stringify(vf));
       await page.evaluate(t => setTheme(t), was);
     }
     // The model is chosen in Settings now (Home heart); the anatomical heart is what the rest of this suite measures.

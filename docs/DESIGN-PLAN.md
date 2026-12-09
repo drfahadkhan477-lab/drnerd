@@ -53,6 +53,12 @@ the pump is the share of the stroke ejected (still through isovolumetric contrac
 closure, held through relaxation), scaled for a short filling time; the base descends to a still apex; a puff of steam
 leaves for every 9 mL ejected, so VF makes none. `verify-heroheart-pure` and `verify-homepager` hold it.
 
+*Done (December 2026), B3:* the gauge's dial is found in the GLB by a ray cast through its centre in a render (the
+same reconstruction puts the known vent exactly where the viewer reports it); the viewer projects it once per size, and a
+canvas of its own draws an enamel face, ticks every 25 mmHg and a red needle at the ventricle's pressure from
+`MedicalHeart.cycle()` (121 mmHg at its peak, 9 at end-diastole; a weak beat peaks lower; VF quivers near zero).
+The colours are tokens (`--gauge-face`, `--gauge-ink`, `--gauge-needle`).
+
 **Inspect the engine** (owner's decision): a full-screen viewer opened from the hero's menu, so a tap still pauses
 the heart. Drag to turn, pinch to zoom, draw only while a finger moves. Hotspots map the metaphor to the physiology:
 the gauge to the Wiggers diagram, the exhaust to stroke volume and output, the gears to the conduction system and the

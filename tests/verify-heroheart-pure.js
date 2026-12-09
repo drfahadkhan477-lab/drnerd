@@ -513,6 +513,15 @@ head('the mechanical heart beats on the cardiac cycle: the pump is the ventricle
     ok('a sinus beat ejects Physio\'s stroke volume, which is what the steam is drawn from', Math.abs(sv - (P.EDV - P.ESV)) < 1.5, `${sv.toFixed(1)} mL of ${P.EDV - P.ESV}`);
     ok('at 180 a minute the short filling makes a weaker beat, but still a beat', svFast < 0.75 * sv && svFast >= 0.29 * (P.EDV - P.ESV) && Math.max(...fast.map(c => c.pump)) < 0.75,
        `${svFast.toFixed(1)} mL`);
+    /* B3: the gauge reads the ventricle's pressure, and its needle sweeps 240 degrees over 0 to 150 mmHg. */
+    const needle = box.MedicalHeart.needle, d = P.derived();
+    ok('the needle\'s scale: 0 mmHg at -120 degrees, 75 straight up, 150 at +120, held to the dial\'s ends',
+       typeof needle === 'function' && needle(0) === -120 && needle(75) === 0 && needle(150) === 120 && needle(300) === 120 && needle(-5) === -120,
+       typeof needle === 'function' ? [0, 75, 150, 300, -5].map(needle).join(', ') : 'no needle()');
+    const peak = Math.max(...beat.map(c => c.pressure)), fastPeak = Math.max(...fast.map(c => c.pressure));
+    ok('the gauge peaks at the ventricle\'s systolic pressure and starts each beat near its end-diastolic one',
+       Math.abs(peak - d.lvSys) < 2 && Math.abs(beat[0].pressure - d.lvEdp) < 3, `peak ${peak.toFixed(1)} of ${d.lvSys}; at R ${beat[0].pressure.toFixed(1)} of ${d.lvEdp}`);
+    ok('and a weak beat at 180 a minute peaks lower', fastPeak < 0.9 * peak, `${fastPeak.toFixed(1)} mmHg`);
   }
 }
 
