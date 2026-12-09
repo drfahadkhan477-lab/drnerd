@@ -22,7 +22,7 @@
                    for none)
        notes       the notes there are to search (the page's nsShelf())
        kit         what the markup uses of the page: { ns, search, e, md, icon }: NoteSearch, which ranks, quotes
-                   and marks; the page's ranker (nsSearch), handed to it; the page's escape, md() and icon()
+                   and marks; the page's search(), handed to it as an arrow; the page's escape, md() and icon()
                    (resultsHtml uses ns and e alone)
 
    Every word of a note, of its id and of the query reaches the page through e(), or through NoteSearch.highlight,

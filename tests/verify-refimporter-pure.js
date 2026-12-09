@@ -146,8 +146,26 @@ function world(over = {}) {
     const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
     const lines = ['function refAbsorbImages(body, byPath, byName, report){ return RefImporter.absorb(body,byPath,byName,report,REF_IMPORTER_ENV); }',
       'function refImportText(){ return RefImporter.pick(REF_IMPORTER_ENV); }'];
-    ok('refImportText and refAbsorbImages are one line each into the module, and the page keeps blobBytes and blobText',
-       lines.every(l => app.split(l).length === 2) && /\nfunction blobBytes\(f\)\{/.test(app) && /\nfunction blobText\(f\)\{/.test(app));
+    /* blobBytes and blobText moved here in E1 part 7n, as bytes() and text(); the page keeps each name as one line. */
+    ok('refImportText, refAbsorbImages, blobBytes and blobText are one line each into the module',
+       lines.every(l => app.split(l).length === 2) && app.split('\nfunction blobBytes(f){ return RefImporter.bytes(f); }').length === 2 &&
+       app.split('\nfunction blobText(f){ return RefImporter.text(f); }').length === 2);
+    /* What they do: a Blob's own method where it has one, else FileReader, whose error rejects. */
+    const R = require('../src/app/refimporter.js').RefImporter;
+    const realFR = global.FileReader;
+    const reads = [];
+    global.FileReader = function () { const r = this; this.readAsArrayBuffer = f => { reads.push('bytes ' + f.name); setImmediate(() => { if (f.bad) { r.error = new Error('denied'); r.onerror(); } else { r.result = 'AB:' + f.name; r.onload(); } }); };
+      this.readAsText = f => { reads.push('text ' + f.name); setImmediate(() => { r.result = 'T:' + f.name; r.onload(); }); }; };
+    {
+      try {
+        const own = await R.bytes({ name: 'a', arrayBuffer: () => Promise.resolve('own-ab') }), ownT = await R.text({ name: 'a', text: () => Promise.resolve('own-t') });
+        const fb = await R.bytes({ name: 'old.png' }), fbT = await R.text({ name: 'old.md' });
+        let refused = null; try { await R.bytes({ name: 'x', bad: true }); } catch (err) { refused = err.message; }
+        ok('bytes() and text(): the Blob\'s own method where it has one, FileReader where it has not (Safari below 14), and an unreadable file rejects',
+           own === 'own-ab' && ownT === 'own-t' && fb === 'AB:old.png' && fbT === 'T:old.md' && refused === 'denied' && JSON.stringify(reads) === JSON.stringify(['bytes old.png', 'text old.md', 'bytes x']),
+           JSON.stringify([own, ownT, fb, fbT, refused, reads]));
+      } finally { global.FileReader = realFR; }
+    }
     const slot = app.indexOf('@@SLOT[src:src/app/refimporter.js]@@'), env = app.indexOf('const REF_IMPORTER_ENV={');
     ok('the module is slotted once, before the env and the names', app.split('@@SLOT[src:src/app/refimporter.js]@@').length === 2 && slot >= 0 && slot < env && env < app.indexOf(lines[1]));
     const asked = [...new Set([...MOD.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();

@@ -975,6 +975,25 @@ Whether the scan's credit is open (`heroCreditOpen`) and the bullseye drawn (`ho
 `verify-heroheart-pure` (39 new checks over a stub document and env, and `HERO_ENV` read from the page and run) and
 `verify-bullseye-pure` (the page's reading replaced by `mountHome` run over a window), each new or changed check seen to fail.
 Next: 7u and 7v, Home's pearl, question of the day, wallpaper, pager and Brain page, as one PR; then 7n.
+*Done (9 December 2026):* part 7n, the notes and their index (`docs/ARCHITECTURE.md`, "What is left (E1 part 7)"), taken out
+of order. Each body as it stood (undoing the renames gives back the shell's text exactly; inside a module
+its own `Ranker.step`, `Ranker.search` and `RefSeed.apply` lose the prefix): `refSeedApply` is `RefSeed.sync` over
+`REF_SEED_ENV`; `indexStep`, `buildIndex`, `warmIndex`, `invalidateIndex` and `search` are `Ranker.indexStep`, `build`, `warm`,
+`invalidate` and `find` over `INDEX_ENV`, which lends `IDX`, `VOCAB`, `IDXJOB`, `IDXWARM` (the page's `let`s, which
+`verify-searchwarm` and `verify-retrieval` read) and `pearlCache`; `refAdd`, `refUpdate`, `refDelete`, `adoptRefs` and
+`rateNoteRecall` are `RefsScreen.addNote`, `updateNote`, `deleteNote`, `adopt` and `rateRecall` over `REF_STORE_ENV` (`REF` by
+getter and setter); `blobBytes` and `blobText` are `RefImporter.bytes` and `text`; `refImgSrc` and `refImgSize` are
+`RefAssets.src` and `size` over `REF_IMG_ENV`, the sizes read now the module's; `compareMemory` is `MemoryScreen.compare` over
+`MEMORY_ENV`. `nsSearch` is gone: the kit and `NOTESEARCH_ENV` hand `(q,o)=>search(q,o)`. `REF`'s initializer reaches
+`invalidateIndex` at load, so `ranker.js`'s slot, the index's state and `INDEX_ENV` now stand above it, with `REF_SEED_ENV`;
+`pearlCache` is still declared far below, and the map still says so: at load the throw is caught inside the sync, as before.
+Held by `verify-refseed-pure`, `verify-ranker-pure`, `verify-refs-pure`, `verify-refimporter-pure`, `verify-imagesize-pure`,
+`verify-memoryscreen-pure` and `verify-notesearchscreen-pure`, each extended with the moved behaviour over stub envs and the
+page's lines; `verify-indexwarm-pure`, `verify-phrase-pure`, `verify-apexctx-pure` and `verify-memory-pure` cut the ranker's new
+place as a part of its own; `verify-ipad-pure` finds the two Blob reads in the importer and none in the shell. Each new or
+changed check seen to fail, but one: with no figure store a delete's guard is behind its catch, so that check claims only that
+nothing is thrown out of the delete.
+Next: 7u and 7v, as one PR; then 7p, 7q and 7r.
 *Done (9 December 2026):* parts 7u and 7v, Home's pearl, question of the day, wallpaper, pager and Brain page, as one PR at the
 owner's ask. `dailyPaint`, `dailyAnswer`, `dailyAnother`, `duoShow` and `dailyOpen` are `src/app/dailyq.js`'s (`DailyQ.paint`,
 `choose`, `swap`, `show`, `open`), over `DAILYQ_ENV`; `pearlAll`, `pearlOpen`, `pearlNext`, `dismissHello`, `homeWallpaper`,
@@ -986,7 +1005,7 @@ listener (`homeRaf`, `homeSized`) are the module's. The split build still calls 
 `verify-homescreen-pure` (the twenty handlers over a stub document, and `HOME_PAGE_ENV` read from the page and run) and
 `verify-dailyq-pure` (the card's five, and `DAILYQ_ENV`), with `verify-pearlbake-pure` and `verify-gnav-pure` reading the
 bodies where they now are; each new or changed check seen to fail.
-Next: 7n, the notes and their index.
+Next: 7p, 7q and 7r.
 
 **E2 — Delegated events, then a real `script-src`.** Replace `onclick="fn(this)"`
 with `data-action` attributes and one delegated listener per root, screen by

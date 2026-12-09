@@ -42,6 +42,8 @@ const code = [
      groundedTurnLeft from a `let` that happened to stand inside the next cut, and pendingNav from a plain property
      below; neither was the page's. `window` is this world itself (world() below), as in the page. */
   cut(APP, '@@SLOT[src:src/core/apexturn.js]@@', "pendingNav:apexTurnView('nav')});", { inclusive: true }),
+  /* The ranker, the index's state and INDEX_ENV stand above REF's initializer since E1 part 7n: their own cut, first. */
+  cut(APP, '@@SLOT[src:src/core/ranker.js]@@', 'stubTerms:t=>stubTerms(t)};', { inclusive: true }),
   cut(APP, '@@SLOT[src:src/core/terms.js]@@', 'function refAdd(title,body,tags,source){'),
   cut(APP, 'const TOOLS=[', '\n/* pendingNav and toolTrace are views of the turn\'s state'),
   /* apexAway() is one line into src/app/mock.js since E1 part 7o: the module, as its slot writes it, comes too. */

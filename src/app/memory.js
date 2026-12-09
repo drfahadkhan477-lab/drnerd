@@ -91,5 +91,13 @@ function forgetAll(env){
 }
 function go(env){ env.show('memory'); env.render(); env.top(); }
 
-root.MemoryScreen = { screenHtml, forget, forgetAll, go };
+/* A memory set beside the notes that say the same, or not: app/systole.html's compareMemory(), as it stood (roadmap E1,
+   part 7n), over MEMORY_ENV, which lends Memory, RefComparison, memoryPair, goRefs and e (by getter: the page declares e
+   below the env). */
+function compare(el,env){
+  const memory=env.Memory.all().find(entry=>entry.id===el.dataset.memoryId);
+  env.RefComparison.show(el,env.memoryPair(memory),env.goRefs,env.e);
+}
+
+root.MemoryScreen = { screenHtml, forget, forgetAll, go, compare };
 })(typeof window !== 'undefined' ? window : this);
