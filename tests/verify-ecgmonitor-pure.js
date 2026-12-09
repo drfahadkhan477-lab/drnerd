@@ -185,8 +185,9 @@ section('the page: ECGMonitor a const, feedbackBlip one line, the slot above eve
   ok('the page keeps no monitor class of its own', !/\bclass\s+ECGMonitor\b/.test(page) && !/new\s+ECGMonitor\(cv,\{kind:ok/.test(page));
   const SLOT = '@@SLOT[src:src/ui/ecgmonitor.js]@@', ENV = 'const ECG_MONITOR_ENV=';
   const at = t => page.indexOf(t);
-  const users = ['const LAB_ENV=', 'function mountHero(', 'new ECGMonitor('].map(t => [t, at(t)]);
-  ok('the slot once, then ECG_MONITOR_ENV, then the const, above LAB_ENV, mountHero and every monitor the page makes',
+  /* Home's strip is made by src/ui/heroheart.js since roadmap E1, part 7t, over HERO_ENV, which lends it the const. */
+  const users = ['const LAB_ENV=', 'function mountHero(', 'const HERO_ENV='].map(t => [t, at(t)]);
+  ok('the slot once, then ECG_MONITOR_ENV, then the const, above LAB_ENV, mountHero, HERO_ENV and every monitor the page makes',
      count(SLOT) === 1 && count(ENV) === 1 && at(SLOT) < at(ENV) && at(ENV) < at(CONST) && at('function rhythmMV(') < at(ENV)
      && users.every(([, i]) => i > at(CONST)) && [...page.matchAll(/new ECGMonitor\(/g)].every(m => m.index > at(CONST)), J(users));
   const envLine = (page.match(/const ECG_MONITOR_ENV=[^\n]*\n/) || [''])[0];

@@ -251,7 +251,7 @@ jobs:
         run: node tests/verify-ink-pure.js
       - name: the ECG along the pearl's card - only on Home's first page and visible, once per column, the contrast budget halved when dark, the tail one stroke, still under reduced motion (31 checks)
         run: node tests/verify-pearlcurrent-pure.js
-      - name: the 3D heart on Home - built once at the bake's grid, then moved and woken, the photograph without WebGL2, a lost context rebuilt, and in the split build the first draw waits for the module (38 checks)
+      - name: the 3D heart on Home - built once at the bake's grid, then moved and woken, the photograph without WebGL2, a lost context rebuilt, and in the split build the first draw waits for the module (91 checks)
         run: node tests/verify-heroheart-pure.js
       - name: importing into the library - notes by section, figures stored and linked by path, a zip without its macOS shadows, a summary that says what was lost (28 checks)
         run: node tests/verify-refimporter-pure.js
@@ -315,7 +315,7 @@ jobs:
         run: node tests/verify-homescreen-pure.js
       - name: the question of the day - only a whole question with no figure, the same all day, Another never the one shown, the streak by the calendar, the first answer kept, and the card before and after (39 checks)
         run: node tests/verify-dailyq-pure.js
-      - name: the Brain door's bullseye - a segment per chapter, fills in proportion, drawn sharp, easing from what was shown, stopped when hidden or out of view, still with Reduce Motion (38 checks)
+      - name: the Brain door's bullseye - a segment per chapter, fills in proportion, drawn sharp, easing from what was shown, stopped when hidden or out of view, still with Reduce Motion (43 checks)
         run: node tests/verify-bullseye-pure.js
       - name: the Apex panel shows its head, the setup where there is no key, the thread, what a reply drew on, its figures, the prompts and the box, and the page's lines draw it over its own helpers, prompts and markdown; and the place you had scrolled to is kept, written only when it changes, and the actions on this device and the tool chips are drawn as the page drew them (73 checks)
         run: node tests/verify-apexpanel-pure.js

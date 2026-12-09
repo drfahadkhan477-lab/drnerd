@@ -171,19 +171,52 @@ head('the page draws it with Home, from the Brain page\'s mastery');
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const n = t => page.split(t).length - 1;
   const slot = page.indexOf('@@SLOT[src:src/ui/bullseye.js]@@');
-  ok('the module is slotted once, above the page\'s mountBullseye()', slot >= 0 && n('@@SLOT[src:src/ui/bullseye.js]@@') === 1 && slot < page.indexOf('function mountBullseye(){'));
-  ok('mounted each time Home is, after the pearl, the last one destroyed first',
-     /function mountHero\(\)\{\n  mountPearlCurrent\(\);\n  pearlWatch\(\);\n  mountBullseye\(\);/.test(page) && n("if(homeBull){ homeBull.destroy(); homeBull=null; }") === 1);
-  ok('each chapter with questions, its mastery from masteryFor() and its share seen from the cards started, its colour resolved',
-     n('data:()=>CHAPTERS.filter(ch=>POOL.some(q=>q.ch===ch)).map(ch=>{') === 1 && n('return {name:ch,m:masteryFor(ch),seen:qs.length?seen/qs.length:0,color:cssColor(CH_COLORS[ch])};') === 1
-     && n('const qs=POOL.filter(q=>q.ch===ch), seen=qs.filter(q=>S.srs[q.id]).length;') === 1);
-  /* cssColor, run as the page wrote it, over a stand-in for the computed style. */
-  const fn = (page.match(/function cssColor\(v\)\{[\s\S]*?\n\}/) || [''])[0];
-  const css = { '--chapter-x': ' #102030 ', '--teal': '#0f766e' };
-  const run = (v, tokens) => new Function('getComputedStyle', 'document', fn + '\nreturn cssColor(' + JSON.stringify(v) + ');')(() => ({ getPropertyValue: k => (tokens || css)[k] || '' }), { documentElement: {} });
+  /* cssColor() and mountBullseye() are the module's since roadmap E1, part 7t; the page keeps each as one line, and
+     mountHero(), which mounts it each time Home is, is src/ui/heroheart.js's (tests/verify-heroheart-pure.js). */
+  const LINES = ['function cssColor(v){ return Bullseye.cssColor(v); }', 'function mountBullseye(){ return Bullseye.mountHome(HERO_ENV); }'];
+  ok('the module is slotted once, above the page\'s two lines into it, each declared once',
+     slot >= 0 && n('@@SLOT[src:src/ui/bullseye.js]@@') === 1 && LINES.every(l => n(l) === 1 && page.indexOf(l) > slot) && n('function cssColor(') === 1 && n('function mountBullseye(') === 1);
+  ok('and their bodies are no longer the page\'s', n('homeBull') === 0 && n('data:()=>CHAPTERS.filter(') === 0 && n('const tok=name=>getComputedStyle(') === 0);
+}
+
+head('mounted on Home over HERO_ENV, from the Brain page\'s mastery (part 7t)');
+{
+  const vm = require('vm');
+  const SRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'bullseye.js'), 'utf8');
+  /* The module in a context of its own, whose window is a world above, its document holding Home's canvas or not. */
+  const home = (o = {}) => {
+    const W = world({ reduced: o.reduced }), log = [];
+    W.matchMedia = q => ({ matches: q === '(prefers-reduced-motion: reduce)' && !!o.reduced });
+    const tokens = o.tokens || { '--chapter-x': ' #102030 ', '--teal': '#0f766e' };
+    const c = { window: W, document: { getElementById: id => id === 'homeBullseye' && !o.noCanvas ? W.canvas : null, documentElement: {} },
+      getComputedStyle: () => ({ getPropertyValue: k => tokens[k] || '' }) };
+    vm.createContext(c); vm.runInContext(SRC, c);
+    const M = W.Bullseye;
+    const env = { CHAPTERS: ['A', 'B', 'C'], POOL: [{ id: 1, ch: 'A' }, { id: 2, ch: 'A' }, { id: 3, ch: 'B' }], S: { srs: { 1: {} } },
+      CH_COLORS: { A: 'var(--chapter-x)', B: '#aabbcc' },
+      masteryFor: ch => { log.push('masteryFor ' + ch); return ch === 'A' ? 0.25 : 0; },
+      cssColor: v => { log.push('cssColor ' + v); return M.cssColor(v); },
+      themeIsDark: () => !!o.dark };
+    return { W, M, env, log, run: () => { try { M.mountHome(env); return 'ran'; } catch (err) { return 'THREW ' + err.message; } } };
+  };
+  const a = home(), ran = a.run(); a.W.tick(16); a.W.tick(1500);
+  ok('with the canvas on Home, it is mounted there and draws in a frame', ran === 'ran' && a.W.log.length > 0 && a.W.observed[0] === a.W.canvas, ran);
+  ok('each chapter with questions: its mastery from the page\'s masteryFor(), its share seen from the cards started; a chapter with none left out',
+     J(a.M._shown.get('A')) === J({ m: 0.25, seen: 0.5 }) && J(a.M._shown.get('B')) === J({ m: 0, seen: 0 }) && a.log.includes('masteryFor A') && !a.M._shown.has('C'), J([...a.M._shown]));
+  const cols = [...new Set(fillsOf(a.W.log).map(f => f[1]))];
+  ok('its colour resolved by the page\'s cssColor(): a token to the theme\'s value, a plain colour kept', a.log.includes('cssColor var(--chapter-x)') && a.log.includes('cssColor #aabbcc') && J(cols) === J(['#102030', '#aabbcc']), J(cols));
+  a.run();
+  ok('mounted again, the last one is destroyed first', a.W.disconnected === 1 && a.W.observed.length === 2);
+  const none = home({ noCanvas: true });
+  ok('with no canvas on the screen, nothing is mounted', none.run() === 'ran' && none.W.frames.length === 0 && none.W.observed.length === 0);
+  const r = home({ reduced: true }); r.run(); r.W.tick(16);
+  ok('Reduce Motion is the window\'s answer: drawn once, still', r.W.log.filter(l => l[0] === 'clear').length === 1 && r.W.frames.length === 0);
+  const lt = home(), dk = home({ dark: true }); lt.run(); dk.run(); lt.W.tick(16); dk.W.tick(16);
+  ok('and the dark theme the page\'s themeIsDark()', fillsOf(lt.W.log)[0][2] === 0.2 && fillsOf(dk.W.log)[0][2] === 0.3, J([fillsOf(lt.W.log)[0], fillsOf(dk.W.log)[0]]));
+  const t = home();
   ok('a token is read as the theme sets it; a plain colour is kept; an unknown token is the theme\'s teal; with no teal, the keyword',
-     run('var(--chapter-x)') === '#102030' && run('#abcdef') === '#abcdef' && run('var(--nope)') === '#0f766e' && run('var(--nope)', {}) === 'teal', [run('var(--chapter-x)'), run('var(--nope)'), run('var(--nope)', {})].join(' '));
-  ok('reduced motion and the dark theme are the page\'s own answers', n("reduced:()=>!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches),") === 1 && n("dark:()=>typeof themeIsDark==='function'&&themeIsDark()});") === 1);
+     t.M.cssColor('var(--chapter-x)') === '#102030' && t.M.cssColor('#abcdef') === '#abcdef' && t.M.cssColor('var(--nope)') === '#0f766e' && home({ tokens: {} }).M.cssColor('var(--nope)') === 'teal',
+     [t.M.cssColor('var(--chapter-x)'), t.M.cssColor('var(--nope)')].join(' '));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
