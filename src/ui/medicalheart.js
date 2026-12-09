@@ -56,7 +56,8 @@ function steamSprite(canvas) {
 function lightsOf(v) {
   const style = getComputedStyle(v.model), read = name => style.getPropertyValue(name).trim();
   const lights = {key: read('--brass-key'), rim: read('--brass-rim'), fill: read('--brass-fill'), exposure: read('--brass-exposure')};
-  return {lights, sig: [lights.key, lights.rim, lights.fill, lights.exposure, getComputedStyle(v.canvas).color].join('|')};
+  const gauge = {face: read('--gauge-face'), ink: read('--gauge-ink'), needle: read('--gauge-needle')};
+  return {lights, gauge, sig: [lights.key, lights.rim, lights.fill, lights.exposure, getComputedStyle(v.canvas).color, gauge.face, gauge.ink, gauge.needle].join('|')};
 }
 
 function clearMotion(v) {
@@ -69,6 +70,8 @@ function clearMotion(v) {
   v.ejected = 0;
   v.model.style.removeProperty('--heart-pump');
   if (v.ink) v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height);
+  if (v.dialInk) v.gctx.clearRect(0, 0, v.gauge.width, v.gauge.height);
+  v.dialInk = false;
   v.ink = false;
 }
 
@@ -88,7 +91,37 @@ function cycle(sinceR, rr, P) {
   const t = (sinceR < sys ? R_AT + (SYS_END - R_AT) * sinceR / sys
     : SYS_END + (1 + R_AT - SYS_END) * Math.min(1, (sinceR - sys) / fill)) % 1;
   const share = (P.EDV - P.lvVolume(t)) / (P.EDV - P.ESV);
-  return {t, f, pump: f * share, volume: P.EDV - f * share * (P.EDV - P.ESV)};
+  /* The gauge reads the ventricle's pressure; a weaker beat peaks lower (the same stand-in, 0.6 + 0.4 of the factor). */
+  return {t, f, pump: f * share, volume: P.EDV - f * share * (P.EDV - P.ESV), pressure: P.lvPressure(t) * (.6 + .4 * f)};
+}
+
+/* The gauge's needle, in degrees from twelve o'clock: 0 mmHg at -120, 150 mmHg at +120, held to the dial's ends. */
+function needle(mmHg) { return -120 + 240 * Math.max(0, Math.min(150, mmHg || 0)) / 150; }
+
+/* The dial, drawn over the painted one on a canvas of its own (docs/DESIGN-PLAN.md, B3): a clean face, a tick every 25 mmHg,
+   and the needle at the ventricle's pressure. The viewer gives the dial's centre and its right and up radii as shares of the
+   canvas; the beat's scale about the apex moves them as it moves the model. Under 12px across it is left as painted. */
+function drawDial(v, ctx, w, h, mmHg, pump) {
+  const d = v.dial, base = Number.isFinite(v.vent?.base) ? v.vent.base : .92;
+  if (!d) return false;
+  const sx = 1 - .035 * pump, sy = 1 - .1 * pump;
+  const cx = w * (.5 + (d.x - .5) * sx), cy = h * (base + (d.y - base) * sy);
+  const R = [w * d.rx * sx, h * d.ry * sy], U = [w * d.ux * sx, h * d.uy * sy];
+  if (2 * Math.hypot(R[0], R[1]) * (v.model.clientWidth / w || 0) < 12) return false;
+  const at = (deg, r) => { const a = deg * Math.PI / 180, s = Math.sin(a) * r, c = Math.cos(a) * r; return [cx + s * R[0] + c * U[0], cy + s * R[1] + c * U[1]]; };
+  ctx.save();
+  ctx.setTransform(R[0], R[1], U[0], U[1], cx, cy);
+  ctx.beginPath(); ctx.arc(0, 0, .86, 0, 2 * Math.PI); ctx.restore();
+  const g = v.look?.gauge || {};
+  ctx.fillStyle = g.face || 'white'; ctx.fill();
+  ctx.strokeStyle = g.ink || 'black'; ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1, .05 * Math.hypot(R[0], R[1]));
+  for (let p = 0; p <= 150; p += 25) { const [x1, y1] = at(needle(p), .62), [x2, y2] = at(needle(p), .78); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+  v.needleDeg = needle(mmHg);
+  const [nx, ny] = at(v.needleDeg, .7);
+  ctx.strokeStyle = g.needle || 'red'; ctx.lineWidth = Math.max(1.2, .09 * Math.hypot(R[0], R[1]));
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(nx, ny); ctx.stroke();
+  return true;
 }
 
 function sample(kind, time, voltage) {
@@ -111,9 +144,12 @@ function draw(time) {
   if (!v?.moving) return;
   const P = root.Physio, beating = !!P && time - v.lastPulse < 2500;
   let pump = 0;
+  /* With no beat the needle rests near zero, and in VF it quivers there: a ventricle that fibrillates makes no pressure. */
+  v.mmHg = v.rhythm === 'vfib' ? 6 + 3 * Math.sin(time / 41) + 2 * Math.sin(time / 13) : 2;
   if (beating) {
     const c = cycle(time - v.lastPulse, v.rr, P);
     pump = Math.round(100 * c.pump) / 100;
+    v.mmHg = c.pressure;
     /* The steam is the stroke volume: a puff for every 9 mL the ventricle loses, so a full beat sends out about eight, a
        weak one fewer, and a rhythm that ejects nothing sends none. It leaves from the outlet where it is now, as the base
        descends. */
@@ -129,6 +165,13 @@ function draw(time) {
   if (pump !== v.pump) {
     v.model.style.setProperty('--heart-pump', String(pump));
     v.pump = pump;
+  }
+  /* The gauge has a canvas of its own, over the steam: it is drawn every frame the heart moves, the steam only while a
+     puff is in the air. */
+  if (v.gctx && v.dial) {
+    const g = v.gauge;
+    v.gctx.clearRect(0, 0, g.width, g.height);
+    v.dialInk = drawDial(v, v.gctx, g.width, g.height, v.mmHg, v.pump);
   }
   if (!v.ctx || !v.sprite || !v.vent) return;
   const {canvas, ctx, vent, smoke} = v;
@@ -185,6 +228,7 @@ function placeGlow(v) {
 function fitSteam(v, vent) {
   v.vent = vent;
   v.box = vent.box || null;
+  v.dial = vent.dial || null;
   v.model.style.setProperty('--vent-x', (100 * vent.x) + '%');
   v.model.style.setProperty('--vent-y', (100 * vent.y) + '%');
   if (Number.isFinite(vent.base)) v.panel?.style.setProperty('--heart-base', (100 * vent.base).toFixed(1) + '%');
@@ -194,9 +238,9 @@ function fitSteam(v, vent) {
   const scale = Math.min(devicePixelRatio || 1, 1.5, 480 / Math.max(w, h));
   const width = Math.max(1, Math.round(w * scale)), height = Math.max(1, Math.round(h * scale));
   if (v.canvas.width !== width || v.canvas.height !== height) {
-    v.canvas.width = width;
-    v.canvas.height = height;
-    v.ink = false;
+    v.canvas.width = v.gauge.width = width;
+    v.canvas.height = v.gauge.height = height;
+    v.ink = v.dialInk = false;
   }
 }
 
@@ -249,7 +293,10 @@ function sync(panel, config, active, stop, refresh) {
     model.setAttribute('role', 'img');
     model.setAttribute('aria-label', 'Steampunk heart with a pressure gauge and gears');
     canvas.setAttribute('aria-hidden', 'true');
-    const v = view = {config, model, canvas, ctx: canvas.getContext('2d'), refresh,
+    const gauge = document.createElement('canvas');
+    gauge.className = 'hero-medical-gauge';
+    gauge.setAttribute('aria-hidden', 'true');
+    const v = view = {config, model, canvas, ctx: canvas.getContext('2d'), gauge, gctx: gauge.getContext('2d'), refresh,
       controller: new AbortController(), smoke: [], inView: !root.IntersectionObserver};
     clearMotion(v);
     if (root.IntersectionObserver) v.observer = new IntersectionObserver(entries => {
@@ -265,7 +312,7 @@ function sync(panel, config, active, stop, refresh) {
     if (v.panel !== panel) {
       v.observer?.disconnect();
       v.panel = panel;
-      panel.querySelector('.hero-medical-view').replaceChildren(v.model, v.canvas);
+      panel.querySelector('.hero-medical-view').replaceChildren(v.model, v.canvas, v.gauge);
       v.sprite = steamSprite(v.canvas);
       v.inView = !v.observer;
       v.observer?.observe(panel);
@@ -294,6 +341,8 @@ function sync(panel, config, active, stop, refresh) {
   return ready;
 }
 
-root.MedicalHeart = { sync, sample, draw, urls, cycle, failed: panel => !!view?.failed && view.panel === panel,
-  silhouette: () => view?.ready ? silhouette(view) : null };
+root.MedicalHeart = { sync, sample, draw, urls, cycle, needle, failed: panel => !!view?.failed && view.panel === panel,
+  silhouette: () => view?.ready ? silhouette(view) : null,
+  // What the gauge last drew: whether it drew, and the needle's angle (verify-homepager).
+  gauge: () => view?.ready ? {drawn: !!view.dialInk, deg: view.needleDeg} : null };
 })(typeof window === 'undefined' ? this : window);

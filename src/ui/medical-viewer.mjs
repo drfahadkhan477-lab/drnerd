@@ -141,6 +141,13 @@ export async function mount(canvas, modelUrl, { signal, onVent, onError, lights 
   const vent = new Vector3(.023, .925, .217).applyQuaternion(heart.quaternion);
   // The apex, where the stage's shadow falls.
   const base = new Vector3(0, -1, 0);
+  /* The pressure gauge's dial, in the same centred model coordinates: found by casting a ray through the dial's centre in
+     a render, against the GLB itself (docs/DESIGN-PLAN.md, B3). Its face looks out along the normal; right and up span
+     the face, so three projected points give the ellipse the needle is drawn on. */
+  const dial = new Vector3(.205, .08, -.347).applyQuaternion(heart.quaternion);
+  const dialNormal = new Vector3(.98, .017, -.198).normalize().applyQuaternion(heart.quaternion);
+  const dialRight = new Vector3(0, 1, 0).cross(dialNormal).normalize(), dialUp = dialNormal.clone().cross(dialRight).normalize();
+  const DIAL_R = .0727;
   // Warm key from the upper left, a cool rim behind to lift the silhouette off the card.
   const key = new DirectionalLight(0xffe4c2, 2.6);
   key.position.set(-1.6, 2.4, 3);
@@ -205,7 +212,10 @@ export async function mount(canvas, modelUrl, { signal, onVent, onError, lights 
       const q = corner.clone().project(camera), x = (q.x + 1) / 2, y = (1 - q.y) / 2;
       left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
     }
-    onVent?.({x: (p.x + 1) / 2, y: (1 - p.y) / 2, base: (1 - b.y) / 2, box: {left, top, right, bottom}});
+    const at = v => { const q = v.clone().project(camera); return [(q.x + 1) / 2, (1 - q.y) / 2]; };
+    const [dx, dy] = at(dial), [rx, ry] = at(dial.clone().addScaledVector(dialRight, DIAL_R)), [ux, uy] = at(dial.clone().addScaledVector(dialUp, DIAL_R));
+    onVent?.({x: (p.x + 1) / 2, y: (1 - p.y) / 2, base: (1 - b.y) / 2, box: {left, top, right, bottom},
+      dial: {x: dx, y: dy, rx: rx - dx, ry: ry - dy, ux: ux - dx, uy: uy - dy}});
   }
   canvas.addEventListener('webglcontextlost', contextLost);
   signal?.addEventListener('abort', dispose, {once: true});

@@ -599,6 +599,9 @@ html[data-theme="dark"] .plab{
    (src/ui/medical-viewer.mjs, read once at mount and again only when the theme changes). The defaults are the values the
    stage and the viewer had, so Daylight and Midnight light it as before; the steam takes a grey ink on a light card, where
    white steam vanished. Each palette's own block restates only what it changes, with a line saying why. */
+/* The gauge the overlay draws over the painted dial (src/ui/medicalheart.js; docs/DESIGN-PLAN.md, B3): an enamel face,
+   dark ticks and a red needle, the same in every theme, as an instrument's are. */
+:root{--gauge-face:#F4F0E6;--gauge-ink:#3A3128;--gauge-needle:#A3261A}
 :root{--brass-key:#FFE4C2;--brass-rim:#BCD6FF;--brass-fill:#FFD9B0;--brass-exposure:1.15;
   --stage-glow:rgba(214,158,74,.26);--stage-shadow:rgba(52,30,12,.30);--steam-ink:#7C8682}
 html[data-theme="dark"]{--stage-glow:rgba(232,170,82,.22);--stage-shadow:rgba(0,0,0,.55);--steam-ink:#E6ECE9}
