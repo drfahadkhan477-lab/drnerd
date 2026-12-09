@@ -647,12 +647,29 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
      theme). This one escaped the sweep: the peer-response percentage on every
      option that is neither correct nor selected — a number the learner reads
      to compare against their own choice. */
-  const pct = await page.evaluate(() => {
+  /* On a question WITH peer statistics, waited for at each step. ACCSAP 12's export carries all-zero placeholder
+     shares on part of its bank, which TextKit.repairAnswerMetadata rightly drops, so the question dealt first had no
+     percentage to read: both checks below then read null, and the --dim one passed on it (a private run,
+     9 December 2026). The read also came straight after selectOpt, before render()'s view transition had drawn. */
+  const peerAt = await page.evaluate(() => {
     goHome(); render();
     S.resume = {}; startQuiz(CHAPTERS[0], 'all');
+    const i = S.questions.findIndex(hasPeers);
+    if (i > 0) goToQ(i);
+    return i;
+  });
+  const drawn = () => {
+    const q = S.questions[S.qIdx], el = document.querySelector('.opt .opt-text');
+    return !!q && hasPeers(q) && !!el && el.textContent === q.o[0].t;
+  };
+  if (peerAt > -1) {
+    await settled(page, drawn, { label: 'the question with peer statistics, drawn' });
+    await page.evaluate(() => { const q = S.questions[S.qIdx]; selectOpt((q.ci + 1) % q.o.length); });
+    await settled(page, () => document.querySelectorAll('.opt-pct').length > 0, { label: 'the answered question\'s percentages' });
+  }
+  const pct = await page.evaluate(() => {
     const q = S.questions[S.qIdx];
     const chose = (q.ci + 1) % q.o.length;
-    selectOpt(chose);
     const opts = [...document.querySelectorAll('.opt')];
     const otherIdx = opts.findIndex((_, i) => i !== q.ci && i !== chose);
     const el = otherIdx > -1 ? opts[otherIdx].querySelector('.opt-pct') : null;
@@ -664,7 +681,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     };
   });
   ok('an unselected option\'s percentage is not painted with --dim',
-     !/--dim/.test(pct.color || ''), JSON.stringify(pct));
+     !!pct.color && !/--dim/.test(pct.color), JSON.stringify(pct));
   ok('it uses the legible --muted tier instead',
      /--muted/.test(pct.color || ''), JSON.stringify(pct));
 
