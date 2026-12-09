@@ -150,7 +150,7 @@ export async function mount(canvas, modelUrl, { signal, onVent, onError } = {}) 
   fill.position.set(2, -.6, 2.4);
   scene.add(heart, key, rim, fill, new HemisphereLight(0xfff3e4, 0x3b2a1e, .55));
 
-  let model, observer, disposed = false;
+  let model, observer, disposed = false, corners = [];
   let width = 0, height = 0, pixelRatio = 0;
   function dispose() {
     if (disposed) return;
@@ -186,7 +186,14 @@ export async function mount(canvas, modelUrl, { signal, onVent, onError } = {}) 
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
     const p = vent.clone().project(camera), b = base.clone().project(camera);
-    onVent?.({x: (p.x + 1) / 2, y: (1 - p.y) / 2, base: (1 - b.y) / 2});
+    /* Where the model is drawn, as a share of the canvas: its box's eight corners, projected. The canvas is wider than
+       the heart, so text beside the heart is tested against this, not the canvas (docs/DESIGN-PLAN.md, A1). */
+    let left = 1, top = 1, right = 0, bottom = 0;
+    for (const corner of corners) {
+      const q = corner.clone().project(camera), x = (q.x + 1) / 2, y = (1 - q.y) / 2;
+      left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+    }
+    onVent?.({x: (p.x + 1) / 2, y: (1 - p.y) / 2, base: (1 - b.y) / 2, box: {left, top, right, bottom}});
   }
   canvas.addEventListener('webglcontextlost', contextLost);
   signal?.addEventListener('abort', dispose, {once: true});
@@ -218,6 +225,10 @@ export async function mount(canvas, modelUrl, { signal, onVent, onError } = {}) 
     model.position.sub(bounds.getCenter(new Vector3()));
     heart.add(model);
     heart.scale.setScalar(2 / span);
+    heart.updateMatrixWorld(true);
+    const drawn = new Box3().setFromObject(heart);
+    for (const x of [drawn.min.x, drawn.max.x]) for (const y of [drawn.min.y, drawn.max.y]) for (const z of [drawn.min.z, drawn.max.z])
+      corners.push(new Vector3(x, y, z));
     resize();
     observer = new ResizeObserver(resize);
     observer.observe(canvas);

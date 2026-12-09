@@ -80,6 +80,90 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
           .some((value, index) => index % 4 === 3 && value > 10);
     }, null, { timeout: 6000 }).then(() => true, () => false);
     ok('the packaged mechanical heart loads and pumps with visible steam', loaded && motion);
+    if (loaded) {
+      /* docs/DESIGN-PLAN.md, A1: on a phone the heart sat over "Good morning" (2,184 px² of its box at 390 wide). Measured
+         against the heart as drawn (the model's projected box, MedicalHeart.silhouette()), not its canvas, which is wider. */
+      /* Each of the day's greetings, drawn by the page with its clock set to that hour (as the sweep for the narrow hero
+         does, below), since the longest, before 5 a.m., is the one that reaches furthest. */
+      const crossing = () => page.evaluate(async () => {
+        const over = [], was = HOME_ENV.hour; let heart = null, hours = 0;
+        try {
+          for (const hour of [0, 5, 12, 17, 22]) {
+            HOME_ENV.hour = () => hour; renderNow(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const s = MedicalHeart.silhouette(); if (!s) return null;
+            heart = [s.left, s.top, s.right, s.bottom].map(Math.round); hours++;
+            for (const el of document.querySelectorAll('#homePage0 .hero-live .hero-greet, #homePage0 .hero-live .hero-h1, #homePage0 .hero-live .hero-line, #homePage0 .hero-live .hero-rhythm-label')) {
+              const range = document.createRange(); range.selectNodeContents(el);
+              for (const r of range.getClientRects()) {
+                const w = Math.min(r.right, s.right) - Math.max(r.left, s.left), h = Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top);
+                if (w > 0.5 && h > 0.5) over.push(hour + 'h ' + el.className.split(' ')[0] + ' ' + Math.round(w * h) + 'px²');
+              }
+            }
+          }
+        } finally { HOME_ENV.hour = was; renderNow(); }
+        return { over, heart, hours };
+      });
+      for (const width of [360, 390, 430]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.evaluate(() => homeGo(0, false)); await still('Home on a phone');
+        /* A precondition: the viewer has drawn at this size, so the box is this size's. */
+        await settled(page, w => { const s = MedicalHeart.silhouette(); return !!s && s.right <= w + 1 && s.right - s.left > 40; }, { arg: width, label: 'the heart to be drawn at ' + width + 'px' });
+        const c = await crossing();
+        ok(`${width}px: no word of any of the day's greetings sits under the heart`, !!c && c.hours === 5 && c.over.length === 0, JSON.stringify(c));
+      }
+      await page.setViewportSize({ width: 1180, height: 820 });
+      await page.evaluate(() => homeGo(0, false)); await still('Home after the phones');
+
+      /* A2: the pearl's chapter label lost the left edge of its first letter on every line, under the overflow:hidden it kept
+         from its one-line form. Drawn with and without that clip, a whole label is the same pixels. */
+      const cap = page.locator('#homePage0 .pearl-cap');
+      if (await cap.count()) {
+        const b = await cap.boundingBox();
+        const clip = { x: Math.max(0, b.x - 4), y: b.y - 2, width: b.width + 8, height: b.height + 4 };
+        const asIs = await page.screenshot({ clip, animations: 'disabled' });
+        const freed = await page.evaluate(() => { const s = document.createElement('style'); s.id = 'capFree';
+          s.textContent = '#homePage0 .pearl-cap{overflow:visible!important}'; document.head.appendChild(s); return getComputedStyle(document.querySelector('#homePage0 .pearl-cap')).whiteSpace; });
+        const whole = await page.screenshot({ clip, animations: 'disabled' });
+        await page.evaluate(() => document.getElementById('capFree').remove());
+        ok('the pearl\'s chapter label draws whole: the same pixels with and without its clip', freed === 'normal' && asIs.equals(whole), 'white-space ' + freed);
+      }
+
+      /* A3: the hero's tint was painted from the card's top-right corner, where on an iPad on its side there is no heart: on a
+         light card a dark accent read as a smudge. On a light theme the corner is the card's own colour; on a dark one the
+         tint is centred on the heart. */
+      const mean = async clip => page.evaluate(async png => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + png; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+        const d = x.getImageData(0, 0, c.width, c.height).data; let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+        return [r / n, g / n, b / n].map(Math.round);
+      }, (await page.screenshot({ clip, animations: 'disabled' })).toString('base64'));
+      const glow = async theme => {
+        await page.evaluate(t => setTheme(t), theme);
+        await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+        const h = await page.locator('#homePage0 .hero-live').boundingBox();
+        /* The corner as drawn, and the same corner with the tint layer taken away: no tint there is the same pixels. */
+        const clip = { x: h.x + h.width - 30, y: h.y + 34, width: 14, height: 14 };
+        const corner = await mean(clip);
+        await page.evaluate(() => { const s = document.createElement('style'); s.id = 'tintOff';
+          s.textContent = '#homePage0 .hero-live::before{display:none!important}'; document.head.appendChild(s); });
+        const bare = await mean(clip);
+        await page.evaluate(() => document.getElementById('tintOff').remove());
+        const centred = await page.evaluate(() => {
+          const hero = document.querySelector('#homePage0 .hero-live'), hr = hero.getBoundingClientRect(), s = MedicalHeart.silhouette();
+          const cx = parseFloat(hero.style.getPropertyValue('--heart-cx')), cy = parseFloat(hero.style.getPropertyValue('--heart-cy'));
+          const gx = hr.left + hr.width * cx / 100, gy = hr.top + hr.height * cy / 100;
+          return !!s && gx >= s.left && gx <= s.right && gy >= s.top && gy <= s.bottom;
+        });
+        return { corner, bare, diff: Math.max(...corner.map((v, i) => Math.abs(v - bare[i]))), centred };
+      };
+      const was = await page.evaluate(() => themeDef().id);
+      const day = await glow('daylight');
+      ok('Daylight: no tint in the hero\'s top-right corner: the same pixels with and without the tint layer', day.diff <= 2, JSON.stringify(day));
+      const night = await glow('midnight');
+      ok('Midnight: the hero\'s tint is centred on the heart, and none of it reaches the top-right corner', night.centred && night.diff <= 2, JSON.stringify(night));
+      await page.evaluate(t => setTheme(t), was);
+    }
     // The model is chosen in Settings now (Home heart); the anatomical heart is what the rest of this suite measures.
     if (loaded) await page.evaluate(() => setHeartModel('anatomical'));
   }
