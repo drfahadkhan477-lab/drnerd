@@ -861,6 +861,19 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     return b?{room:b.clientHeight,needs:b.scrollHeight,opts:o.length,tall:o.map(x=>Math.round(x.getBoundingClientRect().height))}:null; });
   ok('1024x768: the question of the day shows every option without scrolling its card, each a finger tall',
      !!dq&&dq.opts>=2&&dq.needs<=dq.room+1&&dq.tall.every(h=>h>=44),JSON.stringify(dq));
+  /* The check above measures the question the day picks (DailyQ.pick hashes the date), so it passed on most days and failed
+     on the days that picked one of the bank's longest stems (December 2026: 10 of the synthetic bank's 115, 18px over).
+     Every question the day can pick is measured here, each painted in turn and the day's own put back unsaved. */
+  const every=await page.evaluate(async()=>{ const was=dailyRec, out=[];
+    for (const q of dailyList()) { dailyRec=Object.assign({},was,{day:todayISO(),id:q.id,picked:null}); dailyPaint();
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      const b=document.querySelector('#dailyQ .dq-body'), o=[...document.querySelectorAll('#dailyQ .dq-opt')];
+      out.push({id:q.id,shown:!!b&&document.querySelector('#dailyQ .dq-stem')!=null,room:b?b.clientHeight:0,needs:b?b.scrollHeight:0,
+        short:o.filter(x=>x.getBoundingClientRect().height<44).length,opts:o.length}); }
+    dailyRec=was; dailyPaint(); return out; });
+  const misfit=every.filter(x=>!x.shown||x.opts<2||x.needs>x.room+1||x.short);
+  ok('1024x768: every question the day can pick shows all its options without scrolling its card, each a finger tall',
+     every.length>=20&&misfit.length===0,JSON.stringify({questions:every.length,misfit:misfit.length,worst:misfit.slice(0,3)}));
   /* The first day (the owner's choice, December 2026): the welcome took its row from the pearl and the question, and the
      question's options scrolled in a card 109px short at 1024x768. Beside a pearl the welcome now takes the question's
      place, and Got it brings the question in, the keyboard on its first option. Nothing is squeezed and nothing scrolls. */
