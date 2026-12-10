@@ -99,8 +99,18 @@ function palette(src, id, where) {
   const re = new RegExp('html\\[[^{]*data-palette="' + id + '"\\]\\s*\\{([^}]*)\\}', 'g');
   const hits = [...src.matchAll(re)];
   if (hits.length !== 1) throw new Error(`${where}: expected exactly one "${id}" block, found ${hits.length}`);
+  return declarations(hits[0][1]);
+}
+/* A block's custom properties as a browser reads them: declarations end at a semicolon, and a token counts only when
+   its whole value is one six-digit hex. Matching "--name: #hex" anywhere in the text read a token the browser never
+   set: a declaration missing its semicolon swallows the next one into its own value, and the regex found the
+   swallowed one inside it (seven palettes, December 2026). */
+function declarations(body) {
   const out = {};
-  for (const m of hits[0][1].matchAll(/(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})/g)) out[m[1]] = m[2];
+  for (const d of body.split(';')) {
+    const m = /^\s*(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*$/.exec(d);
+    if (m) out[m[1]] = m[2];
+  }
   return out;
 }
 
@@ -188,6 +198,21 @@ head('and the figures quoted beside the Contrast palette are those figures');
   }
 }
 
+head('every custom property ends where it should: no declaration swallowed into another\'s value');
+{
+  /* A declaration without its semicolon runs on into the next, and the browser reads both as one value: invalid
+     where a colour is wanted, and the second property never set. Seven palettes lost their stage token and their
+     first Labs stop this way (December 2026). Read over the whole stylesheet, comments blanked. */
+  const swallowed = [];
+  for (const block of THEME.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    for (const d of block[2].split(';')) {
+      const m = /^\s*(--[a-z0-9-]+)\s*:([\s\S]*)$/.exec(d);
+      if (m && /--[a-z0-9-]+\s*:/.test(m[2])) swallowed.push(`${block[1].trim().split('\n').pop().trim().slice(0, 60)} ${m[1]}`);
+    }
+  }
+  ok('no custom property\'s value holds another declaration', swallowed.length === 0, swallowed.join(' | ') || 'none');
+}
+
 head('the Labs cards and Home\'s doors: white type on every stop of every palette');
 {
   /* docs/DESIGN-PLAN.md, D1. The cards' hues were literals in the card rules, so a palette could not reach them. Now
@@ -196,7 +221,7 @@ head('the Labs cards and Home\'s doors: white type on every stop of every palett
   const KEYS = ['rhythm', 'echo', 'practice', 'sessions', 'apex'].flatMap(k => ['--lab-' + k + '-mid', '--lab-' + k + '-end']);
   const rootBlock = /:root\s*\{([^}]*--lab-rhythm-mid[^}]*)\}/.exec(THEME);
   const base = {};
-  if (rootBlock) for (const m of rootBlock[1].matchAll(/(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})/g)) base[m[1]] = m[2];
+  if (rootBlock) Object.assign(base, declarations(rootBlock[1]));
   const navy = (/:root\s*\{[^}]*--navy\s*:\s*(#[0-9a-fA-F]{6})/.exec(THEME) || [])[1];
   ok('the defaults are read: every stop, and the navy the ground defaults to (precondition)', KEYS.every(k => base[k]) && !!navy,
      KEYS.filter(k => !base[k]).join(', ') || Object.keys(base).length + ' stops, navy ' + navy);
