@@ -508,6 +508,33 @@ html[data-theme="dark"][data-palette="ink"]{
   /* Its Labs cards and Home's doors: low chroma, so no card glows at night. */
   --lab-rhythm-mid:#1C3532;--lab-rhythm-end:#284843;--lab-echo-mid:#262438;--lab-echo-end:#36334F;--lab-practice-mid:#3A2121;--lab-practice-end:#512D2D;--lab-sessions-mid:#372D1D;--lab-sessions-end:#4D3F28;--lab-apex-mid:#2E2439;--lab-apex-end:#423452;
 }
+/* Foundry, dark brass made for the mechanical heart (docs/DESIGN-PLAN.md, D2): an oiled-walnut ground, ivory text, a brass
+   accent, verdigris for right and oxblood rose for wrong, and a copper warning held 23 degrees of hue from the brass.
+   Every ink clears 4.5:1 on the page, a card and the raised surface (the lowest, dim on raised, 5.63:1), and the button's
+   dark label 8.31:1 on its brass; verify-ink reads them. The Labs cards and the doors take verdigris, indigo, oxblood,
+   brass and plum on its ground, and the heart a warm lamp and a brass rim. */
+html[data-theme="dark"][data-palette="foundry"]{
+  --bg:#14100C;--card:#1E1812;--white:#28201A;
+  --border:#5A4632;--border2:#3A2E22;--border3:#75603F;
+  --text:#EDE3D1;--muted:#C2B39A;--dim:#A8977C;
+  --accent:#A87A2E;--accent-2:#C9A04E;--teal:var(--accent);--teal2:var(--accent-2);--teal-ink:#DDBD6E;
+  --teal3:#4A3A1E;--teal4:#2A2014;
+  --navy:#1E1812;--navy2:#28201A;--navy3:#3A2E22;
+  --primary:#D2A85A;--primary-2:#DDBD6E;--on-primary:#1A130B;
+  --shadow-glow:0 0 0 3px rgba(210,168,90,.28);
+  --glass:rgba(30,24,18,.78);
+  --gl-shine:rgba(237,227,209,.08);--gl-rim:rgba(237,227,209,.18);--gl-edge:rgba(201,160,78,.16);
+  --gl-sweep:rgba(237,227,209,.12);--gl-lift:0 8px 24px rgba(0,0,0,.55);
+  --hero-a:#1E1812;--hero-b:#2E2216;--hero-c:#120D09;
+  --hero-edge:rgba(201,160,78,.26);
+  --aura-1:rgba(201,160,78,.22);--aura-2:rgba(79,163,143,.16);--aura-3:rgba(168,72,52,.12);
+  --hero-accent:#E3C27D;
+  --green-ink:#7FCB9A;--red-ink:#F47A8A;--amber-ink:#F28D5C;
+  /* The mechanical heart's stage: a warm lamp, a brass rim, ivory steam. */
+  --brass-key:#FFD9A0;--brass-rim:#C9A04E;--stage-glow:rgba(232,170,82,.26);--steam-ink:#E6DCCB;
+  /* Its Labs cards and Home's doors: verdigris, indigo, oxblood, brass and plum on its ground. */
+  --lab-ground:#1A140E;--lab-rhythm-mid:#1B4A40;--lab-rhythm-end:#2A6B5C;--lab-echo-mid:#26244A;--lab-echo-end:#3D3770;--lab-practice-mid:#4E1C16;--lab-practice-end:#7E2C20;--lab-sessions-mid:#4A3612;--lab-sessions-end:#75561C;--lab-apex-mid:#3E2450;--lab-apex-end:#5A3672;
+}
 
 /* Figure glass and motion */
 :root{
@@ -607,6 +634,7 @@ html[data-theme="dark"] .plab{
 .theme-opt[data-theme-id="softdark"]{--swatch-bg:#121212;--swatch-accent:#4DB6AC}
 .theme-opt[data-theme-id="amber"]{--swatch-bg:#EADFC8;--swatch-accent:#A0522D}
 .theme-opt[data-theme-id="ink"]{--swatch-bg:#000000;--swatch-accent:#B08D55}
+.theme-opt[data-theme-id="foundry"]{--swatch-bg:#14100C;--swatch-accent:#A87A2E}
 
 /* Fixed colours that used to be written as literals in the feature sheets (roadmap D1). Each keeps the value it had; no
    theme overrides them, as before. The sticky notes keep their paper colours in every theme, the echo diagram its own

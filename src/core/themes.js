@@ -28,7 +28,9 @@
 /* EACH KEPT CORRECT (docs/ROADMAP.md, D6): Auto, one light, one dark and the high-contrast one, the floor the
    roadmap set in November 2026; Nocturne and Monitor, which the owner brought back in December 2026; and nine more the
    owner chose that month: Flexoki, Catppuccin and Nord, each light and dark, and Soft Dark, Amber and Ink for reading
-   at night. Every palette multiplies the contrast and floor checks, so each one the list holds is read by them. */
+   at night; and Foundry, dark brass made for the mechanical heart, which the owner handed to Claude to design (December
+   2026, docs/DESIGN-PLAN.md, D2). Every palette multiplies the contrast and floor checks, so each one the list holds is
+   read by them. */
 const DAYLIGHT_BAR='#EFF3F8';
 const LIST=[
   {id:'auto',     name:'Auto',      group:'light', mode:'auto',  palette:null,        bar:'#0A1628'},
@@ -46,6 +48,7 @@ const LIST=[
   {id:'nordnight', name:'Nord Night', group:'dark', mode:'dark', palette:'nordnight',  bar:'#242933'},
   {id:'softdark', name:'Soft Dark', group:'dark',  mode:'dark',  palette:'softdark',  bar:'#121212'},
   {id:'ink',      name:'Ink',       group:'dark',  mode:'dark',  palette:'ink',       bar:'#000000'},
+  {id:'foundry',  name:'Foundry',   group:'dark',  mode:'dark',  palette:'foundry',   bar:'#14100C'},
   {id:'contrast', name:'Contrast',  group:'dark',  mode:'dark',  palette:'contrast',  bar:'#060606'},
 ];
 const byId=Object.fromEntries(LIST.map(t=>[t.id,t]));
