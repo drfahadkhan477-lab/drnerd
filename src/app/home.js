@@ -261,6 +261,7 @@ function homeHtml(S, CHAPTERS, kit){
             `<option value="${e(k)}"${heroLesion===k?' selected':''}>${e(label)}</option>`).join('')}</select></label>`:''}
         <button class="hero-tool atlas-pause" id="atlasPause" data-action="toggleAtlasMotion" aria-pressed="${atlasPaused}">${icon(atlasPaused?'play':'pause','icon-sm')}<span>${atlasPaused?'Play motion':'Pause motion'}</span></button>
         ${root.HERO_MEDICAL_ASSET?`<button type="button" class="hero-tool" data-action="showSteampunk" aria-controls="heroMedicalHeart">${icon('heart-pulse','icon-sm')}<span>Mechanical view</span></button>`:''}
+        ${root.HERO_MEDICAL_ASSET?`<button type="button" class="hero-tool" data-action="inspectEngine" aria-haspopup="dialog">${icon('expand','icon-sm')}<span>Inspect the engine</span></button>`:''}
         <button class="hero-tool hero-credit-btn" id="heroCreditBtn" data-action="toggleHeroCredit" hidden
           aria-expanded="false" aria-controls="heroScanCredit">${icon('info','icon-sm')}<span>Model credit</span></button>
         <p class="hero-scan-credit" id="heroScanCredit" hidden></p>
