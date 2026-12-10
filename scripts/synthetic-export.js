@@ -160,16 +160,36 @@ const dataUrl = png => 'data:image/png;base64,' + png.toString('base64');
 const TOPICS = ['amyloidosis', 'pericarditis', 'endocarditis', 'tamponade', 'takotsubo',
                 'myocarditis', 'coarctation', 'pulmonary embolism', 'sarcoidosis', 'syncope', 'vasculitis'];
 
+/* Stress text (docs/DESIGN-PLAN.md, F2, the half that needs no real numbers): what the bank's text has and the
+   placeholders did not, so layout meets it before the owner's build does. Invented, the field's notation, not any
+   question's words: units and symbols (≤ ≥ ± Δ μ, sub- and superscripts), long drug names and long unbroken words,
+   a stem of several sentences, and a commentary with a table set as aligned rows of plain text, as the export carries
+   one (q.ex is plain text, its blank lines paragraphs). Each keeps its placeholder prefix (verify-synthetic-pure). */
+const STRESS_OPTIONS = [
+  ' — start sacubitril/valsartan 24/26 mg twice daily, titrated to 97/103 mg',
+  ' — IV amiodarone 150 mg over 10 min, then 1 mg/min for 6 h (QTc ≤ 500 ms)',
+  ' — isosorbide dinitrate–hydralazine with empagliflozin 10 mg, if eGFR ≥ 20 mL/min/1.73 m²',
+  ' — norepinephrine 0.05–0.1 μg/kg/min, aiming at MAP ≥ 65 mmHg and lactate < 2 mmol/L',
+  ' — percutaneous transluminal septal myocardial ablation (ΔP ≥ 50 mmHg ± provocation)',
+];
+const STRESS_STEM = ' Invented values: BP 92/58 mmHg, HR 128 bpm, SpO₂ 91% on 4 L/min, Na⁺ 131 mmol/L, K⁺ 5.9 mmol/L,'
+  + ' eGFR 28 mL/min/1.73 m², NT-proBNP 4,850 pg/mL, hs-TnT 86 ng/L (≤ 14), LVEF 35 ± 5%, peak velocity 4.3 m/s,'
+  + ' mean ΔP 46 mmHg, AVA 0.8 cm² (0.45 cm²/m² indexed), QTc 512 ms. The invented patient takes'
+  + ' sacubitril/valsartan, bisoprolol 2.5 mg, spironolactone 25 mg, dapagliflozin 10 mg and apixaban 5 mg twice daily,'
+  + ' and an invented electrophysiological study found atrioventricular-nodal-reentrant tachycardia at 180 bpm.';
+const STRESS_TABLE = '\n\nInvented values, for layout only:\nMeasure\tBefore\tAfter\n'
+  + 'LVEF (%)\t35 ± 5\t48 ± 4\nmean ΔP (mmHg)\t46\t≤ 10\nNT-proBNP (pg/mL)\t4,850\t1,120\nβ-blocker dose (mg)\t2.5\t10';
+
 function question(id, ch, n, ci, opts = {}) {
   return {
     id, ch, n,
-    s: `Synthetic stem ${id}: an invented patient with ${TOPICS[n % TOPICS.length]} presents with an invented finding. Which invented next step is best?`,
+    s: `Synthetic stem ${id}: an invented patient with ${TOPICS[n % TOPICS.length]} presents with an invented finding.${n % 6 === 3 ? STRESS_STEM : ''} Which invented next step is best?`,
     /* p, the share of candidates who chose each option, as the export carries
        it: invented, with the keyed option the most chosen, as every keyed
        option in the export is (scripts/answer-keys.js). */
-    o: [...LETTERS].map((L, i) => ({ l: L, t: `Synthetic option ${L} for ${id}`, p: i === ci ? 60 : 10 })),
+    o: [...LETTERS].map((L, i) => ({ l: L, t: `Synthetic option ${L} for ${id}${n % 6 === 5 ? STRESS_OPTIONS[i % STRESS_OPTIONS.length] : ''}`, p: i === ci ? 60 : 10 })),
     ci,
-    ex: opts.ex !== undefined ? opts.ex : `Synthetic commentary for ${id}. Option ${LETTERS[ci]} is keyed as correct in this invented bank.`,
+    ex: opts.ex !== undefined ? opts.ex : `Synthetic commentary for ${id}. Option ${LETTERS[ci]} is keyed as correct in this invented bank.${n % 6 === 3 ? STRESS_TABLE : ''}`,
     img: opts.img || 0,
   };
 }

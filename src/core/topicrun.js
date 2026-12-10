@@ -146,7 +146,15 @@ function runs(o) {
         }
       }
       near.sort((a, b) => b.sim - a.sim || a.j - b.j);
-      const picked = near.slice(0, size - 1);
+      /* Nearest first, each only while every question taken still has a word in common: a seed near three questions by
+         three different words made a run that shared none (December 2026, the synthetic bank's long stress stems). */
+      const picked = [];
+      let common = [...vec[s].keys()];
+      for (const p of near) {
+        if (picked.length >= size - 1) break;
+        const still = common.filter(t => vec[p.j].has(t));
+        if (still.length) { common = still; picked.push(p); }
+      }
       if (picked.length < 2) continue;         // a run of two is a pair, not a run
       const members = [s, ...picked.map(p => p.j)];
       members.forEach(m => { taken[m] = 1; });
