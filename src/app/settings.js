@@ -121,6 +121,9 @@ function refreshSettingsThemes(env){
     return `<button type="button" class="pair-opt${on?' on':''}" role="radio" tabindex="${on?0:-1}" aria-checked="${on}" data-pair="${k}" data-action="setAutoPair"
       aria-label="${name}: ${n(lt)} by day, ${n(dk)} by night"><span class="pair-sw" aria-hidden="true"><i class="pair-half" data-swatch="${lt}"></i><i class="pair-half" data-swatch="${dk}"></i></span>${name}</button>`; }).join('');
   if(pf)pairs.querySelector('[aria-checked="true"]')?.focus();
+  /* Auto's tile draws its pair: Home halved, the light theme's day on the left and the dark one's night on the right. */
+  const [,,day,night]=T.pairOf(cur), sw=box.querySelector('[data-theme-id="auto"] .theme-sw'), home=sw&&sw.innerHTML;
+  if(sw) sw.innerHTML=[day,night].map(id=>`<span class="pv-half pair-half" data-swatch="${id}"><span class="pv-full">${home}</span></span>`).join('');
   if(focused)box.querySelector('[aria-checked="true"]')?.focus();
 }
 
