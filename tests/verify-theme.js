@@ -527,6 +527,34 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     await page.evaluate(() => setTheme('auto'));
   }
 
+  head('Auto follows the device within the pair chosen (D4)');
+  {
+    /* Catppuccin tapped in Settings, by day: Auto, drawn as Latte; the device turned dark: Mocha, from the same change
+       listener as above, with the renderers told. Then Systole's pair puts Auto back to the CSS deciding. */
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.evaluate(() => { setTheme('daylight'); openSettings(); });
+    await page.locator('#settingsAutoPair [data-pair="catppuccin"]').click({ noWaitAfter: true });
+    await page.waitForFunction(() => document.documentElement.getAttribute('data-palette') === 'latte', null, { timeout: 4000 }).catch(() => {});
+    const day = await page.evaluate(() => ({ theme: S.theme, mode: document.documentElement.getAttribute('data-theme'), palette: document.documentElement.getAttribute('data-palette'),
+      checked: document.querySelector('#settingsAutoPair [aria-checked="true"]')?.dataset.pair, autoOn: document.querySelector('#settingsThemes [data-theme-id="auto"]')?.getAttribute('aria-checked') }));
+    ok('Catppuccin chosen by day: Auto, drawn as Latte, the pair and Auto both checked in Settings',
+       day.theme === 'auto' && day.mode === 'light' && day.palette === 'latte' && day.checked === 'catppuccin' && day.autoOn === 'true', JSON.stringify(day));
+    await page.evaluate(() => { window.__notified = 0; });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.waitForFunction(() => document.documentElement.getAttribute('data-palette') === 'mocha' && window.__notified > 0, null, { timeout: 8000 }).catch(() => {});
+    const night = await page.evaluate(() => ({ mode: document.documentElement.getAttribute('data-theme'), palette: document.documentElement.getAttribute('data-palette'),
+      bar: (document.querySelector('meta[name="theme-color"]') || {}).content, want: Themes.byId.mocha.bar, notified: window.__notified, dark: themeIsDark() }));
+    ok('the device turned dark: Mocha, its bar colour, and the canvases told',
+       night.mode === 'dark' && night.palette === 'mocha' && night.bar === night.want && !!night.want && night.notified > 0 && night.dark === true, JSON.stringify(night));
+    await page.locator('#settingsAutoPair [data-pair="systole"]').click({ noWaitAfter: true });
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-palette'), null, { timeout: 4000 }).catch(() => {});
+    const back = await page.evaluate(() => ({ theme: S.theme, mode: document.documentElement.getAttribute('data-theme'), palette: document.documentElement.getAttribute('data-palette') }));
+    ok('Systole\'s pair: Auto as it always was, data-theme off and the CSS deciding',
+       back.theme === 'auto' && back.mode === null && back.palette === null, JSON.stringify(back));
+    await page.evaluate(() => { try { localStorage.removeItem(Themes.PAIR_KEY); } catch (_) {} closeSettings(); setTheme('auto'); });
+    await page.emulateMedia({ colorScheme: null });
+  }
+
   head('a swatch is a promise about the palette');
   {
     /* Read the same swatches the Settings menu renders, and compare with
@@ -550,12 +578,20 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
         const swatch = host.querySelector(`[data-theme-id="${t.id}"] .theme-sw`);
         const actual = swatch ? getComputedStyle(swatch).backgroundImage : 'missing';
         if (!bg || !ac || expected === 'none' || actual !== expected) out.push(`${t.id}: ${actual} vs ${expected}`);
+        /* The drawing of Home in Settings (D3): its card, text, Labs and Apex doors, each the palette's own, compared as
+           colours the browser has read (a reference element's color), so #fff and #FFFFFF are one. */
+        const opt = host.querySelector(`[data-theme-id="${t.id}"]`), ocs = opt ? getComputedStyle(opt) : null;
+        const col = v => { reference.style.color = ''; reference.style.color = v; return v ? getComputedStyle(reference).color : ''; };
+        for (const [sw, tok] of [['--swatch-card','--card'],['--swatch-text','--text'],['--swatch-labs','--lab-rhythm-end'],['--swatch-apex','--lab-apex-end']]) {
+          const want = col(cs.getPropertyValue(tok).trim()), got = ocs ? col(ocs.getPropertyValue(sw).trim()) : '';
+          if (!want || !got || got !== want) out.push(`${t.id} ${sw}: ${got || 'missing'} vs ${tok} ${want || 'missing'}`);
+        }
       }
       host.remove();
       setTheme('auto');
       return out;
     });
-    ok('every swatch still shows the palette it claims to preview',
+    ok('every swatch, and its drawing of Home, still shows the palette it claims to preview',
        drift.length === 0, drift.slice(0, 3).join(' | '));
   }
 

@@ -96,6 +96,38 @@ head('the script before paint draws each theme as the table says');
   ok('and no name the table and its old names do not have', !!M && Object.keys(M).every(k => T.byId[k] || olds.includes(k)), M ? Object.keys(M).filter(k => !T.byId[k] && !olds.includes(k)).join(' ') || 'none' : '');
 }
 
+head('Auto\'s pairs, in the module and before paint (D4)');
+{
+  const A = T.byId.auto, dark = () => true, light = () => false;
+  ok('Systole\'s pair, or none, or an unknown one, leaves Auto Auto, and any other theme is itself',
+     safely(() => T.resolve(A, 'systole', dark)) === A && safely(() => T.resolve(A, null, dark)) === A && safely(() => T.resolve(A, 'constructor', dark)) === A &&
+     safely(() => T.resolve(T.byId.ink, 'nord', dark)) === T.byId.ink);
+  const pairsOff = T.PAIRS.filter(p => p[0] !== 'systole').filter(([k, , lt, dk]) => safely(() => T.resolve(A, k, light)) !== T.byId[lt] || safely(() => T.resolve(A, k, dark)) !== T.byId[dk]);
+  ok('every other pair draws its light theme by day and its dark one by night, each a theme of the right mode',
+     T.PAIRS.length === 4 && pairsOff.length === 0 && T.PAIRS.every(([, , lt, dk]) => T.byId[lt] && T.byId[lt].mode === 'light' && T.byId[dk] && T.byId[dk].mode === 'dark'), J(pairsOff));
+  /* The whole script before paint, run against a page of its own: what it writes on <html> for each saved pair, day and
+     night, against what applyTheme() would draw for the theme resolve() gives. */
+  const page = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const src = (/<script>(\/\* Adopt the saved theme[\s\S]*?)<\/script>/.exec(page) || [])[1];
+  const run = (store, isDark) => { const attrs = {}; const html = { setAttribute: (k, v) => { attrs[k] = v; } };
+    const env = { localStorage: { getItem: k => Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null },
+      document: { documentElement: html, querySelector: () => null },
+      window: { matchMedia: q => ({ matches: /dark/.test(q) && isDark }) } };
+    try { new Function('localStorage', 'document', 'window', src)(env.localStorage, env.document, env.window); } catch (e) { return 'THREW ' + e.message; }
+    return [attrs['data-theme'] || '', attrs['data-palette'] || ''].join('/'); };
+  const want = t => [t.mode === 'auto' ? '' : t.mode, t.palette || ''].join('/');
+  const cases = [];
+  for (const [k] of T.PAIRS.concat([['bogus'], ['constructor']])) for (const d of [false, true]) {
+    const store = { 'accsap12.v2': JSON.stringify({ theme: 'auto' }), [T.PAIR_KEY]: k };
+    const got = run(store, d), exp = want(T.resolve(A, k, () => d));
+    if (got !== exp) cases.push(`${k} ${d ? 'night' : 'day'}: ${got} not ${exp}`);
+  }
+  const chosen = run({ 'accsap12.v2': JSON.stringify({ theme: 'ink' }), [T.PAIR_KEY]: 'nord' }, false);
+  ok('the script before paint draws Auto under each pair, day and night, as resolve() does, and a chosen theme as itself',
+     !!src && cases.length === 0 && chosen === 'dark/ink', cases.join('; ') || (src ? 'chosen ' + chosen : 'script not found'));
+  ok('the page keeps the pair on the key the module names', page.split("'" + T.PAIR_KEY + "'").length === 2, T.PAIR_KEY);
+}
+
 head('the page\'s names are the calls into this');
 {
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
@@ -117,12 +149,25 @@ head('one theme\'s row in Settings, moved from the page (roadmap E1, the readers
   const on = val(() => T.optHtml({ id: 'dark', name: 'Dark' }, 'dark', kit)), off = val(() => T.optHtml({ id: 'dark', name: 'Dark' }, 'light', kit));
   ok('the theme in use is checked, marked on and in the tab order', /class="theme-opt on" role="menuitemradio" tabindex="0" aria-checked="true"/.test(on), on.slice(0, 90));
   ok('another is not checked, not marked and out of the tab order', /class="theme-opt" role="menuitemradio" tabindex="-1" aria-checked="false"/.test(off), off.slice(0, 90));
+  /* The swatch carries the drawing of Home Settings shows (D3), hidden from assistive technology: the name says it. */
   ok('each names its theme and the setTheme action, its name through the escape and the check through the icons',
-     on.includes('data-theme-id="dark" data-action="setTheme"') && on.includes('<span class="tk">E(Dark)</span>') && on.includes('<span class="tc">[icon check]</span>') && on.includes('<span class="theme-sw"></span>'));
+     on.includes('data-theme-id="dark" data-action="setTheme"') && on.includes('<span class="tk">E(Dark)</span>') && on.includes('<span class="tc">[icon check]</span>') && on.includes('<span class="theme-sw" aria-hidden="true"><i class="pv-hero"></i><i class="pv-q"></i><i class="pv-b"></i><i class="pv-l"></i><i class="pv-a"></i></span>'));
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const LINE = 'function themeOptHtml(t){ return Themes.optHtml(t,themeDef().id,{e,icon}); }';
   ok('the page keeps themeOptHtml() as one line handing over the theme in use and its escape and icons, defined once, and no copy',
      page.split(LINE).length === 2 && page.split('function themeOptHtml(').length === 2 && !page.includes('class="theme-opt'), String(page.split(LINE).length - 1));
+}
+
+head('the shelves of the picker (D3)');
+{
+  const keys = T.SHELVES.map(x => x[0]), on = T.LIST.map(t => [t.id, T.shelf(t)]);
+  ok('four shelves, Light, Dark, Night reading and Accessibility, in that order',
+     J(T.SHELVES.map(x => x[1])) === J(['Light', 'Dark', 'Night reading', 'Accessibility']), J(T.SHELVES));
+  ok('every theme stands on one of them, and none is empty',
+     on.every(([, k]) => keys.includes(k)) && keys.every(k => on.some(([, s]) => s === k)), J(on));
+  ok('Soft Dark, Amber and Ink are for night reading, Contrast for accessibility, and Foundry with the dark',
+     T.shelf(T.byId.softdark) === 'night' && T.shelf(T.byId.amber) === 'night' && T.shelf(T.byId.ink) === 'night' &&
+     T.shelf(T.byId.contrast) === 'access' && T.shelf(T.byId.foundry) === 'dark' && T.shelf(T.byId.auto) === 'light', J(on));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -126,6 +126,19 @@ Smaller theme work: a picker with a small drawing of Home per palette, grouped L
 Accessibility; Auto pairs (Auto follows the system within a family, and the pre-paint script learns the pair); and
 night-safe decoration in Ink, Soft Dark and Amber (no sheen sweep, low-chroma glows).
 
+*Done (December 2026), D3:* Settings sets the themes on Light, Dark, Night reading (Soft Dark, Amber, Ink) and
+Accessibility (Contrast), one radiogroup, each theme a tile with a drawing of Home in its own ground, cards, text,
+accent and Labs and Apex doors. The swatch tokens were read from the live palettes, and `verify-theme` holds each to
+its palette; `verify-settings` holds the shelves and the tiles, `verify-themes-pure` the shelf of every theme. Auto
+previews Daylight until D4.
+
+*Done (December 2026), D4:* Auto follows the device between a pair, chosen in Settings under the shelves: Systole
+(Daylight and Midnight, the CSS deciding, as before), Flexoki, Catppuccin (Latte and Mocha) or Nord (Snow and Night).
+The pair is kept on the device (`systole.autopair`), so a backup's schema is unchanged; choosing one chooses Auto.
+`Themes.resolve()` gives the theme Auto is drawn as, the change listener redraws it when the device turns, and the
+script before paint holds the same pairs. `verify-themes-pure` runs that script for every pair by day and by night;
+`verify-theme` taps Catppuccin and turns the device dark.
+
 *Done (December 2026), D5:* in Ink, Soft Dark and Amber no sheen sweeps across the hero, the doors or the Labs cards,
 and the cards' art draws without its glow (`verify-homepager`).
 
