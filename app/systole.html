@@ -2407,6 +2407,8 @@ const ACTIONS={
   toggleAtlasMotion:()=>toggleAtlasMotion(),
   toggleHeroMenu:(el,ev)=>toggleHeroMenu(undefined,ev),
   showSteampunk:()=>chooseSteampunk(true),
+  /* From the hero's menu, or from Settings' Home heart, which it closes first (the mechanical heart's tap pauses it). */
+  inspectEngine:()=>{ toggleHeroMenu(false); document.getElementById('generalSettings')&&closeSettings(); inspectEngine(); },
   closeSteampunk:()=>chooseSteampunk(false),
   openHomeApex:()=>openHomeApex(),
   toggleHeroMechanics:()=>toggleHeroMechanics(),
@@ -2941,6 +2943,12 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',()=>s
 let atlasPaused=false, atlas3D=true;
 function toggleAtlasMotion(){ return HomeScreen.toggleMotion(HOME_PAGE_ENV); }
 function toggleHeroMenu(force,ev){ return HomeScreen.toggleMenu(force,ev,HOME_PAGE_ENV); }
+/* Inspect the engine (docs/DESIGN-PLAN.md, B5): src/ui/medicalheart.js draws it; the page hands over its escape, its icons,
+   where a part's Lab is, and the hero's button to give the keyboard back to. A part's view of the cycle becomes the
+   Rhythm Lab's view for this visit (LAB, src/app/rhythmlab.js), so the Lab opens on it; the view saved there stays. */
+const INSPECT_ENV={e,icon,closed:()=>(document.querySelector('#heroMedicalHeart.is-ready #medicalPause')||document.getElementById('heroHeartBtn'))?.focus({preventScroll:true}),
+  go:t=>t==='echo'?goEcho():(t==='lab'||(LAB.view=t),goLab())};
+function inspectEngine(){ return MedicalHeart.inspect(INSPECT_ENV); }
 document.addEventListener('pointerdown',ev=>{
   const menu=document.getElementById('heroMenu');
   if(menu&&!menu.hidden&&!menu.contains(ev.target)&&ev.target.id!=='heroHeartBtn') toggleHeroMenu(false);

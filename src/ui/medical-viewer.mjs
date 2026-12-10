@@ -115,6 +115,10 @@ function releaseModel(model) {
   for (const bitmap of bitmaps) bitmap.close();
 }
 
+/* The parts Inspect the engine names, in centred model coordinates (dispose.orbit): the gauge's dial, the exhaust's lip,
+   the large gear on the right atrium, and the aortic arch. */
+const PARTS = {gauge: [.205, .08, -.347], exhaust: [.023, .925, .217], gears: [.38, .13, .505], vessels: [.256, .535, -.03]};
+
 export async function mount(canvas, modelUrl, { signal, onVent, onError, lights } = {}) {
   const aborted = () => new DOMException('Heart viewer closed', 'AbortError');
   if (signal?.aborted) throw aborted();
@@ -259,6 +263,28 @@ export async function mount(canvas, modelUrl, { signal, onVent, onError, lights 
       if (disposed) return;
       light(l);
       renderer.render(scene, camera);
+    };
+    /* Inspect the engine (docs/DESIGN-PLAN.md, B5): the heart turned (yaw, pitch, in radians) and the camera drawn in
+       (zoom, 1 to 2.5), one draw, and where each part the inspector names stands now, as a share of the canvas, and
+       whether it faces the reader. The parts are points on the scan, in the dial's centred model coordinates, found as
+       the dial was: the front-most vertex under a pixel of a render (the gauge came out within .007 of B3's dial). */
+    const turn = heart.rotation.y;
+    dispose.orbit = ({yaw = 0, pitch = 0, zoom = 1} = {}) => {
+      if (disposed) return null;
+      heart.rotation.set(Math.max(-.6, Math.min(.6, pitch)), turn + yaw, 0);
+      heart.updateMatrixWorld(true);
+      const z = Math.max(1, Math.min(2.5, zoom));
+      camera.position.set(0, .38, 4.15 * Math.max(1, .68 / camera.aspect) / z);
+      camera.lookAt(0, .13, 0);
+      camera.updateProjectionMatrix();
+      renderer.render(scene, camera);
+      const parts = {};
+      for (const [name, [x, y, w]] of Object.entries(PARTS)) {
+        const at = new Vector3(x, y, w).applyEuler(heart.rotation), out = new Vector3(x, 0, w).applyEuler(heart.rotation);
+        const q = at.clone().project(camera);
+        parts[name] = {x: (q.x + 1) / 2, y: (1 - q.y) / 2, front: out.dot(camera.position.clone().sub(at)) > 0};
+      }
+      return parts;
     };
     return dispose;
   } catch (error) {

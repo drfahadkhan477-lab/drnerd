@@ -348,7 +348,137 @@ function sync(panel, config, active, stop, refresh) {
   return ready;
 }
 
-root.MedicalHeart = { sync, sample, draw, urls, cycle, needle, ejects, failed: panel => !!view?.failed && view.panel === panel,
+/* ── Inspect the engine (docs/DESIGN-PLAN.md, B5) ──
+   A full screen of the mechanical heart, opened from the hero's menu so a tap on the hero still pauses it. Drag to turn,
+   pinch or scroll to zoom, the arrows and + and − from the keyboard; it draws only when one of them moves it, never per
+   frame. Each part the metaphor stands for is a hotspot that says what it is in the physiology and opens the Lab that
+   shows it. The viewer is a second one, its own WebGL context, given back when the inspector closes. */
+const PARTS = [
+  ['gauge', 'The gauge', 'Left ventricular pressure. The needle climbs to about 120 mmHg as the ventricle ejects and falls under 10 as it fills, the curve the Wiggers diagram draws beside the volume, the ECG and the valves.', 'Open the Wiggers cycle', 'wiggers'],
+  ['exhaust', 'The exhaust', 'Stroke volume. Each puff is about 9 mL ejected, some 70 mL a beat; the stroke volume times the rate is the cardiac output, about 5 L a minute. In VF, asystole and PEA nothing is ejected, and the exhaust is still.', 'Open the pressure–volume loop', 'pv'],
+  ['gears', 'The gears', 'The conduction system. The sinus node sets the pace, the AV node holds each beat back a moment, and the bundle branches carry it to both ventricles at once.', 'Open the Rhythm Lab', 'lab'],
+  ['vessels', 'The pipes', 'The great vessels. The aorta carries the left ventricle’s output to the body and the pulmonary trunk the right’s to the lungs; the venae cavae and the pulmonary veins bring it back.', 'Open Echo Studio', 'echo'],
+];
+let inspector = null;
+function inspect(env) {
+  const config = root.HERO_MEDICAL_ASSET;
+  if (!config || inspector) return null;
+  const e = env.e, box = document.createElement('dialog');
+  box.id = 'inspectEngine';
+  box.className = 'inspect';
+  box.setAttribute('aria-label', 'Inspect the engine');
+  box.innerHTML = `<canvas class="inspect-model" role="img" aria-label="The mechanical heart; drag to turn it"></canvas>
+    <div class="inspect-spots">${PARTS.map(([k, name]) => `<button type="button" class="inspect-spot" data-spot="${k}" aria-label="${e(name)}" aria-expanded="false" aria-controls="inspectCard" hidden></button>`).join('')}</div>
+    <p class="inspect-hint">Drag to turn, pinch to zoom, tap a part</p>
+    <section class="inspect-card" id="inspectCard" hidden><h2 class="inspect-h"></h2><p class="inspect-p"></p>
+      <button type="button" class="inspect-go">${env.icon('arrow-right', 'icon-sm')}<span></span></button></section>
+    <button type="button" class="inspect-x" aria-label="Close">${env.icon('x')}</button>`;
+  document.body.appendChild(box);
+  const canvas = box.querySelector('canvas'), card = box.querySelector('.inspect-card'), controller = new AbortController();
+  const at = {yaw: 0, pitch: 0, zoom: 1}, fingers = new Map();
+  const st = inspector = {box, at, draws: 0, ready: false, failed: false, parts: null, open: null, dispose: null, raf: 0};
+  function place(parts) {
+    if (!parts) return;
+    st.parts = parts;
+    for (const b of box.querySelectorAll('.inspect-spot')) {
+      const p = parts[b.dataset.spot];
+      b.hidden = !p.front;
+      b.style.left = (p.x * 100) + '%';
+      b.style.top = (p.y * 100) + '%';
+    }
+  }
+  // One draw for every movement a frame gathers.
+  function queue() {
+    if (st.raf || !st.dispose) return;
+    st.raf = requestAnimationFrame(() => { st.raf = 0; if (!st.dispose) return; st.draws++; place(st.dispose.orbit(at)); });
+  }
+  function show(k) {
+    const part = PARTS.find(p => p[0] === k);
+    st.open = part ? k : null;
+    for (const b of box.querySelectorAll('.inspect-spot')) b.setAttribute('aria-expanded', String(b.dataset.spot === st.open));
+    card.hidden = !part;
+    if (!part) return;
+    card.querySelector('.inspect-h').textContent = part[1];
+    card.querySelector('.inspect-p').textContent = part[2];
+    card.querySelector('.inspect-go span').textContent = part[3];
+    card.querySelector('.inspect-go').dataset.go = part[4];
+  }
+  function close() {
+    if (inspector !== st) return;
+    inspector = null;
+    controller.abort();
+    if (st.raf) cancelAnimationFrame(st.raf);
+    st.dispose?.();
+    st.dispose = null;
+    if (typeof box.close === 'function' && box.open) box.close();
+    box.remove();
+    env.closed?.();
+  }
+  st.close = close;
+  canvas.addEventListener('pointerdown', ev => {
+    fingers.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
+    try { canvas.setPointerCapture(ev.pointerId); } catch (_) {}
+  });
+  canvas.addEventListener('pointermove', ev => {
+    const was = fingers.get(ev.pointerId);
+    if (!was) return;
+    const now = {x: ev.clientX, y: ev.clientY};
+    if (fingers.size === 1) {
+      at.yaw += (now.x - was.x) * .01;
+      at.pitch = Math.max(-.6, Math.min(.6, at.pitch + (now.y - was.y) * .006));
+    }
+    const gap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    const before = fingers.size === 2 ? gap() : 0;
+    fingers.set(ev.pointerId, now);
+    if (before > 0) at.zoom = Math.max(1, Math.min(2.5, at.zoom * gap() / before));
+    queue();
+  });
+  const lift = ev => fingers.delete(ev.pointerId);
+  canvas.addEventListener('pointerup', lift);
+  canvas.addEventListener('pointercancel', lift);
+  canvas.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    at.zoom = Math.max(1, Math.min(2.5, at.zoom * Math.exp(-ev.deltaY * .002)));
+    queue();
+  }, {passive: false});
+  box.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') { ev.preventDefault(); close(); return; }
+    if (ev.target.closest && ev.target.closest('button') && (ev.key === 'Enter' || ev.key === ' ')) return;
+    const turn = {ArrowLeft: [-.25, 0], ArrowRight: [.25, 0], ArrowUp: [0, -.15], ArrowDown: [0, .15]}[ev.key];
+    if (turn) { at.yaw += turn[0]; at.pitch = Math.max(-.6, Math.min(.6, at.pitch + turn[1])); }
+    else if (ev.key === '+' || ev.key === '=') at.zoom = Math.min(2.5, at.zoom * 1.2);
+    else if (ev.key === '-' || ev.key === '−') at.zoom = Math.max(1, at.zoom / 1.2);
+    else return;
+    ev.preventDefault();
+    queue();
+  });
+  box.addEventListener('cancel', ev => { ev.preventDefault(); close(); });
+  box.addEventListener('click', ev => {
+    const spot = ev.target.closest('.inspect-spot'), go = ev.target.closest('.inspect-go');
+    if (ev.target.closest('.inspect-x')) close();
+    else if (spot) show(st.open === spot.dataset.spot ? null : spot.dataset.spot);
+    else if (go) { const target = go.dataset.go; close(); env.go(target); }
+  });
+  if (typeof box.showModal === 'function') box.showModal(); else box.setAttribute('open', '');
+  box.querySelector('.inspect-x').focus();
+  Promise.resolve().then(() => urls(config)).then(source => import(source.viewer).then(viewer => viewer.mount(canvas, source.model, {
+    signal: controller.signal, onVent: () => queue(), onError: () => { st.failed = true; },
+    lights: lightsOf({model: canvas, canvas}).lights
+  }))).then(dispose => {
+    if (inspector !== st) { dispose(); return; }
+    st.dispose = dispose;
+    st.ready = true;
+    box.classList.add('is-ready');
+    st.draws++;
+    place(dispose.orbit(at));
+  }).catch(() => { if (inspector === st) { st.failed = true; box.classList.add('is-failed'); } });
+  return st;
+}
+
+root.MedicalHeart = { sync, sample, draw, urls, cycle, needle, ejects, inspect, failed: panel => !!view?.failed && view.panel === panel,
+  // The inspector's state, for its suite: open, drawn, how many draws, where the parts stand, the one whose card is open.
+  inspected: () => inspector ? {ready: inspector.ready, failed: inspector.failed, draws: inspector.draws, at: Object.assign({}, inspector.at),
+    parts: inspector.parts, open: inspector.open} : null,
   silhouette: () => view?.ready ? silhouette(view) : null,
   // What the gauge last drew: whether it drew, and the needle's angle (verify-homepager).
   gauge: () => view?.ready ? {drawn: !!view.dialInk, deg: view.needleDeg} : null };

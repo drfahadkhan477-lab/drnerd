@@ -269,6 +269,76 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       await page.evaluate(() => { heroRotateTimer = null; heroMon.setRhythm('sinus'); syncHomeMotion(); });
       await page.evaluate(t => setTheme(t), was);
     }
+    /* Inspect the engine (docs/DESIGN-PLAN.md, B5), opened from Settings' Home heart: the heart's tap pauses it, so its
+       menu is not reachable over the mechanical heart. The inspector reports its draws, where each part stands and
+       which card is open (MedicalHeart.inspected); every claim below is read from the page as well where it can be. */
+    if (loaded) {
+      head('Inspect the engine');
+      const insp = () => page.evaluate(() => MedicalHeart.inspected());
+      await page.evaluate(() => openSettings());
+      await page.locator('#generalSettings [data-action="inspectEngine"]').click();
+      await page.waitForFunction(() => { const s = MedicalHeart.inspected(); return s && (s.ready || s.failed); }, null, { timeout: 60000 }).catch(() => {});
+      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const opened = await page.evaluate(() => {
+        const box = document.getElementById('inspectEngine'), s = MedicalHeart.inspected(), c = box && box.querySelector('.inspect-model').getBoundingClientRect();
+        const spots = box ? [...box.querySelectorAll('.inspect-spot')].map(b => { const r = b.getBoundingClientRect(), p = s.parts && s.parts[b.dataset.spot];
+          return { k: b.dataset.spot, shown: !b.hidden && r.width >= 44 && r.height >= 44, off: p ? Math.hypot(r.left + r.width / 2 - (c.left + p.x * c.width), r.top + r.height / 2 - (c.top + p.y * c.height)) : 99 }; }) : [];
+        return { box: !!box, settings: !!document.getElementById('generalSettings'), full: !!c && c.width === innerWidth && c.height === innerHeight,
+          ready: s && s.ready, draws: s && s.draws, spots, focus: document.activeElement && document.activeElement.className };
+      });
+      ok('Settings\' Inspect the engine opens the heart on the whole screen, Settings closed, drawn once',
+         opened.box && !opened.settings && opened.full && opened.ready === true && opened.draws === 1, JSON.stringify(opened));
+      ok('the gauge, the exhaust, the gears and the pipes each have a hotspot a finger can take, on its part',
+         opened.spots.length === 4 && opened.spots.every(p => p.shown && p.off <= 1.5), JSON.stringify(opened.spots));
+      await page.waitForTimeout(1200);
+      const idle = await insp();
+      ok('left alone it draws nothing more: no frame loop', idle && idle.draws === opened.draws, `${opened.draws} → ${idle && idle.draws}`);
+      const c = await page.locator('.inspect-model').boundingBox();
+      await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2); await page.mouse.down();
+      for (let i = 1; i <= 12; i++) await page.mouse.move(c.x + c.width / 2 + i * 16, c.y + c.height / 2);
+      await page.mouse.up();
+      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const dragged = await insp();
+      await page.waitForTimeout(1200);
+      const still2 = await insp();
+      ok('a drag turns it, a draw for each frame the finger moved in and none after',
+         dragged.at.yaw > 1.5 && dragged.draws > idle.draws && dragged.draws <= idle.draws + 12 && still2.draws === dragged.draws,
+         JSON.stringify({ yaw: dragged.at.yaw, draws: [idle.draws, dragged.draws, still2.draws] }));
+      /* Half a turn from the start the gauge faces away and its hotspot goes: the drag turned it 1.92 radians, and five
+         presses of the right arrow, a quarter radian each, bring it to 3.17. */
+      await page.locator('#inspectEngine .inspect-x').focus();
+      for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
+      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const away = await page.evaluate(() => ({ s: MedicalHeart.inspected(), shown: !document.querySelector('#inspectEngine [data-spot="gauge"]').hidden }));
+      ok('turned half round, the gauge faces away and its hotspot is gone',
+         Math.abs(away.s.at.yaw - Math.PI) < .1 && away.s.parts.gauge.front === false && away.shown === false, JSON.stringify({ yaw: away.s.at.yaw, gauge: away.s.parts.gauge, shown: away.shown }));
+      const z0 = away.s.at.zoom;
+      await page.keyboard.press('+'); await page.keyboard.press('+');
+      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const zoomed = await insp();
+      ok('+ draws it nearer, no nearer than two and a half', zoomed.at.zoom > z0 && zoomed.at.zoom <= 2.5 && zoomed.draws > away.s.draws, JSON.stringify({ from: z0, to: zoomed.at.zoom }));
+      /* The exhaust's card, and its Lab: the Rhythm Lab on the pressure–volume loop, the inspector gone with its context. */
+      const view0 = await page.evaluate(() => physioView);
+      for (let i = 0; i < 13; i++) await page.keyboard.press('ArrowLeft');
+      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await page.locator('#inspectEngine [data-spot="exhaust"]').click();
+      const card = await page.evaluate(() => ({ open: MedicalHeart.inspected().open, h: document.querySelector('#inspectCard .inspect-h').textContent,
+        shown: !document.getElementById('inspectCard').hidden, exp: document.querySelector('[data-spot="exhaust"]').getAttribute('aria-expanded') }));
+      ok('the exhaust\'s hotspot opens its card, stroke volume, and says it is open', card.open === 'exhaust' && card.shown && /exhaust/i.test(card.h) && card.exp === 'true', JSON.stringify(card));
+      await page.locator('#inspectCard .inspect-go').click();
+      await settled(page, () => !window.__vtLive && S.screen === 'lab', { label: 'the Rhythm Lab from the exhaust' }).catch(() => {});
+      const went = await page.evaluate(() => ({ screen: S.screen, view: physioView, gone: !document.getElementById('inspectEngine') && MedicalHeart.inspected() === null }));
+      ok('its Lab is the Rhythm Lab on the pressure–volume loop, and the inspector is gone', went.screen === 'lab' && went.view === 'pv' && went.gone, JSON.stringify(went));
+      await page.evaluate(v => { LAB.view = v; homePage = 0; S.screen = 'home'; render(); }, view0);
+      await still('Home after the Rhythm Lab');
+      /* Escape closes it, and gives the keyboard back to the heart's pause button it was opened over. */
+      await page.evaluate(() => { openSettings(); });
+      await page.locator('#generalSettings [data-action="inspectEngine"]').click();
+      await page.waitForFunction(() => { const s = MedicalHeart.inspected(); return s && (s.ready || s.failed); }, null, { timeout: 60000 }).catch(() => {});
+      await page.keyboard.press('Escape');
+      const shut = await page.evaluate(() => ({ gone: !document.getElementById('inspectEngine') && MedicalHeart.inspected() === null, focus: document.activeElement && document.activeElement.id }));
+      ok('Escape closes it and gives the keyboard back to the heart', shut.gone && shut.focus === 'medicalPause', JSON.stringify(shut));
+    }
     // The model is chosen in Settings now (Home heart); the anatomical heart is what the rest of this suite measures.
     if (loaded) await page.evaluate(() => setHeartModel('anatomical'));
   }

@@ -69,6 +69,16 @@ the heart. Drag to turn, pinch to zoom, draw only while a finger moves. Hotspots
 the gauge to the Wiggers diagram, the exhaust to stroke volume and output, the gears to the conduction system and the
 Rhythm Lab, the pipes to the great vessels. The 2048 px texture loads only here; the hero takes a 1024 px one.
 
+*Done (December 2026), B5, in the cloud:* Inspect the engine opens from Settings' Home heart, and from the hero's menu
+where that is reachable: over the mechanical heart a tap pauses it and the menu is not drawn, so Settings is the way
+there. The heart fills the screen in the theme's stage light; a drag turns it, a pinch, the wheel or + and − draw it
+nearer (to 2.5 times), the arrows turn it from the keyboard, and it draws only when one of them moves it. Four hotspots
+stand on the gauge (left ventricular pressure, the Wiggers cycle), the exhaust (stroke volume and output, the
+pressure–volume loop), the large gear (the conduction system, the Rhythm Lab) and the aortic arch (the great vessels,
+Echo Studio); one facing away is hidden. Their points were found as the dial's was, the gauge's within .007 of B3's.
+It is a second viewer with its own WebGL context, given back on close. Still to do: the 2048 px texture for this view
+(H2, on the laptop) and a session on the iPad.
+
 ## C. The heart ignores the theme
 
 Its key, rim and fill lights, exposure and warm stage are constants (`medical-viewer.mjs`; the stage rule in
