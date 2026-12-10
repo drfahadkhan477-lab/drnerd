@@ -37,6 +37,11 @@
 #settingsThemes .pv-b{left:6%;width:42%;background:var(--swatch-card)}
 #settingsThemes .pv-l{left:51%;width:20%;background:var(--swatch-labs)}
 #settingsThemes .pv-a{left:74%;width:20%;background:var(--swatch-apex)}
+/* Auto's tile (D4): two halves, each the whole drawing in its theme's swatch, the second shifted a tile's width left. */
+#settingsThemes .pv-half{position:absolute;top:0;bottom:0;left:0;width:50%;height:auto;overflow:hidden;background:var(--swatch-bg)}
+#settingsThemes .pv-half+.pv-half{left:50%}
+#settingsThemes .pv-full{position:absolute;top:0;bottom:0;left:0;width:200%}
+#settingsThemes .pv-half+.pv-half .pv-full{left:-100%}
 #settingsThemes .theme-opt .tk{padding-left:2px}
 /* Auto's pairs (D4): each the two themes it follows the device between, light then dark, and its name. */
 #settingsAutoPair{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px;margin-bottom:12px}

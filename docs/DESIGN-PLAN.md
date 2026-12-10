@@ -122,6 +122,9 @@ type to 4.5:1 on every stop in every palette (lowest 5.38:1).
 `#26244A→#3D3770`, oxblood `#4E1C16→#7E2C20`, brass `#4A3612→#75561C`. Computed by the WCAG formula, every ink cleared
 4.5:1 on all three grounds; `verify-ink` would hold that once it is a palette. Every theme multiplies the checks (D6).
 
+*Done (December 2026), D2:* Foundry is the seventeenth theme, on the dark shelf, with the values above and its stage and
+lab tokens; `verify-ink` holds its inks on all three grounds and `verify-theme` its swatch to its palette.
+
 Smaller theme work: a picker with a small drawing of Home per palette, grouped Light, Dark, Night reading and
 Accessibility; Auto pairs (Auto follows the system within a family, and the pre-paint script learns the pair); and
 night-safe decoration in Ink, Soft Dark and Amber (no sheen sweep, low-chroma glows).
@@ -130,7 +133,7 @@ night-safe decoration in Ink, Soft Dark and Amber (no sheen sweep, low-chroma gl
 Accessibility (Contrast), one radiogroup, each theme a tile with a drawing of Home in its own ground, cards, text,
 accent and Labs and Apex doors. The swatch tokens were read from the live palettes, and `verify-theme` holds each to
 its palette; `verify-settings` holds the shelves and the tiles, `verify-themes-pure` the shelf of every theme. Auto
-previews Daylight until D4.
+previews its D4 pair, Home halved: the light theme's day beside the dark one's night.
 
 *Done (December 2026), D4:* Auto follows the device between a pair, chosen in Settings under the shelves: Systole
 (Daylight and Midnight, the CSS deciding, as before), Flexoki, Catppuccin (Latte and Mocha) or Nord (Snow and Night).

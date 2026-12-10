@@ -539,6 +539,21 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       checked: document.querySelector('#settingsAutoPair [aria-checked="true"]')?.dataset.pair, autoOn: document.querySelector('#settingsThemes [data-theme-id="auto"]')?.getAttribute('aria-checked') }));
     ok('Catppuccin chosen by day: Auto, drawn as Latte, the pair and Auto both checked in Settings',
        day.theme === 'auto' && day.mode === 'light' && day.palette === 'latte' && day.checked === 'catppuccin' && day.autoOn === 'true', JSON.stringify(day));
+    /* Auto's tile draws its pair: two halves, Latte's and Mocha's, each in that palette's ground, read against the
+       palette itself (each applied in turn, then Auto put back). */
+    const tile = await page.evaluate(() => {
+      const halves = [...document.querySelectorAll('#settingsThemes [data-theme-id="auto"] .theme-sw .pv-half')];
+      const got = halves.map(h => ({ id: h.dataset.swatch, bg: getComputedStyle(h).backgroundColor, w: Math.round(h.getBoundingClientRect().width),
+        doors: !!h.querySelector('.pv-l') && h.querySelector('.pv-l').getBoundingClientRect().width > 0 }));
+      const probe = document.createElement('i'); document.documentElement.appendChild(probe);
+      const ground = id => { const t = THEMES.find(x => x.id === id); document.documentElement.setAttribute('data-palette', t.palette);
+        document.documentElement.setAttribute('data-theme', t.mode); probe.style.color = 'var(--bg)'; return getComputedStyle(probe).color; };
+      const want = got.map(h => ground(h.id)); probe.remove(); applyTheme();
+      return { got, want };
+    });
+    ok('Auto\'s tile draws its pair, Latte\'s day beside Mocha\'s night, each in its own ground',
+       tile.got.length === 2 && tile.got[0].id === 'latte' && tile.got[1].id === 'mocha' && tile.got.every((h, i) => h.bg === tile.want[i] && h.w > 20) &&
+       tile.got[1].doors && tile.want[0] !== tile.want[1], JSON.stringify(tile));
     await page.evaluate(() => { window.__notified = 0; });
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.waitForFunction(() => document.documentElement.getAttribute('data-palette') === 'mocha' && window.__notified > 0, null, { timeout: 8000 }).catch(() => {});
