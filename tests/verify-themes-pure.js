@@ -96,6 +96,38 @@ head('the script before paint draws each theme as the table says');
   ok('and no name the table and its old names do not have', !!M && Object.keys(M).every(k => T.byId[k] || olds.includes(k)), M ? Object.keys(M).filter(k => !T.byId[k] && !olds.includes(k)).join(' ') || 'none' : '');
 }
 
+head('Auto\'s pairs, in the module and before paint (D4)');
+{
+  const A = T.byId.auto, dark = () => true, light = () => false;
+  ok('Systole\'s pair, or none, or an unknown one, leaves Auto Auto, and any other theme is itself',
+     safely(() => T.resolve(A, 'systole', dark)) === A && safely(() => T.resolve(A, null, dark)) === A && safely(() => T.resolve(A, 'constructor', dark)) === A &&
+     safely(() => T.resolve(T.byId.ink, 'nord', dark)) === T.byId.ink);
+  const pairsOff = T.PAIRS.filter(p => p[0] !== 'systole').filter(([k, , lt, dk]) => safely(() => T.resolve(A, k, light)) !== T.byId[lt] || safely(() => T.resolve(A, k, dark)) !== T.byId[dk]);
+  ok('every other pair draws its light theme by day and its dark one by night, each a theme of the right mode',
+     T.PAIRS.length === 4 && pairsOff.length === 0 && T.PAIRS.every(([, , lt, dk]) => T.byId[lt] && T.byId[lt].mode === 'light' && T.byId[dk] && T.byId[dk].mode === 'dark'), J(pairsOff));
+  /* The whole script before paint, run against a page of its own: what it writes on <html> for each saved pair, day and
+     night, against what applyTheme() would draw for the theme resolve() gives. */
+  const page = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
+  const src = (/<script>(\/\* Adopt the saved theme[\s\S]*?)<\/script>/.exec(page) || [])[1];
+  const run = (store, isDark) => { const attrs = {}; const html = { setAttribute: (k, v) => { attrs[k] = v; } };
+    const env = { localStorage: { getItem: k => Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null },
+      document: { documentElement: html, querySelector: () => null },
+      window: { matchMedia: q => ({ matches: /dark/.test(q) && isDark }) } };
+    try { new Function('localStorage', 'document', 'window', src)(env.localStorage, env.document, env.window); } catch (e) { return 'THREW ' + e.message; }
+    return [attrs['data-theme'] || '', attrs['data-palette'] || ''].join('/'); };
+  const want = t => [t.mode === 'auto' ? '' : t.mode, t.palette || ''].join('/');
+  const cases = [];
+  for (const [k] of T.PAIRS.concat([['bogus'], ['constructor']])) for (const d of [false, true]) {
+    const store = { 'accsap12.v2': JSON.stringify({ theme: 'auto' }), [T.PAIR_KEY]: k };
+    const got = run(store, d), exp = want(T.resolve(A, k, () => d));
+    if (got !== exp) cases.push(`${k} ${d ? 'night' : 'day'}: ${got} not ${exp}`);
+  }
+  const chosen = run({ 'accsap12.v2': JSON.stringify({ theme: 'ink' }), [T.PAIR_KEY]: 'nord' }, false);
+  ok('the script before paint draws Auto under each pair, day and night, as resolve() does, and a chosen theme as itself',
+     !!src && cases.length === 0 && chosen === 'dark/ink', cases.join('; ') || (src ? 'chosen ' + chosen : 'script not found'));
+  ok('the page keeps the pair on the key the module names', page.split("'" + T.PAIR_KEY + "'").length === 2, T.PAIR_KEY);
+}
+
 head('the page\'s names are the calls into this');
 {
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));

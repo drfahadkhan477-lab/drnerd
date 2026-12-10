@@ -149,7 +149,7 @@ const raw = read('app/systole.html'), pg = blankComments(raw);
 const count = t => pg.split(t).length - 1;
 {
   const LINES = ['function toast(msg){ Page.toast(msg,document,window); }', 'function toTop(){ Page.top(window,document); }',
-    'function applyTheme(){ Page.applyTheme(document,themeDef(),themeIsDark,THEME_BY_ID.daylight.bar); }'];
+    'function applyTheme(){ Page.applyTheme(document,themeDrawn(),themeIsDark,THEME_BY_ID.daylight.bar); }'];
   ok('toast(), toTop() and applyTheme() are one line each into Page, with the document, the window and themeIsDark as the function',
      LINES.every(l => count(l) === 1) && ['function toast(', 'function toTop(', 'function applyTheme('].every(n => count(n) === 1), LINES.map(l => count(l)).join(' '));
   const GONE = ['background:var(--toast-bg)', "t.id='toast'", 'window.scrollTo(0,0); }catch', "else h.removeAttribute('data-palette')", 'THEME_BY_ID.daylight.bar);\n}'];

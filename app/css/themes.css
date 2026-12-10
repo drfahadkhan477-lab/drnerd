@@ -19,7 +19,7 @@
 /* Settings (docs/DESIGN-PLAN.md, D3): the themes on four shelves, each a tile with a small drawing of Home in its own
    colours, read from the swatch tokens in tokens.css: the ground, the hero and the question of the day on cards, the
    accent, and the Brain, Labs and Apex doors. A fixed height, not aspect-ratio, which the floor does not read. */
-#settingsThemes .theme-shelf-h{margin:12px 2px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#generalSettings .theme-shelf-h{margin:12px 2px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 #settingsThemes .theme-shelf-h:first-child{margin-top:4px}
 #settingsThemes .theme-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px}
 #settingsThemes .theme-opt{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 4px;padding:6px 6px 8px;
@@ -38,6 +38,14 @@
 #settingsThemes .pv-l{left:51%;width:20%;background:var(--swatch-labs)}
 #settingsThemes .pv-a{left:74%;width:20%;background:var(--swatch-apex)}
 #settingsThemes .theme-opt .tk{padding-left:2px}
+/* Auto's pairs (D4): each the two themes it follows the device between, light then dark, and its name. */
+#settingsAutoPair{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px;margin-bottom:12px}
+.pair-opt{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 8px;border:1px solid var(--border2);border-radius:14px;
+  background:none;color:var(--text);font:inherit;font-size:13px;font-weight:600;text-align:left;cursor:pointer}
+.pair-opt.on{border-color:var(--teal);background:var(--teal4)}
+.pair-sw{display:flex;flex:none;border-radius:7px;overflow:hidden;border:1px solid var(--border2)}
+.pair-half{display:block;width:14px;height:24px;background:linear-gradient(160deg,var(--swatch-bg) 0 62%,var(--swatch-accent) 62% 100%)}
+.pair-opt:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px}
 .theme-opt .tk{flex:1 1 auto}
 .theme-opt .tc{color:var(--teal-ink);opacity:0;transition:opacity .13s var(--ease)}
 .theme-opt.on .tc{opacity:1}

@@ -14,6 +14,8 @@
      followsSystem(t)         true only while the theme has no opinion of its own
      next(id)                 the theme after id, round to the first
      SHELVES, shelf(t)        Settings' four shelves, [key, heading], and the one t stands on
+     PAIRS, pairOf(key)       Auto's pairs, [key, name, light id, dark id], and the one a key names (Systole's else)
+     resolve(t, key, dark)    the theme Auto is drawn as under that pair; any other theme, itself
 
    They were app/systole.html's THEMES, THEME_BY_ID, themeDef(), themeIsDark(), themeFollowsSystem() and the step
    in cycleTheme(), moved unchanged but for what they read of the page (S.theme, matchMedia), which they are now
@@ -91,6 +93,21 @@ const SHELVES=[['light','Light'],['dark','Dark'],['night','Night reading'],['acc
 const NIGHT={softdark:1,amber:1,ink:1}, ACCESS={contrast:1};
 function shelf(t){ return ACCESS[t.id]?'access':NIGHT[t.id]?'night':t.group; }
 
-root.Themes = { optHtml, SHELVES, shelf, LIST, byId, def, isDark, followsSystem, next, OLD: Object.freeze(Object.assign({}, OLD)) };
+/* Auto pairs (docs/DESIGN-PLAN.md, D4): what Auto follows the device between. Systole's own pair is Auto as it always was,
+   the prefers-color-scheme rules deciding; another pair draws its light theme by day and its dark one by night. Kept on
+   the device (PAIR_KEY); the script that paints first holds the same pairs (tests/verify-themes-pure.js). */
+const PAIR_KEY='systole.autopair';
+const PAIRS=[['systole','Systole','daylight','midnight'],['flexoki','Flexoki','flexoki','flexokidark'],
+  ['catppuccin','Catppuccin','latte','mocha'],['nord','Nord','nord','nordnight']];
+function pairOf(key){ for(const p of PAIRS) if(p[0]===key) return p; return PAIRS[0]; }
+/* The theme Auto is drawn as under the pair keyed: itself for Systole's, else the pair's light or dark theme, as
+   systemDark() says (asked only then). Any theme but Auto is itself. */
+function resolve(t, key, systemDark){
+  const p=pairOf(key);
+  if(!t||t.mode!=='auto'||p[0]==='systole') return t;
+  return byId[systemDark&&systemDark()?p[3]:p[2]];
+}
+
+root.Themes = { optHtml, SHELVES, shelf, PAIR_KEY, PAIRS, pairOf, resolve, LIST, byId, def, isDark, followsSystem, next, OLD: Object.freeze(Object.assign({}, OLD)) };
 
 })(typeof window !== 'undefined' ? window : this);
