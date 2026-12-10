@@ -13,6 +13,9 @@
      isDark(t, systemDark)    whether t is drawn dark; for Auto, what systemDark() says (asked only then)
      followsSystem(t)         true only while the theme has no opinion of its own
      next(id)                 the theme after id, round to the first
+     SHELVES, shelf(t)        Settings' four shelves, [key, heading], and the one t stands on
+     PAIRS, pairOf(key)       Auto's pairs, [key, name, light id, dark id], and the one a key names (Systole's else)
+     resolve(t, key, dark)    the theme Auto is drawn as under that pair; any other theme, itself
 
    They were app/systole.html's THEMES, THEME_BY_ID, themeDef(), themeIsDark(), themeFollowsSystem() and the step
    in cycleTheme(), moved unchanged but for what they read of the page (S.theme, matchMedia), which they are now
@@ -78,11 +81,33 @@ function optHtml(t, currentId, kit) {
   const on=currentId===t.id;
   return `<button class="theme-opt${on?' on':''}" role="menuitemradio" tabindex="${on?0:-1}" aria-checked="${on}"
     data-theme-id="${t.id}" data-action="setTheme">
-    <span class="theme-sw"></span>
+    <span class="theme-sw" aria-hidden="true"><i class="pv-hero"></i><i class="pv-q"></i><i class="pv-b"></i><i class="pv-l"></i><i class="pv-a"></i></span>
     <span class="tk">${e(t.name)}</span>
     <span class="tc">${icon('check')}</span></button>`;
 }
 
-root.Themes = { optHtml, LIST, byId, def, isDark, followsSystem, next, OLD: Object.freeze(Object.assign({}, OLD)) };
+/* The shelves Settings sets the themes on (docs/DESIGN-PLAN.md, D3): light and dark by mode, and apart from both the
+   three made for reading at night and the one made for low vision. Every theme is on exactly one
+   (tests/verify-themes-pure.js). */
+const SHELVES=[['light','Light'],['dark','Dark'],['night','Night reading'],['access','Accessibility']];
+const NIGHT={softdark:1,amber:1,ink:1}, ACCESS={contrast:1};
+function shelf(t){ return ACCESS[t.id]?'access':NIGHT[t.id]?'night':t.group; }
+
+/* Auto pairs (docs/DESIGN-PLAN.md, D4): what Auto follows the device between. Systole's own pair is Auto as it always was,
+   the prefers-color-scheme rules deciding; another pair draws its light theme by day and its dark one by night. Kept on
+   the device (PAIR_KEY); the script that paints first holds the same pairs (tests/verify-themes-pure.js). */
+const PAIR_KEY='systole.autopair';
+const PAIRS=[['systole','Systole','daylight','midnight'],['flexoki','Flexoki','flexoki','flexokidark'],
+  ['catppuccin','Catppuccin','latte','mocha'],['nord','Nord','nord','nordnight']];
+function pairOf(key){ for(const p of PAIRS) if(p[0]===key) return p; return PAIRS[0]; }
+/* The theme Auto is drawn as under the pair keyed: itself for Systole's, else the pair's light or dark theme, as
+   systemDark() says (asked only then). Any theme but Auto is itself. */
+function resolve(t, key, systemDark){
+  const p=pairOf(key);
+  if(!t||t.mode!=='auto'||p[0]==='systole') return t;
+  return byId[systemDark&&systemDark()?p[3]:p[2]];
+}
+
+root.Themes = { optHtml, SHELVES, shelf, PAIR_KEY, PAIRS, pairOf, resolve, LIST, byId, def, isDark, followsSystem, next, OLD: Object.freeze(Object.assign({}, OLD)) };
 
 })(typeof window !== 'undefined' ? window : this);

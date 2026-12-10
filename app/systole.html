@@ -170,6 +170,9 @@ try{var _t=(JSON.parse(localStorage.getItem('accsap12.v2')||'{}')||{}).theme||'a
     nocturne:['dark','nocturne'],cathlab:['dark',''],monitor:['dark','monitor'],
     flexoki:['light','flexoki'],latte:['light','latte'],nord:['light','nord'],amber:['light','amber'],
     flexokidark:['dark','flexokidark'],mocha:['dark','mocha'],nordnight:['dark','nordnight'],softdark:['dark','softdark'],ink:['dark','ink'],foundry:['dark','foundry']};
+  /* Auto's pair (D4, Themes.PAIRS): Auto under another pair than Systole's is that pair's light or dark theme. */
+  var _P={flexoki:['flexoki','flexokidark'],catppuccin:['latte','mocha'],nord:['nord','nordnight']}, _k=localStorage.getItem('systole.autopair');
+  if(_t==='auto'&&_k&&Object.prototype.hasOwnProperty.call(_P,_k))_t=_P[_k][window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?1:0];
   var _p=(Object.prototype.hasOwnProperty.call(_M,_t)&&_M[_t])||['',''], _h=document.documentElement;
   if(_p[0])_h.setAttribute('data-theme',_p[0]);
   if(_p[1])_h.setAttribute('data-palette',_p[1]);
@@ -2030,7 +2033,11 @@ document.addEventListener('visibilitychange',()=>{
 const THEMES=Themes.LIST, THEME_BY_ID=Themes.byId;
 function themeDef(){ return Themes.def(S.theme); }
 function themeIsDark(t){ return Themes.isDark(t||themeDef(),()=>!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)); }
-function applyTheme(){ Page.applyTheme(document,themeDef(),themeIsDark,THEME_BY_ID.daylight.bar); }
+/* Auto's pair (D4) is kept on the device, and Auto is drawn as the theme its pair gives for the system's light or dark. */
+function autoPair(){ return Page.autoPair(Themes); }
+function themeDrawn(){ return Themes.resolve(themeDef(),autoPair(),()=>!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)); }
+function setAutoPair(key){ Page.setAutoPair(key,Themes,THEME_ENV); }
+function applyTheme(){ Page.applyTheme(document,themeDrawn(),themeIsDark,THEME_BY_ID.daylight.bar); }
 /* Focus mode, the theme chosen and the system's, and a chapter's ink are src/app/page.js's (E1, part 7g), handed THEME_ENV. The
    three renderers are asked for when they are used: each is a page name that may not be made yet. */
 const THEME_ENV={S:()=>S,save:()=>save(),render:()=>render(),applyTheme:()=>applyTheme(),themeIsDark:()=>themeIsDark(),themeFollowsSystem:()=>themeFollowsSystem(),
@@ -2127,7 +2134,7 @@ const SETTINGS_ENV={READ_WIDTHS:()=>READ_WIDTHS,READ_SIZES:()=>READ_SIZES,DISPLA
   readWidth:()=>readWidth(),readSize:()=>readSize(),setReadWidth:n=>setReadWidth(n),setReadSize:n=>setReadSize(n),readingAnchor:()=>readingAnchor(),
   displaySettings:()=>displaySettings(),applyDisplaySettings:()=>applyDisplaySettings(),apexOpensFull:()=>apexOpensFull(),prefersSteampunk:()=>prefersSteampunk(),
   homeWallpaper:()=>homeWallpaper(),syncHomeMotion:()=>syncHomeMotion(),toggleAtlasMotion:()=>toggleAtlasMotion(),buildStamp:()=>buildStamp(),
-  storageLine:()=>storageLine(),themeOptHtml:t=>themeOptHtml(t),setInert:(el,on)=>setInert(el,on),buildAI:()=>buildAI(),setupHtml:p=>setupHtml(p),
+  storageLine:()=>storageLine(),themeOptHtml:t=>themeOptHtml(t),autoPair:()=>autoPair(),setInert:(el,on)=>setInert(el,on),buildAI:()=>buildAI(),setupHtml:p=>setupHtml(p),
   bindSetup:(...a)=>bindSetup(...a),settingsApex:p=>settingsApex(p),apexHosted:()=>apexHosted(),saveJSON:(k,v)=>saveJSON(k,v),applyTheme:()=>applyTheme(),
   save:()=>save(),notifyThemeRenderers:()=>notifyThemeRenderers(),refreshSettingsThemes:()=>refreshSettingsThemes(),render:()=>render(),
   syncSettingsControls:()=>syncSettingsControls(),readSizeHtml:()=>readSizeHtml(),readWidthHtml:()=>readWidthHtml(),settingsDevice:()=>settingsDevice(),
@@ -2435,6 +2442,7 @@ const ACTIONS={
   setReadSize:el=>setReadSize(Number(el.dataset.read)),
   setReadWidth:el=>setReadWidth(Number(el.dataset.width)),
   setTheme:el=>setTheme(el.dataset.themeId),
+  setAutoPair:el=>setAutoPair(el.dataset.pair),
   resetDisplaySettings:()=>resetDisplaySettings(),
   closeSettings:()=>closeSettings(),
   settingsMemory:()=>{closeSettings();goMemory();},

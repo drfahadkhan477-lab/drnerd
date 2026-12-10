@@ -137,6 +137,17 @@ const negative=process.env.NEGATIVE_CHECK||'';
  await check('Settings carries no inline handler, and its controls name actions',async()=>await page.evaluate(()=>{const box=document.querySelector('#generalSettings');const all=[box,...box.querySelectorAll('*')];return all.every(el=>![...el.attributes].some(a=>/^on/i.test(a.name)))&&box.querySelectorAll('[data-action="setTheme"]').length===THEMES.length&&box.querySelectorAll('[data-action]:not([data-action="setTheme"])').length>=11;}),async()=>{await page.evaluate(()=>document.querySelector('#generalSettings [data-action="resetDisplaySettings"]').setAttribute('onclick','resetDisplaySettings()'));},26);
  await page.locator('#generalSettings .theme-opt[data-theme-id="contrast"]').click({noWaitAfter:true});
  await check('a theme tapped in Settings applies that theme',async()=>await page.evaluate(()=>S.theme==='contrast'&&document.documentElement.getAttribute('data-palette')==='contrast'&&document.querySelector('#generalSettings .theme-opt[data-theme-id="contrast"]').getAttribute('aria-checked')==='true'),async()=>{await page.evaluate(()=>setTheme('midnight'));},29);
+ /* The picker (docs/DESIGN-PLAN.md, D3): the themes on Light, Dark, Night reading and Accessibility, each theme once, and
+    each tile a drawing of Home a finger can take, its doors drawn. The defect puts every theme back on one shelf. */
+ await check('Settings sets every theme once on four shelves, each a tile with a drawing of Home',async()=>await page.evaluate(()=>{
+   const box=document.getElementById('settingsThemes'), shelves=[...box.querySelectorAll('.theme-shelf[role="group"]')];
+   const names=shelves.map(g=>document.getElementById(g.getAttribute('aria-labelledby'))?.textContent.trim());
+   const ids=[...box.querySelectorAll('.theme-opt')].map(b=>b.dataset.themeId);
+   const tiles=[...box.querySelectorAll('.theme-opt')].every(b=>{ const r=b.getBoundingClientRect(), d=b.querySelector('.pv-l')?.getBoundingClientRect();
+     return r.height>=44&&r.width>=44&&!!d&&d.width>0&&d.height>0; });
+   return names.join('|')==='Light|Dark|Night reading|Accessibility'&&ids.length===THEMES.length&&new Set(ids).size===ids.length&&
+     THEMES.every(t=>ids.includes(t.id))&&tiles&&box.getAttribute('role')==='radiogroup';
+ }),async()=>{await page.evaluate(()=>{const box=document.getElementById('settingsThemes');box.innerHTML=`<div class="theme-shelf" role="group">${THEMES.map(themeOptHtml).join('')}</div>`;});},40);
  await page.locator('#generalSettings [aria-label="Close settings"]').click({noWaitAfter:true});
  await check('the close button closes Settings',async()=>await page.evaluate(()=>!document.querySelector('#generalSettings')),async()=>{await page.evaluate(()=>openSettings());},30);
  /* The ways to the sections in Settings' head (the owner's choice, November 2026): Apex's, tapped, brings its section up

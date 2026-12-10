@@ -199,6 +199,8 @@ function display(env){
      readingAnchor, clearTune       where the reader is, held across a change of size; brightness and contrast cleared
      applyFocus, toggleFocusMode, notifyThemeRenderers, themeSystemChanged, watchSystemTheme, setTheme, chInk
                                     focus mode, the theme and the system's, and a chapter's ink, over THEME_ENV
+     autoPair(Themes), setAutoPair(key, Themes, env)
+                                    Auto's pair, kept on the device (D4), and choosing one, which chooses Auto
      glassSync                      the glass card's colour, from the theme's own --card, over GLASS_ENV
      inert, keysSeen, dismissSplash a part of the page made inert, the keyboard hints offered, the splash taken down
    scheduleDisplay keeps whether a frame is already asked for; nothing else here keeps state. */
@@ -314,6 +316,11 @@ function setTheme(id,env){
   env.render();
   env.notifyThemeRenderers();
 }
+
+/* Auto's pair (docs/DESIGN-PLAN.md, D4): the key on the device, Systole's when there is none or storage refuses. Choosing
+   one keeps it and chooses Auto, by setTheme(), so the page is drawn, saved and told as for any theme. */
+function autoPair(T){ try{ return T.pairOf(localStorage.getItem(T.PAIR_KEY))[0]; }catch(_){ return 'systole'; } }
+function setAutoPair(key,T,env){ try{ localStorage.setItem(T.PAIR_KEY,T.pairOf(key)[0]); }catch(_){} setTheme('auto',env); }
 
 function glassSync(env){
   var h = document.documentElement;
@@ -490,5 +497,5 @@ function goHome(env){if(typeof env.closePeek==='function')env.closePeek();
   Object.assign(env.S(),{screen:'home',selected:null,answered:false,zoomed:-1});env.render();env.toTop();}
 
 root.Page = { focusEl, goHome, toast, top, applyTheme, render, renderNow, display, TOAST_MS,
-  readSize, applyReadSize, setReadSize, readWidth, applyReadWidth, setReadWidth, clearTune, readingAnchor, displaySettings, scheduleDisplay, applyFocus, toggleFocusMode, notifyThemeRenderers, themeSystemChanged, watchSystemTheme, setTheme, glassSync, inert, keysSeen, chInk, dismissSplash, crash, settle, mountScrollReveal, buildScreen, mountChapterBars, attachEvents };
+  readSize, applyReadSize, setReadSize, readWidth, applyReadWidth, setReadWidth, clearTune, readingAnchor, displaySettings, scheduleDisplay, applyFocus, toggleFocusMode, notifyThemeRenderers, themeSystemChanged, watchSystemTheme, setTheme, autoPair, setAutoPair, glassSync, inert, keysSeen, chInk, dismissSplash, crash, settle, mountScrollReveal, buildScreen, mountChapterBars, attachEvents };
 })(typeof window !== 'undefined' ? window : this);
