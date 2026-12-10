@@ -79,7 +79,7 @@ store reviewer.
    the current numbers in Play Console when the account is made.
 7. **Later.** A Claude key as well as a Gemini key in the public build
    (today only hosted Claude exists). The App Store via Capacitor, built on a
-   Mac. The 320 KB shell budget (`verify-pwa`) is measured on the full split
+   Mac. The 340 KB shell budget (`verify-pwa`) is measured on the full split
    build. The code-only build is larger because it also carries the zip
    reader, the bank store and the importer, and nothing checks it against
    that budget yet.
