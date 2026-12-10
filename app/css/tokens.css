@@ -272,7 +272,7 @@ html[data-theme="light"][data-palette="paper"]{
   --glass:rgba(255,252,245,.84);
   --aura-1:rgba(166,89,63,.15);--aura-2:rgba(219,183,120,.18);--aura-3:rgba(169,153,102,.12);
   /* The mechanical heart's stage: lit from its own sienna lamp. */
-  --stage-glow:rgba(166,89,63,.20)
+  --stage-glow:rgba(166,89,63,.20);
   /* Its Labs cards and Home's doors: earth pigments: verdigris, indigo dye, oxblood, ochre and plum on a walnut ground. */
   --lab-ground:#231A12;--lab-rhythm-mid:#1F5A50;--lab-rhythm-end:#2B7262;--lab-echo-mid:#2E2A5E;--lab-echo-end:#463C86;--lab-practice-mid:#6B2318;--lab-practice-end:#8F2F21;--lab-sessions-mid:#5E4210;--lab-sessions-end:#7A5714;--lab-apex-mid:#47285A;--lab-apex-end:#653A80;
 }
@@ -367,7 +367,7 @@ html[data-theme="dark"][data-palette="flexokidark"]{
   --aura-1:rgba(58,169,159,.20);--aura-2:rgba(208,162,21,.14);--aura-3:rgba(209,77,65,.10);
   --hero-accent:#5ABDAC;
   /* The mechanical heart's stage: rims the brass in its cyan. */
-  --brass-rim:#3AA99F
+  --brass-rim:#3AA99F;
   /* Its Labs cards and Home's doors: earth pigments: verdigris, indigo dye, oxblood, ochre and plum on a walnut ground. */
   --lab-ground:#231A12;--lab-rhythm-mid:#1F5A50;--lab-rhythm-end:#2B7262;--lab-echo-mid:#2E2A5E;--lab-echo-end:#463C86;--lab-practice-mid:#6B2318;--lab-practice-end:#8F2F21;--lab-sessions-mid:#5E4210;--lab-sessions-end:#7A5714;--lab-apex-mid:#47285A;--lab-apex-end:#653A80;
 }
@@ -405,7 +405,7 @@ html[data-theme="dark"][data-palette="mocha"]{
   --hero-accent:#B4BEFE;
   --green-ink:#A6E3A1;--red-ink:#F38BA8;--amber-ink:#FAB387;
   /* The mechanical heart's stage: rims the brass in its lavender. */
-  --brass-rim:#B4BEFE;--stage-glow:rgba(180,190,254,.18)
+  --brass-rim:#B4BEFE;--stage-glow:rgba(180,190,254,.18);
   /* Its Labs cards and Home's doors: Catppuccin's teal, mauve, red, peach and lavender, deepened for white type. */
   --lab-ground:#1E1E2E;--lab-rhythm-mid:#0E5F64;--lab-rhythm-end:#11767C;--lab-echo-mid:#5B24A8;--lab-echo-end:#7130D0;--lab-practice-mid:#9A1D33;--lab-practice-end:#B8163A;--lab-sessions-mid:#8E3C08;--lab-sessions-end:#A9470A;--lab-apex-mid:#3F4BA8;--lab-apex-end:#4E5FC9;
 }
@@ -442,7 +442,7 @@ html[data-theme="dark"][data-palette="nordnight"]{
   --hero-accent:#8FBCBB;
   --green-ink:#A3D9A5;--red-ink:#F4A3A8;--amber-ink:#EBCB8B;
   /* The mechanical heart's stage: rims the brass in its frost. */
-  --brass-rim:#88C0D0
+  --brass-rim:#88C0D0;
   /* Its Labs cards and Home's doors: Frost and Aurora on Polar Night. */
   --lab-ground:#2E3440;--lab-rhythm-mid:#2F4F5A;--lab-rhythm-end:#3F6875;--lab-echo-mid:#3B4252;--lab-echo-end:#4C566A;--lab-practice-mid:#7A3239;--lab-practice-end:#94414A;--lab-sessions-mid:#6E4A26;--lab-sessions-end:#87592C;--lab-apex-mid:#5A4466;--lab-apex-end:#6F5680;
 }
@@ -465,7 +465,7 @@ html[data-theme="dark"][data-palette="softdark"]{
   --aura-1:rgba(128,203,196,.18);--aura-2:rgba(77,182,172,.14);--aura-3:rgba(255,255,255,.06);
   --hero-accent:#A7DCD6;
   /* The mechanical heart's stage: rims the brass in its teal. */
-  --brass-rim:#80CBC4
+  --brass-rim:#80CBC4;
   /* Its Labs cards and Home's doors: low chroma, so no card glows at night. */
   --lab-rhythm-mid:#1C3532;--lab-rhythm-end:#284843;--lab-echo-mid:#262438;--lab-echo-end:#36334F;--lab-practice-mid:#3A2121;--lab-practice-end:#512D2D;--lab-sessions-mid:#372D1D;--lab-sessions-end:#4D3F28;--lab-apex-mid:#2E2439;--lab-apex-end:#423452;
 }
@@ -482,7 +482,7 @@ html[data-theme="light"][data-palette="amber"]{
   --aura-1:rgba(160,82,45,.14);--aura-2:rgba(205,160,90,.16);--aura-3:rgba(140,110,60,.10);
   --green-ink:#03603F;--red-ink:#A11818;--amber-ink:#7F380C;
   /* The mechanical heart's stage: its own lamp, and a brown-grey steam. */
-  --brass-key:#FFD9A8;--stage-glow:rgba(160,82,45,.20);--steam-ink:#7D6E5A
+  --brass-key:#FFD9A8;--stage-glow:rgba(160,82,45,.20);--steam-ink:#7D6E5A;
   /* Its Labs cards and Home's doors: earth pigments: verdigris, indigo dye, oxblood, ochre and plum on a walnut ground. */
   --lab-ground:#231A12;--lab-rhythm-mid:#1F5A50;--lab-rhythm-end:#2B7262;--lab-echo-mid:#2E2A5E;--lab-echo-end:#463C86;--lab-practice-mid:#6B2318;--lab-practice-end:#8F2F21;--lab-sessions-mid:#5E4210;--lab-sessions-end:#7A5714;--lab-apex-mid:#47285A;--lab-apex-end:#653A80;
 }
@@ -504,7 +504,7 @@ html[data-theme="dark"][data-palette="ink"]{
   --aura-1:rgba(201,166,107,.14);--aura-2:rgba(160,120,60,.10);--aura-3:rgba(255,255,255,.04);
   --hero-accent:#D9BC88;
   /* The mechanical heart's stage: a low warm lamp, a dim rim, less exposure and fainter steam, for reading with the lights off. */
-  --brass-key:#FFD08A;--brass-rim:#8A7350;--brass-exposure:1; --stage-glow:rgba(201,166,107,.16);--stage-shadow:rgba(0,0,0,.7);--steam-ink:#BDB4A6
+  --brass-key:#FFD08A;--brass-rim:#8A7350;--brass-exposure:1; --stage-glow:rgba(201,166,107,.16);--stage-shadow:rgba(0,0,0,.7);--steam-ink:#BDB4A6;
   /* Its Labs cards and Home's doors: low chroma, so no card glows at night. */
   --lab-rhythm-mid:#1C3532;--lab-rhythm-end:#284843;--lab-echo-mid:#262438;--lab-echo-end:#36334F;--lab-practice-mid:#3A2121;--lab-practice-end:#512D2D;--lab-sessions-mid:#372D1D;--lab-sessions-end:#4D3F28;--lab-apex-mid:#2E2439;--lab-apex-end:#423452;
 }
