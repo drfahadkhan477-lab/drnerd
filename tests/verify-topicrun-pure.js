@@ -87,6 +87,18 @@ head('a run is a real run, and keeps to its chapter');
   ok('max limits how many runs come back', T.runs({ pool, max: 1 }).length === 1);
 }
 
+head('a run is one topic: a word every question in it uses');
+{
+  /* A seed close to each of three questions by a different word made a run of four that shared no word at all
+     (December 2026: the synthetic bank's long stress stems, on the Study screen; verify-topicrunscreen, "0 shared
+     words"). A question joins a run only while every question in it still has a word in common. */
+  const g = [mk('GAM_1', 'Gamma', 'walrus pelican narwhal'), mk('GAM_2', 'Gamma', 'walrus tusk'), mk('GAM_3', 'Gamma', 'pelican beak'),
+    mk('GAM_4', 'Gamma', 'narwhal horn'), mk('GAM_5', 'Gamma', 'heron marsh'), mk('GAM_6', 'Gamma', 'otter river'), mk('GAM_7', 'Gamma', 'badger sett')];
+  const rs = T.runs({ pool: g, missed: ['GAM_1'] });
+  ok('a seed near three questions by three different words makes no run of them', !rs.some(r => ['GAM_2', 'GAM_3', 'GAM_4'].every(i => r.ids.includes(i))), JSON.stringify(rs));
+  ok('every run on the fixtures names a word every one of its questions uses', T.runs({ pool }).every(r => r.shared.length > 0), T.runs({ pool }).map(r => r.shared.join('/')).join(' | '));
+}
+
 head('seeds are what you most need');
 {
   const plain = T.runs({ pool });
@@ -134,7 +146,14 @@ head('the answer is what scoring every pair gives, only faster');
           if (sim >= floor) near.push({ j, sim });
         }
         near.sort((a, b) => b.sim - a.sim || a.j - b.j);
-        const picked = near.slice(0, size - 1);
+        /* nearest first, each only while every question taken still has a word in common with it */
+        const picked = [];
+        let common = [...vec[s].keys()];
+        for (const p of near) {
+          if (picked.length >= size - 1) break;
+          const still = common.filter(t => vec[p.j].has(t));
+          if (still.length) { common = still; picked.push(p); }
+        }
         if (picked.length < 2) continue;
         const members = [s, ...picked.map(p => p.j)];
         members.forEach(m => taken.add(m));
@@ -184,9 +203,10 @@ head('the answer is what scoring every pair gives, only faster');
   /* Two questions exactly as near a seed as each other come in bank order, not in the order the seed's words happened to
      reach them. Here the seed's first word is X's (T_2) and its second is Y's (T_1); each is as like the seed as the
      other, to the last bit, and the run has to read T_0, T_1, T_2. Identical twins would not show this: they are reached
-     together, in order, by every word they share. */
+     together, in order, by every word they share. All three share gammaword too, as a run's questions must (a run is one
+     topic, above); without it these three were no run at all. */
   {
-    const tie = [mk('T_0', 'T', 'alphaword betaword'), mk('T_1', 'T', 'betaword epsilonword'), mk('T_2', 'T', 'alphaword deltaword'),
+    const tie = [mk('T_0', 'T', 'alphaword betaword gammaword'), mk('T_1', 'T', 'betaword gammaword epsilonword'), mk('T_2', 'T', 'alphaword gammaword deltaword'),
                  mk('T_3', 'T', 'fillerone fillertwo'), mk('T_4', 'T', 'fillerthree fillerfour'), mk('T_5', 'T', 'fillerfive fillersix')];
     const r = T.runs({ pool: tie });
     ok('questions equally near a seed come in bank order, whichever of the seed\'s words reached them first', r.length === 1 && r[0].ids.join() === 'T_0,T_1,T_2' && JSON.stringify(r) === JSON.stringify(reference({ pool: tie })), JSON.stringify(r.map(x => x.ids)));
