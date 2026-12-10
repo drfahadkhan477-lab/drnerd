@@ -49,6 +49,12 @@ head('which questions the card can carry');
     J(D.eligible([Q('short', { s: 'word '.repeat(40) }), Q('many', { s: 'a '.repeat(41) }),
       Q('long', { s: 'x'.repeat(241) }), Q('whitespace', { s: 'A' + ' '.repeat(300) + ' B' })]).map(q => q.id))
     === J(['short', 'whitespace']));
+  /* A long option overran the card at 1024x768 (December 2026, the synthetic bank's stress options); 72 characters is
+     the most it carries, counted after whitespace is normalized, as the stem's are. */
+  const opt = t => O(5).map((o, i) => i === 2 ? Object.assign({}, o, { t }) : o);
+  ok('only short options fit the card: 72 characters each at most, after whitespace is normalized',
+    J(D.eligible([Q('o72', { o: opt('y'.repeat(72)) }), Q('o73', { o: opt('y'.repeat(73)) }),
+      Q('ospace', { o: opt('A' + ' '.repeat(200) + ' B') })]).map(q => q.id)) === J(['o72', 'ospace']));
   ok('with no bank, none', J(D.eligible(undefined)) === '[]' && J(D.eligible([null])) === '[]');
 }
 

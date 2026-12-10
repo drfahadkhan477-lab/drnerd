@@ -6,7 +6,7 @@
    question with its commentary, and Apex. Another gives a different question for the rest of the day. The card
    carries no figure, so a question whose stem or options need one is never chosen.
 
-     eligible(POOL)               the questions the card can carry, in a fixed order (by id)
+     eligible(POOL)               the questions the card can carry (a short stem, short options, no figure), by id
      pick(list, day)              the day's question: the same for every reload of that day, a different one most days
      another(list, id, rand)      a different question from the list, rand() a number in [0,1)
      clean(raw)                   a stored record made safe to read, or a fresh one
@@ -30,12 +30,15 @@
 
 const MAX_STEM_CHARS = 240;
 const MAX_STEM_WORDS = 40;
+/* And short options: five of 72 characters, two lines each at the card's narrowest, fit its room at 1024x768 with the
+   stem it allows (December 2026: the synthetic bank's stress options, 95 to 110 characters, ran 285px past it). */
+const MAX_OPTION_CHARS = 72;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 function eligible(POOL){
   return (POOL||[]).filter(q=>q&&!q.bad&&!q.img&&!q.imgopt&&typeof q.s==='string'&&q.s.trim()
     &&q.s.trim().replace(/\s+/g,' ').length<=MAX_STEM_CHARS&&q.s.trim().split(/\s+/).length<=MAX_STEM_WORDS
-    &&Array.isArray(q.o)&&q.o.length>=2&&Number.isInteger(q.ci)&&q.ci>=0&&q.ci<q.o.length)
+    &&Array.isArray(q.o)&&q.o.length>=2&&q.o.every(o=>o&&String(o.t||'').trim().replace(/\s+/g,' ').length<=MAX_OPTION_CHARS)&&Number.isInteger(q.ci)&&q.ci>=0&&q.ci<q.o.length)
     .sort((a,b)=>String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0);
 }
 /* A day's number: its digits through a string hash, so neighbouring days land far apart in the list. */
