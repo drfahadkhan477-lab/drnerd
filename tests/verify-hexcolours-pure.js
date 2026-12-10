@@ -104,9 +104,9 @@ const KNOWN = {
   'app/css/photoswipe.css': ['#000', '#222', '#4f4f4f', '#4f4f4f', '#fff'],
   /* The browser bar colours of the dark themes, written twice by necessity: the pre-paint script in the shell (_B) and
      the theme table run before and outside any stylesheet, and a meta theme-color takes no var(). The five of December
-     2026 are Flexoki Dark, Catppuccin Mocha, Nord Night, Soft Dark and Ink. */
+     2026 are Flexoki Dark, Catppuccin Mocha, Nord Night, Soft Dark and Ink, and Foundry's came after them. */
   'app/systole.html': [
-    '#000000', '#060606', '#07110d', '#0891b2', '#0a1628', '#0e0b1a', '#100f0f', '#10b981', '#111e35', '#121212', '#181825',
+    '#000000', '#060606', '#07110d', '#0891b2', '#0a1628', '#0e0b1a', '#100f0f', '#10b981', '#111e35', '#121212', '#14100c', '#181825',
     '#242933',
     '#7dd3fc', '#86efac', '#ef4444', '#eff3f8', '#eff3f8', '#f59e0b', '#f9a8d4', '#fdba74',
     '#fde047',
@@ -115,7 +115,7 @@ const KNOWN = {
   /* The live wallpapers' scenery (December 2026): a sky at each hour, ridges, aurora and grass, drawn into a canvas, which
      takes no var(); artwork, as physio.js's chambers are. */
   'src/ui/wallpaper.js': ['#030716', '#04070f', '#060a1a', '#060a1a', '#06130a', '#070c18', '#0b1028', '#0b1a1a', '#0e1430', '#0e1628', '#0e1a33', '#0e2214', '#141b3a', '#141b3a', '#16213a', '#1e2148', '#262a5c', '#3a2a55', '#3f4566', '#3f4a2c', '#4c4a86', '#5b6fa8', '#5b6fa8', '#5c6b8f', '#5e668e', '#6e7a52', '#6fb4ee', '#7d86ae', '#7fa8d8', '#8ec5f2', '#9b4f72', '#c9a27e', '#c9b8d8', '#d2eafb', '#dceefb', '#f08a5d', '#f4a27a', '#f6d3a2', '#ffffff', '#ffffff'],
-  'src/core/themes.js': ['#000000', '#060606', '#07110d', '#0a1628', '#0a1628', '#0e0b1a', '#100f0f', '#121212', '#181825', '#242933', '#eff3f8'],
+  'src/core/themes.js': ['#000000', '#060606', '#07110d', '#0a1628', '#0a1628', '#0e0b1a', '#100f0f', '#121212', '#14100c', '#181825', '#242933', '#eff3f8'],
   /* A canvas takes no var(): this is the colour cssVar() falls back to when a token cannot be read. */
   'src/lab/ui.js': ['#888'],
   /* The annotation badge's ink, drawn into a canvas (stored annotation colours keep their fixed values). */

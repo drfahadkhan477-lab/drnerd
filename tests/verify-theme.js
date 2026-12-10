@@ -80,10 +80,10 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       return hasGradient;
     }),
   }));
-  /* Sixteen since December 2026: the seven, and Flexoki, Catppuccin and Nord each light and dark, and Soft Dark, Amber and Ink. */
-  ok('there are sixteen themes including the reading palettes', presets.n === 16, String(presets.n));
-  ok('Paper, Flexoki, Catppuccin Latte, Nord Snow and Amber join Auto and Daylight in the light group; nine themes are dark',
-     ['paper', 'flexoki', 'latte', 'nord', 'amber'].every(id => presets.light.includes(id)) && presets.light.length === 7 && presets.dark.length === 9,
+  /* Seventeen since December 2026: the seven, and Flexoki, Catppuccin and Nord each light and dark, Soft Dark, Amber and Ink, and Foundry (D2). */
+  ok('there are seventeen themes including the reading palettes and Foundry', presets.n === 17, String(presets.n));
+  ok('Paper, Flexoki, Catppuccin Latte, Nord Snow and Amber join Auto and Daylight in the light group; ten themes are dark, Foundry among them',
+     ['paper', 'flexoki', 'latte', 'nord', 'amber'].every(id => presets.light.includes(id)) && presets.light.length === 7 && presets.dark.length === 10,
      `light ${presets.light.join(',')} | dark ${presets.dark.join(',')}`);
   ok('every theme carries a two-colour swatch', presets.everyHasSwatch);
 
@@ -117,8 +117,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     return out;
   });
   const explicit = Object.keys(tokens).filter(k => k !== 'auto'), bgs = new Set(explicit.map(k => tokens[k]?.bg));
-  ok('the fifteen explicit themes have fifteen distinct backgrounds, including Paper on a light palette',
-     explicit.length === 15 && bgs.size === 15 && !bgs.has(undefined) && !bgs.has('') && applied.paper?.theme === 'light' && applied.paper?.palette === 'paper', `${bgs.size} distinct of ${explicit.length}`);
+  ok('the sixteen explicit themes have sixteen distinct backgrounds, including Paper on a light palette',
+     explicit.length === 16 && bgs.size === 16 && !bgs.has(undefined) && !bgs.has('') && applied.paper?.theme === 'light' && applied.paper?.palette === 'paper', `${bgs.size} distinct of ${explicit.length}`);
   ok('each of the nine of December 2026 is drawn in its own mode, with its own palette and accent',
      ['flexoki', 'latte', 'nord', 'amber'].every(id => applied[id]?.theme === 'light' && applied[id]?.palette === id)
      && ['flexokidark', 'mocha', 'nordnight', 'softdark', 'ink'].every(id => applied[id]?.theme === 'dark' && applied[id]?.palette === id)
@@ -167,7 +167,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     return { openNow, opts, checked };
   });
   ok('the menu opens', menu.openNow);
-  ok('it lists all sixteen themes', menu.opts === 16, String(menu.opts));
+  ok('it lists all seventeen themes', menu.opts === 17, String(menu.opts));
   ok('the active theme is marked', /midnight/i.test(menu.checked || ''), menu.checked);
 
   const picked = await page.evaluate(async () => {
