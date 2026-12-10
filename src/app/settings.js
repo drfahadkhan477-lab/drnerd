@@ -110,7 +110,11 @@ function settingsSpy(box){
 function refreshSettingsThemes(env){
   const box=document.getElementById('settingsThemes');if(!box)return;
   const focused=box.contains(document.activeElement);
-  box.innerHTML=env.THEMES().map(t=>env.themeOptHtml(t).replace('role="menuitemradio"','role="radio"')).join('');
+  /* One radiogroup, its themes on Themes.SHELVES (D3): a heading and a group per shelf, so the arrows still walk every
+     theme in turn. */
+  const all=env.THEMES(), T=window.Themes;
+  box.innerHTML=T.SHELVES.map(([k,name])=>{ const on=all.filter(t=>T.shelf(t)===k); return on.length?`<div class="theme-shelf-h" id="themeShelf-${k}">${name}</div>
+    <div class="theme-shelf" role="group" aria-labelledby="themeShelf-${k}">${on.map(t=>env.themeOptHtml(t).replace('role="menuitemradio"','role="radio"')).join('')}</div>`:''; }).join('');
   if(focused)box.querySelector('[aria-checked="true"]')?.focus();
 }
 

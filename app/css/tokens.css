@@ -619,22 +619,22 @@ html[data-theme="dark"] .plab{
 
 /* Fixed previews for themes that may be inactive. Midnight previews its
    lighter accent. Auto uses the Daylight preview. */
-.theme-opt{--swatch-bg:#EFF3F8;--swatch-accent:#0284C7}
-.theme-opt[data-theme-id="paper"]{--swatch-bg:#F3EEE4;--swatch-accent:#8A3324}
-.theme-opt[data-theme-id="midnight"]{--swatch-bg:#0A1628;--swatch-accent:#0EA5E9}
-.theme-opt[data-theme-id="nocturne"]{--swatch-bg:#0E0B1A;--swatch-accent:#A78BFA}
-.theme-opt[data-theme-id="monitor"]{--swatch-bg:#07110D;--swatch-accent:#0D9488}
-.theme-opt[data-theme-id="contrast"]{--swatch-bg:#060606;--swatch-accent:#38BDF8}
-.theme-opt[data-theme-id="flexoki"]{--swatch-bg:#F2F0E5;--swatch-accent:#24837B}
-.theme-opt[data-theme-id="flexokidark"]{--swatch-bg:#100F0F;--swatch-accent:#24837B}
-.theme-opt[data-theme-id="latte"]{--swatch-bg:#E6E9EF;--swatch-accent:#1E66F5}
-.theme-opt[data-theme-id="mocha"]{--swatch-bg:#181825;--swatch-accent:#4A6DB5}
-.theme-opt[data-theme-id="nord"]{--swatch-bg:#E5E9F0;--swatch-accent:#5E81AC}
-.theme-opt[data-theme-id="nordnight"]{--swatch-bg:#242933;--swatch-accent:#5E81AC}
-.theme-opt[data-theme-id="softdark"]{--swatch-bg:#121212;--swatch-accent:#4DB6AC}
-.theme-opt[data-theme-id="amber"]{--swatch-bg:#EADFC8;--swatch-accent:#A0522D}
-.theme-opt[data-theme-id="ink"]{--swatch-bg:#000000;--swatch-accent:#B08D55}
-.theme-opt[data-theme-id="foundry"]{--swatch-bg:#14100C;--swatch-accent:#A87A2E}
+.theme-opt{--swatch-bg:#EFF3F8;--swatch-accent:#0284C7;--swatch-card:#FFFFFF;--swatch-text:#0F172A;--swatch-labs:#0F766E;--swatch-apex:#7C3AED}
+.theme-opt[data-theme-id="paper"]{--swatch-bg:#F3EEE4;--swatch-accent:#8A3324;--swatch-card:#FFFCF5;--swatch-text:#221C15;--swatch-labs:#2B7262;--swatch-apex:#653A80}
+.theme-opt[data-theme-id="flexoki"]{--swatch-bg:#F2F0E5;--swatch-accent:#24837B;--swatch-card:#FFFCF0;--swatch-text:#100F0F;--swatch-labs:#2B7262;--swatch-apex:#653A80}
+.theme-opt[data-theme-id="latte"]{--swatch-bg:#E6E9EF;--swatch-accent:#1E66F5;--swatch-card:#EFF1F5;--swatch-text:#4C4F69;--swatch-labs:#11767C;--swatch-apex:#4E5FC9}
+.theme-opt[data-theme-id="nord"]{--swatch-bg:#E5E9F0;--swatch-accent:#5E81AC;--swatch-card:#ECEFF4;--swatch-text:#2E3440;--swatch-labs:#3F6875;--swatch-apex:#6F5680}
+.theme-opt[data-theme-id="amber"]{--swatch-bg:#EADFC8;--swatch-accent:#A0522D;--swatch-card:#F4ECD8;--swatch-text:#3B2E20;--swatch-labs:#2B7262;--swatch-apex:#653A80}
+.theme-opt[data-theme-id="midnight"]{--swatch-bg:#0A1628;--swatch-accent:#0EA5E9;--swatch-card:#111E35;--swatch-text:#F1F5F9;--swatch-labs:#0F766E;--swatch-apex:#7C3AED}
+.theme-opt[data-theme-id="nocturne"]{--swatch-bg:#0E0B1A;--swatch-accent:#A78BFA;--swatch-card:#17132B;--swatch-text:#EDE9F7;--swatch-labs:#0F766E;--swatch-apex:#7C3AED}
+.theme-opt[data-theme-id="monitor"]{--swatch-bg:#07110D;--swatch-accent:#0D9488;--swatch-card:#0E1A15;--swatch-text:#E6F4EC;--swatch-labs:#0F766E;--swatch-apex:#7C3AED}
+.theme-opt[data-theme-id="flexokidark"]{--swatch-bg:#100F0F;--swatch-accent:#24837B;--swatch-card:#1C1B1A;--swatch-text:#CECDC3;--swatch-labs:#2B7262;--swatch-apex:#653A80}
+.theme-opt[data-theme-id="mocha"]{--swatch-bg:#181825;--swatch-accent:#4A6DB5;--swatch-card:#1E1E2E;--swatch-text:#CDD6F4;--swatch-labs:#11767C;--swatch-apex:#4E5FC9}
+.theme-opt[data-theme-id="nordnight"]{--swatch-bg:#242933;--swatch-accent:#5E81AC;--swatch-card:#2E3440;--swatch-text:#ECEFF4;--swatch-labs:#3F6875;--swatch-apex:#6F5680}
+.theme-opt[data-theme-id="softdark"]{--swatch-bg:#121212;--swatch-accent:#4DB6AC;--swatch-card:#1E1E1E;--swatch-text:#E1E1E1;--swatch-labs:#284843;--swatch-apex:#423452}
+.theme-opt[data-theme-id="ink"]{--swatch-bg:#000000;--swatch-accent:#B08D55;--swatch-card:#0B0B0B;--swatch-text:#D6CFC2;--swatch-labs:#284843;--swatch-apex:#423452}
+.theme-opt[data-theme-id="foundry"]{--swatch-bg:#14100C;--swatch-accent:#A87A2E;--swatch-card:#1E1812;--swatch-text:#EDE3D1;--swatch-labs:#2A6B5C;--swatch-apex:#5A3672}
+.theme-opt[data-theme-id="contrast"]{--swatch-bg:#060606;--swatch-accent:#38BDF8;--swatch-card:#121212;--swatch-text:#FAFAFA;--swatch-labs:#0F766E;--swatch-apex:#7C3AED}
 
 /* Fixed colours that used to be written as literals in the feature sheets (roadmap D1). Each keeps the value it had; no
    theme overrides them, as before. The sticky notes keep their paper colours in every theme, the echo diagram its own

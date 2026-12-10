@@ -115,6 +115,12 @@ Smaller theme work: a picker with a small drawing of Home per palette, grouped L
 Accessibility; Auto pairs (Auto follows the system within a family, and the pre-paint script learns the pair); and
 night-safe decoration in Ink, Soft Dark and Amber (no sheen sweep, low-chroma glows).
 
+*Done (December 2026), D3:* Settings sets the themes on Light, Dark, Night reading (Soft Dark, Amber, Ink) and
+Accessibility (Contrast), one radiogroup, each theme a tile with a drawing of Home in its own ground, cards, text,
+accent and Labs and Apex doors. The swatch tokens were read from the live palettes, and `verify-theme` holds each to
+its palette; `verify-settings` holds the shelves and the tiles, `verify-themes-pure` the shelf of every theme. Auto
+previews Daylight until D4.
+
 *Done (December 2026), D5:* in Ink, Soft Dark and Amber no sheen sweeps across the hero, the doors or the Labs cards,
 and the cards' art draws without its glow (`verify-homepager`).
 

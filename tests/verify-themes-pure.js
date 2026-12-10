@@ -117,12 +117,25 @@ head('one theme\'s row in Settings, moved from the page (roadmap E1, the readers
   const on = val(() => T.optHtml({ id: 'dark', name: 'Dark' }, 'dark', kit)), off = val(() => T.optHtml({ id: 'dark', name: 'Dark' }, 'light', kit));
   ok('the theme in use is checked, marked on and in the tab order', /class="theme-opt on" role="menuitemradio" tabindex="0" aria-checked="true"/.test(on), on.slice(0, 90));
   ok('another is not checked, not marked and out of the tab order', /class="theme-opt" role="menuitemradio" tabindex="-1" aria-checked="false"/.test(off), off.slice(0, 90));
+  /* The swatch carries the drawing of Home Settings shows (D3), hidden from assistive technology: the name says it. */
   ok('each names its theme and the setTheme action, its name through the escape and the check through the icons',
-     on.includes('data-theme-id="dark" data-action="setTheme"') && on.includes('<span class="tk">E(Dark)</span>') && on.includes('<span class="tc">[icon check]</span>') && on.includes('<span class="theme-sw"></span>'));
+     on.includes('data-theme-id="dark" data-action="setTheme"') && on.includes('<span class="tk">E(Dark)</span>') && on.includes('<span class="tc">[icon check]</span>') && on.includes('<span class="theme-sw" aria-hidden="true"><i class="pv-hero"></i><i class="pv-q"></i><i class="pv-b"></i><i class="pv-l"></i><i class="pv-a"></i></span>'));
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const LINE = 'function themeOptHtml(t){ return Themes.optHtml(t,themeDef().id,{e,icon}); }';
   ok('the page keeps themeOptHtml() as one line handing over the theme in use and its escape and icons, defined once, and no copy',
      page.split(LINE).length === 2 && page.split('function themeOptHtml(').length === 2 && !page.includes('class="theme-opt'), String(page.split(LINE).length - 1));
+}
+
+head('the shelves of the picker (D3)');
+{
+  const keys = T.SHELVES.map(x => x[0]), on = T.LIST.map(t => [t.id, T.shelf(t)]);
+  ok('four shelves, Light, Dark, Night reading and Accessibility, in that order',
+     J(T.SHELVES.map(x => x[1])) === J(['Light', 'Dark', 'Night reading', 'Accessibility']), J(T.SHELVES));
+  ok('every theme stands on one of them, and none is empty',
+     on.every(([, k]) => keys.includes(k)) && keys.every(k => on.some(([, s]) => s === k)), J(on));
+  ok('Soft Dark, Amber and Ink are for night reading, Contrast for accessibility, and Foundry with the dark',
+     T.shelf(T.byId.softdark) === 'night' && T.shelf(T.byId.amber) === 'night' && T.shelf(T.byId.ink) === 'night' &&
+     T.shelf(T.byId.contrast) === 'access' && T.shelf(T.byId.foundry) === 'dark' && T.shelf(T.byId.auto) === 'light', J(on));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

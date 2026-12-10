@@ -550,12 +550,20 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
         const swatch = host.querySelector(`[data-theme-id="${t.id}"] .theme-sw`);
         const actual = swatch ? getComputedStyle(swatch).backgroundImage : 'missing';
         if (!bg || !ac || expected === 'none' || actual !== expected) out.push(`${t.id}: ${actual} vs ${expected}`);
+        /* The drawing of Home in Settings (D3): its card, text, Labs and Apex doors, each the palette's own, compared as
+           colours the browser has read (a reference element's color), so #fff and #FFFFFF are one. */
+        const opt = host.querySelector(`[data-theme-id="${t.id}"]`), ocs = opt ? getComputedStyle(opt) : null;
+        const col = v => { reference.style.color = ''; reference.style.color = v; return v ? getComputedStyle(reference).color : ''; };
+        for (const [sw, tok] of [['--swatch-card','--card'],['--swatch-text','--text'],['--swatch-labs','--lab-rhythm-end'],['--swatch-apex','--lab-apex-end']]) {
+          const want = col(cs.getPropertyValue(tok).trim()), got = ocs ? col(ocs.getPropertyValue(sw).trim()) : '';
+          if (!want || !got || got !== want) out.push(`${t.id} ${sw}: ${got || 'missing'} vs ${tok} ${want || 'missing'}`);
+        }
       }
       host.remove();
       setTheme('auto');
       return out;
     });
-    ok('every swatch still shows the palette it claims to preview',
+    ok('every swatch, and its drawing of Home, still shows the palette it claims to preview',
        drift.length === 0, drift.slice(0, 3).join(' | '));
   }
 

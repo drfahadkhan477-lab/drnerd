@@ -13,6 +13,7 @@
      isDark(t, systemDark)    whether t is drawn dark; for Auto, what systemDark() says (asked only then)
      followsSystem(t)         true only while the theme has no opinion of its own
      next(id)                 the theme after id, round to the first
+     SHELVES, shelf(t)        Settings' four shelves, [key, heading], and the one t stands on
 
    They were app/systole.html's THEMES, THEME_BY_ID, themeDef(), themeIsDark(), themeFollowsSystem() and the step
    in cycleTheme(), moved unchanged but for what they read of the page (S.theme, matchMedia), which they are now
@@ -78,11 +79,18 @@ function optHtml(t, currentId, kit) {
   const on=currentId===t.id;
   return `<button class="theme-opt${on?' on':''}" role="menuitemradio" tabindex="${on?0:-1}" aria-checked="${on}"
     data-theme-id="${t.id}" data-action="setTheme">
-    <span class="theme-sw"></span>
+    <span class="theme-sw" aria-hidden="true"><i class="pv-hero"></i><i class="pv-q"></i><i class="pv-b"></i><i class="pv-l"></i><i class="pv-a"></i></span>
     <span class="tk">${e(t.name)}</span>
     <span class="tc">${icon('check')}</span></button>`;
 }
 
-root.Themes = { optHtml, LIST, byId, def, isDark, followsSystem, next, OLD: Object.freeze(Object.assign({}, OLD)) };
+/* The shelves Settings sets the themes on (docs/DESIGN-PLAN.md, D3): light and dark by mode, and apart from both the
+   three made for reading at night and the one made for low vision. Every theme is on exactly one
+   (tests/verify-themes-pure.js). */
+const SHELVES=[['light','Light'],['dark','Dark'],['night','Night reading'],['access','Accessibility']];
+const NIGHT={softdark:1,amber:1,ink:1}, ACCESS={contrast:1};
+function shelf(t){ return ACCESS[t.id]?'access':NIGHT[t.id]?'night':t.group; }
+
+root.Themes = { optHtml, SHELVES, shelf, LIST, byId, def, isDark, followsSystem, next, OLD: Object.freeze(Object.assign({}, OLD)) };
 
 })(typeof window !== 'undefined' ? window : this);
