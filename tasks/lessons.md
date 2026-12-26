@@ -633,3 +633,4 @@ code's own comments; facts the whole project must obey belong in `AGENTS.md`
   when it was not mounted, and leaving also reset the Lab to its home, where its
   drill keys do nothing; removing either changed nothing a test could see. The
   reset was dropped and the mounted guard is the one a defect would be seen by.
+- **A retrieval check on a crowded library hid the two-note cut.** Alias expansion, a 16-character EF lookback, prefix completion of `~lt~0.8`, and a negation scan that dropped punctuation all passed the invented library, and the review fixtures failed: `No pain. Give aspirin.`, `EF 60%; LVESD < 35 mm`, `FFR < 0.8` against `FFR < 0.85`, and a library of only the acronym note and the full name. → Rule: a retrieval change is also checked on the smallest library that can drop a hit, and on a note whose next sentence or next measurement can take a token meant for other words.
