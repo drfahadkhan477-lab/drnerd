@@ -422,13 +422,23 @@ head('the conversation, moved from the page in E1, part 7q: the thread, the box 
     ok('a panel without the box or its controls is bound without a fault', threw === '', threw); }
   { const w = world({ CHATS: { Q2: [{ role: 'user', content: 'before' }] } }); w.els.aiIn.value = ' Why B? '; w.els.aiIn.style.height = '80px';
     w.P.fire(' Why B? ', true, w.env);
-    ok('a message sent: the box emptied, the thread trimmed and saved with it, the fence rolled, the library searched, the panel drawn busy, and the reply asked for, in that order',
-       J(w.log) === J(['trim 1', 'save chat-key {"Q2":[{"role":"user","content":"before"},{"role":"user","content":"Why B?","apexOrigin":{"provider":"gemini","route":"direct","grounded":false}}]}', 'roll', 'search Why B? Q2', 'buildAI busy=true', 'reply Q2 2 +ctx true'])
+    ok('the fence rolls and retrieval finishes before saving, clearing the draft and requesting the reply',
+       J(w.log) === J(['roll', 'search Why B? Q2', 'trim 1', 'save chat-key {"Q2":[{"role":"user","content":"before"},{"role":"user","content":"Why B?","apexOrigin":{"provider":"gemini","route":"direct","grounded":false}}]}', 'buildAI busy=true', 'reply Q2 2 +ctx true'])
        && w.els.aiIn.value === '' && w.els.aiIn.style.height === 'auto' && J(w.env.lastHits) === J(['h1']) && w.env.lastHitsKey === 'Q2' && w.env.aiBusy === true, J(w.log)); }
   { const w = world({ S: { screen: 'home', questions: [], qIdx: 0 }, searchThrows: true }); w.els.aiIn.value = 'a half-typed draft';
     let threw = ''; try { w.P.fire('A chip\'s prompt', false, w.env); } catch (err) { threw = err.message; }
     ok('away from a question, the general thread; a draft that is not what went is kept; a search that fails costs the context, not the message',
        threw === '' && w.els.aiIn.value === 'a half-typed draft' && w.CHATS._general.length === 1 && w.env.lastHitsKey === '_general' && J(w.env.lastHits) === '[]' && w.log[w.log.length - 1] === 'reply null 1  false', J(w.log)); }
+  { const cases = [false, true].map(explain => {
+      const w = world({ grounded: true, searchThrows: true, CHATS: { Q2: [{ role: 'user', content: 'before' }] } });
+      w.els.aiIn.value = '  amber?  ';
+      w.env.lastHits = ['previous'];
+      w.P.fire('amber?', explain, w.env);
+      return !w.env.aiBusy && w.els.aiIn.value === '  amber?  ' && J(w.env.lastHits) === '["previous"]' &&
+        J(w.CHATS.Q2) === '[{"role":"user","content":"before"}]' && w.log.length === 2 &&
+        w.log[0] === 'roll' && /^toast .*could not search.*try again/i.test(w.log[1]) && !w.log[1].includes('index');
+    });
+    ok('a failed Grounded search leaves the draft and thread intact and stops Send and Explain', cases.every(Boolean)); }
   { const r = ['', '   ', null].map(t => { const w = world(); w.P.fire(t, false, w.env); return w.log.length; });
     const busy = world({ busy: true }); busy.P.fire('x', false, busy.env); const away = world({ away: true }); away.P.fire('x', false, away.env);
     ok('nothing is sent with nothing written, while a reply is on its way, or while a mock block is open', J(r) === '[0,0,0]' && busy.log.length === 0 && away.log.length === 0 && !away.CHATS._general); }
