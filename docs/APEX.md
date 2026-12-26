@@ -23,7 +23,7 @@ Retrieval still tokenizes with `Terms.tok`, which drops numbers and "not" and
 keeps an abbreviation apart from its full name. `src/core/medicalterms.js` adds
 tokens beside that baseline. An unambiguous abbreviation and its full name share
 one token, and the query gains the form it lacks. STEMI stays distinct from
-NSTEMI, and HFrEF from HFpEF. AS, MS, MR, PE and RA are not expanded. A
+NSTEMI, HFrEF from HFpEF, and LBBB from RBBB. AS, MS, MR, PE and RA are not expanded. A
 comparator keeps its number, and a negated word is marked. An EF comparator is
 bound only when EF or LVEF is the label immediately before it. A cue does not
 negate the next sentence. A clinical token is matched exactly, and an alias

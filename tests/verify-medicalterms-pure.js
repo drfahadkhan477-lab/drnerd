@@ -11,7 +11,7 @@
  * What is measured:
  *   - an unambiguous abbreviation and its full name share one alias token, both ways, and the query gains the
  *     missing form;
- *   - STEMI is not NSTEMI, including non-STEMI and non-ST-elevation, and HFrEF is not HFpEF;
+ *   - STEMI is not NSTEMI, including non-STEMI and non-ST-elevation, HFrEF is not HFpEF, and LBBB is not RBBB;
  *   - AS, MS, MR, PE and RA are not expanded;
  *   - a comparator keeps its number, so EF ≥ 40% and EF < 35% are different queries, and an EF token is bound
  *     only when EF or LVEF is the label immediately before that comparator;
@@ -21,6 +21,8 @@
  *     and does not keep the sibling diagnosis, including when the library is only the acronym note and the full name;
  *   - a query that names only a note's source returns that note and not the sibling, in both library orders,
  *     and a body query still finds its note when both notes share a source;
+ *   - LBBB stays apart from RBBB, by acronym and by full name, in both library orders; a note that names both
+ *     sides is still found, and a query that names neither side still returns both notes;
  *   - the page loads the module once, after Terms, and the ranker asks it for tokens.
  */
 'use strict';
@@ -198,6 +200,40 @@ head('a query that names only the publication');
        return hit[0] === 'narrow' && !hit.includes('leak');
      }),
      [shared, shared.slice().reverse()].map(refs => found(refs, 'systolic jet').join(',') || '(none)').join(' | '));
+}
+
+head('a query that names one bundle branch block');
+{
+  const left = { id: 'left', title: 'Left bundle branch block', tags: '', body: 'Delayed activation on the left.' };
+  const right = { id: 'right', title: 'Right bundle branch block', tags: '', body: 'Delayed activation on the right.' };
+  const both = { id: 'bothsides', title: 'Bundle branch block', tags: '', body: 'LBBB and RBBB delay activation on different sides.' };
+  const orders = [[left, right], [right, left]];
+  const found = (refs, q) => {
+    const built = R.step(R.job([], refs), 0, () => 0);
+    const stub = t => R.stubTerms(built, () => Object.keys(built.df).sort(), t);
+    return R.search(built, q, { kind: 'r', limit: 8 }, stub).map(h => h.meta.id);
+  };
+  const only = (q, id) => orders.every(refs => {
+    const hit = found(refs, q);
+    return hit.length === 1 && hit[0] === id;
+  });
+  ok('LBBB returns the left note and not the right note, in both library orders',
+     only('LBBB', 'left'), orders.map(refs => found(refs, 'LBBB').join(',') || '(none)').join(' | '));
+  ok('RBBB returns the right note and not the left note, in both library orders',
+     only('RBBB', 'right'), orders.map(refs => found(refs, 'RBBB').join(',') || '(none)').join(' | '));
+  ok('the left full name returns the left note and not the right note, in both library orders',
+     only('left bundle branch block', 'left'), orders.map(refs => found(refs, 'left bundle branch block').join(',') || '(none)').join(' | '));
+  ok('the right full name returns the right note and not the left note, in both library orders',
+     only('right bundle branch block', 'right'), orders.map(refs => found(refs, 'right bundle branch block').join(',') || '(none)').join(' | '));
+  ok('a note that names both LBBB and RBBB is still found by LBBB',
+     [[left, right, both], [both, right, left]].every(refs => found(refs, 'LBBB').includes('bothsides') && !found(refs, 'LBBB').includes('right')),
+     [[left, right, both], [both, right, left]].map(refs => found(refs, 'LBBB').join(',') || '(none)').join(' | '));
+  ok('bundle branch block, naming neither side, still returns both notes, in both library orders',
+     orders.every(refs => {
+       const hit = found(refs, 'bundle branch block');
+       return hit.includes('left') && hit.includes('right');
+     }),
+     orders.map(refs => found(refs, 'bundle branch block').join(',') || '(none)').join(' | '));
 }
 
 head('the page and the ranker');
