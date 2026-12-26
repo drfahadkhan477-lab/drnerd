@@ -291,11 +291,17 @@ head('grounded ranking is independent of bank commentary');
 head('grounded searches in one reply share one budget');
 {
   const w = world({ grounded: true });
-  for (let i = 0; i < 12; i++) w.REF.push({ id: 'big-' + i, title: 'Invented sigma note ' + i, source: 'Invented',
-    body: 'Sigma evidence ' + i + '. ' + 'Long invented explanation. '.repeat(160) });
+  for (let i = 0; i < 12; i++) w.REF.push({ id: 'big-' + i, title: i < 6 ? 'Sigma' : 'Omega', source: 'Invented',
+    body: 'Long invented explanation. '.repeat(160) });
   w.invalidateIndex();
-  vm.runInContext('groundedTurnLeft=CTX_BUDGET*6', w);
-  const sizes = Array.from({ length: 6 }, () => String(w.runTool('search_question_bank', { query: 'sigma evidence', limit: 6 }).result).length);
+  vm.runInContext('aiAbort={}; groundedTurnLeft=CTX_BUDGET*6', w);
+  const replies = ['sigma','sigma','sigma','omega','omega','omega'].map(query =>
+    w.runTool('search_question_bank', { query, limit: 6 }));
+  const sizes = replies.map(r => r.result.length);
+  const ids = replies.flatMap(r => r.cite.map(h => h.id));
+  ok('the real search reaches six different sigma notes, skips repeats and still has room for omega',
+    new Set(ids).size === ids.length && ids.length > 6 && /already supplied/i.test(replies[2].result) &&
+    replies[3].cite.length > 0 && replies[3].result.includes('Omega'));
   const total = sizes.reduce((a, b) => a + b, 0), cap = vm.runInContext('CTX_BUDGET*6', w);
   ok('six grounded searches in one reply add no more than its budget of notes, and the last are told it is spent',
     total <= cap + 6 * 400 && sizes[0] > 4000 && /whole budget of notes/.test(String(w.runTool('search_question_bank', { query: 'sigma evidence' }).result)),

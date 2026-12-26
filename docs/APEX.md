@@ -72,6 +72,22 @@ source attribution, explicit truncation, the requested note limit, and the
 match between budgeted evidence and citations. Each regression has been seen
 failing under its corresponding injected defect.
 
+### Repeated Grounded tool searches
+
+Within a reply, a search skips unchanged notes already supplied by earlier
+tool calls before applying the character budget. This leaves room for the
+next complete passage among the requested top matches. When all matches
+repeat, the tool points to the earlier results without sending another
+excerpt or adding citations. An empty search and a spent budget retain
+their own messages. The tool never searches deeper than the requested
+result limit to replace a repeat.
+
+A note ID, title, source, tags, excerpt and clipping flag identify what
+the tool supplied. Identical passages under different IDs stay distinct.
+An edit to a supplied field qualifies again. The comparison data lives
+only in memory for the reply. The initial prompt, the next reply and
+Open mode keep their existing retrieval behavior.
+
 ## Offline verification of A1 through A6
 
 Use an invented build from the commands below. Neither provider needs a

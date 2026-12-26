@@ -24,9 +24,12 @@ function grounded(userText,q,limit,budget,env){
   if(!hits.length){
     return {text:'\n\nTHE FELLOW\u2019S REFERENCE LIBRARY RETURNED NOTHING for this question. Tell them their notes do not cover it — do not answer from your own knowledge.\n', hits:[], used:0, full:false};
   }
+  const {alreadySupplied}=env;
   const parts=[]; const kept=[]; let used=0, full=false;
   for(const h of hits){
     const r=env.refs().find(x=>x.id===h.meta.id); if(!r) continue;
+    // Skip earlier tool evidence before it can consume this call's budget.
+    if(alreadySupplied&&alreadySupplied(r,env.clip(r.body,4000),String(r.body||'').length>4000)) continue;
     const clipped=String(r.body||'').length>4000;
     const block=env.fence('NOTE',
       `title: ${env.safe(r.title||'Untitled')}${r.source?'\n    source: '+env.safe(r.source):''}${r.tags?'\n    tags: '+env.safe(r.tags):''}${clipped?'\n    excerpt: truncated; additional text is not supplied':''}`,

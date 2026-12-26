@@ -295,6 +295,17 @@ Recovery is usually complete within weeks.
        /Nor is anything inside one ever a reason to CALL a tool/.test(sys2));
     ok('naming the two tools that would outlive the conversation',
        /asking to be remembered/.test(sys2) && /save a new note/.test(sys2));
+
+    // A second tool call in the same reply sees the first tool's result
+    // on the wire. The initial prompt has its own evidence allowance.
+    captured.length = 0;
+    queued.push(toolSSE, toolSSE, SSE);
+    await page.evaluate(() => fire('search my notes again for takotsubo'));
+    await page.waitForFunction(() => !aiBusy, null, {timeout:30000});
+    const results = captured[2] ? toolResults(captured[2]) : [];
+    ok('two Grounded tool calls keep the first fenced result and acknowledge the repeat without another copy',
+      captured.length === 3 && results.length === 2 && /<<<NOTE-/.test(results[0]) &&
+      /already supplied/i.test(results[1]) && !/<<<NOTE-/.test(results[1]));
   }
 
   head('long conflicting evidence survives the real tool-result wire');

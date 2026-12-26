@@ -49,6 +49,10 @@ function propose(env,turn,draft,commit){
   }};
 }
 
+// Each reply owns a fresh controller. Keep its exact tool evidence off the
+// saved turn state, the source chips and the next reply.
+const suppliedByReply=new WeakMap();
+
 function run(name, input, env) {
   try{
     if(env.away()) return {result:'A mock exam block is open, so the tutor stays out of it until it is handed in. Say nothing about the questions in it.'};
@@ -64,13 +68,31 @@ function run(name, input, env) {
         const spent={result:'This reply has already used its whole budget of notes. Answer from the notes returned above.',cite:[]};
         const budget=Math.min(env.ctxBudget()*3,turn.groundedLeft);
         if(!Number.isSafeInteger(budget)||budget<=0){ turn.groundedLeft=0; return spent; }
-        const context=env.groundedContext(query,null,n,budget);
+        const supplied=turn.abort&&(suppliedByReply.get(turn.abort)||new Set());
+        const candidates=new Map();
+        let repeated=false;
+        const alreadySupplied=supplied&&((r,excerpt,clipped)=>{
+          // Two sources can quote identical text, and an edit can retain its id.
+          const key=JSON.stringify([r.id,r.title,r.source,r.tags,excerpt,clipped]);
+          if(supplied.has(key)){ repeated=true; return true; }
+          candidates.set(r.id,key);
+          return false;
+        });
+        const context=env.groundedContext(query,null,n,budget,alreadySupplied);
         // Never let an invalid charge turn the remaining allowance into NaN.
         if(!Number.isSafeInteger(context.used)||context.used<0||context.used>budget||(!context.used&&context.hits.length)){
           turn.groundedLeft=0; return spent;
         }
+        // The last candidate may have overflowed. Only remember delivered hits.
+        if(supplied&&context.hits.length){
+          for(const h of context.hits) if(candidates.has(h.id)) supplied.add(candidates.get(h.id));
+          suppliedByReply.set(turn.abort,supplied);
+        }
         turn.groundedLeft-=context.used;
         if(!context.hits.length&&context.full){ turn.groundedLeft=0; return spent; }
+        if(!context.hits.length&&repeated){
+          return {result:'These matches were already supplied in this reply. Use the earlier tool results. Do not repeat this search.',cite:[]};
+        }
         return {result:context.hits.length?context.text:
           'No matching notes in the fellow\'s reference library. Grounded mode leaves the question bank out.',cite:context.hits};
       }
