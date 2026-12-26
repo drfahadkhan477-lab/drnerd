@@ -60,6 +60,26 @@ function wordsOf(s) {
   return n ? n.split(' ') : [];
 }
 
+/* Sentence ends, except a decimal point between two digits. Safari 13.4 has no lookbehind, so the neighbours are read by hand. */
+function sentences(s) {
+  const str = String(s || ''), out = [];
+  let cur = '';
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charAt(i);
+    if (c === '\n' || c === '\r') { if (cur) out.push(cur); cur = ''; continue; }
+    if (c === '.' || c === '!' || c === '?' || c === ';') {
+      const prev = i ? str.charAt(i - 1) : '', next = i + 1 < str.length ? str.charAt(i + 1) : '';
+      if (c === '.' && prev >= '0' && prev <= '9' && next >= '0' && next <= '9') { cur += c; continue; }
+      if (cur) out.push(cur);
+      cur = '';
+      continue;
+    }
+    cur += c;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
 function hasPhrase(n, phrase, before) {
   const needle = ' ' + phrase + ' ';
   let from = 0;
@@ -112,17 +132,22 @@ function tokens(text) {
   while ((m = cmp.exec(raw))) {
     const op = CMP[m[1]], num = m[2], pct = m[3] ? 'pct' : '';
     add('~' + op + '~' + num + pct);
-    const lead = raw.slice(Math.max(0, m.index - 16), m.index).toLowerCase();
-    if (/\b(ef|lvef)\b/.test(lead)) add('~ef~' + op + '~' + num + pct);
+    /* The label has to be the measurement this comparator belongs to. An EF named earlier in the sentence does not own the next number. */
+    const lead = raw.slice(0, m.index).toLowerCase();
+    if (/\b(ef|lvef)\s*:?\s*$/.test(lead)) add('~ef~' + op + '~' + num + pct);
   }
-  /* "don't" is two tokens once the apostrophe splits, so the contraction is read as "not" first. */
+  /* "don't" is two tokens once the apostrophe splits, so the contraction is read as "not" first.
+     Each sentence is scanned on its own: a cue does not negate the next sentence. */
   const spoken = raw.replace(/\b(can|don|doesn|didn|isn|wasn|won|couldn|shouldn)['’]t\b/gi, ' not ');
-  const polar = wordsOf(spoken);
-  let neg = 0;
-  for (let i = 0; i < polar.length; i++) {
-    const w = polar[i];
-    if (CUE[w]) { neg = 3; continue; }
-    if (neg > 0 && kept(w)) { add('~neg~' + stemOf(w)); neg--; }
+  const parts = sentences(spoken);
+  for (let p = 0; p < parts.length; p++) {
+    const polar = wordsOf(parts[p]);
+    let neg = 0;
+    for (let i = 0; i < polar.length; i++) {
+      const w = polar[i];
+      if (CUE[w]) { neg = 3; continue; }
+      if (neg > 0 && kept(w)) { add('~neg~' + stemOf(w)); neg--; }
+    }
   }
   return out;
 }

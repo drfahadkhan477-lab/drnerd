@@ -388,7 +388,7 @@ const SUITES = [
      stemmer and the tokenizer, moved to src/core/terms.js. */
   ['terms-pure', 'a text becomes its terms lower-cased, without the words every question says, numbers or short words other than clinical abbreviations, a hyphenated word whole and as its parts; the stemmer makes the forms of a clinical word meet, leaves short words and KEEP alone, refuses a stem under five letters, and makes plurals singular'],
   /* Alias, comparator and negation tokens beside Terms.tok, which stays the lexical baseline (src/core/medicalterms.js). */
-  ['medicalterms-pure', 'an unambiguous abbreviation and its full name retrieve each other, STEMI stays apart from NSTEMI and HFrEF from HFpEF, AS MS MR PE and RA are not expanded, a comparator keeps its number, a negated word is marked, and Terms.tok is unchanged'],
+  ['medicalterms-pure', 'an unambiguous abbreviation and its full name retrieve each other, STEMI stays apart from NSTEMI and HFrEF from HFpEF, AS MS MR PE and RA are not expanded, a comparator keeps its number and binds to its own label, a negated word is marked and does not cross a sentence, a clinical token is not prefix-completed, a query that names only a note\'s source retrieves that note, and Terms.tok is unchanged'],
   /* A figure's width and height from its own header, so a note's figure keeps its room while it loads: without it
      cards grew under a scrolling finger, and a tap went to whatever had moved there (src/core/imagesize.js). */
   ['imagesize-pure', 'a PNG\'s, a GIF\'s, each WebP\'s and a JPEG\'s width and height are read from where the format puts them, past any EXIF, from the header alone; nothing is said for what cannot be read, nor for a size of 0 or past the limit; and the page reads each picture once'],
