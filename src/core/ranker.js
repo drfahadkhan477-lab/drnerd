@@ -84,7 +84,8 @@ function step(job, until, now) {
           {kind:'q',id:q.id,ch:q.ch,n:q.n});
     } else {
       const r=job.refs[k-nq];
-      add(job,'r:'+r.id, (r.title||'')+' '+(r.tags||'')+' '+(r.body||''),
+      /* The source is part of the note a fellow searches for. Left out, a query that names only the publication matches nothing. */
+      add(job,'r:'+r.id, (r.title||'')+' '+(r.tags||'')+' '+(r.body||'')+' '+(r.source||''),
           {kind:'r',id:r.id,title:r.title||'Untitled note'});
     }
   }
@@ -125,6 +126,8 @@ function search(IDX, query, opt, stubTerms) {
      stub with nothing to prefix falls through to seen, where it scores zero —
      the same nothing it scored before, and not an error. */
   for(const t of qt){
+    /* A clinical token is one measurement, alias or negated word. Prefixing it would let 0.8 stand for 0.85. */
+    if(t.charAt(0)==='~'){ seen[t]=(seen[t]||0)+1; continue; }
     const terms=stubTerms(t);
     if(terms) stubs.push({terms});
     else seen[t]=(seen[t]||0)+1;
@@ -150,6 +153,10 @@ function search(IDX, query, opt, stubTerms) {
     st.idf=Math.log(1+(IDX.N-n+0.5)/(n+0.5));
   }
   const nq=Object.keys(seen).length+stubs.length;
+  /* The alias the query named. Expansion adds the other spelling as ordinary words, which can lift the full-name
+     note so far that the acronym note falls under the weak-tail cut. A note that carries the named alias stays. */
+  const alias=[];
+  for(const t of qt) if(t.indexOf('~alias~')===0&&alias.indexOf(t)<0) alias.push(t);
   /* The query's adjacent pairs of KNOWN terms — a stub is in no document's
      pairs, so a pair with one would only dilute the fraction. */
   const qb=[];
@@ -196,13 +203,15 @@ function search(IDX, query, opt, stubTerms) {
            phrase, a neighbour on the same topic only its words. */
         if(qb.length&&qbW>0&&d.bg){ let h=0; for(let j=0;j<qb.length;j++) if(d.bg[qb[j]]) h+=qbw[j]; s += (h/qbW)*PHRASE_W; }
       }
-      out.push({score:s,meta:d.meta});
+      let hold=false;
+      if(alias.length){ for(let i=0;i<alias.length;i++) if(d.tf[alias[i]]){ hold=true; break; } }
+      out.push({score:s,meta:d.meta,hold});
     }
   }
   out.sort((a,b)=>b.score-a.score);
   const top=out.slice(0,limit);
   const cut=top.length?top[0].score*0.32:0;      // drop weak tails
-  return top.filter(r=>r.score>=cut);
+  return top.filter(r=>r.score>=cut||r.hold).map(r=>({score:r.score,meta:r.meta}));
 }
 
 /* ── the page's index, built, warmed, thrown away and searched (roadmap E1, part 7n) ──────────────────────────────
