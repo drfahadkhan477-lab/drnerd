@@ -332,6 +332,47 @@ Recovery is usually complete within weeks.
     await page.evaluate(notes => {REF.length=0;REF.push(...notes);invalidateIndex();},saved);
   }
 
+  head('a late passage reaches both Grounded requests');
+  {
+    const saved = await page.evaluate(() => {
+      const before=REF.slice();
+      REF.splice(0,REF.length,{id:'late-wire',title:'Invented decision',
+        body:'OLD-PREFIX. '+'Background. '.repeat(510)+'\nViolet lantern. EXCEPT group amber.'});
+      invalidateIndex();
+      return before;
+    });
+    captured.length=0; queued.length=0;
+    queued.push('data: '+JSON.stringify({candidates:[{finishReason:'STOP',content:{role:'model',parts:[{functionCall:{
+      name:'search_question_bank',args:{query:'violet lantern',limit:1}}}]}}]})+'\n\n',SSE);
+    await page.evaluate(() => fire('violet lantern'));
+    await page.waitForFunction(() => !aiBusy, null, {timeout:30000});
+    const evidence=[systemText(captured[0]),toolResults(captured[1]).join('\n')];
+    ok('the model receives the late exception with the same non-prefix range in both requests',
+      evidence.every(t=>t.includes('Violet lantern. EXCEPT group amber.') && !t.includes('OLD-PREFIX')) &&
+      /passage: [^\n]+chars [1-9]\d{3}–/.test(evidence[0]) &&
+      evidence[1].includes(evidence[0].match(/passage: [^\n]+/)[0]));
+
+    // In one reply, request the opening, the late exception, then the
+    // same exception with a different query. All three results travel.
+    const search=query=>'data: '+JSON.stringify({candidates:[{finishReason:'STOP',content:{role:'model',
+      parts:[{functionCall:{name:'search_question_bank',args:{query,limit:1}}}]}}]})+'\n\n';
+    captured.length=0; queued.length=0;
+    queued.push(search('old-prefix'),search('violet lantern'),search('lantern violet'),SSE);
+    await page.evaluate(() => fire('old-prefix'));
+    await page.waitForFunction(() => !aiBusy, null, {timeout:30000});
+    const results=toolResults(captured[3]);
+    const sources=await page.evaluate(() => {
+      const thread=chatFor(S.screen==='quiz'?S.questions[S.qIdx]:null);
+      return thread[thread.length-1]?.sources||[];
+    });
+    ok('both passages reach the wire and the answer once, even after a third overlapping search',
+      results.length===3 && results[0].includes('OLD-PREFIX') && results[1].includes('EXCEPT group amber') &&
+      /already supplied/i.test(results[2]) && !results[2].includes('<<<NOTE-') &&
+      sources.length===2 && sources[0].passage!==sources[1].passage &&
+      sources.every((h,i)=>h.id==='late-wire' && results[i].includes('passage: '+h.passage)));
+    await page.evaluate(notes => {REF.splice(0,REF.length,...notes);invalidateIndex();},saved);
+  }
+
   head('a failed request is not something Apex said');
   {
     captured.length = 0;
@@ -581,14 +622,17 @@ Recovery is usually complete within weeks.
         await pending;
       }
       await Store.flush();
+      const labels=CHATS._general.filter(m=>m.role==='assistant').slice(0,2).map(m=>m.sources?.[0]?.passage);
       return {requests:calls.length, first:calls[0]?.includes('excerpt: truncated'),
+        passages:labels.length===2 && labels.every((label,i)=>/^P[a-z0-9]+ · line 1 · chars 1–[0-9]+$/.test(label) &&
+          calls[i].includes('passage: '+label)),
         second:calls[1]?.includes('Green memo') && !calls[1].includes('Amber'),
         local:calls.every(c=>!c.includes('local-amber')&&!c.includes('local-green')),
         answers:CHATS._general.filter(m=>m.role==='assistant').map(m=>m.sources)};
     } finally {window.fetch=old.fetch;streamReply=old.streamReply;}
   });
-  ok('the clipped and intact labels match the two actual requests and local ids stay off the wire',
-    observed.requests===3 && observed.first && observed.second && observed.local &&
+  ok('the clipped and intact passage labels match the two actual requests and local ids stay off the wire',
+    observed.requests===3 && observed.passages && observed.first && observed.second && observed.local &&
     observed.answers[0]?.[0]?.id==='local-amber' && observed.answers[0][0].clipped===true &&
     observed.answers[1]?.[0]?.id==='local-green' && observed.answers[1][0].clipped===false);
   ok('no retrieved text is copied into the answer metadata and an empty result stays empty',
@@ -604,11 +648,11 @@ Recovery is usually complete within weeks.
       return {label:source?.textContent, markup:!!source?.querySelector('b')};
     });
   });
-  ok('after reload, the first answer retains its escaped title, ID and excerpt warning',
+  ok('after reload, the first answer retains its escaped title, ID, passage and excerpt warning',
     stored.length===3 && !stored[0].markup && /Amber <b>memo<\/b>/.test(stored[0].label) &&
-    /local-amber/.test(stored[0].label) && /clipped/i.test(stored[0].label) && !/Green/.test(stored[0].label));
+    stored[0].label.includes(observed.answers[0][0].passage) && /local-amber/.test(stored[0].label) && /clipped/i.test(stored[0].label) && !/Green/.test(stored[0].label));
   ok('the second has only its own label, the third explicitly reports absent sources',
-    /Green memo/.test(stored[1]?.label) && !/Amber|clipped/i.test(stored[1].label) &&
+    stored[1]?.label.includes(observed.answers[1][0].passage) && /Green memo/.test(stored[1]?.label) && !/Amber|clipped/i.test(stored[1].label) &&
     /No retrieved sources/.test(stored[2]?.label));
 
   ok('no console or page errors across the run', errors.length === 0, errors.slice(0, 2).join(' | '));

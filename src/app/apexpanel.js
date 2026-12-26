@@ -131,11 +131,12 @@ function panelHtml(head, q, hist, kit){
     const rows=m.sources.filter(h=>h&&['q','r'].includes(h.kind)&&typeof h.id==='string'&&
       typeof h.label==='string'&&typeof h.clipped==='boolean');
     if(rows.length!==m.sources.length)return '<small data-answer-sources>Source details unavailable.</small>';
+    const passage=h=>h.kind==='r'&&typeof h.passage==='string'&&h.passage?' · '+e(h.passage.slice(0,80)):'';
     const title=m.reused?'Matching sources':'Sources supplied';
     const warning=rows.some(h=>h.clipped)?' · Clipped text':'';
     return `<details data-answer-sources><summary>${title} (${rows.length})${warning}</summary>
       <small>Check claims against the originals. Retrieval alone cannot verify them.</small>
-      <ul>${rows.map(h=>`<li>${h.kind==='q'?'Item':'Note'} · ${e(h.label)} · ${e(h.id)}${h.clipped?' · Clipped':''}</li>`).join('')}</ul>
+      <ul>${rows.map(h=>`<li>${h.kind==='q'?'Item':'Note'} · ${e(h.label)} · ${e(h.id)}${passage(h)}${h.clipped?' · Clipped':''}</li>`).join('')}</ul>
     </details>`;
   }
   const msgs=hist.length
