@@ -257,6 +257,62 @@ head('grounded retrieval ranks notes before bank results can crowd them out');
     result.result.includes('Alpha is the topic') && !result.result.includes('BANK-ONLY-ANSWER-SENTINEL'));
 }
 
+head('Grounded evidence within one long invented note');
+{
+  const w = world({grounded:true});
+  const query = 'violet lantern';
+  const early = 'EARLY: amber appendix. ';
+  const recommendation = 'Violet lantern: use the fictional bell at 1.25 marks.';
+  const exception = 'Exception: do not use it for group silver.';
+  const body = early + 'Background. \r\n'.repeat(420) + '## Decision\r\n' + recommendation + '\r\n' +
+    exception + '\r\n' + 'Additional detail. '.repeat(360) + 'TAIL';
+  w.REF.push({id:'late',title:'Invented manual',body});
+  const initial = w.retrievedContext(query,null);
+  const tool = w.runTool('search_question_bank',{query,limit:1});
+  const hit = initial.hits[0];
+  ok('the first prompt and the search tool retain a late recommendation and its exception inside the excerpt limit',
+    [initial.text,tool.result].every(t => t.includes(recommendation) && t.includes(exception) && !t.includes(early) &&
+      !t.includes('TAIL') && t.length < 4600 && t.includes('excerpt: truncated')) &&
+    hit?.id === 'late' && hit.clipped && tool.cite?.[0]?.id === hit.id);
+  const span = /lines (\d+)–(\d+) · chars (\d+)–(\d+)/.exec(hit?.passage || '');
+  const start = span && Number(span[3])-1, end = span && Number(span[4]);
+  const original = body.slice(start,end);
+  const line = pos => body.slice(0,pos).split(/\r\n?|\n/).length;
+  ok('the shared label points to the exact later text and original CRLF lines',
+    span && start > 0 && end-start <= 4000 && original.includes(exception) &&
+    line(start) === +span[1] && line(end-1) === +span[2] &&
+    hit.passage === tool.cite?.[0]?.passage && [initial.text,tool.result].every(t =>
+      t.includes('passage: '+hit.passage) && t.includes(original)));
+  const tight=w.groundedContext(query,null,1,initial.used-1);
+  ok('a late passage that cannot fit supplies no citation or part of the recommendation',
+    initial.text.includes(recommendation) && tight.full && !tight.hits.length && !tight.used && !tight.text.includes(recommendation));
+  const earlyHit=w.groundedContext('amber appendix',null);
+  ok('the same note can supply a different passage for a different question',
+    earlyHit.text.includes(early) && !earlyHit.text.includes(exception) && earlyHit.hits[0]?.passage !== hit?.passage);
+}
+{
+  const w=world({grounded:true});
+  const body='EARLY: HFpEF. EF > 35%. Use the marker. ' + 'Background detail. '.repeat(300) +
+    '\nLATE: heart failure with reduced ejection fraction. EF ≤ 35%. Do not use the marker.';
+  w.REF.push({id:'paired',title:'Invented pair',body});
+  for(const query of ['HFrEF','EF <= 35%','do not use the marker']){
+    const t=w.groundedContext(query,null).text;
+    ok('the later passage wins on the medical terms in '+query, t.includes('LATE:') && !t.includes('EARLY:'));
+  }
+}
+
+{
+  // Without trimming the leading fragment, the window starting at
+  // character 3201 would see STEMI where the source actually says NSTEMI.
+  const w=world({grounded:true});
+  const body='Intro. '.padEnd(3199,' ')+'NSTEMI. '+'Neutral detail. '.repeat(290)+'STEMI. Final qualification…';
+  w.REF.push({id:'edge',title:'Invented protocol',body});
+  const r=w.groundedContext('STEMI',null);
+  ok('an overlap cannot create a sibling match and a source ellipsis counts toward the range',
+    r.text.includes('Final qualification…') && !r.text.includes('NSTEMI') &&
+    r.hits[0]?.passage?.endsWith('–'+body.length));
+}
+
 head('grounded ranking is independent of bank commentary');
 {
   /* The earlier check asks whether a strong bank match can crowd a note out.

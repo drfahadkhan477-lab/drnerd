@@ -47,8 +47,18 @@ note ID under **Sources supplied**. It gives the original line and character
 range, counted from one in the stored note before fence sanitisation.
 Character positions use JavaScript UTF-16 units. The range ends where
 word-boundary clipping stopped, excluding any ellipsis added by Apex.
-The current retriever supplies a prefix of each note, so a later section
-can still be outside that range.
+For a long note, the first request and each search tool query score
+overlapping regions of the already-ranked note. Matching medical tokens
+take priority over distinct matching words. Ties favor the earlier region.
+The excerpt includes surrounding text and starts near a line or sentence
+boundary when possible. It keeps the existing 4,000-character allowance.
+Short notes and notes without a stronger late match retain the original
+opening. The question stem does not steer the passage selection.
+
+A single excerpt can still omit qualifications, particularly if the same
+terms occur in several places. Inspect the original note before relying
+on a threshold or an exception. A tool can request a different passage
+by searching for more specific terms.
 
 Grounded vision can attach a figure only when its complete Markdown link
 is in that supplied passage. On each request, Apex checks that the note

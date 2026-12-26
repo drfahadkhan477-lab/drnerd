@@ -198,8 +198,14 @@ const sse = text => [
       const first = await imageCount(initial.hits);
       const second = await imageCount(follow.cite);
       const local = refFiguresForHits(initial.hits, 4).length;
+      note.body='![Earlier](refimg://invented/one.png) '+'Background. '.repeat(510)+
+        '\nViolet lantern. ![Late tracing](refimg://invented/three.png)';
+      invalidateIndex();
+      const late=retrievedContext('violet lantern',null);
+      const selected=await imageCount(late.hits)===1 && late.hits[0].figures.length===1 &&
+        late.hits[0].figures[0].key==='invented/three.png' && !late.text.includes('Earlier');
       note.body = '![Changed caption](refimg://invented/one.png)';
-      return {first, second, local, changed:await imageCount(initial.hits),
+      return {first, second, local, selected, changed:await imageCount(initial.hits),
         visible: initial.text.includes('Visible tracing') && !initial.text.includes('Hidden tracing')};
     } finally {
       window.refImgSrc = src;
@@ -212,6 +218,8 @@ const sse = text => [
   ok('Grounded sends only intact figure links from the supplied initial and tool passages',
     IMAGE_PART.test(JSON.stringify(gReq)) && bounded.visible && bounded.first === 1 && bounded.second === 1 &&
     bounded.local === 3 && bounded.changed === 0, JSON.stringify(bounded));
+
+  ok('only the figure in the selected late passage reaches Grounded vision', bounded.selected);
 
   head('the model may place one inline, and then it is not shown twice');
   const inline = await page.evaluate(async () => {

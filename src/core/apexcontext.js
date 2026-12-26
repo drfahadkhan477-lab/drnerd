@@ -19,16 +19,60 @@
 (function (root) {
 'use strict';
 
-/* Grounded supplies a prefix. TextKit.clip backs up to a word boundary
-   and adds an ellipsis. Name the original span before fence sanitisation,
-   excluding that extra character. The app's existing RefSeed fingerprint
-   is a short change marker. Standalone callers can use the range alone. */
-function passageLabel(excerpt,clipped){
-  const text=clipped&&excerpt.endsWith('…')?excerpt.slice(0,-1):excerpt;
+// Rank only within an already selected note. Overlap the scoring regions
+// so a phrase or comparator across a cut can still match. Distinct medical
+// tokens lead, then distinct query terms. A tie keeps the earlier region.
+function passageStart(body,query,env){
+  if(body.length<=4000||!env.tok) return 0;
+  const words=new Set(env.tok(query));
+  const medical=root.MedicalTerms;
+  const clinical=medical?medical.tokens(query):[];
+  if(!words.size&&!clinical.length) return 0;
+  const maximum=clinical.length*(words.size+1)+words.size;
+  let best=0, anchor=0;
+  for(let i=0;i<body.length;i+=1600){
+    // Discard partial words at artificial edges. Cutting NSTEMI to STEMI
+    // or a decimal threshold to fewer digits could create a false match.
+    let region=body.slice(i,i+1800);
+    if(i) region=region.replace(/^\S+/,'');
+    if(i+1800<body.length) region=region.replace(/\S+$/,'');
+    let score=0;
+    if(clinical.length){
+      const terms=Object.create(null);
+      for(const term of medical.tokens(region)) terms[term]=true;
+      if(medical.conflicts(clinical,terms)) continue;
+      for(const term of clinical) if(terms[term]) score+=words.size+1;
+    }
+    for(const term of new Set(env.tok(region))) if(words.has(term)) score++;
+    if(score>best){ best=score; anchor=i; }
+    if(score===maximum) break;
+  }
+  // The prefix already surrounds either of the first two regions. Later
+  // matches get context on both sides, including adjacent qualifications.
+  if(anchor<3200) return 0;
+  const at=anchor-1000;
+  const lead=body.slice(at,at+600);
+  const boundary=/\r\n?|\n/.exec(lead)||/[.!?]\s+/.exec(lead)||/\s+/.exec(lead);
+  if(boundary) return at+boundary.index+boundary[0].length;
+  // A long unbroken token can fill the whole margin. Never start on
+  // its suffix, which could turn a negative diagnosis into a positive.
+  const space=/\s+/.exec(body.slice(at,anchor+1800));
+  return space?at+space.index+space[0].length:0;
+}
+
+// Count original UTF-16 positions before sanitising the fence. Exclude
+// only the ellipsis added by TextKit.clip, never one in the source.
+function passageLabel(body,start,excerpt){
+  const text=body.length-start>4000&&excerpt.endsWith('…')?excerpt.slice(0,-1):excerpt;
   if(!text.length)return '';
-  const lines=text.split(/\r\n?|\n/).length;
+  const breaks=/\r\n?|\n/g;
+  let first=1, last=1, match;
+  while((match=breaks.exec(body))&&match.index<start+text.length-1){
+    if(match.index<start) first++;
+    last++;
+  }
   const marker=root.RefSeed?'P'+root.RefSeed.hash(text)+' · ':'';
-  return marker+(lines===1?'line 1':'lines 1–'+lines)+' · chars 1–'+text.length;
+  return marker+(first===last?'line '+first:'lines '+first+'–'+last)+' · chars '+(start+1)+'–'+(start+text.length);
 }
 
 function grounded(userText,q,limit,budget,env){
@@ -39,9 +83,11 @@ function grounded(userText,q,limit,budget,env){
   const parts=[]; const kept=[]; let used=0, full=false;
   for(const h of hits){
     const r=env.refs().find(x=>x.id===h.meta.id); if(!r) continue;
-    const clipped=String(r.body||'').length>4000;
-    const excerpt=env.clip(r.body,4000);
-    const passage=passageLabel(excerpt,clipped);
+    const body=String(r.body||'');
+    const start=passageStart(body,userText,env);
+    const clipped=body.length>4000;
+    const excerpt=env.clip(body.slice(start),4000);
+    const passage=passageLabel(body,start,excerpt);
     const block=env.fence('NOTE',
       `title: ${env.safe(r.title||'Untitled')}${r.source?'\n    source: '+env.safe(r.source):''}${r.tags?'\n    tags: '+env.safe(r.tags):''}${clipped?'\n    excerpt: truncated; additional text is not supplied':''}${passage?'\n    passage: '+passage:''}`,
       excerpt);

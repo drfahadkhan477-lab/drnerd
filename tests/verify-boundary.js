@@ -321,6 +321,28 @@ Recovery is usually complete within weeks.
     await page.evaluate(notes => {REF.length=0;REF.push(...notes);invalidateIndex();},saved);
   }
 
+  head('a late passage reaches both Grounded requests');
+  {
+    const saved = await page.evaluate(() => {
+      const before=REF.slice();
+      REF.splice(0,REF.length,{id:'late-wire',title:'Invented decision',
+        body:'OLD-PREFIX. '+'Background. '.repeat(510)+'\nViolet lantern. EXCEPT group amber.'});
+      invalidateIndex();
+      return before;
+    });
+    captured.length=0; queued.length=0;
+    queued.push('data: '+JSON.stringify({candidates:[{finishReason:'STOP',content:{role:'model',parts:[{functionCall:{
+      name:'search_question_bank',args:{query:'violet lantern',limit:1}}}]}}]})+'\n\n',SSE);
+    await page.evaluate(() => fire('violet lantern'));
+    await page.waitForFunction(() => !aiBusy, null, {timeout:30000});
+    const evidence=[systemText(captured[0]),toolResults(captured[1]).join('\n')];
+    ok('the model receives the late exception with the same non-prefix range in both requests',
+      evidence.every(t=>t.includes('Violet lantern. EXCEPT group amber.') && !t.includes('OLD-PREFIX')) &&
+      /passage: [^\n]+chars [1-9]\d{3}–/.test(evidence[0]) &&
+      evidence[1].includes(evidence[0].match(/passage: [^\n]+/)[0]));
+    await page.evaluate(notes => {REF.splice(0,REF.length,...notes);invalidateIndex();},saved);
+  }
+
   head('a failed request is not something Apex said');
   {
     captured.length = 0;
