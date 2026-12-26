@@ -174,7 +174,44 @@ const sse = text => [
   const gReq = sent.find(Boolean) || {};
   /* Gemini carries an image as an inlineData part with its own mimeType, where
      the OpenAI shape used {type:'image_url'}. Same claim, this wire's spelling. */
-  ok('and now it is sent to the model too', IMAGE_PART.test(JSON.stringify(gReq)));
+  // Use only invented text and a synthetic pixel. The second link starts
+  // before the raw cut, but the word-boundary clip removes it completely.
+  const bounded = await page.evaluate(async () => {
+    const saved = REF.slice(), oldHits = lastHits, allowance = groundedTurnLeft;
+    const pixel = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    const src = window.refImgSrc;
+    try {
+      window.refImgSrc = key => key.startsWith('invented/') ? pixel : '';
+      const note = { id:'invented', title:'Synthetic amber tracing',
+        body:'![Visible tracing](refimg://invented/one.png) '.padEnd(3980, 'x') +
+          ' ![Hidden tracing](refimg://invented/two.png) ![Late](refimg://invented/three.png)' };
+      REF.splice(0, REF.length, note);
+      invalidateIndex();
+      const initial = retrievedContext('amber tracing', null);
+      const follow = runTool('search_question_bank', {query:'amber tracing', limit:1});
+      async function imageCount(hits) {
+        lastHits = hits;
+        const wire = await apexMessages([{role:'user', content:'amber'}], null);
+        const parts = wire[0].content;
+        return Array.isArray(parts) ? parts.filter(p => p.type === 'image').length : 0;
+      }
+      const first = await imageCount(initial.hits);
+      const second = await imageCount(follow.cite);
+      const local = refFiguresForHits(initial.hits, 4).length;
+      note.body = '![Changed caption](refimg://invented/one.png)';
+      return {first, second, local, changed:await imageCount(initial.hits),
+        visible: initial.text.includes('Visible tracing') && !initial.text.includes('Hidden tracing')};
+    } finally {
+      window.refImgSrc = src;
+      REF.splice(0, REF.length, ...saved);
+      lastHits = oldHits;
+      groundedTurnLeft = allowance;
+      invalidateIndex();
+    }
+  });
+  ok('Grounded sends only intact figure links from the supplied initial and tool passages',
+    IMAGE_PART.test(JSON.stringify(gReq)) && bounded.visible && bounded.first === 1 && bounded.second === 1 &&
+    bounded.local === 3 && bounded.changed === 0, JSON.stringify(bounded));
 
   head('the model may place one inline, and then it is not shown twice');
   const inline = await page.evaluate(async () => {

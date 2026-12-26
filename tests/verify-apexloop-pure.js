@@ -273,6 +273,7 @@ head('each answer keeps only the sources available when it was written');
 {
   const hist=[{role:'user',content:'ask',apexOrigin:{provider:'gemini'}}];
   const hits=Array.from({length:6},(_,i)=>({kind:'r',id:'r'+i,title:'Memo '+i,body:'do not copy'}));
+  hits[0].passage='Pfirst · line 1 · chars 1–12';
   const later={kind:'q',id:'q7',ch:'Invented',n:7,ci:1,ex:'do not copy'};
   const w=world({hist,hits,replies:[{text:'Looking',calls:calls(1,'search_question_bank')},{text:'Done'}],
     tools:{search_question_bank:()=>({result:'X'.repeat(9700),cite:[hits[0],later,{kind:'r',id:'omitted'}],
@@ -280,7 +281,16 @@ head('each answer keeps only the sources available when it was written');
   await w.go();
   hits[0].title='changed';
   const before=w.hist[1]?.sources, after=w.hist[2]?.sources;
-  ok('a later search never rewrites the earlier snapshot', before?.length===6 && before[0].label==='Memo 0' &&
+  const initial=hits[0].passage;
+  hits[0].passage='Prev · line 1 · chars 1–12';
+  const changed=world({hist:[{role:'user',content:'ask',apexOrigin:{provider:'gemini'}}],
+    hits:[{...hits[0],passage:initial}],replies:[{text:'',calls:calls(1,'search_question_bank')},{text:'Done'}],
+    tools:{search_question_bank:()=>({result:'updated',cite:[hits[0]]})}});
+  await changed.go();
+  ok('a later search never rewrites the earlier snapshot or merges different passages of one note',
+    before?.[0]?.passage===initial &&
+    changed.hist[1]?.sources?.map(h=>h.passage).join('|')===initial+'|'+hits[0].passage &&
+    before?.length===6 && before[0].label==='Memo 0' &&
     before.every(h=>h.kind==='r'&&!h.clipped));
   ok('the answer retains earlier sources beyond the six chips, deduplicates repeats and respects the final wire cut',
      after?.length===7 && after.map(h=>h.id).join(',')==='r0,r1,r2,r3,r4,r5,q7' &&

@@ -44,6 +44,7 @@ const code = [
      below; neither was the page's. `window` is this world itself (world() below), as in the page. */
   cut(APP, '@@SLOT[src:src/core/apexturn.js]@@', "pendingNav:apexTurnView('nav')});", { inclusive: true }),
   /* The ranker, the index's state and INDEX_ENV stand above REF's initializer since E1 part 7n: their own cut, first. */
+  cut(APP, '@@SLOT[src:src/core/refseed.js]@@', 'function refHash(s){'),
   cut(APP, '@@SLOT[src:src/core/ranker.js]@@', 'stubTerms:t=>stubTerms(t)};', { inclusive: true }),
   cut(APP, '@@SLOT[src:src/core/terms.js]@@', 'function refAdd(title,body,tags,source){'),
   cut(APP, 'const TOOLS=[', '\n/* pendingNav and toolTrace are views of the turn\'s state'),
@@ -307,18 +308,30 @@ head('grounded tool evidence preserves source details and long-note qualificatio
   const w = world({ grounded: true });
   const qualifier = 'EXCEPTION: this invented recommendation excludes the amber subgroup.';
   w.REF.push({ id: 'qualified-note', title: 'Invented alpha recommendation', source: 'Invented review, section Q',
-    body: 'Alpha recommendation. ' + 'Background explanation. '.repeat(55) + qualifier });
+    body: 'Alpha recommendation.\n' + 'Background explanation. '.repeat(55) + qualifier });
   const result = w.runTool('search_question_bank', { query: 'alpha recommendation', limit: 1 });
   ok('grounded tool preserves a qualification beyond the old short excerpt',
     result.result.includes(qualifier) && result.cite?.[0]?.id === 'qualified-note');
-  ok('grounded tool includes the source that supports its title citation',
-    result.result.includes('source: Invented review, section Q'));
+  const passage = result.cite?.[0]?.passage;
+  const first = w.groundedContext('alpha recommendation', null);
+  w.REF[0].body = w.REF[0].body.replace('amber', 'green');
+  w.invalidateIndex();
+  const revised = w.groundedContext('alpha recommendation', null);
+  ok('grounded tool and prompt name the supplied passage with its source, including same-length revisions',
+    result.result.includes('source: Invented review, section Q') &&
+    /^P[a-z0-9]+ · lines 1–2 · chars 1–/.test(passage) &&
+    result.result.includes('passage: ' + passage + '\n') && first.text.includes('passage: ' + passage + '\n') &&
+    first.hits[0]?.passage === passage && revised.hits[0]?.id === 'qualified-note' &&
+    revised.hits[0].passage !== passage);
   w.REF.push({ id: 'long-note', title: 'Invented omega reference', source: 'Invented appendix',
     body: 'Omega evidence. ' + 'Extended explanation. '.repeat(300) });
   w.invalidateIndex();
   const long = w.runTool('search_question_bank', { query: 'omega', limit: 1 });
-  ok('grounded tools carry per-source clipping into the turn',
-    result.cite?.[0]?.clipped===false && long.cite?.[0]?.clipped===true);
+  const supplied = long.result.match(/\n(Omega evidence\.[^\n]*)…\n/);
+  ok('grounded tools carry per-source clipping and the actual span without the added ellipsis',
+    result.cite?.[0]?.clipped===false && long.cite?.[0]?.clipped===true &&
+    supplied && supplied[1].length < 4000 && long.cite[0].passage?.endsWith('chars 1–' + supplied[1].length) &&
+    long.result.includes('passage: ' + long.cite[0].passage));
   ok('grounded tool explicitly marks a clipped note as incomplete evidence',
     long.result.includes('excerpt: truncated; additional text is not supplied') && long.result.length < 5000);
 }

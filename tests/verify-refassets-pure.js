@@ -191,8 +191,20 @@ head('moved from the page in E1, part 7p: the figures a turn\'s notes carry, and
   ok('at most the cap asked for, and four when none is', R.figuresForHits(hits, 2, env()).length === 2 && R.figuresForHits(hits, undefined, env()).length === 4 && R.figuresForHits(null, 3, env()).length === 0);
   log.length = 0;
   ok('nothing rides on a request in open mode, and the page\'s refFiguresForHits is not asked', J(R.imagesForHits(hits, env())) === '[]' && log.length === 0, J(log));
-  const g = R.imagesForHits(hits, env({ AI_GROUNDED: () => true }));
-  ok('in grounded mode four ride, asked of the page\'s refFiguresForHits by name', g.length === 4 && J(log) === J(['figures 4']), J(log));
+  const snapshot = hits.map(h => {
+    const note = h && REF.find(r => r.id === h.id);
+    return note ? {...h, title:note.title, figures:IMGS[note.body] || []} : h;
+  });
+  const grounded = env({ AI_GROUNDED: () => true });
+  const g = R.imagesForHits(snapshot, grounded);
+  const calls = log.slice();
+  const eligible = {...snapshot[3], figures:[{ key:'k1', caption:'one' }]};
+  const selected = R.imagesForHits([eligible], grounded);
+  const changed = R.imagesForHits([{...eligible, title:'Different title'},
+    {...eligible, figures:[{ key:'k1', caption:'obsolete' }]}, hits[4]], grounded);
+  ok('only supplied and still matching figure links ride in grounded mode, four at most via the page',
+    g.length === 4 && J(calls) === J(['figures 4']) && J(selected.map(f => f.key)) === '["k1"]' &&
+    !changed.length && R.figuresForHits([eligible], 3, grounded).length === 2);
   const app = require('./_source.js').blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const LINES = ['function refFiguresForHits(hits,cap){ return RefAssets.figuresForHits(hits,cap,APEX_WIRE_ENV); }', 'function refImagesForHits(hits){ return RefAssets.imagesForHits(hits,APEX_WIRE_ENV); }'];
   ok('the page keeps both as one line into the module', LINES.every(l => app.split(l).length === 2), LINES.filter(l => app.split(l).length !== 2).join(' | '));

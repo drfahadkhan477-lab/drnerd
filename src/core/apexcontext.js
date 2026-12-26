@@ -19,6 +19,18 @@
 (function (root) {
 'use strict';
 
+/* Grounded supplies a prefix. TextKit.clip backs up to a word boundary
+   and adds an ellipsis. Name the original span before fence sanitisation,
+   excluding that extra character. The app's existing RefSeed fingerprint
+   is a short change marker. Standalone callers can use the range alone. */
+function passageLabel(excerpt,clipped){
+  const text=clipped&&excerpt.endsWith('…')?excerpt.slice(0,-1):excerpt;
+  if(!text.length)return '';
+  const lines=text.split(/\r\n?|\n/).length;
+  const marker=root.RefSeed?'P'+root.RefSeed.hash(text)+' · ':'';
+  return marker+(lines===1?'line 1':'lines 1–'+lines)+' · chars 1–'+text.length;
+}
+
 function grounded(userText,q,limit,budget,env){
   const hits=env.search((userText+' ').repeat(3)+(q?env.clip(q.s,160):''),{kind:'r',limit});
   if(!hits.length){
@@ -28,11 +40,16 @@ function grounded(userText,q,limit,budget,env){
   for(const h of hits){
     const r=env.refs().find(x=>x.id===h.meta.id); if(!r) continue;
     const clipped=String(r.body||'').length>4000;
+    const excerpt=env.clip(r.body,4000);
+    const passage=passageLabel(excerpt,clipped);
     const block=env.fence('NOTE',
-      `title: ${env.safe(r.title||'Untitled')}${r.source?'\n    source: '+env.safe(r.source):''}${r.tags?'\n    tags: '+env.safe(r.tags):''}${clipped?'\n    excerpt: truncated; additional text is not supplied':''}`,
-      env.clip(r.body,4000));
+      `title: ${env.safe(r.title||'Untitled')}${r.source?'\n    source: '+env.safe(r.source):''}${r.tags?'\n    tags: '+env.safe(r.tags):''}${clipped?'\n    excerpt: truncated; additional text is not supplied':''}${passage?'\n    passage: '+passage:''}`,
+      excerpt);
     if(used+block.length>budget){ full=true; break; }
-    used+=block.length; parts.push(block); kept.push({...h.meta,clipped});
+    // A figure can accompany only the excerpt which actually fit. Keep
+    // the cited keys and captions transient, out of the index and history.
+    const figures=root.RefImport?root.RefImport.images(excerpt):[];
+    used+=block.length; parts.push(block); kept.push({...h.meta,clipped,figures,...(passage?{passage}:{})});
   }
   return {used,full,
     text:`\n\nTHE FELLOW'S REFERENCE LIBRARY — these notes are the ONLY material you may teach from in this reply. Cite each by title.\n\n`+parts.join('\n\n'),

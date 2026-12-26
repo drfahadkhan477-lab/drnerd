@@ -41,8 +41,29 @@ shown explicitly. The list covers retrieval for this turn. It excludes the
 open question, conversation history, personal memory and general knowledge.
 A reused explanation shows **Matching sources** for the current context.
 
-The local chat stores source IDs, kinds, short labels and clipping flags
-with the answer. An earlier reply keeps its own list even after a later
+For Grounded notes, the initial prompt and follow-up searches name the
+passage inside the note's fence. The same label appears beside the local
+note ID under **Sources supplied**. It gives the original line and character
+range, counted from one in the stored note before fence sanitisation.
+Character positions use JavaScript UTF-16 units. The range ends where
+word-boundary clipping stopped, excluding any ellipsis added by Apex.
+The current retriever supplies a prefix of each note, so a later section
+can still be outside that range.
+
+Grounded vision can attach a figure only when its complete Markdown link
+is in that supplied passage. On each request, Apex checks that the note
+still has the same title, figure key and caption. Missing or changed links
+stay out of the request. The local figure strip can still show the rest of
+the note. Open mode keeps note figures local.
+
+The short P marker uses the existing reference fingerprint on that span.
+It helps distinguish revisions of the same note. It can collide and cannot
+authenticate a source or establish that a claim is correct. Identical
+passages from the same note share one row. An older answer without a
+passage label keeps its original source display.
+
+The local chat stores source IDs, kinds, short labels, optional passage
+labels and clipping flags with the answer. An earlier reply keeps its own list even after a later
 search, a change to the library or a reload. Older messages without this
 record remain unlabeled. The recent source chips still provide shortcuts.
 This record adds no note bodies, question text or answer keys to chat and

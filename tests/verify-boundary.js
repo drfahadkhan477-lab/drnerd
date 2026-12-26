@@ -570,14 +570,17 @@ Recovery is usually complete within weeks.
         await pending;
       }
       await Store.flush();
+      const labels=CHATS._general.filter(m=>m.role==='assistant').slice(0,2).map(m=>m.sources?.[0]?.passage);
       return {requests:calls.length, first:calls[0]?.includes('excerpt: truncated'),
+        passages:labels.length===2 && labels.every((label,i)=>/^P[a-z0-9]+ · line 1 · chars 1–[0-9]+$/.test(label) &&
+          calls[i].includes('passage: '+label)),
         second:calls[1]?.includes('Green memo') && !calls[1].includes('Amber'),
         local:calls.every(c=>!c.includes('local-amber')&&!c.includes('local-green')),
         answers:CHATS._general.filter(m=>m.role==='assistant').map(m=>m.sources)};
     } finally {window.fetch=old.fetch;streamReply=old.streamReply;}
   });
-  ok('the clipped and intact labels match the two actual requests and local ids stay off the wire',
-    observed.requests===3 && observed.first && observed.second && observed.local &&
+  ok('the clipped and intact passage labels match the two actual requests and local ids stay off the wire',
+    observed.requests===3 && observed.passages && observed.first && observed.second && observed.local &&
     observed.answers[0]?.[0]?.id==='local-amber' && observed.answers[0][0].clipped===true &&
     observed.answers[1]?.[0]?.id==='local-green' && observed.answers[1][0].clipped===false);
   ok('no retrieved text is copied into the answer metadata and an empty result stays empty',
@@ -593,11 +596,11 @@ Recovery is usually complete within weeks.
       return {label:source?.textContent, markup:!!source?.querySelector('b')};
     });
   });
-  ok('after reload, the first answer retains its escaped title, ID and excerpt warning',
+  ok('after reload, the first answer retains its escaped title, ID, passage and excerpt warning',
     stored.length===3 && !stored[0].markup && /Amber <b>memo<\/b>/.test(stored[0].label) &&
-    /local-amber/.test(stored[0].label) && /clipped/i.test(stored[0].label) && !/Green/.test(stored[0].label));
+    stored[0].label.includes(observed.answers[0][0].passage) && /local-amber/.test(stored[0].label) && /clipped/i.test(stored[0].label) && !/Green/.test(stored[0].label));
   ok('the second has only its own label, the third explicitly reports absent sources',
-    /Green memo/.test(stored[1]?.label) && !/Amber|clipped/i.test(stored[1].label) &&
+    stored[1]?.label.includes(observed.answers[1][0].passage) && /Green memo/.test(stored[1]?.label) && !/Amber|clipped/i.test(stored[1].label) &&
     /No retrieved sources/.test(stored[2]?.label));
 
   ok('no console or page errors across the run', errors.length === 0, errors.slice(0, 2).join(' | '));
