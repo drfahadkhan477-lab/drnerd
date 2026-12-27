@@ -19,6 +19,8 @@
  *   - a clinical token is not completed by prefix, so FFR < 0.8 is not FFR < 0.85;
  *   - on the invented library, each of those queries ranks the matching note first and keeps the other form,
  *     and does not keep the sibling diagnosis, including when the library is only the acronym note and the full name;
+ *   - a query that names only a note's source returns that note and not the sibling, in both library orders,
+ *     and a body query still finds its note when both notes share a source;
  *   - the page loads the module once, after Terms, and the ranker asks it for tokens.
  */
 'use strict';
@@ -163,6 +165,39 @@ head('two notes, and a threshold the index does not hold');
   ok('FFR < 0.8 scores the 0.85 note below FFR < 0.85, because 0.8 is not completed to 0.85',
      ffrScore('FFR < 0.8', 'lo') > 0 && ffrScore('FFR < 0.8', 'lo') < ffrScore('FFR < 0.85', 'lo'),
      ffrScore('FFR < 0.8', 'lo').toFixed(2) + ' / ' + ffrScore('FFR < 0.85', 'lo').toFixed(2));
+}
+
+head('a query that names only the publication');
+{
+  const narrow = { id: 'narrow', title: 'Aortic stenosis', tags: '', body: 'Valve narrowing and the systolic jet.', source: 'Melrose monograph' };
+  const leak = { id: 'leak', title: 'Aortic regurgitation', tags: '', body: 'Valve leakage and diastolic reversal.', source: 'Fairhaven handbook' };
+  const orders = [[narrow, leak], [leak, narrow]];
+  const found = (refs, q) => {
+    const built = R.step(R.job([], refs), 0, () => 0);
+    const stub = t => R.stubTerms(built, () => Object.keys(built.df).sort(), t);
+    return R.search(built, q, { kind: 'r', limit: 8 }, stub).map(h => h.meta.id);
+  };
+  const only = (q, id) => orders.every(refs => {
+    const hit = found(refs, q);
+    return hit.length === 1 && hit[0] === id;
+  });
+  ok('Melrose monograph returns the stenosis note and not the regurgitation note, in both library orders',
+     only('Melrose monograph', 'narrow'), orders.map(refs => found(refs, 'Melrose monograph').join(',') || '(none)').join(' | '));
+  ok('Fairhaven handbook returns the regurgitation note and not the stenosis note, in both library orders',
+     only('Fairhaven handbook', 'leak'), orders.map(refs => found(refs, 'Fairhaven handbook').join(',') || '(none)').join(' | '));
+  ok('a body query still returns the stenosis note when the publication name is absent from the query',
+     orders.every(refs => found(refs, 'aortic stenosis systolic jet')[0] === 'narrow' && !found(refs, 'aortic stenosis systolic jet').includes('leak')),
+     orders.map(refs => found(refs, 'aortic stenosis systolic jet').join(',') || '(none)').join(' | '));
+  const shared = [
+    { ...narrow, source: 'Seed' },
+    { ...leak, source: 'Seed' }
+  ];
+  ok('when both notes share the source Seed, the systolic-jet query still returns the stenosis note and not the regurgitation note',
+     [shared, shared.slice().reverse()].every(refs => {
+       const hit = found(refs, 'systolic jet');
+       return hit[0] === 'narrow' && !hit.includes('leak');
+     }),
+     [shared, shared.slice().reverse()].map(refs => found(refs, 'systolic jet').join(',') || '(none)').join(' | '));
 }
 
 head('the page and the ranker');

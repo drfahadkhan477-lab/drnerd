@@ -388,7 +388,7 @@ const SUITES = [
      stemmer and the tokenizer, moved to src/core/terms.js. */
   ['terms-pure', 'a text becomes its terms lower-cased, without the words every question says, numbers or short words other than clinical abbreviations, a hyphenated word whole and as its parts; the stemmer makes the forms of a clinical word meet, leaves short words and KEEP alone, refuses a stem under five letters, and makes plurals singular'],
   /* Alias, comparator and negation tokens beside Terms.tok, which stays the lexical baseline (src/core/medicalterms.js). */
-  ['medicalterms-pure', 'an unambiguous abbreviation and its full name retrieve each other, STEMI stays apart from NSTEMI and HFrEF from HFpEF, AS MS MR PE and RA are not expanded, a comparator keeps its number and binds to its own label, a negated word is marked and does not cross a sentence, a clinical token is not prefix-completed, and Terms.tok is unchanged'],
+  ['medicalterms-pure', 'an unambiguous abbreviation and its full name retrieve each other, STEMI stays apart from NSTEMI and HFrEF from HFpEF, AS MS MR PE and RA are not expanded, a comparator keeps its number and binds to its own label, a negated word is marked and does not cross a sentence, a clinical token is not prefix-completed, a query that names only a note\'s source retrieves that note, and Terms.tok is unchanged'],
   /* A figure's width and height from its own header, so a note's figure keeps its room while it loads: without it
      cards grew under a scrolling finger, and a tap went to whatever had moved there (src/core/imagesize.js). */
   ['imagesize-pure', 'a PNG\'s, a GIF\'s, each WebP\'s and a JPEG\'s width and height are read from where the format puts them, past any EXIF, from the header alone; nothing is said for what cannot be read, nor for a size of 0 or past the limit; and the page reads each picture once'],
@@ -515,6 +515,9 @@ const SUITES = [
   /* Echo Studio's wiring, out of the shell (docs/ROADMAP.md, E1): the three listeners the page puts on the document for
      it, and the repaint of its results, in src/app/echoscreen.js. */
   ['echoscreen-pure', 'a tap on an Echo tab or disease chooses it, draws the screen and puts focus back on it, the arrow keys, Home and End move focus along the tabs, typing keeps a finite number or forgets the field and repaints the results alone, and the page installs the listeners once from a module written after the two it lifts; the screen is EchoUI\'s once it is there, and before, the split build\'s file is loaded once, the screen drawn again when it is in if the page is still on Echo, and a failed load is said, taken out, and tried again on the way back in'],
+  ['echo-kernel-pure', 'Echo Studio formula validity, Doppler Nyquist wrapping, the stepwise circulation driver, and hybrid baked or live beats'],
+  ['echo-cath-pure', 'Echo Studio cath-lab pressures from Circulation, the Tier 1 registry, and the offline teaching snapshot'],
+  ['echo-sound-pure', 'Echo Studio heart sounds timed to the picture beat, with murmurs only in the valve window that makes them'],
   /* The three above stop where strings become a document. This one starts
      there: it cuts Echo out of app/ into a scaffold and drives the result, so
      the glue, the delegated listeners and the caret are held rather than
@@ -695,7 +698,7 @@ const SUITES = [
    from the owner's own built app. It measured the 102 that had been waiting,
    and the split build again: 198. */
 /* The complete Systole family run at 391f7c5 also measured reader-assets-pure. */
-const PENDING_RECORD = ['echoheart-pure', 'echoview', 'medicalterms-pure'];
+const PENDING_RECORD = ['echoheart-pure', 'echoview', 'echo-kernel-pure', 'echo-cath-pure', 'echo-sound-pure', 'medicalterms-pure'];
 
 /* ── suites deleted since the record was last written ───────────────────────
    The mirror of PENDING_RECORD. A suite removed from the registry is still in

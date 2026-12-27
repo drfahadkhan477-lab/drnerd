@@ -27,7 +27,9 @@ NSTEMI, and HFrEF from HFpEF. AS, MS, MR, PE and RA are not expanded. A
 comparator keeps its number, and a negated word is marked. An EF comparator is
 bound only when EF or LVEF is the label immediately before it. A cue does not
 negate the next sentence. A clinical token is matched exactly, and an alias
-query keeps both the acronym note and the full-name note. `tests/verify-medicalterms-pure.js`
+query keeps both the acronym note and the full-name note. A note's source is
+indexed with its title, tags and body, so a query that names only the
+publication can retrieve that note. `tests/verify-medicalterms-pure.js`
 holds those rules on invented notes. Semantic embeddings are not part of this.
 
 ### Sources on each answer

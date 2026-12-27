@@ -49,12 +49,12 @@ function create(env) {
   const canvas = doc.createElement('canvas'), ctx = canvas.getContext('2d'), film = doc.createElement('canvas'), fctx = film.getContext('2d');
   film.width = W; film.height = HT; canvas.className = 'echo-canvas'; canvas.setAttribute('role', 'img');
   const image = fctx.createImageData(W, HT), px = new Uint32Array(image.data.buffer), machine = Scan.scanner(W, HT);
-  const now = { id: 'normal', set: null, view: 'plax', mode: '2d', trace: 'inflow', sign: null, ghost: false, title: '', place: '' };
+  const now = { id: 'normal', set: null, view: 'plax', mode: '2d', trace: 'inflow', sign: null, ghost: false, title: '', place: '', gain: 1, hr: 75, beatMs: 800 };
   let t = 0.12, playing = !env.reduced(), speed = 1, host = null, seen = true, raf = 0, last = 0, drew = 0, cost = 0, dirty = true, held = false;
   let before = null, heart = null, morph = 1, sweep = 1, split = 0, strip = null, box = { w: 0, h: 0, dpr: 1 }, spoken = '';
 
   /* ── what the strip holds ── the whole of it, drawn once: a beat repeats, so a moving gap is all that changes. */
-  const span = () => (H.CASES[now.id] && H.CASES[now.id].beats) || 3;
+  const span = () => { const b = H.beat(H.CASES[now.id] ? now.id : 'normal'); if (b && b.rhythm === 'afib') return b.beats; return (H.CASES[now.id] && H.CASES[now.id].beats) || 3; };
   function scale(name) {
     const T = S.TRACES[name]; let lo = 0, hi = 0;
     for (let i = 0; i < span() * 48; i++) { const x = i / 48, v = T.v(now.id, H.state(now.id, x), x); lo = Math.min(lo, v); hi = Math.max(hi, v); }
@@ -62,7 +62,8 @@ function create(env) {
     return { up, down, step };
   }
   function stripOf(w, h) {
-    const key = [now.id, now.trace, w, h].join(); if (strip && strip.key === key) return strip;
+    const beat = H.beat(H.CASES[now.id] ? now.id : 'normal');
+    const key = [now.id, now.trace, w, h, beat && beat.hr, beat && beat.rhythm, beat && beat.beatSec, beat && beat.ch.vlv.hi].join(); if (strip && strip.key === key) return strip;
     const c = doc.createElement('canvas'), g = c.getContext('2d'), T = S.TRACES[now.trace], R = scale(now.trace), n = span(), N = Scan.noise(), clicks = S.clicks(now.id, now.trace, n);
     const cw = c.width = Math.max(1, Math.round(Math.min(720, w * 1.4))), ch = c.height = Math.max(1, Math.round(h * 1.4)), im = g.createImageData(cw, ch), out = new Uint32Array(im.data.buffer), y0 = R.up / (R.up - R.down) * ch, k = ch / (R.up - R.down);
     for (let x = 0; x < cw; x++) {
@@ -103,7 +104,7 @@ function create(env) {
     ctx.fillStyle = LINE; ctx.beginPath(); ctx.arc(X(0) + 13, Y(0) + 5, 3.2, 0, 7); ctx.fill();
     put(SHORT[now.view], L.pad + 2, L.pad + 12, '600 ' + (L.small ? 12 : 14) + 'px ' + SANS, INK); put(phase(), L.pad + 2, L.pad + (L.small ? 27 : 30), '500 ' + tiny + 'px ' + SANS, LINE);
     const what = now.mode === 'doppler' ? { CW: 'Continuous wave', PW: 'Pulsed wave', TDI: 'Tissue Doppler' }[S.TRACES[now.trace].kind] : now.mode === 'colour' ? 'Colour Doppler' : '2D';
-    put(what, L.w - L.pad - 2, L.pad + 12, '600 ' + tiny + 'px ' + SANS, INK, 'right'); put('75 bpm · model', L.w - L.pad - 2, L.pad + (L.small ? 27 : 30), '500 11px ' + MONO, DIM, 'right');
+    put(what, L.w - L.pad - 2, L.pad + 12, '600 ' + tiny + 'px ' + SANS, INK, 'right'); put(Math.round(now.hr || 75) + ' bpm · model', L.w - L.pad - 2, L.pad + (L.small ? 27 : 30), '500 11px ' + MONO, DIM, 'right');
     if (now.mode === 'colour') { const x = L.w - L.pad - 12, y = L.pad + 44, h = Math.min(110, f.h * 0.3); for (let i = 0; i < h; i++) { const c = Scan.ramp((1 - 2 * (i + 0.5) / h) * Scan.NYQUIST * 0.999); ctx.fillStyle = 'rgb(' + c.map(Math.round).join() + ')'; ctx.fillRect(x, y + i, 9, 1.5); } put('toward', x - 5, y + 8, '500 10px ' + SANS, DIM, 'right'); put('away', x - 5, y + h, '500 10px ' + SANS, DIM, 'right'); put(Math.round(Scan.NYQUIST * 100) + ' cm/s', x + 9, y + h + 14, '500 10px ' + MONO, DIM, 'right'); }
     if (sweep < 1) return;
     /* The normal heart's outline at the same moment. */
@@ -161,11 +162,14 @@ function create(env) {
   let lead = null;
   function traces(L) {
     const n = span(), e = L.ecg, low = heart.low, x = e.x + mod(t, n) / n * e.w, mid = e.y + e.h * 0.70, gain = e.h * 0.58;
-    const key = [e.x, e.y, e.w, e.h, n, low].join();
+    const beat = H.beat(H.CASES[now.id] ? now.id : 'normal');
+    const liveLead = !!(beat && beat.ch.eV);
+    const leadAt = f => liveLead ? 0.12 * H.read(beat, 'eA', f) + 1.05 * H.read(beat, 'eV', f) : H.ecg(mod(f, 1), low);
+    const key = [e.x, e.y, e.w, e.h, n, low, liveLead ? beat.hr : 75, liveLead ? beat.rhythm : 'sinus', liveLead ? beat.ch.eV.hi : 0].join();
     if (!lead || lead.key !== key) {                       // each beat sampled at the same moments, or their peaks would differ
-      const path = new win.Path2D(); for (let i = 0, N = n * 160; i <= N; i++) path.lineTo(e.x + i / N * e.w, mid - H.ecg(mod(i / 160, 1), low) * gain); lead = { key, path };
+      const path = new win.Path2D(); for (let i = 0, N = n * 160; i <= N; i++) path.lineTo(e.x + i / N * e.w, mid - leadAt(i / 160) * gain); lead = { key, path };
     }
-    ctx.save(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.7; ctx.lineJoin = 'round'; ctx.stroke(lead.path); ctx.fillStyle = GROUND; ctx.fillRect(x + 2, e.y - 4, 12, e.h + 10); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, mid - H.ecg(mod(t, 1), low) * gain, 3.4, 0, 7); ctx.fill();
+    ctx.save(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.7; ctx.lineJoin = 'round'; ctx.stroke(lead.path); ctx.fillStyle = GROUND; ctx.fillRect(x + 2, e.y - 4, 12, e.h + 10); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, mid - leadAt(t) * gain, 3.4, 0, 7); ctx.fill();
     if (split > 0.02) {
       const d = L.dop, k = ease(split), s = stripOf(Math.round(d.w), Math.round(d.h)), R = s.R, Y = v => d.y + (R.up - v) / (R.up - R.down) * d.h, X = at => d.x + mod(at, n) / n * d.w; ctx.globalAlpha = k;
       ctx.drawImage(s.c, d.x, d.y, d.w, d.h); ctx.strokeStyle = FAINT; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(d.x, Y(0)); ctx.lineTo(d.x + d.w, Y(0)); ctx.stroke();
@@ -187,7 +191,7 @@ function create(env) {
   function draw() {
     if (!box.w) return; const from = win.performance.now(), L = layout(), own = H.state(now.id, t, now.set);
     heart = morph < 1 && before ? H.blend(before, own, ease(morph)) : own;
-    const pose = H.pose(now.view, heart), G = machine.draw(pose, px, { frame: Math.round(t * BEAT / FRAME), colour: now.mode === 'colour', still: !playing || held, reveal: sweep < 1 ? ease(sweep) : 1 });
+    const pose = H.pose(now.view, heart), beatMs = now.beatMs || BEAT, G = machine.draw(pose, px, { frame: Math.round(t * beatMs / FRAME), colour: now.mode === 'colour', still: !playing || held, reveal: sweep < 1 ? ease(sweep) : 1, gain: now.gain || 1 });
     fctx.putImageData(image, 0, 0); ctx.setTransform(box.dpr, 0, 0, box.dpr, 0, 0); ctx.fillStyle = GROUND; ctx.fillRect(0, 0, L.w, L.h);
     ctx.imageSmoothingEnabled = true; ctx.drawImage(film, L.film.x, L.film.y, L.film.w, L.film.h);
     /* The sector's own edge, so the fan ends on a line and not in a fade. */
@@ -211,7 +215,7 @@ function create(env) {
     const dt = Math.min(100, last ? ts - last : FRAME);
     if (ts - drew < Math.max(FRAME, cost * 2) - 4 && !dirty) { raf = win.requestAnimationFrame(tick); return; }
     last = ts; drew = ts;
-    if (playing && !held) t = mod(t + dt / BEAT * speed, 60);
+    if (playing && !held) t = mod(t + dt / (now.beatMs || BEAT) * speed, 60);
     morph = Math.min(1, morph + dt / MORPH); sweep = Math.min(1, sweep + dt / SWEEP);
     const to = now.mode === 'doppler' ? 1 : 0; split = split < to ? Math.min(to, split + dt / SPLIT) : Math.max(to, split - dt / SPLIT);
     if (morph === 1) before = null;

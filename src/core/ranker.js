@@ -84,7 +84,8 @@ function step(job, until, now) {
           {kind:'q',id:q.id,ch:q.ch,n:q.n});
     } else {
       const r=job.refs[k-nq];
-      add(job,'r:'+r.id, (r.title||'')+' '+(r.tags||'')+' '+(r.body||''),
+      /* The source is part of the note a fellow searches for. Left out, a query that names only the publication matches nothing. */
+      add(job,'r:'+r.id, (r.title||'')+' '+(r.tags||'')+' '+(r.body||'')+' '+(r.source||''),
           {kind:'r',id:r.id,title:r.title||'Untitled note'});
     }
   }
