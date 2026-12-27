@@ -196,12 +196,13 @@ const node = (args, env) => spawnSync(process.execPath, args, { cwd: ROOT, encod
 
   head('npm run doctor');
   {
-    const { diagnose, format } = require('../scripts/doctor.js');
+    const { diagnose, format, report, browserCacheKey } = require('../scripts/doctor.js');
     const fakeRoot = path.join(TMP, 'doc'); fs.mkdirSync(path.join(fakeRoot, 'source'), { recursive: true });
     fs.writeFileSync(path.join(fakeRoot, 'package.json'), JSON.stringify({ engines: { node: '>=20' } }));
     fs.writeFileSync(path.join(fakeRoot, 'source', 'ACCSAP_zqsecret_title.html'), 'x');
     const base = { npmVersion: () => '10.0.0', git: () => 'git version 2', gitDirty: () => false, hooksPath: () => '.githooks',
-                   playwright: () => ({ chromium: { executablePath: () => '/c', launch: async () => ({ close: async () => {} }) }, webkit: { executablePath: () => '/w' } }),
+                   playwright: () => ({ chromium: { executablePath: () => '/c', launch: async () => ({ close: async () => {} }) }, webkit: { executablePath: () => '/w', launch: async () => ({ close: async () => {} }) } }),
+                   platform: () => 'linux', arch: () => 'x64', uid: () => 0, osRelease: () => 'ID=zq\nVERSION_ID="1.0"\n', ldd: () => '',
                    exists: p => p === '/c' || p === '/w' || fs.existsSync(p), portFree: async () => true, env: () => undefined };
     const good = format(await diagnose({ root: fakeRoot, probes: Object.assign({}, base, { nodeVersion: () => '20.11.0' }) }));
     ok('a ready machine exits 0 and says so', good.code === 0 && /Ready: npm test/.test(good.text), good.text.split('\n').pop());
@@ -223,6 +224,65 @@ const node = (args, env) => spawnSync(process.execPath, args, { cwd: ROOT, encod
     const shell = await check({ exists: p => p === '/w' || fs.existsSync(p) });
     ok('a successful headless launch alone enables assembly and pure checks without promising full browser tests',
        shell.code === 0 && /Ready for npm run test:pure/.test(shell.text) && /chromium.*launched/.test(shell.text));
+    /* Why a browser did not start: three causes, three fixes. The browser is a folder laid out as Playwright's, with one
+       ELF header in it; ldd's answer is given, so no machine's libraries decide the verdict. */
+    const bdir = path.join(TMP, 'browsers', 'webkit-7', 'bin'); fs.mkdirSync(bdir, { recursive: true });
+    const wexe = path.join(bdir, 'zqbrowser'); fs.writeFileSync(wexe, '\x7fELFzq'); fs.writeFileSync(path.join(bdir, 'notes.txt'), 'not a program');
+    const asked = [];
+    const failing = async (message, more = {}) => {
+      const rows = await diagnose({ root: fakeRoot, probes: { ...base, ldd: f => { asked.push(path.basename(f)); return ''; },
+        playwright: () => ({ ...base.playwright(), webkit: { executablePath: () => wexe, launch: async () => { throw new Error(message); } } }), ...more } });
+      return { rows, row: rows.find(x => x.name === 'webkit starts') };
+    };
+    const gone = (await failing("browserType.launch: Executable doesn't exist at /zqhome/x")).row;
+    ok('a launch with no binary says so, and to install it', !gone.ok && /binary missing/.test(gone.detail) && gone.fix === 'npx playwright install webkit', gone.detail);
+    const lib = (await failing('zq', { ldd: () => '\tlibzq.so.1 => not found\n\tlibc.so.6 => /lib/libc.so.6 (0x1)\n' })).row;
+    ok('one missing a system library names that library and no other, and the command for libraries',
+       !lib.ok && /libraries: libzq\.so\.1$/.test(lib.detail) && /install-deps webkit/.test(lib.fix), lib.detail);
+    const musl = (await failing('zq', { ldd: () => 'Error loading shared library libzq.so.2: No such file or directory (needed by x)' })).row;
+    ok('in musl\'s wording too', /libraries: libzq\.so\.2$/.test(musl.detail), musl.detail);
+    asked.length = 0;
+    const odd = await failing('zqsecret launch log');
+    ok('one with its binary and libraries there is neither, and says to install it again', !odd.row.ok && /binary is there/.test(odd.row.detail) && !/could not be checked/.test(odd.row.detail) && /webkit --force/.test(odd.row.fix), odd.row.detail);
+    ok('ldd is asked about the programs in the browser\'s folder, and nothing else', asked.join() === 'zqbrowser', asked.join());
+    ok('and Playwright\'s own message is not printed', !/zqsecret|zqhome/.test(JSON.stringify(odd.rows) + gone.detail));
+    const noLdd = (await failing('zq', { ldd: () => null })).row;
+    ok('with no ldd, the libraries are said to be unchecked rather than there', /could not be checked/.test(noLdd.detail), noLdd.detail);
+    ok('a WebKit that does not start is a warning, never required: the pure checks do not use it',
+       odd.row.level === 'warn' && format(odd.rows).code === 0 && !/Ready: npm test/.test(format(odd.rows).text));
+    const absent = (await diagnose({ root: fakeRoot, probes: { ...base, exists: p => p === '/c' || fs.existsSync(p) } })).find(x => x.name === 'webkit starts');
+    ok('a WebKit that is not installed is not measured, and not passed', !absent.ok && /not measured/.test(absent.detail), absent.detail);
+
+    /* --json, over the same rows. */
+    const rep = report([{ level: 'required', ok: false }, { level: 'warn', ok: false }, { level: 'warn', ok: true }, { level: 'info', ok: false }]);
+    ok('the report counts required failures and warnings, and leaves information out of both', !rep.ok && rep.requiredFailed === 1 && rep.warned === 1 && rep.probes.length === 4, JSON.stringify([rep.ok, rep.requiredFailed, rep.warned]));
+    const cli = node(['scripts/doctor.js', '--json'], { PLAYWRIGHT_BROWSERS_PATH: path.join(TMP, 'missing-browsers') });
+    let j = null; try { j = JSON.parse(cli.stdout); } catch (_) { /* the check below says so */ }
+    ok('doctor --json prints one object and nothing else, each probe with its five fields, and exits as the text does',
+       !!j && j.ok === false && j.requiredFailed >= 1 && cli.status === 1 && j.probes.length > 5 && j.probes.every(x => Object.keys(x).join() === 'name,level,ok,detail,fix'), `exit ${cli.status}`);
+    ok('and with no browser there, it says the binary is what is missing', !!j && /binary missing/.test((j.probes.find(x => /^chromium for assembly/.test(x.name)) || {}).detail));
+
+    /* The browser cache key: every part of it must move it. */
+    const kroot = path.join(TMP, 'key'); const core = path.join(kroot, 'node_modules', 'playwright-core'); fs.mkdirSync(core, { recursive: true });
+    const keyOf = (over = {}) => {
+      const v = { lock: 'a', version: '1.2.3', chromium: '10', webkit: '20', ...over };
+      fs.writeFileSync(path.join(kroot, 'package-lock.json'), v.lock);
+      fs.writeFileSync(path.join(core, 'package.json'), JSON.stringify({ version: v.version }));
+      fs.writeFileSync(path.join(core, 'browsers.json'), JSON.stringify({ browsers: [{ name: 'chromium', revision: v.chromium }, { name: 'webkit', revision: v.webkit }] }));
+      return browserCacheKey(kroot, { ...base, ...(over.probes || {}) });
+    };
+    const k0 = keyOf();
+    ok('the same inputs give the same key', !!k0 && k0 === keyOf(), k0);
+    for (const [part, over] of Object.entries({ lockfile: { lock: 'b' }, 'Playwright version': { version: '1.2.4' }, 'Chromium revision': { chromium: '11' }, 'WebKit revision': { webkit: '21' },
+      platform: { probes: { platform: () => 'darwin' } }, 'OS release': { probes: { osRelease: () => 'ID=zq\nVERSION_ID="2.0"\n' } }, architecture: { probes: { arch: () => 'arm64' } } }))
+      { const k = keyOf(over); ok(`another ${part} is another key`, !!k && k !== k0, k); }
+    fs.rmSync(path.join(kroot, 'package-lock.json'));
+    ok('and with a part missing there is no key, rather than a shorter one', browserCacheKey(kroot, base) === null);
+
+    const host = async over => (await diagnose({ root: fakeRoot, probes: { ...base, ...over } })).find(x => x.name === 'host library check');
+    const user = await host({ uid: () => 1000 });
+    ok('a Linux user who is not root is told of the switch for Playwright\'s library check; root is not', !!user && user.level === 'info' && /SKIP_VALIDATE_HOST_REQUIREMENTS=1/.test(user.detail) && !(await host({})));
+    ok('and with the switch on, that the check is off', /^off/.test(((await host({ env: k => k === 'PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS' ? '1' : undefined })) || {}).detail || ''));
     // A parent node_modules is resolvable like NODE_PATH, but is not the pinned checkout.
     const install = (dir, version, coreVersion) => {
       for (const name of ['playwright', 'playwright-core']) {

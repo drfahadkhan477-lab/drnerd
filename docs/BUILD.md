@@ -91,7 +91,12 @@ mkdir -p source && cp ~/Downloads/ACCSAP*.html source/       # dropped in source
 
   A global Playwright install cannot satisfy assembly. The doctor checks
   this checkout's Playwright and core versions and launches headless Chromium.
-  The full Chromium executable and WebKit are separate browser-suite checks.
+  The full Chromium executable and WebKit are separate browser-suite checks,
+  and WebKit is started too where it is installed. A browser that does not
+  start is reported as a missing binary, as the system libraries `ldd` cannot
+  find (Linux), or as a launch that failed with both there; each has its own fix.
+  `node scripts/doctor.js --json` prints the same probes as one object, with
+  the same exit code.
   On Linux, missing system libraries can also prevent launch. Follow the
   Playwright host setup instructions for your distribution.
 

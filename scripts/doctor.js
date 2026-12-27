@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /*
  * Is this machine ready to work on Systole?   npm run doctor
+ *                                             node scripts/doctor.js --json
  *
  * One command that answers the questions a fresh clone, a Codespace or a
  * returning laptop otherwise answers one failure at a time: is Node new
@@ -12,6 +13,17 @@
  * headless Chromium. WebKit and the full Chromium path are separate checks
  * for browser suites. Only private commands need the export.
  *
+ * A BROWSER THAT IS THERE IS NOT A BROWSER THAT STARTS, so both are started,
+ * and one that does not start is told apart three ways, since each has its own
+ * fix: the binary is missing, a system library it needs is (ldd names it, on
+ * Linux), or both are there and it still fails. Playwright's own message is
+ * never printed: it carries paths and the whole launch log.
+ *
+ * --json prints one object and nothing else, with the same exit code:
+ *   { ok, requiredFailed, warned, probes: [{ name, level, ok, detail, fix }] }
+ * where requiredFailed and warned are counts. A probe that could not be made
+ * is ok: false and says "not measured".
+ *
  * NOTHING LICENSED IS PRINTED. The export is counted, never named: a file
  * name can carry the bank's title. Same rule as every report here.
  */
@@ -19,7 +31,8 @@
 const fs = require('fs');
 const path = require('path');
 const net = require('net');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
+const { createHash } = require('crypto');
 
 const assembly = require('./assembly-browser');
 const ROOT = path.join(__dirname, '..');
@@ -46,8 +59,88 @@ const PROBES = {
     s.listen(port, '127.0.0.1');
   }),
   env: k => process.env[k],
+  platform: () => process.platform,
+  arch: () => process.arch,
+  uid: () => (process.getuid ? process.getuid() : null),
+  osRelease: () => { try { return fs.readFileSync('/etc/os-release', 'utf8'); } catch (_) { return ''; } },
+  /* What ldd says of one file, with the browser's own folders searched as its launcher does; null where there is no ldd. */
+  ldd: (file, dirs) => {
+    const r = spawnSync('ldd', [file], { encoding: 'utf8', timeout: 10000, env: { ...process.env, LD_LIBRARY_PATH: dirs.join(':') } });
+    return r.error ? null : (r.stdout || '') + (r.stderr || '');
+  },
   readdir: d => { try { return fs.readdirSync(d); } catch (_) { return []; } },
 };
+
+/* The libraries ldd could not find: glibc's wording, then musl's. */
+const missingFrom = out => [...String(out).matchAll(/^\s*(\S+) => not found|Error loading shared library ([^\s:]+):/gm)].map(m => m[1] || m[2]);
+
+/* The programs and libraries of one installed browser: everything ELF under the folder Playwright unpacked it into. */
+function elfFiles(dir, depth = 5) {
+  const out = [];
+  let entries = [];
+  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return out; }
+  for (const e of entries) {
+    const f = path.join(dir, e.name);
+    if (e.isDirectory()) { if (depth > 0) out.push(...elfFiles(f, depth - 1)); continue; }
+    if (!e.isFile()) continue;
+    let fd = null;
+    try {
+      fd = fs.openSync(f, 'r');
+      const magic = Buffer.alloc(4);
+      if (fs.readSync(fd, magic, 0, 4, 0) === 4 && magic.toString('latin1') === '\x7fELF') out.push(f);
+    } catch (_) { /* unreadable: the launch has already failed, and this only explains it */ }
+    finally { if (fd !== null) fs.closeSync(fd); }
+  }
+  return out;
+}
+
+/* The folder Playwright unpacked a browser into: <browsers>/<name>-<revision>. A headless Chromium starts from the
+   headless shell's folder, not the one executablePath() names, so where the shell is there it is the one looked in. */
+function browserDir(engine, exe) {
+  const parts = String(exe || '').split(/[\\/]/);
+  const i = parts.findIndex(x => new RegExp('^' + engine + '-\\d+$').test(x));
+  if (i < 0) return null;
+  const own = parts.slice(0, i + 1).join(path.sep);
+  const shell = own.replace(/chromium-(\d+)$/, 'chromium_headless_shell-$1');
+  return fs.existsSync(shell) ? shell : own;
+}
+
+/* Why a launch failed → { kind: 'binary' | 'libraries' | 'launch', detail, fix } */
+function whyNot(engine, exe, error, p) {
+  const text = String((error && error.message) || '');
+  if (/Executable doesn't exist/i.test(text) || (!exe || !p.exists(exe)) && /ENOENT/.test(text))
+    return { kind: 'binary', detail: 'launch failed: binary missing', fix: `npx playwright install ${engine}` };
+  let unchecked = '';
+  if (p.platform() === 'linux') {
+    const dir = browserDir(engine, exe), files = dir ? elfFiles(dir) : [];
+    const dirs = [...new Set(files.map(f => path.dirname(f)))];
+    const said = files.map(f => p.ldd(f, dirs));
+    const libs = [...new Set(said.flatMap(missingFrom))].sort();
+    if (libs.length || /missing dependencies|error while loading shared libraries/i.test(text))
+      return { kind: 'libraries', detail: 'launch failed: missing OS shared libraries: ' + (libs.join(', ') || 'Playwright reports some, and ldd names none'),
+               fix: `npx playwright install-deps ${engine} (needs root)` };
+    if (!files.length || said.includes(null)) unchecked = '; its libraries could not be checked';
+  }
+  return { kind: 'launch', detail: 'launch failed: the binary is there and does not start (damaged download, or a sandbox)' + unchecked,
+           fix: `npx playwright install ${engine} --force` };
+}
+
+/* The key any cache of Playwright's browsers must use (AGENTS.md, "Test and artifact contract"), or null when a part of it
+   cannot be read: a key with a part missing would match what it should not. The OS carries its release, because
+   Playwright's WebKit is built for each one. */
+function browserCacheKey(root, p) {
+  try {
+    const lock = createHash('sha256').update(fs.readFileSync(path.join(root, 'package-lock.json'))).digest('hex').slice(0, 16);
+    const core = path.join(root, 'node_modules', 'playwright-core');
+    const version = JSON.parse(fs.readFileSync(path.join(core, 'package.json'), 'utf8')).version;
+    const list = JSON.parse(fs.readFileSync(path.join(core, 'browsers.json'), 'utf8')).browsers;
+    const revision = n => list.find(b => b.name === n).revision;
+    const field = k => ((p.osRelease().match(new RegExp('^' + k + '="?([^"\\n]*)', 'm')) || [])[1] || '');
+    const os = p.platform() === 'linux' ? 'linux-' + (field('ID') + field('VERSION_ID') || 'unknown') : p.platform();
+    if (!version) return null;
+    return `playwright-${version}-${os}-${p.arch()}-chromium${revision('chromium')}-webkit${revision('webkit')}-lock${lock}`;
+  } catch (_) { return null; }
+}
 
 /* → [{ name, level: 'required'|'warn'|'info', ok, detail, fix }] */
 async function diagnose(opts) {
@@ -77,18 +170,31 @@ async function diagnose(opts) {
   }
 
   const pw = p.playwright(root);
+  const exeOf = engine => { try { return (pw && pw[engine] && pw[engine].executablePath()) || null; } catch (_) { return null; } };
   add('local Playwright and core', 'required', !!pw, pw ? 'pinned' : 'missing or wrong version', 'npm ci');
   if (pw) {
-    const launched = await assembly.canLaunch(pw);
-    add('chromium for assembly and test:pure', 'required', launched, launched ? 'launched' : 'launch failed',
-        assembly.install + ' (on Linux check system libraries with npx playwright install-deps chromium)');
+    const error = await assembly.launchError(pw, 'chromium');
+    const why = error && whyNot('chromium', exeOf('chromium'), error, p);
+    add('chromium for assembly and test:pure', 'required', !error, why ? why.detail : 'launched', why ? why.fix : '');
   }
   for (const engine of ['chromium', 'webkit']) {
-    let exe = null;
-    try { exe = pw && pw[engine] && pw[engine].executablePath(); } catch (_) { exe = null; }
+    const exe = exeOf(engine);
     const there = !!exe && p.exists(exe);
     add(`${engine} for the browser suites`, 'warn', there, there ? 'installed' : (pw ? 'not installed' : 'needs the test tools first'),
         `npx playwright install ${engine}`);
+    if (engine !== 'webkit') continue;
+    /* Not installed is already a warning, so this line is not a second one. */
+    if (!there) { add('webkit starts', 'info', false, 'not measured: WebKit is not installed', ''); continue; }
+    const error = await assembly.launchError(pw, 'webkit');
+    const why = error && whyNot('webkit', exe, error, p);
+    add('webkit starts', 'warn', !error, why ? why.detail : 'launched', why ? why.fix : '');
+  }
+  const key = browserCacheKey(root, p);
+  add('browser cache key', 'info', !!key, key || 'not measured: needs package-lock.json and the test tools', key ? '' : 'npm ci');
+  if (p.platform() === 'linux') {
+    const skips = /^(1|true)$/i.test(p.env('PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS') || '');
+    if (skips) add('host library check', 'info', true, 'off (PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS): a missing library shows as a failed launch', '');
+    else if (p.uid() !== 0) add('host library check', 'info', true, 'on; not root, so install-deps needs sudo. If the libraries are there and only the check fails, set PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1', '');
   }
 
   const src = p.env('SYSTOLE_SRC');
@@ -117,11 +223,19 @@ function format(rows) {
   return { text: lines.join('\n'), code: broken.length ? 1 : 0 };
 }
 
-module.exports = { diagnose, format, PROBES };
+/* The same rows for a program to read. */
+function report(rows) {
+  const count = level => rows.filter(r => !r.ok && r.level === level).length;
+  const requiredFailed = count('required');
+  return { ok: requiredFailed === 0, requiredFailed, warned: count('warn'), probes: rows };
+}
+
+module.exports = { diagnose, format, report, browserCacheKey, elfFiles, PROBES };
 
 if (require.main === module) {
   diagnose().then(rows => {
     const f = format(rows);
+    if (process.argv.includes('--json')) { process.stdout.write(JSON.stringify(report(rows), null, 2) + '\n', () => process.exit(f.code)); return; }
     console.log('\nSystole doctor\n\n' + f.text + '\n');
     process.exit(f.code);
   }).catch(e => { console.error(e); process.exit(1); });
