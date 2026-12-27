@@ -323,10 +323,10 @@ const HELPERS = () => {
        reaches past its edge, in the window or in the column that scrolls. */
     const tabs = [];
     for (const [w, h] of [[375, 812], [834, 1194], [1194, 834]]) { await resized(page, w, h, { quiet: true });
-      for (const tab of ['calculator', 'visual', 'reference']) { await page.evaluate(t => document.querySelector('[data-echo-tab="' + t + '"]').click(), tab); await quiet(page);
+      for (const tab of ['calculator', 'visual', 'sim', 'reference']) { await page.evaluate(t => document.querySelector('[data-echo-tab="' + t + '"]').click(), tab); await quiet(page);
         tabs.push(await page.evaluate(([w, t]) => { const app = document.getElementById('app'), c = document.querySelector('.echo-cine'); return { w, tab: t, by: Math.max(document.documentElement.scrollWidth - innerWidth, app.scrollWidth - app.clientWidth), rows: new Set([...document.querySelectorAll('.echo-tab')].map(b => Math.round(b.getBoundingClientRect().top))).size, slider: c ? Math.round(c.getBoundingClientRect().width) : null, pins: document.querySelectorAll('.echo-pin').length }; }, [w, tab])); } }
-    const over = tabs.filter(t => !(t.by <= 0 && t.rows === 1 && (t.tab === 'calculator' ? t.pins > 0 : t.slider > 150)));
-    ok('on a 375 px phone and an iPad either way up, each of the three tabs fits across, their names on one row, with room for the slider', tabs.length === 9 && over.length === 0, J(over.length ? over : tabs.map(t => t.slider)));
+    const over = tabs.filter(t => !(t.by <= 0 && t.rows === 1 && (t.tab === 'calculator' ? t.pins > 0 : t.tab === 'sim' || t.slider > 150)));
+    ok('on a 375 px phone and an iPad either way up, each of the four tabs fits across, their names on one row, with room for the slider', tabs.length === 12 && over.length === 0, J(over.length ? over : tabs.map(t => t.slider)));
   }
   await context.close();
 

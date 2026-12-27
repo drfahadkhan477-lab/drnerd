@@ -322,9 +322,9 @@ function plax(p) {
   if (!p.apical) { const y = Math.max(14.35, laB + 1.5); put(K.VALVE, disc(2.7, y, 1.22)); put(K.BLOOD, disc(2.7, y, 1.02)); }   // the descending aorta
   put(K.PERI, band(curve([[-11, sacB - 1.45], [-7, sacB - 0.35], [-3, sacB + 0.04], [baseX + 0.1, sacB + 0.1]], false, 0.25), 0.16 + p.peri * 0.32));
   /* Two of the aortic cusps. Shut, each bellies back and they meet in the middle; open, they lie along the walls; stiff
-     ones stay domed with a slit between them. */
-  const ho = [baseX + 0.38, topIn + 0.12 - root * 0.45], hn = [an[0] + 0.02, an[1] - 0.02], mid = lerp(ho, hn, 0.5), meet = [mid[0] + 1.02, mid[1] - 0.05], cw = 0.15 + p.avT * 0.24, o = p.av;
-  const cusp = (h, w) => { const lead = lerp(meet, w, o); return curve([h, lerp([mix(h[0], meet[0], 0.62) + 0.22, mix(h[1], meet[1], 0.36)], lerp(h, w, 0.5), o), lead, [lead[0] + 0.34 * (1 - o), lead[1]]], false, 0.12); };
+     ones stay domed with a slit between them; and while the valve leaks there is a gap where they should meet. */
+  const ho = [baseX + 0.38, topIn + 0.12 - root * 0.45], hn = [an[0] + 0.02, an[1] - 0.02], mid = lerp(ho, hn, 0.5), meet = [mid[0] + 1.02, mid[1] - 0.05], cw = 0.15 + p.avT * 0.24, o = p.av, leak = 0.23 * smooth(-p.uav - 0.3);
+  const cusp = (h, w) => { const apart = leak / Math.hypot(h[0] - mid[0], h[1] - mid[1]), lead = lerp([meet[0] + (h[0] - mid[0]) * apart, meet[1] + (h[1] - mid[1]) * apart], w, o); return curve([h, lerp([mix(h[0], meet[0], 0.62) + 0.22, mix(h[1], meet[1], 0.36)], lerp(h, w, 0.5), o), lead, [lead[0] + 0.34 * (1 - o), lead[1]]], false, 0.12); };
   const ak = p.avT > 0.5 ? K.CALC : K.VALVE;
   put(ak, band(cusp(ho, [ho[0] + 1.45, ho[1] - 0.18]), cw * 0.9, cw * 1.2)); put(ak, band(cusp(hn, [hn[0] + 1.5, hn[1] - 0.12]), cw * 0.9, cw * 1.2));
   /* The mitral valve: both hinges, where the tips meet, and where each lies open. */

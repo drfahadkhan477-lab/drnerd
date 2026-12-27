@@ -516,6 +516,7 @@ const SUITES = [
   /* Echo Studio's wiring, out of the shell (docs/ROADMAP.md, E1): the three listeners the page puts on the document for
      it, and the repaint of its results, in src/app/echoscreen.js. */
   ['echoscreen-pure', 'a tap on an Echo tab or disease chooses it, draws the screen and puts focus back on it, the arrow keys, Home and End move focus along the tabs, typing keeps a finite number or forgets the field and repaints the results alone, and the page installs the listeners once from a module written after the two it lifts; the screen is EchoUI\'s once it is there, and before, the split build\'s file is loaded once, the screen drawn again when it is in if the page is still on Echo, and a failed load is said, taken out, and tried again on the way back in'],
+  ['echovolume-pure', 'the chest the Echo Studio simulator scans: a baked skin, ribs and lung, and a solid heart with the sizes, valves and speeds of the one the Reference tab draws; every view starts on the skin between the ribs and shows its chambers the right way round; bone, lung and a lifted probe stop the beam; continuous wave reads low off the jet; and the cue leads to each view'],
   ['echo-kernel-pure', 'Echo Studio formula validity, Doppler Nyquist wrapping, the stepwise circulation driver, and hybrid baked or live beats'],
   ['echo-cath-pure', 'Echo Studio cath-lab pressures from Circulation, the Tier 1 registry, and the offline teaching snapshot'],
   ['echo-sound-pure', 'Echo Studio heart sounds timed to the picture beat, with murmurs only in the valve window that makes them'],
@@ -526,6 +527,7 @@ const SUITES = [
      that buys and what it costs. */
   ['echo',         'Echo Studio routes, delegates and keeps the caret where it was'],
   ['echoview',     'Echo Studio\'s live picture, in the app: drawn as sharp as the screen, it keeps time and its buttons, the slider and a finger stop and move it; a diagnosis changes the heart on it and a sign is found on it; it asks for no frame when it is stopped, out of sight or on another screen; it starts still with Reduce Motion on; on an iPad either way up it stays in sight while its signs are read; at 1180×820 the mode, speed and stop keys are on the first screen, with Getting this view wide enough to read, and a short landscape window keeps a usable picture'],
+  ['echosim',      'Echo Studio\'s Simulator, in the app: a patient and a machine are drawn and the heart beats; a finger, the arrow keys and the sliders move the probe and the picture with it; Show me holds every view; Freeze, another tab and a hidden page ask for no frame; a new diagnosis keeps the probe; it says so without WebGL or when the patient does not load; and on an iPad and a phone it fits, with 44 px controls that Apex does not cover'],
   /* Needs no build: the repository's own physio, coronaryTree and wiggers in
      a real browser, measured for the physiology the view is there to show. */
   ['coronaryview', 'the Coronary view draws the left bed collapsing in systole, on one scale'],
@@ -699,7 +701,7 @@ const SUITES = [
    from the owner's own built app. It measured the 102 that had been waiting,
    and the split build again: 198. */
 /* The complete Systole family run at 391f7c5 also measured reader-assets-pure. */
-const PENDING_RECORD = ['echoheart-pure', 'echoview', 'echo-kernel-pure', 'echo-cath-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure'];
+const PENDING_RECORD = ['echoheart-pure', 'echoview', 'echovolume-pure', 'echosim', 'echo-kernel-pure', 'echo-cath-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure'];
 
 /* ── suites deleted since the record was last written ───────────────────────
    The mirror of PENDING_RECORD. A suite removed from the registry is still in

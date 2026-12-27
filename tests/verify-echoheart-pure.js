@@ -185,6 +185,9 @@ head('on the scan');
   const leaks = jet('mr', 'a4c', 0.42), none = jet('normal', 'a4c', 0.42);
   ok('mitral regurgitation: in systole a jet runs back into the atrium, far past the limit of the colour, and in a normal heart nothing runs that way', leaks > 2 * Scan.NYQUIST && none < 0.05, `${leaks.toFixed(2)} and ${none.toFixed(2)} m/s, the limit ${Scan.NYQUIST}`);
   ok('aortic regurgitation stores a diastolic velocity back into the ventricle, and the normal heart does not', H.beat('ar').ch.uav.lo < -2 && H.beat('normal').ch.uav.lo > -0.2, H.beat('ar').ch.uav.lo.toFixed(2) + ' vs ' + H.beat('normal').ch.uav.lo.toFixed(2));
+  /* The lines across the valve, from the aorta to the ventricle, that meet no leaflet. */
+  const clear = (id, t) => { const q = scan(id, 'plax', t); let n = 0; for (let y = 6.9; y <= 7.8; y += 0.04) { let shut = false, wet = 0; for (let x = 0.8; x <= 3.4; x += 0.04) { const k = q.at(x, y); if (k === K.VALVE || k === K.CALC) shut = true; else if (k === K.BLOOD) wet++; } if (!shut && wet > 50) n++; } return n; }, gapAt = [0.05, 0.9].map(t => [clear('normal', t), clear('ar', t)]);
+  ok('while the aortic valve leaks there is a gap between its cusps, and a valve that holds is shut from wall to wall', gapAt.every(g => g[0] === 0 && g[1] > 0), J(gapAt));
   ok('pulmonary regurgitation stores a diastolic velocity back into the right ventricle, and the normal heart does not', H.beat('pr').ch.upv.lo < -1 && H.beat('normal').ch.upv.lo > -0.2, H.beat('pr').ch.upv.lo.toFixed(2) + ' vs ' + H.beat('normal').ch.upv.lo.toFixed(2));
   ok('pulmonic stenosis raises the pulmonary jet above the normal heart', H.beat('ps').ch.upv.hi > H.beat('normal').ch.upv.hi + 0.4, H.beat('ps').ch.upv.hi.toFixed(2) + ' vs ' + H.beat('normal').ch.upv.hi.toFixed(2));
   const efOf = id => E.ejectionFraction(H.beat(id).ch.vlv.hi, H.beat(id).ch.vlv.lo);

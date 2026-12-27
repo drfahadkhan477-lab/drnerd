@@ -276,6 +276,9 @@ jobs:
       - if: ${{ !cancelled() && contains(steps.shard.outputs.suites, ',verify-echoview,') }}
         name: Echo Studio's live picture keeps time, does what its buttons say, finds each sign, acquires a plane, and stops when nobody can see it (81 checks)
         run: node tests/verify-echoview.js build/synthetic/systole.html
+      - if: ${{ !cancelled() && contains(steps.shard.outputs.suites, ',verify-echosim,') }}
+        name: Echo Studio's Simulator puts the probe where a finger, a key or a slider does, holds every view, and stops when nobody can see it (37 checks)
+        run: node tests/verify-echosim.js build/synthetic/systole.html
       - if: ${{ !cancelled() && contains(steps.shard.outputs.suites, ',verify-figprobe,') }}
         name: a figure that never rendered is told apart from one that rendered invisibly (10 checks)
         run: node tests/verify-figprobe.js build/synthetic/systole.html

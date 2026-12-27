@@ -61,6 +61,8 @@ head('the tabs');
   const html = U.tabsHtml('calculator');
   ok('exactly one tab is marked selected', (html.match(/aria-selected="true"/g) || []).length === 1,
      String((html.match(/aria-selected="true"/g) || []).length));
+  ok('one tab is in reach of the Tab key whichever is open, Cath lab and Teach among them, which have none of their own in the row',
+     ['reference', 'sim', 'calculator', 'visual', 'cath', 'teach'].every(t => (U.tabsHtml(t).match(/tabindex="0"/g) || []).length === 1) && /data-echo-tab="sim"[^>]*tabindex="0"/.test(U.tabsHtml('sim')));
   ok('and it is the one asked for', /data-echo-tab="calculator"[^>]*aria-selected="true"/.test(html)
      || /aria-selected="true"[^>]*data-echo-tab="calculator"/.test(html.replace(/(class="[^"]*")/g, '')),
      'calculator');
@@ -120,6 +122,7 @@ head('what a tap leads to');
   ok('a new diagnosis keeps the view where it can, so it is the heart that changes, and goes to its own first view where it cannot', s.view === 'a4c' && U.look(s).view === 'a4c' && t.view === 'plax', J([s.view, t.view]));
   const on = U.step(at({ disease: 'as' }), 'sign', '1'), off = U.step(Object.assign({}, on), 'sign', '1'), moved = U.step(Object.assign({}, on), 'view', 'plax'), next = U.step(Object.assign({}, on), 'disease', 'ms');
   ok('a sign tapped again is let go, and so it is by another view or another diagnosis', on.sign === 1 && off.sign === null && moved.sign === null && next.sign === null, J([on.sign, off.sign, moved.sign, next.sign]));
+  ok('a new diagnosis lets go of the heart Cath lab and Teach had picked, so they follow it', U.step(at({ disease: 'as', pathCase: 'ar' }), 'disease', 'ms').pathCase === null);
   const g1 = U.step(at({ disease: 'as' }), 'ghost'), g2 = U.step(Object.assign({}, g1), 'ghost');
   ok('the normal outline is put on and taken off, and offered on every heart but the normal one', U.look(g1).ghost === true && U.look(g2).ghost === false && ref('as').includes('data-echo-do="ghost"') && !ref(null).includes('data-echo-do="ghost"'));
   const visual = U.look(at({ tab: 'visual', disease: 'hcm', view: 'a4c', sign: 0 }));
