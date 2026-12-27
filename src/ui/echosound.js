@@ -1,13 +1,14 @@
 /* ═════════════════════════════════════════════
    echosound.js (ui) — Listen plays the sounds EchoSound renders for the heart
-   on the screen. Leaving Echo stops them. Circulation is not loaded.
+   on the screen. Leaving Echo, hiding the page, or changing the heart stops
+   them. Circulation is not loaded.
 
    ES2015; Safari 13.4 is the floor (README).
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
 
-let ctx = null, node = null, page = null;
+let ctx = null, node = null, page = null, heard = null;
 
 function heartOf(s) {
   s = s || {};
@@ -16,6 +17,15 @@ function heartOf(s) {
 }
 function stop() {
   if (node) { try { node.stop(); } catch (_) {} node = null; }
+  heard = null;
+}
+function hush() {
+  stop();
+  if (!page) return;
+  const b = page.doc.querySelector('[data-echo-listen]');
+  if (!b) return;
+  b.setAttribute('aria-pressed', 'false');
+  b.textContent = 'Listen';
 }
 function play(id) {
   const AC = root.AudioContext || root.webkitAudioContext;
@@ -31,20 +41,30 @@ function play(id) {
   node.connect(ctx.destination);
   if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
   node.start();
+  heard = id || 'normal';
   return true;
 }
+function onHide() { if (page && page.doc.hidden) hush(); }
 function tap(e) {
   const b = e.target && e.target.closest ? e.target.closest('[data-echo-listen]') : null;
   if (!b || !page) return;
   const on = b.getAttribute('aria-pressed') === 'true';
-  if (on) { stop(); b.setAttribute('aria-pressed', 'false'); b.textContent = 'Listen'; return; }
+  if (on) { hush(); return; }
   if (play(heartOf(page.env.echo()))) { b.setAttribute('aria-pressed', 'true'); b.textContent = 'Stop sounds'; }
 }
 function mount(doc, env) {
-  if (!page) { page = { doc: doc, env: env }; doc.addEventListener('click', tap); }
+  if (!page) {
+    page = { doc: doc, env: env };
+    doc.addEventListener('click', tap);
+    doc.addEventListener('visibilitychange', onHide);
+    if (doc.defaultView) doc.defaultView.addEventListener('pagehide', hush);
+  }
   page.doc = doc; page.env = env;
-  if (env.screen() !== 'echo') stop();
+  if (env.screen() !== 'echo') { hush(); return; }
+  /* A redraw writes Listen again. The loop has to stop with the heart it
+     was rendered for, or the new picture keeps the old murmur. */
+  if (node && heard && heard !== heartOf(env.echo())) hush();
 }
 
-root.EchoSoundUI = { mount, play, stop, heartOf };
+root.EchoSoundUI = { mount, play, stop, heartOf, playing: function () { return !!node; } };
 })(typeof window !== 'undefined' ? window : this);

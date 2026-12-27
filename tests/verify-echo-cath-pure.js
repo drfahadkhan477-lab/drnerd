@@ -69,6 +69,9 @@ ok('tricuspid regurgitation raises right atrial mean pressure above the normal h
 ok('pulmonic stenosis raises right ventricular peak pressure above the normal heart',
    C.solve('ps').readings.rvSys > normal.readings.rvSys + 8,
    C.solve('ps').readings.rvSys.toFixed(1) + ' vs ' + normal.readings.rvSys.toFixed(1));
+ok('pulmonic stenosis raises the peak right ventricular to pulmonary gradient above the normal heart',
+   C.solve('ps').readings.peakRvPa > normal.readings.peakRvPa + 12,
+   C.solve('ps').readings.peakRvPa.toFixed(1) + ' vs ' + normal.readings.peakRvPa.toFixed(1));
 ok('low-flow stenosis has a lower mean aortic gradient than the drawn severe stenosis, and a lower ejection fraction than normal',
    lflg.readings.meanAvGrad < as.readings.meanAvGrad - 15 && lflg.readings.ef < normal.readings.ef - 0.2,
    lflg.readings.meanAvGrad.toFixed(1) + ' vs AS ' + as.readings.meanAvGrad.toFixed(1) + ', EF ' + lflg.readings.ef.toFixed(3));
@@ -106,6 +109,19 @@ head('teaching snapshot');
      q && /peak left ventricular to aortic gradient/.test(q.ask) && q.value === Math.round(snap.readings.peakLvAo), q && String(q.value));
   ok('the model accepts its own reading and refuses a distant one',
      T.mark(snap, q.value).ok === true && T.mark(snap, q.value + 20).ok === false);
+  C.solve('tr'); C.solve('ps'); C.solve('pr'); C.solve('rv-strain'); C.solve('hfpef');
+  const trQ = T.viva(T.snapshot('tr')), psQ = T.viva(T.snapshot('ps')), prQ = T.viva(T.snapshot('pr'));
+  const strainQ = T.viva(T.snapshot('rv-strain')), hfpefQ = T.viva(T.snapshot('hfpef'));
+  ok('the tricuspid regurgitation viva asks for right atrial mean pressure',
+     trQ && /right atrial mean/.test(trQ.ask) && trQ.value === Math.round(C.last('tr').readings.raMean), trQ && String(trQ.value));
+  ok('the pulmonic stenosis viva asks for the peak right ventricular to pulmonary gradient',
+     psQ && /peak right ventricular to pulmonary/.test(psQ.ask) && psQ.value === Math.round(C.last('ps').readings.peakRvPa), psQ && String(psQ.value));
+  ok('the pulmonary regurgitation viva asks for pulmonary artery diastolic pressure',
+     prQ && /pulmonary artery diastolic/.test(prQ.ask) && prQ.value === Math.round(C.last('pr').readings.paDia), prQ && String(prQ.value));
+  ok('the right ventricular strain viva asks for pulmonary artery systolic pressure',
+     strainQ && /pulmonary artery systolic/.test(strainQ.ask) && strainQ.value === Math.round(C.last('rv-strain').readings.paSys), strainQ && String(strainQ.value));
+  ok('the preserved-EF heart failure viva asks for left ventricular end-diastolic pressure',
+     hfpefQ && /end-diastolic pressure/.test(hfpefQ.ask) && hfpefQ.value === Math.round(C.last('hfpef').readings.lvEdp), hfpefQ && String(hfpefQ.value));
   ok('the viva is absent until the catheter has solved', (C.clear(), T.viva(T.snapshot('hfpef')) === null));
 }
 
@@ -116,6 +132,8 @@ head('cath markup');
   ok('the cath panel names the lab and draws both canvases', /Cath lab/.test(html) && /echo-cath-trace/.test(html) && /echo-cath-pv/.test(html));
   ok('the readings table labels left atrial mean and does not label a row PCWP',
      /Left atrial mean/.test(html) && !/>PCWP</.test(html) && !/PCWP/.test(html.replace(/wedge pressure/g, '')));
+  ok('the readings table names the peak right ventricular to pulmonary gradient',
+     /Peak RV–PA gradient/.test(html));
   ok('aortic regurgitation is offered on the catheter list', /data-echo-path="ar"/.test(html));
 }
 

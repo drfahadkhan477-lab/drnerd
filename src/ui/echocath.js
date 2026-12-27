@@ -49,6 +49,7 @@ function readingsHtml(cath) {
     row('RA mean', num(r.raMean), 'mmHg') +
     row('RV peak / EDP', num(r.rvSys) + ' / ' + num(r.rvEdp), 'mmHg') +
     row('Pulmonary artery', num(r.paSys) + ' / ' + num(r.paDia), 'mmHg') +
+    row('Peak RV–PA gradient', num(r.peakRvPa), 'mmHg') +
     row('Ejection fraction', num(r.ef * 100), '%') +
     row('Cardiac output', num(r.co, 1), 'L/min') +
     '</tbody></table><p class="echo-note">' + esc(cath.note) + '</p>';

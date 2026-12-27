@@ -451,6 +451,41 @@ const MARK = 'echomark';
   await page.setViewportSize({ width: 375, height: 812 });
   const teachFits = await past();
   ok('the teaching tab fits a phone viewport', teachFits.by <= 0, JSON.stringify(teachFits));
+
+  head('sounds stop when the page hides or the heart changes');
+  await page.setViewportSize({ width: 1194, height: 834 });
+  await page.click('[data-echo-tab="reference"]');
+  await page.waitForFunction(() => document.querySelector('[data-echo-listen]'), null, { timeout: 10000 });
+  await page.evaluate(() => {
+    window.__echoStops = 0;
+    const proto = AudioBufferSourceNode.prototype, stop = proto.stop;
+    proto.stop = function () { window.__echoStops++; return stop.apply(this, arguments); };
+  });
+  await page.click('[data-echo-listen]');
+  ok('Listen starts the heart sounds', await page.evaluate(() => document.querySelector('[data-echo-listen]').getAttribute('aria-pressed') === 'true'));
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  ok('hiding the page stops the sound source', await page.evaluate(() => window.__echoStops > 0), String(await page.evaluate(() => window.__echoStops)));
+  ok('and the Listen key says Listen again', await page.evaluate(() => {
+    const b = document.querySelector('[data-echo-listen]');
+    return b && b.getAttribute('aria-pressed') === 'false' && b.textContent === 'Listen';
+  }));
+  await page.evaluate(() => {
+    delete document.hidden;
+    delete document.visibilityState;
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.__echoStops = 0;
+  });
+  await page.click('[data-echo-listen]');
+  await page.click('[data-echo-disease="as"]');
+  await page.waitForFunction(() => {
+    const on = document.querySelector('[data-echo-disease="as"]');
+    return on && on.getAttribute('aria-current') === 'true';
+  }, null, { timeout: 10000 });
+  ok('choosing another heart stops the sound source', await page.evaluate(() => window.__echoStops > 0), String(await page.evaluate(() => window.__echoStops)));
   if (process.env.SYSTOLE_ECHO_SCREENSHOT) await page.screenshot({path: process.env.SYSTOLE_ECHO_SCREENSHOT, fullPage: true});
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);

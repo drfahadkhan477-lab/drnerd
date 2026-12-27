@@ -81,6 +81,7 @@ function readings(run, beat) {
     meanAvGrad: m.avGrad,
     meanMvGrad: m.mvGrad,
     peakLvAo: peakGrad(run.plv, run.pao, i0, i1),
+    peakRvPa: peakGrad(run.prv, run.ppa, i0, i1),
   };
 }
 function solve(id, over) {
