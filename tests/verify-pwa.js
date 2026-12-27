@@ -42,7 +42,7 @@ const ORIGIN = new URL(target).origin;
 const sourceBank = baseline ? JSON.parse(fs.readFileSync(baseline, 'utf8').match(/const ALL_Q=(\[[\s\S]*?\]);\n/)[1]) : null;
 let expectedFigures;
 
-let passed = 0, failed = 0, unmeasured = 0;
+let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
   cond ? passed++ : failed++;
   console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
@@ -53,10 +53,8 @@ const ok = (label, cond, detail = '') => {
    nobody checked. Both are lies, and the second is the worse one because it
    reads as coverage. So it is neither — printed, counted, and named in the
    summary, where a shrinking check count is visible rather than silent. */
-const unmeasurable = (label, why) => {
-  unmeasured++;
-  console.log('  ----  ' + label + '  → not measurable here: ' + why);
-};
+const un = require('./_unmeasured.js').unmeasured('pwa', ok, { target });
+const unmeasurable = un.mark;
 
 /* Both sources are independent of extraction. A URL-only private run cannot
    certify completeness without an independent input, so refuse that claim. */
@@ -1604,7 +1602,6 @@ async function heapAfterBoot(page, url) {
   }
 
   await browser.close();
-  console.log(`\n${passed} passed, ${failed} failed`
-              + (unmeasured ? `, ${unmeasured} not measured here (${engineName()}${BANK.synthetic ? ', synthetic bank' : ''})` : ''));
+  console.log(`\n${passed} passed, ${failed} failed` + un.tail());
   process.exit(failed ? 1 : 0);
 })();

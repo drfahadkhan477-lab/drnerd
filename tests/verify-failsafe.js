@@ -28,10 +28,10 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { launch, engineName } = require('./_engine');
+const { launch } = require('./_engine');
 const { onDeath, watch } = require('./_deathnote.js');
 const { booted } = require('./_render.js');
-let unmeasured = 0;
+const { isolated } = require('./_isolate.js');
 
 const target = process.argv[2];
 if (!target) { console.error('usage: node tests/verify-failsafe.js <patched.html>'); process.exit(1); }
@@ -56,6 +56,7 @@ const ok = (label, cond, detail = '') => {
   cond ? passed++ : failed++;
   console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
 };
+const un = require('./_unmeasured.js').unmeasured('failsafe', ok, { target });
 let section = '';
 const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
@@ -78,7 +79,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
      measured nothing about the crash screen. */
   head('the real build boots clean — no false positives from the breaker itself');
   {
-    const page = watch(await browser.newPage(), events, 'clean boot', errors);
+    await isolated(browser, {}, async context => {
+    const page = watch(await context.newPage(), events, 'clean boot', errors);
     const boot = [];
     page.on('pageerror', e => boot.push(e.message));
     await page.goto(URL, { waitUntil: 'load', timeout: 250000 });
@@ -86,14 +88,15 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const crash = await page.evaluate(crashButton);
     ok('no page errors on a normal boot', boot.length === 0, boot.slice(0, 3).join(' | '));
     ok('the crash screen never appears on a normal boot', !crash);
-    await page.close();
+    });
   }
 
   head('renderNow() throwing on the plain path shows the crash screen, not a blank #app');
   {
     const url = sabotaged('rendernow-sync', h =>
       h.replace('function renderNow(){\n', 'function renderNow(){\n  throw new Error("INJECTED_TEST_FAILURE");\n'));
-    const page = watch(await browser.newPage(), events, 'rendernow-sync', errors);
+    await isolated(browser, {}, async context => {
+    const page = watch(await context.newPage(), events, 'rendernow-sync', errors);
     await page.goto(url, { waitUntil: 'load', timeout: 250000 });
     await page.waitForTimeout(1200);
     const r = await page.evaluate(() => {
@@ -114,7 +117,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const loadedAgain = await reloaded;
     const fresh = loadedAgain && await page.evaluate(() => window.__beforeReload !== true).catch(() => false);
     ok('and its Reload, tapped, loads the page again; the crash screen carries no inline handler', r.crash && inline.length === 0 && loadedAgain && fresh, `inline ${inline.join(' ') || 'none'}, load ${loadedAgain}, fresh ${fresh}`);
-    await page.close();
+    });
   }
 
   head('renderNow() throwing on the view-transition path is caught too, not left as an unhandled rejection');
@@ -123,7 +126,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       h = h.replace('let lastScreen=null;', 'let lastScreen="__not_a_real_screen__";');
       return h.replace('function renderNow(){\n', 'function renderNow(){\n  throw new Error("INJECTED_VT_FAILURE");\n');
     });
-    const page = watch(await browser.newPage(), events, 'rendernow-vt', errors);
+    await isolated(browser, {}, async context => {
+    const page = watch(await context.newPage(), events, 'rendernow-vt', errors);
     await page.goto(url, { waitUntil: 'load', timeout: 250000 });
     await page.waitForTimeout(1200);
     /* With no startViewTransition on the page (Playwright's WebKit runs with it
@@ -132,18 +136,18 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
        a callback nobody exercised, so it is counted as not measurable. */
     const hasVT = await page.evaluate(() => typeof document.startViewTransition === 'function');
     if (!hasVT) {
-      unmeasured++;
-      console.log('  ----  the crash screen appears when the throw happens inside startViewTransition\'s own callback  → not measurable here: this page has no startViewTransition');
+      un.mark('the crash screen appears when the throw happens inside startViewTransition\'s own callback', 'this page has no startViewTransition');
     } else {
       const crash = await page.evaluate(crashButton);
       ok('the crash screen appears when the throw happens inside startViewTransition\'s own callback', crash);
     }
-    await page.close();
+    });
   }
 
   head('an uncaught error unrelated to rendering, after a real screen is already up, does not take the screen over');
   {
-    const page = watch(await browser.newPage(), events, 'recovered', errors);
+    await isolated(browser, {}, async context => {
+    const page = watch(await context.newPage(), events, 'recovered', errors);
     await page.goto(URL, { waitUntil: 'load', timeout: 250000 });
     await booted(page, { timeout: 150000 });
     await page.evaluate(() => {
@@ -159,11 +163,11 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     });
     ok('no crash takeover from an error the app already recovered from elsewhere', !r.crash);
     ok('the real screen already on-screen is untouched', r.heroStillThere);
-    await page.close();
+    });
   }
 
   await browser.close();
   fs.rmSync(DIR, { recursive: true, force: true });
-  console.log(`\n${passed} passed, ${failed} failed` + (unmeasured ? `, ${unmeasured} not measurable on ${engineName()}` : ''));
+  console.log(`\n${passed} passed, ${failed} failed` + un.tail());
   process.exit(failed ? 1 : 0);
 })();

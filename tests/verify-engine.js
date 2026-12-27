@@ -1045,5 +1045,50 @@ head('clipboard permissions are asked for by engine, never by a Chromium-only na
   ok('no suite writes a clipboard permission into a context itself', hard.length === 0, hard.join(', ') || 'none');
 }
 
+head('a claim nobody measured is a failure, except where the list says why it cannot be made');
+{
+  const U = require('./_unmeasured.js');
+  const LIST = [{ suite: 'zq', label: 'claim', when: { engine: ['webkit'], platform: ['zqos'] }, ref: '#1', why: 'x' }, { suite: 'any', label: null, when: { engine: ['webkit'] }, ref: '#2', why: 'x' }];
+  const at = (suite, label, facts) => !!U.allowance(suite, label, facts, LIST);
+  const here = { engine: 'webkit', platform: 'zqos' };
+  ok('an entry allows its own suite and claim where its whole condition holds', at('zq', 'claim', here));
+  ok('and not another claim of that suite', !at('zq', 'claim two', here));
+  ok('nor another suite with the same claim', !at('zr', 'claim', here));
+  ok('nor on another engine', !at('zq', 'claim', { ...here, engine: 'chromium' }));
+  ok('nor where only part of the condition holds', !at('zq', 'claim', { ...here, platform: 'other' }));
+  ok('an entry with no label covers each claim its suite marks, under the condition still', at('any', 'whatever', here) && !at('any', 'whatever', { ...here, engine: 'chromium' }));
+
+  /* What a suite does with it: its own ok() fails, which is what fails the job. */
+  const drive = engine => withEnv(engine, () => {
+    const seen = [], said = [];
+    const un = U.unmeasured('any', (label, cond) => seen.push([label, cond]), { list: LIST, log: l => said.push(l) });
+    un.mark('whatever', 'no reason');
+    return { seen, said, tail: un.tail(), count: un.count };
+  });
+  const listed = drive('webkit'), not = drive('chromium');
+  ok('an allowed gap is printed with its reference and counted, and is neither a pass nor a failure',
+     !listed.seen.length && listed.count === 1 && /^ {2}---- .*not measurable here: no reason \(#2\)$/.test(listed.said.join()), JSON.stringify(listed));
+  ok('any other is a failed check of the suite\'s own, and is not counted as a gap', JSON.stringify(not.seen) === '[["whatever",false]]' && not.count === 0 && not.tail === '' && !not.said.length, JSON.stringify(not));
+  const counted = require('../scripts/cause.js').countsOf('\n9 passed, 0 failed' + listed.tail + '\n');
+  ok('and the runners read that count off the summary line', counted.unmeasured === 1 && counted.passed === 9, JSON.stringify(counted));
+
+  /* The list itself. */
+  const suites = fs.readdirSync(TESTS).filter(f => /^verify-.*\.js$/.test(f));
+  const srcOf = Object.fromEntries(suites.map(f => [f.slice(7, -3), blankComments(fs.readFileSync(path.join(TESTS, f), 'utf8')).replace(/\\'/g, "'")]));
+  ok('every entry has a reason, a condition with values, and an issue or pull request of this repository', U.ALLOWED.length > 0 &&
+     U.ALLOWED.every(e => /^#\d+$/.test(e.ref) && e.why && Object.keys(e.when).length && Object.values(e.when).every(v => Array.isArray(v) && v.length)),
+     U.ALLOWED.filter(e => !/^#\d+$/.test(e.ref) || !e.why || !Object.keys(e.when).length).map(e => e.suite).join(', '));
+  const stale = U.ALLOWED.filter(e => !srcOf[e.suite] || !srcOf[e.suite].includes(`unmeasured('${e.suite}'`) || (e.label !== null && !srcOf[e.suite].includes(e.label)));
+  ok('and names a suite that asks for it by that name, and a claim the suite still makes', !stale.length, stale.map(e => `${e.suite}: ${e.label}`).join('; ') || `${U.ALLOWED.length} entries`);
+
+  /* A suite that prints its own "skipping" line and goes on is what this replaced. Read in the one place a skip is said, the
+     argument of a console.log that is a plain string; what a suite computes and then prints is not seen. */
+  const SAYS = /console\.log\(\s*(['"`])\s*(?:----|\(?skipp|UNMEASURED|[^'"`]*(?:\bskipping the\b|checks skipped|not measurable here))/i;
+  const own = Object.keys(srcOf).filter(n => n !== 'engine' && SAYS.test(srcOf[n]));
+  ok('no suite prints a skip of its own and goes on', !own.length, own.join(', ') || `${suites.length} suites`);
+  ok('and that scan sees each wording there was', ["console.log('  ----  ' + label)", "console.log('  (REF not defined on this build — skipping the two reference checks)')", "console.log('  (skipped — x)')", "console.log('  UNMEASURED  x')"].every(s => SAYS.test(s))
+     && !SAYS.test("console.log('  PASS  ' + label)"));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

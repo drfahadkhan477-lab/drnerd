@@ -18,7 +18,7 @@
  */
 'use strict';
 const path = require('path');
-const { launch, isEngineNoise, routablePage, engineName } = require('./_engine');
+const { launch, isEngineNoise, routablePage } = require('./_engine');
 const { booted, settled, watchTransitions, transitionDone, atRest, quiet } = require('./_render.js');
 const { onDeath } = require('./_deathnote.js');
 
@@ -26,11 +26,12 @@ const target = process.argv[2];
 if (!target) { console.error('usage: node tests/verify-chat.js <patched.html|url>'); process.exit(1); }
 const URL = /^https?:\/\//.test(target) ? target : 'file://' + path.resolve(target);
 
-let passed = 0, failed = 0, unmeasured = 0;
+let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
   cond ? passed++ : failed++;
   console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
 };
+const un = require('./_unmeasured.js').unmeasured('chat', ok, { target });
 let section = '';
 const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
@@ -347,8 +348,7 @@ const TOOL_SSE = part({ functionCall: { name: 'get_performance', args: {} } }) +
       ok('the gesture stops at the thread instead of chaining to a locked parent',
          /contain/.test(css.overscroll), css.overscroll);
     } else {
-      unmeasured++;
-      console.log('  ----  the gesture stops at the thread instead of chaining to a locked parent  → not measurable here: this browser does not support overscroll-behavior');
+      un.mark('the gesture stops at the thread instead of chaining to a locked parent', 'this browser does not support overscroll-behavior');
     }
     /* This asserted min-height:0 exactly, which snapshotted the MECHANISM
        rather than the property in its own label. The answer now carries an
@@ -431,6 +431,6 @@ const TOOL_SSE = part({ functionCall: { name: 'get_performance', args: {} } }) +
   ok('no console or page errors across the run', errors.length === 0, errors.slice(0, 2).join(' | '));
 
   await browser.close();
-  console.log(`\n${passed} passed, ${failed} failed` + (unmeasured ? `, ${unmeasured} not measurable on ${engineName()}` : ''));
+  console.log(`\n${passed} passed, ${failed} failed` + un.tail());
   process.exit(failed ? 1 : 0);
 })();

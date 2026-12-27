@@ -116,11 +116,14 @@ see `docs/BUILD.md`. Keep isolated test builds from overwriting private output.
   `verify-csp`, `verify-offline` and the split build's `verify-pwa` must have
   been measured on that change, not reused. Say which did not run.
 - **Browser isolation.** One browser per suite process, launched through
-  `tests/_engine.js`. In a new or edited suite, each independent scenario gets a
-  fresh `BrowserContext`, closed in a `finally` after its animation loops, timers
-  and audio are stopped. Share a page only when the claim is about what survives
+  `tests/_engine.js`. In a new or edited suite, each independent scenario runs in
+  `isolated()` (`tests/_isolate.js`): a fresh `BrowserContext`, closed after its
+  animation loops, timers and audio are stopped. Share a page only when the claim is about what survives
   (a reload, a store, a WebGL context), and say so in the suite. A suite that
   measures time or shared GPU limits goes in `SERIAL` (`scripts/verify.js`).
+- **A stored name is a schema.** A storage key or a database's name, version or
+  stores changes only with `tests/storage-keys.json`, and only once the app reads
+  what a device already holds under the old name.
 - **Browser cache key.** Any cache of Playwright browsers is keyed on the
   lockfile hash, Playwright version, OS and architecture, and browser revision
   together, with no partial-match restore. `npm run doctor` prints the key. CI
@@ -129,10 +132,10 @@ see `docs/BUILD.md`. Keep isolated test builds from overwriting private output.
   libraries are there and only Playwright's check of them fails, set
   `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1`; it supplies no library, so a
   browser counts as working only once the doctor has launched it.
-- **A skip in a clinical or release check is a failure** unless an allow-list
-  entry names the check and its issue. CI does not enforce this yet: until it
-  does, look for `skipping`, `UNMEASURED` and `not measurable here` in the
-  output and report each one.
+- **A check that could not be measured is a failure** unless `ALLOWED` in
+  `tests/_unmeasured.js` names it, where it cannot be made, and the issue or PR
+  that shows why. A suite says so through that helper's `mark()`, never with a
+  line of its own. Report each `not measurable` line; it is not a pass.
 
 ## Checks and records
 

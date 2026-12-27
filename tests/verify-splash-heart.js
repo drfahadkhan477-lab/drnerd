@@ -41,6 +41,7 @@ const ok = (label, cond, detail = '') => {
   cond ? passed++ : failed++;
   console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
 };
+const un = require('./_unmeasured.js').unmeasured('splash-heart', ok, { target });
 let section = '';
 const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
@@ -81,7 +82,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
        A number that includes things nobody measured is the exact dishonesty
        this repo's CI header exists to avoid, and the count is lower and true
        rather than higher and not. */
-    console.log('  ----  file-content checks skipped — target is a URL, served from the split build');
+    un.mark('the splash\'s place in the file, and what the file no longer holds', 'the target is a URL, served from the split build');
   }
 
   head('it actually renders — a decoded image in a real box');
@@ -189,6 +190,6 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
   ok('no console or page errors across the run', errors.length === 0, errors.slice(0, 3).join(' | '));
   await browser.close();
-  console.log(`\n${passed} passed, ${failed} failed`);
+  console.log(`\n${passed} passed, ${failed} failed` + un.tail());
   process.exit(failed ? 1 : 0);
 })();

@@ -22,6 +22,7 @@ const ok = (label, cond, detail = '') => {
   cond ? passed++ : failed++;
   console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
 };
+const un = require('./_unmeasured.js').unmeasured('devtools-pure', ok, {});
 const head = t => console.log('\n── ' + t + ' ──');
 const ROOT = path.join(__dirname, '..');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'devtools-'));
@@ -413,7 +414,7 @@ const node = (args, env) => spawnSync(process.execPath, args, { cwd: ROOT, encod
       ok('a directory link outside the serving root is forbidden', nested.status === 403 && !nested.body.includes('next door'));
       const inside = await get('/inside.html');
       ok('a link to an asset within the root is still served', inside.status === 200 && inside.body === 'home');
-    } else console.log('  UNMEASURED  filesystem links unavailable: serving-root link boundary');
+    } else un.mark('a link out of the serving root is forbidden', 'filesystem links are unavailable');
     const up = await get('/../../../../../../etc/hostname');
     ok('and neither is a walk upwards', up.status === 403 || up.status === 404, String(up.status));
     const malformed = await get('/%ZZ');
@@ -434,7 +435,7 @@ const node = (args, env) => spawnSync(process.execPath, args, { cwd: ROOT, encod
       const after2 = await get('/index.html');
       ok('and the server is still there after that too', after2.status === 200 && exited === null, `status ${after2.status}, exit ${exited}`);
     } else {
-      console.log('  ----  unmeasured: no way to make an unreadable file here (root without /proc, or an ACL that did not take)');
+      un.mark('a file that cannot be read is not answered as a complete 200', 'no way to make an unreadable file here (root without /proc, or an ACL that did not take)');
     }
     srv.kill();
     try { fs.chmodSync(bad, 0o600); } catch (_) {}
@@ -477,6 +478,6 @@ const node = (args, env) => spawnSync(process.execPath, args, { cwd: ROOT, encod
   }
 
   fs.rmSync(TMP, { recursive: true, force: true });
-  console.log(`\n${passed} passed, ${failed} failed`);
+  console.log(`\n${passed} passed, ${failed} failed` + un.tail());
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
