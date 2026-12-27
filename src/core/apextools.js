@@ -5,7 +5,7 @@
    writes as APEX_TOOLS_ENV, beside it:
 
      run(name, input, env)   one tool call → { result } (and cite, for a search) or a local { review } proposal. Every tool refuses while a mock block is
-                             open; an unknown tool is said to be unknown; a tool that throws says so, and the turn goes on.
+                             open; an unknown tool is said to be unknown; a failed Grounded search stops the turn locally.
 
    The tools: search_question_bank (in grounded mode, the notes alone, out of the reply's budget of notes), get_performance,
    get_misses, plan_session, start_review_session, start_quiz, open_question (these four set where the app goes once the
@@ -205,7 +205,13 @@ function run(name, input, env) {
         return {result:`Saved to the reference library as "${r.title}". It is now searchable and will be handed to you as context in future questions.`};
       });
     }
-  }catch(err){ return {result:'Tool error: '+err.message}; }
+  }catch(err){
+    // Never put a local index exception into the model's tool results.
+    if(name==='search_question_bank'&&env.grounded()){
+      return {searchFailed:true,cite:[],result:'Apex could not search your notes. This reply stopped. Please try again.'};
+    }
+    return {result:'Tool error: '+err.message};
+  }
   return {result:'Unknown tool.'};
 }
 

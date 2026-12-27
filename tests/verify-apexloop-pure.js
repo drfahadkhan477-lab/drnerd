@@ -239,6 +239,13 @@ head('5. what a tool says, and what it cites');
   await g.go();
   const gx = g.log.find(e => e[0] === 'exchange');
   ok('in grounded mode a search\'s answer goes back whole; any other tool\'s is still cut', gx && J(gx[1]?.map(r => r[2])) === '[9000,12000]', gx && J(gx[1]));
+  const failed = world({ grounded: true, replies: [{ calls: [{ name: 'search_question_bank' }, { name: 'remember' }] }],
+    tools: { search_question_bank: () => ({ searchFailed: true, result: 'Could not search.', cite: [] }) } });
+  await failed.go();
+  ok('a Grounded retrieval failure stops later tools and further requests and leaves a local error',
+    failed.log.filter(e => e[0] === 'runTool').length === 1 && !failed.kinds().includes('exchange') &&
+    failed.log.filter(e => e[0] === 'oneTurn').length === 1 && !failed.st.busy && !failed.st.abort &&
+    failed.hist[1]?.err === true && failed.hist[1].content === 'Could not search.');
   /* Grounded mode is asked as each answer is cut, not once per turn: a tool can turn it off. */
   const flip = world({ grounded: true, replies: [{ text: '', calls: [{ name: 'remember' }, { name: 'search_question_bank' }] }, { text: 'Done.' }],
     tools: { remember: (i, page) => { page.setGrounded(false); return { result: 'kept' }; }, search_question_bank: () => ({ result: long }) } });
