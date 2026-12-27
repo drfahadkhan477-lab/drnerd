@@ -539,6 +539,7 @@
       '<div class="echo-more">' +
       '<button type="button" class="echo-key' + (active === 'cath' ? ' on' : '') + '" id="echo-tab-cath" data-echo-tab="cath" aria-pressed="' + (active === 'cath' ? 'true' : 'false') + '">Cath lab</button>' +
       '<button type="button" class="echo-key' + (active === 'teach' ? ' on' : '') + '" id="echo-tab-teach" data-echo-tab="teach" aria-pressed="' + (active === 'teach' ? 'true' : 'false') + '">Teach</button>' +
+      '<button type="button" class="echo-key" data-echo-listen aria-pressed="false">Listen</button>' +
       '</div>' +
       '<details class="echo-guidance"><summary>Current guidance &amp; study scope</summary><p>Teaching reference, not a diagnostic report. Valve bands retain their named guideline editions; diastolic teaching reflects the ASE update. Sources open online; this summary works offline.</p>' +
       E.GUIDANCE.map(function (g) { return '<article>' + SOURCE_ANCHORS[g.link] + esc(g.title) + '</a><p>' + esc(g.note) + '</p></article>'; }).join('') + '</details>' +

@@ -180,7 +180,7 @@ const MARK = 'echomark';
   ok('nothing threw on load', errors.length === 0, errors.slice(0, 2).join(' | ') || 'clean');
   ok('the Echo screen rendered', await $('section.echo-studio').count() === 1,
      `${await $('section.echo-studio').count()} .echo-studio`);
-  const MODULES = ['Echo', 'EchoBeats', 'EchoHeart', 'EchoScan', 'EchoSigns', 'EchoLive', 'EchoPath', 'EchoCath', 'EchoTeach', 'EchoView', 'EchoUI', 'EchoCathUI', 'EchoTeachUI', 'EchoControls', 'EchoScreen'];
+  const MODULES = ['Echo', 'EchoBeats', 'EchoHeart', 'EchoScan', 'EchoSigns', 'EchoLive', 'EchoPath', 'EchoCath', 'EchoTeach', 'EchoSound', 'EchoView', 'EchoUI', 'EchoCathUI', 'EchoTeachUI', 'EchoSoundUI', 'EchoControls', 'EchoScreen'];
   ok('every module reached the page',
      await page.evaluate(names => names.every(n => typeof window[n] === 'object'), MODULES),
      await page.evaluate(names => names.map(n => n + ':' + typeof window[n]).join(' '), MODULES));

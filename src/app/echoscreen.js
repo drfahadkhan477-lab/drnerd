@@ -61,6 +61,7 @@ function mount(doc, env){
      They are not EchoControls: that module stays the live picture. */
   var win = env.win && env.win();
   if (win && win.EchoCathUI) win.EchoCathUI.mount(doc, env);
+  if (win && win.EchoSoundUI) win.EchoSoundUI.mount(doc, env);
 }
 
 function install(doc, env){
