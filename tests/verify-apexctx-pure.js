@@ -44,6 +44,7 @@ const code = [
      below; neither was the page's. `window` is this world itself (world() below), as in the page. */
   cut(APP, '@@SLOT[src:src/core/apexturn.js]@@', "pendingNav:apexTurnView('nav')});", { inclusive: true }),
   /* The ranker, the index's state and INDEX_ENV stand above REF's initializer since E1 part 7n: their own cut, first. */
+  cut(APP, '@@SLOT[src:src/core/refseed.js]@@', 'function refHash(s){'),
   cut(APP, '@@SLOT[src:src/core/ranker.js]@@', 'stubTerms:t=>stubTerms(t)};', { inclusive: true }),
   cut(APP, '@@SLOT[src:src/core/terms.js]@@', 'function refAdd(title,body,tags,source){'),
   cut(APP, 'const TOOLS=[', '\n/* pendingNav and toolTrace are views of the turn\'s state'),
@@ -256,6 +257,74 @@ head('grounded retrieval ranks notes before bank results can crowd them out');
     result.result.includes('Alpha is the topic') && !result.result.includes('BANK-ONLY-ANSWER-SENTINEL'));
 }
 
+head('Grounded evidence within one long invented note');
+{
+  const w = world({grounded:true});
+  const query = 'violet lantern';
+  const early = 'EARLY: amber appendix. ';
+  const recommendation = 'Violet lantern: use the fictional bell at 1.25 marks.';
+  const exception = 'Exception: do not use it for group silver.';
+  const body = early + 'Background. \r\n'.repeat(420) + '## Decision\r\n' + recommendation + '\r\n' +
+    exception + '\r\n' + 'Additional detail. '.repeat(360) + 'TAIL';
+  w.REF.push({id:'late',title:'Invented manual',body});
+  const initial = w.retrievedContext(query,null);
+  const tool = w.runTool('search_question_bank',{query,limit:1});
+  const hit = initial.hits[0];
+  ok('the first prompt and the search tool retain a late recommendation and its exception inside the excerpt limit',
+    [initial.text,tool.result].every(t => t.includes(recommendation) && t.includes(exception) && !t.includes(early) &&
+      !t.includes('TAIL') && t.length < 4600 && t.includes('excerpt: truncated')) &&
+    hit?.id === 'late' && hit.clipped && tool.cite?.[0]?.id === hit.id);
+  const span = /lines (\d+)–(\d+) · chars (\d+)–(\d+)/.exec(hit?.passage || '');
+  const start = span && Number(span[3])-1, end = span && Number(span[4]);
+  const original = body.slice(start,end);
+  const line = pos => body.slice(0,pos).split(/\r\n?|\n/).length;
+  ok('the shared label points to the exact later text and original CRLF lines',
+    span && start > 0 && end-start <= 4000 && original.includes(exception) &&
+    line(start) === +span[1] && line(end-1) === +span[2] &&
+    hit.passage === tool.cite?.[0]?.passage && [initial.text,tool.result].every(t =>
+      t.includes('passage: '+hit.passage) && t.includes(original)));
+  const saved={id:hit.id,kind:'r',label:'Invented manual',passage:hit.passage};
+  const read=(source,notes)=>safely(()=>w.ApexContext.readPassage(source,notes),undefined);
+  const note=w.REF[0];
+  ok('a saved non-prefix range reads only the original CRLF span after edits beyond it',
+    read(saved,[{...note,body:body.replace('TAIL','EDIT')}])===original && original.includes(exception));
+  ok('a same-length edit inside the labelled range cannot substitute a different exception',
+    read(saved,[{...note,body:body.replace('silver','bronze')}])===null);
+  ok('a different note id or title cannot stand in for the saved source',
+    read(saved,[{...note,id:'other'}])===null && read(saved,[{...note,title:'Other'}])===null);
+  ok('no passage is opened for a bank row or an altered or missing range',
+    read({...saved,kind:'q'},[note])===null && read({...saved,passage:undefined},[note])===null &&
+    read({...saved,passage:hit.passage.replace(/lines \d+/, 'lines 0')},[note])===null);
+  const tight=w.groundedContext(query,null,1,initial.used-1);
+  ok('a late passage that cannot fit supplies no citation or part of the recommendation',
+    initial.text.includes(recommendation) && tight.full && !tight.hits.length && !tight.used && !tight.text.includes(recommendation));
+  const earlyHit=w.groundedContext('amber appendix',null);
+  ok('the same note can supply a different passage for a different question',
+    earlyHit.text.includes(early) && !earlyHit.text.includes(exception) && earlyHit.hits[0]?.passage !== hit?.passage);
+}
+{
+  const w=world({grounded:true});
+  const body='EARLY: HFpEF. EF > 35%. Use the marker. ' + 'Background detail. '.repeat(300) +
+    '\nLATE: heart failure with reduced ejection fraction. EF ≤ 35%. Do not use the marker.';
+  w.REF.push({id:'paired',title:'Invented pair',body});
+  for(const query of ['HFrEF','EF <= 35%','do not use the marker']){
+    const t=w.groundedContext(query,null).text;
+    ok('the later passage wins on the medical terms in '+query, t.includes('LATE:') && !t.includes('EARLY:'));
+  }
+}
+
+{
+  // Without trimming the leading fragment, the window starting at
+  // character 3201 would see STEMI where the source actually says NSTEMI.
+  const w=world({grounded:true});
+  const body='Intro. '.padEnd(3199,' ')+'NSTEMI. '+'Neutral detail. '.repeat(290)+'STEMI. Final qualification…';
+  w.REF.push({id:'edge',title:'Invented protocol',body});
+  const r=w.groundedContext('STEMI',null);
+  ok('an overlap cannot create a sibling match and a source ellipsis counts toward the range',
+    r.text.includes('Final qualification…') && !r.text.includes('NSTEMI') &&
+    r.hits[0]?.passage?.endsWith('–'+body.length));
+}
+
 head('grounded ranking is independent of bank commentary');
 {
   /* The earlier check asks whether a strong bank match can crowd a note out.
@@ -307,18 +376,30 @@ head('grounded tool evidence preserves source details and long-note qualificatio
   const w = world({ grounded: true });
   const qualifier = 'EXCEPTION: this invented recommendation excludes the amber subgroup.';
   w.REF.push({ id: 'qualified-note', title: 'Invented alpha recommendation', source: 'Invented review, section Q',
-    body: 'Alpha recommendation. ' + 'Background explanation. '.repeat(55) + qualifier });
+    body: 'Alpha recommendation.\n' + 'Background explanation. '.repeat(55) + qualifier });
   const result = w.runTool('search_question_bank', { query: 'alpha recommendation', limit: 1 });
   ok('grounded tool preserves a qualification beyond the old short excerpt',
     result.result.includes(qualifier) && result.cite?.[0]?.id === 'qualified-note');
-  ok('grounded tool includes the source that supports its title citation',
-    result.result.includes('source: Invented review, section Q'));
+  const passage = result.cite?.[0]?.passage;
+  const first = w.groundedContext('alpha recommendation', null);
+  w.REF[0].body = w.REF[0].body.replace('amber', 'green');
+  w.invalidateIndex();
+  const revised = w.groundedContext('alpha recommendation', null);
+  ok('grounded tool and prompt name the supplied passage with its source, including same-length revisions',
+    result.result.includes('source: Invented review, section Q') &&
+    /^P[a-z0-9]+ · lines 1–2 · chars 1–/.test(passage) &&
+    result.result.includes('passage: ' + passage + '\n') && first.text.includes('passage: ' + passage + '\n') &&
+    first.hits[0]?.passage === passage && revised.hits[0]?.id === 'qualified-note' &&
+    revised.hits[0].passage !== passage);
   w.REF.push({ id: 'long-note', title: 'Invented omega reference', source: 'Invented appendix',
     body: 'Omega evidence. ' + 'Extended explanation. '.repeat(300) });
   w.invalidateIndex();
   const long = w.runTool('search_question_bank', { query: 'omega', limit: 1 });
-  ok('grounded tools carry per-source clipping into the turn',
-    result.cite?.[0]?.clipped===false && long.cite?.[0]?.clipped===true);
+  const supplied = long.result.match(/\n(Omega evidence\.[^\n]*)…\n/);
+  ok('grounded tools carry per-source clipping and the actual span without the added ellipsis',
+    result.cite?.[0]?.clipped===false && long.cite?.[0]?.clipped===true &&
+    supplied && supplied[1].length < 4000 && long.cite[0].passage?.endsWith('chars 1–' + supplied[1].length) &&
+    long.result.includes('passage: ' + long.cite[0].passage));
   ok('grounded tool explicitly marks a clipped note as incomplete evidence',
     long.result.includes('excerpt: truncated; additional text is not supplied') && long.result.length < 5000);
 }

@@ -376,12 +376,18 @@ function size(key,src,env){
 /* Every figure carried by the notes this turn drew on. No mode gate: what is
    worth showing and what is worth paying to send are different questions, and
    conflating them is why the figures were invisible. */
+const forProvider=Symbol('provider figures');
 function figuresForHits(hits,cap,env){
   const out=[]; const seen=Object.create(null);
   for(const h of (hits||[])){
     if(!h||h.kind!=='r') continue;
     const r=env.REF().find(x=>x.id===h.id); if(!r) continue;
+    const sending=h[forProvider];
+    if(sending&&(!Array.isArray(h.figures)||!h.figures.length||h.title!==(r.title||'Untitled note')))continue;
     for(const img of env.extractRefImages(r.body)){
+      // A follow-up can see an edited note. New links or changed captions
+      // must not travel under the earlier passage's sharing decision.
+      if(sending&&!h.figures.some(f=>f.key===img.key&&f.caption===img.caption))continue;
       if(seen[img.key]) continue;               // two notes may cite one figure
       const dataUrl=env.refImgSrc(img.key);
       if(!dataUrl) continue;
@@ -397,7 +403,9 @@ function figuresForHits(hits,cap,env){
    tokens per minute. Rendering the same figure costs nothing, so the panel
    shows it either way. */
 function imagesForHits(hits,env){
-  return env.AI_GROUNDED() ? env.refFiguresForHits(hits,4) : [];
+  if(!env.AI_GROUNDED())return [];
+  // The local strip still has access to all of the note's figures.
+  return env.refFiguresForHits((hits||[]).map(h=>({...h,[forProvider]:true})),4);
 }
 
 root.RefAssets = { ready, add, get, has, keys, count, bytes, drop, sweep, flush, pending,

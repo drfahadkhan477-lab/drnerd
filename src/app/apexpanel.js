@@ -125,23 +125,26 @@ function panelHtml(head, q, hist, kit){
   };
   // Saved labels are untrusted text, including after a backup restore.
   // Never guess a historic answer's sources from the current library.
-  function sources(m){
+  function sources(m,index){
     if(m.err||!Array.isArray(m.sources))return '';
     if(!m.sources.length)return '<small data-answer-sources>No retrieved sources for this reply.</small>';
     const rows=m.sources.filter(h=>h&&['q','r'].includes(h.kind)&&typeof h.id==='string'&&
       typeof h.label==='string'&&typeof h.clipped==='boolean');
     if(rows.length!==m.sources.length)return '<small data-answer-sources>Source details unavailable.</small>';
+    const passage=h=>h.kind==='r'&&typeof h.passage==='string'&&h.passage?' · '+e(h.passage.slice(0,80)):'';
+    const inspect=(h,i)=>m.role==='assistant'&&h.kind==='r'&&typeof h.passage==='string'&&/^P[a-z0-9]+ · /.test(h.passage)
+      ? `<details data-passage="${index}" data-row="${i}"><summary>View local passage</summary><div></div></details>`:'';
     const title=m.reused?'Matching sources':'Sources supplied';
     const warning=rows.some(h=>h.clipped)?' · Clipped text':'';
     return `<details data-answer-sources><summary>${title} (${rows.length})${warning}</summary>
       <small>Check claims against the originals. Retrieval alone cannot verify them.</small>
-      <ul>${rows.map(h=>`<li>${h.kind==='q'?'Item':'Note'} · ${e(h.label)} · ${e(h.id)}${h.clipped?' · Clipped':''}</li>`).join('')}</ul>
+      <ul>${rows.map((h,i)=>`<li>${h.kind==='q'?'Item':'Note'} · ${e(h.label)} · ${e(h.id)}${passage(h)}${h.clipped?' · Clipped':''}${inspect(h,i)}</li>`).join('')}</ul>
     </details>`;
   }
   const msgs=hist.length
-    ? hist.map(m=>m.role==='user'
+    ? hist.map((m,index)=>m.role==='user'
         ? `<div class="msg user">${label(m)}${e(m.content)}</div>`
-        : `<div class="msg bot">${m.reused?'<p class="src-lbl">Reused explanation · matching context</p>':''}${m.err?icon('alert','icon-sm')+' '+e(m.content):md(m.content)}${m.unconfirmed?'<p class="src-lbl">Incomplete reply. Completion was not confirmed. Check the sources or ask again.</p>':m.incomplete?'<p class="src-lbl">Response reached its output limit and may be incomplete. Ask Apex to continue.</p>':''}${sources(m)}</div>`).join('')
+        : `<div class="msg bot">${m.reused?'<p class="src-lbl">Reused explanation · matching context</p>':''}${m.err?icon('alert','icon-sm')+' '+e(m.content):md(m.content)}${m.unconfirmed?'<p class="src-lbl">Incomplete reply. Completion was not confirmed. Check the sources or ask again.</p>':m.incomplete?'<p class="src-lbl">Response reached its output limit and may be incomplete. Ask Apex to continue.</p>':''}${sources(m,index)}</div>`).join('')
     : (elsewhere?'':`<div class="msg bot ai-hello"><p>${q?'Ask about this question, or anything in cardiology.':'Ask anything in cardiology.'}</p></div>`);
   /* Only the notes retrieved for THIS conversation — see lastHitsKey. */
   const hits=(lastHitsKey===(q?q.id:'_general'))?lastHits:[];
@@ -252,6 +255,24 @@ function bindChat(q,env){
   }
   if(send) send.onclick=()=>{ if(env.aiBusy){ if(env.aiAbort())env.aiAbort().abort(); } else env.fire(ta.value); };
   const panel=document.getElementById('ai')||document;
+  // Bind the answer's saved row, not the latest search chips. Look up
+  // the current note only on opening. Never render note markup as HTML.
+  document.querySelectorAll('#aiBody details[data-passage]').forEach(view=>{
+    const message=env.chatFor(q)[Number(view.dataset.passage)];
+    const source=message&&message.sources&&message.sources[Number(view.dataset.row)];
+    const output=view.querySelector('div');
+    view.ontoggle=()=>{
+      output.textContent='';
+      if(!view.open||env.apexAway()) return;
+      output.textContent=root.ApexContext.readPassage(source,env.REF())||
+        'Passage unavailable. The note may have changed or been removed.';
+    };
+  });
+  document.querySelectorAll('#aiBody details[data-answer-sources]').forEach(list=>{
+    list.ontoggle=()=>{
+      if(!list.open) list.querySelectorAll('details[open]').forEach(view=>{ view.open=false; });
+    };
+  });
   const more=document.getElementById('aiMore');
   if(more) more.onclick=()=>{
     env.apexChipsOpen=!env.apexChipsOpen;

@@ -82,9 +82,10 @@ async function run(st, d, q, hist, extra, explainOnly=false){
   function record(hits){
     for(const h of hits||[]){
       if(!h||!['r','q'].includes(h.kind)||typeof h.id!=='string'||!h.id)continue;
-      const key=h.kind+':'+h.id;
+      const passage=h.kind==='r'&&typeof h.passage==='string'?h.passage.slice(0,80):'';
+      const key=JSON.stringify([h.kind,h.id,passage]);
       const label=h.kind==='r'?h.title||'Untitled note':h.ch+' · '+h.n;
-      sources.set(key,{kind:h.kind,id:h.id,label:String(label).slice(0,160),
+      sources.set(key,{kind:h.kind,id:h.id,label:String(label).slice(0,160),...(passage?{passage}:{}),
         clipped:h.clipped===true||sources.get(key)?.clipped===true});
     }
   }

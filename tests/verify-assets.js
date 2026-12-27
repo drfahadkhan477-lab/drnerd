@@ -325,14 +325,14 @@ function zip(entries) {
   const wire = await page.evaluate(async () => {
     const key = RefAssets.keys()[0];
     REF.length = 0; invalidateIndex();
-    const r = refAdd('Imported — figure note',
+    refAdd('Imported — figure note',
       'Body text that mentions amyloidosis and cardiac imaging at some length.\n\n' +
       '![An imported figure](refimg://' + key + ')', 'amyloid, imaging', 'Test');
     invalidateIndex();
     AI.provider = 'gemini';
     AI.gemini = { key: 'test-gemini-key', model: 'gemini-2.5-flash' };
     AI_GROUNDED = true;
-    lastHits = [{ kind: 'r', id: r.id, title: r.title }];
+    lastHits = groundedContext('amyloidosis', null).hits;
     const imgs = refImagesForHits(lastHits);
     AI_GROUNDED = false;
     return { n: imgs.length, url: (imgs[0] || {}).dataUrl ? imgs[0].dataUrl.slice(0, 22) : '' };
