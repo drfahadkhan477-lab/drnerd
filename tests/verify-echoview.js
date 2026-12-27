@@ -335,6 +335,141 @@ const HELPERS = () => {
     const calm = await open({ reducedMotion: 'reduce', deviceScaleFactor: 1 }); await echo(calm.page);
     const first = await calm.page.evaluate(async () => { const s = await __echo.still(); return { s, playing: __echo.st().playing, whole: __echo.lit(0.6, 0.4, 0.8, 0.7), word: document.querySelector('.echo-play').textContent.trim() }; });
     ok('it starts still, whole and with Play offered', first.s && !first.playing && first.whole > 20 && first.word === 'Play', J(first));
+    await calm.page.locator('.echo-training summary').click();
+    await calm.page.waitForSelector('.echo-acquiring .echo-bed');
+    await atRest(calm.page, { grace: 0 });
+    const probe = await calm.page.evaluate(async () => {
+      const panel = document.querySelector('.echo-training'), bed = panel.querySelector('.echo-bed');
+      await bed.querySelector('img').decode();
+      const r = bed.getBoundingClientRect();
+      const send = (type, x, y) => bed.dispatchEvent(new PointerEvent(type, {
+        pointerId: 4, clientX: r.left + x * r.width, clientY: r.top + y * r.height
+      }));
+      const set = async (name, n) => {
+        const k = panel.querySelector('[data-scan="' + name + '"]');
+        k.value = n; k.dispatchEvent(new Event('input', { bubbles: true }));
+        await __echo.still();
+      };
+      const light = () => __echo.lit(0.35, 0.3, 0.65, 0.7);
+      const start = __echo.st().t;
+      send('pointerdown', 0.15, 0.35); await __echo.still();
+      const off = __echo.grid(), blank = off.slice(64 * 12, 64 * 20).every(v => v === off[0]);
+      send('pointermove', 0.71, 0.52); send('pointerup', 0.71, 0.52); await __echo.still();
+      const view = __echo.st().shown.view, normal = light(), grid = __echo.grid();
+      document.querySelector('[data-echo-do="view"][data-value="a4c"]').click();
+      await __echo.still();
+      const difference = __echo.differs(grid, __echo.grid());
+      await set('gain', 15); const bright = light();
+      await set('gain', 0); await set('depth', 5);
+      const zoom = __echo.differs(grid, __echo.grid());
+      panel.querySelector('.echo-reset').click(); await __echo.still();
+      const restored = __echo.differs(grid, __echo.grid()), end = __echo.st().t;
+      return { blank, view, difference, normal, bright, zoom, restored, start, end };
+    });
+    ok('dragging off the window loses the image and reaching the apex acquires four chambers',
+       probe.blank === true && probe.difference === 0 && probe.view === 'a4c', J(probe));
+    ok('gain brightens the image, depth rescales it and reset recovers the same paused frame',
+       probe.bright > probe.normal + 10 && probe.zoom > 0.05 && !probe.restored && probe.start === probe.end, J(probe));
+    const practice = await calm.page.evaluate(async () => {
+      const find = s => document.querySelector('.echo-studio ' + s);
+      const set = async (selector, n) => {
+        const k = find(selector);
+        k.value = n; k.dispatchEvent(new Event('input', { bubbles: true })); await __echo.still();
+      };
+      const plax = () => find('[data-echo-do="view"][data-value="plax"]').click();
+      plax(); await __echo.still();
+      find('.echo-drill').click();
+      const next = find('.echo-coach button'), light = () => __echo.lit(0.35, 0.3, 0.65, 0.7);
+      const base = light(), waiting = next.disabled;
+      await set('[data-scan="rotation"]', 30);
+      const low = light(), locked = find('.echo-store').disabled;
+      await set('[data-scan="rotation"]', 90);
+      const first = __echo.st().shown.view, pending = next.disabled;
+      await set('[data-scan="tilt"]', 100);
+      const second = __echo.st().shown.view, ready = !next.disabled;
+      next.click();
+      await set('[data-scan="tilt"]', 0);
+      const third = __echo.st().shown.view, advanced = !next.disabled;
+      find('.echo-reset').click(); plax(); await __echo.still();
+      return { base, low, locked, waiting, first, pending, second, ready, third, advanced };
+    });
+    ok('turning away from a plane attenuates the sector and blocks saving a weak signal',
+       practice.low < practice.base - 5 && practice.locked, J(practice));
+    ok('the guide waits for rotation and tilt to reach the requested short-axis level before advancing',
+       practice.waiting && practice.pending && practice.first === 'psax-mv' && practice.second === 'psax-av' &&
+       practice.ready && practice.third === 'psax-mv' && practice.advanced, J(practice));
+    await press(calm.page, 'mode', 'motion');
+    const motion = await calm.page.evaluate(async () => {
+      await __echo.still();
+      const before = __echo.grid(), t = __echo.st().t, range = document.querySelector('.echo-steer input');
+      range.value = 25; range.dispatchEvent(new Event('input', { bubbles: true })); await __echo.still();
+      const after = __echo.grid(), strip = g => g.slice(34 * 64, 53 * 64), ecg = g => g.slice(58 * 64);
+      return { mode: __echo.st().shown.mode, t, end: __echo.st().t,
+        motion: __echo.differs(strip(before), strip(after)), ecg: __echo.differs(ecg(before), ecg(after)) };
+    });
+    ok('steering the M-mode beam changes the motion trace while the frozen ECG stays put',
+       motion.mode === 'motion' && motion.motion > 0.08 && !motion.ecg && motion.t === motion.end, J(motion));
+    /* A second preload change can keep the rate, the rhythm and the sample
+       count. The strip has to be drawn again from the beat that replaced it. */
+    const phys = await calm.page.evaluate(async () => {
+      const set = async v => {
+        const before = EchoHeart.beat('normal').rev;
+        const el = document.querySelector('[data-echo-phys="preload"]');
+        el.value = String(v); el.dispatchEvent(new Event('change', { bubbles: true }));
+        for (let i = 0; i < 150; i++) {
+          if (EchoHeart.beat('normal').rev !== before && document.querySelector('.echo-screen canvas')) break;
+          await __echo.wait(40);
+        }
+        await __echo.still();
+      };
+      await set(1.25);
+      const before = __echo.grid(), vol = EchoHeart.beat('normal').ch.vlv.a[8], rev = EchoHeart.beat('normal').rev;
+      await set(0.85);
+      const after = __echo.grid(), strip = g => g.slice(34 * 64, 53 * 64);
+      return { mode: __echo.st().shown.mode, vol, next: EchoHeart.beat('normal').ch.vlv.a[8], rev, nextRev: EchoHeart.beat('normal').rev,
+        motion: __echo.differs(strip(before), strip(after)) };
+    });
+    ok('a second preload change redraws the M-mode strip from the beat that replaced the last one',
+       phys.mode === 'motion' && phys.vol !== phys.next && phys.rev !== phys.nextRev && phys.motion > 0.02, J(phys));
+    await press(calm.page, 'mode', '2d');
+    const cal = await calm.page.evaluate(async () => {
+      await __echo.still();
+      const find = s => document.querySelector('.echo-studio ' + s), c = __echo.canvas();
+      const measure = async () => {
+        find('.echo-ruler').click();
+        const r = c.getBoundingClientRect();
+        for (const y of [0.36, 0.54]) {
+          for (const type of ['pointerdown', 'pointerup']) c.dispatchEvent(new PointerEvent(type, {
+            pointerId: 8, clientX: r.left + r.width / 2, clientY: r.top + y * r.height
+          }));
+        }
+        await __echo.still(); find('.echo-store').click();
+        return parseFloat(__echo.st().distance);
+      };
+      const first = await measure(), depth = find('[data-scan="depth"]');
+      depth.value = 4; depth.dispatchEvent(new Event('input', { bubbles: true })); await __echo.still();
+      const cleared = !__echo.st().measuring, second = await measure();
+      c.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, bubbles: true }));
+      const adjusted = parseFloat(__echo.st().distance);
+      find('.echo-compare').click();
+      const photos = Array.from(document.querySelectorAll('.echo-pair img'));
+      await Promise.all(photos.map(p => p.decode()));
+      const png = photos.map(p => p.src.startsWith('data:image/png') && p.naturalHeight > c.height &&
+        p.closest('figure').querySelector('a[download]').href === p.src);
+      const tags = photos.map(p => p.alt), distinct = new Set(photos.map(p => p.src)).size;
+      find('.echo-gallery figure button').click();
+      const left = document.querySelectorAll('.echo-pair img').length;
+      if (left) find('.echo-gallery button').click();
+      find('.echo-reset').click();
+      return { first, cleared, second, adjusted, png, tags, distinct, left };
+    });
+    ok('calipers track depth, clear on rescale and move in physical units with the keyboard',
+       cal.first > 0 && cal.cleared && Math.abs(cal.second / cal.first - 1.25) < 0.01 &&
+       Math.abs(cal.adjusted - cal.second - 0.5) < 0.011, J(cal));
+    ok('the two measured frames are distinct downloadable PNGs and can be removed independently',
+       cal.distinct === 2 && cal.png.every(Boolean) && cal.tags[0].includes(cal.first.toFixed(2) + ' cm') &&
+       cal.tags[1].includes(cal.second.toFixed(2) + ' cm') && cal.left === 1, J(cal));
+    await atRest(calm.page, { grace: 0 });
     const once = await calm.page.evaluate(async () => { document.querySelector('[data-echo-disease="hcm"]').click(); await __echo.wait(60); await __echo.still(); const a = __echo.grid(); await __echo.wait(900); return { settled: __echo.differs(a, __echo.grid()) === 0, id: __echo.st().shown.id }; });
     ok('a new diagnosis is there at once, with nothing between', once.settled && once.id === 'hcm', J(once));
     await press(calm.page, 'play');

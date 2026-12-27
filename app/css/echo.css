@@ -232,6 +232,58 @@
   .echo-pick:active,.echo-key:active,.echo-sign:active{transform:none}
   .echo-pin{animation:none}
 }
+/* Probe station. The instrument keeps the scan's dark surround in each theme. */
+.echo-training{background:var(--echo-panel);border:1px solid var(--echo-stroke);color:var(--echo-light);border-radius:var(--r);padding:0 14px;margin-bottom:14px;font-size:var(--t-meta)}
+.echo-training summary{display:flex;align-items:center;gap:10px;cursor:pointer;line-height:1.4;padding:12px 0;font-weight:700;min-height:48px;box-sizing:border-box;list-style:none}
+.echo-training summary::-webkit-details-marker{display:none}
+.echo-training summary svg{color:var(--echo-signal);flex:none}
+.echo-training summary::after{content:"";width:8px;height:8px;border:solid var(--echo-dim);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 auto;flex:none}
+.echo-training[open] summary::after{transform:rotate(225deg);margin-top:4px}
+.echo-training[open]{padding-bottom:12px}
+.echo-subject,.echo-instrument{min-width:0}
+.echo-bed{position:relative;max-width:294px;margin:auto;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none;border-radius:var(--r3);overflow:hidden;background:var(--echo-image-bg)}
+.echo-bed img{display:block;width:100%;height:auto;pointer-events:none}
+.echo-bed svg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+.echo-bed span{position:absolute;top:8px;left:8px;background:var(--echo-panel);border-radius:50%;width:22px;height:22px;text-align:center;font:600 var(--t-tiny)/22px var(--font-mono)}
+.echo-bed span:last-child{left:auto;right:8px}
+.echo-training .echo-key{background:var(--echo-key);border:1px solid var(--echo-stroke);border-radius:var(--r3);color:var(--echo-light);padding:7px 10px;flex:1 1 auto}
+.echo-sites{display:flex;flex-wrap:wrap;margin:10px 0;gap:4px}
+.echo-sites .echo-key{padding:6px;font-size:var(--t-tiny)}
+.echo-training .echo-key[aria-pressed="true"]{color:var(--echo-signal);border-color:var(--echo-signal);box-shadow:none}
+.echo-training .echo-drill,.echo-coach button:not(:disabled){color:var(--echo-panel);background:var(--echo-signal);border-color:transparent}
+.echo-training :focus-visible{outline:2px solid var(--echo-light);outline-offset:2px}
+.echo-signal{display:flex;align-items:center;font:600 var(--t-tiny)/1.4 var(--font-mono);color:var(--echo-signal);text-transform:uppercase;letter-spacing:.08em}
+.echo-signal i{display:block;width:7px;height:7px;margin:0 8px 0 1px;background:currentColor;border-radius:50%;box-shadow:0 0 0 3px var(--echo-key)}
+.echo-training[data-signal="0"] .echo-signal,.echo-training[data-signal="1"] .echo-signal,.echo-training[data-signal="2"] .echo-signal{color:var(--echo-dim)}
+.echo-contact{min-height:2.6em;margin:4px 0 12px;line-height:1.3;font-size:var(--t-body);font-weight:700}
+.echo-dials{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,114px),1fr));column-gap:16px}
+.echo-dials label{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;justify-content:space-between;min-width:0;font-weight:600}
+.echo-dials span{color:var(--echo-dim);font:500 var(--t-tiny)/1.5 var(--font-mono)}
+.echo-dials input{width:100%;height:44px;min-width:0;margin:0;cursor:pointer;touch-action:pan-y}
+.echo-dials input:disabled{opacity:.45;cursor:default}
+@supports selector(::-webkit-slider-thumb){
+  .echo-dials input{-webkit-appearance:none;background:none}
+  .echo-dials input::-webkit-slider-runnable-track{height:5px;background:var(--echo-stroke);border-radius:3px}
+  .echo-dials input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--echo-light);border:4px solid var(--echo-index);margin-top:-8px}
+}
+.echo-coach{padding-top:10px;margin-top:10px;border-top:1px solid var(--echo-stroke);line-height:1.5;color:var(--echo-dim)}
+.echo-coach button{margin-top:8px;width:100%}
+.echo-steer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0;font-size:var(--t-meta)}
+.echo-steer[hidden]{display:none}
+.echo-steer input{flex:1 1 140px;min-height:44px}
+.echo-tools,.echo-distance,.echo-gallery[hidden],.echo-coach button[hidden]{display:none}
+.echo-acquiring .echo-tools{display:flex;flex-wrap:wrap;gap:6px}
+.echo-tools .echo-key{padding:6px 10px;flex:auto}
+.echo-acquiring .echo-distance{display:block;min-height:1.4em;font-weight:600;line-height:1.4;color:var(--teal-ink)}
+.echo-measuring{cursor:crosshair;touch-action:none}
+.echo-measuring:focus-visible{outline:2px solid var(--echo-index);outline-offset:-4px}
+.echo-gallery{margin:16px 0;padding-right:calc(7.5rem + env(safe-area-inset-right))}
+.echo-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:12px}
+.echo-pair figure{margin:0;min-width:0}
+.echo-pair img{display:block;width:100%;border-radius:var(--r2)}
+.echo-pair strong{display:block;margin:8px 0;line-height:1.4}
+.echo-pair a{display:inline-flex;align-items:center}
+
 /* On a phone: a mark for the play button's word, which is still read out, and the table a list, each measurement with its lines under it. */
 @media(max-width:599px){
   .echo-tabs{gap:6px}

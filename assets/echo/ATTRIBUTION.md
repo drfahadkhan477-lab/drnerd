@@ -19,3 +19,6 @@ changes were made.
 
 The animated schematic and flowchart are original app graphics, separate from
 these images. No ASE figure or owner's question-bank image is reproduced here.
+
+- `trainer.jpg` is an original AI-generated rendering of a synthetic
+  echocardiography training mannequin. It contains no patient data.

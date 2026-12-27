@@ -103,6 +103,8 @@ html[data-focus="1"]{--navh:0px}
   --settings-mark-bg:linear-gradient(145deg,#0E7490,#1E3A8A);
   /* Echo Studio's screen, and the ground of its teaching images. */
   --echo-image-bg:#000;
+  --echo-grip:#64748b;--echo-rim:#94a3b8;--echo-target:rgba(12,41,69,.6);--echo-cable:#334155;--echo-face:#0f2944;--echo-index:#38bdf8;
+  --echo-panel:#101F33;--echo-key:#1B3149;--echo-stroke:#405973;--echo-light:#EEF6FF;--echo-dim:#BDD1E5;--echo-signal:#70F1D3;
   --purple:#7C3AED;
   /* Chapter accents, navigation progress and feedback surfaces. */
   --toast-bg:#111E35;
