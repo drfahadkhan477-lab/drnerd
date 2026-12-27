@@ -302,22 +302,24 @@ Recovery is usually complete within weeks.
     const saved = await page.evaluate(() => REF.slice());
     await page.evaluate(() => {
       REF.length = 0;
-      for (let i = 0; i < 3; i++) REF.push({id:'wire-'+i,title:'Invented omega source '+i,
-        source:'Invented appendix '+i,body:'Omega protocol. '+('Background explanation. '.repeat(140))+
-          (i===2?'CONFLICT-END: do not use the fictional blue protocol.':'Use the fictional blue protocol.')});
+      for (let i = 0; i < 9; i++) REF.push({id:'wire-'+i,title:'Invented omega source '+i,
+        source:i===8?'Birch 2024':'Atlas 2020',body:'Omega protocol. '+('Background explanation. '.repeat(140))+
+          (i===8?'CONFLICT-END: do not use the fictional blue protocol.':'Use the fictional blue protocol.')});
       invalidateIndex();
     });
     captured.length = 0; queued.length = 0;
     queued.push('data: '+JSON.stringify({candidates:[{finishReason:'STOP',content:{role:'model',parts:[{functionCall:{
-      name:'search_question_bank',args:{query:'omega',limit:3}}}]}}]})+'\n\n',SSE);
+      name:'search_question_bank',args:{query:'Compare the invented omega sources',limit:3}}}]}}]})+'\n\n',SSE);
     await page.evaluate(() => fire('Compare the invented omega sources.'));
     await page.waitForFunction(() => !aiBusy, null, {timeout:30000});
     const body = toolResults(captured[1]).join('\n');
     ok('all supplied note boundaries survive the actual grounded tool request',
       body.length > 9000 && (body.match(/<<<NOTE-[A-Z0-9]{12}>>>/g)||[]).length===3 &&
       (body.match(/<<<\/NOTE-[A-Z0-9]{12}>>>/g)||[]).length===3);
-    ok('the conflicting statement at the end of the evidence reaches the model',
-      body.includes('CONFLICT-END: do not use the fictional blue protocol.'));
+    const conflict = 'CONFLICT-END: do not use the fictional blue protocol.';
+    ok('both the first prompt and the tool carry a competing source and its final qualification',
+      [systemText(captured[0]), body].every(text => text.includes('Atlas 2020') &&
+        text.includes('Birch 2024') && text.includes(conflict)));
     await page.evaluate(notes => {REF.length=0;REF.push(...notes);invalidateIndex();},saved);
   }
 

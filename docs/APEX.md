@@ -98,6 +98,17 @@ context budget still apply, and citation metadata includes only notes whose
 blocks were actually supplied. A long note is still an excerpt, not a promise
 that every qualification in the original document was retrieved.
 
+For explicit Grounded comparisons such as “compare omega guidelines”, both
+the first search and a tool query with comparison wording consider up to 24
+notes above the usual relevance cutoff. The strongest hit stays first. If
+there are at least two named sources, the best hit from each other label
+precedes repeats. Case and whitespace fold together. The requested limit
+and evidence budget still decide what reaches the model. With fewer than
+two labels in the supplied batch, the prompt flags the gap. Labels do not
+prove independence, disagreement or that a requested publication was found.
+This English cue requires both a comparison word and a source term. Ordinary
+topic searches and Open mode retain their ranking.
+
 Invented-note regressions cover a qualification beyond the former tool excerpt,
 source attribution, explicit truncation, the requested note limit, and the
 match between budgeted evidence and citations. Each regression has been seen
