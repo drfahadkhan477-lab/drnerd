@@ -64,6 +64,14 @@ head('murmurs sit in the valve window');
      S.energy(plflg.samples, plflg.rate, plflg.beatSec, 0.32, 0.55) > 2 * S.energy(plflg.samples, plflg.rate, plflg.beatSec, 0.78, 0.92));
   ok('functional mitral regurgitation is louder in systole than the normal heart',
      S.energy(fmr.samples, fmr.rate, fmr.beatSec, 0.32, 0.55) > 2 * S.energy(normal.samples, normal.rate, normal.beatSec, 0.32, 0.55));
+  const amr = S.render('amr');
+  const amrMc = amr.events.find(e => e.id === 'mc').at, amrAc = amr.events.find(e => e.id === 'ac').at;
+  const amrMid = (amrMc + amrAc) / 2;
+  const amrSys = S.energy(amr.samples, amr.rate, amr.beatSec, amrMid, amrMid + 0.06);
+  const nMid = S.energy(normal.samples, normal.rate, normal.beatSec, amrMid, amrMid + 0.06);
+  ok('acute mitral regurgitation is louder between its clicks than the normal heart is in that same stretch',
+     amrAc > amrMc + 0.08 && amrSys > 2 * nMid && amrSys > 2 * S.energy(amr.samples, amr.rate, amr.beatSec, 0.78, 0.92),
+     amrSys.toFixed(4) + ' vs normal ' + nMid.toFixed(4) + ', clicks ' + amrMc.toFixed(2) + '–' + amrAc.toFixed(2));
 }
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');

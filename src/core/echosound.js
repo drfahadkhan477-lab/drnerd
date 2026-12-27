@@ -54,7 +54,7 @@ function render(id) {
   const u = t => EchoHeart.read(beat, 'uav', t), m = t => EchoHeart.read(beat, 'umv', t);
   const tr = t => EchoHeart.read(beat, 'utr', t), pv = t => EchoHeart.read(beat, 'upv', t);
   if (id === 'as' || id === 'lflg' || id === 'plflg' || id === 'hcm') murmur(samples, rate, beatSec, t => openAt(id, 'zav', t) && Math.abs(id === 'hcm' ? EchoHeart.state(id, t).ulvot : u(t)) > 0.4, 0.22, 180);
-  if (id === 'mr' || id === 'fmr') murmur(samples, rate, beatSec, t => !openAt(id, 'zmv', t) && m(t) < -0.2, 0.2, 260);
+  if (id === 'mr' || id === 'fmr' || id === 'amr') murmur(samples, rate, beatSec, t => !openAt(id, 'zmv', t) && m(t) < -0.2, 0.2, 260);
   if (id === 'ar') murmur(samples, rate, beatSec, t => !openAt(id, 'zav', t) && u(t) < -0.2, 0.2, 320);
   if (id === 'ms') murmur(samples, rate, beatSec, t => openAt(id, 'zmv', t) && m(t) > 0.4, 0.16, 70);
   if (id === 'tr') murmur(samples, rate, beatSec, t => !openAt(id, 'ztv', t) && tr(t) > 0.8, 0.2, 240);

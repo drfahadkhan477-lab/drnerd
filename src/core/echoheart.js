@@ -125,6 +125,10 @@ const CASES = {
     avT: 0.9, avOpen: 0.55, tS: 1.25, tP: 1.2, thicken: 0.9, tissue: [6, 8, 6], tapseK: 1.15 },
   fmr: { engine: { valves: { mitral: [5, 0.32] }, lv: { ees: 0.75, v0: 88, vd: 48 }, la: { v0: 48 }, stressed: 1800 },
     teth: 1, thicken: 0.72, laK: 1.05, deep: 2, tissue: [6, 7, 6], tapseK: 1.60 },
+  amr: { engine: { valves: { mitral: [5, 0.70] }, la: { v0: 14, ees: 0.45, lam: 0.05 }, stressed: 1450, pul: { r: 0.22 } },
+    mvT: 0.2, deep: 1, tissue: [10, 8, 9], tapseK: 1.45 },
+  rvi: { engine: { rv: { ees: 0.15, v0: 110, vd: 60 }, ra: { ees: 0.12, v0: 24 }, stressed: 1000, pul: { r: 0.05 } },
+    rvBig: 1, rvStill: 1, ivc: [2.3, 0.28], tissue: [8, 8, 8] },
 };
 
 /* ── the beat ─────────────────────────────────────────────────────────────────────────────────────────
