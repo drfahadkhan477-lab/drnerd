@@ -125,6 +125,14 @@ The diagnosis pictures that the physiology source check also reads:
 Whether any of these readings should change a recipe or a sentence is left
 for the owner.
 
+## Left atrial mean on the right-heart lesions
+
+The drawn acute strain heart and the right ventricular infarct heart had a left atrial mean pressure below nought, and the cath lab printed that figure. Both recipes now fill the left heart enough for that mean to stay above nought. The strain heart still keeps its tricuspid gradient under the 60 mmHg its line names, and the infarct heart still keeps pulmonary systolic pressure below acute strain. Left atrial mean pressure is not a wedge pressure. The drawings have had no clinical review.
+
+## Studio lifecycle
+
+The studio facade can choose a drawn heart, a view that heart names, a picture mode, and whether the picture plays. An unknown heart or a view that heart does not name is refused. It does not add a pressures panel. Left atrial mean pressure is not a wedge pressure.
+
 ## Prosthetic mitral stenosis
 
 A stenotic mitral prosthesis is drawn beside the native stenosis. Its orifice is wider than the held native stenosis, its leaflets do not dome, and its diastolic jet is slower than that native heart. The held stenosis and leak numbers are not moved. Left atrial mean pressure is not a wedge pressure. The drawing has had no clinical review.

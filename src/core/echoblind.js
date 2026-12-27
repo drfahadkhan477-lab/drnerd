@@ -35,7 +35,7 @@ const POOL = {
   ar: { with: ['mr', 'fmr', 'as', 'hfref'], tell: 'A jet back into the ventricle all through diastole, from cusps that do not meet, and a large cavity that empties well.' },
   tamponade: { with: ['constriction', 'rv-strain', 'hfpef', 'normal'], tell: 'Fluid all round the heart, a right atrium and then a right ventricle that cave in, a full vena cava, and an E wave that shrinks with a breath in.' },
   constriction: { with: ['tamponade', 'amyloid', 'hfpef', 'rv-strain'], tell: 'A thick, bright sac with no fluid in it, a septum that bounces and leans with the breath, a full vena cava, and an annulus that is still brisk.' },
-  'rv-strain': { with: ['tr', 'ps', 'constriction', 'tamponade'], tell: 'A wide right ventricle whose free wall is still, a septum pressed flat into a D, and a tricuspid jet fast enough to say the pressure is high.' },
+  'rv-strain': { with: ['tr', 'ps', 'constriction', 'tamponade'], tell: 'A wide right ventricle whose free wall is still, a septum pressed flat into a D, and a tricuspid gradient under 60 mmHg: a right ventricle strained suddenly cannot raise a high pressure.' },
   tr: { with: ['rv-strain', 'ps', 'pr', 'constriction'], tell: 'A jet back into the right atrium in systole, with a round left ventricle: the right side is loaded by volume, and the septum is not pressed flat.' },
   ps: { with: ['pr', 'tr', 'rv-strain', 'as'], tell: 'A fast, turbulent jet out into the pulmonary artery in systole, in short axis, beside an aortic valve that opens fully.' },
   pr: { with: ['ps', 'ar', 'tr', 'rv-strain'], tell: 'A jet back from the pulmonary artery into the right ventricle in diastole, in short axis, with an aortic valve that shuts.' },
