@@ -23,11 +23,13 @@
 (function (root) {
 'use strict';
 
-let live = null, page = null;
+let live = null, page = null, trainer = null;
+const frames = []; // The last two explicit captures, in memory only.
 const at = sel => page.doc.querySelector('.echo-studio ' + sel), all = sel => Array.from(page.doc.querySelectorAll('.echo-studio ' + sel));
 
 /* The clock's side: the play button, and where the slider stands. */
 function changed(st) {
+  if (trainer) trainer.tools();
   const s = page.env.echo(), b = at('.echo-play'), speed = String(st.speed);
   s.playing = st.playing; s.speed = st.speed;
   if (b && b.getAttribute('data-on') !== String(st.playing)) { b.setAttribute('data-on', String(st.playing)); b.innerHTML = page.env.ui().playHtml(st.playing, page.env.icon); }
@@ -35,10 +37,10 @@ function changed(st) {
   const c = at('.echo-cine'); if (!c) return;
   if (st.playing) c.removeAttribute('aria-valuetext'); else c.setAttribute('aria-valuetext', st.phase + ', beat ' + (Math.floor(st.t % st.beats) + 1) + ' of ' + st.beats);
 }
-function moved(st) { const c = at('.echo-cine'); if (c) c.value = st.t % st.beats; }
+function moved(st) { if (trainer) trainer.read(st); const c = at('.echo-cine'); if (c) c.value = st.t % st.beats; }
 
 /* What follows from the view, the mode or the sign that was chosen. */
-function follow() {
+function follow(source) {
   const ui = page.env.ui(), s = page.env.echo(), o = ui.look(s), on = { view: o.view, mode: o.mode, sign: String(s.sign) };
   all('[data-echo-do][aria-pressed]').forEach(b => {
     const what = b.getAttribute('data-echo-do'); if (what === 'speed') return;
@@ -48,7 +50,7 @@ function follow() {
   const card = at('.echo-view'), probe = at('.echo-probe');
   if (card) card.outerHTML = ui.viewCardHtml(o.view);
   if (probe) probe.setAttribute('style', ui.probeMove(o.view));
-  live.show(o); changed(live.state());                       // a sign has its own moment, and the slider says which that is
+  live.show(o); if (trainer) trainer.preset(source); changed(live.state());                       // a sign has its own moment, and the slider says which that is
 }
 
 function tap(e) {
@@ -67,13 +69,13 @@ function tap(e) {
     applyPhysio().then(() => env.render());
     return;
   }
-  follow();
+  follow(what);
 }
 function slide(e) {
   const c = e.target;
   if (live && c && c.classList && c.classList.contains('echo-cine')) { live.play(false); live.seek(Number(c.value)); return; }
   if (c && c.getAttribute && c.getAttribute('data-echo-phys') === 'gain') {
-    page.env.ui().step(page.env.echo(), 'gain', c.value); follow();
+    page.env.ui().step(page.env.echo(), 'gain', c.value); follow('gain');
   }
 }
 function physChange(e) {
@@ -102,13 +104,252 @@ function applyPhysio() {
   });
 }
 
+/* Practice is local to one case. A preset can demonstrate a plane, but it
+   does not complete a manual acquisition. Pressures stay in the cath lab. */
+function practice(panel, env) {
+  const find = sel => panel.querySelector(sel), ui = env.ui(), s = env.echo();
+  const deck = panel.closest('.echo-live'), bed = find('.echo-bed'), probe = find('.echo-device');
+  const cable = find('.echo-cable'), status = find('.echo-contact'), signal = find('.echo-signal span');
+  const coach = find('.echo-coach div');
+  const drill = find('.echo-drill'), next = find('.echo-coach button');
+  const sites = Array.from(panel.querySelectorAll('[data-site]'));
+  const knobs = {};
+  panel.querySelectorAll('[data-scan]').forEach(k => { knobs[k.dataset.scan] = k; });
+  const planes = ui.viewsOf(ui.look(s).id).map(ui.contact);
+  const label = (node, value) => { if (node && node.textContent !== value) node.textContent = value; };
+  let pointer = null, plane, x, y, lost, lesson = [], goal = 0;
+
+  function place(turn) {
+    const a = turn * Math.PI / 180;
+    probe.setAttribute('transform', 'translate(' + x + ' ' + y + ') rotate(' + turn + ')');
+    cable.setAttribute('d', 'M' + (x - 14 * Math.sin(a)) + ' ' + (y + 14 * Math.cos(a)) + ' C' +
+      (x - 26 * Math.sin(a)) + ' ' + (y + 26 * Math.cos(a)) + ' 20 95 -5 80');
+  }
+  function dial(key, value) {
+    const k = knobs[key];
+    label(k.previousElementSibling, value);
+    k.setAttribute('aria-valuetext', value);
+  }
+  function tune() {
+    const scanGain = Number(knobs.gain.value), depth = Number(knobs.depth.value);
+    dial('gain', (scanGain > 0 ? '+' : '') + scanGain + ' dB');
+    dial('depth', (depth > 0 ? '+' : '') + depth + ' cm');
+    live.show({ scanGain, depth });
+  }
+  function tiltName(p, n) {
+    if (!n) return 'Neutral';
+    const direction = p.site === 'Apical' ? (n > 0 ? 'Anterior' : 'Posterior') : (n > 0 ? 'Base' : 'Apex');
+    return Math.abs(n) === 100 ? direction : direction + ' ' + Math.abs(n) + '%';
+  }
+  function guide(aligned) {
+    const target = lesson[goal];
+    next.hidden = !target;
+    label(drill, target ? 'End guide' : 'Guided scan');
+    if (!target) {
+      label(coach, lost ? 'Move the probe onto a ring or select a window.' :
+        'Drag to a ring. Rotate the blue marker and tilt to find a plane. The view keys below centre the probe.');
+      return;
+    }
+    const rotation = +knobs.rotation.value, tilt = +knobs.tilt.value;
+    const ready = aligned && plane.view === target.view;
+    next.disabled = !ready;
+    label(next, goal + 1 === lesson.length ? 'Finish' : 'Next plane');
+    const cue = ready ? 'Acquired. Look for ' + root.Echo.VIEWS.find(v => v.id === target.view).sees.slice(0, 3).join(', ') + '.' :
+      lost || target.site !== plane.site ? 'Move to the ' + target.site.toLowerCase() + ' window.' :
+      Math.hypot(x - plane.x, y - plane.y) > 2 ? 'Centre the probe on the ring.' :
+      Math.abs(rotation - target.angle) > 5 ? 'Rotate to ' + target.angle + '°.' :
+      Math.abs(tilt - target.tilt) > 10 ? 'Tilt to ' + tiltName(target, target.tilt).toLowerCase() + '.' : 'Fine-tune the marker and tilt.';
+    label(coach, (goal + 1) + ' / ' + lesson.length + ' · ' + target.name + ' — ' + cue);
+  }
+  function orient() {
+    const rotation = +knobs.rotation.value, tilt = +knobs.tilt.value;
+    const error = p => Math.hypot((p.angle - rotation) / 35, (p.tilt - tilt) / 60);
+    if (!lost) {
+      const best = planes.reduce((a, b) => b.site === plane.site && error(b) < error(a) ? b : a, plane);
+      if (best.view !== plane.view) { plane = best; ui.step(s, 'view', best.view); follow('probe'); }
+    }
+    const offset = Math.hypot(x - plane.x, y - plane.y);
+    const miss = Math.min(1, Math.max(0, (offset - 2) / 7)) * (x < plane.x ? -1 : 1);
+    const oblique = Math.min(1, Math.max(0, error(plane) - 0.2));
+    const loss = Math.max(Math.abs(miss), oblique);
+    const aligned = !lost && offset <= 2 && Math.abs(rotation - plane.angle) <= 5 && Math.abs(tilt - plane.tilt) <= 10;
+    place(plane.site === 'Parasternal' ? rotation - 45 : 90 - rotation);
+    dial('rotation', rotation + '°'); dial('tilt', tiltName(plane, tilt));
+    sites.forEach(b => b.setAttribute('aria-pressed', String(!lost && b.dataset.site === plane.site)));
+    const level = lost ? 0 : aligned ? 3 : loss < 0.55 ? 2 : 1;
+    panel.dataset.signal = String(level);
+    label(signal, ['No window', 'Weak signal', 'Partial signal', 'Aligned'][level]);
+    label(status, lost ? 'Find a window' : plane.name);
+    live.show({ lost, miss, oblique });
+    guide(aligned);
+    tools();
+  }
+  function select(p, px, py) {
+    plane = p; x = px; y = py; lost = false;
+    const here = planes.filter(q => q.site === p.site);
+    knobs.rotation.max = String(Math.max(0, ...here.map(q => q.angle)));
+    knobs.rotation.disabled = here.every(q => q.angle === here[0].angle);
+    knobs.rotation.value = p.angle;
+    knobs.tilt.min = String(Math.min(0, ...here.map(q => q.tilt)));
+    knobs.tilt.max = String(Math.max(0, ...here.map(q => q.tilt)));
+    knobs.tilt.disabled = here.every(q => q.tilt === here[0].tilt);
+    knobs.tilt.value = p.tilt;
+    orient();
+  }
+  function centre() {
+    const p = ui.contact(ui.look(s).view);
+    select(p, p.x, p.y);
+  }
+  function preset(source) {
+    if (source === 'probe') return;
+    if (source === 'ghost' || source === 'gain' || (source === 'mode' && plane && plane.view === ui.look(s).view)) { tools(); return; }
+    lesson = []; centre();
+  }
+  function reset() {
+    lesson = []; pointer = null;
+    knobs.gain.value = knobs.depth.value = '0';
+    if (beam && beam.value !== '0') { beam.value = '0'; steerBeam(); }
+    centre(); tune();
+  }
+  function locate(px, py) {
+    x = px; y = py;
+    const hit = planes.find(p => Math.hypot(x - p.x, y - p.y) <= 9);
+    lost = !hit;
+    if (hit && hit.site !== plane.site) { ui.step(s, 'view', hit.view); follow('probe'); select(hit, x, y); }
+    else orient();
+  }
+  function move(e) {
+    if (pointer !== e.pointerId) return;
+    const box = bed.getBoundingClientRect(), pct = v => Math.max(0, Math.min(100, 100 * v / box.width));
+    locate(pct(e.clientX - box.left), pct(e.clientY - box.top));
+  }
+  bed.addEventListener('pointerdown', e => {
+    if (pointer !== null || e.button) return;
+    pointer = e.pointerId;
+    try { bed.setPointerCapture(pointer); } catch (_) { /* already released */ }
+    move(e);
+  });
+  bed.addEventListener('pointermove', move);
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => bed.addEventListener(type, e => {
+    if (e.pointerId === pointer) pointer = null;
+  }));
+  sites.forEach(b => b.addEventListener('click', () => {
+    const p = planes.find(q => q.site === b.dataset.site);
+    locate(p.x, p.y);
+  }));
+  knobs.gain.addEventListener('input', tune);
+  knobs.depth.addEventListener('input', tune);
+  knobs.rotation.addEventListener('input', orient);
+  knobs.tilt.addEventListener('input', orient);
+  drill.addEventListener('click', () => {
+    if (lesson.length) { lesson = []; guide(false); return; }
+    const i = planes.findIndex(p => p.view === plane.view);
+    lesson = planes.slice(i + 1).concat(planes.slice(0, i + 1)); goal = 0;
+    orient();
+  });
+  next.addEventListener('click', () => {
+    if (!lesson.length || next.disabled) return;
+    if (++goal < lesson.length) { orient(); return; }
+    label(coach, 'Sequence complete. You acquired all ' + lesson.length + ' planes in this case.');
+    lesson = []; next.hidden = true; label(drill, 'Guided scan'); drill.focus();
+  });
+  find('.echo-reset').addEventListener('click', reset);
+  panel.addEventListener('toggle', () => {
+    if (!panel.isConnected) return;
+    s.training = panel.open;
+    deck.classList.toggle('echo-acquiring', panel.open);
+    if (!panel.open) { reset(); live.show({ hideLabels: false, lost: false, miss: 0, oblique: 0, depth: 0, scanGain: 0 }); closeReview(); }
+    else {
+      reset();
+      read(live.state()); tools();
+      const screen = at('.echo-screen');
+      if (deck.getBoundingClientRect().left < panel.getBoundingClientRect().left - 10) reveal(deck);
+      else reveal(panel, env.win().getComputedStyle(screen).position === 'sticky' ? screen.offsetHeight + 8 : 0);
+    }
+  });
+  function read() { if (panel.open) tools(); }
+
+  const steer = at('.echo-steer'), beam = steer && steer.querySelector('input');
+  function steerBeam() {
+    if (!beam) return;
+    const a = Number(beam.value);
+    steer.querySelector('span').textContent = a + '°';
+    beam.setAttribute('aria-valuetext', a + ' degrees');
+    live.show({ beam: a });
+  }
+  if (beam) beam.addEventListener('input', steerBeam);
+  const ruler = at('.echo-ruler'), labels = at('.echo-labels'), save = at('.echo-store');
+  const note = at('.echo-distance'), review = at('.echo-compare'), gallery = at('.echo-gallery');
+  function tools() {
+    if (!ruler || !live) return;
+    const st = live.state(), o = st.shown;
+    const weak = o.lost || o.oblique > 0.5 || Math.abs(o.miss) > 0.5;
+    save.disabled = weak;
+    if (steer) steer.hidden = o.mode !== 'motion';
+    ruler.disabled = weak || o.mode === 'doppler' || o.mode === 'motion';
+    ruler.setAttribute('aria-pressed', String(st.measuring));
+    labels.setAttribute('aria-pressed', String(!o.hideLabels));
+    labels.disabled = st.measuring;
+    label(review, 'Review (' + frames.length + ')');
+    review.disabled = !frames.length;
+    label(note, weak ? 'Centre the probe.' :
+      st.measuring ? st.distance ? st.distance + ' · Drag either crosshair to adjust.' :
+        st.points ? 'Place the second point inside the sector.' : 'Tap two points inside the sector. Use Enter and arrow keys.' :
+      ruler.disabled ? 'Choose 2D or Colour to measure distance.' : '');
+  }
+  function reveal(el, inset) {
+    const port = page.doc.getElementById('app'), nav = page.doc.getElementById('navbar');
+    const scroll = port && port.scrollHeight > port.clientHeight && env.win().getComputedStyle(port).overflowY === 'auto' ? port : env.win();
+    const top = Math.max(scroll === port ? port.getBoundingClientRect().top : 0, nav ? nav.getBoundingClientRect().bottom : 0);
+    scroll.scrollBy(0, el.getBoundingClientRect().top - top - 10 - (inset || 0));
+  }
+  function closeReview() {
+    if (!gallery) return;
+    gallery.hidden = true; gallery.textContent = ''; review.setAttribute('aria-expanded', 'false');
+  }
+  function openReview() {
+    review.setAttribute('aria-expanded', 'true');
+    gallery.innerHTML = '<div class="echo-bar"><h3>Frame review</h3><button class="echo-key" type="button">Back to scan</button></div>' +
+      '<p class="echo-note">The two most recent frames stay in memory until you reload. Save a PNG to keep a copy.</p>' +
+      '<div class="echo-pair">' + frames.map((f, i) => '<figure><img alt="' + ui.esc(f.title + ', ' + f.info) + '" src="' + f.url +
+        '"><figcaption><strong>' + ui.esc(f.title) + '</strong><div class="echo-bar"><a class="echo-key" download="simulation-' + ui.esc(f.view) +
+        '-' + (i + 1) + '.png" href="' + f.url + '">Save PNG</a><button type="button" class="echo-key">Remove</button></div></figcaption></figure>').join('') + '</div>';
+    gallery.hidden = false;
+    const back = () => { closeReview(); save.focus({ preventScroll: true }); reveal(deck); };
+    const first = gallery.querySelector('button');
+    first.addEventListener('click', back);
+    gallery.querySelectorAll('figure button').forEach((b, i) => b.addEventListener('click', () => {
+      frames.splice(i, 1); tools();
+      if (frames.length) openReview(); else back();
+    }));
+    first.focus({ preventScroll: true }); reveal(gallery);
+  }
+  ruler.addEventListener('click', () => live.calipers(!live.state().measuring));
+  labels.addEventListener('click', () => { live.show({ hideLabels: !live.state().shown.hideLabels }); tools(); });
+  save.addEventListener('click', () => {
+    const frame = live.snapshot(); if (!frame) return;
+    frames.push(frame);
+    const replaced = frames.length > 2;
+    if (replaced) frames.shift();
+    closeReview(); tools();
+    label(note, replaced ? 'Saved. Review now holds the latest two frames.' : 'Saved to frame review.');
+  });
+  review.addEventListener('click', () => { if (gallery.hidden) openReview(); else closeReview(); });
+  if (panel.open) reset();
+  return { preset, read, tools };
+}
+
 function mount(doc, env) {
   const host = env.screen() === 'echo' ? doc.querySelector('.echo-studio .echo-screen') : null;
-  if (!host) { if (live) live.detach(); }
+  if (!host) { trainer = null; if (live) live.detach(); }
   if (!page && env.screen() === 'echo') { page = { doc, env }; doc.addEventListener('click', tap); doc.addEventListener('input', slide); doc.addEventListener('change', physChange); }
   if (!host) return;
   if (!live) live = root.EchoView.create({ doc, win: env.win(), reduced: () => env.reducedMotion(), changed, moved });
-  live.show(env.ui().look(env.echo())); live.attach(host); changed(live.state()); moved(live.state());
+  trainer = null;
+  live.show(Object.assign(env.ui().look(env.echo()), { hideLabels: false, beam: 0, lost: false, miss: 0, oblique: 0 }));
+  const panel = at('.echo-training');
+  if (panel) trainer = practice(panel, env);
+  live.attach(host); changed(live.state()); moved(live.state());
   applyPhysio().then(() => { if (!live || !host) return; live.show(env.ui().look(env.echo())); changed(live.state()); });
   /* On a phone the diagnoses are one row that slides: the one that is chosen is brought into it. */
   const list = at('.echo-list'), on = at('.echo-pick.on'); if (list && on && list.scrollWidth > list.clientWidth) list.scrollLeft = on.offsetLeft - (list.clientWidth - on.offsetWidth) / 2;

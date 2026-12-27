@@ -778,7 +778,7 @@ step('split public echo teaching images', () => {
       echoAssets.push([name, bytes]);
       return 'echo/' + name;
     }) + end);
-  if (echoAssets.length !== 2) throw new Error('expected both public echo teaching images');
+  if (echoAssets.length !== 3) throw new Error('expected the public echo teaching images');
 });
 
 /* ── 3.6 the reference seed ───────────────────────────────────────────────

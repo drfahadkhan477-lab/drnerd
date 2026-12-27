@@ -109,7 +109,7 @@
      the table's, over how to obtain it. */
   var SHORT = { plax: 'Long axis', 'psax-av': 'Short axis: aortic valve', 'psax-mv': 'Short axis: mitral valve',
     'psax-pm': 'Short axis: papillary', a4c: 'Four chamber', a5c: 'Five chamber', a2c: 'Two chamber', a3c: 'Three chamber', subcostal: 'Subcostal', ivc: 'Vena cava' };
-  var MODES = [['2d', '2D'], ['colour', 'Colour'], ['doppler', 'Doppler']], SPEEDS = [[1, '1×', 'real time'], [0.5, '½×', 'half speed'], [0.25, '¼×', 'quarter speed']];
+  var MODES = [['2d', '2D'], ['colour', 'Colour'], ['doppler', 'Doppler'], ['motion', 'M-mode']], SPEEDS = [[1, '1×', 'real time'], [0.5, '½×', 'half speed'], [0.25, '¼×', 'quarter speed']];
 
   var CINE_STEP = 0.02;                                 // of a beat; the last step is one short of the end, which is the beginning again
 
@@ -147,7 +147,7 @@
     } else if (what === 'view') {
       s.view = value; s.sign = null; if (s.mode === 'doppler' && G.TRACES[G.traceOf(heartOf(s))].view !== value) s.mode = '2d';
     } else if (what === 'mode') {
-      g = signOf(s); s.mode = byKey(MODES, value) || '2d'; if (g && (g.mode || '2d') !== s.mode && (g.mode || s.mode === 'doppler')) s.sign = null;
+      g = signOf(s); s.mode = byKey(MODES, value) || '2d'; if (g && (g.mode || '2d') !== s.mode && (g.mode || s.mode === 'doppler' || s.mode === 'motion')) s.sign = null;
       if (s.mode === 'doppler') s.view = G.TRACES[traceFor(s)].view;
     } else if (what === 'sign') {
       value = Number(value); if (s.sign === value) { s.sign = null; return s; }
@@ -171,6 +171,7 @@
   function captionOf(s) {
     var o = look(s);
     if (o.mode === 'doppler') return G.read(o.id, o.trace, E).note;
+    if (o.mode === 'motion') return 'M-mode plots depth down the screen and time across it. Steer the line through a wall or leaflet. The cursor follows the ECG.';
     if (o.mode === 'colour') return 'Red is blood coming toward the probe, blue is away. Past ' + Math.round(root.EchoScan.NYQUIST * 100) + ' cm/s the colour wraps round, so a fast jet turns to mosaic.';
     return 'Computed from the app’s own model of the circulation, not a patient’s scan. Drag across it to move through the beat; tap it to stop or start.';
   }
@@ -180,10 +181,68 @@
      table's own words, so there is one account of how a view is obtained.
      It is drawn as its footprint, with the mark at one end and the slice it
      looks through along it. */
-  function probeAt(viewId) {
+  function probeAt(viewId, mannequin) {
     var v = byId(E.VIEWS, viewId) || E.VIEWS[0], w = v.window, m = v.mark;
     var at = /^Suprasternal/.test(w) ? [60, 25] : /^Subxiphoid/.test(w) ? [60, 92] : /^Apex/.test(w) ? [80, 78] : [70, 53];
+    if (mannequin) at = /^Subxiphoid/.test(w) ? [50, 74] : /^Apex/.test(w) ? [71, 52] : [57, 37];
     return { x: at[0], y: at[1], turn: /right shoulder/.test(m) ? -50 : /left shoulder/.test(m) ? 50 : /left side/.test(m) ? 90 : 0 };
+  }
+  /* The plane a probe must reach for this view. Rotation is relative to the
+     window's starting plane. Tilt is a teaching stop, not an incidence angle. */
+  function contact(view) {
+    var p = probeAt(view, true), v = byId(E.VIEWS, view);
+    p.site = /^Subxiphoid/.test(v.window) ? 'Subcostal' : /^Apex/.test(v.window) ? 'Apical' : 'Parasternal';
+    p.angle = v.angle;
+    p.tilt = view === 'psax-pm' ? -100 : view === 'psax-av' || view === 'a5c' ? 100 : 0;
+    p.name = v.name;
+    p.view = view;
+    return p;
+  }
+  function trainerHtml(o, open) {
+    var points = [];
+    viewsOf(o.id).forEach(function (v) {
+      var p = contact(v);
+      if (!points.some(function (q) { return q.site === p.site; })) points.push(p);
+    });
+    function dial(key, title, low, high) {
+      return '<label>' + title + '<span></span><input type="range" data-scan="' + key +
+        '" min="' + low + '" max="' + high + '" value="0"></label>';
+    }
+    return '<details class="echo-training"' + (open ? ' open' : '') + '><summary>' +
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' +
+      '<path d="M12 3 2 17Q12 25 22 17ZM8 9Q12 12 16 9M5 13Q12 18 19 13"/></svg>' +
+      'Live probe simulator</summary>' +
+      '<div class="echo-workbench"><div class="echo-subject">' +
+      '<div class="echo-bed"><img draggable="false" src="' + esc((root.ECHO_MEDIA || {}).trainer) + '" alt="Training mannequin facing you, patient’s left on your right">' +
+      '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+      '<defs><linearGradient id="echo-shell"><stop stop-color="var(--echo-grip)"/><stop offset=".35" stop-color="white"/><stop offset=".8" stop-color="var(--echo-rim)"/><stop offset="1" stop-color="var(--echo-grip)"/></linearGradient></defs>' +
+      points.map(function (p) { return '<g transform="translate(' + p.x + ' ' + p.y + ')">' +
+        '<circle r="6" fill="var(--echo-target)" stroke="white" stroke-width=".55" stroke-dasharray="2 1"/><path d="M-2 0H2M0-2V2" stroke="white" stroke-width=".6"/></g>'; }).join('') +
+      '<path class="echo-cable" stroke="var(--echo-cable)" stroke-width="2" fill="none"/>' +
+      '<g class="echo-device"><path d="M0 -12V-5" stroke="var(--echo-index)" stroke-width=".8"/>' +
+      '<path fill="url(#echo-shell)" stroke="var(--echo-cable)" stroke-width=".45" d="M-4 -3Q0 -5 4 -3L4 3C4 6 2 6 2 11V15H-2V11C-2 6 -4 6 -4 3Z"/>' +
+      '<path d="M-2 11H2M-2 12H2M-2 13H2M-2 14H2" stroke="var(--echo-grip)" stroke-width=".45"/>' +
+      '<rect x="-4" y="-3" width="8" height="5" rx="1" fill="var(--echo-face)"/><circle cy="-3" r="1.4" fill="var(--echo-index)" stroke="white" stroke-width=".5"/></g></svg>' +
+      '<span>R</span><span>L</span></div>' +
+      '<div class="echo-sites" role="group" aria-label="Acoustic window">' + points.map(function (p) {
+        return '<button class="echo-key" type="button" data-site="' + p.site + '">' + p.site + '</button>';
+      }).join('') + '</div></div>' +
+      '<div class="echo-instrument"><div class="echo-signal"><i aria-hidden="true"></i><span></span></div>' +
+      '<div class="echo-contact" role="status"></div>' +
+      '<div class="echo-dials">' + dial('rotation', 'Rotate', 0, 120) + dial('tilt', 'Tilt', -100, 100) +
+      dial('gain', 'Gain', -18, 18) + dial('depth', 'Depth offset', -3, 6) + '</div>' +
+      '<div class="echo-bar"><button type="button" class="echo-key echo-drill">Guided scan</button>' +
+      '<button type="button" class="echo-key echo-reset">Reset probe</button></div></div></div>' +
+      '<div class="echo-coach"><div role="status"></div><button type="button" class="echo-key" hidden>Next plane</button></div>' +
+      '</details>';
+  }
+  function toolsHtml() {
+    return '<div class="echo-tools" role="group" aria-label="Scan tools">' +
+      '<button type="button" class="echo-key echo-ruler" aria-pressed="false">Calipers</button>' +
+      '<button type="button" class="echo-key echo-labels" aria-pressed="true">Labels</button>' +
+      '<button type="button" class="echo-key echo-store">Save frame</button>' +
+      '<button type="button" class="echo-key echo-compare" aria-expanded="false" disabled>Review (0)</button></div>' +
+      '<div class="echo-distance" role="status"></div>';
   }
   function probeMove(viewId) { var p = probeAt(viewId); return 'transform:translate(' + p.x + 'px,' + p.y + 'px) rotate(' + p.turn + 'deg)'; }
   function chestHtml(viewId) {
@@ -223,15 +282,16 @@
      itself is put into .echo-screen once the screen is in the document. */
   function liveHtml(state, ic, notes) {
     var s = state || {}, o = look(s), liveBeat = H.beat(o.id), n = (liveBeat && liveBeat.rhythm === 'afib' ? liveBeat.beats : (H.CASES[o.id] || {}).beats) || 3;
-    return '<div class="echo-live"><div class="echo-stage"><div class="echo-screen"></div><div class="echo-console">' +
+    return '<div class="echo-live' + (s.training ? ' echo-acquiring' : '') + '"><div class="echo-stage"><div class="echo-screen"></div><div class="echo-console">' +
       '<div class="echo-bar"><button type="button" class="echo-key echo-play" data-echo-do="play">' + playHtml(s.playing !== false, ic) + '</button>' +
       '<input type="range" class="echo-cine" min="0" max="' + (n - CINE_STEP) + '" step="' + CINE_STEP + '" value="0" style="--beats:' + n + '" aria-label="Place in the heartbeat"></div>' +
       '<div class="echo-bar">' + group('Picture', MODES.map(function (x) { return press('mode', x[0], o.mode === x[0], x[1]); }).join('')) +
       group('Speed', SPEEDS.map(function (x) { return press('speed', x[0], (s.speed || 1) === x[0], x[1], ' aria-label="' + x[1] + ' ' + x[2] + '"'); }).join('')) +
       group('Stop at', '<button type="button" class="echo-key" data-echo-do="stop" data-value="full">End-diastole</button><button type="button" class="echo-key" data-echo-do="stop" data-value="empty">End-systole</button>') +
       (o.id === 'normal' ? '' : press('ghost', '', !!s.ghost, 'Normal outline')) + '</div>' +
-      '<p class="echo-say" aria-live="polite">' + esc(captionOf(s)) + '</p></div></div>' +
-      '<div class="echo-notes"><div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id).map(function (v) { return press('view', v, v === o.view, esc(SHORT[v])); }).join('') + '</div>' +
+      '<label class="echo-steer"' + (o.mode === 'motion' ? '' : ' hidden') + '>M-mode beam <input type="range" min="-35" max="35" value="0"><span>0°</span></label>' +
+      toolsHtml() + '<p class="echo-say" aria-live="polite">' + esc(captionOf(s)) + '</p></div></div>' +
+      '<div class="echo-notes">' + trainerHtml(o, s.training) + '<div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id).map(function (v) { return press('view', v, v === o.view, esc(SHORT[v])); }).join('') + '</div>' +
       '<div class="echo-phys" role="group" aria-label="Physiology and display">' +
       physSlider('hr', 'Heart rate', s.hr || 75, 50, 110, 1, ' /min') +
       physSlider('preload', 'Preload', s.preload || 1, 0.7, 1.4, 0.05, '×') +
@@ -240,7 +300,7 @@
       physSlider('gain', 'Display gain', s.gain || 1, 0.5, 1.6, 0.05, '×') +
       press('rhythm', (s.rhythm === 'afib' ? 'sinus' : 'afib'), s.rhythm === 'afib', s.rhythm === 'afib' ? 'Sinus rhythm' : 'Atrial fibrillation') +
       '<button type="button" class="echo-key" data-echo-do="physio-reset">Reset physiology</button></div>' +
-      (notes || '') + '</div></div>';
+      (notes || '') + '</div></div><div class="echo-gallery" hidden></div>';
   }
   function getHtml(viewId) {
     return '<h3>Getting this view</h3><div class="echo-get">' + chestHtml(viewId) + viewCardHtml(viewId) + '</div>';
@@ -549,7 +609,7 @@
   root.EchoUI = {
     FIELDS: FIELDS, DERIVED: DERIVED,
     esc: esc, txt: txt, fmt: fmt, tabId: tabId, tabsHtml: tabsHtml,
-    look: look, step: step, physioOf: physioOf, viewsOf: viewsOf, captionOf: captionOf, probeAt: probeAt, probeMove: probeMove, playHtml: playHtml,
+    look: look, step: step, physioOf: physioOf, viewsOf: viewsOf, captionOf: captionOf, probeAt: probeAt, contact: contact, probeMove: probeMove, playHtml: playHtml,
     liveHtml: liveHtml, viewCardHtml: viewCardHtml, scaleHtml: scaleHtml, holeHtml: holeHtml,
     diseaseListHtml: diseaseListHtml, notesHtml: notesHtml, measuredHtml: measuredHtml, measureRowHtml: measureRowHtml,
     referenceHtml: referenceHtml, visualHtml: visualHtml, compute: compute, fieldsHtml: fieldsHtml,

@@ -49,7 +49,7 @@ function create(env) {
   const canvas = doc.createElement('canvas'), ctx = canvas.getContext('2d'), film = doc.createElement('canvas'), fctx = film.getContext('2d');
   film.width = W; film.height = HT; canvas.className = 'echo-canvas'; canvas.setAttribute('role', 'img');
   const image = fctx.createImageData(W, HT), px = new Uint32Array(image.data.buffer), machine = Scan.scanner(W, HT);
-  const now = { id: 'normal', set: null, view: 'plax', mode: '2d', trace: 'inflow', sign: null, ghost: false, title: '', place: '', gain: 1, hr: 75, beatMs: 800 };
+  const now = { id: 'normal', set: null, view: 'plax', mode: '2d', trace: 'inflow', sign: null, ghost: false, title: '', place: '', gain: 1, hr: 75, beatMs: 800, scanGain: 0, depth: 0, miss: 0, oblique: 0, lost: false, beam: 0, hideLabels: false };
   let t = 0.12, playing = !env.reduced(), speed = 1, host = null, seen = true, raf = 0, last = 0, drew = 0, cost = 0, dirty = true, held = false;
   let before = null, heart = null, morph = 1, sweep = 1, split = 0, strip = null, box = { w: 0, h: 0, dpr: 1 }, spoken = '';
 
@@ -103,10 +103,14 @@ function create(env) {
     for (let d = 5; d <= G.depth; d += 5) put(String(d), X(Math.sin(Scan.HALF) * d) + 14, Y(Math.cos(Scan.HALF) * d) + 4, '500 11px ' + MONO, DIM);
     ctx.fillStyle = LINE; ctx.beginPath(); ctx.arc(X(0) + 13, Y(0) + 5, 3.2, 0, 7); ctx.fill();
     put(SHORT[now.view], L.pad + 2, L.pad + 12, '600 ' + (L.small ? 12 : 14) + 'px ' + SANS, INK); put(phase(), L.pad + 2, L.pad + (L.small ? 27 : 30), '500 ' + tiny + 'px ' + SANS, LINE);
-    const what = now.mode === 'doppler' ? { CW: 'Continuous wave', PW: 'Pulsed wave', TDI: 'Tissue Doppler' }[S.TRACES[now.trace].kind] : now.mode === 'colour' ? 'Colour Doppler' : '2D';
+    const what = now.mode === 'motion' ? 'M-mode' : now.mode === 'doppler' ? { CW: 'Continuous wave', PW: 'Pulsed wave', TDI: 'Tissue Doppler' }[S.TRACES[now.trace].kind] : now.mode === 'colour' ? 'Colour Doppler' : '2D';
     put(what, L.w - L.pad - 2, L.pad + 12, '600 ' + tiny + 'px ' + SANS, INK, 'right'); put(Math.round(now.hr || 75) + ' bpm · model', L.w - L.pad - 2, L.pad + (L.small ? 27 : 30), '500 11px ' + MONO, DIM, 'right');
     if (now.mode === 'colour') { const x = L.w - L.pad - 12, y = L.pad + 44, h = Math.min(110, f.h * 0.3); for (let i = 0; i < h; i++) { const c = Scan.ramp((1 - 2 * (i + 0.5) / h) * Scan.NYQUIST * 0.999); ctx.fillStyle = 'rgb(' + c.map(Math.round).join() + ')'; ctx.fillRect(x, y + i, 9, 1.5); } put('toward', x - 5, y + 8, '500 10px ' + SANS, DIM, 'right'); put('away', x - 5, y + h, '500 10px ' + SANS, DIM, 'right'); put(Math.round(Scan.NYQUIST * 100) + ' cm/s', x + 9, y + h + 14, '500 10px ' + MONO, DIM, 'right'); }
-    if (sweep < 1) return;
+    if (now.mode === 'motion') {
+      ctx.strokeStyle = LINE; ctx.lineWidth = 1.3; ctx.beginPath();
+      ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(G.depth * Math.sin(beam())), Y(G.depth * Math.cos(beam()))); ctx.stroke();
+    }
+    if (sweep < 1 || ruler || now.oblique > 0.5 || Math.abs(now.miss) > 0.5) return;
     /* The normal heart's outline at the same moment. */
     if (now.ghost && now.id !== 'normal') {
       ctx.save(); ctx.strokeStyle = NORMAL; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); clip(L, G);
@@ -119,11 +123,11 @@ function create(env) {
       ctx.restore();
     }
     const quiet = now.sign ? 0.62 : 1; ctx.save(); ctx.globalAlpha = quiet; ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 4;
-    pose.labels.forEach(l => { const x = X(l[1]), y = Y(l[2]); if (x > f.x + 8 && x < f.x + f.w - 8) put(l[0], x, y + 4, '600 ' + (L.small ? 11 : 13) + 'px ' + SANS, INK, 'center'); }); ctx.restore();
+    if (!now.hideLabels) pose.labels.forEach(l => { const x = X(l[1]), y = Y(l[2]); if (Math.hypot(l[1], l[2]) < G.depth && x > f.x + 8 && x < f.x + f.w - 8) put(l[0], x, y + 4, '600 ' + (L.small ? 11 : 13) + 'px ' + SANS, INK, 'center'); }); ctx.restore();
     if (now.mode === 'doppler') {                          // the line the Doppler looks along, and where on it
       const g = pose.marks[S.TRACES[now.trace].gate]; if (g) { const a = Math.atan2(g[0], g[1]), r = Math.hypot(g[0], g[1]); ctx.save(); ctx.strokeStyle = MARK; ctx.lineWidth = 1.2; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(X(0), Y(0.4)); ctx.lineTo(X(Math.sin(a) * G.depth * 0.98), Y(Math.cos(a) * G.depth * 0.98)); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 2; const nx = Math.cos(a) * 8, ny = -Math.sin(a) * 8; [-0.28, 0.28].forEach(d => { const x = X(Math.sin(a) * (r + d)), y = Y(Math.cos(a) * (r + d)); ctx.beginPath(); ctx.moveTo(x - nx, y - ny); ctx.lineTo(x + nx, y + ny); ctx.stroke(); }); ctx.restore(); }
     }
-    if (now.sign && now.mode !== 'doppler') point(L, pose, X, Y, cm);
+    if (now.sign && now.mode !== 'doppler' && now.mode !== 'motion') point(L, pose, X, Y, cm);
   }
   function clip(L, G) { const f = L.film, z = f.w / W, x = f.x + G.ox * z, y = f.y + G.oy * z; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, G.depth * G.px * z, Math.PI / 2 - Scan.HALF, Math.PI / 2 + Scan.HALF); ctx.closePath(); ctx.clip(); }
 
@@ -158,7 +162,45 @@ function create(env) {
   }
   function panel(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
-  /* The ECG, and the Doppler over it on the same clock. Both are swept: a gap runs ahead of now. */
+  /* The ECG, and the Doppler or M-mode over it on the same clock. Both are swept: a gap runs ahead of now. */
+  const hasStrip = () => now.mode === 'motion' || now.mode === 'doppler';
+  const beam = () => (now.beam || 0) * Math.PI / 180;
+  let motion = null, sequence = null;
+  function motionStrip(L, n) {
+    const d = L.dop, D = sector.depth, b = H.beat(H.CASES[now.id] ? now.id : 'normal'), beatMs = now.beatMs || BEAT;
+    const cycle = JSON.stringify([now.id, now.view, now.set, b && b.hr, b && b.rhythm, b && b.n]);
+    if (!sequence || sequence.cycle !== cycle) {
+      const poses = Array.from({ length: b.n }, (_, i) => H.pose(now.view, H.state(now.id, i * b.beats / b.n, now.set)));
+      sequence = { cycle, poses };
+    }
+    const key = [cycle, D, now.gain, now.scanGain, now.beam, now.miss, now.oblique, beatMs].join();
+    if (!motion || motion.key !== key) {
+      const c = doc.createElement('canvas'), g = c.getContext('2d');
+      c.width = b.n; c.height = machine.samples;
+      const pixels = g.createImageData(c.width, c.height), out = new Uint32Array(pixels.data.buffer);
+      for (let i = 0; i < b.n; i++) {
+        const at = i * b.beats / b.n, pose = sequence.poses[i];
+        pose.depth = D;
+        machine.line(pose, beam(), { gain: now.gain || 1, scanGain: now.scanGain || 0, miss: now.miss, oblique: now.oblique, frame: Math.round(at * beatMs / FRAME) }, out, i, b.n);
+      }
+      g.putImageData(pixels, 0, 0);
+      motion = { key, c };
+    }
+    ctx.globalAlpha = ease(split);
+    const width = d.w * b.beats / n;
+    for (let i = 0; i < n / b.beats; i++) ctx.drawImage(motion.c, d.x + width * i, d.y, width, d.h);
+    ctx.strokeStyle = FAINT; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i = 0; i <= D; i++) {
+      const y = d.y + d.h * i / D;
+      ctx.moveTo(i % 5 ? d.x + d.w : d.x, y); ctx.lineTo(d.x + d.w + 4, y);
+      if (i && !(i % 5)) put(String(i), d.x + d.w + 6, y + 3, '500 10px ' + MONO, DIM);
+    }
+    ctx.stroke();
+    put('cm', d.x + d.w + 6, d.y + 7, '500 10px ' + MONO, DIM);
+    const x = d.x + d.w * mod(t, n) / n;
+    ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, d.y); ctx.lineTo(x, d.y + d.h); ctx.stroke();
+  }
+
   let lead = null;
   function traces(L) {
     const n = span(), e = L.ecg, low = heart.low, x = e.x + mod(t, n) / n * e.w, mid = e.y + e.h * 0.70, gain = e.h * 0.58;
@@ -170,7 +212,10 @@ function create(env) {
       const path = new win.Path2D(); for (let i = 0, N = n * 160; i <= N; i++) path.lineTo(e.x + i / N * e.w, mid - leadAt(i / 160) * gain); lead = { key, path };
     }
     ctx.save(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.7; ctx.lineJoin = 'round'; ctx.stroke(lead.path); ctx.fillStyle = GROUND; ctx.fillRect(x + 2, e.y - 4, 12, e.h + 10); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, mid - leadAt(t) * gain, 3.4, 0, 7); ctx.fill();
-    if (split > 0.02) {
+    if (split > 0.02 && now.mode === 'motion') motionStrip(L, n);
+    else if (split > 0.02 && now.mode === 'doppler' && (Math.abs(now.miss) > 0.5 || now.oblique > 0.5)) {
+      put('Realign the probe for Doppler', L.w / 2, L.dop.y + L.dop.h / 2, '600 12px ' + SANS, DIM, 'center');
+    } else if (split > 0.02) {
       const d = L.dop, k = ease(split), s = stripOf(Math.round(d.w), Math.round(d.h)), R = s.R, Y = v => d.y + (R.up - v) / (R.up - R.down) * d.h, X = at => d.x + mod(at, n) / n * d.w; ctx.globalAlpha = k;
       ctx.drawImage(s.c, d.x, d.y, d.w, d.h); ctx.strokeStyle = FAINT; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(d.x, Y(0)); ctx.lineTo(d.x + d.w, Y(0)); ctx.stroke();
       const every = Math.max(1, Math.ceil(16 / (R.step / (R.up - R.down) * d.h))); for (let i = Math.round(R.down / R.step); i <= Math.round(R.up / R.step); i++) { if (i % every) continue; const v = i * R.step, y = Y(v); ctx.strokeStyle = FAINT; ctx.beginPath(); ctx.moveTo(d.x + d.w, y); ctx.lineTo(d.x + d.w + 4, y); ctx.stroke(); if (y > d.y + 4 && y < d.y + d.h - 1) put(R.step < 1 ? v.toFixed(1) : String(v), d.x + d.w + 7, y + 4, '500 10px ' + MONO, DIM); }
@@ -188,26 +233,128 @@ function create(env) {
     return f < 0.45 ? 'Contraction' : 'Relaxation';
   }
 
+  /* Frozen 2D measurements. Endpoints stay in the scan's centimetres. */
+  let sector = null, ruler = null;
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const inFan = q => Math.abs(Math.atan2(q.x, q.y)) < Scan.HALF && Math.hypot(q.x, q.y) < sector.depth && q.y > 0.2;
+  const length = () => ruler && ruler.points.length === 2 ? distance(ruler.points[0], ruler.points[1]).toFixed(2) + ' cm' : '';
+  function drawRuler(L) {
+    const f = L.film, p = ruler.points, { x, y, cm } = sector;
+    const project = q => ({ x: x + q.x * cm, y: y + q.y * cm });
+    const points = p.map(project), a = points[0], b = points[1];
+    ctx.save();
+    ctx.strokeStyle = NORMAL; ctx.lineWidth = 1.6; ctx.shadowColor = GROUND; ctx.shadowBlur = 3;
+    if (b) { ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]); }
+    function cross(at, active) {
+      ctx.strokeStyle = active ? LINE : NORMAL;
+      ctx.beginPath(); ctx.moveTo(at.x - 9, at.y); ctx.lineTo(at.x + 9, at.y); ctx.moveTo(at.x, at.y - 9); ctx.lineTo(at.x, at.y + 9); ctx.stroke();
+      if (active) { ctx.beginPath(); ctx.arc(at.x, at.y, 12, 0, 2 * Math.PI); ctx.stroke(); }
+    }
+    points.forEach((at, i) => cross(at, i === ruler.index));
+    if (ruler.pointer !== null) {
+      const q = points[ruler.index], r = Math.min(48, f.h / 5);
+      const lens = { x: q.x > L.w / 2 ? r + L.pad : L.w - r - L.pad, y: f.y + f.h - r };
+      ctx.save(); ctx.beginPath(); ctx.arc(lens.x, lens.y, r, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = GROUND; ctx.fillRect(lens.x - r, lens.y - r, 2 * r, 2 * r);
+      ctx.drawImage(film, lens.x + (f.x - q.x) * 2, lens.y + (f.y - q.y) * 2, f.w * 2, f.h * 2);
+      ctx.strokeStyle = LINE; ctx.stroke(); cross(lens, false); ctx.restore();
+    }
+    if (b) put(length(), L.w - L.pad, L.ecg.y - 6, '600 14px ' + MONO, NORMAL, 'right');
+    ctx.restore();
+  }
+  function settle() {
+    morph = sweep = 1; before = null; split = hasStrip() ? 1 : 0;
+    if (host) draw();
+  }
+  function calipers(on) {
+    drop();
+    if (on && !now.lost && !hasStrip()) {
+      play(false);
+      ruler = { points: [], index: 0, pointer: null };
+      canvas.tabIndex = 0; canvas.classList.add('echo-measuring');
+      canvas.setAttribute('role', 'application');
+      canvas.setAttribute('aria-label', 'Distance calipers. Enter places a point. Arrow keys adjust it. Escape exits.');
+      settle(); canvas.focus({ preventScroll: true });
+    } else {
+      ruler = null; canvas.removeAttribute('tabindex'); canvas.classList.remove('echo-measuring');
+      canvas.setAttribute('role', 'img'); spoken = ''; name(); dirty = true; wake();
+    }
+    tell();
+  }
+  function pick(e) {
+    const boxNow = canvas.getBoundingClientRect();
+    const q = { x: (e.clientX - boxNow.left - sector.x) / sector.cm, y: (e.clientY - boxNow.top - sector.y) / sector.cm };
+    if (!inFan(q)) return;
+    const p = ruler.points;
+    if (e.type === 'pointerdown') {
+      const nearest = p.length === 2 && distance(q, p[1]) < distance(q, p[0]) ? 1 : 0;
+      ruler.index = p.length === 2 ? nearest : p.length;
+      ruler.pointer = e.pointerId;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* pointer already gone */ }
+    }
+    p[ruler.index] = q; dirty = true; wake();
+  }
+  canvas.addEventListener('keydown', e => {
+    if (!ruler) return;
+    if (e.key === 'Escape') { e.preventDefault(); calipers(false); return; }
+    const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const v = arrows[e.key], p = ruler.points;
+    if (!v && e.key !== 'Enter') return;
+    e.preventDefault(); e.stopPropagation();
+    if (!p.length) p.push({ x: 0, y: sector.depth / 2 });
+    else if (!v) { ruler.index = 1 - ruler.index; if (!p[1]) p.push({ x: 0, y: sector.depth * 0.6 }); }
+    if (v) {
+      const q = p[ruler.index], step = e.shiftKey ? 0.5 : 0.05;
+      const to = { x: q.x + v[0] * step, y: q.y + v[1] * step };
+      if (inFan(to)) p[ruler.index] = to;
+    }
+    dirty = true; wake(); tell();
+  });
+  function snapshot() {
+    if (!host || now.lost || !box.w || (ruler && ruler.pointer !== null)) return null;
+    settle();
+    const copy = doc.createElement('canvas'), g = copy.getContext('2d');
+    copy.width = canvas.width; copy.height = canvas.height + Math.round(54 * box.dpr);
+    g.fillStyle = GROUND; g.fillRect(0, 0, copy.width, copy.height); g.drawImage(canvas, 0, 0);
+    g.scale(box.dpr, box.dpr); g.font = '600 12px ' + SANS;
+    g.fillStyle = LINE; g.fillText('SIMULATED  /  ' + now.title, 12, box.h + 16, box.w - 24);
+    const info = [phase(), now.mode === 'motion' ? 'Beam ' + (now.beam || 0) + '°' : '', (sector ? sector.depth : '') + ' cm depth', (now.gain || 1) + '×', length()].filter(Boolean).join(' · ');
+    g.fillStyle = INK; g.fillText(info, 12, box.h + 36, box.w - 24);
+    return { url: copy.toDataURL('image/png'), title: now.title + ' · ' + SHORT[now.view], info, view: now.view };
+  }
+
   function draw() {
     if (!box.w) return; const from = win.performance.now(), L = layout(), own = H.state(now.id, t, now.set);
     heart = morph < 1 && before ? H.blend(before, own, ease(morph)) : own;
-    const pose = H.pose(now.view, heart), beatMs = now.beatMs || BEAT, G = machine.draw(pose, px, { frame: Math.round(t * beatMs / FRAME), colour: now.mode === 'colour', still: !playing || held, reveal: sweep < 1 ? ease(sweep) : 1, gain: now.gain || 1 });
-    fctx.putImageData(image, 0, 0); ctx.setTransform(box.dpr, 0, 0, box.dpr, 0, 0); ctx.fillStyle = GROUND; ctx.fillRect(0, 0, L.w, L.h);
+    ctx.setTransform(box.dpr, 0, 0, box.dpr, 0, 0); ctx.fillStyle = GROUND; ctx.fillRect(0, 0, L.w, L.h);
+    if (now.lost) {
+      put('No acoustic window', L.w / 2, L.h / 2, '600 14px ' + SANS, INK, 'center');
+      dirty = false; if (env.moved) env.moved(state()); return;
+    }
+    const pose = H.pose(now.view, heart), beatMs = now.beatMs || BEAT;
+    pose.depth += now.depth || 0;
+    const G = machine.draw(pose, px, { frame: Math.round(t * beatMs / FRAME), colour: now.mode === 'colour', still: !playing || held, reveal: sweep < 1 ? ease(sweep) : 1, gain: now.gain || 1, scanGain: now.scanGain || 0, miss: now.miss || 0, oblique: now.oblique || 0 });
+    fctx.putImageData(image, 0, 0);
     ctx.imageSmoothingEnabled = true; ctx.drawImage(film, L.film.x, L.film.y, L.film.w, L.film.h);
     /* The sector's own edge, so the fan ends on a line and not in a fade. */
     { const z = L.film.w / W, x = L.film.x + G.ox * z, y = L.film.y + G.oy * z, r = G.depth * G.px * z; ctx.save(); ctx.strokeStyle = 'rgba(176,196,214,.62)'; ctx.lineWidth = 1.35; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, Math.PI / 2 - Scan.HALF, Math.PI / 2 + Scan.HALF); ctx.closePath(); ctx.stroke(); ctx.restore(); }
     if (sweep < 1) { const a = (ease(sweep) * 2 - 1) * Scan.HALF, z = L.film.w / W, x = L.film.x + G.ox * z, y = L.film.y + G.oy * z, r = G.depth * G.px * z; ctx.strokeStyle = 'rgba(125,211,252,.75)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(a) * r, y + Math.cos(a) * r); ctx.stroke(); }
-    write(L, G, pose); traces(L); dirty = false; if (env.moved) env.moved(state()); cost = cost * 0.8 + (win.performance.now() - from) * 0.2;
+    const f = L.film, z = f.w / W;
+    sector = { x: f.x + G.ox * z, y: f.y + G.oy * z, cm: G.px * z, depth: G.depth };
+    write(L, G, pose); traces(L);
+    if (ruler) drawRuler(L);
+    dirty = false; if (env.moved) env.moved(state()); cost = cost * 0.8 + (win.performance.now() - from) * 0.2;
   }
   /* What the picture is, for a reader who does not see it. Said when what it shows is changed, and not at every frame: a trace
      is read from end to end for it. */
   function name() {
-    const say = [now.place, now.title, now.mode === 'doppler' ? S.TRACES[now.trace].name + ', ' + S.read(now.id, now.trace, root.Echo).note : now.sign ? now.sign.say : ''].filter(Boolean).join('. ');
+    if (ruler) return;
+    const say = now.lost ? 'No acoustic window' : [now.place, now.title, now.mode === 'motion' ? 'M-mode, beam ' + (now.beam || 0) + ' degrees' : now.mode === 'doppler' ? S.TRACES[now.trace].name + ', ' + S.read(now.id, now.trace, root.Echo).note : now.sign ? now.sign.say : ''].filter(Boolean).join('. ');
     if (say !== spoken) { spoken = say; canvas.setAttribute('aria-label', 'Simulated echocardiogram. ' + say); }
   }
 
   /* ── the clock ── */
-  const busy = () => morph < 1 || sweep < 1 || split !== (now.mode === 'doppler' ? 1 : 0);
+  const busy = () => morph < 1 || sweep < 1 || split !== (hasStrip() ? 1 : 0);
   const wake = () => { if (!raf && host && seen && (dirty || busy() || (playing && !held))) raf = win.requestAnimationFrame(tick); };
   function tick(ts) {
     raf = 0; if (!host || !doc.documentElement.contains(canvas)) { host = null; return; }
@@ -217,13 +364,13 @@ function create(env) {
     last = ts; drew = ts;
     if (playing && !held) t = mod(t + dt / (now.beatMs || BEAT) * speed, 60);
     morph = Math.min(1, morph + dt / MORPH); sweep = Math.min(1, sweep + dt / SWEEP);
-    const to = now.mode === 'doppler' ? 1 : 0; split = split < to ? Math.min(to, split + dt / SPLIT) : Math.max(to, split - dt / SPLIT);
+    const to = hasStrip() ? 1 : 0; split = split < to ? Math.min(to, split + dt / SPLIT) : Math.max(to, split - dt / SPLIT);
     if (morph === 1) before = null;
     draw(); wake();
   }
   function idle() { last = 0; }                             // the clock does not count the time it was stopped for
   const tell = () => { if (env.changed) env.changed(state()); };
-  const state = () => ({ t, playing, speed, phase: phase(), beats: span(), drawing: !!raf, shown: Object.assign({}, now) });
+  const state = () => ({ measuring: !!ruler, points: ruler ? ruler.points.length : 0, distance: length(), t, playing, speed, phase: phase(), beats: span(), drawing: !!raf, shown: Object.assign({}, now) });
   /* The R wave, and the moment the left ventricle is smallest, in the beat it is in: a heart the breath changes is five beats
      long, each its own. */
   function stop(which) {
@@ -233,18 +380,19 @@ function create(env) {
   }
 
   function show(o) {
+    if (ruler && (o.view || o.lost || o.miss || o.oblique || o.depth !== undefined)) calipers(false);
     const was = Object.assign({}, now), still = env.reduced(); Object.assign(now, o);
     const other = was.id !== now.id || JSON.stringify(was.set || null) !== JSON.stringify(now.set || null);
     if (was.view !== now.view && host) { sweep = still ? 1 : 0; morph = 1; before = null; }
     else if (other && heart && host) { before = heart; morph = still ? 1 : 0; }
-    if (still || !host) split = now.mode === 'doppler' ? 1 : 0;
+    if (still || !host) split = hasStrip() ? 1 : 0;
     /* A sign's own moment, when it is the sign just chosen. After that the place in the beat is the reader's: the outline, the
        colour, or the screen drawn again leaves the picture where they stopped it. */
     if (o.at !== undefined && was.sign !== now.sign && !playing) t = o.at;
     name(); dirty = true; wake();
   }
-  function play(on) { if (playing === !!on) return; playing = !!on; idle(); dirty = true; wake(); tell(); }
-  function seek(x) { t = mod(x, 60); dirty = true; wake(); tell(); }
+  function play(on) { if (ruler && on) calipers(false); if (playing === !!on) return; playing = !!on; idle(); dirty = true; wake(); tell(); }
+  function seek(x) { if (ruler) calipers(false); t = mod(x, 60); dirty = true; wake(); tell(); }
 
   /* ── its size, and whether it can be seen ── */
   function measure() {
@@ -264,21 +412,24 @@ function create(env) {
     if (!host) { if (env.reduced()) playing = false; else sweep = 0; }     // the first picture, and the first after another screen: swept in, or still where that was asked for since
     drop(); host = el; seen = true; el.appendChild(canvas); idle(); measure(); if (sizes) sizes.observe(el); if (sight) sight.observe(canvas); dirty = true; wake();
   }
-  function detach() { drop(); if (raf) win.cancelAnimationFrame(raf); raf = 0; if (sizes) sizes.disconnect(); if (sight) sight.disconnect(); host = null; if (canvas.parentNode) canvas.parentNode.removeChild(canvas); }
+  function detach() { sequence = motion = null; if (ruler) calipers(false); drop(); if (raf) win.cancelAnimationFrame(raf); raf = 0; if (sizes) sizes.disconnect(); if (sight) sight.disconnect(); host = null; if (canvas.parentNode) canvas.parentNode.removeChild(canvas); }
 
   /* ── the finger ── */
   let grip = null;
   const drop = () => { grip = null; held = false; };        // a canvas that is moved loses its finger, and is never told that it lifted
-  canvas.addEventListener('pointerdown', e => { if (e.button) return; grip = { id: e.pointerId, x: e.clientX, y: e.clientY, t, moved: false }; });
+  canvas.addEventListener('pointerdown', e => { if (e.button) return; if (ruler) { if (ruler.pointer === null) pick(e); return; } grip = { id: e.pointerId, x: e.clientX, y: e.clientY, t, moved: false }; });
   canvas.addEventListener('pointermove', e => {
+    if (ruler) { if (ruler.pointer === e.pointerId) pick(e); return; }
     if (!grip || e.pointerId !== grip.id) return; const dx = e.clientX - grip.x, dy = e.clientY - grip.y;
     if (!held) { if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return; if (Math.abs(dy) >= Math.abs(dx)) { grip = null; return; } held = true; grip.moved = true; grip.x = e.clientX; try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* a pointer already gone */ } return; }
     seek(grip.t + dx / Math.max(1, box.w) * span());
   });
-  const let_go = e => { if (!grip || e.pointerId !== grip.id) return; const tapped = !grip.moved && e.type === 'pointerup'; grip = null; if (held) { held = false; idle(); dirty = true; wake(); } else if (tapped) play(!playing); };
+  const let_go = e => {
+    if (ruler && ruler.pointer === e.pointerId) { ruler.pointer = null; dirty = true; wake(); tell(); return; }
+    if (!grip || e.pointerId !== grip.id) return; const tapped = !grip.moved && e.type === 'pointerup'; grip = null; if (held) { held = false; idle(); dirty = true; wake(); } else if (tapped) play(!playing); };
   canvas.addEventListener('pointerup', let_go); canvas.addEventListener('pointercancel', let_go);
 
-  return { canvas, attach, detach, show, play, seek, stop, state, speed(n) { speed = n; tell(); } };
+  return { canvas, calipers, snapshot, attach, detach, show, play, seek, stop, state, speed(n) { speed = n; tell(); } };
 }
 
 root.EchoView = { create, MORPH, SWEEP, SPLIT };

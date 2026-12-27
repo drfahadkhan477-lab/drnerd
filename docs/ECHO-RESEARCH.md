@@ -125,6 +125,16 @@ The diagnosis pictures that the physiology source check also reads:
 Whether any of these readings should change a recipe or a sentence is left
 for the owner.
 
+## Acquisition practice
+
+The Reference picture can open a live probe trainer on a synthetic mannequin.
+Drag to a window, then rotate and tilt to the plane. Missing the window blanks
+the image. An oblique plane loses echoes with depth. Gain and depth change the
+scan only. M-mode draws one steerable beam against time. Calipers measure a
+frozen 2D or colour frame in centimetres. Two saved frames stay in memory until
+reload. This trainer does not add a pressures panel. Left atrial mean pressure
+is not a wedge pressure. The drawings have had no clinical review.
+
 ## Visual guide
 
 The normal heart, stopped at end-diastole and at end-systole, beside a real echo

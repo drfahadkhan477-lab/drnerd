@@ -100,10 +100,10 @@ function scanner(w, h) {
   }
 
   /* One outline of one tissue, filled along each beam it crosses. */
-  function lay(P, k, id, depth) {
+  function lay(P, k, id, depth, first, last) {
     const n = Math.min(P.length, 2048); let lo = 1e9, hi = -1e9;
     for (let i = 0; i < n; i++) { const x = P[i][0], y = P[i][1], u = beamOf(Math.atan2(x, Math.max(1e-4, y))); pu[i] = u; pv[i] = Math.sqrt(x * x + y * y) / depth * (NS - 1); if (u < lo) lo = u; if (u > hi) hi = u; }
-    for (let u = Math.max(0, Math.ceil(lo)), end = Math.min(NB - 1, Math.floor(hi)); u <= end; u++) {
+    for (let u = Math.max(first, Math.ceil(lo)), end = Math.min(last, Math.floor(hi)); u <= end; u++) {
       let c = 0;
       for (let i = 0, j = n - 1; i < n; j = i++) if ((pu[i] > u) !== (pu[j] > u) && c < 64) hit[c++] = pv[i] + (u - pu[i]) / (pu[j] - pu[i]) * (pv[j] - pv[i]);
       for (let i = 1; i < c; i++) { const x = hit[i]; let j = i - 1; for (; j >= 0 && hit[j] > x; j--) hit[j + 1] = hit[j]; hit[j + 1] = x; }
@@ -118,12 +118,19 @@ function scanner(w, h) {
     return ((WET[kind[a - 6]] ? 1 : 0) + (WET[kind[a + 6]] ? 0 : 1) + (WET[kind[b - 6]] ? 1 : 0) + (WET[kind[b + 6]] ? 0 : 1)) / 4;
   }
 
-  function echoes(pose, D) {
+  /* A missed window shades one side of the fan. An oblique plane loses echoes
+     with depth. Both are teaching effects and do not change the flow model.
+     scanGain is the probe's receiver gain in decibels; display gain stays a
+     multiplier on the finished grey. */
+  function echoes(pose, D, opt, first, last) {
+    const scanGain = opt.scanGain || 0, miss = opt.miss || 0, oblique = opt.oblique || 0;
     const spark = pose.spark || 0, smoke = pose.smoke || 0, fx = frame * 37 & 255, fy = frame * 91 & 511;
     loud.set(LOUD); loud[K.MUSCLE] = mix(-23, -14.5, spark); loud[K.SMOKE] = mix(-58, -41, smoke);
     const rough = mix(0.95, 1.3, spark), la = pose.labels.find(l => l[0] === 'LA') || [0, 0, 9], su = beamOf(Math.atan2(la[1], la[2])), sv = Math.hypot(la[1], la[2]) / D * NS;
     const c = Math.cos(frame * 0.022) * 0.42, z = Math.sin(frame * 0.022) * 0.42;       // stagnant blood turns slowly about the atrium's middle
-    for (let u = 0; u < NB; u++) {
+    for (let u = first; u <= last; u++) {
+      const across = u / (NB - 1), edge = miss < 0 ? across : 1 - across;
+      const shadow = Math.abs(miss) * (10 + 45 * smooth((Math.abs(miss) - edge) * 3));
       let shade = 0, was = 0, was2 = 0; const col = u * NS, wet = (u * 3 + fx & 255) * NY;
       for (let v = 0; v < NS; v++) {
         const q = col + v, k = kind[q], is = WET[k]; let e = loud[k];
@@ -138,7 +145,7 @@ function scanner(w, h) {
           if (k === K.CALC && shade < 20) shade += 1.7;
         }
         was2 = was; was = is;
-        const x = 1 + (e - shade + depthGain[v] + sideGain[u]) / RANGE;
+        const x = 1 + (e + scanGain - shade - shadow - oblique * (16 + 23 * v / NS) + depthGain[v] + sideGain[u]) / RANGE;
         val[q] = x < 0 ? 0 : x > 1 ? 1 : x;
       }
     }
@@ -176,15 +183,40 @@ function scanner(w, h) {
     }
   }
 
+  /* M-mode takes one beam at successive instants, with the same receiver as 2D. */
+  function sample(pose, opt, first, last) {
+    const D = pose.depth, chest = Math.round(pose.chest / D * NS);
+    frame = opt.frame || 0;
+    kind.fill(K.LUNG, first * NS, (last + 1) * NS);
+    part.fill(0, first * NS, (last + 1) * NS);
+    for (let u = first; u <= last; u++) kind.fill(K.CHEST, u * NS, u * NS + chest);
+    pose.shapes.forEach((s, i) => {
+      const id = Math.min(255, i + 1);
+      lay(s[1], s[0], id, D, first, last);
+      du[id] = Math.round(s[2] / 8 / HALF * NB / 2);
+      dv[id] = Math.round(s[3] / D * NS);
+    });
+    echoes(pose, D, opt, first, last);
+  }
+  function line(pose, angle, opt, pixels, column, stride) {
+    fit(pose.depth);
+    const u = clamp(Math.round(beamOf(angle)), 3, NB - 4);
+    sample(pose, opt || {}, u - 3, u + 3);
+    const gain = opt && opt.gain > 0 ? opt.gain : 1;
+    for (let v = 0; v < NS; v++) {
+      const q = u * NS + v, g = (val[q - NS] + 2 * val[q] + val[q + NS]) / 4;
+      pixels[column + stride * v] = GREY[Math.max(0, Math.min(255, g * gain * 255 | 0))];
+    }
+  }
+
   function draw(pose, out, o) {
-    const D = pose.depth, opt = o || {}, keep = opt.still ? 0 : 0.34, swept = opt.reveal === undefined ? NB : Math.round(opt.reveal * NB), gain = opt.gain > 0 ? opt.gain : 1; if (fit(D)) out.fill(0); frame = opt.frame || 0;   // a new sector leaves none of the last one at its edge
-    kind.fill(K.LUNG); part.fill(0); const chest = Math.round(pose.chest / D * NS); for (let u = 0; u < NB; u++) kind.fill(K.CHEST, u * NS, u * NS + chest);
-    pose.shapes.forEach((s, i) => { const id = Math.min(255, i + 1); lay(s[1], s[0], id, D); du[id] = Math.round(s[2] / 8 / HALF * NB / 2); dv[id] = Math.round(s[3] / D * NS); });
-    echoes(pose, D);
+    const D = pose.depth, opt = o || {}, keep = opt.still ? 0 : 0.34, swept = opt.reveal === undefined ? NB : Math.round(opt.reveal * NB), gain = opt.gain > 0 ? opt.gain : 1; if (fit(D)) out.fill(0);   // a new sector leaves none of the last one at its edge
+    sample(pose, opt, 0, NB - 1);
     /* The beam has a width, so neighbours share; and the eye of the machine lingers on the frame before. */
     for (let u = 0; u < NB; u++) { const c = u * NS, l = (u ? u - 1 : 0) * NS, r = (u < NB - 1 ? u + 1 : u) * NS; if (u >= swept) { seen.fill(0, c, c + NS); continue; } for (let v = 0; v < NS; v++) seen[c + v] = seen[c + v] * keep + (val[l + v] * 0.25 + val[c + v] * 0.5 + val[r + v] * 0.25) * (1 - keep); }
     const flows = opt.colour && swept >= NB ? pose.flow : []; ca.fill(0); cv.fill(0); flows.forEach(f => stream(f, D));
     const { at, ix, ax, ay, cx, bx, by } = lut, n = at.length, tint = flows.length > 0;
+    const colourGain = 1 - Math.max(Math.abs(opt.miss || 0), opt.oblique || 0);
     for (let p = 0; p < n; p++) {
       const q = ix[p], x = ax[p], y = ay[p], g0 = seen[q], g1 = seen[q + NS], a = g0 + (seen[q + 1] - g0) * y, g = a + (g1 + (seen[q + NS + 1] - g1) * y - a) * x;
       if (tint) {
@@ -194,7 +226,7 @@ function scanner(w, h) {
         /* Colour stays in the blood, and a margin inside the sector, so a stream that reaches the far wall does not paint the rim. */
         if (FLOW[kind[uu * NS + vv]] && rr < geom.depth - 0.55 && sum > 0.02 && g < 0.66) {
           const X = bx[p], Y = by[p], w0 = (1 - X) * (1 - Y), w1 = (1 - X) * Y, w2 = X * (1 - Y), w3 = X * Y;
-          const A = (ca[c] * w0 + ca[c + 1] * w1 + ca[c + CS] * w2 + ca[c + CS + 1] * w3) * (g > 0.5 ? (0.66 - g) / 0.16 : 1), G = g * g * (1.62 - 0.62 * g) * 243 * (1 - A), k = A / Math.max(1e-3, ca[c] * w0 + ca[c + 1] * w1 + ca[c + CS] * w2 + ca[c + CS + 1] * w3);
+          const A = colourGain * (ca[c] * w0 + ca[c + 1] * w1 + ca[c + CS] * w2 + ca[c + CS + 1] * w3) * (g > 0.5 ? (0.66 - g) / 0.16 : 1), G = g * g * (1.62 - 0.62 * g) * 243 * (1 - A), k = A / Math.max(1e-3, ca[c] * w0 + ca[c + 1] * w1 + ca[c + CS] * w2 + ca[c + CS + 1] * w3);
           out[at[p]] = (255 << 24 | (cb[c] * w0 + cb[c + 1] * w1 + cb[c + CS] * w2 + cb[c + CS + 1] * w3) * k + G << 16 | (cg[c] * w0 + cg[c + 1] * w1 + cg[c + CS] * w2 + cg[c + CS + 1] * w3) * k + G << 8 | (cr[c] * w0 + cr[c + 1] * w1 + cr[c + CS] * w2 + cr[c + CS + 1] * w3) * k + G) >>> 0;
           continue;
         }
@@ -204,7 +236,7 @@ function scanner(w, h) {
     return geom;
   }
   const near = (x, y) => { const u = beamOf(Math.atan2(x, y)), v = Math.hypot(x, y) / geom.depth; return u < 0 || u > NB - 1 || v >= 1 ? null : [u / (NB - 1), v]; };
-  return { draw, w, h,
+  return { draw, line, samples: NS, w, h,
     tissueAt(x, y) { const p = near(x, y); return p ? kind[Math.round(p[0] * (NB - 1)) * NS + Math.round(p[1] * (NS - 1))] : -1; },
     flowAt(x, y) { const p = near(x, y); return p ? cv[Math.min(CB - 1, p[0] * CB | 0) * CS + Math.min(CS - 1, p[1] * CS | 0)] : 0; } };
 }
