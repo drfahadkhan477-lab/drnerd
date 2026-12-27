@@ -7,6 +7,7 @@
      grounded(userText, q, limit, budget, env)   grounded mode: the notes alone, each in the fence, as many as fit the
                                                  budget; { text, hits, used, full }, or a plain refusal to teach from
                                                  anything else when the notes hold nothing
+     readPassage(source, refs)                 recover the saved local span, or null when it no longer matches
      retrieved(userText, q, env)                 open mode (grounded mode goes to grounded()): the fellow's words lead
                                                  the search, their own notes lead the hits, and notes and related
                                                  questions are kept to the context budget; { text, hits }
@@ -103,6 +104,10 @@ function selectPassage(body,query,env){
 // only the ellipsis added by TextKit.clip, never one in the source.
 function passageLabel(body,start,excerpt){
   const text=body.length-start>4000&&excerpt.endsWith('…')?excerpt.slice(0,-1):excerpt;
+  return spanLabel(body,start,text);
+}
+
+function spanLabel(body,start,text){
   if(!text.length)return '';
   const breaks=/\r\n?|\n/g;
   let first=1, last=1, match;
@@ -112,6 +117,23 @@ function passageLabel(body,start,excerpt){
   }
   const marker=root.RefSeed?'P'+root.RefSeed.hash(text)+' · ':'';
   return marker+(first===last?'line '+first:'lines '+first+'–'+last)+' · chars '+(start+1)+'–'+(start+text.length);
+}
+
+// A restored source row is untrusted. Recompute the full label on the
+// current local span, including the original line numbers and fingerprint.
+// A source ellipsis is real text here. Never clip it a second time.
+function readPassage(source,refs){
+  if(!source||source.kind!=='r'||typeof source.id!=='string'||!source.id||
+     typeof source.passage!=='string'||source.passage.length>80||!root.RefSeed) return null;
+  const range=/ · chars ([1-9]\d*)–([1-9]\d*)$/.exec(source.passage);
+  if(!range) return null;
+  const start=Number(range[1])-1,end=Number(range[2]);
+  if(end<=start||end-start>4000) return null;
+  const note=refs.find(r=>r.id===source.id);
+  if(!note||typeof note.body!=='string'||end>note.body.length||
+     String(note.title||'Untitled note').slice(0,160)!==source.label) return null;
+  const text=note.body.slice(start,end);
+  return spanLabel(note.body,start,text)===source.passage?text:null;
 }
 
 function grounded(userText,q,limit,budget,env){
@@ -255,6 +277,6 @@ function instruction(q,extra,explainOnly,format,env){
   return format?format(prefix,context):prefix+context;
 }
 
-root.ApexContext = { grounded, retrieved, system, ctx, instruction };
+root.ApexContext = { grounded, readPassage, retrieved, system, ctx, instruction };
 
 })(typeof window !== 'undefined' ? window : this);

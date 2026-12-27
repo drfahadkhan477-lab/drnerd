@@ -676,7 +676,7 @@ Recovery is usually complete within weeks.
           {headers:{'content-type':'text/event-stream'}});
       };
       for(const notes of [
-        [{id:'local-amber',title:'Amber <b>memo</b>',body:'Invented zygotest evidence. '+'Padding '.repeat(620)}],
+        [{id:'local-amber',title:'Amber <b>memo</b>',body:'Invented zygotest <b>evidence</b>. '+'Padding '.repeat(620)}],
         [{id:'local-green',title:'Green memo',body:'Invented zygotest evidence.'}], []
       ]){
         REF.splice(0,REF.length,...notes);
@@ -719,6 +719,44 @@ Recovery is usually complete within weeks.
   ok('the second has only its own label, the third explicitly reports absent sources',
     stored[1]?.label.includes(observed.answers[1][0].passage) && /Green memo/.test(stored[1]?.label) && !/Amber|clipped/i.test(stored[1].label) &&
     /No retrieved sources/.test(stored[2]?.label));
+
+  head('inspect the original span from a saved answer');
+  const inspected=await page.evaluate(async () => {
+    const row=document.querySelector('#aiBody [data-answer-sources]');
+    const view=row && row.querySelector('[data-passage]');
+    if(!view)return {};
+    const before=JSON.stringify(CHATS);
+    const body='Invented zygotest <b>evidence</b>. '+'Padding '.repeat(620);
+    const note={id:'local-amber',title:'Amber <b>memo</b>',body};
+    REF.splice(0,REF.length,note);
+    const show=async open=>{
+      const changed=new Promise(resolve=>view.addEventListener('toggle',resolve,{once:true}));
+      view.open=open;
+      await changed;
+      return view.querySelector('div').textContent;
+    };
+    row.open=true;
+    const empty=!view.querySelector('div').textContent;
+    const first=await show(true);
+    const cleared=await show(false);
+    note.body=body.replace('Invented','Modified');
+    const changed=await show(true);
+    await show(false);
+    note.body=body;
+    document.documentElement.setAttribute('data-mock','');
+    const mock=await show(true);
+    document.documentElement.removeAttribute('data-mock');
+    await show(false);
+    REF.splice(0);
+    const gone=await show(true);
+    return {empty,exact:first===body.slice(0,Number(/chars 1–(\d+)/.exec(row.textContent)[1])),
+      cleared:!cleared,unchanged:before===JSON.stringify(CHATS),changed,mock,gone};
+  });
+  ok('reopening a saved answer reads only its local span on demand and keeps it out of history',
+    inspected.empty && inspected.exact && inspected.cleared && inspected.unchanged);
+  ok('the inspector rechecks edited and deleted notes at each opening',
+    [inspected.changed,inspected.gone].every(t=>/unavailable/i.test(t) && !/zygotest/.test(t)));
+  ok('even a previously bound passage cannot be read in a mock block', inspected.mock==='');
 
   ok('no console or page errors across the run', errors.length === 0, errors.slice(0, 2).join(' | '));
 

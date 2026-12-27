@@ -210,6 +210,7 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
    of widening it. The list cap is new; list items were never capped at all. */
 .msg [data-answer-sources]{display:block;margin-top:10px;color:var(--muted);font-size:.875em}
 .msg details[data-answer-sources] summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600;color:var(--teal-ink)}
+.msg [data-passage]>div{white-space:pre-wrap;overflow-wrap:break-word;overflow-wrap:anywhere;color:var(--text);line-height:1.55;-webkit-user-select:text;user-select:text}
 .msg p{margin:0 0 13px}
 .msg p:last-child{margin-bottom:0}
 .msg h3,.msg h4{font-size:16px;font-weight:700;margin:14px 0 6px;line-height:1.35}
