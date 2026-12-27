@@ -194,6 +194,7 @@ const SUITES = [
   ['ink-pure', 'the pen\'s layer over a host: a canvas only with ink or a pen in hand, the palm ignored near the Pencil, a stroke kept simplified and saved, the eraser\'s reach, the pen\'s live canvas; and whether a question carries marks, moved from the page: a stroke on any of its hosts or a note, never another question\'s whose id it begins'],
   ['apexcontext-pure', 'what Apex is handed from the library: grounded, the notes alone in the fence and within the budget, or a refusal to teach from anything else; open, the fellow\'s words leading and their notes first; and the system prompt, moved from the page: over the page\'s own SYSTEM and GROUNDED, the prompt alone in open mode and the prompt then the grounding rule in grounded mode, nothing added or reordered, and both the strings the page gave before the move by SHA-256 and length'],
   ['apextools-pure', 'each of Apex\'s tools as the model calls it: all refuse in a mock block; grounded search spends the reply\'s budget; withdrawn questions never open; the quiz\'s filters, the plan\'s minutes, memory and notes'],
+  ['apex-retrieval-pure', 'Grounded retrieval over invented notes measures target return, first place and sibling exclusion in both library orders'],
   ['ranker-pure', 'the search index and its BM25 ranking: built at once or a slice at a time alike; rarer words, the notes\' boost and the phrase credit; kind, exclude, limit and the weak tail; a stub for an unfinished word'],
   ['notesbatch-pure', 'batch work on the owner\'s notes sends nothing that is not theirs, shares one cached prefix, and believes a contradiction or a drafted question only as far as the notes bear it out'],
   ['apex-cache-usage', 'the offline cache reporter preserves missing provider counts and measures cache usage from saved Gemini and Claude exchanges'],
@@ -698,7 +699,7 @@ const SUITES = [
    from the owner's own built app. It measured the 102 that had been waiting,
    and the split build again: 198. */
 /* The complete Systole family run at 391f7c5 also measured reader-assets-pure. */
-const PENDING_RECORD = ['echoheart-pure', 'echoview', 'echo-kernel-pure', 'echo-cath-pure', 'echo-sound-pure', 'medicalterms-pure'];
+const PENDING_RECORD = ['echoheart-pure', 'echoview', 'echo-kernel-pure', 'echo-cath-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure'];
 
 /* ── suites deleted since the record was last written ───────────────────────
    The mirror of PENDING_RECORD. A suite removed from the registry is still in
