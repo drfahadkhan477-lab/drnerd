@@ -283,6 +283,18 @@ head('Grounded evidence within one long invented note');
     line(start) === +span[1] && line(end-1) === +span[2] &&
     hit.passage === tool.cite?.[0]?.passage && [initial.text,tool.result].every(t =>
       t.includes('passage: '+hit.passage) && t.includes(original)));
+  const saved={id:hit.id,kind:'r',label:'Invented manual',passage:hit.passage};
+  const read=(source,notes)=>safely(()=>w.ApexContext.readPassage(source,notes),undefined);
+  const note=w.REF[0];
+  ok('a saved non-prefix range reads only the original CRLF span after edits beyond it',
+    read(saved,[{...note,body:body.replace('TAIL','EDIT')}])===original && original.includes(exception));
+  ok('a same-length edit inside the labelled range cannot substitute a different exception',
+    read(saved,[{...note,body:body.replace('silver','bronze')}])===null);
+  ok('a different note id or title cannot stand in for the saved source',
+    read(saved,[{...note,id:'other'}])===null && read(saved,[{...note,title:'Other'}])===null);
+  ok('no passage is opened for a bank row or an altered or missing range',
+    read({...saved,kind:'q'},[note])===null && read({...saved,passage:undefined},[note])===null &&
+    read({...saved,passage:hit.passage.replace(/lines \d+/, 'lines 0')},[note])===null);
   const tight=w.groundedContext(query,null,1,initial.used-1);
   ok('a late passage that cannot fit supplies no citation or part of the recommendation',
     initial.text.includes(recommendation) && tight.full && !tight.hits.length && !tight.used && !tight.text.includes(recommendation));

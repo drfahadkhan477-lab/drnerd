@@ -72,6 +72,19 @@ authenticate a source or establish that a claim is correct. Identical
 passages from the same note share one row. An older answer without a
 passage label keeps its original source display.
 
+Under **Sources supplied** (or **Matching sources** on a reused answer),
+tap **View local passage** to inspect the original note text. This works
+offline for saved note rows with a passage fingerprint. Each opening
+checks the local note ID, saved title label, character and line range,
+and fingerprint. If a check fails or the note is missing, the passage
+is unavailable. An edit elsewhere can leave the saved span intact.
+
+The view shows plain text from the local note before prompt sanitisation.
+It does not execute Markdown, load images, send a request or save another
+copy in chat. Close the passage to clear it. It cannot be opened during
+a mock exam. Compare the answer with the original and check the surrounding
+note for qualifications outside the supplied range.
+
 The local chat stores source IDs, kinds, short labels, optional passage
 labels and clipping flags with the answer. An earlier reply keeps its own list even after a later
 search, a change to the library or a reload. Older messages without this
