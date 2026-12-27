@@ -123,10 +123,19 @@ that every qualification in the original document was retrieved.
 
 For explicit Grounded comparisons such as “compare omega guidelines”, both
 the first search and a tool query with comparison wording consider up to 24
-notes above the usual relevance cutoff. The strongest hit stays first. If
-there are at least two named sources, the best hit from each other label
-precedes repeats. Case and whitespace fold together. The requested limit
-and evidence budget still decide what reaches the model. With fewer than
+notes above the usual relevance cutoff. Normally the strongest hit stays
+first and the best hit from each other source precedes repeats.
+
+When the question names at least two complete source labels among those
+candidates, the best note from each requested label comes first, in rank
+order. For example, “Compare omega guidelines from Atlas 2020 and Birch
+2024” can bring both invented publications ahead of a catalogue mentioning
+them. Names come from the source field, with case and whitespace folded.
+Overlapping names use the longest label at the same position. A mention in
+the question stem cannot select a publication. This is literal matching,
+so abbreviations, partial names and alternate spellings can still miss.
+
+The requested limit and evidence budget still apply. With fewer than
 two labels in the supplied batch, the prompt flags the gap. Labels do not
 prove independence, disagreement or that a requested publication was found.
 This English cue requires both a comparison word and a source term. Ordinary

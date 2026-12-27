@@ -445,6 +445,28 @@ head('grounded tool limits and citations follow the supplied evidence');
     tight.text.includes('Fewer than two distinct source labels') && !initial.text.includes('Fewer than two'));
 }
 
+{
+  // The catalogue mentions both publications and scores highest. It has
+  // neither statement. Both publications still clear the notes-only cut.
+  const query='Compare omega guidelines from Atlas 2020 and Birch 2024';
+  const notes=[
+    {id:'atlas',title:'Omega guidelines',source:'Atlas 2020',body:'Use the violet marker for the amber cohort.'},
+    {id:'birch',title:'Omega guidelines',source:'Birch 2024',body:'Do not use the violet marker for the amber cohort.'},
+    {id:'index',title:'Omega guidelines index',source:'Catalogue',body:query+'. Catalogue only.'}
+  ];
+  for(const order of [notes,notes.slice().reverse()]){
+    const w=world({grounded:true});
+    w.REF.push(...order);
+    const ranked=w.search((query+' ').repeat(3),{kind:'r',limit:24});
+    const initial=w.retrievedContext(query,null);
+    const tool=w.runTool('search_question_bank',{query,limit:2});
+    const pair=hits=>hits.map(h=>h.id).join(',')==='atlas,birch';
+    ok('both named guidelines precede the highest scoring catalogue with '+order[0].id+' inserted first',
+      ranked.length===3 && ranked[0].meta.id==='index' && pair(initial.hits.slice(0,2)) && pair(tool.cite) &&
+      tool.result.includes('Do not use the violet marker') && !tool.result.includes('Catalogue only.'));
+  }
+}
+
 head('a mock block is open: every tool refuses, and nothing queued opens');
 {
   const w = world({ block: true, flagged: [q] });
