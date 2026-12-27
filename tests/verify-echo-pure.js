@@ -65,6 +65,13 @@ head('every id a table points at exists');
   ok('no two measurements share an id', measIds.size === E.MEASUREMENTS.length,
      `${measIds.size} of ${E.MEASUREMENTS.length}`);
   ok('no two lesions share an id', new Set(E.LESIONS.map(l => l.id)).size === E.LESIONS.length);
+  {
+    const said = id => (E.DISEASES.find(d => d.id === id) || { quantitative: [] }).quantitative;
+    const hcm = said('hcm').find(l => /provocation/.test(l)) || '', am = said('amyloid').find(l => /scintigraphy/.test(l)) || '';
+    ok('hypertrophic cardiomyopathy: a third obstruct at rest and another third only when provoked (Maron 2006: 37% and 33% of 320)',
+       /third obstruct at rest and another third only on provocation/.test(hcm), hcm);
+    ok('amyloidosis: the monoclonal protein screen comes before the scintigraphy (ACC 2023)', /monoclonal[^.]*first[^.]*then bone scintigraphy/.test(am), am);
+  }
   ok('no two diseases share an id', new Set(E.DISEASES.map(d => d.id)).size === E.DISEASES.length);
 
   const badMeasView = E.MEASUREMENTS.filter(m => !viewIds.has(m.view)).map(m => `${m.id}→${m.view}`);
@@ -355,6 +362,8 @@ ok('impossible IVC measurements cannot produce pressure estimates',
 ok('negative Doppler magnitudes cannot produce plausible derived values',
    E.gradient(-4) === null && E.dimensionlessIndex(-20, 80) === null &&
    E.cardiacOutput(-70, 60) === null && E.pisaEro(1, -30, 500) === null && E.pasp(3, -3) === null);
+ok('hypertrophic obstruction is a gradient of 30 mmHg, at rest or provoked, and 50 is the line for reduction',
+   (q => /gradient of 30 mmHg or more, at rest or provoked/.test(q) && /50 mmHg or more is the line for considering septal reduction/.test(q) && !/obstruct only on provocation, so/.test(q))(E.DISEASES.find(d => d.id === 'hcm').quantitative.join(' ')));
 ok('HFpEF teaching identifies the current guidance and retires the four-variable vote',
    E.DISEASES.find(d => d.id === 'hfpef').quantitative.join(' ').includes('ASE 2025 replaces') &&
    !E.DISEASES.find(d => d.id === 'hfpef').quantitative.join(' ').includes('Three or four of:'));

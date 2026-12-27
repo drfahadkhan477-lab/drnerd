@@ -101,13 +101,16 @@ const PRESETS = {
      longer, and falls away gently (impaired relaxation), so it empties late and A2 follows P2. */
   as: { valves: { aortic: [0.7, 0] }, lv: { ees: 3.6, p0: 0.6, lam: 0.036, hill: [0.28, 0.40, 1.8, 16] }, wall: 1.35 },
   ar: { valves: { aortic: [4.0, 0.65] }, lv: { p0: 0.6, v0: 60, lam: 0.020 }, stressed: 1550 },
-  ms: { valves: { mitral: [0.85, 0] }, la: { v0: 70 }, stressed: 2600 },
+  /* MS: the blood waits in the lungs, not in the veins. A stiffer pulmonary venous bed and an RV grown stronger
+     against it hold the LA's pressure up while the right atrium's stays under it (tests/verify-circulation-pure.js). */
+  ms: { valves: { mitral: [0.85, 0] }, la: { v0: 70 }, rv: { ees: 0.8 }, pul: { cv: 3 }, stressed: 1700 },
   /* MR, acute: the leak into a small, stiff LA that has not had time to stretch, so the regurgitant volume raises
      its pressure steeply, a tall v wave. */
   mr: { valves: { mitral: [5.0, 0.65] }, la: { p0: 0.8, lam: 0.05 }, stressed: 1550 },
   /* MR, chronic and compensated: the same leak after years, into a large, compliant LA that takes it at a modest
-     pressure, and a dilated LV (eccentric hypertrophy) with the blood the kidneys have kept. */
-  mrchronic: { valves: { mitral: [5.0, 0.65] }, la: { v0: 60, lam: 0.02 }, lv: { p0: 0.6, v0: 60, lam: 0.022 }, stressed: 2800 },
+     pressure, and a dilated LV (eccentric hypertrophy) with the blood the kidneys have kept. A larger ventricle's
+     end-systolic line is shallower, and a stretched atrium kicks less. */
+  mrchronic: { valves: { mitral: [5.0, 0.65] }, la: { v0: 60, lam: 0.02, ees: 0.1 }, lv: { ees: 1.4, p0: 0.6, v0: 75, lam: 0.021 }, stressed: 1900 },
   hfref: { lv: { ees: 0.6, vd: 50, p0: 0.6, v0: 90, lam: 0.02 }, stressed: 1750 },
   hfpef: { lv: { lam: 0.060, p0: 0.30, ees: 3.2 }, wall: 1.2, stressed: 1650 },
   /* Fluid in the sac, a breathless patient, and the veins tightened to keep the pressure up. */
@@ -402,7 +405,10 @@ function measure(run) {
     for (let i = i0; i < i1; i++) {
       if (run.v.lv[i] > run.v.lv[iEd]) iEd = i;
       if (run.v.lv[i] < run.v.lv[iEs]) iEs = i;
-      if (iR < 0 && run.eV[i] > 0) iR = i;
+      /* The R wave: the last sample before the ventricle's activation climbs past a thousandth. The first sample
+         above nought is not it: rounding can put a beat's first sample at the last instant of the beat before,
+         whose activation is still a few ten-millionths, and the pressure would be read at the atrial kick. */
+      if (iR < 0 && i > i0 && run.eV[i - 1] <= 1e-3 && run.eV[i] > 1e-3) iR = i - 1;
     }
     if (iR < 0) iR = iEd;
     let fwdA = 0, backA = 0, fwdM = 0, backM = 0, avGrad = 0, avN = 0, mvGrad = 0, mvN = 0;
@@ -528,6 +534,7 @@ const VALIDATION = [
   ['ms', 'laMean', 18, I, 'left atrial pressure high'],
   ['ms', 'lvEdp', 0, 12, 'the LV itself is spared: end-diastolic pressure normal'],
   ['ms', 'paSys', 35, I, 'pulmonary hypertension follows'],
+  ['ms', 'raMean', 0, 12, 'the right atrium stays well below the left: 6 to 10 against 15 to 22 before valvuloplasty'],
 
   ['mr', 'rf', 0.5, I, 'severe mitral regurgitation: regurgitant fraction 50% or more'],
   ['mr', 'ef', 0.6, I, 'ejection fraction high: the LV empties into the atrium too'],
@@ -537,6 +544,8 @@ const VALIDATION = [
   ['mrchronic', 'rf', 0.5, I, 'severe chronic mitral regurgitation: regurgitant fraction 50% or more'],
   ['mrchronic', 'edv', 170, I, 'the LV dilates: eccentric hypertrophy'],
   ['mrchronic', 'laMean', 0, 20, 'compensated: the large LA holds the wedge near normal'],
+  ['mrchronic', 'raMean', 0, 12, 'compensated: right atrial pressure near normal, 7 give or take 4'],
+  ['mrchronic', 'aoSys', 100, 145, 'and an ordinary blood pressure'],
   ['mrchronic', 'ef', 0.6, I, 'ejection fraction high while compensated: the LV empties into the LA too'],
   ['mrchronic', 'co', 3.5, 7.0, 'forward output kept at rest'],
 

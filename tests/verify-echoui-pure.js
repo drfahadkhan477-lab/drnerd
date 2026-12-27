@@ -301,6 +301,12 @@ head('what the core holds, the screen shows');
      septum === '0.6–1.0', septum || 'septal range not found');
 }
 
+{
+  const stops = tab => (U.tabsHtml(tab).match(/tabindex="0"/g) || []).length;
+  ok('one browsing tab can always be reached by keyboard, with the cath lab or the teaching notes open too', ['reference', 'calculator', 'visual', 'cath', 'teach'].every(t => stops(t) === 1), ['reference', 'cath', 'teach'].map(stops).join(' '));
+  const st = { tab: 'reference', disease: 'as', pathCase: 'as' }; U.step(st, 'disease', 'ms');
+  ok('a diagnosis picked on Reference is the one the cath lab opens on', st.disease === 'ms' && !st.pathCase, String(st.pathCase));
+}
 ok('calculator groups contain every measurement once',
    (U.calculatorHtml({}).match(/<fieldset/g) || []).length === 4 &&
    U.FIELDS.every(f => U.calculatorHtml({}).split('data-echo-field="' + f.id + '"').length === 2));

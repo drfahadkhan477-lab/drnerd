@@ -1,0 +1,118 @@
+#!/usr/bin/env node
+/*
+ * The unknown heart, and what Doppler can be pointed at: src/core/echoblind.js, and their side of src/ui/echo.js and
+ * src/core/echosigns.js.
+ *
+ *   node tests/verify-echoblind-pure.js
+ *
+ * Pure Node. Held here: a question is fair (its heart is in its five names, is not one just asked, and is on the screen with
+ * nothing that names it), its answer stands, what is said to settle it is true of the heart the engine drives, and each
+ * Doppler sample reads every heart, the outflow tract's giving back the valve area the engine was given.
+ *
+ * What it does not hold: that five names are the ones a cardiologist would weigh. Those are written, and not reviewed.
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+let passed = 0, failed = 0;
+const ok = (label, cond, detail = '') => {
+  cond ? passed++ : failed++;
+  console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
+};
+const head = t => console.log('\n── ' + t + ' ──');
+const J = JSON.stringify;
+
+const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
+for (const f of ['core/echo', 'core/echobeats', 'core/echoheart', 'core/echoscan', 'core/echosigns', 'core/echoblind', 'ui/echo']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f + '.js'), 'utf8'), ctx, { filename: f });
+const E = ctx.Echo, H = ctx.EchoHeart, G = ctx.EchoSigns, S = ctx.EchoSigns, B = ctx.EchoBlind, U = ctx.EchoUI, IDS = Object.keys(B.POOL);
+/* Chance that can be had again: a small generator, seeded. */
+const chance = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+const name = id => (E.DISEASES.find(d => d.id === id) || { name: 'Normal heart' }).name;
+
+head('a fair question');
+{
+  const rnd = chance(5), asked = [], bad = [], places = new Set();
+  for (let i = 0; i < 400; i++) { const q = B.start(asked.map(x => x.id), rnd); if (new Set(q.options).size !== 5 || !q.options.includes(q.id) || q.done) bad.push(i); if (asked.slice(-6).some(x => x.id === q.id)) bad.push(i + ' again'); places.add(q.options.indexOf(q.id)); asked.push(q); }
+  ok('four hundred questions: five different names each time, the heart among them in every place, and none asked again within six', bad.length === 0 && places.size === 5, bad.slice(0, 4).join(' ') || [...places].sort().join(' '));
+  ok('and every heart of the pool comes up', new Set(asked.map(q => q.id)).size === IDS.length, new Set(asked.map(q => q.id)).size + ' of ' + IDS.length);
+  const loose = IDS.filter(id => !H.CASES[id] || B.POOL[id].with.length !== 4 || B.POOL[id].with.includes(id) || B.POOL[id].with.some(x => !B.POOL[x]));
+  ok('each is a heart that is drawn, beside four others that have a tell of their own', loose.length === 0, loose.join(' '));
+  const q = B.start([], () => 0), wrong = q.options.find(x => x !== q.id); B.answer(q, 'no-such-heart'); const open = !q.done; B.answer(q, wrong); B.answer(q, q.id); const v = B.verdict(q);
+  ok('a name not offered is no answer, and the first answer stands', open && q.picked === wrong && !v.right && v.truth === q.id && v.instead === B.POOL[wrong].tell && J(B.tally([q])) === J({ right: 0, asked: 1 }), J(v).slice(0, 90));
+}
+
+head('nothing on the screen names it');
+{
+  const told = [];
+  for (const id of IDS) {
+    const s = { tab: 'reference', disease: 'as', fields: {}, sign: 1, ghost: true, hr: 100 }; U.step(s, 'blind', () => 0); s.blind = { id, options: [id].concat(B.POOL[id].with), done: false, picked: null };
+    const seen = [U.captionOf(s), U.look(s).title, J(U.look(s).sign)];
+    for (const t of U.SAMPLES) { U.step(s, 'trace', t); seen.push(U.captionOf(s)); }
+    /* All of the screen but the list of diagnoses, which names every one, and the five names it asks between. */
+    const html = U.screenHtml(s).replace(/<div class="echo-list"[\s\S]*?<\/div>/, '').replace(/<div class="echo-options">[\s\S]*?<\/div>/, '').replace(/<option[\s\S]*?<\/option>/g, '').replace(/<details class="echo-guidance">[\s\S]*?<\/details>/, '').replace(/<div class="echo-measured">[\s\S]*?<\/div><\/td>[\s\S]*?<\/table><\/div>/, '');
+    const text = (html + seen.join(' ')).toLowerCase(), word = name(id).toLowerCase();
+    if (id !== 'normal' && text.includes(word)) told.push(id + ' by name'); if (/\bsevere|very severe|moderate by|normal outline|curve is drawn/.test(seen.join(' ').toLowerCase()) || html.includes('data-echo-do="ghost"') || html.includes('data-echo-do="sign"') || html.includes('data-echo-do="measure"')) told.push(id + ' by a control or a grade');
+    U.step(s, 'mode', '2d'); if (H.POSES.some(v => { U.step(s, 'view', v); return U.look(s).view !== v; })) told.push(id + ' will not show a view that is offered');
+    s.trace = null; U.step(s, 'mode', 'doppler'); if (U.look(s).trace !== 'inflow') told.push(id + ' by the trace its Doppler opens on');
+    if (U.look(s).id !== id || (U.screenHtml(s).match(/data-echo-do="view"/g) || []).length !== H.POSES.length) told.push(id + ' views');
+  }
+  ok('not its name, a grade, its signs, its numbers or its outline; and all ten views are offered, so they do not tell it either', told.length === 0, told.slice(0, 5).join(', '));
+  const s = { tab: 'reference', disease: 'as', fields: {}, hr: 100 }; U.step(s, 'blind', chance(3)); const id = s.blind.id, rest = U.physioOf(s).hr; U.step(s, 'mode', 'doppler'); const first = U.look(s).trace;
+  U.step(s, 'name', id); const after = U.screenHtml(s);
+  ok('it begins at rest and its Doppler on the mitral inflow; named, its own page opens, with what settles it over it', rest === 75 && first === 'inflow' && U.look(s).title === name(id) && after.includes('Right: ') && after.includes(U.esc(B.POOL[id].tell)) && after.includes('Another unknown heart') && !U.look(s).plain, U.look(s).title);
+  const w = { tab: 'reference', fields: {} }; U.step(w, 'blind', chance(9)); const miss = w.blind.options.find(x => x !== w.blind.id); U.step(w, 'name', miss); const said = U.screenHtml(w);
+  ok('named wrongly, it says which it is, and what the other would have shown', said.toLowerCase().includes('not quite. this is ' + (w.blind.id === 'normal' ? 'a normal heart' : U.esc(name(w.blind.id)).toLowerCase())) && said.includes(U.esc(name(miss)) + ' would show:') && said.includes(U.esc(B.POOL[miss].tell)));
+  const from = { tab: 'sim', fields: {} }; U.step(from, 'blind', chance(2)); ok('asked from any tab, it is asked on Reference, where its picture and its names are', from.tab === 'reference' && U.asking(from), from.tab);
+  U.step(w, 'disease', 'ms'); ok('a diagnosis picked from the list ends it', !w.blind && U.look(w).id === 'ms' && !U.screenHtml(w).includes('echo-verdict'));
+}
+
+head('the scan it is read beside');
+{
+  const s = { tab: 'reference', fields: {} }; U.step(s, 'blind', () => 0); const id = s.blind.id, first = s.blind.seen.slice();
+  U.step(s, 'view', 'a4c'); U.step(s, 'mode', 'colour'); U.step(s, 'trace', 'tricuspid'); U.step(s, 'trace', 'tricuspid'); U.step(s, 'view', 'plax');
+  ok('each picture looked at is noted once: its view and mode, and the Doppler sample only with Doppler on', J(first) === J(['plax|2d|']) && J(s.blind.seen) === J(['plax|2d|', 'a4c|2d|', 'a4c|colour|', 'a4c|doppler|tricuspid', 'plax|2d|'].filter((k, i, a) => a.indexOf(k) === i)), J(s.blind.seen));
+  const c = B.scanned(s.blind, [{ view: 'a4c', mode: '2d' }, { view: 'a4c', mode: 'colour' }, { view: 'a4c', mode: 'doppler', trace: 'tricuspid' }, { view: 'a4c', mode: 'doppler', trace: 'inflow' }, { view: 'plax', mode: 'colour' }, { view: 'ivc', mode: '2d' }]);
+  ok('a place is seen in its own view and mode, a 2D finding under colour too, a Doppler one only at its own sample; and the views and samples are counted', J(c.places.map(p => p.seen)) === J([true, true, true, false, false, false]) && c.views === 2 && c.colour === 1 && c.samples === 1, J([c.places.map(p => p.seen), c.views, c.colour, c.samples]));
+  const under = B.scanned({ seen: ['a5c|colour|'] }, [{ view: 'a5c', mode: '2d' }, { view: 'a5c', mode: 'colour' }, { view: 'a5c', mode: 'doppler', trace: 'aortic' }]).places.map(p => p.seen);
+  ok('a 2D finding looked at only in colour is seen, a Doppler one is not', J(under) === J([true, true, false]), J(under));
+  U.step(s, 'name', id); const after = s.blind.seen.length; U.step(s, 'view', 'ivc'); B.look(s.blind, { view: 'a2c', mode: '2d' });
+  ok('once it is named, nothing more is noted, from the screen or asked of it', s.blind.seen.length === after, s.blind.seen.length + ' of ' + after);
+  const places = U.placesOf('as'), mr = U.placesOf('mr'), lines = E.DISEASES.find(d => d.id === 'as').qualitative;
+  ok('the places are the heart\'s own signs, each with its line, and a sign drawn on another shape of it is left out', places.length === 3 && !places.some(p => p.i === 1) && places.every(p => p.line === lines[p.i] && p.view === S.SIGNS.as[p.i].view) && mr.length === 2 && !mr.some(p => p.i === 1), J(places.map(p => p.i)) + ' ' + J(mr.map(p => p.i)));
+  const html = U.screenHtml(s), list = (html.match(/<ul class="echo-scan">[\s\S]*?<\/ul>/) || [''])[0], placesThere = U.placesOf(id), shows = (list.match(/data-echo-do="sign"/g) || []).length, saw = (list.match(/class="echo-seen"/g) || []).length;
+  ok('the verdict lists every place, Seen where the scan went and Show me where it did not, with the counts', placesThere.length > 0 && shows + saw === placesThere.length && saw === B.scanned(s.blind, placesThere).places.filter(p => p.seen).length && /You opened \d+ of 10 views/.test(html), shows + ' to show, ' + saw + ' seen');
+}
+
+head('what settles it is true of the heart');
+{
+  const b = (id, c) => H.beat(id).ch[c], ef = id => (b(id, 'vlv').hi - b(id, 'vlv').lo) / b(id, 'vlv').hi, st = (id, t) => H.state(id, t), shape = id => Object.assign({}, H.SHAPE, H.CASES[id]);
+  const most = (id, t) => G.read(id, t, E, true).marks.length ? Math.abs(G.read(id, t, E, true).marks[0].v) : 0;
+  const facts = [
+    ['as jet fast, ventricle good', most('as', 'aortic') >= 4 && ef('as') > 0.55], ['lflg jet moderate, ventricle weak and large', most('lflg', 'aortic') < 3 && most('lflg', 'aortic') > 1.8 && ef('lflg') < 0.35 && b('lflg', 'vlv').hi > 200],
+    ['hcm septum over the back wall, no fixed valve gradient', st('hcm', 0.1).tS > 1.6 * st('hcm', 0.1).tP && most('hcm', 'aortic') < 2.5 && most('hcm', 'outflow') > 4 && shape('hcm').avT === 0],
+    ['amyloid thick all round, small QRS, slow annulus', st('amyloid', 0.1).tP > 1.4 && shape('amyloid').low > 0.5 && shape('amyloid').spare === 1 && shape('amyloid').tissue[0] < 6], ['hfpef QRS full, cavity normal, slow annulus', shape('hfpef').low === 0 && b('hfpef', 'vlv').hi < 140 && ef('hfpef') > 0.55 && shape('hfpef').tissue[0] < 7 && st('hfpef', 0.1).tS > 1.1],
+    ['hfref large and weak, nothing narrowed, no leak', b('hfref', 'vlv').hi > 200 && ef('hfref') < 0.35 && most('hfref', 'leak') === 0 && most('hfref', 'aortic') < 1.5], ['mr prolapse and a good ventricle', shape('mr').prol > 0.5 && ef('mr') > 0.6 && most('mr', 'leak') > 4], ['fmr tethered and weak', shape('fmr').teth > 0.5 && ef('fmr') < 0.45 && most('fmr', 'leak') > 2],
+    ['ms domed, slow', shape('ms').dome > 0.5 && G.read('ms', 'stenosis', E).ms > 2 * G.read('normal', 'stenosis', E).ms], ['ar gap, diastolic jet, good ventricle', shape('ar').avGap > 0 && most('ar', 'aortic-leak') > 3 && b('ar', 'vlv').hi > 200 && ef('ar') > 0.6],
+    ['tamponade fluid', shape('tamponade').eff > 1 && shape('tamponade').peri === 0], ['constriction sac, no fluid, brisk', shape('constriction').peri > 0.5 && shape('constriction').eff < 0.12 && shape('constriction').tissue[0] > shape('normal').tissue[0]],
+    /* The 60 is read from the heart's own line on the Reference tab, the 60/60 sign. */
+    ['strain flat and still, its tricuspid gradient under the 60 of its own line', shape('rv-strain').flat > 0.5 && shape('rv-strain').rvStill > 0.5 && most('rv-strain', 'tricuspid') > 2 && ((line, tell) => line > 0 && tell === line && E.gradient(most('rv-strain', 'tricuspid')) < line)(+((E.DISEASES.find(d => d.id === 'rv-strain').quantitative.join(' ').match(/TR gradient under (\d+) mmHg/) || [])[1]), +((B.POOL['rv-strain'].tell.match(/gradient under (\d+) mmHg/) || [])[1]))], ['tr leaks with a round septum', shape('tr').flat === 0 && most('tr', 'tricuspid') > 1], ['ps fast out', most('ps', 'pulmonic') > 1.8 * most('normal', 'pulmonic') && shape('ps').avT === 0], ['pr back', most('pr', 'pulmonic-leak') > 1 && most('pr', 'aortic-leak') === 0],
+    ['normal thin, brisk, quiet', st('normal', 0.1).tS < 1.05 && shape('normal').tissue[0] >= 8 && ['leak', 'aortic-leak', 'tricuspid', 'pulmonic-leak'].every(t => most('normal', t) === 0)]];
+  const off = facts.filter(f => !f[1]).map(f => f[0]);
+  ok('one line of facts for each of the ' + IDS.length + ' hearts, and each is so', facts.length === IDS.length && off.length === 0, off.join('; '));
+}
+
+head('the outflow tract, and the area it gives');
+{
+  const area = id => G.integral(id, 'lvot') * E.csa(2.2) / G.integral(id, 'aortic'), given = id => H.CASES[id].engine.valves.aortic[0];
+  ok('the two integrals and the tract\'s width give back the valve the engine was given, in both stenoses', ['as', 'lflg'].every(id => Math.abs(area(id) - given(id)) < 0.04), ['as', 'lflg'].map(id => area(id).toFixed(2) + ' of ' + given(id)).join(', '));
+  const tract = G.measure('as', E).lvotVti;
+  ok('and the tract\'s integral is the stroke volume\'s, as the calculator is given it', Math.abs(G.integral('as', 'lvot') - tract) < 1, G.integral('as', 'lvot').toFixed(1) + ' and ' + tract + ' cm');
+  const odd = []; for (const id of ['normal'].concat(E.DISEASES.map(d => d.id))) for (const t of U.SAMPLES) { const r = G.read(id, t, E); if (!r.note || /NaN|undefined|Infinity/.test(r.note + J(r.marks))) odd.push(id + ' ' + t); }
+  ok('every sample can be asked of every heart, and answers', odd.length === 0 && U.SAMPLES.every(t => G.TRACES[t]), odd.slice(0, 5).join(', '));
+  ok('a valve that does not leak has no jet to measure, whatever its forward flow', G.read('ms', 'leak', E).marks.length === 0 && G.read('as', 'aortic-leak', E).marks.length === 0);
+}
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

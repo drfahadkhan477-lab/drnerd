@@ -36,7 +36,7 @@ ok('the later drawn hearts are in the registry and have an EchoHeart case',
   const held = P.held();
   ok('the drawn aortic stenosis orifice is still 0.8 cm²', held.asAortic === 0.8, String(held.asAortic));
   ok('the drawn mitral stenosis orifice is still 1.0 cm²', held.msMitral === 1, String(held.msMitral));
-  ok('the drawn mitral regurgitant orifice is still 5 and 0.45 cm²', held.mrMitral[0] === 5 && held.mrMitral[1] === 0.45, held.mrMitral.join(' '));
+  ok('the drawn mitral regurgitant orifice is the owner\'s 5 and 0.55 cm²', held.mrMitral[0] === 5 && held.mrMitral[1] === 0.55, held.mrMitral.join(' '));
 }
 
 head('catheter readings from the engine');
@@ -75,6 +75,12 @@ ok('pulmonic stenosis raises the peak right ventricular to pulmonary gradient ab
 ok('low-flow stenosis has a lower mean aortic gradient than the drawn severe stenosis, and a lower ejection fraction than normal',
    lflg.readings.meanAvGrad < as.readings.meanAvGrad - 15 && lflg.readings.ef < normal.readings.ef - 0.2,
    lflg.readings.meanAvGrad.toFixed(1) + ' vs AS ' + as.readings.meanAvGrad.toFixed(1) + ', EF ' + lflg.readings.ef.toFixed(3));
+{
+  const area = H.CASES.lflg.engine.valves.aortic[0], jet = H.beat('lflg').ch.uav.hi;
+  ok('low-flow stenosis meets its own definition: an area of 1.0 cm² or less, under 4 m/s and 40 mmHg, with an ejection fraction under 50%',
+     area <= 1 && jet < 4 && lflg.readings.meanAvGrad < 40 && lflg.readings.ef < 0.5 && P.CATH.lflg.engine.valves.aortic[0] === area,
+     `${area} cm², ${jet.toFixed(2)} m/s, ${lflg.readings.meanAvGrad.toFixed(1)} mmHg, EF ${(lflg.readings.ef * 100).toFixed(0)}%`);
+}
 const plflg = C.solve('plflg'), fmr = C.solve('fmr'), mrCath = C.solve('mr');
 ok('paradoxical low-flow stenosis keeps the ejection fraction near normal and the mean gradient below the drawn severe stenosis',
    plflg.readings.ef > normal.readings.ef - 0.08 && plflg.readings.meanAvGrad < as.readings.meanAvGrad - 15,
@@ -111,6 +117,24 @@ ok('no reading is keyed as a wedge pressure',
 ok('the solve says left atrial mean is not a wedge pressure',
    /Neither is a wedge pressure/.test(normal.note) && /Left atrial mean/.test(normal.note));
 
+{
+  /* The three numbers of the severe line, each read from the line itself and held to the heart drawn beside it. */
+  const said = shim.Echo.DISEASES.find(d => d.id === 'mr').quantitative.find(q => /^Severe primary/.test(q)), n = re => parseFloat((said.match(re) || [])[1]);
+  const leak = shim.Circulation.measure(shim.Circulation.simulate(P.recipe('mr'), { seconds: 40, dt: 0.0005, keep: 1.6, every: 4 })), line = [n(/orifice ([\d.]+)/), n(/volume (\d+)/), n(/fraction (\d+)/)];
+  ok('the drawn mitral regurgitation is severe by every number of its own line: orifice, regurgitant volume and regurgitant fraction',
+     line.every(finite) && P.held().mrMitral[1] >= line[0] && leak.backM >= line[1] && leak.rf * 100 >= line[2], `${P.held().mrMitral[1]} cm², ${leak.backM.toFixed(0)} mL, ${(leak.rf * 100).toFixed(0)}% against ${line.join(', ')}`);
+}
+
+head('the engine arrives late');
+{
+  /* The split build runs Echo Studio's file first and loads Circulation when the cath lab is opened. */
+  const late = {}; late.window = late; vm.createContext(late); const load = rel => vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', rel + '.js'), 'utf8'), late, { filename: rel });
+  ['core/echo', 'core/echobeats', 'core/echoheart', 'core/echolive', 'core/echopath', 'core/echocath'].forEach(load);
+  let before = ''; try { late.EchoCath.solve('normal'); } catch (e) { before = e.message; }
+  load('core/circulation'); let after = null, said = ''; try { after = late.EchoCath.solve('normal').readings.lvEdp; } catch (e) { said = e.message; }
+  ok('a cath lab loaded before the engine says so, and solves once the engine is there', /not loaded/.test(before) && finite(after), said || `${before}; then ${after}`);
+}
+
 head('gain is not a catheter input');
 {
   C.clear();
@@ -133,6 +157,9 @@ head('teaching snapshot');
   ok('the explanation names right atrial mean pressure', lines.some(l => /Right atrial mean pressure/.test(l)));
   ok('Apex context stays educational and carries no question-bank fields',
      ctx.educational === true && ctx.source === 'systole-echo-teach' && ctx.stem === undefined && ctx.question === undefined && ctx.bank === undefined);
+  C.solve('hcm');
+  ok('the hypertrophic heart says its catheter pressures leave out the outflow obstruction, and the stenosis does not',
+     T.explain(T.snapshot('hcm')).some(l => /leave out the outflow obstruction/.test(l)) && !lines.some(l => /outflow obstruction/.test(l)));
   const drawnAr = T.snapshot('ar');
   ok('aortic regurgitation is drawn, and its snapshot says so',
      drawnAr.drawn === true && !T.explain(drawnAr).some(l => /does not yet draw/.test(l)));

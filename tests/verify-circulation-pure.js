@@ -44,6 +44,20 @@ head('every lesion against the textbook');
   }
 }
 
+head('end-diastolic pressure is read at the R wave, and a left-sided lesion raises the left atrium, not the right');
+{
+  /* cycle() reads the same pressure at its own R wave, pr seconds into the beat: two readings of one moment,
+     on runs of different length (24 beats and 40 s), so they agree to a mmHg and not exactly. */
+  const gap = Object.keys(C.PRESETS).map(name => {
+    const still = C.simulate({ ...C.params(name), resp: { ...C.params(name).resp, depth: 0 } }, { keep: 8 });
+    return [name, Math.abs(C.measure(still).lvEdp - C.cycle(name).loop.edp)];
+  });
+  ok('with the breath held, measure() reads the LV end-diastolic pressure the PV loop marks at the R wave, within 1 mmHg, in every preset',
+     gap.every(([, d]) => d < 1), gap.map(([p, d]) => p + ' ' + d.toFixed(2)).join(', '));
+  ok('mitral stenosis and compensated chronic regurgitation: the right atrium stays at least 4 mmHg under the left',
+     ['ms', 'mrchronic'].every(p => M[p].laMean - M[p].raMean >= 4), ['ms', 'mrchronic'].map(p => `${p} RA ${fmt(M[p].raMean)}, LA ${fmt(M[p].laMean)}`).join('; '));
+}
+
 head('each lesion\'s defining finding is not the normal heart\'s');
 {
   /* The row that makes each lesion that lesion; the normal heart must fall outside it. */
