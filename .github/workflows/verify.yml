@@ -231,7 +231,7 @@ jobs:
         run: node tests/verify-imagesize-pure.js
       - name: a text becomes the terms the search scores, without stopwords, numbers or short words but clinical abbreviations, its forms stemmed to meet (23 checks)
         run: node tests/verify-terms-pure.js
-      - name: an unambiguous abbreviation and its full name retrieve each other, STEMI stays apart from NSTEMI, a comparator keeps its number, and a negated word is marked (36 checks)
+      - name: an unambiguous abbreviation and its full name retrieve each other, STEMI stays apart from NSTEMI, a comparator keeps its number, a negated word is marked, and a query that names only a note's source retrieves that note (40 checks)
         run: node tests/verify-medicalterms-pure.js
       - name: a pearl's measurements are marked after escaping and never inside an entity, and its chapter is the bank's whose name its note holds (19 checks)
         run: node tests/verify-pearl-pure.js
@@ -377,10 +377,16 @@ jobs:
         run: node tests/verify-echo-pure.js
       - name: Echo Studio computes only what was measured (65 checks)
         run: node tests/verify-echoui-pure.js
-      - name: the heart Echo Studio draws is the engine's, graded as the tables beside it say, its valves to scale and its signs in place (44 checks)
+      - name: the heart Echo Studio draws is the engine's, graded as the tables beside it say, its valves to scale and its signs in place (48 checks)
         run: node tests/verify-echoheart-pure.js
       - name: Echo Studio's listeners choose a tab and a disease, move focus along the tabs by key, and keep what is typed without drawing the field again; and its loader and way in (42 checks)
         run: node tests/verify-echoscreen-pure.js
+      - name: Echo Studio formula validity, Doppler Nyquist wrapping, the stepwise circulation driver, and hybrid baked or live beats (36 checks)
+        run: node tests/verify-echo-kernel-pure.js
+      - name: Echo Studio cath-lab pressures from Circulation, the Tier 1 registry, and the offline teaching snapshot (37 checks)
+        run: node tests/verify-echo-cath-pure.js
+      - name: Echo Studio heart sounds timed to the picture beat, with murmurs only in the valve window that makes them (12 checks)
+        run: node tests/verify-echo-sound-pure.js
       - name: the notes search ranks, quotes and escapes (24 checks)
         run: node tests/verify-notesearch-pure.js
       - name: the notes search draws the count, the empty and no-match states and each note escaped, and an open note through md(); its listeners keep the query as typed and repaint the results alone, open a note or go back to the list at the top of the page, and its way in opens no note, over the notes the page hands it (50 checks)

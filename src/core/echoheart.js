@@ -5,8 +5,9 @@
    WHERE THE MOTION COMES FROM. Chamber volumes, how far each valve is open and how fast blood goes through it are the
    circulation engine's (src/core/circulation.js), run once for each recipe in CASES and kept in src/core/echobeats.js
    (tools/echo-bake.js writes it; tests/verify-echoheart-pure.js runs the engine again and compares). So the picture, its
-   ECG and its Doppler trace are one event, as the rest of the app's physiology is. Running the engine as a diagnosis is
-   tapped costs a third of a second each, on the thread that draws.
+   ECG and its Doppler trace are one event, as the rest of the app's physiology is. Named hearts keep those baked beats.
+   A change of rate, preload, afterload, contractility or rhythm is solved again by src/core/echolive.js and installed
+   here with useBeat(), so the picture still reads one beat.
 
    WHAT IS DRAWN AND NOT COMPUTED, said here because the picture cannot say it: the shapes. Where a wall runs, how a
    leaflet domes, the septal bounce, a free wall caving in: these are teaching shapes, set so that each sign the
@@ -74,6 +75,7 @@ const SHAPE = {
   ivc: [1.7, 0.62],           // the vena cava's width, and how much of it a breath takes
   tissue: [10, 8.5, 9],       // the medial mitral annulus on tissue Doppler, cm/s: early and late diastole, systole
   tapseK: 1,                  // annular travel against the normal scale; below 1 only where the right ventricle is the lesion
+  tr: 0,                      // a tricuspid leak drawn on the four-chamber view
 };
 /* The dagger of a dynamic obstruction: little until mid-systole, a peak two thirds of the way through, and gone by the
    end. The engine has no outflow tract that narrows as it empties, so this one curve is drawn, and colour and Doppler
@@ -104,6 +106,20 @@ const CASES = {
     rvBig: 1, rvStill: 1, flat: 1, ivc: [2.5, 0.20], tissue: [9, 9, 9] },
   hfpef: { from: 'hfpef', engine: { la: { ees: 0.5 }, lv: { lam: 0.054 }, stressed: 1620 },
     tS: 1.2, tP: 1.18, laK: 1.12, ivc: [2.0, 0.45], tissue: [5, 7, 6], tapseK: 1.15 },
+  /* The three hearts the catheter already solved. Their recipes match EchoPath, and they do not retune the held stenosis and leak. */
+  ar: { from: 'ar', engine: {},
+    avT: 0.15, avOpen: 0.92, deep: 1, tissue: [9, 8, 9], tapseK: 1.12 },
+  hfref: { from: 'hfref', engine: {},
+    thicken: 0.7, laK: 1.08, ivc: [2.1, 0.40], tissue: [6, 7, 6], tapseK: 1.40 },
+  lflg: { engine: { valves: { aortic: [1.1, 0] }, lv: { ees: 0.7, vd: 45, p0: 0.6, v0: 85, lam: 0.022 }, stressed: 1600 },
+    avT: 0.85, avOpen: 0.62, thicken: 0.75, tissue: [6, 8, 6], tapseK: 1.42 },
+  /* Right-heart lesions. They do not retune the held left-heart recipes. */
+  tr: { engine: { valves: { tricuspid: [7.0, 0.50] }, ra: { v0: 36 }, stressed: 1750 },
+    tr: 1, rvBig: 0.35, ivc: [2.2, 0.38], tissue: [9, 8, 9] },
+  ps: { engine: { valves: { pulmonic: [1.1, 0] } },
+    tissue: [8, 8, 8], tapseK: 1.10 },
+  pr: { engine: { valves: { pulmonic: [4.0, 0.40] }, stressed: 1500 },
+    tissue: [9, 8, 9] },
 };
 
 /* ── the beat ─────────────────────────────────────────────────────────────────────────────────────────
@@ -111,8 +127,14 @@ const CASES = {
    Read between samples by a cubic that also smooths the steps. */
 const LEVELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const BREATH = 5;                                      // beats to a breath: 0.8 s and 4 s, the engine's own
-const decoded = {};
+const decoded = {}, liveBeats = {};
+function useBeat(id, packed) {
+  if (!packed) { delete liveBeats[id]; delete decoded[id]; return; }
+  liveBeats[id] = packed;
+  decoded[id] = packed;
+}
 function beat(id) {
+  if (liveBeats[id]) return liveBeats[id];
   if (decoded[id]) return decoded[id];
   const D = root.EchoBeats, raw = D.data[id], n = D.n * raw.beats, ch = {};
   D.channels.forEach((name, c) => {
@@ -120,7 +142,7 @@ function beat(id) {
     for (let i = 0; i < n; i++) a[i] = lo + (hi - lo) * LEVELS.indexOf(raw.s[c * n + i]) / 63;
     ch[name] = { a, lo, hi };
   });
-  return (decoded[id] = { n, beats: raw.beats, ch });
+  return (decoded[id] = { n, beats: raw.beats, beatSec: 0.8, hr: 75, ch });
 }
 function read(b, name, t) {
   const a = b.ch[name].a, n = b.n, x = (((t % b.beats) + b.beats) % b.beats) / b.beats * n, i = Math.floor(x), f = x - i, u = 1 - f;
@@ -154,7 +176,7 @@ function state(id, t, set) {
     la: 3.7 * Math.pow(Math.max(18, at('vla')) / 106, 0.48) * C.laK, ra: 3.8 * Math.pow(Math.max(18, at('vra')) / 120, 0.5),
     rvD: 3.6 * Math.pow(top('vrv') / 150, 0.8) * Math.sqrt(rv), rvBow: (0.55 + 0.25 * C.rvBig) * rv + 0.05,
     tapse: (C.rvStill ? 0.55 : 1) * C.tapseK * 3.2 * (1 - rv), rvApexIn: C.rvStill * 0.38 * systole,
-    insp, umv: at('umv'), uav: at('uav'), ulvot: C.sam ? Math.max(at('uav'), dagger(f)) : at('uav'), upv: at('upv'), utr: C.rvBig ? at('utr') * smooth(1 - 2 * at('ztv')) : 0, utv: 0.45 * at('ztv') * hump(f, 0.68, 0.74, 0.80, 1.0),
+    insp, umv: at('umv'), uav: at('uav'), ulvot: C.sam ? Math.max(at('uav'), dagger(f)) : at('uav'), upv: at('upv'), utr: (C.rvBig || C.tr) ? at('utr') * smooth(1 - 2 * at('ztv')) : 0, utv: 0.45 * at('ztv') * hump(f, 0.68, 0.74, 0.80, 1.0),
     sam: C.sam * hump(f, 0.30, 0.44, 0.56, 0.64), rvIn: C.rvIn * hump(f, 0.68, 0.74, 0.82, 0.94), raIn: C.raIn * hump(f, 0.16, 0.24, 0.34, 0.48),
     flat: C.flat * mix(0.62, 0.95, systole),
     ivcD: C.ivc[0], ivcC: C.ivc[1], hv: hepatic(C, f, insp), vein: C.prol || C.teth ? mix(0.45, -0.55, systole) : mix(0.42, 0.50, systole),
@@ -310,11 +332,13 @@ function plax(p) {
   /* Out through the aortic valve; and faster, and turbulent from the outflow tract on, where the leaflet crowds it. */
   const uo = p.ulvot;
   if (uo > 0.1) flow.push({ line: [[-3.6, 8.5], [-0.6, 7.6], [ho[0] + 0.15, mid[1]], [meet[0] + 0.1, meet[1]], [5.2, 6.35 - root], [9, 5.0 - root]], w: [1.4, 1.1, mix(0.95, 0.35, p.sam), mix(0.26, 0.95, o), 1.2, 1.3], v: uo, jet: smooth((uo - 2) / 0.8), at: p.sam > 0.1 ? 2 : 3 });
+  /* Aortic regurgitation runs back into the ventricle in diastole, toward the apex on this view. */
+  if (p.uav < -0.2) flow.push({ line: [meet, [meet[0] - 1.4, meet[1] + 1.1], [-3.2, 9.4], [-4.6, 10.2]], w: [0.22, 0.5, 0.85, 0.7], v: -p.uav, jet: 1, at: 0, shell: true });
   if (p.umv < -0.2) flow.push({ line: p.prol > 0.4 ? [hole, [2.4, 11.6], [4.2, 12.1], [6.0, laB - 0.6]] : p.sam > 0.05 ? [hole, [2.2, 11.2], [3.8, 11.9], [5.0, laB - 0.7]] : [hole, [2.6, 10.6], [4.4, 10.7], [6.1, 10.8]], w: [0.24, 0.55, 0.9, 0.7], v: -p.umv, jet: 1, at: 0, shell: true });
   if (p.sam > 0.15) flow.push({ line: [hole, [2.2, 11.2], [3.6, 11.9], [4.8, laB - 0.7]], w: [0.18, 0.45, 0.7, 0.5], v: 4.5 * p.sam, jet: 1, at: 0 });
   return { shapes: S, flow, depth: 16, chest: 2.3,
     labels: [['RV', -1.2, (rvTop + septTop) / 2 + 0.3], ['LV', -4.4, yc + 0.1], ['Ao', 5.2, 6.35 - root], ['LA', 4.3, laTop + la * 0.55]],
-    marks: { av: [meet[0] - 0.1, meet[1], 1.35], septum: [-2.6, topIn - tS / 2 + p.bulge * 0.2, Math.max(0.9, tS * 0.75)], wall: [-2.4, botIn + tP / 2, Math.max(0.8, tP * 0.75)], aorta: [4.8, 6.3 - root, 1.8], mv: [hole[0] + 0.2, hole[1] - 0.3, 1.5], la: [4.3, laTop + la * 0.5, la * 0.55], sam: [baseX - 0.9, topIn + 0.7, 1.2], jet: [3.6, 11.8, 1.6], fluid: [-3, back + 0.1 + eff / 2, 1.0], outflow: [ho[0], mid[1], 1.2] },
+    marks: { av: [meet[0] - 0.1, meet[1], 1.35], septum: [-2.6, topIn - tS / 2 + p.bulge * 0.2, Math.max(0.9, tS * 0.75)], wall: [-2.4, botIn + tP / 2, Math.max(0.8, tP * 0.75)], aorta: [4.8, 6.3 - root, 1.8], mv: [hole[0] + 0.2, hole[1] - 0.3, 1.5], la: [4.3, laTop + la * 0.5, la * 0.55], sam: [baseX - 0.9, topIn + 0.7, 1.2], jet: [3.6, 11.8, 1.6], arjet: [-3.4, 9.6, 1.5], fluid: [-3, back + 0.1 + eff / 2, 1.0], outflow: [ho[0], mid[1], 1.2] },
     ghost: [septLow, pwTop, septUp, pwBot, atrium] };
 }
 
@@ -374,6 +398,7 @@ function apical(p, kind) {
   if (p.umv < -0.2) flow.push({ line: p.prol > 0.4 ? [hole, [ml[0] - 0.6, cx[1] + 1.2], [ml[0] + 0.1, cx[1] + 2.8], [mc[0] + lw * 0.2, cx[1] + ll * 0.86]] : [hole, [mc[0], cx[1] + 1.1], [mc[0] - 0.1, cx[1] + 2.6], [mc[0], cx[1] + ll * 0.88]], w: [0.22, 0.6, 1.0, 0.8], v: -p.umv, jet: 1, at: 0, shell: true });
   if (!two && p.utr > 0.5) flow.push({ line: [th, [rc[0] + 0.3, cx[1] + 0.9], [rc[0] + 0.3, cx[1] + rl * 0.72]], w: [0.16, 0.45, 0.6], v: p.utr, jet: 1, at: 0 });
   if (five && p.uav > 0.1) flow.push({ line: [V.pt(0.50, H * 0.30), [mix(cx[0], cx[0] + ow, 0.5), cx[1] - 1.0], [av[0], av[1] + 0.3], [av[0] + 0.1, cx[1] + 2.4], [av[0] + 0.25, cx[1] + 3.6]], w: [1.3, 1.05, mix(0.24, 0.9, p.av), 1.0, 1.1], v: p.uav, jet: smooth((p.uav - 2) / 0.8), at: 2 });
+  if (five && p.uav < -0.2) flow.push({ line: [[av[0], av[1] + 0.2], V.pt(0.55, H * 0.45), V.pt(0.48, H * 0.15)], w: [0.22, 0.55, 0.8], v: -p.uav, jet: 1, at: 0, shell: true });
   if (!five && Math.abs(p.vein) > 0.05) flow.push(p.vein > 0 ? { line: [v1, v0, [v0[0] - 0.4, v0[1] - 1.0]], w: [0.24, 0.3, 0.42], v: p.vein, jet: 0, at: 1 } : { line: [[v0[0] - 0.3, v0[1] - 0.8], v0, v1], w: [0.40, 0.3, 0.24], v: -p.vein, jet: 0.15, at: 1 });
   const rvMid = [mix(tl[0], onSept(0.35)[0], 0.52), mix(tl[1], ra0[1], 0.38)], labels = [['LV'].concat(V.pt(0.45, 0)), ['LA', mc[0], cx[1] + ll * 0.58]];
   if (!two) labels.push(['RV'].concat(rvMid), ['RA', rc[0], cx[1] + rl * 0.58]); if (five) labels.push(['Ao', cx[0] + ow / 2 + 0.05, cx[1] + 2.4]);
@@ -443,10 +468,11 @@ function psaxAv(p) {
   if (p.avT > 0.5) com.forEach(z => { const e = on(z, R * 0.84); put(k, disc(e[0], e[1], 0.19)); });
   const it = 0.16 + p.ias; put(K.VALVE, band(curve([[c[0] - 1.05, c[1] + R * 0.86], [c[0] - 1.55, c[1] + R + 1.1], [c[0] - 1.6, laY + la * 0.30]], false, 0.2), it, it * 1.4));
   const flow = [];
-  if (p.upv > 0.1) flow.push({ line: [[c[0] + 0.6, c[1] - R - 1.0]].concat(pa), w: [0.9, 0.82, 0.86, 0.9], v: p.upv, jet: 0, at: 1 });
+  if (p.upv > 0.1) flow.push({ line: [[c[0] + 0.6, c[1] - R - 1.0]].concat(pa), w: [0.9, 0.82, 0.86, 0.9], v: p.upv, jet: smooth((p.upv - 1.6) / 0.6), at: 1 });
+  if (p.upv < -0.2) flow.push({ line: [pa[0] || [c[0] + 2.2, c[1] + 0.6], [c[0] - 1.6, c[1] - R - 0.4]], w: [0.28, 0.7], v: -p.upv, jet: 1, at: 0, shell: true });
   if (p.uav > 0.15) flow.push({ line: [[c[0] - 0.05, c[1]], [c[0] + 0.05, c[1]]], w: [Math.max(0.2, h * 0.9), Math.max(0.2, h * 0.9)], v: p.uav, jet: smooth((p.uav - 2) / 0.8), at: 0, through: -1 });
   return { shapes: S, flow, depth: 15, chest: 1.7, labels: [['Ao', c[0] - 0.02, c[1] - 0.85], ['LA', c[0] + 0.6, laY + 0.1], ['RA', raC[0] - 0.1, raC[1] + 0.1], ['RV', c[0] - 2.2, c[1] - R - 0.45], ['PA', c[0] + 3.6, c[1] + 1.4]],
-    marks: { av: [c[0], c[1], R + 0.45], la: [c[0] + 0.6, laY, la * 0.55], ias: [c[0] - 1.5, c[1] + R + 0.9, 1.0] }, ghost: [disc(c[0], c[1], R), left, right, rv], orifice: open ? hole : null };
+    marks: { av: [c[0], c[1], R + 0.45], la: [c[0] + 0.6, laY, la * 0.55], ias: [c[0] - 1.5, c[1] + R + 0.9, 1.0], pa: [c[0] + 3.6, c[1] + 1.4, 1.3] }, ghost: [disc(c[0], c[1], R), left, right, rv], orifice: open ? hole : null };
 }
 
 /* ── SUBCOSTAL, along the vena cava ── the liver in front, the head to the right, so the vein opens there into the right
@@ -490,5 +516,5 @@ function pose(view, s) {
   return q;
 }
 
-root.EchoHeart = { TISSUE, CASES, SHAPE, BASE, LEVELS, BREATH, POSES, DAGGER, dagger, state, blend, pose, ecg, beat, read, breath, narrowed, hump, smooth, mix, clamp, curve, lvAcross, lvAlong };
+root.EchoHeart = { TISSUE, CASES, SHAPE, BASE, LEVELS, BREATH, POSES, DAGGER, dagger, state, blend, pose, ecg, beat, useBeat, read, breath, narrowed, hump, smooth, mix, clamp, curve, lvAcross, lvAlong };
 })(typeof window !== 'undefined' ? window : module.exports);
