@@ -108,6 +108,26 @@ browser under load is run again alone before it is called a regression
 For public build checks, use `scripts/synthetic-export.js` with the assembler;
 see `docs/BUILD.md`. Keep isolated test builds from overwriting private output.
 
+## Test and artifact contract
+
+- **An artifact is accepted only after its offline checks.** For a change to
+  assembly, the worker, storage or the shell, `verify-assemble-pure`,
+  `verify-csp`, `verify-offline` and the split build's `verify-pwa` must have
+  been measured on that change, not reused. Say which did not run.
+- **Browser isolation.** One browser per suite process, launched through
+  `tests/_engine.js`. In a new or edited suite, each independent scenario gets a
+  fresh `BrowserContext`, closed in a `finally` after its animation loops, timers
+  and audio are stopped. Share a page only when the claim is about what survives
+  (a reload, a store, a WebGL context), and say so in the suite. A suite that
+  measures time or shared GPU limits goes in `SERIAL` (`scripts/verify.js`).
+- **Browser cache key.** Any cache of Playwright browsers is keyed on the
+  lockfile hash, Playwright version, OS and architecture, and browser revision
+  together, with no partial-match restore. CI has no such cache today.
+- **A skip in a clinical or release check is a failure** unless an allow-list
+  entry names the check and its issue. CI does not enforce this yet: until it
+  does, look for `skipping`, `UNMEASURED` and `not measurable here` in the
+  output and report each one.
+
 ## Checks and records
 
 The code's comments cite these rules; each was broken at least once.
@@ -175,6 +195,22 @@ More than one session may work on master at once.
 - Before merging a PR, merge master into it in a scratch worktree and rerun the
   fast checks. GitHub's "mergeable" means no text conflict, not a current shell
   map or count.
+
+### Hot-file seam map
+
+Before editing one of these, check the open PRs for the same path. In the PR's
+"Affected areas and overlapping PRs" line, write
+`Owns: <paths>; overlaps: <PR numbers or none>`. A claim lasts until the PR
+merges or closes. If two PRs need one file, agree the merge order first.
+
+| Seam | Files | Run first |
+|---|---|---|
+| Assembly | `scripts/assemble-app.js`, `app-slots.js`, `build-pwa.js`, `build-public.js` | `assemble-pure`, `app-slots-pure`, `public-pure` |
+| Physiology, Doppler | `src/core/circulation.js`, `physio.js`, `echo*.js`; `src/ui/echo*.js` | `circulation-pure`, `physio-pure`, `echo-kernel-pure`, `echo-cath-pure` |
+| Storage schema | `src/core/store.js`, `bankstore.js`, `refassets.js`, `progress.js`, `fsrs.js`, `backupcrypto.js` | `store-pure`, `progressdata-pure`, `store`, `backup` |
+| Test helpers | `tests/_engine.js`, `_render.js`, `_source.js`, `_deathnote.js` | every suite that requires it |
+| App shell | `app/systole.html` (then `tools/shell-map.js --write`) | `tools/shell-map.js --check`, pure suites |
+| Suite registry, CI | `scripts/verify.js`, `.github/workflows/verify*.yml` | `testpublic-pure`, `shard-pure`, `cichanges-pure`, `verify-stats` |
 
 ## Boundaries
 
