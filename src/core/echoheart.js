@@ -103,7 +103,7 @@ const CASES = {
     eff: 1.7, rvIn: 1, raIn: 1, ivc: [2.5, 0.12], tissue: [8, 8, 8] },
   constriction: { from: 'constriction', engine: { la: { ees: 0.15 }, ra: { ees: 0.15 } }, beats: 5,
     peri: 1, bounce: 1, ivc: [2.6, 0.10], tissue: [13, 7, 8], tapseK: 1.15 },
-  'rv-strain': { engine: { pul: { r: 0.7, ca: 1.3 }, rv: { ees: 0.33, vd: 40, p0: 0.5, lam: 0.020, v0: 75 }, sys: { r: 1.1 }, stressed: 1600 },
+  'rv-strain': { engine: { pul: { r: 0.42, ca: 1.1 }, rv: { ees: 0.33, vd: 40, p0: 0.5, lam: 0.020, v0: 75 }, sys: { r: 1.1 }, stressed: 2000 },
     rvBig: 1, rvStill: 1, flat: 1, ivc: [2.5, 0.20], tissue: [9, 9, 9] },
   hfpef: { from: 'hfpef', engine: { la: { ees: 0.5 }, lv: { lam: 0.054 }, stressed: 1620 },
     tS: 1.2, tP: 1.18, laK: 1.12, ivc: [2.0, 0.45], tissue: [5, 7, 6], tapseK: 1.15 },
@@ -128,7 +128,7 @@ const CASES = {
     teth: 1, thicken: 0.72, laK: 1.05, deep: 2, tissue: [6, 7, 6], tapseK: 1.60 },
   amr: { engine: { valves: { mitral: [5, 0.70] }, la: { v0: 14, ees: 0.45, lam: 0.05 }, stressed: 1450, pul: { r: 0.22 } },
     mvT: 0.2, deep: 1, tissue: [10, 8, 9], tapseK: 1.45 },
-  rvi: { engine: { rv: { ees: 0.15, v0: 110, vd: 60 }, ra: { ees: 0.12, v0: 24 }, stressed: 1000, pul: { r: 0.05 } },
+  rvi: { engine: { rv: { ees: 0.15, v0: 110, vd: 60 }, ra: { ees: 0.12, v0: 24 }, stressed: 1700, pul: { r: 0.05 } },
     rvBig: 1, rvStill: 1, ivc: [2.3, 0.28], tissue: [8, 8, 8] },
   /* Filling and a regional wall. They do not retune the held stenosis and leak. */
   pnf: { engine: { la: { ees: 0.55 }, lv: { lam: 0.028 }, stressed: 1300 },

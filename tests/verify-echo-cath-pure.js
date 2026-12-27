@@ -103,6 +103,9 @@ ok('prosthetic mitral stenosis raises the mean mitral gradient above normal and 
 ok('functional mitral regurgitation lowers the ejection fraction below the drawn prolapse leak and raises left atrial mean pressure',
    fmr.readings.ef < mrCath.readings.ef - 0.2 && fmr.readings.laMean > mrCath.readings.laMean + 8,
    'EF ' + fmr.readings.ef.toFixed(3) + ' vs ' + mrCath.readings.ef.toFixed(3) + ', LA ' + fmr.readings.laMean.toFixed(1) + ' vs ' + mrCath.readings.laMean.toFixed(1));
+ok('every drawn heart has a left atrial mean pressure above nought',
+   ['normal'].concat(P.TIER1.filter(d => d.drawn).map(d => d.id)).every(id => C.solve(id).readings.laMean > 0),
+   ['normal'].concat(P.TIER1.filter(d => d.drawn).map(d => d.id)).filter(id => !(C.solve(id).readings.laMean > 0)).map(id => id + ' ' + C.solve(id).readings.laMean.toFixed(1)).join(', ') || 'all above nought');
 ok('no reading is keyed as a wedge pressure',
    !('pcwp' in normal.readings) && !('wedge' in normal.readings));
 ok('the solve says left atrial mean is not a wedge pressure',
