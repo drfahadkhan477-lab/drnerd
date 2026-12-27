@@ -154,14 +154,19 @@ function readPassage(source,refs){
 function grounded(userText,q,limit,budget,env){
   const compare=comparisonWord.test(userText)&&sourceWord.test(userText);
   const ranked=env.search((userText+' ').repeat(3)+(q?env.clip(q.s,160):''),{kind:'r',limit:compare?24:limit});
-  const hits=compare?comparisonHits(ranked,env.refs(),limit,userText):ranked;
+  const {hits,namedLabels}=compare?comparisonHits(ranked,env.refs(),limit,userText):{hits:ranked};
   if(!hits.length){
     return {text:'\n\nTHE FELLOW\u2019S REFERENCE LIBRARY RETURNED NOTHING for this question. Tell them their notes do not cover it — do not answer from your own knowledge.\n', hits:[], used:0, full:false};
   }
   const {alreadySupplied}=env;
+  const suppliedLabels=compare?new Set():null;
   const parts=[]; const kept=[]; let used=0, full=false;
   for(const h of hits){
     const r=env.refs().find(x=>x.id===h.meta.id); if(!r) continue;
+    // Only comparisons continue after an overflow. Reserve the remaining
+    // space for a missing side, within the original candidate limit.
+    const label=compare?normalizedSource(r):'';
+    if(full&&(!label||suppliedLabels.has(label)||(namedLabels&&!namedLabels.has(label)))) continue;
     const body=String(r.body||'');
     const {start,excerpt}=selectPassage(body,userText,env);
     const clipped=body.length>4000;
@@ -172,23 +177,27 @@ function grounded(userText,q,limit,budget,env){
     const block=env.fence('NOTE',
       `title: ${env.safe(r.title||'Untitled')}${r.source?'\n    source: '+env.safe(r.source):''}${r.tags?'\n    tags: '+env.safe(r.tags):''}${clipped?'\n    excerpt: truncated; additional text is not supplied':''}${passage?'\n    passage: '+passage:''}`,
       excerpt);
-    if(used+block.length>budget){ full=true; break; }
+    if(used+block.length>budget){
+      full=true;
+      if(!compare||!kept.length) break;
+      continue;
+    }
     // A figure can accompany only the excerpt which actually fit. Keep
     // the cited keys and captions transient, out of the index and history.
     const figures=root.RefImport?root.RefImport.images(excerpt):[];
     const metadata=root.RefSeed?attributionOf(r):{};
+    if(label) suppliedLabels.add(label);
     used+=block.length; parts.push(block);
     kept.push({...h.meta,title:r.title||'Untitled note',clipped,figures,...metadata,...(passage?{passage}:{})});
   }
   return {used,full,
-    text:`\n\nTHE FELLOW'S REFERENCE LIBRARY — these notes are the ONLY material you may teach from in this reply. Cite each by title.${compare?comparisonRule(kept,env.refs()):''}\n\n`+parts.join('\n\n'),
+    text:`\n\nTHE FELLOW'S REFERENCE LIBRARY — these notes are the ONLY material you may teach from in this reply. Cite each by title.${compare?comparisonRule(suppliedLabels,full):''}\n\n`+parts.join('\n\n'),
     hits:kept
   };
 }
 
 // A label is a grouping hint only. Never lift untrusted metadata out of its fence.
-function sourceLabel(refs,id){
-  const r=refs.find(x=>x.id===id);
+function normalizedSource(r){
   return r&&typeof r.source==='string'?r.source.trim().replace(/\s+/g,' ').toLowerCase():'';
 }
 
@@ -210,7 +219,7 @@ function requestedSources(query,leaders){
     if(!edge(i-1)) continue;
     const label=labels.find(s=>text.startsWith(s,i)&&edge(i+s.length));
     if(!label) continue;
-    requested.add(leaders.get(label));
+    requested.add(label);
     i+=label.length-1;
   }
   return requested;
@@ -221,25 +230,26 @@ function requestedSources(query,leaders){
 function comparisonHits(ranked,refs,limit,query){
   const leaders=new Map(), first=[], rest=[];
   for(const h of ranked){
-    const label=sourceLabel(refs,h.meta.id);
+    const label=normalizedSource(refs.find(r=>r.id===h.meta.id));
     if(!first.length||(label&&!leaders.has(label))) first.push(h);
     else rest.push(h);
     if(label&&!leaders.has(label)) leaders.set(label,h);
   }
-  if(leaders.size<2) return ranked.slice(0,limit);
-  const requested=requestedSources(query,leaders);
-  if(requested.size>=2){
+  if(leaders.size<2) return {hits:ranked.slice(0,limit)};
+  const namedLabels=requestedSources(query,leaders);
+  if(namedLabels.size>=2){
+    const requested=new Set(Array.from(namedLabels,label=>leaders.get(label)));
     const named=first.filter(h=>requested.has(h));
-    return named.concat(first.filter(h=>!requested.has(h)),rest).slice(0,limit);
+    return {hits:named.concat(first.filter(h=>!requested.has(h)),rest).slice(0,limit),namedLabels};
   }
-  return first.concat(rest).slice(0,limit);
+  return {hits:first.concat(rest).slice(0,limit)};
 }
 
-function comparisonRule(kept,refs){
-  const labels=new Set(kept.map(h=>sourceLabel(refs,h.id)).filter(Boolean));
-  return labels.size<2
+function comparisonRule(labels,full){
+  const rule=labels.size<2
     ? ' Fewer than two distinct source labels in this batch. State any gaps. Do not infer a second position.'
     : ' Compare supplied statements, including populations, years and exceptions where given. Flag disagreements and gaps. Labels alone do not establish independence.';
+  return full?rule+' Some matching notes did not fit. State that the comparison is incomplete. Do not infer omitted findings.':rule;
 }
 
 function retrieved(userText,q,env){

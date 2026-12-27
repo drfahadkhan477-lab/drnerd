@@ -308,6 +308,36 @@ Recovery is usually complete within weeks.
       /already supplied/i.test(results[1]) && !/<<<NOTE-/.test(results[1]));
   }
 
+  head('a comparison can carry a shorter disagreement after an oversized note');
+  {
+    const saved=await page.evaluate(()=>{
+      const original=REF.slice();
+      REF.splice(0,REF.length,...['Atlas','Birch','Cedar','Elm','Fir'].map((name,i)=>({
+        id:name,source:name+' 2024',title:'Omega guidelines',
+        body:i===4?'Do not use the violet marker for the amber group.':
+          'Omega guidelines. '.repeat(10-i)+'Use the violet marker. '+'Background. '.repeat(350)
+      })));
+      invalidateIndex();
+      return original;
+    });
+    const query='Compare omega guidelines';
+    captured.length=0; queued.length=0;
+    queued.push('data: '+JSON.stringify({candidates:[{finishReason:'STOP',content:{role:'model',parts:[{functionCall:{
+      name:'search_question_bank',args:{query,limit:5}}}]}}]})+'\n\n',SSE);
+    await page.evaluate(query=>fire(query),query);
+    await page.waitForFunction(()=>!aiBusy,null,{timeout:30000});
+    const evidence=[systemText(captured[0]),toolResults(captured[1]).join('\n')];
+    const ids=await page.evaluate(()=>{
+      const thread=chatFor(S.screen==='quiz'?S.questions[S.qIdx]:null);
+      return thread[thread.length-1].sources.map(h=>h.id);
+    });
+    ok('both requests flag the omitted evidence and the saved sources include only complete blocks',
+      evidence.every(t=>t.includes('comparison is incomplete') && !t.includes('Elm 2024') &&
+        t.includes('Fir 2024') && t.includes('Do not use the violet marker for the amber group.')) &&
+      ids.join(',')==='Atlas,Birch,Cedar,Fir');
+    await page.evaluate(notes=>{REF.splice(0,REF.length,...notes);invalidateIndex();},saved);
+  }
+
   head('named publications outrank catalogue mentions in Grounded comparisons');
   {
     const saved=await page.evaluate(()=>{
