@@ -602,6 +602,27 @@
       quantitative: [
         'A low gradient with a reduced ejection fraction does not by itself separate true from pseudo-severe stenosis',
         'Dobutamine stress is the pathway that distinction needs; this model does not run that infusion' ] },
+
+    { id: 'plflg', name: 'Paradoxical low-flow low-gradient aortic stenosis',
+      views: ['plax', 'psax-av', 'a5c'],
+      measures: ['lvot-d', 'lvot-vti', 'av-vmax', 'lvef'],
+      qualitative: [
+        'A small thick-walled ventricle that still empties',
+        'Aortic cusps that open poorly, with a low stroke volume behind them' ],
+      quantitative: [
+        'Preserved ejection fraction with a low gradient does not by itself grade the valve',
+        'This model was given a small stroke volume and a narrowed valve; it does not compute an indexed stroke volume',
+        'Separating true from pseudo-severe stenosis needs the rest of the study; this model does not run a dobutamine infusion' ] },
+
+    { id: 'fmr', name: 'Functional mitral regurgitation',
+      views: ['a4c', 'plax', 'a2c'],
+      measures: ['lvef', 'lvidd'],
+      qualitative: [
+        'A dilated left ventricle that empties poorly',
+        'Leaflets held toward the ventricle, with a central jet back into the atrium' ],
+      quantitative: [
+        'The leak follows the ventricle, unlike the prolapsing leaflet of the drawn primary regurgitation',
+        'This model draws the leak and the weak ventricle it was given; it is a teaching picture, not a graded patient study' ] },
   ];
 
   // Original teaching summaries; source documents remain on their publishers’ sites.

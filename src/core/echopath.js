@@ -39,6 +39,8 @@ const TIER1 = [
   { id: 'tr', name: 'Tricuspid regurgitation', drawn: true },
   { id: 'ps', name: 'Pulmonic stenosis', drawn: true },
   { id: 'pr', name: 'Pulmonary regurgitation', drawn: true },
+  { id: 'plflg', name: 'Paradoxical low-flow low-gradient aortic stenosis', drawn: true },
+  { id: 'fmr', name: 'Functional mitral regurgitation', drawn: true },
 ];
 
 /* Catheter-only recipes. They start from the engine preset of the same lesion

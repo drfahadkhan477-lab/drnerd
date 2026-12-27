@@ -59,6 +59,11 @@ head('murmurs sit in the valve window');
      S.energy(ps.samples, ps.rate, ps.beatSec, 0.32, 0.55) > 2 * S.energy(ps.samples, ps.rate, ps.beatSec, 0.78, 0.92));
   ok('pulmonary regurgitation is louder in diastole than in mid-systole',
      S.energy(pr.samples, pr.rate, pr.beatSec, 0.70, 0.92) > 1.5 * S.energy(pr.samples, pr.rate, pr.beatSec, 0.34, 0.52));
+  const plflg = S.render('plflg'), fmr = S.render('fmr');
+  ok('paradoxical low-flow stenosis is louder in systole than in diastole',
+     S.energy(plflg.samples, plflg.rate, plflg.beatSec, 0.32, 0.55) > 2 * S.energy(plflg.samples, plflg.rate, plflg.beatSec, 0.78, 0.92));
+  ok('functional mitral regurgitation is louder in systole than the normal heart',
+     S.energy(fmr.samples, fmr.rate, fmr.beatSec, 0.32, 0.55) > 2 * S.energy(normal.samples, normal.rate, normal.beatSec, 0.32, 0.55));
 }
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
