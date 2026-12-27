@@ -329,13 +329,39 @@ head('grounded tool limits and citations follow the supplied evidence');
   w.REF.push(...Array.from({ length: 6 }, (_, i) => ({ id: 'budget-' + i,
     title: 'Invented budget note ' + i, body: 'Omega evidence. ' + 'Background detail. '.repeat(300) })));
   const one = w.runTool('search_question_bank', { query: 'omega', limit: 1 });
-  ok('grounded tool respects the requested note limit', one.cite?.length === 1);
   const many = w.runTool('search_question_bank', { query: 'omega', limit: 6 });
   const blocks = many.result.match(/<<<NOTE-[A-Z0-9]+>>>[\s\S]*?<<<\/NOTE-[A-Z0-9]+>>>/g) || [];
-  ok('grounded tool keeps its evidence budget and cites exactly the included notes',
+
+  // One publication owns the first page of ranked hits. Its many copies
+  // must not crowd the second publication out of a two-note comparison.
+  const c = world({ grounded: true });
+  const query = 'Compare omega guidelines';
+  for (let i = 0; i < 8; i++) c.REF.push({ id: 'a' + i, source: i % 2 ? '  atlas   2020 ' : 'Atlas 2020',
+    title: 'Omega guidelines', body: 'Omega guidelines. Use the amber marker in cohort ' + i + '.' });
+  c.REF.push({ id: 'b', source: 'Birch 2024', title: 'Omega guidelines',
+    body: 'Do not use the amber marker in this cohort. Exception for group violet.' });
+  // Three notes are enough for a repeat to displace a distinct source.
+  const small = world({ grounded: true });
+  small.REF.push(c.REF[0], c.REF[1], c.REF[8]);
+  const minimal = small.groundedContext(query, null, 2);
+  const ordinary = c.groundedContext('omega guidelines', null);
+  const initial = c.retrievedContext(query, null);
+  const search = limit => c.runTool('search_question_bank', {query, limit});
+  const single = search(1), pair = search(2);
+  ok('grounded tool respects its limit and retains the leading match before a second source',
+    one.cite?.length === 1 && ordinary.hits.length === 6 && ordinary.hits.every(h => h.id !== 'b') &&
+    single.cite?.length === 1 && single.cite[0].id === ordinary.hits[0].id &&
+    pair.cite?.length === 2 && pair.cite[0].id === single.cite[0].id && pair.cite[1].id === 'b' &&
+    initial.hits.length === 6 && initial.hits[1].id === 'b' &&
+    minimal.hits.map(h => h.id).join(',') === 'a0,b');
+  const tight = c.groundedContext(query, null, 2, c.groundedContext(query, null, 1).used);
+  ok('grounded tool keeps its evidence budget and cites exactly the included notes, even in a comparison',
     blocks.length > 1 && blocks.length < 6 && blocks.join('').length <= 15600 &&
     many.cite?.length === blocks.length && many.cite.every(h =>
-      blocks.filter(b => b.includes('title: ' + h.title + '\n')).length === 1));
+      blocks.filter(b => b.includes('title: ' + h.title + '\n')).length === 1) &&
+    pair.result.includes('Birch 2024') && pair.result.includes('Exception for group violet.') &&
+    tight.full && tight.hits.length === 1 && !tight.text.includes('Birch 2024') &&
+    tight.text.includes('Fewer than two distinct source labels') && !initial.text.includes('Fewer than two'));
 }
 
 head('a mock block is open: every tool refuses, and nothing queued opens');

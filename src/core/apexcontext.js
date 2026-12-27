@@ -20,7 +20,10 @@
 'use strict';
 
 function grounded(userText,q,limit,budget,env){
-  const hits=env.search((userText+' ').repeat(3)+(q?env.clip(q.s,160):''),{kind:'r',limit});
+  const compare=/\b(compare|comparing|comparison|contrast|versus|vs|differences?|disagree(ment|s)?|conflict(ing|s)?)\b/i.test(userText) &&
+    /\b(sources?|guidelines?|recommendations?|statements?|publications?|textbooks?|study|studies|trials?|references?|notes?)\b/i.test(userText);
+  const ranked=env.search((userText+' ').repeat(3)+(q?env.clip(q.s,160):''),{kind:'r',limit:compare?24:limit});
+  const hits=compare?comparisonHits(ranked,env.refs(),limit):ranked;
   if(!hits.length){
     return {text:'\n\nTHE FELLOW\u2019S REFERENCE LIBRARY RETURNED NOTHING for this question. Tell them their notes do not cover it — do not answer from your own knowledge.\n', hits:[], used:0, full:false};
   }
@@ -35,9 +38,35 @@ function grounded(userText,q,limit,budget,env){
     used+=block.length; parts.push(block); kept.push({...h.meta,clipped});
   }
   return {used,full,
-    text:`\n\nTHE FELLOW'S REFERENCE LIBRARY — these notes are the ONLY material you may teach from in this reply. Cite each by title.\n\n`+parts.join('\n\n'),
+    text:`\n\nTHE FELLOW'S REFERENCE LIBRARY — these notes are the ONLY material you may teach from in this reply. Cite each by title.${compare?comparisonRule(kept,env.refs()):''}\n\n`+parts.join('\n\n'),
     hits:kept
   };
+}
+
+// A label is a grouping hint only. Never lift untrusted metadata out of its fence.
+function sourceLabel(refs,id){
+  const r=refs.find(x=>x.id===id);
+  return r&&typeof r.source==='string'?r.source.trim().replace(/\s+/g,' ').toLowerCase():'';
+}
+
+// Preserve the best hit. Give each other named source a turn before
+// repeats, in rank order and above the usual notes-only relevance floor.
+function comparisonHits(ranked,refs,limit){
+  const seen=new Set(), first=[], rest=[];
+  for(const h of ranked){
+    const label=sourceLabel(refs,h.meta.id);
+    if(!first.length||(label&&!seen.has(label))) first.push(h);
+    else rest.push(h);
+    if(label) seen.add(label);
+  }
+  return (seen.size<2?ranked:first.concat(rest)).slice(0,limit);
+}
+
+function comparisonRule(kept,refs){
+  const labels=new Set(kept.map(h=>sourceLabel(refs,h.id)).filter(Boolean));
+  return labels.size<2
+    ? ' Fewer than two distinct source labels in this batch. State any gaps. Do not infer a second position.'
+    : ' Compare supplied statements, including populations, years and exceptions where given. Flag disagreements and gaps. Labels alone do not establish independence.';
 }
 
 function retrieved(userText,q,env){
