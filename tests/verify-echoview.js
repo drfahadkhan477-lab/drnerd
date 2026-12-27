@@ -328,6 +328,48 @@ const HELPERS = () => {
     const over = tabs.filter(t => !(t.by <= 0 && t.rows === 1 && (t.tab === 'calculator' ? t.pins > 0 : t.slider > 150)));
     ok('on a 375 px phone and an iPad either way up, each of the three tabs fits across, their names on one row, with room for the slider', tabs.length === 9 && over.length === 0, J(over.length ? over : tabs.map(t => t.slider)));
   }
+  head('the studio facade');
+  {
+    await echo(page);
+    const studio = await page.evaluate(async () => {
+      await SystoleEchoStudio.selectDisease('normal');
+      await SystoleEchoStudio.setMode('2d');
+      await __echo.still();
+      const bad = await SystoleEchoStudio.selectDisease('not-a-heart');
+      const before = __echo.st().shown.id;
+      const chose = await SystoleEchoStudio.selectDisease('as');
+      await __echo.still();
+      const after = __echo.st().shown;
+      const heading = document.querySelector('.echo-studio h2') && document.querySelector('.echo-studio h2').textContent;
+      const badView = await SystoleEchoStudio.selectView('ivc');
+      const view = await SystoleEchoStudio.selectView('a5c');
+      await __echo.still();
+      const mode = await SystoleEchoStudio.setMode('colour');
+      await __echo.still();
+      const stopped = SystoleEchoStudio.play(false);
+      await __echo.still();
+      const shown = __echo.st();
+      await SystoleEchoStudio.selectDisease('normal');
+      await SystoleEchoStudio.setMode('2d');
+      await SystoleEchoStudio.play(true);
+      document.querySelector('[data-echo-tab="visual"]').click();
+      await __echo.wait(200);
+      const fromGuide = await SystoleEchoStudio.selectDisease('as');
+      await __echo.still();
+      const guide = { ok: fromGuide.ok, tab: SystoleEchoStudio.getState().echo.tab, id: __echo.st().shown.id };
+      document.querySelector('[data-echo-tab="visual"]').click();
+      await __echo.wait(200);
+      const fromParam = await SystoleEchoStudio.setParam('disease', 'mr');
+      await __echo.still();
+      const param = { ok: fromParam.ok, tab: SystoleEchoStudio.getState().echo.tab, id: __echo.st().shown.id };
+      await SystoleEchoStudio.selectDisease('normal');
+      return { bad: bad.ok, before, chose: chose.ok, id: after.id, heading, badView: badView.ok, view: view.ok, shownView: shown.shown.view, mode: mode.ok, shownMode: shown.shown.mode, stopped: stopped.ok && !shown.playing, guide, param };
+    });
+    ok('the studio facade chooses a drawn heart, refuses one it does not draw, leaves Visual guide so that heart is shown, and changes the view, the mode and play',
+       studio.bad === false && studio.before === 'normal' && studio.chose && studio.id === 'as' && studio.heading === 'Aortic stenosis' && studio.badView === false && studio.view && studio.shownView === 'a5c' && studio.mode && studio.shownMode === 'colour' && studio.stopped && studio.guide.ok && studio.guide.tab === 'reference' && studio.guide.id === 'as' && studio.param.ok && studio.param.tab === 'reference' && studio.param.id === 'mr',
+       J(studio));
+  }
+
   await context.close();
 
   head('with Reduce Motion on');
