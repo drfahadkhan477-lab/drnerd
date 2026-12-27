@@ -26,6 +26,8 @@ const positional = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[
 const file = path.resolve(positional[0] || 'build/systole.html');
 const PEARLS = +flag('--pearls', 60);
 const ENGINE = flag('--engine', 'webkit');
+/* A walk over no pearls measures nothing, and nothing measured is not a pass (found by review, #313). */
+if (!Number.isInteger(PEARLS) || PEARLS < 1) { console.error('--pearls must be a whole number, 1 or more'); process.exit(2); }
 const SIZES = [[834, 1100], [1194, 770], [1024, 1260], [1366, 950], [744, 1000], [1133, 700]];
 
 (async () => {
@@ -76,6 +78,7 @@ const SIZES = [[834, 1100], [1194, 770], [1024, 1260], [1366, 950], [744, 1000],
       return { pearls: all.length, tried, scrolled, worstPx: px, brain, labs: l.scrollHeight - l.clientHeight, cut, figs, thumbs, shownCut };
     }, PEARLS);
     const at = `${w}x${h}`;
+    if (r.tried === 0) wrong.push(`${at}: the build has no pearls, so Home was not measured`);
     if (r.worstPx > 0) wrong.push(`${at}: Home scrolls by ${r.worstPx}px`);
     if (r.brain !== 0) wrong.push(r.brain < 0 ? `${at}: Brain has no overview` : `${at}: Brain's overview is ${r.brain}px too tall`);
     if (r.labs > 0) wrong.push(`${at}: Labs scrolls by ${r.labs}px`);

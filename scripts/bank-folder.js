@@ -43,10 +43,11 @@ function writeBankFolder(out, files) {
     if (fs.existsSync(dir)) { fs.renameSync(dir, old); aside = true; }
     fs.renameSync(work, dir);
   } catch (e) {
-    let notBack = null;
+    let notBack = null, left = '';
     if (aside) { try { fs.renameSync(old, dir); } catch (r) { notBack = r; } }
-    try { fs.rmSync(work, { recursive: true, force: true }); } catch (_) { /* nothing more to do for it */ }
-    if (notBack) throw new Error(`${e.message}; and the previous bank could not be put back, it is at ${old}: ${notBack.message}`);
+    try { fs.rmSync(work, { recursive: true, force: true }); } catch (r) { left = `; and the half-written bank could not be removed, it is at ${work}: ${r.message}`; }
+    if (notBack) throw new Error(`${e.message}; and the previous bank could not be put back, it is at ${old}: ${notBack.message}${left}`);
+    if (left) throw new Error(e.message + left);
     throw e;
   }
   try { fs.rmSync(old, { recursive: true, force: true }); }

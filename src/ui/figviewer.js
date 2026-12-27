@@ -27,6 +27,16 @@
 const BACKGROUND='#navbar,#shell,#focusExit,#aiFab';
 let background=null;
 let modalCount=0;
+/* The status bar's height in pixels, by which figviewer.css moves the viewer's bar down (--sat). A custom property reads
+   back as its text, an env() or a max(), so it is measured on an element. Asked at each layout, as a turn changes it. */
+function topInset(){
+  const probe=document.createElement('div');
+  probe.style.cssText='position:fixed;visibility:hidden;padding-top:var(--sat,0px)';
+  document.body.appendChild(probe);
+  const px=parseFloat(getComputedStyle(probe).paddingTop)||0;
+  probe.remove();
+  return px;
+}
 function holdBackground(){
   if(modalCount++>0)return;
   background=Array.from(document.querySelectorAll(BACKGROUND),el=>{
@@ -66,7 +76,7 @@ function open(list,index,env,trigger){
         :{src:d.src,width:d.width,height:d.height,alt:d.caption||'Figure',
           caption:d.caption||'',source:d.source||'',element:d.element||null}),
       index:at,
-      bgOpacity:.94, spacing:.08, loop:false, padding:{top:56,bottom:96,left:12,right:12},
+      bgOpacity:.94, spacing:.08, loop:false, paddingFn:()=>({top:56+topInset(),bottom:96,left:12,right:12}),
       initialZoomLevel:'fit',
       /* A tap: to the picture's own pixels when fitting shrank it (a
          Braunwald legend is six-point type, and sharp is not legible), or to

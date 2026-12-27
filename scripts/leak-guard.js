@@ -328,7 +328,11 @@ function bankExport(text) {
         if (field) columns.set(field, i);
       }
       if (!bankRow(new Map([...columns.keys()].map(field => [field, 'present'])))) continue;
-      const [, ...rows] = BankImport.parseDelimited(table, sep);
+      /* An export cut off inside a quoted field still holds the rows before it (found by review, #711). */
+      let all;
+      try { all = BankImport.parseDelimited(table, sep); }
+      catch (e) { if (!e.rows) throw e; all = e.rows; }
+      const [, ...rows] = all;
       if (rows.some(row => bankRow(new Map([...columns].map(([field, i]) => [field, row[i]]))))) return true;
     } catch (_) {
       // Unclosed CSV quotes can also occur in ordinary text and source code.

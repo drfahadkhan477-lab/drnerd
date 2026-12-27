@@ -385,6 +385,13 @@ head('moved from the page in E1, part 7i: the rail minimised, sticky notes, the 
   { const layer = mk(); const host = { __noteLayer: layer }; const w = world({ NOTES: { q1: [{ id: 'a' }, { id: 'b' }] } }); w.R.drawNotes(host, 'q1', w.env);
     const none = world(); none.R.drawNotes({}, 'q1', none.env);
     ok('a host\'s notes are drawn afresh, a sticky each; a host with no layer is passed over', layer.kids.length === 2 && J(w.log) === J(['sticky a', 'sticky b']) && none.log.length === 0, J(w.log)); }
+  { const seen = []; const RO = function () { this.observe = h => seen.push(['on', h.name]); this.unobserve = h => seen.push(['off', h.name]); };
+    const c = { document: { querySelectorAll: () => [] }, ResizeObserver: RO, Math }; vm.createContext(c); vm.runInContext(MOD, c);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', 'ui', 'ink.js'), 'utf8'), c);
+    const card = (name, isConnected) => ({ name, isConnected, __noteLayer: mk() }), gone = card('gone', false), here = card('here', true), hosts = new Set([gone, here]);
+    const env = { NOTES: () => ({ q: [{ id: 'a' }] }), buildSticky: () => mk(), INK_HOSTS: () => hosts };
+    c.Rail.drawNotes(gone, 'q', env); c.Rail.drawNotes(here, 'q', env); c.Ink.sweep(env); c.Ink.sweep(env);
+    ok('a card with notes is watched for its width, and let go when it has left the page; one still there is kept', J(seen) === J([['on', 'gone'], ['on', 'here'], ['off', 'gone']]) && hosts.size === 1, J(seen)); }
   { const w = world({ els: { rail: {} } }); w.R.refreshRail(w.env); const n = world(); n.R.refreshRail(n.env);
     ok('the rail is drawn again only where it is', J(w.log) === J(['buildRail']) && n.log.length === 0); }
   { const made = []; const h1 = Object.assign(mk(), { __make: () => made.push('h1') }), h2 = mk(); const w = world({ T: { active: true }, hosts: [h1, h2] }); w.R.syncInkMode(w.env);

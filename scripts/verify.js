@@ -1131,7 +1131,7 @@ const phases = [];
 const phase = (name, out, status, ms) => {
   const c = require(path.join(ROOT, 'scripts', 'cause.js')).countsOf(out);
   phases.push({ suite: name, tags: ['pwa'], status: !c.reported ? 'died' : (status === 0 && c.failed === 0 ? 'pass' : 'fail'),
-                checks: c.checks, passed: c.passed, failed: c.failed, durationMs: ms });
+                checks: c.checks, passed: c.passed, failed: c.failed, unmeasured: c.unmeasured, durationMs: ms });
 };
 const t0 = Date.now();
 /* --report-json: written on the way out, whatever the exit — a red run is
@@ -1144,7 +1144,7 @@ if (REPORT_JSON) process.on('exit', code => {
   const suites = results.map(r => {
     const c = countsOf(r.out);   // a suite that died still ran what it printed
     const row = { suite: r.name, tags: tagsFor(r.name), status: r.failed === null ? 'died' : (r.ok ? 'pass' : 'fail'),
-             checks: c.checks, passed: c.passed, failed: c.failed, durationMs: r.ms };
+             checks: c.checks, passed: c.passed, failed: c.failed, unmeasured: c.unmeasured, durationMs: r.ms };
     /* --reuse: a pass from an earlier run, measured then and not now. */
     return r.reused ? Object.assign(row, { status: 'reused' }) : row;
   }).concat(phases);
@@ -1156,6 +1156,7 @@ if (REPORT_JSON) process.on('exit', code => {
     passed: suites.filter(s => s.status === 'pass').length,
     reused: suites.filter(s => s.status === 'reused').length,
     checks: suites.reduce((n, s) => n + s.checks, 0),
+    unmeasured: suites.reduce((n, s) => n + s.unmeasured, 0),
     suites,
   };
   try { fs.mkdirSync(path.dirname(path.resolve(REPORT_JSON)), { recursive: true }); fs.writeFileSync(REPORT_JSON, JSON.stringify(doc, null, 2) + '\n'); }
