@@ -187,6 +187,11 @@ documentation or weakening the test.
   more at rest or provoked, and about two thirds have it. The earlier line said
   that two thirds obstruct only on provocation. The 50 mmHg line is the one for
   considering septal reduction.
-- Not changed, and still for the owner: the mitral regurgitation recipe's
-  regurgitant fraction of 47%, isovolumic relaxation of 56 ms, and the pulmonary
-  pressure of the mitral stenosis recipe.
+- On the owner's word, the mitral regurgitation recipe's orifice is 0.55 cm²,
+  from 0.45. Its regurgitant fraction is 52%, from 47%, past its own line of 50%
+  or more. Ejection fraction is 71% and forward output 6.2 L/min.
+- Restrictive filling was tuned on the misread pressure. At the R wave its
+  end-diastolic pressure was below pseudonormal filling's, against its own line.
+  Its ventricle is stiffer and its circulation fuller: 30 mmHg against 26.
+- Not changed, and still for the owner: isovolumic relaxation of 56 ms, and the
+  pulmonary pressure of the mitral stenosis recipe.

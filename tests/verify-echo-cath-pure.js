@@ -36,7 +36,7 @@ ok('the later drawn hearts are in the registry and have an EchoHeart case',
   const held = P.held();
   ok('the drawn aortic stenosis orifice is still 0.8 cm²', held.asAortic === 0.8, String(held.asAortic));
   ok('the drawn mitral stenosis orifice is still 1.0 cm²', held.msMitral === 1, String(held.msMitral));
-  ok('the drawn mitral regurgitant orifice is still 5 and 0.45 cm²', held.mrMitral[0] === 5 && held.mrMitral[1] === 0.45, held.mrMitral.join(' '));
+  ok('the drawn mitral regurgitant orifice is the owner\'s 5 and 0.55 cm²', held.mrMitral[0] === 5 && held.mrMitral[1] === 0.55, held.mrMitral.join(' '));
 }
 
 head('catheter readings from the engine');
@@ -103,6 +103,14 @@ ok('no reading is keyed as a wedge pressure',
    !('pcwp' in normal.readings) && !('wedge' in normal.readings));
 ok('the solve says left atrial mean is not a wedge pressure',
    /Neither is a wedge pressure/.test(normal.note) && /Left atrial mean/.test(normal.note));
+
+{
+  /* The three numbers of the severe line, each read from the line itself and held to the heart drawn beside it. */
+  const said = shim.Echo.DISEASES.find(d => d.id === 'mr').quantitative.find(q => /^Severe primary/.test(q)), n = re => parseFloat((said.match(re) || [])[1]);
+  const leak = shim.Circulation.measure(shim.Circulation.simulate(P.recipe('mr'), { seconds: 40, dt: 0.0005, keep: 1.6, every: 4 })), line = [n(/orifice ([\d.]+)/), n(/volume (\d+)/), n(/fraction (\d+)/)];
+  ok('the drawn mitral regurgitation is severe by every number of its own line: orifice, regurgitant volume and regurgitant fraction',
+     line.every(finite) && P.held().mrMitral[1] >= line[0] && leak.backM >= line[1] && leak.rf * 100 >= line[2], `${P.held().mrMitral[1]} cm², ${leak.backM.toFixed(0)} mL, ${(leak.rf * 100).toFixed(0)}% against ${line.join(', ')}`);
+}
 
 head('the engine arrives late');
 {

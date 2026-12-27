@@ -92,8 +92,8 @@ const CASES = {
   normal: { engine: { lv: { ees: 2.5, p0: 2.8 }, sys: { r: 0.9 }, stressed: 1050 } },
   as: { from: 'as', engine: { valves: { aortic: [0.8, 0] }, stressed: 1150 },
     tS: 1.35, tP: 1.3, asc: 3.9, avT: 1, avOpen: 0.5, mvT: 0.12, tissue: [6, 9, 7] },
-  mr: { engine: { valves: { mitral: [5, 0.45] }, la: { v0: 55, lam: 0.022, ees: 0.2 }, lv: { ees: 1.35, p0: 0.6, v0: 60, lam: 0.022 }, sys: { r: 0.68 }, stressed: 1900 },
-    prol: 1, mvT: 0.32, deep: 3, tissue: [11, 8, 10] },
+  mr: { engine: { valves: { mitral: [5, 0.55] }, la: { v0: 55, lam: 0.022, ees: 0.2 }, lv: { ees: 1.35, p0: 0.6, v0: 60, lam: 0.022 }, sys: { r: 0.68 }, stressed: 1900 },
+    prol: 1, mvT: 0.32, deep: 3, tissue: [11, 8, 10], tapseK: 1.05 },
   ms: { from: 'ms', engine: { valves: { mitral: [1.0, 0] }, la: { ees: 0.15, lam: 0.10, v0: 125 }, pul: { cv: 3 }, stressed: 1900 },
     dome: 1, mvT: 1, mvOpen: 0.62, smoke: 1, deep: 1, ivc: [2.0, 0.45], tissue: [7, 7, 8], tapseK: 1.15 },
   hcm: { engine: { lv: { ees: 5.5, vd: 8, p0: 0.7, lam: 0.044, v0: 30, hill: [0.24, 0.38, 1.6, 20] }, stressed: 1600 },
@@ -134,8 +134,8 @@ const CASES = {
   /* Filling and a regional wall. They do not retune the held stenosis and leak. */
   pnf: { engine: { la: { ees: 0.55 }, lv: { lam: 0.028 }, stressed: 1300 },
     laK: 1.08, tissue: [5, 7, 6], tapseK: 1.15 },
-  rest: { engine: { lv: { lam: 0.050, p0: 0.35 }, la: { ees: 0.14 }, stressed: 1900 },
-    laK: 1.18, deep: 1, tissue: [4, 4, 5], tapseK: 1.20 },
+  rest: { engine: { lv: { lam: 0.056, p0: 0.35 }, la: { ees: 0.14 }, stressed: 2150 },
+    laK: 1.18, deep: 1, tissue: [4, 4, 5], tapseK: 1.30 },
   rwma: { engine: { lv: { ees: 1.5, v0: 70 }, stressed: 1400 },
     still: 1, tissue: [8, 7, 8], tapseK: 1.15 },
 };
