@@ -30,8 +30,8 @@ const P = shim.EchoPath, C = shim.EchoCath, T = shim.EchoTeach, H = shim.EchoHea
 head('registry and held recipes');
 ok('EchoPath, EchoCath and EchoTeach loaded', !!(P && C && T && U));
 ok('every drawn Tier 1 heart is an EchoHeart case', P.TIER1.filter(d => d.drawn).every(d => H.CASES[d.id]));
-ok('aortic regurgitation, HFrEF and low-flow stenosis are catheter hearts, not drawn ones',
-   ['ar', 'hfref', 'lflg'].every(id => P.byId(id) && P.byId(id).drawn === false && !H.CASES[id]));
+ok('aortic regurgitation, HFrEF and low-flow stenosis are drawn hearts',
+   ['ar', 'hfref', 'lflg'].every(id => P.byId(id) && P.byId(id).drawn === true && H.CASES[id]));
 {
   const held = P.held();
   ok('the drawn aortic stenosis orifice is still 0.8 cm²', held.asAortic === 0.8, String(held.asAortic));
@@ -92,9 +92,9 @@ head('teaching snapshot');
   ok('the explanation refuses to call left atrial mean a wedge pressure', lines.some(l => /Neither figure is a wedge pressure/.test(l)));
   ok('Apex context stays educational and carries no question-bank fields',
      ctx.educational === true && ctx.source === 'systole-echo-teach' && ctx.stem === undefined && ctx.question === undefined && ctx.bank === undefined);
-  const undrawn = T.snapshot('ar');
-  ok('an undrawn heart says the Reference tab does not yet draw it',
-     undrawn.drawn === false && T.explain(undrawn).some(l => /does not yet draw/.test(l)));
+  const drawnAr = T.snapshot('ar');
+  ok('aortic regurgitation is drawn, and its snapshot says so',
+     drawnAr.drawn === true && !T.explain(drawnAr).some(l => /does not yet draw/.test(l)));
 }
 
 head('cath markup');
@@ -103,7 +103,7 @@ head('cath markup');
   ok('the cath panel names the lab and draws both canvases', /Cath lab/.test(html) && /echo-cath-trace/.test(html) && /echo-cath-pv/.test(html));
   ok('the readings table labels left atrial mean and does not label a row PCWP',
      /Left atrial mean/.test(html) && !/>PCWP</.test(html) && !/PCWP/.test(html.replace(/wedge pressure/g, '')));
-  ok('catheter-only hearts are offered and marked', /data-echo-path="ar"/.test(html) && /catheter/.test(html));
+  ok('aortic regurgitation is offered on the catheter list', /data-echo-path="ar"/.test(html));
 }
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');

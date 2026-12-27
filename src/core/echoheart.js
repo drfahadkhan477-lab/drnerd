@@ -105,6 +105,13 @@ const CASES = {
     rvBig: 1, rvStill: 1, flat: 1, ivc: [2.5, 0.20], tissue: [9, 9, 9] },
   hfpef: { from: 'hfpef', engine: { la: { ees: 0.5 }, lv: { lam: 0.054 }, stressed: 1620 },
     tS: 1.2, tP: 1.18, laK: 1.12, ivc: [2.0, 0.45], tissue: [5, 7, 6], tapseK: 1.15 },
+  /* The three hearts the catheter already solved. Their recipes match EchoPath, and they do not retune the held stenosis and leak. */
+  ar: { from: 'ar', engine: {},
+    avT: 0.15, avOpen: 0.92, deep: 1, tissue: [9, 8, 9], tapseK: 1.12 },
+  hfref: { from: 'hfref', engine: {},
+    thicken: 0.7, laK: 1.08, ivc: [2.1, 0.40], tissue: [6, 7, 6], tapseK: 1.40 },
+  lflg: { engine: { valves: { aortic: [1.1, 0] }, lv: { ees: 0.7, vd: 45, p0: 0.6, v0: 85, lam: 0.022 }, stressed: 1600 },
+    avT: 0.85, avOpen: 0.62, thicken: 0.75, tissue: [6, 8, 6], tapseK: 1.42 },
 };
 
 /* ── the beat ─────────────────────────────────────────────────────────────────────────────────────────
@@ -317,11 +324,13 @@ function plax(p) {
   /* Out through the aortic valve; and faster, and turbulent from the outflow tract on, where the leaflet crowds it. */
   const uo = p.ulvot;
   if (uo > 0.1) flow.push({ line: [[-3.6, 8.5], [-0.6, 7.6], [ho[0] + 0.15, mid[1]], [meet[0] + 0.1, meet[1]], [5.2, 6.35 - root], [9, 5.0 - root]], w: [1.4, 1.1, mix(0.95, 0.35, p.sam), mix(0.26, 0.95, o), 1.2, 1.3], v: uo, jet: smooth((uo - 2) / 0.8), at: p.sam > 0.1 ? 2 : 3 });
+  /* Aortic regurgitation runs back into the ventricle in diastole, toward the apex on this view. */
+  if (p.uav < -0.2) flow.push({ line: [meet, [meet[0] - 1.4, meet[1] + 1.1], [-3.2, 9.4], [-4.6, 10.2]], w: [0.22, 0.5, 0.85, 0.7], v: -p.uav, jet: 1, at: 0, shell: true });
   if (p.umv < -0.2) flow.push({ line: p.prol > 0.4 ? [hole, [2.4, 11.6], [4.2, 12.1], [6.0, laB - 0.6]] : p.sam > 0.05 ? [hole, [2.2, 11.2], [3.8, 11.9], [5.0, laB - 0.7]] : [hole, [2.6, 10.6], [4.4, 10.7], [6.1, 10.8]], w: [0.24, 0.55, 0.9, 0.7], v: -p.umv, jet: 1, at: 0, shell: true });
   if (p.sam > 0.15) flow.push({ line: [hole, [2.2, 11.2], [3.6, 11.9], [4.8, laB - 0.7]], w: [0.18, 0.45, 0.7, 0.5], v: 4.5 * p.sam, jet: 1, at: 0 });
   return { shapes: S, flow, depth: 16, chest: 2.3,
     labels: [['RV', -1.2, (rvTop + septTop) / 2 + 0.3], ['LV', -4.4, yc + 0.1], ['Ao', 5.2, 6.35 - root], ['LA', 4.3, laTop + la * 0.55]],
-    marks: { av: [meet[0] - 0.1, meet[1], 1.35], septum: [-2.6, topIn - tS / 2 + p.bulge * 0.2, Math.max(0.9, tS * 0.75)], wall: [-2.4, botIn + tP / 2, Math.max(0.8, tP * 0.75)], aorta: [4.8, 6.3 - root, 1.8], mv: [hole[0] + 0.2, hole[1] - 0.3, 1.5], la: [4.3, laTop + la * 0.5, la * 0.55], sam: [baseX - 0.9, topIn + 0.7, 1.2], jet: [3.6, 11.8, 1.6], fluid: [-3, back + 0.1 + eff / 2, 1.0], outflow: [ho[0], mid[1], 1.2] },
+    marks: { av: [meet[0] - 0.1, meet[1], 1.35], septum: [-2.6, topIn - tS / 2 + p.bulge * 0.2, Math.max(0.9, tS * 0.75)], wall: [-2.4, botIn + tP / 2, Math.max(0.8, tP * 0.75)], aorta: [4.8, 6.3 - root, 1.8], mv: [hole[0] + 0.2, hole[1] - 0.3, 1.5], la: [4.3, laTop + la * 0.5, la * 0.55], sam: [baseX - 0.9, topIn + 0.7, 1.2], jet: [3.6, 11.8, 1.6], arjet: [-3.4, 9.6, 1.5], fluid: [-3, back + 0.1 + eff / 2, 1.0], outflow: [ho[0], mid[1], 1.2] },
     ghost: [septLow, pwTop, septUp, pwBot, atrium] };
 }
 
@@ -381,6 +390,7 @@ function apical(p, kind) {
   if (p.umv < -0.2) flow.push({ line: p.prol > 0.4 ? [hole, [ml[0] - 0.6, cx[1] + 1.2], [ml[0] + 0.1, cx[1] + 2.8], [mc[0] + lw * 0.2, cx[1] + ll * 0.86]] : [hole, [mc[0], cx[1] + 1.1], [mc[0] - 0.1, cx[1] + 2.6], [mc[0], cx[1] + ll * 0.88]], w: [0.22, 0.6, 1.0, 0.8], v: -p.umv, jet: 1, at: 0, shell: true });
   if (!two && p.utr > 0.5) flow.push({ line: [th, [rc[0] + 0.3, cx[1] + 0.9], [rc[0] + 0.3, cx[1] + rl * 0.72]], w: [0.16, 0.45, 0.6], v: p.utr, jet: 1, at: 0 });
   if (five && p.uav > 0.1) flow.push({ line: [V.pt(0.50, H * 0.30), [mix(cx[0], cx[0] + ow, 0.5), cx[1] - 1.0], [av[0], av[1] + 0.3], [av[0] + 0.1, cx[1] + 2.4], [av[0] + 0.25, cx[1] + 3.6]], w: [1.3, 1.05, mix(0.24, 0.9, p.av), 1.0, 1.1], v: p.uav, jet: smooth((p.uav - 2) / 0.8), at: 2 });
+  if (five && p.uav < -0.2) flow.push({ line: [[av[0], av[1] + 0.2], V.pt(0.55, H * 0.45), V.pt(0.48, H * 0.15)], w: [0.22, 0.55, 0.8], v: -p.uav, jet: 1, at: 0, shell: true });
   if (!five && Math.abs(p.vein) > 0.05) flow.push(p.vein > 0 ? { line: [v1, v0, [v0[0] - 0.4, v0[1] - 1.0]], w: [0.24, 0.3, 0.42], v: p.vein, jet: 0, at: 1 } : { line: [[v0[0] - 0.3, v0[1] - 0.8], v0, v1], w: [0.40, 0.3, 0.24], v: -p.vein, jet: 0.15, at: 1 });
   const rvMid = [mix(tl[0], onSept(0.35)[0], 0.52), mix(tl[1], ra0[1], 0.38)], labels = [['LV'].concat(V.pt(0.45, 0)), ['LA', mc[0], cx[1] + ll * 0.58]];
   if (!two) labels.push(['RV'].concat(rvMid), ['RA', rc[0], cx[1] + rl * 0.58]); if (five) labels.push(['Ao', cx[0] + ow / 2 + 0.05, cx[1] + 2.4]);

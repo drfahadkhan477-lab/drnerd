@@ -79,6 +79,16 @@ const SIGNS = {
   hfpef: [
     { view: 'plax', mark: ['septum', 'wall'], say: 'A normal cavity in thicker walls', at: 0.12 },
     { view: 'a4c', mark: 'la', say: 'An enlarged left atrium', at: 0.45 }],
+  ar: [
+    { view: 'plax', mark: 'arjet', say: 'Back into the ventricle in diastole', at: 0.78, mode: 'colour' },
+    { view: 'plax', mark: ['septum', 'wall'], say: 'A wide cavity', at: 0.12 },
+    { view: 'plax', mark: 'av', say: 'The cusps stay apart', at: 0.78 }],
+  hfref: [
+    { view: 'a4c', mark: 'apex', say: 'A large cavity that empties poorly', at: 0.12 },
+    { view: 'plax', mark: ['septum', 'wall'], say: 'The walls move little', at: 0.50 }],
+  lflg: [
+    { view: 'plax', mark: 'av', say: 'Cusps that open poorly', at: 0.44 },
+    { view: 'a5c', mark: 'av', say: 'A weak ventricle behind the valve', at: 0.12 }],
 };
 
 const DAGGER = H.DAGGER, dagger = H.dagger;
@@ -87,6 +97,7 @@ const TRACES = {
   inflow: { kind: 'PW', name: 'Mitral inflow', view: 'a4c', gate: 'mv', unit: 'm/s', v: (id, s) => Math.max(0, s.umv) },
   stenosis: { kind: 'CW', name: 'Mitral inflow', view: 'a4c', gate: 'mv', valve: 'zmv', unit: 'm/s', v: (id, s) => Math.max(0, s.umv) },
   aortic: { kind: 'CW', name: 'Aortic valve', view: 'a5c', gate: 'av', valve: 'zav', unit: 'm/s', v: (id, s) => -s.uav },
+  'aortic-leak': { kind: 'CW', name: 'Aortic regurgitation', view: 'a5c', gate: 'av', valve: 'zav', unit: 'm/s', v: (id, s) => s.uav },
   leak: { kind: 'CW', name: 'Mitral regurgitation', view: 'a4c', gate: 'mv', valve: 'zmv', unit: 'm/s', v: (id, s) => s.umv },
   outflow: { kind: 'CW', name: 'LV outflow', view: 'a3c', gate: 'outflow', valve: 'zav', unit: 'm/s', v: (id, s) => -s.ulvot },
   tricuspid: { kind: 'CW', name: 'Tricuspid regurgitation', view: 'a4c', gate: 'tv', valve: 'ztv', unit: 'm/s', v: (id, s) => -s.utr },
@@ -94,7 +105,7 @@ const TRACES = {
     v: (id, s, t) => { const f = part(t), k = Object.assign({}, H.SHAPE, H.CASES[id]).tissue; return k[2] * hump(f, 0.25, 0.31, 0.38, 0.62) - k[0] * hump(f, 0.685, 0.735, 0.745, 0.83) - k[1] * hump(f, 0.02, 0.08, 0.095, 0.17) + 2.4 * hump(f, 0.205, 0.225, 0.23, 0.25); } },
   hepatic: { kind: 'PW', name: 'Hepatic vein', view: 'ivc', gate: 'hv', unit: 'm/s', v: (id, s) => -s.hv },
 };
-const OPENS = { normal: 'inflow', as: 'aortic', mr: 'leak', ms: 'stenosis', hcm: 'outflow', amyloid: 'inflow', tamponade: 'inflow', constriction: 'annulus', 'rv-strain': 'tricuspid', hfpef: 'annulus' };
+const OPENS = { normal: 'inflow', as: 'aortic', mr: 'leak', ms: 'stenosis', hcm: 'outflow', amyloid: 'inflow', tamponade: 'inflow', constriction: 'annulus', 'rv-strain': 'tricuspid', hfpef: 'annulus', ar: 'aortic-leak', hfref: 'inflow', lflg: 'aortic' };
 const traceOf = id => OPENS[id] || OPENS.normal;
 
 function clicks(id, name, n) {
@@ -137,6 +148,10 @@ function read(id, name, E) {
     const back = peak(id, name, 0, 0.68, 0.96);
     return { marks: back.v > 0 ? [{ t: back.t, v: back.v, text: 'back' }] : [], note: back.v > 0 ? 'In diastole the flow turns back while the patient breathes out.' : 'Forward in systole and in diastole.' };
   }
+  if (name === 'aortic-leak') {
+    const leak = peak(id, name, 0, 0.62, 0.96), shownLeak = +Math.abs(leak.v).toFixed(1);
+    return { marks: [{ t: leak.t, v: leak.v, text: shownLeak.toFixed(1) + ' m/s' }], note: 'Diastolic regurgitant velocity ' + shownLeak.toFixed(1) + ' m/s. This teaching trace is the engine\'s leak, not a graded patient study.' };
+  }
   const p = peak(id, name, 0, 0.20, 0.72), shown = +Math.abs(p.v).toFixed(1), grad = Math.round(E.gradient(shown)), g = name === 'aortic' ? E.grade('as-vmax', shown) : null;
   const drawn = name === 'outflow' ? ' This late-peaking curve is drawn: the engine has no outflow tract that narrows as it empties.' : '';
   return { marks: [{ t: p.t, v: p.v, text: shown.toFixed(1) + ' m/s' }], note: 'Peak ' + shown.toFixed(1) + ' m/s, a gradient of ' + grad + ' mmHg' + (g && id !== 'normal' ? ': ' + g.grade + ' by peak velocity.' : '.') + drawn };
@@ -151,7 +166,7 @@ function measure(id, E) {
   const ero = c.engine.valves && c.engine.valves.mitral && c.engine.valves.mitral[1] || 0, back = -b.ch.umv.lo, lost = ero ? ero * 100 * sum(i => Math.max(0, -b.ch.umv.a[i])) : 0;
   const volumes = { edv: Math.round(top('vlv')), esv: Math.round(b.ch.vlv.lo) }, vein = { ivcD: c.ivc ? c.ivc[0] : H.SHAPE.ivc[0], ivcCollapse: Math.round((c.ivc ? c.ivc[1] : H.SHAPE.ivc[1]) * 100) };
   const tract = { lvotD: LVOT, lvotVti: to((top('vlv') - b.ch.vlv.lo - lost) / E.csa(LVOT), 1) }, tr = { trVmax: to(top('utr'), 1) };
-  if (id === 'as') return Object.assign(tract, { avVti: to(100 * sum(i => b.ch.uav.a[i]), 0), avVmax: to(top('uav'), 1), hr: b.hr || 75 }, volumes);
+  if (id === 'as' || id === 'lflg') return Object.assign(tract, { avVti: to(100 * sum(i => Math.max(0, b.ch.uav.a[i])), 0), avVmax: to(top('uav'), 1), hr: b.hr || 75 }, volumes);
   if (id === 'mr') return Object.assign({ pisaR: to(Math.sqrt(ero * back * 100 / (2 * Math.PI * 62)), 2), alias: 62, regVmax: Math.round(back * 100), regVti: Math.round(lost / ero) }, volumes);
   if (id === 'ms') return Object.assign({ pht: read(id, 'stenosis', E).ms }, tr, vein);
   if (id === 'rv-strain') return Object.assign(tr, vein, volumes);

@@ -30,6 +30,9 @@
 
 /* ── the diagnoses, and the views: rows of names, one chosen ── */
 .echo-list,.echo-views{position:relative;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+/* Twelve diagnoses no longer fit the rows that nine did. The list stays one row and slides, so the picture keys stay on the first screen. */
+.echo-list{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.echo-list .echo-pick{flex:none}
 .echo-pick,.echo-key{font:inherit;font-size:var(--t-meta);font-weight:600;line-height:1.25;min-height:44px;min-width:44px;box-sizing:border-box;padding:8px 14px;
   cursor:pointer;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:12px;
   touch-action:manipulation;transition:background-color .18s,color .18s,border-color .18s,transform .18s var(--glide)}

@@ -158,13 +158,13 @@ head('each line of "What to look for" is shown');
 head('what the Doppler hears');
 {
   /* The valve each continuous wave runs through is said here, and not read from the table, so that a wrong one there is caught. */
-  const THROUGH = { as: 'zav', mr: 'zmv', ms: 'zmv', hcm: 'zav', 'rv-strain': 'ztv' }, LEAKS = ['mr', 'rv-strain'], cw = HEARTS.filter(id => S.TRACES[S.traceOf(id)].kind === 'CW');
+  const THROUGH = { as: 'zav', mr: 'zmv', ms: 'zmv', hcm: 'zav', 'rv-strain': 'ztv', ar: 'zav', lflg: 'zav' }, LEAKS = ['mr', 'rv-strain', 'ar'], cw = HEARTS.filter(id => S.TRACES[S.traceOf(id)].kind === 'CW');
   const valve = (id, t) => H.read(H.beat(id), THROUGH[id], t), speed = (id, name, t) => S.TRACES[name].v(id, H.state(id, t), t), heard = id => S.clicks(id, S.traceOf(id), 3);
   const off = cw.filter(id => heard(id).length !== 6 || heard(id).some(t => (valve(id, t - 1 / 128) > 0.05) === (valve(id, t + 1 / 128) > 0.05)));
   ok('a continuous wave clicks as its own valve opens and as it shuts, twice a beat, and the other traces have no click', J(cw.slice().sort()) === J(Object.keys(THROUGH).sort()) && off.length === 0 && HEARTS.every(id => cw.includes(id) || heard(id).length === 0), off.join(' ') || cw.map(id => id + ' ' + heard(id).slice(0, 2).map(t => t.toFixed(2)).join(' ')).join(', '));
   /* A beat is 64 samples joined up, so this is asked a sample away from where the valve moves. */
   const stray = cw.map(id => { const leaks = LEAKS.includes(id), not = t => leaks ? valve(id, t) > 0.5 : valve(id, t) < 0.02; let most = 0, out = 0; for (let i = 0; i < 512; i++) { const t = i / 512, v = speed(id, S.traceOf(id), t), is = leaks ? Math.max(0, -v) : Math.abs(v); most = Math.max(most, is); if (not(t - 1 / 64) && not(t) && not(t + 1 / 64)) out = Math.max(out, is); } return [id, out / most]; });
-  ok('a jet is blood through an open valve and a leak is blood through a shut one: the rest of the beat has neither', stray.length === 5 && stray.every(x => x[1] < 0.02), stray.map(x => x[0] + ' ' + (x[1] * 100).toFixed(0) + '%').join(', '));
+  ok('a jet is blood through an open valve and a leak is blood through a shut one: the rest of the beat has neither', stray.length === 7 && stray.every(x => x[1] < 0.02), stray.map(x => x[0] + ' ' + (x[1] * 100).toFixed(0) + '%').join(', '));
   const read = [], slopes = [];
   for (const id of HEARTS) for (const name of new Set([S.traceOf(id)].concat(S.SIGNS[id].map(s => s.trace).filter(Boolean)))) for (const m of S.read(id, name, E).marks) { const v = t => Math.abs(speed(id, name, t)); read.push(m.text); if (v(m.t) < v(m.t - 0.02) || v(m.t) < v(m.t + 0.02)) slopes.push(id + ' ' + m.text); }
   ok('every speed marked on a trace is the top of a wave, and not a place on a slope', read.length > 10 && slopes.length === 0, slopes.join(', ') || read.length + ' marks');
@@ -184,6 +184,7 @@ head('on the scan');
   const jet = (id, view, t) => { const s = scan(id, view, t, { colour: true }), la = s.pose.labels.find(l => l[0] === 'LA'); let v = 0; for (let x = la[1] - 2.2; x < la[1] + 2.2; x += 0.15) for (let y = la[2] - 1.5; y < la[2] + 1.5; y += 0.15) v = Math.max(v, -s.flow(x, y)); return v; };
   const leaks = jet('mr', 'a4c', 0.42), none = jet('normal', 'a4c', 0.42);
   ok('mitral regurgitation: in systole a jet runs back into the atrium, far past the limit of the colour, and in a normal heart nothing runs that way', leaks > 2 * Scan.NYQUIST && none < 0.05, `${leaks.toFixed(2)} and ${none.toFixed(2)} m/s, the limit ${Scan.NYQUIST}`);
+  ok('aortic regurgitation stores a diastolic velocity back into the ventricle, and the normal heart does not', H.beat('ar').ch.uav.lo < -2 && H.beat('normal').ch.uav.lo > -0.2, H.beat('ar').ch.uav.lo.toFixed(2) + ' vs ' + H.beat('normal').ch.uav.lo.toFixed(2));
   const along = (id, view, t, name) => { const s = scan(id, view, t, { colour: true }), m = s.pose.marks[name]; let v = 0; for (let d = -1.2; d <= 1.2; d += 0.1) { const f = s.flow(m[0], m[1] + d); if (Math.abs(f) > Math.abs(v)) v = f; } return v; };
   const fill = along('normal', 'a4c', 0.76, 'mv'), eject = along('normal', 'a5c', 0.40, 'av');
   ok('filling runs toward the probe and ejection away from it, seen from the apex', fill > 0.3 && eject < -0.3, `${fill.toFixed(2)} and ${eject.toFixed(2)} m/s`);

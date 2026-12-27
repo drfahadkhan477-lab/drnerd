@@ -424,11 +424,14 @@ const MARK = 'echomark';
   }));
   await page.click('[data-echo-path="ar"]');
   await page.waitForFunction(() => {
-    const note = document.querySelector('.echo-cath .echo-note');
-    return note && /does not yet draw/.test(note.textContent);
+    const on = document.querySelector('[data-echo-path="ar"]');
+    const row = Array.from(document.querySelectorAll('.echo-cath-read tr')).find(r => /Aorta/.test(r.textContent));
+    return on && on.getAttribute('aria-pressed') === 'true' && row && /\d/.test(row.textContent);
   }, null, { timeout: 20000 });
-  ok('choosing aortic regurgitation says the Reference tab does not yet draw it', await page.evaluate(() =>
-    /does not yet draw/.test(document.querySelector('.echo-cath').textContent)));
+  ok('choosing aortic regurgitation solves that heart on the catheter', await page.evaluate(() => {
+    const on = document.querySelector('[data-echo-path="ar"]');
+    return on && on.getAttribute('aria-pressed') === 'true' && !/does not yet draw/.test(document.querySelector('.echo-cath').textContent);
+  }));
   await page.click('[data-echo-tab="teach"]');
   await page.waitForFunction(() => document.querySelector('.echo-teach-lines li'), null, { timeout: 20000 });
   ok('Teach shows an offline explanation and says nothing is sent to Apex', await page.evaluate(() => {

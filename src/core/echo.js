@@ -539,6 +539,38 @@
         'ASE 2025 replaces the 2016 four-variable vote. Assess relaxation, filling pressure and the clinical syndrome separately.',
         'Combine e’, E/e’ and TR velocity or PASP; discordant findings need supplemental measurements such as LA reservoir strain, pulmonary venous flow or LA volume.',
         'Use the guideline’s separate pathways for atrial fibrillation, significant mitral disease, constriction and other special populations. Persistent symptoms may require exercise assessment; preserved EF alone does not diagnose HFpEF.' ] },
+
+    { id: 'ar', name: 'Aortic regurgitation',
+      views: ['plax', 'a5c', 'a3c'],
+      measures: ['lvidd', 'lvef'],
+      qualitative: [
+        'A diastolic jet from the aortic valve back into the left ventricle',
+        'A dilated left ventricle from chronic volume overload',
+        'The aortic cusps do not meet through diastole' ],
+      quantitative: [
+        'Severe chronic disease widens the ventricle and can lower the ejection fraction once it no longer compensates',
+        'Pressure half-time under 200 ms supports severe regurgitation, read with the rest of the study',
+        'This model reports the leak the engine was given; it is a teaching picture, not a graded patient study' ] },
+
+    { id: 'hfref', name: 'Heart failure with reduced ejection fraction',
+      views: ['plax', 'a4c'],
+      measures: ['lvef', 'lvidd'],
+      qualitative: [
+        'A dilated left ventricle that empties poorly',
+        'Wall motion reduced through the beat, not only at one segment' ],
+      quantitative: [
+        'A reduced ejection fraction is the finding this heart is drawn to show',
+        'Chamber size and filling pressure are read with the clinical picture, not from the fraction alone' ] },
+
+    { id: 'lflg', name: 'Low-flow low-gradient aortic stenosis',
+      views: ['plax', 'psax-av', 'a5c'],
+      measures: ['lvot-d', 'lvot-vti', 'av-vmax', 'lvef'],
+      qualitative: [
+        'Thickened aortic cusps that open poorly',
+        'A weak, dilated left ventricle rather than the thick walls of high-gradient stenosis' ],
+      quantitative: [
+        'A low gradient with a reduced ejection fraction does not by itself separate true from pseudo-severe stenosis',
+        'Dobutamine stress is the pathway that distinction needs; this model does not run that infusion' ] },
   ];
 
   // Original teaching summaries; source documents remain on their publishers’ sites.

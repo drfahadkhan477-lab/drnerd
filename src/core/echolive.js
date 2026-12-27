@@ -99,13 +99,14 @@ function channels(run, beats, n, beatSec) {
   for (let i = 0; i < beats * n; i++) {
     const t = t0 + i * beatSec / n;
     const qmv = atTime(run, 'qmv', t), qav = atTime(run, 'qav', t), qpv = atTime(run, 'qpv', t);
+    const zav = atTime(run, 'zav', t), zpv = atTime(run, 'zpv', t);
     const row = {
       vlv: atTime(run, 'vlv', t), vrv: atTime(run, 'vrv', t), vla: atTime(run, 'vla', t), vra: atTime(run, 'vra', t),
-      zmv: atTime(run, 'zmv', t), zav: atTime(run, 'zav', t), ztv: atTime(run, 'ztv', t), zpv: atTime(run, 'zpv', t),
+      zmv: atTime(run, 'zmv', t), zav: zav, ztv: atTime(run, 'ztv', t), zpv: zpv,
       umv: qmv > 0 ? through(qmv, V.mitral[0], atTime(run, 'zmv', t)) : V.mitral[1] ? -across(atTime(run, 'plv', t), atTime(run, 'pla', t)) : 0,
-      uav: through(qav, V.aortic[0], atTime(run, 'zav', t)),
+      uav: qav > 0 ? through(qav, V.aortic[0], zav) : V.aortic[1] && zav < 0.05 ? -across(atTime(run, 'pao', t), atTime(run, 'plv', t)) : 0,
       utr: across(atTime(run, 'prv', t), atTime(run, 'pra', t)),
-      upv: through(qpv, V.pulmonic[0], atTime(run, 'zpv', t)),
+      upv: through(qpv, V.pulmonic[0], zpv),
       eA: atTime(run, 'eA', t),
       eV: atTime(run, 'eV', t),
     };

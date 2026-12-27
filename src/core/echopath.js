@@ -25,16 +25,16 @@ const EchoLive = root.EchoLive || (typeof require === 'function' ? require('./ec
 const TIER1 = [
   { id: 'normal', name: 'Normal heart', drawn: true },
   { id: 'as', name: 'Aortic stenosis', drawn: true },
-  { id: 'ar', name: 'Aortic regurgitation', drawn: false },
+  { id: 'ar', name: 'Aortic regurgitation', drawn: true },
   { id: 'mr', name: 'Mitral regurgitation', drawn: true },
   { id: 'ms', name: 'Mitral stenosis', drawn: true },
-  { id: 'lflg', name: 'Low-flow low-gradient aortic stenosis', drawn: false },
+  { id: 'lflg', name: 'Low-flow low-gradient aortic stenosis', drawn: true },
   { id: 'hcm', name: 'Hypertrophic cardiomyopathy', drawn: true },
   { id: 'amyloid', name: 'Cardiac amyloidosis', drawn: true },
   { id: 'tamponade', name: 'Cardiac tamponade', drawn: true },
   { id: 'constriction', name: 'Constrictive pericarditis', drawn: true },
   { id: 'rv-strain', name: 'Acute right ventricular strain', drawn: true },
-  { id: 'hfref', name: 'Heart failure with reduced ejection fraction', drawn: false },
+  { id: 'hfref', name: 'Heart failure with reduced ejection fraction', drawn: true },
   { id: 'hfpef', name: 'Heart failure with preserved ejection fraction', drawn: true },
 ];
 
