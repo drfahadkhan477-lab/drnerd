@@ -63,6 +63,12 @@ ok('aortic regurgitation lowers aortic diastolic pressure below the normal heart
 ok('HFrEF ejection fraction is below the normal heart',
    hfref.readings.ef < normal.readings.ef - 0.2,
    hfref.readings.ef.toFixed(3) + ' vs ' + normal.readings.ef.toFixed(3));
+ok('tricuspid regurgitation raises right atrial mean pressure above the normal heart',
+   C.solve('tr').readings.raMean > normal.readings.raMean + 4,
+   C.solve('tr').readings.raMean.toFixed(1) + ' vs ' + normal.readings.raMean.toFixed(1));
+ok('pulmonic stenosis raises right ventricular peak pressure above the normal heart',
+   C.solve('ps').readings.rvSys > normal.readings.rvSys + 8,
+   C.solve('ps').readings.rvSys.toFixed(1) + ' vs ' + normal.readings.rvSys.toFixed(1));
 ok('low-flow stenosis has a lower mean aortic gradient than the drawn severe stenosis, and a lower ejection fraction than normal',
    lflg.readings.meanAvGrad < as.readings.meanAvGrad - 15 && lflg.readings.ef < normal.readings.ef - 0.2,
    lflg.readings.meanAvGrad.toFixed(1) + ' vs AS ' + as.readings.meanAvGrad.toFixed(1) + ', EF ' + lflg.readings.ef.toFixed(3));

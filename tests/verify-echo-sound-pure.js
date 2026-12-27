@@ -52,6 +52,13 @@ head('murmurs sit in the valve window');
   ok('mitral regurgitation is louder in systole than the normal heart', mrSys > nSys * 2, mrSys.toFixed(4) + ' vs ' + nSys.toFixed(4));
   ok('the same heart renders the same samples', S.render('as').samples[100] === as.samples[100]);
   ok('changing the heart changes the samples', S.render('ar').samples[200] !== as.samples[200]);
+  const tr = S.render('tr'), ps = S.render('ps'), pr = S.render('pr');
+  ok('tricuspid regurgitation is louder in systole than in diastole',
+     S.energy(tr.samples, tr.rate, tr.beatSec, 0.32, 0.55) > 2 * S.energy(tr.samples, tr.rate, tr.beatSec, 0.78, 0.92));
+  ok('pulmonic stenosis is louder in systole than in diastole',
+     S.energy(ps.samples, ps.rate, ps.beatSec, 0.32, 0.55) > 2 * S.energy(ps.samples, ps.rate, ps.beatSec, 0.78, 0.92));
+  ok('pulmonary regurgitation is louder in diastole than in mid-systole',
+     S.energy(pr.samples, pr.rate, pr.beatSec, 0.70, 0.92) > 1.5 * S.energy(pr.samples, pr.rate, pr.beatSec, 0.34, 0.52));
 }
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
