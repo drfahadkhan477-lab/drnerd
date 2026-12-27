@@ -116,7 +116,7 @@ function mount(doc, env) {
 
 root.EchoControls = { mount, view: () => live };
 root.SystoleEchoStudio = {
-  getState() { const liveView = live && live.state(); return { echo: page && page.env.echo(), view: liveView, physio: page && page.env.ui() ? page.env.ui().physioOf(page.env.echo()) : null, snapshot: root.EchoLive ? root.EchoLive.snapshot(page && page.env.ui() ? page.env.ui().look(page.env.echo()).id : 'normal') : null }; },
+  getState() { const liveView = live && live.state(); return { echo: page && page.env.echo(), view: liveView, physio: page && page.env.ui() ? page.env.ui().physioOf(page.env.echo()) : null, snapshot: root.EchoLive ? root.EchoLive.snapshot(page && page.env.ui() ? page.env.ui().look(page.env.echo()).id : 'normal') : null, teach: root.EchoTeach ? root.EchoTeach.apexContext(root.EchoTeach.snapshot(page && page.env.echo() ? (page.env.echo().pathCase || page.env.echo().disease || 'normal') : 'normal', page && page.env.ui() ? page.env.ui().physioOf(page.env.echo()) : null)) : null }; },
   setParam(name, value) { if (!page) return { ok: false }; page.env.ui().step(page.env.echo(), name, value); return applyPhysio().then(() => { page.env.render(); return { ok: true }; }); },
 };
 })(typeof window !== 'undefined' ? window : module.exports);

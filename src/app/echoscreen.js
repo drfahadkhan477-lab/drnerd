@@ -62,6 +62,7 @@ function mount(doc, env){
   var win = env.win && env.win();
   if (win && win.EchoCathUI) win.EchoCathUI.mount(doc, env);
   if (win && win.EchoSoundUI) win.EchoSoundUI.mount(doc, env);
+  if (win && win.EchoTeachUI && win.EchoTeachUI.mount) win.EchoTeachUI.mount(doc, env);
 }
 
 function install(doc, env){

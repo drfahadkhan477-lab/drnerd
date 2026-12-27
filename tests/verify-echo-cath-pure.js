@@ -95,10 +95,17 @@ head('teaching snapshot');
   const drawnAr = T.snapshot('ar');
   ok('aortic regurgitation is drawn, and its snapshot says so',
      drawnAr.drawn === true && !T.explain(drawnAr).some(l => /does not yet draw/.test(l)));
+  const q = T.viva(snap);
+  ok('the stenosis viva asks for the peak gradient the snapshot holds',
+     q && /peak left ventricular to aortic gradient/.test(q.ask) && q.value === Math.round(snap.readings.peakLvAo), q && String(q.value));
+  ok('the model accepts its own reading and refuses a distant one',
+     T.mark(snap, q.value).ok === true && T.mark(snap, q.value + 20).ok === false);
+  ok('the viva is absent until the catheter has solved', (C.clear(), T.viva(T.snapshot('hfpef')) === null));
 }
 
 head('cath markup');
 {
+  C.solve('as');
   const html = U.html({ tab: 'cath', disease: 'as' });
   ok('the cath panel names the lab and draws both canvases', /Cath lab/.test(html) && /echo-cath-trace/.test(html) && /echo-cath-pv/.test(html));
   ok('the readings table labels left atrial mean and does not label a row PCWP',

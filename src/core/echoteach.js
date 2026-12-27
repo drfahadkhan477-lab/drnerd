@@ -61,6 +61,21 @@ function explain(snap) {
   if (!s.drawn) lines.push('The Reference tab does not yet draw this heart. Read the catheter, and do not infer a picture that is not there.');
   return lines;
 }
+function viva(snap) {
+  const s = snap || {}, r = s.readings;
+  if (!r) return null;
+  if (s.id === 'as' || s.id === 'lflg') return { ask: 'What is this heart\'s peak left ventricular to aortic gradient, in mmHg?', value: round(r.peakLvAo, 0), unit: 'mmHg', tol: 1 };
+  if (s.id === 'ar') return { ask: 'What is this heart\'s aortic diastolic pressure, in mmHg?', value: round(r.aoDia, 0), unit: 'mmHg', tol: 1 };
+  if (s.id === 'ms') return { ask: 'What is this heart\'s left atrial mean pressure, in mmHg?', value: round(r.laMean, 0), unit: 'mmHg', tol: 1 };
+  if (s.id === 'hfref') return { ask: 'What is this heart\'s ejection fraction, in per cent?', value: round(r.ef * 100, 0), unit: '%', tol: 2 };
+  return { ask: 'What is this heart\'s left ventricular peak pressure, in mmHg?', value: round(r.lvSys, 0), unit: 'mmHg', tol: 1 };
+}
+function mark(snap, answer) {
+  const q = viva(snap), n = typeof answer === 'number' ? answer : parseFloat(answer);
+  if (!q || !isFinite(n)) return { ok: false, q: q, said: 'Enter the number the model is asking for.' };
+  const ok = Math.abs(n - q.value) <= q.tol;
+  return { ok: ok, q: q, said: ok ? 'That matches the model.' : 'The model\'s reading is ' + q.value + ' ' + q.unit + '.' };
+}
 function apexContext(snap) {
   const s = snap || snapshot('normal');
   return {
@@ -77,5 +92,5 @@ function apexContext(snap) {
   };
 }
 
-root.EchoTeach = { snapshot, explain, apexContext };
+root.EchoTeach = { snapshot, explain, viva, mark, apexContext };
 })(typeof window !== 'undefined' ? window : module.exports);

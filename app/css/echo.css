@@ -212,6 +212,9 @@
 .echo-cath-read td{font-family:var(--font-mono);color:var(--text)}
 .echo-pick-cath{border-style:dashed}
 .echo-teach-lines,.echo-teach-limits{margin:8px 0 0;padding-left:1.2em;line-height:1.55}
+.echo-viva{margin:14px 0 0;padding:12px 14px;border:1px solid var(--border);border-radius:12px}
+.echo-viva input{min-height:44px;margin:0 8px;font:inherit}
+.echo-viva-said{margin:8px 0 0}
 @media(max-width:699px){
   .echo-cath-plots{grid-template-columns:minmax(0,1fr)}
 }

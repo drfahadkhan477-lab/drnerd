@@ -438,6 +438,16 @@ const MARK = 'echomark';
     const text = document.querySelector('.echo-teach').textContent;
     return document.querySelectorAll('.echo-teach-lines li').length >= 2 && /Nothing here is a diagnosis/.test(text) && /not sent to Apex|Nothing here is a diagnosis, and nothing is sent to Apex/.test(text);
   }));
+  const vivaAsk = await page.evaluate(() => {
+    const q = EchoTeach.viva(EchoTeach.snapshot(ECHO.pathCase || ECHO.disease || 'normal', EchoUI.physioOf(ECHO)));
+    return q;
+  });
+  await page.fill('[data-echo-viva]', String(vivaAsk.value));
+  await page.click('[data-echo-viva-check]');
+  ok('the viva accepts the model reading', await page.evaluate(() => /matches the model/.test(document.querySelector('.echo-viva-said').textContent)), vivaAsk && vivaAsk.ask);
+  await page.fill('[data-echo-viva]', String(vivaAsk.value + 25));
+  await page.click('[data-echo-viva-check]');
+  ok('the viva refuses a distant answer and names the model reading', await page.evaluate(v => document.querySelector('.echo-viva-said').textContent.indexOf(String(v)) >= 0, vivaAsk.value));
   await page.setViewportSize({ width: 375, height: 812 });
   const teachFits = await past();
   ok('the teaching tab fits a phone viewport', teachFits.by <= 0, JSON.stringify(teachFits));
