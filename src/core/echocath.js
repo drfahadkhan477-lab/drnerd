@@ -1,0 +1,113 @@
+/* ═════════════════════════════════════════════
+   echocath.js — catheter traces of an Echo Studio heart, solved from Circulation.
+
+   Named hearts keep their baked volumes for the picture. The catheter needs
+   pressures, and those are not in the bake, so opening the cath lab solves the
+   same recipe. Left atrial mean pressure is reported as left atrial mean
+   pressure. This model has no separate wedge catheter, so nothing here is
+   labelled PCWP.
+
+     solve(id, over)     one kept window and the readings Circulation.measure takes
+     last(id, over)      the cached solve for that heart and those controls
+     clear()             forget the cache
+
+   Display gain is not an input. Pure: no DOM. ES2015; Safari 13.4 is the floor.
+   ═════════════════════════════════════════════ */
+(function (root) {
+'use strict';
+
+const Circulation = root.Circulation || (typeof require === 'function' ? require('./circulation.js').Circulation : null);
+const EchoHeart = root.EchoHeart || (typeof require === 'function' ? require('./echoheart.js').EchoHeart : null);
+const EchoLive = root.EchoLive || (typeof require === 'function' ? require('./echolive.js').EchoLive : null);
+const EchoPath = root.EchoPath || (typeof require === 'function' ? require('./echopath.js').EchoPath : null);
+
+const SECONDS = 40, DT = 0.0005, EVERY = 4;
+const cache = {};
+
+function keyOf(id, over) {
+  const o = EchoLive ? EchoLive.clean(over) : (over || {});
+  return [id || 'normal', o.hr, o.preload, o.afterload, o.contractility, o.rhythm, o.seed].join('|');
+}
+function mean(a, i0, i1) {
+  let s = 0, n = 0;
+  for (let i = i0; i < i1 && i < a.length; i++) { s += a[i]; n++; }
+  return n ? s / n : NaN;
+}
+function peakGrad(up, down, i0, i1) {
+  let m = -Infinity;
+  for (let i = i0; i < i1; i++) { const g = up[i] - down[i]; if (g > m) m = g; }
+  return m;
+}
+function crossings(up, down) {
+  const out = [];
+  for (let i = 1; i < up.length; i++) {
+    const a = up[i - 1] - down[i - 1], b = up[i] - down[i];
+    if (a === 0 || (a < 0 && b >= 0) || (a > 0 && b <= 0)) out.push(i);
+  }
+  return out;
+}
+function sampleBeat(run) {
+  const beat = run.beat, dt = run.dt, n = Math.max(1, Math.round(beat / dt));
+  const i1 = run.t.length, i0 = Math.max(0, i1 - n);
+  const take = name => run[name].slice(i0, i1);
+  return {
+    i0, i1, beat,
+    plv: take('plv'), pao: take('pao'), pla: take('pla'),
+    prv: take('prv'), pra: take('pra'), ppa: take('ppa'), ppv: take('ppv'),
+    vlv: run.v.lv.slice(i0, i1),
+  };
+}
+function readings(run, beat) {
+  const m = Circulation.measure(run);
+  const i0 = beat.i0, i1 = beat.i1;
+  return {
+    hr: 60 / run.beat,
+    ef: m.ef,
+    co: m.co,
+    sv: m.sv,
+    lvSys: m.lvSys,
+    lvEdp: m.lvEdp,
+    aoSys: m.aoSys,
+    aoDia: m.aoDia,
+    laMean: m.laMean,
+    laV: m.laV,
+    raMean: m.raMean,
+    rvSys: m.rvSys,
+    rvEdp: m.rvEdp,
+    paSys: m.paSys,
+    paDia: m.paDia,
+    pvMean: mean(run.ppv, i0, i1),
+    peakAvGrad: m.peakAvGrad,
+    meanAvGrad: m.avGrad,
+    meanMvGrad: m.mvGrad,
+    peakLvAo: peakGrad(run.plv, run.pao, i0, i1),
+  };
+}
+function solve(id, over) {
+  if (!Circulation) throw new Error('Circulation is not loaded');
+  id = id || 'normal';
+  const key = keyOf(id, over);
+  if (cache[key]) return cache[key];
+  const p = EchoPath.settings(id, over);
+  const beats = ((EchoHeart.CASES[id] || {}).beats) || (p.rhythm === 'afib' ? 5 : 2);
+  const run = Circulation.simulate(p, { seconds: SECONDS, dt: DT, keep: beats * (60 / p.hr), every: EVERY });
+  const beat = sampleBeat(run);
+  const out = {
+    id, key, hr: p.hr, rhythm: p.rhythm || 'sinus',
+    beat, readings: readings(run, beat),
+    events: {
+      aortic: crossings(beat.plv, beat.pao),
+      mitral: crossings(beat.plv, beat.pla),
+    },
+    note: 'Left atrial mean pressure is the model\'s left atrial pressure. Pulmonary venous mean is the pressure upstream of the left atrium. Neither is a wedge pressure: this model has no separate wedge catheter.',
+  };
+  cache[key] = out;
+  return out;
+}
+function last(id, over) {
+  return cache[keyOf(id || 'normal', over)] || null;
+}
+function clear() { Object.keys(cache).forEach(k => { delete cache[k]; }); }
+
+root.EchoCath = { solve, last, clear, keyOf };
+})(typeof window !== 'undefined' ? window : module.exports);

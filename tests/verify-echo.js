@@ -148,8 +148,9 @@ ok('and each is whole: its modules filled in, the button, its action in the page
    /data-action="goEcho"/.test(pieces.door) && /goEcho:\(\)=>goEcho\(\),/.test(pieces.actions) && /\.echo-tabs\{/.test(pieces.css),
    pieces ? `glue ${pieces.glue.length}, door ${pieces.door.length}, css ${pieces.css.length}` : 'nothing cut');
 if (!pieces) { console.log(`\n${passed} passed, ${failed} failed`); process.exit(1); }
+const CIRC = fs.readFileSync(path.join(ROOT, 'src', 'core', 'circulation.js'), 'utf8');
 fs.writeFileSync(OUT, SCAFFOLD
-  .replace('/* ══════════════ Durable memory — see src/core/memory.js ══════════════ */', m => pieces.glue + '\n' + pieces.actions + '\n' + m)
+  .replace('/* ══════════════ Durable memory — see src/core/memory.js ══════════════ */', m => CIRC + '\n' + pieces.glue + '\n' + pieces.actions + '\n' + m)
   .replace('      <div class="theme-wrap">', m => pieces.door + m)
   .replace('.nav{color:#fff;height:var(--navh);display:flex;align-items:center;', m => pieces.palette + '\n' + pieces.css + m), 'utf8');
 
@@ -179,7 +180,7 @@ const MARK = 'echomark';
   ok('nothing threw on load', errors.length === 0, errors.slice(0, 2).join(' | ') || 'clean');
   ok('the Echo screen rendered', await $('section.echo-studio').count() === 1,
      `${await $('section.echo-studio').count()} .echo-studio`);
-  const MODULES = ['Echo', 'EchoBeats', 'EchoHeart', 'EchoScan', 'EchoSigns', 'EchoLive', 'EchoView', 'EchoUI', 'EchoControls', 'EchoScreen'];
+  const MODULES = ['Echo', 'EchoBeats', 'EchoHeart', 'EchoScan', 'EchoSigns', 'EchoLive', 'EchoPath', 'EchoCath', 'EchoTeach', 'EchoView', 'EchoUI', 'EchoCathUI', 'EchoTeachUI', 'EchoControls', 'EchoScreen'];
   ok('every module reached the page',
      await page.evaluate(names => names.every(n => typeof window[n] === 'object'), MODULES),
      await page.evaluate(names => names.map(n => n + ':' + typeof window[n]).join(' '), MODULES));
@@ -401,6 +402,42 @@ const MARK = 'echomark';
   }));
   const guideFits = await past();
   ok('the visual guide fits a phone viewport', await $('.echo-visual').count() === 1 && guideFits.by <= 0, JSON.stringify(guideFits));
+
+  head('cath lab and teaching');
+  await page.setViewportSize({ width: 1194, height: 834 });
+  await page.click('[data-echo-tab="cath"]');
+  ok('Cath lab opens from its control', await page.evaluate(() => {
+    const t = document.querySelector('[data-echo-tab="cath"]');
+    return t && t.getAttribute('aria-pressed') === 'true' && !!document.querySelector('.echo-cath');
+  }));
+  await page.waitForFunction(() => {
+    const td = document.querySelector('.echo-cath-read td');
+    return td && /\d/.test(td.textContent);
+  }, null, { timeout: 20000 });
+  ok('the cath lab writes a numeric heart rate from the solve', await page.evaluate(() => {
+    const row = Array.from(document.querySelectorAll('.echo-cath-read tr')).find(r => /Heart rate/.test(r.textContent));
+    return !!(row && /\d/.test(row.textContent));
+  }));
+  ok('the readings name left atrial mean and do not name a PCWP row', await page.evaluate(() => {
+    const text = document.querySelector('.echo-cath-read').textContent;
+    return /Left atrial mean/.test(text) && !/PCWP/.test(text);
+  }));
+  await page.click('[data-echo-path="ar"]');
+  await page.waitForFunction(() => {
+    const note = document.querySelector('.echo-cath .echo-note');
+    return note && /does not yet draw/.test(note.textContent);
+  }, null, { timeout: 20000 });
+  ok('choosing aortic regurgitation says the Reference tab does not yet draw it', await page.evaluate(() =>
+    /does not yet draw/.test(document.querySelector('.echo-cath').textContent)));
+  await page.click('[data-echo-tab="teach"]');
+  await page.waitForFunction(() => document.querySelector('.echo-teach-lines li'), null, { timeout: 20000 });
+  ok('Teach shows an offline explanation and says nothing is sent to Apex', await page.evaluate(() => {
+    const text = document.querySelector('.echo-teach').textContent;
+    return document.querySelectorAll('.echo-teach-lines li').length >= 2 && /Nothing here is a diagnosis/.test(text) && /not sent to Apex|Nothing here is a diagnosis, and nothing is sent to Apex/.test(text);
+  }));
+  await page.setViewportSize({ width: 375, height: 812 });
+  const teachFits = await past();
+  ok('the teaching tab fits a phone viewport', teachFits.by <= 0, JSON.stringify(teachFits));
   if (process.env.SYSTOLE_ECHO_SCREENSHOT) await page.screenshot({path: process.env.SYSTOLE_ECHO_SCREENSHOT, fullPage: true});
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);

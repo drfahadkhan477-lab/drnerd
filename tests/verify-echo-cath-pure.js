@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+/*
+ * Echo Studio cath lab, Tier 1 registry and teaching snapshot.
+ *
+ *   node tests/verify-echo-cath-pure.js
+ *
+ * Pressures come from Circulation. Left atrial mean is not labelled a wedge
+ * pressure. Owner-held recipes are read and not moved. Display gain is not
+ * an input.
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+let passed = 0, failed = 0;
+const ok = (label, cond, detail = '') => {
+  cond ? passed++ : failed++;
+  console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
+};
+const head = t => console.log('\n── ' + t + ' ──');
+const finite = v => typeof v === 'number' && isFinite(v);
+
+const ROOT = path.join(__dirname, '..');
+const shim = {}; shim.window = shim; vm.createContext(shim);
+for (const rel of ['core/echo', 'core/circulation', 'core/echobeats', 'core/echoheart', 'core/echolive', 'core/echopath', 'core/echocath', 'core/echoteach', 'ui/echo', 'ui/echocath', 'ui/echoteach'])
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', rel + '.js'), 'utf8'), shim, { filename: rel });
+const P = shim.EchoPath, C = shim.EchoCath, T = shim.EchoTeach, H = shim.EchoHeart, U = shim.EchoCathUI;
+
+head('registry and held recipes');
+ok('EchoPath, EchoCath and EchoTeach loaded', !!(P && C && T && U));
+ok('every drawn Tier 1 heart is an EchoHeart case', P.TIER1.filter(d => d.drawn).every(d => H.CASES[d.id]));
+ok('aortic regurgitation, HFrEF and low-flow stenosis are catheter hearts, not drawn ones',
+   ['ar', 'hfref', 'lflg'].every(id => P.byId(id) && P.byId(id).drawn === false && !H.CASES[id]));
+{
+  const held = P.held();
+  ok('the drawn aortic stenosis orifice is still 0.8 cm²', held.asAortic === 0.8, String(held.asAortic));
+  ok('the drawn mitral stenosis orifice is still 1.0 cm²', held.msMitral === 1, String(held.msMitral));
+  ok('the drawn mitral regurgitant orifice is still 5 and 0.45 cm²', held.mrMitral[0] === 5 && held.mrMitral[1] === 0.45, held.mrMitral.join(' '));
+}
+
+head('catheter readings from the engine');
+const normal = C.solve('normal');
+const as = C.solve('as');
+const ms = C.solve('ms');
+const ar = C.solve('ar');
+const hfref = C.solve('hfref');
+const lflg = C.solve('lflg');
+ok('a normal solve returns finite left-heart pressures',
+   finite(normal.readings.lvSys) && finite(normal.readings.aoDia) && finite(normal.readings.laMean) && normal.beat.plv.length > 10,
+   JSON.stringify([normal.readings.lvSys, normal.readings.aoDia, normal.beat.plv.length]));
+ok('normal left ventricular peak pressure exceeds aortic diastolic pressure',
+   normal.readings.lvSys > normal.readings.aoDia, normal.readings.lvSys + ' vs ' + normal.readings.aoDia);
+ok('the drawn aortic stenosis peak LV–aortic gradient is at least 40 mmHg above the normal heart',
+   as.readings.peakLvAo - normal.readings.peakLvAo >= 40,
+   as.readings.peakLvAo.toFixed(1) + ' vs ' + normal.readings.peakLvAo.toFixed(1));
+ok('mitral stenosis raises left atrial mean pressure above the normal heart',
+   ms.readings.laMean > normal.readings.laMean + 8,
+   ms.readings.laMean.toFixed(1) + ' vs ' + normal.readings.laMean.toFixed(1));
+ok('aortic regurgitation lowers aortic diastolic pressure below the normal heart',
+   ar.readings.aoDia < normal.readings.aoDia - 15,
+   ar.readings.aoDia.toFixed(1) + ' vs ' + normal.readings.aoDia.toFixed(1));
+ok('HFrEF ejection fraction is below the normal heart',
+   hfref.readings.ef < normal.readings.ef - 0.2,
+   hfref.readings.ef.toFixed(3) + ' vs ' + normal.readings.ef.toFixed(3));
+ok('low-flow stenosis has a lower mean aortic gradient than the drawn severe stenosis, and a lower ejection fraction than normal',
+   lflg.readings.meanAvGrad < as.readings.meanAvGrad - 15 && lflg.readings.ef < normal.readings.ef - 0.2,
+   lflg.readings.meanAvGrad.toFixed(1) + ' vs AS ' + as.readings.meanAvGrad.toFixed(1) + ', EF ' + lflg.readings.ef.toFixed(3));
+ok('no reading is keyed as a wedge pressure',
+   !('pcwp' in normal.readings) && !('wedge' in normal.readings));
+ok('the solve says left atrial mean is not a wedge pressure',
+   /Neither is a wedge pressure/.test(normal.note) && /Left atrial mean/.test(normal.note));
+
+head('gain is not a catheter input');
+{
+  C.clear();
+  const a = C.solve('normal', { hr: 75, preload: 1, afterload: 1, contractility: 1, rhythm: 'sinus', seed: 1 });
+  const b = C.solve('normal', { hr: 75, preload: 1, afterload: 1, contractility: 1, rhythm: 'sinus', seed: 1, gain: 1.8 });
+  ok('the same physiology with a different display gain returns the same peak LV pressure',
+     a.readings.lvSys === b.readings.lvSys && a.key === b.key, a.key + ' / ' + b.key);
+}
+
+head('teaching snapshot');
+{
+  C.solve('as');
+  C.solve('ar');
+  const snap = T.snapshot('as');
+  const lines = T.explain(snap);
+  const ctx = T.apexContext(snap);
+  ok('the snapshot is educational and names the drawn stenosis', snap.educational === true && snap.id === 'as' && snap.drawn === true);
+  ok('the explanation reads the solved peak gradient', lines.some(l => /Peak left ventricular to aortic gradient/.test(l)));
+  ok('the explanation refuses to call left atrial mean a wedge pressure', lines.some(l => /Neither figure is a wedge pressure/.test(l)));
+  ok('Apex context stays educational and carries no question-bank fields',
+     ctx.educational === true && ctx.source === 'systole-echo-teach' && ctx.stem === undefined && ctx.question === undefined && ctx.bank === undefined);
+  const undrawn = T.snapshot('ar');
+  ok('an undrawn heart says the Reference tab does not yet draw it',
+     undrawn.drawn === false && T.explain(undrawn).some(l => /does not yet draw/.test(l)));
+}
+
+head('cath markup');
+{
+  const html = U.html({ tab: 'cath', disease: 'as' });
+  ok('the cath panel names the lab and draws both canvases', /Cath lab/.test(html) && /echo-cath-trace/.test(html) && /echo-cath-pv/.test(html));
+  ok('the readings table labels left atrial mean and does not label a row PCWP',
+     /Left atrial mean/.test(html) && !/>PCWP</.test(html) && !/PCWP/.test(html.replace(/wedge pressure/g, '')));
+  ok('catheter-only hearts are offered and marked', /data-echo-path="ar"/.test(html) && /catheter/.test(html));
+}
+
+console.log('\n' + passed + ' passed, ' + failed + ' failed');
+process.exit(failed ? 1 : 0);

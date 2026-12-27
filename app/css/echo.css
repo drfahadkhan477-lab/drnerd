@@ -118,7 +118,8 @@
   #shell:not(.ai-open) .echo-studio>*{grid-column:1/-1}
   #shell:not(.ai-open) .echo-studio>.sb-back{justify-self:start}
   #shell:not(.ai-open) .echo-studio>.page-head{grid-column:1}
-  #shell:not(.ai-open) .echo-studio>.echo-tabs{grid-column:2;margin:0 0 18px}
+  #shell:not(.ai-open) .echo-studio>.echo-tabs{grid-column:2;margin:0 0 8px}
+  #shell:not(.ai-open) .echo-studio>.echo-more{grid-column:1/-1;margin:12px 0}
   #shell:not(.ai-open) .echo-live{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);column-gap:26px;align-items:start}
   #shell:not(.ai-open) .echo-stage{display:block;position:-webkit-sticky;position:sticky;top:var(--echo-top)}
   #shell:not(.ai-open) .echo-stage .echo-screen{position:relative;top:auto;box-shadow:none}
@@ -197,6 +198,20 @@
 .echo-flow-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .echo-flow-branches p{margin:6px 0 0;padding:12px 14px;border:1px solid var(--border);border-radius:12px}
 .echo-flow-branches b{display:block;color:var(--teal-ink)}
+
+.echo-more{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.echo-more .echo-key.on{background:var(--teal-ink);color:var(--bg);border-color:var(--teal-ink)}
+.echo-cath,.echo-teach{margin:8px 0 0}
+.echo-cath-plots{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,280px);gap:12px;margin:12px 0}
+.echo-cath-trace,.echo-cath-pv{width:100%;height:auto;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+.echo-cath-read{width:100%;border-collapse:collapse;margin:8px 0}
+.echo-cath-read th,.echo-cath-read td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--border);font-size:var(--t-meta)}
+.echo-cath-read td{font-family:var(--font-mono);color:var(--text)}
+.echo-pick-cath{border-style:dashed}
+.echo-teach-lines,.echo-teach-limits{margin:8px 0 0;padding-left:1.2em;line-height:1.55}
+@media(max-width:699px){
+  .echo-cath-plots{grid-template-columns:minmax(0,1fr)}
+}
 
 .echo-guidance{margin:24px 0 0;padding:4px 18px;border:1px solid var(--border);border-radius:14px}
 .echo-guidance summary{cursor:pointer;font-weight:600;min-height:44px;line-height:44px}

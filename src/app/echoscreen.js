@@ -57,6 +57,10 @@ function repaint(doc, env){
 function mount(doc, env){
   var controls = env.controls();
   if (controls) controls.mount(doc, env);
+  /* Cath lab and teaching solve Circulation only when those tabs are open.
+     They are not EchoControls: that module stays the live picture. */
+  var win = env.win && env.win();
+  if (win && win.EchoCathUI) win.EchoCathUI.mount(doc, env);
 }
 
 function install(doc, env){

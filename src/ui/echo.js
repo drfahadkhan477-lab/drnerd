@@ -53,6 +53,8 @@
     { id: 'reference', label: 'Reference' },
     { id: 'calculator', label: 'Calculator' },
     { id: 'visual', label: 'Visual guide' },
+    { id: 'cath', label: 'Cath lab' },
+    { id: 'teach', label: 'Teach' },
   ];
 
   /* Markup is built from our own tables, but escaping is not optional just
@@ -92,7 +94,9 @@
 
   function tabsHtml(active) {
     var a = tabId(active), out = '', i;
-    for (i = 0; i < TABS.length; i++) {
+    /* The tablist stays the three browsing tabs. Cath lab and Teach open from
+       the row under the panel, so the picture keys stay on the first screen. */
+    for (i = 0; i < 3; i++) {
       var t = TABS[i], on = t.id === a;
       out += '<button class="echo-tab' + (on ? ' on' : '') + '" data-echo-tab="' + esc(t.id) + '"' +
         ' id="echo-tab-' + esc(t.id) + '" aria-controls="echo-panel" tabindex="' + (on ? '0' : '-1') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">' + esc(t.label) + '</button>';
@@ -524,7 +528,7 @@
     var draw = typeof icon === 'function' ? icon : null;
     var ic = function (n, c) { var h = draw ? draw(n, c) : ''; return h ? h + ' ' : ''; };
     var active = s.tab = tabId(s.tab);
-    var body = active === 'calculator' ? calculatorHtml(s.fields, s.from) : active === 'visual' ? visualHtml(s, draw) : referenceHtml(s, draw);
+    var body = active === 'calculator' ? calculatorHtml(s.fields, s.from) : active === 'visual' ? visualHtml(s, draw) : active === 'cath' ? (root.EchoCathUI ? root.EchoCathUI.html(s) : '<p class="echo-empty">Cath lab is loading.</p>') : active === 'teach' ? (root.EchoTeachUI ? root.EchoTeachUI.html(s) : '<p class="echo-empty">Teaching notes are loading.</p>') : referenceHtml(s, draw);
     return '<section class="echo-studio">' +
       '<button class="btn sb-back" type="button" data-action="goLabs">' + ic('arrow-left', 'icon-sm') + 'Labs</button>' +
       '<header class="page-head"><span class="page-eyebrow">' + ic('waveform', 'icon-sm') + 'Labs</span><h1 class="page-title">Echo Studio</h1>' +
@@ -532,6 +536,10 @@
       '<p class="echo-edu" role="note">Educational Simulation Only — Not for Clinical Diagnosis</p>' +
       tabsHtml(active) +
       '<div class="echo-panel" id="echo-panel" role="tabpanel" aria-labelledby="echo-tab-' + esc(active) + '">' + body + '</div>' +
+      '<div class="echo-more">' +
+      '<button type="button" class="echo-key' + (active === 'cath' ? ' on' : '') + '" id="echo-tab-cath" data-echo-tab="cath" aria-pressed="' + (active === 'cath' ? 'true' : 'false') + '">Cath lab</button>' +
+      '<button type="button" class="echo-key' + (active === 'teach' ? ' on' : '') + '" id="echo-tab-teach" data-echo-tab="teach" aria-pressed="' + (active === 'teach' ? 'true' : 'false') + '">Teach</button>' +
+      '</div>' +
       '<details class="echo-guidance"><summary>Current guidance &amp; study scope</summary><p>Teaching reference, not a diagnostic report. Valve bands retain their named guideline editions; diastolic teaching reflects the ASE update. Sources open online; this summary works offline.</p>' +
       E.GUIDANCE.map(function (g) { return '<article>' + SOURCE_ANCHORS[g.link] + esc(g.title) + '</a><p>' + esc(g.note) + '</p></article>'; }).join('') + '</details>' +
       '</section>';

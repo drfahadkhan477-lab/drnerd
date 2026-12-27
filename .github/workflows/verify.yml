@@ -383,6 +383,8 @@ jobs:
         run: node tests/verify-echoscreen-pure.js
       - name: Echo Studio formula validity, Doppler Nyquist wrapping, the stepwise circulation driver, and hybrid baked or live beats (36 checks)
         run: node tests/verify-echo-kernel-pure.js
+      - name: Echo Studio cath-lab pressures from Circulation, the Tier 1 registry, and the offline teaching snapshot (24 checks)
+        run: node tests/verify-echo-cath-pure.js
       - name: the notes search ranks, quotes and escapes (24 checks)
         run: node tests/verify-notesearch-pure.js
       - name: the notes search draws the count, the empty and no-match states and each note escaped, and an open note through md(); its listeners keep the query as typed and repaint the results alone, open a note or go back to the list at the top of the page, and its way in opens no note, over the notes the page hands it (50 checks)
