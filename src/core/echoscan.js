@@ -177,7 +177,7 @@ function scanner(w, h) {
   }
 
   function draw(pose, out, o) {
-    const D = pose.depth, opt = o || {}, keep = opt.still ? 0 : 0.34, swept = opt.reveal === undefined ? NB : Math.round(opt.reveal * NB); if (fit(D)) out.fill(0); frame = opt.frame || 0;   // a new sector leaves none of the last one at its edge
+    const D = pose.depth, opt = o || {}, keep = opt.still ? 0 : 0.34, swept = opt.reveal === undefined ? NB : Math.round(opt.reveal * NB), gain = opt.gain > 0 ? opt.gain : 1; if (fit(D)) out.fill(0); frame = opt.frame || 0;   // a new sector leaves none of the last one at its edge
     kind.fill(K.LUNG); part.fill(0); const chest = Math.round(pose.chest / D * NS); for (let u = 0; u < NB; u++) kind.fill(K.CHEST, u * NS, u * NS + chest);
     pose.shapes.forEach((s, i) => { const id = Math.min(255, i + 1); lay(s[1], s[0], id, D); du[id] = Math.round(s[2] / 8 / HALF * NB / 2); dv[id] = Math.round(s[3] / D * NS); });
     echoes(pose, D);
@@ -199,7 +199,7 @@ function scanner(w, h) {
           continue;
         }
       }
-      out[at[p]] = GREY[g * 255 | 0];
+      out[at[p]] = GREY[Math.max(0, Math.min(255, (g * gain) * 255 | 0))];
     }
     return geom;
   }
