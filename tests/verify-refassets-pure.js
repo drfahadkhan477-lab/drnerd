@@ -38,8 +38,7 @@ const ok = (label, cond, detail = '') => {
 const head = t => console.log('\n── ' + t + ' ──');
 
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'refassets.js'), 'utf8');
-function fresh() {
-  const root = {};
+function fresh(root = {}) {
   new Function(SRC).call(root);
   return root.RefAssets;
 }
@@ -179,7 +178,11 @@ head('what it reports about itself');
 
 head('moved from the page in E1, part 7p: the figures a turn\'s notes carry, and the ones that ride on a request');
 {
-  const R = fresh(), J = JSON.stringify, log = [];
+  const root = {};
+  for (const name of ['refseed', 'apexcontext']) {
+    new Function(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', name+'.js'), 'utf8')).call(root);
+  }
+  const R = fresh(root), J = JSON.stringify, log = [];
   const REF = [{ id: 'r1', title: 'Valve note', body: 'B1' }, { id: 'r2', title: 'Second', body: 'B2' }, { id: 'r3', title: 'Empty', body: 'B3' }];
   const IMGS = { B1: [{ key: 'k1', caption: 'one' }, { key: 'k2', caption: 'two' }, { key: 'gone', caption: 'no bytes' }], B2: [{ key: 'k2', caption: 'two again' }, { key: 'k3', caption: 'three' }, { key: 'k4', caption: 'four' }, { key: 'k5', caption: 'five' }], B3: [] };
   const env = (over = {}) => Object.assign({ REF: () => REF, extractRefImages: b => IMGS[b] || [], refImgSrc: k => (k === 'gone' ? '' : 'data:' + k), AI_GROUNDED: () => false,
@@ -191,10 +194,13 @@ head('moved from the page in E1, part 7p: the figures a turn\'s notes carry, and
   ok('at most the cap asked for, and four when none is', R.figuresForHits(hits, 2, env()).length === 2 && R.figuresForHits(hits, undefined, env()).length === 4 && R.figuresForHits(null, 3, env()).length === 0);
   log.length = 0;
   ok('nothing rides on a request in open mode, and the page\'s refFiguresForHits is not asked', J(R.imagesForHits(hits, env())) === '[]' && log.length === 0, J(log));
-  const snapshot = hits.map(h => {
-    const note = h && REF.find(r => r.id === h.id);
-    return note ? {...h, title:note.title, figures:IMGS[note.body] || []} : h;
+  // Use the real selector's passage and attribution records. Only the
+  // synthetic image lookup and the incoming rank order are fixed here.
+  root.RefImport = {images:env().extractRefImages};
+  const supplied = root.ApexContext.grounded('valve',null,3,15600,{
+    search:()=>hits.slice(3).map(meta=>({meta})),refs:()=>REF,clip:s=>s,safe:s=>s,fence:(l,h,b)=>h+b
   });
+  const snapshot = hits.slice(0,3).concat(supplied.hits);
   const grounded = env({ AI_GROUNDED: () => true });
   const g = R.imagesForHits(snapshot, grounded);
   const calls = log.slice();
@@ -205,6 +211,33 @@ head('moved from the page in E1, part 7p: the figures a turn\'s notes carry, and
   ok('only supplied and still matching figure links ride in grounded mode, four at most via the page',
     g.length === 4 && J(calls) === J(['figures 4']) && J(selected.map(f => f.key)) === '["k1"]' &&
     !changed.length && R.figuresForHits([eligible], 3, grounded).length === 2);
+  const reads = [], scanned = [];
+  const tracked = env({AI_GROUNDED:()=>true,
+    refImgSrc:k=>{ reads.push(k); return k==='gone'?'':'data:'+k; },
+    extractRefImages:b=>{ scanned.push(b); return IMGS.B1; }});
+  const send=h=>R.imagesForHits([h],tracked);
+  REF[0].source='Other edition';
+  const reassigned=send(eligible);
+  delete REF[0].source;
+  REF[0].body='B9';
+  const revised=send(eligible);
+  REF[0].body='B1';
+  ok('no image lookup under a changed publication or a same-length edit around an intact link',
+    !reassigned.length && !revised.length && !reads.length && !scanned.length);
+  reads.length=scanned.length=0;
+  const {attribution,publication,...legacy}=eligible;
+  ok('missing attribution or an invalid range cannot authorize vision',
+    !send(legacy).length && !send({...eligible,passage:'invalid'}).length && !reads.length);
+  reads.length=scanned.length=0;
+  REF[0].body='B1 extra text';
+  const valid=send(eligible);
+  ok('only the matching span is scanned for sending, even when other material follows',
+    valid.length===1 && valid[0].key==='k1' && J(scanned)==='["B1"]' && J(reads)==='["k1"]');
+  const saved=root.ApexContext;
+  delete root.ApexContext;
+  ok('without the passage reader the provider gets no images and local viewing still works',
+    !send(eligible).length && R.figuresForHits([eligible],3,tracked).length===2);
+  root.ApexContext=saved;
   const app = require('./_source.js').blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const LINES = ['function refFiguresForHits(hits,cap){ return RefAssets.figuresForHits(hits,cap,APEX_WIRE_ENV); }', 'function refImagesForHits(hits){ return RefAssets.imagesForHits(hits,APEX_WIRE_ENV); }'];
   ok('the page keeps both as one line into the module', LINES.every(l => app.split(l).length === 2), LINES.filter(l => app.split(l).length !== 2).join(' | '));

@@ -383,10 +383,17 @@ function figuresForHits(hits,cap,env){
     if(!h||h.kind!=='r') continue;
     const r=env.REF().find(x=>x.id===h.id); if(!r) continue;
     const sending=h[forProvider];
-    if(sending&&(!Array.isArray(h.figures)||!h.figures.length||h.title!==(r.title||'Untitled note')))continue;
-    for(const img of env.extractRefImages(r.body)){
-      // A follow-up can see an edited note. New links or changed captions
-      // must not travel under the earlier passage's sharing decision.
+    let body=r.body;
+    if(sending){
+      if(!Array.isArray(h.figures)||!h.figures.length||h.title!==(r.title||'Untitled note')) continue;
+      // A matching key and caption can survive a changed recommendation
+      // or publication. Only scan the original, still matching span.
+      // Older rows are readable locally but cannot authorize a new send.
+      if(typeof h.attribution!=='string'||!root.ApexContext||typeof root.ApexContext.readPassage!=='function') continue;
+      body=root.ApexContext.readPassage({...h,label:String(h.title).slice(0,160)},[r]);
+      if(!body) continue;
+    }
+    for(const img of env.extractRefImages(body)){
       if(sending&&!h.figures.some(f=>f.key===img.key&&f.caption===img.caption))continue;
       if(seen[img.key]) continue;               // two notes may cite one figure
       const dataUrl=env.refImgSrc(img.key);

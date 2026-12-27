@@ -182,7 +182,7 @@ const sse = text => [
     const src = window.refImgSrc;
     try {
       window.refImgSrc = key => key.startsWith('invented/') ? pixel : '';
-      const note = { id:'invented', title:'Synthetic amber tracing',
+      const note = { id:'invented', title:'Synthetic amber tracing', source:'Atlas 2020',
         body:'![Visible tracing](refimg://invented/one.png) '.padEnd(3980, 'x') +
           ' ![Hidden tracing](refimg://invented/two.png) ![Late](refimg://invented/three.png)' };
       REF.splice(0, REF.length, note);
@@ -198,14 +198,23 @@ const sse = text => [
       const first = await imageCount(initial.hits);
       const second = await imageCount(follow.cite);
       const local = refFiguresForHits(initial.hits, 4).length;
+      note.source='Birch 2024';
+      const relabelled=[await imageCount(initial.hits),await imageCount(follow.cite)];
+      note.source='Atlas 2020';
       note.body='![Earlier](refimg://invented/one.png) '+'Background. '.repeat(510)+
         '\nViolet lantern. ![Late tracing](refimg://invented/three.png)';
       invalidateIndex();
       const late=retrievedContext('violet lantern',null);
       const selected=await imageCount(late.hits)===1 && late.hits[0].figures.length===1 &&
         late.hits[0].figures[0].key==='invented/three.png' && !late.text.includes('Earlier');
+      const original=note.body;
+      note.body=original.replace('Violet lantern','Silver lantern');
+      const edited=await imageCount(late.hits);
+      const localAfterEdit=refFiguresForHits(late.hits,4).length;
+      note.body=original.replace('Earlier','Outside');
+      const outside=await imageCount(late.hits);
       note.body = '![Changed caption](refimg://invented/one.png)';
-      return {first, second, local, selected, changed:await imageCount(initial.hits),
+      return {first, second, local, selected, relabelled, edited, localAfterEdit, outside, changed:await imageCount(initial.hits),
         visible: initial.text.includes('Visible tracing') && !initial.text.includes('Hidden tracing')};
     } finally {
       window.refImgSrc = src;
@@ -220,6 +229,11 @@ const sse = text => [
     bounded.local === 3 && bounded.changed === 0, JSON.stringify(bounded));
 
   ok('only the figure in the selected late passage reaches Grounded vision', bounded.selected);
+
+  ok('a publication change blocks the same figure from initial and tool hits',
+    bounded.relabelled.length===2 && bounded.relabelled.every(count=>count===0));
+  ok('an edit in the supplied passage blocks its figure while an edit outside it leaves the figure eligible',
+    bounded.edited===0 && bounded.outside===1 && bounded.localAfterEdit===2);
 
   head('the model may place one inline, and then it is not shown twice');
   const inline = await page.evaluate(async () => {

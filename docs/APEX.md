@@ -70,10 +70,12 @@ on a threshold or an exception. A tool can request a different passage
 by searching for more specific terms.
 
 Grounded vision can attach a figure only when its complete Markdown link
-is in that supplied passage. On each request, Apex checks that the note
-still has the same title, figure key and caption. Missing or changed links
-stay out of the request. The local figure strip can still show the rest of
-the note. Open mode keeps note figures local.
+is in the supplied passage. Before looking up image bytes, Apex checks the
+current title, publication and passage against the retrieval record. It
+then checks the figure key and caption inside that span. A moved link, a
+changed qualification or missing provenance keeps the image out of a new
+request. Edits elsewhere can leave a matching span eligible. The local
+strip still shows figures across the note. Open mode keeps them local.
 
 The short P marker uses the existing reference fingerprint on that span.
 It helps distinguish revisions of the same note. It can collide and cannot
