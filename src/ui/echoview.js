@@ -13,7 +13,8 @@
        .show(o)             what is shown, any of: id, set (the diagnosis, and the shape changed on it), view, mode ('2d',
                             'colour' or 'doppler'), trace, sign ({ mark, say, strain } or null), at (a moment to stop on
                             when it is not playing), ghost (the normal outline), title, place (the two lines of its name),
-                            probe ({ site, x, y, turn, tilt }, the trainer's, or null) and aligned (it is on a standard plane)
+                            probe ({ site, x, y, turn, tilt }, the trainer's, or null) and aligned (it is on a standard plane), plain (a heart not yet
+                            named: what is read says no grade)
        .play(on) .speed(n)  n: 1 is real time
        .seek(t)             in beats
        .stop(which)         still, at the 'full' (end-diastole: the R wave) or the 'empty' (end-systole: the smallest left
@@ -53,7 +54,7 @@ function create(env) {
   const canvas = doc.createElement('canvas'), ctx = canvas.getContext('2d'), film = doc.createElement('canvas'), fctx = film.getContext('2d');
   film.width = W; film.height = HT; canvas.className = 'echo-canvas'; canvas.setAttribute('role', 'img');
   const image = fctx.createImageData(W, HT), px = new Uint32Array(image.data.buffer), machine = Scan.scanner(W, HT);
-  const now = { id: 'normal', set: null, view: 'plax', mode: '2d', trace: 'inflow', sign: null, ghost: false, title: '', place: '', gain: 1, hr: 75, beatMs: 800, scanGain: 0, depth: 0, miss: 0, oblique: 0, lost: false, beam: 0, hideLabels: false, probe: null, aligned: true };
+  const now = { id: 'normal', set: null, view: 'plax', mode: '2d', trace: 'inflow', sign: null, ghost: false, title: '', place: '', gain: 1, hr: 75, beatMs: 800, scanGain: 0, depth: 0, miss: 0, oblique: 0, lost: false, beam: 0, hideLabels: false, probe: null, aligned: true, plain: false };
   let t = 0.12, playing = !env.reduced(), speed = 1, host = null, seen = true, raf = 0, last = 0, drew = 0, cost = 0, dirty = true, held = false;
   let before = null, heart = null, morph = 1, sweep = 1, split = 0, strip = null, box = { w: 0, h: 0, dpr: 1 }, spoken = '';
 
@@ -79,7 +80,7 @@ function create(env) {
   const tilted = (say, k) => k === 1 ? say : Object.assign({}, say, { marks: say.marks.map(m => ({ t: m.t, v: m.v * k, text: m.text.replace(/\d+(\.\d+)?/, x => (x * k).toFixed(x.indexOf('.') < 0 ? 0 : 1)) })), slope: say.slope && { t: say.slope.t, v: say.slope.v * k, per: say.slope.per * k } });
   function stripOf(w, h, off) {
     const beat = H.beat(H.CASES[now.id] ? now.id : 'normal');
-    const key = [now.id, now.trace, w, h, beat && beat.hr, beat && beat.rhythm, beat && beat.beatSec, beat && beat.rev, beat && beat.ch.vlv.hi, off.degrees].join(); if (strip && strip.key === key) return strip;
+    const key = [now.id, now.trace, w, h, beat && beat.hr, beat && beat.rhythm, beat && beat.beatSec, beat && beat.rev, beat && beat.ch.vlv.hi, off.degrees, now.plain].join(); if (strip && strip.key === key) return strip;
     const c = doc.createElement('canvas'), g = c.getContext('2d'), T = S.TRACES[now.trace], R = scale(now.trace), n = span(), N = Scan.noise(), clicks = S.clicks(now.id, now.trace, n);
     const cw = c.width = Math.max(1, Math.round(Math.min(720, w * 1.4))), ch = c.height = Math.max(1, Math.round(h * 1.4)), im = g.createImageData(cw, ch), out = new Uint32Array(im.data.buffer), y0 = R.up / (R.up - R.down) * ch, k = ch / (R.up - R.down);
     for (let x = 0; x < cw; x++) {
@@ -99,7 +100,7 @@ function create(env) {
       }
     }
     g.putImageData(im, 0, 0);
-    return (strip = { key, c, R, T, n, say: tilted(S.read(now.id, now.trace, root.Echo), off.k) });
+    return (strip = { key, c, R, T, n, say: tilted(S.read(now.id, now.trace, root.Echo, now.plain), off.k) });
   }
 
   /* ── where things go ── */
@@ -366,7 +367,7 @@ function create(env) {
      is read from end to end for it. */
   function name() {
     if (ruler) return;
-    const say = now.lost ? 'No acoustic window' : [now.place, now.title, now.mode === 'motion' ? 'M-mode, beam ' + (now.beam || 0) + ' degrees' : now.mode === 'doppler' ? S.TRACES[now.trace].name + ', ' + S.read(now.id, now.trace, root.Echo).note : now.sign ? now.sign.say : ''].filter(Boolean).join('. ');
+    const say = now.lost ? 'No acoustic window' : [now.place, now.title, now.mode === 'motion' ? 'M-mode, beam ' + (now.beam || 0) + ' degrees' : now.mode === 'doppler' ? S.TRACES[now.trace].name + ', ' + S.read(now.id, now.trace, root.Echo, now.plain).note : now.sign ? now.sign.say : ''].filter(Boolean).join('. ');
     if (say !== spoken) { spoken = say; canvas.setAttribute('aria-label', 'Simulated echocardiogram. ' + say); }
   }
 

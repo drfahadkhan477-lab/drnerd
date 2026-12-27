@@ -519,6 +519,7 @@ const SUITES = [
   ['echo-kernel-pure', 'Echo Studio formula validity, Doppler Nyquist wrapping, the stepwise circulation driver, and hybrid baked or live beats'],
   ['echo-cath-pure', 'Echo Studio cath-lab pressures from Circulation, the Tier 1 registry, and the offline teaching snapshot'],
   ['echovolume-pure', 'the one heart in the trainer\'s chest gives each standard view its own chambers on the sides a machine puts them, at the size and in the state its beat says, and its blood and Doppler angle follow where the probe is held (src/core/echovolume.js)'],
+  ['echoblind-pure', 'an unknown heart is a fair question that nothing on the screen gives away, what is said to settle it is true of the heart the engine drives, and each Doppler sample reads every heart (src/core/echoblind.js)'],
   ['echo-sound-pure', 'Echo Studio heart sounds timed to the picture beat, with murmurs only in the valve window that makes them'],
   /* The three above stop where strings become a document. This one starts
      there: it cuts Echo out of app/ into a scaffold and drives the result, so
@@ -700,7 +701,7 @@ const SUITES = [
    from the owner's own built app. It measured the 102 that had been waiting,
    and the split build again: 198. */
 /* The complete Systole family run at 391f7c5 also measured reader-assets-pure. */
-const PENDING_RECORD = ['echoheart-pure', 'echoview', 'echo-kernel-pure', 'echo-cath-pure', 'echovolume-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure'];
+const PENDING_RECORD = ['echoheart-pure', 'echoview', 'echo-kernel-pure', 'echo-cath-pure', 'echovolume-pure', 'echoblind-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure'];
 
 /* ── suites deleted since the record was last written ───────────────────────
    The mirror of PENDING_RECORD. A suite removed from the registry is still in

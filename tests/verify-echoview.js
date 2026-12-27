@@ -330,6 +330,29 @@ const HELPERS = () => {
   }
   await context.close();
 
+  head('an unknown heart');
+  {
+    const phone = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce' }); await echo(phone.page);
+    const r = await phone.page.evaluate(async () => {
+      const $ = q => document.querySelector('.echo-studio ' + q), said = () => [__echo.canvas().getAttribute('aria-label'), $('.echo-say').textContent].join(' '), rnd = Math.random; Math.random = () => 0.1;
+      const drawn = async q => { for (let i = 0; i < 100 && !$(q); i++) await __echo.wait(20); await __echo.still(); };
+      const clear = () => { const h = document.activeElement.getBoundingClientRect(), p = $('.echo-screen').getBoundingClientRect(); return document.activeElement.tagName === 'H2' && h.top >= p.bottom - 1 && h.bottom <= innerHeight; };
+      $('.echo-unknown').click(); await drawn('.echo-blind'); Math.random = rnd;
+      const id = ECHO.blind.id, name = Echo.DISEASES.find(d => d.id === id).name, asked = { shown: __echo.st().shown.id, clear: clear(), names: document.querySelectorAll('[data-echo-do="name"]').length, before: __echo.grid() };
+      $('[data-echo-do="mode"][data-value="doppler"]').click(); await __echo.still(); const pick = $('[data-echo-trace]'), words = [said()], open = !$('.echo-sample').hidden && pick.value;
+      for (const t of ['aortic', 'lvot']) { pick.value = t; pick.dispatchEvent(new Event('change', { bubbles: true })); await __echo.still(); words.push(said()); }
+      const view = __echo.st().shown.view, told = words.some(w => w.includes(name) || /severe/.test(w));
+      const other = [...document.querySelectorAll('[data-echo-do="name"]')].find(b => b.getAttribute('data-value') !== id); other.click(); await drawn('.echo-verdict');
+      const out = { id, name, asked: { shown: asked.shown, clear: asked.clear, names: asked.names }, open, words, view, told, clear: clear(), verdict: $('.echo-verdict').textContent, right: $('.echo-verdict').getAttribute('data-right'), h2: $('.echo-notes>h2').textContent, title: __echo.st().shown.title };
+      $('.echo-verdict [data-echo-do="blind"]').click(); await __echo.wait(60); await drawn('.echo-blind'); out.next = ECHO.blind.id; out.tally = $('.echo-blind .echo-note').textContent; return out;
+    });
+    ok('it is on the screen with five names to choose from, and its question is in sight on a phone, clear of the picture', r.asked.shown === r.id && r.asked.names === 5 && r.asked.clear, J(r.asked));
+    ok('its Doppler opens on the mitral inflow and goes where it is sent, and neither the picture nor the line under it names or grades the heart', r.open === 'inflow' && r.view === 'a5c' && /Its integral is \d+ cm/.test(r.words[1]) && /integral through the valve/.test(r.words[2]) && !r.told, J(r.words));
+    ok('named wrongly, the verdict comes into sight and says which it is, over that heart\'s own page', r.clear && r.right === 'false' && r.verdict.toLowerCase().includes('this is ' + r.name.toLowerCase()) && /would show:/.test(r.verdict) && r.h2 === r.name && r.title === r.name, J([r.verdict.slice(0, 60), r.h2]));
+    ok('and another is another, with the count kept', r.next !== r.id && /0 of 1/.test(r.tally), J([r.id, r.next, r.tally]));
+    await phone.context.close();
+  }
+
   head('with Reduce Motion on');
   {
     const calm = await open({ reducedMotion: 'reduce', deviceScaleFactor: 1 }); await echo(calm.page);

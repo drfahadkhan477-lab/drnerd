@@ -130,7 +130,7 @@
   /* First paint at 1180×820: the picture is held to the room left above the mode, speed and stop keys. A shorter landscape window keeps a usable picture, and the keys are reached by scrolling. */
   #shell:not(.ai-open) .echo-screen{max-width:min(100%, max(240px, calc((100vh - var(--navh) - var(--sat) - 36.5rem) * 1.325)))}
   /* While the probe is held the picture is what is worked on, and the page has scrolled to it: it takes its column. */
-  #shell:not(.ai-open) .echo-acquiring .echo-screen{max-width:min(100%, max(240px, calc((100vh - var(--navh) - var(--sat) - 17rem) * 1.325)))}
+  #shell:not(.ai-open) .echo-asked .echo-screen,#shell:not(.ai-open) .echo-acquiring .echo-screen{max-width:min(100%, max(240px, calc((100vh - var(--navh) - var(--sat) - 17rem) * 1.325)))}
   /* The notes column is the narrow one, and Apex keeps 7.5 rem of it: the chest stands over the instructions, so the values have the card. */
   #shell:not(.ai-open) .echo-get{grid-template-columns:minmax(0,1fr)}
   #shell:not(.ai-open) .echo-get .echo-chest{max-width:112px;margin:0 auto}
@@ -234,6 +234,20 @@
   .echo-pick:active,.echo-key:active,.echo-sign:active{transform:none}
   .echo-pin{animation:none}
 }
+/* What Doppler samples; and the unknown heart: five names to choose from, then what settled it. */
+.echo-sample{display:flex;align-items:center;gap:10px;font-size:var(--t-meta);font-weight:600}
+.echo-sample[hidden]{display:none}
+.echo-sample select{flex:0 1 320px;min-width:0;min-height:44px;padding:8px 12px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:12px}
+.echo-unknown{border-style:dashed;border-color:var(--teal-ink);color:var(--teal-ink)}
+.echo-options{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.echo-options .echo-key{min-height:52px;text-align:left;font-size:var(--t-body)}
+.echo-blind h2:focus,.echo-verdict h2:focus{outline:none}
+.echo-verdict{margin:0 0 18px;padding:14px 16px;border:1px solid var(--border);border-left:4px solid var(--red-ink);border-radius:14px;background:var(--card)}
+.echo-verdict[data-right="true"]{border-left-color:var(--green-ink)}
+.echo-blind h2,.echo-verdict h2{margin:0 0 6px}
+.echo-blind{margin:0 0 18px}
+.echo-verdict p{margin:0 0 10px}
+
 /* Probe station. The instrument keeps the scan's dark surround in each theme. */
 .echo-training{background:var(--echo-panel);border:1px solid var(--echo-stroke);color:var(--echo-light);border-radius:var(--r);padding:0 14px;margin-bottom:14px;font-size:var(--t-meta)}
 .echo-training summary{display:flex;align-items:center;gap:10px;cursor:pointer;line-height:1.4;padding:12px 0;font-weight:700;min-height:48px;box-sizing:border-box;list-style:none}

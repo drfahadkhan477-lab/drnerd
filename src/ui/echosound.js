@@ -13,7 +13,7 @@ let ctx = null, node = null, page = null, heard = null;
 function heartOf(s) {
   s = s || {};
   if (s.tab === 'cath' || s.tab === 'teach') return s.pathCase || s.disease || 'normal';
-  return s.disease || 'normal';
+  return root.EchoUI && root.EchoUI.asking(s) ? root.EchoUI.heartOf(s) : s.disease || 'normal';
 }
 function stop() {
   if (node) { try { node.stop(); } catch (_) {} node = null; }

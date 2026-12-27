@@ -207,6 +207,8 @@ function state(id, t, set) {
     asc: C.asc, avT: C.avT, bic: C.bic, mvT: C.mvT, dome: C.dome, prol: C.prol, teth: C.teth, bulge: C.bulge, eff: C.eff, peri: C.peri,
     spark: C.spark, ias: C.ias, smoke: C.smoke, spare: C.spare, still: C.still, rvBig: C.rvBig, low: C.low, deep: C.deep,
   };
+  /* The outflow tract carries what goes through the valve, in a wider pipe: so its speed is the valve's by the ratio of the two. */
+  { const open = narrowed(id).aortic || ((C.engine && C.engine.valves && C.engine.valves.aortic) || [4])[0]; s.ulv = Math.max(0, s.uav) * open * Math.max(0.3, at('zav')) / TRACT; }
   /* A narrowed valve opens to the area the engine was given, and is drawn to scale by it. */
   const valves = narrowed(id); if (valves.aortic) s.ava = valves.aortic * at('zav'); if (valves.mitral) s.mva = valves.mitral * at('zmv');
   return s;
@@ -217,6 +219,7 @@ function hepatic(C, f, insp) {
   const S = 0.50 * hump(f, 0.24, 0.36, 0.44, 0.62), D = 0.42 * hump(f, 0.68, 0.75, 0.80, 0.96), A = -0.16 * hump(f, 0.02, 0.08, 0.11, 0.19);
   return S * (1 - 0.35 * C.bounce) + D * (C.bounce ? mix(-1.05, 0.9, smooth(insp * 1.6 - 0.2)) : 1) + A;
 }
+const TRACT = Math.PI * 1.1 * 1.1;                           // cm²: an outflow tract 2.2 cm across, as echosigns.js measures it
 /* The areas a recipe gives its narrowed valves, in cm²; 0 for a valve it leaves alone. */
 function narrowed(id) {
   const v = ((CASES[id] || {}).engine || {}).valves || {};
@@ -428,7 +431,7 @@ function apical(p, kind) {
   if (!two) labels.push(['RV'].concat(rvMid), ['RA', rc[0], cx[1] + rl * 0.58]); if (five) labels.push(['Ao', cx[0] + ow / 2 + 0.05, cx[1] + 2.4]);
   const thick = V.inL.map((q, i) => [q[0], q[1], i / (V.inL.length - 1)]).concat(V.inR.map((q, i) => [q[0], q[1], i / (V.inR.length - 1)]).reverse());
   return { shapes: S, flow, depth: D, chest: 1.5, labels, strain: thick,
-    marks: { la: [mc[0], cx[1] + ll * 0.5, lw * 0.6], mv: [hole[0], hole[1] + 0.6, 1.4], rv: rvMid.concat(Math.max(1.4, R * 0.42)), rvfree: free[Math.round(free.length * 0.42)].concat(1.4), apex: [apex[0], apex[1] + 1.2, 1.7], septum: V.pt(0.42, H - p.sept + p.tS * 0.5).concat(1.3), ias: [cx[0], cx[1] + 1.6, 1.2], ra: [rc[0] - rw * 0.40, cx[1] + rl * 0.45, 1.4], vein: [v0[0] + 0.1, v0[1] + 0.3, 1.1], jet: [mc[0], cx[1] + 2.4, 1.7], annulus: [cx[0], cx[1] - 0.2, 0.9], tv: [th[0], cx[1] + 0.4, 1.2], av: av ? av.concat(1.3) : [0, 0, 0] },
+    marks: { la: [mc[0], cx[1] + ll * 0.5, lw * 0.6], mv: [hole[0], hole[1] + 0.6, 1.4], rv: rvMid.concat(Math.max(1.4, R * 0.42)), rvfree: free[Math.round(free.length * 0.42)].concat(1.4), apex: [apex[0], apex[1] + 1.2, 1.7], septum: V.pt(0.42, H - p.sept + p.tS * 0.5).concat(1.3), ias: [cx[0], cx[1] + 1.6, 1.2], ra: [rc[0] - rw * 0.40, cx[1] + rl * 0.45, 1.4], vein: [v0[0] + 0.1, v0[1] + 0.3, 1.1], jet: [mc[0], cx[1] + 2.4, 1.7], annulus: [cx[0], cx[1] - 0.2, 0.9], tv: [th[0], cx[1] + 0.4, 1.2], av: av ? av.concat(1.3) : [0, 0, 0], lvot: av ? [av[0], av[1] - 1.5, 0.9] : [0, 0, 0] },
     ghost: two ? [V.endo, V.epi, la] : [V.endo, V.epi, cavity, la, ra] };
 }
 

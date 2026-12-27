@@ -18,8 +18,10 @@
                           speed at time t with the heart in state s, toward the probe above nought, in unit
      clicks(id, trace, n)   when that valve opens and shuts in n beats of that heart: a CW hears each as a click
      traceOf(disease)     the one its Doppler button opens
-     read(id, trace, E)   what a reader measures on it: [{ t, v, text }], and a line for under the picture. E is Echo
-                          (src/core/echo.js), whose formulas and bands it uses: no cutoff is written here
+     integral(id, trace)  the area under its jet over a beat, in cm
+     read(id, trace, E, plain)   what a reader measures on it: [{ t, v, text }], and a line for under the picture. E is Echo
+                          (src/core/echo.js), whose formulas and bands it uses: no cutoff is written here. plain leaves out what
+                          would name the heart: the grade, and how a curve was made
      measure(id, E)       that heart measured, as the calculator's fields take it: what an echo for the diagnosis would
                           measure, and nothing else, or null for one with nothing to work out
      strainAt(s, spare)   how much the wall shortens at s, from the base (0) to the apex (1), in per cent
@@ -128,6 +130,7 @@ const TRACES = {
   inflow: { kind: 'PW', name: 'Mitral inflow', view: 'a4c', gate: 'mv', unit: 'm/s', v: (id, s) => Math.max(0, s.umv) },
   stenosis: { kind: 'CW', name: 'Mitral inflow', view: 'a4c', gate: 'mv', valve: 'zmv', unit: 'm/s', v: (id, s) => Math.max(0, s.umv) },
   aortic: { kind: 'CW', name: 'Aortic valve', view: 'a5c', gate: 'av', valve: 'zav', unit: 'm/s', v: (id, s) => -s.uav },
+  lvot: { kind: 'PW', name: 'LV outflow tract', view: 'a5c', gate: 'lvot', unit: 'm/s', v: (id, s) => -s.ulv },
   'aortic-leak': { kind: 'CW', name: 'Aortic regurgitation', view: 'a5c', gate: 'av', valve: 'zav', unit: 'm/s', v: (id, s) => -s.uav },
   leak: { kind: 'CW', name: 'Mitral regurgitation', view: 'a4c', gate: 'mv', valve: 'zmv', unit: 'm/s', v: (id, s) => s.umv },
   outflow: { kind: 'CW', name: 'LV outflow', view: 'a3c', gate: 'outflow', valve: 'zav', unit: 'm/s', v: (id, s) => -s.ulvot },
@@ -148,13 +151,17 @@ function clicks(id, name, n) {
 }
 
 /* The highest point of |v| between a and b of beat n. */
-function peak(id, name, n, a, b) {
+function peak(id, name, n, a, b, way) {
   const T = TRACES[name]; let best = { t: n + a, v: 0 };
-  for (let f = a; f <= b; f += 1 / 256) { const v = T.v(id, H.state(id, n + f), n + f); if (Math.abs(v) > Math.abs(best.v)) best = { t: n + f, v }; }
+  for (let f = a; f <= b; f += 1 / 256) { const v = T.v(id, H.state(id, n + f), n + f); if ((!way || v * way > 0) && Math.abs(v) > Math.abs(best.v)) best = { t: n + f, v }; }
   return best;
 }
 const one = x => Math.abs(x).toFixed(1);
-function read(id, name, E) {
+/* Which way a jet runs on each trace that is read for one, so that what the same valve does the rest of the beat is not taken for it. */
+const WAY = { aortic: -1, lvot: -1, outflow: -1, leak: -1, tricuspid: -1, pulmonic: -1, 'aortic-leak': 1, 'pulmonic-leak': 1 };
+/* The area under a trace over one beat, on the side its jet is: a velocity time integral, in cm. */
+function integral(id, name) { const T = TRACES[name], b = H.beat(id), way = WAY[name]; let x = 0; for (let i = 0; i < 128; i++) x += Math.max(0, way * T.v(id, H.state(id, i / 128), i / 128)); return x / 128 * (b.beatSec || 0.8) * 100; }
+function read(id, name, E, plain) {
   const T = TRACES[name], out = [];
   if (name === 'inflow' || name === 'stenosis') {
     const e = peak(id, name, 0, 0.66, 0.95), a = peak(id, name, 1, 0, 0.22), kick = Math.abs(a.v) > 0.12 && a.t > 1;   // a flow that only falls through the window has its most at the start of it, and no A wave
@@ -182,16 +189,21 @@ function read(id, name, E) {
     return { marks: back.v > 0 ? [{ t: back.t, v: back.v, text: 'back' }] : [], note: back.v > 0 ? 'In diastole the flow turns back while the patient breathes out.' : 'Forward in systole and in diastole.' };
   }
   if (name === 'pulmonic-leak') {
-    const leak = peak(id, name, 0, 0.62, 0.96), shownLeak = +Math.abs(leak.v).toFixed(1);
+    const leak = peak(id, name, 0, 0.62, 0.96, WAY[name]), shownLeak = +Math.abs(leak.v).toFixed(1);
+    if (shownLeak < 0.3) return { marks: [], note: 'No jet to measure here.' };
     return { marks: [{ t: leak.t, v: leak.v, text: shownLeak.toFixed(1) + ' m/s' }], note: 'Diastolic pulmonary regurgitant velocity ' + shownLeak.toFixed(1) + ' m/s. This teaching trace is the engine\'s leak, not a graded patient study.' };
   }
   if (name === 'aortic-leak') {
-    const leak = peak(id, name, 0, 0.62, 0.96), shownLeak = +Math.abs(leak.v).toFixed(1);
+    const leak = peak(id, name, 0, 0.62, 0.96, WAY[name]), shownLeak = +Math.abs(leak.v).toFixed(1);
+    if (shownLeak < 0.3) return { marks: [], note: 'No jet to measure here.' };
     return { marks: [{ t: leak.t, v: leak.v, text: shownLeak.toFixed(1) + ' m/s' }], note: 'Diastolic regurgitant velocity ' + shownLeak.toFixed(1) + ' m/s. This teaching trace is the engine\'s leak, not a graded patient study.' };
   }
-  const p = peak(id, name, 0, 0.20, 0.72), shown = +Math.abs(p.v).toFixed(1), grad = Math.round(E.gradient(shown)), g = name === 'aortic' ? E.grade('as-vmax', shown) : null;
+  const p = peak(id, name, 0, 0.20, 0.72, WAY[name]), shown = +Math.abs(p.v).toFixed(1), grad = Math.round(E.gradient(shown)), g = name === 'aortic' ? E.grade('as-vmax', shown) : null;
+  if (shown < 0.3) return { marks: [], note: 'No jet to measure here.' };
+  const area = name === 'lvot' || name === 'aortic' ? ' Its integral is ' + integral(id, name).toFixed(0) + ' cm.' : '';
+  if (name === 'lvot') return { marks: [{ t: p.t, v: p.v, text: shown.toFixed(1) + ' m/s' }], note: 'Peak ' + shown.toFixed(1) + ' m/s.' + area + ' With the width of the tract and the integral through the valve, this gives the area of the valve.' };
   const drawn = name === 'outflow' ? ' This late-peaking curve is drawn: the engine has no outflow tract that narrows as it empties.' : '';
-  return { marks: [{ t: p.t, v: p.v, text: shown.toFixed(1) + ' m/s' }], note: 'Peak ' + shown.toFixed(1) + ' m/s, a gradient of ' + grad + ' mmHg' + (g && id !== 'normal' ? ': ' + g.grade + ' by peak velocity.' : '.') + drawn };
+  return { marks: [{ t: p.t, v: p.v, text: shown.toFixed(1) + ' m/s' }], note: 'Peak ' + shown.toFixed(1) + ' m/s, a gradient of ' + grad + ' mmHg' + (g && id !== 'normal' && !plain ? ': ' + g.grade + ' by peak velocity.' : '.') + area + (plain ? '' : drawn) };
 }
 
 /* The same heart on the calculator. Its stroke volume is known, so the outflow tract's integral is what continuity needs
@@ -214,5 +226,5 @@ function measure(id, E) {
 /* A normal wall shortens by about a fifth from end to end. Spared, only the apex does. */
 const strainAt = (s, spare) => mix(20, 5 + 15 * smooth((s - 0.35) / 0.5), spare);
 
-root.EchoSigns = { SIGNS, TRACES, traceOf, clicks, read, measure, strainAt, dagger, DAGGER };
+root.EchoSigns = { SIGNS, TRACES, integral, traceOf, clicks, read, measure, strainAt, dagger, DAGGER };
 })(typeof window !== 'undefined' ? window : module.exports);

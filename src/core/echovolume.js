@@ -277,9 +277,9 @@ function pose(heart, P) {
   }
   /* A chamber is named where the plane passes nearest its middle, if it is in that chamber there. */
   const labels = []; NAMES.forEach(([name, f]) => { if (labels.some(l => l[0] === name)) return; const c = flat(f(B)); if (c[1] < 1 || Math.abs(c[2]) > 2.6 || Math.abs(Math.atan2(c[0], c[1])) > HALF) return; tissue(c[0], c[1]); if (where === name) labels.push([name, c[0], c[1]]); });
-  const spot = { mv: [MV[0], MV[1], 1.0 + heart.pull], av: [B.root[1][0], B.root[1][1], B.root[1][2]], outflow: [B.root[0][0], B.root[0][1], 0.9], tv: [B.tv[0], B.tv[1], 0.3], annulus: [-1.35, -0.9, 0.1 + heart.pull], pa: B.pa[2], hv: CAVA[1] }, marks = {}, off = {};
+  const spot = { mv: [MV[0], MV[1], 1.0 + heart.pull], av: [B.root[1][0], B.root[1][1], B.root[1][2]], outflow: [B.root[0][0], B.root[0][1], 0.9], lvot: [B.root[0][0], B.root[0][1], 0.9], tv: [B.tv[0], B.tv[1], 0.3], annulus: [-1.35, -0.9, 0.1 + heart.pull], pa: B.pa[2], hv: CAVA[1] }, marks = {}, off = {};
   for (const m in spot) { const c = flat(spot[m]); marks[m] = [c[0], c[1], 1.2]; off[m] = Math.abs(c[2]); }
-  const WAY = { mv: [MV[0] * -1, MV[1] * -1, 4], av: less(B.root[2], B.root[0]), outflow: less(B.root[1], [0, 0, 4]), tv: [0.3, 0.3, 3], annulus: [0, 0, 1], pa: less(B.pa[3], B.pa[1]), hv: less(B.ivc[1], B.ivc[2]) };
+  const WAY = { mv: [MV[0] * -1, MV[1] * -1, 4], av: less(B.root[2], B.root[0]), outflow: less(B.root[1], [0, 0, 4]), lvot: less(B.root[2], B.root[0]), tv: [0.3, 0.3, 3], annulus: [0, 0, 1], pa: less(B.pa[3], B.pa[1]), hv: less(B.ivc[1], B.ivc[2]) };
   function angle(m) { const g = marks[m]; if (!g) return 0; const d = Math.hypot(g[0], g[1]) || 1, e = unit(WAY[m]), c = [0, 1, 2].reduce((t, i) => t + (r[i] * g[0] + b[i] * g[1]) / d * e[i], 0); return Math.acos(Math.min(1, Math.abs(c))) / DEG; }
   return { fill, speed, tissue, angle, off, labels, marks, shapes: [], flow: [], ghost: [], depth, chest: 1.5, spark: heart.spark, smoke: heart.smoke, spare: heart.spare,
     named: (x, y) => { tissue(x, y); return where; } };

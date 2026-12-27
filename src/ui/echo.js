@@ -47,7 +47,7 @@
 (function (root) {
   'use strict';
 
-  var E = root.Echo, H = root.EchoHeart, G = root.EchoSigns;
+  var E = root.Echo, H = root.EchoHeart, G = root.EchoSigns, B = root.EchoBlind;
 
   var TABS = [
     { id: 'reference', label: 'Reference' },
@@ -114,24 +114,36 @@
 
   var CINE_STEP = 0.02;                                 // of a beat; the last step is one short of the end, which is the beginning again
 
-  function heartOf(s) { return s.tab !== 'visual' && byId(E.DISEASES, s.disease) ? s.disease : 'normal'; }
+  /* An unknown heart is on the screen until it is named: scanned as any other, with nothing on the screen that names it. */
+  function asking(s) { return !!(s.blind && !s.blind.done && s.tab !== 'visual'); }
+  function heartOf(s) { return asking(s) ? s.blind.id : s.tab !== 'visual' && byId(E.DISEASES, s.disease) ? s.disease : 'normal'; }
+  function nameOf(id) { var d = byId(E.DISEASES, id); return d ? d.name : 'Normal heart'; }
   /* The views on offer: the diagnosis's own, or every one that can be drawn. */
-  function viewsOf(id) {
-    var d = byId(E.DISEASES, id), all = d ? d.views : E.VIEWS.map(function (v) { return v.id; });
+  function viewsOf(id, all10) {
+    var d = all10 ? null : byId(E.DISEASES, id), all = d ? d.views : E.VIEWS.map(function (v) { return v.id; });
     return all.filter(function (v) { return H.POSES.indexOf(v) >= 0; });
   }
   /* What to look for in a heart, a line to each of its signs. */
   function linesOf(id) { var d = byId(E.DISEASES, id); return d ? d.qualitative : G.SIGNS.normal.map(function (g) { return g.text; }); }
   /* The visual guide has no list of signs, so it shows none, whatever is chosen on the reference tab. */
-  function signOf(s) { var list = s.tab === 'visual' ? [] : G.SIGNS[heartOf(s)] || []; return typeof s.sign === 'number' && list[s.sign] ? list[s.sign] : null; }
-  function traceFor(s) { var g = signOf(s); return g && g.trace || G.traceOf(heartOf(s)); }
+  function signOf(s) { var list = s.tab === 'visual' || asking(s) ? [] : G.SIGNS[heartOf(s)] || []; return typeof s.sign === 'number' && list[s.sign] ? list[s.sign] : null; }
+  /* A sign's own trace, else the one asked for, else the one its diagnosis opens on; an unknown heart opens on what any study does. */
+  function traceFor(s) { var g = signOf(s); return g && g.trace || (G.TRACES[s.trace] ? s.trace : asking(s) ? 'inflow' : G.traceOf(heartOf(s))); }
+  /* What Doppler can be pointed at, in the order a study takes them. */
+  var SAMPLES = ['inflow', 'annulus', 'stenosis', 'leak', 'lvot', 'aortic', 'aortic-leak', 'outflow', 'tricuspid', 'pulmonic', 'pulmonic-leak', 'hepatic'];
+  var KINDS = { PW: 'pulsed', CW: 'continuous', TDI: 'tissue' };
+  function samplesHtml(s) {
+    var o = look(s);
+    return '<label class="echo-sample"' + (o.mode === 'doppler' ? '' : ' hidden') + '><span>Sample</span><select data-echo-trace>' + SAMPLES.map(function (t) {
+      return '<option value="' + t + '"' + (t === o.trace ? ' selected' : '') + '>' + esc(G.TRACES[t].name + ', ' + KINDS[G.TRACES[t].kind]) + '</option>'; }).join('') + '</select></label>';
+  }
 
   /* What the picture shows in a state, as EchoView.show() takes it. */
   function look(s) {
-    var id = heartOf(s), views = viewsOf(id), g = signOf(s), mode = byKey(MODES, s.mode) || '2d', view = views.indexOf(s.view) >= 0 ? s.view : views[0], o;
+    var id = heartOf(s), views = viewsOf(id, asking(s)), g = signOf(s), mode = byKey(MODES, s.mode) || '2d', view = views.indexOf(s.view) >= 0 ? s.view : views[0], o;
     if (mode === 'doppler') view = G.TRACES[traceFor(s)].view;
     o = { id: id, view: view, mode: mode, trace: traceFor(s), sign: g, set: g && g.set || null, ghost: !!s.ghost,
-      title: id === 'normal' ? 'Normal heart' : byId(E.DISEASES, id).name, place: byId(E.VIEWS, view).name,
+      title: asking(s) ? 'Unknown heart' : nameOf(id), plain: asking(s), place: byId(E.VIEWS, view).name,
       gain: typeof s.gain === 'number' && isFinite(s.gain) ? s.gain : 1, hr: s.hr || 75, beatMs: 60000 / (s.hr || 75) };
     if (g) o.at = g.at;
     return o;
@@ -143,16 +155,24 @@
   function step(s, what, value) {
     var id, g;
     if (what === 'disease') {
-      s.disease = byId(E.DISEASES, value) ? value : null; s.pathCase = null; s.sign = null; id = heartOf(s);
+      s.disease = byId(E.DISEASES, value) ? value : null; s.pathCase = null; s.sign = null; s.trace = null; s.blind = null; id = heartOf(s);
       if (viewsOf(id).indexOf(s.view) < 0) s.view = viewsOf(id)[0];
     } else if (what === 'view') {
-      s.view = value; s.sign = null; if (s.mode === 'doppler' && G.TRACES[G.traceOf(heartOf(s))].view !== value) s.mode = '2d';
+      s.view = value; s.sign = null; if (s.mode === 'doppler' && G.TRACES[traceFor(s)].view !== value) s.mode = '2d';
     } else if (what === 'mode') {
       g = signOf(s); s.mode = byKey(MODES, value) || '2d'; if (g && (g.mode || '2d') !== s.mode && (g.mode || s.mode === 'doppler' || s.mode === 'motion')) s.sign = null;
       if (s.mode === 'doppler') s.view = G.TRACES[traceFor(s)].view;
     } else if (what === 'sign') {
       value = Number(value); if (s.sign === value) { s.sign = null; return s; }
       s.sign = value; g = signOf(s); if (g) { s.view = g.view; s.mode = g.mode || '2d'; }
+    } else if (what === 'trace') {
+      if (G.TRACES[value]) { s.sign = null; s.trace = value; s.mode = 'doppler'; s.view = G.TRACES[value].view; }
+    } else if (what === 'blind') {
+      /* value is where chance comes from, handed in so that a question can be asked again in a test. */
+      s.asked = s.asked || []; s.blind = B.start(s.asked.map(function (q) { return q.id; }), typeof value === 'function' ? value : Math.random); s.asked.push(s.blind);
+      s.disease = null; s.pathCase = null; s.sign = null; s.trace = null; s.ghost = false; s.mode = '2d'; s.view = viewsOf('normal')[0]; step(s, 'physio-reset');
+    } else if (what === 'name') {
+      if (asking(s) && B.answer(s.blind, value).done) { s.disease = byId(E.DISEASES, s.blind.id) ? s.blind.id : null; if (viewsOf(heartOf(s)).indexOf(s.view) < 0 && s.mode !== 'doppler') s.view = viewsOf(heartOf(s))[0]; }
     } else if (what === 'ghost') s.ghost = !s.ghost;
     else if (what === 'measure') { s.fields = G.measure(value, E) || {}; s.from = value; s.tab = 'calculator'; }
     else if (what === 'clear') { s.fields = {}; s.from = null; }
@@ -171,7 +191,7 @@
   /* The line under the picture: what is being read, or how to work it. */
   function captionOf(s) {
     var o = look(s);
-    if (o.mode === 'doppler') return G.read(o.id, o.trace, E).note;
+    if (o.mode === 'doppler') return G.read(o.id, o.trace, E, o.plain).note;
     if (o.mode === 'motion') return 'M-mode plots depth down the screen and time across it. Steer the line through a wall or leaflet. The cursor follows the ECG.';
     if (o.mode === 'colour') return 'Red is blood coming toward the probe, blue is away. Past ' + Math.round(root.EchoScan.NYQUIST * 100) + ' cm/s the colour wraps round, so a fast jet turns to mosaic.';
     return 'Computed from the app’s own model of the circulation, not a patient’s scan. Drag across it to move through the beat; tap it to stop or start.';
@@ -201,7 +221,7 @@
   }
   function trainerHtml(o, open) {
     var points = [];
-    viewsOf(o.id).forEach(function (v) {
+    viewsOf(o.id, o.plain).forEach(function (v) {
       var p = contact(v);
       if (!points.some(function (q) { return q.site === p.site; })) points.push(p);
     });
@@ -282,24 +302,26 @@
      itself is put into .echo-screen once the screen is in the document. */
   function liveHtml(state, ic, notes) {
     var s = state || {}, o = look(s), liveBeat = H.beat(o.id), n = (liveBeat && liveBeat.rhythm === 'afib' ? liveBeat.beats : (H.CASES[o.id] || {}).beats) || 3;
-    return '<div class="echo-live' + (s.training ? ' echo-acquiring' : '') + '"><div class="echo-stage"><div class="echo-screen"></div><div class="echo-console">' +
+    /* The question leads beside a picture given its room, and so does its answer; the sliders that would change the heart wait. */
+    var lead = asking(s) ? askHtml(s) : verdictHtml(s);
+    return '<div class="echo-live' + (s.training ? ' echo-acquiring' : '') + (lead ? ' echo-asked' : '') + '"><div class="echo-stage"><div class="echo-screen"></div><div class="echo-console">' +
       '<div class="echo-bar"><button type="button" class="echo-key echo-play" data-echo-do="play">' + playHtml(s.playing !== false, ic) + '</button>' +
       '<input type="range" class="echo-cine" min="0" max="' + (n - CINE_STEP) + '" step="' + CINE_STEP + '" value="0" style="--beats:' + n + '" aria-label="Place in the heartbeat"></div>' +
       '<div class="echo-bar">' + group('Picture', MODES.map(function (x) { return press('mode', x[0], o.mode === x[0], x[1]); }).join('')) +
       group('Speed', SPEEDS.map(function (x) { return press('speed', x[0], (s.speed || 1) === x[0], x[1], ' aria-label="' + x[1] + ' ' + x[2] + '"'); }).join('')) +
       group('Stop at', '<button type="button" class="echo-key" data-echo-do="stop" data-value="full">End-diastole</button><button type="button" class="echo-key" data-echo-do="stop" data-value="empty">End-systole</button>') +
-      (o.id === 'normal' ? '' : press('ghost', '', !!s.ghost, 'Normal outline')) + '</div>' +
+      (o.id === 'normal' || o.plain ? '' : press('ghost', '', !!s.ghost, 'Normal outline')) + '</div>' +
       '<label class="echo-steer"' + (o.mode === 'motion' ? '' : ' hidden') + '>M-mode beam <input type="range" min="-35" max="35" value="0"><span>0°</span></label>' +
-      toolsHtml() + '<p class="echo-say" aria-live="polite">' + esc(captionOf(s)) + '</p></div></div>' +
-      '<div class="echo-notes">' + trainerHtml(o, s.training) + '<div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id).map(function (v) { return press('view', v, v === o.view, esc(SHORT[v])); }).join('') + '</div>' +
-      '<div class="echo-phys" role="group" aria-label="Physiology and display">' +
+      samplesHtml(s) + toolsHtml() + '<p class="echo-say" aria-live="polite">' + esc(captionOf(s)) + '</p></div></div>' +
+      '<div class="echo-notes">' + lead + trainerHtml(o, s.training) + '<div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id, o.plain).map(function (v) { return press('view', v, v === o.view, esc(SHORT[v])); }).join('') + '</div>' +
+      (asking(s) ? '' : '<div class="echo-phys" role="group" aria-label="Physiology and display">' +
       physSlider('hr', 'Heart rate', s.hr || 75, 50, 110, 1, ' /min') +
       physSlider('preload', 'Preload', s.preload || 1, 0.7, 1.4, 0.05, '×') +
       physSlider('afterload', 'Afterload', s.afterload || 1, 0.7, 1.6, 0.05, '×') +
       physSlider('contractility', 'Contractility', s.contractility || 1, 0.6, 1.6, 0.05, '×') +
       physSlider('gain', 'Display gain', s.gain || 1, 0.5, 1.6, 0.05, '×') +
       press('rhythm', (s.rhythm === 'afib' ? 'sinus' : 'afib'), s.rhythm === 'afib', s.rhythm === 'afib' ? 'Sinus rhythm' : 'Atrial fibrillation') +
-      '<button type="button" class="echo-key" data-echo-do="physio-reset">Reset physiology</button></div>' +
+      '<button type="button" class="echo-key" data-echo-do="physio-reset">Reset physiology</button></div>') +
       (notes || '') + '</div></div><div class="echo-gallery" hidden></div>';
   }
   function getHtml(viewId) {
@@ -308,10 +330,11 @@
 
   /* ── reference tab ──────────────────────────────────────────────────── */
 
-  function diseaseListHtml(selectedId) {
-    var known = !!byId(E.DISEASES, selectedId), one = function (id, name, on) {
+  function diseaseListHtml(selectedId, unknown) {
+    var known = !!byId(E.DISEASES, selectedId) || !!unknown, one = function (id, name, on) {
       return '<button type="button" class="echo-pick' + (on ? ' on' : '') + '" data-echo-disease="' + esc(id) + '"' + (on ? ' aria-current="true"' : '') + '>' + esc(name) + '</button>'; };
-    return '<div class="echo-list" role="group" aria-label="Diagnosis">' + one('', 'Normal heart', !known) +
+    return '<div class="echo-list" role="group" aria-label="Diagnosis">' +
+      '<button type="button" class="echo-pick echo-unknown' + (unknown ? ' on' : '') + '" data-echo-do="blind"' + (unknown ? ' aria-current="true"' : '') + '>Unknown heart</button>' + one('', 'Normal heart', !known) +
       E.DISEASES.map(function (d) { return one(d.id, d.name, d.id === selectedId); }).join('') + '</div>';
   }
 
@@ -352,7 +375,25 @@
   /* What is read beside the picture: the heart's name, its signs, each a
      button that finds itself on the picture, the numbers that grade it, and
      how the view on the screen is obtained. */
+  /* The question, while a heart is unknown; and once it is named, what settles it, and what the heart it was taken for shows. */
+  function askHtml(s) {
+    var q = s.blind, t = B.tally(s.asked);
+    return '<div class="echo-blind"><h2 tabindex="-1">Unknown heart</h2><p>Scan it as you would a patient: every view, colour and each Doppler sample is open. Then name it.</p>' +
+      '<h3>What is it?</h3><div class="echo-options">' + q.options.map(function (id) { return '<button type="button" class="echo-key" data-echo-do="name" data-value="' + esc(id) + '">' + esc(nameOf(id)) + '</button>'; }).join('') + '</div>' +
+      (t.asked ? '<p class="echo-note">' + tallyText(t) + '</p>' : '') + '</div>';
+  }
+  /* A heart's name inside a sentence. */
+  function inLine(id) { return id === 'normal' ? 'a normal heart' : nameOf(id).charAt(0).toLowerCase() + nameOf(id).slice(1); }
+  function tallyText(t) { return 'Named right: ' + t.right + ' of ' + t.asked + ' since you opened the app.'; }
+  function verdictHtml(s) {
+    var v = B && s.tab !== 'visual' && B.verdict(s.blind); if (!v) return '';
+    return '<div class="echo-verdict" data-right="' + v.right + '" role="status"><h2 tabindex="-1">' + (v.right ? 'Right: ' : 'Not quite. This is ') + esc(inLine(v.truth)) + '</h2>' +
+      '<p><b>What settles it.</b> ' + esc(v.tell) + '</p>' +
+      (v.right ? '' : '<p><b>' + esc(nameOf(v.chosen)) + ' would show:</b> ' + esc(v.instead) + '</p>') +
+      '<div class="echo-bar"><button type="button" class="echo-key" data-echo-do="blind">Another unknown heart</button><span class="echo-note">' + tallyText(B.tally(s.asked)) + '</span></div></div>';
+  }
   function notesHtml(state, ic) {
+    if (state && asking(state)) return getHtml(look(state).view);
     var s = state || {}, id = heartOf(s), d = byId(E.DISEASES, id), draw = ic || function () { return ''; }, i;
     var out = '<h2>' + (d ? esc(d.name) : 'Normal heart') + '</h2>' + (d ? '' : '<p class="echo-empty">Every other heart here is a change from this one. Pick a diagnosis and watch what changes.</p>');
     out += '<h3>What to look for</h3><ul class="echo-qual">' + linesOf(id).map(function (line, n) {
@@ -377,7 +418,7 @@
 
   function referenceHtml(state, ic) {
     var s = state || {};
-    return '<div class="echo-ref-tab">' + diseaseListHtml(s.disease) + liveHtml(s, ic, notesHtml(s, ic)) + measuredHtml(s.disease) + '</div>';
+    return '<div class="echo-ref-tab">' + diseaseListHtml(s.disease, asking(s)) + liveHtml(s, ic, notesHtml(s, ic)) + measuredHtml(s.disease) + '</div>';
   }
 
   /* ── calculator ─────────────────────────────────────────────────────── */
@@ -609,7 +650,7 @@
   root.EchoUI = {
     FIELDS: FIELDS, DERIVED: DERIVED,
     esc: esc, txt: txt, fmt: fmt, tabId: tabId, tabsHtml: tabsHtml,
-    look: look, step: step, physioOf: physioOf, viewsOf: viewsOf, captionOf: captionOf, probeAt: probeAt, contact: contact, probeMove: probeMove, playHtml: playHtml,
+    asking: asking, heartOf: heartOf, SAMPLES: SAMPLES, look: look, step: step, physioOf: physioOf, viewsOf: viewsOf, captionOf: captionOf, probeAt: probeAt, contact: contact, probeMove: probeMove, playHtml: playHtml,
     liveHtml: liveHtml, viewCardHtml: viewCardHtml, scaleHtml: scaleHtml, holeHtml: holeHtml,
     diseaseListHtml: diseaseListHtml, notesHtml: notesHtml, measuredHtml: measuredHtml, measureRowHtml: measureRowHtml,
     referenceHtml: referenceHtml, visualHtml: visualHtml, compute: compute, fieldsHtml: fieldsHtml,

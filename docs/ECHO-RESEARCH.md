@@ -174,6 +174,23 @@ offline viewing. The split app also strips comments from its application
 handlers to preserve the existing transfer budget without changing source
 documentation or weakening the test.
 
+## An unknown heart, and what Doppler samples
+
+The Reference tab can ask instead of tell. **Unknown heart** puts one of
+seventeen hearts on the screen with its name, signs, numbers, grades and
+outline held back, all ten views and every Doppler sample open, and five names
+to choose from (`src/core/echoblind.js`). The first answer stands. The verdict
+says what settles it and, for a wrong name, what that heart would have shown.
+The count is of this visit only and is not study data. The hearts left out of
+the pool are ones the pictures do not tell apart well enough. The five names
+and the lines that settle them are written for teaching and have had no
+clinical review.
+
+Doppler can be sent to any of twelve samples on any heart. The outflow tract's
+pulsed trace is new: its speed is the valve's flow over a tract 2.2 cm across.
+Its integral, with the valve's, gives back the area the engine was given: 0.79
+of 0.8 cm² in the drawn aortic stenosis.
+
 ## Corrections after the source check, 27 December 2026
 
 - `Circulation.measure` reads end-diastolic pressure at the R wave. A rounding
