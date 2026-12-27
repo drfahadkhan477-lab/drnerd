@@ -46,7 +46,7 @@ function state(){
      d.groundedBudget    the characters of notes grounded searches may add to this reply
      d.wire(hist)        the window of the thread the request carries (ApexWire.wire)
      d.oneTurn(q, wire, extra, explainOnly)   one request to the model → { text, raw, calls, outcome, reused }
-     d.runTool(name, input)                   one tool → { result, cite } or { review }
+     d.runTool(name, input)                   one tool → { result, cite }, { review } or a local search failure
      d.exchange(wire, turn, results)          the model's parts and the tools' answers, onto the wire
      d.grounded()        whether grounded mode is on, asked as each result is cut
      d.away()            whether a mock block has opened, asked after each step
@@ -146,6 +146,7 @@ async function run(st, d, q, hist, extra, explainOnly=false){
       const results=[];
       for(const c of turn.calls){
         const tool=d.runTool(c.name,c.input);
+        if(tool.searchFailed) throw new Error(tool.result);
         const out=tool.review?await tool.review({controller,origin,q,hist,seen,id:c.id}):tool;
         if(st.abort!==controller||controller.signal.aborted||(tool.review&&d.away()))return;
         st.trace.push({kind:'call',name:c.name,input:tool.review?{}:c.input});
