@@ -67,6 +67,7 @@ const SHAPE = {
   eff: 0, peri: 0,            // fluid in the sac; the sac thick and bright
   spark: 0, ias: 0, smoke: 0, // sparkling muscle; a thick atrial septum (cm); stagnant blood in the left atrium
   spare: 0,                   // only the apex still squeezes
+  still: 0,                   // the posterior wall does not thicken; the septum still does
   rvIn: 0, raIn: 0,           // the right ventricle caves in in early diastole, the right atrium in systole
   bounce: 0,                  // the septum follows the breath and bounces in early diastole
   rvBig: 0, rvStill: 0, flat: 0, // the right ventricle reaches the apex; its free wall does not move; it flattens the septum
@@ -130,6 +131,13 @@ const CASES = {
     mvT: 0.2, deep: 1, tissue: [10, 8, 9], tapseK: 1.45 },
   rvi: { engine: { rv: { ees: 0.15, v0: 110, vd: 60 }, ra: { ees: 0.12, v0: 24 }, stressed: 1000, pul: { r: 0.05 } },
     rvBig: 1, rvStill: 1, ivc: [2.3, 0.28], tissue: [8, 8, 8] },
+  /* Filling and a regional wall. They do not retune the held stenosis and leak. */
+  pnf: { engine: { la: { ees: 0.55 }, lv: { lam: 0.028 }, stressed: 1300 },
+    laK: 1.08, tissue: [5, 7, 6], tapseK: 1.15 },
+  rest: { engine: { lv: { lam: 0.050, p0: 0.35 }, la: { ees: 0.14 }, stressed: 1900 },
+    laK: 1.18, deep: 1, tissue: [4, 4, 5], tapseK: 1.20 },
+  rwma: { engine: { lv: { ees: 1.5, v0: 70 }, stressed: 1400 },
+    still: 1, tissue: [8, 7, 8], tapseK: 1.15 },
 };
 
 /* ── the beat ─────────────────────────────────────────────────────────────────────────────────────────
@@ -182,7 +190,7 @@ function state(id, t, set) {
      leaks back is what a shut one lets through. */
   const s = {
     D, L, pull: Lm - L, squeeze: sq,
-    tS: C.tS * (1 + 1.25 * sq * C.thicken), tP: C.tP * (1 + 1.35 * sq),
+    tS: C.tS * (1 + 1.25 * sq * C.thicken), tP: C.tP * (1 + 1.35 * sq * (1 - C.still)),
     lift: 0.75 * hump(f, 0.24, 0.52, 0.60, 0.82),              // the aortic root rides forward as the atrium fills
     /* The septum's place, toward the left ventricle above nought: it leans in as the patient breathes in and the right
        ventricle fills at the left's expense, and it is knocked to and fro as the two stop filling against a rigid sac. */
@@ -197,7 +205,7 @@ function state(id, t, set) {
     avGap: C.avGap, flat: C.flat * mix(0.62, 0.95, systole),
     ivcD: C.ivc[0], ivcC: C.ivc[1], hv: hepatic(C, f, insp), vein: C.prol || C.teth ? mix(0.45, -0.55, systole) : mix(0.42, 0.50, systole),
     asc: C.asc, avT: C.avT, bic: C.bic, mvT: C.mvT, dome: C.dome, prol: C.prol, teth: C.teth, bulge: C.bulge, eff: C.eff, peri: C.peri,
-    spark: C.spark, ias: C.ias, smoke: C.smoke, spare: C.spare, rvBig: C.rvBig, low: C.low, deep: C.deep,
+    spark: C.spark, ias: C.ias, smoke: C.smoke, spare: C.spare, still: C.still, rvBig: C.rvBig, low: C.low, deep: C.deep,
   };
   /* A narrowed valve opens to the area the engine was given, and is drawn to scale by it. */
   const valves = narrowed(id); if (valves.aortic) s.ava = valves.aortic * at('zav'); if (valves.mitral) s.mva = valves.mitral * at('zmv');

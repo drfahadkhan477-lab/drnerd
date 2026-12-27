@@ -46,6 +46,9 @@ const TIER1 = [
   { id: 'fmr', name: 'Functional mitral regurgitation', drawn: true },
   { id: 'amr', name: 'Acute severe mitral regurgitation', drawn: true },
   { id: 'rvi', name: 'Right ventricular infarction', drawn: true },
+  { id: 'pnf', name: 'Pseudonormal filling', drawn: true },
+  { id: 'rest', name: 'Restrictive filling', drawn: true },
+  { id: 'rwma', name: 'Regional wall-motion abnormality', drawn: true },
 ];
 
 /* Catheter-only recipes. They start from the engine preset of the same lesion
