@@ -196,5 +196,15 @@ head('cath markup');
   ok('aortic regurgitation is offered on the catheter list', /data-echo-path="ar"/.test(html));
 }
 
+head('the order the installed app loads them in');
+{
+  /* scripts/build-pwa.js puts these in a file of their own, which may run before the engine's. */
+  const late = {}; late.window = late; vm.createContext(late); const run = rel => vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', rel + '.js'), 'utf8'), late, { filename: rel });
+  ['core/echo', 'core/echobeats', 'core/echoheart', 'core/echolive', 'core/echopath', 'core/echocath', 'core/echoteach'].forEach(run); run('core/circulation');
+  let said = ''; try { said = late.EchoCath.solve('as') ? 'solved' : 'nothing'; } catch (e) { said = e.message; }
+  let picked = ''; try { picked = late.EchoPath.recipe('as') ? 'solved' : 'nothing'; } catch (e) { picked = e.message; }
+  ok('with the circulation engine loaded after them, Cath lab and the hearts it reads still solve', said === 'solved' && picked === 'solved', said + ', ' + picked);
+}
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

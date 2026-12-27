@@ -1398,7 +1398,7 @@ var AMBIENT = (function(){
 })();
 
 /* ═════════ Echo Studio — see src/core/echo.js, src/ui/echo.js ═════════ */
-window.ECHO_MEDIA = {fourChamber:'data:image/jpeg;base64,@@SLOT[asset:assets/echo/four-chamber.jpg]@@',plax:'data:image/jpeg;base64,@@SLOT[asset:assets/echo/plax.jpg]@@',trainer:'data:image/jpeg;base64,@@SLOT[asset:assets/echo/trainer.jpg]@@'};
+window.ECHO_MEDIA = {fourChamber:'data:image/jpeg;base64,@@SLOT[asset:assets/echo/four-chamber.jpg]@@',plax:'data:image/jpeg;base64,@@SLOT[asset:assets/echo/plax.jpg]@@',trainer:'data:image/jpeg;base64,@@SLOT[asset:assets/echo/trainer.jpg]@@',torso:'data:application/octet-stream;base64,@@SLOT[asset:assets/echo/torso.bin]@@'};
 @@SLOT[src:src/core/echo.js]@@
 @@SLOT[src:src/core/echobeats.js]@@
 @@SLOT[src:src/core/echoheart.js]@@
@@ -1410,11 +1410,15 @@ window.ECHO_MEDIA = {fourChamber:'data:image/jpeg;base64,@@SLOT[asset:assets/ech
 @@SLOT[src:src/core/echocath.js]@@
 @@SLOT[src:src/core/echoteach.js]@@
 @@SLOT[src:src/core/echosound.js]@@
+@@SLOT[src:src/core/echobody.js]@@
+@@SLOT[src:src/core/echovolume.js]@@
 @@SLOT[src:src/ui/echoview.js]@@
 @@SLOT[src:src/ui/echo.js]@@
 @@SLOT[src:src/ui/echocath.js]@@
 @@SLOT[src:src/ui/echoteach.js]@@
 @@SLOT[src:src/ui/echosound.js]@@
+@@SLOT[src:src/ui/echobody3d.js]@@
+@@SLOT[src:src/ui/echosim.js]@@
 @@SLOT[src:src/ui/echocontrols.js]@@
 
 var ECHO = { tab: 'reference', disease: null, fields: {} };

@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    echo.js (ui) — Echo Studio: a reference you can browse and a calculator
-   you can drive, as three tabs over the same data.
+   you can drive, as tabs over the same data.
 
    STRINGS IN, STRINGS OUT. Every function here takes plain values and
    returns markup. Nothing reads the document, nothing writes it, nothing
@@ -16,12 +16,14 @@
    there is no second copy: if a number appears on this screen and not in the
    core module, that is a bug in this file.
 
-   ── THE THREE TABS ───────────────────────────────────────────────────────
+   ── THE FOUR TABS ────────────────────────────────────────────────────────
 
    REFERENCE   the live picture (src/ui/echoview.js) of the diagnosis picked,
                the normal heart until one is, and beside it the views that
                show it, what to look for, the numbers that grade it and how
                the view is obtained. A sign tapped is found on the picture.
+   SIMULATOR   a patient and a probe held by the reader, and the slice it
+               cuts (src/ui/echosim.js).
    CALCULATOR  enter what you measured and it derives the rest — continuity
                area, dimensionless index, PISA orifice, regurgitant volume,
                PASP, EF, mass — and grades each against the same tables the
@@ -51,6 +53,7 @@
 
   var TABS = [
     { id: 'reference', label: 'Reference' },
+    { id: 'sim', label: 'Simulator' },
     { id: 'calculator', label: 'Calculator' },
     { id: 'visual', label: 'Visual guide' },
     { id: 'cath', label: 'Cath lab' },
@@ -93,14 +96,14 @@
   }
 
   function tabsHtml(active) {
-    /* Cath lab and Teach are not in this list, so with one of them open the first tab is the way back in by keyboard. */
-    var a = tabId(active), out = '', i, browsing = TABS.slice(0, 3).some(function (t) { return t.id === a; });
-    /* The tablist stays the three browsing tabs. Cath lab and Teach open from
+    /* On Cath lab or Teach none of these is chosen, and the first keeps the row in reach of the Tab key. */
+    var a = tabId(active), out = '', i, stop = TABS.slice(0, 4).some(function (t) { return t.id === a; }) ? a : TABS[0].id;
+    /* The tablist stays the four browsing tabs. Cath lab and Teach open from
        the row under the panel, so the picture keys stay on the first screen. */
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 4; i++) {
       var t = TABS[i], on = t.id === a;
       out += '<button class="echo-tab' + (on ? ' on' : '') + '" data-echo-tab="' + esc(t.id) + '"' +
-        ' id="echo-tab-' + esc(t.id) + '" aria-controls="echo-panel" tabindex="' + (on || (!i && !browsing) ? '0' : '-1') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">' + esc(t.label) + '</button>';
+        ' id="echo-tab-' + esc(t.id) + '" aria-controls="echo-panel" tabindex="' + (t.id === stop ? '0' : '-1') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">' + esc(t.label) + '</button>';
     }
     return '<div class="echo-tabs" role="tablist" aria-label="Echo Studio">' + out + '</div>';
   }
@@ -238,7 +241,7 @@
     return '<details class="echo-training"' + (open ? ' open' : '') + '><summary>' +
       '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' +
       '<path d="M12 3 2 17Q12 25 22 17ZM8 9Q12 12 16 9M5 13Q12 18 19 13"/></svg>' +
-      'Live probe simulator</summary>' +
+      'Probe practice</summary>' +
       '<div class="echo-workbench"><div class="echo-subject">' +
       '<div class="echo-bed"><img draggable="false" src="' + esc((root.ECHO_MEDIA || {}).trainer) + '" alt="Training mannequin facing you, patient’s left on your right">' +
       '<svg viewBox="0 0 100 100" aria-hidden="true">' +
@@ -651,7 +654,7 @@
     var draw = typeof icon === 'function' ? icon : null;
     var ic = function (n, c) { var h = draw ? draw(n, c) : ''; return h ? h + ' ' : ''; };
     var active = s.tab = tabId(s.tab);
-    var body = active === 'calculator' ? calculatorHtml(s.fields, s.from) : active === 'visual' ? visualHtml(s, draw) : active === 'cath' ? (root.EchoCathUI ? root.EchoCathUI.html(s) : '<p class="echo-empty">Cath lab is loading.</p>') : active === 'teach' ? (root.EchoTeachUI ? root.EchoTeachUI.html(s) : '<p class="echo-empty">Teaching notes are loading.</p>') : referenceHtml(s, draw);
+    var body = active === 'calculator' ? calculatorHtml(s.fields, s.from) : active === 'visual' ? visualHtml(s, draw) : active === 'sim' ? root.EchoSimUI.html(s, draw) : active === 'cath' ? (root.EchoCathUI ? root.EchoCathUI.html(s) : '<p class="echo-empty">Cath lab is loading.</p>') : active === 'teach' ? (root.EchoTeachUI ? root.EchoTeachUI.html(s) : '<p class="echo-empty">Teaching notes are loading.</p>') : referenceHtml(s, draw);
     return '<section class="echo-studio">' +
       '<button class="btn sb-back" type="button" data-action="goLabs">' + ic('arrow-left', 'icon-sm') + 'Labs</button>' +
       '<header class="page-head"><span class="page-eyebrow">' + ic('waveform', 'icon-sm') + 'Labs</span><h1 class="page-title">Echo Studio</h1>' +

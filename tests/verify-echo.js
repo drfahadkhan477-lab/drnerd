@@ -370,6 +370,7 @@ const MARK = 'echomark';
   await page.click('[data-echo-tab="reference"]');
   await page.focus('[data-echo-tab="reference"]');
   await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');                        // over the Simulator, to the third of them
   ok('arrow navigation moves focus without activating a tab', await page.evaluate(() =>
     document.activeElement.getAttribute('data-echo-tab') === 'calculator' &&
     document.querySelector('[aria-selected="true"]').getAttribute('data-echo-tab') === 'reference'));
