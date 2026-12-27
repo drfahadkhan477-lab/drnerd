@@ -56,7 +56,7 @@ function explain(snap) {
   lines.push('Left ventricular peak pressure ' + round(r.lvSys, 0) + ' mmHg, end-diastolic pressure ' + round(r.lvEdp, 0) + ' mmHg.');
   lines.push('Aortic pressure ' + round(r.aoSys, 0) + '/' + round(r.aoDia, 0) + ' mmHg. Peak left ventricular to aortic gradient ' + round(r.peakLvAo, 0) + ' mmHg.');
   lines.push('Left atrial mean pressure ' + round(r.laMean, 0) + ' mmHg. Pulmonary venous mean pressure ' + round(r.pvMean, 0) + ' mmHg. Neither figure is a wedge pressure.');
-  lines.push('Right ventricular peak pressure ' + round(r.rvSys, 0) + ' mmHg, pulmonary artery ' + round(r.paSys, 0) + '/' + round(r.paDia, 0) + ' mmHg. Peak right ventricular to pulmonary artery gradient ' + round(r.peakRvPa, 0) + ' mmHg.');
+  lines.push('Right atrial mean pressure ' + round(r.raMean, 0) + ' mmHg. Right ventricular peak pressure ' + round(r.rvSys, 0) + ' mmHg, pulmonary artery ' + round(r.paSys, 0) + '/' + round(r.paDia, 0) + ' mmHg. Peak right ventricular to pulmonary artery gradient ' + round(r.peakRvPa, 0) + ' mmHg.');
   lines.push('Ejection fraction ' + round(r.ef * 100, 0) + '%, forward cardiac output ' + round(r.co, 1) + ' L/min.');
   if (!s.drawn) lines.push('The Reference tab does not yet draw this heart. Read the catheter, and do not infer a picture that is not there.');
   return lines;

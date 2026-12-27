@@ -99,6 +99,7 @@ head('teaching snapshot');
   ok('the snapshot is educational and names the drawn stenosis', snap.educational === true && snap.id === 'as' && snap.drawn === true);
   ok('the explanation reads the solved peak gradient', lines.some(l => /Peak left ventricular to aortic gradient/.test(l)));
   ok('the explanation refuses to call left atrial mean a wedge pressure', lines.some(l => /Neither figure is a wedge pressure/.test(l)));
+  ok('the explanation names right atrial mean pressure', lines.some(l => /Right atrial mean pressure/.test(l)));
   ok('Apex context stays educational and carries no question-bank fields',
      ctx.educational === true && ctx.source === 'systole-echo-teach' && ctx.stem === undefined && ctx.question === undefined && ctx.bank === undefined);
   const drawnAr = T.snapshot('ar');

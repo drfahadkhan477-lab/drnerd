@@ -460,6 +460,12 @@ const MARK = 'echomark';
     window.__echoStops = 0;
     const proto = AudioBufferSourceNode.prototype, stop = proto.stop;
     proto.stop = function () { window.__echoStops++; return stop.apply(this, arguments); };
+    window.__echoSuspends = 0;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC && AC.prototype.suspend) {
+      const suspend = AC.prototype.suspend;
+      AC.prototype.suspend = function () { window.__echoSuspends++; return suspend.apply(this, arguments); };
+    }
   });
   await page.click('[data-echo-listen]');
   ok('Listen starts the heart sounds', await page.evaluate(() => document.querySelector('[data-echo-listen]').getAttribute('aria-pressed') === 'true'));
@@ -469,6 +475,7 @@ const MARK = 'echomark';
     document.dispatchEvent(new Event('visibilitychange'));
   });
   ok('hiding the page stops the sound source', await page.evaluate(() => window.__echoStops > 0), String(await page.evaluate(() => window.__echoStops)));
+  ok('hiding the page suspends the audio context', await page.evaluate(() => window.__echoSuspends > 0), String(await page.evaluate(() => window.__echoSuspends)));
   ok('and the Listen key says Listen again', await page.evaluate(() => {
     const b = document.querySelector('[data-echo-listen]');
     return b && b.getAttribute('aria-pressed') === 'false' && b.textContent === 'Listen';

@@ -383,7 +383,7 @@ jobs:
         run: node tests/verify-echoscreen-pure.js
       - name: Echo Studio formula validity, Doppler Nyquist wrapping, the stepwise circulation driver, and hybrid baked or live beats (36 checks)
         run: node tests/verify-echo-kernel-pure.js
-      - name: Echo Studio cath-lab pressures from Circulation, the Tier 1 registry, and the offline teaching snapshot (36 checks)
+      - name: Echo Studio cath-lab pressures from Circulation, the Tier 1 registry, and the offline teaching snapshot (37 checks)
         run: node tests/verify-echo-cath-pure.js
       - name: Echo Studio heart sounds timed to the picture beat, with murmurs only in the valve window that makes them (12 checks)
         run: node tests/verify-echo-sound-pure.js

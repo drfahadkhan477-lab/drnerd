@@ -1,7 +1,7 @@
 /* ═════════════════════════════════════════════
    echosound.js (ui) — Listen plays the sounds EchoSound renders for the heart
    on the screen. Leaving Echo, hiding the page, or changing the heart stops
-   them. Circulation is not loaded.
+   them and suspends the audio context. Circulation is not loaded.
 
    ES2015; Safari 13.4 is the floor (README).
    ═════════════════════════════════════════════ */
@@ -19,8 +19,15 @@ function stop() {
   if (node) { try { node.stop(); } catch (_) {} node = null; }
   heard = null;
 }
+function park() {
+  /* WebKit can still be suspended, or mid-resume, when the page hides.
+     Ask for suspend unless the context is already closed. */
+  if (!ctx || !ctx.suspend || ctx.state === 'closed') return;
+  try { ctx.suspend(); } catch (_) {}
+}
 function hush() {
   stop();
+  park();
   if (!page) return;
   const b = page.doc.querySelector('[data-echo-listen]');
   if (!b) return;
