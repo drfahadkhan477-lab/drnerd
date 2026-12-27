@@ -234,8 +234,8 @@ function toolStripHtml(trace, labels, kit){
    page name called, so verify-quiznav's replacement of fire is still the one a tap and askApex reach.
      chatFor(q, env)             the thread of the question open, or the general one, made the first time it is asked for
      bindChat(q, env)            the panel's box, send button, prompts, figures and chips wired to what they do
-     fire(text, explainOnly, env)   a message sent: the box emptied if it holds it, the thread trimmed and saved, the fence
-                                 rolled, the library searched, the panel drawn busy, and the reply asked for
+     fire(text, explainOnly, env)   the fence rolled and the library searched before committing the message,
+                                 clearing a matching draft and asking for a reply
      ask(prompt, env)            the panel opened if shut and the prompt sent, unless a mock block is open, there is no way to
                                  call a model, or a reply is still on its way; true when sent (the page's askApex)
      askWhy(env), askMisses(env) the two asks a question and the results offer
@@ -298,6 +298,18 @@ function fire(text,explainOnly,env){
   }
 }
 function sendApproved(text,explainOnly,env){
+  const q=(env.S().screen==='quiz'&&env.S().questions.length)?env.S().questions[env.S().qIdx]:null;
+  // A real miss carries the Grounded refusal. A broken search supplies
+  // no such context. Leave the draft and the previous turn intact.
+  env.refFenceRoll();
+  let extra={text:'',hits:[]};
+  try{ extra=env.retrievedContext(text,q); }
+  catch(_){
+    if(env.AI_GROUNDED){
+      env.toast('Apex could not search your notes. Nothing was sent. Please try again.');
+      return;
+    }
+  }
   /* Empty the composer BEFORE buildAI(). buildAI() reads the panel through
      apexPanelState() and writes it back through apexPanelRestore(), so a draft
      survives a rebuild that happens mid-typing — which is right, and is also
@@ -307,13 +319,9 @@ function sendApproved(text,explainOnly,env){
      to throw away. */
   const ta=document.getElementById('aiIn');
   if(ta && ta.value.trim()===text){ ta.value=''; ta.style.height='auto'; }
-  const q=(env.S().screen==='quiz'&&env.S().questions.length)?env.S().questions[env.S().qIdx]:null;
   const hist=env.apexTrim(env.chatFor(q));
   hist.push({role:'user',content:text,apexOrigin:env.APEX_SHARING().origin()});
   env.saveJSON(env.AI_CHAT(),env.CHATS());
-  env.refFenceRoll();
-  let extra={text:'',hits:[]};
-  try{ extra=env.retrievedContext(text,q); }catch(_){}
   env.lastHits=extra.hits; env.lastHitsKey=q?q.id:'_general';
   busyThread={key:q?q.id:'_general', label:q?'Item '+q.n:'your general conversation'};
   env.aiBusy=true; env.buildAI();

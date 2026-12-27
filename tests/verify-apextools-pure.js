@@ -114,6 +114,11 @@ head('searching, in grounded mode: the notes alone, out of the reply\'s budget')
   const full = page({ grounded: () => true, groundedContext: () => ({ hits: [], text: '', used: 0, full: true }) });
   const rf = full.run('search_question_bank', { query: 'x' });
   ok('a search that found notes but had no room for one spends what is left', /used its whole budget/.test(rf.result) && full.turn.groundedLeft === 0);
+  const broken = page({ grounded: () => true, groundedContext: () => { throw Error('private detail'); } });
+  const failure = broken.run('search_question_bank', { query: 'amber' });
+  ok('a failed Grounded lookup signals a local stop without exception details, citations or a budget charge',
+    failure.searchFailed === true && /could not search/i.test(failure.result) && !JSON.stringify(failure).includes('private detail') &&
+    JSON.stringify(failure.cite) === '[]' && broken.turn.groundedLeft === 1000 && !broken.calls.some(c => c[0] === 'search'));
   const none = page({ grounded: () => true, groundedContext: () => ({ hits: [], text: '', used: 0, full: false }) }).run('search_question_bank', { query: 'x' });
   ok('no matching note is said, naming that the bank is left out', /No matching notes.*leaves the question bank out/.test(none.result));
 }
