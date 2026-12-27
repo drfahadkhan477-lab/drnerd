@@ -137,6 +137,9 @@ const CASES = {
     laK: 1.18, deep: 1, tissue: [4, 4, 5], tapseK: 1.20 },
   rwma: { engine: { lv: { ees: 1.5, v0: 70 }, stressed: 1400 },
     still: 1, tissue: [8, 7, 8], tapseK: 1.15 },
+  /* A stenotic mitral prosthesis. It does not retune the held native stenosis. */
+  pms: { engine: { valves: { mitral: [1.6, 0] }, la: { v0: 40 }, stressed: 1600 },
+    mvT: 1, mvOpen: 0.72, deep: 1, tissue: [8, 7, 8], tapseK: 1.15 },
 };
 
 /* ── the beat ─────────────────────────────────────────────────────────────────────────────────────────
