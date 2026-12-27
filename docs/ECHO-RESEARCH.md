@@ -172,3 +172,67 @@ the PWA extracts content-addressed JPEG files and precaches them for first-use
 offline viewing. The split app also strips comments from its application
 handlers to preserve the existing transfer budget without changing source
 documentation or weakening the test.
+
+## An unknown heart, and what Doppler samples
+
+The Reference tab can ask instead of tell. **Unknown heart** puts one of
+seventeen hearts on the screen with its name, signs, numbers, grades and
+outline held back, all ten views and every Doppler sample open, and five names
+to choose from (`src/core/echoblind.js`). The first answer stands. The verdict
+says what settles it and, for a wrong name, what that heart would have shown.
+The count is of this visit only and is not study data. The hearts left out of
+the pool are ones the pictures do not tell apart well enough. The five names
+and the lines that settle them are written for teaching and have had no
+clinical review.
+
+Once it is named, the verdict sets the scan beside the heart: for each place
+its findings show (its own signs, in their view and mode, without the signs
+drawn on another shape of it), whether the picture went there, with a Show me
+for those it did not; and how many views, colour views and Doppler samples
+were opened. A 2D finding counts as seen under colour, which draws the same
+picture beneath it. This adds no clinical claim: the places are the signs the
+Reference tab already shows.
+
+Doppler can be sent to any of twelve samples on any heart. The outflow tract's
+pulsed trace is new: its speed is the valve's flow over a tract 2.2 cm across.
+Its integral, with the valve's, gives back the area the engine was given: 0.79
+of 0.8 cm² in the drawn aortic stenosis.
+
+## Value check, 27 December 2026
+
+The physiology models, the lesion presets, Echo Studio's tables and its hearts were read against published figures.
+What was wrong was changed, each with a check; the drawn stenoses (0.8 and 1.0 cm²) held for the
+owner were not. The figures are from abstracts and tables, and this is not a clinical review.
+
+- **End-diastolic pressure** was read at the atrial kick instead of the R wave, for the rounding described above. It is
+  now read at the R wave: 12 mmHg rather than 6 in the normal heart. Everything the cath lab and its question say of
+  end-diastolic pressure moves with it.
+- **Mitral stenosis in the Rhythm Lab** held right and left atrial means both near 19 mmHg, which is equalisation, not
+  stenosis. Before valvuloplasty the medians are 8 and 18 mmHg (58 patients,
+  [PMC11431111](https://pmc.ncbi.nlm.nih.gov/articles/PMC11431111/)).
+- **Chronic mitral regurgitation in the Rhythm Lab**, called compensated, had a right atrium at 21 mmHg over a left at
+  13, and an aorta at 163 over 104. With 60 mL or more regurgitant, patients with a preserved ventricle had 7 ± 4 and
+  a wedge of 14 ± 4 ([PMC6307562](https://pmc.ncbi.nlm.nih.gov/articles/PMC6307562)).
+- **Low-flow, low-gradient stenosis** was given 1.1 cm², outside its own definition of 1.0 cm² or less. It has 0.9.
+- **Hypertrophic cardiomyopathy**: "two thirds obstruct only on provocation" was wrong. Of 320 patients, 37% had 50 mmHg
+  at rest and another 33% obstructed only with exercise (Maron 2006, PMID 17088454).
+- **Amyloidosis**: the monoclonal protein screen comes first, and scintigraphy once AL is excluded
+  ([ACC 2023](https://www.acc.org/Latest-in-Cardiology/ten-points-to-remember/2023/01/19/14/49/2023-acc-consensus-on-cardiac-amyloidosis)).
+- **Doppler direction**: the aortic and pulmonary leaks, and the pulmonic jet, were on the wrong side of the baseline.
+
+The annular velocity and E/e′ cutoffs were read again in the 2025 ASE document's own figures and stand.
+
+## Further corrections, 27 December 2026
+
+- The shut cusps of the regurgitant aortic valve leave a gap, as its line says.
+- Outflow obstruction in hypertrophic cardiomyopathy is a gradient of 30 mmHg or
+  more at rest or provoked. The 50 mmHg line is the one for considering septal
+  reduction.
+- On the owner's word, the mitral regurgitation recipe's orifice is 0.55 cm²,
+  from 0.45. Its regurgitant fraction is 52%, from 47%, past its own line of 50%
+  or more. Ejection fraction is 71% and forward output 6.2 L/min.
+- Restrictive filling was tuned on the misread pressure. At the R wave its
+  end-diastolic pressure was below pseudonormal filling's, against its own line.
+  Its ventricle is stiffer and its circulation fuller: 30 mmHg against 26.
+- Not changed, and still for the owner: isovolumic relaxation of 56 ms, and the
+  pulmonary pressure of the mitral stenosis recipe.

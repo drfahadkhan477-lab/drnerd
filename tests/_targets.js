@@ -218,6 +218,10 @@ function runsInCI(name) {
    whether a browser is installed, and the suites that run them launch
    nothing. */
 const LAUNCHES = src => /^[^'"`\n]*require\(\s*'playwright'\s*\)/m.test(src) || /^[^'"`\n]*\blaunch\(/m.test(src);
+/* The same build, read past the flags: argv.slice(2).find(...) with a file under build/ to fall back on
+   (verify-retrieval). ARGV does not match it, so --tag build left that suite out and nothing asked for a build
+   before it ran (found by review, #112). */
+const ARGV_FOUND = /process\.argv\.slice\(2\)\.find\([^;\n]*'build'/;
 function tagsOf(name) {
   let src;
   try { src = stripComments(fs.readFileSync(suitePath(name), 'utf8')); } catch (_) { return []; }
@@ -228,7 +232,7 @@ function tagsOf(name) {
     try { return /^[^'"`\n]*\blaunch\(/m.test(stripComments(fs.readFileSync(p, 'utf8'))); } catch (_) { return false; }
   });
   if (LAUNCHES(src) || viaTool()) tags.push('browser');
-  if (ARGV.test(src)) tags.push('build');
+  if (ARGV.test(src) || ARGV_FOUND.test(src)) tags.push('build');
   if (!tags.length) tags.push('pure');
   return tags;
 }

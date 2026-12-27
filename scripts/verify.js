@@ -518,6 +518,7 @@ const SUITES = [
   ['echoscreen-pure', 'a tap on an Echo tab or disease chooses it, draws the screen and puts focus back on it, the arrow keys, Home and End move focus along the tabs, typing keeps a finite number or forgets the field and repaints the results alone, and the page installs the listeners once from a module written after the two it lifts; the screen is EchoUI\'s once it is there, and before, the split build\'s file is loaded once, the screen drawn again when it is in if the page is still on Echo, and a failed load is said, taken out, and tried again on the way back in'],
   ['echo-kernel-pure', 'Echo Studio formula validity, Doppler Nyquist wrapping, the stepwise circulation driver, and hybrid baked or live beats'],
   ['echo-cath-pure', 'Echo Studio cath-lab pressures from Circulation, the Tier 1 registry, and the offline teaching snapshot'],
+  ['echoblind-pure', 'an unknown heart is a fair question that nothing on the screen gives away, what is said to settle it is true of the heart the engine drives, and each Doppler sample reads every heart (src/core/echoblind.js)'],
   ['echo-sound-pure', 'Echo Studio heart sounds timed to the picture beat, with murmurs only in the valve window that makes them'],
   /* The three above stop where strings become a document. This one starts
      there: it cuts Echo out of app/ into a scaffold and drives the result, so
@@ -699,7 +700,7 @@ const SUITES = [
    from the owner's own built app. It measured the 102 that had been waiting,
    and the split build again: 198. */
 /* The complete Systole family run at 391f7c5 also measured reader-assets-pure. */
-const PENDING_RECORD = ['echoheart-pure', 'echoview', 'echo-kernel-pure', 'echo-cath-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure'];
+const PENDING_RECORD = ['echoheart-pure', 'echoview', 'echo-kernel-pure', 'echo-cath-pure', 'echoblind-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure'];
 
 /* ── suites deleted since the record was last written ───────────────────────
    The mirror of PENDING_RECORD. A suite removed from the registry is still in
@@ -1130,7 +1131,7 @@ const phases = [];
 const phase = (name, out, status, ms) => {
   const c = require(path.join(ROOT, 'scripts', 'cause.js')).countsOf(out);
   phases.push({ suite: name, tags: ['pwa'], status: !c.reported ? 'died' : (status === 0 && c.failed === 0 ? 'pass' : 'fail'),
-                checks: c.checks, passed: c.passed, failed: c.failed, durationMs: ms });
+                checks: c.checks, passed: c.passed, failed: c.failed, unmeasured: c.unmeasured, durationMs: ms });
 };
 const t0 = Date.now();
 /* --report-json: written on the way out, whatever the exit — a red run is
@@ -1143,7 +1144,7 @@ if (REPORT_JSON) process.on('exit', code => {
   const suites = results.map(r => {
     const c = countsOf(r.out);   // a suite that died still ran what it printed
     const row = { suite: r.name, tags: tagsFor(r.name), status: r.failed === null ? 'died' : (r.ok ? 'pass' : 'fail'),
-             checks: c.checks, passed: c.passed, failed: c.failed, durationMs: r.ms };
+             checks: c.checks, passed: c.passed, failed: c.failed, unmeasured: c.unmeasured, durationMs: r.ms };
     /* --reuse: a pass from an earlier run, measured then and not now. */
     return r.reused ? Object.assign(row, { status: 'reused' }) : row;
   }).concat(phases);
@@ -1155,6 +1156,7 @@ if (REPORT_JSON) process.on('exit', code => {
     passed: suites.filter(s => s.status === 'pass').length,
     reused: suites.filter(s => s.status === 'reused').length,
     checks: suites.reduce((n, s) => n + s.checks, 0),
+    unmeasured: suites.reduce((n, s) => n + s.unmeasured, 0),
     suites,
   };
   try { fs.mkdirSync(path.dirname(path.resolve(REPORT_JSON)), { recursive: true }); fs.writeFileSync(REPORT_JSON, JSON.stringify(doc, null, 2) + '\n'); }

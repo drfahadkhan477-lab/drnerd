@@ -142,6 +142,13 @@ const outcome = p => p && typeof p.then === 'function'
     const has = world({ PSW_SRC: 'vendor/ps.js', PSW_CSS: 'vendor/ps.css', __links: [kept] });
     has.L.fig();
     ok('a page that has the stylesheet is not given it again', has.links().length === 0 && has.scripts().length === 1, String(has.links().length));
+    const bare = world({ PSW_SRC: 'vendor/ps.js', PSW_CSS: 'vendor/ps.css' });
+    const first = bare.L.fig(); bare.ctx.PhotoSwipe = PS; fire(bare.scripts()[0], 'load'); fire(bare.links()[0], 'error');
+    const lost = await outcome(first), again = bare.L.fig();
+    ok('a stylesheet that failed is asked for again on the next tap, though the script is there, and the script is not',
+       !!lost.err && bare.links().length === 2 && bare.scripts().length === 1, J({ err: lost.err, links: bare.links().length, scripts: bare.scripts().length }));
+    if (bare.links()[1]) fire(bare.links()[1], 'load');
+    ok('and the viewer comes once it has', (await outcome(again)).v === PS);
     const f = world({ PSW_SRC: 'vendor/ps.js' });
     const c = f.L.fig(); fire(f.scripts()[0], 'error');
     const got = await outcome(c);

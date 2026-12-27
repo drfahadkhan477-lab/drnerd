@@ -80,7 +80,7 @@ const g1 = (s, re) => (s.match(re) || [])[1];
 const times = (html, text) => html.split(text).length - 1;
 const rowsOf = html => html.split('<button class="hit"').slice(1).map(s => {
   s = s.slice(0, s.indexOf('</button>'));
-  return { go: g1(s, /^ data-action="jumpTo" data-qid="([^"]*)"/), edge: g1(s, /border-left-color:([^"]*)"/), tint: g1(s, /class="hit-ch" style="background:([^;]*);/), ink: g1(s, /class="hit-ch" style="[^"]*;color:([^"]*)"/),
+  return { go: g1(s, /^ data-action="jumpTo" data-qid="([^"]*)"/), edge: g1(s, /border-left-color:([^"]*)"/), tint: g1(s, /class="hit-ch" style="--ch:([^;]*);/), ink: g1(s, /class="hit-ch" style="[^"]*;color:([^"]*)"/),
     chip: g1(s, /class="hit-ch"[^>]*>([^<]*)</), flags: [...s.matchAll(/<span class="hit-flag[^"]*">([^<]*)<\/span>/g)].map(m => m[1]), fig: g1(s, /<span class="hit-fig">([^<]*)<\/span>/),
     stem: g1(s, /<div class="hit-stem">([\s\S]*?)<\/div>/), ans: g1(s, /<div class="hit-ans">([\s\S]*?)<\/div>/) };
 });
@@ -157,8 +157,8 @@ head('a row for each match');
   const rows = rowsOf(draw(sq('word', hits), { flagged: ['a', 'c'], missed: ['b', 'c'] }));
   ok('a row for each, in the order found, each naming jumpTo and carrying its question\'s id through e()', J(rows.map(r => r.go)) === J(['E(a)', 'E(b)', 'E(c)']), J(rows.map(r => r.go)));
   const [a, b, c] = rows.concat([{}, {}, {}]);
-  ok('its edge is the chapter\'s colour, its chip that colour at a tint in chInk()\'s ink; a chapter with none takes the teal',
-     a.edge === '#112233' && a.tint === '#1122331F' && a.ink === 'INK(#112233)' && b.edge === 'var(--teal)' && b.ink === 'INK(var(--teal))', [a.edge, a.tint, a.ink, b.edge, b.ink].join(' · '));
+  ok('its edge is the chapter\'s colour, its chip handed that colour to tint, in chInk()\'s ink; a chapter with none takes the teal',
+     a.edge === '#112233' && a.tint === '#112233' && a.ink === 'INK(#112233)' && b.edge === 'var(--teal)' && b.ink === 'INK(var(--teal))', [a.edge, a.tint, a.ink, b.edge, b.ink].join(' · '));
   ok('the chip names the chapter, through e(), and the question\'s number', a.chip === 'E(Arrhythmias) · 12' && b.chip === 'E(Valves) · 4', a.chip + ' · ' + b.chip);
   ok('"previously missed" before "flagged", each only where it is so', J([a.flags, b.flags, c.flags]) === J([['flagged'], ['previously missed'], ['previously missed', 'flagged']]), J([a.flags, b.flags, c.flags]));
   ok('a question with figures says how many, and one with none says nothing', b.fig === '[icon image icon-sm] 2' && a.fig === undefined, b.fig + ' · ' + a.fig);

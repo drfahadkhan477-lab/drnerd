@@ -405,8 +405,10 @@ function panelRestore(st,env){
     /* Height is grown by the input handler, which has not run on this element
        yet — set it here or a multi-line draft comes back one line tall. */
     ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight,120)+'px';
-    if(st.focus){ try{ ta.focus(); ta.setSelectionRange(st.start,st.end); }catch(_){} }
   }
+  /* Whether or not a draft is left: a question sent with Enter empties the box, and the caret stays in it for the next
+     one (found by review, #309). */
+  if(ta && st.focus){ try{ ta.focus(); ta.setSelectionRange(st.start,st.end); }catch(_){} }
   if(body){
     if(st.reading){ try{body.focus({preventScroll:true});}catch(_){body.focus();} }
     keepPlace(body,st);

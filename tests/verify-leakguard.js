@@ -211,6 +211,7 @@ head('bank-shaped exports under generic filenames');
     ['records.dat', '\uFEFF' + JSON.stringify(packed)],
     ['archive.data', serializedChoices],
     ['lines.jsonl', JSON.stringify(plain[0]) + '\n' + JSON.stringify(plain[0]) + '\n'],
+    ['cut-short.csv', csv + '"Unfinished stem'],
     ['wrapped.json', JSON.stringify({ items: plain })],
     ['page.html', '<html><body><p>Question: Invented stem</p><p>Choice A: One</p><p>Choice B: Two</p><p>Answer: A</p></body></html>'],
   ];
@@ -221,6 +222,7 @@ head('bank-shaped exports under generic filenames');
   }
   for (const [file, body] of [
     ['inventory.csv', 'Question,A,B,Answer\nCatalog title,One,Two,\n'],
+    ['cut-inventory.csv', 'Question,A,B,Answer\nCatalog title,One,Two,\n"Unfinished'],
     ['template.tsv', 'Question\tA\tB\tAnswer\n'],
     ['messages.json', JSON.stringify([{ question: 'A message', choices: ['One'], answer: 'One' }])],
   ]) {

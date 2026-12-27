@@ -68,17 +68,19 @@ function wiggers(){
 }
 
 function fig(){
-  if(window.PhotoSwipe) return Promise.resolve(window.PhotoSwipe);
+  const sheet=document.querySelector('link[data-psw]');
+  /* The library alone is not enough: its stylesheet may have failed when the script did not, and the next tap must ask for
+     it again (found by review, #305). */
+  if(window.PhotoSwipe&&(sheet||!window.PSW_CSS)) return Promise.resolve(window.PhotoSwipe);
   if(figLibP) return figLibP;
   if(!window.PSW_SRC) return Promise.reject(new Error('no figure viewer in this build'));
   /* Its stylesheet comes with it (PSW_CSS); a viewer drawn without it would be a
      page of unstyled buttons over the app. */
   const add=(el,ok)=>new Promise((res,rej)=>{ el.onload=()=>ok()?res():rej(new Error('the figure viewer did not start'));
     el.onerror=()=>{ el.remove(); rej(new Error('the figure viewer could not be loaded')); }; document.head.appendChild(el); });
-  const sheet=document.querySelector('link[data-psw]');
   const css=sheet||!window.PSW_CSS?Promise.resolve():(()=>{ const l=document.createElement('link'); l.rel='stylesheet';
     l.href=window.PSW_CSS; l.setAttribute('data-psw',''); return add(l,()=>true); })();
-  const js=(()=>{ const s=document.createElement('script'); s.src=window.PSW_SRC; return add(s,()=>!!window.PhotoSwipe); })();
+  const js=window.PhotoSwipe?Promise.resolve():(()=>{ const s=document.createElement('script'); s.src=window.PSW_SRC; return add(s,()=>!!window.PhotoSwipe); })();
   /* A failed load is not remembered: the next tap tries again. */
   figLibP=Promise.all([js,css]).then(()=>window.PhotoSwipe,err=>{ figLibP=null; throw err; });
   return figLibP;

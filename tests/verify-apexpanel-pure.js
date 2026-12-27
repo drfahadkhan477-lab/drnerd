@@ -530,6 +530,10 @@ head('the panel itself, moved from the page in E1, part 7r: what survives a rebu
     w.P.panelRestore({ text: 'draft', start: 1, end: 3, focus: true, reading: true, top: 120, pinned: false }, w.env);
     ok('after it: the draft back at its height, the caret and selection back, the conversation focused without a jump, and the place kept',
        w.els.aiIn.value === 'draft' && w.els.aiIn.style.height === '90px' && J(w.els.aiIn.log) === J(['focus', 'select 1-3']) && J(w.els.aiBody.log) === J(['focus preventScroll']) && w.els.aiBody.scrollTop === 120, J([w.els.aiIn, w.els.aiBody.log, w.els.aiBody.scrollTop]));
+    const sent = world(); sent.P.panelRestore({ text: '', start: 0, end: 0, focus: true, reading: false, top: 0, pinned: true }, sent.env);
+    const away = world(); away.P.panelRestore({ text: '', start: 0, end: 0, focus: false, reading: false, top: 0, pinned: true }, away.env);
+    ok('a question just sent leaves the box empty and the caret in it, and a box that did not have it is not given it',
+       J(sent.els.aiIn.log) === J(['focus', 'select 0-0']) && away.els.aiIn.log.length === 0, J([sent.els.aiIn.log, away.els.aiIn.log]));
     const p = world({ nodes: { aiBody: { scrollTop: 0, scrollHeight: 900 } } }); p.P.panelRestore({ text: '', pinned: true }, p.env);
     ok('at the bottom it stays at the bottom; an empty draft is not written; nothing read is nothing put back', p.els.aiBody.scrollTop === 900 && p.els.aiIn.value === '' && p.els.aiIn.log.length === 0
        && (() => { try { p.P.panelRestore(null, p.env); return true; } catch (_) { return false; } })()); }

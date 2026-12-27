@@ -114,6 +114,7 @@
       "display",
       "dominant-baseline",
       "fill",
+      "fill-opacity",
       "filter",
       "flex",
       "flex-basis",

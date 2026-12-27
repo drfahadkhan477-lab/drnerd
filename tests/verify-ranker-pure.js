@@ -123,6 +123,8 @@ head('stubs: a word not yet finished');
      `${stub} → ${JSON.stringify(stubs(stub))}`);
   ok('a word the index knows is never a stub, nor a token shorter than PREFIX_MIN', stubs(ctx.Terms.tok('aortic')[0]) === null && stubs('aor') === null && R.PREFIX_MIN === 4);
   ok('a stub nothing begins stands for nothing', stubs('zzzzz') === null);
+  const score = q => { const h = search(q, { limit: 20 }).find(x => x.meta.id === 'r2'); return h ? h.score : 0; };
+  ok('typed three times, as a grounded search repeats it, a stub weighs what it weighs once', score(stub) > 0 && score([stub, stub, stub].join(' ')) === score(stub), `${score(stub)} / ${score([stub, stub, stub].join(' '))}`);
   ok('a typed stub finds what the finished word finds', ids(search(stub)) === ids(search('pericardial')), `${ids(search(stub))} / ${ids(search('pericardial'))}`);
 }
 

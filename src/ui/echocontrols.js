@@ -47,6 +47,7 @@ function follow(source) {
     b.setAttribute('aria-pressed', String(what === 'ghost' ? o.ghost : b.getAttribute('data-value') === on[what]));
   });
   const say = at('.echo-say'), words = ui.captionOf(s); if (say && say.textContent !== words) say.textContent = words;
+  const sample = at('.echo-sample'); if (sample) { sample.hidden = o.mode !== 'doppler'; sample.querySelector('select').value = o.trace; }
   const card = at('.echo-view'), probe = at('.echo-probe');
   if (card) card.outerHTML = ui.viewCardHtml(o.view);
   if (probe) probe.setAttribute('style', ui.probeMove(o.view));
@@ -64,6 +65,15 @@ function tap(e) {
   if (what === 'play') return live.play(!live.state().playing);
   if (what === 'stop') return live.stop(value);
   if (what === 'speed') return live.speed(Number(value));
+  if (what === 'blind' || what === 'name') {
+    env.ui().step(env.echo(), what, what === 'name' ? value : Math.random);
+    applyPhysio().then(() => { if (env.screen() !== 'echo') return; env.render(); const head = at(what === 'name' ? '.echo-verdict h2' : '.echo-blind h2'); if (!head) return;
+      head.focus({ preventScroll: true });
+      /* Beside the picture it is in sight already; under it, on a phone, it is brought out from behind it. */
+      const r = head.getBoundingClientRect(), p = at('.echo-screen').getBoundingClientRect(), below = r.left < p.right && r.right > p.left;
+      if (r.bottom > env.win().innerHeight - 90 || r.top < 70 || (below && r.top < p.bottom)) head.scrollIntoView({ block: 'center' }); });
+    return;
+  }
   env.ui().step(env.echo(), what, value);
   if (what === 'rhythm' || what === 'physio-reset' || what === 'disease') {
     applyPhysio().then(() => env.render());
@@ -80,6 +90,7 @@ function slide(e) {
 }
 function physChange(e) {
   const c = e.target; if (!c || !c.getAttribute) return;
+  if (c.hasAttribute('data-echo-trace')) { page.env.ui().step(page.env.echo(), 'trace', c.value); follow('trace'); return; }
   const what = c.getAttribute('data-echo-phys'); if (!what || what === 'gain') return;
   page.env.ui().step(page.env.echo(), what, c.value);
   applyPhysio().then(() => {
@@ -115,7 +126,7 @@ function practice(panel, env) {
   const sites = Array.from(panel.querySelectorAll('[data-site]'));
   const knobs = {};
   panel.querySelectorAll('[data-scan]').forEach(k => { knobs[k.dataset.scan] = k; });
-  const planes = ui.viewsOf(ui.look(s).id).map(ui.contact);
+  const planes = ui.viewsOf(ui.look(s).id, ui.look(s).plain).map(ui.contact);
   const label = (node, value) => { if (node && node.textContent !== value) node.textContent = value; };
   let pointer = null, plane, x, y, lost, lesson = [], goal = 0;
 

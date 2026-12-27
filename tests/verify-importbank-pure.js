@@ -311,6 +311,12 @@ head('a refused import leaves the last bank as it was');
   const second = imp(exportOf('bank.csv', csv([HEAD, ROWS[0], ROWS[0]])), { out });
   ok('the bank written before is still there, byte for byte', !!first.r && !second.r && !!snapshot && !!bytes() && bytes().equals(snapshot) &&
      !fs.readdirSync(dir).some(f => /^kept\.(tmp|old)-/.test(f)), second.r ? 'the second import went through' : first.why.split('\n')[0]);
+  /* The write and then the cleanup fail, as on Windows with something holding the folder open. */
+  const { writeBankFolder } = require('../scripts/bank-folder.js');
+  const held = path.join(dir, 'held'), rm = fs.rmSync; let why = '', calls = 0;
+  fs.rmSync = (p, o) => { if (String(p).includes('held.tmp-') && ++calls > 1) throw new Error('EBUSY'); return rm(p, o); };
+  try { writeBankFolder(held, [{ name: 'missing/questions.json', bytes: 'x' }]); } catch (e) { why = e.message; } finally { fs.rmSync = rm; }
+  ok('a half-written bank that cannot be removed is said, with where it is', /ENOENT/.test(why) && why.includes(held + '.tmp-') && /EBUSY/.test(why), why || 'nothing thrown');
   const mine = path.join(dir, 'not-a-bank');
   fs.mkdirSync(mine);
   fs.writeFileSync(path.join(mine, 'notes.txt'), 'kept');

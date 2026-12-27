@@ -31,6 +31,15 @@ const PUBLIC = [path.join('build', '.work')];
 const PRIVATE = ['build', 'dist', path.join('content', 'questions.json'), path.join('content', 'manifest.json'), path.join('content', 'figures')];
 const NEVER = ['source', path.join('content', 'refs'), path.join('content', 'refs-repo'), '.git'];
 
+/* A folder with a protected folder's name anywhere under dir. The build takes
+   its export from any path, so an export may stand in build/source/, and the
+   list above names only the usual place (found by review, #112). */
+const KEEP = new Set(NEVER.map(n => path.basename(n)));
+function holdsProtected(dir) {
+  if (!fs.lstatSync(dir).isDirectory()) return false;
+  return fs.readdirSync(dir, { withFileTypes: true }).some(d => d.isDirectory() && (KEEP.has(d.name) || holdsProtected(path.join(dir, d.name))));
+}
+
 function within(root, p) { const r = path.relative(root, p); return !!r && !r.startsWith('..') && !path.isAbsolute(r); }
 
 /* → { removed: [rel], listed: [rel], refused: [rel], code } */
@@ -44,6 +53,7 @@ function clean(opts) {
     if (!within(root, abs)) return true;
     /* Not a protected path, and not containing one (build/ holding source/
        would be odd, but this is the line that makes "never" true). */
+    if (holdsProtected(abs)) return true;
     return NEVER.some(n => { const nAbs = path.resolve(root, n); return abs === nAbs || within(abs, nAbs) || within(nAbs, abs); });
   });
   const go = present.filter(rel => !refused.includes(rel));

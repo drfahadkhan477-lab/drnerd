@@ -110,6 +110,11 @@ def collect_manifest(manifest, pages_dir, max_w, quality, limit=None, record=CRO
         if key not in seen:
             seen[key] = preview(page, max_w, quality)
         uri, w, h = seen[key]
+        # The box is in the pixels of the page the detector read.
+        if it.get('page_size') and list(it['page_size']) != [w, h]:
+            sys.exit(f"{it['page_image']} is {w}x{h}, but the manifest measured it at "
+                     f"{it['page_size'][0]}x{it['page_size'][1]}: its boxes would land in the "
+                     'wrong place. Use the pages that manifest was made from.')
         prior = None
         if key in rec['crops']:
             c = rec['crops'][key]
@@ -525,6 +530,9 @@ def main():
         if not pages_dir:
             sys.exit('--manifest needs --pages: the manifest names page images, '
                      'and this mode reviews the figure ON its page')
+        if '--record' not in argv:
+            sys.exit('--manifest needs --record: without one the sheet would name '
+                     'the reference images\' own record, and its export replaces it')
         if not os.path.exists(manifest):
             sys.exit(f'{manifest} does not exist')
         build(root, out, max_w, quality, int(limit) if limit else None, record,

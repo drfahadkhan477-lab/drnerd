@@ -18,7 +18,8 @@
 (function (root) {
 'use strict';
 
-const Circulation = root.Circulation || (typeof require === 'function' ? require('./circulation.js').Circulation : null);
+/* The split build loads this file before Circulation, so the engine is asked for when a solve wants it (echolive.js). */
+const engine = () => root.Circulation || (typeof require === 'function' ? require('./circulation.js').Circulation : null);
 const EchoHeart = root.EchoHeart || (typeof require === 'function' ? require('./echoheart.js').EchoHeart : null);
 const EchoLive = root.EchoLive || (typeof require === 'function' ? require('./echolive.js').EchoLive : null);
 
@@ -51,11 +52,11 @@ const TIER1 = [
 
 /* Catheter-only recipes. They start from the engine preset of the same lesion
    and do not rewrite EchoHeart.CASES. Low-flow stenosis is a weak, dilated LV
-   emptying through a valve that is narrowed but not the drawn severe case. */
+   emptying through a valve of 1.0 cm² or less, at a velocity under 4 m/s and a mean gradient under 40 mmHg. */
 const CATH = {
   ar: { from: 'ar' },
   hfref: { from: 'hfref' },
-  lflg: { engine: { valves: { aortic: [1.1, 0] }, lv: { ees: 0.7, vd: 45, p0: 0.6, v0: 85, lam: 0.022 }, stressed: 1600 } },
+  lflg: { engine: { valves: { aortic: [0.9, 0] }, lv: { ees: 0.8, vd: 45, p0: 0.6, v0: 85, lam: 0.022 }, stressed: 1600 } },
 };
 
 function deep(a, b) {
@@ -69,7 +70,7 @@ function byId(id) {
 }
 function drawn(id) { return !!(EchoHeart && EchoHeart.CASES[id]); }
 function recipe(id) {
-  if (!Circulation || !EchoHeart) throw new Error('Circulation and EchoHeart are required');
+  const Circulation = engine(); if (!Circulation || !EchoHeart) throw new Error('Circulation and EchoHeart are required');
   if (drawn(id) && EchoLive) return EchoLive.recipe(id);
   const c = CATH[id];
   if (!c) return EchoLive ? EchoLive.recipe('normal') : deep(EchoHeart.BASE, {});
@@ -78,7 +79,7 @@ function recipe(id) {
 }
 function settings(id, over) {
   if (drawn(id) && EchoLive) return EchoLive.settings(id, over);
-  const o = EchoLive ? EchoLive.clean(over) : { hr: 75, preload: 1, afterload: 1, contractility: 1, rhythm: 'sinus', seed: 1 };
+  const Circulation = engine(), o = EchoLive ? EchoLive.clean(over) : { hr: 75, preload: 1, afterload: 1, contractility: 1, rhythm: 'sinus', seed: 1 };
   const base = recipe(id), p = deep(base, {});
   p.hr = o.hr;
   p.stressed = (base.stressed || Circulation.NORMAL.stressed) * o.preload;

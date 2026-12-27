@@ -28,10 +28,18 @@ const LETTERS = 'ABCDEFGH';
 
 /* Common HTML out, clinical comparisons spoken, whitespace collapsed. */
 function clean(s) {
-  return String(s == null ? '' : s)
+  const text = String(s == null ? '' : s);
+  /* A tag not in the list below (an abbr, a cite) is markup when it closes,
+     carries attributes, closes itself, or is closed later; a bare <word> that
+     is none of these may be a comparison and is spoken (found by review, #272). */
+  const closed = {};
+  text.replace(/<\/([a-z][\w:-]*)\s*>/gi, (_, name) => { closed[name.toLowerCase()] = true; return ''; });
+  return text
     // Remove known markup, not a pair of clinical comparison operators.
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<\/?(?:p|br|b|i|u|em|strong|ul|ol|li|div|span|sup|sub|table|thead|tbody|tr|td|th|h[1-6]|a|font|blockquote|hr|img|figure|figcaption|pre|code|small|s|del|ins|mark|dl|dt|dd)\b[^<>]*>/gi, ' ')
+    .replace(/<(\/?)([a-z][\w:-]*)((?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+))*)\s*(\/?)>/gi,
+      (tag, close, name, attrs, self) => (close || attrs || self || Object.prototype.hasOwnProperty.call(closed, name.toLowerCase()) ? ' ' : tag))
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, ' and ').replace(/&lt;/g, ' less than ').replace(/&gt;/g, ' greater than ')
     .replace(/≤/g, ' less than or equal to ').replace(/≥/g, ' greater than or equal to ')
     .replace(/</g, ' less than ').replace(/>/g, ' greater than ')

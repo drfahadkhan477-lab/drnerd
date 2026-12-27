@@ -41,6 +41,10 @@ head('clinical comparisons survive being spoken');
 {
   const text = V.clean('<p>EF <35% and HR >100; troponin <ULN.</p>');
   ok('angle comparisons are spoken without dropping measurements', text === 'EF less than 35% and HR greater than 100; troponin less than ULN.', text);
+  const tags = V.clean('<abbr title="ejection fraction">EF</abbr> <cite>Trial</cite> <wbr/>x<o:p></o:p>');
+  ok('a tag outside the common list is removed, not spoken', tags === 'EF Trial x', tags);
+  const bare = V.clean('troponin <ULN> and BNP <cutoff');
+  ok('and a bare word between angle signs, which nothing closes, is still spoken', bare === 'troponin less than ULN greater than and BNP less than cutoff', bare);
   ok('inclusive comparisons stay inclusive', V.clean('EF ≤35% or HR ≥100') === 'EF less than or equal to 35% or HR greater than or equal to 100');
 }
 

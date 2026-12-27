@@ -72,6 +72,7 @@ const node = (args, env) => spawnSync(process.execPath, args, { cwd: ROOT, encod
     const { tagsOf } = require('./_targets.js');
     ok('a suite that launches a browser and reads a build is browser and build', JSON.stringify(tagsOf('home')) === '["browser","build"]', JSON.stringify(tagsOf('home')));
     ok('one that only launches a browser is browser', JSON.stringify(tagsOf('bankstore')) === '["browser"]', JSON.stringify(tagsOf('bankstore')));
+    ok('and one that finds its build past the flags is build too', tagsOf('retrieval').includes('build'), JSON.stringify(tagsOf('retrieval')));
     ok('one that does neither is pure — verify-engine requires _engine and launches nothing', JSON.stringify(tagsOf('engine')) === '["pure"]', JSON.stringify(tagsOf('engine')));
     ok('and so is this one, which runs verify.js and the assembler but launches nothing', JSON.stringify(tagsOf('devtools-pure')) === '["pure"]', JSON.stringify(tagsOf('devtools-pure')));
     ok('a suite that spawns a tool which launches a browser is a browser suite', tagsOf('figprobe').includes('browser'), JSON.stringify(tagsOf('figprobe')));
@@ -189,7 +190,7 @@ const node = (args, env) => spawnSync(process.execPath, args, { cwd: ROOT, encod
     const died = countsOf('  PASS  a\n  PASS  b\n  FAIL  c\nTypeError: x\n');
     ok('a suite that died after some checks is counted for what it ran, and marked as never reporting',
        died.passed === 2 && died.checks === 3 && died.failed === null && died.reported === false, JSON.stringify(died));
-    ok('and one that reported is counted from its summary', JSON.stringify(countsOf('  PASS  a\n5 passed, 1 failed\n')) === '{"passed":5,"failed":1,"checks":6,"reported":true}');
+    ok('and one that reported is counted from its summary', JSON.stringify(countsOf('  PASS  a\n5 passed, 1 failed\n')) === '{"passed":5,"failed":1,"checks":6,"unmeasured":0,"reported":true}');
     ok('the report takes its counts from that, for suites and for the --pwa phases', /const c = countsOf\(r\.out\)/.test(vsrc) && /\.countsOf\(out\)/.test(vsrc));
   }
 
@@ -267,6 +268,16 @@ const node = (args, env) => spawnSync(process.execPath, args, { cwd: ROOT, encod
        wet.code === 0 && !has('build') && !has('dist') && !has('content/questions.json') && !has('content/manifest.json') && !has('content/figures'), wet.removed.join(', '));
     ok('and never the export, the notes, or the notes\' submodule',
        has('source/ACCSAP_export.html') && has('content/refs/unit.md') && has('content/refs-repo/note.md'));
+    put('build/source/my-export.html'); put('dist/index.html');
+    const kept = clean({ root: R, private: true, yes: true });
+    ok('nor an export kept in build/source/: build/ is refused whole, and the rest still goes',
+       has('build/source/my-export.html') && kept.refused.join() === 'build' && kept.code === 1 && !has('dist'), JSON.stringify(kept));
+  }
+
+  head('scripts/private-layout-check.js: a walk over no pearls is not a pass');
+  for (const n of ['0', 'many']) {
+    const r = node([path.join(ROOT, 'scripts', 'private-layout-check.js'), path.join(TMP, 'no-such-build.html'), '--pearls', n]);
+    ok(`--pearls ${n} is refused before a browser opens`, r.status === 2 && /--pearls must be/.test(r.stderr), `exit ${r.status}`);
   }
 
   head('scripts/serve.js: a bad request fails, the server does not');
