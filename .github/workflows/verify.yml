@@ -251,6 +251,8 @@ jobs:
         run: node tests/verify-figzoom-pure.js
       - name: batch work on your own notes sends nothing that is not yours, shares one cached prefix, and keeps only a contradiction whose quotes are in your notes and a question that cites them (37 checks)
         run: node tests/verify-notesbatch-pure.js
+      - name: Grounded retrieval on invented notes preserves target return, first place and sibling exclusion in both library orders (4 checks)
+        run: node tests/verify-apex-retrieval-pure.js
       - name: the search index and its ranking, held rule by rule - rarer words, the notes' boost, the phrase credit, kind, exclusion, the weak tail and stubs (33 checks)
         run: node tests/verify-ranker-pure.js
       - name: each of Apex's tools as the model calls it - refused in a mock block, grounded search within the reply's budget, no withdrawn question opened, the quiz's filters (66 checks)
