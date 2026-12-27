@@ -75,6 +75,12 @@ ok('pulmonic stenosis raises the peak right ventricular to pulmonary gradient ab
 ok('low-flow stenosis has a lower mean aortic gradient than the drawn severe stenosis, and a lower ejection fraction than normal',
    lflg.readings.meanAvGrad < as.readings.meanAvGrad - 15 && lflg.readings.ef < normal.readings.ef - 0.2,
    lflg.readings.meanAvGrad.toFixed(1) + ' vs AS ' + as.readings.meanAvGrad.toFixed(1) + ', EF ' + lflg.readings.ef.toFixed(3));
+{
+  const area = H.CASES.lflg.engine.valves.aortic[0], jet = H.beat('lflg').ch.uav.hi;
+  ok('low-flow stenosis meets its own definition: an area of 1.0 cm² or less, under 4 m/s and 40 mmHg, with an ejection fraction under 50%',
+     area <= 1 && jet < 4 && lflg.readings.meanAvGrad < 40 && lflg.readings.ef < 0.5 && P.CATH.lflg.engine.valves.aortic[0] === area,
+     `${area} cm², ${jet.toFixed(2)} m/s, ${lflg.readings.meanAvGrad.toFixed(1)} mmHg, EF ${(lflg.readings.ef * 100).toFixed(0)}%`);
+}
 const plflg = C.solve('plflg'), fmr = C.solve('fmr'), mrCath = C.solve('mr');
 ok('paradoxical low-flow stenosis keeps the ejection fraction near normal and the mean gradient below the drawn severe stenosis',
    plflg.readings.ef > normal.readings.ef - 0.08 && plflg.readings.meanAvGrad < as.readings.meanAvGrad - 15,
@@ -148,6 +154,9 @@ head('teaching snapshot');
   ok('the explanation names right atrial mean pressure', lines.some(l => /Right atrial mean pressure/.test(l)));
   ok('Apex context stays educational and carries no question-bank fields',
      ctx.educational === true && ctx.source === 'systole-echo-teach' && ctx.stem === undefined && ctx.question === undefined && ctx.bank === undefined);
+  C.solve('hcm');
+  ok('the hypertrophic heart says its catheter pressures leave out the outflow obstruction, and the stenosis does not',
+     T.explain(T.snapshot('hcm')).some(l => /leave out the outflow obstruction/.test(l)) && !lines.some(l => /outflow obstruction/.test(l)));
   const drawnAr = T.snapshot('ar');
   ok('aortic regurgitation is drawn, and its snapshot says so',
      drawnAr.drawn === true && !T.explain(drawnAr).some(l => /does not yet draw/.test(l)));

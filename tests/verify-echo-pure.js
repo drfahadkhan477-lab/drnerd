@@ -65,6 +65,13 @@ head('every id a table points at exists');
   ok('no two measurements share an id', measIds.size === E.MEASUREMENTS.length,
      `${measIds.size} of ${E.MEASUREMENTS.length}`);
   ok('no two lesions share an id', new Set(E.LESIONS.map(l => l.id)).size === E.LESIONS.length);
+  {
+    const said = id => (E.DISEASES.find(d => d.id === id) || { quantitative: [] }).quantitative;
+    const hcm = said('hcm').find(l => /provocation/.test(l)) || '', am = said('amyloid').find(l => /scintigraphy/.test(l)) || '';
+    ok('hypertrophic cardiomyopathy: a third obstruct at rest and another third only when provoked (Maron 2006: 37% and 33% of 320)',
+       /third obstruct at rest and another third only on provocation/.test(hcm), hcm);
+    ok('amyloidosis: the monoclonal protein screen comes before the scintigraphy (ACC 2023)', /monoclonal[^.]*first[^.]*then bone scintigraphy/.test(am), am);
+  }
   ok('no two diseases share an id', new Set(E.DISEASES.map(d => d.id)).size === E.DISEASES.length);
 
   const badMeasView = E.MEASUREMENTS.filter(m => !viewIds.has(m.view)).map(m => `${m.id}→${m.view}`);
