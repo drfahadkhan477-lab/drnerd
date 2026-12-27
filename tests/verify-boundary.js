@@ -297,6 +297,32 @@ Recovery is usually complete within weeks.
        /asking to be remembered/.test(sys2) && /save a new note/.test(sys2));
   }
 
+  head('named publications outrank catalogue mentions in Grounded comparisons');
+  {
+    const saved=await page.evaluate(()=>{
+      const notes=REF.slice();
+      REF.splice(0,REF.length,
+        {id:'atlas',title:'Omega guidelines',source:'Atlas 2020',body:'Use the violet marker for the amber cohort.'},
+        {id:'birch',title:'Omega guidelines',source:'Birch 2024',body:'Do not use the violet marker for the amber cohort.'},
+        ...Array.from({length:5},(_,i)=>({id:'other'+i,title:'Omega guidelines index',source:'Index '+i,
+          body:'Compare omega guidelines from Atlas 2020 and Birch 2024. Catalogue only.'})));
+      invalidateIndex();
+      return notes;
+    });
+    const query='Compare omega guidelines from Atlas 2020 and Birch 2024';
+    captured.length=0; queued.length=0;
+    queued.push('data: '+JSON.stringify({candidates:[{finishReason:'STOP',content:{role:'model',parts:[{functionCall:{
+      name:'search_question_bank',args:{query,limit:2}}}]}}]})+'\n\n',SSE);
+    await page.evaluate(query=>fire(query),query);
+    await page.waitForFunction(()=>!aiBusy,null,{timeout:30000});
+    const tool=toolResults(captured[1]).join('\n');
+    ok('both requests carry both named positions and the two-note tool returns only those notes',
+      [systemText(captured[0]),tool].every(t=>t.includes('source: Atlas 2020') && t.includes('source: Birch 2024') &&
+        t.includes('Use the violet marker') && t.includes('Do not use the violet marker')) &&
+      !tool.includes('Catalogue only.') && (tool.match(/<<<NOTE-[A-Z0-9]{12}>>>/g)||[]).length===2);
+    await page.evaluate(notes=>{REF.splice(0,REF.length,...notes);invalidateIndex();},saved);
+  }
+
   head('long conflicting evidence survives the real tool-result wire');
   {
     const saved = await page.evaluate(() => REF.slice());

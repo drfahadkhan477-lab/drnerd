@@ -20,10 +20,9 @@
 'use strict';
 
 function grounded(userText,q,limit,budget,env){
-  const compare=/\b(compare|comparing|comparison|contrast|versus|vs|differences?|disagree(ment|s)?|conflict(ing|s)?)\b/i.test(userText) &&
-    /\b(sources?|guidelines?|recommendations?|statements?|publications?|textbooks?|study|studies|trials?|references?|notes?)\b/i.test(userText);
+  const compare=comparisonWord.test(userText)&&sourceWord.test(userText);
   const ranked=env.search((userText+' ').repeat(3)+(q?env.clip(q.s,160):''),{kind:'r',limit:compare?24:limit});
-  const hits=compare?comparisonHits(ranked,env.refs(),limit):ranked;
+  const hits=compare?comparisonHits(ranked,env.refs(),limit,userText):ranked;
   if(!hits.length){
     return {text:'\n\nTHE FELLOW\u2019S REFERENCE LIBRARY RETURNED NOTHING for this question. Tell them their notes do not cover it — do not answer from your own knowledge.\n', hits:[], used:0, full:false};
   }
@@ -49,17 +48,47 @@ function sourceLabel(refs,id){
   return r&&typeof r.source==='string'?r.source.trim().replace(/\s+/g,' ').toLowerCase():'';
 }
 
-// Preserve the best hit. Give each other named source a turn before
-// repeats, in rank order and above the usual notes-only relevance floor.
-function comparisonHits(ranked,refs,limit){
-  const seen=new Set(), first=[], rest=[];
+const comparisonWord=/\b(compare|comparing|comparison|contrast|versus|vs|differences?|disagree(ment|s)?|conflict(ing|s)?)\b/i;
+const sourceWord=/\b(sources?|guidelines?|recommendations?|statements?|publications?|textbooks?|study|studies|trials?|references?|notes?)\b/i;
+
+// Match literal publication labels in the question alone. Consume the
+// longest label at a position so "Atlas 2020" cannot name "Atlas" too.
+// The comparison cues themselves are not publication names.
+function requestedSources(query,leaders){
+  const text=String(query).toLowerCase().replace(/\s+/g,' ');
+  const labels=Array.from(leaders.keys()).filter(label=>
+    label.includes(' ')||(!comparisonWord.test(label)&&!sourceWord.test(label)));
+  labels.sort((a,b)=>b.length-a.length);
+  const edge=i=>i<0||i>=text.length||/[\s,;:!?()"'“”‘’\[\]]/.test(text[i])||
+    (text[i]==='.'&&(i+1===text.length||/\s/.test(text[i+1])));
+  const requested=new Set();
+  for(let i=0;i<text.length;i++){
+    if(!edge(i-1)) continue;
+    const label=labels.find(s=>text.startsWith(s,i)&&edge(i+s.length));
+    if(!label) continue;
+    requested.add(leaders.get(label));
+    i+=label.length-1;
+  }
+  return requested;
+}
+
+// Prefer the best hit for each explicitly named publication when at
+// least two survive retrieval. Keep BM25 order within each group.
+function comparisonHits(ranked,refs,limit,query){
+  const leaders=new Map(), first=[], rest=[];
   for(const h of ranked){
     const label=sourceLabel(refs,h.meta.id);
-    if(!first.length||(label&&!seen.has(label))) first.push(h);
+    if(!first.length||(label&&!leaders.has(label))) first.push(h);
     else rest.push(h);
-    if(label) seen.add(label);
+    if(label&&!leaders.has(label)) leaders.set(label,h);
   }
-  return (seen.size<2?ranked:first.concat(rest)).slice(0,limit);
+  if(leaders.size<2) return ranked.slice(0,limit);
+  const requested=requestedSources(query,leaders);
+  if(requested.size>=2){
+    const named=first.filter(h=>requested.has(h));
+    return named.concat(first.filter(h=>!requested.has(h)),rest).slice(0,limit);
+  }
+  return first.concat(rest).slice(0,limit);
 }
 
 function comparisonRule(kept,refs){
