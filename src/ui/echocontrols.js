@@ -351,6 +351,7 @@ function practice(panel, env) {
 }
 
 function mount(doc, env) {
+  if (root.EchoSimUI) root.EchoSimUI.mount(doc, env);
   const host = env.screen() === 'echo' ? doc.querySelector('.echo-studio .echo-screen') : null;
   if (!host) { trainer = null; if (live) live.detach(); }
   if (!page && env.screen() === 'echo') { page = { doc, env }; doc.addEventListener('click', tap); doc.addEventListener('input', slide); doc.addEventListener('change', physChange); }

@@ -777,8 +777,14 @@ step('split public echo teaching images', () => {
       const name = 'echo-' + crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 12) + '.jpg';
       echoAssets.push([name, bytes]);
       return 'echo/' + name;
+    }).replace(/data:application\/octet-stream;base64,([A-Za-z0-9+/=]+)/, (_, b64) => {      // the simulator's patient, a mesh
+      const bytes = Buffer.from(b64, 'base64');
+      if (bytes.toString('latin1', 0, 4) !== 'ECT1') throw new Error('the echo torso is not one');
+      const name = 'torso-' + crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 12) + '.bin';
+      echoAssets.push([name, bytes]);
+      return 'echo/' + name;
     }) + end);
-  if (echoAssets.length !== 3) throw new Error('expected the public echo teaching images');
+  if (echoAssets.length !== 4) throw new Error('expected the public echo teaching images and the torso');
 });
 
 /* ── 3.6 the reference seed ───────────────────────────────────────────────
@@ -1076,7 +1082,8 @@ step('lift the cycle\'s diagrams and the 12-lead out of the app code', () => {
 const onDemandModules = {
   echo: ['src/core/echo.js', 'src/core/echobeats.js', 'src/core/echoheart.js', 'src/core/echoscan.js', 'src/core/echosigns.js', 'src/core/echoblind.js',
     'src/core/echolive.js', 'src/core/echopath.js', 'src/core/echocath.js', 'src/core/echoteach.js', 'src/core/echosound.js',
-    'src/ui/echoview.js', 'src/ui/echo.js', 'src/ui/echocath.js', 'src/ui/echoteach.js', 'src/ui/echosound.js', 'src/ui/echocontrols.js'],
+    'src/core/echobody.js', 'src/core/echovolume.js', 'src/ui/echoview.js', 'src/ui/echo.js', 'src/ui/echocath.js', 'src/ui/echoteach.js', 'src/ui/echosound.js',
+    'src/ui/echobody3d.js', 'src/ui/echosim.js', 'src/ui/echocontrols.js'],
   claude: ['src/core/apexclaude.js'],
   heart3d: ['src/core/heart3d.js'],
 };
