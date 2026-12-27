@@ -370,6 +370,8 @@ root.SystoleEchoStudio = {
     if (!studioReady()) return Promise.resolve({ ok: false });
     const known = !id || id === 'normal' || (root.Echo && root.Echo.DISEASES.some(d => d.id === id));
     if (!known) return Promise.resolve({ ok: false });
+    /* The Visual guide always draws the normal heart, so a chosen disease is shown on Reference. */
+    if (page.env.echo().tab === 'visual') page.env.echo().tab = 'reference';
     return applyStep('disease', id === 'normal' ? null : id);
   },
   selectView(view) {

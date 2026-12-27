@@ -352,10 +352,16 @@ const HELPERS = () => {
       await SystoleEchoStudio.selectDisease('normal');
       await SystoleEchoStudio.setMode('2d');
       await SystoleEchoStudio.play(true);
-      return { bad: bad.ok, before, chose: chose.ok, id: after.id, heading, badView: badView.ok, view: view.ok, shownView: shown.shown.view, mode: mode.ok, shownMode: shown.shown.mode, stopped: stopped.ok && !shown.playing };
+      document.querySelector('[data-echo-tab="visual"]').click();
+      await __echo.wait(200);
+      const fromGuide = await SystoleEchoStudio.selectDisease('as');
+      await __echo.still();
+      const guide = { ok: fromGuide.ok, tab: SystoleEchoStudio.getState().echo.tab, id: __echo.st().shown.id };
+      await SystoleEchoStudio.selectDisease('normal');
+      return { bad: bad.ok, before, chose: chose.ok, id: after.id, heading, badView: badView.ok, view: view.ok, shownView: shown.shown.view, mode: mode.ok, shownMode: shown.shown.mode, stopped: stopped.ok && !shown.playing, guide };
     });
-    ok('the studio facade chooses a drawn heart, refuses one it does not draw, and changes the view, the mode and play',
-       studio.bad === false && studio.before === 'normal' && studio.chose && studio.id === 'as' && studio.heading === 'Aortic stenosis' && studio.badView === false && studio.view && studio.shownView === 'a5c' && studio.mode && studio.shownMode === 'colour' && studio.stopped,
+    ok('the studio facade chooses a drawn heart, refuses one it does not draw, leaves Visual guide so that heart is shown, and changes the view, the mode and play',
+       studio.bad === false && studio.before === 'normal' && studio.chose && studio.id === 'as' && studio.heading === 'Aortic stenosis' && studio.badView === false && studio.view && studio.shownView === 'a5c' && studio.mode && studio.shownMode === 'colour' && studio.stopped && studio.guide.ok && studio.guide.tab === 'reference' && studio.guide.id === 'as',
        J(studio));
   }
 
