@@ -137,8 +137,21 @@ Paradoxical low-flow stenosis and functional mitral regurgitation are drawn besi
 
 The Reference picture can open a live probe trainer on a synthetic mannequin.
 Drag to a window, then rotate and tilt to the plane. Missing the window blanks
-the image. An oblique plane loses echoes with depth. Gain and depth change the
-scan only. M-mode draws one steerable beam against time. Calipers measure a
+the image. Gain and depth change the scan only.
+
+The picture is a slice, not one of the ten drawings. One heart in three
+dimensions (`src/core/echovolume.js`) lies in the mannequin's chest, its apex
+under the apical window and its long axis square to the parasternal one, and
+every sample of every beam is asked what tissue it is in. So a slide, a turn or
+a tilt shows what lies there, and a plane between two views is an oblique cut
+that says so. Its sizes, valves and speeds are the drawn hearts' own state, from
+the same baked or live beat. The mannequin shows the heart inside and the fan
+crossing it. A continuous or pulsed beam off the line of flow reads the cosine
+of that angle, and the strip prints the angle. A sign keeps its drawing.
+It is a simplified teaching shape on one body build: no coronary arteries,
+appendages, chordae or ribs in the way, and lung where a breath would move it.
+
+ M-mode draws one steerable beam against time. Calipers measure a
 frozen 2D or colour frame in centimetres. Two saved frames stay in memory until
 reload. This trainer does not add a pressures panel. Left atrial mean pressure
 is not a wedge pressure. The drawings have had no clinical review.
@@ -156,3 +169,20 @@ the PWA extracts content-addressed JPEG files and precaches them for first-use
 offline viewing. The split app also strips comments from its application
 handlers to preserve the existing transfer budget without changing source
 documentation or weakening the test.
+
+## Corrections after the source check, 27 December 2026
+
+- `Circulation.measure` reads end-diastolic pressure at the R wave. A rounding
+  residue of activation at the start of a beat no longer passes for one, so the
+  suite average and the cath lab agree with the R-wave figures above.
+- Aortic and pulmonary continuous-wave traces are drawn on the side of nought
+  their blood runs: regurgitation toward the probe above, and pulmonary ejection
+  away from it below.
+- The shut cusps of the regurgitant aortic valve leave a gap, as its line says.
+- Outflow obstruction in hypertrophic cardiomyopathy is a gradient of 30 mmHg or
+  more at rest or provoked, and about two thirds have it. The earlier line said
+  that two thirds obstruct only on provocation. The 50 mmHg line is the one for
+  considering septal reduction.
+- Not changed, and still for the owner: the mitral regurgitation recipe's
+  regurgitant fraction of 47%, isovolumic relaxation of 56 ms, and the pulmonary
+  pressure of the mitral stenosis recipe.

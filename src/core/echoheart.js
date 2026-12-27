@@ -61,6 +61,7 @@ const SHAPE = {
   asc: 3.0,                   // the ascending aorta's width
   avT: 0, avOpen: 1, bic: 0,  // aortic cusps: thickened and calcified; how far they swing in long axis; two instead of three
   mvT: 0, mvOpen: 1, dome: 0, // mitral leaflets the same; the tips fused, so the belly domes and the tips do not part
+  avGap: 0,                   // how far short of each other the shut aortic cusps stop, cm: a leak through the middle
   prol: 0, teth: 0, sam: 0,   // the front leaflet falls back into the atrium; both held down; it is drawn to the septum
   bulge: 0,                   // the septum's own bulge into the outflow tract
   eff: 0, peri: 0,            // fluid in the sac; the sac thick and bright
@@ -108,7 +109,7 @@ const CASES = {
     tS: 1.2, tP: 1.18, laK: 1.12, ivc: [2.0, 0.45], tissue: [5, 7, 6], tapseK: 1.15 },
   /* The three hearts the catheter already solved. Their recipes match EchoPath, and they do not retune the held stenosis and leak. */
   ar: { from: 'ar', engine: {},
-    avT: 0.15, avOpen: 0.92, deep: 1, tissue: [9, 8, 9], tapseK: 1.12 },
+    avT: 0.15, avOpen: 0.92, avGap: 0.5, deep: 1, tissue: [9, 8, 9], tapseK: 1.12 },
   hfref: { from: 'hfref', engine: {},
     thicken: 0.7, laK: 1.08, ivc: [2.1, 0.40], tissue: [6, 7, 6], tapseK: 1.40 },
   lflg: { engine: { valves: { aortic: [1.1, 0] }, lv: { ees: 0.7, vd: 45, p0: 0.6, v0: 85, lam: 0.022 }, stressed: 1600 },
@@ -193,7 +194,7 @@ function state(id, t, set) {
     tapse: (C.rvStill ? 0.55 : 1) * C.tapseK * 3.2 * (1 - rv), rvApexIn: C.rvStill * 0.38 * systole,
     insp, umv: at('umv'), uav: at('uav'), ulvot: C.sam ? Math.max(at('uav'), dagger(f)) : at('uav'), upv: at('upv'), utr: (C.rvBig || C.tr) ? at('utr') * smooth(1 - 2 * at('ztv')) : 0, utv: 0.45 * at('ztv') * hump(f, 0.68, 0.74, 0.80, 1.0),
     sam: C.sam * hump(f, 0.30, 0.44, 0.56, 0.64), rvIn: C.rvIn * hump(f, 0.68, 0.74, 0.82, 0.94), raIn: C.raIn * hump(f, 0.16, 0.24, 0.34, 0.48),
-    flat: C.flat * mix(0.62, 0.95, systole),
+    avGap: C.avGap, flat: C.flat * mix(0.62, 0.95, systole),
     ivcD: C.ivc[0], ivcC: C.ivc[1], hv: hepatic(C, f, insp), vein: C.prol || C.teth ? mix(0.45, -0.55, systole) : mix(0.42, 0.50, systole),
     asc: C.asc, avT: C.avT, bic: C.bic, mvT: C.mvT, dome: C.dome, prol: C.prol, teth: C.teth, bulge: C.bulge, eff: C.eff, peri: C.peri,
     spark: C.spark, ias: C.ias, smoke: C.smoke, spare: C.spare, rvBig: C.rvBig, low: C.low, deep: C.deep,
@@ -324,7 +325,7 @@ function plax(p) {
   /* Two of the aortic cusps. Shut, each bellies back and they meet in the middle; open, they lie along the walls; stiff
      ones stay domed with a slit between them. */
   const ho = [baseX + 0.38, topIn + 0.12 - root * 0.45], hn = [an[0] + 0.02, an[1] - 0.02], mid = lerp(ho, hn, 0.5), meet = [mid[0] + 1.02, mid[1] - 0.05], cw = 0.15 + p.avT * 0.24, o = p.av;
-  const cusp = (h, w) => { const lead = lerp(meet, w, o); return curve([h, lerp([mix(h[0], meet[0], 0.62) + 0.22, mix(h[1], meet[1], 0.36)], lerp(h, w, 0.5), o), lead, [lead[0] + 0.34 * (1 - o), lead[1]]], false, 0.12); };
+  const cusp = (h, w) => { const part = p.avGap / 2 * (1 - o) * (h === ho ? -1 : 1), lead = lerp([meet[0], meet[1] + part], w, o); return curve([h, lerp([mix(h[0], meet[0], 0.62) + 0.22, mix(h[1], meet[1], 0.36)], lerp(h, w, 0.5), o), lead, [lead[0] + 0.34 * (1 - o), lead[1]]], false, 0.12); };
   const ak = p.avT > 0.5 ? K.CALC : K.VALVE;
   put(ak, band(cusp(ho, [ho[0] + 1.45, ho[1] - 0.18]), cw * 0.9, cw * 1.2)); put(ak, band(cusp(hn, [hn[0] + 1.5, hn[1] - 0.12]), cw * 0.9, cw * 1.2));
   /* The mitral valve: both hinges, where the tips meet, and where each lies open. */
@@ -404,7 +405,7 @@ function apical(p, kind) {
     const a = [cx[0] + 0.05, cx[1] - 0.25], b = [cx[0] + ow + 0.02, cx[1] - 0.18], w = 0.13 + p.avT * 0.22, k = p.avT > 0.5 ? K.CALC : K.VALVE; av = [mix(a[0], b[0], 0.5), cx[1] + 0.85];
     const L1 = curve([a, [cx[0] - 0.16, cx[1] + 1.0], [cx[0], cx[1] + 2.2], [cx[0] + 0.15, cx[1] + 3.7]], false, 0.25), L2 = curve([b, [cx[0] + ow + 0.24, cx[1] + 1.0], [cx[0] + ow + 0.10, cx[1] + 2.2], [cx[0] + ow + 0.3, cx[1] + 3.6]], false, 0.25);
     put(K.BLOOD, L1.concat(L2.slice().reverse())); put(K.BLOOD, [[a[0] + 0.1, a[1] - 0.7], [b[0] - 0.1, b[1] - 0.7], [b[0] - 0.05, b[1] + 0.4], [a[0] + 0.05, a[1] + 0.4]]); put(K.VALVE, band(L1, 0.2)); put(K.VALVE, band(L2, 0.2));
-    [[a, [cx[0] + 0.12, cx[1] + 1.25]], [b, [cx[0] + ow - 0.08, cx[1] + 1.25]]].forEach(z => { const tip = lerp(av, z[1], p.av); put(k, band(curve([z[0], lerp([mix(z[0][0], av[0], 0.36), mix(z[0][1], av[1], 0.75)], lerp(z[0], z[1], 0.5), p.av), tip, [tip[0], tip[1] + 0.25 * (1 - p.av)]], false, 0.12), w)); });
+    [[a, [cx[0] + 0.12, cx[1] + 1.25]], [b, [cx[0] + ow - 0.08, cx[1] + 1.25]]].forEach(z => { const part = p.avGap / 2 * (1 - p.av) * (z[0] === a ? -1 : 1), tip = lerp([av[0] + part, av[1]], z[1], p.av); put(k, band(curve([z[0], lerp([mix(z[0][0], av[0], 0.36), mix(z[0][1], av[1], 0.75)], lerp(z[0], z[1], 0.5), p.av), tip, [tip[0], tip[1] + 0.25 * (1 - p.av)]], false, 0.12), w)); });
   }
   /* The blood. */
   const flow = [], hole = lerp(A.tip, P.tip, 0.5), th = lerp(T1.tip, T2.tip, 0.5), gap = Math.abs(P.tip[0] - A.tip[0]) / 2;
@@ -474,7 +475,7 @@ function psaxAv(p) {
      from the middle far enough to leave the open area between them, its own thickness outside that; stiff cusps are
      joined for part of the way in. So the hole is to scale, as the mitral one is. */
   const on = (d, r) => [c[0] + Math.cos(d * DEG) * r, c[1] + Math.sin(d * DEG) * r], w = 0.11 + p.avT * 0.26, k = p.avT > 0.5 ? K.CALC : K.VALVE, com = p.bic > 0.5 ? [28, 212] : [90, 212, 328], n = com.length;
-  const reach = R * (1 - p.avT * 0.30), open = p.av > 0.02, h = Math.min(R * 0.72, p.ava / (n * reach * Math.sin(Math.PI / n))), hole = [];
+  const reach = R * (1 - p.avT * 0.30), open = p.av > 0.02 || p.avGap > 0, h = Math.min(R * 0.72, Math.max(p.ava, Math.PI * p.avGap * p.avGap / 4) / (n * reach * Math.sin(Math.PI / n))), hole = [];
   com.forEach((z, i) => {
     const y = com[(i + 1) % n] + (com[(i + 1) % n] <= z ? 360 : 0), m = (z + y) / 2, d = h + (open ? w / 2 : 0), p0 = on(z, reach), p1 = on(y, reach), hub = on(m, d), bow = Math.min(0.5, h * 0.35), bx = Math.cos(m * DEG) * bow, by = Math.sin(m * DEG) * bow, q0 = lerp(p0, hub, 0.5), q1 = lerp(hub, p1, 0.5);
     put(k, band(curve([on(z, R), p0, [q0[0] + bx, q0[1] + by], hub, [q1[0] + bx, q1[1] + by], p1, on(y, R)], false, 0.12), w)); hole.push(p0, on(m, h));

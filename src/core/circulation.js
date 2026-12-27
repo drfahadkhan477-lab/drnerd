@@ -386,6 +386,10 @@ function live(preset, o) {
    the regurgitant fraction is the volume that went the wrong way through the leaking valve over the LV's
    total stroke. Pulsus paradoxus is the fall in aortic systolic pressure from expiration to inspiration:
    the highest beat's peak less the lowest's. */
+/* The R wave is the last sample before the ventricle's activation passes this. A beat's first sample can fall a rounding
+   error before the beat it belongs to, where the last beat's relaxation has left about 2e-7 of activation: above
+   nought, that read the end-diastolic pressure at the start of the atrial kick instead of the end of it. */
+const EXCITED = 1e-3;
 function measure(run) {
   const n = run.t.length, dt = run.dt, beat = run.beat;
   const per = Math.round(beat / dt);
@@ -402,7 +406,7 @@ function measure(run) {
     for (let i = i0; i < i1; i++) {
       if (run.v.lv[i] > run.v.lv[iEd]) iEd = i;
       if (run.v.lv[i] < run.v.lv[iEs]) iEs = i;
-      if (iR < 0 && run.eV[i] > 0) iR = i;
+      if (iR < 0 && run.eV[i] > EXCITED) iR = Math.max(i0, i - 1);
     }
     if (iR < 0) iR = iEd;
     let fwdA = 0, backA = 0, fwdM = 0, backM = 0, avGrad = 0, avN = 0, mvGrad = 0, mvN = 0;

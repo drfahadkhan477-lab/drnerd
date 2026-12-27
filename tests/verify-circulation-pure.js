@@ -94,6 +94,10 @@ head('blood is kept, and the run has settled');
     o.v = {}; for (const key of Object.keys(r.v)) o.v[key] = r.v[key].slice(k * n, (k + 1) * n); return o; };
   const drift = Object.keys(RUNS).map(p => { const a = C.measure(half(RUNS[p], 0)), b = C.measure(half(RUNS[p], 1)); return [p, Math.max(Math.abs(a.sv - b.sv) / b.sv, Math.abs(a.aoSys - b.aoSys) / b.aoSys, Math.abs(a.raMean - b.raMean) / Math.max(1, Math.abs(b.raMean)))]; });
   ok('one breath measures the same as the next, within 1%, in every preset: a steady state', drift.every(([, d]) => d < 0.01), drift.map(([p, d]) => p + ' ' + (d * 100).toFixed(2) + '%').join(', '));
+  /* Read here from the pressures themselves: the highest the LV reaches in the 40 ms before it is excited, where the atrium has
+     just emptied into it. A beat's start, before the atrial kick, is well under that. */
+  { const run = C.simulate('mrchronic'), per = Math.round(run.beat / run.dt), at = []; for (let i0 = 0; i0 + per <= run.t.length; i0 += per) { let i = i0; while (i < i0 + per && !(run.eV[i] > 0.01 && run.eV[i] < 0.5 && i - i0 > 5)) i++; at.push(run.plv[Math.max(i0, i - 3)]); }
+    const seen = at.reduce((a, b) => a + b, 0) / at.length; ok('end-diastolic pressure is read at the R wave, after the atrial kick, and not at the start of the beat', Math.abs(M.mrchronic.lvEdp - seen) < 1.5, `${M.mrchronic.lvEdp.toFixed(1)} against ${seen.toFixed(1)} mmHg`); }
   ok('the same preset run twice gives the same numbers', JSON.stringify(C.measure(C.simulate('mr'))) === JSON.stringify(M.mr));
 }
 

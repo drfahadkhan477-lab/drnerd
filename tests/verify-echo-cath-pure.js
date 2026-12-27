@@ -94,6 +94,16 @@ ok('no reading is keyed as a wedge pressure',
 ok('the solve says left atrial mean is not a wedge pressure',
    /Neither is a wedge pressure/.test(normal.note) && /Left atrial mean/.test(normal.note));
 
+head('the engine arrives late');
+{
+  /* The split build runs Echo Studio's file first and loads Circulation when the cath lab is opened. */
+  const late = {}; late.window = late; vm.createContext(late); const load = rel => vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', rel + '.js'), 'utf8'), late, { filename: rel });
+  ['core/echo', 'core/echobeats', 'core/echoheart', 'core/echolive', 'core/echopath', 'core/echocath'].forEach(load);
+  let before = ''; try { late.EchoCath.solve('normal'); } catch (e) { before = e.message; }
+  load('core/circulation'); let after = null, said = ''; try { after = late.EchoCath.solve('normal').readings.lvEdp; } catch (e) { said = e.message; }
+  ok('a cath lab loaded before the engine says so, and solves once the engine is there', /not loaded/.test(before) && finite(after), said || `${before}; then ${after}`);
+}
+
 head('gain is not a catheter input');
 {
   C.clear();

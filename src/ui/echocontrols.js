@@ -105,12 +105,14 @@ function applyPhysio() {
 }
 
 /* Practice is local to one case. A preset can demonstrate a plane, but it
-   does not complete a manual acquisition. Pressures stay in the cath lab. */
+   does not complete a manual acquisition. Pressures stay in the cath lab.
+   The picture is the slice of the heart under the probe (src/core/echovolume.js), wherever it is held. */
 function practice(panel, env) {
   const find = sel => panel.querySelector(sel), ui = env.ui(), s = env.echo();
   const deck = panel.closest('.echo-live'), bed = find('.echo-bed'), probe = find('.echo-device');
   const cable = find('.echo-cable'), status = find('.echo-contact'), signal = find('.echo-signal span');
   const coach = find('.echo-coach div');
+  const V = root.EchoVolume, inside = find('.echo-inside'), see = find('.echo-see');
   const drill = find('.echo-drill'), next = find('.echo-coach button');
   const sites = Array.from(panel.querySelectorAll('[data-site]'));
   const knobs = {};
@@ -119,11 +121,35 @@ function practice(panel, env) {
   const label = (node, value) => { if (node && node.textContent !== value) node.textContent = value; };
   let pointer = null, plane, x, y, lost, lesson = [], goal = 0;
 
-  function place(turn) {
-    const a = turn * Math.PI / 180;
-    probe.setAttribute('transform', 'translate(' + x + ' ' + y + ') rotate(' + turn + ')');
-    cable.setAttribute('d', 'M' + (x - 14 * Math.sin(a)) + ' ' + (y + 14 * Math.cos(a)) + ' C' +
-      (x - 26 * Math.sin(a)) + ' ' + (y + 26 * Math.cos(a)) + ' 20 95 -5 80');
+  /* The probe as it is held: its grip leans back along the beam, so one pointing straight in is seen end on, and its index
+     mark is on the side the picture calls right. */
+  function place() {
+    const p = V.probe(plane.site, x, y, +knobs.rotation.value, +knobs.tilt.value);
+    const lean = Math.hypot(p.beam[0], p.beam[1]) || 1, far = 5 + 15 * lean, gx = -p.beam[0] / lean * far, gy = p.beam[1] / lean * far;
+    const turn = Math.atan2(-p.right[1], p.right[0]) * 180 / Math.PI;
+    probe.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
+    probe.querySelectorAll('.echo-grip').forEach(g => g.setAttribute('d', 'M' + gx * 0.12 + ' ' + gy * 0.12 + 'L' + gx + ' ' + gy));
+    probe.querySelectorAll('.echo-foot,.echo-mark').forEach(g => g.setAttribute('transform', 'rotate(' + turn + ')'));
+    cable.setAttribute('d', 'M' + (x + gx) + ' ' + (y + gy) + ' C' + (x + gx * 1.9) + ' ' + (y + gy * 1.9) + ' 20 95 -5 80');
+  }
+  /* The heart in the chest, and the fan of sound crossing it, on the mannequin. It beats with the picture, a dozen times a second. */
+  /* The line under a trace is what the heart would read. A beam off its flow does not read that, and says so. */
+  function heard() {
+    const o = live.state().shown, say = at('.echo-say'); if (!say || !panel.open || o.mode !== 'doppler' || !o.probe || lost) return;
+    const off = live.slant(), words = ui.captionOf(s);
+    label(say, off.missed ? 'This beam misses the flow, so it reads nothing. Move the probe until the gate is on the valve.' :
+      off.degrees > 20 ? 'This beam is ' + off.degrees + '° off the flow and reads ' + Math.round(off.k * 100) + '% of its speed. In line with it: ' + words : words);
+  }
+  let shown = null;
+  function reveal3d(st, now) {
+    if (!inside || !panel.open || !plane) return;
+    if (see.getAttribute('aria-pressed') !== 'true') { if (inside.firstChild) inside.textContent = ''; shown = null; return; }
+    if (!now && shown && shown.id === st.shown.id && Math.abs(st.t - shown.t) < 0.1) return;
+    shown = { id: st.shown.id, t: st.t };
+    const d = P => 'M' + P.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z';
+    const heart = root.EchoHeart.state(st.shown.id, st.t, st.shown.set), P = V.probe(plane.site, x, y, +knobs.rotation.value, +knobs.tilt.value);
+    const parts = V.outline(heart).map(c => '<path class="echo-chamber" data-chamber="' + c[0] + '" d="' + d(c[1]) + '"/>');
+    inside.innerHTML = parts.join('') + (lost ? '' : '<path class="echo-beam" d="' + d(V.fan(P, 13)) + '"/>');
   }
   function dial(key, value) {
     const k = knobs[key];
@@ -169,30 +195,29 @@ function practice(panel, env) {
       if (best.view !== plane.view) { plane = best; ui.step(s, 'view', best.view); follow('probe'); }
     }
     const offset = Math.hypot(x - plane.x, y - plane.y);
-    const miss = Math.min(1, Math.max(0, (offset - 2) / 7)) * (x < plane.x ? -1 : 1);
-    const oblique = Math.min(1, Math.max(0, error(plane) - 0.2));
-    const loss = Math.max(Math.abs(miss), oblique);
+    /* How far from the plane's own place it is held. It moves the words, not the picture: that is whatever lies under the probe. */
+    const loss = Math.max((offset - 2) / 7, error(plane) - 0.2);
     const aligned = !lost && offset <= 2 && Math.abs(rotation - plane.angle) <= 5 && Math.abs(tilt - plane.tilt) <= 10;
-    place(plane.site === 'Parasternal' ? rotation - 45 : 90 - rotation);
+    place();
     dial('rotation', rotation + '°'); dial('tilt', tiltName(plane, tilt));
     sites.forEach(b => b.setAttribute('aria-pressed', String(!lost && b.dataset.site === plane.site)));
     const level = lost ? 0 : aligned ? 3 : loss < 0.55 ? 2 : 1;
     panel.dataset.signal = String(level);
-    label(signal, ['No window', 'Weak signal', 'Partial signal', 'Aligned'][level]);
-    label(status, lost ? 'Find a window' : plane.name);
-    live.show({ lost, miss, oblique });
+    label(signal, ['No window', 'Off the plane', 'Near the plane', 'Aligned'][level]);
+    label(status, lost ? 'Find a window' : aligned ? plane.name : 'Between planes · nearest ' + plane.name.toLowerCase());
+    /* Shut, the trainer follows the views but holds nothing: the picture is the view's own drawing. */
+    live.show(panel.open ? { lost, aligned, probe: { site: plane.site, x, y, turn: rotation, tilt } } : { lost: false, aligned: true, probe: null });
+    reveal3d(live.state(), true);
+    heard();
     guide(aligned);
     tools();
   }
   function select(p, px, py) {
     plane = p; x = px; y = py; lost = false;
     const here = planes.filter(q => q.site === p.site);
-    knobs.rotation.max = String(Math.max(0, ...here.map(q => q.angle)));
-    knobs.rotation.disabled = here.every(q => q.angle === here[0].angle);
+    knobs.rotation.min = '-30';                              // past the planes at either end, where a hand can go
+    knobs.rotation.max = String(Math.max(...here.map(q => q.angle)) + 30);
     knobs.rotation.value = p.angle;
-    knobs.tilt.min = String(Math.min(0, ...here.map(q => q.tilt)));
-    knobs.tilt.max = String(Math.max(0, ...here.map(q => q.tilt)));
-    knobs.tilt.disabled = here.every(q => q.tilt === here[0].tilt);
     knobs.tilt.value = p.tilt;
     orient();
   }
@@ -215,6 +240,8 @@ function practice(panel, env) {
     x = px; y = py;
     const hit = planes.find(p => Math.hypot(x - p.x, y - p.y) <= 9);
     lost = !hit;
+    if (hit && Math.hypot(x - hit.x, y - hit.y) < 1) { x = hit.x; y = hit.y; }   // on the ring's middle, as near as a finger is
+    unsign();
     if (hit && hit.site !== plane.site) { ui.step(s, 'view', hit.view); follow('probe'); select(hit, x, y); }
     else orient();
   }
@@ -239,8 +266,11 @@ function practice(panel, env) {
   }));
   knobs.gain.addEventListener('input', tune);
   knobs.depth.addEventListener('input', tune);
-  knobs.rotation.addEventListener('input', orient);
-  knobs.tilt.addEventListener('input', orient);
+  /* A hand on the probe lets go of the sign being shown: its drawing is of one plane. */
+  function unsign() { if (typeof s.sign === 'number') { s.sign = null; follow('probe'); } }
+  knobs.rotation.addEventListener('input', () => { unsign(); orient(); });
+  knobs.tilt.addEventListener('input', () => { unsign(); orient(); });
+  see.addEventListener('click', () => { see.setAttribute('aria-pressed', String(see.getAttribute('aria-pressed') !== 'true')); reveal3d(live.state(), true); });
   drill.addEventListener('click', () => {
     if (lesson.length) { lesson = []; guide(false); return; }
     const i = planes.findIndex(p => p.view === plane.view);
@@ -258,7 +288,7 @@ function practice(panel, env) {
     if (!panel.isConnected) return;
     s.training = panel.open;
     deck.classList.toggle('echo-acquiring', panel.open);
-    if (!panel.open) { reset(); live.show({ hideLabels: false, lost: false, miss: 0, oblique: 0, depth: 0, scanGain: 0 }); closeReview(); }
+    if (!panel.open) { reset(); live.show({ hideLabels: false, lost: false, probe: null, aligned: true, depth: 0, scanGain: 0 }); closeReview(); }
     else {
       reset();
       read(live.state()); tools();
@@ -267,7 +297,7 @@ function practice(panel, env) {
       else reveal(panel, env.win().getComputedStyle(screen).position === 'sticky' ? screen.offsetHeight + 8 : 0);
     }
   });
-  function read() { if (panel.open) tools(); }
+  function read(st) { if (panel.open) { tools(); if (st && st.shown) reveal3d(st); } }
 
   const steer = at('.echo-steer'), beam = steer && steer.querySelector('input');
   function steerBeam() {
@@ -283,7 +313,7 @@ function practice(panel, env) {
   function tools() {
     if (!ruler || !live) return;
     const st = live.state(), o = st.shown;
-    const weak = o.lost || o.oblique > 0.5 || Math.abs(o.miss) > 0.5;
+    const weak = o.lost;                                  // any slice can be frozen and measured; its name says when it is between planes
     save.disabled = weak;
     if (steer) steer.hidden = o.mode !== 'motion';
     ruler.disabled = weak || o.mode === 'doppler' || o.mode === 'motion';
@@ -292,7 +322,7 @@ function practice(panel, env) {
     labels.disabled = st.measuring;
     label(review, 'Review (' + frames.length + ')');
     review.disabled = !frames.length;
-    label(note, weak ? 'Centre the probe.' :
+    label(note, weak ? 'Find a window.' :
       st.measuring ? st.distance ? st.distance + ' · Drag either crosshair to adjust.' :
         st.points ? 'Place the second point inside the sector.' : 'Tap two points inside the sector. Use Enter and arrow keys.' :
       ruler.disabled ? 'Choose 2D or Colour to measure distance.' : '');
@@ -346,7 +376,7 @@ function mount(doc, env) {
   if (!host) return;
   if (!live) live = root.EchoView.create({ doc, win: env.win(), reduced: () => env.reducedMotion(), changed, moved });
   trainer = null;
-  live.show(Object.assign(env.ui().look(env.echo()), { hideLabels: false, beam: 0, lost: false, miss: 0, oblique: 0 }));
+  live.show(Object.assign(env.ui().look(env.echo()), { hideLabels: false, beam: 0, lost: false, probe: null, aligned: true }));
   const panel = at('.echo-training');
   if (panel) trainer = practice(panel, env);
   live.attach(host); changed(live.state()); moved(live.state());

@@ -16,7 +16,10 @@
 (function (root) {
 'use strict';
 
-const Circulation = root.Circulation || (typeof require === 'function' ? require('./circulation.js').Circulation : null);
+/* The split build loads this file before Circulation, so the engine is asked for when a solve needs it, as in echolive.js. */
+function engine() {
+  return root.Circulation || (typeof require === 'function' ? require('./circulation.js').Circulation : null);
+}
 const EchoHeart = root.EchoHeart || (typeof require === 'function' ? require('./echoheart.js').EchoHeart : null);
 const EchoLive = root.EchoLive || (typeof require === 'function' ? require('./echolive.js').EchoLive : null);
 const EchoPath = root.EchoPath || (typeof require === 'function' ? require('./echopath.js').EchoPath : null);
@@ -58,7 +61,7 @@ function sampleBeat(run) {
   };
 }
 function readings(run, beat) {
-  const m = Circulation.measure(run);
+  const m = engine().measure(run);
   const i0 = beat.i0, i1 = beat.i1;
   return {
     hr: 60 / run.beat,
@@ -85,6 +88,7 @@ function readings(run, beat) {
   };
 }
 function solve(id, over) {
+  const Circulation = engine();
   if (!Circulation) throw new Error('Circulation is not loaded');
   id = id || 'normal';
   const key = keyOf(id, over);

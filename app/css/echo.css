@@ -129,6 +129,8 @@
   #shell:not(.ai-open) .echo-notes>.echo-views{margin-top:0}
   /* First paint at 1180×820: the picture is held to the room left above the mode, speed and stop keys. A shorter landscape window keeps a usable picture, and the keys are reached by scrolling. */
   #shell:not(.ai-open) .echo-screen{max-width:min(100%, max(240px, calc((100vh - var(--navh) - var(--sat) - 36.5rem) * 1.325)))}
+  /* While the probe is held the picture is what is worked on, and the page has scrolled to it: it takes its column. */
+  #shell:not(.ai-open) .echo-acquiring .echo-screen{max-width:min(100%, max(240px, calc((100vh - var(--navh) - var(--sat) - 17rem) * 1.325)))}
   /* The notes column is the narrow one, and Apex keeps 7.5 rem of it: the chest stands over the instructions, so the values have the card. */
   #shell:not(.ai-open) .echo-get{grid-template-columns:minmax(0,1fr)}
   #shell:not(.ai-open) .echo-get .echo-chest{max-width:112px;margin:0 auto}
@@ -241,9 +243,12 @@
 .echo-training[open] summary::after{transform:rotate(225deg);margin-top:4px}
 .echo-training[open]{padding-bottom:12px}
 .echo-subject,.echo-instrument{min-width:0}
-.echo-bed{position:relative;max-width:294px;margin:auto;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none;border-radius:var(--r3);overflow:hidden;background:var(--echo-image-bg)}
+.echo-bed{position:relative;max-width:380px;margin:auto;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none;border-radius:var(--r3);overflow:hidden;background:var(--echo-image-bg)}
 .echo-bed img{display:block;width:100%;height:auto;pointer-events:none}
 .echo-bed svg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+.echo-chamber{fill:var(--echo-panel);fill-opacity:.24;stroke:var(--echo-signal);stroke-opacity:.8;stroke-width:.55}
+.echo-chamber[data-chamber="LV"]{fill:var(--echo-signal);fill-opacity:.34;stroke-opacity:1;stroke-width:.8}
+.echo-beam{fill:var(--echo-light);fill-opacity:.20;stroke:var(--echo-light);stroke-opacity:.85;stroke-width:.45}
 .echo-bed span{position:absolute;top:8px;left:8px;background:var(--echo-panel);border-radius:50%;width:22px;height:22px;text-align:center;font:600 var(--t-tiny)/22px var(--font-mono)}
 .echo-bed span:last-child{left:auto;right:8px}
 .echo-training .echo-key{background:var(--echo-key);border:1px solid var(--echo-stroke);border-radius:var(--r3);color:var(--echo-light);padding:7px 10px;flex:1 1 auto}

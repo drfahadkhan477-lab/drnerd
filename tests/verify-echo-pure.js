@@ -355,6 +355,8 @@ ok('impossible IVC measurements cannot produce pressure estimates',
 ok('negative Doppler magnitudes cannot produce plausible derived values',
    E.gradient(-4) === null && E.dimensionlessIndex(-20, 80) === null &&
    E.cardiacOutput(-70, 60) === null && E.pisaEro(1, -30, 500) === null && E.pasp(3, -3) === null);
+ok('hypertrophic obstruction is a gradient of 30 mmHg, at rest or provoked, and 50 is the line for reduction',
+   (q => /gradient of 30 mmHg or more, at rest or provoked/.test(q) && /50 mmHg or more is the line for considering septal reduction/.test(q) && !/obstruct only on provocation, so/.test(q))(E.DISEASES.find(d => d.id === 'hcm').quantitative.join(' ')));
 ok('HFpEF teaching identifies the current guidance and retires the four-variable vote',
    E.DISEASES.find(d => d.id === 'hfpef').quantitative.join(' ').includes('ASE 2025 replaces') &&
    !E.DISEASES.find(d => d.id === 'hfpef').quantitative.join(' ').includes('Three or four of:'));

@@ -18,7 +18,10 @@
 (function (root) {
 'use strict';
 
-const Circulation = root.Circulation || (typeof require === 'function' ? require('./circulation.js').Circulation : null);
+/* The split build loads this file before Circulation, so the engine is asked for when a solve needs it, as in echolive.js. */
+function engine() {
+  return root.Circulation || (typeof require === 'function' ? require('./circulation.js').Circulation : null);
+}
 const EchoHeart = root.EchoHeart || (typeof require === 'function' ? require('./echoheart.js').EchoHeart : null);
 const EchoLive = root.EchoLive || (typeof require === 'function' ? require('./echolive.js').EchoLive : null);
 
@@ -65,6 +68,7 @@ function byId(id) {
 }
 function drawn(id) { return !!(EchoHeart && EchoHeart.CASES[id]); }
 function recipe(id) {
+  const Circulation = engine();
   if (!Circulation || !EchoHeart) throw new Error('Circulation and EchoHeart are required');
   if (drawn(id) && EchoLive) return EchoLive.recipe(id);
   const c = CATH[id];
@@ -74,7 +78,7 @@ function recipe(id) {
 }
 function settings(id, over) {
   if (drawn(id) && EchoLive) return EchoLive.settings(id, over);
-  const o = EchoLive ? EchoLive.clean(over) : { hr: 75, preload: 1, afterload: 1, contractility: 1, rhythm: 'sinus', seed: 1 };
+  const Circulation = engine(), o = EchoLive ? EchoLive.clean(over) : { hr: 75, preload: 1, afterload: 1, contractility: 1, rhythm: 'sinus', seed: 1 };
   const base = recipe(id), p = deep(base, {});
   p.hr = o.hr;
   p.stressed = (base.stressed || Circulation.NORMAL.stressed) * o.preload;

@@ -481,8 +481,8 @@
         'Systolic anterior motion of the mitral valve with a posteriorly directed regurgitant jet',
         'Late-peaking dagger-shaped outflow signal, unlike the symmetric envelope of aortic stenosis' ],
       quantitative: [
-        'Obstruction is significant at a resting or provoked gradient of 50 mmHg or more',
-        'Two thirds obstruct only on provocation, so Valsalva or exercise is required',
+        'Obstruction is a peak outflow gradient of 30 mmHg or more, at rest or provoked; 50 mmHg or more is the line for considering septal reduction when symptoms persist',
+        'About two thirds obstruct, many of them only on provocation, so a resting gradient under 50 mmHg calls for Valsalva, then exercise if that shows none',
         'Maximal wall thickness 30 mm or more is a sudden death risk marker in its own right' ] },
 
     { id: 'amyloid', name: 'Cardiac amyloidosis',
