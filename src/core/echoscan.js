@@ -125,7 +125,7 @@ function scanner(w, h) {
   function echoes(pose, D, opt, first, last) {
     const scanGain = opt.scanGain || 0, miss = opt.miss || 0, oblique = opt.oblique || 0;
     const spark = pose.spark || 0, smoke = pose.smoke || 0, fx = frame * 37 & 255, fy = frame * 91 & 511;
-    loud.set(LOUD); loud[K.MUSCLE] = mix(-23, -14.5, spark); loud[K.SMOKE] = mix(-58, -41, smoke);
+    loud.set(LOUD); loud[K.MUSCLE] = mix(-23, -14.5, spark); loud[K.SMOKE] = mix(-58, -41, smoke); loud[K.FAT] -= pose.faint || 0;
     const rough = mix(0.95, 1.3, spark), la = pose.labels.find(l => l[0] === 'LA') || [0, 0, 9], su = beamOf(Math.atan2(la[1], la[2])), sv = Math.hypot(la[1], la[2]) / D * NS;
     const c = Math.cos(frame * 0.022) * 0.42, z = Math.sin(frame * 0.022) * 0.42;       // stagnant blood turns slowly about the atrium's middle
     for (let u = first; u <= last; u++) {
@@ -183,6 +183,19 @@ function scanner(w, h) {
     }
   }
 
+  /* The speeds in a slice of a solid, which has no line of its own for a stream to be drawn along. */
+  function field(pose, D) {
+    for (let i = 0; i < CB; i++) {
+      const th = ((i + 0.5) / CB * 2 - 1) * HALF, beam = Math.min(NB - 1, Math.round((i + 0.5) / CB * (NB - 1))) * NS;
+      for (let j = 0; j < CS; j++) {
+        if (!FLOW[kind[beam + Math.min(NS - 1, Math.round((j + 0.5) / CS * (NS - 1)))]]) continue;
+        const f = pose.along(th, (j + 0.5) / CS * D); if (f.soft < 0.02) continue;
+        const s = f.s + (f.rough > 0.05 ? f.rough * N[((i * 7 + (frame >> 1) * 5) & 255) * NY + ((j * 5 + (frame >> 1) * 13) & 511)] / 7 : 0), a = f.soft * smooth((Math.abs(s) - 0.05) / 0.10); if (a <= 0) continue;
+        const cell = i * CS + j, c = ramp(s); cr[cell] = c[0] * a; cg[cell] = Math.min(255, c[1] + f.rough * 34) * a; cb[cell] = c[2] * a; ca[cell] = a; cv[cell] = s;
+      }
+    }
+  }
+
   /* M-mode takes one beam at successive instants, with the same receiver as 2D. */
   function sample(pose, opt, first, last) {
     const D = pose.depth, chest = Math.round(pose.chest / D * NS);
@@ -190,6 +203,8 @@ function scanner(w, h) {
     kind.fill(K.LUNG, first * NS, (last + 1) * NS);
     part.fill(0, first * NS, (last + 1) * NS);
     for (let u = first; u <= last; u++) kind.fill(K.CHEST, u * NS, u * NS + chest);
+    /* A slice of a solid says what is at each sample itself (src/core/echovolume.js); a drawn view is outlines. */
+    if (pose.fill) pose.fill(kind, part, { NB, NS, HALF, du, dv, first, last });
     pose.shapes.forEach((s, i) => {
       const id = Math.min(255, i + 1);
       lay(s[1], s[0], id, D, first, last);
@@ -214,8 +229,8 @@ function scanner(w, h) {
     sample(pose, opt, 0, NB - 1);
     /* The beam has a width, so neighbours share; and the eye of the machine lingers on the frame before. */
     for (let u = 0; u < NB; u++) { const c = u * NS, l = (u ? u - 1 : 0) * NS, r = (u < NB - 1 ? u + 1 : u) * NS; if (u >= swept) { seen.fill(0, c, c + NS); continue; } for (let v = 0; v < NS; v++) seen[c + v] = seen[c + v] * keep + (val[l + v] * 0.25 + val[c + v] * 0.5 + val[r + v] * 0.25) * (1 - keep); }
-    const flows = opt.colour && swept >= NB ? pose.flow : []; ca.fill(0); cv.fill(0); flows.forEach(f => stream(f, D));
-    const { at, ix, ax, ay, cx, bx, by } = lut, n = at.length, tint = flows.length > 0;
+    const flows = opt.colour && swept >= NB ? pose.flow : []; ca.fill(0); cv.fill(0); cr.fill(0); cg.fill(0); cb.fill(0); flows.forEach(f => stream(f, D)); const solid = !!(opt.colour && swept >= NB && pose.along); if (solid) field(pose, D);
+    const { at, ix, ax, ay, cx, bx, by } = lut, n = at.length, tint = solid || flows.length > 0;
     const colourGain = 1 - Math.max(Math.abs(opt.miss || 0), opt.oblique || 0);
     for (let p = 0; p < n; p++) {
       const q = ix[p], x = ax[p], y = ay[p], g0 = seen[q], g1 = seen[q + NS], a = g0 + (seen[q + 1] - g0) * y, g = a + (g1 + (seen[q + NS + 1] - g1) * y - a) * x;

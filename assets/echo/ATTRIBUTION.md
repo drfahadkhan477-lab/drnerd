@@ -22,3 +22,12 @@ these images. No ASE figure or owner's question-bank image is reproduced here.
 
 - `trainer.jpg` is an original AI-generated rendering of a synthetic
   echocardiography training mannequin. It contains no patient data.
+
+- `torso.bin` is the skin of the Simulator's patient: the chest and shoulders of
+  the MakeHuman base mesh with its "caucasian-male-young" and average-weight
+  muscle shape targets, cut out, scaled to centimetres and packed by
+  `tools/echo-torso.js`. The [MakeHuman community](https://github.com/makehumancommunity/makehuman)
+  releases these assets under
+  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). It is a drawn
+  body, not a scan of a person. The probe, the couch, the leads and the heart are
+  made by the app's own code.

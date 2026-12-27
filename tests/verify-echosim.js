@@ -1,0 +1,193 @@
+#!/usr/bin/env node
+/*
+ * Echo Studio's Simulator, in the app: src/ui/echosim.js and src/ui/echobody3d.js, on the screen src/ui/echo.js writes.
+ *
+ *   node tests/verify-echosim.js build/synthetic/systole.html
+ *
+ * That the slice is right, wherever the probe is, is held without a browser (verify-echovolume-pure). This is what needs one:
+ * that the patient and the machine are drawn, that the probe goes where a finger, a key or a slider puts it, and that nothing
+ * is drawn when nobody can see it.
+ *
+ * What is measured, rather than assumed:
+ *   - the machine's canvas and the patient's are in their places, both with something on them, and the heart beats;
+ *   - a drag on the body slides the probe, one beside it looks round the patient and leaves the probe; arrow keys slide it by
+ *     the reader's own left and right; a slider turns it and says so; each of these changes the picture;
+ *   - Show me brings the probe to the view, says it is held and what to look for, for every view there is to find;
+ *   - Freeze stops the frames and the pixels; Doppler reads a stenosis from the apex; M-mode has its strip;
+ *   - another diagnosis, and another tab and back, keep the probe where it was; the tab it left asks for no frame;
+ *   - See inside changes the patient; with no WebGL it says so, and the sliders still move the probe;
+ *   - a patient that cannot be loaded says so, and Try again brings them;
+ *   - with Reduce Motion on it starts frozen and Show me is there at once;
+ *   - on a phone and an iPad either way up it fits across, every control is at least 44 px, and Apex covers none of them.
+ */
+'use strict';
+const path = require('path');
+const { launch, isEngineNoise } = require('./_engine');
+const { onDeath, watch } = require('./_deathnote.js');
+const { booted, onScreen, quiet, resized } = require('./_render.js');
+
+const target = process.argv[2];
+if (!target) { console.error('usage: node tests/verify-echosim.js <build.html>'); process.exit(1); }
+const URL = /^https?:\/\//.test(target) ? target : 'file://' + path.resolve(target);
+
+let passed = 0, failed = 0;
+const ok = (label, cond, detail = '') => {
+  cond ? passed++ : failed++;
+  console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
+};
+let section = '';
+const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
+const J = JSON.stringify;
+
+const HELPERS = () => {
+  window.__sim = {
+    st() { const v = EchoSimUI.view(); return v ? v.state() : null; },
+    /* A coarse grid of one of the two canvases. The patient's is drawn again first: a WebGL canvas may be empty between frames. */
+    grid(which = 'machine', n = 64) { const v = EchoSimUI.view(), c = which === 'machine' ? v.canvas : v.body.canvas; if (which !== 'machine') v.body.draw(); const o = document.createElement('canvas'); o.width = o.height = n; const g = o.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data, a = []; for (let i = 0; i < d.length; i += 4) a.push((d[i] + d[i + 1] + d[i + 2]) / 3); return a; },
+    differs(a, b) { let n = 0; a.forEach((v, i) => { if (Math.abs(v - b[i]) > 6) n++; }); return n / a.length; },
+    spread(a) { return Math.max(...a) - Math.min(...a); },
+    wait(ms) { return new Promise(r => setTimeout(r, ms)); },
+    /* Come to rest: no glide under way, and a frame drawn since. */
+    async rest() { for (let i = 0; i < 400; i++) { if (!this.st().moving) { const f = this.st().frames; for (let j = 0; j < 50 && this.st().running && this.st().frames === f; j++) await this.wait(20); return true; } await this.wait(25); } return false; },
+    press(what, value) { const b = [...document.querySelectorAll('.sim [data-sim="' + what + '"]')].find(x => value === undefined || x.getAttribute('data-value') === value); b.click(); return b; },
+    dial(k, v) { const i = document.querySelector('[data-dial="' + k + '"]'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); },
+  };
+};
+
+(async () => {
+  const browser = await launch();
+  const errors = [], events = [];
+  onDeath(() => ({ section, checks: passed + failed, errors: errors.concat(events), fixture: URL }));
+  const open = async (opts, before) => {
+    const context = await browser.newContext(Object.assign({ viewport: { width: 1180, height: 820 }, serviceWorkers: 'block' }, opts));
+    const page = watch(await context.newPage(), events);
+    page.on('pageerror', e => errors.push(String(e.message).slice(0, 160)));
+    page.on('console', m => { if (m.type() === 'error' && !isEngineNoise(m.text())) errors.push('console: ' + m.text().slice(0, 160)); });
+    if (before) await page.addInitScript(before);
+    await page.goto(URL, { waitUntil: 'domcontentloaded' }); await booted(page); await page.evaluate(HELPERS);
+    return { context, page };
+  };
+  const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 20000 }).then(() => true, () => false);
+  const tab = async (page, id) => { await page.evaluate(t => document.querySelector('[data-echo-tab="' + t + '"]').click(), id); await quiet(page); };
+  const drawn = page => until(page, () => { const s = __sim.st(); return s && s.frames > 1 && !!document.querySelector('.sim-room canvas'); });
+  const sim = async page => { await page.evaluate(() => goEcho()); await onScreen(page, 'echo', { marker: '.echo-studio' }); await quiet(page); await tab(page, 'sim'); return drawn(page); };
+
+  const { context, page } = await open({ deviceScaleFactor: 2, hasTouch: true });
+
+  head('a patient, a probe and a machine');
+  {
+    const came = await sim(page);
+    const at = await page.evaluate(() => { const v = EchoSimUI.view(), r = v.canvas.getBoundingClientRect(), b = v.body.canvas.getBoundingClientRect(); return { n: document.querySelectorAll('.sim canvas').length, sharp: v.canvas.width / r.width, w: r.width, bw: b.width, bh: b.height, lit: __sim.spread(__sim.grid()), body: __sim.spread(__sim.grid('body')), solid: v.state().solid3d }; });
+    ok('the machine and the patient are both drawn, the machine as sharp as the screen', came && at.n === 2 && Math.abs(at.sharp - 2) < 0.02 && at.w > 380 && at.bw > 300 && at.bh > 300 && at.lit > 80 && at.solid && at.body > 60, J(at));
+    const beat = await page.evaluate(async () => { const a = __sim.grid(), s = __sim.st(), t0 = performance.now(); let most = 0; for (let i = 0; i < 7; i++) { await __sim.wait(100); most = Math.max(most, __sim.differs(a, __sim.grid())); } /* a whole beat later it is the same picture */ const e = __sim.st(); return { moved: most, frames: e.frames - s.frames, t: e.t - s.t, sec: (performance.now() - t0) / 1000 }; });
+    ok('and the heart beats on it, at thirty frames a second or fewer', beat.moved > 0.02 && beat.frames > 1 && beat.frames <= beat.sec * 30 * 1.15 + 1 && beat.t > 0.3, J(beat));
+    const names = await page.evaluate(() => { const v = EchoSimUI.view(); return [v.canvas, v.body.canvas].map(c => c.getAttribute('role') + ' ' + c.getAttribute('aria-label')); });
+    ok('each says what it is', /^img Simulated ultrasound/.test(names[0]) && /^application Patient\. Arrow keys/.test(names[1]), J(names));
+  }
+
+  head('the probe goes where it is put');
+  {
+    await page.evaluate(() => __sim.press('freeze'));
+    const pose = () => page.evaluate(async () => { await __sim.rest(); const s = __sim.st().pose; return { x: s.x, y: s.y, rotate: s.rotate, tilt: s.tilt }; });
+    /* Where the probe is on the glass: the place whose point on the chest is nearest the pose. */
+    const spot = await page.evaluate(() => { const v = EchoSimUI.view(), r = v.body.canvas.getBoundingClientRect(), s = v.state().pose; let best = null, off = null; for (let x = 10; x < r.width - 10; x += 8) for (let y = 10; y < r.height - 10; y += 8) { const q = v.body.pick(x, y); if (!q) { if (!off && y > 100) off = { x: r.left + x, y: r.top + y }; continue; } const d = Math.hypot(q[0] - s.x, q[1] - s.y); if (!best || d < best.d) best = { d, x: r.left + x, y: r.top + y }; } return { best, off }; });
+    const a = await pose(), seen = await page.evaluate(() => { window.__was = __sim.grid(); return true; });
+    await page.mouse.move(spot.best.x, spot.best.y); await page.mouse.down(); const held = await pose(); await page.mouse.move(spot.best.x + 40, spot.best.y + 60, { steps: 6 }); await page.mouse.up(); const b = await pose();
+    ok('taking hold of the probe does not move it', seen && spot.best.d < 1.2 && Math.hypot(held.x - a.x, held.y - a.y) < 0.4, J([a, held]));
+    ok('a drag on the body slides it the way the finger went, toward the feet, and the picture is another', b.y < a.y - 1.5 && b.x > a.x + 0.8 && await page.evaluate(() => __sim.differs(__was, __sim.grid())) > 0.05, J([a, b]));
+    const body = await page.evaluate(() => { window.__was = __sim.grid('body'); return true; });
+    await page.mouse.move(spot.off.x, spot.off.y); await page.mouse.down(); await page.mouse.move(spot.off.x + 70, spot.off.y, { steps: 5 }); await page.mouse.up(); const c = await pose();
+    ok('a drag beside the body looks round the patient and leaves the probe where it is', body && J(c) === J(b) && await page.evaluate(() => __sim.differs(__was, __sim.grid('body'))) > 0.03, J([b, c]));
+    await page.evaluate(() => { __sim.press('look', 'front'); EchoSimUI.view().body.canvas.focus(); });
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('Shift+ArrowUp'); const d = await pose();
+    ok('arrow keys slide it, a little or, with Shift, more', Math.abs(d.x - c.x - 0.3) < 0.01 && Math.abs(d.y - c.y - 1) < 0.01, J([c, d]));
+    await page.evaluate(() => { window.__was = __sim.grid(); __sim.dial('rotate', 60); }); const e = await pose();
+    const said = await page.evaluate(() => { const i = document.querySelector('[data-dial="rotate"]'); return [i.getAttribute('aria-valuetext'), i.parentNode.querySelector('output').textContent]; });
+    ok('a slider turns it, says how far, and the picture is another', e.rotate === 60 && said.every(x => x === '60°') && await page.evaluate(() => __sim.differs(__was, __sim.grid())) > 0.05, J([e, said]));
+    const flat = await page.evaluate(async () => { const f = __sim.st().frames, g = __sim.grid(); await __sim.wait(400); return { frames: __sim.st().frames - f, same: __sim.differs(g, __sim.grid()) === 0, running: __sim.st().running, word: document.querySelector('[data-sim="freeze"]').textContent }; });
+    ok('frozen, and with the probe at rest, no frame is drawn and no pixel changes', flat.frames === 0 && flat.same && !flat.running && flat.word === 'Unfreeze', J(flat));
+    await page.evaluate(() => __sim.press('freeze'));
+    ok('and Unfreeze starts it again', await until(page, () => __sim.st().running && !__sim.st().frozen));
+  }
+
+  head('finding a view');
+  {
+    const views = await page.evaluate(async () => { const out = []; for (const id of Object.keys(EchoSimUI.NAMES)) { __sim.press('goal', id); __sim.press('show'); await __sim.rest(); out.push([id, __sim.st().found.score, document.querySelector('.sim-cue').textContent, document.querySelector('.sim-find').classList.contains('sim-held')]); } return out; });
+    ok('Show me brings the probe to every view, and it is said to be held, with what to look for', views.length === 10 && views.every(v => v[1] >= 95 && /^That is the view\. Look for ./.test(v[2]) && v[3]), J(views.map(v => [v[0], v[1]])));
+    const lost = await page.evaluate(async () => { __sim.press('goal', 'a4c'); __sim.press('site', 'parasternal'); await __sim.rest(); const far = [document.querySelector('.sim-score').textContent, document.querySelector('.sim-cue').textContent]; __sim.press('site', 'apical'); await __sim.rest(); return { far, near: document.querySelector('.sim-cue').textContent, score: __sim.st().found.score }; });
+    ok('from another window it says to slide to the ring; at the ring, what to turn or tilt', /Slide the probe to the ring/.test(lost.far[1]) && parseInt(lost.far[0], 10) < 40 && /^(Turn|Tilt|Rock) /.test(lost.near), J(lost));
+    const free = await page.evaluate(async () => { __sim.press('goal', ''); await __sim.rest(); return [document.querySelector('.sim-score').textContent, document.querySelector('.sim-cue').textContent]; });
+    ok('Scan freely sets no view and gives no score', free[0] === '' && /^No view is set/.test(free[1]), J(free));
+  }
+
+  head('what the machine can do');
+  {
+    const cw = await page.evaluate(async () => { document.querySelector('[data-echo-disease="as"]').click(); await __sim.wait(50); __sim.press('goal', 'a5c'); __sim.press('show'); __sim.press('mode', 'doppler'); await __sim.rest(); __sim.dial('cursor', 0);
+      let best = 0; for (const c of [-12, -8, -4, 0, 4]) { __sim.dial('cursor', c); await __sim.wait(120); await __sim.rest(); best = Math.max(best, __sim.st().strip.away); } let given = 0; for (let i = 0; i < 48; i++) given = Math.max(given, EchoHeart.state('as', i / 48).uav); return { best, given, mode: __sim.st().strip.mode }; });
+    ok('continuous wave from the apex reads the stenosis it is pointed at, within a tenth', cw.mode === 'doppler' && cw.best > cw.given * 0.9 && cw.best <= cw.given * 1.001, J(cw));
+    const mm = await page.evaluate(async () => { __sim.press('mode', 'motion'); await __sim.wait(200); await __sim.rest(); const s = __sim.st().strip, on = [...document.querySelectorAll('.sim [data-sim="mode"][aria-pressed="true"]')].map(b => b.textContent); return { mode: s.mode, w: s.c.width, on }; });
+    ok('M-mode draws its strip, and is the one mode lit', mm.mode === 'motion' && mm.w > 40 && J(mm.on) === '["M-mode"]', J(mm));
+    const colour = await page.evaluate(async () => { const v = EchoSimUI.view(); const hues = () => { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(v.film, 0, 0, 96, 96); const d = g.getImageData(0, 0, 96, 96).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 60) n++; return n; }; __sim.press('mode', '2d'); await __sim.wait(150); let grey = 0, most = 0; for (let i = 0; i < 8; i++) { await __sim.wait(60); grey = Math.max(grey, hues()); } __sim.press('mode', 'colour'); for (let i = 0; i < 16; i++) { await __sim.wait(80); most = Math.max(most, hues()); } return { grey, most }; });
+    ok('Colour paints the blood, and 2D has no colour in it', colour.grey === 0 && colour.most > 60, J(colour));
+    const inside = await page.evaluate(async () => { const a = __sim.grid('body'), b = __sim.press('inside'); await __sim.wait(250); const d = __sim.differs(a, __sim.grid('body')), on = b.getAttribute('aria-pressed'); __sim.press('inside'); return { d, on }; });
+    ok('See inside shows the ribs and the heart through the skin', inside.d > 0.05 && inside.on === 'true', J(inside));
+  }
+
+  head('it is still there, and not in the way');
+  {
+    const kept = await page.evaluate(async () => { __sim.press('mode', '2d'); __sim.dial('tilt', 17); await __sim.rest(); const a = __sim.st().pose; document.querySelector('[data-echo-disease="mr"]').click(); await __sim.wait(120); await __sim.rest(); const b = __sim.st().pose; return { a: [a.x, a.y, a.rotate, a.tilt], b: [b.x, b.y, b.rotate, b.tilt], name: document.querySelector('.sim-bar b').textContent, n: document.querySelectorAll('.sim canvas').length }; });
+    ok('another diagnosis is another heart under the same probe, on the same two canvases', J(kept.a) === J(kept.b) && kept.a[3] === 17 && /regurgitation/i.test(kept.name) && kept.n === 2, J(kept));
+    await tab(page, 'calculator');
+    const gone = await page.evaluate(async () => { const f = __sim.st().frames; await __sim.wait(400); return { frames: __sim.st().frames - f, running: __sim.st().running }; });
+    ok('on another tab it asks for no frame', gone.frames === 0 && !gone.running, J(gone));
+    await tab(page, 'sim'); const back = await page.evaluate(async () => { await __sim.rest(); const s = __sim.st(); return { tilt: s.pose.tilt, running: s.running, n: document.querySelectorAll('.sim canvas').length }; });
+    ok('and come back to, the probe is where it was left', back.tilt === 17 && back.running && back.n === 2, J(back));
+    const hid = await page.evaluate(async () => { const set = v => { Object.defineProperty(document, 'hidden', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }; set(true); const f = __sim.st().frames; await __sim.wait(300); const n = __sim.st().frames - f; set(false); await __sim.wait(300); return { hidden: n, after: __sim.st().frames - f }; });
+    ok('a hidden page draws nothing, and draws again when it is seen', hid.hidden === 0 && hid.after > 0, J(hid));
+  }
+
+  head('on an iPad and a phone');
+  for (const [name, w, h] of [['iPad, landscape', 1194, 834], ['iPad, portrait', 834, 1194], ['phone', 375, 812]]) {
+    await resized(page, w, h, { quiet: true });
+    const at = await page.evaluate(async () => {
+      const frame = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))), app = document.getElementById('app'); app.style.scrollBehavior = document.documentElement.style.scrollBehavior = 'auto';
+      const to = by => { app.scrollTop += by; scrollBy(0, by); };      // the column scrolls on an iPad, and the window on a phone
+      to(-1e6); await frame();
+      const all = [...document.querySelectorAll('.sim button, .sim input')].filter(e => e.getBoundingClientRect().width), box = e => e.getBoundingClientRect(), say = e => (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 24);
+      const small = all.filter(e => box(e).height < 43.5 || box(e).width < 43.5).map(e => say(e) + ' ' + Math.round(box(e).width) + '×' + Math.round(box(e).height));
+      const fab = document.getElementById('aiFab'), over = new Set();
+      const look = () => { const f = box(fab); all.forEach(e => { const r = box(e); if (r.bottom > 0 && r.top < innerHeight && !(r.right <= f.left || r.left >= f.right || r.bottom <= f.top || r.top >= f.bottom)) over.add(say(e)); }); };
+      look(); const top = [...over]; to(1e6); await frame(); look();
+      const m = document.querySelector('.sim-screen'), p = document.querySelector('.sim-room'); to(-1e6); await frame(); const bar = 72; to(box(m).top - bar); await frame();
+      const top0 = box(m).top, bed = Math.min(innerHeight, box(p).bottom) - Math.max(0, box(p).top);
+      return { wide: Math.max(document.documentElement.scrollWidth - innerWidth, app.scrollWidth - app.clientWidth), small, fab: !!fab, top, end: [...over], machine: box(m).width, both: [Math.round(top0), Math.round(box(m).bottom), Math.round(bed), innerHeight] };
+    });
+    ok(`${name}: it fits across, and the machine has room`, at.wide <= 0 && at.machine > Math.min(w * 0.4, 340), J([at.wide, Math.round(at.machine)]));
+    ok(`${name}: every control is at least 44 px`, at.small.length === 0, at.small.join(', '));
+    ok(`${name}: the Apex button covers none of them, at the top or the end`, at.fab && at.end.length === 0, J(at.end));
+    ok(`${name}: scrolled to the machine, its whole picture and the patient are on the screen together`, at.both[0] >= 60 && at.both[1] <= h && at.both[2] >= 300, J(at.both));
+  }
+  await context.close();
+
+  head('with Reduce Motion on, with no WebGL, and with no patient');
+  {
+    const calm = await open({ reducedMotion: 'reduce' }); await sim(calm.page);
+    const s = await calm.page.evaluate(async () => { await __sim.wait(200); const s = __sim.st(), lit = __sim.spread(__sim.grid()); __sim.press('show'); const mid = __sim.st().moving; await __sim.rest(); await __sim.wait(60); return { frozen: s.frozen, running: s.running, lit, mid, score: __sim.st().found.score, word: document.querySelector('[data-sim="freeze"]').textContent }; });
+    ok('it starts frozen, with a picture, and Show me is there at once', s.frozen && !s.running && s.lit > 80 && !s.mid && s.score >= 95 && s.word === 'Unfreeze', J(s));
+    await calm.context.close();
+    const none = await open({}, () => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind) { return /webgl/.test(kind) ? null : real.apply(this, arguments); }; }); await sim(none.page);
+    const n = await none.page.evaluate(async () => { __sim.press('freeze'); const a = __sim.grid(); __sim.dial('tilt', 30); await __sim.wait(150); await __sim.rest(); return { said: (document.querySelector('.sim-room .sim-wait') || {}).textContent, moved: __sim.differs(a, __sim.grid()), solid: __sim.st().solid3d }; });
+    ok('with no WebGL it says the patient cannot be drawn, and the sliders still move the picture', !n.solid && /cannot draw the patient/.test(n.said || '') && n.moved > 0.05, J(n));
+    await none.context.close();
+    const lost = await open({}); await lost.page.evaluate(() => { window.__torso = ECHO_MEDIA.torso; ECHO_MEDIA.torso = 'data:application/octet-stream;base64,AAAA'; goEcho(); }); await onScreen(lost.page, 'echo', { marker: '.echo-studio' }); await quiet(lost.page); await tab(lost.page, 'sim');
+    const said = await until(lost.page, () => /could not be loaded/.test((document.querySelector('.sim-wait') || {}).textContent || ''));
+    await lost.page.evaluate(() => { ECHO_MEDIA.torso = window.__torso; const b = document.querySelector('[data-sim="again"]'); if (b) b.click(); });
+    ok('a patient that does not load is said not to have, and Try again brings them', said && await drawn(lost.page));
+    await lost.context.close();
+  }
+
+  ok('nothing threw and nothing was logged as an error', errors.length === 0, errors.slice(0, 3).join(' | ') || 'clean');
+  await browser.close();
+  console.log(`\n${passed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+})();

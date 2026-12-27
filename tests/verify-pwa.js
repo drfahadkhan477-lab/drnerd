@@ -884,6 +884,10 @@ async function heapAfterBoot(page, url) {
       const images = Array.from(document.querySelectorAll('.echo-teaching-image'));
       return images.length === 2 && images.every(i => i.naturalWidth > 100 && /\/echo\/echo-/.test(i.src));
     }));
+    /* The Simulator's patient is a file of its own, which nothing has asked for before the network went. */
+    await page.evaluate(() => document.querySelector('[data-echo-tab="sim"]').click());
+    const patient = await page.waitForFunction(() => { const v = EchoSimUI.view(), s = v && v.state(); return !!s && s.frames > 1 && !!s.axes && /\/?echo\/torso-/.test(ECHO_MEDIA.torso); }, null, { timeout: 20000 }).then(() => true, () => false);
+    ok('and so is the Simulator\'s patient, from its own file', patient, await page.evaluate(() => String(ECHO_MEDIA.torso).slice(0, 60)));
     /* The circulation engine leaves app.js too (build-pwa, 3.747), and the cycle's diagrams (3.748): nothing has loaded either yet. */
     ok('the circulation engine is not in app.js, and nothing has loaded it before it is needed', await page.evaluate(() =>
       typeof Circulation === 'undefined' && typeof window.CIRC_SRC === 'string' && !document.querySelector('script[src="' + window.CIRC_SRC + '"]')));

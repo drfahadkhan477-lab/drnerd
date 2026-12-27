@@ -78,6 +78,36 @@ diagnoses' own lines name. It does not make the model a reference: the numbers
 are one invented patient's for each diagnosis, and the drawings have had no
 clinical review.
 
+## The Simulator
+
+The Simulator tab puts a probe in the reader's hand. The probe goes anywhere on
+the front of a patient's chest, is turned, tilted and rocked, and the machine
+beside it shows the slice that it cuts, live. Nothing is filmed or looked up:
+
+- **The body** (`src/core/echobody.js`): a baked skin
+  (`assets/echo/ATTRIBUTION.md`), and ribs and a breastbone laid under it as
+  curves. A pose is a place on the skin and three angles.
+- **The solid** (`src/core/echovolume.js`): a heart in three dimensions that
+  answers what lies at any point at any moment. Every size, valve opening and
+  blood speed is `EchoHeart.state()`'s, so a diagnosis is the same heart as in
+  Reference. Lung, a rib and a probe that has left the skin stop the beam.
+- **The machine**: the same receiver as the live picture's
+  (`src/core/echoscan.js`), fed by the slice in place of a drawn view. It has
+  2D, colour, continuous wave along a cursor, and M-mode.
+- **The patient** (`src/ui/echobody3d.js`) and **the screen**
+  (`src/ui/echosim.js`): WebGL for the body, a canvas for the machine. The cue
+  under Find a view says one thing to do next, worked out from how the plane
+  held differs from the plane wanted.
+
+What it leaves out: chords, coronary arteries, movement with the breath, a
+patient who is turned on the left side, and any difference between one chest and
+the next. Continuous wave reads the speed along the cursor, so off the jet it
+reads low, as on a patient. The windows were placed so that each view can be
+reached between these ribs; they are one invented chest's, not a map for a real
+one. Nobody clinical has reviewed it. `tests/verify-echovolume-pure.js` holds the
+solid to the state it is made from and `tests/verify-echosim.js` holds the
+screen.
+
 ## Source check of the live picture, 26 December 2026
 
 Master at `b5ddc7a2`. Echo Studio runs each `EchoHeart.CASES` recipe at 75
@@ -168,7 +198,7 @@ replacement for a society diagnostic algorithm.
 A real ultrasound example and a separately labelled anatomical illustration
 are bundled with their attribution and license links; see
 [asset credits](../assets/echo/ATTRIBUTION.md). The standalone file embeds them;
-the PWA extracts content-addressed JPEG files and precaches them for first-use
+the PWA extracts content-addressed JPEG files, and the Simulator patient's skin, and precaches them for first-use
 offline viewing. The split app also strips comments from its application
 handlers to preserve the existing transfer budget without changing source
 documentation or weakening the test.
