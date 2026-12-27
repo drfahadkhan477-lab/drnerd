@@ -7,6 +7,7 @@
      grounded(userText, q, limit, budget, env)   grounded mode: the notes alone, each in the fence, as many as fit the
                                                  budget; { text, hits, used, full }, or a plain refusal to teach from
                                                  anything else when the notes hold nothing
+     readPassage(source, refs)                 recover the saved local span, or null when it no longer matches
      retrieved(userText, q, env)                 open mode (grounded mode goes to grounded()): the fellow's words lead
                                                  the search, their own notes lead the hits, and notes and related
                                                  questions are kept to the context budget; { text, hits }
@@ -19,6 +20,83 @@
 (function (root) {
 'use strict';
 
+// Rank only within an already selected note. Overlap the scoring regions
+// so a phrase or comparator across a cut can still match. Distinct medical
+// tokens lead, then distinct query terms. A tie keeps the earlier region.
+function passageStart(body,query,env){
+  if(body.length<=4000||!env.tok) return 0;
+  const words=new Set(env.tok(query));
+  const medical=root.MedicalTerms;
+  const clinical=medical?medical.tokens(query):[];
+  if(!words.size&&!clinical.length) return 0;
+  const maximum=clinical.length*(words.size+1)+words.size;
+  let best=0, anchor=0;
+  for(let i=0;i<body.length;i+=1600){
+    // Discard partial words at artificial edges. Cutting NSTEMI to STEMI
+    // or a decimal threshold to fewer digits could create a false match.
+    let region=body.slice(i,i+1800);
+    if(i) region=region.replace(/^\S+/,'');
+    if(i+1800<body.length) region=region.replace(/\S+$/,'');
+    let score=0;
+    if(clinical.length){
+      const terms=Object.create(null);
+      for(const term of medical.tokens(region)) terms[term]=true;
+      if(medical.conflicts(clinical,terms)) continue;
+      for(const term of clinical) if(terms[term]) score+=words.size+1;
+    }
+    for(const term of new Set(env.tok(region))) if(words.has(term)) score++;
+    if(score>best){ best=score; anchor=i; }
+    if(score===maximum) break;
+  }
+  // The prefix already surrounds either of the first two regions. Later
+  // matches get context on both sides, including adjacent qualifications.
+  if(anchor<3200) return 0;
+  const at=anchor-1000;
+  const lead=body.slice(at,at+600);
+  const boundary=/\r\n?|\n/.exec(lead)||/[.!?]\s+/.exec(lead)||/\s+/.exec(lead);
+  if(boundary) return at+boundary.index+boundary[0].length;
+  // A long unbroken token can fill the whole margin. Never start on
+  // its suffix, which could turn a negative diagnosis into a positive.
+  const space=/\s+/.exec(body.slice(at,anchor+1800));
+  return space?at+space.index+space[0].length:0;
+}
+
+// Count original UTF-16 positions before sanitising the fence. Exclude
+// only the ellipsis added by TextKit.clip, never one in the source.
+function passageLabel(body,start,excerpt){
+  const text=body.length-start>4000&&excerpt.endsWith('…')?excerpt.slice(0,-1):excerpt;
+  return spanLabel(body,start,text);
+}
+
+function spanLabel(body,start,text){
+  if(!text.length)return '';
+  const breaks=/\r\n?|\n/g;
+  let first=1, last=1, match;
+  while((match=breaks.exec(body))&&match.index<start+text.length-1){
+    if(match.index<start) first++;
+    last++;
+  }
+  const marker=root.RefSeed?'P'+root.RefSeed.hash(text)+' · ':'';
+  return marker+(first===last?'line '+first:'lines '+first+'–'+last)+' · chars '+(start+1)+'–'+(start+text.length);
+}
+
+// A restored source row is untrusted. Recompute the full label on the
+// current local span, including the original line numbers and fingerprint.
+// A source ellipsis is real text here. Never clip it a second time.
+function readPassage(source,refs){
+  if(!source||source.kind!=='r'||typeof source.id!=='string'||!source.id||
+     typeof source.passage!=='string'||source.passage.length>80||!root.RefSeed) return null;
+  const range=/ · chars ([1-9]\d*)–([1-9]\d*)$/.exec(source.passage);
+  if(!range) return null;
+  const start=Number(range[1])-1,end=Number(range[2]);
+  if(end<=start||end-start>4000) return null;
+  const note=refs.find(r=>r.id===source.id);
+  if(!note||typeof note.body!=='string'||end>note.body.length||
+     String(note.title||'Untitled note').slice(0,160)!==source.label) return null;
+  const text=note.body.slice(start,end);
+  return spanLabel(note.body,start,text)===source.passage?text:null;
+}
+
 function grounded(userText,q,limit,budget,env){
   const compare=/\b(compare|comparing|comparison|contrast|versus|vs|differences?|disagree(ment|s)?|conflict(ing|s)?)\b/i.test(userText) &&
     /\b(sources?|guidelines?|recommendations?|statements?|publications?|textbooks?|study|studies|trials?|references?|notes?)\b/i.test(userText);
@@ -30,12 +108,19 @@ function grounded(userText,q,limit,budget,env){
   const parts=[]; const kept=[]; let used=0, full=false;
   for(const h of hits){
     const r=env.refs().find(x=>x.id===h.meta.id); if(!r) continue;
-    const clipped=String(r.body||'').length>4000;
+    const body=String(r.body||'');
+    const start=passageStart(body,userText,env);
+    const clipped=body.length>4000;
+    const excerpt=env.clip(body.slice(start),4000);
+    const passage=passageLabel(body,start,excerpt);
     const block=env.fence('NOTE',
-      `title: ${env.safe(r.title||'Untitled')}${r.source?'\n    source: '+env.safe(r.source):''}${r.tags?'\n    tags: '+env.safe(r.tags):''}${clipped?'\n    excerpt: truncated; additional text is not supplied':''}`,
-      env.clip(r.body,4000));
+      `title: ${env.safe(r.title||'Untitled')}${r.source?'\n    source: '+env.safe(r.source):''}${r.tags?'\n    tags: '+env.safe(r.tags):''}${clipped?'\n    excerpt: truncated; additional text is not supplied':''}${passage?'\n    passage: '+passage:''}`,
+      excerpt);
     if(used+block.length>budget){ full=true; break; }
-    used+=block.length; parts.push(block); kept.push({...h.meta,clipped});
+    // A figure can accompany only the excerpt which actually fit. Keep
+    // the cited keys and captions transient, out of the index and history.
+    const figures=root.RefImport?root.RefImport.images(excerpt):[];
+    used+=block.length; parts.push(block); kept.push({...h.meta,clipped,figures,...(passage?{passage}:{})});
   }
   return {used,full,
     text:`\n\nTHE FELLOW'S REFERENCE LIBRARY — these notes are the ONLY material you may teach from in this reply. Cite each by title.${compare?comparisonRule(kept,env.refs()):''}\n\n`+parts.join('\n\n'),
@@ -150,6 +235,6 @@ function instruction(q,extra,explainOnly,format,env){
   return format?format(prefix,context):prefix+context;
 }
 
-root.ApexContext = { grounded, retrieved, system, ctx, instruction };
+root.ApexContext = { grounded, readPassage, retrieved, system, ctx, instruction };
 
 })(typeof window !== 'undefined' ? window : this);

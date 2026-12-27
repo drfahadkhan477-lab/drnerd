@@ -41,8 +41,52 @@ shown explicitly. The list covers retrieval for this turn. It excludes the
 open question, conversation history, personal memory and general knowledge.
 A reused explanation shows **Matching sources** for the current context.
 
-The local chat stores source IDs, kinds, short labels and clipping flags
-with the answer. An earlier reply keeps its own list even after a later
+For Grounded notes, the initial prompt and follow-up searches name the
+passage inside the note's fence. The same label appears beside the local
+note ID under **Sources supplied**. It gives the original line and character
+range, counted from one in the stored note before fence sanitisation.
+Character positions use JavaScript UTF-16 units. The range ends where
+word-boundary clipping stopped, excluding any ellipsis added by Apex.
+For a long note, the first request and each search tool query score
+overlapping regions of the already-ranked note. Matching medical tokens
+take priority over distinct matching words. Ties favor the earlier region.
+The excerpt includes surrounding text and starts near a line or sentence
+boundary when possible. It keeps the existing 4,000-character allowance.
+Short notes and notes without a stronger late match retain the original
+opening. The question stem does not steer the passage selection.
+
+A single excerpt can still omit qualifications, particularly if the same
+terms occur in several places. Inspect the original note before relying
+on a threshold or an exception. A tool can request a different passage
+by searching for more specific terms.
+
+Grounded vision can attach a figure only when its complete Markdown link
+is in that supplied passage. On each request, Apex checks that the note
+still has the same title, figure key and caption. Missing or changed links
+stay out of the request. The local figure strip can still show the rest of
+the note. Open mode keeps note figures local.
+
+The short P marker uses the existing reference fingerprint on that span.
+It helps distinguish revisions of the same note. It can collide and cannot
+authenticate a source or establish that a claim is correct. Identical
+passages from the same note share one row. An older answer without a
+passage label keeps its original source display.
+
+Under **Sources supplied** (or **Matching sources** on a reused answer),
+tap **View local passage** to inspect the original note text. This works
+offline for saved note rows with a passage fingerprint. Each opening
+checks the local note ID, saved title label, character and line range,
+and fingerprint. If a check fails or the note is missing, the passage
+is unavailable. An edit elsewhere can leave the saved span intact.
+
+The view shows plain text from the local note before prompt sanitisation.
+It does not execute Markdown, load images, send a request or save another
+copy in chat. Close the passage to clear it. It cannot be opened during
+a mock exam. Compare the answer with the original and check the surrounding
+note for qualifications outside the supplied range.
+
+The local chat stores source IDs, kinds, short labels, optional passage
+labels and clipping flags with the answer. An earlier reply keeps its own list even after a later
 search, a change to the library or a reload. Older messages without this
 record remain unlabeled. The recent source chips still provide shortcuts.
 This record adds no note bodies, question text or answer keys to chat and
