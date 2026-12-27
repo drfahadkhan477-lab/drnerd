@@ -235,14 +235,15 @@
       'Live probe simulator</summary>' +
       '<div class="echo-workbench"><div class="echo-subject">' +
       '<div class="echo-bed"><img draggable="false" src="' + esc((root.ECHO_MEDIA || {}).trainer) + '" alt="Training mannequin facing you, patient’s left on your right">' +
-      '<svg viewBox="0 0 100 100" aria-hidden="true"><g class="echo-inside"></g>' +
+      '<svg viewBox="0 0 100 100" aria-hidden="true">' +
       '<defs><linearGradient id="echo-shell"><stop stop-color="var(--echo-grip)"/><stop offset=".35" stop-color="white"/><stop offset=".8" stop-color="var(--echo-rim)"/><stop offset="1" stop-color="var(--echo-grip)"/></linearGradient></defs>' +
       points.map(function (p) { return '<g transform="translate(' + p.x + ' ' + p.y + ')">' +
-        '<circle r="6" fill="var(--echo-target)" fill-opacity=".45" stroke="white" stroke-width=".55" stroke-dasharray="2 1"/><path d="M-2 0H2M0-2V2" stroke="white" stroke-width=".6"/></g>'; }).join('') +
+        '<circle r="6" fill="var(--echo-target)" stroke="white" stroke-width=".55" stroke-dasharray="2 1"/><path d="M-2 0H2M0-2V2" stroke="white" stroke-width=".6"/></g>'; }).join('') +
       '<path class="echo-cable" stroke="var(--echo-cable)" stroke-width="2" fill="none"/>' +
-      '<g class="echo-device"><rect class="echo-foot" x="-4.6" y="-2" width="9.2" height="4" rx="1.6" fill="var(--echo-face)" stroke="var(--echo-cable)" stroke-width=".4"/>' +
-      '<path class="echo-grip" fill="none" stroke="var(--echo-grip)" stroke-width="6.4" stroke-linecap="round"/><path class="echo-grip" fill="none" stroke="url(#echo-shell)" stroke-width="5" stroke-linecap="round"/>' +
-      '<g class="echo-mark"><path d="M5 0H12" stroke="var(--echo-index)" stroke-width=".9"/><circle cx="4.6" r="1.4" fill="var(--echo-index)" stroke="white" stroke-width=".5"/></g></g></svg>' +
+      '<g class="echo-device"><path d="M0 -12V-5" stroke="var(--echo-index)" stroke-width=".8"/>' +
+      '<path fill="url(#echo-shell)" stroke="var(--echo-cable)" stroke-width=".45" d="M-4 -3Q0 -5 4 -3L4 3C4 6 2 6 2 11V15H-2V11C-2 6 -4 6 -4 3Z"/>' +
+      '<path d="M-2 11H2M-2 12H2M-2 13H2M-2 14H2" stroke="var(--echo-grip)" stroke-width=".45"/>' +
+      '<rect x="-4" y="-3" width="8" height="5" rx="1" fill="var(--echo-face)"/><circle cy="-3" r="1.4" fill="var(--echo-index)" stroke="white" stroke-width=".5"/></g></svg>' +
       '<span>R</span><span>L</span></div>' +
       '<div class="echo-sites" role="group" aria-label="Acoustic window">' + points.map(function (p) {
         return '<button class="echo-key" type="button" data-site="' + p.site + '">' + p.site + '</button>';
@@ -252,7 +253,7 @@
       '<div class="echo-dials">' + dial('rotation', 'Rotate', 0, 120) + dial('tilt', 'Tilt', -100, 100) +
       dial('gain', 'Gain', -18, 18) + dial('depth', 'Depth offset', -3, 6) + '</div>' +
       '<div class="echo-bar"><button type="button" class="echo-key echo-drill">Guided scan</button>' +
-      '<button type="button" class="echo-key echo-see" aria-pressed="true">Heart inside</button><button type="button" class="echo-key echo-reset">Reset probe</button></div></div></div>' +
+      '<button type="button" class="echo-key echo-reset">Reset probe</button></div></div></div>' +
       '<div class="echo-coach"><div role="status"></div><button type="button" class="echo-key" hidden>Next plane</button></div>' +
       '</details>';
   }

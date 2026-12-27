@@ -403,9 +403,9 @@ const HELPERS = () => {
       plax(); await __echo.still();
       find('.echo-drill').click();
       const next = find('.echo-coach button'), light = () => __echo.lit(0.35, 0.3, 0.65, 0.7);
-      const base = __echo.grid(), waiting = next.disabled;
+      const base = light(), waiting = next.disabled;
       await set('[data-scan="rotation"]', 30);
-      const between = __echo.grid(), turned = __echo.differs(base, between), lit = light(), aligned = __echo.st().shown.aligned, said = find('.echo-contact').textContent, title = find('.echo-signal span').textContent;
+      const low = light(), locked = find('.echo-store').disabled;
       await set('[data-scan="rotation"]', 90);
       const first = __echo.st().shown.view, pending = next.disabled;
       await set('[data-scan="tilt"]', 100);
@@ -414,34 +414,10 @@ const HELPERS = () => {
       await set('[data-scan="tilt"]', 0);
       const third = __echo.st().shown.view, advanced = !next.disabled;
       find('.echo-reset').click(); plax(); await __echo.still();
-      return { turned, lit, aligned, said, title, waiting, first, pending, second, ready, third, advanced };
+      return { base, low, locked, waiting, first, pending, second, ready, third, advanced };
     });
-    ok('turning away from a plane cuts another slice of the heart, and says it is between planes',
-       practice.turned > 0.05 && practice.lit > 15 && !practice.aligned && /^Between planes/.test(practice.said) && practice.title !== 'Aligned', J(practice));
-    /* The probe slid along the chest and tilted, on the four-chamber window: the mannequin's fan goes with it, and the beam
-       that leaves the flow's own line reads less of its speed. */
-    const free = await calm.page.evaluate(async () => {
-      const find = s => document.querySelector('.echo-studio ' + s), bed = find('.echo-bed');
-      const set = async (n, v) => { const k = find('[data-scan="' + n + '"]'); k.value = v; k.dispatchEvent(new Event('input', { bubbles: true })); await __echo.still(); };
-      const slide = async (x, y) => { const r = bed.getBoundingClientRect(); ['pointerdown', 'pointerup'].forEach(t => bed.dispatchEvent(new PointerEvent(t, { pointerId: 5, clientX: r.left + x * r.width, clientY: r.top + y * r.height }))); await __echo.still(); };
-      const fan = () => find('.echo-beam').getAttribute('d');
-      find('[data-echo-do="view"][data-value="a4c"]').click(); await __echo.still();
-      const home = __echo.grid(), f0 = fan(), chambers = document.querySelectorAll('.echo-chamber').length;
-      await slide(0.76, 0.52); const slid = __echo.differs(home, __echo.grid()), f1 = fan();
-      await slide(0.71, 0.52); const back = __echo.differs(home, __echo.grid());
-      find('[data-echo-do="mode"][data-value="doppler"]').click(); await __echo.still(); await __echo.wait(80);
-      const strip = g => g.slice(34 * 64, 53 * 64), on = __echo.grid(); await set('tilt', -60); const off = __echo.differs(strip(on), strip(__echo.grid())), says = [];
-      document.querySelector('[data-echo-disease="as"]').click(); await __echo.wait(300); await __echo.still(); const say = () => find('.echo-say').textContent; says.push(say()); await set('tilt', -10); says.push(say()); document.querySelector('[data-echo-disease=""]').click(); await __echo.wait(300); await __echo.still();
-      find('.echo-see').click(); const hidden = document.querySelectorAll('.echo-chamber').length; find('.echo-see').click();
-      find('[data-echo-do="mode"][data-value="2d"]').click(); find('.echo-reset').click(); find('[data-echo-do="view"][data-value="plax"]').click(); await __echo.still();
-      return { chambers, slid, moved: f0 !== f1, back, off, says, hidden, shown: document.querySelectorAll('.echo-chamber').length };
-    });
-    ok('sliding the probe changes the slice and the fan on the mannequin together, and sliding back finds the same picture', free.slid > 0.03 && free.moved && free.back === 0, J(free));
-    ok('a Doppler beam tilted off the flow draws a smaller trace', free.off > 0.01, J(free));
-    const shut = await calm.page.evaluate(async () => { const tap = v => document.querySelector('[data-echo-do="view"][data-value="' + v + '"]').click(), d = document.querySelector('.echo-training summary'); d.click(); await __echo.wait(80); tap('a4c'); await __echo.still(); const probe = __echo.st().shown.probe; tap('plax'); d.click(); await __echo.wait(80); await __echo.still(); return { probe, open: !!__echo.st().shown.probe }; });
-    ok('with the trainer shut a view is its own drawing, and opened again the probe is held', shut.probe === null && shut.open, J(shut));
-    ok('a beam that misses the valve claims no speed and no grade, and one on it does', /Peak 4\.\d m\/s.*severe/.test(free.says[0]) && /misses the flow/.test(free.says[1]) && !/severe|m\/s/.test(free.says[1]), J(free.says));
-    ok('the heart is drawn in the mannequin\'s chest, and can be put away', free.chambers === 6 && free.hidden === 0 && free.shown === 6, J(free));
+    ok('turning away from a plane attenuates the sector and blocks saving a weak signal',
+       practice.low < practice.base - 5 && practice.locked, J(practice));
     ok('the guide waits for rotation and tilt to reach the requested short-axis level before advancing',
        practice.waiting && practice.pending && practice.first === 'psax-mv' && practice.second === 'psax-av' &&
        practice.ready && practice.third === 'psax-mv' && practice.advanced, J(practice));
@@ -508,10 +484,10 @@ const HELPERS = () => {
       const left = document.querySelectorAll('.echo-pair img').length;
       if (left) find('.echo-gallery button').click();
       find('.echo-reset').click();
-      return { depths: tags.map(t => +t.match(/(\d+) cm depth/)[1]), first, cleared, second, adjusted, png, tags, distinct, left };
+      return { first, cleared, second, adjusted, png, tags, distinct, left };
     });
     ok('calipers track depth, clear on rescale and move in physical units with the keyboard',
-       cal.first > 0 && cal.cleared && Math.abs(cal.second / cal.first - cal.depths[1] / cal.depths[0]) < 0.01 && cal.depths[1] === cal.depths[0] + 4 &&
+       cal.first > 0 && cal.cleared && Math.abs(cal.second / cal.first - 1.25) < 0.01 &&
        Math.abs(cal.adjusted - cal.second - 0.5) < 0.011, J(cal));
     ok('the two measured frames are distinct downloadable PNGs and can be removed independently',
        cal.distinct === 2 && cal.png.every(Boolean) && cal.tags[0].includes(cal.first.toFixed(2) + ' cm') &&

@@ -145,38 +145,11 @@ Paradoxical low-flow stenosis and functional mitral regurgitation are drawn besi
 
 The Reference picture can open a live probe trainer on a synthetic mannequin.
 Drag to a window, then rotate and tilt to the plane. Missing the window blanks
-the image. Gain and depth change the scan only.
-
-The picture is a slice, not one of the ten drawings. One heart in three
-dimensions (`src/core/echovolume.js`) lies in the mannequin's chest, its apex
-under the apical window and its long axis square to the parasternal one, and
-every sample of every beam is asked what tissue it is in. So a slide, a turn or
-a tilt shows what lies there, and a plane between two views is an oblique cut
-that says so. Its sizes, valves and speeds are the drawn hearts' own state, from
-the same baked or live beat. The mannequin shows the heart inside and the fan
-crossing it. A continuous or pulsed beam off the line of flow reads the cosine
-of that angle, and the strip prints the angle. A sign keeps its drawing.
-It is a simplified teaching shape on one body build: no coronary arteries,
-appendages, chordae or ribs in the way, and lung where a breath would move it.
-
- M-mode draws one steerable beam against time. Calipers measure a
+the image. An oblique plane loses echoes with depth. Gain and depth change the
+scan only. M-mode draws one steerable beam against time. Calipers measure a
 frozen 2D or colour frame in centimetres. Two saved frames stay in memory until
 reload. This trainer does not add a pressures panel. Left atrial mean pressure
 is not a wedge pressure. The drawings have had no clinical review.
-
-## Visual guide
-
-The normal heart, stopped at end-diastole and at end-systole, beside a real echo
-of the same view. The branching infographic is a study workflow, not a
-replacement for a society diagnostic algorithm.
-
-A real ultrasound example and a separately labelled anatomical illustration
-are bundled with their attribution and license links; see
-[asset credits](../assets/echo/ATTRIBUTION.md). The standalone file embeds them;
-the PWA extracts content-addressed JPEG files and precaches them for first-use
-offline viewing. The split app also strips comments from its application
-handlers to preserve the existing transfer budget without changing source
-documentation or weakening the test.
 
 ## An unknown heart, and what Doppler samples
 

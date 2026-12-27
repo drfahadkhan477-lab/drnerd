@@ -18,10 +18,8 @@
 (function (root) {
 'use strict';
 
-/* The split build loads this file before Circulation, so the engine is asked for when a solve needs it, as in echolive.js. */
-function engine() {
-  return root.Circulation || (typeof require === 'function' ? require('./circulation.js').Circulation : null);
-}
+/* The split build loads this file before Circulation, so the engine is asked for when a solve wants it (echolive.js). */
+const engine = () => root.Circulation || (typeof require === 'function' ? require('./circulation.js').Circulation : null);
 const EchoHeart = root.EchoHeart || (typeof require === 'function' ? require('./echoheart.js').EchoHeart : null);
 const EchoLive = root.EchoLive || (typeof require === 'function' ? require('./echolive.js').EchoLive : null);
 
@@ -72,8 +70,7 @@ function byId(id) {
 }
 function drawn(id) { return !!(EchoHeart && EchoHeart.CASES[id]); }
 function recipe(id) {
-  const Circulation = engine();
-  if (!Circulation || !EchoHeart) throw new Error('Circulation and EchoHeart are required');
+  const Circulation = engine(); if (!Circulation || !EchoHeart) throw new Error('Circulation and EchoHeart are required');
   if (drawn(id) && EchoLive) return EchoLive.recipe(id);
   const c = CATH[id];
   if (!c) return EchoLive ? EchoLive.recipe('normal') : deep(EchoHeart.BASE, {});
