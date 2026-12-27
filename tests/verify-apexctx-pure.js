@@ -313,6 +313,51 @@ head('Grounded evidence within one long invented note');
     r.hits[0]?.passage?.endsWith('–'+body.length));
 }
 
+{
+  // A word cut can strand a qualification just past the recommendation,
+  // or split the qualification itself. Keep the winning region intact.
+  const decision='Use the fictional signal.';
+  const query='cerulean lantern';
+  const section='Cerulean lantern. ';
+  const exception='Exception: do not use the signal at ≤ 1.25 marks in group silver.';
+  const passage=(lead,offset,tail)=>{
+    const w=world({grounded:true});
+    const fill=n=>'Detail. '.repeat(Math.floor(n/8)).padEnd(n,' ');
+    const prefix=fill(lead)+section;
+    const body=prefix+fill(offset-prefix.length-decision.length-2)+decision+'\r\n'+tail;
+    w.REF.push({id:'limit',title:'Invented manual',body});
+    const initial=w.retrievedContext(query,null);
+    const tool=w.runTool('search_question_bank',{query,limit:1});
+    const label=initial.hits[0]?.passage;
+    const span=/chars (\d+)–(\d+)/.exec(label||'');
+    const start=span && Number(span[1])-1;
+    const text=span && body.slice(start,Number(span[2]));
+    return {start,text,shared:!!text && text.length<=4000 && tool.cite?.[0]?.passage===label &&
+      [initial.text,tool.result].every(t=>t.includes(text) && t.includes('passage: '+label) && t.includes('excerpt: truncated'))};
+  };
+  for(const offset of [3950,4000]){
+    const result=passage(2050,offset,exception);
+    ok('both requests retain the decision and exception at offset '+offset,
+      result.shared && result.start>0 && result.text.includes(section) && result.text.includes(decision+'\r\n'+exception));
+  }
+  const later=passage(5100,7800,'Unless the group is silver, use 1.25 marks. '+'Appendix. '.repeat(90));
+  ok('a shifted late passage retains a split qualification and its original range',
+    later.shared && later.start>3808 && later.text.includes(section) &&
+    later.text.includes(decision+'\r\nUnless the group is silver, use 1.25 marks.'));
+  const opening=passage(8,4000,exception);
+  ok('a trailing exception cannot displace the winning opening region',
+    opening.shared && opening.start===0 && opening.text.includes(section));
+  const complete=passage(2050,3860,exception+' Unrelated detail.'.repeat(25));
+  ok('an already complete qualification leaves the original passage intact',
+    complete.shared && complete.start===0 && complete.text.includes(exception));
+  const unfinished=passage(2050,4000,'Unless '+'a very long clause '.repeat(35)+'ends here.');
+  ok('a qualification too long for the edge scan does not trigger a partial shift',
+    unfinished.shared && unfinished.start===0 && unfinished.text.includes(decision));
+  const unrelated=passage(2050,4000,'A separate instruction. '+exception);
+  ok('a new sentence between the cut and the exception leaves the excerpt unchanged',
+    unrelated.shared && unrelated.start===0 && unrelated.text.includes(decision));
+}
+
 head('one reply can use two distinct passages under the same note id');
 {
   const w=world({grounded:true});

@@ -22,7 +22,7 @@
 // Rank only within an already selected note. Overlap the scoring regions
 // so a phrase or comparator across a cut can still match. Distinct medical
 // tokens lead, then distinct query terms. A tie keeps the earlier region.
-function passageStart(body,query,env){
+function passageAnchor(body,query,env){
   if(body.length<=4000||!env.tok) return 0;
   const words=new Set(env.tok(query));
   const medical=root.MedicalTerms;
@@ -47,6 +47,10 @@ function passageStart(body,query,env){
     if(score>best){ best=score; anchor=i; }
     if(score===maximum) break;
   }
+  return anchor;
+}
+
+function passageStart(body,anchor){
   // The prefix already surrounds either of the first two regions. Later
   // matches get context on both sides, including adjacent qualifications.
   if(anchor<3200) return 0;
@@ -58,6 +62,41 @@ function passageStart(body,query,env){
   // its suffix, which could turn a negative diagnosis into a positive.
   const space=/\s+/.exec(body.slice(at,anchor+1800));
   return space?at+space.index+space[0].length:0;
+}
+
+// Keep a short exception crossing the word cut, or immediately following
+// it, with the preceding instruction. Move only into spare leading context,
+// never into the winning region. Use a single original span for provenance.
+function selectPassage(body,query,env){
+  const anchor=passageAnchor(body,query,env);
+  const start=passageStart(body,anchor);
+  const excerpt=env.clip(body.slice(start),4000);
+  const original={start,excerpt};
+  if(start>=anchor||body.length-start<=4000) return original;
+
+  const cut=start+excerpt.length-1; // exclude the added ellipsis
+  const from=Math.max(start,cut-240);
+  const edge=body.slice(from,cut+360);
+  const cue=/\b(?:exceptions?|except|unless|contraindications?|contraindicated|do not|avoid)\b/gi;
+  let match;
+  while((match=cue.exec(edge))){
+    const at=from+match.index;
+    if(at>cut&&body.slice(cut,at).trim()) break;
+    if(at===from&&at>0&&/\w/.test(body[at-1])) continue;
+    const stop=/[.!?](?=\s)|[\r\n]/.exec(edge.slice(match.index));
+    if(!stop&&from+edge.length<body.length) continue;
+    const end=stop?at+stop.index+1:body.length;
+    if(end<=cut) continue;
+    // A clean new start must leave the full match and some lead-in.
+    const next=Math.max(start,end-4000);
+    const boundary=/[.!?]\s+|\r\n?|\n/.exec(body.slice(next,Math.min(start+600,anchor-160)));
+    if(!boundary) break;
+    const shifted=next+boundary.index+boundary[0].length;
+    const text=env.clip(body.slice(shifted),4000);
+    const supplied=body.length-shifted>4000?text.length-1:text.length;
+    if(shifted+supplied>=end) return {start:shifted,excerpt:text};
+  }
+  return original;
 }
 
 // Count original UTF-16 positions before sanitising the fence. Exclude
@@ -85,9 +124,8 @@ function grounded(userText,q,limit,budget,env){
   for(const h of hits){
     const r=env.refs().find(x=>x.id===h.meta.id); if(!r) continue;
     const body=String(r.body||'');
-    const start=passageStart(body,userText,env);
+    const {start,excerpt}=selectPassage(body,userText,env);
     const clipped=body.length>4000;
-    const excerpt=env.clip(body.slice(start),4000);
     // Only the selected passage can be a repeat. Another search may
     // reach a different section of this same note.
     if(alreadySupplied&&alreadySupplied(r,excerpt,clipped)) continue;

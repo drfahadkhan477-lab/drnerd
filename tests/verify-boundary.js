@@ -370,6 +370,21 @@ Recovery is usually complete within weeks.
       /already supplied/i.test(results[2]) && !results[2].includes('<<<NOTE-') &&
       sources.length===2 && sources[0].passage!==sources[1].passage &&
       sources.every((h,i)=>h.id==='late-wire' && results[i].includes('passage: '+h.passage)));
+
+    await page.evaluate(() => {
+      const intro='Detail. '.repeat(250)+'Violet lantern. ';
+      const instruction='Use the invented beacon.\r\n';
+      REF[0].body=intro+'Detail. '.repeat(240).padEnd(4000-intro.length-instruction.length,' ')+
+        instruction+'Exception: do not use the beacon below 1.25 marks.';
+      invalidateIndex();
+    });
+    captured.length=0; queued.length=0;
+    queued.push(search('violet lantern'),SSE);
+    await page.evaluate(() => fire('violet lantern'));
+    await page.waitForFunction(() => !aiBusy, null, {timeout:30000});
+    ok('initial and tool requests keep an exception immediately beyond the usual cut',
+      [systemText(captured[0]),toolResults(captured[1]).join('\n')].every(t=>
+        t.includes('Violet lantern.') && /Use the invented beacon\.\s+Exception: do not use the beacon below 1\.25 marks\./.test(t)));
     await page.evaluate(notes => {REF.splice(0,REF.length,...notes);invalidateIndex();},saved);
   }
 

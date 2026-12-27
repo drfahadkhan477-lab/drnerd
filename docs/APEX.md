@@ -52,8 +52,17 @@ overlapping regions of the already-ranked note. Matching medical tokens
 take priority over distinct matching words. Ties favor the earlier region.
 The excerpt includes surrounding text and starts near a line or sentence
 boundary when possible. It keeps the existing 4,000-character allowance.
-Short notes and notes without a stronger late match retain the original
-opening. The question stem does not steer the passage selection.
+Short notes and notes whose opening region wins keep their original start.
+The question stem does not steer the passage selection.
+
+When a later region wins, a word cut can separate a recommendation from
+an exception. Apex looks near that cut for a short qualification such as
+“unless”, “exception” or “do not”. If it crosses the cut or immediately
+follows it, Apex can move the start to a later sentence or line boundary,
+keeping the winning region and the qualification in one continuous excerpt.
+The passage label, figure selection and repeat check use that final span.
+If there is too little room or no clear end to the qualification within
+the scan, the original cut stands.
 
 A single excerpt can still omit qualifications, particularly if the same
 terms occur in several places. Inspect the original note before relying
