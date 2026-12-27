@@ -673,6 +673,16 @@
       quantitative: [
         'The ejection fraction is lower than the normal heart and higher than the drawn globally weak ventricle',
         'This model draws one wall that does not thicken; it is a teaching picture, not a graded patient study' ] },
+
+    { id: 'pms', name: 'Prosthetic mitral stenosis',
+      views: ['plax', 'psax-mv', 'a4c'],
+      measures: ['lavi', 'tr-vmax'],
+      qualitative: [
+        'A bright mitral ring whose leaflets do not dome the way native stenosis does',
+        'A faster diastolic jet across that ring, slower than the drawn native stenosis' ],
+      quantitative: [
+        'The orifice by pressure half-time is wider than the drawn native stenosis and narrower than a normal valve',
+        'This model draws the orifice it was given; it is a teaching picture, not a graded patient study' ] },
   ];
 
   // Original teaching summaries; source documents remain on their publishers’ sites.

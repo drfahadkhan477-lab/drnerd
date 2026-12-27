@@ -31,7 +31,7 @@ head('registry and held recipes');
 ok('EchoPath, EchoCath and EchoTeach loaded', !!(P && C && T && U));
 ok('every drawn Tier 1 heart is an EchoHeart case', P.TIER1.filter(d => d.drawn).every(d => H.CASES[d.id]));
 ok('the later drawn hearts are in the registry and have an EchoHeart case',
-   ['ar', 'hfref', 'lflg', 'plflg', 'fmr', 'amr', 'rvi', 'pnf', 'rest', 'rwma'].every(id => P.byId(id) && P.byId(id).drawn === true && H.CASES[id]));
+   ['ar', 'hfref', 'lflg', 'plflg', 'fmr', 'amr', 'rvi', 'pnf', 'rest', 'rwma', 'pms'].every(id => P.byId(id) && P.byId(id).drawn === true && H.CASES[id]));
 {
   const held = P.held();
   ok('the drawn aortic stenosis orifice is still 0.8 cm²', held.asAortic === 0.8, String(held.asAortic));
@@ -96,6 +96,10 @@ ok('restrictive filling raises left ventricular end-diastolic pressure above pse
 ok('a regional wall-motion abnormality keeps the ejection fraction between the normal heart and the globally weak ventricle',
    rwma.readings.ef < normal.readings.ef - 0.08 && rwma.readings.ef > weak.readings.ef + 0.15,
    rwma.readings.ef.toFixed(3) + ' vs normal ' + normal.readings.ef.toFixed(3) + ' and weak ' + weak.readings.ef.toFixed(3));
+const pms = C.solve('pms');
+ok('prosthetic mitral stenosis raises the mean mitral gradient above normal and keeps it below the drawn native stenosis',
+   pms.readings.meanMvGrad > normal.readings.meanMvGrad + 2 && pms.readings.meanMvGrad < ms.readings.meanMvGrad - 1,
+   pms.readings.meanMvGrad.toFixed(1) + ' vs normal ' + normal.readings.meanMvGrad.toFixed(1) + ' and native ' + ms.readings.meanMvGrad.toFixed(1));
 ok('functional mitral regurgitation lowers the ejection fraction below the drawn prolapse leak and raises left atrial mean pressure',
    fmr.readings.ef < mrCath.readings.ef - 0.2 && fmr.readings.laMean > mrCath.readings.laMean + 8,
    'EF ' + fmr.readings.ef.toFixed(3) + ' vs ' + mrCath.readings.ef.toFixed(3) + ', LA ' + fmr.readings.laMean.toFixed(1) + ' vs ' + mrCath.readings.laMean.toFixed(1));

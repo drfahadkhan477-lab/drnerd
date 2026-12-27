@@ -158,13 +158,13 @@ head('each line of "What to look for" is shown');
 head('what the Doppler hears');
 {
   /* The valve each continuous wave runs through is said here, and not read from the table, so that a wrong one there is caught. */
-  const THROUGH = { as: 'zav', mr: 'zmv', ms: 'zmv', hcm: 'zav', 'rv-strain': 'ztv', ar: 'zav', lflg: 'zav', tr: 'ztv', ps: 'zpv', pr: 'zpv', plflg: 'zav', fmr: 'zmv', amr: 'zmv' }, LEAKS = { mr: -1, 'rv-strain': -1, ar: 1, tr: -1, pr: 1, fmr: -1, amr: -1 }, cw = HEARTS.filter(id => S.TRACES[S.traceOf(id)].kind === 'CW');
+  const THROUGH = { as: 'zav', mr: 'zmv', ms: 'zmv', hcm: 'zav', 'rv-strain': 'ztv', ar: 'zav', lflg: 'zav', tr: 'ztv', ps: 'zpv', pr: 'zpv', plflg: 'zav', fmr: 'zmv', amr: 'zmv', pms: 'zmv' }, LEAKS = { mr: -1, 'rv-strain': -1, ar: 1, tr: -1, pr: 1, fmr: -1, amr: -1 }, cw = HEARTS.filter(id => S.TRACES[S.traceOf(id)].kind === 'CW');
   const valve = (id, t) => H.read(H.beat(id), THROUGH[id], t), speed = (id, name, t) => S.TRACES[name].v(id, H.state(id, t), t), heard = id => S.clicks(id, S.traceOf(id), 3);
   const off = cw.filter(id => heard(id).length !== 6 || heard(id).some(t => (valve(id, t - 1 / 128) > 0.05) === (valve(id, t + 1 / 128) > 0.05)));
   ok('a continuous wave clicks as its own valve opens and as it shuts, twice a beat, and the other traces have no click', J(cw.slice().sort()) === J(Object.keys(THROUGH).sort()) && off.length === 0 && HEARTS.every(id => cw.includes(id) || heard(id).length === 0), off.join(' ') || cw.map(id => id + ' ' + heard(id).slice(0, 2).map(t => t.toFixed(2)).join(' ')).join(', '));
   /* A beat is 64 samples joined up, so this is asked a sample away from where the valve moves. */
   const stray = cw.map(id => { const leaks = LEAKS[id] || 0, not = t => leaks ? valve(id, t) > 0.5 : valve(id, t) < 0.02; let most = 0, out = 0; for (let i = 0; i < 512; i++) { const t = i / 512, v = speed(id, S.traceOf(id), t), is = leaks ? Math.max(0, leaks * v) : Math.abs(v); most = Math.max(most, is); if (not(t - 1 / 64) && not(t) && not(t + 1 / 64)) out = Math.max(out, is); } return [id, out / most]; });
-  ok('a jet is blood through an open valve and a leak is blood through a shut one: the rest of the beat has neither', stray.length === 13 && stray.every(x => x[1] < 0.02), stray.map(x => x[0] + ' ' + (x[1] * 100).toFixed(0) + '%').join(', '));
+  ok('a jet is blood through an open valve and a leak is blood through a shut one: the rest of the beat has neither', stray.length === 14 && stray.every(x => x[1] < 0.02), stray.map(x => x[0] + ' ' + (x[1] * 100).toFixed(0) + '%').join(', '));
   /* Which side of nought a trace is drawn on is which way its blood goes from the probe: the colour picture of the same view says
      that by its own route, a stream's direction against the beam. */
   const sides = []; let asked = 0;
@@ -219,6 +219,10 @@ head('on the scan');
   ok('a regional wall-motion abnormality thickens the back wall less than the septum, and empties more than the globally weak ventricle',
      wallGain('rwma') < 0.05 && septGain('rwma') > 0.15 && wallGain('normal') > 0.2 && efOf('rwma') > efOf('hfref') + 15,
      `wall ${wallGain('rwma').toFixed(2)}, septum ${septGain('rwma').toFixed(2)}, EF ${efOf('rwma').toFixed(0)} vs weak ${efOf('hfref').toFixed(0)}`);
+  const pms = S.read('pms', 'stenosis', E), pmsArea = E.mvaByPht(pms.ms), msPeak = Math.max(...S.read('ms', 'stenosis', E).marks.map(x => x.v)), pmsPeak = Math.max(...pms.marks.map(x => x.v));
+  ok('prosthetic mitral stenosis opens wider than the held native stenosis, does not dome, and its jet is slower than that native heart',
+     Math.abs(pmsArea - H.narrowed('pms').mitral) < 0.25 && pmsArea > H.narrowed('ms').mitral + 0.3 && H.state('pms', 0.77).dome === 0 && H.state('ms', 0.77).dome > 0.5 && pmsPeak < msPeak - 0.2 && pmsPeak > 1.3,
+     `${pms.ms} ms, ${pmsArea.toFixed(2)} cm², ${pmsPeak.toFixed(2)} vs native ${msPeak.toFixed(2)} m/s`);
   ok('functional mitral regurgitation empties less than the drawn prolapse leak, and its leaflets are held down rather than prolapsing',
      efOf('fmr') < efOf('mr') - 20 && H.state('fmr', 0.42).teth > 0.5 && H.state('mr', 0.42).prol > 0.5 && H.beat('fmr').ch.umv.lo < -0.5,
      `EF ${efOf('fmr').toFixed(0)} vs MR ${efOf('mr').toFixed(0)}, leak ${H.beat('fmr').ch.umv.lo.toFixed(2)}`);

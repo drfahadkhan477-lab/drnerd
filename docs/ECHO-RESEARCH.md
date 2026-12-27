@@ -125,6 +125,10 @@ The diagnosis pictures that the physiology source check also reads:
 Whether any of these readings should change a recipe or a sentence is left
 for the owner.
 
+## Prosthetic mitral stenosis
+
+A stenotic mitral prosthesis is drawn beside the native stenosis. Its orifice is wider than the held native stenosis, its leaflets do not dome, and its diastolic jet is slower than that native heart. The held stenosis and leak numbers are not moved. Left atrial mean pressure is not a wedge pressure. The drawing has had no clinical review.
+
 ## Filling patterns and a regional wall
 
 Pseudonormal filling, restrictive filling and a regional wall-motion abnormality are drawn as their own hearts. Pseudonormal inflow keeps an E over A like the normal heart, with a slow annulus and a higher left ventricular end-diastolic pressure. Restrictive filling has hardly an atrial kick, and the walls are not the thick walls of the drawn amyloid heart. The regional heart thickens its back wall less than its septum, and its ejection fraction sits between the normal heart and the globally weak ventricle. These recipes do not move the held stenosis and leak numbers. Left atrial mean pressure is not a wedge pressure. The drawings have had no clinical review.
