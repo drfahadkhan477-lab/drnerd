@@ -69,8 +69,17 @@ the note. Open mode keeps note figures local.
 The short P marker uses the existing reference fingerprint on that span.
 It helps distinguish revisions of the same note. It can collide and cannot
 authenticate a source or establish that a claim is correct. Identical
-passages from the same note share one row. An older answer without a
-passage label keeps its original source display.
+passages from the same note and attribution share one row. An older answer
+without a passage label keeps its original source display.
+
+New Grounded answers keep the note’s publication label from its source
+field beside the title. This can distinguish two editions with the same
+note title. Long labels are shortened in history. A separate local
+fingerprint covers the full title and source, including an empty source.
+If either changes, the original reply keeps its saved labels and the
+passage becomes unavailable. The fingerprint can collide. Older answers
+without this metadata keep their earlier checks and show no inferred
+publication.
 
 Under **Sources supplied** (or **Matching sources** on a reused answer),
 tap **View local passage** to inspect the original note text. This works
@@ -86,9 +95,9 @@ a mock exam. Compare the answer with the original and check the surrounding
 note for qualifications outside the supplied range.
 
 The local chat stores source IDs, kinds, short labels, optional passage
-labels and clipping flags with the answer. An earlier reply keeps its own list even after a later
-search, a change to the library or a reload. Older messages without this
-record remain unlabeled. The recent source chips still provide shortcuts.
+and attribution metadata, and clipping flags with the answer. An earlier
+reply keeps its own list after a later search, a library change or a reload.
+Older messages without this record remain unlabeled. The recent source chips still provide shortcuts.
 This record adds no note bodies, question text or answer keys to chat and
 does not travel with the conversation to a provider.
 

@@ -304,6 +304,36 @@ head('Grounded evidence within one long invented note');
 }
 {
   const w=world({grounded:true});
+  const query='violet lantern';
+  const note={id:'edition',title:'Manual '+ 'a'.repeat(160)+' I',body:'Violet lantern. Group silver only.',
+    source:'Atlas '+ 'b'.repeat(160)+' 2020'};
+  w.REF.push(note);
+  const hit=w.retrievedContext(query,null).hits[0];
+  const tool=w.runTool('search_question_bank',{query,limit:1}).cite[0];
+  const saved={...hit,label:note.title.slice(0,160)};
+  const read=(patch,source=saved)=>w.ApexContext.readPassage(source,[{...note,...patch}]);
+  ok('prompt and tool carry the same bounded publication label for the local answer',
+    hit.publication===note.source.slice(0,159)+'…' && tool.publication===hit.publication &&
+    !!hit.attribution && tool.attribution===hit.attribution && read({})===note.body);
+  ok('a change beyond either displayed label invalidates the saved attribution',
+    read({source:note.source.replace('2020','2024')})===null && read({title:note.title+'I'})===null);
+  ok('a restored publication must also match the visible saved label',
+    read({},{...saved,publication:'Different manual'})===null);
+  const oldRow={kind:'r',id:note.id,label:saved.label,passage:saved.passage};
+  ok('earlier passage records without publication metadata retain their original lookup',
+    read({},oldRow)===note.body);
+  note.title='Revised manual';
+  const renamed=w.groundedContext(query,null);
+  ok('the saved title comes from the supplied note even when its index entry is stale',
+    renamed.text.includes('title: Revised manual') && renamed.hits[0].title===note.title);
+  note.source='';
+  const unlabeled=w.groundedContext(query,null).hits[0];
+  ok('a newly attributed note cannot replace a previously unsourced passage',
+    read({source:'Birch 2024'},{...unlabeled,label:note.title})===null);
+}
+
+{
+  const w=world({grounded:true});
   const body='EARLY: HFpEF. EF > 35%. Use the marker. ' + 'Background detail. '.repeat(300) +
     '\nLATE: heart failure with reduced ejection fraction. EF ≤ 35%. Do not use the marker.';
   w.REF.push({id:'paired',title:'Invented pair',body});
