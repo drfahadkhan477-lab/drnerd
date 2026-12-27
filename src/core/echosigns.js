@@ -105,6 +105,12 @@ const SIGNS = {
   fmr: [
     { view: 'a4c', mark: 'apex', say: 'A large cavity that empties poorly', at: 0.12 },
     { view: 'a4c', mark: 'mv', say: 'A central jet into the atrium', at: 0.42, mode: 'colour' }],
+  amr: [
+    { view: 'a4c', mark: 'jet', say: 'Back into an atrium that is not large', at: 0.42, mode: 'colour' },
+    { view: 'plax', mark: 'mv', say: 'The ventricle is not chronically wide', at: 0.22 }],
+  rvi: [
+    { view: 'a4c', mark: 'rv', say: 'The right ventricle moves poorly', at: 0.42 },
+    { view: 'a4c', mark: 'tv', say: 'The pulmonary pressure is not the finding', at: 0.42 }],
 };
 
 const DAGGER = H.DAGGER, dagger = H.dagger;
@@ -123,7 +129,7 @@ const TRACES = {
     v: (id, s, t) => { const f = part(t), k = Object.assign({}, H.SHAPE, H.CASES[id]).tissue; return k[2] * hump(f, 0.25, 0.31, 0.38, 0.62) - k[0] * hump(f, 0.685, 0.735, 0.745, 0.83) - k[1] * hump(f, 0.02, 0.08, 0.095, 0.17) + 2.4 * hump(f, 0.205, 0.225, 0.23, 0.25); } },
   hepatic: { kind: 'PW', name: 'Hepatic vein', view: 'ivc', gate: 'hv', unit: 'm/s', v: (id, s) => -s.hv },
 };
-const OPENS = { normal: 'inflow', as: 'aortic', mr: 'leak', ms: 'stenosis', hcm: 'outflow', amyloid: 'inflow', tamponade: 'inflow', constriction: 'annulus', 'rv-strain': 'tricuspid', hfpef: 'annulus', ar: 'aortic-leak', hfref: 'inflow', lflg: 'aortic', tr: 'tricuspid', ps: 'pulmonic', pr: 'pulmonic-leak', plflg: 'aortic', fmr: 'leak' };
+const OPENS = { normal: 'inflow', as: 'aortic', mr: 'leak', ms: 'stenosis', hcm: 'outflow', amyloid: 'inflow', tamponade: 'inflow', constriction: 'annulus', 'rv-strain': 'tricuspid', hfpef: 'annulus', ar: 'aortic-leak', hfref: 'inflow', lflg: 'aortic', tr: 'tricuspid', ps: 'pulmonic', pr: 'pulmonic-leak', plflg: 'aortic', fmr: 'leak', amr: 'leak', rvi: 'inflow' };
 const traceOf = id => OPENS[id] || OPENS.normal;
 
 function clicks(id, name, n) {
@@ -189,9 +195,9 @@ function measure(id, E) {
   const volumes = { edv: Math.round(top('vlv')), esv: Math.round(b.ch.vlv.lo) }, vein = { ivcD: c.ivc ? c.ivc[0] : H.SHAPE.ivc[0], ivcCollapse: Math.round((c.ivc ? c.ivc[1] : H.SHAPE.ivc[1]) * 100) };
   const tract = { lvotD: LVOT, lvotVti: to((top('vlv') - b.ch.vlv.lo - lost) / E.csa(LVOT), 1) }, tr = { trVmax: to(top('utr'), 1) };
   if (id === 'as' || id === 'lflg' || id === 'plflg') return Object.assign(tract, { avVti: to(100 * sum(i => Math.max(0, b.ch.uav.a[i])), 0), avVmax: to(top('uav'), 1), hr: b.hr || 75 }, volumes);
-  if (id === 'mr' || id === 'fmr') return Object.assign({ pisaR: to(Math.sqrt(ero * back * 100 / (2 * Math.PI * 62)), 2), alias: 62, regVmax: Math.round(back * 100), regVti: Math.round(lost / ero) }, volumes);
+  if (id === 'mr' || id === 'fmr' || id === 'amr') return Object.assign({ pisaR: to(Math.sqrt(ero * back * 100 / (2 * Math.PI * 62)), 2), alias: 62, regVmax: Math.round(back * 100), regVti: Math.round(lost / ero) }, volumes);
   if (id === 'ms') return Object.assign({ pht: read(id, 'stenosis', E).ms }, tr, vein);
-  if (id === 'rv-strain' || id === 'tr' || id === 'ps' || id === 'pr') return Object.assign(tr, vein, volumes);
+  if (id === 'rv-strain' || id === 'tr' || id === 'ps' || id === 'pr' || id === 'rvi') return Object.assign(tr, vein, volumes);
   if (id === 'tamponade' || id === 'constriction') return Object.assign({}, vein);
   return Object.assign(id === 'hfpef' || id === 'amyloid' ? Object.assign({}, tr, vein) : {}, volumes);
 }

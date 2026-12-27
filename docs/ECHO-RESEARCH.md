@@ -125,6 +125,10 @@ The diagnosis pictures that the physiology source check also reads:
 Whether any of these readings should change a recipe or a sentence is left
 for the owner.
 
+## Acute regurgitation and right ventricular infarction
+
+Acute severe mitral regurgitation and right ventricular infarction are drawn as their own hearts. The acute leak goes into a smaller atrium than the drawn chronic regurgitation, and its left atrial mean pressure is higher. The infarct heart has a larger right ventricle and a lower pulmonary jet than acute right ventricular strain. These recipes do not move the held stenosis and leak numbers. The drawings have had no clinical review.
+
 ## Two further hearts
 
 Paradoxical low-flow stenosis and functional mitral regurgitation are drawn beside the earlier hearts. Their recipes do not move the held aortic stenosis, mitral stenosis or mitral regurgitation numbers. The paradoxical heart keeps a preserved ejection fraction, a smaller cavity and a lower peak velocity than the drawn severe stenosis. Functional regurgitation empties less than the drawn prolapse leak, and its leaflets are held down. Neither reading is a patient study. The drawings have had no clinical review.

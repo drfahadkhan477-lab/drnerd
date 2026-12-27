@@ -623,6 +623,26 @@
       quantitative: [
         'The leak follows the ventricle, unlike the prolapsing leaflet of the drawn primary regurgitation',
         'This model draws the leak and the weak ventricle it was given; it is a teaching picture, not a graded patient study' ] },
+
+    { id: 'amr', name: 'Acute severe mitral regurgitation',
+      views: ['a4c', 'plax', 'a2c'],
+      measures: ['lvef', 'lavi'],
+      qualitative: [
+        'A large systolic leak into an atrium that has not enlarged the way a chronic leak does',
+        'The left ventricle is not the chronically dilated chamber of the drawn prolapse leak' ],
+      quantitative: [
+        'Left atrial mean pressure is higher here than in the drawn chronic regurgitation',
+        'This model draws the leak it was given; it is a teaching picture, not a graded patient study' ] },
+
+    { id: 'rvi', name: 'Right ventricular infarction',
+      views: ['a4c', 'ivc', 'subcostal'],
+      measures: ['tapse', 'ivc-d'],
+      qualitative: [
+        'A dilated right ventricle whose free wall moves poorly',
+        'The pulmonary artery pressure is not raised the way acute pressure overload raises it' ],
+      quantitative: [
+        'Right atrial mean pressure is higher than in the normal heart, read with the weak right ventricle',
+        'This model draws the weak right ventricle it was given; it is a teaching picture, not a graded patient study' ] },
   ];
 
   // Original teaching summaries; source documents remain on their publishers’ sites.

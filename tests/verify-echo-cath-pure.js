@@ -30,8 +30,8 @@ const P = shim.EchoPath, C = shim.EchoCath, T = shim.EchoTeach, H = shim.EchoHea
 head('registry and held recipes');
 ok('EchoPath, EchoCath and EchoTeach loaded', !!(P && C && T && U));
 ok('every drawn Tier 1 heart is an EchoHeart case', P.TIER1.filter(d => d.drawn).every(d => H.CASES[d.id]));
-ok('aortic regurgitation, HFrEF, both low-flow stenoses and functional mitral regurgitation are drawn hearts',
-   ['ar', 'hfref', 'lflg', 'plflg', 'fmr'].every(id => P.byId(id) && P.byId(id).drawn === true && H.CASES[id]));
+ok('the later drawn hearts are in the registry and have an EchoHeart case',
+   ['ar', 'hfref', 'lflg', 'plflg', 'fmr', 'amr', 'rvi'].every(id => P.byId(id) && P.byId(id).drawn === true && H.CASES[id]));
 {
   const held = P.held();
   ok('the drawn aortic stenosis orifice is still 0.8 cm²', held.asAortic === 0.8, String(held.asAortic));
@@ -79,6 +79,13 @@ const plflg = C.solve('plflg'), fmr = C.solve('fmr'), mrCath = C.solve('mr');
 ok('paradoxical low-flow stenosis keeps the ejection fraction near normal and the mean gradient below the drawn severe stenosis',
    plflg.readings.ef > normal.readings.ef - 0.08 && plflg.readings.meanAvGrad < as.readings.meanAvGrad - 15,
    'EF ' + plflg.readings.ef.toFixed(3) + ', gradient ' + plflg.readings.meanAvGrad.toFixed(1) + ' vs AS ' + as.readings.meanAvGrad.toFixed(1));
+const amr = C.solve('amr'), mrNow = C.solve('mr'), rvi = C.solve('rvi'), strain = C.solve('rv-strain');
+ok('acute mitral regurgitation raises left atrial mean pressure above the drawn chronic leak',
+   amr.readings.laMean > mrNow.readings.laMean + 2,
+   amr.readings.laMean.toFixed(1) + ' vs ' + mrNow.readings.laMean.toFixed(1));
+ok('right ventricular infarction raises right atrial mean pressure above normal and keeps pulmonary systolic pressure below acute strain',
+   rvi.readings.raMean > normal.readings.raMean + 1.5 && rvi.readings.paSys < strain.readings.paSys - 20,
+   'RA ' + rvi.readings.raMean.toFixed(1) + ' vs ' + normal.readings.raMean.toFixed(1) + ', PA ' + rvi.readings.paSys.toFixed(1) + ' vs strain ' + strain.readings.paSys.toFixed(1));
 ok('functional mitral regurgitation lowers the ejection fraction below the drawn prolapse leak and raises left atrial mean pressure',
    fmr.readings.ef < mrCath.readings.ef - 0.2 && fmr.readings.laMean > mrCath.readings.laMean + 8,
    'EF ' + fmr.readings.ef.toFixed(3) + ' vs ' + mrCath.readings.ef.toFixed(3) + ', LA ' + fmr.readings.laMean.toFixed(1) + ' vs ' + mrCath.readings.laMean.toFixed(1));
