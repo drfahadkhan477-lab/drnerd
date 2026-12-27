@@ -47,11 +47,11 @@ const TIER1 = [
 
 /* Catheter-only recipes. They start from the engine preset of the same lesion
    and do not rewrite EchoHeart.CASES. Low-flow stenosis is a weak, dilated LV
-   emptying through a valve that is narrowed but not the drawn severe case. */
+   emptying through a valve of 1.0 cm² or less, at a velocity under 4 m/s and a mean gradient under 40 mmHg. */
 const CATH = {
   ar: { from: 'ar' },
   hfref: { from: 'hfref' },
-  lflg: { engine: { valves: { aortic: [1.1, 0] }, lv: { ees: 0.7, vd: 45, p0: 0.6, v0: 85, lam: 0.022 }, stressed: 1600 } },
+  lflg: { engine: { valves: { aortic: [0.9, 0] }, lv: { ees: 0.8, vd: 45, p0: 0.6, v0: 85, lam: 0.022 }, stressed: 1600 } },
 };
 
 function deep(a, b) {

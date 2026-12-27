@@ -92,7 +92,8 @@ const CASES = {
     tS: 1.35, tP: 1.3, asc: 3.9, avT: 1, avOpen: 0.5, mvT: 0.12, tissue: [6, 9, 7] },
   mr: { engine: { valves: { mitral: [5, 0.45] }, la: { v0: 55, lam: 0.022, ees: 0.2 }, lv: { ees: 1.35, p0: 0.6, v0: 60, lam: 0.022 }, sys: { r: 0.68 }, stressed: 1900 },
     prol: 1, mvT: 0.32, deep: 3, tissue: [11, 8, 10] },
-  ms: { from: 'ms', engine: { valves: { mitral: [1.0, 0] }, la: { ees: 0.15, lam: 0.10, v0: 125 }, pul: { cv: 3 }, stressed: 1900 },
+  /* Its RV is the normal one, not the preset's stronger one: this recipe is held as it was read on 26 December 2026. */
+  ms: { from: 'ms', engine: { valves: { mitral: [1.0, 0] }, la: { ees: 0.15, lam: 0.10, v0: 125 }, rv: { ees: 0.6 }, pul: { cv: 3 }, stressed: 1900 },
     dome: 1, mvT: 1, mvOpen: 0.62, smoke: 1, deep: 1, ivc: [2.0, 0.45], tissue: [7, 7, 8], tapseK: 1.15 },
   hcm: { engine: { lv: { ees: 5.5, vd: 8, p0: 0.7, lam: 0.044, v0: 30, hill: [0.24, 0.38, 1.6, 20] }, stressed: 1600 },
     tS: 1.95, tP: 1.05, thicken: 0.45, bulge: 1, sam: 1, mvT: 0.18, tissue: [5, 8, 6], tapseK: 1.15 },
@@ -111,7 +112,7 @@ const CASES = {
     avT: 0.15, avOpen: 0.92, deep: 1, tissue: [9, 8, 9], tapseK: 1.12 },
   hfref: { from: 'hfref', engine: {},
     thicken: 0.7, laK: 1.08, ivc: [2.1, 0.40], tissue: [6, 7, 6], tapseK: 1.40 },
-  lflg: { engine: { valves: { aortic: [1.1, 0] }, lv: { ees: 0.7, vd: 45, p0: 0.6, v0: 85, lam: 0.022 }, stressed: 1600 },
+  lflg: { engine: { valves: { aortic: [0.9, 0] }, lv: { ees: 0.8, vd: 45, p0: 0.6, v0: 85, lam: 0.022 }, stressed: 1600 },
     avT: 0.85, avOpen: 0.62, thicken: 0.75, tissue: [6, 8, 6], tapseK: 1.42 },
   /* Right-heart lesions. They do not retune the held left-heart recipes. */
   tr: { engine: { valves: { tricuspid: [7.0, 0.50] }, ra: { v0: 36 }, stressed: 1750 },

@@ -482,7 +482,7 @@
         'Late-peaking dagger-shaped outflow signal, unlike the symmetric envelope of aortic stenosis' ],
       quantitative: [
         'Obstruction is significant at a resting or provoked gradient of 50 mmHg or more',
-        'Two thirds obstruct only on provocation, so Valsalva or exercise is required',
+        'About a third obstruct at rest and another third only on provocation, so a low resting gradient calls for Valsalva, then exercise',
         'Maximal wall thickness 30 mm or more is a sudden death risk marker in its own right' ] },
 
     { id: 'amyloid', name: 'Cardiac amyloidosis',
@@ -493,7 +493,7 @@
         'Apical sparing on longitudinal strain — the cherry-on-top pattern',
         'Granular sparkling myocardium, thickened valves and interatrial septum, small effusion' ],
       quantitative: [
-        'Wall thickness above 12 mm with low voltage should trigger bone scintigraphy',
+        'Wall thickness of 12 mm or more with low voltage should prompt a monoclonal protein screen first, then bone scintigraphy once AL is excluded',
         'Restrictive filling with a reduced e′ and E/e′ read with the other ASE 2025 filling-pressure findings, despite a preserved ejection fraction' ] },
 
     { id: 'tamponade', name: 'Cardiac tamponade',

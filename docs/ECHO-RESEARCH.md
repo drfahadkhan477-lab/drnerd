@@ -156,3 +156,27 @@ the PWA extracts content-addressed JPEG files and precaches them for first-use
 offline viewing. The split app also strips comments from its application
 handlers to preserve the existing transfer budget without changing source
 documentation or weakening the test.
+
+## Value check, 27 December 2026
+
+The physiology models, the lesion presets, Echo Studio's tables and its hearts were read against published figures.
+What was wrong was changed, each with a check; the drawn stenosis (0.8 and 1.0 cm²) and leak (0.45 cm²) held for the
+owner were not. The figures are from abstracts and tables, and this is not a clinical review.
+
+- **End-diastolic pressure** was read at the atrial kick instead of the R wave, for the rounding described above. It is
+  now read at the R wave: 12 mmHg rather than 6 in the normal heart. Everything the cath lab and its question say of
+  end-diastolic pressure moves with it.
+- **Mitral stenosis in the Rhythm Lab** held right and left atrial means both near 19 mmHg, which is equalisation, not
+  stenosis. Before valvuloplasty the medians are 8 and 18 mmHg (58 patients,
+  [PMC11431111](https://pmc.ncbi.nlm.nih.gov/articles/PMC11431111/)).
+- **Chronic mitral regurgitation in the Rhythm Lab**, called compensated, had a right atrium at 21 mmHg over a left at
+  13, and an aorta at 163 over 104. With 60 mL or more regurgitant, patients with a preserved ventricle had 7 ± 4 and
+  a wedge of 14 ± 4 ([PMC6307562](https://pmc.ncbi.nlm.nih.gov/articles/PMC6307562)).
+- **Low-flow, low-gradient stenosis** was given 1.1 cm², outside its own definition of 1.0 cm² or less. It has 0.9.
+- **Hypertrophic cardiomyopathy**: "two thirds obstruct only on provocation" was wrong. Of 320 patients, 37% had 50 mmHg
+  at rest and another 33% obstructed only with exercise (Maron 2006, PMID 17088454).
+- **Amyloidosis**: the monoclonal protein screen comes first, and scintigraphy once AL is excluded
+  ([ACC 2023](https://www.acc.org/Latest-in-Cardiology/ten-points-to-remember/2023/01/19/14/49/2023-acc-consensus-on-cardiac-amyloidosis)).
+- **Doppler direction**: the aortic and pulmonary leaks, and the pulmonic jet, were on the wrong side of the baseline.
+
+The annular velocity and E/e′ cutoffs were read again in the 2025 ASE document's own figures and stand.

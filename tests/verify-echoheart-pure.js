@@ -158,12 +158,12 @@ head('each line of "What to look for" is shown');
 head('what the Doppler hears');
 {
   /* The valve each continuous wave runs through is said here, and not read from the table, so that a wrong one there is caught. */
-  const THROUGH = { as: 'zav', mr: 'zmv', ms: 'zmv', hcm: 'zav', 'rv-strain': 'ztv', ar: 'zav', lflg: 'zav', tr: 'ztv', ps: 'zpv', pr: 'zpv', plflg: 'zav', fmr: 'zmv', amr: 'zmv' }, LEAKS = ['mr', 'rv-strain', 'ar', 'tr', 'pr', 'fmr', 'amr'], cw = HEARTS.filter(id => S.TRACES[S.traceOf(id)].kind === 'CW');
+  const THROUGH = { as: 'zav', mr: 'zmv', ms: 'zmv', hcm: 'zav', 'rv-strain': 'ztv', ar: 'zav', lflg: 'zav', tr: 'ztv', ps: 'zpv', pr: 'zpv', plflg: 'zav', fmr: 'zmv', amr: 'zmv' }, LEAKS = ['mr', 'rv-strain', 'ar', 'tr', 'pr', 'fmr', 'amr'], TOWARD = ['ar', 'pr'], cw = HEARTS.filter(id => S.TRACES[S.traceOf(id)].kind === 'CW');
   const valve = (id, t) => H.read(H.beat(id), THROUGH[id], t), speed = (id, name, t) => S.TRACES[name].v(id, H.state(id, t), t), heard = id => S.clicks(id, S.traceOf(id), 3);
   const off = cw.filter(id => heard(id).length !== 6 || heard(id).some(t => (valve(id, t - 1 / 128) > 0.05) === (valve(id, t + 1 / 128) > 0.05)));
   ok('a continuous wave clicks as its own valve opens and as it shuts, twice a beat, and the other traces have no click', J(cw.slice().sort()) === J(Object.keys(THROUGH).sort()) && off.length === 0 && HEARTS.every(id => cw.includes(id) || heard(id).length === 0), off.join(' ') || cw.map(id => id + ' ' + heard(id).slice(0, 2).map(t => t.toFixed(2)).join(' ')).join(', '));
   /* A beat is 64 samples joined up, so this is asked a sample away from where the valve moves. */
-  const stray = cw.map(id => { const leaks = LEAKS.includes(id), not = t => leaks ? valve(id, t) > 0.5 : valve(id, t) < 0.02; let most = 0, out = 0; for (let i = 0; i < 512; i++) { const t = i / 512, v = speed(id, S.traceOf(id), t), is = leaks ? Math.max(0, -v) : Math.abs(v); most = Math.max(most, is); if (not(t - 1 / 64) && not(t) && not(t + 1 / 64)) out = Math.max(out, is); } return [id, out / most]; });
+  const stray = cw.map(id => { const leaks = LEAKS.includes(id), not = t => leaks ? valve(id, t) > 0.5 : valve(id, t) < 0.02; let most = 0, out = 0; for (let i = 0; i < 512; i++) { const t = i / 512, v = speed(id, S.traceOf(id), t), is = leaks ? Math.max(0, TOWARD.includes(id) ? v : -v) : Math.abs(v); most = Math.max(most, is); if (not(t - 1 / 64) && not(t) && not(t + 1 / 64)) out = Math.max(out, is); } return [id, out / most]; });
   ok('a jet is blood through an open valve and a leak is blood through a shut one: the rest of the beat has neither', stray.length === 13 && stray.every(x => x[1] < 0.02), stray.map(x => x[0] + ' ' + (x[1] * 100).toFixed(0) + '%').join(', '));
   const read = [], slopes = [];
   for (const id of HEARTS) for (const name of new Set([S.traceOf(id)].concat(S.SIGNS[id].map(s => s.trace).filter(Boolean)))) for (const m of S.read(id, name, E).marks) { const v = t => Math.abs(speed(id, name, t)); read.push(m.text); if (v(m.t) < v(m.t - 0.02) || v(m.t) < v(m.t + 0.02)) slopes.push(id + ' ' + m.text); }
@@ -186,6 +186,13 @@ head('on the scan');
   ok('mitral regurgitation: in systole a jet runs back into the atrium, far past the limit of the colour, and in a normal heart nothing runs that way', leaks > 2 * Scan.NYQUIST && none < 0.05, `${leaks.toFixed(2)} and ${none.toFixed(2)} m/s, the limit ${Scan.NYQUIST}`);
   ok('aortic regurgitation stores a diastolic velocity back into the ventricle, and the normal heart does not', H.beat('ar').ch.uav.lo < -2 && H.beat('normal').ch.uav.lo > -0.2, H.beat('ar').ch.uav.lo.toFixed(2) + ' vs ' + H.beat('normal').ch.uav.lo.toFixed(2));
   ok('pulmonary regurgitation stores a diastolic velocity back into the right ventricle, and the normal heart does not', H.beat('pr').ch.upv.lo < -1 && H.beat('normal').ch.upv.lo > -0.2, H.beat('pr').ch.upv.lo.toFixed(2) + ' vs ' + H.beat('normal').ch.upv.lo.toFixed(2));
+  /* Toward the probe is above the baseline. From the apex and from the parasternal short axis, blood leaves the heart away
+     from it, so a leak back through either valve comes toward it. */
+  const reach = (id, name) => { const v = Array.from({ length: 128 }, (_, i) => S.TRACES[name].v(id, H.state(id, i / 128), i / 128)); return [Math.min(...v), Math.max(...v)]; };
+  const arLeak = reach('ar', 'aortic-leak'), prLeak = reach('pr', 'pulmonic-leak'), psJet = reach('ps', 'pulmonic');
+  ok('on the Doppler, the aortic and pulmonary leaks run toward the probe and the forward flow through each valve away from it',
+     arLeak[1] > 4 && arLeak[0] < -1 && prLeak[1] > 1.5 && prLeak[0] < -0.5 && psJet[0] < -2 && psJet[1] < 0.2,
+     [['ar', arLeak], ['pr', prLeak], ['ps', psJet]].map(([k, r]) => k + ' ' + r.map(x => x.toFixed(1)).join(' to ')).join(', '));
   ok('pulmonic stenosis raises the pulmonary jet above the normal heart', H.beat('ps').ch.upv.hi > H.beat('normal').ch.upv.hi + 0.4, H.beat('ps').ch.upv.hi.toFixed(2) + ' vs ' + H.beat('normal').ch.upv.hi.toFixed(2));
   const efOf = id => E.ejectionFraction(H.beat(id).ch.vlv.hi, H.beat(id).ch.vlv.lo);
   const peakOf = id => Math.max(...S.read(id, S.traceOf(id), E).marks.map(mark => Math.abs(mark.v)));
