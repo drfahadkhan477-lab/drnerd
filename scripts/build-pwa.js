@@ -1075,7 +1075,7 @@ step('lift the cycle\'s diagrams and the 12-lead out of the app code', () => {
    after its mesh was baked stops the build here. */
 const onDemandModules = {
   echo: ['src/core/echo.js', 'src/core/echobeats.js', 'src/core/echoheart.js', 'src/core/echoscan.js', 'src/core/echosigns.js',
-    'src/ui/echoview.js', 'src/ui/echo.js', 'src/ui/echocontrols.js'],
+    'src/core/echolive.js', 'src/ui/echoview.js', 'src/ui/echo.js', 'src/ui/echocontrols.js'],
   claude: ['src/core/apexclaude.js'],
   heart3d: ['src/core/heart3d.js'],
 };

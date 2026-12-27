@@ -126,7 +126,8 @@
     var id = heartOf(s), views = viewsOf(id), g = signOf(s), mode = byKey(MODES, s.mode) || '2d', view = views.indexOf(s.view) >= 0 ? s.view : views[0], o;
     if (mode === 'doppler') view = G.TRACES[traceFor(s)].view;
     o = { id: id, view: view, mode: mode, trace: traceFor(s), sign: g, set: g && g.set || null, ghost: !!s.ghost,
-      title: id === 'normal' ? 'Normal heart' : byId(E.DISEASES, id).name, place: byId(E.VIEWS, view).name };
+      title: id === 'normal' ? 'Normal heart' : byId(E.DISEASES, id).name, place: byId(E.VIEWS, view).name,
+      gain: typeof s.gain === 'number' && isFinite(s.gain) ? s.gain : 1, hr: s.hr || 75, beatMs: 60000 / (s.hr || 75) };
     if (g) o.at = g.at;
     return o;
   }
@@ -150,7 +151,16 @@
     } else if (what === 'ghost') s.ghost = !s.ghost;
     else if (what === 'measure') { s.fields = G.measure(value, E) || {}; s.from = value; s.tab = 'calculator'; }
     else if (what === 'clear') { s.fields = {}; s.from = null; }
+    else if (what === 'gain') { s.gain = Math.max(0.5, Math.min(1.8, Number(value) || 1)); }
+    else if (what === 'hr' || what === 'preload' || what === 'afterload' || what === 'contractility') {
+      s[what] = Number(value);
+    } else if (what === 'rhythm') { s.rhythm = value === 'afib' ? 'afib' : 'sinus'; }
+    else if (what === 'physio-reset') { s.hr = 75; s.preload = 1; s.afterload = 1; s.contractility = 1; s.rhythm = 'sinus'; }
     return s;
+  }
+  function physioOf(s) {
+    s = s || {};
+    return { hr: s.hr || 75, preload: s.preload || 1, afterload: s.afterload || 1, contractility: s.contractility || 1, rhythm: s.rhythm === 'afib' ? 'afib' : 'sinus', seed: 1 };
   }
 
   /* The line under the picture: what is being read, or how to work it. */
@@ -198,12 +208,17 @@
   }
   function group(label, inner) { return '<span class="echo-seg" role="group" aria-label="' + esc(label) + '">' + inner + '</span>'; }
   function playHtml(on, ic) { return (ic ? ic(on ? 'pause' : 'play', 'icon-sm') : '') + '<span>' + (on ? 'Pause' : 'Play') + '</span>'; }
+  function physSlider(id, label, value, min, max, step, unit) {
+    return '<label class="echo-phys-field"><span>' + esc(label) + '</span>' +
+      '<input type="range" data-echo-phys="' + esc(id) + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + esc(value) + '" aria-label="' + esc(label) + '">' +
+      '<span class="echo-phys-val">' + esc(String(value)) + esc(unit) + '</span></label>';
+  }
 
   /* The picture, what works it, and `notes`, which are read beside it: under
      it, with the picture held at the top, or in a second column. The canvas
      itself is put into .echo-screen once the screen is in the document. */
   function liveHtml(state, ic, notes) {
-    var s = state || {}, o = look(s), n = (H.CASES[o.id] || {}).beats || 3;
+    var s = state || {}, o = look(s), liveBeat = H.beat(o.id), n = (liveBeat && liveBeat.rhythm === 'afib' ? liveBeat.beats : (H.CASES[o.id] || {}).beats) || 3;
     return '<div class="echo-live"><div class="echo-stage"><div class="echo-screen"></div><div class="echo-console">' +
       '<div class="echo-bar"><button type="button" class="echo-key echo-play" data-echo-do="play">' + playHtml(s.playing !== false, ic) + '</button>' +
       '<input type="range" class="echo-cine" min="0" max="' + (n - CINE_STEP) + '" step="' + CINE_STEP + '" value="0" style="--beats:' + n + '" aria-label="Place in the heartbeat"></div>' +
@@ -212,7 +227,16 @@
       group('Stop at', '<button type="button" class="echo-key" data-echo-do="stop" data-value="full">End-diastole</button><button type="button" class="echo-key" data-echo-do="stop" data-value="empty">End-systole</button>') +
       (o.id === 'normal' ? '' : press('ghost', '', !!s.ghost, 'Normal outline')) + '</div>' +
       '<p class="echo-say" aria-live="polite">' + esc(captionOf(s)) + '</p></div></div>' +
-      '<div class="echo-notes"><div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id).map(function (v) { return press('view', v, v === o.view, esc(SHORT[v])); }).join('') + '</div>' + (notes || '') + '</div></div>';
+      '<div class="echo-notes"><div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id).map(function (v) { return press('view', v, v === o.view, esc(SHORT[v])); }).join('') + '</div>' +
+      '<div class="echo-phys" role="group" aria-label="Physiology and display">' +
+      physSlider('hr', 'Heart rate', s.hr || 75, 50, 110, 1, ' /min') +
+      physSlider('preload', 'Preload', s.preload || 1, 0.7, 1.4, 0.05, '×') +
+      physSlider('afterload', 'Afterload', s.afterload || 1, 0.7, 1.6, 0.05, '×') +
+      physSlider('contractility', 'Contractility', s.contractility || 1, 0.6, 1.6, 0.05, '×') +
+      physSlider('gain', 'Display gain', s.gain || 1, 0.5, 1.6, 0.05, '×') +
+      press('rhythm', (s.rhythm === 'afib' ? 'sinus' : 'afib'), s.rhythm === 'afib', s.rhythm === 'afib' ? 'Sinus rhythm' : 'Atrial fibrillation') +
+      '<button type="button" class="echo-key" data-echo-do="physio-reset">Reset physiology</button></div>' +
+      (notes || '') + '</div></div>';
   }
   function getHtml(viewId) {
     return '<h3>Getting this view</h3><div class="echo-get">' + chestHtml(viewId) + viewCardHtml(viewId) + '</div>';
@@ -505,6 +529,7 @@
       '<button class="btn sb-back" type="button" data-action="goLabs">' + ic('arrow-left', 'icon-sm') + 'Labs</button>' +
       '<header class="page-head"><span class="page-eyebrow">' + ic('waveform', 'icon-sm') + 'Labs</span><h1 class="page-title">Echo Studio</h1>' +
       '<p class="page-sub">Acquire, measure, interpret: explore views, connect findings and practise the arithmetic.</p></header>' +
+      '<p class="echo-edu" role="note">Educational Simulation Only — Not for Clinical Diagnosis</p>' +
       tabsHtml(active) +
       '<div class="echo-panel" id="echo-panel" role="tabpanel" aria-labelledby="echo-tab-' + esc(active) + '">' + body + '</div>' +
       '<details class="echo-guidance"><summary>Current guidance &amp; study scope</summary><p>Teaching reference, not a diagnostic report. Valve bands retain their named guideline editions; diastolic teaching reflects the ASE update. Sources open online; this summary works offline.</p>' +
@@ -515,7 +540,7 @@
   root.EchoUI = {
     FIELDS: FIELDS, DERIVED: DERIVED,
     esc: esc, txt: txt, fmt: fmt, tabId: tabId, tabsHtml: tabsHtml,
-    look: look, step: step, viewsOf: viewsOf, captionOf: captionOf, probeAt: probeAt, probeMove: probeMove, playHtml: playHtml,
+    look: look, step: step, physioOf: physioOf, viewsOf: viewsOf, captionOf: captionOf, probeAt: probeAt, probeMove: probeMove, playHtml: playHtml,
     liveHtml: liveHtml, viewCardHtml: viewCardHtml, scaleHtml: scaleHtml, holeHtml: holeHtml,
     diseaseListHtml: diseaseListHtml, notesHtml: notesHtml, measuredHtml: measuredHtml, measureRowHtml: measureRowHtml,
     referenceHtml: referenceHtml, visualHtml: visualHtml, compute: compute, fieldsHtml: fieldsHtml,

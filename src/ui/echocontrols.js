@@ -62,20 +62,61 @@ function tap(e) {
   if (what === 'play') return live.play(!live.state().playing);
   if (what === 'stop') return live.stop(value);
   if (what === 'speed') return live.speed(Number(value));
-  env.ui().step(env.echo(), what, value); follow();
+  env.ui().step(env.echo(), what, value);
+  if (what === 'rhythm' || what === 'physio-reset' || what === 'disease') {
+    applyPhysio().then(() => env.render());
+    return;
+  }
+  follow();
 }
-function slide(e) { const c = e.target; if (live && c && c.classList && c.classList.contains('echo-cine')) { live.play(false); live.seek(Number(c.value)); } }
+function slide(e) {
+  const c = e.target;
+  if (live && c && c.classList && c.classList.contains('echo-cine')) { live.play(false); live.seek(Number(c.value)); return; }
+  if (c && c.getAttribute && c.getAttribute('data-echo-phys') === 'gain') {
+    page.env.ui().step(page.env.echo(), 'gain', c.value); follow();
+  }
+}
+function physChange(e) {
+  const c = e.target; if (!c || !c.getAttribute) return;
+  const what = c.getAttribute('data-echo-phys'); if (!what || what === 'gain') return;
+  page.env.ui().step(page.env.echo(), what, c.value);
+  applyPhysio().then(() => {
+    if (page.env.screen() !== 'echo') return;
+    page.env.render();
+    const again = page.doc.querySelector('[data-echo-phys="' + what + '"]');
+    if (again && again.focus) again.focus();
+  });
+}
+function readyCirc() {
+  if (root.Circulation) return Promise.resolve();
+  const load = page.env.loadCirculation && page.env.loadCirculation();
+  return load && typeof load.then === 'function' ? load : Promise.resolve();
+}
+function applyPhysio() {
+  const ui = page.env.ui(), s = page.env.echo(), id = ui.look(s).id, over = ui.physioOf(s);
+  /* Named hearts stay on the baked beats. Circulation is loaded only when a control has left rest. */
+  if (root.EchoLive && !root.EchoLive.changed(over)) { root.EchoLive.clear(id); return Promise.resolve(); }
+  return readyCirc().then(() => {
+    if (!root.EchoLive) return;
+    try { root.EchoLive.apply(id, over); } catch (_) { /* named hearts stay baked if the engine cannot run */ }
+  });
+}
 
 function mount(doc, env) {
   const host = env.screen() === 'echo' ? doc.querySelector('.echo-studio .echo-screen') : null;
   if (!host) { if (live) live.detach(); }
-  if (!page && env.screen() === 'echo') { page = { doc, env }; doc.addEventListener('click', tap); doc.addEventListener('input', slide); }
+  if (!page && env.screen() === 'echo') { page = { doc, env }; doc.addEventListener('click', tap); doc.addEventListener('input', slide); doc.addEventListener('change', physChange); }
   if (!host) return;
   if (!live) live = root.EchoView.create({ doc, win: env.win(), reduced: () => env.reducedMotion(), changed, moved });
   live.show(env.ui().look(env.echo())); live.attach(host); changed(live.state()); moved(live.state());
+  applyPhysio().then(() => { if (!live || !host) return; live.show(env.ui().look(env.echo())); changed(live.state()); });
   /* On a phone the diagnoses are one row that slides: the one that is chosen is brought into it. */
   const list = at('.echo-list'), on = at('.echo-pick.on'); if (list && on && list.scrollWidth > list.clientWidth) list.scrollLeft = on.offsetLeft - (list.clientWidth - on.offsetWidth) / 2;
 }
 
 root.EchoControls = { mount, view: () => live };
+root.SystoleEchoStudio = {
+  getState() { const liveView = live && live.state(); return { echo: page && page.env.echo(), view: liveView, physio: page && page.env.ui() ? page.env.ui().physioOf(page.env.echo()) : null, snapshot: root.EchoLive ? root.EchoLive.snapshot(page && page.env.ui() ? page.env.ui().look(page.env.echo()).id : 'normal') : null }; },
+  setParam(name, value) { if (!page) return { ok: false }; page.env.ui().step(page.env.echo(), name, value); return applyPhysio().then(() => { page.env.render(); return { ok: true }; }); },
+};
 })(typeof window !== 'undefined' ? window : module.exports);

@@ -1404,6 +1404,7 @@ window.ECHO_MEDIA = {fourChamber:'data:image/jpeg;base64,@@SLOT[asset:assets/ech
 @@SLOT[src:src/core/echoheart.js]@@
 @@SLOT[src:src/core/echoscan.js]@@
 @@SLOT[src:src/core/echosigns.js]@@
+@@SLOT[src:src/core/echolive.js]@@
 @@SLOT[src:src/ui/echoview.js]@@
 @@SLOT[src:src/ui/echo.js]@@
 @@SLOT[src:src/ui/echocontrols.js]@@
@@ -1421,7 +1422,8 @@ const ECHO_LOAD=EchoScreen.loader();
 const ECHO_ENV={echo:()=>ECHO,ui:()=>typeof EchoUI!=='undefined'?EchoUI:undefined,render:()=>render(),repaint:()=>echoRepaintResults(),
   src:()=>window.ECHO_SRC,screen:()=>S.screen,show:()=>{ S.screen='echo'; render(); },icon:(name,cls)=>icon(name,cls),
   controls:()=>typeof EchoControls!=='undefined'?EchoControls:undefined,win:()=>window,toTop:()=>toTop(),
-  reducedMotion:()=>!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)};
+  reducedMotion:()=>!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+  loadCirculation:()=>typeof loadCirculation==='function'?loadCirculation():null};
 function buildEchoScreen(){ return EchoScreen.screenHtml(document,ECHO_LOAD,ECHO_ENV); }
 function goEcho(){ EchoScreen.go(ECHO_LOAD,ECHO_ENV); }
 function echoRepaintResults(){ EchoScreen.repaint(document,ECHO_ENV); }

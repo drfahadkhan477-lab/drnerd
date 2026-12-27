@@ -10,8 +10,17 @@
 /* The Apex button floats over the foot of the screen. The picture's controls, the notes and the calculator end before it. */
 .echo-console,.echo-notes,.echo-calc{padding-right:calc(7.5rem + env(safe-area-inset-right));box-sizing:border-box}
 /* In portrait the page's column scrolls under the bar, not the window (apex.css). */
-@media(min-width:700px) and (orientation:portrait){.echo-studio{--echo-top:8px}}
+@media(min-width:700px) and (orientation:portrait){
+  .echo-studio{--echo-top:8px}
+  /* The educational banner takes a line above the picture; the portrait fan shrinks so the mode, speed and stop keys stay on the first screen. */
+  #shell:not(.ai-open) .echo-studio .echo-screen{max-width:min(100%, calc((100vh - var(--navh) - var(--sat) - 36rem) * 1.32))}
+}
 
+.echo-edu{margin:6px 0 0;padding:6px 10px;border:1px solid var(--border);border-radius:12px;background:var(--amber-bg);color:var(--amber-ink);font-size:var(--t-tiny);font-weight:600}
+.echo-phys{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0 0}
+.echo-phys-field{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;font-size:var(--t-meta);color:var(--muted)}
+.echo-phys-field input{grid-column:1/-1;width:100%;min-height:44px}
+.echo-phys-val{font-family:var(--font-mono);color:var(--text)}
 .echo-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
 .echo-tab{font:inherit;min-height:44px;box-sizing:border-box;padding:8px 18px;border-radius:999px;cursor:pointer;
   background:var(--card);color:var(--muted);border:1px solid var(--border)}
@@ -41,7 +50,7 @@
 /* ── the picture ── */
 .echo-stage{display:contents}
 .echo-screen{position:relative;overflow:hidden;border-radius:18px;background:var(--echo-image-bg);
-  width:100%;max-width:calc((100vh - var(--navh) - var(--sat) - 40px) * 1.32);margin:0 auto}
+  width:100%;max-width:calc((100vh - var(--navh) - var(--sat) - 148px) * 1.32);margin:0 auto}
 .echo-screen::before{content:"";display:block;padding-top:75.5%}
 .echo-canvas{position:absolute;top:0;left:0;width:100%;height:100%;cursor:ew-resize;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 /* Held in sight. The ring of page colour covers what passes behind its round corners. */
@@ -115,7 +124,7 @@
   #shell:not(.ai-open) .echo-stage .echo-screen{position:relative;top:auto;box-shadow:none}
   #shell:not(.ai-open) .echo-notes>.echo-views{margin-top:0}
   /* First paint at 1180×820: the picture is held to the room left above the mode, speed and stop keys. A shorter landscape window keeps a usable picture, and the keys are reached by scrolling. */
-  #shell:not(.ai-open) .echo-screen{max-width:min(100%, max(240px, calc((100vh - var(--navh) - var(--sat) - 31.5rem) * 1.325)))}
+  #shell:not(.ai-open) .echo-screen{max-width:min(100%, max(240px, calc((100vh - var(--navh) - var(--sat) - 36.5rem) * 1.325)))}
   /* The notes column is the narrow one, and Apex keeps 7.5 rem of it: the chest stands over the instructions, so the values have the card. */
   #shell:not(.ai-open) .echo-get{grid-template-columns:minmax(0,1fr)}
   #shell:not(.ai-open) .echo-get .echo-chest{max-width:112px;margin:0 auto}

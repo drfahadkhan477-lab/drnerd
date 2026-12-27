@@ -5,8 +5,9 @@
    WHERE THE MOTION COMES FROM. Chamber volumes, how far each valve is open and how fast blood goes through it are the
    circulation engine's (src/core/circulation.js), run once for each recipe in CASES and kept in src/core/echobeats.js
    (tools/echo-bake.js writes it; tests/verify-echoheart-pure.js runs the engine again and compares). So the picture, its
-   ECG and its Doppler trace are one event, as the rest of the app's physiology is. Running the engine as a diagnosis is
-   tapped costs a third of a second each, on the thread that draws.
+   ECG and its Doppler trace are one event, as the rest of the app's physiology is. Named hearts keep those baked beats.
+   A change of rate, preload, afterload, contractility or rhythm is solved again by src/core/echolive.js and installed
+   here with useBeat(), so the picture still reads one beat.
 
    WHAT IS DRAWN AND NOT COMPUTED, said here because the picture cannot say it: the shapes. Where a wall runs, how a
    leaflet domes, the septal bounce, a free wall caving in: these are teaching shapes, set so that each sign the
@@ -111,8 +112,14 @@ const CASES = {
    Read between samples by a cubic that also smooths the steps. */
 const LEVELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const BREATH = 5;                                      // beats to a breath: 0.8 s and 4 s, the engine's own
-const decoded = {};
+const decoded = {}, liveBeats = {};
+function useBeat(id, packed) {
+  if (!packed) { delete liveBeats[id]; delete decoded[id]; return; }
+  liveBeats[id] = packed;
+  decoded[id] = packed;
+}
 function beat(id) {
+  if (liveBeats[id]) return liveBeats[id];
   if (decoded[id]) return decoded[id];
   const D = root.EchoBeats, raw = D.data[id], n = D.n * raw.beats, ch = {};
   D.channels.forEach((name, c) => {
@@ -120,7 +127,7 @@ function beat(id) {
     for (let i = 0; i < n; i++) a[i] = lo + (hi - lo) * LEVELS.indexOf(raw.s[c * n + i]) / 63;
     ch[name] = { a, lo, hi };
   });
-  return (decoded[id] = { n, beats: raw.beats, ch });
+  return (decoded[id] = { n, beats: raw.beats, beatSec: 0.8, hr: 75, ch });
 }
 function read(b, name, t) {
   const a = b.ch[name].a, n = b.n, x = (((t % b.beats) + b.beats) % b.beats) / b.beats * n, i = Math.floor(x), f = x - i, u = 1 - f;
@@ -490,5 +497,5 @@ function pose(view, s) {
   return q;
 }
 
-root.EchoHeart = { TISSUE, CASES, SHAPE, BASE, LEVELS, BREATH, POSES, DAGGER, dagger, state, blend, pose, ecg, beat, read, breath, narrowed, hump, smooth, mix, clamp, curve, lvAcross, lvAlong };
+root.EchoHeart = { TISSUE, CASES, SHAPE, BASE, LEVELS, BREATH, POSES, DAGGER, dagger, state, blend, pose, ecg, beat, useBeat, read, breath, narrowed, hump, smooth, mix, clamp, curve, lvAcross, lvAlong };
 })(typeof window !== 'undefined' ? window : module.exports);
