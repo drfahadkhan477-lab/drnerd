@@ -170,7 +170,7 @@
     } else if (what === 'blind') {
       /* value is where chance comes from, handed in so that a question can be asked again in a test. */
       s.asked = s.asked || []; s.blind = B.start(s.asked.map(function (q) { return q.id; }), typeof value === 'function' ? value : Math.random); s.asked.push(s.blind);
-      s.disease = null; s.pathCase = null; s.sign = null; s.trace = null; s.ghost = false; s.mode = '2d'; s.view = viewsOf('normal')[0]; step(s, 'physio-reset');
+      s.disease = null; s.pathCase = null; s.sign = null; s.trace = null; s.ghost = false; s.tab = 'reference'; /* where it is asked, whichever tab lists it */ s.mode = '2d'; s.view = viewsOf('normal')[0]; step(s, 'physio-reset');
     } else if (what === 'name') {
       if (asking(s) && B.answer(s.blind, value).done) { s.disease = byId(E.DISEASES, s.blind.id) ? s.blind.id : null; if (viewsOf(heartOf(s)).indexOf(s.view) < 0 && s.mode !== 'doppler') s.view = viewsOf(heartOf(s))[0]; }
     } else if (what === 'ghost') s.ghost = !s.ghost;
