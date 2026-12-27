@@ -56,7 +56,7 @@ function render(id) {
   if (id === 'as' || id === 'lflg' || id === 'plflg' || id === 'hcm') murmur(samples, rate, beatSec, t => openAt(id, 'zav', t) && Math.abs(id === 'hcm' ? EchoHeart.state(id, t).ulvot : u(t)) > 0.4, 0.22, 180);
   if (id === 'mr' || id === 'fmr' || id === 'amr') murmur(samples, rate, beatSec, t => !openAt(id, 'zmv', t) && m(t) < -0.2, 0.2, 260);
   if (id === 'ar') murmur(samples, rate, beatSec, t => !openAt(id, 'zav', t) && u(t) < -0.2, 0.2, 320);
-  if (id === 'ms') murmur(samples, rate, beatSec, t => openAt(id, 'zmv', t) && m(t) > 0.4, 0.16, 70);
+  if (id === 'ms' || id === 'pms') murmur(samples, rate, beatSec, t => openAt(id, 'zmv', t) && m(t) > 0.4, 0.16, 70);
   if (id === 'tr') murmur(samples, rate, beatSec, t => !openAt(id, 'ztv', t) && tr(t) > 0.8, 0.2, 240);
   if (id === 'ps') murmur(samples, rate, beatSec, t => openAt(id, 'zpv', t) && pv(t) > 1.2, 0.2, 200);
   if (id === 'pr') murmur(samples, rate, beatSec, t => !openAt(id, 'zpv', t) && pv(t) < -0.2, 0.18, 300);

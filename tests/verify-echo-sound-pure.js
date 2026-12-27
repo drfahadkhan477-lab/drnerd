@@ -72,6 +72,9 @@ head('murmurs sit in the valve window');
   ok('acute mitral regurgitation is louder between its clicks than the normal heart is in that same stretch',
      amrAc > amrMc + 0.08 && amrSys > 2 * nMid && amrSys > 2 * S.energy(amr.samples, amr.rate, amr.beatSec, 0.78, 0.92),
      amrSys.toFixed(4) + ' vs normal ' + nMid.toFixed(4) + ', clicks ' + amrMc.toFixed(2) + '–' + amrAc.toFixed(2));
+  const pms = S.render('pms');
+  ok('prosthetic mitral stenosis is louder in diastole than in mid-systole',
+     S.energy(pms.samples, pms.rate, pms.beatSec, 0.70, 0.92) > 1.5 * S.energy(pms.samples, pms.rate, pms.beatSec, 0.34, 0.52));
 }
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');

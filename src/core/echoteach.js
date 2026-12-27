@@ -66,7 +66,7 @@ function viva(snap) {
   if (!r) return null;
   if (s.id === 'as' || s.id === 'lflg' || s.id === 'plflg') return { ask: 'What is this heart\'s peak left ventricular to aortic gradient, in mmHg?', value: round(r.peakLvAo, 0), unit: 'mmHg', tol: 1 };
   if (s.id === 'ar') return { ask: 'What is this heart\'s aortic diastolic pressure, in mmHg?', value: round(r.aoDia, 0), unit: 'mmHg', tol: 1 };
-  if (s.id === 'ms' || s.id === 'mr' || s.id === 'amr') return { ask: 'What is this heart\'s left atrial mean pressure, in mmHg?', value: round(r.laMean, 0), unit: 'mmHg', tol: 1 };
+  if (s.id === 'ms' || s.id === 'mr' || s.id === 'amr' || s.id === 'pms') return { ask: 'What is this heart\'s left atrial mean pressure, in mmHg?', value: round(r.laMean, 0), unit: 'mmHg', tol: 1 };
   if (s.id === 'hfref' || s.id === 'fmr' || s.id === 'rwma') return { ask: 'What is this heart\'s ejection fraction, in per cent?', value: round(r.ef * 100, 0), unit: '%', tol: 2 };
   if (s.id === 'hfpef' || s.id === 'hcm' || s.id === 'amyloid' || s.id === 'pnf' || s.id === 'rest') return { ask: 'What is this heart\'s left ventricular end-diastolic pressure, in mmHg?', value: round(r.lvEdp, 0), unit: 'mmHg', tol: 1 };
   if (s.id === 'tamponade' || s.id === 'constriction' || s.id === 'tr' || s.id === 'rvi') return { ask: 'What is this heart\'s right atrial mean pressure, in mmHg?', value: round(r.raMean, 0), unit: 'mmHg', tol: 1 };

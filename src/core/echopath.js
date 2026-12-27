@@ -46,6 +46,7 @@ const TIER1 = [
   { id: 'pnf', name: 'Pseudonormal filling', drawn: true },
   { id: 'rest', name: 'Restrictive filling', drawn: true },
   { id: 'rwma', name: 'Regional wall-motion abnormality', drawn: true },
+  { id: 'pms', name: 'Prosthetic mitral stenosis', drawn: true },
 ];
 
 /* Catheter-only recipes. They start from the engine preset of the same lesion
