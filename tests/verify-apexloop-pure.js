@@ -304,6 +304,20 @@ head('each answer keeps only the sources available when it was written');
      after[6].clipped && after[6].label==='Invented · 7' && !J(after).includes('do not copy') && !J(after).includes('"ci"'));
 }
 
+{
+  const note={kind:'r',id:'edition',title:'Manual',passage:'Pspan · line 1 · chars 1–12',
+    publication:'Atlas 2020',attribution:'abc1'};
+  const revised={...note,publication:'Birch 2024',attribution:'abc2'};
+  const w=world({hist:[{role:'user',content:'ask',apexOrigin:{provider:'gemini'}}],hits:[note],
+    replies:[{text:'',calls:calls(1,'search_question_bank')},{text:'Done'}],
+    tools:{search_question_bank:()=>({result:'updated',cite:[note,revised]})}});
+  await w.go();
+  const rows=w.hist[1]?.sources;
+  ok('a repeated span deduplicates within one attribution and preserves both publication snapshots',
+    rows?.length===2 && rows[0].publication==='Atlas 2020' && rows[0].attribution==='abc1' &&
+    rows[1].publication==='Birch 2024' && rows[1].attribution==='abc2');
+}
+
 head('6. six steps at most');
 {
   const many = world({ replies: Array.from({ length: 9 }, (_, i) => ({ text: 'step ' + (i + 1), calls: calls(1) })) });

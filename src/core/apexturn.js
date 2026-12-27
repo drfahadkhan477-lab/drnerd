@@ -83,9 +83,14 @@ async function run(st, d, q, hist, extra, explainOnly=false){
     for(const h of hits||[]){
       if(!h||!['r','q'].includes(h.kind)||typeof h.id!=='string'||!h.id)continue;
       const passage=h.kind==='r'&&typeof h.passage==='string'?h.passage.slice(0,80):'';
-      const key=JSON.stringify([h.kind,h.id,passage]);
+      // A publication can change while a reply is in flight. Keep both
+      // attributions even if the note ID and passage stayed the same.
+      // RefSeed's 32-bit fingerprint fits in seven base-36 digits.
+      const metadata=h.kind==='r'&&typeof h.publication==='string'&&typeof h.attribution==='string'
+        ? {publication:h.publication.slice(0,160),attribution:h.attribution.slice(0,7)}:{};
+      const key=JSON.stringify([h.kind,h.id,passage,metadata.attribution,metadata.publication]);
       const label=h.kind==='r'?h.title||'Untitled note':h.ch+' · '+h.n;
-      sources.set(key,{kind:h.kind,id:h.id,label:String(label).slice(0,160),...(passage?{passage}:{}),
+      sources.set(key,{kind:h.kind,id:h.id,label:String(label).slice(0,160),...metadata,...(passage?{passage}:{}),
         clipped:h.clipped===true||sources.get(key)?.clipped===true});
     }
   }

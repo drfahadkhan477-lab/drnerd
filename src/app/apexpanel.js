@@ -131,6 +131,7 @@ function panelHtml(head, q, hist, kit){
     const rows=m.sources.filter(h=>h&&['q','r'].includes(h.kind)&&typeof h.id==='string'&&
       typeof h.label==='string'&&typeof h.clipped==='boolean');
     if(rows.length!==m.sources.length)return '<small data-answer-sources>Source details unavailable.</small>';
+    const publication=h=>h.kind==='r'&&typeof h.publication==='string'&&h.publication?' · '+e(h.publication.slice(0,160)):'';
     const passage=h=>h.kind==='r'&&typeof h.passage==='string'&&h.passage?' · '+e(h.passage.slice(0,80)):'';
     const inspect=(h,i)=>m.role==='assistant'&&h.kind==='r'&&typeof h.passage==='string'&&/^P[a-z0-9]+ · /.test(h.passage)
       ? `<details data-passage="${index}" data-row="${i}"><summary>View local passage</summary><div></div></details>`:'';
@@ -138,7 +139,7 @@ function panelHtml(head, q, hist, kit){
     const warning=rows.some(h=>h.clipped)?' · Clipped text':'';
     return `<details data-answer-sources><summary>${title} (${rows.length})${warning}</summary>
       <small>Check claims against the originals. Retrieval alone cannot verify them.</small>
-      <ul>${rows.map((h,i)=>`<li>${h.kind==='q'?'Item':'Note'} · ${e(h.label)} · ${e(h.id)}${passage(h)}${h.clipped?' · Clipped':''}${inspect(h,i)}</li>`).join('')}</ul>
+      <ul>${rows.map((h,i)=>`<li>${h.kind==='q'?'Item':'Note'} · ${e(h.label)}${publication(h)} · ${e(h.id)}${passage(h)}${h.clipped?' · Clipped':''}${inspect(h,i)}</li>`).join('')}</ul>
     </details>`;
   }
   const msgs=hist.length

@@ -80,6 +80,15 @@ function spanLabel(body,start,text){
   return marker+(first===last?'line '+first:'lines '+first+'–'+last)+' · chars '+(start+1)+'–'+(start+text.length);
 }
 
+// Keep the publication short in local history. An edit beyond either
+// displayed label still matters, even when the passage itself is unchanged.
+function attributionOf(note){
+  const source=typeof note.source==='string'?note.source:'';
+  const publication=source.length>160?source.slice(0,159).replace(/[\uD800-\uDBFF]$/,'')+'…':source;
+  const attribution=root.RefSeed.hash(JSON.stringify([note.title||'Untitled note',source]));
+  return {publication,attribution};
+}
+
 // A restored source row is untrusted. Recompute the full label on the
 // current local span, including the original line numbers and fingerprint.
 // A source ellipsis is real text here. Never clip it a second time.
@@ -93,6 +102,12 @@ function readPassage(source,refs){
   const note=refs.find(r=>r.id===source.id);
   if(!note||typeof note.body!=='string'||end>note.body.length||
      String(note.title||'Untitled note').slice(0,160)!==source.label) return null;
+  // Older answers recorded the passage alone. Never infer a saved
+  // publication from the current copy of the note.
+  if(source.attribution!==undefined||source.publication!==undefined){
+    const current=attributionOf(note);
+    if(current.attribution!==source.attribution||current.publication!==source.publication) return null;
+  }
   const text=note.body.slice(start,end);
   return spanLabel(note.body,start,text)===source.passage?text:null;
 }
@@ -119,7 +134,9 @@ function grounded(userText,q,limit,budget,env){
     // A figure can accompany only the excerpt which actually fit. Keep
     // the cited keys and captions transient, out of the index and history.
     const figures=root.RefImport?root.RefImport.images(excerpt):[];
-    used+=block.length; parts.push(block); kept.push({...h.meta,clipped,figures,...(passage?{passage}:{})});
+    const metadata=root.RefSeed?attributionOf(r):{};
+    used+=block.length; parts.push(block);
+    kept.push({...h.meta,title:r.title||'Untitled note',clipped,figures,...metadata,...(passage?{passage}:{})});
   }
   return {used,full,
     text:`\n\nTHE FELLOW'S REFERENCE LIBRARY — these notes are the ONLY material you may teach from in this reply. Cite each by title.${compare?comparisonRule(kept,env.refs()):''}\n\n`+parts.join('\n\n'),

@@ -657,7 +657,7 @@ Recovery is usually complete within weeks.
           {headers:{'content-type':'text/event-stream'}});
       };
       for(const notes of [
-        [{id:'local-amber',title:'Amber <b>memo</b>',body:'Invented zygotest <b>evidence</b>. '+'Padding '.repeat(620)}],
+        [{id:'local-amber',title:'Amber <b>memo</b>',source:'Atlas <b>2020</b>',body:'Invented zygotest <b>evidence</b>. '+'Padding '.repeat(620)}],
         [{id:'local-green',title:'Green memo',body:'Invented zygotest evidence.'}], []
       ]){
         REF.splice(0,REF.length,...notes);
@@ -672,6 +672,7 @@ Recovery is usually complete within weeks.
       return {requests:calls.length, first:calls[0]?.includes('excerpt: truncated'),
         passages:labels.length===2 && labels.every((label,i)=>/^P[a-z0-9]+ · line 1 · chars 1–[0-9]+$/.test(label) &&
           calls[i].includes('passage: '+label)),
+        publication:calls[0]?.includes('Atlas <b>2020</b>') && calls.slice(1).every(c=>!c.includes('Atlas')),
         second:calls[1]?.includes('Green memo') && !calls[1].includes('Amber'),
         local:calls.every(c=>!c.includes('local-amber')&&!c.includes('local-green')),
         answers:CHATS._general.filter(m=>m.role==='assistant').map(m=>m.sources)};
@@ -701,6 +702,11 @@ Recovery is usually complete within weeks.
     stored[1]?.label.includes(observed.answers[1][0].passage) && /Green memo/.test(stored[1]?.label) && !/Amber|clipped/i.test(stored[1].label) &&
     /No retrieved sources/.test(stored[2]?.label));
 
+  ok('the escaped publication survives reload only on its own reply and stays out of later requests',
+    observed.publication && observed.answers[0]?.[0]?.publication==='Atlas <b>2020</b>' &&
+    !stored[0]?.markup && stored[0]?.label.includes('Atlas <b>2020</b>') &&
+    stored.slice(1).every(row=>!row.label.includes('Atlas')));
+
   head('inspect the original span from a saved answer');
   const inspected=await page.evaluate(async () => {
     const row=document.querySelector('#aiBody [data-answer-sources]');
@@ -708,7 +714,7 @@ Recovery is usually complete within weeks.
     if(!view)return {};
     const before=JSON.stringify(CHATS);
     const body='Invented zygotest <b>evidence</b>. '+'Padding '.repeat(620);
-    const note={id:'local-amber',title:'Amber <b>memo</b>',body};
+    const note={id:'local-amber',title:'Amber <b>memo</b>',source:'Atlas <b>2020</b>',body};
     REF.splice(0,REF.length,note);
     const show=async open=>{
       const changed=new Promise(resolve=>view.addEventListener('toggle',resolve,{once:true}));
@@ -720,6 +726,11 @@ Recovery is usually complete within weeks.
     const empty=!view.querySelector('div').textContent;
     const first=await show(true);
     const cleared=await show(false);
+    const original=note.source;
+    note.source='Birch 2024';
+    const reassigned=await show(true);
+    await show(false);
+    note.source=original;
     note.body=body.replace('Invented','Modified');
     const changed=await show(true);
     await show(false);
@@ -731,10 +742,12 @@ Recovery is usually complete within weeks.
     REF.splice(0);
     const gone=await show(true);
     return {empty,exact:first===body.slice(0,Number(/chars 1–(\d+)/.exec(row.textContent)[1])),
-      cleared:!cleared,unchanged:before===JSON.stringify(CHATS),changed,mock,gone};
+      cleared:!cleared,unchanged:before===JSON.stringify(CHATS),reassigned,changed,mock,gone};
   });
   ok('reopening a saved answer reads only its local span on demand and keeps it out of history',
     inspected.empty && inspected.exact && inspected.cleared && inspected.unchanged);
+  ok('the saved passage cannot be reopened under a different publication with identical text',
+    /unavailable/i.test(inspected.reassigned) && !/zygotest/.test(inspected.reassigned));
   ok('the inspector rechecks edited and deleted notes at each opening',
     [inspected.changed,inspected.gone].every(t=>/unavailable/i.test(t) && !/zygotest/.test(t)));
   ok('even a previously bound passage cannot be read in a mock block', inspected.mock==='');
