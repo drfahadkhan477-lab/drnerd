@@ -643,6 +643,36 @@
       quantitative: [
         'Right atrial mean pressure is higher than in the normal heart, read with the weak right ventricle',
         'This model draws the weak right ventricle it was given; it is a teaching picture, not a graded patient study' ] },
+
+    { id: 'pnf', name: 'Pseudonormal filling',
+      views: ['a4c', 'plax'],
+      measures: ['e-vel', 'e-prime', 'lavi'],
+      qualitative: [
+        'Mitral inflow whose E and A look like a normal heart',
+        'A slow mitral annulus, unlike the normal heart with the same inflow' ],
+      quantitative: [
+        'Left ventricular end-diastolic pressure is higher here than in the normal heart',
+        'This model draws the filling it was given; it is a teaching picture, not a graded patient study' ] },
+
+    { id: 'rest', name: 'Restrictive filling',
+      views: ['a4c', 'plax'],
+      measures: ['e-vel', 'e-prime', 'lavi'],
+      qualitative: [
+        'Early filling with hardly an atrial kick after it',
+        'An enlarged left atrium, without the thick walls of the drawn amyloid heart' ],
+      quantitative: [
+        'Left ventricular end-diastolic pressure is higher here than in pseudonormal filling',
+        'This model draws the filling it was given; it is a teaching picture, not a graded patient study' ] },
+
+    { id: 'rwma', name: 'Regional wall-motion abnormality',
+      views: ['plax', 'a4c'],
+      measures: ['lvef'],
+      qualitative: [
+        'The back wall thickens less than the septum',
+        'The cavity still empties, unlike the globally weak drawn ventricle' ],
+      quantitative: [
+        'The ejection fraction is lower than the normal heart and higher than the drawn globally weak ventricle',
+        'This model draws one wall that does not thicken; it is a teaching picture, not a graded patient study' ] },
   ];
 
   // Original teaching summaries; source documents remain on their publishers’ sites.
