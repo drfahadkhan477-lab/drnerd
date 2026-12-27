@@ -163,7 +163,7 @@ head('open: the fellow\'s words lead, their notes first');
 head('the page keeps the names, and hands the module every part it asks for');
 {
   const app = blankComments(fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8'));
-  const lines = ['function groundedContext(userText,q,limit=6,budget=CTX_BUDGET*3){ return ApexContext.grounded(userText,q,limit,budget,APEX_CONTEXT_ENV); }',
+  const lines = ['function groundedContext(userText,q,limit=6,budget=CTX_BUDGET*3,alreadySupplied){ return ApexContext.grounded(userText,q,limit,budget,{...APEX_CONTEXT_ENV,alreadySupplied}); }',
     'function retrievedContext(userText,q){ return ApexContext.retrieved(userText,q,APEX_CONTEXT_ENV); }'];
   ok('groundedContext and retrievedContext are one line each into the module', lines.every(l => app.split(l).length === 2));
   const slot = app.indexOf('@@SLOT[src:src/core/apexcontext.js]@@'), fence = app.indexOf('function refBlock('), env = app.indexOf('const APEX_CONTEXT_ENV={');

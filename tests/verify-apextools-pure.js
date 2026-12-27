@@ -137,15 +137,16 @@ head('a real grounded miss followed by repeated hits');
     fence: (tag, label, body) => '<note>' + body + '</note>'
   };
   const p = page({ grounded: () => true, ctxBudget: () => base,
-    groundedContext: (...args) => ApexContext.grounded(...args, library) });
+    groundedContext: (q, x, n, b, alreadySupplied) => ApexContext.grounded(q, x, n, b, { ...library, alreadySupplied }) });
   p.turn.groundedLeft = allowance;
   const search = query => p.run('search_question_bank', { query, limit: 6 });
   const miss = search('miss');
   ok('a real miss spends zero characters', !miss.cite.length && p.turn.groundedLeft === allowance);
   let total = 0, bounded = true;
-  const ids = [];
+  const ids = [], results = [];
   for (let i = 0; i < 4; i++) {
-    const { result, cite } = search('hit');
+    const { result, cite } = search(i === 1 ? 'other wording' : 'hit');
+    results.push(result);
     const blocks = result.match(/<note>x{3900}<\/note>/g) || [];
     const size = blocks.join('').length;
     total += size;
@@ -153,8 +154,18 @@ head('a real grounded miss followed by repeated hits');
       Number.isSafeInteger(p.turn.groundedLeft) && p.turn.groundedLeft >= 0 && total + p.turn.groundedLeft <= allowance;
     ids.push(cite.map(c => c.id));
   }
-  ok('complete note blocks respect both limits after a miss', bounded && total > 0 && p.turn.groundedLeft === 0);
-  ok('only the included notes are cited, in order', JSON.stringify(ids) === '[[1,2,3],[1,2,3],[1],[]]');
+  ok('complete blocks respect both limits and repeated evidence costs nothing after a miss',
+    bounded && total === refs.length * '<note></note>'.length + 6 * 3900 && p.turn.groundedLeft === allowance - total);
+  ok('overlapping searches reach the next complete notes and cite only newly supplied blocks',
+    JSON.stringify(ids) === '[[1,2,3],[4,5,6],[],[]]' && results.slice(2).every(r => /already supplied/i.test(r) && !r.includes('<note>')));
+  refs[1].body = 'Changed qualification.';
+  const changed = search('hit');
+  ok('an edit under an existing id supplies the revised passage once',
+    changed.result.includes('Changed qualification.') && JSON.stringify(changed.cite.map(h => h.id)) === '[2]' &&
+    !search('hit').cite.length);
+  p.turn.abort = new AbortController();
+  p.turn.groundedLeft = allowance;
+  ok('the next reply can retrieve the same notes again', JSON.stringify(search('hit').cite.map(h => h.id)) === '[1,2,3,4]');
   for (const used of [undefined, NaN, -1, 0, 0.5, 301]) {
     const bad = page({ grounded: () => true, groundedContext: () => ({ used, hits: [{ id: 1 }], text: 'marker' }) });
     const reply = bad.run('search_question_bank', {});

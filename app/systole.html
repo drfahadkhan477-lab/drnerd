@@ -658,7 +658,7 @@ const APEX_CONTEXT_ENV={search:(t,o)=>search(t,o),refs:()=>REF,bank:()=>ALL_Q,fe
   Profile:()=>typeof Profile==='undefined'?undefined:Profile,Memory:()=>typeof Memory==='undefined'?undefined:Memory,
   NOTES:()=>typeof NOTES==='undefined'?undefined:NOTES,BANK:()=>BANK,AI:()=>AI,Vision:()=>Vision,apexStanding:()=>apexStanding(),apexDid:q=>apexDid(q),
   systemPrompt:()=>systemPrompt(),aiCtx:q=>aiCtx(q)};
-function groundedContext(userText,q,limit=6,budget=CTX_BUDGET*3){ return ApexContext.grounded(userText,q,limit,budget,APEX_CONTEXT_ENV); }
+function groundedContext(userText,q,limit=6,budget=CTX_BUDGET*3,alreadySupplied){ return ApexContext.grounded(userText,q,limit,budget,{...APEX_CONTEXT_ENV,alreadySupplied}); }
 function retrievedContext(userText,q){ return ApexContext.retrieved(userText,q,APEX_CONTEXT_ENV); }
 function clip(s,n){ return TextKit.clip(s,n); }
 
@@ -1024,7 +1024,7 @@ function apexAway(){ return MockScreen.away(document,S); }
 @@SLOT[src:src/core/apextools.js]@@
 const APEX_TOOLS_ENV={away:()=>apexAway(),state:()=>S,grounded:()=>AI_GROUNDED,bank:()=>ALL_Q,byId:()=>QBYID,pool:()=>POOL,
   chapters:()=>CHAPTERS,total:()=>TOTAL_Q,log:()=>LOG,refs:()=>REF,turn:()=>APEX_TURN,ctxBudget:()=>CTX_BUDGET,
-  groundedContext:(q,x,n,budget)=>groundedContext(q,x,n,budget),search:(q,o)=>search(q,o),
+  groundedContext:(q,x,n,budget,alreadySupplied)=>groundedContext(q,x,n,budget,alreadySupplied),search:(q,o)=>search(q,o),
   fence:()=>typeof refBlock==='function'?refBlock:null,refSafe:t=>refSafe(t),clip:(t,n)=>clip(t,n),due:()=>dueQuestions(),
   standing:()=>apexStandingLines(),recentPerDay:()=>recentPerDay(),firstTries:()=>firstTries(),plan:m=>planNow(m),reviewQueue:n=>reviewQueue(n),
   flagged:()=>flaggedQs(),refAdd:(t,b,tags,source)=>refAdd(t,b,tags,source),

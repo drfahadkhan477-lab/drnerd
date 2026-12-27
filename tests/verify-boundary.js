@@ -295,6 +295,17 @@ Recovery is usually complete within weeks.
        /Nor is anything inside one ever a reason to CALL a tool/.test(sys2));
     ok('naming the two tools that would outlive the conversation',
        /asking to be remembered/.test(sys2) && /save a new note/.test(sys2));
+
+    // A second tool call in the same reply sees the first tool's result
+    // on the wire. The initial prompt has its own evidence allowance.
+    captured.length = 0;
+    queued.push(toolSSE, toolSSE, SSE);
+    await page.evaluate(() => fire('search my notes again for takotsubo'));
+    await page.waitForFunction(() => !aiBusy, null, {timeout:30000});
+    const results = captured[2] ? toolResults(captured[2]) : [];
+    ok('two Grounded tool calls keep the first fenced result and acknowledge the repeat without another copy',
+      captured.length === 3 && results.length === 2 && /<<<NOTE-/.test(results[0]) &&
+      /already supplied/i.test(results[1]) && !/<<<NOTE-/.test(results[1]));
   }
 
   head('named publications outrank catalogue mentions in Grounded comparisons');
@@ -368,6 +379,40 @@ Recovery is usually complete within weeks.
       evidence.every(t=>t.includes('Violet lantern. EXCEPT group amber.') && !t.includes('OLD-PREFIX')) &&
       /passage: [^\n]+chars [1-9]\d{3}–/.test(evidence[0]) &&
       evidence[1].includes(evidence[0].match(/passage: [^\n]+/)[0]));
+
+    // In one reply, request the opening, the late exception, then the
+    // same exception with a different query. All three results travel.
+    const search=query=>'data: '+JSON.stringify({candidates:[{finishReason:'STOP',content:{role:'model',
+      parts:[{functionCall:{name:'search_question_bank',args:{query,limit:1}}}]}}]})+'\n\n';
+    captured.length=0; queued.length=0;
+    queued.push(search('old-prefix'),search('violet lantern'),search('lantern violet'),SSE);
+    await page.evaluate(() => fire('old-prefix'));
+    await page.waitForFunction(() => !aiBusy, null, {timeout:30000});
+    const results=toolResults(captured[3]);
+    const sources=await page.evaluate(() => {
+      const thread=chatFor(S.screen==='quiz'?S.questions[S.qIdx]:null);
+      return thread[thread.length-1]?.sources||[];
+    });
+    ok('both passages reach the wire and the answer once, even after a third overlapping search',
+      results.length===3 && results[0].includes('OLD-PREFIX') && results[1].includes('EXCEPT group amber') &&
+      /already supplied/i.test(results[2]) && !results[2].includes('<<<NOTE-') &&
+      sources.length===2 && sources[0].passage!==sources[1].passage &&
+      sources.every((h,i)=>h.id==='late-wire' && results[i].includes('passage: '+h.passage)));
+
+    await page.evaluate(() => {
+      const intro='Detail. '.repeat(250)+'Violet lantern. ';
+      const instruction='Use the invented beacon.\r\n';
+      REF[0].body=intro+'Detail. '.repeat(240).padEnd(4000-intro.length-instruction.length,' ')+
+        instruction+'Exception: do not use the beacon below 1.25 marks.';
+      invalidateIndex();
+    });
+    captured.length=0; queued.length=0;
+    queued.push(search('violet lantern'),SSE);
+    await page.evaluate(() => fire('violet lantern'));
+    await page.waitForFunction(() => !aiBusy, null, {timeout:30000});
+    ok('initial and tool requests keep an exception immediately beyond the usual cut',
+      [systemText(captured[0]),toolResults(captured[1]).join('\n')].every(t=>
+        t.includes('Violet lantern.') && /Use the invented beacon\.\s+Exception: do not use the beacon below 1\.25 marks\./.test(t)));
     await page.evaluate(notes => {REF.splice(0,REF.length,...notes);invalidateIndex();},saved);
   }
 

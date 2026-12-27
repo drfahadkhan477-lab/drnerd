@@ -52,8 +52,17 @@ overlapping regions of the already-ranked note. Matching medical tokens
 take priority over distinct matching words. Ties favor the earlier region.
 The excerpt includes surrounding text and starts near a line or sentence
 boundary when possible. It keeps the existing 4,000-character allowance.
-Short notes and notes without a stronger late match retain the original
-opening. The question stem does not steer the passage selection.
+Short notes and notes whose opening region wins keep their original start.
+The question stem does not steer the passage selection.
+
+When a later region wins, a word cut can separate a recommendation from
+an exception. Apex looks near that cut for a short qualification such as
+“unless”, “exception” or “do not”. If it crosses the cut or immediately
+follows it, Apex can move the start to a later sentence or line boundary,
+keeping the winning region and the qualification in one continuous excerpt.
+The passage label, figure selection and repeat check use that final span.
+If there is too little room or no clear end to the qualification within
+the scan, the original cut stands.
 
 A single excerpt can still omit qualifications, particularly if the same
 terms occur in several places. Inspect the original note before relying
@@ -154,6 +163,24 @@ Invented-note regressions cover a qualification beyond the former tool excerpt,
 source attribution, explicit truncation, the requested note limit, and the
 match between budgeted evidence and citations. Each regression has been seen
 failing under its corresponding injected defect.
+
+### Repeated Grounded tool searches
+
+Within a reply, a search selects a passage from each ranked note before
+checking for repeats. Two searches can supply the opening and a later
+exception from the same note. A third search that returns the same
+exception skips that passage before budgeting. This leaves room for the
+next complete passage among the requested top matches. When all matches
+repeat, the tool points to the earlier results without sending another
+excerpt or adding citations. An empty search and a spent budget retain
+their own messages. The tool never searches deeper than the requested
+result limit to replace a repeat.
+
+A note ID, title, source, tags, excerpt and clipping flag identify what
+the tool supplied. Identical passages under different IDs stay distinct.
+An edit to a supplied field qualifies again. The comparison data lives
+only in memory for the reply. The initial prompt, the next reply and
+Open mode keep their existing retrieval behavior.
 
 ## Offline verification of A1 through A6
 
