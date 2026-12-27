@@ -562,6 +562,37 @@
         'A reduced ejection fraction is the finding this heart is drawn to show',
         'Chamber size and filling pressure are read with the clinical picture, not from the fraction alone' ] },
 
+    { id: 'tr', name: 'Tricuspid regurgitation',
+      views: ['a4c', 'psax-av', 'ivc'],
+      measures: ['tr-vmax', 'tapse', 'ivc-d'],
+      qualitative: [
+        'A systolic jet from the tricuspid valve back into the right atrium',
+        'The right atrium enlarges as the leak continues',
+        'The vena cava fills when the leak is more than mild' ],
+      quantitative: [
+        'The peak tricuspid velocity is read with the right heart, not as a pressure by itself',
+        'This model draws the leak the engine was given; it is a teaching picture, not a graded patient study' ] },
+
+    { id: 'ps', name: 'Pulmonic stenosis',
+      views: ['psax-av', 'a4c'],
+      measures: ['tapse', 'ivc-d'],
+      qualitative: [
+        'A narrowed pulmonic valve with a faster jet into the pulmonary artery',
+        'The right ventricle works against that valve' ],
+      quantitative: [
+        'Severity follows the peak velocity across the pulmonic valve, read with the right ventricle',
+        'This model reports its own jet; it is a teaching picture, not a graded patient study' ] },
+
+    { id: 'pr', name: 'Pulmonary regurgitation',
+      views: ['psax-av', 'a4c'],
+      measures: ['tapse', 'ivc-d'],
+      qualitative: [
+        'A diastolic jet from the pulmonary artery back into the right ventricle',
+        'The right ventricle sees that extra diastolic volume' ],
+      quantitative: [
+        'A short pressure half-time supports a larger leak, read with the right ventricle',
+        'This model draws the leak the engine was given; it is a teaching picture, not a graded patient study' ] },
+
     { id: 'lflg', name: 'Low-flow low-gradient aortic stenosis',
       views: ['plax', 'psax-av', 'a5c'],
       measures: ['lvot-d', 'lvot-vti', 'av-vmax', 'lvef'],

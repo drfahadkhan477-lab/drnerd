@@ -36,6 +36,9 @@ const TIER1 = [
   { id: 'rv-strain', name: 'Acute right ventricular strain', drawn: true },
   { id: 'hfref', name: 'Heart failure with reduced ejection fraction', drawn: true },
   { id: 'hfpef', name: 'Heart failure with preserved ejection fraction', drawn: true },
+  { id: 'tr', name: 'Tricuspid regurgitation', drawn: true },
+  { id: 'ps', name: 'Pulmonic stenosis', drawn: true },
+  { id: 'pr', name: 'Pulmonary regurgitation', drawn: true },
 ];
 
 /* Catheter-only recipes. They start from the engine preset of the same lesion

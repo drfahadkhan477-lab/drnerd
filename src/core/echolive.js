@@ -106,7 +106,7 @@ function channels(run, beats, n, beatSec) {
       umv: qmv > 0 ? through(qmv, V.mitral[0], atTime(run, 'zmv', t)) : V.mitral[1] ? -across(atTime(run, 'plv', t), atTime(run, 'pla', t)) : 0,
       uav: qav > 0 ? through(qav, V.aortic[0], zav) : V.aortic[1] && zav < 0.05 ? -across(atTime(run, 'pao', t), atTime(run, 'plv', t)) : 0,
       utr: across(atTime(run, 'prv', t), atTime(run, 'pra', t)),
-      upv: through(qpv, V.pulmonic[0], zpv),
+      upv: qpv > 0 ? through(qpv, V.pulmonic[0], zpv) : V.pulmonic[1] && zpv < 0.05 ? -across(atTime(run, 'ppa', t), atTime(run, 'prv', t)) : 0,
       eA: atTime(run, 'eA', t),
       eV: atTime(run, 'eV', t),
     };

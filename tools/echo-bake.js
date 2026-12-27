@@ -45,7 +45,7 @@ function run(id) {
     ch.vlv.push(r.v.lv[i]); ch.vrv.push(r.v.rv[i]); ch.vla.push(r.v.la[i]); ch.vra.push(r.v.ra[i]);
     ch.zmv.push(r.zmv[i]); ch.zav.push(r.zav[i]); ch.ztv.push(r.ztv[i]); ch.zpv.push(r.zpv[i]);
     ch.umv.push(r.qmv[i] > 0 ? through(r.qmv[i], V.mitral[0], r.zmv[i]) : V.mitral[1] ? -across(r.plv[i], r.pla[i]) : 0);
-    ch.uav.push(r.qav[i] > 0 ? through(r.qav[i], V.aortic[0], r.zav[i]) : V.aortic[1] && r.zav[i] < 0.05 ? -across(r.pao[i], r.plv[i]) : 0); ch.utr.push(across(r.prv[i], r.pra[i])); ch.upv.push(through(r.qpv[i], V.pulmonic[0], r.zpv[i]));
+    ch.uav.push(r.qav[i] > 0 ? through(r.qav[i], V.aortic[0], r.zav[i]) : V.aortic[1] && r.zav[i] < 0.05 ? -across(r.pao[i], r.plv[i]) : 0); ch.utr.push(across(r.prv[i], r.pra[i])); ch.upv.push(r.qpv[i] > 0 ? through(r.qpv[i], V.pulmonic[0], r.zpv[i]) : V.pulmonic[1] && r.zpv[i] < 0.05 ? -across(r.ppa[i], r.prv[i]) : 0);
   }
   return { beats, ch, params: r.p };
 }

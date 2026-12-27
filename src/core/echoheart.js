@@ -75,6 +75,7 @@ const SHAPE = {
   ivc: [1.7, 0.62],           // the vena cava's width, and how much of it a breath takes
   tissue: [10, 8.5, 9],       // the medial mitral annulus on tissue Doppler, cm/s: early and late diastole, systole
   tapseK: 1,                  // annular travel against the normal scale; below 1 only where the right ventricle is the lesion
+  tr: 0,                      // a tricuspid leak drawn on the four-chamber view
 };
 /* The dagger of a dynamic obstruction: little until mid-systole, a peak two thirds of the way through, and gone by the
    end. The engine has no outflow tract that narrows as it empties, so this one curve is drawn, and colour and Doppler
@@ -112,6 +113,13 @@ const CASES = {
     thicken: 0.7, laK: 1.08, ivc: [2.1, 0.40], tissue: [6, 7, 6], tapseK: 1.40 },
   lflg: { engine: { valves: { aortic: [1.1, 0] }, lv: { ees: 0.7, vd: 45, p0: 0.6, v0: 85, lam: 0.022 }, stressed: 1600 },
     avT: 0.85, avOpen: 0.62, thicken: 0.75, tissue: [6, 8, 6], tapseK: 1.42 },
+  /* Right-heart lesions. They do not retune the held left-heart recipes. */
+  tr: { engine: { valves: { tricuspid: [7.0, 0.50] }, ra: { v0: 36 }, stressed: 1750 },
+    tr: 1, rvBig: 0.35, ivc: [2.2, 0.38], tissue: [9, 8, 9] },
+  ps: { engine: { valves: { pulmonic: [1.1, 0] } },
+    tissue: [8, 8, 8], tapseK: 1.10 },
+  pr: { engine: { valves: { pulmonic: [4.0, 0.40] }, stressed: 1500 },
+    tissue: [9, 8, 9] },
 };
 
 /* ── the beat ─────────────────────────────────────────────────────────────────────────────────────────
@@ -168,7 +176,7 @@ function state(id, t, set) {
     la: 3.7 * Math.pow(Math.max(18, at('vla')) / 106, 0.48) * C.laK, ra: 3.8 * Math.pow(Math.max(18, at('vra')) / 120, 0.5),
     rvD: 3.6 * Math.pow(top('vrv') / 150, 0.8) * Math.sqrt(rv), rvBow: (0.55 + 0.25 * C.rvBig) * rv + 0.05,
     tapse: (C.rvStill ? 0.55 : 1) * C.tapseK * 3.2 * (1 - rv), rvApexIn: C.rvStill * 0.38 * systole,
-    insp, umv: at('umv'), uav: at('uav'), ulvot: C.sam ? Math.max(at('uav'), dagger(f)) : at('uav'), upv: at('upv'), utr: C.rvBig ? at('utr') * smooth(1 - 2 * at('ztv')) : 0, utv: 0.45 * at('ztv') * hump(f, 0.68, 0.74, 0.80, 1.0),
+    insp, umv: at('umv'), uav: at('uav'), ulvot: C.sam ? Math.max(at('uav'), dagger(f)) : at('uav'), upv: at('upv'), utr: (C.rvBig || C.tr) ? at('utr') * smooth(1 - 2 * at('ztv')) : 0, utv: 0.45 * at('ztv') * hump(f, 0.68, 0.74, 0.80, 1.0),
     sam: C.sam * hump(f, 0.30, 0.44, 0.56, 0.64), rvIn: C.rvIn * hump(f, 0.68, 0.74, 0.82, 0.94), raIn: C.raIn * hump(f, 0.16, 0.24, 0.34, 0.48),
     flat: C.flat * mix(0.62, 0.95, systole),
     ivcD: C.ivc[0], ivcC: C.ivc[1], hv: hepatic(C, f, insp), vein: C.prol || C.teth ? mix(0.45, -0.55, systole) : mix(0.42, 0.50, systole),
@@ -460,10 +468,11 @@ function psaxAv(p) {
   if (p.avT > 0.5) com.forEach(z => { const e = on(z, R * 0.84); put(k, disc(e[0], e[1], 0.19)); });
   const it = 0.16 + p.ias; put(K.VALVE, band(curve([[c[0] - 1.05, c[1] + R * 0.86], [c[0] - 1.55, c[1] + R + 1.1], [c[0] - 1.6, laY + la * 0.30]], false, 0.2), it, it * 1.4));
   const flow = [];
-  if (p.upv > 0.1) flow.push({ line: [[c[0] + 0.6, c[1] - R - 1.0]].concat(pa), w: [0.9, 0.82, 0.86, 0.9], v: p.upv, jet: 0, at: 1 });
+  if (p.upv > 0.1) flow.push({ line: [[c[0] + 0.6, c[1] - R - 1.0]].concat(pa), w: [0.9, 0.82, 0.86, 0.9], v: p.upv, jet: smooth((p.upv - 1.6) / 0.6), at: 1 });
+  if (p.upv < -0.2) flow.push({ line: [pa[0] || [c[0] + 2.2, c[1] + 0.6], [c[0] - 1.6, c[1] - R - 0.4]], w: [0.28, 0.7], v: -p.upv, jet: 1, at: 0, shell: true });
   if (p.uav > 0.15) flow.push({ line: [[c[0] - 0.05, c[1]], [c[0] + 0.05, c[1]]], w: [Math.max(0.2, h * 0.9), Math.max(0.2, h * 0.9)], v: p.uav, jet: smooth((p.uav - 2) / 0.8), at: 0, through: -1 });
   return { shapes: S, flow, depth: 15, chest: 1.7, labels: [['Ao', c[0] - 0.02, c[1] - 0.85], ['LA', c[0] + 0.6, laY + 0.1], ['RA', raC[0] - 0.1, raC[1] + 0.1], ['RV', c[0] - 2.2, c[1] - R - 0.45], ['PA', c[0] + 3.6, c[1] + 1.4]],
-    marks: { av: [c[0], c[1], R + 0.45], la: [c[0] + 0.6, laY, la * 0.55], ias: [c[0] - 1.5, c[1] + R + 0.9, 1.0] }, ghost: [disc(c[0], c[1], R), left, right, rv], orifice: open ? hole : null };
+    marks: { av: [c[0], c[1], R + 0.45], la: [c[0] + 0.6, laY, la * 0.55], ias: [c[0] - 1.5, c[1] + R + 0.9, 1.0], pa: [c[0] + 3.6, c[1] + 1.4, 1.3] }, ghost: [disc(c[0], c[1], R), left, right, rv], orifice: open ? hole : null };
 }
 
 /* ── SUBCOSTAL, along the vena cava ── the liver in front, the head to the right, so the vein opens there into the right

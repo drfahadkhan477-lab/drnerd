@@ -377,7 +377,7 @@ jobs:
         run: node tests/verify-echo-pure.js
       - name: Echo Studio computes only what was measured (65 checks)
         run: node tests/verify-echoui-pure.js
-      - name: the heart Echo Studio draws is the engine's, graded as the tables beside it say, its valves to scale and its signs in place (44 checks)
+      - name: the heart Echo Studio draws is the engine's, graded as the tables beside it say, its valves to scale and its signs in place (48 checks)
         run: node tests/verify-echoheart-pure.js
       - name: Echo Studio's listeners choose a tab and a disease, move focus along the tabs by key, and keep what is typed without drawing the field again; and its loader and way in (42 checks)
         run: node tests/verify-echoscreen-pure.js
