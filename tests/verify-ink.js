@@ -237,10 +237,12 @@ const TOOLS = () => {
         let a = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) a *= parseFloat(getComputedStyle(n).opacity);
         const c = T.parse(getComputedStyle(el).color), g = T.ground(el), seen = [0, 1, 2].map(i => c[i] * c[3] * a + g[i] * (1 - c[3] * a));
         let ratio = T.contrast(seen, g);
-        // The first search result varies by bank. Check every chapter ink on the same chip.
+        // The first search result varies by bank. Check every chapter's ink on this chip.
         if (sel === '.hit-ch') {
+          (window.__chip = window.__chip || []).push(T.parse(getComputedStyle(el).backgroundColor)[3]);
           for (const token of Object.values(CH_COLORS)) {
-            ratio = Math.min(ratio, T.contrast(T.colour(chInk(token)), g));
+            el.style.setProperty('--ch', token);   // each ink on its own chapter's tint, as the rows draw it
+            ratio = Math.min(ratio, T.contrast(T.colour(chInk(token)), T.ground(el)));
           }
         }
         return { name, ratio: Math.round(ratio * 100) / 100 }; }); }, probes);
@@ -313,7 +315,10 @@ const TOOLS = () => {
     await at(() => { openSearch(); }, () => { if (!document.getElementById('shell').classList.contains('ai-open')) toggleAI(); aiSettings(); });
     const unnamed = await page.evaluate(() => { const s = [...document.querySelectorAll('select')];
       return { n: s.length, bare: s.filter(x => !x.labels.length && !(x.getAttribute('aria-label') || '').trim() && !x.getAttribute('aria-labelledby')).map(x => '#' + x.id) }; });
-    ok('every <select> on the search screen and in Apex\'s settings has a name', unnamed.n >= 2 && unnamed.bare.length === 0, `${unnamed.n} selects; unnamed: ${unnamed.bare.join(' ') || 'none'}`);
+const chips = await page.evaluate(() => window.__chip || []);
+    /* A colour with an alpha written after a var() is no colour, and the chip was left with no tint at all. */
+    ok('and the chapter label stands on a tint of its chapter in every theme', chips.length === STATES.length && chips.every(x => x > 0.05 && x < 0.3), chips.join(' ') || 'no chip was read');
+        ok('every <select> on the search screen and in Apex\'s settings has a name', unnamed.n >= 2 && unnamed.bare.length === 0, `${unnamed.n} selects; unnamed: ${unnamed.bare.join(' ') || 'none'}`);
   }
 
   head('the question card and the ratings');

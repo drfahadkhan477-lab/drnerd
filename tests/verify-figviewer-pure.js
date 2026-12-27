@@ -104,6 +104,20 @@ const els = ps => Object.fromEntries(ps.els.map(d => [d.name, d]));
     ok('a tap on the picture magnifies it; anywhere else closes', toggled === 1 && that.closedBy === 'tap');
   }
 
+  head('the room kept for the bar');
+  {
+    /* The browser's part, written here: an element whose padding-top is --sat resolves to the status bar's height. */
+    const w = world(); let left = 0, asked = '';
+    w.ctx.document.createElement = () => ({ style: {}, remove() { left--; } });
+    w.ctx.document.body.appendChild = el => { left++; asked = el.style.cssText; };
+    let sat = '47px'; w.ctx.getComputedStyle = () => ({ paddingTop: sat });
+    const ps = await w.open([{ src: 'a' }], 0);
+    const pad = () => (ps.o.paddingFn ? ps.o.paddingFn() : ps.o.padding);
+    const notch = pad().top; sat = '0px'; const flat = pad().top;
+    ok('a figure is fitted below the bar where the bar stands under a status bar, and as before where there is none', notch === 103 && flat === 56, notch + ' ' + flat);
+    ok('read from --sat, and the element it is read on is taken away', /padding-top:var\(--sat/.test(asked) && left === 0, asked);
+  }
+
   head('the bar, the caption and the keys');
   {
     const w = world();

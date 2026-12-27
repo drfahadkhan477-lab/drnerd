@@ -62,7 +62,7 @@ const rowsOf = html => html.split('<button class="hit anno-row"').slice(1).map(s
   s = s.slice(0, s.indexOf('</button>'));
   return {
     id: g(s, /data-anno="([^"]*)"/), edge: g(s, /style="border-left-color:([^"]*)"/),
-    tint: g(s, /class="hit-ch" style="background:([^;]*);/), ink: g(s, /class="hit-ch" style="[^"]*;color:([^"]*)"/), chip: g(s, /class="hit-ch"[^>]*>([^<]*)</),
+    tint: g(s, /class="hit-ch" style="--ch:([^;]*);/), ink: g(s, /class="hit-ch" style="[^"]*;color:([^"]*)"/), chip: g(s, /class="hit-ch"[^>]*>([^<]*)</),
     flags: [...s.matchAll(/<span class="hit-flag[^"]*">([^<]*)<\/span>/g)].map(m => m[1]),
     figs: [...s.matchAll(/<span class="hit-fig">([\s\S]*?)<\/span>/g)].map(m => m[1]),
     text: g(s, /<div class="anno-text">([\s\S]*?)<\/div>/), none: g(s, /<div class="anno-text none">([^<]*)<\/div>/), stem: g(s, /<div class="anno-stem">([\s\S]*?)<\/div>/),
@@ -84,7 +84,7 @@ head('a row');
   const p = pageOf('w:sign', []);
   const r = one(p, row('q7'));
   ok('a row carries the question\'s id as data, through e()', r.id === 'E(q7)', r.id);
-  ok('its edge is the chapter\'s colour, and its chip is that colour at a tint, in the ink chInk() makes of it', r.edge === '#112233' && r.tint === '#1122331F' && r.ink === 'INK(#112233)', [r.edge, r.tint, r.ink].join(' · '));
+  ok('its edge is the chapter\'s colour, and its chip is handed that colour to tint, in the ink chInk() makes of it', r.edge === '#112233' && r.tint === '#112233' && r.ink === 'INK(#112233)', [r.edge, r.tint, r.ink].join(' · '));
   ok('the chip names the chapter, through e(), and the question\'s number', r.chip === 'E(Rhythm) · 12', r.chip);
   const plain = one(p, row('q8', {}, { ch: 'A chapter of the bank\'s own' }));
   ok('a chapter with no colour of its own takes the teal for its edge, and chInk() is asked about the teal', plain.edge === 'var(--teal)' && plain.ink === 'INK(var(--teal))', plain.edge + ' · ' + plain.ink);

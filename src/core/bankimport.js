@@ -69,9 +69,11 @@ function parseDelimited(text, sep) {
     }
     field += c;
   }
-  if (quoted) throw new Error(`line ${opened}: a quoted field is never closed`);
+  const finished = () => rows.map(r => r.map(f => f.replace(/\r\n?/g, '\n')));
+  /* The rows read before the fault go with the error: the leak guard judges them (scripts/leak-guard.js). */
+  if (quoted) throw Object.assign(new Error(`line ${opened}: a quoted field is never closed`), { rows: finished() });
   if (field !== '' || row.length) { row.push(field); rows.push(row); }
-  return rows.map(r => r.map(f => f.replace(/\r\n?/g, '\n')));
+  return finished();
 }
 
 /* The separator a CSV's header row uses most, outside quotes. */

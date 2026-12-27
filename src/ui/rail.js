@@ -507,7 +507,11 @@ function drawNotes(host,qid,env){
   const list=env.NOTES()[qid]||[];
   /* A card with notes lets them stand in the margin beside it (app/css/apex.css, .q-card.has-notes). */
   if(host.classList) host.classList.toggle('has-notes',list.length>0);
-  if(noteObserver){ if(list.length) noteObserver.observe(host); else noteObserver.unobserve(host); }
+  /* Released with the card, by Ink.sweep(): an observer that outlives its cards can keep them (found by review, #739). */
+  if(noteObserver){
+    if(list.length){ noteObserver.observe(host); host.__unwatchNotes=()=>noteObserver.unobserve(host); }
+    else{ noteObserver.unobserve(host); host.__unwatchNotes=null; }
+  }
   list.forEach(n=>layer.appendChild(env.buildSticky(host,qid,n)));
   layoutTabs(host);
 }

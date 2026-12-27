@@ -228,6 +228,7 @@ function sweep(env){
   for(const h of env.INK_HOSTS()){
     if(h.isConnected) continue;
     if(h.__ro){ h.__ro.disconnect(); h.__ro=null; }
+    if(h.__unwatchNotes){ h.__unwatchNotes(); h.__unwatchNotes=null; }
     if(h.__onResize){ window.removeEventListener('resize',h.__onResize); h.__onResize=null; }
     h.__ink=null; h.__notes=null; h.__redraw=null; h.__fit=null; h.__make=null; h.__noteLayer=null;
     env.INK_HOSTS().delete(h);

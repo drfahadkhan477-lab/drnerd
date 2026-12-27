@@ -201,7 +201,10 @@ body.peek-locked{overflow:hidden}
 .hit:active{transform:scale(.985)}
 @media (hover:hover){.hit:hover{transform:translateX(3px);box-shadow:0 8px 22px rgba(15,30,61,.1)}}
 .hit-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
-.hit-ch{font-size:11px;font-weight:700;border-radius:99px;padding:2px 9px;letter-spacing:.01em}
+/* --ch is the chapter's colour, set on the chip: a token, so an alpha cannot be written after it (found by review, #514).
+   Six parts in a hundred: at eight, the label falls under 4.5:1 in Nord Night (tests/verify-ink.js). */
+.hit-ch{font-size:11px;font-weight:700;border-radius:99px;padding:2px 9px;letter-spacing:.01em;background:color-mix(in srgb,var(--ch) 6%,transparent)}
+@supports not (color:color-mix(in srgb,red,blue)){.hit-ch{background:none}}
 .hit-flag{font-size:11px;font-weight:700;color:var(--red-ink);background:var(--red-bg);
   border:1px solid var(--red-b);border-radius:99px;padding:2px 8px}
 .hit-flag.flagged{color:var(--amber-ink);background:var(--amber-bg);border-color:var(--amber-b)}

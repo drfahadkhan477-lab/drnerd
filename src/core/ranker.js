@@ -129,7 +129,9 @@ function search(IDX, query, opt, stubTerms) {
     /* A clinical token is one measurement, alias or negated word. Prefixing it would let 0.8 stand for 0.85. */
     if(t.charAt(0)==='~'){ seen[t]=(seen[t]||0)+1; continue; }
     const terms=stubTerms(t);
-    if(terms) stubs.push({terms});
+    /* Once, however often it was typed, as a known word is: grounded() repeats the fellow's words, and a half-typed one
+       counted three times outweighed the finished ones (found by review, #30). */
+    if(terms){ if(!stubs.some(st=>st.t===t)) stubs.push({t,terms}); }
     else seen[t]=(seen[t]||0)+1;
   }
   const docs=IDX.docs, ND=docs.length;
