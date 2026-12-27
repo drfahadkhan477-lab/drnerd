@@ -164,8 +164,60 @@
   function gradient(v) { return num(v) && v >= 0 ? 4 * v * v : null; }
 
   function gradientFull(v, vProximal) {
-    if (!num(v) || !num(vProximal)) return null;
+    if (!num(v) || !num(vProximal) || v < 0 || vProximal < 0) return null;
+    /* A distal velocity below the proximal one is not a stenosis gradient. */
+    if (v < vProximal) return null;
     return 4 * (v * v - vProximal * vProximal);
+  }
+
+  /* Mean gradient is the time-average of instantaneous 4v² over the flow
+     period, never 4 times the square of the mean velocity. */
+  function meanGradient(velocities) {
+    if (!velocities || typeof velocities.length !== 'number' || !velocities.length) return null;
+    var sum = 0, i, g;
+    for (i = 0; i < velocities.length; i++) {
+      g = gradient(velocities[i]);
+      if (g === null) return null;
+      sum += g;
+    }
+    return sum / velocities.length;
+  }
+
+  /* Doppler shift: fD = 2 f0 v cosθ / c. Speed of sound defaults to 1540 m/s.
+     θ is the angle between the beam and the flow, in degrees, 0 along the beam. */
+  var SOUND = 1540;
+  function dopplerShift(f0Hz, velocityMs, thetaDeg, soundMs) {
+    var c = soundMs == null ? SOUND : soundMs, th;
+    if (!num(f0Hz) || !num(velocityMs) || !num(thetaDeg) || !num(c) || f0Hz <= 0 || c <= 0) return null;
+    if (thetaDeg < 0 || thetaDeg > 90) return null;
+    th = thetaDeg * Math.PI / 180;
+    return 2 * f0Hz * velocityMs * Math.cos(th) / c;
+  }
+
+  function nyquistHz(prfHz) {
+    if (!num(prfHz) || prfHz <= 0) return null;
+    return prfHz / 2;
+  }
+
+  /* PW Nyquist velocity from PRF/2, transmitted frequency, sound speed and angle.
+     Near-perpendicular insonation is refused rather than divided by a vanishing cosine. */
+  function nyquistVelocity(prfHz, f0Hz, thetaDeg, soundMs) {
+    var fd = nyquistHz(prfHz), c = soundMs == null ? SOUND : soundMs, cs;
+    if (fd === null || !num(f0Hz) || !num(thetaDeg) || !num(c) || f0Hz <= 0 || c <= 0) return null;
+    if (thetaDeg < 0 || thetaDeg > 90) return null;
+    cs = Math.cos(thetaDeg * Math.PI / 180);
+    if (Math.abs(cs) < 0.05) return null;
+    return fd * c / (2 * f0Hz * cs);
+  }
+
+  /* PW aliasing is frequency wrapping into (−vNyq, vNyq], not a comparison of
+     velocity with PRF. CW does not use this wrap. */
+  function aliasWrap(velocityMs, nyquistMs) {
+    var span, x;
+    if (!num(velocityMs) || !num(nyquistMs) || nyquistMs <= 0) return null;
+    span = 2 * nyquistMs;
+    x = ((velocityMs + nyquistMs) % span + span) % span - nyquistMs;
+    return x;
   }
 
   /* Circular cross-section from a diameter. The LVOT is mildly elliptical,
@@ -487,6 +539,69 @@
         'ASE 2025 replaces the 2016 four-variable vote. Assess relaxation, filling pressure and the clinical syndrome separately.',
         'Combine e’, E/e’ and TR velocity or PASP; discordant findings need supplemental measurements such as LA reservoir strain, pulmonary venous flow or LA volume.',
         'Use the guideline’s separate pathways for atrial fibrillation, significant mitral disease, constriction and other special populations. Persistent symptoms may require exercise assessment; preserved EF alone does not diagnose HFpEF.' ] },
+
+    { id: 'ar', name: 'Aortic regurgitation',
+      views: ['plax', 'a5c', 'a3c'],
+      measures: ['lvidd', 'lvef'],
+      qualitative: [
+        'A diastolic jet from the aortic valve back into the left ventricle',
+        'A dilated left ventricle from chronic volume overload',
+        'The aortic cusps do not meet through diastole' ],
+      quantitative: [
+        'Severe chronic disease widens the ventricle and can lower the ejection fraction once it no longer compensates',
+        'Pressure half-time under 200 ms supports severe regurgitation, read with the rest of the study',
+        'This model reports the leak the engine was given; it is a teaching picture, not a graded patient study' ] },
+
+    { id: 'hfref', name: 'Heart failure with reduced ejection fraction',
+      views: ['plax', 'a4c'],
+      measures: ['lvef', 'lvidd'],
+      qualitative: [
+        'A dilated left ventricle that empties poorly',
+        'Wall motion reduced through the beat, not only at one segment' ],
+      quantitative: [
+        'A reduced ejection fraction is the finding this heart is drawn to show',
+        'Chamber size and filling pressure are read with the clinical picture, not from the fraction alone' ] },
+
+    { id: 'tr', name: 'Tricuspid regurgitation',
+      views: ['a4c', 'psax-av', 'ivc'],
+      measures: ['tr-vmax', 'tapse', 'ivc-d'],
+      qualitative: [
+        'A systolic jet from the tricuspid valve back into the right atrium',
+        'The right atrium enlarges as the leak continues',
+        'The vena cava fills when the leak is more than mild' ],
+      quantitative: [
+        'The peak tricuspid velocity is read with the right heart, not as a pressure by itself',
+        'This model draws the leak the engine was given; it is a teaching picture, not a graded patient study' ] },
+
+    { id: 'ps', name: 'Pulmonic stenosis',
+      views: ['psax-av', 'a4c'],
+      measures: ['tapse', 'ivc-d'],
+      qualitative: [
+        'A narrowed pulmonic valve with a faster jet into the pulmonary artery',
+        'The right ventricle works against that valve' ],
+      quantitative: [
+        'Severity follows the peak velocity across the pulmonic valve, read with the right ventricle',
+        'This model reports its own jet; it is a teaching picture, not a graded patient study' ] },
+
+    { id: 'pr', name: 'Pulmonary regurgitation',
+      views: ['psax-av', 'a4c'],
+      measures: ['tapse', 'ivc-d'],
+      qualitative: [
+        'A diastolic jet from the pulmonary artery back into the right ventricle',
+        'The right ventricle sees that extra diastolic volume' ],
+      quantitative: [
+        'A short pressure half-time supports a larger leak, read with the right ventricle',
+        'This model draws the leak the engine was given; it is a teaching picture, not a graded patient study' ] },
+
+    { id: 'lflg', name: 'Low-flow low-gradient aortic stenosis',
+      views: ['plax', 'psax-av', 'a5c'],
+      measures: ['lvot-d', 'lvot-vti', 'av-vmax', 'lvef'],
+      qualitative: [
+        'Thickened aortic cusps that open poorly',
+        'A weak, dilated left ventricle rather than the thick walls of high-gradient stenosis' ],
+      quantitative: [
+        'A low gradient with a reduced ejection fraction does not by itself separate true from pseudo-severe stenosis',
+        'Dobutamine stress is the pathway that distinction needs; this model does not run that infusion' ] },
   ];
 
   // Original teaching summaries; source documents remain on their publishers’ sites.
@@ -508,12 +623,14 @@
   root.Echo = {
     GUIDANCE: GUIDANCE,
     VIEWS: VIEWS, MEASUREMENTS: MEASUREMENTS, LESIONS: LESIONS, DISEASES: DISEASES,
-    gradient: gradient, gradientFull: gradientFull, csa: csa, strokeVolume: strokeVolume,
+    gradient: gradient, gradientFull: gradientFull, meanGradient: meanGradient, csa: csa, strokeVolume: strokeVolume,
     continuityArea: continuityArea, dimensionlessIndex: dimensionlessIndex,
     cardiacOutput: cardiacOutput, bsa: bsa, ejectionFraction: ejectionFraction,
     fractionalShortening: fractionalShortening, mvaByPht: mvaByPht, pisaEro: pisaEro,
     regurgitantVolume: regurgitantVolume, regurgitantFraction: regurgitantFraction,
     pasp: pasp, raPressure: raPressure, lvMass: lvMass, indexed: indexed, grade: grade,
+    dopplerShift: dopplerShift, nyquistHz: nyquistHz, nyquistVelocity: nyquistVelocity,
+    aliasWrap: aliasWrap, SOUND: SOUND,
   };
 
 })(typeof window !== 'undefined' ? window : this);

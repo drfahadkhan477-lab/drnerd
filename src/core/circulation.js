@@ -227,12 +227,36 @@ function valveDyn(av, l, k, dp, q, z) {
 
 /* The state: [V_lv, V_la, V_rv, V_ra, V_sa, V_sv, V_pa, V_pv], stressed volumes in the beds; with p.dyn, then each
    valve's flow and opening: [q_mv, q_av, q_tv, q_pv, z_mv, z_av, z_tv, z_pv]. */
+/* Seeded atrial fibrillation: irregular RR around the mean rate, and no atrial
+   kick. Sinus remains the default, so every existing preset is unchanged. */
+function afStarts(p, tEnd) {
+  const seed = (p.seed || 1) >>> 0;
+  let a = seed || 1;
+  const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+  const mean = 60 / p.hr, starts = [0];
+  let t = 0;
+  while (t < tEnd + mean) {
+    t += Math.max(0.36, Math.min(1.45, mean * (0.70 + 0.60 * rnd())));
+    starts.push(t);
+  }
+  return starts;
+}
+function beatClock(p, t) {
+  if (p.rhythm !== 'afib') {
+    const beat = 60 / p.hr;
+    return { beat, tb: ((t % beat) + beat) % beat, afib: false };
+  }
+  const starts = afStarts(p, t), beat = 60 / p.hr;
+  let i = 0;
+  while (i + 1 < starts.length && starts[i + 1] <= t) i++;
+  return { beat: (starts[i + 1] || starts[i] + beat) - starts[i], tb: t - starts[i], afib: true };
+}
+
 function evaluate(p, y, t) {
-  const beat = 60 / p.hr;
-  const tb = t % beat;
-  const eA = act(tb, p.la);
-  const eV = act(tb - p.pr, p.lv);
-  const eVr = act(tb - p.pr, p.rv);
+  const clk = beatClock(p, t), beat = clk.beat, tb = clk.tb;
+  const eA = clk.afib ? 0 : act(tb, p.la);
+  const eV = act(clk.afib ? tb : tb - p.pr, p.lv);
+  const eVr = act(clk.afib ? tb : tb - p.pr, p.rv);
   const ph = (t % p.resp.period) / p.resp.period;
   const insp = 0.5 * (1 - Math.cos(2 * Math.PI * ph));            // 0 at end-expiration, 1 at full inspiration
   const swing = p.resp.depth * insp, pth = p.resp.mean - swing;
@@ -317,7 +341,42 @@ function simulate(preset, o) {
   out.conserved = { start: total0, end: blood(y) };
   out.beat = 60 / p.hr;
   out.dt = dt * every;
+  out.rhythm = p.rhythm || 'sinus';
   return out;
+}
+
+/* A stepwise driver of the same RK4 loop. Named Echo hearts stay baked; a
+   parameter change can solve from this driver without rewriting simulate(). */
+function live(preset, o) {
+  let p = params(preset);
+  const opt = obj(o), dt = opt.dt || 0.0005;
+  let y = start(p), t = 0;
+  const clampZ = () => { if (p.dyn) for (let j = 12; j < 16; j++) y[j] = Math.max(0, Math.min(1, y[j])); };
+  function advance() {
+    const k1 = evaluate(p, y, t).dy;
+    const y2 = y.map((v, j) => v + dt / 2 * k1[j]);
+    const k2 = evaluate(p, y2, t + dt / 2).dy;
+    const y3 = y.map((v, j) => v + dt / 2 * k2[j]);
+    const k3 = evaluate(p, y3, t + dt / 2).dy;
+    const y4 = y.map((v, j) => v + dt * k3[j]);
+    const k4 = evaluate(p, y4, t + dt).dy;
+    y = y.map((v, j) => v + dt / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]));
+    clampZ();
+    t += dt;
+  }
+  return {
+    dt,
+    params: () => p,
+    time: () => t,
+    volumes: () => y.slice(0, 4),
+    set(over) { p = merge(p, over || {}); },
+    warmup(seconds) { const n = Math.round((seconds || 0) / dt); for (let i = 0; i < n; i++) advance(); },
+    step(seconds) { const n = Math.max(0, Math.round((seconds || dt) / dt)); for (let i = 0; i < n; i++) advance(); return evaluate(p, y, t).s; },
+    snapshot() {
+      const s = evaluate(p, y, t).s;
+      return { t, hr: p.hr, rhythm: p.rhythm || 'sinus', v: { lv: y[0], la: y[1], rv: y[2], ra: y[3] }, p: { lv: s.plv, la: s.pla, rv: s.prv, ra: s.pra, ao: s.pao, pa: s.ppa }, q: { mv: s.qmv, av: s.qav, tv: s.qtv, pv: s.qpv }, z: p.dyn ? { mv: y[12], av: y[13], tv: y[14], pv: y[15] } : null };
+    },
+  };
 }
 
 /* ── what a catheter and an echo report ───────────────────────────────────────────────────────────────
@@ -680,6 +739,6 @@ function heartSpec(preset) {
            aAmp: pv.valves.mitral[0] < pn.valves.mitral[0] / 2 ? 0.5 : 1, open, leak };
 }
 
-root.Circulation = { simulate, measure, params, cycle, heartSpec, PRESETS, INTERVENTIONS, NORMAL, VALIDATION };
+root.Circulation = { simulate, measure, params, cycle, heartSpec, live, PRESETS, INTERVENTIONS, NORMAL, VALIDATION };
 
 })(typeof window !== 'undefined' ? window : this);
