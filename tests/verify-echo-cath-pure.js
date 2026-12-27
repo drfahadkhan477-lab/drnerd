@@ -30,8 +30,8 @@ const P = shim.EchoPath, C = shim.EchoCath, T = shim.EchoTeach, H = shim.EchoHea
 head('registry and held recipes');
 ok('EchoPath, EchoCath and EchoTeach loaded', !!(P && C && T && U));
 ok('every drawn Tier 1 heart is an EchoHeart case', P.TIER1.filter(d => d.drawn).every(d => H.CASES[d.id]));
-ok('aortic regurgitation, HFrEF and low-flow stenosis are drawn hearts',
-   ['ar', 'hfref', 'lflg'].every(id => P.byId(id) && P.byId(id).drawn === true && H.CASES[id]));
+ok('aortic regurgitation, HFrEF, both low-flow stenoses and functional mitral regurgitation are drawn hearts',
+   ['ar', 'hfref', 'lflg', 'plflg', 'fmr'].every(id => P.byId(id) && P.byId(id).drawn === true && H.CASES[id]));
 {
   const held = P.held();
   ok('the drawn aortic stenosis orifice is still 0.8 cm²', held.asAortic === 0.8, String(held.asAortic));
@@ -75,6 +75,13 @@ ok('pulmonic stenosis raises the peak right ventricular to pulmonary gradient ab
 ok('low-flow stenosis has a lower mean aortic gradient than the drawn severe stenosis, and a lower ejection fraction than normal',
    lflg.readings.meanAvGrad < as.readings.meanAvGrad - 15 && lflg.readings.ef < normal.readings.ef - 0.2,
    lflg.readings.meanAvGrad.toFixed(1) + ' vs AS ' + as.readings.meanAvGrad.toFixed(1) + ', EF ' + lflg.readings.ef.toFixed(3));
+const plflg = C.solve('plflg'), fmr = C.solve('fmr'), mrCath = C.solve('mr');
+ok('paradoxical low-flow stenosis keeps the ejection fraction near normal and the mean gradient below the drawn severe stenosis',
+   plflg.readings.ef > normal.readings.ef - 0.08 && plflg.readings.meanAvGrad < as.readings.meanAvGrad - 15,
+   'EF ' + plflg.readings.ef.toFixed(3) + ', gradient ' + plflg.readings.meanAvGrad.toFixed(1) + ' vs AS ' + as.readings.meanAvGrad.toFixed(1));
+ok('functional mitral regurgitation lowers the ejection fraction below the drawn prolapse leak and raises left atrial mean pressure',
+   fmr.readings.ef < mrCath.readings.ef - 0.2 && fmr.readings.laMean > mrCath.readings.laMean + 8,
+   'EF ' + fmr.readings.ef.toFixed(3) + ' vs ' + mrCath.readings.ef.toFixed(3) + ', LA ' + fmr.readings.laMean.toFixed(1) + ' vs ' + mrCath.readings.laMean.toFixed(1));
 ok('no reading is keyed as a wedge pressure',
    !('pcwp' in normal.readings) && !('wedge' in normal.readings));
 ok('the solve says left atrial mean is not a wedge pressure',

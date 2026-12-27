@@ -120,6 +120,11 @@ const CASES = {
     tissue: [8, 8, 8], tapseK: 1.10 },
   pr: { engine: { valves: { pulmonic: [4.0, 0.40] }, stressed: 1500 },
     tissue: [9, 8, 9] },
+  /* Tier 2 hearts. They do not retune the held stenosis and leak. */
+  plflg: { engine: { valves: { aortic: [0.70, 0] }, lv: { ees: 3.3, v0: 28, lam: 0.030 }, stressed: 800, sys: { r: 1.5 } },
+    avT: 0.9, avOpen: 0.55, tS: 1.25, tP: 1.2, thicken: 0.9, tissue: [6, 8, 6], tapseK: 1.15 },
+  fmr: { engine: { valves: { mitral: [5, 0.32] }, lv: { ees: 0.75, v0: 88, vd: 48 }, la: { v0: 48 }, stressed: 1800 },
+    teth: 1, thicken: 0.72, laK: 1.05, deep: 2, tissue: [6, 7, 6], tapseK: 1.60 },
 };
 
 /* ── the beat ─────────────────────────────────────────────────────────────────────────────────────────
