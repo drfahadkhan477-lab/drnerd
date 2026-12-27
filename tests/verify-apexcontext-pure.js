@@ -59,6 +59,35 @@ function page(over = {}) {
   return { env, calls };
 }
 
+head('grounded: comparing named sources');
+{
+  // Fix the incoming order to isolate label selection from BM25 scores.
+  const refs=['Catalogue','Atlas','Birch 2024','  ATLAS   2020 ','Birch 2024','Guidelines'].map((source,i)=>
+    ({id:'s'+i,title:'Manual',source,body:'Statement '+i}));
+  const compare=(query,n=2,budget=15600,rows=refs,q=null)=>{
+    const p=page({answers:[rows.map(r=>({meta:{kind:'r',id:r.id}}))],env:{refs:()=>refs}});
+    return C.grounded(query,q,n,budget,p.env);
+  };
+  const ids=r=>r.hits.map(h=>h.id).join(',');
+  const named='Compare guidelines (Atlas 2020) vs. Birch  2024.';
+  const pair=compare(named);
+  ok('complete labels fold whitespace and case, preserve rank within the pair and precede repeats',
+    ids(pair)==='s2,s3' && ids(compare(named,6))==='s2,s3,s0,s1,s5,s4');
+  const one=compare(named,1), tight=compare(named,2,pair.used-1);
+  ok('named comparisons respect the limit and charge only whole supplied blocks',
+    ids(one)==='s2' && ids(tight)==='s2' && tight.full && tight.used===one.used &&
+    !tight.text.includes('Statement 3') && tight.text.includes('Fewer than two distinct source labels'));
+  ok('one name, a nested label and a partial year do not promote a pair',
+    ['Compare guidelines from Atlas 2020','Compare guidelines XAtlas 2020 and Birch 2024',
+     'Compare guidelines Atlas 2020 and Birch 20240'].every(q=>ids(compare(q))==='s0,s1'));
+  ok('a shared year prefix before a decimal point does not name a different edition',
+    ids(compare('Compare guidelines Atlas 2020 and Birch 2024.1'))==='s0,s1');
+  ok('a source in the question stem cannot complete a pair named by the user',
+    ids(compare('Compare guidelines from Atlas 2020',2,15600,refs,{s:'Birch 2024'}))==='s0,s1');
+  ok('a source outside the ranked candidates cannot be brought back by name',
+    ids(compare(named,2,15600,[refs[0],refs[2]]))==='s0,s2');
+}
+
 head('grounded: the notes alone');
 {
   const p = page({ env: { grounded: () => true } });
