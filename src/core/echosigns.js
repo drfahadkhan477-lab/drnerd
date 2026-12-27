@@ -111,6 +111,15 @@ const SIGNS = {
   rvi: [
     { view: 'a4c', mark: 'rv', say: 'The right ventricle moves poorly', at: 0.42 },
     { view: 'a4c', mark: 'tv', say: 'The pulmonary pressure is not the finding', at: 0.42 }],
+  pnf: [
+    { view: 'a4c', mark: 'mv', say: 'E, then A, like a normal inflow', at: 0.76, mode: 'doppler', trace: 'inflow' },
+    { view: 'a4c', mark: 'annulus', say: 'The annulus is slow', at: 0.74, mode: 'doppler', trace: 'annulus' }],
+  rest: [
+    { view: 'a4c', mark: 'mv', say: 'Early filling, hardly an A wave', at: 0.76, mode: 'doppler', trace: 'inflow' },
+    { view: 'a4c', mark: 'la', say: 'The atrium is large', at: 0.45 }],
+  rwma: [
+    { view: 'plax', mark: 'wall', say: 'The back wall thickens less', at: 0.50 },
+    { view: 'a4c', mark: 'apex', say: 'The cavity still empties', at: 0.50 }],
 };
 
 const DAGGER = H.DAGGER, dagger = H.dagger;
@@ -129,7 +138,7 @@ const TRACES = {
     v: (id, s, t) => { const f = part(t), k = Object.assign({}, H.SHAPE, H.CASES[id]).tissue; return k[2] * hump(f, 0.25, 0.31, 0.38, 0.62) - k[0] * hump(f, 0.685, 0.735, 0.745, 0.83) - k[1] * hump(f, 0.02, 0.08, 0.095, 0.17) + 2.4 * hump(f, 0.205, 0.225, 0.23, 0.25); } },
   hepatic: { kind: 'PW', name: 'Hepatic vein', view: 'ivc', gate: 'hv', unit: 'm/s', v: (id, s) => -s.hv },
 };
-const OPENS = { normal: 'inflow', as: 'aortic', mr: 'leak', ms: 'stenosis', hcm: 'outflow', amyloid: 'inflow', tamponade: 'inflow', constriction: 'annulus', 'rv-strain': 'tricuspid', hfpef: 'annulus', ar: 'aortic-leak', hfref: 'inflow', lflg: 'aortic', tr: 'tricuspid', ps: 'pulmonic', pr: 'pulmonic-leak', plflg: 'aortic', fmr: 'leak', amr: 'leak', rvi: 'inflow' };
+const OPENS = { normal: 'inflow', as: 'aortic', mr: 'leak', ms: 'stenosis', hcm: 'outflow', amyloid: 'inflow', tamponade: 'inflow', constriction: 'annulus', 'rv-strain': 'tricuspid', hfpef: 'annulus', ar: 'aortic-leak', hfref: 'inflow', lflg: 'aortic', tr: 'tricuspid', ps: 'pulmonic', pr: 'pulmonic-leak', plflg: 'aortic', fmr: 'leak', amr: 'leak', rvi: 'inflow', pnf: 'inflow', rest: 'inflow', rwma: 'inflow' };
 const traceOf = id => OPENS[id] || OPENS.normal;
 
 function clicks(id, name, n) {

@@ -155,6 +155,10 @@ The diagnosis pictures that the physiology source check also reads:
 Whether any of these readings should change a recipe or a sentence is left
 for the owner.
 
+## Filling patterns and a regional wall
+
+Pseudonormal filling, restrictive filling and a regional wall-motion abnormality are drawn as their own hearts. Pseudonormal inflow keeps an E over A like the normal heart, with a slow annulus and a higher left ventricular end-diastolic pressure. Restrictive filling has hardly an atrial kick, and the walls are not the thick walls of the drawn amyloid heart. The regional heart thickens its back wall less than its septum, and its ejection fraction sits between the normal heart and the globally weak ventricle. These recipes do not move the held stenosis and leak numbers. Left atrial mean pressure is not a wedge pressure. The drawings have had no clinical review.
+
 ## Acute regurgitation and right ventricular infarction
 
 Acute severe mitral regurgitation and right ventricular infarction are drawn as their own hearts. The acute leak goes into a smaller atrium than the drawn chronic regurgitation, and its left atrial mean pressure is higher. The infarct heart has a larger right ventricle and a lower pulmonary jet than acute right ventricular strain. These recipes do not move the held stenosis and leak numbers. The drawings have had no clinical review.

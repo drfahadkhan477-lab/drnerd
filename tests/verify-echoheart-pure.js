@@ -202,6 +202,18 @@ head('on the scan');
   ok('right ventricular infarction enlarges the right ventricle and does not raise the pulmonary jet the way acute strain does',
      H.beat('rvi').ch.vrv.hi > H.beat('normal').ch.vrv.hi + 40 && H.beat('rvi').ch.upv.hi < H.beat('rv-strain').ch.upv.hi,
      `RV ${H.beat('rvi').ch.vrv.hi.toFixed(0)} vs normal ${H.beat('normal').ch.vrv.hi.toFixed(0)}, jet ${H.beat('rvi').ch.upv.hi.toFixed(2)} vs strain ${H.beat('rv-strain').ch.upv.hi.toFixed(2)}`);
+  const ea = id => { const w = S.read(id, 'inflow', E).marks.map(x => x.v); return w.length === 2 ? w[0] / w[1] : Infinity; };
+  const ePrime = id => Math.round(Math.abs(S.read(id, 'annulus', E).marks[0].v));
+  ok('pseudonormal filling keeps an E over A like the normal heart, a slower annulus, and a larger atrium',
+     Math.abs(ea('pnf') - ea('normal')) < 0.4 && ePrime('pnf') < 8 && ePrime('normal') >= 8 && H.beat('pnf').ch.vla.hi > H.beat('normal').ch.vla.hi + 5,
+     `E/A ${ea('pnf').toFixed(2)} vs normal ${ea('normal').toFixed(2)}, e′ ${ePrime('pnf')} vs ${ePrime('normal')}, LA ${H.beat('pnf').ch.vla.hi.toFixed(0)} vs ${H.beat('normal').ch.vla.hi.toFixed(0)}`);
+  ok('restrictive filling has hardly an atrial kick, a larger atrium than pseudonormal filling, and walls thinner than the drawn amyloid heart',
+     S.read('rest', 'inflow', E).marks.length === 1 && H.beat('rest').ch.vla.hi > H.beat('pnf').ch.vla.hi + 20 && H.state('rest', 0.22).tS < H.state('amyloid', 0.22).tS - 0.3,
+     `A ${S.read('rest', 'inflow', E).marks.length === 1 ? 'absent' : 'present'}, LA ${H.beat('rest').ch.vla.hi.toFixed(0)} vs ${H.beat('pnf').ch.vla.hi.toFixed(0)}, septum ${H.state('rest', 0.22).tS.toFixed(2)} vs amyloid ${H.state('amyloid', 0.22).tS.toFixed(2)}`);
+  const wallGain = id => H.state(id, 0.50).tP - H.state(id, 0.22).tP, septGain = id => H.state(id, 0.50).tS - H.state(id, 0.22).tS;
+  ok('a regional wall-motion abnormality thickens the back wall less than the septum, and empties more than the globally weak ventricle',
+     wallGain('rwma') < 0.05 && septGain('rwma') > 0.15 && wallGain('normal') > 0.2 && efOf('rwma') > efOf('hfref') + 15,
+     `wall ${wallGain('rwma').toFixed(2)}, septum ${septGain('rwma').toFixed(2)}, EF ${efOf('rwma').toFixed(0)} vs weak ${efOf('hfref').toFixed(0)}`);
   ok('functional mitral regurgitation empties less than the drawn prolapse leak, and its leaflets are held down rather than prolapsing',
      efOf('fmr') < efOf('mr') - 20 && H.state('fmr', 0.42).teth > 0.5 && H.state('mr', 0.42).prol > 0.5 && H.beat('fmr').ch.umv.lo < -0.5,
      `EF ${efOf('fmr').toFixed(0)} vs MR ${efOf('mr').toFixed(0)}, leak ${H.beat('fmr').ch.umv.lo.toFixed(2)}`);
