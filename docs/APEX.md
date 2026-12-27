@@ -55,6 +55,14 @@ boundary when possible. It keeps the existing 4,000-character allowance.
 Short notes and notes whose opening region wins keep their original start.
 The question stem does not steer the passage selection.
 
+At a proposed start, Apex checks a short stretch of preceding text for
+negations and warnings such as “do not”, “no” and “avoid”. A line wrap
+after “do not” can otherwise leave an instruction that says the opposite.
+Apex keeps the nearby clause, or the cue and following words if the
+sentence starts too far back. A sentence ending or blank line stops the
+lookback. The same check applies when moving the excerpt to keep a trailing
+exception. This is a limited English-language heuristic.
+
 When a later region wins, a word cut can separate a recommendation from
 an exception. Apex looks near that cut for a short qualification such as
 “unless”, “exception” or “do not”. If it crosses the cut or immediately

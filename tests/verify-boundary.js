@@ -413,6 +413,19 @@ Recovery is usually complete within weeks.
     ok('initial and tool requests keep an exception immediately beyond the usual cut',
       [systemText(captured[0]),toolResults(captured[1]).join('\n')].every(t=>
         t.includes('Violet lantern.') && /Use the invented beacon\.\s+Exception: do not use the beacon below 1\.25 marks\./.test(t)));
+
+    await page.evaluate(() => {
+      REF[0].body='Detail. '.repeat(275)+'Do not\r\nuse the silver dial. '+
+        'Detail. '.repeat(225)+'Cerulean lantern. '+'Appendix. '.repeat(350);
+      invalidateIndex();
+    });
+    captured.length=0; queued.length=0;
+    queued.push(search('cerulean lantern'),SSE);
+    await page.evaluate(() => fire('cerulean lantern'));
+    await page.waitForFunction(() => !aiBusy, null, {timeout:30000});
+    ok('the initial and tool requests keep the negation before a wrapped instruction',
+      [systemText(captured[0]),toolResults(captured[1]).join('\n')].every(t=>
+        t.includes('Cerulean lantern.') && /Do not\s+use the silver dial\./.test(t)));
     await page.evaluate(notes => {REF.splice(0,REF.length,...notes);invalidateIndex();},saved);
   }
 

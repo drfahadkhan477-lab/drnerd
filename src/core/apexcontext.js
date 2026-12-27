@@ -65,12 +65,35 @@ function passageStart(body,anchor){
   return space?at+space.index+space[0].length:0;
 }
 
+// A soft wrap or a word cut after "Do not" can turn a prohibition
+// into an instruction. Restore the nearby clause, stopping at a sentence
+// or paragraph break. CRLF is one break and a decimal is not a stop.
+function keepNegation(body,start){
+  if(!start) return start;
+  const from=Math.max(0,start-160);
+  const lead=body.slice(from,start);
+  // The proposed start may sit between the two breaks of a paragraph.
+  if(/[\r\n]$/.test(lead)&&/^[ \t]*[\r\n]/.test(body.slice(start,start+160))) return start;
+  const stop=/[.!?]\s+|(?:\r\n|\n|\r(?!\n))[ \t]*[\r\n]\s*/g;
+  let clause=0;
+  while(stop.exec(lead)) clause=stop.lastIndex;
+  const cue=/(?:^|\s)((?:(?:do|does|did|must|should|may|is|are)\s+)?not|no|never|cannot|avoid|without|unless|except|contraindicated)\b/i;
+  // Don't turn the suffix of a word at the scan limit into a cue.
+  if(clause||!from) return cue.test(lead.slice(clause))?from+clause:start;
+  const offset=/\s/.test(body[from-1])?0:lead.search(/\s/);
+  if(offset<0) return start;
+  const match=cue.exec(lead.slice(offset));
+  if(!match) return start;
+  // No sentence start in range. Keep just the cue and what follows.
+  return from+offset+match.index+match[0].length-match[1].length;
+}
+
 // Keep a short exception crossing the word cut, or immediately following
 // it, with the preceding instruction. Move only into spare leading context,
 // never into the winning region. Use a single original span for provenance.
 function selectPassage(body,query,env){
   const anchor=passageAnchor(body,query,env);
-  const start=passageStart(body,anchor);
+  const start=keepNegation(body,passageStart(body,anchor));
   const excerpt=env.clip(body.slice(start),4000);
   const original={start,excerpt};
   if(start>=anchor||body.length-start<=4000) return original;
@@ -92,7 +115,8 @@ function selectPassage(body,query,env){
     const next=Math.max(start,end-4000);
     const boundary=/[.!?]\s+|\r\n?|\n/.exec(body.slice(next,Math.min(start+600,anchor-160)));
     if(!boundary) break;
-    const shifted=next+boundary.index+boundary[0].length;
+    const shifted=keepNegation(body,next+boundary.index+boundary[0].length);
+    if(shifted<next) continue;
     const text=env.clip(body.slice(shifted),4000);
     const supplied=body.length-shifted>4000?text.length-1:text.length;
     if(shifted+supplied>=end) return {start:shifted,excerpt:text};
