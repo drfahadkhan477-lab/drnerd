@@ -13,7 +13,8 @@
    Unambiguous abbreviations expand both ways, as one token shared by the abbreviation and the full name.
    AS, MS, MR, PE and RA are not in the list: each names more than one thing, and a blind expansion would
    retrieve the wrong note. STEMI is not NSTEMI, and HFrEF is not HFpEF: "non" before the ST phrase, and the
-   reduced versus preserved wording, keep those pairs apart. A token is counted once, so the words the fellow
+   reduced versus preserved wording, keep those pairs apart. LBBB and RBBB share the words bundle, branch and
+   block, so a query that names one side does not keep a note that names only the other. A token is counted once, so the words the fellow
    typed still decide the rest of the score.
 
    Pure: no DOM, no clock, no storage. ES2015; Safari 13.4 is the floor (README).
@@ -49,7 +50,7 @@ const CMP = { '≥': 'ge', '>=': 'ge', '=>': 'ge', '>': 'gt', '≤': 'le', '<=':
    marking the words after it changed which note won when the phrase credit was off. */
 const CUE = { not: 1, never: 1, no: 1, cannot: 1, cant: 1, dont: 1, doesnt: 1, didnt: 1, nor: 1 };
 /* Aliases in one group name different things. A query that names one of them does not keep a note that names only another. */
-const GROUPS = [['stemi', 'nstemi'], ['hfref', 'hfpef', 'hfmref']];
+const GROUPS = [['stemi', 'nstemi'], ['hfref', 'hfpef', 'hfmref'], ['lbbb', 'rbbb']];
 
 function norm(s) {
   return ' ' + String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
