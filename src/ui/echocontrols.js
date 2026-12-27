@@ -355,9 +355,34 @@ function mount(doc, env) {
   const list = at('.echo-list'), on = at('.echo-pick.on'); if (list && on && list.scrollWidth > list.clientWidth) list.scrollLeft = on.offsetLeft - (list.clientWidth - on.offsetWidth) / 2;
 }
 
+function studioReady() { return !!(page && live && page.env.screen() === 'echo'); }
+function applyStep(what, value) {
+  if (!studioReady()) return Promise.resolve({ ok: false });
+  page.env.ui().step(page.env.echo(), what, value);
+  return applyPhysio().then(() => { page.env.render(); return { ok: true }; });
+}
+
 root.EchoControls = { mount, view: () => live };
 root.SystoleEchoStudio = {
   getState() { const liveView = live && live.state(); return { echo: page && page.env.echo(), view: liveView, physio: page && page.env.ui() ? page.env.ui().physioOf(page.env.echo()) : null, snapshot: root.EchoLive ? root.EchoLive.snapshot(page && page.env.ui() ? page.env.ui().look(page.env.echo()).id : 'normal') : null, teach: root.EchoTeach ? root.EchoTeach.apexContext(root.EchoTeach.snapshot(page && page.env.echo() ? (page.env.echo().pathCase || page.env.echo().disease || 'normal') : 'normal', page && page.env.ui() ? page.env.ui().physioOf(page.env.echo()) : null)) : null }; },
-  setParam(name, value) { if (!page) return { ok: false }; page.env.ui().step(page.env.echo(), name, value); return applyPhysio().then(() => { page.env.render(); return { ok: true }; }); },
+  setParam(name, value) { return applyStep(name, value); },
+  selectDisease(id) {
+    if (!studioReady()) return Promise.resolve({ ok: false });
+    const known = !id || id === 'normal' || (root.Echo && root.Echo.DISEASES.some(d => d.id === id));
+    if (!known) return Promise.resolve({ ok: false });
+    return applyStep('disease', id === 'normal' ? null : id);
+  },
+  selectView(view) {
+    if (!studioReady()) return Promise.resolve({ ok: false });
+    const id = page.env.ui().look(page.env.echo()).id;
+    const allowed = page.env.ui().look({ disease: id === 'normal' ? null : id, view, tab: 'reference' }).view === view;
+    if (!allowed) return Promise.resolve({ ok: false });
+    return applyStep('view', view);
+  },
+  setMode(mode) {
+    if (!studioReady() || ['2d', 'colour', 'doppler', 'motion'].indexOf(mode) < 0) return Promise.resolve({ ok: false });
+    return applyStep('mode', mode);
+  },
+  play(on) { if (!studioReady()) return { ok: false }; live.play(!!on); return { ok: true }; },
 };
 })(typeof window !== 'undefined' ? window : module.exports);
