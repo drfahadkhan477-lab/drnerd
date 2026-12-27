@@ -409,6 +409,28 @@ const HELPERS = () => {
     });
     ok('steering the M-mode beam changes the motion trace while the frozen ECG stays put',
        motion.mode === 'motion' && motion.motion > 0.08 && !motion.ecg && motion.t === motion.end, J(motion));
+    /* A second preload change can keep the rate, the rhythm and the sample
+       count. The strip has to be drawn again from the beat that replaced it. */
+    const phys = await calm.page.evaluate(async () => {
+      const set = async v => {
+        const before = EchoHeart.beat('normal').rev;
+        const el = document.querySelector('[data-echo-phys="preload"]');
+        el.value = String(v); el.dispatchEvent(new Event('change', { bubbles: true }));
+        for (let i = 0; i < 150; i++) {
+          if (EchoHeart.beat('normal').rev !== before && document.querySelector('.echo-screen canvas')) break;
+          await __echo.wait(40);
+        }
+        await __echo.still();
+      };
+      await set(1.25);
+      const before = __echo.grid(), vol = EchoHeart.beat('normal').ch.vlv.a[8], rev = EchoHeart.beat('normal').rev;
+      await set(0.85);
+      const after = __echo.grid(), strip = g => g.slice(34 * 64, 53 * 64);
+      return { mode: __echo.st().shown.mode, vol, next: EchoHeart.beat('normal').ch.vlv.a[8], rev, nextRev: EchoHeart.beat('normal').rev,
+        motion: __echo.differs(strip(before), strip(after)) };
+    });
+    ok('a second preload change redraws the M-mode strip from the beat that replaced the last one',
+       phys.mode === 'motion' && phys.vol !== phys.next && phys.rev !== phys.nextRev && phys.motion > 0.02, J(phys));
     await press(calm.page, 'mode', '2d');
     const cal = await calm.page.evaluate(async () => {
       await __echo.still();

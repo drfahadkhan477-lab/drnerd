@@ -63,7 +63,7 @@ function create(env) {
   }
   function stripOf(w, h) {
     const beat = H.beat(H.CASES[now.id] ? now.id : 'normal');
-    const key = [now.id, now.trace, w, h, beat && beat.hr, beat && beat.rhythm, beat && beat.beatSec, beat && beat.ch.vlv.hi].join(); if (strip && strip.key === key) return strip;
+    const key = [now.id, now.trace, w, h, beat && beat.hr, beat && beat.rhythm, beat && beat.beatSec, beat && beat.rev, beat && beat.ch.vlv.hi].join(); if (strip && strip.key === key) return strip;
     const c = doc.createElement('canvas'), g = c.getContext('2d'), T = S.TRACES[now.trace], R = scale(now.trace), n = span(), N = Scan.noise(), clicks = S.clicks(now.id, now.trace, n);
     const cw = c.width = Math.max(1, Math.round(Math.min(720, w * 1.4))), ch = c.height = Math.max(1, Math.round(h * 1.4)), im = g.createImageData(cw, ch), out = new Uint32Array(im.data.buffer), y0 = R.up / (R.up - R.down) * ch, k = ch / (R.up - R.down);
     for (let x = 0; x < cw; x++) {
@@ -168,7 +168,7 @@ function create(env) {
   let motion = null, sequence = null;
   function motionStrip(L, n) {
     const d = L.dop, D = sector.depth, b = H.beat(H.CASES[now.id] ? now.id : 'normal'), beatMs = now.beatMs || BEAT;
-    const cycle = JSON.stringify([now.id, now.view, now.set, b && b.hr, b && b.rhythm, b && b.n]);
+    const cycle = JSON.stringify([now.id, now.view, now.set, b && b.hr, b && b.rhythm, b && b.n, b && b.rev]);
     if (!sequence || sequence.cycle !== cycle) {
       const poses = Array.from({ length: b.n }, (_, i) => H.pose(now.view, H.state(now.id, i * b.beats / b.n, now.set)));
       sequence = { cycle, poses };
@@ -207,7 +207,7 @@ function create(env) {
     const beat = H.beat(H.CASES[now.id] ? now.id : 'normal');
     const liveLead = !!(beat && beat.ch.eV);
     const leadAt = f => liveLead ? 0.12 * H.read(beat, 'eA', f) + 1.05 * H.read(beat, 'eV', f) : H.ecg(mod(f, 1), low);
-    const key = [e.x, e.y, e.w, e.h, n, low, liveLead ? beat.hr : 75, liveLead ? beat.rhythm : 'sinus', liveLead ? beat.ch.eV.hi : 0].join();
+    const key = [e.x, e.y, e.w, e.h, n, low, liveLead ? beat.hr : 75, liveLead ? beat.rhythm : 'sinus', liveLead ? beat.rev : 0, liveLead ? beat.ch.eV.hi : 0].join();
     if (!lead || lead.key !== key) {                       // each beat sampled at the same moments, or their peaks would differ
       const path = new win.Path2D(); for (let i = 0, N = n * 160; i <= N; i++) path.lineTo(e.x + i / N * e.w, mid - leadAt(i / 160) * gain); lead = { key, path };
     }

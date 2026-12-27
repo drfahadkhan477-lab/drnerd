@@ -128,8 +128,14 @@ const CASES = {
 const LEVELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const BREATH = 5;                                      // beats to a breath: 0.8 s and 4 s, the engine's own
 const decoded = {}, liveBeats = {};
+/* Each installed beat gets a new revision. A later solve can keep the same
+   rate, rhythm and sample count while the channels change, and a picture that
+   cached the previous beat has to see that it is no longer the same beat. */
+let beatRev = 0;
 function useBeat(id, packed) {
+  beatRev += 1;
   if (!packed) { delete liveBeats[id]; delete decoded[id]; return; }
+  packed.rev = beatRev;
   liveBeats[id] = packed;
   decoded[id] = packed;
 }
@@ -142,7 +148,7 @@ function beat(id) {
     for (let i = 0; i < n; i++) a[i] = lo + (hi - lo) * LEVELS.indexOf(raw.s[c * n + i]) / 63;
     ch[name] = { a, lo, hi };
   });
-  return (decoded[id] = { n, beats: raw.beats, beatSec: 0.8, hr: 75, ch });
+  return (decoded[id] = { n, beats: raw.beats, beatSec: 0.8, hr: 75, rev: beatRev, ch });
 }
 function read(b, name, t) {
   const a = b.ch[name].a, n = b.n, x = (((t % b.beats) + b.beats) % b.beats) / b.beats * n, i = Math.floor(x), f = x - i, u = 1 - f;
