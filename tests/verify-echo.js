@@ -148,8 +148,9 @@ ok('and each is whole: its modules filled in, the button, its action in the page
    /data-action="goEcho"/.test(pieces.door) && /goEcho:\(\)=>goEcho\(\),/.test(pieces.actions) && /\.echo-tabs\{/.test(pieces.css),
    pieces ? `glue ${pieces.glue.length}, door ${pieces.door.length}, css ${pieces.css.length}` : 'nothing cut');
 if (!pieces) { console.log(`\n${passed} passed, ${failed} failed`); process.exit(1); }
+const CIRC = fs.readFileSync(path.join(ROOT, 'src', 'core', 'circulation.js'), 'utf8');
 fs.writeFileSync(OUT, SCAFFOLD
-  .replace('/* ══════════════ Durable memory — see src/core/memory.js ══════════════ */', m => pieces.glue + '\n' + pieces.actions + '\n' + m)
+  .replace('/* ══════════════ Durable memory — see src/core/memory.js ══════════════ */', m => CIRC + '\n' + pieces.glue + '\n' + pieces.actions + '\n' + m)
   .replace('      <div class="theme-wrap">', m => pieces.door + m)
   .replace('.nav{color:#fff;height:var(--navh);display:flex;align-items:center;', m => pieces.palette + '\n' + pieces.css + m), 'utf8');
 
@@ -179,7 +180,7 @@ const MARK = 'echomark';
   ok('nothing threw on load', errors.length === 0, errors.slice(0, 2).join(' | ') || 'clean');
   ok('the Echo screen rendered', await $('section.echo-studio').count() === 1,
      `${await $('section.echo-studio').count()} .echo-studio`);
-  const MODULES = ['Echo', 'EchoBeats', 'EchoHeart', 'EchoScan', 'EchoSigns', 'EchoView', 'EchoUI', 'EchoControls', 'EchoScreen'];
+  const MODULES = ['Echo', 'EchoBeats', 'EchoHeart', 'EchoScan', 'EchoSigns', 'EchoLive', 'EchoPath', 'EchoCath', 'EchoTeach', 'EchoSound', 'EchoView', 'EchoUI', 'EchoCathUI', 'EchoTeachUI', 'EchoSoundUI', 'EchoControls', 'EchoScreen'];
   ok('every module reached the page',
      await page.evaluate(names => names.every(n => typeof window[n] === 'object'), MODULES),
      await page.evaluate(names => names.map(n => n + ':' + typeof window[n]).join(' '), MODULES));
@@ -401,6 +402,97 @@ const MARK = 'echomark';
   }));
   const guideFits = await past();
   ok('the visual guide fits a phone viewport', await $('.echo-visual').count() === 1 && guideFits.by <= 0, JSON.stringify(guideFits));
+
+  head('cath lab and teaching');
+  await page.setViewportSize({ width: 1194, height: 834 });
+  await page.click('[data-echo-tab="cath"]');
+  ok('Cath lab opens from its control', await page.evaluate(() => {
+    const t = document.querySelector('[data-echo-tab="cath"]');
+    return t && t.getAttribute('aria-pressed') === 'true' && !!document.querySelector('.echo-cath');
+  }));
+  await page.waitForFunction(() => {
+    const td = document.querySelector('.echo-cath-read td');
+    return td && /\d/.test(td.textContent);
+  }, null, { timeout: 20000 });
+  ok('the cath lab writes a numeric heart rate from the solve', await page.evaluate(() => {
+    const row = Array.from(document.querySelectorAll('.echo-cath-read tr')).find(r => /Heart rate/.test(r.textContent));
+    return !!(row && /\d/.test(row.textContent));
+  }));
+  ok('the readings name left atrial mean and do not name a PCWP row', await page.evaluate(() => {
+    const text = document.querySelector('.echo-cath-read').textContent;
+    return /Left atrial mean/.test(text) && !/PCWP/.test(text);
+  }));
+  await page.click('[data-echo-path="ar"]');
+  await page.waitForFunction(() => {
+    const on = document.querySelector('[data-echo-path="ar"]');
+    const row = Array.from(document.querySelectorAll('.echo-cath-read tr')).find(r => /Aorta/.test(r.textContent));
+    return on && on.getAttribute('aria-pressed') === 'true' && row && /\d/.test(row.textContent);
+  }, null, { timeout: 20000 });
+  ok('choosing aortic regurgitation solves that heart on the catheter', await page.evaluate(() => {
+    const on = document.querySelector('[data-echo-path="ar"]');
+    return on && on.getAttribute('aria-pressed') === 'true' && !/does not yet draw/.test(document.querySelector('.echo-cath').textContent);
+  }));
+  await page.click('[data-echo-tab="teach"]');
+  await page.waitForFunction(() => document.querySelector('.echo-teach-lines li'), null, { timeout: 20000 });
+  ok('Teach shows an offline explanation and says nothing is sent to Apex', await page.evaluate(() => {
+    const text = document.querySelector('.echo-teach').textContent;
+    return document.querySelectorAll('.echo-teach-lines li').length >= 2 && /Nothing here is a diagnosis/.test(text) && /not sent to Apex|Nothing here is a diagnosis, and nothing is sent to Apex/.test(text);
+  }));
+  const vivaAsk = await page.evaluate(() => {
+    const q = EchoTeach.viva(EchoTeach.snapshot(ECHO.pathCase || ECHO.disease || 'normal', EchoUI.physioOf(ECHO)));
+    return q;
+  });
+  await page.fill('[data-echo-viva]', String(vivaAsk.value));
+  await page.click('[data-echo-viva-check]');
+  ok('the viva accepts the model reading', await page.evaluate(() => /matches the model/.test(document.querySelector('.echo-viva-said').textContent)), vivaAsk && vivaAsk.ask);
+  await page.fill('[data-echo-viva]', String(vivaAsk.value + 25));
+  await page.click('[data-echo-viva-check]');
+  ok('the viva refuses a distant answer and names the model reading', await page.evaluate(v => document.querySelector('.echo-viva-said').textContent.indexOf(String(v)) >= 0, vivaAsk.value));
+  await page.setViewportSize({ width: 375, height: 812 });
+  const teachFits = await past();
+  ok('the teaching tab fits a phone viewport', teachFits.by <= 0, JSON.stringify(teachFits));
+
+  head('sounds stop when the page hides or the heart changes');
+  await page.setViewportSize({ width: 1194, height: 834 });
+  await page.click('[data-echo-tab="reference"]');
+  await page.waitForFunction(() => document.querySelector('[data-echo-listen]'), null, { timeout: 10000 });
+  await page.evaluate(() => {
+    window.__echoStops = 0;
+    const proto = AudioBufferSourceNode.prototype, stop = proto.stop;
+    proto.stop = function () { window.__echoStops++; return stop.apply(this, arguments); };
+    window.__echoSuspends = 0;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC && AC.prototype.suspend) {
+      const suspend = AC.prototype.suspend;
+      AC.prototype.suspend = function () { window.__echoSuspends++; return suspend.apply(this, arguments); };
+    }
+  });
+  await page.click('[data-echo-listen]');
+  ok('Listen starts the heart sounds', await page.evaluate(() => document.querySelector('[data-echo-listen]').getAttribute('aria-pressed') === 'true'));
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  ok('hiding the page stops the sound source', await page.evaluate(() => window.__echoStops > 0), String(await page.evaluate(() => window.__echoStops)));
+  ok('hiding the page suspends the audio context', await page.evaluate(() => window.__echoSuspends > 0), String(await page.evaluate(() => window.__echoSuspends)));
+  ok('and the Listen key says Listen again', await page.evaluate(() => {
+    const b = document.querySelector('[data-echo-listen]');
+    return b && b.getAttribute('aria-pressed') === 'false' && b.textContent === 'Listen';
+  }));
+  await page.evaluate(() => {
+    delete document.hidden;
+    delete document.visibilityState;
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.__echoStops = 0;
+  });
+  await page.click('[data-echo-listen]');
+  await page.click('[data-echo-disease="as"]');
+  await page.waitForFunction(() => {
+    const on = document.querySelector('[data-echo-disease="as"]');
+    return on && on.getAttribute('aria-current') === 'true';
+  }, null, { timeout: 10000 });
+  ok('choosing another heart stops the sound source', await page.evaluate(() => window.__echoStops > 0), String(await page.evaluate(() => window.__echoStops)));
   if (process.env.SYSTOLE_ECHO_SCREENSHOT) await page.screenshot({path: process.env.SYSTOLE_ECHO_SCREENSHOT, fullPage: true});
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);
