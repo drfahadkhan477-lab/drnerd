@@ -32,6 +32,24 @@ indexed with its title, tags and body, so a query that names only the
 publication can retrieve that note. `tests/verify-medicalterms-pure.js`
 holds those rules on invented notes. Semantic embeddings are not part of this.
 
+### Offline retrieval benchmark
+
+Run `node tests/verify-apex-retrieval-pure.js` on invented notes. It exercises
+the Grounded prompt with no open question and the first follow-up search
+of a fresh reply, each at its default limit. Both must supply the short
+note bodies in the order of the reported IDs, in either library order.
+
+For a lookup, R means the expected note was returned, F means it came
+first, and I means it was returned without its paired sibling. Each query
+must retain its previous successes. The original BM25 column records the
+historical prompt results only. A first-place match can still bring along
+a different threshold or the opposite instruction.
+
+For an explicit comparison of the same pair, both notes must reach each
+path in either rank order. These invented pairs have no publication labels,
+so Apex should warn against inferring independent positions. This measures
+which evidence Apex assembles. Assessing the answer requires separate review.
+
 ### Sources on each answer
 
 Expand **Sources supplied** under an answer to see which notes and related

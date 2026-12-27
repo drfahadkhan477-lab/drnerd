@@ -2,7 +2,7 @@
 /* node tests/verify-apex-retrieval-pure.js
    Offline Grounded retrieval over invented notes only. The thresholds and
    actions below are labels for fictional cohorts, never recommendations.
-   Exercise the page's prompt path with no open question and its normal limit.
+   Exercise the page's prompt and first tool search at their default limits.
    Reverse the library too, so an insertion-order tie cannot earn first place. */
 'use strict';
 const vm = require('node:vm');
@@ -28,7 +28,7 @@ const notes = [
 ].map(([id, title, body, source = '']) => ({ id, title, body, source }));
 
 // Query, target and confusable sibling, then the original BM25 scores
-// (0a905ac7) and the new floor with medical terms (d4994b87).
+// (0a905ac7) and the floor after medical terms and source indexing (857a2090).
 // R returned, F first, I returned with sibling excluded.
 // A dash records a miss. A later improvement can only add successes.
 const cases = [
@@ -36,11 +36,11 @@ const cases = [
   ['diagnosis', 'aortic regurgitation diastolic reversal', 'leak', 'narrow', 'RFI', 'RFI'],
   ['diagnosis', 'heart failure with reduced ejection fraction', 'reduced', 'preserved', 'RF', 'RFI'],
   ['diagnosis', 'heart failure with preserved ejection fraction', 'preserved', 'reduced', 'RF', 'RFI'],
-  ['source', 'Melrose monograph', 'narrow', 'leak', '-', '-'],
-  ['source', 'Fairhaven handbook', 'leak', 'narrow', '-', '-'],
+  ['source', 'Melrose monograph', 'narrow', 'leak', '-', 'RFI'],
+  ['source', 'Fairhaven handbook', 'leak', 'narrow', '-', 'RFI'],
   ['abbreviation', 'HFrEF', 'reduced', 'preserved', '-', 'RFI'],
   ['abbreviation', 'HFpEF', 'preserved', 'reduced', '-', 'RFI'],
-  ['abbreviation', 'LBBB', 'left', 'right', '-', 'RF'],
+  ['abbreviation', 'LBBB', 'left', 'right', '-', 'RFI'],
   ['abbreviation', 'STEMI', 'elevation', 'other', '-', 'RFI'],
   ['threshold', 'Amber EF < 35%', 'low', 'high', 'R', 'RF'],
   ['threshold', 'Amber EF ≥ 35%', 'high', 'low', 'R', 'RF'],
@@ -52,29 +52,57 @@ const cases = [
   ['negation', 'Juniper without atrial fibrillation', 'absent', 'present', 'RF', 'RF']
 ];
 
+// The same sibling that can distract in a lookup is required for an
+// explicit comparison. These pairs have no publication labels.
+const comparisons = [
+  ['Compare Amber notes for EF < 35% versus EF ≥ 35%', 'low', 'high'],
+  ['Compare Quartz notes for gradient > 12.5 mmHg versus gradient > 17.5 mmHg', 'small', 'large'],
+  ['Compare Orchid notes to give versus do not give the fictional violet marker', 'allow', 'withhold'],
+  ['Compare Juniper notes for participants with versus without atrial fibrillation', 'present', 'absent']
+];
+
 const app = 'app/systole.html';
 const code = [
   cut(app, '@@SLOT[src:src/core/textkit.js]@@', 'TextKit.repairAnswerMetadata(ALL_Q);'),
   cut(app, '@@SLOT[src:src/core/ranker.js]@@', 'stubTerms:t=>stubTerms(t)};', { inclusive: true }),
-  cut(app, '@@SLOT[src:src/core/terms.js]@@', 'function refAdd(title,body,tags,source){')
+  cut(app, '@@SLOT[src:src/core/terms.js]@@', 'function refAdd(title,body,tags,source){'),
+  cut(app, '@@SLOT[src:src/core/apextools.js]@@', 'function flushNav(){')
 ].join('\n');
 
 function library(refs) {
-  const page = { REF: refs, POOL: [], AI_GROUNDED: true };
+  const page = { REF: refs, POOL: [], ALL_Q: [], AI_GROUNDED: true, S: {}, apexAway: () => false };
   page.window = page;
   vm.runInNewContext(code, page);
-  return query => page.retrievedContext(query, null).hits.map(h => h.id);
+  const budget = vm.runInContext('CTX_BUDGET * 6', page);
+  return query => {
+    // Each independent query starts a fresh reply. Reusing its controller
+    // would suppress the very notes we need in a later comparison.
+    page.APEX_TURN = { abort: {}, groundedLeft: budget };
+    const prompt = page.retrievedContext(query, null);
+    const tool = page.runTool('search_question_bank', { query });
+    return { prompt: { hits: prompt.hits || [], text: prompt.text || '' },
+      tool: { hits: tool.cite || [], text: tool.result || '' } };
+  };
 }
+
+// Paired notes often share a title. Check the complete short body in its
+// own fence, in source-list order, so a citation alone cannot earn credit.
+const byId = new Map(notes.map(note => [note.id, note]));
+function delivered({ hits, text }) {
+  const blocks = [...text.matchAll(/<<<NOTE-([A-Z0-9]{12})>>>([\s\S]*?)<<<\/NOTE-\1>>>/g)];
+  return hits.length > 0 && hits.length === blocks.length && hits.every((h, i) =>
+    h.kind === 'r' && byId.has(h.id) && blocks[i][2].endsWith('\n' + byId.get(h.id).body + '\n'));
+}
+
 const searches = [library(notes), library(notes.slice().reverse())];
-const scores = cases.map(([group, query, expected, sibling, bm25, baseline]) => {
-  const results = searches.map(search => search(query));
+const queries = cases.map(c => c[1]).concat(comparisons.map(c => c[0]));
+const runs = new Map(queries.map(query => [query, searches.map(search => search(query))]));
+function score(results, expected, sibling) {
   const returned = results.every(ids => ids.includes(expected));
   const first = results.every(ids => ids[0] === expected);
   const isolated = returned && results.every(ids => !ids.includes(sibling));
-  const score = (returned ? 'R' : '') + (first ? 'F' : '') + (isolated ? 'I' : '');
-  return { group, query, expected, sibling, bm25, baseline, score: score || '-' };
-});
-console.table(scores);
+  return (returned ? 'R' : '') + (first ? 'F' : '') + (isolated ? 'I' : '') || '-';
+}
 
 let passed = 0, failed = 0;
 function check(label, condition) {
@@ -83,23 +111,48 @@ function check(label, condition) {
   console.log((condition ? '  PASS  ' : '  FAIL  ') + label);
 }
 
-const ids = new Set(notes.map(note => note.id));
-check('all invented cases have unique queries, distinct known notes and valid scores',
-  ids.size === notes.length && new Set(cases.map(c => c[1])).size === 18 && cases.length === 18 &&
-  scores.every(r => r.expected !== r.sibling && ids.has(r.expected) && ids.has(r.sibling) &&
-    [r.bm25, r.baseline].every(code => /^(?:-|RF?I?)$/.test(code)) &&
-    [...r.bm25].every(key => key === '-' || r.baseline.includes(key))));
+check('unique queries, distinct known targets and valid lookup floors',
+  byId.size === notes.length && runs.size === queries.length && cases.length === 18 &&
+  cases.every(([group, , target, sibling, bm25, floor]) =>
+    target !== sibling && byId.has(target) && byId.has(sibling) && /^(?:-|RF?I?)$/.test(bm25) &&
+    (floor === 'RFI' || (floor === 'RF' && ['threshold', 'negation'].includes(group))) &&
+    [...bm25].every(key => key === '-' || floor.includes(key))));
+const paired = cases.filter(([group]) => group === 'threshold' || group === 'negation');
+const directions = new Set(paired.map(([, , a, b]) => a + '/' + b));
+const required = comparisons.flatMap(([, a, b]) => [a + '/' + b, b + '/' + a]);
+check('each threshold and negation pair has one comparison and both lookup directions',
+  comparisons.length === 4 && paired.length === required.length && directions.size === paired.length &&
+  new Set(required).size === required.length && required.every(pair => directions.has(pair)));
 
 const metrics = { R: 'returned', F: 'first', I: 'isolated' };
-for (const group of [...new Set(scores.map(r => r.group)), 'overall']) {
-  const rows = scores.filter(r => group === 'overall' || r.group === group);
-  const counts = field => Object.keys(metrics).map(k => rows.filter(r => r[field].includes(k)).length).join('/');
-  console.log(group, 'out of', rows.length, 'returned/first/isolated', counts('score'), 'floor', counts('baseline'), 'original BM25', counts('bm25'));
-}
-// Preserve individual successes. A new win must never offset a lost case.
-for (const [key, label] of Object.entries(metrics)) {
-  const losses = scores.filter(r => r.baseline.includes(key) && !r.score.includes(key));
-  check(label + ' on every previous success' + losses.map(r => ' — ' + r.query).join(''), !losses.length);
+for (const route of ['prompt', 'tool']) {
+  const evidence = query => runs.get(query).map(run => run[route]);
+  const ids = query => evidence(query).map(r => r.hits.map(h => h.id));
+  const missing = queries.filter(query => !evidence(query).every(delivered));
+  check(route + ' supplies each cited note in order' + missing.map(q => ' — ' + q).join(''), !missing.length);
+
+  const scores = cases.map(([group, query, expected, sibling, bm25, floor]) =>
+    ({ group, query, expected, sibling, bm25, floor, score: score(ids(query), expected, sibling) }));
+  console.table(scores);
+  for (const group of [...new Set(scores.map(r => r.group)), 'overall']) {
+    const rows = scores.filter(r => group === 'overall' || r.group === group);
+    const counts = field => Object.keys(metrics).map(k => rows.filter(r => r[field].includes(k)).length).join('/');
+    console.log(route, group, 'out of', rows.length, 'returned/first/isolated', counts('score'), 'floor', counts('floor'), 'original BM25 prompt', counts('bm25'));
+  }
+  // Preserve individual successes. A new win must never offset a lost case.
+  for (const [key, label] of Object.entries(metrics)) {
+    const losses = scores.filter(r => r.floor.includes(key) && !r.score.includes(key));
+    check(route + ' ' + label + ' on every previous success' + losses.map(r => ' — ' + r.query).join(''), !losses.length);
+  }
+  // Both IDs can also survive ordinary BM25. Verify the comparison
+  // instruction independently, so silently losing that path is visible.
+  check(route + ' warns about missing source labels on explicit comparisons only',
+    comparisons.every(([query]) => evidence(query).every(r => r.text.includes('Fewer than two distinct source labels'))) &&
+    cases.every(([, query]) => evidence(query).every(r => !r.text.includes('Fewer than two distinct source labels'))));
+  const incomplete = comparisons.filter(([query, a, b]) =>
+    !ids(query).every(row => row.includes(a) && row.includes(b)));
+  console.log(route, 'comparisons with both notes', comparisons.length - incomplete.length, 'out of', comparisons.length);
+  check(route + ' retains both sides of each comparison' + incomplete.map(c => ' — ' + c[0]).join(''), !incomplete.length);
 }
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exitCode = failed ? 1 : 0;
