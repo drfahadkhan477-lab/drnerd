@@ -153,6 +153,12 @@
   /* What a tap does. The view stays where it can, so that a new diagnosis
      changes the heart on the screen and not the way it is looked at. */
   function step(s, what, value) {
+    var out = change(s, what, value);
+    /* What was looked at while a heart is unknown, for the scan the answer is read beside. */
+    if (asking(s)) B.look(s.blind, look(s));
+    return out;
+  }
+  function change(s, what, value) {
     var id, g;
     if (what === 'disease') {
       s.disease = byId(E.DISEASES, value) ? value : null; s.pathCase = null; s.sign = null; s.trace = null; s.blind = null; id = heartOf(s);
@@ -390,8 +396,23 @@
     var v = B && s.tab !== 'visual' && B.verdict(s.blind); if (!v) return '';
     return '<div class="echo-verdict" data-right="' + v.right + '" role="status"><h2 tabindex="-1">' + (v.right ? 'Right: ' : 'Not quite. This is ') + esc(inLine(v.truth)) + '</h2>' +
       '<p><b>What settles it.</b> ' + esc(v.tell) + '</p>' +
-      (v.right ? '' : '<p><b>' + esc(nameOf(v.chosen)) + ' would show:</b> ' + esc(v.instead) + '</p>') +
+      (v.right ? '' : '<p><b>' + esc(nameOf(v.chosen)) + ' would show:</b> ' + esc(v.instead) + '</p>') + scanHtml(s) +
       '<div class="echo-bar"><button type="button" class="echo-key" data-echo-do="blind">Another unknown heart</button><span class="echo-note">' + tallyText(B.tally(s.asked)) + '</span></div></div>';
+  }
+  /* Where the heart's findings show, against where the scan went. A sign drawn on another shape of the same heart (two
+     cusps for three, a tethered leaflet) is a contrast, not this heart, and is left out. */
+  var MODE_WORD = { '2d': '2D', colour: 'colour', doppler: 'Doppler' };
+  function placesOf(id) {
+    var lines = linesOf(id);
+    return (G.SIGNS[id] || []).map(function (g, i) { return { i: i, line: lines[i], view: g.view, mode: g.mode || '2d', trace: g.trace || '' }; }).filter(function (p, i) { return !G.SIGNS[id][i].set && p.line; });
+  }
+  function scanHtml(s) {
+    var c = B.scanned(s.blind, placesOf(s.blind.id)), shown = c.places.filter(function (p) { return p.seen; }).length;
+    var where = function (p) { return byId(E.VIEWS, p.view).name + ', ' + (p.mode === 'doppler' ? G.TRACES[p.trace].name + ' Doppler' : MODE_WORD[p.mode]); };
+    return '<h3>Your scan</h3><p class="echo-note">You opened ' + c.views + ' of ' + H.POSES.length + ' views, colour in ' + c.colour + ', and Doppler at ' + c.samples + ' of ' + SAMPLES.length + ' samples. ' +
+      'Of the ' + c.places.length + ' places this heart shows itself, you looked at ' + shown + '.</p><ul class="echo-scan">' + c.places.map(function (p) {
+        return '<li data-seen="' + p.seen + '"><span><b>' + esc(where(p)) + '.</b> ' + esc(p.line) + '</span>' + (p.seen ? '<span class="echo-seen">Seen</span>' :
+          '<button type="button" class="echo-key" data-echo-do="sign" data-value="' + p.i + '" aria-pressed="false">Show me</button>') + '</li>'; }).join('') + '</ul>';
   }
   function notesHtml(state, ic) {
     if (state && asking(state)) return getHtml(look(state).view);
@@ -651,7 +672,7 @@
   root.EchoUI = {
     FIELDS: FIELDS, DERIVED: DERIVED,
     esc: esc, txt: txt, fmt: fmt, tabId: tabId, tabsHtml: tabsHtml,
-    asking: asking, heartOf: heartOf, SAMPLES: SAMPLES, look: look, step: step, physioOf: physioOf, viewsOf: viewsOf, captionOf: captionOf, probeAt: probeAt, contact: contact, probeMove: probeMove, playHtml: playHtml,
+    asking: asking, heartOf: heartOf, placesOf: placesOf, SAMPLES: SAMPLES, look: look, step: step, physioOf: physioOf, viewsOf: viewsOf, captionOf: captionOf, probeAt: probeAt, contact: contact, probeMove: probeMove, playHtml: playHtml,
     liveHtml: liveHtml, viewCardHtml: viewCardHtml, scaleHtml: scaleHtml, holeHtml: holeHtml,
     diseaseListHtml: diseaseListHtml, notesHtml: notesHtml, measuredHtml: measuredHtml, measureRowHtml: measureRowHtml,
     referenceHtml: referenceHtml, visualHtml: visualHtml, compute: compute, fieldsHtml: fieldsHtml,

@@ -9,6 +9,9 @@
      answer(q, id)         the question answered: its first answer stands
      tally(list)           { right, asked } of the questions answered
      verdict(q)            { right, truth, tell, chosen, instead }: instead is the tell of the heart it was taken for
+     look(q, o)            the picture o ({ view, mode, trace }) noted as seen while the question is open
+     scanned(q, places)    each place a finding shows ({ view, mode, trace }), with seen: whether the picture was there;
+                           and how many views, colour views and Doppler samples were opened
 
    A heart is in the pool only where the model draws it apart from each of the four beside it; the others are left to the
    Reference tab. tests/verify-echoblind-pure.js holds each tell to the heart it is of.
@@ -45,14 +48,23 @@ function shuffled(list, rnd) { const a = list.slice(); for (let i = a.length - 1
 const RECENT = 6;                                      // a heart named a moment ago is not asked again
 function start(before, rnd) {
   const last = (before || []).slice(-RECENT), id = pick(IDS.filter(x => last.indexOf(x) < 0), rnd);
-  return { id, options: shuffled([id].concat(POOL[id].with), rnd), done: false, picked: null };
+  return { id, options: shuffled([id].concat(POOL[id].with), rnd), done: false, picked: null, seen: [] };
 }
 function answer(q, id) { if (q && !q.done && q.options.indexOf(id) >= 0) { q.picked = id; q.done = true; } return q; }
 function verdict(q) {
   if (!q || !q.done) return null; const right = q.picked === q.id;
   return { right, truth: q.id, tell: POOL[q.id].tell, chosen: q.picked, instead: right ? '' : POOL[q.picked].tell };
 }
+/* A picture as it is noted: its view, its mode, and the Doppler sample only where Doppler is on. */
+const key = o => [o.view, o.mode || '2d', o.mode === 'doppler' ? o.trace : ''].join('|');
+function look(q, o) { if (q && !q.done && o) { const k = key(o), seen = q.seen || (q.seen = []); if (seen.indexOf(k) < 0) seen.push(k); } return q; }
+/* A finding in 2D is seen under colour too, which draws the same picture beneath it; one in colour or Doppler only in its own. */
+function scanned(q, places) {
+  const seen = (q && q.seen || []).map(k => k.split('|')), was = p => seen.some(s => s[0] === p.view && (p.mode === 'doppler' ? s[1] === 'doppler' && s[2] === p.trace : p.mode === 'colour' ? s[1] === 'colour' : s[1] === '2d' || s[1] === 'colour'));
+  const count = f => new Set(seen.filter(f).map(s => s[1] === 'doppler' ? s[2] : s[0])).size;
+  return { places: (places || []).map(p => Object.assign({}, p, { seen: was(p) })), views: count(s => s[1] !== 'doppler'), colour: count(s => s[1] === 'colour'), samples: count(s => s[1] === 'doppler') };
+}
 function tally(list) { const a = (list || []).filter(q => q.done); return { right: a.filter(q => q.picked === q.id).length, asked: a.length }; }
 
-root.EchoBlind = { POOL, start, answer, verdict, tally };
+root.EchoBlind = { POOL, start, answer, verdict, tally, look, scanned };
 })(typeof window !== 'undefined' ? window : module.exports);

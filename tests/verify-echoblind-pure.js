@@ -26,7 +26,7 @@ const J = JSON.stringify;
 
 const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
 for (const f of ['core/echo', 'core/echobeats', 'core/echoheart', 'core/echoscan', 'core/echosigns', 'core/echoblind', 'ui/echo']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f + '.js'), 'utf8'), ctx, { filename: f });
-const E = ctx.Echo, H = ctx.EchoHeart, G = ctx.EchoSigns, B = ctx.EchoBlind, U = ctx.EchoUI, IDS = Object.keys(B.POOL);
+const E = ctx.Echo, H = ctx.EchoHeart, G = ctx.EchoSigns, S = ctx.EchoSigns, B = ctx.EchoBlind, U = ctx.EchoUI, IDS = Object.keys(B.POOL);
 /* Chance that can be had again: a small generator, seeded. */
 const chance = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const name = id => (E.DISEASES.find(d => d.id === id) || { name: 'Normal heart' }).name;
@@ -66,6 +66,23 @@ head('nothing on the screen names it');
   ok('named wrongly, it says which it is, and what the other would have shown', said.toLowerCase().includes('not quite. this is ' + (w.blind.id === 'normal' ? 'a normal heart' : U.esc(name(w.blind.id)).toLowerCase())) && said.includes(U.esc(name(miss)) + ' would show:') && said.includes(U.esc(B.POOL[miss].tell)));
   const from = { tab: 'sim', fields: {} }; U.step(from, 'blind', chance(2)); ok('asked from any tab, it is asked on Reference, where its picture and its names are', from.tab === 'reference' && U.asking(from), from.tab);
   U.step(w, 'disease', 'ms'); ok('a diagnosis picked from the list ends it', !w.blind && U.look(w).id === 'ms' && !U.screenHtml(w).includes('echo-verdict'));
+}
+
+head('the scan it is read beside');
+{
+  const s = { tab: 'reference', fields: {} }; U.step(s, 'blind', () => 0); const id = s.blind.id, first = s.blind.seen.slice();
+  U.step(s, 'view', 'a4c'); U.step(s, 'mode', 'colour'); U.step(s, 'trace', 'tricuspid'); U.step(s, 'trace', 'tricuspid'); U.step(s, 'view', 'plax');
+  ok('each picture looked at is noted once: its view and mode, and the Doppler sample only with Doppler on', J(first) === J(['plax|2d|']) && J(s.blind.seen) === J(['plax|2d|', 'a4c|2d|', 'a4c|colour|', 'a4c|doppler|tricuspid', 'plax|2d|'].filter((k, i, a) => a.indexOf(k) === i)), J(s.blind.seen));
+  const c = B.scanned(s.blind, [{ view: 'a4c', mode: '2d' }, { view: 'a4c', mode: 'colour' }, { view: 'a4c', mode: 'doppler', trace: 'tricuspid' }, { view: 'a4c', mode: 'doppler', trace: 'inflow' }, { view: 'plax', mode: 'colour' }, { view: 'ivc', mode: '2d' }]);
+  ok('a place is seen in its own view and mode, a 2D finding under colour too, a Doppler one only at its own sample; and the views and samples are counted', J(c.places.map(p => p.seen)) === J([true, true, true, false, false, false]) && c.views === 2 && c.colour === 1 && c.samples === 1, J([c.places.map(p => p.seen), c.views, c.colour, c.samples]));
+  const under = B.scanned({ seen: ['a5c|colour|'] }, [{ view: 'a5c', mode: '2d' }, { view: 'a5c', mode: 'colour' }, { view: 'a5c', mode: 'doppler', trace: 'aortic' }]).places.map(p => p.seen);
+  ok('a 2D finding looked at only in colour is seen, a Doppler one is not', J(under) === J([true, true, false]), J(under));
+  U.step(s, 'name', id); const after = s.blind.seen.length; U.step(s, 'view', 'ivc'); B.look(s.blind, { view: 'a2c', mode: '2d' });
+  ok('once it is named, nothing more is noted, from the screen or asked of it', s.blind.seen.length === after, s.blind.seen.length + ' of ' + after);
+  const places = U.placesOf('as'), mr = U.placesOf('mr'), lines = E.DISEASES.find(d => d.id === 'as').qualitative;
+  ok('the places are the heart\'s own signs, each with its line, and a sign drawn on another shape of it is left out', places.length === 3 && !places.some(p => p.i === 1) && places.every(p => p.line === lines[p.i] && p.view === S.SIGNS.as[p.i].view) && mr.length === 2 && !mr.some(p => p.i === 1), J(places.map(p => p.i)) + ' ' + J(mr.map(p => p.i)));
+  const html = U.screenHtml(s), list = (html.match(/<ul class="echo-scan">[\s\S]*?<\/ul>/) || [''])[0], placesThere = U.placesOf(id), shows = (list.match(/data-echo-do="sign"/g) || []).length, saw = (list.match(/class="echo-seen"/g) || []).length;
+  ok('the verdict lists every place, Seen where the scan went and Show me where it did not, with the counts', placesThere.length > 0 && shows + saw === placesThere.length && saw === B.scanned(s.blind, placesThere).places.filter(p => p.seen).length && /You opened \d+ of 10 views/.test(html), shows + ' to show, ' + saw + ' seen');
 }
 
 head('what settles it is true of the heart');

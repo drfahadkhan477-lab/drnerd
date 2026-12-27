@@ -177,6 +177,14 @@ the pool are ones the pictures do not tell apart well enough. The five names
 and the lines that settle them are written for teaching and have had no
 clinical review.
 
+Once it is named, the verdict sets the scan beside the heart: for each place
+its findings show (its own signs, in their view and mode, without the signs
+drawn on another shape of it), whether the picture went there, with a Show me
+for those it did not; and how many views, colour views and Doppler samples
+were opened. A 2D finding counts as seen under colour, which draws the same
+picture beneath it. This adds no clinical claim: the places are the signs the
+Reference tab already shows.
+
 Doppler can be sent to any of twelve samples on any heart. The outflow tract's
 pulsed trace is new: its speed is the valve's flow over a tract 2.2 cm across.
 Its integral, with the valve's, gives back the area the engine was given: 0.79

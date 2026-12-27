@@ -245,6 +245,10 @@
 .echo-verdict{margin:0 0 18px;padding:14px 16px;border:1px solid var(--border);border-left:4px solid var(--red-ink);border-radius:14px;background:var(--card)}
 .echo-verdict[data-right="true"]{border-left-color:var(--green-ink)}
 .echo-blind h2,.echo-verdict h2{margin:0 0 6px}
+.echo-scan{list-style:none;margin:8px 0 14px;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.echo-scan li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--border);font-size:var(--t-meta);line-height:1.5}
+.echo-scan .echo-key{flex:none}
+.echo-seen{flex:none;font-weight:700;color:var(--green-ink)}
 .echo-blind{margin:0 0 18px}
 .echo-verdict p{margin:0 0 10px}
 
