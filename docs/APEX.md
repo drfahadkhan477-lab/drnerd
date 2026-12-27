@@ -95,6 +95,16 @@ does not travel with the conversation to a provider.
 A listed source may never have been cited by the model. A citation still
 needs review against the original passage to establish clinical support.
 
+### If Grounded retrieval fails
+
+A completed search with no matches tells Apex the notes do not cover the
+question. If local retrieval throws before the first request, the question
+stays unsent and the draft and history remain intact. On a failed follow-up
+search, the initial request has already gone out. Apex stops the remaining
+calls and shows a local error. The underlying exception stays out of the
+conversation and provider requests. Retry after checking the library.
+Open mode can still answer when its optional retrieval fails.
+
 ### Measuring answer quality
 
 Further quality work should evaluate actual answers against invented reference

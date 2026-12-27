@@ -564,6 +564,54 @@ Recovery is usually complete within weeks.
     ok(r.kind + ' changing mode and pressing Stop abort pending tool replies', r.cancel);
   }
 
+  head('a Grounded search failure is different from finding no matches');
+  const searchFailure = await page.evaluate(async () => {
+    const old = {fetch:window.fetch, streamReply, retrievedContext, groundedContext};
+    const fail = () => { throw Error('invented private index detail'); };
+    const requests = [];
+    let pending;
+    try {
+      AI.provider='gemini'; AI.gemini={key:'marker',model:'gemini-2.5-flash'};
+      S.screen='home'; AI_GROUNDED=true;
+      CHATS._general=[];
+      if(!document.getElementById('shell').classList.contains('ai-open'))toggleAI();
+      buildAI();
+      streamReply=(...args)=>(pending=old.streamReply(...args));
+      window.fetch=async (url,init)=>{
+        requests.push(init.body);
+        const part=requests.length===1
+          ? {functionCall:{name:'search_question_bank',args:{query:'amber'}}}
+          : {text:'Unexpected follow-up'};
+        const content={role:'model',parts:[part]};
+        return new Response('data: '+JSON.stringify({candidates:[{finishReason:'STOP',content}]})+'\n\n',
+          {headers:{'content-type':'text/event-stream'}});
+      };
+      const send=async ()=>{
+        pending=null;
+        fire('amber?');
+        document.getElementById('allowApexSharing')?.click();
+        await pending;
+      };
+      document.getElementById('aiIn').value='amber?';
+      retrievedContext=fail;
+      await send();
+      const kept=!pending && !aiBusy && !requests.length && !CHATS._general.length &&
+        document.getElementById('aiIn').value==='amber?';
+      retrievedContext=old.retrievedContext;
+      requests.length=0;
+      groundedContext=fail;
+      await send();
+      const last=CHATS._general[CHATS._general.length-1];
+      return {kept, halted:requests.length===1 && !aiBusy && last?.err===true && /could not search/i.test(last.content) &&
+        !JSON.stringify([requests,CHATS._general]).includes('invented private index detail')};
+    } finally {
+      window.fetch=old.fetch;streamReply=old.streamReply;
+      retrievedContext=old.retrievedContext;groundedContext=old.groundedContext;
+    }
+  });
+  ok('a broken index prevents the initial request and keeps the unsent question', searchFailure.kept);
+  ok('on retry a broken tool search stops after one request and keeps diagnostics private', searchFailure.halted);
+
   head('the sources supplied for each answer survive a local reload');
   const observed = await page.evaluate(async () => {
     const old = {fetch:window.fetch, streamReply};
