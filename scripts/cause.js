@@ -131,9 +131,14 @@ function noteOf(out, cap = 12) {
 function countsOf(out) {
   const s = String(out || '');
   const m = s.match(/(\d+)\s+passed,\s+(\d+)\s+failed/);
-  if (m) return { passed: +m[1], failed: +m[2], checks: +m[1] + +m[2], reported: true };
+  if (m) {
+    /* "N not measurable on webkit" follows on the same line. Kept, so a report
+       cannot show what was never measured as a plain pass (found by review, #112). */
+    const un = /^[^\n]*?,\s*(\d+)\s+not measurable/.exec(s.slice(m.index + m[0].length));
+    return { passed: +m[1], failed: +m[2], checks: +m[1] + +m[2], unmeasured: un ? +un[1] : 0, reported: true };
+  }
   const passed = (s.match(/^\s*PASS\s/gm) || []).length, fails = (s.match(/^\s*FAIL\s/gm) || []).length;
-  return { passed, failed: null, checks: passed + fails, reported: false };
+  return { passed, failed: null, checks: passed + fails, unmeasured: 0, reported: false };
 }
 
 module.exports = { causeOf, noteOf, countsOf, NOISE, FILE_POS, ERRORISH, HEADING };

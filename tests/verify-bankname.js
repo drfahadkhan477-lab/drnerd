@@ -167,7 +167,8 @@ async function screens(page) {
       }
       CHAPTERS.splice(0, CHAPTERS.length, 'Reviewed chapter');
       REF = [{ id: 'tested-study-note', title: 'Reviewed study note',
-        source: 'Tested Bank', text: fixture.ex, tags: [] }];
+        source: 'Tested Bank', body: fixture.ex, tags: [] }];
+      invalidateIndex();   // the pearls and the search index were made from the notes just replaced
       pearlCurrent = null;
     }, OWN_QUESTION);
     const sc = await screens(s.page);

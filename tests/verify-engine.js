@@ -605,6 +605,10 @@ head('the tools the suites need are pinned, and named before they are missed');
   ok('and no Codespaces image runs an older Node', need > 0 && (dcText === null || (!!image && +image[1] >= need)),
      dcText === null ? 'no .devcontainer, so no image' : image ? `image Node ${image[1]}, package.json wants ${need}` : 'no javascript-node:<major> image in devcontainer.json');
 
+  /* npm ci brings neither the hooks nor the browsers, and a clone without the hooks commits without the leak guard. */
+  const setup = dcText === null ? '' : JSON.parse(dcText).postCreateCommand || '';
+  ok('and a new Codespace turns the leak guard on and fetches both browsers', dcText === null || (/npm run hooks/.test(setup) && /playwright install --with-deps chromium webkit/.test(setup)), setup);
+
   /* AN ENGINE THE HARNESS ACCEPTS IS NOT AN ENGINE THAT IS INSTALLED. firefox
      is in ENGINES and is not provisioned everywhere; without a check the run
      spawns every suite, each fails identically on a missing executable, and

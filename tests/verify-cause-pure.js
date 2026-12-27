@@ -258,5 +258,13 @@ head('it stays one line in a table');
   ok('and never carries a newline', causeOf(HOME).indexOf('\n') < 0);
 }
 
+head('what could not be measured stays apart from what passed');
+{
+  const { countsOf } = require('../scripts/cause.js');
+  const c = countsOf('  PASS  a\n\n40 passed, 0 failed, 2 not measurable on webkit\n'), none = countsOf('\n40 passed, 0 failed\n  3 not measurable, said elsewhere\n');
+  ok('the summary\'s third number is read', c.unmeasured === 2 && c.passed === 40 && c.checks === 40, JSON.stringify(c));
+  ok('and only from the summary line', none.unmeasured === 0, JSON.stringify(none));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -358,6 +358,14 @@ py(['-c', pageFixture, pagesDir], { stdio: 'pipe' });
        /2 figures/.test(said), said.trim().split('\n')[0]);
     ok('and the sheet says they are shown on their page', /full page/.test(said));
 
+    const refused = args => { try { py([path.join(ROOT, 'tools', 'figure-review.py'), '--manifest', manifest, '--out', path.join(TMP, 'refused.html'), ...args], { encoding: 'utf8', stdio: 'pipe' }); return ''; } catch (e) { return String(e.stderr || e.message); } };
+    const noRecord = refused(['--pages', pagesDir]);
+    ok('a manifest with no --record is refused, since the default is the reference images\' own', /needs --record/.test(noRecord), noRecord.trim().slice(0, 90));
+    const small = path.join(TMP, 'pages-resized'); fs.mkdirSync(small);
+    py(['-c', 'import sys; from PIL import Image; Image.open(sys.argv[1]).resize((450, 600)).save(sys.argv[2])', path.join(pagesDir, 'page-001.jpg'), path.join(small, 'page-001.jpg')], { stdio: 'pipe' });
+    const resized = refused(['--pages', small, '--record', rec]);
+    ok('and pages of another size than the manifest measured are refused, not drawn on', /450x600.*900x1200/s.test(resized), resized.trim().slice(0, 90));
+
     await page.goto(BASE + 'page.html');
     await page.waitForSelector('.card');
     ok('two cards, from one image', await page.locator('.card').count() === 2);
