@@ -35,7 +35,8 @@ must work with synthetic fixtures; the licensed question bank stays private.
    run Node 24 locally, as `.node-version` and CI do. A failure seen only in CI
    may be a Node difference (the leak guard hung on 24 alone): check
    `node --version` first.
-3. Use `npm run doctor` to diagnose setup. Install pinned dependencies with
+3. Use `npm run doctor` to diagnose setup (`node scripts/doctor.js --json` for a
+   program to read). Install pinned dependencies with
    `npm ci`; use repository Playwright browsers, not global packages.
 4. State the intended behavior and choose a bounded change. Keep refactors
    separate from bug fixes unless they are needed for the fix.
@@ -122,7 +123,12 @@ see `docs/BUILD.md`. Keep isolated test builds from overwriting private output.
   measures time or shared GPU limits goes in `SERIAL` (`scripts/verify.js`).
 - **Browser cache key.** Any cache of Playwright browsers is keyed on the
   lockfile hash, Playwright version, OS and architecture, and browser revision
-  together, with no partial-match restore. CI has no such cache today.
+  together, with no partial-match restore. `npm run doctor` prints the key. CI
+  has no such cache today.
+- **Without root on Linux**, `npx playwright install-deps` needs sudo. Where the
+  libraries are there and only Playwright's check of them fails, set
+  `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1`; it supplies no library, so a
+  browser counts as working only once the doctor has launched it.
 - **A skip in a clinical or release check is a failure** unless an allow-list
   entry names the check and its issue. CI does not enforce this yet: until it
   does, look for `skipping`, `UNMEASURED` and `not measurable here` in the

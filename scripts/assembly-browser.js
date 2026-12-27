@@ -28,12 +28,10 @@ async function launch(pw) {
   }
 }
 
-async function canLaunch(pw) {
-  try {
-    const browser = await launch(pw);
-    await browser.close();
-    return true;
-  } catch (_) { return false; }
+// For the doctor: null when the engine starts and closes, else the error itself, which launch() above replaces.
+async function launchError(pw, engine) {
+  try { const browser = await pw[engine].launch({ headless: true, timeout: 30000 }); await browser.close(); return null; }
+  catch (e) { return e || new Error('launch failed'); }
 }
 
-module.exports = { localPlaywright, launch, canLaunch, install };
+module.exports = { localPlaywright, launch, launchError, install };
