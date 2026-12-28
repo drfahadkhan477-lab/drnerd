@@ -65,3 +65,34 @@ The pure suites run one at a time and use about one core.
 - A real iPad, for speed, battery or memory.
 - The private build (`npm run test:private`), which needs the owner's export.
 - Memory and CPU in CI, which the Actions API does not report.
+
+# After, 28 December 2026
+
+What Phases 1 to 4 changed, measured the same way, on commits up to `5dda65e` (#849).
+A dated record like the one above.
+
+**The runners are not alike.** One step of the `logic` job took about 400 seconds in some runs
+and about 630 in others with nothing changed between them. So a few runs either side of a change
+compare machines, and the suites had grown since the first table. The comparisons here are made
+within one run or on one machine.
+
+| What | Before | After | How it was compared |
+|---|---|---|---|
+| CI's second pass of the pure suites, over the rest of its job | 0.98 (0.96–0.99), ten runs | 0.48, one run | the same runner, in the same job (`scripts/ci-times.js`) |
+| All pure suites, on the machine above, s | 596 (573–612), one at a time | 272 (271–315), three at once | three runs each; the suites had grown by two |
+| A push, with its checks, s | not timed | 263, one push | the pre-push hook runs the suites above |
+
+**The whole CI run was not shorter yet.** It ends with its slowest browser shard, and one WebKit
+shard was the slowest in each of six runs looked at, because the times the shards are divided by had
+gone out of date. They were made again from ten runs and tried on four later ones they were not
+made from:
+
+| Longest shard, s | As it was divided | With the new times |
+|---|---|---|
+| WebKit, each of the four | 1323, 1084, 999, 1078 | 902, 864, 775, 886 |
+| Chromium, each of the four | 679, 811, 772, 891 | 599, 671, 732, 701 |
+
+That is a replay of measured suite times, not a measured run: what it does to a whole run is for
+`node scripts/ci-times.js --since <commit>` to say once master has runs with it.
+
+Not measured: the private run and the laptop's own push, a real iPad, and a new Codespace.
