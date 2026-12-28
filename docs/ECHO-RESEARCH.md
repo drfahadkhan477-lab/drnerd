@@ -271,7 +271,10 @@ The annular velocity and E/e′ cutoffs were read again in the 2025 ASE document
 - The colour shells closing in on a mitral leak were drawn for an orifice of
   0.45 cm² in every heart: true only of the old regurgitation recipe. Each is
   now its own heart's (0.55, 0.32 and 0.70 cm²), so a radius read on them gives
-  back that orifice by PISA. The aortic and pulmonary leaks keep 0.45 cm².
+  back that orifice by PISA. The aortic leak's shells were 0.45 cm² too, for
+  an orifice of 0.65 cm²; they are now its own, and the pulmonary leak's its
+  0.40 cm². The aortic orifice is written into its recipe at the preset's value,
+  so the baked beats do not change.
 
 - The shut cusps of the regurgitant aortic valve leave a gap, as its line says.
 - Outflow obstruction in hypertrophic cardiomyopathy is a gradient of 30 mmHg or

@@ -158,7 +158,7 @@ function scanner(w, h) {
     for (let i = 0; i < n; i++) { const x = width(i), past = Math.max(0, i - valve) / (n - 1); W.push(x); V.push(f.v * mix(Math.min(1, Math.pow(narrow / x, 2)), i > valve ? 1 - 0.45 * past : Math.min(1, Math.pow(narrow / x, 2)), f.jet)); }
     let ulo = 1e9, uhi = -1e9, vlo = 1e9, vhi = -1e9; const reach = f.shell ? 1.6 : 0;
     for (let i = 0; i < n; i++) { const r = Math.hypot(L[i][0], L[i][1]), x = Math.max(W[i], i ? 0 : reach) + 0.1, th = Math.atan2(L[i][0], L[i][1]), d = Math.asin(Math.min(1, x / Math.max(x + 0.01, r))); ulo = Math.min(ulo, th - d); uhi = Math.max(uhi, th + d); vlo = Math.min(vlo, r - x); vhi = Math.max(vhi, r + x); }
-    const o = L[0], tx0 = L[1][0] - o[0], ty0 = L[1][1] - o[1], t0 = Math.hypot(tx0, ty0) || 1, ero = f.shell ? f.ero || 0.45 : 0;   // a leak with no orifice of its own (aortic, pulmonary) is drawn as 0.45 cm²
+    const o = L[0], tx0 = L[1][0] - o[0], ty0 = L[1][1] - o[1], t0 = Math.hypot(tx0, ty0) || 1, ero = f.shell ? f.ero || 0.45 : 0;   // a leak whose recipe gives no orifice of its own is drawn as 0.45 cm²
     for (let i = Math.max(0, Math.floor((ulo / HALF + 1) / 2 * CB - 0.5)), iEnd = Math.min(CB - 1, Math.ceil((uhi / HALF + 1) / 2 * CB)); i <= iEnd; i++) {
       const th = ((i + 0.5) / CB * 2 - 1) * HALF, sx = Math.sin(th), sy = Math.cos(th), beam = Math.min(NB - 1, Math.round((i + 0.5) / CB * (NB - 1))) * NS;
       for (let j = Math.max(0, Math.floor(vlo / D * CS - 0.5)), jEnd = Math.min(CS - 1, Math.ceil(vhi / D * CS)); j <= jEnd; j++) {
