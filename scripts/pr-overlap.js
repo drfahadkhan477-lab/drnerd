@@ -54,9 +54,16 @@ function compare(mine, others, map) {
   return { hot, same, near };
 }
 
+/* A description as GitHub shows it: what is in a comment is not there, and a comment nobody closed hides the rest. */
+const shownOf = body => String(body || '').split('<!--').map((part, i) => {
+  if (!i) return part;
+  const end = part.indexOf('-->');
+  return end < 0 ? '' : part.slice(end + 3);
+}).join('').trimEnd();
+
 /* The ownership line of a description, or null: "Owns: `a.js`, `src/ui/*.js`; overlaps: #12, #13" */
 function claim(body) {
-  const m = /\bOwns:[ \t]*([^\n;]*)(?:;[ \t]*overlaps:[ \t]*([^\n]*))?/i.exec(String(body || '').replace(/<!--[\s\S]*?-->/g, ''));
+  const m = /\bOwns:[ \t]*([^\n;]*)(?:;[ \t]*overlaps:[ \t]*([^\n]*))?/i.exec(shownOf(body));
   if (!m) return null;
   return { owns: m[1].split(/[\s,]+/).map(x => x.replace(/`/g, '').replace(/\.$/, '')).filter(x => /[./]/.test(x)),
            overlaps: [...(m[2] || '').matchAll(/#(\d+)/g)].map(x => +x[1]) };

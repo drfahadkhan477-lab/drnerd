@@ -389,6 +389,9 @@ head('two pull requests in one hot file are told of each other');
   ok('a claim that names the file and the pull request leaves nothing to say', !said('- Affected areas: Owns: `src/a.js`, `lib/*.js`; overlaps: #7').length && !said('Owns: src/*.js; overlaps: #7, #12').length);
   ok('no claim, a claim of another file and an overlap left out are each said', /no "Owns:"/.test(said('nothing').join()) && /does not name src\/a\.js/.test(said('Owns: `lib/c.js`; overlaps: #7').join()) && /does not name #7/.test(said('Owns: `src/a.js`; overlaps: none').join()));
   ok('the template\'s own comment is not a claim', /no "Owns:"/.test(said(fs.readFileSync(path.join(ROOT, '.github', 'pull_request_template.md'), 'utf8')).join()));
+  const hides = ['<!-- Owns: `src/a.js`; overlaps: #7 -->', 'x <!-- a --> y <!-- Owns: `src/a.js`; overlaps: #7', '<!--\n\nOwns: `src/a.js`; overlaps: #7\n-->\nend'];
+  ok('nor is anything in a comment, closed or not', hides.every(b => /no "Owns:"/.test(said(b).join())), hides.filter(b => !/no "Owns:"/.test(said(b).join())).join(' | '));
+  ok('and a claim after a comment is one', !said('<!-- say who --> Owns: `src/a.js`; overlaps: #7').length);
   ok('and a change with no hot file is asked for none', !O.unclaimed(O.compare(['docs/x.md'], [], T), null).length);
 
   /* The whole run, over an invented GitHub: 101 files, so that the second page is needed to find the hot one. */
