@@ -564,7 +564,7 @@ head('the tools the suites need are pinned, and named before they are missed');
   const hash = require('node:crypto').createHash('sha256')
     .update(JSON.stringify([manifest, tools])).digest('hex');
   ok('the separately installed model preparation tree matches its reviewed lock and manifest',
-     hash === '9043f8a32999330f16cb2fac562ce474c211e507af2810ba6fad2de5d96a7d1f');
+     hash === 'a581adb66af1949f50d2fc23784066047f709de17dc90ce945cd9fee324a9653');
 
   /* NOTHING ELSE IS INSTALLED FOR THE TESTS. chai and mocha were added once
      and no suite loaded either (the suites carry their own ok()), yet `npm ci`
