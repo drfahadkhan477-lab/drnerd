@@ -980,6 +980,14 @@ async function heapAfterBoot(page, url) {
       active: !!document.querySelector('#heroHeart.heart-3d-active') }));
     ok('the 3D heart, out of app.js, draws on Home after a cold load offline, from its own file', heartDrawn === true
        && typeof heartFrom.src === 'string' && heartFrom.loaded === 'object' && heartFrom.script && heartFrom.active, JSON.stringify({ heartDrawn, ...heartFrom }));
+    /* The textbook's screen leaves app.js as well (BOOK_SRC), and its button may first be pressed offline. */
+    const bookWas = await page.evaluate(() => typeof BookScreen + ' ' + typeof Bookshelf + ' ' + typeof Figureshelf);
+    await page.evaluate(() => { S.screen = 'notesearch'; render(); });
+    const bookUp = await page.click('[data-action="goBook"]', { timeout: 15000 })
+      .then(() => settled(page, () => S.screen === 'book' && BOOK.state === 'none' && !!document.querySelector('[data-action="bookAdd"]'), { timeout: 15000, label: 'the textbook\'s screen, offline' }))
+      .then(() => true, e => e.message.slice(0, 160));
+    ok('the textbook, out of app.js, opens offline from its own file, asked for by its button and not before', bookWas === 'undefined undefined undefined' && bookUp === true
+       && await page.evaluate(() => !!document.querySelector('script[src="' + window.BOOK_SRC + '"]')), bookWas + ' / ' + bookUp);
     transport.resume();
     await ctx.close();
     transport.close();
@@ -1113,7 +1121,8 @@ async function heapAfterBoot(page, url) {
     transport.cut();
     ok('the download check has no origin transport', await transport.unavailable());
     const cold = await page.evaluate(async () => {
-      const q = ALL_Q.filter(x => x.figs && x.figs.length).slice(-1)[0];
+      /* One with a figure of the question's own: the commentary's wait for the answer (q.figafter). */
+      const q = ALL_Q.filter(x => x.figs && x.figs.length > (x.figafter || []).length).slice(-1)[0];
       jumpTo(q.id);
       await new Promise(r => setTimeout(r, 2500));
       const img = document.querySelector('img[src*="content/figures/"]');

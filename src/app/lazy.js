@@ -2,7 +2,7 @@
    lazy.js — what the split build lifts out of the page, loaded the first time it is wanted (docs/ROADMAP.md, E1,
    part 7c; docs/ARCHITECTURE.md, "What is left (E1 part 7)").
 
-   The single file carries every library inline. The split build (scripts/build-pwa.js) lifts six of them into vendor/
+   The single file carries every library inline. The split build (scripts/build-pwa.js) lifts seven of them into vendor/
    and leaves a name on window for each file; these load it the first time it is asked for, once however many ask, and
    do not remember a load that failed, so the next ask tries again. They were app/systole.html's inkLib(), figLib(),
    loadCirculation(), loadWiggers(), loadHeart3d() and loadClaude(), moved as they stood; the page keeps each name as
@@ -16,10 +16,11 @@
      fig()             PhotoSwipe and its stylesheet (PSW_SRC, PSW_CSS): the viewer, or a rejection that says why
      claude()          the Claude adapter (CLAUDE_SRC): ApexClaude, or a rejection asking to try again
      heart3d()         the 3D heart (HEART3D_SRC): true once Heart3D is there, false where it cannot be had
+     book()            the textbook's screen and its two shelves (BOOK_SRC): true once BookScreen is there, false where it cannot be had
 
      env               LAZY_ENV: the page's repaintAll, as an arrow into it, and circLibP by getter and setter.
 
-   The loads under way of the other five are this module's own. Each reads window and document as the page does, and
+   The loads under way of the other six are this module's own. Each reads window and document as the page does, and
    adds a script (or a link) to document.head. No clock, no storage. ES2015; Safari 13.4 is the floor (README).
    ═════════════════════════════════════════════ */
 (function (root) {
@@ -30,6 +31,7 @@ let wigLibP=null;
 let figLibP=null;
 let claudeLoading=null;
 let heart3dLibP=null;
+let bookLibP=null;
 
 function ink(env){
   const L=window.PerfectFreehand;
@@ -111,5 +113,16 @@ function heart3d(){
   return heart3dLibP;
 }
 
-root.Lazy = { ink, circulation, wiggers, fig, claude, heart3d };
+function book(){
+  if(typeof BookScreen!=='undefined') return Promise.resolve(true);
+  if(!window.BOOK_SRC) return Promise.resolve(false);
+  if(!bookLibP){
+    const s=document.createElement('script'); s.src=window.BOOK_SRC;
+    bookLibP=new Promise(res=>{ s.onload=()=>res(typeof BookScreen!=='undefined'); s.onerror=()=>{ s.remove(); bookLibP=null; res(false); }; });
+    document.head.appendChild(s);
+  }
+  return bookLibP;
+}
+
+root.Lazy = { ink, circulation, wiggers, fig, claude, heart3d, book };
 })(typeof window !== 'undefined' ? window : this);

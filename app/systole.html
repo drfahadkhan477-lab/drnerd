@@ -416,8 +416,8 @@ function simplifyStroke(s){ return Stroke.simplify(s); }
 (function(){var exports={};
 @@SLOT[app:app/vendor/perfect-freehand/index.js]@@
 ;window.PerfectFreehand=exports;})();
-/* The six loads of what the split build lifts out of the page (PF_SRC, CIRC_SRC, WIG_SRC, PSW_SRC, CLAUDE_SRC,
-   HEART3D_SRC) are src/app/lazy.js's, each a load made once and not remembered when it fails. HERE, above `var AMBIENT`,
+/* The seven loads of what the split build lifts out of the page (PF_SRC, CIRC_SRC, WIG_SRC, PSW_SRC, CLAUDE_SRC,
+   HEART3D_SRC, BOOK_SRC) are src/app/lazy.js's, each a load made once and not remembered when it fails. HERE, above `var AMBIENT`,
    which asks for Wiggers and the 3D heart as the script loads. The page keeps each name as one line, and circLibP, which
    verify-pwa reads from inside the page, lent to the module by getter and setter. */
 @@SLOT[src:src/app/lazy.js]@@
@@ -1484,6 +1484,8 @@ const BOOK_ENV={state:()=>BOOK,bs:()=>Bookshelf,fs:()=>Figureshelf,kit:()=>({bs:
   top:()=>toTop(),toast:m=>toast(m),text:f=>blobText(f),persist:()=>requestPersistence(),figures:(l,i,t)=>openFigures(l,i,t)};
 function buildBook(){ return BookScreen.screenHtml(BOOK,BOOK_ENV.kit()); }
 function mountBook(){ BookScreen.drawn(document,BOOK_ENV); }
+/* The three modules above, which the split build lifts into vendor/ and names in BOOK_SRC (scripts/build-pwa.js). */
+function loadBook(){ return Lazy.book(); }
 
 /* ══════════════ Glass ══════════════
    Designed from a census of the controls (tools/button-census.js): the neutral ones paint their ground with --card,
@@ -2558,7 +2560,7 @@ const ACTIONS={
   toggleFocusMode:()=>toggleFocusMode(),
   goNoteSearch:()=>goNoteSearch(),
   /* the textbook (src/app/bookscreen.js) */
-  goBook:()=>BookScreen.go(BOOK_ENV),
+  goBook:()=>loadBook().then(there=>there?BookScreen.go(BOOK_ENV):toast('The textbook screen did not load. Try again.')),
   bookAdd:()=>BookScreen.add(BOOK_ENV),
   bookAsk:()=>BookScreen.ask(BOOK_ENV,true),
   bookKeep:()=>BookScreen.ask(BOOK_ENV,false),
