@@ -85,6 +85,11 @@ head('a retry, a miss dealt again, is a point to go to but is not counted again 
   ok('a retry missed again is one miss, not two', B.asks(Object.assign({}, m, { states: B.states(qs, { 0: { selected: 0 }, 1: { selected: 1 }, 2: { selected: 0 }, 3: { selected: 1 } }, 3) }))[0][0] === 'Go over my 1 miss');
   const dock = B.dockHtml(m, 3, x => x, () => '', false);
   ok('the panel\'s share and its brain count the graded three', dock.includes('<b>67% right</b>') && dock.includes('2 right, 1 wrong, 0 not answered yet'), (dock.match(/<b>[^<]*% right<\/b>|\d+ not answered yet/g) || []).join(' | '));
+  /* The first miss made "1 of 117" into "1 of 118" (design review, December 2026). */
+  const on = i => Object.assign({}, m, { qIdx: i });
+  ok('a miss dealt again does not change how many questions there are: the button and the panel say 2 of 3', B.fabCount(on(1)) === '2 of 3' && B.dockHtml(on(1), 1, x => x, () => '', false).includes('<span class="sb-word">Question </span>2 of 3</span>'), B.fabCount(on(1)));
+  ok('on the retry itself, both say which retry, and the button\'s name opens with it', B.fabCount(m) === 'Retry 1/1' && B.fabLabel(m).startsWith('Apex Retry 1/1: ') && dock.includes('<span class="sb-where">Retry 1 of 1</span>'), B.fabLabel(m));
+  ok('the brain says three questions and one retry, and the point picked is named Retry 1, as is the way to it', dock.includes('a point for each of 3 questions and 1 retry, ') && dock.includes('<p class="sb-picked-t">Retry 1, on screen, answered right</p>') && B.dockHtml(Object.assign(on(0), { states: B.states(qs, {}, 0) }), 3, x => x, () => '', true).includes(' Go to retry 1</button>'));
   ok('a flag on the retried question is counted once', B.counts(B.states(qs, {}, 0, id => id === 'b')).flagged === 1, J(B.counts(B.states(qs, {}, 0, id => id === 'b'))));
 }
 

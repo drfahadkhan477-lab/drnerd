@@ -95,7 +95,8 @@ html[data-read] #app[data-screen="home"] .pearl-card .pearl-body{font-size:calc(
 .reading-question,.reading-explanation{width:100%;max-width:var(--reading-measure);margin-left:auto;margin-right:auto}
 /* The quiz's buttons keep to that column. They spanned the wider app, and stood off to the question's left. With the figure
    or the explanation beside the question they span the two columns. */
-#app[data-screen="quiz"]:not(.fig-split):not(.reading-split) .quiz-wrap>.actions{max-width:var(--reading-measure);margin-left:auto;margin-right:auto}
+#app[data-screen="quiz"]:not(.fig-split):not(.reading-split) .quiz-wrap>.actions,
+#app[data-screen="quiz"]:not(.fig-split):not(.reading-split) .quiz-wrap>.rate-prompt{max-width:var(--reading-measure);margin-left:auto;margin-right:auto}
 /* A mock block keeps to it whole: the clock, the question, the buttons and the question list, its summary and its pause.
    Beside a figure they span the two columns. */
 #app[data-screen="mock"]:not(.fig-split) .mock-wrap>*{max-width:var(--reading-measure);margin-left:auto;margin-right:auto}

@@ -9,6 +9,8 @@
  *
  * What is measured, rather than assumed:
  *   - every word from the bank is escaped: chapter, number, stem, option letters and texts, explanation and id;
+ *   - not shown, the card says nothing of the answer; Show answer (peekReveal) draws it with it, and a question tried before
+ *     opens with it;
  *   - the right option, and only it, is marked, whichever place it holds;
  *   - the card is a dialog named "Related question", with Close (closePeek) and Go to this question (jumpTo with the
  *     question's id), and a question with no options still draws;
@@ -44,7 +46,8 @@ process.on('exit', () => { if (!summarised) { console.log('  FAIL  the suite end
 /* Every field carries a tag, so one written unescaped is a tag in the card. */
 const q = { id: 'q"1<i>', ch: 'Valves <b>', n: '7<u>', s: 'Stem <script>', ci: 2, ex: 'Because <em>',
   o: [{ l: 'A<s>', t: 'one <a>' }, { l: 'B', t: 'two' }, { l: 'C', t: 'three <q>' }, { l: 'D', t: 'four' }] };
-const card = P.cardHtml(q, { e, icon });
+const commentary = t => ctx.TextKit.commentary(t), KIT = { e, icon, commentary, shown: true };
+const card = P.cardHtml(q, KIT);
 const tags = html => [...html.matchAll(/<(\w+)/g)].map(m => m[1]);
 const ALLOWED = new Set(['div', 'button', 'p', 'ul', 'li', 'b']);
 
@@ -61,8 +64,15 @@ head('the right option, and only it, is marked');
   const lis = [...card.matchAll(/<li([^>]*)>(.*?)<\/li>/g)];
   ok('four options, in order', lis.length === 4 && lis.map(m => m[2].slice(3, 4)).join('') === 'ABCD', lis.map(m => m[2]).join(' | '));
   ok('the third, the right one, is marked ok with a check; no other is', lis.map(m => (m[1].includes('ok') ? 1 : 0) + (m[2].includes('[check:icon-sm]') ? 1 : 0)).join('') === '0020');
-  const first = P.cardHtml(Object.assign({}, q, { ci: 0 }), { e, icon });
+  const first = P.cardHtml(Object.assign({}, q, { ci: 0 }), KIT);
   ok('whichever place it holds', (first.match(/class="ok"/g) || []).length === 1 && /<li class="ok"><b>A&lt;s&gt;\.<\/b>/.test(first));
+}
+
+head('a question not tried yet keeps its answer until asked');
+{
+  const shut = P.cardHtml(q, Object.assign({}, KIT, { shown: false }));
+  ok('its options are there and none is marked, and its explanation is not in the card', (shut.match(/<li>/g) || []).length === 4 && !/class="ok"|check|peek-ex|Because/.test(shut), shut.slice(-260));
+  ok('it offers Show answer, for this question; the card that shows it does not', /data-action="peekReveal" data-qid="q&quot;1&lt;i&gt;">Show answer<\/button>/.test(shut) && !card.includes('peekReveal'));
 }
 
 head('the card and its two ways out');
@@ -70,7 +80,7 @@ head('the card and its two ways out');
   ok('a dialog named Related question', card.includes('class="peek-card" role="dialog" aria-label="Related question"'));
   ok('Close is closePeek, named for a screen reader', /aria-label="Close" data-action="closePeek">\[x:icon-sm\]<\/button>/.test(card));
   ok('Go to this question is jumpTo with the question\'s id', /data-action="jumpTo" data-qid="[^"]+">Go to this question \[arrow-right:icon-sm\]<\/button>/.test(card));
-  let none; try { none = P.cardHtml({ id: 'x', ch: 'C', n: 1, s: 'S', ex: 'E' }, { e, icon }); } catch (err) { none = 'threw ' + err.message; }
+  let none; try { none = P.cardHtml({ id: 'x', ch: 'C', n: 1, s: 'S', ex: 'E' }, KIT); } catch (err) { none = 'threw ' + err.message; }
   ok('a question with no options still draws, with an empty list', /<ul class="peek-opts"><\/ul>/.test(none), String(none).slice(0, 80));
 }
 
@@ -82,7 +92,7 @@ head('the page hands the card to this');
   const mod = blankComments(read('src/app/peek.js'));
   ok('peekQuestion() is one line into Peek.open over PEEK_ENV, which hands the question, the escaper and the icons to cardHtml, once',
      body === 'function peekQuestion(id){ Peek.open(id,PEEK_ENV); }' && pg.split('function peekQuestion(').length === 2
-     && mod.split('wrap.innerHTML=cardHtml(q,{e:env.e,icon:env.icon});').length === 2 && pg.split('Peek.cardHtml(').length === 1, body.slice(0, 60));
+     && mod.split('wrap.innerHTML=cardHtml(q,{e:env.e,icon:env.icon,commentary:env.commentary,shown:env.seen(id)});').length === 2 && pg.split('Peek.cardHtml(').length === 1, body.slice(0, 60));
   ok('and keeps no markup of its own', !/peek-card|peek-opts|<li|role="dialog"/.test(body) && !pg.includes("wrap.className='peek-open'"));
   const slot = pg.indexOf('@@SLOT[src:src/app/peek.js]@@');
   ok('the module is written into the page once, above peekQuestion()', slot >= 0 && pg.indexOf('@@SLOT[src:src/app/peek.js]@@', slot + 1) < 0 && slot < at);
@@ -133,9 +143,10 @@ function closeWorld({ card = true, viewer = 'live', handler = true } = {}) {
   const parts = []; { let d = 0, cur = ''; for (const ch of envText) { if ('({['.includes(ch)) d++; if (')}]'.includes(ch)) d--; if (ch === ',' && d === 0) { parts.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) parts.push(cur.trim()); }
   const bad = parts.filter(p => !/^(get|set) \w+\(\w*\)\{/.test(p) && !/^\w+:(\(\w*(,\w+)*\)|\w+)=>/.test(p));
   const names = [...new Set(parts.map(p => (p.match(/^(?:(?:get|set) )?(\w+)/) || [])[1]))].sort();
-  ok('PEEK_ENV\'s keys are each a function or a getter and setter, and name the document, the two lets, Home\'s motion, and since E1 part 7k the bank, closePeek, e and icon',
-     parts.length > 0 && bad.length === 0 && J(names) === J(['ALL_Q', 'closePeek', 'doc', 'e', 'figPs', 'icon', 'peekKeyHandler', 'syncHomeMotion']) && /syncHomeMotion:\(\)=>syncHomeMotion\(\)/.test(envText)
-     && parts.includes('ALL_Q:()=>ALL_Q') && parts.includes('closePeek:()=>closePeek()') && parts.includes('e:s=>e(s)') && parts.includes('icon:(name,cls)=>icon(name,cls)'), bad.join(' | ') || J(names));
+  ok('PEEK_ENV\'s keys are each a function or a getter and setter, and name the document, the two lets, Home\'s motion, and since E1 part 7k the bank, closePeek, e and icon, and what draws the commentary and says whether a question was tried',
+     parts.length > 0 && bad.length === 0 && J(names) === J(['ALL_Q', 'closePeek', 'commentary', 'doc', 'e', 'figPs', 'icon', 'peekKeyHandler', 'seen', 'syncHomeMotion']) && /syncHomeMotion:\(\)=>syncHomeMotion\(\)/.test(envText)
+     && parts.includes('ALL_Q:()=>ALL_Q') && parts.includes('closePeek:()=>closePeek()') && parts.includes('e:s=>e(s)') && parts.includes('icon:(name,cls)=>icon(name,cls)') && parts.includes('commentary:t=>commentary(t)') && parts.includes('seen:id=>mockSeen(id)') && n('const mockSeen=id=>MockExam.seen(S,id);') === 1, bad.join(' | ') || J(names));
+  ok('Show answer is the page\'s peekReveal(), one line into Peek.reveal, in ACTIONS once', n('function peekReveal(id){ Peek.reveal(id,PEEK_ENV); }') === 1 && n('peekReveal:el=>peekReveal(el.dataset.qid),') === 1);
   ok('figPs and peekKeyHandler are still the page\'s lets', n('let figPs=null;') === 1 && n('let peekKeyHandler=null;') === 1);
 }
 
@@ -148,7 +159,7 @@ head('open(): the card shown over the page (moved from the page in E1, part 7k)'
     const doc = { getElementById: id => (id === 'peek' ? existing || made[0] || null : null), createElement: t => { const d = { tag: t, className: '', innerHTML: '' }; made.push(d); return d; },
       body: { appendChild: d => log.push('append ' + d.id) }, addEventListener: (t, f) => log.push('listen ' + t + (f === book.peekKeyHandler ? ' the handler' : ' another')) };
     const bank = [{ id: 'a', ch: 'C', n: 1, s: 'S', o: [{ l: 'A', t: 't' }], ci: 0, ex: 'E' }];
-    const env = { doc: () => doc, ALL_Q: () => bank, closePeek: () => log.push('closePeek'), e, icon,
+    const env = { doc: () => doc, ALL_Q: () => bank, closePeek: () => log.push('closePeek'), e, icon, commentary, seen: id => (o.seen || []).includes(id),
       get peekKeyHandler() { return book.peekKeyHandler; }, set peekKeyHandler(v) { book.peekKeyHandler = v; } };
     return { log, book, made, existing, env, bank, doc };
   };
@@ -156,12 +167,18 @@ head('open(): the card shown over the page (moved from the page in E1, part 7k)'
     ok('an id the bank does not have opens nothing, and closes nothing', w.log.length === 0 && w.made.length === 0, J(w.log)); }
   { const w = world(); P.open('a', w.env); const wrap = w.made[0];
     ok('what was open is closed first, then a #peek made once on the body and opened', w.log[0] === 'closePeek' && w.log[1] === 'append peek' && w.made.length === 1 && wrap.id === 'peek' && wrap.className === 'peek-open', J(w.log));
-    ok('holding the card for that question', wrap.innerHTML === P.cardHtml(w.bank[0], { e, icon }));
+    ok('holding the card for that question, its answer kept back', wrap.innerHTML === P.cardHtml(w.bank[0], Object.assign({}, KIT, { shown: false })) && !wrap.innerHTML.includes('class="ok"'));
     ok('Escape is listened for on the document, by the handler kept in the page\'s peekKeyHandler', typeof w.book.peekKeyHandler === 'function' && w.log[2] === 'listen keydown the handler', J(w.log));
     let prevented = 0; w.book.peekKeyHandler({ key: 'Enter', preventDefault: () => prevented++ }); const quiet = w.log.length; w.book.peekKeyHandler({ key: 'Escape', preventDefault: () => prevented++ });
     ok('which closes the card on Escape only', quiet === 3 && w.log.length === 4 && w.log[3] === 'closePeek' && prevented === 1, J(w.log));
     wrap.onclick({ target: {} }); const inside = w.log.length; wrap.onclick({ target: wrap });
     ok('and a tap on the backdrop closes it, a tap on the card does not', inside === 4 && w.log.length === 5 && w.log[4] === 'closePeek', J(w.log)); }
+  { const w = world({ seen: ['a'] }); P.open('a', w.env);
+    ok('a question tried before opens with its answer', w.made[0].innerHTML === P.cardHtml(w.bank[0], KIT) && w.made[0].innerHTML.includes('class="ok"')); }
+  { const w = world({ existing: true }); P.open('a', w.env);
+    const did = [], part = n => ({ focus: () => did.push('focus ' + n), scrollIntoView: () => did.push('show ' + n) });
+    w.existing.querySelector = s => part(s); P.reveal('a', w.env);
+    ok('Show answer draws the same card with its answer, the keyboard on the explanation and the right option in view', w.existing.innerHTML === P.cardHtml(w.bank[0], KIT) && J(did) === J(['focus .peek-ex', 'show .peek-opts .ok']) && w.log.filter(x => x === 'closePeek').length === 1, J(did)); }
   { const w = world({ existing: true }); P.open('a', w.env);
     ok('an existing #peek is used, not another made', w.made.length === 0 && w.existing.className === 'peek-open' && !w.log.includes('append peek'), J(w.log)); }
 }

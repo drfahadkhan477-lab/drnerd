@@ -229,6 +229,7 @@ TextKit.repairAnswerMetadata(ALL_Q);
 @@SLOT[src:src/core/bankseal.js]@@
 window.BankSession=BankSeal.start(BANK,ALL_Q);
 const hasPeers=q=>TextKit.hasPeers(q);
+const commentary=t=>TextKit.commentary(t);
 /* ═══════════ custom line-icon system — no CDN, no external assets ═══════════
    24x24 viewBox, 1.8px stroke, round caps/joins. Chapter icons render in
    currentColor so they inherit each chapter's accent instead of a fixed emoji hue. */
@@ -1045,6 +1046,7 @@ function flushNav(){ ApexTurn.flushNav(APEX_CHAT_ENV); }
    closing it, each handed PEEK_ENV (below, beside the lets it lends). */
 @@SLOT[src:src/app/peek.js]@@
 function peekQuestion(id){ Peek.open(id,PEEK_ENV); }
+function peekReveal(id){ Peek.reveal(id,PEEK_ENV); }
 /* Putting the card away, and an open figure with it, is Peek.close, handed PEEK_ENV (below, beside the lets it lends). */
 function closePeek(){ Peek.close(PEEK_ENV); }
 /* ═══════ a figure, full size ═══════
@@ -1064,7 +1066,8 @@ let figPs=null;
    motion, and, to open it, the bank, the page's closePeek, escaper and icons. */
 const PEEK_ENV={doc:()=>document,get figPs(){ return figPs; },set figPs(v){ figPs=v; },
   get peekKeyHandler(){ return peekKeyHandler; },set peekKeyHandler(v){ peekKeyHandler=v; },syncHomeMotion:()=>syncHomeMotion(),
-  ALL_Q:()=>ALL_Q,closePeek:()=>closePeek(),e:s=>e(s),icon:(name,cls)=>icon(name,cls)};
+  ALL_Q:()=>ALL_Q,closePeek:()=>closePeek(),e:s=>e(s),icon:(name,cls)=>icon(name,cls),
+  commentary:t=>commentary(t),seen:id=>mockSeen(id)};
 /* The single file carries PhotoSwipe here. The split build lifts it into
    vendor/ and leaves PSW_SRC naming the file (scripts/build-pwa.js), and
    figLib() loads it the first time a figure opens: the shell's transfer
@@ -1190,7 +1193,7 @@ const TOPIC_SUGGEST=['aortic valve','mitral regurgitation','atrial fibrillation'
 @@SLOT[src:src/app/search.js]@@
 const SEARCH_ENV={state:()=>SQ,search:(t,o)=>search(t,o),questions:()=>ALL_Q,screen:s=>{ S.screen=s; },render:()=>render(),
   top:()=>toTop(),warm:()=>warmIndex(),quiz:qs=>startAdhocQuiz(qs,null),shuffle:a=>shuf(a),toast:m=>toast(m)};
-function buildSearch(){ return SearchScreen.screenHtml(SQ,S,CHAPTERS,CH_COLORS,{TOPIC_SUGGEST,BANK_BY,TOTAL_Q,chInk,clip,e,icon,back:homeName()}); }
+function buildSearch(){ return SearchScreen.screenHtml(SQ,S,CHAPTERS,CH_COLORS,{TOPIC_SUGGEST,BANK_BY,TOTAL_Q,chInk,clip,e,icon,back:homeName(),seen:mockSeen}); }
 function runSearch(q,ch){ SearchScreen.run(SEARCH_ENV,q,ch); }
 function searchInput(v){ SearchScreen.input(document,v,SEARCH_ENV); }
 function searchGo(t){ SearchScreen.go(SEARCH_ENV,t); }
@@ -2444,6 +2447,7 @@ const ACTIONS={
   searchGo:el=>searchGo(el.dataset.topic),
   searchClear:()=>searchGo(''),
   jumpTo:el=>jumpTo(el.dataset.qid),
+  peekReveal:el=>peekReveal(el.dataset.qid),
   quizFromSearch:()=>quizFromSearch(),
   /* the Progress screen (src/app/stats.js): a ring carries its chapter */
   startChapter:el=>startQuiz(el.dataset.ch),
@@ -3248,7 +3252,7 @@ function goSessions(){ SessionsScreen.go(SESSIONS_ENV); }
 const SESSION_BRAIN_ENV={get S(){ return S; },onSession:()=>onSession(),sessionBrainModel:()=>sessionBrainModel(),goToQ:i=>goToQ(i),
   paintApexSession:f=>paintApexSession(f),apexSessionHtml:()=>apexSessionHtml(),e,icon};
 @@SLOT[src:src/app/quiz.js]@@
-function buildQuiz(){ return QuizScreen.screenHtml(S,LOG,CH_COLORS,{BANK,RATINGS,IMGS,Calib,hasPeers,hasMarkup,fmtInterval,fsrsPreview,chInk,e,icon,window}); }
+function buildQuiz(){ return QuizScreen.screenHtml(S,LOG,CH_COLORS,{BANK,RATINGS,IMGS,Calib,commentary,hasPeers,hasMarkup,fmtInterval,fsrsPreview,chInk,e,icon,window}); }
 /* Answering and moving through a quiz are src/app/quiz.js too (docs/ROADMAP.md, E1): an option chosen, the next question
    or the end of the deck, the one before, and straight to any, over the page's names in QUIZ_ENV. The page's callers
    (the keys, the voice session, the session at the head of Apex's panel) still call these names. */
