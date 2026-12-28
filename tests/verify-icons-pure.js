@@ -12,7 +12,11 @@
  *   · every name handed to icon() is one of its symbols: string literals in the call, the values of
  *     CH_ICONS, and the literals of every declaration, in that file, of a name the call is handed
  *     (msgIcon), wherever in its statement the name is declared;
- *   · every href="#i-..." written into markup is one of its symbols.
+ *   · every href="#i-..." written into markup is one of its symbols;
+ *   · no emoji or dingbat stands in for an icon (DESIGN.md, "Don't use emoji where the app has an icon"). A figure's
+ *     caption wrote one as the escape \\uD83D\\uDCCA, which a search for the character does not find, so escapes and
+ *     HTML's numbered characters are read as what they draw. GLYPHS holds the ones still to be replaced, by file and
+ *     count: a new one fails, and so does an entry whose glyph has gone. Arrows in a sentence (U+2190-21FF) are type.
  * It cannot see a name built at run time from data it does not read; there is none today, and a new one
  * would show here as an identifier with no literals, which fails.
  */
@@ -100,6 +104,22 @@ ok('there are icon names to check, from the markup and the code', named.size >= 
 const missing = [...named].filter(([n]) => !live.has(n)).map(([n, w]) => `${n} (${w})`);
 ok('every one of them is a symbol in the sprite', missing.length === 0, missing.join(', ') || 'all ' + named.size);
 ok('no icon is named by something this check cannot read', unresolved.length === 0, unresolved.join('; ') || 'none');
+
+console.log('\n── no glyph where the app has an icon ──');
+const drawn = s => s
+  .replace(/\\u(d[89ab][0-9a-f]{2})\\u(d[c-f][0-9a-f]{2})/gi, (m, a, b) => String.fromCharCode(parseInt(a, 16), parseInt(b, 16)))
+  .replace(/\\u\{([0-9a-f]{1,6})\}/gi, (m, h) => String.fromCodePoint(parseInt(h, 16)))
+  .replace(/\\u([0-9a-f]{4})/gi, (m, h) => String.fromCharCode(parseInt(h, 16)))
+  .replace(/&#(?:x([0-9a-f]{1,6})|([0-9]{1,7}));/gi, (m, h, d) => String.fromCodePoint(h ? parseInt(h, 16) : +d));
+const GLYPH = /[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\u23E9-\u23FA\u25A0-\u25FF\u2900-\u297F]/gu;
+const glyphs = s => [...drawn(s).matchAll(GLYPH)].map(m => m[0]).sort().join('');
+ok('a glyph is found as a character, as an escape and as a numbered character, and an arrow or a multiplication sign is not one',
+  glyphs('a 📊') === '📊' && glyphs("'\\uD83D\\uDCCA x'") === '📊' && glyphs("'\\u{1F4CA}'") === '📊' && glyphs("'\\u25A0'") === '■' && glyphs('&#128202;') === '📊'
+  && glyphs('&#x25B6;') === '▶' && glyphs('Settings → Apex, 2× \\u2192') === '');
+const GLYPHS = { 'src/app/page.js': '⚠', 'src/app/refs.js': '⤒⤓', 'src/app/selftest.js': '✓✗', 'src/app/stats.js': '⤒⤓', 'src/lab/ui.js': '■■▶▶▶' };
+const found = files.map(([f, s]) => [f.split(path.sep).join('/'), glyphs(s)]).filter(([f, g]) => g !== (GLYPHS[f] || ''));
+ok('no emoji or dingbat is drawn for an icon but the few still listed', found.length === 0,
+  found.map(([f, g]) => `${f}: ${g || 'none'}, listed ${GLYPHS[f] || 'none'}`).join('; ') || Object.keys(GLYPHS).length + ' files listed');
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

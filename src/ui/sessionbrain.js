@@ -204,7 +204,7 @@ function dockHtml(m, sel, e, icon, open) {
     + '<button class="sb-row" type="button" data-action="toggleSessionDetail" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="sbDetail">'
     + '<span class="sb-mini" aria-hidden="true">' + orbHtml(m, 'sbR') + '</span>'
     + '<span class="sb-row-text"><span class="sb-title" id="sbTitle">' + e(m.chapter || 'Questions') + (m.resumed ? '<span class="sb-resumed"> · resumed</span>' : '') + '</span>'
-    + '<span class="sb-where">Question ' + at(m) + ' of ' + n + '</span></span>'
+    + '<span class="sb-where"><span class="sb-word">Question </span>' + at(m) + ' of ' + n + '</span></span>'
     + '<span class="sb-stats">' + stat('right', c.right, 'right') + stat('wrong', c.wrong, 'wrong') + (c.flagged ? stat('flagged', c.flagged, 'flagged') : '')
     + '<span class="sb-stat" data-state="share"><b>' + share + '</b></span></span>'
     + '<span class="sb-chev" aria-hidden="true">' + icon('chevron-down', 'icon-sm') + '</span></button>'

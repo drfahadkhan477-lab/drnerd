@@ -180,7 +180,7 @@ function panelHtml(head, q, hist, kit){
        <textarea id="aiIn" rows="1" placeholder="${q?'Ask about this question…':'Ask Apex anything in cardiology…'}" aria-label="Message Apex"></textarea>
        <button class="ai-send${aiBusy?' stopping':''}" id="aiSend" type="button"
          title="${aiBusy?'Stop':'Send'}" aria-label="${aiBusy?'Stop generating':'Send'}"
-         >${aiBusy?'■':icon('send','icon-sm')}</button>
+         >${aiBusy?icon('stop'):icon('send','icon-sm')}</button>
      </div><div class="ai-disclaim">Study aid, not clinical advice — Apex can be wrong; check anything that changes care.</div></div>`;
 }
 

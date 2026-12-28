@@ -329,7 +329,7 @@ function figuresHtml(q,src,at,kit){
       <img class="fig-img" src="${u}" alt="${e(figLabel(q,i,n))} for question ${at.num}"
         decoding="async" loading="eager"
         style="transform:${on?'scale(1.8) translateY(10%)':'scale(1)'};transform-origin:center top">
-      <div class="fig-label"><span>\uD83D\uDCCA ${e(figLabel(q,i,n))}</span>
+      <div class="fig-label"><span>${icon('image','icon-sm')} ${e(figLabel(q,i,n))}</span>
         <span class="fig-zoom-hint">${on?'Tap to shrink':'Tap to enlarge'}</span></div>
     </div>
       <button class="fig-full" type="button" aria-label="Open ${e(figLabel(q,i,n))} full screen"

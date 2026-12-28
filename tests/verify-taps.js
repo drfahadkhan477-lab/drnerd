@@ -13,6 +13,9 @@
  *     a few pixels outside it. They are 8 px apart, so the two slops meet in the gap and do not cross: a press near the
  *     edge of one is that one's and never its neighbour's.
  * The slop cannot be seen in a rectangle, so it is read the way a finger reads it: what the browser says is under a point.
+ * Apex's panel is read the same way: its two buttons, the actions on this device, the prompts in the tray, and the fields of
+ * its settings, on a phone and beside a question. Its head was too full for a phone and for a small iPad on its side, where
+ * the mark was crushed to a sliver and the buttons fell to a second row, so its fit is read here too.
  * And none of it may push a control off the phone it is on: at 375 and 320 px the chips and the two buttons lie inside the
  * screen and inside the card that holds them. A card clips what runs past it, so a row of chips made too wide is cut off and
  * the page does not scroll sideways; the chip is the witness, and the page's own width is read beside it.
@@ -28,6 +31,7 @@ const { launch } = require('./_engine');
 const { onDeath, watch } = require('./_deathnote.js');
 const { booted, settled, onScreen, quiet, resized, transitionDone, watchTransitions } = require('./_render.js');
 const { impliesHover } = require('./_hover.js');
+const { isolated } = require('./_isolate.js');
 
 const target = process.argv[2];
 if (!target) { console.error('usage: node tests/verify-taps.js <build.html>'); process.exit(1); }
@@ -225,6 +229,47 @@ const FITS = `(sel) => [...document.querySelectorAll(sel)].map(el => {
     ok('at ' + w + ' px the header\'s mark keeps its square', bar.every(x => x.logo === '38x38'), bar.map(x => x.logo).join(' '));
     ok(`at ${w} px the "How sure?" chips are inside the phone and the card that holds them`, cf.length >= 3 && !cf.some(c => c.out), cf.length < 3 ? `${cf.length} chips` : JSON.stringify(cf.filter(c => c.out)));
     ok(`and so are the "Why did you miss it?" chips after a wrong answer`, miss.length >= 3 && !miss.some(c => c.out), miss.length < 3 ? `${miss.length} chips` : JSON.stringify(miss.filter(c => c.out)));
+  }
+
+  head('Apex, on a phone and beside a question');
+  for (const [w, h] of [[390, 844], [320, 700], [820, 1180], [1024, 768], [1180, 820]]) {
+    await isolated(browser, { viewport: { width: w, height: h }, reducedMotion: 'reduce' }, async context => {
+      const p = watch(await context.newPage(), events, 'apex ' + w);
+      p.on('pageerror', e => errors.push(e.message));
+      await watchTransitions(p);
+      await p.goto(URL, { waitUntil: 'load', timeout: 200000 });
+      await booted(p);
+      await p.evaluate(() => { startAdhocQuiz(POOL.filter(q => !q.bad && q.img && !q.imgopt).slice(0, 20), null); });
+      await onScreen(p, 'quiz', { marker: '.opt' });
+      await p.evaluate(() => { AI.provider = 'gemini'; AI.gemini = Object.assign({}, AI.gemini, { key: '' }); toggleAI(); });
+      await settled(p, () => !!document.querySelector('#ai .key-remember') && !!document.querySelector('#aiSession'), { label: 'Apex to open, with no key, on its setup' });
+      await quiet(p);
+      const at = w + ' px: ', on = (sel, dx, dy) => p.evaluate(`(${UNDER})(${JSON.stringify(sel)}, ${dx}, ${dy})`);
+      const fit = await p.evaluate(() => {
+        const r = s => { const b = document.querySelector(s).getBoundingClientRect(); return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height) }; };
+        return { panel: r('#ai'), mark: r('.ai-avatar'), size: r('.ai-size'), close: r('.ai-close'), pill: r('#aiSession'), says: document.querySelector('#aiSession .sb-where').textContent,
+          box: r('#aiRemember'), label: r('.key-remember'), field: r('#aiKey'), paste: r('#aiPaste'), model: r('#aiModel'),
+          fonts: [...document.querySelectorAll('#ai button.src-pill')].map(b => getComputedStyle(b).fontFamily.split(',')[0]) };
+      });
+      const inside = x => x.l >= fit.panel.l && x.r <= fit.panel.r && x.w > 0;
+      ok(at + 'Apex\'s mark keeps its square, and its two buttons are on its row, inside the panel', fit.mark.w === 30 && fit.mark.h === 30
+         && [fit.size, fit.close].every(b => inside(b) && b.t < fit.mark.b && b.b > fit.mark.t), JSON.stringify({ mark: fit.mark, size: fit.size, close: fit.close }));
+      ok(at + 'the session is inside the panel too, and is still named as a question', inside(fit.pill) && /^Question 1 of \d+$/.test(fit.says), JSON.stringify([fit.pill, fit.says]));
+      const ctl = await on('.ai-ctl-btn', 21, 21), local = await on('#ai [data-apex-local-actions] .src-pill', 21, 21);
+      ok(at + 'full screen, close and the actions on this device each take a press anywhere within 21 px of their centre', ctl.length === 2 && local.length === 4 && [...ctl, ...local].every(b => b.wrong === 0),
+         JSON.stringify([...ctl, ...local]));
+      ok(at + 'and those actions are in the app\'s sans, not the face of measured values', fit.fonts.length === 4 && fit.fonts.every(f => /DM Sans/.test(f)), fit.fonts.join(' '));
+      ok(at + 'the box that remembers a key stands beside its words, and it, the fields and Paste are 44 px', fit.box.t >= fit.label.t && fit.box.b <= fit.label.b && fit.box.w <= 24 && fit.label.h >= 44 && fit.label.h < 60
+         && [fit.field, fit.paste, fit.model].every(x => x.h >= 44) && fit.paste.w >= 44, JSON.stringify({ box: fit.box, label: fit.label, field: fit.field.h, paste: [fit.paste.w, fit.paste.h], model: fit.model.h }));
+      /* The tray, with a key so the conversation is drawn; nothing is sent. */
+      await p.evaluate(() => { AI.gemini = Object.assign({}, AI.gemini, { key: 'test-key' }); apexChipsOpen = true; buildAI(); });
+      await settled(p, () => !!document.querySelector('#aiChips.open') && !!document.getElementById('aiSend'), { label: 'the tray to open under the conversation' });
+      await quiet(p);
+      const tray = await p.evaluate(() => ({ tall: [...document.querySelectorAll('#aiChips button')].map(b => b.offsetHeight), send: Math.round(document.getElementById('aiSend').getBoundingClientRect().bottom),
+        foot: Math.round(document.getElementById('ai').getBoundingClientRect().bottom), screen: innerHeight }));
+      ok(at + 'every action and prompt in the open tray is at least 44 px tall', tray.tall.length >= 12 && tray.tall.every(x => x >= 44), JSON.stringify(tray.tall));
+      ok(at + 'and the tray leaves Send on the screen, inside the panel', tray.send > 0 && tray.send <= Math.min(tray.foot, tray.screen), JSON.stringify({ send: tray.send, foot: tray.foot, screen: tray.screen }));
+    });
   }
 
   head('no hover style applies where there is no hover');
