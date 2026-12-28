@@ -159,13 +159,14 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     await toBook(page);
     const kept = await ready(page).then(() => true, () => false);
     ok('after a reload, with the connection cut, the book is there and is searched', kept && (await find(page, 'vexillated')).length === 1);
-    await page.fill('#bookQ', 'table after');
-    ok('and so are its pictures', await shown() && (await page.$$('.book-pic')).length === 3);
-    /* WebKit under setOffline refuses to read a picked file too ("The I/O read operation failed"), which is the emulation:
-       here the connection is really gone, because the server is. */
+    /* WebKit under setOffline refuses to read a picked file ("The I/O read operation failed"), which is the emulation, and
+       drew no picture from its blob: address either: here the connection is really gone, because the server is. */
     await context.setOffline(false);
     const port = server.address().port;
     await new Promise(go => { server.close(go); server.closeAllConnections(); });
+    await page.fill('#bookQ', 'table after');
+    ok('and so are its pictures, drawn with no server to reach', await shown() && (await page.$$('.book-pic')).length === 3,
+      await page.evaluate(() => JSON.stringify({ list: !!BOOK.pics, drawn: [...document.querySelectorAll('img[data-pic]')].map(i => [i.src.slice(0, 5), i.naturalWidth]) })));
     await pick(page, file(BOOK));
     await settled(page, () => BOOK.state === 'ready' && BOOK.q === '' && !!document.getElementById('bookQ'), { label: 'the book, added again with no server' });
     ok('a book is added with no server to reach', (await find(page, 'vexillated')).length === 1);
