@@ -26,8 +26,8 @@
  * `const IMGS={…};`, in the field names the app reads (id, ch, n, s,
  * o[{l, t, p}], ci, ex, img). Every stem, option and commentary is invented placeholder
  * text. The chapters are the app's own CH_COLORS names. The ids that
- * answer-keys.js and content-flags.js correct are included, keyed and shaped
- * as their CORRECTIONS and FLAGS record, because the assembler applies those
+ * answer-keys.js, question-fixes.js and content-flags.js correct are included,
+ * keyed and shaped as their CORRECTIONS, TEXT_FIXES and FLAGS record, because the assembler applies those
  * corrections and refuses a bank they do not fit. Those ids and letters are
  * already in this repository; nothing else about those questions is.
  *
@@ -56,6 +56,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { CORRECTIONS } = require('./answer-keys.js');
 const { FLAGS } = require('./content-flags.js');
+const { TEXT_FIXES } = require('./question-fixes.js');
 
 /* The app's chapters (CH_COLORS in app/systole.html), each with an id prefix.
    The real prefixes are used where the corrections already name them; the
@@ -253,12 +254,13 @@ function questionText(id, ch, n, ci, opts = {}) {
 }
 
 /* Ids run PREFIX_1 upward, as the bank's do, so a suite naming ARR_2 finds a
-   question. The ids answer-keys.js and content-flags.js correct take the
+   question. The ids answer-keys.js, question-fixes.js and content-flags.js correct take the
    shape those expect, wherever they fall. Every other question has a figure. */
 function syntheticBank(perChapter = 20, lengths = readLengths()) {
   const need = new Map();
   for (const c of CORRECTIONS) need.set(c.id, Object.assign(need.get(c.id) || {}, { was: c.was }));
-  for (const f of FLAGS) need.set(f.id, Object.assign(need.get(f.id) || {}, { wantEx: f.wantEx, wantFigs: f.wantFigs }));
+  for (const f of FLAGS) need.set(f.id, Object.assign(need.get(f.id) || {}, { wantEx: f.wantEx, wantFigs: f.wantFigs, imgopt: !!f.until }));
+  for (const f of TEXT_FIXES) need.set(f.id, Object.assign(need.get(f.id) || {}, { fault: f }));
   const prefixCh = new Map(CHAPTERS.map(([ch, p]) => [p, ch]));
   for (const id of need.keys())
     if (!prefixCh.has(id.split('_')[0])) throw new Error(`synthetic-export: no chapter for the prefix of ${id}`);
@@ -271,6 +273,11 @@ function syntheticBank(perChapter = 20, lengths = readLengths()) {
     const img = want.wantFigs != null ? want.wantFigs : n % 2 === 0 ? 1 : 0;
     bank.push(question(id, ch, n, want.was ? LETTERS.indexOf(want.was) : (n - 1) % LETTERS.length,
                        { img, ex: want.wantEx, lengths }));
+    /* A question whose lettered panels are missing, and the two text faults, as the export has them. */
+    const q = bank[bank.length - 1], f = want.fault, opt = L => q.o[LETTERS.indexOf(L)];
+    if (want.imgopt) q.imgopt = 1;
+    if (f && f.field) q[f.field] += ` An invented agent is given at ${f.was} here.`;
+    else if (f) opt(f.option).t += ' ' + opt(f.endsWith).t;
     if (img) imgs[id] = Array.from({ length: img }, () => dataUrl(figurePng(++seed)));
   };
   for (const [ch, p] of CHAPTERS) {

@@ -156,15 +156,17 @@ The public app, which ships no bank and has no relay, is built separately by
 (`scripts/app-slots.js`), and the assembler fills each slot:
 
 - **the question bank**: the export's, with the answer-key corrections
-  (`scripts/answer-keys.js`) and then the content flags
+  (`scripts/answer-keys.js`), the question fixes (`scripts/question-fixes.js`,
+  "The answer panels the export lost" below) and then the content flags
   (`scripts/content-flags.js`) applied. Each correction states the value it
   replaces, so an export that has changed underneath it stops the build with
-  the question's id instead of being "corrected" a second time. Both are
+  the question's id instead of being "corrected" a second time. All three are
   facts about ACCSAP 12's questions and apply to its bank alone
   (`scripts/which-bank.js`);
 - **which bank it is**: ACCSAP 12 for the export, or a bank's own `bank`
   block (`docs/CONTENT-SCHEMA.md`);
-- **the bank's figures**: the export's, verbatim;
+- **the bank's figures**: the export's, verbatim, and the answer pictures of
+  the private question fixes where there are any;
 - **the reference notes and their figures**: built from `content/refs` and
   `content/refs-images` (`scripts/ref-seed.js`, `scripts/ref-images.js`);
 - **the heart's mesh**: `scripts/heart-bake.js` over `src/core/heart3d.js`;
@@ -216,6 +218,25 @@ piece by path.
 `node scripts/assemble-app.js <export> --out a.html --compare b.html` says
 whether two builds are the same bytes (stamps aside) and, if not, which part
 differs, by name, never the text.
+
+### The answer panels the export lost
+
+COR_85, COR_89 and COR_108 ask about lettered panels (five specimens, a table,
+five ECGs) that are in the source PDF and never reached the export. They are the
+ACC's, so they are not in this repository. They are in one private file of the
+owner's, `question-fixes.json`:
+
+1. Save it as `content/question-fixes.json`. Nothing the build or
+   `npm run clean:private` does touches it there.
+2. Build as usual. `npm run build` and `npm run release-check` name the file, and
+   the build prints `answer panels: COR_85, COR_89, COR_108 are complete`.
+
+Without the file the app still builds. It prints `NOT IN THIS BUILD` and the
+three ids, COR_89 and COR_108 carry a notice, and COR_85 stays out of the
+quizzes, as it does with its panels too: the ACC gives no commentary to confirm
+its key. The file completes a question whole or stops the build: it carries a
+digest of each question it was made for, and one of what the question becomes.
+`scripts/leak-guard.js` refuses the file under any name.
 
 ### Building from a bank instead of the export
 

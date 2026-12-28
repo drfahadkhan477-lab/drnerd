@@ -81,7 +81,7 @@ const STEPS = [
      (docs/BUILD.md) a second step, `assemble`, compared this with the chain's
      build byte for byte; there is no chain build left to compare with. */
   { id: 'build',     what: 'the app assembles from app/, src/, assets/ and the export',
-    cmd: ['node', ['scripts/assemble-app.js', () => SRC, '--out', 'build/systole.html']] },
+    cmd: ['node', ['scripts/assemble-app.js', () => SRC, '--out', 'build/systole.html', '--fixes', 'content/question-fixes.json']] },
   { id: 'extract',   what: 'every figure decodes and reads back byte-identical',
     cmd: ['node', ['scripts/extract-content.js', () => BUILD]], after: 'build', needs: () => fs.existsSync(BUILD) },
   { id: 'pwabuild',  what: 'the split build assembles',

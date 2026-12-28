@@ -10,9 +10,17 @@
  * TWO DEFECTS, ONE SHAPE. A handful of ACCSAP items ask the fellow to pick
  * between lettered panels — "ECG A" through "ECG E", "Pattern A" through
  * "Pattern E" — where the panels are a figure. The export marks these with
- * `imgopt`. For COR_89 the panels are simply not in the source PDF: five
- * options that name pictures, and no pictures. COR_108 already carries a
- * `flag` saying exactly that; COR_89 carried nothing until this step existed.
+ * `imgopt`. COR_89 and COR_108 reached the export with five options that name
+ * panels, and no panels. COR_108 carried a `flag` saying so; COR_89 carried
+ * nothing until this step existed.
+ *
+ * THE PANELS ARE IN THE SOURCE PDF, and this file said for months that they
+ * were not. The export's own notice said so, and was believed; the check of
+ * every question against the PDF in December 2026 found COR_89's table and
+ * COR_108's five ECGs where the options are. They are the ACC's, so they come
+ * from the owner's private file (scripts/question-fixes.js), and the notice is
+ * for a build made without it: `until` says when a question has its panels and
+ * needs no notice.
  *
  * COR_85 is the same failure in a different field: the export ships it with
  * no commentary at all (`ex:""`) and every option's peer-response percentage
@@ -35,15 +43,24 @@
  * it, and one generic mechanism that can set either `flag` or `bad` is that
  * same shape for two fields, not a second parallel system for the second one.
  *
- * WHAT IS DELIBERATELY LEFT ALONE. COR_102, HEA_3 and HEA_56 also use
- * lettered options, and all three DO ship their figures (HEA_56 has one per
- * option), so the fellow can see what is being asked — flagging them would be
- * noise on questions that work. Nothing else in the bank has ex:"" — COR_85
- * is the only item of this kind, exactly as COR_89 was the only untriaged
- * imgopt/no-figure item when that half of this file was written.
+ * WHAT IS DELIBERATELY LEFT ALONE. HEA_3, HEA_40 and HEA_56 also use lettered
+ * options, and all three DO ship their panels (HEA_56 has one per option), so
+ * the fellow can see what is being asked — flagging them would be noise on
+ * questions that work. COR_102 and VAL_65 were counted with them, and are not
+ * like them: the figures they ship belong to the commentary, and their option
+ * panels are missing too. That was found with COR_108's and is the owner's to
+ * decide. Nothing else in the bank has ex:"" — COR_85 is the only item of this
+ * kind.
  */
 'use strict';
 const fs = require('fs');
+const { hasPanels } = require('./question-fixes.js');
+
+/* The notice for a question whose answer panels did not come with the build.
+   It takes the place of the export's own, which said the source PDF lacks them. */
+const NO_PANELS = 'The answer panels for this item are not in this build, so they cannot be displayed. ' +
+                  'Review this question inside ACCSAP.';
+const OLD_NOTICE = /not present in the source PDF/;
 
 /* Each entry names the state asserted BEFORE the change, and which field to
    set. The assertion is not decoration: if a future export ships the missing
@@ -53,10 +70,18 @@ const FLAGS = [
   {
     id: 'COR_89',
     wantFigs: 0,
-    flag: 'The lettered answer figures for this item are not present in the source PDF, ' +
-          'so the panels cannot be displayed — review this question inside ACCSAP.',
-    why: 'imgopt is set and figs is empty; options are "Pattern A" through "Pattern E". ' +
-         'Same defect as COR_108, which the export already flags in these words.',
+    until: hasPanels('COR_89'),
+    flag: NO_PANELS,
+    why: 'imgopt is set and there is no figure; options are "Pattern A" through "Pattern E", ' +
+         'the rows of a table the export left out.',
+  },
+  {
+    id: 'COR_108',
+    wantFigs: 0,
+    until: hasPanels('COR_108'),
+    flag: NO_PANELS,
+    why: 'imgopt is set and there is no figure; options are "ECG A" through "ECG E". ' +
+         'The export flags it, in words that blame the source PDF.',
   },
   /* ── three stems that ask about a picture the export does not carry ──────
      Found by tools/figure-audit.js on the first full run of it against a real
@@ -171,6 +196,14 @@ function applyContentFlags(bank) {
     const q = byId.get(f.id);
     if (!q) throw new Error(`[${f.id}] not in the bank`);
 
+    /* A question that has its panels needs no notice about them, and a notice
+       that came with the export, or with an earlier build, goes. */
+    if (f.until && f.until(q)) {
+      if (q.flag === f.flag || OLD_NOTICE.test(q.flag || '')) delete q.flag;
+      applied.push(`${f.id}  has its answer panels, so it carries no notice`);
+      continue;
+    }
+
     if (f.wantFigs != null) {
       /* q.img, the count the app itself reads. This read q.figs, which only
          the split build carries (scripts/content-checks.js says so): on the
@@ -191,7 +224,7 @@ function applyContentFlags(bank) {
     }
 
     if (f.flag) {
-      if (q.flag) { applied.push(`${f.id}  already flagged by the export — left as is`); }
+      if (q.flag && !(f.until && OLD_NOTICE.test(q.flag))) { applied.push(`${f.id}  already flagged — left as is`); }
       else { q.flag = f.flag; applied.push(`${f.id}  flagged: ${f.flag.slice(0, 56)}…`); }
     }
     if (f.bad) {
@@ -205,4 +238,4 @@ function applyContentFlags(bank) {
 
 const ALL_Q_RE = /\nconst ALL_Q=(\[[\s\S]*?\]);\n/;
 
-module.exports = { FLAGS, applyContentFlags, stripBoilerplate, CME_BOILERPLATE, ALL_Q_RE };
+module.exports = { FLAGS, NO_PANELS, applyContentFlags, stripBoilerplate, CME_BOILERPLATE, ALL_Q_RE };

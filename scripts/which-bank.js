@@ -12,8 +12,8 @@
  * ACCSAP 12's: every bank built before banks named themselves was, and the
  * content/ folders and iPad packages made then still are.
  *
- * The answer-key corrections (answer-keys.js) and the content flags
- * (content-flags.js) are facts about ACCSAP 12's questions, keyed by its ids.
+ * The answer-key corrections (answer-keys.js), the question fixes
+ * (question-fixes.js) and the content flags (content-flags.js) are facts about ACCSAP 12's questions, keyed by its ids.
  * On another bank they would stop the build ("[CON_16] not in the bank") or,
  * worse, rewrite a question that shares an id with one of ACCSAP's and is not
  * the one they were checked against. So they apply to the ACCSAP bank alone:
@@ -22,6 +22,7 @@
  */
 const { CORRECTIONS } = require('./answer-keys.js');
 const { applyContentFlags } = require('./content-flags.js');
+const { applyTextFixes, panelLines } = require('./question-fixes.js');
 
 const ACCSAP = Object.freeze({ id: 'accsap-12', name: 'ACCSAP 12', by: 'ACC' });
 
@@ -48,8 +49,9 @@ function bankOfBuild(html) {
 
 /* What the split build does to the bank it ships (scripts/build-pwa.js). For
    ACCSAP 12: prove every key correction reached it, which the single file's
-   build applied, and apply the content flags, which leave a question already
-   flagged alone. For any other bank: nothing. Returns the lines build-pwa
+   build applied, and apply the text fixes and the content flags, which leave a
+   question already fixed or flagged alone. The answer panels are the single
+   file's to put in; here the build says whether they came. For any other bank: nothing. Returns the lines build-pwa
    prints; throws, naming ids only, when an ACCSAP correction is missing. */
 function shippedFixes(questions, bank) {
   if (!isAccsap(bank)) return [`${bank.name} is not ${ACCSAP.name}: no ACCSAP key correction or content flag applies`];
@@ -65,7 +67,8 @@ function shippedFixes(questions, bank) {
       `\n  scripts/assemble-app.js corrects ALL_Q before extract-content reads it.` +
       `\n  If they are missing here, that step did not run or extraction lost them.`);
   }
-  return [`${CORRECTIONS.length} key corrections present in the shipped bank`, ...applyContentFlags(questions)];
+  applyTextFixes(questions);
+  return [`${CORRECTIONS.length} key corrections present in the shipped bank`, ...applyContentFlags(questions), ...panelLines(questions)];
 }
 
 module.exports = { ACCSAP, bankOf, isAccsap, bankOfBuild, BANK_INFO_RE, shippedFixes };

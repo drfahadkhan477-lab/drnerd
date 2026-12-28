@@ -31,6 +31,7 @@ const ROOT = path.join(__dirname, '..');
 const Syn = require('../scripts/synthetic-export.js');
 const { CORRECTIONS, ALL_Q_RE } = require('../scripts/answer-keys.js');
 const { FLAGS } = require('../scripts/content-flags.js');
+const { TEXT_FIXES } = require('../scripts/question-fixes.js');
 const { buildRefSeed } = require('../scripts/ref-seed.js');
 const { buildRefImages } = require('../scripts/ref-images.js');
 const { producers, assembleApp } = require('../scripts/assemble-app.js');
@@ -100,8 +101,8 @@ try {
   ok('ids are PREFIX_n with n the question\'s number, as the bank\'s are', misnumbered.length === 0, misnumbered.map(q => q.id).join(', '));
   const prefixes = [...new Set(ids.map(i => i.split('_')[0]))];
   ok('every chapter is numbered from 1', prefixes.every(p => ids.includes(p + '_1') && ids.includes(p + '_2')), prefixes.join(' '));
-  const missing = [...CORRECTIONS.map(c => c.id), ...FLAGS.map(f => f.id)].filter(id => !ids.includes(id));
-  ok('every id answer-keys.js and content-flags.js correct is present', missing.length === 0, missing.join(', '));
+  const missing = [...CORRECTIONS.map(c => c.id), ...TEXT_FIXES.map(f => f.id), ...FLAGS.map(f => f.id)].filter(id => !ids.includes(id));
+  ok('every id answer-keys.js, question-fixes.js and content-flags.js correct is present', missing.length === 0, missing.join(', '));
   const flaggedEx = new Set(FLAGS.filter(f => f.wantEx !== undefined).map(f => f.id));
   const real = bank.filter(q => !/^Synthetic stem /.test(q.s) || q.o.some(o => !/^Synthetic option /.test(o.t))
     || (!flaggedEx.has(q.id) && !/^Synthetic commentary /.test(q.ex)));

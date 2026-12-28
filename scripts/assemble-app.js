@@ -5,6 +5,7 @@
  *   node scripts/assemble-app.js [source] [--out build/systole.assembled.html]
  *                                [--compare other-build.html]
  *                                [--refs content/refs] [--ref-images content/refs-images]
+ *                                [--fixes content/question-fixes.json]
  *
  * The source is the export (an HTML file with a `const ALL_Q=` and a
  * `const IMGS=` line), or a bank in the content schema
@@ -17,10 +18,11 @@
  * (scripts/app-slots.js). This fills each slot:
  *
  *   ALL_Q        the bank: JSON.stringify of it, with the answer-key
- *                corrections (scripts/answer-keys.js) then the content flags
+ *                corrections (scripts/answer-keys.js), the question fixes
+ *                (scripts/question-fixes.js) then the content flags
  *                (scripts/content-flags.js) applied if it is ACCSAP 12's
  *   IMGS         the figures: the export's line verbatim, or a bank's figure
- *                files as data URLs
+ *                files as data URLs, and the answer pictures of --fixes
  *   BANK         which bank it is (scripts/which-bank.js): the manifest's bank
  *                block, or ACCSAP 12 for the export and for a manifest with none
  *   REF_SEED     the reference notes, built from content/refs (scripts/ref-seed.js)
@@ -46,6 +48,7 @@ const path = require('path');
 const Slots = require('./app-slots.js');
 const { ensureKeyCorrections, ALL_Q_RE } = require('./answer-keys.js');
 const { applyContentFlags } = require('./content-flags.js');
+const { applyTextFixes, applyPanels, readFixes, panelLines } = require('./question-fixes.js');
 const { ACCSAP, bankOf, isAccsap } = require('./which-bank.js');
 const { buildRefSeed, REFS_DIR } = require('./ref-seed.js');
 const { buildRefImages, IMAGES_DIR } = require('./ref-images.js');
@@ -143,17 +146,26 @@ function singleFileBank(questions) {
   });
 }
 
-/* The questions of the source, with ACCSAP's corrections and flags where the
-   bank is ACCSAP 12's. */
-function sourceQuestions({ exportHtml, bank }, which) {
+/* ACCSAP's corrections, fixes and flags, in the order they lean on each other:
+   the flags read whether a question has its panels. fixes is readFixes()'s, or
+   null; the pictures it adds are left in added, by question. */
+function accsapFixes(qs, fixes, added) {
+  ensureKeyCorrections(qs);
+  applyTextFixes(qs);
+  Object.assign(added, applyPanels(qs, fixes));
+  applyContentFlags(qs);
+}
+
+/* The questions of the source, with ACCSAP's corrections, fixes and flags
+   where the bank is ACCSAP 12's. */
+function sourceQuestions({ exportHtml, bank, fixes = null }, which, added = {}) {
   /* A bank may have been through a build already (extract-content.js
      writes one from a built app), so its keys are corrected only if they
      are not; the export never has, and its corrections are asserted. */
   if (bank) {
     const qs = singleFileBank(bank.questions);
     if (isAccsap(which)) try {
-      ensureKeyCorrections(qs);
-      applyContentFlags(qs);
+      accsapFixes(qs, fixes, added);
     } catch (e) {
       /* The default is a guess about a bank that did not say. Say so,
          and how to make it say. */
@@ -166,23 +178,32 @@ function sourceQuestions({ exportHtml, bank }, which) {
   const m = ALL_Q_RE.exec(exportHtml);
   if (!m) throw new Error('the export has no "const ALL_Q=" line');
   const qs = JSON.parse(m[1]);
-  ensureKeyCorrections(qs);
-  applyContentFlags(qs);
+  accsapFixes(qs, fixes, added);
   return qs;
 }
 
-/* producers({ exportHtml | bank, refsDir, imagesDir, root, tag }) → resolve(kind, name)
-   Each value is computed once, on first use. bank is readBank()'s. tag(questions, bank id),
-   where there is one, puts the owner's topics on them (scripts/tag-topics.js). */
-function producers({ exportHtml, bank, refsDir = REFS_DIR, imagesDir = IMAGES_DIR, root = ROOT, tag = null }) {
+/* producers({ exportHtml | bank, fixes, refsDir, imagesDir, root, tag }) → resolve(kind, name)
+   Each value is computed once, on first use. bank is readBank()'s, fixes is
+   readFixes()'s (scripts/question-fixes.js). tag(questions, bank id), where
+   there is one, puts the owner's topics on them (scripts/tag-topics.js). */
+function producers({ exportHtml, bank, fixes = null, refsDir = REFS_DIR, imagesDir = IMAGES_DIR, root = ROOT, tag = null }) {
   /* The export is ACCSAP 12's by what it is; a bank says, or is ACCSAP 12's. */
   const which = bank ? bankOf(bank.manifest) : ACCSAP;
   const repo = Slots.repoResolver(null, root);
   const made = new Map();
   const once = (key, fn) => { if (!made.has(key)) made.set(key, fn()); return made.get(key); };
+  /* The bank and the pictures --fixes adds to it are made together. */
+  const fixed = () => once('fixed', () => { const added = {}; return { qs: sourceQuestions({ exportHtml, bank, fixes }, which, added), added }; });
+  /* In the bank's order, so a bank taken out of this build builds the same bytes again. */
+  const withAdded = (imgs, { qs, added }) => {
+    if (!Object.keys(added).length) return JSON.stringify(imgs);
+    const out = {};
+    for (const { id } of qs) if (imgs[id] || added[id]) out[id] = (imgs[id] || []).concat(added[id] || []);
+    return JSON.stringify({ ...out, ...Object.fromEntries(Object.entries(imgs).filter(([id]) => !out[id])) });
+  };
   const PAYLOAD = {
     ALL_Q: () => {
-      const qs = sourceQuestions({ exportHtml, bank }, which);
+      const { qs } = fixed();
       if (tag) tag(qs, which.id);
       return JSON.stringify(qs);
     },
@@ -191,11 +212,11 @@ function producers({ exportHtml, bank, refsDir = REFS_DIR, imagesDir = IMAGES_DI
         const imgs = {};
         for (const q of bank.questions) if (Array.isArray(q.figs) && q.figs.length)
           imgs[q.id] = q.figs.map(f => { const fig = bank.figures.get(f); return `data:${fig.type};base64,${fig.bytes.toString('base64')}`; });
-        return JSON.stringify(imgs);
+        return withAdded(imgs, fixed());
       }
       const m = IMGS_RE.exec(exportHtml);
       if (!m) throw new Error('the export has no "const IMGS=" line');
-      return m[1];
+      return Object.keys(fixed().added).length ? withAdded(JSON.parse(m[1]), fixed()) : m[1];
     },
     BANK: () => JSON.stringify(which),
     REF_SEED: () => buildRefSeed(refsDir).seed,
@@ -259,7 +280,7 @@ const isBankSource = p => /\.zip$/i.test(p) || (fs.existsSync(p) && fs.statSync(
 if (require.main === module) (async () => {
   const args = process.argv.slice(2);
   const opt = f => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : undefined; };
-  const positional = args.find((a, i) => !a.startsWith('--') && !['--out', '--compare', '--shell', '--refs', '--ref-images'].includes(args[i - 1]));
+  const positional = args.find((a, i) => !a.startsWith('--') && !['--out', '--compare', '--shell', '--refs', '--ref-images', '--fixes'].includes(args[i - 1]));
   try {
     const source = findSource(positional);
     const shellFile = opt('--shell') || path.join(ROOT, 'app', 'systole.html');
@@ -268,12 +289,14 @@ if (require.main === module) (async () => {
     const rel = release();
     /* Topics worked out on this machine for this source, if there are any. They are looked for beside it and nowhere else, so
        a synthetic build never meets the owner's. */
-    let tagged = null;
-    const tag = (qs, id) => { tagged = Topics.applyTopics(qs, id, Topics.fileFor(source)); };
+    let tagged = null, panels = [];
+    /* The owner's answer panels, from the file npm run build names. Named, and never looked for, for the same reason. */
+    const fixes = opt('--fixes') ? readFixes(path.resolve(opt('--fixes'))) : null;
+    const tag = (qs, id) => { panels = id === ACCSAP.id ? panelLines(qs) : []; tagged = Topics.applyTopics(qs, id, Topics.fileFor(source)); };
     /* The mechanical hero, as the split build packages it (SYSTOLE_HERO_GLB= for the anatomical heart only). Not in a
        comparison with the chain's output, which never had it. */
     const mechanical = opt('--compare') ? null : loadMedicalAsset(process.env.SYSTOLE_HERO_GLB);
-    const r = assembleApp({ shell: fs.readFileSync(shellFile, 'utf8'), commit: rel.commit, semver: rel.semver, mechanical, resolve: producers({ tag,
+    const r = assembleApp({ shell: fs.readFileSync(shellFile, 'utf8'), commit: rel.commit, semver: rel.semver, mechanical, resolve: producers({ tag, fixes,
       exportHtml: bank ? null : fs.readFileSync(source, 'utf8'), bank,
       refsDir: opt('--refs') ? path.resolve(opt('--refs')) : undefined,
       imagesDir: opt('--ref-images') ? path.resolve(opt('--ref-images')) : undefined,
@@ -285,6 +308,7 @@ if (require.main === module) (async () => {
     console.log(`${rel.text}\nassembled → ${path.relative(ROOT, out)}  (${(r.out.length / 1e6).toFixed(2)} MB, release ${rel.semver}, digest ${r.digest})` +
       (bank ? `\n  from the bank in ${path.relative(ROOT, source) || '.'}: ${bankOf(bank.manifest).name}, ${bank.questions.length} questions, ${bank.figures.size} figures` +
               (isAccsap(bankOf(bank.manifest)) ? '' : '; no ACCSAP correction or flag applies to it') : ''));
+    for (const line of panels) console.log('  ' + line);
     if (tagged) console.log(tagged.other ? `  topics.json is for the bank ${tagged.other}, so none of it was used`
       : `  topics: ${tagged.used} questions tagged with a heart, ${tagged.waiting} waiting for you to look at${tagged.gone ? `, ${tagged.gone} not in this bank` : ''} (scripts/tag-topics.js)`);
     const cmp = opt('--compare');

@@ -13,6 +13,9 @@
  *     flag applied, and nothing else changed, checked field by field against
  *     the tables in scripts/answer-keys.js and content-flags.js rather than by
  *     calling the functions the assembler calls;
+ *   - the text fixes are made, and the owner's private file of answer panels
+ *     completes its questions or is refused, whole, by id
+ *     (scripts/question-fixes.js); without it the build says what is missing;
  *   - IMGS is the export's line verbatim, HEART_MESH is heart-bake's;
  *   - a synthetic build, cut by app-slots and assembled back from the
  *     producers, is the same bytes with the same stamp;
@@ -25,8 +28,8 @@
  * two functions, so the field-by-field check below is the stronger of the two.
  *
  * The synthetic bank is invented: question ids and answer letters from
- * answer-keys' CORRECTIONS and content-flags' FLAGS, which are already in this
- * repository, and placeholder text. No question text exists here.
+ * answer-keys' CORRECTIONS, question-fixes' TEXT_FIXES and content-flags'
+ * FLAGS, which are already in this repository, and placeholder text. No question text exists here.
  */
 'use strict';
 const fs = require('fs');
@@ -47,7 +50,8 @@ const S = p => path.join(ROOT, 'scripts', p);
 const A = require(S('assemble-app.js'));
 const Slots = require(S('app-slots.js'));
 const { CORRECTIONS } = require(S('answer-keys.js'));
-const { FLAGS, CME_BOILERPLATE } = require(S('content-flags.js'));
+const { FLAGS, CME_BOILERPLATE, NO_PANELS } = require(S('content-flags.js'));
+const Fixes = require(S('question-fixes.js'));
 const { bake } = require(S('heart-bake.js'));
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'assemble-'));
@@ -58,7 +62,13 @@ const byId = new Map();
 const q = id => byId.get(id) || (byId.set(id, { id, s: 'Invented stem for ' + id + '.', ci: 0,
   o: [...LETTERS].map(L => ({ t: 'Invented option ' + L })), ex: '', figs: [] }), byId.get(id));
 for (const c of CORRECTIONS) q(c.id).ci = LETTERS.indexOf(c.was);
-for (const f of FLAGS) { const x = q(f.id); if (f.wantEx != null) x.ex = f.wantEx; }
+for (const f of FLAGS) { const x = q(f.id); if (f.wantEx != null) x.ex = f.wantEx; if (f.until) x.imgopt = 1; }
+const optionOf = (x, L) => x.o[LETTERS.indexOf(L)];
+for (const f of Fixes.TEXT_FIXES) {
+  const x = q(f.id);
+  if (f.field) x[f.field] = `Invented teaching, given at ${f.was} a day.`;
+  else optionOf(x, f.option).t += ' ' + optionOf(x, f.endsWith).t;
+}
 q('FIXTURE_1').ex = 'Invented teaching. ' + CME_BOILERPLATE + ' and so on.';
 q('FIXTURE_2').ex = 'Invented teaching that no table names.';
 const BANK = [...byId.values()];
@@ -94,7 +104,7 @@ head('each payload is what the app is built from');
   const ex = fixed.find(x => x.id === 'FIXTURE_1').ex;
   ok('the CME boilerplate is gone from a commentary, and the teaching before it stays',
      !ex.includes(CME_BOILERPLATE) && ex.startsWith('Invented teaching.'), ex.slice(0, 60));
-  const touched = new Set([...keyed.keys(), ...FLAGS.map(f => f.id), 'FIXTURE_1']);
+  const touched = new Set([...keyed.keys(), ...FLAGS.map(f => f.id), ...Fixes.TEXT_FIXES.map(f => f.id), 'FIXTURE_1']);
   const drifted = fixed.filter(x => !touched.has(x.id) && JSON.stringify(x) !== JSON.stringify(was.get(x.id))).map(x => x.id);
   ok('a question no table names is untouched', fixed.some(x => !touched.has(x.id)) && drifted.length === 0, drifted.join(', ') || 'none');
   ok('IMGS is the export’s line, verbatim', resolve('payload', 'IMGS') === IMGS);
@@ -105,6 +115,96 @@ head('each payload is what the app is built from');
   const ri = JSON.parse(resolve('payload', 'REF_IMGS'));
   ok('REF_IMGS is the cited figure, as a data URL', Object.keys(ri).join() === 'u/fig.png' && /^data:image\/png;base64,/.test(ri['u/fig.png']));
   ok('an unknown payload has no producer', resolve('payload', 'NOPE') === undefined);
+}
+
+head('the text faults the export has are put right, once');
+{
+  const bank = () => JSON.parse(JSON.stringify(BANK)), at = (b, id) => b.find(x => x.id === id);
+  const tries = b => { try { return Fixes.applyTextFixes(b).join(); } catch (e) { return e.message; } };
+  const built = JSON.parse(resolve('payload', 'ALL_Q'));
+  const range = Fixes.TEXT_FIXES.find(f => f.field), tail = Fixes.TEXT_FIXES.find(f => f.option);
+  ok(`${range.id}'s range has its hyphen, and the words around it stay`, at(built, range.id)[range.field] === `Invented teaching, given at ${range.now} a day.`, at(built, range.id)[range.field]);
+  ok('and the range reads low to high', (([a, b]) => a < b)(range.now.match(/\d+/g).map(Number)), range.now);
+  ok(`${tail.id}'s option ${tail.option} is its own words, and option ${tail.endsWith} keeps its own`,
+     optionOf(at(built, tail.id), tail.option).t === 'Invented option ' + tail.option && optionOf(at(built, tail.id), tail.endsWith).t === 'Invented option ' + tail.endsWith,
+     optionOf(at(built, tail.id), tail.option).t);
+  const once = bank(); tries(once); const after = JSON.stringify(once);
+  ok('a bank that has them already is left as it is', tries(once) === '' && JSON.stringify(once) === after);
+  const other = bank(); at(other, range.id)[range.field] = 'Invented teaching with another dose.';
+  ok('a question with neither reading stops the build, by id and not by its words', new RegExp(`^\\[${range.id}\\]`).test(tries(other)) && !/Invented/.test(tries(other)), tries(other).split('\n')[0]);
+  const inside = bank(); optionOf(at(inside, tail.id), tail.option).t += ' and more';
+  ok('and so does an option that holds the other\'s text anywhere but its end', new RegExp(`^\\[${tail.id}\\]`).test(tries(inside)) && !/Invented/.test(tries(inside)), tries(inside).split('\n')[0]);
+}
+
+head('the answer panels come from the owner\'s private file, whole or not at all');
+{
+  /* The three questions in the shape the export has them, and a file made for
+     them the way the owner's is, every word and picture invented. */
+  const OLD = 'The lettered answer figures for this item are not present in the source PDF, so the panels cannot be displayed.';
+  const pic = n => 'data:image/png;base64,' + Buffer.from('89504e470d0a1a0a' + ('0' + n).repeat(12), 'hex').toString('base64');
+  const five = w => [...'ABCDE'].map(L => `${w} ${L}`);
+  const rows = JSON.parse(JSON.stringify(BANK)), at = (b, id) => b.find(x => x.id === id);
+  const shape = (id, o, more) => { const x = at(rows, id); delete x.figs; Object.assign(x, { o: o.map((t, i) => ({ l: LETTERS[i], t, p: 0 })), imgopt: 1, img: 0 }, more); };
+  shape('COR_85', ['Invented A', 'Invented B', 'Invented C'], { img: 1 });
+  shape('COR_89', five('Invented row'), {});
+  shape('COR_108', five('Invented trace'), { flag: OLD });
+  const entry = (id, f) => { const x = at(rows, id); f = { stem: null, figures: [], panels: true, ...f }; return { was: Fixes.digest(x), now: Fixes.digest(Fixes.completed(x, f)), ...f }; };
+  const FILE = { kind: Fixes.KIND, version: Fixes.VERSION, questions: {
+    COR_85: entry('COR_85', { options: five('Invented specimen'), figures: [pic(1)] }),
+    COR_89: entry('COR_89', { stem: 'Invented stem, no table head.', options: five('Invented pattern in words'), panels: false }),
+    COR_108: entry('COR_108', { options: five('Invented trace'), figures: [2, 3, 4, 5, 6].map(pic) }) } };
+  const file = path.join(dir, 'question-fixes.json'), text = JSON.stringify(FILE);
+  fs.writeFileSync(file, text);
+  const html = (qs, imgs) => `<html><head></head><body>\n<script>\nconst ALL_Q=${JSON.stringify(qs)};\nconst IMGS=${JSON.stringify(imgs)};\n</script></body></html>\n`;
+  const pics = { COR_85: [pic(9)], FIXTURE_1: [pic(8)] };
+  const make = (qs, imgs, fixes) => { const r = A.producers({ exportHtml: html(qs, imgs), fixes, refsDir: refs, imagesDir: imgs }); return { qs: JSON.parse(r('payload', 'ALL_Q')), imgs: JSON.parse(r('payload', 'IMGS')) }; };
+  const why = fn => { try { fn(); return ''; } catch (e) { return e.message; } };
+
+  const bare = make(rows, pics, null);
+  ok('without the file, COR_89 and COR_108 each say their panels are not in the build', ['COR_89', 'COR_108'].every(id => at(bare.qs, id).flag === NO_PANELS), at(bare.qs, 'COR_108').flag);
+  ok('and none of the three is changed by half: options, pictures and key are the export\'s',
+     ['COR_85', 'COR_89', 'COR_108'].every(id => Fixes.digest(at(bare.qs, id)) === Fixes.digest(at(rows, id))) && JSON.stringify(bare.imgs) === JSON.stringify(pics));
+  ok('and the build names all three', /^NOT IN THIS BUILD: COR_85's .*COR_89's .*COR_108's /.test(Fixes.panelLines(bare.qs)[0]), Fixes.panelLines(bare.qs)[0]);
+
+  const full = make(rows, pics, Fixes.readFixes(file)), done = id => at(full.qs, id);
+  ok('with it, COR_85 has five options, its own picture first and the new one after',
+     done('COR_85').o.map(o => o.l + o.t).join() === five('Invented specimen').map((t, i) => LETTERS[i] + t).join() && done('COR_85').img === 2 && full.imgs.COR_85.join() === [pic(9), pic(1)].join(), `${done('COR_85').o.length} options, ${done('COR_85').img} pictures`);
+  ok('it is keyed B, and still out of the quizzes', LETTERS[done('COR_85').ci] === 'B' && !!done('COR_85').bad);
+  ok('COR_89 reads as words, with no panels to look for and no notice', done('COR_89').s === 'Invented stem, no table head.' && done('COR_89').o[0].t === 'Invented pattern in words A' && !('imgopt' in done('COR_89')) && !('flag' in done('COR_89')));
+  ok('COR_108 has a picture for each option, in their order, and the export\'s notice is gone', done('COR_108').img === 5 && full.imgs.COR_108.join() === [2, 3, 4, 5, 6].map(pic).join() && !('flag' in done('COR_108')));
+  const others = qs => JSON.stringify(qs.filter(x => !Fixes.PANELS.some(p => p.id === x.id)));
+  ok('no other question or picture is touched', others(full.qs) === others(bare.qs) && full.imgs.FIXTURE_1.join() === pics.FIXTURE_1.join());
+  ok('and the build says the three are complete', /complete/.test(Fixes.panelLines(full.qs).join()) && Fixes.missingPanels(full.qs).length === 0);
+  const again = [Fixes.readFixes(file), null].map(f => { try { return JSON.stringify(make(full.qs, full.imgs, f)); } catch (e) { return e.message.split('\n')[0]; } });
+  ok('a bank that has its panels builds the same again, with the file and without', again.every(b => b === JSON.stringify(full)), again.map(b => b.length > 200 ? 'built' : b).join(', '));
+
+  const moved = JSON.parse(JSON.stringify(rows)); at(moved, 'COR_108').s = 'Invented stem, rewritten.';
+  const w1 = why(() => make(moved, pics, Fixes.readFixes(file)));
+  ok('a question that is not the one the file was made for stops the build, by id', /^\[COR_108\] is not the question/.test(w1) && !/Invented/.test(w1), w1.split('\n')[0] || 'built');
+  const edited = fn => { const d = JSON.parse(text); fn(d); return JSON.stringify(d); };
+  const bad = [
+    ['cut short', text.slice(0, -40), /not whole JSON/],
+    ['that is something else', '{"kind":"other"}', /not a Systole question-fixes file/],
+    ['of a later version', edited(d => { d.version = 99; }), /version 99/],
+    ['without one of the three', edited(d => { delete d.questions.COR_89; }), /nothing for COR_89/],
+    ['naming another question', edited(d => { d.questions.VAL_1 = d.questions.COR_89; }), /names VAL_1/],
+    ['with a blank option', edited(d => { d.questions.COR_85.options[4] = ' '; }), /COR_85 is not complete/],
+    ['with a damaged picture', edited(d => { d.questions.COR_108.figures[2] = 'data:image/png;base64,AAAA'; }), /picture of COR_108 is damaged/],
+  ].map(([what, t, re]) => { const w = why(() => Fixes.parseFixes(t)); return [what, re.test(w) && !/Invented/.test(w), w]; });
+  for (const [what, held, w] of bad) ok(`a file ${what} is refused, and none of it is quoted`, held, w.slice(0, 90) || 'accepted');
+  const untrue = Fixes.parseFixes(edited(d => { d.questions.COR_108.figures.pop(); }));
+  ok('and one that does not make what it says it makes is refused', /^\[COR_108\] the private file does not complete it/.test(why(() => make(rows, pics, untrue))), why(() => make(rows, pics, untrue)).split('\n')[0] || 'built');
+
+  /* npm run build and the release gate both name the file, and one that is not there is not an error. */
+  const named = 'content/question-fixes.json';
+  const gate = fs.readFileSync(S('release-check.js'), 'utf8').match(/'scripts\/assemble-app\.js'[^\]]*\]/)[0];
+  ok('npm run build and the release gate name the same file', require(path.join(ROOT, 'package.json')).scripts.build.includes('--fixes ' + named) && gate.includes(`'--fixes', '${named}'`), gate);
+  const src = path.join(dir, 'panels.html'), sh = path.join(dir, 'panels-shell.html'), out = path.join(dir, 'panels-out.html');
+  fs.writeFileSync(src, html(rows, pics)); fs.writeFileSync(sh, '<html><head></head><body>\nconst ALL_Q=@@SLOT[payload:ALL_Q]@@;\n</body></html>\n');
+  const cli = f => { const r = spawnSync(process.execPath, [S('assemble-app.js'), src, '--shell', sh, '--out', out, '--refs', refs, '--ref-images', imgs, '--fixes', f], { encoding: 'utf8', env: { ...process.env, SYSTOLE_HERO_GLB: '' } }); return { code: r.status, said: r.stdout + r.stderr }; };
+  const has = cli(file), none = cli(path.join(dir, 'absent.json'));
+  ok('the command line puts them in and says so', has.code === 0 && /answer panels: .* are complete/.test(has.said), has.said.trim().slice(0, 200));
+  ok('and with no such file it builds, and says plainly what is not in the build and what to do', none.code === 0 && /NOT IN THIS BUILD/.test(none.said) && /question-fixes\.json in the content folder/.test(none.said), none.said.trim().slice(0, 200));
 }
 
 head('an export that already has the corrected keys');

@@ -1430,7 +1430,7 @@ step('the ACCSAP corrections are present in what ships, if it is the ACCSAP bank
   const bank = JSON.parse(fs.readFileSync(p, 'utf8'));
   const lines = shippedFixes(bank, bankOf(contentManifest));
   fs.writeFileSync(p, JSON.stringify(bank));
-  lines.forEach(a => console.log('      ✓ ' + a));
+  lines.forEach(a => console.log(/^(NOT IN THIS BUILD| )/.test(a) ? '      ! ' + a.trim() : '      ✓ ' + a));
 });
 
 /* And the check that makes the class of bug impossible rather than this one

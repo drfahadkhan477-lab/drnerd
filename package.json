@@ -8,7 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node scripts/assemble-app.js --out build/systole.html",
+    "build": "node scripts/assemble-app.js --out build/systole.html --fixes content/question-fixes.json",
     "bank": "node scripts/build-bank.js",
     "bank:import": "node scripts/import-bank.js",
     "verify": "node scripts/verify.js",
