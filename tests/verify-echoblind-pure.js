@@ -64,7 +64,8 @@ head('nothing on the screen names it');
   ok('it begins at rest and its Doppler on the mitral inflow; named, its own page opens, with what settles it over it', rest === 75 && first === 'inflow' && U.look(s).title === name(id) && after.includes('Right: ') && after.includes(U.esc(B.POOL[id].tell)) && after.includes('Another unknown heart') && !U.look(s).plain, U.look(s).title);
   const w = { tab: 'reference', fields: {} }; U.step(w, 'blind', chance(9)); const miss = w.blind.options.find(x => x !== w.blind.id); U.step(w, 'name', miss); const said = U.screenHtml(w);
   ok('named wrongly, it says which it is, and what the other would have shown', said.toLowerCase().includes('not quite. this is ' + (w.blind.id === 'normal' ? 'a normal heart' : U.esc(name(w.blind.id)).toLowerCase())) && said.includes(U.esc(name(miss)) + ' would show:') && said.includes(U.esc(B.POOL[miss].tell)));
-  const from = { tab: 'sim', fields: {} }; U.step(from, 'blind', chance(2)); ok('asked from any tab, it is asked on Reference, where its picture and its names are', from.tab === 'reference' && U.asking(from), from.tab);
+  const from = { tab: 'calculator', fields: {} }, sim = { tab: 'sim', fields: {} }; U.step(from, 'blind', chance(2)); U.step(sim, 'blind', chance(2));
+  ok('asked from a tab with no picture, it is asked on Reference; from the Simulator, there', from.tab === 'reference' && sim.tab === 'sim' && U.asking(from) && U.asking(sim), from.tab + ' ' + sim.tab);
   U.step(w, 'disease', 'ms'); ok('a diagnosis picked from the list ends it', !w.blind && U.look(w).id === 'ms' && !U.screenHtml(w).includes('echo-verdict'));
 }
 
@@ -85,17 +86,51 @@ head('the scan it is read beside');
   ok('the verdict lists every place, Seen where the scan went and Show me where it did not, with the counts', placesThere.length > 0 && shows + saw === placesThere.length && saw === B.scanned(s.blind, placesThere).places.filter(p => p.seen).length && /You opened \d+ of 10 views/.test(html), shows + ' to show, ' + saw + ' seen');
 }
 
+head('graded by the number on its trace');
+{
+  const at = id => { const s = { tab: 'reference', fields: {} }; U.step(s, 'blind', () => 0); s.blind = { id, options: [id].concat(B.POOL[id].with), done: false, picked: null, seen: [] }; U.step(s, 'name', id); return s; };
+  ok('every heart graded is one the unknown heart can be', Object.keys(B.GRADES).every(id => B.POOL[id]), Object.keys(B.GRADES).join(' '));
+  const told = [], wrong = [];
+  for (const id of Object.keys(B.GRADES).filter(id => B.POOL[id])) {
+    const s = at(id), g = B.GRADES[id], L = E.LESIONS.find(x => x.id === g.lesion); U.step(s, 'trace', g.trace);
+    const cap = U.captionOf(s), html = U.screenHtml(s), r = U.readOf(id), shown = (cap.match(/(\d+\.\d) (m\/s|cm²)/) || [])[1];
+    /* By PISA the number is worked out from the three the question gives, which are the heart's own (verify-echoheart-pure holds the shell to its orifice). */
+    const ask = (html.match(/aliases at (\d+) cm\/s, ([\d.]+) cm from the orifice, and the leak peaks at ([\d.]+) m\/s/) || []).slice(1).map(Number), worked = ask.length ? +E.pisaEro(ask[1], ask[0], ask[2] * 100).toFixed(2) : NaN;
+    if (/\bsevere|\bmild\b|moderate|progressive/i.test(cap) || !/Now grade it/.test(html) || !U.look(s).plain) told.push(id);
+    /* The value graded is the one the trace prints, and its grade is the table's for it. */
+    if (g.pisa ? !(worked === r.value && Math.abs(r.value - H.CASES[id].engine.valves.mitral[1]) < 0.03 && r.grade.grade === E.grade(g.lesion, worked).grade && !/data-echo-do="measure"/.test(html)) : (+shown !== r.value || r.grade.grade !== E.grade(g.lesion, +shown).grade)) wrong.push(id + ' ' + (shown || J(ask)) + ' ' + r.value);
+    U.step(s, 'grade', 'no such grade'); if (s.blind.graded) wrong.push(id + ' took a grade it does not have');
+    const other = L.bands.map(b => b.grade).find(x => x !== r.grade.grade); U.step(s, 'grade', other); U.step(s, 'grade', r.grade.grade);
+    const after = U.screenHtml(s);
+    if (s.blind.graded !== other || U.look(s).plain || !after.includes('Graded as ' + other) || !after.includes('<b>' + r.grade.grade + '</b>') || /Now grade it/.test(after)) wrong.push(id + ' after');
+  }
+  ok('named, a heart graded by one number asks for it with nothing on the screen that gives the grade away', told.length === 0, told.join(' '));
+  ok('the number graded is the one its trace prints, or by PISA the one its three given numbers make, which is its orifice, with the calculator out of reach; its grade the table\'s; a grade it does not have is no answer, and the first answer stands', wrong.length === 0, wrong.join(', '));
+  const low = at('lflg'); U.step(low, 'grade', U.readOf('lflg').grade.grade); const said = U.screenHtml(low);
+  ok('low-flow stenosis reads milder by velocity than its valve area, and the verdict says the two disagree, and why', E.grade('as-ava', H.narrowed('lflg').aortic).grade === 'severe' && U.readOf('lflg').grade.grade !== 'severe' && /The two disagree/.test(said) && /0\.9 cm², <b>severe<\/b> by area/.test(said), U.readOf('lflg').grade.grade);
+  const none = at('hcm'); ok('a heart that is not graded by one number is not asked to be', !/Now grade it/.test(U.screenHtml(none)) && !U.look(none).plain);
+}
+
 head('what settles it is true of the heart');
 {
   const b = (id, c) => H.beat(id).ch[c], ef = id => (b(id, 'vlv').hi - b(id, 'vlv').lo) / b(id, 'vlv').hi, st = (id, t) => H.state(id, t), shape = id => Object.assign({}, H.SHAPE, H.CASES[id]);
   const most = (id, t) => G.read(id, t, E, true).marks.length ? Math.abs(G.read(id, t, E, true).marks[0].v) : 0;
+  /* Mitral E in each beat of the breath, as [peak, how far the breath is in], and how much it falls from out to in. */
+  const eByBreath = id => { const T = G.TRACES.inflow, n = H.beat(id).beats, out = []; for (let k = 0; k < n; k++) { let m = 0; for (let f = k + 0.62; f < k + 0.98; f += 1 / 128) m = Math.max(m, T.v(id, H.state(id, f), f)); out.push([m, H.state(id, k + 0.8).insp]); } return out; };
+  const swing = id => { const e = eByBreath(id).sort((p, q) => p[1] - q[1]), lo = e[e.length - 1][0], hi = e[0][0]; return e.length > 1 ? (hi - lo) / hi : 0; };
+  /* A full vena cava: the calculator's own right atrial pressure from it is the highest, 15 mmHg. */
+  const full = id => E.raPressure(shape(id).ivc[0], shape(id).ivc[1] * 100) === 15;
+  /* The left atrium as drawn, its widest across the beat, against the normal heart's. */
+  const la = id => { let m = 0; for (let t = 0; t < H.beat(id).beats; t += 1 / 64) m = Math.max(m, H.state(id, t).la); return m; }, bigLA = id => la(id) > 1.15 * la('normal');
+  /* When in the beat each chamber caves in, at its deepest. */
+  const caves = (id, k) => { let m = -1, at = -1; for (let t = 0; t < 1; t += 1 / 128) { const v = H.state(id, t)[k]; if (v > m) { m = v; at = t; } } return [m, at]; };
   const facts = [
     ['as jet fast, ventricle good', most('as', 'aortic') >= 4 && ef('as') > 0.55], ['lflg jet moderate, ventricle weak and large', most('lflg', 'aortic') < 3 && most('lflg', 'aortic') > 1.8 && ef('lflg') < 0.35 && b('lflg', 'vlv').hi > 200],
     ['hcm septum over the back wall, no fixed valve gradient', st('hcm', 0.1).tS > 1.6 * st('hcm', 0.1).tP && most('hcm', 'aortic') < 2.5 && most('hcm', 'outflow') > 4 && shape('hcm').avT === 0],
-    ['amyloid thick all round, small QRS, slow annulus', st('amyloid', 0.1).tP > 1.4 && shape('amyloid').low > 0.5 && shape('amyloid').spare === 1 && shape('amyloid').tissue[0] < 6], ['hfpef QRS full, cavity normal, slow annulus', shape('hfpef').low === 0 && b('hfpef', 'vlv').hi < 140 && ef('hfpef') > 0.55 && shape('hfpef').tissue[0] < 7 && st('hfpef', 0.1).tS > 1.1],
+    ['amyloid thick all round, small QRS, slow annulus', st('amyloid', 0.1).tP > 1.4 && shape('amyloid').low > 0.5 && shape('amyloid').spare === 1 && shape('amyloid').tissue[0] < 6], ['hfpef QRS full, cavity normal, a large atrium, slow annulus', shape('hfpef').low === 0 && bigLA('hfpef') && b('hfpef', 'vlv').hi < 140 && ef('hfpef') > 0.55 && shape('hfpef').tissue[0] < 7 && st('hfpef', 0.1).tS > 1.1],
     ['hfref large and weak, nothing narrowed, no leak', b('hfref', 'vlv').hi > 200 && ef('hfref') < 0.35 && most('hfref', 'leak') === 0 && most('hfref', 'aortic') < 1.5], ['mr prolapse and a good ventricle', shape('mr').prol > 0.5 && ef('mr') > 0.6 && most('mr', 'leak') > 4], ['fmr tethered and weak', shape('fmr').teth > 0.5 && ef('fmr') < 0.45 && most('fmr', 'leak') > 2],
-    ['ms domed, slow', shape('ms').dome > 0.5 && G.read('ms', 'stenosis', E).ms > 2 * G.read('normal', 'stenosis', E).ms], ['ar gap, diastolic jet, good ventricle', shape('ar').avGap > 0 && most('ar', 'aortic-leak') > 3 && b('ar', 'vlv').hi > 200 && ef('ar') > 0.6],
-    ['tamponade fluid', shape('tamponade').eff > 1 && shape('tamponade').peri === 0], ['constriction sac, no fluid, brisk', shape('constriction').peri > 0.5 && shape('constriction').eff < 0.12 && shape('constriction').tissue[0] > shape('normal').tissue[0]],
+    ['ms domed, slow, a large atrium', shape('ms').dome > 0.5 && G.read('ms', 'stenosis', E).ms > 2 * G.read('normal', 'stenosis', E).ms && bigLA('ms')], ['ar gap, diastolic jet, good ventricle', shape('ar').avGap > 0 && most('ar', 'aortic-leak') > 3 && b('ar', 'vlv').hi > 200 && ef('ar') > 0.6],
+    ['tamponade fluid, the atrium caving in before the ventricle, a full cava, E falling with a breath in by more than the 25% of its own line', shape('tamponade').eff > 1 && shape('tamponade').peri === 0 && caves('tamponade', 'raIn')[0] > 0.5 && caves('tamponade', 'rvIn')[0] > 0.5 && caves('tamponade', 'raIn')[1] < caves('tamponade', 'rvIn')[1] && full('tamponade') && swing('tamponade') > 0.25], ['constriction sac, no fluid, a bouncing septum, a full cava, brisk', shape('constriction').peri > 0.5 && shape('constriction').eff < 0.12 && shape('constriction').bounce > 0.5 && full('constriction') && shape('constriction').tissue[0] > shape('normal').tissue[0]],
     /* The 60 is read from the heart's own line on the Reference tab, the 60/60 sign. */
     ['strain flat and still, its tricuspid gradient under the 60 of its own line', shape('rv-strain').flat > 0.5 && shape('rv-strain').rvStill > 0.5 && most('rv-strain', 'tricuspid') > 2 && ((line, tell) => line > 0 && tell === line && E.gradient(most('rv-strain', 'tricuspid')) < line)(+((E.DISEASES.find(d => d.id === 'rv-strain').quantitative.join(' ').match(/TR gradient under (\d+) mmHg/) || [])[1]), +((B.POOL['rv-strain'].tell.match(/gradient under (\d+) mmHg/) || [])[1]))], ['tr leaks with a round septum', shape('tr').flat === 0 && most('tr', 'tricuspid') > 1], ['ps fast out', most('ps', 'pulmonic') > 1.8 * most('normal', 'pulmonic') && shape('ps').avT === 0], ['pr back', most('pr', 'pulmonic-leak') > 1 && most('pr', 'aortic-leak') === 0],
     ['normal thin, brisk, quiet', st('normal', 0.1).tS < 1.05 && shape('normal').tissue[0] >= 8 && ['leak', 'aortic-leak', 'tricuspid', 'pulmonic-leak'].every(t => most('normal', t) === 0)]];

@@ -402,6 +402,28 @@ const HELPERS = () => {
     await phone.context.close();
   }
 
+  head('an unknown heart, graded');
+  {
+    const ctx = await open({ viewport: { width: 1194, height: 834 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+    try {
+      await echo(ctx.page);
+      const r = await ctx.page.evaluate(async () => {
+        const $ = q => document.querySelector('.echo-studio ' + q), drawn = async q => { for (let i = 0; i < 100 && !$(q); i++) await __echo.wait(20); await __echo.wait(60); await __echo.still(); };
+        const rnd = Math.random; Math.random = () => 0.1; $('.echo-unknown').click(); await drawn('.echo-blind'); Math.random = rnd;   // aortic stenosis
+        const id = ECHO.blind.id; $('[data-echo-do="name"][data-value="' + id + '"]').click(); await drawn('.echo-grade-it');
+        const out = { id, asked: !!$('.echo-grade-it [data-echo-do="grade"]') };
+        $('.echo-grade-it [data-echo-do="trace"]').click(); await __echo.wait(80); await __echo.still();
+        const st = __echo.st().shown, say = () => [$('.echo-say').textContent, __echo.canvas().getAttribute('aria-label')].join(' ');
+        out.open = [st.mode, st.trace, st.view]; out.before = say(); out.blank = !/severe|mild|moderate/.test(out.before) && /\d\.\d m\/s/.test(out.before);
+        $('.echo-grade-it [data-echo-do="grade"][data-value="severe"]').click(); await drawn('.echo-grade-it[data-right]');
+        out.right = $('.echo-grade-it').getAttribute('data-right'); out.focus = document.activeElement.tagName + ' ' + document.activeElement.textContent;
+        out.after = say(); out.scale = !!$('.echo-grade-it .echo-scale'); return out;
+      });
+      ok('named, aortic stenosis is graded: Open that Doppler goes to the aortic jet, which reads its speed and no grade', r.id === 'as' && r.asked && J(r.open) === J(['doppler', 'aortic', 'a5c']) && r.blank, J([r.open, r.before]));
+      ok('graded, it says whether that was right, on its scale, with focus on it, and the line under the picture grades it again', r.right === 'true' && r.scale && /^H3 Graded right/.test(r.focus) && /severe by peak velocity/.test(r.after), J([r.right, r.focus, r.after]));
+    } finally { await ctx.context.close(); }
+  }
+
   head('with Reduce Motion on');
   {
     const calm = await open({ reducedMotion: 'reduce', deviceScaleFactor: 1 }); await echo(calm.page);

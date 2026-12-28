@@ -249,6 +249,10 @@
 .echo-scan li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--border);font-size:var(--t-meta);line-height:1.5}
 .echo-scan .echo-key{flex:none}
 .echo-seen{flex:none;font-weight:700;color:var(--green-ink)}
+.echo-grade-it{margin:14px 0;padding:12px 14px;border:1px solid var(--border);border-radius:12px}
+.echo-grade-it h3{margin:0 0 6px}
+.echo-grade-it h3:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.echo-grade-it .echo-options{margin-top:10px}
 .echo-blind{margin:0 0 18px}
 .echo-verdict p{margin:0 0 10px}
 

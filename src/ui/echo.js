@@ -119,6 +119,8 @@
 
   /* An unknown heart is on the screen until it is named: scanned as any other, with nothing on the screen that names it. */
   function asking(s) { return !!(s.blind && !s.blind.done && s.tab !== 'visual'); }
+  /* Named, and not yet graded: what is read on the screen still says no grade. */
+  function grading(s) { return !!(s.blind && s.blind.done && B.GRADES[s.blind.id] && !s.blind.graded && s.tab !== 'visual'); }
   function heartOf(s) { return asking(s) ? s.blind.id : s.tab !== 'visual' && byId(E.DISEASES, s.disease) ? s.disease : 'normal'; }
   function nameOf(id) { var d = byId(E.DISEASES, id); return d ? d.name : 'Normal heart'; }
   /* The views on offer: the diagnosis's own, or every one that can be drawn. */
@@ -146,7 +148,7 @@
     var id = heartOf(s), views = viewsOf(id, asking(s)), g = signOf(s), mode = byKey(MODES, s.mode) || '2d', view = views.indexOf(s.view) >= 0 ? s.view : views[0], o;
     if (mode === 'doppler') view = G.TRACES[traceFor(s)].view;
     o = { id: id, view: view, mode: mode, trace: traceFor(s), sign: g, set: g && g.set || null, ghost: !!s.ghost,
-      title: asking(s) ? 'Unknown heart' : nameOf(id), plain: asking(s), place: byId(E.VIEWS, view).name,
+      title: asking(s) ? 'Unknown heart' : nameOf(id), plain: asking(s) || grading(s), place: byId(E.VIEWS, view).name,
       gain: typeof s.gain === 'number' && isFinite(s.gain) ? s.gain : 1, hr: s.hr || 75, beatMs: 60000 / (s.hr || 75) };
     if (g) o.at = g.at;
     return o;
@@ -158,7 +160,7 @@
   function step(s, what, value) {
     var out = change(s, what, value);
     /* What was looked at while a heart is unknown, for the scan the answer is read beside. */
-    if (asking(s)) B.look(s.blind, look(s));
+    if (asking(s) && s.tab !== 'sim') B.look(s.blind, look(s));     // the Simulator notes the views it holds itself
     return out;
   }
   function change(s, what, value) {
@@ -179,7 +181,8 @@
     } else if (what === 'blind') {
       /* value is where chance comes from, handed in so that a question can be asked again in a test. */
       s.asked = s.asked || []; s.blind = B.start(s.asked.map(function (q) { return q.id; }), typeof value === 'function' ? value : Math.random); s.asked.push(s.blind);
-      s.disease = null; s.pathCase = null; s.sign = null; s.trace = null; s.ghost = false; s.tab = 'reference'; /* where it is asked, whichever tab lists it */ s.mode = '2d'; s.view = viewsOf('normal')[0]; step(s, 'physio-reset');
+      s.disease = null; s.pathCase = null; s.sign = null; s.trace = null; s.ghost = false; s.tab = s.tab === 'sim' ? 'sim' : 'reference'; /* where it is asked: the Simulator, or else Reference, whichever tab lists it */ s.mode = '2d'; s.view = viewsOf('normal')[0]; step(s, 'physio-reset');
+    } else if (what === 'grade') { if (s.blind && B.GRADES[s.blind.id] && gradesOf(s.blind.id).indexOf(value) >= 0) B.grade(s.blind, value);
     } else if (what === 'name') {
       if (asking(s) && B.answer(s.blind, value).done) { s.disease = byId(E.DISEASES, s.blind.id) ? s.blind.id : null; if (viewsOf(heartOf(s)).indexOf(s.view) < 0 && s.mode !== 'doppler') s.view = viewsOf(heartOf(s))[0]; }
     } else if (what === 'ghost') s.ghost = !s.ghost;
@@ -399,8 +402,27 @@
     var v = B && s.tab !== 'visual' && B.verdict(s.blind); if (!v) return '';
     return '<div class="echo-verdict" data-right="' + v.right + '" role="status"><h2 tabindex="-1">' + (v.right ? 'Right: ' : 'Not quite. This is ') + esc(inLine(v.truth)) + '</h2>' +
       '<p><b>What settles it.</b> ' + esc(v.tell) + '</p>' +
-      (v.right ? '' : '<p><b>' + esc(nameOf(v.chosen)) + ' would show:</b> ' + esc(v.instead) + '</p>') + scanHtml(s) +
+      (v.right ? '' : '<p><b>' + esc(nameOf(v.chosen)) + ' would show:</b> ' + esc(v.instead) + '</p>') + gradeHtml(s) + scanHtml(s) +
       '<div class="echo-bar"><button type="button" class="echo-key" data-echo-do="blind">Another unknown heart</button><span class="echo-note">' + tallyText(B.tally(s.asked)) + '</span></div></div>';
+  }
+  /* The number a reader takes off the trace, as the trace prints it, and the grade the table gives it. */
+  function readOf(id) {
+    var g = B.GRADES[id];
+    if (g.pisa) { var m = G.measure(id, E), ero = E.pisaEro(m.pisaR, m.alias, m.regVmax); return { value: +ero.toFixed(2), grade: E.grade(g.lesion, ero), band: byId(E.LESIONS, g.lesion), trace: g.trace, pisa: m }; }
+    var r = G.read(id, g.trace, E, true), value = g.trace === 'stenosis' ? +E.mvaByPht(r.ms).toFixed(1) : +Math.abs(r.marks[0].v).toFixed(1);
+    return { value: value, grade: E.grade(g.lesion, value), band: byId(E.LESIONS, g.lesion), trace: g.trace };
+  }
+  function gradesOf(id) { return byId(E.LESIONS, B.GRADES[id].lesion).bands.map(function (b) { return b.grade; }).filter(function (x, i, a) { return a.indexOf(x) === i; }); }
+  function gradeHtml(s) {
+    var q = s.blind, g = B.GRADES[q.id]; if (!g) return '';
+    var r = readOf(q.id), L = r.band, units = txt(L.units), unique = gradesOf(q.id);
+    var p = r.pisa, ask = p ? 'Work out its effective regurgitant orifice by PISA. In colour the shell first aliases at ' + p.alias + ' cm/s, ' + p.pisaR.toFixed(2) + ' cm from the orifice, and the leak peaks at ' + (p.regVmax / 100).toFixed(2) + ' m/s.' : esc(L.lesion) + ' is graded by ' + esc(L.metric.toLowerCase()) + '. Read it off the ' + esc(G.TRACES[g.trace].name.toLowerCase()) + ' Doppler.';
+    if (!q.graded) return '<div class="echo-grade-it"><h3 tabindex="-1">Now grade it</h3><p>' + ask + '</p>' +
+      '<div class="echo-bar"><button type="button" class="echo-key" data-echo-do="trace" data-value="' + esc(g.trace) + '">Open that Doppler</button></div>' +
+      '<div class="echo-options">' + unique.map(function (x) { return '<button type="button" class="echo-key" data-echo-do="grade" data-value="' + esc(x) + '">' + esc(x.charAt(0).toUpperCase() + x.slice(1)) + '</button>'; }).join('') + '</div></div>';
+    var right = q.graded === r.grade.grade, area = g.area ? H.narrowed(q.id).aortic : 0, byArea = area ? E.grade(g.area, area) : null;
+    return '<div class="echo-grade-it" data-right="' + right + '"><h3 tabindex="-1">' + (right ? 'Graded right' : 'Graded as ' + esc(q.graded)) + '</h3><p>' + esc(L.metric) + ' ' + esc(r.value.toFixed(p ? 2 : 1)) + ' ' + units + ' is <b>' + esc(r.grade.grade) + '</b> (' + esc(r.grade.ref) + ').</p>' + (p ? '<p class="echo-note">2π × ' + p.pisaR.toFixed(2) + '² cm² × ' + p.alias + ' cm/s ÷ ' + p.regVmax + ' cm/s = ' + r.value.toFixed(2) + ' cm².</p>' : '') + scaleHtml(g.lesion, r.value) +
+      (byArea ? '<p>Its valve area is ' + esc(area.toFixed(1)) + ' cm², <b>' + esc(byArea.grade) + '</b> by area.' + (byArea.grade !== r.grade.grade ? ' The two disagree: a ventricle that drives too little flow keeps the velocity low across a valve that is narrow.' : '') + '</p>' : '') + '</div>';
   }
   /* Where the heart's findings show, against where the scan went. A sign drawn on another shape of the same heart (two
      cusps for three, a tethered leaflet) is a contrast, not this heart, and is left out. */
@@ -427,7 +449,7 @@
     if (d) {
       out += '<h3>The numbers</h3><ul class="echo-quant">';
       for (i = 0; i < d.quantitative.length; i++) out += '<li>' + txt(d.quantitative[i]) + '</li>';
-      out += '</ul><button type="button" class="echo-key" data-echo-do="measure" data-value="' + esc(d.id) + '">' + draw('clipboard', 'icon-sm') + '<span>Measure this heart in the calculator</span></button>';
+      out += '</ul>' + (grading(s) ? '' : '<button type="button" class="echo-key" data-echo-do="measure" data-value="' + esc(d.id) + '">' + draw('clipboard', 'icon-sm') + '<span>Measure this heart in the calculator</span></button>');
     }
     return out + getHtml(look(s).view);
   }
@@ -675,7 +697,7 @@
   root.EchoUI = {
     FIELDS: FIELDS, DERIVED: DERIVED,
     esc: esc, txt: txt, fmt: fmt, tabId: tabId, tabsHtml: tabsHtml,
-    asking: asking, heartOf: heartOf, placesOf: placesOf, SAMPLES: SAMPLES, look: look, step: step, physioOf: physioOf, viewsOf: viewsOf, captionOf: captionOf, probeAt: probeAt, contact: contact, probeMove: probeMove, playHtml: playHtml,
+    asking: asking, grading: grading, readOf: readOf, heartOf: heartOf, placesOf: placesOf, askHtml: askHtml, verdictHtml: verdictHtml, SAMPLES: SAMPLES, look: look, step: step, physioOf: physioOf, viewsOf: viewsOf, captionOf: captionOf, probeAt: probeAt, contact: contact, probeMove: probeMove, playHtml: playHtml,
     liveHtml: liveHtml, viewCardHtml: viewCardHtml, scaleHtml: scaleHtml, holeHtml: holeHtml,
     diseaseListHtml: diseaseListHtml, notesHtml: notesHtml, measuredHtml: measuredHtml, measureRowHtml: measureRowHtml,
     referenceHtml: referenceHtml, visualHtml: visualHtml, compute: compute, fieldsHtml: fieldsHtml,

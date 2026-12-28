@@ -10,6 +10,9 @@
      tally(list)           { right, asked } of the questions answered
      verdict(q)            { right, truth, tell, chosen, instead }: instead is the tell of the heart it was taken for
      look(q, o)            the picture o ({ view, mode, trace }) noted as seen while the question is open
+     GRADES[id]            for a heart graded by one number the Doppler shows: { lesion, trace } of src/core/echo.js's bands and
+                           src/core/echosigns.js's traces, and area: a valve area band to set beside it
+     grade(q, g)           the grade it was read as: the first stands
      scanned(q, places)    each place a finding shows ({ view, mode, trace }), with seen: whether the picture was there;
                            and how many views, colour views and Doppler samples were opened
 
@@ -45,6 +48,19 @@ const IDS = Object.keys(POOL);
 const pick = (list, rnd) => list[Math.min(list.length - 1, Math.floor(rnd() * list.length))];
 function shuffled(list, rnd) { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.min(i, Math.floor(rnd() * (i + 1))), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
+/* The hearts that are graded by a number read off one Doppler trace. Low-flow stenosis is graded by its velocity on purpose:
+   it reads mild or moderate there, and its valve area beside it is severe. A leak is graded by its orifice, worked out by PISA. */
+const GRADES = {
+  as: { lesion: 'as-vmax', trace: 'aortic', area: 'as-ava' },
+  lflg: { lesion: 'as-vmax', trace: 'aortic', area: 'as-ava' },
+  ms: { lesion: 'ms-mva', trace: 'stenosis' },
+  /* By PISA, from the three numbers a study takes: the shell's radius, its aliasing velocity and the leak's peak. Primary
+     regurgitation only: the bands are the primary leak's, as the calculator says, so the functional leak is not asked.
+     A heart graded here is one the pool asks (POOL). */
+  mr: { lesion: 'mr-ero', trace: 'leak', pisa: true },
+};
+function grade(q, g) { if (q && q.done && GRADES[q.id] && !q.graded && typeof g === 'string' && g) q.graded = g; return q; }
+
 const RECENT = 6;                                      // a heart named a moment ago is not asked again
 function start(before, rnd) {
   const last = (before || []).slice(-RECENT), id = pick(IDS.filter(x => last.indexOf(x) < 0), rnd);
@@ -66,5 +82,5 @@ function scanned(q, places) {
 }
 function tally(list) { const a = (list || []).filter(q => q.done); return { right: a.filter(q => q.picked === q.id).length, asked: a.length }; }
 
-root.EchoBlind = { POOL, start, answer, verdict, tally, look, scanned };
+root.EchoBlind = { POOL, GRADES, start, answer, verdict, tally, look, scanned, grade };
 })(typeof window !== 'undefined' ? window : module.exports);

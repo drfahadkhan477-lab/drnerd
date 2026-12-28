@@ -110,7 +110,8 @@ const CASES = {
   hfpef: { from: 'hfpef', engine: { la: { ees: 0.5 }, lv: { lam: 0.054 }, stressed: 1620 },
     tS: 1.2, tP: 1.18, laK: 1.12, ivc: [2.0, 0.45], tissue: [5, 7, 6], tapseK: 1.15 },
   /* The three hearts the catheter already solved. Their recipes match EchoPath, and they do not retune the held stenosis and leak. */
-  ar: { from: 'ar', engine: {},
+  /* Its leak is the preset's, written here so the colour can draw the shells for that orifice (`ero`, below). */
+  ar: { from: 'ar', engine: { valves: { aortic: [4.0, 0.65] } },
     avT: 0.15, avOpen: 0.92, avGap: 0.5, deep: 1, tissue: [9, 8, 9], tapseK: 1.12 },
   hfref: { from: 'hfref', engine: {},
     thicken: 0.7, laK: 1.08, ivc: [2.1, 0.40], tissue: [6, 7, 6], tapseK: 1.40 },
@@ -207,6 +208,8 @@ function state(id, t, set) {
     insp, umv: at('umv'), uav: at('uav'), ulvot: C.sam ? Math.max(at('uav'), dagger(f)) : at('uav'), upv: at('upv'), utr: (C.rvBig || C.tr) ? at('utr') * smooth(1 - 2 * at('ztv')) : 0, utv: 0.45 * at('ztv') * hump(f, 0.68, 0.74, 0.80, 1.0),
     sam: C.sam * hump(f, 0.30, 0.44, 0.56, 0.64), rvIn: C.rvIn * hump(f, 0.68, 0.74, 0.82, 0.94), raIn: C.raIn * hump(f, 0.16, 0.24, 0.34, 0.48),
     avGap: C.avGap, flat: C.flat * mix(0.62, 0.95, systole),
+    /* Each leak's own orifice, cm², so the shells closing in on it are the size PISA reads back (src/core/echoscan.js). */
+    mero: ero(C, 'mitral'), aero: ero(C, 'aortic'), pero: ero(C, 'pulmonic'),
     ivcD: C.ivc[0], ivcC: C.ivc[1], hv: hepatic(C, f, insp), vein: C.prol || C.teth ? mix(0.45, -0.55, systole) : mix(0.42, 0.50, systole),
     asc: C.asc, avT: C.avT, bic: C.bic, mvT: C.mvT, dome: C.dome, prol: C.prol, teth: C.teth, bulge: C.bulge, eff: C.eff, peri: C.peri,
     spark: C.spark, ias: C.ias, smoke: C.smoke, spare: C.spare, still: C.still, rvBig: C.rvBig, low: C.low, deep: C.deep,
@@ -229,6 +232,9 @@ function narrowed(id) {
   const v = ((CASES[id] || {}).engine || {}).valves || {};
   return { aortic: v.aortic && v.aortic[0] < 3 ? v.aortic[0] : 0, mitral: v.mitral && v.mitral[0] < 4 ? v.mitral[0] : 0 };
 }
+
+/* The regurgitant orifice a recipe gives a valve, cm²; 0 for one it leaves to its preset, which the colour draws as 0.45. */
+function ero(C, valve) { const v = ((C.engine || {}).valves || {})[valve]; return v ? v[1] : 0; }
 
 function blend(a, b, k) {
   if (k <= 0) return a; if (k >= 1) return b;
@@ -364,8 +370,8 @@ function plax(p) {
   const uo = p.ulvot;
   if (uo > 0.1) flow.push({ line: [[-3.6, 8.5], [-0.6, 7.6], [ho[0] + 0.15, mid[1]], [meet[0] + 0.1, meet[1]], [5.2, 6.35 - root], [9, 5.0 - root]], w: [1.4, 1.1, mix(0.95, 0.35, p.sam), mix(0.26, 0.95, o), 1.2, 1.3], v: uo, jet: smooth((uo - 2) / 0.8), at: p.sam > 0.1 ? 2 : 3 });
   /* Aortic regurgitation runs back into the ventricle in diastole, toward the apex on this view. */
-  if (p.uav < -0.2) flow.push({ line: [meet, [meet[0] - 1.4, meet[1] + 1.1], [-3.2, 9.4], [-4.6, 10.2]], w: [0.22, 0.5, 0.85, 0.7], v: -p.uav, jet: 1, at: 0, shell: true });
-  if (p.umv < -0.2) flow.push({ line: p.prol > 0.4 ? [hole, [2.4, 11.6], [4.2, 12.1], [6.0, laB - 0.6]] : p.sam > 0.05 ? [hole, [2.2, 11.2], [3.8, 11.9], [5.0, laB - 0.7]] : [hole, [2.6, 10.6], [4.4, 10.7], [6.1, 10.8]], w: [0.24, 0.55, 0.9, 0.7], v: -p.umv, jet: 1, at: 0, shell: true });
+  if (p.uav < -0.2) flow.push({ line: [meet, [meet[0] - 1.4, meet[1] + 1.1], [-3.2, 9.4], [-4.6, 10.2]], w: [0.22, 0.5, 0.85, 0.7], v: -p.uav, jet: 1, at: 0, shell: true, ero: p.aero });
+  if (p.umv < -0.2) flow.push({ line: p.prol > 0.4 ? [hole, [2.4, 11.6], [4.2, 12.1], [6.0, laB - 0.6]] : p.sam > 0.05 ? [hole, [2.2, 11.2], [3.8, 11.9], [5.0, laB - 0.7]] : [hole, [2.6, 10.6], [4.4, 10.7], [6.1, 10.8]], w: [0.24, 0.55, 0.9, 0.7], v: -p.umv, jet: 1, at: 0, shell: true, ero: p.mero });
   if (p.sam > 0.15) flow.push({ line: [hole, [2.2, 11.2], [3.6, 11.9], [4.8, laB - 0.7]], w: [0.18, 0.45, 0.7, 0.5], v: 4.5 * p.sam, jet: 1, at: 0 });
   return { shapes: S, flow, depth: 16, chest: 2.3,
     labels: [['RV', -1.2, (rvTop + septTop) / 2 + 0.3], ['LV', -4.4, yc + 0.1], ['Ao', 5.2, 6.35 - root], ['LA', 4.3, laTop + la * 0.55]],
@@ -426,10 +432,10 @@ function apical(p, kind) {
   const flow = [], hole = lerp(A.tip, P.tip, 0.5), th = lerp(T1.tip, T2.tip, 0.5), gap = Math.abs(P.tip[0] - A.tip[0]) / 2;
   if (p.umv > 0.1) flow.push({ line: [[mc[0], cx[1] + ll * 0.80], [mc[0], cx[1] + 0.8], hole, V.pt(0.42, -0.1), V.pt(0.80, 0)], w: [lw * 0.46, 1.6, Math.max(0.28, gap), 1.5, 1.0], v: p.umv, jet: smooth((p.umv - 1.6) / 0.6), at: 2 });
   if (!two && p.utv > 0.08) flow.push({ line: [[rc[0], cx[1] + rl * 0.8], [rc[0], cx[1] + 0.5], th, [th[0] + 0.4, th[1] - 2.4]], w: [rw * 0.36, 1.2, 1.0, 0.7], v: p.utv, jet: 0, at: 2 });
-  if (p.umv < -0.2) flow.push({ line: p.prol > 0.4 ? [hole, [ml[0] - 0.6, cx[1] + 1.2], [ml[0] + 0.1, cx[1] + 2.8], [mc[0] + lw * 0.2, cx[1] + ll * 0.86]] : [hole, [mc[0], cx[1] + 1.1], [mc[0] - 0.1, cx[1] + 2.6], [mc[0], cx[1] + ll * 0.88]], w: [0.22, 0.6, 1.0, 0.8], v: -p.umv, jet: 1, at: 0, shell: true });
+  if (p.umv < -0.2) flow.push({ line: p.prol > 0.4 ? [hole, [ml[0] - 0.6, cx[1] + 1.2], [ml[0] + 0.1, cx[1] + 2.8], [mc[0] + lw * 0.2, cx[1] + ll * 0.86]] : [hole, [mc[0], cx[1] + 1.1], [mc[0] - 0.1, cx[1] + 2.6], [mc[0], cx[1] + ll * 0.88]], w: [0.22, 0.6, 1.0, 0.8], v: -p.umv, jet: 1, at: 0, shell: true, ero: p.mero });
   if (!two && p.utr > 0.5) flow.push({ line: [th, [rc[0] + 0.3, cx[1] + 0.9], [rc[0] + 0.3, cx[1] + rl * 0.72]], w: [0.16, 0.45, 0.6], v: p.utr, jet: 1, at: 0 });
   if (five && p.uav > 0.1) flow.push({ line: [V.pt(0.50, H * 0.30), [mix(cx[0], cx[0] + ow, 0.5), cx[1] - 1.0], [av[0], av[1] + 0.3], [av[0] + 0.1, cx[1] + 2.4], [av[0] + 0.25, cx[1] + 3.6]], w: [1.3, 1.05, mix(0.24, 0.9, p.av), 1.0, 1.1], v: p.uav, jet: smooth((p.uav - 2) / 0.8), at: 2 });
-  if (five && p.uav < -0.2) flow.push({ line: [[av[0], av[1] + 0.2], V.pt(0.55, H * 0.45), V.pt(0.48, H * 0.15)], w: [0.22, 0.55, 0.8], v: -p.uav, jet: 1, at: 0, shell: true });
+  if (five && p.uav < -0.2) flow.push({ line: [[av[0], av[1] + 0.2], V.pt(0.55, H * 0.45), V.pt(0.48, H * 0.15)], w: [0.22, 0.55, 0.8], v: -p.uav, jet: 1, at: 0, shell: true, ero: p.aero });
   if (!five && Math.abs(p.vein) > 0.05) flow.push(p.vein > 0 ? { line: [v1, v0, [v0[0] - 0.4, v0[1] - 1.0]], w: [0.24, 0.3, 0.42], v: p.vein, jet: 0, at: 1 } : { line: [[v0[0] - 0.3, v0[1] - 0.8], v0, v1], w: [0.40, 0.3, 0.24], v: -p.vein, jet: 0.15, at: 1 });
   const rvMid = [mix(tl[0], onSept(0.35)[0], 0.52), mix(tl[1], ra0[1], 0.38)], labels = [['LV'].concat(V.pt(0.45, 0)), ['LA', mc[0], cx[1] + ll * 0.58]];
   if (!two) labels.push(['RV'].concat(rvMid), ['RA', rc[0], cx[1] + rl * 0.58]); if (five) labels.push(['Ao', cx[0] + ow / 2 + 0.05, cx[1] + 2.4]);
@@ -500,7 +506,7 @@ function psaxAv(p) {
   const it = 0.16 + p.ias; put(K.VALVE, band(curve([[c[0] - 1.05, c[1] + R * 0.86], [c[0] - 1.55, c[1] + R + 1.1], [c[0] - 1.6, laY + la * 0.30]], false, 0.2), it, it * 1.4));
   const flow = [];
   if (p.upv > 0.1) flow.push({ line: [[c[0] + 0.6, c[1] - R - 1.0]].concat(pa), w: [0.9, 0.82, 0.86, 0.9], v: p.upv, jet: smooth((p.upv - 1.6) / 0.6), at: 1 });
-  if (p.upv < -0.2) flow.push({ line: [pa[0] || [c[0] + 2.2, c[1] + 0.6], [c[0] - 1.6, c[1] - R - 0.4]], w: [0.28, 0.7], v: -p.upv, jet: 1, at: 0, shell: true });
+  if (p.upv < -0.2) flow.push({ line: [pa[0] || [c[0] + 2.2, c[1] + 0.6], [c[0] - 1.6, c[1] - R - 0.4]], w: [0.28, 0.7], v: -p.upv, jet: 1, at: 0, shell: true, ero: p.pero });
   if (p.uav > 0.15) flow.push({ line: [[c[0] - 0.05, c[1]], [c[0] + 0.05, c[1]]], w: [Math.max(0.2, h * 0.9), Math.max(0.2, h * 0.9)], v: p.uav, jet: smooth((p.uav - 2) / 0.8), at: 0, through: -1 });
   return { shapes: S, flow, depth: 15, chest: 1.7, labels: [['Ao', c[0] - 0.02, c[1] - 0.85], ['LA', c[0] + 0.6, laY + 0.1], ['RA', raC[0] - 0.1, raC[1] + 0.1], ['RV', c[0] - 2.2, c[1] - R - 0.45], ['PA', c[0] + 3.6, c[1] + 1.4]],
     marks: { av: [c[0], c[1], R + 0.45], la: [c[0] + 0.6, laY, la * 0.55], ias: [c[0] - 1.5, c[1] + R + 0.9, 1.0], pa: [c[0] + 3.6, c[1] + 1.4, 1.3] }, ghost: [disc(c[0], c[1], R), left, right, rv], orifice: open ? hole : null };

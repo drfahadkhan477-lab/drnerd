@@ -223,6 +223,20 @@ were opened. A 2D finding counts as seen under colour, which draws the same
 picture beneath it. This adds no clinical claim: the places are the signs the
 Reference tab already shows.
 
+An unknown heart can be asked in the Simulator too, and is scanned there with
+the probe. A view counts as seen there once it is held under Find a view;
+Doppler samples are counted on Reference. Show me in its verdict opens the
+finding on Reference, where the sign is drawn.
+
+Named, aortic stenosis, low-flow aortic stenosis and mitral stenosis are then
+graded from the number their trace prints: peak velocity, or the area by
+pressure half-time; mitral regurgitation from its orifice by PISA, worked out
+from the shell's radius, its aliasing velocity and the leak's peak, which the
+question gives. The grade is held back on the screen until it is chosen,
+then shown on the table's own scale. Low-flow stenosis reads milder by velocity
+than its valve area, and the verdict says so. The grades are the bands already
+in `src/core/echo.js`; no number is new.
+
 Doppler can be sent to any of twelve samples on any heart. The outflow tract's
 pulsed trace is new: its speed is the valve's flow over a tract 2.2 cm across.
 Its integral, with the valve's, gives back the area the engine was given: 0.79
@@ -253,6 +267,20 @@ owner were not. The figures are from abstracts and tables, and this is not a cli
 The annular velocity and E/e′ cutoffs were read again in the 2025 ASE document's own figures and stand.
 
 ## Further corrections, 27 December 2026
+
+- The colour shells closing in on a mitral leak were drawn for an orifice of
+  0.45 cm² in every heart: true only of the old regurgitation recipe. Each is
+  now its own heart's (0.55, 0.32 and 0.70 cm²), so a radius read on them gives
+  back that orifice by PISA. The aortic leak's shells were 0.45 cm² too, for
+  an orifice of 0.65 cm²; they are now its own, and the pulmonary leak's its
+  0.40 cm². The aortic orifice is written into its recipe at the preset's value,
+  so the baked beats do not change.
+- More of what each unknown heart's answer claims is now held to the heart as
+  drawn: tamponade's atrium caving in before its ventricle, its full vena cava
+  and its E falling with a breath in by more than the 25% of its own line;
+  constriction's bouncing septum and full vena cava; the large left atrium of
+  mitral stenosis and of HFpEF. All were already true; now each would fail if
+  it stopped being so.
 
 - The shut cusps of the regurgitant aortic valve leave a gap, as its line says.
 - Outflow obstruction in hypertrophic cardiomyopathy is a gradient of 30 mmHg or
