@@ -22,7 +22,11 @@
  *   - with Reduce Motion on it starts still, whole, and a new diagnosis is there at once; Play still plays it;
  *   - on an iPad either way up and on a phone it fits, stays in sight while its signs are read, every control is at
  *     least 44 px, and the Apex button covers no Echo control;
- *   - at 1180×820 the mode, speed and stop keys are on the first screen, and Getting this view's values have room to read;
+ *   - on an iPad on its side the picture takes its column, with Play and the slider on the first screen and every other key in
+ *     reach under the held picture (the owner's choice, December 2026; it was held above all of them, 240 px wide); on one
+ *     upright every key is on the first screen. Getting this view's values have room to read on both;
+ *   - the picture is as wide as the column it stands in at every size, so nothing shows beside it while it is held, and the
+ *     banner, the tabs and the diagnoses never touch; on a phone each key's name is on one line and Apex's button is a circle;
  *   - in a short landscape window the live picture keeps a usable width.
  * Pixels are read from the canvas itself, not from a photograph of the page, so nothing over it can stand in for it.
  */
@@ -285,11 +289,17 @@ const HELPERS = () => {
     for (const [name, w, h] of [['an iPad on its side at 1180×820', 1180, 820], ['an iPad upright', 834, 1194]]) {
       await resized(page, w, h); await page.evaluate(() => { document.getElementById('app').scrollTop = 0; }); await quiet(page); await atRest(page, { grace: 0 });
       const fold = await page.evaluate(() => {
-        const keys = [...document.querySelectorAll('[data-echo-do="mode"], [data-echo-do="speed"], [data-echo-do="stop"]')];
-        const hidden = keys.filter(el => { const r = el.getBoundingClientRect(); return r.width && (r.bottom > innerHeight + 0.5 || r.top < 0); }).map(el => (el.getAttribute('aria-label') || el.textContent).trim());
-        return { n: keys.length, hidden };
+        const keys = [...document.querySelectorAll('[data-echo-do="mode"], [data-echo-do="speed"], [data-echo-do="stop"]')], clock = [...document.querySelectorAll('.echo-play, .echo-cine')];
+        const out = els => els.filter(el => { const r = el.getBoundingClientRect(); return r.width && (r.bottom > innerHeight + 0.5 || r.top < 0); }).map(el => (el.getAttribute('aria-label') || el.textContent).trim());
+        const hidden = out(keys), clockHidden = out(clock);
+        keys[keys.length - 1].scrollIntoView({ block: 'end' });
+        const p = document.querySelector('.echo-screen').getBoundingClientRect();
+        const r = { n: keys.length, hidden, clock: clock.length, clockHidden, then: out(keys), picture: [p.top, p.bottom, p.width].map(Math.round), bar: Math.round(document.querySelector('#navbar .nav').getBoundingClientRect().bottom), tall: innerHeight };
+        document.getElementById('app').scrollTop = 0; scrollTo(0, 0); return r;
       });
-      ok(`${name}: the mode, speed, End-diastole and End-systole keys are on the first screen`, fold.n >= 8 && fold.hidden.length === 0, J(fold));
+      if (w > h) ok(`${name}: the picture is over 500 px wide, with Play and the slider on the first screen, and every other key comes on with the picture still whole`,
+        fold.n >= 8 && fold.picture[2] > 500 && fold.clock === 2 && fold.clockHidden.length === 0 && fold.then.length === 0 && fold.picture[0] >= fold.bar && fold.picture[1] <= fold.tall, J(fold));
+      else ok(`${name}: the mode, speed, End-diastole and End-systole keys are on the first screen`, fold.n >= 8 && fold.hidden.length === 0, J(fold));
       const got = await page.evaluate(() => { document.querySelector('.echo-get').scrollIntoView({ block: 'center' }); return [...document.querySelectorAll('.echo-view dd')].map(el => Math.round(el.getBoundingClientRect().width)); });
       ok(`${name}: Getting this view's values have room to read`, got.length >= 5 && Math.min.apply(null, got) >= 140, J(got));
     }
@@ -298,6 +308,15 @@ const HELPERS = () => {
     ok('a short landscape window keeps a usable live picture', short.w >= 200 && short.h >= 140, J(short));
     for (const [name, w, h] of [['an iPad upright', 834, 1194], ['an iPad on its side', 1194, 834], ['a small iPad on its side', 1024, 768], ['a phone', 390, 844]]) {
       await resized(page, w, h); await page.evaluate(() => { document.querySelector('[data-echo-disease="as"]').click(); }); await quiet(page); await atRest(page, { grace: 0 });
+      const set = await page.evaluate(() => {
+        const box = s => document.querySelector(s).getBoundingClientRect(), stage = document.querySelector('.echo-stage'), col = getComputedStyle(stage).display === 'contents' ? stage.parentElement : stage, p = box('.echo-screen'), c = col.getBoundingClientRect();
+        const rows = ['.echo-edu', '.echo-tabs', '.echo-list'].map(box), clear = (a, b) => b.top - a.bottom >= 7.5 || b.left - a.right >= 7.5;
+        return { beside: [Math.round(p.left - c.left), Math.round(c.right - p.right)], clear: [clear(rows[0], rows[1]), clear(rows[0], rows[2]), clear(rows[1], rows[2])],
+          keys: Math.max(...[...document.querySelectorAll('[data-echo-do="mode"]')].map(b => { const t = document.createRange(); t.selectNodeContents(b); return new Set([...t.getClientRects()].map(r => Math.round(r.top))).size; })),
+          fab: [document.getElementById('aiFab').offsetWidth, document.getElementById('aiFab').offsetHeight] };
+      });
+      ok(`${name}: the picture is as wide as its column, and the banner, the tabs and the diagnoses stand clear of each other`, set.beside.every(x => Math.abs(x) <= 1) && set.clear.every(Boolean), J(set));
+      if (w < 600) ok(`${name}: each picture key's name is on one line, and Apex's button is a circle`, set.keys === 1 && set.fab[0] === 50 && set.fab[1] === 50, J(set));
       const at = await page.evaluate(async () => {
         const port = document.getElementById('app'), last = [...document.querySelectorAll('.echo-sign')].pop(), sc = document.querySelector('.echo-screen');
         const drawn = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));

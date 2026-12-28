@@ -74,7 +74,7 @@ head('the Labs page');
   const c = cards(html);
   ok('a card for each lab, in order: the Rhythm Lab, Echo Studio, the Practice Lab, Sessions', J(c.map(x => [x.cls, x.name])) === J([['lab-rhythm', 'Rhythm Lab'], ['lab-echo', 'Echo Studio'], ['lab-practice', 'Practice Lab'], ['lab-sessions', 'Sessions']]), J(c.map(x => [x.cls, x.name])));
   ok('each a way in to its own lab, and no other, by its action', J(c.map(x => x.go)) === J(['goLab', 'goEcho', 'goPractice', 'goSessions']), J(c.map(x => x.go)));
-  ok('each with its own icon, and "Open"', J(c.map(x => x.icon)) === J(['[icon activity]', '[icon waveform]', '[icon heart-pulse]', '[icon alarm]']) && c.every(x => x.open), J(c.map(x => x.icon)));
+  ok('each with its own icon, and "Open"', J(c.map(x => x.icon)) === J(['[icon activity]', '[icon echo]', '[icon heart-pulse]', '[icon alarm]']) && c.every(x => x.open), J(c.map(x => x.icon)));
   ok('what the first three are for', J(c.slice(0, 3).map(x => x.says)) === J(['Every trace, drawn live', 'Views, findings and the arithmetic', 'Sounds, tracings, strips']), J(c.slice(0, 3).map(x => x.says)));
   /* From where the grid opens to the tools' heading: one div opened and closed, so the cards are inside it. */
   const grid = html.slice(html.indexOf('<div class="labs-grid">'), html.indexOf('<h2 class="page-h3">Study tools</h2>'));

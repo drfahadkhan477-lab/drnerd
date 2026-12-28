@@ -26,8 +26,8 @@
 #homePage0 .hero-live{margin-top:0}
 body.on-home .ai-fab{bottom:max(14px,var(--sab))}
 @media(max-width:699px){
-  /* On a phone the Apex button is the round orb; its name stays in aria-label. */
-  body.on-home .ai-fab{bottom:calc(max(12px,var(--sab)) + 2px);width:50px;min-width:0;padding:0;justify-content:center;font-size:0;gap:0}
+  /* On a phone the Apex button is the round orb, on every screen; its name stays in aria-label. */
+  .ai-fab{bottom:calc(max(12px,var(--sab)) + 2px);width:50px;min-width:0;padding:0;justify-content:center;font-size:0;gap:0}
 }
 /* Landscape on a tablet: the first page is the one-screen grid of tablet.css (the hero, and the pearl beside it),
    now sized by its page rather than by the viewport, since the page is what the header leaves below it. */

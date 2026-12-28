@@ -105,10 +105,12 @@ const HELPERS = () => {
     await page.evaluate(() => { window.__was = __sim.grid(); __sim.dial('rotate', 60); }); const e = await pose();
     const said = await page.evaluate(() => { const i = document.querySelector('[data-dial="rotate"]'); return [i.getAttribute('aria-valuetext'), i.parentNode.querySelector('output').textContent]; });
     ok('a slider turns it, says how far, and the picture is another', e.rotate === 60 && said.every(x => x === '60°') && await page.evaluate(() => __sim.differs(__was, __sim.grid())) > 0.05, J([e, said]));
-    const flat = await page.evaluate(async () => { const f = __sim.st().frames, g = __sim.grid(); await __sim.wait(400); return { frames: __sim.st().frames - f, same: __sim.differs(g, __sim.grid()) === 0, running: __sim.st().running, word: document.querySelector('[data-sim="freeze"]').textContent }; });
+    const flat = await page.evaluate(async () => { const f = __sim.st().frames, g = __sim.grid(); await __sim.wait(400); return { frames: __sim.st().frames - f, same: __sim.differs(g, __sim.grid()) === 0, running: __sim.st().running, word: document.querySelector('[data-sim="freeze"]').textContent.trim() }; });
     ok('frozen, and with the probe at rest, no frame is drawn and no pixel changes', flat.frames === 0 && flat.same && !flat.running && flat.word === 'Unfreeze', J(flat));
+    const mark = () => page.evaluate(() => { const u = document.querySelector('[data-sim="freeze"] svg.icon use'); return u && u.getAttribute('href'); }), still = await mark();
     await page.evaluate(() => __sim.press('freeze'));
     ok('and Unfreeze starts it again', await until(page, () => __sim.st().running && !__sim.st().frozen));
+    ok('the key wears the mark of what it does next: play while frozen, pause while it runs', still === '#i-play' && await mark() === '#i-pause', J([still, await mark()]));
   }
 
   head('finding a view');

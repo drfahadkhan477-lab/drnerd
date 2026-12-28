@@ -197,7 +197,7 @@ function sessionMisses(S){
 function heartLink(q,e,icon){
   const at=root.EchoStudy&&root.EchoStudy.forQuestion(q); if(!at) return '';
   const words=at.chapter?'This chapter\u2019s hearts in Echo Studio':at.hearts.length>1?'See these hearts in Echo Studio':'See this heart in Echo Studio';
-  return `<button class="btn exp-heart" type="button" data-action="openHeart">${icon('waveform','icon-sm')}<span>${words}${at.chapter?'':`<i>${e(at.names.join(' · '))}</i>`}</span>${icon('arrow-right','icon-sm')}</button>`;
+  return `<button class="btn exp-heart" type="button" data-action="openHeart">${icon('echo','icon-sm')}<span>${words}${at.chapter?'':`<i>${e(at.names.join(' · '))}</i>`}</span>${icon('arrow-right','icon-sm')}</button>`;
 }
 function screenHtml(S, LOG, CH_COLORS, kit){
   const {BANK,RATINGS,IMGS,hasPeers,hasMarkup,fmtInterval,fsrsPreview,chInk,e,icon,window}=kit;
