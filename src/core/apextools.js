@@ -83,7 +83,7 @@ function run(name, input, env) {
         if(!Number.isSafeInteger(context.used)||context.used<0||context.used>budget||(!context.used&&context.hits.length)){
           turn.groundedLeft=0; return spent;
         }
-        // The last candidate may have overflowed. Only remember delivered hits.
+        // A comparison may skip an oversized note. Only remember delivered hits.
         if(supplied&&context.hits.length){
           for(const h of context.hits) if(candidates.has(h.id)) supplied.add(candidates.get(h.id));
           suppliedByReply.set(turn.abort,supplied);

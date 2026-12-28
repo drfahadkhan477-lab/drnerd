@@ -153,9 +153,19 @@ Overlapping names use the longest label at the same position. A mention in
 the question stem cannot select a publication. This is literal matching,
 so abbreviations, partial names and alternate spellings can still miss.
 
-The requested limit and evidence budget still apply. With fewer than
-two labels in the supplied batch, the prompt flags the gap. Labels do not
-prove independence, disagreement or that a requested publication was found.
+The requested limit and evidence budget still apply. If the first available
+note does not fit, the batch stays empty. After at least one note fits, a
+comparison can skip an oversized note and check the remaining candidates
+for a complete block from a publication missing from this batch. When
+multiple requested labels matched, only those labels qualify for this
+extra space. This never widens the candidate list or shortens a block.
+
+A budget omission prompts Apex to disclose that the comparison is
+incomplete, even when a shorter note from the same publication fits.
+Only delivered blocks count against the evidence allowance and appear in
+the saved source list. With fewer than two labels in the supplied batch,
+the prompt flags the gap. Labels do not prove independence, disagreement
+or that a requested publication was found.
 This English cue requires both a comparison word and a source term. Ordinary
 topic searches and Open mode retain their ranking.
 

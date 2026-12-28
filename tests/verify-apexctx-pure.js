@@ -453,6 +453,33 @@ head('grounded ranking is independent of bank commentary');
   ok('a deleted note leaves the reference index', left === '', left);
 }
 
+head('comparison evidence after a note does not fit');
+{
+  const w=world({grounded:true});
+  const query='Compare omega guidelines';
+  w.REF.push(...['Atlas','Birch','Cedar','Elm','Fir'].map((name,i)=>({
+    id:name,source:name+' 2024',title:'Omega guidelines',
+    body:i===4?'Do not use the violet marker for the amber group.':
+      'Omega guidelines. '.repeat(10-i)+'Use the violet marker. '+'Background. '.repeat(350)
+  })));
+  const ranked=w.search((query+' ').repeat(3),{kind:'r',limit:5});
+  const initial=w.retrievedContext(query,null);
+  vm.runInContext('aiAbort={}; groundedTurnLeft=CTX_BUDGET*6',w);
+  const left=()=>vm.runInContext('groundedTurnLeft',w);
+  const before=left();
+  const tool=w.runTool('search_question_bank',{query,limit:5});
+  const cost=before-left();
+  const blocks=tool.result.match(/<<<NOTE-[A-Z0-9]+>>>[\s\S]*?<<<\/NOTE-[A-Z0-9]+>>>/g)||[];
+  const ids=hits=>hits.map(h=>h.id).join(',');
+  ok('a later disagreement fits after an oversized fourth match in both Grounded paths',
+    ids(ranked.map(h=>h.meta))==='Atlas,Birch,Cedar,Elm,Fir' && initial.full &&
+    ids(initial.hits)==='Atlas,Birch,Cedar,Fir' && ids(tool.cite)===ids(initial.hits) &&
+    [initial.text,tool.result].every(t=>t.includes('Do not use the violet marker') && !t.includes('Elm 2024')));
+  ok('only the four complete blocks cost evidence budget and the omitted match stays available',
+    blocks.length===4 && blocks.join('').length===cost && cost===initial.used && cost<=before/2 &&
+    w.runTool('search_question_bank',{query:'Elm 2024',limit:1}).cite?.[0]?.id==='Elm');
+}
+
 head('grounded searches in one reply share one budget');
 {
   const w = world({ grounded: true });

@@ -88,6 +88,35 @@ head('grounded: comparing named sources');
     ids(compare(named,2,15600,[refs[0],refs[2]]))==='s0,s2');
 }
 
+{
+  const refs=['Atlas','Birch','Other','  BIRCH  ','Atlas'].map((source,i)=>({
+    id:'r'+i,source,title:'Manual',body:i===1?'Omitted. '+'Details. '.repeat(150):'Statement '+i
+  }));
+  const named='Compare Atlas and Birch guidelines';
+  const read=(query,limit,budget,rows=refs)=>{
+    const p=page({answers:[rows.map(r=>({meta:{kind:'r',id:r.id}}))],env:{refs:()=>refs}});
+    return C.grounded(query,null,limit,budget,p.env);
+  };
+  const ids=r=>r.hits.map(h=>h.id).join(',');
+  const pair=read(named,2,15600,[refs[0],refs[3]]);
+  const exact=read(named,4,pair.used);
+  const short=read(named,4,pair.used-1);
+  ok('the smaller note from the same publication can fit exactly, without substituting a third source',
+    ids(exact)==='r0,r3' && exact.used===pair.used && exact.full && !exact.text.includes('Omitted.') &&
+    !exact.text.includes('Statement 2') && ids(short)==='r0' && short.text.includes('Fewer than two'));
+  ok('the comparison signals budget omissions even when both labels fit, and only on overflow',
+    exact.text.includes('comparison is incomplete') && short.text.includes('comparison is incomplete') &&
+    !pair.full && !pair.text.includes('comparison is incomplete'));
+  const repeat=read(named,4,pair.used,[refs[0],refs[1],refs[4],refs[3]]);
+  ok('a second note from the leading publication cannot spend the remaining space before the missing side',
+    ids(repeat)==='r0,r3' && repeat.used===pair.used);
+  const noLead=read(named,2,pair.used,[refs[1],refs[0]]);
+  ok('a comparison with no room for its leading note never substitutes a lower match',
+    noLead.full && !noLead.hits.length && noLead.used===0);
+  ok('no expansion beyond the requested candidates and no skipping in ordinary searches',
+    ids(read(named,2,pair.used))==='r0' && ids(read('omega',4,pair.used))==='r0');
+}
+
 head('grounded: the notes alone');
 {
   const p = page({ env: { grounded: () => true } });
