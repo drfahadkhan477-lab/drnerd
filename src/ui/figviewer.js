@@ -16,7 +16,7 @@
    verify-apexpage read it), closePeek, syncHomeMotion, figLib (PhotoSwipe, loaded), figMeasure (a figure's size, or
    broken), figZoomBy, figFit and figSyncZoom (src/ui/figzoom.js, through the page's names), step() (FIG_STEP), err()
    (FIG_ERR), e (the page's escaper) and toast; and, for the three ways one opens, openFigures (an arrow into the page's
-   name), FigZoom, QBYID, IMGS, S and figLabel.
+   name), FigZoom, QBYID, IMGS, S, figLabel and figsHeld (the figures not to be seen before the answer).
 
    document and requestAnimationFrame are the browser's. ES2015; Safari 13.4 is the floor (README). Held by
    tests/verify-figviewer-pure.js, over a PhotoSwipe written there; tests/verify-figzoom.js opens the real one.
@@ -187,10 +187,13 @@ function openQuestion(qid,i,ev,trigger,env){
   if(ev){ ev.stopPropagation(); ev.preventDefault(); }
   const q=env.QBYID()[qid]; const src=q&&env.IMGS()[q.id];
   if(!src||!src.length) return Promise.resolve(null);
-  const cards=document.querySelectorAll('.fig-card');
-  return env.openFigures(src.map((u,j)=>({src:u,caption:env.figLabel(q,j,src.length),
+  /* The commentary's figures are not to be paged to before the answer; every figure keeps its place in the whole list. */
+  const held=env.figsHeld(q), shown=src.map((u,j)=>j).filter(j=>!held.includes(j));
+  if(!shown.includes(i)) return Promise.resolve(null);
+  const cards={}; document.querySelectorAll('.fig-card').forEach(c=>{ cards[c.dataset.fig]=c; });
+  return env.openFigures(shown.map(j=>({src:src[j],caption:env.figLabel(q,j,src.length),
     source:'Question '+(env.S().screen==='mock'&&env.S().mock?env.S().mock.i+1:q.n),
-    element:cards[j]&&cards[j].querySelector('.fig-img')})),i,trigger);
+    element:cards[j]&&cards[j].querySelector('.fig-img')})),shown.indexOf(i),trigger);
 }
 
 root.FigViewer = { open, measure, openOne, openFrom, openQuestion };

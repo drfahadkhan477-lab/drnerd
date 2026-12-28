@@ -72,7 +72,7 @@ function world(over) {
   over = over || {};
   const calls = [];
   const ctx = {
-    ALL_Q: [q, other], REF: [], Memory: { build: () => '' }, Vision: { figureContextLine: () => '' }, AI: { provider: 'gemini' },
+    ALL_Q: [q, other], REF: [], Memory: { build: () => '' }, Vision: { figureContextLine: () => '' }, figsHeld: () => [], AI: { provider: 'gemini' },
     AI_GROUNDED: !!over.grounded, BANK_INFO: require('../scripts/which-bank.js').ACCSAP,
     document: { documentElement: { hasAttribute: () => !!over.block } },
     ApexSignals: require('../src/core/apexsignals.js').ApexSignals,

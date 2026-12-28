@@ -104,6 +104,8 @@ head('the block');
   const pair = h => g1(h, /(<div class="fig-pair">[\s\S]*?<div class="reading-text">)/);
   ok('a figure question\'s figure has a column of its own, the stem and options another', pair(withQ({ id: 'a', img: true })) === '<div class="fig-pair"><div class="reading-figs"><div class="fig-zone"></div></div><div class="reading-text">', pair(withQ({ id: 'a', img: true })));
   ok('no figure column for a question without a figure, whose figures are missing or whose list is empty', [{ id: 'a' }, { id: 'c', img: true }, { id: 'b', img: true }].every(o => pair(withQ(o)) === '<div class="fig-pair"><div class="fig-zone"></div><div class="reading-text">'), [{ id: 'c', img: true }, { id: 'b', img: true }].map(o => pair(withQ(o))).join(' | '));
+  ok('a figure of the commentary\'s is not in a block: no column where every figure is one, and a column where one is the question\'s',
+     !/reading-figs/.test(pair(withQ({ id: 'a', img: true, figafter: [0] }))) && /reading-figs/.test(draw({}, { IMGS: { a: ['f1', 'f2'] }, mockQ: () => Object.assign({}, Q, { id: 'a', img: true, figafter: [1] }) })));
   /* Where the element that opens at i closes: the end of its own </div>, counting the divs between. */
   const closeOf = (h, i) => { let depth = 0; const re = /<(\/?)div\b[^>]*>/g; re.lastIndex = i; for (let m; (m = re.exec(h));) { depth += m[1] ? -1 : 1; if (!depth) return re.lastIndex; } return -1; };
   const cols = h => { const i = h.indexOf('<div class="reading-text">'), end = closeOf(h, i), p = h.indexOf('<div class="fig-pair">'), pEnd = closeOf(h, p);

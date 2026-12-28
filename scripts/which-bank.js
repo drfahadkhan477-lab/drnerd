@@ -22,6 +22,7 @@
  */
 const { CORRECTIONS } = require('./answer-keys.js');
 const { applyContentFlags } = require('./content-flags.js');
+const { applyFigureTiming, timingLine } = require('./figure-timing.js');
 const { applyTextFixes, panelLines } = require('./question-fixes.js');
 
 const ACCSAP = Object.freeze({ id: 'accsap-12', name: 'ACCSAP 12', by: 'ACC' });
@@ -49,8 +50,8 @@ function bankOfBuild(html) {
 
 /* What the split build does to the bank it ships (scripts/build-pwa.js). For
    ACCSAP 12: prove every key correction reached it, which the single file's
-   build applied, and apply the text fixes and the content flags, which leave a
-   question already fixed or flagged alone. The answer panels are the single
+   build applied, and apply the text fixes, the content flags and which figures
+   wait for the answer, which leave a question that has them alone. The answer panels are the single
    file's to put in; here the build says whether they came. For any other bank: nothing. Returns the lines build-pwa
    prints; throws, naming ids only, when an ACCSAP correction is missing. */
 function shippedFixes(questions, bank) {
@@ -68,7 +69,7 @@ function shippedFixes(questions, bank) {
       `\n  If they are missing here, that step did not run or extraction lost them.`);
   }
   applyTextFixes(questions);
-  return [`${CORRECTIONS.length} key corrections present in the shipped bank`, ...applyContentFlags(questions), ...panelLines(questions)];
+  return [`${CORRECTIONS.length} key corrections present in the shipped bank`, ...applyContentFlags(questions), timingLine(applyFigureTiming(questions)), ...panelLines(questions)];
 }
 
 module.exports = { ACCSAP, bankOf, isAccsap, bankOfBuild, BANK_INFO_RE, shippedFixes };

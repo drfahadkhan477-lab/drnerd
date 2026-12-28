@@ -258,7 +258,7 @@ function mount(env){
   env.buildRail();
   env.syncRailShown();
   if(env.S().screen!=='quiz')return;
-  document.querySelectorAll('.fig-card').forEach((el,i)=>env.attachInk(el,`${q.id}:f${i}`));
+  document.querySelectorAll('.fig-card').forEach(el=>env.attachInk(el,`${q.id}:f${el.dataset.fig}`));
   const qc=document.querySelector('.q-card');
   if(qc){ env.attachInk(qc,`${q.id}:q`); env.attachNotes(qc,q.id); }
   const rc=document.querySelector('.reveal-body');

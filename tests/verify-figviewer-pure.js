@@ -207,7 +207,7 @@ const els = ps => Object.fromEntries(ps.els.map(d => [d.name, d]));
       const ctx = { document: { querySelectorAll: sel => (sel === '.fig-card' ? cards : []) } };
       vm.createContext(ctx); vm.runInContext(MOD, ctx);
       const env = { openFigures: (l, i, t) => (log.push([l, i, t]), 'OPENED'), FigZoom: () => ({ gather: el => ({ items: ['g:' + el.id], at: 4 }) }),
-        QBYID: () => o.byId || {}, IMGS: () => o.imgs || {}, S: () => o.S || { screen: 'quiz' }, figLabel: (q, j, n) => 'Fig ' + (j + 1) + '/' + n };
+        QBYID: () => o.byId || {}, IMGS: () => o.imgs || {}, S: () => o.S || { screen: 'quiz' }, figLabel: (q, j, n) => 'Fig ' + (j + 1) + '/' + n, figsHeld: () => o.held || [] };
       return { V: ctx.FigViewer, env, log };
     };
     { const w = ow(); const none = await w.V.openOne('', 'c', 's', w.env); const r = w.V.openOne('x.png', 'Cap', 'Src', w.env);
@@ -216,7 +216,7 @@ const els = ps => Object.fromEntries(ps.els.map(d => [d.name, d]));
     { const w = ow(); const none = await w.V.openFrom(null, w.env); w.V.openFrom({ id: 'el' }, w.env);
       ok('openFigureFrom: nothing without an element; otherwise what gather() finds, at its place, the element handed on to return focus to', none === null
          && JSON.stringify(w.log) === JSON.stringify([[['g:el'], 4, { id: 'el' }]]), JSON.stringify(w.log)); }
-    { const cards = [0, 1].map(j => ({ querySelector: sel => (sel === '.fig-img' ? 'IMG' + j : null) }));
+    { const cards = [0, 1].map(j => ({ dataset: { fig: String(j) }, querySelector: sel => (sel === '.fig-img' ? 'IMG' + j : null) }));
       const q = { id: 'q1', n: 12 };
       const w = ow({ cards, byId: { q1: q }, imgs: { q1: ['a.png', 'b.png'] } });
       let stopped = 0, prevented = 0; const ev = { stopPropagation: () => stopped++, preventDefault: () => prevented++ };
@@ -224,6 +224,11 @@ const els = ps => Object.fromEntries(ps.els.map(d => [d.name, d]));
       ok('openQuestionFigures: the tap goes no further, and every figure of the question opens at the one tapped, each from its card',
          stopped === 1 && prevented === 1 && JSON.stringify(w.log) === JSON.stringify([[[{ src: 'a.png', caption: 'Fig 1/2', source: 'Question 12', element: 'IMG0' }, { src: 'b.png', caption: 'Fig 2/2', source: 'Question 12', element: 'IMG1' }], 1, 'BTN']]),
          JSON.stringify(w.log));
+      /* The commentary's figure is second of three and waits: the viewer pages from the first to the third. */
+      const late = ow({ cards: [{ dataset: { fig: '0' }, querySelector: () => 'IMG0' }, { dataset: { fig: '2' }, querySelector: () => 'IMG2' }], byId: { q1: q }, imgs: { q1: ['a.png', 'b.png', 'c.png'] }, held: [1] });
+      late.V.openQuestion('q1', 2, null, 'BTN', late.env); const kept = await late.V.openQuestion('q1', 1, null, 'BTN', late.env);
+      ok('a figure that waits for the answer is not in the viewer, and cannot be opened; the others keep their names and their cards', kept === null && late.log.length === 1 && late.log[0][1] === 1
+         && JSON.stringify(late.log[0][0].map(f => [f.src, f.caption, f.element])) === JSON.stringify([['a.png', 'Fig 1/3', 'IMG0'], ['c.png', 'Fig 3/3', 'IMG2']]), JSON.stringify(late.log));
       const m = ow({ byId: { q1: q }, imgs: { q1: ['a.png'] }, S: { screen: 'mock', mock: { i: 6 } } }); m.V.openQuestion('q1', 0, null, null, m.env);
       ok('in a mock block the source is the block\'s question number, not the bank\'s', m.log[0][0][0].source === 'Question 7' && m.log[0][0][0].element === undefined, JSON.stringify(m.log));
       const n = ow({ byId: { q1: q, q2: { id: 'q2', n: 2 } }, imgs: { q1: [] } }); const empty = await n.V.openQuestion('q1', 0, null, null, n.env);
@@ -237,14 +242,14 @@ const els = ps => Object.fromEntries(ps.els.map(d => [d.name, d]));
     ok('the page keeps the four as one line each into FigViewer, each defined once, and no body', bad.length === 0 && !app.includes('const im=new Image();') && !app.includes("document.querySelectorAll('.fig-card');"), bad.join(' | '));
     /* FIG_VIEWER_ENV read from the page and run: each arrow reaches the page name it is named for. */
     const envText = (app.match(/\nconst FIG_VIEWER_ENV=\{[\s\S]*?\};\n/) || [''])[0];
-    const names = ['openFigures', 'figLabel', 'closePeek', 'figMeasure'];
+    const names = ['openFigures', 'figLabel', 'figsHeld', 'closePeek', 'figMeasure'];
     const called = [];
     const c = { QBYID: 'THE_QBYID', IMGS: 'THE_IMGS', S: 'THE_S', FigZoom: 'THE_FIGZOOM', figPs: null };
     for (const n of names) c[n] = () => (called.push(n), n);
     vm.createContext(c);
     let E = null; try { vm.runInContext(envText.replace('const FIG_VIEWER_ENV=', 'var FIG_VIEWER_ENV=') + ';', c); E = c.FIG_VIEWER_ENV; } catch (err) { E = null; }
     const reached = E ? names.filter(n => { try { return E[n]() === n; } catch (_) { return false; } }) : [];
-    ok('FIG_VIEWER_ENV, run, reaches the page\'s openFigures, figLabel, closePeek and figMeasure by their names, and hands QBYID, IMGS, S and FigZoom as they are',
+    ok('FIG_VIEWER_ENV, run, reaches the page\'s openFigures, figLabel, figsHeld, closePeek and figMeasure by their names, and hands QBYID, IMGS, S and FigZoom as they are',
        !!E && JSON.stringify(reached) === JSON.stringify(names) && E.QBYID() === 'THE_QBYID' && E.IMGS() === 'THE_IMGS' && E.S() === 'THE_S' && E.FigZoom() === 'THE_FIGZOOM',
        JSON.stringify(names.filter(n => !reached.includes(n))));
   }

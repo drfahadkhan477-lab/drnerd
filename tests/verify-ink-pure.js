@@ -257,9 +257,9 @@ head('moved from the page in E1, part 7i: hosts released, the highlighter\'s ble
        J(made) === J(['a']) && J(drawn) === J(['a', 'b', 'c']) && J(w.log) === J(['drawNotes q1']), J([made, drawn, w.log]));
     made.length = 0; const p = world({ hosts: [h('b', 'k2')], T: { active: true } }); p.I.repaintAll(p.env);
     ok('with the pen in hand, every host has its canvas', J(made) === J(['b']), J(made)); }
-  { const qc = {}, rc = {}; const w = world({ figs: [{}, {}], els: { '.q-card': qc, '.reveal-body': rc } }); w.I.mount(w.env);
-    ok('wiring a question: hosts swept, the rail drawn and shown, a layer on each figure, the card (with its notes) and the explanation, then the pen\'s mode, in that order',
-       J(w.log) === J(['sweep', 'buildRail', 'shown', 'attachInk q1:f0', 'attachInk q1:f1', 'attachInk q1:q', 'attachNotes q1', 'attachInk q1:e', 'sync']), J(w.log));
+  { const qc = {}, rc = {}; const w = world({ figs: [{ dataset: { fig: '0' } }, { dataset: { fig: '2' } }], els: { '.q-card': qc, '.reveal-body': rc } }); w.I.mount(w.env);
+    ok('wiring a question: hosts swept, the rail drawn and shown, a layer on each figure by its place in the question\'s list (the second of three may not be on the screen), the card (with its notes) and the explanation, then the pen\'s mode, in that order',
+       J(w.log) === J(['sweep', 'buildRail', 'shown', 'attachInk q1:f0', 'attachInk q1:f2', 'attachInk q1:q', 'attachNotes q1', 'attachInk q1:e', 'sync']), J(w.log));
     const off = world({ S: { screen: 'home' } }); off.I.mount(off.env);
     ok('off a question, only the sweep and the rail', J(off.log) === J(['sweep', 'buildRail', 'shown']), J(off.log)); }
   const app = blankComments(fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8'));

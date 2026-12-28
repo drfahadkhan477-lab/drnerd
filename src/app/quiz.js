@@ -9,6 +9,9 @@
      cfRowHtml(S, kit)                    "How sure?" before answering, or nothing once answered
      missRowHtml(S, LOG, kit, wasCorrect) "Why did you miss it?" after a miss, or nothing after a right answer
      figLabel(q, i, n)                    what the i-th of a question's n figures is called
+     figsWaiting(q)                      the places, from 0, of its figures that belong to the commentary (q.figafter, which
+                                          scripts/figure-timing.js works out as the app is built)
+     figsHeld(q, S)                      those of them not to be seen yet: all until it is answered on the quiz screen
      figuresHtml(q, src, at, kit)         the question's figures as cards, or nothing for a question without one:
                                           src its pictures' addresses, at {zoomed, num} the one enlarged and the
                                           number the reader sees, kit {e, icon}
@@ -209,8 +212,9 @@ function screenHtml(S, LOG, CH_COLORS, kit){
   const q=questions[qIdx];
   const chColor=CH_COLORS[q.ch]||'var(--teal)';
   const figHtml='<div class="fig-zone"></div>';
-  /* render() fills the zone after the layout is decided; whether there will be figures is buildFigures' own test. */
-  const hasFigs=!!(q.img&&IMGS[q.id]&&IMGS[q.id].length);
+  /* render() fills the zone after the layout is decided; whether there will be figures is buildFigures' own test. The
+     commentary's own are not beside the question at all, before or after: they are under the commentary, once it shows. */
+  const late=figsWaiting(q).length, all=q.img&&IMGS[q.id]?IMGS[q.id].length:0, hasFigs=all>late;
 
   const opts=q.o.map((o,i)=>{
     let cls='opt'+(q.imgopt?' img-opt':'');
@@ -273,7 +277,7 @@ function screenHtml(S, LOG, CH_COLORS, kit){
         ${q.tr?`<div class="exp-trunc">${icon("alert","icon-sm")} The ${e(BANK.name)} text export truncated this commentary. Open the item in ${e(BANK.name)} for the complete discussion.</div>`:''}
         ${q.src?`<div class="exp-trunc" style="color:var(--green-ink);font-style:normal">${icon('check','icon-sm')} Question, answer key, peer statistics and full commentary verified against the ${e(BANK.name)} source export.</div>`:''}
         ${heartLink(q,e,icon)}${hasPeers(q)?`<div class="dist-title">Answer Distribution</div>${distRows}`:''}${missRowHtml(ok)}
-      </div></div>`;
+      </div></div>${all&&late?'<div class="fig-after"></div>':''}`;
   }
 
   const isMobile=window.innerWidth<768;
@@ -317,11 +321,20 @@ function figLabel(q,i,n){
   if(q.imgopt && own>=0 && i>=own) return q.o[i-own].t;    // "ECG A", "PV loop B" …
   return n>1 ? 'Figure '+(i+1) : 'Figure';
 }
+function figsWaiting(q){ return q&&Array.isArray(q.figafter)?q.figafter:[]; }
+/* A mock block never answers, and Apex can be asked about a question that is not the one on screen: held there too. */
+function figsHeld(q,S){
+  const l=figsWaiting(q);
+  return l.length&&S.screen==='quiz'&&S.answered&&S.questions[S.qIdx]===q ? [] : l;
+}
+/* at.after draws the commentary's figures; without it, the question's. Each keeps its place in the whole list, which its
+   name, its ink and the viewer go by, so "Figure 2" is the commentary's Figure 2 wherever it is drawn. */
 function figuresHtml(q,src,at,kit){
   const {e,icon}=kit;
   if(!q.img||!src||!src.length) return '';
-  const n=src.length;
+  const n=src.length, late=figsWaiting(q);
   return src.map((u,i)=>{
+    if(late.includes(i)!==!!at.after) return '';
     const on=at.zoomed===i;
     /* The full-screen button sits beside the card, not in it: the card is itself a button, and a control
        inside a control is one a screen reader cannot reach (axe: nested-interactive). */
@@ -503,8 +516,10 @@ function rate(grade,env){
 function zoom(doc,i,env){
   const S=env.state();
   S.zoomed = (S.zoomed===i) ? -1 : i;
-  doc.querySelectorAll('.fig-card').forEach((fc,j)=>{
-    const on = S.zoomed===j, im=fc.querySelector('.fig-img');
+  let open=null;
+  doc.querySelectorAll('.fig-card').forEach(fc=>{
+    const on = S.zoomed===Number(fc.dataset.fig), im=fc.querySelector('.fig-img');
+    if(on) open=fc;
     fc.classList.toggle('zoomed',on);
     if(im){
       im.style.transition='transform .3s cubic-bezier(.16,1,.3,1)';
@@ -514,10 +529,7 @@ function zoom(doc,i,env){
     const h=fc.querySelector('.fig-zoom-hint');
     if(h)h.textContent = on?'Tap to shrink':'Tap to enlarge';
   });
-  if(S.zoomed===i){
-    const el=doc.querySelectorAll('.fig-card')[i];
-    if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'center'});
-  }
+  if(open&&open.scrollIntoView)open.scrollIntoView({behavior:'smooth',block:'center'});
 }
 function installKeys(doc,env){
   doc.addEventListener('keydown',ev=>{
@@ -642,6 +654,6 @@ function restartQuiz(env){
   env.startQuiz(ch,mode);
 }
 
-root.QuizScreen = { screenHtml, sessionName, sessionMisses, retrySession, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figuresHtml, start, select, next, prev, goTo,
+root.QuizScreen = { screenHtml, sessionName, sessionMisses, retrySession, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figsWaiting, figsHeld, figuresHtml, start, select, next, prev, goTo,
   confidence, missReason, flag, paintFlag, rate, zoom, installKeys, startAdhocQuiz, jumpTo, restoreQuizState, clearAnnounce, markShown, restartQuiz, hapticAnswer, recordAnswer, seedFirstCard, announceResult };
 })(typeof window !== 'undefined' ? window : this);

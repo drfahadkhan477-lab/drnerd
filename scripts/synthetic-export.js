@@ -56,6 +56,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { CORRECTIONS } = require('./answer-keys.js');
 const { FLAGS } = require('./content-flags.js');
+const { STAY } = require('./figure-timing.js');
 const { TEXT_FIXES } = require('./question-fixes.js');
 
 /* The app's chapters (CH_COLORS in app/systole.html), each with an id prefix.
@@ -254,17 +255,22 @@ function questionText(id, ch, n, ci, opts = {}) {
 }
 
 /* Ids run PREFIX_1 upward, as the bank's do, so a suite naming ARR_2 finds a
-   question. The ids answer-keys.js, question-fixes.js and content-flags.js correct take the
+   question. The ids answer-keys.js, question-fixes.js, figure-timing.js and content-flags.js name take the
    shape those expect, wherever they fall. Every other question has a figure. */
 function syntheticBank(perChapter = 20, lengths = readLengths()) {
   const need = new Map();
   for (const c of CORRECTIONS) need.set(c.id, Object.assign(need.get(c.id) || {}, { was: c.was }));
   for (const f of FLAGS) need.set(f.id, Object.assign(need.get(f.id) || {}, { wantEx: f.wantEx, wantFigs: f.wantFigs, imgopt: !!f.until }));
   for (const f of TEXT_FIXES) need.set(f.id, Object.assign(need.get(f.id) || {}, { faults: [...((need.get(f.id) || {}).faults || []), f] }));
+  for (const s of STAY) need.set(s.id, Object.assign(need.get(s.id) || {}, { wantFigs: s.figs }));
   const prefixCh = new Map(CHAPTERS.map(([ch, p]) => [p, ch]));
   for (const id of need.keys())
     if (!prefixCh.has(id.split('_')[0])) throw new Error(`synthetic-export: no chapter for the prefix of ${id}`);
 
+  /* Two questions in the shape of those whose commentary has a figure of its own (scripts/figure-timing.js): one with
+     nothing else, one whose stem has the first and whose commentary the second. The second's picture has a seed of its
+     own, so every other question keeps the picture it had. */
+  const LATE = { COR_102: { s: '', ex: ' An invented comparison (Figure 1).' }, ARR_12: { s: ' The invented tracing is shown (Figure 1).', ex: ' An invented algorithm (Figure 2).', more: 3000 } };
   const bank = [], imgs = {};
   let seed = 0;
   const add = (id, ch, n) => {
@@ -281,6 +287,11 @@ function syntheticBank(perChapter = 20, lengths = readLengths()) {
       else opt(f.option).t += ' ' + opt(f.endsWith).t;
     }
     if (img) imgs[id] = Array.from({ length: img }, () => dataUrl(figurePng(++seed)));
+    const late = LATE[id];
+    if (late && img) {
+      q.s += late.s; q.ex += late.ex;
+      if (late.more) { q.img++; imgs[id].push(dataUrl(figurePng(late.more))); }
+    }
   };
   for (const [ch, p] of CHAPTERS) {
     let last = perChapter;

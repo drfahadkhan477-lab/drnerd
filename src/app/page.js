@@ -164,6 +164,13 @@ function renderNow(env){
     if(reuse){ zone.replaceWith(env.figCache.node); }   // keeps ink canvases alive
     else { zone.innerHTML=env.buildFigures(q); env.figCache={id:q.id,node:zone}; }
   } else if(!q){ env.figCache={id:null,node:null}; }
+  /* The commentary's figures, under it once the question is answered (src/app/quiz.js): kept beside the question's own, for
+     the same reason. */
+  const late=app.querySelector('.fig-after');
+  if(late&&q){
+    if(reuse&&env.figCache.after) late.replaceWith(env.figCache.after);
+    else { late.innerHTML=env.buildFigures(q,true); env.figCache.after=late; }
+  }
   env.attachEvents();
   if(typeof env.mountHero==='function') env.mountHero();
   if(typeof env.mountHomePager==='function') env.mountHomePager();

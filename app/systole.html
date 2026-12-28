@@ -658,7 +658,7 @@ function refBlock(label,head,body){ return Fence.block(label,head,body); }
 const APEX_CONTEXT_ENV={search:(t,o)=>search(t,o),refs:()=>REF,bank:()=>ALL_Q,fence:(l,h,b)=>refBlock(l,h,b),safe:t=>refSafe(t),
   clip:(t,n)=>clip(t,n),tok:t=>tok(t),grounded:()=>AI_GROUNDED,bankBy:()=>BANK_BY,ctxBudget:()=>CTX_BUDGET,
   Profile:()=>typeof Profile==='undefined'?undefined:Profile,Memory:()=>typeof Memory==='undefined'?undefined:Memory,
-  NOTES:()=>typeof NOTES==='undefined'?undefined:NOTES,BANK:()=>BANK,AI:()=>AI,Vision:()=>Vision,apexStanding:()=>apexStanding(),apexDid:q=>apexDid(q),
+  NOTES:()=>typeof NOTES==='undefined'?undefined:NOTES,BANK:()=>BANK,AI:()=>AI,Vision:()=>Vision,figsHeld:q=>figsHeld(q),apexStanding:()=>apexStanding(),apexDid:q=>apexDid(q),
   systemPrompt:()=>systemPrompt(),aiCtx:q=>aiCtx(q)};
 function groundedContext(userText,q,limit=6,budget=CTX_BUDGET*3,alreadySupplied){ return ApexContext.grounded(userText,q,limit,budget,{...APEX_CONTEXT_ENV,alreadySupplied}); }
 function retrievedContext(userText,q){ return ApexContext.retrieved(userText,q,APEX_CONTEXT_ENV); }
@@ -1094,7 +1094,7 @@ const FIG_ERR='This figure could not be loaded. It may not be on this device yet
 const FIG_VIEWER_ENV={figPs:()=>figPs,setFigPs:v=>{ figPs=v; },closePeek:()=>closePeek(),syncHomeMotion:()=>syncHomeMotion(),
   figLib:()=>figLib(),figMeasure:it=>figMeasure(it),figZoomBy:(ps,k)=>figZoomBy(ps,k),figFit:ps=>figFit(ps),figSyncZoom:ps=>figSyncZoom(ps),
   step:()=>FIG_STEP,err:()=>FIG_ERR,e:s=>e(s),toast:m=>toast(m),
-  openFigures:(l,i,t)=>openFigures(l,i,t),FigZoom:()=>FigZoom,QBYID:()=>QBYID,IMGS:()=>IMGS,S:()=>S,figLabel:(q,j,n)=>figLabel(q,j,n)};
+  openFigures:(l,i,t)=>openFigures(l,i,t),FigZoom:()=>FigZoom,QBYID:()=>QBYID,IMGS:()=>IMGS,S:()=>S,figLabel:(q,j,n)=>figLabel(q,j,n),figsHeld:q=>figsHeld(q)};
 function openFigures(list,index,trigger){ return FigViewer.open(list,index,FIG_VIEWER_ENV,trigger); }
 /* Which figures open together, and what each of them is, are src/ui/figzoom.js's. */
 function figFromEl(el){ return FigZoom.item(el); }
@@ -1779,7 +1779,7 @@ function apexPulse(n){ ApexPanel.pulse(n,APEX_BUILD_ENV); }
 /* A quiet signal that the figures went with the question — and, on a
    text-only provider, that they did not. */
 /* What the panel's head says of the question's figures: src/core/vision.js. */
-function visionBadge(q){ return Vision.badge(q,AI.provider); }
+function visionBadge(q){ return Vision.badge(q,AI.provider,figsHeld(q)); }
 function setupHtml(p){ return ApexSetup.html(APEX_SETUP_ENV,p); }
 function switchProvider(p){ ApexWire.switchProvider(p,APEX_CHAT_ENV); }
 function cleanKey(v){ return ApexWire.key(v); }
@@ -1922,7 +1922,7 @@ const EXPLANATION_ID_ENV={subtle:()=>(typeof crypto!=='undefined'?crypto.subtle:
 async function explanationKey(body,model=cur().model,key=cur().key){ return GeminiTurn.identity(EXPLANATION_ID_ENV,body,model,key); }
 async function apexMessages(wire,q){
   return Vision.withImages(
-    Vision.withFigures(wire, q, (typeof IMGS!=='undefined'?IMGS[q&&q.id]:null), AI.provider),
+    Vision.withFigures(wire, q, (typeof IMGS!=='undefined'?IMGS[q&&q.id]:null), AI.provider, figsHeld(q)),
     refImagesForHits(lastHits), AI.provider);
 }
 function apexInstruction(q,extra,explainOnly,format){ return ApexContext.instruction(q,extra,explainOnly,format,APEX_CONTEXT_ENV); }
@@ -2760,7 +2760,9 @@ function toggleZoom(i){ QuizScreen.zoom(document,i,QUIZ_KEYS_ENV); }
 /* ── figures ── */
 /* What a figure is called, and the question's figures as cards, are src/app/quiz.js's. */
 function figLabel(q,i,n){ return QuizScreen.figLabel(q,i,n); }
-function buildFigures(q){ return QuizScreen.figuresHtml(q,IMGS[q.id],{zoomed:S.zoomed,num:S.screen==='mock'&&S.mock?S.mock.i+1:q.n},{e,icon}); }
+function buildFigures(q,after){ return QuizScreen.figuresHtml(q,IMGS[q.id],{after,zoomed:S.zoomed,num:S.screen==='mock'&&S.mock?S.mock.i+1:q.n},{e,icon}); }
+/* The places of the figures that wait for the answer and may not be seen yet. */
+function figsHeld(q){ return QuizScreen.figsHeld(q,S); }
 
 /* ── render ── */
 let figCache={id:null,node:null};
@@ -2790,7 +2792,7 @@ const RENDER_ENV={doc:()=>document,win:()=>window,raf:f=>requestAnimationFrame(f
   get figCache(){ return figCache; },set figCache(v){ figCache=v; },get offlineJob(){ return offlineJob; },
   renderNow:()=>renderNow(),showCrashScreen:err=>showCrashScreen(err),renderQ:()=>renderQ(),buildNav:()=>buildNav(),gnavSync:()=>gnavSync(),
   withScreenTitle:h=>withScreenTitle(h),buildScreen:()=>buildScreen(),offlinePaint:()=>offlinePaint(),display:()=>applyDisplaySettings(),
-  syncApexBrain:()=>syncApexBrain(),buildFigures:q=>buildFigures(q),attachEvents:()=>attachEvents(),
+  syncApexBrain:()=>syncApexBrain(),buildFigures:(q,after)=>buildFigures(q,after),attachEvents:()=>attachEvents(),
   mountHero:()=>mountHero(),mountHomePager:()=>mountHomePager(),mountBrainLive:()=>mountBrainLive(),mountPhysio:()=>mountPhysio(),
   mountLab:()=>mountLab(),mountPractice:()=>mountPractice(),mountEcho:()=>mountEcho(),mountInk:()=>mountInk(),mockMount:()=>mockMount(),
   mountChapterBars:()=>mountChapterBars(),mountRefPager:()=>mountRefPager(),mountScrollReveal:()=>mountScrollReveal(),

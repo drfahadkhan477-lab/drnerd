@@ -381,6 +381,24 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     ok('and tapping it enlarges it', await page.evaluate(() => document.querySelector('.fig-card').classList.contains('zoomed')));
   }
 
+  head('a block does not show a figure that is the commentary\'s');
+  {
+    const ids = await page.evaluate(() => { const l = POOL.filter(q => q.figafter && IMGS[q.id]), f = p => (l.find(p) || {}).id; return [f(q => q.figafter.length < q.img), f(q => q.figafter.length === q.img)].filter(Boolean); });
+    ok('the bank has one beside the question\'s own figure, and one alone', ids.length === 2, JSON.stringify(ids));
+    if (ids.length === 2) {
+      await startWith(ids, 0);
+      const read = () => page.evaluate(() => { const q = QBYID[S.mock.ids[S.mock.i]]; return { shown: [...document.querySelectorAll('.mock-wrap .fig-card')].map(c => +c.dataset.fig), own: IMGS[q.id].map((_, i) => i).filter(i => !q.figafter.includes(i)), after: document.querySelectorAll('.fig-after').length }; });
+      const a = await read();
+      await page.evaluate(() => { const c = QBYID[S.mock.ids[0]].ci; mockPick(c); });
+      const b = await read();
+      await page.evaluate(() => mockGo(1));
+      await page.waitForFunction(id => lastView === 'mock:' + id, ids[1], { timeout: 8000 }).catch(() => {});
+      const c = await read();
+      ok('the question\'s own figure is there and the commentary\'s is not, an option chosen or not', a.own.length > 0 && [a, b].every(r => JSON.stringify(r.shown) === JSON.stringify(r.own) && r.after === 0), JSON.stringify([a, b]));
+      ok('and a question with only the commentary\'s has none', c.own.length === 0 && c.shown.length === 0 && c.after === 0, JSON.stringify(c));
+    }
+  }
+
   head('a figure enlarged on one question is not enlarged on the next, nor when the question is come back to');
   {
     const figs = await page.evaluate(() => POOL.filter(q => q.img && IMGS[q.id] && IMGS[q.id].length).slice(0, 2).map(q => q.id));

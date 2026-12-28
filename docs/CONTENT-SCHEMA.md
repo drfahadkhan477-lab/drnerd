@@ -46,6 +46,7 @@ extra/<name>          packages only: the reference notes' seed and figure files
 | `ex` | — | the commentary |
 | `img` | — | how many figures the question declares |
 | `figs` | — | the figure file names, each present under `figures/` |
+| `figafter` | — | the places in that list, from 0, of figures that belong to the commentary: shown under it once the question is answered. The build works it out for ACCSAP 12 (`scripts/figure-timing.js`); in another bank every figure is shown with the question unless the bank says so here |
 | `flag` | — | a caveat shown with the question |
 | `topics` | — | what it is about: a list of names, or one string split by commas |
 
