@@ -55,7 +55,7 @@ the code stops needing it, and put long explanations in `docs/`.
 Add a regression for a bug fix, and run the affected suite first. Then use:
 
 ```sh
-npm run test:pure       # source-independent logic checks
+npm run test:pure       # source-independent logic checks (-- --jobs auto: several at once)
 npm run leak-guard      # licensing guard over tracked files
 npm run suites         # registry and suite descriptions
 npm test               # public browser checks with synthetic content
@@ -102,7 +102,8 @@ result and measure your change.
 The export and the Cloudflare login live only on the owner's laptop, so the
 build and deploy run there; a cloud session hands them over (Remote Control, or
 a laptop session) instead of searching for them. Deploy: `npm run build`,
-`npm run pwa`, then deploy `dist/` to the systole Pages project (`docs/BUILD.md`).
+`npm run pwa`, then `npm run predeploy`, and only on its CERTIFIED deploy `dist/` to
+the systole Pages project (`docs/BUILD.md`, "Before the upload").
 On the owner's Windows laptop, a suite that stops with a device or a closed
 browser under load is run again alone before it is called a regression
 (`docs/BUILD.md`, "The private run on a Windows laptop").
@@ -127,7 +128,7 @@ see `docs/BUILD.md`. Keep isolated test builds from overwriting private output.
 - **Browser cache key.** Any cache of Playwright browsers is keyed on the
   lockfile hash, Playwright version, OS and architecture, and browser revision
   together, with no partial-match restore. `npm run doctor` prints the key. CI
-  has no such cache today.
+  has no such cache: installing the browser takes seconds there.
 - **Without root on Linux**, `npx playwright install-deps` needs sudo. Where the
   libraries are there and only Playwright's check of them fails, set
   `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1`; it supplies no library, so a

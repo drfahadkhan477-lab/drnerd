@@ -1,0 +1,17 @@
+{
+  "_about": "What the app ships that somebody else made, or that needs a word on where it came from: scripts/predeploy.js writes it out as a CycloneDX bill of materials beside a release. tests/verify-vendor-pure.js holds it to the folders it describes. npm's packages are tools and none ships.",
+  "components": [
+    { "type": "library", "name": "photoswipe", "version": "5.4.4", "license": "MIT", "purl": "pkg:npm/photoswipe@5.4.4", "files": ["app/vendor/photoswipe/photoswipe.umd.min.js", "app/css/photoswipe.css"], "notice": "docs/vendor/photoswipe/LICENSE" },
+    { "type": "library", "name": "perfect-freehand", "version": "1.2.3", "license": "MIT", "purl": "pkg:npm/perfect-freehand@1.2.3", "files": ["app/vendor/perfect-freehand/index.js"], "notice": "docs/vendor/perfect-freehand/LICENSE" },
+    { "type": "library", "name": "three", "version": "0.179.1", "license": "MIT", "purl": "pkg:npm/three@0.179.1", "files": ["docs/vendor/three/three-gltf.js"], "notice": "docs/vendor/three/LICENSE" },
+    { "type": "data", "name": "Embedded typefaces: DM Sans, DM Serif Display, JetBrains Mono", "license": "OFL-1.1", "files": ["assets/fonts/DMSans.woff2", "assets/fonts/DMSans-Italic.woff2", "assets/fonts/DMSerifDisplay.woff2", "assets/fonts/JetBrainsMono.woff2"], "notice": "assets/fonts/README.md" },
+    { "type": "data", "name": "Realistic Human Heart, by neshallads", "license": "CC-BY-4.0", "files": ["assets/heart-scan/heart-scan.bin", "assets/heart-scan/heart-scan.json", "assets/heart-scan/base.webp", "assets/heart-scan/mr.webp", "assets/heart-scan/normal.webp"], "notice": "assets/heart-scan/ATTRIBUTION.md" },
+    { "type": "data", "name": "Heart of the Problem - medical, by Brian Trepanier", "license": "CC-BY-4.0", "files": ["assets/medical-heart/heart.glb"], "notice": "assets/medical-heart/ATTRIBUTION.md" },
+    { "type": "data", "name": "Echocardiogram 4chambers, by Kjetil Lenes", "license": "public domain dedication", "files": ["assets/echo/four-chamber.jpg"], "notice": "assets/echo/ATTRIBUTION.md" },
+    { "type": "data", "name": "Heart lpla echo view, by Patrick J. Lynch and C. Carl Jaffe", "license": "CC-BY-2.5", "files": ["assets/echo/plax.jpg"], "notice": "assets/echo/ATTRIBUTION.md" },
+    { "type": "data", "name": "MakeHuman base mesh, chest and shoulders", "license": "CC0-1.0", "files": ["assets/echo/torso.bin"], "notice": "assets/echo/ATTRIBUTION.md" },
+    { "type": "data", "name": "Echo trainer mannequin, generated for this app", "license": "original", "files": ["assets/echo/trainer.jpg"], "notice": "assets/echo/ATTRIBUTION.md" },
+    { "type": "data", "name": "Quiet Atlas heart, generated for this app; Home's Lucide icons (ISC)", "license": "original, and ISC", "files": ["assets/atlas-heart/heart.webp"], "notice": "assets/atlas-heart/LUCIDE-LICENSE" },
+    { "type": "data", "name": "Home's heart, drawn for this app", "license": "original", "files": ["assets/hero-heart/heart.webp"] }
+  ]
+}

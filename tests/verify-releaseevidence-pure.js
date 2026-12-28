@@ -109,5 +109,68 @@ head('it needs nothing private, and rolls back without clearing a device');
   ok('each target\'s checklist names its stages', ['public', 'private'].every(t => RE.STAGES[t].every(s => RE.checklist(t).join(' ').includes(s))));
 }
 
+/* scripts/predeploy.js collects that record from what is on the owner's machine. Here it is an invented release in a folder:
+   a certified report, the dist/ it measured, and a git and a GitHub that answer from this suite. */
+head('the folder about to be uploaded is the one that was measured');
+{
+  const os = require('os');
+  const P = require('../scripts/predeploy.js');
+  const { treeDigest } = require('../scripts/tree-digest.js');
+  const SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678', OLD = 'f'.repeat(40), ID = '7dcf8a4095118703';
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'predeploy-'));
+  const green = RE.REQUIRED_JOBS.map(j => ({ name: j + ' — words', status: 'completed', conclusion: 'success' }));
+  let n = 0;
+  const release = (change = () => {}, over = {}) => {
+    const root = path.join(dir, String(n++)), put = (f, t) => { fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true }); fs.writeFileSync(path.join(root, f), t); };
+    put('package.json', '{"version":"1.0.0"}'); put('lib/z.js', 'z');
+    put('scripts/shipped-components.json', JSON.stringify({ components: [{ type: 'library', name: 'zq', version: '1', license: 'MIT', files: ['lib/z.js'] }] }));
+    const at = { page: ID, app: ID, worker: ID, commit: SHA.slice(0, 12), verdict: 'CERTIFIED', reportCommit: SHA.slice(0, 7), note: '', stage: 'PASS', ...over };
+    put('dist/index.html', `<script>\n  var SHELL_BUILD_ID = '${at.page}';\n  var SHELL_COMMIT = '${at.commit}';\n</script>`);
+    put('dist/app.js', `var APP_BUILD_ID='${at.app}';\n`); put('dist/sw.js', `const BUILD_ID  = '${at.worker}';\n`); put('dist/content/zqfigure.jpg', 'x');
+    const t = treeDigest(path.join(root, 'dist'));
+    put('build/release-report.md', [`# Release check — ${at.verdict}`, '', `    commit    ${at.reportCommit} on master${at.note}`, '    source    zqsecret.html  sha256:562beaec8d46b683',
+      `    dist      root:${t.root}  (${t.files} files)`, '', ...RE.STAGES.private.map((s, i) => `- **${i ? 'PASS' : at.stage}** \`${s}\` — words  _(3s)_`)].join('\n'));
+    change(root, put);
+    const out = [];
+    const git = (...a) => (a[0] === 'rev-parse' ? SHA + '\n' : a[0] === 'remote' ? 'https://github.com/o/r.git\n' : `const SCHEMA = ${a[1].startsWith(OLD) ? 1 : 1};\n`);
+    const code = P.main(over.args || ['--live', `${OLD}:0123456789abcdef`], { root, git, gh: over.gh || (() => ({ check_runs: over.runs || green })), log: l => out.push(l) });
+    return { code, root, out: out.join('\n'), file: f => JSON.parse(fs.readFileSync(path.join(root, 'build', 'predeploy', f), 'utf8')) };
+  };
+  const good = release();
+  ok('a clean, certified release whose folder has not moved is CERTIFIED, exit 0', good.code === 0 && /\nCERTIFIED /.test(good.out), good.out.split('\n').filter(l => /[✗–]|CERT/.test(l)).join(' | '));
+  const man = good.file('manifest.json');
+  ok('the manifest holds every file of dist/ with its digest', Object.keys(man.files).length === 4 && /^[0-9a-f]{64}$/.test(man.files['content/zqfigure.jpg']) && man.root === treeDigest(path.join(good.root, 'dist')).root);
+  ok('nothing printed names a file of the release or the export', !/zqfigure|zqsecret/.test(good.out));
+  const refused = (r, why) => r.code === 1 && /\nNOT CERTIFIED /.test(r.out) && why.test(r.out) && /Do not upload/.test(r.out);
+  const open = (r, why) => r.code === 1 && /\nINCOMPLETE /.test(r.out) && why.test(r.out) && /Do not upload/.test(r.out);
+  ok('a file changed after the gate ran is refused', refused(release((root, put) => put('dist/content/zqfigure.jpg', 'y')), /changed since/));
+  ok('so is one added', refused(release((root, put) => put('dist/extra.txt', 'y')), /changed since[^]*1 file\(s\) found that the build did not list/));
+  ok('and one removed', refused(release(root => fs.unlinkSync(path.join(root, 'dist/content/zqfigure.jpg'))), /changed since[^]*1 shipped file\(s\) not hashed/));
+  if (process.platform !== 'win32') ok('a link is refused', refused(release(root => { fs.unlinkSync(path.join(root, 'dist/app.js')); fs.symlinkSync(path.join(root, 'lib/z.js'), path.join(root, 'dist/app.js')); }), /1 link\(s\)/));
+  else ok('a link is counted by the digest that finds it', typeof treeDigest === 'function' && Array.isArray(treeDigest(path.join(good.root, 'dist')).links));
+  ok('parts of two builds are refused', refused(release(undefined, { worker: '0'.repeat(16) }), /parts of two builds/));
+  ok('a build from another commit, and one from uncommitted changes', refused(release(undefined, { commit: 'b'.repeat(12) }), /made from another commit/) && refused(release(undefined, { commit: SHA.slice(0, 12) + '-dirty' }), /uncommitted changes/));
+  ok('a report that is not CERTIFIED, for another commit, or over uncommitted changes', refused(release(undefined, { verdict: 'INCOMPLETE', stage: 'SKIP' }), /report is not CERTIFIED/) && refused(release(undefined, { reportCommit: 'bbbbbbb' }), /report is for another commit/)
+     && refused(release(undefined, { note: '  (UNCOMMITTED CHANGES — x)' }), /measured uncommitted/));
+  const red = green.map((r, i) => (i === 1 ? { ...r, conclusion: 'failure' } : r));
+  ok('a required CI job that failed is refused, though a second run of it passed', refused(release(undefined, { runs: red.concat(green) }), /required job logic failed/) && refused(release(undefined, { runs: green.concat(red) }), /required job logic failed/));
+  ok('one still running, or missing, leaves it INCOMPLETE', open(release(undefined, { runs: green.map((r, i) => (i ? r : { ...r, status: 'in_progress', conclusion: null })) }), /syntax did not run to success/) && open(release(undefined, { runs: green.slice(1) }), /syntax missing/));
+  ok('and so does a GitHub that does not answer', open(release(undefined, { gh: () => { throw new Error('zq'); } }), /no CI run recorded/));
+  ok('no known version to go back to leaves it INCOMPLETE', open(release(undefined, { args: [] }), /no known-good version/));
+  ok('no dist/ and no report are not a pass', refused(release(root => { fs.rmSync(path.join(root, 'dist'), { recursive: true }); fs.unlinkSync(path.join(root, 'build/release-report.md')); }), /no dist/));
+  const bad = [['--live'], ['--live', 'x'], ['--zq'], ['--live', `${OLD}:0123456789abcdef`, 'more']].map(args => { const out = []; return P.main(args, { root: good.root, log: l => out.push(l) }); });
+  ok('arguments it does not know are refused, exit 2', bad.every(c => c === 2), bad.join());
+
+  /* The report is read here in the words release-check.js writes it in. */
+  const rc = read('scripts/release-check.js');
+  ok('release-check still writes the lines this reads, over the same digest', ['`# Release check — ${verdict}`', '`    commit    ${git.commit} on ${git.branch}${git.dirty ? \'  (UNCOMMITTED', '`root:${tree.root}  (${tree.files} files)`', '  sha256:${fileDigest(SRC)}`', '`- **${r.state}** \\`${r.id}\\` — ${r.what}`']
+     .every(s => rc.includes(s)) && /require\('\.\/tree-digest\.js'\)/.test(rc) && !/function treeDigest/.test(rc));
+  const pwa = read('scripts/build-pwa.js');
+  ok('and build-pwa the three ids and the commit', ["  var SHELL_BUILD_ID = '__BUILD_ID__';", "  var SHELL_COMMIT = '__COMMIT__';", "var APP_BUILD_ID='${BUILD_ID}';", "const BUILD_ID  = '${BUILD_ID}';"].every(s => pwa.includes(s)));
+  ok('the package schema is read from the app\'s own reader', Number.isInteger(P.packageSchema(read('src/core/bankpack.js'))), String(P.packageSchema(read('src/core/bankpack.js'))));
+  ok('it runs nothing that uploads', !/wrangler|spawn|pages deploy/.test(blankComments(read('scripts/predeploy.js'))));
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
