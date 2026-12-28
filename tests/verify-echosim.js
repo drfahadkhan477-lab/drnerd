@@ -116,6 +116,16 @@ const HELPERS = () => {
     ok('Show me brings the probe to every view, and it is said to be held, with what to look for', views.length === 10 && views.every(v => v[1] >= 95 && /^That is the view\. Look for ./.test(v[2]) && v[3]), J(views.map(v => [v[0], v[1]])));
     const lost = await page.evaluate(async () => { __sim.press('goal', 'a4c'); __sim.press('site', 'parasternal'); await __sim.rest(); const far = [document.querySelector('.sim-score').textContent, document.querySelector('.sim-cue').textContent]; __sim.press('site', 'apical'); await __sim.rest(); return { far, near: document.querySelector('.sim-cue').textContent, score: __sim.st().found.score }; });
     ok('from another window it says to slide to the ring; at the ring, what to turn or tilt', /Slide the probe to the ring/.test(lost.far[1]) && parseInt(lost.far[0], 10) < 40 && /^(Turn|Tilt|Rock) /.test(lost.near), J(lost));
+    /* From a view that is held, turned away from it, and brought back by the slider. */
+    const run = await page.evaluate(async () => {
+      const text = q => document.querySelector(q).textContent, best = () => { const b = document.querySelector('.sim-find [data-sim="goal"][data-value="a4c"] .sim-best'); return b && b.textContent; }, over = async () => { for (let i = 0; i < 100 && !(__sim.st().pose.run || {}).done; i++) await __sim.wait(30); return (__sim.st().pose.run || {}).done; };
+      __sim.press('goal', 'a4c'); await over(); __sim.press('goal', 'plax'); __sim.press('goal', 'a4c'); __sim.dial('rotate', Math.round(__sim.st().pose.rotate) + 50); await __sim.wait(120); __sim.press('show'); await __sim.rest(); const carried = await over(), told = text('.sim-result'), none = best();
+      const home = Math.round(__sim.st().pose.rotate); __sim.press('goal', ''); __sim.dial('rotate', home + 60); await __sim.wait(150); __sim.press('goal', 'a4c'); await __sim.wait(150); const still = __sim.st().pose.run.t0;
+      for (const d of [45, 30, 15, 0]) { __sim.dial('rotate', home + d); await __sim.wait(120); } const done = await over(), said = text('.sim-result'), shown = best(); __sim.press('next'); await __sim.wait(120); return { carried, told, none, still, done, said, shown, next: __sim.st().pose.goal };
+    });
+    ok('a view shown to the reader is not scored', run.carried && run.carried.helped === true && /not scored/.test(run.told) && run.none === null, J([run.carried, run.told, run.none]));
+    ok('a view brought back by hand is timed from the first movement and scored, with the seconds and the way it came, and the score stands on its button', run.still === 0 && run.done && run.done.score >= 90 && run.done.times < 1.05 && run.done.ms > 200 && run.done.ms < 9000 && /^Reached in \d+ s, by the shortest way: \d+ of 100\.$/.test(run.said) && run.shown === String(run.done.score), J([run.done, run.said, run.shown]));
+    ok('and Next view goes on to one not yet reached', run.next === 'a5c', run.next);
     const free = await page.evaluate(async () => { __sim.press('goal', ''); await __sim.rest(); return [document.querySelector('.sim-score').textContent, document.querySelector('.sim-cue').textContent]; });
     ok('Scan freely sets no view and gives no score', free[0] === '' && /^No view is set/.test(free[1]), J(free));
   }

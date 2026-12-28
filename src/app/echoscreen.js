@@ -26,7 +26,13 @@
                                 the file's name, the first drawing loads it, once, and draws the screen again when it
                                 is in, if the screen is still Echo's; until then a line saying it is loading, and
                                 after a load that failed, one saying so with a Retry that goes in again
-     go(load, env)              the way in: a load that failed is let go, so it is tried again, and the screen shown
+     go(load, env, o)           the way in: a load that failed is let go, so it is tried again, and the screen shown. o is how it
+                                was come to: want, below; question, true from a question, which its first button goes back
+                                to; only, the hearts alone that are listed, a chapter's. Without o it is none of these
+
+     askDue(load, env)          from Home: an unknown heart, which is the one longest due while any is
+     fromQuestion(load, env)    from an answered question: the heart it is about, or its chapter's; nothing where it has none
+     toQuestion(env)            back to that question as it was left, or Home where there is none
 
    env is what they use of the page, each asked when it is used:
      env.echo()      the page's ECHO: the tab, the disease, what the picture shows of it, and the fields
@@ -37,6 +43,12 @@
      env.src()       the file the split build left EchoUI in (window.ECHO_SRC), or nothing where it is in the page
      env.screen()    the screen the page is on
      env.show()      the page's own way of putting Echo on: S.screen set, and render()
+     env.state()     the page's S; env.home() goHome(); env.about(q) the heart a question is about (EchoStudy.forQuestion)
+     env.hearts()    the hearts due for review and the version each was last asked in (src/core/echostudy.js), for echo.review
+     env.heartNamed(q)   the study record's side of a heart being named: when it is back, in words, or ''
+
+   echo.want, { what, value }, is a step asked for from another screen: an unknown heart, or the heart a question is about. It is
+   taken at the first drawing that has EchoUI, for the split build may still have to load it.
 
    They were the page's buildEchoScreen(), goEcho(), echoRepaintResults() and the document.addEventListener calls below
    them; the page keeps the three names as one line each, and installs the listeners where it added them.
@@ -116,7 +128,12 @@ function loader(){ return { state: 'idle' }; }
 
 function screenHtml(doc, load, env){
   var ui = env.ui();
-  if(ui) return ui.screenHtml(env.echo(), env.icon);
+  if(ui){
+    const echo = env.echo(), want = echo.want;
+    if(env.hearts) echo.review = env.hearts();
+    if(want){ echo.want = null; echo.tab = 'reference'; ui.step(echo, want.what, want.value); }
+    return ui.screenHtml(echo, env.icon);
+  }
   if(load.state === 'idle' && env.src()){
     load.state = 'loading';
     var script = doc.createElement('script');
@@ -132,11 +149,23 @@ function screenHtml(doc, load, env){
   return '<p role="status">Loading Echo Studio…</p>';
 }
 
-function go(load, env){
+function go(load, env, o){
+  const echo = env.echo(), way = o || {};
+  echo.want = way.want || null; echo.question = !!way.question; echo.only = way.only || null;
   if(load.state === 'failed') load.state = 'idle';
   env.show();
 }
 
-root.EchoScreen = { install: install, repaint: repaint, mount: mount, loader: loader, screenHtml: screenHtml, go: go };
+function askDue(load, env){ go(load, env, { want: { what: 'blind', value: Math.random } }); env.toTop(); }
+function fromQuestion(load, env){
+  const now = env.state(), q = now.questions[now.qIdx], at = q && env.about(q); if(!at) return;
+  go(load, env, { want: { what: 'disease', value: at.hearts[0] }, question: true, only: at.hearts.length > 1 ? at.hearts : null }); env.toTop();
+}
+function toQuestion(env){
+  const now = env.state(); if(!now.questions.length){ env.home(); return; }
+  now.screen = 'quiz'; env.render(); env.toTop();
+}
+
+root.EchoScreen = { askDue: askDue, fromQuestion: fromQuestion, toQuestion: toQuestion, install: install, repaint: repaint, mount: mount, loader: loader, screenHtml: screenHtml, go: go };
 
 })(typeof window !== 'undefined' ? window : this);

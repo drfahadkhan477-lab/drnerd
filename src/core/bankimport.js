@@ -99,6 +99,7 @@ const NAMES = {
   id: ['id', 'qid', 'questionid', 'itemid', 'uid'],
   ch: ['chapter', 'category', 'section', 'topic', 'domain', 'subject', 'ch'],
   s: ['stem', 'question', 'questiontext', 'prompt', 'vignette', 's'],
+  topics: ['topics', 'topictags', 'tags'],
   n: ['n', 'item', 'itemnumber', 'number', 'questionnumber'],
   answer: ['answer', 'correct', 'correctanswer', 'key', 'answerkey', 'correctoption'],
   ci: ['ci'],
@@ -300,6 +301,9 @@ function read(opts) {
       ci, ex: withReasons,
       img: figs.length, figs,
     };
+    /* What it is about, for the link to its heart in Echo Studio (src/core/echostudy.js): a list, or names split by ; | or , */
+    const about = byField.has('topics') ? rec.fields.get(byField.get('topics')) : null, topics = (Array.isArray(about) ? about : typeof about === 'string' ? about.split(/[;|,]/) : []).map(t => String(t).trim()).filter(Boolean);
+    if (topics.length) q.topics = topics;
     if (reasons.length) q.why = texts.map((_, k) => (k === ci ? '' : whys[k] || ''));
     questions.push(q);
   }

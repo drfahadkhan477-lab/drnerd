@@ -99,6 +99,13 @@ beside it shows the slice that it cuts, live. Nothing is filmed or looked up:
   under Find a view says one thing to do next, worked out from how the plane
   held differs from the plane wanted.
 
+- **The score** (`src/core/echoacquire.js`): choosing a view starts an attempt.
+  Half of it is time, from the first movement until the view is held still, and
+  half is how direct the way was, in centimetres and degrees. Show me carries the
+  probe, so it is not scored. The two rules are this app's own and tell one
+  attempt from the next; they measure nobody's scanning. The best of the visit
+  stands on the view's button and is not kept.
+
 What it leaves out: chords, coronary arteries, movement with the breath, a
 patient who is turned on the left side, and any difference between one chest and
 the next. Continuous wave reads the speed along the cursor, so off the jet it
@@ -210,7 +217,7 @@ seventeen hearts on the screen with its name, signs, numbers, grades and
 outline held back, all ten views and every Doppler sample open, and five names
 to choose from (`src/core/echoblind.js`). The first answer stands. The verdict
 says what settles it and, for a wrong name, what that heart would have shown.
-The count is of this visit only and is not study data. The hearts left out of
+The count is of this visit only. The hearts left out of
 the pool are ones the pictures do not tell apart well enough. The five names
 and the lines that settle them are written for teaching and have had no
 clinical review.
@@ -241,6 +248,28 @@ The grade is held back on the screen until it is chosen,
 then shown on the table's own scale. Low-flow stenosis reads milder by velocity
 than its valve area, and the verdict says so. The grades are the bands already
 in `src/core/echo.js`; no number is new.
+
+Aortic regurgitation is graded by its pressure half-time, read off the leak's own
+trace. Its recipe was changed for that, since on the preset the half-time fell on
+either side of the 200 ms line by how it was read
+([the review](REVIEW-2026-12-28-echo.md)).
+
+**Versions.** Each of the seventeen has two further versions (`VERSIONS` in
+`src/core/echoheart.js`): the same heart in another patient, run by the same
+engine, in the same grade. A heart asked again is never in the version it was
+last asked in, so the sum has to be done again. A version takes the place of its
+heart, recipe and beat together, until the question is left.
+
+**Coming back.** A heart named wrongly gets a card on the study schedule
+(`src/core/echostudy.js`, the record's `hearts`), and is due the next day by the
+same FSRS as a question. Home offers it once no question is due, the Labs card
+counts it, and Unknown heart asks what is due first. Named rightly at first sight
+a heart gets no card. The grade that follows the name is practice, and does not
+move the card.
+
+**From a question.** Once a question is answered, its topic tags, or else its
+chapter, offer the heart in Echo Studio. The question's text is never read for it
+(`docs/CONTENT-SCHEMA.md`).
 
 Doppler can be sent to any of twelve samples on any heart. The outflow tract's
 pulsed trace is new: its speed is the valve's flow over a tract 2.2 cm across.

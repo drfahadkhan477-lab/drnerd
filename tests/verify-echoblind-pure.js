@@ -43,6 +43,22 @@ head('a fair question');
   ok('a name not offered is no answer, and the first answer stands', open && q.picked === wrong && !v.right && v.truth === q.id && v.instead === B.POOL[wrong].tell && J(B.tally([q])) === J({ right: 0, asked: 1 }), J(v).slice(0, 90));
 }
 
+head('the version it is asked in');
+{
+  const more = { versions: id => H.VERSIONS[id].length }, rnd = chance(11), asked = [], again = [], seen = {};
+  for (let i = 0; i < 900; i++) { const q = B.start(asked, rnd, more), was = asked.filter(x => x.id === q.id).pop(); if (was && was.version === q.version || q.version < 0 || q.version > H.VERSIONS[q.id].length) again.push(i); (seen[q.id] = seen[q.id] || new Set()).add(q.version); asked.push(q); }
+  ok('a heart asked again is never in the version it was last asked in, and every version comes up', again.length === 0 && IDS.every(id => seen[id] && seen[id].size === H.VERSIONS[id].length + 1), again.length + ' again');
+  ok('nor in the one the study record says it was last asked in', IDS.every(id => [0, 1, 2].every(was => [0, 0.5, 0.99].every(x => { const q = B.start([], () => x, Object.assign({ due: [id], was: () => was }, more)); return q.id === id && q.version !== was; }))));
+  const due = B.start(IDS.slice(0, 6), chance(2), { due: ['no-such-heart', IDS[2], IDS[9]] });
+  ok('a heart that is due is asked before any other, though it was asked a moment ago, and the question says so', due.id === IDS[2] && due.due === true && B.start([], chance(2)).due === false, due.id);
+  /* What is on the screen is that version: the trace, the calculator and the area, and after it the heart's own recipe again. */
+  const s = { tab: 'reference', fields: {}, review: { due: ['as'], was: { as: 0 } } }, own = G.read('as', 'aortic', E, true).note, engine = H.CASES.as; U.step(s, 'blind', () => 0); const v = s.blind.version;
+  U.step(s, 'trace', 'aortic'); const held = U.captionOf(s); U.step(s, 'name', 'as'); const after = U.captionOf(s), area = H.narrowed('as').aortic; U.step(s, 'disease', 'as'); const left = G.read('as', 'aortic', E, true).note;
+  ok('the heart on the screen is that version until the question is left, and its own recipe afterwards', v > 0 && held !== own && after === held && area === H.VERSIONS.as[v - 1].engine.valves.aortic[0] && left === own && H.CASES.as === engine && H.version('as') === 0, [own, held, left].join(' | '));
+  const p = { tab: 'reference', fields: {}, review: { due: ['as'], was: {} } }; U.step(p, 'blind', () => 0); const said = U.screenHtml(p); U.step(p, 'name', p.blind.options.find(x => x !== 'as')); p.blind.back = 'tomorrow'; const wrong = U.screenHtml(p); U.step(p, 'disease', '');
+  ok('due for review is said over the question and counted on its button, and named wrongly it says when it is back', said.includes('Due for review') && said.includes('1 due</span>') && wrong.includes('It comes back for review tomorrow') && !U.screenHtml({ tab: 'reference', fields: {} }).includes('echo-due'));
+}
+
 head('nothing on the screen names it');
 {
   const told = [];
@@ -88,15 +104,16 @@ head('the scan it is read beside');
 
 head('graded by the number on its trace');
 {
-  const at = id => { const s = { tab: 'reference', fields: {} }; U.step(s, 'blind', () => 0); s.blind = { id, options: [id].concat(B.POOL[id].with), done: false, picked: null, seen: [] }; U.step(s, 'name', id); return s; };
+  const at = (id, version) => { const s = { tab: 'reference', fields: {} }; U.step(s, 'blind', () => 0); s.blind = { id, version, options: [id].concat(B.POOL[id].with), done: false, picked: null, seen: [] }; U.step(s, 'name', id); return s; };
   ok('every heart graded is one the unknown heart can be', Object.keys(B.GRADES).every(id => B.POOL[id]), Object.keys(B.GRADES).join(' '));
-  const told = [], wrong = [];
-  for (const id of Object.keys(B.GRADES).filter(id => B.POOL[id] && !B.GRADES[id].pressure)) {
-    const s = at(id), g = B.GRADES[id], L = E.LESIONS.find(x => x.id === g.lesion); U.step(s, 'trace', g.trace);
-    const cap = U.captionOf(s), html = U.screenHtml(s), r = U.readOf(id), shown = (cap.match(/(\d+\.\d) (m\/s|cm²)/) || [])[1];
+  const told = [], wrong = [], values = {};
+  for (const id of Object.keys(B.GRADES).filter(id => B.POOL[id] && !B.GRADES[id].pressure)) for (let k = 0; k <= H.VERSIONS[id].length; k++) {
+    const s = at(id, k), g = B.GRADES[id], L = E.LESIONS.find(x => x.id === g.lesion); U.step(s, 'trace', g.trace);
+    const cap = U.captionOf(s), html = U.screenHtml(s), r = U.readOf(id), shown = (cap.match(g.half ? /halves in (\d+) ms/ : /(\d+\.\d) (m\/s|cm²)/) || [])[1];
     /* By PISA the number is worked out from the three the question gives, which are the heart's own (verify-echoheart-pure holds the shell to its orifice). */
     const ask = (html.match(/aliases at (\d+) cm\/s, ([\d.]+) cm from the orifice, and the leak peaks at ([\d.]+) m\/s/) || []).slice(1).map(Number), worked = ask.length ? +E.pisaEro(ask[1], ask[0], ask[2] * 100).toFixed(2) : NaN;
     if (/\bsevere|\bmild\b|moderate|progressive/i.test(cap) || !/Now grade it/.test(html) || !U.look(s).plain) told.push(id);
+    (values[id] = values[id] || []).push([cap + J(r.pisa || 0), r.grade.grade]);
     /* The value graded is the one the trace prints, and its grade is the table's for it. */
     if (g.pisa ? !(worked === r.value && Math.abs(r.value - H.CASES[id].engine.valves.mitral[1]) < 0.03 && r.grade.grade === E.grade(g.lesion, worked).grade && !/data-echo-do="measure"/.test(html)) : (+shown !== r.value || r.grade.grade !== E.grade(g.lesion, +shown).grade)) wrong.push(id + ' ' + (shown || J(ask)) + ' ' + r.value);
     U.step(s, 'grade', 'no such grade'); if (s.blind.graded) wrong.push(id + ' took a grade it does not have');
@@ -106,23 +123,27 @@ head('graded by the number on its trace');
   }
   ok('named, a heart graded by one number asks for it with nothing on the screen that gives the grade away', told.length === 0, told.join(' '));
   ok('the number graded is the one its trace prints, or by PISA the one its three given numbers make, which is its orifice, with the calculator out of reach; its grade the table\'s; a grade it does not have is no answer, and the first answer stands', wrong.length === 0, wrong.join(', '));
+  const same = Object.keys(values).filter(id => new Set(values[id].map(v => v[0])).size !== values[id].length || new Set(values[id].map(v => v[1])).size !== 1);
+  ok('every version of a graded heart gives other numbers to work from, and the same grade', Object.keys(values).length === 5 && same.length === 0, same.join(' ') || Object.keys(values).map(id => id + ' ' + values[id].length + ' ' + values[id][0][1]).join(', '));
   const low = at('lflg'); U.step(low, 'grade', U.readOf('lflg').grade.grade); const said = U.screenHtml(low);
   ok('low-flow stenosis reads milder by velocity than its valve area, and the verdict says the two disagree, and why', E.grade('as-ava', H.narrowed('lflg').aortic).grade === 'severe' && U.readOf('lflg').grade.grade !== 'severe' && /The two disagree/.test(said) && /0\.9 cm², <b>severe<\/b> by area/.test(said), U.readOf('lflg').grade.grade);
   /* The pressure: the jet's speed is the one its trace prints, the vena cava the heart's own, and the sum is done here. */
   const off = [], asked = Object.keys(B.GRADES).filter(id => B.GRADES[id].pressure), opts = h => [...h.matchAll(/data-echo-do="grade" data-value="(\d+)"/g)].map(m => +m[1]);
-  for (const id of asked) {
-    const s = at(id); U.step(s, 'trace', 'tricuspid');
+  const sums = {};
+  for (const id of asked) for (let k = 0; k <= H.VERSIONS[id].length; k++) {
+    const s = at(id, k); U.step(s, 'trace', 'tricuspid');
     const v = +(U.captionOf(s).match(/Peak (\d\.\d) m\/s/) || [])[1], html = U.screenHtml(s), cava = (html.match(/vena cava is ([\d.]+) cm across and narrows by (\d+)%/) || []).slice(1).map(Number);
-    const own = H.CASES[id].ivc || H.SHAPE.ivc, ra = own[0] > 2.1 && own[1] <= 0.5 ? 15 : own[0] <= 2.1 && own[1] > 0.5 ? 3 : 8, sum = Math.round(4 * v * v + ra), all = opts(html);
+    const own = H.CASES[id].ivc || H.SHAPE.ivc, ra = own[0] > 2.1 && own[1] <= 0.5 ? 15 : own[0] <= 2.1 && own[1] > 0.5 ? 3 : 8, sum = Math.round(4 * v * v + ra), all = opts(html); (sums[id] = sums[id] || []).push(sum);
     if (cava[0] !== own[0] || cava[1] !== Math.round(own[1] * 100)) off.push(id + ' cava ' + J(cava));
     if (J(all) !== J([0, 3, 8, 15].map(x => Math.round(4 * v * v + x))) || new Set(all).size !== 4 || !all.includes(sum)) off.push(id + ' choices ' + J(all));
     if (!U.look(s).plain || /data-echo-do="measure"/.test(html)) off.push(id + ' told');
     for (const x of all) {
-      const t = at(id); U.step(t, 'grade', '1'); if (t.blind.graded) off.push(id + ' took 1'); U.step(t, 'grade', String(x)); const h = U.screenHtml(t).match(/<div class="echo-grade-it"[\s\S]*?<\/div>/)[0], why = x === sum ? 'Right: ' + sum : x === all[0] ? 'the gradient alone' : 'right atrial pressure as ' + [3, 8, 15][all.indexOf(x) - 1] + ' mmHg';
+      const t = at(id, k); U.step(t, 'grade', '1'); if (t.blind.graded) off.push(id + ' took 1'); U.step(t, 'grade', String(x)); const h = U.screenHtml(t).match(/<div class="echo-grade-it"[\s\S]*?<\/div>/)[0], why = x === sum ? 'Right: ' + sum : x === all[0] ? 'the gradient alone' : 'right atrial pressure as ' + [3, 8, 15][all.indexOf(x) - 1] + ' mmHg';
       if (!h.includes('data-right="' + (x === sum) + '"') || !h.includes(why) || !h.includes('+ ' + ra + ' = ' + sum + ' mmHg')) off.push(id + ' ' + x + ' said wrong');
     }
   }
   ok('the right ventricle\'s pressure is the jet on its trace and the right atrial pressure of its own vena cava; each wrong choice is one mistake, and is told which', asked.length === 2 && off.length === 0, off.join(', '));
+  ok('and each version of the two asks for a pressure of its own', asked.every(id => new Set(sums[id]).size === sums[id].length && sums[id].length > 2), J(sums));
   /* It is called the pulmonary artery's too, which is so only where nothing is narrowed on the way out. */
   ok('no heart asked for it has a narrowed way out of the right ventricle', asked.every(id => (((H.CASES[id].engine || {}).valves || {}).pulmonic || [4])[0] >= 4), asked.join(' '));
   const none = at('hcm'); ok('a heart that is not graded by one number is not asked to be', !/Now grade it/.test(U.screenHtml(none)) && !U.look(none).plain);
@@ -142,17 +163,22 @@ head('what settles it is true of the heart');
   /* When in the beat each chamber caves in, at its deepest. */
   const caves = (id, k) => { let m = -1, at = -1; for (let t = 0; t < 1; t += 1 / 128) { const v = H.state(id, t)[k]; if (v > m) { m = v; at = t; } } return [m, at]; };
   const facts = [
-    ['as jet fast, ventricle good', most('as', 'aortic') >= 4 && ef('as') > 0.55], ['lflg jet moderate, ventricle weak and large', most('lflg', 'aortic') < 3 && most('lflg', 'aortic') > 1.8 && ef('lflg') < 0.35 && b('lflg', 'vlv').hi > 200],
-    ['hcm septum over the back wall, no fixed valve gradient', st('hcm', 0.1).tS > 1.6 * st('hcm', 0.1).tP && most('hcm', 'aortic') < 2.5 && most('hcm', 'outflow') > 4 && shape('hcm').avT === 0],
-    ['amyloid thick all round, small QRS, slow annulus', st('amyloid', 0.1).tP > 1.4 && shape('amyloid').low > 0.5 && shape('amyloid').spare === 1 && shape('amyloid').tissue[0] < 6], ['hfpef QRS full, cavity normal, a large atrium, slow annulus', shape('hfpef').low === 0 && bigLA('hfpef') && b('hfpef', 'vlv').hi < 140 && ef('hfpef') > 0.55 && shape('hfpef').tissue[0] < 7 && st('hfpef', 0.1).tS > 1.1],
-    ['hfref large and weak, nothing narrowed, no leak', b('hfref', 'vlv').hi > 200 && ef('hfref') < 0.35 && most('hfref', 'leak') === 0 && most('hfref', 'aortic') < 1.5], ['mr prolapse and a good ventricle', shape('mr').prol > 0.5 && ef('mr') > 0.6 && most('mr', 'leak') > 4], ['fmr tethered and weak', shape('fmr').teth > 0.5 && ef('fmr') < 0.45 && most('fmr', 'leak') > 2],
-    ['ms domed, slow, a large atrium', shape('ms').dome > 0.5 && G.read('ms', 'stenosis', E).ms > 2 * G.read('normal', 'stenosis', E).ms && bigLA('ms')], ['ar gap, diastolic jet, good ventricle', shape('ar').avGap > 0 && most('ar', 'aortic-leak') > 3 && b('ar', 'vlv').hi > 200 && ef('ar') > 0.6],
-    ['tamponade fluid, the atrium caving in before the ventricle, a full cava, E falling with a breath in by more than the 25% of its own line', shape('tamponade').eff > 1 && shape('tamponade').peri === 0 && caves('tamponade', 'raIn')[0] > 0.5 && caves('tamponade', 'rvIn')[0] > 0.5 && caves('tamponade', 'raIn')[1] < caves('tamponade', 'rvIn')[1] && full('tamponade') && swing('tamponade') > 0.25], ['constriction sac, no fluid, a bouncing septum, a full cava, brisk', shape('constriction').peri > 0.5 && shape('constriction').eff < 0.12 && shape('constriction').bounce > 0.5 && full('constriction') && shape('constriction').tissue[0] > shape('normal').tissue[0]],
+    ['as jet fast, ventricle good', () => most('as', 'aortic') >= 4 && ef('as') > 0.55], ['lflg jet moderate, ventricle weak and large', () => most('lflg', 'aortic') < 3 && most('lflg', 'aortic') > 1.8 && ef('lflg') < 0.35 && b('lflg', 'vlv').hi > 200],
+    ['hcm septum over the back wall, no fixed valve gradient', () => st('hcm', 0.1).tS > 1.6 * st('hcm', 0.1).tP && most('hcm', 'aortic') < 2.5 && most('hcm', 'outflow') > 4 && shape('hcm').avT === 0],
+    ['amyloid thick all round, small QRS, slow annulus', () => st('amyloid', 0.1).tP > 1.4 && shape('amyloid').low > 0.5 && shape('amyloid').spare === 1 && shape('amyloid').tissue[0] < 6], ['hfpef QRS full, cavity normal, a large atrium, slow annulus', () => shape('hfpef').low === 0 && bigLA('hfpef') && b('hfpef', 'vlv').hi < 140 && ef('hfpef') > 0.55 && shape('hfpef').tissue[0] < 7 && st('hfpef', 0.1).tS > 1.1],
+    ['hfref large and weak, nothing narrowed, no leak', () => b('hfref', 'vlv').hi > 200 && ef('hfref') < 0.35 && most('hfref', 'leak') === 0 && most('hfref', 'aortic') < 1.5], ['mr prolapse and a good ventricle', () => shape('mr').prol > 0.5 && ef('mr') > 0.6 && most('mr', 'leak') > 4], ['fmr tethered and weak', () => shape('fmr').teth > 0.5 && ef('fmr') < 0.45 && most('fmr', 'leak') > 2],
+    ['ms domed, slow, a large atrium', () => shape('ms').dome > 0.5 && G.read('ms', 'stenosis', E).ms > 2 * G.read('normal', 'stenosis', E).ms && bigLA('ms')], ['ar gap, diastolic jet, good ventricle', () => shape('ar').avGap > 0 && most('ar', 'aortic-leak') > 3 && b('ar', 'vlv').hi > 200 && ef('ar') > 0.6],
+    ['tamponade fluid, the atrium caving in before the ventricle, a full cava, E falling with a breath in by more than the 25% of its own line', () => shape('tamponade').eff > 1 && shape('tamponade').peri === 0 && caves('tamponade', 'raIn')[0] > 0.5 && caves('tamponade', 'rvIn')[0] > 0.5 && caves('tamponade', 'raIn')[1] < caves('tamponade', 'rvIn')[1] && full('tamponade') && swing('tamponade') > 0.25], ['constriction sac, no fluid, a bouncing septum, a full cava, brisk', () => shape('constriction').peri > 0.5 && shape('constriction').eff < 0.12 && shape('constriction').bounce > 0.5 && full('constriction') && shape('constriction').tissue[0] > shape('normal').tissue[0]],
     /* The 60 is read from the heart's own line on the Reference tab, the 60/60 sign. */
-    ['strain flat and still, its tricuspid gradient under the 60 of its own line', shape('rv-strain').flat > 0.5 && shape('rv-strain').rvStill > 0.5 && most('rv-strain', 'tricuspid') > 2 && ((line, tell) => line > 0 && tell === line && E.gradient(most('rv-strain', 'tricuspid')) < line)(+((E.DISEASES.find(d => d.id === 'rv-strain').quantitative.join(' ').match(/TR gradient under (\d+) mmHg/) || [])[1]), +((B.POOL['rv-strain'].tell.match(/gradient under (\d+) mmHg/) || [])[1]))], ['tr leaks with a round septum', shape('tr').flat === 0 && most('tr', 'tricuspid') > 1], ['ps fast out', most('ps', 'pulmonic') > 1.8 * most('normal', 'pulmonic') && shape('ps').avT === 0], ['pr back', most('pr', 'pulmonic-leak') > 1 && most('pr', 'aortic-leak') === 0],
-    ['normal thin, brisk, quiet', st('normal', 0.1).tS < 1.05 && shape('normal').tissue[0] >= 8 && ['leak', 'aortic-leak', 'tricuspid', 'pulmonic-leak'].every(t => most('normal', t) === 0)]];
-  const off = facts.filter(f => !f[1]).map(f => f[0]);
+    ['strain flat and still, its tricuspid gradient under the 60 of its own line', () => shape('rv-strain').flat > 0.5 && shape('rv-strain').rvStill > 0.5 && most('rv-strain', 'tricuspid') > 2 && ((line, tell) => line > 0 && tell === line && E.gradient(most('rv-strain', 'tricuspid')) < line)(+((E.DISEASES.find(d => d.id === 'rv-strain').quantitative.join(' ').match(/TR gradient under (\d+) mmHg/) || [])[1]), +((B.POOL['rv-strain'].tell.match(/gradient under (\d+) mmHg/) || [])[1]))], ['tr leaks with a round septum', () => shape('tr').flat === 0 && most('tr', 'tricuspid') > 1], ['ps fast out', () => most('ps', 'pulmonic') > 1.8 * most('normal', 'pulmonic') && shape('ps').avT === 0], ['pr back', () => most('pr', 'pulmonic-leak') > 1 && most('pr', 'aortic-leak') === 0],
+    ['normal thin, brisk, quiet', () => st('normal', 0.1).tS < 1.05 && shape('normal').tissue[0] >= 8 && ['leak', 'aortic-leak', 'tricuspid', 'pulmonic-leak'].every(t => most('normal', t) === 0)]];
+  const off = facts.filter(f => !f[1]()).map(f => f[0]);
   ok('one line of facts for each of the ' + IDS.length + ' hearts, and each is so', facts.length === IDS.length && off.length === 0, off.join('; '));
+  /* The same is asked of every version, for the question says the same of it. The others stay their own recipes, which is what
+     a heart is compared with. */
+  const strays = []; let asked = 0;
+  for (const f of facts) { const id = f[0].split(' ')[0] === 'strain' ? 'rv-strain' : f[0].split(' ')[0]; for (let k = 1; k <= (H.VERSIONS[id] || []).length; k++) { H.useVersion(id, k); asked++; if (H.version(id) !== k || !f[1]()) strays.push(f[0] + ' in version ' + k); } H.useVersion(id, 0); }
+  ok('and it is so of each of their versions', asked === IDS.reduce((n, id) => n + H.VERSIONS[id].length, 0) && asked >= 2 * IDS.length && strays.length === 0, strays.join('; ') || asked + ' versions');
 }
 
 head('the outflow tract, and the area it gives');

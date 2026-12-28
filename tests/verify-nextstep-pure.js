@@ -43,6 +43,8 @@ head('one step, in order');
   ok('then the reviews due, before what was left longer ago', J(says({ ...all, left: [deck('Rhythm', 30)] })) === J(['Review 16 due', '', 'startDue', {}]), J(says({ ...all, left: [deck('Rhythm', 30)] })));
   ok('then what was left longer ago', J(says({ left: [deck('Rhythm', 30)], plan: 8 })) === J(['Resume Rhythm', '7 of 20', 'startChapter', { ch: 'Rhythm' }]));
   ok('then minutes of the plan', J(says({ plan: 8 })) === J([`Study ${N.PLAN_MIN} minutes`, '8 questions, none due', 'startPlan', { plan: N.PLAN_MIN }]), J(says({ plan: 8 })));
+  ok('Echo Studio\'s hearts come after the questions due and before what was left longer ago, one or many',
+     J(says({ hearts: 2, left: [deck('Rhythm', 30)], plan: 8 })) === J(['Name 2 hearts due', 'Echo Studio', 'startHearts', {}]) && says({ hearts: 1 })[0] === 'Name 1 heart due' && says({ hearts: 2, due: 3 })[0] === 'Review 3 due' && says({ hearts: 2, left: [deck('Valves', 1)] })[0] === 'Resume Valves', J(says({ hearts: 2, left: [deck('Rhythm', 30)], plan: 8 })));
   ok('and with nothing left, due or to plan, no step', step({}).got === null);
   ok('with nothing due, what is resumed says no more than its place', J(says({ left: [deck('Valves', 1)] })) === J(['Resume Valves', '7 of 20', 'startChapter', { ch: 'Valves' }]));
 }
@@ -107,7 +109,7 @@ head('the page hands it over');
   ok('the module slotted once, then NEXT_ENV, then nextStep() as one line, which Home\'s kit lends', n(SLOT) === 1 && PAGE.indexOf(SLOT) < PAGE.indexOf('const NEXT_ENV=') && n('function nextStep(){ return NextStep.now(NEXT_ENV); }') === 1 && /CH_COLORS,nextStep,dailyHtml\}\)\};/.test(PAGE));
   const mod = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'nextstep.js'), 'utf8'));
   const asked = [...new Set([...mod.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort(), given = [...text.matchAll(/[{,]\s*(\w+):/g)].map(m => m[1]).sort();
-  ok('every part the module asks of env, NEXT_ENV gives, and nothing more', asked.length === 7 && J(asked) === J(given), J([asked, given]));
+  ok('every part the module asks of env, NEXT_ENV gives, and nothing more', asked.length === 8 && J(asked) === J(given), J([asked, given]));
   const c = { calls: [], S: { mock: null, resume: 'RESUME' }, POOL: 'POOL', CH_SHORT: { 'Valvular Disease': 'Valves' }, Resume: { unfinished: (...a) => (c.calls.push(['unfinished', ...a]), []) }, Date: { now: () => NOW },
     dueQuestions: () => [1, 2, 3], newQuestionsForReview: k => (c.calls.push(['new', k]), [1, 2]), planNow: m => (c.calls.push(['plan', m]), { items: [1, 2, 3, 4] }) };
   vm.createContext(c);

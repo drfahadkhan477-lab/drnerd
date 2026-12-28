@@ -321,5 +321,11 @@ ok('contextual measurements render interpretation instead of a fabricated normal
 ok('guidance links and calculator limitations reach the screen',
    U.screenHtml({}).includes('https://www.asecho.org/guideline/left-ventricular-diastolic-function-by-echo/') &&
    U.calculatorHtml({}).includes('spontaneous breathing') && U.calculatorHtml({}).includes('primary MR'));
+{
+  const html = f => U.resultsHtml(f), low = html({ trVmax: 2.7 }), mid = html({ trVmax: 3.1 }), high = html({ trVmax: 3.8 }), said = h => (h.match(/data-echo-res="ph"[\s\S]*?<\/details>/) || [''])[0].replace(/<details[\s\S]*/, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  ok('a tricuspid velocity alone gives the probability of pulmonary hypertension, with the other signs and without them, and its source', /hypertension Low Intermediate with other signs from two or more/.test(said(low)) && /hypertension Intermediate High with other signs/.test(said(mid)) && /hypertension High With or without other signs/.test(said(high)) && [low, mid, high].every(h => /ESC\/ERS 2022, Figure 5/.test(h) && /TAPSE over systolic/.test(h) && !/Enter measurements/.test(h)), said(mid));
+  ok('and none without one', !html({ ivcD: 2 }).includes('data-echo-res="ph"') && !html({ trVmax: -1 }).includes('data-echo-res="ph"') && html({}).includes('Enter measurements'));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

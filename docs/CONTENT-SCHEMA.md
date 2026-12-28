@@ -47,6 +47,7 @@ extra/<name>          packages only: the reference notes' seed and figure files
 | `img` | — | how many figures the question declares |
 | `figs` | — | the figure file names, each present under `figures/` |
 | `flag` | — | a caveat shown with the question |
+| `topics` | — | what it is about: a list of names, or one string split by commas |
 
 Other fields ride along untouched; the schema names what is checked, not all
 that may be there.
@@ -57,6 +58,14 @@ text), an option with no `l` gets the letter its place gives it, a question
 with no `img` gets the number of figures it names, and one with no `n` gets
 its place in its chapter. A field the bank gives is kept as it is. A question
 whose `img` disagrees with its `figs` is refused, as extraction refuses it.
+
+`topics` is read for one thing: once a question is answered, a topic that is
+a heart Echo Studio draws ("Cardiac tamponade", "aortic stenosis") offers that
+heart beside the commentary. The names it knows are `TOPICS` in
+`src/core/echostudy.js`; capitals and punctuation do not matter. A question
+with no `topics` offers its chapter's hearts instead, where the chapter has
+any, and says they are the chapter's. The stem, the options and the commentary
+are never read for it. ACCSAP's export has no such field.
 
 An option's `p` is the share of candidates who chose it, in percent: ACCSAP's
 peer statistics. A question whose options all carry one shows them (the answer

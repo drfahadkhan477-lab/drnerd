@@ -26,6 +26,9 @@
                                labels   [name, x, y]          marks   where each sign is: [x, y, radius]
                                ghost    the outlines the normal heart is laid over another by
      ecg(f, low)             the ECG at fraction f of the beat, in mV
+     VERSIONS                further patients with the same heart, each a change on its recipe: 1 is the first, 0 the recipe
+     useVersion(id, k)       that heart is version k from now on, wherever it is read; with no id every heart is its own recipe
+     version(id)             which one it is
      POSES                   the views that can be drawn
      TISSUE                  the tissues, as src/core/echoscan.js reads them
 
@@ -110,15 +113,19 @@ const CASES = {
   hfpef: { from: 'hfpef', engine: { la: { ees: 0.5 }, lv: { lam: 0.054 }, stressed: 1620 },
     tS: 1.2, tP: 1.18, laK: 1.12, ivc: [2.0, 0.45], tissue: [5, 7, 6], tapseK: 1.15 },
   /* The three hearts the catheter already solved. Their recipes match EchoPath, and they do not retune the held stenosis and leak. */
-  /* Its leak is the preset's, written here so the colour can draw the shells for that orifice (`ero`, below). */
-  ar: { from: 'ar', engine: { valves: { aortic: [4.0, 0.65] } },
+  /* Its leak is the preset's, written here so the colour can draw the shells for that orifice (`ero`, below). Its aorta is
+     stiffer than the preset's and its ventricle a little too: the two pressures then meet sooner, as they do once a large leak
+     is no longer borne well, and the half-time is clear of the 200 ms line however it is read. On the preset it was read as 175
+     or 198 ms by where the line is laid (docs/REVIEW-2026-12-28-echo.md). */
+  ar: { from: 'ar', engine: { valves: { aortic: [4.0, 0.65] }, sys: { ca: 1.2 }, lv: { lam: 0.022 } },
     avT: 0.15, avOpen: 0.92, avGap: 0.5, deep: 1, tissue: [9, 8, 9], tapseK: 1.12 },
   hfref: { from: 'hfref', engine: {},
     thicken: 0.7, laK: 1.08, ivc: [2.1, 0.40], tissue: [6, 7, 6], tapseK: 1.40 },
   lflg: { engine: { valves: { aortic: [0.9, 0] }, lv: { ees: 0.8, vd: 45, p0: 0.6, v0: 85, lam: 0.022 }, stressed: 1600 },
     avT: 0.85, avOpen: 0.62, thicken: 0.75, tissue: [6, 8, 6], tapseK: 1.42 },
   /* Right-heart lesions. They do not retune the held left-heart recipes. */
-  tr: { engine: { valves: { tricuspid: [7.0, 0.50] }, ra: { v0: 36 }, stressed: 1750 },
+  /* Full enough that its right atrium is at the pressure its wide vena cava says, for its pressure is asked for (echoblind.js). */
+  tr: { engine: { valves: { tricuspid: [7.0, 0.50] }, ra: { v0: 36 }, stressed: 2000, pul: { r: 0.15 } },
     tr: 1, rvBig: 0.35, ivc: [2.2, 0.38], tissue: [9, 8, 9] },
   ps: { engine: { valves: { pulmonic: [1.1, 0] } },
     tissue: [8, 8, 8], tapseK: 1.10 },
@@ -145,12 +152,47 @@ const CASES = {
     mvT: 1, mvOpen: 0.72, deep: 1, tissue: [8, 7, 8], tapseK: 1.15 },
 };
 
+/* ── the versions ─────────────────────────────────────────────────────────────────────────────────────
+   Further patients with the same heart, for an unknown one to be asked again with other numbers: each a change on the recipe
+   above, run by the same engine. Every one stays in its heart's grade, and what settles the heart is true of it
+   (tests/verify-echoblind-pure.js asks each what it asks the recipe). Fitted by running them, not taken from patients. */
+const VERSIONS = {
+  normal: [{ engine: { lv: { ees: 2.8 }, stressed: 1180 } }, { engine: { lv: { ees: 2.3 }, stressed: 960 }, asc: 2.8, tS: 0.82, tP: 0.80 }],
+  as: [{ engine: { valves: { aortic: [0.92, 0] } } }, { engine: { valves: { aortic: [0.76, 0] } } }],
+  lflg: [{ engine: { valves: { aortic: [0.95, 0] }, lv: { ees: 0.7 } } }, { engine: { valves: { aortic: [0.98, 0] }, lv: { ees: 0.78 } } }],
+  hcm: [{ engine: { lv: { ees: 5.0 } }, tS: 2.2, tP: 1.1 }, { engine: { stressed: 1450 }, tS: 1.8, tP: 1.0 }],
+  amyloid: [{ engine: { stressed: 2000 }, tS: 1.5, tP: 1.45 }, { engine: { lv: { lam: 0.062 } }, tS: 1.75, tP: 1.68 }],
+  hfpef: [{ engine: { lv: { lam: 0.050 } }, tS: 1.15, tP: 1.13 }, { engine: { lv: { ees: 3.6 }, stressed: 1720 }, tS: 1.3, tP: 1.26 }],
+  hfref: [{ engine: { lv: { ees: 0.75 } } }, { engine: { lv: { ees: 0.5 }, stressed: 1650 } }],
+  mr: [{ engine: { valves: { mitral: [5, 0.50] }, sys: { r: 0.74 } } }, { engine: { valves: { mitral: [5, 0.68] } }, tapseK: 1.12 }],
+  fmr: [{ engine: { valves: { mitral: [5, 0.27] } } }, { engine: { valves: { mitral: [5, 0.36] }, lv: { ees: 0.85 } } }],
+  ms: [{ engine: { valves: { mitral: [0.95, 0] }, la: { lam: 0.09 } } }, { engine: { valves: { mitral: [0.88, 0] }, la: { lam: 0.08 } } }],
+  ar: [{ engine: { valves: { aortic: [4.0, 0.70] } } }, { engine: { valves: { aortic: [4.0, 0.78] } } }],
+  tamponade: [{ engine: { peri: { fluid: 580 } } }, { engine: { peri: { fluid: 612 } } }],
+  constriction: [{ engine: { stressed: 2350 } }, { engine: { stressed: 2550 } }],
+  'rv-strain': [{ engine: { rv: { ees: 0.38 } } }, { engine: { rv: { ees: 0.29 }, stressed: 2150 } }],
+  tr: [{ engine: { stressed: 2050, pul: { r: 0.2, ca: 3 }, rv: { ees: 0.75 } } }, { engine: { stressed: 1500, pul: { r: 0.2 } }, ivc: [2.3, 0.58] }],
+  ps: [{ engine: { valves: { pulmonic: [0.9, 0] } }, tapseK: 1.20 }, { engine: { valves: { pulmonic: [1.35, 0] } } }],
+  pr: [{ engine: { valves: { pulmonic: [4.0, 0.30] } } }, { engine: { valves: { pulmonic: [4.0, 0.50] } } }],
+};
+
 /* ── the beat ─────────────────────────────────────────────────────────────────────────────────────────
    echobeats.js holds each channel as a string, one character for each of its 64 levels, between its lowest and highest.
    Read between samples by a cubic that also smooths the steps. */
 const LEVELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const BREATH = 5;                                      // beats to a breath: 0.8 s and 4 s, the engine's own
 const decoded = {}, liveBeats = {};
+/* A version takes the place of its heart, recipe and beat together, so that all that reads the heart reads the version: the
+   picture, its Doppler, its sounds, the calculator and the engine when a control is moved (src/core/echolive.js). */
+const FIRST = Object.assign({}, CASES), worn = {};
+const over = (a, b) => { const o = Object.assign({}, a); Object.keys(b || {}).forEach(k => { o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? over(a && a[k], b[k]) : b[k]; }); return o; };
+const version = id => worn[id] || 0;
+function useVersion(id, k) {
+  if (!id) { Object.keys(worn).forEach(x => useVersion(x, 0)); return; }
+  const v = (VERSIONS[id] || [])[k - 1], n = v ? k : 0; if (n === version(id)) return;
+  if (n) worn[id] = n; else delete worn[id];
+  CASES[id] = v ? over(FIRST[id], v) : FIRST[id]; useBeat(id, null);
+}
 /* Each installed beat gets a new revision. A later solve can keep the same
    rate, rhythm and sample count while the channels change, and a picture that
    cached the previous beat has to see that it is no longer the same beat. */
@@ -165,7 +207,7 @@ function useBeat(id, packed) {
 function beat(id) {
   if (liveBeats[id]) return liveBeats[id];
   if (decoded[id]) return decoded[id];
-  const D = root.EchoBeats, raw = D.data[id], n = D.n * raw.beats, ch = {};
+  const D = root.EchoBeats, raw = D.data[id + (worn[id] ? '~' + worn[id] : '')], n = D.n * raw.beats, ch = {};
   D.channels.forEach((name, c) => {
     const a = new Float32Array(n), lo = raw.lo[c], hi = raw.hi[c];
     for (let i = 0; i < n; i++) a[i] = lo + (hi - lo) * LEVELS.indexOf(raw.s[c * n + i]) / 63;
@@ -553,5 +595,5 @@ function pose(view, s) {
   return q;
 }
 
-root.EchoHeart = { TISSUE, CASES, SHAPE, BASE, LEVELS, BREATH, POSES, DAGGER, dagger, state, blend, pose, ecg, beat, useBeat, read, breath, narrowed, hump, smooth, mix, clamp, curve, lvAcross, lvAlong };
+root.EchoHeart = { TISSUE, CASES, VERSIONS, useVersion, version, SHAPE, BASE, LEVELS, BREATH, POSES, DAGGER, dagger, state, blend, pose, ecg, beat, useBeat, read, breath, narrowed, hump, smooth, mix, clamp, curve, lvAcross, lvAlong };
 })(typeof window !== 'undefined' ? window : module.exports);

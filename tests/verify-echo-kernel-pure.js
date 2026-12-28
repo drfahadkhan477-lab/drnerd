@@ -110,5 +110,15 @@ head('circulation driver and hybrid Echo beats');
 head('gain is not physiology');
 ok('EchoLive has no gain field', L.defaults().gain === undefined && L.REST.gain === undefined);
 
+head('a half-time at another rate');
+{
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/core/echosigns.js'), 'utf8'), shim, { filename: 'core/echosigns' });
+  const G = shim.EchoSigns, valve = H.narrowed('ms').mitral, area = hr => { L.apply('ms', { hr }); const r = G.read('ms', 'stenosis', E), b = H.beat('ms'); return { a: E.mvaByPht(r.ms), ms: r.ms, beat: b.beatSec }; };
+  /* The slope is measured in beats. Taken as beats of 0.8 s whatever the rate, this 1.0 cm² valve read as 1.67 at 55 a minute and
+     0.63 at 90. In its own seconds it reads 1.22 and 0.76: what is left is the line, laid along a longer or shorter diastole. */
+  const at = [55, 75, 90].map(area); L.clear('ms');
+  ok('the half-time is in the beat\'s own seconds, so the mitral area stays within a quarter of the valve\'s when the rate is changed', at[0].beat > 1.05 && at[2].beat < 0.7 && at.every(x => Math.abs(x.a - valve) < 0.25 * valve), at.map(x => x.ms + ' ms, ' + x.a.toFixed(2) + ' cm²').join('; '));
+}
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

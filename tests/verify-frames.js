@@ -38,6 +38,7 @@ const ok = (label, cond, detail = '') => {
   console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
 };
 let section = '';
+const J = JSON.stringify;
 const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
 (async () => {
@@ -92,6 +93,21 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     ok('and they start again when it is shown', HERO.every(id => (named(back, id) || {}).total > 0), say(back));
   }
 
+  /* WebKit drops a click whose text was taken out between the press and the release (0 of 20 kept, 20 of 20 in Chromium,
+     28 December 2026), so nothing that is pressed may rewrite itself by replacing what is in it while nobody has touched it.
+     Watched on each screen below once it has settled; a planted button that does it is caught, or this watches nothing. */
+  await page.evaluate(() => {
+    const seen = window.__swaps = {}, watch = new MutationObserver(l => l.forEach(m => {
+      const at = m.target.closest && m.target.closest('button,a,summary,label,select,[role="button"],[data-action]'); if (!at || !m.removedNodes.length) return;
+      const name = at.id ? '#' + at.id : at.className || at.tagName; seen[name] = (seen[name] || 0) + 1; }));
+    window.__watchSwaps = on => { if (on) watch.observe(document.body, { childList: true, subtree: true }); else watch.disconnect(); };
+  });
+  const swaps = [];
+  const swapped = async (where, meanwhile) => {
+    await page.evaluate(() => __watchSwaps(true)); const got = await meanwhile();
+    const names = await page.evaluate(() => { __watchSwaps(false); const out = Object.keys(__swaps).map(k => k + ' ' + __swaps[k]); Object.keys(__swaps).forEach(k => { delete __swaps[k]; }); return out; });
+    swapped.got = got; return names.map(n => where + ' ' + n);
+  };
   head('off screen, after a move has settled');
   for (const [where, go, want, lab] of [
     ['the Brain page of home', () => homeGo(1), () => S.screen === 'home' && homePage === 1],
@@ -105,10 +121,25 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     await page.evaluate(go);
     await settled(page, want, { label: where });
     await page.waitForTimeout(1500);   // the slide or the screen change, which may draw a few frames as it moves
-    const rows = await measure();
+    swaps.push(...await swapped(where, measure));
+    const rows = swapped.got;
     ok(`${where}: no canvas draws off screen`, rows.every(r => r.offscreen === 0), say(rows));
     if (lab) ok('and the Lab\'s monitor is one of those drawing, so the Lab measured something', !!named(rows, '#labCanvas'), say(rows));
   }
+  /* Echo Studio's two moving screens are watched for this alone: the film each picture is made on is a canvas that is never in the
+     page, which the meter counts as off screen. */
+  for (const [where, go, want] of [
+    ['Echo Studio', () => goEcho(), () => S.screen === 'echo' && !!document.querySelector('.echo-screen canvas')],
+    ['the Echo Simulator', () => document.querySelector('[data-echo-tab="sim"]').click(), () => { const v = EchoSimUI.view(); return !!v && v.state().frames > 1; }],
+  ]) {
+    await page.evaluate(go); await settled(page, want, { label: where }); await page.waitForTimeout(1000);
+    swaps.push(...await swapped(where, () => page.waitForTimeout(WINDOW)));
+  }
+  await page.evaluate(() => goLab()); await settled(page, () => S.screen === 'lab' && !!document.getElementById('physioCanvas'), { label: 'the Lab again' }); await page.waitForTimeout(1500);
+  const planted = await page.evaluate(async () => {
+    const b = document.createElement('button'); b.id = 'planted'; b.textContent = 'one'; document.body.appendChild(b); __watchSwaps(true);
+    b.firstChild.data = 'two'; await new Promise(r => setTimeout(r, 30)); const over = !!__swaps['#planted']; b.textContent = 'three'; await new Promise(r => setTimeout(r, 30)); const swapped = __swaps['#planted']; __watchSwaps(false); b.remove(); return { over, swapped }; });
+  ok('nothing that is pressed replaces its own text while nobody has touched it, on any of these screens, where a button that did would be caught', swaps.length === 0 && planted.swapped === 1 && !planted.over, J([swaps, planted]));
   /* The cardiac-cycle diagram sits below the fold on the Lab at this size: it drew every frame there until src/ui/wiggers.js
      stopped drawing out of view. Scrolled to, it must draw again, or "nothing off screen" would be bought by drawing nothing. */
   {

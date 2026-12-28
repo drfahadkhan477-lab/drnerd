@@ -190,6 +190,7 @@ ignored:
 | commentary | explanation, rationale, commentary, critique, discussion | |
 | reasons | why A …, reason A … | why that option is wrong, shown after the commentary |
 | peers | percent A …, pct A …, p A … | the share of candidates who chose it, 0 to 100: for every option of a question, or for none |
+| topics | topics, topic tags, tags | what the question is about, split by `;`, `\|` or `,`: a heart Echo Studio draws is offered beside it once it is answered (`docs/CONTENT-SCHEMA.md`) |
 | figures | figures, figure, images, image | file names in a `figures/` folder beside the file (or `--figures`), split by `;`, `\|` or `,` |
 | number | n, item, item number, number | the number the app shows beside the chapter; its place in its chapter otherwise |
 

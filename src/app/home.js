@@ -349,7 +349,7 @@ function labsHtml(S, CHAPTERS, dueN, kit){
       <button class="lab-card lab-echo" data-action="goEcho">
         <svg class="lab-art lab-art-echo" viewBox="0 0 240 120" aria-hidden="true"><path d="M120 6 30 114M120 6l90 108"/><path class="la-w1" d="M66 70a70 70 0 0 1 108 0"/><path class="la-w2" d="M48 92a96 96 0 0 1 144 0"/><path class="la-w3" d="M84 48a44 44 0 0 1 72 0"/></svg>
         <span class="lab-ic" aria-hidden="true">${icon('waveform')}</span>
-        <span class="lab-txt"><b>Echo Studio</b><i>Views, findings and the arithmetic</i></span>
+        <span class="lab-txt"><b>Echo Studio</b><i>${kit.hearts?`${kit.hearts} heart${kit.hearts===1?'':'s'} due for review`:'Views, findings and the arithmetic'}</i></span>
         <span class="lab-go" aria-hidden="true">Open ${icon('arrow-right','icon-sm')}</span>
       </button>
       <button class="lab-card lab-practice" data-action="goPractice">
@@ -510,7 +510,7 @@ function helloSeen(env){
 }
 function showHello(env){
   if(helloSeen(env)) return false;
-  try{ const S=env.state(); if(S.srs&&Object.keys(S.srs).length) return false; }catch(_){}
+  try{ const S=env.state(); if([S.srs,S.hearts].some(cards=>cards&&Object.keys(cards).length)) return false; }catch(_){}
   try{ const LOG=env.log(); if(LOG&&LOG.length) return false; }catch(_){}
   return true;
 }

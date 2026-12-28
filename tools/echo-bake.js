@@ -31,13 +31,16 @@ function deep(a, b) {
   for (const k of Object.keys(b || {})) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? deep(a[k] || {}, b[k]) : b[k];
   return o;
 }
+/* Every heart, and every version of one (EchoHeart.VERSIONS), under the name its beat is kept by: 'as', 'as~1'. */
+const names = () => [].concat(...Object.keys(EchoHeart.CASES).map(id => [id].concat((EchoHeart.VERSIONS[id] || []).map((_, i) => id + '~' + (i + 1)))));
 /* The engine's settings for a recipe: BASE, then the preset it starts from, then its own changes. */
-function recipe(id) {
-  const c = EchoHeart.CASES[id], p = deep(deep(EchoHeart.BASE, c.from ? Circulation.PRESETS[c.from] : {}), c.engine);
+function recipe(name) {
+  const [id, k] = name.split('~'); EchoHeart.useVersion(id, Number(k) || 0);
+  const c = EchoHeart.CASES[id]; EchoHeart.useVersion(id, 0); const p = deep(deep(EchoHeart.BASE, c.from ? Circulation.PRESETS[c.from] : {}), c.engine);
   return c.beats ? p : deep(p, { resp: { depth: 0 } });
 }
 function run(id) {
-  const beats = EchoHeart.CASES[id].beats || 1, dt = 0.0005, r = Circulation.simulate(recipe(id), { seconds: SECONDS, dt, keep: beats * 0.8, every: Math.round(0.8 / N / dt) });
+  const beats = EchoHeart.CASES[id.split('~')[0]].beats || 1, dt = 0.0005, r = Circulation.simulate(recipe(id), { seconds: SECONDS, dt, keep: beats * 0.8, every: Math.round(0.8 / N / dt) });
   if (Math.abs(r.beat - 0.8) > 1e-9 || r.t.length < beats * N) throw new Error(id + ': the engine gave ' + r.t.length + ' samples of a ' + r.beat + ' s beat');
   const V = r.p.valves, through = (q, area, z) => q > 0 ? q / (area * Math.max(0.3, z)) / 100 : 0, across = (up, down) => Math.sqrt(Math.max(0, up - down) / 4);
   const ch = {}; CHANNELS.forEach(c => { ch[c] = []; });
@@ -47,11 +50,11 @@ function run(id) {
     ch.umv.push(r.qmv[i] > 0 ? through(r.qmv[i], V.mitral[0], r.zmv[i]) : V.mitral[1] ? -across(r.plv[i], r.pla[i]) : 0);
     ch.uav.push(r.qav[i] > 0 ? through(r.qav[i], V.aortic[0], r.zav[i]) : V.aortic[1] && r.zav[i] < 0.05 ? -across(r.pao[i], r.plv[i]) : 0); ch.utr.push(across(r.prv[i], r.pra[i])); ch.upv.push(r.qpv[i] > 0 ? through(r.qpv[i], V.pulmonic[0], r.zpv[i]) : V.pulmonic[1] && r.zpv[i] < 0.05 ? -across(r.ppa[i], r.prv[i]) : 0);
   }
-  return { beats, ch, params: r.p };
+  return { beats, ch, params: r.p, raw: r };
 }
 function bake() {
   const data = {};
-  for (const id of Object.keys(EchoHeart.CASES)) {
+  for (const id of names()) {
     const r = run(id), lo = [], hi = []; let s = '';
     for (const c of CHANNELS) {
       const a = r.ch[c], l = Math.min(...a), h = Math.max(...a); lo.push(round(l)); hi.push(round(h));
@@ -76,7 +79,7 @@ ${rows.join('\n')}
 })(typeof window !== 'undefined' ? window : module.exports);
 `;
 }
-module.exports = { bake, run, recipe, text, FILE, CHANNELS };
+module.exports = { bake, run, recipe, names, text, FILE, CHANNELS };
 
 if (require.main === module) {
   const now = text(bake()), was = fs.existsSync(FILE) ? fs.readFileSync(FILE, 'utf8') : '';
@@ -85,5 +88,5 @@ if (require.main === module) {
     process.exit(now === was ? 0 : 1);
   }
   fs.writeFileSync(FILE, now);
-  console.log(`wrote src/core/echobeats.js (${(now.length / 1024).toFixed(1)} KB, ${Object.keys(EchoHeart.CASES).length} hearts)`);
+  console.log(`wrote src/core/echobeats.js (${(now.length / 1024).toFixed(1)} KB, ${names().length} hearts and versions)`);
 }

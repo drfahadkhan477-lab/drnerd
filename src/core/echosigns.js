@@ -164,18 +164,24 @@ const one = x => Math.abs(x).toFixed(1);
 const WAY = { aortic: -1, lvot: -1, outflow: -1, leak: -1, tricuspid: -1, pulmonic: -1, 'aortic-leak': 1, 'pulmonic-leak': 1 };
 /* The area under a trace over one beat, on the side its jet is: a velocity time integral, in cm. */
 function integral(id, name) { const T = TRACES[name], b = H.beat(id), way = WAY[name]; let x = 0; for (let i = 0; i < 128; i++) x += Math.max(0, way * T.v(id, H.state(id, i / 128), i / 128)); return x / 128 * (b.beatSec || 0.8) * 100; }
+/* The straight line laid along a diastolic slope from its peak at t0 to the atrium's kick, and how long the gradient takes to
+   halve along it, in ms to the nearest ten: the velocity has then fallen to 0.707 of where the line starts. The slope is in beats,
+   so the beat's own length turns it into time. */
+function slopeOf(id, name, t0) {
+  const T = TRACES[name]; let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let f = t0 + 0.02; f < 1.0; f += 1 / 128) { const v = T.v(id, H.state(id, f), f), x = f - t0; n++; sx += x; sy += v; sxx += x * x; sxy += x * v; }
+  const per = (n * sxy - sx * sy) / (n * sxx - sx * sx), top = (sy - per * sx) / n;
+  return { slope: { t: t0, v: top, per }, ms: Math.round(top * (1 - Math.SQRT1_2) / -per * (H.beat(id).beatSec || 0.8) * 100) * 10 };
+}
 function read(id, name, E, plain) {
   const T = TRACES[name], out = [];
   if (name === 'inflow' || name === 'stenosis') {
     const e = peak(id, name, 0, 0.66, 0.95), a = peak(id, name, 1, 0, 0.22), kick = Math.abs(a.v) > 0.12 && a.t > 1;   // a flow that only falls through the window has its most at the start of it, and no A wave
     out.push({ t: e.t, v: e.v, text: 'E ' + one(e.v) }); if (kick) out.push({ t: a.t, v: a.v, text: 'A ' + one(a.v) });
     if (name === 'stenosis') {                                   // the slope before the atrium's kick, carried on to where the gradient has halved
-      let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
-      for (let f = e.t + 0.02; f < 1.0; f += 1 / 128) { const v = T.v(id, H.state(id, f), f), x = f - e.t; n++; sx += x; sy += v; sxx += x * x; sxy += x * v; }
-      const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx), top = (sy - slope * sx) / n, ms = Math.round(top * (1 - Math.SQRT1_2) / -slope * 80) * 10;
-      const area = E.mvaByPht(ms);
+      const s = slopeOf(id, name, e.t), ms = s.ms, area = E.mvaByPht(ms);
       if (!(ms > 0) || area == null) return { marks: out, note: 'Pressure half-time could not be read from this beat.' };
-      return { marks: out, slope: { t: e.t, v: top, per: slope }, ms, note: 'The gradient halves in ' + ms + ' ms: ' + area.toFixed(1) + ' cm² by pressure half-time.' };
+      return { marks: out, slope: s.slope, ms, note: 'The gradient halves in ' + ms + ' ms: ' + area.toFixed(1) + ' cm² by pressure half-time.' };
     }
     if ((H.CASES[id] || {}).beats) {
       const all = [0, 1, 2, 3, 4].map(n => peak(id, name, n, 0.66, 0.95)), hi = all.reduce((x, y) => y.v > x.v ? y : x), lo = all.reduce((x, y) => y.v < x.v ? y : x);
@@ -199,7 +205,9 @@ function read(id, name, E, plain) {
   if (name === 'aortic-leak') {
     const leak = peak(id, name, 0, 0.62, 0.96, WAY[name]), shownLeak = +Math.abs(leak.v).toFixed(1);
     if (shownLeak < 0.3) return { marks: [], note: 'No jet to measure here.' };
-    return { marks: [{ t: leak.t, v: leak.v, text: shownLeak.toFixed(1) + ' m/s' }], note: 'Diastolic regurgitant velocity ' + shownLeak.toFixed(1) + ' m/s. This teaching trace is the engine\'s leak, not a graded patient study.' };
+    const s = slopeOf(id, name, leak.t), said = 'Diastolic regurgitant velocity ' + shownLeak.toFixed(1) + ' m/s';
+    if (!(s.ms > 0)) return { marks: [{ t: leak.t, v: leak.v, text: shownLeak.toFixed(1) + ' m/s' }], note: said + '. Pressure half-time could not be read from this beat.' };
+    return { marks: [{ t: leak.t, v: leak.v, text: shownLeak.toFixed(1) + ' m/s' }], slope: s.slope, ms: s.ms, note: said + ', and its gradient halves in ' + s.ms + ' ms.' };
   }
   const p = peak(id, name, 0, 0.20, 0.72, WAY[name]), shown = +Math.abs(p.v).toFixed(1), grad = Math.round(E.gradient(shown)), g = name === 'aortic' ? E.grade('as-vmax', shown) : null;
   if (shown < 0.3) return { marks: [], note: 'No jet to measure here.' };

@@ -900,5 +900,18 @@ head('moved from the page in E1, part 7m: the ways into a question, and back ove
      && J(asked) === J(['ALL_Q', 'S', 'clearResume', 'closePeek', 'markShown', 'render', 'startAdhocQuiz', 'startQuiz', 'toTop']) && !page.includes("mode:'pick',quizCorrect:0"), J(asked));
 }
 
+head('the heart a question is about');
+{
+  /* The page has EchoStudy before the quiz is drawn; the module reads it from the page. */
+  const own = require('../src/app/quiz.js'), had = own.EchoStudy;
+  own.EchoStudy = require('../src/core/echostudy.js').EchoStudy;
+  const with1 = o => { const s = state({ answered: true, selected: 1 }); s.questions = s.questions.map(q => Object.assign({}, q, { ch: 'Rhythm' }, o)); return run(() => M.screenHtml(s, [], { Rhythm: '#112233' }, kitOf())); };
+  const tagged = with1({ topics: ['tamponade'] }), chapter = with1({ ch: 'Pericardial Disease' }), none = with1({}), said = h => (h.match(/data-action="openHeart">([\s\S]*?)<\/button>/) || ['', ''])[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  ok('answered, a question tagged with a heart offers it by name under the commentary; one with only a chapter offers the chapter\'s, and says so; any other offers nothing', said(tagged).includes('See this heart in Echo Studio') && said(tagged).includes('Cardiac tamponade') && tagged.indexOf('openHeart') > tagged.indexOf('exp-text') && said(chapter).includes('This chapter\u2019s hearts') && !said(chapter).includes('tamponade') && !none.includes('openHeart'), said(tagged) + ' | ' + said(chapter));
+  const before = state({ answered: false }); before.questions = before.questions.map(q => Object.assign({}, q, { topics: ['tamponade'] }));
+  ok('and nothing before it is answered, when it would give the answer away', !run(() => M.screenHtml(before, [], { Rhythm: '#112233' }, kitOf())).includes('openHeart'));
+  own.EchoStudy = had;
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

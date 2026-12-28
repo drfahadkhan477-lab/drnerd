@@ -308,6 +308,26 @@
     return g + raPressure;
   }
 
+  /* How probable pulmonary hypertension is on an echo: 2022 ESC/ERS Guidelines, Figure 5 and Table 10 (Eur Heart J
+     2022;43:3645, doi 10.1093/eurheartj/ehac237), read in the document. The peak tricuspid velocity gives one of three
+     bands, 2.8 or less, 2.9 to 3.4, and over 3.4 m/s, which are to one decimal, so the velocity is read to one. Other
+     signs move the first two up a step, and only where they come from at least two of Table 10's three categories. The
+     third is high with or without them. A probability to act on with the rest, and not a diagnosis. */
+  var PH = {
+    ref: 'ESC/ERS 2022, Figure 5',
+    categories: 2,
+    signs: [
+      { id: 'A', of: 'the ventricles', signs: ['right over left ventricular basal diameter or area above 1.0', 'a flattened septum, eccentricity index above 1.1', 'TAPSE over systolic pulmonary pressure under 0.55 mm/mmHg'] },
+      { id: 'B', of: 'the pulmonary artery', signs: ['outflow acceleration time under 105 ms, or a mid-systolic notch', 'early diastolic pulmonary regurgitation above 2.2 m/s', 'the artery wider than the aortic root, or over 25 mm'] },
+      { id: 'C', of: 'the vena cava and right atrium', signs: ['a vena cava over 21 mm that narrows less than 50% with a sniff, or 20% at rest', 'a right atrium over 18 cm2 at end-systole'] } ]
+  };
+  /* { without, with }: the probability with fewer than two categories of other signs, and with two or more. */
+  function phProbability(trVmax) {
+    if (!num(trVmax) || trVmax < 0) return null;
+    var v = Math.round(trVmax * 10) / 10;
+    return v <= 2.8 ? { without: 'low', with: 'intermediate' } : v <= 3.4 ? { without: 'intermediate', with: 'high' } : { without: 'high', with: 'high' };
+  }
+
   /* Right atrial pressure from the IVC, as the three-band estimate the ASE
      recommends rather than a continuous function it does not support. */
   function raPressure(ivcDiameterCm, collapsePercent) {
@@ -693,6 +713,9 @@
     { title: 'Right heart · ASE 2025',
       link: 'right-heart',
       note: 'Integrate RV size, function and pulmonary-pressure findings. A pressure estimate or TAPSE alone is not a complete right-heart assessment.' },
+    { title: 'Pulmonary hypertension · ESC/ERS 2022',
+      link: 'ph',
+      note: 'The echocardiographic probability on the Calculator is Figure 5 of this guideline, with the other signs of its Table 10. It decides who is looked at further; right heart catheterisation makes the diagnosis.' },
     { title: 'Structured reporting · ASE 2025',
       link: 'reporting',
       note: 'Record image quality, acquisition method and units; explain limitations and compare with prior studies when available.' },
@@ -709,7 +732,7 @@
     cardiacOutput: cardiacOutput, bsa: bsa, ejectionFraction: ejectionFraction,
     fractionalShortening: fractionalShortening, mvaByPht: mvaByPht, pisaEro: pisaEro,
     regurgitantVolume: regurgitantVolume, regurgitantFraction: regurgitantFraction,
-    pasp: pasp, raPressure: raPressure, lvMass: lvMass, indexed: indexed, grade: grade,
+    pasp: pasp, raPressure: raPressure, phProbability: phProbability, PH: PH, lvMass: lvMass, indexed: indexed, grade: grade,
     dopplerShift: dopplerShift, nyquistHz: nyquistHz, nyquistVelocity: nyquistVelocity,
     aliasWrap: aliasWrap, SOUND: SOUND,
   };

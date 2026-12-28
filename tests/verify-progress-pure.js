@@ -58,6 +58,7 @@ const GOOD = {
   focusMode: true, examDate: '2026-06-15',
   exams: [{ ts: 1772800000000, n: 2, answered: 2, correct: 1, ms: 120000, limit: null, ch: null, by: { Valvular: [1, 2] } }],
   flagged: ['q1'], missedRight: { q2: '2026-03-07' },
+  hearts: { as: { reps: 0, lapses: 1, ivl: 1, stability: 0.4, difficulty: 7, due: '2026-03-08', last: '2026-03-07', v: 2 } },
 };
 
 /* The page as the module sees it: a storage that records each call, and the bookkeeping the page lends. */

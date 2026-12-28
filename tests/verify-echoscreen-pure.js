@@ -219,11 +219,22 @@ head('putting the screen on the page, and loading its code the first time');
 
 head('the way in');
 {
-  const page = state => { const log = []; const load = { state }; const env = { show: () => log.push('show with ' + load.state) };
-    return { log, load, r: run(() => E.go(load, env)) }; };
+  const page = (state, echo, o) => { const log = [], load = { state }, at = echo || {}; const env = { echo: () => at, show: () => log.push('show with ' + load.state) };
+    return { log, load, echo: at, r: run(() => E.go(load, env, o)) }; };
   const failed = page('failed');
   ok('after a load that failed, going in lets it go, so the screen tries again, then shows the screen', failed.r === undefined && J(failed.log) === J(['show with idle']), J(failed.log));
   const others = ['idle', 'loading', 'ready'].map(s => page(s).log[0]);
+  const from = page('ready', { tab: 'sim' }, { want: { what: 'disease', value: 'ms' }, question: true, only: ['ms', 'mr'] }).echo, plain = page('ready', Object.assign({}, from)).echo;
+  ok('how it was come to is kept: what is wanted, from a question, the hearts alone listed; and the plain way in forgets all three', from.want.value === 'ms' && from.question === true && J(from.only) === J(['ms', 'mr']) && plain.want === null && plain.question === false && plain.only === null, J([from, plain]));
+  const trip = (S, at) => { const log = [], echo = {}, env = { echo: () => echo, state: () => S, about: () => at, show: () => log.push('echo'), render: () => log.push('render on ' + S.screen), toTop: () => log.push('top'), home: () => log.push('home') }; return { log, echo, env, S }; };
+  const askd = trip({}); E.askDue({}, askd.env); const one = trip({ questions: [{ id: 'q' }], qIdx: 0 }, { hearts: ['ms'] }), many = trip({ questions: [{ id: 'q' }], qIdx: 0 }, { hearts: ['tamponade', 'constriction'] }), nil = trip({ questions: [{ id: 'q' }], qIdx: 0 }, null); [one, many, nil].forEach(t => E.fromQuestion({}, t.env));
+  ok('from Home an unknown heart is asked; from a question its heart is opened, with a chapter\'s listed alone, and nothing where it has none', askd.echo.want.what === 'blind' && !askd.echo.question && J(askd.log) === J(['echo', 'top']) && one.echo.want.value === 'ms' && one.echo.question && one.echo.only === null && J(many.echo.only) === J(['tamponade', 'constriction']) && nil.log.length === 0, J([askd.echo, one.echo, many.echo]));
+  const home = trip({ questions: [], screen: 'echo' }), quiz = trip({ questions: [1], screen: 'echo' }); E.toQuestion(home.env); E.toQuestion(quiz.env);
+  ok('and back is to the question, or Home where there is none', J(home.log) === J(['home']) && J(quiz.log) === J(['render on quiz', 'top']), J([home.log, quiz.log]));
+  /* The step wanted is taken at the first drawing that has EchoUI, once, on Reference, with what is due already there. */
+  const echo = { tab: 'sim', want: { what: 'blind', value: 7 } }, did = [], late = { ui: null }, env = { echo: () => echo, ui: () => late.ui, src: () => null, hearts: () => ({ due: ['as'], was: {} }) };
+  E.screenHtml(null, { state: 'loading' }, env); const waits = !!echo.want; late.ui = { step: (s, w, v) => did.push([w, v, s.tab, s.review.due.length]), screenHtml: s => 'drawn on ' + s.tab }; const drew = E.screenHtml(null, { state: 'ready' }, env); E.screenHtml(null, { state: 'ready' }, env);
+  ok('a step wanted waits for the code to load, and is taken once, on Reference', waits && J(did) === J([['blind', 7, 'reference', 1]]) && drew === 'drawn on reference' && echo.want === null, J(did));
   ok('any other load is left as it is', J(others) === J(['show with idle', 'show with loading', 'show with ready']), J(others));
 }
 
@@ -247,7 +258,7 @@ head('the page');
      added to one of the two and not to the other, stops the build. Read from it, so the two are compared. */
   const build = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'build-pwa.js'), 'utf8'), names = ((build.match(/\n  echo: \[([^\]]*)\],/) || [])[1] || '').match(/src\/[\w/]+\.js/g) || [];
   const lifted = names.map(f => '@@SLOT[src:' + f + ']@@').join('\n'), slot = '@@SLOT[src:src/app/echoscreen.js]@@';
-  const echoFiles = ['core', 'ui'].flatMap(d => fs.readdirSync(path.join(__dirname, '..', 'src', d)).filter(f => /^echo/.test(f)).map(f => 'src/' + d + '/' + f)).sort();
+  const echoFiles = ['core', 'ui'].flatMap(d => fs.readdirSync(path.join(__dirname, '..', 'src', d)).filter(f => /^echo/.test(f) && f !== 'echostudy.js').map(f => 'src/' + d + '/' + f)).sort();
   ok('the split build lifts every Echo module there is, and its stylesheet, the last sheet in the page', J(names.slice().sort()) === J(echoFiles) && /onDemandStyles = \{ echo: 'app\/css\/echo\.css' \}/.test(build) && n('@@SLOT[app:app/css/echo.css]@@</style>') === 1, J([names.length, echoFiles.length]));
   ok('the module is written into the page once, after the slots the split build lifts as one block, and not between them',
      n(slot) === 1 && names.length > 1 && n(lifted) === 1 && shell.indexOf(slot) > shell.indexOf(lifted), [n(slot), n(lifted), shell.indexOf(slot) - shell.indexOf(lifted)].join(' '));
@@ -267,7 +278,8 @@ head('the page');
   const pageLines = at >= 0 && end > at ? raw.slice(at, end) : 'throw new Error("no ECHO_LOAD in the page")';
   const s = screen({ redraw: false });
   const ctx = { document: s.doc, calls: [] }; ctx.window = ctx; vm.createContext(ctx);
-  const loaded = run(() => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'echoscreen.js'), 'utf8') + '\nvar ECHO={tab:"reference",fields:{}};\nvar S={screen:"home"};\nfunction render(){ calls.push("render on " + S.screen); }\n' + pageLines + '\n"loaded"', ctx));
+  for (const f of ['fsrs', 'echostudy']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', f + '.js'), 'utf8'), ctx);
+  const loaded = run(() => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'echoscreen.js'), 'utf8') + '\nvar ECHO={tab:"reference",fields:{}};\nvar S={screen:"home",hearts:{},questions:[],qIdx:0};\nfunction todayISO(){ return "2026-12-28"; }\nfunction save(){ calls.push("save"); }\nfunction fmtInterval(d){ return d + " days"; }\nfunction toTop(){}\nfunction render(){ calls.push("render on " + S.screen); }\n' + pageLines + '\n"loaded"', ctx));
   /* EchoUI arrives after the page has loaded, as the split build's does. */
   ctx.EchoUI = { tabId: t => 'ui:' + t, resultsHtml: (f, was) => 'from the page ' + J(f) + J(was) };
   const tap = run(() => { s.fire('click', { target: s.find('data-echo-tab', 'visual') }); const el = s.find('data-echo-field', 'vti'); el.value = '7'; s.fire('input', { target: el });

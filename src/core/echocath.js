@@ -27,7 +27,8 @@ const cache = {};
 
 function keyOf(id, over) {
   const o = EchoLive ? EchoLive.clean(over) : (over || {});
-  return [id || 'normal', o.hr, o.preload, o.afterload, o.contractility, o.rhythm, o.seed].join('|');
+  /* and which version of the heart it is, for an unknown one can be another patient's (EchoHeart.useVersion) */
+  return [id || 'normal', EchoHeart.version(id || 'normal'), o.hr, o.preload, o.afterload, o.contractility, o.rhythm, o.seed].join('|');
 }
 function mean(a, i0, i1) {
   let s = 0, n = 0;
