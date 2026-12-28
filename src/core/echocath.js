@@ -22,11 +22,11 @@ const EchoHeart = root.EchoHeart || (typeof require === 'function' ? require('./
 const EchoLive = root.EchoLive || (typeof require === 'function' ? require('./echolive.js').EchoLive : null);
 const EchoPath = root.EchoPath || (typeof require === 'function' ? require('./echopath.js').EchoPath : null);
 
-/* The hearts drawn with a strong atrial kick so that there is an A wave to see. In this model that leaves the atrium's mean well
-   under the ventricle's end-diastolic pressure; in patients the two are usually closer, and the student is told so
-   (docs/REVIEW-2026-12-28-echo-clinical.md, decided by the owner). */
-const LOW = {};
-['hfpef', 'pnf'].forEach(id => { LOW[id] = 'This heart is given a strong atrial kick, so that its A wave can be seen. That makes its left atrial mean read low for its end-diastolic pressure: in patients the two are usually much closer.'; });
+/* What a heart's own numbers need said beside them (docs/REVIEW-2026-12-28-echo-clinical.md, decided by the owner). Two hearts are
+   given a strong atrial kick so that there is an A wave to see; in this model that leaves the atrium's mean well under the
+   ventricle's end-diastolic pressure, and in patients the two are usually closer. Tamponade is drawn at the rate of the others. */
+const NOTES = { tamponade: 'The rate is held at 75 a minute to begin with, as every heart\'s here is, so that they can be compared. About three in four patients with tamponade have a tachycardia.' };
+['hfpef', 'pnf'].forEach(id => { NOTES[id] = 'This heart is given a strong atrial kick, so that its A wave can be seen. That makes its left atrial mean read low for its end-diastolic pressure: in patients the two are usually much closer.'; });
 const SECONDS = 40, DT = 0.0005, EVERY = 4;
 const cache = {};
 
@@ -107,7 +107,7 @@ function solve(id, over) {
       aortic: crossings(beat.plv, beat.pao),
       mitral: crossings(beat.plv, beat.pla),
     },
-    note: 'Left atrial mean pressure is the model\'s left atrial pressure. Pulmonary venous mean is the pressure upstream of the left atrium. Neither is a wedge pressure: this model has no separate wedge catheter.' + (LOW[id] ? ' ' + LOW[id] : ''),
+    note: 'Left atrial mean pressure is the model\'s left atrial pressure. Pulmonary venous mean is the pressure upstream of the left atrium. Neither is a wedge pressure: this model has no separate wedge catheter.' + (NOTES[id] ? ' ' + NOTES[id] : ''),
   };
   cache[key] = out;
   return out;
@@ -117,5 +117,5 @@ function last(id, over) {
 }
 function clear() { Object.keys(cache).forEach(k => { delete cache[k]; }); }
 
-root.EchoCath = { solve, last, clear, keyOf, LOW };
+root.EchoCath = { solve, last, clear, keyOf, NOTES };
 })(typeof window !== 'undefined' ? window : module.exports);

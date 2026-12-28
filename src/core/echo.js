@@ -525,7 +525,8 @@
         'Exaggerated respiratory variation in mitral and tricuspid inflow, the echocardiographic pulsus' ],
       quantitative: [
         'Mitral inflow variation above 30% and tricuspid above 60% support tamponade physiology',
-        'Tamponade is a clinical diagnosis and drainage should not await these numbers' ] },
+        'Tamponade is a clinical diagnosis and drainage should not await these numbers',
+        'About three in four patients with tamponade have a tachycardia; this heart is held at 75 a minute, like the others here, so that they can be compared' ] },
 
     { id: 'constriction', name: 'Constrictive pericarditis',
       views: ['a4c', 'ivc', 'subcostal'],
@@ -570,6 +571,7 @@
       quantitative: [
         'Severe chronic disease widens the ventricle and can lower the ejection fraction once it no longer compensates',
         'Pressure half-time under 200 ms supports severe regurgitation, read with the rest of the study',
+        'This heart has a severe leak and a raised filling pressure, and still ejects well: it has not begun to fail',
         'This model reports the leak the engine was given; it is a teaching picture, not a graded patient study' ] },
 
     { id: 'hfref', name: 'Heart failure with reduced ejection fraction',

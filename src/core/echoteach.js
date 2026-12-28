@@ -58,7 +58,7 @@ function explain(snap) {
   lines.push('Left atrial mean pressure ' + round(r.laMean, 0) + ' mmHg. Pulmonary venous mean pressure ' + round(r.pvMean, 0) + ' mmHg. Neither figure is a wedge pressure.');
   lines.push('Right atrial mean pressure ' + round(r.raMean, 0) + ' mmHg. Right ventricular peak pressure ' + round(r.rvSys, 0) + ' mmHg, pulmonary artery ' + round(r.paSys, 0) + '/' + round(r.paDia, 0) + ' mmHg. Peak right ventricular to pulmonary artery gradient ' + round(r.peakRvPa, 0) + ' mmHg.');
   lines.push('Ejection fraction ' + round(r.ef * 100, 0) + '%, forward cardiac output ' + round(r.co, 1) + ' L/min.');
-  if (EchoCath && EchoCath.LOW[s.id]) lines.push(EchoCath.LOW[s.id]);
+  if (EchoCath && EchoCath.NOTES[s.id]) lines.push(EchoCath.NOTES[s.id]);
   if (s.id === 'hcm') lines.push('These pressures leave out the outflow obstruction: the engine has no outflow tract that narrows as it empties, so the late-peaking Doppler gradient is not in the catheter\'s.');
   if (!s.drawn) lines.push('The Reference tab does not yet draw this heart. Read the catheter, and do not infer a picture that is not there.');
   return lines;

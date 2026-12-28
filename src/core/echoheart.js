@@ -94,8 +94,10 @@ function dagger(f) {
 
 const CASES = {
   normal: { engine: { lv: { ees: 2.5, p0: 2.8 }, sys: { r: 0.9 }, stressed: 1050 } },
+  /* Its left atrium is not raised, so its e′ keeps E/e′ under 14 (the owner's calibration of 28 December 2026, as for plflg, amr,
+     tamponade and rest: docs/REVIEW-2026-12-28-echo-clinical.md). */
   as: { from: 'as', engine: { valves: { aortic: [0.8, 0] }, stressed: 1150 },
-    tS: 1.35, tP: 1.3, asc: 3.9, avT: 1, avOpen: 0.5, mvT: 0.12, tissue: [6, 9, 7] },
+    tS: 1.35, tP: 1.3, asc: 3.9, avT: 1, avOpen: 0.5, mvT: 0.12, tissue: [8, 9, 7] },
   /* Its stretched atrium kicks less than a normal one's 0.15, so that the leak's v wave stands over the a wave and the atrium's
      mean is near the ventricle's filling pressure (docs/REVIEW-2026-12-28-echo-clinical.md). */
   mr: { engine: { valves: { mitral: [5, 0.55] }, la: { v0: 55, lam: 0.022, ees: 0.1 }, lv: { ees: 1.35, p0: 0.6, v0: 60, lam: 0.022 }, sys: { r: 0.68 }, stressed: 1900 },
@@ -107,7 +109,7 @@ const CASES = {
     tS: 1.95, tP: 1.05, thicken: 0.45, bulge: 1, sam: 1, mvT: 0.18, tissue: [5, 8, 6], tapseK: 1.15 },
   amyloid: { engine: { lv: { ees: 2.6, vd: 5, p0: 0.5, lam: 0.066, v0: 28 }, rv: { ees: 0.55, vd: 20, p0: 0.8, lam: 0.034, v0: 40 }, la: { ees: 0.14, vd: 10, p0: 0.35, lam: 0.034, v0: 35 }, stressed: 2150 },
     tS: 1.6, tP: 1.55, thicken: 0.7, avT: 0.28, mvT: 0.5, spark: 1, ias: 0.42, eff: 0.35, spare: 1, low: 1, ivc: [2.3, 0.35], tissue: [4, 3, 4], tapseK: 1.50 },
-  tamponade: { from: 'tamponade', engine: { la: { ees: 0.2 }, ra: { ees: 0.2 } }, beats: 5,
+  tamponade: { from: 'tamponade', engine: { peri: { fluid: 580 }, sys: { r: 0.95 }, la: { ees: 0.2 }, ra: { ees: 0.2 } }, beats: 5,
     eff: 1.7, rvIn: 1, raIn: 1, ivc: [2.5, 0.12], tissue: [8, 8, 8] },
   constriction: { from: 'constriction', engine: { la: { ees: 0.15 }, ra: { ees: 0.15 } }, beats: 5,
     peri: 1, bounce: 1, ivc: [2.6, 0.10], tissue: [13, 7, 8], tapseK: 1.15 },
@@ -135,22 +137,22 @@ const CASES = {
   pr: { engine: { valves: { pulmonic: [4.0, 0.40] }, stressed: 1500 },
     tissue: [9, 8, 9] },
   /* Tier 2 hearts. They do not retune the held stenosis and leak. */
-  plflg: { engine: { valves: { aortic: [0.70, 0] }, lv: { ees: 3.3, v0: 28, lam: 0.030 }, stressed: 800, sys: { r: 1.5 } },
-    avT: 0.9, avOpen: 0.55, tS: 1.25, tP: 1.2, thicken: 0.9, tissue: [6, 8, 6], tapseK: 1.15 },
+  plflg: { engine: { valves: { aortic: [0.70, 0] }, lv: { ees: 3.3, v0: 28, lam: 0.033 }, la: { ees: 0.25 }, stressed: 1150, sys: { r: 1.5 } },
+    avT: 0.9, avOpen: 0.55, tS: 1.25, tP: 1.2, thicken: 0.9, tissue: [6, 8, 6], tapseK: 1.24 },
   fmr: { engine: { valves: { mitral: [5, 0.32] }, lv: { ees: 0.75, v0: 88, vd: 48 }, la: { v0: 48 }, stressed: 1800 },
     teth: 1, thicken: 0.72, laK: 1.05, deep: 2, tissue: [6, 7, 6], tapseK: 1.60 },
   /* An atrium that has not stretched is stiff: its mean and its v wave stand over the chronic leak's. */
-  amr: { engine: { valves: { mitral: [5, 0.70] }, la: { v0: 14, ees: 0.2, lam: 0.07 }, stressed: 1450, pul: { r: 0.22 } },
-    mvT: 0.2, deep: 1, tissue: [10, 8, 9], tapseK: 1.45 },
+  amr: { engine: { valves: { mitral: [5, 0.70] }, la: { v0: 14, ees: 0.2, lam: 0.06 }, lv: { ees: 1.6 }, stressed: 1600, sys: { r: 1.05 }, pul: { r: 0.22 } },
+    mvT: 0.2, deep: 1, tissue: [10, 8, 9], tapseK: 1.72 },
   rvi: { engine: { rv: { ees: 0.15, v0: 110, vd: 60 }, ra: { ees: 0.12, v0: 24 }, stressed: 1700, pul: { r: 0.05 } },
     rvBig: 1, rvStill: 1, ivc: [2.3, 0.28], tissue: [8, 8, 8] },
   /* Filling and a regional wall. They do not retune the held stenosis and leak. */
   pnf: { engine: { la: { ees: 0.55 }, lv: { lam: 0.028 }, stressed: 1300 },
     laK: 1.08, tissue: [5, 7, 6], tapseK: 1.15 },
   rest: { engine: { lv: { lam: 0.056, p0: 0.35 }, la: { ees: 0.14 }, stressed: 2150 },
-    laK: 1.18, deep: 1, tissue: [4, 4, 5], tapseK: 1.30 },
+    laK: 1.18, deep: 1, ivc: [2.2, 0.40], tissue: [4, 4, 5], tapseK: 1.30 },
   rwma: { engine: { lv: { ees: 1.5, v0: 70 }, stressed: 1400 },
-    still: 1, tissue: [8, 7, 8], tapseK: 1.15 },
+    still: 1, tissue: [9, 7, 8], tapseK: 1.15 },
   /* A stenotic mitral prosthesis. It does not retune the held native stenosis. */
   pms: { engine: { valves: { mitral: [1.6, 0] }, la: { v0: 40 }, stressed: 1600 },
     mvT: 1, mvOpen: 0.72, deep: 1, tissue: [8, 7, 8], tapseK: 1.15 },
@@ -172,7 +174,7 @@ const VERSIONS = {
   fmr: [{ engine: { valves: { mitral: [5, 0.27] } } }, { engine: { valves: { mitral: [5, 0.36] }, lv: { ees: 0.85 } } }],
   ms: [{ engine: { valves: { mitral: [0.95, 0] }, la: { lam: 0.09 } } }, { engine: { valves: { mitral: [0.88, 0] }, la: { lam: 0.08 } } }],
   ar: [{ engine: { valves: { aortic: [4.0, 0.70] } } }, { engine: { valves: { aortic: [4.0, 0.78] } } }],
-  tamponade: [{ engine: { peri: { fluid: 580 } } }, { engine: { peri: { fluid: 612 } } }],
+  tamponade: [{ engine: { peri: { fluid: 570 } } }, { engine: { peri: { fluid: 590 }, stressed: 2000 } }],
   constriction: [{ engine: { stressed: 2350 } }, { engine: { stressed: 2550 } }],
   'rv-strain': [{ engine: { rv: { ees: 0.38 } } }, { engine: { rv: { ees: 0.29 }, stressed: 2150 } }],
   tr: [{ engine: { stressed: 2050, pul: { r: 0.2, ca: 3 }, rv: { ees: 0.75 } } }, { engine: { stressed: 1500, pul: { r: 0.2 } }, ivc: [2.3, 0.58] }],
