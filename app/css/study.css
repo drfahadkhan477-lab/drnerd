@@ -98,7 +98,7 @@ html[data-theme="dark"] .plan-card>.fc-glow{opacity:.45}
 .voice-card{background:linear-gradient(140deg,var(--hero-a),var(--hero-b));border-color:rgba(255,255,255,.1);color:var(--ink-on-dark)}
 .voice-card .fc-title{color:var(--ink-on-dark)}
 /* the glass sheen every card wears washes a dark card grey at the top; on this one it is a faint highlight */
-html:not([data-palette="contrast"]) .feed-card.voice-card::after{opacity:.18}
+html:not([data-palette="contrast"]) .feed-card.voice-card::after,html:not([data-palette="contrast"]) .feed-card.all-card::after{opacity:.18}
 .voice-card .fc-sub{color:rgba(255,255,255,.66)}
 .voice-card .fc-badge{color:rgba(255,255,255,.78);border-color:rgba(255,255,255,.24)}
 .voice-hero{display:flex;align-items:center;gap:14px}

@@ -28,6 +28,8 @@
  *   · the top bar's name and the line under it, on Study (a navy bar) and on Home (a paper one), clear 4.5:1 in every
  *     state;
  *   · every <select> on those screens has a name a screen reader can say (two had none);
+ *   · what is drawn rather than written, and the words on a card that carries a glow or a sheen, on Home, Brain and
+ *     Chapters with a history to show: Home's live trace, each chapter's icon, Review's own card and button;
  *   · nothing throws.
  */
 'use strict';
@@ -37,6 +39,8 @@ const { launch, isEngineNoise } = require('./_engine');
 const { onDeath, watch } = require('./_deathnote.js');
 const { booted, onScreen, quiet, atRest } = require('./_render.js');
 const { blankComments } = require('./_source.js');
+const { isolated } = require('./_isolate.js');
+const { seedHistory } = require('./_study-history.js');
 
 const target = process.argv[2];
 if (!target) { console.error('usage: node tests/verify-ink.js <build.html>'); process.exit(1); }
@@ -356,6 +360,68 @@ const chips = await page.evaluate(() => window.__chip || []);
     ok('each review rating\'s name clears 4.5:1 on its own button in every theme', seen.size === STATES.length && low.length === 0,
       `${seen.size} of ${STATES.length} themes read; ` + (low.join(', ') || 'none low'));
   }
+
+  head('Home, Brain and Chapters, with a history: what is drawn, and words over a glow');
+  await isolated(browser, { viewport: { width: 820, height: 1180 }, serviceWorkers: 'block', reducedMotion: 'reduce' }, async context => {
+    const p = watch(await context.newPage(), events, 'history');
+    p.on('pageerror', e => errors.push(e.message));
+    await p.goto(URL, { waitUntil: 'load', timeout: 200000 });
+    await booted(p);
+    await p.evaluate(TOOLS);
+    const did = await p.evaluate(seedHistory, { days: 42, perDay: 22, seed: 7 });
+    ok('the page took a history, so cards are due and chapters are part learned (precondition)', did.cards > 0 && did.rows > 0, JSON.stringify(did));
+    const worst = {};                                   // what → [state, contrast, needed]; one the page has not is 0
+    const note = (label, rows) => { for (const [what, ratio, need] of rows) (worst[what] = worst[what] || []).push([label, ratio, need]); };
+    for (const [id, scheme, label] of STATES) {
+      await p.emulateMedia({ colorScheme: scheme });
+      await p.evaluate(id => { setTheme(id); goHome(); }, id);
+      await onScreen(p, 'home', { marker: '#heroECG' });
+      await quiet(p);
+      note(label, await p.evaluate(() => { const T = window.__ink, out = [];
+        const seen = (el, prop) => T.parse(getComputedStyle(el)[prop]);
+        out.push(['Home\'s live trace, in the colour its canvas is given', heroMon ? T.contrast(T.colour(heroMon.o.color), T.ground(document.getElementById('heroECG').parentElement)) : 0, 3]);
+        const go = document.querySelector('#homePage1 .brain-actions .brain-go.primary');
+        out.push(['Brain\'s Review button, its words on the theme\'s action colour', go && getComputedStyle(go).backgroundImage === 'none' && T.same(seen(go, 'backgroundColor'), T.token('--primary')) ? T.contrast(seen(go, 'color'), seen(go, 'backgroundColor')) : 0, 4.5]);
+        /* A chapter's tile: white on its hue under a shade, which is the one colour in its gradient. */
+        const tiles = [...document.querySelectorAll('#homePage1 .brain-ch-ic')].map(el => { const hue = seen(el, 'backgroundColor'), shade = /rgba?\([^)]+\)/.exec(getComputedStyle(el).backgroundImage);
+          const a = shade ? T.parse(shade[0]) : [0, 0, 0, 0]; return T.contrast(seen(el, 'color'), hue.slice(0, 3).map((v, i) => a[i] * a[3] + v * (1 - a[3]))); });
+        out.push(['Brain\'s chapter icons on their tiles', tiles.length === CHAPTERS.length ? Math.min(...tiles) : 0, 3]);
+        return out; }));
+      await p.evaluate(() => goStudy());
+      await onScreen(p, 'study', { marker: '.ch-tile' });
+      await quiet(p);
+      note(label, await p.evaluate(() => { const T = window.__ink, out = [], ink = el => T.parse(getComputedStyle(el).color);
+        const low = (sel, n) => { const v = [...document.querySelectorAll(sel)].map(el => T.contrast(ink(el), T.ground(el))); return v.length === n ? Math.min(...v) : 0; };
+        out.push(['Chapters\' ring icons', low('.story-ico .icon', CHAPTERS.length), 3], ['Chapters\' tile icons', low('.ct-ico .icon', CHAPTERS.length), 3]);
+        /* The glow is at its strongest under the words when its light, --aura-1, is whole; the sheen is a white wash at the
+           card's top. Neither is a background of the words' own ancestors, so each is laid on here, at the opacity it has. */
+        const lay = (c, opacity, under) => [0, 1, 2].map(i => c[i] * c[3] * opacity + under[i] * (1 - c[3] * opacity)).concat(1);
+        const live = document.querySelector('.review-card.live'), glow = live && live.querySelector('.fc-glow');
+        for (const [what, sel] of [['how many are due, on Review\'s card', '.fc-title'], ['the line under it', '.fc-sub'], ['its way in', '.fc-cta']]) {
+          const el = live && live.querySelector(sel);
+          out.push([what, el && glow ? T.contrast(ink(el), lay(T.token('--aura-1'), +getComputedStyle(glow).opacity, T.ground(el))) : 0, 4.5]); }
+        const all = document.querySelector('.all-card'), badge = all && all.querySelector('.fc-badge'), sheen = all && getComputedStyle(all, '::after');
+        const under = badge && lay(T.token('--gl-shine'), sheen.content === 'none' ? 0 : +sheen.opacity, T.token('--hero-a'));
+        out.push(['the badge on Shuffle all, under the card\'s sheen', badge ? T.contrast(lay(ink(badge), 1, under), under) : 0, 4.5]);
+        return out; }));
+    }
+    for (const [what, rows] of Object.entries(worst)) {
+      const bad = rows.filter(([, v, need]) => !(v >= need));
+      ok(`${what} clears ${rows[0][2]}:1 in every theme`, rows.length === STATES.length && bad.length === 0, bad.map(([l, v]) => l + ' ' + v.toFixed(2)).join(', ') || 'lowest ' + Math.min(...rows.map(x => x[1])).toFixed(2));
+    }
+    /* The gauge says its figure inside two rings, 39 to 63 of the drawing's 66 from its centre. */
+    for (const [w, h] of [[390, 844], [820, 1180], [1180, 820], [1180, 740]]) {
+      await p.setViewportSize({ width: w, height: h });
+      await p.evaluate(() => { goHome(); });
+      await onScreen(p, 'home', { marker: '#homePage1 .brain-mid' });
+      await quiet(p);
+      const g = await p.evaluate(() => { const box = document.querySelector('#homePage1 .brain-gauge').getBoundingClientRect(), k = box.width / 132, cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+        return [...document.querySelectorAll('#homePage1 .brain-mid b,#homePage1 .brain-mid span')].map(el => { const range = document.createRange(); range.selectNodeContents(el); const t = range.getBoundingClientRect(), trim = t.height * 0.18;
+          const ys = [t.top + trim - cy, t.bottom - trim - cy], far = Math.max(...[t.left - cx, t.right - cx].flatMap(x => ys.map(y => Math.hypot(x, y) / k)));
+          return { says: el.textContent, inside: far <= 39, below: ys[0] / k >= 63, far: Math.round(far) }; }); });
+      ok(`${w}x${h}: neither the gauge's figure nor its word lies on a ring`, g.length === 2 && g.every(x => x.inside || x.below), JSON.stringify(g));
+    }
+  });
 
   head('hygiene');
   ok('the page threw nothing', errors.length === 0, errors.slice(0, 3).join(' | '));

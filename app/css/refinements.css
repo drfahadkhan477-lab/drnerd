@@ -83,7 +83,9 @@ html[data-theme="dark"] .reveal-icon{background:rgba(255,255,255,.08)}
 /* ═══════ v12 — color & depth system ═══════ */
 
 /* chapter accent flows into its icon everywhere the color is passed through */
-.story-ico .icon,.ct-ico .icon,.chp-icon .icon,.mast-ico .icon{color:var(--accent,var(--teal))}
+/* The hue mixed toward the text, as a chapter's words are (chInk): as they are the hues read 1.6 to 2.9:1 on some grounds. */
+.story .icon,.ct-ico .icon,.chp-icon .icon,.mast .icon{color:color-mix(in srgb,var(--accent,var(--teal)) 55%,var(--text))}
+@supports not (color:color-mix(in srgb,red,blue)){.story .icon,.ct-ico .icon,.chp-icon .icon,.mast .icon{color:var(--text)}}
 .ct-ico{background:var(--card);
   background:color-mix(in srgb, var(--accent,var(--teal)) 14%, transparent);
   width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;

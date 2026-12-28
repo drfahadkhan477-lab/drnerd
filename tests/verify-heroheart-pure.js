@@ -254,7 +254,7 @@ function hero(over = {}) {
     document: { getElementById: id => byId[id] || null, documentElement: {},
       querySelector: q => q === '#heroHeart .h-beat' ? (byId.beat || null) : null,
       createElement: tag => ({ tag, className: '', textContent: '' }) },
-    getComputedStyle: () => ({ getPropertyValue: k => k === '--hero-accent' ? ' #abcdef ' : '' }),
+    getComputedStyle: () => ({ getPropertyValue: k => k === '--hero-trace' ? ' #abcdef ' : '' }),
     localStorage: { setItem: (k, v) => { if (over.noStorage) throw new Error('quota'); stored[k] = v; } },
     window: { HEART_SCAN_BASE: over.base },
     setInterval: (f, ms) => { timers.push([f, ms]); return 'T' + timers.length; },

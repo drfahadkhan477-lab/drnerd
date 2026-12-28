@@ -191,11 +191,10 @@ function mountHero(env){
     return;
   }
   env.heroCurrentKind=env.heroRhythm();
-  /* Read the accent off the page rather than hard-coding mint, so the strip is
-     the same colour as the greeting above it under every theme. render() remounts
-     the hero on a theme change, so a fresh read here is all it takes to follow. */
-  const heroAccent=getComputedStyle(document.documentElement).getPropertyValue('--hero-accent').trim();
-  env.heroMon=new env.ECGMonitor(cv,{kind:env.heroCurrentKind,speed:0.12,amp:34,lineWidth:2,color:heroAccent,onSample:env.MedicalHeart.sample,onFrame:env.MedicalHeart.draw});
+  /* Read the trace's colour off the canvas rather than hard-coding mint: tokens.css sets it on the hero, where Daylight's
+     Home has its own ink. render() remounts the hero on a theme change, so a fresh read here is all it takes to follow. */
+  const heroTrace=getComputedStyle(cv).getPropertyValue('--hero-trace').trim();
+  env.heroMon=new env.ECGMonitor(cv,{kind:env.heroCurrentKind,speed:0.12,amp:34,lineWidth:2,color:heroTrace,onSample:env.MedicalHeart.sample,onFrame:env.MedicalHeart.draw});
   env.paintHeroLabel(env.heroCurrentKind);
   env.syncHomeMotion();
   return;
