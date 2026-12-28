@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .apex_chroma import IndexProblem, load_archive, open_snapshot
-from .apex_rag import MAX_CONTEXT_CHARS, Chunk, HybridIndex, Reranker, Vector
+from .apex_rag import MAX_CONTEXT_CHARS, Chunk, HybridIndex, Reranker, Vector, plain_words
 from .apex_recover import _KEYS, markdown_index, read_ranges, recover
 
 
@@ -108,7 +108,7 @@ def _load(archive, collection, markdown, reviewed, allow_machine) -> HybridIndex
 
 
 def _normalized(text):
-    return " ".join(re.findall(r"\w+", text.casefold()))
+    return " ".join(plain_words(text))
 
 
 COPY_WORDS = 14
@@ -147,12 +147,16 @@ def _plain(text):
     return re.sub("\xad\\s*", "", text)
 
 
+_ON_LINE = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", "0123456789+-")
+
+
 def _span(evidence, plain):
     """Where the evidence stands in the passage. Line breaks, spaces and a closing full stop may differ."""
     words = [re.escape(w) for w in _plain(evidence).strip().rstrip(".,;:").split()]
     if not words or not _normalized(evidence):
         return None
-    found = re.search(r"\s+".join(words), plain)
+    # Models write the raised figures of Ca²⁺ on the line. Each is one character either way, so places hold.
+    found = re.search(r"\s+".join(w.translate(_ON_LINE) for w in words), plain.translate(_ON_LINE))
     # A literal substring can still cut through a sign, decimal, digit or percent.
     if not found or any(m.start() < edge < m.end() for m in _NUMBER.finditer(plain) for edge in found.span()):
         return None
@@ -191,7 +195,7 @@ def _problem(question, claim, hits):
     """Why the server cannot tie this claim to its passage, or None. For tests and local measurement only."""
     if claim.ref > len(hits):
         return "ref names no passage"
-    if re.search(r"[\[\]<>\r\n]", claim.text):
+    if re.search(r"[\[\]\r\n]|<\s*[A-Za-z/!]", claim.text):       # <40% is a value, <b> is a tag
         return "text must be one plain sentence without brackets"
     hit = hits[claim.ref - 1]
     plain = _plain(hit.text)

@@ -504,7 +504,7 @@ function mountScrollReveal(){
 function buildScreen(env){
   return env.S().screen==='home'?env.buildHome():env.S().screen==='quiz'?env.buildQuiz()
     :env.S().screen==='results'?env.buildResults():env.S().screen==='refs'?env.buildRefs()
-    :env.S().screen==='notesearch'?env.buildNoteSearch()
+    :env.S().screen==='notesearch'?env.buildNoteSearch():env.S().screen==='book'?env.buildBook()
     :env.S().screen==='echo'?env.buildEchoScreen()
     :env.S().screen==='memory'?env.buildMemory():env.S().screen==='study'?env.buildStudy()
     :env.S().screen==='search'?env.buildSearch()
