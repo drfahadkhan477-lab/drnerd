@@ -31,6 +31,7 @@ const path = require('path');
 const { launch, isEngineNoise } = require('./_engine');
 const { onDeath, watch } = require('./_deathnote.js');
 const { booted, onScreen, quiet, resolved, resized, atRest } = require('./_render.js');
+const { isolated } = require('./_isolate.js');
 
 const target = process.argv[2];
 if (!target) { console.error('usage: node tests/verify-echoview.js <build.html>'); process.exit(1); }
@@ -66,8 +67,11 @@ const HELPERS = () => {
   const browser = await launch();
   const errors = [], events = [];
   onDeath(() => ({ section, checks: passed + failed, errors: errors.concat(events), fixture: URL }));
-  const open = async opts => {
-    const context = await browser.newContext(Object.assign({ viewport: { width: 834, height: 1194 }, serviceWorkers: 'block' }, opts));
+  const settings = opts => Object.assign({ viewport: { width: 834, height: 1194 }, serviceWorkers: 'block' }, opts);
+  const open = async opts => pageIn(await browser.newContext(settings(opts)));
+  /* A scenario of its own, in a context that is stopped and closed whatever it did (tests/_isolate.js). */
+  const alone = (opts, scenario) => isolated(browser, settings(opts), async context => scenario((await pageIn(context)).page));
+  const pageIn = async context => {
     const page = watch(await context.newPage(), events);
     page.on('pageerror', e => errors.push(String(e.message).slice(0, 160)));
     page.on('console', m => { if (m.type() === 'error' && !isEngineNoise(m.text())) errors.push('console: ' + m.text().slice(0, 160)); });
@@ -427,7 +431,8 @@ const HELPERS = () => {
   head('a heart named wrongly comes back');
   {
     /* A page of its own, for the study record is written: from a wrong name to the review that brings it back, by the buttons. */
-    const study = await open({ hasTouch: true }), p = study.page, tapped = async (sel, value) => { const b = p.locator(value ? sel + '[data-value="' + value + '"]' : sel).first(); await b.scrollIntoViewIfNeeded(); await b.click(); };
+    await alone({ hasTouch: true }, async p => {
+    const tapped = async (sel, value) => { const b = p.locator(value ? sel + '[data-value="' + value + '"]' : sel).first(); await b.scrollIntoViewIfNeeded(); await b.click(); };
     await p.evaluate(() => { ECHO.want = null; startHearts(); }); await onScreen(p, 'echo', { marker: '.echo-blind' }); await quiet(p);
     const asked = await p.evaluate(() => ({ id: ECHO.blind.id, version: ECHO.blind.version, wrong: ECHO.blind.options.find(x => x !== ECHO.blind.id), worn: EchoHeart.version(ECHO.blind.id), cards: Object.keys(S.hearts).length }));
     await tapped('[data-echo-do="name"]', asked.wrong); await p.waitForSelector('.echo-verdict'); await quiet(p);
@@ -458,7 +463,27 @@ const HELPERS = () => {
     ok('with no tag it offers the chapter\'s hearts, and lists those alone until all are asked for', /^This chapter.s hearts/.test(chapter) && J(few) === J(['tamponade', 'constriction']) && all.length > 20, J([chapter, few, all.length]));
     await p.evaluate(() => goEcho()); await quiet(p);
     ok('opened from anywhere else, Echo Studio goes back to Labs', (await p.locator('.echo-studio .sb-back').textContent()).trim() === 'Labs' && (await listed()).length === all.length);
-    await study.context.close();
+    });
+  }
+
+  head('a heart that is named, and the controls');
+  {
+    /* Each graded heart, named, graded and then driven as fast as the control goes: the screen is still there and its answer the
+       same. A 1.0 cm² mitral valve at 100 a minute used to take the whole screen down. */
+    await alone({ hasTouch: true }, async p => {
+    const seen = [];
+    await echo(p);
+    for (const id of ['ms', 'ar', 'as']) {
+      await p.evaluate(id => { ECHO.review = { due: [id], was: {} }; const real = ECHO_ENV.hearts; ECHO_ENV.hearts = () => ({ due: [id], was: {} }); document.querySelector('[data-echo-do="blind"]').click(); ECHO_ENV.hearts = real; }, id);
+      await p.waitForSelector('.echo-blind'); await quiet(p); await p.locator('[data-echo-do="name"][data-value="' + id + '"]').click(); await p.waitForSelector('.echo-grade-it'); await quiet(p);
+      const before = await p.evaluate(() => ({ sliders: document.querySelectorAll('[data-echo-phys]').length, truth: EchoUI.readOf(ECHO.blind.id).grade.grade }));
+      await p.locator('[data-echo-do="grade"][data-value="' + before.truth + '"]').click(); await p.waitForSelector('.echo-grade-it[data-right]'); await quiet(p);
+      const said = await p.locator('.echo-grade-it').textContent(); await p.locator('[data-echo-phys="hr"]').fill('110'); const live = await until(p, () => EchoControls.view().state().shown.hr === 110); await quiet(p);
+      const after = await p.evaluate(() => ({ studio: !!document.querySelector('.echo-studio'), said: (document.querySelector('.echo-grade-it') || {}).textContent }));
+      seen.push([id, before.sliders, live, after.studio, after.said === said]);
+    }
+    ok('the controls wait until a heart is graded, and at their fastest the screen stands and its answer is the one it was', J(seen) === J(['ms', 'ar', 'as'].map(id => [id, 0, true, true, true])), J(seen));
+    });
   }
 
   head('with Reduce Motion on');

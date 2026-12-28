@@ -1041,6 +1041,8 @@ const figures = (async () => {
     ok('a file chosen is read as text, and a reader that fails says so', w.log.includes('reader') && w.log.includes('readAsText f.json') && (w.reader().onerror(), w.log[w.log.length - 1] === 'toast That file could not be read.'), J(w.log.slice(0, 4))); }
   { const w = await load({}, J(FULL), true);
     ok('a file that arrives while another restore runs is left alone', !w.log.includes('validate') && w.st.busy === true, J(w.log)); }
+  { const card = { due: '2026-12-29', v: 1 }, S = { hearts: { as: card } }, w = await load({ S }, J({ stats: { chStats: {} } })), own = await load({ S }, J({ stats: { chStats: {}, hearts: {} } }));
+    ok('a record made before Echo Studio\'s hearts were scheduled is written with this device\'s, and one that has its own list, even an empty one, replaces them', w.log.includes('saveJSON accsap12.v2 ' + J({ chStats: {}, hearts: { as: card } })) && own.log.includes('saveJSON accsap12.v2 {"chStats":{},"hearts":{}}'), J([w, own].map(x => x.log.filter(l => l.includes('v2'))))); }
   { const w = await load({ flagged: ['a', 'b'] }, J({ stats: { chStats: {} } }));
     ok('a record with no flagged list keeps the flags made since', w.log.includes('saveJSON accsap12.v2 {"chStats":{},"flagged":["a","b"]}'), J(w.log.filter(l => l.includes('v2')))); }
   { const w = await load({ flagged: ['a', 'b'] }, J({ stats: { chStats: {}, flagged: ['f1'] } }));

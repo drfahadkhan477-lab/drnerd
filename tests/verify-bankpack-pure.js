@@ -107,6 +107,9 @@ async function run() {
     ['a duplicate id', f => withFile(f, 'questions.json', bank(q => { q[1].id = 'ZQ_1'; return q; })), /appears twice/],
     ['a key outside its options', f => withFile(f, 'questions.json', bank(q => { q[0].ci = 3; return q; })), /key is outside/],
     ['options that are not a list', f => withFile(f, 'questions.json', bank(q => { q[0].o = 'zq'; return q; })), /options are not a list/],
+    ['a question number with markup in it', f => withFile(f, 'questions.json', bank(q => { q[0].n = '<b>1</b>'; return q; })), /ZQ_1: its number is not/],
+    ['a question number that is not a word at all', f => withFile(f, 'questions.json', bank(q => { q[0].n = { a: 1 }; return q; })), /ZQ_1: its number is not/],
+    ['an option letter with markup in it', f => withFile(f, 'questions.json', bank(q => { q[0].o[0] = { l: '<i>', t: 'zq' }; return q; })), /option's letter is not/],
     ['a question with no chapter', f => withFile(f, 'questions.json', bank(q => { delete q[0].ch; return q; })), /ZQ_1: no chapter/],
     ['a figure name that climbs out', f => withFile(f, 'questions.json', bank(q => { q[0].figs = ['../zq.webp']; return q; })), /figure name that is not safe/],
     ['a figure the bank names but the zip lacks', f => withFile(f, 'figures/ZQ_1_1.webp', null), /not in the package/],
@@ -118,6 +121,8 @@ async function run() {
     ok(`${label}: refused, and says why`, !got.ok && got.questions === null && got.figures === null && got.problems.some(p => re.test(p)),
        got.problems[0] || 'accepted');
   }
+  const named = BankPack.validate(withFile(good(), 'questions.json', bank(q => { q[0].n = '12a'; q[1].n = 7; q[0].o[0] = { l: 'A', t: 'zq' }; return q; })));
+  ok('a number written as a short word, a number, and a plain letter are taken', named.ok, named.problems.join('; '));
   const leak = cases.map(([, mutate]) => BankPack.validate(mutate(good())).problems.join(' ')).join(' ');
   ok('no refusal quotes a word of the bank', !/Zq(stem|a|b|c|x|y)\b/.test(leak), (leak.match(/Zq\w+/) || [''])[0]);
 

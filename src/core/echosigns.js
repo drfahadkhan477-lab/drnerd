@@ -16,6 +16,7 @@
      TRACES               the Doppler traces: { kind, name, view, gate, valve, unit, v(id, s, t) }. kind is CW, PW or TDI;
                           gate the mark it is taken at; valve the one a CW runs through, by its name in the beat; v the
                           speed at time t with the heart in state s, toward the probe above nought, in unit
+     diastoles(id)        when the aortic valve is shut, in beats, and where the atrium's kick falls in it
      clicks(id, trace, n)   when that valve opens and shuts in n beats of that heart: a CW hears each as a click
      traceOf(disease)     the one its Doppler button opens
      integral(id, trace)  the area under its jet over a beat, in cm
@@ -153,10 +154,24 @@ function clicks(id, name, n) {
   return out;
 }
 
-/* The highest point of |v| between a and b of beat n. */
-function peak(id, name, n, a, b, way) {
-  const T = TRACES[name]; let best = { t: n + a, v: 0 };
-  for (let f = a; f <= b; f += 1 / 256) { const v = T.v(id, H.state(id, n + f), n + f); if ((!way || v * way > 0) && Math.abs(v) > Math.abs(best.v)) best = { t: n + f, v }; }
+/* WHEN IN THE BEAT. The aortic valve says when each diastole is, from its shutting to its next opening, and in sinus rhythm the
+   atrium's kick begins on the whole beat. They were fixed fractions of the beat, true at 75 a minute and nowhere else: systole
+   takes the same tenths of a second at every rate and so another share of the beat, and at 110 the windows missed early filling.
+     diastoles(id)   [{ from, to, kick }] in beats, in order: kick is where the atrium's falls inside it; null in fibrillation,
+                     and in sinus rhythm where it falls before the valve has shut, on filling that has not begun */
+function diastoles(id) {
+  const b = H.beat(id), N = b.beats * 256, shut = i => H.read(b, 'zav', (i % N) / 256) <= 0.05, out = [];
+  for (let i = 0; i < N; i++) if (!shut(i + N - 1) && shut(i)) { let j = i; while (j < i + N && shut(j)) j++; const from = i / 256, to = j / 256, k = Math.ceil(from); if (j - i > 12) out.push({ from, to, kick: b.rhythm !== 'afib' && k > from && k < to ? k : null }); }
+  return out;
+}
+/* Seconds that early filling has to itself, from its peak to the kick. Under APART the two run together; a slope needs SLOPE
+   of it to lay a line along. */
+const APART = 0.07, SLOPE = 0.10;
+const seconds = id => H.beat(id).beatSec || 0.8;
+/* The highest point of |v| from a to b, in beats. */
+function peak(id, name, a, b, way) {
+  const T = TRACES[name]; let best = { t: a, v: 0 };
+  for (let t = a; t <= b; t += 1 / 256) { const v = T.v(id, H.state(id, t), t); if ((!way || v * way > 0) && Math.abs(v) > Math.abs(best.v)) best = { t, v }; }
   return best;
 }
 const one = x => Math.abs(x).toFixed(1);
@@ -164,52 +179,66 @@ const one = x => Math.abs(x).toFixed(1);
 const WAY = { aortic: -1, lvot: -1, outflow: -1, leak: -1, tricuspid: -1, pulmonic: -1, 'aortic-leak': 1, 'pulmonic-leak': 1 };
 /* The area under a trace over one beat, on the side its jet is: a velocity time integral, in cm. */
 function integral(id, name) { const T = TRACES[name], b = H.beat(id), way = WAY[name]; let x = 0; for (let i = 0; i < 128; i++) x += Math.max(0, way * T.v(id, H.state(id, i / 128), i / 128)); return x / 128 * (b.beatSec || 0.8) * 100; }
-/* The straight line laid along a diastolic slope from its peak at t0 to the atrium's kick, and how long the gradient takes to
+/* The straight line laid along a diastolic slope from its peak at t0 to `end`, the atrium's kick where there is one, and how long the gradient takes to
    halve along it, in ms to the nearest ten: the velocity has then fallen to 0.707 of where the line starts. The slope is in beats,
    so the beat's own length turns it into time. */
-function slopeOf(id, name, t0) {
+function slopeOf(id, name, t0, end) {
   const T = TRACES[name]; let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
-  for (let f = t0 + 0.02; f < 1.0; f += 1 / 128) { const v = T.v(id, H.state(id, f), f), x = f - t0; n++; sx += x; sy += v; sxx += x * x; sxy += x * v; }
+  for (let f = t0 + 0.02; f < end; f += 1 / 128) { const v = T.v(id, H.state(id, f), f), x = f - t0; n++; sx += x; sy += v; sxx += x * x; sxy += x * v; }
   const per = (n * sxy - sx * sy) / (n * sxx - sx * sx), top = (sy - per * sx) / n;
-  return { slope: { t: t0, v: top, per }, ms: Math.round(top * (1 - Math.SQRT1_2) / -per * (H.beat(id).beatSec || 0.8) * 100) * 10 };
+  return { slope: { t: t0, v: top, per }, ms: Math.round(top * (1 - Math.SQRT1_2) / -per * seconds(id) * 100) * 10 };
 }
 function read(id, name, E, plain) {
   const T = TRACES[name], out = [];
   if (name === 'inflow' || name === 'stenosis') {
-    const e = peak(id, name, 0, 0.66, 0.95), a = peak(id, name, 1, 0, 0.22), kick = Math.abs(a.v) > 0.12 && a.t > 1;   // a flow that only falls through the window has its most at the start of it, and no A wave
-    out.push({ t: e.t, v: e.v, text: 'E ' + one(e.v) }); if (kick) out.push({ t: a.t, v: a.v, text: 'A ' + one(a.v) });
+    /* In fibrillation the beats differ, and the longest diastole is the one a slope is read in. */
+    const all = diastoles(id), fib = H.beat(id).rhythm === 'afib', d = fib ? all.reduce((x, y) => y.to - y.from > x.to - x.from ? y : x, all[0]) : all[0]; if (!d) return { marks: [], note: 'No filling to read in this beat.' };
+    /* The kick falls on early filling, or before it: one wave, and neither is read apart from the other. */
+    const e = peak(id, name, d.from, d.kick || d.to), merged = !fib && (d.kick === null || (d.kick - e.t) * seconds(id) < APART);
+    const a = d.kick ? peak(id, name, d.kick, d.to) : { t: 0, v: 0 }, kick = !merged && d.kick !== null && Math.abs(a.v) > 0.12 && a.t > d.kick;   // a flow that only falls through the window has its most at the start of it, and no A wave
+    const FUSED = 'E and A run together at this rate: the atrium kicks before early filling is over.';
+    if (merged) { const top = peak(id, name, d.from, d.to); out.push({ t: top.t, v: top.v, text: one(top.v) }); }
+    else out.push({ t: e.t, v: e.v, text: 'E ' + one(e.v) }); if (kick) out.push({ t: a.t, v: a.v, text: 'A ' + one(a.v) });
     if (name === 'stenosis') {                                   // the slope before the atrium's kick, carried on to where the gradient has halved
-      const s = slopeOf(id, name, e.t), ms = s.ms, area = E.mvaByPht(ms);
+      if (merged) return { marks: out, note: FUSED + ' Its half-time cannot be read.' };
+      if (d.kick && (d.kick - e.t) * seconds(id) < SLOPE) return { marks: out, note: 'The atrium kicks too soon at this rate for the half-time to be read.' };
+      const s = slopeOf(id, name, e.t, d.kick || d.to - 0.04), ms = s.ms, area = E.mvaByPht(ms);
       if (!(ms > 0) || area == null) return { marks: out, note: 'Pressure half-time could not be read from this beat.' };
       return { marks: out, slope: s.slope, ms, note: 'The gradient halves in ' + ms + ' ms: ' + area.toFixed(1) + ' cm² by pressure half-time.' };
     }
     if ((H.CASES[id] || {}).beats) {
-      const all = [0, 1, 2, 3, 4].map(n => peak(id, name, n, 0.66, 0.95)), hi = all.reduce((x, y) => y.v > x.v ? y : x), lo = all.reduce((x, y) => y.v < x.v ? y : x);
-      return { marks: [{ t: hi.t, v: hi.v, text: one(hi.v) }, { t: lo.t, v: lo.v, text: one(lo.v) }], note: 'The E wave falls ' + Math.round((1 - lo.v / hi.v) * 100) + '% from its tallest beat to its smallest.' };
+      if (fib) return { marks: out, note: 'In fibrillation E changes with the length of each beat, so its change with the breath cannot be read.' };
+      const tops = all.map(q => peak(id, name, q.from, merged || !q.kick ? q.to : q.kick)), hi = tops.reduce((x, y) => y.v > x.v ? y : x), lo = tops.reduce((x, y) => y.v < x.v ? y : x);
+      return { marks: [{ t: hi.t, v: hi.v, text: one(hi.v) }, { t: lo.t, v: lo.v, text: one(lo.v) }], note: 'The ' + (merged ? 'filling' : 'E') + ' wave falls ' + Math.round((1 - lo.v / hi.v) * 100) + '% from its tallest beat to its smallest.' };
     }
-    return { marks: out, note: kick ? 'E over A is ' + (e.v / a.v).toFixed(1) + '.' : 'All of it early: hardly an A wave.' };
+    if (merged) return { marks: out, note: FUSED };
+    return { marks: out, note: fib ? 'No A wave: the atria are fibrillating.' : kick ? 'E over A is ' + (e.v / a.v).toFixed(1) + '.' : 'All of it early: hardly an A wave.' };
   }
   if (name === 'annulus') {
-    const e = peak(id, name, 0, 0.66, 0.90);
+    const e = peak(id, name, 0.66, 0.90);
     return { marks: [{ t: e.t, v: e.v, text: 'e′ ' + Math.round(Math.abs(e.v)) }], note: 'Medial e′ is ' + Math.round(Math.abs(e.v)) + ' cm/s.' };
   }
   if (name === 'hepatic') {
-    const back = peak(id, name, 0, 0.68, 0.96);
+    const back = peak(id, name, 0.68, 0.96);
     return { marks: back.v > 0 ? [{ t: back.t, v: back.v, text: 'back' }] : [], note: back.v > 0 ? 'In diastole the flow turns back while the patient breathes out.' : 'Forward in systole and in diastole.' };
   }
+  /* Any other jet is on its own side of nought only while its valve makes it, so its highest point is looked for over the whole
+     beat, or all of them in fibrillation. */
+  const whole = H.beat(id).rhythm === 'afib' ? H.beat(id).beats : 1;
   if (name === 'pulmonic-leak') {
-    const leak = peak(id, name, 0, 0.62, 0.96, WAY[name]), shownLeak = +Math.abs(leak.v).toFixed(1);
+    const leak = peak(id, name, 0, whole, WAY[name]), shownLeak = +Math.abs(leak.v).toFixed(1);
     if (shownLeak < 0.3) return { marks: [], note: 'No jet to measure here.' };
     return { marks: [{ t: leak.t, v: leak.v, text: shownLeak.toFixed(1) + ' m/s' }], note: 'Diastolic pulmonary regurgitant velocity ' + shownLeak.toFixed(1) + ' m/s. This teaching trace is the engine\'s leak, not a graded patient study.' };
   }
   if (name === 'aortic-leak') {
-    const leak = peak(id, name, 0, 0.62, 0.96, WAY[name]), shownLeak = +Math.abs(leak.v).toFixed(1);
+    const leak = peak(id, name, 0, whole, WAY[name]), shownLeak = +Math.abs(leak.v).toFixed(1);
     if (shownLeak < 0.3) return { marks: [], note: 'No jet to measure here.' };
-    const s = slopeOf(id, name, leak.t), said = 'Diastolic regurgitant velocity ' + shownLeak.toFixed(1) + ' m/s';
+    const d = diastoles(id).find(q => leak.t >= q.from - 0.05 && leak.t < q.to) || { kick: null, to: leak.t }, end = d.kick && (d.kick - leak.t) * seconds(id) >= SLOPE ? d.kick : d.to - 0.04;
+    const s = slopeOf(id, name, leak.t, end), said = 'Diastolic regurgitant velocity ' + shownLeak.toFixed(1) + ' m/s';
     if (!(s.ms > 0)) return { marks: [{ t: leak.t, v: leak.v, text: shownLeak.toFixed(1) + ' m/s' }], note: said + '. Pressure half-time could not be read from this beat.' };
     return { marks: [{ t: leak.t, v: leak.v, text: shownLeak.toFixed(1) + ' m/s' }], slope: s.slope, ms: s.ms, note: said + ', and its gradient halves in ' + s.ms + ' ms.' };
   }
-  const p = peak(id, name, 0, 0.20, 0.72, WAY[name]), shown = +Math.abs(p.v).toFixed(1), grad = Math.round(E.gradient(shown)), g = name === 'aortic' ? E.grade('as-vmax', shown) : null;
+  const p = peak(id, name, 0, whole, WAY[name]), shown = +Math.abs(p.v).toFixed(1), grad = Math.round(E.gradient(shown)), g = name === 'aortic' ? E.grade('as-vmax', shown) : null;
   if (shown < 0.3) return { marks: [], note: 'No jet to measure here.' };
   const area = name === 'lvot' || name === 'aortic' ? ' Its integral is ' + integral(id, name).toFixed(0) + ' cm.' : '';
   if (name === 'lvot') return { marks: [{ t: p.t, v: p.v, text: shown.toFixed(1) + ' m/s' }], note: 'Peak ' + shown.toFixed(1) + ' m/s.' + area + ' With the width of the tract and the integral through the valve, this gives the area of the valve.' };
@@ -237,5 +266,5 @@ function measure(id, E) {
 /* A normal wall shortens by about a fifth from end to end. Spared, only the apex does. */
 const strainAt = (s, spare) => mix(20, 5 + 15 * smooth((s - 0.35) / 0.5), spare);
 
-root.EchoSigns = { SIGNS, TRACES, integral, traceOf, clicks, read, measure, strainAt, dagger, DAGGER };
+root.EchoSigns = { SIGNS, TRACES, diastoles, integral, traceOf, clicks, read, measure, strainAt, dagger, DAGGER };
 })(typeof window !== 'undefined' ? window : module.exports);
