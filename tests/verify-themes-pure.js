@@ -51,16 +51,16 @@ head('which theme a saved choice is');
   /* D6 retired five themes; the owner brought Nocturne and Monitor back (December 2026). A choice saved under a name
      still retired is the kept theme of the same lightness, so an upgrade never turns someone's page from dark to light
      or back; and no old name is a theme still in the table. */
-  const RETIRED = { slate: 'daylight', parchment: 'daylight', cathlab: 'midnight' };
+  const RETIRED = { slate: 'daylight', parchment: 'daylight', cathlab: 'midnight', softdark: 'flexokidark' };   // Soft Dark after D6, by the owner's choice
   ok('Nocturne and Monitor are offered again, dark, each with its own palette, and a choice saved under either is that theme',
      ['nocturne', 'monitor'].every(id => T.byId[id] && T.byId[id].mode === 'dark' && T.byId[id].palette === id && safely(() => T.def(id).id) === id),
      ['nocturne', 'monitor'].map(id => id + ':' + safely(() => T.def(id).id)).join(' '));
-  ok('the three still retired are not offered', Object.keys(RETIRED).every(id => !T.byId[id]), Object.keys(RETIRED).filter(id => T.byId[id]).join(' ') || 'none of them');
+  ok('the four retired are not offered', Object.keys(RETIRED).every(id => !T.byId[id]), Object.keys(RETIRED).filter(id => T.byId[id]).join(' ') || 'none of them');
   ok('and a choice saved under one is the kept theme of its own lightness',
      Object.entries(RETIRED).every(([old, now]) => safely(() => T.def(old).id) === now),
      Object.keys(RETIRED).map(old => old + ':' + safely(() => T.def(old).id)).join(' '));
   ok('every old name is a theme the table has, and none is still a theme of its own',
-     Object.entries(T.OLD || {}).every(([old, now]) => !T.byId[old] && !!T.byId[now]) && Object.keys(T.OLD || {}).length === 5,
+     Object.entries(T.OLD || {}).every(([old, now]) => !T.byId[old] && !!T.byId[now]) && Object.keys(T.OLD || {}).length === 6,
      Object.entries(T.OLD || {}).map(([o, n]) => o + '→' + n).join(' ') || 'no OLD');
   /* A restored backup's theme is any string (ProgressData only asks that it be one), and the table is a plain
      object: "constructor" found Object itself, "__proto__" its prototype, and the page set data-theme="undefined" and
@@ -165,8 +165,8 @@ head('the shelves of the picker (D3)');
      J(T.SHELVES.map(x => x[1])) === J(['Light', 'Dark', 'Night reading', 'Accessibility']), J(T.SHELVES));
   ok('every theme stands on one of them, and none is empty',
      on.every(([, k]) => keys.includes(k)) && keys.every(k => on.some(([, s]) => s === k)), J(on));
-  ok('Soft Dark, Amber and Ink are for night reading, Contrast for accessibility, and Foundry with the dark',
-     T.shelf(T.byId.softdark) === 'night' && T.shelf(T.byId.amber) === 'night' && T.shelf(T.byId.ink) === 'night' &&
+  ok('Amber and Ink are for night reading, Contrast for accessibility, and Foundry with the dark',
+     T.shelf(T.byId.amber) === 'night' && T.shelf(T.byId.ink) === 'night' &&
      T.shelf(T.byId.contrast) === 'access' && T.shelf(T.byId.foundry) === 'dark' && T.shelf(T.byId.auto) === 'light', J(on));
 }
 

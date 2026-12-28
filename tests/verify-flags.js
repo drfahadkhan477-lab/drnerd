@@ -1177,7 +1177,7 @@ const RESTORE = `(text) => new Promise((resolve, reject) => {
       measured += got.length;
       got.filter(g => !g.ok).forEach(g => failures.push(scheme + ': ' + g.at + ', ' + g.what + ' ' + g.r));
     }
-    ok('every filled tool, the note count and a writing note\'s pen read on the accent in every theme', measured === 2 * 17 * 5 && failures.length === 0,
+    ok('every filled tool, the note count and a writing note\'s pen read on the accent in every theme', measured === 2 * 16 * 5 && failures.length === 0,
       measured + ' measured; ' + failures.join(' | '));
   }
 

@@ -84,10 +84,11 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       return hasGradient;
     }),
   }));
-  /* Seventeen since December 2026: the seven, and Flexoki, Catppuccin and Nord each light and dark, Soft Dark, Amber and Ink, and Foundry (D2). */
-  ok('there are seventeen themes including the reading palettes and Foundry', presets.n === 17, String(presets.n));
-  ok('Paper, Flexoki, Catppuccin Latte, Nord Snow and Amber join Auto and Daylight in the light group; ten themes are dark, Foundry among them',
-     ['paper', 'flexoki', 'latte', 'nord', 'amber'].every(id => presets.light.includes(id)) && presets.light.length === 7 && presets.dark.length === 10,
+  /* Sixteen since December 2026: the seven, and Flexoki, Catppuccin and Nord each light and dark, Amber and Ink, and Foundry (D2). Soft Dark was
+     the seventeenth until the owner folded it into Flexoki Dark. */
+  ok('there are sixteen themes including the reading palettes and Foundry', presets.n === 16, String(presets.n));
+  ok('Paper, Flexoki, Catppuccin Latte, Nord Snow and Amber join Auto and Daylight in the light group; nine themes are dark, Foundry among them',
+     ['paper', 'flexoki', 'latte', 'nord', 'amber'].every(id => presets.light.includes(id)) && presets.light.length === 7 && presets.dark.length === 9,
      `light ${presets.light.join(',')} | dark ${presets.dark.join(',')}`);
   ok('every theme carries a two-colour swatch', presets.everyHasSwatch);
 
@@ -121,12 +122,12 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     return out;
   });
   const explicit = Object.keys(tokens).filter(k => k !== 'auto'), bgs = new Set(explicit.map(k => tokens[k]?.bg));
-  ok('the sixteen explicit themes have sixteen distinct backgrounds, including Paper on a light palette',
-     explicit.length === 16 && bgs.size === 16 && !bgs.has(undefined) && !bgs.has('') && applied.paper?.theme === 'light' && applied.paper?.palette === 'paper', `${bgs.size} distinct of ${explicit.length}`);
-  ok('each of the nine of December 2026 is drawn in its own mode, with its own palette and accent',
+  ok('the fifteen explicit themes have fifteen distinct backgrounds, including Paper on a light palette',
+     explicit.length === 15 && bgs.size === 15 && !bgs.has(undefined) && !bgs.has('') && applied.paper?.theme === 'light' && applied.paper?.palette === 'paper', `${bgs.size} distinct of ${explicit.length}`);
+  ok('each of the eight of December 2026 is drawn in its own mode, with its own palette and accent',
      ['flexoki', 'latte', 'nord', 'amber'].every(id => applied[id]?.theme === 'light' && applied[id]?.palette === id)
-     && ['flexokidark', 'mocha', 'nordnight', 'softdark', 'ink'].every(id => applied[id]?.theme === 'dark' && applied[id]?.palette === id)
-     && ['flexoki', 'latte', 'nord', 'amber', 'flexokidark', 'mocha', 'nordnight', 'softdark', 'ink'].every(id => !!tokens[id]?.teal && tokens[id].teal !== tokens.daylight.teal),
+     && ['flexokidark', 'mocha', 'nordnight', 'ink'].every(id => applied[id]?.theme === 'dark' && applied[id]?.palette === id)
+     && ['flexoki', 'latte', 'nord', 'amber', 'flexokidark', 'mocha', 'nordnight', 'ink'].every(id => !!tokens[id]?.teal && tokens[id].teal !== tokens.daylight.teal),
      JSON.stringify(Object.fromEntries(['flexoki', 'amber', 'ink'].map(id => [id, applied[id]]))))
   ok('Nocturne and Monitor each have an accent of their own, unlike each other and the default blue',
      new Set(['nocturne', 'monitor', 'midnight'].map(k => tokens[k].teal)).size === 3 && !!tokens.nocturne.teal && !!tokens.monitor.teal,
@@ -171,7 +172,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     return { openNow, opts, checked };
   });
   ok('the menu opens', menu.openNow);
-  ok('it lists all seventeen themes', menu.opts === 17, String(menu.opts));
+  ok('it lists all sixteen themes', menu.opts === 16, String(menu.opts));
   ok('the active theme is marked', /midnight/i.test(menu.checked || ''), menu.checked);
 
   const picked = await page.evaluate(async () => {
@@ -317,6 +318,10 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   const retired = await coldLoad('cathlab');
   ok('a cold load of a theme retired with D6 paints the kept theme of its lightness, before the app is there',
      retired.beforeApp && retired.theme === 'dark' && retired.palette === null && retired.savedFromStorage === 'cathlab', JSON.stringify(retired));
+  /* Soft Dark, retired after them, has a palette to go to: Flexoki Dark's, on the first paint too, with its bar. */
+  const soft = await coldLoad('softdark');
+  ok('a cold load of Soft Dark paints Flexoki Dark, its palette and its bar, before the app is there',
+     soft.beforeApp && soft.theme === 'dark' && soft.palette === 'flexokidark' && soft.metaTheme.toUpperCase() === '#100F0F' && soft.savedFromStorage === 'softdark', JSON.stringify(soft));
   const early = await coldLoad('contrast');
   ok('a cold load restores the saved palette from localStorage, attributes and all',
      early.beforeApp && early.theme === 'dark' && early.palette === 'contrast' && early.savedFromStorage === 'contrast', JSON.stringify(early));

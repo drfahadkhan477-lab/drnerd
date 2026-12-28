@@ -171,6 +171,10 @@ script before paint holds the same pairs. `verify-themes-pure` runs that script 
 *Done (December 2026), D5:* in Ink, Soft Dark and Amber no sheen sweeps across the hero, the doors or the Labs cards,
 and the cards' art draws without its glow (`verify-homepager`).
 
+*Later (28 December 2026, the owner's choice):* Soft Dark was folded into Flexoki Dark, which it nearly was, both near black with a
+teal accent, so there are sixteen themes and Night reading holds Amber and Ink. A choice saved as Soft Dark is drawn as Flexoki
+Dark, on the first paint too (`Themes.OLD`). The notes above are as they were written.
+
 ## E. Fixtures that look like the real bank
 
 Synthetic figures are grey PNGs with one dark band (`scripts/synthetic-export.js`), options are one short line, and
