@@ -28,6 +28,8 @@ AI model. No clinician has reviewed it.**
 
 ## For the owner
 
-1. Is a decompensated leak the one to draw? A compensated one would read 200 to 500 ms, and could not be graded by its half-time.
+1. **Decided, 28 December 2026: the owner keeps the decompensated aortic leak.** The question was whether it is the one to
+   draw, since a compensated one would usually read over 200 ms and could not be graded by its half-time. This settles which
+   heart is drawn. It is not a clinical review of its numbers.
 2. The drawn stenoses held for you (0.8 and 1.0 cm²) and the mitral leak (0.55 cm²) are not moved; the versions are beside them.
 3. The versions are fitted by running them. None is taken from a patient.
