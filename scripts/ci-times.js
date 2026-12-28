@@ -19,7 +19,8 @@
  *
  * THE MACHINES ARE NOT ALIKE. GitHub's runners come in at least two speeds, and one step can take half as long again on
  * the slower. A few runs either side of a change measure which machine each got. The `logic` job runs the pure suites twice
- * on one machine, so the last line is a ratio, the second pass over all that came before it in the job, and that can be compared.
+ * on one machine, so the last line is a ratio, the second pass over all that came before it in the job, and that can be compared
+ * while the first pass is run the same way: since scripts/pooled.js that one overlaps its suites too.
  */
 const fs = require('fs');
 const path = require('path');

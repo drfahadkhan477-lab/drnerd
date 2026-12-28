@@ -95,7 +95,8 @@ function browserShardBody(yml, job, shardsYml) {
   }).join('');
 }
 
-const invoked = body => [...(body || '').matchAll(/^\s*run:\s*node\s+tests\/(verify-[a-z0-9-]+)\.js\s*$/gm)].map(m => m[1]);
+/* A step may report a suite run beside the others (scripts/pooled.js); it is that suite's step all the same. */
+const invoked = body => [...(body || '').matchAll(/^\s*run:\s*(?:node\s+scripts\/pooled\.js\s+)?node\s+tests\/(verify-[a-z0-9-]+)\.js\s*$/gm)].map(m => m[1]);
 
 /* The synthetic-browser job: the commands that build its target, in order,
    and each suite with the target its step hands it. The build is read from
@@ -131,6 +132,11 @@ function suitesFromWorkflow(yml, shardsYml) {
            split: splitJob(jobBody(yml, 'split-build')) };
 }
 
+/* How long each suite took in the last recorded run, by file name: a hint for which to start first, so no record is no matter. */
+function recordedSeconds(root) {
+  try { return Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(root, 'tests', 'test-stats.json'), 'utf8')).seconds || {}).map(([n, s]) => ['verify-' + n, s])); }
+  catch (_) { return {}; }
+}
 /* One core is left for the machine, and four is where the longest suite, not the queue, sets the time. */
 const autoJobs = (cores = require('os').availableParallelism()) => Math.max(1, Math.min(4, cores - 1));
 
@@ -167,10 +173,8 @@ function run(opts) {
   const ran = [], failed = [], reused = [];
   /* Measured together here, and reported below as ever, in the workflow's order. A missing file is not handed over. */
   const jobs = o.pure ? (o.jobs || 1) : 1;
-  let secondsOf = {};
-  if (jobs > 1) try { const rec = JSON.parse(fs.readFileSync(path.join(root, 'tests', 'test-stats.json'), 'utf8')); secondsOf = Object.fromEntries(Object.entries(rec.seconds || {}).map(([n, s]) => ['verify-' + n, s])); } catch (_) { /* only a hint */ }
   const pooled = jobs > 1 ? poolSync({ root, jobs, names: pure.filter(n => fs.existsSync(path.join(root, 'tests', n + '.js'))), env: childEnv({ SYSTOLE_ENGINE: engine }),
-    limitMs: o.suiteTimeoutMs ?? FLOOR_MS, seconds: secondsOf }) : null;
+    limitMs: o.suiteTimeoutMs ?? FLOOR_MS, seconds: recordedSeconds(root) }) : null;
   let saved = 0;
   /* The result cache (scripts/suite-cache.js), for the browser suites only:
      asked for by the command line, never by this function, so a run made
@@ -313,7 +317,7 @@ function ciSuites(yml, shardsYml) {
   return new Set([...w.pure, ...w.browser, ...w.synthetic.suites.map(x => x.name)].map(n => n.replace(/^verify-/, '')));
 }
 
-module.exports = { suitesFromWorkflow, run, autoJobs, jobBody, browserShardBody, readShardWorkflow, ciSuites };
+module.exports = { suitesFromWorkflow, run, autoJobs, recordedSeconds, jobBody, browserShardBody, readShardWorkflow, ciSuites };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
