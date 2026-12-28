@@ -265,7 +265,7 @@ head('the split build, after the synthetic suites');
 head('the public CLI refuses unexpected arguments and help starts no suite');
 {
   const { spawnSync } = require('child_process');
-  for (const file of ['test-public.js', 'gitenv.js', 'suitetime.js'])
+  for (const file of ['test-public.js', 'gitenv.js', 'suitetime.js', 'suite-pool.js'])
     fs.copyFileSync(path.join(ROOT, 'scripts', file), path.join(TMP, 'scripts', file));
   fs.mkdirSync(path.join(TMP, '.github', 'workflows'), { recursive: true });
   fs.writeFileSync(path.join(TMP, '.github', 'workflows', 'verify.yml'), Y(['verify-cli-probe'], ['verify-c']));
@@ -303,6 +303,40 @@ ok('npm run test:pure is its browser-free half', pkg.scripts['test:pure'] === 'n
 ok('npm run test:fresh measures every browser suite now', pkg.scripts['test:fresh'] === 'node scripts/test-public.js --fresh', pkg.scripts['test:fresh']);
 ok('npm run test:plan says what npm test would reuse and run, and runs no suite', pkg.scripts['test:plan'] === 'node scripts/test-public.js --plan', pkg.scripts['test:plan']);
 ok('npm run test:private is the whole registry against your build', pkg.scripts['test:private'] === 'node scripts/verify.js', pkg.scripts['test:private']);
+
+head('several pure suites at once are each still judged alone');
+{
+  const { poolSync } = require('../scripts/suite-pool.js');
+  const { autoJobs } = require('../scripts/test-public.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pool-')); fs.mkdirSync(path.join(dir, 'tests'));
+  const put = (n, body) => fs.writeFileSync(path.join(dir, 'tests', n + '.js'), body);
+  const stamp = (n, ms) => `const fs = require('fs'), t = Date.now(); setTimeout(() => { fs.appendFileSync(require('path').join(__dirname, 'log'), JSON.stringify(['${n}', t, Date.now()]) + '\\n'); }, ${ms});`;
+  for (const n of ['a', 'b', 'c', 'd', 'x', 'y']) put('verify-' + n, stamp(n, 400));
+  put('verify-bad', "console.log('  FAIL  zq reason'); process.exit(3)");
+  put('verify-hang', 'setInterval(() => {}, 1000)');
+  put('verify-killed', "process.kill(process.pid, 'SIGKILL')");
+  const names = ['a', 'b', 'c', 'd', 'x', 'y', 'bad', 'hang', 'killed'].map(n => 'verify-' + n);
+  const body = l => `\n  logic:\n${l.map(n => '        run: node tests/' + n + '.js\n').join('')}\n  public-browser:\n        run: node tests/verify-zz.js\n`;
+  const go = (over = {}) => { const out = []; const r = run({ root: dir, yml: body(names.concat('verify-gone')), pure: true, jobs: 3, suiteTimeoutMs: 6000, log: l => out.push(l), ...over }); return { ...r, out: out.join('\n') }; };
+  const r = go();
+  const spans = Object.fromEntries(fs.readFileSync(path.join(dir, 'tests', 'log'), 'utf8').trim().split('\n').map(l => JSON.parse(l)).map(([n, s, e]) => [n, [s, e]]));
+  const meet = (p, q) => spans[p][0] < spans[q][1] && spans[q][0] < spans[p][1];
+  const all = ['a', 'b', 'c', 'd'], pairs = all.flatMap((p, i) => all.slice(i + 1).map(q => [p, q]));
+  ok('with --jobs, suites overlap', pairs.some(([p, q]) => meet(p, q)));
+  const ranOnce = fs.readFileSync(path.join(dir, 'tests', 'log'), 'utf8').trim().split('\n').length;
+  ok('and each is run once', ranOnce === 6, ranOnce + ' runs of 6 suites');
+  const at = Object.values(spans).map(([s]) => Object.values(spans).filter(([a, b]) => a <= s && s < b).length);
+  ok('with no more at a time than were asked for', Math.max(...at) <= 3, String(Math.max(...at)));
+  ok('a failure, a hang, a kill and a missing file each fail the run by name, and nothing else does', r.code === 1 && r.failed.slice().sort().join() === 'verify-bad,verify-gone,verify-hang,verify-killed', r.failed.join());
+  ok('every suite is reported once, in the workflow\'s order', r.ran.join() === names.concat('verify-gone').join(), r.ran.join());
+  ok('with its own reason: the FAIL line, the exit code, the limit and the signal', /zq reason/.test(r.out) && /verify-bad .*exit 3/.test(r.out) && /verify-hang .*timed out/.test(r.out) && /verify-killed .*killed \(SIGKILL\)/.test(r.out) && /verify-gone .*missing/.test(r.out));
+  const lost = poolSync({ root: dir, jobs: 2, names: ['verify-a', 'verify-b'], seconds: null, limitMs: 6000 });   // seconds: null throws inside the pool
+  ok('a suite the pool never ran comes back as not run, never as a pass', lost['verify-a'].status === null && /was not run/.test(lost['verify-a'].stderr), JSON.stringify(lost['verify-a']).slice(0, 120));
+  ok('auto leaves a core, and stops at four', autoJobs(1) === 1 && autoJobs(2) === 1 && autoJobs(4) === 3 && autoJobs(64) === 4);
+  const cli = (...a) => require('child_process').spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'test-public.js'), ...a], { encoding: 'utf8' });
+  ok('--jobs with no number, a wrong one, or without --pure is refused before anything runs', [['--pure', '--jobs'], ['--pure', '--jobs', '0'], ['--pure', '--jobs', 'x'], ['--jobs', '2']].every(a => { const c = cli(...a); return c.status === 2 && !c.stdout; }));
+  fs.rmSync(dir, { recursive: true, force: true });
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

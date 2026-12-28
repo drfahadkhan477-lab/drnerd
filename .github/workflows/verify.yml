@@ -437,7 +437,7 @@ jobs:
         run: node tests/verify-devtools-pure.js
       - name: the same pure suites again in New York, where the clocks change inside the dates they use, so a day stepped by milliseconds that lands a day out is found where UTC never shows it
         if: ${{ !cancelled() }}
-        run: TZ=America/New_York node scripts/test-public.js --pure
+        run: TZ=America/New_York node scripts/test-public.js --pure --jobs auto
 
   # The browser suites that need no build: ../../docs/BUILD.md#the-public-browser-job.
   public-browser:
