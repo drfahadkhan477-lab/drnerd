@@ -14,7 +14,7 @@ with master. You never rebase, amend or force-push, and you never merge the PR.
    `git add docs/SHELL-MAP.md` and `git commit --no-edit`. Any other conflicted file:
    `git merge --abort` and report the files; do not resolve them yourself.
 4. Run the fast checks and keep only their last lines:
-   - `npm run -s test:pure` (its "pure suites passed" line),
+   - `npm run -s test:pure -- --jobs auto` (its "pure suites passed" line),
    - `node tools/shell-map.js --check`,
    - `node tests/verify-stats.js`,
    - `npm run -s leak-guard`.

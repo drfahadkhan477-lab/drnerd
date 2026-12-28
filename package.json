@@ -33,7 +33,8 @@
     "leak-guard": "node scripts/leak-guard.js --all-tracked",
     "hooks": "git config core.hooksPath .githooks && git config merge.shellmap.name \"docs/SHELL-MAP.md: keep this side; post-merge writes it again\" && git config merge.shellmap.driver true && echo \"hooks on: .githooks, and the shell map's merge driver\"",
     "release-check": "node scripts/release-check.js",
-    "release": "npm run release-check --"
+    "release": "npm run release-check --",
+    "predeploy": "node scripts/predeploy.js"
   },
   "comments": {
     "dependencies": "Run npm ci before assembly or tests. The default heart model uses the repository-pinned Playwright and headless Chromium during assembly and several test:pure checks. ts-fsrs regenerates the committed scheduler fixtures and axe-core runs accessibility checks. None of these tools ship with the app.",

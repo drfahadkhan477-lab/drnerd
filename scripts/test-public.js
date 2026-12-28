@@ -7,6 +7,8 @@
  *                            app's browser suites on a synthetic build, then
  *                            the split build made from it
  *   npm run test:pure        the pure-Node ones only, no browser needed
+ *   … -- --jobs N|auto       the pure ones, N at once (scripts/suite-pool.js); each
+ *                            is its own process with its own limit still
  *   npm run test:private     the whole registry against your own build
  *                            (scripts/verify.js; needs build/systole.html)
  *
@@ -56,6 +58,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { childEnv } = require('./gitenv.js');   // a suite never inherits where git looks for a repository
 const { FLOOR_MS, spawnLimited } = require('./suitetime.js');
+const { poolSync } = require('./suite-pool.js');
 
 const ROOT = path.join(__dirname, '..');
 const SHARD_WORKFLOW = '.github/workflows/verify-browser-shard.yml';
@@ -128,6 +131,9 @@ function suitesFromWorkflow(yml, shardsYml) {
            split: splitJob(jobBody(yml, 'split-build')) };
 }
 
+/* One core is left for the machine, and four is where the longest suite, not the queue, sets the time. */
+const autoJobs = (cores = require('os').availableParallelism()) => Math.max(1, Math.min(4, cores - 1));
+
 /* opts: { root, yml, shardsYml, pure, engine, executablePath, suiteTimeoutMs, log } — the seams the
    suite drives. Returns { code, ran, failed, notRun }. */
 function run(opts) {
@@ -159,6 +165,12 @@ function run(opts) {
 
   const list = (o.pure ? pure : pure.concat(browser)).map(name => ({ name, args: [], remember: !o.pure && browser.includes(name) }));
   const ran = [], failed = [], reused = [];
+  /* Measured together here, and reported below as ever, in the workflow's order. A missing file is not handed over. */
+  const jobs = o.pure ? (o.jobs || 1) : 1;
+  let secondsOf = {};
+  if (jobs > 1) try { const rec = JSON.parse(fs.readFileSync(path.join(root, 'tests', 'test-stats.json'), 'utf8')); secondsOf = Object.fromEntries(Object.entries(rec.seconds || {}).map(([n, s]) => ['verify-' + n, s])); } catch (_) { /* only a hint */ }
+  const pooled = jobs > 1 ? poolSync({ root, jobs, names: pure.filter(n => fs.existsSync(path.join(root, 'tests', n + '.js'))), env: childEnv({ SYSTOLE_ENGINE: engine }),
+    limitMs: o.suiteTimeoutMs ?? FLOOR_MS, seconds: secondsOf }) : null;
   let saved = 0;
   /* The result cache (scripts/suite-cache.js), for the browser suites only:
      asked for by the command line, never by this function, so a run made
@@ -191,15 +203,16 @@ function run(opts) {
       }
     }
     const t0 = Date.now();
-    let status, prep = null;
+    let status, prep = null, took = null;
     if (refused) status = refused;
     else if (!fs.existsSync(file)) status = 'missing';
     else {
       if (keep) { try { prep = cache.prepare(name); } catch (e) { prep = null; cannot(name, 'prepare a trace', e); } }
       const base = childEnv({ SYSTOLE_ENGINE: engine });
-      const r = spawnLimited(process.execPath, [file].concat(args), { cwd: root, stdio: ['ignore', 'pipe', 'pipe'],
+      const r = pooled && pooled[name] ? pooled[name] : spawnLimited(process.execPath, [file].concat(args), { cwd: root, stdio: ['ignore', 'pipe', 'pipe'],
         env: prep ? cache.env(base, prep) : base, maxBuffer: 64 * 1048576 },
         o.suiteTimeoutMs ?? FLOOR_MS, name, 'test-public.js');
+      if (pooled && pooled[name]) took = r.ms;
       status = r.timedOut ? 'timed out' :
         r.status === 0 ? 'pass' : (r.status === null ? `killed (${r.signal})` : `exit ${r.status}`);
       if (status !== 'pass') {
@@ -220,7 +233,7 @@ function run(opts) {
     }
     ran.push(name);
     if (status !== 'pass') failed.push(name);
-    const seconds = (Date.now() - t0) / 1000;
+    const seconds = (took === null ? Date.now() - t0 : took) / 1000;
     /* A pass is remembered if the cache can vouch for it; anything else is
        forgotten, so a stale pass cannot outlive a failure. */
     if (prep) {
@@ -300,14 +313,16 @@ function ciSuites(yml, shardsYml) {
   return new Set([...w.pure, ...w.browser, ...w.synthetic.suites.map(x => x.name)].map(n => n.replace(/^verify-/, '')));
 }
 
-module.exports = { suitesFromWorkflow, run, jobBody, browserShardBody, readShardWorkflow, ciSuites };
+module.exports = { suitesFromWorkflow, run, autoJobs, jobBody, browserShardBody, readShardWorkflow, ciSuites };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
-    console.log(`Usage: node scripts/test-public.js [--pure] [--fresh] [--plan] [--help]
+    console.log(`Usage: node scripts/test-public.js [--pure [--jobs N|auto]] [--fresh] [--plan] [--help]
 
   --pure       Run only suites that need no browser or private export
+  --jobs N     With --pure, run N suites at once (auto: a core less than there
+               are, four at most). Without it, one at a time
   --fresh      Measure every browser suite now, ignoring remembered passes
                (they are remembered again afterwards; SYSTOLE_FRESH=1 is the same)
   --plan       Say which browser suites would be reused and which would run,
@@ -323,6 +338,13 @@ Set SYSTOLE_ENGINE to chromium, webkit or firefox to choose the browser
 `);
     process.exit(0);
   }
+  const at = args.indexOf('--jobs'), wanted = at < 0 ? '1' : String(args[at + 1]);
+  if (at >= 0) args.splice(at, 2);
+  const jobs = wanted === 'auto' ? autoJobs() : /^[1-9]\d?$/.test(wanted) ? +wanted : null;
+  if (jobs === null || (at >= 0 && !args.includes('--pure'))) {
+    console.error('--jobs takes a number from 1 to 99, or auto, and goes with --pure.');
+    process.exit(2);
+  }
   const unexpected = args.find(arg => !['--pure', '--fresh', '--plan'].includes(arg));
   if (unexpected !== undefined) {
     console.error(`Unexpected argument: ${unexpected}\nUse --help to see public test options.`);
@@ -335,6 +357,6 @@ Set SYSTOLE_ENGINE to chromium, webkit or firefox to choose the browser
   const SC = () => require('./suite-cache.js');
   const cache = args.includes('--pure') ? null
     : ({ root, engine }) => SC().fromEnv({ root, engine, fresh: args.includes('--fresh'), plan: args.includes('--plan'), commit: require('./stamp.js').gitCommit(root) });
-  try { process.exit(run({ pure: args.includes('--pure'), cache }).code); }
+  try { process.exit(run({ pure: args.includes('--pure'), jobs, cache }).code); }
   catch (e) { console.error('\n  ' + e.message + '\n'); process.exit(1); }
 }

@@ -333,6 +333,31 @@ second so there is one spelling of the path to the gate.
 a wrapper that swallowed a `NOT CERTIFIED` would be the overclaim the gate
 exists to prevent, arriving through the convenience alias.
 
+### Before the upload
+
+`npm run release` measures; `npm run predeploy` asks whether the folder about to
+be uploaded is the one that was measured. Run it last, on the machine that will
+upload, with what is deployed now, so that there is a way back:
+
+```sh
+npm run predeploy -- --live <full commit>:<build id>    # SYSTOLE_BUILD in the live app's console names both
+```
+
+It hashes every file in `dist/` and holds the whole to the root in
+`build/release-report.md`, checks that the page, `app.js` and the worker carry
+one build id from the candidate commit, and asks GitHub, through `gh`, for the
+required CI jobs on that commit. The record goes to `release-evidence.js`,
+below, whose verdict is the exit code: anything but CERTIFIED means do not
+upload. A thing it cannot find is INCOMPLETE, never assumed. It writes
+`build/predeploy/`: the evidence, a manifest with each file's SHA-256, and a
+CycloneDX bill of materials from `scripts/shipped-components.json`. It uploads
+nothing, and deploying stays a step taken by hand. No workflow in this
+repository deploys, so there is none for it to stand in front of.
+
+A build id is not a commit: the console prints the short commit, and `git
+rev-parse <short commit>` gives the full one. The public build has its own
+sealed inventory and `--check-target` (`docs/PUBLIC-APP.md`).
+
 ### Release evidence by target
 
 The gate says what it measured, not whether that is the release in hand.
@@ -386,6 +411,9 @@ build, which it makes first with the same commands as CI's
 `.github/workflows/verify.yml`, so the two cannot drift apart. That build is
 marked synthetic, so no run on it is ever written to `tests/test-stats.json`.
 `npm run test:pure` skips the browser suites. Its build checks still need headless Chromium.
+With `-- --jobs auto` it runs several at once (`scripts/suite-pool.js`), each still its own
+process with its own time limit, as the pre-push hook and CI's New York repeat do. The results
+are judged and listed as they are one at a time.
 `SYSTOLE_ENGINE=webkit npm test` runs the browser half on WebKit. The full
 registry below needs your build, and is `npm run test:private`.
 

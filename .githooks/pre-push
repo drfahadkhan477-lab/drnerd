@@ -34,7 +34,7 @@ if ! printf '%s\n' "$refs" | node scripts/leak-guard.js --push "$1"; then
   exit 1
 fi
 echo "pre-push: logic suites including headless Chromium assembly"
-if ! node scripts/test-public.js --pure; then
+if ! node scripts/test-public.js --pure --jobs auto; then
   echo "pre-push: a suite failed, so nothing was pushed. Fix it, or push with --no-verify on purpose." >&2
   exit 1
 fi

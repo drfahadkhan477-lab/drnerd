@@ -92,5 +92,23 @@ head('the pen\'s library is the one recorded, and its licence goes with it');
      /const PRECACHE\s*=\s*\[[^\]]*\$\{JSON\.stringify\(psw\.pf\)\}/.test(pwa), `lift @${pfLift}, src strip @${srcStrip}, app strip @${appStrip}`);
 }
 
+head('the bill of materials is what is in the folders');
+{
+  const list = JSON.parse(read('scripts/shipped-components.json')).components;
+  const at = p => path.join(ROOT, p), listed = list.flatMap(c => c.files);
+  ok('each component has files that are there, a licence, and its notice', list.length > 0 && list.every(c => c.files.length && c.license && c.files.every(f => fs.existsSync(at(f))) && (c.license === 'original' || (c.notice && fs.existsSync(at(c.notice))))),
+     list.filter(c => !c.files.every(f => fs.existsSync(at(f))) || !(c.license === 'original' || (c.notice && fs.existsSync(at(c.notice))))).map(c => c.name).join(', ') || list.length + ' components');
+  const walk = d => fs.readdirSync(at(d), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]));
+  const shipped = [...walk('app/vendor'), ...walk('docs/vendor'), ...walk('assets')].filter(f => !/(?:\.md|LICENSE)$/.test(f));
+  const out = shipped.filter(f => !listed.includes(f));
+  ok('and every library and asset in app/vendor, docs/vendor and assets is in one', shipped.length > 10 && !out.length, out.join(', ') || shipped.length + ' files');
+  const versions = list.filter(c => c.purl).filter(c => c.purl !== `pkg:npm/${c.name}@${c.version}` || !read(`docs/vendor/${c.name}/README.md`).includes(c.version));
+  ok('each library\'s version is the one its README records', !versions.length, versions.map(c => c.name).join(', '));
+  const { sbom } = require('../scripts/predeploy.js');
+  const b = sbom(ROOT, { version: '1.0.0', distRoot: 'x' }), refs = JSON.stringify(b).match(/"bom-ref":"[^"]*"/g);
+  ok('CycloneDX, with a SHA-256 for every file, no reference used twice, and the same bytes each time', b.bomFormat === 'CycloneDX' && b.components.flatMap(c => c.components).every(f => /^[0-9a-f]{64}$/.test(f.hashes[0].content))
+     && b.components.flatMap(c => c.components).length === listed.length && new Set(refs).size === refs.length && JSON.stringify(sbom(ROOT, { version: '1.0.0', distRoot: 'x' })) === JSON.stringify(b));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

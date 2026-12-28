@@ -363,20 +363,7 @@ const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
 function fileDigest(p) {
   try { return sha(fs.readFileSync(p)).slice(0, 16); } catch (_) { return null; }
 }
-/* Content-addressed over the whole directory: every path and every file's own
-   digest, sorted, hashed together. Two deployments compare by one line. */
-function treeDigest(dir) {
-  if (!fs.existsSync(dir)) return null;
-  const parts = [];
-  (function walk(d) {
-    for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-      const p = path.join(d, e.name);
-      if (e.isDirectory()) walk(p);
-      else parts.push(path.relative(dir, p).split(path.sep).join('/') + ':' + sha(fs.readFileSync(p)));
-    }
-  })(dir);
-  return { root: sha(parts.join('\n')).slice(0, 16), files: parts.length };
-}
+const { treeDigest } = require('./tree-digest.js');
 
 const git = (() => {
   try {
