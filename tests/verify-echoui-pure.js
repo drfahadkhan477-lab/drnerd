@@ -331,7 +331,14 @@ ok('guidance links and calculator limitations reach the screen',
   const has = (f, from, id) => U.resultsHtml(f, null, from).includes('data-echo-res="' + id + '"'), right = { trVmax: 3.6, ivcD: 1.7, ivcCollapse: 62 }, leak = { pisaR: 0.52, alias: 62, regVmax: 334, regVti: 106 };
   ok('a narrowed pulmonic valve gives no pulmonary artery pressure and no probability of hypertension, whatever velocity is typed, and says why', !has(right, 'ps', 'pasp') && !has(right, 'ps', 'ph') && has(right, 'ps', 'rap') && /out of the right ventricle is narrowed/.test(U.resultsHtml(right, null, 'ps')) && has(right, 'tr', 'pasp') && has(right, null, 'ph'));
   const graded = (f, from) => U.compute(f, from).rows.filter(r => r.grade).map(r => r.id).join();
-  ok('a secondary leak and a prosthesis have their arithmetic and not the bands of another lesion', graded(leak, 'fmr') === '' && U.compute(leak, 'fmr').rows.length === 2 && graded(leak, 'mr') === 'ero,rvol' && graded({ pht: 150 }, 'pms') === '' && graded({ pht: 150 }, 'ms') === 'mva' && /secondary/.test(U.resultsHtml(leak, null, 'fmr')) && /prosthesis/.test(U.resultsHtml({ pht: 150 }, null, 'pms')));
+  ok('a secondary leak has its arithmetic and not the bands of another lesion', graded(leak, 'fmr') === '' && U.compute(leak, 'fmr').rows.length === 2 && graded(leak, 'mr') === 'ero,rvol' && /secondary/.test(U.resultsHtml(leak, null, 'fmr')));
+  /* 220 over the half-time is a native valve's formula: a prosthesis keeps its half-time and is given no area, in the calculator, under its trace or in its lines. */
+  const pms = G.measure('pms', E), sent = { pms: U.resultsHtml(pms, null, 'pms'), ms: U.resultsHtml(G.measure('ms', E), null, 'ms') }, area = /\d\s*cm²/;
+  ok('a prosthesis is sent to the calculator with its half-time and is given no area from it, and is told why', pms.pht > 0 && !has(pms, 'pms', 'mva') && !U.compute({ pht: 150 }, 'pms').missing.some(m => m.id === 'mva') && !/Mitral valve area/.test(sent.pms) && /native valve only, so no area is worked out for this prosthesis/.test(sent.pms));
+  ok('and a native stenosis, or a half-time typed with no heart behind it, keeps its area and its grade', graded(G.measure('ms', E), 'ms') === 'mva' && graded({ pht: 150 }, null) === 'mva' && has({ pht: 150 }, null, 'mva') && !/prosthesis/.test(sent.ms));
+  const under = id => G.read(id, 'stenosis', E).note;
+  ok('nor is one printed under its Doppler trace, which still gives the half-time, while the native trace has both', new RegExp('halves in ' + pms.pht + ' ms\\. No area').test(under('pms')) && !area.test(under('pms')) && /halves in \d+ ms: \d\.\d cm² by pressure half-time/.test(under('ms')), under('pms'));
+  ok('nor claimed by its own lines', E.DISEASES.find(d => d.id === 'pms').quantitative.every(q => !/(orifice|area) by pressure half-time/i.test(q)));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

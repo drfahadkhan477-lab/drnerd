@@ -220,7 +220,7 @@ function read(id, name, E, plain) {
       if (d.kick && (d.kick - e.t) * seconds(id) < SLOPE) return { marks: out, note: 'The atrium kicks too soon at this rate for the half-time to be read.' };
       const s = slopeOf(id, name, e.t, d.kick || d.to - 0.04), ms = s.ms, area = E.mvaByPht(ms);
       if (!(ms > 0) || area == null) return { marks: out, note: 'Pressure half-time could not be read from this beat.' };
-      return { marks: out, slope: s.slope, ms, note: 'The gradient halves in ' + ms + ' ms: ' + area.toFixed(1) + ' cm² by pressure half-time.' };
+      return { marks: out, slope: s.slope, ms, note: 'The gradient halves in ' + ms + ' ms' + (id === 'pms' ? '. No area is worked out from it: that formula is for a native valve.' : ': ' + area.toFixed(1) + ' cm² by pressure half-time.') };
     }
     if ((H.CASES[id] || {}).beats) {
       if (fib) return { marks: out, note: 'In fibrillation E changes with the length of each beat, so its change with the breath cannot be read.' };

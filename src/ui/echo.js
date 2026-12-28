@@ -554,7 +554,7 @@
   var EXCEPT = {
     ps: { not: ['pasp', 'ph'], why: 'The way out of the right ventricle is narrowed, so a tricuspid jet gives the ventricle’s pressure and not the pulmonary artery’s: neither that pressure nor the probability of pulmonary hypertension is worked out.' },
     fmr: { ungraded: ['ero', 'rvol'], why: 'This leak is secondary to the ventricle. The bands here are for primary mitral regurgitation, so the orifice and the volume are not graded.' },
-    pms: { ungraded: ['mva'], why: 'The half-time bands are for a native valve, so this prosthesis is not graded by them. Read its mean gradient and half-time against the valve’s own type and size.' },
+    pms: { not: ['mva'], why: 'Dividing 220 by the half-time gives an area for a native valve only, so no area is worked out for this prosthesis. Read its mean gradient and half-time against the valve’s own type and size.' },
   };
   function excepted(from) { return Object.prototype.hasOwnProperty.call(EXCEPT, from) ? EXCEPT[from] : { not: [], ungraded: [] }; }
 

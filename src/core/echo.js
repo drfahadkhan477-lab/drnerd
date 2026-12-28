@@ -274,7 +274,8 @@
   /* Mitral area from pressure half-time. The 220 is empirical, and the
      method fails after valvuloplasty and in significant aortic
      regurgitation, where the half-time reflects compliance rather than
-     orifice. Said here because the formula is often applied where it does
+     orifice. It was fitted to native valves, so it gives no area for a
+     prosthesis. Said here because the formula is often applied where it does
      not hold. */
   function mvaByPht(pht) {
     if (!num(pht) || pht <= 0) return null;
@@ -704,7 +705,8 @@
         'A bright mitral ring whose leaflets do not dome the way native stenosis does',
         'A faster diastolic jet across that ring, slower than the drawn native stenosis' ],
       quantitative: [
-        'The orifice by pressure half-time is wider than the drawn native stenosis and narrower than a normal valve',
+        'The drawn orifice is wider than the drawn native stenosis and narrower than a normal valve',
+        'No area is worked out from its pressure half-time: 220 divided by the half-time holds for a native valve only',
         'This model draws the orifice it was given; it is a teaching picture, not a graded patient study' ] },
   ];
 
