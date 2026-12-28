@@ -1,5 +1,6 @@
 /* ═════════════════════════════════════════════
-   annotations.js — "Your annotations": every question with a sticky note or pencil marks, found by what the note says.
+   annotations.js — "Your annotations": every question flagged, or with a sticky note or pencil marks, found by what the
+   note says.
 
    It was buildAnnotations() and four helpers in app/systole.html (docs/ROADMAP.md, E1 step 3). They are here
    as functions of what they are given, so what the screen says can be held without a page:
@@ -18,25 +19,23 @@
        ANNO          the screen's state: q, what is typed; rows, every annotated question, made by the page as the
                      screen is drawn; and from, the screen it was opened from. Read here, never changed.
        S             of the page's state, the flagged and the missed (two Sets) and no more of it
-       CH_COLORS     a chapter's colour, by name; a chapter with none takes the teal
        FlagSet       src/core/flagset.js, for words() and highlight()
-       chInk, clip   the page's helpers: a chapter colour as readable ink (it asks the theme), and a
-                     text cut short at a word
+       chIcon, clip  the page's helpers: a chapter's icon, and a text cut short at a word
        e, icon       the page's helpers
 
    A row r is one of FlagSet.annotated()'s: { id, q, notes, text, ink } with q the question.
 
    WHAT THE SCREEN SAYS:
 
-     1. A row names the question's chapter and number, says whether it is flagged or was missed, and
+     1. A row names the question's chapter (with its icon, not its hue: DESIGN.md, the Signal Rule) and number, says whether it is flagged or was missed, and
         whether it carries notes (one, or how many) or pencil. It shows what the notes say, or says the
-        note is empty or that there is only pencil; then the start of the question.
+        note is empty or that there is only pencil (one only flagged has nothing to say but its flag); then the start of the question.
      2. What is typed is marked where it is found, in the note and in the question, by FlagSet.highlight(),
         which escapes a piece at a time. Nothing a note or a question holds reaches the page as markup.
-     3. The count says how many questions are annotated, or how many match once words are typed; white
-        space or punctuation alone is not words.
+     3. The count says how many questions are listed, or how many match once words are typed; white
+        space or punctuation alone is not words. With none listed there is no count: the list says so, once.
      4. With no rows to show it says which case it is: nothing matched what was typed, or nothing is
-        written anywhere yet.
+        flagged or written on yet.
      5. The Practise button says how many, and is disabled with none.
 
    The box and the buttons carry no inline handler (docs/ROADMAP.md, E2): the box names the annoInput action,
@@ -70,20 +69,19 @@
 
 function countText(p,all,shown){
   const {ANNO,FlagSet}=p;
-  return !all?'Nothing is written on any question yet.'
-    :ANNO.q.trim()&&FlagSet.words(ANNO.q).length?shown+' of '+all+' match':all+' question'+(all===1?'':'s')+' with a sticky note or pencil marks';
+  return ANNO.q.trim()&&FlagSet.words(ANNO.q).length?shown+' of '+all+' match':all+' question'+(all===1?'':'s')+' flagged or written on';
 }
 
 function rowHtml(p,r){
-  const {ANNO,S,CH_COLORS,FlagSet,chInk,clip,e,icon}=p;
-  const q=r.q, col=CH_COLORS[q.ch]||'var(--teal)', w=ANNO.q;
-  return `<button class="hit anno-row" type="button" data-anno="${e(r.id)}" style="border-left-color:${col}">
-    <div class="hit-top"><span class="hit-ch" style="--ch:${col};color:${chInk(col)}">${e(q.ch)} · ${e(q.n)}</span>
+  const {ANNO,S,FlagSet,chIcon,clip,e,icon}=p;
+  const q=r.q, w=ANNO.q;
+  return `<button class="hit anno-row" type="button" data-anno="${e(r.id)}">
+    <div class="hit-top"><span class="hit-ch">${chIcon(q.ch,'icon-sm')} ${e(q.ch)} · ${e(q.n)}</span>
       ${S.flagged.has(r.id)?'<span class="hit-flag flagged">flagged</span>':''}
       ${S.missed.has(r.id)?'<span class="hit-flag">previously missed</span>':''}
       ${r.notes?`<span class="hit-fig">${icon('sticky-note','icon-sm')} ${r.notes>1?r.notes+' notes':'note'}</span>`:''}
       ${r.ink?`<span class="hit-fig">${icon('pencil','icon-sm')} pencil</span>`:''}</div>
-    ${r.text?`<div class="anno-text">${FlagSet.highlight(clip(r.text,320),w,e)}</div>`:`<div class="anno-text none">${r.notes?'An empty sticky note':'Pencil marks, no words'}</div>`}
+    ${r.text?`<div class="anno-text">${FlagSet.highlight(clip(r.text,320),w,e)}</div>`:r.notes||r.ink?`<div class="anno-text none">${r.notes?'An empty sticky note':'Pencil marks, no words'}</div>`:''}
     <div class="anno-stem">${FlagSet.highlight(clip(q.s,150),w,e)}</div>
   </button>`;
 }
@@ -94,7 +92,7 @@ function listHtml(p,rows){
   if(rows.length) return rows.map(annoRowHtml).join('');
   return ANNO.rows.length
     ?`<div class="sb-none">Nothing matched <b>${e(ANNO.q)}</b>.<br><span>Try fewer or shorter words. It looks in the note, the chapter and the question.</span></div>`
-    :`<div class="sb-none">Nothing is written on any question yet.<br><span>Open a question, choose the pencil, then the sticky note: what you write is kept here.</span></div>`;
+    :`<div class="sb-none">Nothing is flagged or written on yet.<br><span>Flag a question to come back to it, or choose the pencil, then the sticky note: both are kept here.</span></div>`;
 }
 
 function practiseHtml(p,n){
@@ -109,8 +107,8 @@ function screenHtml(p,rows){
   return `<div class="home-wrap anim-fade anno-wrap">
     <button class="btn sb-back" type="button" data-action="${ANNO.from==='study'?'goStudy':'goLabs'}">${icon('arrow-left','icon-sm')} ${ANNO.from==='study'?'Chapters':'Labs'}</button>
     <header class="page-head"><span class="page-eyebrow">${icon('pencil','icon-sm')} Annotations</span>
-      <h1 class="page-title">Your notes on questions</h1>
-      <p class="page-sub">What you wrote on a question with the pencil, gathered in one place.</p></header>
+      <h1 class="page-title">Your flags and notes</h1>
+      <p class="page-sub">The questions you flagged or wrote on, gathered in one place.</p></header>
     <div class="search-bar">
       <div class="sb-row">
         <span class="sb-icon">${icon('pencil')}</span>
@@ -121,7 +119,7 @@ function screenHtml(p,rows){
         ${ANNO.rows.length?`<button class="btn btn-next sb-quiz" id="annoPractise" type="button" data-action="practiceAnnotated"${rows.length?'':' disabled'}>${annoPractiseHtml(rows.length)}</button>`:''}
       </div>
     </div>
-    <div class="section-label" id="annoCount" role="status"${ANNO.rows.length?'':' hidden'}>${e(annoCountText(ANNO.rows.length,rows.length))}</div>
+    ${ANNO.rows.length?`<div class="section-label" id="annoCount" role="status">${e(annoCountText(ANNO.rows.length,rows.length))}</div>`:''}
     <div class="hits" id="annoList">${annoListHtml(rows)}</div>
   </div>`;
 }

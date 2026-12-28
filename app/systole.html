@@ -1193,7 +1193,7 @@ const TOPIC_SUGGEST=['aortic valve','mitral regurgitation','atrial fibrillation'
 @@SLOT[src:src/app/search.js]@@
 const SEARCH_ENV={state:()=>SQ,search:(t,o)=>search(t,o),questions:()=>ALL_Q,screen:s=>{ S.screen=s; },render:()=>render(),
   top:()=>toTop(),warm:()=>warmIndex(),quiz:qs=>startAdhocQuiz(qs,null),shuffle:a=>shuf(a),toast:m=>toast(m)};
-function buildSearch(){ return SearchScreen.screenHtml(SQ,S,CHAPTERS,CH_COLORS,{TOPIC_SUGGEST,BANK_BY,TOTAL_Q,chInk,clip,e,icon,back:homeName(),seen:mockSeen}); }
+function buildSearch(){ return SearchScreen.screenHtml(SQ,S,CHAPTERS,{TOPIC_SUGGEST,BANK_BY,TOTAL_Q,chIcon,clip,e,icon,back:homeName(),seen:mockSeen}); }
 function runSearch(q,ch){ SearchScreen.run(SEARCH_ENV,q,ch); }
 function searchInput(v){ SearchScreen.input(document,v,SEARCH_ENV); }
 function searchGo(t){ SearchScreen.go(SEARCH_ENV,t); }
@@ -2393,7 +2393,7 @@ const flaggedQs=()=>FlagSet.deck(S.flagged,QBYID);
    The handler, clearFlags(), is src/app/study.js's; its state and the dwell stay here. */
 let _flagArm=false, _flagArmAt=0;
 const FLAG_DWELL_MS=400;      // a second tap sooner than this is the first one's echo, not a decision
-/* ── Your annotations: every question with a sticky note or a pencil mark, found by what the note says.
+/* ── Your annotations: every question flagged, or with a sticky note or a pencil mark, found by what the note says.
    The rows are made once, as the screen is drawn (nothing on it can change a note); typing filters them and
    repaints the list only, so the keyboard stays in the box. ── */
 const ANNO={q:'',rows:[]};
@@ -2401,10 +2401,10 @@ const ANNO={q:'',rows:[]};
    annoPage() is what they read, as it is when they are asked: of the page's state, the flagged and the missed and
    no more. ANNO, the screen's state, stays here; what the screen does with it is the module's, below. */
 @@SLOT[src:src/app/annotations.js]@@
-const annoPage=()=>({ANNO,S:{flagged:S.flagged,missed:S.missed},CH_COLORS,FlagSet,chInk,clip,e,icon});
+const annoPage=()=>({ANNO,S:{flagged:S.flagged,missed:S.missed},FlagSet,chIcon,clip,e,icon});
 /* The screen's wiring is the module's too: the rows made as it is drawn, typing, the way in, Practise, and the tap on a
    row. ANNO_ENV is what it uses of the page, each asked when it is used. */
-const ANNO_ENV={state:()=>ANNO,page:()=>annoPage(),annotated:()=>FlagSet.annotated(NOTES,INK,QBYID),find:(rows,q)=>FlagSet.find(rows,q),
+const ANNO_ENV={state:()=>ANNO,page:()=>annoPage(),annotated:()=>FlagSet.annotated(NOTES,INK,QBYID,S.flagged),find:(rows,q)=>FlagSet.find(rows,q),
   screen:s=>{ S.screen=s; },from:()=>S.screen,render:()=>render(),top:()=>toTop(),quiz:qs=>startAdhocQuiz(qs,null),shuffle:a=>shuf(a),toast:m=>toast(m),
   jump:id=>jumpTo(id)};
 const annoShown=()=>AnnotationsScreen.shown(ANNO_ENV);
@@ -3252,7 +3252,7 @@ function goSessions(){ SessionsScreen.go(SESSIONS_ENV); }
 const SESSION_BRAIN_ENV={get S(){ return S; },onSession:()=>onSession(),sessionBrainModel:()=>sessionBrainModel(),goToQ:i=>goToQ(i),
   paintApexSession:f=>paintApexSession(f),apexSessionHtml:()=>apexSessionHtml(),e,icon};
 @@SLOT[src:src/app/quiz.js]@@
-function buildQuiz(){ return QuizScreen.screenHtml(S,LOG,CH_COLORS,{BANK,RATINGS,IMGS,Calib,commentary,hasPeers,hasMarkup,fmtInterval,fsrsPreview,chInk,e,icon,window}); }
+function buildQuiz(){ return QuizScreen.screenHtml(S,LOG,{BANK,RATINGS,IMGS,Calib,commentary,hasPeers,hasMarkup,fmtInterval,fsrsPreview,chIcon,e,icon,window}); }
 /* Answering and moving through a quiz are src/app/quiz.js too (docs/ROADMAP.md, E1): an option chosen, the next question
    or the end of the deck, the one before, and straight to any, over the page's names in QUIZ_ENV. The page's callers
    (the keys, the voice session, the session at the head of Apex's panel) still call these names. */

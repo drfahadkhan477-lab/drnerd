@@ -221,15 +221,20 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
   const statsScreen = await page.evaluate(() => {
     const q = ALL_Q.find(x => !x.bad);
-    S.srs[q.id] = FSRS.update(null, 3, todayISO());
+    S.srs[q.id] = FSRS.update(null, 1, todayISO());
     goStats(); render();
+    const today = document.querySelector('.retention-num')?.textContent || '';
+    S.srs[q.id] = FSRS.update(null, 3, addDays(todayISO(), -3));
+    render();
     return {
+      today,
       hasRetention: !!document.querySelector('.retention-num'),
       retentionText: document.querySelector('.retention-num')?.textContent || '',
       forecastBars: document.querySelectorAll('.fc-bar-wrap').length,
     };
   });
   ok('retention tile renders once a card is scheduled', statsScreen.hasRetention);
+  ok('a card missed today gives no retention figure: it read 100%', statsScreen.today === '—', statsScreen.today);
   ok('retention shows a plausible percentage', /^\d{1,3}%$/.test(statsScreen.retentionText), statsScreen.retentionText);
   ok('7-day forecast strip renders all 7 days', statsScreen.forecastBars === 7, statsScreen.forecastBars);
 

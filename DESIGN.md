@@ -121,7 +121,9 @@ Cool paper and navy ink, one blue for action, and three signal colours that neve
 ### Signals
 
 - **Right, wrong, caution** (`--green-ink`, `--red-ink`, `--amber-ink`, each on its own `-bg`).
-- **Chapter hues** (`--chapter-*`): identity only, as a card's edge, a dot or an icon.
+- **Chapter hues** (`--chapter-*`): identity only, on what stands for a whole chapter: its tile, its ring, its row. A
+  question, on its card or in a list, names its chapter in words with its icon, in neutral ink: some of the hues are the
+  signals' own, and there they read as a verdict.
 
 ### Named Rules
 
@@ -161,7 +163,7 @@ navigation, options and secondary buttons, within the budget `tests/verify-glass
 ## Shapes
 
 Rounded, in three steps: cards (`--r`), controls (`--r2`), small marks (`--r3`). Pills are for chips, the score and Apex.
-A question card carries its chapter's hue on its leading edge.
+A question card's leading edge is the accent, whatever its chapter.
 
 ## Components
 

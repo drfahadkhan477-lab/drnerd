@@ -202,11 +202,8 @@ body.peek-locked{overflow:hidden}
 .hit:active{transform:scale(.985)}
 @media (hover:hover){.hit:hover{transform:translateX(3px);box-shadow:0 8px 22px rgba(15,30,61,.1)}}
 .hit-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
-/* --ch is the chapter's colour, set on the chip: a token, so an alpha cannot be written after it (found by review, #514).
-   Six parts in a hundred: at eight, the label falls under 4.5:1 in Nord Night (tests/verify-ink.js). Without color-mix it
-   stands on its row, since --bg and --teal4 fall under it too. */
-.hit-ch{font-size:var(--t-tiny);font-weight:700;border-radius:var(--pill);padding:var(--s0) 9px;letter-spacing:.01em;background:color-mix(in srgb,var(--ch) 6%,transparent)}
-@supports not (color:color-mix(in srgb,red,blue)){.hit-ch{background:var(--white)}}
+.hit-ch{display:inline-flex;align-items:center;gap:var(--s1);font-size:var(--t-tiny);font-weight:700;letter-spacing:.01em;color:var(--muted)}
+.hit-ch .icon{width:12px;height:12px}
 .hit-flag{font-size:var(--t-tiny);font-weight:700;color:var(--red-ink);background:var(--red-bg);
   border:1px solid var(--red-b);border-radius:var(--pill);padding:var(--s0) var(--s2)}
 .hit-flag.flagged{color:var(--amber-ink);background:var(--amber-bg);border-color:var(--amber-b)}

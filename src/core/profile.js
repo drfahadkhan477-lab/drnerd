@@ -92,7 +92,9 @@ function retentionSummary() {
   for (const id in srs) {
     const c = srs[id];
     if (!c || c.stability === undefined) continue;
-    sum += FSRS.retrievability(c.stability, FSRS.daysBetween(c.last || t, t));
+    const days = FSRS.daysBetween(c.last || t, t);
+    if (!(days > 0)) continue;                // seen today: nothing to forecast yet (src/core/progressstats.js, retention)
+    sum += FSRS.retrievability(c.stability, days);
     n++;
   }
   return n ? { pct: Math.round(sum / n * 100), cards: n } : null;
@@ -131,7 +133,7 @@ function profileLines() {
   }
 
   const ret = retentionSummary();
-  if (ret) lines.push(`Predicted retention ${ret.pct}% across ${ret.cards} scheduled card${ret.cards === 1 ? '' : 's'}.`);
+  if (ret) lines.push(`Predicted retention ${ret.pct}% across ${ret.cards} scheduled card${ret.cards === 1 ? '' : 's'} last seen before today.`);
 
   try {
     const due = dueQuestions().length;

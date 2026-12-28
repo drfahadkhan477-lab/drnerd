@@ -13,7 +13,8 @@
      clean(raw) / valid(raw)             a saved list read back, and whether a backup's list is sound
      toggle(set, id) / addAll(set, ids)  flag or unflag one question; flag several, saying how many were new
      deck(set, byId)                     the flagged questions the bank still has, in the order flagged
-     annotated(notes, ink, byId)         every question with a sticky note or a mark, newest note first
+     annotated(notes, ink, byId, flags)  every question with a sticky note or a mark, newest note first; and, handed the
+                                         flags, every question flagged
      find(rows, query)                   the rows whose note, chapter or stem hold every word typed
      highlight(text, query, esc)         the text with the words typed marked, escaped piece by piece
      phrase(n) / said(on, n)             what the card and the screen reader say
@@ -34,7 +35,8 @@
         are not quarantined. Ids are looked up as own properties, so a list naming "constructor"
         or "__proto__" finds nothing instead of a function.
      5. A question is annotated if it has a sticky note (even an empty one) or a stroke of ink,
-        the same test as the badge on the quiz screen. The list never shows a question the bank
+        the same test as the badge on the quiz screen. The annotations screen hands over the flags
+        too, and lists the flagged questions among them. The list never shows a question the bank
         does not have, and never a note's text as markup.
 
    No DOM, no clock, no storage: bare Node can test it. ES2015, and one thing past it: words() and
@@ -103,11 +105,11 @@ function stamp(id) {
   return Number.isFinite(t) && t > 0 ? t : 0;
 }
 
-/* The questions with a sticky note or a mark, newest note first, then by chapter and number. A row:
+/* The questions with a sticky note or a mark, or flagged where flags (a Set) is given, newest note first, then by chapter and number. A row:
      { id, q, notes (how many stickies), text (what they say, one line), ink (any mark), at (when the newest was made),
        hay (lower-case: text, chapter, stem — what find() looks in) }
    notes is { questionId: [ { id, text, … } ] } and ink is { 'questionId:slot': [stroke, …] }, as the app keeps them. */
-function annotated(notes, ink, byId) {
+function annotated(notes, ink, byId, flags) {
   const b = obj(byId), n = obj(notes), k = obj(ink), rows = new Map();
   const there = id => has(b, id) && b[id] && !b[id].bad;
   const row = id => {
@@ -132,6 +134,7 @@ function annotated(notes, ink, byId) {
     const id = key.slice(0, c);
     if (there(id)) row(id).ink = true;
   }
+  if (flags) flags.forEach(id => { if (there(id)) row(id); });
   const out = [];
   rows.forEach(r => {
     const text = r.parts.join(' · ');
