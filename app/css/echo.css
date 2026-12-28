@@ -219,7 +219,7 @@
 .echo-flow-branches p{margin:6px 0 0;padding:var(--s3) 14px;border:1px solid var(--border);border-radius:var(--r2)}
 .echo-flow-branches b{display:block;color:var(--teal-ink)}
 
-.echo-more{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s2)}
+.echo-more{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s4) 0 var(--s2)}
 .echo-more .echo-key.on{background:var(--teal-ink);color:var(--bg);border-color:var(--teal-ink)}
 .echo-cath,.echo-teach{margin:var(--s2) 0 0}
 .echo-cath-plots{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,280px);gap:var(--s3);margin:var(--s3) 0}
