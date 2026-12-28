@@ -255,6 +255,44 @@ const FALLBACK_KEY = 'accsap12.store.fellback';
    before this list existed gets. */
 const WHOLE_KEY = 'accsap12.store.fellback.whole';
 
+/* WHOLE AS OF WHEN. A whole copy holds everything its window knew, and another
+   window's save the database took is not among that. The copy was taken over
+   the database all the same, so a note saved in Split View was gone at the
+   next launch because the window beside it could not write. So the fallback
+   also records, per key, the revision (REV, below) of the map its window last
+   read or wrote. A whole copy stands in for the database only while the
+   database is still at that revision; past it the two are folded, and an entry
+   deleted in the window that fell back can come back, but none is lost. A copy
+   with no revision recorded was made before this was, and is taken whole. */
+const BASE_KEY = 'accsap12.store.fellback.base';
+function copyBases() {
+  try { const o = JSON.parse(device().getItem(BASE_KEY)); return isPlainObj(o) ? o : {}; }
+  catch (_) { return {}; }
+}
+function writeBases(o) {
+  try {
+    if (Object.keys(o).length) device().setItem(BASE_KEY, JSON.stringify(o));
+    else device().removeItem(BASE_KEY);
+    return true;
+  } catch (_) { return false; }
+}
+function dropBase(key) {
+  const o = copyBases();
+  if (!own(o, key)) return true;
+  delete o[key];
+  return writeBases(o);
+}
+/* ONE COPY, AND PERHAPS TWO WINDOWS WRITING IT. localStorage holds one copy of a key, so when the database refuses both
+   windows the one that wrote last erased what the other had kept there. copyRaw is the text of the copy this window last
+   wrote or took up. A copy that reads otherwise is another window's: it is put together with (mergeMaps()), never written
+   over, and never removed. replacedHere is a restore's, which stands in for both on purpose, whatever the database holds. */
+const copyRaw = Object.create(null), replacedHere = Object.create(null);
+/* What a stamped copy and the database make together. whole and bases are the lists as they stood before any was cleared. */
+function withCopy(key, stored, copy, rev, whole, bases) {
+  const moved = own(bases, key) && bases[key] !== rev;
+  return stored === undefined || (whole.indexOf(key) > -1 && !moved) ? copy : merge(key, stored, copy);
+}
+
 function readList(name) {
   try {
     const raw = device().getItem(name);
@@ -298,6 +336,8 @@ function markFellBack(key, whole) {
 function clearFellBack(key) {
   writeList(FALLBACK_KEY, fellBack().filter(k => k !== key));
   writeList(WHOLE_KEY, wholeCopies().filter(k => k !== key));
+  const bases = copyBases();
+  if (own(bases, key)) { delete bases[key]; writeBases(bases); }
 }
 
 let mem = Object.create(null);      // key -> parsed value
@@ -314,6 +354,7 @@ let usable = null;                  // null = unknown, false = fall back to loca
 const wholeAtLoad = Object.create(null);
 {
   const stamped = fellBack(), whole = wholeCopies();
+  for (const key of KEYED_MAPS) copyRaw[key] = lsRaw(key);
   for (const key of MANAGED)
     wholeAtLoad[key] = lsGet(key) !== undefined && (stamped.indexOf(key) < 0 || whole.indexOf(key) > -1);
 }
@@ -588,6 +629,7 @@ let nthWrite = 0;
 const newRev = () => who + ':' + (++nthWrite);
 const issued = Object.create(null);        // key → the revision of this window's last write, sent or landed
 const base = Object.create(null);          // key → a snapshot of the map at the last revision this window read or wrote
+const baseRev = Object.create(null);       // key → that revision: issued may name a write that never landed
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const json = x => { try { return JSON.stringify(x); } catch (_) { return String(x); } };
 /* A stroke is never changed once it is drawn, so its list is copied and not written out: turning megabytes of ink into
@@ -601,6 +643,14 @@ function snapshot(key, map) {
 }
 const openSnap = snap => (typeof snap === 'string' ? JSON.parse(snap) : snap || {});
 
+/* The messages this window has written to a localStorage copy, or taken up from one. Another window may have had them from
+   there, so finding one in the database is finding the same message, not the same question asked twice. */
+const copied = new Set();
+function noteCopied(key, map) {
+  if (key !== 'accsap12.chat' || !isPlainObj(map)) return;
+  for (const list of Object.values(map)) if (Array.isArray(list)) for (const x of list) copied.add(json(x));
+}
+
 /* One entry's list: what is stored, less what this window took out, with what it changed, and then what it added. An item
    both have is this window's own object, brought up to date when only the other window changed it. A note is known by its
    id, anything else by what it holds: but the same question asked in both windows is two questions, each with its reply,
@@ -612,7 +662,7 @@ function mergeList(was, stored, mine) {
   const mineToo = new Set(mine), both = new Set(stored.filter(x => isPlainObj(x) && mineToo.has(x)));
   const before = count(was), here = count(mine.filter(x => !both.has(x))), there = count(stored.filter(x => !both.has(x))), out = [];
   for (const x of both) (before.get(idOf(x)) || []).shift();
-  const twice = (x, b) => b === undefined && isPlainObj(x) && !!x.role;              // a message each window added
+  const twice = (x, b) => b === undefined && isPlainObj(x) && !!x.role && !copied.has(json(x));   // a message each window added
   const taken = new Map();
   for (const x of stored) {
     if (both.has(x)) { out.push(x); continue; }
@@ -672,7 +722,7 @@ function putMap(d, key, map) {
     kv.put(map, key); kv.put(next, REV + key);
     issued[key] = next;
     ask.onsuccess = () => { if ((ask.result || 0) !== expect) { tx.stale = true; tx.abort(); } };
-    return () => { base[key] = sent; };
+    return () => { base[key] = sent; baseRev[key] = next; };
   }).then(r => (r !== 'stale' ? r : mem[key] === map ? joinMap(d, key, map) : true));   // replaced meanwhile: nothing to join
 }
 /* A migration's write and a restore's: the value as it is, put together with nothing, and the revision moved so that an
@@ -686,7 +736,7 @@ function replaceMap(d, key, value) {
     const next = newRev(), sent = snapshot(key, value);
     kv.put(value, key); kv.put(next, REV + key);
     issued[key] = next;
-    return () => { base[key] = sent; };
+    return () => { base[key] = sent; baseRev[key] = next; };
   });
 }
 function joinMap(d, key, map) {
@@ -701,7 +751,7 @@ function joinMap(d, key, map) {
       } catch (_) { tx.abort(); }
     };
     return () => {
-      issued[key] = next; base[key] = snapshot(key, joined);
+      issued[key] = baseRev[key] = next; base[key] = snapshot(key, joined);
       takeInto(map, mergeMaps(openSnap(mine), joined, map));                        // with whatever was added meanwhile
     };
   });
@@ -846,10 +896,11 @@ async function remirror(d) {
    from here, and deleting on the strength of a write that did not land is how
    you lose a year of annotations in one line. */
 async function migrate(d) {
-  const moved = [], stamped = fellBack(), whole = wholeCopies();
+  const moved = [], stamped = fellBack(), whole = wholeCopies(), bases = copyBases();
   for (const key of MANAGED) {
-    const local = lsGet(key);
+    const local = lsGet(key), text = lsRaw(key);
     if (local === undefined) continue;                 // nothing here to move
+    const changed = () => key !== LOG && lsRaw(key) !== text;   // another window wrote a newer copy meanwhile: the next launch's
     const read = await idbRead(d, key);
     if (read.failed) continue;                         // unknown, so not written over; next launch tries again
     const already = read.value;
@@ -878,22 +929,23 @@ async function migrate(d) {
       }
       /* Stamped: set() wrote this to localStorage because the database would
          not take it, so the LOCAL copy is the newer one. A copy marked whole
-         is taken as it is (see WHOLE_KEY); any other is folded rather than
+         is taken as it is (see WHOLE_KEY) while the database has not moved
+         since (BASE_KEY); any other is folded rather than
          chosen — merge() is the same function hydration already uses for a
          write that landed before the store was ready, and it exists precisely
          so that neither side is thrown away: arrays union without duplicating
          rows, and for the two map-shaped keys the newer side wins per entry.
          Choosing would be a guess about which session mattered. */
-      const folded = whole.indexOf(key) > -1 ? local : merge(key, already, local);
+      const folded = withCopy(key, already, local, read.rev, whole, bases);
       if (!(await migrateValue(folded))) continue;     // try again next launch
-      if ((await idbGet(d, key)) === undefined) continue;
+      if ((await idbGet(d, key)) === undefined || changed()) continue;
       try { device().removeItem(key); } catch (_) {}
       clearFellBack(key);
       moved.push(key);
       continue;
     }
     if (!(await migrateValue(local))) continue;      // try again next launch
-    if ((await idbGet(d, key)) === undefined) continue; // wrote nothing; leave the original
+    if ((await idbGet(d, key)) === undefined || changed()) continue; // wrote nothing; leave the original
     try { device().removeItem(key); } catch (_) {}
     clearFellBack(key);
     moved.push(key);
@@ -921,7 +973,7 @@ function ready() {
        value alone. Then whatever this session writes holds everything, which
        is what makes its own fallback copies whole and lets the copy be
        retired once a write lands (see landed()). */
-    const stamped = fellBack(), whole = wholeCopies();
+    const stamped = fellBack(), whole = wholeCopies(), bases = copyBases();
     /* EVERY KEY IS READ BEFORE ANY IS MERGED, and from the first merge to the page taking its stores up (takeUp()) nothing
        is awaited. A write made while a later key was still being read used to land on a key already merged: it put the
        page's partial copy in place of the merged value, and the flush below wrote that over the database. One stroke, or
@@ -945,11 +997,13 @@ function ready() {
           continue;
         }
       }
-      if (KEYED_MAPS.indexOf(key) > -1) { issued[key] = read.rev; base[key] = snapshot(key, read.value); }
+      if (KEYED_MAPS.indexOf(key) > -1) { issued[key] = baseRev[key] = read.rev; base[key] = snapshot(key, read.value); }
       let stored = read.value;
       const left = stamped.indexOf(key) > -1 ? lsGet(key) : undefined;
+      copyRaw[key] = left === undefined ? null : lsRaw(key);
       if (left !== undefined) {
-        stored = (stored === undefined || whole.indexOf(key) > -1) ? left : merge(key, stored, left);
+        noteCopied(key, left);
+        stored = withCopy(key, stored, left, read.rev, whole, bases);
         fellThisSession[key] = 1;
       }
       if (stored === undefined) continue;
@@ -1050,7 +1104,7 @@ function set(key, value) {
   const whole = isPlainObj(value) && marked.delete(value);
   if (key === LOG && logBlocked) return deferLog();
   mem[key] = value;
-  if (usable === false) return lsFallback(key, value);  // no database: as before
+  if (usable === false) return lsFallback(key, value, whole);  // no database: as before
   if (!hydrated) {
     dirty[key] = 1;
     /* The log keeps whether every save before hydration was an append (savingCap), for the flush in ready(): written
@@ -1059,10 +1113,10 @@ function set(key, value) {
     if (key === LOG) dirtyLogCap = (logCap && dirtyLogCap !== 0) ? logCap : 0;
   }
   const write = open().then(d => {
-    if (!d) return lsFallback(key, value);
+    if (!d) return lsFallback(key, value, whole);
     if (!hydrated) return true;          // ready() will flush it against the merge
     return landed(d, key, logCap, value, whole);
-  }).catch(() => key === LOG ? logFallback(mem[key], logCap) : lsFallback(key, mem[key])).then(ok => {
+  }).catch(() => key === LOG ? logFallback(mem[key], logCap) : lsFallback(key, mem[key], whole)).then(ok => {
     if (!ok && key === LOG) return deferLog();
     if (!ok && onFail) { try { onFail(key); } catch (_) {} }
     return ok;
@@ -1113,11 +1167,15 @@ function landed(d, key, logCap, rows, whole) {
   }
   if (unread[key]) return lsFallback(key, mem[key]);
   return (whole ? replaceMap(d, key, rows) : putMap(d, key, mem[key])).then(stored => {
-    if (!stored) return lsFallback(key, mem[key]);
+    if (!stored) return lsFallback(key, mem[key], whole);
+    delete replacedHere[key];
     if (fellThisSession[key]) {
-      try { device().removeItem(key); } catch (_) {}
-      clearFellBack(key);
       delete fellThisSession[key];
+      if (lsRaw(key) === copyRaw[key]) {               // else another window's copy, which the next launch folds in
+        try { device().removeItem(key); } catch (_) {}
+        clearFellBack(key);
+      }
+      copyRaw[key] = null;
     }
     return true;
   });
@@ -1164,13 +1222,29 @@ function foldOffline(stored, local, clock, base) {
    the stamp that stops migrate() from preferring a stale database copy over
    it. Unstamped on success is not an option — an unstamped local copy is
    exactly what migrate() is entitled to delete. */
-function lsFallback(key, value) {
-  const prevRaw = lsRaw(key);
+function lsFallback(key, value, replace) {
+  const prevRaw = lsRaw(key), map = KEYED_MAPS.indexOf(key) > -1;
   if (key === LOG && prevRaw !== fallbackLog) return deferLog();
-  const prevFell = fellBack(), prevWhole = wholeCopies();
-  const whole = unread[key] ? false : usable === true ? hydrated : wholeAtLoad[key];
-  if (!markFellBack(key, whole)) return false;
-  if (!lsSet(key, value)) {
+  const prevFell = fellBack(), prevWhole = wholeCopies(), prevBases = copyBases();
+  /* A session that read no database leaves the revision an earlier copy recorded: its own copy grew from that one. One
+     that cannot record its own is not called whole, or the next launch would take it over what it cannot check. */
+  if (replace) replacedHere[key] = 1;
+  const free = replacedHere[key], known = own(baseRev, key), recorded = free ? dropBase(key) : !known || prevBases[key] === baseRev[key] ||
+    writeBases(Object.assign({}, prevBases, { [key]: baseRev[key] }));
+  const whole = recorded && (unread[key] ? false : usable === true ? hydrated : wholeAtLoad[key]);
+  if (!markFellBack(key, whole)) { writeBases(prevBases); return false; }      // or an older copy would look like a newer one
+  /* What is missing from their copy was deleted there only if it grew from something this window had: the copy this one
+     wrote, or the same revision of the database. From any other, a missing entry may be one they never saw: folded. */
+  let kept = value;
+  if (map && !replace && prevRaw !== null && prevRaw !== copyRaw[key] && isPlainObj(value)) {
+    const theirs = lsGet(key);
+    noteCopied(key, theirs);                           // before they are compared: this window may have one from the database
+    let was = null;
+    try { was = copyRaw[key] ? JSON.parse(copyRaw[key]) : known && prevBases[key] === baseRev[key] ? openSnap(base[key]) : null; } catch (_) {}
+    if (isPlainObj(theirs)) kept = isPlainObj(was) ? mergeMaps(was, theirs, value) : merge(key, theirs, value);
+  }
+  if (!lsSet(key, kept)) {
+    writeBases(prevBases);
     writeList(FALLBACK_KEY, prevFell);
     writeList(WHOLE_KEY, prevWhole);
     return false;
@@ -1180,9 +1254,12 @@ function lsFallback(key, value) {
       if (prevRaw === null) device().removeItem(key);
       else device().setItem(key, prevRaw);
     } catch (_) {}
+    writeBases(prevBases);
     return false;
   }
   if (key === LOG) fallbackLog = JSON.stringify(value);
+  if (map) { copyRaw[key] = lsRaw(key); noteCopied(key, kept); }
+  if (kept !== value) takeInto(value, kept);           // the page has what its copy has, as after joinMap()
   fellThisSession[key] = 1;
   return true;
 }

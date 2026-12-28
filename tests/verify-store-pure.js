@@ -624,6 +624,95 @@ function reload(prev, opts) {
     ok('the note deleted in C stays deleted', JSON.stringify(B.get(KEY)) === '{"keep":1,"added":1}', JSON.stringify(B.get(KEY)));
   }
 
+  head('a whole copy does not erase what another window saved beside it');
+  {
+    /* A's writes are refused while B's land. A's copy is whole as A knew it, so the next launch took it over the
+       database, and what B had saved was gone. */
+    const both = async (key, one, bFirst, refusedAtNextLaunch) => {
+      const opts = { seed: { [key]: { q: [one('old')] } }, serial: true }, web = makeWeb(opts), A = loadStore(web), B = loadStore(web);
+      await A.ready(); await B.ready();
+      const refused = async () => { opts.putFails = true; const m = A.get(key); m.q.push(one('mine')); A.set(key, m); await A.flush(); opts.putFails = false; };
+      const lands = async () => { const m = B.get(key); m.q.push(one('theirs')); B.set(key, m); await B.flush(); };
+      if (bFirst) { await lands(); await refused(); } else { await refused(); await lands(); }
+      const has = (m, w) => JSON.stringify(m || {}).includes(w);
+      const set = has(web.db.get(key), 'theirs') && !has(web.db.get(key), 'mine') && has(web.ls.get(key), 'mine');
+      const next = reload(web, { putFails: refusedAtNextLaunch }), N = loadStore(next);
+      await N.ready(); await settle();
+      return { set, all: ['old', 'mine', 'theirs'].every(w => has(N.get(key), w)), app: JSON.stringify(N.get(key)), next };
+    };
+    const kinds = [[KEY, id => ({ id, text: id })], [CHAT, content => ({ role: 'user', content })], ['accsap12.ink', p => ({ p: [p] })]];
+    for (const [key, one] of kinds) for (const bFirst of [false, true]) {
+      const r = await both(key, one, bFirst, false);
+      ok(`(${key}: one window's save landed and the other's fell back)`, r.set);
+      ok(`${key}: the next launch has both windows' entries, ${bFirst ? 'the saved one first' : 'the refused one first'}`, r.all, r.app);
+      ok(`${key}: and the copy and every stamp are cleared`, ![...r.next.ls.keys()].some(k => k === key || /fellback/.test(k)), [...r.next.ls.keys()].join());
+    }
+    /* Two windows, a save refused or not at random, and a relaunch after each few, sometimes with no database: nothing
+       added is missing or there twice. Seeded, so a failure is the same one again. */
+    let seed = 7, wrong = '', added = 0, fell = 0;
+    const rnd = n => (seed = (seed * 48271) % 2147483647) % n, nameOf = x => x.id || x.content || x.p[0];
+    for (let run = 0; run < 15 && !wrong; run++) for (const [key, one] of kinds) {
+      let opts = { seed: { [key]: { q: [one('old')] } }, serial: true }, web = makeWeb(opts);
+      const want = ['old'];
+      for (let life = 0; life < 3; life++) {
+        const S = [loadStore(web), loadStore(web)];
+        await S[0].ready(); await S[1].ready();
+        for (let i = 0; i < 5; i++) {
+          const w = S[rnd(2)], m = w.get(key, {}), id = `${run}-${life}-${i}`;
+          (m.q = m.q || []).push(one(id)); want.push(id); added++;
+          opts.putFails = rnd(2) === 0; w.set(key, m); await w.flush(); opts.putFails = false;
+          if (web.ls.has(key)) fell++;
+        }
+        opts = { serial: true, openFails: life < 2 && rnd(4) === 0 }; web = reload(web, opts);
+      }
+      const N = loadStore(web); await N.ready(); await settle();
+      const have = N.get(key).q.map(nameOf), gone = want.filter(id => !have.includes(id)), twice = have.filter((id, i) => have.indexOf(id) !== i);
+      if (gone.length || twice.length) wrong = wrong || `${key}, run ${run}: missing ${gone.join() || 'none'}, twice ${twice.join() || 'none'}`;
+    }
+    ok('two windows, refused at random over three launches, lose nothing and repeat nothing', !wrong && fell > 100, wrong || `${added} entries, ${fell} saves beside a copy`);
+    /* A's save lands after B has put its own in the copy: A may not remove it. */
+    {
+      const opts = { seed: { [KEY]: { q: [{ id: 'old' }] } }, serial: true }, web = makeWeb(opts), A = loadStore(web), B = loadStore(web);
+      await A.ready(); await B.ready();
+      const put = async (W, id, refused) => { opts.putFails = refused; const m = W.get(KEY); m.q.push({ id }); W.set(KEY, m); await W.flush(); opts.putFails = false; };
+      await put(A, 'a1', true); await put(B, 'b1', true); await put(A, 'a2', false);
+      ok('a window whose save lands leaves the other window\'s copy, stamped, for the next launch', /b1/.test(web.ls.get(KEY) || '') && /notes/.test(web.ls.get('accsap12.store.fellback') || ''), String(web.ls.get(KEY)));
+    }
+    /* A restore stands in for everything, the other window's copy with it, and whatever the database has gained since. */
+    {
+      const opts = { seed: { [KEY]: { q: [{ id: 'old' }] } }, serial: true }, web = makeWeb(opts), A = loadStore(web), B = loadStore(web);
+      await A.ready(); await B.ready();
+      const m = B.get(KEY); m.q.push({ id: 'landed' }); B.set(KEY, m); await B.flush();
+      opts.putFails = true; m.q.push({ id: 'theirs' }); B.set(KEY, m); await B.flush();
+      A.set(KEY, A.replacing({ r: [{ id: 'restored' }] })); await A.flush();
+      const next = reload(web, {}), N = loadStore(next); await N.ready(); await settle();
+      ok('a restore the database refused is still the whole of it at the next launch', JSON.stringify(N.get(KEY)) === '{"r":[{"id":"restored"}]}', JSON.stringify(N.get(KEY)));
+    }
+    /* The stamp refused: the older copy keeps the revision it was made at. */
+    const full = { seed: { [KEY]: { q: [{ id: 'old' }] } }, serial: true, putFails: true }, fw = makeWeb(full), F = loadStore(fw);
+    await F.ready();
+    fw.ls.set('accsap12.store.fellback.base', JSON.stringify({ [KEY]: 'earlier' }));
+    const put = fw.localStorage.setItem;
+    fw.localStorage.setItem = (k, v) => { if (k === 'accsap12.store.fellback') throw new Error('full'); return put.call(fw.localStorage, k, v); };
+    F.set(KEY, { q: [] }); await F.flush();
+    ok('a fallback that could not be stamped leaves the recorded revision as it was', JSON.parse(fw.ls.get('accsap12.store.fellback.base') || '{}')[KEY] === 'earlier', String(fw.ls.get('accsap12.store.fellback.base')));
+    const still = await both(...kinds[0], false, true);
+    ok('a launch that cannot write either still loads both, and keeps the copy', still.all && still.next.ls.get(KEY) !== undefined, still.app);
+  }
+
+  head('one bank\'s offline copy is not read by another bank\'s snapshot');
+  {
+    /* A fallback writes three names beside a log or a map. Each must be the open bank's own: another bank's snapshot, read
+       as this one's, says fewer of the copy's rows are in the database than are, and they are added a second time. */
+    const box = { localStorage: { m: new Map(), getItem(k) { return this.m.has(k) ? this.m.get(k) : null; }, setItem(k, v) { this.m.set(k, String(v)); }, removeItem(k) { this.m.delete(k); } }, confirm: () => true, crypto: globalThis.crypto };
+    new Function('window', fs.readFileSync(path.join(__dirname, '..', 'src/core/bankseal.js'), 'utf8'))(box);
+    const bankOf = s => box.BankSeal.start({ id: s }, [1, 2, 3].map(n => ({ id: s + n, s: s + n, o: ['x', 'y'], ci: 0 })));
+    const first = bankOf('first'), second = bankOf('second');
+    const shared = [LOG, LOG + '.base', KEY, 'accsap12.store.fellback', 'accsap12.store.fellback.whole', 'accsap12.store.fellback.base'].filter(k => first.key(k) === second.key(k));
+    ok('(the two banks keep their records apart)', first.profile.scope !== second.profile.scope && first.key(LOG) !== second.key(LOG));
+    ok('every name a fallback writes is the bank\'s own', !shared.length, shared.join(', '));
+  }
+
   head('a session that never saw the database still folds, and loses nothing');
   {
     /* The other side of the same line. The database will not open and

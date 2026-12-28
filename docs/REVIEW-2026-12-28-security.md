@@ -1,9 +1,10 @@
-# Security review of the Worker and its settings, 28 December 2026
+# Security and storage review, 28 December 2026
 
 A dated record of `d3adda49` and the change that carries this file, not a
 maintained claim. It covers the hosted relay (`src/worker/apex.js`), what
 stands in front of the licensed files, the settings checker, the roadmap Worker,
-the workflows and the owner-local API's exposure. Nothing was deployed, and no
+the workflows, the owner-local API's exposure, and how study records are kept
+(`src/core/store.js`, `bankstore.js`, `bankseal.js`, and the backup's restore). Nothing was deployed, and no
 Cloudflare setting was changed. What a live account holds is not written here:
 this repository is public.
 
@@ -15,6 +16,16 @@ this repository is public.
 | S2, low | **`content/` was marked public.** The files that need a signed identity kept the `public` that Pages gives every asset. They were already revalidated each time, so no exposure was seen. | A signed request for `content/questions.json` came back `public, max-age=0, must-revalidate`. | `private`, with the same revalidation. The shell is unchanged. |
 | S3, low | **One person, several minute allowances.** With no roles set, the per-minute limit counted an address as it was spelled; the daily count did not. | Three spellings of one address were served 200, 200, 200 against a limit of one. | Both counts read the address in one case, trimmed. |
 | S4, medium | **The settings checker missed a setting that does nothing.** With the owner named under the retired `SYSTOLE_OWNER_EMAIL`, roles are off and nobody is the owner, and `npm run worker-policy` found nothing to say. | Run on a settings file of that shape. | It warns of any variable the Worker's own code does not read. |
+| D1, high | **A window that could not save erased what another had saved.** When the database refuses a window, its notes, ink or chats go to a copy in `localStorage`, which the next launch took over the database. What a second window had saved there in the meantime was gone. | Reproduced for all three, whichever window saved first. | The copy records the revision it grew from. Past that revision the two are folded, not swapped. |
+| D2, high | **Two such windows erased each other.** There is one copy per key, and the last to write it won. | Reproduced. In a random run of saves and launches, entries were lost in 91 of 135 cases before D1 and D2 were fixed, and in none of 540 after. | A window joins another's copy before writing its own, and removes only a copy it wrote. A restore still replaces everything. |
+| D3, medium | **One bank's offline review log read another bank's marker.** `accsap12.log.base` was not kept per bank. | With another bank's marker, eleven reviews were stored as eighteen, seven of them twice. | The marker is the open bank's own. |
+
+D1 to D3 need a database that refuses writes: full storage, or a WebKit
+transaction that never answers. How often that has happened on a device is not
+known. An entry deleted in the window that fell back can come back if another
+window saved in between; none is lost. A device needs no migration: a copy made
+before this has no revision and is taken as it was, and a log copy whose marker
+is under the old shared name is asked about, as any that cannot be folded is.
 
 Each new check was run against the code before its fix and failed there. The
 minute-count and settings checks also run against a Worker broken on purpose.
@@ -34,8 +45,11 @@ minute-count and settings checks also run against a Worker broken on purpose.
   positions and scores, with no note text. Not a leak.
 - **Study data in D1.** There is none: only counters. Notes, cards and chats
   live on the device, so a preview cannot write over anyone's progress.
-- **Storage** (`src/core/store.js`): migration, two windows, a write that never
-  finishes and a read that fails were read through. No defect was reproduced.
+- **The rest of storage.** The imported bank commits, replaces and rolls back in
+  one transaction. A backup is checked for shape and unsafe names before
+  anything is written, and undone in reverse if storage refuses. Between a
+  launch reading a copy and writing it to the database there is still a moment
+  in which another window's save would be replaced; it was not reproduced.
 - **ChromaDB advisories** (GHSA-f4j7-r4q5-qw2c, GHSA-36p7-vc44-83pf,
   GHSA-2wm9-hf6c-p5cr, GHSA-xph7-9rjv-w5fr). They are in Chroma's HTTP server.
   The owner-local tutor opens the database in its own process
@@ -60,6 +74,7 @@ one of these only with the other's agreement.
 | The site's own limits | 429 and 403 in the words `ProviderError.site()` matches. Change the words on both sides together. |
 | Signed-out | Access answers with its sign-in page, often as 200 HTML. The Worker's own refusal is 403 or 503 in JSON. |
 | Caching | `/api/apex/*` is `private, no-store` and the service worker never answers it. `content/*` is `private` and revalidated; the offline copy is the service worker's. |
+| Study records | Notes, ink and chats are saved through `Store.set`, and a restore through `Store.replacing`. A map handed to `Store.set` may gain another window's entries in place. Every name a fallback writes must match `scoped` in `src/core/bankseal.js`. |
 | Offline | Nothing the Worker adds may be needed to open the app or a saved bank offline. |
 
 ## Left for the page's owner
@@ -77,5 +92,5 @@ one of these only with the other's agreement.
 3. Run the release gate and `npm run predeploy` on the owner's laptop
    ([BUILD.md](BUILD.md), "Before the upload").
 
-To go back, deploy the previous build. This change stores nothing and changes no
-binding, so there is nothing to undo.
+To go back, deploy the previous build. No binding changes. The one new stored name,
+`accsap12.store.fellback.base`, is ignored by an older build.

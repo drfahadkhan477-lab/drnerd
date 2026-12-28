@@ -1,6 +1,6 @@
 # Reviews and audits, archived
 
-Finished reviews, audits and branch snapshots, oldest first. Each is a record of the commit it names, not a maintained claim; the open review is [REVIEW-2026-12-14.md](REVIEW-2026-12-14.md), and items live in [ROADMAP-NOTES.md](ROADMAP-NOTES.md). The 28 December 2026 security review of the Worker, with the contract its callers rely on, is [REVIEW-2026-12-28-security.md](REVIEW-2026-12-28-security.md). The 26 December 2026 physiology source check is [REVIEW-2026-12-26-physiology.md](REVIEW-2026-12-26-physiology.md). The same day’s reading of the hearts Echo Studio draws is in [ECHO-RESEARCH.md](ECHO-RESEARCH.md).
+Finished reviews, audits and branch snapshots, oldest first. Each is a record of the commit it names, not a maintained claim; the open review is [REVIEW-2026-12-14.md](REVIEW-2026-12-14.md), and items live in [ROADMAP-NOTES.md](ROADMAP-NOTES.md). The 28 December 2026 review of the Worker's security and of how study records are kept, with the contract the page relies on, is [REVIEW-2026-12-28-security.md](REVIEW-2026-12-28-security.md). The 26 December 2026 physiology source check is [REVIEW-2026-12-26-physiology.md](REVIEW-2026-12-26-physiology.md). The same day’s reading of the hearts Echo Studio draws is in [ECHO-RESEARCH.md](ECHO-RESEARCH.md).
 
 ## Review fixes, updated to master
 
