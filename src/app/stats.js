@@ -424,7 +424,7 @@ function reset(env){
   const S=env.state();
   S.chStats={};S.missed=new Set();S.missedRight={};S.sessionCorrect=0;S.sessionTotal=0;
   env.unsummarise();
-  S.quizCorrect=0;S.quizTotal=0;S.srs={};S.practice={};S.reviewStreak=0;S.lastReviewDay=null;S.daily={};
+  S.quizCorrect=0;S.quizTotal=0;S.srs={};S.hearts={};S.practice={};S.reviewStreak=0;S.lastReviewDay=null;S.daily={};
   S.resume={};S.resumed=false;S.examDate=null;
   S.mocks=[];S.mockLast=null;S.mock=null;env.clearMock();env.clearDaily();
   env.save();env.home();

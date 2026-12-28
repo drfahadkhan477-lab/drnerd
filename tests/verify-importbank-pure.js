@@ -120,6 +120,10 @@ ok('the commentary as text, then why each wrong option is wrong, under its lette
    qs[0] ? JSON.stringify(qs[0].ex).slice(0, 120) : '');
 ok('peer statistics kept, each option\'s share as a number, "70%" too', qs.length === 3 && canon(qs[0].o.map(o => o.p)) === '[10,70,15,5]', qs[0] ? JSON.stringify(qs[0].o.map(o => o.p)) : '');
 ok('and a question with none has none', qs.length === 3 && qs[1].o.every(o => !('p' in o)) && qs[2].o.every(o => !('p' in o)));
+{
+  const tagged = bankAt(imp(exportOf('tagged.csv', csv([[...HEAD, 'Tags'], ...ROWS.slice(0, 2).map((r, i) => [...r, i ? '' : 'Aortic stenosis; valve area'])]))).r);
+  ok('what a question is about is a list of topics, and a question with none has no such field', tagged.length === 2 && canon(tagged[0].topics) === '["Aortic stenosis","valve area"]' && !('topics' in tagged[1]) && qs.every(q => !('topics' in q)), JSON.stringify(tagged.map(q => q.topics)));
+}
 ok('numbered by its place in its chapter when the file gives no number', qs.map(q => q.n).join() === '1,1,2', qs.map(q => q.n).join());
 const figBytes = f => { try { return fs.readFileSync(path.join(m.r.out, 'figures', f)); } catch (_) { return null; } };
 ok('its figures named, counted, and copied byte for byte; a figure no question names is not',

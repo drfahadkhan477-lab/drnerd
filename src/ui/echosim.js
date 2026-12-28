@@ -10,6 +10,11 @@
                             keeps of its own is state.sim (fresh() is what it starts as)
      mount(doc, env)        at the end of every draw of the page: the two canvases put back, or taken off and stopped
      cue(skin, axes, pose, t)   what to do next to come to a view: { score, text, done }
+     next(sim)              the view to find after this one: the next in the list not yet reached for a score, or the next
+
+   HOW A VIEW WAS REACHED. Choosing a view starts an attempt at it (src/core/echoacquire.js): the seconds from the first
+   movement until it is held still, and how far the probe went against how far it had to. The best of this visit stands on
+   the view's own button. Show me carries the probe there, so that attempt is not scored.
      view()                 for the suite: { state(), frames }
 
    WHAT MOVES THE PROBE. A finger or a mouse on the body slides it; two fingers turning turn it; the arrow keys slide it when
@@ -39,7 +44,7 @@ const HOLD = 78;                                                // a view is hel
 
 /* What the simulator keeps between draws of the page. The first pose is near the long axis and not on it: a first
    picture with a heart in it, and something left to find. */
-const fresh = () => ({ x: 3.1, y: 50.2, rotate: -24, tilt: -10, rock: -6, depth: 16, gain: 0, cursor: 0, mode: '2d', goal: 'plax', inside: false, names: true, frozen: null });
+const fresh = () => ({ x: 3.1, y: 50.2, rotate: -24, tilt: -10, rock: -6, depth: 16, gain: 0, cursor: 0, mode: '2d', goal: 'plax', inside: false, names: true, frozen: null, run: null, best: {} });
 const simOf = s => s.sim || (s.sim = fresh());
 /* An unknown heart is scanned here as on Reference, with nothing on the screen that names it (src/core/echoblind.js). */
 const asking = s => !!(root.EchoUI && root.EchoUI.asking(s));
@@ -54,19 +59,21 @@ function readout(k, v) {
 function html(state, icon) {
   const s = simOf(state), d = root.Echo.DISEASES.find(x => x.id === heartOf(state)), ic = typeof icon === 'function' ? icon : () => '';
   const dial = q => '<label class="sim-dial' + (q[0] === 'cursor' && s.mode !== 'doppler' && s.mode !== 'motion' ? ' sim-off' : '') + '"><span>' + q[1] + '</span><output>' + readout(q[0], s[q[0]]) + '</output><input type="range" data-dial="' + q[0] + '" min="' + q[2] + '" max="' + q[3] + '" step="' + q[4] + '" value="' + Math.round(s[q[0]]) + '" aria-label="' + q[1] + '"></label>';
-  return '<div class="echo-ref-tab sim">' + root.EchoUI.diseaseListHtml(state.disease, asking(state)) +
+  return '<div class="echo-ref-tab sim">' + root.EchoUI.diseaseListHtml(state.disease, asking(state), state) +
     '<div class="sim-rig"><section class="sim-machine" aria-label="Ultrasound machine"><header class="sim-bar"><b>' + esc(asking(state) ? 'Unknown heart' : d ? d.name : 'Normal heart') + '</b><span class="sim-tag">Simulated</span></header>' +
     '<div class="sim-screen"></div><div class="sim-keys"><span class="echo-seg" role="group" aria-label="Picture">' + MODES.map(m => key('mode', m[0], s.mode === m[0], m[1])).join('') + '</span>' +
     key('freeze', '', s.frozen === true, 'Freeze') + key('names', '', s.names, 'Names') + '</div></section>' +
     '<section class="sim-patient" aria-label="Patient"><div class="sim-room"><p class="sim-wait" role="status">Bringing in the patient…</p></div><div class="sim-keys"><span class="echo-seg" role="group" aria-label="Look from">' + key('look', 'front', null, 'Front') + key('look', 'side', null, 'Left side') + '</span>' + key('inside', '', s.inside, 'See inside') + '</div></section></div>' +
     '<section class="sim-desk" aria-label="Probe and picture controls"><div class="sim-sites" role="group" aria-label="Put the probe at">' + SITES.map(w => key('site', w[0], null, w[1])).join('') + '</div><div class="sim-dials">' + DIALS.map(dial).join('') + '</div></section>' +
-    '<section class="sim-find"><h2>Find a view</h2><div class="echo-views" role="group" aria-label="View to find">' + Object.keys(NAMES).map(v => key('goal', v, s.goal === v, NAMES[v])).join('') + '</div>' +
-    '<div class="sim-meter"><div class="sim-gauge" aria-hidden="true"><i></i></div><b class="sim-score"></b></div><p class="sim-cue" role="status"></p><div class="echo-bar">' + key('show', '', null, ic('target', 'icon-sm') + '<span>Show me</span>') + key('goal', '', !s.goal, 'Scan freely') + '</div></section>' +
+    '<section class="sim-find"><h2>Find a view</h2><div class="echo-views" role="group" aria-label="View to find">' + Object.keys(NAMES).map(v => key('goal', v, s.goal === v, goalLabel(s, v))).join('') + '</div>' +
+    '<div class="sim-meter"><div class="sim-gauge" aria-hidden="true"><i></i></div><b class="sim-score"></b></div><p class="sim-cue" role="status"></p><p class="sim-result" role="status">' + esc(root.EchoAcquire.say(s.run)) + '</p><div class="echo-bar">' + key('next', '', null, 'Next view') + key('show', '', null, ic('target', 'icon-sm') + '<span>Show me</span>') + key('goal', '', !s.goal, 'Scan freely') + '</div><p class="echo-note">A score is half for time, from the first movement, and half for how direct the way was. It is this app’s own, to tell one attempt from the next, and not a clinical measure.</p></section>' +
     (asking(state) ? '<section class="sim-ask">' + root.EchoUI.askHtml(state) + '<p class="echo-note">Here a view counts as seen once it is held: choose it under Find a view and bring the probe to it. Doppler samples are counted on Reference.</p></section>' : root.EchoUI.verdictHtml(state) ? '<section class="sim-ask">' + root.EchoUI.verdictHtml(state) + '</section>' : '') +
     '<p class="echo-note sim-limits">The sizes, the wall motion, the valves and the blood speeds are the same model’s as in Reference. The solid is simpler than a real chest: smooth chambers, plain leaflets, no chords, and a heart that does not move as the patient breathes. The Doppler speed is only what lies along the cursor, so a poor angle reads low, as it does on a patient. Nobody clinical has reviewed it.</p></div>';
 }
 
 /* ── finding a view ── */
+const bestHtml = (s, v) => s.best[v] === undefined ? '' : ' <span class="sim-best" aria-label="best score ' + s.best[v] + ' of 100">' + s.best[v] + '</span>', goalLabel = (s, v) => NAMES[v] + bestHtml(s, v);
+function next(s) { const all = Object.keys(NAMES), i = all.indexOf(s.goal), on = all.slice(i + 1).concat(all.slice(0, Math.max(0, i))); return on.find(v => s.best[v] === undefined) || on[0]; }
 /* Which way on the body a direction points, in a sonographer's words. */
 function toward(d) { const a = Math.abs(d[0]), b = Math.abs(d[1]); return b >= a ? (d[1] > 0 ? 'the head' : 'the feet') : d[0] > 0 ? 'the patient’s left' : 'the patient’s right'; }
 function cue(skin, axes, pose, t) {
@@ -169,6 +176,20 @@ function build(env) {
     o.done(); return { sig, mode: 'doppler', c: o.c, toward, away, top };
   }
 
+  /* The attempt under way: timed while the probe is in a hand, and written on the view's button once it is over. */
+  function attempt(s, c, deck) {
+    const A = root.EchoAcquire; if (!s.goal) { s.run = null; return; }
+    if (!s.run || s.run.goal !== s.goal) s.run = A.begin(s.goal);
+    const was = s.run.done; A.step(s.run, s, !!(c && c.done), win.performance.now());
+    if (s.run.done && !was) {
+      const d = s.run.done; if (d.score !== undefined && !(s.best[s.goal] >= d.score)) { s.best[s.goal] = d.score; const b = Array.from(deck.querySelectorAll('.sim-find [data-sim="goal"]')).find(x => x.getAttribute('data-value') === s.goal); 
+        /* Put after the view's name, which stays: WebKit drops a tap whose text was replaced under it (tests/verify-frames.js). */
+        if (b) { const old = b.querySelector('.sim-best'); if (old) old.remove(); b.insertAdjacentHTML('beforeend', bestHtml(s, s.goal)); } }
+    }
+    say('.sim-result', A.say(s.run));
+  }
+  /* A frozen picture is not drawn again until something changes; a view held still has to be, until it is known to be held. */
+  const waiting = () => { const s = sim(); return !!(s.run && !s.run.done && s.run.since); };
   /* What the page says of it: the sliders, the score and the next thing to do. */
   const say = (q, text) => { const n = at(q); if (n && n.textContent !== text) n.textContent = text; };
   function report(s) {
@@ -178,6 +199,7 @@ function build(env) {
     if (s.goal) c = cue(skin, axes, s, goalOf(s.goal)); found = c;
     /* A view held while a heart is unknown is a view seen, for the scan its answer is read beside. */
     if (c && c.done && asking(echo())) root.EchoBlind.look(echo().blind, { view: s.goal, mode: s.mode === 'colour' ? 'colour' : '2d' });
+    attempt(s, c, deck);
     find.classList.toggle('sim-held', !!(c && c.done)); find.classList.toggle('sim-free', !c);
     const bar = at('.sim-gauge i'), to = 'scaleX(' + ((c ? c.score : 0) / 100).toFixed(2) + ')'; if (bar.style.transform !== to) bar.style.transform = to;
     say('.sim-score', c ? c.score + '%' : ''); if (!glide && !sliding || (c && c.done)) say('.sim-cue', c ? c.text : 'No view is set. Put the probe anywhere, and turn on See inside to watch the slice cut the heart.');
@@ -193,7 +215,7 @@ function build(env) {
     last = now; drew = now;
     if (glide) { glide.k = Math.min(1, glide.k + dt / 900); const k = ease(glide.k), a = glide.from, b = glide.to; place({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, rotate: a.rotate + wrap(b.rotate - a.rotate) * k, tilt: a.tilt + (b.tilt - a.tilt) * k, rock: a.rock + (b.rock - a.rock) * k }); if (glide.k === 1) glide = null; }
     if (runs()) t = mod(t + dt / 1000 / (beat().beatSec || 0.8), 60);
-    draw(); if (runs() || glide || dirty) wake(); else last = 0;
+    draw(); if (runs() || glide || dirty || waiting()) wake(); else last = 0;
   }
   function measure() { if (!host) return; const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(win.devicePixelRatio || 1, 2); if (w && h && (w !== box.w || h !== box.h || dpr !== box.dpr)) { box = { w, h, dpr }; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); } dirty = true; if (w && h) draw(); }
   const sizes = win.ResizeObserver ? new win.ResizeObserver(measure) : null, stop = () => { if (raf) win.cancelAnimationFrame(raf); raf = 0; last = 0; };
@@ -234,8 +256,8 @@ function build(env) {
     else if (what === 'freeze') { s.frozen = !s.frozen; b.setAttribute('aria-pressed', String(s.frozen)); b.textContent = s.frozen ? 'Unfreeze' : 'Freeze'; }
     else if (what === 'names' || what === 'inside') { s[what] = !s[what]; b.setAttribute('aria-pressed', String(s[what])); }
     else if (what === 'look') body.look(value);
-    else if (what === 'goal') { s.goal = value || null; mark('goal'); }
-    else if (what === 'show') { if (s.goal) go(goalOf(s.goal).pose); }
+    else if (what === 'goal' || what === 'next') { s.goal = what === 'next' ? next(s) : value || null; s.run = null; mark('goal'); }
+    else if (what === 'show') { if (s.goal) { if (!s.run || s.run.done) s.run = root.EchoAcquire.begin(s.goal); root.EchoAcquire.help(s.run); go(goalOf(s.goal).pose); } }
     else if (what === 'site') { const w = SITES.find(q => q[0] === value), g = w[2] && goalOf(w[2]); go(g ? { x: g.x, y: g.y, rotate: s.rotate, tilt: 0, rock: 0 } : NOTCH); }
     dirty = true; wake();
   }
@@ -258,5 +280,5 @@ function mount(doc, env) {
   loading.then(start, () => { loading = null; const w = doc.querySelector('.sim-wait'); if (w) w.innerHTML = 'The patient could not be loaded. <button type="button" class="echo-key" data-sim="again" data-value="">Try again</button>'; });
 }
 
-root.EchoSimUI = { html, mount, cue, fresh, NAMES, HOLD, view: () => rig };
+root.EchoSimUI = { html, mount, cue, next, fresh, NAMES, HOLD, view: () => rig };
 })(typeof window !== 'undefined' ? window : module.exports);

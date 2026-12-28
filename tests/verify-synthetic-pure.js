@@ -181,7 +181,7 @@ try {
       "import('https://zq.test/a.mjs')", 'new Worker("https://zq.test/w.js")', "fetch('https://zq.test/x')", "new WebSocket('wss://zq.test')"];
     ok('and each of those is seen where it is there', each.every(x => loads(x).length === 1), each.filter(x => loads(x).length !== 1).join(' '));
     /* Every host it names at all: links a reader taps, a namespace, and the one service a reader may turn on. */
-    const HOSTS = { 'generativelanguage.googleapis.com': 'Apex, with the reader\'s own key', 'www.w3.org': 'the SVG namespace', 'www.asecho.org': 'a citation', 'commons.wikimedia.org': 'a credit',
+    const HOSTS = { 'generativelanguage.googleapis.com': 'Apex, with the reader\'s own key', 'www.w3.org': 'the SVG namespace', 'www.asecho.org': 'a citation', 'doi.org': 'a citation (the ESC/ERS guideline)', 'commons.wikimedia.org': 'a credit',
       'creativecommons.org': 'a licence', 'sketchfab.com': 'a credit', 'photoswipe.com': 'a credit' };
     const hosts = [...new Set([...html.matchAll(/https?:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})/gi)].map(m => m[1].toLowerCase()))];
     const strange = hosts.filter(h => !HOSTS[h]);

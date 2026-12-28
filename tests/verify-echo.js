@@ -89,7 +89,14 @@ body{margin:0}
 <div id="chrome"></div>
 <div id="app"></div>
 <script>
-var S = { screen: 'echo' };
+var S = { screen: 'echo', hearts: {}, questions: [], examDate: null };
+/* What the page has before Echo's own code: the scheduler and the hearts on it, as they ship, and today. The Labs card reads how
+   many are due from its kit. */
+@@STUDY@@
+var kit = { hearts: 0 };
+function todayISO(){ return FSRS.todayISO(); }
+function save(){}
+function fmtInterval(d){ return 'in ' + d + ' days'; }
 function icon(n){ return '<svg class="icon" data-icon="' + n + '"></svg>'; }
 function buildMemory(){ return '<p>memory</p>'; }
 function buildStudy(){ return '<p>study</p>'; }
@@ -149,7 +156,7 @@ ok('and each is whole: its modules filled in, the button, its action in the page
    pieces ? `glue ${pieces.glue.length}, door ${pieces.door.length}, css ${pieces.css.length}` : 'nothing cut');
 if (!pieces) { console.log(`\n${passed} passed, ${failed} failed`); process.exit(1); }
 const CIRC = fs.readFileSync(path.join(ROOT, 'src', 'core', 'circulation.js'), 'utf8');
-fs.writeFileSync(OUT, SCAFFOLD
+fs.writeFileSync(OUT, SCAFFOLD.replace('@@STUDY@@', () => ['fsrs', 'echostudy'].map(f => fs.readFileSync(path.join(ROOT, 'src', 'core', f + '.js'), 'utf8')).join('\n'))
   .replace('/* ══════════════ Durable memory — see src/core/memory.js ══════════════ */', m => CIRC + '\n' + pieces.glue + '\n' + pieces.actions + '\n' + m)
   .replace('      <div class="theme-wrap">', m => pieces.door + m)
   .replace('.nav{color:#fff;height:var(--navh);display:flex;align-items:center;', m => pieces.palette + '\n' + pieces.css + m), 'utf8');

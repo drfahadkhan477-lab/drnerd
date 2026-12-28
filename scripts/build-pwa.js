@@ -1082,7 +1082,7 @@ step('lift the cycle\'s diagrams and the 12-lead out of the app code', () => {
 const onDemandModules = {
   echo: ['src/core/echo.js', 'src/core/echobeats.js', 'src/core/echoheart.js', 'src/core/echoscan.js', 'src/core/echosigns.js', 'src/core/echoblind.js',
     'src/core/echolive.js', 'src/core/echopath.js', 'src/core/echocath.js', 'src/core/echoteach.js', 'src/core/echosound.js',
-    'src/core/echobody.js', 'src/core/echovolume.js', 'src/ui/echoview.js', 'src/ui/echo.js', 'src/ui/echocath.js', 'src/ui/echoteach.js', 'src/ui/echosound.js',
+    'src/core/echobody.js', 'src/core/echovolume.js', 'src/core/echoacquire.js', 'src/ui/echoview.js', 'src/ui/echo.js', 'src/ui/echocath.js', 'src/ui/echoteach.js', 'src/ui/echosound.js',
     'src/ui/echobody3d.js', 'src/ui/echosim.js', 'src/ui/echocontrols.js'],
   claude: ['src/core/apexclaude.js'],
   heart3d: ['src/core/heart3d.js'],

@@ -146,5 +146,26 @@ head('finding a view');
   ok('doing only what the cue says comes to the view, from every start', lost.length === 0 && tried === VIEWS.length * 5, lost.slice(0, 4).join(' | ') || (steps / tried).toFixed(1) + ' steps on average');
 }
 
+head('how a view was reached');
+{
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'echoacquire.js'), 'utf8'), ctx, { filename: 'core/echoacquire' });
+  const A = ctx.EchoAcquire, at = (x, rotate) => ({ x, y: 50, rotate: rotate || 0, tilt: 0, rock: 0 });
+  /* A probe taken through poses, one each `every` ms, and held at the last from `from` on; then left where it is. */
+  const go = (poses, every, extra) => { const run = A.begin('plax'); let now = 1000; poses.forEach((p, i) => { A.step(run, p, i === poses.length - 1 && i > 0, now); if (extra && i === 0) extra(run); now += every; }); for (let i = 0; i < 40 && !run.done; i++) { A.step(run, poses[poses.length - 1], true, now); now += 33; } return run; };
+  const line = n => Array.from({ length: n + 1 }, (_, i) => at(10 * i / n)), straight = go(line(10), 300), slow = go(line(10), 6000), round = go([at(0), at(5), at(-10), at(10)], 1000);
+  ok('straight there and inside par is 100; the same way taken slowly loses half for time only; a way three times as long and more loses for it', straight.done.score === 100 && slow.done.score > 50 && slow.done.score < 70 && round.done.times === 4 && round.done.score === 63, [straight, slow, round].map(r => r.done.score).join(' '));
+  ok('the time runs from the first movement to the moment it was held, not to when that was known', straight.done.ms === 2700 && straight.done.way === 10 && straight.done.short === 10, JSON.stringify(straight.done));
+  const pause = A.begin('plax'); A.step(pause, at(0), false, 0); A.step(pause, at(0), false, 60000); A.step(pause, at(10), true, 60100); A.step(pause, at(10), true, 61000);
+  ok('thinking before the probe is moved costs nothing', pause.done.ms === 1 && pause.done.score === 100, JSON.stringify(pause.done));
+  const through = A.begin('plax'); A.step(through, at(0), false, 0); A.step(through, at(10), true, 500); A.step(through, at(10), true, 700); A.step(through, at(20), false, 800); A.step(through, at(20), false, 5000);
+  ok('a view passed through and not held still is not reached', through.done === null && through.since === 0);
+  const turned = A.begin('plax'); A.step(turned, at(0, 175), false, 0); A.step(turned, at(0, -175), true, 100); A.step(turned, at(0, -175), true, 900);
+  ok('a turn past half a circle is the short way round', Math.abs(turned.done.way - 10 / A.TURN) < 1e-9, String(turned.done.way));
+  const shown = go(line(4), 100, A.help), on = A.begin('plax'); A.step(on, at(0), true, 0);
+  ok('one that was carried there, or was there already, has no score, and says why', shown.done.helped === true && shown.done.score === undefined && on.done.on === true && /not scored/.test(A.say(shown)) && /already/.test(A.say(on)) && A.say(A.begin('plax')) === '' && /^Reached in 3 s, by the shortest way: 100 of 100\.$/.test(A.say(straight)) && /4\.0 times/.test(A.say(round)), A.say(round));
+  const N = ctx.EchoSimUI.next, all = Object.keys(ctx.EchoSimUI.NAMES), best = Object.fromEntries(all.map(v => [v, 50]));
+  ok('the next view is the next not yet reached, round the end, and the next of all once each has been', N({ goal: all[0], best: { [all[1]]: 80 } }) === all[2] && N({ goal: all[all.length - 1], best: {} }) === all[0] && N({ goal: all[0], best }) === all[1] && N({ goal: null, best: {} }) === all[0], N({ goal: all[0], best: { [all[1]]: 80 } }));
+}
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

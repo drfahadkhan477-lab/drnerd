@@ -55,7 +55,10 @@ const SCAFFOLD = `<!doctype html>
 <div id="chrome"></div>
 <div id="app"></div>
 <script>
-var S = { screen: 'home' };
+var S = { screen: 'home', hearts: {}, questions: [], examDate: null };
+/* Echo Studio asks the page which hearts are due (src/core/echostudy.js), so the page has the scheduler and them, as they ship. */
+@@STUDY@@
+function todayISO(){ return FSRS.todayISO(); }
 function icon(n){ return '<svg class="icon" data-icon="' + n + '"></svg>'; }
 function homeName(){ return 'Home'; }   /* the page of Home its way back is named for */
 function e(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
@@ -141,7 +144,7 @@ ok('and each is whole: the module filled in, the screen routed, the button, the 
    /goNoteSearch:\(\)=>goNoteSearch\(\),/.test(pieces.actions) && /\.ns-list\{/.test(pieces.css),
    pieces ? `glue ${pieces.glue.length}, doors ${pieces.doors.length}, css ${pieces.css.length}` : 'nothing cut');
 if (!pieces) { console.log(`\n${passed} passed, ${failed} failed`); process.exit(1); }
-fs.writeFileSync(OUT, SCAFFOLD
+fs.writeFileSync(OUT, SCAFFOLD.replace('@@STUDY@@', () => ['fsrs', 'echostudy'].map(f => fs.readFileSync(path.join(ROOT, 'src', 'core', f + '.js'), 'utf8')).join('\n'))
   .replace('/* ══════════════ Durable memory — see src/core/memory.js ══════════════ */', m => pieces.glue + '\n' + pieces.actions + '\n' + m)
   .replace("    S.screen==='echo'?buildEchoScreen()\n", m => m + pieces.route)
   .replace('      <div class="theme-wrap">', m => pieces.doors + m)

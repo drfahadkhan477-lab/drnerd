@@ -367,5 +367,15 @@ ok('hypertrophic obstruction is a gradient of 30 mmHg, at rest or provoked, and 
 ok('HFpEF teaching identifies the current guidance and retires the four-variable vote',
    E.DISEASES.find(d => d.id === 'hfpef').quantitative.join(' ').includes('ASE 2025 replaces') &&
    !E.DISEASES.find(d => d.id === 'hfpef').quantitative.join(' ').includes('Three or four of:'));
+/* 2022 ESC/ERS Guidelines, Figure 5: the bands and what the other signs do, written here from the document (page 3645). */
+{
+  const at = v => { const p = E.phProbability(v); return p && p.without + '/' + p.with; };
+  ok('the probability of pulmonary hypertension is the guideline\'s in each band and at each edge, the velocity read to one decimal as its bands are',
+     [[0, 'low/intermediate'], [2.8, 'low/intermediate'], [2.84, 'low/intermediate'], [2.86, 'intermediate/high'], [2.9, 'intermediate/high'], [3.4, 'intermediate/high'], [3.44, 'intermediate/high'], [3.5, 'high/high'], [5, 'high/high']].every(([v, w]) => at(v) === w), [0, 2.8, 2.9, 3.4, 3.5].map(v => v + ' ' + at(v)).join(', '));
+  ok('and there is none for a velocity that is not one', [null, undefined, NaN, -1, '3'].every(v => E.phProbability(v) === null));
+  const signs = E.PH.signs.map(c => c.id + ' ' + c.signs.join(' '));
+  ok('its other signs are Table 10\'s, by its three categories, and two are needed', E.PH.categories === 2 && signs.length === 3 && ['1.0', '1.1', '0.55'].every(x => signs[0].includes(x)) && ['105', '2.2', '25'].every(x => signs[1].includes(x)) && ['21', '50%', '20%', '18'].every(x => signs[2].includes(x)) && /ESC\/ERS 2022/.test(E.PH.ref), signs.map(x => x.length).join(' '));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

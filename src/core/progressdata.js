@@ -5,7 +5,7 @@
    seven names in app/systole.html. They read nothing of the page's, so they are here as functions of what
    they are given, held by tests/verify-progressdata-pure.js:
 
-     ENTRY                       per statistics map (daily, chStats, practice, srs, resume): the fields that
+     ENTRY                       per statistics map (daily, chStats, practice, srs, hearts, resume): the fields that
                                  must be counts, the counts that must be there, and a rule over the entry
      record(v)                   v is a plain object: not null, not an array
      day(s)                      s is a real calendar day written 'YYYY-MM-DD' (FSRS's own reading of it)
@@ -101,6 +101,7 @@ const ENTRY={
   chStats: [['correct','total'],['correct','total'],v=>!(v.correct>v.total)],  // selectOpt does st.total++, st.correct++
   practice:[['n','c','t'],['n','c'],v=>!(v.c>v.n)],                          // and pr.n++, pr.c++: a missing count is NaN
   srs:     [['reps','lapses','ivl','stability','difficulty'],['due'],v=>day(v.due)&&(v.last==null||day(v.last))],
+  hearts:  [['reps','lapses','ivl','stability','difficulty','v'],['due'],v=>day(v.due)&&(v.last==null||day(v.last))],   // src/core/echostudy.js
   resume:  [['i','correct','total','ts'],[],v=>(v.ids==null||(Array.isArray(v.ids)&&v.ids.every(x=>typeof x==='string')))
     &&(v.i==null||(Number.isInteger(v.i)&&!(v.ids&&v.i>=v.ids.length)))&&(v.answers==null||record(v.answers))]};
 
@@ -148,6 +149,8 @@ function fromBackup(raw){
     sinceBackup:raw.sinceBackup||0,lastBackup:raw.lastBackup||null,theme:raw.theme||'auto',homeLayout:raw.homeLayout||'signal',
     focusMode:!!raw.focusMode,examDate:examDay(raw.examDate)?raw.examDate:null,
     mocks:root.MockExam.cleanHistory(raw.exams),
+    /* As the flags below: a backup made before hearts were scheduled leaves this device's where they are. */
+    ...(raw.hearts!=null?{hearts:raw.hearts}:{}),
     /* Absent says nothing: a backup made before flags must not empty the flags made since. A list, even an empty one, replaces them. */
     ...(raw.flagged!=null?{flagged:new Set(root.FlagSet.clean(raw.flagged))}:{})};
 }

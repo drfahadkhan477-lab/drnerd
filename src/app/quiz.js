@@ -192,6 +192,13 @@ function sessionMisses(S){
   const qs=S.questions||[], as=S.answers||{};
   return qs.filter((q,i)=>{ const a=as[i]; return !!q&&!!a&&a.selected!=null&&a.selected!==q.ci&&!isRetry(qs,i); });
 }
+/* The heart a question is about, in Echo Studio: by its topic tags, or else its chapter's hearts, said to be the chapter's
+   (src/core/echostudy.js, which never reads the question's text). Nothing where neither names one. */
+function heartLink(q,e,icon){
+  const at=root.EchoStudy&&root.EchoStudy.forQuestion(q); if(!at) return '';
+  const words=at.chapter?'This chapter\u2019s hearts in Echo Studio':at.hearts.length>1?'See these hearts in Echo Studio':'See this heart in Echo Studio';
+  return `<button class="btn exp-heart" type="button" data-action="openHeart">${icon('waveform','icon-sm')}<span>${words}${at.chapter?'':`<i>${e(at.names.join(' · '))}</i>`}</span>${icon('arrow-right','icon-sm')}</button>`;
+}
 function screenHtml(S, LOG, CH_COLORS, kit){
   const {BANK,RATINGS,IMGS,hasPeers,hasMarkup,fmtInterval,fsrsPreview,chInk,e,icon,window}=kit;
   /* The two rows, under the names the body below calls them by. */
@@ -265,7 +272,7 @@ function screenHtml(S, LOG, CH_COLORS, kit){
         <div class="exp-text">${e(q.ex).replace(/\n+/g,'<br><br>')}</div>
         ${q.tr?`<div class="exp-trunc">${icon("alert","icon-sm")} The ${e(BANK.name)} text export truncated this commentary. Open the item in ${e(BANK.name)} for the complete discussion.</div>`:''}
         ${q.src?`<div class="exp-trunc" style="color:var(--green-ink);font-style:normal">${icon('check','icon-sm')} Question, answer key, peer statistics and full commentary verified against the ${e(BANK.name)} source export.</div>`:''}
-        ${hasPeers(q)?`<div class="dist-title">Answer Distribution</div>${distRows}`:''}${missRowHtml(ok)}
+        ${heartLink(q,e,icon)}${hasPeers(q)?`<div class="dist-title">Answer Distribution</div>${distRows}`:''}${missRowHtml(ok)}
       </div></div>`;
   }
 

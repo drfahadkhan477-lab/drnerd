@@ -206,5 +206,11 @@ head('the order the installed app loads them in');
   ok('with the circulation engine loaded after them, Cath lab and the hearts it reads still solve', said === 'solved' && picked === 'solved', said + ', ' + picked);
 }
 
+{
+  /* An unknown heart may be a version of its own (EchoHeart.VERSIONS): what was solved for one is not the other's. */
+  const own = C.solve('ar').readings.aoDia, H0 = H; H0.useVersion('ar', 2); const other = C.solve('ar').readings.aoDia, held = C.last('ar'); H0.useVersion('ar', 0); const back = C.solve('ar').readings.aoDia;
+  ok('a version of a heart is solved for itself, and the heart\'s own pressures are its own again afterwards', Math.abs(other - own) > 0.5 && back === own && !!held && held.readings.aoDia === other, [own, other, back].map(x => x.toFixed(1)).join(' '));
+}
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

@@ -4,15 +4,19 @@
      POOL[id]              a heart that can be asked: { with, tell }
                              with   the four it is told apart from: what a reader would weigh against it
                              tell   what settles it, in the words of what the picture shows
-     start(before, rnd)    a new question, { id, options, done, picked }: a heart not among the last asked, and five names in
-                           an order of their own. rnd is a source of numbers from 0 to 1 (Math.random)
+     start(before, rnd, o)   a new question, { id, version, due, options, done, picked }: a heart not among the last asked, and
+                           five names in an order of their own. rnd is a source of numbers from 0 to 1 (Math.random). o.due is
+                           the hearts whose review is due (src/core/echostudy.js), the first of which is asked before any
+                           other; o.versions(id) how many versions a heart has beside its recipe, and o.was(id) the one it was
+                           last asked in, which is not the one it is asked in now
      answer(q, id)         the question answered: its first answer stands
      tally(list)           { right, asked } of the questions answered
      verdict(q)            { right, truth, tell, chosen, instead }: instead is the tell of the heart it was taken for
      look(q, o)            the picture o ({ view, mode, trace }) noted as seen while the question is open
      GRADES[id]            for a heart graded by one number the Doppler shows: { lesion, trace } of src/core/echo.js's bands and
                            src/core/echosigns.js's traces, and area: a valve area band to set beside it; or pressure: true, for
-                           the right ventricle's pressure worked out in mmHg
+                           the right ventricle's pressure worked out in mmHg; or
+                           half: true, for a leak graded by its pressure half-time
      grade(q, g)           the grade it was read as: the first stands
      scanned(q, places)    each place a finding shows ({ view, mode, trace }), with seen: whether the picture was there;
                            and how many views, colour views and Doppler samples were opened
@@ -59,6 +63,9 @@ const GRADES = {
      regurgitation only: the bands are the primary leak's, as the calculator says, so the functional leak is not asked.
      A heart graded here is one the pool asks (POOL). */
   mr: { lesion: 'mr-ero', trace: 'leak', pisa: true },
+  /* By how soon the two pressures meet. Every version of it is well under the 200 ms line, by the slope and by reading where
+     the speed has fallen to 0.707 of its peak (tests/verify-echoversions-pure.js), so the two ways of reading it agree. */
+  ar: { lesion: 'ar-pht', trace: 'aortic-leak', half: true },
   /* Not a grade but a pressure: the right ventricle's in systole, from the tricuspid jet and the vena cava. */
   'rv-strain': { trace: 'tricuspid', pressure: true },
   tr: { trace: 'tricuspid', pressure: true },
@@ -66,9 +73,11 @@ const GRADES = {
 function grade(q, g) { if (q && q.done && GRADES[q.id] && !q.graded && typeof g === 'string' && g) q.graded = g; return q; }
 
 const RECENT = 6;                                      // a heart named a moment ago is not asked again
-function start(before, rnd) {
-  const last = (before || []).slice(-RECENT), id = pick(IDS.filter(x => last.indexOf(x) < 0), rnd);
-  return { id, options: shuffled([id].concat(POOL[id].with), rnd), done: false, picked: null, seen: [] };
+function start(before, rnd, o) {
+  const asked = (before || []).map(q => typeof q === 'string' ? { id: q } : q), last = asked.slice(-RECENT).map(q => q.id), due = ((o && o.due) || []).filter(x => POOL[x]);
+  const id = due.length ? due[0] : pick(IDS.filter(x => last.indexOf(x) < 0), rnd), seen = asked.filter(q => q.id === id).pop();
+  const was = seen ? seen.version || 0 : o && o.was ? o.was(id) : undefined, all = Array.from({ length: 1 + (o && o.versions ? o.versions(id) : 0) }, (_, i) => i), other = all.filter(k => k !== was);
+  return { id, version: all.length > 1 ? pick(other, rnd) : 0, due: due.length > 0, options: shuffled([id].concat(POOL[id].with), rnd), done: false, picked: null, seen: [] };
 }
 function answer(q, id) { if (q && !q.done && q.options.indexOf(id) >= 0) { q.picked = id; q.done = true; } return q; }
 function verdict(q) {

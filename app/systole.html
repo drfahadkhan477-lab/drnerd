@@ -739,6 +739,7 @@ function addDays(iso,n){ return FSRS.addDays(iso,n); }
 function fsrsPreview(card,rating,id){ return FSRS.update(card,rating,todayISO(),id,S.examDate); }
 
 @@SLOT[src:src/core/reviewqueue.js]@@
+@@SLOT[src:src/core/echostudy.js]@@
 /* What is due, the new questions that top a session up, and the session itself: the rules are
    src/core/reviewqueue.js. These hand it the bank, the cards and today. */
 function dueQuestions(){ return ReviewQueue.due(POOL,S.srs,todayISO(),S.examDate); }
@@ -1412,6 +1413,7 @@ window.ECHO_MEDIA = {fourChamber:'data:image/jpeg;base64,@@SLOT[asset:assets/ech
 @@SLOT[src:src/core/echosound.js]@@
 @@SLOT[src:src/core/echobody.js]@@
 @@SLOT[src:src/core/echovolume.js]@@
+@@SLOT[src:src/core/echoacquire.js]@@
 @@SLOT[src:src/ui/echoview.js]@@
 @@SLOT[src:src/ui/echo.js]@@
 @@SLOT[src:src/ui/echocath.js]@@
@@ -1435,9 +1437,18 @@ const ECHO_ENV={echo:()=>ECHO,ui:()=>typeof EchoUI!=='undefined'?EchoUI:undefine
   src:()=>window.ECHO_SRC,screen:()=>S.screen,show:()=>{ S.screen='echo'; render(); },icon:(name,cls)=>icon(name,cls),
   controls:()=>typeof EchoControls!=='undefined'?EchoControls:undefined,win:()=>window,toTop:()=>toTop(),
   reducedMotion:()=>!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches),
-  loadCirculation:()=>typeof loadCirculation==='function'?loadCirculation():null};
+  loadCirculation:()=>typeof loadCirculation==='function'?loadCirculation():null,
+  state:()=>S,home:()=>goHome(),about:q=>EchoStudy.forQuestion(q),
+  hearts:()=>({due:EchoStudy.due(S.hearts,todayISO(),S.examDate),was:Object.keys(S.hearts).reduce((o,id)=>{ o[id]=S.hearts[id].v||0; return o; },{})}),
+  heartNamed:q=>{ const card=EchoStudy.named(S.hearts,q,todayISO(),S.examDate); if(!card) return ''; S.hearts={...S.hearts,[q.id]:card}; save(); return fmtInterval(card.ivl); }};
 function buildEchoScreen(){ return EchoScreen.screenHtml(document,ECHO_LOAD,ECHO_ENV); }
 function goEcho(){ EchoScreen.go(ECHO_LOAD,ECHO_ENV); }
+/* Echo Studio's hearts on the study schedule, and the heart a question is about, are src/core/echostudy.js's; the three ways
+   between them and the rest of the app are src/app/echoscreen.js's. */
+function heartsDue(){ return EchoStudy.count(S.hearts,todayISO(),S.examDate); }
+function startHearts(){ EchoScreen.askDue(ECHO_LOAD,ECHO_ENV); }
+function openHeart(){ EchoScreen.fromQuestion(ECHO_LOAD,ECHO_ENV); }
+function echoBack(){ EchoScreen.toQuestion(ECHO_ENV); }
 function echoRepaintResults(){ EchoScreen.repaint(document,ECHO_ENV); }
 function mountEcho(){ EchoScreen.mount(document,ECHO_ENV); }
 EchoScreen.install(document,ECHO_ENV);
@@ -2512,6 +2523,9 @@ const ACTIONS={
   homeOpen:el=>homeOpen(Number(el.dataset.page)),
   goLab:()=>goLab(),
   goEcho:()=>goEcho(),
+  startHearts:()=>startHearts(),
+  openHeart:()=>openHeart(),
+  echoBack:()=>echoBack(),
   goPractice:()=>goPractice(),
   openSearch:()=>openSearch(),
   goStats:()=>goStats(),
@@ -2972,7 +2986,7 @@ function showHello(){ return HomeScreen.showHello(HOME_ENV); }
 function dismissHello(){ return HomeScreen.dismissHello(HOME_PAGE_ENV); }
 /* The one next step Home offers is src/core/nextstep.js's rule, handed what it asks of the page. */
 @@SLOT[src:src/core/nextstep.js]@@
-const NEXT_ENV={S:()=>S,unfinished:()=>Resume.unfinished(S.resume,POOL),due:()=>dueQuestions().length,fresh:n=>newQuestionsForReview(n).length,
+const NEXT_ENV={S:()=>S,unfinished:()=>Resume.unfinished(S.resume,POOL),due:()=>dueQuestions().length,hearts:()=>heartsDue(),fresh:n=>newQuestionsForReview(n).length,
   plan:m=>planNow(m).items.length,name:ch=>CH_SHORT[ch]||ch,time:()=>Date.now()};
 function nextStep(){ return NextStep.now(NEXT_ENV); }
 /* The home screen is src/app/home.js: its markup, and buildHome() itself, which decides first whether there is a pearl to
@@ -3063,7 +3077,7 @@ let homePage=0, homeTween=0, homeLastGo=null;   /* homeLastGo: the last tab move
 function buildBrain(dueN,seenN,covered,masteryPct,today){ return HomeScreen.brainPage(BRAIN_ENV,dueN,seenN,covered,masteryPct,today); }
 /* The Labs page's markup is src/app/home.js too. It is handed the notes and Apex's memory only where the app has them,
    as the page itself asked before reading either. */
-function buildLabs(dueN){ return HomeScreen.labsHtml(S,CHAPTERS,dueN,{REF:typeof REF!=='undefined'?REF:undefined,Memory:typeof Memory!=='undefined'?Memory:undefined,TOTAL_Q,icon}); }
+function buildLabs(dueN){ return HomeScreen.labsHtml(S,CHAPTERS,dueN,{REF:typeof REF!=='undefined'?REF:undefined,Memory:typeof Memory!=='undefined'?Memory:undefined,TOTAL_Q,icon,hearts:heartsDue()}); }
 /* ═══════════ The brain on the Brain page ═══════════
    Memorizer's brain (src/core/brain.js: the geometry, the lobes, the live impulses), drawn from the bank: each chapter is
    a lobe, and its questions are split into up to BRAIN_PER neurons, each lit by what FSRS predicts of the questions in it

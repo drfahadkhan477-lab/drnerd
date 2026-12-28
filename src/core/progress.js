@@ -55,7 +55,7 @@ const KEY='accsap12.v2';
 const SCHEMA_VERSION=1;
 const SCHEMA_KEYS=['schemaVersion','chStats','missed','theme','homeLayout',
   'sessionCorrect','sessionTotal','srs','reviewStreak','lastReviewDay','daily',
-  'practice','sinceBackup','lastBackup','resume','focusMode','examDate','exams','flagged','missedRight'];
+  'practice','sinceBackup','lastBackup','resume','focusMode','examDate','exams','flagged','missedRight','hearts'];
 const NEWER_NOTE='This copy of Systole is older than the data saved on this device. Nothing has been lost — update this copy to see everything.';
 
 function state(boot){
@@ -68,6 +68,8 @@ function state(boot){
   chStats:boot.chStats||{},missed:new Set(boot.missed||[]),
   /* {id: 'YYYY-MM-DD'}: the day a question still on the missed list was first right since its miss (src/core/weaklist.js). */
   missedRight:root.WeakList.cleanRight(boot.missedRight,boot.missed),
+  /* Echo Studio's hearts named wrongly, a card to each (src/core/echostudy.js). */
+  hearts:boot.hearts||{},
   srs:boot.srs||{},reviewStreak:boot.reviewStreak||0,lastReviewDay:boot.lastReviewDay||null,
   daily:boot.daily||{},practice:boot.practice||{},
   sinceBackup:boot.sinceBackup||0,lastBackup:boot.lastBackup||null,
@@ -85,7 +87,7 @@ function save(S,env){if(env.halted())return;try{const text=JSON.stringify(Object
   schemaVersion:Object.keys(env.foreign).length?Math.max(SCHEMA_VERSION,env.version):SCHEMA_VERSION,
   chStats:S.chStats,missed:[...S.missed],missedRight:S.missedRight,theme:S.theme,homeLayout:S.homeLayout,
   sessionCorrect:S.sessionCorrect,sessionTotal:S.sessionTotal,
-  srs:S.srs,reviewStreak:S.reviewStreak,lastReviewDay:S.lastReviewDay,daily:S.daily,
+  srs:S.srs,hearts:S.hearts||{},reviewStreak:S.reviewStreak,lastReviewDay:S.lastReviewDay,daily:S.daily,
   practice:S.practice,sinceBackup:S.sinceBackup,lastBackup:S.lastBackup,
   resume:S.resume,focusMode:!!S.focusMode,examDate:S.examDate||null,exams:S.mocks,flagged:[...S.flagged]}));
   env.storage().setItem(KEY,text); env.seen()[KEY]=text;return true;}

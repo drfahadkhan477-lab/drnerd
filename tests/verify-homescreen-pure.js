@@ -342,7 +342,7 @@ const KIT_READS = new Set(), S_READS = new Set();
     watched(kitOf({ REF: watched([{}, {}], none(), 'REF'), Memory: watched({ count: () => 6 }, none(), 'Memory') }), KIT_READS, 'kit'))));
   const names = s => [...s].sort().join(' ');
   ok('of the state it reads whether a block is open, and nothing else', !outs.some(o => o.startsWith('THREW')) && names(S_READS) === 'mock', names(S_READS) + ' · ' + outs.map(o => o.slice(0, 30)).join(' | '));
-  ok('of the kit, four names', names(KIT_READS) === 'Memory REF TOTAL_Q icon', names(KIT_READS));
+  ok('of the kit, five names', names(KIT_READS) === 'Memory REF TOTAL_Q hearts icon', names(KIT_READS));
   ok('it sets, deletes and defines nothing on the state, the block, the chapters, the notes, the memory or the kit', wrote.length === 0, wrote.join(', ') || 'nothing');
   const deep = o => { if (o && typeof o === 'object') { Object.values(o).forEach(deep); Object.freeze(o); } return o; };
   const frozen = run(() => M.labsHtml(deep({ mock: { ids: ['a'] } }), deep(CH.slice()), 7, deep(kitOf())));
@@ -452,6 +452,9 @@ head('the greeting and the welcome, moved from the page (docs/ROADMAP.md, E1 par
   ok('once welcomed, no welcome, and neither the state nor the log is asked', J(hello({ stored: '1', srs: {}, log: [] })) === J([false, []]) && J(hello({ storeGone: true })) === J([false, []]), J(hello({ stored: '1' })));
   ok('a card scheduled, or a review logged, means no welcome', hello({ srs: { q1: {} } })[0] === false && J(hello({ srs: { q1: {} }, log: [1] })[1]) === J(['state']) && hello({ srs: {}, log: [{ q: 'x' }] })[0] === false,
      J([hello({ srs: { q1: {} } }), hello({ srs: {}, log: [{}] })]));
+  /* envOf's state is asked by name here, for the hearts are not one of what it makes. */
+  const heartOnly = { state: () => ({ srs: {}, hearts: { as: {} } }), storage: () => ({ getItem: () => null }), log: () => [] };
+  ok('nor does a heart of Echo Studio on the schedule, or Home would hide the review it is due', M.showHello(heartOnly) === false && M.showHello(Object.assign({}, heartOnly, { state: () => ({ srs: {}, hearts: {} }) })) === true);
   ok('a state or a log that cannot be read is let be, as the page let it be', hello({ stateThrows: true, log: [] })[0] === true && hello({ srs: {}, logThrows: true })[0] === true && hello({ stateThrows: true, log: [1] })[0] === false,
      J([hello({ stateThrows: true, log: [] }), hello({ srs: {}, logThrows: true })]));
 
@@ -755,11 +758,11 @@ head('the page hands the module what it has, and keeps what the markup names');
   const page = blankComments(raw);
   const count = text => page.split(text).length - 1;
   const SLOT = '@@SLOT[src:src/app/home.js]@@';
-  const LINE = "function buildLabs(dueN){ return HomeScreen.labsHtml(S,CHAPTERS,dueN,{REF:typeof REF!=='undefined'?REF:undefined,Memory:typeof Memory!=='undefined'?Memory:undefined,TOTAL_Q,icon}); }";
+  const LINE = "function buildLabs(dueN){ return HomeScreen.labsHtml(S,CHAPTERS,dueN,{REF:typeof REF!=='undefined'?REF:undefined,Memory:typeof Memory!=='undefined'?Memory:undefined,TOTAL_Q,icon,hearts:heartsDue()}); }";
   ok('buildLabs() is one line: the state, the chapters, how many are due, and the kit, the notes and the memory asked for before they are read', count(LINE) === 1 && count('function buildLabs(') === 1);
   ok('the module is written into the page once, above the first of its lines, buildBrain()', count(SLOT) === 1 && page.indexOf(LINE) > page.indexOf(SLOT) && page.indexOf('function buildBrain(') > page.indexOf(SLOT) && page.indexOf('function buildBrain(') < page.indexOf(LINE));
   const handed = String(g1(page, /HomeScreen\.labsHtml\(S,CHAPTERS,dueN,\{([^}]*)\}\); \}/)).split(',').map(x => x.split(':')[0]);
-  ok('the kit is the four names the module was seen to ask for', KIT_READS.size === 4 && handed.slice().sort().join(' ') === [...KIT_READS].sort().join(' '), handed.join(','));
+  ok('the kit is the five names the module was seen to ask for', KIT_READS.size === 5 && handed.slice().sort().join(' ') === [...KIT_READS].sort().join(' '), handed.join(','));
   const mod = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'home.js'), 'utf8'));
   ok('the Home page draws the Labs page with the page\'s line, handing on the count of cards due; nothing in the page calls it', mod.split("<button class=\"home-back\" data-action=\"homeOpen\" data-page=\"0\">${icon('arrow-left','icon-sm')}<span>Home</span></button>${buildLabs(dueN)}</div></section>").length === 2 && (page.match(/[^.\w$]buildLabs\(/g) || []).length === 1, String((page.match(/[^.\w$]buildLabs\(/g) || []).length));
   const WORDS = ['Hear it, see it, read it', 'Study tools', 'Views, findings and the arithmetic', 'Every trace, drawn live', 'Sounds, tracings, strips', 'things Apex knows', 'A mock block is open · resume it'];
@@ -848,7 +851,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = [read('src/core/textkit.js'), whole('function icon(name, cls){', '\n'), read('src/app/home.js'), whole('function buildLabs(dueN){', '\n')].join('\n');
-  const ctx = { CHAPTERS: ['A', 'B'], TOTAL_Q: 40, S: { mock: null } };
+  const ctx = { CHAPTERS: ['A', 'B'], TOTAL_Q: 40, S: { mock: null }, heartsDue: () => 0 };
   ctx.window = ctx; vm.createContext(ctx);
   const ask = code => { try { return vm.runInContext(code, ctx); } catch (err) { return 'THREW ' + err.message; } };
   const loaded = ask(parts + '\n"loaded"');
@@ -857,6 +860,9 @@ head('the page hands the module what it has, and keeps what the markup names');
   const says = h => [...h.matchAll(/<span class="door-txt"><b>([^<]*)<\/b><i>([^<]*)<\/i>/g)].map(m => m[2]);
   ok('the page\'s own line draws the Labs page in an app with no notes and no memory, without reading either', loaded === 'loaded' && J(says(bare)) === J(['the whole bank', 'your references', 'what Apex knows', 'flags and notes']), String(loaded).slice(0, 60) + ' · ' + J(says(bare)));
   ok('with the page\'s own icons: fifteen of them and the two traces drawn on the cards, seventeen svgs', times(bare, 'class="lab-card') === 4 && times(bare, '<svg') === 17 && !bare.includes('[icon') && !bare.includes('undefined'), times(bare, 'class="lab-card') + ' cards, ' + times(bare, '<svg') + ' svgs');
+  const lab = n => { ctx.heartsDue = () => n; return g1(String(ask('buildLabs(3)')), /<b>Echo Studio<\/b><i>([^<]*)</); };
+  ok('Echo Studio\'s card says how many hearts are due for review, and what the lab is while none is', J([0, 1, 3].map(lab)) === J(['Views, findings and the arithmetic', '1 heart due for review', '3 hearts due for review']), J([0, 1, 3].map(lab)));
+  ctx.heartsDue = () => 0;
   ask('REF=[{},{},{}]; Memory={count:()=>2}; S.mock={ids:["a"]}');
   const full = String(ask('buildLabs(0)'));
   ok('and once the app has notes, a memory and a block open, the next drawing says so', full.includes('<i>3 references</i>') && full.includes('<i>2 things Apex knows</i>') && full.includes('<i>A mock block is open · resume it</i>'), g1(full, /<b>Notes<\/b><i>([^<]*)</) + ' | ' + g1(full, /<b>Memory<\/b><i>([^<]*)</));
@@ -919,7 +925,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const hctx = { CHAPTERS: ['Valves & more', 'Rhythm'], CH_ICONS: {}, CH_COLORS: {}, POOL: [{ id: 'v1', ch: 'Valves & more', s: 'Stem one', o: QO, ci: 1 }, { id: 'r1', ch: 'Rhythm', s: 'Stem two', o: QO, ci: 0 }], TOTAL_Q: 2, LOG: [],
     loadJSON: (k, d) => d, hasPeers: () => false, CH_SHORT: {}, Resume: { unfinished: () => [] }, newQuestionsForReview: () => [], planNow: () => ({ items: [1, 2] }),
     S: { srs: {}, sessionTotal: 0, sessionCorrect: 0, daily: {}, homeLayout: 'signal' }, localStorage: { getItem: k => store[k] || null },
-    dueQuestions: () => [], startedCount: () => 0, todayISO: () => '2026-11-17', masteryFor: () => 0, buildBrain: () => '[BRAIN]', buildLabs: () => '[LABS]', buildStats: embedded => embedded ? '[PROGRESS]' : '[STANDALONE]' };
+    dueQuestions: () => [], heartsDue: () => 0, startedCount: () => 0, todayISO: () => '2026-11-17', masteryFor: () => 0, buildBrain: () => '[BRAIN]', buildLabs: () => '[LABS]', buildStats: embedded => embedded ? '[PROGRESS]' : '[STANDALONE]' };
   hctx.window = hctx; vm.createContext(hctx);
   const hask = code => { try { return vm.runInContext(code, hctx); } catch (err) { return 'THREW ' + err.message; } };
   const hloaded = hask(hparts + '\nvar atlasPaused=false, atlas3D=true;\natlasReading=false;\nvar heroCutaway=false, heroLesion=\'normal\', PHYSIO_LESIONS=[[\'normal\',\'Normal\'],[\'as\',\'AS\']];\npearlCache=[{concept:"Dose & timing",title:"T",text:"Give 5 mg within 12 hours of onset.",chapter:"Rhythm notes",source:"My note"}];\n"loaded"');

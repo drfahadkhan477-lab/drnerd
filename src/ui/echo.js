@@ -161,6 +161,8 @@
     var out = change(s, what, value);
     /* What was looked at while a heart is unknown, for the scan the answer is read beside. */
     if (asking(s) && s.tab !== 'sim') B.look(s.blind, look(s));     // the Simulator notes the views it holds itself
+    /* The heart that is asked is the version it is asked in, until the question is left; every other heart is its own recipe. */
+    if (H.useVersion) Object.keys(H.VERSIONS).forEach(function (id) { H.useVersion(id, s.blind && s.blind.id === id ? s.blind.version || 0 : 0); });
     return out;
   }
   function change(s, what, value) {
@@ -180,12 +182,14 @@
       if (G.TRACES[value]) { s.sign = null; s.trace = value; s.mode = 'doppler'; s.view = G.TRACES[value].view; }
     } else if (what === 'blind') {
       /* value is where chance comes from, handed in so that a question can be asked again in a test. */
-      s.asked = s.asked || []; s.blind = B.start(s.asked.map(function (q) { return q.id; }), typeof value === 'function' ? value : Math.random); s.asked.push(s.blind);
+      s.asked = s.asked || []; var back = s.review || {};
+      s.blind = B.start(s.asked, typeof value === 'function' ? value : Math.random, { due: back.due, was: function (id) { return (back.was || {})[id]; }, versions: function (id) { return (H.VERSIONS[id] || []).length; } }); s.asked.push(s.blind);
       s.disease = null; s.pathCase = null; s.sign = null; s.trace = null; s.ghost = false; s.tab = s.tab === 'sim' ? 'sim' : 'reference'; /* where it is asked: the Simulator, or else Reference, whichever tab lists it */ s.mode = '2d'; s.view = viewsOf('normal')[0]; step(s, 'physio-reset');
     } else if (what === 'grade') { if (s.blind && B.GRADES[s.blind.id] && gradesOf(s.blind.id).indexOf(value) >= 0) B.grade(s.blind, value);
     } else if (what === 'name') {
       if (asking(s) && B.answer(s.blind, value).done) { s.disease = byId(E.DISEASES, s.blind.id) ? s.blind.id : null; if (viewsOf(heartOf(s)).indexOf(s.view) < 0 && s.mode !== 'doppler') s.view = viewsOf(heartOf(s))[0]; }
-    } else if (what === 'ghost') s.ghost = !s.ghost;
+    } else if (what === 'all') s.only = null;
+    else if (what === 'ghost') s.ghost = !s.ghost;
     else if (what === 'measure') { s.fields = G.measure(value, E) || {}; s.from = value; s.tab = 'calculator'; }
     else if (what === 'clear') { s.fields = {}; s.from = null; }
     else if (what === 'gain') { s.gain = Math.max(0.5, Math.min(1.8, Number(value) || 1)); }
@@ -343,12 +347,14 @@
 
   /* ── reference tab ──────────────────────────────────────────────────── */
 
-  function diseaseListHtml(selectedId, unknown) {
-    var known = !!byId(E.DISEASES, selectedId) || !!unknown, one = function (id, name, on) {
+  /* s, where it is given, is the page's: how many hearts are due for review, and the chapter whose hearts alone are listed. */
+  function diseaseListHtml(selectedId, unknown, s) {
+    var due = s && s.review && s.review.due.length, only = s && s.only, known = !!byId(E.DISEASES, selectedId) || !!unknown, one = function (id, name, on) {
       return '<button type="button" class="echo-pick' + (on ? ' on' : '') + '" data-echo-disease="' + esc(id) + '"' + (on ? ' aria-current="true"' : '') + '>' + esc(name) + '</button>'; };
     return '<div class="echo-list" role="group" aria-label="Diagnosis">' +
-      '<button type="button" class="echo-pick echo-unknown' + (unknown ? ' on' : '') + '" data-echo-do="blind"' + (unknown ? ' aria-current="true"' : '') + '>Unknown heart</button>' + one('', 'Normal heart', !known) +
-      E.DISEASES.map(function (d) { return one(d.id, d.name, d.id === selectedId); }).join('') + '</div>';
+      '<button type="button" class="echo-pick echo-unknown' + (unknown ? ' on' : '') + '" data-echo-do="blind"' + (unknown ? ' aria-current="true"' : '') + '>Unknown heart' + (due ? ' <span class="echo-due">' + due + ' due</span>' : '') + '</button>' +
+      (only ? '<button type="button" class="echo-pick" data-echo-do="all">All hearts</button>' : one('', 'Normal heart', !known)) +
+      E.DISEASES.filter(function (d) { return !only || only.indexOf(d.id) >= 0; }).map(function (d) { return one(d.id, d.name, d.id === selectedId); }).join('') + '</div>';
   }
 
   /* A range as the table holds it. Where the source gives separate ranges
@@ -391,7 +397,7 @@
   /* The question, while a heart is unknown; and once it is named, what settles it, and what the heart it was taken for shows. */
   function askHtml(s) {
     var q = s.blind, t = B.tally(s.asked);
-    return '<div class="echo-blind"><h2 tabindex="-1">Unknown heart</h2><p>Scan it as you would a patient: every view, colour and each Doppler sample is open. Then name it.</p>' +
+    return '<div class="echo-blind"><h2 tabindex="-1">Unknown heart</h2>' + (q.due ? '<p class="echo-note">Due for review: you have named this one wrongly before.</p>' : '') + '<p>Scan it as you would a patient: every view, colour and each Doppler sample is open. Then name it.</p>' +
       '<h3>What is it?</h3><div class="echo-options">' + q.options.map(function (id) { return '<button type="button" class="echo-key" data-echo-do="name" data-value="' + esc(id) + '">' + esc(nameOf(id)) + '</button>'; }).join('') + '</div>' +
       (t.asked ? '<p class="echo-note">' + tallyText(t) + '</p>' : '') + '</div>';
   }
@@ -402,7 +408,7 @@
     var v = B && s.tab !== 'visual' && B.verdict(s.blind); if (!v) return '';
     return '<div class="echo-verdict" data-right="' + v.right + '" role="status"><h2 tabindex="-1">' + (v.right ? 'Right: ' : 'Not quite. This is ') + esc(inLine(v.truth)) + '</h2>' +
       '<p><b>What settles it.</b> ' + esc(v.tell) + '</p>' +
-      (v.right ? '' : '<p><b>' + esc(nameOf(v.chosen)) + ' would show:</b> ' + esc(v.instead) + '</p>') + gradeHtml(s) + scanHtml(s) +
+      (v.right ? '' : '<p><b>' + esc(nameOf(v.chosen)) + ' would show:</b> ' + esc(v.instead) + '</p>') + (s.blind.back ? '<p class="echo-back">It comes back for review ' + esc(s.blind.back) + ', with other numbers.</p>' : '') + gradeHtml(s) + scanHtml(s) +
       '<div class="echo-bar"><button type="button" class="echo-key" data-echo-do="blind">Another unknown heart</button><span class="echo-note">' + tallyText(B.tally(s.asked)) + '</span></div></div>';
   }
   /* The number a reader takes off the trace, as the trace prints it, and the grade the table gives it. */
@@ -410,6 +416,7 @@
     var g = B.GRADES[id];
     if (g.pressure) { var j = G.measure(id, E), ra = E.raPressure(j.ivcD, j.ivcCollapse), sum = Math.round(E.pasp(j.trVmax, ra)); return { value: sum, grade: { grade: String(sum) }, trace: g.trace, ra: ra, jet: j }; }
     if (g.pisa) { var m = G.measure(id, E), ero = E.pisaEro(m.pisaR, m.alias, m.regVmax); return { value: +ero.toFixed(2), grade: E.grade(g.lesion, ero), band: byId(E.LESIONS, g.lesion), trace: g.trace, pisa: m }; }
+    if (g.half) { var ms = G.read(id, g.trace, E, true).ms; return { value: ms, grade: E.grade(g.lesion, ms), band: byId(E.LESIONS, g.lesion), trace: g.trace }; }
     var r = G.read(id, g.trace, E, true), value = g.trace === 'stenosis' ? +E.mvaByPht(r.ms).toFixed(1) : +Math.abs(r.marks[0].v).toFixed(1);
     return { value: value, grade: E.grade(g.lesion, value), band: byId(E.LESIONS, g.lesion), trace: g.trace };
   }
@@ -436,7 +443,8 @@
       '<div class="echo-bar"><button type="button" class="echo-key" data-echo-do="trace" data-value="' + esc(g.trace) + '">Open that Doppler</button></div>' +
       '<div class="echo-options">' + unique.map(function (x) { return '<button type="button" class="echo-key" data-echo-do="grade" data-value="' + esc(x) + '">' + esc(x.charAt(0).toUpperCase() + x.slice(1)) + '</button>'; }).join('') + '</div></div>';
     var right = q.graded === r.grade.grade, area = g.area ? H.narrowed(q.id).aortic : 0, byArea = area ? E.grade(g.area, area) : null;
-    return '<div class="echo-grade-it" data-right="' + right + '"><h3 tabindex="-1">' + (right ? 'Graded right' : 'Graded as ' + esc(q.graded)) + '</h3><p>' + esc(L.metric) + ' ' + esc(r.value.toFixed(p ? 2 : 1)) + ' ' + units + ' is <b>' + esc(r.grade.grade) + '</b> (' + esc(r.grade.ref) + ').</p>' + (p ? '<p class="echo-note">2π × ' + p.pisaR.toFixed(2) + '² cm² × ' + p.alias + ' cm/s ÷ ' + p.regVmax + ' cm/s = ' + r.value.toFixed(2) + ' cm².</p>' : '') + scaleHtml(g.lesion, r.value) +
+    return '<div class="echo-grade-it" data-right="' + right + '"><h3 tabindex="-1">' + (right ? 'Graded right' : 'Graded as ' + esc(q.graded)) + '</h3><p>' + esc(L.metric) + ' ' + esc(r.value.toFixed(p ? 2 : g.half ? 0 : 1)) + ' ' + units + ' is <b>' + esc(r.grade.grade) + '</b> (' + esc(r.grade.ref) + ').</p>' + (p ? '<p class="echo-note">2π × ' + p.pisaR.toFixed(2) + '² cm² × ' + p.alias + ' cm/s ÷ ' + p.regVmax + ' cm/s = ' + r.value.toFixed(2) + ' cm².</p>' : '') + scaleHtml(g.lesion, r.value) +
+      (g.half ? '<p>The larger the leak, the sooner the two pressures meet. A stiff aorta or a stiff, full ventricle shortens it too, so it supports the grade and does not settle it alone.</p>' : '') +
       (byArea ? '<p>Its valve area is ' + esc(area.toFixed(1)) + ' cm², <b>' + esc(byArea.grade) + '</b> by area.' + (byArea.grade !== r.grade.grade ? ' The two disagree: a ventricle that drives too little flow keeps the velocity low across a valve that is narrow.' : '') + '</p>' : '') + '</div>';
   }
   /* Where the heart's findings show, against where the scan went. A sign drawn on another shape of the same heart (two
@@ -480,7 +488,7 @@
 
   function referenceHtml(state, ic) {
     var s = state || {};
-    return '<div class="echo-ref-tab">' + diseaseListHtml(s.disease, asking(s)) + liveHtml(s, ic, notesHtml(s, ic)) + measuredHtml(s.disease) + '</div>';
+    return '<div class="echo-ref-tab">' + diseaseListHtml(s.disease, asking(s), s) + liveHtml(s, ic, notesHtml(s, ic)) + measuredHtml(s.disease) + '</div>';
   }
 
   /* ── calculator ─────────────────────────────────────────────────────── */
@@ -610,13 +618,22 @@
   }
   var HOLES = { ava: 1, mva: 1, ero: 1 };
 
+  /* What the tricuspid velocity says of pulmonary hypertension, with the other signs and without them, and what those are:
+     nothing here knows whether they were seen, so both answers are given. */
+  function phHtml(ph) {
+    var cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+    return '<li class="echo-res echo-ph" data-echo-res="ph"><span class="echo-name">Probability of pulmonary hypertension</span><span class="echo-value">' + esc(cap(ph.without)) + '</span>' +
+      '<span class="echo-foot">' + (ph.with === ph.without ? 'With or without other signs' : '<b>' + esc(cap(ph.with)) + '</b> with other signs from two or more of the three categories') + ' <span class="echo-ref">by peak TR velocity · ' + esc(E.PH.ref) + '</span></span>' +
+      '<details class="echo-signs"><summary>The other signs</summary><ul>' + E.PH.signs.map(function (c) { return '<li><b>' + c.id + ', ' + esc(c.of) + '.</b> ' + txt(cap(c.signs.join('; '))) + '.</li>'; }).join('') + '</ul></details></li>';
+  }
   /* `was` is the fields before the last change, for where each pin comes from. */
   function resultsHtml(fields, was) {
     var f = fields || {}, r = compute(f), old = compute(was).rows, out = '', i;
     var invalid = FIELDS.filter(function (x) { return num(f[x.id]) && (f[x.id] < 0 || (x.id === 'ivcCollapse' && f[x.id] > 100)); });
     if (invalid.length) out += '<p class="echo-warning" role="status">Check measurements: ' +
       esc(invalid.map(function (x) { return x.label; }).join(', ')) + '. Use non-negative magnitudes; IVC collapse must be a percentage within its valid range.</p>';
-    if (!r.rows.length) {
+    var ph = E.phProbability(f.trVmax);
+    if (!r.rows.length && !ph) {
       out += '<p class="echo-empty">Enter measurements and the derived values appear here.</p>';
     } else {
       out += '<ul class="echo-results">';
@@ -628,6 +645,7 @@
           (row.grade ? scaleHtml(d.gradeBy, d.gradeFrom ? f[d.gradeFrom] : row.value, before && (d.gradeFrom ? was[d.gradeFrom] : before.value)) +
             '<span class="echo-foot"><span class="echo-grade" data-grade="' + esc(row.grade) + '">' + esc(row.grade) + '</span> <span class="echo-ref">by this one measurement · ' + esc(row.ref || '') + '</span></span>' : '') + '</li>';
       }
+      if (ph) out += phHtml(ph);
       out += '</ul>';
       if (r.rows.some(function (x) { return HOLES[x.id]; })) out += '<p class="echo-note">Openings are drawn to one scale' + (num(f.lvotD) && r.rows.some(function (x) { return x.id === 'ava'; }) ? '; the dashed ring is the outflow tract' : '') + '.</p>';
     }
@@ -662,6 +680,7 @@
   var SOURCE_ANCHORS = {
     'diastolic': '<a href="https://www.asecho.org/guideline/left-ventricular-diastolic-function-by-echo/" target="_blank" rel="noopener noreferrer">',
     'right-heart': '<a href="https://www.asecho.org/guideline/right-heart-in-adults-pulmonary-hypertension/" target="_blank" rel="noopener noreferrer">',
+    'ph': '<a href="https://doi.org/10.1093/eurheartj/ehac237" target="_blank" rel="noopener noreferrer">',
     'reporting': '<a href="https://www.asecho.org/guideline/guidelines-for-the-standardization-of-adult-echocardiography-reporting/" target="_blank" rel="noopener noreferrer">',
     'artifacts': '<a href="https://www.asecho.org/news/ase-publishes-guideline-document-dedicated-to-cardiac-ultrasound-artifacts/" target="_blank" rel="noopener noreferrer">'
   };
@@ -693,7 +712,8 @@
     var active = s.tab = tabId(s.tab);
     var body = active === 'calculator' ? calculatorHtml(s.fields, s.from) : active === 'visual' ? visualHtml(s, draw) : active === 'sim' ? root.EchoSimUI.html(s, draw) : active === 'cath' ? (root.EchoCathUI ? root.EchoCathUI.html(s) : '<p class="echo-empty">Cath lab is loading.</p>') : active === 'teach' ? (root.EchoTeachUI ? root.EchoTeachUI.html(s) : '<p class="echo-empty">Teaching notes are loading.</p>') : referenceHtml(s, draw);
     return '<section class="echo-studio">' +
-      '<button class="btn sb-back" type="button" data-action="goLabs">' + ic('arrow-left', 'icon-sm') + 'Labs</button>' +
+      (s.question ? '<button class="btn sb-back" type="button" data-action="echoBack">' + ic('arrow-left', 'icon-sm') + 'Back to the question</button>' :
+        '<button class="btn sb-back" type="button" data-action="goLabs">' + ic('arrow-left', 'icon-sm') + 'Labs</button>') +
       '<header class="page-head"><span class="page-eyebrow">' + ic('waveform', 'icon-sm') + 'Labs</span><h1 class="page-title">Echo Studio</h1>' +
       '<p class="page-sub">Acquire, measure, interpret: explore views, connect findings and practise the arithmetic.</p></header>' +
       '<p class="echo-edu" role="note">Educational Simulation Only — Not for Clinical Diagnosis</p>' +

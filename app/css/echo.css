@@ -37,6 +37,7 @@
   cursor:pointer;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:12px;
   touch-action:manipulation;transition:background-color .18s,color .18s,border-color .18s,transform .18s var(--glide)}
 .echo-pick{border-radius:999px}
+.echo-due{margin-left:4px;color:var(--amber-ink)}
 .echo-pick:active,.echo-key:active{transform:scale(.97)}
 @media(hover:hover){.echo-pick:hover,.echo-key:hover{border-color:var(--teal-ink)}}
 .echo-key:disabled{border-color:var(--border);color:var(--muted);opacity:.6;cursor:default;transform:none}
@@ -174,6 +175,11 @@
 @keyframes echo-pin{from{transform:translateX(var(--from))}}
 .echo-foot{grid-column:1/-1;line-height:1.5}
 .echo-grade{font-weight:700;text-transform:capitalize}
+.echo-ph .echo-foot b{font-weight:700}
+.echo-signs{grid-column:1/-1;font-size:var(--t-meta)}
+.echo-signs summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--teal-ink);font-weight:600}
+.echo-signs ul{margin:0;padding-left:18px}
+.echo-signs li{margin:0 0 6px;line-height:1.5}
 .echo-empty,.echo-missing{color:var(--muted)}
 .echo-missing{margin-top:16px;font-size:var(--t-meta)}
 .echo-missing summary{cursor:pointer;min-height:44px;line-height:44px}
@@ -359,6 +365,8 @@
 .sim-held .sim-gauge i{background:var(--green-ink)}
 .sim-free .sim-meter{visibility:hidden}
 .sim-cue{margin:8px 0 12px;min-height:3em;max-width:60ch;font-size:var(--t-body);line-height:1.5;color:var(--text)}
+.sim-result{margin:0 0 12px;min-height:1.5em;font-size:var(--t-meta);font-weight:600;line-height:1.5;color:var(--text)}
+.sim-best{margin-left:6px;font:600 var(--t-tiny)/1 var(--font-mono);color:var(--teal-ink)}
 .sim-limits{margin-top:18px;max-width:72ch}
 @media(max-width:699px){
   .sim-rig{grid-template-columns:minmax(0,1fr)}

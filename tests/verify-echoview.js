@@ -424,6 +424,43 @@ const HELPERS = () => {
     } finally { await ctx.context.close(); }
   }
 
+  head('a heart named wrongly comes back');
+  {
+    /* A page of its own, for the study record is written: from a wrong name to the review that brings it back, by the buttons. */
+    const study = await open({ hasTouch: true }), p = study.page, tapped = async (sel, value) => { const b = p.locator(value ? sel + '[data-value="' + value + '"]' : sel).first(); await b.scrollIntoViewIfNeeded(); await b.click(); };
+    await p.evaluate(() => { ECHO.want = null; startHearts(); }); await onScreen(p, 'echo', { marker: '.echo-blind' }); await quiet(p);
+    const asked = await p.evaluate(() => ({ id: ECHO.blind.id, version: ECHO.blind.version, wrong: ECHO.blind.options.find(x => x !== ECHO.blind.id), worn: EchoHeart.version(ECHO.blind.id), cards: Object.keys(S.hearts).length }));
+    await tapped('[data-echo-do="name"]', asked.wrong); await p.waitForSelector('.echo-verdict'); await quiet(p);
+    const named = await p.evaluate(id => ({ said: (document.querySelector('.echo-back') || {}).textContent, card: S.hearts[id], kept: (JSON.parse(localStorage.getItem('accsap12.v2')).hearts || {})[id], due: heartsDue() }), asked.id);
+    ok('named wrongly, it says it is back tomorrow, and its card is in the study record on the device', asked.worn === asked.version && asked.cards === 0 && /^It comes back for review tomorrow/.test(named.said || '') && named.card && named.card.reps === 0 && J(named.card) === J(named.kept) && named.due === 0, J([asked, named]));
+    /* A day later. */
+    await p.evaluate(id => { S.hearts[id] = Object.assign({}, S.hearts[id], { due: todayISO(), last: addDays(todayISO(), -1) }); S.resume = {}; homeGo(0, false); goHome(); }, asked.id); await onScreen(p, 'home', { marker: '#homePage0' }); await quiet(p);
+    const next = await p.evaluate(() => { const b = document.querySelector('.hero-next'), c = document.querySelector('.lab-echo i'); const real = S.srs; const say = () => { const n = nextStep(); return n && n.title; }; const alone = say(); const q = POOL[0].id; S.srs = Object.assign({}, real, { [q]: { due: todayISO(), last: addDays(todayISO(), -3), stability: 2, difficulty: 5, reps: 1, lapses: 0, ivl: 2 } }); const both = say(); S.srs = real; return { button: b && b.textContent, action: b && b.dataset.action, lab: c && c.textContent, alone, both }; });
+    ok('due, Home offers it on its one button and the Labs card says so; a question that is due comes before it', /Name 1 heart due/.test(next.button || '') && next.action === 'startHearts' && next.lab === '1 heart due for review' && next.alone === 'Name 1 heart due' && /^Review 1 due/.test(next.both), J(next));
+    await tapped('.hero-next'); await onScreen(p, 'echo', { marker: '.echo-blind' }); await quiet(p);
+    const again = await p.evaluate(() => ({ id: ECHO.blind.id, version: ECHO.blind.version, said: document.querySelector('.echo-blind').textContent, count: (document.querySelector('.echo-due') || {}).textContent, one: document.querySelectorAll('.echo-blind').length }));
+    ok('tapped, that heart is the one asked, in another version, and it says it is a review', again.id === asked.id && again.version !== asked.version && /Due for review/.test(again.said) && again.count === '1 due' && again.one === 1, J(again).slice(0, 220));
+    await tapped('[data-echo-do="name"]', asked.id); await p.waitForSelector('.echo-verdict[data-right="true"]'); await quiet(p);
+    const right = await p.evaluate(id => ({ said: (document.querySelector('.echo-back') || {}).textContent, reps: S.hearts[id].reps, off: S.hearts[id].due > todayISO(), due: heartsDue(), count: document.querySelectorAll('.echo-due').length }), asked.id);
+    ok('named rightly, it is put further off and nothing is due', /^It comes back for review /.test(right.said || '') && right.reps === 1 && right.off && right.due === 0 && right.count === 0, J(right));
+
+    head('from a question to its heart, and back');
+    const q = await p.evaluate(() => { startQuiz(CHAPTERS.find(c => /Pericardial/.test(c)), 'all'); const q = S.questions[S.qIdx]; q.topics = ['Cardiac tamponade']; render(); return { id: q.id, early: !!document.querySelector('.exp-heart') }; }); await onScreen(p, 'quiz', { marker: '.q-card' }); await quiet(p);
+    await p.evaluate(() => selectOpt(0)); await p.waitForSelector('.exp-heart'); await quiet(p);
+    const link = (await p.locator('.exp-heart').textContent()).trim(), size = await p.locator('.exp-heart').boundingBox(); await tapped('.exp-heart'); await onScreen(p, 'echo', { marker: '.echo-screen canvas' }); await quiet(p);
+    const there = await p.evaluate(() => ({ id: EchoControls.view().state().shown.id, back: document.querySelector('.echo-studio .sb-back').textContent.trim() }));
+    ok('an answered question tagged tamponade offers that heart, not before it is answered, and opens it', !q.early && /See this heart in Echo Studio.*Cardiac tamponade/.test(link) && size.height >= 44 && there.id === 'tamponade' && there.back === 'Back to the question', J([q, link, there]));
+    await tapped('.echo-studio .sb-back'); await onScreen(p, 'quiz', { marker: '.q-card' }); await quiet(p);
+    const back = await p.evaluate(() => ({ id: S.questions[S.qIdx].id, answered: S.answered, shown: !!document.querySelector('.reveal-card') }));
+    ok('and its first button goes back to that question, still answered', back.id === q.id && back.answered && back.shown, J(back));
+    const chapter = await p.evaluate(() => { delete S.questions[S.qIdx].topics; render(); const said = document.querySelector('.exp-heart').textContent.trim(); document.querySelector('.exp-heart').click(); return said; }); await onScreen(p, 'echo', { marker: '.echo-screen canvas' }); await quiet(p);
+    const listed = () => p.evaluate(() => [...document.querySelectorAll('.echo-list [data-echo-disease]')].map(b => b.dataset.echoDisease)), few = await listed(); await tapped('[data-echo-do="all"]'); await quiet(p); const all = await listed();
+    ok('with no tag it offers the chapter\'s hearts, and lists those alone until all are asked for', /^This chapter.s hearts/.test(chapter) && J(few) === J(['tamponade', 'constriction']) && all.length > 20, J([chapter, few, all.length]));
+    await p.evaluate(() => goEcho()); await quiet(p);
+    ok('opened from anywhere else, Echo Studio goes back to Labs', (await p.locator('.echo-studio .sb-back').textContent()).trim() === 'Labs' && (await listed()).length === all.length);
+    await study.context.close();
+  }
+
   head('with Reduce Motion on');
   {
     const calm = await open({ reducedMotion: 'reduce', deviceScaleFactor: 1 }); await echo(calm.page);

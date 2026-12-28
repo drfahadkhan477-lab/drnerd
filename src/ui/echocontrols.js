@@ -71,6 +71,9 @@ function tap(e) {
   if (what === 'speed') return live.speed(Number(value));
   if (what === 'blind' || what === 'name' || what === 'grade') {
     env.ui().step(env.echo(), what, what === 'blind' ? Math.random : value);
+    /* A heart named wrongly is put on the study schedule, and one that is on it moves (src/core/echostudy.js): the page
+       keeps the card, and says when the heart is back. */
+    const q = env.echo().blind; if (what === 'name' && q && q.done && q.back === undefined) q.back = env.heartNamed ? env.heartNamed(q) : '';
     applyPhysio().then(() => { if (env.screen() !== 'echo') return; env.render(); const head = at(what === 'blind' ? '.echo-blind h2' : what === 'grade' ? '.echo-grade-it h3' : '.echo-verdict h2'); if (!head) return;
       head.focus({ preventScroll: true });
       /* In the Simulator the question waits under the machine, which is what is worked on: it is not scrolled to. */
@@ -81,7 +84,7 @@ function tap(e) {
     return;
   }
   env.ui().step(env.echo(), what, value);
-  if (what === 'rhythm' || what === 'physio-reset' || what === 'disease') {
+  if (what === 'rhythm' || what === 'physio-reset' || what === 'disease' || what === 'all') {
     applyPhysio().then(() => env.render());
     return;
   }

@@ -24,6 +24,8 @@
  *   reasons       why A …, reason A …                why that option is wrong
  *   peers         p A …, percent A …, pct A …         the share of candidates
  *                 who chose it, 0–100: every option of a question, or none
+ *   topics        topics, topic tags, tags            what it is about, split by
+ *                 ; | or , : a heart Echo Studio draws is offered beside it
  *   figures       figures, figure, images, image     file names in the
  *                 figures folder (--figures; a "figures" folder beside the
  *                 file otherwise), split by ; | or ,
