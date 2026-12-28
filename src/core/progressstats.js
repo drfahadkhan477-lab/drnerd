@@ -19,7 +19,7 @@
                                  solid at 85% or more, fading at 60% or more, weak below, new with none touched
      retention(pool, srs, today)  { percent, count, today }: the mean recall of this bank's scheduled cards last seen before
                                  today as a whole percent (null with none), how many those are, and how many were seen
-                                 today and are left out
+                                 today and are left out; a card with no date it was seen (a restored one can lack it) is neither
      forecast(pool, srs, today, examDate)
                                  the current bank's cards due on each of the next seven days, overdue in Today: [{ d, n }]
      started(pool, srs, practice)
@@ -82,8 +82,8 @@ function retention(pool, srs, today){
   let sum=0,n=0,fresh=0;
   for(const q of pool){
     const c=srs[q.id];
-    if(!c||c.stability===undefined) continue;
-    const days=root.FSRS.daysBetween(c.last||today,today);
+    if(!c||c.stability===undefined||typeof c.last!=='string'||!root.FSRS.isoToLocalDate(c.last)) continue;
+    const days=root.FSRS.daysBetween(c.last,today);
     if(!(days>0)){ fresh++; continue; }
     sum+=root.FSRS.retrievability(c.stability, days); n++;
   }

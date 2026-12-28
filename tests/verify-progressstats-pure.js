@@ -120,6 +120,9 @@ head('retention over the scheduled cards');
   const two = [{ id: 'p' }, { id: 'q' }], missed = F.update(null, 1, TODAY);
   ok('a card missed today would be given 100% (precondition)', F.retrievability(missed.stability, 0) === 1);
   ok('cards all seen today are no estimate, and are counted', J(P.retention(two, { p: missed, q: missed }, TODAY)) === J({ percent: null, count: 0, today: 2 }), J(P.retention(two, { p: missed, q: missed }, TODAY)));
+  /* A restored card may have no date (progressdata.js takes last: null): not known is not today (review of #882). */
+  const undated = safely(() => P.retention([{ id: 'p' }, { id: 'q' }, { id: 'r' }], { p: { stability: 5, last: null }, q: { stability: 5 }, r: { stability: 5, last: 'soon' } }, TODAY));
+  ok('a card with no date it was seen is neither estimated nor said to have been seen today', J(undated) === J({ percent: null, count: 0, today: 0 }), J(undated));
   const faded = Math.round(F.retrievability(2, F.daysBetween('2026-02-01', TODAY)) * 100);
   ok('one seen today does not lift the estimate of one seen before', J(P.retention(two, { p: missed, q: mixed.q }, TODAY)) === J({ percent: faded, count: 1, today: 1 }) && faded < 90, J(P.retention(two, { p: missed, q: mixed.q }, TODAY)));
 }
