@@ -7,8 +7,11 @@
    an iPad on its side. */
 .echo-studio{padding:var(--s5) max(0px,calc(var(--sar) - 16px)) var(--s9) max(0px,calc(var(--sal) - 16px));max-width:var(--measure);margin:0 auto;
   --echo-top:calc(var(--navh) + var(--sat) + 8px)}
-/* The Apex button floats over the foot of the screen. The picture's controls, the notes and the calculator end before it. */
-.echo-console,.echo-notes,.echo-calc{padding-right:calc(7.5rem + env(safe-area-inset-right));box-sizing:border-box}
+/* The Apex button floats over the foot of the screen. Here it is its circle at every width (body.on-echo, src/app/page.js), not the
+   pill, and the picture's controls, the notes and the calculator end before it; where the page's margin holds it, they need not. */
+body.on-echo .ai-fab{width:50px;min-width:0;padding:0;justify-content:center;font-size:0;gap:0}
+.echo-console,.echo-notes,.echo-calc{padding-right:calc(3.5rem + env(safe-area-inset-right));box-sizing:border-box}
+@media(min-width:1180px){#shell:not(.ai-open) .echo-console,#shell:not(.ai-open) .echo-notes,#shell:not(.ai-open) .echo-calc{padding-right:0}}
 /* On a phone the button is a circle (home.css), and they end nearer the edge. */
 @media(max-width:699px){.echo-console,.echo-notes,.echo-calc{padding-right:calc(4rem + env(safe-area-inset-right))}}
 /* In portrait the page's column scrolls under the bar, not the window (apex.css). */
@@ -21,10 +24,17 @@
 }
 
 .echo-edu{margin:6px 0 0;padding:6px 10px;border:1px solid var(--border);border-radius:var(--r2);background:var(--amber-bg);color:var(--amber-ink);font-size:var(--t-tiny);font-weight:600}
-.echo-phys{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--s2);margin:10px 0 0}
-.echo-phys-field{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s0) var(--s2);align-items:center;font-size:var(--t-meta);color:var(--muted)}
-.echo-phys-field input{grid-column:1/-1;width:100%;min-height:44px}
-.echo-phys-val{font-family:var(--font-mono);color:var(--text)}
+/* Each slider under its own name and number, in columns that line up; the two keys stand on the sliders' line. */
+.echo-phys{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s2) var(--s5);align-items:end;margin:var(--s4) 0;padding:var(--s3) var(--s4);border:1px solid var(--border);border-radius:var(--r);background:var(--card)}
+.echo-phys>.echo-key:last-child{grid-column:1/-1}
+@media(max-width:699px){
+  .echo-phys{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2) var(--s3)}
+  .echo-phys .echo-phys-field{grid-column:1/-1}
+  .echo-phys>.echo-key:last-child{grid-column:auto}
+}
+.echo-phys-field{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--s2);align-items:baseline;font-size:var(--t-meta);font-weight:600;color:var(--text)}
+.echo-phys-field input{grid-row:2;grid-column:1/-1;width:100%;min-width:0;height:44px;margin:0}
+.echo-phys-val{grid-row:1;grid-column:2;font-family:var(--font-mono);color:var(--text)}
 .echo-tabs{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s3) 0 18px}
 .echo-tab{font:inherit;min-height:44px;box-sizing:border-box;padding:var(--s2) 18px;border-radius:var(--pill);cursor:pointer;
   background:var(--card);color:var(--muted);border:1px solid var(--border)}
@@ -141,7 +151,7 @@
   #shell:not(.ai-open) .echo-screen::before{padding-top:min(75.5%, max(240px, calc(100vh - var(--navh) - var(--sat) - 22.5rem)))}
   /* Beside a question, or its answer, there is no heading's height to leave room for. */
   #shell:not(.ai-open) .echo-asked .echo-screen::before{padding-top:min(75.5%, max(240px, calc(100vh - var(--navh) - var(--sat) - 17rem)))}
-  /* The notes column is the narrow one, and Apex keeps 7.5 rem of it: the chest stands over the instructions, so the values have the card. */
+  /* The notes column is the narrow one, and in a narrow window Apex keeps some of it: the chest stands over the instructions, so the values have the card. */
   #shell:not(.ai-open) .echo-get{grid-template-columns:minmax(0,1fr)}
   #shell:not(.ai-open) .echo-get .echo-chest{max-width:112px;margin:0 auto}
   #shell:not(.ai-open) .echo-view dl{grid-template-columns:auto minmax(12ch,1fr)}
@@ -199,6 +209,13 @@
 @media(max-width:699px){.echo-calc{grid-template-columns:minmax(0,1fr)}}
 
 /* ── the visual guide ── */
+/* What is read scrolls clear of the Apex circle, so the guide's cards keep the page's whole width. */
+#shell .echo-visual .echo-notes{padding-right:0}
+/* The point to watch for, set off from the instructions by its edge. */
+.echo-point{margin:0 0 var(--s4);padding:var(--s3) var(--s4);border:1px solid var(--border);border-left:4px solid var(--teal-ink);border-radius:var(--r);background:var(--card)}
+.echo-notes .echo-point h2{margin:0 0 var(--s1)}
+.echo-point p{margin:0}
+.echo-visual .echo-training{margin:var(--s4) 0 0}
 .echo-visual-card{margin:var(--s6) 0 0;padding:18px var(--s5) var(--s5);border:1px solid var(--border);border-radius:18px;background:var(--card)}
 .echo-visual-card h2{margin:0 0 14px}
 .echo-image-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--s5);margin-top:var(--s3)}
@@ -219,7 +236,7 @@
 .echo-flow-branches p{margin:6px 0 0;padding:var(--s3) 14px;border:1px solid var(--border);border-radius:var(--r2)}
 .echo-flow-branches b{display:block;color:var(--teal-ink)}
 
-.echo-more{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s2)}
+.echo-more{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s4) 0 var(--s2)}
 .echo-more .echo-key.on{background:var(--teal-ink);color:var(--bg);border-color:var(--teal-ink)}
 .echo-cath,.echo-teach{margin:var(--s2) 0 0}
 .echo-cath-plots{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,280px);gap:var(--s3);margin:var(--s3) 0}
@@ -316,46 +333,68 @@
 .echo-acquiring .echo-distance{display:block;min-height:1.4em;font-weight:600;line-height:1.4;color:var(--teal-ink)}
 .echo-measuring{cursor:crosshair;touch-action:none}
 .echo-measuring:focus-visible{outline:2px solid var(--echo-index);outline-offset:-4px}
-.echo-gallery{margin:var(--s4) 0;padding-right:calc(7.5rem + env(safe-area-inset-right))}
+.echo-gallery{margin:var(--s4) 0;padding-right:calc(3.5rem + env(safe-area-inset-right))}
 .echo-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:var(--s3)}
 .echo-pair figure{margin:0;min-width:0}
 .echo-pair img{display:block;width:100%;border-radius:var(--r2)}
 .echo-pair strong{display:block;margin:var(--s2) 0;line-height:1.4}
 .echo-pair a{display:inline-flex;align-items:center}
 
-/* ── the simulator ── the machine and the patient side by side, the desk of controls under them, and the view to find. It is one
-   instrument, dark in every theme as the scan is; what is read about it is in the page's own ink. */
-.sim-rig{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:10px;align-items:stretch}
-.sim-machine,.sim-patient,.sim-desk{min-width:0;box-sizing:border-box;background:var(--echo-panel);border:1px solid var(--echo-stroke);color:var(--echo-light);border-radius:var(--r);padding:10px}
-.sim-machine,.sim-patient{display:flex;flex-direction:column}
-.sim-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px;padding:0 var(--s1) var(--s2);font-size:var(--t-meta)}
-.sim-tag{flex:none;color:var(--echo-dim);font:500 var(--t-tiny)/1.4 var(--font-mono)}
+/* ── the simulator ── one instrument, dark in every theme as the scan is: the machine and the patient as two cards of one shape, what
+   to do next right under them, and the hand's controls in columns that line up. What is read about it is in the page's own ink. */
+.sim-rig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s3);align-items:stretch}
+.sim-machine,.sim-patient,.sim-coach,.sim-desk{min-width:0;box-sizing:border-box;background:var(--echo-panel);border:1px solid var(--echo-stroke);color:var(--echo-light);border-radius:var(--r);padding:var(--s3)}
+.sim-machine,.sim-patient{display:flex;flex-direction:column;gap:var(--s2)}
+.sim-coach,.sim-desk{margin-top:var(--s3)}
+.sim-bar{display:flex;align-items:center;gap:var(--s2);min-height:46px;font-size:var(--t-meta)}
+.sim-name{flex:1 1 auto;min-width:0;line-height:1.15}
+.sim-name b{display:block}
+.sim-name .sim-long{font-size:var(--t-tiny)}   /* two lines of the longest name, and the tag, in the heading's height */
+.sim-bar .echo-key,.sim-bar .echo-seg{flex:none}
+.sim-tag{display:block;color:var(--echo-dim);font:500 var(--t-tiny)/1.2 var(--font-mono)}
 .sim-screen,.sim-room{position:relative;overflow:hidden;border-radius:var(--r3);background:var(--echo-image-bg)}
-/* As tall as leaves the desk under it on an iPad's screen, once the page's heading has been scrolled past. */
-.sim-screen{height:340px;height:clamp(280px,calc(100vh - var(--navh) - var(--sat) - 25rem),46vw)}
+/* As tall as leaves the hint and the controls under it on an iPad's screen, once the page's heading has been scrolled past. */
+.sim-screen{height:340px;height:clamp(280px,calc(100vh - var(--navh) - var(--sat) - 26rem),46vw)}
 .sim-room{flex:1 1 auto;min-height:280px}
 .sim-canvas{cursor:default;touch-action:auto}
 .sim-body{position:absolute;top:0;left:0;width:100%;height:100%;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
 .sim-body:active{cursor:grabbing}
 .sim-wait{position:absolute;left:0;right:0;top:40%;margin:0;padding:0 var(--s5);text-align:center;color:var(--echo-dim);font-size:var(--t-meta);line-height:1.5}
-.sim-keys{display:flex;flex-wrap:wrap;gap:var(--s2);padding-top:10px}
-.sim .sim-rig .echo-key,.sim .sim-desk .echo-key{background:var(--echo-key);border:1px solid var(--echo-stroke);color:var(--echo-light);padding:var(--s2) var(--s3)}
+.sim-keys .echo-seg{display:flex}
+.sim-keys .echo-seg .echo-key{flex:1 1 0;padding:var(--s2) var(--s0);white-space:nowrap}
+.sim .sim-rig .echo-key,.sim .sim-coach .echo-key,.sim .sim-desk .echo-key{background:var(--echo-key);border:1px solid var(--echo-stroke);color:var(--echo-light)}
+.sim .sim-bar .echo-key{padding:var(--s2) var(--s3)}
 .sim .sim-rig .echo-seg{background:var(--echo-key);border-color:var(--echo-stroke)}
 .sim .sim-rig .echo-seg .echo-key{border:0;background:transparent}
 .sim .sim-rig .echo-seg .echo-key+.echo-key{border-left:1px solid var(--echo-stroke)}
 .sim .sim-rig .echo-key[aria-pressed="true"]{color:var(--echo-signal);border-color:var(--echo-signal);box-shadow:none}
 .sim .sim-rig .echo-seg .echo-key[aria-pressed="true"]{color:var(--echo-panel);background:var(--echo-signal)}
-.sim .sim-rig :focus-visible,.sim .sim-desk :focus-visible{outline:2px solid var(--echo-light);outline-offset:2px}
+.sim .sim-rig :focus-visible,.sim .sim-coach :focus-visible,.sim .sim-desk :focus-visible{outline:2px solid var(--echo-light);outline-offset:2px}
 .sim .sim-body:focus-visible{outline-offset:-3px}
 .sim .sim-rig .echo-seg .echo-key:focus-visible{outline-offset:-4px}
 .sim .sim-rig .echo-seg .echo-key[aria-pressed="true"]:focus-visible{outline-color:var(--echo-panel)}
-.sim-desk{margin-top:10px;padding:var(--s3) calc(7.5rem + env(safe-area-inset-right)) var(--s3) 14px}
-.sim-sites{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--s2);margin-bottom:10px}
-.sim-dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s0) 22px}
-.sim-dial{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;min-width:0;font-size:var(--t-meta);font-weight:600}
-.sim-dial output{color:var(--echo-dim);font:500 var(--t-tiny)/1.5 var(--font-mono)}
-.sim-dial input{grid-column:1/-1;width:100%;min-width:0;height:44px;margin:0;cursor:pointer;touch-action:pan-y}
-.sim-off{display:none}
+/* What to do next, where the eyes already are: how near the view is, the one next movement, and the two ways on. */
+.sim-coach{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:var(--s4);align-items:center;border-left:4px solid var(--echo-signal)}
+.sim-score{display:block;min-height:1.2em;font:600 var(--t-h4)/1.2 var(--font-mono);color:var(--echo-light)}
+.sim-gauge{height:6px;margin-top:var(--s1);border-radius:var(--r3);overflow:hidden;background:var(--echo-stroke)}
+.sim-gauge i{display:block;height:100%;background:var(--echo-signal);transform:scaleX(0);transform-origin:0 50%}
+.sim-held .sim-score{color:var(--echo-signal)}
+.sim-free .sim-meter{visibility:hidden}
+.sim-told{display:flex;flex-direction:column;justify-content:center;min-height:4.4rem}   /* three lines of it, so nothing under it moves as it is said */
+.sim-goal{display:block;font-size:var(--t-tiny);font-weight:700;line-height:1.4;color:var(--echo-signal)}
+.sim-cue{margin:0;font-size:var(--t-body);font-weight:600;line-height:1.35}
+.sim-result{margin:0;font-size:var(--t-meta);line-height:1.4;color:var(--echo-dim)}
+.sim-steps{display:flex;gap:var(--s2)}
+.sim .sim-steps .echo-key[data-sim="show"]{background:var(--echo-signal);border-color:var(--echo-signal);color:var(--echo-panel)}
+/* The probe's three movements, then the picture's three settings: two columns on an iPad upright, two rows on its side. */
+.sim-desk{padding:var(--s2) var(--s4)}
+.sim-dials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:0 var(--s7)}
+.sim-dial{display:grid;grid-template-columns:3.6em 44px minmax(0,1fr) 44px 3.4em;gap:var(--s1);align-items:center;min-width:0;min-height:52px;font-size:var(--t-meta);font-weight:600}
+.sim-dial output{text-align:right;white-space:nowrap;color:var(--echo-light);font:500 var(--t-meta)/1.5 var(--font-mono);letter-spacing:-.03em}
+.sim-dial input{width:100%;min-width:0;height:44px;margin:0;cursor:pointer;touch-action:pan-y}
+.sim-dial input:disabled{opacity:.4;cursor:default}
+.sim .sim-desk .sim-nudge{padding:0;font-size:var(--t-lead);line-height:1}
+@media(min-width:1000px) and (orientation:landscape){.sim-dials{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;grid-auto-flow:row}}
 /* On a phone the picture stays while the body and the desk go by under it. */
 @media(max-width:699px) and (min-height:700px){#shell:not(.ai-open) .sim-machine{position:-webkit-sticky;position:sticky;top:var(--echo-top);z-index:2;box-shadow:0 0 0 8px var(--bg)}}
 @supports selector(::-webkit-slider-thumb){
@@ -363,28 +402,34 @@
   .sim-dial input::-webkit-slider-runnable-track{height:5px;background:var(--echo-stroke);border-radius:3px}
   .sim-dial input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--echo-light);border:5px solid var(--echo-index);margin-top:-10px}
 }
-.sim-find{margin-top:18px;padding-right:calc(7.5rem + env(safe-area-inset-right));box-sizing:border-box}
-.sim-find h2{margin:0 0 10px;font-family:'DM Serif Display',Georgia,serif;font-weight:400;font-size:var(--t-h4);line-height:1.2;color:var(--text)}
-.sim-find .echo-views{margin-bottom:var(--s3)}
-.sim-meter{display:flex;align-items:center;gap:14px}
-.sim-gauge{flex:1 1 auto;max-width:420px;height:8px;border-radius:4px;overflow:hidden;background:var(--border)}
-.sim-gauge i{display:block;height:100%;background:var(--teal-ink);transform:scaleX(0);transform-origin:0 50%}
-.sim-score{min-width:4ch;font:600 var(--t-lead)/1.2 var(--font-mono);color:var(--text)}
-.sim-held .sim-score{color:var(--green-ink)}
-.sim-held .sim-gauge i{background:var(--green-ink)}
-.sim-free .sim-meter{visibility:hidden}
-.sim-cue{margin:var(--s2) 0 var(--s3);min-height:3em;max-width:60ch;font-size:var(--t-body);line-height:1.5;color:var(--text)}
-.sim-result{margin:0 0 var(--s3);min-height:1.5em;font-size:var(--t-meta);font-weight:600;line-height:1.5;color:var(--text)}
+.sim-find{margin-top:var(--s6)}
+.sim-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s3)}
+.sim-head h2{margin:0;font-family:'DM Serif Display',Georgia,serif;font-weight:400;font-size:var(--t-h4);line-height:1.2;color:var(--text)}
 .sim-best{margin-left:6px;font:600 var(--t-tiny)/1 var(--font-mono);color:var(--teal-ink)}
+.sim-ask{margin-top:var(--s6)}
 .sim-limits{margin-top:18px;max-width:72ch}
 @media(max-width:699px){
   .sim-rig{grid-template-columns:minmax(0,1fr)}
   .sim-screen{height:272px}
   .sim-room{height:300px;flex:none}
-  .sim-keys{padding-right:calc(4rem + env(safe-area-inset-right))}
-  .sim .sim-keys .echo-key{padding:var(--s2);white-space:nowrap}
-  .sim-dials,.sim-sites{grid-template-columns:minmax(0,1fr)}
+  /* The Apex circle stands over the machine's last row when the page is at its top. */
+  .sim-machine .sim-keys{padding-right:3.25rem}
+  .sim-keys .sim-sites{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sim .sim-rig .sim-sites .echo-key:nth-child(3){border-left:0}
+  .sim .sim-rig .sim-sites .echo-key:nth-child(n+3){border-top:1px solid var(--echo-stroke)}
+  .sim-coach{grid-template-columns:64px minmax(0,1fr)}
+  .sim-told{min-height:6.5rem}
+  .sim-steps{grid-column:1/-1}
+  .sim-steps .echo-key{flex:1 1 0}
+  .sim-dials{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-flow:row}
 }
+
+/* The views are cells of one size, so their rows line up; on a phone they are the row that slides. */
+@media(min-width:600px){
+  .sim-find .echo-views,.echo-visual .echo-views{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .sim-find .echo-views .echo-key,.echo-visual .echo-views .echo-key{padding:var(--s2)}
+}
+@media(min-width:1000px) and (orientation:landscape){.echo-visual .echo-views{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* On a phone: a mark for the play button's word, which is still read out, and the table a list, each measurement with its lines under it. */
 @media(max-width:599px){

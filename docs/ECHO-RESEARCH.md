@@ -96,8 +96,13 @@ beside it shows the slice that it cuts, live. Nothing is filmed or looked up:
   2D, colour, continuous wave along a cursor, and M-mode.
 - **The patient** (`src/ui/echobody3d.js`) and **the screen**
   (`src/ui/echosim.js`): WebGL for the body, a canvas for the machine. The cue
-  under Find a view says one thing to do next, worked out from how the plane
+  under the two pictures says one thing to do next, worked out from how the plane
   held differs from the plane wanted.
+- **The layout**: the machine and the patient are two cards of one shape, level
+  at the top and the foot. The hint is under both, and the probe's movements and
+  the picture's settings under that, so on an iPad either way up all of it is on
+  one screen. The window lit is the one the probe is at, and the cursor's slider
+  waits until a mode reads along it.
 
 - **The score** (`src/core/echoacquire.js`): choosing a view starts an attempt.
   Half of it is time, from the first movement until the view is held still, and

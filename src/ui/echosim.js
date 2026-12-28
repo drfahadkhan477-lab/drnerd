@@ -39,7 +39,8 @@ const MODES = [['2d', '2D'], ['colour', 'Colour'], ['doppler', 'Doppler'], ['mot
 const SITES = [['parasternal', 'Parasternal', 'plax'], ['apical', 'Apical', 'a4c'], ['subcostal', 'Subcostal', 'subcostal'], ['suprasternal', 'Suprasternal', null]];
 const NOTCH = { x: 0, y: 61.2, rotate: 38, tilt: 0, rock: 0 };
 const NAMES = { plax: 'Long axis', 'psax-av': 'Short axis: aortic valve', 'psax-mv': 'Short axis: mitral valve', 'psax-pm': 'Short axis: papillary', a4c: 'Four chamber', a5c: 'Five chamber', a2c: 'Two chamber', a3c: 'Three chamber', subcostal: 'Subcostal', ivc: 'Vena cava' };
-const DIALS = [['rotate', 'Rotate', -180, 180, 1], ['tilt', 'Tilt', -60, 60, 1], ['rock', 'Rock', -60, 60, 1], ['depth', 'Depth', 6, 24, 1], ['gain', 'Gain', -18, 18, 1], ['cursor', 'Cursor', -40, 40, 1]];
+const DIALS = [['rotate', 'Rotate', -180, 180, 1, 5], ['tilt', 'Tilt', -60, 60, 1, 2], ['rock', 'Rock', -60, 60, 1, 2], ['depth', 'Depth', 6, 24, 1, 1], ['gain', 'Gain', -18, 18, 1, 1], ['cursor', 'Cursor', -40, 40, 1, 2]];   // the last is what − and + move it by
+const cuts = mode => mode === 'doppler' || mode === 'motion';        // the modes that read along the cursor
 const HOLD = 78;                                                // a view is held from this score
 
 /* What the simulator keeps between draws of the page. The first pose is near the long axis and not on it: a first
@@ -60,21 +61,30 @@ function readout(k, v) {
 const freezeHtml = (frozen, ic) => (typeof ic === 'function' ? ic(frozen ? 'play' : 'pause', 'icon-sm') : '') + '<span>' + (frozen ? 'Unfreeze' : 'Freeze') + '</span>';
 function html(state, icon) {
   const s = simOf(state), d = root.Echo.DISEASES.find(x => x.id === heartOf(state)), ic = typeof icon === 'function' ? icon : () => '';
-  const dial = q => '<label class="sim-dial' + (q[0] === 'cursor' && s.mode !== 'doppler' && s.mode !== 'motion' ? ' sim-off' : '') + '"><span>' + q[1] + '</span><output>' + readout(q[0], s[q[0]]) + '</output><input type="range" data-dial="' + q[0] + '" min="' + q[2] + '" max="' + q[3] + '" step="' + q[4] + '" value="' + Math.round(s[q[0]]) + '" aria-label="' + q[1] + '"></label>';
+  const off = q => q === 'cursor' && !cuts(s.mode);
+  const nudge = (q, by) => '<button type="button" class="echo-key sim-nudge" data-sim="nudge" data-value="' + q[0] + ':' + by * q[5] + '" aria-label="' + q[1] + (by < 0 ? ', less' : ', more') + '"' + (off(q[0]) ? ' disabled' : '') + '>' + (by < 0 ? '−' : '+') + '</button>';
+  const dial = q => '<div class="sim-dial"><span>' + q[1] + '</span>' + nudge(q, -1) + '<input type="range" data-dial="' + q[0] + '" min="' + q[2] + '" max="' + q[3] + '" step="' + q[4] + '" value="' + Math.round(s[q[0]]) + '" aria-label="' + q[1] + '"' + (off(q[0]) ? ' disabled' : '') + '>' + nudge(q, 1) + '<output>' + readout(q[0], s[q[0]]) + '</output></div>';
+  /* Two cards of one shape: a heading with what changes how it is seen, the picture, and one row of what it can show. What the
+     picture asks for next is under them both, and then the hand's controls. */
+  const name = asking(state) ? 'Unknown heart' : d ? d.name : 'Normal heart';
   return '<div class="echo-ref-tab sim">' + root.EchoUI.diseaseListHtml(state.disease, asking(state), state) +
-    '<div class="sim-rig"><section class="sim-machine" aria-label="Ultrasound machine"><header class="sim-bar"><b>' + esc(asking(state) ? 'Unknown heart' : d ? d.name : 'Normal heart') + '</b><span class="sim-tag">Simulated</span></header>' +
-    '<div class="sim-screen"></div><div class="sim-keys"><span class="echo-seg" role="group" aria-label="Picture">' + MODES.map(m => key('mode', m[0], s.mode === m[0], m[1])).join('') + '</span>' +
-    key('freeze', '', s.frozen === true, freezeHtml(s.frozen === true, ic)) + key('names', '', s.names, 'Names') + '</div></section>' +
-    '<section class="sim-patient" aria-label="Patient"><div class="sim-room"><p class="sim-wait" role="status">Bringing in the patient…</p></div><div class="sim-keys"><span class="echo-seg" role="group" aria-label="Look from">' + key('look', 'front', null, 'Front') + key('look', 'side', null, 'Left side') + '</span>' + key('inside', '', s.inside, 'See inside') + '</div></section></div>' +
-    '<section class="sim-desk" aria-label="Probe and picture controls"><div class="sim-sites" role="group" aria-label="Put the probe at">' + SITES.map(w => key('site', w[0], null, w[1])).join('') + '</div><div class="sim-dials">' + DIALS.map(dial).join('') + '</div></section>' +
-    '<section class="sim-find"><h2>Find a view</h2><div class="echo-views" role="group" aria-label="View to find">' + Object.keys(NAMES).map(v => key('goal', v, s.goal === v, goalLabel(s, v))).join('') + '</div>' +
-    '<div class="sim-meter"><div class="sim-gauge" aria-hidden="true"><i></i></div><b class="sim-score"></b></div><p class="sim-cue" role="status"></p><p class="sim-result" role="status">' + esc(root.EchoAcquire.say(s.run)) + '</p><div class="echo-bar">' + key('next', '', null, 'Next view') + key('show', '', null, ic('target', 'icon-sm') + '<span>Show me</span>') + key('goal', '', !s.goal, 'Scan freely') + '</div><p class="echo-note">A score is half for time, from the first movement, and half for how direct the way was. It is this app’s own, to tell one attempt from the next, and not a clinical measure.</p></section>' +
+    '<div class="sim-rig"><section class="sim-machine" aria-label="Ultrasound machine"><header class="sim-bar"><span class="sim-name"><b' + (name.length > 34 ? ' class="sim-long"' : '') + '>' + esc(name) + '</b><span class="sim-tag">Simulated</span></span>' + key('names', '', s.names, 'Names') + key('freeze', '', s.frozen === true, freezeHtml(s.frozen === true, ic)) + '</header>' +
+    '<div class="sim-screen"></div><div class="sim-keys"><span class="echo-seg" role="group" aria-label="Picture">' + MODES.map(m => key('mode', m[0], s.mode === m[0], m[1])).join('') + '</span></div></section>' +
+    '<section class="sim-patient" aria-label="Patient"><header class="sim-bar"><span class="sim-name"><b>Patient</b></span><span class="echo-seg" role="group" aria-label="Look from">' + key('look', 'front', null, 'Front') + key('look', 'side', null, 'Left side') + '</span>' + key('inside', '', s.inside, 'See inside') + '</header>' +
+    '<div class="sim-room"><p class="sim-wait" role="status">Bringing in the patient…</p></div><div class="sim-keys"><span class="echo-seg sim-sites" role="group" aria-label="Put the probe at">' + SITES.map(w => key('site', w[0], false, w[1])).join('') + '</span></div></section></div>' +
+    '<section class="sim-coach" aria-label="Finding the view"><div class="sim-meter"><b class="sim-score"></b><div class="sim-gauge" aria-hidden="true"><i></i></div></div>' +
+    '<div class="sim-told"><span class="sim-goal">' + aim(s) + '</span><p class="sim-cue" role="status"></p><p class="sim-result" role="status">' + esc(root.EchoAcquire.say(s.run)) + '</p></div>' +
+    '<div class="sim-steps">' + key('show', '', null, ic('target', 'icon-sm') + '<span>Show me</span>') + key('next', '', null, 'Next view') + '</div></section>' +
+    '<section class="sim-desk" aria-label="Probe and picture controls"><div class="sim-dials">' + DIALS.map(dial).join('') + '</div></section>' +
+    '<section class="sim-find"><header class="sim-head"><h2>Find a view</h2>' + key('goal', '', !s.goal, 'Scan freely') + '</header><div class="echo-views" role="group" aria-label="View to find">' + Object.keys(NAMES).map(v => key('goal', v, s.goal === v, goalLabel(s, v))).join('') + '</div>' +
+    '<p class="echo-note">A score is half for time, from the first movement, and half for how direct the way was. It is this app’s own, to tell one attempt from the next, and not a clinical measure.</p></section>' +
     (asking(state) ? '<section class="sim-ask">' + root.EchoUI.askHtml(state) + '<p class="echo-note">Here a view counts as seen once it is held: choose it under Find a view and bring the probe to it. Doppler samples are counted on Reference.</p></section>' : root.EchoUI.verdictHtml(state) ? '<section class="sim-ask">' + root.EchoUI.verdictHtml(state) + '</section>' : '') +
     '<p class="echo-note sim-limits">The sizes, the wall motion, the valves and the blood speeds are the same model’s as in Reference. The solid is simpler than a real chest: smooth chambers, plain leaflets, no chords, and a heart that does not move as the patient breathes. The Doppler speed is only what lies along the cursor, so a poor angle reads low, as it does on a patient. Nobody clinical has reviewed it.</p></div>';
 }
 
 /* ── finding a view ── */
 const bestHtml = (s, v) => s.best[v] === undefined ? '' : ' <span class="sim-best" aria-label="best score ' + s.best[v] + ' of 100">' + s.best[v] + '</span>', goalLabel = (s, v) => NAMES[v] + bestHtml(s, v);
+const aim = s => s.goal ? 'Find: ' + NAMES[s.goal] : 'Free scan';
 function next(s) { const all = Object.keys(NAMES), i = all.indexOf(s.goal), on = all.slice(i + 1).concat(all.slice(0, Math.max(0, i))); return on.find(v => s.best[v] === undefined) || on[0]; }
 /* Which way on the body a direction points, in a sonographer's words. */
 function toward(d) { const a = Math.abs(d[0]), b = Math.abs(d[1]); return b >= a ? (d[1] > 0 ? 'the head' : 'the feet') : d[0] > 0 ? 'the patient’s left' : 'the patient’s right'; }
@@ -215,8 +225,11 @@ function build(env) {
     if (s.goal) c = cue(skin, axes, s, goalOf(s.goal)); found = c;
     /* A view held while a heart is unknown is a view seen, for the scan its answer is read beside. */
     if (c && c.done && asking(echo())) root.EchoBlind.look(echo().blind, { view: s.goal, mode: s.mode === 'colour' ? 'colour' : '2d' });
-    attempt(s, c, deck);
-    find.classList.toggle('sim-held', !!(c && c.done)); find.classList.toggle('sim-free', !c);
+    attempt(s, c, deck); say('.sim-goal', aim(s));
+    [find, at('.sim-coach')].forEach(n => { n.classList.toggle('sim-held', !!(c && c.done)); n.classList.toggle('sim-free', !c); });
+    /* The window the probe is at, while it is at one. */
+    let near = null, by = 3.5; SITES.forEach(w => { const g = w[2] ? goalOf(w[2]) : NOTCH, d = Math.hypot(g.x - s.x, g.y - s.y); if (d < by) { by = d; near = w[0]; } });
+    deck.querySelectorAll('[data-sim="site"]').forEach(b => { const on = String(b.getAttribute('data-value') === near); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
     const bar = at('.sim-gauge i'), to = 'scaleX(' + ((c ? c.score : 0) / 100).toFixed(2) + ')'; if (bar.style.transform !== to) bar.style.transform = to;
     say('.sim-score', c ? c.score + '%' : ''); if (!glide && !sliding || (c && c.done)) say('.sim-cue', c ? c.text : 'No view is set. Put the probe anywhere, and turn on See inside to watch the slice cut the heart.');
     const words = 'Simulated ultrasound, ' + (c && c.done ? NAMES[s.goal] : 'the slice under the probe') + ', ' + MODES.find(m => m[0] === s.mode)[1]; if (words !== spoken) { spoken = words; canvas.setAttribute('aria-label', words); }
@@ -234,7 +247,10 @@ function build(env) {
     draw(); if (runs() || glide || dirty || waiting()) wake(); else last = 0;
   }
   function measure() { if (!host) return; const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(win.devicePixelRatio || 1, 2); if (w && h && (w !== box.w || h !== box.h || dpr !== box.dpr)) { box = { w, h, dpr }; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); } dirty = true; if (w && h) draw(); }
-  const sizes = win.ResizeObserver ? new win.ResizeObserver(measure) : null, stop = () => { if (raf) win.cancelAnimationFrame(raf); raf = 0; last = 0; };
+  /* Measured on the next frame, never inside the observer: a drawing writes the hint and the score, and what an observer's callback
+     lays out again is a ResizeObserver loop, which WebKit reports as an error. */
+  let due = 0; const soon = () => { if (!due) due = win.requestAnimationFrame(() => { due = 0; measure(); }); };
+  const sizes = win.ResizeObserver ? new win.ResizeObserver(soon) : null, stop = () => { if (raf) win.cancelAnimationFrame(raf); raf = 0; last = 0; };
   const sight = win.IntersectionObserver ? new win.IntersectionObserver(es => { es.forEach(e => { shown[e.target === canvas ? 0 : 1] = e.isIntersecting; }); seen = shown[0] || shown[1]; if (seen) { dirty = true; wake(); } else stop(); }) : null, shown = [true, true];
   if (!sizes) win.addEventListener('resize', measure);
   doc.addEventListener('visibilitychange', () => { if (doc.hidden) stop(); else { dirty = true; wake(); } });
@@ -268,11 +284,12 @@ function build(env) {
 
   function press(what, value, b) {
     const s = sim(), deck = host.closest('.sim'), mark = q => deck.querySelectorAll('[data-sim="' + q + '"]').forEach(x => x.setAttribute('aria-pressed', String(x.getAttribute('data-value') === (s[q] || ''))));
-    if (what === 'mode') { s.mode = value; mark('mode'); deck.querySelector('[data-dial="cursor"]').parentNode.classList.toggle('sim-off', value !== 'doppler' && value !== 'motion'); }
+    if (what === 'mode') { s.mode = value; mark('mode'); deck.querySelector('[data-dial="cursor"]').parentNode.querySelectorAll('input,button').forEach(x => { x.disabled = !cuts(value); }); }
     else if (what === 'freeze') { s.frozen = !s.frozen; b.setAttribute('aria-pressed', String(s.frozen)); b.innerHTML = freezeHtml(s.frozen, page.env.icon); }
     else if (what === 'names' || what === 'inside') { s[what] = !s[what]; b.setAttribute('aria-pressed', String(s[what])); }
     else if (what === 'look') body.look(value);
     else if (what === 'goal' || what === 'next') { s.goal = what === 'next' ? next(s) : value || null; s.run = null; mark('goal'); }
+    else if (what === 'nudge') { const [k, by] = value.split(':'), q = DIALS.find(d => d[0] === k); dial(k, k === 'rotate' ? wrap(s[k] + Number(by)) : clamp(Math.round(s[k]) + Number(by), q[2], q[3])); }
     else if (what === 'show') { if (s.goal) { if (!s.run || s.run.done) s.run = root.EchoAcquire.begin(s.goal); root.EchoAcquire.help(s.run); go(goalOf(s.goal).pose); } }
     else if (what === 'site') { const w = SITES.find(q => q[0] === value), g = w[2] && goalOf(w[2]); go(g ? { x: g.x, y: g.y, rotate: s.rotate, tilt: 0, rock: 0 } : NOTCH); }
     dirty = true; wake();

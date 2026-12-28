@@ -681,6 +681,15 @@ const HELPERS = () => {
     ok('an unknown heart is neither named nor swapped for the normal one in Teach or the cath lab, and is still there to go back to', seen.every(t => /still waiting for its name/.test(t) && !/mmHg|Normal heart/.test(t)) && (await p.evaluate(() => ECHO.blind.id)) === id && await p.locator('.echo-blind').isVisible(), J(seen.map(t => t.slice(0, 60))));
   });
 
+  head('the buttons under the cath lab');
+  await alone({}, async p => {   /* an iPad upright: on its side the row has a margin of its own */
+    await echo(p); await p.evaluate(() => document.querySelector('[data-echo-tab="cath"]').click());
+    await until(p, () => !!document.querySelector('.echo-cath-out .echo-note'));
+    const at = await p.evaluate(() => { const box = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : { height: 0, top: 0, bottom: 0 }; };
+      const note = box('.echo-cath-out .echo-note'), row = box('.echo-more'); return { note: note.height, row: row.height, gap: row.top - note.bottom }; });
+    ok('Cath lab, Teach and Listen stand clear of the last line of the note above them', at.note > 0 && at.row > 0 && at.gap >= 12, J(at));
+  });
+
   ok('no wait for a still picture ran out: each was of a picture that stops', ranOut.length === 0, ranOut.slice(0, 4).join(' | ') || 'clean');
   ok('nothing threw and nothing was logged as an error', errors.length === 0, errors.slice(0, 3).join(' | ') || 'clean');
   await browser.close();
