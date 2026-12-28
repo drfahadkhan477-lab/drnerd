@@ -91,7 +91,7 @@ head('graded by the number on its trace');
   const at = id => { const s = { tab: 'reference', fields: {} }; U.step(s, 'blind', () => 0); s.blind = { id, options: [id].concat(B.POOL[id].with), done: false, picked: null, seen: [] }; U.step(s, 'name', id); return s; };
   ok('every heart graded is one the unknown heart can be', Object.keys(B.GRADES).every(id => B.POOL[id]), Object.keys(B.GRADES).join(' '));
   const told = [], wrong = [];
-  for (const id of Object.keys(B.GRADES).filter(id => B.POOL[id])) {
+  for (const id of Object.keys(B.GRADES).filter(id => B.POOL[id] && !B.GRADES[id].pressure)) {
     const s = at(id), g = B.GRADES[id], L = E.LESIONS.find(x => x.id === g.lesion); U.step(s, 'trace', g.trace);
     const cap = U.captionOf(s), html = U.screenHtml(s), r = U.readOf(id), shown = (cap.match(/(\d+\.\d) (m\/s|cm²)/) || [])[1];
     /* By PISA the number is worked out from the three the question gives, which are the heart's own (verify-echoheart-pure holds the shell to its orifice). */
@@ -108,6 +108,23 @@ head('graded by the number on its trace');
   ok('the number graded is the one its trace prints, or by PISA the one its three given numbers make, which is its orifice, with the calculator out of reach; its grade the table\'s; a grade it does not have is no answer, and the first answer stands', wrong.length === 0, wrong.join(', '));
   const low = at('lflg'); U.step(low, 'grade', U.readOf('lflg').grade.grade); const said = U.screenHtml(low);
   ok('low-flow stenosis reads milder by velocity than its valve area, and the verdict says the two disagree, and why', E.grade('as-ava', H.narrowed('lflg').aortic).grade === 'severe' && U.readOf('lflg').grade.grade !== 'severe' && /The two disagree/.test(said) && /0\.9 cm², <b>severe<\/b> by area/.test(said), U.readOf('lflg').grade.grade);
+  /* The pressure: the jet's speed is the one its trace prints, the vena cava the heart's own, and the sum is done here. */
+  const off = [], asked = Object.keys(B.GRADES).filter(id => B.GRADES[id].pressure), opts = h => [...h.matchAll(/data-echo-do="grade" data-value="(\d+)"/g)].map(m => +m[1]);
+  for (const id of asked) {
+    const s = at(id); U.step(s, 'trace', 'tricuspid');
+    const v = +(U.captionOf(s).match(/Peak (\d\.\d) m\/s/) || [])[1], html = U.screenHtml(s), cava = (html.match(/vena cava is ([\d.]+) cm across and narrows by (\d+)%/) || []).slice(1).map(Number);
+    const own = H.CASES[id].ivc || H.SHAPE.ivc, ra = own[0] > 2.1 && own[1] <= 0.5 ? 15 : own[0] <= 2.1 && own[1] > 0.5 ? 3 : 8, sum = Math.round(4 * v * v + ra), all = opts(html);
+    if (cava[0] !== own[0] || cava[1] !== Math.round(own[1] * 100)) off.push(id + ' cava ' + J(cava));
+    if (J(all) !== J([0, 3, 8, 15].map(x => Math.round(4 * v * v + x))) || new Set(all).size !== 4 || !all.includes(sum)) off.push(id + ' choices ' + J(all));
+    if (!U.look(s).plain || /data-echo-do="measure"/.test(html)) off.push(id + ' told');
+    for (const x of all) {
+      const t = at(id); U.step(t, 'grade', '1'); if (t.blind.graded) off.push(id + ' took 1'); U.step(t, 'grade', String(x)); const h = U.screenHtml(t).match(/<div class="echo-grade-it"[\s\S]*?<\/div>/)[0], why = x === sum ? 'Right: ' + sum : x === all[0] ? 'the gradient alone' : 'right atrial pressure as ' + [3, 8, 15][all.indexOf(x) - 1] + ' mmHg';
+      if (!h.includes('data-right="' + (x === sum) + '"') || !h.includes(why) || !h.includes('+ ' + ra + ' = ' + sum + ' mmHg')) off.push(id + ' ' + x + ' said wrong');
+    }
+  }
+  ok('the right ventricle\'s pressure is the jet on its trace and the right atrial pressure of its own vena cava; each wrong choice is one mistake, and is told which', asked.length === 2 && off.length === 0, off.join(', '));
+  /* It is called the pulmonary artery's too, which is so only where nothing is narrowed on the way out. */
+  ok('no heart asked for it has a narrowed way out of the right ventricle', asked.every(id => (((H.CASES[id].engine || {}).valves || {}).pulmonic || [4])[0] >= 4), asked.join(' '));
   const none = at('hcm'); ok('a heart that is not graded by one number is not asked to be', !/Now grade it/.test(U.screenHtml(none)) && !U.look(none).plain);
 }
 

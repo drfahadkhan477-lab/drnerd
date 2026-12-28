@@ -232,7 +232,12 @@ Named, aortic stenosis, low-flow aortic stenosis and mitral stenosis are then
 graded from the number their trace prints: peak velocity, or the area by
 pressure half-time; mitral regurgitation from its orifice by PISA, worked out
 from the shell's radius, its aliasing velocity and the leak's peak, which the
-question gives. The grade is held back on the screen until it is chosen,
+question gives. Right ventricular strain and tricuspid regurgitation ask for the
+right ventricle's systolic pressure instead: four times the square of the jet on
+the trace, and the right atrial pressure `src/core/echo.js` gives for the vena
+cava's width and collapse. The wrong choices are the gradient alone and the sums
+with the other two atrial pressures, and the answer says which was taken.
+The grade is held back on the screen until it is chosen,
 then shown on the table's own scale. Low-flow stenosis reads milder by velocity
 than its valve area, and the verdict says so. The grades are the bands already
 in `src/core/echo.js`; no number is new.
