@@ -2,7 +2,8 @@
 
 A critical reading of the numbers a student is shown for all 24 hearts and the versions of the unknown ones, against published
 sources. Observations of commit `475665c`, not maintained claims. **An AI model made it. It is not a clinician's sign-off:
-the sheet at the end is for that.** Nothing in the hearts was changed by it.
+the sheet at the end is for that.** The owner then decided the first doubt, and three things changed: see "Decided". The
+tables give the hearts as they were read.
 
 "Abstract" means the PubMed abstract was read. "Search summary" means only that. Pressures are in mmHg.
 
@@ -34,6 +35,18 @@ fraction 0.51), though its inflow has less of an A wave. HFpEF can be given the 
 wave, which makes it a restrictive heart. The same is true of the pseudonormal one, whose whole point is its A wave. Those two
 are a choice about what to teach, not a number to correct.
 
+### Decided, 28 December 2026, by the owner
+
+- **Mitral regurgitation's atrial kick is halved** (0.20 to 0.10). Left atrial mean 19 for an end-diastolic pressure of 21, a wave 20,
+  v wave 30. Its two versions follow: 18 for 21, and 21 for 22. Mitral inflow is now E 2.0 and A 0.4 m/s where it was 1.8 and
+  1.1, and the version with the largest leak shows hardly an A wave. The orifice and the regurgitant fraction hold.
+- **HFpEF and pseudonormal filling keep their A wave**, and so their low left atrium. The cath lab and the explanation now say so.
+- **Acute mitral regurgitation's atrium followed from the first.** The app teaches that its left atrial mean is over the chronic
+  leak's, and at 17 against 19 that was no longer true. Its atrium is stiffer and kicks less: mean 21, v wave 35. Its mitral
+  inflow had an A wave of 0.6 m/s and now shows hardly one. Its ventricle is as it was, and ejects 88%, so the second doubt stands.
+
+This settles what is drawn. It is not a clinical review of the numbers.
+
 ## What held
 
 | Claim | Observed | Evidence |
@@ -60,10 +73,10 @@ For a cardiologist. Until it is filled in, no clinician has reviewed these heart
 
 | | Question | Keep | Change | Note |
 |---|---|---|---|---|
-| 1a | Mitral regurgitation: halve the atrial contraction | | | |
-| 1b | HFpEF: published pressures and hardly an A wave, or an A wave and a low left atrium | | | |
+| 1a | Mitral regurgitation, with the atrial contraction halved | | | |
+| 1b | HFpEF: an A wave, a low left atrium and a note that says so | | | |
 | 1c | Pseudonormal filling: the same | | | |
-| 2 | Acute mitral regurgitation at 89% | | | |
+| 2 | Acute mitral regurgitation: the ejection fraction, still over 85%, and the new atrium | | | |
 | 3 | Tamponade at 75 a minute | | | |
 | 4 | Aortic stenosis: E/e′ 16 with a normal left atrium | | | |
 | 5 | The words "severe, with a raised filling pressure" for the aortic leak | | | |

@@ -22,6 +22,11 @@ const EchoHeart = root.EchoHeart || (typeof require === 'function' ? require('./
 const EchoLive = root.EchoLive || (typeof require === 'function' ? require('./echolive.js').EchoLive : null);
 const EchoPath = root.EchoPath || (typeof require === 'function' ? require('./echopath.js').EchoPath : null);
 
+/* The hearts drawn with a strong atrial kick so that there is an A wave to see. In this model that leaves the atrium's mean well
+   under the ventricle's end-diastolic pressure; in patients the two are usually closer, and the student is told so
+   (docs/REVIEW-2026-12-28-echo-clinical.md, decided by the owner). */
+const LOW = {};
+['hfpef', 'pnf'].forEach(id => { LOW[id] = 'This heart is given a strong atrial kick, so that its A wave can be seen. That makes its left atrial mean read low for its end-diastolic pressure: in patients the two are usually much closer.'; });
 const SECONDS = 40, DT = 0.0005, EVERY = 4;
 const cache = {};
 
@@ -102,7 +107,7 @@ function solve(id, over) {
       aortic: crossings(beat.plv, beat.pao),
       mitral: crossings(beat.plv, beat.pla),
     },
-    note: 'Left atrial mean pressure is the model\'s left atrial pressure. Pulmonary venous mean is the pressure upstream of the left atrium. Neither is a wedge pressure: this model has no separate wedge catheter.',
+    note: 'Left atrial mean pressure is the model\'s left atrial pressure. Pulmonary venous mean is the pressure upstream of the left atrium. Neither is a wedge pressure: this model has no separate wedge catheter.' + (LOW[id] ? ' ' + LOW[id] : ''),
   };
   cache[key] = out;
   return out;
@@ -112,5 +117,5 @@ function last(id, over) {
 }
 function clear() { Object.keys(cache).forEach(k => { delete cache[k]; }); }
 
-root.EchoCath = { solve, last, clear, keyOf };
+root.EchoCath = { solve, last, clear, keyOf, LOW };
 })(typeof window !== 'undefined' ? window : module.exports);

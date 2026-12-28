@@ -390,11 +390,11 @@ jobs:
         run: node scripts/pooled.js node tests/verify-echoscreen-pure.js
       - name: Echo Studio formula validity, Doppler Nyquist wrapping, the stepwise circulation driver, and hybrid baked or live beats (42 checks)
         run: node scripts/pooled.js node tests/verify-echo-kernel-pure.js
-      - name: Echo Studio cath-lab pressures from Circulation, the Tier 1 registry, and the offline teaching snapshot (52 checks)
+      - name: Echo Studio cath-lab pressures from Circulation, the Tier 1 registry, and the offline teaching snapshot (53 checks)
         run: node scripts/pooled.js node tests/verify-echo-cath-pure.js
       - name: an unknown heart is a fair question that nothing on the screen gives away, what settles it is true of the heart, and Doppler samples any valve (36 checks)
         run: node scripts/pooled.js node tests/verify-echoblind-pure.js
-      - name: every version of each unknown heart is the engine's, in its heart's grade, and the aortic leak's half-time is clear of its line (9 checks)
+      - name: every version of each unknown heart is the engine's, in its heart's grade, and the aortic leak's half-time is clear of its line (10 checks)
         run: node scripts/pooled.js node tests/verify-echoversions-pure.js
       - name: a heart named wrongly comes back by FSRS, and a question offers its heart from its topics or its chapter (18 checks)
         run: node scripts/pooled.js node tests/verify-echostudy-pure.js
