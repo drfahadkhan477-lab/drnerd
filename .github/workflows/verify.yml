@@ -206,7 +206,7 @@ jobs:
         run: node scripts/pooled.js node tests/verify-ecgmonitor-pure.js
       - name: the voice session speaks and listens only where the browser does both, hears one answer or none, closes its listener the moment it stops, drives the quiz as a tap would, and the page keeps eight one-line names over its env (46 checks)
         run: node scripts/pooled.js node tests/verify-voicesession-pure.js
-      - name: what the split build lifts out of the page is loaded once when first wanted, a failed load asked again, and the page's six names are one line each above the load's first ask (35 checks)
+      - name: what the split build lifts out of the page is loaded once when first wanted, a failed load asked again, and the page's seven names are one line each above the load's first ask (35 checks)
         run: node scripts/pooled.js node tests/verify-lazy-pure.js
       - name: the Settings sheet draws its rows, keeps and applies each choice in the page's order, opens and closes as it did, and the page's twenty names are one line each over its env (40 checks)
         run: node scripts/pooled.js node tests/verify-settings-pure.js

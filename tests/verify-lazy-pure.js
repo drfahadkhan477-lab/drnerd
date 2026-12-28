@@ -13,7 +13,7 @@
  *     without PF_SRC;
  *   - circulation(): null and nothing added without CIRC_SRC; else one load, kept in env.circLibP and handed to every
  *     ask; a failure removes the script and clears env.circLibP;
- *   - wiggers() and heart3d(): true at once when the library is there; false without its file; else one load, true when
+ *   - wiggers(), heart3d() and book(): true at once when the library is there; false without its file; else one load, true when
  *     the library came with it, false when it failed, and a failed load asked again;
  *   - fig(): PhotoSwipe at once when it is there; a rejection without PSW_SRC; else its script and its stylesheet (the
  *     link marked data-psw, not added again when the page has one), one load for every ask, the viewer when both arrive,
@@ -106,7 +106,7 @@ const outcome = p => p && typeof p.then === 'function'
     ok('a failure removes the script and clears env.circLibP, so the next drawing asks again', f.scripts()[0].removed && env2.circLibP === null && f.L.circulation(env2) !== p && f.scripts().length === 2, J([f.scripts()[0].removed, env2.circLibP]));
   }
 
-  for (const [name, lib, src] of [['wiggers', 'Wiggers', 'WIG_SRC'], ['heart3d', 'Heart3D', 'HEART3D_SRC']]) {
+  for (const [name, lib, src] of [['wiggers', 'Wiggers', 'WIG_SRC'], ['heart3d', 'Heart3D', 'HEART3D_SRC'], ['book', 'BookScreen', 'BOOK_SRC']]) {
     head(`${name}(): ${lib}`);
     const there = world({ [lib]: {}, [src]: 'vendor/x.js' });
     ok('true at once when it is there, and nothing added', (await outcome(there.L[name]())).v === true && there.added.length === 0);
@@ -173,14 +173,14 @@ const outcome = p => p && typeof p.then === 'function'
     ok('a script that loads no adapter is a rejection asking to try again; it is removed and the next ask loads afresh', got.err === 'Could not load the Claude adapter. Try again.' && f.scripts()[0].removed && f.scripts().length === 2, J(got));
   }
 
-  head('the page: six one-line names, the slot above the load\'s first ask, LAZY_ENV');
+  head('the page: seven one-line names, the slot above the load\'s first ask, LAZY_ENV');
   {
     const raw = read('app/systole.html');
     const page = blankComments(raw);
     const count = t => page.split(t).length - 1;
     const LINES = ['function inkLib(){ return Lazy.ink(LAZY_ENV); }', 'function loadCirculation(){ return Lazy.circulation(LAZY_ENV); }',
       'function loadWiggers(){ return Lazy.wiggers(); }', 'function figLib(){ return Lazy.fig(); }', 'function loadClaude(){ return Lazy.claude(); }',
-      'function loadHeart3d(){ return Lazy.heart3d(); }'];
+      'function loadHeart3d(){ return Lazy.heart3d(); }', 'function loadBook(){ return Lazy.book(); }'];
     ok('each name is one line into the module, declared once', LINES.every(l => count(l) === 1) && LINES.every(l => count(l.slice(0, l.indexOf('{') + 1)) === 1), LINES.map(l => count(l)).join(' '));
     const SLOT = '@@SLOT[src:src/app/lazy.js]@@', ENV = 'const LAZY_ENV=';
     ok('the module is written into the page once, with LAZY_ENV, above `var AMBIENT`, which asks for Wiggers and the heart as the script loads',
@@ -196,7 +196,7 @@ const outcome = p => p && typeof p.then === 'function'
     const KEYS = ['repaintAll', 'circLibP'];
     const asked = [...new Set([...MODULE.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
     ok('every part the module asks of env, the page\'s env gives, and it gives nothing more', J(asked) === J(KEYS.slice().sort()) && KEYS.every(k => envLine.includes(k)), J(asked));
-    const GONE = ['inkLibP', 'wigLibP', 'figLibP', 'heart3dLibP', 'claudeLoading', 'window.PF_SRC', 'window.WIG_SRC', 'window.PSW_SRC', 'window.PSW_CSS', 'window.CLAUDE_SRC', 'window.HEART3D_SRC'];
+    const GONE = ['inkLibP', 'wigLibP', 'figLibP', 'heart3dLibP', 'claudeLoading', 'window.PF_SRC', 'window.WIG_SRC', 'window.PSW_SRC', 'window.PSW_CSS', 'window.CLAUDE_SRC', 'window.HEART3D_SRC', 'bookLibP', 'window.BOOK_SRC'];
     ok('the page keeps none of the loads\' own state, nor the file names they read', GONE.every(t => count(t) === 0), GONE.filter(t => count(t)).join(' '));
     ok('and keeps circLibP, which verify-pwa reads from inside the page', count('let circLibP=null') === 1);
   }
