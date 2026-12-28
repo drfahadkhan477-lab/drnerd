@@ -6,12 +6,11 @@
    adds them beside tok()'s terms. Phrase pairs stay on tok()'s output.
 
      tokens(text)    alias, comparator and negation tokens for a note or a query: [string]
-     expand(text)    the other form of each unambiguous alias the text holds, for the query only
      conflicts(qt, tf)  true when the query names one alias of a pair and the note names only the other
      VERSION         the alias list this file ships; a change to the list changes the number
 
-   Unambiguous abbreviations expand both ways, as one token shared by the abbreviation and the full name.
-   AS, MS, MR, PE and RA are not in the list: each names more than one thing, and a blind expansion would
+   Unambiguous abbreviations meet their full names through one token shared by the abbreviation and the full name.
+   AS, MS, MR, PE and RA are not in the list: each names more than one thing, and a blind alias would
    retrieve the wrong note. STEMI is not NSTEMI, and HFrEF is not HFpEF: "non" before the ST phrase, and the
    reduced versus preserved wording, keep those pairs apart. LBBB and RBBB share the words bundle, branch and
    block, so a query that names one side does not keep a note that names only the other. A token is counted once, so the words the fellow
@@ -153,25 +152,6 @@ function tokens(text) {
   return out;
 }
 
-/* Query side only. The index keeps each note's own words and adds the alias token; the query gains the missing
-   form so an acronym note can match a full-name query, and the reverse. Documents are not expanded: writing the
-   full name into an NSTEMI note would blur it with STEMI. */
-function expand(text) {
-  const raw = String(text || '');
-  const n = norm(raw);
-  const words = wordsOf(raw);
-  const extra = [];
-  for (let a = 0; a < ALIASES.length; a++) {
-    const al = ALIASES[a];
-    let abbr = false, phrase = false;
-    for (let i = 0; i < al.abbr.length && !abbr; i++) if (hasAbbr(words, al.abbr[i], al.before)) abbr = true;
-    for (let i = 0; i < al.phrases.length && !phrase; i++) if (hasPhrase(n, al.phrases[i].replace(/-/g, ' '), al.before)) phrase = true;
-    if (abbr && !phrase) extra.push(al.phrases[0]);
-    if (phrase && !abbr) extra.push(al.abbr[0]);
-  }
-  return extra.join(' ');
-}
-
 function conflicts(queryTokens, docTf) {
   const q = Object.create(null), d = docTf || {};
   for (let i = 0; i < queryTokens.length; i++) q[queryTokens[i]] = 1;
@@ -185,6 +165,6 @@ function conflicts(queryTokens, docTf) {
   return false;
 }
 
-root.MedicalTerms = { VERSION: VERSION, ALIASES: ALIASES, tokens: tokens, expand: expand, conflicts: conflicts };
+root.MedicalTerms = { VERSION: VERSION, ALIASES: ALIASES, tokens: tokens, conflicts: conflicts };
 
 })(typeof window !== 'undefined' ? window : this);

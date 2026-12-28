@@ -107,13 +107,21 @@ head('optional horizontal whitespace compaction');
 const compactSource = '  const  a = "two  spaces";\n\tconst b = `line  one\n  two ${ 1  +  2 }`;\n  const r = /a  b/;\n  function f(){ return\n    42; }\n  [a,b,r.source,f()]';
 const compacted = strip(compactSource, true);
 ok('compaction removes indentation and repeated horizontal separators',
-   compacted.startsWith('const a =') && compacted.includes('${1 + 2}'));
+   compacted.startsWith('const a=') && compacted.includes('${1 + 2}'));
 ok('compaction preserves literal whitespace and automatic semicolon insertion',
    JSON.stringify(vm.runInNewContext(compacted)) === JSON.stringify(vm.runInNewContext(compactSource)) &&
    compacted.includes('return\n'));
 ok('compaction preserves CRLF and separates tokens around comments',
    strip('  let  x=1;\r\n  x/* gap */  +  +x', true) === 'let x=1;\r\nx + +x');
 ok('compaction is optional and idempotent', strip('  let  x=1;') === '  let  x=1;' && strip(compacted, true) === compacted);
+
+const spaced = 'const o = { a : 1 , b : [ 2 , 3 ] };\nif ( o.a > 0 && o.b ) {\n  o.c = o.a ? - 1 : 2\n}\n;[ o.a - - 1 , o.c , `x ${ o.a } ;\n`, /a ; \\n/.source ]';
+const tight = strip(spaced, true);
+ok('compaction drops the spaces beside punctuation and the line end after ; { , ( [',
+   tight.startsWith('const o={a:1,b:[2,3]};if(o.a>0&&o.b){o.c=') && !/[;{,(\[]\n(?!`)/.test(tight), JSON.stringify(tight.slice(0, 60)));
+ok('and keeps the space in - -, every other line end, and what literals hold',
+   tight.includes('o.a - - 1') && tight.includes('- 1:2\n}') && JSON.stringify(vm.runInNewContext(tight)) === JSON.stringify(vm.runInNewContext(spaced)) && strip(tight, true) === tight,
+   JSON.stringify(tight.slice(60)));
 
 head('build-pwa runs it');
 const PWA = blankComments(fs.readFileSync(path.join(ROOT, 'scripts', 'build-pwa.js'), 'utf8'));

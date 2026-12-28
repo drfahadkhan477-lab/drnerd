@@ -9,10 +9,10 @@
  * rule, not read back from the module.
  *
  * What is measured:
- *   - an unambiguous abbreviation and its full name share one alias token, both ways, and the query gains the
- *     missing form;
+ *   - an unambiguous abbreviation and its full name share one alias token, both ways, and a long query that
+ *     names one is not outweighed by the other spelling's words;
  *   - STEMI is not NSTEMI, including non-STEMI and non-ST-elevation, HFrEF is not HFpEF, and LBBB is not RBBB;
- *   - AS, MS, MR, PE and RA are not expanded;
+ *   - AS, MS, MR, PE and RA are not aliases;
  *   - a comparator keeps its number, so EF ≥ 40% and EF < 35% are different queries, and an EF token is bound
  *     only when EF or LVEF is the label immediately before that comparator;
  *   - a negated word is marked, including don't, an affirmative query is not, and a cue does not cross a sentence;
@@ -47,7 +47,6 @@ for (const f of ['src/core/terms.js', 'src/core/medicalterms.js', 'src/core/rank
 }
 const T = ctx.Terms, M = ctx.MedicalTerms, R = ctx.Ranker;
 const tokens = s => M.tokens(s);
-const expand = s => M.expand(s);
 
 head('the lexical tokenizer is unchanged');
 {
@@ -59,10 +58,9 @@ head('the lexical tokenizer is unchanged');
 head('alias tokens');
 {
   ok('STEMI and its full name share one alias token', J(tokens('STEMI')) === J(['~alias~stemi']) && J(tokens('ST-elevation myocardial infarction')) === J(['~alias~stemi']), J(tokens('STEMI')) + ' / ' + J(tokens('ST-elevation myocardial infarction')));
-  ok('and the query gains the form it does not already have', expand('STEMI') === 'st elevation myocardial infarction' && expand('ST-elevation myocardial infarction') === 'stemi', expand('STEMI') + ' / ' + expand('ST-elevation myocardial infarction'));
   ok('NSTEMI, non-STEMI and the non-ST full name are nstemi, not stemi', ['NSTEMI', 'non-STEMI', 'non-ST-elevation myocardial infarction'].every(s => J(tokens(s)) === J(['~alias~nstemi'])), ['NSTEMI', 'non-STEMI', 'non-ST-elevation myocardial infarction'].map(s => J(tokens(s))).join(' | '));
   ok('HFrEF is not HFpEF, by acronym or by full name', J(tokens('HFrEF')) === J(['~alias~hfref']) && J(tokens('heart failure with reduced ejection fraction')) === J(['~alias~hfref']) && J(tokens('HFpEF')) === J(['~alias~hfpef']) && J(tokens('heart failure with preserved ejection fraction')) === J(['~alias~hfpef']));
-  ok('AS, MS, MR, PE and RA emit no alias and expand to nothing', ['AS', 'MS', 'MR', 'PE', 'RA', 'aortic stenosis', 'mitral stenosis'].every(s => tokens(s).length === 0 && expand(s) === ''), ['AS', 'PE', 'RA'].map(s => J(tokens(s)) + '/' + expand(s)).join(' | '));
+  ok('AS, MS, MR, PE and RA emit no alias', ['AS', 'MS', 'MR', 'PE', 'RA', 'aortic stenosis', 'mitral stenosis'].every(s => tokens(s).length === 0), ['AS', 'PE', 'RA'].map(s => J(tokens(s))).join(' | '));
   ok('the alias list is version 1', M.VERSION === 1, String(M.VERSION));
 }
 
@@ -169,6 +167,16 @@ head('two notes, and a threshold the index does not hold');
      ffrScore('FFR < 0.8', 'lo').toFixed(2) + ' / ' + ffrScore('FFR < 0.85', 'lo').toFixed(2));
 }
 
+head('a long query that names an alias');
+{
+  const built = R.step(R.job([], [
+    { id: 'asked', title: '', tags: '', body: 'Restenosis in the proximal segment.' },
+    { id: 'other', title: '', tags: '', body: 'Percutaneous coronary intervention overview.' }]), 0, () => 0);
+  const stub = t => R.stubTerms(built, () => Object.keys(built.df).sort(), t);
+  const got = R.search(built, 'PCI restenosis segment', { kind: 'r', limit: 8 }, stub).map(h => h.meta.id);
+  ok('the words the fellow typed outrank the alias\'s other spelling, which is still found', got[0] === 'asked' && got.includes('other'), got.join(',') || '(none)');
+}
+
 head('a query that names only the publication');
 {
   const narrow = { id: 'narrow', title: 'Aortic stenosis', tags: '', body: 'Valve narrowing and the systolic jet.', source: 'Melrose monograph' };
@@ -246,8 +254,8 @@ head('the page and the ranker');
      med >= 0 && page.split('@@SLOT[src:src/core/medicalterms.js]@@').length === 2 && terms >= 0 && med > terms && tok > terms && med > tok,
      'terms ' + terms + ', tok ' + tok + ', medical ' + med);
   const src = blankComments(fs.readFileSync(path.join(ROOT, 'src', 'core', 'ranker.js'), 'utf8'));
-  ok('the ranker asks MedicalTerms for tokens, the query expansion and a sibling conflict',
-     src.includes('root.MedicalTerms.tokens') && src.includes('root.MedicalTerms.expand') && src.includes('root.MedicalTerms.conflicts'));
+  ok('the ranker asks MedicalTerms for tokens and a sibling conflict',
+     src.includes('root.MedicalTerms.tokens') && src.includes('root.MedicalTerms.conflicts'));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
