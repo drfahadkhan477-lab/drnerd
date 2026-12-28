@@ -884,7 +884,8 @@ results. The published count uses the split build measured from the licensed
 bank, and synthetic runs cannot write the recorded counts.
 
 `syntax` parses source and lists suites. CI runs the 180 suites in the logic job
-with headless Chromium available for assembly, then repeats them under `TZ=America/New_York` to catch local date and DST bugs.
+with headless Chromium available for assembly, several at once (`scripts/pooled.js`: the first step runs them, and each
+suite's own step reports and judges its result, or runs it where there is none), then repeats them under `TZ=America/New_York` to catch local date and DST bugs.
 If a suite stalls during that repeat or a local public test run, the test
 runner stops it, names the suite and continues to the remaining checks.
 GitHub also limits the execution time of the logic job.

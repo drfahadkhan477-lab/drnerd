@@ -342,5 +342,55 @@ head('several pure suites at once are each still judged alone');
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+head('a step that reports a suite run beside the others passes on that suite\'s own result, or not at all');
+{
+  const { spawnSync } = require('child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pooled-')), put = (f, t) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), t); };
+  for (const f of ['pooled.js', 'test-public.js', 'suite-pool.js', 'suitetime.js', 'gitenv.js']) put('scripts/' + f, fs.readFileSync(path.join(ROOT, 'scripts', f), 'utf8'));
+  /* Each writes down that it ran, so a step that ran it again is told from one that reported it. */
+  const body = (n, rest) => `require('fs').appendFileSync(require('path').join(__dirname, '..', 'ran'), '${n} '); ${rest}`;
+  put('tests/verify-good.js', body('good', "console.log('  PASS  zq good')"));
+  put('tests/verify-bad.js', body('bad', "console.log('  FAIL  zq bad'); process.exitCode = 3"));
+  put('tests/verify-dead.js', body('dead', "console.log('zq dead'); process.kill(process.pid, 'SIGKILL')"));
+  put('tests/verify-late.js', body('late', "console.log('  PASS  zq late')"));
+  const step = n => `      - name: ${n} (1 checks)\n        run: node scripts/pooled.js node tests/verify-${n}.js\n`;
+  put('.github/workflows/verify.yml', `jobs:\n  logic:\n    steps:\n${['good', 'bad', 'dead'].map(step).join('')}  public-browser:\n    steps:\n      - run: node tests/verify-zz.js\n`);
+  put('.github/workflows/verify-browser-shard.yml', 'jobs:\n');
+  const env = { ...process.env, RUNNER_TEMP: path.join(dir, 'tmp'), GITHUB_RUN_ID: '1', GITHUB_RUN_ATTEMPT: '1', GITHUB_SHA: 'a' }; fs.mkdirSync(env.RUNNER_TEMP);
+  const go = (args, more = {}) => { const r = spawnSync(process.execPath, ['scripts/pooled.js', ...args], { cwd: dir, encoding: 'utf8', env: { ...env, ...more } }); return { code: r.status, out: r.stdout + r.stderr }; };
+  const ran = () => { const t = fs.existsSync(path.join(dir, 'ran')) ? fs.readFileSync(path.join(dir, 'ran'), 'utf8').trim().split(' ').sort().join() : ''; fs.rmSync(path.join(dir, 'ran'), { force: true }); return t; };
+  const of = (n, more) => go(['node', `tests/verify-${n}.js`], more);
+
+  const first = go(['--all']);
+  ok('the first step runs each suite once and judges none: it passes over a failure', first.code === 0 && ran() === 'bad,dead,good' && /judges none/.test(first.out), `exit ${first.code}`);
+  const good = of('good'), bad = of('bad'), dead = of('dead');
+  ok('a suite that passed is its step\'s pass, with what it printed', good.code === 0 && /PASS  zq good/.test(good.out) && /exit 0/.test(good.out));
+  ok('one that failed is its own step\'s failure, with its FAIL line and exit code', bad.code === 3 && /FAIL  zq bad/.test(bad.out), `exit ${bad.code}`);
+  ok('one that was killed fails too', dead.code === 1 && /killed \(SIGKILL\)/.test(dead.out), `exit ${dead.code}`);
+  ok('and none of the three was run a second time', ran() === '');
+  const late = of('late');
+  ok('a suite with no result is run there, and says so', late.code === 0 && ran() === 'late' && /is run here/.test(late.out));
+  const others = [{ GITHUB_RUN_ID: '2' }, { GITHUB_RUN_ATTEMPT: '2' }, { GITHUB_SHA: 'b' }].map(m => [of('good', m).code, ran()].join());
+  ok('another run\'s, attempt\'s or commit\'s results are not this one\'s', others.join(' ') === '0,good 0,good 0,good', others.join(' '));
+  put('tests/verify-good.js', body('good', "console.log('  FAIL  zq changed'); process.exitCode = 1"));
+  ok('nor is a result of the file as it was before', of('good').code === 1 && ran() === 'good');
+  const file = path.join(env.RUNNER_TEMP, 'pooled-suites.json'), was = JSON.parse(fs.readFileSync(file, 'utf8'));
+  was.results['verify-bad'] = { status: null, signal: null, timedOut: true, ms: 9, stdout: 'zq half', stderr: '' }; fs.writeFileSync(file, JSON.stringify(was));
+  const slow = of('bad');
+  ok('one stopped at its limit fails, and is not given a second chance', slow.code === 1 && ran() === '' && /time limit/.test(slow.out), `exit ${slow.code}`);
+  fs.writeFileSync(file, '{"run":');
+  ok('a file cut short is no result: the suite is run', of('bad').code === 3 && ran() === 'bad');
+  ok('by hand, with no runner, a step just runs its suite', of('bad', { GITHUB_RUN_ID: '', RUNNER_TEMP: '' }).code === 3 && ran() === 'bad');
+  ok('what is not a suite is refused', [['--all', 'x'], ['tests/verify-bad.js'], ['node', 'tests/verify-gone.js'], ['node', 'scripts/pooled.js'], []].every(a => go(a).code === 2) && ran() === '');
+  fs.rmSync(dir, { recursive: true, force: true });
+
+  /* The workflow itself. */
+  const { jobBody } = require('../scripts/test-public.js');
+  const steps = jobBody(yml, 'logic').split(/\n      - /).slice(1), at = steps.findIndex(x => /\n        run: node scripts\/pooled\.js --all\s*(?:\n|$)/.test(x));
+  const suites = steps.map((x, k) => [k, x]).filter(([, x]) => /tests\/verify-/.test(x));
+  const bare = suites.filter(([k, x]) => k < at || !/\n        run: node scripts\/pooled\.js node tests\/verify-[a-z0-9-]+\.js\s*(?:\n|$)/.test(x) || /continue-on-error|\n        if:/.test(x));
+  ok('in the logic job they are run together first, and each step after reports one, and can fail', at > 0 && suites.length > 100 && !bare.length, bare.map(([, x]) => x.split('\n')[0].slice(0, 60)).join(' | ') || suites.length + ' steps');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

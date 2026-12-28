@@ -75,366 +75,369 @@ jobs:
               fi ;;
             *) echo "a $EVENT run adds no commits; verify-leakguard below reads the tree" ;;
           esac
+      # Run together here, reported one by one below: ../../scripts/pooled.js.
+      - name: run every suite below, several at once
+        run: node scripts/pooled.js --all
       - name: the offline Apex scorer preserves the provider and unmeasured criteria and rejects stale reviews (54 checks)
-        run: node tests/verify-apex-eval-offline.js
+        run: node scripts/pooled.js node tests/verify-apex-eval-offline.js
       - name: offline Apex review flags new units and comparisons, checks polarity, and leaves missing evidence unmeasured (6 checks)
-        run: node tests/verify-groundaudit-pure.js
+        run: node scripts/pooled.js node tests/verify-groundaudit-pure.js
       - name: note-specific review schedules validate dates and wait for the local due day, and a note's recall schedule is its valid one or an empty one (15 checks)
-        run: node tests/verify-notereviews-pure.js
+        run: node scripts/pooled.js node tests/verify-notereviews-pure.js
       - name: cancelled Apex responses cannot execute tools (2 checks)
-        run: node tests/verify-apex-cancel.js
+        run: node scripts/pooled.js node tests/verify-apex-cancel.js
       - name: offline Apex cache usage is measured from saved Gemini and Claude exchanges (2 checks)
-        run: node tests/verify-apex-cache-usage.js
+        run: node scripts/pooled.js node tests/verify-apex-cache-usage.js
       - name: FSRS-5–derived scheduling (168 checks)
-        run: node tests/verify-fsrs.js
+        run: node scripts/pooled.js node tests/verify-fsrs.js
       - name: the scheduler against ts-fsrs, on our own weights (18 checks)
-        run: node tests/verify-oracle.js
+        run: node scripts/pooled.js node tests/verify-oracle.js
       - name: the Cloudflare Worker request handler (241 checks)
-        run: node tests/verify-worker.js
+        run: node scripts/pooled.js node tests/verify-worker.js
       - name: the cardiac cycle's physics (23 checks)
-        run: node tests/verify-physio-pure.js
+        run: node scripts/pooled.js node tests/verify-physio-pure.js
       - name: the 12-lead's geometry and morphology (47 checks)
-        run: node tests/verify-leads-pure.js
+        run: node scripts/pooled.js node tests/verify-leads-pure.js
       - name: the ZIP reader's memory ceiling (23 checks)
-        run: node tests/verify-zip.js
+        run: node scripts/pooled.js node tests/verify-zip.js
       - name: the calibration arithmetic, and first tries counted once (66 checks)
-        run: node tests/verify-calib-pure.js
+        run: node scripts/pooled.js node tests/verify-calib-pure.js
       - name: the palette patches' quoted contrast figures are real (21 checks)
-        run: node tests/verify-palette-pure.js
+        run: node scripts/pooled.js node tests/verify-palette-pure.js
       - name: the vendored libraries (figure viewer, pen) are the ones recorded, whole, and their licences ship with them (16 checks)
-        run: node tests/verify-vendor-pure.js
+        run: node scripts/pooled.js node tests/verify-vendor-pure.js
       - name: the home strip's rotation never repeats and excludes vfib (34 checks)
-        run: node tests/verify-herorhythm-pure.js
+        run: node scripts/pooled.js node tests/verify-herorhythm-pure.js
       - name: a corpus with no figures in it still builds (8 checks)
-        run: node tests/verify-refimg-pure.js
+        run: node scripts/pooled.js node tests/verify-refimg-pure.js
       - name: the Pencil width curve, without a canvas (45 checks)
-        run: node tests/verify-pencil-pure.js
+        run: node scripts/pooled.js node tests/verify-pencil-pure.js
       - name: the Living Diagram's timing and view-cycling, without a screen (31 checks)
-        run: node tests/verify-livingdiagram-pure.js
+        run: node scripts/pooled.js node tests/verify-livingdiagram-pure.js
       - name: the conduction pathway fires in order, against real timing (25 checks)
-        run: node tests/verify-conductionwave-pure.js
+        run: node scripts/pooled.js node tests/verify-conductionwave-pure.js
       - name: the coronary tree's branch geometry and flow-glow curve (29 checks)
-        run: node tests/verify-coronarytree-pure.js
+        run: node scripts/pooled.js node tests/verify-coronarytree-pure.js
       - name: the engine is a flag, not thirty-four hardcoded copies of one (131 checks)
-        run: node tests/verify-engine.js
+        run: node scripts/pooled.js node tests/verify-engine.js
       - name: the licensed question bank cannot be committed (191 checks)
-        run: node tests/verify-leakguard.js
+        run: node scripts/pooled.js node tests/verify-leakguard.js
       - name: the built file cuts into the app and its payloads losslessly, and the app carries none of the bank (47 checks)
-        run: node tests/verify-app-slots-pure.js
+        run: node scripts/pooled.js node tests/verify-app-slots-pure.js
       - name: the app assembles from app/systole.html, the export and the repository (31 checks)
-        run: node tests/verify-assemble-pure.js
+        run: node scripts/pooled.js node tests/verify-assemble-pure.js
       - name: a bank folder or package builds the app its export builds, byte for byte; ACCSAP's corrections touch its bank alone; and a bank the iPad would refuse is refused, naming no question text (53 checks)
-        run: node tests/verify-bankbuild-pure.js
+        run: node scripts/pooled.js node tests/verify-bankbuild-pure.js
       - name: a bank of your own is built from study files you have reviewed, and from nothing less (61 checks)
-        run: node tests/verify-buildbank-pure.js
+        run: node scripts/pooled.js node tests/verify-buildbank-pure.js
       - name: a licensed bank's export becomes a bank the app runs on, and a file that cannot be read as one is refused without a word of it (76 checks)
-        run: node tests/verify-importbank-pure.js
+        run: node scripts/pooled.js node tests/verify-importbank-pure.js
       - name: a piece carved out of the shell loses nothing, and the committed app/ is whole (68 checks)
-        run: node tests/verify-carve-pure.js
+        run: node scripts/pooled.js node tests/verify-carve-pure.js
       - name: the synthetic export builds the real app, and is marked so its run is never recorded (32 checks)
-        run: node tests/verify-synthetic-pure.js
+        run: node scripts/pooled.js node tests/verify-synthetic-pure.js
       - name: each heart sound and murmur is on the valve events physio measures, with the shape and pitch of its lesion (64 checks)
-        run: node tests/verify-lab-pure.js
+        run: node scripts/pooled.js node tests/verify-lab-pure.js
       - name: the study plan fits the time, puts the most forgotten first and the weak chapters next, and never throws on damaged data, and its intervals hold the truth as often as they say (79 checks)
-        run: node tests/verify-plan-pure.js
+        run: node scripts/pooled.js node tests/verify-plan-pure.js
       - name: a timed block is the size asked, counts only the time the app is on screen, scores a blank as wrong once, and is read back from storage whole or not at all (169 checks)
-        run: node tests/verify-mockexam-pure.js
+        run: node scripts/pooled.js node tests/verify-mockexam-pure.js
       - name: a flag is an id kept once and in order, read back only if it is nothing but ids; the flagged deck holds the questions the bank has; a note or a mark lists a question, found by every word typed (103 checks)
-        run: node tests/verify-flagset-pure.js
+        run: node scripts/pooled.js node tests/verify-flagset-pure.js
       - name: Apex is told how the fellow answers (certain and wrong, why they miss, pace, the last mock block) only with the samples to say, what they chose on the question open, and their recent misses, and in grounded mode never which option or whether it was right (160 checks)
-        run: node tests/verify-apexsignals-pure.js
+        run: node scripts/pooled.js node tests/verify-apexsignals-pure.js
       - name: the page's own Apex code, cut from the shell, tells it what the fellow did in both modes and the key never in grounded mode, its misses, plan and flagged-quiz tools answer, and every tool refuses while a mock block is open (69 checks)
-        run: node tests/verify-apexctx-pure.js
+        run: node scripts/pooled.js node tests/verify-apexctx-pure.js
       - name: questions on one topic are gathered into a run by their distinctive words, never across chapters, never as a pair (35 checks)
-        run: node tests/verify-topicrun-pure.js
+        run: node scripts/pooled.js node tests/verify-topicrun-pure.js
       - name: a gap Apex noted is read as the two things it names; a review deals a question on the other side straight after one on a side, keeps every due card, and takes chapters in turn, as the mock block does (37 checks)
-        run: node tests/verify-confusable-pure.js
+        run: node scripts/pooled.js node tests/verify-confusable-pure.js
       - name: one circulation of elastance chambers, valves with leaflets and blood with mass, and Windkessel beds makes each lesion fall in its textbook ranges, keeps its blood, settles, opens a valve only on a forward gradient and passes nothing once it is shut, and hands the views one beat whose events are where its leaflets open and seal and whose loop has its corners on its own lines and moves under each PV intervention as the textbook says and whose leaks run backward and whose two heart sounds split as the textbook says, and gives the 3D heart each lesion read off its beat (161 checks)
-        run: node tests/verify-circulation-pure.js
+        run: node scripts/pooled.js node tests/verify-circulation-pure.js
       - name: a spoken answer is understood as speech recognition delivers it, a doubtful one is asked again, and the session ends with a summary (38 checks)
-        run: node tests/verify-voice-pure.js
+        run: node scripts/pooled.js node tests/verify-voice-pure.js
       - name: every icon the app names is drawn by the one sprite in the page, and no symbol is defined anywhere else (7 checks)
-        run: node tests/verify-icons-pure.js
+        run: node scripts/pooled.js node tests/verify-icons-pure.js
       - name: each pressure tracing shows what it is named for, measured from the curve, and the drill offers what is due and the look-alikes (104 checks)
-        run: node tests/verify-drills-pure.js
+        run: node scripts/pooled.js node tests/verify-drills-pure.js
       - name: the release gate never claims more than it measured (98 checks)
-        run: node tests/verify-release.js
+        run: node scripts/pooled.js node tests/verify-release.js
       - name: a structurally broken question is caught, a sound one is left alone (24 checks)
-        run: node tests/verify-contentrules.js
+        run: node scripts/pooled.js node tests/verify-contentrules.js
       - name: an inference is not read back as something the fellow said (31 checks)
-        run: node tests/verify-memory-pure.js
+        run: node scripts/pooled.js node tests/verify-memory-pure.js
       - name: text inside a figure is data, never an instruction (29 checks)
-        run: node tests/verify-vision-pure.js
+        run: node scripts/pooled.js node tests/verify-vision-pure.js
       - name: a torn store costs the profile line, never the turn (21 checks)
-        run: node tests/verify-profile-pure.js
+        run: node scripts/pooled.js node tests/verify-profile-pure.js
       - name: imported figures survive a note list that has not loaded (63 checks)
-        run: node tests/verify-refassets-pure.js
+        run: node scripts/pooled.js node tests/verify-refassets-pure.js
       - name: every arrhythmia the picker offers has something that draws it, and the base engine draws a beat, its rhythms and the page's table as written (35 checks)
-        run: node tests/verify-rhythms-pure.js
+        run: node scripts/pooled.js node tests/verify-rhythms-pure.js
       - name: nothing in src/ uses syntax an iPad cannot parse (61 checks)
-        run: node tests/verify-ipad-pure.js
+        run: node scripts/pooled.js node tests/verify-ipad-pure.js
       - name: the newer copy survives and a refused write is not lost (164 checks)
-        run: node tests/verify-store-pure.js
+        run: node scripts/pooled.js node tests/verify-store-pure.js
       - name: the counts in the docs are the counts the tests produced (51 checks)
-        run: node tests/verify-stats.js
+        run: node scripts/pooled.js node tests/verify-stats.js
       - name: a stem that points at a picture is caught, and the count is honest (36 checks)
-        run: node tests/verify-figaudit.js
+        run: node scripts/pooled.js node tests/verify-figaudit.js
       - name: a dead suite is diagnosed by what killed it, not by what it last printed (32 checks)
-        run: node tests/verify-cause-pure.js
+        run: node scripts/pooled.js node tests/verify-cause-pure.js
       - name: nothing a model says can become something the page runs (81 checks)
-        run: node tests/verify-md-pure.js
+        run: node scripts/pooled.js node tests/verify-md-pure.js
       - name: a refused request is told as what it is, the provider's words escaped, and the response read no more than it was (89 checks)
-        run: node tests/verify-providererror-pure.js
+        run: node scripts/pooled.js node tests/verify-providererror-pure.js
       - name: one request to Gemini is asked again only where waiting can help, and a stop is a stop (46 checks)
-        run: node tests/verify-geminifetch-pure.js
+        run: node scripts/pooled.js node tests/verify-geminifetch-pure.js
       - name: one turn with Gemini asks the right model with the key it began with, and keeps only a complete explanation, for fifteen minutes, under a name that changes with every setting it was asked under (55 checks)
-        run: node tests/verify-geminiturn-pure.js
+        run: node scripts/pooled.js node tests/verify-geminiturn-pure.js
       - name: one completion for Apex with no tools is asked only where it may be, on the model it should be, and never throws, and a Gemini key's validation is asked as it was and handed back as it comes (25 checks)
-        run: node tests/verify-oneshot-pure.js
+        run: node scripts/pooled.js node tests/verify-oneshot-pure.js
       - name: a Gemini key's model pages are asked with each token, five at most, and every way it fails is said (14 checks)
-        run: node tests/verify-geminimodels-pure.js
+        run: node scripts/pooled.js node tests/verify-geminimodels-pure.js
       - name: a toast made once above the home indicator, to the top of whichever scrolls, the theme as the browser reads it, every screen's ENV keys into the page's own functions, a screen change drawn through one view transition with everything else drawn at once, and the reading settings applied where they are measured, the figure beside its stem only where two columns fit, and Home, the Lab, Practice and Labs reached as the page reached them (111 checks)
-        run: node tests/verify-page-pure.js
+        run: node scripts/pooled.js node tests/verify-page-pure.js
       - name: every function at the top of the shell is a call into a module or placed by part 7's design, each placed once and still the page's own, the dead named nowhere else, and the design's table and the E1 panel saying the same, and no ENV reading a name declared below it as the script loads (13 checks)
-        run: node tests/verify-e1done-pure.js
+        run: node scripts/pooled.js node tests/verify-e1done-pure.js
       - name: a record another window wrote is taken through the page only when it is new and valid, read as stored now, and drawn where it shows but never over a field being typed in or a hidden window, and the page keeps seven one-line names above its three listeners (33 checks)
-        run: node tests/verify-shared-pure.js
+        run: node scripts/pooled.js node tests/verify-shared-pure.js
       - name: the trace monitor sweeps each frame from the page's rhythm generator, waits out of view, draws one still strip under reduced motion, its blip is a beat or a flatline taken down on time, and the page keeps ECGMonitor as a const above every monitor it makes (29 checks)
-        run: node tests/verify-ecgmonitor-pure.js
+        run: node scripts/pooled.js node tests/verify-ecgmonitor-pure.js
       - name: the voice session speaks and listens only where the browser does both, hears one answer or none, closes its listener the moment it stops, drives the quiz as a tap would, and the page keeps eight one-line names over its env (46 checks)
-        run: node tests/verify-voicesession-pure.js
+        run: node scripts/pooled.js node tests/verify-voicesession-pure.js
       - name: what the split build lifts out of the page is loaded once when first wanted, a failed load asked again, and the page's six names are one line each above the load's first ask (35 checks)
-        run: node tests/verify-lazy-pure.js
+        run: node scripts/pooled.js node tests/verify-lazy-pure.js
       - name: the Settings sheet draws its rows, keeps and applies each choice in the page's order, opens and closes as it did, and the page's twenty names are one line each over its env (40 checks)
-        run: node tests/verify-settings-pure.js
+        run: node scripts/pooled.js node tests/verify-settings-pure.js
       - name: a deployment's Worker settings run offline through the Worker's own handler - an open relay, a counter with no D1, each role's minute and day, a second person, a respelled address, the models allowed and preview sharing production's counter each said, and five Workers broken on purpose each caught (34 checks)
-        run: node tests/verify-workerpolicy-pure.js
+        run: node scripts/pooled.js node tests/verify-workerpolicy-pure.js
       - name: the bank a device's records belong to - the identity check bounded however its transaction stops, late answers ignored, waiting writes kept, a foreign database shut; backups judged against the profile's anchor with no chains; and a test's provider stub matched by exact origin (52 checks)
-        run: node tests/verify-bankidentity-pure.js
+        run: node scripts/pooled.js node tests/verify-bankidentity-pure.js
       - name: where a personal API key is kept - blank in what localStorage gets unless remembered, this session's copy in sessionStorage, an older saved key kept as migrated, a removal done only when neither store holds it, and the page writing the settings only through it (46 checks)
-        run: node tests/verify-aikeys-pure.js
+        run: node scripts/pooled.js node tests/verify-aikeys-pure.js
       - name: the progress record is written whole, at once, with a newer copy's fields carried through and never while the page restores or waits to reload, read at launch, and taken from another window only as a restore would take it (63 checks)
-        run: node tests/verify-progress-pure.js
+        run: node scripts/pooled.js node tests/verify-progress-pure.js
       - name: a related question's card escapes every word from the bank, marks only the right option, the page keeps no markup of its own, opening it closes what was open and listens for Escape, and closing it takes an open figure down at once (29 checks)
-        run: node tests/verify-peek-pure.js
+        run: node scripts/pooled.js node tests/verify-peek-pure.js
       - name: each mode asks the deck it should, says why when there is none, and never shuffles a review or a plan, and the question on screen, the session and the Certain-and-wrong questions are read as the page read them, and a review session is dealt as the page dealt it (31 checks)
-        run: node tests/verify-quizdeck-pure.js
+        run: node scripts/pooled.js node tests/verify-quizdeck-pure.js
       - name: a question's recall, a chapter's mastery, the Brain page's neurons, the mean recall, the week's due cards, the questions started and the last thirty days are worked out as the screens read them, by the calendar (37 checks)
-        run: node tests/verify-progressstats-pure.js
+        run: node scripts/pooled.js node tests/verify-progressstats-pure.js
       - name: the page's small text helpers, a value escaped for HTML, a line icon and a chapter's, a string clipped at a word, a fill's ink, a question's shares, a shuffled copy by the rand given, and the greeting for an hour, and a screen's hidden heading (37 checks)
-        run: node tests/verify-textkit-pure.js
+        run: node scripts/pooled.js node tests/verify-textkit-pure.js
       - name: one row of the review log holds what was recorded and nothing it was not, its days since the last review counted on the calendar (44 checks)
-        run: node tests/verify-reviewlog-pure.js
+        run: node scripts/pooled.js node tests/verify-reviewlog-pure.js
       - name: a pen point keeps what a screen can show, points a line already describes are dropped and a corner kept, and an outline is filled as one curved path (16 checks)
-        run: node tests/verify-stroke-pure.js
+        run: node scripts/pooled.js node tests/verify-stroke-pure.js
       - name: a figure's width and height are read from its own header, in each format the notes can hold, from the header alone, and nothing is said for what cannot be read (36 checks)
-        run: node tests/verify-imagesize-pure.js
+        run: node scripts/pooled.js node tests/verify-imagesize-pure.js
       - name: a text becomes the terms the search scores, without stopwords, numbers or short words but clinical abbreviations, its forms stemmed to meet (23 checks)
-        run: node tests/verify-terms-pure.js
+        run: node scripts/pooled.js node tests/verify-terms-pure.js
       - name: an unambiguous abbreviation and its full name retrieve each other, STEMI stays apart from NSTEMI and LBBB from RBBB, a comparator keeps its number, a negated word is marked, and a query that names only a note's source retrieves that note (46 checks)
-        run: node tests/verify-medicalterms-pure.js
+        run: node scripts/pooled.js node tests/verify-medicalterms-pure.js
       - name: a pearl's measurements are marked after escaping and never inside an entity, and its chapter is the bank's whose name its note holds (19 checks)
-        run: node tests/verify-pearl-pure.js
+        run: node scripts/pooled.js node tests/verify-pearl-pure.js
       - name: a fence is made from random bytes and kept for a request, a note cannot forge one, and every block of a request is on its fence (22 checks)
-        run: node tests/verify-fence-pure.js
+        run: node scripts/pooled.js node tests/verify-fence-pure.js
       - name: every theme is one the app can draw, a saved choice is its theme or Auto, and the script before paint draws each as the table says, and a theme's row in Settings (35 checks)
-        run: node tests/verify-themes-pure.js
+        run: node scripts/pooled.js node tests/verify-themes-pure.js
       - name: a point per question in the brain, each in its state; the Apex button wears it and Apex opens on it, where a question is picked and gone to and the session asked about; one motion, which rests, and the session's model is read from S as the page read it (77 checks)
-        run: node tests/verify-sessionbrain-pure.js
+        run: node scripts/pooled.js node tests/verify-sessionbrain-pure.js
       - name: the build's notes reach a device and are kept up to date, and a note the fellow wrote or edited is never touched (23 checks)
-        run: node tests/verify-refseed-pure.js
+        run: node scripts/pooled.js node tests/verify-refseed-pure.js
       - name: only an all deck is kept, twelve at most, and a kept deck comes back as it was or not at all, and the deck on screen is kept, saved and cleared as the page did it (36 checks)
-        run: node tests/verify-resume-pure.js
+        run: node scripts/pooled.js node tests/verify-resume-pure.js
       - name: a first miss is dealt again at the end of a practice deck, the missed list keeps a question until it is right on two days, and a reason is suggested only where the answer says it (44 checks)
-        run: node tests/verify-weaklist-pure.js
+        run: node scripts/pooled.js node tests/verify-weaklist-pure.js
       - name: one press zooms 1.4 times about the middle, held between fitted and the most allowed, Fit goes back, and the readout and the zoomed mark keep with the level; and a figure opens with the others of its group, at its own place (28 checks)
-        run: node tests/verify-figzoom-pure.js
+        run: node scripts/pooled.js node tests/verify-figzoom-pure.js
       - name: batch work on your own notes sends nothing that is not yours, shares one cached prefix, and keeps only a contradiction whose quotes are in your notes and a question that cites them (37 checks)
-        run: node tests/verify-notesbatch-pure.js
+        run: node scripts/pooled.js node tests/verify-notesbatch-pure.js
       - name: Grounded prompt and tool searches measure lookup rank, sibling exclusion and comparison coverage in both library orders (14 checks)
-        run: node tests/verify-apex-retrieval-pure.js
+        run: node scripts/pooled.js node tests/verify-apex-retrieval-pure.js
       - name: the search index and its ranking, held rule by rule - rarer words, the notes' boost, the phrase credit, kind, exclusion, the weak tail and stubs (33 checks)
-        run: node tests/verify-ranker-pure.js
+        run: node scripts/pooled.js node tests/verify-ranker-pure.js
       - name: each of Apex's tools as the model calls it - refused in a mock block, grounded search within the reply's budget, no withdrawn question opened, the quiz's filters (66 checks)
-        run: node tests/verify-apextools-pure.js
+        run: node scripts/pooled.js node tests/verify-apextools-pure.js
       - name: what Apex is handed from the library - grounded, the notes alone in the fence and the budget, or a refusal; open, the fellow's words and notes first, and the system prompt is the prompt then the grounding rule, the strings the page gave; what Apex is told of the fellow and the question, and a turn's instruction (40 checks)
-        run: node tests/verify-apexcontext-pure.js
+        run: node scripts/pooled.js node tests/verify-apexcontext-pure.js
       - name: what Apex keeps from a sitting - once, only where a model can be asked, three lines at most, each its own reading (17 checks)
-        run: node tests/verify-apexsummary-pure.js
+        run: node scripts/pooled.js node tests/verify-apexsummary-pure.js
       - name: the pen's layer over a host - a canvas only with ink or a pen in hand, the palm ignored near the Pencil, a stroke kept and saved, the eraser's reach, the live canvas, and whether a question carries marks (51 checks)
-        run: node tests/verify-ink-pure.js
+        run: node scripts/pooled.js node tests/verify-ink-pure.js
       - name: the ECG along the pearl's card - only on Home's first page and visible, once per column, the contrast budget halved when dark, the tail one stroke, still under reduced motion (31 checks)
-        run: node tests/verify-pearlcurrent-pure.js
+        run: node scripts/pooled.js node tests/verify-pearlcurrent-pure.js
       - name: the 3D heart on Home - built once at the bake's grid, then moved and woken, the photograph without WebGL2, a lost context rebuilt, and in the split build the first draw waits for the module (107 checks)
-        run: node tests/verify-heroheart-pure.js
+        run: node scripts/pooled.js node tests/verify-heroheart-pure.js
       - name: importing into the library - notes by section, figures stored and linked by path, a zip without its macOS shadows, a summary that says what was lost (29 checks)
-        run: node tests/verify-refimporter-pure.js
+        run: node scripts/pooled.js node tests/verify-refimporter-pure.js
       - name: the figure viewer - only figures with a picture, a broken one shown as the message, the latest open wins, its zoom bar, caption and keys, the page held still (42 checks)
-        run: node tests/verify-figviewer-pure.js
+        run: node scripts/pooled.js node tests/verify-figviewer-pure.js
       - name: connecting Apex - no message carries a key, the saved connection tested, another vendor's key refused, the models asked for and kept, nothing once Settings closes, and its markup with model names escaped (73 checks)
-        run: node tests/verify-apexsetup-pure.js
+        run: node scripts/pooled.js node tests/verify-apexsetup-pure.js
       - name: annotation rail and sticky notes - tools, colours, undo, placement, dragging, typing and handwriting (82 checks)
-        run: node tests/verify-rail-pure.js
+        run: node scripts/pooled.js node tests/verify-rail-pure.js
       - name: the Brain page, live - never with reduced motion, thirty draws a second at most, paused while covered, sparks and flashes drawn, still under a finger, reading the layout the Brain page keeps (31 checks)
-        run: node tests/verify-brainlive-pure.js
+        run: node scripts/pooled.js node tests/verify-brainlive-pure.js
       - name: the pearl's card fitted - the largest text that fits, a figure giving way then folding, then dense, then Show all, a cut pearl passed over, measured once a frame (41 checks)
-        run: node tests/verify-pearlfit-pure.js
+        run: node scripts/pooled.js node tests/verify-pearlfit-pure.js
       - name: the on-device self-test - every figure counted, twenty-four measured as drawn, storage and sideways checked, a throw a failure, runs queued, the panel honest (29 checks)
-        run: node tests/verify-selftest-pure.js
+        run: node scripts/pooled.js node tests/verify-selftest-pure.js
       - name: an expired sign-in's HTML page is told from data, the sign-in probe from the manifest it asked for, and a figure from anything that is not an ok image, and the Claude adapter's check throws only on the sign-in page, and the sign-in bar asked at most every thirty seconds, online, and shown once (20 checks)
-        run: node tests/verify-accessgate-pure.js
+        run: node scripts/pooled.js node tests/verify-accessgate-pure.js
       - name: the public build - no Worker, a header policy, no bank, figures or notes, the public and code-only flags, and build-pwa refusing --public without its own folders or an --out it would empty that is not a build folder (60 checks)
-        run: node tests/verify-public-pure.js
+        run: node scripts/pooled.js node tests/verify-public-pure.js
       - name: Android Digital Asset Links and the Bubblewrap manifest from the public build (7 checks)
-        run: node tests/verify-assetlinks-pure.js
+        run: node scripts/pooled.js node tests/verify-assetlinks-pure.js
       - name: the public shell ships both files and reports its transfer size (3 checks)
-        run: node tests/verify-publicbudget-pure.js
+        run: node scripts/pooled.js node tests/verify-publicbudget-pure.js
       - name: a bank picked on the device - its name and id, a CSV or JSON list made into a package the import screen accepts, refusals by row, a zip's bank file and figures, and a module that can be inlined (34 checks)
-        run: node tests/verify-bankimport-pure.js
+        run: node scripts/pooled.js node tests/verify-bankimport-pure.js
       - name: a progress record the app wrote is restored as it was, one it never wrote is refused whole before anything is taken, and an export leaves out what a restore would refuse, and the streak and the day's answers, ratings and sessions are counted as the page counted them (71 checks)
-        run: node tests/verify-progressdata-pure.js
+        run: node scripts/pooled.js node tests/verify-progressdata-pure.js
       - name: an encrypted backup is the five fields of its envelope, opened only at its fixed cost with its format and version as additional data, refusing what is damaged, the same letters open it however they were typed, and a new one needs twelve characters (24 checks)
-        run: node tests/verify-backupcrypto-pure.js
+        run: node scripts/pooled.js node tests/verify-backupcrypto-pure.js
       - name: the frame meter counts a canvas's frames, not its draw calls, a canvas apart from another, and what was drawn off screen or behind a hidden page outside an animation frame (28 checks)
-        run: node tests/verify-framemeter-pure.js
+        run: node scripts/pooled.js node tests/verify-framemeter-pure.js
       - name: an imported file becomes notes, its front matter read and never a note, one note per heading outside a fenced block, and an image link finds its figure only where the match is unique (30 checks)
-        run: node tests/verify-refimport-pure.js
+        run: node scripts/pooled.js node tests/verify-refimport-pure.js
       - name: a review session is every due card then new questions across chapters up to its size, and an interval is said in days, weeks or months, and the day's queue is noted as the page noted it (49 checks)
-        run: node tests/verify-reviewqueue-pure.js
+        run: node scripts/pooled.js node tests/verify-reviewqueue-pure.js
       - name: the one next step on Home, in its order (what was left within a shift, what is due, what was left before, minutes of the plan), a long backlog cut to a session that says of how many, and each step an action the page has with the data it reads (29 checks)
-        run: node tests/verify-nextstep-pure.js
+        run: node scripts/pooled.js node tests/verify-nextstep-pure.js
       - name: what Apex sends and reads back is the window, the request and the stream it should be, whatever the chunk boundaries, with every signature kept, and the connection in use is the provider's own settings; the page's side of a turn, its stream painted, the relay remembered and a refusal said; another provider chosen (207 checks)
-        run: node tests/verify-apexwire-pure.js
+        run: node scripts/pooled.js node tests/verify-apexwire-pure.js
       - name: a turn's state is one object the page holds once, and each old name is a view of its own field; what a tool queued opens once the reply is in (31 checks)
-        run: node tests/verify-apexturn-pure.js
+        run: node scripts/pooled.js node tests/verify-apexturn-pure.js
       - name: the loop that runs a turn keeps its rules, stopped, explain-only, cut off, interrupted or too long, and the page hands it its own parts (76 checks)
-        run: node tests/verify-apexloop-pure.js
+        run: node scripts/pooled.js node tests/verify-apexloop-pure.js
       - name: the results screen says the score, the chapters answered and what to do next, changes nothing it is given, names actions where it had inline handlers, and the page hands it its own state and helpers (66 checks)
-        run: node tests/verify-results-pure.js
+        run: node scripts/pooled.js node tests/verify-results-pure.js
       - name: the Memory screen shows what Apex has kept in four groups, each memory with its words, its day and a Delete that carries its id as data, names actions where it had inline handlers, and its wiring, moved from the page, asks before it deletes and opens the screen as the page did (50 checks)
-        run: node tests/verify-memoryscreen-pure.js
+        run: node scripts/pooled.js node tests/verify-memoryscreen-pure.js
       - name: a tap on a data-action calls that action from the page's table, the nearest one winning, and nothing outside the table or the root; a scroll caught as it goes down, for the element scrolled alone (22 checks)
-        run: node tests/verify-actions-pure.js
+        run: node scripts/pooled.js node tests/verify-actions-pure.js
       - name: the Rhythm Lab's markup says what is chosen, offers what the view allows, draws a 12-lead only where one is modelled, names every element the mounts look up, and names actions where it had inline handlers; a lead's card; the lab's state, one object read from what was saved; the cycle panel's caption; what a tap on a rhythm or a cycle chip does; the beat handed to the diagram and the caption painted; and the mounts of the monitor, the 12-lead and the cycle (130 checks)
-        run: node tests/verify-rhythmlab-pure.js
+        run: node scripts/pooled.js node tests/verify-rhythmlab-pure.js
       - name: the annotations screen draws a row for each annotated question, says which of two things no rows means, the page repaints on typing what the screen itself draws, and its box and buttons name actions where they had inline handlers; and its wiring, which keeps what is typed, clears it on the way in, practises the rows shown and jumps to a tapped row (59 checks)
-        run: node tests/verify-annotations-pure.js
+        run: node scripts/pooled.js node tests/verify-annotations-pure.js
       - name: the mock report says the score, the time, the flags as the Flagged list is now, the slowest and each chapter weakest first, the page's line grades a block through the real MockExam, its buttons name actions where they had inline handlers, and its wiring opens the report and reviews a block as the page did (64 checks)
-        run: node tests/verify-mockreport-pure.js
+        run: node scripts/pooled.js node tests/verify-mockreport-pure.js
       - name: the topic search marks the words typed in escaped text, lists each match with its chapter, flags, stem and answer, the page's line draws a search over its own helpers, its controls name actions where they had inline handlers, and its wiring searches, waits for typing, keeps the caret, opens and quizzes as the page did (83 checks)
-        run: node tests/verify-search-pure.js
+        run: node scripts/pooled.js node tests/verify-search-pure.js
       - name: the Study screen draws the chapters, the review queue, the study plan and the exam date, and its cards only when there is something, the page works out the topic runs first, its controls name actions where they had inline handlers, and its wiring opens, plans, runs, dates and clears the flags in two taps as the page did, and its topic runs are worked out once for each count and drawn first, the page's old names views of their state (107 checks)
-        run: node tests/verify-study-pure.js
+        run: node scripts/pooled.js node tests/verify-study-pure.js
       - name: the reference library shows a page of notes and a pager, one note on its own, and the form as editing needs it, the page's line draws it through its own refCard(), its buttons name actions where they had inline handlers, and its wiring pages, saves, edits, deletes, exports and opens as the page did, and one note's card escapes what it is given, shows eight tags and counts the rest, and nests an excerpt's headings under its title, and the library reads its notes newest first and the note looked at (98 checks)
-        run: node tests/verify-refs-pure.js
+        run: node scripts/pooled.js node tests/verify-refs-pure.js
       - name: the question screen shows the question before and after answering, the reveal, how sure and why missed, the review ratings with when each card comes back over the real FSRS, the question's figures as cards with the one enlarged, and its buttons name actions where they had inline handlers, answering and moving through a quiz answer, finish a deck and go to any question, marking it sets how sure, why missed and the flag in place, rating it schedules and moves on, starting it deals, resumes or says why there is nothing in the page's order, and its figure zoom and keys work as the page's did, an answer is felt, recorded, given its first card and said aloud as the page did it, and a question is reached, restored and started again as the page did it (210 checks)
-        run: node tests/verify-quiz-pure.js
+        run: node scripts/pooled.js node tests/verify-quiz-pure.js
       - name: a mock block shows the question, clock, pace, flag and grid, paused or not, and the summary before handing in, the page's line draws a block over the real MockExam, its buttons name actions where they had inline handlers, working the block chooses, flags, moves, pauses, repaints and takes keys, its clock mounts, ticks, says and stops, a block starts, resumes and is handed in as the page did, and what it reads of the bank and progress is MockExam's (163 checks)
-        run: node tests/verify-mock-pure.js
+        run: node scripts/pooled.js node tests/verify-mock-pure.js
       - name: the Sessions screen shows the mock exam's card, a block in progress or one to set up, and the voice card, the page's lines draw it over its own setMockCfg() and the real MockExam, its controls name actions where they had inline handlers, and its wiring keeps a setting, asks twice to discard and opens the screen as the page did (88 checks)
-        run: node tests/verify-sessions-pure.js
+        run: node scripts/pooled.js node tests/verify-sessions-pure.js
       - name: the Progress screen shows the tiles, retention, calibration, the mock blocks, weekly activity, thirty days, mastery and the reader's data, the page's line draws it over the real Calib, FSRS, ReviewQueue and MockExam, and its buttons name actions where they had inline handlers; and its way in, its reset, the confirmation of a saved backup and the start of the survey, the figures card's count, download, Stop and paint, and export and import, as the page did them, and its own six functions as one line each over STATS_ENV, the next seven and the last thirty days by the calendar (282 checks)
-        run: node tests/verify-statsscreen-pure.js
+        run: node scripts/pooled.js node tests/verify-statsscreen-pure.js
       - name: the home screen's three pages show the pearl, the hero and the session strip, the labs and study tools, the brain and its chosen neuron, and the page's lines draw them over its own pearl, the real FSRS and BrainMap, and its buttons, keys and scrolls name actions where they had inline handlers; and the pearl's steps, the question of the day beside the pearl, and the Brain door's bullseye and words, and the greeting and the welcome as one line each over HOME_ENV, and the Brain page's own over BRAIN_ENV with the layout kept until the neurons change, and the pearl and the draw over HOME_STATE, and the E1 panel's count of screens the map's (302 checks)
-        run: node tests/verify-homescreen-pure.js
+        run: node scripts/pooled.js node tests/verify-homescreen-pure.js
       - name: the question of the day - only a whole question with no figure, the same all day, Another never the one shown, the streak by the calendar, the first answer kept, and the card before and after (61 checks)
-        run: node tests/verify-dailyq-pure.js
+        run: node scripts/pooled.js node tests/verify-dailyq-pure.js
       - name: the Brain door's bullseye - a segment per chapter, fills in proportion, drawn sharp, easing from what was shown, stopped when hidden or out of view, still with Reduce Motion (43 checks)
-        run: node tests/verify-bullseye-pure.js
+        run: node scripts/pooled.js node tests/verify-bullseye-pure.js
       - name: the Apex panel shows its head, the setup where there is no key, the thread, what a reply drew on, its figures, the prompts and the box, and the page's lines draw it over its own helpers, prompts and markdown; and the place you had scrolled to is kept, written only when it changes, and the actions on this device and the tool chips are drawn as the page drew them; the conversation, a message sent, an ask and grounded mode; and the panel itself, its avatars, full screen, open and shut (127 checks)
-        run: node tests/verify-apexpanel-pure.js
+        run: node scripts/pooled.js node tests/verify-apexpanel-pure.js
       - name: a big square is 0.2 s, on every canvas the panel is given (66 checks)
-        run: node tests/verify-ecg12-pure.js
+        run: node scripts/pooled.js node tests/verify-ecg12-pure.js
       - name: a splash that cannot load the bank says which failure it was (70 checks)
-        run: node tests/verify-loader-pure.js
+        run: node scripts/pooled.js node tests/verify-loader-pure.js
       - name: a split build cannot be half of one build and half of another (66 checks)
-        run: node tests/verify-provenance-pure.js
+        run: node scripts/pooled.js node tests/verify-provenance-pure.js
       - name: a deploy landing under a running app leaves a pair that is noticed (64 checks)
-        run: node tests/verify-swupdate-pure.js
+        run: node scripts/pooled.js node tests/verify-swupdate-pure.js
       - name: the service worker keeps the event alive for each cache write it makes, including the refresh behind a cache hit that the network answers late (27 checks)
-        run: node tests/verify-swlifetime-pure.js
+        run: node scripts/pooled.js node tests/verify-swlifetime-pure.js
       - name: Settings says ready to study offline only when this build's worker has stored what the app needs and a bank is on the device, the cached page pins the app.js beside it, saving again mends what an installed worker lost, and a failed registration is kept (67 checks)
-        run: node tests/verify-offlineready-pure.js
+        run: node scripts/pooled.js node tests/verify-offlineready-pure.js
       - name: release evidence is judged against the release it certifies — another target, project or commit, or a failed job or stage, is NOT CERTIFIED; a missing or skipped one, or unknown coverage, is INCOMPLETE; a public pass never certifies a private release (41 checks)
-        run: node tests/verify-releaseevidence-pure.js
+        run: node scripts/pooled.js node tests/verify-releaseevidence-pure.js
       - name: the Worker's daily counter keeps seven UTC days, swept once a day, a failed sweep refusing no one and tried again, never removing today's row or one dated ahead, and the cap still refuses after a sweep (63 checks)
-        run: node tests/verify-dailyretention-pure.js
+        run: node scripts/pooled.js node tests/verify-dailyretention-pure.js
       - name: no :hover rule in any stylesheet the pages ship applies where a device cannot hover, so a tap leaves no hover style behind (21 checks)
-        run: node tests/verify-hover-pure.js
+        run: node scripts/pooled.js node tests/verify-hover-pure.js
       - name: every var() with no fallback in the stylesheets the pages ship names a custom property something defines (25 checks)
-        run: node tests/verify-cssvars-pure.js
+        run: node scripts/pooled.js node tests/verify-cssvars-pure.js
       - name: a hex colour goes in a token, not in a rule or a script, and no file holds more than it did (19 checks)
-        run: node tests/verify-hexcolours-pure.js
+        run: node scripts/pooled.js node tests/verify-hexcolours-pure.js
       - name: a dark token reaches Auto on a dark device, and an element that drops its outline shows keyboard focus another way (8 checks)
-        run: node tests/verify-cssstates-pure.js
+        run: node scripts/pooled.js node tests/verify-cssstates-pure.js
       - name: the header's capsule shows where it should, lights the right section, is no tab bar, takes over only the back buttons it covers, and the page keeps it in step (29 checks)
-        run: node tests/verify-gnav-pure.js
+        run: node scripts/pooled.js node tests/verify-gnav-pure.js
       - name: every CSS feature the stylesheets use is in the table of what iPadOS 13.4 reads, and one that is newer has the fallback its row says (142 checks)
-        run: node tests/verify-floor-css-pure.js
+        run: node scripts/pooled.js node tests/verify-floor-css-pure.js
       - name: no native dialog arrives unmeant, and an icon is not a name (20 checks)
-        run: node tests/verify-ui-pure.js
+        run: node scripts/pooled.js node tests/verify-ui-pure.js
       - name: the corpus checker holds every floor it claims (17 checks)
-        run: node tests/verify-refscheck-pure.js
+        run: node scripts/pooled.js node tests/verify-refscheck-pure.js
       - name: the echo tables and the echo arithmetic (62 checks)
-        run: node tests/verify-echo-pure.js
+        run: node scripts/pooled.js node tests/verify-echo-pure.js
       - name: Echo Studio computes only what was measured (65 checks)
-        run: node tests/verify-echoui-pure.js
+        run: node scripts/pooled.js node tests/verify-echoui-pure.js
       - name: the heart Echo Studio draws is the engine's, graded as the tables beside it say, its valves to scale and its signs in place (61 checks)
-        run: node tests/verify-echoheart-pure.js
+        run: node scripts/pooled.js node tests/verify-echoheart-pure.js
       - name: the chest the Echo Studio simulator scans is the same heart in a skin, ribs and lung, and every view can be found in it (28 checks)
-        run: node tests/verify-echovolume-pure.js
+        run: node scripts/pooled.js node tests/verify-echovolume-pure.js
       - name: Echo Studio's listeners choose a tab and a disease, move focus along the tabs by key, and keep what is typed without drawing the field again; and its loader and way in (42 checks)
-        run: node tests/verify-echoscreen-pure.js
+        run: node scripts/pooled.js node tests/verify-echoscreen-pure.js
       - name: Echo Studio formula validity, Doppler Nyquist wrapping, the stepwise circulation driver, and hybrid baked or live beats (36 checks)
-        run: node tests/verify-echo-kernel-pure.js
+        run: node scripts/pooled.js node tests/verify-echo-kernel-pure.js
       - name: Echo Studio cath-lab pressures from Circulation, the Tier 1 registry, and the offline teaching snapshot (51 checks)
-        run: node tests/verify-echo-cath-pure.js
+        run: node scripts/pooled.js node tests/verify-echo-cath-pure.js
       - name: an unknown heart is a fair question that nothing on the screen gives away, what settles it is true of the heart, and Doppler samples any valve (27 checks)
-        run: node tests/verify-echoblind-pure.js
+        run: node scripts/pooled.js node tests/verify-echoblind-pure.js
       - name: Echo Studio heart sounds timed to the picture beat, with murmurs only in the valve window that makes them (16 checks)
-        run: node tests/verify-echo-sound-pure.js
+        run: node scripts/pooled.js node tests/verify-echo-sound-pure.js
       - name: the notes search ranks, quotes and escapes (24 checks)
-        run: node tests/verify-notesearch-pure.js
+        run: node scripts/pooled.js node tests/verify-notesearch-pure.js
       - name: the notes search draws the count, the empty and no-match states and each note escaped, and an open note through md(); its listeners keep the query as typed and repaint the results alone, open a note or go back to the list at the top of the page, and its way in opens no note, over the notes the page hands it (50 checks)
-        run: node tests/verify-notesearchscreen-pure.js
+        run: node scripts/pooled.js node tests/verify-notesearchscreen-pure.js
       - name: the heart loads a mesh baked at build time, and refuses any other copy (41 checks)
-        run: node tests/verify-heartbake-pure.js
+        run: node scripts/pooled.js node tests/verify-heartbake-pure.js
       - name: the pearls found at build time are the ones the search finds (52 checks)
-        run: node tests/verify-pearlbake-pure.js
+        run: node scripts/pooled.js node tests/verify-pearlbake-pure.js
       - name: the split build ships src/ without its comments, and nothing else changes (32 checks)
-        run: node tests/verify-stripcomments-pure.js
+        run: node scripts/pooled.js node tests/verify-stripcomments-pure.js
       - name: CSS documentation is omitted without changing strings, URLs or token boundaries (16 checks)
-        run: node tests/verify-cssdocs-pure.js
+        run: node scripts/pooled.js node tests/verify-cssdocs-pure.js
       - name: the note figures load after the home screen, one unit at a time (29 checks)
-        run: node tests/verify-refimgdefer-pure.js
+        run: node scripts/pooled.js node tests/verify-refimgdefer-pure.js
       - name: a reference unit adds only what is new and high yield, and what it writes the importer reads and check-refs passes, under titles someone could search by, each passage once (66 checks)
-        run: node tests/verify-refsmerge-pure.js
+        run: node scripts/pooled.js node tests/verify-refsmerge-pure.js
       - name: word order counts in the ranker — the note holding the phrase outranks one holding its words scattered, and questions rank as before (13 checks)
-        run: node tests/verify-phrase-pure.js
+        run: node scripts/pooled.js node tests/verify-phrase-pure.js
       - name: the search index built a slice at a time is the index built at once, is cut into slices, is finished by a search that cannot wait, and is dropped when a note changes (34 checks)
-        run: node tests/verify-indexwarm-pure.js
+        run: node scripts/pooled.js node tests/verify-indexwarm-pure.js
       - name: an older ACC bank imports by layout, answer keys map back to their questions, a question is kept only with its answer, what the bank has is skipped, a page that fails says which rule failed it, no word of it is printed, a key its own commentary contradicts is refused, a question with no explanation says so, a merged build carries exactly the staging, a bold heading naming no "Question" starts one, every figure type is served as an image, and an unanswered explanation is probed letter by letter (176 checks)
-        run: node tests/verify-olderacc-pure.js
+        run: node scripts/pooled.js node tests/verify-olderacc-pure.js
       - name: the synthetic extraction corpus prints exactly what its truth says, the same for the same seed, and its scorer counts a wrong key, an invented key, a spurious question, a dropped one, a changed option, a contaminated or short explanation and a misplaced figure each by its own count; two-column pages interleave their columns, a book-wide key follows the last question, option rows and key grids set several to a line, options wrap inside their cells, a key grid reads down its columns, a key table rules its rows, a ruled table its columns, a long table repeats its header on each page, option rows hold three, a bare table has no header or rules, a merged Chapter cell spans its rows, and landscape pages are turned with their own running lines (69 checks)
-        run: node tests/verify-corpus-pure.js
+        run: node scripts/pooled.js node tests/verify-corpus-pure.js
       - name: extraction refuses an unsafe id, an image whose bytes are not its mime, damaged base64, and a bank that breaks the content schema, and a refusal leaves the last good content untouched (33 checks)
-        run: node tests/verify-extract-pure.js
+        run: node scripts/pooled.js node tests/verify-extract-pure.js
       - name: the code-only deploy's package — packed, read back and checked by the page's own code; every bad package refused, naming why, quoting nothing; the reference notes travel in it too, and the written schema names the version the code enforces (31 checks)
-        run: node tests/verify-bankpack-pure.js
+        run: node scripts/pooled.js node tests/verify-bankpack-pure.js
       - name: npm test runs every suite this workflow runs, from this file's own list, and a failure, a missing suite or a missing browser fails it, and a pure-only run says what it left out (59 checks)
-        run: node tests/verify-testpublic-pure.js
+        run: node scripts/pooled.js node tests/verify-testpublic-pure.js
       - name: a browser suite's pass is reused only when nothing it depended on has changed, and a failure is never kept (141 checks)
-        run: node tests/verify-suitecache-pure.js
+        run: node scripts/pooled.js node tests/verify-suitecache-pure.js
       - name: a pull request skips a browser job only when none of its files can reach it (98 checks)
-        run: node tests/verify-cichanges-pure.js
+        run: node scripts/pooled.js node tests/verify-cichanges-pure.js
       - name: every suite of a sharded browser job runs in exactly one shard, each step only in its own, and browser-done fails on a failed, cancelled or unexplained skipped job (64 checks)
-        run: node tests/verify-shard-pure.js
+        run: node scripts/pooled.js node tests/verify-shard-pure.js
       - name: the counts record is written only from a run where every registered suite ran and passed, and keeps nothing that is no longer a suite (23 checks)
-        run: node tests/verify-record-pure.js
+        run: node scripts/pooled.js node tests/verify-record-pure.js
       - name: a suite far past its recorded time is stopped and named with the section it was in, and every section is timed, and the laptop run is what no CI job runs, and the --pwa phases are held to the ceiling too (53 checks)
-        run: node tests/verify-suitetime-pure.js
+        run: node scripts/pooled.js node tests/verify-suitetime-pure.js
       - name: each build in its own workspace, suite tags read from each suite's code, a JSON report that carries no output text, a doctor that says what to fix, and a clean that cannot reach the export (66 checks)
-        run: node tests/verify-devtools-pure.js
+        run: node scripts/pooled.js node tests/verify-devtools-pure.js
       - name: the same pure suites again in New York, where the clocks change inside the dates they use, so a day stepped by milliseconds that lands a day out is found where UTC never shows it
         if: ${{ !cancelled() }}
         run: TZ=America/New_York node scripts/test-public.js --pure --jobs auto

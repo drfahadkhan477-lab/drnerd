@@ -210,7 +210,7 @@ head('CI runs what the workflow says it runs');
   /* Each step is labelled "(N checks)". A label is documentation that sits
      directly beside the command, which makes it the most likely of all these
      numbers to be read and the least likely to be updated. */
-  const labels = [...yml.matchAll(/name:\s*(.+?)\((\d+)\s+checks\)\s*\n\s*run:\s*node\s+tests\/verify-([a-z0-9-]+)\.js/g)];
+  const labels = [...yml.matchAll(/name:\s*(.+?)\((\d+)\s+checks\)\s*\n\s*run:\s*(?:node\s+scripts\/pooled\.js\s+)?node\s+tests\/verify-([a-z0-9-]+)\.js/g)];
   /* Every step, not every suite: a suite run in two jobs has two labels. */
   ok('every step that invokes a suite carries a labelled count',
      labels.length === ciSteps.length, `${labels.length} labelled of ${ciSteps.length} steps`);
