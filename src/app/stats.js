@@ -531,19 +531,30 @@ async function storedFigure(u,env){
   const c=await ownCache(env);
   return c?c.match(u):undefined;
 }
-async function countFigures(env){
-  const O=env.offline();
-  if(!env.capable()) return O.job;
-  const urls=env.figures();
-  O.job.total=urls.length;
-  let have=0;
+/* Bound outstanding cache reads and keep misses in bank order, even when
+   the browser finishes the reads in a different order. */
+async function missingFigures(urls,env,job){
+  const todo=[];
   for(let i=0;i<urls.length;i+=24){
     const batch=urls.slice(i,i+24);
     const hits=await Promise.all(batch.map(u=>
       env.match(u).then(r=>env.isImage(r)).catch(()=>false)));
-    have+=hits.filter(Boolean).length;
+    if(env.offline().job!==job) return null;
+    batch.forEach((u,k)=>{if(!hits[k]) todo.push(u);});
   }
-  O.job.have=have; O.job.counted=true;
+  return todo;
+}
+async function countFigures(env){
+  const O=env.offline(), job=O.job;
+  if(!env.capable()||job.busy) return job;
+  const urls=env.figures();
+  job.total=urls.length;
+  const missing=await missingFigures(urls,env,job);
+  /* A download replaces the job. Its final recount owns the card even if
+     the survey that started before the tap finishes after the download. */
+  if(!missing||O.job!==job) return O.job;
+  job.have=urls.length-missing.length; job.counted=true;
+  if(!missing.length){ job.bad=0; if(job.unsaved) job.unsaved=0; }
   env.paint();
   return O.job;
 }
@@ -555,16 +566,16 @@ async function download(env){
   const urls=env.figures();
   O.job={have:O.job.have,total:urls.length,bad:0,busy:true,stop:false,counted:true};
   env.paint();
-  const todo=[];
-  for(const u of urls) if(!env.isImage(await env.match(u).catch(()=>null))) todo.push(u);
+  const todo=await missingFigures(urls,env,O.job);
+  if(!todo) return;
   O.job.have=urls.length-todo.length;
   let i=0;
   const got=new Set();
   async function worker(){
     while(i<todo.length&&!O.job.stop){
       const u=todo[i++];
-      /* The response is discarded on purpose: the worker's fetch handler has
-         already put a clone in the cache by the time this resolves, and
+      /* The response is discarded on purpose: the worker stores a clone
+         asynchronously, and
          holding 19 MB of decoded image in the tab would be the one way to
          make this feature worse than the problem. A failure is skipped
          rather than fatal — one missing figure is not a reason to abandon
@@ -598,10 +609,11 @@ function paintFigures(doc, env){
   const card=doc.getElementById('offlineCard'); if(!card) return;
   const pct=O.job.total?Math.round(O.job.have/O.job.total*100):0;
   const done=O.job.counted&&O.job.total>0&&O.job.have>=O.job.total;
+  const verifying=done&&O.job.busy;
   card.classList.toggle('all-here',done);
   const bar=card.querySelector('.off-fill'); if(bar) bar.style.width=pct+'%';
   const val=card.querySelector('.off-val');
-  if(val) val.textContent=!O.job.counted?'checking…'
+  if(val) val.textContent=!O.job.counted||verifying?'checking…'
     :done?`all ${O.job.total} figures on this device`
     :`${O.job.have} of ${O.job.total} figures here`;
   /* Said out loud rather than swallowed: a silent shortfall is how you end up
@@ -610,6 +622,7 @@ function paintFigures(doc, env){
   if(note) note.textContent=O.job.bad
     ?`${O.job.bad} did not come back as an image — if this is behind a sign-in, open it in a browser tab, sign in again, and retry.`
     :O.job.unsaved>0?`${O.job.unsaved} downloaded but not saved for offline use — close Systole, open it again, and retry.`
+    :verifying?'Checking which figures were saved for offline use.'
     :done?'This device has the whole bank. It works with no network at all.'
     :'Pull every figure down once and the bank works with no network at all.';
   card.classList.toggle('has-trouble',O.job.bad>0||O.job.unsaved>0);
