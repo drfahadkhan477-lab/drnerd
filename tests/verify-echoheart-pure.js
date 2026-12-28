@@ -190,6 +190,24 @@ head('on the scan');
   const lit = behind('normal'), dark = behind('as');
   ok('calcium casts a shadow: what lies behind a calcified valve is dark, and behind a normal one it is not', dark < lit * 0.5 && lit > 20, `${dark.toFixed(0)} for ${lit.toFixed(0)}`);
   const jet = (id, view, t) => { const s = scan(id, view, t, { colour: true }), la = s.pose.labels.find(l => l[0] === 'LA'); let v = 0; for (let x = la[1] - 2.2; x < la[1] + 2.2; x += 0.15) for (let y = la[2] - 1.5; y < la[2] + 1.5; y += 0.15) v = Math.max(v, -s.flow(x, y)); return v; };
+  /* The shells closing in on a mitral leak are its own orifice's. Each colour sample in the shell holds the speed the PISA
+     formula gives at its own middle: the flow through the orifice over a hemisphere 2πd² there, along the beam; ten samples or
+     more, as the smallest shell, functional regurgitation's, has fourteen in four chamber. The median of
+     what is stored over what that formula gives is 1 for the heart's orifice, and is not for another. */
+  const shells = ['mr', 'fmr', 'amr'].map(id => {
+    const b = H.beat(id), a = b.ch.umv.a; let k = 0; for (let i = 1; i < a.length; i++) if (a[i] < a[k]) k = i; const t = k / a.length * b.beats, ero = H.CASES[id].engine.valves.mitral[1];
+    return [id].concat(['a4c', 'plax'].map(view => {
+      const q = scan(id, view, t, { colour: true }), f = q.pose.flow.find(x => x.shell), o = f.line[0], D = q.pose.depth, r = [];
+      for (let i = 0; i < Scan.CB; i++) for (let j = 0; j < Scan.CS; j++) {
+        const th = ((i + 0.5) / Scan.CB * 2 - 1) * Scan.HALF, rr = (j + 0.5) / Scan.CS * D, x = Math.sin(th) * rr, y = Math.cos(th) * rr, ax = o[0] - x, ay = o[1] - y, d = Math.hypot(ax, ay);
+        if (d < 0.35 || d > 1.3 || ax * (f.line[1][0] - o[0]) + ay * (f.line[1][1] - o[1]) <= 0) continue;
+        const want = -(ax * Math.sin(th) + ay * Math.cos(th)) / d * Math.min(2.4, f.v * ero / (2 * Math.PI * d * d)), got = q.flow(x, y);
+        if (Math.abs(want) > 0.2 && got) r.push(got / want);
+      }
+      r.sort((p, s) => p - s); return [r.length, r[r.length >> 1]];
+    }));
+  });
+  ok('the shells closing in on a mitral leak are drawn from that heart\'s own orifice, in two views, so a radius measured on them is its PISA', shells.every(s => s.slice(1).every(([n, m]) => n >= 10 && m > 0.93 && m < 1.07)), J(shells.map(s => [s[0]].concat(s.slice(1).map(([n, m]) => n + ' at ' + (m || 0).toFixed(2))))));
   const leaks = jet('mr', 'a4c', 0.42), none = jet('normal', 'a4c', 0.42);
   ok('mitral regurgitation: in systole a jet runs back into the atrium, far past the limit of the colour, and in a normal heart nothing runs that way', leaks > 2 * Scan.NYQUIST && none < 0.05, `${leaks.toFixed(2)} and ${none.toFixed(2)} m/s, the limit ${Scan.NYQUIST}`);
   ok('aortic regurgitation stores a diastolic velocity back into the ventricle, and the normal heart does not', H.beat('ar').ch.uav.lo < -2 && H.beat('normal').ch.uav.lo > -0.2, H.beat('ar').ch.uav.lo.toFixed(2) + ' vs ' + H.beat('normal').ch.uav.lo.toFixed(2));

@@ -230,7 +230,9 @@ finding on Reference, where the sign is drawn.
 
 Named, aortic stenosis, low-flow aortic stenosis and mitral stenosis are then
 graded from the number their trace prints: peak velocity, or the area by
-pressure half-time. The grade is held back on the screen until it is chosen,
+pressure half-time; mitral regurgitation from its orifice by PISA, worked out
+from the shell's radius, its aliasing velocity and the leak's peak, which the
+question gives. The grade is held back on the screen until it is chosen,
 then shown on the table's own scale. Low-flow stenosis reads milder by velocity
 than its valve area, and the verdict says so. The grades are the bands already
 in `src/core/echo.js`; no number is new.
@@ -265,6 +267,11 @@ owner were not. The figures are from abstracts and tables, and this is not a cli
 The annular velocity and E/e′ cutoffs were read again in the 2025 ASE document's own figures and stand.
 
 ## Further corrections, 27 December 2026
+
+- The colour shells closing in on a mitral leak were drawn for an orifice of
+  0.45 cm² in every heart: true only of the old regurgitation recipe. Each is
+  now its own heart's (0.55, 0.32 and 0.70 cm²), so a radius read on them gives
+  back that orifice by PISA. The aortic and pulmonary leaks keep 0.45 cm².
 
 - The shut cusps of the regurgitant aortic valve leave a gap, as its line says.
 - Outflow obstruction in hypertrophic cardiomyopathy is a gradient of 30 mmHg or

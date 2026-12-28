@@ -49,11 +49,15 @@ const pick = (list, rnd) => list[Math.min(list.length - 1, Math.floor(rnd() * li
 function shuffled(list, rnd) { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.min(i, Math.floor(rnd() * (i + 1))), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
 /* The hearts that are graded by a number read off one Doppler trace. Low-flow stenosis is graded by its velocity on purpose:
-   it reads mild or moderate there, and its valve area beside it is severe. */
+   it reads mild or moderate there, and its valve area beside it is severe. A leak is graded by its orifice, worked out by PISA. */
 const GRADES = {
   as: { lesion: 'as-vmax', trace: 'aortic', area: 'as-ava' },
   lflg: { lesion: 'as-vmax', trace: 'aortic', area: 'as-ava' },
   ms: { lesion: 'ms-mva', trace: 'stenosis' },
+  /* By PISA, from the three numbers a study takes: the shell's radius, its aliasing velocity and the leak's peak. Primary
+     regurgitation only: the bands are the primary leak's, as the calculator says, so the functional leak is not asked.
+     A heart graded here is one the pool asks (POOL). */
+  mr: { lesion: 'mr-ero', trace: 'leak', pisa: true },
 };
 function grade(q, g) { if (q && q.done && GRADES[q.id] && !q.graded && typeof g === 'string' && g) q.graded = g; return q; }
 

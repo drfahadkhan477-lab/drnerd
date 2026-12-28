@@ -407,18 +407,21 @@
   }
   /* The number a reader takes off the trace, as the trace prints it, and the grade the table gives it. */
   function readOf(id) {
-    var g = B.GRADES[id], r = G.read(id, g.trace, E, true), value = g.trace === 'stenosis' ? +E.mvaByPht(r.ms).toFixed(1) : +Math.abs(r.marks[0].v).toFixed(1);
+    var g = B.GRADES[id];
+    if (g.pisa) { var m = G.measure(id, E), ero = E.pisaEro(m.pisaR, m.alias, m.regVmax); return { value: +ero.toFixed(2), grade: E.grade(g.lesion, ero), band: byId(E.LESIONS, g.lesion), trace: g.trace, pisa: m }; }
+    var r = G.read(id, g.trace, E, true), value = g.trace === 'stenosis' ? +E.mvaByPht(r.ms).toFixed(1) : +Math.abs(r.marks[0].v).toFixed(1);
     return { value: value, grade: E.grade(g.lesion, value), band: byId(E.LESIONS, g.lesion), trace: g.trace };
   }
   function gradesOf(id) { return byId(E.LESIONS, B.GRADES[id].lesion).bands.map(function (b) { return b.grade; }).filter(function (x, i, a) { return a.indexOf(x) === i; }); }
   function gradeHtml(s) {
     var q = s.blind, g = B.GRADES[q.id]; if (!g) return '';
     var r = readOf(q.id), L = r.band, units = txt(L.units), unique = gradesOf(q.id);
-    if (!q.graded) return '<div class="echo-grade-it"><h3 tabindex="-1">Now grade it</h3><p>' + esc(L.lesion) + ' is graded by ' + esc(L.metric.toLowerCase()) + '. Read it off the ' + esc(G.TRACES[g.trace].name.toLowerCase()) + ' Doppler.</p>' +
+    var p = r.pisa, ask = p ? 'Work out its effective regurgitant orifice by PISA. In colour the shell first aliases at ' + p.alias + ' cm/s, ' + p.pisaR.toFixed(2) + ' cm from the orifice, and the leak peaks at ' + (p.regVmax / 100).toFixed(2) + ' m/s.' : esc(L.lesion) + ' is graded by ' + esc(L.metric.toLowerCase()) + '. Read it off the ' + esc(G.TRACES[g.trace].name.toLowerCase()) + ' Doppler.';
+    if (!q.graded) return '<div class="echo-grade-it"><h3 tabindex="-1">Now grade it</h3><p>' + ask + '</p>' +
       '<div class="echo-bar"><button type="button" class="echo-key" data-echo-do="trace" data-value="' + esc(g.trace) + '">Open that Doppler</button></div>' +
       '<div class="echo-options">' + unique.map(function (x) { return '<button type="button" class="echo-key" data-echo-do="grade" data-value="' + esc(x) + '">' + esc(x.charAt(0).toUpperCase() + x.slice(1)) + '</button>'; }).join('') + '</div></div>';
     var right = q.graded === r.grade.grade, area = g.area ? H.narrowed(q.id).aortic : 0, byArea = area ? E.grade(g.area, area) : null;
-    return '<div class="echo-grade-it" data-right="' + right + '"><h3 tabindex="-1">' + (right ? 'Graded right' : 'Graded as ' + esc(q.graded)) + '</h3><p>' + esc(L.metric) + ' ' + esc(r.value.toFixed(1)) + ' ' + units + ' is <b>' + esc(r.grade.grade) + '</b> (' + esc(r.grade.ref) + ').</p>' + scaleHtml(g.lesion, r.value) +
+    return '<div class="echo-grade-it" data-right="' + right + '"><h3 tabindex="-1">' + (right ? 'Graded right' : 'Graded as ' + esc(q.graded)) + '</h3><p>' + esc(L.metric) + ' ' + esc(r.value.toFixed(p ? 2 : 1)) + ' ' + units + ' is <b>' + esc(r.grade.grade) + '</b> (' + esc(r.grade.ref) + ').</p>' + (p ? '<p class="echo-note">2π × ' + p.pisaR.toFixed(2) + '² cm² × ' + p.alias + ' cm/s ÷ ' + p.regVmax + ' cm/s = ' + r.value.toFixed(2) + ' cm².</p>' : '') + scaleHtml(g.lesion, r.value) +
       (byArea ? '<p>Its valve area is ' + esc(area.toFixed(1)) + ' cm², <b>' + esc(byArea.grade) + '</b> by area.' + (byArea.grade !== r.grade.grade ? ' The two disagree: a ventricle that drives too little flow keeps the velocity low across a valve that is narrow.' : '') + '</p>' : '') + '</div>';
   }
   /* Where the heart's findings show, against where the scan went. A sign drawn on another shape of the same heart (two
@@ -446,7 +449,7 @@
     if (d) {
       out += '<h3>The numbers</h3><ul class="echo-quant">';
       for (i = 0; i < d.quantitative.length; i++) out += '<li>' + txt(d.quantitative[i]) + '</li>';
-      out += '</ul><button type="button" class="echo-key" data-echo-do="measure" data-value="' + esc(d.id) + '">' + draw('clipboard', 'icon-sm') + '<span>Measure this heart in the calculator</span></button>';
+      out += '</ul>' + (grading(s) ? '' : '<button type="button" class="echo-key" data-echo-do="measure" data-value="' + esc(d.id) + '">' + draw('clipboard', 'icon-sm') + '<span>Measure this heart in the calculator</span></button>');
     }
     return out + getHtml(look(s).view);
   }

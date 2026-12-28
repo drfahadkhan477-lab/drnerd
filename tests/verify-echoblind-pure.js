@@ -89,20 +89,23 @@ head('the scan it is read beside');
 head('graded by the number on its trace');
 {
   const at = id => { const s = { tab: 'reference', fields: {} }; U.step(s, 'blind', () => 0); s.blind = { id, options: [id].concat(B.POOL[id].with), done: false, picked: null, seen: [] }; U.step(s, 'name', id); return s; };
+  ok('every heart graded is one the unknown heart can be', Object.keys(B.GRADES).every(id => B.POOL[id]), Object.keys(B.GRADES).join(' '));
   const told = [], wrong = [];
-  for (const id of Object.keys(B.GRADES)) {
+  for (const id of Object.keys(B.GRADES).filter(id => B.POOL[id])) {
     const s = at(id), g = B.GRADES[id], L = E.LESIONS.find(x => x.id === g.lesion); U.step(s, 'trace', g.trace);
     const cap = U.captionOf(s), html = U.screenHtml(s), r = U.readOf(id), shown = (cap.match(/(\d+\.\d) (m\/s|cm²)/) || [])[1];
+    /* By PISA the number is worked out from the three the question gives, which are the heart's own (verify-echoheart-pure holds the shell to its orifice). */
+    const ask = (html.match(/aliases at (\d+) cm\/s, ([\d.]+) cm from the orifice, and the leak peaks at ([\d.]+) m\/s/) || []).slice(1).map(Number), worked = ask.length ? +E.pisaEro(ask[1], ask[0], ask[2] * 100).toFixed(2) : NaN;
     if (/\bsevere|\bmild\b|moderate|progressive/i.test(cap) || !/Now grade it/.test(html) || !U.look(s).plain) told.push(id);
     /* The value graded is the one the trace prints, and its grade is the table's for it. */
-    if (+shown !== r.value || r.grade.grade !== E.grade(g.lesion, +shown).grade) wrong.push(id + ' ' + shown + ' ' + r.value);
+    if (g.pisa ? !(worked === r.value && Math.abs(r.value - H.CASES[id].engine.valves.mitral[1]) < 0.03 && r.grade.grade === E.grade(g.lesion, worked).grade && !/data-echo-do="measure"/.test(html)) : (+shown !== r.value || r.grade.grade !== E.grade(g.lesion, +shown).grade)) wrong.push(id + ' ' + (shown || J(ask)) + ' ' + r.value);
     U.step(s, 'grade', 'no such grade'); if (s.blind.graded) wrong.push(id + ' took a grade it does not have');
     const other = L.bands.map(b => b.grade).find(x => x !== r.grade.grade); U.step(s, 'grade', other); U.step(s, 'grade', r.grade.grade);
     const after = U.screenHtml(s);
     if (s.blind.graded !== other || U.look(s).plain || !after.includes('Graded as ' + other) || !after.includes('<b>' + r.grade.grade + '</b>') || /Now grade it/.test(after)) wrong.push(id + ' after');
   }
   ok('named, a heart graded by one number asks for it with nothing on the screen that gives the grade away', told.length === 0, told.join(' '));
-  ok('the number graded is the one its trace prints, its grade the table\'s; a grade it does not have is no answer, and the first answer stands', wrong.length === 0, wrong.join(', '));
+  ok('the number graded is the one its trace prints, or by PISA the one its three given numbers make, which is its orifice, with the calculator out of reach; its grade the table\'s; a grade it does not have is no answer, and the first answer stands', wrong.length === 0, wrong.join(', '));
   const low = at('lflg'); U.step(low, 'grade', U.readOf('lflg').grade.grade); const said = U.screenHtml(low);
   ok('low-flow stenosis reads milder by velocity than its valve area, and the verdict says the two disagree, and why', E.grade('as-ava', H.narrowed('lflg').aortic).grade === 'severe' && U.readOf('lflg').grade.grade !== 'severe' && /The two disagree/.test(said) && /0\.9 cm², <b>severe<\/b> by area/.test(said), U.readOf('lflg').grade.grade);
   const none = at('hcm'); ok('a heart that is not graded by one number is not asked to be', !/Now grade it/.test(U.screenHtml(none)) && !U.look(none).plain);

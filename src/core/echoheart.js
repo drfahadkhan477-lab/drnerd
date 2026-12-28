@@ -207,6 +207,8 @@ function state(id, t, set) {
     insp, umv: at('umv'), uav: at('uav'), ulvot: C.sam ? Math.max(at('uav'), dagger(f)) : at('uav'), upv: at('upv'), utr: (C.rvBig || C.tr) ? at('utr') * smooth(1 - 2 * at('ztv')) : 0, utv: 0.45 * at('ztv') * hump(f, 0.68, 0.74, 0.80, 1.0),
     sam: C.sam * hump(f, 0.30, 0.44, 0.56, 0.64), rvIn: C.rvIn * hump(f, 0.68, 0.74, 0.82, 0.94), raIn: C.raIn * hump(f, 0.16, 0.24, 0.34, 0.48),
     avGap: C.avGap, flat: C.flat * mix(0.62, 0.95, systole),
+    /* The mitral leak's own orifice, cm², so the shells closing in on it are the size PISA reads back (src/core/echoscan.js). */
+    mero: ((C.engine && C.engine.valves && C.engine.valves.mitral) || [0, 0])[1],
     ivcD: C.ivc[0], ivcC: C.ivc[1], hv: hepatic(C, f, insp), vein: C.prol || C.teth ? mix(0.45, -0.55, systole) : mix(0.42, 0.50, systole),
     asc: C.asc, avT: C.avT, bic: C.bic, mvT: C.mvT, dome: C.dome, prol: C.prol, teth: C.teth, bulge: C.bulge, eff: C.eff, peri: C.peri,
     spark: C.spark, ias: C.ias, smoke: C.smoke, spare: C.spare, still: C.still, rvBig: C.rvBig, low: C.low, deep: C.deep,
@@ -365,7 +367,7 @@ function plax(p) {
   if (uo > 0.1) flow.push({ line: [[-3.6, 8.5], [-0.6, 7.6], [ho[0] + 0.15, mid[1]], [meet[0] + 0.1, meet[1]], [5.2, 6.35 - root], [9, 5.0 - root]], w: [1.4, 1.1, mix(0.95, 0.35, p.sam), mix(0.26, 0.95, o), 1.2, 1.3], v: uo, jet: smooth((uo - 2) / 0.8), at: p.sam > 0.1 ? 2 : 3 });
   /* Aortic regurgitation runs back into the ventricle in diastole, toward the apex on this view. */
   if (p.uav < -0.2) flow.push({ line: [meet, [meet[0] - 1.4, meet[1] + 1.1], [-3.2, 9.4], [-4.6, 10.2]], w: [0.22, 0.5, 0.85, 0.7], v: -p.uav, jet: 1, at: 0, shell: true });
-  if (p.umv < -0.2) flow.push({ line: p.prol > 0.4 ? [hole, [2.4, 11.6], [4.2, 12.1], [6.0, laB - 0.6]] : p.sam > 0.05 ? [hole, [2.2, 11.2], [3.8, 11.9], [5.0, laB - 0.7]] : [hole, [2.6, 10.6], [4.4, 10.7], [6.1, 10.8]], w: [0.24, 0.55, 0.9, 0.7], v: -p.umv, jet: 1, at: 0, shell: true });
+  if (p.umv < -0.2) flow.push({ line: p.prol > 0.4 ? [hole, [2.4, 11.6], [4.2, 12.1], [6.0, laB - 0.6]] : p.sam > 0.05 ? [hole, [2.2, 11.2], [3.8, 11.9], [5.0, laB - 0.7]] : [hole, [2.6, 10.6], [4.4, 10.7], [6.1, 10.8]], w: [0.24, 0.55, 0.9, 0.7], v: -p.umv, jet: 1, at: 0, shell: true, ero: p.mero });
   if (p.sam > 0.15) flow.push({ line: [hole, [2.2, 11.2], [3.6, 11.9], [4.8, laB - 0.7]], w: [0.18, 0.45, 0.7, 0.5], v: 4.5 * p.sam, jet: 1, at: 0 });
   return { shapes: S, flow, depth: 16, chest: 2.3,
     labels: [['RV', -1.2, (rvTop + septTop) / 2 + 0.3], ['LV', -4.4, yc + 0.1], ['Ao', 5.2, 6.35 - root], ['LA', 4.3, laTop + la * 0.55]],
@@ -426,7 +428,7 @@ function apical(p, kind) {
   const flow = [], hole = lerp(A.tip, P.tip, 0.5), th = lerp(T1.tip, T2.tip, 0.5), gap = Math.abs(P.tip[0] - A.tip[0]) / 2;
   if (p.umv > 0.1) flow.push({ line: [[mc[0], cx[1] + ll * 0.80], [mc[0], cx[1] + 0.8], hole, V.pt(0.42, -0.1), V.pt(0.80, 0)], w: [lw * 0.46, 1.6, Math.max(0.28, gap), 1.5, 1.0], v: p.umv, jet: smooth((p.umv - 1.6) / 0.6), at: 2 });
   if (!two && p.utv > 0.08) flow.push({ line: [[rc[0], cx[1] + rl * 0.8], [rc[0], cx[1] + 0.5], th, [th[0] + 0.4, th[1] - 2.4]], w: [rw * 0.36, 1.2, 1.0, 0.7], v: p.utv, jet: 0, at: 2 });
-  if (p.umv < -0.2) flow.push({ line: p.prol > 0.4 ? [hole, [ml[0] - 0.6, cx[1] + 1.2], [ml[0] + 0.1, cx[1] + 2.8], [mc[0] + lw * 0.2, cx[1] + ll * 0.86]] : [hole, [mc[0], cx[1] + 1.1], [mc[0] - 0.1, cx[1] + 2.6], [mc[0], cx[1] + ll * 0.88]], w: [0.22, 0.6, 1.0, 0.8], v: -p.umv, jet: 1, at: 0, shell: true });
+  if (p.umv < -0.2) flow.push({ line: p.prol > 0.4 ? [hole, [ml[0] - 0.6, cx[1] + 1.2], [ml[0] + 0.1, cx[1] + 2.8], [mc[0] + lw * 0.2, cx[1] + ll * 0.86]] : [hole, [mc[0], cx[1] + 1.1], [mc[0] - 0.1, cx[1] + 2.6], [mc[0], cx[1] + ll * 0.88]], w: [0.22, 0.6, 1.0, 0.8], v: -p.umv, jet: 1, at: 0, shell: true, ero: p.mero });
   if (!two && p.utr > 0.5) flow.push({ line: [th, [rc[0] + 0.3, cx[1] + 0.9], [rc[0] + 0.3, cx[1] + rl * 0.72]], w: [0.16, 0.45, 0.6], v: p.utr, jet: 1, at: 0 });
   if (five && p.uav > 0.1) flow.push({ line: [V.pt(0.50, H * 0.30), [mix(cx[0], cx[0] + ow, 0.5), cx[1] - 1.0], [av[0], av[1] + 0.3], [av[0] + 0.1, cx[1] + 2.4], [av[0] + 0.25, cx[1] + 3.6]], w: [1.3, 1.05, mix(0.24, 0.9, p.av), 1.0, 1.1], v: p.uav, jet: smooth((p.uav - 2) / 0.8), at: 2 });
   if (five && p.uav < -0.2) flow.push({ line: [[av[0], av[1] + 0.2], V.pt(0.55, H * 0.45), V.pt(0.48, H * 0.15)], w: [0.22, 0.55, 0.8], v: -p.uav, jet: 1, at: 0, shell: true });
