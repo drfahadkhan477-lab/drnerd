@@ -157,39 +157,39 @@ Functions the load reaches from above their own text (by the widest reading: eve
 
 Wherever its own text stands, a function the load reaches runs before the script has finished. The list above misses one whose callers all stand below it: in E1 part 6b `saveJSON` became a call into a module whose slot, and the `const` its environment read, stood below `if(aiFixed) saveJSON(AI_CFG,AI);`, and the script threw as it loaded. So each function the load reaches is listed here, by name, with its own line and every load-time statement or initializer that reaches it (by the same widest reading), the first one first. A module that takes the function over must have its slot, and every `const` its environment reads, above the **first** line named.
 
-- `apexHosted` (line 1582): first at line 1585, `APEX_SHARING`'s initializer
-- `apexTurnView` (line 1545): first at line 1546, the statement `Object.defineProperties(window,{aiBusy:apexTurnView('busy'),`
-- `applyReadSize` (line 2152): first at line 3296, the statement `applyReadSize();`
-- `applyReadWidth` (line 2163): first at line 3297, the statement `applyReadWidth();`
-- `applyTheme` (line 2123): first at line 3295, the statement `applyTheme();`
-- `autoPair` (line 2120): first at line 3295, the statement `applyTheme();`
-- `buildAI` (line 1757): first at line 3429, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
-- `clearTune` (line 2170): first at line 3298, the statement `clearTune();`
-- `dismissSplash` (line 3406): first at line 3429, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
-- `framesWanted` (line 3427): first at line 3429, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
-- `glassSync` (line 1489): first at line 1490, the statement `(function(){ try{ glassSync(); if(typeof MutationObserver ==`
-- `labView` (line 873): first at line 874, the statement `Object.defineProperties(window,{labMon:labView('mon'),labKin`
-- `load` (line 331): first at line 2063, `boot`'s initializer
-- `loadHeart3d` (line 2881): first at line 1222, `AMBIENT`'s initializer
-- `loadJSON` (line 306): first at line 300, `INK`'s initializer; then line 301, `NOTES`'s initializer; line 346, `LOG`'s initializer; line 1513, `AI_LOADED`'s initializer; line 1537, `CHATS`'s initializer; line 3020, `dailyRec`'s initializer
-- `loadSeen` (line 312): first at line 581, `REF`'s initializer
-- `loadWiggers` (line 914): first at line 1222, `AMBIENT`'s initializer
-- `mockEnv` (line 2650): first at line 2663, the statement `S.mockLast=mockLoadLast();`
-- `mockLoad` (line 2661): first at line 2663, the statement `S.mock=mockLoad();`
-- `mockLoadLast` (line 2660): first at line 2663, the statement `S.mockLast=mockLoadLast();`
-- `mockRead` (line 2658): first at line 2663, the statement `S.mockLast=mockLoadLast();`
-- `mountFabAvatar` (line 3405): first at line 3429, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
-- `openFrames` (line 3425): first at line 3429, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
-- `refSeedApply` (line 568): first at line 581, `REF`'s initializer
-- `render` (line 2769): first at line 3315, the statement `render();`
-- `requestPersistence` (line 783): first at line 3429, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
-- `saveJSON` (line 333): first at line 1536, the statement `if(aiFixed||AI_LOADED.migrated) saveJSON(AI_CFG,AI);`; then line 1596, the statement `{ const fixed=ApexWire.gemini.repair(AI.gemini,MODELS.gemini`
-- `studyRunsView` (line 3183): first at line 3184, the statement `Object.defineProperties(window,{_runsKey:studyRunsView('key'`
-- `themeDef` (line 2117): first at line 3295, the statement `applyTheme();`
-- `themeDrawn` (line 2121): first at line 3295, the statement `applyTheme();`
-- `themeIsDark` (line 2118): first at line 3295, the statement `applyTheme();`
-- `warnStorage` (line 337): first at line 338, the statement `if(typeof Store!=='undefined'&&Store.onFailure) Store.onFail`
-- `watchSystemTheme` (line 2143): first at line 3301, the statement `watchSystemTheme();`
+- `apexHosted` (line 1584): first at line 1587, `APEX_SHARING`'s initializer
+- `apexTurnView` (line 1547): first at line 1548, the statement `Object.defineProperties(window,{aiBusy:apexTurnView('busy'),`
+- `applyReadSize` (line 2154): first at line 3298, the statement `applyReadSize();`
+- `applyReadWidth` (line 2165): first at line 3299, the statement `applyReadWidth();`
+- `applyTheme` (line 2125): first at line 3297, the statement `applyTheme();`
+- `autoPair` (line 2122): first at line 3297, the statement `applyTheme();`
+- `buildAI` (line 1759): first at line 3431, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `clearTune` (line 2172): first at line 3300, the statement `clearTune();`
+- `dismissSplash` (line 3408): first at line 3431, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `framesWanted` (line 3429): first at line 3431, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `glassSync` (line 1491): first at line 1492, the statement `(function(){ try{ glassSync(); if(typeof MutationObserver ==`
+- `labView` (line 875): first at line 876, the statement `Object.defineProperties(window,{labMon:labView('mon'),labKin`
+- `load` (line 333): first at line 2065, `boot`'s initializer
+- `loadHeart3d` (line 2883): first at line 1224, `AMBIENT`'s initializer
+- `loadJSON` (line 308): first at line 302, `INK`'s initializer; then line 303, `NOTES`'s initializer; line 348, `LOG`'s initializer; line 1515, `AI_LOADED`'s initializer; line 1539, `CHATS`'s initializer; line 3022, `dailyRec`'s initializer
+- `loadSeen` (line 314): first at line 583, `REF`'s initializer
+- `loadWiggers` (line 916): first at line 1224, `AMBIENT`'s initializer
+- `mockEnv` (line 2652): first at line 2665, the statement `S.mockLast=mockLoadLast();`
+- `mockLoad` (line 2663): first at line 2665, the statement `S.mock=mockLoad();`
+- `mockLoadLast` (line 2662): first at line 2665, the statement `S.mockLast=mockLoadLast();`
+- `mockRead` (line 2660): first at line 2665, the statement `S.mockLast=mockLoadLast();`
+- `mountFabAvatar` (line 3407): first at line 3431, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `openFrames` (line 3427): first at line 3431, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `refSeedApply` (line 570): first at line 583, `REF`'s initializer
+- `render` (line 2771): first at line 3317, the statement `render();`
+- `requestPersistence` (line 785): first at line 3431, the statement `(function boot(){ dismissSplash(); if(framesWanted()) openFr`
+- `saveJSON` (line 335): first at line 1538, the statement `if(aiFixed||AI_LOADED.migrated) saveJSON(AI_CFG,AI);`; then line 1598, the statement `{ const fixed=ApexWire.gemini.repair(AI.gemini,MODELS.gemini`
+- `studyRunsView` (line 3185): first at line 3186, the statement `Object.defineProperties(window,{_runsKey:studyRunsView('key'`
+- `themeDef` (line 2119): first at line 3297, the statement `applyTheme();`
+- `themeDrawn` (line 2123): first at line 3297, the statement `applyTheme();`
+- `themeIsDark` (line 2120): first at line 3297, the statement `applyTheme();`
+- `warnStorage` (line 339): first at line 340, the statement `if(typeof Store!=='undefined'&&Store.onFailure) Store.onFail`
+- `watchSystemTheme` (line 2145): first at line 3303, the statement `watchSystemTheme();`
 
 ### What a function the load reaches needs from below its first reach
 

@@ -130,8 +130,8 @@ function screenHtml(REF, kit){
       <div class="ref-btns">
         <button class="btn btn-next" data-action="refSave">${refEditing?'Save changes':'Add note'}</button>
         ${refEditing?`<button class="btn" style="background:var(--card);border:1.5px solid var(--border);color:var(--muted)" data-action="refCancel">Cancel</button>`:''}
-        <button class="btn" style="background:var(--card);border:1.5px solid var(--border);color:var(--muted)" data-action="refImportText">⤒ Import .md / .txt / .json</button>
-        <button class="btn" style="background:var(--card);border:1.5px solid var(--border);color:var(--muted)" data-action="refExport">⤓ Export notes</button>
+        <button class="btn" style="background:var(--card);border:1.5px solid var(--border);color:var(--muted)" data-action="refImportText">${icon('upload','icon-sm')} Import .md / .txt / .json</button>
+        <button class="btn" style="background:var(--card);border:1.5px solid var(--border);color:var(--muted)" data-action="refExport">${icon('download','icon-sm')} Export notes</button>
       </div>
       <div class="ref-hint">Bold a phrase in a sentence to practise recalling it. Markdown files split on <code>#</code> headings — one note per section. Nothing you write leaves this device except as context on your own API calls.</div>
     </div>

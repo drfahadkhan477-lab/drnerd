@@ -17,6 +17,8 @@ let root = null;   // the element Systole drew for the Lab, while the Lab is on 
 const $ = sel => root ? root.querySelector(sel) : null;
 /* The page's own arrow, from its sprite: every way back in the app wears the same one. */
 const ARROW = '<svg class="plab-arrow" aria-hidden="true"><use href="#i-arrow-left"></use></svg>';
+/* The sound's button says what a tap does, with the page's own marks. */
+const PLAY = '<svg class="plab-mark" aria-hidden="true"><use href="#i-play"></use></svg>Play', STOP = '<svg class="plab-mark" aria-hidden="true"><use href="#i-stop"></use></svg>Stop';
 const cssVar = n => (root && getComputedStyle(root).getPropertyValue(n).trim()) || '#888';
 
 /* ── storage: the Lab opens either way ───────────────────────────────── */
@@ -46,7 +48,7 @@ function context() {
 function stop() {
   try { if (src) { src.onended = null; src.stop(); } } catch (_) { /* already stopped */ }
   src = null; L.playing = false; setCursor(null);
-  const b = $('[data-act="play"]'); if (b) { b.setAttribute('aria-pressed', 'false'); b.textContent = '▶ Play'; }
+  const b = $('[data-act="play"]'); if (b) { b.setAttribute('aria-pressed', 'false'); b.innerHTML = PLAY; }
 }
 function play(samples, rate, loop) {
   stop();
@@ -57,7 +59,7 @@ function play(samples, rate, loop) {
   src = c.createBufferSource(); src.buffer = buf; src.loop = !!loop; src.connect(c.destination);
   src.onended = () => { if (!loop) stop(); };
   src.start(); t0 = c.currentTime; dur = samples.length / rate; L.playing = true;
-  const b = $('[data-act="play"]'); if (b) { b.setAttribute('aria-pressed', 'true'); b.textContent = '■ Stop'; }
+  const b = $('[data-act="play"]'); if (b) { b.setAttribute('aria-pressed', 'true'); b.innerHTML = STOP; }
   (function tick() { if (!L.playing || !ac) return; setCursor(((ac.currentTime - t0) % dur) / dur); requestAnimationFrame(tick); })();
   return true;
 }
@@ -229,7 +231,7 @@ function stimulusHtml() {
   const k = L.kind;
   const cvs = '<div class="plab-stage"><canvas class="plab-view" role="img" aria-label="' +
     (k === 'sounds' ? 'Waveform of the heart sound you are listening to' : k === 'tracings' ? 'A pressure tracing, two beats' : 'An ECG strip') + '"></canvas><div class="plab-cursor"></div></div>';
-  return cvs + (k === 'sounds' ? '<div class="plab-row"><button class="plab-btn plab-primary" data-act="play" aria-pressed="false">▶ Play</button><span class="plab-small plab-muted">Plays on a loop. Use headphones.</span></div>' : '');
+  return cvs + (k === 'sounds' ? '<div class="plab-row"><button class="plab-btn plab-primary" data-act="play" aria-pressed="false">' + PLAY + '</button><span class="plab-small plab-muted">Plays on a loop. Use headphones.</span></div>' : '');
 }
 
 function drill() {
@@ -264,7 +266,7 @@ function explore() {
     const f = HM.forLesion(it.key), phase = { systolic: 'systole', diastolic: 'diastole', continuous: 'the whole cycle', none: 'no murmur: only the sounds', both: 'systole and diastole' }[f.phase];
     c = Object.assign({}, f, { alt: 'The heart, with ' + it.name + ' marked' });
     side = `<div class="plab-card"><h2>Where to listen</h2>${chestSvg(f.area)}<p class="plab-small plab-muted">${esc(f.listen.name)}: ${esc(f.listen.where)}.</p></div>`;
-    stim = '<div class="plab-stage"><canvas class="plab-view" role="img" aria-label="Waveform of this sound, with the first and second heart sounds marked"></canvas><div class="plab-cursor"></div></div><div class="plab-row"><button class="plab-btn plab-primary" data-act="play" aria-pressed="false">▶ Play</button><span class="plab-small plab-muted">Shaded: systole.</span></div>';
+    stim = '<div class="plab-stage"><canvas class="plab-view" role="img" aria-label="Waveform of this sound, with the first and second heart sounds marked"></canvas><div class="plab-cursor"></div></div><div class="plab-row"><button class="plab-btn plab-primary" data-act="play" aria-pressed="false">' + PLAY + '</button><span class="plab-small plab-muted">Shaded: systole.</span></div>';
     const loaded = (f.enlarged.length ? 'enlarged: ' + f.enlarged.join(', ') : '') + (f.enlarged.length && f.hypertrophied.length ? '; ' : '') + (f.hypertrophied.length ? 'thickened: ' + f.hypertrophied.join(', ') : '');
     kv = `<dl class="plab-kv"><dt>Heard in</dt><dd>${esc(phase)}</dd><dt>Listen at</dt><dd>${esc(f.listen.name)}</dd>${f.radiates ? `<dt>Spreads</dt><dd>${esc(f.radiates)}</dd>` : ''}` +
       `<dt>Valve</dt><dd>${f.valve ? esc(HM.VALVES[f.valve].name + ': ' + f.state) : 'none at fault'}</dd>${loaded ? `<dt>Chambers</dt><dd>${esc(loaded)}</dd>` : ''}</dl><p>${esc(f.note)}</p>`;
@@ -303,7 +305,7 @@ function show(screen, keepSound, keepScroll) {
   if (!root) return;
   if (!keepSound) stop();
   L.screen = screen; ({ home, drill, explore })[screen](); paint();
-  const b = $('[data-act="play"]'); if (b && L.playing) { b.setAttribute('aria-pressed', 'true'); b.textContent = '■ Stop'; }
+  const b = $('[data-act="play"]'); if (b && L.playing) { b.setAttribute('aria-pressed', 'true'); b.innerHTML = STOP; }
   const h = $('h1, h2'); if (h) h.setAttribute('tabindex', '-1');
   if (keepScroll) return;
   if (typeof window.toTop === 'function') window.toTop(); else window.scrollTo(0, 0);

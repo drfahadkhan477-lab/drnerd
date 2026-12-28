@@ -15,7 +15,7 @@
  *   · every href="#i-..." written into markup is one of its symbols;
  *   · no emoji or dingbat stands in for an icon (DESIGN.md, "Don't use emoji where the app has an icon"). A figure's
  *     caption wrote one as the escape \\uD83D\\uDCCA, which a search for the character does not find, so escapes and
- *     HTML's numbered characters are read as what they draw. GLYPHS holds the ones still to be replaced, by file and
+ *     HTML's numbered characters are read as what they draw. GLYPHS holds the ones kept on purpose, by file and
  *     count: a new one fails, and so does an entry whose glyph has gone. Arrows in a sentence (U+2190-21FF) are type.
  * It cannot see a name built at run time from data it does not read; there is none today, and a new one
  * would show here as an identifier with no literals, which fails.
@@ -116,7 +116,8 @@ const glyphs = s => [...drawn(s).matchAll(GLYPH)].map(m => m[0]).sort().join('')
 ok('a glyph is found as a character, as an escape and as a numbered character, and an arrow or a multiplication sign is not one',
   glyphs('a 📊') === '📊' && glyphs("'\\uD83D\\uDCCA x'") === '📊' && glyphs("'\\u{1F4CA}'") === '📊' && glyphs("'\\u25A0'") === '■' && glyphs('&#128202;') === '📊'
   && glyphs('&#x25B6;') === '▶' && glyphs('Settings → Apex, 2× \\u2192') === '');
-const GLYPHS = { 'src/app/page.js': '⚠', 'src/app/refs.js': '⤒⤓', 'src/app/selftest.js': '✓✗', 'src/app/stats.js': '⤒⤓', 'src/lab/ui.js': '■■▶▶▶' };
+/* Two are kept: both are shown when the app is in doubt (the page that failed to draw, the self test), and need no sprite. */
+const GLYPHS = { 'src/app/page.js': '⚠', 'src/app/selftest.js': '✓✗' };
 const found = files.map(([f, s]) => [f.split(path.sep).join('/'), glyphs(s)]).filter(([f, g]) => g !== (GLYPHS[f] || ''));
 ok('no emoji or dingbat is drawn for an icon but the few still listed', found.length === 0,
   found.map(([f, g]) => `${f}: ${g || 'none'}, listed ${GLYPHS[f] || 'none'}`).join('; ') || Object.keys(GLYPHS).length + ' files listed');
