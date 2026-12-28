@@ -100,6 +100,11 @@ const STUB = () => {
   await page.addInitScript(STUB);
   await page.goto(URL, { waitUntil: 'load', timeout: 200000 });
   await booted(page);
+  /* The page glides to where it is sent, and a click is a press and a release with the glide between them: Start, below the fold
+     at this size, was pressed and then slid from under the pointer, so the release fell on its card, nothing was clicked, and the
+     quiz never came (WebKit in CI, November and 28 December 2026; seen in a loop with the target of each event kept, the button
+     27 px higher at the release). It goes at once here, as in verify-echoview. */
+  await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
   /* Home first, so the next toStudy() is a real screen change and reads a Study screen drawn after the reset. */
   const fresh = async () => {
     await page.evaluate(() => {
