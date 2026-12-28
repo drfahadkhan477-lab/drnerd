@@ -130,6 +130,7 @@
       "font-weight",
       "gap",
       "grid-area",
+      "grid-auto-flow",
       "grid-column",
       "grid-row",
       "grid-template-areas",

@@ -142,6 +142,7 @@ function renderNow(env){
   /* on-home is set before the bar is drawn: gnavSync measures the bar's room, and Home's rules for it (a wider padding,
      the italic subtitle) still applied when leaving Home, so an inner screen kept a capsule judged by Home's bar. */
   document.body.classList.toggle('on-home',S.screen==='home');
+  document.body.classList.toggle('on-echo',S.screen==='echo');   /* the Apex button is a circle there (echo.css) */
   if(bar){ bar.innerHTML=env.buildNav(); env.gnavSync(); }
   /* Which screen is up, readable from CSS. The home screen is cards and wants
      the whole iPad; every other screen is prose and keeps its measure. */

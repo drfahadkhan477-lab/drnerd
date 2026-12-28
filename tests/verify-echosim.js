@@ -133,6 +133,14 @@ const HELPERS = () => {
     ok('a view shown to the reader is not scored', run.carried && run.carried.helped === true && /not scored/.test(run.told) && run.none === null, J([run.carried, run.told, run.none]));
     ok('a view brought back by hand is timed from the first movement and scored, with the seconds and the way it came, and the score stands on its button', run.still === 0 && run.done && run.done.score >= 90 && run.done.times < 1.05 && run.done.ms > 100 && run.done.ms < 12000 && /^Reached in \d+ s, by the shortest way: \d+ of 100\.$/.test(run.said) && run.shown === String(run.done.score) && run.kept, J([run.done, run.said, run.shown, run.kept]));
     ok('and Next view goes on to one not yet reached', run.next === 'a5c', run.next);
+    const hand = await page.evaluate(async () => {
+      const on = w => [...document.querySelectorAll('.sim [data-sim="' + w + '"][aria-pressed="true"]')].map(b => b.textContent), cursor = () => [...document.querySelector('[data-dial="cursor"]').parentNode.querySelectorAll('input,button')].map(b => b.disabled);
+      __sim.press('site', 'apical'); __sim.press('mode', '2d'); await __sim.rest(); __sim.dial('tilt', 10); await __sim.rest(); __sim.press('nudge', 'tilt:2'); __sim.press('nudge', 'tilt:2'); __sim.press('nudge', 'tilt:-2'); await __sim.rest(); await __sim.wait(60);
+      const tilt = __sim.st().pose.tilt, said = document.querySelector('[data-dial="tilt"]').parentNode.querySelector('output').textContent, near = on('site'), idle = cursor(); __sim.press('mode', 'doppler'); const cuts = cursor(); __sim.press('mode', '2d'); return { tilt, said, near, idle, cuts };
+    });
+    ok('the − and + beside a slider move it a step, and it says so', hand.tilt === 12 && hand.said === '12°', J(hand));
+    ok('the window the probe is at is the one lit', J(hand.near) === '["Apical"]', J(hand.near));
+    ok('the cursor is offered only where a mode reads along it', hand.idle.length === 3 && hand.idle.every(Boolean) && !hand.cuts.some(Boolean), J([hand.idle, hand.cuts]));
     const free = await page.evaluate(async () => { __sim.press('goal', ''); await __sim.rest(); return [document.querySelector('.sim-score').textContent, document.querySelector('.sim-cue').textContent]; });
     ok('Scan freely sets no view and gives no score', free[0] === '' && /^No view is set/.test(free[1]), J(free));
   }
@@ -209,12 +217,19 @@ const HELPERS = () => {
       look(); const top = [...over]; to(1e6); await frame(); look();
       const m = document.querySelector('.sim-screen'), p = document.querySelector('.sim-room'); to(-1e6); await frame(); const bar = 72; to(box(m).top - bar); await frame();
       const top0 = box(m).top, bed = Math.min(innerHeight, box(p).bottom) - Math.max(0, box(p).top);
-      return { wide: Math.max(document.documentElement.scrollWidth - innerWidth, app.scrollWidth - app.clientWidth), small, fab: !!fab, top, end: [...over], machine: box(m).width, both: [Math.round(top0), Math.round(box(m).bottom), Math.round(bed), innerHeight] };
+      const c = box(document.querySelector('.sim-coach')), d = box(document.querySelector('.sim-desk')), rig = box(document.querySelector('.sim-rig')), shape = { tops: Math.abs(box(m).top - box(p).top), feet: Math.abs(box(m).bottom - box(p).bottom), next: Math.round(c.top - rig.bottom), foot: Math.round(d.bottom) };
+      return { shape, wide: Math.max(document.documentElement.scrollWidth - innerWidth, app.scrollWidth - app.clientWidth), small, fab: !!fab, top, end: [...over], machine: box(m).width, both: [Math.round(top0), Math.round(box(m).bottom), Math.round(bed), innerHeight] };
     });
     ok(`${name}: it fits across, and the machine has room`, at.wide <= 0 && at.machine > Math.min(w * 0.4, 340), J([at.wide, Math.round(at.machine)]));
+    if (w > 700) ok(`${name}: the two pictures are level at the top and the foot, and the hint and every slider are on the screen with them`, at.shape.tops <= 1 && at.shape.feet <= 1 && at.shape.next >= 0 && at.shape.next < 24 && at.shape.foot <= h, J(at.shape));
     ok(`${name}: every control is at least 44 px`, at.small.length === 0, at.small.join(', '));
     ok(`${name}: the Apex button covers none of them, at the top or the end`, at.fab && at.end.length === 0, J(at.end));
     ok(`${name}: scrolled to the machine, its whole picture and the patient are on the screen together`, at.both[0] >= 60 && at.both[1] <= h && at.both[2] >= 300, J(at.both));
+  }
+  {
+    await resized(page, 834, 1194, { quiet: true });
+    const long = await page.evaluate(async () => { const out = []; for (const id of [...document.querySelectorAll('[data-echo-disease]')].map(b => b.getAttribute('data-echo-disease'))) { document.querySelector('[data-echo-disease="' + id + '"]').click(); await __sim.wait(30); const m = document.querySelector('.sim-screen').getBoundingClientRect(), p = document.querySelector('.sim-room').getBoundingClientRect(); out.push([document.querySelector('.sim-bar b').textContent, Math.round(Math.abs(m.top - p.top))]); } return out; });
+    ok('every diagnosis has its name in the heading and leaves the two pictures level', long.length > 15 && long.every(x => x[1] <= 1), J([long.length, long.filter(x => x[1] > 1)]));
   }
   await context.close();
 

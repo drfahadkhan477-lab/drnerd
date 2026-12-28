@@ -317,7 +317,7 @@
   /* The picture, what works it, and `notes`, which are read beside it: under
      it, with the picture held at the top, or in a second column. The canvas
      itself is put into .echo-screen once the screen is in the document. */
-  function liveHtml(state, ic, notes) {
+  function liveHtml(state, ic, notes, guide) {
     var s = state || {}, o = look(s), liveBeat = H.beat(o.id), n = (liveBeat && liveBeat.rhythm === 'afib' ? liveBeat.beats : (H.CASES[o.id] || {}).beats) || 3;
     /* The question leads beside a picture given its room, and so does its answer; the sliders that would change the heart wait. */
     var lead = asking(s) ? askHtml(s) : verdictHtml(s);
@@ -330,7 +330,7 @@
       (o.id === 'normal' || o.plain ? '' : press('ghost', '', !!s.ghost, 'Normal outline')) + '</div>' +
       '<label class="echo-steer"' + (o.mode === 'motion' ? '' : ' hidden') + '>M-mode beam <input type="range" min="-35" max="35" value="0"><span>0°</span></label>' +
       samplesHtml(s) + toolsHtml() + '<p class="echo-say" aria-live="polite">' + esc(captionOf(s)) + '</p></div></div>' +
-      '<div class="echo-notes">' + lead + trainerHtml(o, s.training) + '<div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id, o.plain).map(function (v) { return press('view', v, v === o.view, esc(SHORT[v])); }).join('') + '</div>' +
+      '<div class="echo-notes">' + lead + (guide ? '' : trainerHtml(o, s.training)) + '<div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id, o.plain).map(function (v) { return press('view', v, v === o.view, esc(SHORT[v])); }).join('') + '</div>' + (guide ? notes : '') +
       /* Until it is graded, too: the number is read off the picture, and a control would change it. */
       (asking(s) || grading(s) ? '' : '<div class="echo-phys" role="group" aria-label="Physiology and display">' +
       physSlider('hr', 'Heart rate', s.hr || 75, 50, 110, 1, ' /min') +
@@ -340,7 +340,7 @@
       physSlider('gain', 'Display gain', s.gain || 1, 0.5, 1.6, 0.05, '×') +
       press('rhythm', (s.rhythm === 'afib' ? 'sinus' : 'afib'), s.rhythm === 'afib', s.rhythm === 'afib' ? 'Sinus rhythm' : 'Atrial fibrillation') +
       '<button type="button" class="echo-key" data-echo-do="physio-reset">Reset physiology</button></div>') +
-      (notes || '') + '</div></div><div class="echo-gallery" hidden></div>';
+      (guide ? trainerHtml(o, s.training) : notes || '') + '</div></div><div class="echo-gallery" hidden></div>';
   }
   function getHtml(viewId) {
     return '<h3>Getting this view</h3><div class="echo-get">' + chestHtml(viewId) + viewCardHtml(viewId) + '</div>';
@@ -702,11 +702,11 @@
 
   function visualHtml(state, ic) {
     var media = root.ECHO_MEDIA || {}, view = look(state).view;
-    return '<div class="echo-visual">' + liveHtml(state, ic, '<h2>From filling to contraction</h2>' +
-      '<p>Ventricles fill during diastole and eject during systole. Stop at end-diastole and at end-systole, and compare the size of the chambers before measuring volumes.</p>' + getHtml(view) +
-      '<h2>Recognise the view</h2><div class="echo-image-grid">' +
+    return '<div class="echo-visual">' + liveHtml(state, ic, '<section class="echo-point"><h2>From filling to contraction</h2>' +
+      '<p>Ventricles fill during diastole and eject during systole. Stop at end-diastole and at end-systole, and compare the size of the chambers before measuring volumes.</p></section>' + getHtml(view), true) +
+      '<section class="echo-visual-card"><h2>Recognise the view</h2><div class="echo-image-grid">' +
       '<figure><img class="echo-teaching-image" src="' + esc(media.fourChamber || '') + '" alt="Real four-chamber echocardiogram with the apex pointing down and the left heart on the right of the image" loading="lazy" width="636" height="434">' + press('view', 'a4c', view === 'a4c', 'Show four chambers beating') + '<figcaption><strong>Real echo · four chambers</strong><p>Notice the dark cavities and brighter tissue borders. This example displays the apex down; orientation varies between acquisitions.</p><a href="https://commons.wikimedia.org/wiki/File:Echocardiogram_4chambers.jpg" target="_blank" rel="noopener noreferrer">Kjetil Lenes · public domain · original image</a></figcaption></figure>' +
-      '<figure><img class="echo-teaching-image" src="' + esc(media.plax || '') + '" alt="Anatomical illustration of a parasternal long-axis section showing the left ventricle, mitral valve, left atrium and aortic root" loading="lazy" width="960" height="640">' + press('view', 'plax', view === 'plax', 'Show the long axis beating') + '<figcaption><strong>Anatomy illustration · long axis</strong><p>Trace the LV cavity to the mitral valve and atrium, then identify the outflow tract and aortic root.</p><a href="https://commons.wikimedia.org/wiki/File:Heart_lpla_echo_view.jpg" target="_blank" rel="noopener noreferrer">Patrick J. Lynch &amp; C. Carl Jaffe · source (resized by Wikimedia)</a> · <a href="https://creativecommons.org/licenses/by/2.5/" target="_blank" rel="noopener noreferrer">CC BY 2.5</a></figcaption></figure></div>') +
+      '<figure><img class="echo-teaching-image" src="' + esc(media.plax || '') + '" alt="Anatomical illustration of a parasternal long-axis section showing the left ventricle, mitral valve, left atrium and aortic root" loading="lazy" width="960" height="640">' + press('view', 'plax', view === 'plax', 'Show the long axis beating') + '<figcaption><strong>Anatomy illustration · long axis</strong><p>Trace the LV cavity to the mitral valve and atrium, then identify the outflow tract and aortic root.</p><a href="https://commons.wikimedia.org/wiki/File:Heart_lpla_echo_view.jpg" target="_blank" rel="noopener noreferrer">Patrick J. Lynch &amp; C. Carl Jaffe · source (resized by Wikimedia)</a> · <a href="https://creativecommons.org/licenses/by/2.5/" target="_blank" rel="noopener noreferrer">CC BY 2.5</a></figcaption></figure></div></section>' +
       '<section class="echo-visual-card"><h2>From a clinical question to an integrated answer</h2><ol class="echo-flow">' +
       '<li><strong>Start with the question</strong><span>Define what the study needs to explain; note rhythm and relevant context.</span></li>' +
       '<li><strong>Is image quality adequate?</strong><div class="echo-flow-branches"><p><b>No / uncertain</b> Optimise the window and settings. Check another view; record limitations if uncertainty remains.</p><p><b>Yes</b> Acquire the relevant views and Doppler envelopes. Avoid foreshortening and off-axis measurements.</p></div></li>' +
