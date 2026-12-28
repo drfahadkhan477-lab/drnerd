@@ -52,7 +52,7 @@ const S = p => path.join(ROOT, 'scripts', p);
 const A = require(S('assemble-app.js'));
 const Slots = require(S('app-slots.js'));
 const { CORRECTIONS } = require(S('answer-keys.js'));
-const { FLAGS, CME_BOILERPLATE, NO_PANELS } = require(S('content-flags.js'));
+const { FLAGS, CME_BOILERPLATE, NO_PANELS, NO_VIDEO } = require(S('content-flags.js'));
 const Fixes = require(S('question-fixes.js'));
 const Timing = require(S('figure-timing.js'));
 const { bake } = require(S('heart-bake.js'));
@@ -358,6 +358,25 @@ head('a flagged question that now ships a figure stops the build');
      tries(x => { x.img = 1; }).split('\n')[0] || 'accepted');
   ok('and one with img 0 is not', tries(x => { x.img = 0; }) === '', tries(x => { x.img = 0; }).split('\n')[0]);
   ok('figs still counts where a bank carries it', /now ships 1 figure/.test(tries(x => { x.figs = ['a.webp']; })));
+}
+
+head('a question whose finding is only in a video says so');
+{
+  /* It has figures, unlike the ones the export flags itself, so the notice has
+     to come from the table. The ids are written here, not read from FLAGS: a
+     line lost from the table would otherwise be lost from the check too. */
+  const { applyContentFlags } = require(S('content-flags.js'));
+  const VIDEO = ['CON_2', 'COR_29', 'COR_42', 'COR_84', 'VAL_23', 'VAL_98'];
+  const bank = () => JSON.parse(JSON.stringify(BANK));
+  const at = (b, id) => b.find(x => x.id === id);
+  const done = bank(); applyContentFlags(done);
+  const said = done.filter(x => x.flag === NO_VIDEO).map(x => x.id).sort();
+  ok('the six carry the video notice, and no other question does', /video/.test(NO_VIDEO) && said.join() === VIDEO.join(), said.join(', ') || 'none');
+  ok('each keeps the figures it has', VIDEO.every(id => at(done, id).img > 0 && at(done, id).img === at(BANK, id).img), VIDEO.map(id => at(done, id).img).join());
+  const refused = VIDEO.filter(id => { const b = bank(); at(b, id).img++; try { applyContentFlags(b); return false; } catch (e) { return e.message.includes(`[${id}] now ships`); } });
+  ok('one that ships another figure, a still from the video perhaps, stops the build', refused.join() === VIDEO.join(), refused.join(', ') || 'none');
+  const own = bank(); at(own, 'CON_2').flag = 'The export\'s own.'; applyContentFlags(own);
+  ok('a notice the export already has is left as it is', at(own, 'CON_2').flag === 'The export\'s own.', at(own, 'CON_2').flag);
 }
 
 head('a note in a subfolder is seeded with its figures');

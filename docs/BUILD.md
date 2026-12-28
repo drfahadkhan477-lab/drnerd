@@ -253,6 +253,17 @@ does not send them to Apex before the fellow can see them. The build prints how
 many wait. A figure that cannot be placed stays in view, and so do the figures
 of the questions listed in that file, which need theirs to be answered.
 
+### A question that depends on a video
+
+The export carries no video. It puts a notice of its own on a question that
+names one and has no figure; `scripts/content-flags.js` adds one to the
+questions that have figures and still cannot be answered without the video,
+listed there with the reason for each. The app shows the notice under the
+question's words, before the answer and after it, and in a mock block. The
+question stays in the quizzes and counts as any other. An export that ships
+another figure for one of them stops the build, so the notice is looked at
+again.
+
 ### Building from a bank instead of the export
 
 `npm run build -- <folder or .zip>` builds the same app from a bank in the
