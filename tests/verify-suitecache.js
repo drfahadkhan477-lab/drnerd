@@ -63,8 +63,8 @@ const SC = require('../scripts/suite-cache.js');
 
 /* A THIRD OUTCOME, as in tests/verify-physio.js: a claim this engine cannot weigh is
    neither passed nor failed. */
-let unmeasured = 0;
-const unmeasurable = (label, why) => { unmeasured++; console.log('  ----  ' + label + '  → not measurable here: ' + why); };
+const un = require('./_unmeasured.js').unmeasured('suitecache', ok, {});
+const unmeasurable = un.mark;
 
 /* The files the trace says a browser asked for, relative to the fixture directory. */
 const asked = () => {
@@ -178,10 +178,47 @@ const url = f => pathToFileURL(path.join(FIX, f)).href;
     await q.waitForFunction(() => window.__solo === true, undefined, { timeout: 30000 });
     ok('and the same page, in a browser launched while it is being traced, is recorded', asked().has('solo.js') && asked().has('solo.html'), [...asked()].join(', '));
     }
+
+    /* tests/_isolate.js, here because this suite is the harness's own in both engines. */
+    head(`one scenario leaves nothing for the next, in ${engine}`);
+    if (!browser) browser = await launch();
+    const { isolated, quiet } = require('./_isolate.js');
+    const before = browser.contexts().length;
+    const at = async context => { const p = await context.newPage(); await p.goto(url('solo.html'), { waitUntil: 'load' }); return p; };
+    const wrote = await isolated(browser, {}, async context => { const page = await at(context); return page.evaluate(() => { localStorage.setItem('zq', '1'); return localStorage.getItem('zq'); }); });
+    const later = await isolated(browser, {}, async context => { const page = await at(context); return page.evaluate(() => localStorage.getItem('zq')); });
+    ok('what one scenario stores, the next does not find', wrote === '1' && later === null, JSON.stringify([wrote, later]));
+    ok('and each context is closed when its scenario ends', browser.contexts().length === before, `${before} before, ${browser.contexts().length} after`);
+
+    const run = await isolated(browser, {}, async context => {
+      const page = await at(context);
+      await page.evaluate(() => {
+        window.__n = { frame: 0, every: 0, chain: 0 };
+        (function loop() { window.__n.frame++; requestAnimationFrame(loop); })();
+        setInterval(() => { window.__n.every++; }, 5);
+        (function again() { window.__n.chain++; setTimeout(again, 5); })();
+        window.__a = window.AudioContext || window.webkitAudioContext ? new (window.AudioContext || window.webkitAudioContext)() : null;
+      });
+      await page.waitForFunction(() => Math.min(...Object.values(window.__n)) > 3, undefined, { timeout: 30000 });
+      const native = await page.evaluate(() => (window.__a ? window.__a instanceof (window.AudioContext || window.webkitAudioContext) && window.__a.state !== 'closed' : null));
+      const closed = await quiet(page);
+      const n0 = await page.evaluate(() => ({ ...window.__n }));
+      await page.waitForTimeout(300);
+      return { native, closed, n0, n1: await page.evaluate(() => ({ ...window.__n })), audio: await page.evaluate(() => window.__a && window.__a.state) };
+    });
+    ok('a page made quiet runs no frame, interval or timeout chain it had started', JSON.stringify(run.n0) === JSON.stringify(run.n1) && Math.min(...Object.values(run.n0)) > 3, JSON.stringify([run.n0, run.n1]));
+    if (run.native === null) un.mark('its audio is closed', 'this browser has no Web Audio');
+    else ok('its audio is closed', run.native === true && run.closed === 1 && run.audio === 'closed', JSON.stringify([run.native, run.closed, run.audio]));
+
+    const thrown = async scenario => { try { await isolated(browser, {}, scenario); return null; } catch (e) { return e.message; } };
+    const own = await thrown(async () => { throw new Error('zq scenario'); });
+    ok('a scenario that throws is reported by its own error, with its context closed', own === 'zq scenario' && browser.contexts().length === before, String(own));
+    const stuck = await thrown(async context => { const page = await at(context); await page.evaluate(() => { window.cancelAnimationFrame = () => { throw new Error('zq will not stop'); }; }); });
+    ok('and a page that will not be made quiet is an error, not a silence, with its context closed all the same', /zq will not stop/.test(stuck || '') && browser.contexts().length === before, String(stuck).split('\n')[0]);
   } finally {
     if (browser) await browser.close().catch(() => {});
     fs.rmSync(TMP, { recursive: true, force: true });
   }
-  console.log(`\n${passed} passed, ${failed} failed` + (unmeasured ? `, ${unmeasured} not measurable on ${engine}` : ''));
+  console.log(`\n${passed} passed, ${failed} failed` + un.tail());
   process.exit(failed ? 1 : 0);
 })();

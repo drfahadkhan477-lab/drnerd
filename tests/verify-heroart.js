@@ -46,7 +46,7 @@ const target = process.argv[2];
 if (!target) { console.error('usage: node tests/verify-heroart.js <patched.html>'); process.exit(1); }
 const URL = /^https?:\/\//.test(target) ? target : 'file://' + path.resolve(target);
 
-let passed = 0, failed = 0, unmeasured = 0;
+let passed = 0, failed = 0;
 /* The baked mesh is made from src/core/heart3d.js as scripts/assemble-app.js
    embeds it. Anything later that rewrote any of the heart's text would leave
    the copy describing code the build no longer runs, under a key that still
@@ -60,10 +60,8 @@ const ok = (label, cond, detail = '') => {
 /* Neither a pass nor a failure: a claim this engine cannot weigh. Same device
    as verify-pwa's heap section — printed, counted, and named in the summary,
    so a WebKit run's smaller check count is visible rather than silent. */
-const unmeasurable = (label, why) => {
-  unmeasured++;
-  console.log('  ----  ' + label + '  → not measurable here: ' + why);
-};
+const un = require('./_unmeasured.js').unmeasured('heroart', ok, { target });
+const unmeasurable = un.mark;
 let section = '';
 
 
@@ -505,7 +503,6 @@ await head('a destroyed heart gives its context back');
 
   ok('no console or page errors across the run', errors.length === 0, errors.slice(0, 3).join(' | '));
   await browser.close();
-  console.log(`\n${passed} passed, ${failed} failed`
-            + (unmeasured ? `, ${unmeasured} not measurable on ${engineName()}` : ''));
+  console.log(`\n${passed} passed, ${failed} failed` + un.tail());
   process.exit(failed ? 1 : 0);
 })();

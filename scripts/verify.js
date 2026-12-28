@@ -1486,9 +1486,11 @@ const blockers = results.filter(r => !r.ok && r.name !== 'stats');
 
 const total = results.reduce((n, r) => n + r.checks, 0);
 const bad = results.filter(r => !r.ok);
+const gaps = results.reduce((n, r) => n + countsOf(r.out).unmeasured, 0);
 const reusedList = results.filter(r => r.reused);
 if (journal) console.log('Release suites resumed: ' + reusedList.length);
 console.log(`\n  ${total} checks across ${results.length - reusedList.length} suites in ${((Date.now() - t0) / 60000).toFixed(1)} min`);
+if (gaps) console.log(`  and ${gaps} not measurable on ${ENGINE}, each allowed by tests/_unmeasured.js`);
 if (CACHE) {
   /* The line AGENTS.md asks a report to quote as it stands. */
   console.log(`  ${results.length - reusedList.length} measured now, ${reusedList.length} reused`
@@ -1525,7 +1527,8 @@ if (bad.length) {
      lines below where it was solved. */
   if (blockers.length) process.exit(1);
   console.log('  (only the counts record is stale — continuing so it can be rewritten)\n');
-} else console.log(`  all green   —   ${STARTED_ON} on ${ENGINE}\n`);
+} else if (results.length) console.log(`  all green   —   ${STARTED_ON} on ${ENGINE}\n`);
+else console.log('  no suite of the registry was asked for, so none was measured: the split build alone\n');
 
 /* ── the split build ──────────────────────────────────────────────────────────
    Built, served on a free port, tested, torn down. Kept out of the loop above
@@ -1564,7 +1567,7 @@ if (flag('--pwa')) {
   const out = (r.stdout || '') + (r.stderr || '');
   phase('pwa', out, r.status, Date.now() - pt);
   const m = out.match(/(\d+)\s+passed,\s+(\d+)\s+failed/);
-  for (const ln of out.split('\n')) if (/^\s*(PASS|FAIL)\s/.test(ln)) console.log(ln);
+  for (const ln of out.split('\n')) if (/^\s*(PASS|FAIL|----)\s/.test(ln)) console.log(ln);
   /* AND WHY IT STOPPED, when it stopped. The filter above prints check lines
      and nothing else, which is right for a suite that finished and useless
      for one that died: its exception and its death note are exactly the lines
@@ -1582,7 +1585,8 @@ if (flag('--pwa')) {
     console.log(`\n  pwa FAILED\n`);
     process.exit(1);
   }
-  console.log(`\n  pwa: ${m[1]} checks, all green\n`);
+  const gap = countsOf(out).unmeasured;
+  console.log(`\n  pwa: ${m[1]} checks, all green${gap ? ` (and ${gap} not measurable on ${ENGINE})` : ''}\n`);
 
   /* The Worker Pages actually runs, against the directory just built. Here
      rather than in the suite list because it needs dist/ to exist and to be

@@ -1,0 +1,78 @@
+{
+  "_about": "Every name this app keeps data under on a device, held by tests/verify-store-pure.js against the source. A name taken out of the source is data a device still holds and nothing reads: before removing one here, make the app read the old name, or say why the data may go. A database's version goes up with its stores.",
+  "keys": [
+    "accsap12.ai",
+    "accsap12.aifull",
+    "accsap12.aiopen",
+    "accsap12.autominimize",
+    "accsap12.chat",
+    "accsap12.dailyq",
+    "accsap12.gemini.models",
+    "accsap12.grounded",
+    "accsap12.herolesion",
+    "accsap12.ink",
+    "accsap12.inksize",
+    "accsap12.log",
+    "accsap12.log.base",
+    "accsap12.mem",
+    "accsap12.mock",
+    "accsap12.mocklast",
+    "accsap12.notes",
+    "accsap12.physiolesion",
+    "accsap12.physioslow",
+    "accsap12.physioview",
+    "accsap12.railmin",
+    "accsap12.readsize",
+    "accsap12.ref",
+    "accsap12.refseed",
+    "accsap12.relayok",
+    "accsap12.restorePending",
+    "accsap12.selftest",
+    "accsap12.store.fellback",
+    "accsap12.store.fellback.whole",
+    "accsap12.swreloaded",
+    "accsap12.v2",
+    "accsap12.welcomed",
+    "systole.ai.session",
+    "systole.apexOpens",
+    "systole.autopair",
+    "systole.bankProfiles",
+    "systole.display",
+    "systole.frames",
+    "systole.heartLive",
+    "systole.heartModel",
+    "systole.keys",
+    "systole.readwidth",
+    "systole.tune",
+    "systole.wallpaper"
+  ],
+  "databases": [
+    {
+      "file": "src/core/bankstore.js",
+      "name": "systole-bank",
+      "version": 2,
+      "stores": [
+        "bank",
+        "figs",
+        "meta",
+        "probe"
+      ]
+    },
+    {
+      "file": "src/core/refassets.js",
+      "name": "accsap12.assets",
+      "version": 1,
+      "stores": [
+        "refimg"
+      ]
+    },
+    {
+      "file": "src/core/store.js",
+      "name": "accsap12.store",
+      "version": 1,
+      "stores": [
+        "kv"
+      ]
+    }
+  ]
+}

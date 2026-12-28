@@ -417,6 +417,16 @@ sets the limit in minutes (`0` for none, `scripts/suitetime.js` has the default)
 Every run ends by naming its slowest sections, so a slow run says where its time
 went instead of leaving it to be guessed.
 
+### What a suite could not measure
+
+A claim an engine, a platform or a served build cannot make is marked through
+`tests/_unmeasured.js`, whose list says which suite may leave which claim out,
+where, why, and the pull request that shows it. Anything else left unmeasured is
+that suite's own `FAIL`, so it fails the CI job, `npm test` and the release run
+alike. The summary line counts what was left out ("not measurable on webkit"),
+`scripts/verify.js` adds those up, and `--report-json` carries them per suite.
+`verify-engine` holds the list and refuses a suite that prints a skip of its own.
+
 ### Reusing a pass
 
 `npm test` does not measure a browser suite again when nothing it depended on

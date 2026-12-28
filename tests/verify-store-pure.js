@@ -1149,6 +1149,37 @@ function reload(prev, opts) {
     ok('and the one added in that session', !!after.fresh, JSON.stringify(after));
   }
 
+  /* THE NAMES ARE THE SCHEMA. A key or a database renamed in the source leaves what a device holds under the old name, with
+     nothing reading it, and every other check here still passes: each reads and writes the new name. tests/storage-keys.json
+     is the list as shipped. What is read is each quoted name with the app's two prefixes, and each database's own constants;
+     a name built from parts is seen only where its first part is quoted whole. */
+  head('no name that a device keeps data under changes unseen');
+  {
+    const { blankComments } = require('./_source.js');
+    const ROOT = path.join(__dirname, '..');
+    const REG = JSON.parse(fs.readFileSync(path.join(__dirname, 'storage-keys.json'), 'utf8'));
+    const walk = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(d + '/' + e.name) : /\.m?js$/.test(e.name) ? [d + '/' + e.name] : []);
+    const src = Object.fromEntries([...walk('src'), 'app/systole.html', 'scripts/build-pwa.js'].map(f => [f, blankComments(fs.readFileSync(path.join(ROOT, f), 'utf8'))]));
+    const PREFIX = 'accsap12.', dbNames = REG.databases.map(d => d.name);
+    const found = new Set(Object.values(src).flatMap(s => [...s.matchAll(/['"`]((?:accsap12|systole)\.[A-Za-z0-9_.]*)/g)].map(m => m[1])));
+    const used = [...found].filter(k => k !== PREFIX && !dbNames.includes(k)).sort();
+    const added = used.filter(k => !REG.keys.includes(k)), gone = REG.keys.filter(k => !used.includes(k));
+    ok('every key in the source is on the list', !added.length, added.join(', ') || used.length + ' keys');
+    ok('and every key on the list is still in the source: one that is not is data nothing reads', !gone.length, gone.join(', '));
+
+    /* The one place that builds names from the prefix: what tells a device with records from a new one. */
+    const parts = /\[([^\]]*)\]\s*\.some\(k=>root\.localStorage\.getItem\('accsap12\.'\+k\)/.exec(src['src/core/bankseal.js']);
+    const legacy = parts ? [...parts[1].matchAll(/'([^']+)'/g)].map(m => PREFIX + m[1]) : [];
+    ok('and what marks a device as holding records looks for keys that are on it', legacy.length > 0 && legacy.every(k => REG.keys.includes(k)), legacy.filter(k => !REG.keys.includes(k)).join(', ') || legacy.length + ' keys');
+
+    const constant = (s, name) => /^\d+$/.test(name) ? +name : (m => m && (m[1] !== undefined ? m[1] : +m[2]))(new RegExp('\\b' + name + '\\s*=\\s*(?:[^,;\\n]*\\+)?(?:\'([^\']+)\'|(\\d+))').exec(s));
+    const opens = Object.entries(src).flatMap(([file, s]) => [...s.matchAll(/indexedDB\)?\.open\((\w+),\s*(\w+)\)/g)].map(m => {
+      const list = /for \(const s of \[([^\]]*)\]\) if \(!d\.objectStoreNames/.exec(s), one = /createObjectStore\((\w+)\)/.exec(s);
+      return { file, name: constant(s, m[1]), version: constant(s, m[2]), stores: list ? [...list[1].matchAll(/'([^']+)'/g)].map(x => x[1]).sort() : [one && constant(s, one[1])] };
+    })).sort((a, b) => (a.file < b.file ? -1 : 1));
+    ok('each database opens under its own name, version and stores, and there is no other', JSON.stringify(opens) === JSON.stringify(REG.databases), JSON.stringify(opens));
+  }
+
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })();

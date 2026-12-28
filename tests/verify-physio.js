@@ -29,7 +29,7 @@
  */
 'use strict';
 const path = require('path');
-const { launch, isEngineNoise, engineName } = require('./_engine');
+const { launch, isEngineNoise } = require('./_engine');
 const { booted, afterRender } = require('./_render.js');
 const { onDeath } = require('./_deathnote.js');
 
@@ -48,11 +48,8 @@ const ok = (label, cond, detail = '') => {
    call the app broken over a browser that would not paint; passing it would
    report a rate nobody measured. Both are lies, and the second is worse,
    because it reads as coverage. */
-let unmeasured = 0;
-const unmeasurable = (label, why) => {
-  unmeasured++;
-  console.log('  ----  ' + label + '  → not measurable here: ' + why);
-};
+const un = require('./_unmeasured.js').unmeasured('physio', ok, { target });
+const unmeasurable = un.mark;
 let section = '';
 const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
@@ -713,7 +710,6 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   ok('no console or page errors across the run', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   await browser.close();
-  console.log(`\n${passed} passed, ${failed} failed`
-              + (unmeasured ? `, ${unmeasured} not measurable on ${engineName()}` : ''));
+  console.log(`\n${passed} passed, ${failed} failed` + un.tail());
   process.exit(failed ? 1 : 0);
 })();

@@ -278,12 +278,9 @@ const restore = `(text) => new Promise((resolve, reject) => {
   ok('notes are live-updated', JSON.stringify(r1.liveNotes) === JSON.stringify(BACKUP.notes));
   ok('and notes are persisted to the store', JSON.stringify(r1.storeNotes) === JSON.stringify(BACKUP.notes));
 
-  if (r1.liveRef !== null) {
-    ok('references are live-updated', JSON.stringify(r1.liveRef) === JSON.stringify(BACKUP.refs));
-    ok('and references are persisted to the store', JSON.stringify(r1.storeRef) === JSON.stringify(BACKUP.refs));
-  } else {
-    console.log('  (REF not defined on this build — skipping the two reference checks)');
-  }
+  /* Every build has REF and Memory. A page without them used to print "skipping" and pass; null is now what each check fails on. */
+  ok('references are live-updated', JSON.stringify(r1.liveRef) === JSON.stringify(BACKUP.refs));
+  ok('and references are persisted to the store', JSON.stringify(r1.storeRef) === JSON.stringify(BACKUP.refs));
 
   ok('the review log is live-updated', JSON.stringify(r1.liveLog) === JSON.stringify(BACKUP.log));
   ok('and the review log is persisted to the store', JSON.stringify(r1.storeLog) === JSON.stringify(BACKUP.log));
@@ -304,13 +301,9 @@ const restore = `(text) => new Promise((resolve, reject) => {
   await page.evaluate(()=>Store.ready());
   ok('restored progress survives the action and reload', await page.evaluate(()=>S.sessionCorrect===37&&S.missed.has('BKUP_1')&&S.srs.BKUP_1.reps===3));
 
-  if (r1.liveMem !== null) {
-    ok('memory is live-updated via Memory.replaceAll, not store-only',
-       r1.liveMem.length === 1 && r1.liveMem[0].text === BACKUP.mem[0].text, JSON.stringify(r1.liveMem));
-    ok('and memory is persisted to the store', JSON.stringify(r1.storeMem) === JSON.stringify(BACKUP.mem));
-  } else {
-    console.log('  (Memory not defined on this build — skipping the two memory checks)');
-  }
+  ok('memory is live-updated via Memory.replaceAll, not store-only',
+     !!r1.liveMem && r1.liveMem.length === 1 && r1.liveMem[0].text === BACKUP.mem[0].text, JSON.stringify(r1.liveMem));
+  ok('and memory is persisted to the store', JSON.stringify(r1.storeMem) === JSON.stringify(BACKUP.mem));
 
   head('a malformed file is refused, cleanly, and mutates nothing');
 

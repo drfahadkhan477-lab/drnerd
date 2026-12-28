@@ -29,6 +29,7 @@ const URL = 'file://' + path.resolve(target);
 
 let passed = 0, failed = 0;
 const ok = (l, c, d = '') => { c ? passed++ : failed++; console.log((c ? '  PASS  ' : '  FAIL  ') + l + (d ? '  → ' + d : '')); };
+const un = require('./_unmeasured.js').unmeasured('references', ok, { target, notes: DIR === path.join(__dirname, '..', 'docs', 'reference-examples') ? 'shipped' : 'other' });
 let section = '';
 const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
@@ -137,7 +138,7 @@ const RETRIEVAL = [
   head('a realistic question finds the section that answers it');
   const isExamples = DIR.endsWith(path.join('docs', 'reference-examples'));
   if (!isExamples) {
-    console.log('  (skipped — retrieval questions are written for the shipped examples)');
+    un.mark('a realistic question finds the section that answers it', 'the retrieval questions are written for the shipped examples');
   } else {
     const results = await page.evaluate(qs => qs.map(([q, want]) => {
       const r = retrievedContext(q, null) || {};
@@ -215,6 +216,6 @@ const RETRIEVAL = [
 
   ok('no page errors across the run', errors.length === 0, errors.slice(0, 2).join(' | '));
   await browser.close();
-  console.log(`\n${passed} passed, ${failed} failed`);
+  console.log(`\n${passed} passed, ${failed} failed` + un.tail());
   process.exit(failed ? 1 : 0);
 })();

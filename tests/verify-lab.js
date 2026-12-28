@@ -53,11 +53,11 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
    measurable; failing them would blame the Lab for the browser, and passing
    them would report sound nobody heard. Everything else in the same sections
    still runs. */
-let hasAudio = true, unmeasured = 0;
+const un = require('./_unmeasured.js').unmeasured('lab', ok, { target });
+let hasAudio = true;
 const heard = (label, cond, detail = '') => {
   if (hasAudio) return ok(label, cond, detail);
-  unmeasured++;
-  console.log('  ----  ' + label + '  → not measurable here: this browser has no Web Audio');
+  un.mark(label, 'this browser has no Web Audio');
 };
 const errors = [], events = [];
 const die = onDeath(() => ({ section, checks: passed + failed, errors, events }));
@@ -508,6 +508,6 @@ const pixels = () => {
   ok('nothing left the device throughout', outside.length === 0, outside.join(', ') || 'none');
   ok('and nothing threw or logged an error on any page throughout', errors.length === 0, errors.join(' | '));
   await browser.close();
-  console.log(`\n${passed} passed, ${failed} failed` + (unmeasured ? `, ${unmeasured} not measurable on ${engineName()}` : ''));
+  console.log(`\n${passed} passed, ${failed} failed` + un.tail());
   process.exit(failed ? 1 : 0);
 })().catch(die);

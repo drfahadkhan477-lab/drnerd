@@ -168,6 +168,25 @@ try {
     ok('answer-keys.js\'s corrections are applied in the built bank', !!m && unkeyed.length === 0,
        unkeyed.map(c => c.id).join(', ') || CORRECTIONS.length + ' corrected');
 
+    /* The single file is the whole app: it opens from a file on a plane. verify-stage0 opens it with the network refused and
+       counts what it asks for; this reads what is in it, so a tag on a screen no suite visits counts too. An address a
+       script puts together is not seen here. */
+    head('the single file loads nothing from anywhere else');
+    const LOADS = [/<(?:script|link|img|iframe|source|video|audio|embed|object|use|image)\b[^>]*?\s(?:src|srcset|href|data|poster|xlink:href)\s*=\s*["']?\s*(?:https?:)?\/\/[^\s"'>]+/gi,
+      /(?:url\(\s*|@import\s+)["']?(?:https?:)?\/\/[^\s"')]+/gi, /\b(?:import|importScripts|new (?:Shared)?Worker|fetch|new (?:WebSocket|EventSource))\s*\(\s*["'`](?:https?:|wss?:)?\/\/[^\s"'`]+/gi];
+    const loads = text => LOADS.flatMap(re => [...text.matchAll(re)].map(m => m[0]));
+    const from = loads(html);
+    ok('no tag, stylesheet, import, worker or request in it names another host', from.length === 0, `${from.length} found` + (from.length ? ': ' + from.map(x => (/\/\/([^/\s"']+)/.exec(x) || [])[1]).join(', ') : ''));
+    const each = ['<script src="https://zq.test/a.js">', "<link rel=stylesheet href='//zq.test/a.css'>", '<img alt="" src=https://zq.test/a.png>', '@import "https://zq.test/a.css"', 'background:url(//zq.test/a.png)',
+      "import('https://zq.test/a.mjs')", 'new Worker("https://zq.test/w.js")', "fetch('https://zq.test/x')", "new WebSocket('wss://zq.test')"];
+    ok('and each of those is seen where it is there', each.every(x => loads(x).length === 1), each.filter(x => loads(x).length !== 1).join(' '));
+    /* Every host it names at all: links a reader taps, a namespace, and the one service a reader may turn on. */
+    const HOSTS = { 'generativelanguage.googleapis.com': 'Apex, with the reader\'s own key', 'www.w3.org': 'the SVG namespace', 'www.asecho.org': 'a citation', 'commons.wikimedia.org': 'a credit',
+      'creativecommons.org': 'a licence', 'sketchfab.com': 'a credit', 'photoswipe.com': 'a credit' };
+    const hosts = [...new Set([...html.matchAll(/https?:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})/gi)].map(m => m[1].toLowerCase()))];
+    const strange = hosts.filter(h => !HOSTS[h]);
+    ok('and it names no host beyond the ones listed here with their reason', hosts.length > 0 && !strange.length, strange.join(', ') || hosts.length + ' hosts');
+
     /* ── 6 ── */
     head('the build is marked, and verify.js will not record it');
     const file = path.join(TMP, 'systole.html');

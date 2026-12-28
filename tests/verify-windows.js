@@ -34,12 +34,13 @@ const target = process.argv[2];
 if (!target) { console.error('usage: node tests/verify-windows.js <build.html>'); process.exit(1); }
 const HTML = fs.readFileSync(path.resolve(target));
 
-let passed = 0, failed = 0, unmeasured = 0;
+let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
   cond ? passed++ : failed++;
   console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
 };
-const unmeasurable = (label, why) => { unmeasured++; console.log('  ----  ' + label + '  → not measurable here: ' + why); };
+const un = require('./_unmeasured.js').unmeasured('windows', ok, { target });
+const unmeasurable = un.mark;
 let section = '';
 const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
@@ -510,6 +511,6 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   await browser.close();
   if (server.closeAllConnections) server.closeAllConnections();
   server.close();
-  console.log(`\n${passed} passed, ${failed} failed` + (unmeasured ? `, ${unmeasured} not measurable` : ''));
+  console.log(`\n${passed} passed, ${failed} failed` + un.tail());
   process.exit(failed ? 1 : 0);
 })();
