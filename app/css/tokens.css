@@ -338,8 +338,8 @@ html[data-theme="dark"][data-palette="monitor"]{
 }
 
 
-/* The nine added in December 2026 at the owner's request: three pairs from open palettes (Flexoki, Catppuccin, Nord)
-   and three for reading at night (Soft Dark, Amber, Ink). Built as Nocturne and Monitor are: a whole palette, its own
+/* The eight added in December 2026 at the owner's request: three pairs from open palettes (Flexoki, Catppuccin, Nord)
+   and two for reading at night (Amber, Ink). Built as Nocturne and Monitor are: a whole palette, its own
    ink ladder (text, muted and dim each at least 4.5:1 on the page, a card and the raised surface), an accent that reads
    as text, a primary button whose label reads, and, for a dark one, glass and a hero in its own light. Where the default
    right, wrong and warning inks fell under 4.5:1 on a palette's grounds, it sets its own, of the same meaning.
@@ -456,31 +456,6 @@ html[data-theme="dark"][data-palette="nordnight"]{
   --brass-rim:#88C0D0;
   /* Its Labs cards and Home's doors: Frost and Aurora on Polar Night. */
   --lab-ground:#2E3440;--lab-rhythm-mid:#2F4F5A;--lab-rhythm-end:#3F6875;--lab-echo-mid:#3B4252;--lab-echo-end:#4C566A;--lab-practice-mid:#7A3239;--lab-practice-end:#94414A;--lab-sessions-mid:#6E4A26;--lab-sessions-end:#87592C;--lab-apex-mid:#5A4466;--lab-apex-end:#6F5680;
-}
-/* Soft Dark, for night study: Material's dark grey rather than black, text at about 87% white so letters do not
-   bleed, and a desaturated teal. */
-html[data-theme="dark"][data-palette="softdark"]{
-  --bg:#121212;--card:#1E1E1E;--white:#262626;
-  --border:#3A3A3A;--border2:#2A2A2A;--border3:#4A4A4A;
-  --text:#E1E1E1;--muted:#B0B0B0;--dim:#A0A0A0;
-  --accent:#4DB6AC;--accent-2:#80CBC4;--teal:var(--accent);--teal2:var(--accent-2);--teal-ink:#80CBC4;
-  /* White on this pale accent reads under 3:1; a filled control draws its icon in dark ink. */
-  --on-accent:#0B1622;
-  --teal3:#1F4744;--teal4:#16302E;
-  --navy:#1E1E1E;--navy2:#262626;--navy3:#333333;
-  --primary:#80CBC4;--primary-2:#A7DCD6;--on-primary:#0E1A19;
-  --shadow-glow:0 0 0 3px rgba(128,203,196,.28);
-  --glass:rgba(30,30,30,.78);
-  --gl-shine:rgba(255,255,255,.08);--gl-rim:rgba(255,255,255,.18);--gl-edge:rgba(128,203,196,.14);
-  --gl-sweep:rgba(255,255,255,.12);--gl-lift:0 8px 24px rgba(0,0,0,.55);
-  --hero-a:#1A1A1A;--hero-b:#1F2A29;--hero-c:#101010;
-  --hero-edge:rgba(128,203,196,.24);
-  --aura-1:rgba(128,203,196,.18);--aura-2:rgba(77,182,172,.14);--aura-3:rgba(255,255,255,.06);
-  --hero-accent:#A7DCD6;
-  /* The mechanical heart's stage: rims the brass in its teal. */
-  --brass-rim:#80CBC4;
-  /* Its Labs cards and Home's doors: low chroma, so no card glows at night. */
-  --lab-rhythm-mid:#1C3532;--lab-rhythm-end:#284843;--lab-echo-mid:#262438;--lab-echo-end:#36334F;--lab-practice-mid:#3A2121;--lab-practice-end:#512D2D;--lab-sessions-mid:#372D1D;--lab-sessions-end:#4D3F28;--lab-apex-mid:#2E2439;--lab-apex-end:#423452;
 }
 /* Amber, for evening reading: warm sepia paper and brown ink, as in an e-reader's sepia; the light inks a step
    deeper so each clears 4.5:1 on the darker paper. */
@@ -645,7 +620,6 @@ html[data-theme="dark"] .plab{
 .theme-opt[data-theme-id="flexokidark"],.pair-half[data-swatch="flexokidark"]{--swatch-bg:#100F0F;--swatch-accent:#24837B;--swatch-card:#1C1B1A;--swatch-text:#CECDC3;--swatch-labs:#2B7262;--swatch-apex:#653A80}
 .theme-opt[data-theme-id="mocha"],.pair-half[data-swatch="mocha"]{--swatch-bg:#181825;--swatch-accent:#4A6DB5;--swatch-card:#1E1E2E;--swatch-text:#CDD6F4;--swatch-labs:#11767C;--swatch-apex:#4E5FC9}
 .theme-opt[data-theme-id="nordnight"],.pair-half[data-swatch="nordnight"]{--swatch-bg:#242933;--swatch-accent:#5E81AC;--swatch-card:#2E3440;--swatch-text:#ECEFF4;--swatch-labs:#3F6875;--swatch-apex:#6F5680}
-.theme-opt[data-theme-id="softdark"],.pair-half[data-swatch="softdark"]{--swatch-bg:#121212;--swatch-accent:#4DB6AC;--swatch-card:#1E1E1E;--swatch-text:#E1E1E1;--swatch-labs:#284843;--swatch-apex:#423452}
 .theme-opt[data-theme-id="ink"],.pair-half[data-swatch="ink"]{--swatch-bg:#000000;--swatch-accent:#B08D55;--swatch-card:#0B0B0B;--swatch-text:#D6CFC2;--swatch-labs:#284843;--swatch-apex:#423452}
 .theme-opt[data-theme-id="foundry"],.pair-half[data-swatch="foundry"]{--swatch-bg:#14100C;--swatch-accent:#A87A2E;--swatch-card:#1E1812;--swatch-text:#EDE3D1;--swatch-labs:#2A6B5C;--swatch-apex:#5A3672}
 .theme-opt[data-theme-id="contrast"],.pair-half[data-swatch="contrast"]{--swatch-bg:#060606;--swatch-accent:#38BDF8;--swatch-card:#121212;--swatch-text:#FAFAFA;--swatch-labs:#0F766E;--swatch-apex:#7C3AED}

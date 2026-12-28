@@ -29,9 +29,9 @@
 'use strict';
 
 /* EACH KEPT CORRECT (docs/ROADMAP.md, D6): Auto, one light, one dark and the high-contrast one, the floor the
-   roadmap set in November 2026; Nocturne and Monitor, which the owner brought back in December 2026; and nine more the
-   owner chose that month: Flexoki, Catppuccin and Nord, each light and dark, and Soft Dark, Amber and Ink for reading
-   at night; and Foundry, dark brass made for the mechanical heart, which the owner handed to Claude to design (December
+   roadmap set in November 2026; Nocturne and Monitor, which the owner brought back in December 2026; and eight more the
+   owner chose that month: Flexoki, Catppuccin and Nord, each light and dark, and Amber and Ink for reading at night (a
+   ninth, Soft Dark, was folded into Flexoki Dark, which it nearly was: near black, with a teal accent); and Foundry, dark brass made for the mechanical heart, which the owner handed to Claude to design (December
    2026, docs/DESIGN-PLAN.md, D2). Every palette multiplies the contrast and floor checks, so each one the list holds is
    read by them. */
 const DAYLIGHT_BAR='#EFF3F8';
@@ -49,7 +49,6 @@ const LIST=[
   {id:'flexokidark', name:'Flexoki Dark', group:'dark', mode:'dark', palette:'flexokidark', bar:'#100F0F'},
   {id:'mocha',    name:'Catppuccin Mocha', group:'dark', mode:'dark', palette:'mocha', bar:'#181825'},
   {id:'nordnight', name:'Nord Night', group:'dark', mode:'dark', palette:'nordnight',  bar:'#242933'},
-  {id:'softdark', name:'Soft Dark', group:'dark',  mode:'dark',  palette:'softdark',  bar:'#121212'},
   {id:'ink',      name:'Ink',       group:'dark',  mode:'dark',  palette:'ink',       bar:'#000000'},
   {id:'foundry',  name:'Foundry',   group:'dark',  mode:'dark',  palette:'foundry',   bar:'#14100C'},
   {id:'contrast', name:'Contrast',  group:'dark',  mode:'dark',  palette:'contrast',  bar:'#060606'},
@@ -58,10 +57,10 @@ const byId=Object.fromEntries(LIST.map(t=>[t.id,t]));
 /* Only the table's own themes: a saved "constructor" or "__proto__" (a restored backup's theme is any string) found
    what every object inherits, and the page drew no theme at all. */
 const own=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(byId,k)?byId[k]:null;
-/* What a choice saved under an old name now is. The bare 'dark' and 'light' came first; the three still retired from D6
-   are each the kept theme of their own lightness, so nobody's page changes from light to dark, or back, on upgrade. */
+/* What a choice saved under an old name now is. The bare 'dark' and 'light' came first; the three still retired from D6,
+   and Soft Dark after them (the owner's choice, December 2026), are each the kept theme of their own lightness, so nobody's page changes from light to dark, or back, on upgrade. */
 const OLD={dark:'midnight',light:'daylight',
-  slate:'daylight',parchment:'daylight',cathlab:'midnight'};
+  slate:'daylight',parchment:'daylight',cathlab:'midnight',softdark:'flexokidark'};
 function def(saved){ return own(saved)||own(Object.prototype.hasOwnProperty.call(OLD,saved)?OLD[saved]:null)||byId.auto; }
 function isDark(t, systemDark){
   if(t.mode==='dark')return true;
@@ -87,10 +86,10 @@ function optHtml(t, currentId, kit) {
 }
 
 /* The shelves Settings sets the themes on (docs/DESIGN-PLAN.md, D3): light and dark by mode, and apart from both the
-   three made for reading at night and the one made for low vision. Every theme is on exactly one
+   two made for reading at night and the one made for low vision. Every theme is on exactly one
    (tests/verify-themes-pure.js). */
 const SHELVES=[['light','Light'],['dark','Dark'],['night','Night reading'],['access','Accessibility']];
-const NIGHT={softdark:1,amber:1,ink:1}, ACCESS={contrast:1};
+const NIGHT={amber:1,ink:1}, ACCESS={contrast:1};
 function shelf(t){ return ACCESS[t.id]?'access':NIGHT[t.id]?'night':t.group; }
 
 /* Auto pairs (docs/DESIGN-PLAN.md, D4): what Auto follows the device between. Systole's own pair is Auto as it always was,
