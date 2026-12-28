@@ -119,12 +119,12 @@ function go(env) {
 function take(env, file) {
   const B = env.state(), was = B.state, bs = env.bs();
   B.state = 'busy'; draw(env);
-  return env.text(file).then(text => {
+  return env.text(file).catch(() => { throw new Error('The file could not be read. Copy it to this device and try again.'); }).then(text => {
     const book = bs.read(text);
     return bs.save(text).then(() => { env.persist(); return ''; },
       () => 'This device would not keep the book, so it is here only until Systole is closed.')
       .then(note => { B.q = ''; return show(env, book, note); });
-  }).catch(err => { B.state = was; B.note = ''; draw(env); env.toast(err && err.message || 'The file could not be read.'); });
+  }).catch(err => { B.state = was; B.note = ''; draw(env); env.toast(err.message); });
 }
 function add(env) {
   const inp = document.createElement('input');

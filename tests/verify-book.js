@@ -112,12 +112,20 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     await toBook(page);
     const kept = await ready(page).then(() => true, () => false);
     ok('after a reload, with the connection cut, the book is there and is searched', kept && (await find(page, 'vexillated')).length === 1);
+    /* WebKit under setOffline refuses to read a picked file too ("The I/O read operation failed"), which is the emulation:
+       here the connection is really gone, because the server is. */
+    await context.setOffline(false);
+    const port = server.address().port;
+    await new Promise(go => { server.close(go); server.closeAllConnections(); });
+    await pick(page, file(BOOK));
+    await settled(page, () => BOOK.state === 'ready' && BOOK.q === '' && !!document.getElementById('bookQ'), { label: 'the book, added again with no server' });
+    ok('a book is added with no server to reach', (await find(page, 'vexillated')).length === 1);
     await pick(page, file(BOOK.slice(0, -40)));
     await settled(page, () => /not a book file/.test(document.body.innerText), { label: 'why the file was refused' });
     await ready(page);
     ok('a damaged file is refused, and the kept book is still searched', (await find(page, 'vexillated')).length === 1);
     ok('from the picking on, nothing was asked of any address but the app\'s own, and nothing was sent', asked.length > 0 && asked.every(a => a.u.startsWith(URL) && a.m === 'GET' && !/vexil|agent/.test(a.u)), asked.map(a => a.m + ' ' + a.u.slice(0, 80)).join(' '));
-    await context.setOffline(false);
+    await new Promise(go => server.listen(port, '127.0.0.1', go));
     await page.click('[data-action="bookAsk"]');
     await page.click('[data-action="bookRemove"]');
     await settled(page, () => BOOK.state === 'none', { label: 'the book, taken away' });
