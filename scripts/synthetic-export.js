@@ -260,7 +260,7 @@ function syntheticBank(perChapter = 20, lengths = readLengths()) {
   const need = new Map();
   for (const c of CORRECTIONS) need.set(c.id, Object.assign(need.get(c.id) || {}, { was: c.was }));
   for (const f of FLAGS) need.set(f.id, Object.assign(need.get(f.id) || {}, { wantEx: f.wantEx, wantFigs: f.wantFigs, imgopt: !!f.until }));
-  for (const f of TEXT_FIXES) need.set(f.id, Object.assign(need.get(f.id) || {}, { fault: f }));
+  for (const f of TEXT_FIXES) need.set(f.id, Object.assign(need.get(f.id) || {}, { faults: [...((need.get(f.id) || {}).faults || []), f] }));
   const prefixCh = new Map(CHAPTERS.map(([ch, p]) => [p, ch]));
   for (const id of need.keys())
     if (!prefixCh.has(id.split('_')[0])) throw new Error(`synthetic-export: no chapter for the prefix of ${id}`);
@@ -274,10 +274,12 @@ function syntheticBank(perChapter = 20, lengths = readLengths()) {
     bank.push(question(id, ch, n, want.was ? LETTERS.indexOf(want.was) : (n - 1) % LETTERS.length,
                        { img, ex: want.wantEx, lengths }));
     /* A question whose lettered panels are missing, and the two text faults, as the export has them. */
-    const q = bank[bank.length - 1], f = want.fault, opt = L => q.o[LETTERS.indexOf(L)];
+    const q = bank[bank.length - 1], opt = L => q.o[LETTERS.indexOf(L)];
     if (want.imgopt) q.imgopt = 1;
-    if (f && f.field) q[f.field] += ` An invented agent is given at ${f.was} here.`;
-    else if (f) opt(f.option).t += ' ' + opt(f.endsWith).t;
+    for (const f of want.faults || []) {
+      if (f.field) q[f.field] += ` An invented reading is ${f.was} here.`;
+      else opt(f.option).t += ' ' + opt(f.endsWith).t;
+    }
     if (img) imgs[id] = Array.from({ length: img }, () => dataUrl(figurePng(++seed)));
   };
   for (const [ch, p] of CHAPTERS) {

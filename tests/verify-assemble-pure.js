@@ -62,11 +62,11 @@ const byId = new Map();
 const q = id => byId.get(id) || (byId.set(id, { id, s: 'Invented stem for ' + id + '.', ci: 0,
   o: [...LETTERS].map(L => ({ t: 'Invented option ' + L })), ex: '', figs: [] }), byId.get(id));
 for (const c of CORRECTIONS) q(c.id).ci = LETTERS.indexOf(c.was);
-for (const f of FLAGS) { const x = q(f.id); if (f.wantEx != null) x.ex = f.wantEx; if (f.until) x.imgopt = 1; }
+for (const f of FLAGS) { const x = q(f.id); if (f.wantEx != null) x.ex = f.wantEx; if (f.until) x.imgopt = 1; if (f.wantFigs) { delete x.figs; x.img = f.wantFigs; } }
 const optionOf = (x, L) => x.o[LETTERS.indexOf(L)];
 for (const f of Fixes.TEXT_FIXES) {
   const x = q(f.id);
-  if (f.field) x[f.field] = `Invented teaching, given at ${f.was} a day.`;
+  if (f.field) x[f.field] = (x[f.field] + ` Invented teaching, given at ${f.was} a day.`).trim();
   else optionOf(x, f.option).t += ' ' + optionOf(x, f.endsWith).t;
 }
 q('FIXTURE_1').ex = 'Invented teaching. ' + CME_BOILERPLATE + ' and so on.';
@@ -122,9 +122,17 @@ head('the text faults the export has are put right, once');
   const bank = () => JSON.parse(JSON.stringify(BANK)), at = (b, id) => b.find(x => x.id === id);
   const tries = b => { try { return Fixes.applyTextFixes(b).join(); } catch (e) { return e.message; } };
   const built = JSON.parse(resolve('payload', 'ALL_Q'));
-  const range = Fixes.TEXT_FIXES.find(f => f.field), tail = Fixes.TEXT_FIXES.find(f => f.option);
-  ok(`${range.id}'s range has its hyphen, and the words around it stay`, at(built, range.id)[range.field] === `Invented teaching, given at ${range.now} a day.`, at(built, range.id)[range.field]);
-  ok('and the range reads low to high', (([a, b]) => a < b)(range.now.match(/\d+/g).map(Number)), range.now);
+  const ranges = Fixes.TEXT_FIXES.filter(f => f.field), range = ranges[0], tail = Fixes.TEXT_FIXES.find(f => f.option);
+  const astray = ranges.filter(f => { const was = at(BANK, f.id)[f.field], all = ranges.filter(g => g.id === f.id && g.field === f.field);
+    return at(built, f.id)[f.field] !== all.reduce((t, g) => t.split(g.was).join(g.now), was); });
+  ok(`each of the ${ranges.length} ranges has its hyphen, and the words around it stay`, ranges.length > 9 && !astray.length, astray.map(f => f.id).join(', ') || at(built, range.id)[range.field]);
+  /* The digits are the export's own, in order: a fix that adds or drops one is a new number. VAL_55's second dose is
+     the one the PDF itself misprints, by one zero. 71:1130-48 is pages, the second short for 1148. */
+  const digits = t => t.replace(/\D/g, ''), HIGHER = { 'plus aspirin 750100 mg': '75100' };
+  const reworded = ranges.filter(f => digits(f.now) !== (HIGHER[f.was] || digits(f.was)) || f.now.replace(/[\d-]/g, '') !== f.was.replace(/[\d-]/g, ''));
+  ok('a fix puts a hyphen among the digits that were there, and changes no other character', !reworded.length, reworded.map(f => `${f.id} ${f.now}`).join(', '));
+  const backwards = ranges.filter(f => { const m = /([\d.]+)-([\d.]+)/.exec(f.now); return !m || !(+m[1] < +m[2]) && f.id !== 'HEA_18'; });
+  ok('and every range reads low to high', !backwards.length, backwards.map(f => `${f.id} ${f.now}`).join(', '));
   ok(`${tail.id}'s option ${tail.option} is its own words, and option ${tail.endsWith} keeps its own`,
      optionOf(at(built, tail.id), tail.option).t === 'Invented option ' + tail.option && optionOf(at(built, tail.id), tail.endsWith).t === 'Invented option ' + tail.endsWith,
      optionOf(at(built, tail.id), tail.option).t);
@@ -138,7 +146,7 @@ head('the text faults the export has are put right, once');
 
 head('the answer panels come from the owner\'s private file, whole or not at all');
 {
-  /* The three questions in the shape the export has them, and a file made for
+  /* The five questions in the shape the export has them, and a file made for
      them the way the owner's is, every word and picture invented. */
   const OLD = 'The lettered answer figures for this item are not present in the source PDF, so the panels cannot be displayed.';
   const pic = n => 'data:image/png;base64,' + Buffer.from('89504e470d0a1a0a' + ('0' + n).repeat(12), 'hex').toString('base64');
@@ -148,23 +156,28 @@ head('the answer panels come from the owner\'s private file, whole or not at all
   shape('COR_85', ['Invented A', 'Invented B', 'Invented C'], { img: 1 });
   shape('COR_89', five('Invented row'), {});
   shape('COR_108', five('Invented trace'), { flag: OLD });
+  shape('COR_102', five('Invented lead'), { img: 1 });
+  shape('VAL_65', five('Invented view'), { img: 2 });
   const entry = (id, f) => { const x = at(rows, id); f = { stem: null, figures: [], panels: true, ...f }; return { was: Fixes.digest(x), now: Fixes.digest(Fixes.completed(x, f)), ...f }; };
   const FILE = { kind: Fixes.KIND, version: Fixes.VERSION, questions: {
     COR_85: entry('COR_85', { options: five('Invented specimen'), figures: [pic(1)] }),
     COR_89: entry('COR_89', { stem: 'Invented stem, no table head.', options: five('Invented pattern in words'), panels: false }),
-    COR_108: entry('COR_108', { options: five('Invented trace'), figures: [2, 3, 4, 5, 6].map(pic) }) } };
+    COR_108: entry('COR_108', { options: five('Invented trace'), figures: [2, 3, 4, 5, 6].map(pic) }),
+    COR_102: entry('COR_102', { options: five('Invented lead'), figures: [2, 3, 4, 5, 6].map(pic) }),
+    VAL_65: entry('VAL_65', { options: five('Invented view'), figures: [2, 3, 4, 5, 6].map(pic) }) } };
   const file = path.join(dir, 'question-fixes.json'), text = JSON.stringify(FILE);
   fs.writeFileSync(file, text);
   const html = (qs, imgs) => `<html><head></head><body>\n<script>\nconst ALL_Q=${JSON.stringify(qs)};\nconst IMGS=${JSON.stringify(imgs)};\n</script></body></html>\n`;
-  const pics = { COR_85: [pic(9)], FIXTURE_1: [pic(8)] };
+  const pics = { COR_85: [pic(9)], FIXTURE_1: [pic(8)], COR_102: [pic(9)], VAL_65: [pic(9), pic(8)] };
+  const NOTICED = ['COR_89', 'COR_108', 'COR_102', 'VAL_65'], ALL = Fixes.PANELS.map(p => p.id);
   const make = (qs, imgs, fixes) => { const r = A.producers({ exportHtml: html(qs, imgs), fixes, refsDir: refs, imagesDir: imgs }); return { qs: JSON.parse(r('payload', 'ALL_Q')), imgs: JSON.parse(r('payload', 'IMGS')) }; };
   const why = fn => { try { fn(); return ''; } catch (e) { return e.message; } };
 
   const bare = make(rows, pics, null);
-  ok('without the file, COR_89 and COR_108 each say their panels are not in the build', ['COR_89', 'COR_108'].every(id => at(bare.qs, id).flag === NO_PANELS), at(bare.qs, 'COR_108').flag);
-  ok('and none of the three is changed by half: options, pictures and key are the export\'s',
-     ['COR_85', 'COR_89', 'COR_108'].every(id => Fixes.digest(at(bare.qs, id)) === Fixes.digest(at(rows, id))) && JSON.stringify(bare.imgs) === JSON.stringify(pics));
-  ok('and the build names all three', /^NOT IN THIS BUILD: COR_85's .*COR_89's .*COR_108's /.test(Fixes.panelLines(bare.qs)[0]), Fixes.panelLines(bare.qs)[0]);
+  ok('without the file, the four that are in the quizzes each say their panels are not in the build', NOTICED.every(id => at(bare.qs, id).flag === NO_PANELS), at(bare.qs, 'COR_108').flag);
+  ok('and none of the five is changed by half: options, pictures and key are the export\'s',
+     ALL.length === 5 && ALL.every(id => Fixes.digest(at(bare.qs, id)) === Fixes.digest(at(rows, id))) && JSON.stringify(bare.imgs) === JSON.stringify(pics));
+  ok('and the build names all five', /^NOT IN THIS BUILD/.test(Fixes.panelLines(bare.qs)[0]) && ALL.every(id => Fixes.panelLines(bare.qs)[0].includes(id + "'s ")), Fixes.panelLines(bare.qs)[0]);
 
   const full = make(rows, pics, Fixes.readFixes(file)), done = id => at(full.qs, id);
   ok('with it, COR_85 has five options, its own picture first and the new one after',
@@ -172,9 +185,12 @@ head('the answer panels come from the owner\'s private file, whole or not at all
   ok('it is keyed B, and still out of the quizzes', LETTERS[done('COR_85').ci] === 'B' && !!done('COR_85').bad);
   ok('COR_89 reads as words, with no panels to look for and no notice', done('COR_89').s === 'Invented stem, no table head.' && done('COR_89').o[0].t === 'Invented pattern in words A' && !('imgopt' in done('COR_89')) && !('flag' in done('COR_89')));
   ok('COR_108 has a picture for each option, in their order, and the export\'s notice is gone', done('COR_108').img === 5 && full.imgs.COR_108.join() === [2, 3, 4, 5, 6].map(pic).join() && !('flag' in done('COR_108')));
+  ok('COR_102 and VAL_65 keep the commentary\'s pictures first, then one for each option, and carry no notice',
+     [['COR_102', 1], ['VAL_65', 2]].every(([id, own]) => done(id).img === own + 5 && full.imgs[id].join() === [...pics[id], ...[2, 3, 4, 5, 6].map(pic)].join() && !('flag' in done(id))),
+     `${done('COR_102').img} and ${done('VAL_65').img} pictures`);
   const others = qs => JSON.stringify(qs.filter(x => !Fixes.PANELS.some(p => p.id === x.id)));
   ok('no other question or picture is touched', others(full.qs) === others(bare.qs) && full.imgs.FIXTURE_1.join() === pics.FIXTURE_1.join());
-  ok('and the build says the three are complete', /complete/.test(Fixes.panelLines(full.qs).join()) && Fixes.missingPanels(full.qs).length === 0);
+  ok('and the build says the five are complete', /complete/.test(Fixes.panelLines(full.qs).join()) && Fixes.missingPanels(full.qs).length === 0);
   const again = [Fixes.readFixes(file), null].map(f => { try { return JSON.stringify(make(full.qs, full.imgs, f)); } catch (e) { return e.message.split('\n')[0]; } });
   ok('a bank that has its panels builds the same again, with the file and without', again.every(b => b === JSON.stringify(full)), again.map(b => b.length > 200 ? 'built' : b).join(', '));
 
@@ -186,7 +202,8 @@ head('the answer panels come from the owner\'s private file, whole or not at all
     ['cut short', text.slice(0, -40), /not whole JSON/],
     ['that is something else', '{"kind":"other"}', /not a Systole question-fixes file/],
     ['of a later version', edited(d => { d.version = 99; }), /version 99/],
-    ['without one of the three', edited(d => { delete d.questions.COR_89; }), /nothing for COR_89/],
+    ['of the first version, which had three of the five', edited(d => { d.version = 1; }), /version 1, .*save the newer question-fixes\.json over it/],
+    ['without one of the five', edited(d => { delete d.questions.COR_89; }), /nothing for COR_89/],
     ['naming another question', edited(d => { d.questions.VAL_1 = d.questions.COR_89; }), /names VAL_1/],
     ['with a blank option', edited(d => { d.questions.COR_85.options[4] = ' '; }), /COR_85 is not complete/],
     ['with a damaged picture', edited(d => { d.questions.COR_108.figures[2] = 'data:image/png;base64,AAAA'; }), /picture of COR_108 is damaged/],

@@ -32,12 +32,26 @@
 const fs = require('fs');
 const crypto = require('crypto');
 
-/* `was` is asserted: a commentary with neither reading stops the build. */
+/* `was` is asserted: a question with neither reading stops the build. A
+   question may have more than one entry, so each `was` and `now` is long enough
+   to be the only one of its kind in the field. */
+const LINE_BREAK = 'the PDF breaks the line at the hyphen of the range, and the export joined the two numbers into one.';
 const TEXT_FIXES = [
   { id: 'PER_19', field: 'ex', was: '7501000 mg', now: '750-1000 mg',
     why: 'the PDF breaks the line at the hyphen of the aspirin dose, and the export joined the two numbers into one.' },
   { id: 'COR_100', option: 'C', endsWith: 'E',
     why: 'option C runs on into option E: the text after its own full stop is option E, word for word.' },
+  { id: 'ARR_34', field: 'ex', was: '100250 bpm', now: '100-250 bpm', why: LINE_BREAK },
+  { id: 'COR_122', field: 's', was: '00.04 ng/mL', now: '0-0.04 ng/mL', why: LINE_BREAK },
+  { id: 'HEA_12', field: 'ex', was: '2035%', now: '20-35%', why: LINE_BREAK },
+  { id: 'HEA_18', field: 'ex', was: '71:113048', now: '71:1130-48', why: 'the same slip, in the pages of a citation.' },
+  { id: 'HEA_83', field: 'ex', was: 'within 12 weeks', now: 'within 1-2 weeks', why: LINE_BREAK + ' It reads as a plausible twelve.' },
+  { id: 'VAL_55', field: 'ex', was: 'of aspirin 75100 mg', now: 'of aspirin 75-100 mg', why: LINE_BREAK },
+  { id: 'VAL_55', field: 'ex', was: 'plus aspirin 750100 mg', now: 'plus aspirin 75-100 mg',
+    why: 'NOT the export\'s slip: the PDF prints it so, in the note under a figure whose every aspirin dose is 75-100 mg, as the commentary\'s is.' },
+  { id: 'VAL_94', field: 'ex', was: '612 weeks', now: '6-12 weeks', why: LINE_BREAK },
+  { id: 'VAS_3', field: 'ex', was: '(11.4)', now: '(1-1.4)', why: LINE_BREAK },
+  { id: 'VAS_37', field: 'ex', was: '(2050%', now: '(20-50%', why: LINE_BREAK },
 ];
 
 /* The questions the private file completes. `has` reads the question alone, so
@@ -47,6 +61,9 @@ const PANELS = [
   { id: 'COR_85', lacks: 'five specimens', has: q => q.o.length === 5 && figures(q) === 2 },
   { id: 'COR_89', lacks: 'answer table', has: q => !q.imgopt },
   { id: 'COR_108', lacks: 'five ECGs', has: q => figures(q) === q.o.length },
+  /* These two came with figures, and they are the commentary's: one and two of them, before the options' own. */
+  { id: 'COR_102', lacks: 'five ECGs', has: q => figures(q) === q.o.length + 1 },
+  { id: 'VAL_65', lacks: 'five echo images', has: q => figures(q) === q.o.length + 2 },
 ];
 /* As content-flags.js counts them: figs where a bank carries it, img otherwise. */
 const figures = q => Array.isArray(q.figs) && q.figs.length ? q.figs.length : (q.img || 0);
@@ -76,13 +93,13 @@ function applyTextFixes(bank, fixes = TEXT_FIXES) {
       if (!o.t.endsWith(' ' + other.t) || !own || own.includes(other.t)) stop(f, `option ${f.option} holds option ${f.endsWith}'s text, but not only at its end`);
       o.t = own;
     }
-    changed.push(f.id);
+    if (!changed.includes(f.id)) changed.push(f.id);
   }
   return changed;
 }
 
 /* ── the private file ────────────────────────────────────────────────────── */
-const KIND = 'systole-question-fixes', VERSION = 1;
+const KIND = 'systole-question-fixes', VERSION = 2;
 const MAGIC = {
   'image/webp': b => b.length > 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP',
   'image/png': b => b.length > 8 && b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG',
@@ -114,7 +131,8 @@ function parseFixes(text, name = 'the question fixes') {
   let d;
   try { d = JSON.parse(text.replace(/^\uFEFF/, '')); } catch (_) { no('it is not whole JSON (was the download cut short?)'); }
   if (!d || d.kind !== KIND) no('it is not a Systole question-fixes file');
-  if (d.version !== VERSION) no(`it is version ${Number(d.version) || '?'}, and this build reads version ${VERSION}`);
+  if (d.version !== VERSION) no(`it is version ${Number(d.version) || '?'}, and this build reads version ${VERSION}: ` +
+    (d.version < VERSION ? 'save the newer question-fixes.json over it' : 'update this checkout (git pull)'));
   const entries = d.questions && typeof d.questions === 'object' ? d.questions : {};
   for (const [id, f] of Object.entries(entries)) {
     if (!PANELS.some(p => p.id === id)) no(`it names ${/^[A-Z]{3}_\d+$/.test(id) ? id : 'a question'}, which this build does not complete`);

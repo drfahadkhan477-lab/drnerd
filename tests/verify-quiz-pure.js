@@ -278,10 +278,14 @@ head('the question\'s figures');
   const K = kitOf();
   const F = (q, src, at) => run(() => M.figuresHtml(q, src, at, { e: K.e, icon: K.icon }));
   const L = (q, i, n) => run(() => M.figLabel(q, i, n));
+  const lettered = { imgopt: 1, o: ['A', 'B'].map(l => ({ l, t: 'Trace ' + l })) };
+  ok('where the commentary\'s figures come before one for each option, each keeps its own name',
+     [0, 1, 2, 3].map(i => L(lettered, i, 4)).join() === 'Figure 1,Figure 2,Trace A,Trace B', [0, 1, 2, 3].map(i => L(lettered, i, 4)).join());
+  ok('and with fewer figures than options they are figures, by number', L(lettered, 0, 1) === 'Figure' && [0, 1].map(i => L({ ...lettered, o: [...lettered.o, { l: 'C', t: 'Trace C' }] }, i, 2)).join() === 'Figure 1,Figure 2');
   const panels = question('qp', { img: 1, imgopt: 1, o: [{ l: 'A', t: 'ECG A' }, { l: 'B', t: 'ECG B' }] });
   ok('a figure per labelled option is called by the option: "ECG A", "ECG B"', L(panels, 0, 2) === 'ECG A' && L(panels, 1, 2) === 'ECG B', L(panels, 0, 2) + ' / ' + L(panels, 1, 2));
-  ok('otherwise one figure is "Figure", and of several each is numbered from 1', L(panels, 0, 3) === 'Figure 1' && L(panels, 2, 3) === 'Figure 3' && L(panels, 0, 1) === 'Figure'
-     && L(question('q9'), 1, 2) === 'Figure 2', [L(panels, 0, 3), L(panels, 0, 1), L(question('q9'), 1, 2)].join(' / '));
+  ok('otherwise one figure is "Figure", and of several each is numbered from 1', L(question('q9'), 0, 3) === 'Figure 1' && L(question('q9'), 2, 3) === 'Figure 3' && L(panels, 0, 1) === 'Figure'
+     && L(question('q9'), 1, 2) === 'Figure 2', [L(question('q9'), 0, 3), L(panels, 0, 1), L(question('q9'), 1, 2)].join(' / '));
   const q = question('q1', { img: 1 });
   ok('a question without a figure, or whose figures are not on the device, has none', F(question('q1'), ['f1'], { zoomed: -1, num: 7 }) === '' && F(q, undefined, { zoomed: -1, num: 7 }) === '' && F(q, [], { zoomed: -1, num: 7 }) === '');
   const two = F(q, ['u0', 'u1'], { zoomed: -1, num: 7 });

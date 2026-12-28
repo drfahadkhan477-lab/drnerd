@@ -221,21 +221,24 @@ differs, by name, never the text.
 
 ### The answer panels the export lost
 
-COR_85, COR_89 and COR_108 ask about lettered panels (five specimens, a table,
-five ECGs) that are in the source PDF and never reached the export. They are the
+COR_85, COR_89, COR_102, COR_108 and VAL_65 ask about lettered panels
+(specimens, a table, ECGs, echo images) that are in the source PDF and never
+reached the export. They are the
 ACC's, so they are not in this repository. They are in one private file of the
 owner's, `question-fixes.json`:
 
 1. Save it as `content/question-fixes.json`. Nothing the build or
    `npm run clean:private` does touches it there.
 2. Build as usual. `npm run build` and `npm run release-check` name the file, and
-   the build prints `answer panels: COR_85, COR_89, COR_108 are complete`.
+   the build prints `answer panels:`, the five ids and `are complete`.
 
 Without the file the app still builds. It prints `NOT IN THIS BUILD` and the
-three ids, COR_89 and COR_108 carry a notice, and COR_85 stays out of the
+ids, four of the questions carry a notice, and COR_85 stays out of the
 quizzes, as it does with its panels too: the ACC gives no commentary to confirm
 its key. The file completes a question whole or stops the build: it carries a
 digest of each question it was made for, and one of what the question becomes.
+A file of an earlier version stops the build too, and says so: version 1 had
+three of the five questions. Save the newer one over it.
 `scripts/leak-guard.js` refuses the file under any name.
 
 ### Building from a bank instead of the export
