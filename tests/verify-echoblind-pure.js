@@ -64,7 +64,8 @@ head('nothing on the screen names it');
   ok('it begins at rest and its Doppler on the mitral inflow; named, its own page opens, with what settles it over it', rest === 75 && first === 'inflow' && U.look(s).title === name(id) && after.includes('Right: ') && after.includes(U.esc(B.POOL[id].tell)) && after.includes('Another unknown heart') && !U.look(s).plain, U.look(s).title);
   const w = { tab: 'reference', fields: {} }; U.step(w, 'blind', chance(9)); const miss = w.blind.options.find(x => x !== w.blind.id); U.step(w, 'name', miss); const said = U.screenHtml(w);
   ok('named wrongly, it says which it is, and what the other would have shown', said.toLowerCase().includes('not quite. this is ' + (w.blind.id === 'normal' ? 'a normal heart' : U.esc(name(w.blind.id)).toLowerCase())) && said.includes(U.esc(name(miss)) + ' would show:') && said.includes(U.esc(B.POOL[miss].tell)));
-  const from = { tab: 'sim', fields: {} }; U.step(from, 'blind', chance(2)); ok('asked from any tab, it is asked on Reference, where its picture and its names are', from.tab === 'reference' && U.asking(from), from.tab);
+  const from = { tab: 'calculator', fields: {} }, sim = { tab: 'sim', fields: {} }; U.step(from, 'blind', chance(2)); U.step(sim, 'blind', chance(2));
+  ok('asked from a tab with no picture, it is asked on Reference; from the Simulator, there', from.tab === 'reference' && sim.tab === 'sim' && U.asking(from) && U.asking(sim), from.tab + ' ' + sim.tab);
   U.step(w, 'disease', 'ms'); ok('a diagnosis picked from the list ends it', !w.blind && U.look(w).id === 'ms' && !U.screenHtml(w).includes('echo-verdict'));
 }
 

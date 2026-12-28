@@ -223,6 +223,11 @@ were opened. A 2D finding counts as seen under colour, which draws the same
 picture beneath it. This adds no clinical claim: the places are the signs the
 Reference tab already shows.
 
+An unknown heart can be asked in the Simulator too, and is scanned there with
+the probe. A view counts as seen there once it is held under Find a view;
+Doppler samples are counted on Reference. Show me in its verdict opens the
+finding on Reference, where the sign is drawn.
+
 Doppler can be sent to any of twelve samples on any heart. The outflow tract's
 pulsed trace is new: its speed is the valve's flow over a tract 2.2 cm across.
 Its integral, with the valve's, gives back the area the engine was given: 0.79

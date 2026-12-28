@@ -41,7 +41,9 @@ const HOLD = 78;                                                // a view is hel
    picture with a heart in it, and something left to find. */
 const fresh = () => ({ x: 3.1, y: 50.2, rotate: -24, tilt: -10, rock: -6, depth: 16, gain: 0, cursor: 0, mode: '2d', goal: 'plax', inside: false, names: true, frozen: null });
 const simOf = s => s.sim || (s.sim = fresh());
-const heartOf = s => root.EchoHeart.CASES[s.disease] ? s.disease : 'normal';
+/* An unknown heart is scanned here as on Reference, with nothing on the screen that names it (src/core/echoblind.js). */
+const asking = s => !!(root.EchoUI && root.EchoUI.asking(s));
+const heartOf = s => asking(s) ? s.blind.id : root.EchoHeart.CASES[s.disease] ? s.disease : 'normal';
 
 /* ── the markup ── */
 const esc = x => root.EchoUI.esc(x);
@@ -52,14 +54,15 @@ function readout(k, v) {
 function html(state, icon) {
   const s = simOf(state), d = root.Echo.DISEASES.find(x => x.id === heartOf(state)), ic = typeof icon === 'function' ? icon : () => '';
   const dial = q => '<label class="sim-dial' + (q[0] === 'cursor' && s.mode !== 'doppler' && s.mode !== 'motion' ? ' sim-off' : '') + '"><span>' + q[1] + '</span><output>' + readout(q[0], s[q[0]]) + '</output><input type="range" data-dial="' + q[0] + '" min="' + q[2] + '" max="' + q[3] + '" step="' + q[4] + '" value="' + Math.round(s[q[0]]) + '" aria-label="' + q[1] + '"></label>';
-  return '<div class="echo-ref-tab sim">' + root.EchoUI.diseaseListHtml(state.disease) +
-    '<div class="sim-rig"><section class="sim-machine" aria-label="Ultrasound machine"><header class="sim-bar"><b>' + esc(d ? d.name : 'Normal heart') + '</b><span class="sim-tag">Simulated</span></header>' +
+  return '<div class="echo-ref-tab sim">' + root.EchoUI.diseaseListHtml(state.disease, asking(state)) +
+    '<div class="sim-rig"><section class="sim-machine" aria-label="Ultrasound machine"><header class="sim-bar"><b>' + esc(asking(state) ? 'Unknown heart' : d ? d.name : 'Normal heart') + '</b><span class="sim-tag">Simulated</span></header>' +
     '<div class="sim-screen"></div><div class="sim-keys"><span class="echo-seg" role="group" aria-label="Picture">' + MODES.map(m => key('mode', m[0], s.mode === m[0], m[1])).join('') + '</span>' +
     key('freeze', '', s.frozen === true, 'Freeze') + key('names', '', s.names, 'Names') + '</div></section>' +
     '<section class="sim-patient" aria-label="Patient"><div class="sim-room"><p class="sim-wait" role="status">Bringing in the patient…</p></div><div class="sim-keys"><span class="echo-seg" role="group" aria-label="Look from">' + key('look', 'front', null, 'Front') + key('look', 'side', null, 'Left side') + '</span>' + key('inside', '', s.inside, 'See inside') + '</div></section></div>' +
     '<section class="sim-desk" aria-label="Probe and picture controls"><div class="sim-sites" role="group" aria-label="Put the probe at">' + SITES.map(w => key('site', w[0], null, w[1])).join('') + '</div><div class="sim-dials">' + DIALS.map(dial).join('') + '</div></section>' +
     '<section class="sim-find"><h2>Find a view</h2><div class="echo-views" role="group" aria-label="View to find">' + Object.keys(NAMES).map(v => key('goal', v, s.goal === v, NAMES[v])).join('') + '</div>' +
     '<div class="sim-meter"><div class="sim-gauge" aria-hidden="true"><i></i></div><b class="sim-score"></b></div><p class="sim-cue" role="status"></p><div class="echo-bar">' + key('show', '', null, ic('target', 'icon-sm') + '<span>Show me</span>') + key('goal', '', !s.goal, 'Scan freely') + '</div></section>' +
+    (asking(state) ? '<section class="sim-ask">' + root.EchoUI.askHtml(state) + '<p class="echo-note">Here a view counts as seen once it is held: choose it under Find a view and bring the probe to it. Doppler samples are counted on Reference.</p></section>' : root.EchoUI.verdictHtml(state) ? '<section class="sim-ask">' + root.EchoUI.verdictHtml(state) + '</section>' : '') +
     '<p class="echo-note sim-limits">The sizes, the wall motion, the valves and the blood speeds are the same model’s as in Reference. The solid is simpler than a real chest: smooth chambers, plain leaflets, no chords, and a heart that does not move as the patient breathes. The Doppler speed is only what lies along the cursor, so a poor angle reads low, as it does on a patient. Nobody clinical has reviewed it.</p></div>';
 }
 
@@ -173,6 +176,8 @@ function build(env) {
     DIALS.forEach(d => { const i = deck.querySelector('[data-dial="' + d[0] + '"]'), v = String(Math.round(s[d[0]])), words = readout(d[0], s[d[0]]); if (i.value !== v) i.value = v; if (i.getAttribute('aria-valuetext') !== words) { i.setAttribute('aria-valuetext', words); i.parentNode.querySelector('output').textContent = words; } });
     const find = at('.sim-find'); let c = null;
     if (s.goal) c = cue(skin, axes, s, goalOf(s.goal)); found = c;
+    /* A view held while a heart is unknown is a view seen, for the scan its answer is read beside. */
+    if (c && c.done && asking(echo())) root.EchoBlind.look(echo().blind, { view: s.goal, mode: s.mode === 'colour' ? 'colour' : '2d' });
     find.classList.toggle('sim-held', !!(c && c.done)); find.classList.toggle('sim-free', !c);
     const bar = at('.sim-gauge i'), to = 'scaleX(' + ((c ? c.score : 0) / 100).toFixed(2) + ')'; if (bar.style.transform !== to) bar.style.transform = to;
     say('.sim-score', c ? c.score + '%' : ''); if (!glide && !sliding || (c && c.done)) say('.sim-cue', c ? c.text : 'No view is set. Put the probe anywhere, and turn on See inside to watch the slice cut the heart.');

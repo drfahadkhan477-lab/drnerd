@@ -61,6 +61,10 @@ function tap(e) {
     env.ui().step(env.echo(), what, value); env.render(); env.toTop();
     const tab = at('[data-echo-tab="calculator"]'); if (tab) tab.focus(); return;
   }
+  /* A sign is drawn on Reference's picture: asked for from the Simulator's verdict, it is shown there. */
+  if (what === 'sign' && env.echo().tab === 'sim') {
+    env.echo().tab = 'reference'; env.ui().step(env.echo(), 'sign', value); env.render(); env.toTop(); const tab = at('[data-echo-tab="reference"]'); if (tab) tab.focus(); return;
+  }
   if (!live) return;
   if (what === 'play') return live.play(!live.state().playing);
   if (what === 'stop') return live.stop(value);
@@ -69,8 +73,10 @@ function tap(e) {
     env.ui().step(env.echo(), what, what === 'name' ? value : Math.random);
     applyPhysio().then(() => { if (env.screen() !== 'echo') return; env.render(); const head = at(what === 'name' ? '.echo-verdict h2' : '.echo-blind h2'); if (!head) return;
       head.focus({ preventScroll: true });
+      /* In the Simulator the question waits under the machine, which is what is worked on: it is not scrolled to. */
+      if (what === 'blind' && env.echo().tab === 'sim') return;
       /* Beside the picture it is in sight already; under it, on a phone, it is brought out from behind it. */
-      const r = head.getBoundingClientRect(), p = at('.echo-screen').getBoundingClientRect(), below = r.left < p.right && r.right > p.left;
+      const r = head.getBoundingClientRect(), p = (at('.echo-screen') || at('.sim-screen')).getBoundingClientRect(), below = r.left < p.right && r.right > p.left;
       if (r.bottom > env.win().innerHeight - 90 || r.top < 70 || (below && r.top < p.bottom)) head.scrollIntoView({ block: 'center' }); });
     return;
   }

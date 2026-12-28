@@ -133,6 +133,38 @@ const HELPERS = () => {
     ok('See inside shows the ribs and the heart through the skin', inside.d > 0.05 && inside.on === 'true', J(inside));
   }
 
+  head('an unknown heart, scanned here');
+  {
+    const r = await page.evaluate(async () => {
+      const $ = q => document.querySelector('.echo-studio ' + q), rnd = Math.random; Math.random = () => 0.68;   // tamponade: its findings are away from the long axis
+      const box = () => { const c = __sim.st() && EchoSimUI.view().canvas.getBoundingClientRect(); return c ? c.top >= 0 && c.bottom <= innerHeight + 2 : false; };
+      const drawnAgain = async () => { for (let i = 0; i < 100 && !$('.sim-ask'); i++) await __sim.wait(20); await __sim.rest(); };
+      /* From a probe that holds no view, in 2D, so that what is noted is only what the scan below does. */
+      __sim.press('mode', '2d'); __sim.press('goal', ''); await __sim.rest();
+      $('.echo-unknown').click(); await drawnAgain(); Math.random = rnd; const first = ECHO.blind.seen.slice();
+      await __sim.wait(400); await __sim.rest();                          // the page draws again a moment after the tap, and scrolls then if it is going to
+      const id = ECHO.blind.id, name = Echo.DISEASES.find(d => d.id === id).name, text = q => ($(q) || {}).textContent, out = { id, tab: ECHO.tab, bar: text('.sim-bar b'), inView: box(), names: document.querySelectorAll('.sim-ask [data-echo-do="name"]').length };
+      out.told = [$('.sim-rig'), $('.sim-find')].some(n => !n || n.textContent.includes(name));
+      if (out.tab !== 'sim') return out;                                  // asked elsewhere: what follows is the Simulator's, and there is none
+      /* Frozen, the picture of the unknown heart is that heart's: named, the same heart is drawn at the same moment. */
+      if (!__sim.st().frozen) __sim.press('freeze');
+      __sim.press('goal', 'a4c'); __sim.press('show'); await __sim.rest(); out.held = !!(__sim.st().found || {}).done; out.first = first; out.seen = ECHO.blind.seen.slice();
+      __sim.press('goal', 'plax'); __sim.dial('rotate', 120); await __sim.rest(); out.unheld = ECHO.blind.seen.slice();
+      __sim.press('goal', 'a4c'); __sim.press('show'); await __sim.rest(); await __sim.wait(100); const asked = __sim.grid();
+      [...document.querySelectorAll('.sim-ask [data-echo-do="name"]')].find(b => b.getAttribute('data-value') === id).click(); await __sim.wait(60); await drawnAgain(); await __sim.wait(200); await __sim.rest(); out.same = __sim.differs(asked, __sim.grid());
+      const v = $('.sim-ask .echo-verdict'); out.verdict = v && v.getAttribute('data-right'); out.rows = [...document.querySelectorAll('.sim-ask .echo-scan li')].map(li => [li.querySelector('b').textContent, li.getAttribute('data-seen')]);
+      const show = $('.sim-ask .echo-scan [data-echo-do="sign"]'), n = show && +show.getAttribute('data-value'); if (show) { show.click(); await __sim.wait(300); }
+      out.after = { tab: ECHO.tab, sign: ECHO.sign, n }; return out;
+    });
+    ok('from the Simulator it is asked there: the machine stays in sight, says Unknown heart, and its name is nowhere on the machine', r.tab === 'sim' && r.bar === 'Unknown heart' && r.inView && r.names === 5 && !r.told, J(r).slice(0, 200));
+    ok('the machine scans the unknown heart itself: named, the frozen picture is the same', r.same === 0, String(r.same));
+    ok('a view held is noted as seen, and a view not reached is not', r.held === true && J(r.first) === '[]' && J(r.seen) === J(['a4c|2d|']) && J(r.unheld) === J(r.seen), J([r.seen, r.unheld]));
+    ok('named, its verdict is under the machine, with the held view Seen and the rest to show', r.verdict === 'true' && r.rows.some(x => /^Apical four chamber, 2D/.test(x[0]) && x[1] === 'true') && r.rows.some(x => x[1] === 'false'), J(r.rows));
+    ok('and Show me opens that finding on Reference, where it is drawn', r.after.tab === 'reference' && r.after.sign === r.after.n && r.after.n !== null, J(r.after));
+    await tab(page, 'sim'); await drawn(page);
+    await page.evaluate(async () => { if (__sim.st().frozen) __sim.press('freeze'); await __sim.rest(); });   // as it was found: running
+  }
+
   head('it is still there, and not in the way');
   {
     const kept = await page.evaluate(async () => { __sim.press('mode', '2d'); __sim.dial('tilt', 17); await __sim.rest(); const a = __sim.st().pose; document.querySelector('[data-echo-disease="mr"]').click(); await __sim.wait(120); await __sim.rest(); const b = __sim.st().pose; return { a: [a.x, a.y, a.rotate, a.tilt], b: [b.x, b.y, b.rotate, b.tilt], name: document.querySelector('.sim-bar b').textContent, n: document.querySelectorAll('.sim canvas').length }; });
