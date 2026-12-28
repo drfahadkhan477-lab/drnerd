@@ -996,6 +996,10 @@ individually named step, so GitHub exposes suite timing and failure details.
 and WebKit suites with `scripts/webkit-ci-timings.json`. Each file lists the
 public GitHub Actions runs behind its median successful step durations. An
 untimed suite gets the median weight of the timed suites in that engine's list.
+Suites grow, and a list gone stale makes one shard the one every pull request
+waits for: when the shards of an engine finish far apart, `node scripts/ci-times.js
+--timings` makes both lists again from the newest green runs, and with `--skip` the
+new lists can be tried on runs they were not made from.
 Chromium used the suite record until the record's laptop times were measured
 against GitHub's runner (`docs/ROADMAP-NOTES.md`, E4).
 `npm test` reads the Chromium list for its synthetic suites and runs them

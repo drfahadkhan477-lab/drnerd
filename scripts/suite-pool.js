@@ -10,7 +10,8 @@
  * says each suite on stderr as it ends. What a result means (a pass, an exit code, a kill, a time limit) is decided by
  * test-public.js, from the same fields it reads when it runs a suite itself.
  *
- * seconds: how long each took before, a hint for starting the long ones first; a wrong one costs time and nothing else.
+ * seconds: how long each took before, a hint for starting the long ones first, and those it does not name before
+ * them; a wrong one costs time and nothing else.
  * No pure suite needs the machine to itself: four full runs with three or four at once agreed with the runs one at a time
  * (December 2026). One that does has a fault to fix, a fixed port or a shared folder, before it has a list to be put on.
  *
@@ -45,7 +46,8 @@ function one(name, { root, env, limitMs }) {
 
 async function pool(work, say) {
   const { names, jobs, seconds } = work, results = {};
-  const long = (a, b) => (seconds[b] || 0) - (seconds[a] || 0) || (a < b ? -1 : 1);
+  const weight = n => (typeof seconds[n] === 'number' ? seconds[n] : 1e9);   // never timed: it may be the longest there is
+  const long = (a, b) => weight(b) - weight(a) || (a < b ? -1 : 1);
   const together = names.slice().sort(long);
   const run = async name => { results[name] = await one(name, work); say(name, results[name]); };
   await Promise.all(Array.from({ length: Math.min(jobs, together.length) }, async () => { while (together.length) await run(together.shift()); }));

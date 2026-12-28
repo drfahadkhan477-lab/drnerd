@@ -454,5 +454,30 @@ head('two pull requests in one hot file are told of each other');
   ok('the workflow only reads, runs it advisory, and hears an edited description', /permissions:\n  contents: read\n  pull-requests: read\n\n/.test(flow) && !/write/.test(flow) && /--advisory/.test(flow) && /\bedited\b/.test(flow) && !/pull_request_target/.test(flow));
 }
 
+/* scripts/ci-times.js, which says whether any of this made CI faster. */
+head('how long CI took is counted from the runs themselves');
+{
+  const { rowOf, summarise, table, passes, stepSuites, timings } = require('../scripts/ci-times.js');
+  const at = s => new Date(Date.UTC(2026, 0, 1) + s * 1000).toISOString();
+  const job = (name, created, started, ended, conclusion = 'success') => ({ name, conclusion, created_at: at(created), started_at: at(started), completed_at: at(ended) });
+  const runs = [[10, 110], [10, 210], [20, 60], [30, 430]].map(([a, b], i) => ({ run_started_at: at(0), jobs: [job('logic — words', 0, a, b), job('split-build — x, in WebKit', 0, 5, 6 + i), job('split-build — x, in Chromium', 0, 5, 15), job('full — x', 0, 0, 9999, 'skipped')] }));
+  const r = summarise(runs), logic = r.rows.find(x => x.row === 'logic');
+  ok('a job is its median and range from start to end, and its wait apart', JSON.stringify(logic) === '{"row":"logic","ran":{"n":4,"median":150,"low":40,"high":400},"waited":{"n":4,"median":15,"low":10,"high":30}}', JSON.stringify(logic));
+  ok('the whole run ends with its last job, and a skipped job is no time at all', JSON.stringify(r.whole) === '{"n":4,"median":160,"low":60,"high":430}' && !r.rows.some(x => x.row === 'full'), JSON.stringify(r.whole));
+  ok('one job in two engines is two rows, and a shard is one of its job', rowOf('split-build — x, in WebKit') === 'split-build, WebKit' && rowOf('synthetic-webkit — the app, in WebKit, shard 2 / webkit') === 'synthetic-webkit');
+  const two = (speed, second, how = 'success') => ({ jobs: [{ ...job('logic — words', 0, 0, 900), steps: [{ name: 'a suite', conclusion: 'success', started_at: at(1), completed_at: at(2) }, { name: 'the same pure suites again in New York, where', conclusion: how, started_at: at(400 * speed), completed_at: at((400 + second) * speed) }] }] });
+  ok('the second pass is weighed against its own job, so a slower machine does not move it', JSON.stringify(passes([two(1, 200), two(1.5, 200), two(1, 400)])) === '[0.5,0.5,1]' && !passes([two(1, 200, 'failure'), { jobs: [job('logic — words', 0, 0, 9)] }]).length);
+  const names = stepSuites(fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'verify-browser-shard.yml'), 'utf8'));
+  const run = [...new Set([...fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'verify-browser-shard.yml'), 'utf8').matchAll(/run: node tests\/verify-([a-z0-9-]+)\.js/g)].map(m => m[1]))];
+  ok('every suite of the shard workflow is known by the name of its step', run.length > 50 && run.every(n => Object.values(names).includes(n)), run.filter(n => !Object.values(names).includes(n)).join(', ') || run.length + ' suites');
+  const quoted = stepSuites(`      - if: x\n        name: 'it''s one: two'\n        run: node tests/verify-zq.js x\n      - if: x\n        name: plain "words"\n        run: node tests/verify-zr.js x\n`);
+  ok('a step whose name YAML quotes is known by the name Actions shows', quoted["it's one: two"] === 'zq' && quoted['plain "words"'] === 'zr', JSON.stringify(quoted));
+  const step = (name, secs, conclusion = 'success') => ({ name, conclusion, started_at: at(0), completed_at: at(secs) });
+  const shard = (engine, ...steps) => ({ jobs: [{ name: `${engine === 'webkit' ? 'synthetic-webkit' : 'synthetic-browser'} — x, shard 1 / ${engine}`, conclusion: 'success', steps }] });
+  const t = timings([shard('webkit', step('B', 10), step('A', 5), step('checkout', 99)), shard('webkit', step('B', 30), step('A', 50, 'skipped')), shard('webkit', step('B', 20)), shard('chromium', step('B', 900))], 'synthetic-webkit', { A: 'a', B: 'b' });
+  ok('a suite\'s time is the median of its own step in its own engine, and a skipped step is no time', JSON.stringify(t) === '{"a":5,"b":20}', JSON.stringify(t));
+  ok('and the table has a row for each, longest first', table(r).split('\n').length === 6 && /^\| `logic` \| 4 \| 150 \| 40–400 \| 15 \| 10–30 \|$/m.test(table(r)) && table(r).indexOf('`logic`') < table(r).indexOf('split-build'));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
