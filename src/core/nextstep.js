@@ -40,7 +40,7 @@ const SHIFT_MS = 12 * 60 * 60 * 1000, SESSION = 20, LONG = 30, PLAN_MIN = 10;
 
 function of(o){
   const due=o.due, left=o.left.slice().sort((a,b)=>b.ts-a.ts);
-  const resume=(x,then)=>({title:x.mock?'Resume mock block':'Resume '+x.name, detail:x.i+' of '+x.n+then,
+  const resume=(x,then)=>({title:x.mock?'Resume mock block':'Resume '+x.name, detail:(x.retry?'Retry ':'')+x.i+' of '+x.n+then,
     action:x.mock?'resumeMock':x.ch===null?'startAll':'startChapter', data:x.mock||x.ch===null?{}:{ch:x.ch}});
   /* A time still to come is a clock put back since, not a moment ago. */
   const inHand=left.find(x=>x.ts<=o.now&&o.now-x.ts<SHIFT_MS);
@@ -58,7 +58,7 @@ function of(o){
 
 function now(env){
   const m=env.S().mock;
-  const left=env.unfinished().map(d=>({mock:false,ch:d.ch,name:d.ch===null?'all chapters':env.name(d.ch),i:d.i,n:d.n,ts:d.ts}));
+  const left=env.unfinished().map(d=>({mock:false,ch:d.ch,name:d.ch===null?'all chapters':env.name(d.ch),i:d.i,n:d.n,retry:d.retry,ts:d.ts}));
   if(m&&!m.done) left.push({mock:true,i:m.i+1,n:m.ids.length,ts:m.startedAt});
   return of({now:env.time(),left,due:env.due(),hearts:env.hearts?env.hearts():0,fresh:k=>env.fresh(k),plan:min=>env.plan(min)});
 }

@@ -1,7 +1,7 @@
 /* ═════════════════════════════════════════════
    textkit.js — the page's small text helpers (docs/ROADMAP.md, E1; docs/SHELL-MAP.md, "Leaves").
 
-   Eight functions of app/systole.html that read nothing of the page's, held here by tests/verify-textkit-pure.js. The page
+   Functions of app/systole.html that read nothing of the page's, held here by tests/verify-textkit-pure.js. The page
    keeps each old name as one line into this module, so no caller or handler changes; the suites that build stand-in
    pages from the page's own lines load this module beside them.
 
@@ -19,6 +19,9 @@
      hasPeers(q)            whether a question carries the candidates' shares (ACCSAP's): every option with a number p
      shuffle(a, rand)       a shuffled copy of a (Fisher–Yates), a itself untouched; rand() a number in [0, 1), which
                             the page passes as Math.random
+     commentary(text)       a question's commentary, which is plain text, as HTML: a paragraph for each line that has words, and a
+                            table where two or more lines running are set in columns with tabs, as the export carries one.
+                            Every word goes through esc()
      greeting(hour)         the home screen's greeting for an hour of the day, 0 to 23; the page passes the clock's
 
    Pure: no DOM, no clock, no storage, no randomness of its own. ES2015; Safari 13.4 is the floor (README).
@@ -56,6 +59,36 @@ function repairAnswerMetadata(questions){
 
 function hasPeers(q){ return !!q && Array.isArray(q.o) && q.o.every(o => o && typeof o.p === 'number'); }
 
+/* A commentary's tables arrive as lines of cells with a tab between them, and drawn as text they ran together. Two lines
+   running with two cells or more are a table; a lone one, or lines only indented by a tab, are text. The first row is the
+   heads unless a cell after its first opens with a number, which is a value: a table with no heads is drawn without, not
+   given wrong ones. The frame scrolls sideways, so it takes the keyboard. */
+const VALUE = /^[<>≤≥±~≈+−-]?\s*\d/;
+function tableHtml(rows){
+  const n = Math.max(...rows.map(r => r.length));
+  const heads = !rows[0].slice(1).some(c => VALUE.test(c));
+  const row = (r, open, shut) => { let s = ''; for (let i = 0; i < n; i++) s += open + (esc(r[i]) || (shut === '</th>' ? `<span class="sr-only">Column ${i + 1}</span>` : '')) + shut; return `<tr>${s}</tr>`; };
+  return '<div class="tw" role="group" aria-label="Table" tabindex="0"><table>'
+    + (heads ? `<thead>${row(rows[0], '<th scope="col">', '</th>')}</thead>` : '')
+    + `<tbody>${rows.slice(heads ? 1 : 0).map(r => row(r, '<td>', '</td>')).join('')}</tbody></table></div>`;
+}
+function commentary(text){
+  const para = l => `<p>${esc(l.trim().replace(/\s*\t\s*/g, ' '))}</p>`;
+  let out = '', run = [];
+  const close = () => {
+    const rows = run.map(l => l.replace(/\s+$/, '').split('\t').map(c => c.trim()));
+    out += rows.filter(r => r.filter(Boolean).length > 1).length > 1 ? tableHtml(rows) : run.map(para).join('');
+    run = [];
+  };
+  for (const line of String(text == null ? '' : text).split('\n')) {
+    if (line.trim() && line.includes('\t')) { run.push(line); continue; }
+    close();
+    if (line.trim()) out += para(line);
+  }
+  close();
+  return out;
+}
+
 function shuffle(a, rand){
   const b = [...a];
   for (let i = b.length - 1; i > 0; i--) {
@@ -77,6 +110,6 @@ function withScreenTitle(html, title) {
   return !html||!title||/<h1[\s>]/i.test(html)?html:`<h1 class="sr-only">${esc(title)}</h1>`+html;
 }
 
-root.TextKit = { withScreenTitle, esc, icon, chIcon, clip, semText, repairAnswerMetadata, hasPeers, shuffle, greeting };
+root.TextKit = { withScreenTitle, esc, icon, chIcon, clip, semText, repairAnswerMetadata, hasPeers, commentary, shuffle, greeting };
 
 })(typeof window !== 'undefined' ? window : this);

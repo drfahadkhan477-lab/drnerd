@@ -67,7 +67,7 @@ const snip = (q, w) => run(() => M.snippet(PAGE_KIT, q, w));
 const KIT = Object.freeze({ back: 'Labs',
   TOPIC_SUGGEST: Object.freeze(['aortic valve', 'long QT', 'it\'s "x"']), BANK_BY: 'ACC ', TOTAL_Q: 1200,
   chInk: c => 'INK(' + c + ')', clip: (s, n) => 'CLIP(' + s + ',' + n + ')', e: s => 'E(' + s + ')',
-  icon: (name, cls) => '[icon ' + name + (cls ? ' ' + cls : '') + ']',
+  icon: (name, cls) => '[icon ' + name + (cls ? ' ' + cls : '') + ']', seen: () => true,
 });
 const CHAPTERS = Object.freeze(['Arrhythmias', 'Valves']);
 const COLORS = Object.freeze({ Arrhythmias: '#112233' });
@@ -170,6 +170,18 @@ head('a row for each match');
   ok('and what is typed is marked in both', marked.ans === '[icon check icon-sm] the <mark>right</mark> one' && marked.stem === 'stem', marked.ans + ' · ' + marked.stem);
 }
 
+head('a question not tried yet keeps its answer');
+{
+  const kit = Object.assign({}, KIT, { e: s => String(s), clip: s => s, seen: id => id === 'a' });
+  const ex = 'The right one is keyed because of torsades, as an invented reason.', o = [{ t: 'x' }, { t: 'the right one' }];
+  const html = draw(sq('torsades', [question('a', { ex, o }), question('b', { ex, o })]), { kit });
+  const [a, b] = rowsOf(html).concat([{}, {}]);
+  ok('one tried before has its answer, and the commentary\'s words where the word typed is', /the right one$/.test(a.ans) && /keyed because of <mark>torsades<\/mark>/.test(a.stem), J([a.ans, a.stem]));
+  ok('one not tried has neither, though the word typed is only in its commentary: its stem', b.go === 'b' && b.ans === undefined && b.stem === 'stem of b', J([b.ans, b.stem]));
+  const said = h => times(h, 'answer shows here once you have tried it');
+  ok('which is said once, and only where an answer is kept back', said(html) === 1 && said(draw(sq('torsades', [question('a', { ex, o })]), { kit })) === 0 && said(draw(sq('zz', []), { kit })) === 0, String(said(html)));
+}
+
 head('the controls, and every action on the screen');
 {
   const html = draw(sq('word', [question('a'), question('b')], 'Valves'));
@@ -206,7 +218,7 @@ const KIT_READS = new Set(), SQ_READS = new Set(), S_READS = new Set();
   const names = s => [...s].sort().join(' ');
   ok('of the search it reads what is typed, the chapter and the matches, and not whether it ran', !html.startsWith('THREW') && names(SQ_READS) === 'ch hits q', names(SQ_READS));
   ok('of the page\'s state, the flagged and the missed', names(S_READS) === 'flagged missed', names(S_READS));
-  ok('of the kit, eight names', names(KIT_READS) === 'BANK_BY TOPIC_SUGGEST TOTAL_Q back chInk clip e icon', names(KIT_READS));
+  ok('of the kit, nine names', names(KIT_READS) === 'BANK_BY TOPIC_SUGGEST TOTAL_Q back chInk clip e icon seen', names(KIT_READS));
   ok('it sets, deletes and defines nothing on any of them', !html.startsWith('THREW') && wrote.length === 0, wrote.join(', ') || 'nothing');
   const deep = o => { if (o && typeof o === 'object' && !(o instanceof Set)) { Object.values(o).forEach(deep); Object.freeze(o); } return o; };
   const frozen = run(() => M.screenHtml(deep(state()), Object.freeze({ flagged: new Set(['a']), missed: new Set(['b']) }), CHAPTERS, COLORS, KIT));
@@ -217,11 +229,11 @@ const KIT_READS = new Set(), SQ_READS = new Set(), S_READS = new Set();
 head('the page hands the module what it has, and keeps what the markup names');
 {
   const SLOT = '@@SLOT[src:src/app/search.js]@@';
-  const LINE = 'function buildSearch(){ return SearchScreen.screenHtml(SQ,S,CHAPTERS,CH_COLORS,{TOPIC_SUGGEST,BANK_BY,TOTAL_Q,chInk,clip,e,icon,back:homeName()}); }';
+  const LINE = 'function buildSearch(){ return SearchScreen.screenHtml(SQ,S,CHAPTERS,CH_COLORS,{TOPIC_SUGGEST,BANK_BY,TOTAL_Q,chInk,clip,e,icon,back:homeName(),seen:mockSeen}); }';
   ok('buildSearch() is one line: the search, the page\'s state, the two tables of chapters and the kit', count(LINE) === 1 && count('function buildSearch(') === 1, `${count(LINE)} such line(s), ${count('function buildSearch(')} declaration(s)`);
   ok('the module is written into the page once, above that line', count(SLOT) === 1 && page.indexOf(LINE) > page.indexOf(SLOT), `${count(SLOT)} slot(s)`);
   const handed = String(g1(page, /function buildSearch\(\)\{ return SearchScreen\.screenHtml\(SQ,S,CHAPTERS,CH_COLORS,\{([^}]*)\}\); \}/));
-  ok('the kit is the eight names the module was seen to ask for: seven the page\'s own under their own names, and back, the name of the page Home opens on', KIT_READS.size === 8 && handed.split(',').map(x => x.split(':')[0]).sort().join(' ') === [...KIT_READS].sort().join(' ') && handed.split(',').filter(x => x.includes(':')).join() === 'back:homeName()', handed);
+  ok('the kit is the nine names the module was seen to ask for: seven the page\'s own under their own names, back, the name of the page Home opens on, and seen, whether a question has been tried', KIT_READS.size === 9 && handed.split(',').map(x => x.split(':')[0]).sort().join(' ') === [...KIT_READS].sort().join(' ') && handed.split(',').filter(x => x.includes(':')).join() === 'back:homeName(),seen:mockSeen' && count('const mockSeen=id=>MockExam.seen(S,id);') === 1, handed);
   ok('hl() and snippet() are no longer the page\'s, and nothing in it calls them', count('function hl(') === 0 && count('function snippet(') === 0 && !/[^.\w$]hl\(/.test(page) && !/[^.\w$]snippet\(/.test(page), [count('function hl('), count('function snippet(')].join(' '));
   /* The mock block's set-up offers "All chapters" too, so the search's choice is known by its id. */
   const WORDS = ['Try a topic', 'Searches every stem', 'Try a broader term', 'Quiz these ', 'id="sCh"'];
@@ -251,7 +263,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   /* The page's own line and helpers, with this module where its slot stands, in a context that has nothing
      else. The search is made here, as runSearch() leaves it. */
   const ctx = { CH_COLORS: { Arrhythmias: '#6366F1' }, CHAPTERS: ['Arrhythmias', 'Valves & more'], TOPIC_SUGGEST: ['aortic valve'], BANK_BY: 'ACC ', TOTAL_Q: 3, themeIsDark: () => false,
-    S: { flagged: new Set(['v1']), missed: new Set() }, SQ: { q: '', ch: '', hits: [], ran: true } };
+    S: { flagged: new Set(['v1']), missed: new Set() }, SQ: { q: '', ch: '', hits: [], ran: true }, mockSeen: id => id === 'v1' };
   ctx.window = ctx; vm.createContext(ctx);
   const ask = code => { try { return vm.runInContext(code, ctx); } catch (err) { return 'THREW ' + err.message; } };
   const loaded = ask(helpers + '\nfunction homeName(){ return "Labs"; }\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'search.js'), 'utf8') + '\n' + LINE + '\n"loaded"');

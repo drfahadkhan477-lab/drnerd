@@ -409,12 +409,12 @@ const RESTORE = `(text) => new Promise((resolve, reject) => {
       const b = document.getElementById('qFlag'), q = b ? b.getBoundingClientRect() : null, a = document.querySelector('.actions');
       const p = b && b.closest('.rate-prompt'), pr = p ? p.getBoundingClientRect() : null, rr = document.querySelector('.rate-row');
       return { n: document.querySelectorAll('#qFlag').length, inPrompt: !!p, row: a ? a.children.length : -1, w: q && Math.round(q.width), h: q && Math.round(q.height), pressed: b && b.getAttribute('aria-pressed'),
-        off: q && pr ? Math.round(Math.abs((q.left + q.right) / 2 - (pr.left + pr.right) / 2)) : null, gap: q && rr ? Math.round(q.top - rr.getBoundingClientRect().bottom) : null };
+        inset: q && pr ? Math.round(pr.right - q.right) : null, gap: q && rr ? Math.round(rr.getBoundingClientRect().top - q.bottom) : null };
     });
     ok('a review session is up, and a card has been answered', up);
     ok('the rating prompt holds the Flag button, which is the only one on the screen, while the action row is empty', inPrompt && r.inPrompt && r.n === 1 && r.row === 0, JSON.stringify(r));
     ok('and it is at least 44 px each way, and not pressed', r.w >= 44 && r.h >= 44 && r.pressed === 'false', JSON.stringify(r));
-    ok('and it sits in the middle of the prompt, set apart from the ratings by a gap', r.off !== null && r.off <= 3 && r.gap !== null && r.gap >= 10, JSON.stringify(r));
+    ok('and it stands at the end of the prompt\'s line, over the ratings and apart from them', r.inset !== null && r.inset >= 8 && r.inset <= 24 && r.gap !== null && r.gap >= 8, JSON.stringify(r));
     await page.click('#qFlag');
     const on = await flagRead();
     ok('tapping it there flags the question, before the card is rated', on.id === A && on.inSet && on.saved && on.pressed === 'true' && on.badge, JSON.stringify(on));

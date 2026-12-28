@@ -121,8 +121,8 @@ function nearest(points, x, y) {
 const dotR = n => round1(Math.max(1.3, Math.min(3, 2.6 * Math.sqrt(40 / Math.max(1, n)))));
 
 const WORD = { right: 'answered right', wrong: 'answered wrong', unseen: 'not answered yet' };
-function said(s, i) {
-  return 'Question ' + (i + 1) + ', ' + (s.current ? 'on screen, ' : '') + WORD[s.state] + (s.flagged ? ', flagged' : '');
+function said(s, name) {
+  return name + ', ' + (s.current ? 'on screen, ' : '') + WORD[s.state] + (s.flagged ? ', flagged' : '');
 }
 
 /* The ring: the share of the session answered, so a session skipped through is not called done. */
@@ -155,14 +155,23 @@ function glyph(id, cls, pts, list, r, mini) {
     + '<g class="' + cls + '">' + halos + dots + '</g>';
 }
 
-const at = m => Math.min((m.states || []).length, (m.qIdx || 0) + 1);
+/* Where question i stands, as the reader is told it: among the session's questions, or, a miss dealt again, among its
+   retries. Counted with the questions they made "1 of 117" into "1 of 118" at the first miss. */
+function placeOf(list, i) {
+  const last = Math.min(list.length - 1, Math.max(0, i || 0)), retry = !!(list[last] && list[last].retry);
+  let k = 0, n = 0;
+  list.forEach((s, j) => { if (!!s.retry === retry) { n++; if (j <= last) k++; } });
+  return { retry, i: k, n };
+}
+const at = m => placeOf(m.states || [], m.qIdx);
+const named = (list, i) => { const p = placeOf(list, i); return (p.retry ? 'Retry ' : 'Question ') + p.i; };
 function orbHtml(m, id) {
   const list = m.states || [], c = counts(list), n = list.length;
   return '<svg class="sb-orb' + (m.fresh ? ' sb-fresh' : '') + '" viewBox="0 0 44 44" aria-hidden="true"><circle class="sb-orb-ground" cx="22" cy="22" r="19.5"/>'
     + '<circle class="sb-ring-track" cx="22" cy="22" r="19.5"/><circle class="sb-ring" cx="22" cy="22" r="19.5" stroke-dasharray="' + ringDash(c, 19.5) + '" transform="rotate(-90 22 22)"/>'
     + '<svg x="7" y="9" width="30" height="26" viewBox="' + GLYPH.view + '">' + glyph(id || 'sbP', 'sb-dots', layout(n), list, round1(dotR(n) * 1.9), true) + '</svg></svg>';
 }
-const fabCount = m => at(m) + ' of ' + (m.states || []).length;
+const fabCount = m => { const p = at(m); return p.retry ? 'Retry ' + p.i + '/' + p.n : p.i + ' of ' + p.n; };   // the button is 50 px wide
 function fabLabel(m) {
   const c = counts(m.states);
   /* Its name opens with the words it shows, Apex and the place (WCAG 2.5.3, which axe 4.14 checks), then what they count. */
@@ -194,26 +203,26 @@ function asksHtml(m, e) {
 /* The session at the head of Apex's panel: one row, the place and the counts, that opens (toggleSessionDetail) on the
    brain to pick a question and go to it, and Start over for a resumed session. Closed, it is one line over the chat. */
 function dockHtml(m, sel, e, icon, open) {
-  const list = m.states || [], c = counts(list), n = list.length, pts = layout(n);
+  const list = m.states || [], c = counts(list), n = list.length, pts = layout(n), p = at(m), again = n - c.total;
   const pick = sel >= 0 && sel < n ? sel : (m.qIdx || 0), s = list[pick] || { state: 'unseen', current: false, flagged: false };
   const r = dotR(n), share = c.seen ? Math.round(100 * c.right / c.seen) + '% right' : 'none answered';
   const stat = (k, v, label) => '<span class="sb-stat" data-state="' + k + '"><b>' + v + '</b> ' + label + '</span>';
   const go = s.current ? '<p class="sb-here">The question on screen.</p>'
-    : '<button class="sb-go" type="button" data-action="sessionBrainGo" data-i="' + pick + '">' + icon('arrow-right', 'icon-sm') + ' Go to question ' + (pick + 1) + '</button>';
+    : '<button class="sb-go" type="button" data-action="sessionBrainGo" data-i="' + pick + '">' + icon('arrow-right', 'icon-sm') + ' Go to ' + named(list, pick).toLowerCase() + '</button>';
   return '<section class="ai-session' + (open ? ' open' : '') + '" id="aiSession" aria-labelledby="sbTitle">'
     + '<button class="sb-row" type="button" data-action="toggleSessionDetail" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="sbDetail">'
     + '<span class="sb-mini" aria-hidden="true">' + orbHtml(m, 'sbR') + '</span>'
     + '<span class="sb-row-text"><span class="sb-title" id="sbTitle">' + e(m.chapter || 'Questions') + (m.resumed ? '<span class="sb-resumed"> · resumed</span>' : '') + '</span>'
-    + '<span class="sb-where"><span class="sb-word">Question </span>' + at(m) + ' of ' + n + '</span></span>'
+    + '<span class="sb-where">' + (p.retry ? 'Retry ' : '<span class="sb-word">Question </span>') + p.i + ' of ' + p.n + '</span></span>'
     + '<span class="sb-stats">' + stat('right', c.right, 'right') + stat('wrong', c.wrong, 'wrong') + (c.flagged ? stat('flagged', c.flagged, 'flagged') : '')
     + '<span class="sb-stat" data-state="share"><b>' + share + '</b></span></span>'
     + '<span class="sb-chev" aria-hidden="true">' + icon('chevron-down', 'icon-sm') + '</span></button>'
     + '<div class="sb-detail" id="sbDetail"' + (open ? '' : ' hidden') + '>'
-    + '<svg class="sb-brain" viewBox="' + GLYPH.view + '" role="group" aria-label="The session as a brain: a point for each of ' + n + ' questions, '
+    + '<svg class="sb-brain" viewBox="' + GLYPH.view + '" role="group" aria-label="The session as a brain: a point for each of ' + c.total + ' questions' + (again ? ' and ' + again + (again === 1 ? ' retry' : ' retries') : '') + ', '
     + c.right + ' right, ' + c.wrong + ' wrong, ' + (c.total - c.seen) + ' not answered yet. Tap it, or use the arrow keys, to pick a question." tabindex="0" data-action="sessionBrainTap">'
     + glyph('sbB', 'sb-neurons', pts, list, r, false)
     + '<circle class="sb-pick" cx="' + (pts[pick] ? pts[pick].x : 0) + '" cy="' + (pts[pick] ? pts[pick].y : 0) + '" r="' + round1(r + 1.6) + '"/></svg>'
-    + '<div class="sb-picked" aria-live="polite"><p class="sb-picked-t">' + e(said(s, pick)) + '</p>' + go + '</div>'
+    + '<div class="sb-picked" aria-live="polite"><p class="sb-picked-t">' + e(said(s, named(list, pick))) + '</p>' + go + '</div>'
     + (m.resumed ? '<button class="q-restart" type="button" data-action="quizStartOver" title="Deal this chapter again from the beginning">Start over</button>' : '')
     + '</div></section>';
 }

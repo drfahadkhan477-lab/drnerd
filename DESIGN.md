@@ -180,9 +180,14 @@ Full-width rows with a letter badge, in the stem's size at every width. After an
 ### Chips
 Quiet pills for asides: how sure, and why it was missed. Smaller type than an option, the same press area.
 
+### Answers kept back
+Search and the related-question card do not give the answer to a question the reader has never tried: search shows it once
+it has been tried, the card on Show answer.
+
 ### Ratings
-Four equal buttons in their own tints, each with when the card returns. They sit in the reveal card, under the verdict
-and above the explanation, so a review can be rated without scrolling past it.
+Four equal buttons in their own tints, each with when the card returns. They are held at the foot of the window, on a solid
+card the width of the question, from the answer until one is chosen, so a review can be rated wherever the page is
+scrolled. They stand over the pencil's tools when those are out.
 
 ### Header
 A floating bar with the mark, the session's score and icon buttons. On tablets it also carries the Home, Brain and Labs capsule.

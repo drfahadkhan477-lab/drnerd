@@ -99,6 +99,8 @@ head('now(): the page as it stands');
   ok('a deck by its chapter\'s short name, started by its full one; the whole bank as all chapters',
      J(N.now(env({ decks: [{ ch: 'Valvular Disease', i: 7, n: 20, ts: NOW - HOUR }] }))) === J({ title: 'Resume short Valvular Disease', detail: '7 of 20', action: 'startChapter', data: { ch: 'Valvular Disease' } })
      && N.now(env({ decks: [{ ch: null, i: 7, n: 20, ts: NOW - HOUR }] })).title === 'Resume all chapters');
+  { const g = N.now(env({ decks: [{ ch: 'Valvular Disease', i: 1, n: 3, retry: true, ts: NOW - HOUR }] }));
+    ok('one left among its misses dealt again says so, not a question past the last', g.detail === 'Retry 1 of 3', g.detail); }
   ok('and the counts, asked of the page', N.now(env({ due: 18 })).detail === 'and 2 new' && N.now(env({ plan: 3 })).detail === '3 questions, none due');
 }
 

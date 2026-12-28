@@ -116,15 +116,17 @@ head('the decks left unfinished');
   const un = r => safely(() => R.unfinished(r, bank));
   const got = un({ 'all|V': kept(), 'all|*': kept({ ids: all, i: 4, ts: 70 }) });
   ok('each by its chapter, or null for the whole bank: the question it is at, counted from one, of how many, and when it was touched',
-     J(got) === J([{ ch: 'V', i: 2, n: 3, ts: 50 }, { ch: null, i: 5, n: 7, ts: 70 }]), J(got));
+     J(got) === J([{ ch: 'V', i: 2, n: 3, retry: false, ts: 50 }, { ch: null, i: 5, n: 7, retry: false, ts: 70 }]), J(got));
   const opened = [{ i: 0, answers: {} }, { i: 0, answers: { 0: { selected: null, cf: 2 } } }, { i: 0, answers: undefined }].map(x => un({ 'all|V': kept(x) }));
   ok('a deck only opened, or marked how sure and not answered, is nothing left undone', opened.every(x => J(x) === '[]'), J(opened));
-  ok('its first question answered, or passed by, it is', J(un({ 'all|V': kept({ i: 0 }) })) === J([{ ch: 'V', i: 1, n: 3, ts: 50 }]) && un({ 'all|V': kept({ i: 1, answers: {} }) }).length === 1);
+  ok('its first question answered, or passed by, it is', J(un({ 'all|V': kept({ i: 0 }) })) === J([{ ch: 'V', i: 1, n: 3, retry: false, ts: 50 }]) && un({ 'all|V': kept({ i: 1, answers: {} }) }).length === 1);
   const gone = [{ i: 2, answers: { 2: { selected: 0 } } }, { ids: ['v1', 'v2', 'zz'] }, { ids: ['v1', 'v2'] }, { ids: [] }, { i: 9 }].map(x => un({ 'all|V': kept(x) }));
   ok('one that restore() would not take up is not offered: finished, or of questions the bank has no longer or has more of', gone.every(x => J(x) === '[]'), J(gone));
-  ok('a miss dealt again at the end counts, as the quiz counts it', J(un({ 'all|V': kept({ ids: ['v2', 'v1', 'v3', 'v2'] }) })) === J([{ ch: 'V', i: 2, n: 4, ts: 50 }]));
+  const dealt = i => un({ 'all|V': kept({ ids: ['v2', 'v1', 'v3', 'v2', 'v1'], i }) });
+  ok('a miss dealt again at the end is not another question: still 2 of 3', J(dealt(1)) === J([{ ch: 'V', i: 2, n: 3, retry: false, ts: 50 }]), J(dealt(1)));
+  ok('and among the misses dealt again, it is at which of those', J(dealt(3)) === J([{ ch: 'V', i: 1, n: 2, retry: true, ts: 50 }]), J(dealt(3)));
   ok('a record with no time is the oldest there is, one under another key is not a deck kept to be resumed, and none are none',
-     J(un({ 'all|V': kept({ ts: undefined }), 'due|V': kept() })) === J([{ ch: 'V', i: 2, n: 3, ts: 0 }]) && J(un({})) === '[]' && J(un(undefined)) === '[]');
+     J(un({ 'all|V': kept({ ts: undefined }), 'due|V': kept() })) === J([{ ch: 'V', i: 2, n: 3, retry: false, ts: 0 }]) && J(un({})) === '[]' && J(un(undefined)) === '[]');
   const r = { 'all|V': kept() }, was = J([r, bank]); un(r);
   ok('and nothing given is changed', J([r, bank]) === was);
 }

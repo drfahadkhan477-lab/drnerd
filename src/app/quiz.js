@@ -24,6 +24,7 @@
                      BANK                        the bank's name, for what is said of its commentary
                      RATINGS                     the four review ratings: key, label, grade, colour
                      Calib                       src/core/calib.js, for the confidence bands and miss reasons
+                     commentary                  the commentary's plain text as HTML, its tables as tables (TextKit)
                      hasPeers, hasMarkup         whether a question has peer statistics, and marks of the reader's
                      fmtInterval, fsrsPreview    when a card would come back after each rating
                      chInk, e, icon              the page's helpers
@@ -42,8 +43,8 @@
      3. Before answering: how sure the reader is, and the keys or a tap to answer.
      4. After answering: which option was right and which was chosen, the commentary, peer statistics where
         the bank has them, and why a miss was missed.
-     5. In a review session, before rating: the four ratings, each with when the card would come back, under the
-        verdict and above the commentary.
+     5. In a review session, before rating: the four ratings, each with when the card would come back, held at the
+        foot of the screen however long the question and its commentary are (figures.css, .rate-prompt).
         Otherwise: home, back, flag, and next (or skip).
 
    The buttons name actions, not inline handlers (docs/ROADMAP.md, E2), which the page's ACTIONS table calls
@@ -79,7 +80,7 @@
      start(ch, mode, deck, env)  the deck picked (src/core/quizdeck.js); an empty one says why and nothing else happens.
                                  A deck saved for resuming comes back where it was left: the state set to that question,
                                  its answer restored, drawn, at the top, marked shown, and the live region told "Resumed
-                                 at question i of n". Otherwise the deck is shuffled where QuizDeck says so, the state set
+                                 at question i of n", or at retry i of n. Otherwise the deck is shuffled where QuizDeck says so, the state set
                                  to its first question, kept for resuming, drawn, at the top, the live region quieted and
                                  the question marked shown. Each call in the order the page made it, none deferred
    env.state() is the page's S; deckEnv() QUIZ_DECK_ENV and QuizDeck() the module; toast(m), render() and top() the
@@ -203,7 +204,7 @@ function heartLink(q,e,icon){
   return `<button class="btn exp-heart" type="button" data-action="openHeart">${icon('echo','icon-sm')}<span>${words}${at.chapter?'':`<i>${e(at.names.join(' · '))}</i>`}</span>${icon('arrow-right','icon-sm')}</button>`;
 }
 function screenHtml(S, LOG, CH_COLORS, kit){
-  const {BANK,RATINGS,IMGS,hasPeers,hasMarkup,fmtInterval,fsrsPreview,chInk,e,icon,window}=kit;
+  const {BANK,RATINGS,IMGS,commentary,hasPeers,hasMarkup,fmtInterval,fsrsPreview,chInk,e,icon,window}=kit;
   /* The two rows, under the names the body below calls them by. */
   const cfRowHtml=()=>cfRow(S,kit), missRowHtml=wasCorrect=>missRow(S,LOG,kit,wasCorrect);
   const {questions,qIdx,selected,answered}=S;
@@ -240,17 +241,18 @@ function screenHtml(S, LOG, CH_COLORS, kit){
     title="Flag this question to come back to it (F)">${icon('flag','icon-sm')}<span class="btn-flag-l">Flag</span></button>`;
   const certainMiss = reviewing && certainMissHere(S);
   /* A review session's action row is empty until the card is rated, and rating moves on: the Flag button is in the prompt,
-     where "right, but I do not trust it" is felt. The prompt is in the reveal, between the verdict and the commentary: after
-     the commentary it was nearly three screens down on a phone, and every review goes through it. */
+     where "right, but I do not trust it" is felt. The prompt is the screen's own child, after the columns, and sticks to the
+     foot of the window: in the reveal it was under a figure's question and off the screen, and a sticky part stays only as
+     long as the box it is in. */
   const rateRow = reviewing ? `<div class="rate-prompt">
-      <div class="rate-q">${certainMiss?'Certain, and wrong: this is rated Again, and comes back before this review ends.'
+      <div class="rate-head"><div class="rate-q" id="rateQ">${certainMiss?'Certain, and wrong: this is rated Again, and comes back before this review ends.'
         :'How well did you know this — before you saw the options?'}</div>
-      <div class="rate-row">${RATINGS.filter(r=>!certainMiss||r[2]===1).map(([key,label,grade,col])=>
+        <div class="rate-flag">${flagBtn}</div></div>
+      <div class="rate-row" role="group" aria-labelledby="rateQ">${RATINGS.filter(r=>!certainMiss||r[2]===1).map(([key,label,grade,col])=>
         `<button class="rate-btn" style="--rc:${col}" data-action="rateReview" data-grade="${grade}">
            <span class="rate-label">${label}</span>
            <span class="rate-sched">${fmtInterval(fsrsPreview(S.srs[q.id],grade,q.id).ivl)}</span>
          </button>`).join('')}</div>
-      <div class="rate-flag">${flagBtn}</div>
     </div>` : '';
 
   let revealHtml='';
@@ -271,9 +273,8 @@ function screenHtml(S, LOG, CH_COLORS, kit){
         <div><div class="reveal-verdict">${ok?'Correct!':'Incorrect — Answer: '+e(corr.l)}</div>
           <div class="reveal-sub">${ok?(typeof corr.p==='number'?corr.p+'% of candidates answered correctly':''):'Correct: '+short}</div></div>
       </div>
-      ${rateRow}
       <div class="reveal-body">
-        <div class="exp-text">${e(q.ex).replace(/\n+/g,'<br><br>')}</div>
+        <div class="exp-text">${commentary(q.ex)}</div>
         ${q.tr?`<div class="exp-trunc">${icon("alert","icon-sm")} The ${e(BANK.name)} text export truncated this commentary. Open the item in ${e(BANK.name)} for the complete discussion.</div>`:''}
         ${q.src?`<div class="exp-trunc" style="color:var(--green-ink);font-style:normal">${icon('check','icon-sm')} Question, answer key, peer statistics and full commentary verified against the ${e(BANK.name)} source export.</div>`:''}
         ${heartLink(q,e,icon)}${hasPeers(q)?`<div class="dist-title">Answer Distribution</div>${distRows}`:''}${missRowHtml(ok)}
@@ -309,6 +310,7 @@ function screenHtml(S, LOG, CH_COLORS, kit){
     <div class="opts">${opts}</div>
     ${kbHint}</div></div>
     <div class="reading-explanation">${revealHtml}</div></div>
+    ${rateRow}
     <div class="actions">${actions}</div>
   </div>`;
 }
@@ -435,7 +437,7 @@ function start(ch,mode,deck,env){
        screen change in the app that has something to say. #srLive is the
        region announceResult already speaks through. */
     const live=env.doc().getElementById('srLive');
-    if(live) live.textContent='Resumed at question '+(back.i+1)+' of '+back.deck.length;
+    if(live) live.textContent='Resumed at '+(back.at.retry?'retry ':'question ')+back.at.i+' of '+back.at.n;
     return;
   }
   if(env.QuizDeck().shuffles(mode,deck)) qs=env.shuf(qs);
