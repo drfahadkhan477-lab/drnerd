@@ -109,7 +109,8 @@ function screenHtml(state, notes, kit){
     : '<button class="btn sb-back" type="button" data-action="goHome">' + kit.icon('arrow-left', 'icon-sm') + ' ' + (kit.back || 'Home') + '</button>' +
       '<header class="page-head"><span class="page-eyebrow">' + kit.icon('note', 'icon-sm') + ' Reference library</span>' +
         '<h1 class="page-title">Search your notes</h1>' +
-        '<p class="page-sub">Your reference notes, found by what they say.</p></header>' +
+        '<p class="page-sub">Your reference notes, found by what they say.</p>' +
+        '<div class="book-way"><button class="btn" type="button" data-action="goBook">Search your textbook</button></div></header>' +
       '<div class="ns-bar"><input class="ns-q" data-ns-q="1" type="search" autocomplete="off" ' +
         'autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" ' +
         'placeholder="Search your notes" aria-label="Search your notes" value="' + esc(state.q || '') + '"></div>' +

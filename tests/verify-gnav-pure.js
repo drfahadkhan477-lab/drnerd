@@ -48,7 +48,7 @@ const TABLE = [
   ['study', 0, true, null],
   ['lab', 0, true, 'labs'], ['echo', 0, true, 'labs'], ['practice', 0, true, 'labs'], ['sessions', 0, true, 'labs'],
   ['stats', 0, true, 'brain'], ['refs', 0, true, 'labs'], ['memory', 0, true, 'labs'], ['annotations', 0, true, 'labs'],
-  ['search', 0, true, null], ['notesearch', 0, true, null],
+  ['search', 0, true, null], ['notesearch', 0, true, null], ['book', 0, true, null],
 ];
 const shell = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
 /* buildScreen's dispatch is src/app/page.js's since E1 part 7j (env.S().screen there). */

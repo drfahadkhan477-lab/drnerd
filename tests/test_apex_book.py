@@ -1,0 +1,83 @@
+"""The book file for the iPad: what tools/apex_book.py writes is what src/core/bookshelf.js reads."""
+from dataclasses import replace
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from test_apex_rag import fixtures
+from tools import apex_book
+from tools.apex_chroma import IndexProblem
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Book(unittest.TestCase):
+    def setUp(self):
+        text, table, figure = fixtures()
+        self.chunks = [replace(text, text="Beta-\nblocker ther\xad\napy is\nkept.", page_label="4.e2"),
+                       replace(table, verification="owner_confirmed"), figure]
+
+    def test_the_app_reads_what_is_written(self):
+        script = """
+        global.window = global;
+        for (const f of ['terms', 'bookshelf']) require('./src/core/' + f + '.js');
+        const b = global.Bookshelf;
+        const book = b.read(require('fs').readFileSync(0, 'utf8'));
+        const ix = b.step(b.job(book), 99);
+        console.log(JSON.stringify([book, b.search(ix, 'amber', 5).map(h => h.i)]));
+        """
+        data = apex_book.book(self.chunks)
+        out = subprocess.check_output(["node", "-e", script], cwd=ROOT, input=json.dumps(data).encode())
+        book, found = json.loads(out)
+        self.assertEqual(found, [1])
+        self.assertEqual([p[2:6] for p in book["passages"]],
+                         [["4.e2", 0, "", 0], ["5", 1, "T1", 1], ["6", 2, self.chunks[2].figure_id, 0]])
+        self.assertEqual(book["passages"][0][6], "Beta-blocker therapy is kept.")
+        self.assertEqual(book["passages"][1][6].count("\n"), 2)     # a table keeps its rows
+
+    def test_the_file_holds_no_identifier(self):
+        ids = [replace(c, id=f"private-{i}") for i, c in enumerate(self.chunks)]
+        self.assertNotIn("private-", json.dumps(apex_book.book(ids)))
+
+    def test_two_books_are_refused(self):
+        with self.assertRaises(IndexProblem):
+            apex_book.book([self.chunks[0], replace(self.chunks[1], source="Another")])
+
+    def run_main(self, folder, *extra, load=None):
+        from tools import apex_api
+        index = type("Index", (), {"chunks": self.chunks})
+        with patch.object(apex_api, "load_index", load or (lambda path, allow_machine: index)), \
+             patch.object(sys, "argv", ["apex_book", "i.zip", str(Path(folder) / "b.json"), *extra]), \
+             patch("builtins.print") as said:
+            apex_book.main()
+        return json.loads(said.call_args.args[0])
+
+    def test_the_command_reports_counts_and_never_overwrites(self):
+        with tempfile.TemporaryDirectory() as folder:
+            report = self.run_main(folder)
+            self.assertEqual((report["passages"], report["owner_confirmed"]), (3, 1))
+            before = (Path(folder) / "b.json").read_bytes()
+            with self.assertRaisesRegex(SystemExit, "already exists"):
+                self.run_main(folder)
+            self.assertEqual((Path(folder) / "b.json").read_bytes(), before)
+
+    def test_machine_pages_are_asked_for_and_errors_quote_nothing(self):
+        asked = []
+
+        def load(path, allow_machine):
+            asked.append(allow_machine)
+            raise RuntimeError("/private/path and a passage")
+        with tempfile.TemporaryDirectory() as folder:
+            for extra in ((), ("--allow-machine-corroborated",)):
+                with self.assertRaises(SystemExit) as stop:
+                    self.run_main(folder, *extra, load=load)
+                self.assertEqual(stop.exception.code, "Could not write the book (RuntimeError)")
+        self.assertEqual(asked, [False, True])
+
+
+if __name__ == "__main__":
+    unittest.main()

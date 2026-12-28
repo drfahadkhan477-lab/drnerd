@@ -1,0 +1,149 @@
+#!/usr/bin/env node
+/*
+ * The reader's own textbook, in the real app: added from a file, kept on the device, searched with no connection.
+ *
+ *   node tests/verify-book.js build/synthetic/systole.html
+ *
+ * The app is served from this machine, because a database needs an origin, and the book is invented. It measures:
+ *   - the way in from Search your notes, and a file picked through the real picker;
+ *   - typing keeps the caret in the same box; a result opens its passage, turns to the next, and goes back to the results;
+ *   - after a reload, and with the connection cut, the book is there and is searched, and from the picking to the end
+ *     nothing is asked of any address but the app's own page;
+ *   - a damaged file leaves the kept book as it was, and removing it lasts through a reload;
+ *   - where the browser refuses to open a database, the book is searched all the same and the screen says until when;
+ *   - the screen fits an iPad and a phone without scrolling sideways, and nothing throws.
+ * One page is kept through the first scenario on purpose: what survives a reload is its claim.
+ */
+'use strict';
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const { launch } = require('./_engine');
+const { onDeath, watch } = require('./_deathnote.js');
+const { booted, onScreen, settled } = require('./_render.js');
+const { isolated } = require('./_isolate.js');
+
+const target = process.argv[2];
+if (!target) { console.error('usage: node tests/verify-book.js <build.html>'); process.exit(1); }
+
+let passed = 0, failed = 0;
+const ok = (label, cond, detail = '') => {
+  cond ? passed++ : failed++;
+  console.log((cond ? '  PASS  ' : '  FAIL  ') + label + (detail ? '  → ' + detail : ''));
+};
+let section = '';
+const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
+
+/* Enough passages that the index is made in several turns, and three that a search can tell apart. */
+const passages = Array.from({ length: 1500 }, (_, i) => [0, 0, String(i + 1), 0, '', 0, 'Filler passage number word' + i + ' about nothing at all.']);
+passages[700] = [1, 1, '701.e2', 0, '', 0, 'A vexillated beat is treated with the invented agent, '.repeat(12)];
+passages[701] = [1, 1, '702', 0, '', 0, 'The passage after it.'];
+const BOOK = JSON.stringify({ format: 'systole-book', version: 1, title: 'Invented Textbook', chapters: ['1. Filler', '2. Copper rhythm'], sections: ['Nothing', 'Treatment'], passages });
+const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+
+(async () => {
+  const html = fs.readFileSync(path.resolve(target));
+  const server = http.createServer((q, r) => {
+    if (q.url !== '/') { r.writeHead(404); return r.end(); }
+    r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(html);
+  });
+  await new Promise(go => server.listen(0, '127.0.0.1', go));
+  const URL = 'http://127.0.0.1:' + server.address().port + '/';
+  const browser = await launch();
+  const errors = [], events = [];
+  onDeath(() => ({ section, checks: passed + failed, errors, events: events.length ? events.join(', ') : 'none' }));
+
+  const start = async (context, name) => {
+    const page = watch(await context.newPage(), events, name);
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(URL, { waitUntil: 'load', timeout: 200000 });
+    await booted(page);
+    return page;
+  };
+  const toBook = async page => {
+    await page.evaluate(() => goNoteSearch());
+    await onScreen(page, 'notesearch', { marker: '[data-action="goBook"]' });
+    await page.click('[data-action="goBook"]');
+    await settled(page, () => S.screen === 'book' && (BOOK.state === 'none' || BOOK.state === 'ready') && !!document.querySelector('[data-action="bookAdd"]'), { label: 'the textbook screen, opened' });
+  };
+  const pick = async (page, f) => {
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-action="bookAdd"]')]);
+    await chooser.setFiles(f);
+  };
+  const ready = page => settled(page, () => BOOK.state === 'ready' && !!document.getElementById('bookQ'), { label: 'the book, ready to search' });
+  const find = async (page, q) => { await page.fill('#bookQ', q); return page.$$eval('.ns-hit', a => a.map(b => b.innerText)); };
+  const wide = page => page.evaluate(() => Math.max(...[...document.querySelectorAll('#app *')].map(x => x.getBoundingClientRect().right)) - document.documentElement.clientWidth);
+
+  await isolated(browser, { viewport: { width: 1210, height: 834 } }, async context => {
+    const page = await start(context, 'ipad');
+    head('adding a book');
+    await toBook(page);
+    ok('with no book the screen offers to add one, and has no search box', await page.$('#bookQ') === null && /stays here/.test(await page.innerText('.ns-screen')));
+    const asked = [];
+    context.on('request', r => { if (!/^(blob|data):/.test(r.url())) asked.push({ u: r.url(), m: r.method() }); });
+    await pick(page, file(BOOK));
+    await ready(page);
+    ok('the file picked is ready to search, under its own title', await page.innerText('h1.page-title') === 'Invented Textbook' && /1,500 passages/.test(await page.innerText('.ns-out')));
+
+    head('searching it');
+    await page.evaluate(() => { window.__box = document.getElementById('bookQ'); });
+    await page.focus('#bookQ');
+    await page.keyboard.type('vexillated agent');
+    const typed = await page.evaluate(() => ({ same: window.__box === document.getElementById('bookQ') && document.activeElement === window.__box, v: window.__box.value }));
+    ok('a word typed a key at a time arrives whole, in the same box with the caret in it', typed.same && typed.v === 'vexillated agent', JSON.stringify(typed));
+    const hit = await page.$$eval('.ns-hit', a => a.map(b => ({ t: b.innerText, m: b.querySelectorAll('mark').length, h: b.getBoundingClientRect().height })));
+    ok('the passage is found, with its chapter, its printed page and its words marked, in a button a finger can press', hit.length === 1 && /2\. Copper rhythm · p\. 701\.e2/.test(hit[0].t) && hit[0].m > 1 && hit[0].h >= 44, JSON.stringify(hit.map(h => [h.m, h.h])));
+    await page.click('.ns-hit');
+    await settled(page, () => !!document.querySelector('.book-text'), { label: 'the passage, open' });
+    const one = await page.innerText('.ns-note');
+    ok('it opens whole, with its page and that a machine read the page', /p\. 701\.e2\. The page number was read by machine/.test(one) && (one.match(/invented agent/g) || []).length === 12);
+    ok('an open passage does not scroll sideways', await wide(page) <= 1);
+    await page.click('text=Next passage');
+    await settled(page, () => /The passage after it/.test(document.querySelector('.book-text').textContent), { label: 'the next passage' });
+    ok('Next passage shows the one after it in the book', /p\. 702/.test(await page.innerText('.ns-source')));
+    await page.click('[data-action="bookBack"]');
+    await settled(page, () => !!document.getElementById('bookQ'), { label: 'the results again' });
+    ok('and Results goes back to what was typed and found', await page.inputValue('#bookQ') === 'vexillated agent' && (await page.$$('.ns-hit')).length === 1);
+
+    head('kept on the device');
+    await page.reload({ waitUntil: 'load', timeout: 200000 });
+    await booted(page);
+    await context.setOffline(true);
+    await toBook(page);
+    const kept = await ready(page).then(() => true, () => false);
+    ok('after a reload, with the connection cut, the book is there and is searched', kept && (await find(page, 'vexillated')).length === 1);
+    await pick(page, file(BOOK.slice(0, -40)));
+    await settled(page, () => /not a book file/.test(document.body.innerText), { label: 'why the file was refused' });
+    await ready(page);
+    ok('a damaged file is refused, and the kept book is still searched', (await find(page, 'vexillated')).length === 1);
+    ok('from the picking on, nothing was asked of any address but the app\'s own, and nothing was sent', asked.length > 0 && asked.every(a => a.u.startsWith(URL) && a.m === 'GET' && !/vexil|agent/.test(a.u)), asked.map(a => a.m + ' ' + a.u.slice(0, 80)).join(' '));
+    await context.setOffline(false);
+    await page.click('[data-action="bookAsk"]');
+    await page.click('[data-action="bookRemove"]');
+    await settled(page, () => BOOK.state === 'none', { label: 'the book, taken away' });
+    await page.reload({ waitUntil: 'load', timeout: 200000 });
+    await booted(page); await toBook(page);
+    ok('once taken away, it is gone after a reload too', await page.evaluate(() => BOOK.state) === 'none');
+  });
+
+  await isolated(browser, { viewport: { width: 390, height: 844 } }, async context => {
+    head('where the browser keeps nothing');
+    await context.addInitScript(() => {
+      const open = IDBFactory.prototype.open;
+      IDBFactory.prototype.open = function (name, v) { if (name === 'systole-book') throw new DOMException('refused', 'SecurityError'); return open.call(this, name, v); };
+    });
+    const page = await start(context, 'phone');
+    await toBook(page);
+    ok('the screen still opens, and offers to add a book', await page.evaluate(() => BOOK.state) === 'none');
+    await pick(page, file(BOOK));
+    const here = await ready(page).then(() => true, () => false);
+    ok('the book is searched all the same, and the screen says it is here only until Systole is closed', here && /only until Systole is closed/.test(await page.innerText('.ns-screen')) && (await find(page, 'vexillated')).length === 1);
+    ok('a phone does not scroll sideways', await wide(page) <= 1);
+  });
+
+  head('and nothing threw');
+  ok('no page error in either', !errors.length, errors.slice(0, 3).join(' | '));
+  await browser.close(); server.close();
+  console.log(`\n${passed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+})();

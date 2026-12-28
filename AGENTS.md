@@ -22,6 +22,8 @@ must work with synthetic fixtures; the licensed question bank stays private.
   `python -m unittest discover -s tests -p 'test_apex*.py'` and
   `tests/apex-local-browser.js`. A page read by machine is
   `machine_corroborated`; only the owner makes one `owner_confirmed`.
+- `src/core/bookshelf.js`, `src/app/bookscreen.js`: the owner's textbook searched on the
+  iPad, from a file `tools/apex_book.py` writes (`docs/BOOK.md`). Never hand it to Apex.
 - `PRODUCT.md`: who the app is for and what wins a trade-off. `DESIGN.md`: the look
   and its rules. Read both before a visual change.
 - `docs/SHELL-MAP.md`: what each function of the shell's script reads, writes
