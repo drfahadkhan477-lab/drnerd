@@ -20,7 +20,8 @@
  * so the "correct" answer key on this one item cannot be independently
  * confirmed from anything in the export. `bad` is this app's own field for
  * exactly that: a question POOL excludes rather than presenting as if its
- * answer were as trustworthy as the other 637.
+ * answer were as trustworthy as the other 637. (scripts/answer-keys.js now
+ * carries the owner's ruling on its key; the export still cannot confirm it.)
  *
  * BOTH LOOK FINE UNTIL YOU CHECK. That is what makes them worse than a
  * question that is visibly broken.

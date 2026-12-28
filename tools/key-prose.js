@@ -4,7 +4,7 @@
  * Half the ACCSAP commentaries name their answer in prose — "The correct
  * answer is …" — and that sentence is an independent record of the fact the
  * key records as an index. tests/verify-keys.js runs this over the built bank
- * (it is how six mis-keyed export questions were found); tools/older-acc.js
+ * (it is how the first six mis-keyed export questions were found); tools/older-acc.js
  * runs it over every question it would stage, so an imported question whose
  * key and commentary disagree is refused at the door rather than caught by
  * the suite after a merge. One copy, used by both: two copies of a matcher

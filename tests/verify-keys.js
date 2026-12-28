@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 /*
- * The answer keys, and the cross-check that found six of them wrong.
+ * The answer keys, and the cross-check that found the first six wrong.
  *
  *   NODE_PATH=$(npm root -g) node tests/verify-keys.js <build.html>
  *
  * There are two claims here and they defend different things.
  *
- * The first is that the six corrections are in the build and reach the screen.
+ * The first is that the corrections are in the build and reach the screen.
  * That is a regression test in the ordinary sense.
  *
  * The second matters more. It re-runs, against the built bank, the comparison
  * that found them: half the ACCSAP commentaries name their answer in prose, and
  * that sentence is an independent record of the same fact `ci` records as an
- * index. Running it here means a future export cannot introduce a seventh
- * mis-keyed question without this suite going red — which is the only way this
+ * index. Running it here means a future export cannot introduce another
+ * mis-keyed question of that kind without this suite going red — which is the only way this
  * stays fixed, because the export is regenerated and the correction list is not.
  *
  * The matcher has one trap worth naming, because it produced three false alarms
@@ -39,7 +39,8 @@ const ok = (l, c, d = '') => { c ? passed++ : failed++; console.log((c ? '  PASS
 let section = '';
 const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
-/* What scripts/answer-keys.js claims to have done. */
+/* What scripts/answer-keys.js claims to have done. PER_4 and COR_85 are held by
+   letter: an option's words are the export's, and no more of them are quoted. */
 const CORRECTED = [
   ['CON_16', 'C', 'Antihypertensive therapy.'],
   ['MIS_25', 'D', 'Refer for genetic testing.'],
@@ -47,6 +48,8 @@ const CORRECTED = [
   ['SYS_9',  'A', 'Referral to an endocrinologist.'],
   ['SYS_26', 'C', 'Lower incidence of hip and pelvic fractures.'],
   ['SYS_44', 'E', 'Older age.'],
+  ['PER_4',  'B', null],
+  ['COR_85', 'B', null],
 ];
 /* Nothing is tolerated. If this ever needs an entry, the entry needs a reason. */
 const MATCHER_MISSES = [];
@@ -59,11 +62,11 @@ const bank = JSON.parse(m[1]);
 const byId = new Map(bank.map(q => [q.id, q]));
 const L = 'ABCDEFGH';
 
-head('the six corrections are in the build');
+head('the corrections are in the build');
 for (const [id, letter, text] of CORRECTED) {
   const q = byId.get(id);
-  ok(`${id} is keyed ${letter}`, !!q && L[q.ci] === letter && q.o[q.ci].t === text,
-     q ? `${L[q.ci]}. ${q.o[q.ci].t}` : 'not in the bank');
+  ok(`${id} is keyed ${letter}`, !!q && L[q.ci] === letter && (text === null || q.o[q.ci].t === text),
+     q ? L[q.ci] + (text === null ? '' : `. ${q.o[q.ci].t}`) : 'not in the bank');
 }
 
 head('the signature that gave them away is gone');
@@ -74,10 +77,12 @@ const withStats = bank.filter(q => q.o.every(o => typeof o.p === 'number') && q.
 const modal = withStats.filter(q => { const ps = q.o.map(o => o.p); return ps[q.ci] === Math.max(...ps); }).length;
 ok('the key is no longer the most-chosen option in every single question',
    modal < withStats.length, `${modal}/${withStats.length} — was ${withStats.length}/${withStats.length}`);
-ok('and the six that changed are exactly the difference', withStats.length - modal === CORRECTED.length,
+/* COR_85 carries no response distribution, so it is not in withStats. */
+const changed = CORRECTED.filter(([id]) => withStats.some(q => q.id === id)).length;
+ok('and the ones that changed are exactly the difference', withStats.length - modal === changed,
    `${withStats.length - modal} now differ from the popular answer`);
 
-head('no seventh question disagrees with its own commentary');
+head('no other question disagrees with its own commentary');
 /* The matcher lives in tools/key-prose.js, shared with the older-bank
    importer so the two can never drift apart. */
 const { keyVsProse } = require('../tools/key-prose.js');
@@ -120,7 +125,7 @@ head('and it reaches the screen');
 
   const inPage = await page.evaluate(ids => ids.map(id => {
     const q = ALL_Q.find(x => x.id === id);
-    return { id, letter: 'ABCDEFGH'[q.ci], text: q.o[q.ci].t };
+    return { id, letter: 'ABCDEFGH'[q.ci] };
   }), CORRECTED.map(c => c[0]));
   for (const [i, [id, letter]] of CORRECTED.entries()) {
     ok(`${id} is keyed ${letter} in the running app too`, inPage[i].letter === letter, inPage[i].letter);
