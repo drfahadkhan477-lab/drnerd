@@ -26,7 +26,7 @@ body.voice-on .tool-rail{visibility:hidden}
 .tool-rail .tool:active{transform:scale(.96)}
 .tool-sep{flex:none;width:1px;height:30px;background:var(--border2);margin:0 6px}
 .swatches{display:flex;align-items:center;padding:5px 6px}
-.tool-rail .sw{flex:none;width:30px;height:30px;padding:0;margin:0 4px;cursor:pointer;
+.tool-rail .sw{flex:none;width:30px;height:30px;padding:0;margin:0 var(--s1);cursor:pointer;
   border-radius:50%;border:1px solid rgba(0,0,0,.12)}
 .tool-rail .sw.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--text)}
 .tool-rail button:focus-visible,.sticky button:focus-visible{outline:2px solid var(--teal-ink);outline-offset:-3px}
@@ -34,8 +34,8 @@ body.voice-on .tool-rail{visibility:hidden}
 .tool-rail.mini .rail-open{border-radius:50%}
 .rail-open.has-ink::after{content:'';position:absolute;bottom:5px;right:6px;width:8px;height:8px;
   border-radius:50%;background:var(--amber);box-shadow:0 0 0 2px var(--card)}
-.note-count{position:absolute;top:2px;right:1px;min-width:18px;height:18px;padding:0 4px;
-  border-radius:12px;background:var(--text);color:var(--card);font:700 11px/18px system-ui}
+.note-count{position:absolute;top:2px;right:1px;min-width:18px;height:18px;padding:0 var(--s1);
+  border-radius:var(--r2);background:var(--text);color:var(--card);font:700 var(--t-tiny)/18px system-ui}
 .mini .note-count{top:-4px;right:-4px;background:var(--card);color:var(--text);box-shadow:var(--e3)}
 @media(max-width:570px){
   .tool-rail{flex-wrap:wrap;justify-content:center}
@@ -93,7 +93,7 @@ html.annotations-shown #app[data-screen="quiz"] .quiz-wrap{padding-bottom:calc(v
 .q-card>.note-layer{position:absolute;top:0;right:0;bottom:0;left:0;z-index:7;pointer-events:none}
 .sticky{--paper:var(--sticky-fef3c7);--spine:var(--sticky-fcd34d);--letter:var(--sticky-3f2d06);
   position:absolute;width:184px;pointer-events:auto;touch-action:none;border-radius:13px;
-  background:var(--paper);color:var(--letter);font-size:13px;line-height:1.4;
+  background:var(--paper);color:var(--letter);font-size:var(--t-meta);line-height:1.4;
   box-shadow:inset 8px 0 var(--spine),var(--e3)}
 .sticky.blue{--paper:var(--sticky-dbeafe);--spine:var(--sticky-93c5fd);--letter:var(--sticky-0c2a5b)}
 .sticky.green{--paper:var(--sticky-d1fae5);--spine:var(--sticky-6ee7b7);--letter:var(--sticky-053e2e)}
@@ -109,7 +109,7 @@ html[data-theme="dark"] .sticky{background:var(--letter);color:var(--paper)}
 .sticky-head button{width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center}
 .sticky-head .icon{width:17px;height:17px}
 .sticky.writing .sticky-write{background:var(--teal);color:var(--on-accent)}
-.sticky-body{margin:0 8px 0 14px;position:relative;min-height:84px;
+.sticky-body{margin:0 var(--s2) 0 14px;position:relative;min-height:84px;
   background:repeating-linear-gradient(transparent 0 27px,rgba(100,116,139,.28) 27px 28px)}
 .sticky textarea{display:block;width:100%;min-height:84px;border:none;background:transparent;resize:none;outline:none;
   padding:0;font:inherit;line-height:28px;color:inherit;-webkit-text-fill-color:currentColor}
@@ -120,12 +120,12 @@ html[data-theme="dark"] .sticky{background:var(--letter);color:var(--paper)}
 .sticky [hidden],.sticky.folded .sticky-head,.sticky.folded .sticky-body{display:none}
 .sticky.folded{right:8px;width:184px;max-width:calc(100% - 16px);border-radius:22px}
 .sticky .sticky-tab{display:block;width:100%;height:44px;text-align:left;overflow:hidden;text-overflow:ellipsis;
-  white-space:nowrap;padding:0 14px 0 20px;border-radius:22px;font:inherit;font-weight:650}
+  white-space:nowrap;padding:0 14px 0 var(--s5);border-radius:22px;font:inherit;font-weight:650}
 .sticky .sticky-tab[hidden]{display:none}
 .note-deleted{position:fixed;bottom:calc(var(--rail-clear,0px) + max(20px,var(--sab)));left:50%;transform:translateX(-50%);
   z-index:95;display:flex;align-items:center;background:var(--text);color:var(--card);box-shadow:var(--e3);
-  border-radius:18px;padding:0 8px 0 18px;font-size:13px;white-space:nowrap}
-.note-deleted button{min-height:44px;padding:0 12px;border:0;background:transparent;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;font-weight:700}
+  border-radius:18px;padding:0 var(--s2) 0 18px;font-size:var(--t-meta);white-space:nowrap}
+.note-deleted button{min-height:44px;padding:0 var(--s3);border:0;background:transparent;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;font-weight:700}
 
 /* AI panel */
 /* The bar is out of the flow now, so the panes have to step around it.
@@ -160,24 +160,24 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
 #ai>.ai-head,#ai>.ai-body,#ai>.chips,#ai>.src-strip,#ai>.fig-strip,#ai>.ai-foot{padding-left:var(--apex-gut);padding-right:var(--apex-gut)}
 .grounded-btn{background:var(--card);border-color:var(--border);color:var(--muted)}
 .grounded-btn.on{background:var(--teal4);border-color:var(--teal);color:var(--teal-ink)}
-.grounded-tag{font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;
+.grounded-tag{font-family:var(--font-mono);font-size:var(--t-tiny);letter-spacing:.06em;
   text-transform:uppercase;color:var(--teal-ink);font-weight:600}
-.ref-src{font-family:var(--font-mono);font-size:13px;color:var(--muted);margin-top:5px;line-height:1.45}
+.ref-src{font-family:var(--font-mono);font-size:var(--t-meta);color:var(--muted);margin-top:5px;line-height:1.45}
 .ai-head{display:flex;align-items:center;gap:10px;padding-top:10px;padding-bottom:10px;
   border-bottom:1px solid var(--border2);background:var(--card)}
 .ai-avatar{flex:none;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;
-  justify-content:center;background:linear-gradient(135deg,var(--navy3),var(--teal));font-size:16px;
+  justify-content:center;background:linear-gradient(135deg,var(--navy3),var(--teal));font-size:var(--t-body);
   overflow:hidden}
 .ai-avatar canvas{width:100%;height:100%;display:block}
-.ai-title{display:block;font-weight:700;font-size:13px;letter-spacing:-.01em}
-.ai-sub{display:block;font-size:11px;color:var(--muted)}
+.ai-title{display:block;font-weight:700;font-size:var(--t-meta);letter-spacing:-.01em}
+.ai-sub{display:block;font-size:var(--t-tiny);color:var(--muted)}
 /* Who is speaking, which is not a control, then two that are: full screen and back, and close. The whole row closed
    the panel once, and a tap meant for the thread shut it mid-answer (apexpanel.js, headHtml). */
 .ai-mark{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:10px}
 .ai-mark-text{display:flex;flex-direction:column;min-width:0}
 .ai-title,.ai-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ai-ctl{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}
-.ai-ctl-btn{position:relative;width:40px;height:40px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;
+.ai-ctl-btn{position:relative;width:40px;height:40px;border-radius:var(--r2);display:inline-flex;align-items:center;justify-content:center;
   border:1px solid var(--border);background:var(--white);color:var(--muted);cursor:pointer;padding:0;
   transition:color .16s var(--ease),border-color .16s var(--ease),background .16s var(--ease)}
 /* 40 drawn, 44 to a finger. The box is placed from the padding edge, inside the 1 px border, so 3 reaches 2 past it. */
@@ -199,7 +199,7 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
   overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch}
 .ai-body:focus{outline:2px solid var(--teal-ink);outline-offset:-4px}
-.msg{max-width:100%;min-width:0;font-size:16px;line-height:1.75;overflow-wrap:break-word;word-break:break-word}
+.msg{max-width:100%;min-width:0;font-size:var(--t-body);line-height:1.75;overflow-wrap:break-word;word-break:break-word}
 /* 32em, not 72ch. `ch` is the advance of the ZERO glyph, which in DM Sans at
    16px is 11.00px against 7.40px for the average character of running text, so
    `max-width:72ch` was 792px and measured 107 characters — not 72. In the
@@ -213,22 +213,22 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
 .msg [data-passage]>div{white-space:pre-wrap;overflow-wrap:break-word;overflow-wrap:anywhere;color:var(--text);line-height:1.55;-webkit-user-select:text;user-select:text}
 .msg p{margin:0 0 13px}
 .msg p:last-child{margin-bottom:0}
-.msg h3,.msg h4{font-size:16px;font-weight:700;margin:14px 0 6px;line-height:1.35}
-.msg ul{margin:0 0 10px;padding-left:20px}
+.msg h3,.msg h4{font-size:var(--t-body);font-weight:700;margin:14px 0 6px;line-height:1.35}
+.msg ul{margin:0 0 10px;padding-left:var(--s5)}
 .msg li{margin:0 0 5px}
 /* pan-y as well as pan-x: a drug-dose table scrolls sideways, and a vertical
    drag that happens to start on one belongs to the thread behind it. */
 .msg .tw{overflow-x:auto;touch-action:pan-x pan-y;margin:0 0 14px;
   border:1px solid var(--border);border-radius:10px;-webkit-overflow-scrolling:touch}
-.msg table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.5}
-.msg th{text-align:left;font-weight:700;background:var(--card);padding:8px 11px;
+.msg table{border-collapse:collapse;width:100%;font-size:var(--t-meta);line-height:1.5}
+.msg th{text-align:left;font-weight:700;background:var(--card);padding:var(--s2) 11px;
   border-bottom:1.5px solid var(--border);white-space:nowrap}
-.msg td{padding:8px 11px;border-bottom:1px solid var(--border);vertical-align:top}
+.msg td{padding:var(--s2) 11px;border-bottom:1px solid var(--border);vertical-align:top}
 .msg tbody tr:last-child td{border-bottom:0}
 /* A reader's own message: white on the raw accent read 1.9:1 on the light accents (verify-contrast). The accent's ink, set
    by each theme to read on its ground, fills the bubble, and the text is the ground's colour. */
 .msg.user{align-self:flex-end;max-width:85%;background:var(--teal-ink);color:var(--bg);padding:10px 14px;
-  border-radius:16px 16px 4px 16px;white-space:pre-wrap}
+  border-radius:var(--r) var(--r) 4px var(--r);white-space:pre-wrap}
 /* An answer takes the column's whole width, so every answer starts and ends on the same lines as the name above it and
    the box below; the column is the reading line, so no paragraph, list or table inside needs a measure of its own. */
 .msg.bot{align-self:stretch;color:var(--text)}
@@ -237,15 +237,15 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
    written comes in. */
 #ai .msg{animation:none}
 #ai #aiLive{animation:riseIn .34s var(--glide,ease) both}
-.msg.bot h3{font-size:13px;margin:10px 0 4px;color:var(--teal-ink);letter-spacing:-.01em}
+.msg.bot h3{font-size:var(--t-meta);margin:10px 0 var(--s1);color:var(--teal-ink);letter-spacing:-.01em}
 .msg.bot strong{font-weight:700}
 .msg.bot ul,.msg.bot ol{margin:6px 0 6px 18px}
 .msg.bot li{margin:3px 0}
-.msg.bot code{font-family:var(--font-mono);font-size:13px;background:var(--card);
+.msg.bot code{font-family:var(--font-mono);font-size:var(--t-meta);background:var(--card);
   padding:1px 5px;border-radius:4px}
 .msg.bot p{margin:6px 0}
 .msg.err{align-self:stretch;background:var(--red-bg);border:1px solid var(--red-b);
-  color:var(--red-ink);padding:9px 12px;border-radius:10px;font-size:13px}
+  color:var(--red-ink);padding:9px var(--s3);border-radius:10px;font-size:var(--t-meta)}
 
 /* ── Apex, full page ──────────────────────────────────────────────────────
    Two ids and a class, so this wins over the bare #ai rules inside the
@@ -262,8 +262,8 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
    its height, its distance from the edge and a gap, and the last lines can always be scrolled clear of it. */
 @media(max-width:1023px){body:not(.on-home) #app::after{content:'';display:block;height:calc(max(14px,env(safe-area-inset-bottom)) + 50px + 12px)}}
 /* Full screen is the same column, centred in the whole width (#ai's --apex-gut), with more air round the thread. */
-#shell.ai-full .ai-body{padding-top:28px;padding-bottom:32px;gap:24px}
-#shell.ai-full .ai-head{padding-top:12px;padding-bottom:12px}
+#shell.ai-full .ai-body{padding-top:var(--s7);padding-bottom:var(--s8);gap:var(--s6)}
+#shell.ai-full .ai-head{padding-top:var(--s3);padding-bottom:var(--s3)}
 
 /* ── how an answer reads ──────────────────────────────────────────────────
    Written after the .msg.bot block above, so these override it by order. */
@@ -279,40 +279,40 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
 .msg.bot>h3:first-child,.msg.bot>h4:first-child{margin-top:0}
 .msg.bot p{margin:0 0 13px}
 .msg.bot>*:last-child{margin-bottom:0}
-.msg.bot ul,.msg.bot ol{margin:0 0 14px;padding-left:24px}
+.msg.bot ul,.msg.bot ol{margin:0 0 14px;padding-left:var(--s6)}
 .msg.bot ol{list-style:decimal}
 .msg.bot ul{list-style:disc}
-.msg.bot li{margin:0 0 7px;padding-left:2px}
+.msg.bot li{margin:0 0 7px;padding-left:var(--s0)}
 .msg.bot li:last-child{margin-bottom:0}
 .msg.bot li::marker{color:var(--teal-ink);font-weight:600}
 /* A quote from a guideline or a stem, set as an aside rather than a wall. */
-.msg.bot blockquote{margin:0 0 14px;padding:2px 0 2px 15px;
+.msg.bot blockquote{margin:0 0 14px;padding:var(--s0) 0 var(--s0) 15px;
   border-left:3px solid var(--teal);color:var(--muted)}
 .msg.bot blockquote p:last-child{margin-bottom:0}
-.msg.bot hr{border:0;border-top:1px solid var(--border);margin:20px 0}
+.msg.bot hr{border:0;border-top:1px solid var(--border);margin:var(--s5) 0}
 /* Zebra, so a wide row can be followed across a table that scrolls sideways. */
 .msg tbody tr:nth-child(even) td{background:var(--card)}
-.msg.bot pre{margin:0 0 14px;padding:12px 14px;border-radius:10px;
+.msg.bot pre{margin:0 0 14px;padding:var(--s3) 14px;border-radius:10px;
   background:var(--card);border:1px solid var(--border);overflow-x:auto}
-.msg.bot pre code{background:none;padding:0;font-size:13px;line-height:1.6}
+.msg.bot pre code{background:none;padding:0;font-size:var(--t-meta);line-height:1.6}
 /* A reply is in another thread (apexpanel.js, panelHtml): where it is going, and the way back. */
-.ai-elsewhere{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px;border-radius:12px;
-  background:var(--card);border:1px solid var(--border);color:var(--muted);font-size:13px;line-height:1.5}
+.ai-elsewhere{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) 10px;padding:10px var(--s3);border-radius:var(--r2);
+  background:var(--card);border:1px solid var(--border);color:var(--muted);font-size:var(--t-meta);line-height:1.5}
 .ai-elsewhere .icon{color:var(--teal-ink);flex:none}
 .ai-elsewhere span{flex:1 1 12em;min-width:0}
-.ai-elsewhere-go{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--teal);background:var(--white);
+.ai-elsewhere-go{min-height:36px;padding:0 14px;border-radius:var(--pill);border:1px solid var(--teal);background:var(--white);
   color:var(--teal-ink);font:inherit;font-weight:700;cursor:pointer}
 /* Closed by default and genuinely absent from the layout — display:none
    rather than height:0, so it takes no space and nothing inside it is
    focusable while it is shut. */
-.chips{display:flex;flex-wrap:wrap;gap:7px 9px;padding:0 18px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:7px 9px;padding:0 18px var(--s3)}
 #ai>.chips{padding-top:10px}
 /* Deliberately quieter than the options. This is an aside the fellow may
    ignore entirely, not a second question competing with the first. */
 .cf-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 18px 10px}
 .cf-lab,.miss-lab{font-size:var(--t-tiny);color:var(--muted)}
 .cf-chip,.miss-chip{font-size:var(--t-tiny);color:var(--muted);background:var(--card);
-  border:1px solid var(--border);border-radius:999px;padding:5px 11px;cursor:pointer;
+  border:1px solid var(--border);border-radius:var(--pill);padding:5px 11px;cursor:pointer;
   transition:border-color .18s,color .18s,background .18s}
 .cf-chip.on,.miss-chip.on{color:var(--teal-ink);border-color:var(--accent);background:var(--teal4)}
 .miss-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px}
@@ -320,18 +320,18 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
    end of the row either: that edge is where Apex's own floating button passes over whatever is scrolled beneath it
    (cardiac.css, .hello-x), so the button follows the reasons. */
 .miss-ask{display:inline-flex;align-items:center;gap:5px;font-size:var(--t-tiny);color:var(--teal-ink);background:var(--card);
-  border:1px solid var(--accent);border-radius:999px;padding:6px 12px;min-height:32px;cursor:pointer}
-.cb-head{font-size:var(--t-body);color:var(--text);padding:2px 0 10px}
+  border:1px solid var(--accent);border-radius:var(--pill);padding:6px var(--s3);min-height:32px;cursor:pointer}
+.cb-head{font-size:var(--t-body);color:var(--text);padding:var(--s0) 0 10px}
 .cb-head b{color:var(--red-ink)}
 .cb-sub{display:block;font-size:var(--t-tiny);color:var(--muted);margin-top:3px}
-.cb-h2{margin-top:16px}
+.cb-h2{margin-top:var(--s4)}
 .cb-row{display:flex;align-items:center;gap:9px;padding:3px 0}
-.cb-row2{font-size:var(--t-meta);color:var(--text);padding:2px 0}
+.cb-row2{font-size:var(--t-meta);color:var(--text);padding:var(--s0) 0}
 .cb-lab{font-size:var(--t-tiny);color:var(--muted);width:9.5em;flex:none}
-.cb-track{flex:1;height:7px;border-radius:999px;background:var(--border);overflow:hidden}
-.cb-fill{display:block;height:100%;background:var(--accent);border-radius:999px}
+.cb-track{flex:1;height:7px;border-radius:var(--pill);background:var(--border);overflow:hidden}
+.cb-fill{display:block;height:100%;background:var(--accent);border-radius:var(--pill)}
 .cb-val{font-size:var(--t-tiny);color:var(--muted);width:6.5em;text-align:right;flex:none}
-.cb-thin{font-size:var(--t-tiny);color:var(--muted);padding:2px 0}
+.cb-thin{font-size:var(--t-tiny);color:var(--muted);padding:var(--s0) 0}
 .cb-go{margin-top:10px;background:var(--red-bg);color:var(--red-ink);border:1.5px solid var(--red-b)}
 .miss-lab{width:100%}
 /* Only the tutor's own prompt row folds away. It is hidden by id rather than
@@ -348,24 +348,24 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
   transition:color .16s var(--ease),border-color .16s var(--ease),background .16s var(--ease)}
 .ai-more.on{border-color:var(--teal);color:var(--teal-ink);background:var(--teal4)}
 .chip{border:1.5px solid var(--border);background:var(--card);color:var(--muted);
-  border-radius:99px;padding:6px 11px;min-width:44px;min-height:44px;font-size:11px;font-weight:600;cursor:pointer;
+  border-radius:var(--pill);padding:6px 11px;min-width:44px;min-height:44px;font-size:var(--t-tiny);font-weight:600;cursor:pointer;
   transition:all .16s var(--ease)}   /* smaller type than an option, the same press area (DESIGN.md, Chips); the ::after is the sheen's */
 .chip:active{transform:scale(.95)}
 .chip.hot{border-color:var(--teal);color:var(--teal-ink)}
 .ai-foot{border-top:1px solid var(--border2);padding-top:10px;
   padding-bottom:max(10px,env(safe-area-inset-bottom));background:var(--card)}
-.ai-input{display:flex;gap:8px;align-items:flex-end}
-.ai-input textarea{flex:1;min-width:0;border:1.5px solid var(--border);border-radius:12px;
+.ai-input{display:flex;gap:var(--s2);align-items:flex-end}
+.ai-input textarea{flex:1;min-width:0;border:1.5px solid var(--border);border-radius:var(--r2);
   /* 16, not 15. The type suite holds every fixed size to the 9/11/13/16/19
      ladder, and 15 is exactly the off-ladder size it exists to refuse — it
      caught this. 16 is also what .msg is set at, so the composer and the
      conversation are finally the same size, which is the point. */
-  padding:11px 14px;font:inherit;font-size:16px;line-height:1.5;resize:none;max-height:132px;
+  padding:11px 14px;font:inherit;font-size:var(--t-body);line-height:1.5;resize:none;max-height:132px;
   background:var(--white);color:var(--text);outline:none}
 .ai-input textarea:focus{border-color:var(--teal)}
 .ai-input textarea:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px}
 .ai-send{width:40px;height:40px;border-radius:11px;border:none;background:var(--teal);
-  color:var(--ink-on-dark);font-size:16px;cursor:pointer;flex:0 0 auto}
+  color:var(--ink-on-dark);font-size:var(--t-body);cursor:pointer;flex:0 0 auto}
 .ai-send:disabled{opacity:.4}
 .ai-send.stopping{background:var(--danger)}
 .ai-send.stopping .icon{fill:currentColor}
@@ -377,7 +377,7 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
   bottom:max(14px,env(safe-area-inset-bottom));z-index:70;
   height:50px;padding:0 18px;border-radius:25px;border:none;cursor:pointer;
   background:linear-gradient(135deg,var(--navy3),var(--teal));color:var(--ink-on-dark);font-weight:700;
-  font-size:13px;letter-spacing:-.01em;box-shadow:0 8px 24px rgba(30,58,138,.34);
+  font-size:var(--t-meta);letter-spacing:-.01em;box-shadow:0 8px 24px rgba(30,58,138,.34);
   display:flex;align-items:center;gap:7px}
 /* Its name is white text, and on the accent end of the gradient a light accent (Monitor's teal, Nocturne's violet) took it
    to 3.2:1. The gradient ends on the accent darkened toward navy, so the name reads on every theme; the orb keeps the hue. */
@@ -388,18 +388,18 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
   animation:blink 1.2s infinite}
 .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
 @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
-.setup{padding:16px;font-size:13px;line-height:1.6;color:var(--muted)}
-.setup h2{font-size:13px;font-weight:700;line-height:1.5;color:var(--text);margin:0 0 8px}
+.setup{padding:var(--s4);font-size:var(--t-meta);line-height:1.6;color:var(--muted)}
+.setup h2{font-size:var(--t-meta);font-weight:700;line-height:1.5;color:var(--text);margin:0 0 var(--s2)}
 .setup input{width:100%;border:1.5px solid var(--border);border-radius:10px;
-  padding:9px 11px;font-family:var(--font-mono);font-size:13px;margin:8px 0;min-height:44px;
+  padding:9px 11px;font-family:var(--font-mono);font-size:var(--t-meta);margin:var(--s2) 0;min-height:44px;
   background:var(--white);color:var(--text)}
 /* The box to tick is not a field: as wide as one, it stood alone on a line above its own words. */
 .setup .key-remember,.setup .key-remember+.btn{vertical-align:middle}
 .setup .key-remember{display:inline-flex;align-items:center;gap:var(--s2);min-height:44px;margin-right:var(--s3);cursor:pointer}
 .setup .key-remember input{flex:none;width:20px;height:20px;min-height:0;margin:0;padding:0}
 .setup select{width:100%;border:1.5px solid var(--border);border-radius:10px;
-  padding:9px 11px;font:inherit;font-size:13px;min-height:44px;background:var(--white);color:var(--text)}
-.setup .note{font-size:11px;color:var(--muted);margin-top:10px}
+  padding:9px 11px;font:inherit;font-size:var(--t-meta);min-height:44px;background:var(--white);color:var(--text)}
+.setup .note{font-size:var(--t-tiny);color:var(--muted);margin-top:10px}
 /* A plain .btn sets no colours of its own; with the page's color-scheme dark, WebKit draws it light grey under white text. */
 .setup .btn:not(.btn-next){background:var(--card);color:var(--text);border:1px solid var(--border)}
 @media (max-width:1023px){
@@ -458,13 +458,13 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
 }
 
 /* ── retrieval strip, peek modal, reference library ── */
-.src-strip{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;padding:0 14px 8px}
+.src-strip{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;padding:0 14px var(--s2)}
 /* MEASURED: with three cited figures at 320px each the strip reached 428px of
    an 888px panel and left the conversation 275px — a third of the tutor,
    showing pictures. The figures matter and they stay; they are bounded, and
    the strip scrolls if there are more than fit. Tapping one still opens it
    full size, which is where a figure is actually read. */
-.fig-strip{display:flex;flex-direction:column;gap:8px;padding:0 18px 10px}
+.fig-strip{display:flex;flex-direction:column;gap:var(--s2);padding:0 18px 10px}
 /* .src-lbl is declared after this and supplies the type, so only what a
    <button> would otherwise impose is reset here. */
 .fig-toggle{display:flex;align-items:center;gap:6px;width:100%;
@@ -475,7 +475,7 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
 /* The scroll cap moves onto the list: on the container it clipped the control
    that opens it. */
 .fig-list{display:none}
-.fig-strip.open .fig-list{display:flex;flex-direction:column;gap:8px;
+.fig-strip.open .fig-list{display:flex;flex-direction:column;gap:var(--s2);
   max-height:min(24vh,200px);overflow-y:auto;overscroll-behavior:contain}
 /* THE ANSWER'S FLOOR. Declared after .ai-body's own rule so it wins, and set
    in rem because it is a number of LINES that matters, not a number of pixels:
@@ -487,15 +487,15 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
    now the box expected to give way. */
 .ai-body{min-height:8rem}
 .fig-strip{min-height:0}
-.ai-fig{margin:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--white)}
+.ai-fig{margin:0;border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;background:var(--white)}
 .ai-fig img{display:block;width:100%;height:auto;max-height:190px;object-fit:contain;background:var(--white)}
 /* 13px, not 12: the type suite holds every fixed size to the 9/11/13/16 ladder,
    and "just a bit smaller than 13" is exactly the twenty-ninth size it exists
    to refuse. Matches the note figure's own caption, which is the same thing in
    a different panel. */
-.ai-fig figcaption{padding:7px 11px;font-size:13px;line-height:1.45;color:var(--muted);
+.ai-fig figcaption{padding:7px 11px;font-size:var(--t-meta);line-height:1.45;color:var(--muted);
   border-top:1px solid var(--border)}
-.ai-fig-src{display:block;margin-top:3px;font-size:11px;color:var(--muted)}
+.ai-fig-src{display:block;margin-top:3px;font-size:var(--t-tiny);color:var(--muted)}
 /* A FIGURE THE MODEL PLACED INLINE, WHICH HAD NO STYLES AT ALL.
    md() emits <div class="ref-fig" role="button"> (a <figure> may not take the role; axe 4.14), and every .ref-fig rule was scoped to
    .ref-body — the Notes panel. Inside a reply there was no rule, so the image
@@ -504,11 +504,11 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
    stuck — you cannot swipe the conversation back, and the composer and the
    close button are off the edge. The inline citation was the whole point of
    letting the model place a figure, and it was unusable the moment it worked. */
-.msg .ref-fig{margin:10px 0;border:1px solid var(--border);border-radius:12px;
+.msg .ref-fig{margin:10px 0;border:1px solid var(--border);border-radius:var(--r2);
   overflow:hidden;background:var(--white);max-width:100%}
 .msg .ref-fig img{display:block;max-width:100%;height:auto;
   max-height:340px;object-fit:contain;background:var(--white)}
-.msg .ref-fig .ref-figcap{padding:7px 11px;font-size:13px;line-height:1.45;
+.msg .ref-fig .ref-figcap{padding:7px 11px;font-size:var(--t-meta);line-height:1.45;
   color:var(--muted);border-top:1px solid var(--border)}
 /* And a floor under all of it. A model may emit any markup it likes, and one
    over-wide element in a reply breaks the same way — so nothing in the panel
@@ -521,9 +521,9 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
 .ai-body .tw{max-width:100%}
 .ai-body .tw>table{display:table;width:100%;max-width:none;overflow:visible}
 .ai-body td{min-width:6em}
-.src-lbl{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.src-lbl{font-size:var(--t-tiny);font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .src-pill{border:1px solid var(--border);background:var(--card);color:var(--muted);
-  border-radius:99px;padding:3px 9px;min-height:24px;font-size:11px;font-weight:600;cursor:pointer}
+  border-radius:var(--pill);padding:3px 9px;min-height:24px;font-size:var(--t-tiny);font-weight:600;cursor:pointer}
 /* The pills that are buttons: 36 drawn, 44 to a finger. The box is placed from the padding edge, so it reaches past the
    border too, and stops where the next one's begins, 8 px away (.src-strip's gap). A note named as a source (.ref) is not
    a control and stays small, so a long list of them leaves the thread its room. */
@@ -542,45 +542,45 @@ button.src-pill::after{content:'';position:absolute;top:-5px;right:-5px;bottom:-
   backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .peek-card{background:var(--white);border-radius:18px;max-width:660px;width:100%;
   max-height:86vh;max-height:86dvh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35)}
-.peek-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border2)}
-.peek-ch{font-weight:700;font-size:13px}
-.peek-sub{font-size:11px;color:var(--muted)}
-.peek-body{overflow-y:auto;padding:14px 16px;font-size:16px;line-height:1.7;color:var(--text)}
+.peek-head{display:flex;align-items:center;gap:10px;padding:14px var(--s4);border-bottom:1px solid var(--border2)}
+.peek-ch{font-weight:700;font-size:var(--t-meta)}
+.peek-sub{font-size:var(--t-tiny);color:var(--muted)}
+.peek-body{overflow-y:auto;padding:14px var(--s4);font-size:var(--t-body);line-height:1.7;color:var(--text)}
 .peek-opts{list-style:none;margin:10px 0;padding:0}
-.peek-opts li{padding:5px 9px;border-radius:8px;margin:3px 0;background:var(--card);font-size:13px}
+.peek-opts li{padding:5px 9px;border-radius:var(--r3);margin:3px 0;background:var(--card);font-size:var(--t-meta)}
 .peek-opts li.ok{background:var(--green-bg);border:1px solid var(--green-b);color:var(--green-ink)}
 .peek-ex{margin-top:10px;padding-top:10px;border-top:1px solid var(--border2);
-  font-size:13px;color:var(--muted);line-height:1.66}
-.peek-foot{padding:12px 16px;border-top:1px solid var(--border2)}
-.ref-new{background:var(--white);border:1.5px solid var(--border);border-radius:16px;
+  font-size:var(--t-meta);color:var(--muted);line-height:1.66}
+.peek-foot{padding:var(--s3) var(--s4);border-top:1px solid var(--border2)}
+.ref-new{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);
   padding:14px;margin:14px 0}
 .ref-new input,.ref-new textarea{width:100%;border:1.5px solid var(--border);border-radius:10px;
-  padding:9px 11px;font:inherit;font-size:13px;margin-bottom:8px;background:var(--card);
+  padding:9px 11px;font:inherit;font-size:var(--t-meta);margin-bottom:var(--s2);background:var(--card);
   color:var(--text);outline:none;resize:vertical}
 .ref-new input:focus,.ref-new textarea:focus{border-color:var(--teal)}
 .ref-new input:focus-visible,.ref-new textarea:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px}
 .ref-btns{display:flex;flex-wrap:wrap;gap:7px}
-.ref-hint{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.5}
-.ref-pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;padding:10px 0 26px}
-.ref-pager span{font-size:13px;color:var(--muted)}
+.ref-hint{font-size:var(--t-tiny);color:var(--muted);margin-top:9px;line-height:1.5}
+.ref-pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px var(--s3);padding:10px 0 26px}
+.ref-pager span{font-size:var(--t-meta);color:var(--muted)}
 .ref-card{background:var(--white);border:1.5px solid var(--border2);border-radius:14px;
-  padding:12px 14px;margin-bottom:9px}
+  padding:var(--s3) 14px;margin-bottom:9px}
 .ref-top{display:flex;align-items:flex-start;gap:10px}
-.ref-title{flex:1;min-width:0;margin:0;overflow-wrap:break-word;overflow-wrap:anywhere;font-weight:700;font-size:16px;letter-spacing:-.01em;line-height:1.35}
+.ref-title{flex:1;min-width:0;margin:0;overflow-wrap:break-word;overflow-wrap:anywhere;font-weight:700;font-size:var(--t-body);letter-spacing:-.01em;line-height:1.35}
 .ref-acts{display:flex;gap:5px}
-.ref-tags{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.ref-tags{display:flex;flex-wrap:wrap;gap:5px;margin:var(--s2) 0}
 .ref-tags .ref-more{color:var(--muted);background:transparent;border-style:dashed;cursor:default}
-.ref-tags span{font-size:11px;font-weight:600;color:var(--teal-ink);background:var(--green-bg);
-  border:1px solid var(--green-b);border-radius:99px;padding:2px 8px}
-.ref-body{font-size:16px;line-height:1.7;color:var(--text);margin-top:10px;
-  max-height:300px;overflow-y:auto;padding-right:4px}
+.ref-tags span{font-size:var(--t-tiny);font-weight:600;color:var(--teal-ink);background:var(--green-bg);
+  border:1px solid var(--green-b);border-radius:var(--pill);padding:var(--s0) var(--s2)}
+.ref-body{font-size:var(--t-body);line-height:1.7;color:var(--text);margin-top:10px;
+  max-height:300px;overflow-y:auto;padding-right:var(--s1)}
 .ref-recall{margin-top:10px;color:var(--text)}
 .ref-recall label{display:block;font-weight:600}
-.ref-recall input,.ref-recall textarea{display:block;box-sizing:border-box;width:100%;max-width:32em;margin-top:4px;padding:8px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:6px}
+.ref-recall input,.ref-recall textarea{display:block;box-sizing:border-box;width:100%;max-width:32em;margin-top:var(--s1);padding:var(--s2);font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:6px}
 .ref-recall [hidden],.ref-card>.ref-body[hidden],.ref-practice-actions[hidden]{display:none}
 .ref-recall dt{font-weight:600}
-.ref-recall dd{margin:4px 0 12px}
-.ref-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:12px;color:var(--text)}
+.ref-recall dd{margin:var(--s1) 0 var(--s3)}
+.ref-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4);margin-top:var(--s3);color:var(--text)}
 .ref-comparison section{min-width:0;overflow-wrap:break-word}
 .ref-comparison h3{margin:0}
 @media(max-width:600px){.ref-comparison{grid-template-columns:minmax(0,1fr)}}
@@ -603,28 +603,28 @@ button.src-pill::after{content:'';position:absolute;top:-5px;right:-5px;bottom:-
    without a size takes its natural width once loaded, as width:auto did.
    max-width still shrinks the wide ones to fit. */
 .ref-body .ref-fig img{display:block;max-width:100%;height:auto}
-.ref-body .ref-fig .ref-figcap{padding:8px 12px;font-size:13px;line-height:1.45;
+.ref-body .ref-fig .ref-figcap{padding:var(--s2) var(--s3);font-size:var(--t-meta);line-height:1.45;
   color:var(--muted);border-top:1px solid var(--border)}
 /* A measure, not the width of the card. Long lines are hard to track back
    from, and a desktop card is far wider than comfortable reading. */
-.ref-body p{margin:0 0 12px;max-width:68ch}
-.ref-body h3,.ref-body h4{font-size:16px;font-weight:700;color:var(--text);
-  margin:18px 0 8px;letter-spacing:-.01em;line-height:1.35}
-.ref-body ul{margin:0 0 12px;padding-left:20px;max-width:68ch}
+.ref-body p{margin:0 0 var(--s3);max-width:68ch}
+.ref-body h3,.ref-body h4{font-size:var(--t-body);font-weight:700;color:var(--text);
+  margin:18px 0 var(--s2);letter-spacing:-.01em;line-height:1.35}
+.ref-body ul{margin:0 0 var(--s3);padding-left:var(--s5);max-width:68ch}
 .ref-body li{margin:0 0 6px}
 .ref-body strong{color:var(--text);font-weight:700}
 .ref-body em{font-style:italic}
-.ref-body code{font-family:var(--font-mono);font-size:13px;
+.ref-body code{font-family:var(--font-mono);font-size:var(--t-meta);
   background:var(--card);border:1px solid var(--border);border-radius:4px;padding:1px 5px}
-.ref-body pre{margin:0 0 12px;padding:10px 12px;overflow-x:auto;
-  background:var(--card);border:1px solid var(--border);border-radius:8px}
+.ref-body pre{margin:0 0 var(--s3);padding:10px var(--s3);overflow-x:auto;
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r3)}
 .ref-body pre code{border:0;background:none;padding:0}
 /* Tables scroll sideways inside their own frame rather than squeezing. */
 .ref-body .tw{overflow-x:auto;margin:0 0 14px;
   border:1px solid var(--border);border-radius:10px;-webkit-overflow-scrolling:touch}
-.ref-body table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.5}
+.ref-body table{border-collapse:collapse;width:100%;font-size:var(--t-meta);line-height:1.5}
 .ref-body th{text-align:left;font-weight:700;color:var(--text);background:var(--card);
-  padding:9px 12px;border-bottom:1.5px solid var(--border);white-space:nowrap}
-.ref-body td{padding:9px 12px;border-bottom:1px solid var(--border);
+  padding:9px var(--s3);border-bottom:1.5px solid var(--border);white-space:nowrap}
+.ref-body td{padding:9px var(--s3);border-bottom:1px solid var(--border);
   color:var(--muted);vertical-align:top}
 .ref-body tbody tr:last-child td{border-bottom:0}

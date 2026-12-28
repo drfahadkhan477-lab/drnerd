@@ -7,8 +7,8 @@
   background:var(--bg);pointer-events:none;
   transition:opacity .42s ease,visibility .42s ease}
 #splash.gone{opacity:0;visibility:hidden}
-.sp-in{display:flex;flex-direction:column;align-items:center;padding:24px}
-.sp-heart-mount{width:min(310px,66vw);height:min(310px,66vw);margin-bottom:16px;
+.sp-in{display:flex;flex-direction:column;align-items:center;padding:var(--s6)}
+.sp-heart-mount{width:min(310px,66vw);height:min(310px,66vw);margin-bottom:var(--s4);
   position:relative;border-radius:26%;
   /* The plate: its own dark ground, a hairline ring to separate it from a
      cream splash, and a shadow deep enough to sit it on the page rather than
@@ -61,9 +61,9 @@
   100%{stroke-dashoffset:1;opacity:0}
 }
 .sp-word{font-size:clamp(28px,6vw,40px);font-weight:760;letter-spacing:-.03em;
-  color:var(--text);margin-top:12px;animation:spRise .7s .10s both ease-out}
-.sp-sub{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;
-  text-transform:uppercase;color:var(--muted);margin-top:4px;
+  color:var(--text);margin-top:var(--s3);animation:spRise .7s .10s both ease-out}
+.sp-sub{font-family:var(--font-mono);font-size:var(--t-tiny);letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted);margin-top:var(--s1);
   animation:spRise .7s .24s both ease-out}
 @keyframes spRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){
@@ -91,9 +91,9 @@
 .physio-note{padding:var(--s3) var(--s4) var(--s4)}
 .physio-chips{padding:var(--s3) var(--s4) 0;gap:var(--s2)}
 .speed-chips{align-items:center;padding-top:var(--s2)}
-.speed-lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+.speed-lbl{font-size:var(--t-tiny);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
   margin-right:var(--s1)}
-.chip.mini{padding:4px 11px;font-size:11px}
+.chip.mini{padding:var(--s1) 11px;font-size:var(--t-tiny)}
 .lead-card{padding:var(--s3) var(--s4) var(--s4)}
 .twelve-hint{padding:var(--s2) var(--s4) 0}
 .section-label{margin:var(--s6) 0 var(--s3)}
@@ -139,7 +139,7 @@
   -webkit-mask-image:linear-gradient(90deg,transparent,var(--black) 8%,var(--black) 92%,transparent);
   mask-image:linear-gradient(90deg,transparent,var(--black) 8%,var(--black) 92%,transparent)}
 .hero-inner{position:relative;z-index:2}
-.hero-greet{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+.hero-greet{font-size:var(--t-meta);font-weight:600;letter-spacing:.06em;text-transform:uppercase;
   color:color-mix(in srgb,var(--hero-accent) 88%,transparent);margin-bottom:6px;animation:riseIn .5s var(--glide) both}
 /* color-mix() is read from Safari 16.2. Before that a declaration that holds
    one is accepted, because it has a var() in it, and then comes to nothing when
@@ -149,13 +149,13 @@
    a theme token for the mix, so the same ground in the same theme, without the
    tint or the glow. None of them applies where color-mix() is read. */
 @supports not (color:color-mix(in srgb,red,blue)){.hero-greet{color:var(--hero-accent)}}
-.hero-h1{font-family:var(--font-display);font-size:48px;line-height:1;color:var(--ink-on-dark);
+.hero-h1{font-family:var(--font-display);font-size:var(--t-display);line-height:1;color:var(--ink-on-dark);
   margin-top:0;font-weight:400;
-  letter-spacing:-.02em;margin-bottom:12px;animation:riseIn .55s var(--glide) .05s both}
+  letter-spacing:-.02em;margin-bottom:var(--s3);animation:riseIn .55s var(--glide) .05s both}
 .hero-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
   animation:riseIn .55s var(--glide) .12s both}
-.hl-item{font-size:13px;color:rgba(255,255,255,.62)}
-.hl-item b{color:var(--ink-on-dark);font-weight:700;font-size:13px}
+.hl-item{font-size:var(--t-meta);color:rgba(255,255,255,.62)}
+.hl-item b{color:var(--ink-on-dark);font-weight:700;font-size:var(--t-meta)}
 .hl-dot{width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.28)}
 
 /* live rhythm label under the hero stats, crossfades on each rotation */
@@ -186,23 +186,23 @@
    because a loop is — which is the whole point of replacing a strip with one. */
 
 .pearl-rule{flex:0 0 3px;background:linear-gradient(180deg,var(--teal) 0%,var(--teal) 55%,rgba(94,234,212,.15) 100%)}
-.pearl-main{flex:1;min-width:0;padding:28px 30px 26px}
-@media(max-width:640px){.pearl-main{padding:22px 20px 22px}}
-.pearl-head{display:flex;align-items:center;gap:9px;margin-bottom:16px}
-.pearl-tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;
+.pearl-main{flex:1;min-width:0;padding:var(--s7) 30px 26px}
+@media(max-width:640px){.pearl-main{padding:22px var(--s5) 22px}}
+.pearl-head{display:flex;align-items:center;gap:9px;margin-bottom:var(--s4)}
+.pearl-tag{display:inline-flex;align-items:center;gap:5px;font-size:var(--t-tiny);font-weight:700;
   letter-spacing:.09em;text-transform:uppercase;color:var(--teal-ink)}
-.pearl-cap{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+.pearl-cap{font-size:var(--t-tiny);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pearl-next{margin-left:auto;flex:0 0 auto;background:transparent;border:0;padding:4px;
-  cursor:pointer;color:var(--muted);display:flex;border-radius:8px;
+.pearl-next{margin-left:auto;flex:0 0 auto;background:transparent;border:0;padding:var(--s1);
+  cursor:pointer;color:var(--muted);display:flex;border-radius:var(--r3);
   transition:color .18s var(--ease),background .18s var(--ease),transform .3s var(--spring)}
 @media (hover:hover){.pearl-next:hover{color:var(--teal-ink);background:var(--card)}}
 .pearl-next:active{transform:rotate(-90deg)}
-.pearl-body{margin:0;font-family:var(--font-display);font-size:23px;line-height:1.45;
+.pearl-body{margin:0;font-family:var(--font-display);font-size:var(--t-h4);line-height:1.45;
   color:var(--text);text-wrap:pretty;letter-spacing:-.01em}
-@media(max-width:900px){.pearl-body{font-size:19px}}
+@media(max-width:900px){.pearl-body{font-size:var(--t-lead)}}
 .pearl-open{margin-top:18px;background:transparent;border:0;padding:0;cursor:pointer;
-  display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;
+  display:inline-flex;align-items:center;gap:5px;font-size:var(--t-meta);font-weight:600;
   color:var(--teal-ink);font-family:inherit}
 .pearl-open .icon{transition:transform .22s var(--spring)}
 @media (hover:hover){.pearl-open:hover .icon{transform:translateX(3px)}}
@@ -263,22 +263,22 @@
   animation:pearlRung .5s var(--glide) both;animation-delay:calc(var(--i) * .07s + .06s)}
 .pearl-n{flex:0 0 auto;width:22px;height:22px;margin-top:3px;border-radius:50%;
   display:flex;align-items:center;justify-content:center;
-  font-family:var(--font-mono);font-size:11px;font-weight:700;
+  font-family:var(--font-mono);font-size:var(--t-tiny);font-weight:700;
   color:var(--teal-ink);background:color-mix(in srgb, var(--teal) 12%, transparent);
   border:1px solid color-mix(in srgb, var(--teal) 30%, transparent)}
 @supports not (color:color-mix(in srgb,red,blue)){.pearl-n{background:var(--teal4);border:1px solid var(--teal3)}}
-.pearl-txt{flex:1;min-width:0;font-family:var(--font-display);font-size:16px;
+.pearl-txt{flex:1;min-width:0;font-family:var(--font-display);font-size:var(--t-body);
   line-height:1.5;color:var(--text);text-wrap:pretty}
 /* The connective the step was cut at, lifted out of the prose so it labels the
    move rather than repeating inside it. */
 .pearl-lead{display:inline-block;margin-right:7px;font-style:normal;
-  font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.11em;
+  font-family:var(--font-mono);font-size:var(--t-micro);font-weight:700;letter-spacing:.11em;
   text-transform:uppercase;color:var(--teal-ink);vertical-align:1px}
 /* A threshold, a dose, a difference between two arms: what the question turns
    on, marked so it survives a glance. */
 .pearl-num{font-weight:650;color:var(--text);
   background:color-mix(in srgb, var(--teal) 15%, transparent);
-  border-radius:5px;padding:0 4px;box-decoration-break:clone;
+  border-radius:5px;padding:0 var(--s1);box-decoration-break:clone;
   -webkit-box-decoration-break:clone}
 @supports not (color:color-mix(in srgb,red,blue)){.pearl-num{background:var(--teal4)}}
 @keyframes pearlRung{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
@@ -294,29 +294,29 @@
 /* A lesson has a named concept, a focal claim, and quieter supporting blocks.
    The source's own wording supplies the visual memory; no decorative anatomy
    is substituted for an absent or unrelated reference figure. */
-.pearl-main{display:flex;flex-direction:column;padding:20px 24px}
-.pearl-head{margin-bottom:8px;flex-shrink:0}
-.pearl-concept{margin:0 0 12px;font-family:var(--font-display);font-size:var(--t-h4);flex-shrink:0;
+.pearl-main{display:flex;flex-direction:column;padding:var(--s5) var(--s6)}
+.pearl-head{margin-bottom:var(--s2);flex-shrink:0}
+.pearl-concept{margin:0 0 var(--s3);font-family:var(--font-display);font-size:var(--t-h4);flex-shrink:0;
   line-height:1.2;letter-spacing:-.025em;color:var(--text)}
 .pearl-steps{gap:10px;counter-reset:none}
 .pearl-bodywrap{min-height:0;overflow:auto;padding-right:3px}
-.pearl-step{padding:12px 14px;border:1px solid var(--border2);border-radius:12px;
+.pearl-step{padding:var(--s3) 14px;border:1px solid var(--border2);border-radius:var(--r2);
   background:var(--white);gap:0}
 .pearl-step:first-child{border-left:3px solid var(--teal)}
 .pearl-n{display:none}
 .pearl-role{display:block;margin-bottom:5px;font-family:var(--font-mono);
   font-size:var(--t-tiny);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-ink)}
-.pearl-txt{font-family:inherit;font-size:16px;line-height:1.6}
+.pearl-txt{font-family:inherit;font-size:var(--t-body);line-height:1.6}
 .pearl-step:first-child .pearl-txt{font-weight:550}
 .pearl-body{font-family:inherit;font-size:var(--t-lead);line-height:1.65}
 .pearl-next{min-width:44px;min-height:44px;align-items:center;justify-content:center}
-.pearl-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;flex-shrink:0}
-.pearl-actions .pearl-open{margin:0;min-height:44px;padding:8px}
-.pearl-recall{min-height:44px;padding:8px 14px;border:1px solid var(--border2);
-  border-radius:10px;background:var(--white);color:var(--text);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
-.pearl-source{margin-top:6px;font-size:11px;line-height:1.5;color:var(--muted);flex-shrink:0}
-.pearl-prompt{padding:20px 16px;border:1px dashed var(--teal);border-radius:12px;
-  font-size:16px;line-height:1.6;color:var(--text)}
+.pearl-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:var(--s3);flex-shrink:0}
+.pearl-actions .pearl-open{margin:0;min-height:44px;padding:var(--s2)}
+.pearl-recall{min-height:44px;padding:var(--s2) 14px;border:1px solid var(--border2);
+  border-radius:10px;background:var(--white);color:var(--text);font-family:inherit;font-size:var(--t-meta);font-weight:600;cursor:pointer}
+.pearl-source{margin-top:6px;font-size:var(--t-tiny);line-height:1.5;color:var(--muted);flex-shrink:0}
+.pearl-prompt{padding:var(--s5) var(--s4);border:1px dashed var(--teal);border-radius:var(--r2);
+  font-size:var(--t-body);line-height:1.6;color:var(--text)}
 
 .pearl-card [hidden]{display:none!important}
 .pearl-card button:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
@@ -325,16 +325,16 @@
 @media(prefers-reduced-motion:reduce){.pearl-card,.pearl-in{animation:none}}
 /* The same glass as the doors, because it sits in their row and is the same
    kind of thing: a control, not something to read. */
-.off-card{margin-top:10px;padding:14px 16px;border-radius:16px;
+.off-card{margin-top:10px;padding:14px var(--s4);border-radius:var(--r);
   background:color-mix(in srgb, var(--white) 74%, transparent);
   backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);
   border:1.5px solid var(--border2);
   animation:riseIn .6s var(--glide) .28s both}
 @supports not (color:color-mix(in srgb,red,blue)){.off-card{background:var(--white)}}
 .off-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
-.off-tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
+.off-tag{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-tiny);font-weight:700;
   letter-spacing:.09em;text-transform:uppercase;color:var(--teal-ink)}
-.off-val{font-family:var(--font-mono);font-size:11px;color:var(--muted);
+.off-val{font-family:var(--font-mono);font-size:var(--t-tiny);color:var(--muted);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .off-track{height:6px;border-radius:3px;overflow:hidden;
   background:color-mix(in srgb, var(--teal) 12%, transparent)}
@@ -342,10 +342,10 @@
 .off-fill{display:block;height:100%;border-radius:3px;
   background:linear-gradient(90deg,var(--teal),var(--teal2));
   transition:width .3s var(--glide)}
-.off-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
-.off-note{font-size:11px;line-height:1.45;color:var(--muted);min-width:0}
-.off-btn{flex:0 0 auto;padding:8px 14px;border-radius:11px;cursor:pointer;font-family:inherit;
-  font-size:13px;font-weight:650;color:var(--teal-ink);background:var(--teal4);border:1px solid var(--teal3);
+.off-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-top:10px}
+.off-note{font-size:var(--t-tiny);line-height:1.45;color:var(--muted);min-width:0}
+.off-btn{flex:0 0 auto;padding:var(--s2) 14px;border-radius:11px;cursor:pointer;font-family:inherit;
+  font-size:var(--t-meta);font-weight:650;color:var(--teal-ink);background:var(--teal4);border:1px solid var(--teal3);
   transition:transform .26s var(--spring),opacity .2s}
 @media (hover:hover){.off-btn:hover{transform:translateY(-1px)}}
 .off-btn:disabled{cursor:default;opacity:.55;transform:none;
@@ -365,8 +365,8 @@
    width: the material first, the tool that is a destination in its own right
    last, and the four rooms between them. Everything visible at once is the
    whole point of having moved the rest off this screen. */
-.hello{display:flex;align-items:flex-start;gap:12px;margin-top:14px;padding:14px 16px;
-  border-radius:16px;border:1.5px solid color-mix(in srgb, var(--teal) 34%, transparent);
+.hello{display:flex;align-items:flex-start;gap:var(--s3);margin-top:14px;padding:14px var(--s4);
+  border-radius:var(--r);border:1.5px solid color-mix(in srgb, var(--teal) 34%, transparent);
   background:color-mix(in srgb, var(--teal) 9%, var(--white));
   animation:riseIn .5s var(--glide) .3s both}
 @supports not (color:color-mix(in srgb,red,blue)){.hello{border:1.5px solid var(--teal3);background:var(--teal4)}}
@@ -374,8 +374,8 @@
   background:color-mix(in srgb, var(--teal) 18%, transparent);color:var(--teal-ink)}
 @supports not (color:color-mix(in srgb,red,blue)){.hello-ic{background:var(--teal3)}}
 .hello-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.hello-txt>b{font-size:13px;font-weight:700;color:var(--text)}
-.hello-txt>i{font-style:normal;font-size:13px;line-height:1.45;color:var(--muted)}
+.hello-txt>b{font-size:var(--t-meta);font-weight:700;color:var(--text)}
+.hello-txt>i{font-style:normal;font-size:var(--t-meta);line-height:1.45;color:var(--muted)}
 .hello-txt>i b{color:var(--text);font-weight:700}
 /* THE DISMISS BUTTON LIVES ON THE LEFT, UNDER THE TEXT, AND THAT IS NOT A
    VISUAL PREFERENCE. Apex's floating button is position:fixed in the
@@ -388,16 +388,16 @@
    at all. Anything interactive therefore stays out of the right-hand edge,
    where the FAB is; the left is a place the FAB never occupies at any scroll
    position or viewport size. */
-.hello-x{align-self:flex-start;margin-top:9px;padding:7px 14px;border-radius:99px;cursor:pointer;
+.hello-x{align-self:flex-start;margin-top:9px;padding:7px 14px;border-radius:var(--pill);cursor:pointer;
   border:1.5px solid var(--border2);background:var(--white);color:var(--text);
-  font-family:inherit;font-size:13px;font-weight:700;
+  font-family:inherit;font-size:var(--t-meta);font-weight:700;
   transition:transform .2s var(--spring),background .18s}
 .hello-x:active{transform:scale(.94)}
 .hello.gone{opacity:0;transform:translateY(-6px);transition:opacity .24s,transform .24s}
 .door-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:10px;
   margin-top:var(--s4,16px)}
 .door{display:flex;align-items:center;gap:11px;text-align:left;
-  padding:15px 16px;border-radius:16px;cursor:pointer;font-family:inherit;
+  padding:15px var(--s4);border-radius:var(--r);cursor:pointer;font-family:inherit;
   background:color-mix(in srgb, var(--white) 74%, transparent);
   backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);
   border:1.5px solid var(--border2);color:var(--text);
@@ -410,12 +410,12 @@
 @media (hover:hover){.door:hover{transform:translateY(-3px);border-color:var(--teal);
   box-shadow:0 14px 30px -14px rgba(10,22,40,.28)}}
 .door:active{transform:translateY(-1px) scale(.985)}
-.door-wide{grid-column:1/-1;padding:18px 20px}
+.door-wide{grid-column:1/-1;padding:18px var(--s5)}
 .door-ic{display:flex;flex:0 0 auto;color:var(--teal-ink)}
 .door-ic .icon{width:21px;height:21px}
-.door-txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-.door-txt b{font-size:13px;font-weight:650;letter-spacing:-.01em}
-.door-txt i{font-style:normal;font-size:11px;color:var(--muted);
+.door-txt{display:flex;flex-direction:column;gap:var(--s0);min-width:0;flex:1}
+.door-txt b{font-size:var(--t-meta);font-weight:650;letter-spacing:-.01em}
+.door-txt i{font-style:normal;font-size:var(--t-tiny);color:var(--muted);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .door-go{margin-left:auto;color:var(--muted);display:flex;
   transition:transform .28s var(--spring),color .2s}
@@ -423,13 +423,13 @@
 /* The study page: a back door, the layout switch it inherited, and a title
    that says what the page is — it is entered deliberately now, so it may as
    well introduce itself. */
-.study-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+.study-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);
   margin-bottom:var(--s2)}
-.study-back{display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:11px;
+.study-back{display:flex;align-items:center;gap:6px;padding:var(--s2) 13px;border-radius:11px;
   background:color-mix(in srgb, var(--white) 74%, transparent);
   backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);
   border:1.5px solid var(--border2);color:var(--muted);font-family:inherit;
-  font-size:13px;font-weight:600;cursor:pointer;
+  font-size:var(--t-meta);font-weight:600;cursor:pointer;
   animation:riseIn .5s var(--glide) both;
   transition:color .2s,border-color .2s,transform .26s var(--spring)}
 @supports not (color:color-mix(in srgb,red,blue)){.study-back{background:var(--white)}}
@@ -437,16 +437,16 @@
 @media (hover:hover){.study-back:hover{color:var(--teal-ink);border-color:var(--teal);transform:translateX(-2px)}}
 @media(max-width:700px){
   .pearl-card{flex-wrap:wrap}
-  .pearl-body{font-size:16px}
+  .pearl-body{font-size:var(--t-body)}
 
 }
-.hero-rhythm-label{margin-top:12px;font-family:var(--font-mono);font-size:11px;
+.hero-rhythm-label{margin-top:var(--s3);font-family:var(--font-mono);font-size:var(--t-tiny);
   color:color-mix(in srgb,var(--hero-accent) 82%,transparent);letter-spacing:.02em}
 @supports not (color:color-mix(in srgb,red,blue)){.hero-rhythm-label{color:var(--hero-accent)}}
 /* The three stats were one inline run that broke mid-pair at narrow widths,
    leaving "638" on one line and "questions" on the next. A wrapping flex row
    with the dots as real separators keeps each pair together. */
-.hero-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.hero-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px var(--s3)}
 .hero-line .hl-item{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}
 .hero-line .hl-dot{align-self:center}
 @media(max-width:520px){ .hero-line .hl-dot{display:none} }
@@ -520,27 +520,27 @@ body{background-image:
    one to refract, and a blur per card was a compositing layer per card. */
 .ref-card{backdrop-filter:none;-webkit-backdrop-filter:none}
 .door{border-radius:20px;transition:transform .3s var(--spring),box-shadow .3s var(--ease),border-color .3s var(--ease)}
-.door-ic{padding:9px;border-radius:12px;background:color-mix(in srgb,var(--teal) 9%,transparent);
+.door-ic{padding:9px;border-radius:var(--r2);background:color-mix(in srgb,var(--teal) 9%,transparent);
   box-shadow:inset 0 1px 0 var(--gl-rim)}
 @supports not (color:color-mix(in srgb,red,blue)){.door-ic{background:var(--teal4)}}
 .hero-live{border-radius:28px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),
   inset 0 -1px 0 rgba(255,255,255,.06),0 24px 60px -24px rgba(3,12,24,.55)}
 .hero-h1{font-size:clamp(42px,4.6vw,64px);letter-spacing:-.035em;margin-bottom:10px}
-.hero-description{position:relative;margin:0 0 16px;font-size:var(--t-meta);line-height:1.6;
+.hero-description{position:relative;margin:0 0 var(--s4);font-size:var(--t-meta);line-height:1.6;
   color:rgba(255,255,255,.78);max-width:calc(100% - 150px)}
-.hero-greet{font-size:var(--t-tiny);letter-spacing:.12em;margin-bottom:12px;max-width:calc(100% - 120px)}
+.hero-greet{font-size:var(--t-tiny);letter-spacing:.12em;margin-bottom:var(--s3);max-width:calc(100% - 120px)}
 .hero-line{gap:7px}
-.hero-line .hl-item{border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:5px 8px;
-  background:color-mix(in srgb,var(--hero-accent) 6%,transparent);color:rgba(255,255,255,.76);font-size:11px}
+.hero-line .hl-item{border:1px solid rgba(255,255,255,.12);border-radius:var(--r3);padding:5px var(--s2);
+  background:color-mix(in srgb,var(--hero-accent) 6%,transparent);color:rgba(255,255,255,.76);font-size:var(--t-tiny)}
 @supports not (color:color-mix(in srgb,red,blue)){.hero-line .hl-item{background:rgba(255,255,255,.06)}}
 .hero-line .hl-dot{display:none}
 .hero-heart-plate,.hero-heart-3d,.hero-heart-hit{width:clamp(136px,17vw,200px);height:clamp(148px,18vw,218px);
   right:10px;top:28px}
 .hero-heart-3d{filter:drop-shadow(0 14px 22px rgba(3,10,20,.5)) drop-shadow(0 0 12px rgba(94,234,212,.14))}
 .hero-live-status{position:absolute;right:24px;bottom:20px;z-index:2;display:flex;align-items:center;gap:6px;
-  border:1px solid rgba(255,255,255,.16);border-radius:999px;background:color-mix(in srgb,var(--hero-c) 85%,transparent);
+  border:1px solid rgba(255,255,255,.16);border-radius:var(--pill);background:color-mix(in srgb,var(--hero-c) 85%,transparent);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:6px 9px;color:var(--hero-accent);
-  font-size:9px;letter-spacing:.04em;pointer-events:none}
+  font-size:var(--t-micro);letter-spacing:.04em;pointer-events:none}
 @supports not (color:color-mix(in srgb,red,blue)){.hero-live-status{background:var(--hero-c)}}
 /* The scanned heart's CC BY credit (paintHeroScanCredit), in the hero's top
    corner: the heart moves between layouts, the corner does not. */
@@ -564,15 +564,15 @@ body{background-image:
 .scroll-reveal{opacity:0;translate:0 18px}
 .scroll-reveal.is-visible{opacity:1;translate:0 0;transition:opacity .6s var(--glide),translate .6s var(--glide)}
 @supports not (translate:0 1px){.scroll-reveal{opacity:1}}
-@media(max-width:520px){.hero-description{font-size:13px;max-width:calc(100% - 112px)}
+@media(max-width:520px){.hero-description{font-size:var(--t-meta);max-width:calc(100% - 112px)}
   .hero-live-status{right:16px;bottom:14px}.hero-heart-plate,.hero-heart-3d,.hero-heart-hit{right:0;top:28px}}
 @media(min-width:1024px) and (orientation:landscape){
-  .hero-live{padding-top:16px}
+  .hero-live{padding-top:var(--s4)}
   .hero-h1{font-size:clamp(42px,4vw,58px)}
-  .hero-greet{margin-bottom:8px}
-  .hero-description{font-size:var(--t-meta);line-height:1.5;margin-bottom:8px}
-  .hero-line .hl-item{padding:4px 7px}
-  .hero-rhythm-label{margin-top:8px}
+  .hero-greet{margin-bottom:var(--s2)}
+  .hero-description{font-size:var(--t-meta);line-height:1.5;margin-bottom:var(--s2)}
+  .hero-line .hl-item{padding:var(--s1) 7px}
+  .hero-rhythm-label{margin-top:var(--s2)}
 }
 html[data-palette="contrast"] body{background-image:none}
 html[data-palette="contrast"] .door,
@@ -585,17 +585,17 @@ html[data-palette="contrast"] .ref-card{background:var(--card);border-color:var(
 
 /* Quiet teaching; luminous controls. The pearl's authored content carries
    the entire hierarchy, without repeating category labels or instructions. */
-.pearl-main{padding:22px 24px}
+.pearl-main{padding:22px var(--s6)}
 .pearl-head{margin-bottom:10px}
 .pearl-concept{font-size:clamp(24px,2.5vw,34px);letter-spacing:-.035em;margin-bottom:18px}
 .pearl-step{border:0;border-radius:0;padding:10px 0;background:transparent}
 .pearl-step+.pearl-step{border-top:1px solid var(--border2)}
 .pearl-step:first-child{border:0;padding-top:0}
 .pearl-step:first-child .pearl-txt{font-size:var(--t-lead);font-weight:550;line-height:1.6}
-.pearl-steps{gap:2px}
-.pearl-actions{margin-top:12px;padding-top:10px;border-top:1px solid var(--border2)}
+.pearl-steps{gap:var(--s0)}
+.pearl-actions{margin-top:var(--s3);padding-top:10px;border-top:1px solid var(--border2)}
 .pearl-actions .pearl-open{margin-left:auto;font-size:var(--t-meta)}
-.pearl-prompt{display:grid;place-items:center;min-height:150px;margin:0;padding:12px;
+.pearl-prompt{display:grid;place-items:center;min-height:150px;margin:0;padding:var(--s3);
   border:0;background:transparent;color:var(--teal-ink);font-family:var(--font-display);font-size:var(--t-hero)}
 
 .pearl-card::before{opacity:.08;animation:none}
@@ -609,15 +609,15 @@ html[data-palette="contrast"] .ref-card{background:var(--card);border-color:var(
    words and in a colour of its own, so the shape of the argument is seen before it is read. Teal, amber, red and green
    use the active theme. The card's violet and pink accents are declared in tokens.css. */
 .pearl-rule{flex-basis:4px;background:linear-gradient(180deg,var(--teal-ink),var(--pk-violet) 45%,var(--pk-pink) 75%,var(--amber-ink))}
-.pearl-head{gap:8px;margin-bottom:12px}
-.pearl-tag{padding:5px 11px 5px 9px;border-radius:999px;color:var(--pk-on);font-size:var(--t-tiny);letter-spacing:.1em;
+.pearl-head{gap:var(--s2);margin-bottom:var(--s3)}
+.pearl-tag{padding:5px 11px 5px 9px;border-radius:var(--pill);color:var(--pk-on);font-size:var(--t-tiny);letter-spacing:.1em;
   background:linear-gradient(135deg,var(--teal-ink),var(--pk-violet))}
-.pearl-cap{min-width:0;max-width:55%;padding:4px 10px;border:1px solid var(--border2);border-radius:999px;
+.pearl-cap{min-width:0;max-width:55%;padding:var(--s1) 10px;border:1px solid var(--border2);border-radius:var(--pill);
   background:var(--card);color:var(--muted);font-size:var(--t-tiny);font-weight:600}
 /* The concept is the card's title: the bank's own word, often lower case, set as a heading with a capital and a rule of
    the step colours under it, instead of a squeezed lower-case serif. */
 .pearl-concept{position:relative;font-family:inherit;font-weight:750;font-size:clamp(1.5rem,2.4vw,2rem);line-height:1.2;
-  letter-spacing:-.02em;margin:0 0 16px;padding-bottom:12px}
+  letter-spacing:-.02em;margin:0 0 var(--s4);padding-bottom:var(--s3)}
 .pearl-concept::first-letter{text-transform:uppercase}
 .pearl-concept::after{content:'';position:absolute;left:0;bottom:0;width:64px;height:4px;border-radius:4px;
   background:linear-gradient(90deg,var(--teal-ink),var(--pk-violet),var(--pk-pink))}
@@ -628,13 +628,13 @@ html[data-palette="contrast"] .ref-card{background:var(--card);border-color:var(
 .pearl-step[data-kind="caveat"]{--k:var(--red-ink);--k-bg:var(--red-bg);--k-b:var(--red-b)}
 .pearl-step[data-kind="why"]{--k:var(--green-ink);--k-bg:var(--green-bg);--k-b:var(--green-b)}
 .pearl-step[data-kind="condition"]{--k:var(--pk-pink);--k-bg:var(--pk-pink-bg);--k-b:var(--pk-pink-b)}
-.pearl-card .pearl-step{display:flex;gap:12px;align-items:flex-start;padding:12px 14px 13px 12px;
+.pearl-card .pearl-step{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s3) 14px 13px var(--s3);
   border:1px solid var(--k-b);border-left:4px solid var(--k);border-radius:14px;background:var(--k-bg)}
 /* The number is back: the order is the argument. Filled with the step's ink, so 1-2-3 reads in colour down the edge. */
 .pearl-card .pearl-n{display:flex;width:26px;height:26px;margin-top:1px;border:0;border-radius:50%;
   font-size:var(--t-tiny);color:var(--pk-on);background:var(--k)}
 .pearl-card .pearl-role{display:flex;align-items:center;gap:5px;width:max-content;max-width:100%;margin:0 0 6px;
-  padding:3px 10px 3px 8px;border:1px solid var(--k-b);border-radius:999px;background:var(--card);
+  padding:3px 10px 3px var(--s2);border:1px solid var(--k-b);border-radius:var(--pill);background:var(--card);
   font-family:inherit;font-size:var(--t-tiny);font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--k)}
 .pearl-card .pearl-txt{font-family:inherit;font-size:var(--t-body);line-height:1.6;color:var(--text)}
 .pearl-card .pearl-step[data-kind="core"] .pearl-txt{font-size:var(--t-lead);font-weight:550;line-height:1.55}
@@ -643,16 +643,16 @@ html[data-palette="contrast"] .ref-card{background:var(--card);border-color:var(
   letter-spacing:normal;text-transform:capitalize;color:var(--k);vertical-align:baseline}
 .pearl-card .pearl-step .pearl-num{color:var(--k);background:var(--card);box-shadow:inset 0 0 0 1px var(--k-b)}
 /* A pearl with no joint is one statement: set as the core idea's callout. */
-.pearl-card .pearl-body{padding:14px 16px;border:1px solid var(--teal3);border-left:4px solid var(--teal-ink);
+.pearl-card .pearl-body{padding:14px var(--s4);border:1px solid var(--teal3);border-left:4px solid var(--teal-ink);
   border-radius:14px;background:var(--teal4);font-family:inherit;font-weight:550}
 .pearl-recall{color:var(--teal-ink);background:var(--teal4);border-color:var(--teal3)}
-.pearl-actions{flex-wrap:wrap;gap:8px}
+.pearl-actions{flex-wrap:wrap;gap:var(--s2)}
 .pearl-reading{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
-  padding:8px 12px;border:1px solid var(--border2);border-radius:10px;background:var(--card);color:var(--muted);
+  padding:var(--s2) var(--s3);border:1px solid var(--border2);border-radius:10px;background:var(--card);color:var(--muted);
   font:inherit;font-size:var(--t-meta);font-weight:600;cursor:pointer}
 .pearl-reading[aria-pressed="true"]{background:var(--teal4);border-color:var(--teal3);color:var(--teal-ink)}
-.pearl-prompt{gap:12px;align-content:center;text-align:center;font-family:inherit;font-size:var(--t-body);
-  line-height:1.6;color:var(--text);padding:20px 16px}
+.pearl-prompt{gap:var(--s3);align-content:center;text-align:center;font-family:inherit;font-size:var(--t-body);
+  line-height:1.6;color:var(--text);padding:var(--s5) var(--s4)}
 .pearl-prompt-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;
   background:var(--teal4);color:var(--teal-ink)}
 .pearl-prompt strong{font-size:var(--t-lead);line-height:1.4}
@@ -662,7 +662,7 @@ html[data-palette="contrast"] .ref-card{background:var(--card);border-color:var(
    under it opens the whole pearl, where a line cut at the edge read as the end of it; opened, it folds it back. It is
    there only while there is more than the card shows (pearlFit), so it never offers what is already on the screen. */
 .pearl-morecue{display:flex;align-items:center;justify-content:center;gap:6px;flex-shrink:0;align-self:center;
-  min-height:44px;margin-top:6px;padding:6px 16px;border:1px solid var(--teal3);border-radius:999px;cursor:pointer;
+  min-height:44px;margin-top:6px;padding:6px var(--s4);border:1px solid var(--teal3);border-radius:var(--pill);cursor:pointer;
   background:var(--teal4);color:var(--teal-ink);font-family:inherit;font-size:var(--t-tiny);font-weight:700;
   letter-spacing:.06em;text-transform:uppercase}
 .pearl-morecue .icon{transition:transform .25s var(--spring,ease)}
@@ -678,30 +678,30 @@ html[data-palette="contrast"] .ref-card{background:var(--card);border-color:var(
    one step before the cue. There the label opens its step's line instead of standing above it, the boxes and the title
    are tighter, and the figure's column narrower, so two or three steps are in view at once. */
 @media (min-width:1024px) and (orientation:landscape){
-  #app[data-screen="home"] .pearl-main{padding:18px 20px 16px}
-  #app[data-screen="home"] .pearl-head{margin-bottom:8px}
-  #app[data-screen="home"] .pearl-concept{font-size:var(--t-h4);margin-bottom:12px;padding-bottom:9px}
-  #app[data-screen="home"] .pearl-steps{gap:8px}
-  #app[data-screen="home"] .pearl-card .pearl-step{gap:9px;padding:9px 12px 10px 10px;border-radius:12px}
+  #app[data-screen="home"] .pearl-main{padding:18px var(--s5) var(--s4)}
+  #app[data-screen="home"] .pearl-head{margin-bottom:var(--s2)}
+  #app[data-screen="home"] .pearl-concept{font-size:var(--t-h4);margin-bottom:var(--s3);padding-bottom:9px}
+  #app[data-screen="home"] .pearl-steps{gap:var(--s2)}
+  #app[data-screen="home"] .pearl-card .pearl-step{gap:9px;padding:9px var(--s3) 10px 10px;border-radius:var(--r2)}
   #app[data-screen="home"] .pearl-card .pearl-n{width:22px;height:22px;font-size:var(--t-tiny)}
   #app[data-screen="home"] .pearl-card .pearl-role{display:inline-flex;vertical-align:1px;margin:0 7px 0 0;
-    padding:1px 8px 1px 6px;font-size:var(--t-tiny)}
+    padding:1px var(--s2) 1px 6px;font-size:var(--t-tiny)}
   #app[data-screen="home"] .pearl-card .pearl-txt{font-size:var(--t-body);line-height:1.55}
   #app[data-screen="home"] .pearl-card .pearl-step[data-kind="core"] .pearl-txt{font-size:var(--t-body)}
 
-  #app[data-screen="home"] .pearl-actions{margin-top:8px;padding-top:6px}
+  #app[data-screen="home"] .pearl-actions{margin-top:var(--s2);padding-top:6px}
 }
 
 .hero-live{min-height:320px;}
 .hero-h1{font-size:clamp(44px,4.5vw,64px);margin-bottom:10px}
-.hero-description{font-size:13px;color:rgba(255,255,255,.7);margin-bottom:16px}
+.hero-description{font-size:var(--t-meta);color:rgba(255,255,255,.7);margin-bottom:var(--s4)}
 .hero-heart-plate,.hero-heart-3d,.hero-heart-hit{width:clamp(150px,19vw,228px);height:clamp(164px,20.5vw,246px);
   right:8px;top:20px}
 .hero-orbit{right:-6px;top:0;width:260px;height:280px}
 .hero-live-status{bottom:14px;right:18px;font-size:var(--t-micro)}
 .hero-mechanics{position:absolute;bottom:14px;left:22px;z-index:3;
   display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:9px 11px;
-  border:1px solid rgba(255,255,255,.2);border-radius:999px;
+  border:1px solid rgba(255,255,255,.2);border-radius:var(--pill);
   background:color-mix(in srgb,var(--hero-accent) 8%,transparent);color:var(--hero-accent);font-family:inherit;font-size:var(--t-tiny);
   backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);cursor:pointer;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.16);transition:background .2s,box-shadow .2s}
@@ -709,12 +709,12 @@ html[data-palette="contrast"] .ref-card{background:var(--card);border-color:var(
 .hero-mechanics.is-active{background:color-mix(in srgb,var(--hero-accent) 20%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--hero-accent) 15%,transparent),inset 0 1px 0 rgba(255,255,255,.2)}
 @supports not (color:color-mix(in srgb,red,blue)){.hero-mechanics.is-active{background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}}
 .hero-mechanics:disabled{opacity:.4;cursor:default}
-.door{padding:12px 14px;border-radius:18px}
+.door{padding:var(--s3) 14px;border-radius:18px}
 .door-wide{padding:14px 18px}
 .door-ic{padding:7px}
 .door-txt b{font-size:var(--t-meta)}
 .door-row{gap:10px}
-.icon-btn{border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 4px 12px rgba(0,0,0,.1);
+.icon-btn{border-radius:var(--r2);box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 4px 12px rgba(0,0,0,.1);
   backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 /* In the header's bar, which is blurred already, a button's own blur is glass on glass: it can sample only the bar's painting
    (the bar is its backdrop root), so it costs a blur and shows nothing (tests/verify-glassbudget.js). */
@@ -739,14 +739,14 @@ html[data-palette="contrast"] .door{background:var(--card)}
 @media(min-width:1024px) and (orientation:landscape){
   .hero-live{min-height:310px;padding-top:18px}
   .hero-h1{font-size:clamp(44px,4vw,58px)}
-  .hero-description{margin-bottom:12px}
+  .hero-description{margin-bottom:var(--s3)}
 }
 @media(max-width:520px){
-  .hero-live{min-height:342px;padding-top:24px}
+  .hero-live{min-height:342px;padding-top:var(--s6)}
   .hero-heart-plate,.hero-heart-3d,.hero-heart-hit{top:42px;right:2px;width:160px;height:184px}
-  .hero-greet{max-width:calc(100% - 96px);font-size:9px}
+  .hero-greet{max-width:calc(100% - 96px);font-size:var(--t-micro)}
   .hero-orbit{right:-26px;top:28px;width:222px;height:250px}
-  .pearl-main{padding:20px}
+  .pearl-main{padding:var(--s5)}
   .pearl-step:first-child .pearl-txt{font-size:var(--t-lead)}
 }
 
@@ -770,7 +770,7 @@ html[data-palette="contrast"] .door{background:var(--card)}
 @keyframes node{0%,100%{opacity:.35}8%{opacity:1}30%{opacity:.4}}
 
 /* ── story rail ── */
-.story-rail{display:flex;gap:12px;overflow-x:auto;padding:2px 40px 12px 2px;
+.story-rail{display:flex;gap:var(--s3);overflow-x:auto;padding:var(--s0) var(--s9) var(--s3) var(--s0);
   scrollbar-width:none;-webkit-overflow-scrolling:touch;
   /* The row scrolls sideways and shows no scrollbar, so its right edge fades to say there is more; the end padding lets the
      last chapter scroll clear of the fade (the owner's review of November 2026). */
@@ -786,29 +786,29 @@ html[data-palette="contrast"] .door{background:var(--card)}
 .story-ring{position:relative;width:64px;height:64px;display:block}
 .story-ring svg{width:100%;height:100%;transform:rotate(0)}
 .story-ico{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;
-  font-size:28px}
-.story-lbl{font-size:11px;font-weight:600;color:var(--muted);text-align:center;
+  font-size:var(--t-h3)}
+.story-lbl{font-size:var(--t-tiny);font-weight:600;color:var(--muted);text-align:center;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:66px}
 .story:active .story-ring{transform:scale(.93);transition:transform .16s var(--spring)}
 
 /* ── feed cards ── */
 .feed{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
 .feed-card{position:relative;overflow:hidden;text-align:left;border:1.5px solid var(--border2);
-  background:var(--white);border-radius:18px;padding:16px 18px;cursor:pointer;font:inherit;
+  background:var(--white);border-radius:18px;padding:var(--s4) 18px;cursor:pointer;font:inherit;
   color:var(--text);animation:riseIn .45s var(--glide) .30s both;
   transition:transform .24s var(--spring),box-shadow .24s var(--glide),border-color .2s}
 .feed>.feed-card:nth-child(2){animation-delay:.34s}
 .feed>.feed-card:nth-child(3){animation-delay:.38s}
 .feed-card:active{transform:scale(.985)}
 @media(hover:hover){.feed-card:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(15,30,61,.14)}}
-.fc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.fc-badge{font-size:9px;font-weight:800;letter-spacing:.1em;color:var(--muted);
-  border:1px solid var(--border);border-radius:99px;padding:3px 9px}
+.fc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s2)}
+.fc-badge{font-size:var(--t-micro);font-weight:800;letter-spacing:.1em;color:var(--muted);
+  border:1px solid var(--border);border-radius:var(--pill);padding:3px 9px}
 .fc-badge.red{color:var(--red-ink);border-color:var(--red-b);background:var(--red-bg)}
-.fc-streak{font-size:13px;font-weight:800;color:var(--amber-ink)}
-.fc-title{font-size:19px;font-weight:700;letter-spacing:-.02em;margin-bottom:3px}
-.fc-sub{font-size:13px;color:var(--muted);line-height:1.5}
-.fc-cta{margin-top:10px;font-size:13px;font-weight:800;color:var(--teal-ink)}
+.fc-streak{font-size:var(--t-meta);font-weight:800;color:var(--amber-ink)}
+.fc-title{font-size:var(--t-lead);font-weight:700;letter-spacing:-.02em;margin-bottom:3px}
+.fc-sub{font-size:var(--t-meta);color:var(--muted);line-height:1.5}
+.fc-cta{margin-top:10px;font-size:var(--t-meta);font-weight:800;color:var(--teal-ink)}
 .review-card{border-color:var(--hero-edge)}
 .review-card.live{border-color:var(--teal)}
 .review-card.live .fc-badge{color:var(--teal-ink);border-color:var(--teal);background:var(--green-bg)}
@@ -841,7 +841,7 @@ html[data-theme="dark"] .review-card.live .fc-glow{opacity:.45}
 .ch-tiles>*:nth-child(9){animation-delay:.66s}.ch-tiles>*:nth-child(10){animation-delay:.69s}
 .ch-tiles>*:nth-child(n+11){animation-delay:.72s}
 .ch-tile{--accent:var(--chapter-default);text-align:left;background:var(--white);border:1.5px solid var(--border2);
-  border-radius:16px;padding:14px;cursor:pointer;font:inherit;color:var(--text);
+  border-radius:var(--r);padding:14px;cursor:pointer;font:inherit;color:var(--text);
   display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden;
   animation:riseIn .42s var(--glide) both;
   transition:transform .22s var(--spring),box-shadow .22s var(--glide),border-color .2s}
@@ -849,11 +849,11 @@ html[data-theme="dark"] .review-card.live .fc-glow{opacity:.45}
 .ch-tile:active{transform:scale(.975)}
 @media(hover:hover){.ch-tile:hover{border-color:var(--accent);transform:translateY(-3px);
   box-shadow:0 12px 28px rgba(15,30,61,.13)}}
-.ct-ico{font-size:28px}
-.ct-name{font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
-.ct-meta{font-size:11px;color:var(--muted)}
-.ct-bar{height:8px;border-radius:99px;background:var(--border2);overflow:hidden;margin-top:6px}
-.ct-bar i{display:block;height:100%;border-radius:99px;width:0;
+.ct-ico{font-size:var(--t-h3)}
+.ct-name{font-size:var(--t-body);font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.ct-meta{font-size:var(--t-tiny);color:var(--muted)}
+.ct-bar{height:8px;border-radius:var(--pill);background:var(--border2);overflow:hidden;margin-top:6px}
+.ct-bar i{display:block;height:100%;border-radius:var(--pill);width:0;
   background:linear-gradient(90deg,var(--accent),color-mix(in srgb, var(--accent) 65%, white));
   box-shadow:0 0 7px color-mix(in srgb, var(--accent) 50%, transparent);
   transition:width 1s var(--glide)}
@@ -875,7 +875,7 @@ html[data-theme="dark"] .review-card.live .fc-glow{opacity:.45}
    rather than a broken one. */
 .ct-bar:has(i[data-w="0"]){background:repeating-linear-gradient(90deg,
   var(--border2) 0 5px,transparent 5px 10px)}
-.ct-foot{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.ct-foot{display:flex;justify-content:space-between;font-size:var(--t-tiny);color:var(--muted)}
 .ct-foot b{color:var(--ch-ink,var(--teal-ink));font-weight:800}   /* its chapter's ink (chInk), set on the tile */
 
 /* ── feedback blip on the reveal header ── */
@@ -885,17 +885,17 @@ html[data-theme="dark"] .review-card.live .fc-glow{opacity:.45}
 .blip-canvas.blip-out{opacity:0}
 
 /* ── stats ── */
-.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s2);margin-bottom:14px}
 .stat-tile{background:var(--white);border:1.5px solid var(--border2);border-radius:15px;
-  padding:14px 8px;text-align:center;animation:popIn .4s var(--spring) both}
+  padding:14px var(--s2);text-align:center;animation:popIn .4s var(--spring) both}
 .stat-tile:nth-child(2){animation-delay:.04s}.stat-tile:nth-child(3){animation-delay:.08s}
 .stat-tile:nth-child(4){animation-delay:.12s}
-.st-v{font-size:23px;font-weight:800;letter-spacing:-.03em;color:var(--teal-ink)}
-.st-l{font-size:11px;color:var(--muted);margin-top:2px}
+.st-v{font-size:var(--t-h4);font-weight:800;letter-spacing:-.03em;color:var(--teal-ink)}
+.st-l{font-size:var(--t-tiny);color:var(--muted);margin-top:var(--s0)}
 .panel{background:var(--white);border:1.5px solid var(--border2);border-radius:18px;
-  padding:16px;margin-bottom:12px}
-.panel-h{font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
-  color:var(--muted);margin-bottom:12px}
+  padding:var(--s4);margin-bottom:var(--s3)}
+.panel-h{font-size:var(--t-meta);font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:var(--s3)}
 .spark{width:100%;height:54px;display:block;margin-bottom:10px}
 .heat{display:grid;grid-template-columns:repeat(30,1fr);gap:3px}
 .heat-cell{aspect-ratio:1;border-radius:3px;background:var(--border2)}
@@ -910,36 +910,36 @@ html[data-theme="dark"] .review-card.live .fc-glow{opacity:.45}
 @supports not (aspect-ratio:1){.heat .heat-cell{height:0;padding-bottom:100%}}
 .heat-cell.l1{background:rgba(45,212,191,.30)}.heat-cell.l2{background:rgba(45,212,191,.52)}
 .heat-cell.l3{background:rgba(45,212,191,.76)}.heat-cell.l4{background:var(--teal)}
-.heat-key{display:flex;align-items:center;gap:4px;margin-top:8px;font-size:11px;color:var(--muted)}
+.heat-key{display:flex;align-items:center;gap:var(--s1);margin-top:var(--s2);font-size:var(--t-tiny);color:var(--muted)}
 .heat-key i{width:10px;height:10px;border-radius:3px;display:block}
-.retention-row{display:flex;align-items:baseline;gap:14px;margin-bottom:16px}
-.retention-num{font-family:var(--font-display);font-size:33px;font-weight:400;letter-spacing:-.01em;line-height:1}
-.retention-sub{font-size:13px;color:var(--muted);line-height:1.5;max-width:38ch}
-.fc-title{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.retention-row{display:flex;align-items:baseline;gap:14px;margin-bottom:var(--s4)}
+.retention-num{font-family:var(--font-display);font-size:var(--t-h2);font-weight:400;letter-spacing:-.01em;line-height:1}
+.retention-sub{font-size:var(--t-meta);color:var(--muted);line-height:1.5;max-width:38ch}
+.fc-title{font-size:var(--t-tiny);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:var(--s2)}
 .fc-row{display:flex;gap:6px;align-items:flex-end}
-.fc-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.fc-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:var(--s1)}
 .fc-bar{width:100%;max-width:26px;border-radius:5px 5px 2px 2px;background:var(--teal);opacity:.85}
-.fc-n{font-size:11px;font-weight:700;color:var(--text)}
-.fc-dow{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.fc-n{font-size:var(--t-tiny);font-weight:700;color:var(--text)}
+.fc-dow{font-size:var(--t-micro);color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
 .mast-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px}
 .mast{background:none;border:none;cursor:pointer;display:flex;flex-direction:column;
   align-items:center;gap:3px;position:relative;padding:0}
 .mast-ring{width:56px;height:56px}
-.mast-ico{position:absolute;top:17px;font-size:16px}
-.mast-pct{font-size:11px;font-weight:800;color:var(--text)}
-.mast-name{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;
+.mast-ico{position:absolute;top:17px;font-size:var(--t-body)}
+.mast-pct{font-size:var(--t-tiny);font-weight:800;color:var(--text)}
+.mast-name{font-size:var(--t-micro);color:var(--muted);white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis;max-width:78px}
 .data-row{display:flex;flex-wrap:wrap;gap:7px}
 #backupPassphrase{box-sizing:border-box;width:min(460px,calc(100% - 32px));max-height:calc(100% - 32px);
-  padding:24px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:18px;overflow:auto}
+  padding:var(--s6);background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:18px;overflow:auto}
 #backupPassphrase[data-fallback]{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;z-index:2147483647}
 #backupPassphraseBackdrop{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.35);z-index:2147483646}
 #backupPassphrase h2{margin:0;font-size:var(--t-h4)}
-#backupPassphrase p{color:var(--muted);margin:8px 0 16px}
+#backupPassphrase p{color:var(--muted);margin:var(--s2) 0 var(--s4)}
 #backupPassphrase p:empty{display:none}
-#backupPassphrase label{display:block;margin:12px 0;font-weight:600}
+#backupPassphrase label{display:block;margin:var(--s3) 0;font-weight:600}
 #backupPassphrase input{box-sizing:border-box;display:block;width:100%;min-height:44px;margin-top:6px;
-  padding:8px;background:var(--white);color:var(--text);border:1px solid var(--border);border-radius:8px;font:inherit}
+  padding:var(--s2);background:var(--white);color:var(--text);border:1px solid var(--border);border-radius:var(--r3);font:inherit}
 #backupPassphrase .btn{min-height:44px}
 
 /* ── rhythm lab ── */
@@ -949,11 +949,11 @@ html[data-theme="dark"] .review-card.live .fc-glow{opacity:.45}
 .lab-monitor canvas{width:100%;height:100%;display:block}
 /* No backdrop-filter: the trace under it is drawn every frame, and a blur over a canvas that moves is blurred again on every
    one of them (docs/UI-REVAMP.md, E; tests/verify-glassbudget.js). A ground opaque enough to read on stands in for it. */
-.lab-readout{position:absolute;left:14px;bottom:10px;display:flex;align-items:baseline;gap:8px;
-  background:rgba(5,13,26,.9);padding:4px 10px;border-radius:99px;
+.lab-readout{position:absolute;left:14px;bottom:10px;display:flex;align-items:baseline;gap:var(--s2);
+  background:rgba(5,13,26,.9);padding:var(--s1) 10px;border-radius:var(--pill);
   border:1px solid rgba(94,234,212,.22)}
-.lab-name{font-size:13px;font-weight:800;color:var(--fixed-5eead4);letter-spacing:-.01em}
-.lab-hr{font-family:var(--font-mono);font-size:11px;color:rgba(255,255,255,.5)}
+.lab-name{font-size:var(--t-meta);font-weight:800;color:var(--fixed-5eead4);letter-spacing:-.01em}
+.lab-hr{font-family:var(--font-mono);font-size:var(--t-tiny);color:rgba(255,255,255,.5)}
 .physio-panel{padding:0;overflow:hidden}
 .physio-panel>.panel-h,.twelve-panel>.panel-h{
   display:flex;align-items:baseline;gap:var(--s3,12px);
@@ -961,10 +961,10 @@ html[data-theme="dark"] .review-card.live .fc-glow{opacity:.45}
 /* The phase, where you are already looking. The caption underneath explains it;
    this only names it, and it is the one thing on the panel that changes while
    you watch, so it earns the accent. */
-.physio-phase{margin-left:auto;font-family:var(--font-mono);font-size:11px;
+.physio-phase{margin-left:auto;font-family:var(--font-mono);font-size:var(--t-tiny);
   letter-spacing:.06em;text-transform:uppercase;font-weight:700;
   color:var(--teal-ink);background:var(--teal4);border:1px solid var(--teal3);
-  border-radius:999px;padding:3px 10px;white-space:nowrap;
+  border-radius:var(--pill);padding:3px 10px;white-space:nowrap;
   font-variant-numeric:tabular-nums}
 /* Taller than it was. The pressure traces are the point of the diagram and
    they were sharing 60vh with a heart that is no longer there. */
@@ -982,7 +982,7 @@ html[data-theme="dark"] .review-card.live .fc-glow{opacity:.45}
 .physio-stage{position:relative;aspect-ratio:1.5/1;max-height:60vh;margin:10px 0 0}
 @supports not (aspect-ratio:1){.physio-stage{height:0;padding-bottom:min(66.6667%,60vh);max-width:90vh}}
 .physio-stage canvas{width:100%;height:100%;display:block;touch-action:none}
-.physio-note{padding:12px 14px 14px;font-size:13px;line-height:1.55;color:var(--muted);min-height:52px}
+.physio-note{padding:var(--s3) 14px 14px;font-size:var(--t-meta);line-height:1.55;color:var(--muted);min-height:52px}
 .physio-model{margin:0;padding:0 14px 14px}
 .physio-note b{color:var(--text);font-weight:700}
 @media(max-width:560px){.physio-stage{aspect-ratio:1.15/1}@supports not (aspect-ratio:1){.physio-stage{padding-bottom:min(86.9565%,60vh);max-width:69vh}}}
@@ -990,10 +990,10 @@ html[data-theme="dark"] .review-card.live .fc-glow{opacity:.45}
 .twelve-stage{position:relative;aspect-ratio:1.62/1;max-height:62vh;margin:0}
 @supports not (aspect-ratio:1){.twelve-stage{height:0;padding-bottom:min(61.7284%,62vh);max-width:100.44vh}.twelve-stage canvas{position:absolute;top:0;left:0}}
 .twelve-stage canvas{width:100%;height:100%;display:block;cursor:pointer;touch-action:manipulation}
-.twelve-hint{font-family:var(--font-mono);font-size:11px;letter-spacing:.05em;
-  color:var(--muted);padding:8px 14px 0;text-transform:uppercase}
-.twelve-none{padding:14px;font-size:13px;line-height:1.55;color:var(--muted)}
-.lead-card{padding:12px 14px 14px;min-height:64px}
+.twelve-hint{font-family:var(--font-mono);font-size:var(--t-tiny);letter-spacing:.05em;
+  color:var(--muted);padding:var(--s2) 14px 0;text-transform:uppercase}
+.twelve-none{padding:14px;font-size:var(--t-meta);line-height:1.55;color:var(--muted)}
+.lead-card{padding:var(--s3) 14px 14px;min-height:64px}
 /* Two different techniques, because the two bars are not the same problem.
 
    The chapter bar is 4px tall inside a track that already clips, so its own
@@ -1005,7 +1005,7 @@ html[data-theme="dark"] .review-card.live .fc-glow{opacity:.45}
    reveals with clip-path instead — which still never touches layout, keeps the
    element at full size so the radius stays circular, and rounds the revealed
    edge with inset()'s own 'round'. Same rule, honoured properly. */
-.lead-empty{font-size:13px;color:var(--muted)}
+.lead-empty{font-size:var(--t-meta);color:var(--muted)}
 .chp-fill{width:100%;border-radius:0;transform-origin:left center;
   transition:transform .9s var(--glide)}
 .dist-bar{width:100%;min-width:0;
@@ -1015,21 +1015,21 @@ html[data-theme="dark"] .review-card.live .fc-glow{opacity:.45}
   .dist-bar{transition:none}
 }
 .lead-head{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-bottom:7px}
-.lead-id{font-family:var(--font-mono);font-size:16px;font-weight:700;color:var(--teal-ink);letter-spacing:-.01em}
-.lead-terr{font-size:13px;font-weight:650;color:var(--text)}
-.lead-art{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
-.lead-sees{font-size:13px;line-height:1.5;color:var(--text);margin-bottom:6px}
-.lead-look{font-size:13px;line-height:1.5;color:var(--muted)}
-.lab-desc{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:12px}
+.lead-id{font-family:var(--font-mono);font-size:var(--t-body);font-weight:700;color:var(--teal-ink);letter-spacing:-.01em}
+.lead-terr{font-size:var(--t-meta);font-weight:650;color:var(--text)}
+.lead-art{font-family:var(--font-mono);font-size:var(--t-tiny);color:var(--muted)}
+.lead-sees{font-size:var(--t-meta);line-height:1.5;color:var(--text);margin-bottom:6px}
+.lead-look{font-size:var(--t-meta);line-height:1.5;color:var(--muted)}
+.lab-desc{font-size:var(--t-meta);color:var(--muted);line-height:1.6;margin-bottom:var(--s3)}
 .lab-chips{padding:0}
 
 @media(max-width:520px){
   .stat-grid{grid-template-columns:repeat(2,1fr)}
-  .hero-h1{font-size:33px}
+  .hero-h1{font-size:var(--t-h2)}
   .heat{grid-template-columns:repeat(15,1fr)}
 }
 
 .lab-sections{display:flex;gap:10px;margin:0 0 18px}
-.lab-sections a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-weight:600;text-decoration:none}
+.lab-sections a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:1px solid var(--border);border-radius:var(--pill);background:var(--card);color:var(--text);font-weight:600;text-decoration:none}
 .lab-sections a:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
-.lab-section-heading{margin:20px 0 12px;font-size:var(--t-lead);font-weight:700;color:var(--text)}
+.lab-section-heading{margin:var(--s5) 0 var(--s3);font-size:var(--t-lead);font-weight:700;color:var(--text)}

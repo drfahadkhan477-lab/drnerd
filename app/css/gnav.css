@@ -5,20 +5,20 @@
    (gnavSync moves it by transform from where it last stood) with the accent's glow; its words are the bar's text colour in
    full, so contrast is the bar's own. Below 700px there is no room for it, and gnavSync does not show it. Under reduced
    motion the lit capsule jumps instead of sliding. High contrast drops the tints and keeps a plain outline. */
-.gnav{position:relative;display:flex;align-items:center;flex:none;margin:0 16px;padding:3px;border-radius:999px;
+.gnav{position:relative;display:flex;align-items:center;flex:none;margin:0 var(--s4);padding:3px;border-radius:var(--pill);
   background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .gnav{background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid color-mix(in srgb,currentColor 16%,transparent)}
 @supports not (color:color-mix(in srgb,red,blue)){.gnav{background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.24)}}
 .gnav[hidden]{display:none}
-.gnav-it{position:relative;z-index:1;display:flex;align-items:center;height:44px;padding:0 14px;border:0;border-radius:999px;
-  background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;cursor:pointer}
+.gnav-it{position:relative;z-index:1;display:flex;align-items:center;height:44px;padding:0 14px;border:0;border-radius:var(--pill);
+  background:transparent;color:inherit;font:inherit;font-size:var(--t-meta);font-weight:600;letter-spacing:-.01em;white-space:nowrap;cursor:pointer}
 .gnav-it .icon{margin-right:6px}
 .gnav.compact .gnav-it{padding:0 13px}
 .gnav.compact .gnav-it .icon{margin-right:0}
 .gnav.compact .gnav-it span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .gnav-it:focus-visible{outline:2px solid var(--nav-focus-ring);outline-offset:1px}
 @media(hover:hover){.gnav-it:hover{background:rgba(127,127,127,.14)}}
-.gnav-ind{position:absolute;z-index:0;top:3px;left:0;width:0;height:44px;border-radius:999px;pointer-events:none;opacity:0;
+.gnav-ind{position:absolute;z-index:0;top:3px;left:0;width:0;height:44px;border-radius:var(--pill);pointer-events:none;opacity:0;
   background:rgba(14,165,233,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 0 0 1px rgba(14,165,233,.5),0 6px 18px -6px rgba(14,165,233,.6);
   transition:transform .42s var(--spring),width .42s var(--spring),opacity .2s var(--ease)}
 .gnav-ind.on{opacity:1}
@@ -109,20 +109,20 @@ body.has-gnav .home-back{display:none}
    and gone to. Dark in every theme, it paints a colour under its gradient, the lighter end, which is the ground its
    text is read on (tests/verify-ink.js). At most a little under half the panel, and it scrolls within itself; it never
    shrinks under what follows it (on the setup screen, shrunk, the actions on this device lay over its row). */
-.ai-session{flex:0 1 auto;min-width:0;max-height:45vh;overflow-y:auto;margin:0;border-radius:16px;color:var(--fixed-f1f5f9);
+.ai-session{flex:0 1 auto;min-width:0;max-height:45vh;overflow-y:auto;margin:0;border-radius:var(--r);color:var(--fixed-f1f5f9);
   background:var(--fixed-113046) linear-gradient(160deg,rgba(17,48,70,.98),rgba(9,24,40,.98));border:1px solid rgba(94,234,212,.28);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-.sb-row{width:100%;min-height:48px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:3px 12px 3px 5px;
-  margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:16px}
+.sb-row{width:100%;min-height:48px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:3px var(--s3) 3px 5px;
+  margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:var(--r)}
 .sb-row:focus-visible{outline:2px solid var(--fixed-5eead4);outline-offset:-2px}
 .sb-mini{display:block;width:38px;height:38px;flex:none}
 .sb-mini .sb-orb{width:38px;height:38px}
-.sb-row-text{display:flex;flex-direction:column;gap:2px;min-width:7.5em;flex:1 1 9em}
-.sb-title{font-size:13px;font-weight:700;line-height:1.2;color:var(--fixed-f1f5f9);overflow-wrap:break-word}
+.sb-row-text{display:flex;flex-direction:column;gap:var(--s0);min-width:7.5em;flex:1 1 9em}
+.sb-title{font-size:var(--t-meta);font-weight:700;line-height:1.2;color:var(--fixed-f1f5f9);overflow-wrap:break-word}
 .sb-resumed{font-weight:600;color:var(--fixed-c3cfdc)}
-.sb-where{font-size:11px;color:var(--fixed-c3cfdc)}
-.sb-stats{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;min-width:0;flex:0 1 auto;max-width:62%}
-.sb-stat{padding:2px 7px;border-radius:999px;font-size:11px;line-height:1.5;color:var(--fixed-c3cfdc);background:rgba(203,213,225,.1);white-space:nowrap}
+.sb-where{font-size:var(--t-tiny);color:var(--fixed-c3cfdc)}
+.sb-stats{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s1);min-width:0;flex:0 1 auto;max-width:62%}
+.sb-stat{padding:var(--s0) 7px;border-radius:var(--pill);font-size:var(--t-tiny);line-height:1.5;color:var(--fixed-c3cfdc);background:rgba(203,213,225,.1);white-space:nowrap}
 .sb-stat b{font-weight:700;color:var(--fixed-f1f5f9)}
 .sb-stat[data-state="right"]{background:rgba(74,222,128,.14)}.sb-stat[data-state="right"] b{color:var(--fixed-4ade80)}
 .sb-stat[data-state="wrong"]{background:rgba(251,113,133,.16)}.sb-stat[data-state="wrong"] b{color:var(--fixed-fda4af)}
@@ -130,15 +130,15 @@ body.has-gnav .home-back{display:none}
 .sb-stat[data-state="share"] b{color:var(--fixed-5eead4)}
 .sb-chev{display:inline-flex;flex:none;color:var(--fixed-c3cfdc)}
 .ai-session.open .sb-chev{transform:rotate(180deg)}
-.sb-detail{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 12px;align-items:center;padding:2px 12px 12px}
+.sb-detail{display:grid;grid-template-columns:120px minmax(0,1fr);gap:var(--s2) var(--s3);align-items:center;padding:var(--s0) var(--s3) var(--s3)}
 .sb-detail[hidden]{display:none}
 .sb-brain{width:120px;height:100px;display:block;cursor:pointer;overflow:visible}
-.sb-brain:focus-visible{outline:2px solid var(--fixed-5eead4);outline-offset:3px;border-radius:12px}
+.sb-brain:focus-visible{outline:2px solid var(--fixed-5eead4);outline-offset:3px;border-radius:var(--r2)}
 .sb-pick{fill:none;stroke:var(--ink-on-dark);stroke-width:1}
-.sb-picked{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(6,19,31,.7);border:1px solid rgba(94,234,212,.2)}
-.sb-picked-t{margin:0;font-size:13px;color:var(--fixed-d5dee8)}
-.sb-here{margin:0;font-size:13px;color:var(--fixed-5eead4)}
-.sb-go,.ai-session .q-restart{min-height:44px;padding:0 14px;border-radius:12px;font:700 13px/1 var(--font-sans);cursor:pointer;
+.sb-picked{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2);padding:var(--s2) 10px;border-radius:var(--r2);background:rgba(6,19,31,.7);border:1px solid rgba(94,234,212,.2)}
+.sb-picked-t{margin:0;font-size:var(--t-meta);color:var(--fixed-d5dee8)}
+.sb-here{margin:0;font-size:var(--t-meta);color:var(--fixed-5eead4)}
+.sb-go,.ai-session .q-restart{min-height:44px;padding:0 14px;border-radius:var(--r2);font:700 var(--t-meta)/1 var(--font-sans);cursor:pointer;
   display:inline-flex;align-items:center;gap:6px}
 .sb-go{border:1px solid var(--fixed-5eead4);background:transparent;color:var(--fixed-5eead4)}
 .ai-session .q-restart{grid-column:1/-1;justify-self:start;border:1px solid rgba(148,197,255,.28);background:transparent;color:var(--fixed-d5dee8)}
@@ -147,7 +147,7 @@ body.has-gnav .home-back{display:none}
 /* The session is a pill in Apex's head, beside its name, so the conversation keeps the panel (verify-chat: most of it).
    Shut, the pill says the place and right and wrong; tapped, it takes a line of its own under the head, at full width,
    with the chapter, every count and the brain. */
-.ai-head{flex-wrap:wrap;row-gap:8px}
+.ai-head{flex-wrap:wrap;row-gap:var(--s2)}
 /* Basis 0: the pill and the head's two buttons are placed first, and the name takes what is left, ellipsised, rather than
    pushing the buttons onto a row of their own. What is left was too little beside a panel of 470 to 560 px, where the mark
    was crushed to a sliver, so there the shut pill says "1 of 20", as the button does, and a screen reader still hears
@@ -158,7 +158,7 @@ body.has-gnav .home-back{display:none}
 }
 @media (max-width:699px){.ai-head .ai-session{flex:1 0 100%;order:1}.ai-session .sb-chev{margin-left:auto}}
 .ai-session:not(.open) .sb-title,.ai-session:not(.open) .sb-stat[data-state="flagged"],.ai-session:not(.open) .sb-stat[data-state="share"]{display:none}
-.ai-session:not(.open) .sb-row{min-height:44px;padding:2px 10px 2px 3px;gap:8px}
+.ai-session:not(.open) .sb-row{min-height:44px;padding:var(--s0) 10px var(--s0) 3px;gap:var(--s2)}
 .ai-session:not(.open) .sb-row-text{min-width:0;flex:0 1 auto}
 .ai-session:not(.open) .sb-stats{max-width:none;flex-wrap:nowrap}
 .ai-session.open{flex:1 0 100%;order:1}
@@ -187,7 +187,7 @@ body.has-gnav .home-back{display:none}
    question or any inner screen the bar is navy in every theme, so the buttons are glass there with a light accent; on
    Home the bar is the page's own ground, so the accent is the theme's ink. */
 #navbar .icon-btn{--icon-duo:rgba(56,189,248,.16)}
-body:not(.on-home) #navbar .nav-right .icon-btn{--icon-acc:var(--header-icon-accent);--icon-knob:var(--header-icon-knob);width:36px;height:36px;border-radius:12px;
+body:not(.on-home) #navbar .nav-right .icon-btn{--icon-acc:var(--header-icon-accent);--icon-knob:var(--header-icon-knob);width:36px;height:36px;border-radius:var(--r2);
   border:1px solid rgba(148,197,255,.24);background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.03));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 16px rgba(0,0,0,.24)}
 body:not(.on-home) #navbar .nav-right .icon-btn .icon{width:19px;height:19px}
@@ -198,38 +198,38 @@ body.on-home #navbar .icon-btn{--icon-acc:var(--teal-ink);--icon-knob:var(--card
    (the i-set-* symbols) and a line saying what it holds; fields in the app's glass. Drawn in gradients and borders on
    the theme's own tokens, so it is light to paint and right in every theme; nothing is blurred. */
 #generalSettings{--icon-duo:rgba(56,189,248,.16);--icon-acc:var(--teal-ink);border-radius:24px}
-#generalSettings header{flex-wrap:wrap;row-gap:10px;padding:10px 0 12px;border-bottom:1px solid var(--border)}
+#generalSettings header{flex-wrap:wrap;row-gap:10px;padding:10px 0 var(--s3);border-bottom:1px solid var(--border)}
 @media(max-width:600px){#generalSettings{border-radius:0}#generalSettings header{padding-top:calc(10px + var(--sat))}}
-#generalSettings .set-brand{display:flex;align-items:center;gap:12px;min-width:0}
+#generalSettings .set-brand{display:flex;align-items:center;gap:var(--s3);min-width:0}
 #generalSettings .set-mark{width:42px;height:42px;flex:none;border-radius:14px;display:flex;align-items:center;justify-content:center;
   color:var(--settings-mark-ink);--icon-acc:var(--header-icon-accent);--icon-knob:var(--settings-mark-knob);--icon-duo:rgba(125,211,252,.22);
   background:var(--settings-mark-bg);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 16px rgba(14,116,144,.28)}
 #generalSettings .set-mark .icon{width:22px;height:22px}
-#generalSettings #settingsTitle{margin:0;font-size:23px;letter-spacing:-.01em}
-#generalSettings .set-sub{margin:1px 0 0;font-size:13px;line-height:1.3}
+#generalSettings #settingsTitle{margin:0;font-size:var(--t-h4);letter-spacing:-.01em}
+#generalSettings .set-sub{margin:1px 0 0;font-size:var(--t-meta);line-height:1.3}
 #generalSettings .set-nav{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap}
 #generalSettings .set-nav button{min-height:44px;padding:0 14px 0 10px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;
-  border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);font:600 13px/1 var(--font-sans)}
+  border-radius:var(--pill);border:1px solid var(--border);background:var(--card);color:var(--text);font:600 var(--t-meta)/1 var(--font-sans)}
 #generalSettings .set-nav .icon{width:18px;height:18px}
 @media (hover:hover){#generalSettings .set-nav button:hover{border-color:var(--teal-ink)}}
-#generalSettings section{margin:14px 0;padding:14px 16px 16px;border:1px solid var(--border);border-radius:18px;
+#generalSettings section{margin:14px 0;padding:14px var(--s4) var(--s4);border:1px solid var(--border);border-radius:18px;
   background:linear-gradient(180deg,rgba(148,163,184,.07),rgba(148,163,184,.02))}
-#generalSettings h3{display:flex;align-items:center;gap:10px;margin:0;font-size:16px}
+#generalSettings h3{display:flex;align-items:center;gap:10px;margin:0;font-size:var(--t-body)}
 #generalSettings h3:focus{outline:none}
-#generalSettings h3:focus-visible{outline:2px solid var(--teal-ink);outline-offset:4px;border-radius:8px}
+#generalSettings h3:focus-visible{outline:2px solid var(--teal-ink);outline-offset:4px;border-radius:var(--r3)}
 #generalSettings .set-ico{width:34px;height:34px;flex:none;border-radius:11px;display:flex;align-items:center;justify-content:center;
   background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.24)}
 #generalSettings .set-ico .icon{width:19px;height:19px}
-#generalSettings .set-lede{margin:6px 0 4px;font-size:13px;line-height:1.45}
-#generalSettings select{border-radius:12px}
+#generalSettings .set-lede{margin:6px 0 var(--s1);font-size:var(--t-meta);line-height:1.45}
+#generalSettings select{border-radius:var(--r2)}
 #generalSettings .set-nav button[aria-current]{border-color:var(--teal-ink);background:var(--teal4);color:var(--teal-ink)}
-#generalSettings .set-nav{padding:12px 0 2px}
+#generalSettings .set-nav{padding:var(--s3) 0 var(--s0)}
 #generalSettings a{color:var(--teal-ink)}
-#generalSettings .set-credit{font-size:13px}
-#generalSettings .set-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
-#generalSettings .set-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:12px 0 0}
-#generalSettings .set-facts>div{min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
-#generalSettings .set-facts dt{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#generalSettings .set-credit{font-size:var(--t-meta)}
+#generalSettings .set-actions{display:flex;flex-wrap:wrap;gap:var(--s2);margin:14px 0 6px}
+#generalSettings .set-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--s2);margin:var(--s3) 0 0}
+#generalSettings .set-facts>div{min-width:0;padding:10px var(--s3);border:1px solid var(--border);border-radius:14px;background:var(--card)}
+#generalSettings .set-facts dt{font-size:var(--t-tiny);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 #generalSettings .set-facts dd{margin:3px 0 0;font-size:var(--t-meta);line-height:1.4;overflow-wrap:break-word}
 /* A window of its own on an iPad (the owner's choice, December 2026): centred over a dimmed app, the sections' way in a
    rail at the left that stays as they scroll, each section a card to its right. A phone keeps the full-screen sheet. */
@@ -237,12 +237,12 @@ body.on-home #navbar .icon-btn{--icon-acc:var(--teal-ink);--icon-knob:var(--card
   #generalSettings{left:calc(12px + var(--sal));width:min(980px,calc(100vw - 24px - var(--sal) - var(--sar)));
     height:min(860px,calc(100% - 24px - var(--sat) - var(--sab)));margin:auto;padding-top:0;border-radius:28px;
     box-shadow:0 40px 90px -30px rgba(8,15,30,.55)}
-  #generalSettings[open]{display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:24px;align-content:flex-start}
+  #generalSettings[open]{display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:var(--s6);align-content:flex-start}
   #generalSettings header{grid-column:1/-1;top:0;padding:18px 0 14px}
   #generalSettings .set-nav{grid-column:1;grid-row:2/span 8;align-self:flex-start;position:sticky;top:92px;flex-direction:column;
-    flex-wrap:nowrap;gap:4px;padding:16px 0 0}
+    flex-wrap:nowrap;gap:var(--s1);padding:var(--s4) 0 0}
   #generalSettings .set-nav button{justify-content:flex-start;width:100%;border-color:transparent;background:transparent;border-radius:14px;
-    padding:0 12px;font-size:var(--t-meta)}
+    padding:0 var(--s3);font-size:var(--t-meta)}
   #generalSettings .set-nav button[aria-current]{background:var(--teal4);border-color:var(--teal-ink)}
   #generalSettings section,#generalSettings footer{grid-column:2}
 }
@@ -264,8 +264,8 @@ html.installed[data-theme="light"] body::before{content:'';position:fixed;top:0;
     background:rgba(15,30,61,.68);pointer-events:none;z-index:2147483647}
 }
 .nav,body.on-home .nav{pointer-events:auto;color:var(--text);box-sizing:border-box;
-  height:max(0px,calc(var(--navh) - 10px));margin:8px auto 2px max(12px,var(--sal),min(calc(100% - var(--measure) - max(12px,var(--sar))),calc((100% - var(--measure)) / 2)));width:calc(100% - max(12px,var(--sal)) - max(12px,var(--sar)));
-  max-width:var(--measure);padding:0 8px 0 12px;border-radius:20px;border:1px solid var(--border2);
+  height:max(0px,calc(var(--navh) - 10px));margin:var(--s2) auto var(--s0) max(12px,var(--sal),min(calc(100% - var(--measure) - max(12px,var(--sar))),calc((100% - var(--measure)) / 2)));width:calc(100% - max(12px,var(--sal)) - max(12px,var(--sar)));
+  max-width:var(--measure);padding:0 var(--s2) 0 var(--s3);border-radius:20px;border:1px solid var(--border2);
   background:var(--card);background:color-mix(in srgb,var(--card) 92%,transparent);
   -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
   box-shadow:0 12px 32px -14px rgba(15,30,61,.45),inset 0 1px 0 rgba(255,255,255,.35)}
@@ -279,11 +279,11 @@ html[data-palette="contrast"] .nav{background:var(--card);border-color:var(--bor
    kept, transparent: each button's press area is grown from its padding box (refinements.css), and with the border gone the
    two areas of neighbours crossed, so a press near one landed on the next (verify-taps). */
 #navbar .nav-right .icon-btn:not(.atlas-search),body:not(.on-home) #navbar .nav-right .icon-btn:not(.atlas-search){
-  --icon-acc:var(--teal-ink);--icon-knob:var(--card);width:36px;height:36px;border:1px solid transparent;border-radius:12px;background:transparent;
+  --icon-acc:var(--teal-ink);--icon-knob:var(--card);width:36px;height:36px;border:1px solid transparent;border-radius:var(--r2);background:transparent;
   box-shadow:none;color:var(--text)}
 @media(hover:hover){#navbar .nav-right .icon-btn:not(.atlas-search):hover{background:rgba(127,127,127,.14)}}
 /* The capsule sits flat in the island; the current section is filled in the primary blue. */
-.gnav{background:transparent;border:0;box-shadow:none;margin:0 8px}
+.gnav{background:transparent;border:0;box-shadow:none;margin:0 var(--s2)}
 .gnav-ind{background:var(--primary);box-shadow:0 6px 16px -8px rgba(3,105,161,.8)}
 html:not([data-palette="contrast"]) .gnav-it[aria-current="page"]{color:var(--on-primary)}
 /* The session's score sits on the island's card, as on Home: its colours are the inks that read on the page, not the

@@ -112,8 +112,7 @@ console.log('  known, undefined: ' + [...still].filter(n => KNOWN[n]).map(n => `
    if it appears, comments blanked, anywhere but in its own declarations: a var(), a getPropertyValue or cssv() in a script, a
    setProperty. UNREAD names what is kept unread on purpose; it can only shrink, as KNOWN does. */
 const UNREAD = {
-  '--s0': 'a step of the spacing scale', '--s8': 'a step of the spacing scale', '--s9': 'a step of the spacing scale',
-  '--s10': 'a step of the spacing scale', '--s11': 'a step of the spacing scale', '--t-h1': 'a step of the type scale',
+  '--s10': 'a step of the spacing scale', '--s11': 'a step of the spacing scale',
   '--red2': 'the red member of the alias family verify-tokens holds',
   '--warn': 'the alias of --warning beside --warn-bg and --warn-b, which verify-tokens holds',
   '--pswp-preloader-color': 'PhotoSwipe\'s own stylesheet', '--pswp-preloader-color-secondary': 'PhotoSwipe\'s own stylesheet',

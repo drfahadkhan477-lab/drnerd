@@ -15,7 +15,7 @@
   scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
 .home-pager::-webkit-scrollbar{display:none}
 .home-page{flex:0 0 100%;width:100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;
-  overflow-x:hidden;overflow-y:auto;padding:16px var(--hp-pad) 24px}
+  overflow-x:hidden;overflow-y:auto;padding:var(--s4) var(--hp-pad) var(--s6)}
 .home-page-in{max-width:900px;margin:0 auto;transform-origin:50% 20%;
   transform:scale(calc(1 - var(--hp-d,0) * .06));opacity:calc(1 - var(--hp-d,0) * .45)}
 @media(prefers-reduced-motion:reduce){.home-page-in{transform:none;opacity:1}}
@@ -40,12 +40,12 @@ body.on-home .ai-fab{bottom:max(14px,var(--sab))}
 }
 
 /* ── a page's heading ── */
-.page-head{margin:6px 2px 16px}
+.page-head{margin:6px var(--s0) var(--s4)}
 .page-eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-tiny);font-weight:700;letter-spacing:.1em;
   text-transform:uppercase;color:var(--teal-ink)}
-.page-title{margin:6px 0 4px;font-size:clamp(26px,3vw,34px);font-weight:750;line-height:1.15;letter-spacing:-.02em;color:var(--text)}
+.page-title{margin:6px 0 var(--s1);font-size:clamp(26px,3vw,34px);font-weight:750;line-height:1.15;letter-spacing:-.02em;color:var(--text)}
 .page-sub{margin:0;font-size:var(--t-meta);line-height:1.5;color:var(--muted);max-width:60ch}
-.page-h3{margin:24px 2px 10px;font-size:var(--t-tiny);font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.page-h3{margin:var(--s6) var(--s0) 10px;font-size:var(--t-tiny);font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 
 /* ── Brain: the gauge, the numbers, the chapters ── */
 .brain-hero{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:22px;padding:22px;
@@ -68,14 +68,14 @@ body.on-home .ai-fab{bottom:max(14px,var(--sab))}
 .brain-mid b{font-size:var(--t-h3);font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .brain-mid span{font-size:var(--t-tiny);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.78)}
 .brain-side{position:relative;z-index:1;flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:14px}
-.brain-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.brain-stat{display:flex;flex-direction:column;gap:1px;padding:10px 12px;border-radius:14px;
+.brain-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+.brain-stat{display:flex;flex-direction:column;gap:1px;padding:10px var(--s3);border-radius:14px;
   background:transparent;border:1px solid rgba(255,255,255,.1);border-top:3px solid var(--bs)}
 .brain-stat b{font-size:var(--t-h4);font-weight:800;line-height:1.2}
 .brain-stat i{font-style:normal;font-size:var(--t-tiny);line-height:1.35;color:rgba(255,255,255,.8)}
 .bs-seen{--bs:var(--teal2)}.bs-due{--bs:var(--amber-ink)}.bs-today{--bs:var(--green-ink)}.bs-ret{--bs:var(--teal)}
-.brain-actions{display:flex;flex-wrap:wrap;gap:8px}
-.brain-go{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:999px;cursor:pointer;
+.brain-actions{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.brain-go{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px var(--s4);border-radius:var(--pill);cursor:pointer;
   border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.08);color:var(--ink-on-dark);
   font-family:inherit;font-size:var(--t-meta);font-weight:700;transition:transform .25s var(--spring,ease),background .2s}
 .brain-go.primary{color:var(--on-primary);background:var(--primary);box-shadow:var(--e2)}
@@ -83,23 +83,23 @@ body.on-home .ai-fab{bottom:max(14px,var(--sab))}
 .brain-chs{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 @media(min-width:700px){.brain-chs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Chapters lives in Brain (the owner's choice, December 2026): its heading carries the way to the whole Chapters screen. */
-.brain-ch-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 2px 4px}
+.brain-ch-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin:var(--s3) var(--s0) var(--s1)}
 .brain-ch-head .page-h3{margin:0}
-.brain-all{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;cursor:pointer;
+.brain-all{display:inline-flex;align-items:center;gap:var(--s2);min-height:44px;padding:0 var(--s4);border-radius:var(--pill);cursor:pointer;
   font:inherit;font-size:var(--t-meta);font-weight:700;color:var(--teal-ink);background:var(--card);border:1px solid var(--border2);
   box-shadow:inset 0 1px 0 var(--gl-hi,transparent)}
 .brain-all:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px}
 @media(hover:hover){.brain-all:hover{border-color:var(--teal)}}
-.brain-ch{display:flex;align-items:center;gap:12px;width:100%;min-width:0;padding:12px 14px;cursor:pointer;
-  border:1px solid var(--border2);border-radius:16px;background:var(--card);color:var(--text);text-align:left;font-family:inherit;
+.brain-ch{display:flex;align-items:center;gap:var(--s3);width:100%;min-width:0;padding:var(--s3) 14px;cursor:pointer;
+  border:1px solid var(--border2);border-radius:var(--r);background:var(--card);color:var(--text);text-align:left;font-family:inherit;
   box-shadow:inset 3px 0 0 var(--c),0 10px 24px -20px rgba(3,12,24,.5);transition:transform .25s var(--spring,ease),box-shadow .25s}
 .brain-ch:active{transform:scale(.985)}
-.brain-ch-ic{flex:none;display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;
+.brain-ch-ic{flex:none;display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:var(--r2);
   color:var(--ink-on-dark);background:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.25)),var(--c);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
 /* The shade over the hue: white on amber, green, teal and orange as they are read 2.1 to 2.8:1. */
 .brain-ch-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
 .brain-ch-main b{font-size:var(--t-meta);font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brain-bar{display:block;height:7px;margin:6px 0 4px;border-radius:7px;background:var(--border2);overflow:hidden}
+.brain-bar{display:block;height:7px;margin:6px 0 var(--s1);border-radius:7px;background:var(--border2);overflow:hidden}
 .brain-bar i{display:block;width:0;height:100%;border-radius:inherit;background:var(--c);transition:width 1.1s var(--glide,ease)}
 .brain-ch-meta{font-size:var(--t-tiny);line-height:1.35;color:var(--muted)}
 .brain-ch-meta em{font-style:normal;font-weight:700;color:var(--amber-ink)}
@@ -113,7 +113,7 @@ body.on-home .ai-fab{bottom:max(14px,var(--sab))}
 /* ── Labs: four glossy cards, each drawing what it is ── */
 .labs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .lab-card{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-height:230px;
-  padding:20px;border:0;border-radius:24px;cursor:pointer;text-align:left;font-family:inherit;color:var(--ink-on-dark);background:var(--lab-bg);
+  padding:var(--s5);border:0;border-radius:24px;cursor:pointer;text-align:left;font-family:inherit;color:var(--ink-on-dark);background:var(--lab-bg);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 24px 44px -26px var(--lab-glow);
   transition:transform .35s var(--spring,ease),box-shadow .35s}
 .lab-card::after{content:'';position:absolute;top:0;left:-70%;width:45%;height:100%;pointer-events:none;
@@ -136,11 +136,11 @@ body.on-home .ai-fab{bottom:max(14px,var(--sab))}
 @keyframes labBeat{0%,100%{transform:scale(1)}14%{transform:scale(1.14)}28%{transform:scale(1)}42%{transform:scale(1.08)}}
 .lab-ic{position:absolute;top:16px;right:16px;display:flex;align-items:center;justify-content:center;width:40px;height:40px;
   border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22)}
-.lab-txt{position:relative;display:flex;flex-direction:column;gap:2px}
+.lab-txt{position:relative;display:flex;flex-direction:column;gap:var(--s0)}
 .lab-txt b{font-size:var(--t-h4);font-weight:750;letter-spacing:-.01em}
 .lab-txt i{font-style:normal;font-size:var(--t-meta);line-height:1.4;color:rgba(255,255,255,.88)}
-.lab-go{position:relative;display:inline-flex;align-items:center;gap:5px;align-self:flex-start;margin-top:8px;
-  padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.16);font-size:var(--t-tiny);font-weight:700}
+.lab-go{position:relative;display:inline-flex;align-items:center;gap:5px;align-self:flex-start;margin-top:var(--s2);
+  padding:6px var(--s3);border-radius:var(--pill);background:rgba(255,255,255,.16);font-size:var(--t-tiny);font-weight:700}
 .lab-card:active{transform:scale(.98)}
 @media(hover:hover){.lab-card:hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 30px 50px -24px var(--lab-glow)}}
 /* A ring of their own when the keyboard reaches them (the global 2.5px ring sat on the gradient's edge and took its 6px
@@ -245,7 +245,7 @@ html[data-palette="contrast"] .lab-card::after{display:none}
 .brain-livetag{margin-left:auto;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:var(--t-tiny)}
 .brain-livetag i{background:var(--fixed-5ef2b0);border-color:var(--fixed-5ef2b0);animation:brainLiveDot 1.6s ease-in-out infinite}
 @keyframes brainLiveDot{0%,100%{box-shadow:0 0 0 0 rgba(94,242,176,.7)}50%{box-shadow:0 0 0 6px rgba(94,242,176,0)}}
-.brain-info{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:44px;padding:10px 14px;border-radius:14px;
+.brain-info{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) 10px;min-height:44px;padding:10px 14px;border-radius:14px;
   background:transparent;border:1px solid rgba(255,255,255,.12);font-size:var(--t-meta);color:rgba(255,255,255,.88)}
 .brain-info b{font-size:var(--t-body);color:var(--ink-on-dark)}
 .brain-info-k{font-size:var(--t-tiny);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--fixed-7dd3fc)}
@@ -319,23 +319,23 @@ body.on-home{background:var(--bg)}
 #homePage0 .pearl-concept{font-size:clamp(28px,2rem + 1vw,48px);line-height:1.08;letter-spacing:-.025em}
 
 @media(min-width:700px){
-  .home-page{padding:18px 24px}
+  .home-page{padding:18px var(--s6)}
   #homePage0 .home-page-in{height:100%}
-  #app[data-screen="home"] #homePage0 .home-wrap{display:grid;height:100%;min-height:0;padding:0;gap:16px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pearl hero" "hello hello"}
+  #app[data-screen="home"] #homePage0 .home-wrap{display:grid;height:100%;min-height:0;padding:0;gap:var(--s4);grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pearl hero" "hello hello"}
   #homePage0 .hero-live{grid-area:hero;min-height:0;margin:0;padding:22px}
   #homePage0 .pearl-card{grid-area:pearl;min-height:0;height:100%;margin:0;flex-direction:column}
   #homePage0 .pearl-main{min-height:0;padding:22px;overflow:hidden}
 
-  #homePage0 .hero-h1{font-size:var(--t-h3);margin-bottom:4px}
+  #homePage0 .hero-h1{font-size:var(--t-h3);margin-bottom:var(--s1)}
   #homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d,#homePage0 .hero-heart-hit{top:28%;left:0;right:0;margin:0 auto;width:90%;height:58%;max-width:380px}
   #homePage0 .hero-orbit{display:none}
   #homePage0 .hero-ecg{height:48px;bottom:60px;opacity:.3}
   #homePage0 .hero-live-status{bottom:68px;left:22px;right:auto}
-  #homePage0 .hello{grid-area:hello;margin:0;padding:10px 16px}
+  #homePage0 .hello{grid-area:hello;margin:0;padding:10px var(--s4)}
   #app[data-screen="home"] #homePage0 .home-wrap.pearl-all-open{height:auto;grid-template-rows:auto auto}
   #homePage0 .pearl-card.pearl-all{height:auto}
   #homePage0 .pearl-card.pearl-all .pearl-main{overflow:visible}
-  .brain-hero{padding:14px;gap:12px;grid-template-columns:minmax(0,1fr) 110px minmax(0,1fr);grid-template-areas:"stage gauge side"}
+  .brain-hero{padding:14px;gap:var(--s3);grid-template-columns:minmax(0,1fr) 110px minmax(0,1fr);grid-template-areas:"stage gauge side"}
   .brain-svg{max-height:150px}
   /* The small gauge holds the figure alone: with the icon over it and the word under it, the word lay on the ring. The word
      stands under the gauge, in room its margin keeps. */
@@ -345,14 +345,14 @@ body.on-home{background:var(--bg)}
   .brain-mid span{position:absolute;top:100%;margin-top:var(--s1)}
   .brain-info{padding:6px 10px;min-height:36px;font-size:var(--t-tiny)}
   .brain-stat{padding:6px 10px}
-  .brain-chs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  .brain-ch{padding:8px;gap:8px}
+  .brain-chs{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2)}
+  .brain-ch{padding:var(--s2);gap:var(--s2)}
   .brain-ch-ic{width:28px;height:28px}
-  .brain-bar{margin:4px 0;height:5px}
-  .page-head{margin:0 2px 12px}
-  .page-h3{margin:14px 2px 8px}
-  .labs-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-  .lab-card{min-height:235px;padding:16px}
+  .brain-bar{margin:var(--s1) 0;height:5px}
+  .page-head{margin:0 var(--s0) var(--s3)}
+  .page-h3{margin:14px var(--s0) var(--s2)}
+  .labs-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s3)}
+  .lab-card{min-height:235px;padding:var(--s4)}
   .lab-card::after{animation:none;display:none}
   .lab-doors{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
@@ -421,7 +421,7 @@ body.on-home .nav-title{line-height:1.1}
    Entrance effects must finish when a paused Home is mounted again. */
 .atlas-paused .h-beat,.atlas-paused .hero-orbit span,.atlas-paused .hero-live::before,.atlas-paused .hero-live::after,.atlas-paused .hero-heart-plate::before{animation-play-state:paused!important}
 
-.atlas-pause{position:absolute;z-index:5;right:16px;bottom:14px;min-width:64px;min-height:44px;border:1px solid var(--border2);border-radius:999px;background:var(--card);color:var(--text);font:inherit;cursor:pointer}
+.atlas-pause{position:absolute;z-index:5;right:16px;bottom:14px;min-width:64px;min-height:44px;border:1px solid var(--border2);border-radius:var(--pill);background:var(--card);color:var(--text);font:inherit;cursor:pointer}
 @media(min-width:700px) and (max-height:1100px) and (orientation:portrait){#homePage0 .hero-mechanics{right:96px}}
 /* Captions and enlarged controls remain reachable within their constrained cards. */
 #app[data-screen="home"] #homePage0 .pearl-main{overflow:auto}
@@ -452,7 +452,7 @@ body.on-home .nav-title{line-height:1.1}
 #homePage0 .hero-h1{font-family:'DM Serif Display',Georgia,serif;font-weight:400;letter-spacing:-.01em}
 
 /* The numbers, where the action was: stat tiles at the foot of the hero. */
-#homePage0 .hero-stats-row{margin-top:14px;gap:8px}
+#homePage0 .hero-stats-row{margin-top:14px;gap:var(--s2)}
 #homePage0 .hero-stats-row .hl-item{display:inline-flex;align-items:baseline;gap:6px;min-height:44px;box-sizing:border-box;
   padding:10px 14px;border:1px solid var(--border2);border-radius:14px;font-size:var(--t-meta);color:var(--muted);
   background:var(--card);background:color-mix(in srgb,var(--card) 78%,transparent);
@@ -468,24 +468,24 @@ body.on-home .nav-title{line-height:1.1}
 .hero-heart-hit{z-index:3;padding:0;margin:0;border:0;border-radius:28%;background:transparent;cursor:pointer;
   -webkit-tap-highlight-color:transparent}
 .hero-heart-hit:focus-visible{outline:2.5px solid var(--teal);outline-offset:4px}
-.hero-menu{position:absolute;z-index:6;right:14px;top:14px;display:flex;flex-direction:column;gap:4px;
-  width:max-content;max-width:min(86%,300px);padding:6px;border:1px solid var(--border2);border-radius:16px;
+.hero-menu{position:absolute;z-index:6;right:14px;top:14px;display:flex;flex-direction:column;gap:var(--s1);
+  width:max-content;max-width:min(86%,300px);padding:6px;border:1px solid var(--border2);border-radius:var(--r);
   box-sizing:border-box;max-height:calc(100% - 28px);overflow-y:auto;
   background:var(--card);background:color-mix(in srgb,var(--card) 88%,transparent);
   backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);
   box-shadow:inset 0 1px 0 var(--gl-rim),0 18px 40px -22px rgba(3,12,24,.6)}
 @supports not (color:color-mix(in srgb,red,blue)){.hero-menu{background:var(--card)}}
 .hero-menu[hidden]{display:none}
-#homePage0 .hero-menu .hero-tool{position:static;top:auto;right:auto;bottom:auto;left:auto;width:auto;height:auto;min-width:0;box-shadow:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;margin:0;border:0;border-radius:10px;
+#homePage0 .hero-menu .hero-tool{position:static;top:auto;right:auto;bottom:auto;left:auto;width:auto;height:auto;min-width:0;box-shadow:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:var(--s2) var(--s3);margin:0;border:0;border-radius:10px;
   background:transparent;color:var(--text);font-family:inherit;font-size:var(--t-meta);font-weight:600;text-align:left;cursor:pointer}
 #homePage0 .hero-menu .hero-tool[hidden]{display:none}
 /* The lesion the heart shows (docs/ROADMAP.md, S8): a row like the tools, its select taking the room left. */
-#homePage0 .hero-menu .hero-lesion select{flex:1;min-width:0;min-height:36px;font:inherit;color:inherit;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:4px 8px}
+#homePage0 .hero-menu .hero-lesion select{flex:1;min-width:0;min-height:36px;font:inherit;color:inherit;background:var(--card);border:1px solid var(--border);border-radius:var(--r3);padding:var(--s1) var(--s2)}
 #homePage0 .hero-menu .hero-tool .icon{width:18px;height:18px;color:var(--teal-ink);flex:none}
 #homePage0 .hero-menu .hero-tool.is-active,#homePage0 .hero-menu .hero-tool[aria-pressed="true"],#homePage0 .hero-menu .hero-tool[aria-expanded="true"]{background:var(--teal4);color:var(--teal-ink)}
 #homePage0 .hero-menu .hero-tool:focus-visible{outline:2.5px solid var(--teal);outline-offset:-2px}
 @media(hover:hover){#homePage0 .hero-menu .hero-tool:hover{background:var(--teal4)}}
-.hero-menu .hero-scan-credit{position:static;max-width:none;margin:2px 4px 4px;padding:8px 10px;border:1px solid var(--border2);border-radius:10px;
+.hero-menu .hero-scan-credit{position:static;max-width:none;margin:var(--s0) var(--s1) var(--s1);padding:var(--s2) 10px;border:1px solid var(--border2);border-radius:10px;
   background:var(--card);color:var(--text);font-size:var(--t-tiny);line-height:1.45;text-align:left;box-shadow:none}
 
 /* A pearl the size of its card. pearlFit sets --pz, the largest text scale at
@@ -505,7 +505,7 @@ body.on-home .nav-title{line-height:1.1}
   #app[data-screen="home"] #homePage0 .pearl-card.pearl-all .pearl-bodywrap{flex:none}
   #app[data-screen="home"] #homePage0 .pearl-card .pearl-concept{font-size:calc(clamp(28px,2rem + 1vw,48px) * min(var(--pz),1.3))}
   #app[data-screen="home"] #homePage0 .pearl-card .pearl-steps{gap:calc(10px * var(--pz))}
-  #app[data-screen="home"] #homePage0 .pearl-card .pearl-step{padding:calc(12px * var(--pz)) 14px calc(13px * var(--pz)) 12px}
+  #app[data-screen="home"] #homePage0 .pearl-card .pearl-step{padding:calc(12px * var(--pz)) 14px calc(13px * var(--pz)) var(--s3)}
   #app[data-screen="home"] #homePage0 .pearl-card .pearl-txt{font-size:calc(var(--t-body) * var(--pz))}
   #app[data-screen="home"] #homePage0 .pearl-card .pearl-step[data-kind] .pearl-txt{font-size:calc(var(--t-body) * var(--pz))}
   #app[data-screen="home"] #homePage0 .pearl-card .pearl-step:first-child .pearl-txt{font-size:calc(var(--t-lead) * var(--pz));font-weight:600}
@@ -549,27 +549,27 @@ body.on-home .nav-title{line-height:1.1}
 /* Short landscape windows (an 11-inch iPad with Safari's bars, a mini): the
    Brain page gives back the room its headline and diagram do not need. */
 @media(min-width:700px) and (max-height:760px) and (orientation:landscape){
-  .page-head{margin-bottom:8px}
+  .page-head{margin-bottom:var(--s2)}
   .page-sub{display:none}
   .brain-hero{padding:10px}
   .brain-svg{max-height:120px}
   .brain-hero .brain-gauge{width:92px;height:92px}
   .brain-mid b{font-size:var(--t-lead)}
-  .page-h3{margin:8px 2px 6px}
-  .brain-ch{padding:6px 8px}
+  .page-h3{margin:var(--s2) var(--s0) 6px}
+  .brain-ch{padding:6px var(--s2)}
 }
 
 /* Round six (the owner): the app's heading, the pencil and the Apex mark, enhanced.
    The heading is one design on every screen (it was a serif on Home and a sans everywhere else): the jewel logo, the
    name in the display face, and the bank under it in small capitals with its count as a chip. The brand keeps its
    42px box (verify-taps measures it). */
-.nav-brand{gap:12px;height:42px}
-.nav-logo{width:38px;height:38px;border-radius:12px;background:var(--teal-ink);background-image:none;
+.nav-brand{gap:var(--s3);height:42px}
+.nav-logo{width:38px;height:38px;border-radius:var(--r2);background:var(--teal-ink);background-image:none;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -3px 8px rgba(0,0,0,.2),0 8px 18px -10px var(--teal-ink)}
 .nav-logo .icon{width:22px;height:22px;color:var(--white)}
-.nav-title,body.on-home .nav-title{font-family:'DM Serif Display',Georgia,serif;font-size:23px;font-weight:400;
+.nav-title,body.on-home .nav-title{font-family:'DM Serif Display',Georgia,serif;font-size:var(--t-h4);font-weight:400;
   letter-spacing:-.01em;line-height:1.05}
-.nav-sub,body.on-home .nav-sub{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:11px;font-weight:700;
+.nav-sub,body.on-home .nav-sub{display:flex;align-items:center;gap:6px;margin-top:var(--s0);font-size:var(--t-tiny);font-weight:700;
   letter-spacing:.12em;text-transform:uppercase}
 /* One design, two bars: the colour comes from the bar it sits on. Home's bar is the page's paper and takes the page's
    text; every other screen's bar was navy (before the island bar of gnav.css), where the name keeps .nav's white and the line under it
@@ -577,15 +577,15 @@ body.on-home .nav-title{line-height:1.1}
 .nav-sub{color:rgba(255,255,255,.74)}
 body.on-home .nav-title{color:var(--text)}
 body.on-home .nav-sub{color:var(--muted)}
-.nav-count{padding:1px 7px;border-radius:999px;background:var(--teal4);color:var(--teal-ink);font-weight:750;letter-spacing:.04em}
+.nav-count{padding:1px 7px;border-radius:var(--pill);background:var(--teal4);color:var(--teal-ink);font-weight:750;letter-spacing:.04em}
 
 /* Quiet Atlas styling keeps the pearl on Home; the invitation is the empty-library fallback. */
 #homePage0 [hidden]{display:none!important}
-.atlas-intro{grid-area:pearl;align-self:center;padding:12px 0 12px 8px;color:var(--text);min-width:0;min-height:0;max-height:100%;overflow-y:auto}
-.atlas-eyebrow{display:flex;align-items:center;gap:12px;color:var(--teal-ink);font-size:var(--t-tiny);font-weight:700;letter-spacing:.25em;text-transform:uppercase}
+.atlas-intro{grid-area:pearl;align-self:center;padding:var(--s3) 0 var(--s3) var(--s2);color:var(--text);min-width:0;min-height:0;max-height:100%;overflow-y:auto}
+.atlas-eyebrow{display:flex;align-items:center;gap:var(--s3);color:var(--teal-ink);font-size:var(--t-tiny);font-weight:700;letter-spacing:.25em;text-transform:uppercase}
 .atlas-eyebrow::after{content:'';width:36px;height:1px;background:var(--teal3)}
 .atlas-intro h1{font-family:'DM Serif Display',Georgia,serif;font-size:clamp(48px,3rem + 3vw,88px);font-weight:400;line-height:.98;letter-spacing:-.045em;margin:18px 0 22px}
-.atlas-intro h1::after{content:'';display:block;width:38%;height:4px;border-radius:50%;background:var(--teal2);opacity:.6;margin-top:12px;transform:rotate(-2deg)}
+.atlas-intro h1::after{content:'';display:block;width:38%;height:4px;border-radius:50%;background:var(--teal2);opacity:.6;margin-top:var(--s3);transform:rotate(-2deg)}
 .atlas-description{font-size:var(--t-body);line-height:1.6;color:var(--muted);margin:0 0 18px}
 .atlas-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;list-style:none;padding:0;margin:0 0 22px}
 .atlas-steps li{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
@@ -594,18 +594,18 @@ body.on-home .nav-sub{color:var(--muted)}
 .atlas-steps li:last-child .atlas-step-icon{background:var(--card);color:var(--text)}
 .atlas-steps strong{font-family:'DM Serif Display',Georgia,serif;font-size:var(--t-h4);font-weight:400}
 .atlas-steps li>span:last-child{font-size:var(--t-tiny);line-height:1.4;color:var(--muted)}
-.atlas-intro-actions{display:flex;gap:12px;align-items:center}
-.atlas-primary,.atlas-note,.atlas-back{display:inline-flex;align-items:center;justify-content:center;gap:12px;font:inherit;cursor:pointer;min-height:44px}
-.atlas-primary{padding:12px 24px;border:0;border-radius:999px;background:var(--teal-ink);color:var(--white)}
-.atlas-note{padding:12px 20px;border:1px solid var(--border2);border-radius:999px;background:var(--card);color:var(--text)}
-.atlas-back{padding:4px 0;border:0;background:transparent;color:var(--teal-ink);font-size:var(--t-tiny);justify-content:flex-start}
+.atlas-intro-actions{display:flex;gap:var(--s3);align-items:center}
+.atlas-primary,.atlas-note,.atlas-back{display:inline-flex;align-items:center;justify-content:center;gap:var(--s3);font:inherit;cursor:pointer;min-height:44px}
+.atlas-primary{padding:var(--s3) var(--s6);border:0;border-radius:var(--pill);background:var(--teal-ink);color:var(--white)}
+.atlas-note{padding:var(--s3) var(--s5);border:1px solid var(--border2);border-radius:var(--pill);background:var(--card);color:var(--text)}
+.atlas-back{padding:var(--s1) 0;border:0;background:transparent;color:var(--teal-ink);font-size:var(--t-tiny);justify-content:flex-start}
 #app[data-screen="home"] #homePage0 .atlas-hero-summary{display:none}
 #homePage0 .hero-live{border:0;background:transparent;box-shadow:none}
 #homePage0 .hero-heart-plate,#homePage0 .hero-heart-3d{top:0;left:0;right:0;width:100%;height:88%;max-width:none}
 #homePage0 .hero-ecg{opacity:.1}
 #homePage0 .hero-live-status{bottom:22px;left:12px;background:transparent;font-family:Georgia,serif;font-style:italic}
 #homePage0 .hero-mechanics{bottom:14px;left:auto;right:88px;background:var(--card)}
-body.on-home .nav .atlas-search{width:auto;gap:10px;padding:0 16px}
+body.on-home .nav .atlas-search{width:auto;gap:10px;padding:0 var(--s4)}
 .atlas-search span{font-size:var(--t-tiny);color:var(--muted)}
 @media(min-width:1000px){
  body.on-home .nav .atlas-search{min-width:280px}
@@ -613,15 +613,15 @@ body.on-home .nav .atlas-search{width:auto;gap:10px;padding:0 16px}
 @media(min-width:700px) and (orientation:portrait){
  #app[data-screen="home"] #homePage0 .home-wrap:not(.atlas-reading){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pearl hero" "hello hello"}
  .atlas-intro h1{font-size:clamp(40px,2.5rem + 1vw,64px)}
- .atlas-steps{gap:12px}
+ .atlas-steps{gap:var(--s3)}
  .atlas-step-icon{width:48px;height:48px}
  .atlas-steps strong{font-size:var(--t-body)}
  .atlas-intro-actions{flex-wrap:wrap}
  #homePage0 .hero-live-status{bottom:72px}
- #homePage0 .hero-mechanics{right:80px;padding:8px;font-size:var(--t-tiny)}
+ #homePage0 .hero-mechanics{right:80px;padding:var(--s2);font-size:var(--t-tiny)}
 }
 @media(max-width:699px){
- .atlas-intro{padding:20px 8px}
+ .atlas-intro{padding:var(--s5) var(--s2)}
  .atlas-intro h1{font-size:clamp(48px,3rem + 2vw,72px)}
  #homePage0 .hero-live{min-height:320px}
  .atlas-search span{display:none}
@@ -629,8 +629,8 @@ body.on-home .nav .atlas-search{width:auto;gap:10px;padding:0 16px}
  .atlas-intro-actions{flex-wrap:wrap}
 }
 @media(min-width:700px) and (max-height:760px) and (orientation:landscape){
- .atlas-intro h1{font-size:clamp(42px,2.5rem + 2vw,64px);margin:12px 0}
- .atlas-description{margin-bottom:12px}
+ .atlas-intro h1{font-size:clamp(42px,2.5rem + 2vw,64px);margin:var(--s3) 0}
+ .atlas-description{margin-bottom:var(--s3)}
  .atlas-step-icon{width:48px;height:48px}
  .atlas-steps{margin-bottom:14px}
 }
@@ -642,7 +642,7 @@ body.on-home .nav .atlas-search{width:auto;gap:10px;padding:0 16px}
 @media(prefers-reduced-motion:reduce){.atlas-anatomy{animation:none}}
 .atlas-step-arrow{position:absolute;top:22px;left:72%;color:var(--muted);opacity:.5}
 .atlas-step-arrow .icon{width:32px;height:24px}
-.atlas-cutaway{position:absolute;bottom:68px;right:16px;z-index:5;min-height:44px;border:1px solid var(--border2);border-radius:999px;padding:8px 14px;background:var(--card);color:var(--text);font:inherit;cursor:pointer}
+.atlas-cutaway{position:absolute;bottom:68px;right:16px;z-index:5;min-height:44px;border:1px solid var(--border2);border-radius:var(--pill);padding:var(--s2) 14px;background:var(--card);color:var(--text);font:inherit;cursor:pointer}
 
 @media(min-width:700px) and (orientation:landscape){
  #app[data-screen="home"] #homePage0 .home-wrap{grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pearl hero" "hello hello"}
@@ -662,9 +662,9 @@ body.on-home .nav-sub{display:block;overflow:hidden;text-overflow:ellipsis}
 #app[data-screen="home"] #homePage0 .hero-h1.hero-h1-long{font-size:clamp(30px,3.4vw,46px);line-height:1.05}
 
 @media(min-width:700px) and (max-height:1100px) and (orientation:portrait){
- #homePage0 .atlas-reading .hello{padding:8px 12px;align-items:center}
+ #homePage0 .atlas-reading .hello{padding:var(--s2) var(--s3);align-items:center}
  #homePage0 .atlas-reading .hello-ic,#homePage0 .atlas-reading .hello-txt>b{display:none}
- #homePage0 .atlas-reading .hello-txt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+ #homePage0 .atlas-reading .hello-txt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s3);align-items:center}
  #homePage0 .atlas-reading .hello-x{margin:0;align-self:center}
 }
 /* The model's invisible menu target must stay below its explicit controls. */
@@ -672,11 +672,11 @@ body.on-home .nav-sub{display:block;overflow:hidden;text-overflow:ellipsis}
 
 /* Round seven. Four labs in a row on a wide window, two by two in portrait. */
 @media(min-width:700px) and (orientation:portrait){.labs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.sessions-page{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-top:20px}
+.sessions-page{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-top:var(--s5)}
 /* The way back, at the top left of each screen that Labs, Brain or the header opens: an arrow and the name of the page it goes to. The same
    button in the same place on every one, and there whether or not the header's capsule names that page too (the owner's
    choice, December 2026). The Practice Lab draws its own to match (practice.css). */
-.home-wrap>.sb-back,.sessions-page>.sb-back,.echo-studio>.sb-back,.ns-screen>.sb-back{display:inline-flex;align-items:center;gap:6px;justify-self:start;min-height:44px;margin-bottom:8px}
+.home-wrap>.sb-back,.sessions-page>.sb-back,.echo-studio>.sb-back,.ns-screen>.sb-back{display:inline-flex;align-items:center;gap:6px;justify-self:start;min-height:44px;margin-bottom:var(--s2)}
 .sessions-page>.sb-back{margin-bottom:-6px}   /* the page's own gap does the rest */
 
 /* Study-tool icons greet once when Labs opens; interaction adds a small lift. */
@@ -694,7 +694,7 @@ body.on-home .nav-sub{display:block;overflow:hidden;text-overflow:ellipsis}
 /* Home monitor: keep the existing DPR-aware ECG renderer legible above the
    anatomy, without adding another animation loop or changing reader geometry. */
 #homePage0 .hero-ecg{top:12px;bottom:auto;left:0;right:auto;width:32%;min-width:100px;max-width:220px;height:112px!important;opacity:1;z-index:3;
- border:1px solid var(--border2);border-radius:16px;
+ border:1px solid var(--border2);border-radius:var(--r);
  background:var(--card);box-shadow:0 8px 28px rgba(0,0,0,.08);
  -webkit-mask-image:none;mask-image:none}
 #homePage0 .hero-ecg{background:color-mix(in srgb,var(--card) 80%,transparent);
@@ -720,30 +720,30 @@ body.on-home .nav-sub{display:block;overflow:hidden;text-overflow:ellipsis}
 #homePage0 .hero-ecg{top:auto;right:0;bottom:22%;left:0;width:100%;min-width:0;max-width:none;height:42%!important;opacity:.24;z-index:0;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
 #homePage0 .hero-live-status{left:24px;bottom:22px;font-family:inherit;font-style:normal}
 #homePage0 .hero-stats-row{display:flex;flex-wrap:wrap;gap:6px;font-size:var(--t-tiny)}
-#homePage0 .hero-greet{display:flex;align-items:center;gap:8px;font-size:var(--t-tiny);color:var(--teal-ink);margin-bottom:18px;letter-spacing:.13em;text-transform:uppercase;line-height:1.6}
+#homePage0 .hero-greet{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-tiny);color:var(--teal-ink);margin-bottom:18px;letter-spacing:.13em;text-transform:uppercase;line-height:1.6}
 #homePage0 .hero-greet .icon{flex:none}
-#homePage0 .hero-stats-row{margin-top:22px;gap:12px;max-width:100%;flex-wrap:wrap}
+#homePage0 .hero-stats-row{margin-top:22px;gap:var(--s3);max-width:100%;flex-wrap:wrap}
 #homePage0 .hero-stats-row .hl-item{flex:0 1 auto}
 #homePage0 .hero-stats-row .hl-item{display:inline-flex;gap:5px;min-width:0;min-height:0;padding:0;border:0;background:transparent;box-shadow:none}
 #homePage0 .hero-stats-row .hl-item b{font-size:var(--t-body)}
-#homePage0 .hero-stats-row .hl-due{padding:8px 12px;background:var(--teal-ink);color:var(--white);border-radius:999px}
+#homePage0 .hero-stats-row .hl-due{padding:var(--s2) var(--s3);background:var(--teal-ink);color:var(--white);border-radius:var(--pill)}
 #homePage0 .hero-stats-row .hl-due b{color:var(--white)}
 #homePage0 .pearl-card{border-radius:28px;box-shadow:0 18px 48px -36px var(--navy)}
-#homePage0 .hero-rhythm-label{font-size:var(--t-tiny);color:var(--muted);margin-bottom:12px}
+#homePage0 .hero-rhythm-label{font-size:var(--t-tiny);color:var(--muted);margin-bottom:var(--s3)}
 @media(min-width:700px) and (orientation:landscape){
  #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{grid-template-areas:"hero pearl" "hello hello";gap:18px}
 }
 @media(min-width:700px) and (orientation:portrait){
  #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{gap:14px}
  #app[data-screen="home"] #homePage0 .atlas-hero-summary{top:20px;right:48%;bottom:56px;left:26px;justify-content:flex-start}
- #homePage0 .hero-greet{margin:0 0 8px;letter-spacing:.06em}
- #homePage0 .hero-h1{font-size:40px}
- #homePage0 .hero-description{font-size:var(--t-body);margin:8px 0}
+ #homePage0 .hero-greet{margin:0 0 var(--s2);letter-spacing:.06em}
+ #homePage0 .hero-h1{font-size:var(--t-h1)}
+ #homePage0 .hero-description{font-size:var(--t-body);margin:var(--s2) 0}
  #homePage0 .hero-rhythm-label{margin:0}
  #homePage0 .hero-stats-row{display:none}
 }
 @media(min-width:700px) and (max-height:1100px) and (orientation:portrait){
- #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{gap:12px}
+ #app[data-screen="home"] #homePage0 .home-wrap.atlas-reading{gap:var(--s3)}
  #app[data-screen="home"] #homePage0 .atlas-hero-summary{top:14px;bottom:42px;left:22px}
  #homePage0 .hero-greet{display:none}
  #homePage0 .hero-h1{font-size:var(--t-h2)}
@@ -757,9 +757,9 @@ body.on-home .nav-sub{display:block;overflow:hidden;text-overflow:ellipsis}
 }
 /* Long pearls recover space before reducing readable text. */
 @media(min-width:700px){
- #app[data-screen="home"] #homePage0 .pearl-dense .pearl-main{padding:12px}
+ #app[data-screen="home"] #homePage0 .pearl-dense .pearl-main{padding:var(--s3)}
  #app[data-screen="home"] #homePage0 .pearl-dense .pearl-concept{font-size:var(--t-h4);margin:0 0 6px}
- #app[data-screen="home"] #homePage0 .pearl-dense .pearl-steps{gap:4px}
+ #app[data-screen="home"] #homePage0 .pearl-dense .pearl-steps{gap:var(--s1)}
  #app[data-screen="home"] #homePage0 .pearl-dense .pearl-step{padding:5px 10px}
 }
 
@@ -784,7 +784,7 @@ body.on-home .nav-sub{display:block;overflow:hidden;text-overflow:ellipsis}
 #homePage0 .hero-orbit{display:block;top:8%;bottom:30%;left:22%;right:22%;width:auto;height:auto;border:1px solid var(--teal3);border-radius:50%;background:none;opacity:.45}
 #homePage0 .hero-orbit span{animation:none;border-color:var(--border2)}
 #homePage0 .hero-heart-3d{z-index:2}
-#homePage0 .hero-ecg{z-index:3;border:1px solid var(--teal3);border-radius:16px;background:var(--card);box-shadow:inset 0 1px 0 var(--border2);opacity:.85}
+#homePage0 .hero-ecg{z-index:3;border:1px solid var(--teal3);border-radius:var(--r);background:var(--card);box-shadow:inset 0 1px 0 var(--border2);opacity:.85}
 #homePage0 .hero-live-status{z-index:4;letter-spacing:.08em}
 #homePage0 .hero-mechanics,#homePage0 .atlas-pause{box-shadow:inset 0 1px 0 var(--border2);border-color:var(--teal3)}
 #homePage0 .pearl-card{background:var(--card);border-color:var(--border2);box-shadow:inset 0 1px 0 var(--border2),0 16px 36px -28px var(--navy)}
@@ -796,18 +796,18 @@ body.on-home .nav-sub{display:block;overflow:hidden;text-overflow:ellipsis}
 @media(forced-colors:active){#homePage0 .hero-live::before,#homePage0 .hero-orbit{display:none}}
 
 /* A compact instrument panel: counts are measured study state, not a score. */
-#homePage0 .pearl-head{margin-bottom:8px}
+#homePage0 .pearl-head{margin-bottom:var(--s2)}
 #homePage0 .pearl-tag{font-size:var(--t-micro);letter-spacing:.16em}
-#app[data-screen="home"] #homePage0 .pearl-concept{margin:0 0 16px;font-weight:400}
+#app[data-screen="home"] #homePage0 .pearl-concept{margin:0 0 var(--s4);font-weight:400}
 #homePage0 .pearl-card .pearl-step{gap:10px}
-#homePage0 .pearl-card .pearl-step .pearl-role{line-height:1.4;margin-bottom:4px}
-#homePage0 .pearl-actions{gap:8px;padding-top:12px;margin-top:12px}
+#homePage0 .pearl-card .pearl-step .pearl-role{line-height:1.4;margin-bottom:var(--s1)}
+#homePage0 .pearl-actions{gap:var(--s2);padding-top:var(--s3);margin-top:var(--s3)}
 #homePage0 .pearl-actions button{min-height:44px}
 /* A long pearl in a short window, either way up: the landscape height is the one the question beside it is packed closer at. */
 @media(min-width:700px) and (max-height:1100px) and (orientation:portrait),(min-width:700px) and (max-height:800px) and (orientation:landscape){
  #app[data-screen="home"] #homePage0 .pearl-dense .pearl-concept{margin:0 0 6px}
- #app[data-screen="home"] #homePage0 .pearl-dense .pearl-steps{gap:2px}
- #app[data-screen="home"] #homePage0 .pearl-dense .pearl-step{gap:6px;padding:2px 6px}
+ #app[data-screen="home"] #homePage0 .pearl-dense .pearl-steps{gap:var(--s0)}
+ #app[data-screen="home"] #homePage0 .pearl-dense .pearl-step{gap:6px;padding:var(--s0) 6px}
  #homePage0 .pearl-card.pearl-dense .pearl-step .pearl-txt,
  #homePage0 .pearl-card.pearl-dense .pearl-body{line-height:1.35}
  #homePage0 .pearl-card.pearl-dense .pearl-actions{padding-top:6px;margin-top:6px}
@@ -872,7 +872,7 @@ html[data-theme="dark"] #app[data-screen="home"] #homePage0 .hero-live.has-medic
 #app[data-screen="home"] #homePage0 .hero-h1{display:block;margin:0 0 14px;font-family:'DM Serif Display',Georgia,serif;font-weight:400;
   font-size:clamp(44px,3.2rem + 1.4vw,68px);line-height:1;letter-spacing:-.02em;color:var(--text)}
 #app[data-screen="home"] #homePage0 .hero-owner{margin:0 0 10px;font-size:var(--t-meta);line-height:1.4;color:var(--muted)}
-#app[data-screen="home"] #homePage0 .hero-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 12px;max-width:none}
+#app[data-screen="home"] #homePage0 .hero-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px var(--s3);margin:0 0 var(--s3);max-width:none}
 /* The words in the text's own colour, as the numbers are: in the narrower hero on an iPad on its side the line wraps down
    beside the heart, where the hero's ground is darker, and muted they fell to 4.39:1 there with Apex open
    (verify-contrast). */
@@ -897,13 +897,13 @@ html[data-theme="dark"] #app[data-screen="home"] #homePage0 .hero-live.has-medic
 
 /* ── the pearl: a modest heading, its chapter beside the tag, and only the way into the note ── */
 #app[data-screen="home"] #homePage0 .pearl-card{border-radius:28px;overflow:hidden}
-#app[data-screen="home"] #homePage0 .pearl-concept{margin:0 0 12px;font-family:'DM Serif Display',Georgia,serif;font-weight:400;
+#app[data-screen="home"] #homePage0 .pearl-concept{margin:0 0 var(--s3);font-family:'DM Serif Display',Georgia,serif;font-weight:400;
   font-size:clamp(20px,1.1rem + .5vw,26px);line-height:1.2;letter-spacing:-.005em}
 /* The owner asked for a small pearl heading: the text scale (--pz, pearlScale) sized it from 28-48px up to 1.3 times, and
    on an iPad upright it stood at 48px over the steps. Here it is the heading of a card, which the scale only nudges. */
 #app[data-screen="home"] #homePage0 .pearl-card .pearl-concept{font-size:calc(clamp(22px,1.2rem + .5vw,28px) * min(var(--pz,1),1.12))}
 #app[data-screen="home"] #homePage0 .pearl-cap{padding:0;border:0;background:none;font-size:var(--t-micro);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-#app[data-screen="home"] #homePage0 .pearl-actions{justify-content:flex-end;border-top:0;padding-top:4px;margin-top:6px}
+#app[data-screen="home"] #homePage0 .pearl-actions{justify-content:flex-end;border-top:0;padding-top:var(--s1);margin-top:6px}
 /* The note's figure, on an iPad: a strip at the card's foot, its picture on a white mat at the left, its label and two
    lines of its caption beside it, the whole strip the way to the figure full size. The band it replaces took up to two
    fifths of the card for a picture too small to read and cut its caption at the card's edge; the strip is the height of
@@ -963,22 +963,22 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
   body:not(.home-dashboard-active) #app[data-screen="home"] .home-pages{padding-bottom:calc(max(14px,var(--sab)) + 60px)}
   #app[data-screen="home"] #homePage0{padding-bottom:max(24px,var(--sab))}
 }
-.home-doors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+.home-doors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3);margin:0}
 #app[data-screen="home"] #homePage0 .home-doors{grid-column:1/-1}
-.home-door{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 18px;border-radius:20px;cursor:pointer;
+.home-door{display:flex;align-items:center;gap:var(--s3);min-height:56px;padding:var(--s3) 18px;border-radius:20px;cursor:pointer;
   font:inherit;text-align:left;color:var(--text);border:1px solid var(--gl-edge,var(--border2));
   background:linear-gradient(155deg,var(--gl-hi,transparent),transparent 60%),var(--gl-bg,var(--card));
   box-shadow:inset 0 1px 0 var(--gl-hi,transparent),var(--gl-drop,none);
   backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
 .home-door>.icon:first-child{color:var(--teal-ink);flex:none}
 .home-door>.icon:last-child{margin-left:auto;color:var(--muted);flex:none}
-.home-door span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.home-door span{display:flex;flex-direction:column;gap:var(--s0);min-width:0}
 .home-door b{font-size:var(--t-body);font-weight:700}
 .home-door i{font-style:normal;font-size:var(--t-tiny);color:var(--muted)}
 .home-door:focus-visible,.home-back:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px}
 /* The way back stands at the top right of Brain and Labs, beside their heading, which wraps around it: it adds no height
    to a page that fits one screen (verify-homepager), and covers none of its words at a phone's width. */
-.home-back{float:right;position:relative;z-index:2;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0 0 8px 16px;padding:0 16px;border-radius:999px;cursor:pointer;
+.home-back{float:right;position:relative;z-index:2;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0 0 var(--s2) var(--s4);padding:0 var(--s4);border-radius:var(--pill);cursor:pointer;
   font:inherit;font-size:var(--t-meta);font-weight:700;color:var(--teal-ink);border:1px solid var(--gl-edge,var(--border2));
   background:var(--gl-bg,var(--card));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 @media(hover:hover){.home-door:hover,.home-back:hover{border-color:var(--teal)}}
@@ -994,7 +994,7 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
   #app[data-screen="home"] #homePage0 .hero-heart-plate,#app[data-screen="home"] #homePage0 .hero-heart-3d,#app[data-screen="home"] #homePage0 .hero-heart-hit{
     top:8px;right:3%;bottom:auto;left:auto;width:min(32%,280px);height:calc(100% - 16px)}
   #app[data-screen="home"] #homePage0 .home-doors{grid-area:doors}
-  #app[data-screen="home"] #homePage0 .hero-live{min-height:0;padding:20px 26px 0}
+  #app[data-screen="home"] #homePage0 .hero-live{min-height:0;padding:var(--s5) 26px 0}
   #app[data-screen="home"] #homePage0 .hero-h1{font-size:clamp(38px,2.4rem + 1vw,58px);margin-bottom:10px}
   #app[data-screen="home"] #homePage0 .hero-greet{margin-bottom:6px}
   #app[data-screen="home"] #homePage0 .hero-line{margin-bottom:6px}
@@ -1005,25 +1005,25 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
   #app[data-screen="home"] #homePage0 .hero-live{display:flex;flex-direction:column;padding-bottom:0!important}
   #app[data-screen="home"] #homePage0 .hero-inner{order:1;flex:none;top:auto;bottom:auto}
   #app[data-screen="home"] #homePage0 .hero-ecg{order:2;position:relative;left:auto;right:auto;bottom:auto;flex:1 1 auto;
-    flex-basis:40px;min-height:40px;height:40px!important;width:calc(100% + 52px);margin:4px -26px 8px}
-  #app[data-screen="home"] #homePage0 .home-door{min-height:48px;padding:8px 16px}
+    flex-basis:40px;min-height:40px;height:40px!important;width:calc(100% + 52px);margin:var(--s1) -26px var(--s2)}
+  #app[data-screen="home"] #homePage0 .home-door{min-height:48px;padding:var(--s2) var(--s4)}
 }
 
 /* The first day's welcome in the question of the day's place beside the pearl (src/app/home.js): a card of its own, with
    its icon and heading back, which the reading layout's one-line strip hides. */
 #app[data-screen="home"] #homePage0 .home-duo>.hello{grid-area:auto;margin:0;min-width:0;min-height:0;overflow:auto;flex-direction:column;
-  align-items:flex-start;justify-content:center;gap:14px;padding:24px;border-radius:24px}
+  align-items:flex-start;justify-content:center;gap:14px;padding:var(--s6);border-radius:24px}
 #app[data-screen="home"] #homePage0 .home-duo>.hello .hello-ic{display:grid;width:40px;height:40px}
-#app[data-screen="home"] #homePage0 .home-duo>.hello .hello-txt{display:flex;flex-direction:column;gap:8px}
+#app[data-screen="home"] #homePage0 .home-duo>.hello .hello-txt{display:flex;flex-direction:column;gap:var(--s2)}
 #app[data-screen="home"] #homePage0 .home-duo>.hello .hello-txt>b{display:block;font-size:var(--t-h4)}
 #app[data-screen="home"] #homePage0 .home-duo>.hello .hello-txt>i{font-size:var(--t-body);line-height:1.55}
-#homePage0 .hello-study{display:inline-flex;align-items:center;justify-content:center;gap:8px;align-self:flex-start;
-  min-height:44px;margin-top:8px;padding:8px 16px;border:0;border-radius:14px;cursor:pointer;
+#homePage0 .hello-study{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);align-self:flex-start;
+  min-height:44px;margin-top:var(--s2);padding:var(--s2) var(--s4);border:0;border-radius:14px;cursor:pointer;
   background:var(--primary);color:var(--on-primary);font:inherit;font-size:var(--t-meta);font-weight:700}
 #app[data-screen="home"] #homePage0 .home-duo>.hello .hello-x{align-self:flex-start;margin:0;min-height:44px}
 @media(max-width:699px){
-  #app[data-screen="home"] #homePage0 .home-wrap>.hello{margin-bottom:16px}
-  #app[data-screen="home"] #homePage0 .home-duo>.hello{order:-1;padding:16px}
+  #app[data-screen="home"] #homePage0 .home-wrap>.hello{margin-bottom:var(--s4)}
+  #app[data-screen="home"] #homePage0 .home-duo>.hello{order:-1;padding:var(--s4)}
   #app[data-screen="home"] #homePage0 .home-duo>.hello .hello-ic{display:none}
   #homePage0 .hello-txt>b{order:-2}
   #homePage0 .hello-study{order:-1;margin:0}
@@ -1035,8 +1035,8 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
    Home's one filled button (src/core/nextstep.js), under the greeting and above the rhythm's name: the name changes with
    the rhythm and can take two lines, so nothing above the button ever changes height while Home stands, and it never
    moves under the finger (verify-homestart). As wide as its words, inside the words' column, clear of the heart. */
-.hero-next{display:inline-flex;align-items:center;gap:12px;max-width:100%;min-height:48px;margin:0 0 14px;padding:6px 14px 6px 18px;
-  border:0;border-radius:16px;cursor:pointer;font:inherit;text-align:left;color:var(--on-primary);background:var(--primary);
+.hero-next{display:inline-flex;align-items:center;gap:var(--s3);max-width:100%;min-height:48px;margin:0 0 14px;padding:6px 14px 6px 18px;
+  border:0;border-radius:var(--r);cursor:pointer;font:inherit;text-align:left;color:var(--on-primary);background:var(--primary);
   box-shadow:0 12px 24px -16px var(--primary)}
 .hero-next>span{min-width:0}
 .hero-next b,.hero-next i{display:block;font-style:normal;line-height:1.3;overflow-wrap:break-word}
@@ -1045,12 +1045,12 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 .hero-next .icon{flex:none;width:20px;height:20px}
 .hero-next:active{transform:scale(.985)}
 .hero-next:focus-visible{outline:2.5px solid var(--teal);outline-offset:3px}
-@media(min-width:700px) and (orientation:portrait){.hero-next{margin-bottom:8px}}
+@media(min-width:700px) and (orientation:portrait){.hero-next{margin-bottom:var(--s2)}}
 /* A window too short for one screen, which scrolls (a phone on its side): the narrow hero is taller by the button, whose
    words take the arrow's room. */
 @media(min-width:700px) and (max-height:650px) and (orientation:landscape){
   #app[data-screen="home"] #homePage0 .hero-next-on{min-height:490px}
-  .hero-next{padding:6px 12px}.hero-next>.icon{display:none}
+  .hero-next{padding:6px var(--s3)}.hero-next>.icon{display:none}
 }
 /* On a phone the button takes the width, under the words and the heart, where a thumb is; so the rhythm's name goes above
    it there, in a place kept for its two lines, and the heart keeps the size it had before the hero grew (the table of the
@@ -1060,7 +1060,7 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
   #homePage0 .hero-inner>*{flex:none}
   #app[data-screen="home"] #homePage0 .hero-greet,#app[data-screen="home"] #homePage0 .hero-h1,
   #app[data-screen="home"] #homePage0 .hero-rhythm-label{max-width:64%}
-  .hero-next{order:1;width:100%;max-width:420px;margin:12px 0 0}
+  .hero-next{order:1;width:100%;max-width:420px;margin:var(--s3) 0 0}
   .hero-next>.icon{margin-left:auto}
   .hero-next~.hero-rhythm-label{min-height:3em}
 }
@@ -1072,7 +1072,7 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
    Inside the duo the pearl's card is a cell, not the page grid's "pearl" area it is elsewhere. On an iPad mini upright
    (under 800px) the pearl takes the wider share: at half of 744px the owner's longer pearls ran 61px past their card
    in CI's fonts (verify-pearl), and the question's options scroll in their own card where a pearl cannot. */
-#app[data-screen="home"] #homePage0 .home-duo{grid-area:pearl;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-height:0;min-width:0}
+#app[data-screen="home"] #homePage0 .home-duo{grid-area:pearl;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);min-height:0;min-width:0}
 #app[data-screen="home"] #homePage0 .home-duo>.pearl-card{grid-area:auto;height:auto;min-height:0}
 @media(min-width:700px) and (orientation:portrait){
   #app[data-screen="home"] #homePage0 .home-duo{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%}
@@ -1093,12 +1093,12 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 .duo-tabs{display:none}
 @media(min-width:700px) and (max-width:799px) and (orientation:portrait){
   #app[data-screen="home"] #homePage0 .home-duo{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px}
-  #app[data-screen="home"] #homePage0 .duo-tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--teal4);justify-self:start}
+  #app[data-screen="home"] #homePage0 .duo-tabs{display:flex;gap:var(--s1);padding:var(--s1);border-radius:var(--pill);background:var(--teal4);justify-self:start}
   #app[data-screen="home"] #homePage0 .home-duo[data-view="q"]>.pearl-card{display:none}
   #app[data-screen="home"] #homePage0 .home-duo:not([data-view="q"])>#dailyQ,
   #app[data-screen="home"] #homePage0 .home-duo:not([data-view="q"])>#homeHello{display:none}
 }
-.duo-tab{min-height:44px;padding:0 18px;border:0;border-radius:999px;cursor:pointer;font:inherit;font-size:var(--t-meta);font-weight:700;
+.duo-tab{min-height:44px;padding:0 18px;border:0;border-radius:var(--pill);cursor:pointer;font:inherit;font-size:var(--t-meta);font-weight:700;
   color:var(--teal-ink);background:transparent}
 .duo-tab[aria-pressed="true"]{color:var(--white);background:var(--teal-ink)}
 .duo-tab:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px}
@@ -1120,20 +1120,20 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 /* ── The question of the day ──
    Compact everywhere (December 2026): the options keep the 44px a finger needs and little more, so all five fit beside
    the pearl down to a short iPad on its side (1024x768, verify-homepager). */
-.dq-card{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px 16px;border-radius:24px;color:var(--text);
+.dq-card{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px var(--s4);border-radius:24px;color:var(--text);
   border:1px solid var(--gl-edge,var(--border2));background:var(--gl-bg,var(--card));box-shadow:var(--gl-drop,none)}
 /* No heading rows (the owner's choice, December 2026): Another is a round button at the end of the actions, the streak
    beside it. */
-.dq-another{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;margin-left:auto;padding:0;border-radius:999px;cursor:pointer;
+.dq-another{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;margin-left:auto;padding:0;border-radius:var(--pill);cursor:pointer;
   color:var(--muted);background:transparent;border:1px solid var(--border2)}
 .dq-streak{display:inline-flex;align-items:center;gap:3px;margin-left:auto;font-size:var(--t-meta);font-weight:700;color:var(--amber-ink)}
 .dq-streak+.dq-another{margin-left:0}
 .dq-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .dq-stem{margin:0 0 10px;font-size:var(--t-lead);line-height:1.45}
-.dq-verdict{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:var(--t-meta);font-weight:700}
+.dq-verdict{display:flex;align-items:center;gap:var(--s2);margin:0 0 10px;font-size:var(--t-meta);font-weight:700}
 .dq-verdict.ok{color:var(--green-ink)}.dq-verdict.no{color:var(--red-ink)}
 .dq-opts{display:grid;gap:6px}
-.dq-opt{display:flex;align-items:flex-start;gap:12px;width:100%;min-height:44px;padding:8px 12px;border-radius:14px;cursor:pointer;
+.dq-opt{display:flex;align-items:flex-start;gap:var(--s3);width:100%;min-height:44px;padding:var(--s2) var(--s3);border-radius:14px;cursor:pointer;
   font:inherit;font-size:var(--t-body);line-height:1.4;text-align:left;color:var(--text);background:var(--card);border:1px solid var(--border2)}
 /* A short landscape tablet can have five three-line options below a long stem.
    Keep the 44px minimum target even when a choice fits on one line. */
@@ -1144,17 +1144,17 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 @media(min-width:700px) and (orientation:landscape) and (max-height:800px){
   .dq-card{padding:10px}
   .dq-stem{font-size:var(--t-body);line-height:1.3;margin-bottom:6px}
-  .dq-opts{gap:4px}
-  .dq-opt{line-height:1.2;padding:2px 8px;gap:6px}
+  .dq-opts{gap:var(--s1)}
+  .dq-opt{line-height:1.2;padding:var(--s0) var(--s2);gap:6px}
 }
 .dq-opt:disabled{cursor:default}
-.dq-l{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;font-weight:700;font-size:var(--t-tiny);color:var(--muted);background:var(--teal4)}
+.dq-l{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:var(--r3);font-weight:700;font-size:var(--t-tiny);color:var(--muted);background:var(--teal4)}
 .dq-t{flex:1 1 auto;min-width:0}
 .dq-pct{flex:none;margin-left:auto;font-size:var(--t-tiny);font-weight:700;color:var(--muted)}
 .dq-opt.ok{border-color:var(--green-b);background:var(--green-bg)}.dq-opt.ok .dq-l{color:var(--white);background:var(--green-ink)}
 .dq-opt.no{border-color:var(--red-b);background:var(--red-bg)}.dq-opt.no .dq-l{color:var(--white);background:var(--red-ink)}
 .dq-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
-.dq-open,.dq-ask{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:14px;cursor:pointer;font:inherit;font-size:var(--t-meta);font-weight:700}
+.dq-open,.dq-ask{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 var(--s3);border-radius:14px;cursor:pointer;font:inherit;font-size:var(--t-meta);font-weight:700}
 /* The filled button on Home is the next step's (DESIGN.md: one to a screen). */
 .dq-open{color:var(--teal-ink);background:transparent;border:1px solid var(--border2)}
 .dq-ask{color:var(--text);background:transparent;border:1px solid var(--border2)}
@@ -1165,13 +1165,13 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 
 /* ── The Mastery door: the bullseye and where to go, the Labs door beside it in words alone ── */
 #app[data-screen="home"] #homePage0 .home-doors{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}
-.home-door-mastery{gap:16px;padding:10px 18px 10px 12px}
+.home-door-mastery{gap:var(--s4);padding:10px 18px 10px var(--s3)}
 .home-bullseye{flex:none;display:block;width:84px;height:84px}
-.hm-text{display:flex;flex-direction:column;gap:2px;min-width:0}
-.home-door .hm-stats{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
+.hm-text{display:flex;flex-direction:column;gap:var(--s0);min-width:0}
+.home-door .hm-stats{display:flex;flex-direction:row;flex-wrap:wrap;gap:var(--s1) var(--s3);margin-top:var(--s1)}
 .home-door .hm-stats em{font-style:normal;font-size:var(--t-tiny);color:var(--muted)}
 .home-door .hm-stats strong{font-size:var(--t-meta);font-weight:800;color:var(--teal-ink)}
-.home-door .hm-weak{display:flex;flex-direction:row;flex-wrap:wrap;gap:2px 12px;font-size:var(--t-tiny);color:var(--muted)}
+.home-door .hm-weak{display:flex;flex-direction:row;flex-wrap:wrap;gap:var(--s0) var(--s3);font-size:var(--t-tiny);color:var(--muted)}
 .home-door .hm-weak>span{display:inline-flex;flex-direction:row;align-items:center;gap:5px;white-space:nowrap}
 .home-door .hm-weak b{font-size:inherit;font-weight:700;color:var(--text)}
 .home-door .hm-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c)}
@@ -1181,7 +1181,7 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
   .home-bullseye{width:72px;height:72px}
 }
 @media(min-width:700px) and (orientation:portrait){
-  #app[data-screen="home"] #homePage0 .home-door-mastery{min-height:96px;padding:8px 16px 8px 10px}
+  #app[data-screen="home"] #homePage0 .home-door-mastery{min-height:96px;padding:var(--s2) var(--s4) var(--s2) 10px}
 }
 
 /* ── The heart, still and beating (the owner's choice, December 2026) ──
@@ -1201,8 +1201,8 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 #app[data-screen="home"] #homePage0 .pearl-cap{white-space:normal;overflow-wrap:break-word;letter-spacing:.08em;overflow:visible}
 #homePage0 .pearl-next{min-width:44px;min-height:44px}
 #app[data-screen="home"] #homePage0 .pearl-actions{justify-content:flex-start}
-#homePage0 .pearl-open{padding:0 12px;border:1px solid var(--border2);border-radius:14px}
-#homePage0 .dq-actions{gap:8px}
+#homePage0 .pearl-open{padding:0 var(--s3);border:1px solid var(--border2);border-radius:14px}
+#homePage0 .dq-actions{gap:var(--s2)}
 #homePage0 .dq-streak{margin-left:0}
 #homePage0 .dq-streak+.dq-another{margin-left:auto}
 
@@ -1289,14 +1289,14 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
   box-shadow:inset 0 1px 0 var(--gl-rim),0 18px 36px -28px rgba(46,18,78,.55);-webkit-backdrop-filter:none;backdrop-filter:none;
   transition:transform .3s var(--spring,ease),box-shadow .3s}
 #app[data-screen="home"] #homePage0 .home-door-labs,#app[data-screen="home"] #homePage0 .home-door-apex{
-  display:flex;flex-direction:row;align-items:flex-end;justify-content:flex-start;gap:12px;min-height:96px;padding:14px 16px;
+  display:flex;flex-direction:row;align-items:flex-end;justify-content:flex-start;gap:var(--s3);min-height:96px;padding:14px var(--s4);
   border:0;border-radius:22px;text-align:left;color:var(--door-ink);background:var(--door-bg);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 22px 40px -26px var(--door-glow)}
 #homePage0 .home-door-labs::after,#homePage0 .home-door-apex::after{content:'';position:absolute;top:0;left:-70%;width:45%;height:100%;
   pointer-events:none;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.16),rgba(255,255,255,0));
   transform:skewX(-18deg);animation:labShine 7s ease-in-out infinite}
 #homePage0 .home-door-apex::after{animation-delay:3s}
-#homePage0 .home-door .hd-txt{position:relative;display:flex;flex-direction:column;gap:2px;min-width:0}
+#homePage0 .home-door .hd-txt{position:relative;display:flex;flex-direction:column;gap:var(--s0);min-width:0}
 #homePage0 .home-door-labs b,#homePage0 .home-door-apex b{font-size:var(--t-body);line-height:1.2;color:var(--door-ink)}
 #homePage0 .home-door-labs i,#homePage0 .home-door-apex i{color:rgba(255,255,255,.78);line-height:1.3}
 #homePage0 .home-shortcut-icon{position:relative;display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:14px;
@@ -1307,7 +1307,7 @@ body.on-home .ai-fab{backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-f
 @media(max-width:699px){
   #homePage0 .hd-art{display:none}
   #app[data-screen="home"] #homePage0 .home-door-labs,#app[data-screen="home"] #homePage0 .home-door-apex{
-    flex-direction:column;align-items:flex-start;padding:14px;gap:8px}
+    flex-direction:column;align-items:flex-start;padding:14px;gap:var(--s2)}
 }
 #homePage0 .hd-art path{stroke-dasharray:38 62;animation:labTrace 2.8s linear infinite;filter:drop-shadow(0 0 4px rgba(94,234,212,.9))}
 #homePage0 .hd-orb{position:absolute;top:-26px;right:-18px;width:104px;height:104px;border-radius:50%;pointer-events:none;
@@ -1343,7 +1343,7 @@ body.on-home.home-dashboard-active #aiFab{display:none!important}
    is every bank imported in the public app (docs/PUBLIC-APP.md). The area is asked for with the page's two ids: an iPad
    on its side gives every child but the hero and the pearl's card the whole row (grid-column:1/-1, by one id), and with
    this column only one class strong, the block ran under the hero (verify-homepager measures it). */
-.home-without-pearl{grid-area:pearl;display:flex;flex-direction:column;gap:16px;min-width:0;min-height:0;overflow:auto}
+.home-without-pearl{grid-area:pearl;display:flex;flex-direction:column;gap:var(--s4);min-width:0;min-height:0;overflow:auto}
 #app[data-screen="home"] #homePage0 .home-wrap>.home-without-pearl{grid-area:pearl}
 .home-without-pearl>.dq-card,.home-without-pearl>.atlas-intro{flex:none}
 #homePage0 .dq-actions{justify-content:space-between}
@@ -1379,11 +1379,11 @@ html[data-palette="ink"] #homePage0 .hd-art path,html[data-palette="amber"] #hom
 .inspect-hint{position:absolute;top:max(18px,env(safe-area-inset-top));left:20px;right:76px;margin:0;pointer-events:none;font-size:var(--t-meta);color:var(--muted)}
 .inspect-x{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:grid;place-items:center;
   width:44px;height:44px;padding:0;border-radius:50%;cursor:pointer;color:var(--text);background:var(--card);border:1px solid var(--border2)}
-.inspect-card{position:absolute;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:440px;margin:0 auto;padding:16px 18px;
+.inspect-card{position:absolute;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:440px;margin:0 auto;padding:var(--s4) 18px;
   border-radius:22px;color:var(--text);background:var(--card);border:1px solid var(--border2);box-shadow:0 18px 40px -18px rgba(0,0,0,.45)}
 .inspect-card[hidden]{display:none}
 .inspect-h{margin:0 0 6px;font-size:var(--t-lead);font-weight:700}
-.inspect-p{margin:0 0 12px;line-height:1.5}
+.inspect-p{margin:0 0 var(--s3);line-height:1.5}
 .inspect-go{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:14px;border:0;cursor:pointer;
   font:inherit;font-weight:700;color:var(--on-primary);background:var(--primary)}
 .inspect button:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px}

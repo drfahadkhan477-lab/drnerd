@@ -17,14 +17,14 @@ html[data-theme="dark"] .q-card{--wash:22%}
   background:color-mix(in srgb, var(--acc) 12%, var(--card));
   color:var(--teal-ink); border:1.5px solid color-mix(in srgb, var(--acc) 38%, var(--border));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.4);
-  font-weight:800; font-size:13px}
+  font-weight:800; font-size:var(--t-meta)}
 /* The older spelling of the color-mix() above: see the note in app/css/cardiac.css. */
 @supports not (color:color-mix(in srgb,red,blue)){.opt-letter{background:var(--card);border:1.5px solid var(--border)}}
 html[data-theme="dark"] .opt-letter{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 @media(prefers-color-scheme:dark){html:not([data-theme]) .opt-letter{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}}
 
 /* option cards: layered depth, accent bar on hover/focus, smoother press */
-.opt{position:relative;border-radius:16px;overflow:hidden;
+.opt{position:relative;border-radius:var(--r);overflow:hidden;
   box-shadow:0 1px 2px rgba(15,30,61,.03);
   transition:transform .2s var(--spring),box-shadow .22s var(--glide),border-color .2s,background .2s}
 .opt::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
@@ -33,7 +33,7 @@ html[data-theme="dark"] .opt-letter{box-shadow:inset 0 1px 0 rgba(255,255,255,.0
 .opt:not(:disabled):active::before{transform:scaleY(1)}@media (hover:hover){.opt:not(:disabled):hover::before{transform:scaleY(1)}}
 @media (hover:hover){.opt:not(:disabled):hover{box-shadow:0 6px 18px rgba(15,30,61,.09)}}
 .opt:not(:disabled):active{transform:scale(.985)}
-.opt.correct,.opt.wrong{border-radius:16px}
+.opt.correct,.opt.wrong{border-radius:var(--r)}
 .opt.correct::before{background:var(--green);transform:scaleY(1)}
 .opt.wrong::before{background:var(--red);transform:scaleY(1)}
 .opt.correct .opt-letter{box-shadow:0 0 0 4px var(--green-bg),inset 0 1px 0 rgba(255,255,255,.3)}
@@ -42,7 +42,7 @@ html[data-theme="dark"] .opt-letter{box-shadow:inset 0 1px 0 rgba(255,255,255,.0
 /* reveal header: icon-in-circle instead of a bare floating emoji */
 .reveal-header{position:relative;overflow:hidden}
 .reveal-icon{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;
-  justify-content:center;font-size:19px;flex-shrink:0;background:rgba(255,255,255,.55)}
+  justify-content:center;font-size:var(--t-lead);flex-shrink:0;background:rgba(255,255,255,.55)}
 html[data-theme="dark"] .reveal-icon{background:rgba(255,255,255,.08)}
 @media(prefers-color-scheme:dark){html:not([data-theme]) .reveal-icon{background:rgba(255,255,255,.08)}}
 .reveal-header.ok .reveal-icon{animation:popIn .4s var(--spring) both}
@@ -75,7 +75,7 @@ html[data-theme="dark"] .reveal-icon{background:rgba(255,255,255,.08)}
 .mast-ico .icon{width:19px;height:19px}
 .fc-badge .icon,.hit-fig .icon{width:12px;height:12px;stroke-width:2.2}
 .reveal-icon .icon{width:22px;height:22px}
-.ai-fab .icon{width:16px;height:16px;margin-right:2px}
+.ai-fab .icon{width:16px;height:16px;margin-right:var(--s0)}
 .opt-letter-x .icon{width:14px;height:14px}
 .q-tag .icon,.hit-flag .icon{width:12px;height:12px}
 .trophy-ico .icon{width:34px;height:34px}
@@ -123,14 +123,14 @@ html[data-theme="dark"] .reveal-icon{background:rgba(255,255,255,.08)}
   .opt:hover:not(:disabled){box-shadow:var(--e2);transform:translateX(2px)}
   /* no width to restore: the stripe reveals with transform */
 }
-.opt-letter{min-width:28px;height:28px;border-radius:9px;font-size:11px;
+.opt-letter{min-width:28px;height:28px;border-radius:9px;font-size:var(--t-tiny);
   border-color:color-mix(in srgb, var(--acc,var(--border)) 35%, var(--border))}
 @supports not (color:color-mix(in srgb,red,blue)){.opt-letter{border-color:var(--border)}}
 /* The letter is text: --acc tints the badge and its border, --teal-ink writes the letter (as --acc it read 3.8:1). */
 @media (hover:hover){.opt:not(:disabled):hover .opt-letter{border-color:var(--acc,var(--teal));color:var(--teal-ink)}}
 
 /* progress bar: gradient fill instead of a flat tint */
-.prog-track{background:var(--border2);border-radius:99px;overflow:hidden}
+.prog-track{background:var(--border2);border-radius:var(--pill);overflow:hidden}
 .prog-fill{background:linear-gradient(90deg,var(--teal),var(--progress-highlight));box-shadow:0 0 10px rgba(45,212,191,.35)}
 
 /* stem card: a touch more presence */

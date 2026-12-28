@@ -1,33 +1,33 @@
 /* ═══ TABLET / iPAD (768px – 1180px) ═══ */
 @media(min-width:768px){
-  body{font-size:16px}
-  #app{max-width:900px;padding:0 24px}
+  body{font-size:var(--t-body)}
+  #app{max-width:900px;padding:0 var(--s6)}
   .nav{padding-left:max(28px,var(--sal));padding-right:max(28px,var(--sar))}
-  .nav-title{font-size:16px}
-  .nav-sub{font-size:11px}
-  .hero{padding:32px 36px 28px}
-  .hero-title{font-size:28px}
-  .hero-sub{font-size:13px}
-  .hs-val{font-size:28px}
-  .hero-stats{gap:32px}
-  .ch-grid{grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .nav-title{font-size:var(--t-body)}
+  .nav-sub{font-size:var(--t-tiny)}
+  .hero{padding:var(--s8) 36px var(--s7)}
+  .hero-title{font-size:var(--t-h3)}
+  .hero-sub{font-size:var(--t-meta)}
+  .hs-val{font-size:var(--t-h3)}
+  .hero-stats{gap:var(--s8)}
+  .ch-grid{grid-template-columns:1fr 1fr 1fr;gap:var(--s3)}
   .ch-card.full{grid-column:1/-1}
   .ch-card.missed-card{grid-column:1/-1}
-  .ch-icon{font-size:28px}
-  .ch-name{font-size:13px}
-  .ch-count{font-size:13px}
-  .q-card{font-size:16px;padding:24px 28px}
+  .ch-icon{font-size:var(--t-h3)}
+  .ch-name{font-size:var(--t-meta)}
+  .ch-count{font-size:var(--t-meta)}
+  .q-card{font-size:var(--t-body);padding:var(--s6) var(--s7)}
   .opt{padding:15px 18px;gap:14px}
-  .opt-letter{min-width:30px;height:30px;font-size:13px;border-radius:9px}
-  .reveal-body{padding:20px 24px}
-  .exp-text{font-size:16px}
+  .opt-letter{min-width:30px;height:30px;font-size:var(--t-meta);border-radius:9px}
+  .reveal-body{padding:var(--s5) var(--s6)}
+  .exp-text{font-size:var(--t-body)}
   .score-circle{width:140px;height:140px}
-  .score-pct{font-size:33px}
-  .score-msg{font-size:19px}
-  .chp-name{font-size:13px}
-  .chp-pct{font-size:16px}
-  .btn{padding:17px;font-size:16px}
-  .kb-hint{font-size:11px}
+  .score-pct{font-size:var(--t-h2)}
+  .score-msg{font-size:var(--t-lead)}
+  .chp-name{font-size:var(--t-meta)}
+  .chp-pct{font-size:var(--t-body)}
+  .btn{padding:17px;font-size:var(--t-body)}
+  .kb-hint{font-size:var(--t-tiny)}
 }
 
 /* ── the home screen fills a landscape iPad ─────────────────────────────────
@@ -63,7 +63,7 @@
        own card, which the rule on .pearl-card below is what enforces. */
     min-height:calc(100vh - var(--navh) - var(--sat) - 40px);
     min-height:calc(100dvh - var(--navh) - var(--sat) - 40px);
-    padding:16px 0 20px}
+    padding:var(--s4) 0 var(--s5)}
   #app[data-screen="home"] .hero-live{grid-area:hero;margin:0}
   /* SIZED BY THE GRID, NOT BY ITS TEXT. min-height:0 here and on
      .pearl-main below only remove the card's MINIMUM contribution. The grid
@@ -101,19 +101,19 @@
 /* iPAD landscape / iPad Pro */
 @media(min-width:1024px){
   #app{max-width:960px}
-  .hero-title{font-size:33px}
-  .q-card{font-size:16px}
+  .hero-title{font-size:var(--t-h2)}
+  .q-card{font-size:var(--t-body)}
 }
 
 /* Mobile small */
 @media(max-width:380px){
-  #app{padding:0 12px}
+  #app{padding:0 var(--s3)}
   .nav{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar))}
-  .hero{padding:20px 18px}
-  .hero-title{font-size:19px}
+  .hero{padding:var(--s5) 18px}
+  .hero-title{font-size:var(--t-lead)}
   .ch-grid{grid-template-columns:1fr 1fr}
-  .q-card{font-size:13px;padding:16px}
-  .opt{padding:11px 12px}
+  .q-card{font-size:var(--t-meta);padding:var(--s4)}
+  .opt{padding:11px var(--s3)}
 }
 
 /* Safe area insets for iPad notch/home bar. The bar handles its own — see
