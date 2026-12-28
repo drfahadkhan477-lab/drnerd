@@ -383,7 +383,10 @@ head('two pull requests in one hot file are told of each other');
   ok('a name with no folder is in the one before it, a command is not a file, and the table ends with its section', JSON.stringify(T.map(s => s.files)) === '[["src/a.js","src/b*.js","lib/c.js"],["two.js"]]', JSON.stringify(T.map(s => s.files)));
   ok('* stays within a folder, and a dot is a dot', O.matches('src/b*.js', 'src/bcd.js') && !O.matches('src/b*.js', 'src/b/c.js') && !O.matches('src/a.js', 'src/axjs'));
   const r = O.compare(['src/a.js', 'docs/x.md'], [{ number: 7, files: ['src/a.js', 'src/bb.js'] }, { number: 8, files: ['src/bc.js'] }, { number: 9, files: ['docs/x.md', 'two.js'] }], T);
-  ok('the same hot file is named with its pull request, another file of the seam apart from it, and nothing else', JSON.stringify([r.same, r.near]) === '[[{"file":"src/a.js","seam":"Zq","prs":[7]}],[{"seam":"Zq","prs":[8]}]]', JSON.stringify([r.same, r.near]));
+  ok('the same hot file is named with its pull request, another file of the seam apart from it, and nothing else', JSON.stringify([r.same, r.near]) === '[[{"file":"src/a.js","seams":["Zq"],"prs":[7]}],[{"seam":"Zq","prs":[8]}]]', JSON.stringify([r.same, r.near]));
+
+  const two = O.compare(['src/core/refassets.js'], [{ number: 5, files: ['src/core/apexcontext.js'] }, { number: 6, files: ['src/core/bankstore.js'] }], map).near;
+  ok('a file in two seams is compared in both', JSON.stringify(two.map(n => n.prs)) === '[[6],[5]]', JSON.stringify(two));
 
   const said = b => O.unclaimed(r, O.claim(b));
   ok('a claim that names the file and the pull request leaves nothing to say', !said('- Affected areas: Owns: `src/a.js`, `lib/*.js`; overlaps: #7').length && !said('Owns: src/*.js; overlaps: #7, #12').length);
@@ -403,6 +406,9 @@ head('two pull requests in one hot file are told of each other');
   const full = drive(['--pr', '1']);
   ok('a hot file renamed away on another pull request\'s second page of files is found', full.code === 0 && /src\/a\.js \(Zq\) is also changed by #7/.test(full.out), full.out);
   ok('and a pull request is not told of itself', !/#1\b/.test(full.out));
+  const head = (full_name, ref) => ({ ref, repo: full_name && { full_name } });
+  const mine = drive([], { branch: 'fix', files: ['src/a.js'], api: route => (/pulls\?state/.test(route) ? [{ number: 1, head: head('o/r', 'fix') }, { number: 7, head: head('fork/r', 'fix') }, { number: 8, head: head(null, 'fix') }] : /pulls\/\d+\/files/.test(route) ? [{ filename: 'src/a.js' }] : null) });
+  ok('this branch\'s own pull request is left out, and one from a fork with the same branch name is not', /changed by #7, #8:/.test(mine.out) && !/#1\b/.test(mine.out), mine.out);
   const down = { api: () => { throw new Error('HTTP 503\n::error::zq'); } };
   const here = drive(['--files', 'src/a.js'], down), ci = drive(['--pr', '1', '--advisory'], down);
   ok('a GitHub that does not answer is NOT MEASURED and exit 2, and in CI a warning that blocks nothing', here.code === 2 && /NOT MEASURED/.test(here.out) && ci.code === 0 && /^::warning::.*NOT MEASURED/.test(ci.out) && !/no overlap/.test(here.out + ci.out), here.out);

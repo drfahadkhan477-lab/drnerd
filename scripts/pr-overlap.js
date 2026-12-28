@@ -43,14 +43,15 @@ function seams(text) {
 }
 
 const matches = (glob, file) => new RegExp('^' + glob.split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*') + '$').test(file);
-const seamOf = (file, map) => { const s = map.find(x => x.files.some(g => matches(g, file))); return s ? s.seam : null; };
+/* Every seam a file is in: refassets.js is storage and Apex evidence both. */
+const seamsOf = (file, map) => map.filter(x => x.files.some(g => matches(g, file))).map(x => x.seam);
 
-/* mine: paths. others: [{ number, files }] → { hot: [{ file, seam }], same: [{ file, seam, prs }], near: [{ seam, prs }] } */
+/* mine: paths. others: [{ number, files }] → { hot: [{ file, seams }], same: [{ file, seams, prs }], near: [{ seam, prs }] } */
 function compare(mine, others, map) {
-  const hot = [...new Set(mine)].sort().map(file => ({ file, seam: seamOf(file, map) })).filter(x => x.seam);
+  const hot = [...new Set(mine)].sort().map(file => ({ file, seams: seamsOf(file, map) })).filter(x => x.seams.length);
   const same = hot.map(h => ({ ...h, prs: others.filter(o => o.files.includes(h.file)).map(o => o.number) })).filter(h => h.prs.length);
-  const near = [...new Set(hot.map(h => h.seam))].map(seam => ({ seam, prs: others
-    .filter(o => o.files.some(f => seamOf(f, map) === seam) && !same.some(s => s.seam === seam && s.prs.includes(o.number))).map(o => o.number) })).filter(n => n.prs.length);
+  const near = [...new Set(hot.flatMap(h => h.seams))].map(seam => ({ seam, prs: others
+    .filter(o => o.files.some(f => seamsOf(f, map).includes(seam)) && !same.some(s => s.seams.includes(seam) && s.prs.includes(o.number))).map(o => o.number) })).filter(n => n.prs.length);
   return { hot, same, near };
 }
 
@@ -81,7 +82,7 @@ function unclaimed(result, said) {
 }
 
 const report = (result, gaps) => [
-  ...result.same.map(s => `${s.file} (${s.seam}) is also changed by ${s.prs.map(n => '#' + n).join(', ')}: agree the merge order first`),
+  ...result.same.map(s => `${s.file} (${s.seams.join('; ')}) is also changed by ${s.prs.map(n => '#' + n).join(', ')}: agree the merge order first`),
   ...result.near.map(n => `${n.seam}: ${n.prs.map(x => '#' + x).join(', ')} change(s) other files of this seam`),
   ...gaps,
 ];
@@ -132,7 +133,9 @@ function main(args, o = {}) {
     const api = o.api || ghApi, repo = o.repo || env.GITHUB_REPOSITORY || localRepo();
     const open = pages(api, `repos/${repo}/pulls?state=open`);
     const branch = number || given >= 0 ? null : (o.branch || git('rev-parse', '--abbrev-ref', 'HEAD').trim());
-    others = open.filter(p => (number ? p.number !== number : !branch || !p.head || p.head.ref !== branch)).map(p => ({ number: p.number, files: filesOf(api, repo, p.number) }));
+    /* This branch's own pull request is left out: the same branch name in a fork is somebody else's. */
+    const own = p => !!branch && !!p.head && p.head.ref === branch && !!p.head.repo && p.head.repo.full_name === repo;
+    others = open.filter(p => (number ? p.number !== number : !own(p))).map(p => ({ number: p.number, files: filesOf(api, repo, p.number) }));
     const mine = number ? filesOf(api, repo, number) : given >= 0 ? args.slice(given + 1).filter(a => a !== '--advisory') : (o.files || localFiles());
     result = compare(mine, others, map);
     if (number) gaps = unclaimed(result, claim(api(`repos/${repo}/pulls/${number}`).body));
