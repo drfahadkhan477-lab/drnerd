@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Six answer keys the export gets wrong.
+ * The answer keys the export gets wrong.
  *
  * A library: scripts/assemble-app.js and build-pwa.js call
  * applyKeyCorrections() on the bank, when it is ACCSAP 12's
@@ -32,6 +32,18 @@
  * option, where a majority-derived key is most likely to have gone wrong —
  * were read by hand and all 38 agreed with their commentary.
  *
+ * THE SECOND ROUND, December 2026. Every question was then read in full against
+ * its commentary, not only those the matcher could check. It found PER_4, whose
+ * commentary names its answer with an abbreviation the matcher does not score as
+ * the option, so the key passed. COR_85 has no commentary to check and no
+ * response distribution: its key was a default, and the correction is the
+ * owner's ruling on the case and the specimens, not the ACC's word. It stays
+ * marked bad, and so out of the quizzes (scripts/content-flags.js).
+ *
+ * ROUNDS. A bank extracted from a build made before the second round carries the
+ * first round's keys corrected and the second's not. `round` is what lets that
+ * bank be brought up to date while any other mix is still refused.
+ *
  * WHY IT IS A PATCH AND NOT AN EDIT. content/ is the licensed export and is
  * gitignored; it never gets hand-edited, and a fresh extraction would silently
  * undo any edit made there. Correcting it here means the fix lives in the build
@@ -43,7 +55,7 @@
  * does not read that. build-pwa.js serves content/questions.json, and used to
  * copy it from the licensed export byte-for-byte, which meant every correction
  * here stopped at the single-file build and the iPad shipped the export's own
- * six wrong keys. A wrong key is not a visible failure: it marks a right answer
+ * wrong keys. A wrong key is not a visible failure: it marks a right answer
  * wrong and teaches the distractor as fact.
  *
  * So the list and the applying are exported rather than run only as a CLI, and
@@ -56,7 +68,8 @@ const fs = require('fs');
 
 /* id, the key the export records, the key the commentary states, and the words
    that settle it. `was` is asserted: if the export ever ships a different value
-   this build stops rather than overwriting a key nobody checked. */
+   this build stops rather than overwriting a key nobody checked. `round` is the
+   pass that found it; a later pass takes the next number. */
 const CORRECTIONS = [
   { id: 'CON_16', was: 'A', now: 'C',
     why: '"The correct answer choice is antihypertensive therapy" — and the commentary states this repaired tetralogy does not meet criteria for pulmonary valve replacement, the option the data marks.' },
@@ -70,16 +83,20 @@ const CORRECTIONS = [
     why: '"The correct answer choice is lower incidence of hip and pelvic fractures" with thiazides; nephrolithiasis is lower on a thiazide, not higher.' },
   { id: 'SYS_44', was: 'A', now: 'E',
     why: '"The correct answer choice is older age." Sodium sensitivity tracks with Black race and older age, and the stem\'s patient is Asian, which is what makes age the answer here.' },
+  { id: 'PER_4', was: 'D', now: 'B', round: 2,
+    why: 'The commentary names option B: a right atrial pressure that falls by less than half after drainage marks effusive-constrictive disease. The option the data marks is seen in tamponade too, so it cannot tell the two apart.' },
+  { id: 'COR_85', was: 'A', now: 'B', round: 2,
+    why: 'Ruled by the owner, with no commentary to confirm it: the case is a non-ST-elevation infarct, and B is the only specimen with thrombus on a ruptured plaque.' },
 ];
 
 /* Apply every correction to a parsed bank, in place. Asserts `was` on each, so
    an export that has since been rekeyed stops the build instead of being
    silently "corrected" to something nobody rechecked. Returns the descriptions
    of what it changed. Shared by this CLI and by build-pwa.js. */
-function applyKeyCorrections(bank) {
+function applyKeyCorrections(bank, corrections = CORRECTIONS) {
   const byId = new Map(bank.map(q => [q.id, q]));
   const applied = [];
-  for (const c of CORRECTIONS) {
+  for (const c of corrections) {
     const q = byId.get(c.id);
     if (!q) throw new Error(`[${c.id}] not in the bank`);
     const cur = 'ABCDEFGH'[q.ci];
@@ -96,15 +113,21 @@ function applyKeyCorrections(bank) {
 }
 
 /* For a bank that may have been through a build already: one extracted from a
-   built app (scripts/extract-content.js) carries all six keys corrected, one
-   taken from the export carries none. All six at `now` is a bank that needs
-   nothing and gets nothing; anything else goes through applyKeyCorrections(),
-   whose `was` assertion refuses a bank with some corrected and some not, or a
-   key that is neither. Returns what it changed: [] for a corrected bank. */
+   built app (scripts/extract-content.js) carries every key corrected that was in
+   this list when the app was built, one taken from the export carries none. The
+   rounds already there in full, counted from the first, are left alone and the
+   later ones go through applyKeyCorrections(), whose `was` assertion refuses a
+   round with some keys corrected and some not, a later round without an earlier
+   one, or a key that is neither. Returns what it changed: [] for a corrected
+   bank. */
+const roundOf = c => c.round || 1;
 function ensureKeyCorrections(bank) {
   const byId = new Map(bank.map(q => [q.id, q]));
-  const corrected = CORRECTIONS.every(c => { const q = byId.get(c.id); return !!q && 'ABCDEFGH'[q.ci] === c.now; });
-  return corrected ? [] : applyKeyCorrections(bank);
+  const there = c => { const q = byId.get(c.id); return !!q && 'ABCDEFGH'[q.ci] === c.now; };
+  const last = Math.max(...CORRECTIONS.map(roundOf));
+  let done = 0;
+  while (done < last && CORRECTIONS.filter(c => roundOf(c) === done + 1).every(there)) done++;
+  return applyKeyCorrections(bank, CORRECTIONS.filter(c => roundOf(c) > done));
 }
 
 /* Same anchor the extractor uses, so the two agree about where the bank is. */

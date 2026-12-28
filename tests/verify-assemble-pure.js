@@ -107,7 +107,7 @@ head('each payload is what the app is built from');
   ok('an unknown payload has no producer', resolve('payload', 'NOPE') === undefined);
 }
 
-head('an export that already has the six corrected keys');
+head('an export that already has the corrected keys');
 {
   const corrected = JSON.parse(JSON.stringify(BANK));
   for (const c of CORRECTIONS) corrected.find(q => q.id === c.id).ci = LETTERS.indexOf(c.now);

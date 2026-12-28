@@ -179,6 +179,22 @@ const copyFolder = (to, edit) => {
     let why = '';
     try { ensureKeyCorrections(mixed); } catch (e) { why = e.message; }
     ok('a bank with one corrected and the rest not is refused', /now keys/.test(why), why.split('\n')[0] || 'accepted');
+
+    /* A content folder extracted before the second round was in the list. */
+    const keyAt = (qs, c) => 'ABCDEFGH'[qs.find(q => q.id === c.id).ci];
+    const first = CORRECTIONS.filter(c => !c.round), later = CORRECTIONS.filter(c => c.round > 1);
+    const roundBank = (list) => { const qs = JSON.parse(JSON.stringify(syn.bank)); for (const c of list) qs.find(q => q.id === c.id).ci = 'ABCDEFGH'.indexOf(c.now); return qs; };
+    const older = roundBank(first);
+    let got = [];
+    try { got = ensureKeyCorrections(older); } catch (e) { got = [e.message.split('\n')[0]]; }
+    ok('a bank an earlier build corrected gets the later round alone, and ends with every key right',
+       later.length > 0 && got.length === later.length && later.every((c, i) => got[i].startsWith(c.id)) && CORRECTIONS.every(c => keyAt(older, c) === c.now),
+       got.map(s => s.split(' ')[0]).join(', '));
+    const refuses = qs => { try { ensureKeyCorrections(qs); return ''; } catch (e) { return e.message.split('\n')[0]; } };
+    const part = refuses(roundBank([...first, later[0]]));
+    ok('a later round with only some of its keys corrected is refused', /now keys/.test(part), part || 'accepted');
+    const skipped = refuses(roundBank(later));
+    ok('and so is a later round without the first', /now keys/.test(skipped), skipped || 'accepted');
   }
 
   head('the ACCSAP corrections and flags touch the ACCSAP bank alone');
@@ -287,7 +303,7 @@ const copyFolder = (to, edit) => {
       fs.writeFileSync(path.join(content, 'questions.json'), JSON.stringify(qs));
     });
     ok('ACCSAP\'s splits with its corrections proven present',
-       a.status === 0 && /6 key corrections present in the shipped bank/.test(a.out) && keysOf(a.shipped) === CORRECTIONS.map(c => c.now).join(''),
+       a.status === 0 && a.out.includes(`${CORRECTIONS.length} key corrections present in the shipped bank`) && keysOf(a.shipped) === CORRECTIONS.map(c => c.now).join(''),
        `exit ${a.status}, keys ${keysOf(a.shipped)}`);
     const back = a.shipped.find(q => q.id === flagged.id);
     ok('and a flag extraction lost is back in what it ships', !!back && back.flag === flagged.flag, back ? String(back.flag).slice(0, 40) : 'absent');

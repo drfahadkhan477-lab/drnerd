@@ -674,7 +674,7 @@ async function heapAfterBoot(page, url) {
     const declared = qs.reduce((a, q) => a + (q.img || 0), 0);
     ok('q.img and the extracted figure lists agree', declared === figs, `${declared} vs ${figs}`);
 
-    /* THE SIX KEYS THE EXPORT GETS WRONG MUST BE RIGHT IN *THIS* BUILD TOO.
+    /* THE KEYS THE EXPORT GETS WRONG MUST BE RIGHT IN *THIS* BUILD TOO.
        scripts/answer-keys.js corrects them into the ALL_Q embedded in the
        single-file build; this build serves content/questions.json instead, and
        for a long time build-pwa copied that from the licensed export
@@ -684,13 +684,14 @@ async function heapAfterBoot(page, url) {
        Asserted here against the shipped JSON, on the ids and letters from
        scripts/answer-keys.js's own table. */
     const KEYS = [['CON_16', 'C'], ['MIS_25', 'D'], ['PER_9', 'A'],
-                  ['SYS_9', 'A'], ['SYS_26', 'C'], ['SYS_44', 'E']];
+                  ['SYS_9', 'A'], ['SYS_26', 'C'], ['SYS_44', 'E'],
+                  ['PER_4', 'B'], ['COR_85', 'B']];
     const byId = new Map(qs.map(q => [q.id, q]));
     const wrong = KEYS.filter(([id, want]) => {
       const q = byId.get(id);
       return !q || 'ABCDEFGH'[q.ci] !== want;
     });
-    ok('the six corrected answer keys are corrected in the served bank too',
+    ok('the corrected answer keys are corrected in the served bank too',
        wrong.length === 0,
        wrong.map(([id, want]) => `${id} wants ${want}, has ${'ABCDEFGH'[(byId.get(id) || {}).ci]}`).join('; '));
 
