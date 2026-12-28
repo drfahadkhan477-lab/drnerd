@@ -228,6 +228,13 @@ the probe. A view counts as seen there once it is held under Find a view;
 Doppler samples are counted on Reference. Show me in its verdict opens the
 finding on Reference, where the sign is drawn.
 
+Named, aortic stenosis, low-flow aortic stenosis and mitral stenosis are then
+graded from the number their trace prints: peak velocity, or the area by
+pressure half-time. The grade is held back on the screen until it is chosen,
+then shown on the table's own scale. Low-flow stenosis reads milder by velocity
+than its valve area, and the verdict says so. The grades are the bands already
+in `src/core/echo.js`; no number is new.
+
 Doppler can be sent to any of twelve samples on any heart. The outflow tract's
 pulsed trace is new: its speed is the valve's flow over a tract 2.2 cm across.
 Its integral, with the valve's, gives back the area the engine was given: 0.79

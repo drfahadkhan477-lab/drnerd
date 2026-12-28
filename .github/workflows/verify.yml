@@ -389,7 +389,7 @@ jobs:
         run: node tests/verify-echo-kernel-pure.js
       - name: Echo Studio cath-lab pressures from Circulation, the Tier 1 registry, and the offline teaching snapshot (51 checks)
         run: node tests/verify-echo-cath-pure.js
-      - name: an unknown heart is a fair question that nothing on the screen gives away, what settles it is true of the heart, and Doppler samples any valve (20 checks)
+      - name: an unknown heart is a fair question that nothing on the screen gives away, what settles it is true of the heart, and Doppler samples any valve (24 checks)
         run: node tests/verify-echoblind-pure.js
       - name: Echo Studio heart sounds timed to the picture beat, with murmurs only in the valve window that makes them (16 checks)
         run: node tests/verify-echo-sound-pure.js

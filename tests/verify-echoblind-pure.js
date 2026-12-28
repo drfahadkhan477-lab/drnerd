@@ -86,6 +86,28 @@ head('the scan it is read beside');
   ok('the verdict lists every place, Seen where the scan went and Show me where it did not, with the counts', placesThere.length > 0 && shows + saw === placesThere.length && saw === B.scanned(s.blind, placesThere).places.filter(p => p.seen).length && /You opened \d+ of 10 views/.test(html), shows + ' to show, ' + saw + ' seen');
 }
 
+head('graded by the number on its trace');
+{
+  const at = id => { const s = { tab: 'reference', fields: {} }; U.step(s, 'blind', () => 0); s.blind = { id, options: [id].concat(B.POOL[id].with), done: false, picked: null, seen: [] }; U.step(s, 'name', id); return s; };
+  const told = [], wrong = [];
+  for (const id of Object.keys(B.GRADES)) {
+    const s = at(id), g = B.GRADES[id], L = E.LESIONS.find(x => x.id === g.lesion); U.step(s, 'trace', g.trace);
+    const cap = U.captionOf(s), html = U.screenHtml(s), r = U.readOf(id), shown = (cap.match(/(\d+\.\d) (m\/s|cm²)/) || [])[1];
+    if (/\bsevere|\bmild\b|moderate|progressive/i.test(cap) || !/Now grade it/.test(html) || !U.look(s).plain) told.push(id);
+    /* The value graded is the one the trace prints, and its grade is the table's for it. */
+    if (+shown !== r.value || r.grade.grade !== E.grade(g.lesion, +shown).grade) wrong.push(id + ' ' + shown + ' ' + r.value);
+    U.step(s, 'grade', 'no such grade'); if (s.blind.graded) wrong.push(id + ' took a grade it does not have');
+    const other = L.bands.map(b => b.grade).find(x => x !== r.grade.grade); U.step(s, 'grade', other); U.step(s, 'grade', r.grade.grade);
+    const after = U.screenHtml(s);
+    if (s.blind.graded !== other || U.look(s).plain || !after.includes('Graded as ' + other) || !after.includes('<b>' + r.grade.grade + '</b>') || /Now grade it/.test(after)) wrong.push(id + ' after');
+  }
+  ok('named, a heart graded by one number asks for it with nothing on the screen that gives the grade away', told.length === 0, told.join(' '));
+  ok('the number graded is the one its trace prints, its grade the table\'s; a grade it does not have is no answer, and the first answer stands', wrong.length === 0, wrong.join(', '));
+  const low = at('lflg'); U.step(low, 'grade', U.readOf('lflg').grade.grade); const said = U.screenHtml(low);
+  ok('low-flow stenosis reads milder by velocity than its valve area, and the verdict says the two disagree, and why', E.grade('as-ava', H.narrowed('lflg').aortic).grade === 'severe' && U.readOf('lflg').grade.grade !== 'severe' && /The two disagree/.test(said) && /0\.9 cm², <b>severe<\/b> by area/.test(said), U.readOf('lflg').grade.grade);
+  const none = at('hcm'); ok('a heart that is not graded by one number is not asked to be', !/Now grade it/.test(U.screenHtml(none)) && !U.look(none).plain);
+}
+
 head('what settles it is true of the heart');
 {
   const b = (id, c) => H.beat(id).ch[c], ef = id => (b(id, 'vlv').hi - b(id, 'vlv').lo) / b(id, 'vlv').hi, st = (id, t) => H.state(id, t), shape = id => Object.assign({}, H.SHAPE, H.CASES[id]);
