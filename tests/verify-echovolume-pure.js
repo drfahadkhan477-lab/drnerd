@@ -146,6 +146,14 @@ head('finding a view');
   ok('doing only what the cue says comes to the view, from every start', lost.length === 0 && tried === VIEWS.length * 5, lost.slice(0, 4).join(' | ') || (steps / tried).toFixed(1) + ' steps on average');
 }
 
+head('a view that does not fit');
+{
+  const at = (id, depth) => { const t = V.target(skin, id), pose = Object.assign({}, t.pose, { depth }); return U.cue(skin, B.aim(skin, pose), pose, t); }, near = at('a4c', 6), deep = at('a4c', 16);
+  ok('the right probe at 6 cm keeps its score, is told which chambers are cut off and how deep to go, and has not found the view', near.score === 100 && !near.done && /too shallow for .*left atrium/.test(near.text) && deep.score === 100 && deep.done, near.text);
+  const stuck = VIEWS.filter(id => { let c = at(id, 6), m = /about (\d+) cm/.exec(c.text); return c.done || !m || !at(id, Number(m[1])).done; });
+  ok('no view is found at 6 cm, and each is at the depth the cue asks for', stuck.length === 0, stuck.map(id => id + ' ' + at(id, 6).text).join(' | '));
+}
+
 head('how a view was reached');
 {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'echoacquire.js'), 'utf8'), ctx, { filename: 'core/echoacquire' });

@@ -130,10 +130,16 @@ function solve(id, over) {
   if (run.t.length < 2) throw new Error(id + ': the engine gave ' + run.t.length + ' samples');
   return channels(run, beats, N, beatSec);
 }
+const KEEP = 6, kept = new Map();
 function apply(id, over) {
   if (!changed(over)) { clear(id); return { baked: true, id, hr: 75, rhythm: 'sinus' }; }
-  const packed = solve(id, over);
-  EchoHeart.useBeat(id, packed);
+  /* The same heart, version and controls are the same solve: a redraw asks again, and going back to a setting does. */
+  const key = JSON.stringify([id, EchoHeart.version(id), clean(over)]);
+  let packed = kept.get(key);
+  if (packed) kept.delete(key); else { packed = solve(id, over); packed.live = true; }
+  kept.set(key, packed); if (kept.size > KEEP) kept.delete(kept.keys().next().value);
+  /* Installed already, it is not a new beat, and nothing drawn or playing from it is out of date. */
+  if (EchoHeart.beat(id) !== packed) EchoHeart.useBeat(id, packed);
   return { baked: false, id, hr: packed.hr, rhythm: packed.rhythm, beats: packed.beats };
 }
 function clear(id) {
@@ -142,7 +148,7 @@ function clear(id) {
 }
 function snapshot(id) {
   const b = EchoHeart.beat(id || 'normal');
-  return { id: id || 'normal', baked: !b.rhythm || (b.hr === 75 && (!b.rhythm || b.rhythm === 'sinus') && b.beatSec === 0.8), hr: b.hr || 75, rhythm: b.rhythm || 'sinus', beats: b.beats, beatSec: b.beatSec || 0.8 };
+  return { id: id || 'normal', baked: !b.live, hr: b.hr || 75, rhythm: b.rhythm || 'sinus', beats: b.beats, beatSec: b.beatSec || 0.8 };
 }
 
 root.EchoLive = { recipe, defaults, changed, clean, settings, solve, pack: channels, apply, clear, snapshot, REST, CHANNELS };

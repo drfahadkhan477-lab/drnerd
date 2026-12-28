@@ -659,6 +659,28 @@ const HELPERS = () => {
     await calm.context.close();
   }
 
+  head('one heart on every tab');
+  await alone({}, async p => {
+    await echo(p); const go = async t => { await p.evaluate(t => document.querySelector('[data-echo-tab="' + t + '"]').click(), t); await quiet(p); };
+    await p.evaluate(() => SystoleEchoStudio.selectDisease('as')); await quiet(p); await p.evaluate(() => SystoleEchoStudio.setParam('hr', 95)); await quiet(p);
+    await go('sim'); await p.evaluate(() => document.querySelector('[data-echo-disease="ms"]').click());
+    ok('a rate set on Reference is the rate of the heart the Simulator scans, whichever is chosen there', await until(p, () => EchoLive.snapshot('ms').hr === 95 && !!EchoSimUI.view()), J(await p.evaluate(() => EchoLive.snapshot('ms'))));
+    await go('reference'); await p.evaluate(() => SystoleEchoStudio.setParam('hr', 75)); await p.evaluate(() => SystoleEchoStudio.selectDisease('as')); await quiet(p);
+    await p.evaluate(() => { document.querySelector('[data-echo-listen]').click(); }); const said = () => p.evaluate(() => ({ on: EchoSoundUI.playing(), word: document.querySelector('[data-echo-listen]').textContent }));
+    const first = await said(); await go('calculator'); const stays = await said(); await go('reference');
+    ok('a redraw that leaves the heart alone leaves its sound, and the button says it can be stopped', first.on && stays.on && stays.word === 'Stop sounds', J([first, stays]));
+    await p.evaluate(() => { window.__solves = 0; const real = Circulation.simulate; Circulation.simulate = function () { window.__solves++; return real.apply(this, arguments); }; const i = document.querySelector('[data-echo-phys="preload"]'); i.value = '0.85'; i.dispatchEvent(new Event('change', { bubbles: true })); });
+    await until(p, () => EchoLive.snapshot('as').baked === false); await quiet(p); const moved = await said();
+    ok('one move of a control is one solve, and stops the sound of the beat before it', (await p.evaluate(() => __solves)) === 1 && !moved.on && moved.word === 'Listen', J([await p.evaluate(() => __solves), moved]));
+    await go('calculator'); const none = await p.evaluate(async () => [SystoleEchoStudio.play(true), await SystoleEchoStudio.setMode('colour'), await SystoleEchoStudio.selectView('a4c')].map(r => r.ok));
+    const chosen = await p.evaluate(() => SystoleEchoStudio.selectDisease('ms')); await quiet(p); const shown = await p.evaluate(() => ({ tab: ECHO.tab, canvas: !!document.querySelector('.echo-studio .echo-screen canvas') }));
+    ok('with no picture on the screen the control interface plays and shows nothing and says so, and choosing a diagnosis brings one', none.every(x => x === false) && chosen.ok && shown.tab === 'reference' && shown.canvas, J([none, chosen, shown]));
+    await p.evaluate(() => document.querySelector('[data-echo-do="blind"]').click()); await quiet(p); const id = await p.evaluate(() => ECHO.blind.id), seen = [];
+    for (const t of ['teach', 'cath']) { await go(t); seen.push(await p.evaluate(() => document.querySelector('#echo-panel').innerText)); }
+    const back = p.locator('.echo-unnamed [data-echo-tab="reference"]'); if (await back.count()) { await back.click(); await quiet(p); }
+    ok('an unknown heart is neither named nor swapped for the normal one in Teach or the cath lab, and is still there to go back to', seen.every(t => /still waiting for its name/.test(t) && !/mmHg|Normal heart/.test(t)) && (await p.evaluate(() => ECHO.blind.id)) === id && await p.locator('.echo-blind').isVisible(), J(seen.map(t => t.slice(0, 60))));
+  });
+
   ok('no wait for a still picture ran out: each was of a picture that stops', ranOut.length === 0, ranOut.slice(0, 4).join(' | ') || 'clean');
   ok('nothing threw and nothing was logged as an error', errors.length === 0, errors.slice(0, 3).join(' | ') || 'clean');
   await browser.close();

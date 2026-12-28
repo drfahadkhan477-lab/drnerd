@@ -8,16 +8,17 @@
 (function (root) {
 'use strict';
 
-let ctx = null, node = null, page = null, heard = null;
+let ctx = null, node = null, page = null, heard = null, beat = null;
 
 function heartOf(s) {
   s = s || {};
+  if (root.EchoUI && root.EchoUI.asking && root.EchoUI.asking(s)) return root.EchoUI.heartOf(s);
   if (s.tab === 'cath' || s.tab === 'teach') return s.pathCase || s.disease || 'normal';
-  return root.EchoUI && root.EchoUI.asking(s) ? root.EchoUI.heartOf(s) : s.disease || 'normal';
+  return s.disease || 'normal';
 }
 function stop() {
   if (node) { try { node.stop(); } catch (_) {} node = null; }
-  heard = null;
+  heard = beat = null;
 }
 function park() {
   /* WebKit can still be suspended, or mid-resume, when the page hides.
@@ -48,8 +49,17 @@ function play(id) {
   node.connect(ctx.destination);
   if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
   node.start();
-  heard = id || 'normal';
+  heard = id || 'normal'; beat = beatOf(heard);
   return true;
+}
+const beatOf = id => root.EchoHeart ? root.EchoHeart.beat(id) : null;
+/* The sound is of one beat of one heart. When either is another now, by a redraw or by a control, it stops; when neither is, the
+   button a redraw wrote again says what is still playing. */
+function sync() {
+  if (!node || !page) return;
+  if (heard !== heartOf(page.env.echo()) || beat !== beatOf(heard)) { hush(); return; }
+  const b = page.doc.querySelector('[data-echo-listen]');
+  if (b) { b.setAttribute('aria-pressed', 'true'); b.textContent = 'Stop sounds'; }
 }
 function onHide() { if (page && page.doc.hidden) hush(); }
 function tap(e) {
@@ -70,8 +80,8 @@ function mount(doc, env) {
   if (env.screen() !== 'echo') { hush(); return; }
   /* A redraw writes Listen again. The loop has to stop with the heart it
      was rendered for, or the new picture keeps the old murmur. */
-  if (node && heard && heard !== heartOf(env.echo())) hush();
+  sync();
 }
 
-root.EchoSoundUI = { mount, play, stop, heartOf, playing: function () { return !!node; } };
+root.EchoSoundUI = { mount, sync, play, stop, heartOf, playing: function () { return !!node; } };
 })(typeof window !== 'undefined' ? window : this);

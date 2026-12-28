@@ -76,6 +76,12 @@ head('murmurs sit in the valve window');
   ok('prosthetic mitral stenosis is louder in diastole than in mid-systole',
      S.energy(pms.samples, pms.rate, pms.beatSec, 0.70, 0.92) > 1.5 * S.energy(pms.samples, pms.rate, pms.beatSec, 0.34, 0.52));
 }
+{
+  /* One nominal beat stood for them all, and was heard over a picture of five. */
+  const H = shim.EchoHeart, own = H.beat('normal'), n = own.n / own.beats, ch = {}; Object.keys(own.ch).forEach(k => { const a = new Float32Array(3 * n); for (let i = 0; i < a.length; i++) a[i] = own.ch[k].a[i % n]; ch[k] = { a, lo: own.ch[k].lo, hi: own.ch[k].hi }; });
+  const single = S.render('normal'); H.useBeat('normal', { n: 3 * n, beats: 3, beatSec: 0.8, hr: 75, rhythm: 'afib', ch }); const all = S.render('normal'); H.useBeat('normal', null);
+  ok('in fibrillation every beat that was kept is heard', all.samples.length === 3 * single.samples.length && all.events.length === 3 * single.events.length, all.events.length + ' clicks for ' + single.events.length);
+}
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

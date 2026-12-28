@@ -117,11 +117,17 @@ function readyCirc() {
 function applyPhysio() {
   const ui = page.env.ui(), s = page.env.echo(), id = ui.look(s).id, over = ui.physioOf(s);
   /* Named hearts stay on the baked beats. Circulation is loaded only when a control has left rest. */
-  if (root.EchoLive && !root.EchoLive.changed(over)) { root.EchoLive.clear(id); return Promise.resolve(); }
+  if (root.EchoLive && !root.EchoLive.changed(over)) { if (root.EchoLive.snapshot(id).baked === false) root.EchoLive.clear(id); told(); return Promise.resolve(); }
   return readyCirc().then(() => {
     if (!root.EchoLive) return;
     try { root.EchoLive.apply(id, over); } catch (_) { /* named hearts stay baked if the engine cannot run */ }
+    told();
   });
+}
+/* Whoever else shows or plays this heart's beat: the sound of the one before stops, and the Simulator draws the new one. */
+function told() {
+  if (root.EchoSoundUI && root.EchoSoundUI.sync) root.EchoSoundUI.sync();
+  const sim = root.EchoSimUI && root.EchoSimUI.view(); if (sim && sim.refresh) sim.refresh();
 }
 
 /* Practice is local to one case. A preset can demonstrate a plane, but it
@@ -364,7 +370,8 @@ function mount(doc, env) {
   const host = env.screen() === 'echo' ? doc.querySelector('.echo-studio .echo-screen') : null;
   if (!host) { trainer = null; if (live) live.detach(); }
   if (!page && env.screen() === 'echo') { page = { doc, env }; doc.addEventListener('click', tap); doc.addEventListener('input', slide); doc.addEventListener('change', physChange); }
-  if (!host) return;
+  /* The Simulator scans the same heart at the same rate, load and rhythm, whichever tab they were set on. */
+  if (!host) { if (env.screen() === 'echo' && env.echo().tab === 'sim') applyPhysio(); return; }
   if (!live) live = root.EchoView.create({ doc, win: env.win(), reduced: () => env.reducedMotion(), changed, moved });
   trainer = null;
   live.show(Object.assign(env.ui().look(env.echo()), { hideLabels: false, beam: 0, lost: false, miss: 0, oblique: 0 }));
@@ -377,10 +384,14 @@ function mount(doc, env) {
 }
 
 function studioReady() { return !!(page && live && page.env.screen() === 'echo'); }
+/* A picture is on the screen to be told what to show. */
+function viewing() { return studioReady() && !!page.doc.querySelector('.echo-studio .echo-screen'); }
+const NEEDS_PICTURE = ['view', 'mode', 'trace', 'sign', 'ghost'];
 function applyStep(what, value) {
   if (!studioReady()) return Promise.resolve({ ok: false });
-  /* The Visual guide always draws the normal heart, so a chosen disease is shown on Reference. */
-  if (what === 'disease' && page.env.echo().tab === 'visual') page.env.echo().tab = 'reference';
+  if (NEEDS_PICTURE.indexOf(what) >= 0 && !viewing()) return Promise.resolve({ ok: false, why: 'no picture is on the screen' });
+  /* The Visual guide always draws the normal heart and the Calculator draws none, so a chosen disease is shown on Reference. */
+  if (what === 'disease' && ['visual', 'calculator'].indexOf(page.env.echo().tab) >= 0) page.env.echo().tab = 'reference';
   page.env.ui().step(page.env.echo(), what, value);
   return applyPhysio().then(() => { page.env.render(); return { ok: true }; });
 }
@@ -396,7 +407,7 @@ root.SystoleEchoStudio = {
     return applyStep('disease', id === 'normal' ? null : id);
   },
   selectView(view) {
-    if (!studioReady()) return Promise.resolve({ ok: false });
+    if (!viewing()) return Promise.resolve({ ok: false, why: 'no picture is on the screen' });
     const id = page.env.ui().look(page.env.echo()).id;
     const allowed = page.env.ui().look({ disease: id === 'normal' ? null : id, view, tab: 'reference' }).view === view;
     if (!allowed) return Promise.resolve({ ok: false });
@@ -406,6 +417,6 @@ root.SystoleEchoStudio = {
     if (!studioReady() || ['2d', 'colour', 'doppler', 'motion'].indexOf(mode) < 0) return Promise.resolve({ ok: false });
     return applyStep('mode', mode);
   },
-  play(on) { if (!studioReady()) return { ok: false }; live.play(!!on); return { ok: true }; },
+  play(on) { if (!viewing()) return { ok: false, why: 'no picture is on the screen' }; live.play(!!on); return { ok: true }; },
 };
 })(typeof window !== 'undefined' ? window : module.exports);

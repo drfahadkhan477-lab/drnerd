@@ -142,7 +142,7 @@ const TRACES = {
   pulmonic: { kind: 'CW', name: 'Pulmonic valve', view: 'psax-av', gate: 'pa', valve: 'zpv', unit: 'm/s', v: (id, s) => -s.upv },
   'pulmonic-leak': { kind: 'CW', name: 'Pulmonary regurgitation', view: 'psax-av', gate: 'pa', valve: 'zpv', unit: 'm/s', v: (id, s) => -s.upv },
   annulus: { kind: 'TDI', name: 'Medial annulus', view: 'a4c', gate: 'annulus', unit: 'cm/s',
-    v: (id, s, t) => { const f = part(t), k = Object.assign({}, H.SHAPE, H.CASES[id]).tissue; return k[2] * hump(f, 0.25, 0.31, 0.38, 0.62) - k[0] * hump(f, 0.685, 0.735, 0.745, 0.83) - k[1] * hump(f, 0.02, 0.08, 0.095, 0.17) + 2.4 * hump(f, 0.205, 0.225, 0.23, 0.25); } },
+    v: (id, s, t) => { const f = part(t), k = Object.assign({}, H.SHAPE, H.CASES[id]).tissue; return k[2] * hump(f, 0.25, 0.31, 0.38, 0.62) - k[0] * hump(f, 0.685, 0.735, 0.745, 0.83) - (H.beat(id).rhythm === 'afib' ? 0 : k[1]) * hump(f, 0.02, 0.08, 0.095, 0.17) + 2.4 * hump(f, 0.205, 0.225, 0.23, 0.25); } },
   hepatic: { kind: 'PW', name: 'Hepatic vein', view: 'ivc', gate: 'hv', unit: 'm/s', v: (id, s) => -s.hv },
 };
 const OPENS = { normal: 'inflow', as: 'aortic', mr: 'leak', ms: 'stenosis', hcm: 'outflow', amyloid: 'inflow', tamponade: 'inflow', constriction: 'annulus', 'rv-strain': 'tricuspid', hfpef: 'annulus', ar: 'aortic-leak', hfref: 'inflow', lflg: 'aortic', tr: 'tricuspid', ps: 'pulmonic', pr: 'pulmonic-leak', plflg: 'aortic', fmr: 'leak', amr: 'leak', rvi: 'inflow', pnf: 'inflow', rest: 'inflow', rwma: 'inflow', pms: 'stenosis' };
@@ -164,6 +164,17 @@ function diastoles(id) {
   for (let i = 0; i < N; i++) if (!shut(i + N - 1) && shut(i)) { let j = i; while (j < i + N && shut(j)) j++; const from = i / 256, to = j / 256, k = Math.ceil(from); if (j - i > 12) out.push({ from, to, kick: b.rhythm !== 'afib' && k > from && k < to ? k : null }); }
   return out;
 }
+/* WHOLE BEATS. In fibrillation no two beats are alike and none is the nominal length, so a sum over the nominal one starts in one
+   beat and ends in another. Each whole beat of the window runs from one activation of the ventricle to the next, in samples; what
+   is measured then is measured in each and averaged, the same beats for every quantity. cycles(id) gives [{ a, b }], and in sinus
+   rhythm none, where the nominal beat is the beat. Under two of them nothing is averaged. */
+const isFib = id => H.beat(id).rhythm === 'afib';
+function cycles(id) {
+  const b = H.beat(id), e = b.ch.eV; if (b.rhythm !== 'afib' || !e) return [];
+  const on = []; for (let i = 1; i < e.a.length; i++) if (e.a[i - 1] <= 0.02 && e.a[i] > 0.02) on.push(i - 1);
+  return on.slice(1).map((x, i) => ({ a: on[i], b: x }));
+}
+const mean = xs => xs.reduce((s, x) => s + x, 0) / xs.length;
 /* Seconds that early filling has to itself, from its peak to the kick. Under APART the two run together; a slope needs SLOPE
    of it to lay a line along. */
 const APART = 0.07, SLOPE = 0.10;
@@ -178,7 +189,12 @@ const one = x => Math.abs(x).toFixed(1);
 /* Which way a jet runs on each trace that is read for one, so that what the same valve does the rest of the beat is not taken for it. */
 const WAY = { aortic: -1, lvot: -1, outflow: -1, leak: -1, tricuspid: -1, pulmonic: -1, 'aortic-leak': 1, 'pulmonic-leak': 1 };
 /* The area under a trace over one beat, on the side its jet is: a velocity time integral, in cm. */
-function integral(id, name) { const T = TRACES[name], b = H.beat(id), way = WAY[name]; let x = 0; for (let i = 0; i < 128; i++) x += Math.max(0, way * T.v(id, H.state(id, i / 128), i / 128)); return x / 128 * (b.beatSec || 0.8) * 100; }
+function integral(id, name) {
+  const T = TRACES[name], b = H.beat(id), way = WAY[name], C = cycles(id); let x = 0;
+  if (C.length > 1) return mean(C.map(c => { let s = 0; for (let i = c.a; i < c.b; i++) s += Math.max(0, way * T.v(id, H.state(id, i / 64), i / 64)); return s / 64 * (b.beatSec || 0.8) * 100; }));
+  for (let i = 0; i < 128; i++) x += Math.max(0, way * T.v(id, H.state(id, i / 128), i / 128));
+  return x / 128 * (b.beatSec || 0.8) * 100;
+}
 /* The straight line laid along a diastolic slope from its peak at t0 to `end`, the atrium's kick where there is one, and how long the gradient takes to
    halve along it, in ms to the nearest ten: the velocity has then fallen to 0.707 of where the line starts. The slope is in beats,
    so the beat's own length turns it into time. */
@@ -240,7 +256,7 @@ function read(id, name, E, plain) {
   }
   const p = peak(id, name, 0, whole, WAY[name]), shown = +Math.abs(p.v).toFixed(1), grad = Math.round(E.gradient(shown)), g = name === 'aortic' ? E.grade('as-vmax', shown) : null;
   if (shown < 0.3) return { marks: [], note: 'No jet to measure here.' };
-  const area = name === 'lvot' || name === 'aortic' ? ' Its integral is ' + integral(id, name).toFixed(0) + ' cm.' : '';
+  const area = name === 'lvot' || name === 'aortic' ? ' Its integral is ' + integral(id, name).toFixed(0) + ' cm' + (cycles(id).length > 1 ? ', the mean of ' + cycles(id).length + ' whole beats.' : '.') : '';
   if (name === 'lvot') return { marks: [{ t: p.t, v: p.v, text: shown.toFixed(1) + ' m/s' }], note: 'Peak ' + shown.toFixed(1) + ' m/s.' + area + ' With the width of the tract and the integral through the valve, this gives the area of the valve.' };
   const drawn = name === 'outflow' ? ' This late-peaking curve is drawn: the engine has no outflow tract that narrows as it empties.' : '';
   return { marks: [{ t: p.t, v: p.v, text: shown.toFixed(1) + ' m/s' }], note: 'Peak ' + shown.toFixed(1) + ' m/s, a gradient of ' + grad + ' mmHg' + (g && id !== 'normal' && !plain ? ': ' + g.grade + ' by peak velocity.' : '.') + area + (plain ? '' : drawn) };
@@ -252,9 +268,12 @@ const LVOT = 2.2;                                        // cm: at 2.0 the conti
 function measure(id, E) {
   const c = H.CASES[id]; if (!c || id === 'normal') return null;
   const b = H.beat(id), dt = (b.beatSec || 0.8) / 64, sum = f => { let x = 0; for (let i = 0; i < 64; i++) x += f(i) * dt; return x; }, top = n => b.ch[n].hi, to = (x, p) => +x.toFixed(p);
+  /* Only what this heart's own trace shows: the engine has a pressure across the tricuspid valve whether or not it leaks. */
+  const jet = read(id, 'tricuspid', E).marks.length ? { trVmax: to(top('utr'), 1) } : {};
+  if (isFib(id)) return inFib(id, E, jet);
   const ero = c.engine.valves && c.engine.valves.mitral && c.engine.valves.mitral[1] || 0, back = -b.ch.umv.lo, lost = ero ? ero * 100 * sum(i => Math.max(0, -b.ch.umv.a[i])) : 0;
   const volumes = { edv: Math.round(top('vlv')), esv: Math.round(b.ch.vlv.lo) }, vein = { ivcD: c.ivc ? c.ivc[0] : H.SHAPE.ivc[0], ivcCollapse: Math.round((c.ivc ? c.ivc[1] : H.SHAPE.ivc[1]) * 100) };
-  const tract = { lvotD: LVOT, lvotVti: to((top('vlv') - b.ch.vlv.lo - lost) / E.csa(LVOT), 1) }, tr = { trVmax: to(top('utr'), 1) };
+  const tract = { lvotD: LVOT, lvotVti: to((top('vlv') - b.ch.vlv.lo - lost) / E.csa(LVOT), 1) }, tr = jet;
   if (id === 'as' || id === 'lflg' || id === 'plflg') return Object.assign(tract, { avVti: to(100 * sum(i => Math.max(0, b.ch.uav.a[i])), 0), avVmax: to(top('uav'), 1), hr: b.hr || 75 }, volumes);
   if (id === 'mr' || id === 'fmr' || id === 'amr') return Object.assign({ pisaR: to(Math.sqrt(ero * back * 100 / (2 * Math.PI * 62)), 2), alias: 62, regVmax: Math.round(back * 100), regVti: Math.round(lost / ero) }, volumes);
   if (id === 'ms' || id === 'pms') return Object.assign({ pht: read(id, 'stenosis', E).ms }, tr, vein);
@@ -263,8 +282,30 @@ function measure(id, E) {
   return Object.assign(id === 'hfpef' || id === 'amyloid' ? Object.assign({}, tr, vein) : {}, volumes);
 }
 
+/* The same in fibrillation, each quantity the mean of the same whole beats. With fewer than two, none that needs a beat is given. */
+function inFib(id, E, jet) {
+  const c = H.CASES[id], b = H.beat(id), C = cycles(id), dt = b.beatSec / 64, to = (x, p) => +x.toFixed(p), vein = { ivcD: c.ivc ? c.ivc[0] : H.SHAPE.ivc[0], ivcCollapse: Math.round((c.ivc ? c.ivc[1] : H.SHAPE.ivc[1]) * 100) };
+  const over = f => mean(C.map(f)), part = (n, q) => Array.from(b.ch[n].a.slice(q.a, q.b)), sum = (n, q, way) => part(n, q).reduce((s, v) => s + Math.max(0, way * v), 0) * dt, enough = C.length > 1;
+  /* Fullest as the ventricle starts to contract, and not later in the beat, when it may be fuller for the next one. */
+  const full = q => Math.max(...Array.from(b.ch.vlv.a.slice(q.a, q.a + Math.max(2, Math.round(0.06 / dt))))), empty = q => Math.min(...part('vlv', q));
+  const ero = c.engine.valves && c.engine.valves.mitral && c.engine.valves.mitral[1] || 0, volumes = enough ? { edv: Math.round(over(full)), esv: Math.round(over(empty)) } : {};
+  if (id === 'as' || id === 'lflg' || id === 'plflg') return enough ? Object.assign({ lvotD: LVOT, lvotVti: to(over(q => full(q) - empty(q)) / E.csa(LVOT), 1), avVti: to(100 * over(q => sum('uav', q, 1)), 0), avVmax: to(over(q => Math.max(...part('uav', q))), 1), hr: b.hr || 75 }, volumes) : {};
+  if (id === 'mr' || id === 'fmr' || id === 'amr') { if (!enough) return {}; const back = over(q => -Math.min(...part('umv', q))); return Object.assign({ pisaR: to(Math.sqrt(ero * back * 100 / (2 * Math.PI * 62)), 2), alias: 62, regVmax: Math.round(back * 100), regVti: Math.round(100 * over(q => sum('umv', q, -1))) }, volumes); }
+  if (id === 'ms' || id === 'pms') { const ms = read(id, 'stenosis', E).ms; return Object.assign(ms ? { pht: ms } : {}, jet, vein); }
+  if (id === 'rv-strain' || id === 'tr' || id === 'ps' || id === 'pr' || id === 'rvi') return Object.assign({}, jet, vein, volumes);
+  if (id === 'tamponade' || id === 'constriction') return vein;
+  return Object.assign(id === 'hfpef' || id === 'amyloid' ? Object.assign({}, jet, vein) : {}, volumes);
+}
+/* What the calculator is told of the heart its numbers came from: the measurements it has none of, and the beats they are of. */
+function measuredHow(id, E) {
+  const m = measure(id, E), out = []; if (!m) return out;
+  if (['ms', 'pms', 'rv-strain', 'tr', 'ps', 'pr', 'rvi', 'hfpef', 'amyloid'].indexOf(id) >= 0 && m.trVmax === undefined) out.push('No tricuspid jet can be measured in this heart, so its velocity is blank. That does not exclude pulmonary hypertension.');
+  if (isFib(id)) { const n = cycles(id).length; out.push(n > 1 ? 'In fibrillation the volumes and integrals are the mean of the same ' + n + ' whole beats.' : 'Too few whole beats were kept in this rhythm to measure volumes or integrals.'); }
+  return out;
+}
+
 /* A normal wall shortens by about a fifth from end to end. Spared, only the apex does. */
 const strainAt = (s, spare) => mix(20, 5 + 15 * smooth((s - 0.35) / 0.5), spare);
 
-root.EchoSigns = { SIGNS, TRACES, diastoles, integral, traceOf, clicks, read, measure, strainAt, dagger, DAGGER };
+root.EchoSigns = { SIGNS, TRACES, diastoles, integral, traceOf, clicks, cycles, read, measure, measuredHow, strainAt, dagger, DAGGER };
 })(typeof window !== 'undefined' ? window : module.exports);
