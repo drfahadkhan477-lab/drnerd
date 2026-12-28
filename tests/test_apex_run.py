@@ -97,7 +97,7 @@ class Run(unittest.TestCase):
                 ("already uses", dict(route=False), dict(arguments=origin, https_port=443))):
             with self.subTest(case=case):
                 self.write(**data)
-                with self.assertRaises(IndexProblem):
+                with self.assertRaisesRegex(IndexProblem, case if case != "port in use" else "using this port"):
                     self.go(self.tutor(**options))
                 self.assertTrue(all(child.poll() is not None for _, child, _ in self.alive))
 

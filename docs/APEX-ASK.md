@@ -45,7 +45,8 @@ python -m tools.apex_api "$BOOK/apex/apex-index.zip" --model "$MODEL" \
 `--medcpt` searches by meaning beside the keyword search and is refused unless the index
 says it was made with MedCPT's article encoder. `--rerank` reorders the best candidates
 with MedCPT's cross-encoder. Both read models already on this computer and never the
-network. `--min-score` sets the lowest reranker score that counts as evidence, and
+network. With it a passage that scores below 0 is not evidence, and a question with none is not
+answered at all; `--min-score` moves that line, and
 `--pool` how many candidates each search contributes. Without
 `--allow-machine-corroborated` an index whose pages were read by machine does not load.
 
@@ -247,29 +248,26 @@ same access rules as `/ask` and name no passage, path or model.
 | 422 | Provide only a nonblank question of at most 2,000 characters. |
 | 503 | Local retrieval, query encoding or model service failed. |
 
-The draft must include an exact supporting substring from its own retrieved
-passage for every claim. The server validates the substring, numeric tokens,
-citation bounds and output schema, and checks for copied wording. Numeric
-support cannot cut through signs, decimals or percent tokens. Table support
-requires a shared question term and matching numeric values on the same
-line. This conservative check can miss aliases or multi-line rows. It cannot
-prove that a column, unit or clinical interpretation is correct. A second
-call to the same model reviews the whole draft against the retrieved context.
-Any failed claim withholds the entire answer. Metadata is assigned from the
-index after approval. These checks reduce errors. They cannot prove clinical
-accuracy or guarantee that a model will catch its own mistakes. Validate with
-reviewed questions and references before clinical study use.
+Each claim must carry an exact continuous part of its own passage as evidence. Only
+line breaks and divided words may differ. The server checks that evidence, that every
+number in the claim stands in it, the citation bounds and the schema, and that no fourteen
+words in a row repeat a passage. For a table, the evidence must be the row that the
+claim is about; that check can miss an alias or a row that runs over several lines.
+A claim that fails withholds the whole answer. Then a second request to the same model
+reviews the claims against the passages. Citations come from the
+index, never from the model.
+
+These checks reduce errors. They cannot prove clinical accuracy, and a model can miss
+its own mistake. Check an answer against the printed page before you rely on it.
 
 ## Retrieval compatibility
 
-Search starts with BM25. Enable dense fusion only after confirming the
-query encoder, revision and preprocessing match the collection. The optional
-`--embedding-model TAG` uses local Ollama's `/api/embed` with the plain
-question. Add `--min-similarity VALUE` for a calibrated cosine cutoff between
-zero and one. This filters dense candidates only. Incompatible dimensions
-cause a 503. If the original encoder used query instructions or specialized
-preprocessing, supply a compatible Python `encode` callable to `create_app`
-instead. The synthetic kit uses test vectors and supports lexical testing only.
+Search starts with BM25, which works with any index. `--medcpt` adds MedCPT vectors
+and is the tested choice for an index from `tools.apex_index`. For another index,
+`--embedding-model TAG` asks local Ollama's `/api/embed` for the question's vector:
+use it only when you know that the collection was made with that same model and
+preprocessing, because equal sizes prove nothing. `--min-similarity VALUE` is a cosine
+cutoff between zero and one for those candidates. A different size causes a 503.
 
 For custom deployments, `create_app(index, model, encode=..., rerank=...)`
 takes the existing retrieval index, a generator with draft and verify

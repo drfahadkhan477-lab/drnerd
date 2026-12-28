@@ -108,7 +108,7 @@ def main():
     parser.add_argument("archive", type=Path, help="Index from tools.apex_index")
     parser.add_argument("questions", type=Path)
     parser.add_argument("--model", help="Installed Ollama tag. Omit to measure retrieval alone")
-    parser.add_argument("--min-score", type=float)
+    parser.add_argument("--min-score", type=float, default=0.0)
     parser.add_argument("--limit", type=int, help="Ask the model only the first N questions of each kind")
     args = parser.parse_args()
     try:
@@ -123,7 +123,16 @@ def main():
             "hybrid": lambda q, k: index.search(q, vector=encode(q), limit=k),
             "hybrid_reranked": lambda q, k: index.search(q, vector=encode(q), limit=k, rerank=rerank),
         }
+        # What the score alone does, on questions the book answers and on those it should not.
+        kept = Counter()
+        for item in questions:
+            found = index.search(item["question"], vector=encode(item["question"]), rerank=rerank,
+                                 min_score=args.min_score)
+            group = "keyed" if item.get("gold") else "unanswerable"
+            kept[group] += 1
+            kept[f"{group}_with_evidence"] += bool(found)
         report = {name: summary(ranking(index, questions, search)) for name, search in modes.items()}
+        report["score_gate"] = dict(kept, min_score=args.min_score)
         if args.model:
             from fastapi.testclient import TestClient
             taken, chosen = Counter(), []

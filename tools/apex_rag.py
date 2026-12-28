@@ -48,6 +48,11 @@ class Chunk:
             ):
                 raise ValueError("Invalid table or figure identifier")
 
+    @property
+    def heading(self):
+        """A section called "Treatment" says nothing to a model without its chapter."""
+        return f"{re.sub('^[0-9]+[.] *', '', self.chapter)}: {self.section}"
+
     def citation(self):
         return {
             "id": self.id, "source": self.source, "chapter": self.chapter,

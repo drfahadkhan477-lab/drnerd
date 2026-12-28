@@ -9,7 +9,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import re
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -31,11 +30,6 @@ def to_chunks(found, source, prefix):
     return chunks
 
 
-def heading(chunk):
-    """The passage's title for the encoder. A section called "Treatment" says nothing without its chapter."""
-    return f"{re.sub(r'^[0-9]+[.] *', '', chunk.chapter)}: {chunk.section}"
-
-
 def encode(chunks, folder, encoder, *, batch=16, emit=lambda done, total: None):
     """Encode in shards bound to their text. An interrupted run resumes at the first gap."""
     import numpy as np
@@ -44,7 +38,7 @@ def encode(chunks, folder, encoder, *, batch=16, emit=lambda done, total: None):
     vectors = None
     for start in range(0, len(order), SHARD):
         part = order[start:start + SHARD]
-        pairs = [[heading(chunks[i]), chunks[i].text] for i in part]
+        pairs = [[chunks[i].heading, chunks[i].text] for i in part]
         name = hashlib.sha256(json.dumps([encoder.name, pairs]).encode()).hexdigest()[:24]
         path = folder / f"{name}.npy"
         if path.exists():
@@ -88,6 +82,7 @@ def write_archive(path, chunks, vectors, metadata):
         finally:
             db.close()
         partial = path.with_suffix(".partial")
+        partial.touch(mode=0o600)
         with ZipFile(partial, "w", compression=ZIP_DEFLATED) as archive:
             for item in sorted(Path(folder).rglob("*")):
                 if item.is_file():

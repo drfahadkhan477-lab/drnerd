@@ -63,14 +63,14 @@ def query_encoder(**options):
     return lambda question: encoder([question])[0]
 
 
-def reranker(*, keep=20, length=512, **options):
+def reranker(*, keep=20, length=384, **options):
     """Score the best fused candidates only. The rest stay below them in their old order."""
     tokenizer, model = _load(CROSS, "AutoModelForSequenceClassification", options.get("download", False))
 
     def score(question, chunks):
         import torch
         head = chunks[:keep]
-        batch = tokenizer([[question, f"{c.section}. {c.text}"] for c in head], truncation=True,
+        batch = tokenizer([[question, f"{c.heading}. {c.text}"] for c in head], truncation=True,
                           padding=True, max_length=length, return_tensors="pt")
         with torch.inference_mode(), _half():
             scores = model(**batch).logits.float().reshape(-1).tolist()

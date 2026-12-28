@@ -72,10 +72,13 @@ class Audit(unittest.TestCase):
         self.assertEqual(report["machine_corroborated"],
                          {"whole": 1, "hint_differs": 1, "needs_split": 1, "no_corroborated_line": 1})
         self.assertEqual((report["status"], report["confirmed_groups"]), ("pending_review", 0))
+        report = audit(self.folder, corroborated=self.machine_rows((1, 3, 4)))
+        self.assertEqual(report["machine_corroborated"],
+                         {"whole": 1, "hint_differs": 0, "needs_split": 1, "no_corroborated_line": 1})
 
     def test_machine_rows_load_only_when_allowed(self):
         path = self.machine_rows((1, 1, 9))
-        with self.assertRaises(IndexProblem):
+        with self.assertRaisesRegex(IndexProblem, "read by machine"):
             load_index(None, markdown=self.markdown, reviewed=path)
         chunk, = load_index(None, markdown=self.markdown, reviewed=path, allow_machine=True).chunks
         self.assertEqual((chunk.verification, chunk.page), ("machine_corroborated", 9))

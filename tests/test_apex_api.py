@@ -12,7 +12,7 @@ import httpx
 from fastapi.testclient import TestClient
 
 from test_apex_rag import fixtures
-from tools.apex_api import create_app, load_index, Ollama
+from tools.apex_api import _copied, _problem, COPY_WORDS, Claim, create_app, load_index, Ollama
 from tools.apex_chroma import IndexProblem
 from tools.apex_rag import HybridIndex
 from tools.apex_recover import write_template
@@ -190,6 +190,54 @@ class Ask(unittest.TestCase):
                 response = self.client.post("/ask", json={"question": question})
                 self.assertEqual(response.json()["status"], "insufficient_evidence")
         self.model.verify.assert_not_called()
+
+    def test_one_bad_claim_of_two_withholds_the_answer(self):
+        self.model.draft.return_value = {"claims": [self.claim, dict(self.claim, evidence="amber is 3")]}
+        self.assertEqual(self.client.post("/ask", json={"question": "amber"}).json()["status"], "insufficient_evidence")
+        self.model.verify.assert_not_called()
+
+    def test_evidence_may_differ_only_in_line_breaks_and_divided_words(self):
+        text = "The re\xad\nsult of lan\xadtern\ncounts was -1.5% in seven harbors."
+        hit = replace(self.chunks[0], text=text)
+        claim = lambda evidence, words: Claim(ref=1, evidence=evidence, text=words)
+        for evidence, words, fine in (
+                ("The result of lantern counts was -1.5%", "Lanterns fell by -1.5%.", True),
+                ("result of lantern counts", "Lanterns were counted.", True),
+                ("The result of copper counts", "Lanterns were counted.", False),
+                ("The result of lantern counts.", "Lanterns were counted.", True),
+                ("counts was -1.5", "Lanterns fell by -1.5.", False),
+                ("5% in seven harbors", "Harbors had 5%.", False),
+                ("in seven harbors", "Harbors had -1.5%.", False)):
+            with self.subTest(evidence=evidence):
+                self.assertEqual(_problem("lantern", claim(evidence, words), [hit]) is None, fine)
+
+    def test_a_year_that_no_passage_holds_is_not_answered(self):
+        ask = lambda question: self.client.post("/ask", json={"question": question}).json()["status"]
+        self.assertEqual(ask("What was the count for amber in 2031?"), "insufficient_evidence")
+        self.model.draft.assert_not_called()
+        self.assertEqual(ask("What was the count for amber among 20311 harbors?"), "answered")
+
+    def test_a_table_claim_stands_on_its_own_row(self):
+        table = replace(self.chunks[1], section="Lanterns", text="TABLE 7 Weekly harbor totals\n| color | morning |\n"
+                        "| amber | 3 |\n| violet | 9 |\n| pale amber | 4 |")
+        for question, text, evidence, fine in (
+                ("What is the morning total for violet?", "The morning total for violet is 9.", "| violet | 9 |", True),
+                ("What is the morning total for violet?", "The morning total for violet is 3.", "| amber | 3 |", False),
+                ("Compare amber and violet", "Both amber and violet are 3.", "| amber | 3 |", False),
+                ("What is the evening total for amber?", "The evening total for amber is 3.", "| amber | 3 |", False),
+                ("What is the morning total for amber?", "Amber has 9.", "| amber | 3 |\n| violet | 9 |", False)):
+            with self.subTest(question=question, text=text):
+                claim = Claim(ref=1, evidence=evidence, text=text)
+                self.assertEqual(_problem(question, claim, [table]) is None, fine)
+
+    def test_a_long_run_of_words_is_an_excerpt_even_across_claims(self):
+        words = [f"word{n}" for n in range(COPY_WORDS + 4)]
+        hit = replace(self.chunks[0], text=" ".join(words))
+        claims = lambda *texts: [Claim(ref=1, evidence="word1", text=t) for t in texts]
+        self.assertEqual(_copied(claims("Here " + " ".join(words[:COPY_WORDS - 1]) + " stop"), [hit]), set())
+        self.assertEqual(_copied(claims("Here " + " ".join(words[:COPY_WORDS]) + " stop"), [hit]), {0})
+        self.assertEqual(_copied(claims("Fine.", " ".join(words[:5]), " ".join(words[5:COPY_WORDS + 1])), [hit]),
+                         {1, 2})
 
     def test_bad_model_schema_never_overrides_citation(self):
         for claim in (dict(self.claim, page=99), dict(self.claim, ref=True)):

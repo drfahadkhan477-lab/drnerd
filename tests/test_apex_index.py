@@ -47,9 +47,11 @@ class Index(unittest.TestCase):
         with self.assertRaises(KeyboardInterrupt):
             self.encode(Encoder(fail_after=2))
         resumed = Encoder()
-        vectors = self.encode(resumed)
+        self.encode(resumed)
         self.assertEqual(resumed.calls, 1)
-        self.assertEqual(vectors[:, 1].tolist(), [len(row[3]) for row in FOUND])
+        for shard in (1, 2, 3):
+            apex_index.SHARD = shard
+            self.assertEqual(self.encode(Encoder())[:, 1].tolist(), [len(row[3]) for row in FOUND])
 
     def test_a_damaged_batch_stops_the_run(self):
         self.encode(Encoder())

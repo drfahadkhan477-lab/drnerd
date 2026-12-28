@@ -51,7 +51,7 @@ const parse = over => L.parse(Object.assign({}, answered, over));
     parse({ citations: [{ ...citation, verification: 'owner_confirmed' }] }).sources[0].endsWith('Table 7.1'));
   ok('a server with no page label gives the page', parse({ citations: [{ ...citation, page_label: undefined }] }).sources[0].includes(' p. 8 '));
   const bad = [{ citations: [] }, { answer: 'Unsupported' }, { answer: 'Claim [2]' }, { citations: [citation, citation] },
-    { citations: [{ ...citation, page: 0 }] }, { citations: [{ ...citation, chapter: '' }] },
+    { citations: [{ ...citation, ref: 2 }] }, { citations: [{ ...citation, page: 0 }] }, { citations: [{ ...citation, chapter: '' }] },
     { citations: [{ ...citation, figure_id: 'F1' }] }, { citations: [{ ...citation, page_label: '9.e1' }] },
     { citations: [{ ...citation, page_label: '8 or 9' }] }, { status: 'insufficient_evidence' }, { status: 'other' }];
   const kept = bad.filter(b => parse(b) !== null);
