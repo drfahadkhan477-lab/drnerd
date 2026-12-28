@@ -461,6 +461,25 @@ const HELPERS = () => {
     await study.context.close();
   }
 
+  head('a heart that is named, and the controls');
+  {
+    /* Each graded heart, named, graded and then driven as fast as the control goes: the screen is still there and its answer the
+       same. A 1.0 cm² mitral valve at 100 a minute used to take the whole screen down. */
+    const drive = await open({ hasTouch: true }), p = drive.page, seen = [];
+    await echo(p);
+    for (const id of ['ms', 'ar', 'as']) {
+      await p.evaluate(id => { ECHO.review = { due: [id], was: {} }; const real = ECHO_ENV.hearts; ECHO_ENV.hearts = () => ({ due: [id], was: {} }); document.querySelector('[data-echo-do="blind"]').click(); ECHO_ENV.hearts = real; }, id);
+      await p.waitForSelector('.echo-blind'); await quiet(p); await p.locator('[data-echo-do="name"][data-value="' + id + '"]').click(); await p.waitForSelector('.echo-grade-it'); await quiet(p);
+      const before = await p.evaluate(() => ({ sliders: document.querySelectorAll('[data-echo-phys]').length, truth: EchoUI.readOf(ECHO.blind.id).grade.grade }));
+      await p.locator('[data-echo-do="grade"][data-value="' + before.truth + '"]').click(); await p.waitForSelector('.echo-grade-it[data-right]'); await quiet(p);
+      const said = await p.locator('.echo-grade-it').textContent(); await p.locator('[data-echo-phys="hr"]').fill('110'); const live = await until(p, () => EchoControls.view().state().shown.hr === 110); await quiet(p);
+      const after = await p.evaluate(() => ({ studio: !!document.querySelector('.echo-studio'), said: (document.querySelector('.echo-grade-it') || {}).textContent }));
+      seen.push([id, before.sliders, live, after.studio, after.said === said]);
+    }
+    ok('the controls wait until a heart is graded, and at their fastest the screen stands and its answer is the one it was', J(seen) === J(['ms', 'ar', 'as'].map(id => [id, 0, true, true, true])), J(seen));
+    await drive.context.close();
+  }
+
   head('with Reduce Motion on');
   {
     const calm = await open({ reducedMotion: 'reduce', deviceScaleFactor: 1 }); await echo(calm.page);

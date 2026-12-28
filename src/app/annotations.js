@@ -78,7 +78,7 @@ function rowHtml(p,r){
   const {ANNO,S,CH_COLORS,FlagSet,chInk,clip,e,icon}=p;
   const q=r.q, col=CH_COLORS[q.ch]||'var(--teal)', w=ANNO.q;
   return `<button class="hit anno-row" type="button" data-anno="${e(r.id)}" style="border-left-color:${col}">
-    <div class="hit-top"><span class="hit-ch" style="--ch:${col};color:${chInk(col)}">${e(q.ch)} · ${q.n}</span>
+    <div class="hit-top"><span class="hit-ch" style="--ch:${col};color:${chInk(col)}">${e(q.ch)} · ${e(q.n)}</span>
       ${S.flagged.has(r.id)?'<span class="hit-flag flagged">flagged</span>':''}
       ${S.missed.has(r.id)?'<span class="hit-flag">previously missed</span>':''}
       ${r.notes?`<span class="hit-fig">${icon('sticky-note','icon-sm')} ${r.notes>1?r.notes+' notes':'note'}</span>`:''}

@@ -72,7 +72,7 @@
 'use strict';
 
 function headHtml(q, kit, session){
-  const {AI_GROUNDED,REF,visionBadge,icon}=kit, full=!!kit.full;
+  const {AI_GROUNDED,REF,visionBadge,e,icon}=kit, full=!!kit.full;
   /* Who is speaking, and two controls of their own at the end: full screen and back, and close. The whole head was once
      the close button (November 2026); on an iPad a tap meant for the thread's top, or a scroll begun on the head, shut
      the panel mid-answer, which read as Apex closing at random (owner's report, 15 December 2026). Now only the X closes
@@ -83,7 +83,7 @@ function headHtml(q, kit, session){
         <span class="ai-mark-text"><span class="ai-title">Apex</span>
         <span class="ai-sub">${AI_GROUNDED
           ? `<span class="grounded-tag">grounded · ${REF.length} note${REF.length===1?'':'s'}</span>`
-          : (q?'Item '+q.n+visionBadge(q):'Cardiology tutor')}</span></span>
+          : (q?'Item '+e(q.n)+visionBadge(q):'Cardiology tutor')}</span></span>
       </div>${session||''}<div class="ai-ctl">
         <button class="ai-ctl-btn ai-size" type="button" data-action="toggleApexFull" title="${full?'Beside the question':'Full screen'}"
           aria-label="${full?'Leave full screen':'Full screen'}" aria-pressed="${full?'true':'false'}">${icon(full?'collapse':'expand','icon-sm')}</button>

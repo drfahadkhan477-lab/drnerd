@@ -152,6 +152,8 @@ head('an export keeps what is good and leaves out what is not');
   ok('the flags are cleaned: no duplicate, no id that is not a question id', show(out.flagged) === show(['q1']), show(out.flagged));
   ok('and every other field is as it was', out.theme === 'nocturne' && out.sessionTotal === 5 && out.examDate === '2026-06-15');
   ok('what came in is as it was', show(raw) === before);
+  const M = v => show(P.usable({ missed: v }).missed);
+  ok('a missed list that is no list is an empty one, and holds only ids: anything else stopped the launch', [5, 'abc', { a: 1 }, null].every(v => M(v) === '[]') && M(['q1', 4, null, 'q2']) === show(['q1', 'q2']) && !('missed' in P.usable({})), M(5));
   ok('a record that is not an object comes back as it was', P.usable(null) === null && P.usable('x') === 'x');
 }
 

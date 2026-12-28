@@ -110,14 +110,28 @@ head('circulation driver and hybrid Echo beats');
 head('gain is not physiology');
 ok('EchoLive has no gain field', L.defaults().gain === undefined && L.REST.gain === undefined);
 
-head('a half-time at another rate');
+head('read at another rate');
 {
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/core/echosigns.js'), 'utf8'), shim, { filename: 'core/echosigns' });
-  const G = shim.EchoSigns, valve = H.narrowed('ms').mitral, area = hr => { L.apply('ms', { hr }); const r = G.read('ms', 'stenosis', E), b = H.beat('ms'); return { a: E.mvaByPht(r.ms), ms: r.ms, beat: b.beatSec }; };
-  /* The slope is measured in beats. Taken as beats of 0.8 s whatever the rate, this 1.0 cm² valve read as 1.67 at 55 a minute and
-     0.63 at 90. In its own seconds it reads 1.22 and 0.76: what is left is the line, laid along a longer or shorter diastole. */
-  const at = [55, 75, 90].map(area); L.clear('ms');
-  ok('the half-time is in the beat\'s own seconds, so the mitral area stays within a quarter of the valve\'s when the rate is changed', at[0].beat > 1.05 && at[2].beat < 0.7 && at.every(x => Math.abs(x.a - valve) < 0.25 * valve), at.map(x => x.ms + ' ms, ' + x.a.toFixed(2) + ' cm²').join('; '));
+  /* The engine as modules, not in the context above, where it runs four times slower: this solves some twenty hearts, each once. */
+  const core = f => require(path.join(ROOT, 'src', 'core', f + '.js')), heartModule = core('echoheart'); heartModule.EchoBeats = core('echobeats').EchoBeats;
+  const H = heartModule.EchoHeart, L = core('echolive').EchoLive, solved = {};
+  const G = core('echosigns').EchoSigns, valve = H.narrowed('ms').mitral, under = (id, over, f) => { const k = id + JSON.stringify(over); H.useBeat(id, solved[k] || (solved[k] = L.solve(id, over))); const r = f(); H.useBeat(id, null); return r; };
+  const area = hr => under('ms', { hr }, () => E.mvaByPht(G.read('ms', 'stenosis', E).ms) || 0);
+  /* Read at fixed tenths of the beat, and in beats of 0.8 s, this 1.0 cm² valve was 1.67 at 55 a minute and could not be read at 105. */
+  const at = [50, 60, 75].map(area), fib = under('ms', { rhythm: 'afib' }, () => E.mvaByPht(G.read('ms', 'stenosis', E).ms) || 0);
+  ok('the mitral area by half-time is the valve\'s, to a tenth, at a slow rate and in fibrillation as at rest', at.concat(fib).every(a => Math.abs(a - valve) < 0.1 * valve), at.concat(fib).map(a => a.toFixed(2)).join(', ') + ' for ' + valve);
+  const line = E.LESIONS.find(l => l.id === 'ar-pht').bands[0].upTo, leak = [50, 60, 85, 95].map(hr => under('ar', { hr }, () => G.read('ar', 'aortic-leak', E).ms));
+  ok('and the severe aortic leak\'s half-time is a severe leak\'s at every rate it is read at', leak.every(ms => ms > 100 && ms < line), leak.join(', ') + ' ms');
+  const fast = under('normal', { hr: 110 }, () => ['inflow', 'stenosis'].map(t => G.read('normal', t, E))), rest = G.diastoles('normal');
+  ok('where the atrium kicks before early filling is over, the two are said to run together, and no ratio or half-time is given', rest.length === 1 && rest[0].kick === 1 && rest[0].from > 0.5 && rest[0].to > 1.1 && fast.every(r => /run together/.test(r.note) && r.marks.length === 1 && !r.ms), fast.map(r => r.note).join(' | '));
+  const loose = ['constriction', 'normal'].map(id => under(id, { rhythm: 'afib' }, () => G.read(id, 'inflow', E)));
+  ok('in fibrillation no A wave is read, and no swing with the breath, which the length of each beat would hide', /change with the breath cannot be read/.test(loose[0].note) && /No A wave/.test(loose[1].note) && loose.every(x => x.marks.length === 1), loose.map(x => x.note).join(' | '));
+  /* Every number a reader may be shown, in the hearts whose reading spans a breath and the ones graded, at the ends of the controls. */
+  const odd = []; let read = 0;
+  for (const id of ['tamponade', 'constriction', 'ms', 'normal']) for (const over of [{ hr: 50 }, { hr: 110 }, { rhythm: 'afib' }]) under(id, over, () => { for (const t of Object.keys(G.TRACES)) { read++; const r = G.read(id, t, E); if (/NaN|undefined|Infinity/.test(r.note + JSON.stringify(r.marks)) || r.ms !== undefined && !(r.ms >= 50)) odd.push(id + ' ' + JSON.stringify(over) + ' ' + t + ': ' + r.note); } });
+  ok('no control makes a reading that is not a number, or a half-time no valve has', read === 144 && odd.length === 0, odd.slice(0, 3).join('; ') || read + ' readings');
+  const was = G.read('as', 'aortic', E).note, moved = under('as', { contractility: 0.6 }, () => { const live = H.beat('as'), now = G.read('as', 'aortic', E).note, r = H.atRest('as', () => G.read('as', 'aortic', E).note); return { now, r, kept: H.beat('as') === live && G.read('as', 'aortic', E).note === now }; });
+  ok('a heart is read at rest while a control is moved, and is the moved one again afterwards', moved.now !== was && moved.r === was && moved.kept, [was, moved.now].join(' | '));
 }
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');

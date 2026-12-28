@@ -225,7 +225,7 @@ function screenHtml(S, LOG, CH_COLORS, kit){
       ? `<span class="opt-verdict">${i===q.ci?(i===selected?'Correct · Your answer':'Correct'):'Your answer'}</span>` : '';
     return `<button class="${cls}" ${answered?'disabled':''} data-idx="${i}" type="button"
       aria-pressed="${answered&&i===selected}" style="--acc:${chColor}">
-      <span class="opt-letter">${o.l}</span>
+      <span class="opt-letter">${e(o.l)}</span>
       <span class="opt-copy"><span class="opt-text">${e(o.t)}</span>${verdict}</span>${pctEl}</button>`;
   }).join('');
 
@@ -257,14 +257,14 @@ function screenHtml(S, LOG, CH_COLORS, kit){
     const distRows=q.o.map((o,i)=>{
       let rowCls='dist-row';
       if(i===q.ci)rowCls+=' correct-row'; else if(i===selected)rowCls+=' wrong-row';
-      return `<div class="${rowCls}"><span class="dist-letter">${o.l}</span>
+      return `<div class="${rowCls}"><span class="dist-letter">${e(o.l)}</span>
         <div class="dist-bar-wrap"><div class="dist-bar" style="clip-path:inset(0 ${(100 - Math.max(o.p, 0.6)).toFixed(2)}% 0 0 round 5px)"></div></div>
         <span class="dist-pct">${o.p}%</span></div>`;
     }).join('');
     revealHtml=`<div class="reveal-card">
       <div class="reveal-header ${ok?'ok':'bad'}" tabindex="-1">
         <span class="reveal-icon">${ok?icon("check-circle"):icon("x-circle")}</span>
-        <div><div class="reveal-verdict">${ok?'Correct!':'Incorrect — Answer: '+corr.l}</div>
+        <div><div class="reveal-verdict">${ok?'Correct!':'Incorrect — Answer: '+e(corr.l)}</div>
           <div class="reveal-sub">${ok?(typeof corr.p==='number'?corr.p+'% of candidates answered correctly':''):'Correct: '+short}</div></div>
       </div>
       ${rateRow}
@@ -277,7 +277,7 @@ function screenHtml(S, LOG, CH_COLORS, kit){
   }
 
   const isMobile=window.innerWidth<768;
-  const letters=q.o.map(o=>`<kbd>${o.l}</kbd>`).join('');
+  const letters=q.o.map(o=>`<kbd>${e(o.l)}</kbd>`).join('');
   const kbHint=!answered
     ?`<div class="kb-hint kbd-row${isMobile?'':' kb-keys'}">${isMobile?'Tap to answer':`Press ${letters} to answer · <kbd>←</kbd> <kbd>→</kbd> to move · <kbd>F</kbd> to flag`}</div>`
     :reviewing?`<div class="kb-hint${isMobile?'':' kb-keys'}">${isMobile?'Rate it to continue':`Rate it to continue: ${certainMiss?'<kbd>1</kbd> for Again':'<kbd>1</kbd> Again to <kbd>4</kbd> Easy'} · <kbd>F</kbd> to flag`}</div>`   /* no Next until it is rated */
@@ -293,7 +293,7 @@ function screenHtml(S, LOG, CH_COLORS, kit){
   return `<div class="quiz-wrap">
     <div class="reading-columns"><div class="reading-question">${hasFigs?`<div class="reading-figs">${figHtml}</div>`:figHtml}<div class="reading-text">
     <div class="q-card anim-pop" tabindex="-1" aria-labelledby="qTag" style="border-left-color:${chColor}">
-      <div class="q-tag" id="qTag"><span class="q-tag-dot" style="color:${chColor}"></span>Question ${q.n} · ${e(q.ch)}
+      <div class="q-tag" id="qTag"><span class="q-tag-dot" style="color:${chColor}"></span>Question ${e(q.n)} · ${e(q.ch)}
         ${isRetry(questions,qIdx)?`<span class="src-badge retry-badge">${icon('repeat','icon-sm')} again: missed earlier in this session, and only the first answer counts</span>`:''}
         <span class="src-badge flag-badge" id="qFlagBadge"${flagOn?'':' hidden'}>${icon('flag','icon-sm')} flagged</span>
         ${typeof hasMarkup==='function'&&hasMarkup(q.id)?`<span class="src-badge" style="color:var(--amber-ink);background:var(--amber-bg);border-color:var(--amber-b)">${icon('pencil','icon-sm')} annotated</span>`:''}</div>

@@ -118,7 +118,7 @@ head('where the reader is');
 head('the question');
 {
   const html = draw();
-  ok('its words, through e(), with its number and chapter', html.includes('E(the stem)') && html.includes('Question 7 · E(Rhythm)'));
+  ok('its words, through e(), with its number and chapter', html.includes('E(the stem)') && html.includes('Question E(7) · E(Rhythm)'));
   ok('the flagged badge is hidden unless flagged', html.includes('id="qFlagBadge" hidden>') && draw({ flagged: new Set(['q1']) }).includes('id="qFlagBadge">'));
   ok('"annotated" when the reader has marked it', draw({}, { hasMarkup: id => id === 'q1' }).includes('[icon pencil icon-sm] annotated') && !html.includes('annotated</span>'));
   ok('a note that the options are the figure\'s panels, and a question\'s notice, through e()', draw({ questions: [question('q1', { imgopt: true, flag: 'Corrected <x>' })] }).includes('Answer options refer to the labelled panels in the figure.</div>') && draw({ questions: [question('q1', { flag: 'Corrected <x>' })] }).includes('<span>E(Corrected <x>)</span>'));
@@ -157,7 +157,7 @@ head('the reveal');
 {
   const right = draw({ answered: true, selected: 1 }), wrong = draw({ answered: true, selected: 0 });
   ok('after a right answer: "Correct!", and how many candidates were right', right.includes('<div class="reveal-verdict">Correct!</div>') && right.includes('80% of candidates answered correctly'));
-  ok('after a wrong one: the right letter, and the right answer\'s words', wrong.includes('Incorrect — Answer: B') && wrong.includes('Correct: E(second)'));
+  ok('after a wrong one: the right letter, through e(), and the right answer\'s words', wrong.includes('Incorrect — Answer: E(B)') && wrong.includes('Correct: E(second)'));
   const long = draw({ answered: true, selected: 0, questions: [question('q1', { o: [{ l: 'A', t: 'x' }, { l: 'B', t: 'y'.repeat(70) }] })] });
   ok('a long right answer is cut at 58 letters, through e()', long.includes('Correct: E(' + 'y'.repeat(58) + ')…'));
   ok('the commentary, through e(), a paragraph break for each run of new lines', right.includes('<div class="exp-text">E(one<br><br>two<br><br>three)</div>'), g1(right, /<div class="exp-text">([\s\S]*?)<\/div>/));
@@ -229,9 +229,12 @@ head('the actions and the keys');
   ok('before answering: home, flag and skip; back from the second on', J(actions(draw())) === J(['goHome', 'toggleFlag', 'nextQ']) && J(actions(draw({ qIdx: 1 }))) === J(['goHome', 'prevQ', 'toggleFlag', 'nextQ']) && J(actions(draw({ answered: true }))) === J(['goHome', 'toggleFlag', 'nextQ']), J(actions(draw({ qIdx: 1 }))));
   ok('"Skip" before answering, "Next Question" after, "View Results" at the end', draw().includes('Skip [icon arrow-right icon-sm]') && draw({ answered: true }).includes('Next Question [icon arrow-right icon-sm]') && draw({ answered: true, qIdx: 1 }).includes('View Results [icon arrow-right icon-sm]'));
   ok('the flag is a toggle: named Flag, pressed when on', draw().includes('aria-pressed="false"\n    title="Flag this question') && draw({ flagged: new Set(['q1']) }).includes('class="btn btn-flag on" id="qFlag" type="button" data-action="toggleFlag" aria-pressed="true"'));
-  ok('a wide screen is told the keys, the letters of this question\'s options', draw().includes('Press <kbd>A</kbd><kbd>B</kbd> to answer') && draw({ answered: true }).includes('Press <kbd>Enter</kbd> or <kbd>Space</kbd> for next'));
+  ok('a wide screen is told the keys, the letters of this question\'s options, through e()', draw().includes('Press <kbd>E(A)</kbd><kbd>E(B)</kbd> to answer') && draw({ answered: true }).includes('Press <kbd>Enter</kbd> or <kbd>Space</kbd> for next'));
   const three = draw({ qIdx: 1, questions: [question('q1'), question('q2', { o: [{ l: 'A', t: 'x' }, { l: 'B', t: 'y' }, { l: 'C', t: 'z' }] })] });
-  ok('the letters are those of the question on screen', three.includes('Press <kbd>A</kbd><kbd>B</kbd><kbd>C</kbd> to answer'));
+  ok('the letters are those of the question on screen', three.includes('Press <kbd>E(A)</kbd><kbd>E(B)</kbd><kbd>E(C)</kbd> to answer'));
+  /* An imported bank's own text: letters and numbers reach the page as every other word of it does. */
+  const bad = '<img src=x>', planted = draw({ answered: true, selected: 0, questions: [question('q1', { n: bad, o: [{ l: bad + 1, t: 'x', p: 20 }, { l: bad + 2, t: 'y', p: 80 }] })] });
+  ok('no option letter or question number is written without e()', planted.includes('E(' + bad + ')') && planted.split(bad).length > 5 && !planted.replace(/E\([^)]*\)/g, '').includes(bad), planted.replace(/E\([^)]*\)/g, '').split(bad).length - 1 + ' bare');
   ok('a screen narrower than 768 is told to tap', draw({}, { window: { innerWidth: 767 } }).includes('>Tap to answer</div>') && draw({ answered: true }, { window: { innerWidth: 390 } }).includes('>Tap Next to continue</div>') && !draw({}, { window: { innerWidth: 768 } }).includes('Tap to answer'));
   ok('a wide screen is told the rating keys, and 1 alone after a miss answered Certain; a phone is told neither', (() => {
     const at = (w, x) => draw(Object.assign({ mode: 'due', answered: true }, x || {}), { window: { innerWidth: w } });

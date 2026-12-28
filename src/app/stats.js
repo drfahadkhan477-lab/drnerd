@@ -716,7 +716,11 @@ async function restoreRecords(d,progress,env){
     env.flushInk();env.flushLog();
     if(d.refs)local('accsap12.ref',d.refs);
     if(d.stats){
-      const record=d.stats.flagged!=null||!S.flagged.size?d.stats:Object.assign({},d.stats,{flagged:[...S.flagged]});
+      /* What a backup made before it existed says nothing of stays, in the record written as in the page: the flags, and Echo
+         Studio's hearts (src/core/progressdata.js, fromBackup). */
+      const record=Object.assign({},d.stats);
+      if(record.flagged==null&&S.flagged.size)record.flagged=[...S.flagged];
+      if(record.hearts==null&&Object.keys(S.hearts||{}).length)record.hearts=S.hearts;
       local('accsap12.v2',record);
     }
     if(d.mem){

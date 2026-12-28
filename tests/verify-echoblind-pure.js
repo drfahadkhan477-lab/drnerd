@@ -146,6 +146,10 @@ head('graded by the number on its trace');
   ok('and each version of the two asks for a pressure of its own', asked.every(id => new Set(sums[id]).size === sums[id].length && sums[id].length > 2), J(sums));
   /* It is called the pulmonary artery's too, which is so only where nothing is narrowed on the way out. */
   ok('no heart asked for it has a narrowed way out of the right ventricle', asked.every(id => (((H.CASES[id].engine || {}).valves || {}).pulmonic || [4])[0] >= 4), asked.join(' '));
+  /* The controls would make another heart of the one that was asked: they wait until it is graded, and do not move its grade. */
+  const G2 = Object.keys(B.GRADES), controls = h => h.includes('data-echo-phys="hr"'), early = G2.filter(id => controls(U.screenHtml(at(id)))), late = [];
+  for (const id of G2) { const s = at(id), truth = U.readOf(id), other = H.beat(id === 'normal' ? 'as' : 'normal'); H.useBeat(id, Object.assign({}, other)); const tried = f => { try { return f(); } catch (e) { return { threw: e.message }; } }, moved = tried(() => U.readOf(id)); U.step(s, 'grade', truth.grade.grade); const h = String(tried(() => U.screenHtml(s))); if (J([moved.value, moved.grade]) !== J([truth.value, truth.grade]) || !controls(h) || !/data-right="true"><h3/.test(h)) late.push(id); H.useBeat(id, null); }
+  ok('the controls wait until the heart is graded, and moved since they do not move its grade', G2.length === 7 && early.length === 0 && late.length === 0, early.concat(late).join(' '));
   const none = at('hcm'); ok('a heart that is not graded by one number is not asked to be', !/Now grade it/.test(U.screenHtml(none)) && !U.look(none).plain);
 }
 

@@ -114,6 +114,8 @@ function usable(raw){
   const out=Object.assign({},raw);
   for(const k in ENTRY) if(record(out[k]))
     out[k]=Object.fromEntries(Object.entries(out[k]).filter(([key,v])=>entryOk(k,v,key)));
+  /* new Set() of anything but a list stops the launch, and the app with it. */
+  if('missed' in out) out.missed=Array.isArray(out.missed)?out.missed.filter(id=>typeof id==='string'):[];
   if('exams' in out) out.exams=Array.isArray(out.exams)?out.exams.filter(root.MockExam.validEntry):[];
   if('flagged' in out) out.flagged=root.FlagSet.clean(out.flagged);
   return out;

@@ -247,7 +247,7 @@ function homeHtml(S, CHAPTERS, kit){
   return `<div class="home-pages${atlasPaused?' atlas-paused':''}" id="homePages">
     <div class="home-pager" id="homePager" data-action="homePagerScroll">
     <section class="home-page" id="homePage0" role="region" aria-label="Home"><div class="home-page-in">
-    <div class="home-wrap anim-fade${atlasReading?' atlas-reading':''}" data-home="${S.homeLayout}">
+    <div class="home-wrap anim-fade${atlasReading?' atlas-reading':''}" data-home="${e(S.homeLayout)}">
     ${hello&&!pearl?helloHtml(''):''}
     ${next&&!pearl?'':aside}
     <div class="hero-live${atlas3D?' atlas-3d':''}${next?' hero-next-on':''}">

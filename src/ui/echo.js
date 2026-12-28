@@ -331,7 +331,8 @@
       '<label class="echo-steer"' + (o.mode === 'motion' ? '' : ' hidden') + '>M-mode beam <input type="range" min="-35" max="35" value="0"><span>0°</span></label>' +
       samplesHtml(s) + toolsHtml() + '<p class="echo-say" aria-live="polite">' + esc(captionOf(s)) + '</p></div></div>' +
       '<div class="echo-notes">' + lead + trainerHtml(o, s.training) + '<div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id, o.plain).map(function (v) { return press('view', v, v === o.view, esc(SHORT[v])); }).join('') + '</div>' +
-      (asking(s) ? '' : '<div class="echo-phys" role="group" aria-label="Physiology and display">' +
+      /* Until it is graded, too: the number is read off the picture, and a control would change it. */
+      (asking(s) || grading(s) ? '' : '<div class="echo-phys" role="group" aria-label="Physiology and display">' +
       physSlider('hr', 'Heart rate', s.hr || 75, 50, 110, 1, ' /min') +
       physSlider('preload', 'Preload', s.preload || 1, 0.7, 1.4, 0.05, '×') +
       physSlider('afterload', 'Afterload', s.afterload || 1, 0.7, 1.6, 0.05, '×') +
@@ -411,8 +412,10 @@
       (v.right ? '' : '<p><b>' + esc(nameOf(v.chosen)) + ' would show:</b> ' + esc(v.instead) + '</p>') + (s.blind.back ? '<p class="echo-back">It comes back for review ' + esc(s.blind.back) + ', with other numbers.</p>' : '') + gradeHtml(s) + scanHtml(s) +
       '<div class="echo-bar"><button type="button" class="echo-key" data-echo-do="blind">Another unknown heart</button><span class="echo-note">' + tallyText(B.tally(s.asked)) + '</span></div></div>';
   }
-  /* The number a reader takes off the trace, as the trace prints it, and the grade the table gives it. */
-  function readOf(id) {
+  /* The number a reader takes off the trace, as the trace prints it, and the grade the table gives it: of the heart that was asked,
+     which is the one at rest. A control moved since would make another heart of it, with another grade. */
+  function readOf(id) { return H.atRest(id, function () { return readAtRest(id); }); }
+  function readAtRest(id) {
     var g = B.GRADES[id];
     if (g.pressure) { var j = G.measure(id, E), ra = E.raPressure(j.ivcD, j.ivcCollapse), sum = Math.round(E.pasp(j.trVmax, ra)); return { value: sum, grade: { grade: String(sum) }, trace: g.trace, ra: ra, jet: j }; }
     if (g.pisa) { var m = G.measure(id, E), ero = E.pisaEro(m.pisaR, m.alias, m.regVmax); return { value: +ero.toFixed(2), grade: E.grade(g.lesion, ero), band: byId(E.LESIONS, g.lesion), trace: g.trace, pisa: m }; }

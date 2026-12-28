@@ -29,6 +29,7 @@
      VERSIONS                further patients with the same heart, each a change on its recipe: 1 is the first, 0 the recipe
      useVersion(id, k)       that heart is version k from now on, wherever it is read; with no id every heart is its own recipe
      version(id)             which one it is
+     atRest(id, f)           f() with that heart at rest, though a control has been moved
      POSES                   the views that can be drawn
      TISSUE                  the tissues, as src/core/echoscan.js reads them
 
@@ -187,6 +188,13 @@ const decoded = {}, liveBeats = {};
 const FIRST = Object.assign({}, CASES), worn = {};
 const over = (a, b) => { const o = Object.assign({}, a); Object.keys(b || {}).forEach(k => { o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? over(a && a[k], b[k]) : b[k]; }); return o; };
 const version = id => worn[id] || 0;
+/* What f makes of the heart as it is at rest, whatever a control has made of it since: the beat a moved control installed is put
+   aside, and put back. */
+function atRest(id, f) {
+  const live = liveBeats[id]; if (!live) return f();
+  const rev = live.rev; useBeat(id, null);
+  try { return f(); } finally { useBeat(id, live); live.rev = rev; }
+}
 function useVersion(id, k) {
   if (!id) { Object.keys(worn).forEach(x => useVersion(x, 0)); return; }
   const v = (VERSIONS[id] || [])[k - 1], n = v ? k : 0; if (n === version(id)) return;
@@ -595,5 +603,5 @@ function pose(view, s) {
   return q;
 }
 
-root.EchoHeart = { TISSUE, CASES, VERSIONS, useVersion, version, SHAPE, BASE, LEVELS, BREATH, POSES, DAGGER, dagger, state, blend, pose, ecg, beat, useBeat, read, breath, narrowed, hump, smooth, mix, clamp, curve, lvAcross, lvAlong };
+root.EchoHeart = { TISSUE, CASES, VERSIONS, useVersion, version, atRest, SHAPE, BASE, LEVELS, BREATH, POSES, DAGGER, dagger, state, blend, pose, ecg, beat, useBeat, read, breath, narrowed, hump, smooth, mix, clamp, curve, lvAcross, lvAlong };
 })(typeof window !== 'undefined' ? window : module.exports);

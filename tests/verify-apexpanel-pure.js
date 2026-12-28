@@ -74,7 +74,7 @@ head('the head');
      && h.includes('<span class="ai-title">Apex</span>') && !/<button[^>]*class="ai-mark/.test(h) && !h.includes('ai-mark-close'), h.slice(0, 160));
   ok('then two buttons of their own: full screen, and close (toggleAI), each named', h.endsWith(CTL), h.slice(-420));
   ok('full screen already, the same button says it goes back, and shows the collapse mark', headOf(Q, { full: true }).includes('title="Beside the question"\n          aria-label="Leave full screen" aria-pressed="true">[icon collapse icon-sm]</button>'));
-  ok('the question\'s number, and what the model sees of its figures (it changes what the answers can be trusted with)', sub(h).trim() === 'Item 12 · VB(Q1)', sub(h));
+  ok('the question\'s number, through e(), and what the model sees of its figures (it changes what the answers can be trusted with)', sub(h).trim() === 'Item E(12) · VB(Q1)', sub(h));
   ok('and the session the page draws, in the head after Apex\'s name and before the buttons, and nothing without one', run(() => M.headHtml(Q, kitOf(), '[S]')).includes('</div>[S]<div class="ai-ctl">') && h.includes('</div><div class="ai-ctl">'));
   ok('away from a question, "Cardiology tutor", and no figures asked about', sub(headOf(null)).trim() === 'Cardiology tutor', sub(headOf(null)));
   const g = headOf(Q, { AI_GROUNDED: true }), g1n = headOf(null, { AI_GROUNDED: true, REF: [1] });
@@ -203,7 +203,7 @@ const KIT_READS = new Set();
   const frozen = run(() => M.panelHtml('[HEAD]', deep(Object.assign({}, Q)), deep(HIST.map(m => Object.assign({}, m))), deep(kitOf({ lastHits: HITS.map(h => Object.assign({}, h)), apexFigsFor: () => FIGS }))));
   ok('given everything frozen, it draws the same panel', !frozen.startsWith('THREW') && frozen === panel(Q, HIST) && frozen.includes('2 figures from those notes'), frozen.slice(0, 60));
   const readsOf = f => { const r = new Set(); run(() => f(watched(kitOf({ AI_GROUNDED: true }), r, 'kit'))); run(() => f(watched(kitOf(), r, 'kit'))); return [...r].sort().join(' '); };
-  ok('of those, the head reads five, the setup two and the panel fourteen, each only what it draws with', readsOf(k => M.headHtml(Q, k)) === 'AI_GROUNDED REF full icon visionBadge' && readsOf(k => M.setupPanelHtml('[HEAD]', k)) === 'apexLocalHtml setupHtml'
+  ok('of those, the head reads six, the setup two and the panel fourteen, each only what it draws with', readsOf(k => M.headHtml(Q, k)) === 'AI_GROUNDED REF e full icon visionBadge' && readsOf(k => M.setupPanelHtml('[HEAD]', k)) === 'apexLocalHtml setupHtml'
      && readsOf(k => M.panelHtml('[HEAD]', Q, HIST, k)) === 'CHIPS aiBusy apexChipsOpen apexFigsFor apexFigsOpen apexLocalHtml busy clip e icon lastHits lastHitsKey md refImgAttrs', readsOf(k => M.headHtml(Q, k)) + ' · ' + readsOf(k => M.setupPanelHtml('[HEAD]', k)) + ' · ' + readsOf(k => M.panelHtml('[HEAD]', Q, HIST, k)));
 }
 
