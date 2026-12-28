@@ -142,8 +142,7 @@ head('three corners, three shadows, and labels as sentences');
 
 head('a button is the app\'s, whatever kind it is');
 {
-  const rule = (css, sel) => (blankComments(css).match(new RegExp('(?:^|})\\s*' + sel.replace(/[.]/g, '\\.') + '\\{([^}]*)\\}')) || [])[1] || '';
-  const plain = rule(text['base.css'], '.btn');
+  const plain = (blankComments(text['base.css']).match(/(?:^|})\s*\.btn\{([^}]*)\}/) || [])[1] || '';
   ok('a plain .btn is given a ground, an ink and a border, so none is the browser\'s grey', ['background:var(--card)', 'color:var(--text)', 'border:1.5px solid var(--border)'].every(d => plain.includes(d)), plain);
   const later = sheets.filter(f => /(?:^|})\s*\.btn\{[^}]*(?:background|border\s*:|[;{]color)/.test(blankComments(text[f])) && f !== 'base.css');
   ok('and no other sheet takes one of them back from every button', later.length === 0, later.join(' ') || 'none');
