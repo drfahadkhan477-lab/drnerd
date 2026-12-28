@@ -363,5 +363,52 @@ head('private release staging uses only synthetic markers here');
      stale.status === 1 && !stale.calls.length && stale.stale && stale.safe);
 }
 
+/* scripts/pr-overlap.js, the other thing said of a pull request from its file list. It warns and never blocks, so what matters
+   is that it cannot be quiet by mistake: over a table it did not read, or a GitHub that did not answer. */
+head('two pull requests in one hot file are told of each other');
+{
+  const O = require('../scripts/pr-overlap.js');
+  const agents = fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8');
+  const map = O.seams(agents);
+  const tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => f && fs.existsSync(path.join(ROOT, f)));
+  const empty = map.flatMap(s => s.files.filter(g => !tracked.some(f => O.matches(g, f))));
+  ok('every name in the seam map is a file that is there', !empty.length, empty.join(', ') || `${map.length} seams, ${map.flatMap(s => s.files).length} names`);
+  const known = require('./_targets.js'), named = map.flatMap(s => [...s.first.matchAll(/`([a-z0-9-]+)`/g)].map(m => m[1].replace(/^verify-/, '')));
+  const nosuch = named.filter(n => !known.tagsOf(n).length);
+  ok('and every suite it says to run first is one', named.length > 0 && !nosuch.length, nosuch.join(', ') || named.length + ' named');
+  const throws = f => { try { f(); return false; } catch (_) { return true; } };
+  ok('a guide with no table, or one it cannot read, is an error and not an empty list', throws(() => O.seams('# x')) && throws(() => O.seams('### Hot-file seam map\n\n| Seam | Files | Run |\n|---|---|---|\n| A | none | x |\n')));
+
+  const T = O.seams('### Hot-file seam map\n\n| Seam | Files | Run |\n|---|---|---|\n| Zq | `src/a.js`, `b*.js`; `lib/c.js` (then `tools/x.js --write`) | `y` |\n| Two | `two.js` | `y` |\n\n## Next\n| not | `src/z.js` | a row |\n');
+  ok('a name with no folder is in the one before it, a command is not a file, and the table ends with its section', JSON.stringify(T.map(s => s.files)) === '[["src/a.js","src/b*.js","lib/c.js"],["two.js"]]', JSON.stringify(T.map(s => s.files)));
+  ok('* stays within a folder, and a dot is a dot', O.matches('src/b*.js', 'src/bcd.js') && !O.matches('src/b*.js', 'src/b/c.js') && !O.matches('src/a.js', 'src/axjs'));
+  const r = O.compare(['src/a.js', 'docs/x.md'], [{ number: 7, files: ['src/a.js', 'src/bb.js'] }, { number: 8, files: ['src/bc.js'] }, { number: 9, files: ['docs/x.md', 'two.js'] }], T);
+  ok('the same hot file is named with its pull request, another file of the seam apart from it, and nothing else', JSON.stringify([r.same, r.near]) === '[[{"file":"src/a.js","seam":"Zq","prs":[7]}],[{"seam":"Zq","prs":[8]}]]', JSON.stringify([r.same, r.near]));
+
+  const said = b => O.unclaimed(r, O.claim(b));
+  ok('a claim that names the file and the pull request leaves nothing to say', !said('- Affected areas: Owns: `src/a.js`, `lib/*.js`; overlaps: #7').length && !said('Owns: src/*.js; overlaps: #7, #12').length);
+  ok('no claim, a claim of another file and an overlap left out are each said', /no "Owns:"/.test(said('nothing').join()) && /does not name src\/a\.js/.test(said('Owns: `lib/c.js`; overlaps: #7').join()) && /does not name #7/.test(said('Owns: `src/a.js`; overlaps: none').join()));
+  ok('the template\'s own comment is not a claim', /no "Owns:"/.test(said(fs.readFileSync(path.join(ROOT, '.github', 'pull_request_template.md'), 'utf8')).join()));
+  ok('and a change with no hot file is asked for none', !O.unclaimed(O.compare(['docs/x.md'], [], T), null).length);
+
+  /* The whole run, over an invented GitHub: 101 files, so that the second page is needed to find the hot one. */
+  const many = Array.from({ length: 100 }, (_, i) => ({ filename: `docs/${i}.md` })).concat({ filename: 'src/new.js', previous_filename: 'src/a.js' });
+  const gh = { 'pulls?state=open': [{ number: 1 }, { number: 7 }], 'pulls/1/files': [{ filename: 'src/a.js' }], 'pulls/7/files': many };
+  const api = route => { const u = route.replace('repos/o/r/', ''), page = +(/[?&]page=(\d+)/.exec(u) || [])[1], key = u.replace(/[?&]per_page=.*/, '');
+    return key === 'pulls/1' ? { body: '%0A::error::zq' } : gh[key].slice((page - 1) * 100, page * 100); };
+  const drive = (args, over = {}) => { const out = []; const code = O.main(args, { agents: '### Hot-file seam map\n\n| Seam | Files | Run |\n|---|---|---|\n| Zq | `src/a.js` | `y` |\n', repo: 'o/r', env: {}, api, log: l => out.push(l), ...over }); return { code, out: out.join('\n') }; };
+  const full = drive(['--pr', '1']);
+  ok('a hot file renamed away on another pull request\'s second page of files is found', full.code === 0 && /src\/a\.js \(Zq\) is also changed by #7/.test(full.out), full.out);
+  ok('and a pull request is not told of itself', !/#1\b/.test(full.out));
+  const down = { api: () => { throw new Error('HTTP 503\n::error::zq'); } };
+  const here = drive(['--files', 'src/a.js'], down), ci = drive(['--pr', '1', '--advisory'], down);
+  ok('a GitHub that does not answer is NOT MEASURED and exit 2, and in CI a warning that blocks nothing', here.code === 2 && /NOT MEASURED/.test(here.out) && ci.code === 0 && /^::warning::.*NOT MEASURED/.test(ci.out) && !/no overlap/.test(here.out + ci.out), here.out);
+  const nasty = drive(['--pr', '1', '--advisory'], { agents: '### Hot-file seam map\n\n| Seam | Files | Run |\n|---|---|---|\n| Zq | `src/*` | `y` |\n', api: route => (/pulls\/1\/files/.test(route) ? [{ filename: 'src/a\n::error::zq' }] : api(route)) });
+  ok('and a file name cannot start a workflow command', nasty.code === 0 && !/^::error/m.test(nasty.out), JSON.stringify(nasty.out));
+  ok('an argument it does not know is refused', drive(['--pr', 'x']).code === 1 && drive(['--zq']).code === 1 && drive(['--files']).code === 1);
+  const flow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'pr-overlap.yml'), 'utf8');
+  ok('the workflow only reads, runs it advisory, and hears an edited description', /permissions:\n  contents: read\n  pull-requests: read\n\n/.test(flow) && !/write/.test(flow) && /--advisory/.test(flow) && /\bedited\b/.test(flow) && !/pull_request_target/.test(flow));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

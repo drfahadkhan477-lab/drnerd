@@ -207,17 +207,20 @@ More than one session may work on master at once.
 
 ### Hot-file seam map
 
-Before editing one of these, check the open PRs for the same path. In the PR's
-"Affected areas and overlapping PRs" line, write
-`Owns: <paths>; overlaps: <PR numbers or none>`. A claim lasts until the PR
-merges or closes. If two PRs need one file, agree the merge order first.
+Before editing one of these, run `npm run overlap -- --files <paths>`: it reads
+this table and names the open PRs that change them. The PR that changes one owns
+it until it merges or closes, and says so in its description on one line:
+`Owns: <paths>; overlaps: <PR numbers or none>`. If two PRs need one file, agree
+the merge order first; the later one merges master and runs the seam's checks
+again. CI warns of an overlap or a missing claim and blocks nothing.
 
 | Seam | Files | Run first |
 |---|---|---|
 | Assembly | `scripts/assemble-app.js`, `app-slots.js`, `build-pwa.js`, `build-public.js` | `assemble-pure`, `app-slots-pure`, `public-pure` |
 | Physiology, Doppler | `src/core/circulation.js`, `physio.js`, `echo*.js`; `src/ui/echo*.js` | `circulation-pure`, `physio-pure`, `echo-kernel-pure`, `echo-cath-pure` |
-| Storage schema | `src/core/store.js`, `bankstore.js`, `refassets.js`, `progress.js`, `fsrs.js`, `backupcrypto.js` | `store-pure`, `progressdata-pure`, `store`, `backup` |
-| Test helpers | `tests/_engine.js`, `_render.js`, `_source.js`, `_deathnote.js` | every suite that requires it |
+| Storage schema | `src/core/store.js`, `bankstore.js`, `refassets.js`, `progress.js`, `fsrs.js`, `backupcrypto.js`; `tests/storage-keys.json` | `store-pure`, `progressdata-pure`, `store`, `backup` |
+| Apex evidence | `src/core/apexcontext.js`, `apextools.js`, `refassets.js` | `apexcontext-pure`, `apexctx-pure`, `refassets-pure`, `boundary` |
+| Test helpers | `tests/_engine.js`, `_render.js`, `_source.js`, `_deathnote.js`, `_isolate.js`, `_unmeasured.js` | every suite that requires it |
 | App shell | `app/systole.html` (then `tools/shell-map.js --write`) | `tools/shell-map.js --check`, pure suites |
 | Suite registry, CI | `scripts/verify.js`, `.github/workflows/verify*.yml` | `testpublic-pure`, `shard-pure`, `cichanges-pure`, `verify-stats` |
 
