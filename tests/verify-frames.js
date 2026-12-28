@@ -122,9 +122,18 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
   head('the line goes when it is tapped');
   {
-    await page.click('#framesLine');
+    /* The line writes itself each second. A press that spans a write must still be a tap, so the text pressed on has to be the
+       text still there at the release: the same node, saying something newer. */
+    await page.evaluate(() => { const t = document.getElementById('framesLine').firstChild; window.__words = t; window.__wrote = 0; new MutationObserver(l => { window.__wrote += l.length; }).observe(document.getElementById('framesLine'), { childList: true, characterData: true, subtree: true }); });
+    const box = await page.locator('#framesLine').boundingBox();
+    await page.mouse.move(box.x + 30, box.y + box.height / 2);
+    await page.mouse.down();
+    const wrote = await page.waitForFunction(() => window.__wrote > 0, null, { timeout: 10000 }).then(() => true, () => false);
+    const same = await page.evaluate(() => document.getElementById('framesLine').firstChild === window.__words && window.__words.isConnected);
+    await page.mouse.up();
+    ok('the line writes over its own text, so what a finger is on is not taken away under it', wrote && same, JSON.stringify({ wrote, same }));
     const gone = await page.evaluate(() => ({ line: !!document.getElementById('framesLine'), kept: sessionStorage.getItem('systole.frames') }));
-    ok('tapping the line closes it and stops it coming back on reload', !gone.line && gone.kept === null, JSON.stringify(gone));
+    ok('tapping the line, with a write in the middle of the tap, closes it and stops it coming back on reload', !gone.line && gone.kept === null, JSON.stringify(gone));
   }
 
   ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
