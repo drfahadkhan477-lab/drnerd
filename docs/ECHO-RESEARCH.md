@@ -275,6 +275,12 @@ The annular velocity and E/e′ cutoffs were read again in the 2025 ASE document
   an orifice of 0.65 cm²; they are now its own, and the pulmonary leak's its
   0.40 cm². The aortic orifice is written into its recipe at the preset's value,
   so the baked beats do not change.
+- More of what each unknown heart's answer claims is now held to the heart as
+  drawn: tamponade's atrium caving in before its ventricle, its full vena cava
+  and its E falling with a breath in by more than the 25% of its own line;
+  constriction's bouncing septum and full vena cava; the large left atrium of
+  mitral stenosis and of HFpEF. All were already true; now each would fail if
+  it stopped being so.
 
 - The shut cusps of the regurgitant aortic valve leave a gap, as its line says.
 - Outflow obstruction in hypertrophic cardiomyopathy is a gradient of 30 mmHg or
