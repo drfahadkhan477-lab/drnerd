@@ -52,6 +52,11 @@ MedCPT vectors. The original ZIP is only read, never changed. `--download` fetch
 encoder once. Encoding takes minutes on a CPU. Finished batches stay in `apex/batches`,
 so an interrupted run resumes; delete that folder afterwards.
 
+Many signs are ordinary letters in the PDF's text layer ("≥40%" is stored as "$40%"). The
+passages carry the printed sign, by font (`docs/BOOK.md`, "What the file changes"). The
+Markdown and the older path below do not, so do not answer from those. An index made
+before this fix must be made again, under a new `--name` or in a new folder.
+
 ## Measure it
 
 ```sh

@@ -59,6 +59,14 @@
       ]
     },
     {
+      "file": "src/core/bookshelf.js",
+      "name": "systole-book",
+      "version": 1,
+      "stores": [
+        "book"
+      ]
+    },
+    {
       "file": "src/core/refassets.js",
       "name": "accsap12.assets",
       "version": 1,

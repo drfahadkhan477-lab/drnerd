@@ -50,6 +50,12 @@ class Retrieval(unittest.TestCase):
             ["amber " + "other " * 25, "amber other", "amber amber"])]
         self.assertEqual([c.id for c in HybridIndex(docs).search("amber")], ["2", "1", "0"])
 
+    def test_a_greek_letter_is_its_name_and_a_raised_figure_is_no_part_of_a_word(self):
+        base = self.chunks[0]
+        docs = [replace(base, id=str(i), text=t) for i, t in enumerate(["\u03b2-blocker", "amber\u00b9\u00b2 store", "Ca\u00b2\u207a"])]
+        found = lambda q: [c.id for c in HybridIndex(docs).search(q)]
+        self.assertEqual([found("beta blocker"), found("amber"), found("ca")], [["0"], ["1"], ["2"]])
+
     def test_cosine_and_rank_fusion(self):
         # Lexical favours a and dense favours c. Only b appears on both lists.
         a, b, c = self.chunks

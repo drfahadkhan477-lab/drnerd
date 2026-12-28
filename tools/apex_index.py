@@ -14,6 +14,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from .apex_chroma import IndexProblem
 from .apex_corroborate import build, passages
+from .apex_fill import fill
 from .apex_rag import Chunk
 
 SHARD = 512
@@ -110,7 +111,9 @@ def main():
             raise FileExistsError
         audit, pages, annotated, _ = build(args.pdf, args.markdown, args.output, source=args.source,
                                            edition=args.edition)
-        chunks = to_chunks(passages(pages, annotated), f"{args.source}, {args.edition}",
+        rows = json.loads((args.output / "page-map.json").read_text())["pages"]
+        pages, annotated, art = fill(pages, rows, annotated)
+        chunks = to_chunks(passages(pages, annotated, art=art), f"{args.source}, {args.edition}",
                            audit["binding"]["pdf_sha256"][:8])
         vectors = encode(chunks, args.output / "batches", apex_medcpt.article_encoder(download=args.download),
                          emit=lambda done, total: print(json.dumps({"encoded": done, "of": total}), flush=True))

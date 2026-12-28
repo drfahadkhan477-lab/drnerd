@@ -395,3 +395,21 @@ class Ask(unittest.TestCase):
             with TestClient(create_app(index, self.model), base_url="http://localhost") as client:
                 result = client.post("/ask", json={"question": "amber"})
                 self.assertEqual(result.json()["citations"][0]["page"], 5)
+
+
+class Signs(unittest.TestCase):
+    """What the corrected text layer brings: comparators, raised figures and Greek letters."""
+
+    def problem(self, passage, text, evidence):
+        hit = replace(fixtures()[0], text=passage)
+        return _problem("q", Claim(text=text, ref=1, evidence=evidence), [hit])
+
+    def test_a_comparator_is_not_a_tag(self):
+        self.assertIsNone(self.problem("Start when amber is <40%.", "Begin at amber <40%.", "amber is <40%"))
+        for tag in ("<b>40%", "</p> 40%", "< img 40%", "40% [2]"):
+            self.assertIn("brackets", self.problem("Start when amber is <40%.", tag, "amber is <40%"))
+
+    def test_raised_figures_may_be_quoted_on_the_line(self):
+        self.assertIsNone(self.problem("The Ca\u00b2\u207a store is 3 units.", "It is 3.", "Ca2+ store is 3 units"))
+        self.assertIsNotNone(self.problem("The Ca\u00b2\u207a store is 3 units.", "It is 3.", "Ca3+ store is 3 units"))
+
