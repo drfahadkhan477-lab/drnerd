@@ -4,7 +4,7 @@
    It was buildSearch(), hl() and snippet() in app/systole.html (docs/ROADMAP.md, E1 step 3). They are here
    as functions of what they are given, so what the screen says can be held without a page:
 
-     screenHtml(SQ, S, CHAPTERS, CH_COLORS, kit)   the screen's markup, as a string
+     screenHtml(SQ, S, CHAPTERS, kit)              the screen's markup, as a string
      hl(kit, text, query)                          the text escaped, the words typed marked in it
      snippet(kit, q, query, stemOnly)              the part of a question where a word typed is found; of its stem alone
                                                    when stemOnly
@@ -13,8 +13,7 @@
                    ('' for all); hits, the matches, each { q: question, score }
        S           the page's state. Read, never changed: flagged and missed (two Sets)
        CHAPTERS    the bank's chapter names, in the order the choice lists them
-       CH_COLORS   a chapter's colour, by name; a chapter with none takes the teal
-       kit         what the markup uses of the page: { TOPIC_SUGGEST, BANK_BY, TOTAL_Q, chInk, clip, e, icon,
+       kit         what the markup uses of the page: { TOPIC_SUGGEST, BANK_BY, TOTAL_Q, chIcon, clip, e, icon,
                    back, seen }: seen(id), whether a question has been
                    tried; back, the page of Home that goHome opens, by name, for the way back over the heading
                    TOPIC_SUGGEST the topics offered before anything is typed; BANK_BY whose commentary
@@ -30,7 +29,7 @@
         marked. That is as it was in the page.
      2. Once something is typed: how many match, in which chapter if one is chosen; with none, that
         nothing matched what was typed, and what to try.
-     3. A row for each match: its chapter and number, whether it was missed or is flagged, how many
+     3. A row for each match: its chapter, by name and icon and not by hue (DESIGN.md, the Signal Rule), and number, whether it was missed or is flagged, how many
         figures it has; the part of the question where a word typed is, with the words typed marked. The right
         answer, and words from the commentary, which gives it, only for a question tried before (kit.seen): a
         search used to give away the answers of questions still to be asked. Said once, over the rows. Every word of a question reaches the page through e().
@@ -88,8 +87,8 @@ function snippetText(kit,q,query,stemOnly){
   return (from?'…':'')+hay.slice(from,from+230).replace(/\s+\S*$/,'')+'…';
 }
 
-function screenHtml(SQ, S, CHAPTERS, CH_COLORS, kit){
-  const {TOPIC_SUGGEST,BANK_BY,TOTAL_Q,chInk,clip,e,icon,seen}=kit;
+function screenHtml(SQ, S, CHAPTERS, kit){
+  const {TOPIC_SUGGEST,BANK_BY,TOTAL_Q,chIcon,clip,e,icon,seen}=kit;
   /* The two helpers, under the names the body below calls them by. */
   const hl=(text,query)=>hlText(kit,text,query), snippet=(q,query,stemOnly)=>snippetText(kit,q,query,stemOnly);
   const total=SQ.hits.length;
@@ -102,12 +101,12 @@ function screenHtml(SQ, S, CHAPTERS, CH_COLORS, kit){
 
   let hidden=false;
   const rows=SQ.hits.map(h=>{
-    const q=h.q, col=CH_COLORS[q.ch]||'var(--teal)';
+    const q=h.q;
     const missed=S.missed.has(q.id), tried=seen(q.id);
     if(!tried) hidden=true;
-    return `<button class="hit" data-action="jumpTo" data-qid="${e(q.id)}" style="border-left-color:${col}">
+    return `<button class="hit" data-action="jumpTo" data-qid="${e(q.id)}">
       <div class="hit-top">
-        <span class="hit-ch" style="--ch:${col};color:${chInk(col)}">${e(q.ch)} · ${e(q.n)}</span>
+        <span class="hit-ch">${chIcon(q.ch,'icon-sm')} ${e(q.ch)} · ${e(q.n)}</span>
         ${missed?'<span class="hit-flag">previously missed</span>':''}
         ${S.flagged.has(q.id)?'<span class="hit-flag flagged">flagged</span>':''}
         ${q.img?`<span class="hit-fig">${icon('image','icon-sm')} ${q.img}</span>`:''}

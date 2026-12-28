@@ -56,7 +56,7 @@ const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), '
 const page = blankComments(raw);
 const count = text => page.split(text).length - 1;
 const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
-const helpers = [fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function clip(s,n){', '\n'), whole('function chInk(hex){', '\n'), whole('const THEME_ENV={', '};\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'page.js'), 'utf8')].join('\n');
+const helpers = [fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function clip(s,n){', '\n'), whole('function chIcon(ch,cls){', '\n'), whole('const THEME_ENV={', '};\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'page.js'), 'utf8')].join('\n');
 const real = {}; real.window = real; real.themeIsDark = () => false; vm.createContext(real);
 try { vm.runInContext(helpers, real); } catch (err) { real.loadError = err.message; }
 const PAGE_KIT = { e: s => vm.runInContext('e', real)(s), clip: (s, n) => vm.runInContext('clip', real)(s, n) };
@@ -66,13 +66,12 @@ const snip = (q, w) => run(() => M.snippet(PAGE_KIT, q, w));
 /* Stand-ins that say what they were asked. None writes a tag, so the words between tags can be read whole. */
 const KIT = Object.freeze({ back: 'Labs',
   TOPIC_SUGGEST: Object.freeze(['aortic valve', 'long QT', 'it\'s "x"']), BANK_BY: 'ACC ', TOTAL_Q: 1200,
-  chInk: c => 'INK(' + c + ')', clip: (s, n) => 'CLIP(' + s + ',' + n + ')', e: s => 'E(' + s + ')',
+  chIcon: (ch, cls) => '[chapter ' + ch + ' ' + cls + ']', clip: (s, n) => 'CLIP(' + s + ',' + n + ')', e: s => 'E(' + s + ')',
   icon: (name, cls) => '[icon ' + name + (cls ? ' ' + cls : '') + ']', seen: () => true,
 });
 const CHAPTERS = Object.freeze(['Arrhythmias', 'Valves']);
-const COLORS = Object.freeze({ Arrhythmias: '#112233' });
 const question = (id, over) => Object.assign({ id, ch: 'Arrhythmias', n: 12, s: 'stem of ' + id, ex: 'commentary', o: [{ t: 'wrong' }, { t: 'right answer' }], ci: 1, img: 0 }, over);
-const draw = (SQ, opts) => { const o = opts || {}; return run(() => M.screenHtml(SQ, o.S || { flagged: new Set(o.flagged || []), missed: new Set(o.missed || []) }, o.chapters || CHAPTERS, o.colors || COLORS, o.kit || KIT)); };
+const draw = (SQ, opts) => { const o = opts || {}; return run(() => M.screenHtml(SQ, o.S || { flagged: new Set(o.flagged || []), missed: new Set(o.missed || []) }, o.chapters || CHAPTERS, o.kit || KIT)); };
 const sq = (q, hits, ch) => ({ q, ch: ch || '', hits: (hits || []).map(x => ({ q: x, score: 1 })), ran: true });
 
 /* The parts of the markup a reader sees. */
@@ -80,7 +79,7 @@ const g1 = (s, re) => (s.match(re) || [])[1];
 const times = (html, text) => html.split(text).length - 1;
 const rowsOf = html => html.split('<button class="hit"').slice(1).map(s => {
   s = s.slice(0, s.indexOf('</button>'));
-  return { go: g1(s, /^ data-action="jumpTo" data-qid="([^"]*)"/), edge: g1(s, /border-left-color:([^"]*)"/), tint: g1(s, /class="hit-ch" style="--ch:([^;]*);/), ink: g1(s, /class="hit-ch" style="[^"]*;color:([^"]*)"/),
+  return { go: g1(s, /^ data-action="jumpTo" data-qid="([^"]*)"/), hue: /border-left-color|--ch|class="hit-ch" style/.test(s),
     chip: g1(s, /class="hit-ch"[^>]*>([^<]*)</), flags: [...s.matchAll(/<span class="hit-flag[^"]*">([^<]*)<\/span>/g)].map(m => m[1]), fig: g1(s, /<span class="hit-fig">([^<]*)<\/span>/),
     stem: g1(s, /<div class="hit-stem">([\s\S]*?)<\/div>/), ans: g1(s, /<div class="hit-ans">([\s\S]*?)<\/div>/) };
 });
@@ -140,7 +139,7 @@ head('once something is typed');
 {
   const one = draw(sq('long QT', [question('a')]));
   ok('the chip for what is typed is marked, and the topics are no longer offered', !one.includes('class="chips sug"') && times(draw({ q: 'long QT', ch: '', hits: [] }), 'chip hot') === 0, labelOf(one));
-  const hot = run(() => M.screenHtml({ q: '', ch: '', hits: [] }, { flagged: new Set(), missed: new Set() }, CHAPTERS, COLORS, Object.assign({}, KIT, { TOPIC_SUGGEST: [''] })));
+  const hot = run(() => M.screenHtml({ q: '', ch: '', hits: [] }, { flagged: new Set(), missed: new Set() }, CHAPTERS, Object.assign({}, KIT, { TOPIC_SUGGEST: [''] })));
   /* Only a topic that is nothing can be marked, since the topics are drawn only while nothing is typed: the
      page's own topics never are. This holds the comparison the markup makes, not something a reader sees. */
   ok('a chip is marked when it is exactly what is typed', times(hot, 'class="chip hot"') === 1, hot.slice(0, 60));
@@ -157,9 +156,8 @@ head('a row for each match');
   const rows = rowsOf(draw(sq('word', hits), { flagged: ['a', 'c'], missed: ['b', 'c'] }));
   ok('a row for each, in the order found, each naming jumpTo and carrying its question\'s id through e()', J(rows.map(r => r.go)) === J(['E(a)', 'E(b)', 'E(c)']), J(rows.map(r => r.go)));
   const [a, b, c] = rows.concat([{}, {}, {}]);
-  ok('its edge is the chapter\'s colour, its chip handed that colour to tint, in chInk()\'s ink; a chapter with none takes the teal',
-     a.edge === '#112233' && a.tint === '#112233' && a.ink === 'INK(#112233)' && b.edge === 'var(--teal)' && b.ink === 'INK(var(--teal))', [a.edge, a.tint, a.ink, b.edge, b.ink].join(' · '));
-  ok('the chip names the chapter and the question\'s number, both through e()', a.chip === 'E(Arrhythmias) · E(12)' && b.chip === 'E(Valves) · E(4)', a.chip + ' · ' + b.chip);
+  ok('nothing of a row takes its chapter\'s hue, some of which are the signals\' own', !a.hue && !b.hue && rows.length === 3);
+  ok('the chip names the chapter, after its icon, and the question\'s number, both through e()', a.chip === '[chapter Arrhythmias icon-sm] E(Arrhythmias) · E(12)' && b.chip === '[chapter Valves icon-sm] E(Valves) · E(4)', a.chip + ' · ' + b.chip);
   ok('"previously missed" before "flagged", each only where it is so', J([a.flags, b.flags, c.flags]) === J([['flagged'], ['previously missed'], ['previously missed', 'flagged']]), J([a.flags, b.flags, c.flags]));
   ok('a question with figures says how many, and one with none says nothing', b.fig === '[icon image icon-sm] 2' && a.fig === undefined, b.fig + ' · ' + a.fig);
   /* With the stand-ins, hl() is the page's e() over what snippet() and clip() made: the stand-in clip()
@@ -213,15 +211,15 @@ const KIT_READS = new Set(), SQ_READS = new Set(), S_READS = new Set();
   });
   const state = () => sq('word', [question('a', { img: 1 }), question('b')], 'Valves');
   const S = { flagged: new Set(['a']), missed: new Set(['b']), screen: 'search', mock: null };
-  const html = run(() => M.screenHtml(watched(state(), SQ_READS, 'SQ'), watched(S, S_READS, 'S'), CHAPTERS, COLORS, watched(Object.assign({}, KIT), KIT_READS, 'kit')));
-  run(() => M.screenHtml(watched(sq('', []), SQ_READS, 'SQ'), watched(S, S_READS, 'S'), CHAPTERS, COLORS, watched(Object.assign({}, KIT), KIT_READS, 'kit')));
+  const html = run(() => M.screenHtml(watched(state(), SQ_READS, 'SQ'), watched(S, S_READS, 'S'), CHAPTERS, watched(Object.assign({}, KIT), KIT_READS, 'kit')));
+  run(() => M.screenHtml(watched(sq('', []), SQ_READS, 'SQ'), watched(S, S_READS, 'S'), CHAPTERS, watched(Object.assign({}, KIT), KIT_READS, 'kit')));
   const names = s => [...s].sort().join(' ');
   ok('of the search it reads what is typed, the chapter and the matches, and not whether it ran', !html.startsWith('THREW') && names(SQ_READS) === 'ch hits q', names(SQ_READS));
   ok('of the page\'s state, the flagged and the missed', names(S_READS) === 'flagged missed', names(S_READS));
-  ok('of the kit, nine names', names(KIT_READS) === 'BANK_BY TOPIC_SUGGEST TOTAL_Q back chInk clip e icon seen', names(KIT_READS));
+  ok('of the kit, nine names', names(KIT_READS) === 'BANK_BY TOPIC_SUGGEST TOTAL_Q back chIcon clip e icon seen', names(KIT_READS));
   ok('it sets, deletes and defines nothing on any of them', !html.startsWith('THREW') && wrote.length === 0, wrote.join(', ') || 'nothing');
   const deep = o => { if (o && typeof o === 'object' && !(o instanceof Set)) { Object.values(o).forEach(deep); Object.freeze(o); } return o; };
-  const frozen = run(() => M.screenHtml(deep(state()), Object.freeze({ flagged: new Set(['a']), missed: new Set(['b']) }), CHAPTERS, COLORS, KIT));
+  const frozen = run(() => M.screenHtml(deep(state()), Object.freeze({ flagged: new Set(['a']), missed: new Set(['b']) }), CHAPTERS, KIT));
   const loose = draw(state(), { flagged: ['a'], missed: ['b'] });
   ok('given the search, its matches, the questions and the kit frozen, it draws the same screen', !frozen.startsWith('THREW') && frozen === loose && rowsOf(frozen).length === 2, frozen.slice(0, 80));
 }
@@ -229,10 +227,10 @@ const KIT_READS = new Set(), SQ_READS = new Set(), S_READS = new Set();
 head('the page hands the module what it has, and keeps what the markup names');
 {
   const SLOT = '@@SLOT[src:src/app/search.js]@@';
-  const LINE = 'function buildSearch(){ return SearchScreen.screenHtml(SQ,S,CHAPTERS,CH_COLORS,{TOPIC_SUGGEST,BANK_BY,TOTAL_Q,chInk,clip,e,icon,back:homeName(),seen:mockSeen}); }';
-  ok('buildSearch() is one line: the search, the page\'s state, the two tables of chapters and the kit', count(LINE) === 1 && count('function buildSearch(') === 1, `${count(LINE)} such line(s), ${count('function buildSearch(')} declaration(s)`);
+  const LINE = 'function buildSearch(){ return SearchScreen.screenHtml(SQ,S,CHAPTERS,{TOPIC_SUGGEST,BANK_BY,TOTAL_Q,chIcon,clip,e,icon,back:homeName(),seen:mockSeen}); }';
+  ok('buildSearch() is one line: the search, the page\'s state, the chapters and the kit', count(LINE) === 1 && count('function buildSearch(') === 1, `${count(LINE)} such line(s), ${count('function buildSearch(')} declaration(s)`);
   ok('the module is written into the page once, above that line', count(SLOT) === 1 && page.indexOf(LINE) > page.indexOf(SLOT), `${count(SLOT)} slot(s)`);
-  const handed = String(g1(page, /function buildSearch\(\)\{ return SearchScreen\.screenHtml\(SQ,S,CHAPTERS,CH_COLORS,\{([^}]*)\}\); \}/));
+  const handed = String(g1(page, /function buildSearch\(\)\{ return SearchScreen\.screenHtml\(SQ,S,CHAPTERS,\{([^}]*)\}\); \}/));
   ok('the kit is the nine names the module was seen to ask for: seven the page\'s own under their own names, back, the name of the page Home opens on, and seen, whether a question has been tried', KIT_READS.size === 9 && handed.split(',').map(x => x.split(':')[0]).sort().join(' ') === [...KIT_READS].sort().join(' ') && handed.split(',').filter(x => x.includes(':')).join() === 'back:homeName(),seen:mockSeen' && count('const mockSeen=id=>MockExam.seen(S,id);') === 1, handed);
   ok('hl() and snippet() are no longer the page\'s, and nothing in it calls them', count('function hl(') === 0 && count('function snippet(') === 0 && !/[^.\w$]hl\(/.test(page) && !/[^.\w$]snippet\(/.test(page), [count('function hl('), count('function snippet(')].join(' '));
   /* The mock block's set-up offers "All chapters" too, so the search's choice is known by its id. */
@@ -262,7 +260,7 @@ head('the page hands the module what it has, and keeps what the markup names');
 
   /* The page's own line and helpers, with this module where its slot stands, in a context that has nothing
      else. The search is made here, as runSearch() leaves it. */
-  const ctx = { CH_COLORS: { Arrhythmias: '#6366F1' }, CHAPTERS: ['Arrhythmias', 'Valves & more'], TOPIC_SUGGEST: ['aortic valve'], BANK_BY: 'ACC ', TOTAL_Q: 3, themeIsDark: () => false,
+  const ctx = { CH_ICONS: { Arrhythmias: 'zap' }, CHAPTERS: ['Arrhythmias', 'Valves & more'], TOPIC_SUGGEST: ['aortic valve'], BANK_BY: 'ACC ', TOTAL_Q: 3, themeIsDark: () => false,
     S: { flagged: new Set(['v1']), missed: new Set() }, SQ: { q: '', ch: '', hits: [], ran: true }, mockSeen: id => id === 'v1' };
   ctx.window = ctx; vm.createContext(ctx);
   const ask = code => { try { return vm.runInContext(code, ctx); } catch (err) { return 'THREW ' + err.message; } };
@@ -272,8 +270,8 @@ head('the page hands the module what it has, and keeps what the markup names');
      loaded === 'loaded' && empty.includes('>aortic valve</button>') && empty.includes('the full ACC commentary across all 3 questions'), String(loaded).slice(0, 80));
   ask(`SQ.q = 'Aortic'; SQ.hits = [{ q: { id: 'v1', ch: 'Valves & more', n: 7, s: 'Severe <b>aortic</b> stenosis & syncope', ex: 'x', o: [{ t: 'TAVR' }, { t: 'Aortic valve replacement' }], ci: 1, img: 0 }, score: 1 }];`);
   const html = String(ask('buildSearch()')), row = rowsOf(html)[0] || {};
-  ok('with one match: "1 match", its row going to it, flagged, its chapter escaped by the page\'s e() and in the teal\'s ink',
-     labelOf(html) === '1 match' && row.go === 'v1' && J(row.flags) === J(['flagged']) && row.chip === 'Valves &amp; more · 7' && row.ink === 'var(--teal-ink)', J([labelOf(html), row.go, row.chip, row.ink]));
+  ok('with one match: "1 match", its row going to it, flagged, its chapter escaped by the page\'s e() after its icon, the pin for a chapter with none of its own',
+     labelOf(html) === '1 match' && row.go === 'v1' && J(row.flags) === J(['flagged']) && /<span class="hit-ch"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-pin"><\/use><\/svg> Valves &amp; more · 7<\/span>/.test(html), J([labelOf(html), row.go]));
   ok('the stem and the answer are escaped by the page\'s e(), with the word typed marked in each, whatever its case',
      row.stem === 'Severe &lt;b&gt;<mark>aortic</mark>&lt;/b&gt; stenosis &amp; syncope —…' && row.ans === '<svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg> <mark>Aortic</mark> valve replacement', row.stem + ' · ' + row.ans);
 

@@ -151,6 +151,16 @@ head('annotated: every question with a sticky note or a mark');
   ok('the notes, the ink and the bank are left as they were', JSON.stringify([notes, ink, bank]) === snapshot);
 }
 
+head('annotated: with the flags, the flagged questions too');
+{
+  const notes = { A1: [sticky('a note', T1)] }, ink = { 'B2:q': [stroke] }, flags = new Set(['B1', 'A1', 'ZZ', 'X1']);
+  const rows = F.annotated(notes, ink, bank, flags);
+  ok('a flagged question with nothing on it is a row that says nothing; one written on stays one row; one lost or quarantined is none', same(ids(rows).sort(), ['A1', 'B1', 'B2']) && same([rows.find(r => r.id === 'B1')].map(r => [r.notes, r.text, r.ink, r.at]), [[0, '', false, 0]]), ids(rows).join());
+  ok('dated notes still come first', ids(rows)[0] === 'A1', ids(rows).join());
+  ok('it is found by its chapter and stem, as the others are', F.find(rows, bank.B1.ch).some(r => r.id === 'B1'));
+  ok('without the flags, as the Study screen counts what was written on, it is not listed', same(ids(F.annotated(notes, ink, bank)).sort(), ['A1', 'B2']));
+}
+
 head('annotated: what is a mark, the order, and data that is not what the app writes');
 {
   ok('a key with no colon marks nothing, not even the question its first characters name', same(F.annotated({}, { A12: [stroke], B1: [stroke] }, bank), []));

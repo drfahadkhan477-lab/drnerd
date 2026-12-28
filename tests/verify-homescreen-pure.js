@@ -879,7 +879,7 @@ head('the page hands the module what it has, and keeps what the markup names');
     whole('const BRAIN_ENV={', '})};\n')].join('\n');
   const bctx = { Date: FixedDate, themeIsDark: () => false, CHAPTERS: ['Valves & more', 'Rhythm', 'Empty'], CH_COLORS: { Rhythm: '#102030' }, CH_ICONS: {}, TOTAL_Q: 4,
     POOL: [{ id: 'v1', ch: 'Valves & more' }, { id: 'v2', ch: 'Valves & more' }, { id: 'r1', ch: 'Rhythm' }, { id: 'r2', ch: 'Rhythm' }],
-    S: { srs: { v1: { stability: 1e9, difficulty: 5, last: '2026-11-17', due: '2026-11-17', reps: 3, lapses: 0 } }, practice: { r1: { c: 2, a: 2 } } } };
+    S: { srs: { v1: { stability: 1e9, difficulty: 5, last: '2026-11-10', due: '2026-11-17', reps: 3, lapses: 0 } }, practice: { r1: { c: 2, a: 2 } } } };
   bctx.window = bctx; vm.createContext(bctx);
   const bask = code => { try { return vm.runInContext(code, bctx); } catch (err) { return 'THREW ' + err.message; } };
   const bloaded = bask(bparts + '\nbrainSel=0;\n"loaded"');
