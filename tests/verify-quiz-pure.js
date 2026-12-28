@@ -118,7 +118,7 @@ head('where the reader is');
 head('the question');
 {
   const html = draw();
-  ok('its words, through e(), with its number and chapter', html.includes('E(the stem)') && html.includes('Question 7 · E(Rhythm)'));
+  ok('its words, through e(), with its number and chapter', html.includes('E(the stem)') && html.includes('Question E(7) · E(Rhythm)'));
   ok('the flagged badge is hidden unless flagged', html.includes('id="qFlagBadge" hidden>') && draw({ flagged: new Set(['q1']) }).includes('id="qFlagBadge">'));
   ok('"annotated" when the reader has marked it', draw({}, { hasMarkup: id => id === 'q1' }).includes('[icon pencil icon-sm] annotated') && !html.includes('annotated</span>'));
   ok('a note that the options are the figure\'s panels, and a question\'s notice, through e()', draw({ questions: [question('q1', { imgopt: true, flag: 'Corrected <x>' })] }).includes('Answer options refer to the labelled panels in the figure.</div>') && draw({ questions: [question('q1', { flag: 'Corrected <x>' })] }).includes('<span>E(Corrected <x>)</span>'));
@@ -157,7 +157,7 @@ head('the reveal');
 {
   const right = draw({ answered: true, selected: 1 }), wrong = draw({ answered: true, selected: 0 });
   ok('after a right answer: "Correct!", and how many candidates were right', right.includes('<div class="reveal-verdict">Correct!</div>') && right.includes('80% of candidates answered correctly'));
-  ok('after a wrong one: the right letter, and the right answer\'s words', wrong.includes('Incorrect — Answer: B') && wrong.includes('Correct: E(second)'));
+  ok('after a wrong one: the right letter, through e(), and the right answer\'s words', wrong.includes('Incorrect — Answer: E(B)') && wrong.includes('Correct: E(second)'));
   const long = draw({ answered: true, selected: 0, questions: [question('q1', { o: [{ l: 'A', t: 'x' }, { l: 'B', t: 'y'.repeat(70) }] })] });
   ok('a long right answer is cut at 58 letters, through e()', long.includes('Correct: E(' + 'y'.repeat(58) + ')…'));
   ok('the commentary, through e(), a paragraph break for each run of new lines', right.includes('<div class="exp-text">E(one<br><br>two<br><br>three)</div>'), g1(right, /<div class="exp-text">([\s\S]*?)<\/div>/));
@@ -229,9 +229,12 @@ head('the actions and the keys');
   ok('before answering: home, flag and skip; back from the second on', J(actions(draw())) === J(['goHome', 'toggleFlag', 'nextQ']) && J(actions(draw({ qIdx: 1 }))) === J(['goHome', 'prevQ', 'toggleFlag', 'nextQ']) && J(actions(draw({ answered: true }))) === J(['goHome', 'toggleFlag', 'nextQ']), J(actions(draw({ qIdx: 1 }))));
   ok('"Skip" before answering, "Next Question" after, "View Results" at the end', draw().includes('Skip [icon arrow-right icon-sm]') && draw({ answered: true }).includes('Next Question [icon arrow-right icon-sm]') && draw({ answered: true, qIdx: 1 }).includes('View Results [icon arrow-right icon-sm]'));
   ok('the flag is a toggle: named Flag, pressed when on', draw().includes('aria-pressed="false"\n    title="Flag this question') && draw({ flagged: new Set(['q1']) }).includes('class="btn btn-flag on" id="qFlag" type="button" data-action="toggleFlag" aria-pressed="true"'));
-  ok('a wide screen is told the keys, the letters of this question\'s options', draw().includes('Press <kbd>A</kbd><kbd>B</kbd> to answer') && draw({ answered: true }).includes('Press <kbd>Enter</kbd> or <kbd>Space</kbd> for next'));
+  ok('a wide screen is told the keys, the letters of this question\'s options, through e()', draw().includes('Press <kbd>E(A)</kbd><kbd>E(B)</kbd> to answer') && draw({ answered: true }).includes('Press <kbd>Enter</kbd> or <kbd>Space</kbd> for next'));
   const three = draw({ qIdx: 1, questions: [question('q1'), question('q2', { o: [{ l: 'A', t: 'x' }, { l: 'B', t: 'y' }, { l: 'C', t: 'z' }] })] });
-  ok('the letters are those of the question on screen', three.includes('Press <kbd>A</kbd><kbd>B</kbd><kbd>C</kbd> to answer'));
+  ok('the letters are those of the question on screen', three.includes('Press <kbd>E(A)</kbd><kbd>E(B)</kbd><kbd>E(C)</kbd> to answer'));
+  /* An imported bank's own text: letters and numbers reach the page as every other word of it does. */
+  const bad = '<img src=x>', planted = draw({ answered: true, selected: 0, questions: [question('q1', { n: bad, o: [{ l: bad + 1, t: 'x', p: 20 }, { l: bad + 2, t: 'y', p: 80 }] })] });
+  ok('no option letter or question number is written without e()', planted.includes('E(' + bad + ')') && planted.split(bad).length > 5 && !planted.replace(/E\([^)]*\)/g, '').includes(bad), planted.replace(/E\([^)]*\)/g, '').split(bad).length - 1 + ' bare');
   ok('a screen narrower than 768 is told to tap', draw({}, { window: { innerWidth: 767 } }).includes('>Tap to answer</div>') && draw({ answered: true }, { window: { innerWidth: 390 } }).includes('>Tap Next to continue</div>') && !draw({}, { window: { innerWidth: 768 } }).includes('Tap to answer'));
   ok('a wide screen is told the rating keys, and 1 alone after a miss answered Certain; a phone is told neither', (() => {
     const at = (w, x) => draw(Object.assign({ mode: 'due', answered: true }, x || {}), { window: { innerWidth: w } });
@@ -286,7 +289,7 @@ head('the question\'s figures');
   ok('each picture is a card in a slot of its own, in order', slots.length === 2 && g1(slots[0], /data-fig="(\d+)"/) === '0' && g1(slots[1], /data-fig="(\d+)"/) === '1'
      && g1(slots[0], /<img class="fig-img" src="([^"]*)"/) === 'u0' && g1(slots[1], /<img class="fig-img" src="([^"]*)"/) === 'u1', slots.length + ' slots');
   ok('the card says what it is and that a tap enlarges it, and its picture whose question it is', g1(slots[0], /role="button" tabindex="0"\s+aria-label="([^"]*)"/) === 'E(Figure 1) — tap to enlarge'
-     && g1(slots[1], /alt="([^"]*)"/) === 'E(Figure 2) for question 7' && times(slots[0], 'Tap to enlarge') === 1 && times(slots[0], '[icon image icon-sm] E(Figure 1)') === 1, g1(slots[1], /alt="([^"]*)"/));
+     && g1(slots[1], /alt="([^"]*)"/) === 'E(Figure 2) for question E(7)' && times(slots[0], 'Tap to enlarge') === 1 && times(slots[0], '[icon image icon-sm] E(Figure 1)') === 1, g1(slots[1], /alt="([^"]*)"/));
   ok('beside the card, not inside it, a button opens it full screen', /<\/div>\s*<button class="fig-full" type="button" aria-label="Open E\(Figure 1\) full screen"\s+data-action="openQuestionFigures" data-qid="E\(q1\)" data-i="0">\[icon expand icon-sm\]<\/button>\s*<\/div>$/.test(slots[0])
      && slots.every(t => { const pre = t.slice(0, t.indexOf('<button class="fig-full"')); return times(pre, '<div') === times(pre, '</div>'); }), slots[0].slice(-170));
   const z = F(q, ['u0', 'u1'], { zoomed: 1, num: 7 }).split('<div class="fig-slot">').slice(1);
@@ -294,7 +297,7 @@ head('the question\'s figures');
      && /transform:scale\(1\);/.test(z[0]) && /transform:scale\(1\.8\) translateY\(10%\);/.test(z[1]) && /tap to shrink/.test(z[1]) && /Tap to shrink/.test(z[1]) && /Tap to enlarge/.test(z[0]),
      z.map(t => (t.match(/transform:[^;]*/) || [''])[0]).join(' | '));
   const lab = F(panels, ['p0', 'p1'], { zoomed: -1, num: 9 });
-  ok('a labelled panel is called by its option everywhere, and the number is the one the reader sees', times(lab, 'E(ECG B)') === 4 && times(lab, 'E(Figure') === 0 && times(lab, 'for question 9') === 2, times(lab, 'E(ECG B)') + ' uses');
+  ok('a labelled panel is called by its option everywhere, and the number is the one the reader sees', times(lab, 'E(ECG B)') === 4 && times(lab, 'E(Figure') === 0 && times(lab, 'for question E(9)') === 2, times(lab, 'E(ECG B)') + ' uses');
   /* Read with its comments blanked: the shell explains itself, and quotes what is looked for. */
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const n = t => page.split(t).length - 1;

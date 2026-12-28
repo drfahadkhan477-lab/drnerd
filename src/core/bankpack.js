@@ -96,6 +96,9 @@ function validate(files) {
       if (typeof q.ch !== 'string' || !q.ch) problems.push(`${q.id}: no chapter`);
       if (!Array.isArray(q.o) || q.o.length < 2) problems.push(`${q.id}: its options are not a list`);
       else if (!Number.isInteger(q.ci) || q.ci < 0 || q.ci >= q.o.length) problems.push(`${q.id}: its key is outside its options`);
+      /* Shown as they are beside every question and option, the tutor's heading included: short, and no markup. */
+      if (q.n != null && !Number.isFinite(q.n) && !plainText(q.n, 12, false)) problems.push(`${q.id}: its number is not a number or a short plain name`);
+      if (Array.isArray(q.o) && q.o.some(o => o && typeof o === 'object' && o.l != null && !plainText(o.l, 4, false))) problems.push(`${q.id}: an option's letter is not a short plain one`);
       if (q.figs != null && !Array.isArray(q.figs)) problems.push(`${q.id}: its figures are not a list`);
       for (const f of (Array.isArray(q.figs) ? q.figs : [])) {
         if (typeof f !== 'string' || !SAFE_FIG.test(f) || f.includes('..')) { problems.push(`${q.id}: a figure name that is not safe`); continue; }

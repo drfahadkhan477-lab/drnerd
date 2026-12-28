@@ -102,7 +102,7 @@ function screenHtml(SQ, S, CHAPTERS, CH_COLORS, kit){
     const missed=S.missed.has(q.id);
     return `<button class="hit" data-action="jumpTo" data-qid="${e(q.id)}" style="border-left-color:${col}">
       <div class="hit-top">
-        <span class="hit-ch" style="--ch:${col};color:${chInk(col)}">${e(q.ch)} · ${q.n}</span>
+        <span class="hit-ch" style="--ch:${col};color:${chInk(col)}">${e(q.ch)} · ${e(q.n)}</span>
         ${missed?'<span class="hit-flag">previously missed</span>':''}
         ${S.flagged.has(q.id)?'<span class="hit-flag flagged">flagged</span>':''}
         ${q.img?`<span class="hit-fig">${icon('image','icon-sm')} ${q.img}</span>`:''}

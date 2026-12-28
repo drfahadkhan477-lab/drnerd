@@ -159,7 +159,7 @@ head('a row for each match');
   const [a, b, c] = rows.concat([{}, {}, {}]);
   ok('its edge is the chapter\'s colour, its chip handed that colour to tint, in chInk()\'s ink; a chapter with none takes the teal',
      a.edge === '#112233' && a.tint === '#112233' && a.ink === 'INK(#112233)' && b.edge === 'var(--teal)' && b.ink === 'INK(var(--teal))', [a.edge, a.tint, a.ink, b.edge, b.ink].join(' · '));
-  ok('the chip names the chapter, through e(), and the question\'s number', a.chip === 'E(Arrhythmias) · 12' && b.chip === 'E(Valves) · 4', a.chip + ' · ' + b.chip);
+  ok('the chip names the chapter and the question\'s number, both through e()', a.chip === 'E(Arrhythmias) · E(12)' && b.chip === 'E(Valves) · E(4)', a.chip + ' · ' + b.chip);
   ok('"previously missed" before "flagged", each only where it is so', J([a.flags, b.flags, c.flags]) === J([['flagged'], ['previously missed'], ['previously missed', 'flagged']]), J([a.flags, b.flags, c.flags]));
   ok('a question with figures says how many, and one with none says nothing', b.fig === '[icon image icon-sm] 2' && a.fig === undefined, b.fig + ' · ' + a.fig);
   /* With the stand-ins, hl() is the page's e() over what snippet() and clip() made: the stand-in clip()

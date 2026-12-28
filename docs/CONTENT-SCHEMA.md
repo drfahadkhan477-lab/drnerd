@@ -49,6 +49,10 @@ extra/<name>          packages only: the reference notes' seed and figure files
 | `flag` | — | a caveat shown with the question |
 | `topics` | — | what it is about: a list of names, or one string split by commas |
 
+`n`, the number shown beside the chapter, is a number or up to 12 plain
+characters, and an option's `l` up to 4: a package whose question number or
+option letter holds markup is refused.
+
 Other fields ride along untouched; the schema names what is checked, not all
 that may be there.
 

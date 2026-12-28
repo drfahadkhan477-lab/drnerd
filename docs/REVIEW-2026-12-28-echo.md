@@ -23,8 +23,19 @@ AI model. No clinician has reviewed it.**
   right ventricle peaked at 30: the drawn vena cava said 15 mmHg and the engine's right atrium was at 9.5. The recipe is now
   fuller, with a little more resistance in the lungs: right atrium 14, right ventricle 34, taught 42.
 - **A half-time was wrong whenever the heart rate was moved.** It was worked out for a beat of 0.8 s whatever the rate. The
-  1.0 cm² mitral valve read as 1.67 cm² at 55 a minute and 0.63 at 90; it reads 1.22 and 0.76. What is left is the straight
-  line, laid along a longer or shorter diastole.
+  1.0 cm² mitral valve read as 1.67 cm² at 55 a minute and 0.63 at 90. Half of that was the next item.
+
+## Found by an audit the same day, and changed
+
+- **Every Doppler reading was taken at fixed tenths of the beat**, which are right at 75 a minute only: systole takes the same
+  time at any rate, and so another share of the beat. Tamponade and constriction were said to fall "NaN%" at 110, and a normal
+  mitral valve had an area of 11 cm². Each diastole is now found from the aortic valve's own shutting and opening. The 1.0 cm²
+  valve reads 1.0 at 50 and 60 a minute and in fibrillation, and the aortic leak 140 to 160 ms from 50 to 95.
+- **Where the atrium kicks before early filling is over, nothing is measured.** The two waves run together, and the screen says
+  so instead of giving a ratio or a half-time. In this model that begins between 85 and 95 a minute, sooner than in most
+  people: its PR interval does not shorten with the rate.
+- **A named heart was graded as the controls had left it.** At 100 a minute the severe aortic leak was "moderate", and the
+  mitral stenosis took the screen down. The controls now wait for the grade, which is the heart's at rest.
 
 ## For the owner
 
