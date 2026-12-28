@@ -27,9 +27,11 @@ function open(env){
     el=document.createElement('button'); el.id='framesLine'; el.type='button';
     el.setAttribute('aria-label','Frames per canvas. Tap to close.');
     el.addEventListener('click',env.closeFrames);
+    el.appendChild(document.createTextNode(''));
     document.body.appendChild(el);
   }
-  const tick=()=>{ el.textContent=meter.line(); };
+  /* The same text is written over, never replaced: a press on text that is gone by the release may be no click. */
+  const words=el.firstChild, tick=()=>{ words.data=meter.line(); };
   tick(); clearInterval(framesTimer); framesTimer=setInterval(tick,1000);
 }
 function close(){
