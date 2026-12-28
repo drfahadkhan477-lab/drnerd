@@ -55,6 +55,19 @@ head('a pull request skips only the job its files cannot reach');
   ok('and the Lab\'s modules in src/lab/ run both', is(['src/lab/heartsounds.js'], true, true));
 }
 
+head('what a session is told skips both; a hot file never does');
+{
+  const told = ['.codex/config.toml', '.devcontainer/devcontainer.json', '.github/ISSUE_TEMPLATE/bug.md', '.github/pull_request_template.md', '.github/workflows/pr-overlap.yml', 'AGENTS.md', '.claude/agents/merge-refresh.md'];
+  const runsAny = told.filter(f => !is([f], false, false));
+  ok('agent prompts, templates, the devcontainer and the advisory workflow skip both', !runsAny.length, runsAny.join(', ') || told.length + ' files');
+  ok('another workflow does not', is(['.github/workflows/verify-browser-shard.yml'], true, true) && is(['.github/workflows/new.yml'], true, true));
+  const O = require('../scripts/pr-overlap.js');
+  const tracked = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+  const hot = tracked.filter(f => O.seams(fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8')).some(s => s.files.some(g => O.matches(g, f))));
+  const quiet = hot.filter(f => !is([f], true, true));
+  ok('every hot file of AGENTS.md (assembly, physiology, storage, the shell) runs both, changed alone', hot.length > 20 && !quiet.length, quiet.join(', ') || hot.length + ' files');
+}
+
 head('every doubtful case runs both');
 {
   for (const f of ['src/core/fsrs.js', 'scripts/zip.js', 'scripts/build-pwa.js', 'tools/pack-content.js',
@@ -145,6 +158,28 @@ head('each list is held against the files the job it skips really runs');
   }
   ok('and that reading finds such a name where there is one', named('app').length > 0 && named('assets').length > 0,
      `app: ${named('app').length}, assets: ${named('assets').length}`);
+  /* docs/ is skipped, so nothing a browser job reads may be in it but the folders READ names. The suites and builds of all
+     the browser jobs, with the scripts and tools they require or name, are read for a path in docs/ that is on disk; a sentence that
+     cites a document ends in .md) or the like and is not one. */
+  {
+    const T = require('../scripts/test-public.js'), w = T.suitesFromWorkflow(yml, shardYml), all = new Set();
+    const go = rel => {
+      if (all.has(rel) || !fs.existsSync(path.join(ROOT, rel))) return;
+      all.add(rel);
+      const src = blankComments(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+      for (const m of src.matchAll(/require\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g)) { const n = path.posix.join(path.posix.dirname(rel), m[1]); go(/\.[cm]?js$/.test(n) ? n : n + '.js'); }
+      for (const m of src.matchAll(/['"]((?:scripts|tools)\/[a-z0-9-]+\.js)['"]|['"](scripts|tools)['"]\s*,\s*['"]([a-z0-9-]+\.js)['"]/g)) go(m[1] || m[2] + '/' + m[3]);
+    };
+    for (const n of [...w.browser, ...w.synthetic.suites.map(x => x.name)]) go('tests/' + n + '.js');
+    for (const c of [...w.synthetic.build, ...w.split]) go(c[0]);
+    const reads = new Set();
+    for (const rel of all) for (const m of blankComments(fs.readFileSync(path.join(ROOT, rel), 'utf8')).matchAll(/['"`](?:\.\.\/)*(docs\/[\w./-]+)['"`]|['"]docs['"]((?:\s*,\s*['"][\w.-]+['"])+)/g)) {
+      const p = m[1] || 'docs/' + [...m[2].matchAll(/['"]([\w.-]+)['"]/g)].map(x => x[1]).join('/');
+      if (fs.existsSync(path.join(ROOT, p))) reads.add(fs.statSync(path.join(ROOT, p)).isDirectory() ? p + '/x.md' : p);
+    }
+    const missed = [...reads].filter(p => !is([p], true, true));
+    ok('what a browser job reads in docs/ runs it, changed alone', reads.size >= 4 && !missed.length, missed.join(', ') || [...reads].join(', '));
+  }
   /* split-build is skipped on the same answer. It names a few scripts, and the
      last, verify.js --pwa, runs more: build-pwa, the static server and the
      split build's suites. Those are read from verify.js's --pwa block, so a

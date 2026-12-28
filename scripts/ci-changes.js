@@ -27,7 +27,7 @@
  * command that failed: none of those may read as "nothing changed".
  *
  * WHAT THE LISTS ARE BASED ON, checked by reading the code rather than assumed:
- *   - No browser suite reads docs/, tasks/, .claude/, .agents/ or a top-level .md; the
+ *   - No browser suite reads docs/ (but for READ, below), tasks/, .claude/, .agents/ or a top-level .md; the
  *     suites that do (such as verify-stats) are in the logic job, which
  *     always runs, as do syntax and build-guard.
  * tests/verify-cichanges-pure.js holds each list against the jobs it skips.
@@ -47,16 +47,26 @@ const fs = require('fs');
    lists above were. The other root dotfiles are NOT here: .node-version picks
    the runtime for every job, and .gitattributes can change what a checkout
    even contains. */
-const DOCS = [/^docs\//, /^tasks\//, /^\.claude\//, /^\.agents\//, /^[^/]+\.md$/, /^\.gitignore$/];
+/* What a session or a reviewer is told, and where a session runs: .codex/, .devcontainer/, the issue and pull request
+   templates, and the advisory workflow (pr-overlap.yml), which names no suite. The suites that read any of them,
+   verify-engine, verify-devtools-pure and verify-cichanges-pure, are in the logic job. */
+const DOCS = [/^docs\//, /^tasks\//, /^\.claude\//, /^\.agents\//, /^[^/]+\.md$/, /^\.gitignore$/,
+  /^\.codex\//, /^\.devcontainer\//, /^\.github\/ISSUE_TEMPLATE\//, /^\.github\/pull_request_template\.md$/, /^\.github\/workflows\/pr-overlap\.yml$/];
+
+/* In docs/ and not documentation. docs/vendor holds the 3D library the app ships and the licences that go with it;
+   verify-references imports docs/reference-examples, and verify-glassbudget measures against docs/validation. All three were
+   skipped as docs until December 2026. verify-cichanges-pure reads the browser suites for any other folder of docs/. */
+const READ = [/^docs\/vendor\//, /^docs\/reference-examples\//, /^docs\/validation\//];
 
 const any = (res, f) => res.some(re => re.test(f));
+const isDoc = f => any(DOCS, f) && !any(READ, f);
 
 /* files: the changed paths, or null when they could not be read. */
 function classify(files) {
   if (!Array.isArray(files) || files.length === 0) return { public: true, synthetic: true };
   return {
-    public: !files.every(f => any(DOCS, f)),
-    synthetic: !files.every(f => any(DOCS, f)),
+    public: !files.every(isDoc),
+    synthetic: !files.every(isDoc),
   };
 }
 
@@ -72,7 +82,7 @@ const TARGETED_TESTS = new Map([
 ]);
 function selectedSuite(event, files) {
   if (event !== 'pull_request' || !Array.isArray(files)) return 'all';
-  const browserInputs = files.filter(file => !any(DOCS, file));
+  const browserInputs = files.filter(file => !isDoc(file));
   if (browserInputs.length !== 1) return 'all';
   return TARGETED_TESTS.get(browserInputs[0]) || 'all';
 }
@@ -107,4 +117,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { classify, decide, selectedSuite, DOCS };
+module.exports = { classify, decide, selectedSuite, DOCS, READ };
