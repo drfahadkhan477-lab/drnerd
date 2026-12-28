@@ -1335,6 +1335,130 @@ head('every variable the Worker reads is documented, with the Worker\'s defaults
   ok('each numeric default in the table is the Worker\'s', [...rows.values()].filter(d => /^\d+$/.test(d)).length >= 5 && wrong.length === 0, wrong.join(', '));
 }
 
+head('the Gemini relay forwards strict JSON only, so Google cannot read a field the Worker did not');
+{
+  /* A review on 28 December 2026 found that Google's parser also reads 'single-quoted' and unquoted names, which the
+     Worker's scan does not see: each body below reached Google whole, with the field it hides. Google's own parser was
+     asked, without a key, and named the hidden fields. */
+  const C = '"contents":[{"role":"user","parts":[{"text":"x"}]}]', G = '"generationConfig":{"maxOutputTokens":100}';
+  const send = async raw => {
+    const f = stub();
+    const r = await handleApex(post('/api/apex/gemini/stream?model=gemini-3-flash-preview', raw), { ...ENV, APEX_RPM: '0' }, f);
+    return { status: r.status, asked: f.calls.length, sent: f.calls[0] && f.calls[0].opts.body };
+  };
+  for (const [label, raw] of [
+    ['hosted tools under a single-quoted name', `{${G},'tools':[{'google_search':{}},{'code_execution':{}}],${C}}`],
+    ['cachedContent under an unquoted name', `{${G},${C},cachedContent:"cachedContents/x"}`],
+    ['eight candidates under an unquoted name', `{"generationConfig":{"maxOutputTokens":100,candidateCount:8},${C}}`],
+    ['the real output budget outside a decoy inside a single-quoted string',
+      `{'contents':[{'role':'user','parts':[{'text':'hi }]}],"generationConfig":{"maxOutputTokens":1},[{[{ '}]}],generationConfig:{maxOutputTokens:65536}}`],
+    ['a trailing comma', `{${G},${C},}`],
+    ['a comment', `{${G},/* */${C}}`],
+  ]) {
+    const r = await send(raw);
+    ok(`${label} is refused before Google`, r.status === 400 && r.asked === 0, `${r.status}, asked ${r.asked}x`);
+  }
+  /* A name twice in one object is two readings of one body, at any depth: contents is checked below on one copy. */
+  for (const [label, raw] of [
+    ['contents twice', `{${G},"contents":[{"role":"user","parts":[{"fileData":{"fileUri":"https://x.invalid/v"}}]}],${C}}`],
+    ['parts twice', `{${G},"contents":[{"role":"user","parts":[{"fileData":{"fileUri":"https://x.invalid/v"}}],"parts":[{"text":"x"}]}]}`],
+    ['parts twice, once spelled with an escape', `{${G},"contents":[{"role":"user","\\u0070arts":[{"fileData":{"fileUri":"https://x.invalid/v"}}],"parts":[{"text":"x"}]}]}`],
+  ]) {
+    const r = await send(raw);
+    ok(`${label} is refused before Google`, r.status === 400 && r.asked === 0, `${r.status}, asked ${r.asked}x`);
+  }
+  const talk = body({ contents: [{ role: 'user', parts: [{ text: 'why \'single\', "double": {unquoted: 1}, // and \\ "parts": "parts":' }] },
+    { role: 'user', parts: [{ text: 'parts' }, { text: 'parts' }] }] });
+  const kept = await send(talk);
+  ok('the same marks inside a question are only words, and it is forwarded byte for byte', kept.status === 200 && kept.sent === talk, String(kept.status));
+}
+
+head('one request carries a question\'s worth of text and pictures, not a context window');
+{
+  /* The 6 MB cap has to clear the figures, and so let through 6 MB of plain text: about a million tokens of a model's
+     input, up to fifty times a day for each guest. */
+  const env = { ...ENV, ANTHROPIC_API_KEY: 'fixture-server', APEX_RPM: '0' };
+  const ask = async (path, raw) => {
+    const f = stub();
+    const r = await handleApex(post(path, typeof raw === 'string' ? raw : JSON.stringify(raw)), env, f);
+    return { status: r.status, asked: f.calls.length, sent: f.calls[0] && f.calls[0].opts.body, said: r.status === 200 ? '' : (await r.json()).error.message };
+  };
+  const show = r => `${r.status}, asked ${r.asked}x`;
+  const GEM = '/api/apex/gemini/stream?model=gemini-3-flash-preview', CLA = '/api/apex/claude/stream?model=claude-sonnet-synthetic';
+  const gem = (parts, extra) => body({ contents: [{ role: 'user', parts }], ...extra });
+  const cla = (content, extra) => ({ messages: [{ role: 'user', content }], max_tokens: 100, ...extra });
+  const refused = (label, r, status = 400) => ok(`${label} is refused before the provider`, r.status === status && r.asked === 0, show(r));
+
+  const long = 'word '.repeat(200 * 1024);                       // about 1 MB, well under the 6 MB body cap
+  const g1 = await ask(GEM, gem([{ text: long }]));
+  refused('1 MB of words to Gemini', g1, 413);
+  ok('and the refusal says it is the words, not the figures', /too much text/.test(g1.said), g1.said);
+  refused('1 MB of words to Claude', await ask(CLA, cla(long)), 413);
+  refused('1 MB of words in the system instruction', await ask(GEM, gem([{ text: 'x' }], { systemInstruction: { parts: [{ text: long }] } })), 413);
+
+  /* WHAT THE APP SENDS STILL GOES. The app's largest turn: the question's four figures and four from notes at 130 KB
+     each, then 270 KB of words, which is six steps of tool results cut at 9,000 characters, the grounded notes and
+     sixteen messages of history. */
+  const picture = 'A'.repeat(Math.ceil(130 * 1024 / 3) * 4), words = 'w'.repeat(270 * 1024);
+  const eight = f => Array.from({ length: 8 }, f);
+  const bigG = gem([...eight(() => ({ inlineData: { mimeType: 'image/webp', data: picture } })), { text: words }]);
+  const g2 = await ask(GEM, bigG);
+  ok('the app\'s largest turn reaches Gemini byte for byte', g2.status === 200 && g2.sent === bigG, `${show(g2)}, ${bigG.length} bytes`);
+  const c2 = await ask(CLA, cla([...eight(() => ({ type: 'image', source: { type: 'base64', media_type: 'image/webp', data: picture } })), { type: 'text', text: words }]));
+  ok('and reaches Claude', c2.status === 200 && JSON.parse(c2.sent).messages[0].content.length === 9, show(c2));
+  const exchange = await ask(CLA, { messages: [{ role: 'user', content: 'q' },
+    { role: 'assistant', content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'redacted_thinking', data: 'd' }, { type: 'text', text: 't' }, { type: 'tool_use', id: '1', name: 'n', input: {} }] },
+    { role: 'user', content: [{ type: 'tool_result', tool_use_id: '1', content: 'r' }] }], max_tokens: 100 });
+  ok('a Claude tool exchange, its thinking kept, goes back', exchange.status === 200, show(exchange));
+  const replay = body({ contents: [{ role: 'user', parts: [{ text: 'q' }] },
+    { role: 'model', parts: [{ text: 't', thought: true }, { functionCall: { name: 'n', args: { file_data: 1 } }, thoughtSignature: 's' }] },
+    { role: 'user', parts: [{ functionResponse: { name: 'n', response: { content: 'r' }, id: '1' } }] }] });
+  const g3 = await ask(GEM, replay);
+  ok('and so does a Gemini one, its signature unchanged', g3.status === 200 && g3.sent === replay, show(g3));
+
+  /* A LINK IS INPUT THE BODY'S SIZE DOES NOT SHOW, and so is a document or a sound: the app sends pictures only. */
+  const pic = { inlineData: { mimeType: 'image/png', data: 'AAAA' } };
+  for (const [label, part] of [
+    ['a file link', { fileData: { fileUri: 'https://x.invalid/v' } }],
+    ['a file link under its proto name', { file_data: { file_uri: 'https://x.invalid/v' } }],
+    ['a PDF sent as data', { inlineData: { mimeType: 'application/pdf', data: 'AAAA' } }],
+    ['a sound under its proto name', { inline_data: { mime_type: 'audio/mp3', data: 'AAAA' } }],
+    ['a file link inside a tool result', { functionResponse: { name: 'n', response: {}, parts: [{ fileData: { fileUri: 'https://x.invalid/v' } }] } }],
+  ]) refused(`Gemini: ${label}`, await ask(GEM, gem([part])));
+  refused('Gemini: a file link in the system instruction', await ask(GEM, gem([{ text: 'x' }], { systemInstruction: { parts: [{ fileData: { fileUri: 'https://x.invalid/v' } }] } })));
+  refused('Gemini: a file link in contents written as one object', await ask(GEM, body({ contents: { role: 'user', parts: { fileData: { fileUri: 'https://x.invalid/v' } } } })));
+  for (const [label, block] of [
+    ['a picture by link', { type: 'image', source: { type: 'url', url: 'https://x.invalid/p' } }],
+    ['a document by link', { type: 'document', source: { type: 'url', url: 'https://x.invalid/d' } }],
+    ['a document inside a tool result', { type: 'tool_result', tool_use_id: '1', content: [{ type: 'document', source: { type: 'url', url: 'https://x.invalid/d' } }] }],
+  ]) refused(`Claude: ${label}`, await ask(CLA, cla([block])));
+  refused('Claude: a document in the system prompt', await ask(CLA, cla('x', { system: [{ type: 'document', source: { type: 'url', url: 'https://x.invalid/d' } }] })));
+  refused('seventeen small pictures to Gemini', await ask(GEM, gem(Array.from({ length: 17 }, () => pic))));
+  refused('seventeen small pictures to Claude', await ask(CLA, cla(Array.from({ length: 17 }, () => ({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } })))));
+}
+
+head('with no allowlist set, only the models the app would use are called');
+{
+  const env = { ...ENV, ANTHROPIC_API_KEY: 'fixture-server', APEX_RPM: '0' };
+  const code = async (provider, model, over) => (await handleApex(post(`/api/apex/${provider}/generate?model=${model}`,
+    provider === 'claude' ? JSON.stringify({ messages: [{ role: 'user', content: 'x' }], max_tokens: 10 }) : body()), { ...env, ...over }, stub())).status;
+  const codes = async (provider, ids) => (await Promise.all(ids.map(async m => `${m} ${await code(provider, m)}`)));
+  const root = {};
+  for (const n of ['apexwire', 'apexclaude']) new Function('window', require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'core', n + '.js'), 'utf8'))(root);
+  const gemini = ['gemini-3-flash-preview', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-pro-preview', 'gemini-4-carbon', 'gemini-flash-latest', 'gemini-pro-latest',
+    'gemini-3-pro-image', 'gemini-3.8-flash-image-preview', 'gemini-3-flash-tts', 'gemini-live-3-flash', 'gemini-3-flash-live', 'gemini-3-flash-native-audio', 'gemini-embedding-001', 'gemini-robotics-er-2', 'gemini-3-computer-use'];
+  const offered = gemini.filter(m => root.ApexWire.gemini.usable(m, false)), not = gemini.filter(m => !offered.includes(m));
+  const yes = await codes('gemini', offered), no = await codes('gemini', not);
+  ok('every Gemini model the app offers is called', offered.length === 7 && yes.every(x => / 200$/.test(x)), yes.join(', '));
+  ok('a picture, sound, live or embedding model it never offers is not', not.length === 9 && no.every(x => / 400$/.test(x)), no.join(', '));
+  const claude = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-3-5-sonnet-latest'];
+  const picked = ['small', 'tutor', 'deep'].map(t => root.ApexClaude.pick(['claude-costly-9', ...claude], t));
+  const cYes = await codes('claude', [...claude, ...picked]), cNo = await codes('claude', ['claude-costly-9', 'claude-opusculum-1']);
+  ok('every Claude model the app would pick is called', cYes.every(x => / 200$/.test(x)), cYes.join(', '));
+  ok('a Claude family it never picks is not', cNo.every(x => / 400$/.test(x)), cNo.join(', '));
+  ok('unless the owner names it in APEX_CLAUDE_MODELS', await code('claude', 'claude-costly-9', { APEX_CLAUDE_MODELS: '^claude-costly-9$' }) === 200);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -306,8 +306,10 @@ It does not trust a header that only names you, because anyone can type that
 header. Without verified Access, the hosted relay refuses requests when the development override is unset. Beyond that,
 the Worker caps the output budget for both providers (4096 tokens by default;
 Gemini's thinking counts against it), refuses Google's billed hosted tools such
-as search grounding and code execution, caps incoming bodies at 6 MB and checks
-the selected provider’s model allowlist.
+as search grounding and code execution, and checks the selected provider’s model
+allowlist. It also limits what one request may carry in: 6 MB in all, at most
+16 pictures, and 512 KB of everything that is not a picture. It refuses links to
+files or web pages, documents and sound, and any body that is not strict JSON.
 
 #### Check the shared counters before sharing the site
 
@@ -355,8 +357,8 @@ list, or when a default below differs from the Worker's.
 | `ACCESS_TEAM_DOMAIN` | none | The Access team the Worker checks signed tokens against. |
 | `ACCESS_AUD` | none | The Access application's audience tag. |
 | `APEX_ALLOW_UNAUTHENTICATED` | unset | Exactly `yes` serves Apex callers with no Access identity, for `wrangler dev` only. It does not open `content/`. Ignored once `APEX_OWNER_EMAIL` is set. |
-| `APEX_MODELS` | `gemini-` names | Regular expression of Gemini model IDs the Worker lists and accepts. |
-| `APEX_CLAUDE_MODELS` | `claude-` names | The same for Claude. |
+| `APEX_MODELS` | Gemini chat models | Regular expression of Gemini model IDs the Worker lists and accepts. The default leaves out picture, sound, live, embedding and agent models. It admits Pro models, which cost more than Flash. |
+| `APEX_CLAUDE_MODELS` | Haiku, Sonnet and Opus | The same for Claude. Name any other family here to allow it. |
 | `APEX_MAX_OUTPUT` | 4096 | Output tokens one request may ask for, for both providers. |
 | `APEX_DB` | unbound | A D1 database binding, the shared counter (above). |
 | `APEX_RPM` | 20 | Requests a minute per caller, when `APEX_OWNER_EMAIL` is unset. `0` turns this limiter off. |

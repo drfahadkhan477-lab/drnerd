@@ -664,6 +664,7 @@
         'The pulmonary artery pressure is not raised the way acute pressure overload raises it' ],
       quantitative: [
         'Right atrial mean pressure is higher than in the normal heart, read with the weak right ventricle',
+        'Its tricuspid valve does not shut fully in systole, which is a fault of this model and not a sign: do not read its valve motion',
         'This model draws the weak right ventricle it was given; it is a teaching picture, not a graded patient study' ] },
 
     { id: 'pnf', name: 'Pseudonormal filling',

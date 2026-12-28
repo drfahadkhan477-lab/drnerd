@@ -62,7 +62,7 @@
 
 function repaint(doc, env){
   var out = doc.querySelector('.echo-out'), clear = doc.querySelector('[data-echo-do="clear"]');
-  if (out) out.innerHTML = env.ui().resultsHtml(env.echo().fields, env.echo().was);
+  if (out) out.innerHTML = env.ui().resultsHtml(env.echo().fields, env.echo().was, env.echo().from);
   if (clear) clear.disabled = !Object.keys(env.echo().fields).length;
 }
 

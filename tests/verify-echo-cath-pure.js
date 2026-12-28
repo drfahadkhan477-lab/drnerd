@@ -208,6 +208,14 @@ head('teaching snapshot');
   ok('the viva is absent until the catheter has solved', (C.clear(), T.viva(T.snapshot('hfpef')) === null));
 }
 
+head('fibrillation, and a valve not to be read');
+{
+  const c = C.solve('as', { hr: 75, rhythm: 'afib' }), b = c.beat, n = b.vlv.length - 1, s = C.solve('as').beat;
+  /* The last nominal beat began and ended 32 mL and 100 mmHg apart, and a straight line closed it. */
+  ok('the loop drawn in fibrillation is one whole beat, from contraction to contraction, left open, and the note says so', b.fib && b.whole && Math.abs(b.plv[0] - b.plv[n]) < 10 && /mean of the beats kept/.test(c.note) && !s.fib && !/fibrillation/.test(C.solve('as').note), Math.abs(b.vlv[0] - b.vlv[n]).toFixed(0) + ' mL and ' + Math.abs(b.plv[0] - b.plv[n]).toFixed(0) + ' mmHg apart');
+  ok('the infarcted right ventricle says its tricuspid valve is not to be read, on both tabs', /does not shut fully/.test(C.solve('rvi').note) && shim.Echo.DISEASES.find(d => d.id === 'rvi').quantitative.some(q => /does not shut fully/.test(q)));
+}
+
 head('cath markup');
 {
   C.solve('as');

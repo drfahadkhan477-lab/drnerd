@@ -21,9 +21,11 @@ const EchoHeart = root.EchoHeart || (typeof require === 'function' ? require('./
 const RATE = 4000;
 
 function openAt(id, valve, t) { return EchoHeart.read(EchoHeart.beat(id), valve, t) > 0.05; }
+/* How many beats are rendered: one, or in fibrillation all that were kept, for none stands for the others. */
+const spanOf = id => { const b = EchoHeart.beat(id); return b.rhythm === 'afib' ? b.beats || 1 : 1; };
 function events(id) {
-  const out = [];
-  for (let i = 0; i < 512; i++) {
+  const out = [], n = 512 * spanOf(id);
+  for (let i = 0; i < n; i++) {
     const t0 = i / 512, t1 = (i + 1) / 512;
     if (openAt(id, 'zmv', t0) !== openAt(id, 'zmv', t1)) out.push({ id: openAt(id, 'zmv', t1) ? 'mo' : 'mc', at: t1 });
     if (openAt(id, 'zav', t0) !== openAt(id, 'zav', t1)) out.push({ id: openAt(id, 'zav', t1) ? 'ao' : 'ac', at: t1 });
@@ -38,8 +40,7 @@ function click(buf, rate, at, amp) {
   }
 }
 function murmur(buf, rate, beatSec, on, amp, hz) {
-  const n = Math.round(beatSec * rate);
-  for (let i = 0; i < n && i < buf.length; i++) {
+  for (let i = 0; i < buf.length; i++) {
     const t = i / rate / beatSec;
     if (!on(t)) continue;
     buf[i] += amp * Math.sin(2 * Math.PI * hz * i / rate) * (0.55 + 0.45 * Math.sin(2 * Math.PI * 7 * i / rate));
@@ -48,7 +49,7 @@ function murmur(buf, rate, beatSec, on, amp, hz) {
 function render(id) {
   id = EchoHeart.CASES[id] ? id : 'normal';
   const beat = EchoHeart.beat(id), beatSec = beat.beatSec || 0.8, rate = RATE;
-  const samples = new Float32Array(Math.round(beatSec * rate));
+  const samples = new Float32Array(Math.round(beatSec * spanOf(id) * rate));
   const ev = events(id);
   ev.forEach(e => { if (e.id === 'mc') click(samples, rate, e.at * beatSec, 0.7); if (e.id === 'ac') click(samples, rate, e.at * beatSec, 0.55); });
   const u = t => EchoHeart.read(beat, 'uav', t), m = t => EchoHeart.read(beat, 'umv', t);
