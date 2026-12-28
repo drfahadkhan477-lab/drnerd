@@ -529,6 +529,17 @@ apart. [the trial run sheet](#ipad-trial-run-sheet) has both sessions in the ord
 whole trial, with a place for each result. `tests/verify-frames.js` holds the app to drawing nothing off screen
 or behind a hidden page. The line is how the iPad shows what it does draw.
 
+## A tap that does nothing
+
+WebKit gives no click where the text that was pressed has been taken out of the
+page before the finger lifts. Measured on 28 December 2026 in Playwright's
+WebKit: 0 of 20 taps kept when the text node was replaced in between, 20 of 20
+when the same node was written over, and 20 of 20 either way in Chromium. So a
+control that says something new while it may be under a finger writes into the
+text it has (`node.data`), or adds beside it, and never sets `textContent` or
+`innerHTML`. `tests/verify-frames.js` watches the screens it visits for a control
+that breaks this.
+
 ## Known limits, stated plainly
 
 - **Not verified on real Safari.** The suites run against Chromium; WebKit is

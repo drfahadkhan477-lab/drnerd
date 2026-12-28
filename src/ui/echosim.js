@@ -72,7 +72,7 @@ function html(state, icon) {
 }
 
 /* ── finding a view ── */
-const goalLabel = (s, v) => NAMES[v] + (s.best && s.best[v] !== undefined ? ' <span class="sim-best" aria-label="best score ' + s.best[v] + ' of 100">' + s.best[v] + '</span>' : '');
+const bestHtml = (s, v) => s.best[v] === undefined ? '' : ' <span class="sim-best" aria-label="best score ' + s.best[v] + ' of 100">' + s.best[v] + '</span>', goalLabel = (s, v) => NAMES[v] + bestHtml(s, v);
 function next(s) { const all = Object.keys(NAMES), i = all.indexOf(s.goal), on = all.slice(i + 1).concat(all.slice(0, Math.max(0, i))); return on.find(v => s.best[v] === undefined) || on[0]; }
 /* Which way on the body a direction points, in a sonographer's words. */
 function toward(d) { const a = Math.abs(d[0]), b = Math.abs(d[1]); return b >= a ? (d[1] > 0 ? 'the head' : 'the feet') : d[0] > 0 ? 'the patient’s left' : 'the patient’s right'; }
@@ -182,7 +182,9 @@ function build(env) {
     if (!s.run || s.run.goal !== s.goal) s.run = A.begin(s.goal);
     const was = s.run.done; A.step(s.run, s, !!(c && c.done), win.performance.now());
     if (s.run.done && !was) {
-      const d = s.run.done; if (d.score !== undefined && !(s.best[s.goal] >= d.score)) { s.best[s.goal] = d.score; const b = Array.from(deck.querySelectorAll('.sim-find [data-sim="goal"]')).find(x => x.getAttribute('data-value') === s.goal); if (b) b.innerHTML = goalLabel(s, s.goal); }
+      const d = s.run.done; if (d.score !== undefined && !(s.best[s.goal] >= d.score)) { s.best[s.goal] = d.score; const b = Array.from(deck.querySelectorAll('.sim-find [data-sim="goal"]')).find(x => x.getAttribute('data-value') === s.goal); 
+        /* Put after the view's name, which stays: WebKit drops a tap whose text was replaced under it (tests/verify-frames.js). */
+        if (b) { const old = b.querySelector('.sim-best'); if (old) old.remove(); b.insertAdjacentHTML('beforeend', bestHtml(s, s.goal)); } }
     }
     say('.sim-result', A.say(s.run));
   }
