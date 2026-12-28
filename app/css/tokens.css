@@ -90,7 +90,7 @@ html[data-focus="1"]{--navh:0px}
   --dist-correct-highlight:#5EEAD4;--dist-correct-tint:#6EE7B7;--dist-wrong-highlight:#FCA5A5;
   /* Study controls and the Voice card and dock. */
   --run-icon-shade:#000;
-  --voice-signal:#5EEAD4;--voice-action-ink:#0B1B33;--voice-action-end:#38BDF8;
+  --voice-signal:#5EEAD4;--voice-action-ink:#0B1B33;
   --voice-listening:#EF4444;--voice-listening-ring:#FCA5A5;
   /* Figure viewer and diagnostics. Figure paper stays white in every theme. */
   --figure-viewer-bg:#060E1C;--figure-paper:#fff;

@@ -16,6 +16,9 @@
  * Apex's panel is read the same way: its two buttons, the actions on this device, the prompts in the tray, and the fields of
  * its settings, on a phone and beside a question. Its head was too full for a phone and for a small iPad on its side, where
  * the mark was crushed to a sliver and the buttons fell to a second row, so its fit is read here too.
+ * Every chip and every way back is held to it on the Rhythm Lab, Progress and the notes, and the same walk reads
+ * what stands beside them: no Study Tool's line is cut short, a section's title is one size in both labs, and Sessions has
+ * one filled button, the mock exam's.
  * And none of it may push a control off the phone it is on: at 375 and 320 px the chips and the two buttons lie inside the
  * screen and inside the card that holds them. A card clips what runs past it, so a row of chips made too wide is cut off and
  * the page does not scroll sideways; the chip is the witness, and the page's own width is read beside it.
@@ -269,6 +272,57 @@ const FITS = `(sel) => [...document.querySelectorAll(sel)].map(el => {
         foot: Math.round(document.getElementById('ai').getBoundingClientRect().bottom), screen: innerHeight }));
       ok(at + 'every action and prompt in the open tray is at least 44 px tall', tray.tall.length >= 12 && tray.tall.every(x => x >= 44), JSON.stringify(tray.tall));
       ok(at + 'and the tray leaves Send on the screen, inside the panel', tray.send > 0 && tray.send <= Math.min(tray.foot, tray.screen), JSON.stringify({ send: tray.send, foot: tray.foot, screen: tray.screen }));
+    });
+  }
+
+  head('chips, titles and the one filled button, across the Labs, Progress and the notes');
+  for (const [w, h] of [[390, 844], [820, 1180]]) {
+    await isolated(browser, { viewport: { width: w, height: h }, reducedMotion: 'reduce' }, async context => {
+      const p = watch(await context.newPage(), events, 'labs ' + w), at = w + ' px: ';
+      p.on('pageerror', e => errors.push(e.message));
+      await watchTransitions(p);
+      await p.goto(URL, { waitUntil: 'load', timeout: 200000 });
+      await booted(p);
+      /* A chip in its screen: its height and width as laid out, wherever the page has scrolled. */
+      const chips = sel => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(b => b.getClientRects().length).map(b => [b.textContent.trim().slice(0, 18), b.offsetWidth, b.offsetHeight]), sel);
+      const short = list => list.filter(([, bw, bh]) => bw < 44 || bh < 44);
+      await p.evaluate(() => goLab());
+      await onScreen(p, 'lab', { marker: '.lab-chips .chip' });
+      await quiet(p);
+      const lab = await chips('.lab-chips .chip, .physio-chips .chip'), labTitle = await p.evaluate(() => [...document.querySelectorAll('.lab-section-heading')].map(e => getComputedStyle(e).fontSize + '/' + getComputedStyle(e).fontWeight));
+      ok(at + 'every rhythm, view, speed and lesion in the Rhythm Lab is at least 44 px each way', lab.length >= 40 && short(lab).length === 0, `${lab.length} chips; ` + JSON.stringify(short(lab).slice(0, 4)));
+      await p.evaluate(() => goPractice());
+      await settled(p, () => !!document.querySelector('.plab-tile h2'), { label: 'the Practice Lab to draw its tiles' });
+      const tiles = await p.evaluate(() => [...document.querySelectorAll('.plab-tile h2')].map(e => getComputedStyle(e).fontSize + '/' + getComputedStyle(e).fontWeight));
+      ok(at + 'a section\'s title is the same size and weight in the Rhythm Lab and the Practice Lab', labTitle.length === 2 && tiles.length === 4 && new Set([...labTitle, ...tiles]).size === 1, [...new Set([...labTitle, ...tiles])].join(' '));
+      await p.evaluate(() => document.querySelector('[data-act="open"][data-kind="sounds"]').click());
+      await settled(p, () => !!document.querySelector('[data-act="play"]'), { label: 'a heart sound to be asked' });
+      const play = await p.evaluate(() => { const b = document.querySelector('[data-act="play"]'); return [b.textContent, (b.querySelector('svg use') || { getAttribute() {} }).getAttribute('href')]; });
+      ok(at + 'the sound\'s button says Play and wears the page\'s mark for it', play[0] === 'Play' && play[1] === '#i-play', JSON.stringify(play));
+      await p.evaluate(() => goStats());
+      await onScreen(p, 'stats', { marker: '.data-row' });
+      await quiet(p);
+      const data = await chips('.data-row button');
+      ok(at + 'the buttons over your data are at least 44 px tall', data.length >= 4 && short(data).length === 0, JSON.stringify(data));
+      await p.evaluate(() => goRefs());
+      await onScreen(p, 'refs', { marker: '.ref-acts .chip' });
+      await quiet(p);
+      const refs = await chips('#app .chip');
+      ok(at + 'and so is every chip on the notes', refs.length >= 4 && short(refs).length === 0, `${refs.length} chips; ` + JSON.stringify(short(refs).slice(0, 4)));
+      await p.evaluate(() => goSessions());
+      await onScreen(p, 'sessions', { marker: '#mockStart' });
+      await quiet(p);
+      const filled = await p.evaluate(() => [...document.querySelectorAll('#app button')].filter(b => { const c = getComputedStyle(b), q = document.createElement('i'); q.style.color = 'var(--primary)'; document.body.appendChild(q); const primary = getComputedStyle(q).color; q.remove();
+        return c.backgroundColor === primary || (/gradient/.test(c.backgroundImage) && b.offsetWidth > 200); })   /* the action colour, or a wide gradient of its own */
+        .map(b => b.id));
+      ok(at + 'Sessions has one filled button, and it starts the mock exam', filled.join() === 'mockStart',
+         (filled.join(' ') || 'none') + (await p.evaluate(() => !!document.getElementById('voiceStart')) ? ', beside the voice session\'s' : '; no voice session is offered, for this browser recognises no speech'));
+      await p.evaluate(() => { goHome(); });
+      await onScreen(p, 'home', { marker: '#homePage2 .lab-doors .door' });
+      await p.evaluate(() => homeGo(2, false));
+      await quiet(p);
+      const tools = await p.evaluate(() => [...document.querySelectorAll('#homePage2 .lab-doors .door-txt i')].map(e => [e.textContent, e.scrollWidth - e.clientWidth, Math.round(e.closest('.door').getBoundingClientRect().height)]));
+      ok(at + 'no Study Tool\'s second line is cut short, and no tile grew for it', tools.length === 4 && tools.every(([, over, tall]) => over <= 0 && tall <= 90), JSON.stringify(tools));
     });
   }
 

@@ -348,8 +348,8 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
   transition:color .16s var(--ease),border-color .16s var(--ease),background .16s var(--ease)}
 .ai-more.on{border-color:var(--teal);color:var(--teal-ink);background:var(--teal4)}
 .chip{border:1.5px solid var(--border);background:var(--card);color:var(--muted);
-  border-radius:99px;padding:6px 11px;font-size:11px;font-weight:600;cursor:pointer;
-  transition:all .16s var(--ease)}
+  border-radius:99px;padding:6px 11px;min-width:44px;min-height:44px;font-size:11px;font-weight:600;cursor:pointer;
+  transition:all .16s var(--ease)}   /* smaller type than an option, the same press area (DESIGN.md, Chips); the ::after is the sheen's */
 .chip:active{transform:scale(.95)}
 .chip.hot{border-color:var(--teal);color:var(--teal-ink)}
 .ai-foot{border-top:1px solid var(--border2);padding-top:10px;
@@ -531,7 +531,7 @@ button.src-pill{position:relative;min-height:36px;font-size:var(--t-meta);paddin
 button.src-pill::after{content:'';position:absolute;top:-5px;right:-5px;bottom:-5px;left:-5px}
 /* In the tray they stand among the prompts, whose ::after is the glass sheen's (nav.css) and cannot grow them, so there
    both are drawn at the 44. */
-#aiChips .chip,#aiChips .src-pill{min-height:44px}
+#aiChips .src-pill{min-height:44px}
 #aiChips .src-pill::after{content:none}
 /* On the setup screen the pills come straight under the head's line. */
 #ai>[data-apex-local-actions]{padding-top:var(--s2)}
