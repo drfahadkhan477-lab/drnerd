@@ -326,6 +326,13 @@ ok('guidance links and calculator limitations reach the screen',
   ok('a tricuspid velocity alone gives the probability of pulmonary hypertension, with the other signs and without them, and its source', /hypertension Low Intermediate with other signs from two or more/.test(said(low)) && /hypertension Intermediate High with other signs/.test(said(mid)) && /hypertension High With or without other signs/.test(said(high)) && [low, mid, high].every(h => /ESC\/ERS 2022, Figure 5/.test(h) && /TAPSE over systolic/.test(h) && !/Enter measurements/.test(h)), said(mid));
   ok('and none without one', !html({ ivcD: 2 }).includes('data-echo-res="ph"') && !html({ trVmax: -1 }).includes('data-echo-res="ph"') && html({}).includes('Enter measurements'));
 }
+{
+  /* Numbers from one of the model's hearts keep what that heart takes away from the arithmetic, through any edit of them. */
+  const has = (f, from, id) => U.resultsHtml(f, null, from).includes('data-echo-res="' + id + '"'), right = { trVmax: 3.6, ivcD: 1.7, ivcCollapse: 62 }, leak = { pisaR: 0.52, alias: 62, regVmax: 334, regVti: 106 };
+  ok('a narrowed pulmonic valve gives no pulmonary artery pressure and no probability of hypertension, whatever velocity is typed, and says why', !has(right, 'ps', 'pasp') && !has(right, 'ps', 'ph') && has(right, 'ps', 'rap') && /out of the right ventricle is narrowed/.test(U.resultsHtml(right, null, 'ps')) && has(right, 'tr', 'pasp') && has(right, null, 'ph'));
+  const graded = (f, from) => U.compute(f, from).rows.filter(r => r.grade).map(r => r.id).join();
+  ok('a secondary leak and a prosthesis have their arithmetic and not the bands of another lesion', graded(leak, 'fmr') === '' && U.compute(leak, 'fmr').rows.length === 2 && graded(leak, 'mr') === 'ero,rvol' && graded({ pht: 150 }, 'pms') === '' && graded({ pht: 150 }, 'ms') === 'mva' && /secondary/.test(U.resultsHtml(leak, null, 'fmr')) && /prosthesis/.test(U.resultsHtml({ pht: 150 }, null, 'pms')));
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

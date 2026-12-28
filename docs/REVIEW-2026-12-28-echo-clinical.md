@@ -104,6 +104,7 @@ For a cardiologist. Until it is filled in, no clinician has reviewed these heart
 | 4b | Paradoxical low-flow stenosis: a left atrial mean of 18 | | | |
 | 5 | The aortic leak: "severe, with a raised filling pressure, and still ejects well" | | | |
 | 6 | Restrictive filling's vena cava, 2.2 cm and 40% | | | |
+| 6b | Right ventricular infarction: the tricuspid valve never shuts fully (it stays at least 68% open), a fault of the model. The app says not to read it. A stronger ventricle shuts it for part of systole only | | | |
 | 7 | Everything under "What held" | | | |
 
 Reviewed by: ____________  Date: ____________

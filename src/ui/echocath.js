@@ -23,6 +23,8 @@ function heartOf(s) {
   s = s || {};
   return s.pathCase || s.disease || 'normal';
 }
+/* An unknown heart still being asked is not named here, nor is another shown for it. */
+function unnamed(s) { return !!(root.EchoUI && root.EchoUI.asking && root.EchoUI.asking(s)); }
 function overOf(s) {
   return root.EchoUI ? root.EchoUI.physioOf(s) : { hr: 75, preload: 1, afterload: 1, contractility: 1, rhythm: 'sinus', seed: 1 };
 }
@@ -117,7 +119,7 @@ function drawPv(canvas, cath) {
     const y = h - 8 - (p[i] - plo) / (phi - plo) * (h - 16);
     if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
   }
-  ctx.closePath();
+  if (!cath.beat.fib) ctx.closePath();                 // no beat in fibrillation ends where it began
   ctx.strokeStyle = ink('--teal-ink');
   ctx.lineWidth = 2;
   ctx.stroke();
@@ -135,7 +137,7 @@ function readyCirc(env) {
 }
 function ensure(doc, env) {
   const s = env.echo(), tab = s.tab;
-  if (tab !== 'cath' && tab !== 'teach') return;
+  if (tab !== 'cath' && tab !== 'teach' || unnamed(s)) return;
   const id = heartOf(s), over = overOf(s), key = root.EchoCath ? root.EchoCath.keyOf(id, over) : id;
   if (busy === key) return;
   busy = key;
@@ -143,7 +145,7 @@ function ensure(doc, env) {
     busy = '';
     if (env.screen() !== 'echo') return;
     const now = env.echo();
-    if (now.tab !== 'cath' && now.tab !== 'teach') return;
+    if (now.tab !== 'cath' && now.tab !== 'teach' || unnamed(now)) return;
     try {
       const cath = root.EchoCath.solve(heartOf(now), overOf(now));
       if (now.tab === 'cath') paint(doc, cath);

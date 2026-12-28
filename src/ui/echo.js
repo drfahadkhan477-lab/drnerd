@@ -190,8 +190,8 @@
       if (asking(s) && B.answer(s.blind, value).done) { s.disease = byId(E.DISEASES, s.blind.id) ? s.blind.id : null; if (viewsOf(heartOf(s)).indexOf(s.view) < 0 && s.mode !== 'doppler') s.view = viewsOf(heartOf(s))[0]; }
     } else if (what === 'all') s.only = null;
     else if (what === 'ghost') s.ghost = !s.ghost;
-    else if (what === 'measure') { s.fields = G.measure(value, E) || {}; s.from = value; s.tab = 'calculator'; }
-    else if (what === 'clear') { s.fields = {}; s.from = null; }
+    else if (what === 'measure') { s.fields = G.measure(value, E) || {}; s.from = value; s.how = G.measuredHow(value, E); s.tab = 'calculator'; }
+    else if (what === 'clear') { s.fields = {}; s.from = null; s.how = null; }
     else if (what === 'gain') { s.gain = Math.max(0.5, Math.min(1.8, Number(value) || 1)); }
     else if (what === 'hr' || what === 'preload' || what === 'afterload' || what === 'contractility') {
       s[what] = Number(value);
@@ -549,14 +549,24 @@
       compute: function (f) { return E.mvaByPht(f.pht); } },
   ];
 
+  /* What a lesion takes away from the arithmetic, for numbers that came from one of the model's hearts, and through every edit of
+     them: a result that does not hold there is not given, and a band made for another lesion is not laid on it. */
+  var EXCEPT = {
+    ps: { not: ['pasp', 'ph'], why: 'The way out of the right ventricle is narrowed, so a tricuspid jet gives the ventricle’s pressure and not the pulmonary artery’s: neither that pressure nor the probability of pulmonary hypertension is worked out.' },
+    fmr: { ungraded: ['ero', 'rvol'], why: 'This leak is secondary to the ventricle. The bands here are for primary mitral regurgitation, so the orifice and the volume are not graded.' },
+    pms: { ungraded: ['mva'], why: 'The half-time bands are for a native valve, so this prosthesis is not graded by them. Read its mean gradient and half-time against the valve’s own type and size.' },
+  };
+  function excepted(from) { return Object.prototype.hasOwnProperty.call(EXCEPT, from) ? EXCEPT[from] : { not: [], ungraded: [] }; }
+
   /* THE RULE. A row is produced only when every input it names is a finite
      number. Anything else is reported as missing, by name. Nothing is
      defaulted and nothing is guessed, because a plausible wrong number on a
      study screen is worse than an obviously absent one. */
-  function compute(fields) {
-    var f = fields || {}, rows = [], missing = [], i, j;
+  function compute(fields, from) {
+    var f = fields || {}, x = excepted(from), rows = [], missing = [], i, j;
     for (i = 0; i < DERIVED.length; i++) {
       var d = DERIVED[i], lack = [];
+      if ((x.not || []).indexOf(d.id) >= 0) continue;
       for (j = 0; j < d.needs.length; j++) {
         if (!num(f[d.needs[j]])) lack.push(d.needs[j]);
       }
@@ -564,7 +574,7 @@
       var value = d.compute(f);
       if (!num(value)) { missing.push({ id: d.id, label: d.label, needs: d.needs.slice() }); continue; }
       var row = { id: d.id, label: d.label, value: value, units: d.units, places: d.places };
-      if (d.gradeBy) {
+      if (d.gradeBy && (x.ungraded || []).indexOf(d.id) < 0) {
         var g = E.grade(d.gradeBy, d.gradeFrom ? f[d.gradeFrom] : value);
         if (g) { row.grade = g.grade; row.ref = g.ref; row.lesion = g.lesion; }
       }
@@ -630,12 +640,13 @@
       '<details class="echo-signs"><summary>The other signs</summary><ul>' + E.PH.signs.map(function (c) { return '<li><b>' + c.id + ', ' + esc(c.of) + '.</b> ' + txt(cap(c.signs.join('; '))) + '.</li>'; }).join('') + '</ul></details></li>';
   }
   /* `was` is the fields before the last change, for where each pin comes from. */
-  function resultsHtml(fields, was) {
-    var f = fields || {}, r = compute(f), old = compute(was).rows, out = '', i;
+  function resultsHtml(fields, was, from) {
+    var f = fields || {}, x = excepted(from), r = compute(f, from), old = compute(was, from).rows, out = '', i;
     var invalid = FIELDS.filter(function (x) { return num(f[x.id]) && (f[x.id] < 0 || (x.id === 'ivcCollapse' && f[x.id] > 100)); });
     if (invalid.length) out += '<p class="echo-warning" role="status">Check measurements: ' +
       esc(invalid.map(function (x) { return x.label; }).join(', ')) + '. Use non-negative magnitudes; IVC collapse must be a percentage within its valid range.</p>';
-    var ph = E.phProbability(f.trVmax);
+    var ph = (x.not || []).indexOf('ph') >= 0 ? null : E.phProbability(f.trVmax);
+    if (x.why && Object.keys(f).length) out += '<p class="echo-note echo-except">' + esc(x.why) + '</p>';
     if (!r.rows.length && !ph) {
       out += '<p class="echo-empty">Enter measurements and the derived values appear here.</p>';
     } else {
@@ -668,13 +679,14 @@
     return out;
   }
 
-  function calculatorHtml(fields, from) {
+  function calculatorHtml(fields, from, how) {
     var d = byId(E.DISEASES, from), groups = GROUPS.map(function (g) {
       return '<fieldset class="echo-group"><legend>' + esc(g.title) + '</legend>' + fieldsHtml(fields, g.ids) + '</fieldset>';
     }).join('');
     return '<div class="echo-calc"><div class="echo-inputs"><p class="echo-note">' + (d ? 'These are the model heart’s measurements for ' + esc(d.name.toLowerCase()) + '. Change any of them and watch what follows. ' : 'Enter measured magnitudes in the displayed units. Blank means not measured. Results update as you type.') + '</p>' +
+      (d ? (how || []).map(function (t) { return '<p class="echo-note echo-how">' + esc(t) + '</p>'; }).join('') : '') +
       '<button type="button" class="echo-key" data-echo-do="clear"' + (Object.keys(fields || {}).length ? '' : ' disabled') + '>Clear all fields</button>' + groups + '</div>' +
-      '<div class="echo-answers"><h2>What follows</h2><div class="echo-out" aria-live="polite" aria-atomic="true">' + resultsHtml(fields) + '</div>' +
+      '<div class="echo-answers"><h2>What follows</h2><div class="echo-out" aria-live="polite" aria-atomic="true">' + resultsHtml(fields, null, from) + '</div>' +
       '<aside class="echo-cautions"><strong>Interpret together</strong><p>Valve bands describe one measurement, not an integrated severity diagnosis. Check flow, acquisition quality and discordant measurements.</p><p>PASP assumes no RV outflow or pulmonary valve obstruction. IVC-based RA pressure assumes spontaneous breathing. PISA assumes hemispheric convergence; its displayed bands are for primary MR. Pressure half-time can be unreliable after valvuloplasty or with significant AR.</p></aside></div></div>';
   }
 
@@ -705,6 +717,13 @@
 
   /* ── the screen ─────────────────────────────────────────────────────── */
 
+  /* The catheter and the teaching name the heart they are of, so an unknown one is not taken there, and nor is the normal heart in
+     its place. */
+  function unnamedHtml(s) {
+    return '<div class="echo-unnamed"><h2>' + (s.tab === 'teach' ? 'Teach' : 'Cath lab') + '</h2><p>An unknown heart is still waiting for its name. Its pressures would give it away, so finish it first, or leave it by choosing a diagnosis.</p>' +
+      '<button type="button" class="echo-key" data-echo-tab="reference">Back to the unknown heart</button></div>';
+  }
+
   /* icon(name, cls) is the page's, handed in so the heading matches every other inner screen's (roadmap D1): the Home
      button, then the eyebrow, the serif title and one line. Without it (a page that has none), the same heading
      without the two icons. */
@@ -713,7 +732,7 @@
     var draw = typeof icon === 'function' ? icon : null;
     var ic = function (n, c) { var h = draw ? draw(n, c) : ''; return h ? h + ' ' : ''; };
     var active = s.tab = tabId(s.tab);
-    var body = active === 'calculator' ? calculatorHtml(s.fields, s.from) : active === 'visual' ? visualHtml(s, draw) : active === 'sim' ? root.EchoSimUI.html(s, draw) : active === 'cath' ? (root.EchoCathUI ? root.EchoCathUI.html(s) : '<p class="echo-empty">Cath lab is loading.</p>') : active === 'teach' ? (root.EchoTeachUI ? root.EchoTeachUI.html(s) : '<p class="echo-empty">Teaching notes are loading.</p>') : referenceHtml(s, draw);
+    var body = (active === 'cath' || active === 'teach') && asking(s) ? unnamedHtml(s) : active === 'calculator' ? calculatorHtml(s.fields, s.from, s.how) : active === 'visual' ? visualHtml(s, draw) : active === 'sim' ? root.EchoSimUI.html(s, draw) : active === 'cath' ? (root.EchoCathUI ? root.EchoCathUI.html(s) : '<p class="echo-empty">Cath lab is loading.</p>') : active === 'teach' ? (root.EchoTeachUI ? root.EchoTeachUI.html(s) : '<p class="echo-empty">Teaching notes are loading.</p>') : referenceHtml(s, draw);
     return '<section class="echo-studio">' +
       (s.question ? '<button class="btn sb-back" type="button" data-action="echoBack">' + ic('arrow-left', 'icon-sm') + 'Back to the question</button>' :
         '<button class="btn sb-back" type="button" data-action="goLabs">' + ic('arrow-left', 'icon-sm') + 'Labs</button>') +

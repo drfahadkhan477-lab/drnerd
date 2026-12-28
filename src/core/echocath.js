@@ -25,7 +25,8 @@ const EchoPath = root.EchoPath || (typeof require === 'function' ? require('./ec
 /* What a heart's own numbers need said beside them (docs/REVIEW-2026-12-28-echo-clinical.md, decided by the owner). Two hearts are
    given a strong atrial kick so that there is an A wave to see; in this model that leaves the atrium's mean well under the
    ventricle's end-diastolic pressure, and in patients the two are usually closer. Tamponade is drawn at the rate of the others. */
-const NOTES = { tamponade: 'The rate is held at 75 a minute to begin with, as every heart\'s here is, so that they can be compared. About three in four patients with tamponade have a tachycardia.' };
+const NOTES = { tamponade: 'The rate is held at 75 a minute to begin with, as every heart\'s here is, so that they can be compared. About three in four patients with tamponade have a tachycardia.',
+  rvi: 'The tricuspid valve of this heart does not shut fully in systole. That is a fault of the model and not a sign of infarction, so its valve motion is not to be read.' };
 ['hfpef', 'pnf'].forEach(id => { NOTES[id] = 'This heart is given a strong atrial kick, so that its A wave can be seen. That makes its left atrial mean read low for its end-diastolic pressure: in patients the two are usually much closer.'; });
 const SECONDS = 40, DT = 0.0005, EVERY = 4;
 const cache = {};
@@ -55,10 +56,16 @@ function crossings(up, down) {
 }
 function sampleBeat(run) {
   const beat = run.beat, dt = run.dt, n = Math.max(1, Math.round(beat / dt));
-  const i1 = run.t.length, i0 = Math.max(0, i1 - n);
+  let i1 = run.t.length, i0 = Math.max(0, i1 - n), whole = true;
+  /* In fibrillation the last nominal beat starts in one beat and ends in another, and its loop does not close. The one drawn is the
+     last whole beat kept, from one activation of the ventricle to the next; with none, what is there is drawn open. */
+  if (run.rhythm === 'afib' || (run.p && run.p.rhythm === 'afib')) {
+    const on = []; for (let i = 1; i < run.t.length; i++) if (run.eV[i - 1] <= 1e-3 && run.eV[i] > 1e-3) on.push(i - 1);
+    if (on.length > 1) { i0 = on[on.length - 2]; i1 = on[on.length - 1]; } else whole = false;
+  }
   const take = name => run[name].slice(i0, i1);
   return {
-    i0, i1, beat,
+    i0, i1, beat, whole, fib: run.rhythm === 'afib' || !!(run.p && run.p.rhythm === 'afib'),
     plv: take('plv'), pao: take('pao'), pla: take('pla'),
     prv: take('prv'), pra: take('pra'), ppa: take('ppa'), ppv: take('ppv'),
     vlv: run.v.lv.slice(i0, i1),
@@ -107,7 +114,8 @@ function solve(id, over) {
       aortic: crossings(beat.plv, beat.pao),
       mitral: crossings(beat.plv, beat.pla),
     },
-    note: 'Left atrial mean pressure is the model\'s left atrial pressure. Pulmonary venous mean is the pressure upstream of the left atrium. Neither is a wedge pressure: this model has no separate wedge catheter.' + (NOTES[id] ? ' ' + NOTES[id] : ''),
+    note: 'Left atrial mean pressure is the model\'s left atrial pressure. Pulmonary venous mean is the pressure upstream of the left atrium. Neither is a wedge pressure: this model has no separate wedge catheter.' + (NOTES[id] ? ' ' + NOTES[id] : '') +
+      (p.rhythm === 'afib' ? ' In fibrillation the table is the mean of the beats kept, and the curves are one of them, whose loop ends where the next beat begins.' : ''),
   };
   cache[key] = out;
   return out;

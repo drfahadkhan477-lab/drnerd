@@ -78,8 +78,22 @@ const bestHtml = (s, v) => s.best[v] === undefined ? '' : ' <span class="sim-bes
 function next(s) { const all = Object.keys(NAMES), i = all.indexOf(s.goal), on = all.slice(i + 1).concat(all.slice(0, Math.max(0, i))); return on.find(v => s.best[v] === undefined) || on[0]; }
 /* Which way on the body a direction points, in a sonographer's words. */
 function toward(d) { const a = Math.abs(d[0]), b = Math.abs(d[1]); return b >= a ? (d[1] > 0 ? 'the head' : 'the feet') : d[0] > 0 ? 'the patient’s left' : 'the patient’s right'; }
+const FULL = 16, CROPS = {};
+const MEANS = { LV: 'the left ventricle', RV: 'the right ventricle', LA: 'the left atrium', RA: 'the right atrium', Ao: 'the aorta', PA: 'the pulmonary artery', RVOT: 'the right ventricle’s outflow', IVC: 'the vena cava' };
+function cropped(skin, axes, depth) {
+  if (!(depth < FULL)) return null;
+  const key = [depth].concat(axes.at, axes.beam, axes.side).map(x => x.toFixed(2)).join(); if (CROPS.key === key) return CROPS.is;
+  /* The normal heart, filling: which structures a view holds does not wait on the beat or the lesion. */
+  const state = root.EchoHeart.atRest('normal', () => root.EchoHeart.state('normal', 0.2)), at = d => root.EchoVolume.slice(skin, axes, state, { depth: d }).labels.map(l => l[0]);
+  const want = at(FULL).filter((n, i, a) => a.indexOf(n) === i), lost = d => { const has = at(d); return want.filter(n => has.indexOf(n) < 0); }, gone = lost(depth); let to = Math.ceil(depth);
+  while (to < FULL && lost(to).length) to++;
+  CROPS.key = key; CROPS.is = gone.length ? { to, names: gone.map(n => MEANS[n] || n).join(gone.length === 2 ? ' and ' : ', ') } : null; return CROPS.is;
+}
 function cue(skin, axes, pose, t) {
   const V = root.EchoVolume, B = root.EchoBody, m = V.match(skin, axes, t), sees = root.Echo.VIEWS.find(v => v.id === t.id);
+  /* The plane can be right and the picture too shallow to hold it. What the same probe shows at the depth the machine opens at is
+     what the view is for, so a structure of it that is cut off now is asked for, and the view is not found until it is there. */
+  if (m.score >= HOLD) { const deep = cropped(skin, axes, pose.depth); if (deep) return { score: m.score, done: false, text: 'The probe is right, and the picture is too shallow for ' + deep.names + '. Increase the depth to about ' + deep.to + ' cm.' }; }
   if (m.score >= HOLD) return { score: m.score, done: true, text: 'That is the view. Look for ' + sees.sees.slice(0, 4).join(', ') + '.' };
   const out = text => ({ score: m.score, done: false, text });
   if (!m.window || m.from > 2.6) return out('Slide the probe to the ring.');
@@ -264,7 +278,7 @@ function build(env) {
     dirty = true; wake();
   }
   function dial(k, v) { glide = null; if (k === 'rotate' || k === 'tilt' || k === 'rock') place({ [k]: v }); else { sim()[k] = v; dirty = true; wake(); } }
-  return { attach, detach, press, dial, state: () => ({ t, frozen: sim().frozen, running: !!raf, frames, found, axes, strip, pose: Object.assign({}, sim()), solid3d: body.ok, moving: !!glide }), canvas, body, film, machine };
+  return { refresh() { dirty = true; wake(); }, attach, detach, press, dial, state: () => ({ t, frozen: sim().frozen, running: !!raf, frames, found, axes, strip, pose: Object.assign({}, sim()), solid3d: body.ok, moving: !!glide }), canvas, body, film, machine };
 }
 
 function mount(doc, env) {
