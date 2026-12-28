@@ -248,10 +248,16 @@ head('moved from the page in E1, part 7p: what Apex is told of the fellow and th
   ok('open mode: the profile, standing and fenced memory first, then the question, every option with its share and the key marked, the commentary, the figure line, their own note and what they did',
      open.startsWith('PROFILE STANDING\n\n<MEMORY|what you have learned about this fellow:|remembered>\n\nCURRENT QUESTION — Invented bank, Valves, item 4')
      && open.includes('  A. first  [30% of candidates chose this]\n  B. second  [70% of candidates chose this]  ← CORRECT') && open.includes('OFFICIAL ACC COMMENTARY\nInvented commentary.')
-     && open.includes('[fig qx gemini] Use this as the ground truth') && open.endsWith('\n• my own note DID qx'), open.slice(-260));
+     && open.includes('[fig qx gemini] Use this as the ground truth') && open.endsWith('\n<MEMORY|Unverified study annotations:|• my own note> DID qx'), open.slice(-260));
   const g = C.ctx(QQ, env({ grounded: () => true }));
   ok('grounded mode: each option its letter and text alone, no key and no commentary', g.includes('  A. first\n  B. second\n') && !g.includes('CORRECT') && !g.includes('Invented commentary') && !g.includes('%')
      && g.includes('(The official ACC commentary for this item is withheld in grounded mode.'), g.slice(0, 400));
+  const notes = { qx: [{ text: 'First thought' }, { text: '' }, { text: 'Second thought' }], other: [{ text: 'Other item' }] };
+  const annotated = C.ctx(QQ, env({ grounded: () => true, Memory: () => undefined, NOTES: () => notes }));
+  ok('Grounded keeps only this item’s annotations together as unverified context, even without saved memory',
+     annotated.includes('Do not use these annotations as reference evidence.') &&
+     annotated.endsWith('\n<MEMORY|Unverified study annotations:|• First thought\n• Second thought> DID qx') &&
+     !annotated.includes('Other item') && !annotated.includes('Invented commentary'));
   const bare = C.ctx(null, env({ Profile: () => undefined, Memory: () => undefined, apexStanding: () => '' }));
   ok('with nothing known of the fellow and no question open, only the browsing line', bare === 'The fellow is browsing the question index; no question is open.', bare);
   const noNotes = C.ctx(QQ, env({ NOTES: () => undefined, Memory: () => ({ build: () => '' }) }));

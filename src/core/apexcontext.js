@@ -343,7 +343,10 @@ function ctx(q,env){
      key is withheld, sends each option as its letter and text alone. */
   const opts=q.o.map((o,i)=>`  ${o.l}. ${o.t}`+(env.grounded()?'':(typeof o.p==='number'?`  [${o.p}% of candidates chose this]`:'')+(i===q.ci?'  ← CORRECT':''))).join('\n');
   const own=(typeof env.NOTES()!=='undefined'&&env.NOTES()[q.id]||[]).map(n=>n.text).filter(Boolean);
-  const ownBlock=own.length?`\n\nTHE FELLOW'S OWN NOTE ON THIS ITEM (they wrote this while working through it — engage with it directly, and correct it if it is wrong):\n${own.map(t=>'• '+t).join('\n')}`:'';
+  // Keep item annotations separate from retrieved NOTE evidence. Only
+  // app-written guidance goes outside the turn's data fence.
+  const ownBlock=own.length?"\n\nTHE FELLOW'S OWN NOTE ON THIS ITEM — Discuss it and correct errors when the evidence allows. Do not use these annotations as reference evidence.\n"+
+    env.fence('MEMORY','Unverified study annotations:',own.map(t=>'• '+t).join('\n')):'';
   if(env.grounded()){
     return prefix+`CURRENT QUESTION — ${env.BANK().name}, ${q.ch}, item ${q.n}\n\nSTEM\n${q.s}\n\nOPTIONS\n${opts}\n\n(The official ${env.bankBy()}commentary for this item is withheld in grounded mode. You can see what is being asked; you may not read the answer key. Teach from the fellow's reference notes below, and if they do not cover it, say so.)\n\n${env.Vision().figureContextLine(q, env.AI().provider)}${ownBlock}${env.apexDid(q)}`;
   }

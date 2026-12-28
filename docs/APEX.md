@@ -499,6 +499,13 @@ backup cannot renew permission or carry those messages into another request.
 Saved memories and notes are separate from chat history. Apex can still
 draw on them and the current question after approval.
 
+In both modes, Apex marks annotations on the open question as unverified
+study context. It puts them in a separate memory block and strips forged
+block markers from the outgoing copy. The original text stays on the device
+unchanged. Apex can discuss the annotations, but the prompt excludes them
+as reference evidence. They add no entries to **Sources supplied**. This
+framing cannot guarantee that a model will follow the instruction.
+
 The [bank manifest](CONTENT-SCHEMA.md) can specify `aiPolicy` as `local-only`.
 The app then blocks study requests even when a provider is connected.
 Connecting or testing a provider can still make a model-list request or send
