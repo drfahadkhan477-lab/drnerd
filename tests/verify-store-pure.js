@@ -28,7 +28,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { makeWeb, loadModule, settle } = require('./_fakeweb.js');
+const { makeWeb, loadModule, settle, pace } = require('./_fakeweb.js');
 const { makeIDB } = require('./_fakeidb.js');
 
 let passed = 0, failed = 0;
@@ -65,6 +65,18 @@ function reload(prev, opts) {
     ok('a normal write reaches the database', JSON.stringify(web.db.get(KEY)) === '{"a":1}',
        JSON.stringify(web.db.get(KEY)));
     ok('and does NOT stay in localStorage', web.ls.get(KEY) === undefined);
+  }
+
+  head('the checks below wait for the stand-in, however slow the machine');
+  {
+    pace(40);
+    try {
+      const web = makeWeb({ seed: { [KEY]: { a: 1 } }, putFails: true }), S = loadStore(web);
+      await S.ready();
+      S.set(KEY, { a: 1, b: 2 });
+      await settle();
+      ok('a write refused after longer than settle()\'s least wait has fallen back when it returns', web.ls.get(KEY) === '{"a":1,"b":2}', String(web.ls.get(KEY)));
+    } finally { pace(0); }
   }
 
   head('a write the database refuses is not lost');
@@ -728,6 +740,18 @@ function reload(prev, opts) {
         ok(`${key}, a copy ${mode}: what was added after the restore is kept, and what was replaced stays replaced`, /restored/.test(got) && /after/.test(got) && !/"old"/.test(got), got);
       }
     }
+    /* localStorage nearly full: the restored map is smaller than the copy it replaces and fits, and its record does not. */
+    const near = async restore => {
+      const o = { seed: { [KEY]: { q: [{ id: 'old' }] } }, serial: true, putFails: true }, w = makeWeb(o), T = loadStore(w), put = w.localStorage.setItem;
+      await T.ready();
+      w.localStorage.setItem = (k, v) => { if (k === 'accsap12.store.fellback.base') throw new Error('QuotaExceededError'); return put.call(w.localStorage, k, v); };
+      T.set(KEY, restore ? T.replacing({ r: [{ id: 'restored' }] }) : { q: [] }); await T.flush();
+      const n = loadStore(reload(w, {})); await n.ready();
+      return JSON.stringify(n.get(KEY));
+    };
+    const whole = await near(true), folded = await near(false);
+    ok('a restore whose record would not fit is still the whole of it', whole === '{"r":[{"id":"restored"}]}', whole);
+    ok('and an ordinary save whose record would not fit is folded, so nothing it may not have seen is lost', /"old"/.test(folded), folded);
     /* An ordinary save with no database is not a restore: it may not erase what it never saw. */
     const opts = { seed: { [KEY]: { q: [{ id: 'unseen' }] } }, openFails: true }, web = makeWeb(opts), A = loadStore(web);
     await A.ready(); A.set(KEY, { q: [{ id: 'mine' }] }); await A.flush();
@@ -1314,7 +1338,7 @@ function reload(prev, opts) {
     const r = await within(S.flush(), 2000, HUNG);
     ok('the held write falls back instead of waiting for ever', r !== HUNG && String(w.ls.get(KEY) || '').indexOf('this window') > -1, String(r) + ' ' + w.ls.get(KEY));
     release();
-    await new Promise(res => setTimeout(res, 80));
+    await settle();
     w.idb.data.set(KEY, { older: { t: 'kept' }, theirs: { t: 'the other window' } });
     w.idb.data.set('rev:' + KEY, 99);
     S.set(KEY, Object.assign({}, S.get(KEY, {}), { again: { t: 'saved after the other window' } }));

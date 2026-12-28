@@ -1416,7 +1416,8 @@ function mapFallback(key, value, replace) {
     else if (!replace && seen && had[key]) say = joinPrints(seen, had[key]);       // this window's copy is gone: a launch took it to the database, or a restore replaced it
     const said = writeRecord(key, say);
     if (!said) writeRecord(key, null);
-    if (!markFellBack(key, whole && said)) return back();
+    /* With no record the copy is folded, unless it is a restore: that is the whole of it, whatever it could not say. */
+    if (!markFellBack(key, whole && (said || isRestore))) return back();
     if (tries < 3 && lsRaw(key) !== raw) continue;
     if (!lsSet(key, kept)) return back();
     if (fellBack().indexOf(key) < 0) {
