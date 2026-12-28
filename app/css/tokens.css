@@ -589,6 +589,13 @@ html[data-theme="dark"]{
 }
 html[data-theme="light"]:not([data-palette]) body.on-home{--bg:#F7F6F2;--card:#FCFBF8;--white:#FFFFFF;--teal:#285E63;--teal-ink:#21565C;--teal2:#56858A;--teal3:#CEE0DE;--teal4:#EAF1EF;--border2:#E8E6DF}
 
+/* Home's live rhythm. On a dark hero it is the hero's accent; on a light one that accent is a pale mint, 1.3 to 1.4:1 on
+   the card, so there it takes the ink its name beside it is written in. Set on the hero, not on :root, to be read after
+   Daylight's Home has restated the ink. */
+.hero-live{--hero-trace:var(--teal-ink)}
+html[data-theme="dark"] .hero-live{--hero-trace:var(--hero-accent)}
+@media(prefers-color-scheme:dark){html:not([data-theme]) .hero-live{--hero-trace:var(--hero-accent)}}
+
 /* Pearl lesson colors */
 .pearl-card{--pk-violet:#6D28D9;--pk-violet-bg:#F5F3FF;--pk-violet-b:#DDD6FE;
   --pk-pink:#A21CAF;--pk-pink-bg:#FDF4FF;--pk-pink-b:#F5D0FE;--pk-on:#fff}
@@ -658,7 +665,7 @@ html[data-theme="dark"] .plab{
   /* sticky */
   --sticky-fef3c7:#fef3c7;--sticky-fcd34d:#fcd34d;--sticky-3f2d06:#3f2d06;--sticky-dbeafe:#dbeafe;--sticky-93c5fd:#93c5fd;--sticky-0c2a5b:#0c2a5b;--sticky-d1fae5:#d1fae5;--sticky-6ee7b7:#6ee7b7;--sticky-053e2e:#053e2e;--sticky-fce7f3:#fce7f3;--sticky-f9a8d4:#f9a8d4;--sticky-500724:#500724;
   /* fixed */
-  --fixed-0b1622:#0b1622;--fixed-5eead4:#5eead4;--fixed-050d1a:#050d1a;--fixed-0b2236:#0b2236;--fixed-06131f:#06131f;--fixed-8ff3ea:#8ff3ea;--fixed-2a8fa8:#2a8fa8;--fixed-0b3247:#0b3247;--fixed-9af5ec:#9af5ec;--fixed-05202e:#05202e;--fixed-c8fbf5:#c8fbf5;--fixed-4ade80:#4ade80;--fixed-fb7185:#fb7185;--fixed-fbbf24:#fbbf24;--fixed-f0f9ff:#f0f9ff;--fixed-38bdf8:#38bdf8;--fixed-7dd3fc:#7dd3fc;--fixed-f1f5f9:#f1f5f9;--fixed-113046:#113046;--fixed-c3cfdc:#c3cfdc;--fixed-fda4af:#fda4af;--fixed-d5dee8:#d5dee8;--fixed-2e1065:#2e1065;--fixed-2dd4bf:#2dd4bf;--fixed-c4b5fd:#c4b5fd;--fixed-04222a:#04222a;--fixed-99f6e4:#99f6e4;--fixed-5ef2b0:#5ef2b0;
+  --fixed-0b1622:#0b1622;--fixed-5eead4:#5eead4;--fixed-050d1a:#050d1a;--fixed-0b2236:#0b2236;--fixed-06131f:#06131f;--fixed-8ff3ea:#8ff3ea;--fixed-2a8fa8:#2a8fa8;--fixed-0b3247:#0b3247;--fixed-9af5ec:#9af5ec;--fixed-05202e:#05202e;--fixed-c8fbf5:#c8fbf5;--fixed-4ade80:#4ade80;--fixed-fb7185:#fb7185;--fixed-fbbf24:#fbbf24;--fixed-f0f9ff:#f0f9ff;--fixed-38bdf8:#38bdf8;--fixed-7dd3fc:#7dd3fc;--fixed-f1f5f9:#f1f5f9;--fixed-113046:#113046;--fixed-c3cfdc:#c3cfdc;--fixed-fda4af:#fda4af;--fixed-d5dee8:#d5dee8;--fixed-2e1065:#2e1065;--fixed-2dd4bf:#2dd4bf;--fixed-c4b5fd:#c4b5fd;--fixed-5ef2b0:#5ef2b0;
 }
 
 /* The mechanical heart's stage (docs/DESIGN-PLAN.md, C2): the lamp behind it and the shadow under it (home.css), the ink
