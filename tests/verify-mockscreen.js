@@ -26,6 +26,7 @@ const fs = require('fs');
 const path = require('path');
 const { launch } = require('./_engine');
 const { onDeath, watch } = require('./_deathnote.js');
+const { isolated } = require('./_isolate.js');
 const { booted, onScreen, quiet, settled } = require('./_render.js');
 const { blankComments } = require('./_source.js');
 
@@ -380,6 +381,29 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     await page.click('.fig-card');
     ok('and tapping it enlarges it', await page.evaluate(() => document.querySelector('.fig-card').classList.contains('zoomed')));
   }
+
+  head('a block does not show a figure that is the commentary\'s');
+  /* In a page of its own (tests/_isolate.js): one block, read before an option is chosen, after, and at its second question. */
+  await isolated(browser, { viewport: { width: 834, height: 1194 } }, async context => {
+    const p = watch(await context.newPage(), events, 'a commentary figure in a block', errors);
+    await p.goto(URL, { waitUntil: 'load', timeout: 200000 });
+    await booted(p);
+    const ids = await p.evaluate(() => { const l = POOL.filter(q => q.figafter && IMGS[q.id]), f = t => (l.find(t) || {}).id; return [f(q => q.figafter.length < q.img), f(q => q.figafter.length === q.img)].filter(Boolean); });
+    ok('the bank has one beside the question\'s own figure, and one alone', ids.length === 2, JSON.stringify(ids));
+    if (ids.length !== 2) return;
+    const at = id => p.waitForFunction(id => lastView === 'mock:' + id && !!document.querySelector('.mock-opt'), id, { timeout: 8000 }).catch(() => {});
+    await p.evaluate(ids => { const build = MockExam.build; MockExam.build = () => ids.slice(); _mockCfg.sec = 0; startMock(); MockExam.build = build; }, ids);
+    await at(ids[0]);
+    const read = () => p.evaluate(() => { const q = QBYID[S.mock.ids[S.mock.i]]; return { shown: [...document.querySelectorAll('.mock-wrap .fig-card')].map(c => +c.dataset.fig), own: IMGS[q.id].map((_, i) => i).filter(i => !q.figafter.includes(i)), after: document.querySelectorAll('.fig-after').length }; });
+    const a = await read();
+    await p.evaluate(() => mockPick(QBYID[S.mock.ids[0]].ci));
+    const b = await read();
+    await p.evaluate(() => mockGo(1));
+    await at(ids[1]);
+    const c = await read();
+    ok('the question\'s own figure is there and the commentary\'s is not, an option chosen or not', a.own.length > 0 && [a, b].every(r => JSON.stringify(r.shown) === JSON.stringify(r.own) && r.after === 0), JSON.stringify([a, b]));
+    ok('and a question with only the commentary\'s has none', c.own.length === 0 && c.shown.length === 0 && c.after === 0, JSON.stringify(c));
+  });
 
   head('a figure enlarged on one question is not enlarged on the next, nor when the question is come back to');
   {

@@ -195,7 +195,7 @@ head('grounded mode keeps who is taught, and withholds the key');
      lines. The page's own helpers run over it; nothing here is a copy of what they do. */
   const ctx = { ALL_Q: [q], POOL: [q], REF: [{ id: 'r1', title: 'Amyloidosis note', tags: '', body: 'Apical sparing on strain is the amyloidosis pattern.' }],
     Memory: M, Profile: { build: () => '\n\nINVENTED LEARNING PROFILE' },
-    Vision: { figureContextLine: () => '' }, AI: { provider: 'gemini' }, AI_GROUNDED: false,
+    Vision: { figureContextLine: () => '' }, figsHeld: () => [], AI: { provider: 'gemini' }, AI_GROUNDED: false,
     BANK_INFO: require('../scripts/which-bank.js').ACCSAP,
     document: { documentElement: { hasAttribute: () => false } },
     ApexSignals: require('../src/core/apexsignals.js').ApexSignals, LOG: [], QBYID: { ZZ_7: q },

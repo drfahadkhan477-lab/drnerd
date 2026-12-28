@@ -116,6 +116,21 @@ head('nothing is claimed when nothing is sent');
      rotten.length === 0, JSON.stringify(rotten).slice(0, 80));
 }
 
+head('a figure that waits for the answer is not sent, and is not claimed');
+{
+  const three = { id: 'VAL_2', img: 3 };
+  const texts = held => V.figureBlocks(three, [PIX, PIX, PIX], held).filter(b => b.type === 'text').map(b => b.text).filter(t => t !== V.IMAGE_RULE).join(' ');
+  ok('the others are sent under the numbers they have on the screen', texts([1]) === 'Figure 1: Figure 3:' && texts([0, 1]) === 'Figure 3:' && texts([]) === 'Figure 1: Figure 2: Figure 3:', texts([1]) + ' | ' + texts([0, 1]));
+  ok('with every figure waiting nothing is sent, not even the rule', V.figureBlocks(three, [PIX, PIX, PIX], [0, 1, 2]).length === 0
+     && V.withFigures([{ role: 'user', content: 'hi' }], three, [PIX, PIX, PIX], SEEING, [0, 1, 2])[0].content === 'hi');
+  ok('and the turn carries only the others', V.withFigures([{ role: 'user', content: 'hi' }], three, [PIX, PIX, PIX], SEEING, [1])[0].content.filter(b => b.type === 'image').length === 2);
+  const C = (held, p = SEEING) => V.figureContextLine(three, p, held);
+  ok('Apex is told how many it has, and that the rest come with the answer', /The 2 clinical figures for this item are attached/.test(C([1])) && /1 figure belongs to the commentary and is shown to the fellow only once/.test(C([1]))
+     && /looking at 1 clinical figure for/.test(C([0, 1], 'text-only')) && /2 figures belong/.test(C([0, 1], 'text-only')), C([1]).slice(0, 80));
+  ok('with every figure waiting it is told only that, and with none waiting nothing of it', !/attached/.test(C([0, 1, 2])) && /3 figures belong/.test(C([0, 1, 2])) && !/belong/.test(C([])) && /The 3 clinical figures/.test(C([])));
+  ok('the panel counts what is sent', V.badge(three, SEEING, [1]) === ' \u00b7 sees 2 figures' && V.badge(three, SEEING, [0, 1, 2]) === '', V.badge(three, SEEING, [1]));
+}
+
 head('and it reaches the wire on the turn the figures do');
 {
   const wire = [{ role: 'user', content: 'What does this show?' }];
@@ -140,9 +155,12 @@ head('the panel\'s word on a question\'s figures');
   ok('nothing for a question with no figure, or no question', V.badge({ id: 'X', img: 0 }, SEEING) === '' && V.badge({ id: 'X' }, SEEING) === '' && V.badge(null, SEEING) === '');
   const { blankComments } = require('./_source.js');
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
-  const L = 'function visionBadge(q){ return Vision.badge(q,AI.provider); }';
+  const L = 'function visionBadge(q){ return Vision.badge(q,AI.provider,figsHeld(q)); }';
   ok('the page\'s visionBadge() is one line handing over the provider in use, and the words are no longer the page\'s',
      page.split(L).length === 2 && page.split('function visionBadge(').length === 2 && !page.includes('not visible to this model'), String(page.split(L).length - 1));
+  const SEND = "Vision.withFigures(wire, q, (typeof IMGS!=='undefined'?IMGS[q&&q.id]:null), AI.provider, figsHeld(q)),";
+  ok('the page sends a turn\'s figures without those that wait, as the quiz screen says', page.split(SEND).length === 2 && page.split('Vision.withFigures(').length === 2
+     && page.split('function figsHeld(q){ return QuizScreen.figsHeld(q,S); }').length === 2, String(page.split(SEND).length - 1));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
