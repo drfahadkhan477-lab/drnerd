@@ -26,7 +26,7 @@ const http = require('http');
 const { createHash } = require('crypto');
 const path = require('path');
 const { launchOptions, engineName } = require('./_engine.js');
-const { booted, resolved } = require('./_render.js');
+const { booted, resolved, resized, settled } = require('./_render.js');
 
 let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
@@ -152,7 +152,7 @@ async function untilWorker(pg, b) {
     const server = host(dist);
     const url = await server.up();
     const open = async () => {
-      ctx = await playwright[engineName()].launchPersistentContext(profile, launchOptions({ viewport: { width: 1180, height: 820 } }));
+      ctx = await playwright[engineName()].launchPersistentContext(profile, launchOptions({ viewport: { width: 1180, height: 820 }, hasTouch: true }));
       return ctx.pages()[0] || ctx.newPage();
     };
 
@@ -179,12 +179,34 @@ async function untilWorker(pg, b) {
 
     head('saving again finishes the install; missing artwork leaves it ready');
     server.rules.delete(needed);
-    await pg.click('#settingsOfflineAct');
+    await pg.focus('#settingsOfflineAct');
+    await pg.keyboard.press('Enter');
     await pg.waitForFunction(() => { const c = document.getElementById('settingsOffline'); return c && c.dataset.state === 'ready'; }, null, { timeout: 40000 }).catch(() => null);
+    const focus = await pg.evaluate(() => document.activeElement?.id);
+    ok('after keyboard retry removes the button, focus stays on the offline result', focus === 'settingsOffline', String(focus));
     const saved = await offlineRow(pg);
     ok('"Save for offline again" stores what was refused, and Settings says ready', saved.state === 'ready' && !saved.action, JSON.stringify(saved));
     ok('the icon that never came is named as artwork, and study is unaffected', /artwork/i.test(saved.text), saved.text);
     ok('the worker it asked is this build\'s', await workerBuild(pg) === build);
+
+    /* This persistent profile is intentional. Follow a real answer and flag
+       through both browser restarts and the intervening worker changes. */
+    await pg.keyboard.press('Escape');
+    await pg.evaluate(() => startQuiz(CHAPTERS[0], 'all'));
+    await settled(pg, () => S.screen === 'quiz' && !!document.querySelector('.opt'), { label: 'practice question' });
+    const id = await pg.evaluate(() => S.questions[S.qIdx].id);
+    await pg.tap('#qFlag');
+    await pg.locator('.opt').first().tap();
+    await settled(pg, () => S.answered && !!document.querySelector('.reveal-header'), { label: 'answer revealed' });
+    const savedStudy = () => pg.evaluate(async id => {
+      await Store.ready();
+      return { flagged: S.flagged.has(id), card: S.srs[id], practice: S.practice[id],
+               picks: LOG.filter(row => row.q === id && row.m === 'practice').map(row => row.pick) };
+    }, id);
+    const study = await savedStudy();
+    await pg.evaluate(async () => { flushLog(); await Store.flush(); });
+    const keptStudy = async () => study.flagged && !!study.card?.due && study.practice?.n === 1 &&
+      study.picks.length === 1 && study.picks[0] === 0 && JSON.stringify(await savedStudy()) === JSON.stringify(study);
 
     head('closed, and opened again with the server gone');
     await ctx.close(); ctx = null;
@@ -196,13 +218,37 @@ async function untilWorker(pg, b) {
     await pg.goto(url).catch(() => null);
     await booted(pg, { timeout: 30000 }).catch(() => null);
     ok('the app opens offline on the bank it imported', await pg.evaluate(() => typeof TOTAL_Q !== 'undefined' && TOTAL_Q > 0 && !document.getElementById('bankImport')).catch(() => false));
-    await ctx.setOffline(true);
+    ok('the answer, flag and first FSRS card survive an offline browser restart', await keptStudy());
+    /* Read each change before reopening Settings, which would mask a stale reading. */
+    await offlineRow(pg);
+    await resized(pg, 820, 1180);
+    await settled(pg, () => innerWidth === 820 && innerHeight === 1180, { label: 'portrait viewport' });
+    const portrait = await pg.evaluate(() => {
+      const dialog = document.getElementById('generalSettings');
+      const row = [...dialog.querySelectorAll('dt')].find(el => el.textContent === 'Screen');
+      return { size: row?.nextElementSibling?.textContent, overflow: dialog.scrollWidth - dialog.clientWidth };
+    });
+    ok('the open sheet reports portrait dimensions and fits after rotation',
+       /^820 × 1180 /.test(portrait.size) && portrait.overflow <= 1, JSON.stringify(portrait));
+    const connection = async offline => {
+      await ctx.setOffline(offline);
+      await settled(pg, expected => navigator.onLine === expected, { arg: !offline, label: 'browser connection event' });
+      return pg.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve({
+        text: document.getElementById('settingsConnection')?.textContent,
+        state: document.getElementById('settingsOffline')?.dataset.state
+      }))));
+    };
+    const lostNetwork = await connection(true);
+    ok('the open dialog follows disconnection without losing offline readiness',
+       lostNetwork.text === 'Offline now' && lostNetwork.state === 'ready', JSON.stringify(lostNetwork));
     const away = await offlineRow(pg);
     ok('Settings says ready, from what is stored', away.state === 'ready', JSON.stringify(away));
     ok('and connection says offline now, apart from readiness', away.connection === 'Offline now', away.connection);
 
     head('a worker of another build does not certify this page');
-    await ctx.setOffline(false);
+    const restored = await connection(false);
+    ok('the open dialog follows reconnection without losing offline readiness',
+       restored.text === 'Online' && restored.state === 'ready', JSON.stringify(restored));
     await server.up();
     const other = 'f'.repeat(16) === build ? 'e'.repeat(16) : 'f'.repeat(16);
     /* The whole deploy, page and worker: install refuses a worker whose server still answers another build's page. This page
@@ -267,6 +313,7 @@ async function untilWorker(pg, b) {
     await pg.goto(url).catch(() => null);
     await booted(pg, { timeout: 30000 }).catch(() => null);
     ok('and it opens offline from what was mended', await pg.evaluate(() => typeof TOTAL_Q !== 'undefined' && TOTAL_Q > 0).catch(() => false));
+    ok('the same answer, flag and schedule survive worker updates, repair and another offline restart', await keptStudy());
     await ctx.close(); ctx = null;
   } finally {
     if (ctx) await ctx.close().catch(() => {});
