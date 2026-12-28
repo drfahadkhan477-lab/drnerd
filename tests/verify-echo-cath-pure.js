@@ -96,6 +96,13 @@ const pnf = C.solve('pnf'), rest = C.solve('rest'), rwma = C.solve('rwma'), weak
 ok('pseudonormal filling raises left ventricular end-diastolic pressure above the normal heart',
    pnf.readings.lvEdp > normal.readings.lvEdp + 4,
    pnf.readings.lvEdp.toFixed(1) + ' vs ' + normal.readings.lvEdp.toFixed(1));
+{
+  /* The two whose atrial kick is kept strong for its A wave: the table and the explanation both say what that does. */
+  const LOWS = ['hfpef', 'pnf'].map(id => [C.solve(id), T.explain(T.snapshot(id)).join(' ')]), said = /left atrial mean read low/;
+  ok('a heart whose left atrial mean reads low for its end-diastolic pressure says so, in the cath lab and in the explanation, and no other does',
+     LOWS.every(([c, t]) => c.readings.lvEdp - c.readings.laMean > 10 && said.test(c.note) && said.test(t)) && ![mrCath, normal, rest].some(c => said.test(c.note)) && !said.test(T.explain(T.snapshot('mr')).join(' ')),
+     LOWS.map(([c]) => c.id + ' ' + c.readings.laMean.toFixed(0) + ' for ' + c.readings.lvEdp.toFixed(0)).join(', '));
+}
 ok('restrictive filling raises left ventricular end-diastolic pressure above pseudonormal filling',
    rest.readings.lvEdp > pnf.readings.lvEdp + 4,
    rest.readings.lvEdp.toFixed(1) + ' vs ' + pnf.readings.lvEdp.toFixed(1));

@@ -41,6 +41,7 @@ AI model. No clinician has reviewed it.**
 
 1. **Decided, 28 December 2026: the owner keeps the decompensated aortic leak.** The question was whether it is the one to
    draw, since a compensated one would usually read over 200 ms and could not be graded by its half-time. This settles which
-   heart is drawn. It is not a clinical review of its numbers.
+   heart is drawn. It is not a clinical review of its numbers. A later reading doubts the word "decompensated" for a
+   ventricle that ejects 75%: `docs/REVIEW-2026-12-28-echo-clinical.md`, which also has a sheet for a cardiologist to sign.
 2. The drawn stenoses held for you (0.8 and 1.0 cm²) and the mitral leak (0.55 cm²) are not moved; the versions are beside them.
 3. The versions are fitted by running them. None is taken from a patient.

@@ -523,6 +523,7 @@ const SUITES = [
   /* Run on worker threads: the engine once for each version of each heart. */
   ['echoversions-pure', 'every version of each unknown heart is what the engine gives, a patient its lesion is taught with, and in its heart\'s grade: the right ventricular pressure taught is the engine\'s within 10 mmHg, and the aortic leak\'s half-time is clear of 200 ms however it is read'],
   ['echostudy-pure', 'a heart named wrongly is scheduled by FSRS and comes back, one named rightly early does not move, and the heart offered beside a question comes from its topics or its chapter and never its text (src/core/echostudy.js)'],
+  ['tagtopics-pure', 'the topics worked out for a bank on its owner\'s machine: what is sure and what is asked, that the owner\'s word is kept, that nothing of a question is written or printed, and that the build uses only what is sure or said, from beside its own source (scripts/tag-topics.js)'],
   ['echo-sound-pure', 'Echo Studio heart sounds timed to the picture beat, with murmurs only in the valve window that makes them'],
   /* The three above stop where strings become a document. This one starts
      there: it cuts Echo out of app/ into a scaffold and drives the result, so
@@ -705,7 +706,7 @@ const SUITES = [
    from the owner's own built app. It measured the 102 that had been waiting,
    and the split build again: 198. */
 /* The complete Systole family run at 391f7c5 also measured reader-assets-pure. */
-const PENDING_RECORD = ['echoheart-pure', 'echoview', 'echovolume-pure', 'echosim', 'echo-kernel-pure', 'echo-cath-pure', 'echoblind-pure', 'echoversions-pure', 'echostudy-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure'];
+const PENDING_RECORD = ['echoheart-pure', 'echoview', 'echovolume-pure', 'echosim', 'echo-kernel-pure', 'echo-cath-pure', 'echoblind-pure', 'echoversions-pure', 'echostudy-pure', 'tagtopics-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure'];
 
 /* ── suites deleted since the record was last written ───────────────────────
    The mirror of PENDING_RECORD. A suite removed from the registry is still in

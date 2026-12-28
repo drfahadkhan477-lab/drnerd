@@ -96,8 +96,10 @@ const CASES = {
   normal: { engine: { lv: { ees: 2.5, p0: 2.8 }, sys: { r: 0.9 }, stressed: 1050 } },
   as: { from: 'as', engine: { valves: { aortic: [0.8, 0] }, stressed: 1150 },
     tS: 1.35, tP: 1.3, asc: 3.9, avT: 1, avOpen: 0.5, mvT: 0.12, tissue: [6, 9, 7] },
-  mr: { engine: { valves: { mitral: [5, 0.55] }, la: { v0: 55, lam: 0.022, ees: 0.2 }, lv: { ees: 1.35, p0: 0.6, v0: 60, lam: 0.022 }, sys: { r: 0.68 }, stressed: 1900 },
-    prol: 1, mvT: 0.32, deep: 3, tissue: [11, 8, 10], tapseK: 1.05 },
+  /* Its stretched atrium kicks less than a normal one's 0.15, so that the leak's v wave stands over the a wave and the atrium's
+     mean is near the ventricle's filling pressure (docs/REVIEW-2026-12-28-echo-clinical.md). */
+  mr: { engine: { valves: { mitral: [5, 0.55] }, la: { v0: 55, lam: 0.022, ees: 0.1 }, lv: { ees: 1.35, p0: 0.6, v0: 60, lam: 0.022 }, sys: { r: 0.68 }, stressed: 1900 },
+    prol: 1, mvT: 0.32, deep: 3, tissue: [11, 8, 10], tapseK: 1.12 },
   /* Its RV is the normal one, not the preset's stronger one: this recipe is held as it was read on 26 December 2026. */
   ms: { from: 'ms', engine: { valves: { mitral: [1.0, 0] }, la: { ees: 0.15, lam: 0.10, v0: 125 }, rv: { ees: 0.6 }, pul: { cv: 3 }, stressed: 1900 },
     dome: 1, mvT: 1, mvOpen: 0.62, smoke: 1, deep: 1, ivc: [2.0, 0.45], tissue: [7, 7, 8], tapseK: 1.15 },
@@ -137,7 +139,8 @@ const CASES = {
     avT: 0.9, avOpen: 0.55, tS: 1.25, tP: 1.2, thicken: 0.9, tissue: [6, 8, 6], tapseK: 1.15 },
   fmr: { engine: { valves: { mitral: [5, 0.32] }, lv: { ees: 0.75, v0: 88, vd: 48 }, la: { v0: 48 }, stressed: 1800 },
     teth: 1, thicken: 0.72, laK: 1.05, deep: 2, tissue: [6, 7, 6], tapseK: 1.60 },
-  amr: { engine: { valves: { mitral: [5, 0.70] }, la: { v0: 14, ees: 0.45, lam: 0.05 }, stressed: 1450, pul: { r: 0.22 } },
+  /* An atrium that has not stretched is stiff: its mean and its v wave stand over the chronic leak's. */
+  amr: { engine: { valves: { mitral: [5, 0.70] }, la: { v0: 14, ees: 0.2, lam: 0.07 }, stressed: 1450, pul: { r: 0.22 } },
     mvT: 0.2, deep: 1, tissue: [10, 8, 9], tapseK: 1.45 },
   rvi: { engine: { rv: { ees: 0.15, v0: 110, vd: 60 }, ra: { ees: 0.12, v0: 24 }, stressed: 1700, pul: { r: 0.05 } },
     rvBig: 1, rvStill: 1, ivc: [2.3, 0.28], tissue: [8, 8, 8] },
@@ -165,7 +168,7 @@ const VERSIONS = {
   amyloid: [{ engine: { stressed: 2000 }, tS: 1.5, tP: 1.45 }, { engine: { lv: { lam: 0.062 } }, tS: 1.75, tP: 1.68 }],
   hfpef: [{ engine: { lv: { lam: 0.050 } }, tS: 1.15, tP: 1.13 }, { engine: { lv: { ees: 3.6 }, stressed: 1720 }, tS: 1.3, tP: 1.26 }],
   hfref: [{ engine: { lv: { ees: 0.75 } } }, { engine: { lv: { ees: 0.5 }, stressed: 1650 } }],
-  mr: [{ engine: { valves: { mitral: [5, 0.50] }, sys: { r: 0.74 } } }, { engine: { valves: { mitral: [5, 0.68] } }, tapseK: 1.12 }],
+  mr: [{ engine: { valves: { mitral: [5, 0.50] }, sys: { r: 0.74 } } }, { engine: { valves: { mitral: [5, 0.68] } }, tapseK: 1.2 }],
   fmr: [{ engine: { valves: { mitral: [5, 0.27] } } }, { engine: { valves: { mitral: [5, 0.36] }, lv: { ees: 0.85 } } }],
   ms: [{ engine: { valves: { mitral: [0.95, 0] }, la: { lam: 0.09 } } }, { engine: { valves: { mitral: [0.88, 0] }, la: { lam: 0.08 } } }],
   ar: [{ engine: { valves: { aortic: [4.0, 0.70] } } }, { engine: { valves: { aortic: [4.0, 0.78] } } }],

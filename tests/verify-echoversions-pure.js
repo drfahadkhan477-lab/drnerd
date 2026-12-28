@@ -25,7 +25,11 @@ if (!isMainThread) {
   const { run, CHANNELS } = require(BAKE), { Circulation } = require('../src/core/circulation.js');
   for (const name of workerData) {
     const r = run(name), m = Circulation.measure(r.raw), ch = {}; CHANNELS.forEach(c => { ch[c] = Float64Array.from(r.ch[c]); });
-    parentPort.postMessage({ name, ch, m: { co: m.co, ef: m.ef, aoSys: m.aoSys, aoDia: m.aoDia, raMean: m.raMean, rvSys: m.rvSys, lvEdp: m.lvEdp, rf: m.rf } });
+    /* The left atrium's a wave, up to the R wave, and its v wave, from a tenth of a second after it, of one beat. */
+    const raw = r.raw, per = Math.round(raw.beat / raw.dt), late = Math.round(0.1 / raw.dt); let R = 1, a = -Infinity, v = -Infinity;
+    while (R < per && !(raw.eV[R - 1] <= 1e-3 && raw.eV[R] > 1e-3)) R++;
+    for (let i = 0; i < per; i++) if (i < R) a = Math.max(a, raw.pla[i]); else if (i > R + late) v = Math.max(v, raw.pla[i]);
+    parentPort.postMessage({ name, ch, m: { a, v, laMean: m.laMean, co: m.co, ef: m.ef, aoSys: m.aoSys, aoDia: m.aoDia, raMean: m.raMean, rvSys: m.rvSys, lvEdp: m.lvEdp, rf: m.rf } });
   }
 } else main().catch(e => { console.error(e); process.exit(1); });
 
@@ -74,6 +78,8 @@ async function main() {
   const near = each((n, id, { m }) => { if (id !== 'ar') return ''; const slope = G.read(id, 'aortic-leak', E).ms, by = direct(id); times.push(slope + ' and ' + by.toFixed(0));
     return !(slope <= line - 30 && by <= line - 30) ? slope + ' and ' + by.toFixed(0) + ' ms' : !(m.rf >= 0.5 && m.aoDia <= 55 && m.lvEdp > 18) ? 'fraction ' + m.rf.toFixed(2) + ', diastolic ' + m.aoDia.toFixed(0) + ', end-diastolic ' + m.lvEdp.toFixed(0) : ''; });
   ok('the aortic leak\'s half-time is 30 ms and more under the line for severe, by its slope and by the trace itself, in a leak that is severe by its fraction', line === 200 && times.length === 3 && near.length === 0, near.join(', ') || times.join('; ') + ' ms');
+  const waves = [], held = each((n, id, { m }) => { if (id !== 'mr') return ''; const said = 'mean ' + m.laMean.toFixed(0) + ' for ' + m.lvEdp.toFixed(0) + ', a ' + m.a.toFixed(0) + ', v ' + m.v.toFixed(0); waves.push(said); return m.v >= m.a + 5 && Math.abs(m.lvEdp - m.laMean) <= 5 ? '' : said; });
+  ok('in the chronic mitral leak the left atrium\'s v wave stands 5 mmHg over its a wave, and its mean is within 5 of the ventricle\'s end-diastolic pressure', waves.length === 3 && held.length === 0, held.join('; ') || waves.join('; '));
   const areas = [], wide = each((n, id) => { if (id !== 'ms') return ''; const a = E.mvaByPht(G.read(id, 'stenosis', E).ms), is = X.narrowed(id).mitral; areas.push(a.toFixed(2) + ' for ' + is); return Math.abs(a - is) > is * 0.15 ? a.toFixed(2) + ' for ' + is : ''; });
   ok('the area by half-time is within 15% of the valve the engine has', areas.length === 3 && wide.length === 0, wide.join(', ') || areas.join(', '));
 

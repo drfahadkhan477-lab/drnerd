@@ -71,6 +71,14 @@ with no `topics` offers its chapter's hearts instead, where the chapter has
 any, and says they are the chapter's. The stem, the options and the commentary
 are never read for it. ACCSAP's export has no such field.
 
+`node scripts/tag-topics.js` works topics out for a bank that has none, on the
+machine that holds it. It does read the text, to suggest, and writes only ids
+and hearts, to `topics.json` beside the source (for the export, in `source/`,
+which stays out of Git). What it is sure of is used by the next
+`npm run build`; what it is not sure of is listed by chapter and number, and
+waits for your `--yes`, `--no` or `--set`. How often it is right has been
+measured on invented questions only, so look some up in the app.
+
 An option's `p` is the share of candidates who chose it, in percent: ACCSAP's
 peer statistics. A question whose options all carry one shows them (the answer
 distribution, and how many answered correctly); one without them shows none,
