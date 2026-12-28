@@ -145,9 +145,10 @@ head('install() counts every context, before or after it, and changes nothing th
     const store = Object.assign({}, stored);
     const sessionStorage = { getItem: k => { if (throwing) throw new Error('no'); return k in store ? store[k] : null; },
       setItem: (k, v) => { if (throwing) throw new Error('no'); store[k] = String(v); }, removeItem: k => { if (throwing) throw new Error('no'); delete store[k]; } };
-    const doc = { body: { appendChild: el => { body.push(el); el.parent = body; } },
+    const doc = { createTextNode: v => ({ data: String(v) }), body: { appendChild: el => { body.push(el); el.parent = body; } },
       getElementById: id => body.find(el => el.id === id && !el.gone) || null,
-      createElement: t => { const el = { tag: t, attrs: {}, listeners: {}, textContent: '', setAttribute: (k, v) => { el.attrs[k] = v; },
+      createElement: t => { const el = { tag: t, attrs: {}, listeners: {}, kids: [], get firstChild() { return el.kids[0] || null; }, get textContent() { return el.kids.map(k => k.data).join(''); },
+        set textContent(v) { el.kids = [{ data: String(v) }]; }, appendChild: k => { el.kids.push(k); return k; }, setAttribute: (k, v) => { el.attrs[k] = v; },
         addEventListener: (k, f) => { el.listeners[k] = f; }, remove: () => { el.gone = true; } }; return el; } };
     const c = { document: doc, sessionStorage, location: { hash, pathname: '/app', search: '?x=1' },
       history: { replaceState: (a, b, u) => log.push('replace ' + u) },
@@ -170,6 +171,9 @@ head('install() counts every context, before or after it, and changes nothing th
   try { w2.body[0].listeners.click(); } catch (err) { tapErr = String(err && err.message || err); }
   ok('a tap on the line closes it through the page\'s closeFrames', !tapErr && closed === 1, tapErr || String(closed));
   ok('the line is written at once and once a second, by one timer at a time', w.timers.length === 2 && w.timers.every(t => t.ms === 1000) && !w.timers[0].on && w.timers[1].on && /^LINE /.test(lines[0].textContent), J(w.timers.map(t => [t.ms, t.on])));
+  /* A press on text that is gone by the release may be no click, so each write goes into the text already there. */
+  const words = lines[0].firstChild, was = lines[0].textContent; w.log.push('later'); w.timers[1].f();
+  ok('each write goes into the text already on the line, not a new one in its place', !!words && lines[0].firstChild === words && lines[0].textContent !== was && lines[0].kids.length === 1, J([was, lines[0].textContent]));
   const h = world({ hash: '#frames' }); h.F.open(env); h.F.close();
   ok('close(): the timer stopped, the line taken off, the tab\'s choice forgotten, and #frames dropped from the address',
      !h.timers[0].on && h.body[0].gone && !('systole.frames' in h.store) && h.log.includes('replace /app?x=1'), J(h.log));

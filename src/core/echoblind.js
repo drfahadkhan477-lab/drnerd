@@ -11,7 +11,8 @@
      verdict(q)            { right, truth, tell, chosen, instead }: instead is the tell of the heart it was taken for
      look(q, o)            the picture o ({ view, mode, trace }) noted as seen while the question is open
      GRADES[id]            for a heart graded by one number the Doppler shows: { lesion, trace } of src/core/echo.js's bands and
-                           src/core/echosigns.js's traces, and area: a valve area band to set beside it
+                           src/core/echosigns.js's traces, and area: a valve area band to set beside it; or pressure: true, for
+                           the right ventricle's pressure worked out in mmHg
      grade(q, g)           the grade it was read as: the first stands
      scanned(q, places)    each place a finding shows ({ view, mode, trace }), with seen: whether the picture was there;
                            and how many views, colour views and Doppler samples were opened
@@ -58,6 +59,9 @@ const GRADES = {
      regurgitation only: the bands are the primary leak's, as the calculator says, so the functional leak is not asked.
      A heart graded here is one the pool asks (POOL). */
   mr: { lesion: 'mr-ero', trace: 'leak', pisa: true },
+  /* Not a grade but a pressure: the right ventricle's in systole, from the tricuspid jet and the vena cava. */
+  'rv-strain': { trace: 'tricuspid', pressure: true },
+  tr: { trace: 'tricuspid', pressure: true },
 };
 function grade(q, g) { if (q && q.done && GRADES[q.id] && !q.graded && typeof g === 'string' && g) q.graded = g; return q; }
 

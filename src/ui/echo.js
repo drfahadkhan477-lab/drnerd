@@ -408,13 +408,28 @@
   /* The number a reader takes off the trace, as the trace prints it, and the grade the table gives it. */
   function readOf(id) {
     var g = B.GRADES[id];
+    if (g.pressure) { var j = G.measure(id, E), ra = E.raPressure(j.ivcD, j.ivcCollapse), sum = Math.round(E.pasp(j.trVmax, ra)); return { value: sum, grade: { grade: String(sum) }, trace: g.trace, ra: ra, jet: j }; }
     if (g.pisa) { var m = G.measure(id, E), ero = E.pisaEro(m.pisaR, m.alias, m.regVmax); return { value: +ero.toFixed(2), grade: E.grade(g.lesion, ero), band: byId(E.LESIONS, g.lesion), trace: g.trace, pisa: m }; }
     var r = G.read(id, g.trace, E, true), value = g.trace === 'stenosis' ? +E.mvaByPht(r.ms).toFixed(1) : +Math.abs(r.marks[0].v).toFixed(1);
     return { value: value, grade: E.grade(g.lesion, value), band: byId(E.LESIONS, g.lesion), trace: g.trace };
   }
-  function gradesOf(id) { return byId(E.LESIONS, B.GRADES[id].lesion).bands.map(function (b) { return b.grade; }).filter(function (x, i, a) { return a.indexOf(x) === i; }); }
+  /* What a pressure can be answered as: the gradient with nothing added, and with each right atrial pressure the calculator gives. */
+  function pressuresOf(id) { var v = readOf(id).jet.trVmax; return [0, 3, 8, 15].map(function (ra) { return { ra: ra, sum: String(Math.round(E.pasp(v, ra))) }; }); }
+  function gradesOf(id) { return B.GRADES[id].pressure ? pressuresOf(id).map(function (x) { return x.sum; }) : byId(E.LESIONS, B.GRADES[id].lesion).bands.map(function (b) { return b.grade; }).filter(function (x, i, a) { return a.indexOf(x) === i; }); }
+  function pressureHtml(q, g) {
+    var r = readOf(q.id), j = r.jet, grad = Math.round(E.gradient(j.trVmax)), wide = j.ivcD > 2.1, falls = j.ivcCollapse > 50;
+    if (!q.graded) return '<div class="echo-grade-it"><h3 tabindex="-1">Now work out its pressure</h3><p>What is the right ventricle’s systolic pressure? Read the peak off the ' + esc(G.TRACES[g.trace].name.toLowerCase()) + ' Doppler. The vena cava is ' + j.ivcD.toFixed(1) + ' cm across and narrows by ' + j.ivcCollapse + '% with a sniff.</p>' +
+      '<div class="echo-bar"><button type="button" class="echo-key" data-echo-do="trace" data-value="' + esc(g.trace) + '">Open that Doppler</button></div>' +
+      '<div class="echo-options">' + gradesOf(q.id).map(function (x) { return '<button type="button" class="echo-key" data-echo-do="grade" data-value="' + x + '">' + x + ' mmHg</button>'; }).join('') + '</div></div>';
+    var right = q.graded === r.grade.grade, took = pressuresOf(q.id).filter(function (x) { return x.sum === q.graded; })[0];
+    return '<div class="echo-grade-it" data-right="' + right + '"><h3 tabindex="-1">' + (right ? 'Right: ' + r.value + ' mmHg' : 'Not ' + esc(q.graded) + ' but ' + r.value + ' mmHg') + '</h3>' +
+      (right ? '' : '<p>' + (took.ra ? 'That takes the right atrial pressure as ' + took.ra + ' mmHg.' : 'That is the gradient alone: the right atrial pressure has to be added.') + '</p>') +
+      '<p>A vena cava ' + (wide ? 'over' : 'no more than') + ' 2.1 cm that narrows by ' + (falls ? 'more than' : 'no more than') + ' 50% puts the right atrial pressure at <b>' + r.ra + ' mmHg</b>.</p>' +
+      '<p class="echo-note">4 × ' + j.trVmax.toFixed(1) + '² + ' + r.ra + ' = ' + grad + ' + ' + r.ra + ' = ' + r.value + ' mmHg. With no narrowing on the way out, it is the pulmonary artery’s systolic pressure too.</p></div>';
+  }
   function gradeHtml(s) {
     var q = s.blind, g = B.GRADES[q.id]; if (!g) return '';
+    if (g.pressure) return pressureHtml(q, g);
     var r = readOf(q.id), L = r.band, units = txt(L.units), unique = gradesOf(q.id);
     var p = r.pisa, ask = p ? 'Work out its effective regurgitant orifice by PISA. In colour the shell first aliases at ' + p.alias + ' cm/s, ' + p.pisaR.toFixed(2) + ' cm from the orifice, and the leak peaks at ' + (p.regVmax / 100).toFixed(2) + ' m/s.' : esc(L.lesion) + ' is graded by ' + esc(L.metric.toLowerCase()) + '. Read it off the ' + esc(G.TRACES[g.trace].name.toLowerCase()) + ' Doppler.';
     if (!q.graded) return '<div class="echo-grade-it"><h3 tabindex="-1">Now grade it</h3><p>' + ask + '</p>' +
