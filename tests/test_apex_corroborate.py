@@ -8,7 +8,7 @@ import unittest
 
 from tools.apex_chroma import IndexProblem
 from tools.apex_recover import read_annotations, read_ranges
-from tools.apex_structure import (Line, Profile, _LABEL, chapter_map, page_map, printed_form, prose,
+from tools.apex_structure import (printed, Line, Profile, _LABEL, chapter_map, page_map, printed_form, prose,
                                   read_pdf, show, table_rows)
 
 HAS_PDF = importlib.util.find_spec("pymupdf") is not None
@@ -219,6 +219,54 @@ class Book(unittest.TestCase):
         rows = [("c0", "one two\nsame"), ("c1", "same\nthree"), ("c2", "same"), ("c3", "four")]
         self.assertEqual(locate_rows(rows, text), {"c0": (1, 2), "c1": (2, 3), "c2": (4, 4), "c3": (5, 5)})
         self.assertIsNone(locate_rows([("c0", "four"), ("c1", "one two")], text))
+
+
+
+class Printed(unittest.TestCase):
+    """A symbol font names its signs by ordinary letters. The reader must get the sign."""
+    PI, TEXT = "ABCDEF+MathematicalPi-One", "Frutiger"
+
+    def line(self, *spans, under=()):
+        return printed([(t, f, bool(r)) for t, f, r in [(*s, 0)[:3] for s in spans]], under)
+
+    def test_signs_by_font(self):
+        self.assertEqual(self.line(("at ", self.TEXT), ("$", self.PI), ("40% or ", self.TEXT), ("#", self.PI), ("5; ", self.TEXT),
+                                   ("5", self.PI), ("3, ", self.TEXT), (",", self.PI), ("4, ", self.TEXT), (".", self.PI), ("6", self.TEXT)),
+                         "at \u226540% or \u22645; =3, <4, >6")
+        self.assertEqual(self.line(("$5 #1", self.TEXT)), "$5 #1")
+        self.assertEqual(self.line(("h", "YorkChemistryPi2"), ("g", "YorkChemistryPi2"), ("b", self.PI), (",", "MathematicalPi-Three")),
+                         "\u2191\u2193\u03b2~")
+        self.assertEqual(self.line((">", "Symbol"), ("<", "Symbol")), "><")
+
+    def test_references_go_and_exponents_stay(self):
+        up = lambda t: (t, self.TEXT, 1)
+        for before, raised, after, shown in [
+                ("fell.", "12", " Then", "fell. Then"), ("amber", "3,4", " and", "amber and"), ("(low)", "7\u20139", ".", "(low)."),
+                ("kg/m", "2", " or", "kg/m\u00b2 or"), ("10", "9", " cells", "10\u2079 cells"), ("with ", "18", "F", "with \u00b9\u2078F"),
+                ("beats/min", "2", "", "beats/min\u00b2"), ("40", "a", "", "40\u1d43")]:
+            with self.subTest(before + raised):
+                self.assertEqual(self.line((before, self.TEXT), up(raised), (after, self.TEXT)), shown)
+        self.assertEqual(self.line(("Ca", self.TEXT), up("2"), ("1", self.PI, 1)), "Ca\u00b2\u207a")
+        self.assertEqual(self.line(("fell.", self.TEXT), up("12"), up(","), up("14"), (" Then", self.TEXT)), "fell. Then")
+
+    def test_a_ruled_comparator(self):
+        self.assertEqual(self.line(("a >", self.TEXT), ("5, <", self.TEXT), under={2}), "a \u22655, <")
+
+    def test_the_whole_way_from_a_pdf(self):
+        import pymupdf
+        from tools.apex_structure import _read
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "a.pdf"
+            with pymupdf.open() as doc:
+                page = doc.new_page()
+                page.insert_text((50, 100), "amber > 5", fontsize=12)
+                page.insert_text((50, 200), "amber > 6", fontsize=12)
+                box = page.search_for(">")[0]
+                page.draw_line((box.x0, 101.5), (box.x1, 101.5), width=.5)
+                doc.save(path)
+            line = [l for l in _read((str(path), 0, 1))[0].lines]
+        self.assertEqual([(l.text, l.shown) for l in line], [("amber > 5", "amber \u2265 5"), ("amber > 6", "amber > 6")])
+        self.assertEqual(prose(line), "amber \u2265 5 amber > 6")
 
 
 if __name__ == "__main__":

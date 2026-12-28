@@ -29,7 +29,7 @@
 const SHOWN = 20, KIND = ['', 'Table', 'Figure'];
 /* "Table 12.3" says more than "Table"; a label that does not name its kind has it put before. */
 const label = p => !p[3] ? '' : !p[4] ? KIND[p[3]] : /^(table|fig)/i.test(p[4]) ? p[4] : KIND[p[3]] + ' ' + p[4];
-const place = (p, e) => 'p. ' + e(p[2]) + (label(p) ? ' · ' + e(label(p)) : '');
+const place = (p, e) => (p[2].includes('–') ? 'pp. ' : 'p. ') + e(p[2]) + (label(p) ? ' · ' + e(label(p)) : '');
 
 function resultsHtml(B, kit) {
   const { bs, e } = kit, q = B.q.trim(), book = B.book;
@@ -57,7 +57,7 @@ function passageHtml(B, kit) {
     '<p class="ns-chapter">' + e(B.book.chapters[p[0]]) + '</p>' +
     '<h1 class="ns-note-title">' + e(B.book.sections[p[1]]) + '</h1>' +
     '<p class="ns-source">' + e(B.book.title) + ', ' + place(p, e) +
-      (p[5] ? '' : '. The page number was read by machine, so check it in your copy before you cite it.') + '</p>' +
+      (p[5] ? '' : '. Page numbers were read by machine, so check them in your copy before you cite it.') + '</p>' +
     '<div class="book-text">' + bs.marked(p[6], bs.words(B.q), e) + '</div>' +
     '<div class="book-turn">' + turn(B.open - 1, 'Previous passage') + turn(B.open + 1, 'Next passage') + '</div></div>';
 }

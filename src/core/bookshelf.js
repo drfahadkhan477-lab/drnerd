@@ -28,7 +28,11 @@
 'use strict';
 
 const FORMAT = 'systole-book', K1 = 1.5, B = 0.3, HEADING = 2, PREFIX_MIN = 4;
-const tok = s => root.Terms.tok(s);
+/* 530, the electronic 530.e2, or the two pages a sentence runs over: 530–531. */
+const PAGE = /^[1-9]\d*(\.e[1-9]\d*)?(–[1-9]\d*(\.e[1-9]\d*)?)?$/;
+/* A Greek letter is searched by its name, so beta finds the book's β, and a letter with an accent as the letter alone. */
+const GREEK = { 'α': 'alpha', 'β': 'beta', 'γ': 'gamma', 'δ': 'delta', 'κ': 'kappa', 'λ': 'lambda', 'μ': 'mu', 'π': 'pi', 'τ': 'tau', 'ω': 'omega' };
+const tok = s => root.Terms.tok(String(s).toLowerCase().replace(/[αβγδκλμπτω]/g, c => GREEK[c]).normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
 
 function read(text) {
   let d;
@@ -39,7 +43,7 @@ function read(text) {
   const at = (i, a) => Number.isInteger(i) && i >= 0 && i < a.length;
   const good = typeof d.title === 'string' && d.title && names(d.chapters) && names(d.sections) &&
     Array.isArray(d.passages) && d.passages.length > 0 && d.passages.every(p => Array.isArray(p) && p.length === 7 &&
-      at(p[0], d.chapters) && at(p[1], d.sections) && /^[1-9]\d*(\.e[1-9]\d*)?$/.test(p[2]) &&
+      at(p[0], d.chapters) && at(p[1], d.sections) && PAGE.test(p[2]) &&
       (p[3] === 0 || p[3] === 1 || p[3] === 2) && typeof p[4] === 'string' && (p[5] === 0 || p[5] === 1) &&
       typeof p[6] === 'string' && p[6]);
   if (!good) throw new Error('This book file is damaged. Copy it to this device again.');
@@ -98,7 +102,7 @@ function wanted(w, ws) {
   const last = ws[ws.length - 1];
   return tok(w).some(t => ws.indexOf(t) >= 0 || (last.length >= PREFIX_MIN && t.startsWith(last)));
 }
-const WORD = /[A-Za-z0-9₀-₉+/-]+/g;
+const WORD = /[A-Za-z0-9₀-₉+/\u00c0-\u024f\u0300-\u036f\u03b1-\u03c9-]+/g;
 
 function excerpt(text, ws, size) {
   if (text.length <= size) return text;

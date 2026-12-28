@@ -39,6 +39,7 @@ class Line:
     size: float
     lead_font: str
     lead_size: float
+    shown: str = ""      # the words as printed, where the text layer names a sign by another character
 
 
 @dataclass
@@ -81,6 +82,62 @@ def _is(font, size, rules):
     return any(name in font and (not at or abs(size - at) < 0.3) for name, at in rules)
 
 
+# A symbol font draws a sign for an ordinary letter or digit, so the text layer of "\u2265 40" says "$ 40" and that of
+# "= 40" says "5 40". Each pair was read from the printed shape. A font that names its signs properly has none here.
+_PI = dict(zip("1234569#$,.0abgdDklmucvVhtrf@\ue024\ue023\ue06d\ue076",
+               "+\u2212\u00d7\u00f7=\u00b1\u2032\u2264\u2265<>\u2033\u03b1\u03b2\u03b3\u03b4\u0394\u03ba\u03bb\u03bc\u03b8\u03c8\u03c9\u03a9\u03b7\u03c4\u03c1\u03c6\u226b"
+               "\u2265\u2264\u03bc\u03c9"))
+_SIGNS = (("MathematicalPi-Three", {"\ue03c": "\u2248", "\ue02c": "~", ",": "~"}), ("MathematicalPi", _PI), ("MathPi", _PI),
+          ("YorkChemistry", {"h": "\u2191", "g": "\u2193", "n": "\u2192", "B": "\u2016"}), ("Symbol", {"m": "\u03bc", "t": "\u03c4"}))
+_SIGNS = tuple((name, str.maketrans(signs)) for name, signs in _SIGNS)
+_ANY = {**dict.fromkeys(map(ord, "\x07\x08\u200b"), ""), 3: " ", 0x19f: "\u03b8", 0xfb01: "fi", 0xfb02: "fl"}
+_RAISED = str.maketrans("0123456789+\u2212-abcdefg", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207a\u207b\u207b\u1d43\u1d47\u1d9c\u1d48\u1d49\u1da0\u1d4d")
+_UNITS = {"min", "sec", "hour", "day"}
+
+
+def printed(spans, under=()):
+    """The line as a reader sees it: its signs by font, its raised figures raised, its reference numbers left out.
+
+    spans holds (text, font, raised). A raised number after a word or its punctuation points into a reference list.
+    After a figure, a unit, an element or a space it can be an exponent, a charge or an isotope, and stays.
+    under holds the places, counted over the whole line, of each < or > with a line drawn below it.
+    """
+    line, after, dropped = "", 0, False
+    for text, font, raised in spans:
+        table = next((signs for name, signs in _SIGNS if name in font), {})
+        text = "".join({"<": "\u2264", ">": "\u2265"}[c] if after + n in under else c.translate(table)
+                       for n, c in enumerate(text))
+        after += len(text)
+        bare = text.strip()
+        if raised and re.fullmatch(r"[\d,\s\u2013-]*\d[\d,\s\u2013-]*", bare):
+            before = re.search(r"([A-Za-z]{3,}|[.,;:)\]%\"\u201d\u2019*])$", line)
+            if dropped or before and before[1] not in _UNITS:
+                dropped = True
+                continue
+        dropped = dropped and raised and not re.search(r"\w", bare)
+        if dropped and re.fullmatch(r"[,\s\u2013-]*", bare):
+            continue
+        if raised and (len(bare) == 1 or re.fullmatch(r"[\d+\u2212-]+", bare)):
+            text = text.translate(_RAISED)
+        line += text
+    return line.translate(_ANY)
+
+
+def _underlined(page, line):
+    """Places of each < or > that a short line of its own width turns into \u2264 or \u2265."""
+    found, n = set(), 0
+    for span in line["spans"]:
+        for char in span["chars"]:
+            if char["c"] in "<>":
+                x0, _, x1, y1 = char["bbox"]
+                wide = x1 - x0
+                if any(abs(r.x0 - x0) < wide / 3 and abs(r.x1 - x1) < wide / 3 and r.height < 1
+                       and -span["size"] / 3 < r.y0 - span["origin"][1] < span["size"] / 3 for r in page):
+                    found.add(n)
+            n += 1
+    return found
+
+
 def _read(job):
     import pymupdf
     path, first, last = job
@@ -89,14 +146,23 @@ def _read(job):
     pages = []
     with pymupdf.open(path) as doc:
         for i in range(first, last):
-            page, lines = doc[i], []
-            for block in page.get_text("dict", flags=pymupdf.TEXTFLAGS_TEXT)["blocks"]:
+            page, lines, rules = doc[i], [], None
+            for block in page.get_text("rawdict", flags=pymupdf.TEXTFLAGS_TEXT)["blocks"]:
                 for line in block.get("lines", ()):
+                    for span in line["spans"]:
+                        span["text"] = "".join(c["c"] for c in span["chars"])
+                    under = set()
+                    if any(c in s["text"] and "Pi" not in s["font"] for s in line["spans"] for c in "<>"):
+                        if rules is None:
+                            rules = [d["rect"] for d in page.get_drawings()]
+                        under = _underlined(rules, line)
+                    shown = printed([(s["text"], s["font"], bool(s["flags"] & pymupdf.TEXT_FONT_SUPERSCRIPT))
+                                     for s in line["spans"]], under)
                     spans = [s for s in line["spans"] if s["text"].strip()] or line["spans"]
                     main = max(spans, key=lambda s: len(s["text"].strip()))
                     lines.append(Line("".join(s["text"] for s in line["spans"]), tuple(line["bbox"]),
                                       line["dir"][0] > 0.9, main["font"].split("+")[-1], main["size"],
-                                      spans[0]["font"].split("+")[-1], spans[0]["size"]))
+                                      spans[0]["font"].split("+")[-1], spans[0]["size"], shown))
             pages.append(Page(i + 1, page.get_label() or "", page.rect.width, page.rect.height,
                               bool(page.get_images() or page.get_drawings()),
                               page.get_text("text"), lines))
@@ -432,7 +498,7 @@ def prose(lines):
     """Join set lines, closing soft hyphens. A real hyphen at a line end is kept."""
     text = ""
     for line in lines:
-        piece = " ".join(line.text.split())
+        piece = " ".join((line.shown or line.text).split())
         if text.endswith("\xad"):
             text = text[:-1] + piece
         else:

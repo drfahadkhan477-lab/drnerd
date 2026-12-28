@@ -30,9 +30,20 @@ storage, so add the book in the one you use.
 ## What the search can do
 
 It matches words, not meaning: BM25 over stemmed words (`src/core/bookshelf.js`), the chapter and section headings
-counted twice. On 78 questions about the owner's book, a right passage was among the first five for 0.846 of them and the
-first ten for 0.910. The heading weight and length setting were chosen on those same questions, so expect a little less on
-new ones; with the usual settings it was 0.795 and 0.910. Those runs were in Node on a cloud computer: 0.8 s to index
-15,365 passages and about 2 ms a search. An iPad has not been timed.
+counted twice. Beta finds β. On the 78 questions the settings were chosen on, a right passage was among the first five
+for 0.859 of them and the first ten for 0.923. On 60 short questions written afterwards, with a looser key, both were
+0.933. Those runs were in Node on a cloud computer: 0.8 s to index the book and about 2 ms a search. An iPad has not been
+timed.
+
+## What the file changes from the PDF's text
+
+- **Signs.** The PDF stores many signs under ordinary letters and digits: copied from it, "≥40%" reads "$40%" and "=40%"
+  reads "540%". Each is put back by the font it is set in (`printed()` in `tools/apex_structure.py`). The pairs were read
+  from the printed shapes, and every such glyph in the owner's book was compared with its shape; about 60, on three
+  pages, are hidden there and follow the font alone. **Make a book file or an index again if it was made before this.**
+- **Raised figures.** Exponents, charges and isotopes stay raised (cm², Ca²⁺, ¹⁸F). Numbers that point into a reference
+  list are left out, because the list is not in the file.
+- **Sentences cut by a page end** are whole again, and that passage gives both pages (530–531).
+- **Tables** are rebuilt from where their words stand on the page, with `|` between columns. Check a value in your copy.
 
 A page number was read by machine unless the owner has confirmed it, and each passage says so.

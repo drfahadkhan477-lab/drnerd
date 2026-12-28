@@ -55,7 +55,7 @@ const says = f => { try { f(); return ''; } catch (e) { return e.message; } };
   ok('what is not a book is refused by name', [says(() => bs.read('{"a":1}')), says(() => bs.read('not json')), says(() => bs.read('null'))].every(m => /not a book file/.test(m)));
   ok('a newer version asks for an update', /newer version/.test(says(() => bs.read(make({ version: 2 })))));
   const bent = i => v => { const ps = BOOK.passages.map(p => p.slice()); ps[1][i] = v; return says(() => bs.read(make({ passages: ps }))); };
-  const bad = { 'a chapter that is not there': bent(0)(2), 'a section below the first': bent(1)(-1), 'a page that is not one': bent(2)('11.x'), 'page zero': bent(2)('0'),
+  const bad = { 'a chapter that is not there': bent(0)(2), 'a section below the first': bent(1)(-1), 'a page that is not one': bent(2)('11.x'), 'half a pair of pages': bent(2)('11–'), 'page zero': bent(2)('0'),
     'an unknown kind': bent(3)(3), 'an unknown state': bent(5)(2), 'empty words': bent(6)(''), 'no passages': says(() => bs.read(make({ passages: [] }))), 'cut short': says(() => bs.read(make({ sections: undefined }))) };
   for (const [what, m] of Object.entries(bad)) ok('refused as damaged: ' + what, /damaged/.test(m), m);
 
@@ -74,6 +74,10 @@ const says = f => { try { f(); return ''; } catch (e) { return e.message; } };
   ok('a table is found by its label', at('Table 2.1 violet')[0] === 3, at('Table 2.1 violet').join());
   ok('a last word half typed stands for the words it begins', at('vexil').join() === '2', at('vexil').join());
   ok('but not a word before the last, which is finished', at('vexil ferric').sort().join() === '0,1', at('vexil ferric').join());
+  const greek = { ...book, chapters: ['x'], sections: ['y'], passages: ['A β-blocker is used.', 'Löffler disease.', 'The b-side.'].map(t => [0, 0, '1', 0, '', 0, t]) };
+  const gx = whole(greek), ga = q => bs.search(gx, q, 9).map(h => h.i).join();
+  ok('beta finds β and β finds it too, and an accent does not hide a word', ga('beta blocker') === '0' && ga('β') === '0' && ga('loffler') === '1', [ga('beta blocker'), ga('β'), ga('loffler')].join(' '));
+  ok('and the word found that way is marked', bs.marked('A β-blocker, Löffler', bs.words('beta loffler'), s => s) === 'A <mark>β-blocker</mark>, <mark>Löffler</mark>', bs.marked('A β-blocker, Löffler', bs.words('beta loffler'), s => s));
   ok('nothing is found for a word that is not there, or for none', !at('qqqq').length && !at('').length && !at('the of').length);
   ok('no more than were asked for', bs.search(ix, 'common', 2).length === 2);
 
@@ -99,7 +103,9 @@ const says = f => { try { f(); return ''; } catch (e) { return e.message; } };
   ok('a figure or table says which it is', /p\. 22 · Figure 2-4</.test(list) && /p\. 21 · Table 2\.1</.test(Scr.screenHtml(state({ q: 'violet' }), kit)));
   ok('one passage is "1 passage", and none says what was typed, escaped', /1 passage</.test(Scr.screenHtml(state({ q: 'vexillated' }), kit)) && /<b>&lt;i&gt;qq&lt;\/i&gt;<\/b>/.test(Scr.screenHtml(state({ q: '<i>qq</i>' }), kit)));
   const first = Scr.screenHtml(state({ q: 'agent', open: 0 }), kit), tab = Scr.screenHtml(state({ open: 3 }), kit), end = Scr.screenHtml(state({ open: 4 }), kit);
-  ok('a passage opens whole, its words marked, with its page and the warning that a machine read it', /Invented &lt;Book&gt;, p\. 10\. The page number was read by machine/.test(first) && /<mark>agent<\/mark>/.test(first));
+  ok('a passage opens whole, its words marked, with its page and the warning that a machine read it', /Invented &lt;Book&gt;, p\. 10\. Page numbers were read by machine/.test(first) && /<mark>agent<\/mark>/.test(first));
+  const pair = { ...book, passages: [[0, 0, '10–11', 0, '', 0, 'x']] };
+  ok('a sentence that runs over two pages gives both', /, pp\. 10–11\. Page numbers/.test(Scr.screenHtml(state({ book: pair, open: 0 }), kit)) && !says(() => bs.read(make({ passages: pair.passages }))));
   ok('a page the owner confirmed carries no warning', /p\. 11\.e2<\/p>/.test(Scr.screenHtml(state({ open: 1 }), kit)));
   ok('no text of the book can add a tag', !/<b>4/.test(tab) && /&lt;b&gt;4/.test(tab));
   const off = h => [/data-i="-?\d+" disabled>Previous/.test(h), /data-i="\d+" disabled>Next/.test(h)].join();

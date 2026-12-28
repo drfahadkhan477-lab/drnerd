@@ -39,6 +39,29 @@ class Book(unittest.TestCase):
         self.assertEqual(book["passages"][0][6], "Beta-blocker therapy is kept.")
         self.assertEqual(book["passages"][1][6].count("\n"), 2)     # a table keeps its rows
 
+    def test_a_sentence_cut_at_a_page_end_is_whole_again(self):
+        base = self.chunks[0]
+        at = lambda i, page, text, label=None, **k: replace(base, id=str(i), page=page, page_label=label, text=text, **k)
+        rest = "Another sentence stands here, long enough to be a passage of its own on the second page."
+        cut = [at(1, 7, "The agent is"), replace(self.chunks[1], page=8), at(2, 8, "given twice (daily). " + rest)]
+        whole = apex_book.book(cut)["passages"]
+        self.assertEqual([(p[2], p[6]) for p in whole if p[3] == 0],
+                         [("7\u20138", "The agent is given twice (daily)."), ("8", rest)])
+        self.assertEqual([p[2] for p in apex_book.book([at(1, 7, "It is", "7.e1"), at(2, 7, "over.", "7.e2")])["passages"]],
+                         ["7.e1\u20137.e2"])
+        apart = {"finished": [at(1, 7, "It is done."), at(2, 8, "given twice.")],
+                 "another section": [at(1, 7, "It is"), at(2, 8, "given twice.", section="Other")],
+                 "far away": [at(1, 7, "It is"), at(2, 12, "given twice.")],
+                 "same page": [at(1, 7, "It is"), at(2, 7, "given twice.")],
+                 "owner confirmed one": [at(1, 7, "It is", verification="owner_confirmed"), at(2, 8, "given twice.")]}
+        for why, chunks in apart.items():
+            with self.subTest(why):
+                self.assertEqual(len(apex_book.book(chunks)["passages"]), 2)
+
+    def test_a_list_shows_its_points(self):
+        text = replace(self.chunks[0], text="Causes: \u2022 amber \u2022 violet")
+        self.assertEqual(apex_book.book([text])["passages"][0][6], "Causes:\n\u2022 amber\n\u2022 violet")
+
     def test_the_file_holds_no_identifier(self):
         ids = [replace(c, id=f"private-{i}") for i, c in enumerate(self.chunks)]
         self.assertNotIn("private-", json.dumps(apex_book.book(ids)))

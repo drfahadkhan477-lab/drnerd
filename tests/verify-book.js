@@ -96,7 +96,7 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     await page.click('.ns-hit');
     await settled(page, () => !!document.querySelector('.book-text'), { label: 'the passage, open' });
     const one = await page.innerText('.ns-note');
-    ok('it opens whole, with its page and that a machine read the page', /p\. 701\.e2\. The page number was read by machine/.test(one) && (one.match(/invented agent/g) || []).length === 12);
+    ok('it opens whole, with its page and that a machine read the page', /p\. 701\.e2\. Page numbers were read by machine/.test(one) && (one.match(/invented agent/g) || []).length === 12);
     ok('an open passage does not scroll sideways', await wide(page) <= 1);
     await page.click('text=Next passage');
     await settled(page, () => /The passage after it/.test(document.querySelector('.book-text').textContent), { label: 'the next passage' });

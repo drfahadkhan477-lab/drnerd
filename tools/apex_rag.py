@@ -82,9 +82,16 @@ def _unit(vector: Vector):
     return (vector / norm).astype(np.float32)
 
 
-def _terms(text):
+_GREEK = {c: f" {name} " for c, name in zip("αβγδκλμµωπθτψφρη", (
+    "alpha beta gamma delta kappa lambda mu mu omega pi theta tau psi phi rho eta").split())}
+_GREEK.update(dict.fromkeys("⁰¹²³⁴⁵⁶⁷⁸⁹ᵃᵇᶜᵈᵉᶠᵍ", " "))        # a raised figure is no part of its word
+_GREEK = str.maketrans(_GREEK)
+
+
+def plain_words(text):
+    """The words of a text. A Greek letter is its name, so a question that says beta finds β."""
     # A soft hyphen marks a word that was only divided to fit its line.
-    return re.findall(r"\w+", re.sub("\xad\\s*", "", text).casefold())
+    return re.findall(r"\w+", re.sub("\xad\\s*", "", text).casefold().translate(_GREEK))
 
 
 class HybridIndex:
@@ -110,7 +117,7 @@ class HybridIndex:
         for i, chunk in enumerate(self.chunks):
             # A heading often holds the subject that the passage under it only calls "it".
             place = (chunk.chapter, chunk.section, chunk.table_id or chunk.figure_id or "")
-            terms = _terms(" ".join((*place, chunk.text)))
+            terms = plain_words(" ".join((*place, chunk.text)))
             self._lengths.append(len(terms))
             for term, frequency in Counter(terms).items():
                 self._postings[term].append((i, frequency))
@@ -137,7 +144,7 @@ class HybridIndex:
         kept, seen = [], []
         for i in order:
             chunk = self.chunks[i]
-            terms = Counter(_terms(chunk.text))
+            terms = Counter(plain_words(chunk.text))
             if not any(kind == chunk.content_type and
                        (terms & other).total() >= 0.9 * max(terms.total(), other.total())
                        for kind, other in seen):
@@ -159,7 +166,7 @@ class HybridIndex:
         if type(limit) is not int or limit < 1 or not 0 <= min_similarity <= 1:
             raise ValueError("Invalid result limit or similarity threshold")
         pool = max(pool, limit)
-        terms = _terms(query)
+        terms = plain_words(query)
         if not terms or not self.chunks:
             return []
         allowed = None if keep is None else [bool(keep(c)) for c in self.chunks]
