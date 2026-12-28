@@ -221,6 +221,7 @@ head('the page hands the module what it has, and keeps what touches the page');
   const PAGE_BUILD = 'function buildAI(){ ApexPanel.build(APEX_BUILD_ENV); }';
   const BUILD = `function build(env){
   const wrap=document.getElementById('ai'); if(!wrap)return;
+  if(root.ApexLocal&&root.ApexLocal.build(wrap,env)) return;
   const panelWas=env.apexPanelState();
   const q=(env.S().screen==='quiz'&&env.S().questions.length)?env.S().questions[env.S().qIdx]:null;
   const hist=env.chatFor(q);

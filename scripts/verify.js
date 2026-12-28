@@ -407,6 +407,7 @@ const SUITES = [
   ['reviewqueue-pure', 'a review session is every due card, however many, then new questions a round at a time across chapters up to its size; a card for a question the bank lacks is never dealt; nothing handed in is changed; and an interval is said in days, weeks or months'],
   /* Roadmap S11: Home's one next step. */
   ['nextstep-pure', 'the one next step on Home: what was left within a shift, the newest, then the reviews due, then what was left before that, then minutes of the plan, then nothing; a long backlog cut to a session says of how many; each step is an action the page has, with the data it reads'],
+  ['apexlocal-pure', 'Apex on the local references, tools/apex_local.js, which only the owner\'s own server puts into a page: it sends the typed words alone, to that server; it draws only a reply that keeps the contract, an electronic page and who read it included; and while it is on, no provider is asked'],
   /* What Apex sends the model and what it reads back: the window, the request
      and the stream. It was inline in the shell's oneTurnGemini() and around it,
      so its shape was only ever checked through a browser and a stubbed network.
@@ -707,7 +708,7 @@ const SUITES = [
    from the owner's own built app. It measured the 102 that had been waiting,
    and the split build again: 198. */
 /* The complete Systole family run at 391f7c5 also measured reader-assets-pure. */
-const PENDING_RECORD = ['echoheart-pure', 'echoview', 'echovolume-pure', 'echosim', 'echo-kernel-pure', 'echo-cath-pure', 'echoblind-pure', 'echoversions-pure', 'echostudy-pure', 'tagtopics-pure', 'sizes-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure'];
+const PENDING_RECORD = ['echoheart-pure', 'echoview', 'echovolume-pure', 'echosim', 'echo-kernel-pure', 'echo-cath-pure', 'echoblind-pure', 'echoversions-pure', 'echostudy-pure', 'tagtopics-pure', 'sizes-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure', 'apexlocal-pure'];
 
 /* ── suites deleted since the record was last written ───────────────────────
    The mirror of PENDING_RECORD. A suite removed from the registry is still in

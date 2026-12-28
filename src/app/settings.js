@@ -229,6 +229,7 @@ function closeSettings(env){
 function settingsApex(env,p=env.AI().provider){
   const box=document.getElementById('settingsApex');if(!box)return;
   settingsProvider=p;
+  if(root.ApexLocal&&root.ApexLocal.settings(box,env)) return;
   if(p==='claude'){
     box.innerHTML=env.setupHtml(p)+'<button type="button" class="btn" data-action="settingsMemory">Apex memory</button>';
     env.bindSetup(box,()=>settingsProvider,env.settingsApex,()=>env.settingsApex(env.AI().provider),true); return;

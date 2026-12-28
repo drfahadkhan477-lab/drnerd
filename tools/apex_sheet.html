@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Citation review · Systole Apex</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:#f4f5f2;color:#173738;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#103d40;color:white}
+.wrap{max-width:1150px;margin:auto;padding:0 28px}
+.bar,.row,.actions,.fieldrow,.choice,.brand{display:flex;align-items:center}
+.row,.bar{justify-content:space-between}
+.bar{padding:16px 0}.brand{font-size:21px;letter-spacing:-.5px;font-weight:700}
+.brand svg{margin-right:10px}.brand small{font-size:14px;border-left:1px solid #608282;margin-left:16px;padding-left:16px;color:#bfdfd8;letter-spacing:0;font-weight:500}
+button,.button,input,select{font:inherit;color:inherit;border:1px solid #cad6d3;border-radius:9px;background:white;padding:10px 12px;min-height:44px}
+button,.button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;line-height:1.25;font-size:14px;font-weight:600;text-align:center}
+button:disabled{opacity:.52;cursor:default}
+button:focus,.button:focus-within,input:focus,select:focus{outline:3px solid #db9b37;outline-offset:2px}
+.actions>*+*,.fieldrow>*+*{margin-left:10px}
+.button{border-color:#578183;background:transparent;color:white;position:relative;overflow:hidden}
+.button input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0}
+#export{background:#c2f4de;color:#103d40;border-color:transparent}
+h1,h2,p{margin:0}h1{font-family:Georgia,serif;font-size:37px;font-weight:normal;letter-spacing:-1px}
+h2{font-size:21px;letter-spacing:-.5px}p,.sub{color:#506867;font-size:14px}
+.intro{margin:28px 0 22px}.stats{min-width:235px;margin-left:16px;text-align:right;font-size:14px}
+.track{height:6px;background:#dce5df;border-radius:8px;margin-top:9px;overflow:hidden}.track div{background:#087160;height:100%}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;grid-gap:20px;align-items:start}
+section{min-width:0;background:white;border:1px solid #d9e1dc;border-radius:17px;box-shadow:0 3px 9px #17373805;overflow:hidden}
+.pad{padding:21px 23px}.nav{background:#e6efea;border-bottom:1px solid #d2e2d9;padding:16px 23px}
+.nav input{width:92px;font-size:20px;font-weight:650;text-align:center;margin-left:10px;padding:7px 5px}
+.nav label{font-weight:600}.nav button{font-size:21px;width:46px}.nav button+button{margin-left:6px}
+.hint{font-size:13px;color:#506867;margin-top:7px}
+#hint{color:#744910;background:#fcf0d7;border-radius:6px;padding:4px 8px;display:inline-block}
+#groups{max-height:415px;overflow:auto;margin:0 14px}
+.choice{min-height:59px;padding:9px 10px;border-top:1px solid #e3eae6;cursor:pointer;border-radius:5px}
+.choice.on{background:#e6f6ee}.choice strong{font-size:15px}.choice span{font-size:13px;color:#536966;margin-left:auto;text-align:right}
+.choice .meta{margin:0;text-align:left;overflow-wrap:anywhere}.choice button{margin-left:auto;min-height:44px;font-size:13px}
+input[type=checkbox]{padding:0;width:21px;height:21px;min-height:0;flex-shrink:0;margin:0 12px 0 0}
+label{display:block;font-size:14px;font-weight:600}
+label input:not([type=checkbox]),label select{display:block;margin-top:5px;width:100%;min-width:0;font-size:16px;font-weight:400}
+.fieldrow{margin-top:13px}.fieldrow>*{flex:1;min-width:0}
+#entry>label{margin-top:13px}
+#entry .attest{display:flex;align-items:flex-start;background:#f4f6f3;padding:13px;border-radius:10px;font-weight:500;margin:17px 0 12px;cursor:pointer}
+.primary{background:#096555;color:white;min-height:48px;width:100%;border:0;font-size:16px}
+#status{font-weight:600;color:#0d6355;min-height:22px;margin-top:9px}#status.warn{color:#923511}
+footer{padding:18px 0 30px;font-size:13px;color:#526866}footer p{font-size:13px}
+#queue{padding:8px 23px 15px}#queue button{margin-left:8px}
+@media(hover:hover){button:enabled:hover,.button:hover{box-shadow:inset 0 0 0 2px #7ab9a8}.choice:hover{background:#f0f7f4}}
+@media(max-width:920px){.wrap{padding:0 16px}.grid{grid-gap:13px;grid-template-columns:1fr 1fr}.pad,.nav{padding:15px}.nav label{font-size:13px}.nav input{width:68px;margin-left:5px}.nav button{width:44px}.choice{padding:8px 4px}.choice strong{font-size:14px}#groups{margin:0 10px}#queue{padding:9px 14px 14px}}
+@media(max-width:740px){.grid{display:block}section+section{margin-top:15px}.intro{display:block;margin:18px 0}.stats{text-align:left;margin:12px 0 0}.brand small{display:none}.brand{font-size:18px}.bar{flex-wrap:wrap}.bar .actions{margin:5px 0}.button,button{padding:9px}.brand svg{margin-right:6px;width:26px}.wrap{padding:0 12px}h1{font-size:32px}#groups{max-height:270px}.nav,.row{flex-wrap:wrap}.nav .actions{margin:4px 0}#queue button{margin:4px 0}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="bar">
+<div class="brand"><svg width="36" height="32" viewBox="0 0 40 32" fill="none" aria-hidden="true"><path d="M1 17h10l4-8 5 18 5-23 4 13h10" stroke="#92E9C1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Systole<small>Apex references</small></div>
+<div class="actions"><label class="button">Import CSV<input type="file" id="import" accept=".csv,text/csv"></label><button id="export" disabled>Export verified.csv</button></div>
+</div></div></header>
+<main class="wrap">
+<div class="row intro"><div><h1>Citation review</h1><p>Compare the Markdown lines with the original PDF. Confirm only what you can verify.</p></div>
+<div class="stats"><strong id="total">No confirmations</strong><div class="track"><div id="progress"></div></div></div></div>
+<noscript>Open the downloaded worksheet in a browser with JavaScript enabled. If Files only previews the page, follow the private Safari instructions in the kit README.</noscript>
+<div class="grid">
+<section aria-label="Page navigation and group selection">
+<div class="nav"><div class="row">
+<form id="jump" class="actions"><label for="position">PDF position</label><input id="position" inputmode="numeric" aria-label="PDF position" required><button>Go</button></form>
+<div class="actions"><button id="back" aria-label="Previous position">‹</button><button id="next" aria-label="Next position">›</button></div></div>
+<div class="row hint"><span id="hint"></span><span id="order"></span></div>
+</div>
+<div class="row pad"><div><h2>Markdown lines</h2><p id="summary"></p></div><button id="all">Select all</button></div>
+<div id="groups"></div>
+<div class="row" id="queue"><p id="selected"></p><button id="pending">Next unverified →</button></div>
+</section>
+<section class="pad" aria-label="Citation details">
+<h2>Source details</h2><p>Group lines only when every citation field matches.</p>
+<form id="entry" autocomplete="off">
+<label>Source and edition<input id="source" placeholder="Short citation name" required></label>
+<div class="fieldrow"><label>Chapter<input id="chapter" required></label><label>Printed page<input id="page" placeholder="530 or 530.e3" autocapitalize="off" pattern="[1-9][0-9]{0,8}(\.e[1-9][0-9]{0,2})?" required></label></div>
+<label>Section<input id="section" required></label>
+<div class="fieldrow"><label>Content type<select id="kind" required><option value="">Choose type</option><option value="text">Prose</option><option value="table">Table</option><option value="figure">Figure</option></select></label>
+<label id="idbox" hidden>Identifier if available<input id="identifier"></label></div>
+<label class="attest"><input type="checkbox" required id="checked">I checked every selected group against this chapter, section and printed page.</label>
+<button id="save" class="primary" disabled>Confirm selected groups</button>
+</form>
+<p id="status" role="status" aria-live="polite"></p>
+</section>
+</div>
+<footer><div id="storage"></div><p>PDF positions and labels are navigation hints only. Export your CSV before closing or switching devices.</p></footer>
+</main>
+<script id="data" type="application/json">@@SHEET_DATA@@</script>
+<script>
+@@SHEET_JS@@
+</script>
+</body></html>

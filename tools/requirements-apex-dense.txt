@@ -1,0 +1,3 @@
+# Optional MedCPT retrieval for the owner-local API. CPU builds are enough.
+torch
+transformers

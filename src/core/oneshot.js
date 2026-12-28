@@ -29,6 +29,7 @@
 'use strict';
 
 async function ask(env, prompt, maxTokens){
+  if(root.ApexLocal&&root.ApexLocal.on()) return '';
   if(env.provider()==='claude'){
     try{
       const model=env.cur().models.small;

@@ -1,0 +1,101 @@
+"""Run from the repository root with python3 -m unittest discover -s tests -p test_apex_rag.py."""
+import json
+import subprocess
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from tools.apex_rag import Chunk, HybridIndex
+
+
+def fixtures():
+    # Only the first synthetic section. Keep its caption out of the prose.
+    script = r"""
+    const {syntheticRefs, CHAPTERS} = require('./scripts/synthetic-export');
+    const section = syntheticRefs(1).files[0][1].split('## ')[1];
+    const [heading, prose, caption] = section.split(/\n+/);
+    console.log(JSON.stringify([CHAPTERS[0], heading, prose, caption.match(/!\[(.*?)\]/)[1]]));
+    """
+    (chapter, prefix), heading, prose, caption = json.loads(subprocess.check_output(
+        ["node", "-e", script], cwd=Path(__file__).resolve().parents[1]))
+    text = Chunk("a", "Synthetic library", chapter, heading, 4, "text", prose)
+    table = replace(text, id="b", page=5, content_type="table", table_id="T1",
+                    text="| token | count |\n| --- | --- |\n| amber | 3 |")
+    figure = replace(text, id="c", page=6, content_type="figure",
+                     figure_id=prefix + "-1", text=caption)
+    return text, table, figure
+
+
+class Retrieval(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.chunks = fixtures()
+
+    def test_citations_follow_each_hit(self):
+        index = HybridIndex(self.chunks)
+        for word, chunk in zip(("agent", "amber", "comparison"), self.chunks):
+            with self.subTest(word=word):
+                hits = index.search(word.upper())
+                self.assertEqual([hit.id for hit in hits], [chunk.id])
+                self.assertEqual(hits[0].citation(), {
+                    "id": chunk.id, "source": "Synthetic library", "chapter": chunk.chapter,
+                    "section": "Point 1", "page": chunk.page, "content_type": chunk.content_type,
+                    "table_id": chunk.table_id, "figure_id": chunk.figure_id,
+                    "page_label": str(chunk.page), "verification": None,
+                })
+
+    def test_bm25_length_and_term_frequency(self):
+        base = self.chunks[0]
+        docs = [replace(base, id=str(i), text=s) for i, s in enumerate(
+            ["amber " + "other " * 25, "amber other", "amber amber"])]
+        self.assertEqual([c.id for c in HybridIndex(docs).search("amber")], ["2", "1", "0"])
+
+    def test_cosine_and_rank_fusion(self):
+        # Lexical favours a and dense favours c. Only b appears on both lists.
+        a, b, c = self.chunks
+        index = HybridIndex([replace(a, text="amber amber"), b, c],
+                            vectors=[[0, 1], [30, 40], [1, 0]])
+        self.assertEqual([h.id for h in index.search("alias", vector=[2, 0])], ["c", "b"])
+        self.assertEqual([h.id for h in index.search("amber", vector=[2, 0])], ["b", "a", "c"])
+        self.assertEqual(index.search("alias", vector=[2, 0], min_similarity=.7), [c])
+
+    def test_rerank_before_limit(self):
+        def score(query, candidates):
+            self.assertEqual(query, "invented")
+            return [int(c.id == "a") for c in candidates]
+
+        a, b, c = self.chunks
+        index = HybridIndex([a, b, replace(c, text="invented invented")])
+        self.assertEqual(index.search("invented", limit=1)[0].id, "c")
+        self.assertEqual(index.search("invented", limit=1, rerank=score), [self.chunks[0]])
+        for scores in ([], [1, float("nan")]):
+            with self.assertRaises(ValueError):
+                index.search("invented", rerank=lambda *_: scores)
+
+    def test_abstain(self):
+        self.assertEqual(HybridIndex([]).search("amber"), [])
+        index = HybridIndex(self.chunks, vectors=[[1, 0]] * 3)
+        for query in ("", "  ", "???", "absent"):
+            self.assertEqual(index.search(query, vector=[0, 1]), [])
+        self.assertEqual(index.search("  ", vector=[1, 0]), [])
+
+    def test_bad_metadata(self):
+        a, b, c = self.chunks
+        for changes in ({"page": 0}, {"page": True}, {"chapter": " "}, {"source": ""},
+                        {"section": ""}, {"id": ""}, {"content_type": "other"},
+                        {"text": " "}, {"figure_id": "F1"}):
+            with self.assertRaises(ValueError):
+                replace(a, **changes)
+        with self.assertRaises(ValueError):
+            HybridIndex([a, a])
+        with self.assertRaises(ValueError):
+            replace(c, table_id=b.table_id)
+
+    def test_bad_vectors(self):
+        a, b, _ = self.chunks
+        for vectors in ([[1]], [[1], [1, 2]], [[0], [1]], [[1], [float("nan")]]):
+            with self.assertRaises(ValueError):
+                HybridIndex([a, b], vectors=vectors)
+        for vectors in (None, [[1, 0]]):
+            with self.assertRaises(ValueError):
+                HybridIndex([a], vectors=vectors).search("amber", vector=[1])
