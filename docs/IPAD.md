@@ -79,6 +79,9 @@ not a technical one — which is why there is no single recommendation here.
 
 ## 1. Tailscale — private, TLS, nothing uploaded
 
+For the local Apex tutor, use [the dedicated FastAPI and Serve setup](APEX-ASK.md#private-ipad-access-with-tailscale-serve).
+The folder setup below serves the offline PWA only.
+
 Tailscale gives your machines a private network with real HTTPS certificates.
 The iPad talks to your laptop directly; nothing is published anywhere.
 

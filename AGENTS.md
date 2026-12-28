@@ -16,6 +16,12 @@ must work with synthetic fixtures; the licensed question bank stays private.
   `npm run build:public` makes the public app, with no bank and no relay,
   into `build/public/` (`docs/PUBLIC-APP.md`).
 - `src/lab/`: interactive learning tools.
+- `tools/apex_*.py`: the owner-local textbook tutor (`docs/APEX-RECOVERY.md`,
+  `docs/APEX-ASK.md`), Python on the owner's computer, never in a build. Its
+  panel, `tools/apex_local.js`, reaches a page only through that server. Run
+  `python -m unittest discover -s tests -p 'test_apex*.py'` and
+  `tests/apex-local-browser.js`. A page read by machine is
+  `machine_corroborated`; only the owner makes one `owner_confirmed`.
 - `PRODUCT.md`: who the app is for and what wins a trade-off. `DESIGN.md`: the look
   and its rules. Read both before a visual change.
 - `docs/SHELL-MAP.md`: what each function of the shell's script reads, writes

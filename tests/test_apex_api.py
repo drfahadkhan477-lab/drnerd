@@ -1,0 +1,397 @@
+"""Local /ask tests. Only synthetic references and a simulated local model."""
+from dataclasses import replace
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import Mock
+from zipfile import ZipFile
+
+import httpx
+from fastapi.testclient import TestClient
+
+from test_apex_rag import fixtures
+from tools.apex_api import _copied, _problem, COPY_WORDS, Claim, create_app, load_index, Ollama
+from tools.apex_chroma import IndexProblem
+from tools.apex_rag import HybridIndex
+from tools.apex_recover import write_template
+
+
+class Ask(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.chunks = fixtures()
+
+    def setUp(self):
+        self.index = HybridIndex(self.chunks, vectors=[[1, 0], [0, 1], [-1, 0]])
+        self.model = Mock()
+        self.claim = {"ref": 1, "text": "The count for amber is three.", "evidence": "amber | 3"}
+        self.model.draft.return_value = {"claims": [self.claim]}
+        self.model.verify.return_value = {"supported": True}
+        self.client = self.api()
+
+    def api(self, **kwargs):
+        return TestClient(create_app(self.index, self.model, **kwargs), base_url="http://localhost")
+
+    def test_optional_app_serves_one_file_and_marks_local_mode(self):
+        self.assertEqual(self.client.get("/").status_code, 404)
+        with tempfile.TemporaryDirectory() as folder:
+            page = Path(folder) / "synthetic.html"
+            page.write_text('<!DOCTYPE html><html><head></head><body>synthetic<script>window.ApexLocal</script></body></html>')
+            client = self.api(app_file=page)
+            result = client.get("/")
+            self.assertEqual(result.status_code, 200)
+            self.assertIn('<meta name="apex-local" content="/ask">', result.text)
+            self.assertEqual(result.headers["cache-control"], "no-store")
+            self.assertEqual(client.get("/synthetic.html").status_code, 404)
+            self.assertEqual(client.get("/review.csv").status_code, 404)
+
+    def test_health_readiness_and_stats_report_state_without_content(self):
+        self.assertEqual(self.client.get("/health").json(), {"status": "ok"})
+        self.model.ready.return_value = True
+        self.assertEqual(self.client.get("/ready").json(), {"status": "ready"})
+        self.model.ready.return_value = False
+        down = self.client.get("/ready")
+        self.assertEqual((down.status_code, down.json()), (503, {"status": "unavailable"}))
+        self.model.ready.return_value = True
+        self.index = HybridIndex([])
+        self.assertEqual(self.api().get("/ready").status_code, 503)
+        reply = self.client.get("/stats")
+        self.assertEqual(set(reply.json()), {"passages", "content_types", "verification", "chapters", "pages",
+                                            "dense", "dimensions", "rerank"})
+        self.assertEqual(reply.json()["passages"], len(self.chunks))
+        for chunk in self.chunks:
+            for private in (chunk.id, chunk.source, chunk.section, chunk.text):
+                self.assertNotIn(json.dumps(private), reply.text)
+
+    def test_status_endpoints_keep_the_access_rules(self):
+        origin = "https://tutor.example.ts.net:8443"
+        guarded = self.api(tailscale_origin=origin, tailscale_login="owner@example.com")
+        for path in ("/health", "/ready", "/stats"):
+            with self.subTest(path=path):
+                self.assertEqual(guarded.get(path).status_code, 403)
+                self.assertEqual(self.client.get(path, headers={"x-forwarded-for": "10.0.0.1"}).status_code, 403)
+                self.assertEqual(self.client.get(path, headers={"host": "evil.example"}).status_code, 400)
+                self.assertEqual(self.client.get(path).headers["cache-control"], "no-store")
+
+    def test_an_app_without_the_hooks_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            page = Path(folder) / "old.html"
+            page.write_text("<!DOCTYPE html><html><head></head><body></body></html>")
+            with self.assertRaisesRegex(IndexProblem, "predates"):
+                self.api(app_file=page)
+
+    def test_tailscale_requires_a_specific_https_origin_and_login(self):
+        origin = "https://tutor.example.ts.net:8443"
+        for url, user in [(origin, None), (None, "owner@example.com"), (origin, ""),
+                          (origin, "*"), (origin, "a,b"), ("http://tutor.example.ts.net", "owner"),
+                          ("https://*.example.ts.net", "owner"), ("https://example.com", "owner"),
+                          (origin + "/path", "owner"), (origin + "?query", "owner"),
+                          ("https://user@tutor.example.ts.net", "owner"), (origin + "0", "owner")]:
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                self.api(tailscale_origin=url, tailscale_login=user)
+
+    def test_tailscale_guards_page_and_ask(self):
+        host = "tutor.example.ts.net:8443"
+        origin = "https://" + host
+        headers = {"x-forwarded-proto": "https", "x-forwarded-host": host,
+                   "tailscale-user-login": "owner@example.com"}
+        with tempfile.TemporaryDirectory() as folder:
+            page = Path(folder) / "demo.html"
+            page.write_text("<head></head><body>demo marker ApexLocal</body>")
+            app = create_app(self.index, self.model, app_file=page,
+                             tailscale_origin=origin, tailscale_login="owner@example.com")
+            client = TestClient(app, base_url="http://" + host, client=("127.0.0.1", 1234))
+            for override in ({"tailscale-user-login": "another@example.com"},
+                             {"tailscale-user-login": None}, {"x-forwarded-proto": "http"},
+                             {"x-forwarded-host": "another.example.ts.net"}, {"host": "localhost"},
+                             {"host": "tutor.example.ts.net"}, {"origin": "https://another.example.ts.net"}):
+                bad = {k: v for k, v in {**headers, **override}.items() if v is not None}
+                for path in ("/", "/openapi.json", "/ask"):
+                    response = client.request("POST" if path == "/ask" else "GET", path,
+                        headers=bad, json={"question": "amber"} if path == "/ask" else None)
+                    self.assertEqual(response.status_code, 403)
+                    self.assertEqual(response.headers["cache-control"], "no-store")
+                    self.assertNotIn("demo marker", response.text)
+                    self.assertNotIn("example.com", response.text)
+            duplicate = [*headers.items(), ("tailscale-user-login", "owner@example.com")]
+            self.assertEqual(client.get("/", headers=duplicate).status_code, 403)
+            remote = TestClient(app, base_url="http://" + host, client=("192.0.2.2", 1234))
+            self.assertEqual(remote.get("/", headers=headers).status_code, 403)
+            self.assertEqual(client.post("/ask", headers=headers, json={"question": "amber"}).status_code, 403)
+            self.model.draft.assert_not_called()
+            self.assertIn("apex-local", client.get("/", headers=headers).text)
+            answer = client.post("/ask", headers={**headers, "origin": origin}, json={"question": "amber"})
+            self.assertEqual(answer.status_code, 200)
+            self.assertEqual(answer.json()["citations"][0]["table_id"], "T1")
+
+    def test_loopback_mode_declines_proxy_traffic(self):
+        result = self.client.post("/ask", json={"question": "amber"},
+                                  headers={"tailscale-user-login": "owner@example.com",
+                                           "x-forwarded-proto": "https"})
+        self.assertEqual(result.status_code, 403)
+        self.model.draft.assert_not_called()
+
+    def test_citation_is_server_owned(self):
+        result = self.client.post("/ask", json={"question": "  amber  "})
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.headers["cache-control"], "no-store")
+        citation = self.chunks[1].citation()
+        del citation["id"]
+        self.assertEqual(result.json(), {"status": "answered", "answer": self.claim["text"] + " [1]",
+                                        "citations": [{"ref": 1, **citation}]})
+        self.model.verify.assert_called_once()
+        self.assertNotIn("evidence", result.text)
+
+    def test_hybrid_and_reranking(self):
+        encoder = Mock(return_value=[-1, 0])
+        rerank = Mock(return_value=[0, 1])
+        self.model.draft.return_value = {"claims": [
+            {"ref": 1, "text": "The chart shows a comparison.", "evidence": self.chunks[2].text},
+            {**self.claim, "ref": 2}, {**self.claim, "ref": 2}]}
+        response = self.api(encode=encoder, rerank=rerank).post("/ask", json={"question": "amber"})
+        body = response.json()
+        self.assertEqual([c["content_type"] for c in body["citations"]], ["figure", "table"])
+        self.assertEqual(body["citations"][0]["figure_id"], self.chunks[2].figure_id)
+        encoder.assert_called_once_with("amber")
+        rerank.assert_called_once()
+        self.assertTrue(body["answer"].endswith("[2]"))
+
+    def test_abstain(self):
+        def check(query):
+            result = self.client.post("/ask", json={"question": query})
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(result.json()["status"], "insufficient_evidence")
+            self.assertEqual(result.json()["citations"], [])
+            self.assertNotIn(self.claim["text"], result.text)
+
+        check("no_matching_token")
+        self.model.draft.assert_not_called()
+        for claims in ([], [dict(self.claim, ref=2)], [dict(self.claim, evidence="absent")],
+                       [self.claim, dict(self.claim, ref=9)], [dict(self.claim, text="fake [9]")],
+                       [dict(self.claim, text=self.chunks[1].text)]):
+            self.model.draft.return_value = {"claims": claims}
+            check("amber")
+        self.model.verify.assert_not_called()
+        self.model.draft.return_value = {"claims": [self.claim]}
+        self.model.verify.return_value = {"supported": False}
+        check("amber")
+
+    def test_unsupported_numbers_and_verbatim_passages_are_withheld(self):
+        for question, claim in (
+            ("amber", dict(self.claim, text="The count is 99.")),
+            ("amber", dict(self.claim, text="amber | 3")),
+            ("agent", {"text": " ".join(self.chunks[0].text.split()[:9]),
+                       "ref": 1, "evidence": self.chunks[0].text[:80]}),
+        ):
+            with self.subTest(question=question):
+                self.model.draft.return_value = {"claims": [claim]}
+                response = self.client.post("/ask", json={"question": question})
+                self.assertEqual(response.json()["status"], "insufficient_evidence")
+        self.model.verify.assert_not_called()
+
+    def test_one_bad_claim_of_two_withholds_the_answer(self):
+        self.model.draft.return_value = {"claims": [self.claim, dict(self.claim, evidence="amber is 3")]}
+        self.assertEqual(self.client.post("/ask", json={"question": "amber"}).json()["status"], "insufficient_evidence")
+        self.model.verify.assert_not_called()
+
+    def test_evidence_may_differ_only_in_line_breaks_and_divided_words(self):
+        text = "The re\xad\nsult of lan\xadtern\ncounts was -1.5% in seven harbors."
+        hit = replace(self.chunks[0], text=text)
+        claim = lambda evidence, words: Claim(ref=1, evidence=evidence, text=words)
+        for evidence, words, fine in (
+                ("The result of lantern counts was -1.5%", "Lanterns fell by -1.5%.", True),
+                ("result of lantern counts", "Lanterns were counted.", True),
+                ("The result of copper counts", "Lanterns were counted.", False),
+                ("The result of lantern counts.", "Lanterns were counted.", True),
+                ("counts was -1.5", "Lanterns fell by -1.5.", False),
+                ("5% in seven harbors", "Harbors had 5%.", False),
+                ("in seven harbors", "Harbors had -1.5%.", False)):
+            with self.subTest(evidence=evidence):
+                self.assertEqual(_problem("lantern", claim(evidence, words), [hit]) is None, fine)
+
+    def test_a_year_that_no_passage_holds_is_not_answered(self):
+        ask = lambda question: self.client.post("/ask", json={"question": question}).json()["status"]
+        self.assertEqual(ask("What was the count for amber in 2031?"), "insufficient_evidence")
+        self.model.draft.assert_not_called()
+        self.assertEqual(ask("What was the count for amber among 20311 harbors?"), "answered")
+
+    def test_a_table_claim_stands_on_its_own_row(self):
+        table = replace(self.chunks[1], section="Lanterns", text="TABLE 7 Weekly harbor totals\n| color | morning |\n"
+                        "| amber | 3 |\n| violet | 9 |\n| pale amber | 4 |")
+        for question, text, evidence, fine in (
+                ("What is the morning total for violet?", "The morning total for violet is 9.", "| violet | 9 |", True),
+                ("What is the morning total for violet?", "The morning total for violet is 3.", "| amber | 3 |", False),
+                ("Compare amber and violet", "Both amber and violet are 3.", "| amber | 3 |", False),
+                ("What is the evening total for amber?", "The evening total for amber is 3.", "| amber | 3 |", False),
+                ("What is the morning total for amber?", "Amber has 9.", "| amber | 3 |\n| violet | 9 |", False)):
+            with self.subTest(question=question, text=text):
+                claim = Claim(ref=1, evidence=evidence, text=text)
+                self.assertEqual(_problem(question, claim, [table]) is None, fine)
+
+    def test_a_long_run_of_words_is_an_excerpt_even_across_claims(self):
+        words = [f"word{n}" for n in range(COPY_WORDS + 4)]
+        hit = replace(self.chunks[0], text=" ".join(words))
+        claims = lambda *texts: [Claim(ref=1, evidence="word1", text=t) for t in texts]
+        self.assertEqual(_copied(claims("Here " + " ".join(words[:COPY_WORDS - 1]) + " stop"), [hit]), set())
+        self.assertEqual(_copied(claims("Here " + " ".join(words[:COPY_WORDS]) + " stop"), [hit]), {0})
+        self.assertEqual(_copied(claims("Fine.", " ".join(words[:5]), " ".join(words[5:COPY_WORDS + 1])), [hit]),
+                         {1, 2})
+
+    def test_bad_model_schema_never_overrides_citation(self):
+        for claim in (dict(self.claim, page=99), dict(self.claim, ref=True)):
+            self.model.draft.return_value = {"claims": [claim]}
+            result = self.client.post("/ask", json={"question": "amber"})
+            self.assertEqual(result.json()["status"], "insufficient_evidence")
+            self.assertEqual(result.json()["citations"], [])
+
+    def test_input_and_provider_failures_are_redacted(self):
+        for data in ({"question": "  "}, {"question": "x" * 2001}, {"question": "private", "url": "private"}):
+            result = self.client.post("/ask", json=data)
+            self.assertEqual(result.status_code, 422)
+            self.assertNotIn("private", result.text)
+        self.model.draft.side_effect = RuntimeError("private")
+        for client in (self.client, self.api(encode=lambda q: [1])):
+            result = client.post("/ask", json={"question": "amber"})
+            self.assertEqual(result.status_code, 503)
+            self.assertNotIn("private", result.text)
+        self.assertEqual(self.client.post("/ask", headers={"host": "external.example"},
+                                          json={"question": "amber"}).status_code, 400)
+
+    def test_markdown_only_requires_verified_page_ranges(self):
+        with tempfile.TemporaryDirectory() as d:
+            md, review = Path(d) / "demo.md", Path(d) / "review.csv"
+            md.write_text(self.chunks[0].text + "\n" + self.chunks[1].text)
+            write_template(review, {"table": (2, 4)}, md.read_text())
+            with self.assertRaises(IndexProblem):
+                load_index(None, markdown=md, reviewed=review)
+            review.write_text(review.read_text().replace(",2,4,,,,,,,", ",2,4,Synthetic,1,Point,5,table,T1,"))
+            index = load_index(None, markdown=md, reviewed=review)
+            self.assertEqual(index.dimensions, 0)
+            self.assertEqual(index.search("agent"), [])
+            result = self.api_from_index(index, "amber")
+            self.assertEqual(result["citations"][0]["table_id"], "T1")
+            self.assertEqual(result["citations"][0]["page"], 5)
+            with self.assertRaises(IndexProblem):
+                load_index(None, collection="wrong", markdown=md, reviewed=review)
+            review.write_text(review.read_text().replace(",2,4,", ",2,5,"))
+            with self.assertRaises(IndexProblem):
+                load_index(None, markdown=md, reviewed=review)
+
+    def api_from_index(self, index, question):
+        with TestClient(create_app(index, self.model), base_url="http://localhost") as client:
+            return client.post("/ask", json={"question": question}).json()
+
+    def test_table_must_support_requested_subject_even_if_model_approves(self):
+        for text in (self.chunks[1].text, self.chunks[1].text + "\n| violet | 9 |"):
+            index = HybridIndex([replace(self.chunks[1], text=text)])
+            for claim in ("The value for violet is 3.", "The value is 3."):
+                self.model.draft.return_value = {"claims": [dict(self.claim, text=claim)]}
+                result = self.api_from_index(index, "What count does the table list for violet?")
+                self.assertEqual(result["status"], "insufficient_evidence")
+                self.assertEqual(result["citations"], [])
+        self.model.verify.assert_not_called()
+
+    def test_table_cannot_take_number_from_a_different_row(self):
+        table = replace(self.chunks[1], text=self.chunks[1].text + "\n| violet | 9 |")
+        self.model.draft.return_value = {"claims": [
+            dict(self.claim, text="The value for violet is 3.", evidence=table.text)]}
+        self.assertEqual(self.api_from_index(HybridIndex([table]), "violet")["status"],
+                         "insufficient_evidence")
+        self.model.verify.assert_not_called()
+
+    def test_evidence_cannot_slice_a_number(self):
+        for token, evidence in ((".3", "3 |"), ("32", "amber | 3"), ("3.5", "amber | 3"), ("13", "3 |"),
+                                ("1,3", "3 |"), ("−3", "3 |"), ("-3", "3 |"), ("3%", "amber | 3")):
+            with self.subTest(token=token):
+                index = HybridIndex([replace(self.chunks[0], text=f"amber | {token} |")])
+                self.model.draft.return_value = {"claims": [
+                    dict(self.claim, text="The result is 3.", evidence=evidence)]}
+                self.assertEqual(self.api_from_index(index, "amber")["status"], "insufficient_evidence")
+        self.model.verify.assert_not_called()
+
+    def test_ollama_contract(self):
+        requests = []
+        def transport(req):
+            self.assertEqual(req.url.host, "127.0.0.1")
+            data = json.loads(req.content)
+            if req.url.path == "/api/show":
+                return httpx.Response(200, json={"details": {}})
+            if req.url.path == "/api/embed":
+                return httpx.Response(200, json={"embeddings": [[0, 1]]})
+            requests.append(data)
+            reply = {"claims": [self.claim]} if len(requests) == 1 else {"supported": True}
+            return httpx.Response(200, json={"done": True, "done_reason": "stop",
+                                  "message": {"content": json.dumps(reply)}})
+
+        model = Ollama("local", transport=httpx.MockTransport(transport))
+        self.assertEqual(model.embed("local", "amber"), [0, 1])
+        with TestClient(create_app(self.index, model), base_url="http://localhost") as client:
+            response = client.post("/ask", json={"question": "amber"})
+        self.assertEqual(response.json()["status"], "answered")
+        self.assertEqual(len(requests), 2)
+        self.assertEqual(list(requests[0]["format"]["$defs"]["Claim"]["properties"]),
+                         ["ref", "evidence", "text"])
+        self.assertIn('{"claims":[]}', requests[0]["messages"][-1]["content"])
+        # Rules and passages lead both requests alike, so the model reads them once.
+        shared = [r["messages"][-1]["content"].split("\n\n")[0] for r in requests]
+        self.assertEqual(shared[0], shared[1])
+        self.assertEqual(len(json.loads(shared[0])["passages"]), 1)
+        self.assertEqual(requests[0]["messages"][0], requests[1]["messages"][0])
+        for body in requests:
+            self.assertFalse(body["stream"])
+            self.assertIn("properties", body["format"])
+            self.assertIn("amber", body["messages"][-1]["content"])
+
+    def test_ollama_rejects_incomplete_and_tool_responses(self):
+        for reason, tool_calls in (("length", []), ("stop", [{"fake": "tool"}])):
+            def transport(req):
+                if req.url.path == "/api/show":
+                    return httpx.Response(200, json={"details": {}})
+                return httpx.Response(200, json={"done": True, "done_reason": reason,
+                    "message": {"content": '{"claims":[]}', "tool_calls": tool_calls}})
+
+            model = Ollama("local", transport=httpx.MockTransport(transport))
+            with self.assertRaises(ValueError):
+                model.draft("amber", self.chunks)
+
+    def test_reject_remote_model_before_sending_evidence(self):
+        def transport(req):
+            self.assertEqual(req.url.path, "/api/show")
+            self.assertNotIn(b"amber", req.content)
+            return httpx.Response(200, json={"remote_model": "remote"})
+        model = Ollama("local", transport=httpx.MockTransport(transport))
+        with self.assertRaises(ValueError):
+            model.draft("amber", self.chunks)
+
+    @unittest.skipUnless(importlib.util.find_spec("chromadb"), "install chromadb for round trip")
+    def test_reviewed_archive_only(self):
+        import chromadb
+        from chromadb.config import Settings
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            db = chromadb.PersistentClient(path=str(root / "db"), settings=Settings(anonymized_telemetry=False))
+            collection = db.create_collection("synthetic", embedding_function=None)
+            collection.add(ids=["a", "b"], documents=[c.text for c in self.chunks[:2]],
+                           metadatas=[{"source": "synthetic"}] * 2, embeddings=[[1, 0], [0, 1]])
+            db.close()
+            archive = root / "test.zip"
+            with ZipFile(archive, "w") as z:
+                for path in (root / "db").rglob("*"):
+                    if path.is_file():
+                        z.write(path, path.relative_to(root))
+            md, review = root / "book.md", root / "review.csv"
+            md.write_text(self.chunks[0].text + "\n" + self.chunks[1].text)
+            write_template(review, {"b": (2, 4)}, md.read_text())
+            with self.assertRaises(IndexProblem):
+                load_index(archive)
+            with self.assertRaises(IndexProblem):
+                load_index(archive, markdown=md, reviewed=review)
+            review.write_text(review.read_text().replace(",2,4,,,,,,,", ",2,4,Synthetic,1,Point,5,table,T1,"))
+            index = load_index(archive, markdown=md, reviewed=review)
+            self.assertEqual(index.dimensions, 2)
+            self.assertEqual([c.id for c in index.chunks], ["b"])
+            with TestClient(create_app(index, self.model), base_url="http://localhost") as client:
+                result = client.post("/ask", json={"question": "amber"})
+                self.assertEqual(result.json()["citations"][0]["page"], 5)

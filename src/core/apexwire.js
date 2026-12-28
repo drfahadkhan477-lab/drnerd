@@ -447,7 +447,7 @@ function connection(AI){ return AI[AI.provider]; }
    server can exist, or the public build (scripts/build-pwa.js --public, docs/PUBLIC-APP.md), which ships no Worker and
    whose host holds no key of the owner's. The build sets window.SYSTOLE_PUBLIC; pub is that flag, handed in by suites. */
 function noRelay(location,pub=root.SYSTOLE_PUBLIC===true){
-  return location.protocol==='file:'||pub===true;
+  return location.protocol==='file:'||pub===true||!!root.ApexLocal;
 }
 /* Whether Apex goes through the hosted Worker: never from a file:// page, where no server can exist; for Claude, when a
    tutor model is set; for Gemini, when no key was typed, since a key you typed always wins. Anything that throws is no.

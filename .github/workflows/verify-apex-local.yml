@@ -1,0 +1,48 @@
+# The owner-local tutor (docs/APEX-RECOVERY.md) on invented passages: its Python suites, and its two pages in Chromium and
+# in WebKit, the iPad's engine. No model is asked: a scripted one stands in. Not a required check.
+name: Apex local references (Python, Chromium and WebKit)
+
+on:
+  pull_request:
+    paths:
+      - 'tools/*apex*'
+      - 'tests/*apex*'
+      - 'src/app/apex*'
+      - 'src/core/apexwire.js'
+      - 'src/core/oneshot.js'
+      - 'app/systole.html'
+      - '.github/workflows/verify-apex-local.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apex-local-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apex:
+    name: apex-local — Python suites and both pages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+      - name: install the pinned packages and both browsers
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium webkit
+          python3 -m venv "$RUNNER_TEMP/apex"
+          "$RUNNER_TEMP/apex/bin/pip" install -q -r tools/requirements-apex.txt pymupdf==2.3
+          echo "$RUNNER_TEMP/apex/bin" >> "$GITHUB_PATH"
+      - name: the Python suites
+        run: python -m unittest discover -s tests -p 'test_apex*.py'
+      - name: the app against the real server
+        run: node tests/apex-local-browser.js
+      - name: the citation worksheet
+        run: node tests/apex-sheet-browser.js

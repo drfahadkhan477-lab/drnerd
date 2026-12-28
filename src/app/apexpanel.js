@@ -304,6 +304,7 @@ function bindChat(q,env){
 /* Which thread the reply being written belongs to, and what to call it: set as it is sent, read by build(). */
 let busyThread=null;
 function fire(text,explainOnly,env){
+  if(root.ApexLocal&&root.ApexLocal.on()) return;
   text=(text||'').trim(); if(!text||env.aiBusy||env.apexAway())return;
   const input=document.getElementById('aiIn'), draft=input&&input.value;
   const screen=env.S().screen;
@@ -353,7 +354,7 @@ function ask(prompt,env){
   if(env.apexAway()) return false;
   const sh=document.getElementById('shell'); if(!sh) return false;
   if(!sh.classList.contains('ai-open')) env.toggleAI();
-  if(!env.apexReady()||env.aiBusy) return false;      // a reply still on its way: the panel is open, and the prompt is not sent over it
+  if((root.ApexLocal&&root.ApexLocal.on())||!env.apexReady()||env.aiBusy) return false;      // a reply still on its way: the panel is open, and the prompt is not sent over it
   env.fire(prompt);
   return true;
 }
@@ -425,6 +426,7 @@ function localAction(action,env){
 
 function build(env){
   const wrap=document.getElementById('ai'); if(!wrap)return;
+  if(root.ApexLocal&&root.ApexLocal.build(wrap,env)) return;
   const panelWas=env.apexPanelState();
   const q=(env.S().screen==='quiz'&&env.S().questions.length)?env.S().questions[env.S().qIdx]:null;
   const hist=env.chatFor(q);

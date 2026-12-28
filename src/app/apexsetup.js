@@ -34,7 +34,7 @@
 
 /* No relay behind this copy (ApexWire.noRelay: a file:// page, or the public build), so only a typed key works. Read
    here rather than through env.ApexWire(), which html()'s callers do not hand in; the rule is the same two clauses. */
-const noRelay=()=>location.protocol==='file:'||root.SYSTOLE_PUBLIC===true;
+const noRelay=()=>location.protocol==='file:'||root.SYSTOLE_PUBLIC===true||!!root.ApexLocal;
 
 /* Said after Connect when the settings could not be stored (src/core/progress.js write() answered false): the connection
    works in this page, and a reload would not have it. */
