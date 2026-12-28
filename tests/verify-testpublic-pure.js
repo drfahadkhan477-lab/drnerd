@@ -330,6 +330,10 @@ head('several pure suites at once are each still judged alone');
   ok('a failure, a hang, a kill and a missing file each fail the run by name, and nothing else does', r.code === 1 && r.failed.slice().sort().join() === 'verify-bad,verify-gone,verify-hang,verify-killed', r.failed.join());
   ok('every suite is reported once, in the workflow\'s order', r.ran.join() === names.concat('verify-gone').join(), r.ran.join());
   ok('with its own reason: the FAIL line, the exit code, the limit and the signal', /zq reason/.test(r.out) && /verify-bad .*exit 3/.test(r.out) && /verify-hang .*timed out/.test(r.out) && /verify-killed .*killed \(SIGKILL\)/.test(r.out) && /verify-gone .*missing/.test(r.out));
+  fs.rmSync(path.join(dir, 'tests', 'log'));
+  poolSync({ root: dir, jobs: 1, names: ['verify-a', 'verify-b', 'verify-c', 'verify-d'], seconds: { 'verify-a': 1, 'verify-b': 9, 'verify-d': 0 }, limitMs: 6000 });
+  const order = fs.readFileSync(path.join(dir, 'tests', 'log'), 'utf8').trim().split('\n').map(l => JSON.parse(l)[0]).join('');
+  ok('one never timed starts first, then the longest', order === 'cbad', order);
   const lost = poolSync({ root: dir, jobs: 2, names: ['verify-a', 'verify-b'], seconds: null, limitMs: 6000 });   // seconds: null throws inside the pool
   ok('a suite the pool never ran comes back as not run, never as a pass', lost['verify-a'].status === null && /was not run/.test(lost['verify-a'].stderr), JSON.stringify(lost['verify-a']).slice(0, 120));
   ok('auto leaves a core, and stops at four', autoJobs(1) === 1 && autoJobs(2) === 1 && autoJobs(4) === 3 && autoJobs(64) === 4);
