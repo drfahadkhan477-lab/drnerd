@@ -1483,6 +1483,7 @@ const BOOK={state:'',book:null,index:null,q:'',open:null,note:'',asking:false,pi
 const BOOK_ENV={state:()=>BOOK,bs:()=>Bookshelf,fs:()=>Figureshelf,kit:()=>({bs:Bookshelf,fs:Figureshelf,e,icon,back:homeName()}),render:()=>render(),screen:s=>{ S.screen=s; },at:()=>S.screen,
   top:()=>toTop(),toast:m=>toast(m),text:f=>blobText(f),persist:()=>requestPersistence(),figures:(l,i,t)=>openFigures(l,i,t)};
 function buildBook(){ return BookScreen.screenHtml(BOOK,BOOK_ENV.kit()); }
+function mountBook(){ BookScreen.drawn(document,BOOK_ENV); }
 
 /* ══════════════ Glass ══════════════
    Designed from a census of the controls (tools/button-census.js): the neutral ones paint their ground with --card,
@@ -2812,7 +2813,7 @@ const RENDER_ENV={doc:()=>document,win:()=>window,raf:f=>requestAnimationFrame(f
   get figCache(){ return figCache; },set figCache(v){ figCache=v; },get offlineJob(){ return offlineJob; },
   renderNow:()=>renderNow(),showCrashScreen:err=>showCrashScreen(err),renderQ:()=>renderQ(),buildNav:()=>buildNav(),gnavSync:()=>gnavSync(),
   withScreenTitle:h=>withScreenTitle(h),buildScreen:()=>buildScreen(),offlinePaint:()=>offlinePaint(),display:()=>applyDisplaySettings(),
-  syncApexBrain:()=>syncApexBrain(),buildFigures:(q,after)=>buildFigures(q,after),attachEvents:()=>attachEvents(),
+  syncApexBrain:()=>syncApexBrain(),buildFigures:(q,after)=>buildFigures(q,after),attachEvents:()=>attachEvents(),mountBook:()=>mountBook(),
   mountHero:()=>mountHero(),mountHomePager:()=>mountHomePager(),mountBrainLive:()=>mountBrainLive(),mountPhysio:()=>mountPhysio(),
   mountLab:()=>mountLab(),mountPractice:()=>mountPractice(),mountEcho:()=>mountEcho(),mountInk:()=>mountInk(),mockMount:()=>mockMount(),
   mountChapterBars:()=>mountChapterBars(),mountRefPager:()=>mountRefPager(),mountScrollReveal:()=>mountScrollReveal(),
@@ -3282,7 +3283,7 @@ const QUIZ_KEYS_ENV={state:()=>S,viewer:()=>figPs,mockKey:ev=>mockKey(ev),flag:(
 @@SLOT[src:src/app/results.js]@@
 function buildResults(){ return ResultsScreen.screenHtml(S,CHAPTERS,CH_COLORS,{chIcon,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S)}); }
 
-function attachEvents(){ Page.attachEvents(DRAW_ENV); BookScreen.drawn(document,BOOK_ENV); }
+function attachEvents(){ Page.attachEvents(DRAW_ENV); }
 
 /* Enter and Space press anything that says role="button" the way they press a <button>. One listener for the page,
    not one per element bound after each render: the Apex panel and the figure viewer are drawn after that pass, so a

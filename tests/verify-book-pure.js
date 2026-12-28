@@ -215,7 +215,7 @@ const says = f => { try { f(); return ''; } catch (e) { return e.message; } };
   head('and nothing else is handed it');
   const page = blankComments(read('app/systole.html'));
   const lines = page.split('\n').filter(l => /\bBOOK\b|\bBOOK_ENV\b|\bBookshelf\b|\bFigureshelf\b/.test(l));
-  ok('the page names the book only in its own section and in the actions that call it', lines.length === 13 && lines.every(l => /^(const BOOK|function buildBook|function attachEvents|  book\w+:|  goBook:)/.test(l)), lines.length + ' lines');
+  ok('the page names the book only in its own section and in the actions that call it', lines.length === 13 && lines.every(l => /^(const BOOK|function buildBook|function mountBook|  syncApexBrain:|  book\w+:|  goBook:)/.test(l)), lines.length + ' lines');
   const others = ['src/app', 'src/core', 'src/lab', 'src/ui', 'src/worker'].flatMap(d => fs.readdirSync(path.join(__dirname, '..', d)).filter(f => f.endsWith('.js')).map(f => d + '/' + f))
     .filter(f => !/(book|figure)(shelf|screen)\.js$/.test(f)).filter(f => /\bBOOK\b|Bookshelf|Figureshelf|systole-(book|figures)/.test(blankComments(read(f))));
   ok('and no other module names it, so Apex and the backup have no way to it', !others.length, others.join(', '));

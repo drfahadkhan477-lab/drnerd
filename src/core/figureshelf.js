@@ -62,7 +62,7 @@ function open() {
     let late = false;
     const timer = setTimeout(() => { late = true; reject(new Error('the picture database did not open')); }, OPEN_MS);
     const r = root.indexedDB.open(DB, VERSION);
-    r.onupgradeneeded = () => ['list', 'pics'].forEach(s => { if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s); });
+    r.onupgradeneeded = () => { const d = r.result; for (const s of ['list', 'pics']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s); };
     r.onerror = () => { clearTimeout(timer); reject(r.error); };
     r.onsuccess = () => {
       if (late) { r.result.close(); return; }

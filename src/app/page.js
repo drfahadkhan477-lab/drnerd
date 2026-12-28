@@ -179,6 +179,7 @@ function renderNow(env){
   if(typeof env.mountLab==='function') env.mountLab();
   if(typeof env.mountPractice==='function') env.mountPractice();
   if(typeof env.mountEcho==='function') env.mountEcho();
+  if(typeof env.mountBook==='function') env.mountBook();
   if(typeof env.mountInk==='function') env.mountInk();
   if(typeof env.mockMount==='function') env.mockMount();
   if(typeof env.mountChapterBars==='function') env.mountChapterBars();
