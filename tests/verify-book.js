@@ -8,6 +8,8 @@
  *   - the way in from Search your notes, and a file picked through the real picker;
  *   - typing keeps the caret in the same box; a result opens its passage, turns to the next, and goes back to the results;
  *   - a question in everyday words gets the book's own sentence, and a passage is found by meaning;
+ *   - its pictures, from a second file: another book's and a damaged one are refused, those a passage calls are drawn,
+ *     and one opens in the figure viewer;
  *   - after a reload, and with the connection cut, the book is there and is searched, and from the picking to the end
  *     nothing is asked of any address but the app's own page;
  *   - a damaged file leaves the kept book as it was, and removing it lasts through a reload;
@@ -19,6 +21,7 @@
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
+const { createHash } = require('crypto');
 const { launch } = require('./_engine');
 const { onDeath, watch } = require('./_deathnote.js');
 const { booted, onScreen, settled } = require('./_render.js');
@@ -38,12 +41,22 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 /* Enough passages that the index is made in several turns, and three that a search can tell apart. */
 const passages = Array.from({ length: 1500 }, (_, i) => [0, 0, String(i + 1), 0, '', 0, 'Filler passage number word' + i + ' about nothing at all.']);
 passages[700] = [1, 1, '701.e2', 0, '', 0, 'A vexillated beat is treated with the invented agent, '.repeat(12)];
-passages[701] = [1, 1, '702', 0, '', 0, 'The passage after it.'];
+passages[701] = [1, 1, '702', 0, '', 0, 'The passage after it. See Figs. 2.1 and 9.9 and Table 2.4.'];
 const BOOK = JSON.stringify({ format: 'systole-book', version: 1, title: 'Invented Textbook', chapters: ['1. Filler', '2. Copper rhythm'], sections: ['Nothing', 'Treatment'], passages,
   short: { VB: 'vexillated beat' }, says: { 'odd pulse': 'vexillated beat' },
   sense: { words: ['dizzy'], weights: [100], lists: [Buffer.from([0x80 | (701 & 127), 701 >> 7, 200]).toString('base64')] } });
 /* A passage found, not one of the closest sentences above them. */
 const HIT = '.ns-list:not(.book-said) .ns-hit';
+/* A picture file as tools/apex_figures.py writes one: three plain pictures, two of them of one figure. */
+const PNG = { r: 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAEklEQVR4nGM4wcCAFWEXpZMEACM7JYF82yh3AAAAAElFTkSuQmCC', b: 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAEElEQVR4nGNgYDiBAw2gBADYLCWBem7hKQAAAABJRU5ErkJggg==' };
+const pictures = (more = {}, pics = [['Figure 2.1', '701.e2', 'r'], ['Figure 2.1', '702', 'b'], ['Table 2.4', '702', 'b']]) => {
+  const all = pics.map(p => Buffer.from(PNG[p[2]], 'base64'));
+  const h = Buffer.from(JSON.stringify({ format: 'systole-figures', version: 1, title: 'Invented Textbook', type: 'image/png', ...more,
+    pictures: pics.map((p, i) => [p[0], p[1], 8, 6, all[i].length, createHash('sha256').update(all[i]).digest('hex')]) }));
+  const n = Buffer.alloc(4); n.writeUInt32LE(h.length);
+  return Buffer.concat([Buffer.from('SYSFIGS1'), n, h, ...all]);
+};
+const bin = buffer => ({ name: 'pictures.bin', mimeType: 'application/octet-stream', buffer });
 const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer: Buffer.from(text) });
 
 (async () => {
@@ -117,6 +130,28 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     await page.fill('#bookQ', 'dizzy spells');
     ok('a passage that never says the word is found by its meaning', await page.$$eval(HIT, a => a.map(b => b.dataset.i).join()) === '701');
 
+    head('its pictures');
+    const shown = () => settled(page, () => { const a = [...document.querySelectorAll('img[data-pic]')]; return a.length > 0 && a.every(i => i.complete && i.naturalWidth === 8); }, { label: 'the pictures, drawn' }).then(() => true, () => false);
+    const numbers = () => page.$$eval('.book-pic', a => a.map(b => b.innerText.trim()).join(', '));
+    await pick(page, bin(pictures({ title: 'Another Book' })));
+    await settled(page, () => /pictures of another book: Another Book/.test(document.body.innerText), { label: 'why the pictures were refused' });
+    ok('the pictures of another book are refused by its name, and none is shown', await page.evaluate(() => BOOK.pics === null && !BOOK.work));
+    const bent = pictures(); bent[bent.length - 3] ^= 1;
+    await pick(page, bin(bent));
+    await settled(page, () => /picture file is damaged/.test(document.body.innerText) && !BOOK.work, { label: 'why the damaged pictures were refused' });
+    ok('one with a changed byte is refused, and leaves nothing half kept', await page.evaluate(() => Figureshelf.load().then(v => v === null && BOOK.pics === null)));
+    await pick(page, bin(pictures()));
+    await settled(page, () => !!BOOK.pics && !BOOK.work && !document.getElementById('bookWork'), { label: 'the pictures, kept' });
+    await page.fill('#bookQ', 'table after');
+    ok('a passage found brings the pictures its words call, each drawn from this device with its page', await shown() && await numbers() === 'Figure 2.1 · p. 701.e2, Figure 2.1 · p. 702, Table 2.4 · p. 702', await numbers());
+    ok('and a finger can press each, with no sideways scroll', await page.$$eval('.book-pic', a => a.every(b => b.getBoundingClientRect().height >= 44)) && await wide(page) <= 1);
+    await page.click('.book-pic >> nth=2');
+    await settled(page, () => !!figPs && !!figPs.opener && figPs.opener.isOpen && !!document.querySelector('.pswp__figv-cap'), { label: 'the picture, open' });
+    const cap = await page.innerText('.pswp__figv-cap'), count = await page.innerText('.pswp__counter');
+    ok('one opens in the figure viewer, saying what it is, its page and that a machine cut it out', /Table 2\.4 · p\. 702/.test(cap) && /by machine/.test(cap) && /3 of 3/.test(count), cap + ' / ' + count);
+    await page.click('.pswp__button--close');
+    await settled(page, () => !document.querySelector('.pswp'), { label: 'the viewer, closed' });
+
     head('kept on the device');
     await page.reload({ waitUntil: 'load', timeout: 200000 });
     await booted(page);
@@ -124,6 +159,8 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     await toBook(page);
     const kept = await ready(page).then(() => true, () => false);
     ok('after a reload, with the connection cut, the book is there and is searched', kept && (await find(page, 'vexillated')).length === 1);
+    await page.fill('#bookQ', 'table after');
+    ok('and so are its pictures', await shown() && (await page.$$('.book-pic')).length === 3);
     /* WebKit under setOffline refuses to read a picked file too ("The I/O read operation failed"), which is the emulation:
        here the connection is really gone, because the server is. */
     await context.setOffline(false);
@@ -143,7 +180,7 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     await settled(page, () => BOOK.state === 'none', { label: 'the book, taken away' });
     await page.reload({ waitUntil: 'load', timeout: 200000 });
     await booted(page); await toBook(page);
-    ok('once taken away, it is gone after a reload too', await page.evaluate(() => BOOK.state) === 'none');
+    ok('once taken away, it is gone after a reload too, pictures and all', await page.evaluate(() => Figureshelf.load().then(v => BOOK.state === 'none' && v === null)));
   });
 
   await isolated(browser, { viewport: { width: 390, height: 844 } }, async context => {

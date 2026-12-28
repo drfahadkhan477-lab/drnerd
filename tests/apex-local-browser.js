@@ -49,6 +49,14 @@ async function exercise(name, origin, file) {
       assert.match(await at('#aiBody .ref-src').innerText(), /\[1\] Synthetic library · Ch\. Arrhythmias · p\. 5 · .*Table T1/);
       assert.equal(await at('#localQuestion').inputValue(), '');
     });
+    await step('the table opens from under its reference, in the figure viewer', async () => {
+      await at('#aiBody .local-pic').click();
+      await page.waitForFunction(() => figPs && figPs.opener && figPs.opener.isOpen);
+      assert.match(await at('.pswp__figv-cap').innerText(), /T1 · p\. 5/);
+      assert.equal(await page.evaluate(() => [...document.querySelectorAll('.pswp__img')].some(i => i.naturalWidth === 8)), true);
+      await at('.pswp__button--close').click();
+      await page.waitForFunction(() => !document.querySelector('.pswp'));
+    });
     await step('only the typed question is sent', () =>
       assert.deepEqual(asked, [{question:'What count does the table list for amber?'}]));
     await step('a missing row is not answered and has no reference', async () => {

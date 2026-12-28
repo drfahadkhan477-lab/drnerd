@@ -140,9 +140,29 @@ class Ask(unittest.TestCase):
         citation = self.chunks[1].citation()
         del citation["id"]
         self.assertEqual(result.json(), {"status": "answered", "answer": self.claim["text"] + " [1]",
-                                        "citations": [{"ref": 1, **citation}]})
-        self.model.verify.assert_called_once()
+                                        "citations": [{"ref": 1, **citation}], "pictures": []})
         self.assertNotIn("evidence", result.text)
+
+    def test_pictures_come_from_the_file_by_name_and_only_with_an_answer(self):
+        from tools.apex_figures import pack, Pictures
+        self.assertEqual(self.client.get("/picture", params={"name": "T1"}).status_code, 404)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "pictures.bin"
+            path.write_bytes(pack("Synthetic library", [("T1", "5", b"a picture", 8, 6), ("T9", "9", b"another", 8, 6)]))
+            client = self.api(pictures=Pictures(path))
+            self.assertEqual(client.post("/ask", json={"question": "amber"}).json()["pictures"],
+                             [{"ref": 1, "name": "T1", "page": "5", "number": 0}])
+            shown = client.get("/picture", params={"name": "T1", "number": 0})
+            self.assertEqual((shown.content, shown.headers["content-type"], shown.headers["cache-control"]),
+                             (b"a picture", "image/webp", "no-store"))
+            for name, number in (("T1", 1), ("T1", -1), ("T2", 0), (str(path), 0), ("../pictures.bin", 0)):
+                refused = client.get("/picture", params={"name": name, "number": number})
+                self.assertEqual((refused.status_code, refused.json()), (404, {"detail": "No such picture"}))
+            path.write_bytes(path.read_bytes().replace(b"a picture", b"a pictura"))
+            self.assertEqual(client.get("/picture", params={"name": "T1"}).status_code, 503)
+            self.model.draft.return_value = {"claims": []}
+            self.assertEqual(client.post("/ask", json={"question": "amber"}).json()["pictures"], [])
+        self.model.verify.assert_called_once()
 
     def test_hybrid_and_reranking(self):
         encoder = Mock(return_value=[-1, 0])

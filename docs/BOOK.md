@@ -31,12 +31,39 @@ closest sentences, whole, and their page. No AI model runs on the iPad: it shows
 Systole must be the version on your Home Screen that holds this screen. Safari and the Home Screen app keep separate
 storage, so add the book in the one you use.
 
+## Its pictures
+
+A second file holds the book's numbered figures and tables, each with its printed caption. It is optional and large (about
+180 MB for the owner's book), and needs the PDF, PyMuPDF and Pillow:
+
+```sh
+python -m pip install pymupdf==2.3 Pillow==12.3.0
+python -m tools.apex_figures Braunwald.pdf Braunwald-book.json Braunwald-pictures.bin
+```
+
+Put it in the Files app, and after the book is in Systole tap **Add its pictures**. Results then show the pictures of the
+best passages: a passage's own figure or table, and those its words call. A tap opens one full screen, to zoom and swipe.
+
+- **How one is cut** (`tools/apex_figures.py`). A drawing belongs to the caption it stands beside, above or below, with no
+  prose between them. Anything else in the space it spans is painted white, so no neighbour shows. The page number is the
+  one printed on that page, and a picture is kept only where the book file has that figure or table on that page, or where
+  it goes on to the next.
+- **What was measured** on the owner's book: 2,411 names in the book file, 2,410 cut, as 2,452 pictures. The one missing is
+  a table set sideways. Drawing left outside every cut was looked for on all 1,438 pages with a figure. The label printed in
+  the picture was read by OCR on a random sample, and was the label it is filed under each time. Nobody has looked at every
+  picture: its caption is in it, so read that before you rely on it.
+- WebP pictures need iPadOS 14. An older one shows that the figure would not load.
+
+The tutor on your computer shows the same pictures under an answer's references: add `--pictures Braunwald-pictures.bin`
+to its arguments (`docs/APEX-ASK.md`).
+
 ## Where the book goes
 
 - The file is licensed text. Keep it out of Git and off any website. No build, deploy or backup holds it.
-- The iPad keeps it in a database of its own (`systole-book`). Removing the book there deletes it. If the iPad clears
-  Systole's storage, add the file again.
-- Apex is never handed the book, and the two modules that read it cannot make a network request
+- The iPad keeps it in a database of its own (`systole-book`), and its pictures in another (`systole-figures`). Removing the
+  book there deletes both. If the iPad clears
+  Systole's storage, add the files again.
+- Apex is never handed the book, and the three modules that read them cannot make a network request
   (`tests/verify-book-pure.js`).
 
 ## What the search can do

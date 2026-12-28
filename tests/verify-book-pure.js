@@ -13,6 +13,8 @@
  *   - an excerpt holds the words looked for, a mark goes round each, and no text of a book can add a tag;
  *   - the screen says what page a passage is on, that a machine read it unless the owner has confirmed it, and
  *     lets the reader turn to the passage before and after, stopping at both ends;
+ *   - its pictures: which names a text calls, which pictures stand beside a result and a passage, and that a picture file
+ *     is kept only for its own book, a damaged one or one the device has no room for leaving none;
  *   - adding: a bad file changes nothing, a good one is kept and searched, and where it cannot be kept the screen says so;
  *   - a kept copy that is damaged is refused with a way to add it again; removing asks first;
  *   - the page hands the book to this screen and to nothing else, so neither Apex nor a backup can hold it.
@@ -24,7 +26,8 @@ const fs = require('fs');
 const path = require('path');
 const { blankComments } = require('./_source.js');
 global.window = global;                         // where the modules put themselves, and find Terms
-for (const f of ['core/terms', 'core/bookshelf', 'app/bookscreen']) require('../src/' + f + '.js');
+for (const f of ['core/terms', 'core/bookshelf', 'core/figureshelf', 'app/bookscreen']) require('../src/' + f + '.js');
+const fs2 = global.Figureshelf;
 const bs = global.Bookshelf, Scr = global.BookScreen;
 
 let passed = 0, failed = 0;
@@ -127,8 +130,8 @@ const says = f => { try { f(); return ''; } catch (e) { return e.message; } };
   ok('each word found is marked, in any form or half typed, and the rest is escaped', mk === 'A &lt;b&gt;<mark>stenotic</mark>&lt;/b&gt; valve &amp; <mark>vexillated</mark>', mk);
 
   head('the screen');
-  const kit = { bs, e, icon: n => '<i class="' + n + '"></i>', back: 'Home' };
-  const state = more => ({ state: 'ready', book, index: ix, q: '', open: null, note: '', ...more });
+  const kit = { bs, fs: fs2, e, icon: n => '<i class="' + n + '"></i>', back: 'Home' };
+  const state = more => ({ state: 'ready', book, index: ix, q: '', open: null, note: '', pics: null, work: '', ...more });
   const none = Scr.screenHtml(state({ state: 'none', book: null, index: null }), kit);
   ok('with no book: a button that adds one, that it stays on the device, and no search box', /data-action="bookAdd"/.test(none) && /stays here/.test(none) && !/<input/.test(none));
   ok('while it opens it says so, and offers nothing', /Opening your book/.test(Scr.screenHtml(state({ state: 'busy' }), kit)) && !/bookAdd/.test(Scr.screenHtml(state({ state: 'busy' }), kit)));
@@ -151,11 +154,28 @@ const says = f => { try { f(); return ''; } catch (e) { return e.message; } };
   const off = h => [/data-i="-?\d+" disabled>Previous/.test(h), /data-i="\d+" disabled>Next/.test(h)].join();
   ok('the way to the passage before stops at the first, and to the one after at the last', off(first) === 'true,false' && off(tab) === 'false,false' && off(end) === 'false,true', [first, tab, end].map(off).join(' '));
 
+  head('its pictures');
+  const album = { title: BOOK.title, type: 'image/webp', at: 0, pics: [['Table 2.1', '21', 80, 60, 1, ''], ['2-4', '22', 80, 60, 1, ''], ['Figure 1.2', '9', 80, 60, 1, ''], ['Figure 1.2', '10', 80, 60, 1, ''], ['eFigure 1.4', '9.e1', 80, 60, 1, ''],
+    ['Figure 1.5', '11', 80, 60, 1, ''], ['Figure 1.6', '11', 80, 60, 1, '']] };
+  const names = fs2.names(album), calls = t => fs2.called(t, names).join();
+  ok('a name with two pictures has both, in their order', names.get('Figure 1.2').join() === '2,3' && names.size === 6);
+  ok('a text calls figures and tables as print does: Figs., a panel, an electronic one, a list and a run', calls('(Fig. 1.2A; see Table 2.1)') === 'Figure 1.2,Table 2.1' && calls('eFigs. 1.4 and 1.2') === 'eFigure 1.4' &&
+    calls('Figures 1.2, 1.5, and e1.4.') === 'Figure 1.2,Figure 1.5,eFigure 1.4' && calls('Figs. 1.2 to 1.6') === 'Figure 1.2,Figure 1.5,Figure 1.6', [calls('(Fig. 1.2A; see Table 2.1)'), calls('eFigs. 1.4 and 1.2'), calls('Figures 1.2, 1.5, and e1.4.'), calls('Figs. 1.2 to 1.6')].join(' | '));
+  ok('and nothing where a number is not a figure\'s, or no picture has that name', !calls('A dose of 1.2 mg, Fig. 9.9, Tablet 2.1') && !calls('Config 1.2'));
+  const drawnBook = { ...book, passages: book.passages.map((p, i) => i === 0 ? p.slice(0, 6).concat(p[6] + ' See Fig. 1.2.') : p) }, pics = { list: album, names };
+  const shownIn = h => (h.match(/data-pic="\d+"/g) || []).join().replace(/data-pic="|"/g, '');
+  const at0 = more => Scr.screenHtml(state({ book: drawnBook, pics, ...more }), kit);
+  ok('the results bring the pictures of what was found, each a button that names it and its page', shownIn(at0({ q: 'violet' })) === '0' && /data-action="bookPic" data-i="0" aria-label="Open Table 2\.1 · p\. 21"/.test(at0({ q: 'violet' })) && shownIn(at0({ q: 'reviewed' })) === '2,3');
+  ok('a passage brings those it calls, and a caption its own, large', shownIn(at0({ open: 0 })) === '2,3' && !/book-pic own/.test(at0({ open: 0 })) && /class="book-pic own"[^>]*data-i="0"/.test(at0({ open: 3 })) && shownIn(at0({ open: 2 })) === '');
+  ok('with no picture file there is none, and the screen offers to add one', shownIn(Scr.screenHtml(state({ q: 'violet' }), kit)) === '' && />Add its pictures</.test(Scr.screenHtml(state({}), kit)) && />Replace a file</.test(at0({})));
+  ok('no name in a picture file can add a tag', !/<b>/.test(Scr.screenHtml(state({ pics: { list: { ...album, pics: [['Table 2.1', '<b>', 1, 1, 1, '']] }, names }, q: 'violet' }), kit)));
+
   head('adding, opening and removing');
   const world = (store, more = {}) => {
-    const w = { B: { state: '', book: null, index: null, q: '', open: null, note: '' }, screen: 'home', toasts: [], persisted: 0, kept: store };
+    const w = { B: { state: '', book: null, index: null, q: '', open: null, note: '', pics: null, work: '' }, pics: null, screen: 'home', toasts: [], persisted: 0, kept: store };
+    const shelf = { ...fs2, load: async () => w.pics, clear: async () => { w.pics = null; }, head: async f => { if (f.bad) throw new Error('This picture file is damaged.'); return f; }, add: async (f, tell) => { w.said = []; tell(1, 7); w.said.push(w.B.work); if (f.full) throw new Error('QuotaExceededError'); w.pics = f; return f; } };
     const fake = { ...bs, load: async () => w.kept, save: async t => { w.kept = t; }, clear: async () => { w.kept = null; }, ...more };
-    w.env = { state: () => w.B, bs: () => fake, kit: () => kit, render: () => {}, screen: s => { w.screen = s; }, at: () => w.screen, top: () => {},
+    w.env = { state: () => w.B, bs: () => fake, fs: () => shelf, kit: () => kit, render: () => {}, screen: s => { w.screen = s; }, at: () => w.screen, top: () => {},
       toast: m => w.toasts.push(m), text: async f => f, persist: () => { w.persisted++; } };
     return w;
   };
@@ -174,24 +194,33 @@ const says = f => { try { f(); return ''; } catch (e) { return e.message; } };
   ok('a kept book opens by itself', w.B.state === 'ready' && w.B.book.title === BOOK.title);
   w = world('{"format":"systole-book"'); await Scr.go(w.env);
   ok('a damaged copy is not searched: the screen says to add its file again', w.B.state === 'none' && /Add its file again/.test(w.B.note));
+  w = world(make()); await Scr.go(w.env);
+  const add = async f => { await Scr.takePics(w.env, f); return w.toasts[w.toasts.length - 1]; };
+  ok('pictures are kept for this book, the screen counting them meanwhile', /on this device/.test(await add(album)) && w.B.pics.names.size === 6 && /1 of 7/.test(w.said[0]) && !w.B.work && w.persisted === 1, w.said[0]);
+  ok('a damaged picture file, or another book\'s, changes nothing and says why', /damaged/.test(await add({ bad: 1 })) && /another book: Other/.test(await add({ ...album, title: 'Other' })) && w.B.pics.list === album && !w.B.work);
+  ok('where the device has no room, there are none and it says so', /Free some space/.test(await add({ ...album, full: 1 })) && w.B.pics === null && !w.B.work);
+  w.pics = { ...album, title: 'Other' }; w.B.state = ''; await Scr.go(w.env); const theirs = w.B.pics; w.pics = album; w.B.state = ''; await Scr.go(w.env);
+  ok('kept pictures come back with their own book, and not with another', theirs === null && w.B.pics.list === album);
+  w = world(null); await Scr.go(w.env);
+  ok('with no book they are not taken', /Add the book file first/.test(await add(album)) && w.pics === null);
   w = world(null, { save: async () => { throw new Error('QuotaExceededError'); } }); await Scr.go(w.env); await Scr.take(w.env, make());
   ok('where the device will not keep it, it is searched now and the screen says until when', w.B.state === 'ready' && /only until Systole is closed/.test(Scr.screenHtml(w.B, kit)) && w.persisted === 0);
-  w = world(make()); await Scr.go(w.env);
+  w = world(make()); w.pics = album; await Scr.go(w.env);
   const buttons = () => (Scr.screenHtml(w.B, kit).match(/data-action="book\w+"/g) || []).join().replace(/data-action="book|"/g, '');
   const before = buttons(); Scr.ask(w.env, true); const asks = buttons(); Scr.ask(w.env, false);
   ok('removing asks on the screen first, and Keep it puts it back as it was', before === 'Input,Add,Ask' && asks === 'Input,Remove,Keep' && buttons() === before && w.kept !== null, before + ' / ' + asks);
   await Scr.remove(w.env);
-  ok('and a yes forgets the book here and in the store', w.kept === null && w.B.state === 'none' && w.B.book === null);
+  ok('and a yes forgets the book and its pictures here and in the store', w.kept === null && w.B.state === 'none' && w.B.book === null && w.pics === null && w.B.pics === null);
 
   head('and nothing else is handed it');
   const page = blankComments(read('app/systole.html'));
-  const lines = page.split('\n').filter(l => /\bBOOK\b|\bBOOK_ENV\b|\bBookshelf\b/.test(l));
-  ok('the page names the book only in its own section and in the actions that call it', lines.length === 11 && lines.every(l => /^(const BOOK|function buildBook|  book\w+:|  goBook:)/.test(l)), lines.length + ' lines');
+  const lines = page.split('\n').filter(l => /\bBOOK\b|\bBOOK_ENV\b|\bBookshelf\b|\bFigureshelf\b/.test(l));
+  ok('the page names the book only in its own section and in the actions that call it', lines.length === 13 && lines.every(l => /^(const BOOK|function buildBook|function attachEvents|  book\w+:|  goBook:)/.test(l)), lines.length + ' lines');
   const others = ['src/app', 'src/core', 'src/lab', 'src/ui', 'src/worker'].flatMap(d => fs.readdirSync(path.join(__dirname, '..', d)).filter(f => f.endsWith('.js')).map(f => d + '/' + f))
-    .filter(f => !/book(shelf|screen)\.js$/.test(f)).filter(f => /\bBOOK\b|Bookshelf|systole-book/.test(blankComments(read(f))));
+    .filter(f => !/(book|figure)(shelf|screen)\.js$/.test(f)).filter(f => /\bBOOK\b|Bookshelf|Figureshelf|systole-(book|figures)/.test(blankComments(read(f))));
   ok('and no other module names it, so Apex and the backup have no way to it', !others.length, others.join(', '));
-  const own = ['src/core/bookshelf.js', 'src/app/bookscreen.js'].map(f => blankComments(read(f))).join('\n');
-  ok('the two modules have no way to send anything', !/fetch|XMLHttpRequest|sendBeacon|WebSocket|localStorage|Apex[A-Z.]/.test(own));
+  const own = ['src/core/bookshelf.js', 'src/core/figureshelf.js', 'src/app/bookscreen.js'].map(f => blankComments(read(f))).join('\n');
+  ok('the three modules have no way to send anything', !/fetch|XMLHttpRequest|sendBeacon|WebSocket|localStorage|Apex[A-Z.]/.test(own));
 
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);

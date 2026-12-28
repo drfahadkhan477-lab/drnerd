@@ -74,6 +74,11 @@ starts Tailscale Serve last and stops it first. It refuses a port that already h
 route, and it never uses Funnel. To start at sign-in, have Task Scheduler (Windows),
 launchd (macOS) or a systemd user unit call the same `run` command.
 
+To see a cited figure or table, cut the book's pictures once (`docs/BOOK.md`, "Its pictures") and add
+`"--pictures", "/private/Braunwald-pictures.bin"` to the arguments. **View Figure 12.3** then stands under the reference
+whose passage it belongs to, or whose words call it. `GET /picture` gives one picture by the name in that file's own list,
+under the same access rules as `/ask`; the model is never given one.
+
 On Windows use PowerShell, `py -3.12 -m venv .venv`, `.venv\Scripts\Activate.ps1`,
 `$env:BOOK` in place of `$BOOK`, and full paths with `/` or doubled `\` in the JSON.
 
