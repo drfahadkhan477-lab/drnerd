@@ -398,6 +398,8 @@ jobs:
         run: node scripts/pooled.js node tests/verify-echoversions-pure.js
       - name: a heart named wrongly comes back by FSRS, and a question offers its heart from its topics or its chapter (18 checks)
         run: node scripts/pooled.js node tests/verify-echostudy-pure.js
+      - name: topics are worked out on the owner's machine, nothing of a question is written or printed, and the build uses only what is sure or said (23 checks)
+        run: node scripts/pooled.js node tests/verify-tagtopics-pure.js
       - name: Echo Studio heart sounds timed to the picture beat, with murmurs only in the valve window that makes them (16 checks)
         run: node scripts/pooled.js node tests/verify-echo-sound-pure.js
       - name: the notes search ranks, quotes and escapes (24 checks)

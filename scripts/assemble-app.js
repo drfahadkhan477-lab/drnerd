@@ -54,6 +54,7 @@ const { bakePearls } = require('./pearl-bake.js');
 const { loadMedicalAsset, inlineMedicalHeart } = require('./medical-asset.js');
 const { gitCommit, stampBuffer, STAMP_RE, release } = require('./stamp.js');
 const { replaceWhole } = require('./atomic.js');
+const Topics = require('./tag-topics.js');
 
 const ROOT = path.join(__dirname, '..');
 const IMGS_RE = /\nconst IMGS=(\{[\s\S]*?\});\n/;
@@ -142,9 +143,38 @@ function singleFileBank(questions) {
   });
 }
 
-/* producers({ exportHtml | bank, refsDir, imagesDir, root }) → resolve(kind, name)
-   Each value is computed once, on first use. bank is readBank()'s. */
-function producers({ exportHtml, bank, refsDir = REFS_DIR, imagesDir = IMAGES_DIR, root = ROOT }) {
+/* The questions of the source, with ACCSAP's corrections and flags where the
+   bank is ACCSAP 12's. */
+function sourceQuestions({ exportHtml, bank }, which) {
+  /* A bank may have been through a build already (extract-content.js
+     writes one from a built app), so its keys are corrected only if they
+     are not; the export never has, and its corrections are asserted. */
+  if (bank) {
+    const qs = singleFileBank(bank.questions);
+    if (isAccsap(which)) try {
+      ensureKeyCorrections(qs);
+      applyContentFlags(qs);
+    } catch (e) {
+      /* The default is a guess about a bank that did not say. Say so,
+         and how to make it say. */
+      if (!bank.manifest.bank) e.message += `\n  This bank's manifest names no bank, so it was built as ${ACCSAP.name}'s, whose corrections do not fit it.` +
+        `\n  If it is another bank, name it in manifest.json: "bank": { "id": "your-bank", "name": "Your bank" } (docs/CONTENT-SCHEMA.md).`;
+      throw e;
+    }
+    return qs;
+  }
+  const m = ALL_Q_RE.exec(exportHtml);
+  if (!m) throw new Error('the export has no "const ALL_Q=" line');
+  const qs = JSON.parse(m[1]);
+  ensureKeyCorrections(qs);
+  applyContentFlags(qs);
+  return qs;
+}
+
+/* producers({ exportHtml | bank, refsDir, imagesDir, root, tag }) → resolve(kind, name)
+   Each value is computed once, on first use. bank is readBank()'s. tag(questions, bank id),
+   where there is one, puts the owner's topics on them (scripts/tag-topics.js). */
+function producers({ exportHtml, bank, refsDir = REFS_DIR, imagesDir = IMAGES_DIR, root = ROOT, tag = null }) {
   /* The export is ACCSAP 12's by what it is; a bank says, or is ACCSAP 12's. */
   const which = bank ? bankOf(bank.manifest) : ACCSAP;
   const repo = Slots.repoResolver(null, root);
@@ -152,28 +182,8 @@ function producers({ exportHtml, bank, refsDir = REFS_DIR, imagesDir = IMAGES_DI
   const once = (key, fn) => { if (!made.has(key)) made.set(key, fn()); return made.get(key); };
   const PAYLOAD = {
     ALL_Q: () => {
-      /* A bank may have been through a build already (extract-content.js
-         writes one from a built app), so its keys are corrected only if they
-         are not; the export never has, and its corrections are asserted. */
-      if (bank) {
-        const qs = singleFileBank(bank.questions);
-        if (isAccsap(which)) try {
-          ensureKeyCorrections(qs);
-          applyContentFlags(qs);
-        } catch (e) {
-          /* The default is a guess about a bank that did not say. Say so,
-             and how to make it say. */
-          if (!bank.manifest.bank) e.message += `\n  This bank's manifest names no bank, so it was built as ${ACCSAP.name}'s, whose corrections do not fit it.` +
-            `\n  If it is another bank, name it in manifest.json: "bank": { "id": "your-bank", "name": "Your bank" } (docs/CONTENT-SCHEMA.md).`;
-          throw e;
-        }
-        return JSON.stringify(qs);
-      }
-      const m = ALL_Q_RE.exec(exportHtml);
-      if (!m) throw new Error('the export has no "const ALL_Q=" line');
-      const qs = JSON.parse(m[1]);
-      ensureKeyCorrections(qs);
-      applyContentFlags(qs);
+      const qs = sourceQuestions({ exportHtml, bank }, which);
+      if (tag) tag(qs, which.id);
       return JSON.stringify(qs);
     },
     IMGS: () => {
@@ -256,10 +266,14 @@ if (require.main === module) (async () => {
     const out = opt('--out') || path.join(ROOT, 'build', 'systole.assembled.html');
     const bank = isBankSource(source) ? await readBank(source) : null;
     const rel = release();
+    /* Topics worked out on this machine for this source, if there are any. They are looked for beside it and nowhere else, so
+       a synthetic build never meets the owner's. */
+    let tagged = null;
+    const tag = (qs, id) => { tagged = Topics.applyTopics(qs, id, Topics.fileFor(source)); };
     /* The mechanical hero, as the split build packages it (SYSTOLE_HERO_GLB= for the anatomical heart only). Not in a
        comparison with the chain's output, which never had it. */
     const mechanical = opt('--compare') ? null : loadMedicalAsset(process.env.SYSTOLE_HERO_GLB);
-    const r = assembleApp({ shell: fs.readFileSync(shellFile, 'utf8'), commit: rel.commit, semver: rel.semver, mechanical, resolve: producers({
+    const r = assembleApp({ shell: fs.readFileSync(shellFile, 'utf8'), commit: rel.commit, semver: rel.semver, mechanical, resolve: producers({ tag,
       exportHtml: bank ? null : fs.readFileSync(source, 'utf8'), bank,
       refsDir: opt('--refs') ? path.resolve(opt('--refs')) : undefined,
       imagesDir: opt('--ref-images') ? path.resolve(opt('--ref-images')) : undefined,
@@ -271,6 +285,8 @@ if (require.main === module) (async () => {
     console.log(`${rel.text}\nassembled → ${path.relative(ROOT, out)}  (${(r.out.length / 1e6).toFixed(2)} MB, release ${rel.semver}, digest ${r.digest})` +
       (bank ? `\n  from the bank in ${path.relative(ROOT, source) || '.'}: ${bankOf(bank.manifest).name}, ${bank.questions.length} questions, ${bank.figures.size} figures` +
               (isAccsap(bankOf(bank.manifest)) ? '' : '; no ACCSAP correction or flag applies to it') : ''));
+    if (tagged) console.log(tagged.other ? `  topics.json is for the bank ${tagged.other}, so none of it was used`
+      : `  topics: ${tagged.used} questions tagged with a heart, ${tagged.waiting} waiting for you to look at${tagged.gone ? `, ${tagged.gone} not in this bank` : ''} (scripts/tag-topics.js)`);
     const cmp = opt('--compare');
     if (cmp) {
       const c = compareToChain(fs.readFileSync(cmp), r.unstamped);
@@ -285,4 +301,4 @@ if (require.main === module) (async () => {
   }
 })();
 
-module.exports = { producers, assembleApp, compareToChain, unstampShell, readBank, singleFileBank, isBankSource };
+module.exports = { producers, assembleApp, compareToChain, unstampShell, readBank, singleFileBank, isBankSource, findSource, sourceQuestions };
