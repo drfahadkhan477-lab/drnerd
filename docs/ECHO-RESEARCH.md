@@ -172,7 +172,7 @@ The studio facade can choose a drawn heart, a view that heart names, a picture m
 
 ## Prosthetic mitral stenosis
 
-A stenotic mitral prosthesis is drawn beside the native stenosis. Its orifice is wider than the held native stenosis, its leaflets do not dome, and its diastolic jet is slower than that native heart. The held stenosis and leak numbers are not moved. Left atrial mean pressure is not a wedge pressure. The drawing has had no clinical review.
+A stenotic mitral prosthesis is drawn beside the native stenosis. Its orifice is wider than the held native stenosis, its leaflets do not dome, and its diastolic jet is slower than that native heart. Its half-time is shown and sent to the calculator, but no area is worked out from it, because 220 divided by the half-time is a formula for native valves. The held stenosis and leak numbers are not moved. Left atrial mean pressure is not a wedge pressure. The drawing has had no clinical review.
 
 ## Filling patterns and a regional wall
 
