@@ -56,13 +56,15 @@ const key = (what, value, on, label, cls) => '<button type="button" class="echo-
 function readout(k, v) {
   if (k === 'depth') return v + ' cm'; if (k === 'gain') return (v > 0 ? '+' : '') + v + ' dB'; return Math.round(v) + '°';
 }
+/* What Freeze does next, with the clock's own marks (EchoUI.playHtml's). */
+const freezeHtml = (frozen, ic) => (typeof ic === 'function' ? ic(frozen ? 'play' : 'pause', 'icon-sm') : '') + '<span>' + (frozen ? 'Unfreeze' : 'Freeze') + '</span>';
 function html(state, icon) {
   const s = simOf(state), d = root.Echo.DISEASES.find(x => x.id === heartOf(state)), ic = typeof icon === 'function' ? icon : () => '';
   const dial = q => '<label class="sim-dial' + (q[0] === 'cursor' && s.mode !== 'doppler' && s.mode !== 'motion' ? ' sim-off' : '') + '"><span>' + q[1] + '</span><output>' + readout(q[0], s[q[0]]) + '</output><input type="range" data-dial="' + q[0] + '" min="' + q[2] + '" max="' + q[3] + '" step="' + q[4] + '" value="' + Math.round(s[q[0]]) + '" aria-label="' + q[1] + '"></label>';
   return '<div class="echo-ref-tab sim">' + root.EchoUI.diseaseListHtml(state.disease, asking(state), state) +
     '<div class="sim-rig"><section class="sim-machine" aria-label="Ultrasound machine"><header class="sim-bar"><b>' + esc(asking(state) ? 'Unknown heart' : d ? d.name : 'Normal heart') + '</b><span class="sim-tag">Simulated</span></header>' +
     '<div class="sim-screen"></div><div class="sim-keys"><span class="echo-seg" role="group" aria-label="Picture">' + MODES.map(m => key('mode', m[0], s.mode === m[0], m[1])).join('') + '</span>' +
-    key('freeze', '', s.frozen === true, 'Freeze') + key('names', '', s.names, 'Names') + '</div></section>' +
+    key('freeze', '', s.frozen === true, freezeHtml(s.frozen === true, ic)) + key('names', '', s.names, 'Names') + '</div></section>' +
     '<section class="sim-patient" aria-label="Patient"><div class="sim-room"><p class="sim-wait" role="status">Bringing in the patient…</p></div><div class="sim-keys"><span class="echo-seg" role="group" aria-label="Look from">' + key('look', 'front', null, 'Front') + key('look', 'side', null, 'Left side') + '</span>' + key('inside', '', s.inside, 'See inside') + '</div></section></div>' +
     '<section class="sim-desk" aria-label="Probe and picture controls"><div class="sim-sites" role="group" aria-label="Put the probe at">' + SITES.map(w => key('site', w[0], null, w[1])).join('') + '</div><div class="sim-dials">' + DIALS.map(dial).join('') + '</div></section>' +
     '<section class="sim-find"><h2>Find a view</h2><div class="echo-views" role="group" aria-label="View to find">' + Object.keys(NAMES).map(v => key('goal', v, s.goal === v, goalLabel(s, v))).join('') + '</div>' +
@@ -226,7 +228,7 @@ function build(env) {
     if (sim().frozen === null) sim().frozen = !!page.env.reducedMotion();
     if (sizes) sizes.disconnect(); if (sight) sight.disconnect(); fingers.clear(); sliding = false; host = screen; room = bed; seen = shown[0] = shown[1] = true;
     screen.appendChild(canvas); bed.textContent = ''; bed.appendChild(body.canvas); if (!body.ok) { const p = doc.createElement('p'); p.className = 'sim-wait'; p.textContent = 'This device cannot draw the patient in 3D. The buttons and sliders still move the probe.'; bed.appendChild(p); }
-    const f = at('[data-sim="freeze"]'); f.setAttribute('aria-pressed', String(sim().frozen)); f.textContent = sim().frozen ? 'Unfreeze' : 'Freeze';
+    const f = at('[data-sim="freeze"]'); f.setAttribute('aria-pressed', String(sim().frozen)); f.innerHTML = freezeHtml(sim().frozen, page.env.icon);
     spoken = ''; measure(); if (sizes) sizes.observe(screen); if (sight) { sight.observe(canvas); sight.observe(body.canvas); } wake();
   }
   function detach() { stop(); if (sizes) sizes.disconnect(); if (sight) sight.disconnect(); if (canvas.parentNode) canvas.parentNode.removeChild(canvas); if (body.canvas.parentNode) body.canvas.parentNode.removeChild(body.canvas); host = room = null; glide = null; }
@@ -253,7 +255,7 @@ function build(env) {
   function press(what, value, b) {
     const s = sim(), deck = host.closest('.sim'), mark = q => deck.querySelectorAll('[data-sim="' + q + '"]').forEach(x => x.setAttribute('aria-pressed', String(x.getAttribute('data-value') === (s[q] || ''))));
     if (what === 'mode') { s.mode = value; mark('mode'); deck.querySelector('[data-dial="cursor"]').parentNode.classList.toggle('sim-off', value !== 'doppler' && value !== 'motion'); }
-    else if (what === 'freeze') { s.frozen = !s.frozen; b.setAttribute('aria-pressed', String(s.frozen)); b.textContent = s.frozen ? 'Unfreeze' : 'Freeze'; }
+    else if (what === 'freeze') { s.frozen = !s.frozen; b.setAttribute('aria-pressed', String(s.frozen)); b.innerHTML = freezeHtml(s.frozen, page.env.icon); }
     else if (what === 'names' || what === 'inside') { s[what] = !s[what]; b.setAttribute('aria-pressed', String(s[what])); }
     else if (what === 'look') body.look(value);
     else if (what === 'goal' || what === 'next') { s.goal = what === 'next' ? next(s) : value || null; s.run = null; mark('goal'); }

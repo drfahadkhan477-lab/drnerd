@@ -9,11 +9,15 @@
   --echo-top:calc(var(--navh) + var(--sat) + 8px)}
 /* The Apex button floats over the foot of the screen. The picture's controls, the notes and the calculator end before it. */
 .echo-console,.echo-notes,.echo-calc{padding-right:calc(7.5rem + env(safe-area-inset-right));box-sizing:border-box}
+/* On a phone the button is a circle (home.css), and they end nearer the edge. */
+@media(max-width:699px){.echo-console,.echo-notes,.echo-calc{padding-right:calc(4rem + env(safe-area-inset-right))}}
 /* In portrait the page's column scrolls under the bar, not the window (apex.css). */
 @media(min-width:700px) and (orientation:portrait){
   .echo-studio{--echo-top:8px}
-  /* The educational banner takes a line above the picture; the portrait fan shrinks so the mode, speed and stop keys stay on the first screen. */
-  #shell:not(.ai-open) .echo-studio .echo-screen{max-width:min(100%, calc((100vh - var(--navh) - var(--sat) - 36rem) * 1.32))}
+  /* The educational banner takes a line above the picture; the portrait fan shrinks so the mode, speed and stop keys stay on the first screen.
+     The screen keeps its column's width and only its height gives way, so nothing shows beside it while it is held. */
+  #shell:not(.ai-open) .echo-studio .echo-screen{max-width:none}
+  #shell:not(.ai-open) .echo-studio .echo-screen::before{padding-top:min(75.5%, calc(100vh - var(--navh) - var(--sat) - 36rem))}
 }
 
 .echo-edu{margin:6px 0 0;padding:6px 10px;border:1px solid var(--border);border-radius:12px;background:var(--amber-bg);color:var(--amber-ink);font-size:var(--t-tiny);font-weight:600}
@@ -121,17 +125,22 @@
   #shell:not(.ai-open) .echo-studio{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-items:end}
   #shell:not(.ai-open) .echo-studio>*{grid-column:1/-1}
   #shell:not(.ai-open) .echo-studio>.sb-back{justify-self:start}
-  #shell:not(.ai-open) .echo-studio>.page-head{grid-column:1}
-  #shell:not(.ai-open) .echo-studio>.echo-tabs{grid-column:2;margin:0 0 8px}
+  /* The banner and the tabs share a row, under a heading that has the whole width for its line: the height is the picture's. */
+  #shell:not(.ai-open) .echo-studio .page-sub{max-width:none}   /* held to 60ch it was one line in Chromium and two in WebKit */
+  #shell:not(.ai-open) .echo-studio>.echo-edu{grid-column:1;align-self:center;justify-self:start;margin:0 0 var(--s2)}
+  #shell:not(.ai-open) .echo-studio>.echo-tabs{grid-column:2;margin:0 0 var(--s2)}
   #shell:not(.ai-open) .echo-studio>.echo-more{grid-column:1/-1;margin:12px 0}
   #shell:not(.ai-open) .echo-live{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);column-gap:26px;align-items:start}
   #shell:not(.ai-open) .echo-stage{display:block;position:-webkit-sticky;position:sticky;top:var(--echo-top)}
   #shell:not(.ai-open) .echo-stage .echo-screen{position:relative;top:auto;box-shadow:none}
   #shell:not(.ai-open) .echo-notes>.echo-views{margin-top:0}
-  /* First paint at 1180×820: the picture is held to the room left above the mode, speed and stop keys. A shorter landscape window keeps a usable picture, and the keys are reached by scrolling. */
-  #shell:not(.ai-open) .echo-screen{max-width:min(100%, max(240px, calc((100vh - var(--navh) - var(--sat) - 36.5rem) * 1.325)))}
-  /* Beside a question, or its answer, the picture is what is worked on: it takes its column. */
-  #shell:not(.ai-open) .echo-asked .echo-screen{max-width:min(100%, max(240px, calc((100vh - var(--navh) - var(--sat) - 17rem) * 1.325)))}
+  /* The picture takes its column (the owner's choice, December 2026: held above every key it was 240 px wide on an 11-inch iPad). Its height
+     leaves Play and the slider on the first screen; the mode, speed and stop keys are a short scroll away, with the picture still held over them.
+     A shorter window keeps the width and draws the fan smaller in it. */
+  #shell:not(.ai-open) .echo-screen{max-width:none}
+  #shell:not(.ai-open) .echo-screen::before{padding-top:min(75.5%, max(240px, calc(100vh - var(--navh) - var(--sat) - 22.5rem)))}
+  /* Beside a question, or its answer, there is no heading's height to leave room for. */
+  #shell:not(.ai-open) .echo-asked .echo-screen::before{padding-top:min(75.5%, max(240px, calc(100vh - var(--navh) - var(--sat) - 17rem)))}
   /* The notes column is the narrow one, and Apex keeps 7.5 rem of it: the chest stands over the instructions, so the values have the card. */
   #shell:not(.ai-open) .echo-get{grid-template-columns:minmax(0,1fr)}
   #shell:not(.ai-open) .echo-get .echo-chest{max-width:112px;margin:0 auto}
@@ -372,7 +381,7 @@
   .sim-rig{grid-template-columns:minmax(0,1fr)}
   .sim-screen{height:272px}
   .sim-room{height:300px;flex:none}
-  .sim-keys{padding-right:calc(6.5rem + env(safe-area-inset-right))}
+  .sim-keys{padding-right:calc(4rem + env(safe-area-inset-right))}
   .sim .sim-keys .echo-key{padding:8px;white-space:nowrap}
   .sim-dials,.sim-sites{grid-template-columns:minmax(0,1fr)}
 }
