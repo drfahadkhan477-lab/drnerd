@@ -46,10 +46,9 @@
  * WHAT IS DELIBERATELY LEFT ALONE. HEA_3, HEA_40 and HEA_56 also use lettered
  * options, and all three DO ship their panels (HEA_56 has one per option), so
  * the fellow can see what is being asked — flagging them would be noise on
- * questions that work. COR_102 and VAL_65 were counted with them, and are not
- * like them: the figures they ship belong to the commentary, and their option
- * panels are missing too. That was found with COR_108's and is the owner's to
- * decide. Nothing else in the bank has ex:"" — COR_85 is the only item of this
+ * questions that work. COR_102 and VAL_65 were counted with them for months, and
+ * are not like them: the figures they ship belong to the commentary, and their
+ * option panels are missing too, so they are below. Nothing else in the bank has ex:"" — COR_85 is the only item of this
  * kind.
  */
 'use strict';
@@ -82,6 +81,20 @@ const FLAGS = [
     flag: NO_PANELS,
     why: 'imgopt is set and there is no figure; options are "ECG A" through "ECG E". ' +
          'The export flags it, in words that blame the source PDF.',
+  },
+  {
+    id: 'COR_102',
+    wantFigs: 1,
+    until: hasPanels('COR_102'),
+    flag: NO_PANELS,
+    why: 'imgopt is set and the one figure is the commentary\'s; the five panels are missing.',
+  },
+  {
+    id: 'VAL_65',
+    wantFigs: 2,
+    until: hasPanels('VAL_65'),
+    flag: NO_PANELS,
+    why: 'imgopt is set and both figures are the commentary\'s; the five panels are missing.',
   },
   /* ── three stems that ask about a picture the export does not carry ──────
      Found by tools/figure-audit.js on the first full run of it against a real

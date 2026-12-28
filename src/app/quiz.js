@@ -313,7 +313,8 @@ function screenHtml(S, LOG, CH_COLORS, kit){
    They were the page's figLabel() and buildFigures(), which keep their names as one line each; the page still
    fills the figure zone with them after the layout is decided, and toggleZoom() still turns a card in place. */
 function figLabel(q,i,n){
-  if(q.imgopt && n===q.o.length) return q.o[i].t;          // "ECG A", "PV loop B" …
+  const own=n-q.o.length;                                  // figures that come before one for each option
+  if(q.imgopt && own>=0 && i>=own) return q.o[i-own].t;    // "ECG A", "PV loop B" …
   return n>1 ? 'Figure '+(i+1) : 'Figure';
 }
 function figuresHtml(q,src,at,kit){

@@ -103,7 +103,7 @@ head('loud, not silent: a question the export has since fixed must fail the buil
     if (f.wantFigs != null) {
       const bank = clone();
       const q = bank.find(x => x.id === f.id);
-      q.figs = ['now-shipped.webp'];
+      q.figs = Array(f.wantFigs + 1).fill('now-shipped.webp');
       let threw = false;
       try { applyContentFlags(bank); } catch (_) { threw = true; }
       ok(`${f.id}: a figure appearing where none was recorded throws rather than re-flagging silently`, threw);
@@ -135,8 +135,9 @@ head('the general rule: any FUTURE occurrence of either defect must be caught au
      (buildQuiz, the per-chapter figure count, TOTAL_IMG) reads img
      everywhere a question's figure count actually matters — figs would have
      flagged all three of them as broken when none of them are. COR_102 and
-     VAL_65 pass this too and should not: the figures they count are the
-     commentary's, which no count can tell from the options'. */
+     VAL_65 would pass this with nothing done, and should not: the figures they
+     count are the commentary's, which no count can tell from the options'. They
+     are held by name, in FLAGS. */
   const unresolvedImgopt = REAL_BANK.filter(q =>
     q.imgopt && !q.img && !q.bad && !q.flag);
   ok('no question ships with imgopt set, no figure, and no bad/flag notice',
