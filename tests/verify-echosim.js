@@ -12,7 +12,8 @@
  *   - the machine's canvas and the patient's are in their places, both with something on them, and the heart beats;
  *   - a drag on the body slides the probe, one beside it looks round the patient and leaves the probe; arrow keys slide it by
  *     the reader's own left and right; a slider turns it and says so; each of these changes the picture;
- *   - Show me brings the probe to the view, says it is held and what to look for, for every view there is to find;
+ *   - Show me glides the probe from one window to another; and, with Reduce Motion on, is at once at every view there is to
+ *     find, says it is held and what to look for;
  *   - Freeze stops the frames and the pixels; Doppler reads a stenosis from the apex; M-mode has its strip;
  *   - another diagnosis, and another tab and back, keep the probe where it was; the tab it left asks for no frame;
  *   - See inside changes the patient; with no WebGL it says so, and the sliders still move the probe;
@@ -112,8 +113,10 @@ const HELPERS = () => {
 
   head('finding a view');
   {
-    const views = await page.evaluate(async () => { const out = []; for (const id of Object.keys(EchoSimUI.NAMES)) { __sim.press('goal', id); __sim.press('show'); await __sim.rest(); out.push([id, __sim.st().found.score, document.querySelector('.sim-cue').textContent, document.querySelector('.sim-find').classList.contains('sim-held')]); } return out; });
-    ok('Show me brings the probe to every view, and it is said to be held, with what to look for', views.length === 10 && views.every(v => v[1] >= 95 && /^That is the view\. Look for ./.test(v[2]) && v[3]), J(views.map(v => [v[0], v[1]])));
+    /* The glide itself, once and between two windows: the whole of it is drawn, which on a runner with no graphics card is seconds
+       a view. That Show me comes to every view is asked below with Reduce Motion on, where the probe is there at once. */
+    const glide = await page.evaluate(async () => { __sim.press('goal', 'plax'); __sim.press('show'); await __sim.rest(); const a = __sim.st().pose; __sim.press('goal', 'a4c'); __sim.press('show'); const mid = []; for (let i = 0; i < 400 && __sim.st().moving; i++) { const s = __sim.st().pose; mid.push(Math.hypot(s.x - a.x, s.y - a.y)); await __sim.wait(25); } await __sim.rest(); const b = __sim.st(), way = Math.hypot(b.pose.x - a.x, b.pose.y - a.y); return { way, between: new Set(mid.filter(d => d > way * 0.02 && d < way * 0.98)).size, score: b.found.score, cue: document.querySelector('.sim-cue').textContent, held: document.querySelector('.sim-find').classList.contains('sim-held') }; });
+    ok('Show me glides the probe from one window to another, by places between them, and comes to the view', glide.way > 3 && glide.between >= 2 && glide.score >= 95 && glide.held && /^That is the view\. Look for ./.test(glide.cue), J(glide));
     const lost = await page.evaluate(async () => { __sim.press('goal', 'a4c'); __sim.press('site', 'parasternal'); await __sim.rest(); const far = [document.querySelector('.sim-score').textContent, document.querySelector('.sim-cue').textContent]; __sim.press('site', 'apical'); await __sim.rest(); return { far, near: document.querySelector('.sim-cue').textContent, score: __sim.st().found.score }; });
     ok('from another window it says to slide to the ring; at the ring, what to turn or tilt', /Slide the probe to the ring/.test(lost.far[1]) && parseInt(lost.far[0], 10) < 40 && /^(Turn|Tilt|Rock) /.test(lost.near), J(lost));
     /* From a view that is held, turned away from it, and brought back by the slider. */
@@ -218,6 +221,10 @@ const HELPERS = () => {
     const calm = await open({ reducedMotion: 'reduce' }); await sim(calm.page);
     const s = await calm.page.evaluate(async () => { await __sim.wait(200); const s = __sim.st(), lit = __sim.spread(__sim.grid()); __sim.press('show'); const mid = __sim.st().moving; await __sim.rest(); await __sim.wait(60); return { frozen: s.frozen, running: s.running, lit, mid, score: __sim.st().found.score, word: document.querySelector('[data-sim="freeze"]').textContent }; });
     ok('it starts frozen, with a picture, and Show me is there at once', s.frozen && !s.running && s.lit > 80 && !s.mid && s.score >= 95 && s.word === 'Unfreeze', J(s));
+    /* The machine's name is written as a picture is drawn, with the view that is held in it: so what is read is this view's, and
+       not the last one's still standing. */
+    const views = await calm.page.evaluate(async () => { const out = []; for (const id of Object.keys(EchoSimUI.NAMES)) { const f = __sim.st().frames; __sim.press('goal', id); __sim.press('show'); const glides = __sim.st().moving; for (let i = 0; i < 400 && __sim.st().frames === f; i++) await __sim.wait(20); out.push([id, __sim.st().found.score, document.querySelector('.sim-cue').textContent, document.querySelector('.sim-find').classList.contains('sim-held'), EchoSimUI.view().canvas.getAttribute('aria-label').includes(', ' + EchoSimUI.NAMES[id] + ','), glides]); } return out; });
+    ok('Show me brings the probe to every view, and it is said to be held, with what to look for', views.length === 10 && views.every(v => v[1] >= 95 && /^That is the view\. Look for ./.test(v[2]) && v[3] && v[4] && !v[5]), J(views.map(v => [v[0], v[1], v[4]])));
     await calm.context.close();
     const none = await open({}, () => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind) { return /webgl/.test(kind) ? null : real.apply(this, arguments); }; }); await sim(none.page);
     const n = await none.page.evaluate(async () => { __sim.press('freeze'); const a = __sim.grid(); __sim.dial('tilt', 30); await __sim.wait(150); await __sim.rest(); return { said: (document.querySelector('.sim-room .sim-wait') || {}).textContent, moved: __sim.differs(a, __sim.grid()), solid: __sim.st().solid3d }; });
