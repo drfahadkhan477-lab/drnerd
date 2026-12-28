@@ -67,6 +67,15 @@
       ]
     },
     {
+      "file": "src/core/figureshelf.js",
+      "name": "systole-figures",
+      "version": 1,
+      "stores": [
+        "list",
+        "pics"
+      ]
+    },
+    {
       "file": "src/core/refassets.js",
       "name": "accsap12.assets",
       "version": 1,

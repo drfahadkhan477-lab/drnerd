@@ -1475,13 +1475,15 @@ function nsRepaintResults(){ NoteSearchScreen.repaint(document,NOTESEARCH_ENV); 
 NoteSearchScreen.install(document,NOTESEARCH_ENV);
 
 /* ══════════ Your textbook — see src/core/bookshelf.js ══════════
-   One book of the reader's own, added from a file, kept in its own database and searched here. Apex is never handed it. */
+   One book of the reader's own, and its pictures, added from files, kept in databases of their own and searched here. Apex is never handed it. */
 @@SLOT[src:src/core/bookshelf.js]@@
+@@SLOT[src:src/core/figureshelf.js]@@
 @@SLOT[src:src/app/bookscreen.js]@@
-const BOOK={state:'',book:null,index:null,q:'',open:null,note:'',asking:false};
-const BOOK_ENV={state:()=>BOOK,bs:()=>Bookshelf,kit:()=>({bs:Bookshelf,e,icon,back:homeName()}),render:()=>render(),screen:s=>{ S.screen=s; },at:()=>S.screen,
-  top:()=>toTop(),toast:m=>toast(m),text:f=>blobText(f),persist:()=>requestPersistence()};
+const BOOK={state:'',book:null,index:null,q:'',open:null,note:'',asking:false,pics:null,work:''};
+const BOOK_ENV={state:()=>BOOK,bs:()=>Bookshelf,fs:()=>Figureshelf,kit:()=>({bs:Bookshelf,fs:Figureshelf,e,icon,back:homeName()}),render:()=>render(),screen:s=>{ S.screen=s; },at:()=>S.screen,
+  top:()=>toTop(),toast:m=>toast(m),text:f=>blobText(f),persist:()=>requestPersistence(),figures:(l,i,t)=>openFigures(l,i,t)};
 function buildBook(){ return BookScreen.screenHtml(BOOK,BOOK_ENV.kit()); }
+function mountBook(){ BookScreen.drawn(document,BOOK_ENV); }
 
 /* ══════════════ Glass ══════════════
    Designed from a census of the controls (tools/button-census.js): the neutral ones paint their ground with --card,
@@ -2562,6 +2564,7 @@ const ACTIONS={
   bookKeep:()=>BookScreen.ask(BOOK_ENV,false),
   bookRemove:()=>BookScreen.remove(BOOK_ENV),
   bookOpen:el=>BookScreen.open(BOOK_ENV,+el.dataset.i),
+  bookPic:el=>BookScreen.view(document,BOOK_ENV,+el.dataset.i,el),
   bookBack:()=>BookScreen.open(BOOK_ENV,null),
   toggleLightDark:()=>Page.toggleLightDark(Themes,THEME_ENV),
   openSettings:()=>openSettings(),
@@ -2810,7 +2813,7 @@ const RENDER_ENV={doc:()=>document,win:()=>window,raf:f=>requestAnimationFrame(f
   get figCache(){ return figCache; },set figCache(v){ figCache=v; },get offlineJob(){ return offlineJob; },
   renderNow:()=>renderNow(),showCrashScreen:err=>showCrashScreen(err),renderQ:()=>renderQ(),buildNav:()=>buildNav(),gnavSync:()=>gnavSync(),
   withScreenTitle:h=>withScreenTitle(h),buildScreen:()=>buildScreen(),offlinePaint:()=>offlinePaint(),display:()=>applyDisplaySettings(),
-  syncApexBrain:()=>syncApexBrain(),buildFigures:(q,after)=>buildFigures(q,after),attachEvents:()=>attachEvents(),
+  syncApexBrain:()=>syncApexBrain(),buildFigures:(q,after)=>buildFigures(q,after),attachEvents:()=>attachEvents(),mountBook:()=>mountBook(),
   mountHero:()=>mountHero(),mountHomePager:()=>mountHomePager(),mountBrainLive:()=>mountBrainLive(),mountPhysio:()=>mountPhysio(),
   mountLab:()=>mountLab(),mountPractice:()=>mountPractice(),mountEcho:()=>mountEcho(),mountInk:()=>mountInk(),mockMount:()=>mockMount(),
   mountChapterBars:()=>mountChapterBars(),mountRefPager:()=>mountRefPager(),mountScrollReveal:()=>mountScrollReveal(),

@@ -46,10 +46,13 @@ const answered = { status: 'answered', answer: 'Answer [1]', citations: [citatio
 const parse = over => L.parse(Object.assign({}, answered, over));
 {
   ok('chapter, printed page, table and who read the page are on the reference', same(parse({}), { answer: 'Answer [1]',
-    sources: ['[1] Synthetic · Ch. 7. Signals · p. 8.e2 · Labels · Table 7.1 · page read by machine, not yet confirmed by you'] }));
+    sources: ['[1] Synthetic · Ch. 7. Signals · p. 8.e2 · Labels · Table 7.1 · page read by machine, not yet confirmed by you'], pictures: [] }));
   ok('a page the owner confirmed carries no such note',
     parse({ citations: [{ ...citation, verification: 'owner_confirmed' }] }).sources[0].endsWith('Table 7.1'));
   ok('a server with no page label gives the page', parse({ citations: [{ ...citation, page_label: undefined }] }).sources[0].includes(' p. 8 '));
+  const pic = { ref: 1, name: 'Table 7.1', page: '8.e2', number: 0 };
+  ok('a picture is taken with its reference, and one that is not whole or has no reference is left out of an answer that stands',
+    same(parse({ pictures: [pic, { ...pic, ref: 2 }, { ...pic, name: '' }, { ...pic, number: -1 }, null] }).pictures, [pic]) && same(parse({ pictures: 'x' }).pictures, []));
   const bad = [{ citations: [] }, { answer: 'Unsupported' }, { answer: 'Claim [2]' }, { citations: [citation, citation] },
     { citations: [{ ...citation, ref: 2 }] }, { citations: [{ ...citation, page: 0 }] }, { citations: [{ ...citation, chapter: '' }] },
     { citations: [{ ...citation, figure_id: 'F1' }] }, { citations: [{ ...citation, page_label: '9.e1' }] },
@@ -65,6 +68,8 @@ head('what it draws');
   const kit = { e: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), icon: () => '', apexLocalHtml: () => '[DEVICE]', head: '[HEAD]' };
   const html = L.html({ busy: false, turns: [{ question: '<ask>', answer: '<img> [1]', sources: ['[1] <source>'] }], draft: '<draft>', error: '<err>', link: 'ready' }, kit);
   ok('the question, answer, reference, draft and error are escaped', ['&lt;ask>', '&lt;img> [1]', '&lt;source>', '&lt;draft>', '&lt;err>'].every(x => html.includes(x)) && !/<(img|ask|source|draft|err)>/.test(html));
+  const shown = L.html({ busy: false, turns: [{ question: 'q', answer: 'a [1]', sources: ['[1] one', '[2] two'], pictures: [{ ref: 2, name: 'Figure <2>', page: '3', number: 0 }] }], draft: '', error: '', link: 'ready' }, kit);
+  ok('a picture has a button under its own reference', /two<\/p>\s*<button[^>]*data-turn="0" data-pic="0">View Figure &lt;2><\/button>/.test(shown) && (shown.match(/local-pic/g) || []).length === 1);
   ok('its own box to write in, with none of the providers\' prompts', html.includes('id="localQuestion"') && html.includes('[DEVICE]') && html.startsWith('[HEAD]') && !html.includes('id="aiIn"') && !html.includes('data-chip='));
 }
 
@@ -109,6 +114,21 @@ head('one question, and a failure');
   c.reply = () => ({ ok: true, json: async () => answered }); env.aiBusy = true; const n = sent.length;
   await c.ApexLocal.ask('second at once', env); env.aiBusy = false;
   ok('a second question waits for the first', sent.length === n);
+}
+
+head('a picture');
+{
+  const asked = [], opened = [];
+  const c = load(['tools/apex_local.js'], { document: { getElementById: () => null }, URL: { createObjectURL: b => 'blob:' + b, revokeObjectURL() {} }, setTimeout: () => 0,
+    openFigures: (list, i, el) => { opened.push([list, i, el]); }, fetch: async (u, o) => { asked.push([u, o]); return c.reply; } });
+  const env = { apexAway: () => false, builds: 0, buildAI() { this.builds++; } }, pic = { ref: 1, name: 'Figure 1.1 & more', page: '6', number: 1 };
+  c.reply = { ok: true, blob: async () => 'PIC' };
+  await c.ApexLocal.picture(pic, 'EL', env); await c.ApexLocal.picture(pic, 'EL', env);
+  ok('it is asked for once, from this origin, by its name alone, and opens in the page\'s viewer', asked.length === 1 && asked[0][0] === '/picture?name=Figure%201.1%20%26%20more&number=1' && asked[0][1].mode === 'same-origin' &&
+    asked[0][1].redirect === 'error' && opened.length === 2 && opened[1][0][0].src === 'blob:PIC' && opened[1][0][0].caption === 'Figure 1.1 & more · p. 6' && opened[1][2] === 'EL');
+  c.reply = { ok: false, status: 404, blob: async () => 'NO SUCH PICTURE' };
+  await c.ApexLocal.picture({ ref: 1, name: 'Figure 9', page: '6', number: 0 }, 'EL', env);
+  ok('one that does not come says so and opens nothing', opened.length === 2 && /could not be opened/.test(c.ApexLocal.state.error) && env.builds === 1);
 }
 
 head('no build carries it');

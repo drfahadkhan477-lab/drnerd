@@ -9,10 +9,12 @@
 
      on()                    whether questions go to the local references now (Settings can choose Gemini instead)
      request(question)       the fetch options of one question: the typed words only, same origin, no redirect
-     parse(data)             {answer, sources} of a reply that keeps the contract, or null
+     parse(data)             {answer, sources, pictures} of a reply that keeps the contract, or null
      html(state, kit)        the panel; everything from the server or the reader is escaped
      build(wrap, env)        draws the panel, true where it did; env is APEX_BUILD_ENV
      ask(value, env)         one question. The draft stays until its answer is on screen
+     picture(p, el, env)     one picture of the book fetched from the server that served this page, and opened. It is kept
+                             with its answer, so it opens again without the server
      status(env)             asks GET /ready whether the index and the model can answer
      settings(box, env)      the choice of provider at the head of Settings' Apex section
 
@@ -62,7 +64,10 @@ function parse(data){
     if(!match || +match[1]>sources.length) return null;
     used.add(match[1]);
   }
-  return used.size===sources.length ? {answer:data.answer,sources} : null;
+  /* A picture the reply names badly is left out: the answer and its references stand without it. */
+  const pictures=(Array.isArray(data.pictures)?data.pictures:[]).filter(p=>p&&label(p.name)&&label(p.page)&&
+    Number.isSafeInteger(p.number)&&p.number>=0&&used.has(String(p.ref))).map(p=>({ref:p.ref,name:p.name,page:p.page,number:p.number}));
+  return used.size===sources.length ? {answer:data.answer,sources,pictures} : null;
 }
 
 const LINK={checking:'Local references · checking…',ready:'Local references · ready',
@@ -70,11 +75,13 @@ const LINK={checking:'Local references · checking…',ready:'Local references �
 
 function html(s, kit){
   const {e,icon}=kit;
-  const turns=s.turns.map(turn=>
+  const shown=(turn,t,ref)=>(turn.pictures||[]).map((p,i)=>p.ref!==ref?'':
+    `<button type="button" class="chip local-pic" data-turn="${t}" data-pic="${i}">View ${e(p.name)}</button>`).join('');
+  const turns=s.turns.map((turn,t)=>
     `<div class="msg user">${e(turn.question)}</div><div class="msg bot">
        ${turn.answer.split('\n').map(line=>`<p>${e(line)}</p>`).join('')}
        ${turn.sources.length?'<h3>References</h3>':''}
-       ${turn.sources.map(source=>`<p class="ref-src">${e(source)}</p>`).join('')}
+       ${turn.sources.map((source,i)=>`<p class="ref-src">${e(source)}</p>${shown(turn,t,i+1)}`).join('')}
      </div>`).join('');
   return `${kit.head}
     <div class="ai-body" id="aiBody" role="log" aria-label="Local reference answers" tabindex="0">
@@ -137,11 +144,28 @@ function build(wrap, env){
     state.turns=[]; state.error=''; state.open=false; env.buildAI();
     const next=document.getElementById('localQuestion'); if(next) next.focus();
   };
+  wrap.querySelectorAll('.local-pic').forEach(b=>{ b.onclick=()=>picture(state.turns[+b.dataset.turn].pictures[+b.dataset.pic],b,env); });
   if(focused&&!state.busy) input.focus();
   root.ApexPanel.keepPlace(q('#aiBody'),{pinned,top});
   env.mountApexAvatar();
   if(!asked){ asked=true; status(); }
   return true;
+}
+
+async function picture(p, el, env){
+  try{
+    if(!p.blob){
+      const r=await fetch('/picture?name='+encodeURIComponent(p.name)+'&number='+p.number,{mode:'same-origin',credentials:'omit',redirect:'error',cache:'no-store'});
+      if(!r.ok) throw new Error();
+      p.blob=await r.blob();
+    }
+    const src=URL.createObjectURL(p.blob);
+    setTimeout(()=>URL.revokeObjectURL(src),60000);
+    await root.openFigures([{src,caption:p.name+' · p. '+p.page,source:'Cut from your copy by machine.'}],0,el);
+  }catch(_){
+    state.error='The picture could not be opened. Check that the server is running, then try again.';
+    if(!env.apexAway()) env.buildAI();
+  }
 }
 
 async function ask(value, env){
@@ -159,7 +183,7 @@ async function ask(value, env){
     if(!reply) throw new Error();
     if(mine.signal.aborted) throw new Error();
     if(!env.apexAway()&&state.enabled){
-      state.turns=state.turns.slice(-19).concat({question,answer:reply.answer,sources:reply.sources});
+      state.turns=state.turns.slice(-19).concat({question,answer:reply.answer,sources:reply.sources,pictures:reply.pictures});
       state.draft='';
     }
     state.link='ready';
@@ -199,5 +223,5 @@ function settings(box, env){
   return state.enabled;
 }
 
-root.ApexLocal={on,request,parse,html,build,ask,status,settings,state};
+root.ApexLocal={on,request,parse,html,build,ask,picture,status,settings,state};
 })(typeof window !== 'undefined' ? window : this);

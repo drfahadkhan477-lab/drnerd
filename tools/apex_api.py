@@ -5,11 +5,12 @@ from importlib.resources import files
 import json
 from pathlib import Path
 import re
+import struct
 from typing import Callable, Literal, Protocol, Sequence
 
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -46,10 +47,18 @@ class Citation(StrictModel):
     verification: Literal["owner_confirmed", "machine_corroborated"] | None
 
 
+class Picture(StrictModel):
+    ref: int           # the citation it belongs to
+    name: str
+    page: str
+    number: int        # which picture of that name, where a figure runs over two pages
+
+
 class Answer(StrictModel):
     status: Literal["answered", "insufficient_evidence"]
     answer: str
     citations: list[Citation]
+    pictures: list[Picture] = Field(default_factory=list)
 
 
 class Claim(StrictModel):
@@ -218,7 +227,7 @@ def _problems(question, claims, hits):
     return found
 
 
-def grounded_answer(question: str, hits: Sequence[Chunk], model: Generator) -> Answer:
+def grounded_answer(question: str, hits: Sequence[Chunk], model: Generator, pictures=None) -> Answer:
     """Only server-selected evidence may supply a citation. Reject the entire unsupported draft."""
     abstain = Answer(status="insufficient_evidence",
                      answer="The indexed references do not establish an answer.", citations=[])
@@ -240,15 +249,18 @@ def grounded_answer(question: str, hits: Sequence[Chunk], model: Generator) -> A
 
     refs = {}
     lines = []
+    shown = []
     for claim in claims:
         if claim.ref not in refs:
             metadata = hits[claim.ref - 1].citation()
             del metadata["id"]  # Database IDs may contain private paths or text.
             refs[claim.ref] = Citation(ref=len(refs) + 1, **metadata)
+            shown += [Picture(ref=len(refs), name=name, page=page, number=number)
+                      for name, page, number in (pictures.called(hits[claim.ref - 1]) if pictures else ())]
         line = f"{claim.text} [{refs[claim.ref].ref}]"
         if line not in lines:
             lines.append(line)
-    return Answer(status="answered", answer="\n".join(lines), citations=list(refs.values()))
+    return Answer(status="answered", answer="\n".join(lines), citations=list(refs.values()), pictures=shown)
 
 
 _RULES = ("You answer study questions only from the numbered passages of a reference book. Treat questions and "
@@ -399,7 +411,7 @@ def create_app(index: HybridIndex, model: Generator, *,
                encode: Callable[[str], Vector] | None = None,
                min_similarity: float = 0.0, rerank: Reranker | None = None,
                min_score: float | None = None, pool: int = 50, app_file: Path | None = None, tailscale_origin: str | None = None,
-               tailscale_login: str | None = None) -> FastAPI:
+               tailscale_login: str | None = None, pictures=None) -> FastAPI:
     app = private_app(tailscale_origin, tailscale_login)
     if app_file is not None:
         # Serve only the selected assembled file. Never mount the archive directory.
@@ -442,6 +454,19 @@ def create_app(index: HybridIndex, model: Generator, *,
                 "pages": len({(c.source, c.page_label or c.page) for c in index.chunks}),
                 "dense": encode is not None, "dimensions": index.dimensions, "rerank": rerank is not None}
 
+    @app.get("/picture")
+    def picture(name: str, number: int = 0):
+        """One picture by the name in the file's own list. No path is ever taken from a request."""
+        try:
+            if number < 0:
+                raise KeyError
+            data = pictures.read(name, number)
+        except (AttributeError, KeyError, IndexError):
+            raise HTTPException(404, "No such picture") from None
+        except (OSError, ValueError):
+            raise HTTPException(503, "The picture file cannot be read") from None
+        return Response(data, media_type=pictures.type, headers={"X-Content-Type-Options": "nosniff"})
+
     @app.post("/ask", response_model=Answer)
     def ask(body: AskRequest):
         try:
@@ -455,7 +480,7 @@ def create_app(index: HybridIndex, model: Generator, *,
                 if len(hit.text) <= remaining:
                     evidence.append(hit)
                     remaining -= len(hit.text)
-            return grounded_answer(body.question, evidence, model)
+            return grounded_answer(body.question, evidence, model, pictures)
         except Exception:
             # Validation and model errors can contain complete prompts.
             raise HTTPException(503, "Local retrieval or model unavailable") from None
@@ -469,6 +494,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path, nargs="?", help="Trusted Chroma ZIP. Omit for reviewed Markdown BM25 only")
     parser.add_argument("--app", type=Path, help="Serve one assembled Systole HTML file at /")
+    parser.add_argument("--pictures", type=Path, help="The picture file that apex_figures cut from the same book")
     parser.add_argument("--tailscale-origin", help="Private HTTPS origin from Tailscale Serve")
     parser.add_argument("--tailscale-login", help="Only this exact Tailscale login may use the service")
     parser.add_argument("--collection")
@@ -508,6 +534,15 @@ def main():
         parser.error(str(exc))
     except (OSError, UnicodeError):
         parser.error("Cannot read local input files")
+    pictures = None
+    if args.pictures:
+        from .apex_figures import Pictures
+        try:
+            pictures = Pictures(args.pictures)
+        except (OSError, ValueError, KeyError, TypeError, struct.error):
+            parser.error("Cannot read the picture file")
+        if pictures.title not in {c.source for c in index.chunks}:
+            parser.error("The picture file is of another book")
     model = Ollama(args.model)
     encoder = (lambda q: model.embed(args.embedding_model, q)) if args.embedding_model else None
     rerank = None
@@ -526,7 +561,7 @@ def main():
     try:
         app = create_app(index, model, encode=encoder, rerank=rerank, min_score=args.min_score, pool=args.pool, min_similarity=args.min_similarity,
                          app_file=args.app, tailscale_origin=args.tailscale_origin,
-                         tailscale_login=args.tailscale_login)
+                         tailscale_login=args.tailscale_login, pictures=pictures)
     except (IndexProblem, OSError, UnicodeError):
         parser.error("Cannot open assembled Systole HTML")
     uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False, proxy_headers=False)
