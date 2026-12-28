@@ -122,6 +122,8 @@ head('the question');
   ok('the flagged badge is hidden unless flagged', html.includes('id="qFlagBadge" hidden>') && draw({ flagged: new Set(['q1']) }).includes('id="qFlagBadge">'));
   ok('"annotated" when the reader has marked it', draw({}, { hasMarkup: id => id === 'q1' }).includes('[icon pencil icon-sm] annotated') && !html.includes('annotated</span>'));
   ok('a note that the options are the figure\'s panels, and a question\'s notice, through e()', draw({ questions: [question('q1', { imgopt: true, flag: 'Corrected <x>' })] }).includes('Answer options refer to the labelled panels in the figure.</div>') && draw({ questions: [question('q1', { flag: 'Corrected <x>' })] }).includes('<span>E(Corrected <x>)</span>'));
+  const noted = over => { const h = draw(Object.assign({ questions: [question('q1', { flag: 'N<x>' })] }, over)); return [h.split('<span>E(N<x>)</span>').length - 1, h.indexOf('E(N<x>)') > 0 && h.indexOf('E(N<x>)') < h.indexOf('<div class="opts">')]; };
+  ok('the notice stands once, above the options, before the answer and after it', J(noted({})) === J([1, true]) && J(noted({ answered: true, selected: 0 })) === J([1, true]), J([noted({}), noted({ answered: true, selected: 0 })]));
   const cols = h => g1(h, /<div class="reading-question">([\s\S]*?)<div class="q-card/);
   ok('a figure question\'s figure has a column of its own, the stem and options another', cols(draw({ questions: [question('q1', { img: true })] })) === '<div class="reading-figs"><div class="fig-zone"></div></div><div class="reading-text">\n    ', cols(draw({ questions: [question('q1', { img: true })] })));
   ok('no figure column for a question without a figure, whose figures are missing or whose list is empty', [{ questions: [question('q1')] }, { questions: [question('q3', { img: true })] }, { questions: [question('q2', { img: true })] }].every(o => cols(draw(o)) === '<div class="fig-zone"></div><div class="reading-text">\n    '), [{ questions: [question('q3', { img: true })] }, { questions: [question('q2', { img: true })] }].map(o => cols(draw(o))).join(' | '));
@@ -302,11 +304,28 @@ head('the question\'s figures');
      z.map(t => (t.match(/transform:[^;]*/) || [''])[0]).join(' | '));
   const lab = F(panels, ['p0', 'p1'], { zoomed: -1, num: 9 });
   ok('a labelled panel is called by its option everywhere, and the number is the one the reader sees', times(lab, 'E(ECG B)') === 4 && times(lab, 'E(Figure') === 0 && times(lab, 'for question E(9)') === 2, times(lab, 'E(ECG B)') + ' uses');
+  /* The commentary's own figures (q.figafter, scripts/figure-timing.js) wait for the answer. */
+  const mixed = question('q1', { img: 3, figafter: [1, 2] }), IM = { IMGS: { q1: ['u0', 'u1', 'u2'] } };
+  const figsIn = h => [...h.matchAll(/data-fig="(\d+)"/g)].map(m => m[1]).join();
+  const before = F(mixed, ['u0', 'u1', 'u2'], { zoomed: -1, num: 7 }), after = F(mixed, ['u0', 'u1', 'u2'], { after: true, zoomed: -1, num: 7 });
+  ok('the question\'s figures are drawn without the commentary\'s, and the commentary\'s without the question\'s', figsIn(before) === '0' && !/u1|u2/.test(before) && figsIn(after) === '1,2' && !/u0/.test(after), figsIn(before) + ' | ' + figsIn(after));
+  ok('and each keeps the name the commentary calls it by', before.includes('E(Figure 1)') && after.includes('E(Figure 2)') && after.includes('E(Figure 3)') && !after.includes('E(Figure 1)'));
+  ok('a question none of whose figures wait has nothing to draw under its commentary', F(q, ['u0', 'u1'], { after: true, zoomed: -1, num: 7 }) === '');
+  const given = { answered: true, selected: 0 }, at = (fa, o) => draw({ questions: [question('q1', { img: 3, figafter: fa })], ...o }, IM);
+  ok('before the answer the screen has no place for them: the question\'s own column, or none where every figure is the commentary\'s',
+     /reading-figs/.test(at([1, 2])) && !/reading-figs/.test(at([0, 1, 2])) && !/fig-after/.test(at([1, 2]) + at([0, 1, 2])));
+  ok('after it they have one, under the commentary, and the question\'s column stays as it was', /exp-text[\s\S]*<div class="fig-after"><\/div><\/div><\/div>/.test(at([1, 2], given)) && /reading-figs/.test(at([1, 2], given))
+     && /fig-after/.test(at([0, 1, 2], given)) && !/reading-figs/.test(at([0, 1, 2], given)), String(at([0, 1, 2], given)).slice(0, 60));
+  ok('and a question with none of them, or whose figures are not on the device, has no such place', !/fig-after/.test(at(undefined, given)) && !/fig-after/.test(draw({ questions: [mixed], ...given }, { IMGS: {} })));
+  const H = (qq, over) => J(run(() => J(M.figsHeld(qq, state({ screen: 'quiz', questions: [mixed], ...over })))));
+  ok('they may not be seen before the answer, in a mock block, or from another question; answered on the quiz screen, they may',
+     H(mixed) === J('[1,2]') && H(mixed, { ...given, screen: 'mock' }) === J('[1,2]') && H({ ...mixed }, given) === J('[1,2]') && H(mixed, given) === J('[]') && H(null, given) === J('[]') && H(question('q1'), {}) === J('[]'),
+     [H(mixed), H(mixed, given)].join(' '));
   /* Read with its comments blanked: the shell explains itself, and quotes what is looked for. */
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const n = t => page.split(t).length - 1;
   const lines = ['function figLabel(q,i,n){ return QuizScreen.figLabel(q,i,n); }',
-    "function buildFigures(q){ return QuizScreen.figuresHtml(q,IMGS[q.id],{zoomed:S.zoomed,num:S.screen==='mock'&&S.mock?S.mock.i+1:q.n},{e,icon}); }"];
+    "function buildFigures(q,after){ return QuizScreen.figuresHtml(q,IMGS[q.id],{after,zoomed:S.zoomed,num:S.screen==='mock'&&S.mock?S.mock.i+1:q.n},{e,icon}); }"];
   ok('the page\'s figLabel() and buildFigures() are one line each, handing over the pictures, the one enlarged and the number shown',
      lines.every(l => n(l) === 1) && n('function figLabel(') === 1 && n('function buildFigures(') === 1, lines.filter(l => n(l) !== 1).join(' | ') || 'both');
   ok('and the page keeps no copy of the cards', n('data-action="openQuestionFigures" data-qid=') === 0 && n("'Figure '+(i+1)") === 0);
@@ -628,9 +647,9 @@ head('the figure zoom and the keys (docs/ROADMAP.md, E1)');
   /* The module's zoom() over stand-in figure cards, and its keydown listener over a stand-in document, with an env that
      writes down which of the page's handlers it calls. Every answer is worked out here. */
   const W = require('../src/app/quiz.js').QuizScreen;
-  const card = () => { const set = new Set(), im = { style: {} }, hint = { textContent: '' }; const c = { set, im, hint, scrolled: null,
+  const card = (_, i) => { const set = new Set(), im = { style: {} }, hint = { textContent: '' }; const c = { set, im, hint, scrolled: null, dataset: { fig: String(i) },
     classList: { toggle: (k, on) => (on ? set.add(k) : set.delete(k)) }, querySelector: q => (q === '.fig-img' ? im : q === '.fig-zoom-hint' ? hint : null), scrollIntoView: o => { c.scrolled = o; } }; return c; };
-  const cards = [card(), card(), card()];
+  const cards = [0, 0, 0].map(card);
   const zdoc = { querySelectorAll: q => (q === '.fig-card' ? cards : []) };
   const S1 = { zoomed: -1 };
   W.zoom(zdoc, 1, { state: () => S1 });
@@ -641,6 +660,9 @@ head('the figure zoom and the keys (docs/ROADMAP.md, E1)');
   ok('zoom() of the figure enlarged shrinks it, and nothing is scrolled', S1.zoomed === -1 && cards.every(c => !c.set.has('zoomed') && c.im.style.transform === 'scale(1)' && c.im.style.cursor === 'zoom-in') && cards.every(c => c.scrolled === null));
   W.zoom(zdoc, 2, { state: () => S1 }); W.zoom(zdoc, 0, { state: () => S1 });
   ok('zoom() of another figure moves the enlargement to it', S1.zoomed === 0 && J(cards.map(c => c.set.has('zoomed'))) === J([true, false, false]));
+  /* A question whose first figure waits for the answer draws its second alone, and the second's place is still 1. */
+  { const S2 = { zoomed: -1 }, two = [card(0, 1), card(0, 2)]; W.zoom({ querySelectorAll: () => two }, 1, { state: () => S2 });
+    ok('zoom() goes by the figure\'s own place, not by how many are on the screen', S2.zoomed === 1 && J(two.map(c => c.set.has('zoomed'))) === J([true, false]) && !!two[0].scrolled && !two[1].scrolled, J(two.map(c => c.set.has('zoomed')))); }
 
   const keysOf = o => {
     o = o || {}; const log = [], ls = [];

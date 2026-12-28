@@ -16,6 +16,8 @@
  *   - the text fixes are made, and the owner's private file of answer panels
  *     completes its questions or is refused, whole, by id
  *     (scripts/question-fixes.js); without it the build says what is missing;
+ *   - which figures wait for the answer is worked out from the numbers the text
+ *     names, and any that cannot be placed stay in view (scripts/figure-timing.js);
  *   - IMGS is the export's line verbatim, HEART_MESH is heart-bake's;
  *   - a synthetic build, cut by app-slots and assembled back from the
  *     producers, is the same bytes with the same stamp;
@@ -50,8 +52,9 @@ const S = p => path.join(ROOT, 'scripts', p);
 const A = require(S('assemble-app.js'));
 const Slots = require(S('app-slots.js'));
 const { CORRECTIONS } = require(S('answer-keys.js'));
-const { FLAGS, CME_BOILERPLATE, NO_PANELS } = require(S('content-flags.js'));
+const { FLAGS, CME_BOILERPLATE, NO_PANELS, NO_VIDEO } = require(S('content-flags.js'));
 const Fixes = require(S('question-fixes.js'));
+const Timing = require(S('figure-timing.js'));
 const { bake } = require(S('heart-bake.js'));
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'assemble-'));
@@ -69,6 +72,7 @@ for (const f of Fixes.TEXT_FIXES) {
   if (f.field) x[f.field] = (x[f.field] + ` Invented teaching, given at ${f.was} a day.`).trim();
   else optionOf(x, f.option).t += ' ' + optionOf(x, f.endsWith).t;
 }
+for (const s of Timing.STAY) { const x = q(s.id); delete x.figs; x.img = s.figs; }
 q('FIXTURE_1').ex = 'Invented teaching. ' + CME_BOILERPLATE + ' and so on.';
 q('FIXTURE_2').ex = 'Invented teaching that no table names.';
 const BANK = [...byId.values()];
@@ -144,6 +148,46 @@ head('the text faults the export has are put right, once');
   ok('and so does an option that holds the other\'s text anywhere but its end', new RegExp(`^\\[${tail.id}\\]`).test(tries(inside)) && !/Invented/.test(tries(inside)), tries(inside).split('\n')[0]);
 }
 
+head('a figure the commentary alone names waits for the answer, and one that cannot be placed does not');
+{
+  const O = [...'ABCDE'].map(l => ({ l, t: 'Invented option ' + l }));
+  const W = (s, ex, img, over) => Timing.waiting({ id: 'X_1', s, ex, img, o: O, ...over }).join();
+  const cases = [
+    ['the commentary alone names it', W('Invented stem.', 'Invented teaching (Figure 1).', 1), '0'],
+    ['the stem names the first and the commentary the second', W('Invented tracing (Figure 1).', 'Teaching (Figure 2).', 2), '1'],
+    ['both name the first', W('Tracing (Figure 1).', 'Figure 1 shows it. See Figure 2.', 2), '1'],
+    ['an option names it', W('Stem.', 'Figure 1 and Figure 2.', 2, { o: [{ l: 'A', t: 'The pattern in Figure 2' }, { l: 'B', t: 'Neither' }] }), '0'],
+    ['lettered parts are pictures of their own', W('Tracing (Figure 1).', 'Criteria (Figures 2a, b, c).', 4), '1,2,3'],
+    ['and so are they in a list with whole numbers', W('Stem.', 'Angiography (Figures 1, 2a, and 2b).', 3), '0,1,2'],
+    ['a range is every number in it', W('Stem (Figure 1).', 'Figures 2-4 compare them.', 4), '1,2,3'],
+    ['a number past a gap is another article\'s', W('Stem.', 'Teaching (Figure 1). Values are presented in Figure 3 of that guideline.', 1), '0'],
+    ['the options\' own pictures come last and never wait', W('Which trace?', 'Teaching (Figure 1).', 6, { imgopt: 1 }), '0'],
+  ];
+  const off = cases.filter(([, got, want]) => got !== want);
+  ok(`each of ${cases.length} shapes waits as it should: ${cases[0][0]}, and so on`, !off.length, off.map(([l, g, w]) => `${l}: "${g}", not "${w}"`).join(' | ') || 'all');
+  const shown = [
+    ['no text names it', W('What does this tracing show?', 'Teaching.', 1)],
+    ['the stem names it', W('Tracing (Figure 1).', 'Teaching.', 1)],
+    ['the question has more figures than are named', W('What does this show?', 'See Figure 1.', 2)],
+    ['the text names more than the question has', W('Stem.', 'See Figures 1 and 2.', 1)],
+    ['the first is not named', W('Stem.', 'See Figure 2.', 1)],
+    ['a picture for each option, and no other', W('Which?', 'Figure 1 is A.', 5, { imgopt: 1 })],
+    ['it has none', W('Stem.', 'See Figure 1.', 0)],
+  ].filter(([, got]) => got !== '');
+  ok('and every figure stays in view where it cannot be placed', !shown.length, shown.map(([l, g]) => `${l}: ${g}`).join(' | ') || 'all');
+  const bank = () => { const b = JSON.parse(JSON.stringify(BANK)); for (const s of Timing.STAY) b.find(x => x.id === s.id).ex = 'Teaching (Figure 1).'; b.push({ id: 'FIXTURE_9', s: 'Stem.', o: O, ci: 0, ex: 'Teaching (Figure 1).', img: 1 }); return b; };
+  const once = bank(), said = Timing.applyFigureTiming(once), at = id => once.find(x => x.id === id);
+  ok('on the bank: the figure that waits is marked by its place, the questions recorded as needing theirs are not, and it is counted',
+     JSON.stringify(at('FIXTURE_9').figafter) === '[0]' && Timing.STAY.length === 2 && Timing.STAY.every(s => !('figafter' in at(s.id))) && said.questions === 1 && said.figures === 1, Timing.timingLine(said));
+  const text = JSON.stringify(once); at(Timing.STAY[0].id).figafter = [0]; Timing.applyFigureTiming(once);
+  ok('done twice it is the same bank, and a mark that should not be there goes', JSON.stringify(once) === text);
+  const moved = bank(); moved.find(x => x.id === Timing.STAY[1].id).img = 2;
+  let why = ''; try { Timing.applyFigureTiming(moved); } catch (e) { why = e.message; }
+  ok('a question recorded as needing its figure that now has another stops the build, by id and not by its words', why.startsWith(`[${Timing.STAY[1].id}]`) && !/Teaching|Invented/.test(why), why.split('\n')[0]);
+  const built = JSON.parse(A.producers({ exportHtml: EXPORT.replace(JSON.stringify(BANK), () => JSON.stringify(bank())), refsDir: refs, imagesDir: imgs })('payload', 'ALL_Q'));
+  ok('and the build marks it', JSON.stringify((built.find(x => x.id === 'FIXTURE_9') || {}).figafter) === '[0]');
+}
+
 head('the answer panels come from the owner\'s private file, whole or not at all');
 {
   /* The five questions in the shape the export has them, and a file made for
@@ -188,6 +232,8 @@ head('the answer panels come from the owner\'s private file, whole or not at all
   ok('COR_102 and VAL_65 keep the commentary\'s pictures first, then one for each option, and carry no notice',
      [['COR_102', 1], ['VAL_65', 2]].every(([id, own]) => done(id).img === own + 5 && full.imgs[id].join() === [...pics[id], ...[2, 3, 4, 5, 6].map(pic)].join() && !('flag' in done(id))),
      `${done('COR_102').img} and ${done('VAL_65').img} pictures`);
+  { const told = rows.map(x => ['COR_102', 'VAL_65'].includes(x.id) ? { ...x, ex: x.ex + (x.id === 'VAL_65' ? ' (Figure 1) (Figure 2)' : ' (Figure 1)') } : x), both = make(told, pics, Fixes.readFixes(file));
+    ok('and of those, only the commentary\'s wait for the answer', JSON.stringify(both.qs.filter(x => x.figafter).map(x => [x.id, x.figafter]).sort()) === '[["COR_102",[0]],["VAL_65",[0,1]]]', JSON.stringify(both.qs.filter(x => x.figafter).map(x => [x.id, x.figafter]))); }
   const others = qs => JSON.stringify(qs.filter(x => !Fixes.PANELS.some(p => p.id === x.id)));
   ok('no other question or picture is touched', others(full.qs) === others(bare.qs) && full.imgs.FIXTURE_1.join() === pics.FIXTURE_1.join());
   ok('and the build says the five are complete', /complete/.test(Fixes.panelLines(full.qs).join()) && Fixes.missingPanels(full.qs).length === 0);
@@ -312,6 +358,25 @@ head('a flagged question that now ships a figure stops the build');
      tries(x => { x.img = 1; }).split('\n')[0] || 'accepted');
   ok('and one with img 0 is not', tries(x => { x.img = 0; }) === '', tries(x => { x.img = 0; }).split('\n')[0]);
   ok('figs still counts where a bank carries it', /now ships 1 figure/.test(tries(x => { x.figs = ['a.webp']; })));
+}
+
+head('a question whose finding is only in a video says so');
+{
+  /* It has figures, unlike the ones the export flags itself, so the notice has
+     to come from the table. The ids are written here, not read from FLAGS: a
+     line lost from the table would otherwise be lost from the check too. */
+  const { applyContentFlags } = require(S('content-flags.js'));
+  const VIDEO = ['CON_2', 'COR_29', 'COR_42', 'COR_84', 'VAL_23', 'VAL_98'];
+  const bank = () => JSON.parse(JSON.stringify(BANK));
+  const at = (b, id) => b.find(x => x.id === id);
+  const done = bank(); applyContentFlags(done);
+  const said = done.filter(x => x.flag === NO_VIDEO).map(x => x.id).sort();
+  ok('the six carry the video notice, and no other question does', /video/.test(NO_VIDEO) && said.join() === VIDEO.join(), said.join(', ') || 'none');
+  ok('each keeps the figures it has', VIDEO.every(id => at(done, id).img > 0 && at(done, id).img === at(BANK, id).img), VIDEO.map(id => at(done, id).img).join());
+  const refused = VIDEO.filter(id => { const b = bank(); at(b, id).img++; try { applyContentFlags(b); return false; } catch (e) { return e.message.includes(`[${id}] now ships`); } });
+  ok('one that ships another figure, a still from the video perhaps, stops the build', refused.join() === VIDEO.join(), refused.join(', ') || 'none');
+  const own = bank(); at(own, 'CON_2').flag = 'The export\'s own.'; applyContentFlags(own);
+  ok('a notice the export already has is left as it is', at(own, 'CON_2').flag === 'The export\'s own.', at(own, 'CON_2').flag);
 }
 
 head('a note in a subfolder is seeded with its figures');

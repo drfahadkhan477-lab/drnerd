@@ -140,6 +140,8 @@ function screenHtml(S, kit){
       data-mc="${c.n-1}" data-action="mockGo" data-q="${c.n-1}" aria-label="${mockCellLabel(c)}"${c.current?' aria-current="true"':''}>${c.n}</button>`).join('');
   const flagged=!!r.flag[r.i], lastQ=r.i>=n-1;
   const isMobile=window.innerWidth<768;
+  /* The commentary's own figures (q.figafter, src/app/quiz.js) are not in a block, which shows no answer. */
+  const figs=q.img&&IMGS[q.id]&&IMGS[q.id].length>(q.figafter||[]).length;
   return `<div class="quiz-wrap mock-wrap">
     <div class="qbar mock-bar anim-slide">
       <div class="mock-top">
@@ -150,7 +152,7 @@ function screenHtml(S, kit){
       <div class="prog-track"><div class="prog-fill" id="mockProg" style="transform:scaleX(${(st.answered/n).toFixed(4)})"></div></div>
       <div class="mock-subrow"><span id="mockSub">${st.answered} answered · ${st.flagged} flagged</span><span class="mock-pace" id="mockPace" data-status="${pace?pace.status:''}">${e(mockPaceText(r))}</span></div>
     </div>
-    <div class="fig-pair">${q.img&&IMGS[q.id]&&IMGS[q.id].length?'<div class="reading-figs"><div class="fig-zone"></div></div>':'<div class="fig-zone"></div>'}<div class="reading-text">
+    <div class="fig-pair">${figs?'<div class="reading-figs"><div class="fig-zone"></div></div>':'<div class="fig-zone"></div>'}<div class="reading-text">
     <div class="q-card anim-pop" tabindex="-1" aria-labelledby="qTag" style="border-left-color:var(--teal)">
       <div class="q-tag" id="qTag"><span class="q-tag-dot" style="color:var(--teal-ink)"></span>Question ${r.i+1}</div>
       ${e(q.s)}

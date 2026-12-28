@@ -259,11 +259,12 @@ for (const [label, opts] of [
 
 head('renderNow(): the draw, in the page\'s order');
 /* A stub page for renderNow(): #app, the navbar, the shell, a body and a figure zone, and an env whose functions log. */
-function drawWorld({ screen = 'home', q = null, zoomed = -1, aiOpen = false, zone = false } = {}) {
+function drawWorld({ screen = 'home', q = null, zoomed = -1, aiOpen = false, zone = false, after = false } = {}) {
   const log = [], book = { lastView: '', figCache: { id: null, node: null } };
   const cls = () => { const set = new Set(); return { set, toggle(c, on) { on ? set.add(c) : set.delete(c); }, contains: c => set.has(c) }; };
   const zoneEl = zone ? { innerHTML: '', replaceWith(n) { log.push('replaceWith:' + (n === zoneEl ? 'itself' : 'cached')); } } : null;
-  const app = { dataset: {}, innerHTML: '', classList: cls(), querySelector: s => s === '.fig-zone' ? zoneEl : null };
+  const world = { after }, afterEl = { innerHTML: '', replaceWith(n) { log.push('after:' + (n === afterEl ? 'itself' : 'cached')); } };
+  const app = { dataset: {}, innerHTML: '', classList: cls(), querySelector: s => s === '.fig-zone' ? zoneEl : s === '.fig-after' && world.after ? afterEl : null };
   const shell = { classList: cls() }; if (aiOpen) shell.classList.set.add('ai-open');
   const nav = { innerHTML: '' };
   const doc = { getElementById: id => ({ app, navbar: nav, shell }[id] || null), body: { classList: cls() },
@@ -278,8 +279,8 @@ function drawWorld({ screen = 'home', q = null, zoomed = -1, aiOpen = false, zon
     'mountRefPager', 'mountScrollReveal', 'applyFocus', 'buildAI', 'setInert', 'settleEntrances'])
     env[n] = () => { log.push(n); return n === 'buildNav' ? '<nav>' : n === 'buildScreen' ? '<screen>' : undefined; };
   env.withScreenTitle = h => { log.push('withScreenTitle'); return '<h1>' + h; };
-  env.buildFigures = q => { log.push('buildFigures'); return '<figs ' + q.id + '>'; };
-  return { log, book, app, nav, doc, env, S };
+  env.buildFigures = (q, after) => { log.push(after ? 'buildAfter' : 'buildFigures'); return '<figs ' + q.id + '>'; };
+  return { world, afterEl, log, book, app, nav, doc, env, S };
 }
 {
   const w = drawWorld();
@@ -308,6 +309,12 @@ function drawWorld({ screen = 'home', q = null, zoomed = -1, aiOpen = false, zon
      first && !w.log.includes('buildFigures') && w.log.includes('replaceWith:itself'), J(w.log));
   w.S.zoomed = 0; w.log.length = 0; P.renderNow(w.env);
   ok('and drawn again when a figure is zoomed', w.log.includes('buildFigures'), J(w.log));
+  /* The commentary's figures arrive with the answer, under it; the question's own stay the node they were, ink and all. */
+  { const a = drawWorld({ screen: 'quiz', q: { id: 'q7' }, zone: true }); P.renderNow(a.env);
+    const early = a.log.includes('buildAfter'); a.log.length = 0; a.world.after = true; P.renderNow(a.env); const answered = a.log.filter(l => /build(After|Figures)|replaceWith|after:/.test(l));
+    ok('the commentary\'s figures are drawn when the answer brings them, and the question\'s are put back, not drawn again', !early && J(answered) === J(['replaceWith:itself', 'buildAfter']) && a.afterEl.innerHTML === '<figs q7>', J(answered));
+    a.log.length = 0; P.renderNow(a.env);
+    ok('and a later draw of the same answer puts both back', a.log.includes('after:itself') && !a.log.includes('buildAfter') && !a.log.includes('buildFigures'), J(a.log.filter(l => /build(After|Figures)|replaceWith|after:/.test(l)))); }
   const none = drawWorld(); none.book.figCache = { id: 'q7', node: {} }; P.renderNow(none.env);
   ok('a screen with no question lets the kept figures go', none.book.figCache.id === null);
   const open = drawWorld({ aiOpen: true }); P.renderNow(open.env);

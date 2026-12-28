@@ -19,7 +19,8 @@
  *
  *   ALL_Q        the bank: JSON.stringify of it, with the answer-key
  *                corrections (scripts/answer-keys.js), the question fixes
- *                (scripts/question-fixes.js) then the content flags
+ *                (scripts/question-fixes.js), which figures wait for the
+ *                answer (scripts/figure-timing.js), then the content flags
  *                (scripts/content-flags.js) applied if it is ACCSAP 12's
  *   IMGS         the figures: the export's line verbatim, or a bank's figure
  *                files as data URLs, and the answer pictures of --fixes
@@ -48,6 +49,7 @@ const path = require('path');
 const Slots = require('./app-slots.js');
 const { ensureKeyCorrections, ALL_Q_RE } = require('./answer-keys.js');
 const { applyContentFlags } = require('./content-flags.js');
+const { applyFigureTiming, timingLine } = require('./figure-timing.js');
 const { applyTextFixes, applyPanels, readFixes, panelLines } = require('./question-fixes.js');
 const { ACCSAP, bankOf, isAccsap } = require('./which-bank.js');
 const { buildRefSeed, REFS_DIR } = require('./ref-seed.js');
@@ -147,12 +149,14 @@ function singleFileBank(questions) {
 }
 
 /* ACCSAP's corrections, fixes and flags, in the order they lean on each other:
-   the flags read whether a question has its panels. fixes is readFixes()'s, or
+   the flags read whether a question has its panels, and which figures wait for
+   the answer is worked out once the answer pictures are in. fixes is readFixes()'s, or
    null; the pictures it adds are left in added, by question. */
 function accsapFixes(qs, fixes, added) {
   ensureKeyCorrections(qs);
   applyTextFixes(qs);
   Object.assign(added, applyPanels(qs, fixes));
+  applyFigureTiming(qs);
   applyContentFlags(qs);
 }
 
@@ -292,7 +296,7 @@ if (require.main === module) (async () => {
     let tagged = null, panels = [];
     /* The owner's answer panels, from the file npm run build names. Named, and never looked for, for the same reason. */
     const fixes = opt('--fixes') ? readFixes(path.resolve(opt('--fixes'))) : null;
-    const tag = (qs, id) => { panels = id === ACCSAP.id ? panelLines(qs) : []; tagged = Topics.applyTopics(qs, id, Topics.fileFor(source)); };
+    const tag = (qs, id) => { panels = id === ACCSAP.id ? [timingLine(applyFigureTiming(qs)), ...panelLines(qs)] : []; tagged = Topics.applyTopics(qs, id, Topics.fileFor(source)); };
     /* The mechanical hero, as the split build packages it (SYSTOLE_HERO_GLB= for the anatomical heart only). Not in a
        comparison with the chain's output, which never had it. */
     const mechanical = opt('--compare') ? null : loadMedicalAsset(process.env.SYSTOLE_HERO_GLB);

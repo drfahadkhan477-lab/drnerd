@@ -24,7 +24,8 @@
 const path = require('path');
 const { launch } = require('./_engine');
 const { booted, watchTransitions, resized, settled } = require('./_render.js');
-const { onDeath } = require('./_deathnote.js');
+const { onDeath, watch } = require('./_deathnote.js');
+const { isolated } = require('./_isolate.js');
 
 const target = process.argv[2];
 if (!target) { console.error('usage: node tests/verify-figzoom.js <build.html>'); process.exit(1); }
@@ -405,7 +406,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   head('a question\'s figures open full screen from the card');
   const qf = await page.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms));
-    const q = POOL.find(x => x.img && IMGS[x.id] && IMGS[x.id].length > 1) || POOL.find(x => x.img && IMGS[x.id] && IMGS[x.id].length);
+    const q = POOL.find(x => x.img && !x.figafter && IMGS[x.id] && IMGS[x.id].length > 1) || POOL.find(x => x.img && !x.figafter && IMGS[x.id] && IMGS[x.id].length);
     if (!q) return { none: true };
     startAdhocQuiz([q], q.ch);
     for (let t = 0; t < 80 && !document.querySelector('.fig-slot .fig-full'); t++) await wait(25);
@@ -457,6 +458,36 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     },last);
     ok('the viewer hides the background from keyboard and screen reader, and Escape gives focus back to the figure button',
        !!qOpen&&qOpen.backgroundHidden&&closed&&returned,JSON.stringify({ hidden:!!qOpen?.backgroundHidden, closed, returned }));
+  }
+
+  head('the commentary\'s own figures wait for the answer');
+  /* A page of its own for each of the two kinds (tests/_isolate.js): the figures kept from one question to the next are part
+     of what is measured, so none may be left by the scenarios above. The answer is given in the page the question was read in. */
+  for (const [some, name] of [[true, 'beside its own'], [false, 'and no other']]) {
+    await isolated(browser, { viewport: { width: 900, height: 1000 }, hasTouch: true }, async context => {
+      const p = watch(await context.newPage(), events, 'a commentary figure ' + name, errors);
+      await p.goto(URL, { waitUntil: 'load', timeout: 250000 });
+      await booted(p, { timeout: 150000 });
+      const at = sel => p.evaluate(sel => [...document.querySelectorAll(sel + ' .fig-card')].map(c => c.dataset.fig).join(), sel);
+      const id = await p.evaluate(some => (POOL.find(q => q.figafter && IMGS[q.id] && (q.figafter.length < q.img) === some) || {}).id || null, some);
+      ok(`the bank has a question with a commentary figure ${name}`, !!id, String(id));
+      if (!id) return;
+      await p.evaluate(id => startAdhocQuiz([QBYID[id]], QBYID[id].ch), id);
+      /* lastView is written as the question is drawn. */
+      await p.waitForFunction(id => lastView === 'quiz:' + id && !!document.querySelector('.q-card'), id, { timeout: 8000 }).catch(() => {});
+      const want = await p.evaluate(id => { const q = QBYID[id], all = IMGS[id].map((_, i) => i); return { own: all.filter(i => !q.figafter.includes(i)).join(), late: q.figafter.join() }; }, id);
+      const before = { own: await at('.fig-zone'), late: await at('.fig-after'), n: await p.locator('.fig-card').count(), col: await p.locator('.reading-figs').count() };
+      ok(`unanswered, a question with a commentary figure ${name} shows its own and not that`, before.own === want.own && before.late === '' && before.n === want.own.split(',').filter(Boolean).length && before.col === (want.own ? 1 : 0), JSON.stringify({ want, before }));
+      const paged = await p.evaluate(id => openQuestionFigures(id, QBYID[id].figafter[0]), id);
+      ok('and the full-screen viewer will not open that one', paged === null);
+      await p.evaluate(() => { window.__own = document.querySelector('.fig-zone'); selectOpt(S.questions[S.qIdx].ci); });
+      await p.waitForFunction(() => S.answered && !!document.querySelector('.reveal-card'), null, { timeout: 8000 }).catch(() => {});
+      const after = { own: await at('.fig-zone'), late: await at('.fig-after'), same: await p.evaluate(() => document.querySelector('.fig-zone') === window.__own) };
+      ok('answered, it is there, below the commentary, and the question\'s own stay as they were', after.own === want.own && after.late === want.late && after.same
+         && await p.evaluate(() => { const c = document.querySelector('.reveal-card'), f = document.querySelector('.fig-after .fig-card'); return !!c && !!f && c.compareDocumentPosition(f) === Node.DOCUMENT_POSITION_FOLLOWING; }), JSON.stringify({ want, after }));
+      const sees = await p.evaluate(() => { const l = document.querySelector('.fig-after .fig-card'); if (!l) return {}; const z = () => l.classList.contains('zoomed'); l.click(); const on = z(), others = document.querySelectorAll('.fig-card.zoomed').length; l.click(); return { on, others, off: !z() }; });
+      ok('and a tap enlarges it, alone, and another puts it back', sees.on && sees.others === 1 && sees.off, JSON.stringify(sees));
+    });
   }
 
   head('a TALL figure is whole at Fit');

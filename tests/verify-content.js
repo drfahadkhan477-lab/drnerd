@@ -73,6 +73,23 @@ head('idempotent: applying twice changes nothing the second time');
   ok('the bank is byte-identical after a second pass', once === twice);
 }
 
+head('no figure the question asks about waits for its answer');
+{
+  /* The rule is scripts/figure-timing.js's, and this reads the bank without it: a number that follows "Figure" in the
+     stem or an option, on its own. */
+  const Timing = require('../scripts/figure-timing.js');
+  const late = REAL_BANK.filter(q => q.figafter), again = clone();
+  const said = Timing.applyFigureTiming(again);
+  ok('some figures wait, and working it out again changes nothing', late.length > 0 && JSON.stringify(again) === JSON.stringify(REAL_BANK), Timing.timingLine(said));
+  const asked = q => new Set([...[q.s, ...q.o.map(o => o.t)].join('\n').matchAll(/\bfigures?\s+(\d+)/gi)].map(m => +m[1]));
+  const lost = late.filter(q => { const a = asked(q), named = [...a].filter(n => n <= q.img); return q.img - q.figafter.length < named.length || (a.has(1) && q.figafter.includes(0)); });
+  ok('a question keeps at least as many figures in view as its stem and options name, and its Figure 1 where they name that', lost.length === 0, lost.map(q => q.id).join(', ') || `${late.length} questions`);
+  const shape = late.filter(q => q.figafter.some((i, k) => !Number.isInteger(i) || i < 0 || i >= q.img || (k && i <= q.figafter[k - 1])));
+  ok('every place is one of the question\'s figures, once, in order', shape.length === 0, shape.map(q => q.id).join(', ') || 'all');
+  const panels = late.filter(q => q.imgopt && q.img >= q.o.length && q.figafter.some(i => i >= q.img - q.o.length));
+  ok('and no option\'s own picture waits', panels.length === 0, panels.map(q => q.id).join(', ') || 'none');
+}
+
 head('durable: a corrections field lost from the bank is restored');
 /* This is COR_85's actual history — its bad field lived only in the
    untracked content bank until this mechanism existed, so a fresh

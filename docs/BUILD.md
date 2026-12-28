@@ -157,10 +157,11 @@ The public app, which ships no bank and has no relay, is built separately by
 
 - **the question bank**: the export's, with the answer-key corrections
   (`scripts/answer-keys.js`), the question fixes (`scripts/question-fixes.js`,
-  "The answer panels the export lost" below) and then the content flags
-  (`scripts/content-flags.js`) applied. Each correction states the value it
+  "The answer panels the export lost" below), which figures wait for the
+  answer (`scripts/figure-timing.js`, "The commentary's own figures" below) and
+  then the content flags (`scripts/content-flags.js`) applied. Each correction states the value it
   replaces, so an export that has changed underneath it stops the build with
-  the question's id instead of being "corrected" a second time. All three are
+  the question's id instead of being "corrected" a second time. All of them are
   facts about ACCSAP 12's questions and apply to its bank alone
   (`scripts/which-bank.js`);
 - **which bank it is**: ACCSAP 12 for the export, or a bank's own `bank`
@@ -240,6 +241,28 @@ digest of each question it was made for, and one of what the question becomes.
 A file of an earlier version stops the build too, and says so: version 1 had
 three of the five questions. Save the newer one over it.
 `scripts/leak-guard.js` refuses the file under any name.
+
+### The commentary's own figures
+
+The export lists a question's figures together, the stem's and the
+commentary's, and does not say which are which. `scripts/figure-timing.js`
+works it out from the numbers the text names, and marks the ones that belong to
+the commentary alone (`figafter`, `docs/CONTENT-SCHEMA.md`). The app shows those
+under the commentary once the question is answered, never in a mock block, and
+does not send them to Apex before the fellow can see them. The build prints how
+many wait. A figure that cannot be placed stays in view, and so do the figures
+of the questions listed in that file, which need theirs to be answered.
+
+### A question that depends on a video
+
+The export carries no video. It puts a notice of its own on a question that
+names one and has no figure; `scripts/content-flags.js` adds one to the
+questions that have figures and still cannot be answered without the video,
+listed there with the reason for each. The app shows the notice under the
+question's words, before the answer and after it, and in a mock block. The
+question stays in the quizzes and counts as any other. An export that ships
+another figure for one of them stops the build, so the notice is looked at
+again.
 
 ### Building from a bank instead of the export
 
