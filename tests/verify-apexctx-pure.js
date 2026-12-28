@@ -356,6 +356,51 @@ head('Grounded evidence within one long invented note');
 }
 
 {
+  // The winning region begins at 3200, so its lead-in first looks
+  // for a boundary at 2200. A soft wrap can reverse the instruction.
+  const query='cerulean lantern';
+  const section='Cerulean lantern. ';
+  function supplied(body,opening,tail=''){
+    const w=world({grounded:true});
+    const title='Invented manual';
+    w.REF.push({id:'wrap',title,body});
+    const initial=w.retrievedContext(query,null);
+    const tool=w.runTool('search_question_bank',{query,limit:1});
+    const hit=initial.hits[0];
+    const text=w.ApexContext.readPassage({...hit,label:title},w.REF);
+    return text && text.startsWith(opening) && text.includes(section) && text.includes(tail) &&
+      text.length<=4000 && tool.cite?.[0]?.passage===hit.passage &&
+      [initial.text,tool.result].every(t=>t.includes(text) && t.includes('passage: '+hit.passage));
+  }
+  const lead='Detail. '.repeat(275);
+  const rest='detail '.repeat(260)+section+'Appendix. '.repeat(350);
+  const wrapped='Do not\r\nuse the invented marker. ';
+  ok('the prompt, tool and local passage keep a prohibition across a soft wrap',
+    supplied(lead+wrapped+rest,wrapped));
+  const avoided='Avoid doses above 1.25 marks when\nusing the silver dial. ';
+  ok('a decimal within a wrapped warning does not end the warning',
+    supplied(lead+avoided+rest,avoided));
+  const negative='There is no evidence for ';
+  // Put the first space the word cut can use immediately after 'no'.
+  const beforeNo=lead.slice(0,-16).padEnd(lead.length-'There is '.length,' ');
+  ok('a word boundary cannot drop the negative from a long unpunctuated line',
+    supplied(beforeNo+negative+rest,negative));
+  ok('a completed negative sentence stays outside the next instruction',
+    supplied(lead+'Do not change the dial.\nUse the marker. '+rest,'Use the marker.'));
+  ok('a paragraph break ends the scope of an earlier negative heading',
+    supplied(lead+'Never\r\n\r\nUse the marker. '+rest,'\r\nUse the marker.') &&
+    supplied(lead.slice(0,-8)+'Never \r\n\r\nUse the marker. '+rest,'Use the marker.'));
+  ok('a scan starting inside a word cannot read its suffix as a negative',
+    supplied(lead+'piano'.padEnd(162,' ')+'\nUse the marker. '+rest,'Use the marker.'));
+
+  // Saving a trailing exception can also put the new start on a soft wrap.
+  const prefix='Background '.repeat(15)+wrapped+'Detail. '.repeat(240)+section;
+  const exception='Exception: avoid the silver group.';
+  ok('moving the cut to retain a final exception also preserves the leading prohibition',
+    supplied(prefix.padEnd(3960,' ')+'Use the blue signal.'.padEnd(40,' ')+exception,wrapped,exception));
+}
+
+{
   // A word cut can strand a qualification just past the recommendation,
   // or split the qualification itself. Keep the winning region intact.
   const decision='Use the fictional signal.';
