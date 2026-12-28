@@ -140,6 +140,7 @@ html[data-focus="1"]{--navh:0px}
   --s6:24px;--s7:28px;--s8:32px;--s9:40px;--s10:48px;--s11:64px;
   /* Radius & shadows */
   --r:16px;--r2:12px;--r3:8px;
+  --pill:999px;   /* chips, the score and Apex: past half of any height they have, so the ends are round */
   --shadow-sm:0 1px 3px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04);
   --shadow:0 2px 6px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.06);
   --shadow-md:0 4px 12px rgba(0,0,0,.08),0 16px 40px rgba(0,0,0,.08);

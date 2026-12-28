@@ -20,7 +20,7 @@ html[data-read] .opt .opt-text{min-width:0}   /* a flex item will not shrink bel
 
 /* The control: four letters A, each larger than the one before, on the type scale. The menu it sits in scrolls when a
    short screen cannot hold it, which a phone on its side cannot. */
-.read-row{display:flex;gap:6px;padding:2px 7px 6px}
+.read-row{display:flex;gap:6px;padding:var(--s0) 7px 6px}
 .read-opt,.width-opt{flex:1 1 0;display:flex;align-items:center;justify-content:center;border-radius:9px;cursor:pointer;
   border:1.5px solid var(--border);background:var(--card);color:var(--text);font-family:inherit;font-weight:700;line-height:1}
 .read-opt.on,.width-opt.on{border-color:var(--teal);color:var(--teal-ink);background:var(--teal4)}
@@ -65,11 +65,11 @@ html[data-read] .opt .opt-text{min-width:0}   /* a flex item will not shrink bel
 }
 /* Shared settings and readable question columns. Native modal dialog supplies
    focus containment and the top layer; the dimmer never intercepts input. */
-#generalSettings{position:fixed;top:calc(12px + var(--sat));right:calc(12px + var(--sar));bottom:calc(12px + var(--sab));left:auto;margin:0;width:440px;max-width:calc(100vw - 24px - var(--sal) - var(--sar));height:calc(100% - 24px - var(--sat) - var(--sab));max-height:calc(100% - 24px - var(--sat) - var(--sab));box-sizing:border-box;overflow:auto;padding:24px;border:1px solid var(--border);border-radius:18px;background:var(--card);color:var(--text)}
-#generalSettings header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#generalSettings section{padding:16px 0;border-top:1px solid var(--border)}
-#generalSettings label{display:block;margin:12px 0;font-weight:600}
-#generalSettings select{display:block;width:100%;min-height:44px;margin-top:8px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px}
+#generalSettings{position:fixed;top:calc(12px + var(--sat));right:calc(12px + var(--sar));bottom:calc(12px + var(--sab));left:auto;margin:0;width:440px;max-width:calc(100vw - 24px - var(--sal) - var(--sar));height:calc(100% - 24px - var(--sat) - var(--sab));max-height:calc(100% - 24px - var(--sat) - var(--sab));box-sizing:border-box;overflow:auto;padding:var(--s6);border:1px solid var(--border);border-radius:18px;background:var(--card);color:var(--text)}
+#generalSettings header{display:flex;align-items:center;justify-content:space-between;gap:var(--s3)}
+#generalSettings section{padding:var(--s4) 0;border-top:1px solid var(--border)}
+#generalSettings label{display:block;margin:var(--s3) 0;font-weight:600}
+#generalSettings select{display:block;width:100%;min-height:44px;margin-top:var(--s2);background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:var(--r3);padding:var(--s2)}
 #generalSettings input[type="range"]{display:block;width:100%;min-height:44px}
 #generalSettings p{color:var(--muted);line-height:1.6}
 #generalSettings .setup{padding:0}
@@ -82,12 +82,12 @@ html[data-palette="contrast"] #generalSettings [data-action="resetDisplaySetting
 .reading-explanation:empty{display:none}
 #app[data-screen="quiz"]{max-width:calc(var(--reading-measure) + 56px)}
 html[data-width] #app[data-screen="quiz"].reading-wide-layout{max-width:none}
-.reading-split .reading-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.reading-split .reading-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s6);align-items:start}
 .reading-columns{max-width:100%;margin:auto}
 /* A figure question, in a quiz or a mock block, with room for two columns (applyDisplaySettings): the figure on the left,
    the stem and options on the right. The text column keeps a reading line of its own; the explanation stays below at the reading measure. */
 .reading-figs,.reading-text{min-width:0}
-.fig-split .reading-question,.fig-split .fig-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;max-width:none}
+.fig-split .reading-question,.fig-split .fig-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s6);align-items:start;max-width:none}
 .exp-text,.pearl-card.pearl-all .pearl-main{max-width:var(--reading-measure)}
 html[data-read] #app[data-screen="home"] .pearl-card .pearl-txt{font-size:calc(var(--t-body) * var(--read))}
 html[data-read] #app[data-screen="home"] .pearl-card .pearl-step[data-kind="core"] .pearl-txt,
@@ -104,7 +104,7 @@ html[data-read] #app[data-screen="home"] .pearl-card .pearl-body{font-size:calc(
 #generalSettings .icon-btn{background:var(--card);color:var(--text);border-color:var(--border)}
 #settingsBackdrop{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.35);z-index:2147483646}
 
-#generalSettings header{position:sticky;top:-24px;background:var(--card);z-index:2;padding:8px 0}
+#generalSettings header{position:sticky;top:-24px;background:var(--card);z-index:2;padding:var(--s2) 0}
 @media(max-width:600px){
   #generalSettings{top:0;right:0;bottom:0;left:0;width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0;padding:calc(24px + var(--sat)) calc(24px + var(--sar)) calc(24px + var(--sab)) calc(24px + var(--sal))}
   #generalSettings header{margin-top:calc(-1 * var(--sat));top:calc(-24px - var(--sat));padding-top:calc(8px + var(--sat))}

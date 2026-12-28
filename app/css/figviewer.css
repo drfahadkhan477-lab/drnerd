@@ -10,7 +10,7 @@
 /* A figure is a page of print: it keeps its white paper under it, and a figure
    with transparent parts is not drawn on the dark ground. */
 .figv-ps .pswp__img{background:var(--figure-paper);border-radius:6px}
-.figv-ps .pswp__top-bar{padding-top:var(--sat,0px);align-items:center;gap:4px}
+.figv-ps .pswp__top-bar{padding-top:var(--sat,0px);align-items:center;gap:var(--s1)}
 .figv-ps .pswp__counter{font-size:var(--t-meta);font-variant-numeric:tabular-nums;opacity:.8}
 /* The zoom row: − 100% + Fit, as the old viewer had, in the top bar. */
 .figv-ps .pswp__button--figv-out,.figv-ps .pswp__button--figv-in,.figv-ps .pswp__button--figv-fit{
@@ -27,16 +27,16 @@
 .figv-ps.figv-zoomed .pswp__img:active{cursor:grabbing}
 /* The caption and its source under the picture; the hint under the caption. */
 .pswp__figv-cap{position:absolute;left:12px;right:12px;bottom:calc(var(--sab,0px) + 30px);z-index:10;
-  max-width:860px;margin:0 auto;padding:10px 12px;border-radius:12px;
-  background:rgba(255,255,255,.1);color:var(--ink-on-dark);font-size:13px;line-height:1.5;
+  max-width:860px;margin:0 auto;padding:10px var(--s3);border-radius:var(--r2);
+  background:rgba(255,255,255,.1);color:var(--ink-on-dark);font-size:var(--t-meta);line-height:1.5;
   max-height:22vh;overflow-y:auto;pointer-events:auto;
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.pswp__figv-cap span{display:block;margin-top:5px;font-size:11px;opacity:.7}
+.pswp__figv-cap span{display:block;margin-top:5px;font-size:var(--t-tiny);opacity:.7}
 .pswp__figv-hint{position:absolute;left:0;right:0;bottom:calc(var(--sab,0px) + 8px);z-index:10;
-  text-align:center;color:rgba(255,255,255,.55);font-size:11px;letter-spacing:.02em;pointer-events:none}
+  text-align:center;color:rgba(255,255,255,.55);font-size:var(--t-tiny);letter-spacing:.02em;pointer-events:none}
 /* Off while zoomed or with the controls hidden, like the rest of PhotoSwipe's UI. */
 .pswp--ui-visible .pswp__figv-cap,.pswp--ui-visible .pswp__figv-hint{opacity:1}
 .pswp__figv-cap,.pswp__figv-hint{opacity:0;transition:opacity .25s var(--ease)}
 .figv-ps.figv-zoomed .pswp__figv-cap{opacity:0;pointer-events:none}
 .figv-ps .pswp__error-msg{font-size:var(--t-body);color:var(--ink-on-dark)}
-.figv-ps .figv-err{height:100%;padding:0 24px;text-align:center}
+.figv-ps .figv-err{height:100%;padding:0 var(--s6);text-align:center}

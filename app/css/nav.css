@@ -12,15 +12,15 @@
   padding-top:var(--sat);
   background:transparent;border:0;box-shadow:none;
   -webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
-.ns-screen{padding:20px 0 40px;max-width:var(--measure);margin:0 auto}
+.ns-screen{padding:var(--s5) 0 var(--s9);max-width:var(--measure);margin:0 auto}
 .ns-bar{padding:14px 0 10px}
-.ns-q{font:inherit;font-size:1.05em;width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;
+.ns-q{font:inherit;font-size:1.05em;width:100%;box-sizing:border-box;padding:var(--s3) 14px;border-radius:var(--r2);
   background:var(--card);color:var(--text);border:1px solid var(--border)}
-.ns-hint,.ns-count{color:var(--muted);margin:10px 2px}
+.ns-hint,.ns-count{color:var(--muted);margin:10px var(--s0)}
 .ns-count{font-size:.8em;letter-spacing:.08em;text-transform:uppercase}
-.ns-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ns-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s2)}
 .ns-hit{font:inherit;width:100%;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;
-  padding:12px 14px;border-radius:12px;background:var(--card);color:var(--text);border:1px solid var(--border)}
+  padding:var(--s3) 14px;border-radius:var(--r2);background:var(--card);color:var(--text);border:1px solid var(--border)}
 .ns-chapter{color:var(--muted);font-size:.78em}
 .ns-title{font-weight:600}
 .ns-snippet{color:var(--muted);font-size:.9em;line-height:1.45}
@@ -29,9 +29,9 @@
    (verify-contrast, December 2026, roadmap D2). The notes search keeps its ground. */
 html[data-theme="dark"] .ns-hit mark,html[data-theme="dark"] .ns-note mark{background:transparent}
 @media(prefers-color-scheme:dark){html:not([data-theme]) .ns-hit mark,html:not([data-theme]) .ns-note mark{background:transparent}}
-.ns-back{font:inherit;cursor:pointer;margin:14px 0 6px;padding:6px 12px;border-radius:999px;
+.ns-back{font:inherit;cursor:pointer;margin:14px 0 6px;padding:6px var(--s3);border-radius:var(--pill);
   background:var(--card);color:var(--text);border:1px solid var(--border)}
-.ns-note-title{margin:4px 0 6px}
+.ns-note-title{margin:var(--s1) 0 6px}
 .ns-source{color:var(--muted);font-size:.85em;margin:0 0 14px}
 /* ── glass — why, in app/systole.html "Glass" ── */
 html:not([data-palette="contrast"]) .btn:not(.btn-next),
@@ -172,7 +172,7 @@ html[data-focus="1"] #navbar{display:none}
 #focusExit{display:none}
 html[data-focus="1"] #focusExit{display:flex;align-items:center;justify-content:center;
   position:fixed;z-index:101;top:calc(var(--sat) + 10px);right:max(14px,var(--sar));
-  width:44px;height:44px;border-radius:999px;cursor:pointer;
+  width:44px;height:44px;border-radius:var(--pill);cursor:pointer;
   border:1.5px solid var(--border);background:var(--card);color:var(--muted);
   box-shadow:var(--e1);transition:transform .13s var(--ease)}
 html[data-focus="1"] #focusExit:active{transform:scale(.94)}
@@ -180,13 +180,13 @@ html[data-focus="1"] #focusExit svg{width:19px;height:19px;
   fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .nav-brand{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;-webkit-user-select:none}
 .nav-logo{width:32px;height:32px;background:linear-gradient(135deg,var(--teal),var(--teal2));
-  border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;
+  border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:var(--t-body);
   box-shadow:0 2px 8px rgba(14,165,233,.4)}
-.nav-title{font-weight:700;font-size:16px;letter-spacing:-.02em}
-.nav-sub{font-size:11px;color:rgba(255,255,255,.45);margin-top:1px;letter-spacing:.02em}
-.nav-right{display:flex;align-items:center;gap:8px}
+.nav-title{font-weight:700;font-size:var(--t-body);letter-spacing:-.02em}
+.nav-sub{font-size:var(--t-tiny);color:rgba(255,255,255,.45);margin-top:1px;letter-spacing:.02em}
+.nav-right{display:flex;align-items:center;gap:var(--s2)}
 .score-pill{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:20px;
-  padding:5px 13px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;
+  padding:5px 13px;font-size:var(--t-meta);font-weight:600;display:flex;align-items:center;gap:7px;
   transition:all .2s;letter-spacing:-.01em}
 /* Off Home the pill sits on the theme's navy bar, which Parchment makes a lighter brown; lightening it further put the red
    score at 3.3:1. Darkening it keeps every score colour readable on every bar. Home's paper bar keeps its own pill. */

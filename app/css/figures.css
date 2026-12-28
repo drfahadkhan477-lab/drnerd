@@ -81,22 +81,22 @@
 @media (hover:hover){.src-pill:hover{border-color:var(--teal);color:var(--teal-ink)}}
 
 /* agent tool-run chips */
-.tool-run{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px}
-.tool-chip{font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--teal-ink);
+.tool-run{display:flex;flex-wrap:wrap;gap:5px;margin:var(--s2) 0 var(--s0)}
+.tool-chip{font-size:var(--t-tiny);font-weight:700;letter-spacing:.02em;color:var(--teal-ink);
   background:linear-gradient(90deg,var(--green-bg) 25%,rgba(94,234,212,.28) 50%,var(--green-bg) 75%);
   background-size:360px 100%;animation:shimmer 1.5s linear infinite;
-  border:1px solid var(--green-b);border-radius:99px;padding:3px 10px}
+  border:1px solid var(--green-b);border-radius:var(--pill);padding:3px 10px}
 
 /* key setup */
 .setup-hero{text-align:center;margin-bottom:14px}
-.setup-mark{width:52px;height:52px;margin:0 auto 10px;border-radius:16px;font-size:28px;color:var(--ink-on-dark);
+.setup-mark{width:52px;height:52px;margin:0 auto 10px;border-radius:var(--r);font-size:var(--t-h3);color:var(--ink-on-dark);
   display:flex;align-items:center;justify-content:center;
   background:linear-gradient(135deg,var(--navy3),var(--teal));animation:floatY 4s ease-in-out infinite}
 .key-row{display:flex;gap:7px;align-items:center}
 .key-row input{flex:1;margin:0}
 .key-paste{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--border);
-  background:var(--card);color:var(--text);font-size:16px;cursor:pointer;flex:0 0 auto}
-.key-msg{font-size:13px;margin:8px 0 4px;min-height:16px;color:var(--muted)}
+  background:var(--card);color:var(--text);font-size:var(--t-body);cursor:pointer;flex:0 0 auto}
+.key-msg{font-size:var(--t-meta);margin:var(--s2) 0 var(--s1);min-height:16px;color:var(--muted)}
 .key-msg.good{color:var(--green-ink);font-weight:700;animation:popIn .3s var(--spring)}
 .key-msg.warn{color:var(--amber-ink)}
 .key-msg.bad{color:var(--red-ink)}
@@ -115,20 +115,20 @@
 /* Above the figure viewer (300), because the figure check opens it. */
 /* The #frames line (roadmap E5): diagnostics, over everything, out of the way at the foot. */
 #framesLine{position:fixed;left:8px;bottom:calc(var(--sab,0px) + 8px);z-index:401;max-width:calc(100vw - 16px);
-  padding:6px 10px;border:0;border-radius:8px;background:rgba(6,14,28,.88);color:var(--ink-on-dark);
+  padding:6px 10px;border:0;border-radius:var(--r3);background:rgba(6,14,28,.88);color:var(--ink-on-dark);
   font:12px/1.35 ui-monospace,Menlo,monospace;text-align:left;cursor:pointer}
 #selftest{position:fixed;top:0;right:0;bottom:0;left:0;z-index:400;background:rgba(6,14,28,.92);
-  display:flex;align-items:center;justify-content:center;padding:16px;
+  display:flex;align-items:center;justify-content:center;padding:var(--s4);
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .st-card{width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;
   background:var(--self-test-bg);color:var(--ink-on-dark);border-radius:14px;overflow:hidden;
   box-shadow:0 18px 48px rgba(0,0,0,.5)}
 .st-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
-  padding:calc(var(--sat,0px) + 14px) 16px 12px;border-bottom:1px solid rgba(255,255,255,.12)}
+  padding:calc(var(--sat,0px) + 14px) var(--s4) var(--s3);border-bottom:1px solid rgba(255,255,255,.12)}
 .st-head b{font-size:var(--t-lead);font-weight:700}
 .st-x{width:40px;height:40px;border:0;border-radius:20px;cursor:pointer;
   background:rgba(255,255,255,.12);color:var(--ink-on-dark);display:flex;align-items:center;justify-content:center}
-.st-rows{flex:1;min-height:0;overflow-y:auto;padding:6px 16px}
+.st-rows{flex:1;min-height:0;overflow-y:auto;padding:6px var(--s4)}
 .st-row{display:flex;gap:11px;align-items:flex-start;padding:11px 0;
   border-bottom:1px solid rgba(255,255,255,.07)}
 .st-row:last-child{border-bottom:0}
@@ -137,13 +137,13 @@
 .st-dot.pass{background:rgba(45,212,191,.18);color:var(--self-test-pass-ink)}
 .st-dot.fail{background:rgba(244,63,94,.2);color:var(--self-test-fail-ink)}
 .st-dot.info{background:rgba(255,255,255,.12);color:rgba(255,255,255,.7)}
-.st-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.st-txt{display:flex;flex-direction:column;gap:var(--s0);min-width:0}
 .st-txt b{font-size:var(--t-meta);font-weight:600}
 .st-txt span{font-size:var(--t-tiny);color:rgba(255,255,255,.62);word-break:break-word}
-.st-foot{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:12px 16px calc(var(--sab,0px) + 14px);border-top:1px solid rgba(255,255,255,.12);
+.st-foot{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:var(--s3);
+  padding:var(--s3) var(--s4) calc(var(--sab,0px) + 14px);border-top:1px solid rgba(255,255,255,.12);
   font-size:var(--t-meta);color:rgba(255,255,255,.75)}
-.st-run{min-height:40px;padding:0 16px;border:0;border-radius:20px;cursor:pointer;
+.st-run{min-height:40px;padding:0 var(--s4);border:0;border-radius:20px;cursor:pointer;
   background:rgba(255,255,255,.14);color:var(--ink-on-dark);font-size:var(--t-meta);font-weight:600}
 .st-run[disabled]{opacity:.5}
 /* The page underneath does not move while the viewer is open. A drag that
@@ -173,27 +173,27 @@ body.peek-locked{overflow:hidden}
 /* ── topic search ── */
 .search-bar{position:sticky;top:0;z-index:20;background:var(--glass);
   backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);
-  border:1.5px solid var(--border);border-radius:16px;padding:10px;margin:12px 0 14px}
-.sb-row{display:flex;align-items:center;gap:8px}
-.sb-icon{font-size:16px;opacity:.6;padding-left:4px}
-.sb-row input{flex:1;border:none;background:transparent;font:inherit;font-size:16px;
-  color:var(--text);outline:none;padding:8px 0;min-width:0}
+  border:1.5px solid var(--border);border-radius:var(--r);padding:10px;margin:var(--s3) 0 14px}
+.sb-row{display:flex;align-items:center;gap:var(--s2)}
+.sb-icon{font-size:var(--t-body);opacity:.6;padding-left:var(--s1)}
+.sb-row input{flex:1;border:none;background:transparent;font:inherit;font-size:var(--t-body);
+  color:var(--text);outline:none;padding:var(--s2) 0;min-width:0}
 /* The field drops its outline, so the bar shows where focus is, as the other text fields do (verify-cssstates-pure). */
 .search-bar:focus-within{border-color:var(--teal);outline:2.5px solid var(--teal);outline-offset:2px;box-shadow:var(--shadow-glow)}
 .sb-row input::placeholder{color:var(--muted)}
 .sb-x{border:none;background:var(--card);color:var(--muted);border-radius:50%;
-  width:26px;height:26px;cursor:pointer;font-size:13px;flex:0 0 auto}
-.sb-row2{display:flex;gap:7px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  width:26px;height:26px;cursor:pointer;font-size:var(--t-meta);flex:0 0 auto}
+.sb-row2{display:flex;gap:7px;align-items:center;margin-top:var(--s2);flex-wrap:wrap}
 .sb-row2 select{flex:1;min-width:150px;border:1.5px solid var(--border);border-radius:10px;
-  padding:8px 10px;font:inherit;font-size:13px;background:var(--card);color:var(--text)}
-.sb-quiz{padding:9px 15px;font-size:13px}
+  padding:var(--s2) 10px;font:inherit;font-size:var(--t-meta);background:var(--card);color:var(--text)}
+.sb-quiz{padding:9px 15px;font-size:var(--t-meta)}
 .sb-back{background:var(--card);border:1.5px solid var(--border);color:var(--muted);
-  padding:9px 14px;min-height:44px;font-size:13px}
+  padding:9px 14px;min-height:44px;font-size:var(--t-meta)}
 .chips.sug{padding:0 0 10px}
-.sb-hint{font-size:13px;color:var(--muted);line-height:1.55;padding:0 2px}
-.sb-none{text-align:center;color:var(--muted);font-size:13px;padding:26px 10px;line-height:1.7}
-.sb-none span{font-size:13px;color:var(--muted)}
-.hits{display:flex;flex-direction:column;gap:8px}
+.sb-hint{font-size:var(--t-meta);color:var(--muted);line-height:1.55;padding:0 var(--s0)}
+.sb-none{text-align:center;color:var(--muted);font-size:var(--t-meta);padding:26px 10px;line-height:1.7}
+.sb-none span{font-size:var(--t-meta);color:var(--muted)}
+.hits{display:flex;flex-direction:column;gap:var(--s2)}
 .hit{text-align:left;background:var(--white);border:1.5px solid var(--border2);
   border-left:3px solid var(--teal);border-radius:13px;padding:11px 13px;cursor:pointer;
   font:inherit;color:var(--text);animation:riseIn .32s var(--glide) both;
@@ -204,15 +204,15 @@ body.peek-locked{overflow:hidden}
 /* --ch is the chapter's colour, set on the chip: a token, so an alpha cannot be written after it (found by review, #514).
    Six parts in a hundred: at eight, the label falls under 4.5:1 in Nord Night (tests/verify-ink.js). Without color-mix it
    stands on its row, since --bg and --teal4 fall under it too. */
-.hit-ch{font-size:11px;font-weight:700;border-radius:99px;padding:2px 9px;letter-spacing:.01em;background:color-mix(in srgb,var(--ch) 6%,transparent)}
+.hit-ch{font-size:var(--t-tiny);font-weight:700;border-radius:var(--pill);padding:var(--s0) 9px;letter-spacing:.01em;background:color-mix(in srgb,var(--ch) 6%,transparent)}
 @supports not (color:color-mix(in srgb,red,blue)){.hit-ch{background:var(--white)}}
-.hit-flag{font-size:11px;font-weight:700;color:var(--red-ink);background:var(--red-bg);
-  border:1px solid var(--red-b);border-radius:99px;padding:2px 8px}
+.hit-flag{font-size:var(--t-tiny);font-weight:700;color:var(--red-ink);background:var(--red-bg);
+  border:1px solid var(--red-b);border-radius:var(--pill);padding:var(--s0) var(--s2)}
 .hit-flag.flagged{color:var(--amber-ink);background:var(--amber-bg);border-color:var(--amber-b)}
-.hit-fig{font-size:11px;color:var(--muted)}
-.hit-stem{font-size:16px;line-height:1.65;color:var(--text)}
-.hit-ans{font-size:13px;color:var(--green-ink);margin-top:5px;font-weight:600}
-mark{background:rgba(94,234,212,.32);color:inherit;border-radius:3px;padding:0 2px;font-weight:700}
+.hit-fig{font-size:var(--t-tiny);color:var(--muted)}
+.hit-stem{font-size:var(--t-body);line-height:1.65;color:var(--text)}
+.hit-ans{font-size:var(--t-meta);color:var(--green-ink);margin-top:5px;font-weight:600}
+mark{background:rgba(94,234,212,.32);color:inherit;border-radius:3px;padding:0 var(--s0);font-weight:700}
 html[data-theme="dark"] mark{background:rgba(94,234,212,.24)}
 /* Auto on a dark device has no data-theme, and kept the light wash: a match in a search result's answer line, its green
    ink on that wash, read 4.09:1 (verify-contrast, December 2026, roadmap D2). */
@@ -227,12 +227,12 @@ html[data-theme="dark"] mark{background:rgba(94,234,212,.24)}
 
 /* active-recall rating prompt */
 /* A band of the reveal card, under the verdict: the card is its frame. */
-.rate-prompt{padding:16px;border-bottom:1px solid var(--border);text-align:center}
-.rate-q{font-size:13px;color:var(--muted);margin-bottom:12px;font-weight:600}
-.rate-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rate-prompt{padding:var(--s4);border-bottom:1px solid var(--border);text-align:center}
+.rate-q{font-size:var(--t-meta);color:var(--muted);margin-bottom:var(--s3);font-weight:600}
+.rate-row{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s2)}
 .rate-btn{--rc:var(--rating-neutral);border:1.5px solid var(--border);background:var(--card);   /* fallback for older engines */
   border:1.5px solid color-mix(in srgb, var(--rc) 45%, var(--border));
-  background:color-mix(in srgb, var(--rc) 10%, var(--card));border-radius:12px;
+  background:color-mix(in srgb, var(--rc) 10%, var(--card));border-radius:var(--r2);
   padding:10px 6px;cursor:pointer;display:flex;flex-direction:column;gap:3px;
   transition:transform .18s var(--spring),box-shadow .2s var(--glide)}
 /* The fallback line in that rule is cancelled by the mixes under it, which come
@@ -241,9 +241,9 @@ html[data-theme="dark"] mark{background:rgba(94,234,212,.24)}
 .rate-btn:active{transform:scale(.94)}
 @media (hover:hover){.rate-btn:hover{box-shadow:0 6px 16px rgba(0,0,0,.12);box-shadow:0 6px 16px color-mix(in srgb, var(--rc) 30%, transparent);transform:translateY(-2px)}@supports not (color:color-mix(in srgb,red,blue)){.rate-btn:hover{box-shadow:0 6px 16px rgba(0,0,0,.12)}}}
 /* The rating's colour as text, taken toward the theme's ink: the colour itself read under 4.5:1 on its own tint. */
-.rate-label{font-weight:800;font-size:13px;color:color-mix(in srgb,var(--rc) 25%,var(--text))}
+.rate-label{font-weight:800;font-size:var(--t-meta);color:color-mix(in srgb,var(--rc) 25%,var(--text))}
 @supports not (color:color-mix(in srgb,red,blue)){.rate-label{color:var(--text)}}
-.rate-sched{font-size:11px;color:var(--muted);font-weight:600}
+.rate-sched{font-size:var(--t-tiny);color:var(--muted);font-weight:600}
 @media(max-width:480px){.rate-row{grid-template-columns:repeat(2,1fr)}}
 
 /* AI panel: real provenance */
@@ -258,7 +258,7 @@ html[data-theme="dark"] mark{background:rgba(94,234,212,.24)}
    it is 22% larger than it was AND in a shorter box. The padding either side
    is chrome, and went with it: the thread now has 81.1%, a shade more than
    before this change rather than less. */
-.ai-powered{font-size:var(--t-tiny);color:var(--muted);text-align:center;padding:0 0 4px;letter-spacing:.02em}
+.ai-powered{font-size:var(--t-tiny);color:var(--muted);text-align:center;padding:0 0 var(--s1);letter-spacing:.02em}
 /* Never --dim: it fails AA in every theme, as the retired contrastfix step
    found. A disclaimer nobody can read is not a disclaimer.
    Sizes are steps on the type ladder, not round numbers — verify-type.js
@@ -269,7 +269,7 @@ html[data-theme="dark"] mark{background:rgba(94,234,212,.24)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;
   overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .ai-disclaim{font-size:var(--t-tiny);line-height:1.5;color:var(--muted);text-align:center;
-  padding:2px 14px 0;letter-spacing:.01em}
+  padding:var(--s0) 14px 0;letter-spacing:.01em}
 .app-disclaim{font-size:var(--t-tiny);line-height:1.5;color:var(--muted);
   margin:10px 0 0;max-width:60ch}
 .ai-powered b{color:var(--teal-ink);font-weight:700}
@@ -278,13 +278,13 @@ html[data-theme="dark"] mark{background:rgba(94,234,212,.24)}
 body.rating-active .ai-fab{animation:none;opacity:0;pointer-events:none;transform:translateY(10px) scale(.9)}
 
 /* ── provider picker ── */
-.prov-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-.prov-pick{border:1.5px solid var(--border);background:var(--card);border-radius:12px;
-  padding:11px 10px;cursor:pointer;display:flex;flex-direction:column;gap:2px;text-align:left;
+.prov-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin-bottom:14px}
+.prov-pick{border:1.5px solid var(--border);background:var(--card);border-radius:var(--r2);
+  padding:11px 10px;cursor:pointer;display:flex;flex-direction:column;gap:var(--s0);text-align:left;
   transition:transform .18s var(--spring),border-color .18s,background .18s}
 .prov-pick:active{transform:scale(.96)}
 .prov-pick.on{border-color:var(--teal);background:var(--green-bg)}
-.pp-name{font-weight:800;font-size:13px;color:var(--text)}
+.pp-name{font-weight:800;font-size:var(--t-meta);color:var(--text)}
 .prov-pick.on .pp-name{color:var(--teal-ink)}
-.pp-tag{font-size:11px;color:var(--muted)}
+.pp-tag{font-size:var(--t-tiny);color:var(--muted)}
 

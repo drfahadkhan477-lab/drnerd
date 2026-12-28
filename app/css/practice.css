@@ -11,9 +11,9 @@
   --plab-warn:var(--amber-ink);--plab-warn-bg:var(--amber-bg);
   --plab-trace:var(--text);
   --plab-radius:14px;--plab-gap:14px;--plab-font:var(--font-sans);
-  color:var(--plab-ink);font-family:var(--plab-font);padding-bottom:28px;
+  color:var(--plab-ink);font-family:var(--plab-font);padding-bottom:var(--s7);
 }
-.plab h1{font-size:var(--t-h3);margin:0 0 4px;letter-spacing:-0.01em;line-height:1.2}
+.plab h1{font-size:var(--t-h3);margin:0 0 var(--s1);letter-spacing:-0.01em;line-height:1.2}
 .plab h2{font-size:var(--t-lead);margin:0 0 6px}
 .plab p{margin:0 0 10px}
 .plab .plab-muted{color:var(--plab-muted)}
@@ -21,28 +21,28 @@
 .plab button{font:inherit;color:inherit;cursor:pointer}
 .plab button:focus-visible,.plab select:focus-visible{outline:3px solid var(--plab-accent);outline-offset:2px}
 
-.plab-head{margin:2px 0 14px}
+.plab-head{margin:var(--s0) 0 14px}
 /* The Lab's own copy of Systole's shared page heading (home.css .page-head): its classes stay plab- (see the top of src/lab/ui.js). */
-.plab-pagehead{margin:6px 2px 2px}
+.plab-pagehead{margin:6px var(--s0) var(--s0)}
 .plab-eyebrow{display:inline-flex;font-size:var(--t-tiny);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-ink)}
-.plab h1.plab-title-h{margin:6px 0 4px;font-family:'DM Serif Display',Georgia,serif;font-size:clamp(26px,3vw,34px);font-weight:400;line-height:1.15;letter-spacing:-.02em;color:var(--plab-ink)}
+.plab h1.plab-title-h{margin:6px 0 var(--s1);font-family:'DM Serif Display',Georgia,serif;font-size:clamp(26px,3vw,34px);font-weight:400;line-height:1.15;letter-spacing:-.02em;color:var(--plab-ink)}
 .plab-sub{margin:0;font-size:var(--t-meta);line-height:1.5;color:var(--plab-muted);max-width:60ch}
 .plab-topbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;min-height:44px}
 /* A drill's title is its screen's level-one heading (the Lab's home has its own), sized as the bar's text. */
 .plab-topbar .plab-title{font-weight:600;flex:1;font-size:inherit;line-height:inherit;letter-spacing:normal;margin:0}
 /* Its ways back look as Systole's do (.sb-back): an arrow and the name of the page. */
-.plab .plab-back{flex:none;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--plab-line);background:var(--plab-card);border-radius:12px;padding:9px 14px;min-height:44px;box-sizing:border-box;font-size:13px;font-weight:700;color:var(--plab-muted)}
+.plab .plab-back{flex:none;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--plab-line);background:var(--plab-card);border-radius:var(--r2);padding:9px 14px;min-height:44px;box-sizing:border-box;font-size:var(--t-meta);font-weight:700;color:var(--plab-muted)}
 /* Play and Stop, from the page's sprite, filled as the voice dock's Stop is. */
 .plab-mark{width:16px;height:16px;margin-right:var(--s2);vertical-align:-.15em;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .plab-arrow{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-.plab-card{background:var(--plab-card);border:1px solid var(--plab-line);border-radius:var(--plab-radius);padding:16px;margin-bottom:var(--plab-gap)}
+.plab-card{background:var(--plab-card);border:1px solid var(--plab-line);border-radius:var(--plab-radius);padding:var(--s4);margin-bottom:var(--plab-gap)}
 .plab-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--plab-gap);margin-bottom:var(--plab-gap)}
-.plab-tile{text-align:left;background:var(--plab-card);border:1px solid var(--plab-line);border-radius:var(--plab-radius);padding:16px;min-height:120px;display:flex;flex-direction:column;gap:6px}
+.plab-tile{text-align:left;background:var(--plab-card);border:1px solid var(--plab-line);border-radius:var(--plab-radius);padding:var(--s4);min-height:120px;display:flex;flex-direction:column;gap:6px}
 @media (hover:hover){.plab-tile:hover{border-color:var(--plab-accent)}}
 .plab-tile .plab-count{margin-top:auto;font-size:var(--t-meta);color:var(--plab-muted)}
 .plab-tile .plab-due{color:var(--plab-warn);font-weight:600}
-.plab-stats{display:flex;flex-wrap:wrap;gap:8px 22px}
+.plab-stats{display:flex;flex-wrap:wrap;gap:var(--s2) 22px}
 .plab-stat b{display:block;font-size:var(--t-h4);line-height:1.1}
 .plab-stat span{font-size:var(--t-meta);color:var(--plab-muted)}
 
@@ -50,13 +50,13 @@
 canvas.plab-view{width:100%;display:block;border:1px solid var(--plab-line);border-radius:10px;background:var(--plab-card)}
 .plab-cursor{position:absolute;top:0;bottom:0;width:2px;background:var(--plab-accent);pointer-events:none;opacity:0}
 .plab-cursor.plab-on{opacity:0.8}
-.plab-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
-.plab-btn{border:1px solid var(--plab-line);background:var(--plab-card);border-radius:12px;padding:10px 16px;min-height:48px;font-weight:600}
+.plab-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:var(--s3) 0}
+.plab-btn{border:1px solid var(--plab-line);background:var(--plab-card);border-radius:var(--r2);padding:10px var(--s4);min-height:48px;font-weight:600}
 .plab-btn.plab-primary,.plab-btn[aria-pressed="true"]{background:var(--plab-fill);color:var(--plab-accent-ink);border-color:var(--plab-fill)}
 .plab-btn:disabled{opacity:0.5;cursor:default}
 
 .plab-options{display:grid;gap:10px;margin:14px 0}
-.plab-option{display:flex;gap:12px;align-items:center;text-align:left;width:100%;border:1px solid var(--plab-line);background:var(--plab-card);border-radius:12px;padding:12px 14px;min-height:52px}
+.plab-option{display:flex;gap:var(--s3);align-items:center;text-align:left;width:100%;border:1px solid var(--plab-line);background:var(--plab-card);border-radius:var(--r2);padding:var(--s3) 14px;min-height:52px}
 @media (hover:hover){.plab-option:hover:not(:disabled){border-color:var(--plab-accent)}}
 .plab-option .plab-num{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--plab-line);display:grid;place-items:center;font-size:var(--t-meta);color:var(--plab-muted)}
 .plab-option.plab-right{background:var(--plab-good-bg);border-color:var(--plab-good)}
@@ -66,17 +66,17 @@ canvas.plab-view{width:100%;display:block;border:1px solid var(--plab-line);bord
 .plab-verdict{font-weight:700;margin-bottom:6px}
 .plab-verdict.plab-right{color:var(--plab-good)}
 .plab-verdict.plab-wrong{color:var(--plab-bad)}
-.plab-points{margin:8px 0 0;padding-left:1.2rem}
+.plab-points{margin:var(--s2) 0 0;padding-left:1.2rem}
 .plab-points li{margin-bottom:6px}
-.plab-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.plab-chip{border:1px solid var(--plab-line);border-radius:999px;padding:3px 10px;font-size:var(--t-meta);background:var(--plab-bg)}
+.plab-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s2)}
+.plab-chip{border:1px solid var(--plab-line);border-radius:var(--pill);padding:3px 10px;font-size:var(--t-meta);background:var(--plab-bg)}
 
-.plab-banner{border:1px solid var(--amber-b);background:var(--plab-warn-bg);color:var(--plab-ink);border-radius:10px;padding:10px 12px;margin-bottom:var(--plab-gap);font-size:var(--t-meta)}
+.plab-banner{border:1px solid var(--amber-b);background:var(--plab-warn-bg);color:var(--plab-ink);border-radius:10px;padding:10px var(--s3);margin-bottom:var(--plab-gap);font-size:var(--t-meta)}
 
 .plab-explore{display:grid;grid-template-columns:1fr;gap:var(--plab-gap)}
 .plab-explore>div{min-width:0}
 @media (min-width:760px){.plab-explore{grid-template-columns:1.15fr 0.85fr}}
-.plab select{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--plab-line);background:var(--plab-card);color:var(--plab-ink);min-height:48px;max-width:100%}
+.plab select{font:inherit;padding:10px var(--s3);border-radius:10px;border:1px solid var(--plab-line);background:var(--plab-card);color:var(--plab-ink);min-height:48px;max-width:100%}
 svg.plab-heart,svg.plab-chest{width:100%;height:auto;display:block}
 svg.plab-chest{max-width:260px;margin:0 auto}
 .plab-ch{stroke:var(--plab-ink);stroke-width:1.5}
@@ -86,7 +86,7 @@ svg.plab-chest{max-width:260px;margin:0 auto}
 .plab-ch.plab-thick{stroke-width:7}
 .plab-ch.plab-site{stroke:var(--plab-accent);stroke-width:5}
 .plab-lbl{fill:var(--plab-ink);font:600 14px var(--plab-font);text-anchor:middle;dominant-baseline:middle;pointer-events:none;paint-order:stroke;stroke:var(--plab-card);stroke-width:4px;stroke-linejoin:round}
-.plab-lbl.plab-lbl-sm{font-size:11px;font-weight:500;fill:var(--plab-muted)}
+.plab-lbl.plab-lbl-sm{font-size:var(--t-tiny);font-weight:500;fill:var(--plab-muted)}
 .plab-flow-n{stroke:var(--plab-muted);stroke-width:2;fill:none;opacity:0.55;marker-end:url(#plab-arr-n)}
 .plab-flow-a{stroke:var(--plab-warn);stroke-width:5;fill:none;marker-end:url(#plab-arr-a);stroke-dasharray:12 8;animation:plabFlow 1s linear infinite}
 @keyframes plabFlow{to{stroke-dashoffset:-20}}
@@ -97,8 +97,8 @@ svg.plab-chest{max-width:260px;margin:0 auto}
 .plab-body{fill:none;stroke:var(--plab-muted);stroke-width:2}
 .plab-area{fill:var(--plab-card);stroke:var(--plab-muted);stroke-width:2}
 .plab-area.plab-on{fill:var(--plab-accent);stroke:var(--plab-accent)}
-.plab-legend{font-size:var(--t-meta);color:var(--plab-muted);display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}
-.plab-kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:10px 0 0}
+.plab-legend{font-size:var(--t-meta);color:var(--plab-muted);display:flex;flex-wrap:wrap;gap:var(--s1) 14px;margin-top:6px}
+.plab-kv{display:grid;grid-template-columns:max-content 1fr;gap:var(--s1) var(--s3);margin:10px 0 0}
 .plab-kv dt{color:var(--plab-muted)}
 .plab-kv dd{margin:0}
 .plab-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

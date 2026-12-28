@@ -8,7 +8,7 @@ html[data-theme="dark"] .plan-card>.fc-glow{opacity:.45}
 @media (prefers-color-scheme:dark){html:not([data-theme]) .plan-card>.fc-glow{opacity:.45}}
 
 /* the plan card: two rings, a legend, three clock chips, the exam tile */
-.plan-hero{display:flex;align-items:center;gap:16px;margin-top:2px}
+.plan-hero{display:flex;align-items:center;gap:var(--s4);margin-top:var(--s0)}
 .plan-gauge{position:relative;flex:none;width:112px;height:112px}
 .plan-gauge svg{width:100%;height:100%;display:block}
 .plan-gauge circle{fill:none;stroke-linecap:round}
@@ -22,19 +22,19 @@ html[data-theme="dark"] .plan-card>.fc-glow{opacity:.45}
 @keyframes arcIn{from{stroke-dasharray:0 100}}
 .pg-mid{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .pg-mid b{font-size:var(--t-h4);font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.pg-mid span{font-size:var(--t-micro);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.pg-mid span{font-size:var(--t-micro);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:var(--s1)}
 .plan-copy{min-width:0}
-.pg-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:var(--t-tiny);font-weight:700;color:var(--muted)}
+.pg-legend{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3);margin-top:var(--s2);font-size:var(--t-tiny);font-weight:700;color:var(--muted)}
 .pg-legend span{display:inline-flex;align-items:center;gap:6px}
 .pg-legend span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--teal)}
 .pg-legend .lg-recall::before{background:var(--green2)}
-.plan-ready{margin-top:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--teal) 7%,transparent);border:1px solid color-mix(in srgb,var(--teal) 18%,transparent)}
+.plan-ready{margin-top:10px;padding:10px var(--s3);border-radius:var(--r2);background:color-mix(in srgb,var(--teal) 7%,transparent);border:1px solid color-mix(in srgb,var(--teal) 18%,transparent)}
 @supports not (color:color-mix(in srgb,red,blue)){.plan-ready{background:var(--teal4);border:1px solid var(--teal3)}}
-.pace-pill{font-size:var(--t-tiny);font-weight:800;letter-spacing:.04em;border-radius:99px;padding:3px 10px;border:1px solid}
+.pace-pill{font-size:var(--t-tiny);font-weight:800;letter-spacing:.04em;border-radius:var(--pill);padding:3px 10px;border:1px solid}
 .pace-pill.good{color:var(--green-ink);background:var(--green-bg);border-color:var(--green-b)}
 .pace-pill.ok{color:var(--teal-ink);background:var(--teal4);border-color:var(--teal3)}
 .pace-pill.warn{color:var(--amber-ink);background:var(--amber-bg);border-color:var(--amber-b)}
-.plan-card .plan-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;padding:0}
+.plan-card .plan-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2);margin-top:var(--s3);padding:0}
 .plan-card .plan-chip{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:0 10px;border-radius:14px;
   color:var(--text);font-variant-numeric:tabular-nums}
 .plan-chip b{font-size:var(--t-lead);font-weight:800;letter-spacing:-.02em}
@@ -45,44 +45,44 @@ html[data-theme="dark"] .plan-card>.fc-glow{opacity:.45}
    (verify-studyvisuals, "nothing spills out of its card"). minmax(0,1fr) keeps the columns inside
    the card; this keeps the contents inside the columns on a narrow phone. */
 @media (max-width:400px){
-  .plan-card .plan-chip{padding:0 6px;gap:4px;min-width:0}
+  .plan-card .plan-chip{padding:0 6px;gap:var(--s1);min-width:0}
   .plan-card .plan-chip .mini-ring{width:22px;height:22px}
 }
 .mini-ring circle{fill:none;stroke-width:3;stroke-linecap:round}
 .mr-track{stroke:var(--border2)}
 .mr-arc{stroke:var(--teal)}
 @media(hover:hover){.plan-chip:hover{border-color:var(--teal);transform:translateY(-1px)}}
-.exam-tile{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px;border-radius:14px;border:1.5px dashed var(--border)}
+.exam-tile{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s3);padding:var(--s3);border-radius:14px;border:1.5px dashed var(--border)}
 .exam-tile.set{border-style:solid;border-color:color-mix(in srgb,var(--teal) 35%,var(--border));
   background:linear-gradient(135deg,color-mix(in srgb,var(--teal) 9%,transparent),transparent 70%)}
 @supports not (color:color-mix(in srgb,red,blue)){.exam-tile.set{border-color:var(--teal3);background:var(--teal4)}}
-.exam-ico{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--teal-ink);
+.exam-ico{flex:none;width:44px;height:44px;border-radius:var(--r2);display:grid;place-items:center;color:var(--teal-ink);
   background:color-mix(in srgb,var(--teal) 12%,transparent)}
 @supports not (color:color-mix(in srgb,red,blue)){.exam-ico{background:var(--teal4)}}
 .exam-ico .icon{width:22px;height:22px}
-.exam-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.exam-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--s1)}
 .exam-main label{font-size:var(--t-tiny);font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.exam-ctl{display:flex;align-items:center;gap:8px}
-.exam-ctl input{flex:1;min-width:0;min-height:44px;max-width:100%;padding:0 10px;border:1.5px solid var(--border);border-radius:12px;background:var(--card);color:inherit;font:inherit}
-.exam-x{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;border:1.5px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer}
+.exam-ctl{display:flex;align-items:center;gap:var(--s2)}
+.exam-ctl input{flex:1;min-width:0;min-height:44px;max-width:100%;padding:0 10px;border:1.5px solid var(--border);border-radius:var(--r2);background:var(--card);color:inherit;font:inherit}
+.exam-x{flex:none;width:44px;height:44px;border-radius:var(--r2);display:grid;place-items:center;border:1.5px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer}
 .exam-x .icon{width:18px;height:18px}
 @media(hover:hover){.exam-x:hover{color:var(--red-ink);border-color:var(--red-b)}}
 .exam-left{font-size:var(--t-meta);font-weight:700}
-.exam-count{flex:none;text-align:center;line-height:1;padding:0 4px}
+.exam-count{flex:none;text-align:center;line-height:1;padding:0 var(--s1)}
 .exam-count b{display:block;font-size:var(--t-h3);font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;
   background:linear-gradient(160deg,var(--teal),var(--green2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .exam-count span{font-size:var(--t-micro);font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 
 /* topic runs: each row carries its chapter's icon and colour, and a pip per question */
-.run-card .run-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
-.run-card .run-btn{--ch:var(--teal);display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px 8px 8px;
+.run-card .run-list{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s3)}
+.run-card .run-btn{--ch:var(--teal);display:flex;align-items:center;gap:var(--s3);min-height:56px;padding:var(--s2) var(--s3) var(--s2) var(--s2);
   border:1.5px solid var(--border);border-left:4px solid var(--ch);border-radius:14px;
   background:linear-gradient(90deg,color-mix(in srgb,var(--ch) 8%,var(--card)),var(--card) 55%);
   color:inherit;text-align:left;font:inherit;cursor:pointer;transition:transform .2s var(--spring),border-color .2s,box-shadow .2s}
 @supports not (color:color-mix(in srgb,red,blue)){.run-card .run-btn{background:var(--card)}}
 @media(hover:hover){.run-card .run-btn:hover{transform:translateX(2px);border-color:var(--ch);box-shadow:0 8px 20px color-mix(in srgb,var(--ch) 18%,transparent)}@supports not (color:color-mix(in srgb,red,blue)){.run-card .run-btn:hover{box-shadow:0 8px 20px rgba(0,0,0,.12)}}}
 .run-card .run-btn:active{transform:scale(.985)}
-.run-ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--ink-on-dark);
+.run-ico{flex:none;width:40px;height:40px;border-radius:var(--r2);display:grid;place-items:center;color:var(--ink-on-dark);
   background:linear-gradient(140deg,var(--ch),color-mix(in srgb,var(--ch) 65%,var(--run-icon-shade)));box-shadow:0 4px 12px color-mix(in srgb,var(--ch) 35%,transparent)}
 @supports not (color:color-mix(in srgb,red,blue)){.run-ico{background:var(--ch);box-shadow:none}}
 .run-ico .icon{width:20px;height:20px;stroke-width:2}
@@ -108,15 +108,15 @@ html:not([data-palette="contrast"]) .feed-card.voice-card::after,html:not([data-
 .vo-ring{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;border:2px solid rgba(94,234,212,.55);animation:ripple 2.6s ease-out infinite}
 .vo-ring.r2{animation-delay:1.3s}
 @keyframes ripple{from{transform:scale(1);opacity:.9}to{transform:scale(1.75);opacity:0}}
-.voice-wave{display:flex;align-items:center;gap:3px;height:34px;margin:12px 0 6px}
+.voice-wave{display:flex;align-items:center;gap:3px;height:34px;margin:var(--s3) 0 6px}
 .voice-wave i{flex:1;height:100%;border-radius:3px;background:linear-gradient(180deg,var(--voice-signal),var(--teal));transform-origin:center;
   transform:scaleY(calc(.18 + .5 * (1 + sin(var(--k) * 0.7)) / 2));animation:wave 1.6s ease-in-out infinite;animation-delay:calc(var(--k) * -70ms);opacity:.85}
 @keyframes wave{0%,100%{transform:scaleY(.2)}50%{transform:scaleY(1)}}
 .voice-say{font-size:var(--t-tiny);color:rgba(255,255,255,.7);display:flex;flex-wrap:wrap;align-items:center;gap:5px}
-.voice-say kbd{font-weight:700;font-size:var(--t-tiny);line-height:1;font-family:inherit;padding:4px 7px;border-radius:7px;color:var(--ink-on-dark);
+.voice-say kbd{font-weight:700;font-size:var(--t-tiny);line-height:1;font-family:inherit;padding:var(--s1) 7px;border-radius:7px;color:var(--ink-on-dark);
   background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2)}
 /* The mock exam's is the screen's one filled button (the owner's choice, December 2026); this is the plain one, on its dark card. */
-.voice-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:14px;border:1px solid rgba(255,255,255,.24);border-radius:14px;
+.voice-go{display:flex;align-items:center;justify-content:center;gap:var(--s2);width:100%;min-height:48px;margin-top:14px;border:1px solid rgba(255,255,255,.24);border-radius:14px;
   font:inherit;font-weight:800;font-size:var(--t-body);color:var(--ink-on-dark);background:rgba(255,255,255,.08);cursor:pointer;
   transition:transform .2s var(--spring),background .2s}
 .voice-go .icon{width:18px;height:18px;stroke-width:2.2}
@@ -125,7 +125,7 @@ html:not([data-palette="contrast"]) .feed-card.voice-card::after,html:not([data-
 
 /* the dock that runs a voice session: over the quiz, clear of the home indicator */
 #voiceDock{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:900;
-  display:flex;align-items:center;gap:12px;width:min(440px,calc(100vw - 32px));padding:10px 10px 10px 12px;border-radius:20px;
+  display:flex;align-items:center;gap:var(--s3);width:min(440px,calc(100vw - 32px));padding:10px 10px 10px var(--s3);border-radius:20px;
   color:var(--ink-on-dark);background:linear-gradient(140deg,rgba(11,27,51,.94),rgba(14,41,71,.94));border:1px solid rgba(255,255,255,.12);
   box-shadow:0 18px 44px rgba(2,8,23,.38);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:dockIn .4s var(--spring) both}
 /* While it runs, the tutor button and the annotation tools would sit under the dock: they step aside, and the
@@ -162,8 +162,8 @@ body.voice-on #app{padding-bottom:104px}
 .mock-card>*{position:relative;z-index:1}
 .mock-card>.fc-glow{position:absolute;z-index:0}     /* the rule above makes every child relative; the glow is the one that must not be in the flow */
 .mock-card.live>.fc-glow{opacity:1;animation:glowSlide 5.5s ease-in-out infinite}
-.mock-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px;margin-top:12px}
-.mock-pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;min-width:0;padding:6px 8px;
+.mock-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:var(--s2);margin-top:var(--s3)}
+.mock-pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s0);min-height:52px;min-width:0;padding:6px var(--s2);
   border-radius:14px;border:1.5px solid var(--border);background:var(--card);color:var(--text);font:inherit;cursor:pointer;
   font-variant-numeric:tabular-nums;transition:border-color .2s,background .2s,transform .2s var(--spring)}
 .mock-pick b{font-size:var(--t-lead);font-weight:800;letter-spacing:-.02em;line-height:1}
@@ -172,22 +172,22 @@ body.voice-on #app{padding-bottom:104px}
 @supports not (color:color-mix(in srgb,red,blue)){.mock-pick.on{background:var(--teal4)}}
 .mock-pick.on b{color:var(--teal-ink)}
 @media(hover:hover){.mock-pick:hover{border-color:var(--teal);transform:translateY(-1px)}}
-.mock-chsel{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:var(--t-tiny);font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.mock-chsel select{flex:1;min-width:0;min-height:44px;padding:0 10px;border:1.5px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);
+.mock-chsel{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s3);font-size:var(--t-tiny);font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mock-chsel select{flex:1;min-width:0;min-height:44px;padding:0 10px;border:1.5px solid var(--border);border-radius:var(--r2);background:var(--card);color:var(--text);
   font:inherit;font-size:var(--t-meta);font-weight:600;letter-spacing:0;text-transform:none}
-.mock-go,.flag-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin-top:14px;padding:0 14px;border:0;border-radius:14px;
+.mock-go,.flag-go{display:flex;align-items:center;justify-content:center;gap:var(--s2);width:100%;min-height:52px;margin-top:14px;padding:0 14px;border:0;border-radius:14px;
   font:inherit;font-weight:800;font-size:var(--t-meta);color:var(--on-primary);background:var(--primary);cursor:pointer;transition:transform .2s var(--spring),box-shadow .2s}
 .mock-go .icon,.flag-go .icon{width:18px;height:18px;flex:none}
 @media(hover:hover){.mock-go:hover,.flag-go:hover{transform:translateY(-1px);box-shadow:0 10px 26px rgba(15,30,61,.28)}}
 .mock-go:active,.flag-go:active{transform:scale(.98)}
 .mock-note{margin-top:10px;font-size:var(--t-tiny);line-height:1.5;color:var(--muted)}
-.mock-quiet,.flag-quiet{display:block;width:100%;min-height:44px;margin-top:6px;padding:0 10px;border:0;border-radius:12px;background:transparent;color:var(--muted);
+.mock-quiet,.flag-quiet{display:block;width:100%;min-height:44px;margin-top:6px;padding:0 10px;border:0;border-radius:var(--r2);background:transparent;color:var(--muted);
   font:inherit;font-size:var(--t-meta);font-weight:700;cursor:pointer;text-align:center}
 .mock-quiet:disabled{opacity:.6;cursor:default}
 .mock-quiet.arm,.flag-quiet.arm{color:var(--red-ink);background:var(--red-bg)}
 
 /* the block: a bar with the clock, the question as the quiz draws it, a picked option instead of a verdict */
-.mock-bar .mock-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.mock-bar .mock-top{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-bottom:10px}
 .mock-clockbox{display:flex;align-items:baseline;gap:6px;min-width:0}
 .mock-clockbox.big{justify-content:center;margin:var(--s4) 0}
 .mock-clock{font-size:var(--t-h4);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
@@ -196,10 +196,10 @@ body.voice-on #app{padding-bottom:104px}
 .mock-clock[data-urgency="low"]{color:var(--amber-ink)}
 .mock-clock[data-urgency="critical"]{color:var(--red-ink)}
 .mock-clock-lab{font-size:var(--t-tiny);font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.mock-mini{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--border);
+.mock-mini{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:var(--r2);border:1.5px solid var(--border);
   background:var(--card);color:var(--muted);font:inherit;font-size:var(--t-meta);font-weight:700;cursor:pointer;white-space:nowrap}
 @media(hover:hover){.mock-mini:hover{border-color:var(--teal);color:var(--teal-ink)}}
-.mock-subrow{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:var(--t-tiny);font-weight:700;color:var(--muted)}
+.mock-subrow{display:flex;justify-content:space-between;gap:var(--s2);margin-top:var(--s2);font-size:var(--t-tiny);font-weight:700;color:var(--muted)}
 .mock-pace[data-status="behind"]{color:var(--amber-ink)}
 .mock-pace[data-status="ahead"]{color:var(--green-ink)}
 .opt.mock-opt.picked{border-color:var(--teal);background:var(--teal4)}
@@ -207,7 +207,7 @@ body.voice-on #app{padding-bottom:104px}
    on its own ground, fills the chip, and the letter is the ground's colour: dark on a light chip in the dark themes. */
 .opt.mock-opt.picked .opt-letter{background:var(--teal-ink);color:var(--bg);border-color:var(--teal-ink)}
 .opt.mock-opt.picked::before{background:var(--teal);transform:scaleY(1)}
-.mock-actions .mock-flag{flex:0 0 auto;min-width:112px;padding:15px 16px;background:var(--card);border:1.5px solid var(--border);color:var(--muted)}
+.mock-actions .mock-flag{flex:0 0 auto;min-width:112px;padding:15px var(--s4);background:var(--card);border:1.5px solid var(--border);color:var(--muted)}
 .mock-actions .mock-flag.on{color:var(--amber-ink);border-color:var(--amber-b);background:var(--amber-bg)}
 /* The last question's row is Previous, Flag and "Review and hand in": 355 px, and a phone's row is 336. The word goes (it stays for a screen reader). */
 @media(max-width:380px){
@@ -216,10 +216,10 @@ body.voice-on #app{padding-bottom:104px}
 }
 .mock-actions .btn:disabled{opacity:.45;cursor:default}
 .mock-navcard{margin-top:var(--s2);padding:var(--s4);border-radius:var(--r);background:var(--card);border:1px solid var(--border)}
-.mock-navh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:var(--s3);
+.mock-navh{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s3);
   font-size:var(--t-meta);font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.mock-nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px}
-.mock-cell{position:relative;min-height:44px;min-width:0;padding:0;border-radius:12px;border:1.5px solid var(--border);background:var(--card);color:var(--text);
+.mock-nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:var(--s2)}
+.mock-cell{position:relative;min-height:44px;min-width:0;padding:0;border-radius:var(--r2);border:1.5px solid var(--border);background:var(--card);color:var(--text);
   font:inherit;font-size:var(--t-meta);font-weight:800;font-variant-numeric:tabular-nums;cursor:pointer}
 .mock-cell.done{background:var(--teal4);border-color:var(--teal);background:color-mix(in srgb,var(--teal) 14%,var(--card));border-color:color-mix(in srgb,var(--teal) 45%,var(--border))}
 @supports not (color:color-mix(in srgb,red,blue)){.mock-cell.done{background:var(--teal4);border-color:var(--teal)}}
@@ -243,8 +243,8 @@ body.voice-on #app{padding-bottom:104px}
 .mock-end-sub{font-size:var(--t-meta);font-weight:700;color:var(--muted);margin-bottom:var(--s4)}
 .mock-end-sec{margin-bottom:var(--s4);font-size:var(--t-meta);line-height:1.5}
 .mock-end-sec.ok{color:var(--green-ink);font-weight:700}
-.mock-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:var(--s2)}
-.mock-chip{min-width:44px;min-height:44px;padding:0 10px;border-radius:12px;border:1.5px solid var(--border);background:var(--card);color:var(--text);
+.mock-chips{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s2)}
+.mock-chip{min-width:44px;min-height:44px;padding:0 10px;border-radius:var(--r2);border:1.5px solid var(--border);background:var(--card);color:var(--text);
   font:inherit;font-size:var(--t-meta);font-weight:800;font-variant-numeric:tabular-nums;cursor:pointer}
 .mock-chip.flag{border-color:var(--amber-b);background:var(--amber-bg);color:var(--amber-ink)}
 .mock-end-actions{margin-top:var(--s5);padding-bottom:0}
@@ -253,11 +253,11 @@ body.voice-on #app{padding-bottom:104px}
 .mock-slow{margin-bottom:var(--s2);padding:var(--s3) var(--s4);border-radius:var(--r2);background:var(--card);border:1px solid var(--border);font-size:var(--t-meta);line-height:1.5}
 
 /* the Progress screen's record of blocks handed in */
-.mk-hist{display:flex;align-items:flex-end;gap:8px;margin-top:var(--s3)}
-.mk-bar{flex:1 1 0;min-width:0;max-width:72px;display:flex;flex-direction:column;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.mk-hist{display:flex;align-items:flex-end;gap:var(--s2);margin-top:var(--s3)}
+.mk-bar{flex:1 1 0;min-width:0;max-width:72px;display:flex;flex-direction:column;align-items:center;gap:var(--s1);font-variant-numeric:tabular-nums}
 .mk-bar b{font-size:var(--t-meta);font-weight:800}
 .mk-col{display:flex;align-items:flex-end;width:100%;height:84px}
-.mk-col i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:var(--teal)}
+.mk-col i{display:block;width:100%;border-radius:var(--r3) var(--r3) 3px 3px;background:var(--teal)}
 .mk-bar.g i{background:var(--green)}
 .mk-bar.a i{background:var(--amber)}
 .mk-bar.r i{background:var(--red)}
@@ -271,11 +271,11 @@ html[data-mock] .ai-fab,html[data-mock] #ai{display:none!important}
 .fc-badge.amber{color:var(--amber-ink);border-color:var(--amber-b);background:var(--amber-bg)}
 .flag-card{cursor:default}
 .anno-card .fc-cta{color:var(--amber-ink)}
-.anno-text{margin:2px 0 8px;padding:8px 10px;border-radius:10px;background:var(--amber-bg);border:1px solid var(--amber-b);
+.anno-text{margin:var(--s0) 0 var(--s2);padding:var(--s2) 10px;border-radius:10px;background:var(--amber-bg);border:1px solid var(--amber-b);
   color:var(--text);font-size:var(--t-meta);line-height:1.5;overflow-wrap:break-word;overflow-wrap:anywhere;word-break:break-word}
 .anno-text.none{background:transparent;border-style:dashed;color:var(--muted);font-style:italic}
 .anno-stem{font-size:var(--t-tiny);line-height:1.5;color:var(--muted);overflow-wrap:break-word;overflow-wrap:anywhere;word-break:break-word}
-.anno-row .hit-fig{display:inline-flex;align-items:center;gap:4px}
+.anno-row .hit-fig{display:inline-flex;align-items:center;gap:var(--s1)}
 .sb-quiz:disabled{opacity:.5;cursor:default}
 .anno-wrap .sb-quiz,.anno-wrap .sb-back{min-height:44px}
 /* The search surface already blurs its backdrop. Buttons use a solid surface. */
