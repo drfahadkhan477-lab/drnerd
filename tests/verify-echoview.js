@@ -59,13 +59,17 @@ const HELPERS = () => {
     /* How many different moments it showed in that time: it draws one picture a moment. */
     async frames(ms) { const seen = new Set(), t0 = performance.now(); while (performance.now() - t0 < ms) { seen.add(this.st().t); await new Promise(r => requestAnimationFrame(r)); } return { drawn: seen.size, ms: performance.now() - t0 }; },
     async wait(ms) { await new Promise(r => setTimeout(r, ms)); },
-    async still() { for (let i = 0; i < 200; i++) { if (!this.st().drawing) return true; await this.wait(20); } return false; },
+    /* For a picture that has been stopped, or that Reduce Motion holds. One that plays is never still: asked of it, this runs
+       out, and says so to the check at the foot of this file, for most callers do not read what it returns. */
+    async still() { for (let i = 0; i < 200; i++) { if (!this.st().drawing) return true; await this.wait(20); } const s = this.st(); console.info('echo-wait-ran-out ' + JSON.stringify([s.shown.id, s.shown.mode, s.playing ? 'playing' : 'stopped'])); return false; },
+    /* The picture given time to come to what was asked of it, playing or not. What it came to is read after, by the check. */
+    async comes(want) { for (let i = 0; i < 200; i++) { const s = this.st(); if (s && Object.keys(want).every(k => s.shown[k] === want[k])) return; await this.wait(20); } },
   };
 };
 
 (async () => {
   const browser = await launch();
-  const errors = [], events = [];
+  const errors = [], events = [], ranOut = [];
   onDeath(() => ({ section, checks: passed + failed, errors: errors.concat(events), fixture: URL }));
   const settings = opts => Object.assign({ viewport: { width: 834, height: 1194 }, serviceWorkers: 'block' }, opts);
   const open = async opts => pageIn(await browser.newContext(settings(opts)));
@@ -74,6 +78,7 @@ const HELPERS = () => {
   const pageIn = async context => {
     const page = watch(await context.newPage(), events);
     page.on('pageerror', e => errors.push(String(e.message).slice(0, 160)));
+    page.on('console', m => { if (/^echo-wait-ran-out /.test(m.text())) ranOut.push(section + ' ' + m.text().slice(18)); });
     page.on('console', m => { if (m.type() === 'error' && !isEngineNoise(m.text())) errors.push('console: ' + m.text().slice(0, 160)); });
     await page.goto(URL, { waitUntil: 'domcontentloaded' }); await booted(page); await page.evaluate(HELPERS);
     return { context, page };
@@ -240,13 +245,12 @@ const HELPERS = () => {
   {
     await page.evaluate(() => { document.querySelector('[data-echo-tab="reference"]').click(); }); await quiet(page); await page.evaluate(() => EchoControls.view().play(true));
     ok('back on Reference it is there and playing (precondition)', await until(page, () => __echo.canvas() && __echo.st().drawing));
-    await page.evaluate(() => { const a = document.getElementById('app'); a.scrollTop = a.scrollHeight; });
-    const away = await until(page, () => { const r = __echo.canvas().getBoundingClientRect(); return r.bottom < 0 || r.top > innerHeight ? !__echo.st().drawing : null; });
-    const gone = await page.evaluate(() => { const r = __echo.canvas().getBoundingClientRect(); return { bottom: r.bottom, drawing: __echo.st().drawing, playing: __echo.st().playing }; });
-    /* The picture is held in sight down to the end of its signs, so the foot of the screen may still show some of it; then the
-       page is made longer. */
-    if (gone.bottom > 0) await page.evaluate(() => { const d = document.createElement('div'); d.style.height = '2000px'; document.querySelector('.echo-studio').appendChild(d); const a = document.getElementById('app'); a.scrollTop = a.scrollHeight; });
-    ok('scrolled out of sight it asks for no frame, though it has not been stopped', (gone.bottom <= 0 ? away : await until(page, () => __echo.canvas().getBoundingClientRect().bottom < 0 && !__echo.st().drawing)) && (await st(page)).playing, J(gone));
+    /* The picture is held in sight down to the end of its signs, so the foot of the screen still shows some of it: the page is
+       made longer first, to have somewhere to scroll it away to. */
+    await page.evaluate(() => { const d = document.createElement('div'); d.style.height = '2000px'; document.querySelector('.echo-studio').appendChild(d); const a = document.getElementById('app'); a.scrollTop = a.scrollHeight; });
+    const away = await until(page, () => __echo.canvas().getBoundingClientRect().bottom < 0 && !__echo.st().drawing);
+    const gone = await page.evaluate(() => ({ bottom: Math.round(__echo.canvas().getBoundingClientRect().bottom), drawing: __echo.st().drawing, playing: __echo.st().playing }));
+    ok('scrolled out of sight it asks for no frame, though it has not been stopped', away && gone.bottom < 0 && !gone.drawing && gone.playing, J(gone));
     await page.evaluate(() => { document.getElementById('app').scrollTop = 0; });
     ok('and scrolled back it goes on', await until(page, () => __echo.st().drawing));
     /* One finger on the picture and another on a tab: the picture goes, and is never told that the first finger lifted. */
@@ -338,18 +342,18 @@ const HELPERS = () => {
     const studio = await page.evaluate(async () => {
       await SystoleEchoStudio.selectDisease('normal');
       await SystoleEchoStudio.setMode('2d');
-      await __echo.still();
+      await __echo.comes({ id: 'normal', mode: '2d' });
       const bad = await SystoleEchoStudio.selectDisease('not-a-heart');
       const before = __echo.st().shown.id;
       const chose = await SystoleEchoStudio.selectDisease('as');
-      await __echo.still();
+      await __echo.comes({ id: 'as' });
       const after = __echo.st().shown;
       const heading = document.querySelector('.echo-studio h2') && document.querySelector('.echo-studio h2').textContent;
       const badView = await SystoleEchoStudio.selectView('ivc');
       const view = await SystoleEchoStudio.selectView('a5c');
-      await __echo.still();
+      await __echo.comes({ view: 'a5c' });
       const mode = await SystoleEchoStudio.setMode('colour');
-      await __echo.still();
+      await __echo.comes({ mode: 'colour' });
       const stopped = SystoleEchoStudio.play(false);
       await __echo.still();
       const shown = __echo.st();
@@ -359,12 +363,12 @@ const HELPERS = () => {
       document.querySelector('[data-echo-tab="visual"]').click();
       await __echo.wait(200);
       const fromGuide = await SystoleEchoStudio.selectDisease('as');
-      await __echo.still();
+      await __echo.comes({ id: 'as' });
       const guide = { ok: fromGuide.ok, tab: SystoleEchoStudio.getState().echo.tab, id: __echo.st().shown.id };
       document.querySelector('[data-echo-tab="visual"]').click();
       await __echo.wait(200);
       const fromParam = await SystoleEchoStudio.setParam('disease', 'mr');
-      await __echo.still();
+      await __echo.comes({ id: 'mr' });
       const param = { ok: fromParam.ok, tab: SystoleEchoStudio.getState().echo.tab, id: __echo.st().shown.id };
       await SystoleEchoStudio.selectDisease('normal');
       return { bad: bad.ok, before, chose: chose.ok, id: after.id, heading, badView: badView.ok, view: view.ok, shownView: shown.shown.view, mode: mode.ok, shownMode: shown.shown.mode, stopped: stopped.ok && !shown.playing, guide, param };
@@ -636,6 +640,7 @@ const HELPERS = () => {
     await calm.context.close();
   }
 
+  ok('no wait for a still picture ran out: each was of a picture that stops', ranOut.length === 0, ranOut.slice(0, 4).join(' | ') || 'clean');
   ok('nothing threw and nothing was logged as an error', errors.length === 0, errors.slice(0, 3).join(' | ') || 'clean');
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);
