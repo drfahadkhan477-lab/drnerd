@@ -700,6 +700,113 @@ function reload(prev, opts) {
     ok('a launch that cannot write either still loads both, and keeps the copy', still.all && still.next.ls.get(KEY) !== undefined, still.app);
   }
 
+  head('a restore is the whole of it, whatever copy stood beside it');
+  {
+    /* Codex's review of #880: a restore that landed and was flushed left another window's earlier copy, and the next launch
+       folded the old records back in; and one made with no database was put together with the map it never saw. */
+    const kinds = [[KEY, id => ({ id, text: id })], [CHAT, content => ({ role: 'user', content })], ['accsap12.ink', p => ({ p: [p] })]];
+    const run = async (key, one, mode) => {
+      const opts = { seed: { [key]: { q: [one('old')] } }, serial: true, openFails: mode === 'no database' }, web = makeWeb(opts), A = loadStore(web), B = loadStore(web);
+      await A.ready(); await B.ready();
+      const theirs = async id => { opts.putFails = true; const m = B.get(key); m.q.push(one(id)); B.set(key, m); await B.flush(); opts.putFails = false; };
+      if (mode !== 'no database') await theirs('before');
+      const value = { r: [one('restored')] };
+      if (mode === 'written meanwhile') { A.set(key, A.replacing(value)); const f = A.flush(); await theirs('after'); await f; }
+      else { A.set(key, A.replacing(value)); await A.flush(); }
+      if (mode === 'written later') await theirs('after');
+      left[mode] = [...web.ls.keys()].filter(k => k === key || /fellback/.test(k)).join();
+      const next = reload(web, {}), N = loadStore(next); await N.ready(); await settle();
+      return JSON.stringify(N.get(key));
+    };
+    const left = {};
+    for (const [key, one] of kinds) {
+      const only = JSON.stringify({ r: [one('restored')] });
+      for (const mode of ['a copy from before', 'no database']) { const got = await run(key, one, mode); ok(`${key}, ${mode}: the next launch has the restore and nothing else`, got === only, got); }
+      ok(`${key}: once the restore has landed the copy it stood in for is gone, with its stamps`, left['a copy from before'] === '', left['a copy from before']);
+      for (const mode of ['written meanwhile', 'written later']) {
+        const got = await run(key, one, mode);
+        ok(`${key}, a copy ${mode}: what was added after the restore is kept, and what was replaced stays replaced`, /restored/.test(got) && /after/.test(got) && !/"old"/.test(got), got);
+      }
+    }
+    /* An ordinary save with no database is not a restore: it may not erase what it never saw. */
+    const opts = { seed: { [KEY]: { q: [{ id: 'unseen' }] } }, openFails: true }, web = makeWeb(opts), A = loadStore(web);
+    await A.ready(); A.set(KEY, { q: [{ id: 'mine' }] }); await A.flush();
+    const N = loadStore(reload(web, {})); await N.ready();
+    ok('an ordinary save with no database keeps the records it could not see', /unseen/.test(JSON.stringify(N.get(KEY))) && /mine/.test(JSON.stringify(N.get(KEY))), JSON.stringify(N.get(KEY)));
+  }
+
+  head('a window that saves while another is being launched loses nothing');
+  {
+    /* The launch read the database, waited, and wrote what it had read; and it read the stamps once, before the first key. So
+       the save or the copy another window made in between was written over, or thrown away as litter. Every moment is tried. */
+    const INK = 'accsap12.ink', bad = [];
+    let tried = 0;
+    for (let wait = 0; wait <= 12; wait++) for (const how of ['save', 'fall back', 'fall back on the same']) {
+      const opts = { seed: { [KEY]: { q: [{ id: 'old' }] }, [INK]: { q: [{ p: ['old'] }] } }, serial: true }, web = makeWeb(opts), A = loadStore(web), B = loadStore(web);
+      await A.ready(); await B.ready();
+      const key = how === 'fall back' ? INK : KEY, m = A.get(key), falls = how !== 'save', had = () => web.ls.get(KEY);
+      opts.putFails = true; m.q.push(key === KEY ? { id: 'copied' } : { p: ['copied'] }); A.set(key, m); await A.flush(); opts.putFails = false;
+      const L = loadStore(web), up = L.ready();
+      for (let i = 0; i < wait; i++) await new Promise(r => setTimeout(r, 0));
+      const b = B.get(KEY); b.q.push({ id: 'meanwhile' });
+      const then = had();
+      if (falls) opts.putFails = true;
+      B.set(KEY, b);
+      if (falls) { for (let i = 0; i < 8 && (!had() || had() === then); i++) await new Promise(r => setTimeout(r, 0)); opts.putFails = false; }
+      await B.flush(); await up; await settle();
+      const N = loadStore(reload(web, { serial: true })); await N.ready(); await settle(); tried++;
+      const got = JSON.stringify([N.get(KEY), N.get(INK)]);
+      if (!/meanwhile/.test(got) || !/copied/.test(got)) bad.push(`${how} at ${wait}: ${got}`);
+    }
+    ok('an entry another window saves, or falls back with, at any moment of a launch is there after it', !bad.length && tried === 39, bad.slice(0, 2).join(' ; ') || tried + ' moments');
+    /* Another window's copy written between this one's read of localStorage and its write. */
+    const opts = { seed: { [KEY]: { q: [{ id: 'old' }] } }, serial: true }, web = makeWeb(opts), A = loadStore(web);
+    await A.ready(); opts.putFails = true;
+    const put = web.localStorage.setItem; let once = true;
+    web.localStorage.setItem = (k, v) => { if (once && k === 'accsap12.store.fellback') { once = false; put.call(web.localStorage, k, v); web.ls.set(KEY, JSON.stringify({ q: [{ id: 'old' }, { id: 'slipped in' }] })); return; } put.call(web.localStorage, k, v); };
+    const m = A.get(KEY); m.q.push({ id: 'mine' }); A.set(KEY, m); await A.flush();
+    ok('a copy that appears while this window prepares its own is joined, not written over', !once && /slipped in/.test(web.ls.get(KEY)) && /mine/.test(web.ls.get(KEY)), String(web.ls.get(KEY)));
+  }
+
+  head('the same question asked in two windows is two questions');
+  {
+    const ask = async (refused, split) => {
+      const opts = { seed: { [CHAT]: { q: [] } }, serial: true, putFails: refused }, web = makeWeb(opts), S = [loadStore(web), loadStore(web)], maps = [];
+      for (const s of S) { await s.ready(); maps.push(s.get(CHAT)); }
+      const turns = maps.map((m, i) => [{ role: 'user', content: 'same' }, { role: 'assistant', content: 'reply ' + i }]);
+      const save = async (i, x) => { const l = maps[i].q, at = l.indexOf(turns[i][0]); if (at < 0) l.push(x); else l.splice(at + 1, 0, x); S[i].set(CHAT, maps[i]); await S[i].flush(); };
+      if (split) for (const n of [0, 1]) for (const i of [0, 1]) await save(i, turns[i][n]);
+      else for (const i of [0, 1]) { maps[i].q.push(...turns[i]); S[i].set(CHAT, maps[i]); await S[i].flush(); }
+      const N = loadStore(reload(web, {})); await N.ready();
+      return N.get(CHAT).q.map(x => (x.role === 'user' ? 'Q' : x.content)).join(' ');
+    };
+    for (const refused of [false, true]) for (const split of [false, true]) {
+      const got = await ask(refused, split);
+      ok(`${refused ? 'both refused' : 'both saved'}, ${split ? 'question and reply apart' : 'together'}: each reply has its own question`, got === 'Q reply 0 Q reply 1' || got === 'Q reply 1 Q reply 0', got);
+    }
+    /* And at random: no question or reply is lost and no reply said twice. Where one reply stands among several questions
+       that read alike is not claimed: with half the saves refused it is sometimes under its neighbour. */
+    let seed = 3, bad = '', asked = 0;
+    const rnd = n => (seed = (seed * 48271) % 2147483647) % n;
+    for (const odds of [0, 50]) for (let run = 0; run < 20 && !bad; run++) {
+      let opts = { seed: { [CHAT]: { q: [] } }, serial: true }, web = makeWeb(opts), n = 0;
+      for (let life = 0; life < 2; life++) {
+        const S = [loadStore(web), loadStore(web)]; await S[0].ready(); await S[1].ready();
+        for (let i = 0; i < 3; i++) {
+          const w = S[rnd(2)], m = w.get(CHAT, {}), list = m.q = m.q || [], a = { role: 'user', content: 'same' };
+          const put = async () => { opts.putFails = rnd(100) < odds; w.set(CHAT, m); await w.flush(); opts.putFails = false; };
+          list.push(a); if (rnd(2)) await put();
+          m.q.splice(m.q.indexOf(a) + 1, 0, { role: 'assistant', content: 'r' + n++ }); await put();
+        }
+        opts = { serial: true }; web = reload(web, opts);
+      }
+      const N = loadStore(web); await N.ready(); asked += n;
+      const got = N.get(CHAT).q, said = got.filter(x => x.role !== 'user').map(x => x.content), Q = got.length - said.length;
+      if (Q < n || new Set(said).size !== n || said.length !== n) bad = `run ${run}, ${odds}% refused: ${n} asked, ${Q} questions, ${said.length} replies, ${new Set(said).size} different`;
+    }
+    ok('asked at random in two windows, no question or reply is lost and none is said twice', !bad && asked === 240, bad || asked + ' questions');
+  }
+
   head('one bank\'s offline copy is not read by another bank\'s snapshot');
   {
     /* A fallback writes three names beside a log or a map. Each must be the open bank's own: another bank's snapshot, read

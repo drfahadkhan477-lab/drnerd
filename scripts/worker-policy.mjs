@@ -129,7 +129,7 @@ export async function checkPolicy(settings, opts = {}) {
       const ownerSet = !!String(s.vars.APEX_OWNER_EMAIL || '').trim();
       const owner = String(s.vars.APEX_OWNER_EMAIL || '').trim();
       /* A name the Worker does not read is a setting that does nothing, and nothing else would say so. */
-      for (const name of Object.keys(s.vars)) if (!known.has(name)) {
+      for (const name of [...Object.keys(s.vars), ...s.secrets]) if (!known.has(name)) {
         add('warn', 'unread-variable', `${name} is set, and the Worker does not read it: it does nothing.` +
           (/OWNER_EMAIL/.test(name) && !ownerSet ? ' APEX_OWNER_EMAIL is unset, so nobody is the owner and the owner and guest quotas are off.' : ' Check its spelling, or remove it.'));
       }

@@ -637,8 +637,8 @@ Each `src:` or `app:` slot in the script, in order: the names it gives the scrip
 - **`NOTE_KEY`** const, value
 - **`INK_COLORS`** const, list
 - **`HL_COLORS`** const, list
-- **`INK`** let, from loadJSON() · calls `loadJSON` · constants `INK_KEY` · through its calls: reads, storage
-- **`NOTES`** let, from loadJSON() · calls `loadJSON` · constants `NOTE_KEY` · through its calls: reads, storage
+- **`INK`** let, from loadJSON() · calls `loadJSON` · constants `INK_KEY` · through its calls: reads, writes, storage
+- **`NOTES`** let, from loadJSON() · calls `loadJSON` · constants `NOTE_KEY` · through its calls: reads, writes, storage
 - **`loadJSON(k,d)`** — *a call into Store.get* · modules `Store.get`
 - **`SEEN`** const, from Object.create(), changed in place
 - **`loadSeen(k,d)`** — *a call into Progress.readSeen* · modules `Progress.readSeen` · constants `PROGRESS_ENV`
@@ -666,7 +666,7 @@ Each `src:` or `app:` slot in the script, in order: the names it gives the scrip
 
 - **`LOG_KEY`** const, value
 - **`LOG_CAP`** const, value
-- **`LOG`** let, from loadJSON() · calls `loadJSON` · constants `LOG_KEY` · through its calls: reads, storage
+- **`LOG`** let, from loadJSON() · calls `loadJSON` · constants `LOG_KEY` · through its calls: reads, writes, storage
 - **`LOG_ENV`** const, table · reads `S` `LOG` · modules `Store` · calls `answerMs` `saveJSON` `saveLogSoon` `todayISO` · constants `LOG_CAP` `LOG_KEY`
 - **`saveLogSoon()`** — *a call into ReviewLog.saveSoon* · modules `ReviewLog.saveSoon` · constants `LOG_ENV`
 - **`flushLog()`** — *a call into ReviewLog.flush* · modules `ReviewLog.flush` · constants `LOG_ENV`
@@ -1149,7 +1149,7 @@ Each `src:` or `app:` slot in the script, in order: the names it gives the scrip
 - **`AI_CFG`** const, value
 - **`AI_CHAT`** const, value
 - **`AI_DEFAULT`** const, table
-- **`AI_LOADED`** const, from AiKeys.load() · modules `AiKeys.load` `AiKeys.session` · calls `loadJSON` · constants `AI_CFG` `AI_DEFAULT` · through its calls: reads, storage
+- **`AI_LOADED`** const, from AiKeys.load() · modules `AiKeys.load` `AiKeys.session` · calls `loadJSON` · constants `AI_CFG` `AI_DEFAULT` · through its calls: reads, writes, storage
 - **`AI`** let, computed at load · constants `AI_LOADED`
 - *runs at load:* `if(!AI || typeof AI!=='object') AI={};` — reads `AI` · writes `AI`
 - **`aiFixed`** let, value
@@ -1158,7 +1158,7 @@ Each `src:` or `app:` slot in the script, in order: the names it gives the scrip
 - *runs at load:* `if(!AI.claude.models||typeof AI.claude.models!=='object'||'key' in AI.claude){ AI.claude={` — reads `AI.claude` · writes `AI.claude` `aiFixed`
 - *runs at load:* `if(AI.provider==='claude'&&(location.protocol==='file:'||window.SYSTOLE_PUBLIC===true)){ A` — reads `AI.provider` · writes `AI.provider` `aiFixed` · DOM `SYSTOLE_PUBLIC` `location`
 - *runs at load:* `if(aiFixed||AI_LOADED.migrated) saveJSON(AI_CFG,AI);` — reads `AI` `aiFixed` · calls `saveJSON` · constants `AI_CFG` `AI_LOADED`
-- **`CHATS`** let, from loadJSON() · calls `loadJSON` · constants `AI_CHAT` · through its calls: reads, storage
+- **`CHATS`** let, from loadJSON() · calls `loadJSON` · constants `AI_CHAT` · through its calls: reads, writes, storage
 - *slot:* `src/core/apexturn.js`
 
 ### the turn's state has one owner
@@ -1726,7 +1726,7 @@ Each `src:` or `app:` slot in the script, in order: the names it gives the scrip
 
 - *slot:* `src/app/dailyq.js`
 - **`DAILYQ_KEY`** const, value
-- **`dailyRec`** let, from DailyQ.clean() · modules `DailyQ.clean` · calls `loadJSON` · constants `DAILYQ_KEY` · through its calls: reads, storage
+- **`dailyRec`** let, from DailyQ.clean() · modules `DailyQ.clean` · calls `loadJSON` · constants `DAILYQ_KEY` · through its calls: reads, writes, storage
 - **`dailyList()`** — *a call into DailyQ.eligible* · reads `POOL` · modules `DailyQ.eligible`
 - **`dailyNow()`** — *a call into DailyQ.current* · reads `dailyRec.day` `dailyRec.id` · modules `DailyQ.current` · calls `dailyList` `todayISO`
 - **`dailyHtml()`** — *a call into DailyQ.html* · reads `dailyRec.day` `dailyRec.id` `dailyRec.picked` · modules `DailyQ.html` · calls `dailyNow` `e` `hasPeers` `icon` `todayISO`

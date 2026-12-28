@@ -100,6 +100,8 @@ const unsafe = r => r.findings.filter(f => f.level === 'unsafe').map(f => f.id).
     ok('by name, never by value', !P.render([old]).includes(OWNER));
     const [typo] = await run([env('p', { APEX_OWNER_EMAIL: OWNER, APEX_GUEST_DALY: '5' })]);
     ok('and so is a misspelled one', typo.findings.some(f => f.id === 'unread-variable' && /APEX_GUEST_DALY/.test(f.text)), show(ids(typo)));
+    const [key] = await run([env('p', { APEX_OWNER_EMAIL: OWNER }, { secrets: ['GEMINI_API_KEY', 'ANTHROIC_API_KEY'] })]);
+    ok('and a misspelled secret, beside one that is right', key.findings.some(f => f.id === 'unread-variable' && /ANTHROIC_API_KEY/.test(f.text)) && !key.findings.some(f => /GEMINI_API_KEY/.test(f.text)), show(ids(key)));
     const every = ['APEX_MODELS', 'APEX_CLAUDE_MODELS'].reduce((v, n) => ({ ...v, [n]: '^(?:gemini|claude)-[a-z0-9.-]+$' }), { APEX_OWNER_EMAIL: OWNER, APEX_OWNER_LABEL: 'x', SYSTOLE_ATTRIBUTION: 'x',
       APEX_OWNER_RPM: '20', APEX_OWNER_DAILY: '30', APEX_GUEST_RPM: '20', APEX_GUEST_DAILY: '30', APEX_DAILY_LIMIT: '30', APEX_RPM: '20', APEX_MAX_OUTPUT: '4096', APEX_ALLOW_UNAUTHENTICATED: 'no' });
     const [all] = await run([env('p', every)]);
