@@ -874,7 +874,7 @@ async function heapAfterBoot(page, url) {
       const c = document.querySelector('.echo-screen canvas'), own = document.querySelectorAll('style[data-sheet="echo"]'), wait = ms => new Promise(r => setTimeout(r, ms));
       let lit = 0; for (let i = 0; i < 60 && c; i++) { const o = document.createElement('canvas'); o.width = o.height = 24; const g = o.getContext('2d'); g.drawImage(c, 0, 0, 24, 24); lit = Array.from(g.getImageData(8, 8, 8, 10).data).filter((v, k) => k % 4 === 0 && v > 40).length; if (lit > 10) break; await wait(50); }
       return { lit, sheets: own.length, last: document.head.lastElementChild === own[0], shaped: c && getComputedStyle(c.parentNode).borderTopLeftRadius, shell: [...document.querySelectorAll('style:not([data-sheet])')].some(s => s.textContent.includes('.echo-screen')) }; });
-    ok('Echo Studio\'s live picture is there on the first offline visit, drawn, and dressed by the stylesheet its script carries, which the shell does not', live.lit > 10 && live.sheets === 1 && live.shaped === '18px' && !live.shell, JSON.stringify(live));
+    ok('Echo Studio\'s live picture is there on the first offline visit, drawn, and dressed by the stylesheet its script carries, which the shell does not', live.lit > 10 && live.sheets === 1 && live.shaped === '16px' && !live.shell, JSON.stringify(live));
     for (const image of await page.locator('.echo-teaching-image').all()) {
       await image.scrollIntoViewIfNeeded();
       await image.evaluate(i => i.decode().catch(() => null));

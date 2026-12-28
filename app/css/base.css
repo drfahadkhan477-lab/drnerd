@@ -16,4 +16,8 @@ body{font-family:var(--font-sans);background:var(--bg);color:var(--text);min-hei
    system's (Arial here) beside the app's: the confidence chips, the ratings, Apex's button, Settings' menus. */
 button,input,select,textarea{font-family:inherit}
 #app{max-width:780px;margin:0 auto;padding:0 var(--s4);min-height:100vh;min-height:100dvh}
-
+/* A button with no kind of its own wears this: card, ink and a border. .btn set none of them, so every plain one was the
+   browser's grey (Settings, the notes search, the textbook, Apex's consent). Four kinds: .btn-next filled, one a screen; this;
+   a text button (.flag-quiet); and .btn-danger, for what cannot be undone. Here, before every other sheet, so any later rule
+   for one kind of button wins. */
+.btn{background:var(--card);color:var(--text);border:1.5px solid var(--border)}

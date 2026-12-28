@@ -68,7 +68,7 @@ function screenHtml(all, kit){
       <p class="page-sub">What Apex has kept about you as it teaches. Delete anything wrong or out of date; it takes effect at once.</p></header>
     <div class="ref-new">
       <div class="ref-btns">
-        <button class="btn" style="flex:none;background:var(--card);border:1.5px solid var(--border);color:var(--muted)"
+        <button class="btn" style="flex:none"
           data-action="memForgetAll">Forget everything</button>
       </div>
       <div class="ref-hint">To add one, just tell Apex — "remember that I sit boards in October".</div>

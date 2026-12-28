@@ -85,7 +85,7 @@ head('the library');
   ok('it opens with the way back to Labs, before its heading', html.indexOf('<button class="btn sb-back" type="button" data-action="goLabs">[icon arrow-left icon-sm] Labs</button>') > 0 && html.indexOf('sb-back') < html.indexOf('page-head'), html.slice(0, 160));
   ok('its buttons: Add note, Import, Export, each by its action', J(actionsOf(g1(html, /<div class="ref-btns">([\s\S]*?)<\/div>/) || '')) === J(['refSave', 'refImportText', 'refExport']) && html.includes('data-action="refSave">Add note</button>'), J(actionsOf(g1(html, /<div class="ref-btns">([\s\S]*?)<\/div>/) || '')));
   ok('no way back to the library from the library', !html.includes('Show all notes') && !html.includes('Source note'));
-  ok('it is named, with its icon', html.includes('<span class="page-eyebrow">[icon folder icon-sm] Reference library</span>') && html.includes('<h1 class="page-title">Reference notes</h1>'));
+  ok('it is named, once', !html.includes('page-eyebrow') && html.includes('<h1 class="page-title">Reference notes</h1>'));
 }
 
 head('one note on its own');

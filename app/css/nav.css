@@ -17,7 +17,7 @@
 .ns-q{font:inherit;font-size:1.05em;width:100%;box-sizing:border-box;padding:var(--s3) 14px;border-radius:var(--r2);
   background:var(--card);color:var(--text);border:1px solid var(--border)}
 .ns-hint,.ns-count{color:var(--muted);margin:10px var(--s0)}
-.ns-count{font-size:.8em;letter-spacing:.08em;text-transform:uppercase}
+.ns-count{font-size:.8em}
 .ns-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s2)}
 .ns-hit{font:inherit;width:100%;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;
   padding:var(--s3) 14px;border-radius:var(--r2);background:var(--card);color:var(--text);border:1px solid var(--border)}
@@ -47,7 +47,6 @@ html[data-theme="dark"] .ns-hit mark,html[data-theme="dark"] .ns-note mark{backg
 .book-way{margin-top:var(--s3)}
 .book-turn{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s5)}
 /* ── glass — why, in app/systole.html "Glass" ── */
-html:not([data-palette="contrast"]) .btn:not(.btn-next),
 html:not([data-palette="contrast"]) .chip,
 html:not([data-palette="contrast"]) .miss-chip,
 html:not([data-palette="contrast"]) .cf-chip,
@@ -56,7 +55,6 @@ html:not([data-palette="contrast"]) .hello-x,
 html:not([data-palette="contrast"]) .ch-tile,
 html:not([data-palette="contrast"]) .feed-card,
 html:not([data-palette="contrast"]) .opt{--card:var(--card-glass)}
-html:not([data-palette="contrast"]) .btn:not(.btn-next),
 html:not([data-palette="contrast"]) .miss-chip,
 html:not([data-palette="contrast"]) .cf-chip,
 html:not([data-palette="contrast"]) .echo-tab,
@@ -64,16 +62,13 @@ html:not([data-palette="contrast"]) .hello-x,
 html:not([data-palette="contrast"]) .ch-tile,
 html:not([data-palette="contrast"]) .feed-card,
 html:not([data-palette="contrast"]) .opt{-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
-html:not([data-palette="contrast"]) .btn:not(.btn-next),
 html:not([data-palette="contrast"]) .chip,
 html:not([data-palette="contrast"]) .miss-chip,
 html:not([data-palette="contrast"]) .cf-chip,
 html:not([data-palette="contrast"]) .echo-tab,
 html:not([data-palette="contrast"]) .hello-x,
-html:not([data-palette="contrast"]) .btn-next,
 html:not([data-palette="contrast"]) .door,
 html:not([data-palette="contrast"]) .study-back{position:relative}
-html:not([data-palette="contrast"]) .btn:not(.btn-next),
 html:not([data-palette="contrast"]) .chip,
 html:not([data-palette="contrast"]) .miss-chip,
 html:not([data-palette="contrast"]) .cf-chip,
@@ -82,11 +77,9 @@ html:not([data-palette="contrast"]) .hello-x,
 html:not([data-palette="contrast"]) .ch-tile,
 html:not([data-palette="contrast"]) .feed-card,
 html:not([data-palette="contrast"]) .opt,
-html:not([data-palette="contrast"]) .btn-next,
 html:not([data-palette="contrast"]) .ai-fab,
 html:not([data-palette="contrast"]) .door,
 html:not([data-palette="contrast"]) .study-back{isolation:isolate}
-html:not([data-palette="contrast"]) .btn:not(.btn-next)::after,
 html:not([data-palette="contrast"]) .chip::after,
 html:not([data-palette="contrast"]) .miss-chip::after,
 html:not([data-palette="contrast"]) .cf-chip::after,
@@ -95,7 +88,6 @@ html:not([data-palette="contrast"]) .hello-x::after,
 html:not([data-palette="contrast"]) .ch-tile::after,
 html:not([data-palette="contrast"]) .feed-card::after,
 html:not([data-palette="contrast"]) .opt::after,
-html:not([data-palette="contrast"]) .btn-next::after,
 html:not([data-palette="contrast"]) .ai-fab::after,
 html:not([data-palette="contrast"]) .door::after,
 html:not([data-palette="contrast"]) .study-back::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;
@@ -106,8 +98,7 @@ html:not([data-palette="contrast"]) .study-back::after{content:"";position:absol
   box-shadow:inset 0 1px 0 var(--gl-rim),inset 0 0 0 1px var(--gl-edge);
   transition:background-position .8s var(--gl-ease)}
 html:not([data-palette="contrast"]) .echo-tab.on::after{background-image:none}
-@media (hover:hover){html:not([data-palette="contrast"]) .btn:not(.btn-next):hover::after,
-html:not([data-palette="contrast"]) .chip:hover::after,
+@media (hover:hover){html:not([data-palette="contrast"]) .chip:hover::after,
 html:not([data-palette="contrast"]) .miss-chip:hover::after,
 html:not([data-palette="contrast"]) .cf-chip:hover::after,
 html:not([data-palette="contrast"]) .echo-tab:hover::after,
@@ -115,11 +106,9 @@ html:not([data-palette="contrast"]) .hello-x:hover::after,
 html:not([data-palette="contrast"]) .ch-tile:hover::after,
 html:not([data-palette="contrast"]) .feed-card:hover::after,
 html:not([data-palette="contrast"]) .opt:hover::after,
-html:not([data-palette="contrast"]) .btn-next:hover::after,
 html:not([data-palette="contrast"]) .ai-fab:hover::after,
 html:not([data-palette="contrast"]) .door:hover::after,
 html:not([data-palette="contrast"]) .study-back:hover::after{background-position:-30% 0,0 0}}
-html:not([data-palette="contrast"]) .btn:not(.btn-next):active::after,
 html:not([data-palette="contrast"]) .chip:active::after,
 html:not([data-palette="contrast"]) .miss-chip:active::after,
 html:not([data-palette="contrast"]) .cf-chip:active::after,
@@ -128,11 +117,9 @@ html:not([data-palette="contrast"]) .hello-x:active::after,
 html:not([data-palette="contrast"]) .ch-tile:active::after,
 html:not([data-palette="contrast"]) .feed-card:active::after,
 html:not([data-palette="contrast"]) .opt:active::after,
-html:not([data-palette="contrast"]) .btn-next:active::after,
 html:not([data-palette="contrast"]) .ai-fab:active::after,
 html:not([data-palette="contrast"]) .door:active::after,
 html:not([data-palette="contrast"]) .study-back:active::after{background-position:-30% 0,0 0;transition-duration:.45s}
-html:not([data-palette="contrast"]) .btn:not(.btn-next):focus-visible::after,
 html:not([data-palette="contrast"]) .chip:focus-visible::after,
 html:not([data-palette="contrast"]) .miss-chip:focus-visible::after,
 html:not([data-palette="contrast"]) .cf-chip:focus-visible::after,
@@ -141,22 +128,18 @@ html:not([data-palette="contrast"]) .hello-x:focus-visible::after,
 html:not([data-palette="contrast"]) .ch-tile:focus-visible::after,
 html:not([data-palette="contrast"]) .feed-card:focus-visible::after,
 html:not([data-palette="contrast"]) .opt:focus-visible::after,
-html:not([data-palette="contrast"]) .btn-next:focus-visible::after,
 html:not([data-palette="contrast"]) .ai-fab:focus-visible::after,
 html:not([data-palette="contrast"]) .door:focus-visible::after,
 html:not([data-palette="contrast"]) .study-back:focus-visible::after{background-position:-30% 0,0 0}
 @keyframes glGlance{from{background-position:130% 0,0 0}to{background-position:-30% 0,0 0}}
 html:not([data-palette="contrast"]) .door::after,
 html:not([data-palette="contrast"]) .ch-tile::after,
-html:not([data-palette="contrast"]) .feed-card::after,
-html:not([data-palette="contrast"]) .btn-next::after{animation:glGlance 1.1s var(--gl-ease) .15s 1}
-html:not([data-palette="contrast"]) .btn-next{box-shadow:var(--gl-lift)}
+html:not([data-palette="contrast"]) .feed-card::after{animation:glGlance 1.1s var(--gl-ease) .15s 1}
 html:not([data-palette="contrast"]) .btn:active,
 html:not([data-palette="contrast"]) .chip:active,
 html:not([data-palette="contrast"]) .echo-tab:active,
 html:not([data-palette="contrast"]) .hello-x:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){
-html:not([data-palette="contrast"]) .btn:not(.btn-next)::after,
 html:not([data-palette="contrast"]) .chip::after,
 html:not([data-palette="contrast"]) .miss-chip::after,
 html:not([data-palette="contrast"]) .cf-chip::after,
@@ -165,7 +148,6 @@ html:not([data-palette="contrast"]) .hello-x::after,
 html:not([data-palette="contrast"]) .ch-tile::after,
 html:not([data-palette="contrast"]) .feed-card::after,
 html:not([data-palette="contrast"]) .opt::after,
-html:not([data-palette="contrast"]) .btn-next::after,
 html:not([data-palette="contrast"]) .ai-fab::after,
 html:not([data-palette="contrast"]) .door::after,
 html:not([data-palette="contrast"]) .study-back::after{transition:none;animation:none}
@@ -193,12 +175,12 @@ html[data-focus="1"] #focusExit svg{width:19px;height:19px;
   fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .nav-brand{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;-webkit-user-select:none}
 .nav-logo{width:32px;height:32px;background:linear-gradient(135deg,var(--teal),var(--teal2));
-  border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:var(--t-body);
-  box-shadow:0 2px 8px rgba(14,165,233,.4)}
+  border-radius:var(--r2);display:flex;align-items:center;justify-content:center;font-size:var(--t-body);
+  box-shadow:var(--e1)}
 .nav-title{font-weight:700;font-size:var(--t-body);letter-spacing:-.02em}
 .nav-sub{font-size:var(--t-tiny);color:rgba(255,255,255,.45);margin-top:1px;letter-spacing:.02em}
 .nav-right{display:flex;align-items:center;gap:var(--s2)}
-.score-pill{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:20px;
+.score-pill{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:var(--r);
   padding:5px 13px;font-size:var(--t-meta);font-weight:600;display:flex;align-items:center;gap:7px;
   transition:all .2s;letter-spacing:-.01em}
 /* Off Home the pill sits on the theme's navy bar, which Parchment makes a lighter brown; lightening it further put the red

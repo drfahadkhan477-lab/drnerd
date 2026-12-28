@@ -12,12 +12,12 @@
 .tool-rail{position:fixed;z-index:60;left:0;right:0;margin:auto;bottom:max(16px,var(--sab));
   width:max-content;max-width:calc(100vw - 20px - var(--sal) - var(--sar));
   max-height:calc(100vh - var(--navh) - var(--sat) - var(--sab) - 24px);max-height:calc(100dvh - var(--navh) - var(--sat) - var(--sab) - 24px);
-  display:flex;align-items:center;overflow:auto;padding:6px;border:1px solid var(--border2);border-radius:24px;
+  display:flex;align-items:center;overflow:auto;padding:6px;border:1px solid var(--border2);border-radius:var(--r);
   background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:var(--e3)}
 .tool-rail.hidden,#shell.ai-full ~ .tool-rail{display:none}
 body.voice-on .tool-rail{visibility:hidden}
 .tool-rail .tool{position:relative;display:flex;justify-content:center;align-items:center;
-  flex:none;width:52px;height:52px;padding:0;background:transparent;border:none;border-radius:18px;
+  flex:none;width:52px;height:52px;padding:0;background:transparent;border:none;border-radius:var(--r);
   color:var(--text);cursor:pointer;touch-action:manipulation}
 .tool-rail .icon{width:23px;height:23px}
 .tool-rail .tool.on,.tool-rail.mini .rail-open{background:var(--teal);color:var(--on-accent)}
@@ -92,7 +92,7 @@ html.annotations-shown #app[data-screen="quiz"] .quiz-wrap{padding-bottom:calc(v
 .q-card>.ink-canvas,.q-card>.ink-live{position:absolute;z-index:6}
 .q-card>.note-layer{position:absolute;top:0;right:0;bottom:0;left:0;z-index:7;pointer-events:none}
 .sticky{--paper:var(--sticky-fef3c7);--spine:var(--sticky-fcd34d);--letter:var(--sticky-3f2d06);
-  position:absolute;width:184px;pointer-events:auto;touch-action:none;border-radius:13px;
+  position:absolute;width:184px;pointer-events:auto;touch-action:none;border-radius:var(--r2);
   background:var(--paper);color:var(--letter);font-size:var(--t-meta);line-height:1.4;
   box-shadow:inset 8px 0 var(--spine),var(--e3)}
 .sticky.blue{--paper:var(--sticky-dbeafe);--spine:var(--sticky-93c5fd);--letter:var(--sticky-0c2a5b)}
@@ -105,7 +105,7 @@ html[data-theme="dark"] .sticky{background:var(--letter);color:var(--paper)}
 .sticky-grip{flex:1;height:40px;position:relative}
 .sticky-grip::after{content:'';position:absolute;left:12px;right:3px;top:14px;height:12px;opacity:.5;
   background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px)}
-.sticky button{border:0;background:transparent;padding:0;color:inherit;cursor:pointer;border-radius:10px}
+.sticky button{border:0;background:transparent;padding:0;color:inherit;cursor:pointer;border-radius:var(--r2)}
 .sticky-head button{width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center}
 .sticky-head .icon{width:17px;height:17px}
 .sticky.writing .sticky-write{background:var(--teal);color:var(--on-accent)}
@@ -118,13 +118,13 @@ html[data-theme="dark"] .sticky{background:var(--letter);color:var(--paper)}
 .sticky-pad{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;touch-action:none}
 .sticky.writing .sticky-pad,.ink-host.erasing .sticky-pad{pointer-events:auto;cursor:crosshair}
 .sticky [hidden],.sticky.folded .sticky-head,.sticky.folded .sticky-body{display:none}
-.sticky.folded{right:8px;width:184px;max-width:calc(100% - 16px);border-radius:22px}
+.sticky.folded{right:8px;width:184px;max-width:calc(100% - 16px);border-radius:var(--r)}
 .sticky .sticky-tab{display:block;width:100%;height:44px;text-align:left;overflow:hidden;text-overflow:ellipsis;
-  white-space:nowrap;padding:0 14px 0 var(--s5);border-radius:22px;font:inherit;font-weight:650}
+  white-space:nowrap;padding:0 14px 0 var(--s5);border-radius:var(--r);font:inherit;font-weight:650}
 .sticky .sticky-tab[hidden]{display:none}
 .note-deleted{position:fixed;bottom:calc(var(--rail-clear,0px) + max(20px,var(--sab)));left:50%;transform:translateX(-50%);
   z-index:95;display:flex;align-items:center;background:var(--text);color:var(--card);box-shadow:var(--e3);
-  border-radius:18px;padding:0 var(--s2) 0 18px;font-size:var(--t-meta);white-space:nowrap}
+  border-radius:var(--r);padding:0 var(--s2) 0 18px;font-size:var(--t-meta);white-space:nowrap}
 .note-deleted button{min-height:44px;padding:0 var(--s3);border:0;background:transparent;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;font-weight:700}
 
 /* AI panel */
@@ -160,12 +160,11 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
 #ai>.ai-head,#ai>.ai-body,#ai>.chips,#ai>.src-strip,#ai>.fig-strip,#ai>.ai-foot{padding-left:var(--apex-gut);padding-right:var(--apex-gut)}
 .grounded-btn{background:var(--card);border-color:var(--border);color:var(--muted)}
 .grounded-btn.on{background:var(--teal4);border-color:var(--teal);color:var(--teal-ink)}
-.grounded-tag{font-family:var(--font-mono);font-size:var(--t-tiny);letter-spacing:.06em;
-  text-transform:uppercase;color:var(--teal-ink);font-weight:600}
+.grounded-tag{font-family:var(--font-mono);font-size:var(--t-tiny);color:var(--teal-ink);font-weight:600}
 .ref-src{font-family:var(--font-mono);font-size:var(--t-meta);color:var(--muted);margin-top:5px;line-height:1.45}
 .ai-head{display:flex;align-items:center;gap:10px;padding-top:10px;padding-bottom:10px;
   border-bottom:1px solid var(--border2);background:var(--card)}
-.ai-avatar{flex:none;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;
+.ai-avatar{flex:none;width:30px;height:30px;border-radius:var(--r3);display:flex;align-items:center;
   justify-content:center;background:linear-gradient(135deg,var(--navy3),var(--teal));font-size:var(--t-body);
   overflow:hidden}
 .ai-avatar canvas{width:100%;height:100%;display:block}
@@ -219,7 +218,7 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
 /* pan-y as well as pan-x: a drug-dose table scrolls sideways, and a vertical
    drag that happens to start on one belongs to the thread behind it. */
 .msg .tw{overflow-x:auto;touch-action:pan-x pan-y;margin:0 0 14px;
-  border:1px solid var(--border);border-radius:10px;-webkit-overflow-scrolling:touch}
+  border:1px solid var(--border);border-radius:var(--r2);-webkit-overflow-scrolling:touch}
 .msg table{border-collapse:collapse;width:100%;font-size:var(--t-meta);line-height:1.5}
 .msg th{text-align:left;font-weight:700;background:var(--card);padding:var(--s2) 11px;
   border-bottom:1.5px solid var(--border);white-space:nowrap}
@@ -245,7 +244,7 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
   padding:1px 5px;border-radius:4px}
 .msg.bot p{margin:6px 0}
 .msg.err{align-self:stretch;background:var(--red-bg);border:1px solid var(--red-b);
-  color:var(--red-ink);padding:9px var(--s3);border-radius:10px;font-size:var(--t-meta)}
+  color:var(--red-ink);padding:9px var(--s3);border-radius:var(--r2);font-size:var(--t-meta)}
 
 /* ── Apex, full page ──────────────────────────────────────────────────────
    Two ids and a class, so this wins over the bare #ai rules inside the
@@ -292,7 +291,7 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
 .msg.bot hr{border:0;border-top:1px solid var(--border);margin:var(--s5) 0}
 /* Zebra, so a wide row can be followed across a table that scrolls sideways. */
 .msg tbody tr:nth-child(even) td{background:var(--card)}
-.msg.bot pre{margin:0 0 14px;padding:var(--s3) 14px;border-radius:10px;
+.msg.bot pre{margin:0 0 14px;padding:var(--s3) 14px;border-radius:var(--r2);
   background:var(--card);border:1px solid var(--border);overflow-x:auto}
 .msg.bot pre code{background:none;padding:0;font-size:var(--t-meta);line-height:1.6}
 /* A reply is in another thread (apexpanel.js, panelHtml): where it is going, and the way back. */
@@ -342,7 +341,7 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
 #aiChips.open{display:flex}
 /* The tray scrolls within itself past half the panel: whole, on a phone, it pushed the message box off the screen. */
 #ai>#aiChips.open{flex:0 1 auto;min-height:0;max-height:50%;overflow-y:auto;overscroll-behavior:contain;gap:var(--s2)}
-.ai-more{flex:0 0 auto;width:40px;height:40px;border-radius:11px;
+.ai-more{flex:0 0 auto;width:40px;height:40px;border-radius:var(--r2);
   border:1.5px solid var(--border);background:var(--card);color:var(--muted);
   display:flex;align-items:center;justify-content:center;cursor:pointer;
   transition:color .16s var(--ease),border-color .16s var(--ease),background .16s var(--ease)}
@@ -364,7 +363,7 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
   background:var(--white);color:var(--text);outline:none}
 .ai-input textarea:focus{border-color:var(--teal)}
 .ai-input textarea:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px}
-.ai-send{width:40px;height:40px;border-radius:11px;border:none;background:var(--teal);
+.ai-send{width:40px;height:40px;border-radius:var(--r2);border:none;background:var(--teal);
   color:var(--ink-on-dark);font-size:var(--t-body);cursor:pointer;flex:0 0 auto}
 .ai-send:disabled{opacity:.4}
 .ai-send.stopping{background:var(--danger)}
@@ -372,12 +371,12 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
 .fab-av{width:26px;height:26px;display:block;flex:none}
 .ai-fab:active{transform:scale(.96)}
 .ai-fab{transition:transform .12s var(--ease,ease),box-shadow .2s var(--ease,ease)}
-@media (hover:hover){.ai-fab:hover{box-shadow:0 10px 30px rgba(30,58,138,.44)}}
+@media (hover:hover){.ai-fab:hover{box-shadow:var(--e3)}}
 .ai-fab{position:fixed;right:max(14px,env(safe-area-inset-right));
   bottom:max(14px,env(safe-area-inset-bottom));z-index:70;
-  height:50px;padding:0 18px;border-radius:25px;border:none;cursor:pointer;
+  height:50px;padding:0 18px;border-radius:var(--pill);border:none;cursor:pointer;
   background:linear-gradient(135deg,var(--navy3),var(--teal));color:var(--ink-on-dark);font-weight:700;
-  font-size:var(--t-meta);letter-spacing:-.01em;box-shadow:0 8px 24px rgba(30,58,138,.34);
+  font-size:var(--t-meta);letter-spacing:-.01em;box-shadow:var(--e2);
   display:flex;align-items:center;gap:7px}
 /* Its name is white text, and on the accent end of the gradient a light accent (Monitor's teal, Nocturne's violet) took it
    to 3.2:1. The gradient ends on the accent darkened toward navy, so the name reads on every theme; the orb keeps the hue. */
@@ -390,23 +389,21 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
 @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
 .setup{padding:var(--s4);font-size:var(--t-meta);line-height:1.6;color:var(--muted)}
 .setup h2{font-size:var(--t-meta);font-weight:700;line-height:1.5;color:var(--text);margin:0 0 var(--s2)}
-.setup input{width:100%;border:1.5px solid var(--border);border-radius:10px;
+.setup input{width:100%;border:1.5px solid var(--border);border-radius:var(--r2);
   padding:9px 11px;font-family:var(--font-mono);font-size:var(--t-meta);margin:var(--s2) 0;min-height:44px;
   background:var(--white);color:var(--text)}
 /* The box to tick is not a field: as wide as one, it stood alone on a line above its own words. */
 .setup .key-remember,.setup .key-remember+.btn{vertical-align:middle}
 .setup .key-remember{display:inline-flex;align-items:center;gap:var(--s2);min-height:44px;margin-right:var(--s3);cursor:pointer}
 .setup .key-remember input{flex:none;width:20px;height:20px;min-height:0;margin:0;padding:0}
-.setup select{width:100%;border:1.5px solid var(--border);border-radius:10px;
+.setup select{width:100%;border:1.5px solid var(--border);border-radius:var(--r2);
   padding:9px 11px;font:inherit;font-size:var(--t-meta);min-height:44px;background:var(--white);color:var(--text)}
 .setup .note{font-size:var(--t-tiny);color:var(--muted);margin-top:10px}
-/* A plain .btn sets no colours of its own; with the page's color-scheme dark, WebKit draws it light grey under white text. */
-.setup .btn:not(.btn-next){background:var(--card);color:var(--text);border:1px solid var(--border)}
 @media (max-width:1023px){
   #shell{display:block}
   #ai{position:fixed;top:auto;right:0;bottom:0;left:0;width:100%;height:0;border-left:none;
     border-top:1px solid var(--border);z-index:80;
-    border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgba(15,30,61,.2)}
+    border-radius:var(--r) var(--r) 0 0;box-shadow:var(--e3)}
   #shell.ai-open #ai{height:74vh;height:74dvh;flex-basis:auto}
 
 }
@@ -451,8 +448,8 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
   #ai{transition:none;position:static;top:auto;right:auto;bottom:auto;left:auto;width:100%;max-width:none;
     height:0;flex:0 0 0;min-height:0;overflow:hidden;
     border-left:none;border-top:1.5px solid var(--border);
-    border-radius:18px 18px 0 0;
-    box-shadow:0 -10px 30px rgba(15,30,61,.10);z-index:1}
+    border-radius:var(--r) var(--r) 0 0;
+    box-shadow:var(--e3);z-index:1}
   #shell.ai-open #app{flex:1 1 52%}
   #shell.ai-open #ai{flex:1 1 48%;height:auto}
 }
@@ -521,7 +518,7 @@ html[data-reading-width="full"] #ai{--apex-col:640px}
 .ai-body .tw{max-width:100%}
 .ai-body .tw>table{display:table;width:100%;max-width:none;overflow:visible}
 .ai-body td{min-width:6em}
-.src-lbl{font-size:var(--t-tiny);font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.src-lbl{font-size:var(--t-tiny);font-weight:700;color:var(--muted)}
 .src-pill{border:1px solid var(--border);background:var(--card);color:var(--muted);
   border-radius:var(--pill);padding:3px 9px;min-height:24px;font-size:var(--t-tiny);font-weight:600;cursor:pointer}
 /* The pills that are buttons: 36 drawn, 44 to a finger. The box is placed from the padding edge, so it reaches past the
@@ -540,8 +537,8 @@ button.src-pill::after{content:'';position:absolute;top:-5px;right:-5px;bottom:-
 #peek.peek-open{display:flex;position:fixed;top:0;right:0;bottom:0;left:0;z-index:120;background:rgba(10,22,40,.55);
   align-items:center;justify-content:center;padding:18px;
   backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
-.peek-card{background:var(--white);border-radius:18px;max-width:660px;width:100%;
-  max-height:86vh;max-height:86dvh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.peek-card{background:var(--white);border-radius:var(--r);max-width:660px;width:100%;
+  max-height:86vh;max-height:86dvh;display:flex;flex-direction:column;box-shadow:var(--e3)}
 .peek-head{display:flex;align-items:center;gap:10px;padding:14px var(--s4);border-bottom:1px solid var(--border2)}
 .peek-ch{font-weight:700;font-size:var(--t-meta)}
 .peek-sub{font-size:var(--t-tiny);color:var(--muted)}
@@ -557,7 +554,7 @@ button.src-pill::after{content:'';position:absolute;top:-5px;right:-5px;bottom:-
 .peek-foot{display:flex;flex-wrap:wrap;gap:var(--s2);padding:var(--s3) var(--s4);border-top:1px solid var(--border2)}
 .ref-new{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);
   padding:14px;margin:14px 0}
-.ref-new input,.ref-new textarea{width:100%;border:1.5px solid var(--border);border-radius:10px;
+.ref-new input,.ref-new textarea{width:100%;border:1.5px solid var(--border);border-radius:var(--r2);
   padding:9px 11px;font:inherit;font-size:var(--t-meta);margin-bottom:var(--s2);background:var(--card);
   color:var(--text);outline:none;resize:vertical}
 .ref-new input:focus,.ref-new textarea:focus{border-color:var(--teal)}
@@ -566,7 +563,7 @@ button.src-pill::after{content:'';position:absolute;top:-5px;right:-5px;bottom:-
 .ref-hint{font-size:var(--t-tiny);color:var(--muted);margin-top:9px;line-height:1.5}
 .ref-pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px var(--s3);padding:10px 0 26px}
 .ref-pager span{font-size:var(--t-meta);color:var(--muted)}
-.ref-card{background:var(--white);border:1.5px solid var(--border2);border-radius:14px;
+.ref-card{background:var(--white);border:1.5px solid var(--border2);border-radius:var(--r2);
   padding:var(--s3) 14px;margin-bottom:9px}
 .ref-top{display:flex;align-items:flex-start;gap:10px}
 .ref-title{flex:1;min-width:0;margin:0;overflow-wrap:break-word;overflow-wrap:anywhere;font-weight:700;font-size:var(--t-body);letter-spacing:-.01em;line-height:1.35}
@@ -595,7 +592,7 @@ button.src-pill::after{content:'';position:absolute;top:-5px;right:-5px;bottom:-
    whatever is left over so a narrow figure reads as placed rather than
    stranded. */
 .ref-body .ref-fig{margin:0 auto 14px;padding:0;border:1px solid var(--border);
-  border-radius:10px;overflow:hidden;background:var(--card);
+  border-radius:var(--r2);overflow:hidden;background:var(--card);
   width:fit-content;max-width:100%}
 /* No width here, and NOT width:100%. The old rule asked a 644px crop to fill an
    876px card — 1752 device pixels on a 2x iPad, a 2.7x upscale, which is what
@@ -624,7 +621,7 @@ button.src-pill::after{content:'';position:absolute;top:-5px;right:-5px;bottom:-
 .ref-body pre code{border:0;background:none;padding:0}
 /* Tables scroll sideways inside their own frame rather than squeezing. */
 .ref-body .tw{overflow-x:auto;margin:0 0 14px;
-  border:1px solid var(--border);border-radius:10px;-webkit-overflow-scrolling:touch}
+  border:1px solid var(--border);border-radius:var(--r2);-webkit-overflow-scrolling:touch}
 .ref-body table{border-collapse:collapse;width:100%;font-size:var(--t-meta);line-height:1.5}
 .ref-body th{text-align:left;font-weight:700;color:var(--text);background:var(--card);
   padding:9px var(--s3);border-bottom:1.5px solid var(--border);white-space:nowrap}

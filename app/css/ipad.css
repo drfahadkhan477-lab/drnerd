@@ -21,7 +21,7 @@ html[data-read] .opt .opt-text{min-width:0}   /* a flex item will not shrink bel
 /* The control: four letters A, each larger than the one before, on the type scale. The menu it sits in scrolls when a
    short screen cannot hold it, which a phone on its side cannot. */
 .read-row{display:flex;gap:6px;padding:var(--s0) 7px 6px}
-.read-opt,.width-opt{flex:1 1 0;display:flex;align-items:center;justify-content:center;border-radius:9px;cursor:pointer;
+.read-opt,.width-opt{flex:1 1 0;display:flex;align-items:center;justify-content:center;border-radius:var(--r3);cursor:pointer;
   border:1.5px solid var(--border);background:var(--card);color:var(--text);font-family:inherit;font-weight:700;line-height:1}
 .read-opt.on,.width-opt.on{border-color:var(--teal);color:var(--teal-ink);background:var(--teal4)}
 
@@ -65,7 +65,7 @@ html[data-read] .opt .opt-text{min-width:0}   /* a flex item will not shrink bel
 }
 /* Shared settings and readable question columns. Native modal dialog supplies
    focus containment and the top layer; the dimmer never intercepts input. */
-#generalSettings{position:fixed;top:calc(12px + var(--sat));right:calc(12px + var(--sar));bottom:calc(12px + var(--sab));left:auto;margin:0;width:440px;max-width:calc(100vw - 24px - var(--sal) - var(--sar));height:calc(100% - 24px - var(--sat) - var(--sab));max-height:calc(100% - 24px - var(--sat) - var(--sab));box-sizing:border-box;overflow:auto;padding:var(--s6);border:1px solid var(--border);border-radius:18px;background:var(--card);color:var(--text)}
+#generalSettings{position:fixed;top:calc(12px + var(--sat));right:calc(12px + var(--sar));bottom:calc(12px + var(--sab));left:auto;margin:0;width:440px;max-width:calc(100vw - 24px - var(--sal) - var(--sar));height:calc(100% - 24px - var(--sat) - var(--sab));max-height:calc(100% - 24px - var(--sat) - var(--sab));box-sizing:border-box;overflow:auto;padding:var(--s6);border:1px solid var(--border);border-radius:var(--r);background:var(--card);color:var(--text)}
 #generalSettings header{display:flex;align-items:center;justify-content:space-between;gap:var(--s3)}
 #generalSettings section{padding:var(--s4) 0;border-top:1px solid var(--border)}
 #generalSettings label{display:block;margin:var(--s3) 0;font-weight:600}
@@ -75,7 +75,6 @@ html[data-read] .opt .opt-text{min-width:0}   /* a flex item will not shrink bel
 #generalSettings .setup{padding:0}
 #generalSettings .setup-hero{display:none}
 #generalSettings .btn{white-space:normal}
-html[data-palette="contrast"] #generalSettings [data-action="resetDisplaySettings"]{background:var(--card);color:var(--text);border:1px solid var(--border)}
 #generalSettings .theme-opt{width:100%}
 /* --reading-measure, the reading line each Reading width sets, is in tokens.css. */
 .reading-question,.reading-explanation{min-width:0}

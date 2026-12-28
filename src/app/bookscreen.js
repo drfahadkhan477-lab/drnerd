@@ -119,7 +119,7 @@ function screenHtml(B, kit) {
       '<div class="ns-out" aria-live="polite">' + resultsHtml(B, kit) + '</div>' +
       works + (B.work ? '' : B.asking
         ? '<p class="ns-hint" role="status">Remove this book and its pictures from this device? You can add the files again later.</p>' +
-          '<div class="book-turn"><button class="btn" type="button" data-action="bookRemove">Remove the book</button>' +
+          '<div class="book-turn"><button class="btn btn-danger" type="button" data-action="bookRemove">Remove the book</button>' +
           '<button class="btn" type="button" data-action="bookKeep">Keep it</button></div>'
         : '<div class="book-turn"><button class="btn" type="button" data-action="bookAdd">' + (B.pics ? 'Replace a file' : 'Add its pictures') + '</button>' +
           '<button class="btn" type="button" data-action="bookAsk">Remove from this device</button></div>')
@@ -130,7 +130,7 @@ function screenHtml(B, kit) {
       : '<p class="ns-hint" role="status">Opening your book…</p>';
   return '<section class="ns-screen" aria-label="Your textbook">' +
     '<button class="btn sb-back" type="button" data-action="goHome">' + icon('arrow-left', 'icon-sm') + ' ' + (kit.back || 'Home') + '</button>' +
-    '<header class="page-head"><span class="page-eyebrow">' + icon('note', 'icon-sm') + ' Textbook</span>' +
+    '<header class="page-head">' +
       '<h1 class="page-title">' + (ready ? e(B.book.title) : 'Your textbook') + '</h1>' +
       '<p class="page-sub">Its own words with their printed page, found on this device with no connection.</p></header>' +
     body + '</section>';

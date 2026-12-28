@@ -88,7 +88,7 @@ head('the mock exam\'s card');
 head('a block is open');
 {
   const html = inner({ mock: BLOCK });
-  ok('it says so, as in progress', html.includes('<span class="fc-badge">[icon alarm] MOCK EXAM</span><span class="pace-pill ok">In progress</span>') && html.includes('<div class="fc-title">A block is open</div>'));
+  ok('it says so, as in progress', html.includes('<span class="fc-badge">[icon alarm] Mock exam</span><span class="pace-pill ok">In progress</span>') && html.includes('<div class="fc-title">A block is open</div>'));
   ok('how far: answered of all, the time left counting down, flagged', html.includes('<div class="fc-sub" id="mockLive">4 of 9 answered · CLK(REM,down) left · 2 flagged</div>'), g1(html, /id="mockLive">([^<]*)</));
   ok('an untimed block says the time so far, counting up', inner({ mock: { secPerQ: 0, elapsedMs: 5000 } }).includes('id="mockLive">4 of 9 answered · CLK(5000) so far · 2 flagged</div>'), g1(inner({ mock: { secPerQ: 0, elapsedMs: 5000 } }), /id="mockLive">([^<]*)</));
   ok('Resume, by the resumeMock action', html.includes('<button class="mock-go" id="mockResume" type="button" data-action="resumeMock">[icon play]<span>Resume the block</span></button>'));
@@ -127,7 +127,7 @@ head('the voice card');
 {
   const html = voice();
   ok('nothing where the browser cannot speak and listen', voice({ voiceAvailable: () => false }) === '');
-  ok('the card, found by its id', html.startsWith('<div class="feed-card voice-card" id="voiceCard" role="group" aria-label="Voice session">') && html.includes('<span class="fc-badge">[icon mic] VOICE</span>') && html.includes('Ten questions, read aloud. Needs the microphone.'));
+  ok('the card, found by its id', html.startsWith('<div class="feed-card voice-card" id="voiceCard" role="group" aria-label="Voice session">') && html.includes('<span class="fc-badge">[icon mic] Voice</span>') && html.includes('Ten questions, read aloud. Needs the microphone.'));
   const bars = [...html.matchAll(/<i style="--k:(\d+)"><\/i>/g)].map(m => +m[1]);
   ok('twenty-eight bars, each numbered for its place in the wave', J(bars) === J(Array.from({ length: 28 }, (_, k) => k)), bars.length + ' bars, last ' + bars[bars.length - 1]);
   ok('the words to say', html.includes('Say <kbd>A</kbd>–<kbd>E</kbd> <kbd>repeat</kbd> <kbd>skip</kbd> <kbd>explain</kbd> <kbd>stop</kbd>'));

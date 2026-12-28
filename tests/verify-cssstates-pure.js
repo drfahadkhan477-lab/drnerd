@@ -8,7 +8,7 @@
  * (AGENTS.md, "A dark rule needs its Auto twin"). Every custom property tokens.css sets in a plain html[data-theme="dark"]
  * rule is set again under @media(prefers-color-scheme:dark), on :root, html:not([data-theme]) or
  * html:not([data-theme="light"]), unless its light value is the same text, which then follows the dark tokens it names.
- * The card shadows --e1 to --e4 had no twin, so Auto on a dark device drew light-desk shadows (December 2026).
+ * The card shadows (--e1 up) had no twin, so Auto on a dark device drew light-desk shadows (December 2026).
  *
  * KEYBOARD FOCUS. An iPad with a keyboard moves focus with Tab. A rule that removes an element's outline must leave a way
  * to see focus: a :focus or :focus-visible rule for the same element (or for something inside it), or a :focus-within

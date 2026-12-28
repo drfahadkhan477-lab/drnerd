@@ -95,7 +95,6 @@ const rowsOf = html => html.split('<div class="chp-row mock-chrow"').slice(1).ma
   pct: g1(s, /class="chp-pct"[^>]*>([^<]*)</), count: g1(s, /class="chp-count">([^<]*)</) }));
 const NONE = 'No block has been handed in yet.';
 const BY_CH = '<div class="section-label">This block, by chapter</div>';
-const QUIET = 'background:var(--card);border:1.5px solid var(--border);color:var(--muted)';
 
 head('with no block handed in');
 {
@@ -174,7 +173,7 @@ head('the buttons');
   ok('with something to learn from: review those, by how many; review all, by how many; back to Sessions',
      J(buttonsOf(some)) === J([['mockReview missed', '[icon repeat icon-sm] Review the 3 to learn from'], ['mockReview all', 'Review all 10'], ['goSessions', '[icon arrow-left icon-sm] Back to Sessions']]), J(buttonsOf(some)));
   ok('with every answer right and nothing flagged, the first is not offered', J(buttonsOf(none).map(b => b[0])) === J(['mockReview all', 'goSessions']), J(buttonsOf(none).map(b => b[0])));
-  ok('the two that are always there are the quiet ones', times(some, 'style="' + QUIET + '" data-action="mockReview" data-mode="all"') === 1 && times(some, 'style="' + QUIET + '" data-action="goSessions"') === 1);
+  ok('the two that are always there are the quiet ones', times(some, '<button class="btn" type="button" data-action="mockReview" data-mode="all"') === 1 && times(some, '<button class="btn" type="button" data-action="goSessions"') === 1);
   const hostile = draw(graded({ byCh: [{ ch: 'x\');alert(1);(\'', n: 2, correct: 1 }], slowest: [{ i: 0, ch: 'y");alert(2);("', ms: 5 }], review: { missed: ['z\');alert(3);(\''] } }));
   const allowed = ['mockReview missed', 'mockReview all', 'goSessions'];
   ok('nothing of a block is written into a button: every action on the screen is one of three fixed ones, and it carries no inline handler',

@@ -10,6 +10,10 @@
  * scale. Those whose value a token has became the token, so nothing moved. What is left, by file, is in tests/size-literals.json:
  * values no token has, and sizes inside calc(), min(), max() and clamp(). It may only get shorter.
  *
+ * SHAPE (December 2026, the design review). Three corners and three shadows: no corner of 7px or more is typed (a smaller one is
+ * a hairline mark's own), and a shadow that falls (off to a side and blurred) is --e1, --e2 or --e3. A ring, a glow and an
+ * inset line are not elevation, and are left to their rules. And capitals: a label is written as a sentence.
+ *
  * WHAT COUNTS. In every stylesheet but tokens.css and the vendored viewer's: px in font-size, in font (its size alone), in a
  * border-radius, and in padding, margin and gap. Comments are blanked first. Not read: widths, heights and offsets, which are
  * a thing's own measure; rem and em; and styles written in markup or by a script.
@@ -108,6 +112,43 @@ if (process.argv.includes('--write')) {
 const total = Object.values(now).flatMap(t => Object.values(t)).reduce((a, b) => a + b, 0);
 ok('no sheet has a typed size it did not have: a new one is a token', !!kept && more.length === 0, more.slice(0, 6).join(' · ') || total + ' left, none new');
 ok('and one taken out is taken off the list (--write)', !!kept && fewer.length === 0, fewer.slice(0, 6).join(' · ') || 'none');
+
+head('three corners, three shadows, and labels as sentences');
+{
+  const big = f => typed(text[f]).filter(x => x.kind === 'radius' && !x.inside && +x.px >= 7);
+  ok('a corner of 7px or more is found, and a smaller one is not taken for it', typed('.a{border-radius:14px}.b{border-radius:3px}').filter(x => x.kind === 'radius' && +x.px >= 7).length === 1);
+  const corners = sheets.flatMap(f => big(f).map(x => `${f}:${x.line} ${x.px}px`));
+  ok('no sheet types a corner of its own: they are --r, --r2, --r3 or the pill', corners.length === 0, corners.slice(0, 6).join(' · ') || 'none');
+
+  /* Each layer of each box-shadow that falls: not inset, moved, and blurred. */
+  const falls = css => { const t = blankComments(css), out = [];
+    for (const m of t.matchAll(/(?<![-\w])box-shadow\s*:\s*([^;{}]+)/g)) { let d = 0, cur = ''; const layers = [];
+      for (const ch of m[1]) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { layers.push(cur); cur = ''; } else cur += ch; } layers.push(cur);
+      for (const l of layers) { const n = /^\s*(-?[\d.]+)(?:px)?\s+(-?[\d.]+)(?:px)?\s+([\d.]+)/.exec(l);
+        if ((n && !/\binset\b/.test(l) && (+n[1] || +n[2]) && +n[3]) || /var\(--(?!e[123]\b)(?:e\d|shadow(?!-glow)|gl-(?:lift|drop))/.test(l)) out.push(t.slice(0, m.index).split('\n').length + ' ' + l.trim().slice(0, 40)); } }
+    return out; };
+  ok('a shadow that falls is found; a ring, a glow, an inset line and a step are not', falls('.a{box-shadow:0 4px 9px red}').length === 1 && falls('.a{box-shadow:var(--e1),0 8px 24px rgba(0,0,0,.2)}').length === 1 && falls('.a{box-shadow:var(--e4)}').length === 1
+    && falls('.a{box-shadow:0 0 0 2px red,0 0 8px red,inset 0 1px 2px red,var(--e2),var(--shadow-glow)}').length === 0);
+  const drops = sheets.flatMap(f => falls(text[f]).map(x => f + ':' + x));
+  ok('no sheet draws a shadow of its own: they are --e1, --e2 or --e3', drops.length === 0, drops.slice(0, 5).join(' · ') || 'none');
+  const steps = [...new Set([...blankComments(fs.readFileSync(path.join(CSS, 'tokens.css'), 'utf8')).matchAll(/--e(\d+)\s*:/g)].map(m => m[1]))].sort();
+  ok('and tokens.css has those three, and no other step', J(steps) === J(['1', '2', '3']), J(steps));
+
+  /* The concept's first letter, which is a sentence's own capital, and the echo monitor's readout, which is the machine's. */
+  const caps = f => [...blankComments(text[f]).matchAll(/([^{}]*)\{[^{}]*text-transform\s*:\s*uppercase/g)].map(m => m[1].trim().split('\n').pop()).filter(s => !/^\.pearl-concept::first-letter$|^\.echo-signal$/.test(s));
+  const loud = sheets.flatMap(f => caps(f).map(s => f + ' ' + s));
+  ok('no label is set in capitals, but for the echo monitor\'s readout', loud.length === 0 && /uppercase/.test(text['echo.css']), loud.slice(0, 5).join(' · ') || 'none');
+}
+
+head('a button is the app\'s, whatever kind it is');
+{
+  const rule = (css, sel) => (blankComments(css).match(new RegExp('(?:^|})\\s*' + sel.replace(/[.]/g, '\\.') + '\\{([^}]*)\\}')) || [])[1] || '';
+  const plain = rule(text['base.css'], '.btn');
+  ok('a plain .btn is given a ground, an ink and a border, so none is the browser\'s grey', ['background:var(--card)', 'color:var(--text)', 'border:1.5px solid var(--border)'].every(d => plain.includes(d)), plain);
+  const later = sheets.filter(f => /(?:^|})\s*\.btn\{[^}]*(?:background|border\s*:|[;{]color)/.test(blankComments(text[f])) && f !== 'base.css');
+  ok('and no other sheet takes one of them back from every button', later.length === 0, later.join(' ') || 'none');
+  ok('the filled button is flat: no sheen, light or lift is laid on a button (nav.css)', !/\.btn[^,{]*::after/.test(blankComments(text['nav.css'])) && !/\.btn-next[^{]*\{[^}]*(gradient|box-shadow)/.test(blankComments(text['nav.css'])));
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

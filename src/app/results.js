@@ -76,8 +76,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
   const restartMode=S.mode==='due'?'due':S.mode==='missed'?'missed':S.mode==='flagged'?'flagged':S.mode==='certain'?'certain':'all';
   const mine=sessionMisses(), lead=mine.length>0;   // this session's own, not only the list
   const others=S.missed.size>mine.length||mine.some(q=>!S.missed.has(q.id));
-  const plain='background:var(--card);border:1.5px solid var(--border);color:var(--muted)';
-  const homeBtn=`<button class="btn${lead?'':' btn-next'}" data-action="goHome" type="button"${lead?` style="${plain}"`:''}>${icon('arrow-left','icon-sm')} Back to Home</button>`;
+  const homeBtn=`<button class="btn${lead?'':' btn-next'}" data-action="goHome" type="button">${icon('arrow-left','icon-sm')} Back to Home</button>`;
   const mineBtn=lead?`<button class="btn btn-next" type="button" data-action="retrySession">${icon('repeat','icon-sm')} Retry This Session’s Misses (${mine.length})</button>`:'';
   const retryBtn=S.missed.size>0&&(!lead||others)?`<button class="btn" type="button" style="background:var(--red-bg);color:var(--red-ink);border:1.5px solid var(--red-b)" data-action="retryMissed">${icon('repeat','icon-sm')} Retry ${lead?'All ':''}Missed (${S.missed.size})</button>`:'';
   const explainBtn=S.missed.size>0?`<button class="btn" type="button" style="background:var(--card);border:1.5px solid var(--accent);color:var(--teal-ink)" data-action="askApexMisses">${icon('zap','icon-sm')} Explain my misses</button>`:'';
@@ -95,8 +94,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
     ${rows?`<div class="section-label">Cumulative Chapter Performance</div><div class="ch-perf">${rows}</div>`:''}
     <div class="results-btns">
       ${lead?mineBtn+retryBtn+explainBtn+homeBtn:homeBtn+retryBtn+explainBtn}
-      <button class="btn" type="button" style="${plain}"
-        data-action="restartQuiz" data-scope="${S.mode==='due'?'none':'chapter'}" data-mode="${restartMode}">${restartLabel}</button>
+      <button class="btn" type="button" data-action="restartQuiz" data-scope="${S.mode==='due'?'none':'chapter'}" data-mode="${restartMode}">${restartLabel}</button>
     </div>
   </div>`;
 }
