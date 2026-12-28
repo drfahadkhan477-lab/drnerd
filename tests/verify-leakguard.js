@@ -344,6 +344,13 @@ head('it refuses the licensed bank, by every route in');
   r = run([write('pack-notes.md', 'Notes on the memorizer-pack format, and its "format" key.\n')]);
   ok('nor prose that mentions it', r.code === 0, r.out.trim().slice(0, 60));
 
+  /* 6b. FIXES — the owner's private answer panels, saved outside content/. Six
+     pictures, which FIGURES does not count as a dump. Built from parts too. */
+  r = run([write('fixes (1).json', JSON.stringify({ kind: 'systole-question' + '-fixes', version: 1, questions: {} }, null, 1))]);
+  ok('the private question fixes are refused under any name', r.code === 1 && /FIXES/.test(r.out), r.out.trim().slice(0, 80));
+  r = run([path.join(ROOT, 'scripts', 'question-fixes.js')]);
+  ok('while the script that reads them is not', r.code === 0, r.out.trim().slice(0, 80));
+
   /* 2. NAME — the export dragged somewhere unignored. */
   r = run(['assets/ACCSAP_12_super_v12.html']);
   ok('an ACCSAP export is refused wherever it has been moved to',

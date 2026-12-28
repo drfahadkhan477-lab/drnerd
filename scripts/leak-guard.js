@@ -77,6 +77,9 @@
  *                one — not the question bank, the owner's own textbook, which
  *                the prompt carries page by page. Recognised by content, at
  *                any size: see PACKJSON below.
+ *   6b. FIXES    the owner's private file of answer panels
+ *                (scripts/question-fixes.js), whatever it is called: it holds
+ *                fewer pictures than FIGURES counts, and no rows for BANK.
  *   7. BANK      rows of questions with choices and an answer in a table or
  *                JSON export, even under a generic name and below PAYLOAD's floor.
  *
@@ -196,6 +199,10 @@ const LOGHEAD = /^#\s*systole verify\s+—/;
  * with it removed the suite stayed green, because every prompt already
  * carries the marker. It measured nothing this one does not.) */
 const PACKJSON = /"format"\s*:\s*"memorizer-pack"/;
+/* RULE 6b, by the same means: the file's own kind, with the key quoted as JSON
+   writes it. It is saved in content/, which rule 1 refuses; this is for the
+   copy left in the folder above it. */
+const FIXESJSON = /"kind"\s*:\s*"systole-question-fixes"/;
 const NAME  = /ACCSAP|_super_v\d|question-bank|questions\.json$/i;
 const SECRET_NAME = /(?:\.(?:keystore|jks|p12|pem|key)$|^\.(?:env|dev\.vars)(?:\.|$)|^\.envrc$|\.env$|^(?:keystore|key|signing)\.properties$|\.(?:sqlite3?|db)(?:-(?:wal|shm|journal))?$)/i;
 /* A SQLite database by its header, whatever it is called: a local D1 copy holds
@@ -728,6 +735,8 @@ function inspect(file, src) {
      rule in this file; this is the fix. */
   if (PACKJSON.test(text))
     return { rule: 'PACK', why: 'a Memorizer study pack, or the prompt for one — both carry your book' };
+  if (FIXESJSON.test(text))
+    return { rule: 'FIXES', why: 'the private question fixes: the ACC\'s answer panels, for the owner\'s own build' };
   if ((text.match(B64IMG) || []).length >= B64_MANY)
     return { rule: 'FIGURES', why: 'it is a figure dump, whatever it has been called' };
   if (st.size > PAYLOAD_SNIFF_BYTES && PAYLOAD.test(text))

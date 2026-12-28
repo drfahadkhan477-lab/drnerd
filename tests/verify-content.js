@@ -47,6 +47,11 @@ const m = ALL_Q_RE.exec(html);
 if (!m) { console.error('could not find "const ALL_Q=" in the build'); process.exit(1); }
 const REAL_BANK = JSON.parse(m[1]);
 const clone = () => JSON.parse(JSON.stringify(REAL_BANK));
+/* A build made with the owner's private file has its answer panels, and its
+   notices about them are settled: `until` (scripts/content-flags.js). What is
+   asked of a notice below is asked of the ones this bank still needs. */
+const settled = f => !!f.until && f.until(REAL_BANK.find(q => q.id === f.id));
+const OPEN = FLAGS.filter(f => !settled(f));
 
 head('applyContentFlags on the real, current bank');
 {
@@ -55,7 +60,7 @@ head('applyContentFlags on the real, current bank');
   ok('every registered id exists in the real bank', applied.length === FLAGS.length,
      `${applied.length} of ${FLAGS.length}`);
   ok('and every one is already correctly set — nothing left to apply',
-     applied.every(a => /already (flagged|marked bad)/.test(a)), applied.join(' | '));
+     applied.every(a => /already (flagged|marked bad)|has its answer panels/.test(a)), applied.join(' | '));
 }
 
 head('idempotent: applying twice changes nothing the second time');
@@ -75,15 +80,15 @@ head('durable: a corrections field lost from the bank is restored');
    every registered field and confirming applyContentFlags puts it back. */
 {
   const bank = clone();
-  for (const f of FLAGS) {
+  for (const f of OPEN) {
     const q = bank.find(x => x.id === f.id);
     if (f.flag) delete q.flag;
     if (f.bad) delete q.bad;
   }
-  const applied = applyContentFlags(bank);
+  const applied = applyContentFlags(bank).filter(a => !/has its answer panels/.test(a));
   ok('every stripped field is reported as freshly applied, not "already set"',
      applied.every(a => /^\S+\s+(flagged|marked bad):/.test(a)), applied.join(' | '));
-  for (const f of FLAGS) {
+  for (const f of OPEN) {
     const q = bank.find(x => x.id === f.id);
     if (f.flag) ok(`${f.id}'s flag is restored verbatim`, q.flag === f.flag);
     if (f.bad) ok(`${f.id}'s bad reason is restored verbatim`, q.bad === f.bad);
@@ -94,7 +99,7 @@ head('loud, not silent: a question the export has since fixed must fail the buil
 /* The assertion is the point — it must be possible for it to fail. A check
    that cannot fail proves nothing about the check, only about the fixture. */
 {
-  for (const f of FLAGS) {
+  for (const f of OPEN) {
     if (f.wantFigs != null) {
       const bank = clone();
       const q = bank.find(x => x.id === f.id);
@@ -125,11 +130,13 @@ head('the general rule: any FUTURE occurrence of either defect must be caught au
      not the figs array — that field belongs to a different population
      entirely, questions brought in later by an imported chapter (see
      assets-patch.js). Checked directly against the real bank before writing
-     this: COR_102, HEA_3, HEA_40, HEA_56 and VAL_65 all carry imgopt with a
+     this: HEA_3, HEA_40 and HEA_56 carry imgopt with a
      real img count and empty/absent figs, and the app's own rendering code
      (buildQuiz, the per-chapter figure count, TOTAL_IMG) reads img
      everywhere a question's figure count actually matters — figs would have
-     flagged all five of them as broken when none of them are. */
+     flagged all three of them as broken when none of them are. COR_102 and
+     VAL_65 pass this too and should not: the figures they count are the
+     commentary's, which no count can tell from the options'. */
   const unresolvedImgopt = REAL_BANK.filter(q =>
     q.imgopt && !q.img && !q.bad && !q.flag);
   ok('no question ships with imgopt set, no figure, and no bad/flag notice',
