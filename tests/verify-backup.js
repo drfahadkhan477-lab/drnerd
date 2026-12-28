@@ -22,6 +22,7 @@
 const path = require('path');
 const { launch, engineName } = require('./_engine');
 const { onDeath, watch } = require('./_deathnote.js');
+const { isolated } = require('./_isolate.js');
 const { resolved, settled } = require('./_render.js');
 const { atOrigin } = require('./_origin.js');
 const GEMINI_ORIGIN = 'https://generativelanguage.googleapis.com';
@@ -103,7 +104,8 @@ const restore = `(text) => new Promise((resolve, reject) => {
   head('a backup made before there was something keeps what was made since');
   {
     /* Looked at after a relaunch, with nothing saved in between: what the page still holds says nothing of what was written. */
-    const ctx = await browser.newContext(), a = await ctx.newPage(); a.on('dialog', d => d.accept()); await boot(a);
+    await isolated(browser, {}, async ctx => {
+    const a = await ctx.newPage(); a.on('dialog', d => d.accept()); await boot(a);
     await a.evaluate(async restoreFn => {
       const before = JSON.parse(localStorage.getItem('accsap12.v2') || '{}'); delete before.hearts; delete before.flagged;
       S.hearts = { as: { due: '2026-12-29', last: '2026-12-28', reps: 0, lapses: 1, ivl: 1, stability: 0.4, difficulty: 7, v: 1 } }; S.flagged.add(ALL_Q[0].id); save();
@@ -112,7 +114,7 @@ const restore = `(text) => new Promise((resolve, reject) => {
     await a.reload(); await a.waitForFunction(() => typeof S !== 'undefined' && typeof Store !== 'undefined'); await a.evaluate(() => Store.ready());
     const kept = await a.evaluate(() => ({ hearts: Object.keys(S.hearts), flags: S.flagged.size }));
     ok('an older backup restored and the app opened again: the hearts scheduled since, and the flags, are still there', kept.hearts.join() === 'as' && kept.flags === 1, JSON.stringify(kept));
-    await ctx.close();
+    });
   }
 
   head('two banks with identical ids keep separate study records');
