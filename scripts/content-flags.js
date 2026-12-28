@@ -60,6 +60,9 @@ const { hasPanels } = require('./question-fixes.js');
 const NO_PANELS = 'The answer panels for this item are not in this build, so they cannot be displayed. ' +
                   'Review this question inside ACCSAP.';
 const OLD_NOTICE = /not present in the source PDF/;
+/* The notice for a question that has pictures, and whose finding is in a video instead. */
+const NO_VIDEO = 'This question depends on a video that this app does not have, so it cannot be answered ' +
+                 'from what is shown here. Review this question inside ACCSAP.';
 
 /* Each entry names the state asserted BEFORE the change, and which field to
    set. The assertion is not decoration: if a future export ships the missing
@@ -140,6 +143,30 @@ const FLAGS = [
           'so it cannot be displayed — review this question inside ACCSAP.',
     why: 'the stem refers to "this echocardiogram" and figs is empty.',
   },
+  /* ── six whose finding is only in a video ────────────────────────────────
+     45 stems name a video, and the export carries none. It puts its own notice
+     on 20 of them, COR_128 has one above, and all 21 have no figure. The other
+     24 have figures, so nothing said that the video was missing. Each was read
+     in December 2026 with its commentary and with the figures the app shows
+     before the answer (figure-timing.js): in 18 the words or a figure settle
+     it, and in these six nothing on the screen does. CON_35, COR_30 and COR_65
+     are the close ones left out: their videos confirm what the rest of the
+     question already points to.
+
+     wantFigs is what each ships now. A still taken from the video would change
+     it and stop the build, and then the notice may no longer be true. */
+  { id: 'CON_2', wantFigs: 2, flag: NO_VIDEO,
+    why: 'asks where the defect is; both figures are the commentary\'s, and general drawings.' },
+  { id: 'COR_29', wantFigs: 1, flag: NO_VIDEO,
+    why: 'the culprit artery is on the angiograms alone; the figure is the commentary\'s.' },
+  { id: 'COR_42', wantFigs: 1, flag: NO_VIDEO,
+    why: 'asks what the CT shows, and the CT is a video; the figure is the ECG.' },
+  { id: 'COR_84', wantFigs: 2, flag: NO_VIDEO,
+    why: 'how many arteries are diseased is on the angiograms alone; both figures are the commentary\'s.' },
+  { id: 'VAL_23', wantFigs: 1, flag: NO_VIDEO,
+    why: 'the stem leaves the severity open and the videos settle it; the figure is the commentary\'s.' },
+  { id: 'VAL_98', wantFigs: 1, flag: NO_VIDEO,
+    why: 'the figure gives the gradient; the state of the leaflets, which decides between two options, is in the video.' },
   {
     id: 'COR_85',
     wantEx: '',
@@ -251,4 +278,4 @@ function applyContentFlags(bank) {
 
 const ALL_Q_RE = /\nconst ALL_Q=(\[[\s\S]*?\]);\n/;
 
-module.exports = { FLAGS, NO_PANELS, applyContentFlags, stripBoilerplate, CME_BOILERPLATE, ALL_Q_RE };
+module.exports = { FLAGS, NO_PANELS, NO_VIDEO, applyContentFlags, stripBoilerplate, CME_BOILERPLATE, ALL_Q_RE };
