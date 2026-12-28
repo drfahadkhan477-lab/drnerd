@@ -792,6 +792,60 @@ function reload(prev, opts) {
     ok('a copy that appears while this window prepares its own is joined, not written over', !once && /slipped in/.test(web.ls.get(KEY)) && /mine/.test(web.ls.get(KEY)), String(web.ls.get(KEY)));
   }
 
+  head('a copy that will not stand still is never written over');
+  {
+    /* Another window writes the copy each time this one has prepared its own, `times` times over. */
+    const busy = async times => {
+      const o = { seed: { [KEY]: { q: [{ id: 'old' }] } }, serial: true, putFails: true }, w = makeWeb(o), A = loadStore(w), put = w.localStorage.setItem, told = [];
+      await A.ready(); A.onFailure(k => told.push(k));
+      let n = 0, inside = false;
+      const get = w.localStorage.getItem;
+      w.localStorage.getItem = k => {
+        const was = get.call(w.localStorage, k);
+        if (k !== KEY) return was;
+        if (!inside && n < times) { inside = true; n++; const m = JSON.parse(was || '{"q":[{"id":"old"}]}'); m.q.push({ id: 'other-' + n }); w.ls.set(KEY, JSON.stringify(m)); w.ls.set('accsap12.store.fellback', JSON.stringify([KEY])); inside = false; }
+        return get.call(w.localStorage, k);                    // it is read as they left it: what they write after the last look cannot be seen
+      };
+      const m = A.get(KEY); m.q.push({ id: 'mine' }); A.set(KEY, m); await A.flush();
+      const ids = (JSON.parse(w.ls.get(KEY) || '{}').q || []).map(x => x.id);
+      return { ids, n, told, stamped: /notes/.test(w.ls.get('accsap12.store.fellback') || '') };
+    };
+    const some = await busy(12), want = Array.from({ length: some.n }, (_, i) => 'other-' + (i + 1));
+    ok('one that changes many times is joined once it stops', some.n >= 8 && want.every(x => some.ids.includes(x)) && some.ids.includes('mine'), some.ids.join());
+    const never = await busy(1e6), all = Array.from({ length: never.n }, (_, i) => 'other-' + (i + 1));
+    ok('one that never stops is left as it is, still stamped, and the page is told its save failed',
+       all.every(x => never.ids.includes(x)) && never.stamped && never.told.includes(KEY), `${never.ids.length} of ${never.n + 1}, stamped ${never.stamped}, told ${never.told}`);
+    /* The other window had not seen everything this one had. What its copy lacks, it did not delete. */
+    {
+      const o = { seed: { [KEY]: { q: [{ id: 'old' }] } }, serial: true }, w = makeWeb(o), A = loadStore(w), get = w.localStorage.getItem;
+      await A.ready();
+      const m = A.get(KEY); m.q.push({ id: 'landed' }); A.set(KEY, m); await A.flush();
+      for (const stops of [true, false]) {
+        o.putFails = true;
+        let n = 0;
+        w.localStorage.getItem = k => {
+          if (k === KEY && (!stops || n < 3)) { n++; w.ls.set(KEY, JSON.stringify({ q: [{ id: 'old' }, { id: 'theirs-' + n }] })); w.ls.set('accsap12.store.fellback', JSON.stringify([KEY])); }
+          return get.call(w.localStorage, k);
+        };
+        m.q.push({ id: 'mine' }); A.set(KEY, m); await A.flush();
+        w.localStorage.getItem = get;
+        const N = loadStore(reload(w, {})); await N.ready(); await settle();
+        const got = JSON.stringify(N.get(KEY));
+        ok(`what the other window had never seen is not taken for deleted, whether its copy ${stops ? 'stops changing' : 'goes on'}`, /landed/.test(got) && /theirs/.test(got), got);
+      }
+    }
+    /* A save that does not fit is undone for its own key, and for no other: a second window stamped its chats meanwhile. */
+    const o = { seed: { [KEY]: { q: [{ id: 'old' }] } }, serial: true, putFails: true }, w = makeWeb(o), A = loadStore(w), put = w.localStorage.setItem;
+    await A.ready();
+    w.localStorage.setItem = (k, v) => {
+      if (k === KEY) { w.ls.set(CHAT, '{"q":[]}'); w.ls.set('accsap12.store.fellback', JSON.stringify([...JSON.parse(w.ls.get('accsap12.store.fellback') || '[]'), CHAT])); throw new Error('QuotaExceededError'); }
+      return put.call(w.localStorage, k, v);
+    };
+    A.set(KEY, { q: [] }); await A.flush();
+    const left = JSON.parse(w.ls.get('accsap12.store.fellback') || '[]');
+    ok('undoing a save that did not fit takes back its own stamp and leaves another window\'s', left.join() === CHAT, left.join() || 'none');
+  }
+
   head('the same question asked in two windows is two questions');
   {
     const ask = async (refused, split) => {

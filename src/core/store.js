@@ -1394,16 +1394,41 @@ function lsFallback(key, value, replace) {
   return true;
 }
 
+const parsed = raw => { try { return raw === null ? undefined : JSON.parse(raw); } catch (_) { return undefined; } };
 /* The same for a map, which another window may have in the same copy. localStorage has no transaction: the copy is read,
    joined and written in one turn, and read again just before it is written, so that one written meanwhile is joined too.
-   What is left is the moment between that read and the write. */
+   What is left is the moment between that read and the write. A copy that changes every time it is looked at is left alone,
+   and the save is said to have failed: the page still has it, and what it would have written over is another window's. */
+const COPY_TRIES = 8;
 function mapFallback(key, value, replace) {
   if (replace && !(restored[key] && restored[key].map === value)) restored[key] = { map: value, was: null };
-  const prevFell = fellBack(), prevWhole = wholeCopies(), prevRecords = copyRecords(), prevRaw = lsRaw(key);
-  const back = () => { writeRecords(prevRecords); writeList(FALLBACK_KEY, prevFell); writeList(WHOLE_KEY, prevWhole); return false; };
+  const fell = fellBack().includes(key), wasWhole = wholeCopies().includes(key), prevRecord = copyRecords()[key], prevRaw = lsRaw(key);
+  /* A save that failed is undone for its own key, and only while the copy is the one it found: put back as they were at the
+     start, the lists lost what another window had stamped since, and its copy then read as litter. */
+  const back = () => {
+    if (lsRaw(key) !== prevRaw) return disown();
+    writeRecord(key, prevRecord);
+    for (const [name, had] of [[FALLBACK_KEY, fell], [WHOLE_KEY, wasWhole]]) {
+      const now = readList(name).filter(k => k !== key);
+      writeList(name, had ? now.concat(key) : now);
+    }
+    return false;
+  };
+  /* THIS WINDOW'S RECORD BESIDE ANOTHER'S COPY would say that what the copy lacks was deleted there, when its window may never
+     have seen it. So where the copy changed after the record was written, the record is taken away: it is not known what that
+     window had seen, and its copy is folded, which deletes nothing. A record that is not this one's is theirs, and stays. */
+  let wrote = null;
+  const disown = () => {
+    if (wrote !== null && json(copyRecords()[key]) === wrote) {
+      writeRecord(key, null);
+      writeList(WHOLE_KEY, wholeCopies().filter(k => k !== key));
+    }
+    wrote = null;
+    return false;
+  };
   const isRestore = !!restored[key] && restored[key].map === value, seen = unread[key] && !isRestore ? null : seenOf(key, value);
   for (let tries = 0; ; tries++) {
-    const raw = lsRaw(key), theirs = raw === null ? undefined : lsGet(key), record = raw === null ? null : recordOf(copyRecords(), key);
+    const raw = lsRaw(key), theirs = parsed(raw), record = raw === null ? null : recordOf(copyRecords(), key);
     let kept = value, say = seen, whole = isRestore || (unread[key] ? false : usable === true ? hydrated : wholeAtLoad[key]);
     if (raw !== null && !replace && !isOurs(key, raw) && isPlainObj(theirs)) {
       /* Both grew from this window's copy, and from what each had seen of the database that the other had too. A whole
@@ -1415,11 +1440,13 @@ function mapFallback(key, value, replace) {
     } else if (!replace && raw !== null) say = record && seen ? joinPrints(seen, record) : seen || record;
     else if (!replace && seen && had[key]) say = joinPrints(seen, had[key]);       // this window's copy is gone: a launch took it to the database, or a restore replaced it
     const said = writeRecord(key, say);
+    wrote = said && say ? json(say) : null;
     if (!said) writeRecord(key, null);
     /* With no record the copy is folded, unless it is a restore: that is the whole of it, whatever it could not say. */
     if (!markFellBack(key, whole && (said || isRestore))) return back();
-    if (tries < 3 && lsRaw(key) !== raw) continue;
-    if (!lsSet(key, kept)) return back();
+    if (lsRaw(key) !== raw) { disown(); if (tries < COPY_TRIES) continue; return false; }
+    const text = json(kept);
+    try { device().setItem(key, text); } catch (_) { return back(); }
     if (fellBack().indexOf(key) < 0) {
       try {
         if (prevRaw === null) device().removeItem(key);
@@ -1430,7 +1457,7 @@ function mapFallback(key, value, replace) {
     /* What another window has taken from this one's last copy is shared from then on, as what this one takes from its is. */
     const shared = [taken[key], kept === value ? null : prints(theirs), had[key] && !isOurs(key, raw) ? had[key] : null].filter(Boolean);
     if (shared.length) taken[key] = shared.reduce((a, b) => joinPrints(a, b));
-    mark[key] = hash(lsRaw(key)); had[key] = prints(kept);
+    mark[key] = hash(text); had[key] = prints(kept);
     if (kept !== value) takeInto(value, kept);           // the page has what its copy has, as after joinMap()
     fellThisSession[key] = 1;
     return true;
