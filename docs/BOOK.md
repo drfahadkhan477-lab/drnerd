@@ -12,8 +12,9 @@ closest sentences, whole, and their page. No AI model runs on the iPad: it shows
    python -m tools.apex_book apex-index.zip Braunwald-book.json --allow-machine-corroborated
    ```
 
-   From the kit, the same command is `python apex-api.pyz book …`. The flag includes passages whose printed page was read
-   by machine; without it, an index that holds any is refused. The command never overwrites a file, and prints counts only.
+   From the kit, the same command is `python apex-api.pyz book …`, with `words` and `sense` for step 2. The flag
+   includes passages whose printed page was read by machine; without it, an index that holds any is refused. The command
+   never overwrites a file, and prints counts only.
 2. Give it everyday words and meaning. Both steps are optional, and a file without them is still searched by its words:
 
    ```sh
