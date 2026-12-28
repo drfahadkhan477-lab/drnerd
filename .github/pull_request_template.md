@@ -4,6 +4,7 @@
 
 - Owner or session alias
 - Affected areas and overlapping PRs
+<!-- If a hot file changes (AGENTS.md, seam map), one line here, with the paths in backticks: Owns: <paths>; overlaps: <PR numbers or none> -->
 - Risk and rollback
 
 ## Verification

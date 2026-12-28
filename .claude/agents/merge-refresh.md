@@ -22,5 +22,8 @@ with master. You never rebase, amend or force-push, and you never merge the PR.
    (the pre-push hook runs these checks again and can take a few minutes).
    Otherwise report the failure and leave the merge unpushed.
 
-Report in at most 8 lines: how many commits came from master, whether the shell
-map was regenerated, each check's result, and whether you pushed.
+6. `npm run -s overlap`: the open pull requests that change the same hot files.
+   It is advice; report its lines, or NOT MEASURED, and stop for neither.
+
+Report in at most 10 lines: how many commits came from master, whether the shell
+map was regenerated, each check's result, any overlap, and whether you pushed.
