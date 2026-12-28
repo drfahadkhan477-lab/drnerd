@@ -489,14 +489,14 @@ head('the wiring: the way in, the survey, a saved backup confirmed, and reset');
   /* reset */
   const full = () => ({ screen: 'stats', chStats: { A: { c: 1, a: 2 } }, missed: new Set(['q1', 'q2']), sessionCorrect: 3, sessionTotal: 4, quizCorrect: 5, quizTotal: 6,
     srs: { q1: { due: '2026-11-16' } }, reviewStreak: 7, lastReviewDay: '2026-11-15', daily: { '2026-11-15': { a: 1, c: 1 } }, resume: { A: { i: 2 } }, resumed: true,
-    mocks: [{ n: 20 }], mockLast: { n: 20 }, mock: { items: [] }, practice: { q3: { c: 1, a: 1 } }, flagged: new Set(['q4']), examDate: '2027-01-01', sinceBackup: 12 });
+    mocks: [{ n: 20 }], mockLast: { n: 20 }, mock: { items: [] }, practice: { q3: { c: 1, a: 1 } }, hearts: { as: { due: '2026-12-01' } }, flagged: new Set(['q4']), examDate: '2027-01-01', sinceBackup: 12 });
   const MSG = 'Reset all scores, the missed-question list, your spaced-repetition schedule, the exam date, and the question of the day?';
   { answer = false; asks.length = 0; const S = full(); const before = J(Object.assign({}, S, { missed: [...S.missed], flagged: [...S.flagged] }));
     const w = make(S); W.reset(w.env);
     ok('reset: it asks once, in these words, and when the answer is no, uses nothing of the page and changes nothing',
        J(asks) === J([MSG]) && J(w.log) === J([]) && J(Object.assign({}, S, { missed: [...S.missed], flagged: [...S.flagged] })) === before, J(asks) + ' · ' + J(w.log)); }
   { answer = true; asks.length = 0; const S = full(); const oldMissed = S.missed; const w = make(S); W.reset(w.env);
-    const want = { chStats: {}, sessionCorrect: 0, sessionTotal: 0, quizCorrect: 0, quizTotal: 0, srs: {}, reviewStreak: 0, lastReviewDay: null, daily: {}, practice: {}, resume: {}, resumed: false, mocks: [], mockLast: null, mock: null, examDate: null };
+    const want = { chStats: {}, sessionCorrect: 0, sessionTotal: 0, quizCorrect: 0, quizTotal: 0, srs: {}, hearts: {}, reviewStreak: 0, lastReviewDay: null, daily: {}, practice: {}, resume: {}, resumed: false, mocks: [], mockLast: null, mock: null, examDate: null };
     const got = Object.fromEntries(Object.keys(want).map(k => [k, S[k]]));
     ok('reset: when the answer is yes, the scores, the schedule, the streak, the days, the practice counts mastery reads, where each quiz was left and the mock blocks are cleared',
        J(asks) === J([MSG]) && J(got) === J(want), J(got));

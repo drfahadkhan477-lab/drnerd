@@ -78,6 +78,11 @@ head('a record the app wrote restores to the state the app keeps');
      && bare.lastReviewDay === null && bare.examDate === null && bare.focusMode === false && bare.missed instanceof CSet && bare.missed.size === 0 && show(bare.missedRight) === '{}', show(bare));
 }
 
+{
+  const card = { reps: 0, lapses: 1, ivl: 1, stability: 0.4, difficulty: 7, due: '2026-03-08', last: '2026-03-07', v: 2 }, had = restore(Object.assign(copy(GOOD), { hearts: { as: card } })).state || {};
+  ok('Echo Studio\'s hearts are restored, and a backup made before there were any says nothing of them, so those made since are kept', show(had.hearts) === show({ as: card }) && !('hearts' in (restore(copy(GOOD)).state || { hearts: 1 })), show(had.hearts));
+}
+
 head('a record the app never wrote is refused, whole, before anything is taken');
 {
   const bad = (label, change) => { const r = copy(GOOD); change(r); return [label, restore(r)]; };
@@ -99,6 +104,8 @@ head('a record the app never wrote is refused, whole, before anything is taken')
     bad('a card due on a day that is not a day', r => { r.srs.q1.due = '2026-13-01'; }),
     bad('a card with no due day', r => { r.srs.q1.due = null; }),
     bad('a card whose last review day is not a day', r => { r.srs.q1.last = '2026-02-30'; }),
+    bad('a heart due on a day that is not a day', r => { r.hearts = { as: { reps: 0, lapses: 1, due: '2026-02-30', v: 1 } }; }),
+    bad('a heart whose stability is no number', r => { r.hearts = { as: { stability: 'x', due: '2026-03-08' } }; }),
     bad('a resume index past its deck', r => { r.resume.review.i = 2; }),
     bad('a resume deck holding a number', r => { r.resume.review.ids = ['q1', 7]; }),
     bad('a map that is a list', r => { r.srs = [r.srs.q1]; }),
