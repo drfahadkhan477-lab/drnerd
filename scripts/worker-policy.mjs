@@ -43,9 +43,11 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import { createRequire } from 'node:module';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WORKER = pathToFileURL(resolve(HERE, '..', 'src', 'worker', 'apex.js')).href;
+const { strip } = createRequire(import.meta.url)('./strip-comments.js');
 const SECRET_NAMES = ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY'];
 /* Above this many requests a limit is "not reached", not measured. */
 export const CEILING = 2000;
@@ -60,6 +62,13 @@ const PROBE_MODELS = {
   claude: { expected: ['claude-sonnet-4-5', 'claude-haiku-4-5'], foreign: ['x-claude-sonnet-4-5', 'gpt-claude'] },
 };
 const SHAPE_PROBES = ['../models', 'gemini-3.8-flash:generateContent', 'a/b', '.hidden', ''];
+
+/* The names the Worker's own code reads, its comments left out: they name variables it stopped reading. A name is read as
+   env.NAME, or as a quoted 'NAME' it looks up. */
+function readNames(worker) {
+  const code = strip(readFileSync(worker, 'utf8'));
+  return new Set([...code.matchAll(/\benv\.([A-Z][A-Z0-9_]*)|'([A-Z][A-Z0-9_]*)'/g)].map(m => m[1] || m[2]));
+}
 
 /* ── the settings, read and refused ─────────────────────────────────────── */
 export function readSettings(raw) {
@@ -105,6 +114,7 @@ const DEFAULT_MODEL = { gemini: 'gemini-3.8-flash', claude: 'claude-sonnet-4-5' 
 export async function checkPolicy(settings, opts = {}) {
   const ceiling = opts.ceiling || CEILING;
   const { handleApex } = await import(opts.worker ? pathToFileURL(resolve(opts.worker)).href : WORKER);
+  const known = readNames(opts.worker ? resolve(opts.worker) : fileURLToPath(WORKER));
   const realNow = Date.now, realFetch = globalThis.fetch;
   let clock = Date.UTC(2030, 0, 7, 0, 0, 30);
   Date.now = () => clock;
@@ -118,6 +128,11 @@ export async function checkPolicy(settings, opts = {}) {
       const providers = ['gemini', 'claude'].filter(p => s.secrets.includes(p === 'claude' ? 'ANTHROPIC_API_KEY' : 'GEMINI_API_KEY'));
       const ownerSet = !!String(s.vars.APEX_OWNER_EMAIL || '').trim();
       const owner = String(s.vars.APEX_OWNER_EMAIL || '').trim();
+      /* A name the Worker does not read is a setting that does nothing, and nothing else would say so. */
+      for (const name of Object.keys(s.vars)) if (!known.has(name)) {
+        add('warn', 'unread-variable', `${name} is set, and the Worker does not read it: it does nothing.` +
+          (/OWNER_EMAIL/.test(name) && !ownerSet ? ' APEX_OWNER_EMAIL is unset, so nobody is the owner and the owner and guest quotas are off.' : ' Check its spelling, or remove it.'));
+      }
       const hasDb = !!(s.bindings.APEX_DB && (s.bindings.APEX_DB === 'd1' || s.bindings.APEX_DB.type === 'd1'));
       /* One request through the real handler. A fresh env per measurement, so
          each starts with an empty counter; the isolate's own tally is keyed by
@@ -206,7 +221,7 @@ export async function checkPolicy(settings, opts = {}) {
           const spelled = await ask(env, { who: '  PROBE-Guest-A@Example.Invalid ', ip: '203.0.113.2' });
           measured.identities = { first: n, secondServed: other.status === 200, sameAddressRespelled: spelled.status };
           if (other.status !== 200) add('unsafe', 'shared-allowance', `A second signed-in person was refused (${other.status}) once the first had spent their allowance: identities share one count.`);
-          if (ownerSet && hasDb && spelled.status === 200) add('unsafe', 'respelled-identity', 'The same address in other letter case or spacing was served after its allowance was spent: one person can multiply their quota.');
+          if (spelled.status === 200) add('unsafe', 'respelled-identity', 'The same address in other letter case or spacing was served after its allowance was spent: one person can multiply their quota.');
         } else measured.identities = { first: `>= ${ceiling}` };
         if (anon.status === 200) {
           const hatch = workerEnv(s);

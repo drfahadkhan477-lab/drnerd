@@ -88,6 +88,26 @@ const unsafe = r => r.findings.filter(f => f.level === 'unsafe').map(f => f.id).
     ok('no provider secret: nothing measured, and said', ids(none).includes('no-provider'), show(ids(none)));
   }
 
+  head('a variable the Worker does not read');
+  {
+    /* The deployed project named its owner with SYSTOLE_OWNER_EMAIL, which the Worker had stopped reading: no roles,
+       nobody the owner, and this tool said nothing. The name is only in the Worker's comments now, so a scan that read
+       those would miss it. */
+    const [old] = await run([env('p', { SYSTOLE_OWNER_EMAIL: OWNER, APEX_DAILY_LIMIT: '30' })]);
+    const said = old.findings.filter(f => f.id === 'unread-variable');
+    ok('the owner\'s old variable is said to do nothing, and what that leaves off', said.length === 1 && said[0].level === 'warn' &&
+      /SYSTOLE_OWNER_EMAIL/.test(said[0].text) && /APEX_OWNER_EMAIL is unset/.test(said[0].text), show(old.findings));
+    ok('by name, never by value', !P.render([old]).includes(OWNER));
+    const [typo] = await run([env('p', { APEX_OWNER_EMAIL: OWNER, APEX_GUEST_DALY: '5' })]);
+    ok('and so is a misspelled one', typo.findings.some(f => f.id === 'unread-variable' && /APEX_GUEST_DALY/.test(f.text)), show(ids(typo)));
+    const every = ['APEX_MODELS', 'APEX_CLAUDE_MODELS'].reduce((v, n) => ({ ...v, [n]: '^(?:gemini|claude)-[a-z0-9.-]+$' }), { APEX_OWNER_EMAIL: OWNER, APEX_OWNER_LABEL: 'x', SYSTOLE_ATTRIBUTION: 'x',
+      APEX_OWNER_RPM: '20', APEX_OWNER_DAILY: '30', APEX_GUEST_RPM: '20', APEX_GUEST_DAILY: '30', APEX_DAILY_LIMIT: '30', APEX_RPM: '20', APEX_MAX_OUTPUT: '4096', APEX_ALLOW_UNAUTHENTICATED: 'no' });
+    const [all] = await run([env('p', every)]);
+    ok('every variable docs/IPAD.md lists is one it reads', !ids(all).includes('unread-variable'), show(all.findings.filter(f => f.id === 'unread-variable')));
+    /* With no roles the minute is still one person's, however their address is spelled. */
+    ok('with no roles, one address respelled is not a second allowance', old.measured.identities.sameAddressRespelled === 429 && !unsafe(old).includes('respelled-identity'), show(old.measured.identities));
+  }
+
   head('preview and production');
   {
     const r = await run([env('production', { APEX_OWNER_EMAIL: OWNER }), env('preview', { APEX_OWNER_EMAIL: OWNER })]);
@@ -122,8 +142,10 @@ const unsafe = r => r.findings.filter(f => f.level === 'unsafe').map(f => f.id).
     try {
       const [a] = await run([env('p', { APEX_OWNER_EMAIL: OWNER, APEX_ALLOW_UNAUTHENTICATED: 'yes' })], { worker: broken("if (roleQuotas || String(env.APEX_ALLOW_UNAUTHENTICATED || '') !== 'yes') {", "if (String(env.APEX_ALLOW_UNAUTHENTICATED || '') !== 'yes') {") });
       ok('the hatch opened even with roles: an open relay', unsafe(a).includes('open-relay'), show(unsafe(a)));
-      const [b] = await run(base, { worker: broken('(roleQuotas ? identity.trim().toLowerCase() : identity)', 'identity') });
+      const [b] = await run(base, { worker: broken('const who = (identity && identity.trim().toLowerCase())', 'const who = identity') });
       ok('one address respelled counted apart: caught', unsafe(b).includes('respelled-identity'), show(unsafe(b)));
+      const [b2] = await run([env('p', {})], { worker: broken('const who = (identity && identity.trim().toLowerCase())', 'const who = identity') });
+      ok('and caught with no roles set', unsafe(b2).includes('respelled-identity'), show(unsafe(b2)));
       const [c] = await run(base, { worker: broken('const limit = quota ? Math.min(cap, quota.daily) : cap;', 'const limit = cap;') });
       ok('the role\'s daily cap ignored: the day is measured past it', c.measured.guest.daily !== 50, show(c.measured.guest));
       const [d] = await run(base, { worker: broken("const who = (identity && ", "const who = ('shared' || ") });

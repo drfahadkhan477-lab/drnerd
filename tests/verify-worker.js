@@ -394,6 +394,13 @@ const anonPost = (path, b) => new Request('https://systole.pages.dev' + path,
     ok('the limiter counts the signed email: a second request on one token is limited, whatever email header it carries',
        lim[0].status === 200 && lim[1].status === 429, codes);
     ok('and another signed email, from the same address with the same header, has its own allowance', lim[2].status === 200, codes);
+    /* The daily counter reads an address in one case and without spaces; the minute did so only with roles on. */
+    const spelled = [];
+    Date.now = () => at;
+    try {
+      for (const email of ['bucket-c@example.org', 'Bucket-C@Example.org', ' bucket-c@example.org ']) spelled.push((await send(jwt(await sign(claims({ email }))), RPM1)).status);
+    } finally { Date.now = realNow; }
+    ok('one address spelled three ways is one allowance a minute, with no roles set', spelled.join() === '200,429,429', spelled.join());
     ok('with the gate opened on purpose (and no Access variables), the request is served',
        lim[3].status === 200, codes);
     ok('and a new typed email is not a new allowance there either', lim[4].status === 429, codes);
@@ -702,6 +709,44 @@ const anonPost = (path, b) => new Request('https://systole.pages.dev' + path,
     const j2 = await r2.json();
     ok('and a network failure is a 502 in Google\'s own error shape',
        r2.status === 502 && typeof j2.error.message === 'string', j2.error.message);
+  }
+
+  head('a provider\'s refusal never carries the hosted key to the caller');
+  {
+    /* Google's refusal of a suspended key quotes the key, in the message and again in the error's details, and the
+       app shows a relay 403 in the provider's own words: a guest would read the owner's key. A key saved with a line
+       break after it is sent, and quoted back, without it. */
+    const key = 'AQ.quoted-back_1-secret', claudeKey = 'sk-fixture-quoted-back';
+    const refusal = k => JSON.stringify({ error: { code: 403, status: 'PERMISSION_DENIED',
+      message: `Permission denied: Consumer 'api_key:${k}' has been suspended.`,
+      details: [{ reason: 'CONSUMER_SUSPENDED', metadata: { containerInfo: 'api_key:' + k, service: 'generativelanguage.googleapis.com' } }] } });
+    const answer = (text, status = 403) => async () => new Response(text, { status, headers: { 'content-type': 'application/json', 'retry-after': '7' } });
+    const claudeBody = JSON.stringify({ max_tokens: 9, messages: [{ role: 'user', content: 'x' }] });
+    for (const [label, path, init, k, env] of [
+      ['a Gemini stream', '/api/apex/gemini/stream?model=gemini-3-flash-preview', { method: 'POST', body: body() }, key, { GEMINI_API_KEY: key }],
+      ['a Gemini answer', '/api/apex/gemini/generate?model=gemini-3-flash-preview', { method: 'POST', body: body() }, key, { GEMINI_API_KEY: key + '\n' }],
+      ['the Gemini model list', '/api/apex/gemini/models', {}, key, { GEMINI_API_KEY: key }],
+      ['a Claude answer', '/api/apex/claude/generate?model=claude-sonnet-4-5', { method: 'POST', body: claudeBody }, claudeKey, { ANTHROPIC_API_KEY: claudeKey }],
+      ['the Claude model list', '/api/apex/claude/models', {}, claudeKey, { ANTHROPIC_API_KEY: claudeKey }],
+    ]) {
+      const r = await handleApex(req(path, init), { ...ENV, APEX_RPM: '0', ...env }, answer(refusal(k)));
+      const text = await r.text();
+      let j = null; try { j = JSON.parse(text); } catch (_) {}
+      ok(`${label}: the key is taken out of the message and the details`, !text.includes(k) && text.split('[redacted]').length === 3, text.slice(0, 120));
+      ok(`${label}: the rest of the refusal is as the provider wrote it`, r.status === 403 && !!j && j.error.status === 'PERMISSION_DENIED' &&
+        /has been suspended/.test(j.error.message) && j.error.details[0].metadata.service === 'generativelanguage.googleapis.com', String(r.status));
+    }
+    const plain = '{"error":{"message":"quota","details":[{"retryDelay":"9s"}]}}';
+    const same = await handleApex(post('/api/apex/gemini/stream?model=gemini-3-flash-preview'), { ...ENV, APEX_RPM: '0' }, answer(plain, 429));
+    ok('a refusal without the key is passed on byte for byte, with its status and Retry-After',
+       same.status === 429 && same.headers.get('retry-after') === '7' && (await same.text()) === plain, String(same.status));
+    /* The cap is on what is read, so the body here never ends: reading it all would not return. */
+    let pulls = 0, stopped = false;
+    const endless = new ReadableStream({ pull(c) { if (++pulls > 500) c.error(new Error('read past the cap')); else c.enqueue(new Uint8Array(4096).fill(120)); }, cancel() { stopped = true; } });
+    const huge = await handleApex(post('/api/apex/gemini/stream?model=gemini-3-flash-preview'), { ...ENV, APEX_RPM: '0' }, async () => new Response(endless, { status: 500 }));
+    const said = await huge.json().catch(() => null);
+    ok('a refusal that does not end is cut off, and still answered in the error shape with its status',
+       huge.status === 500 && stopped && pulls < 100 && !!said && typeof said.error.message === 'string', `${huge.status}, ${pulls} reads`);
   }
 
   head('the rate limiter, which is a speed bump and says so');
@@ -1210,6 +1255,14 @@ head('role-aware AI quotas and authenticated session identity');
   ok('and a path encoded twice is still content/', await file('/content%252Fquestions.json') === 403);
   ok('and to one that only names an email', await file(bank[0], {}, { 'cf-access-authenticated-user-email': 'owner@example.org' }) === 403);
   ok('and served to one it did', await file(bank[0], {}, { 'cf-access-jwt-assertion': ownerToken }) === 200);
+  /* Pages answers an asset with "public": right for the shell, and not for a file only a signed-in person may have. */
+  const paged = { ASSETS: { fetch: async () => new Response('file', { headers: { 'cache-control': 'public, max-age=0, must-revalidate', etag: '"v1"' } }) } };
+  const heads = async (path, h) => (await worker.fetch(new Request('https://systole.pages.dev' + path, { headers: h }), { ...env, ...paged })).headers;
+  const bankHeads = await heads('/content/questions.json', { 'cf-access-jwt-assertion': ownerToken });
+  ok('what content/ answers is private to the person it answered, and is still revalidated by its tag',
+     bankHeads.get('cache-control') === 'private, max-age=0, must-revalidate' && bankHeads.get('etag') === '"v1"', bankHeads.get('cache-control'));
+  const shellHeads = await heads('/app.js', {});
+  ok('the shell keeps the caching Pages gives it', shellHeads.get('cache-control') === 'public, max-age=0, must-revalidate', shellHeads.get('cache-control'));
   const shell = []; for (const p of ['/', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png', '/sw.js']) shell.push(await file(p));
   ok('the shell, its manifest and its icons need no token', shell.every(x => x === 200), JSON.stringify(shell));
   ok('naming half of the application refuses rather than serves', await file(bank[0], { ACCESS_AUD: '' }) === 403);
