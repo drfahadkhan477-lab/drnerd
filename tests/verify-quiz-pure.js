@@ -289,7 +289,7 @@ head('the question\'s figures');
   ok('each picture is a card in a slot of its own, in order', slots.length === 2 && g1(slots[0], /data-fig="(\d+)"/) === '0' && g1(slots[1], /data-fig="(\d+)"/) === '1'
      && g1(slots[0], /<img class="fig-img" src="([^"]*)"/) === 'u0' && g1(slots[1], /<img class="fig-img" src="([^"]*)"/) === 'u1', slots.length + ' slots');
   ok('the card says what it is and that a tap enlarges it, and its picture whose question it is', g1(slots[0], /role="button" tabindex="0"\s+aria-label="([^"]*)"/) === 'E(Figure 1) — tap to enlarge'
-     && g1(slots[1], /alt="([^"]*)"/) === 'E(Figure 2) for question E(7)' && times(slots[0], 'Tap to enlarge') === 1 && times(slots[0], '📊 E(Figure 1)') === 1, g1(slots[1], /alt="([^"]*)"/));
+     && g1(slots[1], /alt="([^"]*)"/) === 'E(Figure 2) for question E(7)' && times(slots[0], 'Tap to enlarge') === 1 && times(slots[0], '[icon image icon-sm] E(Figure 1)') === 1, g1(slots[1], /alt="([^"]*)"/));
   ok('beside the card, not inside it, a button opens it full screen', /<\/div>\s*<button class="fig-full" type="button" aria-label="Open E\(Figure 1\) full screen"\s+data-action="openQuestionFigures" data-qid="E\(q1\)" data-i="0">\[icon expand icon-sm\]<\/button>\s*<\/div>$/.test(slots[0])
      && slots.every(t => { const pre = t.slice(0, t.indexOf('<button class="fig-full"')); return times(pre, '<div') === times(pre, '</div>'); }), slots[0].slice(-170));
   const z = F(q, ['u0', 'u1'], { zoomed: 1, num: 7 }).split('<div class="fig-slot">').slice(1);

@@ -280,7 +280,7 @@ const TOOLS = () => {
       ['the top bar on Study', () => { goStudy(); }, null, [['the app\'s name', '#navbar .nav-title'], ['the bank under it', '#navbar .nav-sub']]],
       ['the top bar on Home', () => { goHome(); }, null, [['the app\'s name', '#navbar .nav-title'], ['the bank under it', '#navbar .nav-sub']]],
     ];
-    const per = {}, names = [];
+    const per = {}, names = [], marks = [];
     for (const [id, scheme, label] of STATES) {
       await page.evaluate(() => { apexChipsOpen = false; });
       await theme(id, scheme);
@@ -291,9 +291,15 @@ const TOOLS = () => {
         section = `real accent and chapter text: opening ${where} in ${label}`;
         await at(go, then);
         for (const r of await read(probes)) { const k = where + ': ' + r.name; if (!per[k]) { per[k] = []; names.push(k); } per[k].push([label, r]); }
+        /* The mark over Apex's settings is a drawing on a gradient, which paints no colour to read, so it is held to 3:1 on the
+           gradient's middle, where it is drawn. It took the panel's muted text colour: 1.1:1 in Paper, 1.3:1 in Daylight. */
+        if (where === 'Apex\'s settings') marks.push([label, await page.evaluate(() => { const m = document.querySelector('.setup-mark'), k = window.__ink; if (!m) return 0;
+          const mid = k.token('--navy3').map((v, i) => (v + k.token('--teal')[i]) / 2); return k.contrast(k.parse(getComputedStyle(m).color), mid); })]);
       }
     }
     const sbOpen = await page.evaluate(() => window.__sbOpen || []);
+    ok('the mark over Apex\'s settings clears 3:1 on its ground in every theme', marks.length === STATES.length && marks.every(([, r]) => r >= 3),
+       marks.filter(([, r]) => !(r >= 3)).map(([l, r]) => l + ' ' + r.toFixed(2)).join('; ') || 'lowest ' + Math.min(...marks.map(m => m[1])).toFixed(2));
     ok('Apex\'s session was read opened, in every theme', sbOpen.length === STATES.length && sbOpen.every(Boolean), JSON.stringify(sbOpen));
     for (const k of names) {
       const bad = per[k].filter(([, r]) => r.missing || !(r.ratio >= 4.5));

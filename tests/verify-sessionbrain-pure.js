@@ -135,7 +135,7 @@ head('the session at the head of Apex\'s panel: one row, which opens on the brai
 {
   const html = B.dockHtml(model(), 1, e, icon, true), shut = B.dockHtml(model(), 1, e, icon, false);
   ok('a section named by its chapter, through e(), saying where the reader is', html.startsWith('<section class="ai-session open" id="aiSession" aria-labelledby="sbTitle">') && shut.startsWith('<section class="ai-session" id="aiSession"')
-     && html.includes('<span class="sb-title" id="sbTitle">E(Rhythm & <b>)</span>') && html.includes('<span class="sb-where">Question 5 of 10</span>'), html.slice(0, 120));
+     && html.includes('<span class="sb-title" id="sbTitle">E(Rhythm & <b>)</span>') && html.includes('<span class="sb-where"><span class="sb-word">Question </span>5 of 10</span>'), html.slice(0, 120));
   ok('one row, a button that opens and shuts the brain (toggleSessionDetail) and says which', shut.includes('<button class="sb-row" type="button" data-action="toggleSessionDetail" aria-expanded="false" aria-controls="sbDetail">')
      && shut.includes('<div class="sb-detail" id="sbDetail" hidden>') && html.includes('aria-expanded="true" aria-controls="sbDetail">') && html.includes('<div class="sb-detail" id="sbDetail">'));
   const stats = x => [...x.matchAll(/<span class="sb-stat" data-state="([a-z]+)"><b>([^<]+)<\/b>( [a-z]+)?<\/span>/g)].map(m => m[1] + ':' + m[2] + (m[3] || ''));

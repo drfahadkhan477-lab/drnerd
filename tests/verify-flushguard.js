@@ -233,12 +233,12 @@ const CALL_SSE = part({ functionCall: { name: 'get_performance', args: {} } }) +
       const b = document.getElementById('aiSend');
       if (!b) return null;
       const st = { disabled: !!b.disabled, label: b.getAttribute('aria-label') || '',
-                   title: b.getAttribute('title') || '', glyph: b.textContent.trim() };
+                   title: b.getAttribute('title') || '', glyph: ((b.querySelector('svg.icon use') || { getAttribute() { return b.textContent.trim(); } }).getAttribute('href')) };
       b.click();
       return st;
     });
     ok('the composer has a send button to become the stop button', !!btn);
-    ok('it shows the stop glyph while a reply is streaming', !!btn && btn.glyph === '■',
+    ok('it shows the stop icon while a reply is streaming', !!btn && btn.glyph === '#i-stop',
        btn ? JSON.stringify(btn.glyph) : '');
     ok('and it is not disabled while it is the only way to stop',
        !!btn && btn.disabled === false, btn && btn.disabled ? 'disabled' : '');
