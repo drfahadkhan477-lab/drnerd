@@ -34,7 +34,10 @@
         identity is the token Access SIGNS, checked here against the team's
         published keys (ACCESS_TEAM_DOMAIN, ACCESS_AUD) — not a header naming
         someone, which any client can type. See accessVerifier() below.
-     2. The output clamp below, which bounds what any single request can cost.
+     2. The output clamp below, and the input cap beside it (MAX_TEXT,
+        MAX_IMAGES, inputProblem()): together they bound what one request can
+        cost. The clamp alone does not: a model's whole context of input costs
+        more than a clamped answer.
      3. The body cap.
      4. The rate limiter. It counts model listings and validated generations.
         Without a database it is best-effort and says so: a
@@ -50,6 +53,14 @@ const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models';
    ~130 KB each, plus the question's own — so the cap has to clear about 2 MB
    without being unbounded. */
 const MAX_BODY = 6 * 1024 * 1024;
+/* WHAT IS LEFT WHEN THE PICTURES ARE TAKEN OUT has its own cap. 6 MB of plain
+   text is about a million tokens, a whole context window, on every request a
+   guest's daily allowance permits. The app's largest turn is about 270 KB of
+   words (six steps of tool results cut at 9,000 characters each, the grounded
+   notes, sixteen messages of history) and eight pictures (a question's figures,
+   at most four, and four from notes); each cap is about twice that. */
+const MAX_TEXT = 512 * 1024;
+const MAX_IMAGES = 16;
 
 /* The scan that finds generationConfig used to start with a 64 KB window over
    the head of the body, on the theory that the field is near the front. It was
@@ -66,7 +77,13 @@ const MAX_BODY = 6 * 1024 * 1024;
    payload it was trying to avoid reading is the part it no longer reads. */
 
 const CLAUDE = 'https://api.anthropic.com/v1';
-const DEFAULT_MODEL_RE = /^gemini-[a-z0-9][a-z0-9.\-]*$/;
+/* The models called when the owner names none. Every chat Gemini, but not the
+   picture, sound, live, embedding and agent models the app never offers
+   (GEM_NOT_CHAT, src/core/apexwire.js); and the three Claude families
+   ApexClaude.pick() chooses from. APEX_MODELS and APEX_CLAUDE_MODELS replace
+   these whole. tests/verify-worker.js holds both to what the app would use. */
+const DEFAULT_MODEL_RE = /^gemini-(?!(?:.*-)?(?:image|tts|audio|live|embedding|robotics|computer-use|deep-research)(?:-|$))[a-z0-9][a-z0-9.\-]*$/;
+const DEFAULT_CLAUDE_RE = /^claude-(?:[a-z0-9.]+-)*(?:haiku|sonnet|opus)(?:-[a-z0-9.]+)*$/;
 const DEFAULT_MAX_OUTPUT = 4096;
 const DEFAULT_RPM = 20;
 const TIMEOUT_MS = 120000;      // generous: a long grounded answer streams for a while
@@ -224,25 +241,29 @@ async function limitedText(request) {
    STRINGS ARE JUMPED, NOT WALKED. A vision request carries figures as inline
    base64 and runs to megabytes; indexOf finds each closing quote natively and
    base64 holds neither quotes nor backslashes, so a figure is crossed in one
-   call. That is also why the body is not JSON.parse'd and re-serialised: it
-   would be the whole payload twice, on a CPU-metered platform, on every turn.
+   call. The body is parsed once, to refuse what is not strict JSON (the end of
+   clampOutput()), and never re-serialised: what Google signed goes back as it
+   came.
 
    A quote closes a string only when an EVEN number of backslashes precedes
    it: \\" ends the string, \" does not. */
+function closingQuote(raw, open) {
+  for (let close = open; ;) {
+    close = raw.indexOf('"', close + 1);
+    if (close < 0) return -1;
+    let b = close - 1, slashes = 0;
+    while (b >= 0 && raw[b] === '\\') { slashes++; b--; }
+    if (slashes % 2 === 0) return close;
+  }
+}
 function objectKeys(raw, open) {
   const keys = [];
   let depth = 0;
   for (let i = open; i < raw.length; i++) {
     const c = raw[i];
     if (c === '"') {
-      let close = i;
-      for (;;) {
-        close = raw.indexOf('"', close + 1);
-        if (close < 0) return null;
-        let b = close - 1, slashes = 0;
-        while (b >= 0 && raw[b] === '\\') { slashes++; b--; }
-        if (slashes % 2 === 0) break;
-      }
+      const close = closingQuote(raw, i);
+      if (close < 0) return null;
       if (depth === 1) {
         let j = close + 1;
         while (j < raw.length && /\s/.test(raw[j])) j++;
@@ -256,6 +277,98 @@ function objectKeys(raw, open) {
     } else if (c === '{' || c === '[') depth++;
     else if ((c === '}' || c === ']') && --depth === 0) return { keys, end: i + 1 };
   }
+  return null;
+}
+
+/* Whether any object in the body, at any depth, holds one name twice. raw has
+   already parsed as strict JSON, so a string with a colon after it is a key.
+   JSON.parse keeps the last copy; Google may join them or keep the first, so
+   what inputProblem() checked would not be all that Google reads. Strings are
+   jumped here as in objectKeys(). */
+function repeatedKey(raw) {
+  const open = [];                    // a Set of names for an object, null for a list
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i];
+    if (c === '"') {
+      const close = closingQuote(raw, i), names = open[open.length - 1];
+      if (names) {
+        let j = close + 1;
+        while (/\s/.test(raw[j])) j++;
+        if (raw[j] === ':') {
+          const written = raw.slice(i + 1, close);
+          const name = written.includes('\\') ? JSON.parse(raw.slice(i, close + 1)) : written;
+          if (names.has(name)) return true;
+          names.add(name);
+        }
+      }
+      i = close;
+    } else if (c === '{') open.push(new Set());
+    else if (c === '[') open.push(null);
+    else if (c === '}' || c === ']') open.pop();
+  }
+  return false;
+}
+
+/* ── WHAT ONE REQUEST MAY CARRY IN ───────────────────────────────────────────
+   Words and pictures, which is all the app sends. A link to a file or a web
+   page makes the provider load it as input, and a document or a sound sent as
+   data is input too, none of it in proportion to the body, so all are refused.
+   Everything that is not a picture counts as text.
+
+   Both take the parsed body and return { error }, or { images, bytes }: how
+   many pictures, and how many bytes of the body they are. */
+const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+/* Google reads one object where a list is expected as a list of one. */
+const listOf = v => Array.isArray(v) ? v : v === undefined || v === null ? [] : [v];
+const NOT_CARRIED = { error: 'The request has content the hosted relay does not carry: only text, pictures and study tools.' };
+function geminiInput(parsed) {
+  let images = 0, bytes = 0;
+  for (const content of [...listOf(parsed.contents), ...listOf(parsed.systemInstruction)]) {
+    if (!isObject(content)) return NOT_CARRIED;
+    for (const part of listOf(content.parts)) {
+      /* An underscore is a field's proto name (file_data, inline_data), which
+         neither the app nor a reply it plays back ever uses. A name this does
+         not know is let through as text: a reply's parts go back as they came,
+         and Google may add to them. */
+      if (!isObject(part) || 'fileData' in part || Object.keys(part).some(k => k.includes('_'))) return NOT_CARRIED;
+      const reply = part.functionResponse, picture = part.inlineData;
+      if (reply !== undefined && !(isObject(reply) && Object.keys(reply).every(k => ['name', 'response', 'id'].includes(k)))) return NOT_CARRIED;
+      if (picture === undefined) continue;
+      if (!isObject(picture) || typeof picture.data !== 'string' || !/^image\//.test(picture.mimeType) ||
+          Object.keys(picture).length !== 2) return NOT_CARRIED;
+      images++;
+      bytes += picture.data.length;
+    }
+  }
+  return { images, bytes };
+}
+const CLAUDE_BLOCKS = ['text', 'image', 'tool_use', 'tool_result', 'thinking', 'redacted_thinking'];
+function claudeInput(parsed) {
+  let images = 0, bytes = 0;
+  const { system } = parsed;
+  if (system !== undefined && typeof system !== 'string' &&
+      !(Array.isArray(system) && system.every(b => isObject(b) && b.type === 'text'))) return NOT_CARRIED;
+  for (const message of parsed.messages) {
+    if (!isObject(message)) return NOT_CARRIED;
+    if (typeof message.content === 'string') continue;
+    if (!Array.isArray(message.content)) return NOT_CARRIED;
+    for (const block of message.content) {
+      if (!isObject(block) || !CLAUDE_BLOCKS.includes(block.type)) return NOT_CARRIED;
+      if (block.type === 'tool_result' && block.content !== undefined && typeof block.content !== 'string') return NOT_CARRIED;
+      if (block.type !== 'image') continue;
+      if (!isObject(block.source) || block.source.type !== 'base64' || typeof block.source.data !== 'string') return NOT_CARRIED;
+      images++;
+      bytes += block.source.data.length;
+    }
+  }
+  return { images, bytes };
+}
+/* Why this input is not forwarded, as a response, or null. size is the body's in bytes. */
+function inputProblem(input, size) {
+  if (input.error) return fail(400, input.error);
+  if (input.images > MAX_IMAGES) return fail(400, `A request can carry ${MAX_IMAGES} pictures at most.`);
+  if (size - input.bytes > MAX_TEXT)
+    return fail(413, 'That request has too much text for this site. Shorten your message, or ask it as a new question.');
   return null;
 }
 
@@ -366,8 +479,19 @@ function clampOutput(raw, max) {
     return { error: 'The request has a field the hosted Gemini relay does not send.' };
   if (cfg.keys.some(k => k.name.includes('\\') || !CFG.includes(k.name)))
     return { error: 'generationConfig has a field the hosted Gemini relay does not send.' };
-  if (n <= max) return { body: raw };
-  return { body: raw.slice(0, at) + String(max) + raw.slice(at + m[0].length) };
+  /* ONLY STRICT JSON IS FORWARDED. Google's parser also reads 'single-quoted'
+     and unquoted names, and the scan above knows only the double quote:
+     {"generationConfig":{…},'tools':[{'google_search':{}}]} was one key to it
+     and two to Google, and a single-quoted string could hide a whole decoy
+     generationConfig. JSON.parse reads none of that, so a body it accepts, with
+     no name twice, has one meaning. The parse only judges: the body goes on as
+     it came. */
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch (_) { return { error: 'The request is not valid JSON.' }; }
+  if (repeatedKey(raw)) return { error: 'The request has the same field twice in one object; send it once.' };
+  const input = geminiInput(parsed);
+  if (n <= max) return { body: raw, input };
+  return { input, body: raw.slice(0, at) + String(max) + raw.slice(at + m[0].length) };
 }
 
 /* ── WHO IS ASKING: the token Access signs, checked here ─────────────────────
@@ -637,7 +761,7 @@ export async function handleApex(request, env, fetchImpl, verifyAccess) {
   }
   const allowlist = claude ? 'APEX_CLAUDE_MODELS' : 'APEX_MODELS';
   let modelRe;
-  try { modelRe = env[allowlist] ? new RegExp(env[allowlist]) : (claude ? /^claude-[a-z0-9.-]+$/ : DEFAULT_MODEL_RE); }
+  try { modelRe = env[allowlist] ? new RegExp(env[allowlist]) : (claude ? DEFAULT_CLAUDE_RE : DEFAULT_MODEL_RE); }
   catch (_) {
     return fail(500, allowlist + ' is not a valid regular expression. Fix it in the Cloudflare dashboard under Settings \u2192 Environment variables, or remove it to use the default.');
   }
@@ -702,7 +826,8 @@ export async function handleApex(request, env, fetchImpl, verifyAccess) {
   const raw = await limitedText(request);
   /* Decoding invalid UTF-8 replaces bytes with U+FFFD, which may expand the
      encoded body. Preserve the outgoing byte cap as well as the read cap. */
-  if (raw === null || new TextEncoder().encode(raw).length > MAX_BODY) {
+  const size = raw === null ? Infinity : new TextEncoder().encode(raw).length;
+  if (size > MAX_BODY) {
     return fail(413, 'That request is too large. Try again without attaching so many figures.');
   }
 
@@ -715,12 +840,16 @@ export async function handleApex(request, env, fetchImpl, verifyAccess) {
     // Only local study tools may be requested. Hosted tools can incur separate charges.
     if (parsed.tools !== undefined && (!Array.isArray(parsed.tools) || parsed.tools.some(t => !t || t.type || !t.name || !t.input_schema)))
       return fail(400, 'Only local study tool definitions are supported.');
+    const problem = inputProblem(claudeInput(parsed), size);
+    if (problem) return problem;
     body = JSON.stringify({ model, messages: parsed.messages, system: parsed.system,
       tools: parsed.tools, max_tokens: Math.min(maxOut, parsed.max_tokens), stream: op === 'stream' });
     target = CLAUDE + '/messages';
   } else {
     const clamped = clampOutput(raw, maxOut);
     if (clamped.error) return fail(400, clamped.error);
+    const problem = inputProblem(clamped.input, size);
+    if (problem) return problem;
     body = clamped.body;
     const method = op === 'stream' ? 'streamGenerateContent?alt=sse' : 'generateContent';
     target = `${GEMINI}/${model}:${method}`;
