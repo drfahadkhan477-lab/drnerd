@@ -2,7 +2,7 @@
 
 A critical reading of the numbers a student is shown for all 24 hearts and the versions of the unknown ones, against published
 sources. Observations of commit `475665c`, not maintained claims. **An AI model made it. It is not a clinician's sign-off:
-the sheet at the end is for that.** The owner then decided the first doubt, and three things changed: see "Decided". The
+the sheet at the end is for that.** The owner then decided every doubt, and seven hearts changed: see "Decided". The
 tables give the hearts as they were read.
 
 "Abstract" means the PubMed abstract was read. "Search summary" means only that. Pressures are in mmHg.
@@ -47,6 +47,28 @@ are a choice about what to teach, not a number to correct.
 
 This settles what is drawn. It is not a clinical review of the numbers.
 
+### The other doubts, decided the same day from a sheet the owner gave
+
+The sheet sets a target for each doubt and cites Braunwald's Heart Disease, 12th edition, and the guidelines. A script wrote it and it
+names no reviewer, so it is the owner's decision and **not a cardiologist's signature**. Its chapter references were not checked.
+
+| Doubt | Target | Now |
+|---|---|---|
+| 2. Acute mitral regurgitation | Mean 28 to 35, v wave 40 to 60, ejection 68 to 75%, end-systolic volume 42 to 50 mL | 29, 42, 73% and 47 mL. A weaker ventricle, a stiffer atrium and a little more blood |
+| 3. Tamponade | A rate of 105 to 115, or a label that it is fixed; systolic 70 to 85, output 2.2 to 2.5, a pulsus of 12 to 20 | The label. 70/52, 2.4 L/min, and a pulsus of 11, the most this model gave |
+| 4. Aortic stenosis | Raise the left atrium, or raise e′ to 7 to 8 | e′ is 8 and E/e′ 12. None of 144 fillings raised the atrium to 15, kept an A wave and kept the stenosis out of "very severe" |
+| 4. Paradoxical low-flow stenosis | Left atrial mean 16 to 20 | 18, with an E/e′ of 23 and a small A wave |
+| 5. Aortic regurgitation | "Severe, with a raised filling pressure" | The Reference tab says so, and that it still ejects well. The heart is as it was |
+| 6. Restrictive filling | Vena cava 2.2 cm, collapsing 40% | As asked: it reads 15 for the catheter's 12 |
+
+- **The rate of tamponade.** Over about 90 a minute this model's E and A waves run together, and the fall of E with a breath in is what
+  the heart is there to show. "Beta-blocked" was offered as the label too, and not used: it would be a history nobody gave.
+- **HFpEF is not changed.** The sheet asks for a left atrial mean of 18 to 22 and an end-diastolic pressure of 22 to 26. None of 216
+  settings gave a gap that small with an A wave to see, and the owner had already chosen the A wave.
+- **The regional wall-motion heart** had an E/e′ of 14 with a left atrial mean of 7, the same fault. Its e′ is 9 now, for 8.
+- **One figure in the sheet is misread.** 264 ± 64 in chronic aortic regurgitation is mL to the square metre, not mL (Mann 1975). The
+  drawn 241 mL is a much smaller ventricle than that series had. Nothing was changed for it.
+
 ## What held
 
 | Claim | Observed | Evidence |
@@ -76,11 +98,12 @@ For a cardiologist. Until it is filled in, no clinician has reviewed these heart
 | 1a | Mitral regurgitation, with the atrial contraction halved | | | |
 | 1b | HFpEF: an A wave, a low left atrium and a note that says so | | | |
 | 1c | Pseudonormal filling: the same | | | |
-| 2 | Acute mitral regurgitation: the ejection fraction, still over 85%, and the new atrium | | | |
-| 3 | Tamponade at 75 a minute | | | |
-| 4 | Aortic stenosis: E/e′ 16 with a normal left atrium | | | |
-| 5 | The words "severe, with a raised filling pressure" for the aortic leak | | | |
-| 6 | Restrictive filling's vena cava | | | |
+| 2 | Acute mitral regurgitation: mean 29, v wave 42, ejecting 73% | | | |
+| 3 | Tamponade at 75 a minute, with the reason given | | | |
+| 4a | Aortic stenosis: e′ 8 and a left atrial mean of 5 | | | |
+| 4b | Paradoxical low-flow stenosis: a left atrial mean of 18 | | | |
+| 5 | The aortic leak: "severe, with a raised filling pressure, and still ejects well" | | | |
+| 6 | Restrictive filling's vena cava, 2.2 cm and 40% | | | |
 | 7 | Everything under "What held" | | | |
 
 Reviewed by: ____________  Date: ____________

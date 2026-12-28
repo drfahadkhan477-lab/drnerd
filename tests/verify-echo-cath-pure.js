@@ -23,7 +23,7 @@ const finite = v => typeof v === 'number' && isFinite(v);
 
 const ROOT = path.join(__dirname, '..');
 const shim = {}; shim.window = shim; vm.createContext(shim);
-for (const rel of ['core/echo', 'core/circulation', 'core/echobeats', 'core/echoheart', 'core/echolive', 'core/echopath', 'core/echocath', 'core/echoteach', 'ui/echo', 'ui/echocath', 'ui/echoteach'])
+for (const rel of ['core/echo', 'core/circulation', 'core/echobeats', 'core/echoheart', 'core/echosigns', 'core/echolive', 'core/echopath', 'core/echocath', 'core/echoteach', 'ui/echo', 'ui/echocath', 'ui/echoteach'])
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', rel + '.js'), 'utf8'), shim, { filename: rel });
 const P = shim.EchoPath, C = shim.EchoCath, T = shim.EchoTeach, H = shim.EchoHeart, U = shim.EchoCathUI;
 
@@ -119,6 +119,23 @@ ok('functional mitral regurgitation lowers the ejection fraction below the drawn
 ok('every drawn heart has a left atrial mean pressure above nought',
    ['normal'].concat(P.TIER1.filter(d => d.drawn).map(d => d.id)).every(id => C.solve(id).readings.laMean > 0),
    ['normal'].concat(P.TIER1.filter(d => d.drawn).map(d => d.id)).filter(id => !(C.solve(id).readings.laMean > 0)).map(id => id + ' ' + C.solve(id).readings.laMean.toFixed(1)).join(', ') || 'all above nought');
+{
+  /* The picture and the catheter are of one heart: its E/e′, its vena cava, and what each lesion does to the pressures. */
+  const ids = P.TIER1.filter(d => d.drawn).map(d => d.id), r = id => C.solve(id).readings, shape = id => Object.assign({}, H.SHAPE, H.CASES[id]);
+  const inflow = id => shim.EchoSigns.read(id, 'inflow', shim.Echo).marks, ratio = id => { const e = inflow(id)[0]; return e ? Math.abs(e.v) * 100 / shape(id).tissue[0] : NaN; };
+  const calm = ids.filter(id => r(id).laMean <= 8), high = calm.filter(id => !(ratio(id) < 14));
+  ok('no heart whose left atrial mean is 8 mmHg or less has an E/e′ of 14 or more', calm.length >= 6 && calm.includes('as') && high.length === 0, (high.length ? high : calm).map(id => id + ' ' + ratio(id).toFixed(1)).join(', '));
+  ok('the paradoxical low-flow stenosis has both raised, an E/e′ of 14 or more and a left atrial mean of 15 or more, and has its A wave', ratio('plflg') >= 14 && r('plflg').laMean >= 15 && inflow('plflg').length === 2, ratio('plflg').toFixed(0) + ' and ' + r('plflg').laMean.toFixed(0));
+  /* The pressure the rule gives for a vena cava, and the right atrial means it may stand for here. */
+  const BAND = { 3: [-3, 8.9], 8: [4, 14], 15: [9, 25] }, off = ids.filter(id => { const b = BAND[shim.Echo.raPressure(shape(id).ivc[0], shape(id).ivc[1] * 100)]; return !b || r(id).raMean < b[0] || r(id).raMean > b[1]; });
+  ok('each vena cava is drawn for the right atrial pressure the catheter reads', off.length === 0, off.map(id => id + ' ' + shape(id).ivc.join('/') + ' for ' + r(id).raMean.toFixed(0)).join(', ') || ids.length + ' hearts');
+  const a = r('amr'), esv = a.sv / a.ef - a.sv;
+  ok('the acute mitral leak floods an atrium that has not stretched, from a ventricle that is not emptied', a.laMean >= 25 && a.laV >= 40 && a.ef >= 0.65 && a.ef <= 0.76 && esv >= 40, 'mean ' + a.laMean.toFixed(0) + ', v ' + a.laV.toFixed(0) + ', EF ' + (a.ef * 100).toFixed(0) + ', end-systolic ' + esv.toFixed(0) + ' mL');
+  const t = C.solve('tamponade'), says = /tachycardia/;
+  /* One breath of five beats, which the cath lab's kept window is. */
+  const m = shim.Circulation.measure(shim.Circulation.simulate(P.recipe('tamponade'), { seconds: 40, dt: 0.0005, keep: 4, every: 4 }));
+  ok('tamponade has a systolic pressure of 70, a paradoxical pulse over 10 mmHg, and says why its rate is not fast', Math.round(m.aoSys) >= 70 && m.pulsus > 10 && says.test(t.note) && shim.Echo.DISEASES.find(d => d.id === 'tamponade').quantitative.some(q => says.test(q)) && !says.test(C.solve('normal').note), m.aoSys.toFixed(0) + '/' + m.aoDia.toFixed(0) + ', pulsus ' + m.pulsus.toFixed(1));
+}
 ok('no reading is keyed as a wedge pressure',
    !('pcwp' in normal.readings) && !('wedge' in normal.readings));
 ok('the solve says left atrial mean is not a wedge pressure',
