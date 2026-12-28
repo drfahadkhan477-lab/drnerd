@@ -31,12 +31,18 @@
  * other comment becomes one space, so `a/**\/b` cannot become `ab`. A line
  * left with nothing but whitespace by the removal is dropped whole. Nothing
  * inside a string, template or regex is ever touched. Optional compact mode
- * removes indentation and collapses horizontal separators outside literals;
- * line terminators remain intact for automatic semicolon insertion.
+ * removes indentation and the separators punctuation makes redundant outside
+ * literals, and the line ends that follow ; { , ( or [. Every other line end
+ * stays, for automatic semicolon insertion.
  */
 
 const KEYWORD_BEFORE_REGEX = new Set(['return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete',
   'void', 'throw', 'case', 'do', 'else', 'yield', 'await']);
+
+/* Compact mode. APART: punctuation a space can be dropped beside, with line ends. JOINS: after one of these a line
+   end can never be where automatic semicolon insertion puts a semicolon, so it goes too. */
+const APART = /[ \t\n\r;,{}()[\]:=?!&|<>*%]/;
+const JOINS = /[;{,([]/;
 
 function strip(src, compact = false) {
   const s = String(src), n = s.length;
@@ -48,7 +54,7 @@ function strip(src, compact = false) {
 
   const endLine = () => {
     if (lineHadComment && /^[ \t]*\r?$/.test(out.slice(lineStart))) out = out.slice(0, lineStart);
-    else out += '\n';
+    else if (!(compact && JOINS.test(out[out.length - 1] || ''))) out += '\n';
     lineStart = out.length; lineHadComment = false;
   };
   const regexAllowed = () => last === '' || last === 'punct' || (last === 'id' && KEYWORD_BEFORE_REGEX.has(lastWord));
@@ -119,9 +125,9 @@ function strip(src, compact = false) {
     // Only horizontal whitespace outside literals: keep every line terminator for ASI.
     if (compact && (c === ' ' || c === '\t')) {
       while (i < n && (s[i] === ' ' || s[i] === '\t')) i++;
-      // Punctuation already separates tokens. Keep line terminators and
-      // operator/identifier separators, including + + and - -.
-      if (out.length > lineStart && !/[ \t;,{([]$/.test(out) && !/[;,)\]}]/.test(s[i] || '') && !/[\n\r]/.test(s[i] || '')) out += ' ';
+      // A space beside one of APART joins nothing into another token. Keep the
+      // ones beside + - / and ., where + +, - -, / / and 1 .x need them.
+      if (out.length > lineStart && !APART.test(out[out.length - 1]) && !APART.test(s[i] || '')) out += ' ';
       continue;
     }
     if (c === ' ' || c === '\t' || c === '\r') { out += c; i++; continue; }

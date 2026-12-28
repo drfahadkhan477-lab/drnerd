@@ -38,15 +38,10 @@
 
 const tok = s => root.Terms.tok(s);
 /* tok() drops numbers and "not", and leaves an abbreviation apart from its full name. MedicalTerms, loaded by the
-   page after Terms, adds the tokens that keep those distinctions. Absent, ranking is tok() alone. */
+   page after Terms, adds the tokens that keep those distinctions. Absent, ranking is tok() alone. The query is not
+   given the other spelling as words: the shared alias token already joins the two, and the added words outweighed
+   the fellow's own when a long query named an alias (verify-retrieval's body queries fell under their floor). */
 function clinical(s){ return root.MedicalTerms ? root.MedicalTerms.tokens(s) : []; }
-/* The query, plus the other form of an unambiguous alias. A note keeps its own words; the alias token on both
-   sides is what lets the full name and the acronym meet, and the added words lift the shorter note over the weak tail. */
-function queryWords(query){
-  const more=root.MedicalTerms&&root.MedicalTerms.expand?root.MedicalTerms.expand(query):'';
-  return tok(more?String(query||'')+' '+more:query);
-}
-
 function job(qs, refs) {
   return {i:0, qs, refs, docs:[], df:Object.create(null), post:Object.create(null), bgdf:Object.create(null)};
 }
@@ -120,7 +115,7 @@ function stubTerms(idx, vocab, t) {
 function search(IDX, query, opt, stubTerms) {
   /* As the page's search(query, {exclude=null, limit=5, kind=null}={}) had them: a default only where the option is absent. */
   const o=opt||{}, exclude=o.exclude===undefined?null:o.exclude, limit=o.limit===undefined?5:o.limit, kind=o.kind===undefined?null:o.kind;
-  const words=queryWords(query), qt=words.concat(clinical(query)); if(!qt.length) return [];
+  const words=tok(query), qt=words.concat(clinical(query)); if(!qt.length) return [];
   const k1=1.5,b=0.75, seen=Object.create(null), stubs=[];
   /* Split what was typed into terms the index knows and stubs it does not. A
      stub with nothing to prefix falls through to seen, where it scores zero —
@@ -155,8 +150,8 @@ function search(IDX, query, opt, stubTerms) {
     st.idf=Math.log(1+(IDX.N-n+0.5)/(n+0.5));
   }
   const nq=Object.keys(seen).length+stubs.length;
-  /* The alias the query named. Expansion adds the other spelling as ordinary words, which can lift the full-name
-     note so far that the acronym note falls under the weak-tail cut. A note that carries the named alias stays. */
+  /* The alias the query named. A note can carry it in the other spelling and still score under the weak-tail cut,
+     the fellow's words not being its words. A note that carries the named alias stays. */
   const alias=[];
   for(const t of qt) if(t.indexOf('~alias~')===0&&alias.indexOf(t)<0) alias.push(t);
   /* The query's adjacent pairs of KNOWN terms — a stub is in no document's
@@ -178,7 +173,7 @@ function search(IDX, query, opt, stubTerms) {
     const d=docs[di];
     if(exclude&&d.key==='q:'+exclude) continue;
     if(kind&&d.meta.kind!==kind) continue;
-    /* STEMI and NSTEMI share words once an acronym query is expanded. A note that names only the other one is not a hit. */
+    /* STEMI and NSTEMI share words in their full names. A note that names only the other one is not a hit. */
     if(root.MedicalTerms&&root.MedicalTerms.conflicts&&root.MedicalTerms.conflicts(qt,d.tf)) continue;
     const norm=k1*(1-b+b*d.len/IDX.avg);
     let s=0, covered=0;
