@@ -326,7 +326,7 @@ function figuresHtml(q,src,at,kit){
        inside a control is one a screen reader cannot reach (axe: nested-interactive). */
     return `<div class="fig-slot"><div class="fig-card${on?' zoomed':''}" data-fig="${i}" role="button" tabindex="0"
         aria-label="${e(figLabel(q,i,n))} — tap to ${on?'shrink':'enlarge'}">
-      <img class="fig-img" src="${u}" alt="${e(figLabel(q,i,n))} for question ${at.num}"
+      <img class="fig-img" src="${u}" alt="${e(figLabel(q,i,n))} for question ${e(at.num)}"
         decoding="async" loading="eager"
         style="transform:${on?'scale(1.8) translateY(10%)':'scale(1)'};transform-origin:center top">
       <div class="fig-label"><span>\uD83D\uDCCA ${e(figLabel(q,i,n))}</span>
