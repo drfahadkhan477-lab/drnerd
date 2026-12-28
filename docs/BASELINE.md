@@ -8,7 +8,7 @@ A later comparison measures again the same way and sets the two side by side.
 ## In CI
 
 The first ten green first-attempt push runs on master, newest first, read from
-the Actions API: 52171626460, 52168159932, 52160142715, 52155850862, 52148251290,
+the Actions API (`scripts/ci-times.js` now asks the same question): 52171626460, 52168159932, 52160142715, 52155850862, 52148251290,
 52109039691, 52107075565, 52104617693, 52102988747, 52100862018. They cover
 ten commits, `b7a36cb` to `ccfa8cd`. Seconds.
 

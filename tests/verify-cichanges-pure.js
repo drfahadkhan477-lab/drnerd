@@ -454,5 +454,19 @@ head('two pull requests in one hot file are told of each other');
   ok('the workflow only reads, runs it advisory, and hears an edited description', /permissions:\n  contents: read\n  pull-requests: read\n\n/.test(flow) && !/write/.test(flow) && /--advisory/.test(flow) && /\bedited\b/.test(flow) && !/pull_request_target/.test(flow));
 }
 
+/* scripts/ci-times.js, which says whether any of this made CI faster. */
+head('how long CI took is counted from the runs themselves');
+{
+  const { rowOf, summarise, table } = require('../scripts/ci-times.js');
+  const at = s => new Date(Date.UTC(2026, 0, 1) + s * 1000).toISOString();
+  const job = (name, created, started, ended, conclusion = 'success') => ({ name, conclusion, created_at: at(created), started_at: at(started), completed_at: at(ended) });
+  const runs = [[10, 110], [10, 210], [20, 60], [30, 430]].map(([a, b], i) => ({ run_started_at: at(0), jobs: [job('logic — words', 0, a, b), job('split-build — x, in WebKit', 0, 5, 6 + i), job('split-build — x, in Chromium', 0, 5, 15), job('full — x', 0, 0, 9999, 'skipped')] }));
+  const r = summarise(runs), logic = r.rows.find(x => x.row === 'logic');
+  ok('a job is its median and range from start to end, and its wait apart', JSON.stringify(logic) === '{"row":"logic","ran":{"n":4,"median":150,"low":40,"high":400},"waited":{"n":4,"median":15,"low":10,"high":30}}', JSON.stringify(logic));
+  ok('the whole run ends with its last job, and a skipped job is no time at all', JSON.stringify(r.whole) === '{"n":4,"median":160,"low":60,"high":430}' && !r.rows.some(x => x.row === 'full'), JSON.stringify(r.whole));
+  ok('one job in two engines is two rows, and a shard is one of its job', rowOf('split-build — x, in WebKit') === 'split-build, WebKit' && rowOf('synthetic-webkit — the app, in WebKit, shard 2 / webkit') === 'synthetic-webkit');
+  ok('and the table has a row for each, longest first', table(r).split('\n').length === 6 && /^\| `logic` \| 4 \| 150 \| 40–400 \| 15 \| 10–30 \|$/m.test(table(r)) && table(r).indexOf('`logic`') < table(r).indexOf('split-build'));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

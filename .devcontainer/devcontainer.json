@@ -1,7 +1,8 @@
 {
   "name": "Systole Codex / Codespaces",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
-  "postCreateCommand": "npm ci && npm run hooks && npx playwright install --with-deps chromium webkit && npm run doctor",
+  "updateContentCommand": "npm ci && npx playwright install --with-deps chromium webkit",
+  "postCreateCommand": "npm run hooks && npm run doctor",
   "forwardPorts": [8080],
   "portsAttributes": {
     "8080": {

@@ -606,8 +606,11 @@ head('the tools the suites need are pinned, and named before they are missed');
      dcText === null ? 'no .devcontainer, so no image' : image ? `image Node ${image[1]}, package.json wants ${need}` : 'no javascript-node:<major> image in devcontainer.json');
 
   /* npm ci brings neither the hooks nor the browsers, and a clone without the hooks commits without the leak guard. */
-  const setup = dcText === null ? '' : JSON.parse(dcText).postCreateCommand || '';
+  const dc = dcText === null ? {} : JSON.parse(dcText), built = dc.updateContentCommand || '', setup = [built, dc.postCreateCommand || ''].join(' && ');
   ok('and a new Codespace turns the leak guard on and fetches both browsers', dcText === null || (/npm run hooks/.test(setup) && /playwright install --with-deps chromium webkit/.test(setup)), setup);
+  /* GitHub's prebuild runs updateContentCommand and never postCreateCommand (its docs, "About GitHub Codespaces prebuilds").
+     With everything in the second, each prebuild was green with nothing installed, and every new Codespace installed it all. */
+  ok('its installs are in the command a prebuild runs, and the doctor looks last, in the one it does not', dcText === null || (/npm ci/.test(built) && /playwright install/.test(built) && !/doctor/.test(built) && /npm run doctor$/.test(dc.postCreateCommand || '')), setup);
 
   /* AN ENGINE THE HARNESS ACCEPTS IS NOT AN ENGINE THAT IS INSTALLED. firefox
      is in ENGINES and is not provisioned everywhere; without a check the run
