@@ -5,7 +5,8 @@
 
      screenHtml(B, kit)    the screen: with no book, what it is for and the button that adds one; with one, the box and
                            its results; or the passage open, whole, with the ones before and after it in the book
-     resultsHtml(B, kit)   the results alone, so the box typed in is not rebuilt under the caret
+     resultsHtml(B, kit)   the results alone, so the box typed in is not rebuilt under the caret: an abbreviation typed,
+                           written out; the sentences closest to the question; and the passages
      go(env)               the way in: the screen shown, and the book this device keeps read the first time
      input(doc, v, env)    what is typed kept, and the results alone drawn again
      open(env, i)          passage i shown, or the results again for null
@@ -26,19 +27,34 @@
 (function (root) {
 'use strict';
 
-const SHOWN = 20, KIND = ['', 'Table', 'Figure'];
+const SHOWN = 20, SAID = 3, QUOTE = 600, KIND = ['', 'Table', 'Figure'];
 /* "Table 12.3" says more than "Table"; a label that does not name its kind has it put before. */
 const label = p => !p[3] ? '' : !p[4] ? KIND[p[3]] : /^(table|fig)/i.test(p[4]) ? p[4] : KIND[p[3]] + ' ' + p[4];
 const place = (p, e) => (p[2].includes('–') ? 'pp. ' : 'p. ') + e(p[2]) + (label(p) ? ' · ' + e(label(p)) : '');
 
+const shortHtml = (book, q, bs, e) => {
+  const all = bs.short(book, q);
+  return all.length ? '<p class="ns-hint">' + all.map(s => '<b>' + e(s[0]) + '</b> ' + e(s[1])).join(' · ') + '</p>' : '';
+};
+/* The sentences that say the most of what is asked, whole and in the book's words. Nothing here is written by the app. */
+function saidHtml(B, q, ws, kit) {
+  const { bs, e } = kit, book = B.book, said = bs.answer(B.index, q, SAID);
+  return !said.length ? '' : '<p class="ns-count">Closest sentences in the book</p><ul class="ns-list book-said">' + said.map(a => {
+    const p = book.passages[a.i];
+    return '<li><button class="ns-hit" type="button" data-action="bookOpen" data-i="' + a.i + '">' +
+      '<span class="book-quote">' + bs.marked(bs.excerpt(a.text, ws, QUOTE), ws, e) + '</span>' +
+      '<span class="ns-chapter">' + e(book.chapters[p[0]]) + ' · ' + place(p, e) + '</span></button></li>';
+  }).join('') + '</ul>';
+}
+
 function resultsHtml(B, kit) {
   const { bs, e } = kit, q = B.q.trim(), book = B.book;
-  if (q.length < 2) return '<p class="ns-hint">Type a drug, trial, sign or syndrome to search ' +
+  if (q.length < 2) return '<p class="ns-hint">Ask a question, or type a drug, trial, sign or syndrome, to search ' +
     book.passages.length.toLocaleString('en-US') + ' passages.</p>';
-  const hits = bs.search(B.index, q, SHOWN), ws = bs.words(q);
+  const hits = bs.search(B.index, q, SHOWN), ws = bs.words(q, B.index);
   if (!hits.length) return '<p class="ns-hint">Nothing in the book matched <b>' + e(q) + '</b>. ' +
-    'The search matches words, not meaning. Try a shorter or broader term.</p>';
-  return '<p class="ns-count">' + (hits.length === SHOWN ? 'Best ' + SHOWN + ' passages'
+    'Try a shorter or broader term.</p>';
+  return shortHtml(book, q, bs, e) + saidHtml(B, q, ws, kit) + '<p class="ns-count">' + (hits.length === SHOWN ? 'Best ' + SHOWN + ' passages'
       : hits.length + (hits.length === 1 ? ' passage' : ' passages')) + '</p>' +
     '<ul class="ns-list">' + hits.map(h => {
       const p = book.passages[h.i];
@@ -58,7 +74,7 @@ function passageHtml(B, kit) {
     '<h1 class="ns-note-title">' + e(B.book.sections[p[1]]) + '</h1>' +
     '<p class="ns-source">' + e(B.book.title) + ', ' + place(p, e) +
       (p[5] ? '' : '. Page numbers were read by machine, so check them in your copy before you cite it.') + '</p>' +
-    '<div class="book-text">' + bs.marked(p[6], bs.words(B.q), e) + '</div>' +
+    '<div class="book-text">' + bs.marked(p[6], bs.words(B.q, B.index), e) + '</div>' +
     '<div class="book-turn">' + turn(B.open - 1, 'Previous passage') + turn(B.open + 1, 'Next passage') + '</div></div>';
 }
 
@@ -68,7 +84,7 @@ function screenHtml(B, kit) {
   const note = B.note ? '<p class="ns-hint" role="status">' + e(B.note) + '</p>' : '';
   const body = ready
     ? '<div class="ns-bar"><input class="ns-q" id="bookQ" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" ' +
-        'spellcheck="false" enterkeyhint="search" placeholder="Search the book" aria-label="Search the book" ' +
+        'spellcheck="false" enterkeyhint="search" placeholder="Search or ask the book" aria-label="Search the book" ' +
         'data-action="bookInput" value="' + e(B.q) + '"></div>' + note +
       '<div class="ns-out" aria-live="polite">' + resultsHtml(B, kit) + '</div>' +
       (B.asking

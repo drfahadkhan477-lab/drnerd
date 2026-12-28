@@ -1,7 +1,8 @@
 # A textbook on the iPad, searched offline
 
 Systole can search one textbook of your own on the iPad, with no computer and no connection. It finds passages and shows
-their own words, chapter, section and printed page. It does not answer questions: no AI model is involved.
+their own words, chapter, section and printed page. A question is answered with the book's
+closest sentences, whole, and their page. No AI model runs on the iPad: it shows the book's sentences and never writes one.
 
 ## Add your book
 
@@ -13,8 +14,18 @@ their own words, chapter, section and printed page. It does not answer questions
 
    From the kit, the same command is `python apex-api.pyz book …`. The flag includes passages whose printed page was read
    by machine; without it, an index that holds any is refused. The command never overwrites a file, and prints counts only.
-2. Put the file in the Files app on the iPad.
-3. In Systole, open **Search your notes**, then **Search your textbook**, then **Add a book file**.
+2. Give it everyday words and meaning. Both steps are optional, and a file without them is still searched by its words:
+
+   ```sh
+   python -m tools.apex_words Braunwald-book.json words.json --vocabulary CHV_concepts_terms_flatfile_20110204.tsv --topics mplus_topics.xml
+   python -m tools.apex_sense words.json Braunwald-book-full.json --download
+   ```
+
+   The two lists are public: the [Consumer Health Vocabulary](https://biomedinfo.smhs.gwu.edu/chv-files) and
+   [MedlinePlus health topics](https://medlineplus.gov/xml.html). `apex_sense` downloads one model, then reads the book on
+   this computer; it needs PyTorch and Transformers (`tools/requirements-apex-dense.txt`).
+3. Put the file in the Files app on the iPad.
+4. In Systole, open **Search your notes**, then **Search your textbook**, then **Add a book file**.
 
 Systole must be the version on your Home Screen that holds this screen. Safari and the Home Screen app keep separate
 storage, so add the book in the one you use.
@@ -29,11 +40,29 @@ storage, so add the book in the one you use.
 
 ## What the search can do
 
-It matches words, not meaning: BM25 over stemmed words (`src/core/bookshelf.js`), the chapter and section headings
-counted twice. Beta finds β. On the 78 questions the settings were chosen on, a right passage was among the first five
-for 0.859 of them and the first ten for 0.923. On 60 short questions written afterwards, with a looser key, both were
-0.933. Those runs were in Node on a cloud computer: 0.8 s to index the book and about 2 ms a search. An iPad has not been
-timed.
+Three things decide which passage comes first (`src/core/bookshelf.js`):
+
+- **Words.** BM25 over stemmed words, the chapter and section headings counted twice. Beta finds β.
+- **Everyday words.** "Blood thinners" also looks for anticoagulants. The phrases come from the two public lists, kept only
+  where the book prefers another name.
+- **Meaning.** A [learned sparse encoder](https://arxiv.org/abs/2411.04403) read each passage once, on a computer, and
+  weighed the words that stand for it, said there or not. The iPad looks a question's words up in those lists.
+
+Over the passages stand up to three of the book's sentences that say the most of the question, whole. Where the best
+passages say too little of it there are none. They are chosen, not written, so they can be beside the point: a question
+that needs two facts put together, or a judgement, gets the facts and not the conclusion.
+
+Measured on the owner's book, in Node on a cloud computer. The first two sets are the ones the settings were chosen on; the
+last was written before any of this was built, in everyday words, and no setting was chosen on it.
+
+| Questions | A right passage in the first 5 | in the first 10 | Mean reciprocal rank |
+|---|---|---|---|
+| 78 in the book's words | 0.885 | 0.936 | 0.704 |
+| 60 short ones | 0.950 | 0.950 | 0.876 |
+| 50 kept aside, everyday words | 0.640 | 0.700 | 0.507 |
+
+By words alone, on the file as it was before, the last row was 0.580, 0.620 and 0.439. A search took about 6 ms there. An
+iPad has not been timed.
 
 ## What the file changes from the PDF's text
 
@@ -44,6 +73,12 @@ timed.
 - **Raised figures.** Exponents, charges and isotopes stay raised (cm², Ca²⁺, ¹⁸F). Numbers that point into a reference
   list are left out, because the list is not in the file.
 - **Sentences cut by a page end** are whole again, and that passage gives both pages (530–531).
+- **What has no sure heading.** Print whose page and chapter are sure but whose section is not is cited by its chapter:
+  tables without a number (many of a guideline's classes of recommendation), tables set sideways, and text under a heading
+  the bookmarks do not match (`tools/apex_fill.py`). A small box of classes and levels reads as
+  `[ACC/AHA 2021: COR 1, LOE A]` in the text beside it.
+- **Flowcharts.** The words drawn inside a figure follow its caption, after "In the figure:". Their arrows are not there, so
+  read the figure itself in your copy before you act on it.
 - **Tables** are rebuilt from where their words stand on the page, with `|` between columns. Check a value in your copy.
 
 A page number was read by machine unless the owner has confirmed it, and each passage says so.

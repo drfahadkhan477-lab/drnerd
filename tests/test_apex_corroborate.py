@@ -151,6 +151,15 @@ class Book(unittest.TestCase):
         self.assertEqual([r["pdf_label"] for r in rows[4:]], ["3", "4", "5", "6"])
         self.assertEqual({r["verification_status"] for r in rows[:2]}, {"unavailable"})
 
+    def test_a_bookmark_cut_inside_a_word_takes_the_rest_from_the_page(self):
+        import pymupdf
+        path, _ = self.book()
+        with pymupdf.open(path) as doc:
+            doc.set_toc([[l, "1 Harbor Sig" if t == "1 Harbor Signals" else t, p] for l, t, p in doc.get_toc()])
+            doc.save(self.root / "cut.pdf")
+        pages, toc = read_pdf(self.root / "cut.pdf", workers=1)
+        self.assertEqual([c["title"] for c in chapter_map(pages, toc, PROFILE)], ["Harbor Signals", "Copper Lanterns"])
+
     def test_conflicts_and_gaps_are_not_filled(self):
         _, rows = self.maps(wrong_number={5: "9"})
         self.assertEqual([r["verification_status"] for r in rows[3:6]], ["conflicting"] * 3)

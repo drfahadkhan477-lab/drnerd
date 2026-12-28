@@ -407,7 +407,7 @@ const SUITES = [
   ['reviewqueue-pure', 'a review session is every due card, however many, then new questions a round at a time across chapters up to its size; a card for a question the bank lacks is never dealt; nothing handed in is changed; and an interval is said in days, weeks or months'],
   /* Roadmap S11: Home's one next step. */
   ['nextstep-pure', 'the one next step on Home: what was left within a shift, the newest, then the reviews due, then what was left before that, then minutes of the plan, then nothing; a long backlog cut to a session says of how many; each step is an action the page has, with the data it reads'],
-  ['book-pure', 'the reader\'s own textbook: a file that is not a book, is newer or is damaged is refused and changes nothing; the search finds a word in any form, half typed or only in the heading, the rare word first; each passage says its printed page and that a machine read it; no text of the book adds a tag; and neither Apex nor the backup is handed it'],
+  ['book-pure', 'the reader\'s own textbook: a file that is not a book, is newer or is damaged is refused and changes nothing; the search finds a word in any form, half typed or only in the heading, the rare word first, and by an everyday phrase or a word that stands for the passage; an answer is the book\'s own sentences, and none where it says too little; each passage says its printed page and that a machine read it; no text of the book adds a tag; and neither Apex nor the backup is handed it'],
   ['apexlocal-pure', 'Apex on the local references, tools/apex_local.js, which only the owner\'s own server puts into a page: it sends the typed words alone, to that server; it draws only a reply that keeps the contract, an electronic page and who read it included; and while it is on, no provider is asked'],
   /* What Apex sends the model and what it reads back: the window, the request
      and the stream. It was inline in the shell's oneTurnGemini() and around it,
@@ -586,7 +586,7 @@ const SUITES = [
   ['stripcomments-pure', 'the split build ships src/\'s modules without their comments, and every one still compiles and behaves'],
   ['cssdocs-pure', 'the split build omits CSS documentation while preserving strings, URLs and token boundaries'],
   ['notesearch',   'the notes search opens, keeps the caret, and opens a note with its figures'],
-  ['book', 'the reader\'s own textbook in the app: added through the file picker, searched with the caret kept, there after a reload with the connection cut, sent nowhere, kept through a damaged file, gone once removed, and searched all the same where the browser keeps nothing'],
+  ['book', 'the reader\'s own textbook in the app: added through the file picker, searched with the caret kept, by everyday words and by meaning, there after a reload with the connection cut, sent nowhere, kept through a damaged file, gone once removed, and searched all the same where the browser keeps nothing'],
   ['searchwarm',   'the search index is not built at boot, is built in slices when the search screen opens, a query or a note written while it is built is not lost to it, and the screen\'s chips, Clear, box, chapter, rows, Quiz these and Home do what they say when tapped, typed in and chosen from'],
   /* Retrieval quality as a number rather than an impression. It exists because
      the adoption plan gated a MiniSearch swap on "measurably better recall"

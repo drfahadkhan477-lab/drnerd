@@ -7,6 +7,7 @@
  * The app is served from this machine, because a database needs an origin, and the book is invented. It measures:
  *   - the way in from Search your notes, and a file picked through the real picker;
  *   - typing keeps the caret in the same box; a result opens its passage, turns to the next, and goes back to the results;
+ *   - a question in everyday words gets the book's own sentence, and a passage is found by meaning;
  *   - after a reload, and with the connection cut, the book is there and is searched, and from the picking to the end
  *     nothing is asked of any address but the app's own page;
  *   - a damaged file leaves the kept book as it was, and removing it lasts through a reload;
@@ -38,7 +39,11 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 const passages = Array.from({ length: 1500 }, (_, i) => [0, 0, String(i + 1), 0, '', 0, 'Filler passage number word' + i + ' about nothing at all.']);
 passages[700] = [1, 1, '701.e2', 0, '', 0, 'A vexillated beat is treated with the invented agent, '.repeat(12)];
 passages[701] = [1, 1, '702', 0, '', 0, 'The passage after it.'];
-const BOOK = JSON.stringify({ format: 'systole-book', version: 1, title: 'Invented Textbook', chapters: ['1. Filler', '2. Copper rhythm'], sections: ['Nothing', 'Treatment'], passages });
+const BOOK = JSON.stringify({ format: 'systole-book', version: 1, title: 'Invented Textbook', chapters: ['1. Filler', '2. Copper rhythm'], sections: ['Nothing', 'Treatment'], passages,
+  short: { VB: 'vexillated beat' }, says: { 'odd pulse': 'vexillated beat' },
+  sense: { words: ['dizzy'], weights: [100], lists: [Buffer.from([0x80 | (701 & 127), 701 >> 7, 200]).toString('base64')] } });
+/* A passage found, not one of the closest sentences above them. */
+const HIT = '.ns-list:not(.book-said) .ns-hit';
 const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer: Buffer.from(text) });
 
 (async () => {
@@ -71,7 +76,7 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     await chooser.setFiles(f);
   };
   const ready = page => settled(page, () => BOOK.state === 'ready' && !!document.getElementById('bookQ'), { label: 'the book, ready to search' });
-  const find = async (page, q) => { await page.fill('#bookQ', q); return page.$$eval('.ns-hit', a => a.map(b => b.innerText)); };
+  const find = async (page, q) => { await page.fill('#bookQ', q); return page.$$eval(HIT, a => a.map(b => b.innerText)); };
   const wide = page => page.evaluate(() => Math.max(...[...document.querySelectorAll('#app *')].map(x => x.getBoundingClientRect().right)) - document.documentElement.clientWidth);
 
   await isolated(browser, { viewport: { width: 1210, height: 834 } }, async context => {
@@ -91,9 +96,9 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     await page.keyboard.type('vexillated agent');
     const typed = await page.evaluate(() => ({ same: window.__box === document.getElementById('bookQ') && document.activeElement === window.__box, v: window.__box.value }));
     ok('a word typed a key at a time arrives whole, in the same box with the caret in it', typed.same && typed.v === 'vexillated agent', JSON.stringify(typed));
-    const hit = await page.$$eval('.ns-hit', a => a.map(b => ({ t: b.innerText, m: b.querySelectorAll('mark').length, h: b.getBoundingClientRect().height })));
+    const hit = await page.$$eval(HIT, a => a.map(b => ({ t: b.innerText, m: b.querySelectorAll('mark').length, h: b.getBoundingClientRect().height })));
     ok('the passage is found, with its chapter, its printed page and its words marked, in a button a finger can press', hit.length === 1 && /2\. Copper rhythm · p\. 701\.e2/.test(hit[0].t) && hit[0].m > 1 && hit[0].h >= 44, JSON.stringify(hit.map(h => [h.m, h.h])));
-    await page.click('.ns-hit');
+    await page.click(HIT);
     await settled(page, () => !!document.querySelector('.book-text'), { label: 'the passage, open' });
     const one = await page.innerText('.ns-note');
     ok('it opens whole, with its page and that a machine read the page', /p\. 701\.e2\. Page numbers were read by machine/.test(one) && (one.match(/invented agent/g) || []).length === 12);
@@ -103,7 +108,14 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     ok('Next passage shows the one after it in the book', /p\. 702/.test(await page.innerText('.ns-source')));
     await page.click('[data-action="bookBack"]');
     await settled(page, () => !!document.getElementById('bookQ'), { label: 'the results again' });
-    ok('and Results goes back to what was typed and found', await page.inputValue('#bookQ') === 'vexillated agent' && (await page.$$('.ns-hit')).length === 1);
+    ok('and Results goes back to what was typed and found', await page.inputValue('#bookQ') === 'vexillated agent' && (await page.$$(HIT)).length === 1);
+
+    await page.fill('#bookQ', 'VB odd pulse treated with what');
+    const said = await page.evaluate(() => ({ q: (document.querySelector('.book-said .book-quote') || {}).innerText, i: (document.querySelector('.book-said .ns-hit') || { dataset: {} }).dataset.i, out: document.querySelector('.ns-out').innerText }));
+    ok('a question in everyday words is answered by the book\'s own sentence, over the passages, with an abbreviation written out', said.i === '700' && /^A vexillated beat is treated with/.test(said.q) && /^VB vexillated beat/.test(said.out), JSON.stringify(said).slice(0, 160));
+    ok('and that does not scroll sideways', await wide(page) <= 1);
+    await page.fill('#bookQ', 'dizzy spells');
+    ok('a passage that never says the word is found by its meaning', await page.$$eval(HIT, a => a.map(b => b.dataset.i).join()) === '701');
 
     head('kept on the device');
     await page.reload({ waitUntil: 'load', timeout: 200000 });

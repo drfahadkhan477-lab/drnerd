@@ -215,17 +215,18 @@ def _pack(sentences, target, most):
         yield chunk
 
 
-def passages(pages, annotated, *, target=700, most=1200):
+def passages(pages, annotated, *, art=None, target=700, most=1200):
     """Cut citable passages. One page, one section and one kind each.
 
-    Yields (id, meta, position, text). Tables become one line per row under their title.
+    Yields (id, meta, position, text). Tables become one line per row under their title. art holds the words drawn
+    inside a figure, by (position, figure), which follow its caption (apex_fill).
     """
-    groups = {}
-    for position, number, kind, meta, _ in annotated:
+    groups, art = {}, dict(art or {})
+    for position, number, kind, meta, run in annotated:
         if meta:
-            groups.setdefault((position, meta), []).append(pages[position - 1].lines[number])
+            groups.setdefault((position, meta, run), []).append(pages[position - 1].lines[number])
     counters = Counter()
-    for (position, meta), lines in groups.items():
+    for (position, meta, _), lines in groups.items():
         kind = meta[4]
         if kind == "table":
             rows = table_rows(lines)
@@ -247,6 +248,9 @@ def passages(pages, annotated, *, target=700, most=1200):
             texts = list(_pack(sentences, target, most))
             if len(texts) > 1 and len(texts[-1]) < 200:
                 texts[-2:] = [" ".join(texts[-2:])]
+            drawn = art.pop((position, meta[6]), None)
+            if drawn and texts:
+                texts[-1] += f"\nIn the figure: {drawn}"
         for text in texts:
             if len(words(text)) < 40 and (kind != "table" or "\n" not in text):
                 counters["fragments"] += 1

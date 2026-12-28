@@ -55,7 +55,7 @@ class Page:
 
 # One printed form, and the slips a compositor makes in it: 33-e.1, 84e1, 65e-1.
 _PRINTED = re.compile(r"([1-9]\d{0,3})(?:[-.]{0,2}e[-.]{0,2}([1-9]\d{0,2}))?")
-_LABEL = re.compile(r"\s*(e?)(TABLE|FIG\.|FIGURE)\s*(\d+[A-Z]?\.\d+[A-Z]?)\b")
+_LABEL = re.compile(r"\s*(e?)(TABLE|Table|FIG\.?|FIGURE)\s*(\d+[A-Z]?\.\d+[A-Z]?)\b")
 _CALL = re.compile(r"\b(e?)(Table|Fig)(?:ure)?s?\.?\s+((?:e?\d+[A-Z]?\.\d+[A-Z]?(?:\s*(?:,|and|to|through|-|–|or)\s*)*)+)")
 
 
@@ -232,7 +232,11 @@ def chapter_map(pages, toc, profile=Profile()):
             openers.setdefault(number, []).append(page.position)
     for i, chapter in enumerate(chapters):
         page = pages[chapter["first_position"] - 1]
-        large = words(" ".join(l.text for l in page.lines if l.size > 14))
+        printed_title = " ".join(" ".join(l.text for l in page.lines if l.size > 14).split())
+        cut = re.search(re.escape(chapter["title"]) + r"([^\W\d_].*)", printed_title)
+        if cut:                                      # a bookmark that stops inside a word: the page has the rest
+            chapter["title"] += cut[1]
+        large = words(printed_title)
         chapter["last_position"] = (chapters[i + 1]["first_position"] - 1 if i + 1 < len(chapters)
                                     else len(pages))
         if openers.get(chapter["number"]) == [page.position]:
@@ -355,7 +359,7 @@ def _kinds(page, profile):
             ids.append(None)
             continue
         if opening and _is(line.lead_font, line.lead_size, (profile.label,)):
-            mode = "table" if opening[2] == "TABLE" else "figure"
+            mode = "table" if opening[2].upper() == "TABLE" else "figure"
             label = opening[1] + ("Table " if mode == "table" else "Figure ") + opening[3]
             kind, ident, size = mode, label, None
         elif _is(line.font, line.size, profile.heading):

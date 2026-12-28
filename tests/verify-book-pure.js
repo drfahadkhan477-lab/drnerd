@@ -8,6 +8,8 @@
  *   - what is not a book, a newer one and a damaged one are each refused with their own message;
  *   - an index made in slices finds what one made whole finds;
  *   - ranking: the word's stem, a word only the heading holds, a rare word over a common one, a word half typed;
+ *   - an everyday phrase finds the book's own word, a word that stands for a passage finds it, and both are counted;
+ *   - an answer is whole sentences or a table's row, and none is offered where the book says too little;
  *   - an excerpt holds the words looked for, a mark goes round each, and no text of a book can add a tag;
  *   - the screen says what page a passage is on, that a machine read it unless the owner has confirmed it, and
  *     lets the reader turn to the passage before and after, stopping at both ends;
@@ -81,6 +83,40 @@ const says = f => { try { f(); return ''; } catch (e) { return e.message; } };
   ok('nothing is found for a word that is not there, or for none', !at('qqqq').length && !at('').length && !at('the of').length);
   ok('no more than were asked for', bs.search(ix, 'common', 2).length === 2);
 
+  head('everyday words, meaning and answers');
+  /* "red lamp" is the reader's phrase for the book's "ferric". The meaning lists are packed by hand: a step of one byte
+     or two from the passage before, then a weight. */
+  const b64 = a => Buffer.from(a).toString('base64');
+  const said = bs.read(make({ short: { FV: 'ferric valve', CO: 'copper oxide or cardiac output' }, says: { 'red lamp': 'ferric valves' } }));
+  const sx = whole(said), sa = q => bs.search(sx, q, 10).map(h => h.i);
+  ok('an everyday phrase finds what the book calls by another name', !at('red lamp').length && sa('red lamps').slice(0, 2).join() === '0,1', sa('red lamps').join());
+  ok('but counts for less than the book\'s own word, typed', bs.search(sx, 'red lamp', 9)[0].score < bs.search(sx, 'ferric valve', 9)[0].score);
+  ok('half of the phrase is not the phrase', !sa('lamp').length && !sa('lamp red').length);
+  ok('its words are marked, and what was typed stays last', bs.words('red lamp', sx).join() === 'ferric,valve,red,lamp' && bs.words('red lamp').join() === 'red,lamp', bs.words('red lamp', sx).join());
+  ok('an abbreviation typed is written out, its plural too, and a word is not one', JSON.stringify([bs.short(said, 'why FVs or CO?'), bs.short(said, 'fv constructor')]) === '[[["FV","ferric valve"],["CO","copper oxide or cardiac output"]],[]]', JSON.stringify(bs.short(said, 'why FVs or CO?')));
+  ok('and finds what only spells it out, below a passage with the words typed, unless it has two senses', sa('FV').join() === '' + sa('ferric valve').join() && bs.search(sx, 'FV', 1)[0].score < bs.search(sx, 'ferric valve', 1)[0].score && !sa('CO').length && bs.words('FV', sx).join() === 'ferric,valve', sa('FV').join() + ' ' + bs.words('FV', sx).join());
+  const far = Array.from({ length: 300 }, (_, i) => [0, 0, '1', 0, '', 0, 'filler ' + i]); far[5] = BOOK.passages[0].slice(); far[7] = [1, 2, '9', 0, '', 0, 'The common beat.'];
+  const sense = { words: ['blue', 'glow', '##ing', 'common', '?', 'never'], weights: [100, 200, 50, 10, 0, 100],
+    lists: [b64([3, 200, 1, 100]), b64([0x80 | 0x05, 0x02, 255]), b64([4, 255]), b64([3, 1]), b64([1, 255]), ''] };
+  const deep = bs.read(make({ passages: far, sense })), dx = whole(deep), da = q => bs.search(dx, q, 5).map(h => h.i);
+  ok('a passage is found by a word that stands for it and is nowhere in the book', da('blue sky').join() === '3,4', da('blue sky').join());
+  ok('a step of two bytes reaches passage 261', da('glow sky').join() === '261', da('glow sky').join());
+  ok('a word is cut into its longest pieces, and accents and capitals do not matter', da('Glówing sky').join() === '261,4', da('Glówing sky').join());
+  ok('one that cannot be cut whole adds nothing, and nor does one of no weight', !da('glowxx sky ?').length, da('glowxx sky ?').join());
+  ok('words and meaning are both counted: those found by either alone are there', da('blue common').sort().join() === '3,4,5,7', da('blue common').join());
+  ok('a lone word that the book does not hold is not guessed at while it is typed', !da('blue').length);
+  const bentSense = v => says(() => bs.read(make({ sense: { ...sense, ...v } })));
+  ok('refused as damaged: a list short, a list that is not one, a weight below none', [bentSense({ lists: ['AA=='] }), bentSense({ lists: sense.lists.map(() => '<b>') }), bentSense({ weights: sense.weights.map(() => -1) }), says(() => bs.read(make({ says: { a: 3 } }))), says(() => bs.read(make({ short: [] })))].every(m => /damaged/.test(m)));
+  const care = { ...book, chapters: ['Copper rhythm'], sections: ['Doses', 'Other'], short: { FV: 'ferric valve', FVX: 'ferric valve', CRB: 'curtain or copper beat' }, says: { 'red lamp': 'ferric valve' }, passages: [
+    [0, 0, '1', 0, '', 0, 'An opening sentence about nothing much at all. The invented agent is given for a vexillated beat. It is stopped after nine invented days of care.' + ' Filler words follow here for a long time.'.repeat(14)],
+    [0, 0, '2', 1, 'Table 1', 0, 'Agent | Days\nzirconia for a vexillated ferric valve. Stop | seven days\nanother row about quite other things | two'],
+    [0, 1, '3', 0, '', 0, 'A vexillated curtain hangs in a long hall with no copper in it.']] };
+  const cx = whole(care), said1 = q => bs.answer(cx, q, 3);
+  ok('a question is answered by the sentences that say the most of it, whole, with the one after', said1('agent for vexillated beat')[0].i === 0 && said1('agent for vexillated beat')[0].text === 'The invented agent is given for a vexillated beat. It is stopped after nine invented days of care.', said1('agent for vexillated beat')[0].text);
+  ok('and by the row of a table, asked for in everyday words', said1('zirconia red lamp').length === 1 && said1('zirconia red lamp')[0].text === 'zirconia for a vexillated ferric valve. Stop | seven days', JSON.stringify(said1('zirconia red lamp').map(a => a.i)));
+  ok('an abbreviation counts as said where its words are, unless it has two senses', said1('FVX days')[0].i === 1 && !said1('CRB days').length, JSON.stringify([said1('FVX days'), said1('CRB days')]));
+  ok('no answer is offered where the passages say too little of it, or for one word', !said1('vexillated harbor lantern mooring').length && !said1('vexillated').length && bs.search(cx, 'vexillated harbor lantern mooring', 3).length > 0);
+
   head('excerpts and marks');
   const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const long = 'filler '.repeat(100) + 'the vexillated beat ' + 'padding '.repeat(100);
@@ -102,6 +138,10 @@ const says = f => { try { f(); return ''; } catch (e) { return e.message; } };
   ok('each with its chapter, printed page, an electronic page as printed', /2\. Copper rhythm · p\. 20</.test(list) && /1\. Ferric valves · p\. 11\.e2</.test(list));
   ok('a figure or table says which it is', /p\. 22 · Figure 2-4</.test(list) && /p\. 21 · Table 2\.1</.test(Scr.screenHtml(state({ q: 'violet' }), kit)));
   ok('one passage is "1 passage", and none says what was typed, escaped', /1 passage</.test(Scr.screenHtml(state({ q: 'vexillated' }), kit)) && /<b>&lt;i&gt;qq&lt;\/i&gt;<\/b>/.test(Scr.screenHtml(state({ q: '<i>qq</i>' }), kit)));
+  const saidList = Scr.resultsHtml(state({ book: care, index: cx, q: 'FV zirconia for a beat' }), kit);
+  ok('the closest sentences come first, each a button to its passage with its page, and the abbreviation written out over them',
+    /<b>FV<\/b> ferric valve.*Closest sentences in the book.*data-i="1"><span class="book-quote"><mark>zirconia<\/mark> for a vexillated <mark>ferric<\/mark> <mark>valve<\/mark>\. Stop \| seven days<\/span><span class="ns-chapter">Copper rhythm · p\. 2 · Table 1<.*passages?</.test(saidList), saidList.slice(0, 200));
+  ok('with none close enough there is no such heading', !/Closest/.test(Scr.resultsHtml(state({ q: 'vexillated' }), kit)));
   const first = Scr.screenHtml(state({ q: 'agent', open: 0 }), kit), tab = Scr.screenHtml(state({ open: 3 }), kit), end = Scr.screenHtml(state({ open: 4 }), kit);
   ok('a passage opens whole, its words marked, with its page and the warning that a machine read it', /Invented &lt;Book&gt;, p\. 10\. Page numbers were read by machine/.test(first) && /<mark>agent<\/mark>/.test(first));
   const pair = { ...book, passages: [[0, 0, '10–11', 0, '', 0, 'x']] };

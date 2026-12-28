@@ -34,6 +34,8 @@ html[data-theme="dark"] .ns-hit mark,html[data-theme="dark"] .ns-note mark{backg
 .ns-note-title{margin:var(--s1) 0 6px}
 .ns-source{color:var(--muted);font-size:.85em;margin:0 0 14px}
 .book-text{white-space:pre-wrap;line-height:1.6;overflow-wrap:break-word}
+.book-quote{line-height:1.5;overflow-wrap:break-word}
+.book-said{margin-bottom:var(--s5)}
 .book-way{margin-top:var(--s3)}
 .book-turn{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s5)}
 /* ── glass — why, in app/systole.html "Glass" ── */
