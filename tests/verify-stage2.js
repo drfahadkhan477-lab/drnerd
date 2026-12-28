@@ -327,6 +327,18 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
         return out;
       });
     }
+    const dock = await page.evaluate(async () => {
+      updateDisplaySetting('pencil', 'off');   // its tools lift the bar as well, and would answer for the dock
+      document.documentElement.classList.remove('annotations-shown');   // an observer clears it a frame later
+      voiceDock('listening', 'Say a letter');
+      const d = document.getElementById('voiceDock'), box = d.getBoundingClientRect.bind(d);
+      await Promise.all(d.getAnimations().map(a => a.finished.catch(() => {})));
+      const app = document.getElementById('app'); (/auto|scroll/.test(getComputedStyle(app).overflowY) ? app : document.scrollingElement).scrollTo({ top: 0, behavior: 'instant' });
+      const gap = Math.round(box().top - document.querySelector('.rate-prompt').getBoundingClientRect().bottom);
+      voiceDock(null);
+      return gap;
+    });
+    ok(name + ': in a voice session they stand just above its dock', dock >= 8 && dock <= 40, dock + ' px');
     ok(name + ': the page is longer than the window, so the ratings could be off it (precondition)', at.off.long > 100 && at.on.long > 100 && !at.off.rail && at.on.rail, J(at));
     ok(name + ': all four are in the window with nothing over them, at the top, halfway and at the end', J(at.off.reach) === '[4,4,4]', J(at.off));
     ok(name + ': and with the pencil\'s tools open', J(at.on.reach) === '[4,4,4]', J(at.on));

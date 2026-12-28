@@ -238,6 +238,8 @@ html[data-theme="dark"] mark{background:rgba(94,234,212,.24)}
 /* Over what else is held at the foot: the pencil's tools, and the voice session's dock (study.css). */
 html.annotations-shown .rate-prompt{bottom:calc(var(--rail-clear,92px) + max(16px,var(--sab)))}
 body.voice-on .rate-prompt{bottom:104px}
+/* Held upright, #app scrolls (apex.css), and what sticks in it already stands clear of the 104px it is given for the dock. */
+@media(min-width:700px) and (orientation:portrait){body.voice-on .rate-prompt{bottom:0}}
 /* A phone on its side: one line, or it is a third of the screen. */
 @media(max-height:480px) and (min-width:560px){
   .rate-prompt{display:flex;align-items:center;gap:var(--s3);padding-bottom:var(--s2)}
