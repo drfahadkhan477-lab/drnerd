@@ -45,7 +45,7 @@ python -m tools.apex_api "$BOOK/apex/apex-index.zip" --model "$MODEL" \
 `--medcpt` searches by meaning beside the keyword search and is refused unless the index
 says it was made with MedCPT's article encoder. `--rerank` reorders the best candidates
 with MedCPT's cross-encoder. Both read models already on this computer and never the
-network. With it a passage that scores below 0 is not evidence, and a question with none is not
+network: run `python -m tools.apex_medcpt` once, online, to fetch the two. With it a passage that scores below 0 is not evidence, and a question with none is not
 answered at all; `--min-score` moves that line, and
 `--pool` how many candidates each search contributes. Without
 `--allow-machine-corroborated` an index whose pages were read by machine does not load.

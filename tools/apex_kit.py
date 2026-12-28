@@ -12,7 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 _ENTRY = """import runpy, sys
 commands = {"audit": "audit", "inspect": "chroma", "ranges": "recover", "pages": "pages",
             "corroborate": "corroborate", "index": "index", "sheet": "sheet", "review": "review", "evaluate": "evaluate",
-            "run": "run", "stop": "run", "self-test": "kit"}
+            "models": "medcpt", "run": "run", "stop": "run", "self-test": "kit"}
 command = "api"
 if len(sys.argv) > 1 and sys.argv[1] in commands:
     name = sys.argv.pop(1)

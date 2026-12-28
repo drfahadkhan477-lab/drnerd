@@ -78,3 +78,21 @@ def reranker(*, keep=20, length=384, **options):
         return scores + [floor - 1 - i for i in range(len(chunks) - len(head))]
 
     return score
+
+
+def main():
+    import argparse
+    argparse.ArgumentParser(description="Download the MedCPT question encoder and reranker once. "
+                                        "Afterwards the server reads them from this computer.").parse_args()
+    try:
+        query_encoder(download=True)
+        reranker(download=True)
+    except Exception:
+        print("The models could not be fetched. Check the connection, free space and requirements-apex-dense.txt")
+        return 1
+    print("MedCPT question encoder and reranker are on this computer")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
