@@ -334,7 +334,13 @@ head('the wiring: the search, what is typed, the way in and the quiz (docs/ROADM
   };
   const box = (pos, opts) => { const b = { said: [], selectionStart: pos };
     b.focus = () => b.said.push('focus'); b.setSelectionRange = (x, y) => { if (opts && opts.throws) throw new Error('no range'); b.said.push('range ' + x + ',' + y); }; return b; };
-  const docOf = boxes => { let n = 0; return { asked: () => n, getElementById: id => { n++; return id === 'sQ' ? boxes.shift() || null : null; } }; };
+  const docOf = (boxes, live = null) => {
+    let n = 0;
+    return { asked: () => n, getElementById: id => {
+      if (id === 'srLive') return live;
+      n++; return id === 'sQ' ? boxes.shift() || null : null;
+    } };
+  };
   const ids = st => st.hits.map(h => h.q.id + ':' + h.score).join(' ');
 
   /* run() */
@@ -373,6 +379,19 @@ head('the wiring: the search, what is typed, the way in and the quiz (docs/ROADM
   w = make(); doc = docOf([box(1), null]);
   const t2 = held(() => { M.input(doc, 'qt', w.env); return J(tick()); });
   ok('input(): with no box after the page is drawn, nothing is focused and nothing throws', t2 === '[160]' && J(w.log) === J(['search ["qt",{"limit":400,"kind":"q"}]', 'render']), t2 + ' ' + J(w.log));
+
+  /* A redraw replaces the results. Only the persistent status outside the screen can tell a reader what changed. */
+  const announced = (query, found, away = false) => {
+    const live = { textContent: 'previous' }, field = box(1);
+    const fixture = make({ found });
+    const result = held(() => { M.input(docOf([box(1), away ? null : field], live), query, fixture.env); return J(tick()); });
+    return result === '[160]' ? live.textContent : result;
+  };
+  ok('an empty result suggests a broader search without repeating the query', announced('private terms', []) === 'No matches. Try a broader term or a synonym.');
+  ok('one usable result has a singular announcement', announced('qt', ['a1', 'a3']) === '1 match.');
+  ok('the announcement counts only visible results', announced('qt', ['a1', 'a2', 'a3', 'zz']) === '2 matches.');
+  ok('blank input clears the last announcement', announced('  ', []) === '');
+  ok('leaving search before the redraw preserves the next screen’s announcement', announced('qt', [], true) === 'previous');
 
   /* go() and chapter() */
   w = make(); held(() => M.go(w.env, 'long QT'));

@@ -40,7 +40,7 @@
                            is not given), that it has run, and up to 60 matches that are not marked bad, in the
                            chapter if one is chosen; nothing typed is no match
      input(doc, v, env)    what is typed, kept as it is typed; 160 ms after the last key, the search run, the page
-                           drawn again, and the caret put back where it was in the box (#sQ)
+                           drawn again, the caret restored in #sQ and the result count announced
      go(env, t)            a search for t, the screen shown, the page put back at its top
      chapter(env, c)       the same words searched again in chapter c, and the page drawn again
      open(doc, env)        the way in: the screen shown, searched once for nothing if it never has been, the
@@ -163,7 +163,17 @@ function input(doc,v,env){
     const pos=el?el.selectionStart:null;
     run(env,v); env.render();
     const el2=doc.getElementById('sQ');
-    if(el2){ el2.focus(); if(pos!=null){ try{el2.setSelectionRange(pos,pos);}catch(_){} } }
+    if(!el2)return;
+    el2.focus();
+    if(pos!=null){ try{el2.setSelectionRange(pos,pos);}catch(_){} }
+    /* The results were replaced with the screen. Announce through the status
+       that stays mounted, without reading the query or any answers aloud. */
+    const live=doc.getElementById('srLive');
+    if(live){
+      const n=env.state().hits.length;
+      const message=!v.trim()?'':!n?'No matches. Try a broader term or a synonym.':n===1?'1 match.':n+' matches.';
+      if(live.textContent!==message)live.textContent=message;
+    }
   },160);
 }
 function go(env,t){ run(env,t); env.screen('search'); env.render(); env.top(); }
