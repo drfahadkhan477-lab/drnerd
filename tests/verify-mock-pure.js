@@ -20,7 +20,7 @@
  *     helpers and the real MockExam on a block made here;
  *   - working the block, moved from the page (docs/ROADMAP.md, E1), over the real MockExam, an env that writes
  *     down what it is asked and a stand-in document: choosing, flagging, moving, the summary, pausing, the
- *     repaint in place and the keys; the nine names it asks of the env, and the page's ten lines;
+ *     repaint in place and the keys; the ten names it asks of the env, and the page's ten lines;
  *   - the clock, moved from the page too, over the real MockExam, timers and a clock held by hand: mounting the
  *     block with every render, the ticker, a tick and what it says, the paint, the stop, the two listeners, each of
  *     its own functions called by the page's name; MOCK_CLOCK over the page's four variables, and the page's lines;
@@ -340,7 +340,7 @@ head('working the block: choices, flags, the way between questions, pausing, the
   const names = new Set(); const sp = make(), spy = new Proxy(sp.env, { get: (t, k) => { names.add(String(k)); return t[k]; } }), sd = pageOf().doc;
   held(() => { W.pick(sd, 0, spy); W.flag(sd, spy); W.paint(sd, spy); W.go(1, spy); W.next(spy); W.prev(spy); W.end(spy); sp.S.mockView = 'q'; W.pause(spy); W.unpause(spy);
     W.key(sd, { key: 'b', preventDefault() {} }, spy); });
-  ok('the ten ask the env for nine names and no other', J([...names].sort()) === J(['exam', 'focus', 'fresh', 'label', 'persist', 'q', 'render', 'state', 'top']), J([...names].sort()));
+  ok('the ten ask the env for ten names and no other', J([...names].sort()) === J(['exam', 'focus', 'fresh', 'label', 'persist', 'q', 'render', 'state', 'strike', 'top']), J([...names].sort()));
 
   /* The page: ten one-line names over one env, the bodies gone. */
   const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
@@ -349,8 +349,8 @@ head('working the block: choices, flags, the way between questions, pausing, the
     'function mockNext(){ MockScreen.next(MOCK_ENV); }', 'function mockPrev(){ MockScreen.prev(MOCK_ENV); }', 'function mockEnd(){ MockScreen.end(MOCK_ENV); }', 'function mockPause(){ MockScreen.pause(MOCK_ENV); }',
     'function mockUnpause(){ MockScreen.unpause(MOCK_ENV); }', 'function mockPaint(){ MockScreen.paint(document,MOCK_ENV); }', 'function mockKey(ev){ MockScreen.key(document,ev,MOCK_ENV); }'];
   ok('the page keeps the ten names, each one line over the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)), LINES.map(l => count(l)).join(' '));
-  const ENV = 'const MOCK_ENV={state:()=>S,exam:()=>MockExam,q:()=>mockQ(),persist:()=>mockPersist(),fresh:()=>mockFresh(),render:()=>render(),top:()=>toTop(),\n  focus:sel=>focusEl(sel),label:c=>mockCellLabel(c)};';
-  ok('the env lends those nine, each the page\'s own, asked when used', count(ENV) === 1 && count('const MOCK_ENV=') === 1, count(ENV) + ' env line(s)');
+  const ENV = 'const MOCK_ENV={state:()=>S,exam:()=>MockExam,q:()=>mockQ(),persist:()=>mockPersist(),fresh:()=>mockFresh(),render:()=>render(),top:()=>toTop(),\n  focus:sel=>focusEl(sel),label:c=>mockCellLabel(c),strike:(ev,i)=>strike(ev,i)};';
+  ok('the env lends those ten, each the page\'s own, asked when used', count(ENV) === 1 && count('const MOCK_ENV=') === 1, count(ENV) + ' env line(s)');
   const GONE = ['MockExam.select(r,i,q.o.length)', 'MockExam.toggleFlag(r)', "focusEl('.mock-end h2')", "focusEl('.mock-paused .btn')", "document.querySelectorAll('.mock-opt')", "'abcde'.indexOf(k)"];
   ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));
 }

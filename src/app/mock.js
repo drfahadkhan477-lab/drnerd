@@ -133,9 +133,10 @@ function screenHtml(S, kit){
       <div class="mock-clockbox big"><span class="mock-clock" id="mockClock" data-urgency="${MockExam.urgency(r)}">${mockClockText(r)}</span><span class="mock-clock-lab">${lab}</span></div>
       <button class="btn btn-next" type="button" data-action="mockUnpause">${icon('play','icon-sm')} Resume</button></div></div>`;
   const pace=MockExam.pace(r);
-  const opts=q.o.map((o,i)=>`<button class="opt mock-opt${q.imgopt?' img-opt':''}${chosen===i?' picked':''}" type="button" data-mi="${i}"
+  const SO=root.StrikeOut;   // an option ruled out, as in the quiz (src/app/strikeout.js)
+  const opts=q.o.map((o,i)=>`<button class="opt mock-opt${q.imgopt?' img-opt':''}${chosen===i?' picked':''}${SO&&SO.has(S,i)?' struck':''}" type="button" data-mi="${i}"
       data-action="mockPick" aria-pressed="${chosen===i}" style="--acc:var(--teal)">
-      <span class="opt-letter">${e(o.l)}</span><span class="opt-text">${e(o.t)}</span></button>`).join('');
+      <span class="opt-letter">${e(o.l)}</span>${SO?SO.out(S,i):''}<span class="opt-text">${e(o.t)}</span></button>`).join('');
   const cells=st.cells.map(c=>`<button class="mock-cell${c.answered?' done':''}${c.flagged?' flag':''}${c.current?' cur':''}" type="button"
       data-mc="${c.n-1}" data-action="mockGo" data-q="${c.n-1}" aria-label="${mockCellLabel(c)}"${c.current?' aria-current="true"':''}>${c.n}</button>`).join('');
   const flagged=!!r.flag[r.i], lastQ=r.i>=n-1;
@@ -160,7 +161,7 @@ function screenHtml(S, kit){
       ${q.flag?`<div class="notice"><span>${icon("alert")}</span><span>${e(q.flag)}</span></div>`:''}
     </div>
     <div class="opts" role="group" aria-label="Answer options">${opts}</div>
-    ${isMobile?'':'<div class="kb-hint kbd-row kb-keys">Press <kbd>A</kbd>–<kbd>E</kbd> to answer · <kbd>F</kbd> to flag · <kbd>←</kbd> <kbd>→</kbd> to move</div>'}
+    ${isMobile?'':'<div class="kb-hint kbd-row kb-keys">Press <kbd>A</kbd>–<kbd>E</kbd> to answer · <kbd>Shift</kbd> and a letter to rule it out · <kbd>F</kbd> to flag · <kbd>←</kbd> <kbd>→</kbd> to move</div>'}${SO&&SO.hint(S)?`<div class="kb-hint${isMobile?'':' kb-touch'}">Hold an option to rule it out</div>`:''}
     </div></div>
     <div class="actions mock-actions">
       <button class="btn btn-prev" type="button" data-action="mockPrev" aria-label="Previous question"${r.i===0?' disabled':''}>${icon('arrow-left','icon-sm')}</button>
@@ -217,7 +218,7 @@ function key(doc,ev,env){
   const S=env.state();
   if(ev.metaKey||ev.ctrlKey||ev.altKey||S.mockView!=='q'||!S.mock||S.mock.paused) return;
   const q=env.q(), k=ev.key.length===1?ev.key.toLowerCase():ev.key, idx='abcde'.indexOf(k);
-  if(k.length===1&&idx>-1&&q&&idx<q.o.length){ ev.preventDefault(); if(!ev.repeat) pick(doc,idx,env); }   // a held key must not pick and un-pick
+  if(k.length===1&&idx>-1&&q&&idx<q.o.length){ ev.preventDefault(); if(!(env.strike&&env.strike(ev,idx))&&!ev.repeat) pick(doc,idx,env); }   // a held key must not pick and un-pick
   else if(k==='f'){ ev.preventDefault(); if(!ev.repeat) flag(doc,env); }
   else if(k==='ArrowRight'){ ev.preventDefault(); next(env); }
   else if(k==='ArrowLeft'){ ev.preventDefault(); prev(env); }

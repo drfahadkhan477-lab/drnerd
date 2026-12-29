@@ -1093,10 +1093,11 @@ const FIG_ERR='This figure could not be loaded. It may not be on this device yet
 /* The viewer itself is src/ui/figviewer.js, and so are measuring a figure and the three ways one opens (E1 part 7k);
    the page keeps the open viewer, figPs, and each name as one line. FIG_VIEWER_ENV hands an arrow into each page name
    called, so verify-figzoom's replacement of openQuestionFigures, and any of openFigures, is still the one reached. */
+@@SLOT[src:src/ui/figcalipers.js]@@
 @@SLOT[src:src/ui/figviewer.js]@@
 const FIG_VIEWER_ENV={figPs:()=>figPs,setFigPs:v=>{ figPs=v; },closePeek:()=>closePeek(),syncHomeMotion:()=>syncHomeMotion(),
   figLib:()=>figLib(),figMeasure:it=>figMeasure(it),figZoomBy:(ps,k)=>figZoomBy(ps,k),figFit:ps=>figFit(ps),figSyncZoom:ps=>figSyncZoom(ps),
-  step:()=>FIG_STEP,err:()=>FIG_ERR,e:s=>e(s),toast:m=>toast(m),
+  calipers:ps=>FigCalipers.mount(ps),step:()=>FIG_STEP,err:()=>FIG_ERR,e:s=>e(s),toast:m=>toast(m),
   openFigures:(l,i,t)=>openFigures(l,i,t),FigZoom:()=>FigZoom,QBYID:()=>QBYID,IMGS:()=>IMGS,S:()=>S,figLabel:(q,j,n)=>figLabel(q,j,n),figsHeld:q=>figsHeld(q)};
 function openFigures(list,index,trigger){ return FigViewer.open(list,index,FIG_VIEWER_ENV,trigger); }
 /* Which figures open together, and what each of them is, are src/ui/figzoom.js's. */
@@ -2723,12 +2724,17 @@ function mockFresh(){ MockScreen.fresh(MOCK_FRESH_ENV); }
 /* ── the screens ── */
 /* The block's markup, with its summary before handing in, is src/app/mock.js. mockQ(), mockClockText(),
    mockPaceText() and mockCellLabel() stay above, because the ticker and the keys repaint with them too. */
+/* An option ruled out before answering, in a block and in the quiz (src/app/strikeout.js). The keys reach it through strike(). */
+@@SLOT[src:src/app/strikeout.js]@@
+const STRIKE_ENV={S:()=>S,toast:m=>toast(m)};
+function strike(ev,i){ return StrikeOut.key(document,S,ev,i,STRIKE_ENV); }
+StrikeOut.install(document,STRIKE_ENV);
 @@SLOT[src:src/app/mock.js]@@
 function buildMock(){ return MockScreen.screenHtml(S,{MockExam,IMGS,mockQ,mockClockText,mockPaceText,mockCellLabel,e,icon,window}); }
 /* Working the block is src/app/mock.js too: a choice, a flag, the way between questions, the summary, a pause, the
    repaint in place and the keys (docs/ROADMAP.md, E1), over the page's names in MOCK_ENV. */
 const MOCK_ENV={state:()=>S,exam:()=>MockExam,q:()=>mockQ(),persist:()=>mockPersist(),fresh:()=>mockFresh(),render:()=>render(),top:()=>toTop(),
-  focus:sel=>focusEl(sel),label:c=>mockCellLabel(c)};
+  focus:sel=>focusEl(sel),label:c=>mockCellLabel(c),strike:(ev,i)=>strike(ev,i)};
 function mockPick(i){ MockScreen.pick(document,i,MOCK_ENV); }
 function mockFlag(){ MockScreen.flag(document,MOCK_ENV); }
 function mockGo(j){ MockScreen.go(j,MOCK_ENV); }
@@ -3282,7 +3288,7 @@ function rateReview(grade){ QuizScreen.rate(grade,QUIZ_RATE_ENV); }
 /* A figure enlarged in place, and the keys, over QUIZ_KEYS_ENV: the keys call the page's handlers by name, the same ones a
    tap calls. figPs, the full-size figure viewer while it is open, stays the page's. */
 const QUIZ_KEYS_ENV={state:()=>S,viewer:()=>figPs,mockKey:ev=>mockKey(ev),flag:()=>toggleFlag(),next:()=>nextQ(),prev:()=>prevQ(),
-  select:i=>selectOpt(i),rate:g=>rateReview(g)};
+  select:i=>selectOpt(i),rate:g=>rateReview(g),strike:(ev,i)=>strike(ev,i)};
 
 /* The results screen is src/app/results.js. This hands it the page's state, the
    chapters' accents, and the helpers its markup uses; the handlers its buttons name stay here. */

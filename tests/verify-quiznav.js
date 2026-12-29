@@ -23,7 +23,7 @@
 'use strict';
 const path = require('path');
 const { launch } = require('./_engine');
-const { booted, afterRender, settled } = require('./_render.js');
+const { booted, afterRender, settled, quiet, watchTransitions, transitionDone } = require('./_render.js');
 const { onDeath } = require('./_deathnote.js');
 
 const target = process.argv[2];
@@ -317,6 +317,42 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const went = await page.waitForFunction(() => S.screen === 'quiz' && S.qIdx === 0 && !S.answered && !!document.querySelector('.opt'), null, { timeout: 8000 }).then(() => true, () => false);
     const now = await page.evaluate(() => ({ ids: S.questions.map(q => q.id), total: S.quizTotal }));
     ok('tapped, it deals those two and no other, scored from nothing', went && now.ids.join() === [deck[1], deck[3]].join() && now.total === 0, JSON.stringify({ deck, now }));
+  }
+
+  head('an option held is ruled out');
+  {
+    /* Pressed during the way into a screen, the pointer is on the transition's picture and not on the option, so each arrival
+       is waited out. The pointer itself, pressed, kept still and let go, so the click a release sends is the browser's own. */
+    const ctx = await browser.newContext({ viewport: { width: 834, height: 1194 } });
+    const p = await ctx.newPage();
+    p.on('pageerror', e => errors.push(e.message));
+    await watchTransitions(p);
+    await p.goto(URL, { waitUntil: 'load', timeout: 200000 });
+    await booted(p);
+    const quizUp = () => afterRender(p, () => S.screen === 'quiz' && !S.answered && !!document.querySelector('.opts .opt'), { label: 'a question to answer' });
+    await p.evaluate(() => startAdhocQuiz(POOL.filter(q => !q.bad && !q.imgopt && !q.img && q.o.length >= 4).slice(0, 2), null));
+    await quizUp(); await transitionDone(p); await quiet(p);
+    const press = async (i, ms) => { const o = p.locator('.opts .opt').nth(i); await o.scrollIntoViewIfNeeded(); const b = await o.boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await p.waitForTimeout(ms); await p.mouse.up(); };
+    const look = () => p.evaluate(() => ({ answered: S.answered, struck: [...document.querySelectorAll('.opts .opt')].map((b, i) => (b.classList.contains('struck') ? i : '')).join(''),
+      lines: [...document.querySelectorAll('.opts .opt-text')].map((t, i) => (getComputedStyle(t).textDecorationLine === 'line-through' ? i : '')).join(''), live: document.getElementById('srLive').textContent, hint: !!document.querySelector('.kb-touch') && getComputedStyle(document.querySelector('.kb-touch')).display !== 'none' }));
+    const before = await look(); await press(2, 700); const held = await look();
+    ok('held, the third option is struck through and nothing is answered; the way to do it was on screen', before.hint && held.struck === '2' && held.lines === '2' && !held.answered && held.live === 'Option C ruled out', JSON.stringify([before, held]));
+    await p.evaluate(() => { nextQ(); }); await afterRender(p, () => S.qIdx === 1 && !!document.querySelector('.opts .opt'), { label: 'the next question' }); await transitionDone(p);
+    const next = await look(); await p.evaluate(() => { prevQ(); }); await afterRender(p, () => S.qIdx === 0 && !!document.querySelector('.opts .opt'), { label: 'the first question again' }); await transitionDone(p); await quiet(p);
+    const back = await look();
+    ok('the next question has none, and coming back finds it', next.struck === '' && back.struck === '2' && back.lines === '2', JSON.stringify([next.struck, back.struck]));
+    await press(2, 60); const put = await look();
+    ok('a tap on it puts it back and does not answer', put.struck === '' && !put.answered, JSON.stringify(put));
+    await p.keyboard.press('Shift+B'); const keyed = await look(); await p.keyboard.press('b'); const unkeyed = await look();
+    ok('Shift with its letter does the same, and the letter then puts it back', keyed.struck === '1' && !keyed.answered && unkeyed.struck === '' && !unkeyed.answered, JSON.stringify([keyed.struck, unkeyed.struck]));
+    await press(0, 60); await afterRender(p, () => S.answered, { label: 'the answer' });
+    ok('and a tap on any other still answers', await p.evaluate(() => S.answered && S.selected === 0));
+    await p.evaluate(() => { startMock(); }); await afterRender(p, () => S.screen === 'mock' && !!document.querySelector('.mock-opt'), { label: 'a mock block' }); await transitionDone(p); await quiet(p);
+    await press(1, 700); const mock = await look();
+    const picked = () => p.evaluate(() => S.mock.sel[S.mock.i]);
+    const none = await picked(); await press(0, 60);
+    ok('in a mock block too: held, ruled out and not chosen; another tapped, chosen', mock.struck === '1' && none === undefined && await picked() === 0, JSON.stringify([mock.struck, none]));
+    await ctx.close();
   }
 
   head('the master Apex Brain, the keys and the pencil');

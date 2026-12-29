@@ -14,7 +14,7 @@
 
    env: figPs() and setFigPs() (the open viewer, or the ticket of one opening: the page keeps it, and verify-chatfigs and
    verify-apexpage read it), closePeek, syncHomeMotion, figLib (PhotoSwipe, loaded), figMeasure (a figure's size, or
-   broken), figZoomBy, figFit and figSyncZoom (src/ui/figzoom.js, through the page's names), step() (FIG_STEP), err()
+   broken), figZoomBy, figFit and figSyncZoom (src/ui/figzoom.js, through the page's names), calipers(ps) (src/ui/figcalipers.js; optional), step() (FIG_STEP), err()
    (FIG_ERR), e (the page's escaper) and toast; and, for the three ways one opens, openFigures (an arrow into the page's
    name), FigZoom, QBYID, IMGS, S, figLabel and figsHeld (the figures not to be seen before the answer).
 
@@ -108,6 +108,10 @@ function open(list,index,env,trigger){
              in the next frame; our own buttons synchronize it immediately. */
           p.on('zoomPanUpdate',show); p.on('change',show); p.on('beforeZoomTo',()=>requestAnimationFrame(show)); }});
       btn('figv-in',10,'Zoom in','<span class="figv-glyph" aria-hidden="true">+</span>',p=>env.figZoomBy(p,env.step()));
+      /* The time calipers (src/ui/figcalipers.js), where the page lends them. */
+      const cal=env.calipers&&env.calipers(ps);
+      if(cal) ps.ui.registerElement({name:'figv-cal',order:7,isButton:true,appendTo:'bar',title:'Calipers',ariaLabel:'Calipers',
+        html:'<span class="figv-glyph figv-calglyph" aria-hidden="true"></span>',onInit:el=>el.setAttribute('aria-pressed','false'),onClick:()=>cal.toggle()});
       btn('figv-fit',11,'Fit to screen','<span class="figv-glyph figv-fitword" aria-hidden="true">Fit</span>',env.figFit);
       ps.ui.registerElement({name:'figv-cap',order:12,isButton:false,appendTo:'root',tagName:'figcaption',
         onInit:(el,p)=>{
