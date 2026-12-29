@@ -163,7 +163,7 @@ head('the questions this session missed');
 {
   const Q = n => ({ id: 'q' + n, ch: n % 2 ? 'Alpha' : 'Beta', n: 10 + n, s: 'Stem ' + n, ci: 0, o: [{ l: 'A', t: 'the right answer' }], ex: 'the explanation' });
   const S = n => state({ quizTotal: 9, quizCorrect: 9 - n, missed: new Set(['q1']) }), of = n => Array.from({ length: n }, (_, i) => Q(i + 1));
-  const rowsIn = h => [...h.matchAll(/<button class="hit" type="button" data-action="([^"]*)" data-qid="([^"]*)">([\s\S]*?)<\/button>/g)].map(m => [m[1], m[2], m[3].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()]);
+  const rowsIn = h => [...h.matchAll(/<button class="hit" type="button" data-action="([^"]*)" data-qid="([^"]*)">\s*<div class="hit-top"><span class="hit-ch">([^<]*)<\/span><\/div>\s*<div class="hit-stem">([^<]*)<\/div><\/button>/g)].map(m => [m[1], m[2], m[3] + ' ' + m[4]]);
   const two = draw(S(2), RECORD(), COLORS, 0, of(2)), r = rowsIn(two);
   ok('a row each, in the order asked: its chapter with its icon, its number and how it begins, which opens it', J(r) === J([['peekMiss', 'E(q1)', '[ch Alpha] E(Alpha) · E(11) E(CLIP150(Stem 1))'], ['peekMiss', 'E(q2)', '[ch Beta] E(Beta) · E(12) E(CLIP150(Stem 2))']]), J(r));
   ok('not the answer, which is about to be asked for again', r.length === 2 && !/the right answer|the explanation/.test(two));
