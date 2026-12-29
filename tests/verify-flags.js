@@ -732,7 +732,7 @@ const RESTORE = `(text) => new Promise((resolve, reject) => {
     await page.evaluate(([a, b]) => { NOTES['NO_SUCH_QUESTION'] = [{ id: 'n1', text: 'a note on a question the bank lost' }]; saveJSON(NOTE_KEY, NOTES); S.flagged = new Set([a]); S.missed = new Set([b]); save(); goStudy(); }, [A, B]);
     await onScreen(page, 'study', { marker: '#annoCard' }); await settle();
     const card = await page.evaluate(() => ({ title: document.querySelector('#annoCard .fc-title').textContent.trim(), h: document.getElementById('annoCard').offsetHeight }));
-    ok('the Annotated card counts the questions with a note or a mark, and not the one the bank lacks', card.title === '3 questions you wrote on', card.title);
+    ok('the Annotated card counts the questions flagged or with a note or a mark, and not the one the bank lacks', card.title === '3 questions flagged or written on', card.title);
     await page.click('#annoCard');
     const up = await reached('annotations') && await drawn('#annoList .anno-row'); await settle();
     const rows = () => page.evaluate(() => [...document.querySelectorAll('#annoList .anno-row')].map(r => ({ id: r.dataset.anno, note: r.querySelector('.anno-text').textContent.trim(), none: r.querySelector('.anno-text').classList.contains('none'),

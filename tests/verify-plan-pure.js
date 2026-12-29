@@ -23,6 +23,7 @@
 'use strict';
 const FSRS = require('../src/core/fsrs.js').FSRS;
 const SP = require('../src/core/studyplan.js').StudyPlan;
+const PStats = (root => { root.FSRS = FSRS; new Function('window', require('fs').readFileSync(require('path').join(__dirname, '..', 'src/core/progressstats.js'), 'utf8'))(root); return root.ProgressStats; })({});
 
 let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
@@ -179,6 +180,13 @@ head('readiness follows the numbers');
   ok('cards all seen today give no retention, and the forecast does not claim one', rf.retention === null && rf.seen === 60 && /You have seen 60 of 120 questions \(50%\)\./.test(rf.text) && !/remember|null/.test(rf.text), rf.text.slice(0, 90));
   const half = {}; pool.slice(0, 60).forEach((q, i) => { half[q.id] = i < 30 ? fresh[q.id] : srs[q.id]; });
   ok('and those seen today do not lift that of the rest', Math.abs(SP.readiness(Object.assign({}, base, { srs: half })).retention - r0.retention) < 1e-9 && r0.retention < 0.999, String(r0.retention));
+  /* A restored card can lack its date (ProgressData accepts it), and an old one its stability. Progress leaves both out;
+     Chapters counted them forgotten, so the two screens gave the same cards 100% and 50%. */
+  const odd = Object.assign({}, half, { [pool[60].id]: { stability: 50, due: day(2), last: null, reps: 1 }, [pool[61].id]: { stability: 50, due: day(2), last: 'not a day', reps: 1 }, [pool[62].id]: { due: day(2), last: day(-3), reps: 1 } });
+  const both = o => [SP.readiness(Object.assign({}, base, { srs: o })).retention, PStats.retention(pool, o, TODAY).percent];
+  const [oddR, oddP] = both(odd), [halfR] = both(half);
+  ok('a card with no date it was seen, or no stability, is left out of retention, and still counted as seen', oddR === halfR && SP.readiness(Object.assign({}, base, { srs: odd })).seen === 63, `${oddR} and ${halfR}`);
+  ok('Chapters and Progress say the same of the same cards', [srs, fresh, half, odd].every(o => { const [a, b] = both(o); return a === null ? b === null : Math.round(a * 100) === b; }), JSON.stringify([srs, fresh, half, odd].map(both)));
   ok('retention is a probability', r0.retention > 0 && r0.retention <= 1, r0.retention.toFixed(2));
   ok('the weakest chapter is the one furthest below the average', r0.weakChapters[0].ch === 'Beta', JSON.stringify(r0.weakChapters.map(w => w.ch)));
   ok('plenty of days and a good pace is ahead', r0.status === 'ahead' && r0.daysLeft === 60, `${r0.status}, ${r0.daysToFinish} days to finish of ${r0.daysLeft}`);

@@ -287,7 +287,10 @@ function settingsApex(env,p=env.AI().provider){
     }
     env.APEX_SHARING().revoke();
     ai[p].key='';ai[p].remember=false;delete ai[p].rememberedBy;env.settingsApex(p);
-    document.getElementById('removeApexKey')?.focus();
+    /* The button pressed goes with the key it removes. The line that says what is connected now takes the keyboard, not the
+       key's field, which would open an iPad's keyboard after a tap. */
+    const status=document.getElementById('apexKeyStatus');
+    if(status){ status.tabIndex=-1; status.focus({preventScroll:true}); }
   };
 }
 

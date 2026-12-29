@@ -9,13 +9,13 @@
      arc(cls, cx, cy, r, frac)                 a progress arc on a circle, the fraction clamped to 0..1
      examLeftText(S, kit)                      what the exam tile says of the days left
 
-       S           the page's state. Read, never changed: chStats, examDate, missed, reviewStreak, srs
+       S           the page's state. Read, never changed: chStats, examDate, flagged, missed, reviewStreak, srs
        CHAPTERS    the bank's chapter names, in the order shown
        CH_COLORS   a chapter's colour, by name; a chapter with none takes the teal (or, on its tile, a
                    lighter teal)
        kit         what the markup uses of the page, under the page's names:
                      CH_SHORT, CH_ICONS, POOL, TOTAL_Q        the bank's tables
-                     NOTES, INK, QBYID                        for how many questions are written on
+                     NOTES, INK, QBYID                        for how many questions are flagged or written on
                      _flagArm                                 whether "Clear all flags" is waiting for its second tap
                      _runsShown                               the topic runs, as the page has just worked them out
                      dueQuestions, startedCount, masteryFor, planNow, recentPerDay, examDaysLeft, flaggedQs,
@@ -198,7 +198,9 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
   </button>`:'';
 
   /* The fellow's own marks: the questions flagged to come back to, and the ones written on (src/core/flagset.js). */
-  const flagN=flaggedQs().length, annoN=FlagSet.annotated(NOTES,INK,QBYID).length;
+  /* The second card opens "Your flags and notes", which lists the flagged questions too, so it counts what that list will hold,
+     in the list's words. It is there only when something is written: flags alone have the card above it. */
+  const flagN=flaggedQs().length, annoN=FlagSet.annotated(NOTES,INK,QBYID).length?FlagSet.annotated(NOTES,INK,QBYID,S.flagged).length:0;
   const flagCard=flagN>0?`<div class="feed-card flag-card" id="flagCard" role="group" aria-label="Flagged questions">
     <div class="fc-top"><span class="fc-badge amber">${icon('flag')} Flagged</span></div>
     <div class="fc-title" id="flagCount">${e(FlagSet.phrase(flagN))}</div>
@@ -208,8 +210,8 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
   </div>`:'';
   const annoCard=annoN>0?`<button class="feed-card anno-card" id="annoCard" type="button" data-action="goAnnotations">
     <div class="fc-top"><span class="fc-badge amber">${icon('pencil')} Annotated</span></div>
-    <div class="fc-title">${annoN} question${annoN===1?'':'s'} you wrote on</div>
-    <div class="fc-sub">Your sticky notes and pencil marks. Find one by what you wrote.</div>
+    <div class="fc-title">${annoN} question${annoN===1?'':'s'} flagged or written on</div>
+    <div class="fc-sub">Your flags, sticky notes and pencil marks. Find one by what you wrote.</div>
     <div class="fc-cta">Open them ${icon('arrow-right','icon-sm')}</div>
   </button>`:'';
 

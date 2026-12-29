@@ -72,7 +72,8 @@ function kitOf(over, asked) {
     chIcon: ch => '[ch ' + ch + ']', chInk: c => 'INK(' + c + ')', e: s => 'E(' + s + ')', icon: (name, cls) => '[icon ' + name + (cls ? ' ' + cls : '') + ']',
   }, over);
 }
-const state = over => Object.assign({ chStats: { Rhythm: { correct: 3, total: 4 } }, examDate: null, missed: new Set(), reviewStreak: 0, srs: {} }, over);
+const FLAGS = new Set(['r2']);
+const state = over => Object.assign({ flagged: FLAGS, chStats: { Rhythm: { correct: 3, total: 4 } }, examDate: null, missed: new Set(), reviewStreak: 0, srs: {} }, over);
 const draw = (over, sOver, asked) => run(() => M.screenHtml(state(sOver), CHAPTERS, COLORS, kitOf(over, asked)));
 const card = (html, cls) => { const a = html.indexOf('feed-card ' + cls); if (a < 0) return ''; const b = html.indexOf('feed-card ', a + 10); return html.slice(a, b < 0 ? undefined : b); };
 const attrsOf = tag => [...tag.replace(/^<[a-z0-9-]+/i, '').matchAll(/([^\s=>"'\/]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?/g)].map(m => m[1].toLowerCase());
@@ -182,7 +183,8 @@ head('topic runs, missed, flagged and annotated: only when there is something');
   ok('flagged: FlagSet\'s phrase, through e(), going through them by startFlagged', g1(fl, /id="flagCount">([^<]*)</) === 'E(PHRASE(2))' && fl.includes('<button class="flag-go" id="flagGo" type="button" data-action="startFlagged">') && !draw().includes('flag-card'));
   ok('"Clear all flags", and once tapped, "Tap again to clear all 2"', fl.includes('<button class="flag-quiet" id="flagClear" type="button" data-action="clearFlags">Clear all flags</button>') && armed.includes('<button class="flag-quiet arm" id="flagClear" type="button" data-action="clearFlags">Tap again to clear all 2</button>'));
   const asked = [], an = card(draw({ FlagSet: { annotated: (...a) => { asked.push(a); return [1, 2, 3]; }, phrase: String } }), 'anno-card'), one = card(draw({ FlagSet: { annotated: () => [1], phrase: String } }), 'anno-card');
-  ok('annotated: FlagSet is asked of the notes, the ink and the bank; how many, opening them', an.includes('3 questions you wrote on') && one.includes('1 question you wrote on') && an.startsWith('feed-card anno-card" id="annoCard" type="button" data-action="goAnnotations">') && asked.length === 1 && asked[0].length === 3 && !draw().includes('anno-card'));
+  ok('annotated: FlagSet is asked of the notes, the ink, the bank and the flags, as the list it opens asks; how many, in the list\'s words, opening them', an.includes('3 questions flagged or written on') && one.includes('1 question flagged or written on') && an.startsWith('feed-card anno-card" id="annoCard" type="button" data-action="goAnnotations">') && asked.length === 2 && asked[0].length === 3 && asked[1].length === 4 && asked[1][3] === FLAGS && !draw().includes('anno-card'));
+  ok('with flags alone there is no card: the flagged card is theirs', !draw({ FlagSet: { annotated: (n, i, b, flags) => (flags ? [1, 2] : []), phrase: String } }).includes('anno-card'));
   const all = card(draw(), 'all-card');
   ok('shuffle the whole bank, by startAll, saying how many', all.startsWith('feed-card all-card" data-action="startAll">') && all.includes('Shuffle all 5'));
   ok('the head goes back, by the goHome action, named for the page of Home that opens, or Home; and it says how many questions and chapters', draw().includes('<button class="study-back" type="button" data-action="goHome">[icon arrow-left icon-sm] Labs</button>') && draw({ back: undefined }).includes('[icon arrow-left icon-sm] Home</button>') && draw().includes('<h1 class="page-title">Chapters</h1>') && draw().includes('<p class="page-sub">5 questions across 2 chapters'));
@@ -204,7 +206,7 @@ const KIT_READS = new Set(), S_READS = new Set();
   const kit = kitOf({ _runsShown: [{ ch: 'Rhythm', shared: ['x'], ids: ['r1', 'r2', 'r3'] }], flaggedQs: () => [1], FlagSet: { annotated: () => [1], phrase: String } });
   const html = run(() => M.screenHtml(watched(S, S_READS, 'S'), CHAPTERS, COLORS, watched(kit, KIT_READS, 'kit')));
   const names = s => [...s].sort().join(' ');
-  ok('of the state it reads chStats, examDate, missed, reviewStreak and srs', !html.startsWith('THREW') && names(S_READS) === 'chStats examDate missed reviewStreak srs', names(S_READS));
+  ok('of the state it reads chStats, examDate, flagged, missed, reviewStreak and srs', !html.startsWith('THREW') && names(S_READS) === 'chStats examDate flagged missed reviewStreak srs', names(S_READS));
   ok('of the kit, the names below and nothing else', names(KIT_READS) === 'CH_ICONS CH_SHORT FSRS FlagSet INK NOTES POOL QBYID StudyPlan TOTAL_Q _flagArm _runsShown back chIcon chInk dueQuestions e examDaysLeft firstTries flaggedQs icon masteryFor planNow recentPerDay startedCount todayISO', names(KIT_READS));
   ok('it sets, deletes and defines nothing on either', !html.startsWith('THREW') && wrote.length === 0, wrote.join(', ') || 'nothing');
   const deep = o => { if (o && typeof o === 'object' && !(o instanceof Set)) { Object.values(o).forEach(deep); Object.freeze(o); } return o; };
@@ -235,7 +237,7 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'study.js'), 'utf8'));
   ok('run() reads the runs from STUDY_RUNS.shown, where build() put them, through STUDY_STATE', MOD.split('const r=env.study().runs[i];').length === 2 && count('get runs(){ return STUDY_RUNS.shown; }') === 1 && MOD.split('env.runs().shown=env.runsNow();').length === 2);
   ok('arc() and examLeftText() are no longer the page\'s', count('function arc(') === 0 && count('function examLeftText(') === 0 && !/[^.\w$]arc\(/.test(page) && !/[^.\w$]examLeftText\(/.test(page));
-  const WORDS = ['Spaced repetition', 'Same topic, back to back', 'to reclaim', 'Tap again to clear all', 'you wrote on', 'Shuffle all', 'Your exam is tomorrow', 'data-frac="${f.toFixed(4)}"'];
+  const WORDS = ['Spaced repetition', 'Same topic, back to back', 'to reclaim', 'Tap again to clear all', 'flagged or written on', 'Shuffle all', 'Your exam is tomorrow', 'data-frac="${f.toFixed(4)}"'];
   ok('and the screen\'s own words are no longer in the page', WORDS.every(t => count(t) === 0), WORDS.map(t => count(t)).join(' '));
   const all = draw({ _runsShown: [{ ch: 'Rhythm', shared: [], ids: ['r1', 'r2', 'r3'] }], flaggedQs: () => [1], FlagSet: { annotated: () => [1], phrase: String } }, { missed: new Set(['a']), examDate: '2026-12-01' });
   const actions = [...new Set(actionsOf(all))].sort();
@@ -275,7 +277,7 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   const ctx = { Date: FixedDate, CHAPTERS: ['Rhythm', 'Valves & more'], CH_COLORS: { Rhythm: '#6366F1' }, CH_SHORT: { Rhythm: 'Rh' }, CH_ICONS: {}, TOTAL_Q: 6, NOTES: { v1: [{ id: 'n1', text: 'a note' }] }, INK: {}, _flagArm: false, themeIsDark: () => false,
     POOL: pool, QBYID: Object.fromEntries(pool.map(q => [q.id, q])),
     LOG: [['a4', 0], ['a5', 1], ['a4', 1, 1], ['a4', 1, 1]].map(([q, right, had], t) => ({ t, q, ch: 'Rhythm', m: 'practice', ok: right, s: had ? 4 : null, ivl: had ? 4 : 0, reps: had ? 1 : 0 })),   // a4 missed at first, right twice since
-    S: { srs: { a1: { stability: 10, difficulty: 5, last: '2026-11-10', due: '2026-11-14', reps: 2, lapses: 0, state: 2 } }, practice: { a4: { n: 3, c: 2, t: 1 }, a5: { n: 1, c: 1, t: 1 } }, chStats: { Rhythm: { correct: 3, total: 4 } }, daily: {}, missed: new Set(['a2']), flagged: new Set(['v1']), examDate: '2026-11-25', reviewStreak: 0 } };
+    S: { srs: { a1: { stability: 10, difficulty: 5, last: '2026-11-10', due: '2026-11-14', reps: 2, lapses: 0, state: 2 } }, practice: { a4: { n: 3, c: 2, t: 1 }, a5: { n: 1, c: 1, t: 1 } }, chStats: { Rhythm: { correct: 3, total: 4 } }, daily: {}, missed: new Set(['a2']), flagged: new Set(['a3']), examDate: '2026-11-25', reviewStreak: 0 } };
   const defaultAccent = g1(read('app/css/tokens.css'), /--chapter-default:(#[0-9A-Fa-f]{6});/);
   ctx.document = { documentElement: {} };
   ctx.getComputedStyle = root => ({
@@ -288,7 +290,7 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   const loaded = ask(['fsrs', 'calib', 'studyplan', 'reviewqueue', 'topicrun', 'flagset', 'progressstats'].map(m => read('src/core/' + m + '.js')).join('\n') + '\n' + parts + '\n' + read('src/app/study.js') + '\n' + own + '\n"loaded"');
   const html = String(ask('buildStudy()'));
   ok('the page\'s own lines draw the screen over the real modules', loaded === 'loaded' && !html.startsWith('THREW') && html.includes('study-wrap'), String(loaded).slice(0, 80) + ' · ' + html.slice(0, 60));
-  ok('one card is due (a1, due yesterday), one missed, one flagged and one written on', card(html, 'review-card').includes('1 card ready') && card(html, 'miss-card').includes('1 to reclaim') && g1(html, /id="flagCount">([^<]*)</) === '1 question flagged' && card(html, 'anno-card').includes('1 question you wrote on'), [g1(html, /<div class="fc-title">([^<]*)</), g1(html, /id="flagCount">([^<]*)</)].join(' · '));
+  ok('one card is due (a1, due yesterday), one missed, one flagged, and the list of two that the flagged and the written on make', card(html, 'review-card').includes('1 card ready') && card(html, 'miss-card').includes('1 to reclaim') && g1(html, /id="flagCount">([^<]*)</) === '1 question flagged' && card(html, 'anno-card').includes('2 questions flagged or written on'), [g1(html, /<div class="fc-title">([^<]*)</), g1(html, /id="flagCount">([^<]*)</)].join(' · '));
   ok('the exam is ten days off on the reader\'s calendar, and the tile says so', g1(html, /id="examDays">([^<]*)</) === '10' && g1(html, /id="examLeft">([^<]*)</) === '10 days to your exam', g1(html, /id="examLeft">([^<]*)</));
   ok('the chapter\'s name is escaped by the page\'s e(), and a chapter with no colour takes the lighter teal on its tile', html.includes('<span class="ct-name">Valves &amp; more</span>') && defaultAccent === '#5EEAD4' && html.includes('style="--accent:var(--chapter-default);--ch-ink:#3a8b88"'));
   ok('and of four answers, three right, the tile says the two first tries, one right', html.includes('50% at first try<b>'), g1(html, /class="ct-foot">([^<]*)</));
