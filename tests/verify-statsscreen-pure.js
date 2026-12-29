@@ -763,6 +763,33 @@ const figures = (async () => {
        J(safe(() => M.figures({ q: ['constructor', '__proto__', 'constructor'] })))); }
 
   head('the figures card: the download');
+  { const w = make({ urls: ['a'] }), match = w.env.match;
+    let finish;
+    w.env.match = () => new Promise(resolve => { finish = resolve; });
+    const old = M.countFigures(w.env);
+    w.env.match = match;
+    await M.download(w.env);
+    const before = w.log.length;
+    finish(undefined);
+    await old;
+    ok('a late survey cannot erase a completed download or repaint its card',
+       w.job().have === 1 && w.log.length === before, J(w.job())); }
+  { const w = make({ urls: ['a'], job: { busy: true, have: 1 } });
+    await M.countFigures(w.env);
+    ok('a deferred survey starting during a download leaves its count alone',
+       w.job().have === 1 && !w.log.some(l => l.startsWith('match ')), J(w.log)); }
+  { const w = make({ urls: ['a', 'b'], cache: { a: 'img', b: 'img' }, job: { bad: 1, unsaved: 1 } });
+    await M.countFigures(w.env);
+    ok('a complete recount clears earlier download warnings once all figures are present',
+       w.job().have === 2 && !w.job().bad && !w.job().unsaved, J(w.job())); }
+  { const urls = Array.from({ length: 51 }, (_, k) => 'q' + k);
+    const w = make({ urls, cache: { q0: 'img', q24: 'img', q50: 'img' } });
+    const run = M.download(w.env);
+    const first = w.log.filter(l => l.startsWith('match ')).length;
+    await run;
+    ok('the download starts with a bounded batch of cache reads and fetches only missing figures in order',
+       first === 24 && w.most() === 24 && J(w.fetched.map(f => f.split(' ')[0])) === J(urls.filter((_, i) => ![0, 24, 50].includes(i))),
+       first + ' in first batch, ' + w.most() + ' peak'); }
   { const w = make({ capable: false, urls: ['a'] }); const got = await M.download(w.env);
     ok('where the figures cannot be kept, it does nothing', got === undefined && J(w.log) === J(['capable']) && w.fetched.length === 0, J(w.log)); }
   { const w = make({ urls: ['a'], job: { busy: true, have: 3 } }); await M.download(w.env);
@@ -834,6 +861,9 @@ const figures = (async () => {
   ok('figures downloaded but not saved are said out loud, apart from bad replies',
      (p => p.v === '2 of 4 figures here' && /2 downloaded but not saved for offline use/.test(p.n) && p.bad === true)(paintWith({ counted: true, have: 2, total: 4, unsaved: 2 })), J(paintWith({ counted: true, have: 2, total: 4, unsaved: 2 })));
   ok('all here while still running: the button stays Stop and tappable', (p => p.b === 'Stop' && p.x === false && p.all === true)(paintWith({ counted: true, have: 8, total: 8, busy: true })), J(paintWith({ counted: true, have: 8, total: 8, busy: true })));
+  { const p = paintWith({ counted: true, have: 8, total: 8, busy: true });
+    ok('received images are still being checked until the cache recount finishes',
+       /checking/i.test(p.v) && !/whole bank|works with no network/i.test(p.n), J(p)); }
   ok('a card without its parts is left alone, and nothing throws', run(() => M.paintFigures({ getElementById: () => ({ classList: { toggle() {} }, querySelector: () => null }) }, { offline: () => ({ job: { counted: true, have: 1, total: 2 } }) })) === 'undefined');
 
   head('the figures card: the page\'s lines');

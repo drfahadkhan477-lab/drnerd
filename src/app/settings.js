@@ -112,9 +112,10 @@ function offlineState(f){
 function askWorker(target,ms,type){
   return new Promise(done=>{
     let ch;try{ch=new MessageChannel();}catch(_){return done(null);}
-    const t=setTimeout(()=>done(null),ms);
-    ch.port1.onmessage=ev=>{clearTimeout(t);done(ev.data&&!ev.data.error?ev.data:null);};
-    try{target.postMessage({type:type||'systole-offline'},[ch.port2]);}catch(_){clearTimeout(t);done(null);}
+    const finish=value=>{clearTimeout(t);ch.port1.close();done(value);};
+    const t=setTimeout(()=>finish(null),ms);
+    ch.port1.onmessage=ev=>finish(ev.data&&!ev.data.error?ev.data:null);
+    try{target.postMessage({type:type||'systole-offline'},[ch.port2]);}catch(_){finish(null);}
   });
 }
 async function offlineFacts(){
@@ -140,8 +141,12 @@ async function retryOffline(){
     const reg=await sw.register('sw.js');window.SYSTOLE_SW_FAILED='';
     await reg.update().catch(()=>{});
     const w=reg.installing||reg.waiting;
-    if(w) await new Promise(done=>{const t=setTimeout(done,30000);
-      w.addEventListener('statechange',()=>{if(w.state==='activated'||w.state==='redundant'){clearTimeout(t);done();}});});
+    if(w) await new Promise(done=>{
+      const finish=()=>{clearTimeout(t);w.removeEventListener('statechange',check);done();};
+      const check=()=>{if(w.state==='activated'||w.state==='redundant') finish();};
+      const t=setTimeout(finish,30000);
+      w.addEventListener('statechange',check);check();
+    });
     /* No new worker: this one is current, and only it can fetch what it lost (sw.js, "SAVE AGAIN"). */
     else if(reg.active) await askWorker(reg.active,30000,'systole-offline-repair');
   }catch(err){window.SYSTOLE_SW_FAILED=(err&&err.name)||'Error';}
@@ -156,8 +161,11 @@ function settingsOffline(env){
     const btn=document.createElement('button');btn.type='button';btn.className='btn';btn.id='settingsOfflineAct';btn.textContent=label;
     btn.onclick=()=>{
       if(v.action==='reload'){location.reload();return;}
-      btn.disabled=true;cell.textContent='Checking…';
-      (v.action==='retry'?retryOffline():Promise.resolve()).then(()=>settingsOffline(env));
+      const focused=document.activeElement===btn;
+      delete cell.dataset.state;
+      cell.textContent='Checking…';
+      if(focused) cell.focus({preventScroll:true});
+      (v.action==='retry'?retryOffline():Promise.resolve()).then(()=>{if(cell.isConnected) settingsOffline(env);});
     };
     cell.append(' ',btn);
   });
@@ -169,12 +177,31 @@ function settingsDevice(env){
   const st=env.buildStamp(), installed=document.documentElement.classList.contains('installed');
   const kind=location.protocol==='file:'?'Single file':(installed?'Home Screen app':'Browser tab');
   const row=(k,v,id)=>`<div><dt>${k}</dt><dd${id?` id="${id}"`:''}>${e(String(v))}</dd></div>`;
+  const connection=()=>navigator.onLine===false?'Offline now':'Online';
+  const screenSize=()=>Math.round(innerWidth)+' × '+Math.round(innerHeight)+' points at '+(devicePixelRatio||1)+'×';
   box.innerHTML=row('Systole',st?(st.release?'Release '+st.release:'Build '+st.build):'Development build')+
     (st?row('Build',st.build+' · commit '+st.commit):'')+row('Running as',kind)+
-    row('Offline use','checking…','settingsOffline')+row('Connection',navigator.onLine===false?'Offline now':'Online','settingsConnection')+
+    row('Offline use','checking…','settingsOffline')+row('Connection',connection(),'settingsConnection')+
     row('Question bank',(env.BANK()&&env.BANK().name?env.BANK().name+' · ':'')+env.TOTAL_Q()+' questions in '+env.CHAPTERS().length+' chapters')+
     row('Storage',env.storageLine())+row('Space used','measuring…','settingsSpace')+
-    row('Screen',Math.round(innerWidth)+' × '+Math.round(innerHeight)+' points at '+(devicePixelRatio||1)+'×');
+    row('Screen',screenSize(),'settingsScreen');
+  /* Keep the open sheet current without rebuilding its controls or asking
+     the worker to read every cache entry again on each resize. */
+  const offline=document.getElementById('settingsOffline'), link=document.getElementById('settingsConnection');
+  const size=document.getElementById('settingsScreen');
+  offline.tabIndex=-1;
+  offline.setAttribute('aria-live','polite');
+  link.setAttribute('aria-live','polite');
+  const updateLink=()=>{link.textContent=connection();};
+  const updateSize=()=>{size.textContent=screenSize();};
+  window.addEventListener('online',updateLink);
+  window.addEventListener('offline',updateLink);
+  window.addEventListener('resize',updateSize);
+  document.addEventListener('settings-close',()=>{
+    window.removeEventListener('online',updateLink);
+    window.removeEventListener('offline',updateLink);
+    window.removeEventListener('resize',updateSize);
+  },{once:true});
   settingsOffline(env);
   const mb=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':Math.max(0.1,n/1e6).toFixed(1)+' MB';
   const space=document.getElementById('settingsSpace');
