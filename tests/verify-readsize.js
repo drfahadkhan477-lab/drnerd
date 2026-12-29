@@ -653,6 +653,9 @@ const FACTORS = [1, 1.125, 1.25, 1.4];
           const se = document.scrollingElement, app = document.getElementById('app'), frame = () => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
           for (let i = 0, was = -1; i < 40 && se.scrollHeight + app.scrollHeight !== was; i++) {
             was = se.scrollHeight + app.scrollHeight; se.scrollTop = se.scrollHeight; app.scrollTop = app.scrollHeight; await frame(); await frame(); }
+          /* Scrolled down, a list's Apex button has stepped aside (src/app/page.js, fabAside). The keyboard brings it back wherever
+             the list is, the end included, so it is brought back that way: the end must be clear of it then too. */
+          document.getElementById('aiFab').focus({ preventScroll: true }); await frame();
           const ctl = [document.querySelector('#rail:not(.hidden)'), document.getElementById('aiFab')].filter(el => {
             if (!el) return false; const cs = getComputedStyle(el), b = el.getBoundingClientRect();
             return cs.display !== 'none' && cs.visibility === 'visible' && +cs.opacity > 0 && b.width > 2; });
