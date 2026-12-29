@@ -142,6 +142,8 @@ function renderNow(env){
   /* on-home is set before the bar is drawn: gnavSync measures the bar's room, and Home's rules for it (a wider padding,
      the italic subtitle) still applied when leaving Home, so an inner screen kept a capsule judged by Home's bar. */
   document.body.classList.toggle('on-home',S.screen==='home');
+  document.body.classList.toggle('on-report',S.screen==='results'||S.screen==='mockreport');
+  if(moved) document.body.classList.remove('fab-aside');
   document.body.classList.toggle('on-echo',S.screen==='echo');   /* the Apex button is a circle there (echo.css) */
   if(bar){ bar.innerHTML=env.buildNav(); env.gnavSync(); }
   /* Which screen is up, readable from CSS. The home screen is cards and wants
@@ -546,9 +548,29 @@ function focusEl(sel){
   if(el){ try{ el.focus({preventScroll:true}); }catch(_){ el.focus(); } }
 }
 
+/* The Apex button floats over the end of a list, where its numbers are (design review, December 2026). Scrolled down it steps
+   aside, and a scroll up, or the top, brings it back; so does the keyboard reaching it (gnav.css). Not where a question is
+   read, where it says the place, nor on Home and the instruments, which do not run under it; and Results and the mock
+   report do without it (body.on-report, below), since their numbers start at the top and Results has its own way to Apex. One listener, capturing, since #app scrolls an iPad held upright and .home-page its own page. */
+const LISTS=['stats','study','search','refs','notesearch','annotations','memory','sessions','book'];
+function fabAside(doc,env){
+  let last=0,on=null,was='';
+  doc.addEventListener('scroll',ev=>{
+    const t=ev.target===doc?doc.scrollingElement:ev.target, S=env.S();
+    if(!t) return;
+    const list=t.id==='homePage1'||((t===doc.scrollingElement||t.id==='app')&&LISTS.includes(S.screen));
+    if(!list){ if(t.id==='homePager') doc.body.classList.remove('fab-aside'); return; }
+    const y=t.scrollTop; if(t!==on||was!==S.screen){ on=t; was=S.screen; last=0; }   // a new screen starts from its top
+    if(y<8||y<last-6) doc.body.classList.remove('fab-aside');
+    else if(y>last+6) doc.body.classList.add('fab-aside');
+    else return;
+    last=y;
+  },{capture:true,passive:true});
+}
+
 function goHome(env){if(typeof env.closePeek==='function')env.closePeek();
   Object.assign(env.S(),{screen:'home',selected:null,answered:false,zoomed:-1});env.render();env.toTop();}
 
-root.Page = { focusEl, goHome, toast, top, applyTheme, render, renderNow, display, TOAST_MS,
+root.Page = { focusEl, fabAside, goHome, toast, top, applyTheme, render, renderNow, display, TOAST_MS,
   readSize, applyReadSize, setReadSize, readWidth, applyReadWidth, setReadWidth, clearTune, readingAnchor, displaySettings, scheduleDisplay, applyFocus, toggleFocusMode, notifyThemeRenderers, themeSystemChanged, watchSystemTheme, setTheme, toggleLightDark, autoPair, setAutoPair, glassSync, inert, keysSeen, chInk, dismissSplash, crash, settle, mountScrollReveal, buildScreen, mountChapterBars, attachEvents };
 })(typeof window !== 'undefined' ? window : this);

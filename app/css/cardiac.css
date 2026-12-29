@@ -769,7 +769,7 @@ html[data-palette="contrast"] .door{background:var(--card)}
   mask-image:linear-gradient(90deg,black 92%,transparent)}
 .story-rail::-webkit-scrollbar{display:none}
 .story{flex:0 0 auto;background:none;border:none;cursor:pointer;padding:0;
-  display:flex;flex-direction:column;align-items:center;gap:5px;width:66px;
+  display:flex;flex-direction:column;align-items:center;gap:5px;width:84px;
   animation:popIn .4s var(--spring) .10s both}
 .story:nth-child(2){animation-delay:.13s}.story:nth-child(3){animation-delay:.16s}
 .story:nth-child(4){animation-delay:.19s}.story:nth-child(5){animation-delay:.22s}
@@ -779,7 +779,7 @@ html[data-palette="contrast"] .door{background:var(--card)}
 .story-ico{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;
   font-size:var(--t-h3)}
 .story-lbl{font-size:var(--t-tiny);font-weight:600;color:var(--muted);text-align:center;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:66px}
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:84px}
 .story:active .story-ring{transform:scale(.93);transition:transform .16s var(--spring)}
 
 /* ── feed cards ── */
@@ -801,6 +801,9 @@ html[data-palette="contrast"] .door{background:var(--card)}
 .fc-sub{font-size:var(--t-meta);color:var(--muted);line-height:1.5}
 .fc-cta{margin-top:10px;font-size:var(--t-meta);font-weight:800;color:var(--teal-ink)}
 .review-card{border-color:var(--hero-edge)}
+/* The day's work, so it reads as the screen's one filled button; the card around it is the same button, and takes the tap. */
+.review-card .fc-cta{display:inline-flex;align-items:center;justify-content:center;gap:var(--s1);min-height:44px;margin-top:var(--s3);padding:0 var(--s5);
+  border-radius:var(--r2);background:var(--primary);color:var(--on-primary)}
 .review-card.live{border-color:var(--teal)}
 .review-card.live .fc-badge{color:var(--teal-ink);border-color:var(--teal);background:var(--green-bg)}
 .fc-glow{position:absolute;top:-50%;right:-20%;bottom:-50%;left:-20%;z-index:0;pointer-events:none;opacity:0;

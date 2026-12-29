@@ -235,7 +235,7 @@ function settingsApex(env,p=env.AI().provider){
     env.bindSetup(box,()=>settingsProvider,env.settingsApex,()=>env.settingsApex(env.AI().provider),true); return;
   }
   box.innerHTML=env.setupHtml(p)+`<p role="status" id="apexKeyStatus">${env.AI()[p].key?(env.AI()[p].remember===true?'A personal key is saved on this device.'+(env.AI()[p].rememberedBy==='migration'?' It was saved before keys were kept for one session by default; remove it and connect again to keep it for a session only.':''):'A personal key is kept in this tab for this session, not on the device.'):p==='gemini'&&env.apexHosted()?'Using the site connection.':'No personal key saved.'}</p>
-    <button type="button" class="btn" id="removeApexKey">Remove saved key</button>
+    ${env.AI()[p].key?'<button type="button" class="btn" id="removeApexKey">Remove saved key</button>':''}
     <div id="removeApexConfirm" hidden><p>Remove this provider's key from this device and this session?</p>
       <button type="button" class="btn btn-danger" id="confirmRemoveApexKey">Remove key</button>
       <button type="button" class="btn" id="cancelRemoveApexKey">Cancel</button></div>
@@ -243,7 +243,7 @@ function settingsApex(env,p=env.AI().provider){
   env.bindSetup(box,()=>settingsProvider,env.settingsApex,()=>{if(document.getElementById('settingsApex'))env.settingsApex(env.AI().provider);},true);
   const remove=box.querySelector('#removeApexKey'),confirmation=box.querySelector('#removeApexConfirm');
   const cancel=box.querySelector('#cancelRemoveApexKey');
-  remove.onclick=()=>{confirmation.hidden=false;cancel.focus();};
+  if(remove) remove.onclick=()=>{confirmation.hidden=false;cancel.focus();};
   cancel.onclick=()=>{confirmation.hidden=true;remove.focus();};
   box.querySelector('#confirmRemoveApexKey').onclick=()=>{
     // Keep the active connection until the device confirms the new setting.

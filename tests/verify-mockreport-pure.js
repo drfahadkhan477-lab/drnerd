@@ -107,12 +107,12 @@ head('with no block handed in');
 head('the score');
 {
   const s = scoreOf(draw(graded({ pct: 70 })));
-  ok('the percent is the one the grade gives, of the whole block, and the ring says it to a screen reader', s.pct === '70%' && s.said === 'Score 70 percent' && s.label === 'Mock block', J([s.pct, s.said, s.label]));
-  const band = p => { const x = scoreOf(draw(graded({ pct: p }))); return [x.stroke, x.ink, x.msg].join(' | '); };
-  const GREEN = 'var(--green) | INK(var(--green)) | [icon trophy icon-lg] Outstanding!', AMBER = 'var(--amber) | INK(var(--amber)) | [icon target icon-lg] Good Progress!', RED = 'var(--red) | INK(var(--red)) | [icon book icon-lg] Keep Studying!';
-  ok('80 and over is green, a trophy and "Outstanding!", and the figures are in the ink of the colour', band(80) === GREEN && band(100) === GREEN, band(80));
-  ok('60 to 79 is amber, a target and "Good Progress!"', band(79) === AMBER && band(60) === AMBER, band(79) + ' · ' + band(60));
-  ok('under 60 is red, a book and "Keep Studying!"', band(59) === RED && band(0) === RED, band(59));
+  ok('the percent is the one the grade gives, of the whole block, and the ring says it to a screen reader', s.pct === '70%' && s.said === 'Score 70 percent' && /<h1 class="score-msg">Mock block: 7 of 10 right<\/h1>/.test(draw(graded({ pct: 70 }))), J([s.pct, s.said]));
+  const band = p => { const x = scoreOf(draw(graded({ pct: p }))); return [x.stroke, x.ink].join(' | '); };
+  const GREEN = 'var(--green) | INK(var(--green))', AMBER = 'var(--amber) | INK(var(--amber))', RED = 'var(--red) | INK(var(--red))';
+  ok('80 and over is green, and the figures are in the ink of the colour', band(80) === GREEN && band(100) === GREEN, band(80));
+  ok('60 to 79 is amber', band(79) === AMBER && band(60) === AMBER, band(79) + ' · ' + band(60));
+  ok('under 60 is red, and no score is cheered or urged', !/Outstanding|Progress!|Studying/.test([0, 60, 100].map(p => draw(graded({ pct: p }))).join('')) && band(59) === RED && band(0) === RED, band(59));
   const circ = 2 * Math.PI * 50, ring = p => { const x = scoreOf(draw(graded({ pct: p }))); return [Number(x.dash), Number(x.offset)]; };
   const near = (a, b) => Math.abs(a - b) < 1e-9;
   ok('the ring is drawn to the same percent: all of it at 100, none at 0, three tenths left at 70',
@@ -129,6 +129,8 @@ head('the time');
   ok('then about how many seconds a question, to the nearest; and nothing of it for a block with no questions',
      t({ limitMs: null, avgMs: 12500 }) === 'E(CLOCK(125000), no time limit) · about 13 s a question' && t({ limitMs: null, avgMs: 12400 }).endsWith(' · about 12 s a question') && t({ limitMs: null, avgMs: 0 }).endsWith(' · about 0 s a question') && t({ limitMs: null, avgMs: null }) === 'E(CLOCK(125000), no time limit)',
      t({ limitMs: null, avgMs: 12500 }));
+  ok('nor for one where nothing was answered: "about 0 s a question" was said of it', t({ limitMs: null, avgMs: 400, correct: 0, wrong: 0, skipped: 10 }) === 'E(CLOCK(125000), no time limit)', t({ limitMs: null, avgMs: 400, correct: 0, wrong: 0, skipped: 10 }));
+  { const h = draw(graded({ byCh: [{ ch: 'Rhythm', n: 3, correct: 1 }] })); ok('the score, then what to do, then the rows', h.indexOf('score-hero') > 0 && h.indexOf('score-hero') < h.indexOf('results-btns') && h.indexOf('results-btns') < h.indexOf('mock-chrow')); }
 }
 
 head('the flags, and the slowest');
@@ -277,8 +279,8 @@ head('the page hands the module what it has, and keeps what the buttons name');
   ok('the time is the real clock\'s: two minutes five of the seven and a half the block allowed, about 25 s a question', timeOf(html) === '02:05 of 07:30 · about 25 s a question', timeOf(html));
   ok('a chapter each, the weakest first, a question the bank no longer has under "Other", and a name escaped by the page\'s e()',
      J(rows.map(r => [r.name, r.count, r.pct])) === J([['Other', '0/1', '0%'], ['Rhythm', '1/2', '50%'], ['Valves &amp; more', '1/2', '50%']]) && rows[1].accent === '#6366F1' && rows[2].accent === 'var(--teal)', J(rows.map(r => [r.name, r.count, r.pct])));
-  ok('the icons are the page\'s: the chapter\'s own, a pin for a chapter with none, and the book for a red score',
-     html.includes('<span class="chp-icon"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg></span>') && html.includes('<use href="#i-pin">') && html.includes('<svg class="icon icon-lg" aria-hidden="true"><use href="#i-book"></use></svg> Keep Studying!'));
+  ok('the icons are the page\'s: the chapter\'s own, and a pin for a chapter with none',
+     html.includes('<span class="chp-icon"><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg></span>') && html.includes('<use href="#i-pin">'));
   ok('the slowest are by number, short name and time, slowest first', J(slowLines(html).slice(-1)) === J(['<b>Slowest</b> Q2 (Rhythm, 01:01) · Q1 (Rhythm, 00:30) · Q3 (Valves, 00:05)']), J(slowLines(html).slice(-1)));
   const flagNow = () => slowLines(String(ask('buildMockReport()')))[0];
   const kept = flagNow(); ask('S.flagged.delete("r2")'); const dropped = flagNow();

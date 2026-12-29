@@ -197,6 +197,14 @@ function sessionMisses(S){
   const qs=S.questions||[], as=S.answers||{};
   return qs.filter((q,i)=>{ const a=as[i]; return !!q&&!!a&&a.selected!=null&&a.selected!==q.ci&&!isRetry(qs,i); });
 }
+/* How this session went, chapter by chapter, in the order it met them: [{ ch, correct, total }], each question once, by its
+   first answer. A question left unanswered is in none. Read from S alone. */
+function sessionChapters(S){
+  const qs=S.questions||[], as=S.answers||{}, by=new Map();
+  qs.forEach((q,i)=>{ const a=as[i]; if(!q||!a||a.selected==null||isRetry(qs,i)) return;
+    const c=by.get(q.ch)||{ch:q.ch,correct:0,total:0}; c.total++; if(a.selected===q.ci) c.correct++; by.set(q.ch,c); });
+  return [...by.values()];
+}
 /* The heart a question is about, in Echo Studio: by its topic tags, or else its chapter's hearts, said to be the chapter's
    (src/core/echostudy.js, which never reads the question's text). Nothing where neither names one. */
 function heartLink(q,e,icon){
@@ -656,6 +664,6 @@ function restartQuiz(env){
   env.startQuiz(ch,mode);
 }
 
-root.QuizScreen = { screenHtml, sessionName, sessionMisses, retrySession, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figsWaiting, figsHeld, figuresHtml, start, select, next, prev, goTo,
+root.QuizScreen = { screenHtml, sessionName, sessionMisses, sessionChapters, retrySession, cfRowHtml: cfRow, missRowHtml: missRow, figLabel, figsWaiting, figsHeld, figuresHtml, start, select, next, prev, goTo,
   confidence, missReason, flag, paintFlag, rate, zoom, installKeys, startAdhocQuiz, jumpTo, restoreQuizState, clearAnnounce, markShown, restartQuiz, hapticAnswer, recordAnswer, seedFirstCard, announceResult };
 })(typeof window !== 'undefined' ? window : this);

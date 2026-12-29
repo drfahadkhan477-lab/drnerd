@@ -280,7 +280,7 @@ html[data-theme="light"][data-palette="paper"]{
   /* The mechanical heart's stage: lit from its own sienna lamp. */
   --stage-glow:rgba(166,89,63,.20);
   /* Its Labs cards and Home's doors: earth pigments: verdigris, indigo dye, oxblood, ochre and plum on a walnut ground. */
-  --lab-ground:#231A12;--lab-rhythm-mid:#1F5A50;--lab-rhythm-end:#2B7262;--lab-echo-mid:#2E2A5E;--lab-echo-end:#463C86;--lab-practice-mid:#6B2318;--lab-practice-end:#8F2F21;--lab-sessions-mid:#5E4210;--lab-sessions-end:#7A5714;--lab-apex-mid:#47285A;--lab-apex-end:#653A80;
+  --lab-ground:#231A12;--lab-rhythm-mid:#1F5A50;--lab-rhythm-end:#2B7262;--lab-apex-mid:#47285A;--lab-apex-end:#653A80;
 }
 
 /* Nocturne and Monitor, the two moods the owner asked back (December 2026), rebuilt rather than restored. Each is a
@@ -355,7 +355,7 @@ html[data-theme="light"][data-palette="flexoki"]{
   --aura-1:rgba(36,131,123,.14);--aura-2:rgba(173,131,1,.14);--aura-3:rgba(188,82,21,.10);
   --green-ink:#4A5E08;
   /* Its Labs cards and Home's doors: earth pigments: verdigris, indigo dye, oxblood, ochre and plum on a walnut ground. */
-  --lab-ground:#231A12;--lab-rhythm-mid:#1F5A50;--lab-rhythm-end:#2B7262;--lab-echo-mid:#2E2A5E;--lab-echo-end:#463C86;--lab-practice-mid:#6B2318;--lab-practice-end:#8F2F21;--lab-sessions-mid:#5E4210;--lab-sessions-end:#7A5714;--lab-apex-mid:#47285A;--lab-apex-end:#653A80;
+  --lab-ground:#231A12;--lab-rhythm-mid:#1F5A50;--lab-rhythm-end:#2B7262;--lab-apex-mid:#47285A;--lab-apex-end:#653A80;
 }
 /* Flexoki Dark: the same inks on its black, the raised surface its ui tone. */
 html[data-theme="dark"][data-palette="flexokidark"]{
@@ -377,7 +377,7 @@ html[data-theme="dark"][data-palette="flexokidark"]{
   /* The mechanical heart's stage: rims the brass in its cyan. */
   --brass-rim:#3AA99F;
   /* Its Labs cards and Home's doors: earth pigments: verdigris, indigo dye, oxblood, ochre and plum on a walnut ground. */
-  --lab-ground:#231A12;--lab-rhythm-mid:#1F5A50;--lab-rhythm-end:#2B7262;--lab-echo-mid:#2E2A5E;--lab-echo-end:#463C86;--lab-practice-mid:#6B2318;--lab-practice-end:#8F2F21;--lab-sessions-mid:#5E4210;--lab-sessions-end:#7A5714;--lab-apex-mid:#47285A;--lab-apex-end:#653A80;
+  --lab-ground:#231A12;--lab-rhythm-mid:#1F5A50;--lab-rhythm-end:#2B7262;--lab-apex-mid:#47285A;--lab-apex-end:#653A80;
 }
 /* Catppuccin Latte (MIT; catppuccin.com): its base as the cards, mantle as the page, blue as the accent. */
 html[data-theme="light"][data-palette="latte"]{
@@ -390,7 +390,7 @@ html[data-theme="light"][data-palette="latte"]{
   --glass:rgba(239,241,245,.84);
   --aura-1:rgba(30,102,245,.14);--aura-2:rgba(136,57,239,.12);--aura-3:rgba(234,118,203,.10);
   /* Its Labs cards and Home's doors: Catppuccin's teal, mauve, red, peach and lavender, deepened for white type. */
-  --lab-ground:#1E1E2E;--lab-rhythm-mid:#0E5F64;--lab-rhythm-end:#11767C;--lab-echo-mid:#5B24A8;--lab-echo-end:#7130D0;--lab-practice-mid:#9A1D33;--lab-practice-end:#B8163A;--lab-sessions-mid:#8E3C08;--lab-sessions-end:#A9470A;--lab-apex-mid:#3F4BA8;--lab-apex-end:#4E5FC9;
+  --lab-ground:#1E1E2E;--lab-rhythm-mid:#0E5F64;--lab-rhythm-end:#11767C;--lab-apex-mid:#3F4BA8;--lab-apex-end:#4E5FC9;
 }
 /* Catppuccin Mocha: mantle page, base cards, surface0 raised; its own green, red and peach as the inks, each 4.5:1
    on all three and on its tint. Its blue is the text accent; the accent that fills is a deeper blue, as Monitor's is:
@@ -415,7 +415,7 @@ html[data-theme="dark"][data-palette="mocha"]{
   /* The mechanical heart's stage: rims the brass in its lavender. */
   --brass-rim:#B4BEFE;--stage-glow:rgba(180,190,254,.18);
   /* Its Labs cards and Home's doors: Catppuccin's teal, mauve, red, peach and lavender, deepened for white type. */
-  --lab-ground:#1E1E2E;--lab-rhythm-mid:#0E5F64;--lab-rhythm-end:#11767C;--lab-echo-mid:#5B24A8;--lab-echo-end:#7130D0;--lab-practice-mid:#9A1D33;--lab-practice-end:#B8163A;--lab-sessions-mid:#8E3C08;--lab-sessions-end:#A9470A;--lab-apex-mid:#3F4BA8;--lab-apex-end:#4E5FC9;
+  --lab-ground:#1E1E2E;--lab-rhythm-mid:#0E5F64;--lab-rhythm-end:#11767C;--lab-apex-mid:#3F4BA8;--lab-apex-end:#4E5FC9;
 }
 /* Nord Snow (MIT; nordtheme.com): Snow Storm grounds, Polar Night text, Frost blue as the accent. */
 html[data-theme="light"][data-palette="nord"]{
@@ -428,7 +428,7 @@ html[data-theme="light"][data-palette="nord"]{
   --glass:rgba(236,239,244,.84);
   --aura-1:rgba(94,129,172,.16);--aura-2:rgba(136,192,208,.16);--aura-3:rgba(163,190,140,.10);
   /* Its Labs cards and Home's doors: Frost and Aurora on Polar Night. */
-  --lab-ground:#2E3440;--lab-rhythm-mid:#2F4F5A;--lab-rhythm-end:#3F6875;--lab-echo-mid:#3B4252;--lab-echo-end:#4C566A;--lab-practice-mid:#7A3239;--lab-practice-end:#94414A;--lab-sessions-mid:#6E4A26;--lab-sessions-end:#87592C;--lab-apex-mid:#5A4466;--lab-apex-end:#6F5680;
+  --lab-ground:#2E3440;--lab-rhythm-mid:#2F4F5A;--lab-rhythm-end:#3F6875;--lab-apex-mid:#5A4466;--lab-apex-end:#6F5680;
 }
 /* Nord Night: Polar Night grounds. Its raised surface is lighter than Midnight's, so the default red and amber inks
    fell under 4.5:1 there; the inks are Aurora's, lightened to clear it. */
@@ -453,7 +453,7 @@ html[data-theme="dark"][data-palette="nordnight"]{
   /* The mechanical heart's stage: rims the brass in its frost. */
   --brass-rim:#88C0D0;
   /* Its Labs cards and Home's doors: Frost and Aurora on Polar Night. */
-  --lab-ground:#2E3440;--lab-rhythm-mid:#2F4F5A;--lab-rhythm-end:#3F6875;--lab-echo-mid:#3B4252;--lab-echo-end:#4C566A;--lab-practice-mid:#7A3239;--lab-practice-end:#94414A;--lab-sessions-mid:#6E4A26;--lab-sessions-end:#87592C;--lab-apex-mid:#5A4466;--lab-apex-end:#6F5680;
+  --lab-ground:#2E3440;--lab-rhythm-mid:#2F4F5A;--lab-rhythm-end:#3F6875;--lab-apex-mid:#5A4466;--lab-apex-end:#6F5680;
 }
 /* Amber, for evening reading: warm sepia paper and brown ink, as in an e-reader's sepia; the light inks a step
    deeper so each clears 4.5:1 on the darker paper. */
@@ -470,7 +470,7 @@ html[data-theme="light"][data-palette="amber"]{
   /* The mechanical heart's stage: its own lamp, and a brown-grey steam. */
   --brass-key:#FFD9A8;--stage-glow:rgba(160,82,45,.20);--steam-ink:#7D6E5A;
   /* Its Labs cards and Home's doors: earth pigments: verdigris, indigo dye, oxblood, ochre and plum on a walnut ground. */
-  --lab-ground:#231A12;--lab-rhythm-mid:#1F5A50;--lab-rhythm-end:#2B7262;--lab-echo-mid:#2E2A5E;--lab-echo-end:#463C86;--lab-practice-mid:#6B2318;--lab-practice-end:#8F2F21;--lab-sessions-mid:#5E4210;--lab-sessions-end:#7A5714;--lab-apex-mid:#47285A;--lab-apex-end:#653A80;
+  --lab-ground:#231A12;--lab-rhythm-mid:#1F5A50;--lab-rhythm-end:#2B7262;--lab-apex-mid:#47285A;--lab-apex-end:#653A80;
 }
 /* Ink, for reading with the lights off: true black (an OLED iPad turns those pixels off) and dimmed, warm text. */
 html[data-theme="dark"][data-palette="ink"]{
@@ -492,7 +492,7 @@ html[data-theme="dark"][data-palette="ink"]{
   /* The mechanical heart's stage: a low warm lamp, a dim rim, less exposure and fainter steam, for reading with the lights off. */
   --brass-key:#FFD08A;--brass-rim:#8A7350;--brass-exposure:1; --stage-glow:rgba(201,166,107,.16);--stage-shadow:rgba(0,0,0,.7);--steam-ink:#BDB4A6;
   /* Its Labs cards and Home's doors: low chroma, so no card glows at night. */
-  --lab-rhythm-mid:#1C3532;--lab-rhythm-end:#284843;--lab-echo-mid:#262438;--lab-echo-end:#36334F;--lab-practice-mid:#3A2121;--lab-practice-end:#512D2D;--lab-sessions-mid:#372D1D;--lab-sessions-end:#4D3F28;--lab-apex-mid:#2E2439;--lab-apex-end:#423452;
+  --lab-rhythm-mid:#1C3532;--lab-rhythm-end:#284843;--lab-apex-mid:#2E2439;--lab-apex-end:#423452;
 }
 /* Foundry, dark brass made for the mechanical heart (docs/DESIGN-PLAN.md, D2): an oiled-walnut ground, ivory text, a brass
    accent, verdigris for right and oxblood rose for wrong, and a copper warning held 23 degrees of hue from the brass.
@@ -519,7 +519,7 @@ html[data-theme="dark"][data-palette="foundry"]{
   /* The mechanical heart's stage: a warm lamp, a brass rim, ivory steam. */
   --brass-key:#FFD9A0;--brass-rim:#C9A04E;--stage-glow:rgba(232,170,82,.26);--steam-ink:#E6DCCB;
   /* Its Labs cards and Home's doors: verdigris, indigo, oxblood, brass and plum on its ground. */
-  --lab-ground:#1A140E;--lab-rhythm-mid:#1B4A40;--lab-rhythm-end:#2A6B5C;--lab-echo-mid:#26244A;--lab-echo-end:#3D3770;--lab-practice-mid:#4E1C16;--lab-practice-end:#7E2C20;--lab-sessions-mid:#4A3612;--lab-sessions-end:#75561C;--lab-apex-mid:#3E2450;--lab-apex-end:#5A3672;
+  --lab-ground:#1A140E;--lab-rhythm-mid:#1B4A40;--lab-rhythm-end:#2A6B5C;--lab-apex-mid:#3E2450;--lab-apex-end:#5A3672;
 }
 
 /* Figure glass and motion */
@@ -579,13 +579,12 @@ html[data-theme="dark"] .pearl-card{--pk-violet:#C4B5FD;--pk-violet-bg:#1E1535;-
    themes that set none (Daylight, Midnight, Nocturne, Monitor) draw them as before. White type sits on every stop, and
    verify-palette-pure holds it to 4.5:1 there in every palette. Contrast draws the cards solid (home.css). */
 :root{--lab-ground:var(--navy);
-  --lab-rhythm-mid:#0F4C5C;--lab-rhythm-end:#0F766E;--lab-echo-mid:#3B1D7A;--lab-echo-end:#6D28D9;
-  --lab-practice-mid:#881337;--lab-practice-end:#BE123C;--lab-sessions-mid:#78350F;--lab-sessions-end:#92400E;
+  --lab-rhythm-mid:#0F4C5C;--lab-rhythm-end:#0F766E;
   --lab-apex-mid:#3B1D7A;--lab-apex-end:#7C3AED}
-.lab-rhythm{--lab-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-rhythm-mid) 55%,var(--lab-rhythm-end) 100%)}
-.lab-echo{--lab-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-echo-mid) 55%,var(--lab-echo-end) 100%)}
-.lab-practice{--lab-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-practice-mid) 55%,var(--lab-practice-end) 100%)}
-.lab-sessions{--lab-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-sessions-mid) 55%,var(--lab-sessions-end) 100%)}
+.lab-rhythm{--lab-trace:var(--fixed-5eead4)}
+.lab-echo{--lab-trace:var(--fixed-c4b5fd)}
+.lab-practice{--lab-trace:var(--fixed-fda4af)}
+.lab-sessions{--lab-trace:var(--fixed-fbbf24)}
 /* Home's Labs and Apex doors, in the Labs cards' gradients (home.css) */
 .home-door-labs,.home-door-apex{--door-ink:#fff}
 .home-door-labs{--door-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-rhythm-mid) 55%,var(--lab-rhythm-end) 100%)}

@@ -132,7 +132,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
     </div>
     <div class="fc-title">${dueN?`${dueN} card${dueN===1?'':'s'} ready`:seenN?'All caught up':'Start your review queue'}</div>
     <div class="fc-sub">${dueN?'Recall them before the curve drops':seenN?'Next reviews are scheduled':'Active recall, scheduled by FSRS-5'}</div>
-    <div class="fc-cta">${dueN?'Review now':'Begin'} ${icon('arrow-right','icon-sm')}</div>
+    <div class="fc-cta">${dueN?`Review ${dueN} due`:'Begin'} ${icon('arrow-right','icon-sm')}</div>
   </button>`;
 
   const firsts=firstTries(), planPreview=planNow(20), ready=StudyPlan.readiness({pool:POOL,srs:S.srs,firsts,recentPerDay:recentPerDay(),examDate:S.examDate});
@@ -163,7 +163,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
     <div class="chips plan-chips">${[10,20,40].map(m=>`<button class="chip plan-chip" data-plan="${m}" data-action="startPlan">
       <svg class="mini-ring" viewBox="0 0 24 24" aria-hidden="true"><circle class="mr-track" cx="12" cy="12" r="9"/>${arc('mr-arc',12,12,9,m/40)}</svg>
       <b>${m}</b><span>min</span></button>`).join('')}</div>
-    <div class="exam-tile${daysLeft!=null&&daysLeft>0?' set':''}">
+    <div class="exam-tile${daysLeft!=null&&daysLeft>0?' set':S.examDate?'':' blank'}">
       <span class="exam-ico" aria-hidden="true">${icon('calendar')}</span>
       <div class="exam-main">
         <label for="examDate">Exam date</label>

@@ -146,6 +146,8 @@ head('a button is the app\'s, whatever kind it is');
   ok('a plain .btn is given a ground, an ink and a border, so none is the browser\'s grey', ['background:var(--card)', 'color:var(--text)', 'border:1.5px solid var(--border)'].every(d => plain.includes(d)), plain);
   const later = sheets.filter(f => /(?:^|})\s*\.btn\{[^}]*(?:background|border\s*:|[;{]color)/.test(blankComments(text[f])) && f !== 'base.css');
   ok('and no other sheet takes one of them back from every button', later.length === 0, later.join(' ') || 'none');
+  const lifted = sheets.filter(f => /\.btn-next[^{},]*\{[^}]*box-shadow\s*:\s*(?!none)/.test(blankComments(text[f])));
+  ok('nor does any sheet lift the filled button, a pointer over it or not', lifted.length === 0, lifted.join(' ') || 'none');
   ok('the filled button is flat: no sheen, light or lift is laid on a button (nav.css)', !/\.btn[^,{]*::after/.test(blankComments(text['nav.css'])) && !/\.btn-next[^{]*\{[^}]*(gradient|box-shadow)/.test(blankComments(text['nav.css'])));
 }
 

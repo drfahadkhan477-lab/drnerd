@@ -62,7 +62,6 @@ function screenHtml(S, CH_COLORS, CH_SHORT, kit){
     <button class="btn btn-next" type="button" data-action="goSessions">${icon('arrow-left','icon-sm')} Back to Sessions</button></div></div>`;
   const g=MockExam.grade(r,mockLookup), p=g.pct;
   const col=p>=80?'var(--green)':p>=60?'var(--amber)':'var(--red)';
-  const msg=p>=80?'Outstanding!':p>=60?'Good Progress!':'Keep Studying!', msgIcon=p>=80?'trophy':p>=60?'target':'book';
   const rad=50, circ=2*Math.PI*rad;
   const ring=`<svg width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Score ${p} percent">
     <circle cx="64" cy="64" r="${rad}" fill="none" stroke="var(--border)" stroke-width="10"/>
@@ -77,7 +76,7 @@ function screenHtml(S, CH_COLORS, CH_SHORT, kit){
   }).join('');
   const used=MockExam.fmtClock(g.usedMs), lim=g.limitMs!=null?MockExam.fmtClock(g.limitMs,'down'):null;
   const timeLine=g.expired?'Time ran out at '+lim:lim?used+' of '+lim:used+', no time limit';
-  const per=g.avgMs!=null?' · about '+Math.round(g.avgMs/1000)+' s a question':'';
+  const per=g.avgMs!=null&&g.correct+g.wrong>0?' · about '+Math.round(g.avgMs/1000)+' s a question':'';
   const slow=g.slowest.length?`<div class="mock-slow"><b>Slowest</b> ${g.slowest.map(s=>'Q'+(s.i+1)+' ('+e(CH_SHORT[s.ch]||s.ch)+', '+MockExam.fmtClock(s.ms)+')').join(' · ')}</div>`:'';
   /* Said of the list as it is now, not of the moment of hand-in: the report is opened again after flags have been taken off. */
   const kept=g.items.filter(it=>it.flagged&&S.flagged.has(it.id)).length;
@@ -85,18 +84,18 @@ function screenHtml(S, CH_COLORS, CH_SHORT, kit){
   const missed=MockExam.reviewIds(g,'missed').length;
   return `<div class="results-wrap mock-report anim-fade">
     <div class="score-hero">
-      <div class="score-circle">${ring}<div class="score-num"><span class="score-pct" style="color:${semText(col)}">${p}%</span><span class="score-label">Mock block</span></div></div>
-      <div class="score-msg">${icon(msgIcon,'icon-lg')} ${msg}</div>
+      <div class="score-circle">${ring}<div class="score-num"><span class="score-pct" style="color:${semText(col)}">${p}%</span></div></div>
+      <div class="score-said"><h1 class="score-msg">Mock block: ${g.correct} of ${g.n} right</h1>
       <div class="score-sub" id="mockSummary">${g.correct} correct · ${g.wrong} wrong · ${g.skipped} not answered · of ${g.n}</div>
-      <div class="mock-timeline" id="mockTime">${e(timeLine)}${per}</div>
+      <div class="mock-timeline" id="mockTime">${e(timeLine)}${per}</div></div>
     </div>
-    ${flagLine}${slow}
-    ${rows?`<div class="section-label">This block, by chapter</div><div class="ch-perf">${rows}</div>`:''}
     <div class="results-btns">
       ${missed?`<button class="btn btn-next" type="button" data-action="mockReview" data-mode="missed">${icon('repeat','icon-sm')} Review the ${missed} to learn from</button>`:''}
       <button class="btn" type="button" data-action="mockReview" data-mode="all">Review all ${g.n}</button>
       <button class="btn" type="button" data-action="goSessions">${icon('arrow-left','icon-sm')} Back to Sessions</button>
     </div>
+    ${flagLine}${slow}
+    ${rows?`<div class="section-label">This block, by chapter</div><div class="ch-perf">${rows}</div>`:''}
   </div>`;
 }
 

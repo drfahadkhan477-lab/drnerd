@@ -60,6 +60,11 @@ html[data-theme="dark"] .plan-card>.fc-glow{opacity:.45}
   background:color-mix(in srgb,var(--teal) 12%,transparent)}
 @supports not (color:color-mix(in srgb,red,blue)){.exam-ico{background:var(--teal4)}}
 .exam-ico .icon{width:22px;height:22px}
+/* No date yet: one line, a label and its field. */
+.exam-tile.blank{padding:0;border:0}
+.exam-tile.blank .exam-ico,.exam-tile.blank .exam-left{display:none}
+.exam-tile.blank .exam-main{flex-direction:row;align-items:center;gap:var(--s3)}
+.exam-tile.blank .exam-ctl{flex:1}
 .exam-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--s1)}
 .exam-main label{font-size:var(--t-tiny);font-weight:800;color:var(--muted)}
 .exam-ctl{display:flex;align-items:center;gap:var(--s2)}

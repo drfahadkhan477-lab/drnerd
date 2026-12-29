@@ -62,7 +62,7 @@ const kitOf = over => Object.assign({ REF: [{}, {}, {}, {}], Memory: { count: ()
 const labs = (sOver, dueN, kOver, chapters) => run(() => M.labsHtml(Object.assign({ mock: null }, sOver), chapters || CH, dueN === undefined ? 7 : dueN, kitOf(kOver)));
 /* A card of the Labs grid: its class, its action, its id if it has one, the icon beside its name, its name and what it says. */
 const cards = html => [...html.matchAll(/<button class="lab-card ([a-z-]+)"(?: id="([^"]*)")? data-action="([^"]*)">([\s\S]*?)<\/button>/g)].map(m => {
-  const inner = m[4]; return { cls: m[1], id: m[2], go: m[3], icon: g1(inner, /<span class="lab-ic" aria-hidden="true">([^<]*)<\/span>/), name: g1(inner, /<span class="lab-txt"><b>([^<]*)<\/b>/), says: g1(inner, /<span class="lab-txt"><b>[^<]*<\/b><i>([^<]*)<\/i>/), open: /<span class="lab-go" aria-hidden="true">Open \[icon arrow-right icon-sm\]<\/span>/.test(inner) };
+  const inner = m[4]; return { cls: m[1], id: m[2], go: m[3], art: (inner.match(/<svg class="lab-art"[^>]*aria-hidden="true">([\s\S]*?)<\/svg>/) || [])[1], name: g1(inner, /<span class="lab-txt"><b>([^<]*)<\/b>/), says: g1(inner, /<span class="lab-txt"><b>[^<]*<\/b><i>([^<]*)<\/i>/) };
 });
 /* A door of the study tools: whether it is the wide one, its action, its icon, its name and what it says. */
 const doors = html => [...html.matchAll(/<button class="(door(?: door-wide)?)" data-action="([^"]*)">\s*<span class="door-ic" aria-hidden="true">([^<]*)<\/span>\s*<span class="door-txt"><b>([^<]*)<\/b><i>([^<]*)<\/i><\/span>/g)].map(m => m.slice(1));
@@ -74,7 +74,7 @@ head('the Labs page');
   const c = cards(html);
   ok('a card for each lab, in order: the Rhythm Lab, Echo Studio, the Practice Lab, Sessions', J(c.map(x => [x.cls, x.name])) === J([['lab-rhythm', 'Rhythm Lab'], ['lab-echo', 'Echo Studio'], ['lab-practice', 'Practice Lab'], ['lab-sessions', 'Sessions']]), J(c.map(x => [x.cls, x.name])));
   ok('each a way in to its own lab, and no other, by its action', J(c.map(x => x.go)) === J(['goLab', 'goEcho', 'goPractice', 'goSessions']), J(c.map(x => x.go)));
-  ok('each with its own icon, and "Open"', J(c.map(x => x.icon)) === J(['[icon activity]', '[icon echo]', '[icon heart-pulse]', '[icon alarm]']) && c.every(x => x.open), J(c.map(x => x.icon)));
+  ok('each with a drawing of its own, hidden from a screen reader, and no "Open": the card is the button', c.every(x => /<path/.test(x.art || '')) && new Set(c.map(x => x.art)).size === 4 && !/Open|lab-go|\[icon (?:activity|echo|heart|alarm)\]/.test(html), c.map(x => (x.art || '').length).join(' '));
   ok('what the first three are for', J(c.slice(0, 3).map(x => x.says)) === J(['Every trace, drawn live', 'Views, findings and the arithmetic', 'Sounds, tracings, strips']), J(c.slice(0, 3).map(x => x.says)));
   /* From where the grid opens to the tools' heading: one div opened and closed, so the cards are inside it. */
   const grid = html.slice(html.indexOf('<div class="labs-grid">'), html.indexOf('<h2 class="page-h3">Study tools</h2>'));
@@ -859,7 +859,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   /* With the page's icons a door holds an svg, so what each says is read from its text alone. */
   const says = h => [...h.matchAll(/<span class="door-txt"><b>([^<]*)<\/b><i>([^<]*)<\/i>/g)].map(m => m[2]);
   ok('the page\'s own line draws the Labs page in an app with no notes and no memory, without reading either', loaded === 'loaded' && J(says(bare)) === J(['the whole bank', 'your references', 'what Apex knows', 'flags and notes']), String(loaded).slice(0, 60) + ' · ' + J(says(bare)));
-  ok('with the page\'s own icons: fifteen of them and the two traces drawn on the cards, seventeen svgs', times(bare, 'class="lab-card') === 4 && times(bare, '<svg') === 17 && !bare.includes('[icon') && !bare.includes('undefined'), times(bare, 'class="lab-card') + ' cards, ' + times(bare, '<svg') + ' svgs');
+  ok('with the page\'s own icons: five of them, and the four drawings on the cards, nine svgs', times(bare, 'class="lab-card') === 4 && times(bare, '<svg') === 9 && !bare.includes('[icon') && !bare.includes('undefined'), times(bare, 'class="lab-card') + ' cards, ' + times(bare, '<svg') + ' svgs');
   const lab = n => { ctx.heartsDue = () => n; return g1(String(ask('buildLabs(3)')), /<b>Echo Studio<\/b><i>([^<]*)</); };
   ok('Echo Studio\'s card says how many hearts are due for review, and what the lab is while none is', J([0, 1, 3].map(lab)) === J(['Views, findings and the arithmetic', '1 heart due for review', '3 hearts due for review']), J([0, 1, 3].map(lab)));
   ctx.heartsDue = () => 0;

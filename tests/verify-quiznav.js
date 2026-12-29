@@ -311,8 +311,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       await page.evaluate(() => nextQ());
     }
     await afterRender(page, () => S.screen === 'results' && !!document.querySelector('.results-btns'), { label: 'the results' });
-    const said = await page.evaluate(() => [...document.querySelectorAll('.results-btns .btn')].slice(0, 2).map(b => b.textContent.trim()));
-    ok('the results offer the two this session missed, though both came back and were put right, then the whole list', said[0] === 'Retry This Session\u2019s Misses (2)' && /^Retry All Missed \((\d+)\)$/.test(said[1]) && +said[1].match(/\d+/)[0] >= 6, JSON.stringify(said));
+    const said = await page.evaluate(() => [...document.querySelectorAll('.results-btns .btn')].slice(0, 3).map(b => b.textContent.trim()));
+    ok('the results offer the two this session missed, though both came back and were put right, then to explain them, then the whole list', said[0] === 'Retry 2 misses' && said[1] === 'Explain my misses' && /^Retry all missed \((\d+)\)$/.test(said[2]) && +said[2].match(/\d+/)[0] >= 6, JSON.stringify(said));
     await page.locator('.results-btns [data-action="retrySession"]').click({ timeout: 5000 }).catch(() => {});
     const went = await page.waitForFunction(() => S.screen === 'quiz' && S.qIdx === 0 && !S.answered && !!document.querySelector('.opt'), null, { timeout: 8000 }).then(() => true, () => false);
     const now = await page.evaluate(() => ({ ids: S.questions.map(q => q.id), total: S.quizTotal }));

@@ -48,8 +48,8 @@ module.exports = async function homeLanding(page,ok,settled){
   await settled(page,()=>!window.__vtLive&&!!document.getElementById('pearlCard'),{label:'Home theme redraw'});
   ok('a theme\'s redraw keeps the pearl and its statement shown',await page.evaluate(()=>!document.getElementById('pearlCard').hidden&&!document.getElementById('pearlBody').hidden&&document.getElementById('pearlBody').textContent.trim().length>0));
   await checkHomeDefault(page,ok);
-  const labSurfaces=await page.evaluate(()=>[...document.querySelectorAll('.lab-card')].map(e=>getComputedStyle(e).backgroundImage));
-  ok('every Labs card has a painted surface behind its labels',labSurfaces.length>0&&labSurfaces.every(x=>x!=='none'));
+  const labSurfaces=await page.evaluate(()=>[...document.querySelectorAll('.lab-card')].map(e=>getComputedStyle(e).backgroundColor));
+  ok('every Labs card has a painted surface behind its labels',labSurfaces.length>0&&labSurfaces.every(x=>x!=='rgba(0, 0, 0, 0)'&&x!=='transparent'));
   await page.evaluate(()=>{window.__doorStarts=new Set();document.addEventListener('animationstart',e=>{if(e.animationName==='door-greet'&&e.target.matches('#homePage2 .door-ic .icon'))window.__doorStarts.add(e.target);});});
   await page.evaluate(()=>homeGo(2,false));
   await settled(page,()=>homePage===2&&!homeTween,{label:'Labs opened'});

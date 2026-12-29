@@ -21,9 +21,6 @@
   .opt-letter{min-width:30px;height:30px;font-size:var(--t-meta);border-radius:var(--r3)}
   .reveal-body{padding:var(--s5) var(--s6)}
   .exp-text{font-size:var(--t-body)}
-  .score-circle{width:140px;height:140px}
-  .score-pct{font-size:var(--t-h2)}
-  .score-msg{font-size:var(--t-lead)}
   .chp-name{font-size:var(--t-meta)}
   .chp-pct{font-size:var(--t-body)}
   .btn{padding:17px;font-size:var(--t-body)}

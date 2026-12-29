@@ -246,12 +246,17 @@ const last = w => w.messages[w.messages.length - 1] || '';
     ok('by default the provider in use', provs(H({ AI: { provider: 'openai' } })).length === 3 && /class="prov-pick on" data-prov="openai"/.test(H({ AI: { provider: 'openai' } })));
     const pub = H({ pub: true });
     ok('the public build is set up as a file is: Gemini alone, the one-time setup, and no hosted key in use (docs/PUBLIC-APP.md)',
-       J(provs(pub)) === J(['gemini']) && pub.includes('<h2>One-time setup</h2>') && pub.includes('Active connection: No key configured · m2') && !pub.includes('Hosted key'));
+       J(provs(pub)) === J(['gemini']) && pub.includes('<h2>One-time setup</h2>') && !pub.includes('Active connection') && !pub.includes('Hosted key'));
     ok('on the site its settings, as a file the one-time setup', site.includes('<h2>Provider settings</h2>') && file.includes('<h2>One-time setup</h2>'));
     ok('the key\'s field: the vendor\'s shape as its hint, or a plain one, and the saved key escaped', site.includes('placeholder="AQ...."') && H({ p: 'openai' }).includes('placeholder="sk-..."') && H({ p: 'openai' }).includes('value="sk-&lt;saved&gt;"'));
     ok('Paste, named, with its clipboard; Show; the message line; the test and its result', site.includes('<button class="key-paste" id="aiPaste" title="Paste from clipboard"><i:clipboard></button>') && site.includes('id="aiKeyVisibility" aria-pressed="false">Show key<') && site.includes('<div id="keyMsg" class="key-msg" role="status"></div>') && site.includes('id="aiTestGeneration"') && site.includes('<p id="aiTestResult" role="status">'));
     ok('what is in use: a key for this session, one remembered on the device, the site\'s, or none, and the model', H({ p: 'openai' }).includes('Active connection: This session’s key · gpt') &&
-      H({ p: 'openai', AI: { openai: { key: 'sk-<saved>', model: 'gpt', remember: true } } }).includes('Active connection: This device’s saved key · gpt') && site.includes('Active connection: Hosted key · m2') && file.includes('Active connection: No key configured · m2'));
+      H({ p: 'openai', AI: { openai: { key: 'sk-<saved>', model: 'gpt', remember: true } } }).includes('Active connection: This device’s saved key · gpt') && site.includes('Active connection: Hosted key · m2') && !file.includes('Active connection'));
+    /* Before a connection there is nothing to test, show or choose a model for (design review, December 2026). */
+    const bare = [file, pub, H({ p: 'openai', AI: { openai: { key: '', model: 'gpt' } } })], extra = ['aiTestGeneration', 'aiKeyVisibility', 'Active connection'];
+    ok('with no connection: the provider, the key and Connect, and nothing to test or show, for a file, the public build and a provider with no key on the site', bare.every(h => extra.every(x => !h.includes(x)) && /data-prov=/.test(h) && /id="aiKey"/.test(h) && /id="aiSave"/.test(h) && /<select id="aiModel" aria-label="Model" hidden>/.test(h)));
+    ok('with one, a key or the site\'s own for Gemini, all of it', [site, H({ p: 'openai' })].every(h => extra.every(x => h.includes(x)) && !/id="aiModel"[^>]* hidden/.test(h)));
+    ok('and it does not promise a key kept for the session will not be asked for again', !/not be asked again/.test(file));
     ok('the provider\'s models, the one in use selected, then Connect and the provider\'s note', site.includes('<option value="m1">Model One</option><option value="m2" selected>Model Two</option>') && site.includes('id="aiSave"') && site.includes('Gemini note. Kept in this tab for this session, not on the device') && !/forgotten when|deleted when|cleared when/i.test(site));
     ok('Remember, unticked unless the key in use was remembered', site.includes('<input type="checkbox" id="aiRemember"> Remember this key on this device') &&
       H({ AI: { gemini: { key: 'AIzaK', model: 'm2', remember: true } } }).includes('id="aiRemember" checked>'));

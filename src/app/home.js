@@ -341,28 +341,20 @@ function labsHtml(S, CHAPTERS, dueN, kit){
       <p class="page-sub">Traces drawn live, echo views to explore, and sounds and strips to practise on.</p></header>
     <div class="labs-grid">
       <button class="lab-card lab-rhythm" data-action="goLab">
-        <svg class="lab-art" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M0 34h46l6-3 6 3h14l5 6 6-36 6 44 5-14h16l8-6 9 6h40l6-3 6 3h14l5 6 6-36 6 44 5-14h14"/></svg>
-        <span class="lab-ic" aria-hidden="true">${icon('activity')}</span>
+        <svg class="lab-art" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true"><path class="la-dim" d="M0 34h46l6-3 6 3h14l5 6 6-36 6 44 5-14h16l8-6 9 6h40l6-3 6 3h14l5 6 6-36 6 44 5-14h14"/><path class="la-live" pathLength="100" d="M0 34h46l6-3 6 3h14l5 6 6-36 6 44 5-14h16l8-6 9 6h40l6-3 6 3h14l5 6 6-36 6 44 5-14h14"/></svg>
         <span class="lab-txt"><b>Rhythm Lab</b><i>Every trace, drawn live</i></span>
-        <span class="lab-go" aria-hidden="true">Open ${icon('arrow-right','icon-sm')}</span>
       </button>
       <button class="lab-card lab-echo" data-action="goEcho">
-        <svg class="lab-art lab-art-echo" viewBox="0 0 240 120" aria-hidden="true"><path d="M120 6 30 114M120 6l90 108"/><path class="la-w1" d="M66 70a70 70 0 0 1 108 0"/><path class="la-w2" d="M48 92a96 96 0 0 1 144 0"/><path class="la-w3" d="M84 48a44 44 0 0 1 72 0"/></svg>
-        <span class="lab-ic" aria-hidden="true">${icon('echo')}</span>
+        <svg class="lab-art" viewBox="0 0 240 90" aria-hidden="true"><path class="la-dim" d="M120 4 62 76a96 96 0 0 0 116 0z"/><path d="M108 32c-20 10-26 34-16 46 12 6 22 0 24-10zM126 32c18 8 26 30 18 44-12 8-20 2-22-8z"/><path class="la-dim" d="M108 32q9 6 18 0"/></svg>
         <span class="lab-txt"><b>Echo Studio</b><i>${kit.hearts?`${kit.hearts} heart${kit.hearts===1?'':'s'} due for review`:'Views, findings and the arithmetic'}</i></span>
-        <span class="lab-go" aria-hidden="true">Open ${icon('arrow-right','icon-sm')}</span>
       </button>
       <button class="lab-card lab-practice" data-action="goPractice">
-        <span class="lab-art lab-art-beat" aria-hidden="true">${icon('heart-solid')}</span>
-        <span class="lab-ic" aria-hidden="true">${icon('heart-pulse')}</span>
+        <svg class="lab-art" viewBox="0 0 240 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 45L4 45L8 45L12 44L16 52L20 19L24 71L28 38L32 50L36 37L40 56L44 33L48 56L52 37L56 50L60 41L64 63L68 27L72 49L76 45L80 45L84 45L88 45L92 45L96 45L100 45L104 45L108 45L112 45L116 45L120 45L124 45L128 45L132 44L136 52L140 19L144 71L148 38L152 50L156 37L160 56L164 33L168 56L172 37L176 50L180 41L184 63L188 27L192 49L196 45L200 45L204 45L208 45L212 45L216 45L220 45L224 45L228 45L232 45L236 45L240 45"/></svg>
         <span class="lab-txt"><b>Practice Lab</b><i>Sounds, tracings, strips</i></span>
-        <span class="lab-go" aria-hidden="true">Open ${icon('arrow-right','icon-sm')}</span>
       </button>
       <button class="lab-card lab-sessions" id="labSessions" data-action="goSessions">
-        <span class="lab-art lab-art-beat" aria-hidden="true">${icon('alarm')}</span>
-        <span class="lab-ic" aria-hidden="true">${icon('alarm')}</span>
+        <svg class="lab-art" viewBox="0 0 240 90" aria-hidden="true"><path class="la-dim" d="M124 10h18v18h-18zM99 35h18v18h-18zM174 35h18v18h-18zM199 35h18v18h-18zM24 60h18v18h-18zM49 60h18v18h-18zM74 60h18v18h-18zM99 60h18v18h-18zM124 60h18v18h-18zM149 60h18v18h-18zM174 60h18v18h-18zM199 60h18v18h-18z"/><path class="la-fill" d="M24 10h18v18h-18zM49 10h18v18h-18zM74 10h18v18h-18zM99 10h18v18h-18zM149 10h18v18h-18zM174 10h18v18h-18zM199 10h18v18h-18zM24 35h18v18h-18zM49 35h18v18h-18zM74 35h18v18h-18zM124 35h18v18h-18zM149 35h18v18h-18z"/></svg>
         <span class="lab-txt"><b>Sessions</b><i>${S.mock?'A mock block is open · resume it':'Timed mock exam · voice drill'}</i></span>
-        <span class="lab-go" aria-hidden="true">Open ${icon('arrow-right','icon-sm')}</span>
       </button>
     </div>
     <h2 class="page-h3">Study tools</h2>

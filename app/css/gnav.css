@@ -13,6 +13,7 @@
 .gnav-it{position:relative;z-index:1;display:flex;align-items:center;height:44px;padding:0 14px;border:0;border-radius:var(--pill);
   background:transparent;color:inherit;font:inherit;font-size:var(--t-meta);font-weight:600;letter-spacing:-.01em;white-space:nowrap;cursor:pointer}
 .gnav-it .icon{margin-right:6px}
+.gnav.words .gnav-it .icon{display:none}
 .gnav.compact .gnav-it{padding:0 13px}
 .gnav.compact .gnav-it .icon{margin-right:0}
 .gnav.compact .gnav-it span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -52,6 +53,9 @@ body.has-gnav.on-home .nav{padding-left:max(20px,var(--sal))}
     var(--apex-orb-ring) border-box;
   box-shadow:var(--e3),0 0 22px -6px rgba(167,139,250,.65)}}
 @media(hover:hover){.ai-fab:hover{box-shadow:var(--e3),0 0 28px -6px rgba(167,139,250,.8)}}
+/* Stepped aside while a list is scrolled down (Page.fabAside); still there for the keyboard. */
+body.fab-aside .ai-fab:not(:focus){opacity:0;pointer-events:none;transform:translateY(12px)}
+body.on-report .ai-fab{display:none!important}   /* over the display the page writes on it as Apex opens and closes */
 html[data-palette="contrast"] .ai-fab{border:2px solid currentColor;background:var(--navy3);box-shadow:var(--e3)}
 
 /* ── The back buttons the capsule takes over (docs/UI-REVAMP.md, T3.6) ──

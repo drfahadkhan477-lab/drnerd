@@ -21,7 +21,7 @@
  *     it had any; what the last button says and
  *     restarts, by mode; and that the chapter's name is never written into a button, which names actions and carries
  *     no inline handler (docs/ROADMAP.md, E2);
- *   - the eight names of the state it reads, and that it changes nothing it is given;
+ *   - the seven names of the state it reads, and that it changes nothing it is given;
  *   - the page's one line hands over the page's own state and helpers, the four actions the buttons name are in the
  *     page's table over the page's own functions, a tap through the real Actions reaches them (Restart reading the
  *     chapter when tapped), and the page's own helpers, cut from it, draw what the page shows.
@@ -51,9 +51,9 @@ const KIT = Object.freeze({
   semText: v => 'INK(' + v + ')',
   sessionName: () => 'NAME',
 });
-const state = o => Object.assign({ quizTotal: 0, quizCorrect: 0, sessionTotal: 0, sessionCorrect: 0, chStats: {}, missed: new Set(), mode: 'all', chapter: null }, o);
+const state = o => Object.assign({ quizTotal: 0, quizCorrect: 0, sessionTotal: 0, sessionCorrect: 0, missed: new Set(), mode: 'all', chapter: null }, o);
 /* A module that throws says so in the markup, so the check that asked says FAIL and the run goes on. */
-const draw = (S, chapters, colors, kit, mine) => { try { return String(R.screenHtml(S, chapters || [], colors || {}, Object.freeze(Object.assign({ sessionMisses: () => mine || [] }, kit || KIT)))); } catch (err) { return 'THREW ' + err.message; } };
+const draw = (S, chapters, colors, kit, mine) => { try { return String(R.screenHtml(S, colors || {}, Object.freeze(Object.assign({ sessionMisses: () => mine || [], sessionChapters: () => chapters || [] }, kit || KIT)))); } catch (err) { return 'THREW ' + err.message; } };
 
 /* The parts of the markup a reader sees. Each returns something comparable when the part is missing. */
 const g = (html, re) => (html.match(re) || []).slice(1);
@@ -84,15 +84,15 @@ head('the score is the quiz\'s when a quiz was answered, and the session\'s when
 {
   const quiz = draw(state({ quizTotal: 10, quizCorrect: 7, sessionTotal: 30, sessionCorrect: 12 }));
   ok('a quiz of 7 in 10 inside a session of 12 in 30 says 70%, and gives the session beside it',
-     scoreOf(quiz)[1] === '70' && subOf(quiz) === '7 correct · 3 wrong · 10 answered · session total 12/30', scoreOf(quiz)[1] + '% · ' + subOf(quiz));
+     scoreOf(quiz)[1] === '70' && msgOf(quiz) === '7 of 10 right' && subOf(quiz) === '3 wrong · session total 12/30', scoreOf(quiz)[1] + '% · ' + subOf(quiz));
   const none = draw(state({ quizTotal: 0, quizCorrect: 5, sessionTotal: 8, sessionCorrect: 6 }));
   ok('with no quiz answered the session\'s 6 in 8 is the score, whatever the quiz\'s count was left at',
-     scoreOf(none)[1] === '75' && subOf(none).startsWith('6 correct · 2 wrong · 8 answered'), scoreOf(none)[1] + '% · ' + subOf(none));
-  ok('and the session is not given a second time beside itself', subOf(none) === '6 correct · 2 wrong · 8 answered', subOf(none));
+     scoreOf(none)[1] === '75' && msgOf(none) === '6 of 8 right', scoreOf(none)[1] + '% · ' + subOf(none));
+  ok('and the session is not given a second time beside itself', subOf(none) === '2 wrong', subOf(none));
   const same = draw(state({ quizTotal: 5, quizCorrect: 4, sessionTotal: 5, sessionCorrect: 4 }));
-  ok('nor when the quiz was the whole session', subOf(same) === '4 correct · 1 wrong · 5 answered', subOf(same));
+  ok('nor when the quiz was the whole session', subOf(same) === '1 wrong', subOf(same));
   const empty = draw(state({}));
-  ok('nothing answered is 0%, with nothing counted', scoreOf(empty)[1] === '0' && subOf(empty) === '0 correct · 0 wrong · 0 answered', scoreOf(empty)[1] + '% · ' + subOf(empty));
+  ok('nothing answered is 0%, with nothing counted', scoreOf(empty)[1] === '0' && msgOf(empty) === '0 of 0 right' && subOf(empty) === '0 wrong', scoreOf(empty)[1] + '% · ' + subOf(empty));
   const pcts = [[2, 3], [1, 3], [1, 200], [199, 200]].map(([c, t]) => scoreOf(draw(state({ quizTotal: t, quizCorrect: c })))[1]);
   ok('the percent is rounded to the nearest whole: 2 in 3, 1 in 3, 1 in 200, 199 in 200', J(pcts) === J(['67', '33', '1', '100']), pcts.join(' '));
   ok('and the ring\'s label says the same percent', ariaOf(quiz) === '70' && ariaOf(empty) === '0', ariaOf(quiz) + ', ' + ariaOf(empty));
@@ -100,13 +100,12 @@ head('the score is the quiz\'s when a quiz was answered, and the session\'s when
 
 head('green, amber and red, at 80 and 60');
 {
-  const want = { green: ['var(--green)', 'trophy', 'Outstanding!'], amber: ['var(--amber)', 'target', 'Good Progress!'], red: ['var(--red)', 'book', 'Keep Studying!'] };
+  const want = { green: 'var(--green)', amber: 'var(--amber)', red: 'var(--red)' };
   for (const [p, band] of [[80, 'green'], [79, 'amber'], [60, 'amber'], [59, 'red']]) {
     const html = draw(state({ quizTotal: 100, quizCorrect: p }));
-    const [colour, name, words] = want[band];
-    const got = [ringOf(html)[0], scoreOf(html)[0], msgOf(html)];
-    ok(`${p}% is ${band}: the ring, the figure's ink, the icon and the words`,
-       J(got) === J([colour, 'INK(' + colour + ')', '[icon ' + name + ' icon-lg] ' + words]), got.join(' · '));
+    const colour = want[band], got = [ringOf(html)[0], scoreOf(html)[0]];
+    ok(`${p}% is ${band}: the ring and the figure's ink, and nothing cheers or urges`,
+       J(got) === J([colour, 'INK(' + colour + ')']) && !/Outstanding|Progress!|Studying/.test(html), got.join(' · '));
   }
 }
 
@@ -121,11 +120,8 @@ head('the ring is drawn to the percent');
   ok('at 0% the gap is the whole ring, and at 100% there is none', near(off0, circ) && near(off100, 0), off0 + ', ' + off100);
 }
 
-/* The bank's order, deliberately not the alphabet's. Delta was opened and never answered, Epsilon has no
-   record, and Ghost has a record but is not a chapter of this bank. */
-const BANK = Object.freeze(['Beta', 'Alpha', 'Zeta', 'Gamma', 'Delta', 'Epsilon']);
-const RECORD = () => ({ Alpha: { correct: 7, total: 10 }, Beta: { correct: 1, total: 2 }, Zeta: { correct: 69, total: 100 }, Gamma: { correct: 49, total: 100 },
-                        Delta: { correct: 0, total: 0 }, Ghost: { correct: 1, total: 1 } });
+/* The session's chapters as QuizScreen.sessionChapters() hands them: in the order met, which is not the alphabet's. */
+const RECORD = () => [{ ch: 'Beta', correct: 1, total: 2 }, { ch: 'Alpha', correct: 7, total: 10 }, { ch: 'Zeta', correct: 69, total: 100 }, { ch: 'Gamma', correct: 49, total: 100 }];
 const COLORS = Object.freeze({ Alpha: '#111111' });
 
 head('the heading, as every inner screen opens (roadmap D1)');
@@ -133,46 +129,45 @@ head('the heading, as every inner screen opens (roadmap D1)');
   const html = draw(state({ quizTotal: 4, quizCorrect: 3 }));
   ok('it opens with the shared page heading: the Results eyebrow, the session\'s name as the serif title, and one line',
      html.indexOf('<div class="results-wrap anim-fade">\n    <header class="page-head"><span class="page-eyebrow">[icon check-circle icon-sm] Results</span><h1 class="page-title">E(NAME)</h1>') === 0
-     && html.includes('<p class="page-sub">What you scored, chapter by chapter, and what to do next.</p></header>'), html.slice(0, 200));
+     && html.includes('<p class="page-sub">What you scored, and what to do next.</p></header>'), html.slice(0, 200));
   ok('the name is the one handed in, through e(), and the heading comes before the score', html.indexOf('E(NAME)') > 0 && html.indexOf('E(NAME)') < html.indexOf('score-hero'));
   ok('one h1', (html.match(/<h1\b/g) || []).length === 1);
 }
 
-head('a row for every chapter answered, in the bank\'s order');
+head('a row for each chapter of the session, after what to do next');
 {
-  const html = draw(state({ quizTotal: 10, quizCorrect: 7, chStats: RECORD() }), BANK, COLORS);
+  const html = draw(state({ quizTotal: 10, quizCorrect: 7 }), RECORD(), COLORS);
   const rows = rowsOf(html), by = n => rows.find(r => r.name === 'E(' + n + ')') || {};
-  const answered = ['Beta', 'Alpha', 'Zeta', 'Gamma'].map(n => 'E(' + n + ')');
-  ok('the chapters answered are in the order the bank gives them', J(rows.map(r => r.name).filter(n => answered.includes(n))) === J(answered), rows.map(r => r.name).join(' '));
-  ok('a chapter never answered, one with no record, and a record with no chapter in the bank have no row',
-     rows.length > 0 && rows.every(r => answered.includes(r.name)), rows.map(r => r.name).join(' ') || 'no rows');
+  ok('a row for each chapter handed in, in the order given, and no other', J(rows.map(r => r.name)) === J(['Beta', 'Alpha', 'Zeta', 'Gamma'].map(n => 'E(' + n + ')')), rows.map(r => r.name).join(' '));
+  ok('the score, then the buttons, then the rows: what to do was under every chapter ever answered', html.indexOf('score-hero') > 0 && html.indexOf('score-hero') < html.indexOf('results-btns') && html.indexOf('results-btns') < html.indexOf('ch-perf'));
   const a = by('Alpha');
   ok('7 in 10 is 70%: a green bar seven tenths long, "70%" and "7/10"', J([a.fill, a.scale, a.pct, a.count]) === J(['var(--green)', '0.7', '70', '7/10']), J([a.fill, a.scale, a.pct, a.count]));
   ok('69% is amber', J([by('Zeta').fill, by('Zeta').pct]) === J(['var(--amber)', '69']), J([by('Zeta').fill, by('Zeta').pct]));
   ok('50% is still amber', J([by('Beta').fill, by('Beta').pct]) === J(['var(--amber)', '50']), J([by('Beta').fill, by('Beta').pct]));
   ok('49% is red', J([by('Gamma').fill, by('Gamma').pct]) === J(['var(--red)', '49']), J([by('Gamma').fill, by('Gamma').pct]));
-  const third = rowsOf(draw(state({ chStats: { Alpha: { correct: 2, total: 3 }, Beta: { correct: 1, total: 3 } } }), BANK, COLORS)).map(r => r.pct);
+  const third = rowsOf(draw(state(), [{ ch: 'Beta', correct: 1, total: 3 }, { ch: 'Alpha', correct: 2, total: 3 }], COLORS)).map(r => r.pct);
   ok('a row\'s percent is rounded as the score\'s is: 1 in 3 is 33%, 2 in 3 is 67%', J(third) === J(['33', '67']), third.join(' '));
   ok('a row takes its chapter\'s accent, and the teal when the chapter has none', a.accent === '#111111' && by('Beta').accent === 'var(--teal)', a.accent + ', ' + by('Beta').accent);
   ok('the chapter\'s name goes through e(), and its icon is chIcon\'s for that chapter', a.name === 'E(Alpha)' && a.icon === '[ch Alpha]', a.name + ' ' + a.icon);
   ok('every percent on the screen is written in its colour\'s ink, the score and each row',
      rows.length === 4 && [scoreOf(html)[0], ...rows.map(r => r.ink)].every((c, i) => c === 'INK(' + (i ? rows[i - 1].fill : ringOf(html)[0]) + ')'),
      [scoreOf(html)[0], ...rows.map(r => r.ink)].join(' '));
-  ok('the rows stand under their heading', html.includes('<div class="section-label">Cumulative Chapter Performance</div><div class="ch-perf"><div class="chp-row"'));
-  const bare = draw(state({ quizTotal: 10, quizCorrect: 7, chStats: { Delta: { correct: 0, total: 0 } } }), BANK, COLORS);
-  ok('and with no chapter answered there is no heading and no list', !bare.startsWith('THREW') && !bare.includes('Cumulative Chapter Performance') && !bare.includes('ch-perf') && rowsOf(bare).length === 0);
+  ok('the rows stand under their heading', html.includes('<div class="section-label">This session, by chapter</div><div class="ch-perf"><div class="chp-row"'));
+  const bare = [[], RECORD().slice(0, 1)].map(c => draw(state({ quizTotal: 10, quizCorrect: 7 }), c, COLORS));
+  ok('with no chapter, or one, whose row would say the score again, there is no heading and no list', bare.every(h => !h.startsWith('THREW') && !h.includes('by chapter') && !h.includes('ch-perf') && rowsOf(h).length === 0));
 }
 
 head('what the buttons offer');
 {
   const clean = buttonsOf(draw(state({ quizTotal: 4, quizCorrect: 4 })));
   ok('"Back to Home" is first, and goes home', J(clean[0]) === J(['goHome', '[icon arrow-left icon-sm] Back to Home']), J(clean[0]));
-  ok('with nothing missed there is that and the restart, and no more', clean.length === 2 && !clean.some(b => /Missed|misses/.test(b[1])), clean.map(b => b[1]).join(' | '));
+  ok('with nothing missed there is that and the restart, and no more', clean.length === 2 && !clean.some(b => /missed|misses/i.test(b[1])), clean.map(b => b[1]).join(' | '));
   const M = ids => ids.split('').map(id => ({ id }));   // the session's own misses, as the quiz module hands them
   const three = buttonsOf(draw(state({ quizTotal: 4, quizCorrect: 2, missed: new Set(['a', 'b', 'c']) }), 0, 0, 0, M('ab')));
-  ok('after a session that missed two, those two are first: "Retry This Session\'s Misses (2)" names the retrySession action', J(three[0]) === J(['retrySession', '[icon repeat icon-sm] Retry This Session’s Misses (2)']), J(three[0]));
-  ok('then the whole list, "Retry All Missed (3)", which names retryMissed', J(three[1]) === J(['retryMissed', '[icon repeat icon-sm] Retry All Missed (3)']), J(three[1]));
-  ok('and "Explain my misses" names askApexMisses', J(three[2]) === J(['askApexMisses', '[icon zap icon-sm] Explain my misses']), J(three[2]));
+  ok('after a session that missed two, those two are first: "Retry 2 misses" names the retrySession action', J(three[0]) === J(['retrySession', '[icon repeat icon-sm] Retry 2 misses']), J(three[0]));
+  ok('one is "Retry 1 miss"', buttonsOf(draw(state({ quizTotal: 4, quizCorrect: 3, missed: new Set(['a']) }), 0, 0, 0, M('a')))[0][1] === '[icon repeat icon-sm] Retry 1 miss');
+  ok('then "Explain my misses", which names askApexMisses', J(three[1]) === J(['askApexMisses', '[icon zap icon-sm] Explain my misses']), J(three[1]));
+  ok('and the whole list, "Retry all missed (3)", which names retryMissed', J(three[2]) === J(['retryMissed', '[icon repeat icon-sm] Retry all missed (3)']), J(three[2]));
   ok('five buttons then, Home fourth and the restart last', three.length === 5 && /^restartQuiz /.test((three[4] || [''])[0]) && three[3][0] === 'goHome', three.map(b => b[0]).join(' | '));
   /* The list holds every miss not yet graduated, so it alone does not say that this session had one. */
   const old = { missed: new Set(['a', 'b', 'c']) };
@@ -180,22 +175,22 @@ head('what the buttons offer');
   ok('a session with no miss leads with Home, though the missed list is not empty; so does one of nothing answered',
      order({ quizTotal: 4, quizCorrect: 4 }) === 'goHome retryMissed askApexMisses restartQuiz' && order({}) === 'goHome retryMissed askApexMisses restartQuiz', order({ quizTotal: 4, quizCorrect: 4 }));
   const oldSays = buttonsOf(draw(state(Object.assign({ quizTotal: 4, quizCorrect: 4 }, old))))[1][1];
-  ok('and there the list keeps its plain name, "Retry Missed (3)"', oldSays === '[icon repeat icon-sm] Retry Missed (3)', oldSays);
+  ok('and there the list keeps its plain name, "Retry missed (3)"', oldSays === '[icon repeat icon-sm] Retry missed (3)', oldSays);
   ok('when the list is the session\'s misses and no more, they are offered once', order({ quizTotal: 4, quizCorrect: 1 }, M('abc')) === 'retrySession askApexMisses goHome restartQuiz', order({ quizTotal: 4, quizCorrect: 1 }, M('abc')));
-  ok('when it is as long but not the same questions, both are offered', order({ quizTotal: 4, quizCorrect: 1 }, M('abz')) === 'retrySession retryMissed askApexMisses goHome restartQuiz', order({ quizTotal: 4, quizCorrect: 1 }, M('abz')));
+  ok('when it is as long but not the same questions, both are offered', order({ quizTotal: 4, quizCorrect: 1 }, M('abz')) === 'retrySession askApexMisses retryMissed goHome restartQuiz', order({ quizTotal: 4, quizCorrect: 1 }, M('abz')));
   const filled = (o, mine) => [...draw(state(Object.assign({}, old, o)), 0, 0, 0, mine).matchAll(/<button class="btn btn-next"([^>]*)>/g)].map(m => (/ style=/.test(m[1]) ? 'styled ' : '') + attrOf(m[1], 'data-action')).join(' ');
   ok('the first button is the one filled button, either way', filled({ quizTotal: 4, quizCorrect: 1 }, M('a')) === 'retrySession' && filled({ quizTotal: 4, quizCorrect: 4 }) === 'goHome', filled({ quizTotal: 4, quizCorrect: 1 }, M('a')) + ' / ' + filled({ quizTotal: 4, quizCorrect: 4 }));
 
   /* [mode, chapter, what the button says, the action, whether it uses the chapter, and its mode] */
   const RESTART = [
-    ['due', 'Alpha', 'Continue Reviewing', 'restartQuiz none due'],
-    ['flagged', 'Alpha', 'Flagged Again', 'restartQuiz chapter flagged'],
-    ['certain', null, 'Certain and Wrong Again', 'restartQuiz chapter certain'],
-    ['missed', 'Alpha', 'Restart Chapter', 'restartQuiz chapter missed'],
-    ['missed', null, 'Restart Quiz', 'restartQuiz chapter missed'],
-    ['all', 'Alpha', 'Restart Chapter', 'restartQuiz chapter all'],
-    [undefined, null, 'Restart Quiz', 'restartQuiz chapter all'],
-    ['chapter', '', 'Restart Quiz', 'restartQuiz chapter all'],
+    ['due', 'Alpha', 'Continue reviewing', 'restartQuiz none due'],
+    ['flagged', 'Alpha', 'Flagged again', 'restartQuiz chapter flagged'],
+    ['certain', null, 'Certain and wrong again', 'restartQuiz chapter certain'],
+    ['missed', 'Alpha', 'Restart chapter', 'restartQuiz chapter missed'],
+    ['missed', null, 'Restart quiz', 'restartQuiz chapter missed'],
+    ['all', 'Alpha', 'Restart chapter', 'restartQuiz chapter all'],
+    [undefined, null, 'Restart quiz', 'restartQuiz chapter all'],
+    ['chapter', '', 'Restart quiz', 'restartQuiz chapter all'],
   ];
   for (const [mode, chapter, says, does] of RESTART) {
     const last = buttonsOf(draw(state({ quizTotal: 4, quizCorrect: 4, mode, chapter }))).pop() || [];
@@ -219,23 +214,23 @@ head('it reads the state it is given, and changes nothing');
     defineProperty(t, k) { wrote.push('define ' + String(k)); return true; },
   });
   const STATES = [
-    state({ quizTotal: 10, quizCorrect: 7, sessionTotal: 30, sessionCorrect: 12, chStats: RECORD(), missed: new Set(['a']), mode: 'all', chapter: 'Alpha' }),
+    state({ quizTotal: 10, quizCorrect: 7, sessionTotal: 30, sessionCorrect: 12, missed: new Set(['a']), mode: 'all', chapter: 'Alpha' }),
     state({ sessionTotal: 8, sessionCorrect: 6, mode: 'due' }),
     state({ quizTotal: 3, quizCorrect: 3, mode: 'flagged' }),
     state({ mode: 'missed', chapter: null }),
   ];
   const before = STATES.map(S => J([S, [...S.missed]]));
-  const drawn = STATES.map(S => draw(watched(S), BANK, COLORS));
-  const WANT = ['chStats', 'chapter', 'missed', 'mode', 'quizCorrect', 'quizTotal', 'sessionCorrect', 'sessionTotal'];
-  ok('across a quiz, a review, the flagged and the missed it asks for eight names of the state, and no other',
+  const drawn = STATES.map(S => draw(watched(S), RECORD(), COLORS));
+  const WANT = ['chapter', 'missed', 'mode', 'quizCorrect', 'quizTotal', 'sessionCorrect', 'sessionTotal'];
+  ok('across a quiz, a review, the flagged and the missed it asks for seven names of the state, and no other',
      drawn.every(h => !h.startsWith('THREW')) && J([...read].sort()) === J(WANT), [...read].sort().join(' '));
   ok('it sets, deletes and defines nothing on the state', drawn.every(h => !h.startsWith('THREW')) && wrote.length === 0, wrote.join(', ') || 'nothing');
   ok('and the record, the missed set and the rest are as they were', J(STATES.map(S => J([S, [...S.missed]]))) === J(before));
   /* Frozen all the way down: in a strict module a write throws, and draw() then says THREW. */
   const deep = o => { Object.values(o).forEach(v => { if (v && typeof v === 'object' && !(v instanceof Set)) deep(v); }); return Object.freeze(o); };
-  const S = state({ quizTotal: 10, quizCorrect: 7, chStats: RECORD(), missed: new Set(['a']) });
-  const loose = draw(S, [...BANK], Object.assign({}, COLORS), Object.assign({}, KIT));
-  const frozen = draw(deep(state({ quizTotal: 10, quizCorrect: 7, chStats: RECORD(), missed: new Set(['a']) })), BANK, COLORS, KIT);
+  const S = state({ quizTotal: 10, quizCorrect: 7, missed: new Set(['a']) });
+  const loose = draw(S, RECORD(), Object.assign({}, COLORS), Object.assign({}, KIT));
+  const frozen = draw(deep(state({ quizTotal: 10, quizCorrect: 7, missed: new Set(['a']) })), deep(RECORD()), COLORS, KIT);
   ok('given the state, the chapters, the accents and the helpers frozen, it draws the same screen', !frozen.startsWith('THREW') && frozen === loose && rowsOf(frozen).length === 4, frozen.slice(0, 80));
 }
 
@@ -246,12 +241,12 @@ head('the page hands over its own state and helpers');
   const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
   const page = blankComments(raw);
   const count = text => page.split(text).length - 1;
-  const LINE = 'function buildResults(){ return ResultsScreen.screenHtml(S,CHAPTERS,CH_COLORS,{chIcon,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S)}); }';
-  ok('buildResults() is one line: the state, the chapters, their accents, the four helpers, the quiz\'s name for the session and its misses', count(LINE) === 1 && count('function buildResults(') === 1, `${count(LINE)} such line(s), ${count('function buildResults(')} declaration(s)`);
+  const LINE = 'function buildResults(){ return ResultsScreen.screenHtml(S,CH_COLORS,{chIcon,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S),sessionChapters:()=>QuizScreen.sessionChapters(S)}); }';
+  ok('buildResults() is one line: the state, the chapters\' accents, the four helpers, and the quiz\'s name for the session, its misses and its chapters', count(LINE) === 1 && count('function buildResults(') === 1, `${count(LINE)} such line(s), ${count('function buildResults(')} declaration(s)`);
   const slot = page.indexOf('@@SLOT[src:src/app/results.js]@@');
   ok('the module is written into the page once, above that line', slot >= 0 && count('@@SLOT[src:src/app/results.js]@@') === 1 && page.indexOf(LINE) > slot, slot < 0 ? 'no slot' : 'slot at ' + slot);
-  ok('and the screen\'s own words are no longer in the page', count('Cumulative Chapter Performance') === 0 && count('Back to Home') === 0 && count('Retry Missed') === 0,
-     ['Cumulative Chapter Performance', 'Back to Home', 'Retry Missed'].map(t => count(t)).join(' '));
+  ok('and the screen\'s own words are no longer in the page', count('This session, by chapter') === 0 && count('Back to Home') === 0 && count('Retry missed') === 0,
+     ['This session, by chapter', 'Back to Home', 'Retry missed'].map(t => count(t)).join(' '));
 
   /* Every action the markup can name, over every button it can show. */
   const named = new Set();
@@ -281,8 +276,8 @@ head('the page hands over its own state and helpers');
     const el = { nodeType: 1, getAttribute: k => (k in at ? at[k] : null), dataset: { scope: at['data-scope'], mode: at['data-mode'] }, closest: sel => (sel === '[data-action]' ? el : null) };
     tctx.listeners.filter(l => l[0] === 'click').forEach(l => l[1]({ target: el })); } return calls.slice(); };
   const missedTaps = tap(draw(state({ quizTotal: 4, quizCorrect: 1, missed: new Set(['a', 'b']), mode: 'all', chapter: 'Alpha' }), 0, 0, 0, [{ id: 'a' }]));
-  ok('tapped through the real Actions and the page\'s table: the session\'s misses are retried, Retry All Missed starts the missed, Explain asks Apex, Back goes home, and Restart starts the chapter as it stands when tapped',
-     J(missedTaps) === J(['retrySession', 'startQuiz null missed', 'askApexMisses', 'goHome', 'startQuiz "Beta" all']), J(missedTaps));
+  ok('tapped through the real Actions and the page\'s table: the session\'s misses are retried, Explain asks Apex, Retry all missed starts the missed, Back goes home, and Restart starts the chapter as it stands when tapped',
+     J(missedTaps) === J(['retrySession', 'askApexMisses', 'startQuiz null missed', 'goHome', 'startQuiz "Beta" all']), J(missedTaps));
   const dueTaps = tap(draw(state({ quizTotal: 4, quizCorrect: 4, mode: 'due', chapter: 'Alpha' })));
   ok('and a review of what is due starts again with no chapter', J(dueTaps) === J(['goHome', 'startQuiz null due']), J(dueTaps));
 
@@ -292,20 +287,24 @@ head('the page hands over its own state and helpers');
   const code = [whole('function icon(name, cls){', '\n'), whole('const CH_ICONS={', '\n'), whole('function chIcon(ch,cls){', '\n'), whole('const e=s=>', '\n'),
                 fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('function semText(v){', '\n'), whole('const CH_COLORS={', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'quiz.js'), 'utf8'),
                 fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'results.js'), 'utf8'), LINE].join('\n');
-  const ctx = { S: state({ quizTotal: 10, quizCorrect: 9, chStats: { 'A <b> & "c"': { correct: 9, total: 10 }, Arrhythmias: { correct: 1, total: 4 } } }), CHAPTERS: ['A <b> & "c"', 'Arrhythmias'] };
+  /* Six questions over two chapters: two right of two in the first, one of three in the second, whose miss was dealt again and
+     put right, which is not counted, and one left unanswered, which is not either. */
+  const Q = (id, ch) => ({ id, ch, ci: 0 }), A = 'A <b> & "c"', R2 = 'Arrhythmias', miss = Q('m', R2);
+  const ctx = { S: state({ quizTotal: 10, quizCorrect: 9, questions: [Q('a', A), miss, Q('b', A), Q('c', R2), Q('d', R2), Q('e', R2), miss], answers: { 0: { selected: 0 }, 1: { selected: 1 }, 2: { selected: 0 }, 3: { selected: 0 }, 4: { selected: 2 }, 6: { selected: 0 } } }) };
   ctx.window = ctx; vm.createContext(ctx);
   let shown; try { vm.runInContext(code, ctx); shown = String(vm.runInContext('buildResults()', ctx)); } catch (err) { shown = 'THREW ' + err.message; }
   ok('the page\'s line names the session through the real QuizScreen.sessionName(): a quiz of all chapters is "All chapters"',
      shown.includes('<h1 class="page-title">All chapters</h1>'), (shown.match(/<h1[^>]*>[^<]*<\/h1>/) || [shown.slice(0, 80)])[0]);
   const rows = rowsOf(shown);
   ok('the page\'s own line draws the screen with the page\'s own helpers', !shown.startsWith('THREW') && rows.length === 2 && scoreOf(shown)[1] === '90', shown.slice(0, 90));
+  ok('a row counts this session\'s first answers: not a retry put right, nor a question left unanswered', J(rows.map(r => r.count)) === J(['2/2', '1/3']), J(rows.map(r => r.count)));
   ok('a chapter\'s name is escaped by the page\'s e()', (rows[0] || {}).name === 'A &lt;b&gt; &amp; &quot;c&quot;' && !shown.includes('<b>'), (rows[0] || {}).name);
   ok('a percent is in ink through the page\'s semText(): the ring green, the figure green-ink, the red row red-ink',
      ringOf(shown)[0] === 'var(--green)' && scoreOf(shown)[0] === 'var(--green-ink)' && (rows[1] || {}).fill === 'var(--red)' && (rows[1] || {}).ink === 'var(--red-ink)',
      [ringOf(shown)[0], scoreOf(shown)[0], (rows[1] || {}).fill, (rows[1] || {}).ink].join(' '));
   const use = n => `<use href="#i-${n}"></use>`;
-  ok('and the icons are the page\'s: the trophy, a chapter\'s own, and the pin for one it does not know',
-     shown.includes('<svg class="icon icon-lg" aria-hidden="true">' + use('trophy')) && /class="chp-icon"><svg class="icon" aria-hidden="true"><use href="#i-pin">/.test(shown)
+  ok('and the icons are the page\'s: a chapter\'s own, and the pin for one it does not know',
+     /class="chp-icon"><svg class="icon" aria-hidden="true"><use href="#i-pin">/.test(shown)
      && shown.split('class="chp-icon">')[2]?.startsWith('<svg class="icon" aria-hidden="true">' + use('zap')), (shown.match(/#i-[a-z-]+/g) || []).join(' '));
 }
 
