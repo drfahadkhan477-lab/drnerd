@@ -3115,7 +3115,9 @@ let homePage=0, homeTween=0, homeLastGo=null;   /* homeLastGo: the last tab move
 function buildBrain(dueN,seenN,covered,masteryPct,today){ return HomeScreen.brainPage(BRAIN_ENV,dueN,seenN,covered,masteryPct,today); }
 /* The Labs page's markup is src/app/home.js too. It is handed the notes and Apex's memory only where the app has them,
    as the page itself asked before reading either. */
-function buildLabs(dueN){ return HomeScreen.labsHtml(S,CHAPTERS,dueN,{REF:typeof REF!=='undefined'?REF:undefined,Memory:typeof Memory!=='undefined'?Memory:undefined,TOTAL_Q,icon,hearts:heartsDue()}); }
+/* What was last done in the Labs, read from what each already keeps. */
+@@SLOT[src:src/core/labactivity.js]@@
+function buildLabs(dueN){ return HomeScreen.labsHtml(S,CHAPTERS,dueN,{REF:typeof REF!=='undefined'?REF:undefined,Memory:typeof Memory!=='undefined'?Memory:undefined,TOTAL_Q,e,icon,hearts:heartsDue(),recent:LabActivity.recent(S,todayISO(),()=>localStorage)}); }
 /* ═══════════ The brain on the Brain page ═══════════
    Memorizer's brain (src/core/brain.js: the geometry, the lobes, the live impulses), drawn from the bank: each chapter is
    a lobe, and its questions are split into up to BRAIN_PER neurons, each lit by what FSRS predicts of the questions in it

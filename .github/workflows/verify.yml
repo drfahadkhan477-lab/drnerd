@@ -372,6 +372,8 @@ jobs:
         run: node scripts/pooled.js node tests/verify-cssvars-pure.js
       - name: a hex colour goes in a token, not in a rule or a script, and no file holds more than it did (19 checks)
         run: node scripts/pooled.js node tests/verify-hexcolours-pure.js
+      - name: what was last done in the Labs is read from what each lab keeps, newest day first, by the calendar, and nothing from a record that is not whole (10 checks)
+        run: node scripts/pooled.js node tests/verify-labactivity-pure.js
       - name: the time calipers of the figure viewer measure from one large box or five, tell a rate only where it could be one, and nothing before a scale is set (11 checks)
         run: node scripts/pooled.js node tests/verify-figcalipers-pure.js
       - name: an option held, or pressed with Shift, is ruled out in the quiz and in a block, a tap on it only puts it back, and it is kept with the session and never stored (22 checks)
