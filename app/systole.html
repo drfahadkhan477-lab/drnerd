@@ -2449,6 +2449,7 @@ const ACTIONS={
   searchClear:()=>searchGo(''),
   jumpTo:el=>jumpTo(el.dataset.qid),
   peekReveal:el=>peekReveal(el.dataset.qid),
+  peekMiss:el=>peekQuestion(el.dataset.qid),
   quizFromSearch:()=>quizFromSearch(),
   /* the Progress screen (src/app/stats.js): a ring carries its chapter */
   startChapter:el=>startQuiz(el.dataset.ch),
@@ -3293,7 +3294,7 @@ const QUIZ_KEYS_ENV={state:()=>S,viewer:()=>figPs,mockKey:ev=>mockKey(ev),flag:(
 /* The results screen is src/app/results.js. This hands it the page's state, the
    chapters' accents, and the helpers its markup uses; the handlers its buttons name stay here. */
 @@SLOT[src:src/app/results.js]@@
-function buildResults(){ return ResultsScreen.screenHtml(S,CH_COLORS,{chIcon,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S),sessionChapters:()=>QuizScreen.sessionChapters(S)}); }
+function buildResults(){ return ResultsScreen.screenHtml(S,CH_COLORS,{chIcon,clip,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S),sessionChapters:()=>QuizScreen.sessionChapters(S)}); }
 
 function attachEvents(){ Page.attachEvents(DRAW_ENV); }
 Page.fabAside(document,DRAW_ENV);

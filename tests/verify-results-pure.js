@@ -49,6 +49,7 @@ const KIT = Object.freeze({
   icon: (name, cls) => '[icon ' + name + (cls ? ' ' + cls : '') + ']',
   chIcon: ch => '[ch ' + ch + ']',
   semText: v => 'INK(' + v + ')',
+  clip: (s, n) => 'CLIP' + n + '(' + s + ')',
   sessionName: () => 'NAME',
 });
 const state = o => Object.assign({ quizTotal: 0, quizCorrect: 0, sessionTotal: 0, sessionCorrect: 0, missed: new Set(), mode: 'all', chapter: null }, o);
@@ -74,7 +75,8 @@ const rowsOf = html => html.split('<div class="chp-row"').slice(1).map(r => ({
 }));
 /* docs/ROADMAP.md, E2: a button names an action, and Restart also says whether to use the chapter and in which mode. */
 const attrOf = (tag, name) => (tag.match(new RegExp('\\s' + name + '="([^"]*)"')) || [])[1];
-const buttonsOf = html => [...html.matchAll(/<button\b([^>]*\bdata-action="[^"]*"[^>]*)>([\s\S]*?)<\/button>/g)]
+/* What to do next: the rows of the questions missed are buttons too, and have a section of their own below. */
+const buttonsOf = html => [...html.replace(/<button class="hit"[\s\S]*?<\/button>/g, '').matchAll(/<button\b([^>]*\bdata-action="[^"]*"[^>]*)>([\s\S]*?)<\/button>/g)]
   .map(m => [[attrOf(m[1], 'data-action'), attrOf(m[1], 'data-scope'), attrOf(m[1], 'data-mode')].filter(Boolean).join(' '), m[2].trim()]);
 /* Attribute names, read tag by tag with each value consumed whole, so text inside a value is never taken for a name. */
 const attrsOf = tag => [...tag.replace(/^<[a-z0-9-]+/i, '').matchAll(/([^\s=>"'\/]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?/g)].map(m => m[1].toLowerCase());
@@ -155,6 +157,22 @@ head('a row for each chapter of the session, after what to do next');
   ok('the rows stand under their heading', html.includes('<div class="section-label">This session, by chapter</div><div class="ch-perf"><div class="chp-row"'));
   const bare = [[], RECORD().slice(0, 1)].map(c => draw(state({ quizTotal: 10, quizCorrect: 7 }), c, COLORS));
   ok('with no chapter, or one, whose row would say the score again, there is no heading and no list', bare.every(h => !h.startsWith('THREW') && !h.includes('by chapter') && !h.includes('ch-perf') && rowsOf(h).length === 0));
+}
+
+head('the questions this session missed');
+{
+  const Q = n => ({ id: 'q' + n, ch: n % 2 ? 'Alpha' : 'Beta', n: 10 + n, s: 'Stem ' + n, ci: 0, o: [{ l: 'A', t: 'the right answer' }], ex: 'the explanation' });
+  const S = n => state({ quizTotal: 9, quizCorrect: 9 - n, missed: new Set(['q1']) }), of = n => Array.from({ length: n }, (_, i) => Q(i + 1));
+  const rowsIn = h => [...h.matchAll(/<button class="hit" type="button" data-action="([^"]*)" data-qid="([^"]*)">([\s\S]*?)<\/button>/g)].map(m => [m[1], m[2], m[3].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()]);
+  const two = draw(S(2), RECORD(), COLORS, 0, of(2)), r = rowsIn(two);
+  ok('a row each, in the order asked: its chapter with its icon, its number and how it begins, which opens it', J(r) === J([['peekMiss', 'E(q1)', '[ch Alpha] E(Alpha) · E(11) E(CLIP150(Stem 1))'], ['peekMiss', 'E(q2)', '[ch Beta] E(Beta) · E(12) E(CLIP150(Stem 2))']]), J(r));
+  ok('not the answer, which is about to be asked for again', r.length === 2 && !/the right answer|the explanation/.test(two));
+  const at = t => two.indexOf(t);
+  ok('after what to do, and before the chapters', at('results-btns') > 0 && at('results-btns') < at('Missed this session') && at('Missed this session') < at('This session, by chapter'));
+  const many = draw(S(7), 0, 0, 0, of(7)), five = draw(S(5), 0, 0, 0, of(5)), shut = many.slice(many.indexOf('<details>'));
+  ok('five are shown and the rest are behind "Show 2 more"; with five there is nothing behind', rowsIn(many).length === 7 && rowsIn(many.slice(0, many.indexOf('<details>'))).length === 5 && shut.includes('<summary>Show 2 more</summary>') && rowsIn(shut).length === 2 && !five.includes('<details') && rowsIn(five).length === 5, String(rowsIn(many).length));
+  const none = draw(S(0));
+  ok('with none missed there is no list, though the older list is not empty', !none.startsWith('THREW') && !/Missed this session|class="hit"/.test(none));
 }
 
 head('what the buttons offer');
@@ -241,8 +259,8 @@ head('the page hands over its own state and helpers');
   const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
   const page = blankComments(raw);
   const count = text => page.split(text).length - 1;
-  const LINE = 'function buildResults(){ return ResultsScreen.screenHtml(S,CH_COLORS,{chIcon,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S),sessionChapters:()=>QuizScreen.sessionChapters(S)}); }';
-  ok('buildResults() is one line: the state, the chapters\' accents, the four helpers, and the quiz\'s name for the session, its misses and its chapters', count(LINE) === 1 && count('function buildResults(') === 1, `${count(LINE)} such line(s), ${count('function buildResults(')} declaration(s)`);
+  const LINE = 'function buildResults(){ return ResultsScreen.screenHtml(S,CH_COLORS,{chIcon,clip,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S),sessionChapters:()=>QuizScreen.sessionChapters(S)}); }';
+  ok('buildResults() is one line: the state, the chapters\' accents, the five helpers, and the quiz\'s name for the session, its misses and its chapters', count(LINE) === 1 && count('function buildResults(') === 1, `${count(LINE)} such line(s), ${count('function buildResults(')} declaration(s)`);
   const slot = page.indexOf('@@SLOT[src:src/app/results.js]@@');
   ok('the module is written into the page once, above that line', slot >= 0 && count('@@SLOT[src:src/app/results.js]@@') === 1 && page.indexOf(LINE) > slot, slot < 0 ? 'no slot' : 'slot at ' + slot);
   ok('and the screen\'s own words are no longer in the page', count('This session, by chapter') === 0 && count('Back to Home') === 0 && count('Retry missed') === 0,
@@ -252,13 +270,14 @@ head('the page hands over its own state and helpers');
   const named = new Set();
   for (const mode of ['due', 'flagged', 'missed', 'all'])
     for (const b of buttonsOf(draw(state({ quizTotal: 4, quizCorrect: 1, missed: new Set(['a', 'b']), mode, chapter: 'Alpha' }), 0, 0, 0, [{ id: 'a' }]))) named.add(b[0].split(' ')[0]);
+  for (const m of draw(state({ quizTotal: 4, quizCorrect: 1, missed: new Set(['a']) }), 0, 0, 0, [{ id: 'a' }]).matchAll(/data-action="([^"]*)"/g)) named.add(m[1]);
   const handlers = [...named].sort();
-  ok('its buttons name five actions', J(handlers) === J(['askApexMisses', 'goHome', 'restartQuiz', 'retryMissed', 'retrySession']), handlers.join(' '));
-  const TABLE = { goHome: 'goHome:()=>goHome(),', retryMissed: 'retryMissed:()=>startQuiz(null,\'missed\'),', askApexMisses: 'askApexMisses:()=>askApexMisses(),', retrySession: 'retrySession:()=>retrySession(),',
+  ok('its buttons name six actions', J(handlers) === J(['askApexMisses', 'goHome', 'peekMiss', 'restartQuiz', 'retryMissed', 'retrySession']), handlers.join(' '));
+  const TABLE = { goHome: 'goHome:()=>goHome(),', retryMissed: 'retryMissed:()=>startQuiz(null,\'missed\'),', askApexMisses: 'askApexMisses:()=>askApexMisses(),', retrySession: 'retrySession:()=>retrySession(),', peekMiss: 'peekMiss:el=>peekQuestion(el.dataset.qid),',
     restartQuiz: 'restartQuiz:el=>startQuiz(el.dataset.scope===\'chapter\'?S.chapter:null,el.dataset.mode),' };
   const table = (page.match(/const ACTIONS=\{([\s\S]*?)\n\};/) || [])[1] || '';
   ok('each is in the page\'s ACTIONS table once, over the page\'s goHome(), startQuiz(), retrySession() and askApexMisses(), each declared once, and the listener is installed',
-     handlers.length === 5 && handlers.every(n => table.split(TABLE[n]).length === 2) && ['goHome', 'startQuiz', 'retrySession', 'askApexMisses'].every(n => count('function ' + n + '(') === 1) && count('Actions.install(document,ACTIONS);') === 1,
+     handlers.length === 6 && handlers.every(n => table.split(TABLE[n]).length === 2) && ['goHome', 'startQuiz', 'retrySession', 'askApexMisses'].every(n => count('function ' + n + '(') === 1) && count('Actions.install(document,ACTIONS);') === 1,
      handlers.map(n => n + ':' + (table.split(TABLE[n] || '\u0000').length - 1)).join(' ') + ' · ' + ['goHome', 'startQuiz', 'askApexMisses'].map(n => n + ':' + count('function ' + n + '(')).join(' '));
 
   /* A tap, as the page takes it: the real src/core/actions.js on a stand-in document, the page's own ACTIONS table over
@@ -268,16 +287,16 @@ head('the page hands over its own state and helpers');
   const calls = [];
   const tctx = { calls, S: { chapter: 'Beta' } }; tctx.window = tctx; vm.createContext(tctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'actions.js'), 'utf8')
-    + '\nfunction goHome(){ calls.push("goHome"); }\nfunction startQuiz(ch, mode){ calls.push("startQuiz " + JSON.stringify(ch) + " " + mode); }\nfunction askApexMisses(){ calls.push("askApexMisses"); }\nfunction retrySession(){ calls.push("retrySession"); }\n'
+    + '\nfunction goHome(){ calls.push("goHome"); }\nfunction startQuiz(ch, mode){ calls.push("startQuiz " + JSON.stringify(ch) + " " + mode); }\nfunction askApexMisses(){ calls.push("askApexMisses"); }\nfunction retrySession(){ calls.push("retrySession"); }\nfunction peekQuestion(id){ calls.push("peek " + id); }\n'
     + 'function setLab(){} function memForget(){} function memForgetAll(){}\n'
     + (page.match(/const ACTIONS=\{[\s\S]*?\n\};/) || ['const ACTIONS={};'])[0].replace(/^const /, 'var ') + '\nvar listeners=[]; var doc={ addEventListener:(t,f)=>listeners.push([t,f]), removeEventListener(){}, contains:()=>true };\nActions.install(doc,ACTIONS);', tctx);
   const tap = html => { calls.length = 0; for (const m of html.matchAll(/<button\b([^>]*)>/g)) {
     const at = Object.fromEntries([...m[1].matchAll(/([a-z-]+)="([^"]*)"/g)].map(x => [x[1], x[2]])); if (!('data-action' in at)) continue;
-    const el = { nodeType: 1, getAttribute: k => (k in at ? at[k] : null), dataset: { scope: at['data-scope'], mode: at['data-mode'] }, closest: sel => (sel === '[data-action]' ? el : null) };
+    const el = { nodeType: 1, getAttribute: k => (k in at ? at[k] : null), dataset: { scope: at['data-scope'], mode: at['data-mode'], qid: at['data-qid'] }, closest: sel => (sel === '[data-action]' ? el : null) };
     tctx.listeners.filter(l => l[0] === 'click').forEach(l => l[1]({ target: el })); } return calls.slice(); };
   const missedTaps = tap(draw(state({ quizTotal: 4, quizCorrect: 1, missed: new Set(['a', 'b']), mode: 'all', chapter: 'Alpha' }), 0, 0, 0, [{ id: 'a' }]));
-  ok('tapped through the real Actions and the page\'s table: the session\'s misses are retried, Explain asks Apex, Retry all missed starts the missed, Back goes home, and Restart starts the chapter as it stands when tapped',
-     J(missedTaps) === J(['retrySession', 'askApexMisses', 'startQuiz null missed', 'goHome', 'startQuiz "Beta" all']), J(missedTaps));
+  ok('tapped through the real Actions and the page\'s table: the session\'s misses are retried, Explain asks Apex, Retry all missed starts the missed, Back goes home, Restart starts the chapter as it stands when tapped, and a missed question opens over the screen',
+     J(missedTaps) === J(['retrySession', 'askApexMisses', 'startQuiz null missed', 'goHome', 'startQuiz "Beta" all', 'peek E(a)']), J(missedTaps));
   const dueTaps = tap(draw(state({ quizTotal: 4, quizCorrect: 4, mode: 'due', chapter: 'Alpha' })));
   ok('and a review of what is due starts again with no chapter', J(dueTaps) === J(['goHome', 'startQuiz null due']), J(dueTaps));
 
@@ -285,7 +304,7 @@ head('the page hands over its own state and helpers');
      nothing else: what the reader is shown, less the page. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const code = [whole('function icon(name, cls){', '\n'), whole('const CH_ICONS={', '\n'), whole('function chIcon(ch,cls){', '\n'), whole('const e=s=>', '\n'),
-                fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('function semText(v){', '\n'), whole('const CH_COLORS={', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'quiz.js'), 'utf8'),
+                fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('function semText(v){', '\n'), whole('function clip(s,n){', '\n'), whole('const CH_COLORS={', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'quiz.js'), 'utf8'),
                 fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'results.js'), 'utf8'), LINE].join('\n');
   /* Six questions over two chapters: two right of two in the first, one of three in the second, whose miss was dealt again and
      put right, which is not counted, and one left unanswered, which is not either. */

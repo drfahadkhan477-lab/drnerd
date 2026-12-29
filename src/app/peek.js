@@ -1,8 +1,8 @@
 /* ═════════════════════════════════════════════
-   peek.js — a related question, shown over the page (docs/ROADMAP.md, E1).
+   peek.js — a question, shown over the page (docs/ROADMAP.md, E1).
 
-   Apex's panel names the bank's questions that bear on a conversation; tapping one shows it here, over whatever is on
-   screen: its chapter and number, the stem, the options, and a way to the question itself. The right option and the
+   Apex's panel names the bank's questions that bear on a conversation, and Results the ones just missed; tapping one shows
+   it here, over whatever is on screen: its chapter and number, the stem, the options, and a way to the question itself. The right option and the
    explanation show at once only for a question tried before; for any other, after Show answer. It was the markup inside app/systole.html's peekQuestion(); since E1 part 7k opening the card is
    open() below too, and the page keeps peekQuestion() as one line. Held by tests/verify-peek-pure.js.
 
@@ -12,7 +12,7 @@
        Every word from the bank is escaped, the option letters and the item number among them. With shown, the right
        option, and only it, is marked (class "ok" and a check) and the explanation is under the options; without, neither is in
        the markup and data-action="peekReveal" is offered. Close is data-action="closePeek"; Go to this question is
-       data-action="jumpTo" with the id in data-qid. The card is a dialog named "Related question".
+       data-action="jumpTo" with the id in data-qid. The card is a dialog named "Question from your bank".
 
      reveal(id, env)               Show answer: the same card drawn again with its answer, the keyboard put on it
 
@@ -28,7 +28,8 @@
                                    was open closed, #peek made once on the body and opened with the card; a tap on its
                                    backdrop or Escape closes it (env.closePeek),
                                    its answer shown if env.seen(id) says it has been tried, the Escape listener kept in the page's
-                                   peekKeyHandler. An id the bank does not have opens nothing.
+                                   peekKeyHandler. The keyboard goes to its Close, and back to what opened it when it is
+                                   closed from inside. An id the bank does not have opens nothing.
 
    cardHtml is pure: no DOM, no clock, no storage. close and open reach only what env hands them. ES2015; Safari 13.4 is the floor
    (README).
@@ -38,10 +39,10 @@
 
 function cardHtml(q, kit){
   const e = kit.e, icon = kit.icon, opts = Array.isArray(q.o) ? q.o : [], right = kit.shown ? q.ci : -1;
-  return `<div class="peek-card" role="dialog" aria-label="Related question">
+  return `<div class="peek-card" role="dialog" aria-label="Question from your bank">
       <div class="peek-head">
         <div><div class="peek-ch">${e(q.ch)} · item ${e(String(q.n))}</div>
-             <div class="peek-sub">related item from your question bank</div></div>
+             <div class="peek-sub">from your question bank</div></div>
         <button class="icon-btn" style="background:var(--card);border-color:var(--border);color:var(--muted)"
           aria-label="Close" data-action="closePeek">${icon('x','icon-sm')}</button>
       </div>
@@ -61,7 +62,10 @@ function cardHtml(q, kit){
 function close(env){
   const document=env.doc();
   const p=document.getElementById('peek');
-  if(p){p.className='';p.innerHTML='';}
+  /* The keyboard, if it is in the card, goes back to what opened it. */
+  const from=p&&p.__from&&p.contains&&p.contains(document.activeElement)?p.__from:null;
+  if(p){p.className='';p.innerHTML='';p.__from=null;}
+  if(from&&from.isConnected&&from.focus) from.focus({preventScroll:true});
   document.body.classList.remove('peek-locked');
   /* An open figure goes at once, not after its closing animation: whatever
      called this is about to draw something else. */
@@ -83,11 +87,13 @@ function close(env){
 function open(id,env){
   const q=env.ALL_Q().find(x=>x.id===id); if(!q)return;
   env.closePeek();
-  const document=env.doc();
+  const document=env.doc(), from=document.activeElement;
   const wrap=document.getElementById('peek')||(()=>{
     const d=document.createElement('div'); d.id='peek'; document.body.appendChild(d); return d;})();
   wrap.className='peek-open';
   wrap.innerHTML=cardHtml(q,{e:env.e,icon:env.icon,commentary:env.commentary,shown:env.seen(id)});
+  wrap.__from=from;
+  const shut=wrap.querySelector&&wrap.querySelector('[data-action="closePeek"]'); if(shut&&shut.focus) shut.focus({preventScroll:true});
   wrap.onclick=ev=>{ if(ev.target===wrap) env.closePeek(); };
   env.peekKeyHandler=ev=>{if(ev.key==='Escape'){ev.preventDefault();env.closePeek();}};
   document.addEventListener('keydown',env.peekKeyHandler);

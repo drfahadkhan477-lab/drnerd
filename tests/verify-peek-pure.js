@@ -12,7 +12,7 @@
  *   - not shown, the card says nothing of the answer; Show answer (peekReveal) draws it with it, and a question tried before
  *     opens with it;
  *   - the right option, and only it, is marked, whichever place it holds;
- *   - the card is a dialog named "Related question", with Close (closePeek) and Go to this question (jumpTo with the
+ *   - the card is a dialog named "Question from your bank", with Close (closePeek) and Go to this question (jumpTo with the
  *     question's id), and a question with no options still draws;
  *   - the page's peekQuestion() hands the card to this, with its escaper and icons, keeps no markup of its own, and the
  *     module is written into the page once, above it;
@@ -77,7 +77,7 @@ head('a question not tried yet keeps its answer until asked');
 
 head('the card and its two ways out');
 {
-  ok('a dialog named Related question', card.includes('class="peek-card" role="dialog" aria-label="Related question"'));
+  ok('a dialog named Question from your bank, since Results opens it too', card.includes('class="peek-card" role="dialog" aria-label="Question from your bank"'));
   ok('Close is closePeek, named for a screen reader', /aria-label="Close" data-action="closePeek">\[x:icon-sm\]<\/button>/.test(card));
   ok('Go to this question is jumpTo with the question\'s id', /data-action="jumpTo" data-qid="[^"]+">Go to this question \[arrow-right:icon-sm\]<\/button>/.test(card));
   let none; try { none = P.cardHtml({ id: 'x', ch: 'C', n: 1, s: 'S', ex: 'E' }, KIT); } catch (err) { none = 'threw ' + err.message; }
@@ -179,6 +179,13 @@ head('open(): the card shown over the page (moved from the page in E1, part 7k)'
     const did = [], part = n => ({ focus: () => did.push('focus ' + n), scrollIntoView: () => did.push('show ' + n) });
     w.existing.querySelector = s => part(s); P.reveal('a', w.env);
     ok('Show answer draws the same card with its answer, the keyboard on the explanation and the right option in view', w.existing.innerHTML === P.cardHtml(w.bank[0], KIT) && J(did) === J(['focus .peek-ex', 'show .peek-opts .ok']) && w.log.filter(x => x === 'closePeek').length === 1, J(did)); }
+  { /* The keyboard: on the card's Close as it opens, and back on what opened it when it is closed from inside, not when the
+       keyboard has gone elsewhere. */
+    const w = world({ existing: true }), went = [], opener = { isConnected: true, focus: () => { went.push('opener'); w.doc.activeElement = opener; } }, shut = { focus: () => { went.push('close'); w.doc.activeElement = shut; } };
+    w.doc.activeElement = opener; w.doc.body.classList = { remove() {} }; w.doc.removeEventListener = () => {}; w.env.syncHomeMotion = () => {}; w.existing.contains = x => x === shut; w.existing.querySelector = s => (s === '[data-action="closePeek"]' ? shut : null);
+    P.open('a', w.env); P.close(w.env); const first = went.join(' ');
+    P.open('a', w.env); w.doc.activeElement = { elsewhere: true }; P.close(w.env);
+    ok('the keyboard goes to its Close, and back to what opened it when it is closed from inside', first === 'close opener' && went.join(' ') === 'close opener close', went.join(' ')); }
   { const w = world({ existing: true }); P.open('a', w.env);
     ok('an existing #peek is used, not another made', w.made.length === 0 && w.existing.className === 'peek-open' && !w.log.includes('append peek'), J(w.log)); }
 }

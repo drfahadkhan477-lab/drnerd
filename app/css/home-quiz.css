@@ -233,6 +233,9 @@ html [data-home="focus"] .story-rail{display:none}
 .score-msg{font-size:var(--t-lead);font-weight:700;margin-bottom:var(--s0);letter-spacing:-.01em}
 .score-sub{font-size:var(--t-meta);color:var(--muted)}
 
+/* What a session missed (src/app/results.js), in the search's rows. */
+.results-missed{margin-bottom:var(--s5)}
+.results-missed summary{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--teal-ink);font-size:var(--t-meta);font-weight:600}
 .ch-perf{display:flex;flex-direction:column;gap:var(--s2);margin-bottom:var(--s5)}
 .chp-row{background:var(--card);border-radius:var(--r2);padding:14px var(--s4);display:flex;
   align-items:center;gap:14px;box-shadow:var(--e1);border:1px solid var(--border2)}
