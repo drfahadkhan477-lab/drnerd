@@ -52,7 +52,10 @@ best passages: a passage's own figure or table, and those its words call. A tap 
   a table set sideways. Drawing left outside every cut was looked for on all 1,438 pages with a figure. The label printed in
   the picture was read by OCR on a random sample, and was the label it is filed under each time. Nobody has looked at every
   picture: its caption is in it, so read that before you rely on it.
-- WebP pictures need iPadOS 14. An older one shows that the figure would not load.
+- WebP pictures need iPadOS 14. For iPadOS 13.4, append `--jpeg` to the same command. This writes a larger file with
+  JPEG pictures. Use a fresh output name and keep the original until you have checked the replacement.
+- The picture extractor also reads sideways numbered tables using the text index’s orientation and turns the picture
+  upright. The counts above describe the previous extraction. Check the printed caption before relying on a value.
 
 The tutor on your computer shows the same pictures under an answer's references: add `--pictures Braunwald-pictures.bin`
 to its arguments (`docs/APEX-ASK.md`).

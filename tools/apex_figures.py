@@ -173,7 +173,7 @@ def tables(page, profile=Profile()):
     return found
 
 
-def _picture(page, parts):
+def _picture(page, parts, *, sideways=False, jpeg=False):
     """The parts of the page where they stand, and white where anything else was. Its bytes, width and height."""
     import io
     import pymupdf
@@ -193,14 +193,19 @@ def _picture(page, parts):
     if not ink:
         raise ValueError("Nothing is printed there")
     image = image.crop((max(0, ink[0] - 8), max(0, ink[1] - 8), min(image.width, ink[2] + 8), min(image.height, ink[3] + 8)))
+    if sideways:
+        image = image.transpose(Image.Transpose.ROTATE_270)
     out = io.BytesIO()
-    image.save(out, "WEBP", quality=QUALITY, method=4)
+    if jpeg:
+        image.save(out, "JPEG", quality=92, subsampling=0)
+    else:
+        image.save(out, "WEBP", quality=QUALITY, method=4)
     return out.getvalue(), image.width, image.height
 
 
 def _cut_pages(job):
     import pymupdf
-    path, pages = job
+    path, pages, jpeg = job
     pymupdf.TOOLS.mupdf_display_errors(False)
     pymupdf.TOOLS.mupdf_display_warnings(False)
     done = []
@@ -214,11 +219,20 @@ def _cut_pages(job):
                 for name, (art, caption) in cut(page, drawn)[0].items():
                     found[name] = [art, *caption] if art else caption
             found.update(tables(page))
-            done += [(name, page.position, *_picture(sheet, parts)) for name, parts in found.items()]
+            done += [(name, page.position, *_picture(sheet, parts, jpeg=jpeg)) for name, parts in found.items()]
+            if kinds.count("sideways") > 10:
+                # Use the text index's reading frame, then map the boxes back to
+                # PDF coordinates. Rotate the finished pixels once, before encoding.
+                from .apex_fill import _turned
+                for name, parts in tables(_turned(page)).items():
+                    if name in found:
+                        continue
+                    boxes = [(y0, page.height - x1, y1, page.height - x0) for x0, y0, x1, y1 in parts]
+                    done.append((name, page.position, *_picture(sheet, boxes, sideways=True, jpeg=jpeg)))
     return done
 
 
-def cut_all(path, pages, rows, book, workers=4):
+def cut_all(path, pages, rows, book, workers=4, *, jpeg=False):
     """Pictures of what the book file cites, as (name, printed page, bytes, width, height) in the order of its pages.
 
     A picture is kept only where the book file has a passage of that name on the same printed page, or on the next one.
@@ -228,7 +242,7 @@ def cut_all(path, pages, rows, book, workers=4):
         if kind and name:
             cited.setdefault(name, set()).add(page)
     wanted = [p for p in pages if rows[p.position - 1]["printed_page"]]
-    jobs = [(str(path), wanted[i:i + 24]) for i in range(0, len(wanted), 24)]
+    jobs = [(str(path), wanted[i:i + 24], jpeg) for i in range(0, len(wanted), 24)]
     with ProcessPoolExecutor(workers) as pool:
         pictures = [p for part in pool.map(_cut_pages, jobs) for p in part]
     at = {(name, position) for name, position, *_ in pictures if rows[position - 1]["printed_page"] in cited.get(name, ())}
@@ -242,9 +256,9 @@ def cut_all(path, pages, rows, book, workers=4):
     return kept, left, sorted(set(cited) - {k[0] for k in kept})
 
 
-def pack(title, pictures):
+def pack(title, pictures, *, mime="image/webp"):
     """MAGIC, the length of the header, the header as JSON, then the pictures one after another."""
-    head = json.dumps(dict(format=FORMAT, version=VERSION, title=title, type="image/webp",
+    head = json.dumps(dict(format=FORMAT, version=VERSION, title=title, type=mime,
                            pictures=[[name, page, width, height, len(data), hashlib.sha256(data).hexdigest()]
                                      for name, page, data, width, height in pictures]), separators=(",", ":")).encode()
     return b"".join([MAGIC, struct.pack("<I", len(head)), head, *(p[2] for p in pictures)])
@@ -266,7 +280,16 @@ class Pictures:
         if head.get("format") != FORMAT or head.get("version") != VERSION:
             raise ValueError("Not a picture file of this version")
         self.title, self.type, self.places, at = head["title"], head["type"], {}, 12 + length
-        for name, page, _, _, bytes_, digest in head["pictures"]:
+        self.dimensions = {}
+        if (not isinstance(self.title, str) or not self.title.strip()
+                or self.type not in ("image/webp", "image/jpeg", "image/png") or not head["pictures"]):
+            raise ValueError("Damaged picture file")
+        for name, page, width, height, bytes_, digest in head["pictures"]:
+            if (not all(isinstance(x, str) and x.strip() for x in (name, page))
+                    or not all(type(x) is int and x > 0 for x in (width, height, bytes_))
+                    or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+                raise ValueError("Damaged picture entry")
+            self.dimensions[name, len(self.places.get(name, ()))] = (width, height)
             self.places.setdefault(name, []).append((page, at, bytes_, digest))
             at += bytes_
         if at != size:
@@ -296,6 +319,7 @@ def main():
     parser.add_argument("pdf", type=Path)
     parser.add_argument("book", type=Path, help="the book file its pictures go with")
     parser.add_argument("output", type=Path, help="a new file, outside Git")
+    parser.add_argument("--jpeg", action="store_true", help="Use JPEG for iPadOS 13.4 instead of WebP")
     parser.add_argument("--workers", type=int, default=max(1, min(8, os.cpu_count() or 1)))
     args = parser.parse_args()
     try:
@@ -306,9 +330,9 @@ def main():
             raise ValueError
         pages, toc = read_pdf(args.pdf, workers=args.workers)
         rows = page_map(pages, chapter_map(pages, toc))
-        pictures, left, missing = cut_all(args.pdf, pages, rows, book, args.workers)
+        pictures, left, missing = cut_all(args.pdf, pages, rows, book, args.workers, jpeg=args.jpeg)
         with open(args.output, "xb") as out:
-            out.write(pack(book["title"], pictures))
+            out.write(pack(book["title"], pictures, mime="image/jpeg" if args.jpeg else "image/webp"))
     except FileExistsError:
         sys.exit("The output file already exists")
     except ImportError:

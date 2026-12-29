@@ -40,7 +40,7 @@ PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAEklEQVR4
 
 if __name__ == "__main__":
     with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as file:
-        file.write(pack("Synthetic library", [("T1", "5", PNG, 8, 6)]).replace(b"image/webp", b"image/png "))
+        file.write(pack("Synthetic library", [("T1", "5", PNG, 8, 6)], mime="image/png"))
     uvicorn.run(create_app(HybridIndex(fixtures()), Scripted(), app_file=Path(sys.argv[1]),
                            pictures=Pictures(file.name)),
                 host="127.0.0.1", port=int(sys.argv[2]), log_level="error", access_log=False)
