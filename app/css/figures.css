@@ -73,7 +73,7 @@
 .chip:active{transform:scale(.94)}
 @media (hover:hover){.chip:hover{border-color:var(--teal);color:var(--teal-ink)}}
 .ai-fab{transition:transform .26s var(--spring),box-shadow .26s var(--glide);
-  animation:popIn .5s var(--spring) .3s both}
+  animation:popIn .5s var(--spring) .3s backwards}   /* not its end kept: that held the button on screen over fab-aside's opacity (gnav.css) */
 .ai-fab:active{transform:scale(.94)}
 @media (hover:hover){.ai-fab:hover{transform:translateY(-2px);box-shadow:var(--e3)}}
 .src-pill{transition:transform .18s var(--spring),border-color .18s,color .18s}

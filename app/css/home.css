@@ -109,50 +109,32 @@ body.on-home .ai-fab{bottom:max(14px,var(--sab))}
   .brain-go.primary:hover{background:var(--primary-2)}
 }
 
-/* ── Labs: four glossy cards, each drawing what it is ── */
+/* ── Labs: four instruments, each a monitor drawing its own signal over the paper its name is on ──
+   They were four saturated gradient cards over the tools' pale tiles, and read as another app (design review, December 2026).
+   The card is the page's card now; what is dark is the monitor, as the instruments themselves are, and the hue is the trace's. */
 .labs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-.lab-card{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-height:230px;
-  padding:var(--s5);border:0;border-radius:var(--r);cursor:pointer;text-align:left;font-family:inherit;color:var(--ink-on-dark);background:var(--lab-bg);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),var(--e2);
+.lab-card{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s2) var(--s2) var(--s4);border:1px solid var(--border2);border-radius:var(--r);
+  cursor:pointer;text-align:left;font-family:inherit;color:var(--text);background:var(--card);box-shadow:var(--e2);
   transition:transform .35s var(--spring,ease),box-shadow .35s}
-.lab-card::after{content:'';position:absolute;top:0;left:-70%;width:45%;height:100%;pointer-events:none;
-  background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.16),rgba(255,255,255,0));
-  transform:skewX(-18deg);animation:labShine 6s ease-in-out infinite}
-.lab-echo::after{animation-delay:2s}.lab-practice::after{animation-delay:4s}.lab-sessions::after{animation-delay:1s}
-@keyframes labShine{0%,60%{left:-70%}100%{left:130%}}
-.lab-art{position:absolute;top:22px;left:18px;width:calc(100% - 36px);height:92px;fill:none;
-  stroke:rgba(255,255,255,.9);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.lab-rhythm .lab-art path{stroke-dasharray:38 62;animation:labTrace 2.8s linear infinite;
-  filter:drop-shadow(0 0 4px rgba(94,234,212,.9))}
+.lab-art{display:block;width:100%;height:132px;padding:var(--s4);border-radius:var(--r2);fill:none;stroke:var(--lab-trace);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+  background-color:var(--lab-ground);background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:22px 22px}
+.lab-art .la-dim{opacity:.45}
+.lab-art .la-fill{fill:var(--lab-trace)}
+.lab-art .la-live{stroke-dasharray:38 62;animation:labTrace 2.8s linear infinite}
 @keyframes labTrace{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
-.lab-art-echo{height:104px;stroke:rgba(255,255,255,.55);stroke-width:1.6}
-.lab-art-echo [class^="la-w"]{stroke:rgba(255,255,255,.95);stroke-width:2.4;opacity:.25;animation:labPing 2.4s ease-out infinite}
-.lab-art-echo .la-w1{animation-delay:.4s}.lab-art-echo .la-w2{animation-delay:.8s}
-@keyframes labPing{0%,100%{opacity:.18}35%{opacity:1}}
-.lab-art-beat{display:flex;justify-content:center;align-items:center;height:104px;stroke:none}
-.lab-art-beat .icon{width:72px;height:72px;color:rgba(255,255,255,.92);filter:drop-shadow(0 6px 18px rgba(251,113,133,.8));
-  animation:labBeat 1.05s ease-in-out infinite}
-@keyframes labBeat{0%,100%{transform:scale(1)}14%{transform:scale(1.14)}28%{transform:scale(1)}42%{transform:scale(1.08)}}
-.lab-ic{position:absolute;top:16px;right:16px;display:flex;align-items:center;justify-content:center;width:40px;height:40px;
-  border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22)}
-.lab-txt{position:relative;display:flex;flex-direction:column;gap:var(--s0)}
+.lab-txt{display:flex;flex-direction:column;gap:var(--s0);padding:0 var(--s2)}
 .lab-txt b{font-size:var(--t-h4);font-weight:750;letter-spacing:-.01em}
-.lab-txt i{font-style:normal;font-size:var(--t-meta);line-height:1.4;color:rgba(255,255,255,.88)}
-.lab-go{position:relative;display:inline-flex;align-items:center;gap:5px;align-self:flex-start;margin-top:var(--s2);
-  padding:6px var(--s3);border-radius:var(--pill);background:rgba(255,255,255,.16);font-size:var(--t-tiny);font-weight:700}
+.lab-txt i{font-style:normal;font-size:var(--t-meta);line-height:1.4;color:var(--muted)}
 .lab-card:active{transform:scale(.98)}
-@media(hover:hover){.lab-card:hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),var(--e3)}}
-/* A ring of their own when the keyboard reaches them (the global 2.5px ring sat on the gradient's edge and took its 6px
-   radius), and in High contrast each card is the palette's plain card with a strong edge: the four hues are literals that
-   no palette restates, and a glow under white words is not what that palette is for (docs/UI-REVAMP.md, D). */
+@media(hover:hover){.lab-card:hover{transform:translateY(-3px);box-shadow:var(--e3)}}
+/* A ring of their own when the keyboard reaches them, and in High contrast a strong edge on a black monitor. */
 /* --teal, as the global ring: --accent-2 is a light sky blue, about 2.5:1 on Daylight's page, under the 3:1 a ring needs. */
 .lab-card:focus-visible{outline:3px solid var(--teal);outline-offset:3px;border-radius:var(--r)}
-html[data-palette="contrast"] .lab-card{background:var(--card);border:2px solid var(--border3);box-shadow:none}
-html[data-palette="contrast"] .lab-card::after{display:none}
+html[data-palette="contrast"] .lab-card{border:2px solid var(--border3);box-shadow:none}
+html[data-palette="contrast"] .lab-art{background:var(--bg)}
 @media(prefers-reduced-motion:reduce){
-  .brain-hero::before,.brain-hero::after,.lab-card::after,.lab-rhythm .lab-art path,.lab-art-echo [class^="la-w"],.lab-art-beat .icon{animation:none}
-  .lab-rhythm .lab-art path{stroke-dasharray:none}
-  .lab-art-echo [class^="la-w"]{opacity:.8}
+  .brain-hero::before,.brain-hero::after,.lab-art .la-live{animation:none}
+  .lab-art .la-live{stroke-dasharray:none}
   .bg-seen,.bg-mast,.brain-bar i{transition:none}
 }
 
@@ -1347,14 +1329,11 @@ body.on-home.home-dashboard-active #aiFab{display:none!important}
 #homePage0 .pearl-actions .pearl-open{min-width:112px;justify-content:center}
 
 /* Night-safe decoration (docs/DESIGN-PLAN.md, D5). Ink and Amber are for reading with the lights low: no sheen
-   sweeps across the hero, the doors or the Labs cards, and the cards' art draws without its glow. The art still moves;
+   sweeps across the hero or the doors, and Home's Labs door draws its trace without its glow. The art still moves;
    only the light it threw is gone (verify-homepager). */
-html[data-palette="ink"] .lab-card::after,html[data-palette="amber"] .lab-card::after,
 html[data-palette="ink"] #homePage0 .home-door-labs::after,html[data-palette="amber"] #homePage0 .home-door-labs::after,
 html[data-palette="ink"] #homePage0 .home-door-apex::after,html[data-palette="amber"] #homePage0 .home-door-apex::after,
 html[data-palette="ink"] #app[data-screen="home"] #homePage0 .hero-live::after,html[data-palette="amber"] #app[data-screen="home"] #homePage0 .hero-live::after{display:none}
-html[data-palette="ink"] .lab-rhythm .lab-art path,html[data-palette="amber"] .lab-rhythm .lab-art path,
-html[data-palette="ink"] .lab-art-beat .icon,html[data-palette="amber"] .lab-art-beat .icon,
 html[data-palette="ink"] #homePage0 .hd-art path,html[data-palette="amber"] #homePage0 .hd-art path{filter:none}
 
 /* Inspect the engine (docs/DESIGN-PLAN.md, B5; src/ui/medicalheart.js): the mechanical heart on the whole screen, on the

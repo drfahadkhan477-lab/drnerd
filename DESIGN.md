@@ -173,7 +173,7 @@ A question card's leading edge is the accent, whatever its chapter.
 Firm, plain and flat: no sheen, no blur. Four kinds: one primary per screen, filled in action blue (`.btn-next`); the rest
 card-coloured with a border, which is what a bare `.btn` is; a text button for an aside; and `.btn-danger` for what cannot be
 undone. Results leads with
-retrying the session's misses when it had any, and with Home after one without. A press scales down
+retrying the session's misses when it had any, and with Home after one without; what to do stands over the detail. A press scales down
 slightly. Keyboard focus draws one accent ring.
 
 ### The next step
@@ -196,14 +196,20 @@ card the width of the question, from the answer until one is chosen, so a review
 scrolled. They stand over the pencil's tools when those are out.
 
 ### Header
-A floating bar with the mark, the session's score and icon buttons. On tablets it also carries the Home, Brain and Labs capsule.
+A floating bar with the mark, the session's score and icon buttons. On tablets it also carries the Home, Brain, Labs and
+Chapters capsule.
 
 ### The heart
 The signature. Live, on Home, driven by the app's rhythm, and paused by the reader's own control or reduced motion.
 
 ### Apex
 A floating pill with a coloured ring. On a question it is a circle that wears the session's brain, with the place
-at its foot. It gives way while a review is being rated.
+at its foot. It gives way while a review is being rated, steps aside from a list
+scrolled down, and is not drawn on Results or a mock's report.
+
+### Instruments
+A lab's card is paper with a dark monitor on it, drawing that lab's own signal in its own hue. Dark is for the instrument;
+the name and what it is for are on the paper.
 
 ## Do's and Don'ts
 

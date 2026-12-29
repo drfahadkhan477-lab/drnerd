@@ -166,8 +166,8 @@ const FITS = `(sel) => [...document.querySelectorAll(sel)].map(el => {
     await onScreen(page, 'study', { marker: '#planCard' });
     /* Chapters has its own Back at this width because it has no capsule item. */
     const back = await tall('.study-back'), items = await tall('#gnav .gnav-it');
-    ok('on a tablet Chapters keeps a 44 px Back beside the three 44 px capsule items',
-       back.length >= 1 && back.every(h => h >= 44) && items.length === 3 && items.every(h => h >= 44), JSON.stringify({ back, items }));
+    ok('on a tablet Chapters keeps a 44 px Back beside the four 44 px capsule items',
+       back.length >= 1 && back.every(h => h >= 44) && items.length === 4 && items.every(h => h >= 44), JSON.stringify({ back, items }));
 
     await page.evaluate(() => { startAdhocQuiz(POOL.filter(q => q.o.length >= 4 && !q.imgopt).slice(0, 3), null); });
     await onScreen(page, 'quiz', { marker: '.opt' });
@@ -263,7 +263,10 @@ const FITS = `(sel) => [...document.querySelectorAll(sel)].map(el => {
          JSON.stringify([...ctl, ...local]));
       ok(at + 'and those actions are in the app\'s sans, not the face of measured values', fit.fonts.length === 4 && fit.fonts.every(f => /DM Sans/.test(f)), fit.fonts.join(' '));
       ok(at + 'the box that remembers a key stands beside its words, and it, the fields and Paste are 44 px', fit.box.t >= fit.label.t && fit.box.b <= fit.label.b && fit.box.w <= 24 && fit.label.h >= 44 && fit.label.h < 60
-         && [fit.field, fit.paste, fit.model].every(x => x.h >= 44) && fit.paste.w >= 44, JSON.stringify({ box: fit.box, label: fit.label, field: fit.field.h, paste: [fit.paste.w, fit.paste.h], model: fit.model.h }));
+         && [fit.field, fit.paste].every(x => x.h >= 44) && fit.model.h === 0 && fit.paste.w >= 44, JSON.stringify({ box: fit.box, label: fit.label, field: fit.field.h, paste: [fit.paste.w, fit.paste.h], model: fit.model.h }));
+      /* The model is chosen once there is a key; before, its picker is not drawn (design review, December 2026). */
+      const picker = await p.evaluate(() => { AI.gemini = Object.assign({}, AI.gemini, { key: 'test-key' }); aiSettings(); const m = document.querySelector('#generalSettings #aiModel'); const h = m ? Math.round(m.getBoundingClientRect().height) : -1; closeSettings(); AI.gemini = Object.assign({}, AI.gemini, { key: '' }); buildAI(); return h; });
+      ok(at + 'with a key, Settings shows the model picker, 44 px', picker >= 44, String(picker));
       /* The tray, with a key so the conversation is drawn; nothing is sent. */
       await p.evaluate(() => { AI.gemini = Object.assign({}, AI.gemini, { key: 'test-key' }); apexChipsOpen = true; buildAI(); });
       await settled(p, () => !!document.querySelector('#aiChips.open') && !!document.getElementById('aiSend'), { label: 'the tray to open under the conversation' });
@@ -398,6 +401,38 @@ const FITS = `(sel) => [...document.querySelectorAll(sel)].map(el => {
     ok('the Flag button was on, and is off again, and the finger that tapped it left it under :hover (so this measures what a tap leaves)', rest.on === false && after.on === false && after.hover === true, JSON.stringify({ rest: rest.on, after: after.on, hover: after.hover }));
     ok('and it looks as it did before the first tap', after.look === rest.look, `${rest.look}  →  ${after.look}`);
     await touch.close();
+  }
+
+  head('the Apex button does not stand on a list\'s numbers');
+  /* It hid percentages and labels on Results, Progress and the reports (design review, December 2026). Asked of what lies on
+     top at its middle, on a phone and an iPad each way up. */
+  for (const [name, width, height] of [['a phone', 390, 844], ['an iPad upright', 834, 1194], ['an iPad on its side', 1180, 820]]) {
+    await isolated(browser, { viewport: { width, height } }, async context => {
+      const p = watch(await context.newPage(), events, name); p.on('pageerror', e => errors.push(e.message));
+      await watchTransitions(p);
+      await p.goto(URL, { waitUntil: 'load', timeout: 200000 }); await booted(p);
+      await p.evaluate(() => { S.srs = {}; POOL.slice(0, 40).forEach((q, i) => { S.srs[q.id] = FSRS.update(null, 3, addDays(todayISO(), -1 - i % 9)); }); goHome(); toggleAI(); });
+      /* Apex opened and closed first: the button comes back by an animation, whose end, once kept, held it over a plain opacity. */
+      await settled(p, () => document.getElementById('shell').classList.contains('ai-open'), { label: 'Apex to open' });
+      if (width >= 1024) { await p.evaluate(() => { homePage = 2; render(); }); await onScreen(p, 'home', { marker: '#homePage2 .lab-card' }); await transitionDone(p); await quiet(p);
+        const tight = await p.evaluate(() => [...document.querySelectorAll('#homePage2 .lab-card, #homePage2 .lab-doors .door')].filter(el => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().width < 160).length);
+        ok(name + ': with Apex beside it, no lab or tool on Labs is squeezed past its words', tight === 0, String(tight)); }
+      await p.evaluate(() => { toggleAI(); goStats(); });
+      await onScreen(p, 'stats', { marker: '.retention-num' }); await quiet(p); await transitionDone(p);
+      const at = () => p.evaluate(() => { const f = document.getElementById('aiFab'), r = f.getBoundingClientRect(), u = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { drawn: r.width > 0 && +getComputedStyle(f).opacity > 0.05, top: !!u && f.contains(u) }; });
+      /* The scroll event itself is waited for: WebKit sends it later than a short sleep allowed, and each reading was the step before. */
+      const roll = by => p.evaluate(by => new Promise(res => { const a = document.getElementById('app'), t = /auto|scroll/.test(getComputedStyle(a).overflowY) ? a : document.scrollingElement;
+        const done = () => { document.removeEventListener('scroll', done, true); requestAnimationFrame(() => res(true)); };
+        document.addEventListener('scroll', done, true); setTimeout(() => res(false), 3000); t.scrollBy({ top: by, behavior: 'instant' }); }), by);
+      await settled(p, () => document.getElementById('aiFab').getAnimations().every(a => a.playState === 'finished'), { label: 'the Apex button to have come back' });
+      const first = await at(); await roll(300); const down = await at(); await roll(-60); const up = await at();
+      ok(name + ': on Progress it is there at the top, aside once scrolled down, and back on a scroll up', first.top && first.drawn && !down.top && !down.drawn && up.top && up.drawn, JSON.stringify([first, down, up]));
+      await roll(200); await p.evaluate(() => document.getElementById('aiFab').focus());
+      ok(name + ': and there for the keyboard, wherever the list is', (await at()).top);
+      await p.evaluate(() => { startAdhocQuiz(POOL.slice(0, 3), null); selectOpt(0); S.qIdx = 2; nextQ(); });
+      await onScreen(p, 'results', { marker: '.results-btns' }); await quiet(p); await transitionDone(p);
+      ok(name + ': on Results it is not drawn, and Apex is a button of the screen\'s own', !(await at()).drawn);
+    });
   }
 
   head('nothing throws');

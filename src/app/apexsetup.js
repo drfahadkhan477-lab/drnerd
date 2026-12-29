@@ -9,8 +9,9 @@
 
      html(env, p)   the panel's markup for provider p (by default the one in use): the provider buttons (only Gemini where
                     the app is opened as a file), and for hosted Claude its connect button and the models it found; for a
-                    key, the field (placeholder from the vendor's key shape, the saved key escaped), Paste, Show, the test,
-                    the model picker and Connect. icon and e are taken from env as locals, so its buttons read as the
+                    key, the field (placeholder from the vendor's key shape, the saved key escaped), Paste and Connect; and once
+                    there is a connection (a key, or this site's for Gemini) Show, the test and the model picker too.
+                    Before one, the picker is there but hidden, since Connect reads it. icon and e are taken from env as locals, so its buttons read as the
                     page's did and verify-ui-pure's scan of icon-only buttons sees them. It was the page's setupHtml().
 
    What it binds: the test of the saved connection (one generation, thirty seconds at most, its error with the key
@@ -166,6 +167,7 @@ function html(env, p=env.AI().provider){
   const meta=env.PROVIDERS().find(x=>x[0]===p);
   const models=env.MODELS()[p], active=env.AI()[p];
   const onSite=!noRelay();
+  const connected=!!active.key||(onSite&&p==='gemini');   // there is something to test, show or choose a model for
   const buttons=env.PROVIDERS().filter(([id])=>onSite||id==='gemini').map(([id,name,tag])=>
     `<button class="prov-pick${id===p?' on':''}" data-prov="${id}"><span class="pp-name">${e(name)}</span><span class="pp-tag">${e(tag)}</span></button>`).join('');
   if(p==='claude') return `<div class="setup"><h2>Hosted Claude</h2><div class="prov-row">${buttons}</div>
@@ -176,7 +178,7 @@ function html(env, p=env.AI().provider){
     <div class="setup-hero">
       <div class="setup-mark">${icon("heart-pulse","icon-xl")}</div>
       <h2>${onSite?'Provider settings':'One-time setup'}</h2>
-      <p>${onSite?'Gemini uses this site\'s connection when no personal Gemini key is saved. Add a key below to use your own account or another provider.':'This file runs entirely on your iPad with no server behind it, so the tutor talks to a provider using a key you own. Paste it once — you will not be asked again.'}</p>
+      <p>${onSite?'Gemini uses this site\'s connection when no personal Gemini key is saved. Add a key below to use your own account or another provider.':'Apex answers through a provider, with a key you own.'}</p>
     </div>
     <div class="prov-row">${buttons}</div>
     <div class="key-row">
@@ -185,13 +187,13 @@ function html(env, p=env.AI().provider){
       <button class="key-paste" id="aiPaste" title="Paste from clipboard">${icon("clipboard","icon-sm")}</button>
     </div>
     <label class="key-remember"><input type="checkbox" id="aiRemember"${active.remember===true?' checked':''}> Remember this key on this device</label>
-    <button type="button" class="btn" id="aiKeyVisibility" aria-pressed="false">Show key</button>
+    ${connected?'<button type="button" class="btn" id="aiKeyVisibility" aria-pressed="false">Show key</button>':''}
     <div id="keyMsg" class="key-msg" role="status"></div>
-    <p>Active connection: ${active.key?(active.remember===true?'This device’s saved key':'This session’s key'):onSite?'Hosted key':'No key configured'} · ${e(active.model||'No model selected')}</p>
+    ${connected?`    <p>Active connection: ${active.key?(active.remember===true?'This device’s saved key':'This session’s key'):onSite?'Hosted key':'No key configured'} · ${e(active.model||'No model selected')}</p>
     <button type="button" class="btn" id="aiTestGeneration">Test saved connection</button>
     <p class="note">Sends a small test prompt using the saved model. Uses API allowance; your notes and questions are not included.</p>
-    <p id="aiTestResult" role="status">Generation has not been tested here.</p>
-    <select id="aiModel" aria-label="Model">${models.map(m=>`<option value="${e(m[0])}"${active.model===m[0]?' selected':''}>${e(m[1])}</option>`).join('')}</select>
+    <p id="aiTestResult" role="status">Generation has not been tested here.</p>`:''}
+    <select id="aiModel" aria-label="Model"${connected?'':' hidden'}>${models.map(m=>`<option value="${e(m[0])}"${active.model===m[0]?' selected':''}>${e(m[1])}</option>`).join('')}</select>
     <button class="btn btn-next" id="aiSave" style="width:100%;margin-top:10px">Connect</button>
     <div class="note" id="setupNote">${meta[3]} Kept in this tab for this session, not on the device, unless you tick Remember. A browser that restores the tab may restore it too; sent only to the provider you picked, never written into this file.</div>
   </div>`;

@@ -1,12 +1,12 @@
 /* ═════════════════════════════════════════════
-   gnav.js — the glass capsule in the header that moves between Home, Brain and Labs.
+   gnav.js — the glass capsule in the header that moves between Home, Brain, Labs and Chapters.
 
    docs/UI-REVAMP.md, C. Brain and Labs are pages of Home's pager and the study screens are reached from Labs' doors, so
    until this the only way across was a lone Home button on each page. The capsule sits in the header band, between the
    brand and the header's buttons: it costs no height and covers nothing (a capsule floating under the header would cover
    each page's heading, and no fit test would see it, because a fixed element never changes a page's scroll height).
 
-     ITEMS                  the three destinations, in order: [{ key, label }]
+     ITEMS                  the four destinations, in order: [{ key, label }]
      gnavActive(screen, page)    which item is lit for a screen and a Home pager page, or null
      gnavShown(screen, page, focus)    whether the capsule is drawn there at all
      gnavHtml(screen, page, kit)       its markup (kit: { icon }), drawn whether shown or not, so a move along Home's pager,
@@ -19,7 +19,8 @@
    700 px; that is the stylesheet's business, not this module's.
 
    WHICH ITEM IS LIT. Home's pages light Brain or Labs. The screens reached from the Labs page (its labs and its study
-   tools) light Labs. Chapters and the two searches light nothing: search is the header's own button.
+   tools) light Labs, and Chapters lights its own (the design review of December 2026: nothing lit there, and it is the
+   screen a day's review starts from). The two searches light nothing: search is the header's own button.
 
    THE BACK BUTTONS IT TAKES OVER (T3.6). While the capsule is up, Brain's and Labs' own Home button is set aside by
    app/css/gnav.css, under body.has-gnav, which the page's gnavSync sets only when the capsule is drawn and fits; so a phone,
@@ -40,6 +41,7 @@ const ITEMS = [
   { key: 'home', label: 'Home' },
   { key: 'brain', label: 'Brain' },
   { key: 'labs', label: 'Labs' },
+  { key: 'chapters', label: 'Chapters' },
 ];
 const LABS = ['lab', 'echo', 'practice', 'sessions', 'refs', 'memory', 'annotations'];
 const READING = ['quiz', 'results', 'mock', 'mockreport'];
@@ -47,6 +49,7 @@ const READING = ['quiz', 'results', 'mock', 'mockreport'];
 function gnavActive(screen, page){
   if (screen === 'home') return page === 1 ? 'brain' : page === 2 ? 'labs' : null;
   if (screen === 'stats') return 'brain';
+  if (screen === 'study') return 'chapters';
   if (LABS.includes(screen)) return 'labs';
   return null;
 }
@@ -59,7 +62,7 @@ function gnavShown(screen, page, focus){
 function gnavHtml(screen, page, kit){
   const { icon } = kit;
   /* Each icon named where it is drawn, so tests/verify-icons-pure.js can read every name against the sprite. */
-  const glyph = { home: icon('home', 'icon-sm'), brain: icon('brain', 'icon-sm'), labs: icon('activity', 'icon-sm') };
+  const glyph = { home: icon('home', 'icon-sm'), brain: icon('brain', 'icon-sm'), labs: icon('activity', 'icon-sm'), chapters: icon('book', 'icon-sm') };
   const on = gnavActive(screen, page);
   return `<div class="gnav" id="gnav" role="group" aria-label="Sections"${gnavShown(screen, page, false) ? '' : ' hidden'}>`
     + `<span class="gnav-ind" aria-hidden="true"></span>`
@@ -86,8 +89,10 @@ function gnavSync(env){
   const bar=nav.parentNode, brand=bar.querySelector('.nav-brand'), right=bar.querySelector('.nav-right');
   const cs=getComputedStyle(bar), room=bar.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)
     -(brand?brand.offsetWidth:0)-(right?right.offsetWidth:0)-32;
-  nav.classList.remove('compact');
-  if(nav.offsetWidth>room) nav.classList.add('compact');
+  /* With less room the icons go first and the words stay; with less still, the icons alone. */
+  nav.classList.remove('compact','words');
+  if(nav.offsetWidth>room) nav.classList.add('words');
+  if(nav.offsetWidth>room){ nav.classList.remove('words'); nav.classList.add('compact'); }
   if(nav.offsetWidth>room){ nav.hidden=true; document.body.classList.remove('has-gnav'); gnavLast=null; return; }
   const ind=nav.querySelector('.gnav-ind'), btn=nav.querySelector('.gnav-it[aria-current="page"]');
   if(!btn){ ind.classList.remove('on'); gnavLast=null; return; }
@@ -103,15 +108,16 @@ function gnavSync(env){
 }
 
 function gnavGo(k,env){
-  const p={home:0,brain:1,labs:2}[k]; if(p===undefined) return;
+  /* Chapters is a screen of its own, not a page of Home's pager; its new header's item is focused as the others' are. */
+  const p={home:0,brain:1,labs:2,chapters:-1}[k]; if(p===undefined) return;
   /* On Home's pager the page glides and focus stays on the capsule; from any other screen Home opens on that page. */
   /* Home's first page has no capsule, so a press of its Home item would leave focus on a button that is gone: env.homeOpen(0)
      glides there and hands focus to the door of the page that was left, as Brain's and Labs' own Home button did. */
   /* Read before navigating: goHome sets S.screen to 'home' at once, but the header is redrawn later, inside the view
      transition, so a check made after it focused the old capsule's button, which the redraw then removed. */
-  const onHome=env.S().screen==='home';
+  const onHome=env.S().screen==='home'&&p>=0;
   const was=document.querySelector('#gnav [data-go="'+k+'"]');
-  if(onHome){ if(p===0) env.homeOpen(0); else env.homeGo(p); } else { env.homePage=p; env.goHome(); }
+  if(onHome){ if(p===0) env.homeOpen(0); else env.homeGo(p); } else if(p<0) env.goStudy(); else { env.homePage=p; env.goHome(); }
   /* Kept, not assumed: WebKit (Safari, so the iPad) gives a clicked button no focus, so the pressed item is focused here. */
   if(onHome&&p!==0){ const b=document.querySelector('#gnav [data-go="'+k+'"]'); if(b&&document.activeElement!==b) b.focus({preventScroll:true}); }
   /* From another screen the new header's item is focused once the redraw has drawn it (a frame at a time, two seconds at
@@ -166,7 +172,7 @@ function paintBar(env){
 }
 
 /* Home's page by its number, as its capsule item names it: what a button that goes back to Home says it goes to. */
-function pageName(page){ return (ITEMS[page]||ITEMS[0]).label; }
+function pageName(page){ return (page===1||page===2?ITEMS[page]:ITEMS[0]).label; }   // Home's pager has three pages; Chapters is not one
 
 root.GNav = { ITEMS, pageName, gnavActive, gnavShown, gnavHtml, gnavSync, gnavGo, buildNav, paintBar };
 })(typeof window !== 'undefined' ? window : this);

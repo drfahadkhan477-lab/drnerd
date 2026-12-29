@@ -83,7 +83,8 @@ function headHtml(q, kit, session){
         <span class="ai-mark-text"><span class="ai-title">Apex</span>
         <span class="ai-sub">${AI_GROUNDED
           ? `<span class="grounded-tag">grounded · ${REF.length} note${REF.length===1?'':'s'}</span>`
-          : (q?'Item '+e(q.n)+visionBadge(q):'Cardiology tutor')}</span></span>
+          : (q?(session?'This question':'Item '+e(q.n))+visionBadge(q):   /* beside "2 of 8", the bank's own number read as a second count */
+            'Cardiology tutor')}</span></span>
       </div>${session||''}<div class="ai-ctl">
         <button class="ai-ctl-btn ai-size" type="button" data-action="toggleApexFull" title="${full?'Beside the question':'Full screen'}"
           aria-label="${full?'Leave full screen':'Full screen'}" aria-pressed="${full?'true':'false'}">${icon(full?'collapse':'expand','icon-sm')}</button>

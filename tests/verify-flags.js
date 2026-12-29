@@ -575,11 +575,11 @@ const RESTORE = `(text) => new Promise((resolve, reject) => {
     await page.evaluate(() => { S.qIdx = S.questions.length - 1; restoreQuizState(); selectOpt(S.questions[S.qIdx].ci); nextQ(); });
     const results = await reached('results') && await drawn('.results-btns');
     const btns = await page.evaluate(() => [...document.querySelectorAll('.results-btns .btn')].map(b => b.textContent.trim().replace(/\s+/g, ' ')));
-    ok('the deck ends on the results screen, with "Flagged Again" among its buttons', results && btns.some(t => /^Flagged Again/.test(t)), JSON.stringify(btns));
-    await page.evaluate(() => [...document.querySelectorAll('.results-btns .btn')].find(b => /^Flagged Again/.test(b.textContent.trim())).click());
+    ok('the deck ends on the results screen, with "Flagged again" among its buttons', results && btns.some(t => /^Flagged again/.test(t)), JSON.stringify(btns));
+    await page.evaluate(() => [...document.querySelectorAll('.results-btns .btn')].find(b => /^Flagged again/.test(b.textContent.trim())).click());
     const again = await reached('quiz') && await drawn('#qFlag');
     const d2 = await page.evaluate(() => ({ mode: S.mode, ids: S.questions.map(q => q.id) }));
-    ok('"Flagged Again" deals the Flagged deck again, and what was unflagged on the way is not in it', again && d2.mode === 'flagged' && d2.ids.length === 1 && d2.ids[0] !== firstId, JSON.stringify(d2));
+    ok('"Flagged again" deals the Flagged deck again, and what was unflagged on the way is not in it', again && d2.mode === 'flagged' && d2.ids.length === 1 && d2.ids[0] !== firstId, JSON.stringify(d2));
   }
   {
     await fresh();

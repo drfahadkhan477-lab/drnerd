@@ -2047,10 +2047,10 @@ const CH_ICONS={"Arrhythmias":"zap","Congenital Heart Disease":"ribbon","Coronar
 function chIcon(ch,cls){ return TextKit.chIcon(CH_ICONS,ch,cls); }
 
 const CH_SHORT={"Arrhythmias":"Rhythm","Congenital Heart Disease":"Congenital",
-  "Coronary Artery Disease":"Coronary","Heart Failure & Cardiomyopathies":"HF / CM",
-  "Miscellaneous Topics":"Misc","Pericardial Disease":"Pericardium",
-  "Pulmonary Circulation Disorders":"Pulm Circ","Systemic Disorders":"Systemic Dz",
-  "Systemic Hypertension & Hypotension":"BP","Valvular Disease":"Valves","Vascular Disease":"Vascular"};
+  "Coronary Artery Disease":"Coronary","Heart Failure & Cardiomyopathies":"Heart failure",
+  "Miscellaneous Topics":"Miscellaneous","Pericardial Disease":"Pericardium",
+  "Pulmonary Circulation Disorders":"Pulmonary","Systemic Disorders":"Systemic",
+  "Systemic Hypertension & Hypotension":"Blood pressure","Valvular Disease":"Valves","Vascular Disease":"Vascular"};
 const CH_COLORS={"Arrhythmias":"var(--chapter-arrhythmias)","Congenital Heart Disease":"var(--chapter-congenital)","Coronary Artery Disease":"var(--chapter-coronary)","Heart Failure & Cardiomyopathies":"var(--chapter-heart-failure)","Miscellaneous Topics":"var(--chapter-misc)","Pericardial Disease":"var(--chapter-pericardial)","Pulmonary Circulation Disorders":"var(--chapter-pulmonary)","Systemic Disorders":"var(--chapter-systemic)","Systemic Hypertension & Hypotension":"var(--chapter-blood-pressure)","Valvular Disease":"var(--chapter-valvular)","Vascular Disease":"var(--chapter-vascular)"};
 /* A chapter's colour as text: its badge's name sits on the colour at a tint, and the colour itself read at 3.2-3.8:1 there.
    The ink is the colour taken 45% of the way to the theme's text, dark or light, so the hue still says which chapter. A
@@ -2851,7 +2851,7 @@ function buildScreen(){ return Page.buildScreen(DRAW_ENV); }
    homePage by getter and setter (the pager writes it), and an arrow into each page name called. Where the lit capsule last
    stood is the module's. */
 const GNAV_ENV={S:()=>S,TOTAL_Q:()=>TOTAL_Q,icon,get homePage(){ return homePage; },set homePage(v){ homePage=v; },
-  homeMotionOK:()=>homeMotionOK(),homeOpen:i=>homeOpen(i),homeGo:i=>homeGo(i),goHome:()=>goHome(),themeIsDark:()=>themeIsDark()};
+  homeMotionOK:()=>homeMotionOK(),homeOpen:i=>homeOpen(i),homeGo:i=>homeGo(i),goHome:()=>goHome(),goStudy:()=>goStudy(),themeIsDark:()=>themeIsDark()};
 /* buildNav draws the capsule on every render; a move along Home's pager redraws nothing, so gnavSync puts the capsule
    right after either: shown or not, which item is lit, labels or icons only (whichever the header has room for: measured
    0-73 px free on a phone, so below 700px there is none), and the lit capsule slid from where it last stood. The body's
@@ -3284,12 +3284,13 @@ function rateReview(grade){ QuizScreen.rate(grade,QUIZ_RATE_ENV); }
 const QUIZ_KEYS_ENV={state:()=>S,viewer:()=>figPs,mockKey:ev=>mockKey(ev),flag:()=>toggleFlag(),next:()=>nextQ(),prev:()=>prevQ(),
   select:i=>selectOpt(i),rate:g=>rateReview(g)};
 
-/* The results screen is src/app/results.js. This hands it the page's state, the bank's chapters and their
-   accents, and the four helpers its markup uses; the handlers its buttons name stay here. */
+/* The results screen is src/app/results.js. This hands it the page's state, the
+   chapters' accents, and the helpers its markup uses; the handlers its buttons name stay here. */
 @@SLOT[src:src/app/results.js]@@
-function buildResults(){ return ResultsScreen.screenHtml(S,CHAPTERS,CH_COLORS,{chIcon,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S)}); }
+function buildResults(){ return ResultsScreen.screenHtml(S,CH_COLORS,{chIcon,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S),sessionChapters:()=>QuizScreen.sessionChapters(S)}); }
 
 function attachEvents(){ Page.attachEvents(DRAW_ENV); }
+Page.fabAside(document,DRAW_ENV);
 
 /* Enter and Space press anything that says role="button" the way they press a <button>. One listener for the page,
    not one per element bound after each render: the Apex panel and the figure viewer are drawn after that pass, so a

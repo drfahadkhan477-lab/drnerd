@@ -667,5 +667,26 @@ head('moved from the page in E1, part 7m: the ways to Home, the Lab, Practice an
   ok('and GO_ENV stands above the first of them', app.indexOf('const GO_ENV=') >= 0 && app.indexOf('const GO_ENV=') < app.indexOf('function goLab(){'));
 }
 
+head('the Apex button steps aside from a list scrolled down (fabAside)');
+{
+  /* A stand-in document: its body's classes, the window's scroller, and the one listener the module puts on it. */
+  const world = screen => { const cls = new Set(), ls = [], win = { id: '', scrollTop: 0 }, S = { screen };
+    const doc = { scrollingElement: win, body: { classList: { add: c => cls.add(c), remove: c => cls.delete(c) } }, addEventListener: (t, f, o) => ls.push([t, f, o]) };
+    P.fabAside(doc, { S: () => S });
+    const to = (y, el) => { const t = el || win; t.scrollTop = y; ls.forEach(l => l[1]({ target: t === win ? doc : t })); return cls.has('fab-aside'); };
+    return { ls, to, S }; };
+  const w = world('stats');
+  ok('one listener, for scroll, capturing (a list may scroll in a box of its own) and passive', w.ls.length === 1 && w.ls[0][0] === 'scroll' && w.ls[0][2].capture === true && w.ls[0][2].passive === true);
+  const seen = [w.to(4), w.to(60), w.to(62), w.to(58), w.to(40), w.to(200), w.to(0)];
+  ok('down and it is aside; a tremble either way changes nothing; up and it is back; so is the top', J(seen) === J([false, true, true, true, false, true, false]), J(seen));
+  ok('arriving part-way down, as a page restored or jumped does, it is aside at once', world('search').to(300) === true);
+  const next = world('stats'); next.to(900); next.S.screen = 'search';
+  ok('a new screen is counted from its own top, not from where the last one was left', next.to(300) === true);
+  const boxed = world('study'); ok('an iPad held upright scrolls #app, and Brain its own page of Home', boxed.to(300, { id: 'app' }) === true && world('home').to(300, { id: 'homePage1' }) === true);
+  ok('not on a question, a block, an instrument or Home\'s first page, nor for a box inside a list', ['quiz', 'mock', 'lab', 'echo', 'home'].every(s => world(s).to(300) === false) && world('stats').to(300, { id: 'somethingElse' }) === false);
+  const glide = world('home'); glide.to(300, { id: 'homePage1' });
+  ok('leaving Brain along Home\'s pager brings it back', glide.to(0, { id: 'homePager' }) === false);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

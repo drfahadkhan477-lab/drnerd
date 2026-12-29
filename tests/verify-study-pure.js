@@ -130,7 +130,7 @@ head('the review queue');
 {
   const rc = over => card(draw(over), 'review-card');
   const due = rc(), done = rc({ dueQuestions: () => [] }), fresh = rc({ dueQuestions: () => [], startedCount: () => 0 });
-  ok('with cards due: live, "Due now", how many, and "Review now"', due.startsWith('feed-card review-card live"') && due.includes('Due now') && due.includes('3 cards ready') && due.includes('Review now'), due.slice(0, 60));
+  ok('with cards due: live, "Due now", how many, and "Review 3 due"', due.startsWith('feed-card review-card live"') && due.includes('Due now') && due.includes('3 cards ready') && due.includes('Review 3 due'), due.slice(0, 60));
   ok('one card is "1 card ready"', rc({ dueQuestions: () => [1] }).includes('1 card ready'));
   ok('none due and some seen: "All caught up", "Begin"; none seen: "Start your review queue"', done.includes('All caught up') && done.includes('Begin') && !done.includes(' live') && fresh.includes('Start your review queue'), done.slice(0, 40));
   ok('it starts the review queue, by the startDue action', draw().includes('<button class="feed-card review-card live" data-action="startDue">'));

@@ -10,7 +10,9 @@
    than the three rows they replace, so the page still fits the screens verify-homepager pins. High contrast keeps every tile
    solid and plain, as it keeps every other control. */
 #homePage2 .lab-doors{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
-@media(min-width:700px){#homePage2 .lab-doors{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:700px){#homePage2 .lab-doors{grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* With Apex beside them, two to a row: four were 100 px wide each, and "Annotations" ran out of its tile. */
+  #shell.ai-open:not(.ai-full) #homePage2 .labs-grid,#shell.ai-open:not(.ai-full) #homePage2 .lab-doors{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #homePage2 .lab-doors .door{--tool:var(--accent);--tool-ink:var(--teal-ink);grid-column:auto;min-height:88px;padding:14px var(--s4);gap:14px;
   border-radius:var(--r);border:1px solid var(--border2);background:var(--card);
   -webkit-backdrop-filter:none;backdrop-filter:none;

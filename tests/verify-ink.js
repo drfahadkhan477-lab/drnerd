@@ -216,16 +216,18 @@ const TOOLS = () => {
   ok('the right option\'s letter badge is still white on the deep green', !!badge && badge.bg && badge.white, JSON.stringify(badge));
 
   head('real text on the results');
-  await page.evaluate(() => nextQ());
+  /* Two chapters, both missed: a session of one has no row to read (src/app/results.js). */
+  await page.evaluate(() => { const a = S.questions[0], b = POOL.find(q => !q.bad && q.ch !== a.ch); S.questions = [a, b]; S.answers = { 0: { selected: (a.ci + 1) % a.o.length }, 1: { selected: (b.ci + 1) % b.o.length } };
+    S.qIdx = 1; S.quizTotal = 2; S.quizCorrect = 0; nextQ(); });
   const res = await page.waitForFunction(() => S.screen === 'results' && !!document.querySelector('.score-pct'), null, { timeout: 8000 }).then(() => true, () => false);
   await quiet(page);
   ok('the results are up (precondition)', res);
   await sweep([['the score', '.score-pct', 'red'], ['a chapter\'s figure', '.chp-pct', 'red'], ['Retry This Session\'s Misses, filled', 'button.btn-next[data-action="retrySession"]', '--on-primary']], 'results');
-  /* After a session with no miss the button is not the filled one, and is written in the red ink. */
-  await page.evaluate(() => { const q = S.questions[0]; S.answers[0].selected = q.ci; S.quizCorrect = S.quizTotal; render(); });
+  /* After a session with no miss the button is not the filled one, and is a plain one, in the page's ink. */
+  await page.evaluate(() => { S.questions.forEach((q, i) => { S.answers[i].selected = q.ci; }); S.quizCorrect = S.quizTotal; render(); });
   await page.waitForFunction(() => S.screen === 'results' && !!document.querySelector('.btn-next[data-action="goHome"]'), null, { timeout: 8000 }).catch(() => {});
   await quiet(page);
-  await sweep([['Retry Missed', 'button[data-action="retryMissed"]:not(.btn-next)', 'red']], 'results, no miss');
+  await sweep([['Retry missed', 'button[data-action="retryMissed"]:not(.btn-next)', '--text']], 'results, no miss');
 
   head('real accent and chapter text');
   {
@@ -396,7 +398,7 @@ const TOOLS = () => {
         const live = document.querySelector('.review-card.live'), glow = live && live.querySelector('.fc-glow');
         for (const [what, sel] of [['how many are due, on Review\'s card', '.fc-title'], ['the line under it', '.fc-sub'], ['its way in', '.fc-cta']]) {
           const el = live && live.querySelector(sel);
-          out.push([what, el && glow ? T.contrast(ink(el), lay(T.token('--aura-1'), +getComputedStyle(glow).opacity, T.ground(el))) : 0, 4.5]); }
+          out.push([what, el && glow ? T.contrast(ink(el), sel === '.fc-cta' ? T.ground(el) /* a filled button, over the glow */ : lay(T.token('--aura-1'), +getComputedStyle(glow).opacity, T.ground(el))) : 0, 4.5]); }
         const all = document.querySelector('.all-card'), badge = all && all.querySelector('.fc-badge'), sheen = all && getComputedStyle(all, '::after');
         const under = badge && lay(T.token('--gl-shine'), sheen.content === 'none' ? 0 : +sheen.opacity, T.token('--hero-a'));
         out.push(['the badge on Shuffle all, under the card\'s sheen', badge ? T.contrast(lay(ink(badge), 1, under), under) : 0, 4.5]);

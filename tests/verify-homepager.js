@@ -421,9 +421,11 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   ok('Brain holds the gauge, a row for every chapter, and Progress', parts.brain.gauge && parts.brain.rows === parts.brain.chapters && parts.brain.rows > 0 && parts.brain.doors === 0 && parts.brain.progress,
      JSON.stringify(parts.brain));
   ok('Labs holds the Rhythm Lab, Echo, the Practice Lab and Sessions', parts.labs.join('|') === 'goLab|goEcho|goPractice|goSessions', parts.labs.join(' · '));
-  /* Every card's white type sits on its own gradient: a card with none is white on the page (Sessions shipped so). */
-  const bare = await page.evaluate(() => [...document.querySelectorAll('.lab-card')].filter(c => getComputedStyle(c).backgroundImage === 'none').map(c => c.className));
-  ok('every Labs card is painted with its own gradient', bare.length === 0 && parts.labs.length === 4, bare.join(' · '));
+  /* Every card is paper with a dark monitor on it, drawing its own signal in its own hue (design review, December 2026). */
+  const bare = await page.evaluate(() => { const clear = c => c === 'rgba(0, 0, 0, 0)' || c === 'transparent', hues = new Set();
+    const out = [...document.querySelectorAll('.lab-card')].filter(c => { const a = c.querySelector('.lab-art'), s = a && getComputedStyle(a); if (!a || clear(getComputedStyle(c).backgroundColor) || clear(s.backgroundColor) || s.backgroundColor === getComputedStyle(c).backgroundColor || a.getBoundingClientRect().height < 60 || clear(s.stroke)) return true; hues.add(s.stroke); return false; }).map(c => c.className);
+    return hues.size === 4 ? out : out.concat('hues ' + hues.size); });
+  ok('every Labs card has a monitor of its own on it, with a trace in a hue of its own', bare.length === 0 && parts.labs.length === 4, bare.join(' · '));
   /* docs/UI-REVAMP.md, D: High contrast draws each card as its plain card with a strong edge, not the four literal gradients. */
   const hc = await page.evaluate(async () => { const was = themeDef().id; setTheme('contrast');
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -439,7 +441,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       const cards = [...document.querySelectorAll('.lab-card')], doors = [...document.querySelectorAll('#homePage0 .home-door-labs, #homePage0 .home-door-apex')];
       const hero = document.querySelector('#homePage0 .hero-live');
       const sheens = [...cards, ...doors, hero].filter(Boolean).filter(el => getComputedStyle(el, '::after').display !== 'none').length;
-      const glows = [...document.querySelectorAll('.lab-rhythm .lab-art path, .lab-art-beat .icon, #homePage0 .hd-art path')].filter(el => getComputedStyle(el).filter !== 'none').length;
+      const glows = [...document.querySelectorAll('.lab-art path, #homePage0 .hd-art path')].filter(el => getComputedStyle(el).filter !== 'none').length;
       return { sheens, glows };
     };
     for (const t of ['midnight', 'ink', 'amber']) {
@@ -448,7 +450,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     setTheme(was); return out;
   });
   /* The Labs cards' own sheen is already off at this size (home.css), so Midnight's are the two doors' and the hero's. */
-  ok('Midnight shows the sheens and the glows the night palettes take away (precondition)', night.midnight.sheens === 3 && night.midnight.glows >= 3, JSON.stringify(night.midnight));
+  ok('Midnight shows the sheens and the glows the night palettes take away (precondition)', night.midnight.sheens === 3 && night.midnight.glows >= 1, JSON.stringify(night.midnight));
   ok('in Ink and Amber no sheen sweeps across the cards, doors or hero, and the art throws no glow',
      ['ink', 'amber'].every(t => night[t].sheens === 0 && night[t].glows === 0), JSON.stringify(night));
   /* Chapters left Labs for Brain (the owner's choice, December 2026). */
@@ -603,7 +605,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     }
     await page.evaluate(()=>goStudy()); await settled(page, () => !window.__vtLive && S.screen === 'study', { label: 'Chapters' }); await quiet(page);
     const st = await capsule();
-    ok(`${at}: on Chapters, the three-section capsule fits and Chapters keeps its Back button`, st.shown && st.lit === null && st.inBar && st.clear && st.short === 0 && st.back === true, JSON.stringify(st));
+    ok(`${at}: on Chapters, the four-section capsule fits, lit on Chapters, and Chapters keeps its Back button`, st.shown && st.lit === 'chapters' && st.inBar && st.clear && st.short === 0 && st.back === true, JSON.stringify(st));
     ok(`${at}: on Chapters, a tap at the centre of each item reaches that item, and the Apex button keeps off the capsule`,
        st.shown && Array.isArray(st.missed) && st.missed.length === 0 && st.fab === false, JSON.stringify({ missed: st.missed, fab: st.fab }));
     await page.evaluate(()=>startAdhocQuiz([POOL.find(x => !x.bad)], null)); await settled(page, () => !window.__vtLive && S.screen === 'quiz', { label: 'a question' }); await quiet(page);
