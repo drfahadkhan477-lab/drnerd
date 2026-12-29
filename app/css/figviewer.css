@@ -47,9 +47,10 @@
 .figv-ps .pswp__button--figv-cal[aria-pressed="true"] .figv-glyph{background:var(--ink-on-dark);color:var(--fixed-0b3247)}
 .figv-cal{position:absolute;top:calc(var(--sat,0px) + 60px);left:0;right:0;bottom:0;z-index:9;overflow:hidden;touch-action:none;cursor:ew-resize;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.figv-line{position:absolute;width:2px;transform:translateX(-50%);background:var(--figure-caliper);box-shadow:0 0 0 1px rgba(255,255,255,.75);outline:0}
+.figv-line{position:absolute;width:2px;transform:translateX(-50%);background:var(--figure-caliper);box-shadow:0 0 0 1px rgba(255,255,255,.75)}
 .figv-line::after{content:'';position:absolute;left:-8px;bottom:0;width:18px;height:18px;border-radius:50%;background:var(--figure-caliper);border:2px solid var(--ink-on-dark);box-sizing:border-box}
-.figv-line:focus-visible{box-shadow:0 0 0 1px rgba(255,255,255,.75),0 0 0 3px var(--figure-caliper)}
+/* Never outline:0 on the line itself: a Safari before 15.4 skips this rule, and its own outline is what is left. */
+.figv-line:focus-visible{outline:2px solid var(--figure-caliper);outline-offset:1px}
 .figv-line:focus-visible::after{box-shadow:0 0 0 4px var(--figure-caliper)}
 /* Reduced motion gives everything a transition of .01ms , and each drag then moved them a frame late. */
 .figv-line,.figv-bar{transition:none}

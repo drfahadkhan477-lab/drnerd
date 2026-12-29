@@ -8,7 +8,8 @@
      hint(S)               whether to say how: on a session's first question, until it has been done once
      out(S, i)             the words that say so to a screen reader, as markup ('' when it is not)
      toggle(doc, S, i, env)    rules it out or puts it back, in place, and says which in the live region (#srLive)
-     key(doc, S, ev, i, env)   true when the key was this module's: Shift with a letter, or the letter of an option ruled out
+     key(doc, S, ev, i, env)   true when the key was this module's: Shift with a letter, or the letter of an option ruled out,
+                               or a letter held down, which does nothing more
      install(doc, env)     the hold, and the tap after it, one set of listeners on doc
 
    WHAT IT KEEPS TO:
@@ -63,8 +64,9 @@ function toggle(doc, S, i, env) {
 }
 
 function key(doc, S, ev, i, env) {
+  if (ev.repeat) return true;                            // held on after putting one back, it would answer with it
   if (!ev.shiftKey && !has(S, i)) return false;
-  if (!ev.repeat) toggle(doc, S, i, env);
+  toggle(doc, S, i, env);
   return true;
 }
 

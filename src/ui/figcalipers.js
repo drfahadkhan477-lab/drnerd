@@ -47,6 +47,7 @@ function mount(ps) {
 
   function place() {                                     // in the part of the picture that is on screen
     const img = picture(), r = img.getBoundingClientRect(), w = document.documentElement.clientWidth;
+    if (!r.width) return;                                // a picture still being decoded is not laid out: follow() asks again
     const l = Math.max(0, r.left), wide = Math.min(w, r.right) - l, at = f => hold((l + wide * f - r.left) / r.width);
     const old = set(), seen = v => { const x = r.left + v * r.width; return x >= 0 && x <= w; };
     if (old && seen(old.a) && seen(old.b)) return;
@@ -69,13 +70,15 @@ function mount(ps) {
     ways.forEach(b => { b.hidden = !!m.scale; }); again.hidden = !m.scale;
     was = [r.left, r.top, r.width, r.height].join();
   }
-  /* The viewer glides to a new zoom; the lines follow until the picture has been still a few frames. */
+  /* The viewer glides to a new zoom; the lines follow until the picture has been still a few frames,
+     and wait for one not laid out yet. */
   function follow() {
     raf = 0;
     if (!layer) return;
-    const img = picture(), r = img && img.getBoundingClientRect(), now = r ? [r.left, r.top, r.width, r.height].join() : '';
+    const img = picture(); if (img && !set()) place();
+    const r = img && img.getBoundingClientRect(), now = r ? [r.left, r.top, r.width, r.height].join() : '';
     if (now !== was) { still = 0; paint(); was = now; } else still++;
-    if (still < 20) raf = requestAnimationFrame(follow);
+    if (still < 20 || (r && !r.width)) raf = requestAnimationFrame(follow);
   }
   function kick() { if (!layer) return; still = 0; if (!raf) raf = requestAnimationFrame(follow); }
 
@@ -86,7 +89,7 @@ function mount(ps) {
     paint();
   }
   function down(ev) {
-    if (ev.button || drag || (ev.target.closest && ev.target.closest('.figv-read'))) return;
+    if (ev.button || drag || !set() || (ev.target.closest && ev.target.closest('.figv-read'))) return;
     const r = picture().getBoundingClientRect(), m = set(), a = r.left + m.a * r.width, b = r.left + m.b * r.width, x = ev.clientX;
     const mid = bar.getBoundingClientRect(), y = mid.top + mid.height / 2, inside = Math.min(x - Math.min(a, b), Math.max(a, b) - x);
     const which = Math.abs(ev.clientY - y) <= NEAR && inside > Math.min(NEAR, Math.abs(b - a) / 3) ? 2 : Math.abs(x - b) < Math.abs(x - a) ? 1 : 0;
@@ -99,7 +102,7 @@ function mount(ps) {
   function key(ev) {
     if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); toggle(); return; }
     const i = lines.indexOf(ev.target), dir = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[ev.key];
-    if (i < 0 || !dir) return;
+    if (i < 0 || !dir || !set()) return;
     ev.preventDefault(); ev.stopPropagation();           // the viewer's arrows turn to the next figure
     shift(i, dir * (ev.shiftKey ? 10 : 1) / picture().getBoundingClientRect().width);
   }
@@ -125,7 +128,7 @@ function mount(ps) {
     ps.element.classList.add('figv-measuring');
     lines = Array.from(layer.querySelectorAll('.figv-line')); bar = layer.querySelector('.figv-bar'); out = layer.querySelector('.figv-ms');
     const all = Array.from(layer.querySelectorAll('button')); ways = all.slice(0, 2); again = all[2];
-    all.forEach(b => b.addEventListener('click', () => { const m = set(), n = Number(b.dataset.boxes); m.scale = n ? scale(gap(m), n) : 0; paint(); (n ? again : ways[0]).focus({ preventScroll: true }); }));
+    all.forEach(b => b.addEventListener('click', () => { const m = set(), n = Number(b.dataset.boxes); if (!m) return; m.scale = n ? scale(gap(m), n) : 0; paint(); (n ? again : ways[0]).focus({ preventScroll: true }); }));
     layer.addEventListener('pointerdown', down); layer.addEventListener('pointermove', move);
     layer.addEventListener('pointerup', up); layer.addEventListener('pointercancel', up); layer.addEventListener('keydown', key);
     const b = button(); if (b) b.setAttribute('aria-pressed', 'true');

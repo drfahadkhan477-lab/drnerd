@@ -24,6 +24,7 @@
 const path = require('path');
 const { launch } = require('./_engine');
 const { booted, afterRender, settled, quiet, watchTransitions, transitionDone } = require('./_render.js');
+const { isolated } = require('./_isolate.js');
 const { onDeath } = require('./_deathnote.js');
 
 const target = process.argv[2];
@@ -323,8 +324,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
   {
     /* Pressed during the way into a screen, the pointer is on the transition's picture and not on the option, so each arrival
        is waited out. The pointer itself, pressed, kept still and let go, so the click a release sends is the browser's own. */
-    const ctx = await browser.newContext({ viewport: { width: 834, height: 1194 } });
-    const p = await ctx.newPage();
+    await isolated(browser, { viewport: { width: 834, height: 1194 } }, async context => {
+    const p = await context.newPage();
     p.on('pageerror', e => errors.push(e.message));
     await watchTransitions(p);
     await p.goto(URL, { waitUntil: 'load', timeout: 200000 });
@@ -345,6 +346,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     ok('a tap on it puts it back and does not answer', put.struck === '' && !put.answered, JSON.stringify(put));
     await p.keyboard.press('Shift+B'); const keyed = await look(); await p.keyboard.press('b'); const unkeyed = await look();
     ok('Shift with its letter does the same, and the letter then puts it back', keyed.struck === '1' && !keyed.answered && unkeyed.struck === '' && !unkeyed.answered, JSON.stringify([keyed.struck, unkeyed.struck]));
+    await p.keyboard.press('Shift+B'); await p.keyboard.down('b'); await p.keyboard.down('b'); await p.keyboard.down('b'); await p.keyboard.up('b');
+    const heldOn = await look(); ok('held on after that, the letter still does not answer', heldOn.struck === '' && !heldOn.answered, JSON.stringify(heldOn));
     await press(0, 60); await afterRender(p, () => S.answered, { label: 'the answer' });
     ok('and a tap on any other still answers', await p.evaluate(() => S.answered && S.selected === 0));
     await p.evaluate(() => { startMock(); }); await afterRender(p, () => S.screen === 'mock' && !!document.querySelector('.mock-opt'), { label: 'a mock block' }); await transitionDone(p); await quiet(p);
@@ -352,7 +355,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const picked = () => p.evaluate(() => S.mock.sel[S.mock.i]);
     const none = await picked(); await press(0, 60);
     ok('in a mock block too: held, ruled out and not chosen; another tapped, chosen', mock.struck === '1' && none === undefined && await picked() === 0, JSON.stringify([mock.struck, none]));
-    await ctx.close();
+    });
   }
 
   head('the master Apex Brain, the keys and the pencil');

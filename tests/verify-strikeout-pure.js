@@ -75,6 +75,7 @@ head('the keys');
   const first = k(2); const struck = k(2, { shiftKey: true }), was = w.out(); k(2, { shiftKey: true, repeat: true });
   ok('a letter alone is the quiz\'s; with Shift it rules out, once however long it is held', first === false && struck === true && was === '2' && w.out() === '2', J([first, struck, was, w.out()]));
   ok('the letter of an option ruled out puts it back, and does not answer', k(2) === true && w.out() === '');
+  ok('nor does it answer when it is held on after that', k(2, { repeat: true }) === true && w.out() === '' && k(2) === false);
 }
 
 head('how long it lasts');

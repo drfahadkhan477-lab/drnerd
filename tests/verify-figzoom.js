@@ -699,7 +699,16 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       const buttons = await p.evaluate(() => [...document.querySelectorAll('.figv-read button:not([hidden]), .pswp__button--figv-cal')].map(b => { const q = b.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height), q.left >= 0 && q.right <= innerWidth]; }));
       const bars = await p.evaluate(() => [...document.querySelectorAll('.pswp__top-bar > *')].filter(e => e.getBoundingClientRect().width).every(e => { const q = e.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth; }));
       ok(name + ': its buttons are 44 px and on the screen, and the viewer\'s bar still fits', buttons.length === 2 && buttons.every(b => b[0] >= 44 && b[1] >= 44 && b[2]) && bars, JSON.stringify(buttons));
-      await p.evaluate(() => figPs.next()); await still(); const other = await see();
+      /* A picture still being decoded has no width yet (PhotoSwipe puts it in only then on Safari). */
+      await p.click('.pswp__button--figv-cal'); await p.evaluate(() => { figPs.next(); }); await still();
+      for (const when of ['not measured before', 'come back to']) {
+        await p.evaluate(() => { figPs.currSlide.content.element.style.display = 'none'; }); await p.click('.pswp__button--figv-cal'); await p.waitForTimeout(700);
+        await p.evaluate(() => { figPs.currSlide.content.element.style.display = ''; });
+        const laid = await settled(p, () => { const r = figPs.currSlide.content.element.getBoundingClientRect(), L = [...document.querySelectorAll('.figv-line')]; return L.length === 2 && L.every(l => { const x = l.getBoundingClientRect().left; return x > r.left + 10 && x < r.right - 10; }); }, { label: 'the lines to be on a figure that came late' }).then(() => true, () => false);
+        ok(name + ': on a figure ' + when + ' whose picture comes late, the lines wait for it and then stand on it', laid, JSON.stringify((await see()).at));
+        if (when !== 'come back to') await p.click('.pswp__button--figv-cal');
+      }
+      const other = await see();
       ok(name + ': the next figure has lines of its own, and no scale', other.i === 1 && other.on && !/ms/.test(other.says), JSON.stringify(other));
       await p.locator('.figv-line').first().focus(); await p.keyboard.press('Escape'); const put = await see();
       const back = await p.evaluate(() => document.activeElement.className);

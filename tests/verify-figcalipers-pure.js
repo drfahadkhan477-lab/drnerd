@@ -33,6 +33,9 @@ head('the page and the viewer');
 {
   const page = blankComments(read('app/systole.html')), one = t => page.split(t).length === 2;
   ok('the module is slotted once, before the viewer, which is lent it', one('@@SLOT[src:src/ui/figcalipers.js]@@') && page.indexOf('@@SLOT[src:src/ui/figcalipers.js]@@') < page.indexOf('@@SLOT[src:src/ui/figviewer.js]@@') && one('calipers:ps=>FigCalipers.mount(ps),'));
+  /* Safari before 15.4 skips a :focus-visible rule, so the browser's outline must still be there for it to fall back on. */
+  const lines = [...blankComments(read('app/css/figviewer.css')).matchAll(/([^{}]*\.figv-line[^{}]*)\{([^}]*)\}/g)];
+  ok('the line the keyboard is on is outlined, and no rule takes the browser\'s own outline away', lines.length > 2 && !lines.some(m => /outline\s*:\s*(0|none)/.test(m[2])) && lines.some(m => /:focus-visible\s*$/.test(m[1]) && /outline\s*:\s*2px/.test(m[2])), lines.length + ' rules');
   /* The viewer over a library that only notes what is registered on it. */
   const open = async calipers => { const els = [], ctx = { document: { activeElement: null, querySelectorAll: () => [], body: { classList: { add() {}, remove() {} } } }, requestAnimationFrame() {} };
     vm.createContext(ctx); vm.runInContext(read('src/ui/figviewer.js'), ctx);
