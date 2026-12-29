@@ -12,9 +12,9 @@
 #homePage2 .lab-doors{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
 @media(min-width:700px){#homePage2 .lab-doors{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #homePage2 .lab-doors .door{--tool:var(--accent);--tool-ink:var(--teal-ink);grid-column:auto;min-height:88px;padding:14px var(--s4);gap:14px;
-  border-radius:20px;border:1px solid var(--border2);background:var(--card);
+  border-radius:var(--r);border:1px solid var(--border2);background:var(--card);
   -webkit-backdrop-filter:none;backdrop-filter:none;
-  box-shadow:inset 0 1px 0 var(--gl-rim),0 16px 30px -24px rgba(3,12,24,.45);
+  box-shadow:inset 0 1px 0 var(--gl-rim),var(--e2);
   transition:transform .3s var(--spring),box-shadow .3s var(--ease),border-color .3s var(--ease)}
 #homePage2 .lab-doors .door-wide{grid-column:1/-1}
 #homePage2 .lab-doors .door[data-action="openSearch"]{--tool:var(--accent-2);--tool-ink:var(--teal-ink)}
@@ -28,10 +28,10 @@
 #homePage2 .lab-doors .door{--memory-ink:color-mix(in srgb,var(--purple) 60%,var(--text));border-color:color-mix(in srgb,var(--tool) 24%,var(--border2));
   background:linear-gradient(160deg,color-mix(in srgb,var(--tool) 9%,var(--card)),var(--card) 70%)}
 @supports not (color:color-mix(in srgb,red,blue)){#homePage2 .lab-doors .door{--memory-ink:var(--purple);border-color:var(--border2);background:var(--card)}}
-#homePage2 .lab-doors .door-ic{padding:10px;border-radius:13px;color:var(--tool-ink);border:0;
+#homePage2 .lab-doors .door-ic{padding:10px;border-radius:var(--r2);color:var(--tool-ink);border:0;
   background:color-mix(in srgb,var(--tool) 15%,transparent);box-shadow:inset 0 1px 0 var(--gl-rim)}
 /* Before Safari 16.2 every tool's icon is the theme's one ink on the one pale tint: the fallback names only tokens set on :root. */
-@supports not (color:color-mix(in srgb,red,blue)){#homePage2 .lab-doors .door-ic{padding:10px;border-radius:13px;color:var(--teal-ink);border:0;background:var(--teal4);box-shadow:inset 0 1px 0 var(--gl-rim)}}
+@supports not (color:color-mix(in srgb,red,blue)){#homePage2 .lab-doors .door-ic{padding:10px;border-radius:var(--r2);color:var(--teal-ink);border:0;background:var(--teal4);box-shadow:inset 0 1px 0 var(--gl-rim)}}
 #homePage2 .lab-doors .door-ic .icon{width:20px;height:20px}
 
 /* The words: a title and a line under it. Chapters' line says what is due, so it is in the text colour, not the muted one. */
@@ -41,7 +41,7 @@
 #homePage2 .lab-doors .door-wide .door-txt i{color:var(--text)}
 
 #homePage2 .lab-doors .door:active{transform:scale(.97)}
-@media(hover:hover){#homePage2 .lab-doors .door:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 var(--gl-rim),0 20px 36px -22px rgba(3,12,24,.5)}}
+@media(hover:hover){#homePage2 .lab-doors .door:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 var(--gl-rim),var(--e3)}}
 html[data-palette="contrast"] #homePage2 .lab-doors .door{background:var(--card);border-color:var(--border)}
 @media(prefers-reduced-motion:reduce){#homePage2 .lab-doors .door{transition:none}#homePage2 .lab-doors .door:active{transform:none}}
 /* T4.3, the entrance: arriving on Labs, each tool's icon rises into its tile, one after another in reading order, as Home's

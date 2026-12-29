@@ -4,7 +4,9 @@
 (function(root){
 'use strict';
 const KEY='systole.bankProfiles';
-const scoped=/^accsap12\.(v2|ink|notes|chat|log|mock|mocklast|dailyq|restorePending|store\.fellback(?:\.whole)?)$/;
+/* log.base was left out until December 2026, so one bank's offline review log was read by another bank's snapshot. A copy
+   whose snapshot is still under the shared name finds none, and the page asks about it, as it does of any it cannot fold. */
+const scoped=/^accsap12\.(v2|ink|notes|chat|log(?:\.base)?|mock|mocklast|dailyq|restorePending|store\.fellback(?:\.(?:whole|base))?)$/;
 const clean=s=>String(s==null?'':s).trim().replace(/\s+/g,' ');
 function fingerprint(q){
   const text=JSON.stringify([clean(q.s),(q.o||[]).map(o=>clean(typeof o==='string'?o:o.t)),q.ci]);

@@ -24,7 +24,7 @@
 .plab-head{margin:var(--s0) 0 14px}
 /* The Lab's own copy of Systole's shared page heading (home.css .page-head): its classes stay plab- (see the top of src/lab/ui.js). */
 .plab-pagehead{margin:6px var(--s0) var(--s0)}
-.plab-eyebrow{display:inline-flex;font-size:var(--t-tiny);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-ink)}
+.plab-eyebrow{display:inline-flex;font-size:var(--t-tiny);font-weight:700;color:var(--teal-ink)}
 .plab h1.plab-title-h{margin:6px 0 var(--s1);font-family:'DM Serif Display',Georgia,serif;font-size:clamp(26px,3vw,34px);font-weight:400;line-height:1.15;letter-spacing:-.02em;color:var(--plab-ink)}
 .plab-sub{margin:0;font-size:var(--t-meta);line-height:1.5;color:var(--plab-muted);max-width:60ch}
 .plab-topbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;min-height:44px}
@@ -47,7 +47,7 @@
 .plab-stat span{font-size:var(--t-meta);color:var(--plab-muted)}
 
 .plab-stage{position:relative}
-canvas.plab-view{width:100%;display:block;border:1px solid var(--plab-line);border-radius:10px;background:var(--plab-card)}
+canvas.plab-view{width:100%;display:block;border:1px solid var(--plab-line);border-radius:var(--r2);background:var(--plab-card)}
 .plab-cursor{position:absolute;top:0;bottom:0;width:2px;background:var(--plab-accent);pointer-events:none;opacity:0}
 .plab-cursor.plab-on{opacity:0.8}
 .plab-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:var(--s3) 0}
@@ -71,12 +71,12 @@ canvas.plab-view{width:100%;display:block;border:1px solid var(--plab-line);bord
 .plab-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s2)}
 .plab-chip{border:1px solid var(--plab-line);border-radius:var(--pill);padding:3px 10px;font-size:var(--t-meta);background:var(--plab-bg)}
 
-.plab-banner{border:1px solid var(--amber-b);background:var(--plab-warn-bg);color:var(--plab-ink);border-radius:10px;padding:10px var(--s3);margin-bottom:var(--plab-gap);font-size:var(--t-meta)}
+.plab-banner{border:1px solid var(--amber-b);background:var(--plab-warn-bg);color:var(--plab-ink);border-radius:var(--r2);padding:10px var(--s3);margin-bottom:var(--plab-gap);font-size:var(--t-meta)}
 
 .plab-explore{display:grid;grid-template-columns:1fr;gap:var(--plab-gap)}
 .plab-explore>div{min-width:0}
 @media (min-width:760px){.plab-explore{grid-template-columns:1.15fr 0.85fr}}
-.plab select{font:inherit;padding:10px var(--s3);border-radius:10px;border:1px solid var(--plab-line);background:var(--plab-card);color:var(--plab-ink);min-height:48px;max-width:100%}
+.plab select{font:inherit;padding:10px var(--s3);border-radius:var(--r2);border:1px solid var(--plab-line);background:var(--plab-card);color:var(--plab-ink);min-height:48px;max-width:100%}
 svg.plab-heart,svg.plab-chest{width:100%;height:auto;display:block}
 svg.plab-chest{max-width:260px;margin:0 auto}
 .plab-ch{stroke:var(--plab-ink);stroke-width:1.5}

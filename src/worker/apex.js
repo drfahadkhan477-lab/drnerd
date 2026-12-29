@@ -209,7 +209,7 @@ async function fetchProvider(fetchImpl, url, options) {
 
 /* Stop reading at the byte cap even when Content-Length is absent or false.
    request.text() buffers the entire stream before a caller can reject it. */
-async function limitedText(request) {
+async function limitedText(request, max = MAX_BODY) {
   if (!request.body) return '';
   const reader = request.body.getReader(), decoder = new TextDecoder();
   let bytes = 0, raw = '';
@@ -218,13 +218,33 @@ async function limitedText(request) {
       const { done, value } = await reader.read();
       if (done) return raw + decoder.decode();
       bytes += value.byteLength;
-      if (bytes > MAX_BODY) {
+      if (bytes > max) {
         try { await reader.cancel(); } catch (_) { /* still reject an oversized body */ }
         return null;
       }
       raw += decoder.decode(value, { stream: true });
     }
   } finally { reader.releaseLock(); }
+}
+
+/* WHAT A PROVIDER SAYS WHEN IT REFUSES, WITHOUT THE KEY. Google's refusal of a
+   suspended key quotes it ("Consumer 'api_key:…' has been suspended"), in the
+   message and again in the details, and the app shows a relay 403 in the
+   provider's words: a guest would read the owner's key. So a refusal is read
+   here, up to MAX_REFUSAL, and passed on with the key taken out and nothing
+   else changed. The key is looked for trimmed: a header is sent without the
+   spaces around its value, so that is how it is quoted. An answer that is not
+   a refusal is still streamed and never read. */
+const MAX_REFUSAL = 64 * 1024;
+async function refusalFrom(upstream, key) {
+  const headers = { 'content-type': upstream.headers.get('content-type') || 'application/json', 'cache-control': 'no-store' };
+  const retryAfter = upstream.headers.get('retry-after');
+  if (retryAfter) headers['retry-after'] = retryAfter;
+  const text = await limitedText(new Response(upstream.body), MAX_REFUSAL);
+  const body = text === null ? JSON.stringify({ error: { message: 'The provider refused the request.' } }) : text;
+  if (text === null) headers['content-type'] = 'application/json';
+  const secret = key.trim();
+  return new Response(secret ? body.split(secret).join('[redacted]') : body, { status: upstream.status, headers });
 }
 
 /* The keys of the JSON object that opens at `open`, at that object's own
@@ -741,8 +761,9 @@ export async function handleApex(request, env, fetchImpl, verifyAccess) {
   /* Rate limiting buckets on the verified identity, and on the connecting
      address where there is none (the escape hatch). Never on the typed email
      header: under the hatch that is still the client's word, and a new word
-     per request was a new allowance per request. */
-  const who = (identity && (roleQuotas ? identity.trim().toLowerCase() : identity)) || request.headers.get('cf-connecting-ip') || 'anon';
+     per request was a new allowance per request. An address is one person
+     however it is spelled, as the daily count below reads it. */
+  const who = (identity && identity.trim().toLowerCase()) || request.headers.get('cf-connecting-ip') || 'anon';
   async function chargeMinute() {
     if (!rpm) return;
     let over;
@@ -781,7 +802,7 @@ export async function handleApex(request, env, fetchImpl, verifyAccess) {
       target.searchParams.set('limit', '100');
       if (page) target.searchParams.set('after_id', page);
       const r = await fetchProvider(doFetch, target.href, { headers: auth, signal });
-      if (!r.ok) return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+      if (r.status >= 400) return refusalFrom(r, key);
       const list = await r.json();
       // Preserve the upstream cursor even when the allowlist hides the entire page.
       return Response.json({ models: list.data.filter(m => modelRe.test(m.id)).map(m => m.id),
@@ -789,7 +810,8 @@ export async function handleApex(request, env, fetchImpl, verifyAccess) {
     }
     const target = `${GEMINI}?pageSize=200${page ? '&pageToken=' + encodeURIComponent(page) : ''}`;
     const r = await fetchProvider(doFetch, target, { headers: auth, signal });
-    if (r.ok && env.APEX_MODELS) {
+    if (r.status >= 400) return refusalFrom(r, key);
+    if (env.APEX_MODELS) {
       const list = await r.json();
       list.models = (list.models || []).filter(m => modelRe.test(String(m.name).replace(/^models\//, '')));
       return Response.json(list, { headers: { 'cache-control': 'no-store' } });
@@ -890,6 +912,7 @@ export async function handleApex(request, env, fetchImpl, verifyAccess) {
     } catch (_) { return fail(503, COUNTER_DOWN); }
   }
   const upstream = await fetchProvider(doFetch, target, { method: 'POST', headers, body, signal });
+  if (upstream.status >= 400) return refusalFrom(upstream, key);
 
   /* The stream is passed through, never buffered — collecting it here would
      turn a live answer into a long pause and then a wall of text. The upstream
@@ -897,8 +920,6 @@ export async function handleApex(request, env, fetchImpl, verifyAccess) {
   const out = new Headers();
   const ct = upstream.headers.get('content-type');
   if (ct) out.set('content-type', ct);
-  const retryAfter = upstream.headers.get('retry-after');
-  if (retryAfter) out.set('retry-after', retryAfter);
   out.set('cache-control', 'no-store');
   return new Response(upstream.body, { status: upstream.status, headers: out });
 }
@@ -981,7 +1002,8 @@ export default {
        signed, even when the Access variables are unset: a deployment that forgot them used to publish the bank.
        APEX_ALLOW_UNAUTHENTICATED opens the relay for wrangler, not the bank. The shell needs none: iOS fetches the
        manifest and the icons without one. */
-    if (/(?:^|[\\/])content(?:[\\/]|$)/i.test(path)) {
+    const gated = /(?:^|[\\/])content(?:[\\/]|$)/i.test(path);
+    if (gated) {
       const access = await checkAccess(request, env);
       if (!access.email) return fail(access.status, access.message);
     }
@@ -999,6 +1021,9 @@ export default {
        setting on it directly throws. */
     const out = new Response(res.body, res);
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+    /* Pages marks every asset public. One that needed a signed identity is that person's: a cache shared between people
+       may not keep it. Revalidation stays as it was, and the app's own offline copy is the service worker's. */
+    if (gated) out.headers.set('Cache-Control', 'private, max-age=0, must-revalidate');
     return out;
   },
 };

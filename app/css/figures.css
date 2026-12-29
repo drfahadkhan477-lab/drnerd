@@ -34,7 +34,7 @@
 .ch-grid>*:nth-child(n+11){animation-delay:.32s}
 .ch-card{transition:transform .26s var(--spring),box-shadow .26s var(--glide),border-color .2s}
 .ch-card:active{transform:scale(.975)}
-@media (hover:hover){.ch-card:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(15,30,61,.13)}}
+@media (hover:hover){.ch-card:hover{transform:translateY(-3px);box-shadow:var(--e3)}}
 
 /* question + options */
 .q-card{animation:riseIn .42s var(--glide) both}
@@ -62,10 +62,10 @@
 
 /* figures */
 .fig-card{transition:transform .3s var(--glide),box-shadow .3s var(--glide)}
-@media (hover:hover){.fig-card:hover{box-shadow:0 10px 30px rgba(15,30,61,.16)}}
+@media (hover:hover){.fig-card:hover{box-shadow:var(--e3)}}
 
 /* AI panel */
-#ai{box-shadow:-12px 0 40px rgba(15,30,61,.06)}
+#ai{box-shadow:var(--e3)}
 .ai-head{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .ai-avatar{animation:floatY 4.5s ease-in-out infinite}
 .msg{animation:riseIn .34s var(--glide) both}
@@ -75,7 +75,7 @@
 .ai-fab{transition:transform .26s var(--spring),box-shadow .26s var(--glide);
   animation:popIn .5s var(--spring) .3s both}
 .ai-fab:active{transform:scale(.94)}
-@media (hover:hover){.ai-fab:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(30,58,138,.44)}}
+@media (hover:hover){.ai-fab:hover{transform:translateY(-2px);box-shadow:var(--e3)}}
 .src-pill{transition:transform .18s var(--spring),border-color .18s,color .18s}
 .src-pill:active{transform:scale(.93)}
 @media (hover:hover){.src-pill:hover{border-color:var(--teal);color:var(--teal-ink)}}
@@ -94,7 +94,7 @@
   background:linear-gradient(135deg,var(--navy3),var(--teal));animation:floatY 4s ease-in-out infinite}
 .key-row{display:flex;gap:7px;align-items:center}
 .key-row input{flex:1;margin:0}
-.key-paste{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--border);
+.key-paste{width:44px;height:44px;border-radius:var(--r2);border:1.5px solid var(--border);
   background:var(--card);color:var(--text);font-size:var(--t-body);cursor:pointer;flex:0 0 auto}
 .key-msg{font-size:var(--t-meta);margin:var(--s2) 0 var(--s1);min-height:16px;color:var(--muted)}
 .key-msg.good{color:var(--green-ink);font-weight:700;animation:popIn .3s var(--spring)}
@@ -105,7 +105,7 @@
    zooms in place, where the pencil's ink is. The button is the card's neighbour in
    .fig-slot, laid over its corner, because the card is a button too. */
 .fig-slot{position:relative}
-.fig-full{position:absolute;top:8px;right:8px;z-index:3;width:44px;height:44px;border:0;border-radius:22px;
+.fig-full{position:absolute;top:8px;right:8px;z-index:3;width:44px;height:44px;border:0;border-radius:var(--r);
   display:flex;align-items:center;justify-content:center;cursor:pointer;
   background:rgba(10,22,40,.62);color:var(--ink-on-dark);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -121,18 +121,18 @@
   display:flex;align-items:center;justify-content:center;padding:var(--s4);
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .st-card{width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;
-  background:var(--self-test-bg);color:var(--ink-on-dark);border-radius:14px;overflow:hidden;
-  box-shadow:0 18px 48px rgba(0,0,0,.5)}
+  background:var(--self-test-bg);color:var(--ink-on-dark);border-radius:var(--r2);overflow:hidden;
+  box-shadow:var(--e3)}
 .st-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
   padding:calc(var(--sat,0px) + 14px) var(--s4) var(--s3);border-bottom:1px solid rgba(255,255,255,.12)}
 .st-head b{font-size:var(--t-lead);font-weight:700}
-.st-x{width:40px;height:40px;border:0;border-radius:20px;cursor:pointer;
+.st-x{width:40px;height:40px;border:0;border-radius:var(--r);cursor:pointer;
   background:rgba(255,255,255,.12);color:var(--ink-on-dark);display:flex;align-items:center;justify-content:center}
 .st-rows{flex:1;min-height:0;overflow-y:auto;padding:6px var(--s4)}
 .st-row{display:flex;gap:11px;align-items:flex-start;padding:11px 0;
   border-bottom:1px solid rgba(255,255,255,.07)}
 .st-row:last-child{border-bottom:0}
-.st-dot{flex:0 0 auto;width:22px;height:22px;border-radius:11px;margin-top:1px;
+.st-dot{flex:0 0 auto;width:22px;height:22px;border-radius:var(--r2);margin-top:1px;
   display:flex;align-items:center;justify-content:center;font-size:var(--t-tiny);font-weight:700}
 .st-dot.pass{background:rgba(45,212,191,.18);color:var(--self-test-pass-ink)}
 .st-dot.fail{background:rgba(244,63,94,.2);color:var(--self-test-fail-ink)}
@@ -143,7 +143,7 @@
 .st-foot{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:var(--s3);
   padding:var(--s3) var(--s4) calc(var(--sab,0px) + 14px);border-top:1px solid rgba(255,255,255,.12);
   font-size:var(--t-meta);color:rgba(255,255,255,.75)}
-.st-run{min-height:40px;padding:0 var(--s4);border:0;border-radius:20px;cursor:pointer;
+.st-run{min-height:40px;padding:0 var(--s4);border:0;border-radius:var(--r);cursor:pointer;
   background:rgba(255,255,255,.14);color:var(--ink-on-dark);font-size:var(--t-meta);font-weight:600}
 .st-run[disabled]{opacity:.5}
 /* The page underneath does not move while the viewer is open. A drag that
@@ -184,7 +184,7 @@ body.peek-locked{overflow:hidden}
 .sb-x{border:none;background:var(--card);color:var(--muted);border-radius:50%;
   width:26px;height:26px;cursor:pointer;font-size:var(--t-meta);flex:0 0 auto}
 .sb-row2{display:flex;gap:7px;align-items:center;margin-top:var(--s2);flex-wrap:wrap}
-.sb-row2 select{flex:1;min-width:150px;border:1.5px solid var(--border);border-radius:10px;
+.sb-row2 select{flex:1;min-width:150px;border:1.5px solid var(--border);border-radius:var(--r2);
   padding:var(--s2) 10px;font:inherit;font-size:var(--t-meta);background:var(--card);color:var(--text)}
 .sb-quiz{padding:9px 15px;font-size:var(--t-meta)}
 .sb-back{background:var(--card);border:1.5px solid var(--border);color:var(--muted);
@@ -196,11 +196,11 @@ body.peek-locked{overflow:hidden}
 .sb-none span{font-size:var(--t-meta);color:var(--muted)}
 .hits{display:flex;flex-direction:column;gap:var(--s2)}
 .hit{text-align:left;background:var(--white);border:1.5px solid var(--border2);
-  border-left:3px solid var(--teal);border-radius:13px;padding:11px 13px;cursor:pointer;
+  border-left:3px solid var(--teal);border-radius:var(--r2);padding:11px 13px;cursor:pointer;
   font:inherit;color:var(--text);animation:riseIn .32s var(--glide) both;
   transition:transform .2s var(--spring),box-shadow .2s var(--glide),border-color .2s}
 .hit:active{transform:scale(.985)}
-@media (hover:hover){.hit:hover{transform:translateX(3px);box-shadow:0 8px 22px rgba(15,30,61,.1)}}
+@media (hover:hover){.hit:hover{transform:translateX(3px);box-shadow:var(--e2)}}
 .hit-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
 .hit-ch{display:inline-flex;align-items:center;gap:var(--s1);font-size:var(--t-tiny);font-weight:700;letter-spacing:.01em;color:var(--muted)}
 .hit-ch .icon{width:12px;height:12px}
@@ -253,7 +253,7 @@ body.voice-on .rate-prompt{bottom:104px}
    to nothing before Safari 16.2 (see cardiac.css); this puts it back after them. */
 @supports not (color:color-mix(in srgb,red,blue)){.rate-btn{border:1.5px solid var(--rc);background:var(--card)}}
 .rate-btn:active{transform:scale(.94)}
-@media (hover:hover){.rate-btn:hover{box-shadow:0 6px 16px rgba(0,0,0,.12);box-shadow:0 6px 16px color-mix(in srgb, var(--rc) 30%, transparent);transform:translateY(-2px)}@supports not (color:color-mix(in srgb,red,blue)){.rate-btn:hover{box-shadow:0 6px 16px rgba(0,0,0,.12)}}}
+@media (hover:hover){.rate-btn:hover{box-shadow:var(--e2);transform:translateY(-2px)}}
 /* The rating's colour as text, taken toward the theme's ink: the colour itself read under 4.5:1 on its own tint. */
 .rate-label{font-weight:800;font-size:var(--t-meta);color:color-mix(in srgb,var(--rc) 25%,var(--text))}
 @supports not (color:color-mix(in srgb,red,blue)){.rate-label{color:var(--text)}}

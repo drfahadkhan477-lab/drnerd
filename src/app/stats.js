@@ -315,7 +315,7 @@ function screenHtml(S, LOG, CHAPTERS, CH_COLORS, kit){
 
   return `<div class="home-wrap anim-fade">
     ${kit.embedded?'':`<button class="btn sb-back" type="button" data-action="goHome">${icon('arrow-left','icon-sm')} ${kit.back||'Home'}</button>`}
-    <header class="page-head"><span class="page-eyebrow">${icon('trending-up','icon-sm')} Progress</span>
+    <header class="page-head">
       <${kit.embedded?'h2':'h1'} class="page-title">Your progress</${kit.embedded?'h2':'h1'}>
       <p class="page-sub">${ok?icon('check','icon-sm')+' Saved locally on this device':icon('alert','icon-sm')+' Local storage unavailable — use Export'}</p></header>
 

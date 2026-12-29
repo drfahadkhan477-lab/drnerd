@@ -130,7 +130,7 @@ head('the review queue');
 {
   const rc = over => card(draw(over), 'review-card');
   const due = rc(), done = rc({ dueQuestions: () => [] }), fresh = rc({ dueQuestions: () => [], startedCount: () => 0 });
-  ok('with cards due: live, "DUE NOW", how many, and "Review now"', due.startsWith('feed-card review-card live"') && due.includes('DUE NOW') && due.includes('3 cards ready') && due.includes('Review now'), due.slice(0, 60));
+  ok('with cards due: live, "Due now", how many, and "Review now"', due.startsWith('feed-card review-card live"') && due.includes('Due now') && due.includes('3 cards ready') && due.includes('Review now'), due.slice(0, 60));
   ok('one card is "1 card ready"', rc({ dueQuestions: () => [1] }).includes('1 card ready'));
   ok('none due and some seen: "All caught up", "Begin"; none seen: "Start your review queue"', done.includes('All caught up') && done.includes('Begin') && !done.includes(' live') && fresh.includes('Start your review queue'), done.slice(0, 40));
   ok('it starts the review queue, by the startDue action', draw().includes('<button class="feed-card review-card live" data-action="startDue">'));
@@ -235,7 +235,7 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   const MOD = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'study.js'), 'utf8'));
   ok('run() reads the runs from STUDY_RUNS.shown, where build() put them, through STUDY_STATE', MOD.split('const r=env.study().runs[i];').length === 2 && count('get runs(){ return STUDY_RUNS.shown; }') === 1 && MOD.split('env.runs().shown=env.runsNow();').length === 2);
   ok('arc() and examLeftText() are no longer the page\'s', count('function arc(') === 0 && count('function examLeftText(') === 0 && !/[^.\w$]arc\(/.test(page) && !/[^.\w$]examLeftText\(/.test(page));
-  const WORDS = ['SPACED REPETITION', 'Same topic, back to back', 'to reclaim', 'Tap again to clear all', 'you wrote on', 'Shuffle all', 'Your exam is tomorrow', 'data-frac="${f.toFixed(4)}"'];
+  const WORDS = ['Spaced repetition', 'Same topic, back to back', 'to reclaim', 'Tap again to clear all', 'you wrote on', 'Shuffle all', 'Your exam is tomorrow', 'data-frac="${f.toFixed(4)}"'];
   ok('and the screen\'s own words are no longer in the page', WORDS.every(t => count(t) === 0), WORDS.map(t => count(t)).join(' '));
   const all = draw({ _runsShown: [{ ch: 'Rhythm', shared: [], ids: ['r1', 'r2', 'r3'] }], flaggedQs: () => [1], FlagSet: { annotated: () => [1], phrase: String } }, { missed: new Set(['a']), examDate: '2026-12-01' });
   const actions = [...new Set(actionsOf(all))].sort();

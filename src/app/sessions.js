@@ -84,7 +84,7 @@ function mockInnerHtml(S, CHAPTERS, kit){
   if(r){
     const st=MockExam.states(r), left=r.secPerQ?MockExam.fmtClock(MockExam.remainingMs(r),'down')+' left':MockExam.fmtClock(r.elapsedMs)+' so far';
     return `<div class="fc-glow" aria-hidden="true"></div>
-      <div class="fc-top"><span class="fc-badge">${icon('alarm')} MOCK EXAM</span><span class="pace-pill ok">In progress</span></div>
+      <div class="fc-top"><span class="fc-badge">${icon('alarm')} Mock exam</span><span class="pace-pill ok">In progress</span></div>
       <div class="fc-title">A block is open</div>
       <div class="fc-sub" id="mockLive">${st.answered} of ${st.n} answered · ${left} · ${st.flagged} flagged</div>
       <button class="mock-go" id="mockResume" type="button" data-action="resumeMock">${icon('play')}<span>Resume the block</span></button>
@@ -93,7 +93,7 @@ function mockInnerHtml(S, CHAPTERS, kit){
   const sizes=mockSizes();
   const chip=(k,v,on,label)=>`<button class="mock-pick${on?' on':''}" type="button" data-action="setMockCfg" data-cfg="${k}" data-${k}="${v}" aria-pressed="${on}">${label}</button>`;
   return `<div class="fc-glow" aria-hidden="true"></div>
-    <div class="fc-top"><span class="fc-badge">${icon('alarm')} MOCK EXAM</span></div>
+    <div class="fc-top"><span class="fc-badge">${icon('alarm')} Mock exam</span></div>
     <div class="fc-title">A timed block, no feedback until you hand it in</div>
     <div class="fc-sub">Like the real thing: choose, move on, come back, find out at the end. Questions you have not met come first.</div>
     <div class="mock-row" role="group" aria-label="Questions in the block">${sizes.map(n=>chip('n',n,mockSize()===n,'<b>'+n+'</b><span>questions</span>')).join('')}</div>
@@ -114,7 +114,7 @@ function mockCardHtml(S, CHAPTERS, kit){
 function voiceHtml(kit){
   const {voiceAvailable,icon}=kit;
   return voiceAvailable()?`<div class="feed-card voice-card" id="voiceCard" role="group" aria-label="Voice session">
-    <div class="fc-top"><span class="fc-badge">${icon('mic')} VOICE</span></div>
+    <div class="fc-top"><span class="fc-badge">${icon('mic')} Voice</span></div>
     <div class="voice-hero">
       <span class="voice-orb" aria-hidden="true"><span class="vo-ring"></span><span class="vo-ring r2"></span>${icon('mic')}</span>
       <div><div class="fc-title">Hands full? Answer out loud</div>

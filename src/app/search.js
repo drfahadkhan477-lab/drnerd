@@ -118,8 +118,7 @@ function screenHtml(SQ, S, CHAPTERS, kit){
 
   return `<div class="home-wrap anim-fade">
     <button class="btn sb-back" type="button" data-action="goHome">${icon('arrow-left','icon-sm')} ${kit.back||'Home'}</button>
-    <header class="page-head"><span class="page-eyebrow">${icon('search','icon-sm')} Question bank</span>
-      <h1 class="page-title">Search</h1>
+    <header class="page-head"><h1 class="page-title">Search</h1>
       <p class="page-sub">Find questions by topic, across the whole bank.</p></header>
     <div class="search-bar">
       <div class="sb-row">

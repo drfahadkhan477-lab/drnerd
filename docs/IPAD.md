@@ -136,9 +136,9 @@ the zipped `dist/` can be picked straight out of Files.
 ### Check every host before a private release
 
 **Keep the licensed origin owner-only.** The Worker checks the signed Access
-identity for Apex. Ordinary asset GET and HEAD requests go to Pages through
-`env.ASSETS.fetch` without that check (`src/worker/apex.js`). Access must
-cover the entire host. A guest quota of zero still leaves asset access up to
+identity for Apex and for `content/`. Other asset GET and HEAD requests (the
+page, its code, the icons) go to Pages through `env.ASSETS.fetch` without that
+check (`src/worker/apex.js`). Access must cover the entire host. A guest quota of zero still leaves asset access up to
 that policy. Direct other learners to the [public app](PUBLIC-APP.md#check-the-public-target)
 with their own materials.
 
@@ -165,8 +165,9 @@ secrets that are set, and the bindings) and run
 on those settings, with no network and synthetic identities. It reports an
 open relay, roles or a daily cap with no `APEX_DB`, each role's measured
 requests a minute and a day, whether a second person keeps their own
-allowance, the models the allowlist admits, and a preview that shares
-production's D1 database. It exits 1 on an unsafe finding. It refuses a
+allowance, the models the allowlist admits, a variable that is set and that the
+Worker does not read (an old name or a misspelled one does nothing), and a
+preview that shares production's D1 database. It exits 1 on an unsafe finding. It refuses a
 secret's value and prints no identity. It does not read the dashboard, so it
 checks the settings as typed. The file format is at the top of
 `scripts/worker-policy.mjs`.
@@ -310,6 +311,10 @@ as search grounding and code execution, and checks the selected provider’s mod
 allowlist. It also limits what one request may carry in: 6 MB in all, at most
 16 pictures, and 512 KB of everything that is not a picture. It refuses links to
 files or web pages, documents and sound, and any body that is not strict JSON.
+A provider's refusal is passed on with its status and `Retry-After`, up to
+64 KB, with the hosted key taken out: Google quotes a suspended key in its
+refusal, and the app shows the provider's words. `content/` is answered as
+`private`, so a cache shared between people may not keep it.
 
 #### Check the shared counters before sharing the site
 

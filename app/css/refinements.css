@@ -1,7 +1,7 @@
 /* ═══════════════ v11 — MCQ screen refinement ═══════════════ */
 
 /* question card: subtle depth + chapter-tinted wash, refined tag */
-.q-card{position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(15,30,61,.04),0 8px 22px rgba(15,30,61,.06)}
+.q-card{position:relative;overflow:hidden;box-shadow:var(--e2)}
 /* The wash is a layer of the card's own background. As a ::before it lay over the stem, which is bare text and so cannot be
    lifted above it, and the first words of every question read greyed. Older engines, with no color-mix(), draw a plain card. */
 .q-card{--wash:50%;background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--teal4) var(--wash),transparent),transparent 60%),var(--card)}
@@ -25,13 +25,13 @@ html[data-theme="dark"] .opt-letter{box-shadow:inset 0 1px 0 rgba(255,255,255,.0
 
 /* option cards: layered depth, accent bar on hover/focus, smoother press */
 .opt{position:relative;border-radius:var(--r);overflow:hidden;
-  box-shadow:0 1px 2px rgba(15,30,61,.03);
+  box-shadow:var(--e1);
   transition:transform .2s var(--spring),box-shadow .22s var(--glide),border-color .2s,background .2s}
 .opt::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
   background:var(--acc,var(--teal));transform:scaleY(0);transform-origin:center;
   transition:transform .24s var(--spring)}
 .opt:not(:disabled):active::before{transform:scaleY(1)}@media (hover:hover){.opt:not(:disabled):hover::before{transform:scaleY(1)}}
-@media (hover:hover){.opt:not(:disabled):hover{box-shadow:0 6px 18px rgba(15,30,61,.09)}}
+@media (hover:hover){.opt:not(:disabled):hover{box-shadow:var(--e2)}}
 .opt:not(:disabled):active{transform:scale(.985)}
 .opt.correct,.opt.wrong{border-radius:var(--r)}
 .opt.correct::before{background:var(--green);transform:scaleY(1)}
@@ -49,8 +49,8 @@ html[data-theme="dark"] .reveal-icon{background:rgba(255,255,255,.08)}
 .reveal-header.bad .reveal-icon{animation:nudge .4s var(--glide) both}
 
 /* distribution bars: gradient fill, rounded, gentle fill-in shimmer */
-.dist-bar-wrap{height:22px;border-radius:7px;background:var(--card2,var(--bg))}
-.dist-bar{border-radius:7px;position:relative;overflow:hidden;
+.dist-bar-wrap{height:22px;border-radius:var(--r3);background:var(--card2,var(--bg))}
+.dist-bar{border-radius:var(--r3);position:relative;overflow:hidden;
   background-image:linear-gradient(180deg,rgba(255,255,255,.16),transparent 60%)}
 .dist-row.correct-row .dist-bar{background-color:var(--green);
   background-image:linear-gradient(90deg,var(--green),var(--dist-correct-highlight)),linear-gradient(180deg,rgba(255,255,255,.22),transparent 55%)}
@@ -88,7 +88,7 @@ html[data-theme="dark"] .reveal-icon{background:rgba(255,255,255,.08)}
 @supports not (color:color-mix(in srgb,red,blue)){.story .icon,.ct-ico .icon,.chp-icon .icon,.mast .icon{color:var(--text)}}
 .ct-ico{background:var(--card);
   background:color-mix(in srgb, var(--accent,var(--teal)) 14%, transparent);
-  width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+  width:46px;height:46px;border-radius:var(--r2);display:flex;align-items:center;justify-content:center;
   color:var(--accent,var(--teal))}
 @supports not (color:color-mix(in srgb,red,blue)){.ct-ico{background:var(--card)}}
 .story-ring circle:last-child{filter:none;
@@ -104,8 +104,8 @@ html[data-theme="dark"] .reveal-icon{background:rgba(255,255,255,.08)}
 .q-card,.reveal-card{box-shadow:var(--e2)}
 .panel,.stat-tile{box-shadow:var(--e1)}
 .ai-fab{box-shadow:var(--e3)}
-@media(hover:hover){.ai-fab:hover{box-shadow:var(--e4)}}
-.peek-card{box-shadow:var(--e4)}
+@media(hover:hover){.ai-fab:hover{box-shadow:var(--e3)}}
+.peek-card{box-shadow:var(--e3)}
 .rate-btn{box-shadow:var(--e1)}
 
 /* subtle depth on the hero without changing its existing gradient */
@@ -123,7 +123,7 @@ html[data-theme="dark"] .reveal-icon{background:rgba(255,255,255,.08)}
   .opt:hover:not(:disabled){box-shadow:var(--e2);transform:translateX(2px)}
   /* no width to restore: the stripe reveals with transform */
 }
-.opt-letter{min-width:28px;height:28px;border-radius:9px;font-size:var(--t-tiny);
+.opt-letter{min-width:28px;height:28px;border-radius:var(--r3);font-size:var(--t-tiny);
   border-color:color-mix(in srgb, var(--acc,var(--border)) 35%, var(--border))}
 @supports not (color:color-mix(in srgb,red,blue)){.opt-letter{border-color:var(--border)}}
 /* The letter is text: --acc tints the badge and its border, --teal-ink writes the letter (as --acc it read 3.8:1). */

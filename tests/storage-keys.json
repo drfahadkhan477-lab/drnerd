@@ -29,6 +29,7 @@
     "accsap12.restorePending",
     "accsap12.selftest",
     "accsap12.store.fellback",
+    "accsap12.store.fellback.base",
     "accsap12.store.fellback.whole",
     "accsap12.swreloaded",
     "accsap12.v2",

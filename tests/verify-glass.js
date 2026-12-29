@@ -13,7 +13,8 @@
  * .opt, a fixed .ai-fab, answer states painted with colours other than --card.
  *
  * So what this proves is that the rules behave as designed ON THOSE NAMES:
- * neutral controls turn to see-through copies of the theme's card, colours
+ * neutral controls turn to see-through copies of the theme's card, but for
+ * buttons, which are solid and flat (design review, December 2026), colours
  * that mean something are left alone, High contrast stays solid, the light
  * moves and stops moving under reduced motion. Whether the real screens look
  * right is a matter for the owner's eyes and for the census re-run on a build.
@@ -145,26 +146,27 @@ var S = {};
   }, [t, p]).then(settle);
 
   head('neutral controls turn to glass; colours that mean something do not');
-  ok('a plain button is the theme\'s own card, see-through', await bg('btn') === 'rgba(255, 255, 255, 0.62)', await bg('btn'));
-  ok('so is an unanswered option', await bg('opt') === 'rgba(255, 255, 255, 0.62)', await bg('opt'));
+  ok('a plain button is the theme\'s own card, solid', await bg('btn') === 'rgb(255, 255, 255)', await bg('btn'));
+  ok('an unanswered option is that card, see-through', await bg('opt') === 'rgba(255, 255, 255, 0.62)', await bg('opt'));
   ok('the right answer keeps its green, exactly', await bg('ok') === 'rgb(236, 253, 245)', await bg('ok'));
   ok('the wrong answer keeps its red, exactly', await bg('bad') === 'rgb(255, 241, 241)', await bg('bad'));
   ok('a destructive button keeps its red, exactly', await bg('danger') === 'rgb(255, 241, 241)', await bg('danger'));
   ok('the primary stays filled', await bg('next') === 'rgb(15, 30, 61)', await bg('next'));
   const blurOf = async id => { await settle(); const s = await style(id, null, ['backdrop-filter', '-webkit-backdrop-filter']); return s['backdrop-filter'] || s['-webkit-backdrop-filter']; };
-  ok('buttons and options are frosted', /blur\(14px\)/.test(await blurOf('btn')) && /blur\(14px\)/.test(await blurOf('opt')), await blurOf('btn'));
+  ok('options are frosted, and buttons are not', /blur\(14px\)/.test(await blurOf('opt')) && (await blurOf('btn')) === 'none', (await blurOf('opt')) + ' · ' + await blurOf('btn'));
   ok('chips are glass without a blur — two thousand of them share the notes screen', await bg('chip') === 'rgba(255, 255, 255, 0.62)' && (await blurOf('chip')) === 'none',
      `${await bg('chip')}, blur ${await blurOf('chip')}`);
 
   head('lit from within, under the label');
-  const pane = await style('btn', '::after', ['content', 'position', 'z-index', 'pointer-events']);
-  const host = await style('btn', null, ['position', 'isolation']);
+  const pane = await style('chip', '::after', ['content', 'position', 'z-index', 'pointer-events']);
+  const host = await style('chip', null, ['position', 'isolation']);
   ok('a pane is drawn in ::after, beneath the label and above the colour', pane.content === '""' && pane.position === 'absolute' && pane['z-index'] === '-1' &&
      pane['pointer-events'] === 'none' && host.isolation === 'isolate' && host.position === 'relative', JSON.stringify({ ...pane, ...host }));
   const optBefore = await style('opt', '::before', ['content', 'width']), optAfter = await style('opt', '::after', ['content']);
   ok('on an option it takes ::after and leaves the ::before already there', optBefore.content === '""' && optBefore.width === '4px' && optAfter.content === '""');
   ok('the right answer is lit too — glossy green, not glass', (await style('ok', '::after', ['content'])).content === '""');
-  ok('the primary is lit, and lifted', (await style('next', '::after', ['content'])).content === '""' && /18px/.test((await style('next', null, ['box-shadow']))['box-shadow']));
+  const flat = await Promise.all(['btn', 'next', 'danger'].map(async id => [(await style(id, '::after', ['content'])).content, (await style(id, null, ['background-image', 'box-shadow']))]));
+  ok('a button is flat, whatever kind it is: no pane, no light in it and no lift', flat.every(([c, s]) => c === 'none' && s['background-image'] === 'none' && s['box-shadow'] === 'none'), JSON.stringify(flat));
   const fab = await style('fab', null, ['position']), icon = await style('icon', null, ['position']), iconAfter = await style('icon', '::after', ['content']);
   ok('the Apex button stays fixed; the nav icons keep their place and get no pane', fab.position === 'fixed' && icon.position === 'static' && iconAfter.content === 'none',
      `fab ${fab.position}, icon ${icon.position}, icon::after ${iconAfter.content}`);
@@ -172,15 +174,15 @@ var S = {};
   head('the theme is followed, whatever it is');
   /* Midnight's card (base.css), the dark theme kept with D6; it was Cath Lab's amber-brown until that theme retired. */
   await theme('dark', null);
-  ok('Midnight: the glass is Midnight\'s card, see-through', await bg('btn') === 'rgba(17, 30, 53, 0.62)', await bg('btn'));
-  ok('and the light is dimmed for a dark ground', /rgba\(255, 255, 255, 0\.16\)/.test((await style('btn', '::after', ['box-shadow']))['box-shadow']));
+  ok('Midnight: the glass is Midnight\'s card, see-through', await bg('chip') === 'rgba(17, 30, 53, 0.62)', await bg('chip'));
+  ok('and the light is dimmed for a dark ground', /rgba\(255, 255, 255, 0\.16\)/.test((await style('chip', '::after', ['box-shadow']))['box-shadow']));
   await theme('dark', 'contrast');
-  ok('High contrast: solid, as it was', await bg('btn') === 'rgb(18, 18, 18)', await bg('btn'));
-  ok('with no pane and no blur', (await style('btn', '::after', ['content'])).content === 'none' && (await blurOf('btn')) === 'none');
+  ok('High contrast: solid, as it was', await bg('opt') === 'rgb(18, 18, 18)', await bg('opt'));
+  ok('with no pane and no blur', (await style('opt', '::after', ['content'])).content === 'none' && (await blurOf('opt')) === 'none');
   await theme(null, null);
-  ok('and back to the default, glass again', await bg('btn') === 'rgba(255, 255, 255, 0.62)', await bg('btn'));
+  ok('and back to the default, glass again', await bg('opt') === 'rgba(255, 255, 255, 0.62)', await bg('opt'));
   await page.emulateMedia({ colorScheme: 'dark' });
-  ok('"auto" on a dark system gets the dim light too', /rgba\(255, 255, 255, 0\.16\)/.test((await style('btn', '::after', ['box-shadow']))['box-shadow']));
+  ok('"auto" on a dark system gets the dim light too', /rgba\(255, 255, 255, 0\.16\)/.test((await style('chip', '::after', ['box-shadow']))['box-shadow']));
   await page.emulateMedia({ colorScheme: 'light' });
 
   head('a light that moves');
@@ -195,12 +197,12 @@ var S = {};
     return { how, at: (await style(id, '::after', ['background-position']))['background-position'] };
   };
   await page.mouse.move(890, 890);
-  const hover = await sweepTo('btn', () => page.hover('#btn'));
+  const hover = await sweepTo('chip', () => page.hover('#chip'));
   ok('the pointer arriving sends a band of light across', hover.how === 'ended' && /^-30%/.test(hover.at), JSON.stringify(hover));
   await page.mouse.move(890, 890);
-  ok('the glance: doors, tiles and Next catch the light once as they appear; a plain button does not',
-     (await style('next', '::after', ['animation-name']))['animation-name'] === 'glGlance' && (await style('door', '::after', ['animation-name']))['animation-name'] === 'glGlance' &&
-     (await style('btn', '::after', ['animation-name']))['animation-name'] === 'none');
+  ok('the glance: doors and tiles catch the light once as they appear; a chip does not',
+     (await style('tile', '::after', ['animation-name']))['animation-name'] === 'glGlance' && (await style('door', '::after', ['animation-name']))['animation-name'] === 'glGlance' &&
+     (await style('chip', '::after', ['animation-name']))['animation-name'] === 'none');
   const box = await page.locator('#chip').boundingBox();
   const pressed = page.evaluate(() => new Promise(res => {
     const el = document.getElementById('chip'), t = setTimeout(() => res('none'), 3000);
@@ -212,9 +214,9 @@ var S = {};
 
   head('reduced motion: nothing moves');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const still = await style('btn', '::after', ['transition-duration']);
+  const still = await style('chip', '::after', ['transition-duration']);
   ok('no glide', /^0s/.test(still['transition-duration']), still['transition-duration']);
-  ok('no glance', (await style('next', '::after', ['animation-name']))['animation-name'] === 'none');
+  ok('no glance', (await style('door', '::after', ['animation-name']))['animation-name'] === 'none');
   const b2 = await page.locator('#btn').boundingBox();
   await page.mouse.move(b2.x + 5, b2.y + 5); await page.mouse.down();
   const t2 = (await style('btn', null, ['transform'])).transform; await page.mouse.up();
