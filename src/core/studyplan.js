@@ -312,9 +312,11 @@ function readiness(o) {
   const unseen = total - seen;
 
   /* Of the cards last seen before today: one seen today has had no time to be forgotten, right or wrong, and says nothing
-     of memory (src/core/progressstats.js, retention). Null until there is one. */
-  const seenToday = c => typeof obj(c).last === 'string' && !!FSRS.isoToLocalDate(c.last) && FSRS.daysBetween(c.last, today) <= 0;
-  const aged = seenCards.filter(q => !seenToday(srs[q.id]));
+     of memory. Nor does one with no readable date, or no stability: a restored card can lack either, and counted as forgotten
+     it gave this screen another figure than Progress for the same cards. The rule is src/core/progressstats.js retention()'s,
+     and verify-plan-pure holds the two to each other. Null until there is one. */
+  const fading = c => c.stability !== undefined && typeof c.last === 'string' && !!FSRS.isoToLocalDate(c.last) && FSRS.daysBetween(c.last, today) > 0;
+  const aged = seenCards.filter(q => fading(obj(srs[q.id])));
   const retention = aged.length ? aged.reduce((s, q) => s + retrievability(srs[q.id], today), 0) / aged.length : null;
   const exam = FSRS.examWindow(today, o.examDate);
   const dueNow = seenCards.filter(q => FSRS.isDue(srs[q.id], today, exam)).length;
