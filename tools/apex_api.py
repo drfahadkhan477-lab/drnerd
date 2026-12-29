@@ -460,12 +460,15 @@ def create_app(index: HybridIndex, model: Generator, *,
         try:
             if number < 0:
                 raise KeyError
+            mime = pictures.type.strip(" \t") if isinstance(pictures.type, str) else ""
+            if mime not in ("image/png", "image/jpeg", "image/webp"):
+                raise ValueError
             data = pictures.read(name, number)
         except (AttributeError, KeyError, IndexError):
             raise HTTPException(404, "No such picture") from None
         except (OSError, ValueError):
             raise HTTPException(503, "The picture file cannot be read") from None
-        return Response(data, media_type=pictures.type, headers={"X-Content-Type-Options": "nosniff"})
+        return Response(data, media_type=mime, headers={"X-Content-Type-Options": "nosniff"})
 
     @app.post("/ask", response_model=Answer)
     def ask(body: AskRequest):
@@ -492,7 +495,7 @@ def main():
     import uvicorn
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archive", type=Path, nargs="?", help="Trusted Chroma ZIP. Omit for reviewed Markdown BM25 only")
+    parser.add_argument("archive", type=Path, nargs="?", help="Trusted Apex ZIP. Omit for reviewed Markdown BM25 only")
     parser.add_argument("--app", type=Path, help="Serve one assembled Systole HTML file at /")
     parser.add_argument("--pictures", type=Path, help="The picture file that apex_figures cut from the same book")
     parser.add_argument("--tailscale-origin", help="Private HTTPS origin from Tailscale Serve")

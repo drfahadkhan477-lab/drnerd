@@ -18,7 +18,10 @@ must work with synthetic fixtures; the licensed question bank stays private.
 - `src/lab/`: interactive learning tools.
 - `tools/apex_*.py`: the owner-local textbook tutor (`docs/APEX-RECOVERY.md`,
   `docs/APEX-ASK.md`), Python on the owner's computer, never in a build. Its
-  panel, `tools/apex_local.js`, reaches a page only through that server. Run
+  panel, `tools/apex_local.js`, reaches a page only through that server.
+  Store new indexes as Apex v1 ZIPs. Keep Chroma out of the runtime and
+  normal requirements. Only the explicit offline converter may open an
+  owner-created legacy snapshot in its original environment. Run
   `python -m unittest discover -s tests -p 'test_apex*.py'` and
   `tests/apex-local-browser.js`. A page read by machine is
   `machine_corroborated`; only the owner makes one `owner_confirmed`.

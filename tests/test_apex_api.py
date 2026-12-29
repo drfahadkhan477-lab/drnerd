@@ -1,19 +1,17 @@
 """Local /ask tests. Only synthetic references and a simulated local model."""
 from dataclasses import replace
-import importlib.util
 import json
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import Mock
-from zipfile import ZipFile
 
 import httpx
 from fastapi.testclient import TestClient
 
 from test_apex_rag import fixtures
 from tools.apex_api import _copied, _problem, COPY_WORDS, Claim, create_app, load_index, Ollama
-from tools.apex_chroma import IndexProblem
+from tools.apex_chroma import IndexProblem, write_snapshot
 from tools.apex_rag import HybridIndex
 from tools.apex_recover import write_template
 
@@ -142,6 +140,18 @@ class Ask(unittest.TestCase):
         self.assertEqual(result.json(), {"status": "answered", "answer": self.claim["text"] + " [1]",
                                         "citations": [{"ref": 1, **citation}], "pictures": []})
         self.assertNotIn("evidence", result.text)
+
+    def test_only_supported_picture_types_are_served(self):
+        pictures = Mock()
+        pictures.read.return_value = b"synthetic"
+        client = self.api(pictures=pictures)
+        for mime in ("image/png ", "image/webp", "image/jpeg"):
+            pictures.type = mime
+            shown = client.get("/picture", params={"name": "T1"})
+            self.assertEqual(shown.headers["content-type"], mime.strip())
+        for mime in ("text/html", "image/svg+xml", None):
+            pictures.type = mime
+            self.assertEqual(client.get("/picture", params={"name": "T1"}).status_code, 503)
 
     def test_pictures_come_from_the_file_by_name_and_only_with_an_answer(self):
         from tools.apex_figures import pack, Pictures
@@ -385,22 +395,13 @@ class Ask(unittest.TestCase):
         with self.assertRaises(ValueError):
             model.draft("amber", self.chunks)
 
-    @unittest.skipUnless(importlib.util.find_spec("chromadb"), "install chromadb for round trip")
     def test_reviewed_archive_only(self):
-        import chromadb
-        from chromadb.config import Settings
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            db = chromadb.PersistentClient(path=str(root / "db"), settings=Settings(anonymized_telemetry=False))
-            collection = db.create_collection("synthetic", embedding_function=None)
-            collection.add(ids=["a", "b"], documents=[c.text for c in self.chunks[:2]],
-                           metadatas=[{"source": "synthetic"}] * 2, embeddings=[[1, 0], [0, 1]])
-            db.close()
             archive = root / "test.zip"
-            with ZipFile(archive, "w") as z:
-                for path in (root / "db").rglob("*"):
-                    if path.is_file():
-                        z.write(path, path.relative_to(root))
+            write_snapshot(archive, "synthetic", {}, 2, [
+                (key, c.text, {"source": "synthetic"}, vector)
+                for key, c, vector in zip(["a", "b"], self.chunks, [[1, 0], [0, 1]])])
             md, review = root / "book.md", root / "review.csv"
             md.write_text(self.chunks[0].text + "\n" + self.chunks[1].text)
             write_template(review, {"b": (2, 4)}, md.read_text())

@@ -1,4 +1,4 @@
-"""Synthetic collection tests. The archive round trip needs chromadb."""
+"""Synthetic collection tests. Only legacy conversion needs an existing Chroma install."""
 import importlib.util
 import json
 from pathlib import Path
@@ -131,9 +131,12 @@ class ImportTests(unittest.TestCase):
                         z.writestr(name, "synthetic")
                 with self.assertRaisesRegex(IndexProblem, "archive"):
                     load_archive(archive)
+                from tools.apex_convert import convert
+                with self.assertRaisesRegex(IndexProblem, "archive"):
+                    convert(archive, Path(tmp) / "converted.zip")
 
-    @unittest.skipUnless(importlib.util.find_spec("chromadb"), "install chromadb for round trip")
-    def test_archive_round_trip(self):
+    @unittest.skipUnless(importlib.util.find_spec("chromadb"), "legacy environment only")
+    def test_explicit_legacy_conversion(self):
         import chromadb
         from chromadb.config import Settings
 
@@ -150,6 +153,56 @@ class ImportTests(unittest.TestCase):
                 for path in root.rglob("*"):
                     if path.is_file():
                         z.write(path, path.relative_to(tmp))
+            from tools.apex_convert import convert
+            native = Path(tmp) / "converted.zip"
+            convert(archive, native)
+            index = load_archive(native, "synthetic")
+            self.assertEqual(index.search("alias", vector=[-1, 0]), [self.chunks[2]])
+            self.assertEqual(set(index.chunks), set(self.chunks))
+
+    def test_legacy_never_opens_implicitly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "legacy.zip"
+            with zipfile.ZipFile(path, "w") as z:
+                z.writestr("chroma.sqlite3", b"synthetic")
+            with self.assertRaisesRegex(IndexProblem, "convert"):
+                load_archive(path)
+
+    def test_bad_vectors_never_publish(self):
+        from tools.apex_chroma import write_snapshot
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "index.zip"
+            for vector in ([0, 0], [1], [1, float("nan")]):
+                with self.assertRaises(IndexProblem):
+                    write_snapshot(path, "demo", {}, 2, [
+                        ("a", "red", {}, [0, 1]), ("b", "blue", {}, vector)])
+                self.assertFalse(path.exists())
+
+    def test_reject_mixed_snapshot_members(self):
+        from tools.apex_index import write_archive
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "index.zip"
+            write_archive(path, self.chunks, [[1, 0], [0, 1], [-1, 0]], {})
+            with zipfile.ZipFile(path) as original:
+                for member in ("vectors.f32", "rows.jsonl"):
+                    mixed = Path(tmp) / "mixed.zip"
+                    with zipfile.ZipFile(mixed, "w") as z:
+                        for name in original.namelist():
+                            data = original.read(name)
+                            if name == member:
+                                if name == "vectors.f32":
+                                    data = data[8:] + data[:8]
+                                else:
+                                    data = b"".join(reversed(data.splitlines(keepends=True)))
+                            z.writestr(name, data)
+                    with self.assertRaises(IndexProblem):
+                        load_archive(mixed)
+
+    def test_archive_round_trip(self):
+        from tools.apex_index import write_archive
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / "test.zip"
+            write_archive(archive, self.chunks, [[1, 0], [0, 1], [-1, 0]], {})
             original = archive.read_bytes()
             index = load_archive(archive)
             self.assertEqual(index.search("alias", vector=[-1, 0]), [self.chunks[2]])

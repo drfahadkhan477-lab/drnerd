@@ -322,7 +322,7 @@ def main():
     parser.add_argument("output", type=Path, help="Private folder outside the repository")
     parser.add_argument("--source", required=True, help="Book title used in citations")
     parser.add_argument("--edition", required=True)
-    parser.add_argument("--archive", type=Path, help="Original Chroma ZIP, to place its rows")
+    parser.add_argument("--archive", type=Path, help="Converted Apex ZIP, to place its rows")
     parser.add_argument("--collection")
     parser.add_argument("--candidates", type=Path, help="Old candidates.csv, to check its label hints")
     parser.add_argument("--workers", type=int, default=4)

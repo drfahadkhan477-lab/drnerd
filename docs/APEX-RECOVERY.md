@@ -1,9 +1,12 @@
 # Citations and search for a local textbook
 
-How the owner's PDF, its Markdown and an old Chroma ZIP become a searchable index
+How the owner's PDF, its Markdown and an optional converted index become a searchable index
 in which every passage carries its printed page. Everything here runs on the
 owner's computer. Outputs hold licensed locations or text: keep them in a private
 folder outside the checkout. The commands print counts only.
+
+For an old ZIP, [convert it first](#convert-an-older-index). A new PDF and
+Markdown build needs no old database. Omit both optional flags in that case.
 
 ## Recover the citations by machine
 
@@ -11,7 +14,7 @@ folder outside the checkout. The commands print counts only.
 python -m pip install pymupdf==2.3
 python -m tools.apex_corroborate "$BOOK/Braunwald.pdf" "$BOOK/braunwald.md" "$BOOK/apex" \
   --source "Braunwald's Heart Disease" --edition '13th edition' \
-  --archive "$BOOK/chroma_braunwald.zip" --candidates "$BOOK/page-review/candidates.csv"
+  --archive "$BOOK/converted.zip" --candidates "$BOOK/page-review/candidates.csv"
 ```
 
 `--archive` and `--candidates` are optional: they place the old rows and check the old
@@ -47,7 +50,7 @@ python -m tools.apex_index "$BOOK/Braunwald.pdf" "$BOOK/braunwald.md" "$BOOK/ape
   --source "Braunwald's Heart Disease" --edition '13th edition' --download
 ```
 
-This writes `apex/apex-index.zip`, a new Chroma collection of page-sized passages with
+This writes `apex/apex-index.zip`, a new Apex index of page-sized passages with
 MedCPT vectors. The original ZIP is only read, never changed. `--download` fetches the
 encoder once. Encoding takes minutes on a CPU. Finished batches stay in `apex/batches`,
 so an interrupted run resumes; delete that folder afterwards.
@@ -106,31 +109,40 @@ Process real documents exclusively on the owner's machine.
 
 Use this for exceptions, or when the machine's reading is not enough.
 
-### Check an existing Chroma snapshot on the owner's machine
+### Convert an older index
 
-Use only a trusted ZIP from your own export. Keep the ZIP, extracted Markdown,
-temporary files and virtual environment outside the checkout. From the
-repository root, use an isolated environment with the tested Chroma version.
+New builds store a single collection as an Apex v1 ZIP. The manifest records
+the collection, encoder metadata, count, dimension and SHA-256 checksums.
+Rows are JSON lines in vector order. Vectors are little-endian float32.
+The reader checks both members on full import without extracting files.
+Checksums detect accidental mismatches. Use only trusted owner exports.
+
+Prefer rebuilding from source. To preserve an old index without re-embedding,
+disconnect from the network and run this **only in the existing isolated legacy
+environment** with its installed Chroma client. Never run the Chroma server.
+Use a new output path outside the checkout. Add `--collection NAME` for a
+multi-collection export.
 
 ```sh
-python3 -m venv "$HOME/.apex-venv"
-. "$HOME/.apex-venv/bin/activate"
-python -m pip install chromadb==1.5.9
-python -m unittest discover -s tests -p 'test_apex*.py'
-python -m tools.apex_chroma "$HOME/Downloads/chroma_braunwald.zip"
+python -m tools.apex_convert "$BOOK/old-index.zip" "$BOOK/converted.zip"
 ```
 
-The Chroma round-trip test skips without the optional dependency. The
-checker accepts one Chroma database (one `chroma.sqlite3`, optionally inside
-a folder) with up to 2 GiB of expanded files. Specify `--collection NAME`
-if there are multiple collections. Chroma opens a temporary copy so automatic
-migrations cannot change the ZIP. Allow space for that copy and RAM for all
-documents, postings and vectors. Disable network access during private use.
-The adapter disables Chroma telemetry and supplies no embedding function.
+The converter opens a temporary copy of one database (maximum 2 GiB expanded)
+and retains IDs, documents, available metadata and embeddings. Missing citations
+remain missing. Keep the original until the copy passes verification. For regular
+use switch to a **new** Python 3.12 environment without Chroma. Reusing the old
+environment leaves its installed packages in place.
+
+```sh
+python3 -m venv "$HOME/.apex-v1"
+. "$HOME/.apex-v1/bin/activate"
+python -m pip install -r tools/requirements-apex.txt
+python -m tools.apex_chroma "$BOOK/converted.zip"
+```
 
 Success reports chunk counts by type and vector dimension. Failure exits
 nonzero. Invalid metadata produces aggregate counts by field. Every row needs
-a unique Chroma ID, document, nonzero finite embedding of consistent dimension,
+a unique row ID, document, nonzero finite embedding of consistent dimension,
 and metadata with `source`, `chapter`, `section`, positive printed `page` and
 `content_type` (`text`, `table`, `figure`). Preserve `table_id` and `figure_id`
 when available. If a field is missing, check the export schema and source
@@ -147,10 +159,10 @@ the ZIP to a Markdown edition, or establish medical relevance.
 Run the metadata check on the owner's machine against the same trusted ZIP.
 
 ```sh
-python -m tools.apex_chroma "$HOME/Downloads/chroma_braunwald.zip" --schema
+python -m tools.apex_chroma "$BOOK/converted.zip" --schema
 ```
 
-This mode asks Chroma for metadata only. It reports total rows, how many
+This mode scans rows without loading vectors. It reports total rows, how many
 satisfy the five required metadata fields together, and field counts by
 validation outcome. A row can contribute to several error counts. A successful
 scan means the diagnostic ran, even if no rows meet the requirements.
@@ -172,7 +184,7 @@ snapshot passes both the full import check and manual citation review.
 
 Use the exact Markdown that produced the trusted ZIP on the owner's machine.
 Keep these files and all review CSVs private, outside the checkout. Run the
-following in the Chroma environment described above.
+following in the new Apex environment described above.
 
 ```sh
 python -m tools.apex_recover /private/index.zip /private/book.md --template /private/ranges.csv
