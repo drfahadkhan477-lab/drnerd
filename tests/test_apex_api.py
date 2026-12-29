@@ -5,14 +5,13 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import Mock
-from tools.apex_chroma import write_snapshot
 
 import httpx
 from fastapi.testclient import TestClient
 
 from test_apex_rag import fixtures
 from tools.apex_api import _copied, _problem, COPY_WORDS, Claim, create_app, load_index, Ollama
-from tools.apex_chroma import IndexProblem
+from tools.apex_chroma import IndexProblem, write_snapshot
 from tools.apex_rag import HybridIndex
 from tools.apex_recover import write_template
 
@@ -141,6 +140,18 @@ class Ask(unittest.TestCase):
         self.assertEqual(result.json(), {"status": "answered", "answer": self.claim["text"] + " [1]",
                                         "citations": [{"ref": 1, **citation}], "pictures": []})
         self.assertNotIn("evidence", result.text)
+
+    def test_only_supported_picture_types_are_served(self):
+        pictures = Mock()
+        pictures.read.return_value = b"synthetic"
+        client = self.api(pictures=pictures)
+        for mime in ("image/png ", "image/webp", "image/jpeg"):
+            pictures.type = mime
+            shown = client.get("/picture", params={"name": "T1"})
+            self.assertEqual(shown.headers["content-type"], mime.strip())
+        for mime in ("text/html", "image/svg+xml", None):
+            pictures.type = mime
+            self.assertEqual(client.get("/picture", params={"name": "T1"}).status_code, 503)
 
     def test_pictures_come_from_the_file_by_name_and_only_with_an_answer(self):
         from tools.apex_figures import pack, Pictures

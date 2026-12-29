@@ -460,12 +460,15 @@ def create_app(index: HybridIndex, model: Generator, *,
         try:
             if number < 0:
                 raise KeyError
+            mime = pictures.type.strip(" \t") if isinstance(pictures.type, str) else ""
+            if mime not in ("image/png", "image/jpeg", "image/webp"):
+                raise ValueError
             data = pictures.read(name, number)
         except (AttributeError, KeyError, IndexError):
             raise HTTPException(404, "No such picture") from None
         except (OSError, ValueError):
             raise HTTPException(503, "The picture file cannot be read") from None
-        return Response(data, media_type=pictures.type, headers={"X-Content-Type-Options": "nosniff"})
+        return Response(data, media_type=mime, headers={"X-Content-Type-Options": "nosniff"})
 
     @app.post("/ask", response_model=Answer)
     def ask(body: AskRequest):
