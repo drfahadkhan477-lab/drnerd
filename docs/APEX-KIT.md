@@ -207,3 +207,33 @@ The usual offline study app remains separate. The tutor requires its host.
 [API and retrieval configuration](APEX-ASK.md) covers dense search,
 citations and limitations. [Recovery details](APEX-RECOVERY.md) also
 include developer commands that require the full repository.
+
+## Check a book and its pictures
+
+Keep both files on the private computer, outside the code checkout. Install Pillow
+once, then run the offline check with the same book you use on the iPad.
+
+```sh
+python -m pip install Pillow==12.3.0
+python apex-api.pyz check-pictures Braunwald-book.json Braunwald-pictures.bin
+```
+
+The check reads every image, verifies its SHA-256 digest and decoded dimensions,
+and compares its name and printed page with the book. A name needs at least one
+direct page match. Additional pages are counted separately because a caption can
+continue. A nonzero exit means an image could not be checked, a name was missing,
+or a picture had no corresponding name in the book. This cannot confirm clinical
+meaning, image boundaries or the completeness of a diagram. Check the printed
+caption before relying on the image.
+
+To build a fresh picture file for iPadOS 13.4, use JPEG. Omit `--jpeg` for
+the smaller WebP file supported on iPadOS 14 and later.
+
+```sh
+python -m pip install pymupdf==2.3 Pillow==12.3.0
+python apex-api.pyz figures Braunwald.pdf Braunwald-book.json new-pictures.bin --jpeg
+```
+
+On iPad, open your book in Systole and choose **Add its pictures** or
+**Replace a file**. On the local server add `--pictures new-pictures.bin` to
+the existing server command. See BOOK.md for details.

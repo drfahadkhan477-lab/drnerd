@@ -151,6 +151,56 @@ class File(unittest.TestCase):
         self.assertGreater(image.getpixel((image.width - 40, image.height // 2)), (240, 240, 240))
         self.assertEqual(colours, dict(drawing=True, prose=False, caption=True))
 
+    @unittest.skipUnless(CAN_DRAW, "needs PyMuPDF and Pillow")
+    def test_sideways_table_is_upright_and_keeps_its_printed_page(self):
+        import io
+        import pymupdf
+        from PIL import Image
+        path = self.path.with_name("sideways.pdf")
+        # In the original coordinates the title runs from the foot to the head.
+        heading = line("TABLE 1.2", 40, 60, 200, SMALL, LABEL)
+        upright = [heading] + [line("sample", 40, y, 200, SMALL) for y in range(72, 193, 12)]
+        rotated = []
+        with pymupdf.open() as doc:
+            sheet = doc.new_page(width=600, height=780)
+            for i, item in enumerate(upright):
+                x, y, right, bottom = item.box
+                box = (y, 780 - right, bottom, 780 - x)
+                rotated.append(replace(item, upright=False, box=box))
+                colour = (1, 0, 0) if i == 0 else (0, 0, 1)
+                sheet.draw_rect(box, color=colour, fill=colour)
+            doc.save(path)
+        book = dict(passages=[[0, 0, "17", 1, "Table 1.2", 0, "sample"]])
+        kept, left, missing = cut_all(path, [page(*rotated)], [dict(printed_page="17")], book, workers=1)
+        self.assertEqual((len(kept), left, missing), (1, 0, []))
+        name, label, data, w, h = kept[0]
+        self.assertEqual((name, label), ("Table 1.2", "17"))
+        image = Image.open(io.BytesIO(data)).convert("RGB")
+        self.assertEqual(image.size, (w, h))
+        self.assertGreater(image.getpixel((w // 2, 15))[0], 220)
+        self.assertGreater(image.getpixel((w // 2, h - 15))[2], 220)
+
+    @unittest.skipUnless(CAN_DRAW, "needs PyMuPDF and Pillow")
+    def test_jpeg_picture_file_for_older_ipads(self):
+        import io
+        import pymupdf
+        from PIL import Image
+        path = self.path.with_name("jpeg.pdf")
+        with pymupdf.open() as doc:
+            sheet = doc.new_page(width=600, height=780)
+            sheet.draw_rect((40, 60, 290, 300), fill=(0, 0, 1))
+            doc.save(path)
+        pages = [page(caption("FIGURE 1.1", 40, 305, 290))]
+        book = dict(passages=[[0, 0, "6", 2, "Figure 1.1", 0, "x"]])
+        kept, _, _ = cut_all(path, pages, [dict(printed_page="6")], book, workers=1, jpeg=True)
+        self.path.write_bytes(pack("Synthetic library", kept, mime="image/jpeg"))
+        archive = Pictures(self.path)
+        self.assertEqual(archive.type, "image/jpeg")
+        with Image.open(io.BytesIO(archive.read("Figure 1.1", 0))) as image:
+            image.load()
+            self.assertEqual(image.format, "JPEG")
+            self.assertEqual(image.size, kept[0][3:])
+
     def test_a_failure_names_no_path(self):
         for arguments, says in (((self.path, self.path, self.path), "already exists"),
                                 ((self.path, self.path, self.path.with_name("new.bin")), "Could not cut the pictures")):

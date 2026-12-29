@@ -12,7 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 _ENTRY = """import runpy, sys
 commands = {"audit": "audit", "inspect": "chroma", "ranges": "recover", "pages": "pages",
             "corroborate": "corroborate", "index": "index", "sheet": "sheet", "review": "review", "evaluate": "evaluate",
-            "models": "medcpt", "book": "book", "words": "words", "figures": "figures", "sense": "sense",
+            "models": "medcpt", "book": "book", "words": "words", "figures": "figures", "check-pictures": "picture_check", "sense": "sense",
             "run": "run", "stop": "run", "self-test": "kit"}
 command = "api"
 if len(sys.argv) > 1 and sys.argv[1] in commands:
@@ -34,7 +34,7 @@ def write_cli(path):
         archive.writestr("__main__.py", _ENTRY)
         archive.writestr("tools/__init__.py", "")
         for module in ("api", "audit", "chroma", "recover", "pages", "review", "sheet", "rag", "kit", "structure",
-                       "corroborate", "medcpt", "index", "evaluate", "run", "book", "fill", "words", "sense", "figures"):
+                       "corroborate", "medcpt", "index", "evaluate", "run", "book", "fill", "words", "sense", "figures", "picture_check"):
             archive.write(f"tools/apex_{module}.py")
         archive.write("tools/apex_local.js")
         archive.write("tools/apex_sheet.js")
@@ -108,6 +108,7 @@ def build(output):
                 kit.write(root / name, name)
             kit.write("tools/requirements-apex.txt", "requirements-apex.txt")
             kit.write("docs/APEX-KIT.md", "README.md")
+            kit.write("docs/BOOK.md", "BOOK.md")
             kit.write("docs/APEX-ASK.md", "APEX-ASK.md")
             kit.write("docs/APEX-RECOVERY.md", "APEX-RECOVERY.md")
             kit.write("tools/requirements-apex-dense.txt", "requirements-apex-dense.txt")

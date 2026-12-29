@@ -9,6 +9,7 @@ const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 const playwright = require('playwright');
+const {booted, BOOT_TIMEOUT} = require('./_render');
 
 const root = path.join(__dirname, '..');
 const free = () => new Promise(done => {
@@ -31,11 +32,12 @@ async function exercise(name, origin, file) {
       if (new URL(r.url()).pathname === '/ask') asked.push(r.postDataJSON());
     });
     await page.goto(origin + '/');
+    await booted(page);
     const at = s => page.locator(s);
     const open = async () => {
       await page.waitForFunction(() => window.ApexLocal && typeof APEX_BUILD_ENV !== 'undefined');
       await page.evaluate(OPEN);
-      await at('#localQuestion').waitFor();
+      await at('#localQuestion').waitFor({timeout:BOOT_TIMEOUT});
     };
     const send = async text => { await at('#localQuestion').fill(text); await at('#localSend').click(); };
     const settled = () => page.waitForFunction(() => !ApexLocal.state.busy);
