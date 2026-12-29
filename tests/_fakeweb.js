@@ -23,6 +23,12 @@
  */
 'use strict';
 
+/* EVERY STEP THE STAND-INS TAKE GOES THROUGH later(), here and in _fakeidb.js, so that settle() can wait for the last of them.
+   pace(ms) makes each one slower, as a loaded machine does: a check that only passes on a quick one is found by it. */
+let owed = 0, step = 0;
+const later = fn => { owed++; setTimeout(() => { owed--; fn(); }, step); };
+const pace = ms => { step = ms; };
+
 /* opts: { openFails, putFails, seed, openHangs, openAfter, serial } — the failure
    modes plus the database's starting contents. openHangs: open() fires none of
    success, error or blocked, ever. openAfter: open() succeeds, but only after
@@ -33,7 +39,6 @@ function makeWeb(opts) {
   const o = opts || {};
   const ls = new Map();
   const db = new Map(Object.entries(o.seed || {}));
-  const later = fn => setTimeout(fn, 0);
   const counters = { closed: 0 };
   let line = Promise.resolve();
   const copy = v => (v === undefined ? v : structuredClone(v));
@@ -67,7 +72,7 @@ function makeWeb(opts) {
     open() {
       const req = {};
       if (o.openHangs) return req;
-      setTimeout(() => {
+      (o.openAfter ? fn => setTimeout(fn, o.openAfter) : later)(() => {
         if (o.openFails) { req.onerror && req.onerror(); return; }
         req.result = {
           close() { counters.closed++; },
@@ -108,7 +113,7 @@ function makeWeb(opts) {
           },
         };
         req.onsuccess && req.onsuccess();
-      }, o.openAfter || 0);
+      });
       return req;
     },
   };
@@ -135,6 +140,18 @@ function loadModule(fs, path, relPath, web, extra) {
   return root;
 }
 
-const settle = () => new Promise(r => setTimeout(r, 25));
+/* UNTIL NOTHING IS OWED, not for a time. It was 25 ms and no more, and on a loaded machine the database had not answered by
+   then: seven checks of verify-store-pure read a write that had not landed, and passed when run again. Three quiet turns,
+   because an answer runs promises that may ask for more. A transaction a test holds, and an open it delays (openAfter),
+   are not waited for. The 25 ms stay as the least, for what the module does on timers of its own. */
+const SETTLE_MS = 20000;
+const settle = async () => {
+  await new Promise(r => setTimeout(r, 25));
+  const until = Date.now() + SETTLE_MS;
+  for (let quiet = 0; quiet < 3; quiet = owed ? 0 : quiet + 1) {
+    if (Date.now() > until) throw new Error('settle(): the stand-in database still had ' + owed + ' step(s) to take after ' + SETTLE_MS / 1000 + ' s');
+    await new Promise(r => setTimeout(r, 0));
+  }
+};
 
-module.exports = { makeWeb, loadModule, settle };
+module.exports = { makeWeb, loadModule, settle, later, pace };

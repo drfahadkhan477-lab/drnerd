@@ -49,6 +49,8 @@
  */
 'use strict';
 
+const { later } = require('./_fakeweb.js');      // counted there, so that settle() waits for this one's steps too
+
 const KV = 'kv';
 
 function makeIDB(opts) {
@@ -56,7 +58,6 @@ function makeIDB(opts) {
   const stores = new Map();
   if (o.seed) stores.set(KV, new Map(Object.entries(o.seed).map(([k, v]) => [k, structuredClone(v)])));
   const transactions = [];
-  const later = fn => setTimeout(fn, 0);
   const copy = v => (v === undefined ? undefined : structuredClone(v));
   const domError = (name, message) => { const e = new Error(message || name); e.name = name; return e; };
   class FakeRequest { constructor() { this.result = undefined; this.error = null; this.onsuccess = null; this.onerror = null; } }

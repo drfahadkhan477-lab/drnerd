@@ -210,7 +210,7 @@ jobs:
         run: node scripts/pooled.js node tests/verify-lazy-pure.js
       - name: the Settings sheet draws its rows, keeps and applies each choice in the page's order, opens and closes as it did, and the page's twenty names are one line each over its env (40 checks)
         run: node scripts/pooled.js node tests/verify-settings-pure.js
-      - name: a deployment's Worker settings run offline through the Worker's own handler - an open relay, a counter with no D1, each role's minute and day, a second person, a respelled address, the models allowed and preview sharing production's counter each said, and five Workers broken on purpose each caught (34 checks)
+      - name: a deployment's Worker settings run offline through the Worker's own handler - an open relay, a counter with no D1, each role's minute and day, a second person, a respelled address, the models allowed, a variable the Worker does not read and preview sharing production's counter each said, and six Workers broken on purpose each caught (34 checks)
         run: node scripts/pooled.js node tests/verify-workerpolicy-pure.js
       - name: the bank a device's records belong to - the identity check bounded however its transaction stops, late answers ignored, waiting writes kept, a foreign database shut; backups judged against the profile's anchor with no chains; and a test's provider stub matched by exact origin (52 checks)
         run: node scripts/pooled.js node tests/verify-bankidentity-pure.js
