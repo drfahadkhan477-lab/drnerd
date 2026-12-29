@@ -409,12 +409,12 @@ const RESTORE = `(text) => new Promise((resolve, reject) => {
       const b = document.getElementById('qFlag'), q = b ? b.getBoundingClientRect() : null, a = document.querySelector('.actions');
       const p = b && b.closest('.rate-prompt'), pr = p ? p.getBoundingClientRect() : null, rr = document.querySelector('.rate-row');
       return { n: document.querySelectorAll('#qFlag').length, inPrompt: !!p, row: a ? a.children.length : -1, w: q && Math.round(q.width), h: q && Math.round(q.height), pressed: b && b.getAttribute('aria-pressed'),
-        off: q && pr ? Math.round(Math.abs((q.left + q.right) / 2 - (pr.left + pr.right) / 2)) : null, gap: q && rr ? Math.round(q.top - rr.getBoundingClientRect().bottom) : null };
+        inset: q && pr ? Math.round(pr.right - q.right) : null, gap: q && rr ? Math.round(rr.getBoundingClientRect().top - q.bottom) : null };
     });
     ok('a review session is up, and a card has been answered', up);
     ok('the rating prompt holds the Flag button, which is the only one on the screen, while the action row is empty', inPrompt && r.inPrompt && r.n === 1 && r.row === 0, JSON.stringify(r));
     ok('and it is at least 44 px each way, and not pressed', r.w >= 44 && r.h >= 44 && r.pressed === 'false', JSON.stringify(r));
-    ok('and it sits in the middle of the prompt, set apart from the ratings by a gap', r.off !== null && r.off <= 3 && r.gap !== null && r.gap >= 10, JSON.stringify(r));
+    ok('and it stands at the end of the prompt\'s line, over the ratings and apart from them', r.inset !== null && r.inset >= 8 && r.inset <= 24 && r.gap !== null && r.gap >= 8, JSON.stringify(r));
     await page.click('#qFlag');
     const on = await flagRead();
     ok('tapping it there flags the question, before the card is rated', on.id === A && on.inSet && on.saved && on.pressed === 'true' && on.badge, JSON.stringify(on));
@@ -752,7 +752,7 @@ const RESTORE = `(text) => new Promise((resolve, reject) => {
       label: document.getElementById('annoQ').getAttribute('aria-label'), type: document.getElementById('annoQ').type, h: document.getElementById('annoPractise').offsetHeight, hq: document.getElementById('annoQ').offsetHeight,
       /* And its way back. */
       hb: document.querySelector('.anno-wrap .sb-back').offsetHeight }));
-    ok('it counts them, and offers to practise all three', /^3 questions with a sticky note or pencil marks$/.test(head0.count) && head0.practise === 'Practise these 3' && head0.dis === false, JSON.stringify(head0));
+    ok('it counts them, and offers to practise all three', /^3 questions flagged or written on$/.test(head0.count) && head0.practise === 'Practise these 3' && head0.dis === false, JSON.stringify(head0));
     ok('the count is a status, so a screen reader hears it change as the list narrows', await page.evaluate(() => document.getElementById('annoCount').getAttribute('role')) === 'status');
     ok('the box is a search box with a name, and the box and the buttons are at least 44 px tall (including the way back)', head0.type === 'search' && /annotations/i.test(head0.label) && head0.h >= 44 && head0.hq >= 44 && head0.hb >= 44, JSON.stringify(head0));
 
@@ -832,14 +832,17 @@ const RESTORE = `(text) => new Promise((resolve, reject) => {
     await page.fill('#annoQ', 'amp');
     const ys = await page.evaluate(() => ({ stem: document.querySelector('.anno-stem').textContent, marks: [...document.querySelectorAll('#annoList .anno-stem mark')].map(m => m.textContent) }));
     await page.evaluate(a => { QBYID[a].s = window.__was.s; QBYID[a].ch = window.__was.ch; }, A);
-    ok('a stem and a chapter\'s name with markup characters in them are shown as the characters they are', y.stem === raw.s && y.top.indexOf(raw.ch) === 0 && y.tags === 0, JSON.stringify(y));
+    ok('a stem and a chapter\'s name with markup characters in them are shown as the characters they are', y.stem === raw.s && y.top.trim().indexOf(raw.ch) === 0 && y.tags === 0, JSON.stringify(y));
     ok('and a word searched for is marked in a stem that holds an ampersand where it is written, not in the ampersand\'s entity', same(ys.marks, ['amp']) && ys.stem === raw.s, JSON.stringify(ys));
     await fresh();
     await page.evaluate(() => goAnnotations()); await reached('annotations'); await settle();
-    const empty = await page.evaluate(() => ({ rows: document.querySelectorAll('#annoList .anno-row').length, text: document.getElementById('annoList').textContent.trim(), count: document.getElementById('annoCount').textContent, countShown: !document.getElementById('annoCount').hidden, practise: !!document.getElementById('annoPractise') }));
-    /* Said once: the count line, which would say it again, is hidden, and there is no Practise to offer none (the owner's
-       review of November 2026). */
-    ok('with nothing written anywhere the screen says so, and how to begin, once, and offers no Practise', empty.rows === 0 && /Nothing is written on any question yet/.test(empty.text) && /sticky note/.test(empty.text) && empty.practise === false && empty.countShown === false && /Nothing is written/.test(empty.count), JSON.stringify(empty));
+    const empty = await page.evaluate(() => ({ rows: document.querySelectorAll('#annoList .anno-row').length, text: document.getElementById('annoList').textContent.trim(), said: document.querySelector('.anno-wrap').innerText.split(/nothing is flagged or written on yet/i).length - 1, practise: !!document.getElementById('annoPractise') }));
+    /* Said once, counted as it is painted (a label is painted in capitals): the count line was hidden by an attribute its class overrides, and this read the
+       attribute, so it passed while the screen said it twice (design review, December 2026). */
+    ok('with nothing flagged or written anywhere the screen says so, and how to begin, once, and offers no Practise', empty.rows === 0 && /Flag a question/.test(empty.text) && /sticky note/.test(empty.text) && empty.practise === false && empty.said === 1, JSON.stringify(empty));
+    await page.evaluate(id => { S.flagged = new Set([id]); save(); goAnnotations(); }, C); await drawn('#annoList .anno-row'); await settle();
+    const fl = await page.evaluate(() => ({ ids: [...document.querySelectorAll('#annoList .anno-row')].map(r => r.dataset.anno), says: (document.querySelector('#annoList .hit-flag') || {}).textContent, note: !!document.querySelector('#annoList .anno-text'), count: (document.getElementById('annoCount') || {}).textContent }));
+    ok('a question flagged and not written on is listed, and says so', same(fl.ids, [C]) && fl.says === 'flagged' && !fl.note && fl.count === '1 question flagged or written on', JSON.stringify(fl));
     await page.click('.anno-wrap .sb-back');
     ok('Annotations, not opened from Chapters, goes back to Labs', await reached('home') && await page.evaluate(() => homePage) === 2);
   }

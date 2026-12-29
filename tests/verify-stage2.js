@@ -221,15 +221,20 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
   const statsScreen = await page.evaluate(() => {
     const q = ALL_Q.find(x => !x.bad);
-    S.srs[q.id] = FSRS.update(null, 3, todayISO());
+    S.srs[q.id] = FSRS.update(null, 1, todayISO());
     goStats(); render();
+    const today = document.querySelector('.retention-num')?.textContent || '';
+    S.srs[q.id] = FSRS.update(null, 3, addDays(todayISO(), -3));
+    render();
     return {
+      today,
       hasRetention: !!document.querySelector('.retention-num'),
       retentionText: document.querySelector('.retention-num')?.textContent || '',
       forecastBars: document.querySelectorAll('.fc-bar-wrap').length,
     };
   });
   ok('retention tile renders once a card is scheduled', statsScreen.hasRetention);
+  ok('a card missed today gives no retention figure: it read 100%', statsScreen.today === '—', statsScreen.today);
   ok('retention shows a plausible percentage', /^\d{1,3}%$/.test(statsScreen.retentionText), statsScreen.retentionText);
   ok('7-day forecast strip renders all 7 days', statsScreen.forecastBars === 7, statsScreen.forecastBars);
 
@@ -299,6 +304,53 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       dueActivity.last?.due === 1 && dueActivity.last?.done === 1 && dueActivity.ratings === 3 &&
       dueActivity.direct?.due === 1 && dueActivity.direct?.done === 1,
     JSON.stringify(dueActivity));
+  head('a review\'s ratings are in reach the moment it is answered, wherever the page is scrolled');
+  /* On an iPad on its side a figure's question had all four at y=919 of 820, and nothing scrolled (design review, December
+     2026). Asked of what lies on top at each button's middle, so one under the pencil's tools is caught too. One page,
+     resized: the build is loaded once. */
+  for (const [name, width, height] of [['an iPad on its side', 1180, 820], ['an iPad upright', 820, 1180], ['a phone', 390, 844], ['a phone on its side', 844, 390]]) {
+    await page.setViewportSize({ width, height });
+    const at = {};
+    for (const tools of ['off', 'on']) {
+      await page.evaluate(tools => {
+        updateDisplaySetting('pencil', tools);
+        T.min = false; buildRail();
+        S.srs = {}; S.resume = {}; startQuiz(null, 'due', POOL.filter(q => q.img).slice(0, 2));
+      }, tools);
+      await settled(page, () => !window.__vtLive && S.screen === 'quiz' && !S.answered && !!document.querySelector('.reading-figs .fig-img'), { label: name + ': a figure\'s question' });
+      await page.evaluate(() => { const q = S.questions[0]; selectOpt((q.ci + 1) % q.o.length); });
+      await settled(page, () => !window.__vtLive && !!document.querySelector('.rate-prompt') && document.getAnimations().every(a => a.playState !== 'running' || !Number.isFinite(a.effect.getComputedTiming().endTime)), { label: name + ': answered, and still' });
+      at[tools] = await page.evaluate(() => {
+        const reach = () => [...document.querySelectorAll('.rate-btn')].filter(b => { const r = b.getBoundingClientRect(), x = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+          return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && !!x && b.contains(x); }).length;
+        /* Held upright, an iPad's page is still and #app scrolls in it (apex.css). */
+        const app = document.getElementById('app'), box = /auto|scroll/.test(getComputedStyle(app).overflowY) ? app : document.scrollingElement;
+        const out = { reach: [], long: box.scrollHeight - box.clientHeight, rail: document.getElementById('rail').offsetHeight > 0 };
+        for (const y of [0, out.long / 2, out.long]) { box.scrollTo({ top: y, behavior: 'instant' }); out.reach.push(reach()); }
+        const bar = document.querySelector('.rate-prompt').getBoundingClientRect(), text = document.querySelector('.reading-explanation').getBoundingClientRect();
+        out.share = Math.round(100 * bar.height / innerHeight); out.over = Math.round(text.bottom - bar.top);
+        return out;
+      });
+    }
+    const dock = await page.evaluate(async () => {
+      updateDisplaySetting('pencil', 'off');   // its tools lift the bar as well, and would answer for the dock
+      document.documentElement.classList.remove('annotations-shown');   // an observer clears it a frame later
+      voiceDock('listening', 'Say a letter');
+      const d = document.getElementById('voiceDock'), box = d.getBoundingClientRect.bind(d);
+      await Promise.all(d.getAnimations().map(a => a.finished.catch(() => {})));
+      const app = document.getElementById('app'); (/auto|scroll/.test(getComputedStyle(app).overflowY) ? app : document.scrollingElement).scrollTo({ top: 0, behavior: 'instant' });
+      const gap = Math.round(box().top - document.querySelector('.rate-prompt').getBoundingClientRect().bottom);
+      voiceDock(null);
+      return gap;
+    });
+    ok(name + ': in a voice session they stand just above its dock', dock >= 8 && dock <= 40, dock + ' px');
+    ok(name + ': the page is longer than the window, so the ratings could be off it (precondition)', at.off.long > 100 && at.on.long > 100 && !at.off.rail && at.on.rail, J(at));
+    ok(name + ': all four are in the window with nothing over them, at the top, halfway and at the end', J(at.off.reach) === '[4,4,4]', J(at.off));
+    ok(name + ': and with the pencil\'s tools open', J(at.on.reach) === '[4,4,4]', J(at.on));
+    ok(name + ': the bar is no more than a quarter of the window, and at the end stands clear of the explanation', at.off.share <= 25 && at.off.over <= 0, J(at.off));
+  }
+  await page.evaluate(() => updateDisplaySetting('pencil', 'off'));
+
   ok('no console/page errors across the whole run', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   await browser.close();

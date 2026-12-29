@@ -5,7 +5,7 @@
    It was buildQuiz(), cfRowHtml() and missRowHtml() in app/systole.html (docs/ROADMAP.md, E1 step 3). They
    are here as functions of what they are given, so what the screen says can be held without a page:
 
-     screenHtml(S, LOG, CH_COLORS, kit)   the screen's markup, as a string
+     screenHtml(S, LOG, kit)              the screen's markup, as a string
      cfRowHtml(S, kit)                    "How sure?" before answering, or nothing once answered
      missRowHtml(S, LOG, kit, wasCorrect) "Why did you miss it?" after a miss, or nothing after a right answer
      figLabel(q, i, n)                    what the i-th of a question's n figures is called
@@ -19,14 +19,14 @@
        S           the page's state. Read, never changed: questions, qIdx, selected, answered, answers, mode,
                    flagged, srs, resumed, quizCorrect, quizTotal
        LOG         the answers given, newest last, for why the question on screen was last missed. Read only
-       CH_COLORS   a chapter's colour, by name; a chapter with none takes the teal
        kit         what the screen uses of the page, under the page's names:
                      BANK                        the bank's name, for what is said of its commentary
                      RATINGS                     the four review ratings: key, label, grade, colour
                      Calib                       src/core/calib.js, for the confidence bands and miss reasons
+                     commentary                  the commentary's plain text as HTML, its tables as tables (TextKit)
                      hasPeers, hasMarkup         whether a question has peer statistics, and marks of the reader's
                      fmtInterval, fsrsPreview    when a card would come back after each rating
-                     chInk, e, icon              the page's helpers
+                     chIcon, e, icon             the page's helpers
                      window                      for how wide the screen is (a phone is told to tap)
 
    The parameters carry the names the page uses for the same things, so the bodies below moved as they
@@ -38,12 +38,14 @@
         n", start over, a progress line) became the master Apex Brain (the owner's choice, November 2026): the
         Apex button wears the session's brain and its place, and Apex's panel begins with the session
         (src/ui/sessionbrain.js, and the page's syncApexBrain() and apexSessionHtml()).
-     2. The question, its options, and whether it is flagged or written on.
+     2. The question, its options, and whether it is flagged or written on. Its chapter is said by name and icon, never
+        by hue: Coronary's red, Pulmonary's green and Pericardial's amber read as a verdict on a question not yet answered
+        (DESIGN.md, the Signal Rule). The card's edge is the app's accent, as a mock block's is.
      3. Before answering: how sure the reader is, and the keys or a tap to answer.
      4. After answering: which option was right and which was chosen, the commentary, peer statistics where
         the bank has them, and why a miss was missed.
-     5. In a review session, before rating: the four ratings, each with when the card would come back, under the
-        verdict and above the commentary.
+     5. In a review session, before rating: the four ratings, each with when the card would come back, held at the
+        foot of the screen however long the question and its commentary are (figures.css, .rate-prompt).
         Otherwise: home, back, flag, and next (or skip).
 
    The buttons name actions, not inline handlers (docs/ROADMAP.md, E2), which the page's ACTIONS table calls
@@ -79,7 +81,7 @@
      start(ch, mode, deck, env)  the deck picked (src/core/quizdeck.js); an empty one says why and nothing else happens.
                                  A deck saved for resuming comes back where it was left: the state set to that question,
                                  its answer restored, drawn, at the top, marked shown, and the live region told "Resumed
-                                 at question i of n". Otherwise the deck is shuffled where QuizDeck says so, the state set
+                                 at question i of n", or at retry i of n. Otherwise the deck is shuffled where QuizDeck says so, the state set
                                  to its first question, kept for resuming, drawn, at the top, the live region quieted and
                                  the question marked shown. Each call in the order the page made it, none deferred
    env.state() is the page's S; deckEnv() QUIZ_DECK_ENV and QuizDeck() the module; toast(m), render() and top() the
@@ -202,15 +204,14 @@ function heartLink(q,e,icon){
   const words=at.chapter?'This chapter\u2019s hearts in Echo Studio':at.hearts.length>1?'See these hearts in Echo Studio':'See this heart in Echo Studio';
   return `<button class="btn exp-heart" type="button" data-action="openHeart">${icon('echo','icon-sm')}<span>${words}${at.chapter?'':`<i>${e(at.names.join(' · '))}</i>`}</span>${icon('arrow-right','icon-sm')}</button>`;
 }
-function screenHtml(S, LOG, CH_COLORS, kit){
-  const {BANK,RATINGS,IMGS,hasPeers,hasMarkup,fmtInterval,fsrsPreview,chInk,e,icon,window}=kit;
+function screenHtml(S, LOG, kit){
+  const {BANK,RATINGS,IMGS,commentary,hasPeers,hasMarkup,fmtInterval,fsrsPreview,chIcon,e,icon,window}=kit;
   /* The two rows, under the names the body below calls them by. */
   const cfRowHtml=()=>cfRow(S,kit), missRowHtml=wasCorrect=>missRow(S,LOG,kit,wasCorrect);
   const {questions,qIdx,selected,answered}=S;
   const canGoBack=qIdx>0;
   if(!questions.length)return '<div style="padding:60px;text-align:center;color:var(--muted)">No questions found.</div>';
   const q=questions[qIdx];
-  const chColor=CH_COLORS[q.ch]||'var(--teal)';
   const figHtml='<div class="fig-zone"></div>';
   /* render() fills the zone after the layout is decided; whether there will be figures is buildFigures' own test. The
      commentary's own are not beside the question at all, before or after: they are under the commentary, once it shows. */
@@ -228,7 +229,7 @@ function screenHtml(S, LOG, CH_COLORS, kit){
     const verdict=answered && (i===q.ci || i===selected)
       ? `<span class="opt-verdict">${i===q.ci?(i===selected?'Correct · Your answer':'Correct'):'Your answer'}</span>` : '';
     return `<button class="${cls}" ${answered?'disabled':''} data-idx="${i}" type="button"
-      aria-pressed="${answered&&i===selected}" style="--acc:${chColor}">
+      aria-pressed="${answered&&i===selected}" style="--acc:var(--teal)">
       <span class="opt-letter">${e(o.l)}</span>
       <span class="opt-copy"><span class="opt-text">${e(o.t)}</span>${verdict}</span>${pctEl}</button>`;
   }).join('');
@@ -240,17 +241,18 @@ function screenHtml(S, LOG, CH_COLORS, kit){
     title="Flag this question to come back to it (F)">${icon('flag','icon-sm')}<span class="btn-flag-l">Flag</span></button>`;
   const certainMiss = reviewing && certainMissHere(S);
   /* A review session's action row is empty until the card is rated, and rating moves on: the Flag button is in the prompt,
-     where "right, but I do not trust it" is felt. The prompt is in the reveal, between the verdict and the commentary: after
-     the commentary it was nearly three screens down on a phone, and every review goes through it. */
+     where "right, but I do not trust it" is felt. The prompt is the screen's own child, after the columns, and sticks to the
+     foot of the window: in the reveal it was under a figure's question and off the screen, and a sticky part stays only as
+     long as the box it is in. */
   const rateRow = reviewing ? `<div class="rate-prompt">
-      <div class="rate-q">${certainMiss?'Certain, and wrong: this is rated Again, and comes back before this review ends.'
+      <div class="rate-head"><div class="rate-q" id="rateQ">${certainMiss?'Certain, and wrong: this is rated Again, and comes back before this review ends.'
         :'How well did you know this — before you saw the options?'}</div>
-      <div class="rate-row">${RATINGS.filter(r=>!certainMiss||r[2]===1).map(([key,label,grade,col])=>
+        <div class="rate-flag">${flagBtn}</div></div>
+      <div class="rate-row" role="group" aria-labelledby="rateQ">${RATINGS.filter(r=>!certainMiss||r[2]===1).map(([key,label,grade,col])=>
         `<button class="rate-btn" style="--rc:${col}" data-action="rateReview" data-grade="${grade}">
            <span class="rate-label">${label}</span>
            <span class="rate-sched">${fmtInterval(fsrsPreview(S.srs[q.id],grade,q.id).ivl)}</span>
          </button>`).join('')}</div>
-      <div class="rate-flag">${flagBtn}</div>
     </div>` : '';
 
   let revealHtml='';
@@ -271,9 +273,8 @@ function screenHtml(S, LOG, CH_COLORS, kit){
         <div><div class="reveal-verdict">${ok?'Correct!':'Incorrect — Answer: '+e(corr.l)}</div>
           <div class="reveal-sub">${ok?(typeof corr.p==='number'?corr.p+'% of candidates answered correctly':''):'Correct: '+short}</div></div>
       </div>
-      ${rateRow}
       <div class="reveal-body">
-        <div class="exp-text">${e(q.ex).replace(/\n+/g,'<br><br>')}</div>
+        <div class="exp-text">${commentary(q.ex)}</div>
         ${q.tr?`<div class="exp-trunc">${icon("alert","icon-sm")} The ${e(BANK.name)} text export truncated this commentary. Open the item in ${e(BANK.name)} for the complete discussion.</div>`:''}
         ${q.src?`<div class="exp-trunc" style="color:var(--green-ink);font-style:normal">${icon('check','icon-sm')} Question, answer key, peer statistics and full commentary verified against the ${e(BANK.name)} source export.</div>`:''}
         ${heartLink(q,e,icon)}${hasPeers(q)?`<div class="dist-title">Answer Distribution</div>${distRows}`:''}${missRowHtml(ok)}
@@ -296,8 +297,8 @@ function screenHtml(S, LOG, CH_COLORS, kit){
 
   return `<div class="quiz-wrap">
     <div class="reading-columns"><div class="reading-question">${hasFigs?`<div class="reading-figs">${figHtml}</div>`:figHtml}<div class="reading-text">
-    <div class="q-card anim-pop" tabindex="-1" aria-labelledby="qTag" style="border-left-color:${chColor}">
-      <div class="q-tag" id="qTag"><span class="q-tag-dot" style="color:${chColor}"></span>Question ${e(q.n)} · ${e(q.ch)}
+    <div class="q-card anim-pop" tabindex="-1" aria-labelledby="qTag">
+      <div class="q-tag" id="qTag">${chIcon(q.ch)}Question ${e(q.n)} · ${e(q.ch)}
         ${isRetry(questions,qIdx)?`<span class="src-badge retry-badge">${icon('repeat','icon-sm')} again: missed earlier in this session, and only the first answer counts</span>`:''}
         <span class="src-badge flag-badge" id="qFlagBadge"${flagOn?'':' hidden'}>${icon('flag','icon-sm')} flagged</span>
         ${typeof hasMarkup==='function'&&hasMarkup(q.id)?`<span class="src-badge" style="color:var(--amber-ink);background:var(--amber-bg);border-color:var(--amber-b)">${icon('pencil','icon-sm')} annotated</span>`:''}</div>
@@ -309,6 +310,7 @@ function screenHtml(S, LOG, CH_COLORS, kit){
     <div class="opts">${opts}</div>
     ${kbHint}</div></div>
     <div class="reading-explanation">${revealHtml}</div></div>
+    ${rateRow}
     <div class="actions">${actions}</div>
   </div>`;
 }
@@ -435,7 +437,7 @@ function start(ch,mode,deck,env){
        screen change in the app that has something to say. #srLive is the
        region announceResult already speaks through. */
     const live=env.doc().getElementById('srLive');
-    if(live) live.textContent='Resumed at question '+(back.i+1)+' of '+back.deck.length;
+    if(live) live.textContent='Resumed at '+(back.at.retry?'retry ':'question ')+back.at.i+' of '+back.at.n;
     return;
   }
   if(env.QuizDeck().shuffles(mode,deck)) qs=env.shuf(qs);

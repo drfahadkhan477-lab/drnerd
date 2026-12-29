@@ -15,16 +15,19 @@
  *     word longer than n where it stands, and treats a missing value as empty;
  *   - semText gives the -ink step for var(--green), var(--red) and var(--amber) only;
  *   - hasPeers is true only when every option has a number p, and false for no question or no options;
+ *   - commentary draws a paragraph for each line, and a table for lines running set in columns by tabs and for nothing else,
+ *     its first row the heads unless it holds values, and escapes every word;
  *   - shuffle returns a new array holding the same items, leaves its input as it was, and follows the rand it is
  *     given (Fisher–Yates from the end);
  *   - greeting changes at 5, 12, 17 and 22;
- *   - the page's eight names are the calls into this, and the module is written into the page above them.
+ *   - the page's nine names are the calls into this, and the module is written into the page above them.
  */
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { blankComments } = require('./_source.js');
 const K = require('../src/core/textkit.js').TextKit;
+const J = JSON.stringify;
 
 let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
@@ -114,20 +117,37 @@ head('greeting: the home screen\'s greeting for an hour');
   ok('from ten, a late session', at(22) === 'Late session' && at(23) === 'Late session');
 }
 
-head('the page hands its eight names to this');
+head('commentary: a question\'s plain-text commentary, its tables as tables');
+{
+  const C = t => String(safely(() => K.commentary(t)));
+  const rowsOf = h => [...h.matchAll(/<tr>(.*?)<\/tr>/g)].map(m => [...m[1].matchAll(/<(th|td)[^>]*>(.*?)<\/\1>/g)].map(x => x[1] + ':' + x[2]));
+  ok('a paragraph for each line that has words, none for a blank one', C('one\n\ntwo\nthree\n') === '<p>one</p><p>two</p><p>three</p>', C('one\n\ntwo\nthree\n'));
+  const t = C('Before it.\nMeasure\tBefore\tAfter\nLVEF\t35 ± 5\t48\nBNP\t4,850\nAfter it.');
+  ok('lines set in columns by tabs are one table, between the paragraphs around it', /^<p>Before it\.<\/p><div class="tw"[^>]*><table>.*<\/table><\/div><p>After it\.<\/p>$/.test(t) && t.split('<table>').length === 2, t);
+  ok('its first row the heads, and a short row filled out, so every value stays under its own head', J(rowsOf(t)) === J([['th:Measure', 'th:Before', 'th:After'], ['td:LVEF', 'td:35 ± 5', 'td:48'], ['td:BNP', 'td:4,850', 'td:']]), J(rowsOf(t)));
+  ok('a first row that holds values is a row, not heads', J(rowsOf(C('LVEF\t35\nBNP\t≤ 10'))) === J([['td:LVEF', 'td:35'], ['td:BNP', 'td:≤ 10']]), J(rowsOf(C('LVEF\t35\nBNP\t≤ 10'))));
+  ok('an empty corner head is named for a screen reader', C('\tDrug\tDose\nA\tB\t5').includes('<th scope="col"><span class="sr-only">Column 1</span></th><th scope="col">Drug</th><th scope="col">Dose</th>'), C('\tDrug\tDose\nA\tB\t5'));
+  ok('one line with a tab, or lines only indented by one, are text', C('a\tb') === '<p>a b</p>' && C('\tone\n\ttwo') === '<p>one</p><p>two</p>', C('a\tb') + C('\tone\n\ttwo'));
+  ok('a blank line ends a table', C('A\tB\nc\td\n\nE\tF\ng\th').split('<table>').length === 3);
+  ok('the frame takes the keyboard, since it scrolls', t.includes('<div class="tw" role="group" aria-label="Table" tabindex="0">'));
+  ok('every word is escaped, in a paragraph, a head and a cell', C('<i>\n<b>\t"h"\n<u>\t&') === '<p>&lt;i&gt;</p><div class="tw" role="group" aria-label="Table" tabindex="0"><table><thead><tr><th scope="col">&lt;b&gt;</th><th scope="col">&quot;h&quot;</th></tr></thead><tbody><tr><td>&lt;u&gt;</td><td>&amp;</td></tr></tbody></table></div>', C('<i>\n<b>\t"h"\n<u>\t&'));
+  ok('no commentary is nothing', C(null) === '' && C(undefined) === '' && C('') === '');
+}
+
+head('the page hands its nine names to this');
 {
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const once = text => page.split(text).length - 1 === 1;
   const lines = ['function icon(name, cls){ return TextKit.icon(name,cls); }', 'function chIcon(ch,cls){ return TextKit.chIcon(CH_ICONS,ch,cls); }', 'const e=s=>TextKit.esc(s);', 'function clip(s,n){ return TextKit.clip(s,n); }', 'function semText(v){ return TextKit.semText(v); }',
-    'const hasPeers=q=>TextKit.hasPeers(q);', 'function shuf(a){ return TextKit.shuffle(a,Math.random); }', 'function greet(){ return HomeScreen.greet(HOME_ENV); }'];
-  const defs = ['function icon(', 'function chIcon(', 'const e=', 'function clip(', 'function semText(', 'const hasPeers=', 'function shuf(', 'function greet('];
+    'const hasPeers=q=>TextKit.hasPeers(q);', 'const commentary=t=>TextKit.commentary(t);', 'function shuf(a){ return TextKit.shuffle(a,Math.random); }', 'function greet(){ return HomeScreen.greet(HOME_ENV); }'];
+  const defs = ['function icon(', 'function chIcon(', 'const e=', 'function clip(', 'function semText(', 'const hasPeers=', 'const commentary=', 'function shuf(', 'function greet('];
   const missing = lines.filter((l, i) => !once(l) || !once(defs[i]));
-  ok('each old name is one line handing over what it was given, the clock and Math.random its own, and is defined once', missing.length === 0, missing.join(' | ') || 'all eight');
+  ok('each old name is one line handing over what it was given, the clock and Math.random its own, and is defined once', missing.length === 0, missing.join(' | ') || 'all nine');
   /* greet() is the Home screen's own since E1 part 5d: one line into HomeScreen, whose env hands it the clock's hour and
      this module's greeting (verify-homescreen-pure holds HOME_ENV). */
   ok('greet() reaches TextKit.greeting through HOME_ENV, over the clock\'s hour', once('hour:()=>new Date().getHours(),') && once('greeting:h=>TextKit.greeting(h),'), 'HOME_ENV');
   const slot = page.indexOf('@@SLOT[src:src/core/textkit.js]@@');
-  ok('and the module is written into the page once, above all eight', slot >= 0 && page.indexOf('@@SLOT[src:src/core/textkit.js]@@', slot + 1) < 0
+  ok('and the module is written into the page once, above all nine', slot >= 0 && page.indexOf('@@SLOT[src:src/core/textkit.js]@@', slot + 1) < 0
      && defs.every(d => page.indexOf(d) > slot), slot < 0 ? 'no slot' : 'slot at ' + slot);
 }
 

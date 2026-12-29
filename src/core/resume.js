@@ -3,10 +3,11 @@
 
      key(ch, mode)              the record a deck is kept under, or null for a mode that is never kept
      keep(resume, key, entry)   entry written under key IN PLACE, and the oldest touched dropped past MAX
-     restore(rec, qs)           the deck rec describes, rebuilt from the pool qs, with where it was and what was
+     restore(rec, qs)           the deck rec describes, rebuilt from the pool qs, with where it was (i in the deck,
+                                and at { retry, i, n } as the reader is told it) and what was
                                 answered; or null, and the caller deals a fresh one
-     unfinished(resume, pool)   the decks put down part-way: [{ ch, i, n, ts }], the chapter (null for the whole bank), the
-                                question it is at, of how many, and when it was last touched. Only a deck restore() would
+     unfinished(resume, pool)   the decks put down part-way: [{ ch, i, n, retry, ts }], the chapter (null for the whole bank), the
+                                question it is at, of how many (or, with retry, which of its misses dealt again), and when it was last touched. Only a deck restore() would
                                 take up from this pool, so what is said of it is what starting it gives; and not one only
                                 opened, which is kept (question one is a place too) but is nothing left undone
      MAX                        how many decks are kept
@@ -77,7 +78,14 @@ function restore(rec,qs){
   if(!(i>=0&&i<deck.length)) return null;
   const answers=(rec.answers&&typeof rec.answers==='object')?rec.answers:{};
   if(i===deck.length-1&&answers[i]&&answers[i].selected!=null) return null;
-  return {deck,i,answers,correct:rec.correct|0,total:rec.total|0};
+  return {deck,i,at:place(i,distinct,deck.length),answers,correct:rec.correct|0,total:rec.total|0};
+}
+
+/* The place a reader is told. A miss dealt again is added at the deck's end, so the questions are the first distinct of
+   it and the retries what follows: a miss does not make "1 of 117" into "1 of 118". */
+function place(i,distinct,length){
+  const retry=i>=distinct;
+  return retry?{retry,i:i-distinct+1,n:length-distinct}:{retry,i:i+1,n:distinct};
 }
 
 function unfinished(resume,pool){
@@ -86,7 +94,7 @@ function unfinished(resume,pool){
     if(k.indexOf('all|')!==0) return;
     const ch=k==='all|*'?null:k.slice(4), at=restore(resume[k],ch===null?pool:pool.filter(q=>q.ch===ch));
     if(!at) return;
-    if(at.i>0||Object.keys(at.answers).some(i=>at.answers[i]&&at.answers[i].selected!=null)) out.push({ch,i:at.i+1,n:at.deck.length,ts:resume[k].ts||0});
+    if(at.i>0||Object.keys(at.answers).some(i=>at.answers[i]&&at.answers[i].selected!=null)) out.push({ch,i:at.at.i,n:at.at.n,retry:at.at.retry,ts:resume[k].ts||0});
   });
   return out;
 }

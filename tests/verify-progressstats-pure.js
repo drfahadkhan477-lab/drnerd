@@ -16,7 +16,8 @@
  *   - the Brain page's neurons: a chapter's questions in order, in at most `per` sections of equal size, each the
  *     mean recall of its touched questions as a whole percent, solid from 85, fading from 60, weak below, new when
  *     none is touched, and a chapter with no questions none;
- *   - retention is the mean recall of the scheduled cards as a whole percent, null with none scheduled;
+ *   - retention is the mean recall of the scheduled cards last seen before today as a whole percent, null with none, and
+ *     says how many were seen today and are left out;
  *   - the forecast is seven days from today, each with the cards due that day, across a month's end and the day the
  *     clocks change;
  *   - started counts this bank's questions with a card or a practice record, and not another bank's, nor a name an
@@ -110,11 +111,20 @@ head('the Brain page\'s neurons');
 
 head('retention over the scheduled cards');
 {
-  ok('the current bank’s scheduled cards supply both the mean recall and sample count', J(safely(() => P.retention(POOL, { ...SRS, zz: { stability: 1, last: '2026-01-01' } }, TODAY))) === J({percent: 100, count: 2}));
-  const mixed = { p: { stability: 1e9, last: TODAY }, q: { stability: 2, last: '2026-02-01' } };
+  ok('the current bank’s scheduled cards supply both the mean recall and sample count', J(safely(() => P.retention(POOL, { ...SRS, a1: { ...SRS.a1, last: '2026-02-20' }, b1: { ...SRS.b1, last: '2026-02-20' }, zz: { stability: 1, last: '2026-01-01' } }, TODAY))) === J({percent: 100, count: 2, today: 0}));
+  const mixed = { p: { stability: 1e9, last: '2026-02-01' }, q: { stability: 2, last: '2026-02-01' } };
   const want = Math.round((1 + F.retrievability(2, F.daysBetween('2026-02-01', TODAY))) / 2 * 100);
   ok('rounded to a whole number', safely(() => P.retention([{ id: 'p' }, { id: 'q' }], mixed, TODAY)).percent === want, safely(() => P.retention([{ id: 'p' }, { id: 'q' }], mixed, TODAY)).percent + ' against ' + want);
-  ok('null where no card has been scheduled, an old card not counting', J(P.retention(POOL, { a2: { reps: 1 }, zz: SRS.zz }, TODAY)) === J({percent: null, count: 0}));
+  ok('null where no card has been scheduled, an old card not counting', J(P.retention(POOL, { a2: { reps: 1 }, zz: SRS.zz }, TODAY)) === J({percent: null, count: 0, today: 0}));
+  /* The day a card is seen the model gives it 100%, right or wrong: a first day of misses read 0% accuracy, 100% retention. */
+  const two = [{ id: 'p' }, { id: 'q' }], missed = F.update(null, 1, TODAY);
+  ok('a card missed today would be given 100% (precondition)', F.retrievability(missed.stability, 0) === 1);
+  ok('cards all seen today are no estimate, and are counted', J(P.retention(two, { p: missed, q: missed }, TODAY)) === J({ percent: null, count: 0, today: 2 }), J(P.retention(two, { p: missed, q: missed }, TODAY)));
+  /* A restored card may have no date (progressdata.js takes last: null): not known is not today (review of #882). */
+  const undated = safely(() => P.retention([{ id: 'p' }, { id: 'q' }, { id: 'r' }], { p: { stability: 5, last: null }, q: { stability: 5 }, r: { stability: 5, last: 'soon' } }, TODAY));
+  ok('a card with no date it was seen is neither estimated nor said to have been seen today', J(undated) === J({ percent: null, count: 0, today: 0 }), J(undated));
+  const faded = Math.round(F.retrievability(2, F.daysBetween('2026-02-01', TODAY)) * 100);
+  ok('one seen today does not lift the estimate of one seen before', J(P.retention(two, { p: missed, q: mixed.q }, TODAY)) === J({ percent: faded, count: 1, today: 1 }) && faded < 90, J(P.retention(two, { p: missed, q: mixed.q }, TODAY)));
 }
 
 head('seven days of cards coming due');

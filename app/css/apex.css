@@ -551,7 +551,10 @@ button.src-pill::after{content:'';position:absolute;top:-5px;right:-5px;bottom:-
 .peek-opts li.ok{background:var(--green-bg);border:1px solid var(--green-b);color:var(--green-ink)}
 .peek-ex{margin-top:10px;padding-top:10px;border-top:1px solid var(--border2);
   font-size:var(--t-meta);color:var(--muted);line-height:1.66}
-.peek-foot{padding:var(--s3) var(--s4);border-top:1px solid var(--border2)}
+.peek-ex:focus{outline:none}
+.peek-ex:focus-visible{outline:2.5px solid var(--teal);outline-offset:4px}
+.peek-foot .btn-skip{flex:0 0 auto;padding-left:var(--s4);padding-right:var(--s4)}
+.peek-foot{display:flex;flex-wrap:wrap;gap:var(--s2);padding:var(--s3) var(--s4);border-top:1px solid var(--border2)}
 .ref-new{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);
   padding:14px;margin:14px 0}
 .ref-new input,.ref-new textarea{width:100%;border:1.5px solid var(--border);border-radius:10px;

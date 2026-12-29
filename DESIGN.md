@@ -121,7 +121,9 @@ Cool paper and navy ink, one blue for action, and three signal colours that neve
 ### Signals
 
 - **Right, wrong, caution** (`--green-ink`, `--red-ink`, `--amber-ink`, each on its own `-bg`).
-- **Chapter hues** (`--chapter-*`): identity only, as a card's edge, a dot or an icon.
+- **Chapter hues** (`--chapter-*`): identity only, on what stands for a whole chapter: its tile, its ring, its row. A
+  question, on its card or in a list, names its chapter in words with its icon, in neutral ink: some of the hues are the
+  signals' own, and there they read as a verdict.
 
 ### Named Rules
 
@@ -161,7 +163,7 @@ navigation, options and secondary buttons, within the budget `tests/verify-glass
 ## Shapes
 
 Rounded, in three steps: cards (`--r`), controls (`--r2`), small marks (`--r3`). Pills are for chips, the score and Apex.
-A question card carries its chapter's hue on its leading edge.
+A question card's leading edge is the accent, whatever its chapter.
 
 ## Components
 
@@ -180,9 +182,14 @@ Full-width rows with a letter badge, in the stem's size at every width. After an
 ### Chips
 Quiet pills for asides: how sure, and why it was missed. Smaller type than an option, the same press area.
 
+### Answers kept back
+Search and the related-question card do not give the answer to a question the reader has never tried: search shows it once
+it has been tried, the card on Show answer.
+
 ### Ratings
-Four equal buttons in their own tints, each with when the card returns. They sit in the reveal card, under the verdict
-and above the explanation, so a review can be rated without scrolling past it.
+Four equal buttons in their own tints, each with when the card returns. They are held at the foot of the window, on a solid
+card the width of the question, from the answer until one is chosen, so a review can be rated wherever the page is
+scrolled. They stand over the pencil's tools when those are out.
 
 ### Header
 A floating bar with the mark, the session's score and icon buttons. On tablets it also carries the Home, Brain and Labs capsule.

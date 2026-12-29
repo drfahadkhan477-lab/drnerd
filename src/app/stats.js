@@ -28,7 +28,8 @@
                                                       when the screen is drawn
                      last30(), forecast7()            the last thirty days answered, and the cards due each of
                                                       the next seven
-                     retentionSummary()               the average recall percentage and current-bank sample count
+                     retentionSummary()               the average recall percentage, its sample in the current bank, and how
+                                                      many cards seen today it leaves out
                      startedCount(), dueQuestions()   cards started in this bank, and those due now
                      masteryFor(ch)                   a chapter's mastery, 0 to 1
                      storageOK(), storageLine()       whether this device can save, and what it says of its storage
@@ -69,8 +70,8 @@
      1. Whether progress is saved on this device, and the way home.
      2. The streak, how many answered, the accuracy, and how many are due now.
      3. Where figures can be kept on this device, the card the page's survey fills in, with the download.
-     4. Predicted retention with its colour, across how many scheduled cards, and a bar for each of the
-        next seven days.
+     4. Predicted retention with its colour, across how many scheduled cards last seen before today, or
+        that it is too soon to say when every one was seen today; and a bar for each of the next seven days.
      5. Calibration: how often "Certain" was wrong, a bar for each band, the button that practises the
         questions answered Certain and wrong, a Brier score a week, the pace right and wrong, and where
         the misses come from.
@@ -204,9 +205,10 @@ function calibHtml(LOG, kit){
 
 function retentionHtml(kit){
   const {retentionSummary,forecast7,e}=kit;
-  const {percent:r,count}=retentionSummary();
-  if(r===null) return '';
-  const col=r>=85?'var(--green-ink)':r>=65?'var(--amber-ink)':'var(--red-ink)';
+  const {percent:r,count,today}=retentionSummary();
+  if(r===null&&!today) return '';
+  const cards=n=>`${n} card${n===1?'':'s'}`;
+  const col=r===null?'var(--muted)':r>=85?'var(--green-ink)':r>=65?'var(--amber-ink)':'var(--red-ink)';
   const fc=forecast7();
   const maxN=Math.max(1,...fc.map(d=>d.n));
   const bars=fc.map((d,i)=>{
@@ -219,8 +221,10 @@ function retentionHtml(kit){
   return `<div class="panel">
     <div class="panel-h">Predicted retention</div>
     <div class="retention-row">
-      <div class="retention-num" style="color:${col}">${r}%</div>
-      <div class="retention-sub">Average chance you'd recall a reviewed card today, across ${count} scheduled card${count===1?'':'s'}.</div>
+      <div class="retention-num" style="color:${col}">${r===null?'—':r+'%'}</div>
+      <div class="retention-sub">${r===null
+        ?`Too soon to say: ${today===1?'your 1 card was':`all ${cards(today)} were`} seen today, and nothing has had time to fade. It starts tomorrow.`
+        :`Average chance you'd recall a card today, across ${cards(count)} last seen before today.${today?` The ${cards(today)} seen today ${today===1?'is':'are'} left out.`:''}`}</div>
     </div>
     <div class="fc-title">Next 7 days</div>
     <div class="fc-row">${bars}</div>

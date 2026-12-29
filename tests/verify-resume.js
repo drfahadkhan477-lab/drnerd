@@ -284,7 +284,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
      when it is merely late. */
   const settled = () => page.waitForFunction(() => {
     const c = document.getElementById('fabCount');   // the place is the Apex button's (the master Apex Brain)
-    return !!c && c.textContent.trim() === (S.qIdx + 1) + ' of ' + S.questions.length;
+    /* Of its questions: a miss dealt again at the deck's end is not another one. */
+    return !!c && c.textContent.trim() === (S.qIdx + 1) + ' of ' + new Set(S.questions.map(q => q.id)).size;
   }, null, { timeout: 15000 });
   await settled();
   /* Start over is in the session at the head of Apex's panel (the owner's choice, November 2026): opened here as the

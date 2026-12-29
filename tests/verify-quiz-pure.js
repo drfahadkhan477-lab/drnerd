@@ -64,13 +64,13 @@ const times = (html, text) => html.split(text).length - 1;
 const RATINGS = Object.freeze([['again', 'Again', 1, '#E00'], ['good', 'Good', 3, '#0A0']]);
 const CALIB = Object.freeze({ BANDS: [{ id: 0, label: 'Guess' }, { id: 2, label: 'Sure' }], REASONS: [{ id: 'gap', label: 'Did not know' }, { id: 'slip', label: 'Slipped' }] });
 const kitOf = over => Object.assign({
-  BANK: { name: 'Bank<1>' }, RATINGS, IMGS: { q1: ['f1'], q2: [] }, Calib: CALIB, hasPeers: q => q.o.every(o => typeof o.p === 'number'), hasMarkup: () => false,
+  BANK: { name: 'Bank<1>' }, RATINGS, IMGS: { q1: ['f1'], q2: [] }, Calib: CALIB, commentary: t => 'COMMENTARY(' + t + ')', hasPeers: q => q.o.every(o => typeof o.p === 'number'), hasMarkup: () => false,
   fmtInterval: d => 'IVL(' + d + ')', fsrsPreview: (card, g) => ({ ivl: (card ? card.tag : 'new') + '/' + g }),
-  chInk: c => 'INK(' + c + ')', e: s => 'E(' + s + ')', icon: (name, cls) => '[icon ' + name + (cls ? ' ' + cls : '') + ']', window: { innerWidth: 1194 },
+  chIcon: (ch, cls) => '[chapter ' + ch + (cls ? ' ' + cls : '') + ']', e: s => 'E(' + s + ')', icon: (name, cls) => '[icon ' + name + (cls ? ' ' + cls : '') + ']', window: { innerWidth: 1194 },
 }, over);
 const question = (id, over) => Object.assign({ id, ch: 'Rhythm', n: 7, s: 'the stem', ex: 'one\n\ntwo\nthree', o: [{ l: 'A', t: 'first', p: 20 }, { l: 'B', t: 'second', p: 80 }], ci: 1 }, over);
 const state = over => Object.assign({ questions: [question('q1'), question('q2')], qIdx: 0, selected: null, answered: false, answers: {}, mode: 'all', flagged: new Set(), srs: {}, resumed: false, quizCorrect: 0, quizTotal: 0 }, over);
-const draw = (sOver, kOver, LOG, colors) => run(() => M.screenHtml(state(sOver), LOG || [], colors || { Rhythm: '#112233' }, kitOf(kOver)));
+const draw = (sOver, kOver, LOG) => run(() => M.screenHtml(state(sOver), LOG || [], kitOf(kOver)));
 const optsOf = html => html.split('<button class="opt').slice(1).map(s => ({ cls: 'opt' + s.slice(0, s.indexOf('"')), dis: / disabled /.test(s.slice(0, 40)), idx: g1(s, /data-idx="(\d+)"/), pressed: g1(s, /aria-pressed="([^"]*)"/), text: g1(s, /class="opt-text">([^<]*)</), pct: g1(s, /class="opt-pct" style="color:([^"]*)">([^<]*)</) }));
 /* docs/ROADMAP.md, E2. Attribute names, read tag by tag with each value consumed whole, so text inside a value is never
    taken for a name; and the actions the markup names, in the order drawn. */
@@ -112,7 +112,11 @@ head('where the reader is');
   ok('the screen opens on the question, with nothing of the session over it', /^<div class="quiz-wrap">\s*<div class="reading-columns">/.test(html) && !/sb-|sessionBrain/.test(html), html.slice(0, 80));
   ok('and nothing is left of the card it replaced: no chapter badge, bar, score or start over of the screen\'s own',
      !/ch-badge|prog-track|prog-fill|qstats|q-restart|quizStartOver|q-counter/.test(html), (html.match(/ch-badge|prog-track|prog-fill|qstats|q-restart|quizStartOver|q-counter/g) || []).join(' ') || 'none');
-  ok('a chapter with no colour takes the teal, on the card\'s edge and its dot', draw({}, {}, [], {}).includes('style="border-left-color:var(--teal)"') && draw({}, {}, [], {}).includes('class="q-tag-dot" style="color:var(--teal)"'));
+  /* Coronary's red, Pulmonary's green and Pericardial's amber stood on the card's edge, its dot and every option before an
+     answer was given (design review, December 2026). */
+  const plain = draw({ questions: [question('q1', { ch: 'Coronary Artery Disease' })] }), other = draw({ questions: [question('q1', { ch: 'Rhythm' })] });
+  const strip = (h, ch) => h.split(ch).join('CH');
+  ok('its chapter is said by its icon and its name, and changes nothing else on the card or its options: no hue', plain.includes('id="qTag">[chapter Coronary Artery Disease]Question E(7) · E(Coronary Artery Disease)') && strip(plain, 'Coronary Artery Disease') === strip(other, 'Rhythm') && !/border-left-color|--chapter|#[0-9a-f]{6}/i.test(plain), plain.slice(0, 260));
 }
 
 head('the question');
@@ -162,7 +166,7 @@ head('the reveal');
   ok('after a wrong one: the right letter, through e(), and the right answer\'s words', wrong.includes('Incorrect — Answer: E(B)') && wrong.includes('Correct: E(second)'));
   const long = draw({ answered: true, selected: 0, questions: [question('q1', { o: [{ l: 'A', t: 'x' }, { l: 'B', t: 'y'.repeat(70) }] })] });
   ok('a long right answer is cut at 58 letters, through e()', long.includes('Correct: E(' + 'y'.repeat(58) + ')…'));
-  ok('the commentary, through e(), a paragraph break for each run of new lines', right.includes('<div class="exp-text">E(one<br><br>two<br><br>three)</div>'), g1(right, /<div class="exp-text">([\s\S]*?)<\/div>/));
+  ok('the commentary as TextKit.commentary() draws it, which escapes it, handed whole', right.includes('<div class="exp-text">COMMENTARY(one\n\ntwo\nthree)</div>'), g1(right, /<div class="exp-text">([\s\S]*?)<\/div>/));
   ok('the export\'s truncation and its verification are said, naming the bank through e()',
      draw({ answered: true, questions: [question('q1', { tr: true, src: true })] }).includes('The E(Bank<1>) text export truncated this commentary') && draw({ answered: true, questions: [question('q1', { src: true })] }).includes('verified against the E(Bank<1>) source export'));
   ok('nothing is said of the export for a question whose commentary is whole and not verified', !right.includes('exp-trunc'));
@@ -207,10 +211,12 @@ head('the review ratings');
   const rates = [...html.matchAll(/<button class="rate-btn" style="--rc:([^"]*)" data-action="rateReview" data-grade="(\d+)">\s*<span class="rate-label">([^<]*)<\/span>\s*<span class="rate-sched">([^<]*)<\/span>/g)].map(m => m.slice(1));
   ok('in a review, answered and not yet rated: a button for each rating, with when the card would come back', J(rates) === J([['#E00', '1', 'Again', 'IVL(card/1)'], ['#0A0', '3', 'Good', 'IVL(card/3)']]), J(rates));
   ok('and the flag in the prompt, with no other action', html.includes('<div class="rate-flag"><button class="btn btn-flag" id="qFlag"') && actions(html).length === 0, J(actions(html)));
-  /* They were after the commentary, nearly three screens down on a phone. */
-  ok('and the ratings come after the verdict and before the commentary', (() => {
-    const at = ['class="reveal-header', 'class="rate-prompt', 'class="reveal-body'].map(c => html.indexOf(c));
-    return at[0] >= 0 && at[0] < at[1] && at[1] < at[2]; })());
+  /* In the reveal they were under a figure's question, off the screen. A sticky part is held only inside its parent, so the
+     prompt has to be the quiz's own child: as deep as the columns and the actions row beside it. verify-stage2 measures it. */
+  ok('and the ratings are the quiz\'s own child, after the columns and before the actions, so they can be held at the foot', (() => {
+    const depth = c => { const i = html.indexOf(c); return i < 0 ? -1 : (html.slice(0, i).match(/<div\b/g) || []).length - (html.slice(0, i).match(/<\/div>/g) || []).length; };
+    const at = ['class="reading-columns', 'class="rate-prompt', 'class="actions'];
+    return at.every(c => depth(c) === 2) && html.indexOf(at[0]) < html.indexOf(at[1]) && html.indexOf(at[1]) < html.indexOf(at[2]); })());
   ok('once rated, no ratings', !draw({ mode: 'due', answered: true, answers: { 0: { rated: true } } }).includes('rate-prompt'));
   ok('not in practice', !draw({ mode: 'all', answered: true }).includes('rate-prompt'));
   /* A review's miss answered Certain (src/core/weaklist.js): Again is its one rating, and the prompt says it comes back. */
@@ -265,13 +271,13 @@ const KIT_READS = new Set(), S_READS = new Set();
   });
   const LOG = [{ q: 'q1', why: 'gap' }];
   const sts = [{ questions: [question('q1', { img: true })] }, { answered: true, selected: 0, quizTotal: 2, quizCorrect: 1, resumed: true }, { mode: 'due', answered: true, selected: 1, srs: { q1: { tag: 'c' } } }];
-  const outs = sts.map(o => run(() => M.screenHtml(watched(state(Object.assign({ screen: 'quiz', chapter: 'x' }, o)), S_READS, 'S'), watched(LOG, new Set(), 'LOG'), { Rhythm: '#112233' }, watched(kitOf(), KIT_READS, 'kit'))));
+  const outs = sts.map(o => run(() => M.screenHtml(watched(state(Object.assign({ screen: 'quiz', chapter: 'x' }, o)), S_READS, 'S'), watched(LOG, new Set(), 'LOG'), watched(kitOf(), KIT_READS, 'kit'))));
   const names = s => [...s].sort().join(' ');
   ok('of the state it reads the names below and nothing else', !outs.some(o => o.startsWith('THREW')) && names(S_READS) === 'answered answers flagged mode qIdx questions selected srs', names(S_READS));
-  ok('of the kit, twelve names', names(KIT_READS) === 'BANK Calib IMGS RATINGS chInk e fmtInterval fsrsPreview hasMarkup hasPeers icon window', names(KIT_READS));
+  ok('of the kit, thirteen names', names(KIT_READS) === 'BANK Calib IMGS RATINGS chIcon commentary e fmtInterval fsrsPreview hasMarkup hasPeers icon window', names(KIT_READS));
   ok('it sets, deletes and defines nothing on any of them', wrote.length === 0, wrote.join(', ') || 'nothing');
   const deep = o => { if (o && typeof o === 'object' && !(o instanceof Set)) { Object.values(o).forEach(deep); Object.freeze(o); } return o; };
-  const frozen = run(() => M.screenHtml(deep(state({ answered: true, selected: 0, answers: { 0: { cf: 2 } } })), deep([{ q: 'q1', why: 'gap' }]), deep({ Rhythm: '#112233' }), deep(kitOf())));
+  const frozen = run(() => M.screenHtml(deep(state({ answered: true, selected: 0, answers: { 0: { cf: 2 } } })), deep([{ q: 'q1', why: 'gap' }]), deep(kitOf())));
   ok('given everything frozen, it draws the same screen', !frozen.startsWith('THREW') && frozen === draw({ answered: true, selected: 0, answers: { 0: { cf: 2 } } }, {}, [{ q: 'q1', why: 'gap' }]), frozen.slice(0, 60));
 }
 
@@ -337,11 +343,11 @@ head('the page hands the module what it has, and keeps what the markup names');
   const page = blankComments(raw);
   const count = text => page.split(text).length - 1;
   const SLOT = '@@SLOT[src:src/app/quiz.js]@@';
-  const LINE = 'function buildQuiz(){ return QuizScreen.screenHtml(S,LOG,CH_COLORS,{BANK,RATINGS,IMGS,Calib,hasPeers,hasMarkup,fmtInterval,fsrsPreview,chInk,e,icon,window}); }';
+  const LINE = 'function buildQuiz(){ return QuizScreen.screenHtml(S,LOG,{BANK,RATINGS,IMGS,Calib,commentary,hasPeers,hasMarkup,fmtInterval,fsrsPreview,chIcon,e,icon,window}); }';
   ok('buildQuiz() is one line: the state, the log, the colours and the kit', count(LINE) === 1 && count('function buildQuiz(') === 1);
   ok('the module is written into the page once, above that line', count(SLOT) === 1 && page.indexOf(LINE) > page.indexOf(SLOT));
-  const handed = String(g1(page, /QuizScreen\.screenHtml\(S,LOG,CH_COLORS,\{([^}]*)\}\); \}/));
-  ok('the kit is the twelve names the module was seen to ask for, each the page\'s own under its own name', KIT_READS.size === 12 && handed.split(',').sort().join(' ') === [...KIT_READS].sort().join(' '), handed);
+  const handed = String(g1(page, /QuizScreen\.screenHtml\(S,LOG,\{([^}]*)\}\); \}/));
+  ok('the kit is the thirteen names the module was seen to ask for, each the page\'s own under its own name', KIT_READS.size === 13 && handed.split(',').sort().join(' ') === [...KIT_READS].sort().join(' '), handed);
   ok('cfRowHtml() and missRowHtml() are no longer the page\'s; fsrsPreview(), fmtInterval() and hasPeers are', count('function cfRowHtml(') === 0 && count('function missRowHtml(') === 0 && count('function fsrsPreview(card,rating,id){') === 1 && count('function fmtInterval(days){') === 1 && count('const hasPeers=q=>') === 1);
   const WORDS = ['How sure?', 'Why did you miss it?', 'Answer Distribution', 'Resumed · start over', 'How well did you know this'];
   ok('and the screen\'s own words are no longer in the page', WORDS.every(t => count(t) === 0), WORDS.map(t => count(t)).join(' '));
@@ -368,12 +374,12 @@ head('the page hands the module what it has, and keeps what the markup names');
      ReviewQueue and this module, the clock held at one moment. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  const parts = ['calib', 'fsrs', 'reviewqueue', 'textkit'].map(m => read('src/core/' + m + '.js')).concat([whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function chInk(hex){', '\n'), whole('const THEME_ENV={', '};\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'page.js'), 'utf8'),
-    whole('const hasPeers=q=>', '\n'), whole("const RATINGS=[['again'", '];'), whole('function isoLocal(d){', '\n'), whole('function todayISO(){', '\n'), whole('function fsrsPreview(card,rating,id){', '\n'),
+  const parts = ['calib', 'fsrs', 'reviewqueue', 'textkit'].map(m => read('src/core/' + m + '.js')).concat([whole('function icon(name, cls){', '\n'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'), whole('const THEME_ENV={', '};\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'page.js'), 'utf8'),
+    whole('const hasPeers=q=>', '\n'), whole('const commentary=t=>', '\n'), whole("const RATINGS=[['again'", '];'), whole('function isoLocal(d){', '\n'), whole('function todayISO(){', '\n'), whole('function fsrsPreview(card,rating,id){', '\n'),
     whole('function fmtInterval(days){', '\n'), read('src/app/quiz.js'), whole('function buildQuiz(){', '\n')]).join('\n');
   const NOW = new Date(2026, 10, 15, 9, 0).getTime();
   class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
-  const ctx = { Date: FixedDate, innerWidth: 1194, BANK: { name: 'Test Bank' }, IMGS: { a1: ['f1'] }, CH_COLORS: {}, LOG: [], themeIsDark: () => false, hasMarkup: () => false,
+  const ctx = { Date: FixedDate, innerWidth: 1194, BANK: { name: 'Test Bank' }, IMGS: { a1: ['f1'] }, CH_ICONS: {}, LOG: [], themeIsDark: () => false, hasMarkup: () => false,
     S: { questions: [{ id: 'a1', ch: 'Valves & more', n: 3, s: 'A <b>stem</b>', ex: 'Why.', o: [{ l: 'A', t: 'One', p: 30 }, { l: 'B', t: 'Two & three', p: 70 }], ci: 1, img: true }], qIdx: 0, selected: 1, answered: true, answers: { 0: { selected: 1 } }, mode: 'due', flagged: new Set(), srs: {}, resumed: false, quizCorrect: 1, quizTotal: 1 } };
   ctx.window = ctx; vm.createContext(ctx);
   const ask = code => { try { return vm.runInContext(code, ctx); } catch (err) { return 'THREW ' + err.message; } };
@@ -410,8 +416,8 @@ head('the page hands the module what it has, and keeps what the markup names');
     const el = { nodeType: 1, dataset, getAttribute: k => (k in at ? at[k] : null), closest: sel => (sel === '[data-action]' && 'data-action' in at ? el : null) };
     tctx.listeners.filter(l => l[0] === 'click').forEach(l => l[1]({ type: 'click', target: el })); }); return tcalls.slice(); };
   const tr = tapAll(rating), ta = tapAll(asking), tm = tapAll(missed);
-  ok('tapped through the real Actions and the page\'s tables, waiting for a rating: each rating with its grade as a number (Again 1 to Easy 4), then the flag',
-     J(tr) === J(['rateReview [1]', 'rateReview [2]', 'rateReview [3]', 'rateReview [4]', 'toggleFlag']), J(tr));
+  ok('tapped through the real Actions and the page\'s tables, waiting for a rating: the flag, on the prompt\'s own line, then each rating with its grade as a number (Again 1 to Easy 4)',
+     J(tr) === J(['toggleFlag', 'rateReview [1]', 'rateReview [2]', 'rateReview [3]', 'rateReview [4]']), J(tr));
   ok('a resumed session\'s second question (start over is in Apex\'s panel): each band as a number, home, back, flag and skip',
      J(ta) === J(['setConfidence [0]', 'setConfidence [1]', 'setConfidence [2]', 'setConfidence [3]', 'goHome', 'prevQ', 'toggleFlag', 'nextQ']), J(ta));
   ok('a miss: each of the real reasons, Ask Apex why, home, back, flag and next',
@@ -757,7 +763,7 @@ head('starting a quiz (docs/ROADMAP.md, E1, part 4c)');
   ok('and the state, the live region and the screen are left as they were', w.S.screen === 'home' && w.S.qIdx === 5 && w.live.textContent === 'before', J(w.S));
 
   /* the resumed deck */
-  const back = { deck: ['b', 'c', 'a'], i: 1, correct: 1, total: 1, answers: { 0: { selected: 1 } } };
+  const back = { deck: ['b', 'c', 'a'], i: 1, at: { retry: false, i: 2, n: 3 }, correct: 1, total: 1, answers: { 0: { selected: 1 } } };
   w = make({ back });
   go(w, 'V', 'all', undefined);
   const want = { screen: 'quiz', chapter: 'V', questions: ['b', 'c', 'a'], qIdx: 1, selected: null, answered: false, mode: 'all', zoomed: -1, quizCorrect: 1, quizTotal: 1, answers: { 0: { selected: 1 } }, resumed: true };
@@ -766,6 +772,8 @@ head('starting a quiz (docs/ROADMAP.md, E1, part 4c)');
   ok('in the page\'s order: picked, looked up by its resume key, the state written, its answer restored there, drawn, to the top, marked shown, then the live region',
      J(w.log) === J(['QuizDeck', 'deckEnv', 'pick QUIZ_DECK_ENV V all undefined', 'resumeKey', 'restoreDeck', 'restoreDeck ["a","b","c"] key:V/all', 'state', 'restoreQuizState', 'restored at 1 quiz', 'render', 'render quiz 1', 'top', 'top', 'markShown', 'markShown', 'doc', 'find srLive']), J(w.log));
   ok('and the live region says where: "Resumed at question 2 of 3"', w.live.textContent === 'Resumed at question 2 of 3', w.live.textContent);
+  { const r = make({ back: Object.assign({}, back, { at: { retry: true, i: 1, n: 2 } }) }); go(r, 'V', 'all', undefined);
+    ok('or, among its misses dealt again, at which of those', r.live.textContent === 'Resumed at retry 1 of 2', r.live.textContent); }
   ok('a resumed deck is not shuffled, saved again or quieted', !w.log.some(l => /^(shuf|shuffles|saveResume|clearAnnounce)/.test(l)), J(w.log));
   w = make({ back, noRestore: true });
   const r0 = go(w, 'V', 'all', undefined);
@@ -815,7 +823,7 @@ head('starting a quiz (docs/ROADMAP.md, E1, part 4c)');
     const ctx = { calls, QuizScreen: W };
     vm.createContext(ctx);
     const stand = `var S={keep:1}; var QUIZ_DECK_ENV={}; var QuizDeck={ pick:(d,ch,m,deck)=>(calls.push('pick '+(d===QUIZ_DECK_ENV)),{qs:[1,2]}), shuffles:()=>true };
-      function toast(m){calls.push('toast '+m);} function restoreDeck(qs,k){calls.push('restoreDeck '+k); return k==='key:R/all'?{deck:[2,1],i:1,correct:0,total:1,answers:{}}:null;}
+      function toast(m){calls.push('toast '+m);} function restoreDeck(qs,k){calls.push('restoreDeck '+k); return k==='key:R/all'?{deck:[2,1],i:1,at:{retry:false,i:2,n:2},correct:0,total:1,answers:{}}:null;}
       function resumeKey(ch,mode){return 'key:'+ch+'/'+mode;} function shuf(qs){calls.push('shuf'); return qs.slice().reverse();} function saveResume(){calls.push('saveResume');}
       function render(){calls.push('render');} function toTop(){calls.push('toTop');} function clearAnnounce(){calls.push('clearAnnounce');} function markShown(){calls.push('markShown');}
       ${hasRestore ? "function restoreQuizState(){calls.push('restoreQuizState');}" : ''}
@@ -934,11 +942,11 @@ head('the heart a question is about');
   /* The page has EchoStudy before the quiz is drawn; the module reads it from the page. */
   const own = require('../src/app/quiz.js'), had = own.EchoStudy;
   own.EchoStudy = require('../src/core/echostudy.js').EchoStudy;
-  const with1 = o => { const s = state({ answered: true, selected: 1 }); s.questions = s.questions.map(q => Object.assign({}, q, { ch: 'Rhythm' }, o)); return run(() => M.screenHtml(s, [], { Rhythm: '#112233' }, kitOf())); };
+  const with1 = o => { const s = state({ answered: true, selected: 1 }); s.questions = s.questions.map(q => Object.assign({}, q, { ch: 'Rhythm' }, o)); return run(() => M.screenHtml(s, [], kitOf())); };
   const tagged = with1({ topics: ['tamponade'] }), chapter = with1({ ch: 'Pericardial Disease' }), none = with1({}), said = h => (h.match(/data-action="openHeart">([\s\S]*?)<\/button>/) || ['', ''])[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   ok('answered, a question tagged with a heart offers it by name under the commentary; one with only a chapter offers the chapter\'s, and says so; any other offers nothing', said(tagged).includes('See this heart in Echo Studio') && said(tagged).includes('Cardiac tamponade') && tagged.indexOf('openHeart') > tagged.indexOf('exp-text') && said(chapter).includes('This chapter\u2019s hearts') && !said(chapter).includes('tamponade') && !none.includes('openHeart'), said(tagged) + ' | ' + said(chapter));
   const before = state({ answered: false }); before.questions = before.questions.map(q => Object.assign({}, q, { topics: ['tamponade'] }));
-  ok('and nothing before it is answered, when it would give the answer away', !run(() => M.screenHtml(before, [], { Rhythm: '#112233' }, kitOf())).includes('openHeart'));
+  ok('and nothing before it is answered, when it would give the answer away', !run(() => M.screenHtml(before, [], kitOf())).includes('openHeart'));
   own.EchoStudy = had;
 }
 

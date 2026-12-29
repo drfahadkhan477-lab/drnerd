@@ -311,7 +311,11 @@ function readiness(o) {
   const seen = seenCards.length;
   const unseen = total - seen;
 
-  const retention = seen ? seenCards.reduce((s, q) => s + retrievability(srs[q.id], today), 0) / seen : null;
+  /* Of the cards last seen before today: one seen today has had no time to be forgotten, right or wrong, and says nothing
+     of memory (src/core/progressstats.js, retention). Null until there is one. */
+  const seenToday = c => typeof obj(c).last === 'string' && !!FSRS.isoToLocalDate(c.last) && FSRS.daysBetween(c.last, today) <= 0;
+  const aged = seenCards.filter(q => !seenToday(srs[q.id]));
+  const retention = aged.length ? aged.reduce((s, q) => s + retrievability(srs[q.id], today), 0) / aged.length : null;
   const exam = FSRS.examWindow(today, o.examDate);
   const dueNow = seenCards.filter(q => FSRS.isDue(srs[q.id], today, exam)).length;
   const { rows, mean } = chapterRows(o.firsts, 1);
@@ -350,7 +354,7 @@ function readiness(o) {
   const lines = [];
   if (status === 'no-data') lines.push('Too early to forecast: answer a few more questions first.');
   else {
-    lines.push(`You have seen ${seen} of ${total} questions (${pct(seen / (total || 1))}%) and remember about ${pct(retention)}% of them today.`);
+    lines.push(`You have seen ${seen} of ${total} questions (${pct(seen / (total || 1))}%)${retention === null ? '' : ` and remember about ${pct(retention)}% of those from before today`}.`);
     if (status === 'no-exam-date') lines.push('Set your exam date for a countdown.');
     else if (status === 'exam-day') lines.push('Your exam date is today or has passed.');
     else if (status === 'pace-unknown') lines.push(`${daysLeft} days left. About ${needPerDay} questions a day covers the rest and your reviews.`);

@@ -4,17 +4,18 @@
    It was buildSearch(), hl() and snippet() in app/systole.html (docs/ROADMAP.md, E1 step 3). They are here
    as functions of what they are given, so what the screen says can be held without a page:
 
-     screenHtml(SQ, S, CHAPTERS, CH_COLORS, kit)   the screen's markup, as a string
+     screenHtml(SQ, S, CHAPTERS, kit)              the screen's markup, as a string
      hl(kit, text, query)                          the text escaped, the words typed marked in it
-     snippet(kit, q, query)                        the part of a question where a word typed is found
+     snippet(kit, q, query, stemOnly)              the part of a question where a word typed is found; of its stem alone
+                                                   when stemOnly
 
        SQ          the search's state. Read, never changed: q, what is typed; ch, the chapter chosen
                    ('' for all); hits, the matches, each { q: question, score }
        S           the page's state. Read, never changed: flagged and missed (two Sets)
        CHAPTERS    the bank's chapter names, in the order the choice lists them
-       CH_COLORS   a chapter's colour, by name; a chapter with none takes the teal
-       kit         what the markup uses of the page: { TOPIC_SUGGEST, BANK_BY, TOTAL_Q, chInk, clip, e, icon,
-                   back }: back, the page of Home that goHome opens, by name, for the way back over the heading
+       kit         what the markup uses of the page: { TOPIC_SUGGEST, BANK_BY, TOTAL_Q, chIcon, clip, e, icon,
+                   back, seen }: seen(id), whether a question has been
+                   tried; back, the page of Home that goHome opens, by name, for the way back over the heading
                    TOPIC_SUGGEST the topics offered before anything is typed; BANK_BY whose commentary
                    the bank has ('' for none) and TOTAL_Q how many questions it has, for the hint
 
@@ -28,9 +29,10 @@
         marked. That is as it was in the page.
      2. Once something is typed: how many match, in which chapter if one is chosen; with none, that
         nothing matched what was typed, and what to try.
-     3. A row for each match: its chapter and number, whether it was missed or is flagged, how many
-        figures it has; the part of the question where a word typed is, and the right answer, with
-        the words typed marked. Every word of a question reaches the page through e().
+     3. A row for each match: its chapter, by name and icon and not by hue (DESIGN.md, the Signal Rule), and number, whether it was missed or is flagged, how many
+        figures it has; the part of the question where a word typed is, with the words typed marked. The right
+        answer, and words from the commentary, which gives it, only for a question tried before (kit.seen): a
+        search used to give away the answers of questions still to be asked. Said once, over the rows. Every word of a question reaches the page through e().
      4. "Quiz these N" with matches only; a way to clear what is typed only when something is.
 
    THE WIRING (docs/ROADMAP.md, E1). What the markup's actions do came here too, as the page wrote them:
@@ -74,10 +76,10 @@ function hlText(kit,text,query){
   }catch(_){ return safe; }
 }
 
-function snippetText(kit,q,query){
+function snippetText(kit,q,query,stemOnly){
   const {clip}=kit;
   const words=String(query||'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>=3);
-  const hay=q.s+' — '+q.ex;
+  const hay=stemOnly?q.s:q.s+' — '+q.ex;
   let at=-1;
   for(const w of words){ const i=hay.toLowerCase().indexOf(w); if(i>-1){at=i;break;} }
   if(at<0) return clip(q.s,180);
@@ -85,10 +87,10 @@ function snippetText(kit,q,query){
   return (from?'…':'')+hay.slice(from,from+230).replace(/\s+\S*$/,'')+'…';
 }
 
-function screenHtml(SQ, S, CHAPTERS, CH_COLORS, kit){
-  const {TOPIC_SUGGEST,BANK_BY,TOTAL_Q,chInk,clip,e,icon}=kit;
+function screenHtml(SQ, S, CHAPTERS, kit){
+  const {TOPIC_SUGGEST,BANK_BY,TOTAL_Q,chIcon,clip,e,icon,seen}=kit;
   /* The two helpers, under the names the body below calls them by. */
-  const hl=(text,query)=>hlText(kit,text,query), snippet=(q,query)=>snippetText(kit,q,query);
+  const hl=(text,query)=>hlText(kit,text,query), snippet=(q,query,stemOnly)=>snippetText(kit,q,query,stemOnly);
   const total=SQ.hits.length;
   const chips=TOPIC_SUGGEST.map(t=>
     `<button class="chip${SQ.q===t?' hot':''}" data-action="searchGo" data-topic="${e(t)}">${e(t)}</button>`).join('');
@@ -97,18 +99,20 @@ function screenHtml(SQ, S, CHAPTERS, CH_COLORS, kit){
       ${CHAPTERS.map(c=>`<option value="${e(c)}"${SQ.ch===c?' selected':''}>${e(c)}</option>`).join('')}
     </select>`;
 
+  let hidden=false;
   const rows=SQ.hits.map(h=>{
-    const q=h.q, col=CH_COLORS[q.ch]||'var(--teal)';
-    const missed=S.missed.has(q.id);
-    return `<button class="hit" data-action="jumpTo" data-qid="${e(q.id)}" style="border-left-color:${col}">
+    const q=h.q;
+    const missed=S.missed.has(q.id), tried=seen(q.id);
+    if(!tried) hidden=true;
+    return `<button class="hit" data-action="jumpTo" data-qid="${e(q.id)}">
       <div class="hit-top">
-        <span class="hit-ch" style="--ch:${col};color:${chInk(col)}">${e(q.ch)} · ${e(q.n)}</span>
+        <span class="hit-ch">${chIcon(q.ch,'icon-sm')} ${e(q.ch)} · ${e(q.n)}</span>
         ${missed?'<span class="hit-flag">previously missed</span>':''}
         ${S.flagged.has(q.id)?'<span class="hit-flag flagged">flagged</span>':''}
         ${q.img?`<span class="hit-fig">${icon('image','icon-sm')} ${q.img}</span>`:''}
       </div>
-      <div class="hit-stem">${hl(snippet(q,SQ.q),SQ.q)}</div>
-      <div class="hit-ans">${icon('check','icon-sm')} ${hl(clip(q.o[q.ci].t,110),SQ.q)}</div>
+      <div class="hit-stem">${hl(snippet(q,SQ.q,!tried),SQ.q)}</div>
+      ${tried?`<div class="hit-ans">${icon('check','icon-sm')} ${hl(clip(q.o[q.ci].t,110),SQ.q)}</div>`:''}
     </button>`;
   }).join('');
 
@@ -133,6 +137,7 @@ function screenHtml(SQ, S, CHAPTERS, CH_COLORS, kit){
        <div class="sb-hint">Searches every stem, answer option and the full ${e(BANK_BY)}commentary across all ${TOTAL_Q} questions. Runs entirely offline — no API key needed.</div>`
       :`<div class="section-label">${total} match${total===1?'':'es'}${SQ.ch?' in '+e(SQ.ch):''}</div>`}
     ${SQ.q&&!total?`<div class="sb-none">Nothing matched <b>${e(SQ.q)}</b>.<br><span>Try a broader term, or a synonym — the index matches words, not meaning.</span></div>`:''}
+    ${hidden?'<div class="sb-hint">A question\u2019s answer shows here once you have tried it.</div>':''}
     <div class="hits">${rows}</div>
   </div>`;
 }
