@@ -661,6 +661,62 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     await page.waitForTimeout(220);
   }
 
+  head('the time calipers, over a strip whose scale is known');
+  /* Drawn here: 1000 wide, a large box every 50, R waves every 200, so four large boxes and 800 ms apart. */
+  for (const [name, width, height] of [['an iPad on its side', 1180, 820], ['a phone', 390, 844]]) {
+    await isolated(browser, { viewport: { width, height }, reducedMotion: 'reduce' }, async context => {
+      const p = watch(await context.newPage(), events, 'calipers on ' + name, errors);
+      await p.goto(URL, { waitUntil: 'load', timeout: 250000 });
+      await booted(p, { timeout: 150000 });
+      await p.evaluate(() => { const strip = () => { const c = document.createElement('canvas'); c.width = 1000; c.height = 400; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1000, 400);
+        g.fillStyle = '#e88'; for (let x = 0; x <= 1000; x += 50) g.fillRect(x, 0, 1, 400); g.fillStyle = '#111'; for (let x = 100; x < 1000; x += 200) g.fillRect(x, 80, 2, 200); return c.toDataURL(); };
+        openFigures([{ src: strip(), caption: 'An invented strip' }, { src: strip(), caption: 'Another' }], 0); });
+      /* The figure at rest where it was going: at its slide's own size, and there for fifteen looks running. */
+      const still = async () => { await p.evaluate(() => { window.__cal = { k: '', n: 0 }; });
+        await settled(p, () => { const s = figPs && figPs.currSlide, i = s && s.content && s.content.element, c = window.__cal; if (!i) return false; const r = i.getBoundingClientRect(), k = [r.left, r.width].join();
+          c.n = k === c.k ? c.n + 1 : 0; c.k = k; return c.n >= 15 && Math.abs(r.width - s.width * s.currZoomLevel) < 1; }, { label: 'the figure to be still' }); };
+      await p.waitForSelector('.pswp__button--figv-cal'); await still();
+      const see = () => p.evaluate(() => { const r = figPs.currSlide.content.element.getBoundingClientRect(), L = [...document.querySelectorAll('.figv-line')];
+        return { on: L.length === 2, gap: L.length ? (L[1].getBoundingClientRect().left - L[0].getBoundingClientRect().left) / r.width : 0, l: r.left, w: r.width, t: r.top, h: r.height, at: L.map(e => Math.round((e.getBoundingClientRect().left + 1 - r.left) / r.width * 1000)), says: L.length ? document.querySelector('.figv-ms').textContent : '', open: !!document.querySelector('.pswp--open'), i: figPs.currIndex, zoom: Math.round(figPs.currSlide.currZoomLevel / figPs.currSlide.zoomLevels.initial * 100) }; });
+      /* Taken hold of 5 px to the side of the line and high on the picture, as a finger that does not cover it. */
+      const drag = async (i, to) => { const g = await see(), y = g.t + g.h * 0.2, x = g.l + g.at[i] / 1000 * g.w + 5; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(g.l + to / 1000 * g.w + 5, y, { steps: 5 }); await p.mouse.up(); };
+      const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 3);
+      const none = await see(); await p.click('.pswp__button--figv-cal'); const bare = await see();
+      ok(name + ': their button puts two lines on the figure, and no time is said before a scale is set', !none.on && bare.on && !/ms/.test(bare.says) && /one large box/.test(bare.says), JSON.stringify(bare));
+      await drag(0, 100); await drag(1, 350); const five = (await see()).gap; await p.click('.figv-read [data-boxes="5"]'); await drag(1, 300);
+      /* A pixel of the strip fitted to a phone is 11 ms, and WebKit's mouse stands on whole ones: there the time is held to be
+         that of the lines where they stand. On the iPad, where a pixel is 4 ms, it is 800. */
+      const r = await see(), ms = Math.round(1000 * r.gap / five / 10) * 10, want = ms + ' ms · ' + Math.round(60000 / (1000 * r.gap / five)) + ' a minute if R to R · at 25 mm/s';
+      ok(name + ': five large boxes marked, one R to the next is ' + (width > 900 ? '800 ms, 75 a minute' : 'the time the lines stand apart') + ', and the figure has not moved under the drags', near(r.at, [100, 300]) && r.says === want && Math.abs(ms - 800) <= (width > 900 ? 0 : 20) && r.l === bare.l && r.w === bare.w && r.open, JSON.stringify(r));
+      await p.click('.pswp__button--figv-in'); await still(); const z = await see();
+      ok(name + ': zoomed, each line is still on its wave and the time is the same', z.w > r.w * 1.3 && near(z.at, [100, 300]) && z.says === r.says, JSON.stringify(z));
+      await p.click('.pswp__button--figv-fit'); await still();
+      const g = await see(), bar = await p.locator('.figv-bar').boundingBox(); await p.mouse.move(bar.x + bar.width / 2, bar.y); await p.mouse.down(); await p.mouse.move(bar.x + bar.width / 2 + g.w * 0.2, bar.y, { steps: 5 }); await p.mouse.up();
+      const m = await see();
+      ok(name + ': the bar between them moves both, and the interval is kept', near(m.at, [300, 500]) && m.says === r.says, JSON.stringify(m.at));
+      await p.locator('.figv-line').first().focus(); for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowRight'); await p.waitForTimeout(120); const k = await see();
+      ok(name + ': an arrow on a line moves it, and does not turn to the next figure', k.at[0] > m.at[0] && k.at[1] === m.at[1] && k.i === 0, JSON.stringify([m.at, k.at, k.i]));
+      const buttons = await p.evaluate(() => [...document.querySelectorAll('.figv-read button:not([hidden]), .pswp__button--figv-cal')].map(b => { const q = b.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height), q.left >= 0 && q.right <= innerWidth]; }));
+      const bars = await p.evaluate(() => [...document.querySelectorAll('.pswp__top-bar > *')].filter(e => e.getBoundingClientRect().width).every(e => { const q = e.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth; }));
+      ok(name + ': its buttons are 44 px and on the screen, and the viewer\'s bar still fits', buttons.length === 2 && buttons.every(b => b[0] >= 44 && b[1] >= 44 && b[2]) && bars, JSON.stringify(buttons));
+      /* A picture still being decoded has no width yet (PhotoSwipe puts it in only then on Safari). */
+      await p.click('.pswp__button--figv-cal'); await p.evaluate(() => { figPs.next(); }); await still();
+      for (const when of ['not measured before', 'come back to']) {
+        await p.evaluate(() => { figPs.currSlide.content.element.style.display = 'none'; }); await p.click('.pswp__button--figv-cal'); await p.waitForTimeout(700);
+        await p.evaluate(() => { figPs.currSlide.content.element.style.display = ''; });
+        const laid = await settled(p, () => { const r = figPs.currSlide.content.element.getBoundingClientRect(), L = [...document.querySelectorAll('.figv-line')]; return L.length === 2 && L.every(l => { const x = l.getBoundingClientRect().left; return x > r.left + 10 && x < r.right - 10; }); }, { label: 'the lines to be on a figure that came late' }).then(() => true, () => false);
+        ok(name + ': on a figure ' + when + ' whose picture comes late, the lines wait for it and then stand on it', laid, JSON.stringify((await see()).at));
+        if (when !== 'come back to') await p.click('.pswp__button--figv-cal');
+      }
+      const other = await see();
+      ok(name + ': the next figure has lines of its own, and no scale', other.i === 1 && other.on && !/ms/.test(other.says), JSON.stringify(other));
+      await p.locator('.figv-line').first().focus(); await p.keyboard.press('Escape'); const put = await see();
+      const back = await p.evaluate(() => document.activeElement.className);
+      ok(name + ': Escape puts them away and leaves the figure open, the keyboard on their button', !put.on && put.open && /figv-cal/.test(back), JSON.stringify([put.on, put.open, back]));
+      await p.keyboard.press('Escape'); ok(name + ': and Escape again closes it', await settled(p, () => !document.querySelector('.pswp--open'), { label: 'the figure to close' }).then(() => true, () => false));
+    });
+  }
+
   head('no stray errors');
   ok('no console or page errors across the run', errors.length === 0, errors.slice(0, 3).join(' | '));
 

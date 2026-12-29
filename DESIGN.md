@@ -182,6 +182,8 @@ line. It keeps its place whatever changes below it, and stands clear of the hear
 
 ### Options
 Full-width rows with a letter badge, in the stem's size at every width. After answering, the right one and the chosen one say so in words as well as colour.
+One ruled out before answering is struck through and muted, its letter ringed with dashes. A tap on it only puts it back, never
+answers.
 
 ### Chips
 Quiet pills for asides: how sure, and why it was missed. Smaller type than an option, the same press area.
@@ -210,6 +212,8 @@ scrolled down, and is not drawn on Results or a mock's report.
 ### Instruments
 A lab's card is paper with a dark monitor on it, drawing that lab's own signal in its own hue. Dark is for the instrument;
 the name and what it is for are on the paper.
+Calipers over a figure are one blue with a white edge, on white paper or black film, and say no time until the reader has set
+the scale.
 
 ## Do's and Don'ts
 

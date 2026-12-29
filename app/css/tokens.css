@@ -93,7 +93,7 @@ html[data-focus="1"]{--navh:0px}
   --voice-signal:#5EEAD4;--voice-action-ink:#0B1B33;
   --voice-listening:#EF4444;--voice-listening-ring:#FCA5A5;
   /* Figure viewer and diagnostics. Figure paper stays white in every theme. */
-  --figure-viewer-bg:#060E1C;--figure-paper:#fff;
+  --figure-viewer-bg:#060E1C;--figure-paper:#fff;--figure-caliper:#1D4ED8;
   --self-test-bg:#0F1B2E;--self-test-pass-ink:#5EEAD4;--self-test-fail-ink:#FDA4AF;
   /* Navigation focus, the Apex button ring, and branded header icons. */
   --nav-focus-ring:#38BDF8;

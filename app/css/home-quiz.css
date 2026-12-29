@@ -127,6 +127,11 @@ html [data-home="focus"] .story-rail{display:none}
 @media (hover:hover){.opt:hover:not(:disabled){border-color:var(--teal);background:var(--teal4);box-shadow:var(--shadow-glow)}}
 .opt:active:not(:disabled){transform:scale(.99)}
 .opt:disabled{cursor:default}
+/* Ruled out before answering (src/app/strikeout.js): held, or Shift and its letter. No menu or text selection under a held finger. */
+.opt:not(:disabled){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.opt.struck .opt-text{text-decoration:line-through;color:var(--muted)}
+.opt.struck.correct .opt-text{text-decoration:none;color:inherit}
+.opt.struck .opt-letter{color:var(--muted);border-style:dashed}
 .opt-letter{font-weight:700;font-size:var(--t-tiny);min-width:26px;height:26px;border-radius:var(--r3);
   background:var(--bg);color:var(--muted);display:flex;align-items:center;justify-content:center;
   flex-shrink:0;margin-top:1px;transition:all .15s;border:1.5px solid var(--border);
@@ -250,6 +255,7 @@ html [data-home="focus"] .story-rail{display:none}
 /* Keys are offered only to a reader who has pressed one: an iPad with no keyboard showed "Press A to answer" to a
    finger. The page sets data-keys on the first key pressed outside a text field, and keeps it on the device (app/systole.html). */
 html:not([data-keys]) .kb-keys{display:none}
+html[data-keys] .kb-touch{display:none}   /* the keys' line says it */
 kbd{background:var(--card);border:1px solid var(--border);border-bottom:2px solid var(--border3);
   border-radius:5px;padding:var(--s0) 7px;font-family:var(--font-mono);font-size:var(--t-tiny);
   box-shadow:var(--e1)}

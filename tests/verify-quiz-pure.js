@@ -717,7 +717,7 @@ head('the figure zoom and the keys (docs/ROADMAP.md, E1)');
   const page = blankComments(raw), count = t => page.split(t).length - 1;
   ok('the page keeps toggleZoom() as one line, and installs the keys once, where its listener was', count('function toggleZoom(i){ QuizScreen.zoom(document,i,QUIZ_KEYS_ENV); }') === 1 && count('QuizScreen.installKeys(document,QUIZ_KEYS_ENV);') === 1
      && page.indexOf('QuizScreen.installKeys(document,QUIZ_KEYS_ENV);') > page.indexOf('const QUIZ_KEYS_ENV={') && page.indexOf('QuizScreen.installKeys(document,QUIZ_KEYS_ENV);') < page.indexOf('let lastTap=0;') && count('let lastTap=0;') === 1);
-  const ENV = 'const QUIZ_KEYS_ENV={state:()=>S,viewer:()=>figPs,mockKey:ev=>mockKey(ev),flag:()=>toggleFlag(),next:()=>nextQ(),prev:()=>prevQ(),\n  select:i=>selectOpt(i),rate:g=>rateReview(g)};';
+  const ENV = 'const QUIZ_KEYS_ENV={state:()=>S,viewer:()=>figPs,mockKey:ev=>mockKey(ev),flag:()=>toggleFlag(),next:()=>nextQ(),prev:()=>prevQ(),\n  select:i=>selectOpt(i),rate:g=>rateReview(g),strike:(ev,i)=>strike(ev,i)};';
   ok('the env lends the page\'s figPs and the handlers a tap calls, by name', count(ENV) === 1, count(ENV) + ' env line(s)');
   const GONE = ["S.zoomed = (S.zoomed===i) ? -1 : i;", "if(S.screen==='mock'){ mockKey(ev); return; }", "const idx='abcde'.indexOf(ev.key.toLowerCase());"];
   ok('and the bodies are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.map(t => t.slice(0, 22) + ':' + count(t)).join(' '));

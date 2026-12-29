@@ -121,7 +121,8 @@
      installKeys(doc, env)    one keydown listener on doc: nothing from a text field, the Apex conversation or its
                               session, or while the figure viewer or a related question is open; on the mock block, the
                               block's own keys (by the page's mockKey()); on the quiz, F flags (once, however long it is
-                              held), and A to E choose before answering; afterwards Space and Enter move on, but not on
+                              held), and A to E choose before answering, or with Shift rule an option out (env.strike(ev, i), src/app/strikeout.js);
+                              afterwards Space and Enter move on, but not on
                               a focused control, which keeps its own, nor while a review's answer waits for its
                               rating, which 1 to 4 give it (Again, Hard, Good, Easy; 1 alone for a miss answered
                               Certain); the arrows move either way
@@ -225,8 +226,10 @@ function screenHtml(S, LOG, kit){
      commentary's own are not beside the question at all, before or after: they are under the commentary, once it shows. */
   const late=figsWaiting(q).length, all=q.img&&IMGS[q.id]?IMGS[q.id].length:0, hasFigs=all>late;
 
+  /* An option ruled out before answering, struck through and said to be (src/app/strikeout.js). */
+  const SO=root.StrikeOut, struck=i=>!!SO&&SO.has(S,i);
   const opts=q.o.map((o,i)=>{
-    let cls='opt'+(q.imgopt?' img-opt':'');
+    let cls='opt'+(q.imgopt?' img-opt':'')+(struck(i)?' struck':'');
     let pctEl='';
     if(answered){
       if(i===q.ci)cls+=' correct';
@@ -235,10 +238,10 @@ function screenHtml(S, LOG, kit){
       if(typeof o.p==='number') pctEl=`<span class="opt-pct" style="color:${col}">${o.p}%</span>`;
     }
     const verdict=answered && (i===q.ci || i===selected)
-      ? `<span class="opt-verdict">${i===q.ci?(i===selected?'Correct · Your answer':'Correct'):'Your answer'}</span>` : '';
+      ? `<span class="opt-verdict">${i===q.ci?(i===selected?'Correct · Your answer':struck(i)?'Correct · You had ruled this out':'Correct'):'Your answer'}</span>` : '';
     return `<button class="${cls}" ${answered?'disabled':''} data-idx="${i}" type="button"
       aria-pressed="${answered&&i===selected}" style="--acc:var(--teal)">
-      <span class="opt-letter">${e(o.l)}</span>
+      <span class="opt-letter">${e(o.l)}</span>${SO?SO.out(S,i):''}
       <span class="opt-copy"><span class="opt-text">${e(o.t)}</span>${verdict}</span>${pctEl}</button>`;
   }).join('');
 
@@ -292,7 +295,7 @@ function screenHtml(S, LOG, kit){
   const isMobile=window.innerWidth<768;
   const letters=q.o.map(o=>`<kbd>${e(o.l)}</kbd>`).join('');
   const kbHint=!answered
-    ?`<div class="kb-hint kbd-row${isMobile?'':' kb-keys'}">${isMobile?'Tap to answer':`Press ${letters} to answer · <kbd>←</kbd> <kbd>→</kbd> to move · <kbd>F</kbd> to flag`}</div>`
+    ?`<div class="kb-hint kbd-row${isMobile?'':' kb-keys'}">${isMobile?`Tap to answer${SO&&SO.hint(S)?' · hold an option to rule it out':''}`:`Press ${letters} to answer · <kbd>Shift</kbd> and a letter to rule it out · <kbd>←</kbd> <kbd>→</kbd> to move · <kbd>F</kbd> to flag`}</div>${!isMobile&&SO&&SO.hint(S)?'<div class="kb-hint kb-touch">Hold an option to rule it out</div>':''}`
     :reviewing?`<div class="kb-hint${isMobile?'':' kb-keys'}">${isMobile?'Rate it to continue':`Rate it to continue: ${certainMiss?'<kbd>1</kbd> for Again':'<kbd>1</kbd> Again to <kbd>4</kbd> Easy'} · <kbd>F</kbd> to flag`}</div>`   /* no Next until it is rated */
     :`<div class="kb-hint${isMobile?'':' kb-keys'}">${isMobile?'Tap Next to continue':'Press <kbd>Enter</kbd> or <kbd>Space</kbd> for next · <kbd>F</kbd> to flag'}</div>`;
 
@@ -573,7 +576,7 @@ function installKeys(doc,env){
     }
     const idx='abcde'.indexOf(ev.key.toLowerCase());
     const n=S.questions[S.qIdx]?S.questions[S.qIdx].o.length:0;
-    if(idx>-1&&idx<n){ev.preventDefault();env.select(idx);return;}
+    if(idx>-1&&idx<n){ev.preventDefault();if(!(env.strike&&env.strike(ev,idx))) env.select(idx);return;}
     if(ev.key==='ArrowRight'){ev.preventDefault();env.next();}
     if(ev.key==='ArrowLeft'){ev.preventDefault();env.prev();}
   });
