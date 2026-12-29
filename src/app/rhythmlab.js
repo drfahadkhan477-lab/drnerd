@@ -97,8 +97,7 @@ function screenHtml(p){
   const r=RHYTHMS[labKind];
   return `<div class="home-wrap anim-fade">
     <button class="btn sb-back" type="button" data-action="goLabs">${icon('arrow-left','icon-sm')} Labs</button>
-    <header class="page-head"><span class="page-eyebrow">${icon('activity','icon-sm')} Labs</span>
-      <h1 class="page-title">Rhythm Lab</h1>
+    <header class="page-head"><h1 class="page-title">Rhythm Lab</h1>
       <p class="page-sub">Live waveforms — tap a rhythm to morph the trace</p></header>
     <nav class="lab-sections" aria-label="Rhythm Lab sections">
       <a href="#labRhythm">Rhythm</a><a href="#labLoop">Loop</a>

@@ -141,9 +141,6 @@ html[data-focus="1"]{--navh:0px}
   /* Radius & shadows */
   --r:16px;--r2:12px;--r3:8px;
   --pill:999px;   /* chips, the score and Apex: past half of any height they have, so the ends are round */
-  --shadow-sm:0 1px 3px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04);
-  --shadow:0 2px 6px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.06);
-  --shadow-md:0 4px 12px rgba(0,0,0,.08),0 16px 40px rgba(0,0,0,.08);
   --shadow-glow:0 0 0 3px rgba(14,165,233,.15);
   /* Typography */
   --font-sans:'DM Sans',system-ui,sans-serif;
@@ -178,10 +175,10 @@ html[data-theme="dark"]{color-scheme:dark}
 
 /* Navigation glass */
 :root{--card-glass:var(--card);--gl-shine:rgba(255,255,255,.62);--gl-rim:rgba(255,255,255,.85);
-  --gl-edge:rgba(15,23,42,.07);--gl-sweep:rgba(255,255,255,.55);--gl-lift:0 6px 18px rgba(8,15,30,.18);
+  --gl-edge:rgba(15,23,42,.07);--gl-sweep:rgba(255,255,255,.55);
   --gl-blur:blur(14px) saturate(1.6);--gl-ease:cubic-bezier(.2,.8,.2,1)}
-html[data-theme="dark"]{--gl-shine:rgba(255,255,255,.10);--gl-rim:rgba(255,255,255,.16);--gl-edge:rgba(255,255,255,.06);--gl-sweep:rgba(255,255,255,.16);--gl-lift:0 6px 18px rgba(0,0,0,.42)}
-@media (prefers-color-scheme:dark){html:not([data-theme]){--gl-shine:rgba(255,255,255,.10);--gl-rim:rgba(255,255,255,.16);--gl-edge:rgba(255,255,255,.06);--gl-sweep:rgba(255,255,255,.16);--gl-lift:0 6px 18px rgba(0,0,0,.42)}}
+html[data-theme="dark"]{--gl-shine:rgba(255,255,255,.10);--gl-rim:rgba(255,255,255,.16);--gl-edge:rgba(255,255,255,.06);--gl-sweep:rgba(255,255,255,.16);}
+@media (prefers-color-scheme:dark){html:not([data-theme]){--gl-shine:rgba(255,255,255,.10);--gl-rim:rgba(255,255,255,.16);--gl-edge:rgba(255,255,255,.06);--gl-sweep:rgba(255,255,255,.16);}}
 
 /* Explicit Daylight and Midnight */
 /* ═══ v2 ADDITIONS ═══ */
@@ -307,7 +304,7 @@ html[data-theme="dark"][data-palette="nocturne"]{
   --shadow-glow:0 0 0 3px rgba(167,139,250,.28);
   --glass:rgba(28,23,53,.72);
   --gl-shine:rgba(196,181,253,.12);--gl-rim:rgba(196,181,253,.24);--gl-edge:rgba(167,139,250,.16);
-  --gl-sweep:rgba(196,181,253,.18);--gl-lift:0 8px 24px rgba(8,4,24,.55);
+  --gl-sweep:rgba(196,181,253,.18);
   --hero-a:#1A1533;--hero-b:#2A2160;--hero-c:#130E28;
   --hero-edge:rgba(167,139,250,.26);
   --aura-1:rgba(167,139,250,.24);--aura-2:rgba(139,92,246,.20);--aura-3:rgba(236,72,153,.12);
@@ -329,7 +326,7 @@ html[data-theme="dark"][data-palette="monitor"]{
   --shadow-glow:0 0 0 3px rgba(45,212,191,.28);
   --glass:rgba(14,30,24,.72);
   --gl-shine:rgba(94,234,212,.10);--gl-rim:rgba(94,234,212,.22);--gl-edge:rgba(45,212,191,.14);
-  --gl-sweep:rgba(94,234,212,.16);--gl-lift:0 8px 24px rgba(0,10,6,.55);
+  --gl-sweep:rgba(94,234,212,.16);
   --hero-a:#0A1F16;--hero-b:#103828;--hero-c:#07160F;
   --hero-edge:rgba(45,212,191,.26);
   --aura-1:rgba(45,212,191,.24);--aura-2:rgba(94,234,212,.18);--aura-3:rgba(16,185,129,.14);
@@ -372,7 +369,7 @@ html[data-theme="dark"][data-palette="flexokidark"]{
   --shadow-glow:0 0 0 3px rgba(58,169,159,.28);
   --glass:rgba(28,27,26,.76);
   --gl-shine:rgba(206,205,195,.08);--gl-rim:rgba(206,205,195,.18);--gl-edge:rgba(58,169,159,.14);
-  --gl-sweep:rgba(206,205,195,.12);--gl-lift:0 8px 24px rgba(0,0,0,.55);
+  --gl-sweep:rgba(206,205,195,.12);
   --hero-a:#1C1B1A;--hero-b:#20302D;--hero-c:#100F0F;
   --hero-edge:rgba(58,169,159,.24);
   --aura-1:rgba(58,169,159,.20);--aura-2:rgba(208,162,21,.14);--aura-3:rgba(209,77,65,.10);
@@ -409,7 +406,7 @@ html[data-theme="dark"][data-palette="mocha"]{
   --shadow-glow:0 0 0 3px rgba(137,180,250,.28);
   --glass:rgba(30,30,46,.76);
   --gl-shine:rgba(205,214,244,.08);--gl-rim:rgba(205,214,244,.18);--gl-edge:rgba(137,180,250,.14);
-  --gl-sweep:rgba(205,214,244,.12);--gl-lift:0 8px 24px rgba(0,0,0,.55);
+  --gl-sweep:rgba(205,214,244,.12);
   --hero-a:#1E1E2E;--hero-b:#2A2B47;--hero-c:#11111B;
   --hero-edge:rgba(137,180,250,.24);
   --aura-1:rgba(137,180,250,.22);--aura-2:rgba(203,166,247,.18);--aura-3:rgba(245,194,231,.12);
@@ -447,7 +444,7 @@ html[data-theme="dark"][data-palette="nordnight"]{
   --shadow-glow:0 0 0 3px rgba(136,192,208,.28);
   --glass:rgba(46,52,64,.78);
   --gl-shine:rgba(216,222,233,.08);--gl-rim:rgba(216,222,233,.18);--gl-edge:rgba(136,192,208,.14);
-  --gl-sweep:rgba(216,222,233,.12);--gl-lift:0 8px 24px rgba(0,0,0,.55);
+  --gl-sweep:rgba(216,222,233,.12);
   --hero-a:#2E3440;--hero-b:#34405A;--hero-c:#242933;
   --hero-edge:rgba(136,192,208,.24);
   --aura-1:rgba(136,192,208,.20);--aura-2:rgba(129,161,193,.16);--aura-3:rgba(180,142,173,.12);
@@ -487,7 +484,7 @@ html[data-theme="dark"][data-palette="ink"]{
   --shadow-glow:0 0 0 3px rgba(201,166,107,.28);
   --glass:rgba(11,11,11,.82);
   --gl-shine:rgba(214,207,194,.08);--gl-rim:rgba(214,207,194,.18);--gl-edge:rgba(201,166,107,.14);
-  --gl-sweep:rgba(214,207,194,.12);--gl-lift:0 8px 24px rgba(0,0,0,.55);
+  --gl-sweep:rgba(214,207,194,.12);
   --hero-a:#0A0A0A;--hero-b:#15120C;--hero-c:#000000;
   --hero-edge:rgba(201,166,107,.24);
   --aura-1:rgba(201,166,107,.14);--aura-2:rgba(160,120,60,.10);--aura-3:rgba(255,255,255,.04);
@@ -513,7 +510,7 @@ html[data-theme="dark"][data-palette="foundry"]{
   --shadow-glow:0 0 0 3px rgba(210,168,90,.28);
   --glass:rgba(30,24,18,.78);
   --gl-shine:rgba(237,227,209,.08);--gl-rim:rgba(237,227,209,.18);--gl-edge:rgba(201,160,78,.16);
-  --gl-sweep:rgba(237,227,209,.12);--gl-lift:0 8px 24px rgba(0,0,0,.55);
+  --gl-sweep:rgba(237,227,209,.12);
   --hero-a:#1E1812;--hero-b:#2E2216;--hero-c:#120D09;
   --hero-edge:rgba(201,160,78,.26);
   --aura-1:rgba(201,160,78,.22);--aura-2:rgba(79,163,143,.16);--aura-3:rgba(168,72,52,.12);
@@ -542,20 +539,17 @@ html[data-theme="dark"]{--glass:rgba(17,30,53,.74)}
   --e1:0 1px 2px rgba(8,15,30,.06),0 1px 3px rgba(8,15,30,.08);
   --e2:0 2px 6px rgba(8,15,30,.08),0 4px 14px rgba(8,15,30,.08);
   --e3:0 6px 18px rgba(8,15,30,.11),0 12px 32px rgba(8,15,30,.10);
-  --e4:0 14px 38px rgba(8,15,30,.16),0 4px 12px rgba(8,15,30,.08);
 }
 html[data-theme="dark"]{
   --e1:0 1px 2px rgba(0,0,0,.22),0 1px 3px rgba(0,0,0,.20);
   --e2:0 2px 8px rgba(0,0,0,.30),0 6px 18px rgba(0,0,0,.22);
   --e3:0 8px 24px rgba(0,0,0,.38),0 16px 40px rgba(0,0,0,.26);
-  --e4:0 18px 46px rgba(0,0,0,.48),0 6px 16px rgba(0,0,0,.30);
 }
 /* Auto on a dark device has no data-theme, and drew the light desk's shadows (verify-cssstates-pure, December 2026). */
 @media(prefers-color-scheme:dark){html:not([data-theme]){
   --e1:0 1px 2px rgba(0,0,0,.22),0 1px 3px rgba(0,0,0,.20);
   --e2:0 2px 8px rgba(0,0,0,.30),0 6px 18px rgba(0,0,0,.22);
   --e3:0 8px 24px rgba(0,0,0,.38),0 16px 40px rgba(0,0,0,.26);
-  --e4:0 18px 46px rgba(0,0,0,.48),0 6px 16px rgba(0,0,0,.30);
 }}
 
 /* Quiet Atlas light desk */
@@ -588,14 +582,14 @@ html[data-theme="dark"] .pearl-card{--pk-violet:#C4B5FD;--pk-violet-bg:#1E1535;-
   --lab-rhythm-mid:#0F4C5C;--lab-rhythm-end:#0F766E;--lab-echo-mid:#3B1D7A;--lab-echo-end:#6D28D9;
   --lab-practice-mid:#881337;--lab-practice-end:#BE123C;--lab-sessions-mid:#78350F;--lab-sessions-end:#92400E;
   --lab-apex-mid:#3B1D7A;--lab-apex-end:#7C3AED}
-.lab-rhythm{--lab-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-rhythm-mid) 55%,var(--lab-rhythm-end) 100%);--lab-glow:var(--lab-rhythm-end)}
-.lab-echo{--lab-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-echo-mid) 55%,var(--lab-echo-end) 100%);--lab-glow:var(--lab-echo-end)}
-.lab-practice{--lab-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-practice-mid) 55%,var(--lab-practice-end) 100%);--lab-glow:var(--lab-practice-end)}
-.lab-sessions{--lab-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-sessions-mid) 55%,var(--lab-sessions-end) 100%);--lab-glow:var(--lab-sessions-end)}
+.lab-rhythm{--lab-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-rhythm-mid) 55%,var(--lab-rhythm-end) 100%)}
+.lab-echo{--lab-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-echo-mid) 55%,var(--lab-echo-end) 100%)}
+.lab-practice{--lab-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-practice-mid) 55%,var(--lab-practice-end) 100%)}
+.lab-sessions{--lab-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-sessions-mid) 55%,var(--lab-sessions-end) 100%)}
 /* Home's Labs and Apex doors, in the Labs cards' gradients (home.css) */
 .home-door-labs,.home-door-apex{--door-ink:#fff}
-.home-door-labs{--door-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-rhythm-mid) 55%,var(--lab-rhythm-end) 100%);--door-glow:var(--lab-rhythm-end)}
-.home-door-apex{--door-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-apex-mid) 55%,var(--lab-apex-end) 100%);--door-glow:var(--lab-apex-end)}
+.home-door-labs{--door-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-rhythm-mid) 55%,var(--lab-rhythm-end) 100%)}
+.home-door-apex{--door-bg:linear-gradient(140deg,var(--lab-ground) 0%,var(--lab-apex-mid) 55%,var(--lab-apex-end) 100%)}
 
 /* Brain illustration colors */
 .brain-hero{--brain-t1:#E6D2F3;--brain-t2:#AE90CF;--brain-t3:#4A3473;--brain-sulcus:rgba(46,18,78,.46);

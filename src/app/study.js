@@ -127,7 +127,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
   const reviewCard=`<button class="feed-card review-card${dueN?' live':''}" data-action="startDue">
     <div class="fc-glow"></div>
     <div class="fc-top">
-      <span class="fc-badge">${dueN?'DUE NOW':'SPACED REPETITION'}</span>
+      <span class="fc-badge">${dueN?'Due now':'Spaced repetition'}</span>
       ${S.reviewStreak>0?`<span class="fc-streak">${S.reviewStreak}d ${icon("flame","icon-sm")}</span>`:''}
     </div>
     <div class="fc-title">${dueN?`${dueN} card${dueN===1?'':'s'} ready`:seenN?'All caught up':'Start your review queue'}</div>
@@ -144,7 +144,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
   const daysLeft=examDaysLeft();
   const planCard=`<div class="feed-card plan-card" id="planCard" role="group" aria-label="Study plan">
     <div class="fc-glow" aria-hidden="true"></div>
-    <div class="fc-top"><span class="fc-badge">${icon('clock')} STUDY PLAN</span>${PACE?`<span class="pace-pill ${PACE[1]}" id="pacePill" data-status="${ready.status}">${PACE[0]}</span>`:''}</div>
+    <div class="fc-top"><span class="fc-badge">${icon('clock')} Study plan</span>${PACE?`<span class="pace-pill ${PACE[1]}" id="pacePill" data-status="${ready.status}">${PACE[0]}</span>`:''}</div>
     <div class="plan-hero">
       <div class="plan-gauge" id="planGauge" role="img" aria-label="Seen ${Math.round(seenF*100)}% of the bank${recallPct==null?'':`, remembering about ${recallPct}% of it today`}">
         <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -177,7 +177,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
   </div>`;
 
   const runCard=_runsShown.length?`<div class="feed-card run-card" id="runCard" role="group" aria-label="Topic runs">
-    <div class="fc-top"><span class="fc-badge">${icon('layers')} TOPIC RUNS</span></div>
+    <div class="fc-top"><span class="fc-badge">${icon('layers')} Topic runs</span></div>
     <div class="fc-title">Same topic, back to back</div>
     <div class="fc-sub">Three to five questions about one thing, from what you most need.</div>
     <div class="run-list">${_runsShown.map((r,i)=>{
@@ -191,7 +191,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
 
 
   const missCard=S.missed.size>0?`<button class="feed-card miss-card" data-action="retryMissed">
-    <div class="fc-top"><span class="fc-badge red">WEAK SPOTS</span></div>
+    <div class="fc-top"><span class="fc-badge red">Weak spots</span></div>
     <div class="fc-title">${S.missed.size} to reclaim</div>
     <div class="fc-sub">Questions you have missed at least once</div>
     <div class="fc-cta">Drill them ${icon('arrow-right','icon-sm')}</div>
@@ -200,14 +200,14 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
   /* The fellow's own marks: the questions flagged to come back to, and the ones written on (src/core/flagset.js). */
   const flagN=flaggedQs().length, annoN=FlagSet.annotated(NOTES,INK,QBYID).length;
   const flagCard=flagN>0?`<div class="feed-card flag-card" id="flagCard" role="group" aria-label="Flagged questions">
-    <div class="fc-top"><span class="fc-badge amber">${icon('flag')} FLAGGED</span></div>
+    <div class="fc-top"><span class="fc-badge amber">${icon('flag')} Flagged</span></div>
     <div class="fc-title" id="flagCount">${e(FlagSet.phrase(flagN))}</div>
     <div class="fc-sub">The ones you marked to come back to. A flag stays until you take it off.</div>
     <button class="flag-go" id="flagGo" type="button" data-action="startFlagged">${icon('play')}<span>Go through them</span></button>
     <button class="flag-quiet${_flagArm?' arm':''}" id="flagClear" type="button" data-action="clearFlags">${_flagArm?'Tap again to clear all '+flagN:'Clear all flags'}</button>
   </div>`:'';
   const annoCard=annoN>0?`<button class="feed-card anno-card" id="annoCard" type="button" data-action="goAnnotations">
-    <div class="fc-top"><span class="fc-badge amber">${icon('pencil')} ANNOTATED</span></div>
+    <div class="fc-top"><span class="fc-badge amber">${icon('pencil')} Annotated</span></div>
     <div class="fc-title">${annoN} question${annoN===1?'':'s'} you wrote on</div>
     <div class="fc-sub">Your sticky notes and pencil marks. Find one by what you wrote.</div>
     <div class="fc-cta">Open them ${icon('arrow-right','icon-sm')}</div>
@@ -234,8 +234,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
       <button class="study-back" type="button" data-action="goHome">${icon('arrow-left','icon-sm')} ${kit.back||'Home'}</button>
     </div>
 
-    <header class="page-head"><span class="page-eyebrow">${icon('book','icon-sm')} Study</span>
-      <h1 class="page-title">Chapters</h1>
+    <header class="page-head"><h1 class="page-title">Chapters</h1>
       <p class="page-sub">${TOTAL_Q} questions across ${CHAPTERS.length} chapters, the review queue
          scheduled by FSRS-5, and the full shuffle.</p></header>
 
@@ -249,7 +248,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
       ${flagCard}
       ${annoCard}
       <button class="feed-card all-card" data-action="startAll">
-        <div class="fc-top"><span class="fc-badge">FULL BANK</span></div>
+        <div class="fc-top"><span class="fc-badge">Full bank</span></div>
         <div class="fc-title">Shuffle all ${TOTAL_Q}</div>
         <div class="fc-sub">Every chapter, random order</div>
         <div class="fc-cta">Start ${icon('arrow-right','icon-sm')}</div>

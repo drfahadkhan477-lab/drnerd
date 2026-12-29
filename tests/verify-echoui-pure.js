@@ -73,7 +73,7 @@ head('the tabs');
      one line. The icons are the page's icon(), handed in; with none, the same heading without them. */
   const IC = (n, c) => '[icon ' + n + ' ' + c + ']';
   const HEAD = '<section class="echo-studio"><button class="btn sb-back" type="button" data-action="goLabs">[icon arrow-left icon-sm] Labs</button>'
-    + '<header class="page-head"><span class="page-eyebrow">[icon echo icon-sm] Labs</span><h1 class="page-title">Echo Studio</h1>'
+    + '<header class="page-head"><h1 class="page-title">Echo Studio</h1>'
     + '<p class="page-sub">Acquire, measure, interpret: explore views, connect findings and practise the arithmetic.</p></header>';
   ok('it opens with the way back to Labs and the shared page heading, its icons the ones handed in', U.screenHtml({}, IC).indexOf(HEAD) === 0, U.screenHtml({}, IC).slice(0, 160));
   ok('with no icon() handed in, the same heading without icons, and nothing undefined', U.screenHtml({}).indexOf(HEAD.replace(/\[icon [^\]]*\] /g, '')) === 0 && !/undefined/.test(U.screenHtml({})), U.screenHtml({}).slice(0, 160));

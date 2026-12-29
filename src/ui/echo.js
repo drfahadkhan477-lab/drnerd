@@ -736,7 +736,7 @@
     return '<section class="echo-studio">' +
       (s.question ? '<button class="btn sb-back" type="button" data-action="echoBack">' + ic('arrow-left', 'icon-sm') + 'Back to the question</button>' :
         '<button class="btn sb-back" type="button" data-action="goLabs">' + ic('arrow-left', 'icon-sm') + 'Labs</button>') +
-      '<header class="page-head"><span class="page-eyebrow">' + ic('echo', 'icon-sm') + 'Labs</span><h1 class="page-title">Echo Studio</h1>' +
+      '<header class="page-head"><h1 class="page-title">Echo Studio</h1>' +
       '<p class="page-sub">Acquire, measure, interpret: explore views, connect findings and practise the arithmetic.</p></header>' +
       '<p class="echo-edu" role="note">Educational Simulation Only — Not for Clinical Diagnosis</p>' +
       tabsHtml(active) +

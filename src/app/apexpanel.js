@@ -554,7 +554,7 @@ function reviewSharing(message,decide){
   notice.setAttribute('aria-labelledby','apexSharingTitle');
   notice.innerHTML='<h3 id="apexSharingTitle"></h3><p></p><p></p>'+
     '<button type="button" class="btn" id="cancelApexSharing">Cancel</button> '+
-    '<button type="button" class="btn" id="allowApexSharing">Allow for this session</button>';
+    '<button type="button" class="btn btn-next" id="allowApexSharing">Allow for this session</button>';
   const lines=message.split('\n\n');
   notice.querySelectorAll('h3,p').forEach((el,i)=>{el.textContent=lines[i];});
   function finish(allowed){
@@ -582,7 +582,7 @@ function reviewChange(draft,source,controller){
     card.setAttribute('aria-labelledby','apexChangeTitle');
     card.innerHTML='<h3 id="apexChangeTitle"></h3><p></p><div></div><p></p>'+
       '<button class="btn" type="button" id="rejectApexChange">Reject</button> '+
-      '<button class="btn" type="button" id="approveApexChange"></button>';
+      '<button class="btn btn-next" type="button" id="approveApexChange"></button>';
     const note=draft.name==='save_reference_note', remove=draft.name==='forget';
     const action=note?'Save reference note':remove?'Delete memory':'Save memory';
     card.querySelector('h3').textContent=action+'?';

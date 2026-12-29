@@ -142,7 +142,8 @@ Cool paper and navy ink, one blue for action, and three signal colours that neve
 - **Display and headline** (`--t-display`, `--t-h1`): greetings, screen names, a score.
 - **Title** (`--t-lead`): a card's heading.
 - **Body** (`--t-body`): stems, explanations and notes, scaled by the reader's text size.
-- **Label** (`--t-meta`, `--t-tiny`): controls and support. Never what the reader came to read.
+- **Label** (`--t-meta`, `--t-tiny`): controls and support, written as a sentence and not in capitals.
+  Never what the reader came to read. A label that says what the heading under it says is left out.
 
 **The Own Face Rule.** Every control is drawn in the app's typefaces. A browser's default face in a button is a defect.
 
@@ -155,20 +156,23 @@ in the same order. Every header control stays inside the bar at every width.
 
 ## Elevation & Depth
 
-Soft, offset shadows in steps (`--e1` to `--e4`): a card rests low, a floating control sits high. Glass blurs what is behind
-navigation, options and secondary buttons, within the budget `tests/verify-glassbudget.js` holds. Contrast draws borders in its place.
+Soft, offset shadows in three steps: resting (`--e1`), raised (`--e2`), floating (`--e3`); a hover goes up one. Glass blurs what
+is behind navigation and options, within the budget `tests/verify-glassbudget.js` holds. Contrast draws borders in its place.
 
 **The Clear Glass Rule.** No tint, sheen or wash is drawn over text to be read. It goes behind.
 
 ## Shapes
 
 Rounded, in three steps: cards (`--r`), controls (`--r2`), small marks (`--r3`). Pills are for chips, the score and Apex.
+`tests/verify-sizes-pure.js` refuses any other corner of 7px or more, and any other falling shadow.
 A question card's leading edge is the accent, whatever its chapter.
 
 ## Components
 
 ### Buttons
-Firm and plain. One primary per screen, filled in action blue; the rest are card-coloured with a border. Results leads with
+Firm, plain and flat: no sheen, no blur. Four kinds: one primary per screen, filled in action blue (`.btn-next`); the rest
+card-coloured with a border, which is what a bare `.btn` is; a text button for an aside; and `.btn-danger` for what cannot be
+undone. Results leads with
 retrying the session's misses when it had any, and with Home after one without. A press scales down
 slightly. Keyboard focus draws one accent ring.
 

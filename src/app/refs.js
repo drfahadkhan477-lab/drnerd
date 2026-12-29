@@ -120,8 +120,7 @@ function screenHtml(REF, kit){
   const rows=drawn.map(refCard).join('')+(viewed?'':refPager(sorted.length-drawn.length));
   return `<div class="home-wrap anim-fade">
     <button class="btn sb-back" type="button" data-action="goLabs">${icon('arrow-left','icon-sm')} Labs</button>
-    <header class="page-head"><span class="page-eyebrow">${icon('folder','icon-sm')} Reference library</span>
-      <h1 class="page-title">Reference notes</h1>
+    <header class="page-head"><h1 class="page-title">Reference notes</h1>
       <p class="page-sub">Notes here are searched alongside the bank's commentary and handed to Apex as context, so the tutor teaches from your understanding.</p></header>
     <div class="ref-new"${viewed&&!refEditing?' hidden style="display:none"':''}>
       <input id="refT" placeholder="Title — e.g. Cardiac amyloidosis: red flags">
@@ -129,9 +128,9 @@ function screenHtml(REF, kit){
       <textarea id="refB" rows="6" placeholder="Write the concept in your own words. Summarising what you read is where the learning happens — and it gives the tutor your framing to build on."></textarea>
       <div class="ref-btns">
         <button class="btn btn-next" data-action="refSave">${refEditing?'Save changes':'Add note'}</button>
-        ${refEditing?`<button class="btn" style="background:var(--card);border:1.5px solid var(--border);color:var(--muted)" data-action="refCancel">Cancel</button>`:''}
-        <button class="btn" style="background:var(--card);border:1.5px solid var(--border);color:var(--muted)" data-action="refImportText">${icon('upload','icon-sm')} Import .md / .txt / .json</button>
-        <button class="btn" style="background:var(--card);border:1.5px solid var(--border);color:var(--muted)" data-action="refExport">${icon('download','icon-sm')} Export notes</button>
+        ${refEditing?`<button class="btn" data-action="refCancel">Cancel</button>`:''}
+        <button class="btn" data-action="refImportText">${icon('upload','icon-sm')} Import .md / .txt / .json</button>
+        <button class="btn" data-action="refExport">${icon('download','icon-sm')} Export notes</button>
       </div>
       <div class="ref-hint">Bold a phrase in a sentence to practise recalling it. Markdown files split on <code>#</code> headings — one note per section. Nothing you write leaves this device except as context on your own API calls.</div>
     </div>

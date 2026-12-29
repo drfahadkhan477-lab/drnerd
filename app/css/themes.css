@@ -1,33 +1,33 @@
 .icon-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:var(--ink-on-dark);
-  width:36px;height:36px;border-radius:10px;font-size:var(--t-body);cursor:pointer;display:flex;
+  width:36px;height:36px;border-radius:var(--r2);font-size:var(--t-body);cursor:pointer;display:flex;
   align-items:center;justify-content:center;transition:background .18s var(--ease)}
 .icon-btn:active{background:rgba(255,255,255,.26)}
 .theme-wrap{position:relative}
-.theme-menu-h{font-size:var(--t-tiny);font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+.theme-menu-h{font-size:var(--t-tiny);font-weight:700;
   color:var(--muted);padding:6px 9px var(--s1)}
 .theme-opt{display:flex;align-items:center;gap:10px;width:100%;padding:var(--s2) 9px;border:none;
-  background:none;border-radius:9px;cursor:pointer;text-align:left;color:var(--text);
+  background:none;border-radius:var(--r3);cursor:pointer;text-align:left;color:var(--text);
   font-family:inherit;font-size:var(--t-meta);font-weight:600;transition:background .13s var(--ease)}
 @media(hover:hover){.theme-opt:hover{background:var(--border2)}}
 .theme-opt.on{background:color-mix(in srgb,var(--teal) 12%,transparent)}
 /* The older spelling of the color-mix() above: see the note in app/css/cardiac.css. */
 @supports not (color:color-mix(in srgb,red,blue)){.theme-opt.on{background:var(--teal4)}}
-.theme-sw{width:22px;height:22px;border-radius:7px;flex:none;border:1px solid rgba(255,255,255,.14);
+.theme-sw{width:22px;height:22px;border-radius:var(--r3);flex:none;border:1px solid rgba(255,255,255,.14);
   background:linear-gradient(135deg,var(--swatch-bg) 0 55%,var(--swatch-accent) 55% 100%);
   box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
 .theme-sw i{display:none}
 /* Settings (docs/DESIGN-PLAN.md, D3): the themes on four shelves, each a tile with a small drawing of Home in its own
    colours, read from the swatch tokens in tokens.css: the ground, the hero and the question of the day on cards, the
    accent, and the Brain, Labs and Apex doors. A fixed height, not aspect-ratio, which the floor does not read. */
-#generalSettings .theme-shelf-h{margin:var(--s3) var(--s0) 6px;font-size:var(--t-tiny);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#generalSettings .theme-shelf-h{margin:var(--s3) var(--s0) 6px;font-size:var(--t-tiny);font-weight:700;color:var(--muted)}
 #settingsThemes .theme-shelf:first-child{display:block}
 #settingsThemes .theme-shelf:first-child .theme-opt{display:flex;gap:var(--s3);align-items:center;padding:var(--s2) 10px}
 #settingsThemes .theme-shelf:first-child .theme-sw{width:96px;height:50px}
 #settingsThemes .theme-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:var(--s2)}
 #settingsThemes .theme-opt{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px var(--s1);padding:6px 6px var(--s2);
-  border:1px solid var(--border2);border-radius:14px}
+  border:1px solid var(--border2);border-radius:var(--r2)}
 #settingsThemes .theme-opt.on{border-color:var(--teal)}
-#settingsThemes .theme-sw{grid-column:1/-1;position:relative;width:auto;height:64px;border-radius:9px;overflow:hidden;
+#settingsThemes .theme-sw{grid-column:1/-1;position:relative;width:auto;height:64px;border-radius:var(--r3);overflow:hidden;
   background:var(--swatch-bg);border-color:var(--border2);box-shadow:none}
 #settingsThemes .theme-sw i{display:block;position:absolute;border-radius:4px}
 #settingsThemes .pv-hero{left:6%;top:9%;width:36%;height:56%;
@@ -48,10 +48,10 @@
 /* Auto's pairs (D4): each the two themes it follows the device between, light then dark, and its name. */
 #settingsAutoPair .pair-opt small{display:block;margin-top:3px;font-size:var(--t-meta);font-weight:400;line-height:1.35;color:var(--muted)}
 #settingsAutoPair{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s2);margin-bottom:var(--s3)}
-.pair-opt{display:flex;align-items:center;gap:var(--s2);min-height:44px;padding:6px var(--s2);border:1px solid var(--border2);border-radius:14px;
+.pair-opt{display:flex;align-items:center;gap:var(--s2);min-height:44px;padding:6px var(--s2);border:1px solid var(--border2);border-radius:var(--r2);
   background:none;color:var(--text);font:inherit;font-size:var(--t-meta);font-weight:600;text-align:left;cursor:pointer}
 .pair-opt.on{border-color:var(--teal);background:var(--teal4)}
-.pair-sw{display:flex;flex:none;border-radius:7px;overflow:hidden;border:1px solid var(--border2)}
+.pair-sw{display:flex;flex:none;border-radius:var(--r3);overflow:hidden;border:1px solid var(--border2)}
 .pair-half{display:block;width:14px;height:24px;background:linear-gradient(160deg,var(--swatch-bg) 0 62%,var(--swatch-accent) 62% 100%)}
 .pair-opt:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px}
 .theme-opt .tk{flex:1 1 auto}
@@ -64,8 +64,7 @@
 .notice b{font-weight:700}
 .exp-trunc{margin-top:var(--s3);padding-top:10px;border-top:1px dashed var(--border);
   font-size:var(--t-tiny);color:var(--muted);font-style:italic}
-.src-badge{display:inline-flex;align-items:center;gap:var(--s1);font-size:var(--t-tiny);font-weight:700;
-  letter-spacing:.03em;text-transform:uppercase;color:var(--green-ink);
+.src-badge{display:inline-flex;align-items:center;gap:var(--s1);font-size:var(--t-tiny);font-weight:700;color:var(--green-ink);
   background:var(--green-bg);border:1px solid var(--green-b);
   padding:3px var(--s2);border-radius:var(--pill);margin-left:var(--s2);vertical-align:middle}
 .q-imgnote{font-size:var(--t-meta);color:var(--muted);margin-top:var(--s2);font-style:italic}

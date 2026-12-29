@@ -94,8 +94,8 @@ function screenHtml(S, CH_COLORS, CH_SHORT, kit){
     ${rows?`<div class="section-label">This block, by chapter</div><div class="ch-perf">${rows}</div>`:''}
     <div class="results-btns">
       ${missed?`<button class="btn btn-next" type="button" data-action="mockReview" data-mode="missed">${icon('repeat','icon-sm')} Review the ${missed} to learn from</button>`:''}
-      <button class="btn" type="button" style="background:var(--card);border:1.5px solid var(--border);color:var(--muted)" data-action="mockReview" data-mode="all">Review all ${g.n}</button>
-      <button class="btn" type="button" style="background:var(--card);border:1.5px solid var(--border);color:var(--muted)" data-action="goSessions">${icon('arrow-left','icon-sm')} Back to Sessions</button>
+      <button class="btn" type="button" data-action="mockReview" data-mode="all">Review all ${g.n}</button>
+      <button class="btn" type="button" data-action="goSessions">${icon('arrow-left','icon-sm')} Back to Sessions</button>
     </div>
   </div>`;
 }
