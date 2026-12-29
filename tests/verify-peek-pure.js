@@ -77,7 +77,7 @@ head('a question not tried yet keeps its answer until asked');
 
 head('the card and its two ways out');
 {
-  ok('a dialog named Question from your bank, since Results opens it too', card.includes('class="peek-card" role="dialog" aria-label="Question from your bank"'));
+  ok('a dialog named Question from your bank, since Results opens it too', card.includes('class="peek-card" role="dialog" aria-label="Question from your bank" aria-modal="true"'));
   ok('Close is closePeek, named for a screen reader', /aria-label="Close" data-action="closePeek">\[x:icon-sm\]<\/button>/.test(card));
   ok('Go to this question is jumpTo with the question\'s id', /data-action="jumpTo" data-qid="[^"]+">Go to this question \[arrow-right:icon-sm\]<\/button>/.test(card));
   let none; try { none = P.cardHtml({ id: 'x', ch: 'C', n: 1, s: 'S', ex: 'E' }, KIT); } catch (err) { none = 'threw ' + err.message; }

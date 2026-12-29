@@ -28,7 +28,7 @@
                                    was open closed, #peek made once on the body and opened with the card; a tap on its
                                    backdrop or Escape closes it (env.closePeek),
                                    its answer shown if env.seen(id) says it has been tried, the Escape listener kept in the page's
-                                   peekKeyHandler. The keyboard goes to its Close, and back to what opened it when it is
+                                   peekKeyHandler. The keyboard goes to its Close, stays in the card, and goes back to what opened it when it is
                                    closed from inside. An id the bank does not have opens nothing.
 
    cardHtml is pure: no DOM, no clock, no storage. close and open reach only what env hands them. ES2015; Safari 13.4 is the floor
@@ -39,7 +39,7 @@
 
 function cardHtml(q, kit){
   const e = kit.e, icon = kit.icon, opts = Array.isArray(q.o) ? q.o : [], right = kit.shown ? q.ci : -1;
-  return `<div class="peek-card" role="dialog" aria-label="Question from your bank">
+  return `<div class="peek-card" role="dialog" aria-label="Question from your bank" aria-modal="true">
       <div class="peek-head">
         <div><div class="peek-ch">${e(q.ch)} · item ${e(String(q.n))}</div>
              <div class="peek-sub">from your question bank</div></div>
@@ -95,7 +95,10 @@ function open(id,env){
   wrap.__from=from;
   const shut=wrap.querySelector&&wrap.querySelector('[data-action="closePeek"]'); if(shut&&shut.focus) shut.focus({preventScroll:true});
   wrap.onclick=ev=>{ if(ev.target===wrap) env.closePeek(); };
-  env.peekKeyHandler=ev=>{if(ev.key==='Escape'){ev.preventDefault();env.closePeek();}};
+  /* Tab goes round the card: the page behind it is covered. */
+  env.peekKeyHandler=ev=>{if(ev.key==='Escape'){ev.preventDefault();env.closePeek();}
+    if(ev.key==='Tab'){ const f=[...wrap.querySelectorAll('button,a[href]')], end=ev.shiftKey?f[0]:f[f.length-1], at=document.activeElement;
+      if(f.length&&(at===end||!wrap.contains(at))){ ev.preventDefault(); (ev.shiftKey?f[f.length-1]:f[0]).focus(); } }};
   document.addEventListener('keydown',env.peekKeyHandler);
 }
 

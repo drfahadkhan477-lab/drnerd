@@ -319,6 +319,11 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     ok('and under the buttons it lists those two, by how they begin', list.map(x => x.id).join() === [deck[1], deck[3]].join() && list.every(x => x.says && x.h >= 44), JSON.stringify(list));
     await page.locator('.results-missed .hit').nth(1).focus(); await page.keyboard.press('Enter');
     const card = await page.evaluate(id => ({ up: !!document.querySelector('#peek.peek-open'), it: document.querySelector('#peek [data-action="jumpTo"]')?.dataset.qid === id, answer: !!document.querySelector('#peek .peek-opts .ok') && !!document.querySelector('#peek .peek-ex'), on: document.activeElement.dataset.action, screen: S.screen }), deck[3]);
+    /* Back past its first control, then on past its last: Chromium also stops at the card's own scrolling text on the way. */
+    const step = async k => { await page.keyboard.press(k); return page.evaluate(() => (document.querySelector('#peek').contains(document.activeElement) ? document.activeElement.dataset.action || 'text' : 'OUT')); };
+    const back = await step('Shift+Tab'), on = await step('Tab'), round = [back, on]; for (let i = 0; i < 6; i++) round.push(await step('Tab'));
+    ok('and Tab goes round the card, either way, and not to the results behind it', back === 'jumpTo' && on === 'closePeek' && !round.includes('OUT') && round.slice(2).includes('jumpTo') && round.slice(2).includes('closePeek'), round.join());
+    await page.locator('#peek [data-action="closePeek"]').focus();
     await page.keyboard.press('Escape');
     const after = await page.evaluate(() => ({ up: !!document.querySelector('#peek.peek-open'), on: document.activeElement.dataset.qid, screen: S.screen }));
     ok('one opened shows the question with its answer and explanation over the results, and Escape goes back to its row', card.up && card.it && card.answer && card.on === 'closePeek' && card.screen === 'results' && !after.up && after.on === deck[3] && after.screen === 'results', JSON.stringify([card, after]));

@@ -36,7 +36,7 @@ const whole = (c, n) => Number.isInteger(n) && Number.isInteger(c) && n > 0 && c
 
 function list(o) {
   const out = [], add = (go, what, did, day) => { if (FSRS.isoToLocalDate(day) && day <= o.today) out.push({ go, what, did, day, when: when(day, o.today) }); };
-  (o.mocks || []).slice(-o.n).reverse().forEach(m => {
+  (o.mocks || []).slice().reverse().forEach(m => {
     if (m && m.ts > 0 && whole(m.correct, m.n)) add('goSessions', 'Mock block', m.correct + ' of ' + m.n + ' right' + (m.ch ? ' · ' + m.ch : ''), FSRS.localDateToISO(new Date(m.ts)));
   });
   let days = {};

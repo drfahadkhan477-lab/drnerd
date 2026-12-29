@@ -55,6 +55,8 @@ head('what it leaves out');
 {
   ok('with nothing done there is nothing', list({}).length === 0 && list({ lab: '', mocks: undefined, hearts: undefined }).length === 0);
   ok('a record that is not ours or was cut short says nothing, and throws nothing', ['{"days":', 'null', '[]', '7', '{"days":{"2027-03-16":{"n":2,"c":5},"nonsense":{"n":1,"c":1}}}'].every(t => list({ lab: t }).length === 0), J(['{"days":', 'null', '[]', '7'].map(t => list({ lab: t }))));
+  const ahead = [block(day(2), 4, 10), ...[1, 2, 3].map(n => block(FSRS.addDays(T, n), n, 10))];
+  ok('and blocks dated ahead by a wrong clock do not push out the ones before them', J(list({ mocks: ahead }).map(r => r.did)) === J(['4 of 10 right']), J(list({ mocks: ahead }).map(r => r.did)));
   ok('nor does a day that has not come, nor a heart never asked', list({ hearts: { a: heart(FSRS.addDays(T, 2)), b: {}, c: null }, mocks: [block(FSRS.addDays(T, 3), 1, 2)], lab: J({ days: { [FSRS.addDays(T, 1)]: { n: 1, c: 1 } } }) }).length === 0);
 }
 
