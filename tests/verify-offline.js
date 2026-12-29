@@ -221,8 +221,18 @@ async function untilWorker(pg, b) {
     ok('the answer, flag and first FSRS card survive an offline browser restart', await keptStudy());
     /* Read each change before reopening Settings, which would mask a stale reading. */
     await offlineRow(pg);
+    /* WebKit can expose the new viewport before it delivers resize. Wait for
+       the browser event independently of the text the sheet must update. */
+    await pg.evaluate(() => {
+      window.addEventListener('resize', function portrait() {
+        if (innerWidth !== 820 || innerHeight !== 1180) return;
+        window.removeEventListener('resize', portrait);
+        window.__portraitResize = true;
+      });
+    });
     await resized(pg, 820, 1180);
-    await settled(pg, () => innerWidth === 820 && innerHeight === 1180, { label: 'portrait viewport' });
+    await settled(pg, () => window.__portraitResize && innerWidth === 820 && innerHeight === 1180,
+      { label: 'portrait resize event' });
     const portrait = await pg.evaluate(() => {
       const dialog = document.getElementById('generalSettings');
       const row = [...dialog.querySelectorAll('dt')].find(el => el.textContent === 'Screen');
