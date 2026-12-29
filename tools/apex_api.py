@@ -492,7 +492,7 @@ def main():
     import uvicorn
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archive", type=Path, nargs="?", help="Trusted Chroma ZIP. Omit for reviewed Markdown BM25 only")
+    parser.add_argument("archive", type=Path, nargs="?", help="Trusted Apex ZIP. Omit for reviewed Markdown BM25 only")
     parser.add_argument("--app", type=Path, help="Serve one assembled Systole HTML file at /")
     parser.add_argument("--pictures", type=Path, help="The picture file that apex_figures cut from the same book")
     parser.add_argument("--tailscale-origin", help="Private HTTPS origin from Tailscale Serve")

@@ -120,7 +120,7 @@ def main():
     parser.add_argument("--corroborated", type=Path, help="machine-corroborated.csv from tools.apex_corroborate")
     parser.add_argument("--markdown", type=Path, help="Original Markdown for testing the confirmed index")
     parser.add_argument("--pdf", type=Path, help="Recheck confirmed groups against the local PDF text layer")
-    parser.add_argument("--archive", type=Path, help="Check a trusted Chroma ZIP instead of Markdown-only indexing")
+    parser.add_argument("--archive", type=Path, help="Check a trusted Apex ZIP instead of Markdown-only indexing")
     parser.add_argument("--collection")
     args = parser.parse_args()
     try:

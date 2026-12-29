@@ -1,5 +1,4 @@
 """The enriched index: resumable encoding, a separate archive, and who read each page. Invented passages only."""
-import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
@@ -68,7 +67,6 @@ class Index(unittest.TestCase):
         self.encode(other)
         self.assertEqual(other.calls, 3)
 
-    @unittest.skipUnless(importlib.util.find_spec("chromadb"), "chromadb is not installed")
     def test_the_archive_keeps_every_citation_and_replaces_nothing(self):
         path = self.folder / "index.zip"
         vectors = self.encode(Encoder())
@@ -94,7 +92,7 @@ class Index(unittest.TestCase):
         partial = self.folder / "partial.zip"
         with ZipFile(path) as whole, ZipFile(partial, "w") as some:
             for name in whole.namelist():
-                if name != "chroma.sqlite3":
+                if name != "vectors.f32":
                     some.writestr(name, whole.read(name))
         with self.assertRaises(IndexProblem):
             load_index(partial, allow_machine=True)

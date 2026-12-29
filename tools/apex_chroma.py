@@ -1,11 +1,15 @@
-"""Load a trusted owner-local Chroma snapshot. The CLI prints aggregate counts only."""
+"""Load a trusted owner-local Apex snapshot. The CLI prints aggregate counts only."""
 import argparse
 from collections import Counter
 from contextlib import contextmanager
+import hashlib
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from zipfile import BadZipFile, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
+
+import numpy as np
 
 from .apex_rag import Chunk, HybridIndex
 
@@ -134,55 +138,126 @@ def load_collection(collection, *, batch_size=256):
         raise IndexProblem("Duplicate IDs or invalid embeddings") from None
 
 
-def _unpack(path, destination):
-    # Chroma can migrate its database on open. Only open a disposable copy.
-    with ZipFile(path) as archive:
-        seen, databases = set(), []
-        remaining = 2 * 1024**3
-        for item in archive.infolist():
-            name = Path(item.filename)
-            remaining -= item.file_size
-            if (name.is_absolute() or ".." in name.parts or "\\" in item.filename
-                    or ":" in item.filename or name in seen or remaining < 0):
-                raise IndexProblem("Unsafe or oversized archive")
-            seen.add(name)
-            if name.name == "chroma.sqlite3" and not item.is_dir():
-                databases.append(destination / name.parent)
-        if len(databases) != 1:
-            raise IndexProblem("Expected one database in archive")
-        archive.extractall(destination)
-    return databases[0]
+_LIMIT = 2 * 1024**3
+_MEMBERS = {"manifest.json", "rows.jsonl", "vectors.f32"}
+
+
+def write_snapshot(path, name, metadata, count, rows):
+    """Publish a complete private ZIP without overwriting a previous export."""
+    if path.exists():
+        raise FileExistsError
+    with TemporaryDirectory(dir=path.parent) as temp:
+        target = Path(temp) / "index.zip"
+        vectors = Path(temp) / "vectors.f32"
+        seen = set()
+        dimension = None
+        row_hash, vector_hash = hashlib.sha256(), hashlib.sha256()
+        with ZipFile(target, "x", compression=ZIP_DEFLATED) as archive:
+            with archive.open("rows.jsonl", "w") as records, vectors.open("xb") as data:
+                for key, document, fields, vector in rows:
+                    values = np.asarray(vector, dtype="<f4")
+                    if (not isinstance(key, str) or not key.strip() or key in seen
+                            or not isinstance(document, str) or not document.strip()
+                            or not isinstance(fields, (dict, type(None)))
+                            or values.ndim != 1 or values.size == 0 or not np.isfinite(values).all()
+                            or not values.any() or dimension not in (None, values.size)):
+                        raise IndexProblem("Invalid index row or vector")
+                    seen.add(key)
+                    dimension = values.size
+                    line = (json.dumps([key, document, fields], allow_nan=False) + "\n").encode()
+                    raw = values.tobytes()
+                    row_hash.update(line)
+                    vector_hash.update(raw)
+                    records.write(line)
+                    data.write(raw)
+            if not seen or len(seen) != count:
+                raise IndexProblem("Incomplete collection")
+            archive.write(vectors, "vectors.f32")
+            manifest = dict(format="apex-index-v1", name=name, metadata=metadata or {},
+                            rows=count, dimensions=dimension, rows_sha256=row_hash.hexdigest(),
+                            vectors_sha256=vector_hash.hexdigest())
+            header = json.dumps(manifest, allow_nan=False).encode()
+            if len(header) > 1024**2:
+                raise IndexProblem("Oversized index metadata")
+            archive.writestr("manifest.json", header)
+            if sum(item.file_size for item in archive.infolist()) > _LIMIT:
+                raise IndexProblem("Oversized index")
+        target.chmod(0o600)
+        os.link(target, path)
+
+
+class _Snapshot:
+    """Read data only. No extraction, object deserialization or model loading."""
+
+    def __init__(self, archive, collection):
+        items = archive.infolist()
+        if any(Path(item.filename).name == "chroma.sqlite3" for item in items):
+            raise IndexProblem("Legacy Chroma archive. Run convert on a trusted local copy first")
+        if (len(items) != len(_MEMBERS) or set(archive.namelist()) != _MEMBERS
+                or sum(item.file_size for item in items) > _LIMIT
+                or archive.getinfo("manifest.json").file_size > 1024**2):
+            raise IndexProblem("Invalid or oversized Apex archive")
+        info = json.loads(archive.read("manifest.json"))
+        count, dim = info["rows"], info["dimensions"]
+        if (info["format"] != "apex-index-v1" or not isinstance(info["metadata"], dict)
+                or not isinstance(info["name"], str) or not info["name"]
+                or type(count) is not int or count <= 0 or type(dim) is not int or dim <= 0
+                or archive.getinfo("vectors.f32").file_size != count * dim * 4
+                or collection not in (None, info["name"])):
+            raise IndexProblem("Cannot open collection")
+        self.metadata = info["metadata"]
+        self.rows = []
+        seen = set()
+        row_hash = hashlib.sha256()
+        with archive.open("rows.jsonl") as records:
+            for line in records:
+                row_hash.update(line)
+                row = json.loads(line)
+                if not isinstance(row, list) or len(row) != 3:
+                    raise IndexProblem("Invalid index row")
+                key, document, fields = row
+                if (not isinstance(key, str) or not key.strip() or key in seen
+                        or not isinstance(document, str) or not document.strip()
+                        or not isinstance(fields, (dict, type(None))) or len(seen) >= count):
+                    raise IndexProblem("Invalid index row")
+                seen.add(key)
+                self.rows.append(row)
+        if len(self.rows) != count or row_hash.hexdigest() != info["rows_sha256"]:
+            raise IndexProblem("Incomplete collection")
+        self.archive = archive
+        self.vector_digest = info["vectors_sha256"]
+        self.vectors = None
+
+    def count(self):
+        return len(self.rows)
+
+    def get(self, *, limit, offset, include):
+        rows = self.rows[offset:offset + limit]
+        batch = {"ids": [r[0] for r in rows]}
+        for i, key in enumerate(("documents", "metadatas"), 1):
+            if key in include:
+                batch[key] = [r[i] for r in rows]
+        if "embeddings" in include:
+            if self.vectors is None:
+                raw = self.archive.read("vectors.f32")
+                if hashlib.sha256(raw).hexdigest() != self.vector_digest:
+                    raise IndexProblem("Mismatched index vectors")
+                values = np.frombuffer(raw, dtype="<f4")
+                self.vectors = values.reshape(self.count(), -1)
+                if not np.isfinite(self.vectors).all() or not self.vectors.any(axis=1).all():
+                    raise IndexProblem("Invalid embeddings")
+            batch["embeddings"] = self.vectors[offset:offset + limit]
+        return batch
 
 
 @contextmanager
 def open_snapshot(path, collection=None):
-    """Import a trusted Chroma ZIP without fetching a default embedding model."""
     try:
-        with TemporaryDirectory() as tmp:
-            directory = _unpack(path, Path(tmp))
-            try:
-                import chromadb
-                from chromadb.config import Settings
-            except ImportError:
-                raise IndexProblem("Install chromadb in the local environment") from None
-            client = chromadb.PersistentClient(
-                path=str(directory), settings=Settings(anonymized_telemetry=False))
-            try:
-                if collection is None:
-                    names = client.list_collections()
-                    if len(names) != 1:
-                        raise IndexProblem("Select one collection with --collection")
-                    collection = names[0].name
-                snapshot = client.get_collection(collection, embedding_function=None)
-                yield snapshot
-            finally:
-                client.close()
+        with ZipFile(path) as archive:
+            yield _Snapshot(archive, collection)
     except IndexProblem:
         raise
-    except (BadZipFile, OSError):
-        raise IndexProblem("Cannot read archive or temporary database") from None
     except Exception:
-        # Third-party exceptions can include paths, identifiers and document text.
         raise IndexProblem("Cannot open collection") from None
 
 

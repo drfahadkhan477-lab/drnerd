@@ -1,6 +1,6 @@
 """Build a separate, fully cited search index from the owner's PDF and Markdown.
 
-Writes a new Chroma ZIP that tools.apex_api can load on its own. The original archive is
+Writes a new Apex ZIP that tools.apex_api can load on its own. The original archive is
 only read. Encoding is slow on a CPU, so finished batches are kept and reused.
 """
 import argparse
@@ -9,10 +9,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
-from tempfile import TemporaryDirectory
-from zipfile import ZIP_DEFLATED, ZipFile
 
-from .apex_chroma import IndexProblem
+from .apex_chroma import IndexProblem, write_snapshot
 from .apex_corroborate import build, passages
 from .apex_fill import fill
 from .apex_rag import Chunk
@@ -63,35 +61,15 @@ def encode(chunks, folder, encoder, *, batch=16, emit=lambda done, total: None):
 
 
 def write_archive(path, chunks, vectors, metadata):
-    """Write a new Chroma ZIP beside the inputs. Never replaces a file."""
-    import chromadb
-    from chromadb.config import Settings
-    with TemporaryDirectory() as folder:
-        db = chromadb.PersistentClient(path=folder, settings=Settings(anonymized_telemetry=False))
-        try:
-            store = db.create_collection("apex", embedding_function=None, metadata=metadata)
-            for start in range(0, len(chunks), 1000):
-                part = chunks[start:start + 1000]
-                fields = [{k: v for k, v in c.citation().items() if v is not None and k != "id"} for c in part]
-                for chunk, row in zip(part, fields):
-                    if chunk.page_label is None:
-                        row.pop("page_label")
-                store.add(ids=[c.id for c in part], documents=[c.text for c in part], metadatas=fields,
-                          embeddings=vectors[start:start + 1000])
-            if store.count() != len(chunks):
-                raise IndexProblem("The new collection is incomplete")
-        finally:
-            db.close()
-        partial = path.with_suffix(".partial")
-        partial.touch(mode=0o600)
-        with ZipFile(partial, "w", compression=ZIP_DEFLATED) as archive:
-            for item in sorted(Path(folder).rglob("*")):
-                if item.is_file():
-                    archive.write(item, item.relative_to(folder))
-        try:
-            os.link(partial, path)               # fails if the name is taken
-        finally:
-            partial.unlink()
+    """Keep the original IDs, citation fields and dense encoder binding."""
+    def records():
+        for chunk, vector in zip(chunks, vectors, strict=True):
+            row = {k: v for k, v in chunk.citation().items() if v is not None and k != "id"}
+            if chunk.page_label is None:
+                row.pop("page_label", None)
+            yield chunk.id, chunk.text, row, vector
+
+    write_snapshot(path, "apex", metadata, len(chunks), records())
 
 
 def main():
@@ -128,7 +106,7 @@ def main():
     except FileExistsError:
         message = "An index of that name exists. Choose another --name"
     except ImportError:
-        message = "Install PyMuPDF, chromadb and requirements-apex-dense.txt"
+        message = "Install PyMuPDF and requirements-apex-dense.txt"
     except Exception:
         message = "Check local files, free space, the downloaded encoder and output permissions"
     print(json.dumps({"error": message}))

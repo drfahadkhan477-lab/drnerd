@@ -1,6 +1,6 @@
 # Apex local question service
 
-FastAPI serves `POST /ask` on the owner's computer. It loads a trusted Chroma snapshot
+FastAPI serves `POST /ask` on the owner's computer. It loads a trusted Apex v1 ZIP
 or reviewed Markdown into memory once at startup. Add `--app` to serve an assembled
 Systole file and open the local conversation. FastAPI always binds to
 loopback. The default mode trusts local processes and rejects forwarded
@@ -11,7 +11,8 @@ Neither mode enables cross-origin access.
 
 Use Python 3.12 and a local Ollama installation. Install dependencies before
 going offline. Keep the archive, Markdown, review file and Ollama model files
-outside the checkout. For repository use, run these from the project root.
+outside the checkout. Use a fresh virtual environment. Convert older Chroma
+archives offline first using [the migration guide](APEX-RECOVERY.md#convert-an-older-index). For repository use, run these from the project root.
 
 ```sh
 python3 -m venv "$HOME/.apex-venv"
@@ -91,7 +92,7 @@ printed locations. Set MODEL to your installed tag before starting.
 
 ```sh
 MODEL='your-installed-model-tag'
-python -m tools.apex_api /private/chroma_braunwald.zip \
+python -m tools.apex_api /private/converted.zip \
   --markdown /private/braunwald.md --reviewed /private/verified.csv \
   --model "$MODEL"
 ```

@@ -1,9 +1,26 @@
 # Systole and Apex on your computer
 
-The kit includes a synthetic study app, an artificial table in Chroma and
+The kit includes a synthetic study app, a synthetic Apex index and
 one Python program. It contains no textbook, real question bank or model.
 Run commands in the unpacked kit on a trusted computer. Keep private inputs
-in a separate folder. Use the same Python environment for every step.
+in a separate folder. Start with a fresh virtual environment.
+Installing over an old one leaves Chroma installed.
+
+### Existing indexes
+
+New indexes work directly. For older Chroma ZIPs, rebuild from source or run
+the following once offline in your **existing isolated legacy environment**
+with a trusted export of your own. Never start a Chroma server. Keep the old
+file and choose a new destination. Use `--collection NAME` if needed.
+
+```sh
+python apex-api.pyz convert "$BOOK/old-index.zip" "$BOOK/converted.zip"
+```
+
+Switch back to the fresh environment for all other commands. After setup,
+run `python apex-api.pyz inspect "$BOOK/converted.zip"` before serving.
+Conversion preserves the vectors and available citations. Missing locations
+still need the review workflow below. Update any saved archive path.
 
 ## 1. Check a local model
 
@@ -142,8 +159,8 @@ If the pair of CSVs is missing, recreate it on your machine from the
 matching files in a new directory. These steps are optional.
 
 ```sh
-python apex-api.pyz inspect "$BOOK/chroma_braunwald.zip" --schema
-python apex-api.pyz ranges "$BOOK/chroma_braunwald.zip" "$BOOK/braunwald.md" --template "$BOOK/ranges.csv"
+python apex-api.pyz inspect "$BOOK/converted.zip" --schema
+python apex-api.pyz ranges "$BOOK/converted.zip" "$BOOK/braunwald.md" --template "$BOOK/ranges.csv"
 python -m pip install pymupdf==2.3
 python apex-api.pyz pages "$BOOK/Braunwald.pdf" "$BOOK/braunwald.md" "$BOOK/ranges.csv" "$BOOK/page-review"
 ```
@@ -159,7 +176,7 @@ python apex-api.pyz audit "$BOOK/page-review" --ranges "$BOOK/apex-ranges.csv" -
 ```
 
 If the original ungrouped CSV has another name, change its path or omit
-`--ranges`. Include `--archive "$BOOK/chroma_braunwald.zip"` to check the
+`--ranges`. Include `--archive "$BOOK/converted.zip"` to check the
 original vectors and require the expected match count in each confirmed
 group. Include `--corroborated "$BOOK/apex/machine-corroborated.csv"` to count how the
 machine's rows cover your groups; that confirms nothing. Include `--pdf "$BOOK/Braunwald.pdf"` with PyMuPDF installed to
@@ -176,7 +193,7 @@ printed numbers, chapter boundaries, sections or content types.
 | `error` | 1 | Check the reported mismatch or unreadable input. |
 
 `partially_overlapping` is included in `outside_groups`. Those ranges are
-ineligible for Chroma recovery. `label_disagreements` counts differences
+ineligible for index recovery. `label_disagreements` counts differences
 between confirmed pages and PDF hints. Review those against the printed
 source. A matching hint never counts as confirmation. The audit targets
 unchanged worksheet group boundaries. For manual splits use the recovery
@@ -189,7 +206,7 @@ A reviewed range must fully contain a unique Markdown match. Restart the
 server after further confirmations. The original archive stays unchanged.
 
 ```sh
-python apex-api.pyz "$BOOK/chroma_braunwald.zip" --markdown "$BOOK/braunwald.md" --reviewed "$BOOK/page-review/verified.csv" --model "$MODEL" --app systole-synthetic.html
+python apex-api.pyz "$BOOK/converted.zip" --markdown "$BOOK/braunwald.md" --reviewed "$BOOK/page-review/verified.csv" --model "$MODEL" --app systole-synthetic.html
 ```
 
 If the ZIP is unavailable, use lexical search on the confirmed ranges only.

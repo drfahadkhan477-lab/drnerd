@@ -10,7 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 
 _ENTRY = """import runpy, sys
-commands = {"audit": "audit", "inspect": "chroma", "ranges": "recover", "pages": "pages",
+commands = {"convert": "convert", "audit": "audit", "inspect": "chroma", "ranges": "recover", "pages": "pages",
             "corroborate": "corroborate", "index": "index", "sheet": "sheet", "review": "review", "evaluate": "evaluate",
             "models": "medcpt", "book": "book", "words": "words", "figures": "figures", "sense": "sense",
             "run": "run", "stop": "run", "self-test": "kit"}
@@ -33,6 +33,7 @@ def write_cli(path):
     with ZipFile(path, "x", compression=ZIP_DEFLATED) as archive:
         archive.writestr("__main__.py", _ENTRY)
         archive.writestr("tools/__init__.py", "")
+        archive.write("tools/apex_convert.py")
         for module in ("api", "audit", "chroma", "recover", "pages", "review", "sheet", "rag", "kit", "structure",
                        "corroborate", "medcpt", "index", "evaluate", "run", "book", "fill", "words", "sense", "figures"):
             archive.write(f"tools/apex_{module}.py")
@@ -80,8 +81,7 @@ def self_test():
 
 
 def build(output):
-    import chromadb
-    from chromadb.config import Settings
+    from tools.apex_index import write_archive
     sys.path.insert(0, "tests")
     from test_apex_rag import fixtures
     table = fixtures()[1]
@@ -92,17 +92,7 @@ def build(output):
         subprocess.run(["node", "scripts/assemble-app.js", exported, "--refs", root / "refs",
                         "--ref-images", root / "refs-images", "--out", app], check=True)
         write_cli(root / "apex-api.pyz")
-        db = chromadb.PersistentClient(path=str(root / "db"), settings=Settings(anonymized_telemetry=False))
-        try:
-            demo = db.create_collection("synthetic", embedding_function=None)
-            meta = {k: v for k, v in table.citation().items() if v is not None and k != "id"}
-            demo.add(ids=[table.id], documents=[table.text], metadatas=[meta], embeddings=[[1, 0]])
-        finally:
-            db.close()
-        with ZipFile(root / "synthetic.zip", "x", compression=ZIP_DEFLATED) as sample:
-            for path in (root / "db").rglob("*"):
-                if path.is_file():
-                    sample.write(path, path.relative_to(root / "db"))
+        write_archive(root / "synthetic.zip", [table], [[1, 0]], {})
         with ZipFile(output, "x", compression=ZIP_DEFLATED) as kit:
             for name in ("apex-api.pyz", "synthetic.zip", app.name):
                 kit.write(root / name, name)

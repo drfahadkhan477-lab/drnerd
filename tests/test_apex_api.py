@@ -1,12 +1,11 @@
 """Local /ask tests. Only synthetic references and a simulated local model."""
 from dataclasses import replace
-import importlib.util
 import json
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import Mock
-from zipfile import ZipFile
+from tools.apex_chroma import write_snapshot
 
 import httpx
 from fastapi.testclient import TestClient
@@ -385,22 +384,13 @@ class Ask(unittest.TestCase):
         with self.assertRaises(ValueError):
             model.draft("amber", self.chunks)
 
-    @unittest.skipUnless(importlib.util.find_spec("chromadb"), "install chromadb for round trip")
     def test_reviewed_archive_only(self):
-        import chromadb
-        from chromadb.config import Settings
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            db = chromadb.PersistentClient(path=str(root / "db"), settings=Settings(anonymized_telemetry=False))
-            collection = db.create_collection("synthetic", embedding_function=None)
-            collection.add(ids=["a", "b"], documents=[c.text for c in self.chunks[:2]],
-                           metadatas=[{"source": "synthetic"}] * 2, embeddings=[[1, 0], [0, 1]])
-            db.close()
             archive = root / "test.zip"
-            with ZipFile(archive, "w") as z:
-                for path in (root / "db").rglob("*"):
-                    if path.is_file():
-                        z.write(path, path.relative_to(root))
+            write_snapshot(archive, "synthetic", {}, 2, [
+                (key, c.text, {"source": "synthetic"}, vector)
+                for key, c, vector in zip(["a", "b"], self.chunks, [[1, 0], [0, 1]])])
             md, review = root / "book.md", root / "review.csv"
             md.write_text(self.chunks[0].text + "\n" + self.chunks[1].text)
             write_template(review, {"b": (2, 4)}, md.read_text())

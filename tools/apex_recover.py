@@ -1,4 +1,4 @@
-"""Align a trusted single-source Chroma ZIP to owner-local Markdown."""
+"""Align a trusted single-source Apex ZIP to owner-local Markdown."""
 import argparse
 from bisect import bisect_right
 import csv
