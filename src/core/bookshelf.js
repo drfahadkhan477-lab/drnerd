@@ -74,12 +74,25 @@ function extras(d) {
       w.words.every(text) && w.weights.every(n => n >= 0) && w.lists.every(l => /^[A-Za-z0-9+/]*=*$/.test(l))));
 }
 
-function job(book) { return { book, i: 0, post: new Map(), len: [], total: 0 }; }
+/* A complete reference can be looked up by its label, including across continued pages. */
+function referenceKey(text, kind) {
+  const match = /^(?:(e?)(fig(?:ure)?|table)\.?\s*)?(\d+[a-z]?)\s*[.\-–]\s*(\d+[a-z]?)$/.exec(text.trim().toLowerCase());
+  if (!match || (!match[2] && !kind)) return '';
+  const type = match[2] ? (match[2] === 'table' ? 'table' : 'figure') : (kind === 1 ? 'table' : 'figure');
+  return (match[1] || '') + type + ' ' + match[3] + '.' + match[4];
+}
+
+function job(book) { return { book, i: 0, post: new Map(), references: new Map(), len: [], total: 0 }; }
 
 function step(j, n) {
   const book = j.book, all = book.passages, end = Math.min(all.length, j.i + n);
   for (; j.i < end; j.i++) {
     const p = all[j.i], tf = new Map();
+    const key = p[3] && referenceKey(p[4], p[3]);
+    if (key) {
+      if (!j.references.has(key)) j.references.set(key, []);
+      j.references.get(key).push(j.i);
+    }
     const head = tok(book.chapters[p[0]] + ' ' + book.sections[p[1]] + ' ' + p[4]), body = tok(p[6]);
     for (const t of head) tf.set(t, (tf.get(t) || 0) + HEADING);
     for (const t of body) tf.set(t, (tf.get(t) || 0) + 1);
@@ -87,7 +100,7 @@ function step(j, n) {
     const len = head.length * HEADING + body.length;
     j.len.push(len); j.total += len;
   }
-  return j.i < all.length ? null : { book, post: j.post, len: j.len, avg: j.total / all.length, vocab: null, lay: null, pieces: null, held: new Map() };
+  return j.i < all.length ? null : { book, post: j.post, references: j.references, len: j.len, avg: j.total / all.length, vocab: null, lay: null, pieces: null, held: new Map() };
 }
 
 /* The postings of every word that a half-typed one begins, as if they were one word. */
@@ -184,6 +197,8 @@ function byMeaning(ix, query) {
 const best = m => { let x = 0; m.forEach(v => { if (v > x) x = v; }); return x || 1; };
 
 function search(ix, query, limit) {
+  const exact = ix.references.get(referenceKey(query));
+  if (exact) return exact.slice(0, limit).map(i => ({ i, score: 1 }));
   const ts = Array.from(new Set(tok(query))), a = byWords(ix, ts, query);
   /* One word half typed means nothing yet, and one that is nowhere in the book finds nothing. */
   const half = ts.length === 1 && !ix.post.has(ts[0]);
@@ -203,6 +218,7 @@ function search(ix, query, limit) {
 const sentences = p => p[3] === 1 ? p[6].split('\n').slice(1) : p[6].replace(/([.!?\]])\s+(?=[A-Z(\u2022])/g, '$1\n').split('\n');
 
 function answer(ix, query, limit) {
+  if (ix.references.has(referenceKey(query))) return [];
   const typed = Array.from(new Set(tok(query)));
   if (typed.length < 2) return [];
   const asked = typed.map(t => ({ t, own: null, w: rarity(ix, seenIn(ix, t)) }));

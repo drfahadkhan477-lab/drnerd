@@ -71,6 +71,10 @@ to its arguments (`docs/APEX-ASK.md`).
 
 ## What the search can do
 
+Type a complete figure or table label, such as `Fig. 2.4` or `Table 2.1`,
+to open its matching passages and printed pages. Electronic labels keep their
+`e` prefix. A question containing a label uses the regular search.
+
 Three things decide which passage comes first (`src/core/bookshelf.js`):
 
 - **Words.** BM25 over stemmed words, the chapter and section headings counted twice. Beta finds β.

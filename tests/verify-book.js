@@ -42,6 +42,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 const passages = Array.from({ length: 1500 }, (_, i) => [0, 0, String(i + 1), 0, '', 0, 'Filler passage number word' + i + ' about nothing at all.']);
 passages[700] = [1, 1, '701.e2', 0, '', 0, 'A vexillated beat is treated with the invented agent, '.repeat(12)];
 passages[701] = [1, 1, '702', 0, '', 0, 'The passage after it. See Figs. 2.1 and 9.9 and Table 2.4.'];
+passages[1499] = [1, 1, '701.e2', 2, 'Figure 2.1', 0, 'A diagram of a copper-colored loop.'];
 const BOOK = JSON.stringify({ format: 'systole-book', version: 1, title: 'Invented Textbook', chapters: ['1. Filler', '2. Copper rhythm'], sections: ['Nothing', 'Treatment'], passages,
   short: { VB: 'vexillated beat' }, says: { 'odd pulse': 'vexillated beat' },
   sense: { words: ['dizzy'], weights: [100], lists: [Buffer.from([0x80 | (701 & 127), 701 >> 7, 200]).toString('base64')] } });
@@ -159,6 +160,9 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     await toBook(page);
     const kept = await ready(page).then(() => true, () => false);
     ok('after a reload, with the connection cut, the book is there and is searched', kept && (await find(page, 'vexillated')).length === 1);
+    const exact = await find(page, 'Fig. 2–1');
+    ok('an exact figure label finds its printed page offline', exact.length === 1 &&
+      /p\. 701\.e2 · Figure 2\.1/.test(exact[0]) && await page.locator('.book-said').count() === 0);
     /* WebKit under setOffline refuses to read a picked file ("The I/O read operation failed"), which is the emulation, and
        drew no picture from its blob: address either: here the connection is really gone, because the server is. */
     await context.setOffline(false);

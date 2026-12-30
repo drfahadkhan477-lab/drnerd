@@ -68,6 +68,18 @@ const says = f => { try { f(); return ''; } catch (e) { return e.message; } };
   const ix = whole(book), at = q => bs.search(ix, q, 10).map(h => h.i);
   const j = bs.job(book), parts = []; let sliced; do { sliced = bs.step(j, 2); parts.push(j.i); } while (!sliced);
   ok('an index made two passages at a time takes three turns, and finds the same', parts.join() === '2,4,5' && JSON.stringify(bs.search(sliced, 'common valve', 10)) === JSON.stringify(bs.search(ix, 'common valve', 10)), parts.join());
+  const labels = whole(bs.read(make({ passages: BOOK.passages.concat([
+    [1, 2, '22', 1, 'Table 2.1', 0, 'continued'],
+    [1, 2, '23', 2, 'eFigure 2G.4A', 0, 'panel'],
+    [1, 2, '24', 2, 'Figure 2G.4A', 0, 'print panel'],
+    [1, 2, '25', 0, '', 0, 'Table 2.1 Table 2.1 Table 2.1'],
+  ]) })));
+  const found = (q, n = 10) => bs.search(labels, q, n).map(h => h.i).join();
+  ok('a table label finds both cited pages in book order', found('  TABLE 2–1  ') === '3,5' && found('Table 2.1', 1) === '3');
+  ok('figure lookup recognizes older labels, abbreviations, panels and electronic labels',
+    found('Fig. 2.4') === '4' && found('efig. 2g - 4a') === '6' && found('Figure 2G.4A') === '7');
+  ok('questions containing a label still run through passage search', found('what does Table 2.1 mention').includes('8'));
+  ok('a bare label lookup shows passages without trying to answer a question', !bs.answer(labels, 'Table 2.1', 3).length);
   ok('a word meets its other forms: stenosis finds stenotic', at('stenosis').join() === '4', at('stenosis').join());
   ok('a word only the section heading holds finds the passage under it', at('zirconia').join() === '1', at('zirconia').join());
   ok('and one only the chapter holds finds its passages', at('ferric').sort().join() === '0,1', at('ferric').join());
