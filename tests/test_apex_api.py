@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import httpx
 from fastapi.testclient import TestClient
@@ -202,7 +202,7 @@ class Ask(unittest.TestCase):
         check("no_matching_token")
         self.model.draft.assert_not_called()
         for claims in ([], [dict(self.claim, ref=2)], [dict(self.claim, evidence="absent")],
-                       [self.claim, dict(self.claim, ref=9)], [dict(self.claim, text="fake [9]")],
+                       [self.claim, dict(self.claim, ref=9)], [dict(self.claim, text="fake [9]")], [dict(self.claim, text="Amber is three.”}, {")],
                        [dict(self.claim, text=self.chunks[1].text)]):
             self.model.draft.return_value = {"claims": claims}
             check("amber")
@@ -255,6 +255,20 @@ class Ask(unittest.TestCase):
     def test_the_reason_for_no_answer_and_the_parts_of_an_answer(self):
         ask = lambda question: self.client.post("/ask", json={"question": question}).json()
         self.assertEqual(ask("no_matching_token")["withheld"], "no_evidence")
+        amber = dict(return_value={"claims": [self.claim]})
+        with patch.object(self.model, "draft", **amber) as draft, patch.object(HybridIndex, "search", return_value=self.index.search("amber")):
+            for question in ("What is the dose?", "Is it safe?", "normal values", "What about the other one?"):
+                with self.subTest(question):
+                    self.assertEqual(ask(question)["withheld"], "no_evidence")
+            draft.assert_not_called()
+            # A trial that no passage names is not answered from one with a like name.
+            for name, printed, called in (("LANTERN-HEART-9", "", 0), ("LANTERN-HEART-9", " LANTERN-HF", 0),
+                                          ("LANTERN-HF", " LANTERN\u2013HF", 1), ("LANTERN-HF", " the LANTERN trial", 2),
+                                          ("LANTERN-HF9", " LANTERN-HF 9", 3), ("NSTE-ACS", "", 4)):
+                named = [replace(self.chunks[0], text=self.chunks[0].text + printed)]
+                with self.subTest(name, printed=printed), patch.object(HybridIndex, "search", return_value=named):
+                    ask(f"amber in the {name} trial")
+                    self.assertEqual(draft.call_count, called)
         self.model.draft.return_value = {"claims": []}
         self.assertEqual(ask("amber")["withheld"], "not_answered")
         self.model.draft.return_value = {"claims": [self.claim, dict(self.claim, text="Amber holds three.")]}

@@ -71,10 +71,23 @@ def stem(word):
 # AS is aortic stenosis and "as" is not. In a heading set in capitals the same letters are the plain word.
 _SHORT = re.compile(r"(?<![A-Z]{3} )\b[A-Z]{2,4}\b(?! [A-Z]{3})")
 
+# Words that name no medicine, disease, test or sign. A question of nothing else gets some drug's dose, not its own.
+_GENERAL = ("dose doses dosage dosing safe safety normal abnormal range ranges value values long short often much many continue "
+            "stop start one ones thing things treat treated treatment management diagnosis cause causes symptoms side effect effects tell "
+            "explain mean means next now work works use used give given need needed take happen happens")
+
 
 def words(text):
     short = [w for w in (m[0].casefold() for m in _SHORT.finditer(text)) if w in STOP]
     return [stem(w) for w in plain_words(text) if w not in STOP] + short
+
+
+_NO_SUBJECT = frozenset(stem(word) for word in _GENERAL.split())
+
+
+def no_subject(question):
+    """True for "What is the dose?" or "Is it safe?": nothing says of what."""
+    return not set(words(question)) - _NO_SUBJECT
 
 
 def generics(question):

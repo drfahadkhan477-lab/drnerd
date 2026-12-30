@@ -70,29 +70,37 @@ _UP = (r"(?:[>\u2265]|(?<!no )(?<!not )(?:at least|more than|greater than(?: or 
        r"longer than|minimum(?: of)?|older than)|no less than|not less than)")
 _DOWN = (r"(?:[<\u2264]|(?<!no )(?<!not )(?:at most|less than(?: or equal to)?|fewer than|below|under|lower than|shorter than|within|"
          r"up to|maximum(?: of)?|younger than)|no more than|not more than|not exceed(?:ing)?)")
-_BEFORE = re.compile(rf"(?:(?P<up>{_UP})|(?P<down>{_DOWN}))\s*(?:an? |the )?$", re.I)
+# "Do not exceed a daily dose of 5 mg": these words may stand between a limit and its figure.
+_LABEL = r"(?:(?:an?|the|total|maximum|single|daily|cumulative|initial|dos(?:e|age)|infusion|rate|of)\s+){0,6}"
+_BEFORE = re.compile(rf"(?:(?P<up>{_UP})|(?P<down>{_DOWN}))\s*{_LABEL}$", re.I)
 _BEHIND = re.compile(r"[\s\w%\u00b2/]{0,12}?\s(?:(?P<up>or (?:more|greater|higher|above|longer|older))|"
                      r"(?P<down>or (?:less|fewer|lower|below|shorter|younger)))\b", re.I)
 
 _NOT = re.compile(r"\b(?:not|no|never|neither|nor|cannot|without|fail(?:s|ed)? to|lack(?:s|ed|ing)?|absen(?:t|ce)|none|un(?:likely|necessary|"
-                  r"changed|affected|related)|avoid(?:s|ed|ing|ance)?|contraindicat\w*|withh[eo]ld\w*|discourag\w*|ineffective|"
+                  r"changed|affected|related)|avoid(?:s|ed|ing|ance)?|refrain\w*|contraindicat\w*|withh[eo]ld\w*|discourag\w*|ineffective|"
                   r"inappropriate|harm(?:ful|s)?|discontinu\w*|stop(?:ped|ping)?|rather than|instead of|exclud\w*)\b|n[\u2019']t\b", re.I)
-_AGAINST = re.compile(r"\b(?:contraindicated|(?:is|are|remains?) (?:an? )?(?:\w+ )?contraindications?|avoid(?:s|ed|ing|ance)?|withh[eo]ld\w*|discourag\w*|harmful|inappropriate|"
+_AGAINST = re.compile(r"\b(?:contraindicated|(?:is|are|remains?) (?:an? )?(?:\w+ )?contraindications?|avoid(?:s|ed|ing|ance)?|refrain\w*|withh[eo]ld\w*|discourag\w*|harmful|inappropriate|"
                       r"(?:not|never|no longer|cannot|nor) (?:\w+ ){0,2}?(?:be |been )?(?:recommend\w*|indicat\w*|advis\w*|use\w*|given|"
                       r"administ\w*|start\w*|perform\w*|suitable|appropriate|safe)|should not|must not|class (?:III|3):? ?(?:harm|no benefit))\b", re.I)
 # "in the absence of contraindications" is no advice against, and no "not" of the statement it stands in.
+# "With or without fever" denies nothing either.
 _PROVISO = re.compile(r"(?:in the )?(?:absence of|without|with no|if no) (?:\w+ )?contraindications?(?: (?:exists?|(?:is|are) present))?|"
-                      r"(?:unless|if not) (?:\w+ )?contraindicated", re.I)
-# "No more than 5 mg" sets a limit, as "at most 5 mg" does. It denies nothing.
-_LIMITS = ((re.compile(r"\b(?:no|not) (?:more|greater|higher|longer|later|older|over) than\b|"
-                       r"\b(?:(?:do(?:es)?|did|should|must|may|can|is|are) )?(?:not (?:to )?|cannot )exceed(?:ing|ed)?\b", re.I), "at most"),
-           (re.compile(r"\b(?:no|not) (?:less|fewer|lower|shorter|earlier|younger|under) than\b", re.I), "at least"))
+                      r"(?:unless|if not) (?:\w+ )?contraindicated|with or without", re.I)
+# "No more than 5 mg" sets a limit, as "at most 5 mg" does. It denies nothing. "Not more than expected" does.
+_NEXT = r"(?=\W{1,3}" + _LABEL + r"(?:\d|(?:" + "|".join(_WORDS) + r")\b))"
+_LIMITS = ((re.compile(r"(?:\b(?:no|not) (?:more|greater|higher|longer|later|older|over) than\b|"
+                       r"\b(?:(?:do(?:es)?|did|should|must|may|can|is|are) )?(?:not (?:to )?|cannot )exceed(?:ing|ed)?\b)" + _NEXT, re.I), "at most"),
+           (re.compile(r"\b(?:no|not) (?:less|fewer|lower|shorter|earlier|younger|under) than\b" + _NEXT, re.I), "at least"))
 _FOR = re.compile(r"\b(?:recommend\w*|indicated|advis(?:ed|able)|preferred|first[- ]line|(?:treatment|drug|agent|therapy|strategy) of choice|"
                   r"should (?:be|receive|undergo|have|start)|must be|is safe|are safe|appropriate|suitable|reasonable)\b", re.I)
 _RISE = re.compile(r"\b(?:increas\w*|rais(?:e|es|ed|ing)|elevat\w*|higher|greater|prolong\w*|lengthen\w*|ris(?:e|es|ing)|enhanc\w*|"
                    r"accelerat\w*|louder|widen\w*|more (?:likely|common|frequent|severe))\b|\u2191", re.I)
 _FALL = re.compile(r"\b(?:decreas\w*|reduc\w*|lower(?:s|ed|ing)?|diminish\w*|shorten\w*|fall(?:s|ing)?|declin\w*|attenuat\w*|"
                    r"suppress\w*|slow(?:s|ed|ing|er)?|softer|smaller|narrow\w*|less (?:likely|common|frequent|severe))\b|\u2193", re.I)
+# Fewer deaths is more survival. Which of two such words was meant is left to the model's own check.
+_BETTER = re.compile(r"\b(?:surviv\w*|patency|freedom from|safety|adherence|tolerance|exercise capacity)\b", re.I)
+_WORSE = re.compile(r"\b(?:mortality|deaths?|die[ds]?|dying|fatal\w*|events?|failure|restenosis|occlusion|thrombos[ie]s|recurren\w*|"
+                    r"complications?|bleeding|intolerance|limitation)\b", re.I)
 _DRUG = re.compile(r"\b[a-z]*(?:olol|alol|dilol|pril|prilat|sartan|sartan|statin|gliflozin|gliptin|glutide|xaban|gatran|dipine|"
                    r"grel|grelor|parin|arone|cumab|limab|tinib|setron|fenacin|semide|thiazide|thalidone|renone|nolactone|"
                    r"caine|ilide|cainide|inone|entan|ciguat|prost|afil|tidine|prazole|cycline|mycin|cillin|floxacin|azole|"
@@ -120,6 +128,18 @@ class Quantity(NamedTuple):
     spelled: bool                # the text has it as a word
     of: frozenset                # the words that follow, such as "leads"
     drug: str | None             # the medicine named right after it, or last before it
+
+# "Medications that reduce preload may produce profound hypotension" is a warning, not a use for them.
+_TREATMENT = re.compile(_DRUG.pattern + r"|\b(?:medic(?:ation|ine)s?|drugs?|agents?|therap(?:y|ies)|infusions?|nitrates?|\w*blockers?|"
+                        r"inhibitors?|diuretics?|vasodilators?|anticoagula\w+|antiarrhythmics?)\b", re.I)
+_HARM = (r"(?:profound|life-threatening|fatal\w*|lethal|dangerous\w*|catastroph\w*|toxic\w*|hypotensi\w+|shock|arrest|collapse|asystole|"
+         r"deaths?|bleeding|h(?:a)?emorrhage|rupture|perforation|torsades?)")
+_WARNS = re.compile(r"\b(?:produc\w+|caus\w+|precipitat\w+|provok\w+|lead(?:s|ing)? to|result(?:s|ing)? in|risks?(?: of)?) (?:\w+ ){0,3}?"
+                    + _HARM + r"(?: \w+)?\b|\b(?:dangerous|hazardous|cautio(?:n|us|usly))\b", re.I)
+# "Reduces the risk of death" is a benefit.
+_SPARED = re.compile(r"\b(?:reduc\w+|lower\w*|decreas\w+|diminish\w*|less|prevent\w*|cut(?:s|ting)?) (?:\w+ ){0,3}?risks?(?: of (?:\w+ ){0,3}?" + _HARM + r")?\b|"
+                     r"\brisks? of (?:\w+ ){0,3}?" + _HARM + r" (?:\w+ ){0,3}?(?:reduced|lower(?:ed)?|decreased|less)\b", re.I)
+_WARNED = re.compile(r"\b(?:" + _HARM + r"|risk\w*|hazard\w*|cautio\w*|harm\w*|adverse|complicat\w*)\b", re.I)
 
 
 def _figures(text):
@@ -376,6 +396,9 @@ def meaning(claim, evidence, whole):
             return f'evidence says "{said[0]}" and text does not: keep that condition or negation, or quote only the part that is used'
         if not _NOT.search(whole):
             return "text has a negation that its evidence does not"
+    warns = _WARNS.search(_SPARED.sub(" ", evidence))
+    if warns and _TREATMENT.search(evidence) and not _WARNED.search(claim) and not _NOT.search(claim):
+        return f'evidence warns of "{warns[0]}" and text does not: keep the warning, or quote only the part that is used'
     if not _NOT.search(evidence):
         near = whole[max(0, whole.find(evidence) - 40):max(0, whole.find(evidence))] if evidence in whole else ""
         if re.search(r"\b(?:not|no|never|without|cannot|avoid(?:ing)?)\W+(?:\w+\W+){0,3}$", near, re.I) and not _NOT.search(claim):
@@ -386,7 +409,8 @@ def meaning(claim, evidence, whole):
     up, down = bool(_RISE.search(claim)), bool(_FALL.search(claim))
     if up != down and not _NOT.search(evidence):
         other_up, other_down = bool(_RISE.search(evidence)), bool(_FALL.search(evidence))
-        if other_up != other_down and up == other_down:
+        good, bad = (bool(p.search(claim)) - bool(p.search(evidence)) for p in (_BETTER, _WORSE))
+        if other_up != other_down and up == other_down and not (good and good == -bad):
             return "a rise is given as a fall, or a fall as a rise"
     return None
 

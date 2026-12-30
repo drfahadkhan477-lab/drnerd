@@ -261,8 +261,9 @@ beside a reference when only a machine has read its page. `page_end` is the last
 of a passage whose closing sentence runs over a page end, otherwise null.
 
 `statements` holds the answer's claims one by one. The first answers the question and any
-others explain it. `withheld` says why there is no answer: `no_evidence` (nothing was found, or
-nothing scored high enough), `not_answered` (the model found no answer in the passages) or
+others explain it. `withheld` says why there is no answer: `no_evidence` (nothing was found,
+nothing scored high enough, the question names no subject, as in "What is the dose?", or no passage
+holds the year or the trial it names), `not_answered` (the model found no answer in the passages) or
 `failed_check` (its draft failed a check). `answer`, `citations` and `pictures` are as before, so
 a client that knows only those still works. No score is returned: a likeness of words is not
 confidence in a medical fact.

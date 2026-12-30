@@ -45,8 +45,9 @@ def false_claims(text, others, rng):
     if not re.search(r"\b(?:not|no|without|never|cannot|avoid\w*|contraindicat\w*|lack\w*|absen\w+)\b", text, re.I):
         yield "added negation", _first(r"\b(is|are|was|were|should|can|may)\b", r"\1 not", text)
     names = [m[0] for m in _DRUG.finditer(text) if m[0].islower() and len(m[0]) > 6]
-    if names:
-        other = rng.choice([o for o in others if o not in text.casefold()])
+    absent = [o for o in others if o not in text.casefold()]
+    if names and absent:
+        other = rng.choice(absent)
         yield "another medicine", _first(rf"\b{names[0]}\b", other, text)
 
 

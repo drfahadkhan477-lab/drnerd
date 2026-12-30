@@ -217,7 +217,7 @@ def _problem(question, claim, hits):
     """Why the server cannot tie this claim to its passage, or None. For tests and local measurement only."""
     if claim.ref > len(hits):
         return "ref names no passage"
-    if re.search(r"[\[\]\r\n]|<\s*[A-Za-z/!]", claim.text):       # <40% is a value, <b> is a tag
+    if re.search(r"[\[\]{}\r\n]|<\s*[A-Za-z/!]", claim.text):       # <40% is a value, <b> is a tag
         return "text must be one plain sentence without brackets"
     hit = hits[claim.ref - 1]
     plain = _plain(hit.text)
@@ -247,9 +247,17 @@ def grounded_answer(question: str, hits: Sequence[Chunk], model: Generator, pict
         return Answer(status="insufficient_evidence", withheld=why,
                       answer="The indexed references do not establish an answer.", citations=[])
 
+    # A question that names no subject would be answered about whatever was found first.
     # A year the question names and no passage holds is a guideline or trial the book does not have.
     years = set(re.findall(r"\b(?:19|20)[0-9]{2}\b", question))
-    if not hits or any(not any(year in hit.text or year in hit.heading for hit in hits) for year in years):
+    # The same for a trial name in capitals. VALOR-HCM must not answer for a trial called VALOR-HEART-9.
+    # A passage may print EAST where the question says EAST-AFNET. NSTE-ACS and COVID-19 are no trials, and a passage can write them out.
+    held = " ".join(f"{hit.heading} {hit.text}" for hit in hits)
+    joined = re.sub(r"[^A-Z0-9]", "", held.upper())
+    trials = [name for name in re.findall(r"\b(?!NSTE|STEMI|COVID)[A-Z]{4,}(?:[-\u2010-\u2013][A-Z0-9]+)+\b", question)
+              if re.sub(r"\W", "", name) not in joined
+              and not re.search(rf"\b{re.escape(re.match('[A-Z]+', name)[0])}\b(?![-\u2010-\u2013][A-Z0-9])", held)]
+    if not hits or apex_terms.no_subject(question) or trials or any(not any(year in hit.text or year in hit.heading for hit in hits) for year in years):
         return abstain("no_evidence")
     try:
         claims = Draft.model_validate(model.draft(question, hits)).claims

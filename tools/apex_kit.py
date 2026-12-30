@@ -1,5 +1,6 @@
 """Build the synthetic standalone Apex kit from the repository root."""
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -14,7 +15,7 @@ commands = {"convert": "convert", "verify-migration": "migration", "audit": "aud
             "corroborate": "corroborate", "index": "index", "sheet": "sheet", "review": "review", "evaluate": "evaluate",
             "models": "medcpt", "book": "book", "words": "words", "figures": "figures", "check-pictures": "picture_check", "sense": "sense",
             "quality": "quality", "grounding": "grounding",
-            "run": "run", "stop": "run", "self-test": "kit"}
+            "run": "run", "stop": "run", "self-test": "kit", "version": "kit"}
 command = "api"
 if len(sys.argv) > 1 and sys.argv[1] in commands:
     name = sys.argv.pop(1)
@@ -24,13 +25,33 @@ if len(sys.argv) > 1 and sys.argv[1] in commands:
     else:
         sys.argv[0] += " " + name
 if command == "kit":
-    from tools.apex_kit import self_test
-    raise SystemExit(self_test())
+    from tools.apex_kit import self_test, version
+    raise SystemExit(version(sys.argv[0].removesuffix(" version")) if name == "version" else self_test())
 runpy.run_module("tools.apex_" + command, run_name="__main__")
 """
 
 
-def write_cli(path):
+def built_from(label=""):
+    """The commit of this source, or None where Git cannot say. changed is True when files differ from that commit."""
+    def git(*words):
+        return subprocess.run(["git", *words], check=True, capture_output=True, text=True).stdout.strip()
+    try:
+        return {"commit": git("rev-parse", "HEAD"), "changed": bool(git("status", "--porcelain", "--untracked-files=no")), "label": label}
+    except (OSError, subprocess.CalledProcessError):
+        return {"commit": None, "changed": None, "label": label}
+
+
+def version(cli):
+    """Print what this kit was built from, and whether its files are still the ones that were packed."""
+    with ZipFile(cli) as archive:
+        source = json.loads(archive.read("source.json"))
+        packed = {name: sha256(archive.read(name)).hexdigest() for name in archive.namelist() if name != "source.json"}
+    intact = packed == source.pop("files")
+    print(json.dumps({**source, "files": len(packed), "intact": intact}))
+    return 0 if intact else 1
+
+
+def write_cli(path, label=""):
     with ZipFile(path, "x", compression=ZIP_DEFLATED) as archive:
         archive.writestr("__main__.py", _ENTRY)
         archive.writestr("tools/__init__.py", "")
@@ -41,6 +62,8 @@ def write_cli(path):
         archive.write("tools/apex_local.js")
         archive.write("tools/apex_sheet.js")
         archive.write("tools/apex_sheet.html")
+        files = {name: sha256(archive.read(name)).hexdigest() for name in archive.namelist()}
+        archive.writestr("source.json", json.dumps({**built_from(label), "files": files}, indent=1))
 
 
 def check_demo(app):
@@ -81,7 +104,7 @@ def self_test():
     return 0 if all(result.values()) else 1
 
 
-def build(output):
+def build(output, label=""):
     from tools.apex_index import write_archive
     sys.path.insert(0, "tests")
     from test_apex_rag import fixtures
@@ -92,7 +115,7 @@ def build(output):
         subprocess.run(["node", "scripts/synthetic-export.js", exported], check=True)
         subprocess.run(["node", "scripts/assemble-app.js", exported, "--refs", root / "refs",
                         "--ref-images", root / "refs-images", "--out", app], check=True)
-        write_cli(root / "apex-api.pyz")
+        write_cli(root / "apex-api.pyz", label)
         write_archive(root / "synthetic.zip", [table], [[1, 0]], {})
         with ZipFile(output, "x", compression=ZIP_DEFLATED) as kit:
             for name in ("apex-api.pyz", "synthetic.zip", app.name):
@@ -108,4 +131,6 @@ def build(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    build(parser.parse_args().output)
+    parser.add_argument("--label", default="", help='what to call this build, such as "PR 896"')
+    options = parser.parse_args()
+    build(options.output, options.label)
