@@ -26,7 +26,7 @@ if len(sys.argv) > 1 and sys.argv[1] in commands:
         sys.argv[0] += " " + name
 if command == "kit":
     from tools.apex_kit import self_test, version
-    raise SystemExit(version(sys.argv[0].split(" ")[0]) if name == "version" else self_test())
+    raise SystemExit(version(sys.argv[0].removesuffix(" version")) if name == "version" else self_test())
 runpy.run_module("tools.apex_" + command, run_name="__main__")
 """
 

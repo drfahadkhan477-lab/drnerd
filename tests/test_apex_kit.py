@@ -34,7 +34,7 @@ class Kit(unittest.TestCase):
         def version(cli):
             result = subprocess.run([sys.executable, str(cli), "version"], cwd=folder, capture_output=True, text=True)
             return result.returncode, json.loads(result.stdout)
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(prefix="a version kit ") as folder:
             cli, other = Path(folder) / "apex-api.pyz", Path(folder) / "other.pyz"
             write_cli(cli, "test build")
             code, said = version(cli)
