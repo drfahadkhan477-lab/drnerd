@@ -61,6 +61,20 @@ function save(storage, state) {
   try { storage.setItem(KEY, JSON.stringify(sanitise(state))); return true; } catch (_) { return false; }
 }
 
+/* keeper(storage) → { get(), set(state), kept() }: the record as this window works on it. get() is what is stored whenever
+   something else has written there since (a restored backup, the Lab open in another window), or this window's next answer
+   would put its older copy back over it; what could not be saved is kept for the session until then. set() → true if it was
+   kept; kept() is whether the last one was, or, before any, whether there is a storage to keep it in. */
+function keeper(storage) {
+  const text = () => { try { return storage ? storage.getItem(KEY) : undefined; } catch (_) { return undefined; } };   // undefined: could not be asked
+  let seen = text(), state = load(storage), ok = !!storage;
+  return {
+    get() { const now = text(); if (now !== undefined && now !== seen) { seen = now; state = load(storage); } return state; },
+    set(next) { state = next; ok = save(storage, next); if (ok) seen = text(); return ok; },
+    kept: () => ok,
+  };
+}
+
 /* record(state, { id, correct, today }) → a new state; the old one is left alone. */
 function record(state, o) {
   o = obj(o);
@@ -102,6 +116,6 @@ function summary(state, items, today, examDate) {
   return { total: list.length, seen, unseen: list.length - seen, due, answered: n, accuracy: n ? c / n : null, today: t.n, streak: streak(s, today) };
 }
 
-root.LabProgress = { KEY, empty, sanitise, load, save, record, streak, summary };
+root.LabProgress = { KEY, empty, sanitise, load, save, keeper, record, streak, summary };
 
 })(typeof window !== 'undefined' ? window : this);

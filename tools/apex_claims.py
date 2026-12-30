@@ -141,6 +141,10 @@ _SPARED = re.compile(r"\b(?:reduc\w+|lower\w*|decreas\w+|diminish\w*|less|preven
                      r"\brisks? of (?:\w+ ){0,3}?" + _HARM + r" (?:\w+ ){0,3}?(?:reduced|lower(?:ed)?|decreased|less)\b", re.I)
 _WARNED = re.compile(r"\b(?:" + _HARM + r"|risk\w*|hazard\w*|cautio\w*|harm\w*|adverse|complicat\w*)\b", re.I)
 
+# "In 1948 a diet of less than 200 mg was used" answers no question about today. A year in brackets only names a paper.
+_ONCE = re.compile(r"\b(?:in|during|until|before)\s+(?:the\s+)?(?:(?:early|late|mid)[\s-]+)?1[89]\d\ds?\b|\b(?:historically|formerly|in the past)\b", re.I)
+_DATED = re.compile(r"\b1[89]\d\ds?\b|\b(?:histor\w+|formerly|former|past|once|originally|earlier|older|century)\b", re.I)
+
 
 def _figures(text):
     """Number words as figures, so that "three months" and "3 months" meet, and where each of them now stands."""
@@ -378,6 +382,18 @@ def denied(text):
     return no, yes
 
 
+def _clause(evidence, whole):
+    """The part of the sentence that the evidence stands in: "bed rest was used in 1948, but amber is given today" has two."""
+    at = whole.find(evidence)
+    if at < 0:
+        return whole
+    first = re.match(r"\W*(?:although|though|while|whereas)\b[^,;]*,", whole, re.I)
+    cuts = [first.end()] if first else []
+    cuts += [m.start() for m in re.finditer(r";|\b(?:but|whereas|however|while)\b", whole, re.I) if m.start() > 0]
+    start = max([c for c in cuts if c <= at], default=0)
+    return whole[start:min([c for c in cuts if c >= at + len(evidence)], default=len(whole))]
+
+
 def meaning(claim, evidence, whole):
     """A claim that says the opposite of its sentence: advice for and against, a dropped or added "not", up and down."""
     claim, evidence, whole = (_PROVISO.sub(" ", text) for text in (claim, evidence, whole))
@@ -399,6 +415,9 @@ def meaning(claim, evidence, whole):
     warns = _WARNS.search(_SPARED.sub(" ", evidence))
     if warns and _TREATMENT.search(evidence) and not _WARNED.search(claim) and not _NOT.search(claim):
         return f'evidence warns of "{warns[0]}" and text does not: keep the warning, or quote only the part that is used'
+    once = _ONCE.search(_clause(evidence, whole))
+    if once and not _DATED.search(claim):
+        return f'evidence tells what was done "{once[0]}" and text does not: say when it was, or use a part about the present'
     if not _NOT.search(evidence):
         near = whole[max(0, whole.find(evidence) - 40):max(0, whole.find(evidence))] if evidence in whole else ""
         if re.search(r"\b(?:not|no|never|without|cannot|avoid(?:ing)?)\W+(?:\w+\W+){0,3}$", near, re.I) and not _NOT.search(claim):

@@ -988,6 +988,12 @@ async function heapAfterBoot(page, url) {
       .then(() => true, e => e.message.slice(0, 160));
     ok('the textbook, out of app.js, opens offline from its own file, asked for by its button and not before', bookWas === 'undefined undefined undefined' && bookUp === true
        && await page.evaluate(() => !!document.querySelector('script[src="' + window.BOOK_SRC + '"]')), bookWas + ' / ' + bookUp);
+    /* And the Settings sheet (SETTINGS_SRC): nothing before it is opened needs it, so it too may first be opened offline. */
+    const sheetWas = await page.evaluate(() => typeof SettingsScreen);
+    const sheetUp = await page.evaluate(() => openSettings()).then(() => settled(page, () => !!document.querySelector('#generalSettings[open]'), { timeout: 15000, label: 'the Settings sheet, offline' }))
+      .then(() => true, e => e.message.slice(0, 160));
+    ok('the Settings sheet, out of app.js, opens offline from its own file, loaded when it is first opened', sheetWas === 'undefined' && sheetUp === true
+       && await page.evaluate(() => !!document.querySelector('script[src="' + window.SETTINGS_SRC + '"]')), sheetWas + ' / ' + sheetUp);
     transport.resume();
     await ctx.close();
     transport.close();

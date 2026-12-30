@@ -87,12 +87,40 @@ function open() {
       if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE);
     };
     req.onsuccess = () => {
-      if (!settle(req.result, 'open')) { try { req.result.close(); } catch (_) {} }
+      const d = req.result;
+      if (!settle(d, 'open')) { try { d.close(); } catch (_) {} return; }
+      d.onclose = () => forget(d);
     };
     req.onerror = () => settle(null, 'error');
     req.onblocked = () => settle(null, 'blocked');
   }).then(d => { db = d; return d; });
   return opened;
+}
+/* A connection WebKit dropped (src/core/store.js, "A CONNECTION THAT WAS LOST"): kept as if it were good, every figure
+   imported after it was in memory alone. The next write opens another, and one that failed for this is asked once more. */
+function forget(d) { if (db === d) { db = null; opened = null; } }
+function put1(d, work) {
+  return new Promise(resolve => {
+    let tx;
+    /* A request's error reaches the transaction before the transaction has one of its own. */
+    const lost = ev => { const e = (tx.error || (ev && ev.target && ev.target.error) || {}).name; return db !== d || e === 'UnknownError' || e === 'InvalidStateError'; };
+    try { tx = d.transaction(STORE, 'readwrite'); } catch (_) { return resolve('lost'); }
+    work(tx.objectStore(STORE));
+    tx.oncomplete = () => resolve('landed');
+    tx.onerror = tx.onabort = ev => resolve(lost(ev) ? 'lost' : 'refused');       // quota, most likely
+  });
+}
+async function change(work) {
+  const d = await open();
+  if (!d) return false;
+  let end = await put1(d, work);
+  if (end === 'lost') {
+    try { d.close(); } catch (_) {}
+    forget(d);
+    const next = await open();
+    end = next ? await put1(next, work) : end;
+  }
+  return end === 'landed';
 }
 function openInfo() { return { state: openState.state, ms: openState.ms }; }
 
@@ -146,33 +174,14 @@ function flush() {
 
 function write(key, dataUrl) {
   mem[key] = dataUrl;                          // memory first: import works regardless
-  const p = open().then(d => {
-    if (!d) return false;
-    return new Promise(resolve => {
-      let tx;
-      try { tx = d.transaction(STORE, 'readwrite'); } catch (_) { return resolve(false); }
-      tx.objectStore(STORE).put(dataUrl, key);
-      tx.oncomplete = () => resolve(true);
-      tx.onerror = () => resolve(false);
-      tx.onabort = () => resolve(false);       // quota, most likely
-    });
-  }).catch(() => false);
+  const p = change(s => s.put(dataUrl, key)).catch(() => false);
   return track(p.then(saved => { if (saved) unsaved.delete(key); else unsaved.add(key); return saved; }));
 }
 
 function drop(key) {
   staged.delete(key); unsaved.delete(key);
   delete mem[key];
-  return open().then(d => {
-    if (!d) return false;
-    return new Promise(resolve => {
-      let tx;
-      try { tx = d.transaction(STORE, 'readwrite'); } catch (_) { return resolve(false); }
-      tx.objectStore(STORE).delete(key);
-      tx.oncomplete = () => resolve(true);
-      tx.onerror = () => resolve(false);
-    });
-  }).catch(() => false);
+  return change(s => s.delete(key)).catch(() => false);
 }
 
 /* FNV-1a over the bytes. Only ever compared against itself — this is identity,

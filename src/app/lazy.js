@@ -2,7 +2,7 @@
    lazy.js — what the split build lifts out of the page, loaded the first time it is wanted (docs/ROADMAP.md, E1,
    part 7c; docs/ARCHITECTURE.md, "What is left (E1 part 7)").
 
-   The single file carries every library inline. The split build (scripts/build-pwa.js) lifts seven of them into vendor/
+   The single file carries every library inline. The split build (scripts/build-pwa.js) lifts eight of them into vendor/
    and leaves a name on window for each file; these load it the first time it is asked for, once however many ask, and
    do not remember a load that failed, so the next ask tries again. They were app/systole.html's inkLib(), figLib(),
    loadCirculation(), loadWiggers(), loadHeart3d() and loadClaude(), moved as they stood; the page keeps each name as
@@ -17,10 +17,13 @@
      claude()          the Claude adapter (CLAUDE_SRC): ApexClaude, or a rejection asking to try again
      heart3d()         the 3D heart (HEART3D_SRC): true once Heart3D is there, false where it cannot be had
      book()            the textbook's screen and its two shelves (BOOK_SRC): true once BookScreen is there, false where it cannot be had
+     settings()        the Settings sheet (SETTINGS_SRC): true once SettingsScreen is there, false where it cannot be had
+     openSettings(env, section, say)   the sheet opened (SettingsScreen.openSettings), at once when it is there; else when it has
+                       loaded, or say() that it did not
 
      env               LAZY_ENV: the page's repaintAll, as an arrow into it, and circLibP by getter and setter.
 
-   The loads under way of the other six are this module's own. Each reads window and document as the page does, and
+   The loads under way of the other seven are this module's own. Each reads window and document as the page does, and
    adds a script (or a link) to document.head. No clock, no storage. ES2015; Safari 13.4 is the floor (README).
    ═════════════════════════════════════════════ */
 (function (root) {
@@ -32,6 +35,7 @@ let figLibP=null;
 let claudeLoading=null;
 let heart3dLibP=null;
 let bookLibP=null;
+let settingsLibP=null;
 
 function ink(env){
   const L=window.PerfectFreehand;
@@ -124,5 +128,21 @@ function book(){
   return bookLibP;
 }
 
-root.Lazy = { ink, circulation, wiggers, fig, claude, heart3d, book };
+function settings(){
+  if(typeof SettingsScreen!=='undefined') return Promise.resolve(true);
+  if(!window.SETTINGS_SRC) return Promise.resolve(false);
+  if(!settingsLibP){
+    const s=document.createElement('script'); s.src=window.SETTINGS_SRC;
+    settingsLibP=new Promise(res=>{ s.onload=()=>res(typeof SettingsScreen!=='undefined'); s.onerror=()=>{ s.remove(); settingsLibP=null; res(false); }; });
+    document.head.appendChild(s);
+  }
+  return settingsLibP;
+}
+
+function openSettings(env,section,say){
+  if(typeof SettingsScreen!=='undefined') return SettingsScreen.openSettings(env,section);
+  return settings().then(there=>there?SettingsScreen.openSettings(env,section):say('Settings did not load. Try again.'));
+}
+
+root.Lazy = { ink, circulation, wiggers, fig, claude, heart3d, book, settings, openSettings };
 })(typeof window !== 'undefined' ? window : this);

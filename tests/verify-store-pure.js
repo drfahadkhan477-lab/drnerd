@@ -1499,6 +1499,45 @@ function reload(prev, opts) {
     ok('and the one added in that session', !!after.fresh, JSON.stringify(after));
   }
 
+  head('a connection the browser dropped is opened again, not written off');
+  {
+    /* What WebKit does to an open connection now and then (its bugs 277615 and 273827): it closes and says so, it is found
+       closed by the next transaction, or its transactions fail naming it. */
+    const losing = o => {
+      const idb = makeIDB(Object.assign({ onRequest: r => (state.failing === state.opens && r.kind === 'put' ? Object.assign(new Error('UnknownError'), { name: 'UnknownError' }) : null) }, o));
+      const web = makeWeb({}), state = { opens: 0, failing: 0, last: null }, open = idb.indexedDB.open;
+      idb.indexedDB.open = (...a) => { const req = open(...a); let h = null;
+        Object.defineProperty(req, 'onsuccess', { get: () => () => { state.opens++; const d = state.last = req.result, begin = d.transaction; d.transaction = (...b) => { if (d.gone) throw Object.assign(new Error('closing'), { name: 'InvalidStateError' }); return begin(...b); }; if (h) h(); }, set: f => { h = f; } });
+        return req; };
+      const w = { localStorage: web.localStorage, indexedDB: idb.indexedDB };
+      return { idb, ls: web.ls, state, S: loadModule(fs, path, 'src/core/store.js', w, { setTimeout: quick }) };
+    };
+    const HURT = { 'closed, and said so': s => { s.last.gone = true; if (s.last.onclose) s.last.onclose(); }, 'closed, and not said': s => { s.last.gone = true; }, 'failing by name': s => { s.failing = s.opens; } };
+    for (const [what, hurt] of Object.entries(HURT)) {
+      const w = losing({ seed: { [KEY]: { q: [{ id: 'a', text: 'before' }] } } }), S = w.S.Store;
+      await S.ready();
+      const notes = S.get(KEY, {});
+      hurt(w.state);
+      notes.q.push({ id: 'b', text: 'after' }); S.set(KEY, notes);
+      const kept = await within(S.flush(), 2000, HUNG); await settle();
+      ok(`${what}: the next save opens another and lands there, and localStorage is left alone`, kept === true && w.state.opens === 2 && w.idb.data.get(KEY).q.length === 2 && w.ls.get(KEY) === undefined && S.health().fellBack.length === 0,
+         `${w.state.opens} opened, ${JSON.stringify(w.idb.data.get(KEY))}, local ${w.ls.get(KEY)}`);
+    }
+    const w = losing({}), S = w.S.Store; await S.ready();
+    const ink = { q: [{ p: [1] }] }; S.set('accsap12.ink', ink); await S.flush();
+    w.idb.data.clear(); w.state.last.gone = true;
+    ink.r = [{ p: [2] }]; S.set('accsap12.ink', ink); const kept = await S.flush(); await settle();
+    ok('one opened again on a database that had been emptied is given everything the page has, not told that it was all deleted', kept === true && Object.keys(ink).join() === 'q,r' && Object.keys(w.idb.data.get('accsap12.ink') || {}).join() === 'q,r', JSON.stringify(w.idb.data.get('accsap12.ink')));
+    const log = losing({}), L = log.S.Store; await L.ready();
+    const row = n => ({ t: 1700000000000 + n, q: 'q' + n, r: 3 }), rows = [row(1), row(2)];
+    L.set('accsap12.log', rows.slice()); await L.flush(); log.idb.data.clear();
+    L.set('accsap12.log', rows.concat([row(3)])); const logKept = await L.flush(); await settle();
+    ok('and so is the review log: what the page has is written, not refused as another window\'s history', logKept === true && (log.idb.data.get('accsap12.log') || []).length === 3, `${logKept}, ${JSON.stringify(log.idb.data.get('accsap12.log'))}`);
+    const deaf = losing({ onTransaction: t => (t.mode === 'readwrite' ? 'hang' : undefined) }).S.Store; await deaf.ready();
+    deaf.set(KEY, { q: [] }); await within(deaf.flush(), 2000, HUNG);
+    ok('a database that is there and does not answer still falls back, as before', deaf.health().fellBack.includes(KEY), JSON.stringify(deaf.health()));
+  }
+
   /* THE NAMES ARE THE SCHEMA. A key or a database renamed in the source leaves what a device holds under the old name, with
      nothing reading it, and every other check here still passes: each reads and writes the new name. tests/storage-keys.json
      is the list as shipped. What is read is each quoted name with the app's two prefixes, and each database's own constants;

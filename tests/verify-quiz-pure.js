@@ -685,6 +685,8 @@ head('the figure zoom and the keys (docs/ROADMAP.md, E1)');
   ok('installKeys(): one keydown listener on the document', k.ls.length === 1 && k.ls[0][0] === 'keydown', J(k.ls.map(l => l[0])));
   ok('before answering: A to C choose, as a and b do; a letter past the options and other keys do nothing',
      J(k.press('A')) === J(['select 0', 1]) && J(k.press('c')) === J(['select 2', 1]) && J(k.press('d')) === J(['', 0]) && J(k.press('x')) === J(['', 0]), J([k.press('A'), k.press('d')]));
+  ok('before answering: with Meta, Ctrl or Alt held a letter is the browser\'s, to copy or select all, and answers nothing; with Shift it is still a choice',
+     ['a', 'c'].every(n => ['metaKey', 'ctrlKey', 'altKey'].every(m => J(k.press(n, { mods: { [m]: true } })) === J(['', 0]))) && J(k.press('', {})) === J(['', 0]) && J(k.press('C', { mods: { shiftKey: true } })) === J(['select 2', 1]), J([k.press('c', { mods: { metaKey: true } }), k.press('a', { mods: { ctrlKey: true } })]));
   ok('before answering: the arrows move on and back', J(k.press('ArrowRight')) === J(['next', 1]) && J(k.press('ArrowLeft')) === J(['prev', 1]) && J(k.press('Enter')) === J(['', 0]));
   ok('F flags, once however long it is held; with Meta, Ctrl or Alt held it does not', J(k.press('f')) === J(['flag', 1]) && J(k.press('F', { mods: { repeat: true } })) === J(['', 1]) && ['metaKey', 'ctrlKey', 'altKey'].every(m => J(k.press('f', { mods: { [m]: true } })) === J(['', 0])), J(k.press('F', { mods: { repeat: true } })));
   k = keysOf({ S: { answered: true } });

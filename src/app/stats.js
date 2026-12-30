@@ -454,7 +454,10 @@ function storageOK(env){
 // A tab can close between the synchronous writes and the IndexedDB flush.
 // Keep only the names of sections still needing a confirmed restore.
 const RESTORE_KEY='accsap12.restorePending';
-const RESTORE_SECTIONS=['refs','stats','mem','ink','notes','log','chat'];
+const RESTORE_SECTIONS=['refs','stats','mem','ink','notes','log','chat','lab'];
+/* The Practice Lab's schedule, streak and recent items (src/lab/progress.js, LabProgress.KEY): a record of its own, by its
+   name here because the split build loads that module only when the Lab is opened. It makes sure of what it reads each time. */
+const LAB_KEY='systole-lab-v1';
 function restorePending(storage,key){
   return !!storage.getItem(key)||!!(root.RefAssets&&root.RefAssets.hasStaged());
 }
@@ -652,7 +655,7 @@ async function exportBackup(encrypted, trigger, doc, env){
     env.flushLog();
     env.flushInk();
     const {assets,missing}=await env.refAssets().backup(B.refs.map(r=>r.body));
-    const chat=env.load('accsap12.chat',{}),stats=env.usable(env.load('accsap12.v2',{})),daily=env.load('accsap12.dailyq',null);
+    const chat=env.load('accsap12.chat',{}),stats=env.usable(env.load('accsap12.v2',{})),daily=env.load('accsap12.dailyq',null),lab=env.load(LAB_KEY,null);
     const state=env.state();
     const stale=(root.Store&&root.Store.logConflict&&root.Store.logConflict())||['sessionTotal','sessionCorrect','sinceBackup','lastBackup'].some(k=>
       (state[k]||0)!==(stats[k]||0))||(state.examDate||null)!==(stats.examDate||null);
@@ -661,7 +664,8 @@ async function exportBackup(encrypted, trigger, doc, env){
       refs:B.refs,
       log:B.log,
       chat,stats,daily,
-      mem:env.memory().all()});
+      mem:env.memory().all(),
+      lab:isRecord(lab)?lab:undefined});
     const prepared={at:env.now(),reviews:env.state().sinceBackup||0};
     const output=encrypted?JSON.stringify(await env.crypto().encrypt(text,passphrase)):text;
     const blob=env.blob([output],{type:'application/json'});
@@ -731,7 +735,6 @@ async function restoreRecords(d,progress,env){
         restoreMarker(storage,[...remaining,...replacing.filter(k=>k!=='images')]);
     }
     env.flushInk();env.flushLog();
-    if(d.refs)local('accsap12.ref',d.refs);
     if(d.stats){
       /* What a backup made before it existed says nothing of stays, in the record written as in the page: the flags, and Echo
          Studio's hearts (src/core/progressdata.js, fromBackup). */
@@ -745,11 +748,13 @@ async function restoreRecords(d,progress,env){
       undo.push(()=>memory.replaceAll(previous));
       if(memory.replaceAll(d.mem)===false)throw new Error('Memory refused');
     }
+    if(d.refs)managed('accsap12.ref',d.refs,B.refs);
     if(d.ink)managed('accsap12.ink',d.ink,B.ink);
     if(d.notes)managed(env.noteKey(),d.notes,B.notes);
     if(Array.isArray(d.log))managed(env.logKey(),d.log,B.log);
     if(d.chat)managed('accsap12.chat',d.chat,B.chats);
     if(d.daily)local('accsap12.dailyq',d.daily);
+    if(d.lab)local(LAB_KEY,d.lab);                          // a backup made before it was in one says nothing of it, and it stays
     if(!await flush())throw new Error('Flush failed');
     if(images){
       const assets=env.refAssets();
@@ -787,9 +792,9 @@ async function restoreRecords(d,progress,env){
 // Only labels and counts reach the dialog. An empty collection still replaces local data.
 function restorePreview(d,identity){
   const labels={refs:'References',stats:'Study progress',mem:'Apex memories',ink:'Ink entries',
-    notes:'Note entries',log:'Review log',chat:'Chats'};
+    notes:'Note entries',log:'Review log',chat:'Chats',lab:'Practice Lab items'};
   const sections=RESTORE_SECTIONS.filter(k=>d[k]!=null).map(k=>{
-    const count=Array.isArray(d[k])?d[k].length:Object.keys(d[k]).length;
+    const of=k==='lab'?d.lab.cards||{}:d[k], count=Array.isArray(of)?of.length:Object.keys(of).length;
     const unit=k==='stats'?(count===1?' field':' fields'):'';
     return labels[k]+' ('+count+unit+')';
   });
@@ -941,8 +946,9 @@ function passphrase(encrypt,trigger,env){
   });
 }
 
+const isRecord=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 function validate(d,env){
-  const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+  const record=isRecord;
   if(!record(d)||(d.v!=null&&(!Number.isInteger(d.v)||d.v<1||d.v>6))) throw new Error('Invalid backup.');
   const safe=v=>{ if(v&&typeof v==='object') for(const k of Object.keys(v)){
     if(['__proto__','constructor','prototype'].includes(k)) throw new Error('Unsafe backup key.'); safe(v[k]);
@@ -950,6 +956,7 @@ function validate(d,env){
   safe(d);
   for(const k of ['ink','notes','chat','stats']) if(d[k]!=null&&!record(d[k])) throw new Error('Invalid '+k);
   for(const k of ['refs','log','mem']) if(d[k]!=null&&!Array.isArray(d[k])) throw new Error('Invalid '+k);
+  if(d.lab!=null&&(!record(d.lab)||(d.lab.cards!=null&&!record(d.lab.cards))||(d.lab.days!=null&&!record(d.lab.days))||(d.lab.recent!=null&&!Array.isArray(d.lab.recent)))) throw new Error('Invalid Practice Lab record.');
   if(d.refs&&d.refs.some(r=>!record(r)||typeof r.body!=='string'||!env.noteReviews().valid(r.recallSchedule,env.fsrs()))) throw new Error('Invalid reference.');
   if(d.v===6&&!record(d.assets)) throw new Error('Missing backup images.');
   if(d.assets!=null) env.refAssets().validateBackup(d.assets);

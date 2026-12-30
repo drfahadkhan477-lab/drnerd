@@ -934,7 +934,7 @@ const figures = (async () => {
       store: () => ({ replacing: v => { whole.add(v); return v; }, flush: () => { log.push('flush'); return o.flush === 'never' ? new Promise(() => {}) : Promise.resolve('flush' in o ? o.flush : true); } }),
       crypto: () => ({ encrypt: (t, p) => { log.push('encrypt ' + p); return Promise.resolve({ sealed: t.length }); }, isEncrypted: d => !!(d && d.sealed),
         decrypt: (d, p) => { log.push('decrypt ' + p); return o.decrypt === 'reject' ? Promise.reject(new Error('x')) : Promise.resolve(o.decrypt || '{"v":6,"ink":{"z":1}}'); } }),
-      load: (k, d) => { log.push('load ' + k); return k === 'accsap12.chat' ? { chat: 1 } : { raw: 1 }; }, usable: raw => { log.push('usable ' + J(raw)); return { usable: 1, sinceBackup: o.stale?1:S.sinceBackup }; },
+      load: (k, d) => { log.push('load ' + k); return k === 'accsap12.chat' ? { chat: 1 } : k === 'systole-lab-v1' ? (o.lab === undefined ? null : o.lab) : { raw: 1 }; }, usable: raw => { log.push('usable ' + J(raw)); return { usable: 1, sinceBackup: o.stale?1:S.sinceBackup }; },
       validate: d => { log.push('validate'); if (o.invalid) throw new Error('bad'); return { progress: 1 }; },
       saveInk: () => { log.push('saveInk'); return 'inkW'; }, saveJSON: (k, v) => { log.push('saveJSON ' + k + ' ' + J(v)); if (whole.delete(v)) wholes.push(k); return o.writeFails === k ? false : 'w'; },
       invalidate: () => log.push('invalidate'), applyTheme: () => log.push('applyTheme'), noteKey: () => 'NK', logKey: () => 'LK', schemaKeys: () => ['chStats', 'flagged'],
@@ -974,6 +974,11 @@ const figures = (async () => {
     ok('on Progress it draws again, says to confirm the saved file, and is no longer busy',
        w.log.includes('render') && w.log.includes('toast Download requested. After checking the saved file, confirm it in Progress → Your data.') && w.st.busy === false
        && w.log.indexOf('set pending') < w.log.indexOf('render') && w.log.indexOf('render') < w.log.indexOf('toast Download requested. After checking the saved file, confirm it in Progress → Your data.'), J(w.log.slice(-5))); }
+  { const LAB = { v: 1, cards: { 'snd:as': { stability: 3 } }, recent: ['snd:as'], days: { '2026-11-30': { n: 2, c: 1 } } }, w = page2({ lab: LAB }); await M.exportBackup(false, trig, w.doc, w.env);
+    const out = JSON.parse(w.env.blobs[0].parts[0]);
+    ok('and the Practice Lab\'s schedule, last, where it has been used', J(out.lab) === J(LAB) && Object.keys(out).pop() === 'lab', J(out.lab));
+    const odd = page2({ lab: 'x' }); await M.exportBackup(false, trig, odd.doc, odd.env);
+    ok('but not something else found under its name', !('lab' in JSON.parse(odd.env.blobs[0].parts[0]))); }
   { const brain = page2({ S: { screen: 'home', sinceBackup: undefined } }); await M.exportBackup(false, trig, brain.doc, brain.env);
     const quiz = page2({ S: { screen: 'quiz' } }); await M.exportBackup(false, trig, quiz.doc, quiz.env);
     ok('Home redraws to refresh Progress, a quiz does not, and a missing review tally counts as zero',
@@ -1021,12 +1026,14 @@ const figures = (async () => {
     ok('an interrupted restore permits emergency export without confirmation',w.env.blobs.length===1 && !w.st.pending,J(w.log));
     await load({marker},J({stats:{}}));
     ok('a successful retry clears the final section',!marker['accsap12.restorePending'],J(marker)); }
+  /* The notes are saved to their own database, so they are put back by saving again what the page held. */
+  const refsBack = w => w.log.filter(l => l.startsWith('saveJSON accsap12.ref')).join() === 'saveJSON accsap12.ref [{"body":"r"}],saveJSON accsap12.ref [{"body":"b1"},{"body":"b2"}]';
   const FULL = { v: 6, ink: { k: [2] }, notes: { k: ['m'] }, refs: [{ body: 'r' }], log: [{ q: 'y' }], chat: { t: 1 }, stats: { chStats: {}, flagged: ['f1'], extra: 5, other: 'o' }, mem: ['mm'], assets: { u: 1 } };
   {
     const marker={};
     const w=await load({marker,staged:true,finishFails:true},J(FULL));
     ok('image finalization follows record flush and a failed commit rolls records back',
-      w.log.indexOf('finishImages')>w.log.indexOf('flush')&&w.log.includes('undo accsap12.ref')&&
+      w.log.indexOf('finishImages')>w.log.indexOf('flush')&&w.log.includes('undo accsap12.v2')&&refsBack(w)&&
       !!marker['accsap12.restorePending']&&w.S.progress===undefined);
   }
   const interrupted={};
@@ -1061,17 +1068,23 @@ const figures = (async () => {
     const order = w.log.filter(l => !l.startsWith('set ') && l !== 'reader' && l !== 'readAsText f.json' && l !== 'click input');
     ok('restore checks storage and images first, commits local records before managed writes and publishes after flush',
        J(order.slice(0, 15)) === J(['validate','storeReady','assets.restore {"u":1}','flushInk','flushLog',
-         'saveJSON accsap12.ref [{"body":"r"}]', 'saveJSON accsap12.v2 {"chStats":{},"flagged":["f1"],"extra":5,"other":"o"}',
-         'mem.all','mem.replace ["mm"]','saveJSON accsap12.ink {"k":[2]}','saveJSON NK {"k":["m"]}',
+         'saveJSON accsap12.v2 {"chStats":{},"flagged":["f1"],"extra":5,"other":"o"}',
+         'mem.all','mem.replace ["mm"]','saveJSON accsap12.ref [{"body":"r"}]','saveJSON accsap12.ink {"k":[2]}','saveJSON NK {"k":["m"]}',
          'saveJSON LK [{"q":"y"}]','saveJSON accsap12.chat {"t":1}','flush','later 15000']) &&
          order.indexOf('invalidate')>order.indexOf('flush') && order.indexOf('applyTheme')>order.indexOf('flush'),J(order));
-    ok('and each managed section is saved as a whole replacement, not merged with another window\'s', J(w.wholes) === J(['accsap12.ink', 'NK', 'LK', 'accsap12.chat']), J(w.wholes));
+    ok('and each managed section is saved as a whole replacement, not merged with another window\'s', J(w.wholes) === J(['accsap12.ref', 'accsap12.ink', 'NK', 'LK', 'accsap12.chat']), J(w.wholes));
     ok('restore invalidates confirmation of an older export',w.st.pending===null,J(w.log));
     ok('the page\'s ink, notes, references, log and conversations are the backup\'s', J(w.st.ink) === J(FULL.ink) && J(w.st.notes) === J(FULL.notes) && J(w.st.refs) === J(FULL.refs) && J(w.st.log) === J(FULL.log) && J(w.st.chats) === J(FULL.chat), '');
     ok('the record\'s progress goes into the state, and what the schema does not know is kept aside, the old set replaced', w.S.progress === 1 && J(w.st.foreign) === J({ extra: 5, other: 'o' }), J(w.st.foreign));
     ok('it says the annotations are restored, draws again, and is no longer busy', J(w.log.slice(-3)) === J(['toast Annotations restored.', 'render', 'set busy']) && w.st.busy === false, J(w.log.slice(-3))); }
   { const w = await load({}, J(Object.assign({}, FULL, { daily: { day: '2026-11-30', id: 'q1', picked: 1, last: '2026-11-30', streak: 2 } })));
     ok('a backup that holds the question of the day writes it back', w.log.includes('saveJSON accsap12.dailyq {"day":"2026-11-30","id":"q1","picked":1,"last":"2026-11-30","streak":2}'), J(w.log.filter(l => l.includes('dailyq')))); }
+  { const LAB = { v: 1, cards: { 'snd:as': { stability: 3 }, 'ecg:af': { stability: 2 } }, recent: [], days: {} }, said = [], confirm = m => { said.push(m); return true; };
+    const w = await load({ confirm }, J(Object.assign({}, FULL, { lab: LAB }))), old = await load({ confirm }, J(FULL)), only = await load({ confirm }, J({ v: 5, lab: LAB }));
+    ok('a backup that holds the Practice Lab\'s schedule writes it back, and says beforehand that it will', [w, only].every(x => x.log.includes('saveJSON systole-lab-v1 ' + J(LAB))) && said[0].includes('Practice Lab items (2)') && said[2].includes('Practice Lab items (2)'), said[2]);
+    ok('one made before it was in a backup leaves the device\'s as it is, and does not speak of it', !old.log.some(l => /systole-lab/.test(l)) && !/Practice Lab/.test(said[1]), J(old.log.filter(l => /lab/.test(l))));
+    const back = await load({ marker: {}, staged: true, finishFails: true }, J(Object.assign({}, FULL, { lab: LAB })));
+    ok('and a restore that fails after it puts back what was there', back.log.includes('undo systole-lab-v1'), J(back.log.filter(l => /lab/.test(l)))); }
   { const w = await load({}, J(FULL));
     ok('a file chosen is read as text, and a reader that fails says so', w.log.includes('reader') && w.log.includes('readAsText f.json') && (w.reader().onerror(), w.log[w.log.length - 1] === 'toast That file could not be read.'), J(w.log.slice(0, 4))); }
   { const w = await load({}, J(FULL), true);
@@ -1089,7 +1102,7 @@ const figures = (async () => {
   for(const opts of [{writeFails:'NK'},{flush:false},{flush:'never',runLater:true},{writeFails:'accsap12.v2'}]){
     const w=await load(opts,J(FULL));
     ok('failed restore retains the previous page and rolls back references '+J(opts),
-       w.log.includes('undo accsap12.ref') && w.st.notes.q[0]==='n' && w.st.refs[0].body==='b1' &&
+       (opts.writeFails==='accsap12.v2'?!w.log.some(l=>l.startsWith('saveJSON accsap12.ref')):refsBack(w)) && w.st.notes.q[0]==='n' && w.st.refs[0].body==='b1' &&
        w.S.progress===undefined && w.log.some(l=>l.includes('storage did not confirm')) &&
        (!opts.runLater||w.log.includes('later 15000')),J(w.log));
   }
@@ -1182,6 +1195,8 @@ const figures = (async () => {
     ok('a part of the wrong shape is named: ink, notes, chat and stats are records, refs, log and mem are lists',
        [V({ ink: [] }), V({ stats: 'x' }), V({ refs: {} }), V({ mem: 'x' })].join(' | ') === 'THREW Invalid ink | THREW Invalid stats | THREW Invalid refs | THREW Invalid mem',
        [V({ ink: [] }), V({ refs: {} })].join(' | '));
+    ok('a Practice Lab record of another shape is refused, and one whole or in part is taken',
+       ['x', [], { cards: [] }, { days: 'x' }, { recent: {} }].every(lab => V({ lab }) === 'THREW Invalid Practice Lab record.') && [null, {}, { v: 1, cards: {}, recent: [], days: {} }].every(lab => V({ lab }) === null), V({ lab: { cards: [] } }));
     ok('a note with no body, or a schedule NoteReviews does not take, is not a reference',
        V({ refs: [{ body: 1 }] }) === 'THREW Invalid reference.' && V({ refs: [{ body: 'b', recallSchedule: 'bad' }] }) === 'THREW Invalid reference.' && V({ refs: [{ body: 'b', recallSchedule: 'ok' }] }) === null,
        V({ refs: [{ body: 'b', recallSchedule: 'bad' }] }));

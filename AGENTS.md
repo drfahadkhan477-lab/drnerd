@@ -230,7 +230,7 @@ again. CI warns of an overlap or a missing claim and blocks nothing.
 |---|---|---|
 | Assembly | `scripts/assemble-app.js`, `app-slots.js`, `build-pwa.js`, `build-public.js` | `assemble-pure`, `app-slots-pure`, `public-pure` |
 | Physiology, Doppler | `src/core/circulation.js`, `physio.js`, `echo*.js`; `src/ui/echo*.js` | `circulation-pure`, `physio-pure`, `echo-kernel-pure`, `echo-cath-pure` |
-| Storage schema | `src/core/store.js`, `bankstore.js`, `refassets.js`, `progress.js`, `fsrs.js`, `backupcrypto.js`; `tests/storage-keys.json` | `store-pure`, `progressdata-pure`, `store`, `backup` |
+| Storage schema | `src/core/store.js`, `refstore.js`, `bankstore.js`, `refassets.js`, `progress.js`, `fsrs.js`, `backupcrypto.js`; `tests/storage-keys.json` | `store-pure`, `refstore-pure`, `progressdata-pure`, `store`, `backup` |
 | Apex evidence | `src/core/apexcontext.js`, `apextools.js`, `refassets.js` | `apexcontext-pure`, `apexctx-pure`, `refassets-pure`, `boundary` |
 | Test helpers | `tests/_engine.js`, `_render.js`, `_source.js`, `_deathnote.js`, `_isolate.js`, `_unmeasured.js` | every suite that requires it |
 | App shell | `app/systole.html` (then `tools/shell-map.js --write`) | `tools/shell-map.js --check`, pure suites |

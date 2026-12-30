@@ -35,8 +35,9 @@ safe. Systole cannot recover the passphrase for you. To restore, choose
 **Import backup**, select the file, and enter the passphrase. You can also use
 **Export everything** to save a plain JSON backup. For either format, review
 the sections and incoming counts before confirming. A listed empty section
-replaces its local data. Omitted sections stay on the device. Cancel to leave
-your records and images untouched.
+replaces its local data. Omitted sections stay on the device: a backup made
+before 30 December 2026 has no Practice Lab section, so your Lab schedule stays.
+Cancel to leave your records and images untouched.
 
 Build the thing you host:
 

@@ -17,7 +17,7 @@
    THE PAGE KEEPS ITS NAMES AND ITS STATE. S is still the page's `const S`, the same object every ENV's
    state:()=>S hands out; save, load, saveJSON and adoptProgress are one line each there. FOREIGN,
    loadedSchemaVersion, newerNoted and reloadingForRestore stay page variables, lent through PROGRESS_ENV by
-   getter and setter, and SEEN stays the page's (it holds the notes record too). So this file keeps no state of
+   getter and setter, and SEEN stays the page's. So this file keeps no state of
    its own, and its suite holds it on a stub storage.
 
    THE RULES, because each is a way a fellow's progress has been, or could be, lost:
@@ -156,21 +156,13 @@ function adopt(S,text,env){
   return true;
 }
 
-/* readSeen(k, d, env) and warn(env) were the page's loadSeen() and warnStorage() (E1, part 7c's next, 7e): a whole record
-   another window may write, read at launch with its text kept in env.seen(); and the one toast that storage has failed,
-   said once, with env.warned the page's storageWarned (browser suites reset it from inside the page). */
-function readSeen(k,d,env){
-  let text=null; try{ text=env.storage().getItem(k); }catch(_){}
-  env.seen()[k]=text;
-  let v; try{ v=text==null?undefined:JSON.parse(text); }catch(_){}
-  return v==null?d:v;
-}
-
+/* warn(env) was the page's warnStorage() (E1, part 7e): the one toast that storage has failed, said once, with env.warned the
+   page's storageWarned (browser suites reset it from inside the page). */
 function warn(env){
   if(env.warned)return; env.warned=true;
   env.toast('Device storage is full or unavailable — use Export to save your annotations.');
 }
 
-root.Progress = { KEY, SCHEMA_VERSION, SCHEMA_KEYS, NEWER_NOTE, state, load, save, write, adopt, readSeen, warn };
+root.Progress = { KEY, SCHEMA_VERSION, SCHEMA_KEYS, NEWER_NOTE, state, load, save, write, adopt, warn };
 
 })(typeof window !== 'undefined' ? window : this);

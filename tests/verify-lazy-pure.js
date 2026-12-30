@@ -106,7 +106,7 @@ const outcome = p => p && typeof p.then === 'function'
     ok('a failure removes the script and clears env.circLibP, so the next drawing asks again', f.scripts()[0].removed && env2.circLibP === null && f.L.circulation(env2) !== p && f.scripts().length === 2, J([f.scripts()[0].removed, env2.circLibP]));
   }
 
-  for (const [name, lib, src] of [['wiggers', 'Wiggers', 'WIG_SRC'], ['heart3d', 'Heart3D', 'HEART3D_SRC'], ['book', 'BookScreen', 'BOOK_SRC']]) {
+  for (const [name, lib, src] of [['wiggers', 'Wiggers', 'WIG_SRC'], ['heart3d', 'Heart3D', 'HEART3D_SRC'], ['book', 'BookScreen', 'BOOK_SRC'], ['settings', 'SettingsScreen', 'SETTINGS_SRC']]) {
     head(`${name}(): ${lib}`);
     const there = world({ [lib]: {}, [src]: 'vendor/x.js' });
     ok('true at once when it is there, and nothing added', (await outcome(there.L[name]())).v === true && there.added.length === 0);
@@ -173,6 +173,17 @@ const outcome = p => p && typeof p.then === 'function'
     ok('a script that loads no adapter is a rejection asking to try again; it is removed and the next ask loads afresh', got.err === 'Could not load the Claude adapter. Try again.' && f.scripts()[0].removed && f.scripts().length === 2, J(got));
   }
 
+  head('openSettings()');
+  {
+    const log = [], sheet = { openSettings: (env, s) => { log.push('open ' + env + ' ' + s); } }, say = m => log.push(m), took = () => log.splice(0).join();
+    world({ SettingsScreen: sheet }).L.openSettings('ENV', 'reading', say);
+    ok('at once where the module is in the page', took() === 'open ENV reading');
+    const w = world({ SETTINGS_SRC: 'vendor/x.js' }), p = w.L.openSettings('ENV', 'apex', say), early = took();
+    w.ctx.SettingsScreen = sheet; fire(w.scripts()[0], 'load'); await outcome(p);
+    ok('when it has loaded, where the split build has lifted it', early === '' && took() === 'open ENV apex');
+    const f = world({ SETTINGS_SRC: 'vendor/x.js' }), q = f.L.openSettings('ENV', 'apex', say); fire(f.scripts()[0], 'error'); await outcome(q);
+    ok('or says that it did not', took() === 'Settings did not load. Try again.');
+  }
   head('the page: seven one-line names, the slot above the load\'s first ask, LAZY_ENV');
   {
     const raw = read('app/systole.html');
@@ -196,7 +207,7 @@ const outcome = p => p && typeof p.then === 'function'
     const KEYS = ['repaintAll', 'circLibP'];
     const asked = [...new Set([...MODULE.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
     ok('every part the module asks of env, the page\'s env gives, and it gives nothing more', J(asked) === J(KEYS.slice().sort()) && KEYS.every(k => envLine.includes(k)), J(asked));
-    const GONE = ['inkLibP', 'wigLibP', 'figLibP', 'heart3dLibP', 'claudeLoading', 'window.PF_SRC', 'window.WIG_SRC', 'window.PSW_SRC', 'window.PSW_CSS', 'window.CLAUDE_SRC', 'window.HEART3D_SRC', 'bookLibP', 'window.BOOK_SRC'];
+    const GONE = ['inkLibP', 'wigLibP', 'figLibP', 'heart3dLibP', 'claudeLoading', 'window.PF_SRC', 'window.WIG_SRC', 'window.PSW_SRC', 'window.PSW_CSS', 'window.CLAUDE_SRC', 'window.HEART3D_SRC', 'bookLibP', 'window.BOOK_SRC', 'settingsLibP', 'window.SETTINGS_SRC'];
     ok('the page keeps none of the loads\' own state, nor the file names they read', GONE.every(t => count(t) === 0), GONE.filter(t => count(t)).join(' '));
     ok('and keeps circLibP, which verify-pwa reads from inside the page', count('let circLibP=null') === 1);
   }

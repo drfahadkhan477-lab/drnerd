@@ -42,6 +42,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 const passages = Array.from({ length: 1500 }, (_, i) => [0, 0, String(i + 1), 0, '', 0, 'Filler passage number word' + i + ' about nothing at all.']);
 passages[700] = [1, 1, '701.e2', 0, '', 0, 'A vexillated beat is treated with the invented agent, '.repeat(12).replace('agent,', 'agent.')];
 passages[701] = [1, 1, '702', 0, '', 0, 'The passage after it. See Figs. 2.1 and 9.9 and Table 2.4.'];
+passages[1497] = [1, 1, '702', 1, 'Table 2.4', 0, 'An invented grid.'];
+passages[1498] = [1, 1, '702', 2, 'Figure 2.1', 0, 'The loop continued.'];
 passages[1499] = [1, 1, '701.e2', 2, 'Figure 2.1', 0, 'A diagram of a copper-colored loop.'];
 const BOOK = JSON.stringify({ format: 'systole-book', version: 1, title: 'Invented Textbook', chapters: ['1. Filler', '2. Copper rhythm'], sections: ['Nothing', 'Treatment'], passages,
   short: { VB: 'vexillated beat' }, says: { 'odd pulse': 'vexillated beat' },
@@ -143,7 +145,7 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     ok('one with a changed byte is refused, and leaves nothing half kept', await page.evaluate(() => Figureshelf.load().then(v => v === null && BOOK.pics === null)));
     await pick(page, bin(pictures()));
     await settled(page, () => !!BOOK.pics && !BOOK.work && !document.getElementById('bookWork'), { label: 'the pictures, kept' });
-    await page.fill('#bookQ', 'table after');
+    await page.fill('#bookQ', 'dizzy spells');
     ok('a passage found brings the pictures its words call, each drawn from this device with its page', await shown() && await numbers() === 'Figure 2.1 · p. 701.e2, Figure 2.1 · p. 702, Table 2.4 · p. 702', await numbers());
     ok('and a finger can press each, with no sideways scroll', await page.$$eval('.book-pic', a => a.every(b => b.getBoundingClientRect().height >= 44)) && await wide(page) <= 1);
     await page.click('.book-pic >> nth=2');
@@ -174,7 +176,7 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
       });
     });
     await page.reload({ waitUntil: 'load', timeout: 200000 });
-    await booted(page); await toBook(page); await page.fill('#bookQ', 'table after');
+    await booted(page); await toBook(page); await page.fill('#bookQ', 'dizzy spells');
     ok('pictures kept by the earlier app still open', await shown() && (await page.$$('.book-pic')).length === 3);
     const current = () => page.evaluate(async () => {
       const list = await Figureshelf.load();
@@ -192,6 +194,9 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
       }
     };
 
+    await pick(page, bin(pictures({}, [['Figure 2.1', '701', 'b']])));
+    await settled(page, () => /No pictures match/.test(document.body.innerText) && !BOOK.work, { label: 'the wrong printed page, refused' });
+    ok('a same-title replacement with the wrong electronic page preserves the library', await keeps(original) && await shown());
     await pick(page, bin(bent));
     await settled(page, () => /picture file is damaged/.test(document.body.innerText) && !BOOK.work, { label: 'the replacement, refused' });
     ok('a damaged replacement preserves the active pictures and their bytes', await keeps(original) && await shown());
@@ -235,7 +240,7 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     await booted(page); await toBook(page);
     ok('an interrupted import leaves the original library available after reload', await keeps(original));
     await restore();
-    await page.fill('#bookQ', 'table after');
+    await page.fill('#bookQ', 'dizzy spells');
     await page.evaluate(() => {
       const put = IDBObjectStore.prototype.put;
       IDBObjectStore.prototype.put = function (value, key) {
@@ -255,8 +260,12 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     await settled(page, () => !!BOOK.pics && !BOOK.work && BOOK.pics.list.pics.length === 1, { label: 'the new library published' });
     const updated = await current();
     ok('a retry after interruption publishes the replacement bytes', updated.count === 1 && updated.sum !== original.sum);
-    await pick(page, bin(pictures()));
-    await settled(page, () => !!BOOK.pics && !BOOK.work && BOOK.pics.list.pics.length === 3, { label: 'the three pictures, kept again' });
+    const mixed = pictures({}, [
+      ['Figure 2.1', '701', 'b'], ['Figure 2.1', '701.e2', 'r'],
+      ['Figure 2.1', '702', 'b'], ['Table 2.4', '702', 'b'],
+    ]);
+    await pick(page, bin(mixed));
+    await settled(page, () => !!BOOK.pics && !BOOK.work && BOOK.pics.list.pics.length === 4, { label: 'mixed picture library, kept' });
 
     head('kept on the device');
     await page.reload({ waitUntil: 'load', timeout: 200000 });
@@ -266,8 +275,8 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     const kept = await ready(page).then(() => true, () => false);
     ok('after a reload, with the connection cut, the book is there and is searched', kept && (await find(page, 'vexillated')).length === 1);
     const exact = await find(page, 'Fig. 2–1');
-    ok('an exact figure label finds its printed page offline', exact.length === 1 &&
-      /p\. 701\.e2 · Figure 2\.1/.test(exact[0]) && await page.locator('.book-said').count() === 0);
+    ok('an exact figure label finds its printed page offline', exact.length === 2 &&
+      /p\. 701\.e2 · Figure 2\.1/.test(exact.join()) && await page.locator('.book-said').count() === 0);
     await find(page, 'vexillated');
     await page.click(HIT);
     await page.click('[data-step="start"][data-action="bookQuiz"]');
@@ -283,7 +292,10 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     await context.setOffline(false);
     const port = server.address().port;
     await new Promise(go => { server.close(go); server.closeAllConnections(); });
-    await page.fill('#bookQ', 'table after');
+    await page.fill('#bookQ', 'dizzy spells');
+    ok('after reload, the unmatched picture stays hidden and the warning remains',
+      /1 picture hidden/.test(await page.innerText('.ns-screen')) && !/p\. 701,/.test(await numbers()) &&
+      /p\. 701\.e2/.test(await numbers()));
     ok('and so are its pictures, drawn with no server to reach', await shown() && (await page.$$('.book-pic')).length === 3,
       await page.evaluate(() => JSON.stringify({ list: !!BOOK.pics, drawn: [...document.querySelectorAll('img[data-pic]')].map(i => [i.src.slice(0, 5), i.naturalWidth]) })));
     await pick(page, file(BOOK));

@@ -61,10 +61,8 @@ function publicShell(html, byline) {
       throw new Error('build-public: expected one ' + anchor);
     html = html.replace(anchor, () => replacement);
   }
-  const footer = '<footer><p>©';
-  const links = '<p><a href="legal/privacy.html">Privacy</a> · <a href="legal/terms.html">Terms</a> · <a href="legal/disclaimer.html">Medical disclaimer</a></p>';
-  const legal = '${window.SYSTOLE_PUBLIC === true ? ' + JSON.stringify(links) + ' : ""}';
-  replaceOnce(footer, '<footer>' + legal + '<p>©');
+  /* The links to the legal pages are the Settings sheet's own (src/app/settings.js), drawn only where SYSTOLE_PUBLIC is set:
+     its module leaves app.js whole, so nothing here may edit it. */
   if (byline === 'hide')
     replaceOnce('© 2026 Dr Fahad Khan<span class="nav-cred"> · FCPS Cardiology</span>', '');
   return html;

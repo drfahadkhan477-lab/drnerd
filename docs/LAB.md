@@ -18,9 +18,9 @@ read:
 
 It remembers what you get wrong and brings it back (the same FSRS scheduler as the
 question bank), keeps a day streak, and stores all of that in the browser, under its
-own key (`systole-lab-v1`), apart from the question bank's record: Systole's backup
-does not carry it, and a reset of one does not touch the other. Nothing leaves the
-device.
+own key (`systole-lab-v1`), apart from the question bank's record: a reset of one does
+not touch the other. Systole's backup carries it since 30 December 2026; restoring an
+older one leaves the device's as it is. Nothing leaves the device.
 
 ## How it sits in Systole
 

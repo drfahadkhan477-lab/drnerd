@@ -513,7 +513,7 @@ const restore = `(text) => new Promise((resolve, reject) => {
     const reopen=async()=>{
       await p.reload();
       await p.waitForFunction(()=>typeof RefAssets!=='undefined'&&typeof Store!=='undefined');
-      await p.evaluate(()=>Promise.all([Store.ready(),RefAssets.ready()]));
+      await p.evaluate(()=>Promise.all([Store.ready(),RefAssets.ready(),RefStore.ready()]));
     };
     await p.evaluate(async()=>{
       RefAssets.add(new Uint8Array([41,1]),'shared.png');

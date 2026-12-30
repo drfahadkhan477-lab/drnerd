@@ -13,7 +13,8 @@
                            the new list and removes the previous copy together.
      load()                the list of what is kept, or null
      blob(list, i)         picture i as a Blob
-     names(list)           a Map from a name to the numbers of its pictures, in page order
+     names(list, book)     a Map from a name to the numbers of its pictures, in page order. With a book, only the pictures it
+                           names on that printed page, and one that a figure goes on to: the page before or after such a one
      called(text, map)     the names in map that the text calls: "Figs. 12.3 and 12.4", "eTable 10.1"
      clear()
 
@@ -145,9 +146,32 @@ const blob = (list, i) => within(db => run(db, 'readonly', (l, p) => p.get(pictu
   .then(b => { if (!b) throw new Error('The picture is not on this device.'); return new Blob([b], { type: list.type }); });
 const clear = () => within(db => run(db, 'readwrite', (l, p) => { l.clear(); p.clear(); }));
 
-function names(list) {
-  const m = new Map();
-  list.pics.forEach((p, i) => { if (m.has(p[0])) m.get(p[0]).push(i); else m.set(p[0], [i]); });
+/* A printed page as its number and its electronic one: "701.e2" is [701, 2], "702" is [702, 0]. */
+const printed = page => { const p = /^([1-9]\d*)(?:\.e([1-9]\d*))?$/.exec(page); return p && [+p[1], +(p[2] || 0)]; };
+/* Whether b is the page after a. last: the last electronic page that is known of each number, which stands before the next one. */
+const after = (a, b, last) => !!a && !!b && (a[0] === b[0] ? b[1] === a[1] + 1 : b[0] === a[0] + 1 && !b[1] && a[1] === (last.get(a[0]) || 0));
+function names(list, book) {
+  const m = new Map(), pages = new Map(), last = new Map();
+  if (book) {
+    const known = page => { for (const one of page.split('–')) { const p = printed(one); if (p && p[1] > (last.get(p[0]) || 0)) last.set(p[0], p[1]); } };
+    for (const p of book.passages) {
+      known(p[2]);
+      if (!p[3] || !p[4]) continue;
+      if (!pages.has(p[4])) pages.set(p[4], new Set());
+      pages.get(p[4]).add(p[2]);
+    }
+    list.pics.forEach(p => known(p[1]));
+  }
+  const cited = ([name, page]) => pages.has(name) && pages.get(name).has(page), sure = new Map();
+  if (book) list.pics.forEach(p => { if (cited(p)) { if (!sure.has(p[0])) sure.set(p[0], []); sure.get(p[0]).push(printed(p[1])); } });
+  /* tools/apex_figures.py keeps a figure's next page too, though the book has the passage under the first alone. */
+  const goesOn = ([name, page]) => { const at = printed(page); return (sure.get(name) || []).some(p => after(p, at, last) || after(at, p, last)); };
+  list.pics.forEach((p, i) => {
+    const name = p[0];
+    if (book && !cited(p) && !goesOn(p)) return;
+    if (!m.has(name)) m.set(name, []);
+    m.get(name).push(i);
+  });
   return m;
 }
 const CALL = /\b(e?)(Tables?|Fig(?:ure)?s?)\.?\s+((?:e?\d+[A-Z]?\.\d+[A-Z]?(?:(?:\s*(?:,|and|to|through|or|&|-|–))+\s*(?=e?\d))*)+)/g;

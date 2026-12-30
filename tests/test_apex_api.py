@@ -257,10 +257,14 @@ class Ask(unittest.TestCase):
         self.assertEqual(ask("no_matching_token")["withheld"], "no_evidence")
         amber = dict(return_value={"claims": [self.claim]})
         with patch.object(self.model, "draft", **amber) as draft, patch.object(HybridIndex, "search", return_value=self.index.search("amber")):
-            for question in ("What is the dose?", "Is it safe?", "normal values", "What about the other one?"):
+            for question in ("What is the dose?", "Is it safe?", "normal values", "What about the other one?", "And what about in children?", "Which one is better?",
+                             "And after surgery?", "What if it gets worse?", "What was the result?", "Do the guidelines agree?", "What is the target?"):
                 with self.subTest(question):
                     self.assertEqual(ask(question)["withheld"], "no_evidence")
             draft.assert_not_called()
+            for question in ("Is amber better than violet in children?", "When is surgery needed for amber?"):
+                self.assertEqual(ask(question)["status"], "answered")
+            draft.reset_mock()
             # A trial that no passage names is not answered from one with a like name.
             for name, printed, called in (("LANTERN-HEART-9", "", 0), ("LANTERN-HEART-9", " LANTERN-HF", 0),
                                           ("LANTERN-HF", " LANTERN\u2013HF", 1), ("LANTERN-HF", " the LANTERN trial", 2),

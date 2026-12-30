@@ -96,11 +96,15 @@ def summary(rows):
 
 
 def answers(index, questions, ask):
-    """Send questions through /ask and check each citation against the index and the key."""
-    known = defaultdict(list)
+    """Send questions through /ask and check each citation against the index and the key.
+
+    citations_in_index: a passage with exactly this location exists. keyed_citations_on_a_gold_location: it is one
+    that holds the answer. Neither says that the claim follows from it. Only reading the claim beside it does.
+    """
+    known = defaultdict(lambda: defaultdict(list))
     for i, c in enumerate(index.chunks):
-        known[(c.source, c.chapter, c.section, c.page_label or str(c.page), c.content_type,
-               c.table_id, c.figure_id)].append(i)
+        known[(c.source, c.chapter, c.section, c.page, c.page_label or str(c.page), c.content_type,
+               c.table_id, c.figure_id)][c.page_end].append(i)
     counts, seconds = Counter(), []
     for item in questions:
         started = time.perf_counter()
@@ -114,10 +118,13 @@ def answers(index, questions, ask):
         counts[f"{group}_{body['status']}"] += 1
         gold = relevant(index.chunks, item["gold"]) if item.get("gold") else set()
         for c in body["citations"]:
-            places = known.get((c["source"], c["chapter"], c["section"], c["page_label"], c["content_type"],
-                                c["table_id"], c["figure_id"]), [])
+            # A right first page with a wrong last page points the reader to print that the passage does not have.
+            begun = known.get((c["source"], c["chapter"], c["section"], c["page"], c["page_label"], c["content_type"],
+                               c["table_id"], c["figure_id"]), {})
+            places = begun.get(c.get("page_end"), [])
             counts["citations"] += 1
             counts["citations_in_index"] += bool(places)
+            counts["citations_with_another_page_range"] += bool(begun) and not places
             if gold:
                 counts["keyed_citations"] += 1
                 counts["keyed_citations_on_a_gold_location"] += any(i in gold for i in places)

@@ -14,7 +14,7 @@
      readSizeHtml(env), readWidthHtml(env)   the two rows of steps; syncSettingsControls(env) sets each select to what holds
      updateDisplaySetting(key, value, env), resetDisplaySettings(env)   a display choice kept and applied; all of it reset
      setHeartModel, setHomeWallpaper, setHeartMotion (v, env)   the Home heart's choices
-     setApexOpens(v, env), setApexGrounded(want, env), apexOpensFull(env), aiSettings(env)   Apex's choices
+     setApexOpens(v, env), setApexGrounded(want, env), aiSettings(env)   Apex's choices
      settingsApex(env, p), settingsDevice(env), refreshSettingsThemes(env)   the sheet's Apex, device and theme parts
      buildStamp(), settingsSpy(box), settingsJump(id)   the build's stamp, the section in view, a jump to a section
 
@@ -349,7 +349,7 @@ function openSettings(env,section='reading'){
       <dl class="set-facts" id="settingsDevice"></dl>
       <div class="set-actions"><button type="button" class="btn" data-action="exportMarkup">Export everything</button><button type="button" class="btn" data-action="exportMarkup" data-encrypted="true">Export encrypted backup</button><button type="button" class="btn" data-action="importMarkup">Import backup</button></div>
       <p>Progress, ink, notes and the review schedule live only on this device. Export a backup before clearing Safari's data or changing iPad. Reset progress is in Brain, under Progress.</p></section>
-    <footer><p>© 2026 Dr Fahad Khan, FCPS Cardiology. All rights reserved in the Systole app.</p></footer>`;
+    <footer>${window.SYSTOLE_PUBLIC===true?'<p><a href="legal/privacy.html">Privacy</a> · <a href="legal/terms.html">Terms</a> · <a href="legal/disclaimer.html">Medical disclaimer</a></p>':''}<p>© 2026 Dr Fahad Khan, FCPS Cardiology. All rights reserved in the Systole app.</p></footer>`;
   document.body.append(box);env.syncSettingsControls();env.refreshSettingsThemes();env.settingsApex();env.settingsDevice();env.settingsSpy(box);
   const stopSharing=box.querySelector('#stopApexSharing');
   if(stopSharing)stopSharing.onclick=()=>{
@@ -397,7 +397,5 @@ function setApexGrounded(want,env){
   env.syncSettingsControls();
 }
 
-function apexOpensFull(env){ try{ return localStorage.getItem(env.APEX_OPENS())==='full'; }catch(_){ return false; } }
-
-root.SettingsScreen = { offlineState, readWidthHtml, readSizeHtml, updateDisplaySetting, syncSettingsControls, setHeartModel, setHomeWallpaper, setHeartMotion, buildStamp, settingsDevice, settingsSpy, refreshSettingsThemes, closeSettings, settingsApex, resetDisplaySettings, settingsJump, openSettings, aiSettings, setApexOpens, setApexGrounded, apexOpensFull };
+root.SettingsScreen = { offlineState, readWidthHtml, readSizeHtml, updateDisplaySetting, syncSettingsControls, setHeartModel, setHomeWallpaper, setHeartMotion, buildStamp, settingsDevice, settingsSpy, refreshSettingsThemes, closeSettings, settingsApex, resetDisplaySettings, settingsJump, openSettings, aiSettings, setApexOpens, setApexGrounded };
 })(typeof window !== 'undefined' ? window : this);

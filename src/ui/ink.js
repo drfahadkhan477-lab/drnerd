@@ -23,7 +23,7 @@ const PALM_MS=4000;
 function attach(host,key,env){
   if(!host||host.__ink)return;
   host.__ink=key; host.classList.add('ink-host');
-  let cv=null, ctx=null, cur=null;
+  let cv=null, ctx=null, cur=null, by=null, pen=false;      // by, pen: the pointer that draws cur, and whether it is the Pencil
   /* THE PEN'S STROKE, WHILE IT IS WRITTEN, IS ON A CANVAS OF ITS OWN. Its outline is the whole stroke, and the end of it changes
      with every move, so a move repaints the stroke: on the canvas below, that would be every stroke there as well, or the same
      edge painted again over itself, darker each time. Here a move clears this one and fills the outline once. Lifting the pen
@@ -141,7 +141,7 @@ function attach(host,key,env){
       return true;
     }
     if(e.pointerType==='mouse') return true;
-    return Date.now()-env.penSeen()>PALM_MS;      // palm rejection while the Pencil is in use
+    return !(cur&&pen)&&Date.now()-env.penSeen()>PALM_MS;      // palm rejection while the Pencil is in use
   }
   function down(e){
     env.disarmAutoMinimize();
@@ -149,13 +149,13 @@ function attach(host,key,env){
     if(!env.T().active||!allow(e))return;
     e.preventDefault(); cv.setPointerCapture(e.pointerId);
     if(env.T().erase){ eraseAt(pos(e)); return; }
-    cur={t:env.T().tool,c:env.T().color,p:[pos(e)],sz:env.T().sizeKey};
+    cur={t:env.T().tool,c:env.T().color,p:[pos(e)],sz:env.T().sizeKey}; by=e.pointerId; pen=e.pointerType==='pen';
     if(onLive(cur)) drawCur(box()); else redraw();
   }
   function move(e){
     if(!env.T().active)return;
     if(env.T().erase&&e.buttons){ if(allow(e))eraseAt(pos(e)); return; }
-    if(!cur||!allow(e))return;
+    if(!cur||e.pointerId!==by||!allow(e))return;
     e.preventDefault();
     const evts=e.getCoalescedEvents?e.getCoalescedEvents():[e];
     const had=cur.p.length;
@@ -170,7 +170,11 @@ function attach(host,key,env){
     if(onLive(cur)) drawCur(box());
     else if(had<2) redraw(); else paint(cur,box(),had);
   }
+  /* THE STROKE ENDS WITH THE POINTER THAT DRAWS IT. A palm resting on the glass is a pointer of its own: it may not draw while
+     the Pencil is in use (allow), but its lifting, or the system taking it back, ended the Pencil's line in the middle, and
+     what the Pencil wrote until it was lifted was drawn nowhere. */
   function end(e){
+    if(cur&&e.pointerId!==by)return;
     if(e.pointerType==='pen') env.setPenSeen(Date.now());
     if(cur&&cur.p.length){
       const stroke=env.simplifyStroke(cur);
