@@ -78,6 +78,18 @@ const says = f => { try { f(); return ''; } catch (e) { return e.message; } };
   ok('a table label finds both cited pages in book order', found('  TABLE 2–1  ') === '3,5' && found('Table 2.1', 1) === '3');
   ok('figure lookup recognizes older labels, abbreviations, panels and electronic labels',
     found('Fig. 2.4') === '4' && found('efig. 2g - 4a') === '6' && found('Figure 2G.4A') === '7');
+  const missed = (list, want) => list.filter(q => found(q) !== want).join(' | ');
+  const tables = missed(['Table 2.1.', 'Table 2.1?', 'Table 2.1:', 'Table 2.1, ', 'Tables 2.1', '(Table 2.1)', '[table 2.1].', 'Table 2—1'], '3,5');
+  ok('a label is found with print around it: a stop, a question mark, brackets, a plural, a long dash', !tables, tables);
+  const plural = missed(['Figs. 2.4', 'Figs 2.4', 'Figures 2.4', '(Figure 2.4)', 'Figure 2—4'], '4');
+  ok('and a plural figure label finds the figure', !plural, plural);
+  const apart = missed(['e-Fig 2G.4A', 'E Figure 2G.4A', 'e–Figs. 2G.4A.', 'eFigures 2G.4A'], '6') || missed(['Figs. 2G.4A.', '(Figure 2G.4A)'], '7');
+  ok('an electronic label with its e set apart finds the electronic figure, and never the printed one', !apart, apart);
+  const exact = q => bs.search(labels, q, 10).some(h => h.score === 1);
+  const loose = ['Tables 2.1 and 2.4', 'Table 2.1 violet', 'is it Table 2.1?', 'Stable 2.1', '2.4.'].filter(exact).join(' | ');
+  ok('a label among other words, or a number alone, is not taken for an exact label', exact('Table 2.1.') && !loose, loose);
+  const absent = ['Tables 9.9.', 'e-Table 2.1'].filter(q => exact(q) || !found(q)).join(' | ');
+  ok('a label the book has not is still searched for by its words', !absent, absent);
   ok('questions containing a label still run through passage search', found('what does Table 2.1 mention').includes('8'));
   ok('a bare label lookup shows passages without trying to answer a question', !bs.answer(labels, 'Table 2.1', 3).length);
   ok('a word meets its other forms: stenosis finds stenotic', at('stenosis').join() === '4', at('stenosis').join());

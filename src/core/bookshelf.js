@@ -74,9 +74,11 @@ function extras(d) {
       w.words.every(text) && w.weights.every(n => n >= 0) && w.lists.every(l => /^[A-Za-z0-9+/]*=*$/.test(l))));
 }
 
-/* A complete reference can be looked up by its label, including across continued pages. */
+/* A complete reference can be looked up by its label, including across continued pages. It may be typed or pasted as
+   print has it: a plural, an "e" set apart, brackets around it, a full stop or a question mark after it. */
+const LABEL = /^[\s([]*(?:(?:(e)[\s\-–—]*)?(fig(?:ure)?|table)s?\.?\s*)?(\d+[a-z]?)\s*[.\-–—]\s*(\d+[a-z]?)[\s.,:;?!)\]]*$/;
 function referenceKey(text, kind) {
-  const match = /^(?:(e?)(fig(?:ure)?|table)\.?\s*)?(\d+[a-z]?)\s*[.\-–]\s*(\d+[a-z]?)$/.exec(text.trim().toLowerCase());
+  const match = LABEL.exec(text.toLowerCase());
   if (!match || (!match[2] && !kind)) return '';
   const type = match[2] ? (match[2] === 'table' ? 'table' : 'figure') : (kind === 1 ? 'table' : 'figure');
   return (match[1] || '') + type + ' ' + match[3] + '.' + match[4];
