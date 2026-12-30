@@ -343,8 +343,11 @@ const left = dev => Array.from(dev.ls.keys()).filter(k => k.startsWith('accsap12
     const dev = oldDevice(); await boot(dev, { seed: SEED });
     const w = await relaunch(dev, { seed: SEED, open: 'fails' }), n = w.REF.find(x => x.title === SEED[0].title), other = w.REF.find(x => x.title === SEED[1].title);
     w.del(n.id); w.del(other.id); await settle();
+    const v = await relaunch(dev, { seed: SEED, open: 'fails' }), here = v.REF.map(x => x.title); v.add('A session later', 'x'); await settle();
+    const u = await relaunch(dev, { seed: SEED, open: 'fails' }); u.add('And another', 'x'); await settle();
+    ok('nor is it seeded again in the next session without one', !here.includes(SEED[0].title) && !here.includes(SEED[1].title) && !u.REF.some(x => x.title === SEED[0].title) && u.REF.some(x => x.title === SEED[2].title), J(here));
     const c = await relaunch(dev, { seed: SEED });
-    ok('a note of the build\'s deleted with no database is gone once there is one, whatever its id there; one the reader had edited is kept', n.id !== 'seed0zq' && !c.REF.some(x => x.title === SEED[0].title) && c.REF.some(x => x.id === 'seed1zq') && c.REF.length === 8 && left(dev).length === 0, J(c.REF.map(x => x.id)));
+    ok('a note of the build\'s deleted with no database is gone once there is one, whatever its id there; one the reader had edited is kept', n.id !== 'seed0zq' && !c.REF.some(x => x.title === SEED[0].title) && c.REF.some(x => x.id === 'seed1zq') && c.REF.length === 10 && left(dev).length === 0, J(c.REF.map(x => x.id)));
   }
 
   {
@@ -368,6 +371,8 @@ const left = dev => Array.from(dev.ls.keys()).filter(k => k.startsWith('accsap12
     const a = await relaunch(dev, { seed: SEED, refuse }); const x = a.add('Refused', 'New and refused'); await settle();
     const b = openWindow(dev, { seed: SEED, open: 'fails' }); await b.ready; b.del(x.id); await settle();
     ok('a note another window has waiting, deleted with no database, stays deleted', !a.REF.some(n => n.id === x.id) && !(await relaunch(dev, { seed: SEED })).REF.some(n => n.id === x.id));
+    const y = await relaunch(dev, { seed: SEED, refuse }); y.edit('seed1zq', { body: SEED[1].body }); await settle();
+    ok('and one of the build\'s put back to the build\'s own text is there in a session without one', (await relaunch(dev, { seed: SEED, open: 'fails' })).REF.filter(n => n.title === SEED[1].title).map(n => n.body).join() === SEED[1].body);
   }
   {
     const refuse = m => m === 'readwrite' && 'QuotaExceededError', drops = d => left(d).some(k => (JSON.parse(d.ls.get(k)).changes || []).some(c => !c.now));

@@ -511,6 +511,7 @@ function goWithout() {
     note(j);
   }
   for (const n of list) if (carried.has(n.id)) carried.get(n.id).as = print(n);
+  carried.forEach(f => { if (f.seed !== undefined && !list.some(n => n.seed && n.title === f.seed)) f.gone = true; });
   if (mem.length || list.length) fill(apply(list.map(n => Object.assign({}, n)), mineNow));
   leftover = jobs;
   if (oldSeedHolds()) seedV = seedSaved = lsGet(SEED_KEY);
@@ -563,6 +564,10 @@ function seed(list, version) {
   mem = tidy(list);
   seedV = version;
   if (usable !== true) {                      // supplied again at every launch, so nothing to write down
+    /* All but one deleted in a session before this one that had no database either: that is still to be said. */
+    const gone = new Set();
+    carried.forEach(f => { if (f.gone) gone.add(f.seed); });
+    if (gone.size) for (let i = mem.length; i--;) if (mem[i].seed && gone.has(mem[i].title) && untouched(mem[i]) && !base.has(mem[i].id)) mem.splice(i, 1);
     for (const n of mem) if (untouched(n) && !printCards(n.recallSchedule)) { if (!base.has(n.id) && !carried.has(n.id)) lent.add(n.id); base.set(n.id, Object.assign({}, n)); }
     seedSaved = version;
     return;
