@@ -38,7 +38,7 @@ roadmap line or an agent's recommendation does not. Whoever records that decisio
 
 ## The gates
 
-Each opens when the owner accepts the one before it. "There now" is what a task must use or extend, not build again.
+Each opens when the owner accepts the one before it, but for gate 5, which follows gate 3. "There now" is what a task must use or extend, not build again.
 
 ### 1. Evaluation laboratory
 
@@ -51,8 +51,8 @@ retrieval change.
 - **Repair first, or the baseline misleads.** Each was seen on invented passages:
   - `recall_at_k` is the share of questions with *any* right passage in the first k. One of three found scores full marks. Call it a hit
     rate, and report recall beside it.
-  - `ndcg_at_10` counts near copies that the search removes on purpose, so a faultless result with one copy removed scores 0.613.
-  - A loose answer key gives full marks when the passage saying "should not" was dropped and the one saying "should" was kept. Keys for
+  - `ndcg_at_10` counts copies that the search removes on purpose, so a faultless result with one copy removed scores 0.613.
+  - A loose answer key gives full marks when the passage saying "should not" is missing and the one saying "should" is found. Keys for
     contrast pairs must say which one is right, and a key that matches both sides of a pair is refused.
   - The report leaves out the topic and kind each question carries, the commit, the number of passages, and which index and questions it read.
 - **Missing:** partly answerable questions; figures counted apart from tables; abstention as precision and recall; an invented benchmark that
@@ -60,18 +60,16 @@ retrieval change.
   it needs harder cases.
 - **In this order:** (a) the repairs and the invented benchmark, which any session can do; (b) the owner's private questions, run by the
   owner and reported in counts; (c) live answers from Gemini, closed until the owner sets a key and a request limit.
-- **Done when:** the same inputs give the same scores twice; an injected ranking fault, dropped "not" and wrong page each lower the score meant to
+- **Done when:** the same inputs give the same scores twice; an injected ranking fault, a missing "not" passage and a wrong page each lower the score meant to
   show it; the questions were frozen before any search was tuned on them; (a) and (b) are reported. (c) does not hold the gate.
 
 ### 2. Retrieval correction
 
 *Roadmap A5.* One error at a time, each reproduced first, each measured on the benchmark of gate 1.
 
-- **Known, not fixed:** `HybridIndex._distinct()` keeps one of two passages whose words are nine tenths the same. On invented passages it dropped
-  "should not be started" as a copy of "should be started", and 50 mg as a copy of 5 mg. Counting the medical `words()` there instead
-  is not a repair: it told a pair of short sentences apart and still dropped the same change in a long one. How often it happens in the real index
-  is not measured.
-- **Why it comes first:** the answering model is told to give no claim when passages disagree. With one side dropped it never sees the disagreement.
+- **Repaired ahead of the gate** (#909): `HybridIndex._distinct()` kept one of two passages whose words were nine tenths the same, so "should not be started"
+  went as a copy of "should be started", and 50 mg as a copy of 5 mg. The answering model is told to give no claim when passages disagree, and never saw
+  that they did. Now only the same text under the same heading is a copy. What that changes on the real index is for gate 1 to measure.
 - **Then:** abbreviations, negation and qualifiers, the reranker's threshold, page and passage identity.
 - **Done when:** each change has its failing case, its effect by topic, what got worse, abstention and time. A change without a measured gain
   is not kept, except one that stops an unsafe result and makes nothing else worse.
@@ -108,18 +106,20 @@ retrieval change.
   the chapters taken into account. Repeated questions and time spent do not count as learning. One learner's data can guide that learner and proves
   nothing wider. What was observed is stored and said apart from what was inferred, and the owner can correct it.
 
-## For the owner to decide
+## What the owner has decided
 
-The agreed order above stands until the owner changes it. The December 2026 audit recommends:
+On 30 December 2026:
 
 1. **An unsafe fault need not wait its turn.** One that can turn advice or a dose round, with a failing case in hand, may be repaired before its gate as
-   its own small PR, on the owner's word each time. `_distinct()` is the first candidate.
-2. **Gate 5 after gate 3.** Nothing in it needs figures, and its data takes weeks to gather. Gate 4 can follow or run beside it.
-3. **The context contract waits.** Using it in the app is in none of the gates, and gates 1 and 2 do not need it. Take it up in gate 3, when one question has
-   to reach both tutors the same way.
-4. **Live Gemini runs.** The [interactive map](ROADMAP.html) records offline work only for A2, A3 and A6. Gate 1(c), and the cloud half of gate 3, need the
-   owner's key and request limit.
-5. **Who judges.** Gate 3 needs the owner's time, or a clinician they name.
+   its own small PR. `_distinct()` is the first.
+2. **Gate 5 opens after gate 3.** Nothing in it needs figures, and its data takes weeks to gather. Gate 4 can follow or run beside it.
+3. **The context contract waits for gate 3**, when one question has to reach both tutors the same way. Nothing uses it before then.
+
+Still to decide:
+
+- **Live Gemini runs.** The [interactive map](ROADMAP.html) records offline work only for A2, A3 and A6. Gate 1(c), and the cloud half of gate 3, need the
+  owner's key and request limit.
+- **Who judges.** Gate 3 needs the owner's time, or a clinician they name.
 
 ## Merging
 
