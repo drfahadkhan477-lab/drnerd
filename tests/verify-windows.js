@@ -4,7 +4,7 @@
  *
  *   node tests/verify-windows.js build/synthetic/systole.html
  *
- * The progress record (accsap12.v2) and the reference notes (accsap12.ref) are one record each per origin. A window holds its own copy and
+ * The progress record (accsap12.v2) and the reference notes (their own database) are one record each per origin. A window holds its own copy and
  * writes the whole of it at every answer or edit, so two windows of one origin (two tabs; two Safari windows in Split View) decided between them by
  * who wrote last: an answer given in one was lost when the other, which had loaded before it, answered next, and a window left open for days
  * wiped the days in between at its first answer. The page now takes a record another window wrote when the browser says so (a storage event),
@@ -28,6 +28,7 @@ const http = require('http');
 const path = require('path');
 const { launch } = require('./_engine');
 const { booted } = require('./_render.js');
+const { storedRefs } = require('./_refs.js');
 const { onDeath, watch } = require('./_deathnote.js');
 
 const target = process.argv[2];
@@ -348,7 +349,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const gotFirst = await until(B, () => REF.some(r => r.title === 'Zq first note'));
     await B.evaluate(() => { refAdd('Zq second note', 'Body of the second note, likewise.', 'zq', ''); });
     const gotBoth = await until(A, () => REF.some(r => r.title === 'Zq first note') && REF.some(r => r.title === 'Zq second note'));
-    const list = await A.evaluate(() => JSON.parse(localStorage.getItem('accsap12.ref')).map(r => r.title).filter(t => /^Zq /.test(t)).sort());
+    await storedRefs(B);
+    const list = (await storedRefs(A)).map(r => r.title).filter(t => /^Zq /.test(t)).sort();
     ok('a note added in one window is in the other, and the second window\'s is added to it, not written over it',
        gotFirst && gotBoth && list.join() === 'Zq first note,Zq second note', list.join(' | '));
   }
@@ -407,8 +409,8 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       refSave();
     });
     const after = await B.evaluate(id => ({ kept: REF.filter(r => r.title === 'Zq doomed note, edited' && r.body === 'Body typed after the other window deleted the note.').length,
-                                            back: REF.some(r => r.id === id), editing: refEditing,
-                                            stored: JSON.parse(localStorage.getItem('accsap12.ref')).filter(r => r.title === 'Zq doomed note, edited').length }), id);
+                                            back: REF.some(r => r.id === id), editing: refEditing }), id);
+    after.stored = (await storedRefs(B)).filter(r => r.title === 'Zq doomed note, edited').length;
     const inA = await until(A, () => REF.some(r => r.title === 'Zq doomed note, edited'));
     ok('a note edited here that the other window deleted is kept as a note of its own, and the deleted one does not come back',
        editing && gone && after.kept === 1 && after.stored === 1 && !after.back && after.editing === null && inA,
@@ -420,17 +422,19 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     /* A window reads the records to build its state, and starts listening further down its script. A write by another window in between is in
        neither the state nor the listener: noting what had been seen by reading the storage a second time would call it seen, and the window would
        keep its older state until the next write. The write is made here in the page itself, straight after the read that built the state (whose
-       it is does not matter to the page, and a storage event is not sent to the page that wrote). The page that starts is a third one. */
+       it is does not matter to the page, and a storage event is not sent to the page that wrote). The page that starts is a third one.
+       The notes have a database of their own (src/core/refstore.js), and what is written for them here is what a window of an older version
+       writes: a whole list under their old key, which is read once before the database is asked. */
     const rec = await stored(A);
     const newerTotal = rec.sessionTotal + 5;
     const newerProgress = JSON.stringify(Object.assign({}, rec, { sessionTotal: newerTotal }));
-    const newerNotes = await A.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('accsap12.ref')).concat([{ id: 'zq-launch', title: 'Zq written while the other window started', tags: 'zq', body: 'A note.', ts: Date.now(), source: 'user' }])));
+    const newerNotes = JSON.stringify([{ id: 'zq-launch', title: 'Zq written while the other window started', tags: 'zq', body: 'A note.', ts: Date.now(), source: 'user' }]);
     const C = watch(await ctx.newPage(), events, 'C', errors);
     /* The record is read first by the few lines that adopt the saved theme before anything paints, and the notes are read once. The write is made
        after the read that builds the state: load() for the record, and the loader of the notes. */
     await C.addInitScript(([progressKey, notesKey, progress, notes]) => {
       const read = Storage.prototype.getItem, write = Storage.prototype.setItem;
-      const after = { [progressKey]: { text: progress, by: /(^|[^\w$])load([^\w$]|$)/ }, [notesKey]: { text: notes, by: /loadSeen|lsGet/ } };
+      const after = { [progressKey]: { text: progress, by: /(^|[^\w$])load([^\w$]|$)/ }, [notesKey]: { text: notes, by: /lsGet/ } };
       window.__first = {};
       Storage.prototype.getItem = function (k) {
         const v = read.call(this, k);
@@ -459,11 +463,11 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     await B.evaluate(() => {
       window.__heldShared = [];
       window.removeEventListener('storage', onProgressStorage);
-      window.__holdShared = e => { if (e.storageArea === localStorage && (e.key === KEY || e.key === REF_KEY)) window.__heldShared.push(e); };
+      window.__holdShared = e => { if (e.storageArea === localStorage && (e.key === KEY || RefStore.concerns(e.key))) window.__heldShared.push(e); };
       window.addEventListener('storage', window.__holdShared);
     });
     await A.evaluate(() => { S.flagged.add('zq-before-wake'); save(); refAdd('Zq before wake', 'An invented note before the other window wakes.', '', ''); });
-    const queued = await until(B, () => __heldShared.some(e => e.key === KEY) && __heldShared.some(e => e.key === REF_KEY));
+    const queued = await until(B, () => __heldShared.some(e => e.key === KEY) && __heldShared.filter(e => RefStore.concerns(e.key)).length >= 2);
     await B.evaluate(() => {
       catchUpShared();
       S.flagged.add('zq-after-wake'); save();
@@ -473,36 +477,39 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
       window.addEventListener('storage', onProgressStorage);
     });
     const state = await B.evaluate(() => ({ flag: S.flagged.has('zq-after-wake'), note: REF.some(r => r.title === 'Zq after wake'),
-      diskFlag: JSON.parse(localStorage.getItem(KEY)).flagged.includes('zq-after-wake'),
-      diskNote: JSON.parse(localStorage.getItem(REF_KEY)).some(r => r.title === 'Zq after wake') }));
+      diskFlag: JSON.parse(localStorage.getItem(KEY)).flagged.includes('zq-after-wake') }));
+    const disk = await storedRefs(B);
+    state.diskNote = disk.some(r => r.title === 'Zq after wake') && disk.some(r => r.title === 'Zq before wake');
     ok('an older native progress notification cannot undo this window\'s newer saved flag', queued && state.diskFlag && state.flag);
     ok('an older native reference notification cannot undo this window\'s newer saved note', queued && state.diskNote && state.note);
   }
 
-  head('a save only marks the bytes it wrote as seen');
+  head('a save another window makes in the middle of this one\'s is taken as well');
   {
-    /* Another process can write after setItem returns and before saveJSON reads storage again. Interleave that write
-       at the storage boundary, as the launch test above interleaves a write at its read boundary. The next catch-up
-       must take it: a successful save knows its own bytes, not every byte already on disk by the time it checks. */
+    /* Another process can write after setItem returns and before this window looks again. Interleave that write at the
+       storage boundary, as the launch test above interleaves a write at its read boundary: a note another window has
+       written down and not yet put in the database. The next catch-up must take it, beside this window's own. */
     const state = await B.evaluate(() => {
       const set = Storage.prototype.setItem;
       let interleaved = false;
       Storage.prototype.setItem = function(k, text) {
         const out = set.call(this, k, text);
-        if(this === localStorage && k === REF_KEY && !interleaved) {
+        if(this === localStorage && k.indexOf(RefStore.PENDING) === 0 && !interleaved) {
           interleaved = true;
-          set.call(this, k, JSON.stringify(JSON.parse(text).concat({id:'zq-between-save-and-read', title:'Zq interleaved', tags:'', body:'An invented intervening note.', ts:Date.now()})));
+          set.call(this, RefStore.PENDING + 'zq', JSON.stringify({v:1, seq:1, at:Date.now(), changes:[{id:'zq-between-save-and-read', was:null, cards:null,
+            now:{id:'zq-between-save-and-read', title:'Zq interleaved', tags:'', body:'An invented intervening note.', ts:Date.now()}}]}));
         }
         return out;
       };
       try {
         refAdd('Zq own save', 'An invented note from this window.', '', '');
         catchUpShared();
-        return {interleaved, disk:JSON.parse(localStorage.getItem(REF_KEY)).some(r => r.id === 'zq-between-save-and-read'),
-          taken:REF.some(r => r.id === 'zq-between-save-and-read'), own:REF.some(r => r.title === 'Zq own save')};
+        return {interleaved, taken:REF.some(r => r.id === 'zq-between-save-and-read'), own:REF.some(r => r.title === 'Zq own save')};
       } finally { Storage.prototype.setItem = set; }
     });
-    ok('a reference written between this window\'s save and its read-back is still taken when seen', state.interleaved && state.disk && state.taken && state.own);
+    const disk = await storedRefs(B);
+    state.disk = disk.some(r => r.id === 'zq-between-save-and-read') && disk.some(r => r.title === 'Zq own save');
+    ok('a reference written between this window\'s save and its next look is taken when seen, and both are stored', state.interleaved && state.disk && state.taken && state.own);
   }
 
   head('nothing throws');

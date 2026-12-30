@@ -291,6 +291,29 @@ head('moved from the page in E1, part 7p: the figures a turn\'s notes carry, and
     await A.flush();
   }
 
+  head('a connection the browser dropped');
+  {
+    const { makeWeb } = require('./_fakeweb.js');
+    const web = makeWeb({}), conns = [], open = web.indexedDB.open;
+    web.indexedDB.open = (...a) => { const req = open(...a); let h = null;
+      Object.defineProperty(req, 'onsuccess', { get: () => () => { const d = req.result, begin = d.transaction; d.transaction = (...b) => { if (d.gone) throw Object.assign(new Error('closing'), { name: 'InvalidStateError' });
+        if (!d.cut) return begin(...b);
+        const t = { error: { name: 'AbortError' }, objectStore: () => ({ put() {} }) };          // the connection goes with this one on its way
+        setTimeout(() => { d.gone = true; if (d.onclose) d.onclose(); t.onabort({ target: t }); }, 0); return t; }; conns.push(d); if (h) h(); }, set: f => { h = f; } });
+      return req; };
+    const root = {}; new Function('indexedDB', SRC).call(root, web.indexedDB); const A = root.RefAssets;
+    await A.ready();
+    conns[0].gone = true; if (conns[0].onclose) conns[0].onclose();
+    const one = A.add(bytesOf('imported after the loss was said'), 'a.png'), kept = await A.flush();
+    ok('closed, and said so: the next figure is stored through another', kept === true && web.db.has(one) && conns.length === 2, `${kept}, ${conns.length} opened`);
+    conns[1].gone = true;
+    const two = A.add(bytesOf('imported before the loss was known'), 'b.png'), kept2 = await A.flush();
+    ok('closed, and not said: it is asked once more on another', kept2 === true && web.db.has(two) && conns.length === 3, `${kept2}, ${conns.length} opened`);
+    conns[2].cut = true;
+    const three = A.add(bytesOf('on its way when the connection went'), 'c.png'), kept3 = await A.flush();
+    ok('closed with a figure on its way: that one too', kept3 === true && web.db.has(three) && conns.length === 4, `${kept3}, ${conns.length} opened`);
+  }
+
   head('a database whose open never answers');
   {
     /* Same failure as store.js: an open that fires none of success, error or

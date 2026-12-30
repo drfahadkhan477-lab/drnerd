@@ -164,6 +164,11 @@ the note as written rather than deleted, so you can see which one it was.
 Imported figures live in IndexedDB, not `localStorage`: a chapter of figures is
 a megabyte or two and would blow the 5 MB cliff the rest of the app's storage
 sits under. Delete the last note citing a figure and the figure is released.
+The notes themselves are in IndexedDB too, in a database of their own, so a
+large library leaves the progress record its room. The first launch of a build
+with this moves them there and removes the old copy only once the new one has
+been read back. A build from before it, opened afterwards, shows the build's
+notes without yours; yours are back when the newer build is opened again.
 
 ### Building an atlas from a page-image dump
 

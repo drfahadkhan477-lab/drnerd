@@ -13,7 +13,7 @@
                                         goes; a link to the web, a data: URL or a refimg:// key is left as it is, and one
                                         whose figure is not there, or is not an image, is left visible and counted missing.
 
-   env: toast, render, refAdd (a note into the library), parseImportText and refResolveAsset (src/core/refimport.js,
+   env: toast, render, refAdd (a note into the library), flushNotes (whether every note saved is on the device), parseImportText and refResolveAsset (src/core/refimport.js,
    through the page's names), blobBytes and blobText (the page's readers of a picked file, which fall back to
    FileReader below Safari 14: tests/verify-ipad-pure.js holds that the page reads a Blob only there), ZipRead() and
    RefAssets() (or undefined).
@@ -99,11 +99,14 @@ function pick(env){
     /* The figures are written to IndexedDB in the background; "linked" must mean
        stored, or a reload straight after the import loses them. */
     const stored=(report.linked&&typeof env.RefAssets()!=='undefined'&&env.RefAssets().flush)?await env.RefAssets().flush():true;
+    /* And so are the notes: a chapter is too long to be written down first (src/core/refstore.js). */
+    const kept=notes?await env.flushNotes():true;
     env.render();
     /* The old importer said "Added 14 notes" and nothing about the figures it
        had just discarded, which is exactly why nobody noticed for weeks. */
     const bits=[`Added ${notes} note${notes===1?'':'s'}`];
     if(report.linked) bits.push(`${report.linked} figure${report.linked===1?'':'s'} linked`);
+    if(!kept) bits.push('the notes could not be saved on this device and will not survive a reload');
     if(!stored) bits.push('figures could not be saved on this device and will not survive a reload');
     if(report.missing.length) bits.push(`${report.missing.length} image${report.missing.length===1?'':'s'} not found (${report.missing.slice(0,2).join(', ')}${report.missing.length>2?'…':''})`);
     if(report.skipped) bits.push(`${report.skipped} zip entr${report.skipped===1?'y':'ies'} unreadable`);

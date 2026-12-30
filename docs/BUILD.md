@@ -930,7 +930,7 @@ checks over HTTP. Those extra synthetic split-build checks have their own
 results. The published count uses the split build measured from the licensed
 bank, and synthetic runs cannot write the recorded counts.
 
-`syntax` parses source and lists suites. CI runs the 189 suites in the logic job
+`syntax` parses source and lists suites. CI runs the 190 suites in the logic job
 with headless Chromium available for assembly, several at once (`scripts/pooled.js`: the first step runs them, and each
 suite's own step reports and judges its result, or runs it where there is none), then repeats them under `TZ=America/New_York` to catch local date and DST bugs.
 If a suite stalls during that repeat or a local public test run, the test
@@ -1273,7 +1273,7 @@ src/core/     heart3d · physio · leads12 · fsrs · vision · profile · rhyth
 src/ui/       wiggers · ecg12 · apex · pencil · heroRhythm · echo · echoview · echobody3d · echosim
 app/          systole.html · css/*.css          (the app, payloads as slots)
 scripts/      assemble-app · verify · build-pwa · serve · shots
-tests/        260 suites · 189 in the logic job · + pwa
+tests/        260 suites · 190 in the logic job · + pwa
 docs/         BUILD · BUILD-PLAN · REFERENCE-GUIDE · reference-examples/
 ```
 

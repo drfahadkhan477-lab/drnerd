@@ -78,6 +78,12 @@ const VERSION = 1;
    not become one. */
 const MANAGED = ['accsap12.ink', 'accsap12.notes', 'accsap12.chat', 'accsap12.log'];
 
+/* The reference notes have a store of their own (src/core/refstore.js): they are the device's, whichever bank is open, and
+   this database is one bank's. Its callers read and save them here by their old name, and flush() and readyOrNull() wait
+   for them as for the rest. */
+const REFS = 'accsap12.ref';
+const refStore = () => root.RefStore;
+
 /* ── the key that does NOT move, and gets a copy kept anyway ────────────────
    accsap12.v2 holds the FSRS cards, the chapter statistics and the review
    streak. The header above explains why it cannot join MANAGED, and that
@@ -381,13 +387,14 @@ function open() {
     setTimeout(() => settle(null), OPEN_TIMEOUT_MS);
     req.onupgradeneeded = () => {
       const d = req.result;
-      d.onversionchange = () => { try { d.close(); } catch (_) {} if (db === d) { db = null; opened = null; } };
+      d.onversionchange = () => { try { d.close(); } catch (_) {} forget(d); };
       if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE);
     };
     req.onsuccess = () => {
       const d = req.result;
       if (!settle(d)) { try { d.close(); } catch (_) {} return; }
-      d.onversionchange = () => { try { d.close(); } catch (_) {} if (db === d) { db = null; opened = null; } };
+      d.onversionchange = () => { try { d.close(); } catch (_) {} forget(d); };
+      d.onclose = () => forget(d);
     };
     req.onerror = () => settle(null);
     req.onblocked = () => settle(null);
@@ -396,6 +403,27 @@ function open() {
     db = d; usable = !!d; return d;
   });
   return opened;
+}
+
+/* A CONNECTION THAT WAS LOST. WebKit drops one now and then with the page still open (its bugs 277615 and 273827): onclose
+   says so, or the next transaction cannot be made, or it fails naming the connection. It was kept as if it were good, so
+   every save for the rest of the session went to localStorage. It is forgotten now, and a write that failed for that and
+   for nothing else is asked once more on a new one. A database that is there and refuses still falls back as before. */
+const lostNow = new WeakSet();
+function forget(d) { if (db === d) { db = null; opened = null; } }
+/* ev: the event that said so. A request's error reaches the transaction before the transaction has one of its own. */
+function failedOn(d, tx, ev) { const e = (tx.error || (ev && ev.target && ev.target.error) || {}).name; if (e === 'UnknownError' || e === 'InvalidStateError') lostNow.add(d); }
+function isLost(d) {
+  if (db !== d || lostNow.has(d)) return true;
+  try { d.transaction(STORE, 'readonly'); return false; } catch (_) { return true; }
+}
+async function onLive(d, write) {
+  const ok = await write(d);
+  if (ok || !isLost(d)) return ok;
+  try { d.close(); } catch (_) {}
+  forget(d);
+  const next = await open();
+  return next ? write(next) : ok;
 }
 
 /* localStorage may have been evicted independently. Check the database's
@@ -502,7 +530,7 @@ function putLog(d, rows, cap, migrationClock, why, foldId) {
     const abort = () => { try { tx.abort(); } catch (_) {} resolve(false); };
     const refuse = () => { if (why) why.conflict = true; abort(); };
     const timer = setTimeout(abort, WRITE_TIMEOUT_MS);
-    tx.onerror = tx.onabort = () => { clearTimeout(timer); resolve(false); };
+    tx.onerror = tx.onabort = ev => { clearTimeout(timer); failedOn(d, tx, ev); resolve(false); };
     tx.oncomplete = () => {
       clearTimeout(timer);
       if (!next) return resolve(false);
@@ -531,7 +559,9 @@ function putLog(d, rows, cap, migrationClock, why, foldId) {
     read.onsuccess = () => {
       if (logBlocked) return refuse();
       const disk = read.result || initialClock, seen = migrationClock || logClock;
-      if (disk.generation !== seen.generation) return refuse();
+      /* No clock where this window knows of one: the database was emptied underneath. That is no other window's history. */
+      const emptied = !read.result && !migrationClock && logClock.revision > 0;
+      if (!emptied && disk.generation !== seen.generation) return refuse();
       function commit(value) {
         committedLast = lastOf(value);
         next = {revision:disk.revision+1,generation:disk.generation+(cap?0:1),length:value.length};
@@ -545,7 +575,7 @@ function putLog(d, rows, cap, migrationClock, why, foldId) {
           }
         } catch (_) { abort(); }
       }
-      if (disk.revision === seen.revision) return commit(rows);
+      if (emptied || disk.revision === seen.revision) return commit(rows);
       if (!cap || !root.ReviewLog) return refuse();
       const current = kv.get(LOG);
       current.onsuccess = () => {
@@ -603,8 +633,7 @@ function idbPut(d, key, value) {
     try { tx = d.transaction(STORE, 'readwrite'); } catch (_) { return resolve(false); }
     try { tx.objectStore(STORE).put(value, key); } catch (_) { return resolve(false); }
     tx.oncomplete = () => done(true);
-    tx.onerror = () => done(false);
-    tx.onabort = () => done(false);
+    tx.onerror = tx.onabort = ev => { failedOn(d, tx, ev); done(false); };
     timer = setTimeout(() => { timer = null; try { tx.abort(); } catch (_) {} resolve(false); }, WRITE_TIMEOUT_MS);
   });
 }
@@ -855,7 +884,8 @@ function joinMap(d, key, map) {
     held.onsuccess = () => {
       try {
         mine = snapshot(key, map);
-        joined = mergeMaps(seenOf(key, map) || prints(openSnap(base[key])), isPlainObj(held.result) ? held.result : {}, map, sharedOf(key));
+        /* No map at all where this window knew of one: the database was emptied underneath, which is not every entry deleted. */
+        joined = held.result === undefined ? map : mergeMaps(seenOf(key, map) || prints(openSnap(base[key])), isPlainObj(held.result) ? held.result : {}, map, sharedOf(key));
         kv.put(joined, key); kv.put(next, REV + key);
       } catch (_) { tx.abort(); }
     };
@@ -871,7 +901,7 @@ function mapWrite(d, work) {
   return new Promise(resolve => {
     let tx, landed, timer = null, settled = false;
     const done = r => { if (settled) return; settled = true; if (timer !== null) { clearTimeout(timer); timer = null; } resolve(r); };
-    const undone = () => done(tx.stale ? 'stale' : false);
+    const undone = ev => { if (!tx.stale) failedOn(d, tx, ev); done(tx.stale ? 'stale' : false); };
     try { tx = d.transaction(STORE, 'readwrite'); } catch (_) { return resolve(false); }
     /* A timeout tells the caller the write failed, and the caller falls back.
        If the transaction still completes, landed() must not run: the caller
@@ -957,7 +987,7 @@ function mirror(key) {
   if (value === undefined) return false;
   mirrorBusy[key] = 1;
   mirrorLast[key] = raw;
-  open().then(d => (d ? idbPut(d, MIRROR_PREFIX + key, value) : false))
+  open().then(d => (d ? onLive(d, c => idbPut(c, MIRROR_PREFIX + key, value)) : false))
     .catch(() => false)
     .then(wrote => {
       /* A refused write must not be remembered as copied, or the skip above
@@ -1194,6 +1224,7 @@ function get(key, fallback) {
      was `JSON.parse(...) || d` — a stored null returned the default there, and
      a store that quietly changed that would change behaviour nobody asked to
      change. */
+  if (key === REFS && refStore()) return refStore().get();
   if (MANAGED.indexOf(key) < 0) {
     const v = lsGet(key);
     return v == null ? fallback : v;
@@ -1230,6 +1261,7 @@ function onFailure(fn) { onFail = typeof fn === 'function' ? fn : null; }
 
 function set(key, value) {
   const logCap = key === LOG && root.ReviewLog ? root.ReviewLog.savingCap(value) : 0;
+  if (key === REFS && refStore()) return refStore().set(value, { replace: !!value && typeof value === 'object' && marked.delete(value) });
   if (MANAGED.indexOf(key) < 0) return lsSet(key, value);
   const whole = isPlainObj(value) && marked.delete(value);
   const before = whole ? lsRaw(key) : null;             // the copy a restore stands in for
@@ -1260,7 +1292,7 @@ function set(key, value) {
 /* An import already awaited ready(). Its success message must wait for
    the managed writes queued by that import to reach durable storage. */
 async function flush() {
-  const outcomes = await Promise.all([...pendingWrites]);
+  const outcomes = await Promise.all([...pendingWrites, refStore() ? refStore().flush() : true]);
   return outcomes.every(Boolean);
 }
 
@@ -1284,7 +1316,7 @@ function landed(d, key, logCap, rows, whole, before) {
     if (logBlocked) return false;
     if (unread[key]) return logFallback(rows || mem[key], logCap);
     const why = {};
-    return putLog(d,rows || mem[key],logCap,undefined,why).then(ok => {
+    return onLive(d, c => putLog(c,rows || mem[key],logCap,undefined,why).then(ok => ok || (why.conflict ? null : false))).then(ok => {
       if (!ok) return why.conflict ? false : logFallback(rows || mem[key], logCap);
       /* Landed: a copy this session fell back to is now in the database, and left in place the next launch would add
          its rows a second time. */
@@ -1298,11 +1330,11 @@ function landed(d, key, logCap, rows, whole, before) {
   }
   if (unread[key]) return lsFallback(key, mem[key], whole);
   const copy = lsRaw(key);
-  return (whole ? replaceMap(d, key, rows) : putMap(d, key, mem[key])).then(async stored => {
+  return onLive(d, c => (whole ? replaceMap(c, key, rows) : putMap(c, key, mem[key]))).then(async stored => {
     if (!stored) {
       if (!whole) return lsFallback(key, mem[key]);
       /* What the restore replaces is the database as it stands now, not as this window last saw it. */
-      const now = await idbRead(d, key);
+      const now = await idbRead(db || d, key);
       restored[key] = { map: rows, was: now.failed ? null : isPlainObj(now.value) ? now.value : {} };
       return lsFallback(key, mem[key], true);
     }
@@ -1494,7 +1526,8 @@ function health() {
 /* readyOrNull(ms) was the page's storeReadyOrNull() (E1, part 7e): ready(), but resolving null after ms rather than waiting for
    a database that opened and then stopped answering. */
 function readyOrNull(ms){
-  return Promise.race([ready(),new Promise(r=>setTimeout(()=>r(null),ms))]);
+  const all=refStore()?Promise.all([ready(),refStore().ready()]).then(r=>r[0]):ready();
+  return Promise.race([all,new Promise(r=>setTimeout(()=>r(null),ms))]);
 }
 
 /* What a session with no database starts from is the copy, as it stands before any application code has run. Last in the

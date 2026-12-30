@@ -52,7 +52,7 @@ function world(over = {}) {
   };
   const env = {
     toast: m => toasts.push(m), render: () => calls.push('render'),
-    refAdd: (t, b, g, s) => notes.push({ title: t, body: b, tags: g, source: s }),
+    refAdd: (t, b, g, s) => notes.push({ title: t, body: b, tags: g, source: s }), flushNotes: async () => { calls.push('notes flushed'); return over.kept !== false; },
     parseImportText: (r, n) => { if (/explode/.test(n)) throw new Error('bad'); return RI.parse(r, n); },
     refResolveAsset: (r, p, n) => RI.resolveAsset(r, p, n),
     blobBytes: f => f.arrayBuffer(), blobText: f => f.text(),
@@ -84,6 +84,9 @@ function world(over = {}) {
     ok('the library is drawn again, and the summary counts the notes', w.calls.includes('render') && w.last() === 'Added 2 notes', w.last());
     const one = world(); await one.pick([file('a.txt', 'Just one note.')]);
     ok('one note is a note', one.last() === 'Added 1 note', one.last());
+    ok('added means saved: the notes are on the device before it is said', w.calls.indexOf('notes flushed') >= 0 && w.calls.indexOf('notes flushed') < w.calls.indexOf('render'), w.calls.join());
+    const lost = world({ kept: false }); await lost.pick([file('a.md', '# T\n\nBody')]);
+    ok('and notes that could not be are said not to survive a reload', /^Added 1 note · the notes could not be saved on this device and will not survive a reload$/.test(lost.last()), lost.last());
   }
 
   head('figures');

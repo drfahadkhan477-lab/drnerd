@@ -16,11 +16,11 @@
  *     screens that show the record drawn when it was taken, the library and Home when the notes were, the library not
  *     while a note is being edited or drafted; nothing drawn while a field has the focus;
  *   - show(what,env): the mark set; drawn at once unless the window is hidden, where the mark waits;
- *   - take(k,text,env): only a string not already seen; the progress record through adoptProgress and the notes through
- *     adoptRefs, marked seen and shown only once taken; any other key left alone;
- *   - onStorage(e,env): only this window's localStorage and the two keys; what is stored now is taken, not the event's
- *     value; a read that throws takes nothing;
- *   - catchUp(env): both keys read again and taken in order; a read that throws stops it;
+ *   - take(k,text,env): only a string not already seen; the progress record through adoptProgress, marked seen and shown
+ *     only once taken; any other key left alone;
+ *   - onStorage(e,env): only this window's localStorage; what is stored now under the record's key is taken, not the event's
+ *     value; an event that concerns the notes goes to their store; a read that throws takes nothing;
+ *   - catchUp(env): the notes' store asked to look again, the record read again and taken; a read that throws stops it;
  *   - newDay(env): the record marked stale when the screen was drawn on another day, and only then;
  *   - the page: seven one-line names; the slot once, then SHARED_ENV, both above the three listeners; SHARED_ENV, read from
  *     the page and run, reaches the page's state and functions, and gives exactly what the module asks; sharedStale stays
@@ -64,9 +64,9 @@ function envOf(o = {}) {
   const env = {
     S: o.S || { screen: 'home', questions: [], qIdx: 0, flagged: new Set() },
     sharedStale: o.stale || { progress: false, refs: false },
-    SEEN: o.SEEN || { k: null, r: null }, KEY: 'k', REF_KEY: 'r', refEditing: o.refEditing || null,
+    SEEN: o.SEEN || { k: null }, KEY: 'k', refEditing: o.refEditing || null,
+    RefStore: { concerns: k => k === 'r', onStorage: e => log.push('notes ' + e.key), catchUp: () => log.push('notes catchUp') },
     adoptProgress: t => { log.push('adoptProgress ' + t); return o.adopt !== false; },
-    adoptRefs: t => { log.push('adoptRefs ' + t); return o.adoptRefs !== false; },
     render: () => log.push('render'), paintFlag: on => log.push('paintFlag ' + on),
     refDrafted: () => { log.push('refDrafted'); return !!o.drafted; }, fieldFocused: () => !!o.focused, todayISO: () => '2026-12-23',
     drawShared: () => log.push('drawShared'), showShared: w => log.push('showShared ' + w), takeShared: (k, t) => log.push('take ' + k + ' ' + t),
@@ -118,13 +118,11 @@ section('take(k,text,env): taken through the page, seen only once taken', () => 
   const M = world().M;
   const t = (k, text, o) => { const r = envOf(o); M.take(k, text, r.env); return { log: r.log, seen: J(r.env.SEEN) }; };
   const p = t('k', 'P1');
-  ok('the progress record through adoptProgress, marked seen, then shown', J(p.log) === J(['adoptProgress P1', 'showShared progress']) && p.seen === J({ k: 'P1', r: null }), J(p));
-  const r = t('r', 'R1');
-  ok('the notes through adoptRefs, marked seen, then shown', J(r.log) === J(['adoptRefs R1', 'showShared refs']) && r.seen === J({ k: null, r: 'R1' }), J(r));
-  const no = t('k', 'P2', { adopt: false }), noR = t('r', 'R2', { adoptRefs: false });
-  ok('a record refused is not marked seen, nor shown', J(no.log) === J(['adoptProgress P2']) && no.seen === J({ k: null, r: null }) && J(noR.log) === J(['adoptRefs R2']) && noR.seen === J({ k: null, r: null }), J([no, noR]));
-  ok('text already seen, or not a string, is not taken', J(t('k', 'P1', { SEEN: { k: 'P1', r: null } }).log) === '[]' && J(t('k', null).log) === '[]' && J(t('r', undefined).log) === '[]');
-  ok('another key is left alone', J(t('x', 'X').log) === '[]');
+  ok('the progress record through adoptProgress, marked seen, then shown', J(p.log) === J(['adoptProgress P1', 'showShared progress']) && p.seen === J({ k: 'P1' }), J(p));
+  const no = t('k', 'P2', { adopt: false });
+  ok('a record refused is not marked seen, nor shown', J(no.log) === J(['adoptProgress P2']) && no.seen === J({ k: null }), J(no));
+  ok('text already seen, or not a string, is not taken', J(t('k', 'P1', { SEEN: { k: 'P1' } }).log) === '[]' && J(t('k', null).log) === '[]' && J(t('k', undefined).log) === '[]');
+  ok('another key is left alone', J(t('x', 'X').log) === '[]' && J(t('r', 'R').log) === '[]');
 });
 
 section('onStorage(e,env) and catchUp(env): what is stored now', () => {
@@ -135,15 +133,17 @@ section('onStorage(e,env) and catchUp(env): what is stored now', () => {
   const b = envOf();
   w.M.onStorage({ storageArea: {}, key: 'k' }, b.env); w.M.onStorage({ storageArea: w.localStorage, key: 'other' }, b.env);
   ok('another storage area, or another key, is left alone', J(b.log) === '[]', J(b.log));
+  const n = envOf(), nw = world({ store: { r: 'x' } }); nw.M.onStorage({ storageArea: nw.localStorage, key: 'r' }, n.env); nw.M.onStorage({ storageArea: {}, key: 'r' }, n.env);
+  ok('one that concerns the notes goes to their store, once, and nothing is read here', J(n.log) === J(['notes r']) && nw.reads.length === 0, J(n.log));
   const tw = world({ throwing: true }), c = envOf();
-  tw.M.onStorage({ storageArea: tw.localStorage, key: 'r' }, c.env);
-  ok('a read that throws takes nothing', J(c.log) === '[]' && J(tw.reads) === J(['r']));
+  tw.M.onStorage({ storageArea: tw.localStorage, key: 'k' }, c.env);
+  ok('a read that throws takes nothing', J(c.log) === '[]' && J(tw.reads) === J(['k']));
   const d = envOf(); const w2 = world({ store: { k: 'P', r: 'R' } });
   w2.M.catchUp(d.env);
-  ok('catchUp reads both keys again and takes each, the record first', J(d.log) === J(['take k P', 'take r R']) && J(w2.reads) === J(['k', 'r']), J(d.log));
+  ok('catchUp has the notes\' store look again, and reads the record again and takes it', J(d.log) === J(['notes catchUp', 'take k P']) && J(w2.reads) === J(['k']), J(d.log));
   const e2 = envOf(); const tw2 = world({ throwing: true });
   tw2.M.catchUp(e2.env);
-  ok('a read that throws stops it', J(e2.log) === '[]' && J(tw2.reads) === J(['k']), J(tw2.reads));
+  ok('a read that throws stops it, the notes looked at all the same', J(e2.log) === J(['notes catchUp']) && J(tw2.reads) === J(['k']), J(tw2.reads));
 });
 
 section('newDay(env): a screen drawn on another day is stale', () => {
@@ -170,16 +170,16 @@ section('the page: seven one-line names, the slot above the listeners, SHARED_EN
   const c = { log: [] };
   vm.createContext(c);
   const ran = (() => { try {
-    vm.runInContext(`var S={screen:'s'}, sharedStale={progress:true}, SEEN={k:'seen'}, KEY='k', REF_KEY='r', refEditing='n';
-      ${['adoptProgress', 'adoptRefs', 'render', 'paintFlag', 'todayISO', 'refDrafted', 'fieldFocused', 'drawShared', 'showShared', 'takeShared']
+    vm.runInContext(`var S={screen:'s'}, sharedStale={progress:true}, SEEN={k:'seen'}, KEY='k', RefStore='rs', refEditing='n';
+      ${['adoptProgress', 'render', 'paintFlag', 'todayISO', 'refDrafted', 'fieldFocused', 'drawShared', 'showShared', 'takeShared']
         .map(n => `function ${n}(...a){ log.push(['${n}'].concat(a)); return '${n}'; }`).join('\n')}
       ${envText.replace(/^const /, 'var ')}
-      var got=[SHARED_ENV.S.screen, SHARED_ENV.sharedStale.progress, SHARED_ENV.SEEN.k, SHARED_ENV.KEY, SHARED_ENV.REF_KEY, SHARED_ENV.refEditing];
+      var got=[SHARED_ENV.S.screen, SHARED_ENV.sharedStale.progress, SHARED_ENV.SEEN.k, SHARED_ENV.KEY, SHARED_ENV.RefStore, SHARED_ENV.refEditing];
       refEditing='m'; got.push(SHARED_ENV.refEditing);
-      ['adoptProgress','adoptRefs','render','paintFlag','todayISO','refDrafted','fieldFocused','drawShared','showShared','takeShared'].forEach(n=>got.push(SHARED_ENV[n](1,2)));`, c);
+      ['adoptProgress','render','paintFlag','todayISO','refDrafted','fieldFocused','drawShared','showShared','takeShared'].forEach(n=>got.push(SHARED_ENV[n](1,2)));`, c);
     return J([vm.runInContext('got', c), c.log]); } catch (err) { return 'THREW ' + err.message; } })();
-  const want = J([['s', true, 'seen', 'k', 'r', 'n', 'm', 'adoptProgress', 'adoptRefs', 'render', 'paintFlag', 'todayISO', 'refDrafted', 'fieldFocused', 'drawShared', 'showShared', 'takeShared'],
-    [['adoptProgress', 1], ['adoptRefs', 1], ['render'], ['paintFlag', 1], ['todayISO'], ['refDrafted'], ['fieldFocused'], ['drawShared'], ['showShared', 1], ['takeShared', 1, 2]]]);
+  const want = J([['s', true, 'seen', 'k', 'rs', 'n', 'm', 'adoptProgress', 'render', 'paintFlag', 'todayISO', 'refDrafted', 'fieldFocused', 'drawShared', 'showShared', 'takeShared'],
+    [['adoptProgress', 1], ['render'], ['paintFlag', 1], ['todayISO'], ['refDrafted'], ['fieldFocused'], ['drawShared'], ['showShared', 1], ['takeShared', 1, 2]]]);
   ok('SHARED_ENV, read from the page and run, reads the page\'s state as it is now and reaches each of its functions by name', ran === want, ran);
   const mod = blankComments(MODULE);
   const asked = [...new Set([...mod.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();

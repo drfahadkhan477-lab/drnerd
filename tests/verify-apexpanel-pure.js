@@ -571,6 +571,8 @@ head('the panel itself, moved from the page in E1, part 7r: what survives a rebu
     ok('with no shell, nothing', none.log.length === 0 && none.P.isFull() === false); }
   { const w = world(); w.P.openHome(w.env); const once = w.log.filter(x => x === 'toggleFull').length; w.P.openHome(w.env);
     ok('Home\'s door opens Apex full screen, once, and puts the focus on its conversation without a jump', once === 1 && w.log.filter(x => x === 'toggleFull').length === 1 && w.P.isFull() && J(w.els.markEl.log) === J(['focus preventScroll', 'focus preventScroll']), J(w.log)); }
+  { const kept = v => { const c = { localStorage: { getItem: k => { if (v === null) throw new Error('refused'); return k === 'AO' ? v : null; } } }; c.window = c; vm.createContext(c); vm.runInContext(SRC, c); return c.ApexPanel.opensFull('AO'); };
+    ok('how it opens is read from what Settings kept, and storage that throws is the side', kept('full') === true && kept('side') === false && kept(null) === false); }
   { const w = world({ opensFull: true }); w.P.toggle(w.env);
     ok('opened: full screen when Settings says so, remembered, the floating button hidden, the panel drawn, Home\'s motion asked',
        w.els.shell.cls.has('ai-open') && w.els.shell.cls.has('ai-full') && w.store['accsap12.aiopen'] === '1' && w.els.aiFab.style.display === 'none' && J(w.log) === J(['buildAI', 'motion']), J([w.store, w.log]));

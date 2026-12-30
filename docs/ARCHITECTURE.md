@@ -244,10 +244,18 @@ constant changes every view at once.
 
 ## Storage
 
-Two tiers, deliberately. Boot state (progress, flags, notes, FSRS cards) is
-synchronous and small. Large stores (reference images, bank packs) live in
-IndexedDB behind `src/core/refassets.js` and `src/core/bankstore.js`, written
-atomically so a half-finished write never strands the last good copy.
+Two tiers, deliberately. Boot state (progress, flags, FSRS cards) is
+synchronous and small. Large stores (reference images, bank packs, the
+reference notes) live in IndexedDB behind `src/core/refassets.js`,
+`src/core/bankstore.js` and `src/core/refstore.js`, written atomically so a
+half-finished write never strands the last good copy.
+
+The reference notes were in the first tier until 30 December 2026: one text in
+`localStorage`, most of the room Safari gives the whole app, in which the
+progress record is saved too. `src/core/refstore.js` says how a save is kept
+until the database has it, how two windows' notes are put together, and how the
+older copy is taken in. The version of the build's notes a device holds is
+stored with them, so neither is ever there without the other.
 
 ## The state itself (E1 part 6)
 
@@ -354,7 +362,8 @@ module: the order is the guarantee, and the boot is what E2 hashes.
 6. `Store.ready()`. On a restore: `reloadingForRestore=true` first, then the
    toast, then the reload after its delay. Otherwise the large stores are
    read again into the page's names, and the screen drawn again only if they
-   changed.
+   changed. `RefStore` (`src/core/refstore.js`), slotted above `let REF`, does
+   the same for the notes, which it changes in place: its `onChange` draws them.
 7. The mirror's tick, armed only after `ready`, and doing nothing while the page
    restores or waits to reload.
 
@@ -566,7 +575,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Suites that read them by name or text:* `verify-quiz-pure` `verify-rhythmlab-pure`. *Replaced from inside the page:* `verify-rhythmlab-pure` replaces `ECGMonitor` (a pure suite's own context, not the page).
    *Browser, Chromium while iterating:* `lab`, `physio`, `quiznav`, `home`, `loops`, `crisp`. *WebKit once at the end:* `physio`, `lab`, `home`.
 4. **7e, the record's writers, the backup and the figures card.** Into `Progress`, `Store`, `ReviewLog`, `Ink`, `StatsScreen`: `loadSeen`, `warnStorage`, `storeReadyOrNull`, `requestPersistence`, `saveLogSoon`, `flushLog`, `logReview`, `saveInkNow`, `saveInkSoon`, `flushInk`, `requestBackupPassphrase`, `validateAnnotationBackup`, `offlineCapable`, `offlinePurge` (done: part 7e; `requestPersistence` went to `StatsScreen` rather than `Store`, since it redraws the Progress screen and writes the page's `PERSISTED`; `storageWarned` and `PERSISTED` stay page `let`s, which browser suites read).
-   *Load:* `warnStorage` is reached at `Store.onFailure(warnStorage)` and `loadSeen` at `let REF = refSeedApply(loadSeen(…))`; `Progress`'s slot and `PROGRESS_ENV` already stand above both. `requestPersistence` is the boot's; `Store`'s slot stands above it.
+   *Load:* `warnStorage` is reached at `Store.onFailure(warnStorage)` and `loadSeen` was at `let REF = …` (gone since: `RefStore` reads the notes); `Progress`'s slot and `PROGRESS_ENV` already stand above both. `requestPersistence` is the boot's; `Store`'s slot stands above it.
    *Suites that read them by name or text:* `verify-ipad-pure` `verify-quiz-pure` `verify-reviewlog-pure` `verify-statsscreen-pure` `verify-backup` `verify-backupcrypto` `verify-calibrate` `verify-flags` `verify-inksave` `verify-pwa` `verify-store`. *Replaced from inside the page:* `verify-backup` replaces `offlineCapable`.
    *Browser, Chromium while iterating:* `store`, `inksave`, `flushguard`, `backup`, `backupcrypto`, `calibrate`, `windows`, `lazyink`, `flags`, `pwa` (`--pwa`). *WebKit once at the end:* `store`, `inksave`, `flushguard`, `backup`, `backupcrypto`.
 5. **7f, several windows.** Into `Shared` (new, `src/app/shared.js`): `refDrafted`, `fieldFocused`, `drawShared`, `showShared`, `takeShared`, `onProgressStorage`, `catchUpShared` (done: part 7f, `SHARED_ENV` lending `S`, `sharedStale`, `SEEN`, `refEditing` and an arrow into each page name called, held by `verify-shared-pure`).
@@ -602,7 +611,7 @@ an injected defect; and runs `npm test` in Chromium and in WebKit at the end.
    *Suites that read them by name or text:* `verify-annotations-pure` `verify-dailyq-pure` `verify-echoscreen-pure` `verify-echoui-pure` `verify-gnav-pure` `verify-homescreen-pure` `verify-memoryscreen-pure` `verify-mock-pure` `verify-mockreport-pure` `verify-notesearchscreen-pure` `verify-peek-pure` `verify-quiz-pure` `verify-refs-pure` `verify-results-pure` `verify-rhythmlab-pure` `verify-search-pure` `verify-sessionbrain-pure` `verify-sessions-pure` `verify-statsscreen-pure` `verify-study-pure` `_atlas-landing` `_medical-heart` `verify-a11y` `verify-apex` `verify-apexask` `verify-apexpage` `verify-backup` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-calibrate` `verify-chat` `verify-chatfigs` `verify-crisp` `verify-echo` `verify-examdate` `verify-figzoom` `verify-flags` `verify-floor` `verify-flushguard` `verify-focus` `verify-frames` `verify-gemini` `verify-glassbudget` `verify-heartreuse` `verify-home` `verify-homepager` `verify-ink` `verify-inkpaint` `verify-inksave` `verify-lab` `verify-layout` `verify-lazyink` `verify-leads` `verify-loops` `verify-memory` `verify-mockscreen` `verify-pearl` `verify-physio` `verify-polish` `verify-pwa` `verify-quietquiz` `verify-quiznav` `verify-readsize` `verify-reflist` `verify-resume` `verify-settings` `verify-stage0` `verify-stage2` `verify-stage3` `verify-taps` `verify-theme` `verify-voicescreen` `verify-windows`.
    *Browser, Chromium while iterating:* `quiznav`, `resume`, `flags`, `home`, `a11y`, `taps`, `figzoom`, `lab`, `mockscreen`, `homepager`, `focus`. *WebKit once at the end:* `quiznav`, `taps`, `home`, `homepager`.
 13. **7n, the notes and their index.** Into `RefSeed`, `Ranker`, `NOTESEARCH_ENV`, as an arrow, `RefsScreen`, `RefImporter`, `RefAssets`, `MemoryScreen`: `refSeedApply`, `indexStep`, `buildIndex`, `warmIndex`, `invalidateIndex`, `search`, `nsSearch`, `refAdd`, `refUpdate`, `refDelete`, `adoptRefs`, `blobBytes`, `blobText`, `refImgSrc`, `refImgSize`, `rateNoteRecall`, `compareMemory` (done: part 7n; `RefSeed.sync` over `REF_SEED_ENV`; the index over `INDEX_ENV`, whose state `IDX`, `VOCAB`, `IDXJOB` and `IDXWARM` stays the page's, which browser suites read; the notes' writers over `REF_STORE_ENV`, `REF` by getter and setter; `REF_IMG_SIZE` is `RefAssets`'s own; `nsSearch` is gone, an arrow into `search` in the kit and `NOTESEARCH_ENV`).
-   *Load:* `refSeedApply` and `invalidateIndex` are reached at `let REF = refSeedApply(loadSeen(REF_KEY, []), REF_SEED);`. `RefSeed`'s slot stands above it; `Ranker`'s stands below, so the PR moves `src/core/ranker.js`'s slot above that line (the module reads nothing of the page as it loads), with the index's env. The split build calls `refSeedApply`, `invalidateIndex` and `search` by name (`scripts/build-pwa.js`), so the names stay.
+   *Load:* `refSeedApply` and `invalidateIndex` are reached at `let REF = refSeedApply(loadJSON(REF_KEY, []), REF_SEED);`. `RefSeed`'s and `RefStore`'s slots stand above it; `Ranker`'s stands below, so the PR moves `src/core/ranker.js`'s slot above that line (the module reads nothing of the page as it loads), with the index's env. The split build calls `refSeedApply`, `invalidateIndex` and `search` by name (`scripts/build-pwa.js`), so the names stay.
    *Suites that read them by name or text:* `verify-annotations-pure` `verify-apexctx-pure` `verify-apextools-pure` `verify-apexwire-pure` `verify-gnav-pure` `verify-imagesize-pure` `verify-indexwarm-pure` `verify-ipad-pure` `verify-memory-pure` `verify-mock-pure` `verify-notesearch-pure` `verify-notesearchscreen-pure` `verify-phrase-pure` `verify-ranker-pure` `verify-refimgdefer-pure` `verify-refimporter-pure` `verify-refs-pure` `verify-refseed-pure` `verify-search-pure` `verify-statsscreen-pure` `verify-a11y` `verify-assets` `verify-bankname` `verify-boundary` `verify-braunwald` `verify-chat` `verify-flags` `verify-gemini` `verify-home` `verify-homepager` `verify-ink` `verify-layout` `verify-loops` `verify-notesearch` `verify-pearl` `verify-quietquiz` `verify-references` `verify-reflist` `verify-retrieval` `verify-searchwarm` `verify-theme` `verify-windows`. *Replaced from inside the page:* `verify-homepager` replaces `search`.
    *Browser, Chromium while iterating:* `references`, `reflist`, `retrieval`, `searchwarm`, `assets`, `notesearch`, `windows`, `chat`, `pearl`, `homepager`, `boundary`, `pwa` (`--pwa`). *WebKit once at the end:* `reflist`, `references`, `searchwarm`.
 14. **7o, the mock exam's record and the voice session.** Into `MockExam`, `MockScreen`, `VoiceSession` (new, `src/app/voice.js`): `mockRead`, `mockWrite`, `mockLoad`, `mockPersist`, `mockFresh`, `apexAway`, `VOICE_SR`, `voiceAvailable`, `voiceSay`, `voiceHear`, `voiceDock`, `startVoice`, `stopVoice`, `runVoice` (done: part 7o, the record over `MOCK_STORE_ENV`, which stands above `S.mock=mockLoad();`, `mockFresh` over `MOCK_FRESH_ENV`, `apexAway` handed the document and `S`, and the voice over `VOICE_ENV`; `_voice`, `_mockWarned` and `_mockLost` stay the page's `let`s, lent by getter and setter, since browser suites and `sessionsKit` read them).
@@ -688,7 +697,7 @@ copy). The map's section is the heading it stands under.
 |---|---|---|---|---|---|
 | `ECGMonitor` | live scrolling monitor on a canvas | `EcgMonitor` (new, `src/ui/ecgmonitor.js`) | done (7d) | — | rhythmlab-pure ⇄ |
 | `feedbackBlip` | one-shot feedback blip | `EcgMonitor` (new, `src/ui/ecgmonitor.js`) | done (7d) | `QUIZ_ENV` | quiz-pure |
-| `loadSeen` | Apple-Pencil annotation · sticky notes · local persistence | `Progress` | done (7e) | load: `let REF=` | — |
+| `loadSeen` | Apple-Pencil annotation · sticky notes · local persistence | gone: the notes' own storage (`src/core/refstore.js`) reads them | done (7e) | — | — |
 | `warnStorage` | Apple-Pencil annotation · sticky notes · local persistence | `Progress` | done (7e) | `PROGRESS_ENV` load: `Store.onFailure(warnStorage)` | — |
 | `saveLogSoon` | review log | `ReviewLog` | done (7e) | `QUIZ_ENV` `QUIZ_MARK_ENV` | quiz-pure reviewlog-pure |
 | `flushLog` | review log | `ReviewLog` | done (7e) | `BACKUP_ENV` | statsscreen-pure store |

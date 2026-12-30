@@ -18,7 +18,7 @@
  *   - the Home heart's choices: the model and the wallpaper kept (anything unknown as the default) and Home's motion
  *     asked; the motion toggled only when it differs;
  *   - Apex's: how it opens kept, and toggled at once only while it is open and differs; where it answers from toggled
- *     only when it differs; apexOpensFull read, false when storage throws; aiSettings opens Apex's section;
+ *     only when it differs; aiSettings opens Apex's section;
  *   - the build's stamp read from a comment in <head>, else SYSTOLE_BUILD; the jump to a section under the sheet's head;
  *   - closing: nothing without a sheet; with one, closed, removed, what it made inert given back with its aria-hidden as
  *     it was, Apex drawn again, and focus returned to where it was, or to the gear;
@@ -189,8 +189,6 @@ head('Apex\'s choices');
   ok('how Apex opens is kept, and toggled at once only while it is open and differs', w.store.AO === 'side' && toggled === J(['toggleApexFull']) && same === '[]' && closed === '[]', J([toggled, same, closed, w.store]));
   log = []; safe(() => w.M.setApexGrounded(true, envFor({ AI_GROUNDED: () => false }))); const g1 = J(log); log = []; safe(() => w.M.setApexGrounded(true, envFor({ AI_GROUNDED: () => true })));
   ok('where it answers from is toggled only when it differs, and the controls set either way', g1 === J(['toggleGrounded', 'syncSettingsControls']) && J(log) === J(['syncSettingsControls']), g1 + ' ' + J(log));
-  const full = world({ AO: 'full' }), side = world({ AO: 'side' }), broke = world({}, { throws: true });
-  ok('apexOpensFull reads it, and storage that throws is side', safe(() => full.M.apexOpensFull(envFor())) === true && safe(() => side.M.apexOpensFull(envFor())) === false && safe(() => broke.M.apexOpensFull(envFor())) === false, String(safe(() => broke.M.apexOpensFull(envFor()))));
   log = []; safe(() => w.M.aiSettings(envFor()));
   ok('aiSettings opens Settings at Apex', J(log) === J(['openSettings ["apex"]']), J(log));
 }
@@ -243,7 +241,7 @@ head('opening');
   ok('its icons are drawn by the page\'s icon()', /\[nav-settings\]/.test(box.innerHTML) && /\[set-device\]/.test(box.innerHTML));
 }
 
-head('the page: twenty names one line each over SETTINGS_ENV');
+head('the page: nineteen names one line each over SETTINGS_ENV');
 {
   const page = blankComments(read('app/systole.html'));
   const count = t => page.split(t).length - 1;
@@ -254,9 +252,9 @@ head('the page: twenty names one line each over SETTINGS_ENV');
     'function settingsDevice(){ SettingsScreen.settingsDevice(SETTINGS_ENV); }', 'function settingsSpy(box){ SettingsScreen.settingsSpy(box); }',
     'function refreshSettingsThemes(){ SettingsScreen.refreshSettingsThemes(SETTINGS_ENV); }', 'function closeSettings(){ SettingsScreen.closeSettings(SETTINGS_ENV); }',
     'function settingsApex(p){ SettingsScreen.settingsApex(SETTINGS_ENV,p); }', 'function resetDisplaySettings(){ SettingsScreen.resetDisplaySettings(SETTINGS_ENV); }',
-    'function settingsJump(id){ SettingsScreen.settingsJump(id); }', 'function openSettings(section){ SettingsScreen.openSettings(SETTINGS_ENV,section); }',
+    'function settingsJump(id){ SettingsScreen.settingsJump(id); }', 'function openSettings(section){ return Lazy.openSettings(SETTINGS_ENV,section,m=>toast(m)); }',
     'function aiSettings(){ SettingsScreen.aiSettings(SETTINGS_ENV); }', 'function setApexOpens(v){ SettingsScreen.setApexOpens(v,SETTINGS_ENV); }',
-    'function setApexGrounded(want){ SettingsScreen.setApexGrounded(want,SETTINGS_ENV); }', 'function apexOpensFull(){ return SettingsScreen.apexOpensFull(SETTINGS_ENV); }'];
+    'function setApexGrounded(want){ SettingsScreen.setApexGrounded(want,SETTINGS_ENV); }'];
   ok('each name is one line into the module, declared once', LINES.every(l => count(l) === 1) && LINES.every(l => count(l.slice(0, l.indexOf('(') + 1)) === 1), LINES.filter(l => count(l) !== 1).join(' | '));
   const GONE = ['settingsReturnFocus', 'settingsProvider', 'Kept on this iPad', 'Remove saved key', 'createTreeWalker'];
   ok('and the sheet\'s words and state are no longer the page\'s', GONE.every(t => count(t) === 0), GONE.filter(t => count(t)).join(' '));

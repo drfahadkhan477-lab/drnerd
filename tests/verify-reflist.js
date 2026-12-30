@@ -28,6 +28,7 @@ const { launch } = require('./_engine');
 const { onDeath, watch } = require('./_deathnote.js');
 const { booted, onScreen, quiet } = require('./_render.js');
 const { heldRoom, keptRoom, roomSaid } = require('./_figroom.js');
+const { storedRefs } = require('./_refs.js');
 
 const target = process.argv[2];
 if (!target) { console.error('usage: node tests/verify-reflist.js <build.html>'); process.exit(1); }
@@ -277,12 +278,13 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     await open.click(); await answer('>=5 mV');
     ok('an equivalent keyboard comparison sign matches the source', (await result.textContent()).startsWith('Matches the note. '));
     await form.getByRole('button', { name:'Remembered', exact:true }).click();
-    const saved = await page.evaluate(() => {
+    const kept = await storedRefs(page);
+    const saved = await page.evaluate(kept => {
       const id=document.querySelector('.ref-card').dataset.noteId;
-      const note=JSON.parse(localStorage.getItem(REF_KEY)).find(row=>row.id===id);
+      const note=kept.find(row=>row.id===id);
       const card=Object.values(note.recallSchedule||{})[0];
       return !!card && card.reps===1 && card.due>todayISO() && !Object.prototype.hasOwnProperty.call(S.srs,id);
-    });
+    }, kept);
     ok('an explicit recall rating saves its own schedule on the source note', saved);
     await form.getByRole('button', { name:'Back to note' }).click();
     await page.reload();

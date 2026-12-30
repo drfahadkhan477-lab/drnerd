@@ -51,6 +51,10 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
      so 'load' no longer implies the app has booted. Wait for it explicitly —
      a no-op on the single-file build, where this is already true. */
   await booted(page);
+  /* The page is left only when Home's heart has mounted, or failed: WebKit reports a module still on its way from a blob: URL when the page is
+     left as an error ("due to access control checks"), and this visit is only here to empty the storage. */
+  await settled(page, () => { const p = document.getElementById('heroMedicalHeart'); return !window.HERO_MEDICAL_ASSET || !prefersSteampunk() || !p || p.classList.contains('is-ready') || MedicalHeart.failed(p); },
+    { timeout: 60000, label: "Home's heart, before the page is left" });
   await page.evaluate(() => localStorage.clear());
   await page.goto(URL, { waitUntil: 'load', timeout: 200000 });
   /* The Stage 1 build injects app.js only after its content fetch resolves,

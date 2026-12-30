@@ -24,6 +24,7 @@
     "accsap12.railmin",
     "accsap12.readsize",
     "accsap12.ref",
+    "accsap12.ref.pending.",
     "accsap12.refseed",
     "accsap12.relayok",
     "accsap12.restorePending",
@@ -82,6 +83,14 @@
       "version": 1,
       "stores": [
         "refimg"
+      ]
+    },
+    {
+      "file": "src/core/refstore.js",
+      "name": "accsap12.refs",
+      "version": 1,
+      "stores": [
+        "kv"
       ]
     },
     {
