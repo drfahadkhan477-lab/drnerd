@@ -834,9 +834,13 @@ function refLatePaint(){
 var REF_SEED_READY = (function(){
   if(typeof REF === 'undefined' || typeof refSeedApply !== 'function') return Promise.resolve();
   return fetch('content/refs-seed.json').then(function(r){ return r.json(); }).then(function(seed){
-    REF = refSeedApply(REF, seed);
-    if(typeof invalidateIndex === 'function') invalidateIndex();
-    refLatePaint();
+    /* The notes of this device come from their database (src/core/refstore.js), which may answer after the seed. Seeding
+       before that would take a full library for an empty one. */
+    return (typeof RefStore === 'undefined' ? Promise.resolve() : RefStore.ready()).then(function(){
+      REF = refSeedApply(REF, seed);
+      if(typeof invalidateIndex === 'function') invalidateIndex();
+      refLatePaint();
+    });
   }).catch(function(){ /* an unseeded library still works, and still imports */ });
 })();
 `;
@@ -1647,7 +1651,7 @@ const COMMIT    = '${COMMIT}';
 const SHELL   = 'accsap-shell-'   + SHELL_V;
 /* EVERYTHING UNDER /content/ LIVES HERE, not just the figures, and the name
    changed with the scope. It used to be FIGS and only /content/figures/ was
-   routed into it; refs-images.json (14.4 MB) and refs-seed.json (0.7 MB) are
+   routed into it; refs-images.json (14.4 MB) and refs-seed.json (about 2 MB) are
    fetched at runtime like any other same-origin URL and so fell through to the
    SHELL bucket. activate() deletes obsolete Systole shell caches,
    and SHELL_V is a digest of the shell code — so a CSS tweak with no content

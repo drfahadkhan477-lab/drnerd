@@ -731,7 +731,6 @@ async function restoreRecords(d,progress,env){
         restoreMarker(storage,[...remaining,...replacing.filter(k=>k!=='images')]);
     }
     env.flushInk();env.flushLog();
-    if(d.refs)local('accsap12.ref',d.refs);
     if(d.stats){
       /* What a backup made before it existed says nothing of stays, in the record written as in the page: the flags, and Echo
          Studio's hearts (src/core/progressdata.js, fromBackup). */
@@ -745,6 +744,7 @@ async function restoreRecords(d,progress,env){
       undo.push(()=>memory.replaceAll(previous));
       if(memory.replaceAll(d.mem)===false)throw new Error('Memory refused');
     }
+    if(d.refs)managed('accsap12.ref',d.refs,B.refs);
     if(d.ink)managed('accsap12.ink',d.ink,B.ink);
     if(d.notes)managed(env.noteKey(),d.notes,B.notes);
     if(Array.isArray(d.log))managed(env.logKey(),d.log,B.log);

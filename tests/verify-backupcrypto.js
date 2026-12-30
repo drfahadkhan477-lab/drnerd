@@ -252,11 +252,17 @@ async function missingData(page, key) {
     for (const key of ['accsap12.ref', 'accsap12.v2', 'accsap12.mem']) {
       await selectFile(targetPage, first.text);
       await targetPage.evaluate(refusedKey => {
-        const setItem = Storage.prototype.setItem;
+        const setItem = Storage.prototype.setItem, put = IDBObjectStore.prototype.put;
         pendingBackupSave={at:1,reviews:1};
         window.restoreWriteRefused = false;
+        /* The notes have a database of their own, and localStorage for what it refuses: both are refused them. */
+        const notes = refusedKey === 'accsap12.ref';
+        IDBObjectStore.prototype.put = function (value, key) {
+          if (!notes || this.transaction.db.name !== RefStore.DB_NAME) return put.apply(this, arguments);
+          throw new DOMException('Storage is full', 'QuotaExceededError');
+        };
         Storage.prototype.setItem = function (key, value) {
-          if (key !== refusedKey) return setItem.call(this, key, value);
+          if (notes ? !key.startsWith(RefStore.PENDING) : key !== refusedKey) return setItem.call(this, key, value);
           window.restoreWriteRefused = true;
           throw new DOMException('Storage is full', 'QuotaExceededError');
         };

@@ -208,9 +208,10 @@ function viewed(notes,id){ return (id&&notes.find(r=>r.id===id))||null; }
 
 /* ── THE NOTES WRITTEN (roadmap E1, part 7n) ─────────────────────────────────────────────────────────────────────
    app/systole.html's refAdd(), refUpdate(), refDelete(), adoptRefs() and rateNoteRecall(), each body as it stood, the page's
-   names reached through env (REF_STORE_ENV): REF by getter and setter, REF_KEY, SEEN, reloadingForRestore, Store,
+   names reached through env (REF_STORE_ENV): REF by getter and setter, REF_KEY, reloadingForRestore, Store, RefStore,
    NoteRecall, NoteReviews, FSRS and RefAssets (or undefined) by getter, and saveJSON, invalidateIndex, md, todayISO and
-   adoptRefs as arrows into the page's names. Date, Math and localStorage are the browser's. Each save is synchronous. */
+   showShared as arrows into the page's names. Date and Math are the browser's. A save is on the device when it returns,
+   and what it answers says so (src/core/refstore.js). */
 let noteSeq=0;
 function addNote(title,body,tags,source,env){
   /* Date.now() alone collides when a whole chapter is imported in one tick —
@@ -238,27 +239,21 @@ function deleteNote(id,env){
      chapter that gets deleted would leave its figures in the store for ever.
      authoritative: REF was just rebuilt from the live array, so an empty list
      here means every note really is gone — including the last one, whose
-     figure would otherwise never be reclaimed. */
-  try{ if(typeof env.RefAssets!=='undefined') env.RefAssets.sweep(env.REF.map(r=>r.body),{authoritative:true}); }catch(_){}
+     figure would otherwise never be reclaimed.
+     Only while the list is known to be all there is. Before the notes' database has answered, or with none, REF lacks what
+     it holds, and every figure those notes cite would look unused. */
+  try{ if(typeof env.RefAssets!=='undefined'&&env.RefStore.whole()) env.RefAssets.sweep(env.REF.map(r=>r.body),{authoritative:true}); }catch(_){}
 }
-/* The notes another window wrote, taken when every note is whole: true, or false and nothing changed. */
-function adopt(text,env){
-  let list; try{ list=JSON.parse(text); }catch(_){ return false; }
-  if(!Array.isArray(list)||list.some(r=>!r||typeof r!=='object'||typeof r.body!=='string'||!env.NoteReviews.valid(r.recallSchedule,env.FSRS))) return false;
-  env.REF=list; env.invalidateIndex();
-  return true;
+/* The notes changed under the page: their store has heard from its database, or has taken what another window wrote. */
+function adopt(env){
+  env.REF=env.RefStore.get(); env.invalidateIndex(); env.showShared('refs');
 }
 /* A note's recall rated: the new due day, or null (a restore under way, the note or its key gone, or the save failed,
    which puts the old schedule back). Notes another window saved since are taken first. */
 function rateRecall(el,key,grade,env){
   if(env.reloadingForRestore||env.Store.isRestoring()) return null;
   const id=el.closest('.ref-card').dataset.noteId;
-  let text=null;
-  try{ text=localStorage.getItem(env.REF_KEY); }catch(_){}
-  if(text&&text!==env.SEEN[env.REF_KEY]){
-    if(!env.adoptRefs(text)) return null;
-    env.SEEN[env.REF_KEY]=text;
-  }
+  env.RefStore.catchUp();
   const note=env.REF.find(r=>r.id===id);
   if(!note||!env.NoteRecall.keys(env.md(note.body)).includes(key)) return null;
   const previous=env.NoteReviews.valid(note.recallSchedule,env.FSRS)?note.recallSchedule:{};

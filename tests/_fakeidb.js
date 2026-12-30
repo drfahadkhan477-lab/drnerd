@@ -85,7 +85,8 @@ function makeIDB(opts) {
         const r = pending.shift();
         const err = o.onRequest ? o.onRequest({ store: r.store, kind: r.kind, key: r.key, value: r.value, mode: t.mode, n: t.n }) : null;
         if (err === 'hang') return;        // never answered: neither the request nor its transaction finishes by itself
-        if (err) { r.req.error = err; if (r.req.onerror) r.req.onerror(); finish('abort', err); return; }
+        if (err) { r.req.error = err; if (r.req.onerror) r.req.onerror(); t.state = 'aborting'; if (t.onerror) t.onerror({ target: r.req });
+          later(() => finish('abort', err)); return; }   // the request's error reaches the transaction before it has one of its own
         const m = view(r.store);
         if (r.kind === 'put') { m.set(r.key, r.value); r.req.result = r.key; }
         else if (r.kind === 'get') r.req.result = copy(m.get(r.key));

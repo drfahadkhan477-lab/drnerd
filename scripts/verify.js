@@ -373,6 +373,9 @@ const SUITES = [
   /* The build's own notes brought up to date on a device without touching the fellow's (docs/ROADMAP.md, E1): the hash
      and the sync's rules, moved to src/core/refseed.js. */
   ['refseed-pure', 'the build\'s notes reach a device and are kept up to date, while a note the fellow wrote or edited is never touched; no seed yet or the same seed again is nothing to do; the hash is FNV-1a'],
+  /* The notes' own database, and the move into it from the one text in localStorage that could fill the room the
+     progress record is saved in (src/core/refstore.js). */
+  ['refstore-pure', 'the reference notes have a database of their own: every note, edit and recall schedule of the older copy is there and read back before that copy goes, wherever the move is cut off; a save is on the device when it returns, with no database too; what two windows wrote is all kept; and a library fills no room the progress needs'],
   /* The app's themes, and which one a saved choice is (docs/ROADMAP.md, E1): the table and its rules, moved to
      src/core/themes.js; the script before paint is held to it. */
   ['themes-pure', 'every theme has an id, a group and a mode it allows, a palette or none and its colours; a saved choice is its theme, the old names their new ones, anything else Auto; Auto alone follows the system; and the script before paint draws each theme as the table says; and a theme\'s row in Settings, moved from the page: checked, on and in the tab order only for the theme in use, its name escaped'],
@@ -713,7 +716,7 @@ const SUITES = [
    from the owner's own built app. It measured the 102 that had been waiting,
    and the split build again: 198. */
 /* The complete Systole family run at 391f7c5 also measured reader-assets-pure. */
-const PENDING_RECORD = ['echoheart-pure', 'echoview', 'echovolume-pure', 'echosim', 'echo-kernel-pure', 'echo-cath-pure', 'echoblind-pure', 'echoversions-pure', 'echostudy-pure', 'tagtopics-pure', 'sizes-pure', 'strikeout-pure', 'figcalipers-pure', 'labactivity-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure', 'apexlocal-pure', 'book-pure', 'book'];
+const PENDING_RECORD = ['refstore-pure', 'echoheart-pure', 'echoview', 'echovolume-pure', 'echosim', 'echo-kernel-pure', 'echo-cath-pure', 'echoblind-pure', 'echoversions-pure', 'echostudy-pure', 'tagtopics-pure', 'sizes-pure', 'strikeout-pure', 'figcalipers-pure', 'labactivity-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure', 'apexlocal-pure', 'book-pure', 'book'];
 
 /* ── suites deleted since the record was last written ───────────────────────
    The mirror of PENDING_RECORD. A suite removed from the registry is still in

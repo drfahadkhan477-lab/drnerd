@@ -1021,12 +1021,14 @@ const figures = (async () => {
     ok('an interrupted restore permits emergency export without confirmation',w.env.blobs.length===1 && !w.st.pending,J(w.log));
     await load({marker},J({stats:{}}));
     ok('a successful retry clears the final section',!marker['accsap12.restorePending'],J(marker)); }
+  /* The notes are saved to their own database, so they are put back by saving again what the page held. */
+  const refsBack = w => w.log.filter(l => l.startsWith('saveJSON accsap12.ref')).join() === 'saveJSON accsap12.ref [{"body":"r"}],saveJSON accsap12.ref [{"body":"b1"},{"body":"b2"}]';
   const FULL = { v: 6, ink: { k: [2] }, notes: { k: ['m'] }, refs: [{ body: 'r' }], log: [{ q: 'y' }], chat: { t: 1 }, stats: { chStats: {}, flagged: ['f1'], extra: 5, other: 'o' }, mem: ['mm'], assets: { u: 1 } };
   {
     const marker={};
     const w=await load({marker,staged:true,finishFails:true},J(FULL));
     ok('image finalization follows record flush and a failed commit rolls records back',
-      w.log.indexOf('finishImages')>w.log.indexOf('flush')&&w.log.includes('undo accsap12.ref')&&
+      w.log.indexOf('finishImages')>w.log.indexOf('flush')&&w.log.includes('undo accsap12.v2')&&refsBack(w)&&
       !!marker['accsap12.restorePending']&&w.S.progress===undefined);
   }
   const interrupted={};
@@ -1061,11 +1063,11 @@ const figures = (async () => {
     const order = w.log.filter(l => !l.startsWith('set ') && l !== 'reader' && l !== 'readAsText f.json' && l !== 'click input');
     ok('restore checks storage and images first, commits local records before managed writes and publishes after flush',
        J(order.slice(0, 15)) === J(['validate','storeReady','assets.restore {"u":1}','flushInk','flushLog',
-         'saveJSON accsap12.ref [{"body":"r"}]', 'saveJSON accsap12.v2 {"chStats":{},"flagged":["f1"],"extra":5,"other":"o"}',
-         'mem.all','mem.replace ["mm"]','saveJSON accsap12.ink {"k":[2]}','saveJSON NK {"k":["m"]}',
+         'saveJSON accsap12.v2 {"chStats":{},"flagged":["f1"],"extra":5,"other":"o"}',
+         'mem.all','mem.replace ["mm"]','saveJSON accsap12.ref [{"body":"r"}]','saveJSON accsap12.ink {"k":[2]}','saveJSON NK {"k":["m"]}',
          'saveJSON LK [{"q":"y"}]','saveJSON accsap12.chat {"t":1}','flush','later 15000']) &&
          order.indexOf('invalidate')>order.indexOf('flush') && order.indexOf('applyTheme')>order.indexOf('flush'),J(order));
-    ok('and each managed section is saved as a whole replacement, not merged with another window\'s', J(w.wholes) === J(['accsap12.ink', 'NK', 'LK', 'accsap12.chat']), J(w.wholes));
+    ok('and each managed section is saved as a whole replacement, not merged with another window\'s', J(w.wholes) === J(['accsap12.ref', 'accsap12.ink', 'NK', 'LK', 'accsap12.chat']), J(w.wholes));
     ok('restore invalidates confirmation of an older export',w.st.pending===null,J(w.log));
     ok('the page\'s ink, notes, references, log and conversations are the backup\'s', J(w.st.ink) === J(FULL.ink) && J(w.st.notes) === J(FULL.notes) && J(w.st.refs) === J(FULL.refs) && J(w.st.log) === J(FULL.log) && J(w.st.chats) === J(FULL.chat), '');
     ok('the record\'s progress goes into the state, and what the schema does not know is kept aside, the old set replaced', w.S.progress === 1 && J(w.st.foreign) === J({ extra: 5, other: 'o' }), J(w.st.foreign));
@@ -1089,7 +1091,7 @@ const figures = (async () => {
   for(const opts of [{writeFails:'NK'},{flush:false},{flush:'never',runLater:true},{writeFails:'accsap12.v2'}]){
     const w=await load(opts,J(FULL));
     ok('failed restore retains the previous page and rolls back references '+J(opts),
-       w.log.includes('undo accsap12.ref') && w.st.notes.q[0]==='n' && w.st.refs[0].body==='b1' &&
+       (opts.writeFails==='accsap12.v2'?!w.log.some(l=>l.startsWith('saveJSON accsap12.ref')):refsBack(w)) && w.st.notes.q[0]==='n' && w.st.refs[0].body==='b1' &&
        w.S.progress===undefined && w.log.some(l=>l.includes('storage did not confirm')) &&
        (!opts.runLater||w.log.includes('later 15000')),J(w.log));
   }

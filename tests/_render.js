@@ -80,10 +80,13 @@ const QUIET_FRAMES   = 2;
 /* The boot predicate, which was written out by hand in at least six suites and
    three times over inside some of them. S is the app's state object and
    .hero-h1 is the home screen's heading: together they mean the script has run
-   AND the first render has landed, which neither alone does. */
+   AND the first render has landed, which neither alone does. What the databases
+   hold comes a moment later and is drawn once more (storesDrawn), and the build's
+   notes are among it: a suite that began before that read an empty library. */
 async function booted(page, opts = {}) {
   await page.waitForFunction(
-    () => typeof S !== 'undefined' && !!document.querySelector('.hero-h1'),
+    () => typeof S !== 'undefined' && !!document.querySelector('.hero-h1') &&
+      (typeof storesDrawn === 'undefined' || (storesDrawn && RefStore.isHydrated())),
     null, { timeout: opts.timeout || BOOT_TIMEOUT });
 }
 

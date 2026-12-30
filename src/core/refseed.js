@@ -23,10 +23,13 @@
                                    { version, added, updated }, version being what to store
        env.stored()                the version stored on the device, or null; asked only when there is a seed
        env.now                     the time to stamp a note added now
-       env.id(n)                   the id for the n-th note added in this sync (n from 0)
+       env.id(n, s)                the id for s, the n-th note added in this sync (n from 0)
 
-     sync(cur, seed, env)          the page's refSeedApply(): apply(), then the version stored, the notes saved and
-                                   the index thrown away when a note was added or changed; cur either way
+     sync(cur, seed, env)          the page's refSeedApply(): apply(), then the notes and the version handed to their
+                                   store in one save (src/core/refstore.js), and the index thrown away when a note was
+                                   added or changed; cur either way. Before the store has the notes it only keeps the
+                                   seed, because a list still on its way looks like a device with no notes
+     last()                        the seed sync() was last given, for the page to sync with once the notes are there
 
    They were app/systole.html's refHash() and the rules inside refSeedApply(), and since E1 part 7n refSeedApply()'s
    body too; tests/verify-refseed-pure.js holds them, and verify-references the page's use in a browser.
@@ -43,12 +46,18 @@ function hash(s){
   for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193); }
   return (h>>>0).toString(36);
 }
+/* Kept for each seed: the page asks again whenever its notes change, and the build's are two million characters. */
+const versions = new WeakMap();
+function versionOf(seed){
+  if(!versions.has(seed)) versions.set(seed, hash(JSON.stringify(seed)));
+  return versions.get(seed);
+}
 function apply(cur, seed, env){
   /* The split build empties REF_SEED and fetches it instead, so an empty
      seed means "not here yet" — never "seeded, nothing to do". Marking the
      key now would permanently block the fetched copy from ever landing. */
   if(!seed || !seed.length) return null;
-  const version = hash(JSON.stringify(seed));
+  const version = versionOf(seed);
   if(env.stored() === version) return null;
   const byTitle = Object.create(null);
   for(const r of cur) byTitle[r.title] = r;
@@ -56,7 +65,7 @@ function apply(cur, seed, env){
   for(const s of seed){
     const r = byTitle[s.title];
     if(!r){
-      cur.push({ id:env.id(added++),
+      cur.push({ id:env.id(added++, s),
                  title:s.title, body:s.body, tags:s.tags, source:s.source,
                  ts:env.now, seed:true, seedHash:hash(s.body||'') });
       continue;
@@ -75,23 +84,30 @@ function apply(cur, seed, env){
   return { version, added, updated };
 }
 
-/* app/systole.html's refSeedApply(), its body as it stood: the page keeps the name as one line, handing in REF_SEED_ENV
-   (REF_SEED_KEY, REF_KEY, saveJSON, invalidateIndex). localStorage, Date and Math are the browser's, read when it is
-   called. The device's notes come back, synced in place, whatever fails: private mode, quota, anything. */
+/* app/systole.html's refSeedApply(): the page keeps the name as one line, handing in REF_SEED_ENV (store(), the notes'
+   store, and invalidateIndex). Date is the browser's. The device's notes come back, synced in place, whatever fails.
+
+   THE VERSION IS SAVED WITH THE NOTES, never on its own. It was written first and the notes after it, so a device with no
+   room for the notes recorded that it had them, and never asked for them again.
+
+   A NOTE'S ID IS ITS TITLE'S, so that two windows seeding one device make the same notes, not two of each. */
+let given = null;
 function sync(cur, seed, env){
+  if(seed && seed.length) given = seed;
   try{
-    const r=apply(cur,seed,{stored:()=>localStorage.getItem(env.REF_SEED_KEY),now:Date.now(),
-      id:n=>'seed'+n.toString(36)+Math.random().toString(36).slice(2,6)});
+    const store = env.store();
+    if(!store.isHydrated()) return cur;
+    const ids = new Set(cur.map(r => r.id));
+    const r=apply(cur,seed,{stored:()=>store.seedVersion(),now:Date.now(),
+      id:(n,s)=>{ const from='seed'+hash(s.title||''); let id=from, k=0; while(ids.has(id)) id=from+'~'+(++k); ids.add(id); return id; }});
     if(!r) return cur;
-    localStorage.setItem(env.REF_SEED_KEY, r.version);
-    if(r.added || r.updated){
-      env.saveJSON(env.REF_KEY, cur);
-      if(typeof env.invalidateIndex === 'function') env.invalidateIndex();
-    }
+    store.seed(cur, r.version);
+    if((r.added || r.updated) && typeof env.invalidateIndex === 'function') env.invalidateIndex();
   }catch(_){ /* private mode, quota, anything — an unseeded library still works */ }
   return cur;
 }
+function last(){ return given; }
 
-root.RefSeed = { hash, apply, sync };
+root.RefSeed = { hash, apply, sync, last };
 
 })(typeof window !== 'undefined' ? window : this);

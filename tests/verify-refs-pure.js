@@ -421,12 +421,13 @@ head('the notes written: added, changed, deleted, taken from another window, and
      enough to rate. */
   const mk = (notes, o = {}) => {
     const calls = [];
-    const env = { REF: notes, REF_KEY: 'k.ref', SEEN: { 'k.ref': o.seen === undefined ? null : o.seen }, reloadingForRestore: !!o.reloading,
+    const env = { REF: notes, REF_KEY: 'k.ref', reloadingForRestore: !!o.reloading,
+      RefStore: { whole: () => o.whole !== false, get: () => o.stored, catchUp: () => { calls.push(['catchUp']); if (o.other) env.REF = o.other; } },
       Store: { isRestoring: () => !!o.restoring }, NoteRecall: { keys: html => [...html.matchAll(/\[(\w+)\]/g)].map(m => m[1]) },
       NoteReviews: { valid: v => v === undefined || (v && typeof v === 'object'), rate: (prev, key, grade, day, F) => (o.noRate ? null : Object.assign({}, prev, { [key]: { due: day + '+' + grade, F } })) },
       FSRS: 'fsrs', RefAssets: o.assets, saveJSON: (k, v) => { calls.push(['save', k, v.length]); return o.saveFails ? false : true; },
       invalidateIndex: () => calls.push(['invalidate']), md: t => '<p>' + t + '</p>', todayISO: () => '2026-12-09',
-      adoptRefs: t => { calls.push(['adopt']); return W.adopt(t, env); } };
+      showShared: w => calls.push(['show', w]) };
     return { env, calls };
   };
   const a = mk([]);
@@ -453,39 +454,35 @@ head('the notes written: added, changed, deleted, taken from another window, and
      c.env.REF !== notes && J(c.env.REF) === J([{ id: 'y', body: 'two' }]) && J(c.calls) === J([['save', 'k.ref', 1], ['invalidate']]) && J(swept) === J([[['two'], { authoritative: true }]]), J(swept));
   const c2 = mk([{ id: 'x', body: 'one' }], { assets: { sweep: () => { throw new Error('db'); } } }), c3 = mk([{ id: 'x', body: 'one' }]);
   ok('and a sweep that throws, or no figure store at all, throws nothing out of the delete', (() => { try { W.deleteNote('x', c2.env); W.deleteNote('x', c3.env); return c2.env.REF.length === 0 && c3.env.REF.length === 0; } catch (_) { return false; } })());
-  const d = mk([{ id: 'old', body: '' }]);
-  ok('adopt: notes that are all whole replace REF and the index is thrown away; true',
-     W.adopt(J([{ id: 'n', body: 'b' }]), d.env) === true && d.env.REF[0].id === 'n' && J(d.calls) === J([['invalidate']]));
-  const bad = ['not json', '{}', J([null]), J([{ id: 'n' }]), J([{ id: 'n', body: 'b', recallSchedule: 7 }])].map(t => { const e = mk([{ id: 'old', body: '' }]); return W.adopt(t, e.env) === false && e.env.REF[0].id === 'old' && e.calls.length === 0; });
-  ok('and anything else (not JSON, not a list, a note without a body or with a broken schedule) is refused, nothing changed', bad.every(Boolean), J(bad));
+  const c4 = mk([{ id: 'x', body: 'one' }, { id: 'y', body: 'two' }], { whole: false, assets: { sweep: () => c4.calls.push(['sweep']) } });
+  W.deleteNote('x', c4.env);
+  ok('and while the notes are not known to be all there are, the note goes and no figure is looked at', c4.env.REF.length === 1 && J(c4.calls) === J([['save', 'k.ref', 1], ['invalidate']]), J(c4.calls));
+  const now = [{ id: 'n', body: 'b' }], d = mk([{ id: 'old', body: '' }], { stored: now });
+  W.adopt(d.env);
+  ok('adopt: REF is what the notes\' store holds now, the index is thrown away, and it is drawn where it shows', d.env.REF === now && J(d.calls) === J([['invalidate'], ['show', 'refs']]), J(d.calls));
 
-  const realLS = global.localStorage;
-  const rate = (o, stored) => { global.localStorage = { getItem: () => { if (o.lsThrows) throw new Error('denied'); return stored === undefined ? null : stored; } };
+  const rate = o => {
     const m = mk(o.notes || [{ id: 'n1', body: 'x [k1]' }], o); const el = { closest: () => ({ dataset: { noteId: o.id || 'n1' } }) };
     let due; try { due = W.rateRecall(el, o.key || 'k1', 3, m.env); } catch (err) { due = 'THREW ' + err.message; }
     return { due, m }; };
-  try {
+  {
     const e1 = rate({});
-    ok('rate: the due day the module gives, the schedule kept on the note and saved', e1.due === '2026-12-09+3' && e1.m.env.REF[0].recallSchedule.k1.F === 'fsrs' && J(e1.m.calls) === J([['save', 'k.ref', 1]]), J([e1.due, e1.m.calls]));
+    ok('rate: the due day the module gives, the schedule kept on the note and saved', e1.due === '2026-12-09+3' && e1.m.env.REF[0].recallSchedule.k1.F === 'fsrs' && J(e1.m.calls) === J([['catchUp'], ['save', 'k.ref', 1]]), J([e1.due, e1.m.calls]));
     const e2 = rate({ saveFails: true, notes: [{ id: 'n1', body: 'x [k1]', recallSchedule: { k0: 1 } }] });
     const e3 = rate({ saveFails: true });
     ok('a save that fails gives null and puts back the schedule there was, or none', e2.due === null && J(e2.m.env.REF[0].recallSchedule) === J({ k0: 1 }) && e3.due === null && !('recallSchedule' in e3.m.env.REF[0]), J([e2.m.env.REF[0], e3.m.env.REF[0]]));
     const none = [rate({ reloading: true }), rate({ restoring: true }), rate({ id: 'gone' }), rate({ key: 'k9' }), rate({ noRate: true })];
-    ok('null, nothing saved, with a restore reloading or under way, the note gone, a key the note no longer has, or nothing rated', none.every(x => x.due === null && x.m.calls.length === 0), J(none.map(x => [x.due, x.m.calls])));
-    const other = J([{ id: 'n1', body: 'y [k1]' }]);
-    const e4 = rate({ seen: 'what this window last read' }, other);
-    ok('notes another window saved since are taken first, and what was read written down as seen', e4.due === '2026-12-09+3' && e4.m.env.REF[0].body === 'y [k1]' && e4.m.env.SEEN['k.ref'] === other &&
-       J(e4.m.calls.map(c => c[0])) === J(['adopt', 'invalidate', 'save']), J(e4.m.calls));
-    const e5 = rate({ seen: 'x' }, 'broken'), e6 = rate({ lsThrows: true }), e7 = rate({ seen: 'same' }, 'same');
-    ok('notes from another window that are broken: null, and nothing saved; storage that throws, or the text already seen, is passed over',
-       e5.due === null && J(e5.m.calls) === J([['adopt']]) && e6.due === '2026-12-09+3' && e7.due === '2026-12-09+3' && J(e7.m.calls) === J([['save', 'k.ref', 1]]), J([e5.due, e6.due, e7.m.calls]));
-  } finally { global.localStorage = realLS; }
+    ok('null, nothing saved, with a restore reloading or under way, the note gone, a key the note no longer has, or nothing rated', none.every(x => x.due === null && !x.m.calls.some(c => c[0] === 'save')), J(none.map(x => [x.due, x.m.calls])));
+    const e4 = rate({ other: [{ id: 'n1', body: 'y [k1]' }] });
+    ok('what another window has saved since is taken first, and the note as it is then is rated', e4.due === '2026-12-09+3' && e4.m.env.REF[0].body === 'y [k1]' && !!e4.m.env.REF[0].recallSchedule &&
+       J(e4.m.calls.map(c => c[0])) === J(['catchUp', 'save']), J(e4.m.calls));
+  }
 
   const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
   const n = t => page.split(t).length - 1;
   const LINES = ['function refAdd(title,body,tags,source){ return RefsScreen.addNote(title,body,tags,source,REF_STORE_ENV); }',
     'function refUpdate(id,patch){ return RefsScreen.updateNote(id,patch,REF_STORE_ENV); }', 'function refDelete(id){ return RefsScreen.deleteNote(id,REF_STORE_ENV); }',
-    'function adoptRefs(text){ return RefsScreen.adopt(text,REF_STORE_ENV); }', 'function rateNoteRecall(el,key,grade){ return RefsScreen.rateRecall(el,key,grade,REF_STORE_ENV); }'];
+    'function adoptRefs(){ return RefsScreen.adopt(REF_STORE_ENV); }', 'function rateNoteRecall(el,key,grade){ return RefsScreen.rateRecall(el,key,grade,REF_STORE_ENV); }'];
   ok('the page keeps refAdd, refUpdate, refDelete, adoptRefs and rateNoteRecall as one line each over REF_STORE_ENV', LINES.every(l => n(l) === 1), LINES.map(n).join(' '));
   const envText = (page.match(/const REF_STORE_ENV=\{[\s\S]*?\};/) || [''])[0];
   const asked = [...new Set([...fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'refs.js'), 'utf8').slice(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'refs.js'), 'utf8').indexOf('function addNote(')).matchAll(/\benv\.(\w+)/g)].map(m => m[1]))];

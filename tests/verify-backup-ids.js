@@ -5,6 +5,7 @@
 const path = require('path');
 const { launch } = require('./_engine');
 const { booted, onScreen, quiet, resolved } = require('./_render');
+const { storedRefs } = require('./_refs.js');
 const { onDeath, watch } = require('./_deathnote');
 const target = process.argv[2];
 if (!target) throw new Error('usage: node tests/verify-backup-ids.js <build.html>');
@@ -40,8 +41,8 @@ const head = label => console.log('\n── ' + label + ' ──');
     await quiet(page);
     await page.locator('.ref-acts button').nth(1).click({timeout:5000}).catch(() => {});
     const deleted = await resolved(page, () => window.__referenceScriptRan || REF.length === 0).then(() => true, () => false);
-    const remove = await page.evaluate(() => ({ran:window.__referenceScriptRan, stored:JSON.parse(localStorage.getItem(REF_KEY)).length}));
-    ok('Delete removes the exact restored note without executing its id', deleted && remove.stored === 0 && !remove.ran && errors.length === 0);
+    const stored = await storedRefs(page), remove = await page.evaluate(() => ({ran:window.__referenceScriptRan}));
+    ok('Delete removes the exact restored note without executing its id', deleted && !!stored && stored.length === 0 && !remove.ran && errors.length === 0);
   }
 
   head('a restored memory id is data too');
