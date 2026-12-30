@@ -1,8 +1,9 @@
-"""Check a drafted claim against its own passage by rule: values, units, direction, negation, advice and drug names.
+"""Check a drafted claim against its own passage by rule: values, units, how often, direction, negation, advice, drugs.
 
 A small model can approve a claim that turns its source round. These checks do not ask it. They only ever withhold,
 and pass nothing by themselves: a claim that clears them can still be wrong. No model, network or file access.
 """
+from typing import NamedTuple
 import re
 
 _UNITS = (
@@ -14,8 +15,10 @@ _UNITS = (
     ("\u03bcg", r"(?:[\u03bc\u00b5]g|mcg|micrograms?)\b"), ("mg", r"(?:mg|milligrams?)\b"), ("kg", r"(?:kg|kilograms?)\b"),
     ("g", r"(?:g|grams?)\b"), ("units", r"(?:units?|IU|U)\b"),
     ("cm\u00b2", r"cm\s?(?:\u00b2|2\b)|square centimet(?:er|re)s?"), ("mm\u00b2", r"mm\s?(?:\u00b2|2\b)"), ("cm", r"(?:cm|centimet(?:er|re)s?)\b"),
-    ("mm", r"(?:mm|millimet(?:er|re)s?)\b"), ("mL", r"(?:mL|millilit(?:er|re)s?)\b"), ("ms", r"(?:ms|msec|milliseconds?)\b"),
-    ("bpm", r"(?:bpm\b|beats?\s?(?:/|per)\s?min(?:ute)?)"), ("seconds", r"(?:s|sec|seconds?)\b"),
+    ("mm", r"(?:mm|millimet(?:er|re)s?)\b"),
+    ("mmol", r"(?:mmol|millimoles?)\b"), ("mEq", r"mEq\b"), ("ng", r"(?:ng|nanograms?)\b"),
+    ("mL", r"(?:mL|millilit(?:er|re)s?)\b"), ("L", r"(?:L|lit(?:er|re)s?)\b"), ("ms", r"(?:ms|msec|milliseconds?)\b"),
+    ("bpm", r"(?:bpm\b|(?:beats?\s?)?(?:/|per)\s?min(?:ute)?\b)"), ("seconds", r"(?:s|sec|seconds?)\b"),
     ("minutes", r"(?:min|minutes?)\b"), ("hours", r"(?:h|hr|hrs|hours?)\b"), ("days", r"days?\b"),
     ("weeks", r"(?:wk|weeks?)\b"), ("months", r"(?:mo|months?)\b"), ("years", r"(?:yr|yrs|years?)\b"),
 )
@@ -23,7 +26,46 @@ _UNITS = (
 _AFTER = re.compile(r"[\s-]*(?:(?:to|or|and|[\u2013-])\s*[<>\u2264\u2265]?\s*\d[\d.,]*[\s-]*)?(?:" + "|".join(
     f"(?P<u{n}>{pattern})" for n, (_, pattern) in enumerate(_UNITS)) + ")")
 _VALUE = re.compile(r"(?<![\w.,])[+\u2212-]?(\d+(?:[.,]\d+)*)")
-_WORDS = dict(zip("one two three four five six seven eight nine ten eleven twelve".split(), "1 2 3 4 5 6 7 8 9 10 11 12".split()))
+
+# What a value can be "per". "2.2 L/min" and "2.2 L/min/m\u00b2", or a bolus and an infusion, are different facts.
+_BY = {"kg": r"(?:kg|kilograms?)\b", "m2": r"(?:m\s?(?:\u00b2|2\b)|square met(?:er|re)s?\b)", "min": r"min(?:utes?)?\b",
+       "h": r"(?:h|hr|hrs|hours?)\b", "s": r"(?:s|sec|seconds?)\b", "dL": r"(?:dL|decilit(?:er|re)s?)\b", "mL": r"(?:mL|millilit(?:er|re)s?)\b",
+       "L": r"(?:L|lit(?:er|re)s?)\b", "g": r"(?:g|grams?)\b", "mmol": r"mmol\b", "cm": r"cm\b", "beat": r"beats?\b"}
+_ANY_BY = "|".join(f"(?P<{name}>{pattern})" for name, pattern in _BY.items())
+_PER = re.compile(rf"(?:\s?/\s?|[\s-]+per\s+|\s+an?\s+(?=(?:minute|hour)\b(?!\s+(?:later|after|before|earlier|or|of|into))))(?:{_ANY_BY})")
+_RAISED_PER = re.compile(r"\s?[\u00b7\u22c5.]?\s?(?P<by>kg|min|h|s|dL|mL|L|m)\s?(?:[\u207b][\u00b9\u00b2]|[\u2212-][12]\b)")
+_HOURLY = re.compile(r"\s+hourly\b")
+_BSA = re.compile(r"\s?(?:/|per)\s?1\.73\s?m\s?(?:\u00b2|2\b)")        # how a filtration rate is always given, so no condition
+_NAMED = re.compile(r"(?:\s+(?!(?:per|and|or|to|then|over|for)\b)[A-Za-z][\w-]*){1,4}(?=\s+per\s)")     # "60 units of amber per kg"
+
+# How often, as a rate for each day. A month is 30.4 days, so "monthly" and "every 4 weeks" meet within a tenth.
+_DAYS = {"min": 1 / 1440, "hour": 1 / 24, "day": 1, "night": 1, "morning": 1, "evening": 1, "week": 7, "month": 30.44, "year": 365.25}
+_LONG = r"(?:min(?:ute)?s?|h(?:ou)?rs?|h|days?|d|nights?|mornings?|evenings?|weeks?|wks?|months?|mo|years?|yrs?)"
+_N = r"(?P<n>\d+(?:\.\d+)?)(?:\s*(?:to|or|[\u2013-])\s*(?P<n2>\d+(?:\.\d+)?))?"
+_LY = r"(?:daily|nightly|weekly|monthly|yearly|annual(?:ly)?)"
+_OFTEN = [re.compile(pattern, re.I) for pattern in (
+    rf"\b(?P<times>once|twice|thrice|{_N}\s*(?:times|x|\u00d7))[\s-]*(?:(?:an?|per|each|every)[\s-]+|/\s?)?(?P<each>{_LY}|day|night|week|month|year)\b",
+    rf"\bevery\s+(?:{_N}[\s-]*|(?P<other>other|second|alternate)\s+)?(?P<every>{_LONG})\b",
+    rf"\b(?P<other>alternate)\s+(?P<every>days|weeks)\b",
+    rf"\bq\.?\s?{_N}\s?(?P<every>h|d|wk|mo)\b",
+    rf"\b{_N}[\s-](?P<every>hour|day|week|month|year)(?:ly\b|[\s-]intervals?\b)",
+    rf"\bintervals? of {_N}\s*(?P<every>{_LONG})\b",
+    r"\b(?P<short>q\.?o\.?d|q\.?d|b\.?i\.?d|bd|t\.?i\.?d|q\.?i\.?d|qhs)\b",
+    rf"(?P<rate>/\s?|\bper\s+|\beach\s+|(?<=[\w%]\s)an?\s+)(?P<each>day|d|night|week|wk|month|mo|year|yr|y)\b(?!\s+(?:later|after|before|earlier|or|of|ago))",
+    rf"\b(?P<each>{_LY})\b(?!\s+(?:life|living|activit|practice|routine|care))")]
+_SHORT = {"qod": 0.5, "qd": 1, "qhs": 1, "bid": 2, "bd": 2, "tid": 3, "qid": 4}
+
+_ONES = "one two three four five six seven eight nine".split()
+_TEENS = "ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+_TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+_WORDS = {**{w: n for n, w in enumerate(_ONES + _TEENS, 1)}, **{w: n * 10 for n, w in enumerate(_TENS, 2)}}
+_SMALL = rf"(?:(?:{'|'.join(_TENS)})(?:[\s-](?:{'|'.join(_ONES)}))?|{'|'.join(_TEENS + _ONES)})"
+_PART = r"(?P<part>(?:(?:one|a)[\s-])?half(?=\s+(?:of|the)\b)|(?:one|a)[\s-](?:third|quarter)(?=\s+of\b)|two[\s-]thirds|three[\s-]quarters)"
+_PARTS = {"half": "50", "two-third": "67", "three-quarter": "75", "third": "33", "quarter": "25"}
+_SPELLED = re.compile(
+    rf"\b(?:{_PART}|(?P<hour>half an?(?=\s+(?:hour|day|year)\b))|(?P<hundred>{'|'.join(_ONES)}|a)[\s-]hundred(?:(?:\s+and)?\s+(?P<rest>{_SMALL}))?|"
+    rf"(?P<small>{_SMALL}))(?P<half>\s+and\s+a\s+half)?(?:\b|(?=fold\b))|"
+    r"(?<=\b(?:thin|fter|over|east|than|bout))\s(?P<a>an?)(?=\s+(?:minute|hour|day|week|month|year)\b)|(?<=\bfor)\s(?P<a2>an?)(?=\s+(?:minute|hour|day|week|month|year)\b)", re.I)
 _UP = (r"(?:[>\u2265]|(?<!no )(?<!not )(?:at least|more than|greater than(?: or equal to)?|above|over|exceed(?:s|ing|ed)?|higher than|"
        r"longer than|minimum(?: of)?|older than)|no less than|not less than)")
 _DOWN = (r"(?:[<\u2264]|(?<!no )(?<!not )(?:at most|less than(?: or equal to)?|fewer than|below|under|lower than|shorter than|within|"
@@ -57,25 +99,152 @@ _DRUG = re.compile(r"\b[a-z]*(?:olol|alol|dilol|pril|prilat|sartan|sartan|statin
                    r"triptan|barbital|azepam|dronate|platin|rubicin|taxel|teplase|streptokinase|urokinase|colchicine|digoxin|warfarin|heparin|aspirin|"
                    r"adenosine|atropine|verapamil|diltiazem|milrinone|dobutamine|dopamine|epinephrine|norepinephrine|amiodarone|"
                    r"ranolazine|ivabradine|hydralazine|nitroglycerin|insulin|metformin|mavacamten|tafamidis|quinidine|"
-                   r"procainamide|lidocaine|mexiletine|disopyramide|propafenone|bivalirudin|argatroban|sacubitril)\b", re.I)
+                   r"procainamide|lidocaine|mexiletine|disopyramide|propafenone|bivalirudin|argatroban|sacubitril|"
+                   r"adrenaline|noradrenaline|phenylephrine|vasopressin|isoproterenol|isoprenaline|levosimendan|nesiritide|nitroprusside|"
+                   r"isosorbide|bumetanide|frusemide|ezetimibe|niacin|fenofibrate|gemfibrozil|inclisiran|clonidine|methyldopa|minoxidil|"
+                   r"cilostazol|eptifibatide|tirofiban|abciximab|fondaparinux|vorapaxar|protamine|idarucizumab|andexanet|digitoxin|"
+                   r"aminophylline|theophylline|predniso(?:lo)?ne|methylprednisolone|indomethacin|ibuprofen|naproxen|anakinra|rilonacept)\b", re.I)
+# Two names of one medicine. A class can be named for its member, as in "statin therapy", but never one medicine for another.
+_ALIKE = [set(names.split()) for names in ("epinephrine adrenaline", "norepinephrine noradrenaline", "furosemide frusemide",
+                                           "isoproterenol isoprenaline")]
+_CLASS = {"statin", "thiazide", "sartan", "gliflozin", "gliptin", "triptan", "azole", "barbital", "parin", "xaban"}
+
+
+class Quantity(NamedTuple):
+    value: str
+    unit: str | None
+    way: str | None              # "up", "down" or None
+    by: frozenset                # what it is per: kg, m2, min
+    often: float | None          # times a day, where the text says it of this value
+    rate: bool                   # that is joined to the unit, as in "240 mg/day"
+    spelled: bool                # the text has it as a word
+    of: frozenset                # the words that follow, such as "leads"
+    drug: str | None             # the medicine named right after it, or last before it
 
 
 def _figures(text):
-    """Number words as figures, so that "three months" and "3 months" meet."""
-    return re.sub(r"\b(" + "|".join(_WORDS) + r")\b", lambda m: _WORDS[m[1].lower()], text, flags=re.I)
+    """Number words as figures, so that "three months" and "3 months" meet, and where each of them now stands."""
+    out, last, at = [], 0, set()
+    for m in _SPELLED.finditer(text):
+        if m["part"]:
+            words = re.sub(r"[\s-]+", "-", m["part"].casefold())
+            put = next(v for k, v in _PARTS.items() if k in words) + "%"
+        elif m["hour"]:
+            put = "0.5"
+        elif m["a"] or m["a2"]:
+            put = "1"
+        else:
+            count = 100 * _WORDS.get(m["hundred"].casefold(), 1) if m["hundred"] else 0
+            count += sum(_WORDS[w] for w in re.split(r"[\s-]+", (m["small"] or m["rest"] or "").casefold()) if w)
+            put = str(count) + (".5" if m["half"] else "")
+        space = " " if m[0][0].isspace() else ""
+        out += [text[last:m.start()], space]
+        at.add(sum(map(len, out)))
+        out.append(put)
+        last = m.end()
+    return "".join(out) + text[last:], at
 
 
-def quantities(text):
-    """Every number as (value, unit or None, "up", "down" or None)."""
-    text, found = _figures(text), []
+def frequencies(text):
+    """[(start, end, times a day, whether it is joined to a unit)] of a text whose numbers are figures."""
+    found = []
+    for pattern in _OFTEN:
+        for m in pattern.finditer(text):
+            if any(m.start() < end and start < m.end() for start, end, *_ in found):
+                continue
+            held = m.groupdict()
+            if held.get("short"):
+                rates = [_SHORT[held["short"].casefold().replace(".", "")]]
+            else:
+                numbers = [float(held[k]) for k in ("n", "n2") if held.get(k)]
+                numbers = numbers or [2.0 if held.get("other") else {"twice": 2.0, "thrice": 3.0}.get((held.get("times") or "").casefold(), 1.0)]
+                days = _DAYS[_period(held.get("each") or held["every"])]
+                rates = [n / days if held.get("each") else 1 / (n * days) for n in numbers if n]
+            found += [(m.start(), m.end(), rate, bool(held.get("rate"))) for rate in rates]
+    return sorted(found)
+
+
+def _period(word):
+    word = word.casefold()
+    if word.startswith("annual"):
+        return "year"
+    return next(name for name, starts in (("min", "mi"), ("month", "mo"), ("morning", "morn"), ("hour", "h"), ("day", "d"), ("night", "n"),
+                                          ("evening", "e"), ("week", "w"), ("year", "y")) if word.startswith(starts))
+
+
+def _same_rate(a, b):
+    return abs(a - b) <= 0.1 * max(a, b)
+
+
+def _base(unit):
+    """"mg/kg" as its mg and what it is per."""
+    first, *rest = unit.split("/")
+    return first, frozenset(rest)
+
+
+def _pers(text, at):
+    """What the unit that ends at this place is per, and where that ends."""
+    by, named = set(), _NAMED.match(text, at)
+    if named and _PER.match(text, named.end()):
+        at = named.end()
+    while True:
+        m = _BSA.match(text, at) or _PER.match(text, at) or _RAISED_PER.match(text, at) or _HOURLY.match(text, at)
+        if not m:
+            return by, at
+        held = m.groupdict()
+        if m.re is _HOURLY:
+            by.add("h")
+        elif m.re is _RAISED_PER:
+            by.add("m2" if held["by"] == "m" else held["by"])
+        elif m.re is _PER:
+            by.add(m.lastgroup)
+        at = m.end()
+
+
+_LISTED = re.compile(r"[\s,(]*(?:(?:" + "|".join(p for _, p in _UNITS) + r")[\s,)]*)?(?:(?:to|or|and)\s*|[\u2013-]\s*)*[<>\u2264\u2265]?\s*")
+_TIMES = {"seconds": 1, "minutes": 60, "hours": 3600, "days": 86400, "weeks": 604800, "months": 2629800, "years": 31557600}
+
+
+def read(text):
+    """Every number of a text as a Quantity, and every frequency in it."""
+    text, spelled = _figures(text)
+    found, often, names = [], frequencies(text), [(m.start(), m[0].casefold()) for m in _DRUG.finditer(text)]
     for match in _VALUE.finditer(text):
         rest = text[match.end():]
         after = _AFTER.match(rest)
         unit = next((name for n, (name, _) in enumerate(_UNITS) if after and after[f"u{n}"]), None)
+        by, end = _pers(text, match.end() + after.end()) if unit else (set(), match.end())
         before, behind = _BEFORE.search(text[max(0, match.start() - 40):match.start()]), _BEHIND.match(rest)
         way = next((w for m in (before, behind) if m for w in ("up", "down") if m[w]), None)
-        found.append((match[1].replace(",", ""), unit, way))
-    return found
+        near = re.split(r"[.;:,()|\n]|^\s*of\b", rest, maxsplit=1)[0].casefold()           # "one of the leads" counts no leads
+        of = frozenset(w[:6].rstrip("s") for w in re.findall(r"[a-z]+", near)[:3] if len(w) > 2 and w not in _LITTLE)
+        joined = re.match(r"\s+(?:of\s+)?", text[end:])
+        drug = next((name for at, name in names if joined and at == end + joined.end()), None) or next(
+            (name for at, name in reversed(names) if at < match.start()), None)
+        # The two of "two times a day" is no value. It is compared as a frequency.
+        word = match.start(1) in spelled and not any(start <= match.start() < stop for start, stop, *_ in often)
+        found.append([Quantity(match[1].replace(",", ""), unit, way, frozenset(by), None, False, word, of, drug),
+                      match.start(), match.end(), end])
+    # A frequency belongs to the last dose before it. One that comes first belongs to the only dose there is.
+    doses = [i for i, (q, *_) in enumerate(found) if q.unit not in _TIMES and not any(s <= found[i][1] < e for s, e, *_ in often)]
+    for k in range(len(doses) - 1, -1, -1):
+        i = doses[k]
+        q, _, number_end, end = found[i]
+        following = found[doses[k + 1]] if k + 1 < len(doses) else None
+        stop = following[1] if following else len(text)
+        said = next((o for o in often if number_end <= o[0] < stop and not re.search(r"[.;]\s", text[number_end:o[0]])), None)
+        if said:
+            found[i][0] = q._replace(often=said[2], rate=said[3] and said[0] <= end + 1)
+        elif following and _LISTED.fullmatch(text, number_end, stop):
+            found[i][0] = q._replace(often=following[0].often, rate=following[0].rate)
+        elif len(doses) == 1 and often:
+            found[i][0] = q._replace(often=often[-1][2])
+    return [q for q, *_ in found], [rate for _, _, rate, _ in often]
+
+
+def quantities(text):
+    """Every number as (value, unit or None, "up", "down" or None)."""
+    return [q[:3] for q in read(text)[0]]
 
 
 def sentence(passage, span):
@@ -85,25 +254,67 @@ def sentence(passage, span):
     return passage[start:min([e for e in ends if e >= span[1]], default=len(passage))]
 
 
-def values(claim, evidence, around=""):
-    """A value whose unit or direction is not the evidence's. around may supply a table's unit from its headings."""
-    held = quantities(evidence)
-    for value, unit, way in quantities(claim):
-        same = [q for q in held if float_or(q[0]) == float_or(value)]
+def _missing(q, held, evidence):
+    """Whether a number that the claim writes as a word is another number in the evidence. Figures are compared before."""
+    value = float(q.value)
+    if q.unit == "%":                                # "a third of" and 35% are the same statement
+        shares = [float_or(h.value) for h in held if h.unit == "%"]
+        return bool(shares) and not any(isinstance(s, float) and abs(s - value) <= 3 for s in shares)
+    if q.unit in _TIMES:
+        spans = [float_or(h.value) * _TIMES[h.unit] for h in held if h.unit in _TIMES and isinstance(float_or(h.value), float)]
+        one = value == 1 and re.search(rf"\b(?:an?|the first|each|every|per)\s+{q.unit[:-1]}\b", evidence, re.I)
+        return not one and not any(_same_rate(value * _TIMES[q.unit], span) for span in spans)
+    if q.unit:
+        return True
+    return any(q.of & h.of for h in held)             # "two leads" of a passage that says three
+
+
+def values(claim, evidence, around="", passage=""):
+    """A value whose unit, "per", frequency or direction is not the evidence's. around may supply a table's unit."""
+    (claimed, claim_rates), (held, held_rates) = read(claim), read(evidence)
+    for q in claimed:
+        value, unit, way = q[:3]
+        same = [h for h in held if float_or(h.value) == float_or(value)]
         if not same:
-            continue                             # a figure absent from the evidence is refused before this check
+            if q.spelled and _missing(q, held, evidence):
+                return "a number in text is missing from its evidence"
+            continue                             # one in figures is refused before this check
         if unit:
-            named = [q for q in same if q[1] == unit]
-            bare = [q for q in same if q[1] is None]
-            if not named and not (bare and any(re.search(p, around + " " + evidence) for u, p in _UNITS if u == unit)):
+            base, inside = _base(unit)
+            by = inside | q.by
+            named = [h for h in same if h.unit and _base(h.unit)[0] == base]
+            bare = [h for h in same if h.unit is None]
+            above = _headed(around + " " + evidence, base) if bare and not named else []
+            if not named and not above:
                 return "a value has another unit than its evidence"
-            same = named or bare
-        ways = {q[2] for q in same}
+            fits = [h for h in named if _base(h.unit)[1] | h.by == by]
+            if named and not fits or above and by not in above:
+                return "a value is per kilogram, per area or per time in one of claim and evidence, and not in the other"
+            same = fits or bare
+            if all(h.rate for h in same) and not claim_rates:
+                return "a rate for each day, week or year has lost its period"
+        same = [h for h in same if h.drug and h.drug == q.drug] or same      # 25 mg of one is not 25 mg of the next
+        if q.often and all(h.often for h in same) and not any(_same_rate(q.often, h.often) for h in same):
+            return "a value is given at another frequency than in its evidence"
+        ways = {h.way for h in same}
         if way and ways and way not in ways and None not in ways:
             return "a limit is turned round"
         if way is None and ways and None not in ways and _limit(claim, value) is False:
             return "a limit is given as an exact value"
+    # A frequency can also stand without a dose, as in "repeat it every 2 years".
+    allowed = held_rates or (read(" ".join((around, passage)))[1] if claim_rates else [])
+    if any(not any(_same_rate(rate, other) for other in allowed) for rate in claim_rates):
+        return "how often is not what its evidence says"
     return None
+
+
+def _headed(text, base):
+    """What a unit that stands without a number, as in a table's heading, is per there."""
+    return [_base(name)[1] | _pers(text, m.end())[0] for m in _HEADING.finditer(text)
+            for n, (name, _) in enumerate(_UNITS) if m[f"h{n}"] and _base(name)[0] == base]
+
+
+_HEADING = re.compile(r"(?<![A-Za-z/])(?:" + "|".join(f"(?P<h{n}>{pattern})" for n, (_, pattern) in enumerate(_UNITS)) + ")")
 
 
 def float_or(value):
@@ -180,12 +391,26 @@ def meaning(claim, evidence, whole):
     return None
 
 
-def drugs(claim, passage):
-    """A medicine that the claim names and its own passage does not."""
-    held = passage.casefold()
-    for name in {m[0].casefold() for m in _DRUG.finditer(claim)}:
-        if name.rstrip("s") not in held:
+def _names(text):
+    return {m[0].casefold() for m in _DRUG.finditer(text)}
+
+
+def _held(name, names):
+    alike = next((group for group in _ALIKE if name in group), {name})
+    return bool(alike & names) or name in _CLASS and any(other.endswith(name) for other in names)
+
+
+def drugs(claim, evidence, passage):
+    """A medicine that the claim names and its own passage does not, or that takes the place of the evidence's own.
+
+    Whole names are compared: "norepinephrine" holds the letters of another medicine.
+    """
+    claimed, near, held = _names(claim), _names(evidence), _names(passage)
+    for name in claimed:
+        if not _held(name, held):
             return "a medicine in the claim is not in its passage"
+        if not _held(name, near) and any(not _held(other, claimed) for other in near):
+            return "the evidence is about another medicine"
     return None
 
 
@@ -195,5 +420,5 @@ def contradiction(claim, evidence, passage, span, heading="", table=False):
     if table:
         # The units of a row stand above it. Its neighbors are other subjects, so only the quoted part speaks for it.
         above = " ".join([*passage.split("\n")[:2], heading])
-        return values(claim, evidence, above) or meaning(claim, evidence, evidence) or drugs(claim, passage + heading)
-    return values(claim, evidence) or meaning(claim, evidence, whole) or drugs(claim, passage + " " + heading)
+        return values(claim, evidence, above, passage) or meaning(claim, evidence, evidence) or drugs(claim, evidence, f"{passage} {heading}")
+    return values(claim, evidence, "", passage) or meaning(claim, evidence, whole) or drugs(claim, evidence, f"{passage} {heading}")

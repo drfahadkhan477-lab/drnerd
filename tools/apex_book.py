@@ -26,17 +26,26 @@ def _reading_text(chunk):
     return re.sub(r"\s*(\u2022 )", r"\n\1", text).strip()
 
 
-def _page(chunk):
-    first = chunk.page_label or str(chunk.page)
-    return f"{first}\u2013{chunk.page_end}" if chunk.page_end else first
+def _ends(chunk):
+    """The page that a passage ends on."""
+    return chunk.page_end or chunk.page_label or str(chunk.page)
+
+
+def _pages(first, last):
+    """One page, or the first and the last of a run. The app refuses a book file with any other label."""
+    return first if first == last else f"{first}\u2013{last}"
 
 
 _ENDED = re.compile(r"[.!?:][\"\u201d\u2019)\]\u00b2\u00b3\u00b9\u2070-\u207b]*$")
 
 
 def _continues(before, after):
-    """Whether after goes on with the sentence that before was left in at the foot of a page."""
-    return (before.content_type == after.content_type == "text" and before.chapter == after.chapter
+    """Whether after goes on with the sentence that before was left in at the foot of a page.
+
+    A passage that already runs over a page end was joined when the index was made. What follows it there is another
+    passage, even where its own last words have no full stop.
+    """
+    return (before.page_end is None and before.content_type == after.content_type == "text" and before.chapter == after.chapter
             and before.section == after.section and before.verification == after.verification
             and 0 < after.page - before.page + ((after.page_label or "") != (before.page_label or "")) <= 3
             and not _ENDED.search(before.text.strip()))
@@ -56,7 +65,8 @@ def whole_sentences(chunks):
         if last and _continues(last[0], c):
             at, text = last[1], c.text.strip()
             end, home = _rest(text), kept[at]
-            kept[at] = replace(home, page_end=c.page_label or str(c.page),
+            # A passage that is taken in whole brings the page that it ends on. One that is not ends its sentence at once.
+            kept[at] = replace(home, page_end=c.page_label or str(c.page) if text[end:].strip() else _ends(c),
                                text=home.text + ("" if home.text.endswith(("-", "\u2013")) else " ") + text[:end])
             if not text[end:].strip():
                 last = (c, at)
@@ -81,18 +91,18 @@ def book(chunks):
     chapters, sections, passages = {}, {}, []
     last = None                                              # the text passage before, and its row
     for c in chunks:
-        text, page = _reading_text(c), _page(c)
+        text, first = _reading_text(c), c.page_label or str(c.page)
         if last and _continues(last[0], c):
             end = _rest(text)
             row = last[1]
             row[6] += ("" if row[6].endswith(("-", "\u2013")) else " ") + text[:end]
-            row[2] = f"{row[2].split(chr(0x2013))[0]}\u2013{page}"
             text = text[end:].strip()
+            row[2] = _pages(row[2].split("\u2013")[0], first if text else _ends(c))
             if not text:
                 last = (c, row)
                 continue
         row = [chapters.setdefault(c.chapter, len(chapters)), sections.setdefault(c.section, len(sections)),
-               page, KINDS.index(c.content_type), c.table_id or c.figure_id or "",
+               _pages(first, _ends(c)), KINDS.index(c.content_type), c.table_id or c.figure_id or "",
                int(c.verification == "owner_confirmed"), text]
         passages.append(row)
         if c.content_type == "text":
