@@ -42,7 +42,10 @@
                      REF       the reader's notes, or undefined where the app has none
                      Memory    what Apex remembers (src/core/memory.js), or undefined where it is not loaded
                      TOTAL_Q   how many questions the bank has
-                     icon      the app's helper
+                     e, icon   the app's helpers
+                     hearts    how many of Echo Studio's hearts are due
+                     recent    what was last done here (src/core/labactivity.js), drawn under the study tools; with
+                               nothing done there is no heading and no box
 
      brainHtml(S, CHAPTERS, CH_COLORS, dueN, seenN, covered, masteryPct, today, kit)
                                         the Brain page's markup
@@ -335,7 +338,7 @@ function homeHtml(S, CHAPTERS, kit){
 }
 
 function labsHtml(S, CHAPTERS, dueN, kit){
-  const {REF,Memory,TOTAL_Q,icon}=kit;
+  const {REF,Memory,TOTAL_Q,e,icon,recent}=kit;
   return `<header class="page-head"><span class="page-eyebrow">${icon('activity','icon-sm')} Labs</span>
       <h1 class="page-title">Hear it, see it, read it</h1>
       <p class="page-sub">Traces drawn live, echo views to explore, and sounds and strips to practise on.</p></header>
@@ -363,7 +366,9 @@ function labsHtml(S, CHAPTERS, dueN, kit){
       <button class="door" data-action="goRefs"><span class="door-ic" aria-hidden="true">${icon('folder')}</span><span class="door-txt"><b>Notes</b><i>${typeof REF!=='undefined'&&REF.length?`${REF.length} reference${REF.length===1?'':'s'}`:'your references'}</i></span></button>
       <button class="door" data-action="goMemory"><span class="door-ic" aria-hidden="true">${icon('pin')}</span><span class="door-txt"><b>Memory</b><i>${typeof Memory!=='undefined'&&Memory.count()?`${Memory.count()} thing${Memory.count()===1?'':'s'} Apex knows`:'what Apex knows'}</i></span></button>
       <button class="door" data-action="goAnnotations"><span class="door-ic" aria-hidden="true">${icon('highlighter')}</span><span class="door-txt"><b>Annotations</b><i>flags and notes</i></span></button>
-    </div>`;
+    </div>${recent.length?`
+    <h2 class="page-h3">Recent activity</h2>
+    <div class="lab-recent">${recent.map(r=>`<button type="button" data-action="${r.go}"><b>${r.what}</b><span>${e(r.did)}</span><i>${r.when}</i></button>`).join('')}</div>`:''}`;
 }
 
 function brainHash(t){ let x=7; for(let i=0;i<t.length;i++) x=(x*31+t.charCodeAt(i))>>>0; return x; }

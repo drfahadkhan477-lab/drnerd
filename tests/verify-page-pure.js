@@ -682,7 +682,7 @@ head('the Apex button steps aside from a list scrolled down (fabAside)');
   ok('arriving part-way down, as a page restored or jumped does, it is aside at once', world('search').to(300) === true);
   const next = world('stats'); next.to(900); next.S.screen = 'search';
   ok('a new screen is counted from its own top, not from where the last one was left', next.to(300) === true);
-  const boxed = world('study'); ok('an iPad held upright scrolls #app, and Brain its own page of Home', boxed.to(300, { id: 'app' }) === true && world('home').to(300, { id: 'homePage1' }) === true);
+  const boxed = world('study'); ok('an iPad held upright scrolls #app, and Brain and Labs their own page of Home', boxed.to(300, { id: 'app' }) === true && ['homePage1', 'homePage2'].every(id => world('home').to(300, { id }) === true));
   ok('not on a question, a block, an instrument or Home\'s first page, nor for a box inside a list', ['quiz', 'mock', 'lab', 'echo', 'home'].every(s => world(s).to(300) === false) && world('stats').to(300, { id: 'somethingElse' }) === false);
   const glide = world('home'); glide.to(300, { id: 'homePage1' });
   ok('leaving Brain along Home\'s pager brings it back', glide.to(0, { id: 'homePager' }) === false);
