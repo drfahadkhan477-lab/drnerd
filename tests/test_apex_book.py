@@ -66,6 +66,22 @@ class Book(unittest.TestCase):
             with self.subTest(why):
                 self.assertEqual(len(apex_book.book(chunks)["passages"]), 2)
 
+    def test_a_passage_is_joined_once(self):
+        """The short passage on page 8 is taken in whole and has no full stop. What follows it there is another passage."""
+        base = self.chunks[0]
+        cut = [replace(base, id=str(i), page=page, page_label=None, text=text) for i, (page, text) in enumerate(
+            [(7, "The agent is"), (8, "given twice"), (8, "A list of colors"), (9, "amber and violet")])]
+        want = [("7\u20138", "The agent is given twice"), ("8\u20139", "A list of colors amber and violet")]
+        indexed = apex_book.whole_sentences(cut)
+        self.assertEqual([(p[2], p[6]) for p in apex_book.book(cut)["passages"]], want)
+        self.assertEqual([(p[2], p[6]) for p in apex_book.book(indexed)["passages"]], want)
+        self.assertEqual(apex_book.whole_sentences(indexed), indexed)
+        # A passage can bring its own last page, and then the run still has two ends. The app reads no other label.
+        ended = [cut[0], replace(cut[1], page_end="9")]
+        self.assertEqual([p[2] for p in apex_book.book(ended)["passages"]], ["7\u20139"])
+        self.assertEqual([c.page_end for c in apex_book.whole_sentences(ended)], ["9"])
+        self.assertEqual(apex_book.book([replace(cut[0], page_end="7")])["passages"][0][2], "7")
+
     def test_a_list_shows_its_points(self):
         text = replace(self.chunks[0], text="Causes: \u2022 amber \u2022 violet")
         self.assertEqual(apex_book.book([text])["passages"][0][6], "Causes:\n\u2022 amber\n\u2022 violet")

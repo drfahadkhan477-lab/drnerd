@@ -50,6 +50,17 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(index.search("alias", vector=[0, 1]), [self.chunks[1]])
         self.assertEqual(index.search("comparison"), [self.chunks[2]])
 
+    def test_an_older_page_end_neither_blocks_nor_misleads(self):
+        """Another program can have used the name for a number, a blank, or a page of the PDF."""
+        for held, page, kept in [("5", 4, "5"), (5, 4, "5"), ("4.e1", 4, "4.e1"), (4, 4, None), ("4", "4", None), ("", 4, None), (None, 4, None),
+                                 (3, 4, None), (412, 4, None), ("4-5", 4, None), (True, 4, None), (["5"], 4, None)]:
+            with self.subTest(held):
+                self.collection.rows[0][2].update(page=page, page_end=held)
+                chunk = load_collection(self.collection).chunks[0]
+                self.assertEqual((chunk.page, chunk.page_end), (4, kept))
+        self.collection.rows[0][2].update(page=4, page_label="4.e2", page_end="4.e2")
+        self.assertIsNone(load_collection(self.collection).chunks[0].page_end)
+
     def test_incomplete_metadata_fails_closed(self):
         del self.collection.rows[0][2]["page"]
         self.collection.rows[1][2]["chapter"] = ""

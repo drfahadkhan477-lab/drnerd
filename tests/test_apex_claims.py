@@ -64,6 +64,61 @@ class Claims(unittest.TestCase):
             with self.subTest(why, claim=claim):
                 self.assertIsNotNone(check(claim, evidence, passage))
 
+    def outcomes(self, cases, withheld):
+        for claim, evidence, *passage in cases:
+            with self.subTest(claim, evidence=evidence):
+                self.assertEqual(check(claim, evidence, *passage) is not None, withheld)
+
+    def test_a_number_in_words_is_compared(self):
+        self.outcomes([("Treat for three months.", "Treat for 6 months."), ("Treat for eighteen months.", "Treat for twelve months."),
+                       ("Wait twenty-four hours.", "Wait 48 hours."), ("Treat for one and a half hours.", "Treat for 3 hours."),
+                       ("Wait for a week.", "Wait for 3 weeks."), ("Give one hundred fifty mg.", "Give 300 mg."),
+                       ("Two leads show it.", "It shows in 3 leads."), ("The rate rises threefold.", "The rate rises twofold."),
+                       ("A third of patients respond.", "Half of patients respond.")], True)
+        self.outcomes([("Treat for twelve months.", "Treat for 12 months."), ("Treat for two days.", "Treat for 48 hours."),
+                       ("Repeat after one year.", "Repeat after a year."), ("One cause is a clot.", "Causes are a clot and air."),
+                       ("One of the leads is flat.", "Of 3 leads, the last is flat."), ("It has two stages.", "It has an early and a late stage."),
+                       ("About a third of patients respond.", "About 35% of patients respond."),
+                       ("Half of patients respond.", "About 50% of patients respond.")], False)
+
+    def test_what_a_value_is_per_stays_with_it(self):
+        self.outcomes([("Give 60 units.", "Give 60 units/kg."), ("Give 60 units.", "Give 60 units of amber per kilogram."),
+                       ("Give 5 \u03bcg/kg.", "Give 5 \u03bcg/kg/min."), ("Give 5 \u03bcg/kg.", "Give 5 \u03bcg\u00b7kg\u207b\u00b9\u00b7min\u207b\u00b9."),
+                       ("The range is 5 to 10 \u03bcg/kg.", "The range is 5 to 10 \u03bcg/kg/min."), ("Give 10 mg.", "Give 10 mg/h."),
+                       ("Give 10 mg/kg.", "Give 10 mg."), ("Give 2 mg/min.", "Give 2 mg/h."), ("Operate above 25 mm.", "Operate above 25 mm/m\u00b2."),
+                       ("Output is below 2.2 L/min.", "The index is below 2.2 L/min/m\u00b2."), ("The volume is 5 L.", "The output is 5 L/min."),
+                       ("It grows by 0.5 cm.", "It grows by 0.5 cm per year."), ("Give 2 g.", "Give 2 g/day.")], True)
+        self.outcomes([("Give 10 mg per kilogram.", "Give 10 mg/kg."), ("Give 5 \u03bcg/kg/min.", "Give 5 \u03bcg per kilogram per minute."),
+                       ("Give 5 \u03bcg/kg/min.", "Give 5 \u03bcg\u00b7kg\u207b\u00b9\u00b7min\u207b\u00b9."), ("Give 10 mg an hour.", "Give 10 mg/h."),
+                       ("Give 60 units/kg.", "Give 60 units of amber per kilogram."), ("Below 30 mL/min is low.", "Below 30 mL/min/1.73 m\u00b2 is low."),
+                       ("It is 30 mm Hg an hour later.", "It is 30 mm Hg after an hour."), ("The annual risk is 3%.", "The risk is 3% per year."),
+                       ("Aim below 110 bpm.", "Aim for <110/min."), ("The daily dose is 240 mg.", "Give 240 mg/day.")], False)
+        passage = "Table 1. Doses\nAgent | Dose (\u03bcg/kg/min)\namber | 5\nviolet | 7"
+        self.assertIsNone(check("The dose of amber is 5 \u03bcg/kg/min.", "amber | 5", passage, True))
+        self.assertIsNotNone(check("The dose of amber is 5 \u03bcg/kg.", "amber | 5", passage, True))
+
+    def test_how_often_is_compared(self):
+        both = "Options are 5 mg of digoxin twice daily and 5 mg of warfarin once daily."
+        self.outcomes([("Give 5 mg once daily.", "Give 5 mg twice daily."), ("Give 5 mg daily.", "Give 5 mg BID."), ("Give 5 mg daily.", "Give 5 mg weekly."),
+                       ("Give 5 mg every 12 hours.", "Give 5 mg every 8 to 12 days."), ("Give 5 mg every day.", "Give 5 mg every other day."),
+                       ("Give a daily dose of 5 mg.", "Give 5 mg twice daily."), ("Repeat it monthly.", "Repeat it annually."),
+                       ("Give 5 mg twice daily.", "Give 5 mg."), ("Warfarin is given at 5 mg twice daily.", both)], True)
+        self.outcomes([("Give 5 mg two times a day.", "Give 5 mg twice daily."), ("Give 5 mg every day.", "Give 5 mg once daily."), ("Give 5 mg daily.", "Give 5 mg/day."),
+                       ("Repeat it annually.", "Repeat it every 12 months."), ("Repeat it every 6 months.", "Repeat it at 6-month intervals."),
+                       ("Give 30 mg monthly.", "Give 30 mg every 4 weeks."), ("Give 2.5 mg twice daily.", "Give 2.5 or 5 mg twice daily."),
+                       ("The maximum daily dose is 80 mg.", "Give 40 mg twice daily (maximum 80 mg/day)."), ("The usual dose is 5 mg.", "The usual dose is 5 mg twice daily."),
+                       ("Give 5 mg daily.", "amber 5 mg", "Therapy is with amber 5 mg daily."), ("It limits daily life.", "It limits daily activities."),
+                       ("Once fever begins, operate.", "Operate when fever begins."), ("Digoxin is given at 5 mg twice daily.", both)], False)
+
+    def test_one_medicine_does_not_stand_for_another(self):
+        self.outcomes([("Epinephrine is first.", "Norepinephrine is first."), ("Norepinephrine is first.", "Epinephrine is first."),
+                       ("Adrenaline is first.", "Noradrenaline is first."), ("Prednisolone is given.", "Methylprednisolone is given."),
+                       ("Omeprazole is given.", "Esomeprazole is given."), ("Bumetanide is given.", "Furosemide is given."),
+                       ("Metoprolol is preferred.", "Carvedilol is preferred.", "Metoprolol came first. Carvedilol is preferred.")], True)
+        self.outcomes([("Epinephrine is first.", "Adrenaline is first."), ("It acts as statin therapy does.", "Atorvastatin acts on it."),
+                       ("Metoprolol is given.", "The agent is given.", "Metoprolol is old. The agent is given."),
+                       ("Dronedarone is milder than amiodarone.", "Dronedarone is milder", "Amiodarone is old. Dronedarone is milder.")], False)
+
     def test_a_table_takes_its_unit_from_its_heading(self):
         passage = "Table 1. Doses\nAgent | Dose (mg)\namber | 5\nviolet | 7"
         self.assertIsNone(check("The dose of amber is 5 mg.", "amber | 5", passage, True))

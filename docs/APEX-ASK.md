@@ -284,9 +284,13 @@ line breaks and divided words may differ. The server checks that evidence, that 
 number in the claim stands in it, the citation bounds and the schema, and that no fourteen
 words in a row repeat a passage. For a table, the evidence must be the row that the
 claim is about; that check can miss an alias or a row that runs over several lines.
-The server also refuses a claim whose value has another unit than its evidence, that turns a
-limit round, gives advice against as advice for, drops, adds or moves a "not", gives a rise as
-a fall, or names a medicine that its passage does not (`tools/apex_claims.py`).
+The server also refuses a claim whose value has another unit than its evidence, loses or adds
+a "per kg", "per m²" or "per hour", or is given at another frequency, also where a number is
+written as a word. It refuses one that turns a limit round, gives advice against as advice
+for, drops, adds or moves a "not", gives a rise as a fall, or names a medicine that its
+passage does not or that takes the place of the evidence's own (`tools/apex_claims.py`).
+A claim that leaves out "twice daily" beside a dose, or gives one medicine the dose of
+another in the same sentence, can still pass.
 When a claim fails, the model is told why and may try once more under the same checks. A claim
 that fails then withholds the whole answer. A last request to the same model
 reviews the claims against the passages. Citations come from the
