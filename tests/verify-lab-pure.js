@@ -98,6 +98,11 @@ head('a render is deterministic and finite');
   ok('lesion ids are unique and each has a name, a blurb and teaching points',
      new Set(H.LESIONS.map(l => l.id)).size === H.LESIONS.length &&
      H.LESIONS.every(l => l.name && l.blurb.length > 30 && l.points.length >= 2), String(H.LESIONS.length));
+  /* It called a late peak both mild and severe. The later the peak and the softer A2, the tighter the valve
+     (docs/reference-examples/aortic-stenosis.md, and the lesion's own third point). */
+  const asBlurb = H.LESIONS.find(l => l.id === 'as').blurb, [mild, severe] = ['mild', 'severe'].map(w => (asBlurb.split(/[;,]\s(?=an? (?:early|late|soft))/).find(p => p.includes(w)) || ''));
+  ok('aortic stenosis is called mild by an early peak and a normal A2, and severe by a late peak and a soft or absent one',
+     /early peak/.test(mild) && /normal A2/.test(mild) && !/late|soft/.test(mild) && /late peak/.test(severe) && /soft or absent A2/.test(severe) && !/early/.test(severe), asBlurb);
   const slow = H.render('normal', { beats: 2, bpm: 60 }), fast = H.render('normal', { beats: 2, bpm: 120 });
   ok('the cycle is set by the heart rate', slow.samples.length === 2 * fast.samples.length, `${slow.samples.length} vs ${fast.samples.length}`);
 }
