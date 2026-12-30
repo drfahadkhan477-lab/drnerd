@@ -105,7 +105,9 @@ class Tutor:
                 if not ollama:
                     raise IndexProblem("Install Ollama first")
                 self.start("ollama", [ollama, "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                           env={**os.environ, "OLLAMA_NO_CLOUD": "1", "OLLAMA_HOST": "127.0.0.1:11434"})
+                           env={**os.environ, "OLLAMA_NO_CLOUD": "1", "OLLAMA_HOST": "127.0.0.1:11434",
+                                # Its cache of old prompts may take 8 GB, which ended the model on a 16 GB computer. No question is asked twice.
+                                "LLAMA_ARG_CACHE_RAM": os.environ.get("LLAMA_ARG_CACHE_RAM", "256")})
                 if not self.wait(lambda: answers("http://127.0.0.1:11434/api/version") == 200, "Ollama"):
                     return
             else:

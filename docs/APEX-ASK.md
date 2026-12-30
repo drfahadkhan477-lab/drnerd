@@ -28,7 +28,8 @@ Use `ollama list` to identify a model installed on the same computer.
 Prefer your local MedGemma 2 build when it supports structured JSON output.
 Use its actual installed tag. Disable cloud functionality on the **Ollama
 server** before private use. For example, start it with
-`OLLAMA_NO_CLOUD=1 ollama serve` after stopping any other instance. Do not
+`OLLAMA_NO_CLOUD=1 LLAMA_ARG_CACHE_RAM=256 ollama serve` after stopping any other instance.
+The second setting stops Ollama from keeping up to 8 GB of old prompts, which ended the model on a 16 GB computer. Do not
 enable prompt logging. The API uses a fixed loopback address, ignores proxy
 variables, refuses redirects and checks model information for remote tags.
 The model server itself must be trusted. Nothing here pulls a model.

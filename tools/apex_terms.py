@@ -74,7 +74,11 @@ _SHORT = re.compile(r"(?<![A-Z]{3} )\b[A-Z]{2,4}\b(?! [A-Z]{3})")
 # Words that name no medicine, disease, test or sign. A question of nothing else gets some drug's dose, not its own.
 _GENERAL = ("dose doses dosage dosing safe safety normal abnormal range ranges value values long short often much many continue "
             "stop start one ones thing things treat treated treatment management diagnosis cause causes symptoms side effect effects tell "
-            "explain mean means next now work works use used give given need needed take happen happens")
+            "explain mean means next now work works use used give given need needed take happen happens "
+            # Whom it is for, how it compares and what a study did still leave open what it is.
+            "child children kid kids adult adults man men woman women male female people person patient patients elderly older old younger young "
+            "surgery operation procedure before after during today night day morning better best worse worst get gets double half "
+            "result results outcome outcomes trial trials study studies guideline guidelines agree recommend recommended target targets level levels")
 
 
 def words(text):

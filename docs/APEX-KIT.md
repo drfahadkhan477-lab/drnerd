@@ -68,8 +68,10 @@ JSON. Prefer a local MedGemma build. Use the exact installed tag from
 with cloud functionality disabled in one terminal.
 
 ```sh
-OLLAMA_NO_CLOUD=1 ollama serve
+OLLAMA_NO_CLOUD=1 LLAMA_ARG_CACHE_RAM=256 ollama serve
 ```
+
+The second setting keeps Ollama from holding up to 8 GB of old prompts.
 
 In a second terminal, use these macOS or Linux commands. Replace the example
 model tag if necessary. Download dependencies before going offline.
