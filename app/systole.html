@@ -3369,11 +3369,11 @@ let storesChanged=false, storesDrawn=false;
    brought up to date and the change is drawn with the other stores' below; after that it is drawn where it shows. Only then,
    and never at another window's save: a window left open on an older build would undo what the newer one brought. */
 RefStore.onFailure(warnStorage);
+const notesAtLoad=REF.length;      // as the first draw had them: REF is the store's own array, filled before it is said to have changed
 RefStore.onChange(first=>{
-  const was=REF.length;
   if(storesDrawn) adoptRefs(); else { REF=RefStore.get(); invalidateIndex(); }
   if(first) REF=refSeedApply(REF,RefSeed.last());
-  if(!storesDrawn&&REF.length!==was) storesChanged=true;
+  if(!storesDrawn&&REF.length!==notesAtLoad) storesChanged=true;
 });
 Store.onHydrate(()=>{
   const mark=()=>Object.keys(INK).join()+'|'+Object.keys(NOTES).join()+'|'+

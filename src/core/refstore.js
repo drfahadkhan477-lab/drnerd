@@ -32,6 +32,9 @@
    opened afterwards finds no list and seeds the build's notes afresh; what is written there is taken in the same way when
    this one is opened again (folded says what of that copy had been taken before).
 
+   A RESTORE IS WHOLE: its list stands for all there is. With no database to put it in, that is written down with it (whole),
+   or the next launch would put it together with the notes it was to replace.
+
    WITH NO DATABASE the changes stay in localStorage, over the older copy if it is still there. A database that answers
    only after READY_MS is taken up when it does. One that loses its connection is opened again once (WebKit bugs 277615
    and 273827), and one found empty where it had held the notes is written whole, never taken for a library that was
@@ -225,8 +228,10 @@ function read(key) {
   let j; try { j = JSON.parse(text); } catch (_) { return null; }
   if (!isObj(j) || !Array.isArray(j.changes)) return null;
   const changes = j.changes.filter(c => isObj(c) && c.id != null && (c.now === null || (isObj(c.now) && typeof c.now.body === 'string')));
-  return { key, text, who: key.slice(PENDING.length), seq: Number(j.seq) || 0, at: Number(j.at) || 0, changes };
+  return { key, text, who: key.slice(PENDING.length), seq: Number(j.seq) || 0, at: Number(j.at) || 0, whole: j.whole === true, changes };
 }
+/* What a window has waiting, over a list: its changes, or a restore's list in place of it. */
+const over = (list, j) => (j.whole ? tidy(j.changes.filter(c => c.now).map(c => c.now)) : apply(list, j.changes));
 
 /* ── state ── */
 let mem = parsed(lsGet(KEY) || '') || [];     // the list. Before the database answers, the older app's copy, or none
@@ -238,7 +243,10 @@ let rev = null, seedV = null, seedSaved = null, replacing = 0, replaced = 0;
 let usable = null, hydrated = false;          // null: not heard yet
 let kept = true;                              // whether the last save made with no database could be written down
 let flying = null;                            // what a save on its way to the database wrote, until it is known to have landed
+let undo = null;                              // the list a restore took the place of, and how many restores there had been
 let changed = null, failed = null;
+const lent = new Set();                       // the build's notes put in while there is no database: no part of a restore
+const restoring = () => replacing > replaced;
 const tell = (fn, first) => { if (fn) { try { fn(!!first); } catch (_) {} } };
 
 function pending() {
@@ -255,16 +263,18 @@ function fill(next) { if (next === mem) return; mem.length = 0; for (const n of 
 /* The list as the database has it, with this window's changes over it, and then what other windows are still saving, which
    was in the old one. applied: what of that the database had already. */
 function rebase(stored, applied) {
-  const next = apply(stored, pending());
+  const next = restoring() ? mem : apply(stored, pending());
   base = snap(stored); fill(next);
   taken = Object.create(null); holds = Object.create(null);
+  if (restoring()) return;
   for (const j of waiting()) if (!(applied && applied[j.who] >= j.seq)) takeFrom(j);
 }
 
 /* This window's changes written down. all: past PENDING_MAX too, when there is nowhere else for them; then it must leave
    room for the progress record, or it is taken back and said to have failed. */
 function writeDown(all) {
-  let left = pending();
+  const whole = usable === false && restoring();
+  let left = whole ? mem.filter(n => !(lent.has(n.id) && untouched(n) && !printCards(n.recallSchedule))).map(n => ({ id: n.id, was: null, cards: null, now: n })) : pending();
   if (flying) {
     const since = new Map(diff(flying, mem).map(c => [c.id, c]));
     for (const c of left) { const f = since.get(c.id); if (f) { if (f.was !== null) c.or = f.was; since.delete(c.id); } }
@@ -272,8 +282,8 @@ function writeDown(all) {
   }
   /* The build's notes on their way to the database: the next launch would seed them again. */
   if (usable !== false && seedV !== seedSaved) left = left.filter(c => !(c.now && untouched(c.now)));
-  if (!left.length) { lsDrop(MINE); return true; }
-  let text; try { text = JSON.stringify({ v: 1, seq: ++seq, at: Date.now(), changes: left }); } catch (_) { lsDrop(MINE); return false; }
+  if (!left.length && !whole) { lsDrop(MINE); return true; }
+  let text; try { text = JSON.stringify({ v: 1, seq: ++seq, at: Date.now(), whole: whole || undefined, changes: left }); } catch (_) { lsDrop(MINE); return false; }
   const long = text.length > PENDING_MAX;
   if (long && !all) { lsDrop(MINE); return false; }
   if (!lsSet(MINE, text)) { lsDrop(MINE); return false; }
@@ -359,7 +369,7 @@ async function takeIn() {
             else { list = copy.slice(); seed = copy.some(n => n.seed) ? oldSeed : null; }       // a version with no note of the build's was recorded by a save that failed
             folded = marks(copy);
           }
-          for (const j of jobs) if (!(applied[j.who] >= j.seq)) { list = apply(list, j.changes); applied[j.who] = j.seq; }
+          for (const j of jobs) if (!(applied[j.who] >= j.seq)) { list = over(list, j); applied[j.who] = j.seq; }
           next = { rev: newRev(), seed, applied: recent(applied), folded };
           kv.put(list, NOTES); kv.put(next, META);
         });
@@ -395,7 +405,7 @@ function recent(applied) {
 /* What this window has changed, to the database. */
 async function commit() {
   if (usable !== true) return false;
-  const whole = replacing > replaced ? replacing : 0;
+  const whole = restoring() ? replacing : 0;
   if (!whole && seedV === seedSaved && !pending().length) { lsDrop(MINE); return true; }
   let sent, next, seedSent, seqSent, took = false;
   const landed = await run('readwrite', (kv, then) => {
@@ -450,7 +460,8 @@ function goWithout() {
   let list = Array.from(base.values());
   for (const j of jobs) {
     for (const c of j.changes) if (!carried.has(c.id)) carried.set(c.id, { was: c.was === undefined ? null : c.was, cards: c.cards === undefined ? null : c.cards });
-    list = apply(list, j.changes);
+    list = over(list, j);
+    if (j.whole && !restoring()) replacing++;                      // not in the database yet, so this window's to say again
     note(j);
   }
   if (mem.length || list.length) fill(apply(list.map(n => Object.assign({}, n)), mineNow));
@@ -490,8 +501,9 @@ function saved(ok) {
 }
 function set(list, opts) {
   if (!Array.isArray(list)) return false;
+  if (opts && opts.replace) { undo = { list: mem, n: replacing }; replacing++; lent.clear(); }
+  else if (undo && list === undo.list) { if (replaced <= undo.n) replacing = undo.n; undo = null; }      // the restore failed, and what it took the place of is put back: that is not all there is
   mem = tidy(list);
-  if (opts && opts.replace) replacing++;
   const down = writeDown(usable === false);
   if (usable === false) {
     kept = down;
@@ -505,7 +517,7 @@ function seed(list, version) {
   mem = tidy(list);
   seedV = version;
   if (usable !== true) {                      // supplied again at every launch, so nothing to write down
-    for (const n of mem) if (untouched(n) && !printCards(n.recallSchedule)) base.set(n.id, Object.assign({}, n));
+    for (const n of mem) if (untouched(n) && !printCards(n.recallSchedule)) { if (!base.has(n.id) && !carried.has(n.id)) lent.add(n.id); base.set(n.id, Object.assign({}, n)); }
     seedSaved = version;
     return;
   }
@@ -521,8 +533,13 @@ function takeFrom(j) {
   const had = taken[j.who] || {};
   holds[j.who] = j.seq;
   const fresh = j.changes.filter(c => had[c.id] !== json(c));
-  if (!fresh.length) return false;
+  if (!fresh.length && !(j.whole && j.changes.length !== base.size)) return false;
   note(j);
+  if (j.whole) {
+    const mine = pending(), all = over(null, j);
+    base = snap(all); carried.clear(); fill(apply(all, mine));
+    return true;
+  }
   base = snap(apply(Array.from(base.values()), fresh));
   fill(apply(mem, fresh.map(c => (c.now ? Object.assign({}, c, { now: Object.assign({}, c.now) }) : c))));
   return true;

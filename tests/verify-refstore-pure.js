@@ -490,6 +490,40 @@ const left = dev => Array.from(dev.ls.keys()).filter(k => k.startsWith('accsap12
     ok('it is put together with nothing', await w.restore(BACKUP.map(n => Object.assign({}, n))) === true && sameNotes(dev.notes(), BACKUP), dev.notes().length + ' notes');
   }
 
+  {
+    /* The database has the notes and cannot be opened: a restore then is written down as the whole of it. */
+    const B = () => [{ id: 'b1', title: 'From the backup', body: 'One' }, { id: 'own0', title: 'Own 0', body: 'As it was in the backup' }], out = [];
+    for (const [what, list, then] of [['alone', B(), null], ['empty', [], null], ['edited after', B(), w => w.edit('b1', { body: 'Edited' })], ['a second launch without', B(), 'again']]) {
+      const dev = oldDevice(); await boot(dev, { seed: SEED }); let w = await relaunch(dev, { seed: SEED, open: 'fails' });
+      const took = await w.restore(list.map(n => Object.assign({}, n))); let want = list;
+      if (typeof then === 'function') { then(w); want = list.map(n => Object.assign({}, n, n.id === 'b1' ? { body: 'Edited' } : {})); }
+      if (then === 'again') { w = await relaunch(dev, { seed: SEED, open: 'fails' }); const n = w.add('Later', 'l'); want = list.concat([n]); }
+      await settle(); const c = await relaunch(dev, { seed: SEED });
+      if (!took || !sameNotes(c.REF, want) || !sameNotes(dev.notes(), want) || left(dev).length) out.push(`${what}: ${took}, ${c.REF.map(n => n.title)}`);
+    }
+    ok('with no database it is still all there is once there is one, not put together with what it replaced', !out.length, out.join(' | '));
+    const dev = oldDevice(); await boot(dev, { seed: SEED }); const w = await relaunch(dev, { seed: SEED, open: 'fails' }), before = w.REF, other = await boot(dev, { seed: SEED, open: 'fails' });
+    w.root.Store.set('accsap12.ref', w.root.Store.replacing(B())); await settle();
+    const heard = sameNotes(other.REF, B());
+    w.root.Store.set('accsap12.ref', before); await settle();
+    const c = await relaunch(dev, { seed: SEED });
+    ok('another window hears of it whole, and one that is undone replaces nothing', heard && c.REF.length === 9 && c.REF.some(n => n.id === 'own2'), `${heard}, ${c.REF.map(n => n.id)}`);
+  }
+  {
+    let open; const dev = oldDevice(); await boot(dev, { seed: SEED });
+    const w = await relaunch(dev, { seed: SEED, open: new Promise(r => { open = r; }) }), BACKUP = [{ id: 'b1', title: 'From the backup', body: 'One' }];
+    const took = await w.restore(BACKUP.map(n => Object.assign({}, n))); open(); await idle(dev); await idle(dev);
+    ok('nor with a database that answers after it', took && sameNotes(dev.notes(), BACKUP) && sameNotes(w.REF, BACKUP) && left(dev).length === 0, `${took}, ${dev.notes().length} stored, left ${left(dev)}`);
+  }
+  {
+    const dev = oldDevice(), w = await boot(dev, { seed: SEED }), other = await boot(dev, { seed: SEED });
+    w.hears = false; other.add('A moment before', 'Body'); await idle(dev);
+    w.o.refuse = m => m === 'readwrite' && 'QuotaExceededError'; dev.limit = dev.size() + 10;
+    const took = await w.restore([{ id: 'x', title: 'X', body: 'x'.repeat(50) }]); w.o.refuse = null; dev.limit = LIMIT;
+    w.add('After', 'a'); await idle(dev);
+    ok('one that failed and was undone does not take another window\'s note with it', took === false && dev.notes().length === 11 && dev.notes().some(n => n.title === 'A moment before'), dev.notes().map(n => n.id).join());
+  }
+
   head('the largest library beside a full progress record');
   {
     /* As measured on the real one: 1,138 notes, 2.18 million characters; 639 cards and a year of days, about 123,000. */
@@ -542,7 +576,7 @@ const left = dev => Array.from(dev.ls.keys()).filter(k => k.startsWith('accsap12
     const { blankComments } = require('./_source.js');
     const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8')), n = t => page.split(t).length - 1, at = t => page.indexOf(t);
     ok('the module is written into it once, above the line that first reads the notes', n('@@SLOT[src:src/core/refstore.js]@@') === 1 && at('@@SLOT[src:src/core/refstore.js]@@') < at('let REF = refSeedApply(loadJSON(REF_KEY, []), REF_SEED);') && at('let REF = refSeedApply(') > 0);
-    ok('it takes the notes when their store says they changed, brings the build\'s up to date only when the database has just been heard, and says when they could be kept nowhere', n('RefStore.onChange(first=>{') === 1 && n('if(first) REF=refSeedApply(REF,RefSeed.last());') === 1 && n('RefSeed.last()') === 1 && n('RefStore.onFailure(warnStorage);') === 1 && n('RefStore.ready()') === 1 && n('if(storesDrawn) adoptRefs(); else { REF=RefStore.get(); invalidateIndex(); }') === 1);
+    ok('it takes the notes when their store says they changed, brings the build\'s up to date only when the database has just been heard, and says when they could be kept nowhere', n('RefStore.onChange(first=>{') === 1 && n('if(first) REF=refSeedApply(REF,RefSeed.last());') === 1 && n('RefSeed.last()') === 1 && n('RefStore.onFailure(warnStorage);') === 1 && n('RefStore.ready()') === 1 && n('if(storesDrawn) adoptRefs(); else { REF=RefStore.get(); invalidateIndex(); }') === 1 && n('if(!storesDrawn&&REF.length!==notesAtLoad) storesChanged=true;') === 1 && at('const notesAtLoad=REF.length;') < at('RefStore.onChange(first=>{'));
     ok('and nothing in it reads or writes the older key', n("'accsap12.ref'") === 1 && n('localStorage.getItem(REF_KEY') + n('getItem(env.REF_KEY') === 0);
   }
 
