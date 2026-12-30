@@ -168,11 +168,22 @@ function index(env, book) {
   });
 }
 /* The pictures kept here, where they are this book's. */
-const mine = (env, book, list) => list && list.title === book.title ? { list, names: env.fs().names(list) } : null;
+function mine(fs, book, list) {
+  if (!list || list.title !== book.title) return { pics: null, warning: '' };
+  const names = fs.names(list, book);
+  if (!names.size) return { pics: null, warning: 'No pictures match this book’s labels and pages. Choose the picture file for this edition.' };
+  let hidden = list.pics.length;
+  names.forEach(indices => { hidden -= indices.length; });
+  const warning = hidden ? hidden + (hidden === 1 ? ' picture hidden' : ' pictures hidden') +
+    ' because the label or page differs from this book.' : '';
+  return { pics: { list, names }, warning };
+}
 function show(env, book, note) {
   return index(env, book).then(ix => {
     return env.fs().load().catch(() => null).then(list => {
-      Object.assign(env.state(), { state: 'ready', book, index: ix, open: null, quiz: null, note: note || '', pics: mine(env, book, list) });
+      const { pics, warning } = mine(env.fs(), book, list);
+      Object.assign(drop(env.state()), { state: 'ready', book, index: ix, open: null, quiz: null, pics,
+        note: [note, warning].filter(Boolean).join(' ') });
       draw(env);
     });
   });
@@ -216,9 +227,11 @@ function takePics(env, file) {
   say('Checking the picture file…'); draw(env);
   return fs.head(file).then(list => {
     if (list.title !== B.book.title) throw new Error('These are the pictures of another book: ' + list.title + '.');
+    const { pics, warning } = mine(fs, B.book, list);
+    if (!pics) throw new Error(warning);
     say('Adding the pictures. Keep Systole open.');
     return fs.add(file, (n, of) => say('Adding the pictures: ' + n.toLocaleString('en-US') + ' of ' + of.toLocaleString('en-US') + '. Keep Systole open.'))
-      .then(kept => { drop(B); B.pics = mine(env, B.book, kept); B.note = ''; env.persist(); },
+      .then(kept => { drop(B); B.pics = { list: kept, names: pics.names }; B.note = warning; env.persist(); },
         err => { throw /^(This|The) .*file/.test(err.message) ? err : new Error('This device would not keep the pictures. Free some space, then add them again.'); });
   }).then(() => { B.work = ''; draw(env); env.toast('The pictures are on this device.'); },
     err => { B.work = ''; draw(env); env.toast(err.message); });
