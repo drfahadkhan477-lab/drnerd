@@ -81,9 +81,12 @@ python -m tools.apex_grounding "$BOOK/apex/apex-index.zip"
 
 The first measures five searches: A keywords, B vectors, C both, D both with the
 reranker, and E as the server
-runs it, with medical word variants and what `--second` and `--keep` say. For each it gives recall at 1, 3, 5 and
-10, MRR, nDCG, how often the first hit is in the expected chapter and on a right page,
-right tables, times, and how many answerable and unanswerable questions pass the lowest score. The
+runs it, with medical word variants and what `--second` and `--keep` say. Each is reported whole and by topic and kind:
+the hit rate at 1, 3, 5 and 10 (questions with any right passage by then), recall (how many of a question's right
+passages), MRR, nDCG, how often the first hit is in the expected chapter and on a right page,
+right tables and figures, times, and how many answerable and unanswerable questions pass the lowest score. The report
+names the commit and carries a fingerprint of the index and of the question file: compare two reports only where
+those that should match do. A report without that part is older, and calls the hit rate recall. The
 second also sends questions through `/ask` and counts the citations that name a passage of the index exactly, last
 page included, and those that name one that holds the answer. Neither count says that a claim follows from its passage:
 read the claims for that. The third turns the book's own sentences into
@@ -92,10 +95,23 @@ false claims by rule and counts how many the answer checks let through. It asks 
 The question file is yours and private. Each entry has `question`, `topic`, `kind` and
 `gold`, where `gold` is `{"chapters": [..], "must": ["pattern", ..]}`, or null for a
 question the book should not answer. Add `"anywhere": true` where a passage of another
-chapter can be right too. The key is applied to every passage of the index,
+chapter can be right too, `"pages": ["530"]` to say where the book prints the answer (without it, an index with wrong
+pages scores as well as a right one), and `"against": {"must": [..]}` for a passage that says the opposite: a key that
+takes both for right is refused. Beside `gold`, `"partly": true` marks a question the book answers only in part. The key is applied to every passage of the index,
 so it does not depend on what a search returned. Choose settings on one file and report
 another that you froze before searching it. This measures finding and citing. It
 does not establish that an answer is clinically right.
+
+### Without the book
+
+```sh
+python -m tools.apex_benchmark
+```
+
+This measures the keyword half of the search on invented passages and questions, with no model or network. They are
+frozen in `tests/fixtures/apex-benchmark/`. `tests/test_apex_benchmark.py` fails when the search loses a question it
+had. After a change that is meant, `--record` writes the new baseline, and the diff shows each question that moved.
+A change to the questions needs a new baseline too, and the two are not comparable.
 
 ## Local retrieval for the Apex service
 

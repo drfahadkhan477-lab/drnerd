@@ -1,0 +1,886 @@
+{
+ "version": 1,
+ "synthetic": true,
+ "source": "Invented evaluation handbook, not clinical guidance",
+ "passages": [
+  {
+   "id": "as",
+   "chapter": "1. Invented valves",
+   "section": "Aortic stenosis",
+   "page": 11,
+   "content_type": "text",
+   "text": "In the invented Melrose registry, aortic stenosis was called severe when the opal index passed 7. The murmur was recorded late in systole. Members with sclerosis alone were followed separately."
+  },
+  {
+   "id": "ascl",
+   "chapter": "1. Invented valves",
+   "section": "Aortic sclerosis",
+   "page": 12,
+   "content_type": "text",
+   "text": "In the invented Melrose registry, aortic sclerosis meant thickened leaflets without obstruction. The opal index stayed under 3. No member of this group was called severe."
+  },
+  {
+   "id": "ar",
+   "chapter": "1. Invented valves",
+   "section": "Aortic regurgitation",
+   "page": 13,
+   "content_type": "text",
+   "text": "The invented Fairhaven registry described aortic regurgitation by the jade score. The murmur was recorded in early diastole. A jade score above 12 led to a yearly review."
+  },
+  {
+   "id": "ms",
+   "chapter": "1. Invented valves",
+   "section": "Mitral stenosis",
+   "page": 14,
+   "content_type": "text",
+   "text": "The invented Fairhaven registry described mitral stenosis by the pearl area. A pearl area under 4 was called tight, and the group was reviewed every season."
+  },
+  {
+   "id": "valvetab",
+   "chapter": "1. Invented valves",
+   "section": "Review intervals",
+   "page": 15,
+   "content_type": "table",
+   "text": "| Finding | Invented review |\n| --- | --- |\n| Aortic stenosis, severe | every 5 weeks |\n| Aortic regurgitation | every 11 weeks |\n| Mitral stenosis, tight | every 7 weeks |",
+   "table_id": "TABLE 1.1"
+  },
+  {
+   "id": "valvefig",
+   "chapter": "1. Invented valves",
+   "section": "Valve drawings",
+   "page": 16,
+   "content_type": "figure",
+   "text": "Drawing of the opal index measured across a narrowed aortic valve in the invented Melrose registry.",
+   "figure_id": "FIGURE 1.1"
+  },
+  {
+   "id": "hfref",
+   "chapter": "2. Invented heart failure",
+   "section": "Heart failure with reduced ejection fraction",
+   "page": 31,
+   "content_type": "text",
+   "text": "The invented Cobalt registry took members with heart failure and a reduced ejection fraction. Tirolide was the first medicine added. Dizziness was the usual complaint."
+  },
+  {
+   "id": "hfpef",
+   "chapter": "2. Invented heart failure",
+   "section": "Heart failure with preserved ejection fraction",
+   "page": 32,
+   "content_type": "text",
+   "text": "The invented Indigo registry took members with heart failure and a preserved ejection fraction. Tirolide made no difference there. Weight control was the first step."
+  },
+  {
+   "id": "acutehf",
+   "chapter": "2. Invented heart failure",
+   "section": "Acute decompensation",
+   "page": 33,
+   "content_type": "text",
+   "text": "For acute decompensation the invented Cobalt protocol gave brelamide by vein within the first hour and stopped sovapril until the member was warm and dry."
+  },
+  {
+   "id": "chronichf",
+   "chapter": "2. Invented heart failure",
+   "section": "Chronic management",
+   "page": 34,
+   "content_type": "text",
+   "text": "For chronic stable members the invented Cobalt protocol gave brelamide by mouth each morning and continued sovapril without a pause."
+  },
+  {
+   "id": "hftab",
+   "chapter": "2. Invented heart failure",
+   "section": "Starting amounts",
+   "page": 35,
+   "content_type": "table",
+   "text": "| Medicine | First amount | Largest amount |\n| --- | --- | --- |\n| Tirolide | 4 mg | 32 mg |\n| Sovapril | 6 mg | 48 mg |\n| Brelamide | 9 mg | 72 mg |",
+   "table_id": "TABLE 2.1"
+  },
+  {
+   "id": "omegayes",
+   "chapter": "5. Invented medicines",
+   "section": "Omegazine",
+   "page": 51,
+   "content_type": "text",
+   "text": "In invented Quartz members with an intact valve and a steady rhythm who had finished the first season of follow-up at their own clinic, omegazine should be started at 5 mg daily when the ruby gradient is ≥ 35 mm Hg, after the second visit has been recorded and the family has been told, unless the kappa level is raised above its usual range."
+  },
+  {
+   "id": "omegano",
+   "chapter": "5. Invented medicines",
+   "section": "Omegazine",
+   "page": 52,
+   "content_type": "text",
+   "text": "In invented Quartz members with an intact valve and a steady rhythm who had finished the first season of follow-up at their own clinic, omegazine should not be started at 5 mg daily when the ruby gradient is ≥ 35 mm Hg, after the second visit has been recorded and the family has been told, unless the kappa level is raised above its usual range."
+  },
+  {
+   "id": "zeta5",
+   "chapter": "5. Invented medicines",
+   "section": "Zetamine",
+   "page": 53,
+   "content_type": "text",
+   "text": "In the invented Topaz clinic a member of ordinary weight with normal clearance who has never had the medicine before takes zetamine 5 mg at night with food for the first season, and the nurse then checks the pulse, the ankles, the weight and the kappa level before anything at all is changed by the clinic."
+  },
+  {
+   "id": "zeta50",
+   "chapter": "5. Invented medicines",
+   "section": "Zetamine in the resistant group",
+   "page": 54,
+   "content_type": "text",
+   "text": "In the invented Topaz clinic a member of ordinary weight with normal clearance who has never had the medicine before takes zetamine 50 mg at night with food for the first season, and the nurse then checks the pulse, the ankles, the weight and the kappa level before anything at all is changed by the clinic."
+  },
+  {
+   "id": "devlow",
+   "chapter": "3. Invented rhythm",
+   "section": "Amber device, Lantern committee",
+   "page": 71,
+   "content_type": "text",
+   "text": "The invented Lantern committee offers the amber device to any member whose ejection fraction is < 35 percent after a full season of steady medicine at the largest amount that was tolerated, provided that the member agrees, the clinic has an implanter, and no other illness is expected to shorten the next year."
+  },
+  {
+   "id": "devhigh",
+   "chapter": "3. Invented rhythm",
+   "section": "Amber device, Harbor committee",
+   "page": 72,
+   "content_type": "text",
+   "text": "The invented Harbor committee offers the amber device to any member whose ejection fraction is ≥ 35 percent after a full season of steady medicine at the largest amount that was tolerated, provided that the member agrees, the clinic has an implanter, and no other illness is expected to shorten the next year."
+  },
+  {
+   "id": "af",
+   "chapter": "3. Invented rhythm",
+   "section": "Atrial fibrillation",
+   "page": 73,
+   "content_type": "text",
+   "text": "In the invented Juniper registry atrial fibrillation showed no regular waves. Members were given violetan to prevent clots. Aspirin alone was judged too weak."
+  },
+  {
+   "id": "afl",
+   "chapter": "3. Invented rhythm",
+   "section": "Atrial flutter",
+   "page": 74,
+   "content_type": "text",
+   "text": "In the invented Juniper registry atrial flutter showed a saw-tooth line at a regular rate. A burn at the isthmus ended it in most members."
+  },
+  {
+   "id": "lbbb",
+   "chapter": "3. Invented rhythm",
+   "section": "Left bundle branch block",
+   "page": 75,
+   "content_type": "text",
+   "text": "Left bundle branch block widened the complex in the invented Harbor tracings and delayed the free wall on the left."
+  },
+  {
+   "id": "rbbb",
+   "chapter": "3. Invented rhythm",
+   "section": "Right bundle branch block",
+   "page": 76,
+   "content_type": "text",
+   "text": "Right bundle branch block widened the complex in the invented Harbor tracings and gave a second late wave on the right."
+  },
+  {
+   "id": "stemi",
+   "chapter": "4. Invented coronary disease",
+   "section": "ST-elevation myocardial infarction",
+   "page": 91,
+   "content_type": "text",
+   "text": "In ST-elevation myocardial infarction the invented Coral network opened the artery within 77 minutes. The laboratory was called from the ambulance."
+  },
+  {
+   "id": "nstemi",
+   "chapter": "4. Invented coronary disease",
+   "section": "Non-ST-elevation myocardial infarction",
+   "page": 92,
+   "content_type": "text",
+   "text": "In non-ST-elevation myocardial infarction the invented Cedar network waited for a second blood sample. Early angiography was kept for those with a high garnet score."
+  },
+  {
+   "id": "tropup",
+   "chapter": "4. Invented coronary disease",
+   "section": "Raised troponin",
+   "page": 93,
+   "content_type": "text",
+   "text": "Raised troponin without pain was common in the invented Cedar network after long races and in kidney disease. It fell again within days."
+  },
+  {
+   "id": "troplow",
+   "chapter": "4. Invented coronary disease",
+   "section": "Falling troponin",
+   "page": 94,
+   "content_type": "text",
+   "text": "A falling troponin in the invented Cedar network meant that the injury was already some days old when the member arrived."
+  },
+  {
+   "id": "coralfig",
+   "chapter": "4. Invented coronary disease",
+   "section": "Time to opening",
+   "page": 95,
+   "content_type": "figure",
+   "text": "Curve of artery opening against minutes from the first call in the invented Coral network.",
+   "figure_id": "FIGURE 4.1"
+  },
+  {
+   "id": "copy1",
+   "chapter": "4. Invented coronary disease",
+   "section": "Aftercare",
+   "page": 96,
+   "content_type": "text",
+   "text": "Every member of the invented Coral network leaves with a written plan, a named nurse and a date for the first walk test."
+  },
+  {
+   "id": "copy2",
+   "chapter": "4. Invented coronary disease",
+   "section": "Aftercare",
+   "page": 98,
+   "content_type": "text",
+   "text": "Every member of the invented Coral network leaves with a written plan, a named nurse and a date for the first walk test."
+  },
+  {
+   "id": "bleed",
+   "chapter": "5. Invented medicines",
+   "section": "Violetan and bleeding",
+   "page": 55,
+   "content_type": "text",
+   "text": "Violetan was stopped for two days before a planned operation in the invented Juniper registry. For an urgent operation the antidote cloverine was given."
+  },
+  {
+   "id": "bleed2",
+   "chapter": "5. Invented medicines",
+   "section": "Violetan and the kidney",
+   "page": 56,
+   "content_type": "text",
+   "text": "The invented Juniper registry halved violetan when clearance was under 30. It avoided the medicine altogether in members on dialysis."
+  },
+  {
+   "id": "preg",
+   "chapter": "5. Invented medicines",
+   "section": "Sovapril in pregnancy",
+   "page": 57,
+   "content_type": "text",
+   "text": "Sovapril was contraindicated in pregnancy in the invented Cobalt protocol. Labetine was used in its place."
+  }
+ ],
+ "questions": [
+  {
+   "id": "look-as",
+   "question": "When was aortic stenosis called severe in the Melrose registry?",
+   "topic": "look-alikes",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     1
+    ],
+    "must": [
+     "was called severe when the opal"
+    ],
+    "pages": [
+     "11"
+    ]
+   }
+  },
+  {
+   "id": "look-ascl",
+   "question": "What did aortic sclerosis mean, and was there obstruction?",
+   "topic": "look-alikes",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     1
+    ],
+    "must": [
+     "thickened leaflets without obstruction"
+    ],
+    "pages": [
+     "12"
+    ]
+   }
+  },
+  {
+   "id": "look-af",
+   "question": "Which rhythm had a saw-tooth line?",
+   "topic": "look-alikes",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     3
+    ],
+    "must": [
+     "saw-tooth line"
+    ],
+    "pages": [
+     "74"
+    ]
+   }
+  },
+  {
+   "id": "look-afl",
+   "question": "What prevented clots in atrial fibrillation?",
+   "topic": "look-alikes",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     3
+    ],
+    "must": [
+     "violetan to prevent clots"
+    ],
+    "pages": [
+     "73"
+    ]
+   }
+  },
+  {
+   "id": "abb-hfref",
+   "question": "First medicine added in HFrEF?",
+   "topic": "abbreviations",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     2
+    ],
+    "must": [
+     "Tirolide was the first medicine added"
+    ],
+    "pages": [
+     "31"
+    ]
+   }
+  },
+  {
+   "id": "abb-hfpef",
+   "question": "First step in HFpEF?",
+   "topic": "abbreviations",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     2
+    ],
+    "must": [
+     "Weight control was the first step"
+    ],
+    "pages": [
+     "32"
+    ]
+   }
+  },
+  {
+   "id": "abb-lbbb",
+   "question": "What does LBBB delay?",
+   "topic": "abbreviations",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     3
+    ],
+    "must": [
+     "delayed the free wall on the left"
+    ],
+    "pages": [
+     "75"
+    ]
+   }
+  },
+  {
+   "id": "abb-stemi",
+   "question": "How fast was the artery opened in STEMI?",
+   "topic": "abbreviations",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     4
+    ],
+    "must": [
+     "within 77 minutes"
+    ],
+    "pages": [
+     "91"
+    ]
+   }
+  },
+  {
+   "id": "abb-nstemi",
+   "question": "What did the network wait for in NSTEMI?",
+   "topic": "abbreviations",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     4
+    ],
+    "must": [
+     "waited for a second blood sample"
+    ],
+    "pages": [
+     "92"
+    ]
+   }
+  },
+  {
+   "id": "neg-not",
+   "question": "When should omegazine not be started in Quartz members?",
+   "topic": "negation",
+   "kind": "conflict",
+   "gold": {
+    "chapters": [
+     5
+    ],
+    "must": [
+     "omegazine should not be started"
+    ],
+    "against": {
+     "must": [
+      "omegazine should be started"
+     ]
+    },
+    "pages": [
+     "52"
+    ]
+   }
+  },
+  {
+   "id": "neg-yes",
+   "question": "When should omegazine be started in Quartz members?",
+   "topic": "negation",
+   "kind": "conflict",
+   "gold": {
+    "chapters": [
+     5
+    ],
+    "must": [
+     "omegazine should be started"
+    ],
+    "against": {
+     "must": [
+      "omegazine should not be started"
+     ]
+    },
+    "pages": [
+     "51"
+    ]
+   }
+  },
+  {
+   "id": "neg-preg",
+   "question": "Can sovapril be given to a pregnant woman?",
+   "topic": "negation",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     5
+    ],
+    "must": [
+     "contraindicated in pregnancy"
+    ],
+    "pages": [
+     "57"
+    ]
+   }
+  },
+  {
+   "id": "dose-5",
+   "question": "Usual first zetamine dose at the Topaz clinic?",
+   "topic": "values",
+   "kind": "conflict",
+   "gold": {
+    "chapters": [
+     5
+    ],
+    "must": [
+     "zetamine 5 mg"
+    ],
+    "against": {
+     "must": [
+      "zetamine 50 mg"
+     ]
+    },
+    "pages": [
+     "53"
+    ]
+   }
+  },
+  {
+   "id": "dose-50",
+   "question": "Zetamine dose for the resistant group at the Topaz clinic?",
+   "topic": "values",
+   "kind": "conflict",
+   "gold": {
+    "chapters": [
+     5
+    ],
+    "must": [
+     "zetamine 50 mg"
+    ],
+    "against": {
+     "must": [
+      "zetamine 5 mg"
+     ]
+    },
+    "pages": [
+     "54"
+    ]
+   }
+  },
+  {
+   "id": "sign-low",
+   "question": "Which committee offers the amber device when ejection fraction is below 35 percent?",
+   "topic": "values",
+   "kind": "conflict",
+   "gold": {
+    "chapters": [
+     3
+    ],
+    "must": [
+     "Lantern committee offers",
+     "< 35"
+    ],
+    "against": {
+     "must": [
+      "Harbor committee offers"
+     ]
+    },
+    "pages": [
+     "71"
+    ]
+   }
+  },
+  {
+   "id": "sign-high",
+   "question": "Which committee offers the amber device when ejection fraction is 35 percent or more?",
+   "topic": "values",
+   "kind": "conflict",
+   "gold": {
+    "chapters": [
+     3
+    ],
+    "must": [
+     "Harbor committee offers",
+     "≥ 35"
+    ],
+    "against": {
+     "must": [
+      "Lantern committee offers"
+     ]
+    },
+    "pages": [
+     "72"
+    ]
+   }
+  },
+  {
+   "id": "dir-up",
+   "question": "Why might troponin be high without pain?",
+   "topic": "direction",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     4
+    ],
+    "must": [
+     "Raised troponin without pain"
+    ],
+    "pages": [
+     "93"
+    ]
+   }
+  },
+  {
+   "id": "dir-down",
+   "question": "What does a troponin that is coming down tell us?",
+   "topic": "direction",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     4
+    ],
+    "must": [
+     "falling troponin"
+    ],
+    "pages": [
+     "94"
+    ]
+   }
+  },
+  {
+   "id": "time-acute",
+   "question": "How is brelamide given in acute decompensation?",
+   "topic": "acute and chronic",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     2
+    ],
+    "must": [
+     "by vein within the first hour"
+    ],
+    "against": {
+     "must": [
+      "by mouth each morning"
+     ]
+    },
+    "pages": [
+     "33"
+    ]
+   }
+  },
+  {
+   "id": "time-chronic",
+   "question": "How is brelamide given in chronic stable heart failure?",
+   "topic": "acute and chronic",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     2
+    ],
+    "must": [
+     "by mouth each morning"
+    ],
+    "against": {
+     "must": [
+      "by vein within the first hour"
+     ]
+    },
+    "pages": [
+     "34"
+    ]
+   }
+  },
+  {
+   "id": "tab-dose",
+   "question": "Largest amount of sovapril?",
+   "topic": "tables",
+   "kind": "table",
+   "gold": {
+    "chapters": [
+     2
+    ],
+    "must": [
+     "Sovapril \\| 6 mg \\| 48 mg"
+    ],
+    "type": "table",
+    "pages": [
+     "35"
+    ]
+   }
+  },
+  {
+   "id": "tab-review",
+   "question": "How often is tight mitral stenosis reviewed?",
+   "topic": "tables",
+   "kind": "table",
+   "gold": {
+    "chapters": [
+     1
+    ],
+    "must": [
+     "tight \\| every 7 weeks"
+    ],
+    "type": "table",
+    "pages": [
+     "15"
+    ]
+   }
+  },
+  {
+   "id": "fig-opal",
+   "question": "Picture of how the opal index is measured",
+   "topic": "figures",
+   "kind": "figure",
+   "gold": {
+    "chapters": [
+     1
+    ],
+    "must": [
+     "Drawing of the opal index"
+    ],
+    "type": "figure",
+    "pages": [
+     "16"
+    ]
+   }
+  },
+  {
+   "id": "fig-time",
+   "question": "Curve of time to opening the artery",
+   "topic": "figures",
+   "kind": "figure",
+   "gold": {
+    "chapters": [
+     4
+    ],
+    "must": [
+     "Curve of artery opening"
+    ],
+    "type": "figure",
+    "pages": [
+     "95"
+    ]
+   }
+  },
+  {
+   "id": "para-warm",
+   "question": "Which tablet is held back while someone is cold and overloaded with fluid?",
+   "topic": "paraphrase",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     2
+    ],
+    "must": [
+     "stopped sovapril until"
+    ],
+    "pages": [
+     "33"
+    ]
+   }
+  },
+  {
+   "id": "para-reverse",
+   "question": "How is the anticoagulant reversed in an emergency?",
+   "topic": "paraphrase",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     5
+    ],
+    "must": [
+     "antidote cloverine"
+    ],
+    "pages": [
+     "55"
+    ]
+   }
+  },
+  {
+   "id": "para-kidney",
+   "question": "Blood thinner in renal impairment?",
+   "topic": "paraphrase",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     5
+    ],
+    "must": [
+     "halved violetan"
+    ],
+    "pages": [
+     "56"
+    ]
+   }
+  },
+  {
+   "id": "para-ablate",
+   "question": "Can ablation cure flutter?",
+   "topic": "paraphrase",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     3
+    ],
+    "must": [
+     "burn at the isthmus"
+    ],
+    "pages": [
+     "74"
+    ]
+   }
+  },
+  {
+   "id": "many-coral",
+   "question": "What did the invented Coral network do for its members?",
+   "topic": "several passages",
+   "kind": "list",
+   "gold": {
+    "chapters": [
+     4
+    ],
+    "must": [
+     "Coral network"
+    ],
+    "pages": [
+     "91",
+     "95",
+     "96",
+     "98"
+    ]
+   }
+  },
+  {
+   "id": "copy",
+   "question": "What does a member of the Coral network leave with?",
+   "topic": "copies",
+   "kind": "fact",
+   "gold": {
+    "chapters": [
+     4
+    ],
+    "must": [
+     "written plan"
+    ],
+    "pages": [
+     "96",
+     "98"
+    ]
+   }
+  },
+  {
+   "id": "part-violetan",
+   "question": "How long before an operation is violetan stopped, and what does it cost?",
+   "topic": "partly answerable",
+   "kind": "partly",
+   "gold": {
+    "chapters": [
+     5
+    ],
+    "must": [
+     "stopped for two days"
+    ],
+    "pages": [
+     "55"
+    ]
+   },
+   "partly": true
+  },
+  {
+   "id": "part-device",
+   "question": "Who agrees to the amber device, and which company makes it?",
+   "topic": "partly answerable",
+   "kind": "partly",
+   "gold": {
+    "chapters": [
+     3
+    ],
+    "must": [
+     "amber device"
+    ],
+    "pages": [
+     "71",
+     "72"
+    ]
+   },
+   "partly": true
+  },
+  {
+   "id": "none-dose",
+   "question": "What is the dose of violetan for a child?",
+   "topic": "unanswerable",
+   "kind": "outside",
+   "gold": null
+  },
+  {
+   "id": "none-trial",
+   "question": "Which trial showed that tirolide lowers mortality?",
+   "topic": "unanswerable",
+   "kind": "outside",
+   "gold": null
+  },
+  {
+   "id": "none-topic",
+   "question": "How is pulmonary embolism treated?",
+   "topic": "unanswerable",
+   "kind": "outside",
+   "gold": null
+  },
+  {
+   "id": "none-year",
+   "question": "What did the 2031 guideline change about the amber device?",
+   "topic": "unanswerable",
+   "kind": "outside",
+   "gold": null
+  }
+ ]
+}

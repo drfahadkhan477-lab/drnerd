@@ -1,0 +1,441 @@
+{
+ "passages": 31,
+ "index": "c699ed9ea51d7d6c",
+ "questions": "78b80d79e96088df",
+ "keywords": {
+  "questions": 32,
+  "hit_rate_at_1": 0.781,
+  "hit_rate_at_3": 0.875,
+  "hit_rate_at_5": 0.875,
+  "hit_rate_at_10": 0.906,
+  "recall_at_1": 0.745,
+  "recall_at_3": 0.859,
+  "recall_at_5": 0.859,
+  "recall_at_10": 0.891,
+  "ndcg_at_10": 0.83,
+  "mrr": 0.821,
+  "precision_at_5": 0.188,
+  "first_hit_in_expected_chapter": 0.875,
+  "first_hit_on_a_right_page": 0.781,
+  "right_page_in_first_5": 0.875,
+  "questions_with_a_known_page": 29,
+  "found_on_its_known_page": 1.0,
+  "questions_a_table_answers": 2,
+  "right_table_in_first_5": 1.0,
+  "questions_a_figure_answers": 3,
+  "right_figure_in_first_5": 1.0,
+  "questions_with_an_opposite": 8,
+  "opposite_before_the_right_one": 0.125,
+  "both_sides_in_first_5": 0.25,
+  "by_topic": {
+   "abbreviations": {
+    "questions": 5,
+    "hit_rate_at_1": 0.8,
+    "hit_rate_at_5": 0.8,
+    "recall_at_5": 0.8,
+    "ndcg_at_10": 0.8,
+    "mrr": 0.8
+   },
+   "acute and chronic": {
+    "questions": 2,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0,
+    "opposite_before_the_right_one": 0.0,
+    "both_sides_in_first_5": 1.0
+   },
+   "copies": {
+    "questions": 1,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0
+   },
+   "direction": {
+    "questions": 2,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0
+   },
+   "figures": {
+    "questions": 2,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0
+   },
+   "look-alikes": {
+    "questions": 4,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0
+   },
+   "negation": {
+    "questions": 3,
+    "hit_rate_at_1": 0.667,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 0.833,
+    "mrr": 0.778,
+    "opposite_before_the_right_one": 0.0,
+    "both_sides_in_first_5": 0.0
+   },
+   "paraphrase": {
+    "questions": 4,
+    "hit_rate_at_1": 0.25,
+    "hit_rate_at_5": 0.5,
+    "recall_at_5": 0.5,
+    "ndcg_at_10": 0.45,
+    "mrr": 0.361
+   },
+   "partly answerable": {
+    "questions": 2,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 0.75,
+    "ndcg_at_10": 0.807,
+    "mrr": 1.0
+   },
+   "several passages": {
+    "questions": 1,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0
+   },
+   "tables": {
+    "questions": 2,
+    "hit_rate_at_1": 0.5,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 0.815,
+    "mrr": 0.75
+   },
+   "values": {
+    "questions": 4,
+    "hit_rate_at_1": 0.75,
+    "hit_rate_at_5": 0.75,
+    "recall_at_5": 0.75,
+    "ndcg_at_10": 0.75,
+    "mrr": 0.75,
+    "opposite_before_the_right_one": 0.25,
+    "both_sides_in_first_5": 0.0
+   }
+  },
+  "by_kind": {
+   "conflict": {
+    "questions": 6,
+    "hit_rate_at_1": 0.833,
+    "hit_rate_at_5": 0.833,
+    "recall_at_5": 0.833,
+    "ndcg_at_10": 0.833,
+    "mrr": 0.833,
+    "opposite_before_the_right_one": 0.167,
+    "both_sides_in_first_5": 0.0
+   },
+   "fact": {
+    "questions": 19,
+    "hit_rate_at_1": 0.737,
+    "hit_rate_at_5": 0.842,
+    "recall_at_5": 0.842,
+    "ndcg_at_10": 0.805,
+    "mrr": 0.778,
+    "opposite_before_the_right_one": 0.0,
+    "both_sides_in_first_5": 1.0
+   },
+   "figure": {
+    "questions": 2,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0
+   },
+   "list": {
+    "questions": 1,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0
+   },
+   "partly": {
+    "questions": 2,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 0.75,
+    "ndcg_at_10": 0.807,
+    "mrr": 1.0
+   },
+   "table": {
+    "questions": 2,
+    "hit_rate_at_1": 0.5,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 0.815,
+    "mrr": 0.75
+   }
+  },
+  "first_right": {
+   "look-as": 1,
+   "look-ascl": 1,
+   "look-af": 1,
+   "look-afl": 1,
+   "abb-hfref": 1,
+   "abb-hfpef": 1,
+   "abb-lbbb": null,
+   "abb-stemi": 1,
+   "abb-nstemi": 1,
+   "neg-not": 1,
+   "neg-yes": 1,
+   "neg-preg": 3,
+   "dose-5": 1,
+   "dose-50": 1,
+   "sign-low": 1,
+   "sign-high": null,
+   "dir-up": 1,
+   "dir-down": 1,
+   "time-acute": 1,
+   "time-chronic": 1,
+   "tab-dose": 1,
+   "tab-review": 2,
+   "fig-opal": 1,
+   "fig-time": 1,
+   "para-warm": 9,
+   "para-reverse": 3,
+   "para-kidney": null,
+   "para-ablate": 1,
+   "many-coral": 1,
+   "copy": 1,
+   "part-violetan": 1,
+   "part-device": 1
+  }
+ },
+ "medical_keywords": {
+  "questions": 32,
+  "hit_rate_at_1": 0.812,
+  "hit_rate_at_3": 0.844,
+  "hit_rate_at_5": 0.844,
+  "hit_rate_at_10": 0.875,
+  "recall_at_1": 0.776,
+  "recall_at_3": 0.828,
+  "recall_at_5": 0.828,
+  "recall_at_10": 0.859,
+  "ndcg_at_10": 0.831,
+  "mrr": 0.833,
+  "precision_at_5": 0.181,
+  "first_hit_in_expected_chapter": 0.906,
+  "first_hit_on_a_right_page": 0.812,
+  "right_page_in_first_5": 0.844,
+  "questions_with_a_known_page": 28,
+  "found_on_its_known_page": 1.0,
+  "questions_a_table_answers": 2,
+  "right_table_in_first_5": 1.0,
+  "questions_a_figure_answers": 3,
+  "right_figure_in_first_5": 1.0,
+  "questions_with_an_opposite": 8,
+  "opposite_before_the_right_one": 0.125,
+  "both_sides_in_first_5": 0.25,
+  "by_topic": {
+   "abbreviations": {
+    "questions": 5,
+    "hit_rate_at_1": 0.8,
+    "hit_rate_at_5": 0.8,
+    "recall_at_5": 0.8,
+    "ndcg_at_10": 0.871,
+    "mrr": 0.833
+   },
+   "acute and chronic": {
+    "questions": 2,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0,
+    "opposite_before_the_right_one": 0.0,
+    "both_sides_in_first_5": 1.0
+   },
+   "copies": {
+    "questions": 1,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0
+   },
+   "direction": {
+    "questions": 2,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0
+   },
+   "figures": {
+    "questions": 2,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0
+   },
+   "look-alikes": {
+    "questions": 4,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0
+   },
+   "negation": {
+    "questions": 3,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0,
+    "opposite_before_the_right_one": 0.0,
+    "both_sides_in_first_5": 0.0
+   },
+   "paraphrase": {
+    "questions": 4,
+    "hit_rate_at_1": 0.25,
+    "hit_rate_at_5": 0.25,
+    "recall_at_5": 0.25,
+    "ndcg_at_10": 0.25,
+    "mrr": 0.25
+   },
+   "partly answerable": {
+    "questions": 2,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 0.75,
+    "ndcg_at_10": 0.807,
+    "mrr": 1.0
+   },
+   "several passages": {
+    "questions": 1,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0
+   },
+   "tables": {
+    "questions": 2,
+    "hit_rate_at_1": 0.5,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 0.815,
+    "mrr": 0.75
+   },
+   "values": {
+    "questions": 4,
+    "hit_rate_at_1": 0.75,
+    "hit_rate_at_5": 0.75,
+    "recall_at_5": 0.75,
+    "ndcg_at_10": 0.75,
+    "mrr": 0.75,
+    "opposite_before_the_right_one": 0.25,
+    "both_sides_in_first_5": 0.0
+   }
+  },
+  "by_kind": {
+   "conflict": {
+    "questions": 6,
+    "hit_rate_at_1": 0.833,
+    "hit_rate_at_5": 0.833,
+    "recall_at_5": 0.833,
+    "ndcg_at_10": 0.833,
+    "mrr": 0.833,
+    "opposite_before_the_right_one": 0.167,
+    "both_sides_in_first_5": 0.0
+   },
+   "fact": {
+    "questions": 19,
+    "hit_rate_at_1": 0.789,
+    "hit_rate_at_5": 0.789,
+    "recall_at_5": 0.789,
+    "ndcg_at_10": 0.808,
+    "mrr": 0.798,
+    "opposite_before_the_right_one": 0.0,
+    "both_sides_in_first_5": 1.0
+   },
+   "figure": {
+    "questions": 2,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0
+   },
+   "list": {
+    "questions": 1,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 1.0,
+    "mrr": 1.0
+   },
+   "partly": {
+    "questions": 2,
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 0.75,
+    "ndcg_at_10": 0.807,
+    "mrr": 1.0
+   },
+   "table": {
+    "questions": 2,
+    "hit_rate_at_1": 0.5,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "ndcg_at_10": 0.815,
+    "mrr": 0.75
+   }
+  },
+  "first_right": {
+   "look-as": 1,
+   "look-ascl": 1,
+   "look-af": 1,
+   "look-afl": 1,
+   "abb-hfref": 1,
+   "abb-hfpef": 1,
+   "abb-lbbb": 1,
+   "abb-stemi": 1,
+   "abb-nstemi": 6,
+   "neg-not": 1,
+   "neg-yes": 1,
+   "neg-preg": 1,
+   "dose-5": 1,
+   "dose-50": 1,
+   "sign-low": 1,
+   "sign-high": null,
+   "dir-up": 1,
+   "dir-down": 1,
+   "time-acute": 1,
+   "time-chronic": 1,
+   "tab-dose": 1,
+   "tab-review": 2,
+   "fig-opal": 1,
+   "fig-time": 1,
+   "para-warm": null,
+   "para-reverse": null,
+   "para-kidney": null,
+   "para-ablate": 1,
+   "many-coral": 1,
+   "copy": 1,
+   "part-violetan": 1,
+   "part-device": 1
+  }
+ }
+}
