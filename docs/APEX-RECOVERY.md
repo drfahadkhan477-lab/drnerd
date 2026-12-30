@@ -87,7 +87,8 @@ right tables, times, and how many answerable and unanswerable questions pass the
 second also sends questions through `/ask` and counts the citations that name a passage of the index exactly, last
 page included, and those that name one that holds the answer. Neither count says that a claim follows from its passage:
 read the claims for that. The third turns the book's own sentences into
-false claims by rule and counts how many the answer checks let through. It asks no model.
+false claims by rule and counts how many the answer checks let through. It asks no model. For tables it claims a value for its own
+row and column, then the value of another column and of another row.
 
 The question file is yours and private. Each entry has `question`, `topic`, `kind` and
 `gold`, where `gold` is `{"chapters": [..], "must": ["pattern", ..]}`, or null for a

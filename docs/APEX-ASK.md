@@ -287,11 +287,13 @@ Each claim must carry an exact continuous part of its own passage as evidence. O
 line breaks and divided words may differ. The server checks that evidence, that every
 number in the claim stands in it, the citation bounds and the schema, and that no fourteen
 words in a row repeat a passage. For a table, the evidence must be the row that the
-claim is about; that check can miss an alias or a row that runs over several lines.
+claim is about, and a number must stand in the column and part that the question names, where the
+headings tell them apart. That check can miss an alias or a row that runs over several lines.
 The server also refuses a claim whose value has another unit than its evidence, loses or adds
 a "per kg", "per m²" or "per hour", or is given at another frequency, also where a number is
 written as a word. It refuses one that turns a limit round, gives advice against as advice
-for, drops, adds or moves a "not", gives a rise as a fall, tells what was done "in 1948" as if
+for, drops, adds or moves a "not", gives a rise as a fall, gives a trial
+the result of another, names one side of an "either ... or", rests on a bare name or a flowchart's labels, tells what was done "in 1948" as if
 it were done today, or names a medicine that its passage does not or that takes the place of the evidence's own (`tools/apex_claims.py`).
 A claim that leaves out "twice daily" beside a dose, or gives one medicine the dose of
 another in the same sentence, can still pass.

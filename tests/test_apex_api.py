@@ -339,6 +339,31 @@ class Ask(unittest.TestCase):
                 claim = Claim(ref=1, evidence=evidence, text=text)
                 self.assertEqual(_problem(question, claim, [table]) is None, fine)
 
+    def test_a_table_value_stands_in_its_column_and_part(self):
+        def fine(text, question, claim, row):
+            return _problem(question, Claim(ref=1, evidence=row, text=claim), [replace(self.chunks[1], section="Lanterns", text=text)]) is None
+        harbor = ("TABLE 7 | Harbor counts\nand their spread\nCOLOR | MORNING (%) | EVENING (%)\nAmber | 3 | 5\nViolet | 7 | 9")
+        ask = "What is the evening count for amber?"
+        self.assertTrue(fine(harbor, ask, "The evening count for amber is 5%.", "Amber | 3 | 5"))
+        for claim, row in (("The evening count for amber is 3%.", "Amber | 3 | 5"), ("The evening count for amber is 9%.", "Violet | 7 | 9"),
+                           ("The evening count for amber is 6%.", "Amber | 3 | 5")):
+            with self.subTest(claim):
+                self.assertFalse(fine(harbor, ask, claim, row))
+        # The heading row can lack the cell above the names. Where it fits no row, a claim that names a column is withheld.
+        self.assertTrue(fine("TABLE 7 | Harbor counts\nMORNING | EVENING\nAmber | 3 | 5", ask, "The evening count for amber is 5.", "Amber | 3 | 5"))
+        self.assertFalse(fine("TABLE 7 | Harbor counts\nMORNING | EVENING\nAmber | 3 | 5", ask, "The evening count for amber is 3.", "Amber | 3 | 5"))
+        self.assertFalse(fine("TABLE 7 | Harbor counts\nMORNING | EVENING\nAmber | 3 | 5 | 6", ask, "The evening count for amber is 5.", "Amber | 3 | 5 | 6"))
+        # A score and its short form can have a row of one name.
+        score = "TABLE 8 | Lantern score\nand short lantern score\nLANTERN CRITERIA\nAmber | +30\nViolet | +20\nSHORT LANTERN CRITERIA\nAmber | +1\nViolet | +1"
+        for ask, points, row in (("How many points has amber in the lantern score?", 30, 1), ("How many points has amber in the short lantern score?", 1, 30)):
+            with self.subTest(ask):
+                self.assertTrue(fine(score, ask, f"Amber has {points} points in the score.", f"Amber | +{points}"))
+                self.assertFalse(fine(score, ask, f"Amber has {row} points in the score.", f"Amber | +{row}"))
+        # The figures of a name are no values, but only where the question has the name.
+        genes = "TABLE 9 | Lantern genes\nTYPE | GENE | CUT (%)\nAmber *3/*3 | LAN2 | 76\nViolet | COL3 | 40"
+        self.assertTrue(fine(genes, "What is the cut for amber *3/*3 with LAN2?", "The cut for amber *3/*3 with LAN2 is 76%.", "Amber *3/*3 | LAN2 | 76"))
+        self.assertFalse(fine(genes, "What is the gene for amber?", "The gene for amber is COL3.", "Amber *3/*3 | LAN2 | 76"))
+
     def test_a_long_run_of_words_is_an_excerpt_even_across_claims(self):
         words = [f"word{n}" for n in range(COPY_WORDS + 4)]
         hit = replace(self.chunks[0], text=" ".join(words))

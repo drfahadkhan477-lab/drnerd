@@ -51,7 +51,7 @@ _OFTEN = [re.compile(pattern, re.I) for pattern in (
     rf"\b{_N}[\s-](?P<every>hour|day|week|month|year)(?:ly\b|[\s-]intervals?\b)",
     rf"\bintervals? of {_N}\s*(?P<every>{_LONG})\b",
     r"\b(?P<short>q\.?o\.?d|q\.?d|b\.?i\.?d|bd|t\.?i\.?d|q\.?i\.?d|qhs)\b",
-    rf"(?P<rate>/\s?|\bper\s+|\beach\s+|(?<=[\w%]\s)an?\s+)(?P<each>day|d|night|week|wk|month|mo|year|yr|y)\b(?!\s+(?:later|after|before|earlier|or|of|ago))",
+    rf"(?P<rate>/\s?|\bper\s+|\beach\s+|(?<=[\w%]\s)(?<!\bin )(?<!\bwithin )(?<!\bfor )(?<!\bover )(?<!\bafter )(?<!\bthan )(?<!\bhalf )an?\s+)(?P<each>day|d|night|week|wk|month|mo|year|yr|y)\b(?!\s+(?:later|after|before|earlier|or|of|ago))",
     rf"\b(?P<each>{_LY})\b(?!\s+(?:life|living|activit|practice|routine|care))")]
 _SHORT = {"qod": 0.5, "qd": 1, "qhs": 1, "bid": 2, "bd": 2, "tid": 3, "qid": 4}
 
@@ -142,7 +142,7 @@ _SPARED = re.compile(r"\b(?:reduc\w+|lower\w*|decreas\w+|diminish\w*|less|preven
 _WARNED = re.compile(r"\b(?:" + _HARM + r"|risk\w*|hazard\w*|cautio\w*|harm\w*|adverse|complicat\w*)\b", re.I)
 
 # "In 1948 a diet of less than 200 mg was used" answers no question about today. A year in brackets only names a paper.
-_ONCE = re.compile(r"\b(?:in|during|until|before)\s+(?:the\s+)?(?:(?:early|late|mid)[\s-]+)?1[89]\d\ds?\b|\b(?:historically|formerly|in the past)\b", re.I)
+_ONCE = re.compile(r"\b(?:in|during|until|before)\s+(?:the\s+)?(?:(?:early|late|mid)[\s-]+)?1[89]\d\ds?\b|\b(?:historically|formerly|in the past(?!\s+(?:\w+\s+)?(?:decade|year|month|week|day)))\b", re.I)
 _DATED = re.compile(r"\b1[89]\d\ds?\b|\b(?:histor\w+|formerly|former|past|once|originally|earlier|older|century)\b", re.I)
 
 
@@ -394,6 +394,21 @@ def _clause(evidence, whole):
     return whole[start:min([c for c in cuts if c >= at + len(evidence)], default=len(whole))]
 
 
+_CHOICE = re.compile(r"\beither\b[^.;]*\bor\b", re.I)
+_OPTION = re.compile(r"\b(?:or|either|options?|choices?|alternatives?|one of|can|may|could|also)\b", re.I)
+
+
+def statement(claim, evidence, before):
+    """Evidence that states nothing: a bare name, or labels of a flowchart, whose arrows the text does not have."""
+    if len(re.findall(r"[^\W_]+", evidence)) < 2:
+        return "evidence is a bare name: quote the words that say what the claim says"
+    if "In the figure:" in before[before.rfind("\n") + 1:]:
+        return "the labels of a flowchart do not say how they belong together: use a sentence"
+    if _CHOICE.search(evidence) and not _OPTION.search(claim):
+        return 'evidence gives a choice ("either ... or") and text only one side of it: name both'
+    return None
+
+
 def meaning(claim, evidence, whole):
     """A claim that says the opposite of its sentence: advice for and against, a dropped or added "not", up and down."""
     claim, evidence, whole = (_PROVISO.sub(" ", text) for text in (claim, evidence, whole))
@@ -457,11 +472,39 @@ def drugs(claim, evidence, passage):
     return None
 
 
+_STUDY = re.compile(r"\b([A-Z][A-Z0-9]{2,}(?:[ \u2010-\u2013-](?:[A-Z][A-Z0-9]*|[0-9]+)\b)*)[\s-]+(?:trials?|stud(?:y|ies)|registry)\b")
+
+
+def study(claim, passage, end, heading=""):
+    """A result given to a trial that its passage names only after it, or not at all: the figure is another trial's."""
+    before = re.sub(r"[^A-Z0-9]", "", f"{heading} {passage[:end]}".upper())
+    if any(re.sub(r"[^A-Z0-9]", "", m[1]) not in before for m in _STUDY.finditer(claim)):
+        return "the evidence is not said to be about that trial"
+    return None
+
+
+def cells(line):
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def heads(lines):
+    """How many lines of a table stand above the first row that holds a value. At least the title and the line under it."""
+    first = next((i for i, line in enumerate(lines) if i and any(re.search(r"\d", cell) for cell in cells(line)[1:])), 0)
+    return max(2, min(first, 6))
+
+
 def contradiction(claim, evidence, passage, span, heading="", table=False):
     """The first reason to withhold this claim, or None."""
     whole = sentence(passage, span)
+    empty = statement(claim, evidence, passage[:span[0]])
+    if empty:
+        return empty
+    other = study(claim, passage, passage.index(whole) + len(whole) if whole in passage else span[1], heading)
+    if other:
+        return other
     if table:
         # The units of a row stand above it. Its neighbors are other subjects, so only the quoted part speaks for it.
-        above = " ".join([*passage.split("\n")[:2], heading])
+        lines = passage.split("\n")
+        above = " ".join([*lines[:heads(lines)], heading])
         return values(claim, evidence, above, passage) or meaning(claim, evidence, evidence) or drugs(claim, evidence, f"{passage} {heading}")
     return values(claim, evidence, "", passage) or meaning(claim, evidence, whole) or drugs(claim, evidence, f"{passage} {heading}")

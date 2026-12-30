@@ -161,7 +161,7 @@ _NUMBER = re.compile(r"[+−-]?(?:\.\d+|\d+(?:[.,]\d+)*)%?")
 _TABLE_COMMON = set("a an the what which is are was were in of from for does do this that "
                     "table show shows list lists value values count how many much "
                     "with when should used use patient patients between after before during than and or to by on at as be "
-                    "it its there any".split())
+                    "it its there any has have had suggest suggests indicate indicates mean means count counts score scores point points".split())
 
 
 def _plain(text):
@@ -191,23 +191,71 @@ def _stems(text):
             if w not in _TABLE_COMMON}
 
 
+_NAME = re.compile(r"(?<![\w*])(?=[\w*/-]*[A-Za-z*])[A-Za-z*][\w*/-]*\d[\w*/-]*")
+
+
+def _numbers(text, known=""):
+    """The figures of a text. A plus sign is not needed to give a score of +60. A figure inside a name, as in CYP2C9 or *3/*3,
+    is no value where known has the same name."""
+    text, known = text.translate(_ON_LINE), known.translate(_ON_LINE)
+    return {n.lstrip("+") for n in _NUMBER.findall(_NAME.sub(lambda m: " " if m[0] in known else m[0], text))}
+
+
+def _in_its_column(asked, claimed, lines, row):
+    """Whether the claimed numbers can stand where the claim says. Only columns that its words tell apart are checked."""
+    cells = apex_claims.cells(lines[row])
+    values = [i for i in range(1, len(cells)) if _numbers(cells[i])]
+    if len(values) < 2 or not claimed:
+        return True
+    named, heads = asked - _stems(cells[0]), [apex_claims.cells(line) for line in lines[:apex_claims.heads(lines)] if "|" in line]
+    # A heading row can go without a cell above the row names.
+    fits = [[""] * (len(cells) - len(head)) + head for head in heads if len(head) in (len(cells), len(cells) - 1)]
+    if not fits:
+        return not any(named & _stems(cell) for head in heads for cell in head)
+    words = [set().union(*(_stems(head[i]) for head in fits)) for i in range(len(cells))]
+    told = [len(named & (words[i] - set.intersection(*(words[k] for k in values)))) for i in range(len(cells))]
+    best = max(told[i] for i in values)
+    there = set().union(*(_numbers(cells[i]) for i in values if told[i] == best), _numbers(cells[0])) if best else _numbers(lines[row])
+    return claimed <= there
+
+
+def _in_its_part(asked, lines, row):
+    """Two parts of a table can hold a row of one name, as a score and its short form do. The claim has to mean this one."""
+    def part(at):
+        above = next((lines[i] for i in range(at - 1, -1, -1) if "|" not in lines[i].strip().strip("|") and lines[i].strip()), "")
+        words = _stems(above)
+        return -len(words & asked), len(words - asked)
+    name = apex_claims.cells(lines[row])[0]
+    like = [i for i, line in enumerate(lines) if "|" in line and apex_claims.cells(line)[0] == name and i != row and apex_claims.cells(line) != apex_claims.cells(lines[row])]
+    return all(part(row) < part(i) for i in like)
+
+
 def _on_its_row(question, claim, hit, plain, span):
     """A small model may accept an unrelated row even on its verification pass.
 
     Insist that one row under the evidence names something the question asks about and holds the
-    claimed numbers. Other question words in the claim may stand in the title, columns or heading.
+    claimed numbers, in the column and the part of the table that the question names. Other question
+    words in the claim may stand in the title, columns or heading.
     """
     subject = _stems(question)
     repeated = subject & _stems(claim.text)
     lines = plain.split("\n")
-    around = _stems(" ".join([*lines[:2], hit.heading]))
-    numbers = set(_NUMBER.findall(claim.text))
+    top = apex_claims.heads(lines)
+    around = _stems(" ".join([*lines[:top], hit.heading]))
+    claimed = _numbers(claim.text, question)
+    asked = subject | _stems(claim.text)
+    if any(m[0] not in f"{question} {plain[slice(*span)]}" for m in _NAME.finditer(claim.text)):
+        return False                    # COL3 for a row that has LAN2, whatever other 3 stands in it
+    share = "%" in " ".join(lines[:top])
     start = 0
-    for line in lines:
+    for at, line in enumerate(lines):
         end = start + len(line)
         terms = _stems(line)
-        if (start < span[1] and span[0] < end and subject & terms and repeated <= terms | around
-                and numbers <= set(_NUMBER.findall(line))):
+        held = _numbers(line)
+        # "76%" of a row that has 76 under a heading in per cent.
+        numbers = {n[:-1] if share and n.endswith("%") and n not in held else n for n in claimed}
+        if (start < span[1] and span[0] < end and subject & terms and repeated <= terms | around and numbers <= held
+                and _in_its_column(asked, numbers, lines, at) and _in_its_part(asked, lines, at)):
             return True
         start = end + 1
     return False
@@ -224,7 +272,10 @@ def _problem(question, claim, hits):
     span = _span(claim.evidence, plain)
     if span is None:
         return "evidence is not an exact copy of one continuous part of its passage"
-    if set(_NUMBER.findall(claim.text)) - set(_NUMBER.findall(plain[slice(*span)])):
+    table = hit.content_type == "table"
+    missing = _numbers(claim.text, question) - _numbers(plain[slice(*span)])
+    if missing and not (table and "%" in " ".join(plain.split("\n")[:apex_claims.heads(plain.split("\n"))])
+                        and {n.rstrip("%") for n in missing} <= _numbers(plain[slice(*span)])):
         return "a number in text is missing from its evidence"
     if hit.content_type == "table" and not _on_its_row(question, claim, hit, plain, span):
         return "evidence is not the table row that the claim is about"

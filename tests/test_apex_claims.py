@@ -124,7 +124,7 @@ class Claims(unittest.TestCase):
                        ("Give a daily dose of 5 mg.", "Give 5 mg twice daily."), ("Repeat it monthly.", "Repeat it annually."),
                        ("Give 5 mg twice daily.", "Give 5 mg."), ("Warfarin is given at 5 mg twice daily.", both)], True)
         self.outcomes([("Give 5 mg two times a day.", "Give 5 mg twice daily."), ("Give 5 mg every day.", "Give 5 mg once daily."), ("Give 5 mg daily.", "Give 5 mg/day."),
-                       ("Repeat it annually.", "Repeat it every 12 months."), ("Repeat it every 6 months.", "Repeat it at 6-month intervals."),
+                       ("Repeat it annually.", "Repeat it every 12 months."), ("It is a loss of 5% of weight in a year.", "It is a loss of 5% of weight in the past year."), ("Repeat it every 6 months.", "Repeat it at 6-month intervals."),
                        ("Give 30 mg monthly.", "Give 30 mg every 4 weeks."), ("Give 2.5 mg twice daily.", "Give 2.5 or 5 mg twice daily."),
                        ("The maximum daily dose is 80 mg.", "Give 40 mg twice daily (maximum 80 mg/day)."), ("The usual dose is 5 mg.", "The usual dose is 5 mg twice daily."),
                        ("Give 5 mg daily.", "amber 5 mg", "Therapy is with amber 5 mg daily."), ("It limits daily life.", "It limits daily activities."),
@@ -142,6 +142,26 @@ class Claims(unittest.TestCase):
                        ("Amber is advised for violet fever.", "amber is recommended today for violet fever", "Bed rest was used in 1948, but amber is recommended today for violet fever."),
                        ("Amber is advised for violet fever.", "amber is recommended for violet fever", "Although bed rest was used in 1948, amber is recommended for violet fever."),
                        ("Amber lowered deaths.", "In 2019, a trial showed that amber lowered deaths.")], False)
+
+    def test_a_result_stays_with_its_trial(self):
+        passage = "Patients came late. There was a 5% rise in bleeding. It was stopped after the results of the AMBER UP trial. In AMBER UP, bleeding was rare."
+        self.outcomes([("Bleeding rose by 5% in the AMBER UP trial.", "a 5% rise in bleeding", passage)], True)
+        self.outcomes([("Bleeding was rare in the AMBER UP trial.", "bleeding was rare", passage), ("Bleeding rose by 5% in that trial.", "a 5% rise in bleeding", passage),
+                       ("Bleeding rose by 5% in the VIOLET-2 trial.", "a 5% rise in bleeding", "VIOLET 2 enrolled few. There was a 5% rise in bleeding.")], False)
+
+    def test_a_name_or_a_flowchart_label_is_no_statement(self):
+        chart = "Amber fever is common. In the figure: Amber fever; unstable; stable; Avoid violet; Give green; Consult"
+        self.outcomes([("Violet is an option in amber fever.", "Violet", "Amber fever needs care. Violet"), ("Violet is given in amber fever.", "Avoid violet", chart),
+                       ("Green is a choice in stable amber fever.", "Amber fever; unstable; stable; Avoid violet; Give green", chart),
+                       ("Stable amber fever is seen by a consultant.", "stable; Avoid violet; Give green; Consult", chart),
+                       ("Amber fever is unstable or stable.", "Amber fever; unstable; stable", chart)], True)
+        self.outcomes([("Amber fever is frequent.", "Amber fever is common.", chart), ("The count for amber is 3.", "amber | 3")], False)
+
+    def test_a_choice_stays_a_choice(self):
+        choice = "Either slow amber or emergency surgery is recommended."
+        self.outcomes([("Slow amber is recommended.", choice), ("Surgery is recommended.", "either slow amber, or emergency surgery, is recommended")], True)
+        self.outcomes([("Slow amber or surgery is recommended.", choice), ("Slow amber is one option.", choice), ("Slow amber is advised.", "Slow amber is recommended."),
+                       ("It is felt on both sides.", "It is felt on either side.")], False)
 
     def test_one_medicine_does_not_stand_for_another(self):
         self.outcomes([("Epinephrine is first.", "Norepinephrine is first."), ("Norepinephrine is first.", "Epinephrine is first."),
