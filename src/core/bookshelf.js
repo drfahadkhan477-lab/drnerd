@@ -219,6 +219,34 @@ function search(ix, query, limit) {
 /* A table answers with a row, and other text with a sentence. */
 const sentences = p => p[3] === 1 ? p[6].split('\n').slice(1) : p[6].replace(/([.!?\]])\s+(?=[A-Z(\u2022])/g, '$1\n').split('\n');
 
+/* A recall card is a gap in a complete sentence from this passage. Keep
+   numbers, units and comparison signs together. Never supply distractors. */
+function recall(p, heading = '') {
+  if (p[3] !== 0) return [];
+  const cards = [], used = new Set(), visible = heading.toLowerCase();
+  const skip = /^(?:between|without|because|another|therefore|however|following|including|usually|patients?|figure|table|chapter|section|during|should|these|those|which|through|although|before|after|either|within|treatment|associated)$/i;
+  for (const line of sentences(p)) {
+    const text = line.trim();
+    if (text.length < 28 || text.length > 320 || /[|\t]/.test(text) || !/[.!?]$/.test(text)) continue;
+    const words = text.match(/[A-Za-z]+/g) || [];
+    if (words.length < 6) continue;
+    const lower = text.toLowerCase();
+    const candidates = words.filter(word => word.length >= 6 && !skip.test(word));
+    candidates.sort((a, b) => b.length - a.length);
+    for (const word of candidates) {
+      const key = word.toLowerCase(), at = lower.indexOf(key);
+      if (visible.includes(key) || used.has(key) || at !== lower.lastIndexOf(key)) continue;
+      const before = text.slice(0, at), after = text.slice(at + word.length);
+      if (!/\s$/.test(before) || !/^[\s,.;:!?]/.test(after) || /\d\s*$/.test(before)) continue;
+      cards.push({ before, word, after });
+      used.add(key);
+      break;
+    }
+    if (cards.length === 3) break;
+  }
+  return cards;
+}
+
 function answer(ix, query, limit) {
   if (ix.references.has(referenceKey(query))) return [];
   const typed = Array.from(new Set(tok(query)));
@@ -314,6 +342,6 @@ const save = text => within('readwrite', s => s.put(text, 'text'));
 const load = () => within('readonly', s => s.get('text')).then(v => v === undefined ? null : v);
 const clear = () => within('readwrite', s => s.clear());
 
-root.Bookshelf = { read, job, step, search, answer, short, words, excerpt, marked, save, load, clear, DB };
+root.Bookshelf = { read, job, step, search, answer, recall, short, words, excerpt, marked, save, load, clear, DB };
 
 })(typeof window !== 'undefined' ? window : this);
