@@ -263,6 +263,9 @@ const palettes = css => {
     // The pages run in sequence. Pause Home before comparing its label widths
     // so each render starts at the initial rhythm and stays there.
     await page.evaluate(() => { if (!atlasPaused) toggleAtlasMotion(); });
+    /* Home picks its pearl when the notes have come from their database, after a boot in which the rhythm drew as many random
+       numbers as it had frames: not the same count in both. Each picks again from the start of the sequence, so both show one pearl. */
+    if (!await page.evaluate(`(${SEED})(); pearlCurrent = null; pearlPicked = null; pearlSkips = 0; render(); !!pearlCurrent`)) throw new Error('Home has no pearl to compare');
     await page.addStyleTag({ content: FREEZE });
     await quiet(page);
     return { ctx, page };

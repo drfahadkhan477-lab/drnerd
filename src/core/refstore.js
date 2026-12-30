@@ -305,13 +305,17 @@ function telling(changes) {
 /* The page holds this array and reads it at every turn, so it is filled again and never exchanged. */
 function fill(next) { if (next === mem) return; mem.length = 0; for (const n of next) mem.push(n); }
 /* The list as the database has it, with this window's changes over it, and then what other windows are still saving, which
-   was in the old one. applied: what of that the database had already. */
+   was in the old one. applied: what of that the database had already. → whether the page's list is
+   another now: what was taken before from what a window wrote down is not to be drawn again when the database has it. */
 function rebase(stored, applied) {
-  const next = restoring() ? mem : apply(stored, pending());
+  const next = restoring() ? mem : apply(stored, pending()), before = mem.slice();
   rebased(stored); fill(next);
   taken = Object.create(null); holds = Object.create(null);
-  if (restoring()) return;
+  if (restoring()) return false;
   for (const j of waiting()) if (!(applied && applied[j.who] >= j.seq)) takeFrom(j);
+  if (before.length !== mem.length || before.some((n, i) => !same(n, mem[i]))) return true;
+  fill(before);
+  return false;
 }
 
 /* This window's changes written down. all: past PENDING_MAX too, when there is nowhere else for them; then it must leave
@@ -463,7 +467,7 @@ async function commit() {
       };
       /* No meta where there had been one: the database was emptied underneath. That is not every note deleted. */
       if (whole || !disk || disk.rev === rev) return put();
-      then(kv.get(NOTES), held => { takeSeed(disk); rebase(tidy(Array.isArray(held) ? held : []), disk.applied); rev = disk.rev; took = true; put(); });
+      then(kv.get(NOTES), held => { takeSeed(disk); took = rebase(tidy(Array.isArray(held) ? held : []), disk.applied); rev = disk.rev; put(); });
     });
   });
   flight = 0;
@@ -485,7 +489,7 @@ async function refresh() {
     then(kv.get(META), disk => {
       if (!disk) { empty = rev !== null; return; }
       if (disk.rev === rev) return;
-      then(kv.get(NOTES), held => { if (!Array.isArray(held)) return; takeSeed(disk); rebase(tidy(held), disk.applied); rev = disk.rev; took = true; });
+      then(kv.get(NOTES), held => { if (!Array.isArray(held)) return; takeSeed(disk); took = rebase(tidy(held), disk.applied); rev = disk.rev; });
     });
   });
   if (took) tell(changed);

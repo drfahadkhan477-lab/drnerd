@@ -624,6 +624,18 @@ const left = dev => Array.from(dev.ls.keys()).filter(k => k.startsWith('accsap12
     ok('a day without the database does not fill it either', b.REF.length === 1138 && dev.size() < keep + 1000 && (b.add('That day', 'x'), b.warned === 0) && dev.size() < keep + 2000, dev.size() + ' bytes');
   }
 
+  head('what the page is told');
+  {
+    const dev = oldDevice(); await boot(dev, { seed: SEED });
+    const a = await relaunch(dev, { seed: SEED }), b = openWindow(dev, { seed: SEED }); await b.ready; await idle(dev);
+    let was = b.changes; const n = a.add('From beside', 'x'); await idle(dev);
+    const held = b.REF.find(x => x.id === n.id), one = b.changes - was;
+    was = b.changes; a.edit(n.id, { body: 'y' }); await idle(dev); a.del(n.id); await idle(dev);
+    ok('a save of another window\'s is told once, not again when the database has it, and the note stays the one the page holds', one === 1 && !!held && b.changes - was === 2 && !b.REF.some(x => x.id === n.id), `${one}, then ${b.changes - was}`);
+    b.hears = false; was = b.changes; a.add('Unheard', 'x'); await idle(dev); b.R.catchUp(); await idle(dev);
+    ok('and one that is first seen in the database is told', b.changes - was === 1 && b.REF.some(x => x.title === 'Unheard'), String(b.changes - was));
+  }
+
   head('any order of saves, windows closed and databases refused');
   {
     /* What a reader did is kept beside what the device has: a note written and never deleted is there; the last text it was given is in some
