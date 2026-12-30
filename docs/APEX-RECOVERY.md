@@ -84,7 +84,9 @@ reranker, and E as the server
 runs it, with medical word variants and what `--second` and `--keep` say. For each it gives recall at 1, 3, 5 and
 10, MRR, nDCG, how often the first hit is in the expected chapter and on a right page,
 right tables, times, and how many answerable and unanswerable questions pass the lowest score. The
-second also sends questions through `/ask`. The third turns the book's own sentences into
+second also sends questions through `/ask` and counts the citations that name a passage of the index exactly, last
+page included, and those that name one that holds the answer. Neither count says that a claim follows from its passage:
+read the claims for that. The third turns the book's own sentences into
 false claims by rule and counts how many the answer checks let through. It asks no model.
 
 The question file is yours and private. Each entry has `question`, `topic`, `kind` and

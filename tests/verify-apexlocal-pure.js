@@ -61,8 +61,12 @@ const parse = over => L.parse(Object.assign({}, answered, over));
     { citations: [{ ...citation, page_label: '8 or 9' }] }, { status: 'insufficient_evidence' }, { status: 'other' }];
   const kept = bad.filter(b => parse(b) !== null);
   ok('a missing, repeated, mismatched or invalid reference withholds the answer', !kept.length, kept.length + ' of ' + bad.length + ' let through');
-  ok('nothing found has no reference and none of the model\'s prose',
-    same(parse({ status: 'insufficient_evidence', answer: 'Prose', citations: [] }), { answer: 'The indexed references do not establish an answer.', sources: [] }));
+  /* The reason and the separate claims came later. Neither may turn a refusal into an answer, or put a claim beside it. */
+  ok('nothing found has no reference and none of the model\'s prose, whatever the reason given',
+    [undefined, null, 'no_evidence', 'not_answered', 'failed_check', 'a later reason'].every(withheld =>
+      same(parse({ status: 'insufficient_evidence', answer: 'Prose', citations: [], withheld, statements: [{ text: 'Prose', ref: 1, part: 'answer' }] }),
+        { answer: 'The indexed references do not establish an answer.', sources: [] })) &&
+    same(parse({ withheld: null, statements: [{ text: 'Other prose', ref: 1, part: 'answer' }] }), parse({})));
 }
 
 head('what it draws');

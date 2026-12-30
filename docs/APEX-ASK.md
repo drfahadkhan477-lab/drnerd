@@ -28,7 +28,8 @@ Use `ollama list` to identify a model installed on the same computer.
 Prefer your local MedGemma 2 build when it supports structured JSON output.
 Use its actual installed tag. Disable cloud functionality on the **Ollama
 server** before private use. For example, start it with
-`OLLAMA_NO_CLOUD=1 ollama serve` after stopping any other instance. Do not
+`OLLAMA_NO_CLOUD=1 LLAMA_ARG_CACHE_RAM=256 ollama serve` after stopping any other instance.
+The second setting stops Ollama from keeping up to 8 GB of old prompts, which ended the model on a 16 GB computer. Do not
 enable prompt logging. The API uses a fixed loopback address, ignores proxy
 variables, refuses redirects and checks model information for remote tags.
 The model server itself must be trusted. Nothing here pulls a model.
@@ -288,8 +289,8 @@ claim is about; that check can miss an alias or a row that runs over several lin
 The server also refuses a claim whose value has another unit than its evidence, loses or adds
 a "per kg", "per m²" or "per hour", or is given at another frequency, also where a number is
 written as a word. It refuses one that turns a limit round, gives advice against as advice
-for, drops, adds or moves a "not", gives a rise as a fall, or names a medicine that its
-passage does not or that takes the place of the evidence's own (`tools/apex_claims.py`).
+for, drops, adds or moves a "not", gives a rise as a fall, tells what was done "in 1948" as if
+it were done today, or names a medicine that its passage does not or that takes the place of the evidence's own (`tools/apex_claims.py`).
 A claim that leaves out "twice daily" beside a dose, or gives one medicine the dose of
 another in the same sentence, can still pass.
 When a claim fails, the model is told why and may try once more under the same checks. A claim

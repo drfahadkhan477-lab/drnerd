@@ -37,6 +37,7 @@ class Run(unittest.TestCase):
                 "tailscale" if "--https=" in text else "apex")
             if name == "ollama":
                 self.assertEqual(options["env"]["OLLAMA_NO_CLOUD"], "1")
+                self.assertEqual(options["env"]["LLAMA_ARG_CACHE_RAM"], "256")
             child = real(command if command and name == "apex" else SLEEP)
             self.alive.append((name, child, text))
             up.add(name)
