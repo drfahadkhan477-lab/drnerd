@@ -13,7 +13,7 @@
                            the new list and removes the previous copy together.
      load()                the list of what is kept, or null
      blob(list, i)         picture i as a Blob
-     names(list)           a Map from a name to the numbers of its pictures, in page order
+     names(list, book)     if a book is given, keep only its exact label and printed page pairs. Returns a Map from a name to the numbers of its pictures, in page order
      called(text, map)     the names in map that the text calls: "Figs. 12.3 and 12.4", "eTable 10.1"
      clear()
 
@@ -145,9 +145,18 @@ const blob = (list, i) => within(db => run(db, 'readonly', (l, p) => p.get(pictu
   .then(b => { if (!b) throw new Error('The picture is not on this device.'); return new Blob([b], { type: list.type }); });
 const clear = () => within(db => run(db, 'readwrite', (l, p) => { l.clear(); p.clear(); }));
 
-function names(list) {
-  const m = new Map();
-  list.pics.forEach((p, i) => { if (m.has(p[0])) m.get(p[0]).push(i); else m.set(p[0], [i]); });
+function names(list, book) {
+  const m = new Map(), pages = new Map();
+  if (book) for (const p of book.passages) {
+    if (!p[3] || !p[4]) continue;
+    if (!pages.has(p[4])) pages.set(p[4], new Set());
+    pages.get(p[4]).add(p[2]);
+  }
+  list.pics.forEach(([name, page], i) => {
+    if (book && (!pages.has(name) || !pages.get(name).has(page))) return;
+    if (!m.has(name)) m.set(name, []);
+    m.get(name).push(i);
+  });
   return m;
 }
 const CALL = /\b(e?)(Tables?|Fig(?:ure)?s?)\.?\s+((?:e?\d+[A-Z]?\.\d+[A-Z]?(?:(?:\s*(?:,|and|to|through|or|&|-|–))+\s*(?=e?\d))*)+)/g;
