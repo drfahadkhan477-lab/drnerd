@@ -166,6 +166,37 @@ const says = f => { try { f(); return ''; } catch (e) { return e.message; } };
   const off = h => [/data-i="-?\d+" disabled>Previous/.test(h), /data-i="\d+" disabled>Next/.test(h)].join();
   ok('the way to the passage before stops at the first, and to the one after at the last', off(first) === 'true,false' && off(tab) === 'false,false' && off(end) === 'false,true', [first, tab, end].map(off).join(' '));
 
+  head('offline passage recall');
+  const practice = state({ open: 0, q: 'amber', book: { ...book, passages: [
+    [0, 0, '11.e2', 0, '', 0, 'The amber pendulum swings between two posts. The violet compass points toward a <lamp>.'],
+    BOOK.passages[3]
+  ] } });
+  const lesson = () => Scr.screenHtml(practice, kit);
+  const study = { state: () => practice, kit: () => kit, render() {}, top() {} };
+  ok('only eligible prose offers a quiz', lesson().includes('Quiz me on this passage') && !/bookQuiz/.test(tab + end));
+  Scr.quiz(study, 'start');
+  ok('the question hides the word and passage while keeping the page', !/pendulum|violet/.test(lesson()) &&
+    /11.e2/.test(lesson()) && /read by machine/.test(lesson()));
+  Scr.quiz(study, 'reveal');
+  ok('reveal restores the term in its original sentence', lesson().includes('The amber <mark>pendulum</mark> swings'));
+  Scr.quiz(study, 'again');
+  ok('a missed prompt moves behind the next one and imported markup stays text',
+    !/pendulum|<lamp>/.test(lesson()) && /&lt;lamp&gt;/.test(lesson()));
+  Scr.quiz(study, 'reveal');
+  Scr.quiz(study, 'known');
+  ok('the missed prompt comes back hidden', /amber/.test(lesson()) && !/pendulum/.test(lesson()));
+  Scr.quiz(study, 'reveal');
+  Scr.quiz(study, 'known');
+  ok('finishing returns to the same passage and keeps the search', practice.open === 0 && practice.q === 'amber' &&
+    !practice.quiz && /pendulum/.test(lesson()));
+  Scr.quiz(study, 'start');
+  Scr.open(study, 1);
+  ok('turning the page drops recall state', !practice.quiz && !/bookQuiz/.test(lesson()));
+  ok('short fragments and numeric cells produce no prompts', !bs.recall([0, 0, '1', 0, '', 0, 'Too short. 2 | 5']).length);
+
+  const clue = [0, 0, '12', 0, '', 0, 'The amber pendulum swings between two posts.'];
+  ok('the citation cannot give away the answer', bs.recall(clue, 'Pendulum')[0].word === 'swings');
+
   head('its pictures');
   const album = { title: BOOK.title, type: 'image/webp', at: 0, pics: [['Table 2.1', '21', 80, 60, 1, ''], ['2-4', '22', 80, 60, 1, ''], ['Figure 1.2', '9', 80, 60, 1, ''], ['Figure 1.2', '10', 80, 60, 1, ''], ['eFigure 1.4', '9.e1', 80, 60, 1, ''],
     ['Figure 1.5', '11', 80, 60, 1, ''], ['Figure 1.6', '11', 80, 60, 1, '']] };
@@ -227,7 +258,7 @@ const says = f => { try { f(); return ''; } catch (e) { return e.message; } };
   head('and nothing else is handed it');
   const page = blankComments(read('app/systole.html'));
   const lines = page.split('\n').filter(l => /\bBOOK\b|\bBOOK_ENV\b|\bBookshelf\b|\bFigureshelf\b/.test(l));
-  ok('the page names the book only in its own section and in the actions that call it', lines.length === 13 && lines.every(l => /^(const BOOK|function buildBook|function mountBook|  syncApexBrain:|  book\w+:|  goBook:)/.test(l)), lines.length + ' lines');
+  ok('the page names the book only in its own section and in the actions that call it', lines.length === 14 && lines.every(l => /^(const BOOK|function buildBook|function mountBook|  syncApexBrain:|  book\w+:|  goBook:)/.test(l)), lines.length + ' lines');
   const others = ['src/app', 'src/core', 'src/lab', 'src/ui', 'src/worker'].flatMap(d => fs.readdirSync(path.join(__dirname, '..', d)).filter(f => f.endsWith('.js')).map(f => d + '/' + f))
     .filter(f => !/(book|figure)(shelf|screen)\.js$/.test(f)).filter(f => /\bBOOK\b|Bookshelf|Figureshelf|systole-(book|figures)/.test(blankComments(read(f))));
   ok('and no other module names it, so Apex and the backup have no way to it', !others.length, others.join(', '));
