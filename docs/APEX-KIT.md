@@ -24,6 +24,24 @@ every passage, citation field and vector with the original, without Chroma.
 Conversion preserves the vectors and available citations. Missing locations
 still need the review workflow below. Update any saved archive path.
 
+### Which version is this?
+
+```sh
+python apex-api.pyz version
+```
+
+It prints the source commit and the build's label. `"intact": true` means that
+no program file has changed since the kit was built. `"changed": true` means
+that the kit was built from files that were never committed.
+
+### Upgrade, and go back
+
+Give each kit its own folder and each index its own file name. Copy your
+`apex.json` into the new folder and change the index path there. Stop the old
+server with `stop apex.json` before you start the new one. To go back, stop
+the new one and start the old folder with its own settings file. Nothing in
+the old folder or index is changed by an upgrade.
+
 ## 1. Check a local model
 
 Install Python 3.12, Ollama and a local chat model that supports structured
