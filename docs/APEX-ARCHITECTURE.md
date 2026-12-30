@@ -65,6 +65,12 @@ A bank question is refused as evidence in grounded mode, which withholds the key
 | `claude` | `hosted` | yes | yes |
 | `local` | `local` | no | no |
 
+**A row here is not a provider in use.** The owner's choice of December 2026 is Gemini alone for live work
+([roadmap](ROADMAP-NOTES.md), A1). `claude` is listed because its adapter, relay route and fixture checks stay in the app, and
+`hosted` is the one route `ApexSharing` accepts for it. Its capabilities are what the adapter carries on fixtures: it has not been
+validated live. The contract neither selects nor enables it. That still takes the site's own secret, the owner connecting it, and the
+approval `ApexSharing` asks for.
+
 A context can turn a capability off. It cannot turn one on, or say that a provider is private.
 
 `outbound(input)` validates again and returns what that provider may be given: the reduced `context`, the `classes`

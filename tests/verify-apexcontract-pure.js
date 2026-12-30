@@ -279,6 +279,12 @@ head('the shapes the app writes today are these');
   ok('the label ApexSharing puts on a turn is the one a message carries', !!asked && same(origin, GEMINI) && V({ conversation: { messages: [user('a', origin)] } }).ok === true);
   ok('its classes are ApexSharing\'s, each accepted there and no other', C.CLASSES.length === 4 && C.CLASSES.every(k => safely(() => typeof share.guard('gemini', 'direct', null, [k]) === 'function', false)) && safely(() => { share.guard('gemini', 'direct', null, ['learner']); return false; }, true));
 
+  /* Whether each provider and route may be asked about at all is ApexSharing's to say. The contract names no cloud connection of its own. */
+  const pairs = [].concat(...['gemini', 'claude', 'local', 'other'].map(p => ['direct', 'hosted', 'local'].map(route => [p, route])));
+  const shares = pairs.filter(([p, route]) => { let put = false; const at = { bank, provider: p, route, grounded: false }; ApexSharing.create(() => at, () => { put = true; }).request(); return put; }).map(x => x.join(' '));
+  const clouds = pairs.filter(([id, route]) => V({ provider: { id, route } }).ok === true && O({ provider: { id, route }, learner: {} }).withheld.length === 1).map(x => x.join(' '));
+  ok('the cloud connections are the three ApexSharing will ask about, and no other: Gemini by a key or the relay, Claude by the relay alone', same(shares, ['gemini direct', 'gemini hosted', 'claude hosted']) && same(clouds, shares), clouds.join(', '));
+
   const hist = [user('Why?', origin)], st = ApexTurn.state();
   st.hits = [{ kind: 'r', id: 'n1', title: 'Invented valve note', passage: NOTE.passage, publication: '', attribution: 'a1b2c3', clipped: true }, { kind: 'q', id: 'ZZ_7', ch: 'Invented chapter', n: 7, clipped: false }];
   const noop = () => {};
