@@ -119,7 +119,9 @@ chunk text local. Use `chunk.citation()` for metadata without the passage.
 
 The index scores chunk text with BM25 and scans supplied vectors for positive
 cosine similarity. The similarity threshold filters only dense candidates.
-Reciprocal rank fusion merges both lists. An optional local
+Reciprocal rank fusion merges both lists. Of passages that print the same
+text under the same heading only the best placed is kept. Passages that differ by a word,
+a figure or a sign are both kept, because they can say the opposite. An optional local
 `rerank(query, candidates)` returns one finite score per candidate in input
 order, higher first in the final ranking. The caller must evaluate thresholds
 on representative data. A ranked hit alone cannot establish support for a

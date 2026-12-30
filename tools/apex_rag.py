@@ -160,16 +160,20 @@ class HybridIndex:
         return scores
 
     def _distinct(self, order):
-        """Keep the better placed of two passages that are nearly the same words."""
-        kept, seen = [], []
+        """Keep the better placed of two passages that print the same text under the same heading.
+
+        Only a copy is dropped. Passages one word, figure or sign apart can say the opposite: "should" and "should not", 5 mg
+        and 50 mg, < and \u2265. Both must be found, or the model that answers never sees that they disagree.
+        """
+        kept, seen = [], set()
         for i in order:
             chunk = self.chunks[i]
-            terms = Counter(plain_words(chunk.text))
-            if not any(kind == chunk.content_type and
-                       (terms & other).total() >= 0.9 * max(terms.total(), other.total())
-                       for kind, other in seen):
+            # Spacing and a word divided to fit its line are the page's, not the text's.
+            text = " ".join(re.sub("\xad\\s*", "", chunk.text).split())
+            printed = chunk.content_type, chunk.chapter, chunk.section, chunk.table_id, chunk.figure_id, text
+            if printed not in seen:
                 kept.append(i)
-                seen.append((chunk.content_type, terms))
+                seen.add(printed)
         return kept
 
     def search(self, query: str, *, vector: Vector | None = None, limit: int = 5,
