@@ -42,16 +42,26 @@ Each opens when the owner accepts the one before it. "There now" is what a task 
 
 ### 1. Evaluation laboratory
 
-*Roadmap A3 and A5.* Fix a benchmark and measure today's retrieval, abstention and citations. No retrieval change.
+*Roadmap A3 and A5.* Make the measurements mean what they say, fix a benchmark, then measure today's retrieval, abstention and citations. No
+retrieval change.
 
-- **There now:** `tools/apex_evaluate.py` measures five searches: recall at 1, 3, 5 and 10, MRR, nDCG, right chapter, page and table, times, and
-  how many answerable and unanswerable questions pass the score. With a model it checks citations. `tools/apex_grounding.py` counts false claims let
-  through. For the app's search, `tests/verify-apex-retrieval-pure.js` and `tests/fixtures/apex-grounding/`.
-- **Missing:** results by topic and kind, which each question already carries and the report leaves out; the commit, and a fingerprint of the
-  index and of the question file, in the report; partly answerable questions; figures counted apart from tables; abstention as precision and
-  recall; an invented benchmark that runs without the owner's book.
-- **Done when:** the same command on the same inputs gives the same scores twice; the invented benchmark is in the repository; the owner's private
-  one is run by the owner and reported in counts alone; the questions were frozen before any search was tuned on them.
+- **There now:** `tools/apex_evaluate.py` runs five searches and reports ranks, right chapter, page and table, times, and how many answerable and
+  unanswerable questions pass the score. With a model it checks citations. `tools/apex_grounding.py` counts false claims let through. For the app's
+  search, `tests/verify-apex-retrieval-pure.js`; for answers, `tests/fixtures/apex-grounding/`.
+- **Repair first, or the baseline misleads.** Each was seen on invented passages:
+  - `recall_at_k` is the share of questions with *any* right passage in the first k. One of three found scores full marks. Call it a hit
+    rate, and report recall beside it.
+  - `ndcg_at_10` counts near copies that the search removes on purpose, so a faultless result with one copy removed scores 0.613.
+  - A loose answer key gives full marks when the passage saying "should not" was dropped and the one saying "should" was kept. Keys for
+    contrast pairs must say which one is right, and a key that matches both sides of a pair is refused.
+  - The report leaves out the topic and kind each question carries, the commit, the number of passages, and which index and questions it read.
+- **Missing:** partly answerable questions; figures counted apart from tables; abstention as precision and recall; an invented benchmark that
+  runs without the owner's book. The app's own benchmark returns every expected note first, so it guards against loss and cannot show a gain:
+  it needs harder cases.
+- **In this order:** (a) the repairs and the invented benchmark, which any session can do; (b) the owner's private questions, run by the
+  owner and reported in counts; (c) live answers from Gemini, closed until the owner sets a key and a request limit.
+- **Done when:** the same inputs give the same scores twice; an injected ranking fault, dropped "not" and wrong page each lower the score meant to
+  show it; the questions were frozen before any search was tuned on them; (a) and (b) are reported. (c) does not hold the gate.
 
 ### 2. Retrieval correction
 
@@ -59,34 +69,57 @@ Each opens when the owner accepts the one before it. "There now" is what a task 
 
 - **Known, not fixed:** `HybridIndex._distinct()` keeps one of two passages whose words are nine tenths the same. On invented passages it dropped
   "should not be started" as a copy of "should be started", and 50 mg as a copy of 5 mg. Counting the medical `words()` there instead
-  is not a repair: it told a pair of short sentences apart and still dropped the same change in a long one. How often it happens in the real index is not measured.
+  is not a repair: it told a pair of short sentences apart and still dropped the same change in a long one. How often it happens in the real index
+  is not measured.
+- **Why it comes first:** the answering model is told to give no claim when passages disagree. With one side dropped it never sees the disagreement.
 - **Then:** abbreviations, negation and qualifiers, the reranker's threshold, page and passage identity.
 - **Done when:** each change has its failing case, its effect by topic, what got worse, abstention and time. A change without a measured gain
-  is not kept.
+  is not kept, except one that stops an unsafe result and makes nothing else worse.
 
 ### 3. Answer quality
 
 *Roadmap A3 and A4.* Score clinical correctness, support by the cited passage, and teaching as three separate results.
 
-- **There now:** the rubric and offline scorer in [APEX.md](APEX.md), "Repeatable answer evaluations". A live run needs the owner's key and
-  their limit on requests.
+- **There now:** the rubric and offline scorer in [APEX.md](APEX.md), "Repeatable answer evaluations".
 - **Cases to cover:** STEMI and NSTEMI; HFrEF and HFpEF; aortic stenosis and sclerosis; atrial fibrillation and flutter; acute and chronic;
   negation; raised and lowered; values, units, doses and frequency; conflicting sources; questions with no answer in the source.
+- **True to the book is not up to date.** A textbook edition is fixed and guidelines move. An answer can be fully supported and superseded. Score
+  it as its own result, with the guideline, its year and the edition, and show the reader the edition an answer comes from.
 - **Done when:** the owner, or a clinician they name, has judged correctness against criteria written beforehand and without knowing which
-  setup gave the answer. Disagreements are recorded, not averaged.
+  setup gave the answer. Some answers are judged twice to show how steady the judging is. Disagreements are recorded, not averaged. One confident
+  unsafe answer fails the gate, whatever the average.
 
 ### 4. Figures and tables
 
 - **There now:** `tools/apex_figures.py` and `src/core/figureshelf.js` find and show the book's pictures. No model is given one.
+- **Tables before pictures.** A table is text already and holds most doses and thresholds. Check first that a value keeps its row, column and unit.
 - **Decide first:** letting any model read a picture changes that boundary, and is the owner's decision even for a local model.
 - **Done when:** ECGs, angiograms, echocardiograms and trial figures are scored apart, and finding a picture apart from reading it. A reading keeps
   its page, figure name, method and uncertainty, and is never shown as the book's own words.
 
 ### 5. Adaptive teaching
 
-- **There now:** FSRS, the review log, `Calib`, `ApexSignals`, `Memory` and the weak list.
-- **Done when:** improvement shows on first tries at questions not seen before, against the owner's earlier rate. Repeated questions and time spent
-  do not count as learning. What was observed is stored and said apart from what was inferred, and the owner can correct it.
+*Roadmap S9.* Much of this exists. The gate is about showing that it teaches.
+
+- **There now:** FSRS, the review log, `Calib`, `ApexSignals`, `Memory`, the weak list, missed questions dealt again, look-alikes interleaved
+  (`src/core/confusable.js`), and readiness as a range over first tries.
+- **Missing:** viva practice with a mark scheme, and any evidence that practice chosen this way helps more than ordinary review.
+- **Done when:** the comparison was written down before it was run, on first tries at questions not seen before, with its range and the difficulty of
+  the chapters taken into account. Repeated questions and time spent do not count as learning. One learner's data can guide that learner and proves
+  nothing wider. What was observed is stored and said apart from what was inferred, and the owner can correct it.
+
+## For the owner to decide
+
+The agreed order above stands until the owner changes it. The December 2026 audit recommends:
+
+1. **An unsafe fault need not wait its turn.** One that can turn advice or a dose round, with a failing case in hand, may be repaired before its gate as
+   its own small PR, on the owner's word each time. `_distinct()` is the first candidate.
+2. **Gate 5 after gate 3.** Nothing in it needs figures, and its data takes weeks to gather. Gate 4 can follow or run beside it.
+3. **The context contract waits.** Using it in the app is in none of the gates, and gates 1 and 2 do not need it. Take it up in gate 3, when one question has
+   to reach both tutors the same way.
+4. **Live Gemini runs.** The [interactive map](ROADMAP.html) records offline work only for A2, A3 and A6. Gate 1(c), and the cloud half of gate 3, need the
+   owner's key and request limit.
+5. **Who judges.** Gate 3 needs the owner's time, or a clinician they name.
 
 ## Merging
 
