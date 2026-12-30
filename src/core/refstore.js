@@ -32,7 +32,7 @@
    opened afterwards finds no list and seeds the build's notes afresh; what is written there is taken in the same way when
    this one is opened again (folded says what of that copy had been taken before).
 
-   A RESTORE IS WHOLE: its list stands for all there is. With no database to put it in, that is written down with it (whole),
+   A RESTORE IS WHOLE: its list stands for all there is. Where no database takes it, that is written down with it (whole),
    or the next launch would put it together with the notes it was to replace.
 
    WITH NO DATABASE the changes stay in localStorage, over the older copy if it is still there. A database that answers
@@ -248,6 +248,7 @@ let kept = true;                              // whether the last save made with
    no change to what the database holds, and has to be said all the same, or that window would save it for good. */
 const told = new Map();
 let tellings = 0, flight = 0;                 // flight: the one a save now on its way to the database was
+let written = false;                          // whether what is written down now is a restore's whole list
 let undo = null;                              // the list a restore took the place of, and how many restores there had been
 let changed = null, failed = null;
 const lent = new Set();                       // the build's notes put in while there is no database: no part of a restore
@@ -308,7 +309,7 @@ function rebase(stored, applied) {
 /* This window's changes written down. all: past PENDING_MAX too, when there is nowhere else for them; then it must leave
    room for the progress record, or it is taken back and said to have failed. */
 function writeDown(all) {
-  const whole = usable === false && restoring();
+  const whole = restoring() && (usable === false || all || written);
   let left = whole ? mem.filter(n => !(lent.has(n.id) && untouched(n) && !printCards(n.recallSchedule))).map(n => ({ id: n.id, was: null, cards: null, now: n })) : pending();
   /* The build's notes on their way to the database: the next launch would seed them again. */
   if (usable !== false && seedV !== seedSaved) left = left.filter(c => !(c.now && untouched(c.now)));
@@ -318,6 +319,7 @@ function writeDown(all) {
   if (long && !all) { lsDrop(MINE); return false; }
   if (!lsSet(MINE, text)) { lsDrop(MINE); return false; }
   telling(whole ? pending() : left);
+  written = whole;
   if (!long) return true;
   const room = lsSet(MINE + '.room', '0'.repeat(ROOM));
   lsDrop(MINE + '.room');

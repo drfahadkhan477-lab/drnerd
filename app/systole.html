@@ -3373,8 +3373,8 @@ let storesChanged=false, storesDrawn=false;
 RefStore.onFailure(warnStorage);
 const notesAtLoad=REF.length;      // as the first draw had them: REF is the store's own array, filled before it is said to have changed
 RefStore.onChange(first=>{
+  if(first) REF=refSeedApply(RefStore.get(),RefSeed.last());       // before the drawing below: a save of its own says nothing more
   if(storesDrawn) adoptRefs(); else { REF=RefStore.get(); invalidateIndex(); }
-  if(first) REF=refSeedApply(REF,RefSeed.last());
   if(!storesDrawn&&REF.length!==notesAtLoad) storesChanged=true;
 });
 Store.onHydrate(()=>{

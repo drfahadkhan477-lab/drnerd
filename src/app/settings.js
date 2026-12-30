@@ -349,7 +349,7 @@ function openSettings(env,section='reading'){
       <dl class="set-facts" id="settingsDevice"></dl>
       <div class="set-actions"><button type="button" class="btn" data-action="exportMarkup">Export everything</button><button type="button" class="btn" data-action="exportMarkup" data-encrypted="true">Export encrypted backup</button><button type="button" class="btn" data-action="importMarkup">Import backup</button></div>
       <p>Progress, ink, notes and the review schedule live only on this device. Export a backup before clearing Safari's data or changing iPad. Reset progress is in Brain, under Progress.</p></section>
-    <footer><p>© 2026 Dr Fahad Khan, FCPS Cardiology. All rights reserved in the Systole app.</p></footer>`;
+    <footer>${window.SYSTOLE_PUBLIC===true?'<p><a href="legal/privacy.html">Privacy</a> · <a href="legal/terms.html">Terms</a> · <a href="legal/disclaimer.html">Medical disclaimer</a></p>':''}<p>© 2026 Dr Fahad Khan, FCPS Cardiology. All rights reserved in the Systole app.</p></footer>`;
   document.body.append(box);env.syncSettingsControls();env.refreshSettingsThemes();env.settingsApex();env.settingsDevice();env.settingsSpy(box);
   const stopSharing=box.querySelector('#stopApexSharing');
   if(stopSharing)stopSharing.onclick=()=>{

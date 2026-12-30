@@ -121,7 +121,7 @@ function openWindow(dev, o = {}) {
     NoteRecall: { keys: b => (b.match(/\[k\w+\]/g) || []) }, NoteReviews, FSRS, RefAssets: { sweep: b => { w.swept = b; } },
     saveJSON: (k, v) => { const s = root.Store.set(k, v); if (!s) w.warned++; return s; }, invalidateIndex() {}, md: t => t, todayISO: () => w.today || '2026-12-30', showShared() {} };
   R.onFailure(() => { w.warned++; });
-  R.onChange(first => { w.changes++; root.RefsScreen.adopt(env); if (first) w.REF = root.RefSeed.sync(w.REF, root.RefSeed.last(), seedEnv); });
+  R.onChange(first => { w.changes++; if (first) w.REF = root.RefSeed.sync(R.get(), root.RefSeed.last(), seedEnv); root.RefsScreen.adopt(env); });
   w.add = (t, b) => root.RefsScreen.addNote(t, b, 'tag', 'mine', env);
   w.edit = (id, patch) => root.RefsScreen.updateNote(id, patch, env);
   w.del = id => root.RefsScreen.deleteNote(id, env);
@@ -536,6 +536,15 @@ const left = dev => Array.from(dev.ls.keys()).filter(k => k.startsWith('accsap12
     ok('one that failed and was undone does not take another window\'s note with it', took === false && dev.notes().length === 11 && dev.notes().some(n => n.title === 'A moment before'), dev.notes().map(n => n.id).join());
   }
 
+  {
+    const dev = oldDevice(), w = await boot(dev, { seed: SEED }), other = await boot(dev, { seed: SEED }), BACKUP = [{ id: 'b1', title: 'From the backup', body: 'One' }];
+    w.hears = false; other.add('A moment before', 'Body'); await idle(dev);
+    w.o.refuse = m => m === 'readwrite' && 'QuotaExceededError';
+    const took = await w.restore(BACKUP.map(n => Object.assign({}, n))); w.edit('b1', { body: 'Edited' }); close(w);
+    const b = await relaunch(dev, { seed: SEED });
+    ok('with a database that refuses it, it is all there is at the next launch, edited since or not', took && b.REF.length === 1 && b.REF[0].body === 'Edited' && dev.notes().length === 1, `${took}, ${b.REF.map(n => n.title)}`);
+  }
+
   head('the largest library beside a full progress record');
   {
     /* As measured on the real one: 1,138 notes, 2.18 million characters; 639 cards and a year of days, about 123,000. */
@@ -585,10 +594,20 @@ const left = dev => Array.from(dev.ls.keys()).filter(k => k.startsWith('accsap12
 
   head('the page');
   {
+    /* Its own handler, run: the first time, the build's notes are in the list before anything is drawn from it. */
+    const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), at = src.indexOf('RefStore.onChange(first=>{'), body = src.slice(at, src.indexOf('\n});', at) + 4);
+    const run = (drawn, first) => { const log = [], list = [{ id: 'a' }]; let f = null, state = null;
+      const RefStore = { get: () => list, onChange: g => { f = g; } };
+      new Function('RefStore', 'RefSeed', 'refSeedApply', 'adopt', 'log', 'out', `let REF=[], storesChanged=false; const storesDrawn=${drawn}, notesAtLoad=0; const adoptRefs=()=>{ REF=RefStore.get(); log.push('draw '+REF.length); }, invalidateIndex=()=>{};\n${body}\nout(()=>[REF.length,storesChanged]);`)(RefStore, { last: () => 'seed' }, l => { l.push({ id: 's' }); log.push('seed'); return l; }, null, log, g => { state = g; });
+      f(first); return J([log, state()]); };
+    ok('heard late, the build\'s notes are in the list before it is drawn; heard in time, it says there is something to draw; and another window\'s save seeds nothing',
+      run(true, true) === J([['seed', 'draw 2'], [2, false]]) && run(false, true) === J([['seed'], [2, true]]) && run(true, false) === J([['draw 1'], [1, false]]), run(true, true) + run(false, true) + run(true, false));
+  }
+  {
     const { blankComments } = require('./_source.js');
     const page = blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8')), n = t => page.split(t).length - 1, at = t => page.indexOf(t);
     ok('the module is written into it once, above the line that first reads the notes', n('@@SLOT[src:src/core/refstore.js]@@') === 1 && at('@@SLOT[src:src/core/refstore.js]@@') < at('let REF = refSeedApply(loadJSON(REF_KEY, []), REF_SEED);') && at('let REF = refSeedApply(') > 0);
-    ok('it takes the notes when their store says they changed, brings the build\'s up to date only when the database has just been heard, and says when they could be kept nowhere', n('RefStore.onChange(first=>{') === 1 && n('if(first) REF=refSeedApply(REF,RefSeed.last());') === 1 && n('RefSeed.last()') === 1 && n('RefStore.onFailure(warnStorage);') === 1 && n('RefStore.ready()') === 1 && n('if(storesDrawn) adoptRefs(); else { REF=RefStore.get(); invalidateIndex(); }') === 1 && n('if(!storesDrawn&&REF.length!==notesAtLoad) storesChanged=true;') === 1 && at('const notesAtLoad=REF.length;') < at('RefStore.onChange(first=>{'));
+    ok('it takes the notes when their store says they changed, brings the build\'s up to date only when the database has just been heard, and says when they could be kept nowhere', n('RefStore.onChange(first=>{') === 1 && n('if(first) REF=refSeedApply(RefStore.get(),RefSeed.last());') === 1 && n('RefSeed.last()') === 1 && n('RefStore.onFailure(warnStorage);') === 1 && n('RefStore.ready()') === 1 && n('if(storesDrawn) adoptRefs(); else { REF=RefStore.get(); invalidateIndex(); }') === 1 && n('if(!storesDrawn&&REF.length!==notesAtLoad) storesChanged=true;') === 1 && at('const notesAtLoad=REF.length;') < at('RefStore.onChange(first=>{'));
     ok('and nothing in it reads or writes the older key', n("'accsap12.ref'") === 1 && n('localStorage.getItem(REF_KEY') + n('getItem(env.REF_KEY') === 0);
   }
 
