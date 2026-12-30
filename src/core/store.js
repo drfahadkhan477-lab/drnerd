@@ -640,7 +640,9 @@ function snapshot(key, map) {
   for (const k of Object.keys(map)) out[k] = Array.isArray(map[k]) ? map[k].slice() : map[k];
   return out;
 }
-const openSnap = snap => (typeof snap === 'string' ? JSON.parse(snap) : snap || {});
+/* The database takes a cycle, and json() has no text for one: a snapshot of such a map cannot be read back. It is then as if
+   nothing of the database had been seen, so what a save is put together with is kept and nothing is taken for deleted. */
+const openSnap = snap => { if (typeof snap !== 'string') return snap || {}; try { return JSON.parse(snap); } catch (_) { return {}; } };
 
 /* THE PRINT OF A MAP: for each entry, its list's items as [name, content], or one content where it is no list. An item is
    named by its id, or by its content where it has none, and is then written once. Contents are hashed, so a record of a
@@ -1445,8 +1447,14 @@ function mapFallback(key, value, replace) {
     /* With no record the copy is folded, unless it is a restore: that is the whole of it, whatever it could not say. */
     if (!markFellBack(key, whole && (said || isRestore))) return back();
     if (lsRaw(key) !== raw) { disown(); if (tries < COPY_TRIES) continue; return false; }
-    const text = json(kept);
-    try { device().setItem(key, text); } catch (_) { return back(); }
+    /* JSON itself, never json(): that answers "[object Object]" for a map with no text (a cycle, a toJSON that throws), and it
+       was written over a good copy and called saved. What cannot be written leaves the copy as it was. */
+    let text;
+    try {
+      text = JSON.stringify(kept);
+      if (typeof text !== 'string') return back();
+      device().setItem(key, text);
+    } catch (_) { return back(); }
     if (fellBack().indexOf(key) < 0) {
       try {
         if (prevRaw === null) device().removeItem(key);
