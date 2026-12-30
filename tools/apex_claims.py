@@ -33,14 +33,15 @@ _BEHIND = re.compile(r"[\s\w%\u00b2/]{0,12}?\s(?:(?P<up>or (?:more|greater|highe
                      r"(?P<down>or (?:less|fewer|lower|below|shorter|younger)))\b", re.I)
 
 _NOT = re.compile(r"\b(?:not|no|never|neither|nor|cannot|without|fail(?:s|ed)? to|lack(?:s|ed|ing)?|absen(?:t|ce)|none|un(?:likely|necessary|"
-                  r"changed|affected|related)|avoid(?:s|ed|ing|ance)?|contraindicat\w*|withh[eo]ld\w*|discourag\w*|ineffective|"
+                  r"changed|affected|related)|avoid(?:s|ed|ing|ance)?|refrain\w*|contraindicat\w*|withh[eo]ld\w*|discourag\w*|ineffective|"
                   r"inappropriate|harm(?:ful|s)?|discontinu\w*|stop(?:ped|ping)?|rather than|instead of|exclud\w*)\b|n[\u2019']t\b", re.I)
-_AGAINST = re.compile(r"\b(?:contraindicated|(?:is|are|remains?) (?:an? )?(?:\w+ )?contraindications?|avoid(?:s|ed|ing|ance)?|withh[eo]ld\w*|discourag\w*|harmful|inappropriate|"
+_AGAINST = re.compile(r"\b(?:contraindicated|(?:is|are|remains?) (?:an? )?(?:\w+ )?contraindications?|avoid(?:s|ed|ing|ance)?|refrain\w*|withh[eo]ld\w*|discourag\w*|harmful|inappropriate|"
                       r"(?:not|never|no longer|cannot|nor) (?:\w+ ){0,2}?(?:be |been )?(?:recommend\w*|indicat\w*|advis\w*|use\w*|given|"
                       r"administ\w*|start\w*|perform\w*|suitable|appropriate|safe)|should not|must not|class (?:III|3):? ?(?:harm|no benefit))\b", re.I)
 # "in the absence of contraindications" is no advice against, and no "not" of the statement it stands in.
+# "With or without fever" denies nothing either.
 _PROVISO = re.compile(r"(?:in the )?(?:absence of|without|with no|if no) (?:\w+ )?contraindications?(?: (?:exists?|(?:is|are) present))?|"
-                      r"(?:unless|if not) (?:\w+ )?contraindicated", re.I)
+                      r"(?:unless|if not) (?:\w+ )?contraindicated|with or without", re.I)
 # "No more than 5 mg" sets a limit, as "at most 5 mg" does. It denies nothing. "Not more than expected" does.
 _NEXT = r"(?=\W{1,3}(?:\d|(?:" + "|".join(_WORDS) + r")\b))"
 _LIMITS = ((re.compile(r"(?:\b(?:no|not) (?:more|greater|higher|longer|later|older|over) than\b|"

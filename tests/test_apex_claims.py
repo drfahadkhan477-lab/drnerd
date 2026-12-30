@@ -34,6 +34,8 @@ class Claims(unittest.TestCase):
                 ("Amber increases survival.", "Amber reduces mortality."),
                 ("Mortality is lower with amber.", "Survival is higher with amber."),
                 ("Violet can cause a dangerous fall in pressure.", "Violet and other drugs may produce profound hypotension in block."),
+                ("Avoid racing for 3 months.", "Patients are advised to refrain from racing for 3 months."),
+                ("Harbor disease begins with fever.", "Harbor disease begins with fever, with or without chills."),
                 ("Harbor disease weakens the pump.", "Harbor disease weakens the pump and may cause shock."),
                 ("Violet lowers preload.", "Violet, like other nitrates, lowers preload."),
                 ("Survival was not better with amber.", "Amber did not improve survival."),
@@ -67,6 +69,7 @@ class Claims(unittest.TestCase):
                 ("evidence cut after its not", "Amber can be used in block.", "be used in block", "Amber should not be used in block."),
                 ("up for down", "Amber increases mortality.", "Amber reduced mortality.", None),
                 ("up for down", "Amber lowers survival.", "Amber increases survival.", None),
+                ("dropped refrain", "Patients are advised to race for 3 months.", "Patients are advised to refrain from racing for 3 months.", None),
                 ("warning left out", "Nitrates can lower preload in block.", "Because they lower preload, nitrates may produce profound hypotension in block.", None),
                 ("warning left out", "Amber is an agent for block.", "Amber is an agent for block that needs caution.", None),
                 ("another drug", "Verapamil slows the rate.", "The agent slows the rate.", None)]:

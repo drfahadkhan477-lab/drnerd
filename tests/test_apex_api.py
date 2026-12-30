@@ -261,6 +261,13 @@ class Ask(unittest.TestCase):
                 with self.subTest(question):
                     self.assertEqual(ask(question)["withheld"], "no_evidence")
             draft.assert_not_called()
+            # A trial that no passage names is not answered from one with a like name.
+            for name, printed, called in (("LANTERN-HEART-9", "", 0), ("LANTERN-HEART-9", " LANTERN-HF", 0),
+                                          ("LANTERN-HF", " LANTERN\u2013HF", 1), ("LANTERN-HF", " the LANTERN trial", 2)):
+                named = [replace(self.chunks[0], text=self.chunks[0].text + printed)]
+                with self.subTest(name, printed=printed), patch.object(HybridIndex, "search", return_value=named):
+                    ask(f"amber in the {name} trial")
+                    self.assertEqual(draft.call_count, called)
         self.model.draft.return_value = {"claims": []}
         self.assertEqual(ask("amber")["withheld"], "not_answered")
         self.model.draft.return_value = {"claims": [self.claim, dict(self.claim, text="Amber holds three.")]}
