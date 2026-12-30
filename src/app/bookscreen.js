@@ -190,6 +190,7 @@ function go(env) {
 
 function take(env, file) {
   const B = env.state(), was = B.state, bs = env.bs();
+  if (B.work) return Promise.resolve();
   B.state = 'busy'; draw(env);
   return env.text(file).catch(() => { throw new Error('The file could not be read. Copy it to this device and try again.'); }).then(text => {
     const book = bs.read(text);
@@ -212,11 +213,12 @@ function takePics(env, file) {
   if (B.state !== 'ready') { env.toast('Add the book file first, then its pictures.'); return Promise.resolve(); }
   if (B.work) return Promise.resolve();
   const say = text => { B.work = text; const at = root.document && root.document.getElementById('bookWork'); if (at) at.textContent = text; };
+  say('Checking the picture file…'); draw(env);
   return fs.head(file).then(list => {
     if (list.title !== B.book.title) throw new Error('These are the pictures of another book: ' + list.title + '.');
-    drop(B); B.pics = null; B.note = ''; say('Adding the pictures. Keep Systole open.'); draw(env);
+    say('Adding the pictures. Keep Systole open.');
     return fs.add(file, (n, of) => say('Adding the pictures: ' + n.toLocaleString('en-US') + ' of ' + of.toLocaleString('en-US') + '. Keep Systole open.'))
-      .then(kept => { B.pics = mine(env, B.book, kept); env.persist(); },
+      .then(kept => { drop(B); B.pics = mine(env, B.book, kept); B.note = ''; env.persist(); },
         err => { throw /^(This|The) .*file/.test(err.message) ? err : new Error('This device would not keep the pictures. Free some space, then add them again.'); });
   }).then(() => { B.work = ''; draw(env); env.toast('The pictures are on this device.'); },
     err => { B.work = ''; draw(env); env.toast(err.message); });
@@ -266,6 +268,7 @@ function view(doc, env, k, el) {
 
 function ask(env, on) { env.state().asking = on; env.render(); }
 function remove(env) {
+  if (env.state().work) return Promise.resolve();
   env.state().asking = false;
   return Promise.all([env.bs().clear(), env.fs().clear()]).then(() => {
     Object.assign(drop(env.state()), { state: 'none', pics: null, book: null, index: null, q: '', open: null, quiz: null, note: '' });

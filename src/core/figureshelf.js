@@ -9,8 +9,8 @@
      head(file)            the file's list, or an Error whose message says what is wrong with it:
                            { title, type, at, pics }, each [name, page, width, height, bytes, sha256]
      add(file, tell)       keeps every picture, telling tell(done, of) as it goes, and answers the list. The pictures
-                           there before go first, once the new file's list has been read. The list is written last, so
-                           a copy that stopped half way is not there at the next opening
+                           already kept stay available while a new copy is staged. The final transaction publishes
+                           the new list and removes the previous copy together.
      load()                the list of what is kept, or null
      blob(list, i)         picture i as a Blob
      names(list)           a Map from a name to the numbers of its pictures, in page order
@@ -72,7 +72,7 @@ function open() {
 }
 function run(db, mode, work) {
   return new Promise((resolve, reject) => {
-    const t = db.transaction(['list', 'pics'], mode), r = work(t.objectStore('list'), t.objectStore('pics'));
+    const t = db.transaction(['list', 'pics'], mode), r = work(t.objectStore('list'), t.objectStore('pics'), t);
     t.oncomplete = () => resolve(r && r.result);
     t.onerror = t.onabort = () => reject(t.error || new Error('the pictures were not kept'));
   });
@@ -88,24 +88,60 @@ function sound(part, pics) {
   }));
 }
 
+/* Older libraries use bare picture numbers. New ones group their keys by
+   import so an unfinished copy cannot overwrite any displayed picture. */
+const pictureKey = (copy, i) => copy ? [copy, i] : i;
+function discard(s, copy) {
+  const keys = root.IDBKeyRange.bound(pictureKey(copy, 0), pictureKey(copy, Number.MAX_SAFE_INTEGER));
+  s.delete(keys);
+}
+
+/* Queue the writes in the read's event callback, while the transaction is
+   active. Awaiting a promise between IndexedDB requests can close it on Safari. */
+function afterRead(store, key, work) {
+  const r = store.get(key);
+  r.onsuccess = () => work(r.result);
+}
+
 function add(file, tell) {
   return head(file).then(list => within(db => {
-    const gone = () => run(db, 'readwrite', (l, p) => { l.clear(); p.clear(); });
+    const copy = Array.from(root.crypto.getRandomValues(new Uint32Array(4))).join('-');
+    list.copy = copy;
+    const pending = work => run(db, 'readwrite', (l, s, t) =>
+      afterRead(l, 'pending', key => work(key, l, s, t)));
+    const stage = work => pending((key, l, s, t) => {
+      if (key !== copy) t.abort();                    // another import or removal took its place
+      else work(l, s);
+    });
+    const publish = () => stage((l, s) => afterRead(l, 'list', previous => {
+      if (previous) discard(s, previous.copy);
+      l.delete('pending');
+      l.put(list, 'list');
+    })).then(() => list);
+
     let i = 0, at = list.at;
     const next = () => {
-      if (i === list.pics.length) return run(db, 'readwrite', l => { l.put(list, 'list'); }).then(() => list);
+      if (i === list.pics.length) return publish();
       const pics = [], from = at;
       do { const p = list.pics[i]; pics.push({ i, from: at - from, n: p[4], sum: p[5] }); at += p[4]; i++; }
       while (i < list.pics.length && at - from + list.pics[i][4] <= BATCH);
       return bytes(file.slice(from, at)).then(part => sound(part, pics)
-        .then(() => run(db, 'readwrite', (l, s) => { pics.forEach(p => s.put(part.slice(p.from, p.from + p.n), p.i)); })))
+        .then(() => stage((l, s) => pics.forEach(p => s.put(part.slice(p.from, p.from + p.n), pictureKey(copy, p.i))))))
         .then(() => { if (tell) tell(i, list.pics.length); return next(); });
     };
-    return gone().then(next).catch(err => gone().then(() => { throw err; }, () => { throw err; }));
+    return pending((key, l, s) => {
+      if (key) discard(s, key);                      // reclaim an abandoned or superseded copy
+      l.put(copy, 'pending');
+    }).then(next).catch(err => pending((key, l, s) => {
+      if (key === copy) {
+        discard(s, copy);
+        l.delete('pending');
+      }
+    }).catch(() => {}).then(() => { throw err; }));
   }));
 }
 const load = () => within(db => run(db, 'readonly', l => l.get('list'))).then(v => v || null);
-const blob = (list, i) => within(db => run(db, 'readonly', (l, p) => p.get(i)))
+const blob = (list, i) => within(db => run(db, 'readonly', (l, p) => p.get(pictureKey(list.copy, i))))
   .then(b => { if (!b) throw new Error('The picture is not on this device.'); return new Blob([b], { type: list.type }); });
 const clear = () => within(db => run(db, 'readwrite', (l, p) => { l.clear(); p.clear(); }));
 

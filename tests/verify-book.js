@@ -51,7 +51,7 @@ const HIT = '.ns-list:not(.book-said) .ns-hit';
 /* A picture file as tools/apex_figures.py writes one: three plain pictures, two of them of one figure. */
 const PNG = { r: 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAEklEQVR4nGM4wcCAFWEXpZMEACM7JYF82yh3AAAAAElFTkSuQmCC', b: 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAEElEQVR4nGNgYDiBAw2gBADYLCWBem7hKQAAAABJRU5ErkJggg==' };
 const pictures = (more = {}, pics = [['Figure 2.1', '701.e2', 'r'], ['Figure 2.1', '702', 'b'], ['Table 2.4', '702', 'b']]) => {
-  const all = pics.map(p => Buffer.from(PNG[p[2]], 'base64'));
+  const all = pics.map(p => Buffer.isBuffer(p[2]) ? p[2] : Buffer.from(PNG[p[2]], 'base64'));
   const h = Buffer.from(JSON.stringify({ format: 'systole-figures', version: 1, title: 'Invented Textbook', type: 'image/png', ...more,
     pictures: pics.map((p, i) => [p[0], p[1], 8, 6, all[i].length, createHash('sha256').update(all[i]).digest('hex')]) }));
   const n = Buffer.alloc(4); n.writeUInt32LE(h.length);
@@ -152,6 +152,111 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     ok('one opens in the figure viewer, saying what it is, its page and that a machine cut it out', /Table 2\.4 · p\. 702/.test(cap) && /by machine/.test(cap) && /3 of 3/.test(count), cap + ' / ' + count);
     await page.click('.pswp__button--close');
     await settled(page, () => !document.querySelector('.pswp'), { label: 'the viewer, closed' });
+
+    head('replacing the pictures');
+    // Store the installed fixture in the layout used by earlier versions.
+    await page.evaluate(async () => {
+      const list = await Figureshelf.load();
+      const bytes = await Promise.all(list.pics.map(async (_, i) => (await Figureshelf.blob(list, i)).arrayBuffer()));
+      delete list.copy;
+      await new Promise((resolve, reject) => {
+        const request = indexedDB.open(Figureshelf.DB);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result, tx = db.transaction(['list', 'pics'], 'readwrite');
+          const pictures = tx.objectStore('pics');
+          pictures.clear();
+          bytes.forEach((b, i) => pictures.put(b, i));
+          tx.objectStore('list').put(list, 'list');
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onabort = () => { db.close(); reject(tx.error); };
+        };
+      });
+    });
+    await page.reload({ waitUntil: 'load', timeout: 200000 });
+    await booted(page); await toBook(page); await page.fill('#bookQ', 'table after');
+    ok('pictures kept by the earlier app still open', await shown() && (await page.$$('.book-pic')).length === 3);
+    const current = () => page.evaluate(async () => {
+      const list = await Figureshelf.load();
+      if (!list) return null;
+      const bytes = await (await Figureshelf.blob(list, 0)).arrayBuffer();
+      const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('');
+      return { count: list.pics.length, sum };
+    });
+    const original = await current();
+    const keeps = async expected => JSON.stringify(await current()) === JSON.stringify(expected);
+    const restore = async () => {
+      if (!(await keeps(original))) {
+        await pick(page, bin(pictures()));
+        await settled(page, () => !!BOOK.pics && !BOOK.work, { label: 'the original fixture, restored for the next check' });
+      }
+    };
+
+    await pick(page, bin(bent));
+    await settled(page, () => /picture file is damaged/.test(document.body.innerText) && !BOOK.work, { label: 'the replacement, refused' });
+    ok('a damaged replacement preserves the active pictures and their bytes', await keeps(original) && await shown());
+    await restore();
+
+    const replacement = pictures({}, [['Figure 2.1', '701.e2', 'b']]);
+    await page.evaluate(() => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (value, key) {
+        if (this.name === 'pics') {
+          IDBObjectStore.prototype.put = put;
+          const request = put.call(this, value, key);
+          this.transaction.abort();
+          return request;
+        }
+        return put.call(this, value, key);
+      };
+    });
+    await pick(page, bin(replacement));
+    await settled(page, () => /would not keep the pictures/.test(document.body.innerText) && !BOOK.work, { label: 'the simulated quota failure' });
+    ok('a failed picture write preserves the active library', await keeps(original) && await shown());
+    await restore();
+
+    const interrupted = pictures({}, [
+      ['Figure 2.1', '701.e2', Buffer.alloc(8 << 20, 1)],
+      ['Figure 2.1', '702', 'b'],
+    ]);
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-action="bookAdd"]')]);
+    await page.evaluate(() => {
+      const add = Figureshelf.add;
+      Figureshelf.add = (file, tell) => add(file, (done, of) => {
+        tell(done, of);
+        // Leave the next FileReader pending so that navigation interrupts the import.
+        if (done === 1 && of === 2) FileReader.prototype.readAsArrayBuffer = function () {};
+      });
+    });
+    await chooser.setFiles(bin(interrupted));
+    await settled(page, () => /Adding the pictures: 1 of 2/.test(BOOK.work), { label: 'one of two batches staged' });
+    ok('the old pictures are still available while the replacement copies', await keeps(original));
+    await page.reload({ waitUntil: 'load', timeout: 200000 });
+    await booted(page); await toBook(page);
+    ok('an interrupted import leaves the original library available after reload', await keeps(original));
+    await restore();
+    await page.fill('#bookQ', 'table after');
+    await page.evaluate(() => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (value, key) {
+        const request = put.call(this, value, key);
+        if (this.name === 'list' && key === 'list') {
+          IDBObjectStore.prototype.put = put;
+          this.transaction.abort();
+        }
+        return request;
+      };
+    });
+    await pick(page, bin(replacement));
+    await settled(page, () => /would not keep the pictures/.test(document.body.innerText) && !BOOK.work, { label: 'the final switch, refused' });
+    ok('a failed switch rolls back the old picture deletion', await keeps(original) && await shown());
+    await restore();
+    await pick(page, bin(replacement));
+    await settled(page, () => !!BOOK.pics && !BOOK.work && BOOK.pics.list.pics.length === 1, { label: 'the new library published' });
+    const updated = await current();
+    ok('a retry after interruption publishes the replacement bytes', updated.count === 1 && updated.sum !== original.sum);
+    await pick(page, bin(pictures()));
+    await settled(page, () => !!BOOK.pics && !BOOK.work && BOOK.pics.list.pics.length === 3, { label: 'the three pictures, kept again' });
 
     head('kept on the device');
     await page.reload({ waitUntil: 'load', timeout: 200000 });
