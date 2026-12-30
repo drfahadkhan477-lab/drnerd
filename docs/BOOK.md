@@ -44,6 +44,10 @@ python -m tools.apex_figures Braunwald.pdf Braunwald-book.json Braunwald-picture
 Put it in the Files app, and after the book is in Systole tap **Add its pictures**. Results then show the pictures of the
 best passages: a passage's own figure or table, and those its words call. A tap opens one full screen, to zoom and swipe.
 
+Replacing a picture library temporarily needs space for both copies. Systole keeps the old pictures
+available until the new copy has finished. If the import fails or Systole closes, the old pictures
+remain available. A retry reclaims any space left by the interrupted import.
+
 - **How one is cut** (`tools/apex_figures.py`). A drawing belongs to the caption it stands beside, above or below, with no
   prose between them. Anything else in the space it spans is painted white, so no neighbour shows. The page number is the
   one printed on that page, and a picture is kept only where the book file has that figure or table on that page, or where

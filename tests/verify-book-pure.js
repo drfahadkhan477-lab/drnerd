@@ -222,7 +222,7 @@ const says = f => { try { f(); return ''; } catch (e) { return e.message; } };
   const add = async f => { await Scr.takePics(w.env, f); return w.toasts[w.toasts.length - 1]; };
   ok('pictures are kept for this book, the screen counting them meanwhile', /on this device/.test(await add(album)) && w.B.pics.names.size === 6 && /1 of 7/.test(w.said[0]) && !w.B.work && w.persisted === 1, w.said[0]);
   ok('a damaged picture file, or another book\'s, changes nothing and says why', /damaged/.test(await add({ bad: 1 })) && /another book: Other/.test(await add({ ...album, title: 'Other' })) && w.B.pics.list === album && !w.B.work);
-  ok('where the device has no room, there are none and it says so', /Free some space/.test(await add({ ...album, full: 1 })) && w.B.pics === null && !w.B.work);
+  ok('where the replacement has no room, the first pictures stay and it says so', /Free some space/.test(await add({ ...album, full: 1 })) && w.B.pics.list === album && !w.B.work);
   w.pics = { ...album, title: 'Other' }; w.B.state = ''; await Scr.go(w.env); const theirs = w.B.pics; w.pics = album; w.B.state = ''; await Scr.go(w.env);
   ok('kept pictures come back with their own book, and not with another', theirs === null && w.B.pics.list === album);
   w = world(null); await Scr.go(w.env);
