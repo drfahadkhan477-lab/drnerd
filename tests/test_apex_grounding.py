@@ -1,0 +1,41 @@
+"""The audit that turns sentences round. Invented sentences, and a check that a disarmed rule shows in the counts."""
+from dataclasses import replace
+import unittest
+from unittest.mock import patch
+
+from test_apex_rag import fixtures
+from tools import apex_claims
+from tools.apex_chroma import IndexProblem
+from tools.apex_grounding import audit
+
+
+class Audit(unittest.TestCase):
+    def setUp(self):
+        base = fixtures()[0]
+        texts = ["The amber agent verapamil is given when the pressure is \u226590 mm Hg in this group.",
+                 "The violet agent digoxin did not change the count over 12 months in this group.",
+                 "The green agent flecainide is contraindicated after an amber event at any age.",
+                 "A dose of 40 mg of furosemide was given to the amber group each day."]
+        self.chunks = [replace(base, id=str(i), text=t) for i, t in enumerate(texts)]
+
+    def test_true_claims_pass_and_false_ones_are_caught(self):
+        report = audit(self.chunks)
+        self.assertEqual((report["refused_of_true"], report["caught_of_false"]), (0, 1))
+        self.assertEqual(set(report["false_claims"]), {
+            "added negation", "another medicine", "another number", "cited to another passage", "dropped negation",
+            "reversed advice", "threshold turned round", "wrong unit"})
+
+    def test_a_disarmed_check_shows(self):
+        with patch.object(apex_claims, "contradiction", lambda *a, **k: None):
+            found = audit(self.chunks)["false_claims"]
+        self.assertEqual({k for k, v in found.items() if v["let_through"]},
+                         {"added negation", "another medicine", "dropped negation", "reversed advice", "threshold turned round",
+                          "wrong unit"})
+
+    def test_too_little_to_test_is_said(self):
+        with self.assertRaises(IndexProblem):
+            audit(self.chunks[:1])
+
+
+if __name__ == "__main__":
+    unittest.main()

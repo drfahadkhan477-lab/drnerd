@@ -2,6 +2,7 @@
 from dataclasses import replace
 import json
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from unittest.mock import Mock
@@ -138,7 +139,9 @@ class Ask(unittest.TestCase):
         citation = self.chunks[1].citation()
         del citation["id"]
         self.assertEqual(result.json(), {"status": "answered", "answer": self.claim["text"] + " [1]",
-                                        "citations": [{"ref": 1, **citation}], "pictures": []})
+                                        "citations": [{"ref": 1, **citation, "page_end": None}], "pictures": [],
+                                        "statements": [{"text": self.claim["text"], "ref": 1, "part": "answer"}],
+                                        "withheld": None})
         self.assertNotIn("evidence", result.text)
 
     def test_only_supported_picture_types_are_served(self):
@@ -221,10 +224,68 @@ class Ask(unittest.TestCase):
                 self.assertEqual(response.json()["status"], "insufficient_evidence")
         self.model.verify.assert_not_called()
 
+    def test_a_claim_that_turns_its_source_round_is_withheld_even_if_the_model_approves(self):
+        """Invented drugs and values. The simulated model passes everything, so only the server's checks can refuse."""
+        passages = ["Amberolol is contraindicated in lantern block. Give it at a dose of 5 mg daily.",
+                    "Surgery is advised once the harbor gradient is \u226540 mm Hg in lantern disease.",
+                    "Violetpril did not improve survival in lantern disease."]
+        self.index = HybridIndex([replace(self.chunks[0], id=str(i), page=i + 1, text=t) for i, t in enumerate(passages)])
+        client = self.api()
+        for why, ref, evidence, text, fine in (
+                ("as printed", 1, "Amberolol is contraindicated in lantern block.", "Avoid amberolol when lantern block is present.", True),
+                ("reversed advice", 1, "Amberolol is contraindicated in lantern block.", "Amberolol is recommended for lantern block.", False),
+                ("dose", 1, "Give it at a dose of 5 mg daily.", "The daily dose is 5 mg.", True),
+                ("another dose", 1, "Give it at a dose of 5 mg daily.", "The daily dose is 50 mg.", False),
+                ("wrong unit", 1, "Give it at a dose of 5 mg daily.", "The daily dose is 5 g.", False),
+                ("threshold", 2, "the harbor gradient is \u226540 mm Hg", "The gradient should be at least 40 mm Hg.", True),
+                ("threshold turned round", 2, "the harbor gradient is \u226540 mm Hg", "The gradient should be below 40 mm Hg.", False),
+                ("negation", 3, "Violetpril did not improve survival", "Survival was not better with violetpril.", True),
+                ("negation dropped", 3, "Violetpril did not improve survival", "Violetpril improves survival.", False),
+                ("another drug", 3, "Violetpril did not improve survival", "Survival was not better with amberolol.", False),
+                ("another passage", 2, "Violetpril did not improve survival", "Survival was not better with violetpril.", False)):
+            with self.subTest(why):
+                hits = self.index.search("lantern")
+                at = next(n for n, hit in enumerate(hits, 1) if hit.page == ref)
+                self.model.draft.return_value = {"claims": [{"ref": at, "evidence": evidence, "text": text}]}
+                body = client.post("/ask", json={"question": "lantern"}).json()
+                self.assertEqual((body["status"], body["withheld"]),
+                                 ("answered", None) if fine else ("insufficient_evidence", "failed_check"))
+                self.assertEqual([c["page"] for c in body["citations"]], [ref] if fine else [])
+
+    def test_the_reason_for_no_answer_and_the_parts_of_an_answer(self):
+        ask = lambda question: self.client.post("/ask", json={"question": question}).json()
+        self.assertEqual(ask("no_matching_token")["withheld"], "no_evidence")
+        self.model.draft.return_value = {"claims": []}
+        self.assertEqual(ask("amber")["withheld"], "not_answered")
+        self.model.draft.return_value = {"claims": [self.claim, dict(self.claim, text="Amber holds three.")]}
+        self.assertEqual([(s["part"], s["ref"]) for s in ask("amber")["statements"]], [("answer", 1), ("explanation", 1)])
+        self.model.verify.return_value = {"supported": False}
+        body = ask("amber")
+        self.assertEqual((body["withheld"], body["statements"]), ("failed_check", []))
+
+    def test_other_words_widen_the_search_and_never_reach_the_model(self):
+        self.assertEqual(self.client.post("/ask", json={"question": "ochre"}).json()["withheld"], "no_evidence")
+        body = self.api(widen=lambda q: [("amber", 1.0)]).post("/ask", json={"question": "ochre?"}).json()
+        self.assertEqual(self.model.draft.call_args.args[0], "ochre?")
+        self.assertNotEqual(body["withheld"], "no_evidence")
+
     def test_one_bad_claim_of_two_withholds_the_answer(self):
         self.model.draft.return_value = {"claims": [self.claim, dict(self.claim, evidence="amber is 3")]}
         self.assertEqual(self.client.post("/ask", json={"question": "amber"}).json()["status"], "insufficient_evidence")
         self.model.verify.assert_not_called()
+
+    def test_a_refused_draft_gets_one_more_try_under_the_same_checks(self):
+        bad, ask = dict(self.claim, text="Amber has 99."), lambda: self.client.post("/ask", json={"question": "amber"}).json()
+        self.model.draft.return_value = {"claims": [bad]}
+        self.model.redraft.return_value = {"claims": [self.claim]}
+        self.assertEqual(ask()["status"], "answered")
+        self.assertEqual(list(self.model.redraft.call_args.args[3].values()), ["a number in text is missing from its evidence"])
+        self.assertEqual(self.model.redraft.call_count, 1)
+        for second, why in (([bad], "failed_check"), ([], "not_answered")):
+            self.model.redraft.reset_mock()
+            self.model.redraft.return_value = {"claims": second}
+            self.assertEqual(ask()["withheld"], why)
+            self.assertEqual(self.model.redraft.call_count, 1)
 
     def test_evidence_may_differ_only_in_line_breaks_and_divided_words(self):
         text = "The re\xad\nsult of lan\xadtern\ncounts was -1.5% in seven harbors."
@@ -373,6 +434,27 @@ class Ask(unittest.TestCase):
             self.assertFalse(body["stream"])
             self.assertIn("properties", body["format"])
             self.assertIn("amber", body["messages"][-1]["content"])
+
+    def test_the_panel_waits_as_long_as_the_three_requests_may_take(self):
+        tools = Path(__file__).parents[1] / "tools"
+        each, = re.findall(r"self\._client\((\d{2,})\)", (tools / "apex_api.py").read_text(encoding="utf-8"))
+        wait, = re.findall(r"const WAIT=(\d+);", (tools / "apex_local.js").read_text(encoding="utf-8"))
+        self.assertGreater(int(wait), 3 * int(each) * 1000)                    # draft, one more try, verify
+
+    def test_ollama_is_told_why_a_draft_was_refused(self):
+        asked = []
+        def transport(req):
+            if req.url.path == "/api/show":
+                return httpx.Response(200, json={"details": {}})
+            asked.append(json.loads(req.content)["messages"][-1]["content"])
+            reply = [{"claims": [dict(self.claim, text="Amber has 99.")]}, {"claims": [self.claim]}, {"supported": True}][len(asked) - 1]
+            return httpx.Response(200, json={"done": True, "done_reason": "stop", "message": {"content": json.dumps(reply)}})
+        with TestClient(create_app(self.index, Ollama("local", transport=httpx.MockTransport(transport))),
+                        base_url="http://localhost") as client:
+            self.assertEqual(client.post("/ask", json={"question": "amber"}).json()["status"], "answered")
+        task = json.loads(asked[1].split("\n")[-1])
+        self.assertEqual([c["refused"] for c in task["claims"]], ["a number in text is missing from its evidence"])
+        self.assertNotIn('"refused"', asked[2])
 
     def test_ollama_rejects_incomplete_and_tool_responses(self):
         for reason, tool_calls in (("length", []), ("stop", [{"fake": "tool"}])):

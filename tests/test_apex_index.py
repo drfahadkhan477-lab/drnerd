@@ -9,7 +9,7 @@ import numpy as np
 from tools.apex_api import load_index
 from tools.apex_chroma import IndexProblem
 from tools import apex_index
-from tools.apex_evaluate import relevant, ranking, summary
+from tools.apex_evaluate import Best, gate, relevant, ranking, summary
 
 FOUND = [("p1", ("1. Colors", "Amber", 5, None, "text", None, None), 0, "Amber follows red."),
          ("p2", ("1. Colors", "Violet", 5, "5.e2", "table", "TABLE 1.1", None), 1, "| violet | 9 |"),
@@ -115,6 +115,29 @@ class Evaluation(unittest.TestCase):
         self.assertEqual((missed["recall_at_10"], missed["mrr"]), (0, 0))
         with self.assertRaises(IndexProblem):
             ranking(Fixed, [dict(questions[0], gold=dict(gold, must=["green"]))], lambda q, k: [])
+
+    def test_measures(self):
+        class Fixed:
+            chunks = apex_index.to_chunks(FOUND, "Synthetic library", "abc")
+        amber, violet, round_ = Fixed.chunks
+        asked = [dict(question=q, topic="a", kind="k", gold=dict(chapters=[3], must=[must], anywhere=True))
+                 for q, must in (("one", "Amber"), ("two", "violet"))]
+        found = {"one": [round_, violet, amber], "two": [violet]}
+        got = summary(ranking(Fixed, asked, lambda q, k: found[q]))
+        self.assertEqual((got["recall_at_1"], got["recall_at_3"], got["ndcg_at_10"]), (0.5, 1, 0.75))
+        self.assertEqual(got["first_hit_in_expected_chapter"], 0)                 # right, but not where it was expected
+        self.assertEqual((got["first_hit_on_a_right_page"], got["right_page_in_first_5"]), (0.5, 1))
+        self.assertEqual((got["questions_a_table_answers"], got["right_table_in_first_5"]), (1, 1))
+        self.assertGreaterEqual(got["slowest_seconds"], got["p95_seconds"])
+        self.assertEqual(relevant(Fixed.chunks, dict(chapters=[2], must=["Amber"])), set())
+
+    def test_the_score_gate_counts_each_kind(self):
+        rerank = Best(lambda question, chunks: [len(question), 0])
+        for question in ("abc", "abcdef", "ab"):
+            self.assertEqual(rerank(question, [None, None]), [len(question), 0])
+        asked = [dict(question="abc", gold={}), dict(question="abcdef", gold=dict(must=[])), dict(question="ab", gold=dict(must=[])),
+                 dict(question="never searched", gold=None)]
+        self.assertEqual(gate(rerank.best, asked, 3), dict(unanswerable=2, unanswerable_with_evidence=1, keyed=2, keyed_with_evidence=1))
 
 
 if __name__ == "__main__":

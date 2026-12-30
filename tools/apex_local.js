@@ -25,7 +25,7 @@
 (function (root) {
 'use strict';
 
-const WAIT=280000;
+const WAIT=960000;
 const state={enabled:true,turns:[],draft:'',error:'',busy:false,open:false,link:'checking'};
 let controller=null, asked=false;
 
@@ -49,13 +49,16 @@ function parse(data){
     /* An electronic page is its printed page and .e1, .e2: any other label is not this page's. */
     const page=c.page_label==null?String(c.page):c.page_label;
     if(page!==String(c.page) && !(label(page) && page.indexOf(c.page+'.e')===0 && /^\d+\.e[1-9]\d{0,2}$/.test(page))) return null;
+    /* The page its last sentence ends on, from a server that says so. */
+    const end=c.page_end==null?'':c.page_end;
+    if(end && !(label(end) && /^[1-9]\d*(\.e[1-9]\d{0,2})?$/.test(end) && parseInt(end,10)>=c.page && end!==page)) return null;
     let detail='';
     for(const kind of ['figure','table']){
       const id=c[kind+'_id'], name=kind==='figure'?'Figure':'Table';
       if(id!=null && (c.content_type!==kind || !label(id))) return null;
       if(c.content_type===kind) detail=' · '+(id?(id.indexOf(name)<0?name+' ':'')+id:name);
     }
-    sources.push('['+c.ref+'] '+c.source+' · Ch. '+c.chapter+' · p. '+page+' · '+c.section+detail+
+    sources.push('['+c.ref+'] '+c.source+' · Ch. '+c.chapter+' · p. '+page+(end?'–'+end:'')+' · '+c.section+detail+
       (c.verification==='machine_corroborated'?' · page read by machine, not yet confirmed by you':''));
   }
   const used=new Set();

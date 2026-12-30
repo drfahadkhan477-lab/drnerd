@@ -49,6 +49,8 @@ const parse = over => L.parse(Object.assign({}, answered, over));
     sources: ['[1] Synthetic · Ch. 7. Signals · p. 8.e2 · Labels · Table 7.1 · page read by machine, not yet confirmed by you'], pictures: [] }));
   ok('a page the owner confirmed carries no such note',
     parse({ citations: [{ ...citation, verification: 'owner_confirmed' }] }).sources[0].endsWith('Table 7.1'));
+  ok('a passage that runs over a page end gives both pages', parse({ citations: [{ ...citation, page_end: '9' }] }).sources[0].includes(' · p. 8.e2–9 · '));
+  ok('a page end before the page, or that is no page, is refused', [ '7', '9; x', 9 ].every(page_end => parse({ citations: [{ ...citation, page_end }] }) === null));
   ok('a server with no page label gives the page', parse({ citations: [{ ...citation, page_label: undefined }] }).sources[0].includes(' p. 8 '));
   const pic = { ref: 1, name: 'Table 7.1', page: '8.e2', number: 0 };
   ok('a picture is taken with its reference, and one that is not whole or has no reference is left out of an answer that stands',

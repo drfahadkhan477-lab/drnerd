@@ -111,7 +111,7 @@ def _chunk(key, document, metadata, problems):
     try:
         return Chunk(key, meta["source"], meta["chapter"], meta["section"], meta["page"],
                      meta["content_type"], document, meta.get("table_id"), meta.get("figure_id"),
-                     meta.get("page_label"), meta.get("verification"))
+                     meta.get("page_label"), meta.get("verification"), meta.get("page_end"))
     except ValueError:
         problems["invalid_label"] += 1
         return None

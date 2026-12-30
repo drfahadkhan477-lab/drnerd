@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 
+from .apex_book import whole_sentences
 from .apex_chroma import IndexProblem, write_snapshot
 from .apex_corroborate import build, passages
 from .apex_fill import fill
@@ -91,8 +92,8 @@ def main():
                                            edition=args.edition)
         rows = json.loads((args.output / "page-map.json").read_text())["pages"]
         pages, annotated, art = fill(pages, rows, annotated)
-        chunks = to_chunks(passages(pages, annotated, art=art), f"{args.source}, {args.edition}",
-                           audit["binding"]["pdf_sha256"][:8])
+        chunks = whole_sentences(to_chunks(passages(pages, annotated, art=art), f"{args.source}, {args.edition}",
+                                           audit["binding"]["pdf_sha256"][:8]))
         vectors = encode(chunks, args.output / "batches", apex_medcpt.article_encoder(download=args.download),
                          emit=lambda done, total: print(json.dumps({"encoded": done, "of": total}), flush=True))
         write_archive(target, chunks, vectors, dict(encoder=apex_medcpt.ARTICLE, pooling="first",

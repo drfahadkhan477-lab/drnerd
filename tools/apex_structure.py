@@ -93,6 +93,8 @@ _SIGNS = tuple((name, str.maketrans(signs)) for name, signs in _SIGNS)
 _ANY = {**dict.fromkeys(map(ord, "\x07\x08\u200b"), ""), 3: " ", 0x19f: "\u03b8", 0xfb01: "fi", 0xfb02: "fl"}
 _RAISED = str.maketrans("0123456789+\u2212-abcdefg", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207a\u207b\u207b\u1d43\u1d47\u1d9c\u1d48\u1d49\u1da0\u1d4d")
 _UNITS = {"min", "sec", "hour", "day"}
+# Two letters that can carry an exponent or a charge. After any others, as in "after MI", the number is a reference.
+_RAISES = {"cm", "mm", "nm", "km", "kg", "dL", "mL", "Ca", "Mg", "Na", "Fe", "Zn", "Cu", "Mn", "Ba", "Cl", "Sr", "Gd"}
 
 
 def printed(spans, under=()):
@@ -103,7 +105,7 @@ def printed(spans, under=()):
     under holds the places, counted over the whole line, of each < or > with a line drawn below it.
     """
     line, after, dropped = "", 0, False
-    for text, font, raised in spans:
+    for place, (text, font, raised) in enumerate(spans):
         table = next((signs for name, signs in _SIGNS if name in font), {})
         text = "".join({"<": "\u2264", ">": "\u2265"}[c] if after + n in under else c.translate(table)
                        for n, c in enumerate(text))
@@ -111,7 +113,12 @@ def printed(spans, under=()):
         bare = text.strip()
         if raised and re.fullmatch(r"[\d,\s\u2013-]*\d[\d,\s\u2013-]*", bare):
             before = re.search(r"([A-Za-z]{3,}|[.,;:)\]%\"\u201d\u2019*])$", line)
-            if dropped or before and before[1] not in _UNITS:
+            follows = "".join(s[0] for s in spans[place + 1:])[:1]
+            short = re.search(r"(?:^|[^A-Za-z])([A-Za-z]{2})$", line)
+            # A figure raises only ten here (10\u2076). An isotope's number stands before its element.
+            number = re.search(r"(?:^|[^\d.,])(\d[\d.,]*)$", line)
+            if (dropped or before and before[1] not in _UNITS or short and short[1] not in _RAISES
+                    or number and number[1] != "10" and not follows.isalpha()):
                 dropped = True
                 continue
         dropped = dropped and raised and not re.search(r"\w", bare)
