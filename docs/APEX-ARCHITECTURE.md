@@ -52,7 +52,8 @@ A reference says where something was read. It has no field for the passage itsel
 - `kind: 'r'`, a note, and `kind: 'q'`, a question of the bank: the row saved under **Sources supplied**, with `id`, `label`,
   `clipped` and, for a note, `publication`, `attribution` and `passage` (the label of the place, not its words).
 - `kind: 'b'`, the owner's textbook: a citation as `tools/apex_api.py` returns it, with `kind` added. Edition, chapter, section,
-  printed page, electronic page label, last page, figure or table and `verification` all keep their names and values.
+  printed page, electronic page label, last page, figure or table and `verification` all keep their names and values. The last page
+  must come after the first, counting electronic pages (530, 530.e1, 530.e2, 531).
 
 A bank question is refused as evidence in grounded mode, which withholds the key.
 
@@ -101,13 +102,9 @@ node tests/verify-apexcontract-pure.js
 ```
 
 The suite also runs `ApexWire`, `ApexTurn`, `ApexSharing`, `Memory` and `ApexLocal` and holds the contract to the shapes they
-write. It is **not registered yet**, so `npm run test:pure` and CI do not run it: the registry and the workflow
-(`scripts/verify.js`, `.github/workflows/verify.yml`) and the counts quoted in `README.md` and `docs/BUILD.md` belonged to open
-pull requests when it was written. Registering it needs one entry in `SUITES`, its name in `PENDING_RECORD`, one labelled step in
-the `logic` job, and the logic-job counts that `tests/verify-stats.js` then asks for.
+write. `npm run test:pure` and CI's `logic` job run it. It is in `PENDING_RECORD` until a full green run writes its count.
 
 ## What comes next
 
-1. Register the suite once those pull requests have merged.
-2. Build a context from the page's own state, in one function, and validate it beside a request without using the result.
-3. Only then let one provider take its request from `outbound()`, with a check that the bytes sent are unchanged.
+1. Build a context from the page's own state, in one function, and validate it beside a request without using the result.
+2. Only then let one provider take its request from `outbound()`, with a check that the bytes sent are unchanged.

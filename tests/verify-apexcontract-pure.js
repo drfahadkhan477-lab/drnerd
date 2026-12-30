@@ -167,9 +167,17 @@ head('a torn source is refused');
   ok('page 0', bad(BOOK, { page: 0, page_label: null, page_end: null }, 'evidence[0].page:out_of_range'));
   ok('a page label that is another page\'s', ['53', '5300', '531', '530.e0', '530x'].every(x => bad(BOOK, { page_label: x }, 'evidence[0].page_label:wrong_page')));
   ok('a last page before the first, or the same', ['529', '530.e3', 'x'].every(x => bad(BOOK, { page_end: x }, 'evidence[0].page_end:wrong_page')));
-  const ends = (page_label, page_end) => V({ evidence: [Object.assign({}, BOOK, { page_label, page_end })] }).ok;
-  ok('electronic pages run in their own order, after the page they follow', ends('530.e3', '530.e2') === false && ends('530.e3', '530') === false && ends('530.e10', '530.e9') === false &&
-    ends('530.e3', '530.e4') === true && ends('530.e9', '530.e10') === true && ends('530', '530.e1') === true && ends('530.e3', '531') === true && ends(null, '530.e1') === true);
+  /* From one printed or electronic page to another: 530, 530.e1, 530.e2, 531. A start of null is a citation with no label, on page 530. */
+  const range = (page_label, page_end) => V({ evidence: [Object.assign({}, BOOK, { page_label, page_end })] });
+  [['530.e3', '530.e2', false], ['530.e3', '530', false], ['530.e3', '530.e4', true], ['530', '530.e1', true], ['530', '529', false],
+    ['530', '531', true], ['530', '530', false], ['530.e3', '531', true], ['530.e3', '529.e4', false], ['530.e9', '530.e10', true], ['530.e10', '530.e9', false],
+    [null, '530.e1', true], [null, '531', true], [null, '530', false]].forEach(([from, to, fits]) => {
+    const r = range(from, to);
+    ok('pages ' + (from || '530 (no label)') + ' to ' + to + ': ' + (fits ? 'taken, both as given' : 'refused at the last page'),
+      fits ? r.ok === true && r.value.evidence[0].page_label === from && r.value.evidence[0].page_end === to : refused(r, 'evidence[0].page_end:wrong_page'), said(r));
+  });
+  ok('a last page that is not a page label is refused, not read as the nearest one', ['530.e', '530.e0', '530.e04', '530.E4', '530.4', '530.e1000', '531.e1.e2', ' 531', '0531', '531-532', '', 531].every(x => refused(range('530.e3', x), 'evidence[0].page_end:wrong_page')));
+  ok('nor is a first page, and the last page is then not blamed for it', ['530.e', '530.e0', '530.e04', '530.E3', '530.3', '530.e1000', '', 530].every(x => refused(range(x, '531'), 'evidence[0].page_label:wrong_page')));
   ok('a table\'s name on a figure', bad(BOOK, { table_id: '12.1' }, 'evidence[0].table_id:wrong_content_type'));
   ok('a page confirmed by nobody known', bad(BOOK, { verification: 'confirmed' }, 'evidence[0].verification:unknown_verification'));
   ok('two citations under one number', refused(V({ evidence: [BOOK, NOTE, BOOK] }), 'evidence[2].ref:duplicate_ref'));
