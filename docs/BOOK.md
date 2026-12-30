@@ -69,6 +69,14 @@ to its arguments (`docs/APEX-ASK.md`).
 - Apex is never handed the book, and the three modules that read them cannot make a network request
   (`tests/verify-book-pure.js`).
 
+## Recall a passage offline
+
+Open a prose passage and tap **Quiz me on this passage**. The reader chooses
+up to three sentences and hides one word in each. Recall it, then tap
+**Show answer** to see the original wording. **Again** brings the sentence
+back later in the round. **Got it** moves on. Leaving the passage clears
+the round. The button appears when the passage has a suitable sentence.
+
 ## What the search can do
 
 Type a complete figure or table label, such as `Fig. 2.4` or `Table 2.1`,

@@ -308,7 +308,7 @@ jobs:
         run: node scripts/pooled.js node tests/verify-nextstep-pure.js
       - name: what Apex sends and reads back is the window, the request and the stream it should be, whatever the chunk boundaries, with every signature kept, and the connection in use is the provider's own settings; the page's side of a turn, its stream painted, the relay remembered and a refusal said; another provider chosen (207 checks)
         run: node scripts/pooled.js node tests/verify-apexwire-pure.js
-      - name: the reader's own textbook is read, searched and shown with its printed page, a file that is not one changes nothing, and neither Apex nor the backup is handed it (94 checks)
+      - name: the reader's own textbook is read, searched and shown with its printed page, a file that is not one changes nothing, and neither Apex nor the backup is handed it (103 checks)
         run: node scripts/pooled.js node tests/verify-book-pure.js
       - name: Apex on the owner's local references sends the typed words alone to the server that served the page, draws only a reply that keeps the contract, and asks no provider while it is on (24 checks)
         run: node scripts/pooled.js node tests/verify-apexlocal-pure.js

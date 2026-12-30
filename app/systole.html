@@ -2573,6 +2573,7 @@ const ACTIONS={
   bookRemove:()=>BookScreen.remove(BOOK_ENV),
   bookOpen:el=>BookScreen.open(BOOK_ENV,+el.dataset.i),
   bookPic:el=>BookScreen.view(document,BOOK_ENV,+el.dataset.i,el),
+  bookQuiz:el=>BookScreen.quiz(BOOK_ENV,el.dataset.step,document),
   bookBack:()=>BookScreen.open(BOOK_ENV,null),
   toggleLightDark:()=>Page.toggleLightDark(Themes,THEME_ENV),
   openSettings:()=>openSettings(),

@@ -93,15 +93,37 @@ function resultsHtml(B, kit) {
     }).join('') + '</ul>';
 }
 
+function recallCards(B, bs) {
+  const p = B.book.passages[B.open];
+  return bs.recall(p, [B.book.title, B.book.chapters[p[0]], B.book.sections[p[1]]].join(' '));
+}
+
+function quizButton(step, text) {
+  return '<button type="button" class="btn" data-action="bookQuiz" data-step="' + step + '">' + text + '</button>';
+}
+
+function quizHtml(round, e) {
+  const card = round.cards[0];
+  const gap = round.shown ? '<mark>' + e(card.word) + '</mark>' : '<span role="img" aria-label="missing word">_____</span>';
+  const actions = round.shown ? quizButton('again', 'Again') + quizButton('known', 'Got it') : quizButton('reveal', 'Show answer');
+  return '<div role="group" aria-label="Passage quiz">' +
+    '<p class="ns-hint">' + (round.shown ? 'How did you do?' : 'Recall the missing word.') +
+    ' · ' + round.cards.length + ' left</p>' +
+    '<div class="book-text" id="bookPrompt" tabindex="-1">' + e(card.before) + gap + e(card.after) + '</div>' +
+    '<div class="book-turn">' + actions + quizButton('exit', 'Back to passage') + '</div></div>';
+}
+
 function passageHtml(B, kit) {
   const { bs, e, icon } = kit, p = B.book.passages[B.open], last = B.book.passages.length - 1;
   const turn = (i, text) => '<button class="btn" type="button" data-action="bookOpen" data-i="' + i + '"' +
     (i < 0 || i > last ? ' disabled' : '') + '>' + text + '</button>';
-  return '<div class="ns-note"><button class="ns-back" type="button" data-action="bookBack">' + icon('arrow-left') + ' Results</button>' +
+  const heading = '<div class="ns-note"><button class="ns-back" type="button" data-action="bookBack">' + icon('arrow-left') + ' Results</button>' +
     '<p class="ns-chapter">' + e(B.book.chapters[p[0]]) + '</p>' +
     '<h1 class="ns-note-title">' + e(B.book.sections[p[1]]) + '</h1>' +
     '<p class="ns-source">' + e(B.book.title) + ', ' + place(p, e) +
-      (p[5] ? '' : '. Page numbers were read by machine, so check them in your copy before you cite it.') + '</p>' +
+      (p[5] ? '' : '. Page numbers were read by machine, so check them in your copy before you cite it.') + '</p>';
+  if (B.quiz) return heading + quizHtml(B.quiz, e) + '</div>';
+  return heading + (recallCards(B, bs).length ? quizButton('start', 'Quiz me on this passage') : '') +
     '<div class="book-text">' + bs.marked(p[6], bs.words(B.q, B.index), e) + '</div>' +
     picsHtml(B, kit, picsOf(B, kit.fs, [B.open], PICS), p[3] ? p[4] : '') +
     '<div class="book-turn">' + turn(B.open - 1, 'Previous passage') + turn(B.open + 1, 'Next passage') + '</div></div>';
@@ -150,7 +172,7 @@ const mine = (env, book, list) => list && list.title === book.title ? { list, na
 function show(env, book, note) {
   return index(env, book).then(ix => {
     return env.fs().load().catch(() => null).then(list => {
-      Object.assign(env.state(), { state: 'ready', book, index: ix, open: null, note: note || '', pics: mine(env, book, list) });
+      Object.assign(env.state(), { state: 'ready', book, index: ix, open: null, quiz: null, note: note || '', pics: mine(env, book, list) });
       draw(env);
     });
   });
@@ -158,7 +180,7 @@ function show(env, book, note) {
 
 function go(env) {
   const B = env.state();
-  B.open = null; B.asking = false; env.screen('book');
+  B.open = null; B.quiz = null; B.asking = false; env.screen('book');
   if (B.state) { env.render(); env.top(); return Promise.resolve(); }
   B.state = 'busy'; env.render(); env.top();
   const none = note => { B.state = 'none'; B.note = note; draw(env); };
@@ -246,7 +268,7 @@ function ask(env, on) { env.state().asking = on; env.render(); }
 function remove(env) {
   env.state().asking = false;
   return Promise.all([env.bs().clear(), env.fs().clear()]).then(() => {
-    Object.assign(drop(env.state()), { state: 'none', pics: null, book: null, index: null, q: '', open: null, note: '' });
+    Object.assign(drop(env.state()), { state: 'none', pics: null, book: null, index: null, q: '', open: null, quiz: null, note: '' });
     draw(env);
   }, () => { draw(env); env.toast('The book could not be removed. Try again.'); });
 }
@@ -256,7 +278,33 @@ function input(doc, v, env) {
   B.q = v;
   if (out) { out.innerHTML = resultsHtml(B, env.kit()); drawn(doc, env); }
 }
-function open(env, i) { env.state().open = i; env.render(); env.top(); }
+function open(env, i) {
+  Object.assign(env.state(), { open: i, quiz: null });
+  env.render();
+  env.top();
+}
 
-root.BookScreen = { screenHtml, resultsHtml, go, take, takePics, drawn, view, add, ask, remove, input, open };
+function quiz(env, step, doc) {
+  const B = env.state(), round = B.quiz;
+  if (B.state !== 'ready' || B.open === null) return;
+  if (step === 'start' && !round) {
+    const cards = recallCards(B, env.kit().bs);
+    if (!cards.length) return;
+    B.quiz = { cards, shown: false };
+  } else if (!round) return;
+  else if (step === 'exit') B.quiz = null;
+  else if (step === 'reveal') round.shown = true;
+  else if (round.shown && (step === 'known' || step === 'again')) {
+    const card = round.cards.shift();
+    if (step === 'again') round.cards.push(card);
+    round.shown = false;
+    if (!round.cards.length) B.quiz = null;
+  } else return;
+  env.render();
+  env.top();
+  const target = doc && doc.querySelector(B.quiz ? '#bookPrompt' : '[data-action="bookQuiz"][data-step="start"]');
+  if (target) target.focus();
+}
+
+root.BookScreen = { screenHtml, resultsHtml, go, take, takePics, drawn, view, add, ask, remove, input, open, quiz };
 })(typeof window !== 'undefined' ? window : this);

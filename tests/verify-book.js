@@ -40,7 +40,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
 
 /* Enough passages that the index is made in several turns, and three that a search can tell apart. */
 const passages = Array.from({ length: 1500 }, (_, i) => [0, 0, String(i + 1), 0, '', 0, 'Filler passage number word' + i + ' about nothing at all.']);
-passages[700] = [1, 1, '701.e2', 0, '', 0, 'A vexillated beat is treated with the invented agent, '.repeat(12)];
+passages[700] = [1, 1, '701.e2', 0, '', 0, 'A vexillated beat is treated with the invented agent, '.repeat(12).replace('agent,', 'agent.')];
 passages[701] = [1, 1, '702', 0, '', 0, 'The passage after it. See Figs. 2.1 and 9.9 and Table 2.4.'];
 passages[1499] = [1, 1, '701.e2', 2, 'Figure 2.1', 0, 'A diagram of a copper-colored loop.'];
 const BOOK = JSON.stringify({ format: 'systole-book', version: 1, title: 'Invented Textbook', chapters: ['1. Filler', '2. Copper rhythm'], sections: ['Nothing', 'Treatment'], passages,
@@ -163,6 +163,16 @@ const file = text => ({ name: 'book.json', mimeType: 'application/json', buffer:
     const exact = await find(page, 'Fig. 2–1');
     ok('an exact figure label finds its printed page offline', exact.length === 1 &&
       /p\. 701\.e2 · Figure 2\.1/.test(exact[0]) && await page.locator('.book-said').count() === 0);
+    await find(page, 'vexillated');
+    await page.click(HIT);
+    await page.click('[data-step="start"][data-action="bookQuiz"]');
+    ok('the quiz works offline and hides the answer', !/vexillated/.test(await page.innerText('.ns-note')) &&
+      /701\.e2/.test(await page.innerText('.ns-source')) && await wide(page) <= 1);
+    await page.click('[data-step="reveal"]');
+    ok('reveal shows the original word', await page.innerText('.book-text mark') === 'vexillated');
+    await page.click('[data-step="known"]');
+    ok('finishing restores the passage', (await page.innerText('.book-text')).split('invented agent').length === 13);
+    await page.click('[data-action="bookBack"]');
     /* WebKit under setOffline refuses to read a picked file ("The I/O read operation failed"), which is the emulation, and
        drew no picture from its blob: address either: here the connection is really gone, because the server is. */
     await context.setOffline(false);
