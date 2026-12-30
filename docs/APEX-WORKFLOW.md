@@ -3,8 +3,10 @@
 Apex work goes one gate at a time: one agent writes, another reviews, and the owner decides. [AGENTS.md](../AGENTS.md) holds the rules of
 the repository and wins wherever this page is unclear. This page adds only what is particular to Apex.
 
-**Current gate: 0**, PR #906, the shared context contract. The owner opens the next gate in their own words. A merged PR, a green check, a
-roadmap line or an agent's recommendation does not. Whoever records that decision changes this line in the same PR.
+**Current gate: 1**, the evaluation laboratory. The owner accepted gate 0, the shared context contract (#906), on 30 December 2026.
+
+The owner opens the next gate in their own words. A merged PR, a green check, a roadmap line or an agent's recommendation does not. Whoever records
+that decision changes this line in the same PR.
 
 ## Who does what
 
@@ -45,19 +47,13 @@ Each opens when the owner accepts the one before it, but for gate 5, which follo
 *Roadmap A3 and A5.* Make the measurements mean what they say, fix a benchmark, then measure today's retrieval, abstention and citations. No
 retrieval change.
 
-- **There now:** `tools/apex_evaluate.py` runs five searches and reports ranks, right chapter, page and table, times, and how many answerable and
-  unanswerable questions pass the score. With a model it checks citations. `tools/apex_grounding.py` counts false claims let through. For the app's
-  search, `tests/verify-apex-retrieval-pure.js`; for answers, `tests/fixtures/apex-grounding/`.
-- **Repair first, or the baseline misleads.** Each was seen on invented passages:
-  - `recall_at_k` is the share of questions with *any* right passage in the first k. One of three found scores full marks. Call it a hit
-    rate, and report recall beside it.
-  - `ndcg_at_10` counts copies that the search removes on purpose, so a faultless result with one copy removed scores 0.613.
-  - A loose answer key gives full marks when the passage saying "should not" is missing and the one saying "should" is found. Keys for
-    contrast pairs must say which one is right, and a key that matches both sides of a pair is refused.
-  - The report leaves out the topic and kind each question carries, the commit, the number of passages, and which index and questions it read.
-- **Missing:** partly answerable questions; figures counted apart from tables; abstention as precision and recall; an invented benchmark that
-  runs without the owner's book. The app's own benchmark returns every expected note first, so it guards against loss and cannot show a gain:
-  it needs harder cases.
+- **There now:** `tools/apex_evaluate.py` runs five searches over the owner's index, and with a model checks the citations.
+  `tools/apex_benchmark.py` runs the keyword half on invented passages, without the book. `tools/apex_grounding.py` counts false claims let through. For
+  the app's search, `tests/verify-apex-retrieval-pure.js`; for answers, `tests/fixtures/apex-grounding/`.
+- **Repaired in part (a)** (#910): the hit rate was called recall; a copy the search left out cost marks; a loose key gave full marks to the opposite passage; the
+  right page was read from the index under test; and topic, kind, commit and inputs were left out of the report.
+- **Still missing:** the owner's private run on the repaired measures. The app's own benchmark returns every expected note first, so it guards against loss
+  and cannot show a gain: it needs harder cases.
 - **In this order:** (a) the repairs and the invented benchmark, which any session can do; (b) the owner's private questions, run by the
   owner and reported in counts; (c) live answers from Gemini, closed until the owner sets a key and a request limit.
 - **Done when:** the same inputs give the same scores twice; an injected ranking fault, a missing "not" passage and a wrong page each lower the score meant to
