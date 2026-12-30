@@ -206,11 +206,13 @@ function citation(r, path, v) {
   const out = { kind: 'b', ref: r.count(r.at(path, 'ref'), f.ref, 1, LIMITS.evidence), source: name('source'), chapter: name('chapter'),
     section: name('section'), page: r.count(r.at(path, 'page'), f.page, 1, Number.MAX_SAFE_INTEGER),
     content_type: r.one(r.at(path, 'content_type'), f.content_type, ['text', 'table', 'figure'], 'unknown_content_type') };
-  /* 530.e3 is the third electronic page after 530, and is page 530's. A last page comes after the first (tools/apex_local.js). */
+  /* 530.e3 is the third electronic page after 530, and is page 530's. A last page comes after the first: 530, 530.e1, 530.e2, 531.
+     tools/apex_local.js looks at the whole number alone, so it shows 530.e3 to 530.e2; here that is refused. */
   const printed = /^[1-9]\d*(\.e[1-9]\d{0,2})?$/;
+  const after = (x, y) => { const [a, b] = [x, y].map(l => l.split('.e').map(Number)); return a[0] - b[0] || (a[1] || 0) - (b[1] || 0); };
   r.optional(f, out, path, 'page_label', (p, x) => typeof x === 'string' && printed.test(x) && x.split('.')[0] === String(out.page) ? x : r.fail(p, 'wrong_page'), true);
-  r.optional(f, out, path, 'page_end', (p, x) => typeof x === 'string' && printed.test(x) && parseInt(x, 10) >= out.page &&
-    x !== (out.page_label || String(out.page)) ? x : r.fail(p, 'wrong_page'), true);
+  r.optional(f, out, path, 'page_end', (p, x) => typeof x === 'string' && printed.test(x) &&
+    after(x, out.page_label || String(out.page)) > 0 ? x : r.fail(p, 'wrong_page'), true);
   ['figure', 'table'].forEach(kind => r.optional(f, out, path, kind + '_id', (p, x) =>
     out.content_type === kind ? r.text(p, x, LIMITS.name) : r.fail(p, 'wrong_content_type'), true));
   r.optional(f, out, path, 'verification', (p, x) => r.one(p, x, ['owner_confirmed', 'machine_corroborated'], 'unknown_verification'), true);

@@ -167,6 +167,9 @@ head('a torn source is refused');
   ok('page 0', bad(BOOK, { page: 0, page_label: null, page_end: null }, 'evidence[0].page:out_of_range'));
   ok('a page label that is another page\'s', ['53', '5300', '531', '530.e0', '530x'].every(x => bad(BOOK, { page_label: x }, 'evidence[0].page_label:wrong_page')));
   ok('a last page before the first, or the same', ['529', '530.e3', 'x'].every(x => bad(BOOK, { page_end: x }, 'evidence[0].page_end:wrong_page')));
+  const ends = (page_label, page_end) => V({ evidence: [Object.assign({}, BOOK, { page_label, page_end })] }).ok;
+  ok('electronic pages run in their own order, after the page they follow', ends('530.e3', '530.e2') === false && ends('530.e3', '530') === false && ends('530.e10', '530.e9') === false &&
+    ends('530.e3', '530.e4') === true && ends('530.e9', '530.e10') === true && ends('530', '530.e1') === true && ends('530.e3', '531') === true && ends(null, '530.e1') === true);
   ok('a table\'s name on a figure', bad(BOOK, { table_id: '12.1' }, 'evidence[0].table_id:wrong_content_type'));
   ok('a page confirmed by nobody known', bad(BOOK, { verification: 'confirmed' }, 'evidence[0].verification:unknown_verification'));
   ok('two citations under one number', refused(V({ evidence: [BOOK, NOTE, BOOK] }), 'evidence[2].ref:duplicate_ref'));
@@ -279,11 +282,12 @@ head('the shapes the app writes today are these');
 
   ok('the kinds of memory are Memory\'s', Memory.KINDS.length === 4 && Memory.KINDS.every(kind => V({ learner: { memories: [{ kind, text: 'x', said: true }] } }).ok === true));
 
-  /* One citation, read by the panel that shows it and by the contract: they take and refuse the same pages. */
+  /* One citation, read by the panel that shows it and by the contract: they take and refuse the same pages, but for a range
+     that runs backward within one page's electronic pages, which only the contract refuses (above). */
   const cite = over => { const c = Object.assign({}, BOOK, over); delete c.kind; return c; };
   const panel = c => ApexLocal.parse({ status: 'answered', answer: 'An invented line [1]', citations: [c] }) !== null;
   const mine = c => V({ evidence: [Object.assign({ kind: 'b' }, c)] }).ok;
-  const pages = [{}, { page_label: null }, { page_label: '530' }, { page_label: '53' }, { page_label: '530.e0' }, { page_end: null }, { page_end: '530' }, { page_end: '529' }, { page_end: '530.e3' }, { page_end: '530.e4' }, { page: 0 }, { table_id: '1' }, { content_type: 'other', figure_id: null }, { section: ' ' }].map(cite);
+  const pages = [{}, { page_label: null }, { page_label: '530' }, { page_label: '53' }, { page_label: '530.e0' }, { page_end: null }, { page_end: '529' }, { page_end: '530.e3' }, { page_end: '530.e4' }, { page: 0 }, { table_id: '1' }, { content_type: 'other', figure_id: null }, { section: ' ' }].map(cite);
   const takes = pages.map(panel);
   ok('a citation the local panel shows is evidence here, and one it refuses is not', takes.indexOf(true) >= 0 && takes.indexOf(false) >= 0 && same(takes, pages.map(mine)), takes.map(Number).join('') + ' ' + pages.map(c => +mine(c)).join(''));
 
