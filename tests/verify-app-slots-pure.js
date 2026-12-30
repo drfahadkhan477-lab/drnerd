@@ -219,9 +219,11 @@ head('every module of src/ the app runs is a slot of the committed shell');
      vision.js were such copies, the inline ones newer, until they were cut.
      src/worker and src/lab are other deployables. The three bank modules are
      read by the split build's own scripts (build-pwa, csp, extract-content),
-     not by the shell; bankimport.js also by scripts/import-bank.js. */
+     not by the shell; bankimport.js also by scripts/import-bank.js.
+     apexcontract.js is a definition nothing calls yet (docs/APEX-ARCHITECTURE.md):
+     the change that first uses it gives it a slot and takes it off this list. */
   const SHELL = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
-  const NOT_IN_SHELL = ['src/core/bankimport.js', 'src/core/bankpack.js', 'src/core/bankstore.js'];
+  const NOT_IN_SHELL = ['src/core/apexcontract.js', 'src/core/bankimport.js', 'src/core/bankpack.js', 'src/core/bankstore.js'];
   const mods = Object.keys(Slots.repoSources(ROOT).srcs).filter(n => !/^src\/(worker|lab)\//.test(n)).sort();
   const slots = n => SHELL.split(Slots.token('src', n)).length - 1;
   const loose = mods.filter(n => !NOT_IN_SHELL.includes(n) && slots(n) !== 1);
