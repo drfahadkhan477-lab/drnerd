@@ -32,6 +32,10 @@ class Audit(unittest.TestCase):
                          {"added negation", "another medicine", "dropped negation", "reversed advice", "threshold turned round",
                           "wrong unit"})
 
+    def test_a_sentence_that_names_every_medicine_is_no_obstacle(self):
+        both = replace(self.chunks[0], id="both", text="Both verapamil and flecainide are named in this one sentence.")
+        self.assertNotIn("another medicine", audit([both, replace(both, id="again", text="Here flecainide stands before verapamil in quite another sentence.")])["false_claims"])
+
     def test_too_little_to_test_is_said(self):
         with self.assertRaises(IndexProblem):
             audit(self.chunks[:1])

@@ -41,16 +41,21 @@ _AGAINST = re.compile(r"\b(?:contraindicated|(?:is|are|remains?) (?:an? )?(?:\w+
 # "in the absence of contraindications" is no advice against, and no "not" of the statement it stands in.
 _PROVISO = re.compile(r"(?:in the )?(?:absence of|without|with no|if no) (?:\w+ )?contraindications?(?: (?:exists?|(?:is|are) present))?|"
                       r"(?:unless|if not) (?:\w+ )?contraindicated", re.I)
-# "No more than 5 mg" sets a limit, as "at most 5 mg" does. It denies nothing.
-_LIMITS = ((re.compile(r"\b(?:no|not) (?:more|greater|higher|longer|later|older|over) than\b|"
-                       r"\b(?:(?:do(?:es)?|did|should|must|may|can|is|are) )?(?:not (?:to )?|cannot )exceed(?:ing|ed)?\b", re.I), "at most"),
-           (re.compile(r"\b(?:no|not) (?:less|fewer|lower|shorter|earlier|younger|under) than\b", re.I), "at least"))
+# "No more than 5 mg" sets a limit, as "at most 5 mg" does. It denies nothing. "Not more than expected" does.
+_NEXT = r"(?=\W{1,3}(?:\d|(?:" + "|".join(_WORDS) + r")\b))"
+_LIMITS = ((re.compile(r"(?:\b(?:no|not) (?:more|greater|higher|longer|later|older|over) than\b|"
+                       r"\b(?:(?:do(?:es)?|did|should|must|may|can|is|are) )?(?:not (?:to )?|cannot )exceed(?:ing|ed)?\b)" + _NEXT, re.I), "at most"),
+           (re.compile(r"\b(?:no|not) (?:less|fewer|lower|shorter|earlier|younger|under) than\b" + _NEXT, re.I), "at least"))
 _FOR = re.compile(r"\b(?:recommend\w*|indicated|advis(?:ed|able)|preferred|first[- ]line|(?:treatment|drug|agent|therapy|strategy) of choice|"
                   r"should (?:be|receive|undergo|have|start)|must be|is safe|are safe|appropriate|suitable|reasonable)\b", re.I)
 _RISE = re.compile(r"\b(?:increas\w*|rais(?:e|es|ed|ing)|elevat\w*|higher|greater|prolong\w*|lengthen\w*|ris(?:e|es|ing)|enhanc\w*|"
                    r"accelerat\w*|louder|widen\w*|more (?:likely|common|frequent|severe))\b|\u2191", re.I)
 _FALL = re.compile(r"\b(?:decreas\w*|reduc\w*|lower(?:s|ed|ing)?|diminish\w*|shorten\w*|fall(?:s|ing)?|declin\w*|attenuat\w*|"
                    r"suppress\w*|slow(?:s|ed|ing|er)?|softer|smaller|narrow\w*|less (?:likely|common|frequent|severe))\b|\u2193", re.I)
+# Fewer deaths is more survival. Which of two such words was meant is left to the model's own check.
+_BETTER = re.compile(r"\b(?:surviv\w*|patency|freedom from|safety|adherence|tolerance|exercise capacity)\b", re.I)
+_WORSE = re.compile(r"\b(?:mortality|deaths?|die[ds]?|dying|fatal\w*|events?|failure|restenosis|occlusion|thrombos[ie]s|recurren\w*|"
+                    r"complications?|bleeding|intolerance|limitation)\b", re.I)
 _DRUG = re.compile(r"\b[a-z]*(?:olol|alol|dilol|pril|prilat|sartan|sartan|statin|gliflozin|gliptin|glutide|xaban|gatran|dipine|"
                    r"grel|grelor|parin|arone|cumab|limab|tinib|setron|fenacin|semide|thiazide|thalidone|renone|nolactone|"
                    r"caine|ilide|cainide|inone|entan|ciguat|prost|afil|tidine|prazole|cycline|mycin|cillin|floxacin|azole|"
@@ -175,7 +180,8 @@ def meaning(claim, evidence, whole):
     up, down = bool(_RISE.search(claim)), bool(_FALL.search(claim))
     if up != down and not _NOT.search(evidence):
         other_up, other_down = bool(_RISE.search(evidence)), bool(_FALL.search(evidence))
-        if other_up != other_down and up == other_down:
+        good, bad = (bool(p.search(claim)) - bool(p.search(evidence)) for p in (_BETTER, _WORSE))
+        if other_up != other_down and up == other_down and not (good and good == -bad):
             return "a rise is given as a fall, or a fall as a rise"
     return None
 

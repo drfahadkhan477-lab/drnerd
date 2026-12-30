@@ -31,6 +31,8 @@ class Claims(unittest.TestCase):
                 ("Give no more than 5 mg daily.", "The dose is at most 5 mg daily."),
                 ("Give at most 5 mg daily.", "The dose should not exceed 5 mg daily."),
                 ("Wait at least 2 days.", "Wait no less than 2 days."),
+                ("Amber increases survival.", "Amber reduces mortality."),
+                ("Mortality is lower with amber.", "Survival is higher with amber."),
                 ("Survival was not better with amber.", "Amber did not improve survival."),
                 ("Admissions were fewer without amber.", "Those who did not receive amber had fewer admissions."),
                 ("Metoprolol slows the rate.", "Metoprolol slows the ventricular rate.")]:
@@ -58,8 +60,10 @@ class Claims(unittest.TestCase):
                 ("added not", "Amber does not improve survival.", "Amber improves survival.", None),
                 ("not moved", "Amber improves survival but not admissions.", "Amber did not improve survival but cut admissions.", None),
                 ("not moved", "Use violet, not amber.", "Use amber, not violet.", None),
+                ("added not", "Rates may not exceed those of violet.", "Rates may exceed those of violet.", None),
                 ("evidence cut after its not", "Amber can be used in block.", "be used in block", "Amber should not be used in block."),
                 ("up for down", "Amber increases mortality.", "Amber reduced mortality.", None),
+                ("up for down", "Amber lowers survival.", "Amber increases survival.", None),
                 ("another drug", "Verapamil slows the rate.", "The agent slows the rate.", None)]:
             with self.subTest(why, claim=claim):
                 self.assertIsNotNone(check(claim, evidence, passage))
