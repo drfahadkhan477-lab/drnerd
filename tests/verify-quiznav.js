@@ -314,6 +314,19 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     await afterRender(page, () => S.screen === 'results' && !!document.querySelector('.results-btns'), { label: 'the results' });
     const said = await page.evaluate(() => [...document.querySelectorAll('.results-btns .btn')].slice(0, 3).map(b => b.textContent.trim()));
     ok('the results offer the two this session missed, though both came back and were put right, then to explain them, then the whole list', said[0] === 'Retry 2 misses' && said[1] === 'Explain my misses' && /^Retry all missed \((\d+)\)$/.test(said[2]) && +said[2].match(/\d+/)[0] >= 6, JSON.stringify(said));
+    /* The two, listed by how they begin, and one opened over the results by the keyboard. */
+    const list = await page.evaluate(() => [...document.querySelectorAll('.results-missed .hit')].map(b => ({ id: b.dataset.qid, h: b.getBoundingClientRect().height, says: b.querySelector('.hit-stem').textContent.slice(0, 20) === QBYID[b.dataset.qid].s.slice(0, 20) })));
+    ok('and under the buttons it lists those two, by how they begin', list.map(x => x.id).join() === [deck[1], deck[3]].join() && list.every(x => x.says && x.h >= 44), JSON.stringify(list));
+    await page.locator('.results-missed .hit').nth(1).focus(); await page.keyboard.press('Enter');
+    const card = await page.evaluate(id => ({ up: !!document.querySelector('#peek.peek-open'), it: document.querySelector('#peek [data-action="jumpTo"]')?.dataset.qid === id, answer: !!document.querySelector('#peek .peek-opts .ok') && !!document.querySelector('#peek .peek-ex'), on: document.activeElement.dataset.action, screen: S.screen }), deck[3]);
+    /* Back past its first control, then on past its last: Chromium also stops at the card's own scrolling text on the way. */
+    const step = async k => { await page.keyboard.press(k); return page.evaluate(() => (document.querySelector('#peek').contains(document.activeElement) ? document.activeElement.dataset.action || 'text' : 'OUT')); };
+    const back = await step('Shift+Tab'), on = await step('Tab'), round = [back, on]; for (let i = 0; i < 6; i++) round.push(await step('Tab'));
+    ok('and Tab goes round the card, either way, and not to the results behind it', back === 'jumpTo' && on === 'closePeek' && !round.includes('OUT') && round.slice(2).includes('jumpTo') && round.slice(2).includes('closePeek'), round.join());
+    await page.locator('#peek [data-action="closePeek"]').focus();
+    await page.keyboard.press('Escape');
+    const after = await page.evaluate(() => ({ up: !!document.querySelector('#peek.peek-open'), on: document.activeElement.dataset.qid, screen: S.screen }));
+    ok('one opened shows the question with its answer and explanation over the results, and Escape goes back to its row', card.up && card.it && card.answer && card.on === 'closePeek' && card.screen === 'results' && !after.up && after.on === deck[3] && after.screen === 'results', JSON.stringify([card, after]));
     await page.locator('.results-btns [data-action="retrySession"]').click({ timeout: 5000 }).catch(() => {});
     const went = await page.waitForFunction(() => S.screen === 'quiz' && S.qIdx === 0 && !S.answered && !!document.querySelector('.opt'), null, { timeout: 8000 }).then(() => true, () => false);
     const now = await page.evaluate(() => ({ ids: S.questions.map(q => q.id), total: S.quizTotal }));

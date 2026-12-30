@@ -17,7 +17,8 @@
 const path = require('path');
 const { launch, isEngineNoise } = require('./_engine');
 const { onDeath, watch } = require('./_deathnote.js');
-const { booted, quiet, settled, watchTransitions } = require('./_render.js');
+const { booted, quiet, settled, watchTransitions, onScreen } = require('./_render.js');
+const { isolated } = require('./_isolate.js');
 
 const target = process.argv[2];
 if (!target) { console.error('usage: node tests/verify-homepager.js <build.html>'); process.exit(1); }
@@ -522,6 +523,29 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     ok(`${at}: each tile at least 88px tall, a target well past 44px`, t.small.length === 0, t.small.join(', '));
     ok(`${at}: no tile is blurred: they are content, not navigation`, t.blurred.length === 0, t.blurred.join(', '));
     ok(`${at}: and the keyboard meets them in the order the eye does`, JSON.stringify(t.dom) === JSON.stringify(t.visual), JSON.stringify({ dom: t.dom, visual: t.visual }));
+  }
+
+  head('what was last done in the Labs');
+  /* In a page of its own, with a record the Practice Lab, a mock block and Echo Studio each keep, written by what keeps them. */
+  for (const [name, width, height] of [['a phone', 390, 844], ['an iPad on its side', 1180, 820], ['an iPad mini on its side', 1133, 744]]) {
+    await isolated(browser, { viewport: { width, height }, reducedMotion: 'reduce' }, async context => {
+      const p = await context.newPage(); p.on('pageerror', e => errors.push(e.message));
+      await p.goto(URL, { waitUntil: 'load', timeout: 200000 }); await booted(p);
+      const read = () => p.evaluate(() => ({ head: /Recent activity/.test(document.getElementById('homePage2').textContent), rows: [...document.querySelectorAll('.lab-recent button')].map(b => [b.querySelector('b').textContent, b.querySelector('span').textContent, b.querySelector('i').textContent].join(' | ')) }));
+      await p.evaluate(() => { homePage = 2; goHome(); }); await onScreen(p, 'home', { marker: '#homePage2 .lab-card' });
+      const bare = await read();
+      await p.evaluate(() => { let l = LabProgress.empty(); [true, false].forEach((correct, i) => { l = LabProgress.record(l, { id: 'x' + i, correct, today: todayISO() }); }); LabProgress.save(localStorage, l);
+        S.mocks = MockExam.pushHistory([], MockExam.summary({ n: 10, answered: 10, correct: 7, usedMs: 1000, limitMs: null, byCh: [{ ch: CHAPTERS[0], n: 10, correct: 7 }] }, { chapter: CHAPTERS[0] }, Date.now() - 3 * 864e5)); goHome(); });
+      await settled(p, () => document.querySelectorAll('.lab-recent button').length === 2, { label: 'the two lines' }).catch(() => {});
+      const two = await read(), ch = await p.evaluate(() => CHAPTERS[0]);
+      ok(name + ': nothing before anything is done, then what each lab keeps, the latest first', !bare.head && !bare.rows.length && JSON.stringify(two.rows) === JSON.stringify(['Practice Lab | 1 of 2 right | today', 'Mock block | 7 of 10 right · ' + ch + ' | 3 days ago']), JSON.stringify([bare, two]));
+      /* At the end of the page, where the Apex button is brought back by the keyboard, no line's words are under it. */
+      const clear = await p.evaluate(async () => { const g = document.getElementById('homePage2'); g.scrollTop = g.scrollHeight; document.getElementById('aiFab').focus({ preventScroll: true }); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const f = document.getElementById('aiFab').getBoundingClientRect(); return [...document.querySelectorAll('.lab-recent button')].map(b => { const w = [...b.children].map(c => { const r = document.createRange(); r.selectNodeContents(c); return r.getBoundingClientRect(); });
+          return { h: Math.round(b.getBoundingClientRect().height), fits: b.scrollWidth <= b.clientWidth, under: w.some(r => r.right > f.left && r.left < f.right && r.bottom > f.top && r.top < f.bottom) }; }); });
+      ok(name + ': each a 44 px line that holds its words, none under the Apex button at the end of the page', clear.length === 2 && clear.every(x => x.h >= 44 && x.fits && !x.under), JSON.stringify(clear));
+      await p.locator('.lab-recent button').nth(1).click(); ok(name + ': and a tap goes there', await settled(p, () => S.screen === 'sessions', { label: 'Sessions' }).then(() => true, () => false));
+    });
   }
 
   head('T4.3: the study tools arrive one after another, and the capsule gives under the finger');

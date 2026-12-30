@@ -846,6 +846,82 @@ function reload(prev, opts) {
     ok('undoing a save that did not fit takes back its own stamp and leaves another window\'s', left.join() === CHAT, left.join() || 'none');
   }
 
+  head('a map that cannot be written as text does not replace the copy that was');
+  {
+    /* The fallback's text came from json(), which answers "[object Object]" for what JSON refuses: that was written over a good
+       copy, flush() said it was saved, and the next launch had lost the notes in it. No screen is known to make such a map. */
+    const cyclic = () => { const n = { id: 'bad' }; n.self = n; return n; };
+    /* The defect also left a promise of the store's own rejected, which ends a Node process: heard here, so that each check is reached. */
+    const hear = () => {}; process.on('unhandledRejection', hear);
+    const NAMES = [KEY, 'accsap12.store.fellback', 'accsap12.store.fellback.whole', 'accsap12.store.fellback.base'], bytes = w => J(NAMES.map(k => w.ls.get(k)));
+    const J = JSON.stringify, start = async over => {
+      const opts = Object.assign({ seed: { [KEY]: { q: [{ id: 'old' }] } }, serial: true, putFails: true }, over), web = makeWeb(opts), S = loadStore(web), told = [];
+      await S.ready(); S.onFailure(k => told.push(k));
+      return { opts, web, S, told };
+    };
+    const landed = S => S.flush().catch(e => 'rejected: ' + e.message);        // a rejection is an answer here, not the end of the suite
+    const next = async web => { try { const N = loadStore(reload(web, { serial: true })); await N.ready(); await settle(); return J(N.get(KEY)); } catch (e) { return 'the launch threw: ' + e.message; } };
+    for (const [what, spoil] of [
+      ['a cycle', m => { m.q.push(cyclic()); return m; }],
+      ['an entry whose toJSON throws', m => { m.q.push({ id: 'bad', toJSON() { throw new Error('no'); } }); return m; }],
+      ['a map JSON has no text for', m => { m.toJSON = () => undefined; return m; }],
+    ]) {
+      const { web, S, told } = await start(), m = S.get(KEY);
+      m.q.push({ id: 'saved' }); S.set(KEY, m);
+      const good = await landed(S), before = bytes(web);
+      ok(`(${what}: a valid save falls back first, and is said to be saved)`, good === true && !told.length && web.ls.get(KEY) === '{"q":[{"id":"old"},{"id":"saved"}]}', web.ls.get(KEY));
+      const bad = spoil(m); S.set(KEY, bad);
+      const flushed = await landed(S);
+      ok(`${what}: flush() is false and the page is told`, flushed === false && told.join() === KEY, `${flushed}, told ${told.join() || 'nobody'}`);
+      ok(`${what}: the copy, its stamps and its record are byte for byte as they were`, bytes(web) === before, web.ls.get(KEY));
+      const after = await next(web);
+      ok(`${what}: the next launch has the note saved before it`, after === '{"q":[{"id":"old"},{"id":"saved"}]}', after);
+      /* The map mended, the same window saves again. */
+      delete m.toJSON; m.q = m.q.filter(x => x.id !== 'bad'); m.q.push({ id: 'later' }); S.set(KEY, m);
+      ok(`${what}: and once it is mended the next save is taken`, await landed(S) === true && await next(web) === '{"q":[{"id":"old"},{"id":"saved"},{"id":"later"}]}', web.ls.get(KEY));
+    }
+    {
+      const { web, S, told } = await start(), before = bytes(web);
+      S.set(KEY, { q: [cyclic()] });
+      ok('with no copy yet, none is made and no stamp is left', await landed(S) === false && told.join() === KEY && bytes(web) === before && await next(web) === '{"q":[{"id":"old"}]}', bytes(web));
+    }
+    {
+      const { web, S, told } = await start(), m = S.get(KEY);
+      m.q.push({ id: 'saved' }); S.set(KEY, m); await landed(S);
+      const before = bytes(web);
+      S.set(KEY, S.replacing({ r: [cyclic()] }));
+      ok('nor does a restore replace it', await landed(S) === false && told.join() === KEY && bytes(web) === before, web.ls.get(KEY));
+    }
+    {
+      const opts = { seed: { [KEY]: { q: [{ id: 'old' }] } }, serial: true, putFails: true }, web = makeWeb(opts), A = loadStore(web), B = loadStore(web);
+      await A.ready(); await B.ready();
+      const b = B.get(KEY); b.q.push({ id: 'theirs' }); B.set(KEY, b); await B.flush();
+      const before = bytes(web), a = A.get(KEY); a.q.push(cyclic()); A.set(KEY, a);
+      ok('nor is another window\'s copy joined to it', await landed(A) === false && bytes(web) === before && /theirs/.test(await next(web)), web.ls.get(KEY));
+    }
+    {
+      const { S } = await start({ openFails: true });
+      const said = q => { try { return S.set(KEY, { q }); } catch (e) { return 'threw ' + e.message; } }, bad = said([cyclic()]), fine = said([{ id: 'fine' }]);
+      ok('with no database set() itself answers false, and true for the next that can be written', bad === false && fine === true, `${bad}, ${fine}`);
+    }
+    {
+      /* IndexedDB keeps a cycle, so the database can take a map that has no text. The store's own snapshot of it was
+         "[object Object]", and the next save the database refused, a valid one, failed on reading that: flush() rejected, nobody was
+         told, and nothing was written. */
+      const { opts, web, S, told } = await start({ putFails: false }), m = S.get(KEY);
+      m.q.push(cyclic()); S.set(KEY, m);
+      ok('(the database takes the cycle)', await landed(S) === true);
+      m.q.pop(); m.q.push({ id: 'valid' }); opts.putFails = true; S.set(KEY, m);
+      const flushed = await landed(S);
+      ok('a valid save refused after it still falls back', flushed === true && !told.length && /"valid"/.test(web.ls.get(KEY) || ''), `${flushed}, ${web.ls.get(KEY)}`);
+      const web2 = makeWeb({ serial: true, seed: Object.fromEntries(web.db) }); for (const [k, v] of web.ls) web2.ls.set(k, v);
+      const N = loadStore(web2); await N.ready(); await settle();
+      const ids = N.get(KEY).q.map(x => x.id);
+      ok('and the next launch has it, with what was there before', ids.includes('old') && ids.includes('valid'), ids.join());
+    }
+    process.off('unhandledRejection', hear);
+  }
+
   head('the same question asked in two windows is two questions');
   {
     const ask = async (refused, split) => {

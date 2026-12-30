@@ -212,6 +212,7 @@ scrolled down, and is not drawn on Results or a mock's report.
 ### Instruments
 A lab's card is paper with a dark monitor on it, drawing that lab's own signal in its own hue. Dark is for the instrument;
 the name and what it is for are on the paper.
+Under the tools, what was last done there is a plain line each, and nothing at all before anything is.
 Calipers over a figure are one blue with a white edge, on white paper or black film, and say no time until the reader has set
 the scale.
 

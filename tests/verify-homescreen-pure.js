@@ -58,7 +58,7 @@ const inlineOf = html => [...html.matchAll(/<[a-z][^>"']*(?:("[^"]*"|'[^']*')[^>
 const actionsOf = html => [...html.matchAll(/data-action="([^"]*)"/g)].map(m => m[1]);
 
 const CH = ['One', 'Two', 'Three'];
-const kitOf = over => Object.assign({ REF: [{}, {}, {}, {}], Memory: { count: () => 6 }, TOTAL_Q: 50, icon: (name, cls) => '[icon ' + name + (cls ? ' ' + cls : '') + ']' }, over);
+const kitOf = over => Object.assign({ REF: [{}, {}, {}, {}], Memory: { count: () => 6 }, TOTAL_Q: 50, recent: [], e: s => 'E(' + s + ')', icon: (name, cls) => '[icon ' + name + (cls ? ' ' + cls : '') + ']' }, over);
 const labs = (sOver, dueN, kOver, chapters) => run(() => M.labsHtml(Object.assign({ mock: null }, sOver), chapters || CH, dueN === undefined ? 7 : dueN, kitOf(kOver)));
 /* A card of the Labs grid: its class, its action, its id if it has one, the icon beside its name, its name and what it says. */
 const cards = html => [...html.matchAll(/<button class="lab-card ([a-z-]+)"(?: id="([^"]*)")? data-action="([^"]*)">([\s\S]*?)<\/button>/g)].map(m => {
@@ -327,6 +327,15 @@ head('no session strip, and no bank line in the hero');
      withoutPearl.includes('data-action="goStudy"') && withoutPearl.indexOf('data-action="goStudy"') < withoutPearl.indexOf('[DAILY]'));
 }
 
+head('what was last done in the Labs');
+{
+  const recent = [{ go: 'goPractice', what: 'Practice Lab', did: '9 of 12 right', when: 'today' }, { go: 'goSessions', what: 'Mock block', did: '7 of 10 right · A & B', when: '3 days ago' }];
+  const none = labs(), some = labs({}, 0, { recent });
+  ok('with nothing done there is no heading and no box', !none.startsWith('THREW') && !/Recent activity|lab-recent/.test(none));
+  const rows = [...some.matchAll(/<button type="button" data-action="([^"]*)"><b>([^<]*)<\/b><span>([^<]*)<\/span><i>([^<]*)<\/i><\/button>/g)].map(m => m.slice(1));
+  ok('else a line each under the study tools, last on the page, which goes there: what, how it went, and when', J(rows) === J([['goPractice', 'Practice Lab', 'E(9 of 12 right)', 'today'], ['goSessions', 'Mock block', 'E(7 of 10 right · A & B)', '3 days ago']]) && some.indexOf('Recent activity') > some.indexOf('goAnnotations') && /<\/i><\/button><\/div>$/.test(some), J(rows));
+}
+
 head('it reads what it is given and changes nothing');
 const KIT_READS = new Set(), S_READS = new Set();
 {
@@ -342,7 +351,7 @@ const KIT_READS = new Set(), S_READS = new Set();
     watched(kitOf({ REF: watched([{}, {}], none(), 'REF'), Memory: watched({ count: () => 6 }, none(), 'Memory') }), KIT_READS, 'kit'))));
   const names = s => [...s].sort().join(' ');
   ok('of the state it reads whether a block is open, and nothing else', !outs.some(o => o.startsWith('THREW')) && names(S_READS) === 'mock', names(S_READS) + ' · ' + outs.map(o => o.slice(0, 30)).join(' | '));
-  ok('of the kit, five names', names(KIT_READS) === 'Memory REF TOTAL_Q hearts icon', names(KIT_READS));
+  ok('of the kit, seven names', names(KIT_READS) === 'Memory REF TOTAL_Q e hearts icon recent', names(KIT_READS));
   ok('it sets, deletes and defines nothing on the state, the block, the chapters, the notes, the memory or the kit', wrote.length === 0, wrote.join(', ') || 'nothing');
   const deep = o => { if (o && typeof o === 'object') { Object.values(o).forEach(deep); Object.freeze(o); } return o; };
   const frozen = run(() => M.labsHtml(deep({ mock: { ids: ['a'] } }), deep(CH.slice()), 7, deep(kitOf())));
@@ -758,11 +767,11 @@ head('the page hands the module what it has, and keeps what the markup names');
   const page = blankComments(raw);
   const count = text => page.split(text).length - 1;
   const SLOT = '@@SLOT[src:src/app/home.js]@@';
-  const LINE = "function buildLabs(dueN){ return HomeScreen.labsHtml(S,CHAPTERS,dueN,{REF:typeof REF!=='undefined'?REF:undefined,Memory:typeof Memory!=='undefined'?Memory:undefined,TOTAL_Q,icon,hearts:heartsDue()}); }";
+  const LINE = "function buildLabs(dueN){ return HomeScreen.labsHtml(S,CHAPTERS,dueN,{REF:typeof REF!=='undefined'?REF:undefined,Memory:typeof Memory!=='undefined'?Memory:undefined,TOTAL_Q,e,icon,hearts:heartsDue(),recent:LabActivity.recent(S,todayISO(),()=>localStorage)}); }";
   ok('buildLabs() is one line: the state, the chapters, how many are due, and the kit, the notes and the memory asked for before they are read', count(LINE) === 1 && count('function buildLabs(') === 1);
   ok('the module is written into the page once, above the first of its lines, buildBrain()', count(SLOT) === 1 && page.indexOf(LINE) > page.indexOf(SLOT) && page.indexOf('function buildBrain(') > page.indexOf(SLOT) && page.indexOf('function buildBrain(') < page.indexOf(LINE));
-  const handed = String(g1(page, /HomeScreen\.labsHtml\(S,CHAPTERS,dueN,\{([^}]*)\}\); \}/)).split(',').map(x => x.split(':')[0]);
-  ok('the kit is the five names the module was seen to ask for', KIT_READS.size === 5 && handed.slice().sort().join(' ') === [...KIT_READS].sort().join(' '), handed.join(','));
+  const handed = String(g1(page, /HomeScreen\.labsHtml\(S,CHAPTERS,dueN,\{([^}]*)\}\); \}/)).replace(/\((?:[^()]|\(\))*\)/g, '()').split(',').map(x => x.split(':')[0]);
+  ok('the kit is the seven names the module was seen to ask for', KIT_READS.size === 7 && handed.slice().sort().join(' ') === [...KIT_READS].sort().join(' '), handed.join(','));
   const mod = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'home.js'), 'utf8'));
   ok('the Home page draws the Labs page with the page\'s line, handing on the count of cards due; nothing in the page calls it', mod.split("<button class=\"home-back\" data-action=\"homeOpen\" data-page=\"0\">${icon('arrow-left','icon-sm')}<span>Home</span></button>${buildLabs(dueN)}</div></section>").length === 2 && (page.match(/[^.\w$]buildLabs\(/g) || []).length === 1, String((page.match(/[^.\w$]buildLabs\(/g) || []).length));
   const WORDS = ['Hear it, see it, read it', 'Study tools', 'Views, findings and the arithmetic', 'Every trace, drawn live', 'Sounds, tracings, strips', 'things Apex knows', 'A mock block is open · resume it'];
@@ -851,7 +860,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const parts = [read('src/core/textkit.js'), whole('function icon(name, cls){', '\n'), read('src/app/home.js'), whole('function buildLabs(dueN){', '\n')].join('\n');
-  const ctx = { CHAPTERS: ['A', 'B'], TOTAL_Q: 40, S: { mock: null }, heartsDue: () => 0 };
+  const ctx = { CHAPTERS: ['A', 'B'], TOTAL_Q: 40, S: { mock: null }, heartsDue: () => 0, LabActivity: { recent: () => [] }, todayISO: () => '', e: String };
   ctx.window = ctx; vm.createContext(ctx);
   const ask = code => { try { return vm.runInContext(code, ctx); } catch (err) { return 'THREW ' + err.message; } };
   const loaded = ask(parts + '\n"loaded"');

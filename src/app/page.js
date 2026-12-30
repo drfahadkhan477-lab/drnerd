@@ -550,7 +550,7 @@ function focusEl(sel){
 
 /* The Apex button floats over the end of a list, where its numbers are (design review, December 2026). Scrolled down it steps
    aside, and a scroll up, or the top, brings it back; so does the keyboard reaching it (gnav.css). Not where a question is
-   read, where it says the place, nor on Home and the instruments, which do not run under it; and Results and the mock
+   read, where it says the place, nor on Home's first page and the instruments, which do not run under it; and Results and the mock
    report do without it (body.on-report, below), since their numbers start at the top and Results has its own way to Apex. One listener, capturing, since #app scrolls an iPad held upright and .home-page its own page. */
 const LISTS=['stats','study','search','refs','notesearch','annotations','memory','sessions','book'];
 function fabAside(doc,env){
@@ -558,7 +558,7 @@ function fabAside(doc,env){
   doc.addEventListener('scroll',ev=>{
     const t=ev.target===doc?doc.scrollingElement:ev.target, S=env.S();
     if(!t) return;
-    const list=t.id==='homePage1'||((t===doc.scrollingElement||t.id==='app')&&LISTS.includes(S.screen));
+    const list=t.id==='homePage1'||t.id==='homePage2'||((t===doc.scrollingElement||t.id==='app')&&LISTS.includes(S.screen));
     if(!list){ if(t.id==='homePager') doc.body.classList.remove('fab-aside'); return; }
     const y=t.scrollTop; if(t!==on||was!==S.screen){ on=t; was=S.screen; last=0; }   // a new screen starts from its top
     if(y<8||y<last-6) doc.body.classList.remove('fab-aside');

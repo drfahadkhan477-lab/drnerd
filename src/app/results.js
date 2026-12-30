@@ -10,7 +10,7 @@
        S           the page's state. Read, never changed: quizTotal, quizCorrect, sessionTotal,
                    sessionCorrect, missed (a Set), mode, chapter
        CH_COLORS   a chapter's accent, by name; a chapter with none takes the teal
-       kit         the page's helpers the markup uses: { e, icon, chIcon, semText, sessionName, sessionMisses,
+       kit         the page's helpers the markup uses: { e, icon, chIcon, clip, semText, sessionName, sessionMisses,
                    sessionChapters }, the last two the questions this session missed and how it went by chapter
                    (src/app/quiz.js)
 
@@ -24,7 +24,7 @@
      2. 80% and over is green, 60% and over amber, under that red. The ring is drawn to the same percent, and the count is
         said in words beside it. Nothing is cheered or urged: what to do is the buttons' to say.
      3. A row for each chapter of this session, by its first answers, in the order met: 70% and over green, 50% and over
-        amber, under that red. They were the whole record's, eleven rows between a reader and what to do next (design
+        amber, under that red. They come after what was missed. They were the whole record's, eleven rows between a reader and what to do next (design
         review, December 2026). A session of one chapter has none: its row would say the score again.
      4. A percent is written in the ink of its colour (semText), never the colour itself: the fill may be
         var(--green), the figures on the card are var(--green-ink).
@@ -36,8 +36,11 @@
         with none, Home leads, however long the list is. The last button restarts what was being done: due cards again, the flagged again, the
         chapter again, or the whole quiz. Home's goes Home, where the next step is, and says so: it said "Back
         to Chapters" long after the chapters had left Home.
+     7. The questions this session missed, under the buttons, in the order they were asked: the chapter, the number and how
+        the stem begins. Not the answer: they are about to be retried. A tap shows the question over this screen, with its
+        answer and explanation (src/app/peek.js). The first SHOWN are there and the rest are one tap away.
 
-   The buttons carry no inline handler (docs/ROADMAP.md, E2): each names an action, goHome, retrySession,
+   The buttons carry no inline handler (docs/ROADMAP.md, E2): each names an action, peekMiss (a row), goHome, retrySession,
    retryMissed, askApexMisses or restartQuiz, which the page's one delegated listener (src/core/actions.js) finds in its
    ACTIONS table and calls. Restart says only whether to use the chapter (data-scope: none for a review of
    what is due) and the mode (data-mode); the page's action reads S.chapter when it is tapped, as the handler
@@ -45,9 +48,10 @@
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
+const SHOWN=5;
 
 function screenHtml(S, CH_COLORS, kit){
-  const {chIcon,e,icon,semText,sessionName,sessionMisses,sessionChapters}=kit;
+  const {chIcon,clip,e,icon,semText,sessionName,sessionMisses,sessionChapters}=kit;
   const sc=S.quizTotal?S.quizCorrect:S.sessionCorrect, st=S.quizTotal||S.sessionTotal;
   const p=st>0?Math.round(sc/st*100):0;
   const col=p>=80?'var(--green)':p>=60?'var(--amber)':'var(--red)';
@@ -73,6 +77,11 @@ function screenHtml(S, CH_COLORS, kit){
   const restartLabel=(S.mode==='due'?'Continue reviewing':S.mode==='flagged'?'Flagged again':S.mode==='certain'?'Certain and wrong again':S.chapter?'Restart chapter':'Restart quiz');
   const restartMode=S.mode==='due'?'due':S.mode==='missed'?'missed':S.mode==='flagged'?'flagged':S.mode==='certain'?'certain':'all';
   const mine=sessionMisses(), lead=mine.length>0;   // this session's own, not only the list
+  const missRows=mine.map(q=>`<button class="hit" type="button" data-action="peekMiss" data-qid="${e(q.id)}">
+      <div class="hit-top"><span class="hit-ch">${chIcon(q.ch,'icon-sm')} ${e(q.ch)} · ${e(q.n)}</span></div>
+      <div class="hit-stem">${e(clip(q.s,150))}</div></button>`), more=missRows.length-SHOWN;
+  const missed=lead?`<div class="section-label">Missed this session</div><div class="hits results-missed">${missRows.slice(0,SHOWN).join('')}${
+    more>0?`<details><summary>Show ${more} more</summary><div class="hits">${missRows.slice(SHOWN).join('')}</div></details>`:''}</div>`:'';
   const others=S.missed.size>mine.length||mine.some(q=>!S.missed.has(q.id));
   const homeBtn=`<button class="btn${lead?'':' btn-next'}" data-action="goHome" type="button">${icon('arrow-left','icon-sm')} Back to Home</button>`;
   const mineBtn=lead?`<button class="btn btn-next" type="button" data-action="retrySession">${icon('repeat','icon-sm')} Retry ${mine.length} miss${mine.length===1?'':'es'}</button>`:'';
@@ -93,6 +102,7 @@ function screenHtml(S, CH_COLORS, kit){
       ${lead?mineBtn+explainBtn+retryBtn+homeBtn:homeBtn+retryBtn+explainBtn}
       <button class="btn" type="button" data-action="restartQuiz" data-scope="${S.mode==='due'?'none':'chapter'}" data-mode="${restartMode}">${restartLabel}</button>
     </div>
+    ${missed}
     ${rows?`<div class="section-label">This session, by chapter</div><div class="ch-perf">${rows}</div>`:''}
   </div>`;
 }
