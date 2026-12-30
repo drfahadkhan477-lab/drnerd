@@ -269,7 +269,7 @@ class Ask(unittest.TestCase):
             # A trial that no passage names is not answered from one with a like name.
             for name, printed, called in (("LANTERN-HEART-9", "", 0), ("LANTERN-HEART-9", " LANTERN-HF", 0),
                                           ("LANTERN-HF", " LANTERN\u2013HF", 1), ("LANTERN-ELDERLY", " the LANTERN trial", 1),
-                                          ("LANTERN-HF9", " LANTERN-HF 9", 2), ("NSTE-ACS", "", 3)):
+                                          ("LANTERN-HF9", " LANTERN-HF 9", 2), ("LANTERN-HF", " LANTERN-HF9", 2), ("NSTE-ACS", "", 3)):
                 named = [replace(self.chunks[0], text=self.chunks[0].text + printed)]
                 with self.subTest(name, printed=printed), patch.object(HybridIndex, "search", return_value=named):
                     ask(f"amber in the {name} trial")
@@ -354,6 +354,13 @@ class Ask(unittest.TestCase):
         self.assertTrue(fine("TABLE 7 | Harbor counts\nMORNING | EVENING\nAmber | 3 | 5", ask, "The evening count for amber is 5.", "Amber | 3 | 5"))
         self.assertFalse(fine("TABLE 7 | Harbor counts\nMORNING | EVENING\nAmber | 3 | 5", ask, "The evening count for amber is 3.", "Amber | 3 | 5"))
         self.assertFalse(fine("TABLE 7 | Harbor counts\nMORNING | EVENING\nAmber | 3 | 5 | 6", ask, "The evening count for amber is 5.", "Amber | 3 | 5 | 6"))
+        # Two columns in one claim keep their own values.
+        both, counts = "What are the morning and evening counts for amber?", "TABLE 7 | Harbor counts\nCOLOR | MORNING | EVENING\nAmber | 3 | 5"
+        for claim, right in (("The amber count is 3 in the morning and 5 in the evening.", True), ("The amber count is 5 in the morning and 3 in the evening.", False),
+                             ("The evening count for amber is 5 and the morning count is 3.", True), ("The evening count for amber is 3 and the morning count is 5.", False),
+                             ("The counts for amber are 3 and 5.", True), ("The counts for amber are 5 and 3.", False), ("Compared with the evening, the morning count for amber is 3.", True)):
+            with self.subTest(claim):
+                self.assertEqual(fine(counts, both, claim, "Amber | 3 | 5"), right)
         # A score and its short form can have a row of one name.
         score = "TABLE 8 | Lantern score\nand short lantern score\nLANTERN CRITERIA\nAmber | +30\nViolet | +20\nSHORT LANTERN CRITERIA\nAmber | +1\nViolet | +1"
         for ask, points, row in (("How many points has amber in the lantern score?", 30, 1), ("How many points has amber in the short lantern score?", 1, 30)):
@@ -377,6 +384,15 @@ class Ask(unittest.TestCase):
         for question, text, *evidence in (("What is the amber dose for a child with harbor fever?", "The amber dose is 50 mg once daily."), ("What is the amber dose?", "The amber dose is 50 mg once daily."),
                                           ("Does a dose of amber help in ear infection?", "Amber brings a fever down.", "Amber lowers a fever.")):
             self.assertIsNone(problem(question, text, *evidence))
+        # The illness has to stand with the dose, not elsewhere in the passage.
+        hits = [replace(self.chunks[0], section="Doses", text="Amber is given at 50 mg once daily in harbor fever. For an ear infection, amber is given at 20 mg.")]
+        first = "Amber is given at 50 mg once daily in harbor fever."
+        self.assertIn("another use", problem("What is the amber dose for an ear infection?", "The amber dose is 50 mg once daily.", first))
+        self.assertIsNone(problem("What is the amber dose for harbor fever?", "The amber dose is 50 mg once daily.", first))
+        hits = [replace(self.chunks[1], section="Doses", text="TABLE 7 | Amber doses\nUSE | DOSE\nAmber, harbor fever | 50 mg\nAmber, ear infection | 20 mg")]
+        for dose, refused in ((50, True), (20, False)):
+            row = f"Amber, {'harbor fever' if refused else 'ear infection'} | {dose} mg"
+            self.assertEqual("another use" in str(problem("What is the amber dose for an ear infection?", f"The amber dose is {dose} mg.", row)), refused)
 
     def test_a_long_run_of_words_is_an_excerpt_even_across_claims(self):
         words = [f"word{n}" for n in range(COPY_WORDS + 4)]

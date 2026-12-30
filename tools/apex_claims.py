@@ -402,7 +402,7 @@ def statement(claim, evidence, before):
     """Evidence that states nothing: a bare name, or labels of a flowchart, whose arrows the text does not have."""
     if len(re.findall(r"[^\W_]+", evidence)) < 2:
         return "evidence is a bare name: quote the words that say what the claim says"
-    if "In the figure:" in before[before.rfind("\n") + 1:]:
+    if "In the figure:" in before[before.rfind("\n") + 1:] + evidence:
         return "the labels of a flowchart do not say how they belong together: use a sentence"
     if _CHOICE.search(evidence) and not _OPTION.search(claim):
         return 'evidence gives a choice ("either ... or") and text only one side of it: name both'
@@ -475,10 +475,16 @@ def drugs(claim, evidence, passage):
 _STUDY = re.compile(r"\b([A-Z][A-Z0-9]{2,}(?:[ \u2010-\u2013-](?:[A-Z][A-Z0-9]*|[0-9]+)\b)*)[\s-]+(?:trials?|stud(?:y|ies)|registry)\b")
 
 
+def names_study(name, text):
+    """Whether the text has this very name, also as LANTERN HF or LANTERN-HF 9. LANTERN-HF9 does not name LANTERN-HF."""
+    parts = re.findall(r"[A-Za-z]+|\d+", name)
+    return bool(re.search(r"(?<![A-Za-z0-9])(?i:" + r"\W{0,3}".join(parts) + r")(?![A-Za-z0-9]|[-\u2010-\u2013][A-Z0-9])", text))
+
+
 def study(claim, passage, end, heading=""):
     """A result given to a trial that its passage names only after it, or not at all: the figure is another trial's."""
-    before = re.sub(r"[^A-Z0-9]", "", f"{heading} {passage[:end]}".upper())
-    if any(re.sub(r"[^A-Z0-9]", "", m[1]) not in before for m in _STUDY.finditer(claim)):
+    before = f"{heading} {passage[:end]}"
+    if any(not names_study(m[1], before) for m in _STUDY.finditer(claim)):
         return "the evidence is not said to be about that trial"
     return None
 

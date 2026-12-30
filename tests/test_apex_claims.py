@@ -154,7 +154,8 @@ class Claims(unittest.TestCase):
         self.outcomes([("Violet is an option in amber fever.", "Violet", "Amber fever needs care. Violet"), ("Violet is given in amber fever.", "Avoid violet", chart),
                        ("Green is a choice in stable amber fever.", "Amber fever; unstable; stable; Avoid violet; Give green", chart),
                        ("Stable amber fever is seen by a consultant.", "stable; Avoid violet; Give green; Consult", chart),
-                       ("Amber fever is unstable or stable.", "Amber fever; unstable; stable", chart)], True)
+                       ("Amber fever is unstable or stable.", "Amber fever; unstable; stable", chart),
+                       ("Amber fever is unstable or stable.", "In the figure: Amber fever; unstable; stable", chart)], True)
         self.outcomes([("Amber fever is frequent.", "Amber fever is common.", chart), ("The count for amber is 3.", "amber | 3")], False)
 
     def test_a_choice_stays_a_choice(self):
