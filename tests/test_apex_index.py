@@ -9,7 +9,8 @@ import numpy as np
 from tools.apex_api import load_index
 from tools.apex_chroma import IndexProblem
 from tools import apex_index
-from tools.apex_evaluate import Best, gate, relevant, ranking, summary
+from tools.apex_evaluate import answers, Best, gate, relevant, ranking, summary
+from tools.apex_rag import Chunk
 
 FOUND = [("p1", ("1. Colors", "Amber", 5, None, "text", None, None), 0, "Amber follows red."),
          ("p2", ("1. Colors", "Violet", 5, "5.e2", "table", "TABLE 1.1", None), 1, "| violet | 9 |"),
@@ -115,6 +116,30 @@ class Evaluation(unittest.TestCase):
         self.assertEqual((missed["recall_at_10"], missed["mrr"]), (0, 0))
         with self.assertRaises(IndexProblem):
             ranking(Fixed, [dict(questions[0], gold=dict(gold, must=["green"]))], lambda q, k: [])
+
+    def test_a_citation_counts_only_with_its_exact_page_range(self):
+        def chunk(name, page, label=None, end=None):
+            return Chunk(name, "Synthetic library", "1. Colors", "Amber", page, "text", f"Amber fact {name}.", page_label=label, page_end=end)
+
+        class Held:
+            chunks = [chunk("one", 5), chunk("two", 6, end="7"), chunk("electronic", 9, "9.e1", "9.e2")]
+
+        def counted(place, **changed):
+            cited = dict({"figure_id": None, "table_id": None, "page_end": None}, **Held.chunks[place].citation(), ref=1)
+            cited.update(changed)
+            question = dict(question="Amber?", kind="fact", topic="colors", gold=dict(chapters=[1], must=[f"fact {Held.chunks[place].id}"]))
+            got = answers(Held, [question], lambda q: (200, dict(status="answered", citations=[cited])))
+            return [got.get(k, 0) for k in ("citations_in_index", "citations_with_another_page_range", "keyed_citations_on_a_gold_location")]
+
+        for place, *wrong in ((0, "6"), (1, "8", None), (2, "9.e3", "10", None)):
+            with self.subTest(place):
+                self.assertEqual(counted(place), [1, 0, 1])
+            for end in wrong:
+                with self.subTest(place, page_end=end):
+                    self.assertEqual(counted(place, page_end=end), [0, 1, 0])
+        self.assertEqual(counted(1, page=7, page_label="7"), [0, 0, 0])         # no passage begins there
+        self.assertEqual(counted(2, page_label="9"), [0, 0, 0])
+        self.assertEqual(counted(2, page=8), [0, 0, 0])                         # page and label of two places
 
     def test_measures(self):
         class Fixed:

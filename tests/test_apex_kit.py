@@ -1,6 +1,11 @@
 """The portable CLI uses only explicitly named server modules and synthetic inputs."""
+from contextlib import redirect_stdout
+from hashlib import sha256
+from io import StringIO
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -10,7 +15,7 @@ from zipfile import ZipFile
 
 from test_apex_rag import fixtures
 from tools.apex_api import create_app
-from tools.apex_kit import built_from, write_cli, check_demo
+from tools.apex_kit import built_from, compare, pack, version, write_cli, check_demo
 from tools.apex_rag import HybridIndex
 
 
@@ -45,6 +50,54 @@ class Kit(unittest.TestCase):
                 for name in old.namelist():
                     new.writestr(name, old.read(name) + (b"# older\n" if name.endswith("apex_claims.py") else b""))
             self.assertEqual((version(other)[0], version(other)[1]["intact"]), (1, False))
+
+    def test_a_finished_kit_is_compared_with_the_reviewed_commit(self):
+        here = Path.cwd()
+        self.addCleanup(os.chdir, here)
+        with tempfile.TemporaryDirectory(prefix="a release kit ") as folder:
+            repo, out = Path(folder) / "repo", Path(folder)
+            for path in [*here.glob("tools/apex_*"), *here.glob("tools/requirements-apex*"), *here.glob("docs/APEX-*.md"), here / "docs/BOOK.md"]:
+                (repo / path.relative_to(here)).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(path, repo / path.relative_to(here))
+            os.chdir(repo)
+            self.addCleanup(os.chdir, here)
+
+            def git(*words):
+                subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org", "-c", "commit.gpgsign=false", *words],
+                               check=True, capture_output=True)
+            git("init", "-q")
+            git("add", "."), git("commit", "-qm", "reviewed")
+            made = {"synthetic.zip": b"index", "systole-synthetic.html": b"app"}
+            pack(out / "one.zip", made), pack(out / "two.zip", made)
+            self.assertEqual((out / "one.zip").read_bytes(), (out / "two.zip").read_bytes())
+            beside = json.loads((out / "one.zip.json").read_text())
+            self.assertEqual(beside["sha256"], sha256((out / "one.zip").read_bytes()).hexdigest())
+            self.assertEqual(compare(out / "one.zip", "HEAD"), [])
+            # The unpacked kit notices a file that was changed beside the program.
+            with ZipFile(out / "one.zip") as kit:
+                kit.extractall(out / "unpacked")
+            with redirect_stdout(StringIO()):
+                self.assertEqual(version(out / "unpacked/apex-api.pyz"), 0)
+                (out / "unpacked/systole-synthetic.html").unlink()
+                self.assertEqual(version(out / "unpacked/apex-api.pyz"), 0)
+                (out / "unpacked/requirements-apex.txt").write_text("chromadb\n")
+                self.assertEqual(version(out / "unpacked/apex-api.pyz"), 1)
+            # A last fix after the kit was built is what the first v2 kit went without.
+            with (repo / "tools/apex_claims.py").open("a") as source:
+                source.write("# the last fix\n")
+            with self.assertRaises(SystemExit):
+                pack(out / "three.zip", made)
+            self.assertFalse((out / "three.zip").exists())
+            git("commit", "-qam", "last fix")
+            late = ["release.json names another commit", "source.json names another commit"]
+            self.assertEqual(compare(out / "one.zip", "HEAD"), late + ["tools/apex_claims.py"])
+            self.assertEqual(compare(out / "one.zip", "HEAD~1"), [])
+            with ZipFile(out / "one.zip") as old, ZipFile(out / "bare.zip", "w") as new:
+                for name in old.namelist():
+                    if name != "release.json":
+                        new.writestr(name, old.read(name))
+            self.assertIn("release.json names another commit", compare(out / "bare.zip", "HEAD~1"))
+            os.chdir(here)
 
     def test_demo_checks_answer_citation_and_abstention(self):
         model = Mock()

@@ -31,8 +31,26 @@ python apex-api.pyz version
 ```
 
 It prints the source commit and the build's label. `"intact": true` means that
-no program file has changed since the kit was built. `"changed": true` means
+no program file, guide or requirements list has changed since the kit was built. `release.json` beside it lists
+every file's checksum, the Python version and the kind of index that this kit
+reads. The checksum of the ZIP itself is in the `.zip.json` file that was
+written with it. `"changed": true` means
 that the kit was built from files that were never committed.
+
+### Build and check a release
+
+From a clean checkout of the reviewed commit, at the root of the repository
+
+```sh
+python -m tools.apex_kit kit.zip --label "v2.1"
+python -m tools.apex_kit kit.zip --check origin/master
+```
+
+The first command refuses files that are not committed. The second compares
+every file of the finished ZIP with a commit. Run it again just before you
+hand the ZIP over, after `git fetch`: a kit stays intact while a later fix
+passes it by, and this check names the files that differ. One commit gives the
+same ZIP each time. `--no-demo` leaves out the synthetic app.
 
 ### Upgrade, and go back
 
