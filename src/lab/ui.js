@@ -25,10 +25,8 @@ const cssVar = n => (root && getComputedStyle(root).getPropertyValue(n).trim()) 
 let examDate = null;
 let store = null;
 try { store = window.localStorage; store.getItem(LP.KEY); } catch (_) { store = null; }
-let progress = LP.load(store);
-let saveFailed = !store;
+const kept = LP.keeper(store);
 const today = () => FSRS.todayISO();
-function persist() { saveFailed = !LP.save(store, progress); }
 
 /* ── state ───────────────────────────────────────────────────────────── */
 const L = { screen: 'home', kind: null, item: null, options: [], picked: null, stim: null, reason: '', session: { n: 0, c: 0 }, ex: 'snd:as', playing: false };
@@ -205,16 +203,16 @@ function chestSvg(areaId) {
 /* ── screens ─────────────────────────────────────────────────────────── */
 const LIVE = '<div id="plab-live" class="plab-sr" aria-live="polite"></div>';
 function banner() {
-  return saveFailed ? '<div class="plab-banner" role="status">Progress cannot be saved in this window (a private window, or a page opened straight from Files). It will be lost when you close it. Open the installed app to keep it.</div>' : '';
+  return !kept.kept() ? '<div class="plab-banner" role="status">Progress cannot be saved in this window (a private window, or a page opened straight from Files). It will be lost when you close it. Open the installed app to keep it.</div>' : '';
 }
 function topbar(title, right) {
   return `<div class="plab-topbar"><button class="plab-back" type="button" data-act="home">${ARROW} Practice Lab</button><h1 class="plab-title">${esc(title)}</h1><div class="plab-small plab-muted">${esc(right || '')}</div></div>`;
 }
 
 function home() {
-  const sum = LP.summary(progress, LI.ALL, today(), examDate);
+  const sum = LP.summary(kept.get(), LI.ALL, today(), examDate);
   const tiles = LI.KINDS.map(k => {
-    const s = LP.summary(progress, LI.ITEMS[k.id], today(), examDate);
+    const s = LP.summary(kept.get(), LI.ITEMS[k.id], today(), examDate);
     return `<button class="plab-tile" data-act="open" data-kind="${k.id}"><h2>${esc(k.title)}</h2><span class="plab-muted">${esc(k.blurb)}</span>` +
       `<span class="plab-count">${s.seen} of ${s.total} seen${s.due ? ` · <span class="plab-due">${s.due} due</span>` : ''}</span></button>`;
   }).join('') +
@@ -315,6 +313,7 @@ function show(screen, keepSound, keepScroll) {
 function nextQuestion() {
   stop();
   const items = LI.ITEMS[L.kind], seed = (Math.random() * 1e9) | 0;
+  const progress = kept.get();
   const pick = Drill.next({ items, cards: progress.cards, today: today(), examDate, seed, recent: progress.recent });
   L.item = pick.item;
   L.reason = pick.reason === 'due' ? 'Due for review.' : pick.reason === 'new' ? 'New to you.' : 'Nothing due: reviewing what you are closest to forgetting.';
@@ -331,8 +330,7 @@ function answer(id) {
   L.picked = id;
   const right = id === L.item.id;
   L.session.n++; if (right) L.session.c++;
-  progress = LP.record(progress, { id: L.item.id, correct: right, today: today(), examDate });
-  persist();
+  kept.set(LP.record(kept.get(), { id: L.item.id, correct: right, today: today(), examDate }));
   show('drill', true);
   say((right ? 'Correct. ' : 'Not quite. ') + 'This is ' + L.item.name + '.');
   const n = $('#plab-next'); if (n) n.focus({ preventScroll: false });
@@ -353,7 +351,7 @@ function onClick(e) {
   else if (act === 'next') nextQuestion();
   else if (act === 'play') togglePlay();
   else if (act === 'explore') { if (b.dataset.item) L.ex = b.dataset.item; show('explore'); }
-  else if (act === 'reset') { if (window.confirm('Forget everything the Practice Lab has recorded about you?')) { progress = LP.empty(); persist(); show('home'); } }
+  else if (act === 'reset') { if (window.confirm('Forget everything the Practice Lab has recorded about you?')) { kept.set(LP.empty()); show('home'); } }
 }
 function onChange(e) { if (e.target.id === 'plab-pick') { L.ex = e.target.value; show('explore'); const s = $('#plab-pick'); if (s) s.focus(); } }
 /* One listener for the page, answering only while the Lab is on screen: the quiz's own keys (A to E, F) are Systole's,
@@ -390,5 +388,5 @@ function unmount() { if (!root) return; stop(); root = null; }   // the next mou
 window.LabUI = { mount, unmount };
 
 /* What a test may read: where the Lab is, and what it is asking. Nothing here changes anything. */
-window.__lab = { state: () => ({ screen: L.screen, kind: L.kind, item: L.item && L.item.id, options: L.options.slice(), picked: L.picked, session: Object.assign({}, L.session), saveFailed, mounted: !!root }), progress: () => JSON.parse(JSON.stringify(progress)) };
+window.__lab = { state: () => ({ screen: L.screen, kind: L.kind, item: L.item && L.item.id, options: L.options.slice(), picked: L.picked, session: Object.assign({}, L.session), saveFailed: !kept.kept(), mounted: !!root }), progress: () => JSON.parse(JSON.stringify(kept.get())) };
 })();

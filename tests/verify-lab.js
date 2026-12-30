@@ -372,6 +372,18 @@ const pixels = () => {
     ok('after a reload the record is the same one', (await p.evaluate(() => JSON.stringify(window.__lab.progress()))) === before);
     const kept = await p.locator('.plab-tile').allInnerTexts();
     ok('and the home screen shows it', /12 of 12 seen/.test(kept[0]), reopened ? (kept[0] || 'no tile').split('\n').pop() : 'the Lab did not open after the reload');
+    /* What a restored backup does while the Lab has been opened in this page: the record is written underneath it. */
+    const under = await p.evaluate(async () => {
+      const was = localStorage.getItem(LabProgress.KEY), one = LabProgress.record(LabProgress.empty(), { id: 'snd:as', correct: true, today: todayISO() });
+      localStorage.setItem(LabProgress.KEY, JSON.stringify(one)); const got = window.__lab.progress();
+      localStorage.setItem(LabProgress.KEY, was); const back = window.__lab.progress();
+      const create = URL.createObjectURL, click = HTMLAnchorElement.prototype.click; let blob = null;
+      URL.createObjectURL = b => { blob = b; return create.call(URL, b); }; HTMLAnchorElement.prototype.click = () => {};
+      try { await exportMarkup(); } finally { URL.createObjectURL = create; HTMLAnchorElement.prototype.click = click; }
+      return { got: Object.keys(got.cards).join(), back: JSON.stringify(back), lab: blob ? JSON.stringify(JSON.parse(await blob.text()).lab) : null, was };
+    });
+    ok('a record written underneath, as a restored backup does, is the one the Lab goes on from', under.got === 'snd:as' && under.back === before, under.got);
+    ok('and an exported backup holds it', !!under.lab && under.lab === under.was, String(under.lab).slice(0, 80));
     await p.click('[data-act="reset"]');
     const after = await p.evaluate(() => window.__lab.progress());
     ok('Reset forgets it: no cards, no days', Object.keys(after.cards).length === 0 && Object.keys(after.days).length === 0 && /0 of 12 seen/.test((await p.locator('.plab-tile').allInnerTexts())[0]));
