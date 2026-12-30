@@ -47,6 +47,8 @@ graphify-out/
 # has been run on that clone, and a laptop that has never run it is exactly
 # where these accumulate.
 *.zip
+# The checksum that tools/apex_kit.py writes beside a kit: untracked, it would mark the next build as changed.
+*.zip.json
 *.log
 figdiag.js
 verify-fails.log

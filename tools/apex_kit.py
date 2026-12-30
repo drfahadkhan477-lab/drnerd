@@ -36,6 +36,11 @@ runpy.run_module("tools.apex_" + command, run_name="__main__")
 _COPIED = {"requirements-apex.txt": "tools/requirements-apex.txt", "requirements-apex-dense.txt": "tools/requirements-apex-dense.txt",
            "README.md": "docs/APEX-KIT.md", "BOOK.md": "docs/BOOK.md", "APEX-ASK.md": "docs/APEX-ASK.md", "APEX-RECOVERY.md": "docs/APEX-RECOVERY.md"}
 _DEMO = {"systole-synthetic.html"}                 # a kit for one's own app can go without it
+# The files of tools/ that the program is made of.
+_PROGRAM = [f"tools/apex_{name}" for name in (
+    "convert.py", "api.py", "claims.py", "terms.py", "migration.py", "quality.py", "grounding.py", "audit.py", "chroma.py", "recover.py",
+    "pages.py", "review.py", "sheet.py", "rag.py", "kit.py", "structure.py", "corroborate.py", "medcpt.py", "index.py", "evaluate.py",
+    "run.py", "book.py", "fill.py", "words.py", "sense.py", "figures.py", "picture_check.py", "local.js", "sheet.js", "sheet.html")]
 _MADE = {"__main__.py", "tools/__init__.py", "source.json"}
 # What this kit reads and how it is meant to be started. A test report names the configuration it used and is not implied here.
 _READS = {"python": "3.12", "index": {"format": "apex-index-v1", "encoder": "ncbi/MedCPT-Article-Encoder", "dimensions": 768, "pooling": "first"}}
@@ -77,10 +82,8 @@ def write_cli(path, label=""):
     with ZipFile(path, "x", compression=ZIP_DEFLATED) as archive:
         _put(archive, "__main__.py", _ENTRY)
         _put(archive, "tools/__init__.py", "")
-        for name in ("convert.py", "api.py", "claims.py", "terms.py", "migration.py", "quality.py", "grounding.py", "audit.py", "chroma.py", "recover.py",
-                     "pages.py", "review.py", "sheet.py", "rag.py", "kit.py", "structure.py", "corroborate.py", "medcpt.py", "index.py", "evaluate.py",
-                     "run.py", "book.py", "fill.py", "words.py", "sense.py", "figures.py", "picture_check.py", "local.js", "sheet.js", "sheet.html"):
-            _put(archive, f"tools/apex_{name}", Path(f"tools/apex_{name}").read_bytes())
+        for name in _PROGRAM:
+            _put(archive, name, Path(name).read_bytes())
         files = {name: sha256(archive.read(name)).hexdigest() for name in archive.namelist()}
         _put(archive, "source.json", json.dumps({**built_from(label), "files": files}, indent=1))
 
@@ -99,6 +102,8 @@ def compare(kit, commit):
         program = {name: archive.read(name) for name in archive.namelist()}
     other = [name for name, source in _COPIED.items() if name not in held or held[name] != committed(source)]
     other += [name for name in program if name not in _MADE and program[name] != committed(name)]
+    # One left out has no line of its own to differ, and the program's own list does not miss it.
+    other += [name for name in _MADE if name not in program] + [name for name in _PROGRAM if name not in program and committed(name) is not None]
     # A kit from before there was a manifest says no commit at all.
     said = {"source.json": json.loads(program.get("source.json", "{}")), "release.json": json.loads(held.get("release.json", "{}"))}
     other += [f"{name} names another commit" for name, source in said.items() if source.get("commit") != head or source.get("changed") is not False]

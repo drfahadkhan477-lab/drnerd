@@ -10,10 +10,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from zipfile import ZipFile
 
 from test_apex_rag import fixtures
+from tools import apex_kit
 from tools.apex_api import create_app
 from tools.apex_kit import built_from, compare, pack, version, write_cli, check_demo
 from tools.apex_rag import HybridIndex
@@ -102,7 +103,16 @@ class Kit(unittest.TestCase):
                     if name != "synthetic.zip":
                         new.writestr(name, old.read(name))
             self.assertEqual(compare(out / "short.zip", "HEAD~1"), ["synthetic.zip"])
+            # A program packed without one of its files: its own list, and the manifest's sum of it, are right all the same.
+            real = apex_kit._PROGRAM
+            with patch.object(apex_kit, "_PROGRAM", [name for name in real if name != "tools/apex_claims.py"]):
+                pack(out / "lacking.zip", made)
+            self.assertEqual(compare(out / "lacking.zip", "HEAD"), ["tools/apex_claims.py"])
             os.chdir(here)
+
+    def test_what_a_build_writes_does_not_mark_the_next_one(self):
+        said = subprocess.run(["git", "check-ignore", "kit.zip", "kit.zip.json"], capture_output=True, text=True)
+        self.assertEqual(said.stdout.split(), ["kit.zip", "kit.zip.json"])
 
     def test_demo_checks_answer_citation_and_abstention(self):
         model = Mock()
