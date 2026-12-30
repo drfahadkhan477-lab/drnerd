@@ -6,7 +6,7 @@ description: Carry out one approved Apex change in Systole, from checking the ga
 
 Read AGENTS.md, then docs/APEX-WORKFLOW.md for the current gate and boundaries. You are the only writer for this task.
 
-1. Check that the task belongs to the current gate. If it belongs to a later one, say so and stop. Investigating a later gate's question without changing code is allowed when the owner asks.
+1. Check that the task belongs to the current gate. If it belongs to a later one, say so and stop, unless it repairs an unsafe fault: one that can turn advice or a dose round, with a failing case in hand and the owner's word. That goes in its own small PR. Investigating a later gate's question without changing code is allowed when the owner asks.
 2. Check the branch, `git status` and open PRs. Run `npm run overlap -- --files <paths>`. Stop at changes you cannot account for. Never reset, stash or overwrite them.
 3. Write the acceptance criteria as a list, and beside each the check that will show it. Name the files you expect to change.
 4. Look for what already does the job: docs/APEX-WORKFLOW.md, "There now", then the code. Extend it. No second memory, scheduler, retriever or evaluator.

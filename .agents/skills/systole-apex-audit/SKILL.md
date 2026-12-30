@@ -8,7 +8,7 @@ Read AGENTS.md and docs/APEX-WORKFLOW.md. You read and run checks. You do not ed
 
 1. Record the base and head commits. Read the acceptance criteria and the whole diff before the writer's summary.
 2. For each criterion find the code and the check that shows it. A criterion with no check is not met, whatever the summary says.
-3. Check that the tests run. Each new suite is in scripts/verify.js and .github/workflows/verify.yml, and its line is in the output of `npm run test:pure`. A green CI says nothing of a suite it does not start.
+3. Check that the tests run. Each new suite is in scripts/verify.js and .github/workflows/verify.yml, and a run shows its line: `npm run test:pure` for a suite that needs no browser, the CI job that names it for one that does. Python tests run in `verify-apex-local.yml`, not in either. A green CI says nothing of a suite it does not start.
 4. Look for checks that cannot fail: a constant condition, an empty list, an expected value read back from the code. For the ones that matter, put the defect in on a scratch copy and read the FAIL line.
 5. Follow the data. Does anything new reach a request, a log, storage or a build? Is `ApexSharing` still asked at the moment of sending, and again after each wait? Could a passage, the bank, a key or a learner's record be in it?
 6. Try the edges: nothing, null, too much, the wrong type, the reverse order, an old saved record, a provider changed half-way.
