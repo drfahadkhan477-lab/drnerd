@@ -81,7 +81,9 @@ the round. The button appears when the passage has a suitable sentence.
 
 Type a complete figure or table label, such as `Fig. 2.4` or `Table 2.1`,
 to open its matching passages and printed pages. Electronic labels keep their
-`e` prefix. A question containing a label uses the regular search.
+`e` prefix. A plural, brackets around the label or a full stop after it make no
+difference: `(Figs. 2.4).` opens the same figure. A question containing a label
+uses the regular search.
 
 Three things decide which passage comes first (`src/core/bookshelf.js`):
 

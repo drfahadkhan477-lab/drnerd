@@ -105,3 +105,17 @@ class Retrieval(unittest.TestCase):
         for vectors in (None, [[1, 0]]):
             with self.assertRaises(ValueError):
                 HybridIndex([a], vectors=vectors).search("amber", vector=[1])
+
+    def test_a_second_reranker_shares_the_order_and_leaves_the_threshold_to_the_first(self):
+        chunks = [replace(self.chunks[0], id=k, text=f"amber {k} {'xyzw'[n] * 3}") for n, k in enumerate("pqrs")]
+        index = HybridIndex(chunks)
+        first = lambda q, found: [{"p": 4, "q": 3, "r": 2, "s": -1}[c.id] for c in found]
+        other = lambda q, found: [{"p": 1, "q": 9, "r": 0, "s": 8}[c.id] for c in found]
+        order = lambda **options: [c.id for c in index.search("amber", rerank=first, **options)]
+        self.assertEqual(order(), ["p", "q", "r", "s"])
+        self.assertEqual(order(second=other), ["q", "p", "s", "r"])
+        self.assertEqual(order(second=other, min_score=0), ["q", "p", "r"])
+        with self.assertRaises(ValueError):
+            index.search("amber", second=other)
+        with self.assertRaises(ValueError):
+            order(second=lambda q, found: [1])

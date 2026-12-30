@@ -40,23 +40,34 @@ The model server itself must be trusted. Nothing here pulls a model.
 ```sh
 MODEL='your-installed-model-tag'
 python -m tools.apex_api "$BOOK/apex/apex-index.zip" --model "$MODEL" \
-  --medcpt --rerank --allow-machine-corroborated --app systole.html
+  --medcpt --rerank --second --reranked 40 --allow-machine-corroborated --app systole.html
 ```
 
 `--medcpt` searches by meaning beside the keyword search and is refused unless the index
 says it was made with MedCPT's article encoder. `--rerank` reorders the best candidates
 with MedCPT's cross-encoder. Both read models already on this computer and never the
-network: run `python -m tools.apex_medcpt` once, online, to fetch the two. With it a passage that scores below 0 is not evidence, and a question with none is not
-answered at all; `--min-score` moves that line, and
-`--pool` how many candidates each search contributes. Without
-`--allow-machine-corroborated` an index whose pages were read by machine does not load.
+network: run `python -m tools.apex_medcpt --second` once, online, to fetch all three. With
+`--rerank` a passage that scores below 0 is not evidence, and a question with none is not
+answered at all; `--min-score` moves that line, and `--pool` how many candidates each
+search contributes. Without `--allow-machine-corroborated` an index whose pages were read by
+machine does not load.
+
+`--second` has a small general cross-encoder read the same candidates and fuses the two
+orders; the line at 0 still belongs to MedCPT. `--reranked` is how many candidates they
+read, 20 unless set. More takes longer. `--reranker NAME` replaces MedCPT's cross-encoder
+and then needs a `--min-score` of its own, because scales differ. `--passages` is how many
+passages the model reads, 5 unless set.
+
+The keyword search meets variants of a word ("stenotic" and "stenosis"), skips words such as
+"the", counts a heading twice, and looks for the drug behind a brand name. `--plain-words`
+turns that off. The model and the rerankers always get the question as it was typed.
 
 ## Start and stop everything with one command
 
 Keep a settings file outside the checkout, for example `apex.json`:
 
 ```json
-{"arguments": ["/private/apex/apex-index.zip", "--model", "your-tag", "--medcpt", "--rerank",
+{"arguments": ["/private/apex/apex-index.zip", "--model", "your-tag", "--medcpt", "--rerank", "--second", "--reranked", "40",
                "--allow-machine-corroborated", "--app", "/private/systole.html", "--port", "8766"]}
 ```
 
@@ -227,9 +238,15 @@ Example response using the synthetic fixture
       "table_id": "T1",
       "figure_id": null,
       "page_label": "5",
-      "verification": null
+      "verification": null,
+      "page_end": null
     }
-  ]
+  ],
+  "pictures": [],
+  "statements": [
+    {"text": "The count for amber is three.", "ref": 1, "part": "answer"}
+  ],
+  "withheld": null
 }
 ```
 
@@ -240,7 +257,15 @@ or raw database IDs. Do not put notes or private paths in metadata fields.
 
 `page_label` is the page as printed, such as `530.e3` for an electronic page after 530.
 `verification` is `owner_confirmed`, `machine_corroborated` or null, and the app says
-beside a reference when only a machine has read its page.
+beside a reference when only a machine has read its page. `page_end` is the last printed page
+of a passage whose closing sentence runs over a page end, otherwise null.
+
+`statements` holds the answer's claims one by one. The first answers the question and any
+others explain it. `withheld` says why there is no answer: `no_evidence` (nothing was found, or
+nothing scored high enough), `not_answered` (the model found no answer in the passages) or
+`failed_check` (its draft failed a check). `answer`, `citations` and `pictures` are as before, so
+a client that knows only those still works. No score is returned: a likeness of words is not
+confidence in a medical fact.
 
 `GET /health` answers while the server runs. `GET /ready` is 503 unless the index holds
 passages and Ollama holds the model. `GET /stats` gives counts only. All three follow the
@@ -259,7 +284,15 @@ line breaks and divided words may differ. The server checks that evidence, that 
 number in the claim stands in it, the citation bounds and the schema, and that no fourteen
 words in a row repeat a passage. For a table, the evidence must be the row that the
 claim is about; that check can miss an alias or a row that runs over several lines.
-A claim that fails withholds the whole answer. Then a second request to the same model
+The server also refuses a claim whose value has another unit than its evidence, loses or adds
+a "per kg", "per m²" or "per hour", or is given at another frequency, also where a number is
+written as a word. It refuses one that turns a limit round, gives advice against as advice
+for, drops, adds or moves a "not", gives a rise as a fall, or names a medicine that its
+passage does not or that takes the place of the evidence's own (`tools/apex_claims.py`).
+A claim that leaves out "twice daily" beside a dose, or gives one medicine the dose of
+another in the same sentence, can still pass.
+When a claim fails, the model is told why and may try once more under the same checks. A claim
+that fails then withholds the whole answer. A last request to the same model
 reviews the claims against the passages. Citations come from the
 index, never from the model.
 
@@ -275,7 +308,7 @@ use it only when you know that the collection was made with that same model and
 preprocessing, because equal sizes prove nothing. `--min-similarity VALUE` is a cosine
 cutoff between zero and one for those candidates. A different size causes a 503.
 
-For custom deployments, `create_app(index, model, encode=..., rerank=...)`
+For custom deployments, `create_app(index, model, encode=..., rerank=..., second=..., widen=...)`
 takes the existing retrieval index, a generator with draft and verify
-methods, an optional query encoder and an optional reranker. No requests
+methods (`redraft` is optional), and an optional query encoder, rerankers and wording. No requests
 can choose a backend, model, file or URL. No cloud fallback occurs.

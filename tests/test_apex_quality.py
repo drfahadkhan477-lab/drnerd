@@ -1,0 +1,38 @@
+"""Invented passages, each with one fault of extraction, and the same without it."""
+from dataclasses import replace
+import unittest
+
+from test_apex_rag import fixtures
+from tools.apex_quality import suspects, survey
+
+
+class Quality(unittest.TestCase):
+    def test_each_fault_is_named_and_its_clean_twin_is_not(self):
+        text, table, figure = fixtures()
+        for reason, bad, good in [
+                ("unknown_character", "Amber \ue024 four.", "Amber \u2265 four."),
+                ("dollar_before_value", "Amber at $40% here.", "Amber cost $40 million."),
+                ("reference_on_value", "In 40\u00b9\u00b2 amber cases.", "Amber 10\u2076 cells, 5 \u00b9\u2078F and 3 cm\u00b2."),
+                ("flat_exponent", "Amber of 3 cm2 here.", "Amber of 3 cm\u00b2 here."),
+                ("divided_decimal", "Amber 0 .5 mg.", "Amber 0.5 mg."),
+                ("letter_in_number", "Amber 1O mg.", "Amber 10 mg."),
+                ("open_range", "Amber 5\u2013 mg.", "Amber 5\u201310 mg, a 5-mg dose and \u00d7 100."),
+                ("begins_inside_a_sentence", "amber follows.", "Amber follows."),
+                ("ends_inside_a_sentence", "Amber follows the", "Amber follows it (red)."),
+                ("caption_as_prose", "FIGURE 1.2 Amber drawn.", "Figure it out: amber.")]:
+            with self.subTest(reason):
+                self.assertEqual(suspects(replace(text, text=bad)), [reason])
+                self.assertEqual(suspects(replace(text, text=good)), [])
+        rows = lambda *lines: suspects(replace(table, text="\n".join(lines)))
+        self.assertEqual(rows("T", "a | b", "1 | 2", "3 | 4"), [])
+        self.assertEqual(rows("T", "a", "1 | 2"), ["table_without_column_names"])
+        self.assertEqual(rows("T", "a | b", "1 | 2", "3"), ["table_rows_differ_in_columns"])
+        self.assertEqual(rows("T", "a | b"), ["table_without_rows"])
+        self.assertEqual(suspects(replace(table, table_id=None, text="T\na | b\n1 | 2")), ["table_without_number"])
+        self.assertEqual(suspects(replace(figure, figure_id=None)), ["figure_without_number"])
+        self.assertEqual(survey([text, replace(text, id="z", text="amber.")])[1],
+                         {"passages": 2, "clear": 1, "reasons": {"begins_inside_a_sentence": 1}})
+
+
+if __name__ == "__main__":
+    unittest.main()

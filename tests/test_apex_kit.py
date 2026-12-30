@@ -21,7 +21,7 @@ class Kit(unittest.TestCase):
             with ZipFile(cli) as archive:
                 assets = {name for name in archive.namelist() if not name.endswith(".py")}
                 self.assertEqual(assets, {"tools/apex_sheet.html", "tools/apex_sheet.js", "tools/apex_local.js"})
-            for name, flag in [("convert", "--collection"), ("audit", "--ranges"), ("evaluate", "--limit"), ("models", "reranker"), ("run", "https_port"), ("stop", "https_port"), ("book", "output"), ("words", "--topics"), ("sense", "--download"), ("figures", "--workers"), ("corroborate", "--candidates"), ("index", "--download"), ("review", "--source"), ("sheet", "--serve"), ("ranges", "--template"),
+            for name, flag in [("convert", "--collection"), ("audit", "--ranges"), ("evaluate", "--modes"), ("verify-migration", "--page-map"), ("quality", "--list"), ("grounding", "--sample"), ("models", "reranker"), ("run", "https_port"), ("stop", "https_port"), ("book", "output"), ("words", "--topics"), ("sense", "--download"), ("figures", "--workers"), ("corroborate", "--candidates"), ("index", "--download"), ("review", "--source"), ("sheet", "--serve"), ("ranges", "--template"),
                                ("pages", "output_folder"), ("inspect", "--schema"),
                                ("check-pictures", "pictures"), ("self-test", "--model"), ("", "--app")]:
                 cmd = [sys.executable, str(cli)] + ([name] if name else []) + ["--help"]

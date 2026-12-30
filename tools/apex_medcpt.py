@@ -13,6 +13,7 @@ os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 ARTICLE = "ncbi/MedCPT-Article-Encoder"
 QUERY = "ncbi/MedCPT-Query-Encoder"
 CROSS = "ncbi/MedCPT-Cross-Encoder"
+SECOND = "cross-encoder/ms-marco-MiniLM-L12-v2"        # small and general. Its order is fused with MedCPT's
 DIMENSIONS = 768
 
 
@@ -63,17 +64,28 @@ def query_encoder(**options):
     return lambda question: encoder([question])[0]
 
 
-def reranker(*, keep=20, length=384, **options):
-    """Score the best fused candidates only. The rest stay below them in their old order."""
-    tokenizer, model = _load(CROSS, "AutoModelForSequenceClassification", options.get("download", False))
+def reranker(name=CROSS, *, keep=20, length=384, **options):
+    """Score the best fused candidates only. The rest stay below them in their old order.
+
+    name is any downloaded cross-encoder with one score for each pair. Their scales differ, so a lowest score that was
+    chosen for one of them means nothing for another.
+    """
+    tokenizer, model = _load(name, "AutoModelForSequenceClassification", options.get("download", False))
 
     def score(question, chunks):
         import torch
         head = chunks[:keep]
-        batch = tokenizer([[question, f"{c.heading}. {c.text}"] for c in head], truncation=True,
-                          padding=True, max_length=length, return_tensors="pt")
-        with torch.inference_mode(), _half():
-            scores = model(**batch).logits.float().reshape(-1).tolist()
+        # Passages of like length together: a batch is as slow as its longest one.
+        order = sorted(range(len(head)), key=lambda i: len(head[i].text))
+        scores = [0.0] * len(head)
+        for at in range(0, len(order), 8):
+            some = order[at:at + 8]
+            batch = tokenizer([[question, f"{head[i].heading}. {head[i].text}"] for i in some], truncation=True,
+                              padding=True, max_length=length, return_tensors="pt")
+            with torch.inference_mode(), _half():
+                found = model(**batch).logits.float().reshape(-1).tolist()
+            for i, value in zip(some, found, strict=True):
+                scores[i] = value
         floor = min(scores)
         return scores + [floor - 1 - i for i in range(len(chunks) - len(head))]
 
@@ -82,15 +94,19 @@ def reranker(*, keep=20, length=384, **options):
 
 def main():
     import argparse
-    argparse.ArgumentParser(description="Download the MedCPT question encoder and reranker once. "
-                                        "Afterwards the server reads them from this computer.").parse_args()
+    parser = argparse.ArgumentParser(description="Download the MedCPT question encoder and reranker once. "
+                                                 "Afterwards the server reads them from this computer.")
+    parser.add_argument("--reranker", default=CROSS, help="Fetch another cross-encoder in place of MedCPT's")
+    parser.add_argument("--second", nargs="?", const=SECOND, help=f"Also fetch a second one, {SECOND} unless named")
+    args = parser.parse_args()
     try:
         query_encoder(download=True)
-        reranker(download=True)
+        for name in filter(None, (args.reranker, args.second)):
+            reranker(name, download=True)
     except Exception:
         print("The models could not be fetched. Check the connection, free space and requirements-apex-dense.txt")
         return 1
-    print("MedCPT question encoder and reranker are on this computer")
+    print("The question encoder and the reranker are on this computer")
     return 0
 
 

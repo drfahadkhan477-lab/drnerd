@@ -60,16 +60,39 @@ passages carry the printed sign, by font (`docs/BOOK.md`, "What the file changes
 Markdown and the older path below do not, so do not answer from those. An index made
 before this fix must be made again, under a new `--name` or in a new folder.
 
+A sentence that runs over a page end is kept whole on the page where it begins. Its
+citation then also has `page_end`, the printed page where that sentence ends.
+
+Then look for text that extraction may have damaged. The command prints counts. `--list`
+writes the printed page, kind and reason of each suspect to a private CSV, without its words.
+It corrects nothing: settle a value by reading the page.
+
+```sh
+python -m tools.apex_quality "$BOOK/apex/apex-index.zip" --list "$BOOK/to-check.csv"
+```
+
 ## Measure it
 
 ```sh
-python -m tools.apex_evaluate "$BOOK/apex/apex-index.zip" "$BOOK/questions.json" --model "$MODEL"
+python -m tools.apex_evaluate "$BOOK/apex/apex-index.zip" "$BOOK/questions.json" --second --keep 40
+python -m tools.apex_evaluate "$BOOK/apex/apex-index.zip" "$BOOK/questions.json" --modes E --second --keep 40 --model "$MODEL" --limit 5
+python -m tools.apex_grounding "$BOOK/apex/apex-index.zip"
 ```
+
+The first measures five searches: A keywords, B vectors, C both, D both with the
+reranker, and E as the server
+runs it, with medical word variants and what `--second` and `--keep` say. For each it gives recall at 1, 3, 5 and
+10, MRR, nDCG, how often the first hit is in the expected chapter and on a right page,
+right tables, times, and how many answerable and unanswerable questions pass the lowest score. The
+second also sends questions through `/ask`. The third turns the book's own sentences into
+false claims by rule and counts how many the answer checks let through. It asks no model.
 
 The question file is yours and private. Each entry has `question`, `topic`, `kind` and
 `gold`, where `gold` is `{"chapters": [..], "must": ["pattern", ..]}`, or null for a
-question the book should not answer. The key is applied to every passage of the index,
-so it does not depend on what a search returned. It measures finding and citing. It
+question the book should not answer. Add `"anywhere": true` where a passage of another
+chapter can be right too. The key is applied to every passage of the index,
+so it does not depend on what a search returned. Choose settings on one file and report
+another that you froze before searching it. This measures finding and citing. It
 does not establish that an answer is clinically right.
 
 ## Local retrieval for the Apex service
@@ -139,6 +162,17 @@ python3 -m venv "$HOME/.apex-v1"
 python -m pip install -r tools/requirements-apex.txt
 python -m tools.apex_chroma "$BOOK/converted.zip"
 ```
+
+Then compare the copy with the original. This reads the old ZIP without Chroma and also
+runs in the new environment:
+
+```sh
+python -m tools.apex_migration "$BOOK/old-index.zip" "$BOOK/converted.zip" --page-map "$BOOK/apex/page-map.json"
+```
+
+It compares every ID, passage, citation field and vector, and shows that damaged copies are
+refused. `--encode` also encodes a sample again to check which encoder made the vectors. A
+passed check says that the copy is the same as the original. It does not repair what was wrong there.
 
 Success reports chunk counts by type and vector dimension. Failure exits
 nonzero. Invalid metadata produces aggregate counts by field. Every row needs

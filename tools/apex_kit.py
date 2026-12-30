@@ -10,9 +10,10 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 
 _ENTRY = """import runpy, sys
-commands = {"convert": "convert", "audit": "audit", "inspect": "chroma", "ranges": "recover", "pages": "pages",
+commands = {"convert": "convert", "verify-migration": "migration", "audit": "audit", "inspect": "chroma", "ranges": "recover", "pages": "pages",
             "corroborate": "corroborate", "index": "index", "sheet": "sheet", "review": "review", "evaluate": "evaluate",
             "models": "medcpt", "book": "book", "words": "words", "figures": "figures", "check-pictures": "picture_check", "sense": "sense",
+            "quality": "quality", "grounding": "grounding",
             "run": "run", "stop": "run", "self-test": "kit"}
 command = "api"
 if len(sys.argv) > 1 and sys.argv[1] in commands:
@@ -34,7 +35,7 @@ def write_cli(path):
         archive.writestr("__main__.py", _ENTRY)
         archive.writestr("tools/__init__.py", "")
         archive.write("tools/apex_convert.py")
-        for module in ("api", "audit", "chroma", "recover", "pages", "review", "sheet", "rag", "kit", "structure",
+        for module in ("api", "claims", "terms", "migration", "quality", "grounding", "audit", "chroma", "recover", "pages", "review", "sheet", "rag", "kit", "structure",
                        "corroborate", "medcpt", "index", "evaluate", "run", "book", "fill", "words", "sense", "figures", "picture_check"):
             archive.write(f"tools/apex_{module}.py")
         archive.write("tools/apex_local.js")
@@ -57,7 +58,7 @@ def check_demo(app):
         "citation": yes["citations"] == [
             dict(ref=1, source="Synthetic library", chapter="Arrhythmias", section="Point 1",
                  page=5, content_type="table", table_id="T1", figure_id=None, page_label="5",
-                 verification=None)],
+                 verification=None, page_end=None)],
         "abstention": no["status"] == "insufficient_evidence" and not no["citations"],
     }
 

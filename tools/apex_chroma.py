@@ -11,7 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 import numpy as np
 
-from .apex_rag import Chunk, HybridIndex
+from .apex_rag import Chunk, HybridIndex, page_fields
 
 
 class IndexProblem(ValueError):
@@ -36,6 +36,21 @@ _HINTS = {name.replace("_", ""): name for name in (
 _HINTS.update({name.replace("_", ""): name + "_variant" for name in _REQUIRED})
 
 
+def _page_end(meta):
+    """The later printed page that a passage ends on, or None.
+
+    An older index can use this name for a number, an empty text, its own page again or a page of the PDF. None of them
+    may keep the passage out or reach a citation. A sentence that a page end cut goes on at most three pages later.
+    """
+    try:
+        page, label = page_fields(meta["page_end"])
+        first = page_fields(meta.get("page_label") or meta["page"])
+        near = 0 <= page - first[0] <= 3
+    except (KeyError, TypeError, ValueError):
+        return None
+    return (label or str(page)) if near and (page, label) != first else None
+
+
 def _citation_fields(metadata):
     """Share the exact same normalization and checks between inspection and import."""
     meta = dict(metadata or {})
@@ -46,6 +61,8 @@ def _citation_fields(metadata):
         meta["page"] = int(page)
     if meta.get("page_label") == str(meta.get("page")):
         meta["page_label"] = None                # the plain number again, not an electronic page
+    if "page_end" in meta:
+        meta["page_end"] = _page_end(meta)
     issues = {}
     for key in _REQUIRED:
         value = meta.get(key)
@@ -111,7 +128,7 @@ def _chunk(key, document, metadata, problems):
     try:
         return Chunk(key, meta["source"], meta["chapter"], meta["section"], meta["page"],
                      meta["content_type"], document, meta.get("table_id"), meta.get("figure_id"),
-                     meta.get("page_label"), meta.get("verification"))
+                     meta.get("page_label"), meta.get("verification"), meta.get("page_end"))
     except ValueError:
         problems["invalid_label"] += 1
         return None
