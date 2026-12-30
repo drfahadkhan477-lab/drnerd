@@ -295,7 +295,7 @@ jobs:
         name: the notes search opens, keeps the caret, and opens a note with its figures (16 checks)
         run: node tests/verify-notesearch.js build/synthetic/systole.html
       - if: ${{ !cancelled() && contains(steps.shard.outputs.suites, ',verify-book,') }}
-        name: the reader's own textbook is added from a file, kept through a reload, searched with the connection cut, and sent nowhere (26 checks)
+        name: the reader's own textbook is added from a file, kept through a reload, searched with the connection cut, and sent nowhere (27 checks)
         run: node tests/verify-book.js build/synthetic/systole.html
       - if: ${{ !cancelled() && contains(steps.shard.outputs.suites, ',verify-searchwarm,') }}
         name: the search index is not built at boot, is built in slices when the search screen opens, and a query or a note written while it is built is not lost to it (17 checks)
