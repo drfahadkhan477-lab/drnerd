@@ -103,7 +103,8 @@ def compare(kit, commit):
     said = {"source.json": json.loads(program.get("source.json", "{}")), "release.json": json.loads(held.get("release.json", "{}"))}
     other += [f"{name} names another commit" for name, source in said.items() if source.get("commit") != head or source.get("changed") is not False]
     listed = said["release.json"].get("files", {})
-    other += [name for name in held if listed and name != "release.json" and listed.get(name) != sha256(held[name]).hexdigest()]
+    other += [name for name in {*held, *listed} - {"release.json"}
+              if listed and (name not in held or listed.get(name) != sha256(held[name]).hexdigest())]
     return sorted(set(other))
 
 

@@ -97,6 +97,11 @@ class Kit(unittest.TestCase):
                     if name != "release.json":
                         new.writestr(name, old.read(name))
             self.assertIn("release.json names another commit", compare(out / "bare.zip", "HEAD~1"))
+            with ZipFile(out / "one.zip") as old, ZipFile(out / "short.zip", "w") as new:
+                for name in old.namelist():
+                    if name != "synthetic.zip":
+                        new.writestr(name, old.read(name))
+            self.assertEqual(compare(out / "short.zip", "HEAD~1"), ["synthetic.zip"])
             os.chdir(here)
 
     def test_demo_checks_answer_citation_and_abstention(self):

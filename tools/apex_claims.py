@@ -382,6 +382,18 @@ def denied(text):
     return no, yes
 
 
+def _clause(evidence, whole):
+    """The part of the sentence that the evidence stands in: "bed rest was used in 1948, but amber is given today" has two."""
+    at = whole.find(evidence)
+    if at < 0:
+        return whole
+    first = re.match(r"\W*(?:although|though|while|whereas)\b[^,;]*,", whole, re.I)
+    cuts = [first.end()] if first else []
+    cuts += [m.start() for m in re.finditer(r";|\b(?:but|whereas|however|while)\b", whole, re.I) if m.start() > 0]
+    start = max([c for c in cuts if c <= at], default=0)
+    return whole[start:min([c for c in cuts if c >= at + len(evidence)], default=len(whole))]
+
+
 def meaning(claim, evidence, whole):
     """A claim that says the opposite of its sentence: advice for and against, a dropped or added "not", up and down."""
     claim, evidence, whole = (_PROVISO.sub(" ", text) for text in (claim, evidence, whole))
@@ -403,7 +415,7 @@ def meaning(claim, evidence, whole):
     warns = _WARNS.search(_SPARED.sub(" ", evidence))
     if warns and _TREATMENT.search(evidence) and not _WARNED.search(claim) and not _NOT.search(claim):
         return f'evidence warns of "{warns[0]}" and text does not: keep the warning, or quote only the part that is used'
-    once = _ONCE.search(whole)
+    once = _ONCE.search(_clause(evidence, whole))
     if once and not _DATED.search(claim):
         return f'evidence tells what was done "{once[0]}" and text does not: say when it was, or use a part about the present'
     if not _NOT.search(evidence):

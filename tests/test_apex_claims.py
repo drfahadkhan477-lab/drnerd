@@ -133,11 +133,14 @@ class Claims(unittest.TestCase):
     def test_what_was_once_done_is_not_given_as_what_is_done(self):
         self.outcomes([("A diet of less than 9 mg of amber was suggested for violet fever.", "In 1948, a physician emphasized a diet of less than 9 mg of amber for violet fever."),
                        ("Violet fever is treated with bed rest.", "Historically, violet fever was treated with bed rest."),
+                       ("Bed rest is advised for violet fever.", "bed rest was used", "Amber is given today, but in 1948 bed rest was used for violet fever."),
                        ("Bed rest is the treatment of violet fever.", "treated with bed rest", "During the late 1950s, violet fever was treated with bed rest.")], True)
         self.outcomes([("In the 1940s, a diet of less than 9 mg of amber was used.", "In 1948, a physician emphasized a diet of less than 9 mg of amber."),
                        ("Violet fever was once treated with bed rest.", "Historically, violet fever was treated with bed rest."),
                        ("Violet fever is treated with amber.", "Violet fever is treated with amber (Green, 1998)."),
                        ("Amber is used for violet fever.", "Since 1990, amber has been used for violet fever."),
+                       ("Amber is advised for violet fever.", "amber is recommended today for violet fever", "Bed rest was used in 1948, but amber is recommended today for violet fever."),
+                       ("Amber is advised for violet fever.", "amber is recommended for violet fever", "Although bed rest was used in 1948, amber is recommended for violet fever."),
                        ("Amber lowered deaths.", "In 2019, a trial showed that amber lowered deaths.")], False)
 
     def test_one_medicine_does_not_stand_for_another(self):
