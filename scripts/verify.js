@@ -192,6 +192,7 @@ const SUITES = [
   ['heartasset-pure', 'the mechanical heart carries the finish baked from its colour within the original viewer tolerance'],
   ['heroheart-pure', 'the 3D heart on Home: built once at the bake\'s grid, then moved and woken; stopped without a slot; the photograph without WebGL2; a lost context rebuilt, a restored one remounted only on Home; in the split build, the first draw waits for the module'],
   ['ink-pure', 'the pen\'s layer over a host: a canvas only with ink or a pen in hand, the palm ignored near the Pencil, a stroke kept simplified and saved, the eraser\'s reach, the pen\'s live canvas; and whether a question carries marks, moved from the page: a stroke on any of its hosts or a note, never another question\'s whose id it begins'],
+  ['apexcontract-pure', 'the one shape a tutoring request and its reply share, src/core/apexcontract.js, which nothing calls yet: what is unknown, torn or too long is refused by path and never quoted, a source keeps every field it came with, a cloud provider is given only what was allowed and never the textbook, and the shapes the app writes today are the shapes it accepts'],
   ['apexcontext-pure', 'what Apex is handed from the library: grounded, the notes alone in the fence and within the budget, or a refusal to teach from anything else; open, the fellow\'s words leading and their notes first; and the system prompt, moved from the page: over the page\'s own SYSTEM and GROUNDED, the prompt alone in open mode and the prompt then the grounding rule in grounded mode, nothing added or reordered, and both the strings the page gave before the move by SHA-256 and length'],
   ['apextools-pure', 'each of Apex\'s tools as the model calls it: all refuse in a mock block; grounded search spends the reply\'s budget; withdrawn questions never open; the quiz\'s filters, the plan\'s minutes, memory and notes'],
   ['apex-retrieval-pure', 'Grounded prompt and tool searches measure lookup rank, sibling exclusion and comparison coverage in both library orders'],
@@ -716,7 +717,7 @@ const SUITES = [
    from the owner's own built app. It measured the 102 that had been waiting,
    and the split build again: 198. */
 /* The complete Systole family run at 391f7c5 also measured reader-assets-pure. */
-const PENDING_RECORD = ['refstore-pure', 'echoheart-pure', 'echoview', 'echovolume-pure', 'echosim', 'echo-kernel-pure', 'echo-cath-pure', 'echoblind-pure', 'echoversions-pure', 'echostudy-pure', 'tagtopics-pure', 'sizes-pure', 'strikeout-pure', 'figcalipers-pure', 'labactivity-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure', 'apexlocal-pure', 'book-pure', 'book'];
+const PENDING_RECORD = ['apexcontract-pure', 'refstore-pure', 'echoheart-pure', 'echoview', 'echovolume-pure', 'echosim', 'echo-kernel-pure', 'echo-cath-pure', 'echoblind-pure', 'echoversions-pure', 'echostudy-pure', 'tagtopics-pure', 'sizes-pure', 'strikeout-pure', 'figcalipers-pure', 'labactivity-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure', 'apexlocal-pure', 'book-pure', 'book'];
 
 /* ── suites deleted since the record was last written ───────────────────────
    The mirror of PENDING_RECORD. A suite removed from the registry is still in

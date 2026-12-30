@@ -262,6 +262,8 @@ jobs:
         run: node scripts/pooled.js node tests/verify-ranker-pure.js
       - name: each of Apex's tools as the model calls it - refused in a mock block, grounded search within the reply's budget, no withdrawn question opened, the quiz's filters (66 checks)
         run: node scripts/pooled.js node tests/verify-apextools-pure.js
+      - name: the one shape a tutoring request and its reply share - what is unknown, torn or too long is refused, a source keeps its fields, and a cloud provider is given only what was allowed and never the textbook; nothing calls it yet (113 checks)
+        run: node scripts/pooled.js node tests/verify-apexcontract-pure.js
       - name: what Apex is handed from the library - grounded, the notes alone in the fence and the budget, or a refusal; open, the fellow's words and notes first, and the system prompt is the prompt then the grounding rule, the strings the page gave; what Apex is told of the fellow and the question, and a turn's instruction (40 checks)
         run: node scripts/pooled.js node tests/verify-apexcontext-pure.js
       - name: what Apex keeps from a sitting - once, only where a model can be asked, three lines at most, each its own reading (17 checks)
