@@ -429,6 +429,18 @@ const left = dev => Array.from(dev.ls.keys()).filter(k => k.startsWith('accsap12
     ok('what one window took from another\'s unfinished save, and wrote over, is not undone by that save at the next launch', c.REF.length === 10 && c.REF.find(n => n.id === id).body === 'Better words' && left(dev).length === 0, J(c.REF.filter(n => /Draft/.test(n.title)).map(n => [n.title, n.body])));
   }
   {
+    /* What a window took from another's unfinished save, and that window then changed its mind about. */
+    const dev = oldDevice(), a = await boot(dev, { seed: SEED }), b = await boot(dev, { seed: SEED });
+    a.o.refuse = m => m === 'readwrite' && 'QuotaExceededError';
+    const id = a.add('Draft', 'One').id; await idle(dev); a.edit(id, { body: 'Two' }); await idle(dev); a.edit(id, { body: 'Three' }); a.edit('own0', { body: 'For a moment' }); await idle(dev);
+    ok('a note another window is still trying to save, changed there again, is one note here', b.REF.length === 10 && b.REF.find(n => n.id === id).body === 'Three', J(b.REF.slice(9).map(n => [n.title, n.body])));
+    a.del(id); a.edit('own0', { body: 'My own note 0' }); await idle(dev); b.add('Unrelated', 'u'); await idle(dev);
+    const right = l => l.length === 10 && !l.some(n => n.title === 'Draft') && l.find(n => n.id === 'own0').body === 'My own note 0';
+    ok('and deleted there, or put back, it is not saved for good from here', right(b.REF) && right(dev.notes()), J(dev.notes().slice(6).map(n => [n.title, n.body])));
+    const e = a.add('Second draft', 'One').id; await idle(dev); b.edit('own1', { body: 'Saved with the draft in it' }); await idle(dev); a.o.refuse = null; a.del(e); await idle(dev);
+    ok('nor when it had been saved from here before it was deleted there', [a.REF, b.REF, dev.notes()].every(l => l.length === 10 && !l.some(n => n.id === e)) && left(dev).length === 0, J([a.REF.length, b.REF.length, dev.notes().length, left(dev)]));
+  }
+  {
     const dev = oldDevice(), a = await boot(dev, { seed: SEED, open: 'fails' }), b = await boot(dev, { seed: SEED, open: 'fails' });
     a.add('A offline', 'a'); await settle(); b.add('B offline', 'b'); await settle();
     ok('with no database they hear of each other all the same', a.REF.some(n => n.title === 'B offline') && b.REF.some(n => n.title === 'A offline'));

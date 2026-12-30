@@ -621,7 +621,11 @@ function reviewChange(draft,source,controller){
   });
 }
 
+/* Whether Apex opens full screen, as Settings keeps it under key. It was the Settings sheet's, which the split build no longer
+   has as Apex opens. */
+function opensFull(key){ try{ return localStorage.getItem(key)==='full'; }catch(_){ return false; } }
+
 root.ApexPanel = { reviewChange, reviewSharing, headHtml, setupPanelHtml, panelHtml, STICK, atBottom, stick, keepPlace, localHtml, toolStripHtml,
   chatFor, bindChat, fire, ask, askWhy, askMisses, toggleGrounded,
-  panelState, panelRestore, localAction, build, putPanel, figsFor, mountAvatar, setState, pulse, mountFab, isFull, toggleFull, openHome, toggle };
+  panelState, panelRestore, localAction, build, putPanel, figsFor, mountAvatar, setState, pulse, mountFab, isFull, toggleFull, openHome, toggle, opensFull };
 })(typeof window !== 'undefined' ? window : this);

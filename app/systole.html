@@ -414,8 +414,8 @@ function simplifyStroke(s){ return Stroke.simplify(s); }
 (function(){var exports={};
 @@SLOT[app:app/vendor/perfect-freehand/index.js]@@
 ;window.PerfectFreehand=exports;})();
-/* The seven loads of what the split build lifts out of the page (PF_SRC, CIRC_SRC, WIG_SRC, PSW_SRC, CLAUDE_SRC,
-   HEART3D_SRC, BOOK_SRC) are src/app/lazy.js's, each a load made once and not remembered when it fails. HERE, above `var AMBIENT`,
+/* The eight loads of what the split build lifts out of the page (PF_SRC, CIRC_SRC, WIG_SRC, PSW_SRC, CLAUDE_SRC,
+   HEART3D_SRC, BOOK_SRC, SETTINGS_SRC) are src/app/lazy.js's, each a load made once and not remembered when it fails. HERE, above `var AMBIENT`,
    which asks for Wiggers and the 3D heart as the script loads. The page keeps each name as one line, and circLibP, which
    verify-pwa reads from inside the page, lent to the module by getter and setter. */
 @@SLOT[src:src/app/lazy.js]@@
@@ -2019,7 +2019,7 @@ document.addEventListener('keydown',ev=>{
 /* How Apex opens, a Settings choice (the full-screen button was in its head): full screen, or beside the question. Set
    while it is open, it takes effect at once. */
 const APEX_OPENS='systole.apexOpens';
-function apexOpensFull(){ return SettingsScreen.apexOpensFull(SETTINGS_ENV); }
+function apexOpensFull(){ return ApexPanel.opensFull(APEX_OPENS); }
 function setApexOpens(v){ SettingsScreen.setApexOpens(v,SETTINGS_ENV); }
 /* Where Apex answers from, a Settings choice (the grounding button was in its head). With no notes to read it stays
    open, and says why (toggleGrounded()), and the choice shows what holds. */
@@ -2248,7 +2248,9 @@ function settingsApex(p){ SettingsScreen.settingsApex(SETTINGS_ENV,p); }
 function resetDisplaySettings(){ SettingsScreen.resetDisplaySettings(SETTINGS_ENV); }
 /* A section of Settings, from the way to it in its head: scrolled to under the head, which stays, and given the keyboard. */
 function settingsJump(id){ SettingsScreen.settingsJump(id); }
-function openSettings(section){ SettingsScreen.openSettings(SETTINGS_ENV,section); }
+/* The split build lifts the sheet's module into vendor/ (SETTINGS_SRC), so there the first opening loads it (src/app/lazy.js).
+   Nothing else here is reached before the sheet has been opened. */
+function openSettings(section){ return Lazy.openSettings(SETTINGS_ENV,section,m=>toast(m)); }
 /* A drag of the Split View divider fires resize many times a frame, and each pass reads computed styles: one pass a frame is enough. */
 const scheduleDisplaySettings=()=>Page.scheduleDisplay(READING_ENV);
 window.addEventListener('resize',scheduleDisplaySettings);

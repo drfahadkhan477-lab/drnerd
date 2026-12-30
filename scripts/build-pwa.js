@@ -1082,6 +1082,8 @@ step('lift the cycle\'s diagrams and the 12-lead out of the app code', () => {
    for it (src/ui/heroheart.js). Its baked mesh is lifted on its own (above): the
    mesh's key is in app.js, and the module reads both when a heart is made.
    The reader's own textbook goes the same way: its screen is opened from one button (loadBook in the page).
+   So does the Settings sheet, opened by a tap (openSettings() in the page): it made the room that the notes' own storage
+   (src/core/refstore.js), which the first draw needs, took in app.js.
    The lift takes the module only as it is in src/, so a step that edited it
    after its mesh was baked stops the build here. */
 const onDemandModules = {
@@ -1092,6 +1094,7 @@ const onDemandModules = {
   claude: ['src/core/apexclaude.js'],
   heart3d: ['src/core/heart3d.js'],
   book: ['src/core/bookshelf.js', 'src/core/figureshelf.js', 'src/app/bookscreen.js'],
+  settings: ['src/app/settings.js'],
 };
 const onDemandStyles = { echo: 'app/css/echo.css' };
 for (const [bundle, modules] of Object.entries(onDemandModules)) {
@@ -1472,6 +1475,7 @@ fs.writeFileSync(path.join(DIST, psw.echo), psw.echoBytes);
 fs.writeFileSync(path.join(DIST, psw.claude), psw.claudeBytes);
 fs.writeFileSync(path.join(DIST, psw.heart3d), psw.heart3dBytes);
 fs.writeFileSync(path.join(DIST, psw.book), psw.bookBytes);
+fs.writeFileSync(path.join(DIST, psw.settings), psw.settingsBytes);
 /* perfect-freehand's too: it carries no notice in the file, so the licence is the notice. */
 fs.copyFileSync(path.join(ROOT, 'docs', 'vendor', 'perfect-freehand', 'LICENSE'), path.join(DIST, 'vendor', 'perfect-freehand-LICENSE.txt'));
 
@@ -1669,7 +1673,7 @@ const CONTENT = 'accsap-content-' + CONTENT_V;
    So: the files the app genuinely cannot start without are precached
    atomically and any failure is a real failure. Everything else is cached
    best-effort, one request at a time, and a miss is shrugged off. */
-const PRECACHE  = ['.', 'index.html', 'app.js', 'manifest.webmanifest', ${JSON.stringify(psw.name)}, ${JSON.stringify(psw.css)}, ${JSON.stringify(psw.pf)}, ${JSON.stringify(psw.lab)}, ${JSON.stringify(psw.circ)}, ${JSON.stringify(psw.wig)}, ${JSON.stringify(psw.echo)}, ${JSON.stringify(psw.claude)}, ${JSON.stringify(psw.heart3d)}, ${JSON.stringify(psw.book)}, ${JSON.stringify(echoAssets.map(([n]) => 'echo/' + n)).slice(1, -1)}${NO_CONTENT ? '' : ", 'content/questions.json'"}];
+const PRECACHE  = ['.', 'index.html', 'app.js', 'manifest.webmanifest', ${JSON.stringify(psw.name)}, ${JSON.stringify(psw.css)}, ${JSON.stringify(psw.pf)}, ${JSON.stringify(psw.lab)}, ${JSON.stringify(psw.circ)}, ${JSON.stringify(psw.wig)}, ${JSON.stringify(psw.echo)}, ${JSON.stringify(psw.claude)}, ${JSON.stringify(psw.heart3d)}, ${JSON.stringify(psw.book)}, ${JSON.stringify(psw.settings)}, ${JSON.stringify(echoAssets.map(([n]) => 'echo/' + n)).slice(1, -1)}${NO_CONTENT ? '' : ", 'content/questions.json'"}];
 /* Which bucket a precached URL belongs in. questions.json is precached because
    the app cannot start without it, and content-versioned because that is what
    it is — so install writes it to CONTENT while the shell files go to SHELL.
@@ -2049,7 +2053,7 @@ try {
 if (PUBLIC && process.argv.includes('--public-inventory')) {
   const files = ['index.html', 'app.js', 'sw.js', 'manifest.webmanifest', '_headers',
     ...manifest.icons.map(icon => icon.src),
-    psw.name, psw.css, psw.pf, psw.lab, psw.circ, psw.wig, psw.echo, psw.claude, psw.heart3d, psw.book,
+    psw.name, psw.css, psw.pf, psw.lab, psw.circ, psw.wig, psw.echo, psw.claude, psw.heart3d, psw.book, psw.settings,
     'vendor/photoswipe-LICENSE.txt', 'vendor/perfect-freehand-LICENSE.txt',
     ...SCAN_FILES.map(name => 'heart-scan/' + name),
     ...fontAssets.map(([name]) => 'fonts/' + name),

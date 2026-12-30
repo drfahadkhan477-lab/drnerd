@@ -14,7 +14,7 @@
      readSizeHtml(env), readWidthHtml(env)   the two rows of steps; syncSettingsControls(env) sets each select to what holds
      updateDisplaySetting(key, value, env), resetDisplaySettings(env)   a display choice kept and applied; all of it reset
      setHeartModel, setHomeWallpaper, setHeartMotion (v, env)   the Home heart's choices
-     setApexOpens(v, env), setApexGrounded(want, env), apexOpensFull(env), aiSettings(env)   Apex's choices
+     setApexOpens(v, env), setApexGrounded(want, env), aiSettings(env)   Apex's choices
      settingsApex(env, p), settingsDevice(env), refreshSettingsThemes(env)   the sheet's Apex, device and theme parts
      buildStamp(), settingsSpy(box), settingsJump(id)   the build's stamp, the section in view, a jump to a section
 
@@ -397,7 +397,5 @@ function setApexGrounded(want,env){
   env.syncSettingsControls();
 }
 
-function apexOpensFull(env){ try{ return localStorage.getItem(env.APEX_OPENS())==='full'; }catch(_){ return false; } }
-
-root.SettingsScreen = { offlineState, readWidthHtml, readSizeHtml, updateDisplaySetting, syncSettingsControls, setHeartModel, setHomeWallpaper, setHeartMotion, buildStamp, settingsDevice, settingsSpy, refreshSettingsThemes, closeSettings, settingsApex, resetDisplaySettings, settingsJump, openSettings, aiSettings, setApexOpens, setApexGrounded, apexOpensFull };
+root.SettingsScreen = { offlineState, readWidthHtml, readSizeHtml, updateDisplaySetting, syncSettingsControls, setHeartModel, setHomeWallpaper, setHeartMotion, buildStamp, settingsDevice, settingsSpy, refreshSettingsThemes, closeSettings, settingsApex, resetDisplaySettings, settingsJump, openSettings, aiSettings, setApexOpens, setApexGrounded };
 })(typeof window !== 'undefined' ? window : this);
