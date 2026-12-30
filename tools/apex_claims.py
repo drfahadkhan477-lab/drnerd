@@ -64,6 +64,15 @@ _DRUG = re.compile(r"\b[a-z]*(?:olol|alol|dilol|pril|prilat|sartan|sartan|statin
                    r"ranolazine|ivabradine|hydralazine|nitroglycerin|insulin|metformin|mavacamten|tafamidis|quinidine|"
                    r"procainamide|lidocaine|mexiletine|disopyramide|propafenone|bivalirudin|argatroban|sacubitril)\b", re.I)
 
+# "Medications that reduce preload may produce profound hypotension" is a warning, not a use for them.
+_TREATMENT = re.compile(_DRUG.pattern + r"|\b(?:medic(?:ation|ine)s?|drugs?|agents?|therap(?:y|ies)|infusions?|nitrates?|\w*blockers?|"
+                        r"inhibitors?|diuretics?|vasodilators?|anticoagula\w+|antiarrhythmics?)\b", re.I)
+_HARM = (r"(?:profound|life-threatening|fatal\w*|lethal|dangerous\w*|catastroph\w*|toxic\w*|hypotensi\w+|shock|arrest|collapse|asystole|"
+         r"deaths?|bleeding|h(?:a)?emorrhage|rupture|perforation|torsades?)")
+_WARNS = re.compile(r"\b(?:produc\w+|caus\w+|precipitat\w+|provok\w+|lead(?:s|ing)? to|result(?:s|ing)? in|risks?(?: of)?) (?:\w+ ){0,3}?"
+                    + _HARM + r"(?: \w+)?\b|\b(?:dangerous|hazardous|cautio(?:n|us|usly))\b", re.I)
+_WARNED = re.compile(r"\b(?:" + _HARM + r"|risk\w*|hazard\w*|cautio\w*|harm\w*|adverse|complicat\w*)\b", re.I)
+
 
 def _figures(text):
     """Number words as figures, so that "three months" and "3 months" meet."""
@@ -170,6 +179,9 @@ def meaning(claim, evidence, whole):
             return f'evidence says "{said[0]}" and text does not: keep that condition or negation, or quote only the part that is used'
         if not _NOT.search(whole):
             return "text has a negation that its evidence does not"
+    warns = _WARNS.search(evidence)
+    if warns and _TREATMENT.search(evidence) and not _WARNED.search(claim) and not _NOT.search(claim):
+        return f'evidence warns of "{warns[0]}" and text does not: keep the warning, or quote only the part that is used'
     if not _NOT.search(evidence):
         near = whole[max(0, whole.find(evidence) - 40):max(0, whole.find(evidence))] if evidence in whole else ""
         if re.search(r"\b(?:not|no|never|without|cannot|avoid(?:ing)?)\W+(?:\w+\W+){0,3}$", near, re.I) and not _NOT.search(claim):
