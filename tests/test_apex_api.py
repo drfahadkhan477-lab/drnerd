@@ -263,7 +263,8 @@ class Ask(unittest.TestCase):
             draft.assert_not_called()
             # A trial that no passage names is not answered from one with a like name.
             for name, printed, called in (("LANTERN-HEART-9", "", 0), ("LANTERN-HEART-9", " LANTERN-HF", 0),
-                                          ("LANTERN-HF", " LANTERN\u2013HF", 1), ("LANTERN-HF", " the LANTERN trial", 2)):
+                                          ("LANTERN-HF", " LANTERN\u2013HF", 1), ("LANTERN-HF", " the LANTERN trial", 2),
+                                          ("LANTERN-HF9", " LANTERN-HF 9", 3), ("NSTE-ACS", "", 4)):
                 named = [replace(self.chunks[0], text=self.chunks[0].text + printed)]
                 with self.subTest(name, printed=printed), patch.object(HybridIndex, "search", return_value=named):
                     ask(f"amber in the {name} trial")
