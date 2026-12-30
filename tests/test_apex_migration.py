@@ -7,8 +7,11 @@ import sqlite3
 import struct
 import subprocess
 import sys
+import sys
 import tempfile
+import types
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
 import numpy as np
@@ -89,6 +92,25 @@ class Migration(unittest.TestCase):
                 self.assertEqual(len(report["damaged_copies"]), 7)
                 self.assertEqual(report["pages"], {"rows_checked": 3, "page_unknown": 0, "chapter_differs": 3})
                 self.assertNotIn("amber", json.dumps(report))
+
+    def test_the_old_librarys_own_envelope_is_read_without_it(self):
+        name = "chromadb.segment.impl.vector.local_persistent_hnsw"
+        module = types.ModuleType(name)
+        exec("class PersistentData: pass\nclass Other: pass", module.__dict__)
+        self.convert()
+        for kind, fine in (("PersistentData", True), ("Other", False)):
+            held = getattr(module, kind)()
+            held.id_to_label = {c.id: n for n, c in enumerate(self.chunks[:2], 1)}
+            parents = {name.rsplit(".", n)[0]: types.ModuleType("p") for n in range(1, 5)}
+            with patch.dict(sys.modules, {**parents, name: module}):
+                old_export(self.old, self.chunks, labels=held)
+            self.assertNotIn(name, sys.modules)
+            with self.subTest(kind):
+                if fine:
+                    self.assertEqual(check(self.old, self.new)["comparison"]["vectors_identical"], 3)
+                else:
+                    with self.assertRaises(IndexProblem):
+                        check(self.old, self.new)
 
     def test_each_difference_is_seen(self):
         old_export(self.old, self.chunks)

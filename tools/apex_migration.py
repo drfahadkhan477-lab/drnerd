@@ -24,10 +24,16 @@ IDENTIFIERS = ("table_id", "figure_id", "page_label", "verification", "source", 
                "content_type")
 
 
+class _Envelope:
+    """Stands for the old library's PersistentData, whose fields are the same dictionary. It runs nothing."""
+
+
 class _Plain(pickle.Unpickler):
-    """Numbers, texts and dictionaries only. A pickle that names any class or function is refused."""
+    """Numbers, texts and dictionaries only. A pickle that names any other class or function is refused."""
 
     def find_class(self, module, name):
+        if (module, name) == ("chromadb.segment.impl.vector.local_persistent_hnsw", "PersistentData"):
+            return _Envelope
         raise IndexProblem("The old vector map holds more than plain data")
 
 
@@ -37,7 +43,8 @@ def _file_vectors(folder, dimension):
     if not maps.exists():
         return {}
     with maps.open("rb") as stream:
-        labels = _Plain(stream).load()["id_to_label"]
+        held = _Plain(stream).load()
+    labels = (vars(held) if isinstance(held, _Envelope) else held)["id_to_label"]
     head = (folder / "header.bin").read_bytes()
     _, start, _, count, size, label_at, vector_at = struct.unpack_from("<i6Q", head)
     data = np.fromfile(folder / "data_level0.bin", dtype=np.uint8)

@@ -14,8 +14,9 @@ from .apex_chroma import IndexProblem
 
 _RAISED = "\u2070\u00b9\u00b2\u00b3\u2074-\u2079"
 _ENDED = re.compile(rf"[.!?:;][)\]\"\u201d\u2019{_RAISED}\u1d2c-\u1dbf*\u2020\u2021]*\s*$")
+_CONTROL = "".join(chr(n) for n in range(32) if chr(n) not in "\t\n\r")
 _ANY = {
-    "unknown_character": re.compile("[\x00-\x08\x0b-\x1f\ue000-\uf8ff\ufffd]"),
+    "unknown_character": re.compile(f"[{_CONTROL}\ue000-\uf8ff\ufffd]"),
     # A price is "$40 million" or "$40,000". What is left can be a sign that was stored as a dollar.
     "dollar_before_value": re.compile(r"[$#]\s?\d[\d.,]*\s?(?:%|mm|cm|mg|kg|mL|ms|years?\b|days?\b|hours?\b|bpm)"),
     "reference_on_value": re.compile(rf"(?<![\d.,])(?!10[{_RAISED}])\d[\d.,]*[{_RAISED}]+(?![A-Za-z{_RAISED}\u207a\u207b])"),

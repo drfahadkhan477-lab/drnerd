@@ -2,6 +2,7 @@
 from dataclasses import replace
 import json
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from unittest.mock import Mock
@@ -433,6 +434,12 @@ class Ask(unittest.TestCase):
             self.assertFalse(body["stream"])
             self.assertIn("properties", body["format"])
             self.assertIn("amber", body["messages"][-1]["content"])
+
+    def test_the_panel_waits_as_long_as_the_three_requests_may_take(self):
+        tools = Path(__file__).parents[1] / "tools"
+        each, = re.findall(r"self\._client\((\d{2,})\)", (tools / "apex_api.py").read_text(encoding="utf-8"))
+        wait, = re.findall(r"const WAIT=(\d+);", (tools / "apex_local.js").read_text(encoding="utf-8"))
+        self.assertGreater(int(wait), 3 * int(each) * 1000)                    # draft, one more try, verify
 
     def test_ollama_is_told_why_a_draft_was_refused(self):
         asked = []

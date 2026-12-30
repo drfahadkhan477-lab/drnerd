@@ -27,6 +27,9 @@ class Wording(unittest.TestCase):
                      ("sinus", "sin"), ("pus", "pu")]:
             with self.subTest(a):
                 self.assertNotEqual(stem(a), stem(b))
+        self.assertEqual(words("What is AS?"), ["as"])                          # aortic stenosis is not "as"
+        self.assertEqual(words("AS as severe as MS"), ["severe", "ms", "as"])
+        self.assertEqual(words("TREATMENT OF PATIENTS AS NEEDED"), words("treatment of patients as needed"))
         self.assertEqual(words("What is the dose, and not before?"), ["dose", "not", "before"])
 
     def test_a_brand_finds_the_drug(self):

@@ -41,6 +41,10 @@ _AGAINST = re.compile(r"\b(?:contraindicated|(?:is|are|remains?) (?:an? )?(?:\w+
 # "in the absence of contraindications" is no advice against, and no "not" of the statement it stands in.
 _PROVISO = re.compile(r"(?:in the )?(?:absence of|without|with no|if no) (?:\w+ )?contraindications?(?: (?:exists?|(?:is|are) present))?|"
                       r"(?:unless|if not) (?:\w+ )?contraindicated", re.I)
+# "No more than 5 mg" sets a limit, as "at most 5 mg" does. It denies nothing.
+_LIMITS = ((re.compile(r"\b(?:no|not) (?:more|greater|higher|longer|later|older|over) than\b|"
+                       r"\b(?:(?:do(?:es)?|did|should|must|may|can|is|are) )?(?:not (?:to )?|cannot )exceed(?:ing|ed)?\b", re.I), "at most"),
+           (re.compile(r"\b(?:no|not) (?:less|fewer|lower|shorter|earlier|younger|under) than\b", re.I), "at least"))
 _FOR = re.compile(r"\b(?:recommend\w*|indicated|advis(?:ed|able)|preferred|first[- ]line|(?:treatment|drug|agent|therapy|strategy) of choice|"
                   r"should (?:be|receive|undergo|have|start)|must be|is safe|are safe|appropriate|suitable|reasonable)\b", re.I)
 _RISE = re.compile(r"\b(?:increas\w*|rais(?:e|es|ed|ing)|elevat\w*|higher|greater|prolong\w*|lengthen\w*|ris(?:e|es|ing)|enhanc\w*|"
@@ -146,6 +150,8 @@ def denied(text):
 def meaning(claim, evidence, whole):
     """A claim that says the opposite of its sentence: advice for and against, a dropped or added "not", up and down."""
     claim, evidence, whole = (_PROVISO.sub(" ", text) for text in (claim, evidence, whole))
+    for pattern, words in _LIMITS:
+        claim, evidence, whole = (pattern.sub(words, text) for text in (claim, evidence, whole))
     # A sentence can advise one thing and warn of another. Then only the quoted part says which of them is claimed.
     advice = evidence if _AGAINST.search(whole) and _FOR.search(_AGAINST.sub(" ", whole)) else whole
     if _AGAINST.search(advice) and not _AGAINST.search(claim) and _FOR.search(_AGAINST.sub(" ", claim)) and not _NOT.search(claim):

@@ -28,6 +28,9 @@ class Claims(unittest.TestCase):
                 ("The cutoff is 40%.", "An ejection fraction \u226440% defines it."),
                 ("Give 5 mg daily.", "The dose is 5 to 10 mg daily."),
                 ("Amber is indicated after two hours.", "In the absence of contraindications, amber is indicated after 2 hours."),
+                ("Give no more than 5 mg daily.", "The dose is at most 5 mg daily."),
+                ("Give at most 5 mg daily.", "The dose should not exceed 5 mg daily."),
+                ("Wait at least 2 days.", "Wait no less than 2 days."),
                 ("Survival was not better with amber.", "Amber did not improve survival."),
                 ("Admissions were fewer without amber.", "Those who did not receive amber had fewer admissions."),
                 ("Metoprolol slows the rate.", "Metoprolol slows the ventricular rate.")]:
@@ -44,6 +47,7 @@ class Claims(unittest.TestCase):
                 ("reversed advice", "Violet is recommended in block.", "Violet in block", "Amber may be given. Violet in block is contraindicated."),
                 ("threshold turned round", "Operate when the fraction is above 40%.", "Operate when the fraction is <40%.", None),
                 ("threshold turned round", "Give it at less than 90 mm Hg.", "Give it if pressure is at least 90 mm Hg.", None),
+                ("threshold turned round", "Give no less than 5 mg.", "Give at most 5 mg.", None),
                 ("limit as a value", "The gradient is 40 mm Hg.", "A gradient >40 mm Hg was seen.", None),
                 ("wrong unit", "Give 5 mg of amber.", "Give 5 \u03bcg of amber.", None),
                 ("wrong unit", "Wait 48 days.", "Wait 48 hours.", None),

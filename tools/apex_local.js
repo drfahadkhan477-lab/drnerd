@@ -25,7 +25,7 @@
 (function (root) {
 'use strict';
 
-const WAIT=280000;
+const WAIT=960000;
 const state={enabled:true,turns:[],draft:'',error:'',busy:false,open:false,link:'checking'};
 let controller=null, asked=false;
 

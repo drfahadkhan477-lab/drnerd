@@ -68,8 +68,13 @@ def stem(word):
     return word[:-1] if word.endswith("s") and not word.endswith(("us", "ss", "is")) else word
 
 
+# AS is aortic stenosis and "as" is not. In a heading set in capitals the same letters are the plain word.
+_SHORT = re.compile(r"(?<![A-Z]{3} )\b[A-Z]{2,4}\b(?! [A-Z]{3})")
+
+
 def words(text):
-    return [stem(w) for w in plain_words(text) if w not in STOP]
+    short = [w for w in (m[0].casefold() for m in _SHORT.finditer(text)) if w in STOP]
+    return [stem(w) for w in plain_words(text) if w not in STOP] + short
 
 
 def generics(question):
