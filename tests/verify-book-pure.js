@@ -217,6 +217,18 @@ const says = f => { try { f(); return ''; } catch (e) { return e.message; } };
   ok('a text calls figures and tables as print does: Figs., a panel, an electronic one, a list and a run', calls('(Fig. 1.2A; see Table 2.1)') === 'Figure 1.2,Table 2.1' && calls('eFigs. 1.4 and 1.2') === 'eFigure 1.4' &&
     calls('Figures 1.2, 1.5, and e1.4.') === 'Figure 1.2,Figure 1.5,eFigure 1.4' && calls('Figs. 1.2 to 1.6') === 'Figure 1.2,Figure 1.5,Figure 1.6', [calls('(Fig. 1.2A; see Table 2.1)'), calls('eFigs. 1.4 and 1.2'), calls('Figures 1.2, 1.5, and e1.4.'), calls('Figs. 1.2 to 1.6')].join(' | '));
   ok('and nothing where a number is not a figure\'s, or no picture has that name', !calls('A dose of 1.2 mg, Fig. 9.9, Tablet 2.1') && !calls('Config 1.2'));
+  /* What tools/apex_figures.py keeps (its cut_all): the page a figure is named on, and the pages before and after such a one. */
+  const pageOf = (named, pictures, more = []) => {
+    const passages = named.map(pg => [0, 0, pg, 2, 'Figure 3.1', 0, 'x']).concat(more.map(pg => [0, 0, pg, 0, '', 0, 'Print.']));
+    const l = pictures.map(pg => ['Figure 3.1', pg, 1, 1, 1, '']);
+    return (fs2.names({ pics: l }, { passages }).get('Figure 3.1') || []).map(i => pictures[i]).join();
+  };
+  ok('a figure that goes on to another page keeps both its pictures: the electronic page after, the next number, and the page before',
+    pageOf(['6'], ['6', '6.e1']) === '6,6.e1' && pageOf(['6'], ['6', '7']) === '6,7' && pageOf(['6.e2'], ['6.e1', '6.e2', '7']) === '6.e1,6.e2,7' && pageOf(['10'], ['9', '10'], ['9–10']) === '9,10',
+    [pageOf(['6'], ['6', '6.e1']), pageOf(['6'], ['6', '7']), pageOf(['6.e2'], ['6.e1', '6.e2', '7']), pageOf(['10'], ['9', '10'], ['9–10'])].join(' | '));
+  ok('and none two pages on, past electronic pages the book has, or with no picture on the page it is named on',
+    pageOf(['6'], ['6', '6.e1', '6.e2']) === '6,6.e1' && pageOf(['6'], ['6', '7'], ['6–6.e1']) === '6' && pageOf(['6'], ['6', '8']) === '6' && pageOf(['6'], ['6', '7', '7.e1'], ['5', '8']) === '6,7' &&
+    pageOf(['6'], ['7']) === '' && pageOf(['6'], ['6.e1']) === '' && pageOf(['701.e2', '702'], ['701', '701.e2', '702']) === '701.e2,702');
   const drawnBook = { ...book, passages: book.passages.map((p, i) => i === 0 ? p.slice(0, 6).concat(p[6] + ' See Fig. 1.2.') : p) }, pics = { list: album, names };
   const shownIn = h => (h.match(/data-pic="\d+"/g) || []).join().replace(/data-pic="|"/g, '');
   const at0 = more => Scr.screenHtml(state({ book: drawnBook, pics, ...more }), kit);

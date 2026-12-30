@@ -45,7 +45,8 @@ Put it in the Files app, and after the book is in Systole tap **Add its pictures
 best passages: a passage's own figure or table, and those its words call. A tap opens one full screen, to zoom and swipe.
 
 Systole checks the title, then matches each picture’s label and printed page to a figure or table
-in the book. Electronic pages count separately. Unmatched pictures stay hidden, even after a reload.
+in the book. Electronic pages count separately. A figure that goes on to the next page keeps both
+pictures. Unmatched pictures stay hidden, even after a reload.
 If no pictures match, Systole refuses the replacement and keeps the previous library. These checks
 cannot distinguish editions that reuse the same title, labels and page numbers.
 
