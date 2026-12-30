@@ -574,7 +574,9 @@ function installKeys(doc,env){
       if(ev.key==='ArrowLeft'){ev.preventDefault();env.prev();}
       return;
     }
-    const idx='abcde'.indexOf(ev.key.toLowerCase());
+    /* A shortcut is the browser's: Cmd+C or Ctrl+C on the question copied nothing and answered C, which is final. Shift is
+       the app's own (env.strike). */
+    const idx=!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&ev.key&&ev.key.length===1?'abcde'.indexOf(ev.key.toLowerCase()):-1;
     const n=S.questions[S.qIdx]?S.questions[S.qIdx].o.length:0;
     if(idx>-1&&idx<n){ev.preventDefault();if(!(env.strike&&env.strike(ev,idx))) env.select(idx);return;}
     if(ev.key==='ArrowRight'){ev.preventDefault();env.next();}
