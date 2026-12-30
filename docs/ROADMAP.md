@@ -10,7 +10,7 @@ For offline access or a branch snapshot, choose **Code → Download ZIP** on tha
 
 [Detailed roadmap notes](ROADMAP-NOTES.md) · [Handoff rules](#claim-and-hand-off-work) · [Work to pick up](#work-to-pick-up) · [Shell map](SHELL-MAP.md)
 
-[Development dashboard](DEVELOPMENT-DASHBOARD.md) · [Development skills](DEVELOPMENT-SKILLS.md)
+[Development dashboard](DEVELOPMENT-DASHBOARD.md) · [Development skills](DEVELOPMENT-SKILLS.md) · [Apex gates](APEX-WORKFLOW.md)
 
 ## Picking up work
 

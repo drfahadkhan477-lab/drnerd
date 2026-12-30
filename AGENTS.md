@@ -25,6 +25,8 @@ must work with synthetic fixtures; the licensed question bank stays private.
   `python -m unittest discover -s tests -p 'test_apex*.py'` and
   `tests/apex-local-browser.js`. A page read by machine is
   `machine_corroborated`; only the owner makes one `owner_confirmed`.
+- Apex work is gated: `docs/APEX-WORKFLOW.md` names the current gate, its
+  boundaries, and what is already built. The owner alone opens the next gate.
 - `src/core/bookshelf.js`, `figureshelf.js`, `src/app/bookscreen.js`: the owner's textbook and its
   pictures on the iPad, from files `tools/apex_book.py` and `apex_figures.py` write (`docs/BOOK.md`). Never hand them to Apex.
 - `PRODUCT.md`: who the app is for and what wins a trade-off. `DESIGN.md`: the look

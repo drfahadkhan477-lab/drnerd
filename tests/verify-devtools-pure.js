@@ -459,7 +459,7 @@ const node = (args, env) => spawnSync(process.execPath, args, { cwd: ROOT, encod
 
   head('Claude Code and Codex load one skill tree');
   {
-    const names = ['systole-apex-review', 'systole-design-review', 'systole-ipad-review', 'systole-physiology-review'];
+    const names = ['systole-apex-audit', 'systole-apex-retrieval', 'systole-apex-review', 'systole-apex-task', 'systole-design-review', 'systole-ipad-review', 'systole-physiology-review'];
     const gone = ['memory-leak-debugging', 'ponytail', 'ponytail-review', 'pwa-review'];
     const real = n => path.join(ROOT, '.agents', 'skills', n);
     const linked = n => path.join(ROOT, '.claude', 'skills', n);
