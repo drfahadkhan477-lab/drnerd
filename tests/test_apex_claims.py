@@ -31,6 +31,10 @@ class Claims(unittest.TestCase):
                 ("Give no more than 5 mg daily.", "The dose is at most 5 mg daily."),
                 ("Give at most 5 mg daily.", "The dose should not exceed 5 mg daily."),
                 ("Wait at least 2 days.", "Wait no less than 2 days."),
+                ("Give at most 5 mg daily.", "Do not exceed a dose of 5 mg daily."),
+                ("Give at most 5 mg.", "Amber should not exceed a total daily dose of 5 mg."),
+                ("Amber improves survival.", "Amber therapy reduces the risk of death."),
+                ("Amber improves survival.", "With amber therapy the risk of death was lower."),
                 ("Amber increases survival.", "Amber reduces mortality."),
                 ("Mortality is lower with amber.", "Survival is higher with amber."),
                 ("Violet can cause a dangerous fall in pressure.", "Violet and other drugs may produce profound hypotension in block."),
@@ -55,6 +59,8 @@ class Claims(unittest.TestCase):
                 ("threshold turned round", "Operate when the fraction is above 40%.", "Operate when the fraction is <40%.", None),
                 ("threshold turned round", "Give it at less than 90 mm Hg.", "Give it if pressure is at least 90 mm Hg.", None),
                 ("threshold turned round", "Give no less than 5 mg.", "Give at most 5 mg.", None),
+                ("threshold turned round", "Give at least 5 mg daily.", "Do not exceed a dose of 5 mg daily.", None),
+                ("limit as a value", "The dose is 5 mg daily.", "Do not exceed a dose of 5 mg daily.", None),
                 ("limit as a value", "The gradient is 40 mm Hg.", "A gradient >40 mm Hg was seen.", None),
                 ("wrong unit", "Give 5 mg of amber.", "Give 5 \u03bcg of amber.", None),
                 ("wrong unit", "Wait 48 days.", "Wait 48 hours.", None),
@@ -71,6 +77,8 @@ class Claims(unittest.TestCase):
                 ("up for down", "Amber lowers survival.", "Amber increases survival.", None),
                 ("dropped refrain", "Patients are advised to race for 3 months.", "Patients are advised to refrain from racing for 3 months.", None),
                 ("warning left out", "Nitrates can lower preload in block.", "Because they lower preload, nitrates may produce profound hypotension in block.", None),
+                ("warning left out", "Amber therapy improves survival.", "Amber therapy reduces the risk of death but may cause profound hypotension.", None),
+                ("warning left out", "Amber therapy helps in block.", "Amber therapy helps in block but raises the risk of death.", None),
                 ("warning left out", "Amber is an agent for block.", "Amber is an agent for block that needs caution.", None),
                 ("another drug", "Verapamil slows the rate.", "The agent slows the rate.", None)]:
             with self.subTest(why, claim=claim):

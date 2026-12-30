@@ -28,7 +28,9 @@ _UP = (r"(?:[>\u2265]|(?<!no )(?<!not )(?:at least|more than|greater than(?: or 
        r"longer than|minimum(?: of)?|older than)|no less than|not less than)")
 _DOWN = (r"(?:[<\u2264]|(?<!no )(?<!not )(?:at most|less than(?: or equal to)?|fewer than|below|under|lower than|shorter than|within|"
          r"up to|maximum(?: of)?|younger than)|no more than|not more than|not exceed(?:ing)?)")
-_BEFORE = re.compile(rf"(?:(?P<up>{_UP})|(?P<down>{_DOWN}))\s*(?:an? |the )?$", re.I)
+# "Do not exceed a daily dose of 5 mg": these words may stand between a limit and its figure.
+_LABEL = r"(?:(?:an?|the|total|maximum|single|daily|cumulative|initial|dos(?:e|age)|infusion|rate|of)\s+){0,6}"
+_BEFORE = re.compile(rf"(?:(?P<up>{_UP})|(?P<down>{_DOWN}))\s*{_LABEL}$", re.I)
 _BEHIND = re.compile(r"[\s\w%\u00b2/]{0,12}?\s(?:(?P<up>or (?:more|greater|higher|above|longer|older))|"
                      r"(?P<down>or (?:less|fewer|lower|below|shorter|younger)))\b", re.I)
 
@@ -43,7 +45,7 @@ _AGAINST = re.compile(r"\b(?:contraindicated|(?:is|are|remains?) (?:an? )?(?:\w+
 _PROVISO = re.compile(r"(?:in the )?(?:absence of|without|with no|if no) (?:\w+ )?contraindications?(?: (?:exists?|(?:is|are) present))?|"
                       r"(?:unless|if not) (?:\w+ )?contraindicated|with or without", re.I)
 # "No more than 5 mg" sets a limit, as "at most 5 mg" does. It denies nothing. "Not more than expected" does.
-_NEXT = r"(?=\W{1,3}(?:\d|(?:" + "|".join(_WORDS) + r")\b))"
+_NEXT = r"(?=\W{1,3}" + _LABEL + r"(?:\d|(?:" + "|".join(_WORDS) + r")\b))"
 _LIMITS = ((re.compile(r"(?:\b(?:no|not) (?:more|greater|higher|longer|later|older|over) than\b|"
                        r"\b(?:(?:do(?:es)?|did|should|must|may|can|is|are) )?(?:not (?:to )?|cannot )exceed(?:ing|ed)?\b)" + _NEXT, re.I), "at most"),
            (re.compile(r"\b(?:no|not) (?:less|fewer|lower|shorter|earlier|younger|under) than\b" + _NEXT, re.I), "at least"))
@@ -72,6 +74,9 @@ _HARM = (r"(?:profound|life-threatening|fatal\w*|lethal|dangerous\w*|catastroph\
          r"deaths?|bleeding|h(?:a)?emorrhage|rupture|perforation|torsades?)")
 _WARNS = re.compile(r"\b(?:produc\w+|caus\w+|precipitat\w+|provok\w+|lead(?:s|ing)? to|result(?:s|ing)? in|risks?(?: of)?) (?:\w+ ){0,3}?"
                     + _HARM + r"(?: \w+)?\b|\b(?:dangerous|hazardous|cautio(?:n|us|usly))\b", re.I)
+# "Reduces the risk of death" is a benefit.
+_SPARED = re.compile(r"\b(?:reduc\w+|lower\w*|decreas\w+|diminish\w*|less|prevent\w*|cut(?:s|ting)?) (?:\w+ ){0,3}?risks?(?: of (?:\w+ ){0,3}?" + _HARM + r")?\b|"
+                     r"\brisks? of (?:\w+ ){0,3}?" + _HARM + r" (?:\w+ ){0,3}?(?:reduced|lower(?:ed)?|decreased|less)\b", re.I)
 _WARNED = re.compile(r"\b(?:" + _HARM + r"|risk\w*|hazard\w*|cautio\w*|harm\w*|adverse|complicat\w*)\b", re.I)
 
 
@@ -180,7 +185,7 @@ def meaning(claim, evidence, whole):
             return f'evidence says "{said[0]}" and text does not: keep that condition or negation, or quote only the part that is used'
         if not _NOT.search(whole):
             return "text has a negation that its evidence does not"
-    warns = _WARNS.search(evidence)
+    warns = _WARNS.search(_SPARED.sub(" ", evidence))
     if warns and _TREATMENT.search(evidence) and not _WARNED.search(claim) and not _NOT.search(claim):
         return f'evidence warns of "{warns[0]}" and text does not: keep the warning, or quote only the part that is used'
     if not _NOT.search(evidence):
