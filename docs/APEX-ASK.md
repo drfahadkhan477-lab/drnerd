@@ -41,20 +41,22 @@ The model server itself must be trusted. Nothing here pulls a model.
 ```sh
 MODEL='your-installed-model-tag'
 python -m tools.apex_api "$BOOK/apex/apex-index.zip" --model "$MODEL" \
-  --medcpt --rerank --second --reranked 40 --allow-machine-corroborated --app systole.html
+  --medcpt --rerank --reranked 40 --allow-machine-corroborated --app systole.html
 ```
 
 `--medcpt` searches by meaning beside the keyword search and is refused unless the index
 says it was made with MedCPT's article encoder. `--rerank` reorders the best candidates
 with MedCPT's cross-encoder. Both read models already on this computer and never the
-network: run `python -m tools.apex_medcpt --second` once, online, to fetch all three. With
+network: run `python -m tools.apex_medcpt` once, online, to fetch both. With
 `--rerank` a passage that scores below 0 is not evidence, and a question with none is not
 answered at all; `--min-score` moves that line, and `--pool` how many candidates each
 search contributes. Without `--allow-machine-corroborated` an index whose pages were read by
 machine does not load.
 
 `--second` has a small general cross-encoder read the same candidates and fuses the two
-orders; the line at 0 still belongs to MedCPT. `--reranked` is how many candidates they
+orders; the line at 0 still belongs to MedCPT. Fetch it with `--second` on the command above. On 186 private
+questions it put the right passage first more often (127 against 118) and in the first five as often (154 and 154),
+for half as much search time again. The model reads all five, so the start above leaves it out. `--reranked` is how many candidates they
 read, 20 unless set. More takes longer. `--reranker NAME` replaces MedCPT's cross-encoder
 and then needs a `--min-score` of its own, because scales differ. `--passages` is how many
 passages the model reads, 5 unless set.
@@ -68,7 +70,7 @@ turns that off. The model and the rerankers always get the question as it was ty
 Keep a settings file outside the checkout, for example `apex.json`:
 
 ```json
-{"arguments": ["/private/apex/apex-index.zip", "--model", "your-tag", "--medcpt", "--rerank", "--second", "--reranked", "40",
+{"arguments": ["/private/apex/apex-index.zip", "--model", "your-tag", "--medcpt", "--rerank", "--reranked", "40",
                "--allow-machine-corroborated", "--app", "/private/systole.html", "--port", "8766"]}
 ```
 

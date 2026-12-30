@@ -54,11 +54,11 @@ def _put(archive, name, data):
 
 
 def built_from(label=""):
-    """The commit of this source, or None where Git cannot say. changed is True when files differ from that commit."""
+    """The commit of this source, or None where Git cannot say. changed is True when files differ from that commit or Git does not know them."""
     def git(*words):
         return subprocess.run(["git", *words], check=True, capture_output=True, text=True).stdout.strip()
     try:
-        return {"commit": git("rev-parse", "HEAD"), "changed": bool(git("status", "--porcelain", "--untracked-files=no")), "label": label}
+        return {"commit": git("rev-parse", "HEAD"), "changed": bool(git("status", "--porcelain")), "label": label}
     except (OSError, subprocess.CalledProcessError):
         return {"commit": None, "changed": None, "label": label}
 
@@ -155,7 +155,7 @@ def pack(output, made, label="", draft=False):
     """Write the kit from the files made for it, and beside it OUTPUT.json with the archive's own checksum."""
     source = built_from(label)
     if not draft and source["changed"] is not False:
-        raise SystemExit("Commit every change first, so that the kit is of one commit, or add --draft for a trial build")
+        raise SystemExit("Commit or remove every changed or new file first, so that the kit is of one commit, or add --draft for a trial build")
     held = {**made, **{name: Path(path).read_bytes() for name, path in _COPIED.items()}}
     with TemporaryDirectory() as temp:
         write_cli(Path(temp) / "apex-api.pyz", label)
