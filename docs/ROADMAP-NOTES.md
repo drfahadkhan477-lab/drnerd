@@ -1705,7 +1705,8 @@ the iPad's battery (E5).
 ## 4. AI — Apex
 
 The order these are worked in, and what each stage must show before the next opens, is [APEX-WORKFLOW.md](APEX-WORKFLOW.md).
-Its gates 1 and 2 are A5 and the offline half of A3, 3 is A3 and A4, and 5 is S9.
+Its gates 1 and 2 are A5 and the offline half of A3, 3 is A3 and A4. Gate 5 starts from
+S9's readings and goes further: its comparison of learning is the owner's milestone, not part of S9.
 
 **A1 — A provider seam, and a second provider.** The tool list is already written
 in Anthropic's `input_schema` shape, and `src/core/vision.js` was written against

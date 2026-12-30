@@ -97,7 +97,8 @@ retrieval change.
 
 ### 5. Adaptive teaching
 
-*Roadmap S9.* Much of this exists. The gate is about showing that it teaches.
+*Wider than roadmap S9.* S9 takes three activity readings from two weeks of study and lets them choose the next feature. Those come first. The
+comparison below is not in S9: it comes from the owner's milestone, "to measure learning improvement". Much of the rest exists already.
 
 - **There now:** FSRS, the review log, `Calib`, `ApexSignals`, `Memory`, the weak list, missed questions dealt again, look-alikes interleaved
   (`src/core/confusable.js`), and readiness as a range over first tries.
