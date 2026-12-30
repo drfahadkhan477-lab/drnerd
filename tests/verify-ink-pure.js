@@ -121,6 +121,25 @@ head('the palm');
   const m = world({ T: { active: true }, penSeen: 100000 }); m.attach(); m.ev('pointerdown', { pointerType: 'mouse' }); m.ev('pointerup', {});
   ok('a mouse always draws', n(m) === 1);
 }
+{
+  /* The hand resting on the glass while the Pencil writes: a pointer of its own, put down before the Pencil or after it. */
+  const PEN = { pointerType: 'pen', pointerId: 1 }, PALM = { pointerType: 'touch', pointerId: 2, clientX: 300, clientY: 150 };
+  const write = (type, first) => {
+    const w = world({ T: { active: true }, penSeen: first ? 0 : 99000 }); w.attach();
+    if (first) w.ev('pointerdown', PALM);
+    w.ev('pointerdown', Object.assign({}, PEN, { clientX: 40, clientY: 20 })); if (!first) w.ev('pointerdown', PALM);
+    for (let i = 1; i <= 10; i++) { w.ev('pointermove', Object.assign({}, PEN, { clientX: 40 + i, clientY: 20 })); if (i === 2) w.ev('pointermove', PALM); if (i === 4) w.ev(type, PALM); }
+    w.ev('pointerup', PEN);
+    return (w.INK['q1:q'] || []).map(s => s.p.length + ' to ' + s.p[s.p.length - 1][0]).join('; ');
+  };
+  const got = [['pointerup', false], ['pointercancel', false], ['pointerleave', false], ['pointerup', true], ['pointercancel', true]].map(([t, f]) => write(t, f));
+  ok('a palm lifted, taken back or slid off while the Pencil writes does not cut its stroke, nor put a point in it', got.every(g => g === '11 to 0.125'), got.join(' | '));
+  const w = world({ T: { active: true } }); w.attach(); w.ev('pointerdown', PEN); w.ctx.__now = 105000; w.ev('pointerdown', PALM); w.ev('pointermove', PEN); w.ev('pointerup', PEN); w.ev('pointerup', PALM);
+  ok('nor does one put down while the Pencil has been held still for longer than a palm is watched for', n(w) === 1 && w.INK['q1:q'][0].p.length === 2, JSON.stringify(w.INK));
+  const F = (id, x) => ({ pointerType: 'touch', pointerId: id, clientX: x, clientY: 100 }), f = world({ T: { active: true } }); f.attach();
+  f.ev('pointerdown', F(3, 40)); f.ev('pointerdown', F(4, 200)); f.ev('pointermove', F(3, 60)); f.ev('pointermove', F(4, 220)); f.ev('pointerup', F(4, 220)); f.ev('pointerup', F(3, 60));
+  ok('and of two fingers one draws, and the other puts no point in its line', n(f) === 1 && f.INK['q1:q'][0].p.map(p => p[0]).join() === '0.5,0.55', JSON.stringify(f.INK));
+}
 
 head('the eraser');
 {
