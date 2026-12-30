@@ -310,7 +310,7 @@ jobs:
         run: node scripts/pooled.js node tests/verify-apexwire-pure.js
       - name: the reader's own textbook is read, searched and shown with its printed page, a file that is not one changes nothing, and neither Apex nor the backup is handed it (85 checks)
         run: node scripts/pooled.js node tests/verify-book-pure.js
-      - name: Apex on the owner's local references sends the typed words alone to the server that served the page, draws only a reply that keeps the contract, and asks no provider while it is on (22 checks)
+      - name: Apex on the owner's local references sends the typed words alone to the server that served the page, draws only a reply that keeps the contract, and asks no provider while it is on (24 checks)
         run: node scripts/pooled.js node tests/verify-apexlocal-pure.js
       - name: a turn's state is one object the page holds once, and each old name is a view of its own field; what a tool queued opens once the reply is in (31 checks)
         run: node scripts/pooled.js node tests/verify-apexturn-pure.js

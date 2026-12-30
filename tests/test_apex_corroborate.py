@@ -252,7 +252,9 @@ class Printed(unittest.TestCase):
         for before, raised, after, shown in [
                 ("fell.", "12", " Then", "fell. Then"), ("amber", "3,4", " and", "amber and"), ("(low)", "7\u20139", ".", "(low)."),
                 ("kg/m", "2", " or", "kg/m\u00b2 or"), ("10", "9", " cells", "10\u2079 cells"), ("with ", "18", "F", "with \u00b9\u2078F"),
-                ("beats/min", "2", "", "beats/min\u00b2"), ("40", "a", "", "40\u1d43")]:
+                ("beats/min", "2", "", "beats/min\u00b2"), ("40", "a", "", "40\u1d43"),
+                ("after MI", "12", " and", "after MI and"), ("in 1987", "4", ",", "in 1987,"), ("cm", "3", "", "cm\u00b3"),
+                ("V", "2", "", "V\u00b2"), ("at 5", "18", "F", "at 5\u00b9\u2078F"), ("10", "6", "", "10\u2076")]:
             with self.subTest(before + raised):
                 self.assertEqual(self.line((before, self.TEXT), up(raised), (after, self.TEXT)), shown)
         self.assertEqual(self.line(("Ca", self.TEXT), up("2"), ("1", self.PI, 1)), "Ca\u00b2\u207a")

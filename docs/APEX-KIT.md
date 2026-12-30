@@ -19,6 +19,8 @@ python apex-api.pyz convert "$BOOK/old-index.zip" "$BOOK/converted.zip"
 
 Switch back to the fresh environment for all other commands. After setup,
 run `python apex-api.pyz inspect "$BOOK/converted.zip"` before serving.
+`python apex-api.pyz verify-migration "$BOOK/old-index.zip" "$BOOK/converted.zip"` then compares
+every passage, citation field and vector with the original, without Chroma.
 Conversion preserves the vectors and available citations. Missing locations
 still need the review workflow below. Update any saved archive path.
 
@@ -65,8 +67,8 @@ the same question for violet and expect an abstention. Stop with Ctrl+C.
 python -m pip install -r requirements-apex-dense.txt pymupdf==2.3
 python apex-api.pyz corroborate "$BOOK/Braunwald.pdf" "$BOOK/braunwald.md" "$BOOK/apex" --source "Braunwald's Heart Disease" --edition '13th edition'
 python apex-api.pyz index "$BOOK/Braunwald.pdf" "$BOOK/braunwald.md" "$BOOK/apex" --source "Braunwald's Heart Disease" --edition '13th edition' --download
-python apex-api.pyz models
-python apex-api.pyz "$BOOK/apex/apex-index.zip" --model "$MODEL" --medcpt --rerank --allow-machine-corroborated --app systole-synthetic.html
+python apex-api.pyz models --second
+python apex-api.pyz "$BOOK/apex/apex-index.zip" --model "$MODEL" --medcpt --rerank --second --reranked 40 --allow-machine-corroborated --app systole-synthetic.html
 ```
 
 `python apex-api.pyz run apex.json` and `stop apex.json` start and stop everything
