@@ -131,9 +131,9 @@ function same(a, b) {
 
 /* ── changes, and putting them over a list ── */
 /* A change: { id, was, cards, now }. was and cards are the prints of the note it was made to and of its schedule, was null
-   for a note that is new; now is the note, or null where it was deleted. or, when it is there, is other prints the note may
-   have: this window has written those down or sent them to the database since (told, below), and another window may have
-   taken one, or a save landed that nobody has heard of. */
+   for a note that is new; now is the note, or null where it was deleted, and then seed is the title of a note of the build's.
+   or, when it is there, is other prints the note may have: this window has written those down or sent them to the database
+   since (told, below), and another window may have taken one, or a save landed that nobody has heard of. */
 function diff(before, list) {
   const out = [], seen = new Set();
   for (const n of list) {
@@ -142,7 +142,9 @@ function diff(before, list) {
     if (b && same(b, n)) continue;
     out.push({ id: n.id, was: b ? print(b) : null, cards: b ? printCards(b.recallSchedule) : null, now: n });
   }
-  before.forEach((b, id) => { if (!seen.has(id)) out.push({ id, was: print(b), cards: printCards(b.recallSchedule), now: null }); });
+  /* A note of the build's that is here under another id is not one deleted. */
+  const moved = b => !!b.seed && list.some(n => n.seed && n.title === b.title && !before.has(n.id));
+  before.forEach((b, id) => { if (!seen.has(id) && !moved(b)) out.push({ id, was: print(b), cards: printCards(b.recallSchedule), now: null, seed: b.seed ? b.title : undefined }); });
   return out;
 }
 function joinCards(a, b, was) {
@@ -154,6 +156,7 @@ function joinCards(a, b, was) {
   for (const k of Object.keys(more)) out[k] = own(out, k) ? later(out[k], more[k]) : more[k];
   return out;
 }
+const titleOf = c => (c.now ? (c.now.seed ? c.now.title : undefined) : c.seed);         // of a note of the build's
 /* THE RULE. The changes over a list; the list given is left as it is. */
 function apply(list, changes) {
   const out = list.slice(), at = new Map(out.map((n, i) => [n.id, i])), gone = new Set(), named = new Set(changes.map(c => c.id));
@@ -164,7 +167,8 @@ function apply(list, changes) {
   };
   for (const c of changes) {
     let i = at.has(c.id) ? at.get(c.id) : -1;
-    if (i < 0 && c.now && c.now.seed) i = built(c.now.title);     // the build's note, seeded under another id
+    const title = titleOf(c);
+    if (i < 0 && title !== undefined) i = built(title);           // the build's note, seeded under another id
     const there = i < 0 || gone.has(i) ? null : out[i];
     if (!there) {
       /* Deleted there. What was written here since is kept; a recall rated on it goes with it. */
@@ -242,7 +246,7 @@ let taken = Object.create(null);              // window → id → the change al
 let holds = Object.create(null);              // window → the last of its saves this list has in it
 let rev = null, seedV = null, seedSaved = null, replacing = 0, replaced = 0;
 let usable = null, hydrated = false;          // null: not heard yet
-let kept = true;                              // whether the last save made with no database could be written down
+let kept = true;                              // whether what was last saved is on the device, in the database or written down
 /* What this window has written down or sent and does not yet know to be in the database: id → [{ p, at }], p the note's print,
    or null where it was deleted. A note added, taken by another window from what was written down, and deleted here again is
    no change to what the database holds, and has to be said all the same, or that window would save it for good. */
@@ -260,7 +264,11 @@ function pending() {
   if (carried.size) {
     const here = new Set(mem.map(n => n.id));
     for (const c of out) if (c.was === null && carried.has(c.id)) { const f = carried.get(c.id); c.was = f.was; c.cards = f.cards; }
-    carried.forEach((f, id) => { if (!here.has(id) && !base.has(id) && f.was !== null) out.push({ id, was: f.was, cards: f.cards, now: null }); });
+    /* Not here: deleted here, unless it is a note of the build's that this window has under an id of its own. */
+    carried.forEach((f, id) => {
+      const was = f.was === null ? f.as : f.was;
+      if (!here.has(id) && !base.has(id) && was !== undefined && !(f.seed !== undefined && mem.some(n => n.seed && n.title === f.seed))) out.push({ id, was, cards: f.cards, now: null, seed: f.seed });
+    });
   }
   if (told.size) {
     const named = new Set();
@@ -493,11 +501,16 @@ function goWithout() {
   const mineNow = pending(), jobs = waiting();
   let list = Array.from(base.values());
   for (const j of jobs) {
-    for (const c of j.changes) if (!carried.has(c.id)) carried.set(c.id, { was: c.was === undefined ? null : c.was, cards: c.cards === undefined ? null : c.cards });
+    for (const c of j.changes) {
+      const f = carried.get(c.id), was = c.was === undefined ? null : c.was;
+      /* New to any of them, it is new to the database: another's change to it was made to what that one had written down. */
+      if (!f) carried.set(c.id, { was, cards: c.cards === undefined ? null : c.cards, seed: titleOf(c) }); else if (was === null) { f.was = null; f.cards = null; }
+    }
     list = over(list, j);
     if (j.whole && !restoring()) replacing++;                      // not in the database yet, so this window's to say again
     note(j);
   }
+  for (const n of list) if (carried.has(n.id)) carried.get(n.id).as = print(n);
   if (mem.length || list.length) fill(apply(list.map(n => Object.assign({}, n)), mineNow));
   leftover = jobs;
   if (oldSeedHolds()) seedV = seedSaved = lsGet(SEED_KEY);
@@ -528,10 +541,9 @@ function ready() {
 
 /* A save the database refused, or never heard of. */
 function saved(ok) {
-  if (ok) return true;
-  if (writeDown(true)) return true;
-  tell(failed);
-  return false;
+  kept = ok || writeDown(true);
+  if (!kept) tell(failed);
+  return kept;
 }
 function set(list, opts) {
   if (!Array.isArray(list)) return false;
@@ -559,7 +571,7 @@ function seed(list, version) {
 }
 function flush() {
   if (usable === false) return Promise.resolve(kept);
-  return Promise.all(Array.from(inFlight)).then(rs => rs.every(Boolean));
+  return Promise.all(Array.from(inFlight)).then(() => kept);      // a save that failed before this was asked is still not kept
 }
 
 /* What another window is saving, taken before it has landed. */
@@ -578,7 +590,11 @@ function takeFrom(j) {
     rebased(all); carried.clear(); fill(apply(all, mine));
     return true;
   }
-  rebased(apply(Array.from(base.values()), fresh));
+  /* A note this window has yet to save it goes on saying, whoever else says it too, until the database has it: two windows
+     would each leave it to the other. */
+  const next = snap(apply(Array.from(base.values()), fresh));
+  for (const c of pending()) if (base.has(c.id)) next.set(c.id, base.get(c.id)); else next.delete(c.id);
+  rebased(Array.from(next.values()));
   fill(apply(mem, fresh.map(c => (c.now ? Object.assign({}, c, { now: Object.assign({}, c.now) }) : c))));
   return true;
 }

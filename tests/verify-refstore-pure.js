@@ -273,8 +273,8 @@ const left = dev => Array.from(dev.ls.keys()).filter(k => k.startsWith('accsap12
     ok('it knows that this is not all there is, so no picture is taken for unused', w.R.whole() === false && (w.add('X', 'x'), w.del(w.REF[0].id), w.swept === undefined));
     w.edit(w.REF.find(n => n.title === SEED[4].title).id, { body: 'A build\'s note edited with no database' });
     const b = await relaunch(dev, { seed: SEED });
-    ok('and what it changed goes over the notes that were there: none lost, none twice', b.REF.length === 10 && b.REF.find(n => n.id === 'seed4zq').body === 'A build\'s note edited with no database' && ['own0', 'own1', 'own2'].every(i => b.REF.some(n => n.id === i)) && new Set(b.REF.map(n => n.title)).size === 10, b.REF.map(n => n.id).join());
-    b.del('own2'); ok('with the database, deleting a note does look for pictures nothing cites', Array.isArray(b.swept) && b.swept.length === 9);
+    ok('and what it changed goes over the notes that were there: none lost, none twice, and the one deleted gone', b.REF.length === 9 && !b.REF.some(n => n.id === 'seed0zq') && b.REF.find(n => n.id === 'seed4zq').body === 'A build\'s note edited with no database' && ['own0', 'own1', 'own2'].every(i => b.REF.some(n => n.id === i)) && new Set(b.REF.map(n => n.title)).size === 9, b.REF.map(n => n.id).join());
+    b.del('own2'); ok('with the database, deleting a note does look for pictures nothing cites', Array.isArray(b.swept) && b.swept.length === 8);
   }
   {
     let answer; const dev = oldDevice(); await boot(dev, { seed: SEED });
@@ -338,6 +338,61 @@ const left = dev => Array.from(dev.ls.keys()).filter(k => k.startsWith('accsap12
     ok('and once it is there again each stands once, as it was left', c.REF.length === 8 && c.REF.find(n => n.id === 'own0').body === 'Changed again' && !c.REF.some(n => /own1|other copy/.test(n.id + n.title)) && left(dev).length === 0, J(c.REF.map(n => [n.id, n.title])));
   }
 
+  {
+    /* The build's notes as an older app seeded them have ids of its own; a window with no database seeds them under others. */
+    const dev = oldDevice(); await boot(dev, { seed: SEED });
+    const w = await relaunch(dev, { seed: SEED, open: 'fails' }), n = w.REF.find(x => x.title === SEED[0].title), other = w.REF.find(x => x.title === SEED[1].title);
+    w.del(n.id); w.del(other.id); await settle();
+    const c = await relaunch(dev, { seed: SEED });
+    ok('a note of the build\'s deleted with no database is gone once there is one, whatever its id there; one the reader had edited is kept', n.id !== 'seed0zq' && !c.REF.some(x => x.title === SEED[0].title) && c.REF.some(x => x.id === 'seed1zq') && c.REF.length === 8 && left(dev).length === 0, J(c.REF.map(x => x.id)));
+  }
+
+  {
+    /* Several windows with the same note still to be saved: what each has written down is read as it stands. */
+    const refuse = m => m === 'readwrite' && 'QuotaExceededError', said = d => left(d).map(k => JSON.parse(d.ls.get(k)).changes || []);
+    const dev = oldDevice(); await boot(dev, { seed: SEED });
+    const a = await relaunch(dev, { seed: SEED, refuse });
+    a.edit('seed3zq', { body: 'Edited and refused' }); a.add('Refused', 'New and refused'); await settle();
+    const b = openWindow(dev, { seed: SEED, open: 'fails' }); await b.ready; b.add('Beside', 'No database here'); await settle();
+    ok('a window with no database takes what another has waiting, and calls nothing deleted that it has under another id', b.REF.some(n => n.title === SEED[3].title && n.body === 'Edited and refused') && said(dev).every(l => l.every(c => c.now)), J(said(dev).map(l => l.map(c => [c.id, !!c.now]))));
+    a.add('One more', 'x'); await settle(); b.add('And here', 'x'); await settle(); a.add('And again', 'x'); await settle();
+    const has = t => said(dev).some(l => l.some(c => c.now && c.now.body === t));
+    ok('neither leaves it to the other: it is written down until a database holds it', has('Edited and refused') && has('New and refused'), J(said(dev).map(l => l.map(c => c.now && c.now.body))));
+    const mine = b.REF.find(n => n.title === 'Refused'); b.edit(mine.id, { body: 'Taken further' }); await settle(); a.add('Then this', 'x'); await settle();
+    ok('one made to this window\'s own takes its place in both, so that the older text comes back as no copy', !said(dev).some(l => l.some(c => c.now && c.now.body === 'New and refused')) && a.REF.find(n => n.title === 'Refused').body === 'Taken further');
+    const c = await relaunch(dev, { seed: SEED });
+    ok('and all of it is there once a database is, each note once', ['Beside', 'One more', 'And here', 'And again', 'Then this'].every(t => c.REF.filter(n => n.title === t).length === 1) && c.REF.filter(n => /^Refused/.test(n.title)).map(n => n.body).join() === 'Taken further' && c.REF.find(n => n.id === 'seed3zq').body === 'Edited and refused' && left(dev).length === 0, J(c.REF.map(n => [n.title, n.body.slice(0, 12)])));
+  }
+  {
+    const refuse = m => m === 'readwrite' && 'QuotaExceededError', dev = oldDevice(); await boot(dev, { seed: SEED });
+    const a = await relaunch(dev, { seed: SEED, refuse }); const x = a.add('Refused', 'New and refused'); await settle();
+    const b = openWindow(dev, { seed: SEED, open: 'fails' }); await b.ready; b.del(x.id); await settle();
+    ok('a note another window has waiting, deleted with no database, stays deleted', !a.REF.some(n => n.id === x.id) && !(await relaunch(dev, { seed: SEED })).REF.some(n => n.id === x.id));
+  }
+  {
+    const refuse = m => m === 'readwrite' && 'QuotaExceededError', drops = d => left(d).some(k => (JSON.parse(d.ls.get(k)).changes || []).some(c => !c.now));
+    const dev = oldDevice(); await boot(dev, { seed: SEED });
+    const a = await relaunch(dev, { seed: SEED, refuse }), c = openWindow(dev, { seed: SEED }); await c.ready;
+    a.edit('own0', { body: 'A one' }); a.hears = false; await settle(); c.hears = false; c.edit('own0', { body: 'C one' }); await idle(dev);
+    a.hears = c.hears = undefined; c.o.refuse = refuse; c.edit('own0', { body: 'C two' }); await settle(); a.add('More', 'x'); await settle();
+    const gone = drops(dev), end = await relaunch(dev, { seed: SEED }), all = end.REF.map(n => n.body);
+    ok('a note changed in two windows, one of them ahead: both texts are kept, and nothing is called deleted', !gone && all.includes('A one') && all.includes('C two'), J([gone, all]));
+    /* Written down in the other order than they were made, by windows that had not heard each other yet. */
+    const e = await relaunch(dev, { seed: SEED, refuse }), f = openWindow(dev, { seed: SEED, refuse }); await f.ready;
+    const n = e.add('Twice waiting', 'First'); await settle(); e.hears = false; f.edit(n.id, { body: 'Second' }); await settle(5); e.add('Later', 'x'); await settle();
+    for (const w of dev.windows) close(w); dev.windows.length = 0;
+    const g = openWindow(dev, { seed: SEED, open: 'fails' }); await g.ready; g.add('Taken over', 'x'); await settle();
+    const h = await relaunch(dev, { seed: SEED });
+    ok('a new note taken over from two closed windows is still that note, with its last text', h.REF.some(x => x.id === n.id) && h.REF.some(x => x.body === 'Second'), J(h.REF.map(x => [x.id, x.body.slice(0, 10)])));
+    /* An older app, opened since, seeds the build's notes again, under ids of its own. */
+    const d = await relaunch(dev, { seed: SEED, refuse }); d.edit('seed3zq', { body: 'Edited and refused' }); await settle();
+    for (const w of dev.windows) close(w); dev.windows.length = 0;
+    dev.ls.set('accsap12.ref', J(OLD().filter(n => n.seed).map(n => Object.assign(n, { id: 'older-' + n.id, body: SEED.find(s => s.title === n.title).body }))));
+    const b = openWindow(dev, { seed: SEED, open: 'fails' }); await b.ready; b.add('More still', 'x'); await settle();
+    const dropped = drops(dev), last = await relaunch(dev, { seed: SEED });
+    ok('nor one of the build\'s that an older app has seeded under another id', !dropped && last.REF.find(n => n.id === 'seed3zq').body === 'Edited and refused', J([dropped, last.REF.map(n => [n.id, n.body.slice(0, 10)])]));
+  }
+
   head('no room');
   {
     const dev = oldDevice(); dev.limit = dev.size() + 40;
@@ -348,9 +403,9 @@ const left = dev => Array.from(dev.ls.keys()).filter(k => k.startsWith('accsap12
     ok('and a save goes to the database when it cannot be written down first', dev.notes().some(n => n.title === 'No room to write it down') && w.warned === 0, w.warned + ' warnings');
     w.o.refuse = mode => mode === 'readwrite' && 'QuotaExceededError';
     w.add('Nowhere', 'Body'); await idle(dev);
-    ok('a save that neither takes is said to have failed, and flush() with it', w.warned === 1 && w.REF.some(n => n.title === 'Nowhere'), w.warned + ' warnings');
+    ok('a save that neither takes is said to have failed, and flush() with it, however late it is asked', await w.root.Store.flush() === false && w.warned === 1 && w.REF.some(n => n.title === 'Nowhere'), w.warned + ' warnings');
     w.o.refuse = null; dev.ls.delete('other'); w.edit('own0', { body: 'Room again' }); await idle(dev);
-    ok('and it is kept by the next that lands', dev.notes().some(n => n.title === 'Nowhere'));
+    ok('and it is kept by the next that lands', await w.root.Store.flush() === true && dev.notes().some(n => n.title === 'Nowhere'));
   }
   {
     const dev = oldDevice(), w = await boot(dev, { seed: SEED, open: 'fails' });
@@ -569,9 +624,11 @@ const left = dev => Array.from(dev.ls.keys()).filter(k => k.startsWith('accsap12
     /* What a reader did is kept beside what the device has: a note written and never deleted is there; the last text it was given is in some
        note, unless that note was itself edited or deleted since. The build's notes are followed by title, since a window without the database has them under ids of its own. */
     const nameOf = n => (n.seed ? n.title : n.id);
-    let seed = 20261230; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }, pick = a => a[Math.floor(rnd() * a.length)];
+    /* The later ones have each lost a note or an edit once, within their first eight. */
+    let seed = 0; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }, pick = a => a[Math.floor(rnd() * a.length)];
     let wrong = null, saves = 0, closed = 0;
-    for (let run = 0; run < 60 && !wrong; run++) {
+    for (const [from, runs] of [[20261230, 60], [210, 8], [219, 8], [1010, 8], [1013, 8], [1062, 8]]) for (let run = 0; run < runs && !wrong; run++) {
+      if (!run) seed = from;
       const dev = oldDevice(), texts = new Map(OLD().map(n => [nameOf(n), n.body])), deleted = new Set(), over = new Set();
       let wins = [await boot(dev, { seed: SEED })];
       for (let i = 0; i < 40; i++) {
@@ -586,8 +643,8 @@ const left = dev => Array.from(dev.ls.keys()).filter(k => k.startsWith('accsap12
         if (wins.length > 1 && rnd() < 0.15) { const x = pick(wins); close(x); dev.windows.splice(dev.windows.indexOf(x), 1); wins = wins.filter(y => y !== x); closed++; }
       }
       const end = await relaunch(dev, { seed: SEED }), all = end.REF.map(n => n.body);
-      for (const [id, body] of texts) if (!deleted.has(id) && !over.has(body) && !(end.REF.some(n => nameOf(n) === id) && all.includes(body))) wrong = `run ${run}: ${id} "${body}" ${end.REF.some(n => nameOf(n) === id) ? 'has another text, and this one is nowhere' : 'is gone'}`;
-      if (new Set(end.REF.map(n => n.id)).size !== end.REF.length || left(dev).length || !sameNotes(dev.notes(), end.REF)) wrong = wrong || `run ${run}: ids or leftovers ${left(dev)}`;
+      for (const [id, body] of texts) if (!deleted.has(id) && !over.has(body) && !(end.REF.some(n => nameOf(n) === id) && all.includes(body))) wrong = `${from}, run ${run}: ${id} "${body}" ${end.REF.some(n => nameOf(n) === id) ? 'has another text, and this one is nowhere' : 'is gone'}`;
+      if (new Set(end.REF.map(n => n.id)).size !== end.REF.length || left(dev).length || !sameNotes(dev.notes(), end.REF)) wrong = wrong || `${from}, run ${run}: ids or leftovers ${left(dev)}`;
     }
     ok('no note and no last edit is lost', !wrong && saves > 1000 && closed > 100, wrong || `${saves} saves, ${closed} windows closed in the middle`);
   }

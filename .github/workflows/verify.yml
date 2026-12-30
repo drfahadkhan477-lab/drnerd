@@ -246,7 +246,7 @@ jobs:
         run: node scripts/pooled.js node tests/verify-sessionbrain-pure.js
       - name: the build's notes reach a device and are kept up to date, and a note the fellow wrote or edited is never touched (23 checks)
         run: node scripts/pooled.js node tests/verify-refseed-pure.js
-      - name: the notes move to a database of their own with every edit and recall schedule, the older copy goes only once they are read back, and a save, a cut-off move and two windows lose nothing (95 checks)
+      - name: the notes move to a database of their own with every edit and recall schedule, the older copy goes only once they are read back, and a save, a cut-off move and two windows lose nothing (104 checks)
         run: node scripts/pooled.js node tests/verify-refstore-pure.js
       - name: only an all deck is kept, twelve at most, and a kept deck comes back as it was or not at all, and the deck on screen is kept, saved and cleared as the page did it (36 checks)
         run: node scripts/pooled.js node tests/verify-resume-pure.js
