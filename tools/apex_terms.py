@@ -78,7 +78,7 @@ _GENERAL = ("dose doses dosage dosing safe safety normal abnormal range ranges v
             # Whom it is for, how it compares and what a study did still leave open what it is.
             "child children kid kids adult adults man men woman women male female people person patient patients elderly older old younger young "
             "surgery operation procedure before after during today night day morning better best worse worst get gets double half "
-            "result results outcome outcomes trial trials study studies guideline guidelines agree recommend recommended target targets level levels")
+            "result results outcome outcomes trial trials study studies guideline guidelines agree recommend recommended target targets level levels come comes back together other why not her him drug drugs alternative alternatives repeat")
 
 
 def words(text):
@@ -86,11 +86,19 @@ def words(text):
     return [stem(w) for w in plain_words(text) if w not in STOP] + short
 
 
+_POINTER = re.compile(r"\b(?:it|its|they|them|their|these|those|the other)\b", re.I)
 _NO_SUBJECT = frozenset(stem(word) for word in _GENERAL.split())
 
 
+def general(stemmed):
+    return stemmed in _NO_SUBJECT
+
+
 def no_subject(question):
-    """True for "What is the dose?" or "Is it safe?": nothing says of what."""
+    """True for "What is the dose?" or "Is it safe?": nothing says of what. Nor does "Is it hereditary?" say what it is."""
+    found = _POINTER.search(question)
+    if found and not set(words(question[:found.start()])) - _NO_SUBJECT and len(set(words(question[found.end():])) - _NO_SUBJECT) < 2:
+        return True
     return not set(words(question)) - _NO_SUBJECT
 
 

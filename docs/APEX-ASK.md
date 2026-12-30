@@ -293,9 +293,12 @@ The server also refuses a claim whose value has another unit than its evidence, 
 a "per kg", "per m²" or "per hour", or is given at another frequency, also where a number is
 written as a word. It refuses one that turns a limit round, gives advice against as advice
 for, drops, adds or moves a "not", gives a rise as a fall, gives a trial
-the result of another, names one side of an "either ... or", rests on a bare name or a flowchart's labels, tells what was done "in 1948" as if
+the result of another, names one side of an "either ... or", rests on a bare name or a flowchart's labels, gives a dose from a
+passage that does not name the illness the question asks about, tells what was done "in 1948" as if
 it were done today, or names a medicine that its passage does not or that takes the place of the evidence's own (`tools/apex_claims.py`).
-A claim that leaves out "twice daily" beside a dose, or gives one medicine the dose of
+An answer to a neighbouring question can still pass, because no fixed check reads the question for its
+sense. A second request that asked the model only "does this answer the question" was tried on saved
+answers and left out: it refused several right ones. A claim that leaves out "twice daily" beside a dose, or gives one medicine the dose of
 another in the same sentence, can still pass.
 When a claim fails, the model is told why and may try once more under the same checks. A claim
 that fails then withholds the whole answer. A last request to the same model

@@ -161,7 +161,7 @@ _NUMBER = re.compile(r"[+−-]?(?:\.\d+|\d+(?:[.,]\d+)*)%?")
 _TABLE_COMMON = set("a an the what which is are was were in of from for does do this that "
                     "table show shows list lists value values count how many much "
                     "with when should used use patient patients between after before during than and or to by on at as be "
-                    "it its there any has have had suggest suggests indicate indicates mean means count counts score scores point points".split())
+                    "it its there any has have had suggest suggests indicate indicates mean means count counts score scores point points must long".split())
 
 
 def _plain(text):
@@ -189,6 +189,12 @@ def _stems(text):
     """Words worth matching, singular and plural alike."""
     return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in _normalized(text).split()
             if w not in _TABLE_COMMON}
+
+
+def _within(words, others):
+    """Whether each word stands there, also as "reduction" for "reduced"."""
+    starts = {w[:5] for w in others if len(w) > 6}
+    return all(w in others or len(w) > 6 and w[:5] in starts for w in words)
 
 
 _NAME = re.compile(r"(?<![\w*])(?=[\w*/-]*[A-Za-z*])[A-Za-z*][\w*/-]*\d[\w*/-]*")
@@ -254,11 +260,23 @@ def _on_its_row(question, claim, hit, plain, span):
         held = _numbers(line)
         # "76%" of a row that has 76 under a heading in per cent.
         numbers = {n[:-1] if share and n.endswith("%") and n not in held else n for n in claimed}
-        if (start < span[1] and span[0] < end and subject & terms and repeated <= terms | around and numbers <= held
+        if (start < span[1] and span[0] < end and subject & terms and _within(repeated, terms | around) and numbers <= held
                 and _in_its_column(asked, numbers, lines, at) and _in_its_part(asked, lines, at)):
             return True
         start = end + 1
     return False
+
+
+_DOSE = re.compile(r"\d\s*(?:mg|mcg|[\u03bc\u00b5]g|g|units?|U)\b(?!\s*(?:/|per )\s*d[lL])", re.I)
+
+
+def _other_use(question, claim, hit):
+    """A dose asked for one illness and found under another. Its passage or heading has to name what the question does."""
+    use = re.search(r"\bdos(?:e|es|age|ing)\b.*?\b(?:for|in|with)\s+(.+)", question, re.I)
+    if not use or not _DOSE.search(claim.text):
+        return False
+    held = set(apex_terms.words(f"{hit.heading} {hit.text}"))
+    return not _within({w for w in apex_terms.words(use[1]) if not apex_terms.general(w)}, held)
 
 
 def _problem(question, claim, hits):
@@ -279,6 +297,8 @@ def _problem(question, claim, hits):
         return "a number in text is missing from its evidence"
     if hit.content_type == "table" and not _on_its_row(question, claim, hit, plain, span):
         return "evidence is not the table row that the claim is about"
+    if _other_use(question, claim, hit):
+        return "the passage gives this dose for another use than the question asks about"
     return apex_claims.contradiction(claim.text, plain[slice(*span)], plain, span, hit.heading,
                                      hit.content_type == "table")
 
@@ -302,12 +322,11 @@ def grounded_answer(question: str, hits: Sequence[Chunk], model: Generator, pict
     # A year the question names and no passage holds is a guideline or trial the book does not have.
     years = set(re.findall(r"\b(?:19|20)[0-9]{2}\b", question))
     # The same for a trial name in capitals. VALOR-HCM must not answer for a trial called VALOR-HEART-9.
-    # A passage may print EAST where the question says EAST-AFNET. NSTE-ACS and COVID-19 are no trials, and a passage can write them out.
+    # Nor may SPRINT answer for a SPRINT-ELDERLY that no passage names. NSTE-ACS and COVID-19 are no trials, and a passage can write them out.
     held = " ".join(f"{hit.heading} {hit.text}" for hit in hits)
     joined = re.sub(r"[^A-Z0-9]", "", held.upper())
     trials = [name for name in re.findall(r"\b(?!NSTE|STEMI|COVID)[A-Z]{4,}(?:[-\u2010-\u2013][A-Z0-9]+)+\b", question)
-              if re.sub(r"\W", "", name) not in joined
-              and not re.search(rf"\b{re.escape(re.match('[A-Z]+', name)[0])}\b(?![-\u2010-\u2013][A-Z0-9])", held)]
+              if re.sub(r"\W", "", name) not in joined]
     if not hits or apex_terms.no_subject(question) or trials or any(not any(year in hit.text or year in hit.heading for hit in hits) for year in years):
         return abstain("no_evidence")
     try:

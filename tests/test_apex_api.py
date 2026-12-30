@@ -258,17 +258,18 @@ class Ask(unittest.TestCase):
         amber = dict(return_value={"claims": [self.claim]})
         with patch.object(self.model, "draft", **amber) as draft, patch.object(HybridIndex, "search", return_value=self.index.search("amber")):
             for question in ("What is the dose?", "Is it safe?", "normal values", "What about the other one?", "And what about in children?", "Which one is better?",
-                             "And after surgery?", "What if it gets worse?", "What was the result?", "Do the guidelines agree?", "What is the target?"):
+                             "And after surgery?", "What if it gets worse?", "What was the result?", "Do the guidelines agree?", "What is the target?",
+                             "What if it comes back?", "Is it hereditary?", "Can they be taken together?", "Why not the other one?"):
                 with self.subTest(question):
                     self.assertEqual(ask(question)["withheld"], "no_evidence")
             draft.assert_not_called()
-            for question in ("Is amber better than violet in children?", "When is surgery needed for amber?"):
+            for question in ("Is amber better than violet in children?", "When is surgery needed for amber?", "Does it help to give amber with violet?", "Is amber hereditary?"):
                 self.assertEqual(ask(question)["status"], "answered")
             draft.reset_mock()
             # A trial that no passage names is not answered from one with a like name.
             for name, printed, called in (("LANTERN-HEART-9", "", 0), ("LANTERN-HEART-9", " LANTERN-HF", 0),
-                                          ("LANTERN-HF", " LANTERN\u2013HF", 1), ("LANTERN-HF", " the LANTERN trial", 2),
-                                          ("LANTERN-HF9", " LANTERN-HF 9", 3), ("NSTE-ACS", "", 4)):
+                                          ("LANTERN-HF", " LANTERN\u2013HF", 1), ("LANTERN-ELDERLY", " the LANTERN trial", 1),
+                                          ("LANTERN-HF9", " LANTERN-HF 9", 2), ("NSTE-ACS", "", 3)):
                 named = [replace(self.chunks[0], text=self.chunks[0].text + printed)]
                 with self.subTest(name, printed=printed), patch.object(HybridIndex, "search", return_value=named):
                     ask(f"amber in the {name} trial")
@@ -359,10 +360,23 @@ class Ask(unittest.TestCase):
             with self.subTest(ask):
                 self.assertTrue(fine(score, ask, f"Amber has {points} points in the score.", f"Amber | +{points}"))
                 self.assertFalse(fine(score, ask, f"Amber has {row} points in the score.", f"Amber | +{row}"))
+        # A heading in capitals can hold a figure, and a word can stand there in another form.
+        ratio = "TABLE 9 | Lantern findings\nLANTERN FINDING | AMBER REDUCTION (95% CI WHERE KNOWN)\nNew violet | 5.7\nOld violet | 6.3"
+        self.assertTrue(fine(ratio, "How much must amber be reduced for old violet?", "Amber must be reduced by 6.3 for old violet.", "Old violet | 6.3"))
+        self.assertFalse(fine(ratio, "How much must amber be reduced for old violet?", "Amber must be reduced by 5.7 for old violet.", "New violet | 5.7"))
         # The figures of a name are no values, but only where the question has the name.
         genes = "TABLE 9 | Lantern genes\nTYPE | GENE | CUT (%)\nAmber *3/*3 | LAN2 | 76\nViolet | COL3 | 40"
         self.assertTrue(fine(genes, "What is the cut for amber *3/*3 with LAN2?", "The cut for amber *3/*3 with LAN2 is 76%.", "Amber *3/*3 | LAN2 | 76"))
         self.assertFalse(fine(genes, "What is the gene for amber?", "The gene for amber is COL3.", "Amber *3/*3 | LAN2 | 76"))
+
+    def test_a_dose_is_for_the_illness_that_the_question_names(self):
+        hits = [replace(self.chunks[0], section="Harbor fever", text="Amber is given at 50 mg once daily. Amber lowers a fever.")]
+        def problem(question, text, evidence="Amber is given at 50 mg once daily."):
+            return _problem(question, Claim(ref=1, evidence=evidence, text=text), hits)
+        self.assertIn("another use", problem("What is the amber dose for a child with an ear infection?", "The amber dose is 50 mg once daily."))
+        for question, text, *evidence in (("What is the amber dose for a child with harbor fever?", "The amber dose is 50 mg once daily."), ("What is the amber dose?", "The amber dose is 50 mg once daily."),
+                                          ("Does a dose of amber help in ear infection?", "Amber brings a fever down.", "Amber lowers a fever.")):
+            self.assertIsNone(problem(question, text, *evidence))
 
     def test_a_long_run_of_words_is_an_excerpt_even_across_claims(self):
         words = [f"word{n}" for n in range(COPY_WORDS + 4)]

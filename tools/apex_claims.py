@@ -489,7 +489,9 @@ def cells(line):
 
 def heads(lines):
     """How many lines of a table stand above the first row that holds a value. At least the title and the line under it."""
-    first = next((i for i, line in enumerate(lines) if i and any(re.search(r"\d", cell) for cell in cells(line)[1:])), 0)
+    # A heading in capitals can name a "95% CI".
+    capitals = lambda line: all(cell.upper() == cell and len(re.findall(r"[A-Z]", cell)) > 3 for cell in cells(line) if cell)
+    first = next((i for i, line in enumerate(lines) if i and any(re.search(r"\d", cell) for cell in cells(line)[1:]) and not capitals(line)), 0)
     return max(2, min(first, 6))
 
 
