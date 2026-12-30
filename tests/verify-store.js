@@ -26,6 +26,7 @@
 const path = require('path');
 const { launch, isEngineNoise } = require('./_engine');
 const { onDeath, watch } = require('./_deathnote.js');
+const { isolated } = require('./_isolate.js');
 
 const target = process.argv[2];
 if (!target) { console.error('usage: node tests/verify-store.js <patched.html|url>'); process.exit(1); }
@@ -541,6 +542,66 @@ const RAW = `key => new Promise(resolve => {
     ok('when another window replaced the history meanwhile, the offline copy is kept and the page asks',
        replaced.after.asked === 1 && replaced.after.localLeft && replaced.after.inDb === 0, JSON.stringify(replaced.after));
     ok('no page error in any window', !kept.errs.length && !replaced.errs.length, kept.errs.concat(replaced.errs).slice(0, 2).join(' | '));
+  }
+
+  head('a note that has no text, while the database refuses writes');
+  {
+    /* On the browser's own IndexedDB and localStorage. The database is made to refuse; the note with a cycle is made here, as
+       no screen is known to make one. The fallback wrote "[object Object]" over the note kept there and said it was saved. */
+    const errs = [], KEY = 'accsap12.notes';
+    const opened = async (c, name) => {
+      const p = watch(await c.newPage(), events, name);
+      p.on('pageerror', e => errs.push(e.message));
+      await p.goto(URL, { waitUntil: 'load', timeout: 200000 });
+      await p.waitForFunction(() => typeof S !== 'undefined' && typeof Store !== 'undefined', null, { timeout: 120000 });
+      const ready = await p.evaluate(() => Store.ready());
+      await p.evaluate(() => {
+        const real = IDBDatabase.prototype.transaction;
+        window.__refuse = false; window.__told = []; Store.onFailure(k => window.__told.push(k));
+        IDBDatabase.prototype.transaction = function (names, mode) {
+          if (window.__refuse && mode === 'readwrite') throw new Error('refused, as a failing database refuses');
+          return real.apply(this, arguments);
+        };
+        /* One save, and what became of it: a rejected flush() is an answer, not the end of the suite. */
+        window.__save = async change => {
+          const m = Store.get('accsap12.notes', {}); m.q = m.q || []; change(m.q); window.__told.length = 0;
+          Store.set('accsap12.notes', m);
+          const flushed = await Store.flush().catch(e => 'rejected: ' + e.message);
+          return { flushed, told: window.__told.join(), copy: localStorage.getItem('accsap12.notes'),
+                   marks: ['', '.whole', '.base'].map(x => localStorage.getItem('accsap12.store.fellback' + x)).join(' ') };
+        };
+      });
+      return { p, usable: ready.available };
+    };
+    const idsIn = p => p.evaluate(() => (Store.get('accsap12.notes', {}).q || []).map(x => x.id).join());
+    const refused = await isolated(browser, {}, async c => {
+      const { p, usable } = await opened(c, 'no text');
+      const first = await p.evaluate(() => window.__save(q => q.push({ id: 'old', text: 'old' })));
+      await p.evaluate(() => { window.__refuse = true; });
+      const good = await p.evaluate(() => window.__save(q => q.push({ id: 'saved', text: 'saved' })));
+      const bad = await p.evaluate(() => window.__save(q => { const n = { id: 'bad' }; n.self = n; q.push(n); }));
+      await p.close();
+      const n = await opened(c, 'no text, relaunched');
+      return { usable, first, good, bad, after: await idsIn(n.p) };
+    });
+    ok('(the database is in use, and takes the first note)', refused.usable === true && refused.first.flushed === true && refused.first.copy === null, JSON.stringify(refused.first));
+    ok('(a valid note it refuses falls back, and is said to be saved)', refused.good.flushed === true && refused.good.told === '' && /"saved"/.test(refused.good.copy || ''), JSON.stringify(refused.good));
+    ok('one with a cycle is not said to be saved: flush() is false and the page is told', refused.bad.flushed === false && refused.bad.told === KEY, `${refused.bad.flushed}, told ${refused.bad.told || 'nobody'}`);
+    ok('the copy and its stamps are byte for byte as they were', refused.bad.copy === refused.good.copy && refused.bad.marks === refused.good.marks, String(refused.bad.copy).slice(0, 80));
+    ok('and the next launch has the note saved before it', refused.after === 'old,saved', refused.after);
+    const taken = await isolated(browser, {}, async c => {
+      const { p } = await opened(c, 'a cycle taken');
+      const cycle = await p.evaluate(() => window.__save(q => { q.push({ id: 'old', text: 'old' }); const n = { id: 'bad' }; n.self = n; q.push(n); }));
+      await p.evaluate(() => { window.__refuse = true; });
+      const valid = await p.evaluate(() => window.__save(q => { q.pop(); q.push({ id: 'valid', text: 'valid' }); }));
+      await p.close();
+      const n = await opened(c, 'a cycle taken, relaunched');
+      return { cycle: cycle.flushed, valid, after: await idsIn(n.p) };
+    });
+    ok('(IndexedDB itself takes a cycle)', taken.cycle === true, String(taken.cycle));
+    ok('a valid note it refuses after that still falls back', taken.valid.flushed === true && /"valid"/.test(taken.valid.copy || ''), `${taken.valid.flushed}, ${String(taken.valid.copy).slice(0, 80)}`);
+    ok('and the next launch has it, with the one before', /\bold\b/.test(taken.after) && /\bvalid\b/.test(taken.after), taken.after);
+    ok('no page error in any window', !errs.length, errs.slice(0, 2).join(' | '));
   }
 
   head('the review log describes an FSRS card');
