@@ -64,7 +64,7 @@ const LESIONS = [
     [S1(), T1(), A2(), P2()], []),
 
   L('as', 'Aortic stenosis',
-    'Harsh crescendo-decrescendo murmur while the aortic valve is open; a soft, late-peaking murmur is mild, a late-peaking and soft S2 means severe.',
+    'Harsh crescendo-decrescendo murmur while the aortic valve is open; an early peak with a normal A2 suggests mild disease, a late peak with a soft or absent A2 suggests severe.',
     ['Starts after the ejection click and ends before A2, because it exists only while the valve is open.',
      'Heard best at the right upper sternal border, radiating to the carotids.',
      'The later it peaks and the softer A2 is, the tighter the valve. A2 can vanish, or split paradoxically.'],
