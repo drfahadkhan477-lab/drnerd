@@ -258,17 +258,18 @@ class Ask(unittest.TestCase):
         amber = dict(return_value={"claims": [self.claim]})
         with patch.object(self.model, "draft", **amber) as draft, patch.object(HybridIndex, "search", return_value=self.index.search("amber")):
             for question in ("What is the dose?", "Is it safe?", "normal values", "What about the other one?", "And what about in children?", "Which one is better?",
-                             "And after surgery?", "What if it gets worse?", "What was the result?", "Do the guidelines agree?", "What is the target?"):
+                             "And after surgery?", "What if it gets worse?", "What was the result?", "Do the guidelines agree?", "What is the target?",
+                             "What if it comes back?", "Is it hereditary?", "Is this hereditary?", "Is that dangerous?", "Can they be taken together?", "Why not the other one?"):
                 with self.subTest(question):
                     self.assertEqual(ask(question)["withheld"], "no_evidence")
             draft.assert_not_called()
-            for question in ("Is amber better than violet in children?", "When is surgery needed for amber?"):
+            for question in ("Is amber better than violet in children?", "When is surgery needed for amber?", "Does it help to give amber with violet?", "Is amber hereditary?", "Is this amber count normal in violet?"):
                 self.assertEqual(ask(question)["status"], "answered")
             draft.reset_mock()
             # A trial that no passage names is not answered from one with a like name.
             for name, printed, called in (("LANTERN-HEART-9", "", 0), ("LANTERN-HEART-9", " LANTERN-HF", 0),
-                                          ("LANTERN-HF", " LANTERN\u2013HF", 1), ("LANTERN-HF", " the LANTERN trial", 2),
-                                          ("LANTERN-HF9", " LANTERN-HF 9", 3), ("NSTE-ACS", "", 4)):
+                                          ("LANTERN-HF", " LANTERN\u2013HF", 1), ("LANTERN-ELDERLY", " the LANTERN trial", 1),
+                                          ("LANTERN-HF9", " LANTERN-HF 9", 2), ("LANTERN-HF", " LANTERN-HF9", 2), ("NSTE-ACS", "", 3)):
                 named = [replace(self.chunks[0], text=self.chunks[0].text + printed)]
                 with self.subTest(name, printed=printed), patch.object(HybridIndex, "search", return_value=named):
                     ask(f"amber in the {name} trial")
@@ -338,6 +339,60 @@ class Ask(unittest.TestCase):
             with self.subTest(question=question, text=text):
                 claim = Claim(ref=1, evidence=evidence, text=text)
                 self.assertEqual(_problem(question, claim, [table]) is None, fine)
+
+    def test_a_table_value_stands_in_its_column_and_part(self):
+        def fine(text, question, claim, row):
+            return _problem(question, Claim(ref=1, evidence=row, text=claim), [replace(self.chunks[1], section="Lanterns", text=text)]) is None
+        harbor = ("TABLE 7 | Harbor counts\nand their spread\nCOLOR | MORNING (%) | EVENING (%)\nAmber | 3 | 5\nViolet | 7 | 9")
+        ask = "What is the evening count for amber?"
+        self.assertTrue(fine(harbor, ask, "The evening count for amber is 5%.", "Amber | 3 | 5"))
+        for claim, row in (("The evening count for amber is 3%.", "Amber | 3 | 5"), ("The evening count for amber is 9%.", "Violet | 7 | 9"),
+                           ("The evening count for amber is 6%.", "Amber | 3 | 5")):
+            with self.subTest(claim):
+                self.assertFalse(fine(harbor, ask, claim, row))
+        # The heading row can lack the cell above the names. Where it fits no row, a claim that names a column is withheld.
+        self.assertTrue(fine("TABLE 7 | Harbor counts\nMORNING | EVENING\nAmber | 3 | 5", ask, "The evening count for amber is 5.", "Amber | 3 | 5"))
+        self.assertFalse(fine("TABLE 7 | Harbor counts\nMORNING | EVENING\nAmber | 3 | 5", ask, "The evening count for amber is 3.", "Amber | 3 | 5"))
+        self.assertFalse(fine("TABLE 7 | Harbor counts\nMORNING | EVENING\nAmber | 3 | 5 | 6", ask, "The evening count for amber is 5.", "Amber | 3 | 5 | 6"))
+        # Two columns in one claim keep their own values.
+        both, counts = "What are the morning and evening counts for amber?", "TABLE 7 | Harbor counts\nCOLOR | MORNING | EVENING\nAmber | 3 | 5"
+        for claim, right in (("The amber count is 3 in the morning and 5 in the evening.", True), ("The amber count is 5 in the morning and 3 in the evening.", False),
+                             ("The evening count for amber is 5 and the morning count is 3.", True), ("The evening count for amber is 3 and the morning count is 5.", False),
+                             ("The counts for amber are 3 and 5.", True), ("The counts for amber are 5 and 3.", False), ("Compared with the evening, the morning count for amber is 3.", True)):
+            with self.subTest(claim):
+                self.assertEqual(fine(counts, both, claim, "Amber | 3 | 5"), right)
+        # A score and its short form can have a row of one name.
+        score = "TABLE 8 | Lantern score\nand short lantern score\nLANTERN CRITERIA\nAmber | +30\nViolet | +20\nSHORT LANTERN CRITERIA\nAmber | +1\nViolet | +1"
+        for ask, points, row in (("How many points has amber in the lantern score?", 30, 1), ("How many points has amber in the short lantern score?", 1, 30)):
+            with self.subTest(ask):
+                self.assertTrue(fine(score, ask, f"Amber has {points} points in the score.", f"Amber | +{points}"))
+                self.assertFalse(fine(score, ask, f"Amber has {row} points in the score.", f"Amber | +{row}"))
+        # A heading in capitals can hold a figure, and a word can stand there in another form.
+        ratio = "TABLE 9 | Lantern findings\nLANTERN FINDING | AMBER REDUCTION (95% CI WHERE KNOWN)\nNew violet | 5.7\nOld violet | 6.3"
+        self.assertTrue(fine(ratio, "How much must amber be reduced for old violet?", "Amber must be reduced by 6.3 for old violet.", "Old violet | 6.3"))
+        self.assertFalse(fine(ratio, "How much must amber be reduced for old violet?", "Amber must be reduced by 5.7 for old violet.", "New violet | 5.7"))
+        # The figures of a name are no values, but only where the question has the name.
+        genes = "TABLE 9 | Lantern genes\nTYPE | GENE | CUT (%)\nAmber *3/*3 | LAN2 | 76\nViolet | COL3 | 40"
+        self.assertTrue(fine(genes, "What is the cut for amber *3/*3 with LAN2?", "The cut for amber *3/*3 with LAN2 is 76%.", "Amber *3/*3 | LAN2 | 76"))
+        self.assertFalse(fine(genes, "What is the gene for amber?", "The gene for amber is COL3.", "Amber *3/*3 | LAN2 | 76"))
+
+    def test_a_dose_is_for_the_illness_that_the_question_names(self):
+        hits = [replace(self.chunks[0], section="Harbor fever", text="Amber is given at 50 mg once daily. Amber lowers a fever.")]
+        def problem(question, text, evidence="Amber is given at 50 mg once daily."):
+            return _problem(question, Claim(ref=1, evidence=evidence, text=text), hits)
+        self.assertIn("another use", problem("What is the amber dose for a child with an ear infection?", "The amber dose is 50 mg once daily."))
+        for question, text, *evidence in (("What is the amber dose for a child with harbor fever?", "The amber dose is 50 mg once daily."), ("What is the amber dose?", "The amber dose is 50 mg once daily."),
+                                          ("Does a dose of amber help in ear infection?", "Amber brings a fever down.", "Amber lowers a fever.")):
+            self.assertIsNone(problem(question, text, *evidence))
+        # The illness has to stand with the dose, not elsewhere in the passage.
+        hits = [replace(self.chunks[0], section="Doses", text="Amber is given at 50 mg once daily in harbor fever. For an ear infection, amber is given at 20 mg.")]
+        first = "Amber is given at 50 mg once daily in harbor fever."
+        self.assertIn("another use", problem("What is the amber dose for an ear infection?", "The amber dose is 50 mg once daily.", first))
+        self.assertIsNone(problem("What is the amber dose for harbor fever?", "The amber dose is 50 mg once daily.", first))
+        hits = [replace(self.chunks[1], section="Doses", text="TABLE 7 | Amber doses\nUSE | DOSE\nAmber, harbor fever | 50 mg\nAmber, ear infection | 20 mg")]
+        for dose, refused in ((50, True), (20, False)):
+            row = f"Amber, {'harbor fever' if refused else 'ear infection'} | {dose} mg"
+            self.assertEqual("another use" in str(problem("What is the amber dose for an ear infection?", f"The amber dose is {dose} mg.", row)), refused)
 
     def test_a_long_run_of_words_is_an_excerpt_even_across_claims(self):
         words = [f"word{n}" for n in range(COPY_WORDS + 4)]

@@ -42,11 +42,11 @@ that the kit was built from files that were never committed.
 From a clean checkout of the reviewed commit, at the root of the repository
 
 ```sh
-python -m tools.apex_kit kit.zip --label "v2.1"
-python -m tools.apex_kit kit.zip --check origin/master
+python -m tools.apex_kit ../kit.zip --label "v2.1"
+python -m tools.apex_kit ../kit.zip --check origin/master
 ```
 
-The first command refuses files that are not committed. The second compares
+The first command refuses a checkout with files that are not committed, so write the kit outside it. The second compares
 every file of the finished ZIP with a commit. Run it again just before you
 hand the ZIP over, after `git fetch`: a kit stays intact while a later fix
 passes it by, and this check names the files that differ. One commit gives the
@@ -105,8 +105,8 @@ the same question for violet and expect an abstention. Stop with Ctrl+C.
 python -m pip install -r requirements-apex-dense.txt pymupdf==2.3
 python apex-api.pyz corroborate "$BOOK/Braunwald.pdf" "$BOOK/braunwald.md" "$BOOK/apex" --source "Braunwald's Heart Disease" --edition '13th edition'
 python apex-api.pyz index "$BOOK/Braunwald.pdf" "$BOOK/braunwald.md" "$BOOK/apex" --source "Braunwald's Heart Disease" --edition '13th edition' --download
-python apex-api.pyz models --second
-python apex-api.pyz "$BOOK/apex/apex-index.zip" --model "$MODEL" --medcpt --rerank --second --reranked 40 --allow-machine-corroborated --app systole-synthetic.html
+python apex-api.pyz models
+python apex-api.pyz "$BOOK/apex/apex-index.zip" --model "$MODEL" --medcpt --rerank --reranked 40 --allow-machine-corroborated --app systole-synthetic.html
 ```
 
 `python apex-api.pyz run apex.json` and `stop apex.json` start and stop everything

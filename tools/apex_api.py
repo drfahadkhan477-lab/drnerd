@@ -161,7 +161,7 @@ _NUMBER = re.compile(r"[+−-]?(?:\.\d+|\d+(?:[.,]\d+)*)%?")
 _TABLE_COMMON = set("a an the what which is are was were in of from for does do this that "
                     "table show shows list lists value values count how many much "
                     "with when should used use patient patients between after before during than and or to by on at as be "
-                    "it its there any".split())
+                    "it its there any has have had suggest suggests indicate indicates mean means count counts score scores point points must long".split())
 
 
 def _plain(text):
@@ -191,26 +191,127 @@ def _stems(text):
             if w not in _TABLE_COMMON}
 
 
+def _within(words, others):
+    """Whether each word stands there, also as "reduction" for "reduced"."""
+    starts = {w[:5] for w in others if len(w) > 6}
+    return all(w in others or len(w) > 6 and w[:5] in starts for w in words)
+
+
+_NAME = re.compile(r"(?<![\w*])(?=[\w*/-]*[A-Za-z*])[A-Za-z*][\w*/-]*\d[\w*/-]*")
+
+
+def _numbers(text, known=""):
+    """The figures of a text. A plus sign is not needed to give a score of +60. A figure inside a name, as in CYP2C9 or *3/*3,
+    is no value where known has the same name."""
+    text, known = text.translate(_ON_LINE), known.translate(_ON_LINE)
+    return {n.lstrip("+") for n in _NUMBER.findall(_NAME.sub(lambda m: " " if m[0] in known else m[0], text))}
+
+
+def _in_order(question, text, values):
+    """Two columns in one claim: "3 in the morning and 5 in the evening" has the values in the order of the names."""
+    own = {i: set.difference(words, *(w for k, (w, _) in values.items() if k != i)) for i, (words, _) in values.items()}
+    def order(said):
+        at = {}
+        for n, word in enumerate(_normalized(said).split()):
+            for i in own:
+                if _stems(word) & own[i]:
+                    at.setdefault(i, n)
+        return sorted(at, key=at.get)
+    named = order(text)
+    named = named if len(named) > 1 else order(question)
+    said = [n.lstrip("+") for n in _NUMBER.findall(text.translate(_ON_LINE))]
+    place = 0
+    for i in named:
+        numbers = values[i][1]
+        if len(named) < 2 or not numbers & set(said):
+            continue
+        place = next((n + 1 for n in range(place, len(said)) if said[n] in numbers), 0)
+        if not place:
+            return False
+    return True
+
+
+def _in_its_column(question, text, asked, claimed, lines, row):
+    """Whether the claimed numbers can stand where the claim says. Only columns that its words tell apart are checked."""
+    cells = apex_claims.cells(lines[row])
+    values = [i for i in range(1, len(cells)) if _numbers(cells[i])]
+    if len(values) < 2 or not claimed:
+        return True
+    named, heads = asked - _stems(cells[0]), [apex_claims.cells(line) for line in lines[:apex_claims.heads(lines)] if "|" in line]
+    # A heading row can go without a cell above the row names.
+    fits = [[""] * (len(cells) - len(head)) + head for head in heads if len(head) in (len(cells), len(cells) - 1)]
+    if not fits:
+        return not any(named & _stems(cell) for head in heads for cell in head)
+    words = [set().union(*(_stems(head[i]) for head in fits)) for i in range(len(cells))]
+    told = [len(named & (words[i] - set.intersection(*(words[k] for k in values)))) for i in range(len(cells))]
+    best = max(told[i] for i in values)
+    there = set().union(*(_numbers(cells[i]) for i in values if told[i] == best), _numbers(cells[0])) if best else _numbers(lines[row])
+    tied = {i: (words[i], _numbers(cells[i])) for i in values if best and told[i] == best}
+    return claimed <= there and (len(tied) < 2 or _in_order(question, text, tied))
+
+
+def _part(lines, row):
+    """The line above a row that names its part of the table."""
+    return next((lines[i] for i in range(row - 1, -1, -1) if "|" not in lines[i].strip().strip("|") and lines[i].strip()), "")
+
+
+def _in_its_part(asked, lines, row):
+    """Two parts of a table can hold a row of one name, as a score and its short form do. The claim has to mean this one."""
+    def part(at):
+        words = _stems(_part(lines, at))
+        return -len(words & asked), len(words - asked)
+    name = apex_claims.cells(lines[row])[0]
+    like = [i for i, line in enumerate(lines) if "|" in line and apex_claims.cells(line)[0] == name and i != row and apex_claims.cells(line) != apex_claims.cells(lines[row])]
+    return all(part(row) < part(i) for i in like)
+
+
 def _on_its_row(question, claim, hit, plain, span):
     """A small model may accept an unrelated row even on its verification pass.
 
     Insist that one row under the evidence names something the question asks about and holds the
-    claimed numbers. Other question words in the claim may stand in the title, columns or heading.
+    claimed numbers, in the column and the part of the table that the question names. Other question
+    words in the claim may stand in the title, columns or heading.
     """
     subject = _stems(question)
     repeated = subject & _stems(claim.text)
     lines = plain.split("\n")
-    around = _stems(" ".join([*lines[:2], hit.heading]))
-    numbers = set(_NUMBER.findall(claim.text))
+    top = apex_claims.heads(lines)
+    around = _stems(" ".join([*lines[:top], hit.heading]))
+    claimed = _numbers(claim.text, question)
+    asked = subject | _stems(claim.text)
+    if any(m[0] not in f"{question} {plain[slice(*span)]}" for m in _NAME.finditer(claim.text)):
+        return False                    # COL3 for a row that has LAN2, whatever other 3 stands in it
+    share = "%" in " ".join(lines[:top])
     start = 0
-    for line in lines:
+    for at, line in enumerate(lines):
         end = start + len(line)
         terms = _stems(line)
-        if (start < span[1] and span[0] < end and subject & terms and repeated <= terms | around
-                and numbers <= set(_NUMBER.findall(line))):
+        held = _numbers(line)
+        # "76%" of a row that has 76 under a heading in per cent.
+        numbers = {n[:-1] if share and n.endswith("%") and n not in held else n for n in claimed}
+        if (start < span[1] and span[0] < end and subject & terms and _within(repeated, terms | around) and numbers <= held
+                and _in_its_column(question, claim.text, asked, numbers, lines, at) and _in_its_part(asked, lines, at)):
             return True
         start = end + 1
     return False
+
+
+_DOSE = re.compile(r"\d\s*(?:mg|mcg|[\u03bc\u00b5]g|g|units?|U)\b(?!\s*(?:/|per )\s*d[lL])", re.I)
+
+
+def _other_use(question, claim, hit, plain, span):
+    """A dose asked for one illness and found under another. Its own sentence, or its row with the titles above, has to name
+    what the question does. The rest of the passage can be about another use."""
+    use = re.search(r"\bdos(?:e|es|age|ing)\b.*?\b(?:for|in|with)\s+(.+)", question, re.I)
+    if not use or not _DOSE.search(claim.text):
+        return False
+    if hit.content_type == "table":
+        lines, row = plain.split("\n"), plain.count("\n", 0, span[0])
+        near = " ".join([*lines[:apex_claims.heads(lines)], _part(lines, row), *lines[row:plain.count("\n", 0, span[1]) + 1]])
+    else:
+        near = apex_claims.sentence(plain, span)
+    held = set(apex_terms.words(f"{hit.heading} {near}"))
+    return not _within({w for w in apex_terms.words(use[1]) if not apex_terms.general(w)}, held)
 
 
 def _problem(question, claim, hits):
@@ -224,10 +325,15 @@ def _problem(question, claim, hits):
     span = _span(claim.evidence, plain)
     if span is None:
         return "evidence is not an exact copy of one continuous part of its passage"
-    if set(_NUMBER.findall(claim.text)) - set(_NUMBER.findall(plain[slice(*span)])):
+    table = hit.content_type == "table"
+    missing = _numbers(claim.text, question) - _numbers(plain[slice(*span)])
+    if missing and not (table and "%" in " ".join(plain.split("\n")[:apex_claims.heads(plain.split("\n"))])
+                        and {n.rstrip("%") for n in missing} <= _numbers(plain[slice(*span)])):
         return "a number in text is missing from its evidence"
     if hit.content_type == "table" and not _on_its_row(question, claim, hit, plain, span):
         return "evidence is not the table row that the claim is about"
+    if _other_use(question, claim, hit, plain, span):
+        return "the passage gives this dose for another use than the question asks about"
     return apex_claims.contradiction(claim.text, plain[slice(*span)], plain, span, hit.heading,
                                      hit.content_type == "table")
 
@@ -251,12 +357,10 @@ def grounded_answer(question: str, hits: Sequence[Chunk], model: Generator, pict
     # A year the question names and no passage holds is a guideline or trial the book does not have.
     years = set(re.findall(r"\b(?:19|20)[0-9]{2}\b", question))
     # The same for a trial name in capitals. VALOR-HCM must not answer for a trial called VALOR-HEART-9.
-    # A passage may print EAST where the question says EAST-AFNET. NSTE-ACS and COVID-19 are no trials, and a passage can write them out.
+    # Nor may SPRINT answer for a SPRINT-ELDERLY that no passage names. NSTE-ACS and COVID-19 are no trials, and a passage can write them out.
     held = " ".join(f"{hit.heading} {hit.text}" for hit in hits)
-    joined = re.sub(r"[^A-Z0-9]", "", held.upper())
     trials = [name for name in re.findall(r"\b(?!NSTE|STEMI|COVID)[A-Z]{4,}(?:[-\u2010-\u2013][A-Z0-9]+)+\b", question)
-              if re.sub(r"\W", "", name) not in joined
-              and not re.search(rf"\b{re.escape(re.match('[A-Z]+', name)[0])}\b(?![-\u2010-\u2013][A-Z0-9])", held)]
+              if not apex_claims.names_study(name, held)]
     if not hits or apex_terms.no_subject(question) or trials or any(not any(year in hit.text or year in hit.heading for hit in hits) for year in years):
         return abstain("no_evidence")
     try:

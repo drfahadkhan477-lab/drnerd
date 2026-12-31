@@ -55,7 +55,9 @@ which evidence Apex assembles. Assessing the answer requires separate review.
 The first set has every expected note returned and first, so it guards against
 loss. A second, harder set asks in other words, among several notes about one
 medicine, and between near twins told apart by a dose or a direction. Its floor is
-what the search finds today, and a dash is a miss still to be won.
+what the search finds today, and a dash is a miss still to be won. The run names
+queries whose first place only follows the order of the library, so a tie is not
+taken for a ranking.
 
 ### Sources on each answer
 
