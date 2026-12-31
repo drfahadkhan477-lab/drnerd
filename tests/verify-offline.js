@@ -264,7 +264,11 @@ async function untilWorker(pg, b) {
     /* The whole deploy, page and worker: install refuses a worker whose server still answers another build's page. This page
        stays as it is, as one that reloaded for an update less than half a minute ago does (the loader's reloadedLately()). */
     const page = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-    server.rules.set('/sw.js', sw.replace("const BUILD_ID  = '" + build + "'", "const BUILD_ID  = '" + other + "'"));
+    /* It never calls skipWaiting by itself, so it only takes over because the page asks it to: Chromium can leave a worker that
+       did call it waiting for good, when the old one was answering a message as the new one came in (the loader's askToTakeOver). */
+    const asks = '    await self.skipWaiting();\n';
+    if (sw.split(asks).length !== 2) throw new Error('install does not call skipWaiting where this suite takes it out');
+    server.rules.set('/sw.js', sw.replace("const BUILD_ID  = '" + build + "'", "const BUILD_ID  = '" + other + "'").replace(asks, ''));
     await pg.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()).catch(() => null)).catch(() => null);
     await installSettled(pg);
     ok('a new worker beside the last build\'s page is not installed, and the one it had still serves', await untilWorker(pg, build) && await workerBuild(pg) === build);
@@ -279,7 +283,7 @@ async function untilWorker(pg, b) {
     await pg.waitForLoadState('load').catch(() => null);
     await bootedOr(pg, server);
     const stale = await offlineRow(pg);
-    ok('the worker took the update', took);
+    ok('the worker took the update, asked to by the page', took);
     ok('its caches do not make this page ready: Settings says an update is being saved', stale.state === 'stale' && stale.action === 'Reopen Systole', JSON.stringify(stale));
 
     head('reconnected, the build\'s own worker makes it ready again');

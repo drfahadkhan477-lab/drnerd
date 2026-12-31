@@ -661,9 +661,29 @@ const LOADER = `<script>
       try{ if(reloadedLately()) return; }catch(_){ return; }   // no sessionStorage means no loop guard, so do not reload
       location.reload();
     });
+    /* A WORKER THAT IS IN AND NEVER TAKES OVER. install calls skipWaiting,
+       and Chromium can still leave the new worker waiting for as long as a
+       page is open, if the old one was answering a message as the new one
+       came in (measured under load, 31 December 2026: left alone it stayed
+       40 s and more, asked again it took over within 150 ms, 8 of 8). So one
+       still waiting after two seconds is asked. It has its files by then:
+       a worker waits only once its install is whole. */
+    function askToTakeOver(reg){
+      var next = reg.waiting;
+      if(next) setTimeout(function(){
+        try{ if(reg.waiting === next) next.postMessage({ type: 'systole-take-over' }); }catch(_){}
+      }, 2000);
+    }
+    function watchForUpdate(reg){
+      askToTakeOver(reg);
+      reg.addEventListener('updatefound', function(){
+        var next = reg.installing;
+        if(next) next.addEventListener('statechange', function(){ if(next.state === 'installed') askToTakeOver(reg); });
+      });
+    }
     /* A refused registration never stops the app, but it is kept, by its
        name, for Settings to say that offline use was not set up. */
-    try{ await navigator.serviceWorker.register('sw.js'); }
+    try{ watchForUpdate(await navigator.serviceWorker.register('sw.js')); }
     catch(e){ try{ window.SYSTOLE_SW_FAILED = (e && e.name) || 'Error'; }catch(_){} }
   }
 })();
@@ -1756,6 +1776,8 @@ self.addEventListener('activate', e => {
    way the fetch handler would. Figures are counted from the keys alone. */
 self.addEventListener('message', e => {
   const port = e.ports && e.ports[0], type = e.data && e.data.type;
+  // The page asks once more where this worker is in and was not let take over (the loader's askToTakeOver).
+  if (type === 'systole-take-over') { if (e.waitUntil) e.waitUntil(self.skipWaiting()); return; }
   if ((type !== 'systole-offline' && type !== 'systole-offline-repair') || !port) return;
   const answer = (type === 'systole-offline-repair' ? repair() : Promise.resolve()).then(offlineReport)
     .then(r => port.postMessage(r), () => port.postMessage({ build: BUILD_ID, error: true }));

@@ -80,7 +80,7 @@ const pin = (code, build = BUILD) => "var SHELL_BUILD_ID = '" + build + "'; var 
 function worker(noContent) {
   const handlers = {}, st = storage();
   /* No network unless a case serves one: then every request answers as install would want it, app.js with code and the page pinned to it. */
-  const net = { code: null, fetched: [], serve: async req => {
+  const net = { took: 0, code: null, fetched: [], serve: async req => {
     const u = new URL(req.url).pathname.slice(1) || '.';
     net.fetched.push(u);
     if (net.code === null) throw new Error('no network in this suite');
@@ -88,7 +88,7 @@ function worker(noContent) {
     return new Response(body, { status: 200, headers: { 'content-type': typeOf(u) } });
   } };
   const names = vm.runInNewContext(swFor(noContent) + '\n;({ SHELL, CONTENT, PRECACHE, NICE_TO_HAVE, isContent });', {
-    self: { addEventListener: (t, f) => { handlers[t] = f; }, skipWaiting: async () => {}, clients: { claim: async () => {} } },
+    self: { addEventListener: (t, f) => { handlers[t] = f; }, skipWaiting: async () => { net.took++; }, clients: { claim: async () => {} } },
     location: { origin: ORIGIN }, caches: st.caches, fetch: req => net.serve(req), URL, Response, console, crypto: globalThis.crypto, btoa, TextEncoder, Uint8Array,
     /* A worker resolves a relative URL against its own location; Node's Request has none. */
     Request: class extends Request { constructor(u, o) { super(typeof u === 'string' ? new URL(u, ORIGIN + '/').href : u, o); } },
@@ -286,6 +286,14 @@ const state = f => {
   ok('missing artwork and unsaved figures leave core study ready, and say so', thin.state === 'ready' && /1 of 4 figures/.test(thin.text) && /artwork/i.test(thin.text), J(thin));
   ok('a ready state offers no action', state({}).state === 'ready' && !state({}).action);
   ok('connection is not part of the verdict', s({ online: false }) === 'ready' && J(state({ online: false })) === J(state({ online: true })));
+
+  head('a worker left waiting takes over when it is asked');
+  {
+    const w = worker(false), said = await w.ask({ type: 'systole-take-over' });
+    ok('asked to take over, the worker calls skipWaiting once, holds the event open for it, and answers nothing', w.net.took === 1 && !!said.held && said.reply === undefined, J([w.net.took, !!said.held, said.reply]));
+    await w.ask(); await w.ask({ type: 'systole-offline-repair' }); await w.ask({ type: 'another' });
+    ok('and no other message makes it take over', w.net.took === 1, String(w.net.took));
+  }
 
   head('the loader records a failed registration where Settings reads it');
   const loader = (() => { const a = SRC.indexOf('const LOADER = `'), b = SRC.indexOf('</script>`;', a); return blankComments(SRC.slice(a, b)); })();
