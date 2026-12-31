@@ -56,6 +56,10 @@ function follow(source) {
   const say = at('.echo-say'), words = ui.captionOf(s); if (say && say.textContent !== words) say.textContent = words;
   const sample = at('.echo-sample'); if (sample) { sample.hidden = o.mode !== 'doppler'; sample.querySelector('select').value = o.trace; }
   const card = at('.echo-view'), probe = at('.echo-probe');
+  const landmarks = at('.echo-landmarks');
+  if (landmarks && landmarks.dataset.view !== o.view) {
+    landmarks.outerHTML = ui.landmarksHtml(o.view);
+  }
   if (card) card.outerHTML = ui.viewCardHtml(o.view);
   if (probe) probe.setAttribute('style', ui.probeMove(o.view));
   live.show(o); if (trainer) trainer.preset(source); changed(live.state());                       // a sign has its own moment, and the slider says which that is

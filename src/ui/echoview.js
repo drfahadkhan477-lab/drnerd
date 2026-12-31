@@ -154,7 +154,7 @@ function create(env) {
       ctx.restore();
     }
     const quiet = now.sign ? 0.62 : 1; ctx.save(); ctx.globalAlpha = quiet; ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 4;
-    if (!now.hideLabels) pose.labels.forEach(l => { const x = X(l[1]), y = Y(l[2]); if (Math.hypot(l[1], l[2]) < G.depth && x > f.x + 8 && x < f.x + f.w - 8) put(l[0], x, y + 4, '600 ' + (L.small ? 11 : L.w >= 1200 ? 18 : 13) + 'px ' + SANS, INK, 'center'); }); ctx.restore();
+    if (!now.hideLabels) pose.labels.forEach(l => { const x = X(l[1]), y = Y(l[2]); if (Math.hypot(l[1], l[2]) < G.depth && x > f.x + 8 && x < f.x + f.w - 8) put(l[0], x, y + 4, '600 ' + (L.small ? 11 : f.w >= 1100 ? 18 : f.w >= 690 ? 16 : 13) + 'px ' + SANS, INK, 'center'); }); ctx.restore();
     if (now.mode === 'doppler') {                          // the line the Doppler looks along, and where on it
       const g = pose.marks[S.TRACES[now.trace].gate]; if (g) { const a = Math.atan2(g[0], g[1]), r = Math.hypot(g[0], g[1]); ctx.save(); ctx.strokeStyle = MARK; ctx.lineWidth = 1.2; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(X(0), Y(0.4)); ctx.lineTo(X(Math.sin(a) * G.depth * 0.98), Y(Math.cos(a) * G.depth * 0.98)); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 2; const nx = Math.cos(a) * 8, ny = -Math.sin(a) * 8; [-0.28, 0.28].forEach(d => { const x = X(Math.sin(a) * (r + d)), y = Y(Math.cos(a) * (r + d)); ctx.beginPath(); ctx.moveTo(x - nx, y - ny); ctx.lineTo(x + nx, y + ny); ctx.stroke(); }); ctx.restore(); }
     }

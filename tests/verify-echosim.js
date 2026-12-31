@@ -138,6 +138,12 @@ const HELPERS = () => {
     ok('Show me glides the probe from one window to another, by places between them, and comes to the view', glide.way > 3 && glide.between >= 2 && glide.score >= 95 && glide.held && /^That is the view\. Look for ./.test(glide.cue), J(glide));
     const lost = await page.evaluate(async () => { __sim.press('goal', 'a4c'); __sim.press('site', 'parasternal'); await __sim.rest(); const far = [document.querySelector('.sim-score').textContent, document.querySelector('.sim-cue').textContent]; __sim.press('site', 'apical'); await __sim.rest(); return { far, near: document.querySelector('.sim-cue').textContent, score: __sim.st().found.score }; });
     ok('from another window it says to slide to the ring; at the ring, what to turn or tilt', /Slide the probe to the ring/.test(lost.far[1]) && parseInt(lost.far[0], 10) < 40 && /^(Turn|Tilt|Rock) /.test(lost.near), J(lost));
+    ok('the nudge next to the matching dial follows the coach', await page.evaluate(() => {
+      const hint = document.querySelectorAll('.sim-suggested'), cue = __sim.st().found;
+      if (hint.length !== 1) return false;
+      const [dial, step] = hint[0].dataset.value.split(':');
+      return dial === cue.dial && +step * cue.direction > 0;
+    }));
     /* From a view that is held, turned away from it, and brought back by the slider. */
     const run = await page.evaluate(async () => {
       const text = q => document.querySelector(q).textContent, best = () => { const b = document.querySelector('.sim-find [data-sim="goal"][data-value="a4c"] .sim-best'); return b && b.textContent; }, over = async () => { for (let i = 0; i < 100 && !(__sim.st().pose.run || {}).done; i++) await __sim.wait(30); return (__sim.st().pose.run || {}).done; };
@@ -220,8 +226,8 @@ const HELPERS = () => {
     ok('a hidden page draws nothing, and draws again when it is seen', hid.hidden === 0 && hid.after > 0, J(hid));
   }
 
-  head('on an iPad and a phone');
-  for (const [name, w, h] of [['iPad, landscape', 1194, 834], ['iPad, portrait', 834, 1194], ['phone', 375, 812]]) {
+  head('on a Full HD screen, an iPad and a phone');
+  for (const [name, w, h] of [['Full HD', 1920, 1080], ['iPad, landscape', 1194, 834], ['iPad, portrait', 834, 1194], ['phone', 375, 812]]) {
     await resized(page, w, h, { quiet: true });
     const at = await page.evaluate(async () => {
       const frame = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))), app = document.getElementById('app'); app.style.scrollBehavior = document.documentElement.style.scrollBehavior = 'auto';
@@ -231,13 +237,14 @@ const HELPERS = () => {
       const small = all.filter(e => box(e).height < 43.5 || box(e).width < 43.5).map(e => say(e) + ' ' + Math.round(box(e).width) + '×' + Math.round(box(e).height));
       const fab = document.getElementById('aiFab'), over = new Set();
       const look = () => { const f = box(fab); all.forEach(e => { const r = box(e); if (r.bottom > 0 && r.top < innerHeight && !(r.right <= f.left || r.left >= f.right || r.bottom <= f.top || r.top >= f.bottom)) over.add(say(e)); }); };
-      look(); const top = [...over]; to(1e6); await frame(); look();
+      look(); const top = [...over], deskBottom = box(document.querySelector('.sim-desk')).bottom; to(1e6); await frame(); look();
       const m = document.querySelector('.sim-screen'), p = document.querySelector('.sim-room'); to(-1e6); await frame(); const bar = 72; to(box(m).top - bar); await frame();
       const top0 = box(m).top, bed = Math.min(innerHeight, box(p).bottom) - Math.max(0, box(p).top);
       const c = box(document.querySelector('.sim-coach')), d = box(document.querySelector('.sim-desk')), rig = box(document.querySelector('.sim-rig')), shape = { tops: Math.abs(box(m).top - box(p).top), feet: Math.abs(box(m).bottom - box(p).bottom), next: Math.round(c.top - rig.bottom), foot: Math.round(d.bottom) };
-      return { shape, wide: Math.max(document.documentElement.scrollWidth - innerWidth, app.scrollWidth - app.clientWidth), small, fab: !!fab, top, end: [...over], machine: box(m).width, both: [Math.round(top0), Math.round(box(m).bottom), Math.round(bed), innerHeight] };
+      return { shape, deskBottom, wide: Math.max(document.documentElement.scrollWidth - innerWidth, app.scrollWidth - app.clientWidth), small, fab: !!fab, top, end: [...over], machine: box(m).width, both: [Math.round(top0), Math.round(box(m).bottom), Math.round(bed), innerHeight] };
     });
     ok(`${name}: it fits across, and the machine has room`, at.wide <= 0 && at.machine > Math.min(w * 0.4, 340), J([at.wide, Math.round(at.machine)]));
+    if (w === 1920) ok('all six sliders fit without scrolling on Full HD', at.deskBottom <= h, at.deskBottom);
     if (w > 700) ok(`${name}: the two pictures are level at the top and the foot, and the hint and every slider are on the screen with them`, at.shape.tops <= 1 && at.shape.feet <= 1 && at.shape.next >= 0 && at.shape.next < 24 && at.shape.foot <= h, J(at.shape));
     ok(`${name}: every control is at least 44 px`, at.small.length === 0, at.small.join(', '));
     ok(`${name}: the Apex button covers none of them, at the top or the end`, at.fab && at.end.length === 0, J(at.end));

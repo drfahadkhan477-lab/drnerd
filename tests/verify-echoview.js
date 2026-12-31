@@ -540,6 +540,12 @@ const HELPERS = () => {
       return new Set(icons.map(icon => icon.innerHTML)).size === 10 &&
         icons.every(icon => icon.getBoundingClientRect().left >= document.querySelector('.echo-screen').getBoundingClientRect().right);
     }));
+    ok('at Full HD the monitor, view selector and notes share one row', await p.evaluate(() => {
+      const rect = q => document.querySelector(q).getBoundingClientRect();
+      const scan = rect('.echo-screen'), views = rect('.echo-windows'), notes = rect('.echo-notes');
+      return scan.width >= 900 && scan.right <= views.left && views.right <= notes.left &&
+        Math.abs(views.top - notes.top) < 2 && notes.right <= innerWidth;
+    }));
     await p.getByRole('button', { name: 'More diagnoses' }).press('Enter');
     ok('the diagnosis row advances from the keyboard without changing the case', await until(p, () =>
       document.querySelector('.echo-list').scrollLeft > 0 && !document.querySelector('.echo-prev').disabled &&
@@ -552,6 +558,9 @@ const HELPERS = () => {
     ok('the scan fills a full HD viewport and a change of view keeps the paused beat', hd && state.shown.view === 'a4c' && !state.playing && state.t === t);
     await p.getByRole('button', { name: 'Show controls' }).click();
     await p.keyboard.press('Escape');
+    ok('the landmark guide follows view changes in full screen', await p.evaluate(() =>
+      document.querySelector('.echo-landmarks').dataset.view === 'a4c' &&
+      document.querySelector('.echo-watch').textContent.includes('atrioventricular')));
     ok('Escape returns focus to Full screen and keeps the chosen view', await p.evaluate(() =>
       !document.querySelector('.echo-wide') && document.activeElement.matches('.echo-expand') && __echo.st().shown.view === 'a4c'));
   });

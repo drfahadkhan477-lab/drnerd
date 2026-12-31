@@ -127,8 +127,9 @@
     ivc: 'M14 18q8 6 18-2M10 25q11 2 15-1l10-3M9 30l15-1q7-5 15-3M22 25l-2-5'
   };
   function windowIcon(id) {
-    return '<svg class="echo-window" aria-hidden="true" viewBox="0 0 48 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">' +
-      '<path d="M24 3L3 29Q24 45 45 29Z" fill="currentColor" fill-opacity=".08"/><path d="' + WINDOWS[id] + '"/></svg>';
+    return '<svg class="echo-window" aria-hidden="true" viewBox="0 0 48 40" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round">' +
+      '<path d="M24 3L3 29Q24 45 45 29Z" class="echo-sector"/><path class="echo-fan-line" d="M8 23Q24 35 40 23M16 13Q24 19 32 13"/>' +
+      '<path class="echo-tissue" d="' + WINDOWS[id] + '"/><circle class="echo-notch" cx="31" cy="5" r="2.2"/></svg>';
   }
 
   function tabsHtml(active) {
@@ -358,6 +359,25 @@
       (ic ? ic('expand', 'icon-sm') : '') + '<span>Full screen</span></button>';
   }
 
+  // Observation prompts are the same for every case, including blind practice.
+  var WATCH = {
+    plax: 'Pause at end-diastole and end-systole. Compare the space between the septum and the posterior wall.',
+    'psax-av': 'Follow the cusps from closure to opening. Watch the shape of the opening in the centre.',
+    'psax-mv': 'Follow the edges of both mitral leaflets as they separate and meet.',
+    'psax-pm': 'Use the papillary muscles to keep your bearings as you compare wall thickening around the ring.',
+    a4c: 'Follow both atrioventricular valves, then compare how the two ventricles change size during contraction.',
+    a5c: 'Trace the path from the left ventricle through the aortic valve. Switch to Colour to follow ejection.',
+    a2c: 'Trace both walls from the mitral annulus to the apex. Compare their inward motion.',
+    a3c: 'Watch the mitral and aortic valves in sequence. Which opens as the ventricle ejects?',
+    subcostal: 'Start at the liver and follow the outline of the heart. Locate the right ventricle nearest the probe.',
+    ivc: 'Follow the vena cava to the right atrium. Watch the vessel walls over several beats.'
+  };
+  function landmarksHtml(view) {
+    var v = byId(E.VIEWS, view);
+    return '<div class="echo-landmarks" data-view="' + esc(view) + '"><b>' + esc(v.name) + '</b><p>' + esc(v.sees.join(' · ')) +
+      '</p><strong>Use this view for</strong><p>' + esc(v.forWhat) + '</p><p class="echo-watch">' + symbol('reference') + esc(WATCH[view]) + '</p></div>';
+  }
+
   function liveHtml(state, ic, notes, guide) {
     var s = state || {}, o = look(s), liveBeat = H.beat(o.id), n = (liveBeat && liveBeat.rhythm === 'afib' ? liveBeat.beats : (H.CASES[o.id] || {}).beats) || 3;
     /* The question leads beside a picture given its room, and so does its answer; the sliders that would change the heart wait. */
@@ -372,8 +392,9 @@
       (o.id === 'normal' || o.plain ? '' : press('ghost', '', !!s.ghost, 'Normal outline')) + '</div>' +
       '<label class="echo-steer"' + (o.mode === 'motion' ? '' : ' hidden') + '>M-mode beam <input type="range" min="-35" max="35" value="0"><span>0°</span></label>' +
       samplesHtml(s) + toolsHtml() + '<p class="echo-say" aria-live="polite">' + esc(captionOf(s)) + '</p></div></div>' +
-      '<div class="echo-notes">' + lead + (guide ? '' : trainerHtml(o, s.training)) +
-      '<section class="echo-windows"><h3>' + symbol('views') + 'Scan views</h3><div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id, o.plain).map(function (v) { return press('view', v, v === o.view, windowIcon(v) + '<span>' + esc(SHORT[v]) + '</span>'); }).join('') + '</div></section>' + (guide ? notes : '') +
+      '<div class="echo-sidebar">' +
+      '<section class="echo-windows"><h3>' + symbol('views') + 'Scan views</h3><div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id, o.plain).map(function (v) { return press('view', v, v === o.view, windowIcon(v) + '<span>' + esc(SHORT[v]) + '</span>'); }).join('') + '</div>' + landmarksHtml(o.view) + '</section>' +
+      '<div class="echo-notes">' + lead + (guide ? '' : trainerHtml(o, s.training)) + (guide ? notes : '') +
       /* Until it is graded, too: the number is read off the picture, and a control would change it. */
       (asking(s) || grading(s) ? '' : '<details class="echo-adjust"' + (s.adjusting ? ' open' : '') + '><summary>' + symbol('adjust') + 'Heart rate, loading and gain</summary><div class="echo-phys" role="group" aria-label="Physiology and display">' +
       physSlider('hr', 'Heart rate', s.hr || 75, 50, 110, 1, ' /min') +
@@ -383,7 +404,7 @@
       physSlider('gain', 'Display gain', s.gain || 1, 0.5, 1.6, 0.05, '×') +
       press('rhythm', (s.rhythm === 'afib' ? 'sinus' : 'afib'), s.rhythm === 'afib', s.rhythm === 'afib' ? 'Sinus rhythm' : 'Atrial fibrillation') +
       '<button type="button" class="echo-key" data-echo-do="physio-reset">Reset physiology</button></div></details>') +
-      (guide ? trainerHtml(o, s.training) : notes || '') + '</div></div><div class="echo-gallery" hidden></div>';
+      (guide ? trainerHtml(o, s.training) : notes || '') + '</div></div></div><div class="echo-gallery" hidden></div>';
   }
   function getHtml(viewId) {
     return '<h3>Getting this view</h3><div class="echo-get">' + chestHtml(viewId) + viewCardHtml(viewId) + '</div>';
@@ -798,6 +819,7 @@
     FIELDS: FIELDS, DERIVED: DERIVED,
     esc: esc, txt: txt, fmt: fmt, tabId: tabId, tabsHtml: tabsHtml,
     asking: asking, grading: grading, readOf: readOf, heartOf: heartOf, placesOf: placesOf, askHtml: askHtml, verdictHtml: verdictHtml, SAMPLES: SAMPLES, look: look, step: step, physioOf: physioOf, viewsOf: viewsOf, captionOf: captionOf, probeAt: probeAt, contact: contact, probeMove: probeMove, playHtml: playHtml,
+    symbol: symbol, windowIcon: windowIcon, landmarksHtml: landmarksHtml,
     expandHtml: expandHtml, liveHtml: liveHtml, viewCardHtml: viewCardHtml, scaleHtml: scaleHtml, holeHtml: holeHtml,
     diseaseListHtml: diseaseListHtml, notesHtml: notesHtml, measuredHtml: measuredHtml, measureRowHtml: measureRowHtml,
     referenceHtml: referenceHtml, visualHtml: visualHtml, compute: compute, fieldsHtml: fieldsHtml,
