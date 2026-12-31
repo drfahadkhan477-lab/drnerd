@@ -137,3 +137,55 @@ iPad has not been timed.
 - **Tables** are rebuilt from where their words stand on the page, with `|` between columns. Check a value in your copy.
 
 A page number was read by machine unless the owner has confirmed it, and each passage says so.
+
+## Check picture locations and human readings locally
+
+Keep the book, picture library and review file outside Git. Never send them to a provider.
+No command below runs a model. The standalone check decodes each image and checks the archive,
+its digest, dimensions and page links. Book exports from an index with a PDF fingerprint require
+a picture export from the same PDF. Legacy books without that fingerprint retain title and page
+matching. Re-export both files from matching inputs for a scored review.
+
+```sh
+python -m tools.apex_picture_check book.json pictures.bin
+python -m tools.apex_picture_check book.json pictures.bin --review review.json
+```
+
+Prepare the expected pages and labels independently from the source, including missing pictures.
+Use the full book title including its edition suffix and the book's pdf_sha256. The image fingerprint
+identifies the expected crop, which can change on re-encoding. For a checked reference archive,
+`Pictures(path).places[name][member_index][3]` in tools.apex_figures holds that fingerprint.
+Keep the reference fixed during comparison. A missing crop counts as a miss. Never attach a
+reading or transcription to a miss. For an adjacent continuation, give the caption's original
+page in caption_page. Otherwise omit it. Electronic leaves keep their full labels.
+
+An invented single case follows. Replace the placeholders with local lowercase 64-digit hex
+fingerprints. Use one case per image. Choose table, ecg, angiography, echo or trial.
+
+```json
+{
+  "source": "Invented, 2nd", "edition": "2nd", "pdf_sha256": "<PDF digest>",
+  "cases": [{
+    "modality": "ecg", "chapter": "1", "name": "Figure 1.1", "page": "5.e2",
+    "image_sha256": "<image digest>",
+    "ocr": {"method": "fixture", "reference": "5 mg", "observed": "50 mg"},
+    "reading": {"method": "manual", "interpretation": "An invented label",
+                "confidence": 0.7, "uncertainty": "Faint print", "verdict": "incorrect"}
+  }]
+}
+```
+
+Location rate counts expected images linked to their own chapter, label, page and digest.
+Question retrieval is measured separately by tests/test_apex_figure_finding.py. An optional
+ocr pair compares supplied strings up to 512 characters by character and whitespace-token
+edit distance divided by the corresponding reference length. This check performs no OCR.
+An independent human reviewer supplies each reading verdict (correct, incorrect, unsafe or
+abstained) and confidence from 0 to 1. Accuracy includes abstentions in the denominator.
+Each modality has separate totals. Null means unmeasured. Owner confirmation refers to the
+caption's existing status only. No reading changes the book or becomes textbook evidence.
+
+The command prints aggregates. Exit 1 indicates an integrity error, missing or unlinked image,
+wrong or unsafe reading, or transcription difference. Exit 2 indicates incomplete review,
+including abstentions, missing readings or unsampled figure modalities. Exit 0 means the
+requested checks passed. Clinical approval and permission for a model to inspect pictures
+remain separate owner decisions.

@@ -122,7 +122,7 @@ class File(unittest.TestCase):
         pictures, called = Pictures(self.path), replace(text, text="Two lanterns (see Figs. 1.1 and 9.9).")
         self.assertEqual(pictures.called(called), [("Figure 1.1", "6", 0), ("Figure 1.1", "7", 1)])
         self.assertEqual(pictures.called(replace(called, source="Another book")), [])
-        self.assertEqual(pictures.called(replace(called, content_type="table", table_id="Table T1", text="x")), [("Table T1", "5", 0)])
+        self.assertEqual(pictures.called(replace(called, page=5, content_type="table", table_id="Table T1", text="x")), [("Table T1", "5", 0)])
 
     @unittest.skipUnless(CAN_DRAW, "needs PyMuPDF and Pillow")
     def test_a_picture_holds_its_drawing_and_caption_and_no_neighbour(self):

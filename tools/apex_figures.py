@@ -266,9 +266,9 @@ def _after(a, b, last):
             b[0] == a[0] + 1 and b[1] == 0 and a[1] == last.get(a[0], 0))
 
 
-def pack(title, pictures, *, mime="image/webp"):
+def pack(title, pictures, *, mime="image/webp", pdf_sha256=None):
     """MAGIC, the length of the header, the header as JSON, then the pictures one after another."""
-    head = json.dumps(dict(format=FORMAT, version=VERSION, title=title, type=mime,
+    head = json.dumps(dict(format=FORMAT, version=VERSION, title=title, type=mime, pdf_sha256=pdf_sha256,
                            pictures=[[name, page, width, height, len(data), hashlib.sha256(data).hexdigest()]
                                      for name, page, data, width, height in pictures]), separators=(",", ":")).encode()
     return b"".join([MAGIC, struct.pack("<I", len(head)), head, *(p[2] for p in pictures)])
@@ -290,6 +290,10 @@ class Pictures:
         if head.get("format") != FORMAT or head.get("version") != VERSION:
             raise ValueError("Not a picture file of this version")
         self.title, self.type, self.places, at = head["title"], head["type"], {}, 12 + length
+        self.pdf_sha256 = head.get("pdf_sha256")
+        if self.pdf_sha256 is not None and (not isinstance(self.pdf_sha256, str)
+                                            or not re.fullmatch("[a-f0-9]{64}", self.pdf_sha256)):
+            raise ValueError("Damaged picture identity")
         self.last = {}
         self.dimensions = {}
         if (not isinstance(self.title, str) or not self.title.strip()
@@ -326,9 +330,9 @@ class Pictures:
         """The pictures a passage of the same book is the words of, then those its words call: [(name, page, number)]."""
         if chunk.source != self.title:
             return []
-        own = chunk.figure_id
+        own = chunk.figure_id or chunk.table_id
         found = self.anchored(own, {chunk.page_label or str(chunk.page)}) if own else []
-        names = [chunk.table_id] if chunk.table_id else []
+        names = []
         for before, kind, numbers in _CALL.findall(re.sub(r"\bFigs\b", "Fig", chunk.text)):
             names += [f"{e or before}{'Table' if kind == 'Table' else 'Figure'} {n}" for e, n in re.findall(r"(e?)(\d+[A-Z]?\.\d+)", numbers)]
         for name in dict.fromkeys(names):
@@ -361,11 +365,15 @@ def main():
         book = json.loads(args.book.read_text(encoding="utf-8"))
         if book.get("format") != "systole-book" or book.get("version") != 1:
             raise ValueError
+        from .apex_corroborate import _digest
+        digest = _digest(args.pdf)
+        if book.get("pdf_sha256") is not None and book["pdf_sha256"] != digest:
+            raise ValueError("Different PDF edition")
         pages, toc = read_pdf(args.pdf, workers=args.workers)
         rows = page_map(pages, chapter_map(pages, toc))
         pictures, left, missing = cut_all(args.pdf, pages, rows, book, args.workers, jpeg=args.jpeg)
         with open(args.output, "xb") as out:
-            out.write(pack(book["title"], pictures, mime="image/jpeg" if args.jpeg else "image/webp"))
+            out.write(pack(book["title"], pictures, pdf_sha256=digest, mime="image/jpeg" if args.jpeg else "image/webp"))
     except FileExistsError:
         sys.exit("The output file already exists")
     except ImportError:
