@@ -18,6 +18,23 @@ class Wording(unittest.TestCase):
     def found(self, question, **options):
         return [c.id for c in self.index.search(question, **options)]
 
+    def test_an_infarction_by_its_full_name_is_found_by_its_letters(self):
+        def named(text):
+            return {w for w in words(text) if w in ("stemi", "nstemi")}
+        for text in ("NSTEMI", "non-STEMI", "non STEMI", "Non-ST-elevation myocardial infarction", "non-ST-segment elevation myocardial infarction", "non\u2011ST\u2011elevation MI",
+                     "non-ST-elevation\nmyocardial infarctions", "non-ST-segment-elevation acute myocardial infarction"):
+            with self.subTest(text):
+                self.assertEqual(named(text), {"nstemi"})
+        for text in ("STEMI", "ST-elevation myocardial infarction", "ST-segment elevation MI", "ST elevation acute myocardial infarction"):
+            with self.subTest(text):
+                self.assertEqual(named(text), {"stemi"})
+        self.assertEqual(named("STEMI and non-ST-elevation myocardial infarction"), {"stemi", "nstemi"})
+        for text in ("myocardial infarction", "ST elevation in pericarditis", "ST depression", "elevation of ST, then an infarction", "a non-elevation infarction"):
+            with self.subTest(text):
+                self.assertEqual(named(text), set())
+        # The words themselves stay, so a question in full still meets them.
+        self.assertLessEqual({"non", "st", "elevat", "infarct"}, set(words("non-ST-elevation myocardial infarction")))
+
     def test_variants_meet_and_different_words_do_not(self):
         for a, b in [("ischemia", "ischaemic"), ("valves", "valve"), ("stenotic", "stenosis"), ("amyloidosis", "amyloid"),
                      ("oedema", "edema"), ("haemorrhage", "hemorrhage"), ("biopsies", "biopsy")]:

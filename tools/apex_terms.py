@@ -81,7 +81,21 @@ _GENERAL = ("dose doses dosage dosing safe safety normal abnormal range ranges v
             "result results outcome outcomes trial trials study studies guideline guidelines agree recommend recommended target targets level levels come comes back together other why not her him drug drugs alternative alternatives repeat")
 
 
+_DASH = r"[\s\u2010-\u2013-]*"
+_INFARCTION = re.compile(rf"\b(non{_DASH})?(?:st{_DASH}(?:segment{_DASH})?elevation{_DASH}(?:acute\s+)?(?:myocardial\s+infarctions?|mi)|stemi)\b", re.I)
+
+
+def _infarctions(text):
+    """The text with "nstemi" or "stemi" beside each full name. The two names are one "non" apart, and a passage that has only the
+    name was not found by the letters. This adds no word to a question asked in letters, which is what was measured and left out."""
+    def put(m):
+        letters = "nstemi" if m[1] else "stemi"
+        return letters if m[0].casefold().endswith("stemi") else f"{m[0]} {letters}"
+    return _INFARCTION.sub(put, text)
+
+
 def words(text):
+    text = _infarctions(text)
     short = [w for w in (m[0].casefold() for m in _SHORT.finditer(text)) if w in STOP]
     return [stem(w) for w in plain_words(text) if w not in STOP] + short
 
