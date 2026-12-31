@@ -174,6 +174,7 @@ const SUITES = [
   ['taps',         'the navigation icon buttons and the brand take a press a few pixels outside them and never into a neighbour, the confidence and mistake chips and the Back and Got it buttons are 44 px tall and stay inside a phone, and a tap leaves no hover behind, since every :hover rule is asked for only where a device can hover and the Flag button tapped on and off looks as it did'],
   ['notereviews-pure', 'note-specific review schedules validate and round-trip; ratings wait for the local due day; a note\'s recall schedule, moved from the page, is its valid one, or a fresh empty one for none, an invalid one or no such note, across the night the clocks change'],
   ['groundaudit-pure', 'model-free warnings for cited quantities, comparisons and polarity in the offline Apex review'],
+  ['apex-cases-pure', 'the invented answer cases cover each topic the answer-quality gate names, the words that decide each reach the tutor through the page\'s own grounded search, also among the notes of every other case, and the scorer counts by topic'],
   ['apex-eval-offline', 'the Apex scorer keeps unmeasured criteria and provider finish reasons, rejects stale rubric text, and preserves existing output'],
   ['apexsummary-pure', 'what Apex keeps from a sitting: once, only where a model can be asked and the sitting said something; three lines at most, each Apex\'s own reading'],
   ['selftest-pure', 'the on-device self-test: every figure counted, twenty-four opened and measured as drawn, a pixel the limit; storage, sideways and the Apex figures checked; a throw a failure; runs queued; the panel honest'],
@@ -717,7 +718,7 @@ const SUITES = [
    from the owner's own built app. It measured the 102 that had been waiting,
    and the split build again: 198. */
 /* The complete Systole family run at 391f7c5 also measured reader-assets-pure. */
-const PENDING_RECORD = ['apexcontract-pure', 'refstore-pure', 'echoheart-pure', 'echoview', 'echovolume-pure', 'echosim', 'echo-kernel-pure', 'echo-cath-pure', 'echoblind-pure', 'echoversions-pure', 'echostudy-pure', 'tagtopics-pure', 'sizes-pure', 'strikeout-pure', 'figcalipers-pure', 'labactivity-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure', 'apexlocal-pure', 'book-pure', 'book'];
+const PENDING_RECORD = ['apex-cases-pure', 'apexcontract-pure', 'refstore-pure', 'echoheart-pure', 'echoview', 'echovolume-pure', 'echosim', 'echo-kernel-pure', 'echo-cath-pure', 'echoblind-pure', 'echoversions-pure', 'echostudy-pure', 'tagtopics-pure', 'sizes-pure', 'strikeout-pure', 'figcalipers-pure', 'labactivity-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure', 'apexlocal-pure', 'book-pure', 'book'];
 
 /* ── suites deleted since the record was last written ───────────────────────
    The mirror of PENDING_RECORD. A suite removed from the registry is still in

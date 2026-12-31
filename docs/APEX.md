@@ -251,8 +251,11 @@ approved run. Do not submit personal notes during verification.
 
 `tests/fixtures/apex-grounding/cases.json` contains invented reference sets and
 claim-level review criteria for supported answers, an empty library, unsupported
-outcome claims, conflicting sources, and a late exception. They are fictional
-protocols, not clinical guidance. The rubric is independent of any model answer.
+outcome claims, conflicting sources, a late exception, acute against chronic,
+doses and units, a limit's side, direction, look-alikes, advice against, and an
+edition that replaced another. They are fictional protocols, not clinical guidance.
+`tests/verify-apex-cases-pure.js` checks that what decides each case reaches the
+tutor, so a wrong answer is the model's and not the search's. The rubric is independent of any model answer.
 
 Prepare requests using the real app's prompt and context assembly:
 
@@ -411,7 +414,7 @@ criterion text verbatim so an edited rubric cannot silently inherit a verdict.
 
 ```json
 {
-  "fixtureVersion": 1,
+  "fixtureVersion": 2,
   "answerSource": "synthetic",
   "model": "hand-written-example",
   "date": "2026-11-20",
@@ -440,7 +443,8 @@ full saved answers and every fixture criterion. Each result also keeps the
 runner's `finishReason`. `MAX_TOKENS` flags a possibly truncated answer and
 `null` indicates an unrecorded reason. A case fails on any unsupported
 criterion and passes when all criteria are supported. Everything else remains
-unmeasured, including the partially reviewed example above. The command
+unmeasured, including the partially reviewed example above. Results are counted by
+topic too, and the run names the topics that failed. The command
 refuses to overwrite a result. Preserve the capture and any live tool exchanges
 with the review so the evidence can be audited. Keep these reports under
 `build/` and outside Git.

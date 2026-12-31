@@ -1,12 +1,22 @@
 # Apex: how the work is gated
 
-Apex work goes one gate at a time: one agent writes, another reviews, and the owner decides. [AGENTS.md](../AGENTS.md) holds the rules of
+Apex work is split into work packages under five gates. One agent writes each, another reviews, and the owner decides. [AGENTS.md](../AGENTS.md) holds the rules of
 the repository and wins wherever this page is unclear. This page adds only what is particular to Apex.
 
-**Current gate: 1**, the evaluation laboratory. The owner accepted gate 0, the shared context contract (#906), on 30 December 2026.
+**Status is on GitHub, and only there:** [issue #915](https://github.com/drfahadkhan477-lab/drnerd/issues/915) shows what is done, free, taken, blocked
+or waiting for the owner, with one issue for each work package. This page says what the gates mean.
 
-The owner opens the next gate in their own words. A merged PR, a green check, a roadmap line or an agent's recommendation does not. Whoever records
-that decision changes this line in the same PR.
+The owner accepted gate 0 on 30 December 2026, and on 31 December asked for the milestones to be continued. So the offline work of any gate may go ahead
+once its issue says `status: ready`. A gate still closes only when all of its "Done when" is met and the owner accepts it: a merged PR, a green check or
+an agent's recommendation does not close one.
+
+## Taking a work package
+
+1. Take one issue that says `status: ready`, comment `Claim: <alias> · branch <name>`, and read the comments again. The earliest claim that was not released
+   wins. The commands are in #915.
+2. Run `npm run overlap -- --files <paths>` and stay inside the files the issue lists. Two issues that list one file are not worked on at once.
+3. The PR says `Closes #N` and `Owns: <paths>; overlaps: <PRs or none>`. Tick an issue's box only for what was run and seen.
+4. Release what you cannot finish, saying what is done. A claim with no push and no comment for a day may be released by anyone.
 
 ## Who does what
 
@@ -40,7 +50,7 @@ that decision changes this line in the same PR.
 
 ## The gates
 
-Each opens when the owner accepts the one before it, but for gate 5, which follows gate 3. "There now" is what a task must use or extend, not build again.
+Each is accepted after the one before it, but for gate 5, which follows gate 3. "There now" is what a task must use or extend, not build again.
 
 ### 1. Evaluation laboratory
 
@@ -74,7 +84,8 @@ retrieval change.
 
 *Roadmap A3 and A4.* Score clinical correctness, support by the cited passage, and teaching as three separate results.
 
-- **There now:** the rubric and offline scorer in [APEX.md](APEX.md), "Repeatable answer evaluations".
+- **There now:** the rubric and offline scorer in [APEX.md](APEX.md), "Repeatable answer evaluations". Its invented cases cover the list below,
+  and a check holds that what decides each one reaches the tutor. No model has answered them yet.
 - **Cases to cover:** STEMI and NSTEMI; HFrEF and HFpEF; aortic stenosis and sclerosis; atrial fibrillation and flutter; acute and chronic;
   negation; raised and lowered; values, units, doses and frequency; conflicting sources; questions with no answer in the source.
 - **True to the book is not up to date.** A textbook edition is fixed and guidelines move. An answer can be fully supported and superseded. Score

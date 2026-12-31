@@ -122,7 +122,7 @@ try {
   const result = JSON.parse(original);
   check(assert.equal, result.answerSource, 'synthetic');
   check(assert.equal, Object.hasOwn(result, 'provider'), false);
-  check(assert.deepEqual, result.totals, {pass: 1, fail: 1, unmeasured: 3});
+  check(assert.deepEqual, result.totals, {pass: 1, fail: 1, unmeasured: fixtures.cases.length - 2});
   check(assert.equal, result.cases[0].answer, review.cases[0].answer);
   check(assert.equal, result.cases[0].finishReason, 'STOP');
   check(assert.equal, result.cases[1].finishReason, null);
