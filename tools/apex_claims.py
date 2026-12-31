@@ -86,6 +86,11 @@ _AGAINST = re.compile(r"\b(?:contraindicated|(?:is|are|remains?) (?:an? )?(?:\w+
 # "With or without fever" denies nothing either.
 _PROVISO = re.compile(r"(?:in the )?(?:absence of|without|with no|if no) (?:\w+ )?contraindications?(?: (?:exists?|(?:is|are) present))?|"
                       r"(?:unless|if not) (?:\w+ )?contraindicated|with or without", re.I)
+# "The decision to withhold, postpone or initiate it" advises neither.
+_OPEN = re.compile(r"\b(?:withhold|stop|avoid|discontinue)(?:, \w+)*,? or (?:initiate|start|give|begin|continue)\b|"
+                   r"\b(?:initiate|start|give|begin|continue)(?:, \w+)*,? or (?:withhold|stop|avoid|discontinue)\b", re.I)
+# "Following exclusion of amber" and "after excluding amber" are one condition in two forms.
+_RULED = re.compile(r"\b(?:exclud\w*|exclusions?|rul(?:e[sd]?|ing) out)\b", re.I)
 # "No more than 5 mg" sets a limit, as "at most 5 mg" does. It denies nothing. "Not more than expected" does.
 _NEXT = r"(?=\W{1,3}" + _LABEL + r"(?:\d|(?:" + "|".join(_WORDS) + r")\b))"
 _LIMITS = ((re.compile(r"(?:\b(?:no|not) (?:more|greater|higher|longer|later|older|over) than\b|"
@@ -367,23 +372,41 @@ _LITTLE = set("the and that this with from for are was were been being have has 
 _HELPS = "is|are|was|were|be|been|did|does|do|has|have|had|can|could|may|might|should|would|will|must"
 
 
+_LEAD = re.compile(r"(^|[.;\n]\s*)((?:for|in|with|among|during|after|before)\b[^,.;:()\n]*),", re.I)
+_WHEN = set("when where while until unless because if".split())
+_STOPS = _WHEN | set("for with during after before and".split())
+
+
 def denied(text):
     """(words that a "not" just before them denies, words that stand without one), by their first six letters.
 
     After "did not" or "is not" the whole clause is denied, and its words can change places ("X did not improve Y",
     "Y was not better with X"). So only the words next to that "not" count, and the rest of its clause is left open.
+    So are the later words of one long name after "no" or "without": "without confirmatory cardiac tissue biopsy".
     """
     no, yes = set(), set()
+    text = re.sub(r"\((?:\d|[a-z])\)\s*", "", text)                # the "(1)" of a list is no bracket
+    text = _LEAD.sub(r"\1\2", text)                              # "For patients with a valve, it is not advised" is one clause
+    text = re.sub(r"\bwithout the need (?:for|of)\b", "without", text, flags=re.I)
+    text = re.sub(r"\bnot unrelated\b", "related", text, flags=re.I)
+    # "No enhancement or mid-wall enhancement" denies the first kind and gives a second.
+    text = re.sub(r"\bno (\w+) or (?=(?:\w+[\s-]){1,2}\1\b)", r"no \1, ", text, flags=re.I)
     for clause in re.split(r"[.;:,()\n]|\b(?:but|whereas|although|while)\b", text, flags=re.I):
-        since, open_ = 9, re.search(rf"\b(?:{_HELPS})\s+(?:not|never)\b|\bcannot\b|n[\u2019']t\b", clause, re.I)
+        since, open_, named = 9, re.search(rf"\b(?:{_HELPS})\s+(?:not|never)\b|\bcannot\b|n[\u2019']t\b", clause, re.I), False
         for word in re.findall(r"[a-z\u2019']+", clause.casefold()):
-            if word in ("not", "never", "cannot", "without", "no", "nor", "absence", "lack", "lacks", "lacked", "lacking") or word.endswith(("n't", "n\u2019t")):
-                since = 0
+            if word in ("not", "never", "cannot", "without", "no", "nor", "absence", "lack", "lacks", "lacked", "lacking", "unrelated") or word.endswith(("n't", "n\u2019t")):
+                since, named = 0, True
                 continue
+            if word in _STOPS or re.fullmatch(_HELPS, word):
+                named = False
+            if word in _WHEN and since:
+                since = max(since, 2)            # "without a biopsy when applied well" denies no applying
             if len(word) > 2 and word not in _LITTLE:
                 since += 1
-                if since <= 2 or not open_:
-                    (no if since <= 2 else yes).add(word[:6])
+                if since <= 2:
+                    no.add(word[:6])
+                elif not open_ and not (named and since <= 5):
+                    yes.add(word[:6])
     return no, yes
 
 
@@ -403,6 +426,9 @@ _CHOICE = re.compile(r"\beither\b([^.;]*)\bor\b((?:(?!\b(?:is|are|was|were|be|sh
 # An "or" with a verb on each side joins two statements, and not two sides of one.
 _VERB = r"\b(?:is|are|was|were|be|should|must|has|have|had)\b"
 _JOINED = re.compile(rf"^(?!.*{_VERB}.*\bor\b.*{_VERB}).*\bor\b", re.I | re.S)
+# "Operate if A is 5 or less or B is over 9" joins two conditions of one statement.
+_IF = re.compile(r"\b(?:if|when)\b[^.;,]*\bor\b(?! (?:less|more|greater|higher|lower|above|below|fewer|over|under)\b)"
+                 r"(?![^.;]*\b(?:was|were|has|have|had|may|might|could)\b)", re.I)
 _OPTION = re.compile(r"\b(?:options?|choices?|alternatives?|one of|can|may|could|also)\b", re.I)
 
 
@@ -425,14 +451,83 @@ def statement(claim, evidence, before):
     if "In the figure:" in evidence or re.search(r"In the figure:\s*[^\n]*$", before):
         return "the labels of a flowchart do not say how they belong together: use a sentence"
     choice = _CHOICE.search(evidence)
-    if choice and not _optional(claim, choice.groups()) and not ((_CHOICE.search(claim) or _JOINED.search(claim)) and all(_starts(side) & _starts(claim) or not _starts(side) for side in choice.groups())):
+    if choice and not _optional(claim, choice.groups()) and not ((_CHOICE.search(claim) or _JOINED.search(claim) or _IF.search(claim)) and all(_starts(side) & _starts(claim) or not _starts(side) for side in choice.groups())):
         return 'evidence gives a choice ("either ... or") and text only one side of it: name both'
     return None
 
 
+_POINTS = re.compile(r"\b(?:by|with|during|after|from|on|through|without|(?:response|due|owing) to) ((?:this|that|these|those|such) (?:latter )?"
+                     r"(?:intervention|man(?:o)?euver|procedure|drug|agent|medication|therapy|treatment|test|measure|technique|approach|strategy|device)s?)\b", re.I)
+
+
+def pointer(question, claim, passage, span):
+    """"Both are softer with this intervention": the claim names the one of the question, and its sentence names it nowhere.
+
+    In a passage on two interventions the nearer one is meant, and a small model takes the one that it was asked about.
+    Where nothing stands before "with this", the sentence before says which.
+    """
+    evidence, whole = passage[slice(*span)], sentence(passage, span)
+    found = _POINTS.search(evidence)
+    if not found:
+        return None
+    start = max(0, passage.find(whole))
+    lead, held = passage[start:span[0] + found.start()], _starts(whole)
+    if len(_starts(lead)) < 2 and passage[:start].strip():
+        held |= _starts(sentence(passage, (len(passage[:start].rstrip()) - 1,) * 2))
+    asked = (_starts(claim) & _starts(question)) - held - {word[:4] for word in _LITTLE}
+    return f'evidence says "{found[1]}" and does not name it: quote the words that do' if asked else None
+
+
+_HEDGES = set("usually often generally typically become becomes becoming much change changes changed effect also during make makes made get gets getting cause causes".split())
+
+
+def _covers(text, asked):
+    """The words of the text beyond those asked for, or None where it does not name all of them. HCM names a "hypertrophic ... cardiomyopathy"."""
+    said, held = [w for w in re.findall(r"[A-Za-z]{3,}", text) if w.casefold() not in _LITTLE | _HEDGES], set()
+    beyond = set()
+    for word in said:
+        if word.isupper() and len(word) < 6:
+            places = [i for i, w in enumerate(asked) if w[0] in word.casefold()]
+            first = next((i for i in places if asked[i][0] == word[0].casefold()), None)
+            if first is not None and places[-1] > first:
+                held |= set(asked[first:places[-1] + 1])
+                continue
+        if not _RISE.fullmatch(word) and not _FALL.fullmatch(word):
+            (held if word[:6].casefold() in asked else beyond).add(word[:6].casefold())
+    return beyond if held >= set(asked) else None
+
+
+def opposed(question, claims):
+    """The places of two claims that answer the whole question in opposite directions: one says louder and one says softer."""
+    asked = [w[:6] for w in re.findall(r"[a-z]{3,}", question.casefold()) if w not in _LITTLE | _HEDGES | {"how", "why", "what", "does"}]
+    ways = [(bool(_RISE.search(c)), bool(_FALL.search(c)), _covers(c, asked)) if not _NOT.search(c) else (0, 0, None) for c in claims]
+    for i, (up, down, more) in enumerate(ways):
+        for k in range(i + 1, len(ways)):
+            other_up, other_down, other = ways[k]
+            # A word that only one of them has can say when it holds, or of what. One such word is allowed, and two are not.
+            if (len(set(asked)) > 1 and more is not None and other is not None and up != down and other_up != other_down and up == other_down
+                    and min(len(more), len(other)) == 0 and max(len(more), len(other)) <= 1):
+                return i, k
+    return ()
+
+
+_ASKS = re.compile(r"\bhow many\b|\b(?:what|which) (?:is|are|was|were) (?:the )?normal\b[^?]*\b(?:pressures?|values?|ranges?|rates?|levels?|"
+                   r"areas?|volumes?|intervals?|durations?|counts?)\b", re.I)
+
+
+def valueless(question, claims):
+    """A question for a number, and an answer that has none."""
+    return bool(_ASKS.search(question)) and not any(re.search(r"\d", figures(c)) or re.search(r"\b(?:no|none|zero|single|both)\b", c, re.I) for c in claims)
+
+
 def meaning(claim, evidence, whole):
     """A claim that says the opposite of its sentence: advice for and against, a dropped or added "not", up and down."""
-    claim, evidence, whole = (_PROVISO.sub(" ", text) for text in (claim, evidence, whole))
+    claim, evidence, whole = (_OPEN.sub(" decide on ", _PROVISO.sub(" ", text)) for text in (claim, evidence, whole))
+    if _RULED.search(claim) and _RULED.search(evidence):
+        claim, evidence, whole = (_RULED.sub(" ruled ", text) for text in (claim, evidence, whole))
+    first = re.search(r"\b(?:after|following|upon|with) (?:the )?exclusion of\b", evidence, re.I)
+    if first and not _NOT.search(claim):
+        return f'evidence says "{first[0]}" and text does not: keep that condition, or quote only the part that is used'
     for pattern, words in _LIMITS:
         claim, evidence, whole = (pattern.sub(words, text) for text in (claim, evidence, whole))
     # A sentence can advise one thing and warn of another. Then only the quoted part says which of them is claimed.

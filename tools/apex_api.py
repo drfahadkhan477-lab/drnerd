@@ -185,10 +185,14 @@ def _span(evidence, plain):
     return found.span()
 
 
+# A heading says "initiating dose" and a question "starting dose". The target of a dose is not its maximum.
+_SAME = {**dict.fromkeys(("starting", "initiating", "initiation"), "initial"), **dict.fromkeys(("maximal", "max"), "maximum")}
+
+
 def _stems(text):
     """Words worth matching, singular and plural alike."""
-    return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in _normalized(text).split()
-            if w not in _TABLE_COMMON}
+    words = (_SAME.get(w, w) for w in _normalized(text).split() if w not in _TABLE_COMMON)
+    return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words}
 
 
 def _within(words, others):
@@ -250,8 +254,11 @@ def _headings(lines):
     Without a corner above the row names, the column names can stand on the title's own line: "Table 7.1 | Morning | Noon"."""
     top = lines[:min(apex_claims.heads(lines), apex_claims.first_value(lines) or len(lines))]
     rows = [(line, apex_claims.cells(line)) for line in top if "|" in line]
-    return [["", *row[1:]] if titled else row for line, row in rows
-            for titled in [bool(re.match(r"\W*table\s+\S*\d", line, re.I))] if not titled or len(row) > 2]
+    heads = [["", *row[1:]] if titled else row for line, row in rows
+             for titled in [bool(re.match(r"\W*table\s+\S*\d", line, re.I))] if not titled or len(row) > 2]
+    # "INITIATING DOSE |  | MAXIMAL DOSE" over "amber | 5 mg | 20 mg": a dose is no name, and belongs over the gap beside it.
+    return [["", row[0], *row[2:]] if len(row) > 2 and not row[1] and row[2] and re.search(r"\bdos(?:e|es|age|ing)\b", row[0], re.I) else row
+            for row in heads]
 
 
 def _in_its_column(question, text, asked, claimed, lines, row):
@@ -305,8 +312,12 @@ def _in_its_part(asked, lines, row):
     def part(at):
         words = _stems(_part(lines, at))
         return -len(words & asked), len(words - asked)
-    name = apex_claims.cells(lines[row])[0]
-    like = [i for i, line in enumerate(lines) if "|" in line and apex_claims.cells(line)[0] == name and i != row and apex_claims.cells(line) != apex_claims.cells(lines[row])]
+    cells = apex_claims.cells(lines[row])
+    name = cells[0]
+    # "1 | A | In harbors with ...": the class of a recommendation is no name, and its sentence tells it from the others.
+    if not re.search(r"[^\W\d_]{3}", name) and max(len(cell.split()) for cell in cells) >= 8:
+        return True
+    like = [i for i, line in enumerate(lines) if "|" in line and apex_claims.cells(line)[0] == name and i != row and apex_claims.cells(line) != cells]
     return all(part(row) < part(i) for i in like)
 
 
@@ -401,7 +412,23 @@ def _on_its_row(question, claim, hit, plain, span):
                 and _signs_stand(question, claim.text, signed, lines, at) and _in_its_part(asked, lines, at) and _own_values(claim, plain, lines, at, hit.heading)):
             return True
         start = end + 1
-    return False
+    return not claimed and _in_its_list(subject, claim, lines, plain, span, around)
+
+
+def _in_its_list(subject, claim, lines, plain, span, around):
+    """A table without columns is a list, and its title says of what. The claim may only name what the quoted lines hold."""
+    first = plain.count("\n", 0, span[0])
+    title = _stems(" ".join(lines[:2]))
+    if first < 1 or any("|" in line for line in lines[1:]) or not subject & title or not all(
+            any(t.startswith(w[:5]) for t in title) for w in subject - _LIST_WORDS):
+        return False
+    said = _stems(claim.text)
+    own = said - around
+    return bool(own) and _within(said & subject, around) and _within(own - _LIST_WORDS, _stems(plain[slice(*span)]))
+
+
+_LIST_WORDS = _stems("include includes including common are listed lists list several these such problem problems issue issues feature features cause causes "
+                     "sign signs follow follows following late later term main typical seen")
 
 
 _DOSE = re.compile(r"(\d+(?:[.,]\d+)*)[\s-]*(?:mg|mcg|[\u03bc\u00b5]g|g|(?:milli|micro)?grams?|units?|IU|U)\b(?!\s*(?:/|per )\s*d[lL])", re.I)
@@ -447,8 +474,8 @@ def _problem(question, claim, hits):
         return "evidence is not the table row that the claim is about"
     if _other_use(question, claim, hit, plain, span):
         return "the passage gives this dose for another use than the question asks about"
-    return apex_claims.contradiction(claim.text, plain[slice(*span)], plain, span, hit.heading,
-                                     hit.content_type == "table")
+    return apex_claims.pointer(question, claim.text, plain, span) or apex_claims.contradiction(
+        claim.text, plain[slice(*span)], plain, span, hit.heading, hit.content_type == "table")
 
 
 def _problems(question, claims, hits):
@@ -457,6 +484,12 @@ def _problems(question, claims, hits):
         problem = _problem(question, claim, hits)
         if problem:
             found[n] = problem
+    texts = [claim.text for claim in claims]
+    pair = apex_claims.opposed(question, texts)
+    for n in () if set(pair) & set(found) else pair:        # a claim already refused may be the wrong one of the two
+        found.setdefault(n, "two claims say the opposite of each other: keep the one that its passage says of this subject")
+    if apex_claims.valueless(question, texts):
+        found.setdefault(0, "the question asks for a value and no claim gives one")
     return found
 
 
