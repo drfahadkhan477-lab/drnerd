@@ -245,13 +245,18 @@ def _in_order(question, text, values):
     return True
 
 
+def _headings(lines):
+    """The heading rows of a table as cells. "TABLE 7 | Harbor counts" is its title, and names no column."""
+    return [apex_claims.cells(line) for line in lines[:apex_claims.heads(lines)] if "|" in line and not re.match(r"\W*table\s+\S*\d", line, re.I)]
+
+
 def _in_its_column(question, text, asked, claimed, lines, row):
     """Whether the claimed numbers can stand where the claim says. Only columns that its words tell apart are checked."""
     cells = apex_claims.cells(lines[row])
     values = [i for i in range(1, len(cells)) if _numbers(cells[i])]
     if len(values) < 2 or not claimed:
         return True
-    named, heads = asked - _stems(cells[0]), [apex_claims.cells(line) for line in lines[:apex_claims.heads(lines)] if "|" in line]
+    named, heads = asked - _stems(cells[0]), _headings(lines)
     # A heading row can go without a cell above the row names.
     fits = [[""] * (len(cells) - len(head)) + head for head in heads if len(head) in (len(cells), len(cells) - 1)]
     if not fits:
@@ -279,16 +284,45 @@ def _in_its_part(asked, lines, row):
     return all(part(row) < part(i) for i in like)
 
 
-def _shares(lines, row):
-    """The figures of a row that stand under a heading in per cent, so that a claim may write 76% for 76."""
+def _share_columns(lines, row):
+    """The columns of a row that stand under a heading in per cent, so that a claim may write 76% for 76."""
     top, cells = lines[:apex_claims.heads(lines)], apex_claims.cells(lines[row])
     if "%" not in " ".join(top):
         return set()
-    heads = [apex_claims.cells(line) for line in top if "|" in line]
+    heads = _headings(lines)
     fits = [[""] * (len(cells) - len(head)) + head for head in heads if len(head) in (len(cells), len(cells) - 1)]
     if not any("%" in cell for head in fits for cell in head):
-        return _numbers(lines[row])     # said in the title, or in a heading that does not divide as the row does
-    return set().union(*(_numbers(cells[i]) for i in range(len(cells)) if any("%" in head[i] for head in fits)))
+        return set(range(len(cells)))   # said in the title, or in a heading that does not divide as the row does
+    return {i for i in range(len(cells)) if any("%" in head[i] for head in fits)}
+
+
+def _signs_stand(question, text, signed, lines, row):
+    """Whether each number that the claim gives in per cent and the row without the sign is meant from a column in per cent.
+    Only where the same number also stands in another column. There a claim that does not say which is withheld."""
+    cells, shares = apex_claims.cells(lines[row]), _share_columns(lines, row)
+    bare = {i for i in range(1, len(cells)) if i not in shares and _numbers(cells[i]) & signed}
+    if not bare:
+        return True
+    # "count" is too common a word to find a passage by, and still names a column.
+    words = lambda said: [(w[0].casefold().rstrip("s"), w.start()) for w in re.finditer(r"[^\W\d_]+", said)]
+    fits = [[""] * (len(cells) - len(head)) + head for head in _headings(lines) if len(head) in (len(cells), len(cells) - 1)]
+    names = [{w for head in fits for w, _ in words(head[i])} for i in range(len(cells))]
+    own = {i: names[i] - set().union(*(names[k] for k in range(1, len(cells)) if k != i)) for i in range(1, len(cells))}
+    def named(said, before):
+        return [i for w, at in words(said) if at < before for i in own if w in own[i]]
+    line = text.translate(_ON_LINE)
+    for m in _NUMBER.finditer(line):
+        if m[0].endswith("%") and m[0].lstrip("+")[:-1] in signed:
+            column = named(line, m.start())[-1:] or named(line, len(line))[:1] or named(question, len(question))
+            if not column or set(column) & bare:
+                return False
+    return True
+
+
+def _own_values(claim, plain, lines, row, heading):
+    """Whether the row itself gives the claimed values with their units. Evidence can span a row that has 50 mg and one that has 50 mcg."""
+    top = " ".join([*lines[:apex_claims.heads(lines)], _part(lines, row), heading])
+    return apex_claims.values(claim.text, lines[row], top, plain) is None
 
 
 def _on_its_row(question, claim, hit, plain, span):
@@ -313,10 +347,13 @@ def _on_its_row(question, claim, hit, plain, span):
         terms = _stems(line)
         held = _numbers(line)
         # "76%" of a row that has 76 under a heading in per cent.
-        shares = _shares(lines, at) if any(n.endswith("%") for n in claimed) else ()
-        numbers = {n[:-1] if n.endswith("%") and n not in held and n[:-1] in shares else n for n in claimed}
+        cells = apex_claims.cells(line)
+        shares = set().union(*(_numbers(cells[i]) for i in _share_columns(lines, at))) if any(n.endswith("%") for n in claimed) else ()
+        signed = {n[:-1] for n in claimed if n.endswith("%") and n not in held and n[:-1] in shares}
+        numbers = {n[:-1] if n[:-1] in signed and n.endswith("%") else n for n in claimed}
         if (start < span[1] and span[0] < end and subject & terms and _within(repeated, terms | around) and numbers <= held
-                and _in_its_column(question, claim.text, asked, numbers, lines, at) and _in_its_part(asked, lines, at)):
+                and _in_its_column(question, claim.text, asked, numbers, lines, at)
+                and _signs_stand(question, claim.text, signed, lines, at) and _in_its_part(asked, lines, at) and _own_values(claim, plain, lines, at, hit.heading)):
             return True
         start = end + 1
     return False
@@ -340,7 +377,7 @@ def _other_use(question, claim, hit, plain, span):
         lines, first, last = plain.split("\n"), plain.count("\n", 0, span[0]), plain.count("\n", 0, span[1])
         top = " ".join(lines[:apex_claims.heads(lines)])
         doses = set(_DOSE.findall(said))
-        return not any(doses <= _numbers(apex_claims.figures(lines[row]))
+        return not any(doses <= _numbers(apex_claims.figures(lines[row])) and _own_values(claim, plain, lines, row, hit.heading)
                        and names(f"{top} {_part(lines, row)} {lines[row]}") for row in range(first, last + 1))
     return not names(apex_claims.sentence(plain, span))
 
