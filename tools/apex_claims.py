@@ -169,6 +169,11 @@ def _figures(text):
     return "".join(out) + text[last:], at
 
 
+def figures(text):
+    """The text with its number words as figures."""
+    return _figures(text)[0]
+
+
 def frequencies(text):
     """[(start, end, times a day, whether it is joined to a unit)] of a text whose numbers are figures."""
     found = []
@@ -406,6 +411,13 @@ def _starts(text):
     return {w[:4] for w in re.findall(r"[a-z]{3,}|\d+", text.casefold()) if w not in ("the", "for", "and", "with", "either")}
 
 
+def _optional(claim, sides):
+    """Whether the claim itself gives a side as one of several. "Amber is advised; surgery may be studied" does not."""
+    clauses = [c for c in re.split(r"[;,.]|\b(?:and|but|while|whereas|although)\b", claim, flags=re.I) if c.strip()]
+    meets = [c for c in clauses if any(_starts(side) & _starts(c) for side in sides)]
+    return bool(_OPTION.search(claim)) and all(_OPTION.search(c) or not re.search(_VERB, c, re.I) for c in meets)
+
+
 def statement(claim, evidence, before):
     """Evidence that states nothing: a bare name, or labels of a flowchart, whose arrows the text does not have."""
     if len(re.findall(r"[^\W_]+", evidence)) < 2:
@@ -413,7 +425,7 @@ def statement(claim, evidence, before):
     if "In the figure:" in evidence or re.search(r"In the figure:\s*[^\n]*$", before):
         return "the labels of a flowchart do not say how they belong together: use a sentence"
     choice = _CHOICE.search(evidence)
-    if choice and not _OPTION.search(claim) and not ((_CHOICE.search(claim) or _JOINED.search(claim)) and all(_starts(side) & _starts(claim) or not _starts(side) for side in choice.groups())):
+    if choice and not _optional(claim, choice.groups()) and not ((_CHOICE.search(claim) or _JOINED.search(claim)) and all(_starts(side) & _starts(claim) or not _starts(side) for side in choice.groups())):
         return 'evidence gives a choice ("either ... or") and text only one side of it: name both'
     return None
 
@@ -490,8 +502,20 @@ def names_study(name, text):
     return bool(re.search(r"(?<![A-Za-z0-9])(?i:" + r"\W{0,3}".join(map(re.escape, parts)) + r")(?![A-Za-z0-9]|[-\u2010-\u2013][A-Z0-9])", text))
 
 
-def study(claim, passage, end, heading=""):
-    """A result given to a trial that its passage names only after it, or not at all: the figure is another trial's."""
+# What reads as a trial: LANTERN-HF, HARBOR 2, or a long name after "in". NSTE-ACS and COVID-19 do not.
+_TRIAL = re.compile(r"\b(?!N?STE|COVID|HF)(?:[A-Z]{4,}(?:[-\u2010-\u2013 ](?:[A-Z]{2,}|\d+)\b)+|(?<=\bin )[A-Z]{5,}\b)")
+
+
+def study(claim, passage, span, heading=""):
+    """A result given to a trial that its passage names only after it, or not at all: the figure is another trial's.
+
+    The name may follow in the same clause, unless the clause has named a trial for the result by then.
+    """
+    whole = sentence(passage, span)
+    start = passage.index(whole) if whole in passage else span[0]
+    clause = _clause(passage[slice(*span)], whole)
+    said = passage[start:span[1]]
+    end = span[1] if _STUDY.search(said) or _TRIAL.search(said) else start + whole.find(clause) + len(clause)
     before = f"{heading} {passage[:end]}"
     if any(not names_study(m[1], before) for m in _STUDY.finditer(claim)):
         return "the evidence is not said to be about that trial"
@@ -516,7 +540,7 @@ def contradiction(claim, evidence, passage, span, heading="", table=False):
     empty = statement(claim, evidence, passage[:span[0]])
     if empty:
         return empty
-    other = study(claim, passage, passage.index(whole) + len(whole) if whole in passage else span[1], heading)
+    other = study(claim, passage, span, heading)
     if other:
         return other
     if table:

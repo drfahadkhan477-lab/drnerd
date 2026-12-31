@@ -54,12 +54,12 @@ search contributes. Without `--allow-machine-corroborated` an index whose pages 
 machine does not load.
 
 `--second` has a small general cross-encoder read the same candidates and fuses the two
-orders; the line at 0 still belongs to MedCPT. Fetch it with `--second` on the command above. On 186 private
-questions it put the right passage first more often (127 against 118) and in the first five as often (154 and 154),
-for half as much search time again. The model reads all five, so the start above leaves it out. `--reranked` is how many candidates they
-read, 20 unless set. More takes longer. `--reranker NAME` replaces MedCPT's cross-encoder
-and then needs a `--min-score` of its own, because scales differ. `--passages` is how many
-passages the model reads, 5 unless set.
+orders; the line at 0 still belongs to MedCPT. Fetch it with `--second`
+on the command above. It moved the right passage up within the first five and brought no more
+of them in, and it makes the search longer. The model reads all five, so the start above leaves
+it out. `--reranked` is how many candidates they read, 20 unless set. More takes longer.
+`--reranker NAME` replaces MedCPT's cross-encoder and then needs a `--min-score` of its own,
+because scales differ. `--passages` is how many passages the model reads, 5 unless set.
 
 The keyword search meets variants of a word ("stenotic" and "stenosis"), skips words such as
 "the", counts a heading twice, and looks for the drug behind a brand name. `--plain-words`

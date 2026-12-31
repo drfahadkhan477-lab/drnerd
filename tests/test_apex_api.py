@@ -259,11 +259,11 @@ class Ask(unittest.TestCase):
         with patch.object(self.model, "draft", **amber) as draft, patch.object(HybridIndex, "search", return_value=self.index.search("amber")):
             for question in ("What is the dose?", "Is it safe?", "normal values", "What about the other one?", "And what about in children?", "Which one is better?",
                              "And after surgery?", "What if it gets worse?", "What was the result?", "Do the guidelines agree?", "What is the target?",
-                             "What if it comes back?", "Is it hereditary?", "Is this hereditary?", "Is that dangerous?", "Can they be taken together?", "Why not the other one?"):
+                             "What if it comes back?", "Is it hereditary?", "Is this hereditary?", "Is that dangerous?", "This is dangerous?", "And that was dangerous?", "Can they be taken together?", "Why not the other one?"):
                 with self.subTest(question):
                     self.assertEqual(ask(question)["withheld"], "no_evidence")
             draft.assert_not_called()
-            for question in ("Is amber better than violet in children?", "When is surgery needed for amber?", "Does it help to give amber with violet?", "Is amber hereditary?", "Is this amber count normal in violet?"):
+            for question in ("Is amber better than violet in children?", "When is surgery needed for amber?", "Does it help to give amber with violet?", "Is amber hereditary?", "Is this amber count normal in violet?", "What is the count that is given for amber?"):
                 self.assertEqual(ask(question)["status"], "answered")
             draft.reset_mock()
             # A trial that no passage names is not answered from one with a like name.
@@ -358,9 +358,16 @@ class Ask(unittest.TestCase):
         both, counts = "What are the morning and evening counts for amber?", "TABLE 7 | Harbor counts\nCOLOR | MORNING | EVENING\nAmber | 3 | 5"
         for claim, right in (("The amber count is 3 in the morning and 5 in the evening.", True), ("The amber count is 5 in the morning and 3 in the evening.", False),
                              ("The evening count for amber is 5 and the morning count is 3.", True), ("The evening count for amber is 3 and the morning count is 5.", False),
-                             ("The counts for amber are 3 and 5.", True), ("The counts for amber are 5 and 3.", False), ("Compared with the evening, the morning count for amber is 3.", True)):
+                             ("The counts for amber are 3 and 5.", True), ("The counts for amber are 5 and 3.", False), ("Compared with the evening, the morning count for amber is 3.", True),
+                             ("The evening count for amber is 3.", False), ("Compared with the evening, the morning count for amber is 5.", False), ("The evening count for amber is 5.", True)):
             with self.subTest(claim):
                 self.assertEqual(fine(counts, both, claim, "Amber | 3 | 5"), right)
+        # A heading in per cent is for its own column only.
+        change = "TABLE 7 | Harbor counts\nCOLOR | COUNT | CHANGE (%)\nAmber | 50 | 20"
+        for ask, claim, right in (("What is the count for amber?", "The count for amber is 50%.", False), ("What is the count for amber?", "The count for amber is 50.", True),
+                                  ("What is the change for amber?", "The change for amber is 20%.", True)):
+            with self.subTest(claim):
+                self.assertEqual(fine(change, ask, claim, "Amber | 50 | 20"), right)
         # A score and its short form can have a row of one name.
         score = "TABLE 8 | Lantern score\nand short lantern score\nLANTERN CRITERIA\nAmber | +30\nViolet | +20\nSHORT LANTERN CRITERIA\nAmber | +1\nViolet | +1"
         for ask, points, row in (("How many points has amber in the lantern score?", 30, 1), ("How many points has amber in the short lantern score?", 1, 30)):
@@ -392,7 +399,10 @@ class Ask(unittest.TestCase):
         hits = [replace(self.chunks[1], section="Doses", text="TABLE 7 | Amber doses\nUSE | DOSE\nAmber, harbor fever | 50 mg\nAmber, ear infection | 20 mg")]
         for dose, refused in ((50, True), (20, False)):
             row = f"Amber, {'harbor fever' if refused else 'ear infection'} | {dose} mg"
-            self.assertEqual("another use" in str(problem("What is the amber dose for an ear infection?", f"The amber dose is {dose} mg.", row)), refused)
+            for said in (f"{dose} mg", {50: "fifty", 20: "twenty"}[dose] + " milligrams"):
+                for evidence in (row, "Amber, harbor fever | 50 mg\nAmber, ear infection | 20 mg"):
+                    with self.subTest(said, evidence=evidence):
+                        self.assertEqual("another use" in str(problem("What is the amber dose for an ear infection?", f"The amber dose is {said}.", evidence)), refused)
 
     def test_a_long_run_of_words_is_an_excerpt_even_across_claims(self):
         words = [f"word{n}" for n in range(COPY_WORDS + 4)]
