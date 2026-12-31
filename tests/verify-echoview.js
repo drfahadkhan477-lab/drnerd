@@ -535,6 +535,15 @@ const HELPERS = () => {
   await alone({ viewport: { width: 1920, height: 1080 }, reducedMotion: 'reduce' }, async p => {
     await echo(p);
     const t = (await st(p)).t;
+    ok('the dashboard shows ten distinct illustrated views beside the scan', await p.evaluate(() => {
+      const icons = Array.from(document.querySelectorAll('.echo-windows .echo-window'));
+      return new Set(icons.map(icon => icon.innerHTML)).size === 10 &&
+        icons.every(icon => icon.getBoundingClientRect().left >= document.querySelector('.echo-screen').getBoundingClientRect().right);
+    }));
+    await p.getByRole('button', { name: 'More diagnoses' }).press('Enter');
+    ok('the diagnosis row advances from the keyboard without changing the case', await until(p, () =>
+      document.querySelector('.echo-list').scrollLeft > 0 && !document.querySelector('.echo-prev').disabled &&
+      document.querySelector('.echo-pick.on').textContent.trim() === 'Normal heart'));
     await p.locator('.echo-expand').click();
     await p.locator('.echo-wide-head select').selectOption('a4c');
     await p.getByRole('button', { name: 'Hide controls' }).click();
