@@ -557,6 +557,10 @@ def table_rows(lines):
     multi = [columns for columns in placed if len(columns) > 1 and not titled(columns)]
     grid = set(max(multi, key=len, default=()))
     grid.update(*(columns for columns in multi if any(re.search(r"\d", l.text) for found in columns.values() for l in found)))
+    # Without a corner the column names can stand on the title's own line. They still say which columns there are.
+    for columns in placed:
+        if len(columns) > 1 and titled(columns) and len(grid) > 1 and grid < columns.keys():
+            grid = set(columns)
     for columns in placed:
         # Blank fields are significant even at the end. Never shift an evening value into an empty morning column.
         positions = sorted(grid if columns in multi and columns.keys() <= grid else columns)

@@ -127,6 +127,13 @@ class Parts(unittest.TestCase):
         self.assertEqual(table_rows([line(word, x, y) for word, x, y in at]),
                          ["Table 1.3", " | Morning | Noon | Evening", "Amber |  | 5 daily | 50", "Blue | 2 | 3 | 4"])
 
+    def test_a_column_that_is_empty_in_every_row_is_kept(self):
+        # Without a corner the column names stand on the title's line, and only they say that there is a last column.
+        at = [("Table 1.5", 0, 0), ("Morning", 100, 24), ("Noon", 200, 24), ("Evening", 300, 24),
+              ("Amber", 0, 48), ("5", 100, 48), ("Blue", 0, 72), ("2", 100, 72), ("3", 200, 72)]
+        self.assertEqual(table_rows([line(word, x, y) for word, x, y in at]),
+                         ["Table 1.5 | Morning | Noon | Evening", "Amber | 5 |  |", "Blue | 2 | 3 |"])
+
     def test_a_row_of_words_is_not_repeated_as_a_heading(self):
         from types import SimpleNamespace
         from tools.apex_corroborate import passages
