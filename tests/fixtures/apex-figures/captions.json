@@ -1,0 +1,10 @@
+[
+  ["ecg","Figure 1.1","14","ECG tracing with a copper triangle at the early peak. Compare Figure 1.2.","Which tracing marks the early peak with a copper triangle?"],
+  ["ecg","Figure 1.2","14.e1","ECG tracing with a copper circle at the late peak. Compare Figure 1.1.","Which tracing shows the late peak with a copper circle?"],
+  ["angiography","Figure 2.1","21","Angiogram with a violet arrow at the proximal fork. See Figure 2.2.","Where is the angiogram with a proximal fork and violet arrow?"],
+  ["angiography","Figure 2.2","22","Angiogram with a violet square at the distal fork. See Figure 2.1.","Which angiogram marks the distal fork with a violet square?"],
+  ["echo","Figure 3.1","32.e1","Echo view with a striped window over the upper chamber. See Figure 3.2.","Which echo view has a striped window over the upper chamber?"],
+  ["echo","Figure 3.2","32.e2","Echo view with a shaded window over the lower chamber. See Figure 3.1.","Which echo view has a shaded window over the lower chamber?"],
+  ["trial","Figure 4.1","41","Trial plot of amber enrollment with dotted bands. Compare Figure 4.2.","Find the trial plot with dotted bands for amber enrollment."],
+  ["trial","Figure 4.2","42","Trial plot of amber withdrawals with solid bands. Compare Figure 4.1.","Find the trial plot with solid bands for amber withdrawals."]
+]
