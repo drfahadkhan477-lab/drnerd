@@ -62,6 +62,9 @@ class Sheet(unittest.TestCase):
                 rows, _ = made(alpha=cites(**table), beta=cites(**other))
                 self.assertEqual(len({r["sources"] for r in rows}), 2)
         self.assertEqual(len(made(alpha=cites(**table), beta=cites(**table))[0]), 1)
+        # A table can have no number.
+        bare = dict(content_type="table", table_id=None, figure_id=None)
+        self.assertEqual(len(made(alpha=cites(**bare), beta=cites(**dict(bare, content_type="text")))[0]), 2)
 
     def test_some_answers_come_twice_and_the_first_counts(self):
         rows, key = made(again=.4)
@@ -163,6 +166,12 @@ class Files(unittest.TestCase):
         self.fill(lambda r: dict(correct="SECRET") if r["item"] == "2" else {})
         code, got = self.run_main("score", self.at / "blind")
         self.assertEqual((code, got["error"]), (1, "Write yes, no or nothing in: 2 (correct)"))
+        for column in ("question", "answer", "sources"):
+            with self.subTest(column):
+                self.sheet(column)
+                self.fill(lambda r: {column: "pasted over"} if r["item"] == "2" else {column: r[column].replace("\n", "\r\n") + " "}, column)
+                code, got = self.run_main("score", self.at / column)
+                self.assertEqual((code, got["error"]), (1, "The question, answer or sources were changed in: 2"))
         self.fill(lambda r: dict(item="99") if r["item"] == "2" else {})
         self.assertIn("a row is missing", self.run_main("score", self.at / "blind")[1]["error"])
 

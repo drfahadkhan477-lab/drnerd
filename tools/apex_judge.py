@@ -16,6 +16,7 @@ The sheet holds a textbook's answers, so it is never written inside the reposito
 import argparse
 from collections import Counter, defaultdict
 import csv
+from hashlib import sha256
 import json
 from pathlib import Path
 import random
@@ -26,6 +27,7 @@ from .apex_chroma import IndexProblem
 VERDICTS = ("correct", "supported", "teaching")
 MARKS = ("superseded", "unsafe")
 COLUMNS = ("item", "question", "answer", "sources", *VERDICTS, *MARKS, "note")
+_GIVEN = ("question", "answer", "sources")
 _SAID = {"yes": True, "y": True, "no": False, "n": False}
 _REPOSITORY = Path(__file__).resolve().parents[1]
 
@@ -65,9 +67,14 @@ def replies(path):
 def _source(c):
     page = c.get("page_label") or c.get("page")
     # A table and the text beside it can share a page and a section, and are not the same evidence.
-    which = c.get("table_id") or c.get("figure_id")
+    kind, which = c.get("content_type"), c.get("table_id") or c.get("figure_id")
     return f"[{c.get('ref')}] {c.get('source')}, ch. {c.get('chapter')}, p. {page}, {c.get('section')}" + (
-        f", {c.get('content_type')} {which}" if which else "")
+        f", {kind}{f' {which}' if which else ''}" if kind not in (None, "text") else "")
+
+
+def _print(row):
+    """A fingerprint of what the judge reads. A spreadsheet can change line ends and spaces, and that is no change."""
+    return sha256(json.dumps([" ".join(str(row.get(k) or "").split()) for k in _GIVEN]).encode()).hexdigest()
 
 
 def make_sheet(setups, *, seed, again=0.2):
@@ -97,7 +104,7 @@ def make_sheet(setups, *, seed, again=0.2):
         (question, answer, sources), held = items[i]
         rows.append(dict(item=number, question=_cell(question), answer=_cell(answer), sources=_cell(sources), **dict.fromkeys((*VERDICTS, *MARKS, "note"), "")))
         # Whichever comes first is the one that counts. The other only shows how steady the judging is.
-        key.append(dict(item=number, topic=held["topic"], setups=held["setups"], again=first.get(i)))
+        key.append(dict(item=number, topic=held["topic"], setups=held["setups"], again=first.get(i), read=_print(rows[-1])))
         first.setdefault(i, number)
     return rows, dict(version=1, setups={name: dict(questions=len(held), silent=silent[name]) for name, held in setups.items()}, items=key)
 
@@ -108,6 +115,10 @@ def read_sheet(path, key):
         rows = list(csv.DictReader(held))
     if sorted(str(r.get("item", "")) for r in rows) != sorted(str(k["item"]) for k in key["items"]):
         raise IndexProblem("The sheet's items are not the key's: a row is missing, added or changed")
+    given = {k["item"]: k["read"] for k in key["items"]}
+    changed = [str(r["item"]) for r in rows if _print(r) != given[int(r["item"])]]
+    if changed:
+        raise IndexProblem("The question, answer or sources were changed in: " + ", ".join(changed))
     read, wrong = {}, []
     for r in rows:
         values = {}
