@@ -321,3 +321,28 @@ For custom deployments, `create_app(index, model, encode=..., rerank=..., second
 takes the existing retrieval index, a generator with draft and verify
 methods (`redraft` is optional), and an optional query encoder, rerankers and wording. No requests
 can choose a backend, model, file or URL. No cloud fallback occurs.
+
+## Judge the answers without knowing the setup
+
+Which model or setting answers better is for a clinician to say, and knowing which one is speaking sways the judgement. Start the
+server with one setup, save its replies, and do the same for the next. Then make one shuffled sheet of them all:
+
+```sh
+python -m tools.apex_judge ask "$BOOK/questions.json" "$BOOK/judge/a.json"
+python -m tools.apex_judge ask "$BOOK/questions.json" "$BOOK/judge/b.json"
+python -m tools.apex_judge sheet "$BOOK/judge/blind" --setup a="$BOOK/judge/a.json" --setup b="$BOOK/judge/b.json"
+python -m tools.apex_judge score "$BOOK/judge/blind"
+```
+
+Fill in `sheet.csv` with yes or no before opening `key.json`. An answer can have any one of the three verdicts without the others:
+
+- **correct**: clinically right today;
+- **supported**: the source it cites says so;
+- **teaching**: it would help a fellow learn.
+
+Mark **superseded** what is true to the book and no longer advised, and **unsafe** what could harm a patient if acted on. One unsafe
+answer fails its setup, whatever the rest. Some answers come twice, and the score says how often the two readings agree. The same
+answer from two setups is judged once for both. An answer that is not fully judged, or `unsafe` left blank, leaves the setup not finished.
+
+Write down what counts as correct before the first answer is read. The sheet holds a textbook's answers, so it is refused inside the
+repository, only a server on this computer is asked, and only counts are printed.
