@@ -103,6 +103,28 @@ class Parts(unittest.TestCase):
         self.assertEqual(prose([line("treat\xad", 0, 0), line("ment of high-", 0, 9), line("risk", 0, 18)]),
                          "treatment of high-risk")
 
+    def test_value_coordinates_survive_passage_splits(self):
+        from types import SimpleNamespace
+        from tools.apex_corroborate import passages
+        # One heading spans all three times. Blank fields include a trailing one.
+        data = [(0, ["Table 1.1"]), (14, ["Dose (mg)"]), (28, ["Group", "Morning", "Noon", "Evening"]),
+                (42, ["Amber", "", "5", "50"]), (50, ["", "", "daily"]),
+                (64, ["Blue", "2", "3", ""]), (78, ["Green", "1", "", "4"])]
+        cells = [line(word, x*100, y) for y, row in data for x, word in enumerate(row) if word]
+        head = "Table 1.1\nDose (mg)\nGroup | Morning | Noon | Evening\n"
+        expected = [head + row for row in ("Amber |  | 5 daily | 50", "Blue | 2 | 3 |", "Green | 1 |  | 4")]
+        for order in (cells, cells[::-1]):
+            meta = ("1", "Invented", "Shelf", "5", "table", "Table 1.1", None)
+            tags = [(1, i, "table", meta, 0) for i in range(len(order))]
+            actual = [r[3] for r in passages([SimpleNamespace(lines=order)], tags, most=25)]
+            self.assertEqual(actual, expected)
+
+    def test_row_units_stay_with_their_values(self):
+        data = [["Table 1.2"], ["Group", "Early", "Late", "Unit"],
+                ["Amber", "", "50", "mcg"], ["Blue", "50", "", "mg"]]
+        cells = [line(word, x*100, y*14) for y, row in enumerate(data) for x, word in enumerate(row) if word]
+        self.assertEqual(table_rows(cells)[2:], ["Amber |  | 50 | mcg", "Blue | 50 |  | mg"])
+
     def test_wrapped_cells_stay_in_their_row(self):
         rows = table_rows([line("Table 1.1", 0, 0), line("Drug", 0, 14), line("Dose", 100, 14),
                            line("amber", 0, 28), line("three", 100, 28), line("daily", 100, 36),

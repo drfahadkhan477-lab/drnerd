@@ -230,7 +230,13 @@ def passages(pages, annotated, *, art=None, target=700, most=1200):
         kind = meta[4]
         if kind == "table":
             rows = table_rows(lines)
-            head, body = rows[:2], rows[2:]
+            # A spanning unit label can precede the column names. Keep both
+            # on every split, without copying a numeric data row as a header.
+            start = 2
+            if (len(rows) >= 4 and "|" not in rows[1] and "|" in rows[2]
+                    and not re.search(r"\d", rows[2]) and not re.search(r"\d", rows[1])):
+                start = 3
+            head, body = rows[:start], rows[start:]
             title = "\n".join(head)
             parts, part = [], []
             for row in body or [""]:

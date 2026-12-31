@@ -545,12 +545,23 @@ def table_rows(lines):
         row += [l for l in cells if at(l) == n]
     rows.append(row)
     result = []
+    # Only infer a grid from a multi-cell row. A title, note or single
+    # spanning label must not become a row of invented values.
+    grid = ()
     for row in rows:
         columns = {}
         for line in row:
             columns.setdefault(bisect_right(edges, line.box[0] + 4) - 1, []).append(line)
-        text = " | ".join(prose(sorted(columns[c], key=lambda l: (round(l.box[1]), l.box[0])))
-                          for c in sorted(columns))
+        positions = sorted(columns)
+        if len(positions) > 1:
+            if not grid:
+                grid = positions
+            elif columns.keys() <= set(grid):
+                # Blank fields are significant even at the end. Never
+                # shift an evening value into an empty morning column.
+                positions = grid
+        text = " | ".join(prose(sorted(columns.get(c, ()), key=lambda l: (round(l.box[1]), l.box[0])))
+                          for c in positions).rstrip()
         if text:
             result.append(text)
     return result

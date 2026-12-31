@@ -7,6 +7,15 @@ from tools.apex_quality import suspects, survey
 
 
 class Quality(unittest.TestCase):
+    def test_counts_tables_once_without_text(self):
+        from tools.apex_quality import table_report
+        text, table, _ = fixtures()
+        bad = replace(table, text="Table 1.1\nGroup | Early | Late\nAmber | | 5\nBlue | 10")
+        good = replace(table, table_id="Table 1.2", text="Table 1.2\nGroup | Late\nGreen | 10")
+        self.assertEqual(table_report([bad, bad, good, text]), {
+            "tables": 2, "suspect_tables": 1,
+            "reasons": {"table_empty_cell": 1, "table_rows_differ_in_columns": 1}})
+
     def test_each_fault_is_named_and_its_clean_twin_is_not(self):
         text, table, figure = fixtures()
         for reason, bad, good in [
