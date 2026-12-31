@@ -14,7 +14,7 @@ import re
 import struct
 import sys
 
-from .apex_structure import _CALL, _is, _kinds, chapter_map, page_map, Profile, read_pdf
+from .apex_structure import _CALL, _is, _kinds, chapter_map, digest as file_digest, page_map, Profile, read_pdf
 
 MAGIC, FORMAT, VERSION = b"SYSFIGS1", "systole-figures", 1
 
@@ -365,8 +365,7 @@ def main():
         book = json.loads(args.book.read_text(encoding="utf-8"))
         if book.get("format") != "systole-book" or book.get("version") != 1:
             raise ValueError
-        from .apex_corroborate import _digest
-        digest = _digest(args.pdf)
+        digest = file_digest(args.pdf)
         if book.get("pdf_sha256") is not None and book["pdf_sha256"] != digest:
             raise ValueError("Different PDF edition")
         pages, toc = read_pdf(args.pdf, workers=args.workers)

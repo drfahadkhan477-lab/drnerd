@@ -158,6 +158,26 @@ class Review(unittest.TestCase):
         self.assertNotIn("b"*64, summary)
         self.assertEqual(json.loads(output.read_text())["pdf_sha256"], "b"*64)
 
+    def test_server_refuses_pictures_of_another_pdf(self):
+        import io
+        import sys
+        from unittest import mock
+        from tools import apex_api
+        from tools.apex_index import write_archive
+        target = self.path.with_suffix(".zip")
+        write_archive(target, [self.chunk], [[0, 1]], {"pdf_sha256": "b"*64})
+        argv = ["apex_api", str(target), "--pictures", str(self.path), "--model", "invented", "--allow-machine-corroborated"]
+        for pdf, served in (("a"*64, False), ("b"*64, True), (None, True)):
+            with self.subTest(pdf):
+                self.path.write_bytes(pack(self.chunk.source, [("Figure 1.1", "5.e2", b"x", 1, 1)], pdf_sha256=pdf))
+                said = io.StringIO()
+                with mock.patch.object(sys, "argv", argv), mock.patch.object(sys, "stderr", said), mock.patch("uvicorn.run") as run:
+                    try:
+                        apex_api.main()
+                    except SystemExit:
+                        pass
+                self.assertEqual(run.called, served, said.getvalue())
+
     def test_reader_rejects_another_pdf_even_with_same_label(self):
         import json
         import subprocess

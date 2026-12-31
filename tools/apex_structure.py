@@ -7,6 +7,7 @@ from bisect import bisect_right
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
+import hashlib
 import re
 import unicodedata
 
@@ -174,6 +175,15 @@ def _read(job):
                               bool(page.get_images() or page.get_drawings()),
                               page.get_text("text"), lines))
     return pages
+
+
+def digest(path):
+    """The SHA-256 of a file, read a block at a time. It is here so that cutting pictures needs no search packages."""
+    value = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1 << 20), b""):
+            value.update(block)
+    return value.hexdigest()
 
 
 def read_pdf(path, *, workers=4, step=80):

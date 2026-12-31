@@ -201,6 +201,24 @@ class File(unittest.TestCase):
             self.assertEqual(image.format, "JPEG")
             self.assertEqual(image.size, kept[0][3:])
 
+    @unittest.skipUnless(CAN_DRAW, "needs PyMuPDF and Pillow")
+    def test_cutting_pictures_needs_no_search_packages(self):
+        # docs/BOOK.md asks for PyMuPDF and Pillow only.
+        import hashlib
+        import pymupdf
+        pdf, book, output = (self.path.with_name(name) for name in ("plain.pdf", "book.json", "out.bin"))
+        with pymupdf.open() as doc:
+            doc.new_page()
+            doc.save(pdf)
+        book.write_text(json.dumps(dict(format="systole-book", version=1, title="Invented", passages=[])))
+        code = "import runpy, sys; sys.modules['numpy'] = None; runpy.run_module('tools.apex_figures', run_name='__main__')"
+        done = subprocess.run([sys.executable, "-c", code, str(pdf), str(book), str(output), "--workers", "1"],
+                              cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        data = output.read_bytes()      # a blank page has no picture, so only the header is read
+        head = json.loads(data[12:12 + int.from_bytes(data[8:12], "little")])
+        self.assertEqual(head["pdf_sha256"], hashlib.sha256(pdf.read_bytes()).hexdigest())
+
     def test_a_failure_names_no_path(self):
         for arguments, says in (((self.path, self.path, self.path), "already exists"),
                                 ((self.path, self.path, self.path.with_name("new.bin")), "Could not cut the pictures")):
