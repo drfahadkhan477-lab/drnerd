@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 
 from .apex_chroma import IndexProblem
+from .apex_structure import names_on_title
 
 _RAISED = "\u2070\u00b9\u00b2\u00b3\u2074-\u2079"
 _ENDED = re.compile(rf"[.!?:;][)\]\"\u201d\u2019{_RAISED}\u1d2c-\u1dbf*\u2020\u2021]*\s*$")
@@ -42,7 +43,10 @@ def suspects(chunk):
     elif chunk.content_type == "table":
         lines = [line for line in text.split("\n") if line.strip()]
         cells = [line.count("|") for line in lines]
-        body = cells[2:]
+        top = 1 if lines and names_on_title(lines[0]) else 2
+        body = cells[top:]
+        if any("|" in line and any(not cell.strip() for cell in line.split("|")) for line in lines[top:]):
+            found.append("table_empty_cell")
         if chunk.table_id is None:
             found.append("table_without_number")
         if not body:
@@ -51,7 +55,7 @@ def suspects(chunk):
             usual = Counter(body).most_common(1)[0][0]
             if sum(n != usual for n in body) > 0.3 * len(body):
                 found.append("table_rows_differ_in_columns")
-            if usual and not cells[1]:
+            if usual and not cells[top - 1]:
                 found.append("table_without_column_names")
     elif chunk.figure_id is None:
         found.append("figure_without_number")
@@ -64,14 +68,31 @@ def survey(chunks):
     return rows, dict(passages=len(rows), clear=sum(not reasons for _, reasons in rows), reasons=dict(counts.most_common()))
 
 
+def table_report(chunks):
+    """A table can span passages. Count each named table once within its source and chapter."""
+    tables = {}
+    for chunk in chunks:
+        if chunk.content_type == "table":
+            key = (chunk.source, chunk.chapter, chunk.table_id or chunk.id)
+            tables.setdefault(key, set()).update(suspects(chunk))
+    reasons = Counter(reason for group in tables.values() for reason in sorted(group))
+    return dict(tables=len(tables), suspect_tables=sum(map(bool, tables.values())), reasons=dict(reasons))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("index", type=Path)
-    parser.add_argument("--list", type=Path, help="A new private CSV of pages and reasons")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--tables", action="store_true", help="Count suspect tables only, without identifiers or words")
+    mode.add_argument("--list", type=Path, help="A new private CSV of pages and reasons")
     args = parser.parse_args()
     try:
         from .apex_api import load_index
-        rows, report = survey(load_index(args.index, allow_machine=True).chunks)
+        chunks = load_index(args.index, allow_machine=True).chunks
+        if args.tables:
+            print(json.dumps(table_report(chunks), sort_keys=True))
+            return 0
+        rows, report = survey(chunks)
         if args.list:
             with args.list.open("x", encoding="utf-8", newline="") as out:
                 sheet = csv.writer(out)
@@ -81,7 +102,7 @@ def main():
         print(json.dumps(report, indent=1))
         return 0
     except IndexProblem as exc:
-        message = str(exc)
+        message = "Cannot read the index" if args.tables else str(exc)
     except FileExistsError:
         message = "That list exists. Choose another name"
     except Exception:

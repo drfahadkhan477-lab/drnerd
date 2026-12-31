@@ -103,6 +103,85 @@ class Parts(unittest.TestCase):
         self.assertEqual(prose([line("treat\xad", 0, 0), line("ment of high-", 0, 9), line("risk", 0, 18)]),
                          "treatment of high-risk")
 
+    def test_value_coordinates_survive_passage_splits(self):
+        from types import SimpleNamespace
+        from tools.apex_corroborate import passages
+        # One heading spans all three times. Blank fields include a trailing one.
+        data = [(0, ["Table 1.1"]), (14, ["Dose (mg)"]), (28, ["Group", "Morning", "Noon", "Evening"]),
+                (42, ["Amber", "", "5", "50"]), (50, ["", "", "daily"]),
+                (64, ["Blue", "2", "3", ""]), (78, ["Green", "1", "", "4"])]
+        cells = [line(word, x*100, y) for y, row in data for x, word in enumerate(row) if word]
+        head = "Table 1.1\nDose (mg)\nGroup | Morning | Noon | Evening\n"
+        expected = [head + row for row in ("Amber |  | 5 daily | 50", "Blue | 2 | 3 |", "Green | 1 |  | 4")]
+        for order in (cells, cells[::-1]):
+            meta = ("1", "Invented", "Shelf", "5", "table", "Table 1.1", None)
+            tags = [(1, i, "table", meta, 0) for i in range(len(order))]
+            actual = [r[3] for r in passages([SimpleNamespace(lines=order)], tags, most=25)]
+            self.assertEqual(actual, expected)
+
+    def test_an_empty_corner_above_the_row_names_shifts_no_value(self):
+        # A wrapped cell sets the rows apart, so the column names are a row of their own.
+        at = [("Table 1.3", 0, 0), ("Morning", 100, 24), ("Noon", 200, 24), ("Evening", 300, 24),
+              ("Amber", 0, 48), ("5", 200, 48), ("50", 300, 48), ("daily", 200, 58),
+              ("Blue", 0, 82), ("2", 100, 82), ("3", 200, 82), ("4", 300, 82)]
+        self.assertEqual(table_rows([line(word, x, y) for word, x, y in at]),
+                         ["Table 1.3", " | Morning | Noon | Evening", "Amber |  | 5 daily | 50", "Blue | 2 | 3 | 4"])
+
+    def test_a_column_that_is_empty_in_every_row_is_kept(self):
+        # Without a corner the column names stand on the title's line, and only they say that there is a last column.
+        at = [("Table 1.5", 0, 0), ("Morning", 100, 24), ("Noon", 200, 24), ("Evening", 300, 24),
+              ("Amber", 0, 48), ("5", 100, 48), ("Blue", 0, 72), ("2", 100, 72), ("3", 200, 72)]
+        self.assertEqual(table_rows([line(word, x, y) for word, x, y in at]),
+                         ["Table 1.5 | Morning | Noon | Evening", "Amber | 5 |  |", "Blue | 2 | 3 |"])
+        # The same with the names in a row of their own.
+        at = [("Table 1.6", 0, 0), ("Agent", 0, 24), ("Morning", 100, 24), ("Evening", 200, 24), ("Amber", 0, 48), ("5", 100, 48), ("Blue", 0, 72), ("2", 100, 72)]
+        self.assertEqual(table_rows([line(word, x, y) for word, x, y in at]), ["Table 1.6", "Agent | Morning | Evening", "Amber | 5 |", "Blue | 2 |"])
+
+    def test_centered_and_right_aligned_values_stay_under_their_heading(self):
+        from tools.apex_structure import Line
+        def at(word, left, width, y):
+            return Line(word, (left, y, left + width, y + 8), True, "F", 8, "F", 8)
+        # The review's own case: 5 and 50 start 20 points to the right of their headings in one row only.
+        rows = [line(w, x, y) for w, x, y in (("Table 1.8", 0, 0), ("Group", 0, 24), ("Early", 100, 24), ("Late", 200, 24),
+                                              ("Amber", 0, 48), ("5", 120, 48), ("50", 220, 48), ("Blue", 0, 72), ("6", 100, 72), ("60", 200, 72))]
+        self.assertEqual(table_rows(rows), ["Table 1.8", "Group | Early | Late", "Amber | 5 | 50", "Blue | 6 | 60"])
+        # Right-aligned, with a wide range that starts left of its heading, a blank, and a centered title.
+        rows = [at("Table 1.9 Doses", 70, 120, 0), at("Group", 0, 25, 24), at("Early", 130, 25, 24), at("Late", 210, 20, 24),
+                at("Amber", 0, 25, 48), at("5", 150, 5, 48), at("1000\u20132000", 180, 50, 48), at("Blue", 0, 20, 72), at("7", 225, 5, 72)]
+        self.assertEqual(table_rows(rows), ["Table 1.9 Doses", "Group | Early | Late", "Amber | 5 | 1000\u20132000", "Blue |  | 7"])
+        # Two columns that stand close are still two: their names are beside each other on one line.
+        rows = [at("Table 1.10", 0, 45, 0), at("Group", 0, 25, 24), at("Early", 100, 30, 24), at("Late", 118, 30, 34),
+                at("Dose", 100, 15, 48), at("Rate", 118, 15, 48), at("Amber", 0, 25, 72), at("5", 100, 5, 72), at("6", 118, 5, 72)]
+        self.assertIn("Amber | 5 | 6", table_rows(rows))
+
+    def test_a_row_of_values_under_names_on_the_title_line_is_not_repeated(self):
+        from types import SimpleNamespace
+        from tools.apex_corroborate import passages
+        data = [["Table 1.7", "Morning", "Noon"], ["Amber", "5", "6"], ["Blue", "2", "3"], ["Green", "4", "9"], ["Violet", "7", "8"]]
+        cells = [line(word, x*100, y*14) for y, row in enumerate(data) for x, word in enumerate(row)]
+        meta = ("1", "Invented", "Shelf", "5", "table", "Table 1.7", None)
+        tags = [(1, i, "table", meta, 0) for i in range(len(cells))]
+        parts = [r[3] for r in passages([SimpleNamespace(lines=cells)], tags, most=25)]
+        self.assertGreater(len(parts), 1)
+        self.assertEqual(sum("Amber | 5 | 6" in part for part in parts), 1, parts)
+        self.assertTrue(all(part.startswith("Table 1.7 | Morning | Noon\n") for part in parts), parts)
+
+    def test_a_row_of_words_is_not_repeated_as_a_heading(self):
+        from types import SimpleNamespace
+        from tools.apex_corroborate import passages
+        data = [["Table 1.4"], ["Treatment"], ["Amber", "daily"], ["Blue", "weekly"], ["Green", "monthly"]]
+        cells = [line(word, x*100, y*14) for y, row in enumerate(data) for x, word in enumerate(row)]
+        meta = ("1", "Invented", "Shelf", "5", "table", "Table 1.4", None)
+        tags = [(1, i, "table", meta, 0) for i in range(len(cells))]
+        parts = [r[3] for r in passages([SimpleNamespace(lines=cells)], tags, most=25)]
+        self.assertEqual(sum("Amber | daily" in part for part in parts), 1, parts)
+
+    def test_row_units_stay_with_their_values(self):
+        data = [["Table 1.2"], ["Group", "Early", "Late", "Unit"],
+                ["Amber", "", "50", "mcg"], ["Blue", "50", "", "mg"]]
+        cells = [line(word, x*100, y*14) for y, row in enumerate(data) for x, word in enumerate(row) if word]
+        self.assertEqual(table_rows(cells)[2:], ["Amber |  | 50 | mcg", "Blue | 50 |  | mg"])
+
     def test_wrapped_cells_stay_in_their_row(self):
         rows = table_rows([line("Table 1.1", 0, 0), line("Drug", 0, 14), line("Dose", 100, 14),
                            line("amber", 0, 28), line("three", 100, 28), line("daily", 100, 36),

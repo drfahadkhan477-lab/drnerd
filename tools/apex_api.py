@@ -246,9 +246,12 @@ def _in_order(question, text, values):
 
 
 def _headings(lines):
-    """The heading rows of a table as cells. "TABLE 7 | Harbor counts" is its title, and names no column. Nor does the first row of values."""
-    return [apex_claims.cells(line) for line in lines[:min(apex_claims.heads(lines), apex_claims.first_value(lines) or len(lines))]
-            if "|" in line and not re.match(r"\W*table\s+\S*\d", line, re.I)]
+    """The heading rows of a table as cells. "TABLE 7 | Harbor counts" is its title, and names no column. Nor does the first row of values.
+    Without a corner above the row names, the column names can stand on the title's own line: "Table 7.1 | Morning | Noon"."""
+    top = lines[:min(apex_claims.heads(lines), apex_claims.first_value(lines) or len(lines))]
+    rows = [(line, apex_claims.cells(line)) for line in top if "|" in line]
+    return [["", *row[1:]] if titled else row for line, row in rows
+            for titled in [bool(re.match(r"\W*table\s+\S*\d", line, re.I))] if not titled or len(row) > 2]
 
 
 def _in_its_column(question, text, asked, claimed, lines, row):
@@ -276,6 +279,10 @@ def _in_its_column(question, text, asked, claimed, lines, row):
         # stands there, its number is another column's.
         every = told(range(1, len(cells)))
         most = max((every[i] for i in values), default=0)
+        # "The noon and evening counts are 50" says it of the noon too, where nothing stands.
+        filled = set().union(*(words[i] for i in values))
+        if any(_stems(text) & (words[i] - filled) for i in every if not re.search(r"\w", cells[i]) or cells[i].upper() in ("NA", "N/A")):
+            return False
         numbered = set().union(*(_stems(cells[i]) for i in values))
         if any(every[i] > most and not (_stems(cells[i]) - numbered) & _stems(text) for i in every if i not in values):
             return False

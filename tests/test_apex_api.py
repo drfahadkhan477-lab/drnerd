@@ -366,6 +366,30 @@ class Ask(unittest.TestCase):
                                    Claim(ref=1, evidence="amber | lantern | 50 mg", text="The signal of amber 50 mg is a lantern."),
                                    [replace(self.chunks[1], section="Lanterns", text=text)]))
 
+    def test_column_names_on_the_title_line_are_still_read(self):
+        def fine(rows, column, value):
+            return _problem(f"What is the {column} dose for amber?", Claim(ref=1, evidence=rows[1], text=f"The {column} dose for amber is {value}."),
+                            [replace(self.chunks[1], section="Dose", text="\n".join(rows))]) is None
+        one = ("Table 7.1 | Morning | Noon | Evening", "Amber | 5 mg |  |", "Blue | 2 mg | 3 mg |")
+        self.assertTrue(fine(one, "morning", "5 mg"))
+        for column in ("noon", "evening"):
+            with self.subTest(column):
+                self.assertFalse(fine(one, column, "5 mg"))
+        two = ("Table 7.1 | Morning | Noon", "Amber | 5 mg | 9 mg")
+        for column, value, right in (("morning", "5 mg", True), ("noon", "9 mg", True), ("morning", "9 mg", False), ("noon", "5 mg", False)):
+            with self.subTest(column, value=value):
+                self.assertEqual(fine(two, column, value), right)
+
+    def test_a_claim_that_also_names_an_empty_column_is_withheld(self):
+        def fine(text, row, ask="What are the counts for amber?"):
+            hit = replace(self.chunks[1], section="Lanterns", text=f"TABLE 7 | Harbor counts\nCOLOR | MORNING | NOON | EVENING\n{row}\nViolet | 1 | 2 | 3")
+            return _problem(ask, Claim(ref=1, evidence=row, text=text), [hit]) is None
+        for empty in ("", "-", "\u2014", "NA"):
+            with self.subTest(empty):
+                self.assertFalse(fine("The noon and evening counts for amber are 50.", f"Amber | 3 | {empty} | 50"))
+        self.assertTrue(fine("The morning and evening counts for amber are 3 and 50.", "Amber | 3 |  | 50"))
+        self.assertTrue(fine("The evening count for amber is 50.", "Amber | 3 |  | 50"))
+
     def test_a_last_pipe_that_can_be_read_two_ways_moves_no_column(self):
         def fine(rows, column, value, row=0):
             text = "\n".join(("TABLE 7 | Harbor doses", "Invented values", *rows))
