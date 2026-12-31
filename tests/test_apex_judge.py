@@ -62,6 +62,9 @@ class Sheet(unittest.TestCase):
                 rows, _ = made(alpha=cites(**table), beta=cites(**other))
                 self.assertEqual(len({r["sources"] for r in rows}), 2)
         self.assertEqual(len(made(alpha=cites(**table), beta=cites(**table))[0]), 1)
+        # A passage can end on a later page. One that ends where it starts says one page.
+        self.assertEqual(len(made(alpha=cites(page_end="6"), beta=cites(page_end=None))[0]), 2)
+        self.assertEqual(len(made(alpha=cites(page_end="5"), beta=cites(page_end=None))[0]), 1)
         # A table can have no number.
         bare = dict(content_type="table", table_id=None, figure_id=None)
         self.assertEqual(len(made(alpha=cites(**bare), beta=cites(**dict(bare, content_type="text")))[0]), 2)
@@ -76,7 +79,7 @@ class Sheet(unittest.TestCase):
         self.assertEqual(len(made(again=1.0)[0]), 10)
 
     def test_setups_that_cannot_be_compared_are_refused(self):
-        for setups in (dict(alpha=ALPHA, beta=BETA[:2]), dict(alpha=[]), dict(alpha=[reply("amber?")])):
+        for setups in (dict(alpha=ALPHA, beta=[dict(BETA[0], topic="doses"), *BETA[1:]]), dict(alpha=ALPHA, beta=BETA[:2]), dict(alpha=[]), dict(alpha=[reply("amber?")])):
             with self.assertRaises(IndexProblem):
                 made(**setups)
 
@@ -190,7 +193,11 @@ class Files(unittest.TestCase):
             before = target.read_bytes()
             code, got = self.run_main("ask", questions, target)
         self.assertEqual((code, got["error"], target.read_bytes()), (1, "a.json is already there, and is not overwritten", before))
-        self.assertEqual(asked, [True])                         # the second run asked nothing
+        questions.write_text(json.dumps([dict(question="amber?", kind="lookup", topic="colours", gold=None)] * 2), encoding="utf-8")
+        with unittest.mock.patch.object(judge, "ask", ask):
+            code, got = self.run_main("ask", questions, self.at / "b.new.json")
+        self.assertEqual((code, got["error"]), (1, "A question is in the file twice. Nothing was asked"))
+        self.assertEqual(asked, [True])                         # neither later run asked anything
 
     def test_only_a_server_on_this_computer_is_asked(self):
         class Client:

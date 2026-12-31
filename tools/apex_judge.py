@@ -66,6 +66,8 @@ def replies(path):
 
 def _source(c):
     page = c.get("page_label") or c.get("page")
+    if c.get("page_end") not in (None, c.get("page"), page):
+        page = f"{page} to {c['page_end']}"
     # A table and the text beside it can share a page and a section, and are not the same evidence.
     kind, which = c.get("content_type"), c.get("table_id") or c.get("figure_id")
     return f"[{c.get('ref')}] {c.get('source')}, ch. {c.get('chapter')}, p. {page}, {c.get('section')}" + (
@@ -81,9 +83,9 @@ def make_sheet(setups, *, seed, again=0.2):
     """(rows of the sheet, key). setups is {name: replies}. The same words from two setups are judged once, for both."""
     if not setups or not all(setups.values()):
         raise IndexProblem("Give each setup a file with replies")
-    asked = [{r["question"] for r in held} for held in setups.values()]
+    asked = [{r["question"]: r["topic"] for r in held} for held in setups.values()]
     if any(a != asked[0] for a in asked):
-        raise IndexProblem("The setups did not answer the same questions")
+        raise IndexProblem("The setups did not answer the same questions, or not under the same topics")
     said, silent = {}, Counter()
     for name, held in setups.items():
         for r in held:
@@ -199,7 +201,10 @@ def main(argv=None):
             if target.exists():
                 raise IndexProblem(f"{target.name} is already there, and is not overwritten")
             target.parent.mkdir(parents=True, exist_ok=True)
-            held = ask(load_questions(args.questions), args.server)
+            questions = load_questions(args.questions)
+            if len({q["question"] for q in questions}) != len(questions):
+                raise IndexProblem("A question is in the file twice. Nothing was asked")
+            held = ask(questions, args.server)
             _new(target, json.dumps(held, ensure_ascii=False, indent=1))
             print(json.dumps(dict(questions=len(held), answered=sum(r["status"] == "answered" for r in held))))
         elif args.do == "sheet":
