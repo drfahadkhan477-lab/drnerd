@@ -452,7 +452,7 @@ body.on-echo .ai-fab{width:50px;min-width:0;padding:0;justify-content:center;fon
 .echo-studio .page-head{margin-bottom:var(--s3)}
 .echo-studio .page-sub{display:none}
 .echo-adjust{margin:var(--s3) 0 var(--s4);border:1px solid var(--border);border-radius:var(--r);background:var(--card)}
-.echo-adjust summary{cursor:pointer;font-size:var(--t-meta);font-weight:600;line-height:1.4;min-height:44px;box-sizing:border-box;padding:13px var(--s4)}
+.echo-adjust summary{cursor:pointer;font-size:var(--t-meta);font-weight:600;line-height:1.4;min-height:44px;box-sizing:border-box;padding:var(--s3) var(--s4)}
 .echo-adjust .echo-phys{border:0;background:transparent;margin:0;padding-top:0}
 .echo-expand{display:inline-flex;align-items:center;justify-content:center;flex:none}
 .sim .sim-bar .echo-expand{padding:0;width:44px}
@@ -491,7 +491,7 @@ body.on-echo .ai-fab{width:50px;min-width:0;padding:0;justify-content:center;fon
 .echo-wide .echo-key,.echo-wide select,.echo-wide .echo-seg,.echo-wide .echo-sample select{color:var(--echo-light);background:var(--echo-key);border-color:var(--echo-stroke)}
 /* WebKit can paint a light system menu behind the instrument’s light text. */
 .echo-wide .echo-wide-head select,.echo-wide .echo-sample select{
-  -webkit-appearance:none;border:1px solid var(--echo-stroke);padding-right:32px;
+  -webkit-appearance:none;border:1px solid var(--echo-stroke);padding-right:var(--s8);
   background:linear-gradient(45deg,transparent 50%,var(--echo-light) 50%) right 17px center / 5px 5px no-repeat,
     linear-gradient(135deg,var(--echo-light) 50%,transparent 50%) right 12px center / 5px 5px no-repeat,var(--echo-key)}
 .echo-wide .echo-seg .echo-key+.echo-key{border-color:var(--echo-stroke)}
