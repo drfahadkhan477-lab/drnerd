@@ -162,7 +162,8 @@ class Claims(unittest.TestCase):
     def test_a_choice_stays_a_choice(self):
         choice = "Either slow amber or emergency surgery is recommended."
         self.outcomes([("Slow amber is recommended.", choice), ("Surgery is recommended.", "either slow amber, or emergency surgery, is recommended"),
-                       ("Slow amber is recommended, or the patient should wait.", choice)], True)
+                       ("Slow amber is recommended, or the patient should wait.", choice),
+                       ("Slow amber is recommended, or emergency surgery was studied.", choice)], True)
         self.outcomes([("Slow amber or surgery is recommended.", choice), ("Surgical treatment or slow amber is recommended.", choice), ("Slow amber is one option.", choice), ("Slow amber is advised.", "Slow amber is recommended."),
                        ("It is felt on both sides.", "It is felt on either side.")], False)
 

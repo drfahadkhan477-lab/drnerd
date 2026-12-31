@@ -259,11 +259,11 @@ class Ask(unittest.TestCase):
         with patch.object(self.model, "draft", **amber) as draft, patch.object(HybridIndex, "search", return_value=self.index.search("amber")):
             for question in ("What is the dose?", "Is it safe?", "normal values", "What about the other one?", "And what about in children?", "Which one is better?",
                              "And after surgery?", "What if it gets worse?", "What was the result?", "Do the guidelines agree?", "What is the target?",
-                             "What if it comes back?", "Is it hereditary?", "Can they be taken together?", "Why not the other one?"):
+                             "What if it comes back?", "Is it hereditary?", "Is this hereditary?", "Is that dangerous?", "Can they be taken together?", "Why not the other one?"):
                 with self.subTest(question):
                     self.assertEqual(ask(question)["withheld"], "no_evidence")
             draft.assert_not_called()
-            for question in ("Is amber better than violet in children?", "When is surgery needed for amber?", "Does it help to give amber with violet?", "Is amber hereditary?"):
+            for question in ("Is amber better than violet in children?", "When is surgery needed for amber?", "Does it help to give amber with violet?", "Is amber hereditary?", "Is this amber count normal in violet?"):
                 self.assertEqual(ask(question)["status"], "answered")
             draft.reset_mock()
             # A trial that no passage names is not answered from one with a like name.

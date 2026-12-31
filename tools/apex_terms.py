@@ -86,7 +86,7 @@ def words(text):
     return [stem(w) for w in plain_words(text) if w not in STOP] + short
 
 
-_POINTER = re.compile(r"\b(?:it|its|they|them|their|these|those|the other)\b", re.I)
+_POINTER = re.compile(r"\b(?:it|its|they|them|their|these|those|the other|(?:is|was) (?:this|that))\b", re.I)
 _NO_SUBJECT = frozenset(stem(word) for word in _GENERAL.split())
 
 

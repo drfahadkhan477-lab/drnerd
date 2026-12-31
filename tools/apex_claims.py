@@ -395,6 +395,9 @@ def _clause(evidence, whole):
 
 
 _CHOICE = re.compile(r"\beither\b([^.;]*)\bor\b((?:(?!\b(?:is|are|was|were|be|should|may|can|has|have)\b)[^.;,])*)", re.I)
+# An "or" with a verb on each side joins two statements, and not two sides of one.
+_VERB = r"\b(?:is|are|was|were|be|should|must|has|have|had)\b"
+_JOINED = re.compile(rf"^(?!.*{_VERB}.*\bor\b.*{_VERB}).*\bor\b", re.I | re.S)
 _OPTION = re.compile(r"\b(?:options?|choices?|alternatives?|one of|can|may|could|also)\b", re.I)
 
 
@@ -410,7 +413,7 @@ def statement(claim, evidence, before):
     if "In the figure:" in evidence or re.search(r"In the figure:\s*[^\n]*$", before):
         return "the labels of a flowchart do not say how they belong together: use a sentence"
     choice = _CHOICE.search(evidence)
-    if choice and not _OPTION.search(claim) and not (re.search(r"\bor\b", claim, re.I) and all(_starts(side) & _starts(claim) or not _starts(side) for side in choice.groups())):
+    if choice and not _OPTION.search(claim) and not ((_CHOICE.search(claim) or _JOINED.search(claim)) and all(_starts(side) & _starts(claim) or not _starts(side) for side in choice.groups())):
         return 'evidence gives a choice ("either ... or") and text only one side of it: name both'
     return None
 
