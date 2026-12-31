@@ -393,7 +393,7 @@
       '<label class="echo-steer"' + (o.mode === 'motion' ? '' : ' hidden') + '>M-mode beam <input type="range" min="-35" max="35" value="0"><span>0°</span></label>' +
       samplesHtml(s) + toolsHtml() + '<p class="echo-say" aria-live="polite">' + esc(captionOf(s)) + '</p></div></div>' +
       '<div class="echo-sidebar">' +
-      '<section class="echo-windows"><h3>' + symbol('views') + 'Scan views</h3><div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id, o.plain).map(function (v) { return press('view', v, v === o.view, windowIcon(v) + '<span>' + esc(SHORT[v]) + '</span>'); }).join('') + '</div>' + landmarksHtml(o.view) + '</section>' +
+      '<section class="echo-windows"><h2>' + symbol('views') + 'Scan views</h2><div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id, o.plain).map(function (v) { return press('view', v, v === o.view, windowIcon(v) + '<span>' + esc(SHORT[v]) + '</span>'); }).join('') + '</div>' + landmarksHtml(o.view) + '</section>' +
       '<div class="echo-notes">' + lead + (guide ? '' : trainerHtml(o, s.training)) + (guide ? notes : '') +
       /* Until it is graded, too: the number is read off the picture, and a control would change it. */
       (asking(s) || grading(s) ? '' : '<details class="echo-adjust"' + (s.adjusting ? ' open' : '') + '><summary>' + symbol('adjust') + 'Heart rate, loading and gain</summary><div class="echo-phys" role="group" aria-label="Physiology and display">' +

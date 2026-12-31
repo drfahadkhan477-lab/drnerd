@@ -326,6 +326,10 @@ const HELPERS = () => {
       const got = await page.evaluate(() => { document.querySelector('.echo-get').scrollIntoView({ block: 'center' }); return [...document.querySelectorAll('.echo-view dd')].map(el => Math.round(el.getBoundingClientRect().width)); });
       ok(`${name}: Getting this view's values have room to read`, got.length >= 5 && Math.min.apply(null, got) >= 140, J(got));
     }
+    /* verify-homepager holds the way back's place on an 11-inch iPad; the wider dashboard's own rules begin past that. */
+    await resized(page, 1366, 1024); await page.evaluate(() => { document.getElementById('app').scrollTop = 0; }); await quiet(page); await atRest(page, { grace: 0 });
+    const large = await page.evaluate(() => { const box = q => document.querySelector('.echo-studio ' + q).getBoundingClientRect(), b = box('.sb-back'), t = box('h1'); return { left: Math.round(b.left - t.left), under: Math.round(t.top - b.bottom), play: Math.round(box('.echo-play').bottom), picture: Math.round(box('.echo-screen').width) }; });
+    ok('a 13-inch iPad on its side: the way back is over the heading, at its left, and Play is on the first screen', Math.abs(large.left) <= 4 && large.under >= 0 && large.play <= 1024 && large.picture > 600, J(large));
     await resized(page, 1180, 500); await page.evaluate(() => { document.getElementById('app').scrollTop = 0; }); await quiet(page); await atRest(page, { grace: 0 });
     const short = await page.evaluate(() => { const r = document.querySelector('.echo-screen').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; });
     ok('a short landscape window keeps a usable live picture', short.w >= 200 && short.h >= 140, J(short));
