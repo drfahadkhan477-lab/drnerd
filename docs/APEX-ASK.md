@@ -41,20 +41,22 @@ The model server itself must be trusted. Nothing here pulls a model.
 ```sh
 MODEL='your-installed-model-tag'
 python -m tools.apex_api "$BOOK/apex/apex-index.zip" --model "$MODEL" \
-  --medcpt --rerank --second --reranked 40 --allow-machine-corroborated --app systole.html
+  --medcpt --rerank --reranked 40 --allow-machine-corroborated --app systole.html
 ```
 
 `--medcpt` searches by meaning beside the keyword search and is refused unless the index
 says it was made with MedCPT's article encoder. `--rerank` reorders the best candidates
 with MedCPT's cross-encoder. Both read models already on this computer and never the
-network: run `python -m tools.apex_medcpt --second` once, online, to fetch all three. With
+network: run `python -m tools.apex_medcpt` once, online, to fetch both. With
 `--rerank` a passage that scores below 0 is not evidence, and a question with none is not
 answered at all; `--min-score` moves that line, and `--pool` how many candidates each
 search contributes. Without `--allow-machine-corroborated` an index whose pages were read by
 machine does not load.
 
 `--second` has a small general cross-encoder read the same candidates and fuses the two
-orders; the line at 0 still belongs to MedCPT. `--reranked` is how many candidates they
+orders; the line at 0 still belongs to MedCPT. Fetch it with `--second` on the command above. On 186 private
+questions it put the right passage first more often (127 against 118) and in the first five as often (154 and 154),
+for half as much search time again. The model reads all five, so the start above leaves it out. `--reranked` is how many candidates they
 read, 20 unless set. More takes longer. `--reranker NAME` replaces MedCPT's cross-encoder
 and then needs a `--min-score` of its own, because scales differ. `--passages` is how many
 passages the model reads, 5 unless set.
@@ -68,7 +70,7 @@ turns that off. The model and the rerankers always get the question as it was ty
 Keep a settings file outside the checkout, for example `apex.json`:
 
 ```json
-{"arguments": ["/private/apex/apex-index.zip", "--model", "your-tag", "--medcpt", "--rerank", "--second", "--reranked", "40",
+{"arguments": ["/private/apex/apex-index.zip", "--model", "your-tag", "--medcpt", "--rerank", "--reranked", "40",
                "--allow-machine-corroborated", "--app", "/private/systole.html", "--port", "8766"]}
 ```
 
@@ -285,13 +287,18 @@ Each claim must carry an exact continuous part of its own passage as evidence. O
 line breaks and divided words may differ. The server checks that evidence, that every
 number in the claim stands in it, the citation bounds and the schema, and that no fourteen
 words in a row repeat a passage. For a table, the evidence must be the row that the
-claim is about; that check can miss an alias or a row that runs over several lines.
+claim is about, and a number must stand in the column and part that the question names, where the
+headings tell them apart. That check can miss an alias or a row that runs over several lines.
 The server also refuses a claim whose value has another unit than its evidence, loses or adds
 a "per kg", "per m²" or "per hour", or is given at another frequency, also where a number is
 written as a word. It refuses one that turns a limit round, gives advice against as advice
-for, drops, adds or moves a "not", gives a rise as a fall, tells what was done "in 1948" as if
+for, drops, adds or moves a "not", gives a rise as a fall, gives a trial
+the result of another, names one side of an "either ... or", rests on a bare name or a flowchart's labels, gives a dose from a
+passage that does not name the illness the question asks about, tells what was done "in 1948" as if
 it were done today, or names a medicine that its passage does not or that takes the place of the evidence's own (`tools/apex_claims.py`).
-A claim that leaves out "twice daily" beside a dose, or gives one medicine the dose of
+An answer to a neighbouring question can still pass, because no fixed check reads the question for its
+sense. A second request that asked the model only "does this answer the question" was tried on saved
+answers and left out: it refused several right ones. A claim that leaves out "twice daily" beside a dose, or gives one medicine the dose of
 another in the same sentence, can still pass.
 When a claim fails, the model is told why and may try once more under the same checks. A claim
 that fails then withholds the whole answer. A last request to the same model

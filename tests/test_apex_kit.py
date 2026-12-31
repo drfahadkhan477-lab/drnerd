@@ -16,6 +16,7 @@ from zipfile import ZipFile
 from test_apex_rag import fixtures
 from tools import apex_kit
 from tools.apex_api import create_app
+from tools import apex_kit
 from tools.apex_kit import built_from, compare, pack, version, write_cli, check_demo
 from tools.apex_rag import HybridIndex
 
@@ -83,6 +84,11 @@ class Kit(unittest.TestCase):
                 self.assertEqual(version(out / "unpacked/apex-api.pyz"), 0)
                 (out / "unpacked/requirements-apex.txt").write_text("chromadb\n")
                 self.assertEqual(version(out / "unpacked/apex-api.pyz"), 1)
+            # A file that Git does not know is in the demo's build stamp too.
+            (repo / "stray.txt").write_text("x")
+            with self.assertRaises(SystemExit):
+                pack(out / "three.zip", made)
+            (repo / "stray.txt").unlink()
             # A last fix after the kit was built is what the first v2 kit went without.
             with (repo / "tools/apex_claims.py").open("a") as source:
                 source.write("# the last fix\n")

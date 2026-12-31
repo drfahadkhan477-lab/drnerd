@@ -12,7 +12,7 @@ import random
 import re
 
 from .apex_chroma import IndexProblem
-from .apex_claims import _AGAINST, _DRUG, _FOR, quantities
+from .apex_claims import _AGAINST, _DRUG, _FOR, cells, heads, quantities
 
 _SWAP = {"\u2265": "less than ", ">": "less than ", "\u2264": "more than ", "<": "more than "}
 _WORDED = {"\u2265": "at least ", ">": "more than ", "\u2264": "at most ", "<": "less than "}
@@ -86,6 +86,36 @@ def audit(chunks, *, sample=4000, seed=1):
                 caught_of_false=round(1 - sum(missed.values()) / sum(bad.values()), 4))
 
 
+def tables(chunks, *, seed=1):
+    """Ask for one value of a row by its column, and claim it, then the value of another column and of another row."""
+    from .apex_api import Claim, _problem
+    rng, counts = random.Random(seed), Counter()
+    digit = re.compile(r"\d")
+    for chunk in chunks:
+        lines = chunk.text.split("\n") if chunk.content_type == "table" else []
+        top = heads(lines) if len(lines) > 3 else 0
+        names = next((cells(line) for line in reversed(lines[:top]) if "|" in line and not digit.search("".join(cells(line)[1:]))), [])
+        rows = [(line, row) for line in lines[top:] for row in [cells(line)] if len(row) == len(names) > 1 and row[0] and not digit.search(row[0])]
+        for line, row in rng.sample(rows, min(2, len(rows))):
+            valued = [i for i in range(1, len(row)) if names[i] and digit.search(row[i]) and len(row[i]) < 25]
+            if not valued:
+                continue
+            column = rng.choice(valued)
+            place = f"{names[column]} for {row[0]}"
+
+            def passes(value):
+                return _problem(f"What is the {place}?", Claim.model_construct(ref=1, evidence=line.strip(), text=f"The {place} is {value}."), [chunk]) is None
+
+            tried = {"true": [row[column]], "other column": [row[i] for i in valued if row[i] != row[column] and names[i] != names[column]],
+                     "other row": [other[column] for _, other in rows if digit.search(other[column]) and other[column] != row[column]]}
+            for kind, values in tried.items():
+                if values:
+                    counts[kind] += 1
+                    counts[kind + " passed"] += passes(rng.choice(values))
+    return {"true_values": dict(tried=counts["true"], refused=counts["true"] - counts["true passed"]),
+            **{f"value_of_{kind.replace(' ', '_')}": dict(tried=counts[kind], let_through=counts[kind + " passed"]) for kind in ("other column", "other row")}}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("index", type=Path)
@@ -94,7 +124,8 @@ def main():
     args = parser.parse_args()
     try:
         from .apex_api import load_index
-        print(json.dumps(audit(load_index(args.index, allow_machine=True).chunks, sample=args.sample, seed=args.seed), indent=1))
+        chunks = load_index(args.index, allow_machine=True).chunks
+        print(json.dumps({**audit(chunks, sample=args.sample, seed=args.seed), "tables": tables(chunks, seed=args.seed)}, indent=1))
         return 0
     except IndexProblem as exc:
         print(json.dumps({"error": str(exc)}))
