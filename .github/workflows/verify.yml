@@ -78,6 +78,8 @@ jobs:
       # Run together here, reported one by one below: ../../scripts/pooled.js.
       - name: run every suite below, several at once
         run: node scripts/pooled.js --all
+      - name: the invented answer cases cover each topic of the answer-quality gate, and the words that decide each reach the tutor, alone and among every other case's notes; the scorer counts by topic (28 checks)
+        run: node scripts/pooled.js node tests/verify-apex-cases-pure.js
       - name: the offline Apex scorer preserves the provider and unmeasured criteria and rejects stale reviews (54 checks)
         run: node scripts/pooled.js node tests/verify-apex-eval-offline.js
       - name: offline Apex review flags new units and comparisons, checks polarity, and leaves missing evidence unmeasured (6 checks)
@@ -234,7 +236,7 @@ jobs:
         run: node scripts/pooled.js node tests/verify-imagesize-pure.js
       - name: a text becomes the terms the search scores, without stopwords, numbers or short words but clinical abbreviations, its forms stemmed to meet (23 checks)
         run: node scripts/pooled.js node tests/verify-terms-pure.js
-      - name: an unambiguous abbreviation and its full name retrieve each other, STEMI stays apart from NSTEMI and LBBB from RBBB, a comparator keeps its number, a negated word is marked, and a query that names only a note's source retrieves that note (46 checks)
+      - name: an unambiguous abbreviation and its full name retrieve each other, STEMI stays apart from NSTEMI and LBBB from RBBB, a comparator keeps its number, a negated word is marked, and a query that names only a note's source retrieves that note (61 checks)
         run: node scripts/pooled.js node tests/verify-medicalterms-pure.js
       - name: a pearl's measurements are marked after escaping and never inside an entity, and its chapter is the bank's whose name its note holds (19 checks)
         run: node scripts/pooled.js node tests/verify-pearl-pure.js
@@ -256,7 +258,7 @@ jobs:
         run: node scripts/pooled.js node tests/verify-figzoom-pure.js
       - name: batch work on your own notes sends nothing that is not yours, shares one cached prefix, and keeps only a contradiction whose quotes are in your notes and a question that cites them (37 checks)
         run: node scripts/pooled.js node tests/verify-notesbatch-pure.js
-      - name: Grounded prompt and tool searches measure lookup rank, sibling exclusion and comparison coverage in both library orders (14 checks)
+      - name: Grounded prompt and tool searches measure lookup rank, sibling exclusion and comparison coverage in both library orders (17 checks)
         run: node scripts/pooled.js node tests/verify-apex-retrieval-pure.js
       - name: the search index and its ranking, held rule by rule - rarer words, the notes' boost, the phrase credit, kind, exclusion, the weak tail and stubs (33 checks)
         run: node scripts/pooled.js node tests/verify-ranker-pure.js

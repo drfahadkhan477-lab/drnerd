@@ -5,8 +5,8 @@
    reference note are each a document, tokenized by src/core/terms.js (Terms.tok), and a query is scored against
    them with BM25, a prefix for a word the index has never seen, a boost for the fellow's own notes and a credit for
    the query's words in the query's order. Clinical tokens from src/core/medicalterms.js, when that module is loaded,
-   sit beside tok()'s terms: an unambiguous abbreviation and its full name, a comparator with its number, and a
-   negated word. Terms.tok itself is unchanged, and phrase pairs stay on tok()'s output. These were app/systole.html's indexAdd(), indexStep()'s body, stubTerms()
+   sit beside tok()'s terms: an unambiguous abbreviation and its full name, a comparator with its number, a dose
+   with its unit, and a negated word. Terms.tok itself is unchanged, and phrase pairs stay on tok()'s output. These were app/systole.html's indexAdd(), indexStep()'s body, stubTerms()
    and search(); the page keeps those names as one line each, and keeps the state they read and write (IDX, the index;
    VOCAB, its sorted vocabulary; the jobs that build it a slice at a time), handing it in:
 

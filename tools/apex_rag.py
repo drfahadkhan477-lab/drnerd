@@ -168,8 +168,11 @@ class HybridIndex:
         kept, seen = [], set()
         for i in order:
             chunk = self.chunks[i]
-            # Spacing and a word divided to fit its line are the page's, not the text's.
-            text = " ".join(re.sub("\xad\\s*", "", chunk.text).split())
+            # Table layout can bind a unit to a row or heading. Keep even cosmetic
+            # layout variants when unsure. Only rejoin line-wrapped prose and captions.
+            text = chunk.text
+            if chunk.content_type != "table":
+                text = " ".join(re.sub("\xad\\s*", "", chunk.text).split())
             printed = chunk.content_type, chunk.chapter, chunk.section, chunk.table_id, chunk.figure_id, text
             if printed not in seen:
                 kept.append(i)

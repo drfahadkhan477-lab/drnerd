@@ -108,7 +108,13 @@ function scoreReview(review) {
   });
 
   const totals = {pass: 0, fail: 0, unmeasured: 0};
-  for (const {verdict} of cases) totals[verdict]++;
+  // By topic too: a total can hide that every answer about a dose failed.
+  const byTopic = {};
+  for (const {id, verdict} of cases) {
+    totals[verdict]++;
+    const topic = byTopic[fixtures.topics[id]] ??= {pass: 0, fail: 0, unmeasured: 0};
+    topic[verdict]++;
+  }
   return {
     fixtureVersion: fixtures.version,
     answerSource: review.answerSource,
@@ -116,6 +122,7 @@ function scoreReview(review) {
     model: review.model,
     date: review.date,
     totals,
+    byTopic,
     cases
   };
 }
@@ -135,6 +142,8 @@ function main(args) {
   if (template) return;
   const {pass, fail, unmeasured} = result.totals;
   console.log(`Apex cases: ${pass} passed, ${fail} failed, ${unmeasured} unmeasured.`);
+  const failed = Object.keys(result.byTopic).filter(topic => result.byTopic[topic].fail);
+  if (failed.length) console.log('Failed on: ' + failed.join(', ') + '.');
 }
 
 try {

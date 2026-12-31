@@ -98,6 +98,30 @@ class Retrieval(unittest.TestCase):
                 found = HybridIndex([base, replace(base, id="other", page=9, **change)]).search("amber violet dose")
                 self.assertEqual({c.id for c in found}, {base.id, "other"})
 
+    def test_qualifiers_survive_either_ranking(self):
+        text = "The invented amber trial recommends violet for adults only if stable at 5.5 mg orally daily for two weeks when acute and below 35"
+        base = replace(self.chunks[0], text=text)
+        for old, new in (("recommends", "does not recommend"), ("5.5", "55"), ("mg", "mcg"),
+                         ("orally", "intravenously"), ("daily", "weekly"), ("two", "three"),
+                         ("acute", "chronic"), ("adults", "children"), ("only if", "unless"),
+                         ("below", "above"), ("below", "<"), ("below", ">"), ("below", "≤"), ("below", "≥")):
+            with self.subTest(change=new):
+                other = replace(base, id="other", text=text.replace(old, new))
+                index = HybridIndex([base, other])
+                for order in ([0, 1], [1, 0]):
+                    self.assertEqual(index._distinct(order), order)
+
+    def test_table_layout_can_change_which_unit_applies(self):
+        # apex_claims.contradiction reads the first two lines as table headings.
+        header = replace(self.chunks[1], text="Amber\nDose mg\nViolet 5")
+        row = replace(header, id="row", text="Amber\nDose\nmg Violet 5")
+        copy = replace(header, id="copy", page=8)
+        prose = replace(header, id="prose", content_type="text", table_id=None)
+        index = HybridIndex([header, row, copy, prose])
+        for order, expected in (([0, 1, 2, 3], [0, 1, 3]), ([1, 2, 0, 3], [1, 2, 3])):
+            with self.subTest(order=order):
+                self.assertEqual(index._distinct(order), expected)
+
     def test_a_passage_printed_twice_takes_one_place(self):
         base = replace(self.chunks[0], text="The invented amber dose is started slowly and counted twice")
         again = replace(base, id="again", page=9, text="The invented amber dose is star\u00ad\nted  slowly\nand counted twice")

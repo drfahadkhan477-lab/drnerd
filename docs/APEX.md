@@ -25,7 +25,8 @@ tokens beside that baseline. An unambiguous abbreviation and its full name share
 one token. The query is not given the other
 spelling as words: those outweighed the typed ones in a long query. STEMI stays distinct from
 NSTEMI, HFrEF from HFpEF, and LBBB from RBBB. AS, MS, MR, PE and RA are not aliases. A
-comparator keeps its number, and a negated word is marked. An EF comparator is
+comparator keeps its number, a dose keeps its number and unit (5 mg is not 50 mg,
+5 mcg or 5 mg/kg), and a negated word is marked. An EF comparator is
 bound only when EF or LVEF is the label immediately before it. A cue does not
 negate the next sentence. A clinical token is matched exactly, and an alias
 query keeps both the acronym note and the full-name note. A note's source is
@@ -50,6 +51,13 @@ For an explicit comparison of the same pair, both notes must reach each
 path in either rank order. These invented pairs have no publication labels,
 so Apex should warn against inferring independent positions. This measures
 which evidence Apex assembles. Assessing the answer requires separate review.
+
+The first set has every expected note returned and first, so it guards against
+loss. A second, harder set asks in other words, among several notes about one
+medicine, and between near twins told apart by a dose or a direction. Its floor is
+what the search finds today, and a dash is a miss still to be won. The run names
+queries whose first place only follows the order of the library, so a tie is not
+taken for a ranking.
 
 ### Sources on each answer
 
@@ -243,8 +251,11 @@ approved run. Do not submit personal notes during verification.
 
 `tests/fixtures/apex-grounding/cases.json` contains invented reference sets and
 claim-level review criteria for supported answers, an empty library, unsupported
-outcome claims, conflicting sources, and a late exception. They are fictional
-protocols, not clinical guidance. The rubric is independent of any model answer.
+outcome claims, conflicting sources, a late exception, acute against chronic,
+doses and units, a limit's side, direction, look-alikes, advice against, and an
+edition that replaced another. They are fictional protocols, not clinical guidance.
+`tests/verify-apex-cases-pure.js` checks that what decides each case reaches the
+tutor, so a wrong answer is the model's and not the search's. The rubric is independent of any model answer.
 
 Prepare requests using the real app's prompt and context assembly:
 
@@ -403,7 +414,7 @@ criterion text verbatim so an edited rubric cannot silently inherit a verdict.
 
 ```json
 {
-  "fixtureVersion": 1,
+  "fixtureVersion": 2,
   "answerSource": "synthetic",
   "model": "hand-written-example",
   "date": "2026-11-20",
@@ -432,7 +443,8 @@ full saved answers and every fixture criterion. Each result also keeps the
 runner's `finishReason`. `MAX_TOKENS` flags a possibly truncated answer and
 `null` indicates an unrecorded reason. A case fails on any unsupported
 criterion and passes when all criteria are supported. Everything else remains
-unmeasured, including the partially reviewed example above. The command
+unmeasured, including the partially reviewed example above. Results are counted by
+topic too, and the run names the topics that failed. The command
 refuses to overwrite a result. Preserve the capture and any live tool exchanges
 with the review so the evidence can be audited. Keep these reports under
 `build/` and outside Git.
