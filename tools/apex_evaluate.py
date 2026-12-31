@@ -5,16 +5,24 @@ satisfy: {"chapters": [58], "must": ["regular expression", ...], "type": "table"
 checked against every passage in the index, not only the retrieved ones, so the search
 cannot mark its own work. With "anywhere": true a passage of any chapter can be right, and
 chapters only says where the answer is expected. A question without gold is one the book
-should not answer.
+should not answer. With "partly": true the book answers only some of it: its passages are searched for like any
+other's, and it stays out of the counts of what should and should not have been answered.
+
+Where a passage says the opposite of the right one, gold names it too: "against": {"must": [...]}. A key that takes both
+for right is refused, because it would give full marks to the wrong one. "pages": ["530"] says where the book prints
+the answer. Without it a page is right when the index says so, and an index with its pages wrong scores as well as any.
 
 Choose settings on one file and report another that no setting was chosen on.
 """
 import argparse
 from collections import Counter, defaultdict
+from dataclasses import asdict
+from hashlib import sha256
 import json
 from math import ceil, log2
 from pathlib import Path
 import re
+import subprocess
 import time
 
 from .apex_chroma import IndexProblem
@@ -36,27 +44,58 @@ def relevant(chunks, gold):
     return set(left)
 
 
+def copies(chunks):
+    """For each passage, the first that prints the same text under the same heading. A search may give any one of them."""
+    first = {}
+    return [first.setdefault((c.content_type, c.chapter, c.section, c.table_id, c.figure_id,
+                              " ".join(re.sub("\xad\\s*", "", c.text).split())), i) for i, c in enumerate(chunks)]
+
+
 def ranking(index, questions, search, *, depth=10):
     """Search every keyed question. search(question, limit) returns chunks."""
     place = {c.id: i for i, c in enumerate(index.chunks)}
     page = lambda c: (c.source, c.page_label or str(c.page))
+    same = copies(index.chunks)
     rows = []
     for item, gold in keys(index, questions):
         pages = {page(index.chunks[i]) for i in gold}
-        table = any(index.chunks[i].content_type == "table" for i in gold)
+        kinds = {index.chunks[i].content_type for i in gold}
+        against = opposite(index.chunks, item["gold"], gold)
         started = time.perf_counter()
         hits = search(item["question"], depth)
         seconds = time.perf_counter() - started
         ranks = [r for r, c in enumerate(hits, 1) if place[c.id] in gold]
-        ideal = sum(1 / log2(r + 1) for r in range(1, min(len(gold), depth) + 1))
+        # A copy of a passage already found is no further find, and its absence no loss.
+        wanted, found = {same[i] for i in gold}, {}
+        for r in ranks:
+            found.setdefault(same[place[hits[r - 1].id]], r)
+        ideal = sum(1 / log2(r + 1) for r in range(1, min(len(wanted), depth) + 1))
+        wrong = [r for r, c in enumerate(hits, 1) if place[c.id] in against]
+        of_kind = lambda kind: (any(c.content_type == kind and place[c.id] in gold for c in hits[:5]) if kind in kinds else None)
         rows.append(dict(topic=item["topic"], kind=item["kind"], first=ranks[0] if ranks else None,
-                         precision=sum(r <= 5 for r in ranks) / 5, seconds=seconds,
-                         ndcg=sum(1 / log2(r + 1) for r in ranks) / ideal, page=bool(hits) and page(hits[0]) in pages,
-                         pages=any(page(c) in pages for c in hits[:5]),
-                         table=any(c.content_type == "table" and place[c.id] in gold for c in hits[:5]) if table else None,
+                         recall={k: sum(r <= k for r in found.values()) / len(wanted) for k in (1, 3, 5, 10)},
+                         precision=sum(r <= 5 for r in found.values()) / 5, seconds=seconds,
+                         ndcg=sum(1 / log2(r + 1) for r in found.values()) / ideal, page=bool(hits) and page(hits[0]) in pages,
+                         pages=any(page(c) in pages for c in hits[:5]), table=of_kind("table"), figure=of_kind("figure"),
+                         wrong_first=(bool(wrong) and (not ranks or wrong[0] < ranks[0])) if against else None,
+                         both=(any(r <= 5 for r in wrong) and any(r <= 5 for r in ranks)) if against else None,
+                         known=(bool(ranks) and (hits[ranks[0] - 1].page_label or str(hits[ranks[0] - 1].page)) in item["gold"]["pages"]
+                                if item["gold"].get("pages") else None),
                          chapter=bool(hits) and chapter_number(hits[0]) in item["gold"]["chapters"]
                          if item["gold"]["chapters"] else None))
     return rows
+
+
+def opposite(chunks, gold, right):
+    """Positions of the passages that say the opposite, or none where the key names none."""
+    if not gold.get("against"):
+        return set()
+    wrong = relevant(chunks, {**{k: v for k, v in gold.items() if k != "against"}, **gold["against"]})
+    if not wrong:
+        raise IndexProblem("An opposite in the answer key matches no passage")
+    if wrong & right:
+        raise IndexProblem("An answer key takes a passage and its opposite for right")
+    return wrong
 
 
 _last = None, None, None
@@ -79,20 +118,65 @@ def summary(rows):
         return dict(questions=0)
     seconds = sorted(r["seconds"] for r in rows)
     within = lambda k: round(sum(r["first"] is not None and r["first"] <= k for r in rows) / count, 3)
+    recall = lambda k: round(sum(r["recall"][k] for r in rows) / count, 3)
 
     def share(name):
         held = [r[name] for r in rows if r[name] is not None]
         return round(sum(held) / len(held), 3) if held else None
 
-    return dict(questions=count, recall_at_1=within(1), recall_at_3=within(3), recall_at_5=within(5),
-                recall_at_10=within(10), ndcg_at_10=share("ndcg"),
+    asked = lambda name: sum(r[name] is not None for r in rows)
+    # hit_rate: questions with any right passage by then. recall: how many of a question's right passages were found by then.
+    return dict(questions=count, **{f"hit_rate_at_{k}": within(k) for k in (1, 3, 5, 10)}, **{f"recall_at_{k}": recall(k) for k in (1, 3, 5, 10)},
+                ndcg_at_10=share("ndcg"),
                 mrr=round(sum(1 / r["first"] for r in rows if r["first"]) / count, 3),
                 precision_at_5=round(sum(r["precision"] for r in rows) / count, 3),
                 first_hit_in_expected_chapter=share("chapter"), first_hit_on_a_right_page=share("page"),
-                right_page_in_first_5=share("pages"),
-                questions_a_table_answers=sum(r["table"] is not None for r in rows), right_table_in_first_5=share("table"),
+                right_page_in_first_5=share("pages"), questions_with_a_known_page=asked("known"), found_on_its_known_page=share("known"),
+                questions_a_table_answers=asked("table"), right_table_in_first_5=share("table"),
+                questions_a_figure_answers=asked("figure"), right_figure_in_first_5=share("figure"),
+                questions_with_an_opposite=asked("wrong_first"), opposite_before_the_right_one=share("wrong_first"),
+                both_sides_in_first_5=share("both"),
                 median_seconds=round(seconds[count // 2], 3),
                 p95_seconds=round(seconds[max(0, ceil(count * 0.95) - 1)], 3), slowest_seconds=round(seconds[-1], 3))
+
+
+TIMES = ("median_seconds", "p95_seconds", "slowest_seconds")
+
+
+def parts(rows):
+    """The same measures by topic and by kind, without the times. A total can hide the one topic that got worse."""
+    split = lambda name: {value: {k: v for k, v in summary([r for r in rows if r[name] == value]).items() if v is not None and k not in TIMES}
+                          for value in sorted({r[name] for r in rows})}
+    return dict(by_topic=split("topic"), by_kind=split("kind"))
+
+
+def group(item):
+    return "unanswerable" if not item.get("gold") else "partly" if item.get("partly") else "keyed"
+
+
+def abstention(counts, held):
+    """How well silence fits. held(group) is how many of a group's questions were left without an answer.
+
+    precision: of the questions left unanswered, those the book does not answer. recall: of the questions the book does not
+    answer, those left unanswered.
+    """
+    right, wrong = held("unanswerable"), held("keyed")
+    share = lambda part, whole: round(part / whole, 3) if whole else None
+    return dict(precision=share(right, right + wrong), recall=share(right, counts.get("unanswerable", 0)))
+
+
+def identity(index, questions):
+    """What was measured, so that two reports can be compared. A fingerprint says that two inputs are the same, not what they are."""
+    mark = lambda value: sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+    try:
+        git = lambda *words: subprocess.run(["git", "-C", str(Path(__file__).resolve().parent), *words], check=True,
+                                            capture_output=True, text=True, timeout=10).stdout.strip()
+        commit = git("rev-parse", "--short=12", "HEAD") + ("-dirty" if git("status", "--porcelain", "--untracked-files=no") else "")
+    except (OSError, subprocess.SubprocessError):
+        commit = None                                    # the packed kit is no checkout
+    held = index._vectors
+    return dict(commit=commit, passages=len(index.chunks), index=mark([asdict(c) for c in index.chunks]), questions=mark(questions),
+                encoder=index.encoder, vectors=None if held is None else sha256(str(held.shape).encode() + held.tobytes()).hexdigest()[:16])
 
 
 def answers(index, questions, ask):
@@ -110,12 +194,12 @@ def answers(index, questions, ask):
         started = time.perf_counter()
         status, body = ask(item["question"])
         seconds.append(time.perf_counter() - started)
-        group = "keyed" if item.get("gold") else "unanswerable"
-        counts[group] += 1
+        name = group(item)
+        counts[name] += 1
         if status != 200:
-            counts[f"{group}_error"] += 1
+            counts[f"{name}_error"] += 1
             continue
-        counts[f"{group}_{body['status']}"] += 1
+        counts[f"{name}_{body['status']}"] += 1
         gold = relevant(index.chunks, item["gold"]) if item.get("gold") else set()
         for c in body["citations"]:
             # A right first page with a wrong last page points the reader to print that the passage does not have.
@@ -131,7 +215,8 @@ def answers(index, questions, ask):
                 counts["keyed_citations_in_expected_chapter"] += (
                     int(re.match(r"\d+", c["chapter"])[0]) in item["gold"]["chapters"])
     seconds.sort()
-    return dict(counts, median_seconds=round(seconds[len(seconds) // 2], 1), slowest_seconds=round(seconds[-1], 1))
+    return dict(counts, abstention=abstention(counts, lambda name: counts[f"{name}_insufficient_evidence"]),
+                median_seconds=round(seconds[len(seconds) // 2], 1), slowest_seconds=round(seconds[-1], 1))
 
 
 class Best:
@@ -158,9 +243,9 @@ def gate(best, questions, least):
     """Questions that still have evidence when passages scored below least are dropped."""
     counts = Counter()
     for item in questions:
-        group = "keyed" if item.get("gold") else "unanswerable"
-        counts[group] += 1
-        counts[f"{group}_with_evidence"] += best.get(item["question"], float("-inf")) >= least
+        name = group(item)
+        counts[name] += 1
+        counts[f"{name}_with_evidence"] += best.get(item["question"], float("-inf")) >= least
     return dict(counts)
 
 
@@ -229,16 +314,19 @@ def main():
         }
         if args.modes:
             modes = {name: mode for name, mode in modes.items() if name[0] in args.modes}
-        report = dict(cold_start=cold, reranker=args.reranker, second=args.second, reranked=args.keep, min_score=args.min_score)
+        report = dict(measured=identity(index, questions), cold_start=cold, reranker=args.reranker, second=args.second, reranked=args.keep,
+                      min_score=args.min_score, passages_the_model_reads=args.passages)
         for name, (searched, search) in modes.items():
             deeper.best = {}
-            report[name] = summary(ranking(searched, questions, search))
+            rows = ranking(searched, questions, search)
+            report[name] = dict(summary(rows), **parts(rows))
             # What the score alone does, on questions the book answers and on those it should not.
             if name[0] in "DE":
                 for item in questions:
                     if not item.get("gold"):
                         search(item["question"], 5)
-                report[name]["score_gate"] = gate(deeper.best, questions, args.min_score)
+                passed = report[name]["score_gate"] = gate(deeper.best, questions, args.min_score)
+                report[name]["abstention"] = abstention(passed, lambda kind: passed.get(kind, 0) - passed.get(f"{kind}_with_evidence", 0))
         report["peak_memory_mb"] = memory()
         if args.model:
             from fastapi.testclient import TestClient
