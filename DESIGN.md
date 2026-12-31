@@ -125,6 +125,15 @@ Cool paper and navy ink, one blue for action, and three signal colours that neve
   question, on its card or in a list, names its chapter in words with its icon, in neutral ink: some of the hues are the
   signals' own, and there they read as a verdict.
 
+**Echo Studio colour Doppler.** Inside the instrument, red means flow toward the probe and blue means
+flow away before aliasing. Beyond the Nyquist limit the colours wrap. These colours encode direction
+and speed and carry no verdict. Keep the direction labels beside the scale.
+
+On the fixed instrument ground (#03060b), the small DIM labels measure 8.34:1 and INK measures
+15.51:1 after alpha compositing. Reserve FAINT for ticks and baselines (3.20:1). The Echo UI suite
+checks both canvases against 4.5:1 for text and 3:1 for lines. These ratios apply to the solid
+ground only. Overlays on moving tissue need a separate visual check.
+
 ### Named Rules
 
 **The Signal Rule.** Green, red and amber mean right, wrong and caution. They are never decoration.

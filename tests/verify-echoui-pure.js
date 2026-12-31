@@ -41,6 +41,38 @@ const E = shim.Echo, U = shim.EchoUI, H = shim.EchoHeart, G = shim.EchoSigns, J 
 const ref = id => U.referenceHtml({ disease: id });
 
 const near = (a, b, tol) => typeof a === 'number' && Math.abs(a - b) <= tol;
+head('what the model supplies');
+{
+  const caption = (disease, trace) => U.captionOf({ disease, trace, mode: 'doppler' });
+  ok('only the obstructive outflow trace has a drawn late peak', /drawn/i.test(caption('hcm', 'outflow')) && !/drawn/i.test(caption('as', 'outflow')));
+  ok('tissue and hepatic waveforms are illustrated', ['annulus', 'hepatic'].every(t => /Drawn teaching/.test(caption('as', t))));
+  ok('aortic velocity comes from the model', /circulation model/.test(caption('as', 'aortic')));
+  ok('blind captions omit the source hint', ['outflow', 'annulus', 'hepatic', 'aortic'].every(t => !/drawn|circulation model/i.test(G.caption('hcm', t, E, true))));
+  const imported = id => { const s = {}; U.step(s, 'measure', id); return U.screenHtml(s); };
+  ok('only imported tract measurements explain the assumed diameter', imported('as').includes('assumes an LVOT diameter of ' + G.measure('as', E).lvotD) && !imported('mr').includes('assumes an LVOT'));
+  ok('the radius comes from the preset leak', /preset leak area/.test(imported('mr')) && !/preset leak area/.test(imported('as')));
+}
+
+head('fixed machine palette against its ground');
+{
+  const luminance = rgb => rgb.reduce((sum, v, i) => {
+    const x = v / 255;
+    return sum + [0.2126, 0.7152, 0.0722][i] * (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+  }, 0);
+  for (const file of ['echoview', 'echosim']) {
+    const src = fs.readFileSync(path.join(ROOT, 'src/ui', file + '.js'), 'utf8');
+    const colour = key => src.split(key + " = 'rgb")[1].split('(')[1].split(')')[0].split(',').map(Number);
+    const bg = colour('GROUND');
+    for (const key of ['DIM', 'INK', 'FAINT']) {
+      const [r, g, b, a] = colour(key);
+      const rgb = [r, g, b].map((v, i) => Math.round(v * a + bg[i] * (1 - a)));
+      const ratio = (luminance(rgb) + 0.05) / (luminance(bg) + 0.05);
+      ok(file + ' ' + key + ' contrast', ratio >= (key === 'FAINT' ? 3 : 4.5), ratio.toFixed(2));
+    }
+    ok(file + ' reserves FAINT for strokes', src.split('\n').filter(line => line.includes('FAINT')).every(line => !line.replace(/strokeStyle = FAINT|FAINT = /g, '').includes('FAINT')));
+  }
+}
+
 
 head('the module loaded and has something to render');
 ok('EchoUI is exported', !!U);

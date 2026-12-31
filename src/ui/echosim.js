@@ -31,7 +31,7 @@
 'use strict';
 
 const W = 480, HT = 352, FRAME = 1000 / 30, R_WAVE = 0.225, RAD = Math.PI / 180;
-const INK = 'rgba(232,240,248,.94)', DIM = 'rgba(164,182,202,.92)', FAINT = 'rgba(148,168,190,.42)', LINE = 'rgb(94,234,212)', MARK = 'rgb(125,211,252)', GROUND = 'rgb(3,6,11)';
+const INK = 'rgba(232,240,248,.94)', DIM = 'rgba(164,182,202,.92)', FAINT = 'rgba(148,168,190,.56)', LINE = 'rgb(94,234,212)', MARK = 'rgb(125,211,252)', GROUND = 'rgb(3,6,11)';
 const SANS = '"DM Sans",system-ui,-apple-system,sans-serif', MONO = '"JetBrains Mono",ui-monospace,Menlo,monospace';
 const mod = (x, n) => ((x % n) + n) % n, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = x => 1 - Math.pow(1 - x, 3), wrap = a => mod(a + 180, 360) - 180;
 
@@ -239,11 +239,13 @@ function build(env) {
   const runs = () => sim().frozen !== true;
   function wake() { if (!raf && host && seen && !doc.hidden) raf = win.requestAnimationFrame(tick); }
   function tick(now) {
-    raf = 0; if (!host || !host.isConnected) return; const dt = last ? Math.min(100, now - last) : 16;
+    raf = 0; if (!host || !host.isConnected) return;
+    /* Match EchoView’s beat clock on slow frames without speeding up the probe glide. */
+    const elapsed = last ? Math.max(0, now - last) : 16, dt = Math.min(100, elapsed);
     if (now - drew < Math.max(FRAME - 4, cost * 2)) { wake(); return; }
     last = now; drew = now;
     if (glide) { glide.k = Math.min(1, glide.k + dt / 900); const k = ease(glide.k), a = glide.from, b = glide.to; place({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, rotate: a.rotate + wrap(b.rotate - a.rotate) * k, tilt: a.tilt + (b.tilt - a.tilt) * k, rock: a.rock + (b.rock - a.rock) * k }); if (glide.k === 1) glide = null; }
-    if (runs()) t = mod(t + dt / 1000 / (beat().beatSec || 0.8), 60);
+    if (runs()) t = mod(t + Math.min(250, elapsed) / 1000 / (beat().beatSec || 0.8), 60);
     draw(); if (runs() || glide || dirty || waiting()) wake(); else last = 0;
   }
   function measure() { if (!host) return; const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(win.devicePixelRatio || 1, 2); if (w && h && (w !== box.w || h !== box.h || dpr !== box.dpr)) { box = { w, h, dpr }; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); } dirty = true; if (w && h) draw(); }
