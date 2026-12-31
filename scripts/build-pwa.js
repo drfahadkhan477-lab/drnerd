@@ -1034,14 +1034,20 @@ step('lift the pen\'s library out of the app code', () => {
    stays names the file (LAB_SRC), and mountPractice() loads it the first time
    the Lab is drawn. Physio, RhythmsExtra and FSRS, which the modules read as they
    load, stay in app.js and run first. */
+/* A stylesheet carried by a script: it adds the sheet at the end of the head as it runs. */
+const sheetScript = (name, css) => `\n(function(){var s=document.createElement('style');s.setAttribute('data-sheet',${JSON.stringify(name)});s.textContent=${JSON.stringify(require('./css-docs.js').stripCssDocs(css, true))};document.head.appendChild(s);})();\n`;
 const LAB_FILES = ['heartsounds', 'tracings', 'strips', 'heartmap', 'drill', 'progress', 'items', 'ui'];
 step('lift the Practice Lab out of the app code', () => {
   const block = LAB_FILES.map(f => fs.readFileSync(path.join(ROOT, 'src', 'lab', f + '.js'), 'utf8')).join('\n');
   const at = appCode.indexOf(block);
   if (at < 0 || appCode.indexOf(block, at + 1) >= 0) throw new Error('the Lab\'s modules are not in the app code exactly once, in the page\'s order');
-  psw.lab = 'vendor/lab-' + crypto.createHash('sha256').update(block).digest('hex').slice(0, 12) + '.js';
   /* Without their comments, as the modules that stay are shipped (step 3.75), and still a script that compiles. */
-  const lean = require('./strip-comments.js').strip(block);
+  /* The Lab's own sheet goes with them: every rule in it is under .plab, which no other sheet but tokens.css names. */
+  const css = fs.readFileSync(path.join(ROOT, 'app/css/practice.css'), 'utf8'), cat = html.indexOf(css);
+  if (cat < 0 || html.indexOf(css, cat + 1) >= 0) throw new Error('app/css/practice.css is not in the page exactly once');
+  html = html.slice(0, cat) + html.slice(cat + css.length);
+  const lean = require('./strip-comments.js').strip(block) + sheetScript('lab', css);
+  psw.lab = 'vendor/lab-' + crypto.createHash('sha256').update(lean).digest('hex').slice(0, 12) + '.js';
   new (require('vm').Script)(lean, { filename: psw.lab });
   psw.labBytes = Buffer.from(lean, 'utf8');
   appCode = appCode.slice(0, at) + `window.LAB_SRC=${JSON.stringify(psw.lab)};` + appCode.slice(at + block.length);
@@ -1104,6 +1110,8 @@ step('lift the cycle\'s diagrams and the 12-lead out of the app code', () => {
    The reader's own textbook goes the same way: its screen is opened from one button (loadBook in the page).
    So does the Settings sheet, opened by a tap (openSettings() in the page): it made the room that the notes' own storage
    (src/core/refstore.js), which the first draw needs, took in app.js.
+   So do the mechanical heart's controller, which Home asks for when it first shows that heart (its viewer and model were
+   files already); the voice session, asked for when the card that offers one is drawn; and the self-test (#selftest).
    The lift takes the module only as it is in src/, so a step that edited it
    after its mesh was baked stops the build here. */
 const onDemandModules = {
@@ -1115,6 +1123,9 @@ const onDemandModules = {
   heart3d: ['src/core/heart3d.js'],
   book: ['src/core/bookshelf.js', 'src/core/figureshelf.js', 'src/app/bookscreen.js'],
   settings: ['src/app/settings.js'],
+  medical: ['src/ui/medicalheart.js'],
+  voice: ['src/core/voicemode.js', 'src/app/voice.js'],
+  selftest: ['src/app/selftest.js'],
 };
 const onDemandStyles = { echo: 'app/css/echo.css' };
 for (const [bundle, modules] of Object.entries(onDemandModules)) {
@@ -1127,7 +1138,7 @@ for (const [bundle, modules] of Object.entries(onDemandModules)) {
       const css = fs.readFileSync(path.join(ROOT, onDemandStyles[bundle]), 'utf8'), cat = html.indexOf(css);
       if (cat < 0 || html.slice(cat + css.length, cat + css.length + 8) !== '</style>') throw new Error(onDemandStyles[bundle] + ' is not the last sheet in the page');
       html = html.slice(0, cat) + html.slice(cat + css.length);
-      lean += `\n(function(){var s=document.createElement('style');s.setAttribute('data-sheet',${JSON.stringify(bundle)});s.textContent=${JSON.stringify(require('./css-docs.js').stripCssDocs(css, true))};document.head.appendChild(s);})();\n`;
+      lean += sheetScript(bundle, css);
       new (require('vm').Script)(lean, { filename: bundle });
     }
     psw[bundle] = 'vendor/' + bundle + '-' + crypto.createHash('sha256').update(lean).digest('hex').slice(0, 12) + '.js';
@@ -1496,6 +1507,9 @@ fs.writeFileSync(path.join(DIST, psw.claude), psw.claudeBytes);
 fs.writeFileSync(path.join(DIST, psw.heart3d), psw.heart3dBytes);
 fs.writeFileSync(path.join(DIST, psw.book), psw.bookBytes);
 fs.writeFileSync(path.join(DIST, psw.settings), psw.settingsBytes);
+fs.writeFileSync(path.join(DIST, psw.medical), psw.medicalBytes);
+fs.writeFileSync(path.join(DIST, psw.voice), psw.voiceBytes);
+fs.writeFileSync(path.join(DIST, psw.selftest), psw.selftestBytes);
 /* perfect-freehand's too: it carries no notice in the file, so the licence is the notice. */
 fs.copyFileSync(path.join(ROOT, 'docs', 'vendor', 'perfect-freehand', 'LICENSE'), path.join(DIST, 'vendor', 'perfect-freehand-LICENSE.txt'));
 
@@ -1693,7 +1707,7 @@ const CONTENT = 'accsap-content-' + CONTENT_V;
    So: the files the app genuinely cannot start without are precached
    atomically and any failure is a real failure. Everything else is cached
    best-effort, one request at a time, and a miss is shrugged off. */
-const PRECACHE  = ['.', 'index.html', 'app.js', 'manifest.webmanifest', ${JSON.stringify(psw.name)}, ${JSON.stringify(psw.css)}, ${JSON.stringify(psw.pf)}, ${JSON.stringify(psw.lab)}, ${JSON.stringify(psw.circ)}, ${JSON.stringify(psw.wig)}, ${JSON.stringify(psw.echo)}, ${JSON.stringify(psw.claude)}, ${JSON.stringify(psw.heart3d)}, ${JSON.stringify(psw.book)}, ${JSON.stringify(psw.settings)}, ${JSON.stringify(echoAssets.map(([n]) => 'echo/' + n)).slice(1, -1)}${NO_CONTENT ? '' : ", 'content/questions.json'"}];
+const PRECACHE  = ['.', 'index.html', 'app.js', 'manifest.webmanifest', ${JSON.stringify(psw.name)}, ${JSON.stringify(psw.css)}, ${JSON.stringify(psw.pf)}, ${JSON.stringify(psw.lab)}, ${JSON.stringify(psw.circ)}, ${JSON.stringify(psw.wig)}, ${JSON.stringify(psw.echo)}, ${JSON.stringify(psw.claude)}, ${JSON.stringify(psw.heart3d)}, ${JSON.stringify(psw.book)}, ${JSON.stringify(psw.settings)}, ${JSON.stringify(psw.medical)}, ${JSON.stringify(psw.voice)}, ${JSON.stringify(psw.selftest)}, ${JSON.stringify(echoAssets.map(([n]) => 'echo/' + n)).slice(1, -1)}${NO_CONTENT ? '' : ", 'content/questions.json'"}];
 /* Which bucket a precached URL belongs in. questions.json is precached because
    the app cannot start without it, and content-versioned because that is what
    it is — so install writes it to CONTENT while the shell files go to SHELL.
@@ -2075,7 +2089,7 @@ try {
 if (PUBLIC && process.argv.includes('--public-inventory')) {
   const files = ['index.html', 'app.js', 'sw.js', 'manifest.webmanifest', '_headers',
     ...manifest.icons.map(icon => icon.src),
-    psw.name, psw.css, psw.pf, psw.lab, psw.circ, psw.wig, psw.echo, psw.claude, psw.heart3d, psw.book, psw.settings,
+    psw.name, psw.css, psw.pf, psw.lab, psw.circ, psw.wig, psw.echo, psw.claude, psw.heart3d, psw.book, psw.settings, psw.medical, psw.voice, psw.selftest,
     'vendor/photoswipe-LICENSE.txt', 'vendor/perfect-freehand-LICENSE.txt',
     ...SCAN_FILES.map(name => 'heart-scan/' + name),
     ...fontAssets.map(([name]) => 'fonts/' + name),

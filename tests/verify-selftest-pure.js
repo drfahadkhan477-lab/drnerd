@@ -167,8 +167,8 @@ const run = (w, name) => w.S.ST_CHECKS.find(c => c[0] === name)[1]();
   head('the page keeps the names, and hands the module every part it asks for');
   {
     const app = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
-    const lines = ['function runSelfTest(){ return SelfTest.runSelfTest(); }', 'async function openSelfTest(){ return SelfTest.openSelfTest(); }', 'function closeSelfTest(){ return SelfTest.closeSelfTest(); }'];
-    ok('the three are one line each into the module, the module handed its env once', lines.every(l => app.split(l).length === 2) && app.split('SelfTest.use(SELF_TEST_ENV);').length === 2);
+    const lines = ['function runSelfTest(){ return Lazy.runSelfTest(SELF_TEST_ENV); }', 'async function openSelfTest(){ return Lazy.openSelfTest(SELF_TEST_ENV,m=>toast(m)); }', 'function closeSelfTest(){ return Lazy.closeSelfTest(); }'];
+    ok('the three are one line each into the load that brings the module and hands it its env (verify-lazy-pure)', lines.every(l => app.split(l).length === 2) && app.split('SelfTest.use(').length === 1);
     const slot = app.indexOf('@@SLOT[src:src/app/selftest.js]@@'), env = app.indexOf('const SELF_TEST_ENV={');
     ok('the module is slotted once, before the env and the names', app.split('@@SLOT[src:src/app/selftest.js]@@').length === 2 && slot >= 0 && slot < env && lines.every(l => env < app.indexOf(l)));
     const asked = [...new Set([...MOD.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();

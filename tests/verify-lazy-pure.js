@@ -13,13 +13,15 @@
  *     without PF_SRC;
  *   - circulation(): null and nothing added without CIRC_SRC; else one load, kept in env.circLibP and handed to every
  *     ask; a failure removes the script and clears env.circLibP;
- *   - wiggers(), heart3d() and book(): true at once when the library is there; false without its file; else one load, true when
+ *   - wiggers(), heart3d(), book(), settings(), medical(), voice() and selftest(): true at once when the library is there; false without its file; else one load, true when
  *     the library came with it, false when it failed, and a failed load asked again;
  *   - fig(): PhotoSwipe at once when it is there; a rejection without PSW_SRC; else its script and its stylesheet (the
  *     link marked data-psw, not added again when the page has one), one load for every ask, the viewer when both arrive,
  *     a rejection that says it could not be loaded, and a failed load asked again;
  *   - claude(): ApexClaude at once when it is there; else one script for CLAUDE_SRC, the adapter when it came, and a
  *     rejection that says to try again, with the script removed and the next ask loading afresh;
+ *   - medicalHeart(): the module when it is there; else a stand-in that loads it once when Home wants the heart, calls Home's
+ *     sync again when it has come or failed, passes the monitor's samples on, and tries a failed load again on a new Home;
  *   - the page: each of its six names is one line into the module, declared once; the module is written into the page
  *     once, above `var AMBIENT` (which asks for Wiggers and the 3D heart as the script loads); LAZY_ENV, read from the
  *     page and run, reaches the page's repaintAll and its circLibP; and the page keeps none of the loads' own state or
@@ -106,7 +108,8 @@ const outcome = p => p && typeof p.then === 'function'
     ok('a failure removes the script and clears env.circLibP, so the next drawing asks again', f.scripts()[0].removed && env2.circLibP === null && f.L.circulation(env2) !== p && f.scripts().length === 2, J([f.scripts()[0].removed, env2.circLibP]));
   }
 
-  for (const [name, lib, src] of [['wiggers', 'Wiggers', 'WIG_SRC'], ['heart3d', 'Heart3D', 'HEART3D_SRC'], ['book', 'BookScreen', 'BOOK_SRC'], ['settings', 'SettingsScreen', 'SETTINGS_SRC']]) {
+  for (const [name, lib, src] of [['wiggers', 'Wiggers', 'WIG_SRC'], ['heart3d', 'Heart3D', 'HEART3D_SRC'], ['book', 'BookScreen', 'BOOK_SRC'], ['settings', 'SettingsScreen', 'SETTINGS_SRC'],
+    ['medical', 'MedicalHeart', 'MEDICAL_SRC'], ['voice', 'VoiceSession', 'VOICE_SRC'], ['selftest', 'SelfTest', 'SELFTEST_SRC']]) {
     head(`${name}(): ${lib}`);
     const there = world({ [lib]: {}, [src]: 'vendor/x.js' });
     ok('true at once when it is there, and nothing added', (await outcome(there.L[name]())).v === true && there.added.length === 0);
@@ -173,6 +176,43 @@ const outcome = p => p && typeof p.then === 'function'
     ok('a script that loads no adapter is a rejection asking to try again; it is removed and the next ask loads afresh', got.err === 'Could not load the Claude adapter. Try again.' && f.scripts()[0].removed && f.scripts().length === 2, J(got));
   }
 
+  head('medicalHeart(): what Home holds until the mechanical heart is here');
+  {
+    const real = { sample: (...a) => log.push('sample ' + a), draw: t => log.push('draw ' + t) }, log = [];
+    ok('the module itself when it is there', world({ MedicalHeart: real }).L.medicalHeart() === real);
+    const w = world({ MEDICAL_SRC: 'vendor/m.js' }), m = w.L.medicalHeart(), panel = {}, again = () => log.push('sync'), cfg = {};
+    m.sample('nsr', 1, 2); m.draw(3);
+    ok('before it is, a sample and a frame are let go, and nothing is loaded for them', log.length === 0 && w.added.length === 0);
+    m.sync(null, cfg, true, false, again); m.sync(panel, cfg, false, false, again); const idle = [w.added.length, panel.hidden];
+    m.sync(panel, undefined, true, false, again);
+    ok('nothing is loaded with no panel, a heart not wanted, or no asset', J(idle) === J([0, true]) && w.added.length === 0, J(idle));
+    m.sync(panel, cfg, true, false, again); m.sync(panel, cfg, true, false, again);
+    ok('the first sync that wants the heart loads its file, once, and shows its place', w.scripts().length === 1 && w.scripts()[0].src === 'vendor/m.js' && panel.hidden === false && log.length === 0, J(w.scripts().map(s => s.src)));
+    w.ctx.MedicalHeart = real; fire(w.scripts()[0], 'load'); await settle();
+    ok('Home\'s own sync is called again, once, when it has come', J(log) === J(['sync']) && m.failed(panel) === false, J(log));
+    log.length = 0; m.sample('nsr', 1, 2); m.draw(3);
+    ok('and the monitor, still holding the stand-in\'s two, reaches the module', J(log) === J(['sample nsr,1,2', 'draw 3']) && w.L.medicalHeart() === real, J(log));
+    const f = world({ MEDICAL_SRC: 'vendor/m.js' }), n = f.L.medicalHeart(), p1 = {}, p2 = {}; let calls = 0;
+    const sync = () => { calls++; n.sync(p1, cfg, true, false, sync); };
+    sync(); fire(f.scripts()[0], 'error'); await settle(); await settle();
+    ok('a load that failed is said of that panel, and Home\'s next sync does not load it again', calls === 2 && f.scripts().length === 1 && n.failed(p1) === true && n.failed(p2) === false && n.failed(null) === false, J([calls, f.scripts().length]));
+    n.sync(p2, cfg, true, false, () => {});
+    ok('a Home drawn afresh asks for it again', f.scripts().length === 2);
+  }
+
+  head('inspectEngine() and the self-test, once their files are here');
+  {
+    const said = [], say = m => said.push(m), w = world({ MEDICAL_SRC: 'vendor/m.js', SELFTEST_SRC: 'vendor/s.js' }), log = [];
+    const p = w.L.inspectEngine('IE', say); w.ctx.MedicalHeart = { inspect: env => log.push('inspect ' + env) }; fire(w.scripts()[0], 'load'); await outcome(p); w.L.inspectEngine('IE', say);
+    ok('the engine is inspected when the heart has come, and at once after', J(log) === J(['inspect IE', 'inspect IE']) && w.scripts().length === 1, J(log));
+    log.length = 0; w.L.closeSelfTest(); const o = w.L.openSelfTest('SE', say);
+    w.ctx.SelfTest = { use: env => log.push('use ' + env), openSelfTest: () => log.push('open'), runSelfTest: () => 'ROWS', closeSelfTest: () => log.push('close') };
+    fire(w.scripts()[1], 'load'); await outcome(o); const rows = await outcome(w.L.runSelfTest('SE')); w.L.closeSelfTest();
+    ok('the self-test is handed its env before it opens or runs, its rows given back, and closed only where it is there', J(log) === J(['use SE', 'open', 'use SE', 'close']) && rows.v === 'ROWS' && said.length === 0, J([log, rows]));
+    const f = world({ MEDICAL_SRC: 'vendor/m.js', SELFTEST_SRC: 'vendor/s.js' }), a = f.L.inspectEngine('IE', say), b = f.L.openSelfTest('SE', say); f.scripts().forEach(s => fire(s, 'error')); await outcome(a); await outcome(b);
+    ok('or each says that it did not load', J(said) === J(['The heart did not load. Try again.', 'The self-test did not load. Try again.']), J(said));
+  }
+
   head('openSettings()');
   {
     const log = [], sheet = { openSettings: (env, s) => { log.push('open ' + env + ' ' + s); } }, say = m => log.push(m), took = () => log.splice(0).join();
@@ -204,10 +244,11 @@ const outcome = p => p && typeof p.then === 'function'
       vm.runInContext('let circLibP="page";\nfunction repaintAll(){ calls.push("repaintAll"); }\n' + envLine.replace(/^const /, 'var ') + '\nLAZY_ENV.repaintAll(); var before=LAZY_ENV.circLibP; LAZY_ENV.circLibP="set"; [before, circLibP];', c);
       return J(vm.runInContext('[before, circLibP, calls]', c)); } catch (err) { return 'THREW ' + err.message; } })();
     ok('LAZY_ENV, read from the page and run, reaches the page\'s repaintAll and reads and writes its circLibP', ran === J(['page', 'set', ['repaintAll']]), ran);
-    const KEYS = ['repaintAll', 'circLibP'];
+    const KEYS = ['repaintAll', 'circLibP'], VOICE = ['VOICE_SR', 'toast'];   // VOICE: startVoice() and voiceAvailable() are handed VOICE_ENV
+    const voiceEnv = (page.match(/const VOICE_ENV=\{[\s\S]*?\};\n/) || [''])[0];
     const asked = [...new Set([...MODULE.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
-    ok('every part the module asks of env, the page\'s env gives, and it gives nothing more', J(asked) === J(KEYS.slice().sort()) && KEYS.every(k => envLine.includes(k)), J(asked));
-    const GONE = ['inkLibP', 'wigLibP', 'figLibP', 'heart3dLibP', 'claudeLoading', 'window.PF_SRC', 'window.WIG_SRC', 'window.PSW_SRC', 'window.PSW_CSS', 'window.CLAUDE_SRC', 'window.HEART3D_SRC', 'bookLibP', 'window.BOOK_SRC', 'settingsLibP', 'window.SETTINGS_SRC'];
+    ok('every part the module asks of env, the page\'s env gives, and it gives nothing more', J(asked) === J(KEYS.concat(VOICE).sort()) && KEYS.every(k => envLine.includes(k)) && VOICE.every(k => voiceEnv.includes(k + ':') && !envLine.includes(k)), J(asked));
+    const GONE = ['inkLibP', 'wigLibP', 'figLibP', 'heart3dLibP', 'claudeLoading', 'window.PF_SRC', 'window.WIG_SRC', 'window.PSW_SRC', 'window.PSW_CSS', 'window.CLAUDE_SRC', 'window.HEART3D_SRC', 'bookLibP', 'window.BOOK_SRC', 'settingsLibP', 'window.SETTINGS_SRC', 'window.MEDICAL_SRC', 'window.VOICE_SRC', 'window.SELFTEST_SRC'];
     ok('the page keeps none of the loads\' own state, nor the file names they read', GONE.every(t => count(t) === 0), GONE.filter(t => count(t)).join(' '));
     ok('and keeps circLibP, which verify-pwa reads from inside the page', count('let circLibP=null') === 1);
   }

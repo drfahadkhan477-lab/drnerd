@@ -33,7 +33,7 @@ It is not the Rhythm Lab (the `lab` screen, live traces to explore); it is the
   empty `#plabRoot`, and `mountPractice()` hands it to `LabUI.mount()` after every draw
   and calls `LabUI.unmount()` when any other screen is drawn, which stops a heart sound
   that is playing.
-- `app/css/practice.css` styles it. Every class and id starts `plab-`, so Systole's own
+- `app/css/practice.css` styles it (in the split build it travels in the Lab's own file, `vendor/lab-*.js`). Every class and id starts `plab-`, so Systole's own
   `.btn`, `.chip` and `.card` never reach it, and its colours are Systole's theme
   tokens: it follows the theme chosen, light or dark, palette by palette.
 - Its keys (1 to 9 answer, Enter or n goes on, p plays, Escape goes back to the Lab's

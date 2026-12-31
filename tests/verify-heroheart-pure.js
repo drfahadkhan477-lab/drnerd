@@ -190,7 +190,7 @@ head('Home starts only the selected renderer');
     heroMon: null, heroHeart3d: null, pearlTrace: null, heroRotateTimer: null,
     document: { visibilityState: 'visible', getElementById: id => ({ heroMedicalHeart: panel, heroHeart3dSlot: slot })[id] },
     window: { HERO_MEDICAL_ASSET: {}, prepareHeroMesh: callback => { waiting = callback; } },
-    MedicalHeart: { sync() {}, failed: target => target === panel && failedModel },
+    Lazy: { medicalHeart: () => ({ sync() {}, failed: target => target === panel && failedModel }) },
     Wallpaper: { sync() {} }, homeWallpaper: () => 'none', themeIsDark: () => false,
     matchMedia: () => ({ matches: false }), apexIsFull: () => false, prefersSteampunk: () => mechanical,
     HomeScreen: require('../src/app/home.js').HomeScreen, clearInterval,
@@ -402,6 +402,7 @@ head('the page keeps each name as one line over HERO_ENV (part 7t)');
   ok('and the page keeps the lets the browser suites read and set', /\nlet heroMon=null, heroHeart3d=null, heroHeart3dCanvas=null, heroRotateTimer=null, heroCurrentKind=null, heroCutaway=false;/.test(page) && /\nlet heroLesion=/.test(page) && first > 0);
   /* HERO_ENV, read from the page and run over page names declared here. */
   const c = { calls: [] };
+  c.Lazy = { medicalHeart: () => c.MedicalHeart };
   vm.createContext(c);
   const names = ['S', 'duoView', 'RHYTHMS', 'PHYSIO_LESIONS', 'CHAPTERS', 'POOL', 'CH_COLORS', 'ECGMonitor', 'HeroRhythm', 'MedicalHeart', 'heroLesion', 'heroCutaway', 'heroMon', 'heroHeart3d', 'heroRotateTimer', 'heroCurrentKind'];
   const fns = ['applyHeroLesion', 'loadCirculation', 'mountPearlCurrent', 'pearlWatch', 'mountBullseye', 'duoShow', 'syncHomeMotion', 'heroRhythm', 'paintHeroLabel', 'setHeroBeatRate', 'paintHeroScanCredit', 'masteryFor', 'cssColor', 'themeIsDark', 'e'];
