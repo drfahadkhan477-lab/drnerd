@@ -10,7 +10,7 @@ For offline access or a branch snapshot, choose **Code → Download ZIP** on tha
 
 [Detailed roadmap notes](ROADMAP-NOTES.md) · [Handoff rules](#claim-and-hand-off-work) · [Work to pick up](#work-to-pick-up) · [Shell map](SHELL-MAP.md)
 
-[Development dashboard](DEVELOPMENT-DASHBOARD.md) · [Development skills](DEVELOPMENT-SKILLS.md)
+[Development dashboard](DEVELOPMENT-DASHBOARD.md) · [Development skills](DEVELOPMENT-SKILLS.md) · [Apex gates](APEX-WORKFLOW.md)
 
 ## Picking up work
 
@@ -62,7 +62,7 @@ The models below are recommendations for Codex.
 
 | Work | Where to continue | Model and effort |
 | --- | --- | --- |
-| A3 grounded Apex evaluation | The synthetic runner and offline scoring are merged through [#399](https://github.com/drfahadkhan477-lab/drnerd/pull/399). Use the [evaluation guide](APEX.md) to collect and grade bounded live samples with the approved provider budget. | GPT-6.2 Sol High for the runner and checks. GPT-6.2 Astra Extra high for rubric or evidence judgments. |
+| A3 grounded Apex evaluation | The synthetic runner and offline scoring are merged through [#399](https://github.com/drfahadkhan477-lab/drnerd/pull/399). Offline work is open now, as gate 1 of the [Apex gates](APEX-WORKFLOW.md). Live samples are not: they wait for the owner's key and request limit, and then follow the [evaluation guide](APEX.md). | GPT-6.2 Sol High for the runner and checks. GPT-6.2 Astra Extra high for rubric or evidence judgments. |
 | A2 Gemini cache measurement | Prompt ordering and cached-token reporting are merged through [#410](https://github.com/drfahadkhan477-lab/drnerd/pull/410) and [#400](https://github.com/drfahadkhan477-lab/drnerd/pull/400). Run the report on saved reviews that include the provider's cached-token counts. Savings are unmeasured in the sample documented in the roadmap. | GPT-6.2 Sol Medium for the CLI. GPT-6.2 Sol High for measurement design. |
 | A1 provider seam, then A4–A6 | A1 remains separate from measurement. Use the F9 decision in the [roadmap](ROADMAP-NOTES.md) for provider and data-use context. Reassess citation and retrieval work after the A3 results. A6 is built (`scripts/notes-batch.js`): the owner runs it with their key on their notes, then reviews the audit and signs the drafts. | GPT-6.2 Astra High for adapters, grounding, and retrieval. |
 | Home, Pearl, and D5 | The live heart stays on Home. [#460](https://github.com/drfahadkhan477-lab/drnerd/pull/460) settled D5's rule that controls clear text at rest. The design plan's hero, physiology, placement, palette and heart-texture items are done (DESIGN-PLAN.md); H4's live 3D shipped off by default. E5 still needs physical iPad battery readings: they set the frame budget and H4's default, and B5 still needs its iPad session. | GPT-6.1 Terra High for visual checks. GPT-6.2 Sol Medium for E5 measurements. |

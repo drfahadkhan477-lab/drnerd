@@ -5,9 +5,14 @@ Open the trusted repository root in Codex or Claude Code with Node 24 and npm on
 | Skill | Try this request |
 | --- | --- |
 | systole-apex-review | Check whether the conflicting-notes case could pass with an unsupported citation. Stay offline. |
+| systole-apex-task | Carry out this approved Apex change and hand it over for review. |
+| systole-apex-audit | Review PR 906 against its acceptance criteria. Do not edit. |
+| systole-apex-retrieval | Check with invented passages that a "not" passage is found beside its opposite. |
 | systole-ipad-review | Check a new CSS selector against the iPad floor and identify the fallback test. |
 | systole-physiology-review | Compare one circulation finding against normal and identify the evidence for its expected range. |
 | systole-design-review | Critique Home against DESIGN.md named rules. Do not redesign. |
+
+[How Apex work is gated](APEX-WORKFLOW.md) says who uses the three Apex work skills, and when.
 
 The skill folders live under `.agents/skills/`. Codex reads that directory. Each skill folder under `.claude/skills/` is a symlink to the same folder, so Claude Code loads the same tree. Edit `.agents/skills/`. A Windows checkout needs Git symlinks. `.claude/skills/README.md` records how to use the skills on Systole.
 

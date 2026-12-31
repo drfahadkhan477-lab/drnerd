@@ -6,6 +6,7 @@ Claude Code loads the same tree. Edit the files under `.agents/skills/`.
 A Windows checkout needs Git symlinks (`git config core.symlinks true`);
 without them the Claude Code paths are plain files and those skills do not load.
 
+`systole-apex-task`, `systole-apex-audit`, `systole-apex-retrieval`,
 `systole-apex-review`, `systole-ipad-review`, `systole-physiology-review` and
 `systole-design-review` are written for this repository.
 
