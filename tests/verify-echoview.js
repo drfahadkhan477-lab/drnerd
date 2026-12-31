@@ -326,6 +326,10 @@ const HELPERS = () => {
       const got = await page.evaluate(() => { document.querySelector('.echo-get').scrollIntoView({ block: 'center' }); return [...document.querySelectorAll('.echo-view dd')].map(el => Math.round(el.getBoundingClientRect().width)); });
       ok(`${name}: Getting this view's values have room to read`, got.length >= 5 && Math.min.apply(null, got) >= 140, J(got));
     }
+    /* verify-homepager holds the way back's place on an 11-inch iPad; the wider dashboard's own rules begin past that. */
+    await resized(page, 1366, 1024); await page.evaluate(() => { document.getElementById('app').scrollTop = 0; }); await quiet(page); await atRest(page, { grace: 0 });
+    const large = await page.evaluate(() => { const box = q => document.querySelector('.echo-studio ' + q).getBoundingClientRect(), b = box('.sb-back'), t = box('h1'); return { left: Math.round(b.left - t.left), under: Math.round(t.top - b.bottom), play: Math.round(box('.echo-play').bottom), picture: Math.round(box('.echo-screen').width) }; });
+    ok('a 13-inch iPad on its side: the way back is over the heading, at its left, and Play is on the first screen', Math.abs(large.left) <= 4 && large.under >= 0 && large.play <= 1024 && large.picture > 600, J(large));
     await resized(page, 1180, 500); await page.evaluate(() => { document.getElementById('app').scrollTop = 0; }); await quiet(page); await atRest(page, { grace: 0 });
     const short = await page.evaluate(() => { const r = document.querySelector('.echo-screen').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; });
     ok('a short landscape window keeps a usable live picture', short.w >= 200 && short.h >= 140, J(short));
@@ -390,7 +394,7 @@ const HELPERS = () => {
       const chose = await SystoleEchoStudio.selectDisease('as');
       await __echo.comes({ id: 'as' });
       const after = __echo.st().shown;
-      const heading = document.querySelector('.echo-studio h2') && document.querySelector('.echo-studio h2').textContent;
+      const heading = document.querySelector('.echo-notes h2') && document.querySelector('.echo-notes h2').textContent;
       const badView = await SystoleEchoStudio.selectView('ivc');
       const view = await SystoleEchoStudio.selectView('a5c');
       await __echo.comes({ view: 'a5c' });
@@ -538,6 +542,21 @@ const HELPERS = () => {
   await alone({ viewport: { width: 1920, height: 1080 }, reducedMotion: 'reduce' }, async p => {
     await echo(p);
     const t = (await st(p)).t;
+    ok('the dashboard shows ten distinct illustrated views beside the scan', await p.evaluate(() => {
+      const icons = Array.from(document.querySelectorAll('.echo-windows .echo-window'));
+      return new Set(icons.map(icon => icon.innerHTML)).size === 10 &&
+        icons.every(icon => icon.getBoundingClientRect().left >= document.querySelector('.echo-screen').getBoundingClientRect().right);
+    }));
+    ok('at Full HD the monitor, view selector and notes share one row', await p.evaluate(() => {
+      const rect = q => document.querySelector(q).getBoundingClientRect();
+      const scan = rect('.echo-screen'), views = rect('.echo-windows'), notes = rect('.echo-notes');
+      return scan.width >= 900 && scan.right <= views.left && views.right <= notes.left &&
+        Math.abs(views.top - notes.top) < 2 && notes.right <= innerWidth;
+    }));
+    await p.getByRole('button', { name: 'More diagnoses' }).press('Enter');
+    ok('the diagnosis row advances from the keyboard without changing the case', await until(p, () =>
+      document.querySelector('.echo-list').scrollLeft > 0 && !document.querySelector('.echo-prev').disabled &&
+      document.querySelector('.echo-pick.on').textContent.trim() === 'Normal heart'));
     await p.locator('.echo-expand').click();
     await p.locator('.echo-wide-head select').selectOption('a4c');
     await p.getByRole('button', { name: 'Hide controls' }).click();
@@ -546,6 +565,9 @@ const HELPERS = () => {
     ok('the scan fills a full HD viewport and a change of view keeps the paused beat', hd && state.shown.view === 'a4c' && !state.playing && state.t === t);
     await p.getByRole('button', { name: 'Show controls' }).click();
     await p.keyboard.press('Escape');
+    ok('the landmark guide follows view changes in full screen', await p.evaluate(() =>
+      document.querySelector('.echo-landmarks').dataset.view === 'a4c' &&
+      document.querySelector('.echo-watch').textContent.includes('atrioventricular')));
     ok('Escape returns focus to Full screen and keeps the chosen view', await p.evaluate(() =>
       !document.querySelector('.echo-wide') && document.activeElement.matches('.echo-expand') && __echo.st().shown.view === 'a4c'));
   });

@@ -69,7 +69,7 @@ function html(state, icon) {
   const name = asking(state) ? 'Unknown heart' : d ? d.name : 'Normal heart';
   return '<div class="echo-ref-tab sim">' + root.EchoUI.diseaseListHtml(state.disease, asking(state), state) +
     '<div class="sim-rig"><section class="sim-machine" aria-label="Ultrasound machine"><header class="sim-bar"><span class="sim-name"><b' + (name.length > 34 ? ' class="sim-long"' : '') + '>' + esc(name) + '</b><span class="sim-tag">Simulated</span></span>' + key('names', '', s.names, 'Names') + key('freeze', '', s.frozen === true, freezeHtml(s.frozen === true, ic)) + root.EchoUI.expandHtml(ic) + '</header>' +
-    '<div class="sim-screen"></div><div class="sim-keys"><span class="echo-seg" role="group" aria-label="Picture">' + MODES.map(m => key('mode', m[0], s.mode === m[0], m[1])).join('') + '</span></div></section>' +
+    '<div class="sim-screen"></div><div class="sim-keys"><span class="echo-seg" role="group" aria-label="Picture">' + MODES.map(m => key('mode', m[0], s.mode === m[0], root.EchoUI.symbol(m[0]) + m[1])).join('') + '</span></div></section>' +
     '<section class="sim-patient" aria-label="Patient"><header class="sim-bar"><span class="sim-name"><b>Patient</b></span><span class="echo-seg" role="group" aria-label="Look from">' + key('look', 'front', null, 'Front') + key('look', 'side', null, 'Left side') + '</span>' + key('inside', '', s.inside, 'See inside') + '</header>' +
     '<div class="sim-room"><p class="sim-wait" role="status">Bringing in the patient…</p></div><div class="sim-keys"><span class="echo-seg sim-sites" role="group" aria-label="Put the probe at">' + SITES.map(w => key('site', w[0], false, w[1])).join('') + '</span></div></section></div>' +
     '<section class="sim-coach" aria-label="Finding the view"><div class="sim-meter"><b class="sim-score"></b><div class="sim-gauge" aria-hidden="true"><i></i></div></div>' +
@@ -83,7 +83,7 @@ function html(state, icon) {
 }
 
 /* ── finding a view ── */
-const bestHtml = (s, v) => s.best[v] === undefined ? '' : ' <span class="sim-best" aria-label="best score ' + s.best[v] + ' of 100">' + s.best[v] + '</span>', goalLabel = (s, v) => NAMES[v] + bestHtml(s, v);
+const bestHtml = (s, v) => s.best[v] === undefined ? '' : ' <span class="sim-best" aria-label="best score ' + s.best[v] + ' of 100">' + s.best[v] + '</span>', goalLabel = (s, v) => NAMES[v] + root.EchoUI.windowIcon(v) + bestHtml(s, v);
 const aim = s => s.goal ? 'Find: ' + NAMES[s.goal] : 'Free scan';
 function next(s) { const all = Object.keys(NAMES), i = all.indexOf(s.goal), on = all.slice(i + 1).concat(all.slice(0, Math.max(0, i))); return on.find(v => s.best[v] === undefined) || on[0]; }
 /* Which way on the body a direction points, in a sonographer's words. */
@@ -103,15 +103,15 @@ function cue(skin, axes, pose, t) {
   const V = root.EchoVolume, B = root.EchoBody, m = V.match(skin, axes, t), sees = root.Echo.VIEWS.find(v => v.id === t.id);
   /* The plane can be right and the picture too shallow to hold it. What the same probe shows at the depth the machine opens at is
      what the view is for, so a structure of it that is cut off now is asked for, and the view is not found until it is there. */
-  if (m.score >= HOLD) { const deep = cropped(skin, axes, pose.depth); if (deep) return { score: m.score, done: false, text: 'The probe is right, and the picture is too shallow for ' + deep.names + '. Increase the depth to about ' + deep.to + ' cm.' }; }
+  if (m.score >= HOLD) { const deep = cropped(skin, axes, pose.depth); if (deep) return { score: m.score, done: false, dial: 'depth', direction: 1, text: 'The probe is right, and the picture is too shallow for ' + deep.names + '. Increase the depth to about ' + deep.to + ' cm.' }; }
   if (m.score >= HOLD) return { score: m.score, done: true, text: 'That is the view. Look for ' + sees.sees.slice(0, 4).join(', ') + '.' };
-  const out = text => ({ score: m.score, done: false, text });
+  const out = (text, dial, direction) => ({ score: m.score, done: false, text, dial, direction });
   if (!m.window || m.from > 2.6) return out('Slide the probe to the ring.');
   const v = B.vec, want = B.hold(skin, pose.x, pose.y, v.add(t.aim, axes.at, -1), t.index), turn = wrap(want.rotate - pose.rotate), tilt = want.tilt - pose.tilt, rock = want.rock - pose.rock;
-  if (Math.abs(turn) > 9) return out('Turn the probe ' + (turn > 0 ? 'clockwise' : 'anticlockwise') + ' about ' + Math.round(Math.abs(turn) / 5) * 5 + '°.');
+  if (Math.abs(turn) > 9) return out('Turn the probe ' + (turn > 0 ? 'clockwise' : 'anticlockwise') + ' about ' + Math.round(Math.abs(turn) / 5) * 5 + '°.', 'rotate', turn);
   const step = (k, by) => { const q = Object.assign({}, pose); q[k] += by > 0 ? 8 : -8; return v.add(B.aim(skin, q).beam, axes.beam, -1); };
-  if (Math.abs(tilt) > 4 && Math.abs(tilt) >= Math.abs(rock) * 0.7) return out('Tilt the beam toward ' + toward(step('tilt', tilt)) + ', about ' + Math.max(5, Math.round(Math.abs(tilt) / 5) * 5) + '°.');
-  if (Math.abs(rock) > 6) return out('Rock the beam toward ' + toward(step('rock', rock)) + ', about ' + Math.max(5, Math.round(Math.abs(rock) / 5) * 5) + '°.');
+  if (Math.abs(tilt) > 4 && Math.abs(tilt) >= Math.abs(rock) * 0.7) return out('Tilt the beam toward ' + toward(step('tilt', tilt)) + ', about ' + Math.max(5, Math.round(Math.abs(tilt) / 5) * 5) + '°.', 'tilt', tilt);
+  if (Math.abs(rock) > 6) return out('Rock the beam toward ' + toward(step('rock', rock)) + ', about ' + Math.max(5, Math.round(Math.abs(rock) / 5) * 5) + '°.', 'rock', rock);
   if (m.lost) return out('Part of the fan is behind a rib. Slide a little up or down into the space.');
   return out('Nearly there. Slide the probe a little toward the middle of the ring.');
 }
@@ -156,7 +156,7 @@ function build(env) {
       ctx.fillStyle = MARK; ctx.beginPath(); ctx.arc(X(0) + 13, Y(0) + 6, 3.4, 0, 7); ctx.fill();      // the index mark, on the side it is on
       const lost = [-0.55, -0.3, 0, 0.3, 0.55].map(a => V.stopped(skin, axes, V.ray(axes, a), a)), off = lost.filter(q => q === 2).length > 2, bone = lost.filter(q => q === 1).length;
       if (off) put('No contact', w / 2, fy + fh * 0.5, '600 14px ' + SANS, INK, 'center'); else if (bone > 2) put('Rib shadow', w / 2, fy + fh * 0.5, '600 14px ' + SANS, INK, 'center');
-      if (s.names) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 4; pose.labels.forEach(l => { const i = Math.round((Math.atan2(l[1], l[2]) / Scan.HALF + 1) * 2), blocked = lost[clamp(i, 0, 4)]; if (!blocked) put(l[0], X(l[1]), Y(l[2]) + 4, '600 ' + (small ? 11 : w >= 1200 ? 18 : 13) + 'px ' + SANS, INK, 'center'); }); ctx.restore(); }
+      if (s.names) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 4; pose.labels.forEach(l => { const i = Math.round((Math.atan2(l[1], l[2]) / Scan.HALF + 1) * 2), blocked = lost[clamp(i, 0, 4)]; if (!blocked) put(l[0], X(l[1]), Y(l[2]) + 4, '600 ' + (small ? 11 : fw >= 1100 ? 18 : fw >= 690 ? 16 : 13) + 'px ' + SANS, INK, 'center'); }); ctx.restore(); }
       put({ '2d': '2D', colour: 'Colour Doppler', doppler: 'Continuous wave', motion: 'M-mode' }[s.mode], pad, pad + 10, '600 12px ' + SANS, INK); put(Math.round(b.hr || 75) + ' bpm', w - pad, pad + 10, '500 11px ' + MONO, DIM, 'right');
       if (s.mode === 'colour') { const x = pad + 2, y = pad + 26, tall = Math.min(90, fh * 0.28); for (let i = 0; i < tall; i++) { const c = Scan.ramp((1 - 2 * (i + 0.5) / tall) * Scan.NYQUIST * 0.999); ctx.fillStyle = 'rgb(' + c.map(Math.round).join() + ')'; ctx.fillRect(x, y + i, 8, 1.5); } put('toward', x + 13, y + 9, '500 10px ' + SANS, DIM); put('away', x + 13, y + tall, '500 10px ' + SANS, DIM); put(Math.round(Scan.NYQUIST * 100) + ' cm/s', x, y + tall + 14, '500 10px ' + MONO, DIM); }
       if (traced) { const a = s.cursor * RAD; ctx.save(); ctx.strokeStyle = MARK; ctx.lineWidth = 1.3; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(0), Y(0.3)); ctx.lineTo(X(Math.sin(a) * G.depth), Y(Math.cos(a) * G.depth)); ctx.stroke(); ctx.restore(); trace({ x: pad, y: h - ecg - low + 8, w: w - pad * 2 - 34, h: low - 14 }, s, id, G.depth); }
@@ -230,6 +230,15 @@ function build(env) {
     /* The window the probe is at, while it is at one. */
     let near = null, by = 3.5; SITES.forEach(w => { const g = w[2] ? goalOf(w[2]) : NOTCH, d = Math.hypot(g.x - s.x, g.y - s.y); if (d < by) { by = d; near = w[0]; } });
     deck.querySelectorAll('[data-sim="site"]').forEach(b => { const on = String(b.getAttribute('data-value') === near); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
+    // Point to the exact nudge that matches the spoken adjustment.
+    const hint = c && c.dial && !glide ? c.dial + (c.direction > 0 ? '+' : '-') : '';
+    if (deck.dataset.hint !== hint) {
+      deck.dataset.hint = hint;
+      deck.querySelectorAll('.sim-nudge').forEach(button => {
+        const [dial, step] = button.dataset.value.split(':');
+        button.classList.toggle('sim-suggested', hint === dial + (+step > 0 ? '+' : '-'));
+      });
+    }
     const bar = at('.sim-gauge i'), to = 'scaleX(' + ((c ? c.score : 0) / 100).toFixed(2) + ')'; if (bar.style.transform !== to) bar.style.transform = to;
     say('.sim-score', c ? c.score + '%' : ''); if (!glide && !sliding || (c && c.done)) say('.sim-cue', c ? c.text : 'No view is set. Put the probe anywhere, and turn on See inside to watch the slice cut the heart.');
     const words = 'Simulated ultrasound, ' + (c && c.done ? NAMES[s.goal] : 'the slice under the probe') + ', ' + MODES.find(m => m[0] === s.mode)[1]; if (words !== spoken) { spoken = words; canvas.setAttribute('aria-label', words); }

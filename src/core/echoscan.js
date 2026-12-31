@@ -2,7 +2,7 @@
    echoscan.js — the ultrasound machine of Echo Studio's live picture: outlines in, a B-mode and colour Doppler image out.
 
    IT SCANS, IT DOES NOT PAINT. A pose (src/core/echoheart.js) is outlines of tissue in centimetres. Here they are laid
-   into the beam's own coordinates, 160 beams of 288 samples across an 86 degree sector, and each sample answers as loudly
+   into an 86 degree sector with 160 × 288 samples, or 224 × 384 on HD films. Each sample answers as loudly
    as its tissue does, in decibels, with speckle on it. Only then is the fan drawn, one pixel at a time from the four
    samples round it. What makes ultrasound look like itself follows from that and is nowhere drawn: speckle that spreads
    into arcs with depth, a border that is bright where it faces the probe and drops out where it runs along the beam, a
@@ -35,7 +35,7 @@
 const K = root.EchoHeart ? root.EchoHeart.TISSUE : require('./echoheart.js').EchoHeart.TISSUE;
 const { curve, mix, clamp, smooth } = root.EchoHeart || require('./echoheart.js').EchoHeart;
 
-const NB = 160, NS = 288, HALF = 43 * Math.PI / 180, NYQUIST = 0.62;    // beams, samples on each, half the sector, m/s
+const HALF = 43 * Math.PI / 180, NYQUIST = 0.62;    // half the sector, m/s
 const CB = 80, CS = 96;                                                 // colour is sampled more coarsely, as it is on a machine
 const RANGE = 62;                                                       // decibels from black to white
 
@@ -67,7 +67,6 @@ function noise() {
   return (speckle = out);
 }
 
-const beamOf = th => (th / HALF + 1) / 2 * (NB - 1);
 /* The greys: a gentle S, a little cool. */
 const GREY = new Uint32Array(256);
 for (let i = 0; i < 256; i++) { const x = i / 255, g = x * x * (1.62 - 0.62 * x); GREY[i] = (255 << 24 | Math.round(g * 250) << 16 | Math.round(g * 243) << 8 | Math.round(g * 236)) >>> 0; }
@@ -77,6 +76,11 @@ function ramp(v) {
 }
 
 function scanner(w, h) {
+  // Sample tissue more finely on HD films. Keep the same sector, depth and
+  // Doppler grid, and the lighter beam budget for small canvases.
+  const hd = w >= 960 && h >= 704, NB = hd ? 224 : 160, NS = hd ? 384 : 288;
+  const depthScale = 288 / NS;
+  const beamOf = th => (th / HALF + 1) / 2 * (NB - 1);
   const kind = new Uint8Array(NB * NS), part = new Uint8Array(NB * NS), val = new Float32Array(NB * NS), seen = new Float32Array(NB * NS);
   const cr = new Float32Array(CB * CS), cg = new Float32Array(CB * CS), cb = new Float32Array(CB * CS), ca = new Float32Array(CB * CS), cv = new Float32Array(CB * CS);
   const du = new Int16Array(256), dv = new Int16Array(256), loud = new Float32Array(16), depthGain = new Float32Array(NS), sideGain = new Float32Array(NB);
@@ -93,7 +97,7 @@ function scanner(w, h) {
       const radius = h + 2;
       const capacity = Math.min(w * h, Math.ceil(HALF * radius * radius + 4 * radius));
       lut = {
-        at: new Uint32Array(capacity), ix: new Uint16Array(capacity), tissue: new Int32Array(capacity),
+        at: new Uint32Array(capacity), ix: new (hd ? Uint32Array : Uint16Array)(capacity), tissue: new Int32Array(capacity),
         ax: new Float32Array(capacity), ay: new Float32Array(capacity), cx: new Uint16Array(capacity),
         bx: new Float32Array(capacity), by: new Float32Array(capacity)
       };
@@ -161,9 +165,12 @@ function scanner(w, h) {
         } else {
           const id = part[q];
           e += N[(u + 40 + du[id] & 255) * NY + (v + 60 - dv[id] & 511)] * (k === K.MUSCLE ? rough : GRAIN[k]);
-          if (k === K.CHEST) e += 5 * Math.sin(v * 0.46) + 3 * Math.sin(v * 0.19 + u * 0.02); else if (k === K.LUNG) e -= v / NS * D * 0.55;
+          if (k === K.CHEST) {
+            const distance = v * depthScale;
+            e += 5 * Math.sin(distance * 0.46) + 3 * Math.sin(distance * 0.19 + u * 0.02);
+          } else if (k === K.LUNG) e -= v / NS * D * 0.55;
           if (v > 6 && v < NS - 6 && (was || was2)) e += (was ? 21 : 16.5) * facing(u, q) + (k === K.VALVE ? 6.5 * facing(u, q) : 0);
-          if (k === K.CALC && shade < 20) shade += 1.7;
+          if (k === K.CALC && shade < 20) shade += 1.7 * depthScale;
         }
         was2 = was; was = is;
         const x = 1 + (e + scanGain - shade - shadow - oblique * (16 + 23 * v / NS) + depthGain[v] + sideGain[u]) / RANGE;
@@ -270,7 +277,7 @@ function scanner(w, h) {
     return geom;
   }
   const near = (x, y) => { const u = beamOf(Math.atan2(x, y)), v = Math.hypot(x, y) / geom.depth; return u < 0 || u > NB - 1 || v >= 1 ? null : [u / (NB - 1), v]; };
-  return { draw, line, samples: NS, w, h,
+  return { draw, line, beams: NB, samples: NS, w, h,
     tissueAt(x, y) { const p = near(x, y); return p ? kind[Math.round(p[0] * (NB - 1)) * NS + Math.round(p[1] * (NS - 1))] : -1; },
     flowAt(x, y) { const p = near(x, y); return p ? cv[Math.min(CB - 1, p[0] * CB | 0) * CS + Math.min(CS - 1, p[1] * CS | 0)] : 0; } };
 }

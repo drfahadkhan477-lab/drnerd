@@ -108,6 +108,24 @@ head('what is measured on them agrees with the tables beside them');
 head('every view of every heart');
 const shoelace = P => Math.abs(P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
 const machine = Scan.scanner(480, 352), px = new Uint32Array(480 * 352);
+{
+  const hd = Scan.scanner(960, 704), image = new Uint32Array(hd.w * hd.h);
+  const pose = H.pose('a4c', H.state('normal', 0.22));
+  const g = hd.draw(pose, image, { still: true });
+  ok('HD acquires more beams and samples at the same physical depth', hd.beams > machine.beams && hd.samples > machine.samples && g.depth === pose.depth);
+  // A 16-bit index would wrap on the right of the HD sector. Compare its
+  // central ray at three quarters of the beam range to the M-mode line.
+  const u = Math.floor(hd.beams * 0.82), angle = (2 * u / (hd.beams - 1) - 1) * Scan.HALF;
+  const ray = new Uint32Array(hd.samples);
+  hd.line(pose, angle, {}, ray, 0, 1);
+  let error = 0;
+  for (let v = 10; v < ray.length - 1; v++) {
+    const r = v / (ray.length - 1) * g.depth * g.px;
+    const pixel = Math.floor(g.oy + r * Math.cos(angle)) * hd.w + Math.floor(g.ox + r * Math.sin(angle));
+    error += Math.abs((image[pixel] & 255) - (ray[v] & 255));
+  }
+  ok('HD far-side grey values agree with a direct scan line', error / ray.length < 10, error / ray.length);
+}
 const scan = (id, view, t, o, set) => { const pose = H.pose(view, H.state(id, t, set)); const g = machine.draw(pose, px, Object.assign({ still: true }, o)); return { pose, g, at: (x, y) => machine.tissueAt(x, y), flow: (x, y) => machine.flowAt(x, y) }; };
 {
   const views = id => id === 'normal' ? H.POSES : E.DISEASES.find(d => d.id === id).views.filter(v => H.POSES.includes(v));

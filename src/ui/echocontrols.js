@@ -31,6 +31,11 @@ const at = sel => page.doc.querySelector('.echo-studio ' + sel), all = sel => Ar
 function changed(st) {
   if (trainer) trainer.tools();
   const s = page.env.echo(), b = at('.echo-play'), speed = String(st.speed);
+  const status = at('.echo-status');
+  if (status) {
+    status.classList.toggle('is-playing', st.playing);
+    status.querySelector('span').textContent = st.playing ? 'Playing' : 'Paused';
+  }
   s.playing = st.playing; s.speed = st.speed;
   if (b && b.getAttribute('data-on') !== String(st.playing)) { b.setAttribute('data-on', String(st.playing)); b.innerHTML = page.env.ui().playHtml(st.playing, page.env.icon); }
   all('[data-echo-do="speed"]').forEach(x => x.setAttribute('aria-pressed', String(x.getAttribute('data-value') === speed)));
@@ -51,6 +56,10 @@ function follow(source) {
   const say = at('.echo-say'), words = ui.captionOf(s); if (say && say.textContent !== words) say.textContent = words;
   const sample = at('.echo-sample'); if (sample) { sample.hidden = o.mode !== 'doppler'; sample.querySelector('select').value = o.trace; }
   const card = at('.echo-view'), probe = at('.echo-probe');
+  const landmarks = at('.echo-landmarks');
+  if (landmarks && landmarks.dataset.view !== o.view) {
+    landmarks.outerHTML = ui.landmarksHtml(o.view);
+  }
   if (card) card.outerHTML = ui.viewCardHtml(o.view);
   if (probe) probe.setAttribute('style', ui.probeMove(o.view));
   live.show(o); if (trainer) trainer.preset(source); changed(live.state());                       // a sign has its own moment, and the slider says which that is
@@ -458,7 +467,29 @@ function practice(panel, env) {
   return { preset, read, tools };
 }
 
+let caseObserver;
 function mount(doc, env) {
+  if (caseObserver) caseObserver.disconnect();
+  const cases = doc.querySelector('.echo-cases');
+  if (cases) {
+    const row = cases.querySelector('.echo-list');
+    const prev = cases.querySelector('.echo-prev'), next = cases.querySelector('.echo-next');
+    function update() {
+      prev.disabled = row.scrollLeft <= 1;
+      next.disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1;
+    }
+    function move(direction) {
+      row.scrollBy({ left: direction * row.clientWidth * 0.8, behavior: env.reducedMotion() ? 'auto' : 'smooth' });
+    }
+    prev.onclick = () => move(-1);
+    next.onclick = () => move(1);
+    row.onscroll = update;
+    if (env.win().ResizeObserver) {
+      caseObserver = new (env.win().ResizeObserver)(update);
+      caseObserver.observe(row);
+    }
+    env.win().requestAnimationFrame(update);
+  }
   if (expanded && !expanded.isConnected) expanded = null;
   if (root.EchoSimUI) root.EchoSimUI.mount(doc, env);
   const host = env.screen() === 'echo' ? doc.querySelector('.echo-studio .echo-screen') : null;

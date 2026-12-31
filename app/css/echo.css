@@ -531,3 +531,178 @@ body.on-echo .ai-fab{width:50px;min-width:0;padding:0;justify-content:center;fon
   .echo-wide.echo-bare .echo-wide-head .echo-key:first-of-type::after{content:"☰";font-size:var(--t-body)}
   .echo-wide.echo-bare .echo-wide-head .echo-key:last-child{display:none}
 }
+
+/* Dashboard: the instrument and the view library share the available width. */
+.echo-symbol{width:20px;height:20px;flex:none;vertical-align:middle}
+.echo-tabs{background:var(--card);border:1px solid var(--border);padding:var(--s1);border-radius:var(--r);gap:var(--s1)}
+.echo-tab{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);border-radius:var(--r2);border:0;background:transparent;font-weight:600;font-size:var(--t-meta)}
+.echo-cases{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s4)}
+.echo-cases .echo-list{flex:1;min-width:0;margin:0;padding:0;scrollbar-width:none}
+.echo-cases .echo-list::-webkit-scrollbar{display:none}
+.echo-cases>.echo-key{padding:0;border-radius:50%;height:44px}
+.echo-cases>.echo-key:disabled{opacity:.5}
+.echo-monitor{display:none}
+.echo-windows{background:var(--card);border:1px solid var(--border);padding:var(--s4);border-radius:var(--r);margin-bottom:var(--s3)}
+.echo-sidebar .echo-windows h2{display:flex;gap:var(--s2);align-items:center;margin:0 0 var(--s3);font-size:var(--t-body);color:var(--text)}
+.echo-windows h2 svg,.echo-adjust summary svg{color:var(--teal-ink)}
+.echo-adjust summary svg{margin:0 var(--s2) 0 var(--s1)}
+.echo-windows .echo-views{margin:0;padding:0}
+.echo-windows .echo-key{display:flex;align-items:center;justify-content:center;gap:var(--s2)}
+.echo-window{width:40px;height:34px;flex:none;color:var(--teal-ink)}
+.echo-windows .echo-key[aria-pressed="true"]{background:var(--teal-ink);color:var(--bg)}
+.echo-windows .echo-key[aria-pressed="true"] .echo-window{color:inherit}
+.echo-bar .echo-symbol{display:none}
+.echo-wide .echo-monitor{display:none}
+@media(min-width:600px){
+  .echo-windows .echo-views{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .echo-windows .echo-key{flex-direction:column;padding:var(--s2) var(--s1);line-height:1.3;font-size:var(--t-meta);min-height:94px;justify-content:flex-start}
+  .echo-windows .echo-key:first-child:last-child{grid-column:1/-1;flex-direction:row;min-height:54px;justify-content:center}
+  .echo-windows .echo-key span{margin:auto 0}
+}
+@media(min-width:1000px) and (orientation:landscape){
+  #shell:not(.ai-open) .echo-live>.echo-stage{border-radius:var(--r);background:var(--echo-panel);box-shadow:var(--e2)}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-screen{border-radius:0}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-monitor{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);color:var(--echo-light);padding:var(--s3) var(--s5)}
+  .echo-status{display:flex;align-items:center;gap:var(--s2);font:600 var(--t-meta)/1.2 var(--font-mono);color:var(--echo-dim)}
+  .echo-status.is-playing{color:var(--echo-signal)}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-console{margin:0;padding:var(--s3) var(--s4) var(--s4);color:var(--echo-light)}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-key,#shell:not(.ai-open) .echo-live>.echo-stage .echo-seg{background:var(--echo-key);color:var(--echo-light);border-color:var(--echo-stroke)}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-seg .echo-key+.echo-key{border-color:var(--echo-stroke)}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-key[aria-pressed="true"],#shell:not(.ai-open) .echo-live>.echo-stage .echo-play{background:var(--echo-signal);color:var(--echo-panel);border-color:var(--echo-signal);box-shadow:none}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-say{color:var(--echo-dim);min-height:0;max-width:none}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-cine::-webkit-slider-thumb{background:var(--echo-signal);border-color:var(--echo-panel)}
+  #shell:not(.ai-open) .echo-live>.echo-stage :focus-visible{outline:2px solid var(--echo-light);outline-offset:-3px}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-key{padding:var(--s2) var(--s3)}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-bar{gap:var(--s2)}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-bar:first-child{gap:var(--s3)}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-compare:disabled{opacity:.7}
+  .echo-windows .echo-views{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .echo-windows .echo-key{min-height:86px}
+  .echo-qual{gap:var(--s3)}
+  .echo-sign{padding:var(--s4) var(--s4)}
+  .echo-notes h3{font-size:var(--t-meta)}
+  .echo-notes .echo-empty{margin:var(--s2) 0}
+}
+/* On an 11-inch iPad the strip over the picture takes its height from the space round the heading, so Play stays on the first screen
+   and the picture as tall as it was. */
+@media(min-width:1000px) and (max-width:1279px) and (orientation:landscape){
+  #shell:not(.ai-open) .echo-studio>.page-head{margin-bottom:0}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-monitor{padding-top:var(--s2);padding-bottom:var(--s2)}
+  .echo-cases{margin-bottom:var(--s2)}
+}
+@media(min-width:1280px) and (orientation:landscape){
+  html #shell:not(.ai-open) #app[data-screen="echo"],#shell:not(.ai-open) .echo-studio{max-width:2160px}
+  #shell:not(.ai-open) .echo-live{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);column-gap:var(--s7)}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-screen::before{padding-top:min(73%,max(16.25rem,calc(100vh - 30rem)))}
+  .echo-windows .echo-views{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .echo-windows .echo-key{min-height:104px}
+  .echo-window{width:46px;height:40px}
+  .echo-bar .echo-symbol{display:inline-block;margin-right:var(--s1);width:17px;height:17px}
+  .echo-cases{margin:var(--s3) 0 var(--s5)}
+  .echo-studio .page-title{width:fit-content}
+  .echo-windows{padding:var(--s5)}
+  .echo-windows .echo-views{gap:var(--s2)}
+}
+@media(max-width:999px){
+  .echo-tabs{justify-content:space-between}
+  .echo-tab{flex:1}
+  .echo-cases{gap:var(--s1)}
+}
+@media(max-width:699px){
+  .echo-tabs{gap:0}
+  .echo-tab{flex-direction:column;gap:var(--s1);padding:var(--s2) var(--s0);font-size:var(--t-tiny)}
+  .echo-cases{margin-bottom:var(--s3)}
+  .echo-cases .echo-pick{padding:var(--s1) var(--s2)}
+  .echo-cases>.echo-key{display:none}
+  .echo-windows{padding:var(--s3)}
+}
+@media(max-width:599px){
+  .echo-windows .echo-key{flex-direction:column;gap:var(--s1);width:108px;min-height:90px;padding:var(--s2) var(--s1)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .echo-window,.echo-tab .echo-symbol{transition:transform .24s var(--glide)}
+  .echo-tab.on .echo-symbol,.echo-windows .echo-key[aria-pressed="true"] .echo-window{animation:echo-select .36s var(--glide)}
+  .echo-status.is-playing .echo-symbol{animation:echo-pulse 1.6s ease-in-out infinite}
+  .echo-adjust[open] .echo-phys{animation:echo-reveal .24s var(--glide)}
+  .echo-sign[aria-pressed="true"] .echo-find{animation:echo-select .36s var(--glide)}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .echo-windows .echo-key:hover .echo-window,.echo-tab:hover .echo-symbol{transform:translateY(-2px)}
+}
+@keyframes echo-select{0%{transform:scale(.9)}60%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes echo-pulse{0%,55%,100%{opacity:.72}20%{opacity:1;transform:scale(1.12)}}
+@keyframes echo-reveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+
+/* View thumbnails use the instrument palette in both page themes. */
+.echo-sidebar{min-width:0}
+.echo-sector{fill:var(--echo-panel);stroke:var(--echo-stroke)}
+.echo-fan-line{stroke:var(--echo-stroke);stroke-width:1}
+.echo-tissue{stroke:var(--echo-signal);stroke-width:1.9}
+.echo-notch{fill:var(--echo-index);stroke:none}
+[aria-pressed="true"] .echo-sector{stroke:var(--echo-light)}
+[aria-pressed="true"] .echo-notch{fill:var(--echo-signal)}
+.echo-landmarks{border-top:1px solid var(--border);margin-top:var(--s4);padding-top:var(--s3);font-size:var(--t-meta);line-height:1.5}
+.echo-landmarks b{color:var(--teal-ink)}
+.echo-landmarks p{margin:var(--s1) 0 var(--s2);color:var(--muted)}
+.echo-landmarks p:last-child{margin-bottom:0}
+.sim .sim-desk .sim-nudge.sim-suggested{background:var(--echo-signal);color:var(--echo-panel);border-color:var(--echo-signal);outline:2px solid var(--echo-signal);outline-offset:2px}
+.sim .sim-desk .sim-nudge.sim-suggested:focus-visible{outline-color:var(--echo-light)}
+.sim-keys .echo-symbol{display:none}
+.sim-find .echo-window{width:36px;height:32px;vertical-align:middle;margin-left:var(--s2)}
+@media(min-width:1000px) and (orientation:landscape){
+  .sim-keys .echo-symbol{display:inline-block;margin-right:var(--s2)}
+  .echo-windows .echo-window{width:54px;height:44px}
+}
+/* The heading, the banner and the tabs share a row. The way back keeps its own row over the heading, where every other screen has
+   it on an iPad (the owner's choice, December 2026); only a screen wider than any iPad's takes it into theirs. */
+@media(min-width:1280px) and (orientation:landscape){
+  #shell:not(.ai-open) .echo-studio{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:var(--s4)}
+  #shell:not(.ai-open) .echo-studio>.page-head{grid-column:1;grid-row:2;margin:0}
+  #shell:not(.ai-open) .echo-studio>.echo-edu{grid-column:2;grid-row:2;margin:0}
+  #shell:not(.ai-open) .echo-studio>.echo-tabs{grid-column:3;grid-row:2;margin:0}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-screen::before{padding-top:min(76%,max(16.25rem,calc(100vh - 29.75rem)))}
+  .echo-cases{margin:var(--s4) 0}
+  .sim-find .echo-views{display:grid;grid-template-columns:repeat(10,minmax(0,1fr))}
+  .sim-find .echo-key[data-value]{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:var(--s1)}
+  .sim-find .echo-window{order:-1;width:48px;height:40px;margin:0}
+}
+@media(min-width:1400px) and (orientation:landscape){
+  #shell:not(.ai-open) .echo-studio{grid-template-columns:auto minmax(0,1fr) auto auto;padding-top:var(--s3)}
+  #shell:not(.ai-open) .echo-studio>.page-head,#shell:not(.ai-open) .echo-studio>.echo-edu,#shell:not(.ai-open) .echo-studio>.echo-tabs{grid-row:1}
+  #shell:not(.ai-open) .echo-studio>.sb-back{grid-column:4;grid-row:1;margin:0}
+  #shell:not(.ai-open) .echo-live>.echo-stage .echo-screen::before{padding-top:min(76%,max(16.25rem,calc(100vh - 26rem)))}
+}
+@media(min-width:1600px) and (orientation:landscape){
+  #shell:not(.ai-open) .echo-live{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);column-gap:var(--s5)}
+  #shell:not(.ai-open) .echo-sidebar{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:var(--s5);align-items:start}
+  #shell:not(.ai-open) .echo-windows{padding:var(--s4)}
+  #shell:not(.ai-open) .echo-windows .echo-views{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #shell:not(.ai-open) .echo-windows .echo-key{min-height:96px;justify-content:center}
+  #shell:not(.ai-open) .echo-windows .echo-window{width:64px;height:52px}
+  #shell:not(.ai-open) .echo-windows .echo-key span{margin:0}
+  #shell:not(.ai-open) .echo-notes>.echo-adjust:first-child{margin-top:0}
+}
+@media(min-width:1360px) and (orientation:landscape){
+  /* A label and value above each slider leave six comfortable tracks in one row. */
+  #shell:not(.ai-open) .sim-rig>.sim-machine .sim-screen{height:clamp(300px,calc(100vh - 38.75rem),39vw)}
+  #shell:not(.ai-open) .sim-desk{padding-right:calc(var(--s11) + var(--sar))}
+  #shell:not(.ai-open) .sim-dials{grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--s5)}
+  #shell:not(.ai-open) .sim-dial{grid-template-columns:44px minmax(0,1fr) 44px;grid-template-rows:auto 44px}
+  #shell:not(.ai-open) .sim-dial span{grid-column:1/3;grid-row:1}
+  #shell:not(.ai-open) .sim-dial output{grid-column:3;grid-row:1}
+}
+@media(min-width:1400px) and (orientation:landscape){
+  #shell:not(.ai-open) .sim-rig>.sim-machine .sim-screen{height:clamp(300px,calc(100vh - 35rem),39vw)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .echo-landmarks{animation:echo-reveal .24s var(--glide)}
+  .sim-gauge i{transition:transform .16s linear}
+  .sim-suggested{animation:echo-select .36s var(--glide)}
+}
+.echo-landmarks .echo-watch{display:flex;align-items:flex-start;gap:var(--s2);padding-top:var(--s2);color:var(--text)}
+.echo-watch .echo-symbol{color:var(--teal-ink)}
+/* Keep the prompt near the picture. The complete anatomy list is also in Getting this view. */
+@media(max-width:1599px){
+  .echo-landmarks>*:not(.echo-watch){display:none}
+  .echo-landmarks .echo-watch{padding:0}
+}

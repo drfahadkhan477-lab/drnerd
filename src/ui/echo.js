@@ -95,6 +95,43 @@
     return TABS[0].id;
   }
 
+  /* Line art inherits the active theme. Each view has a small schematic of its
+     orientation so the chooser stays the same even in an unknown study. */
+  var SYMBOLS = {
+    reference: 'M3 5h18v13H3zM8 21h8M12 18v3M6 12h3l2-4 3 7 2-3h2',
+    sim: 'M11 3l4 4-7 7-4-4zM5 12l-2 2 3 3 2-2M14 5c6-6 11 4 4 8s-3 9 2 7M9 19l2 2',
+    calculator: 'M5 2.5h14v19H5zM8 6h8v3H8zM8 13h.1M12 13h.1M16 13h.1M8 17h.1M12 17h.1M16 17h.1',
+    visual: 'M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14',
+    pulse: 'M2 12h5l3-8 4 16 3-8h5',
+    adjust: 'M3 6h5m4 0h9M3 18h11m4 0h3M3 12h12m4 0h2M8 4v4m7 2v4m-1 2v4',
+    left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7',
+    views: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    '2d': 'M12 3L2 16Q12 25 22 16ZM6 12q6 5 12 0',
+    colour: 'M12 2C9 7 5 10 5 14a7 7 0 0 0 14 0c0-4-4-7-7-12ZM9 15q0 2 2 2',
+    doppler: 'M2 17h20M4 12v3m3-8v8m3-12v12m3-6v6m3-3v3m3-1v1',
+    motion: 'M3 5h18M3 19h18M3 10q3-6 6 0t6 0 6 0M3 14q3-6 6 0t6 0 6 0'
+  };
+  function symbol(id) {
+    return '<svg class="echo-symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + SYMBOLS[id] + '"/></svg>';
+  }
+  var WINDOWS = {
+    plax: 'M13 21q9-5 17-1l5-1M10 26q9-5 20-1l11-2M14 29q13 6 20 0l-3-4M29 25l-5 2M34 28l6 1',
+    'psax-av': 'M15 20q8-6 18 0M17 25a7 7 0 1 0 14 0 7 7 0 1 0-14 0M24 25v-6m0 6-6 3m6-3 6 3M10 27l5 2M33 26l5 2',
+    'psax-mv': 'M12 24q0-9 15-10M15 24a9 9 0 1 0 18 0 9 9 0 1 0-18 0M18 24q6-6 12 0-6 6-12 0Z',
+    'psax-pm': 'M12 24q0-9 15-10M15 24a9 9 0 1 0 18 0 9 9 0 1 0-18 0M17 28l4-2m10 2-4-2',
+    a4c: 'M12 30q1-17 12-18 10 0 13 18M23 12v20M13 24l6 1m4 0-2-2m3 1 4-3m7 2-4 1',
+    a5c: 'M12 30q1-17 12-18 10 0 13 18M22 12v9l-3 2m8-11v9l-3 4v7M13 24l5 1m9-4 3 2m5 0-3 2',
+    a2c: 'M17 31q-4-16 8-20 10 5 5 20M16 24l6-2m9 2-5-3M12 24l2 5',
+    a3c: 'M14 30q2-17 11-19 9 4 5 12l7 6M16 24l5-2m9 1-4-2m-1 3 4 8',
+    subcostal: 'M14 18q11 7 21 0M11 23q13-4 26 0M10 27l28 2M18 22l1 9m10-9-1 9',
+    ivc: 'M14 18q8 6 18-2M10 25q11 2 15-1l10-3M9 30l15-1q7-5 15-3M22 25l-2-5'
+  };
+  function windowIcon(id) {
+    return '<svg class="echo-window" aria-hidden="true" viewBox="0 0 48 40" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round">' +
+      '<path d="M24 3L3 29Q24 45 45 29Z" class="echo-sector"/><path class="echo-fan-line" d="M8 23Q24 35 40 23M16 13Q24 19 32 13"/>' +
+      '<path class="echo-tissue" d="' + WINDOWS[id] + '"/><circle class="echo-notch" cx="31" cy="5" r="2.2"/></svg>';
+  }
+
   function tabsHtml(active) {
     /* On Cath lab or Teach none of these is chosen, and the first keeps the row in reach of the Tab key. */
     var a = tabId(active), out = '', i, stop = TABS.slice(0, 4).some(function (t) { return t.id === a; }) ? a : TABS[0].id;
@@ -103,7 +140,7 @@
     for (i = 0; i < 4; i++) {
       var t = TABS[i], on = t.id === a;
       out += '<button class="echo-tab' + (on ? ' on' : '') + '" data-echo-tab="' + esc(t.id) + '"' +
-        ' id="echo-tab-' + esc(t.id) + '" aria-controls="echo-panel" tabindex="' + (t.id === stop ? '0' : '-1') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">' + esc(t.label) + '</button>';
+        ' id="echo-tab-' + esc(t.id) + '" aria-controls="echo-panel" tabindex="' + (t.id === stop ? '0' : '-1') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">' + symbol(t.id) + esc(t.label) + '</button>';
     }
     return '<div class="echo-tabs" role="tablist" aria-label="Echo Studio">' + out + '</div>';
   }
@@ -322,22 +359,44 @@
       (ic ? ic('expand', 'icon-sm') : '') + '<span>Full screen</span></button>';
   }
 
+  // Observation prompts are the same for every case, including blind practice.
+  var WATCH = {
+    plax: 'Pause at end-diastole and end-systole. Compare the space between the septum and the posterior wall.',
+    'psax-av': 'Follow the cusps from closure to opening. Watch the shape of the opening in the centre.',
+    'psax-mv': 'Follow the edges of both mitral leaflets as they separate and meet.',
+    'psax-pm': 'Use the papillary muscles to keep your bearings as you compare wall thickening around the ring.',
+    a4c: 'Follow both atrioventricular valves, then compare how the two ventricles change size during contraction.',
+    a5c: 'Trace the path from the left ventricle through the aortic valve. Switch to Colour to follow ejection.',
+    a2c: 'Trace both walls from the mitral annulus to the apex. Compare their inward motion.',
+    a3c: 'Watch the mitral and aortic valves in sequence. Which opens as the ventricle ejects?',
+    subcostal: 'Start at the liver and follow the outline of the heart. Locate the right ventricle nearest the probe.',
+    ivc: 'Follow the vena cava to the right atrium. Watch the vessel walls over several beats.'
+  };
+  function landmarksHtml(view) {
+    var v = byId(E.VIEWS, view);
+    return '<div class="echo-landmarks" data-view="' + esc(view) + '"><b>' + esc(v.name) + '</b><p>' + esc(v.sees.join(' · ')) +
+      '</p><strong>Use this view for</strong><p>' + esc(v.forWhat) + '</p><p class="echo-watch">' + symbol('reference') + esc(WATCH[view]) + '</p></div>';
+  }
+
   function liveHtml(state, ic, notes, guide) {
     var s = state || {}, o = look(s), liveBeat = H.beat(o.id), n = (liveBeat && liveBeat.rhythm === 'afib' ? liveBeat.beats : (H.CASES[o.id] || {}).beats) || 3;
     /* The question leads beside a picture given its room, and so does its answer; the sliders that would change the heart wait. */
     var lead = asking(s) ? askHtml(s) : verdictHtml(s);
-    return '<div class="echo-live' + (s.training ? ' echo-acquiring' : '') + (lead ? ' echo-asked' : '') + '"><div class="echo-stage"><div class="echo-screen"></div><div class="echo-console">' +
+    return '<div class="echo-live' + (s.training ? ' echo-acquiring' : '') + (lead ? ' echo-asked' : '') + '"><div class="echo-stage">' +
+      '<div class="echo-monitor"><strong>' + esc(o.title) + '</strong><span class="echo-status">' + symbol('pulse') + '<span></span></span></div><div class="echo-screen"></div><div class="echo-console">' +
       '<div class="echo-bar"><button type="button" class="echo-key echo-play" data-echo-do="play">' + playHtml(s.playing !== false, ic) + '</button>' +
       '<input type="range" class="echo-cine" min="0" max="' + (n - CINE_STEP) + '" step="' + CINE_STEP + '" value="0" style="--beats:' + n + '" aria-label="Place in the heartbeat">' + expandHtml(ic) + '</div>' +
-      '<div class="echo-bar">' + group('Picture', MODES.map(function (x) { return press('mode', x[0], o.mode === x[0], x[1]); }).join('')) +
+      '<div class="echo-bar">' + group('Picture', MODES.map(function (x) { return press('mode', x[0], o.mode === x[0], symbol(x[0]) + x[1]); }).join('')) +
       group('Speed', SPEEDS.map(function (x) { return press('speed', x[0], (s.speed || 1) === x[0], x[1], ' aria-label="' + x[1] + ' ' + x[2] + '"'); }).join('')) +
       group('Stop at', '<button type="button" class="echo-key" data-echo-do="stop" data-value="full">End-diastole</button><button type="button" class="echo-key" data-echo-do="stop" data-value="empty">End-systole</button>') +
       (o.id === 'normal' || o.plain ? '' : press('ghost', '', !!s.ghost, 'Normal outline')) + '</div>' +
       '<label class="echo-steer"' + (o.mode === 'motion' ? '' : ' hidden') + '>M-mode beam <input type="range" min="-35" max="35" value="0"><span>0°</span></label>' +
       samplesHtml(s) + toolsHtml() + '<p class="echo-say" aria-live="polite">' + esc(captionOf(s)) + '</p></div></div>' +
-      '<div class="echo-notes">' + lead + (guide ? '' : trainerHtml(o, s.training)) + '<div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id, o.plain).map(function (v) { return press('view', v, v === o.view, esc(SHORT[v])); }).join('') + '</div>' + (guide ? notes : '') +
+      '<div class="echo-sidebar">' +
+      '<section class="echo-windows"><h2>' + symbol('views') + 'Scan views</h2><div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id, o.plain).map(function (v) { return press('view', v, v === o.view, windowIcon(v) + '<span>' + esc(SHORT[v]) + '</span>'); }).join('') + '</div>' + landmarksHtml(o.view) + '</section>' +
+      '<div class="echo-notes">' + lead + (guide ? '' : trainerHtml(o, s.training)) + (guide ? notes : '') +
       /* Until it is graded, too: the number is read off the picture, and a control would change it. */
-      (asking(s) || grading(s) ? '' : '<details class="echo-adjust"' + (s.adjusting ? ' open' : '') + '><summary>Heart rate, loading and gain</summary><div class="echo-phys" role="group" aria-label="Physiology and display">' +
+      (asking(s) || grading(s) ? '' : '<details class="echo-adjust"' + (s.adjusting ? ' open' : '') + '><summary>' + symbol('adjust') + 'Heart rate, loading and gain</summary><div class="echo-phys" role="group" aria-label="Physiology and display">' +
       physSlider('hr', 'Heart rate', s.hr || 75, 50, 110, 1, ' /min') +
       physSlider('preload', 'Preload', s.preload || 1, 0.7, 1.4, 0.05, '×') +
       physSlider('afterload', 'Afterload', s.afterload || 1, 0.7, 1.6, 0.05, '×') +
@@ -345,7 +404,7 @@
       physSlider('gain', 'Display gain', s.gain || 1, 0.5, 1.6, 0.05, '×') +
       press('rhythm', (s.rhythm === 'afib' ? 'sinus' : 'afib'), s.rhythm === 'afib', s.rhythm === 'afib' ? 'Sinus rhythm' : 'Atrial fibrillation') +
       '<button type="button" class="echo-key" data-echo-do="physio-reset">Reset physiology</button></div></details>') +
-      (guide ? trainerHtml(o, s.training) : notes || '') + '</div></div><div class="echo-gallery" hidden></div>';
+      (guide ? trainerHtml(o, s.training) : notes || '') + '</div></div></div><div class="echo-gallery" hidden></div>';
   }
   function getHtml(viewId) {
     return '<h3>Getting this view</h3><div class="echo-get">' + chestHtml(viewId) + viewCardHtml(viewId) + '</div>';
@@ -357,10 +416,10 @@
   function diseaseListHtml(selectedId, unknown, s) {
     var due = s && s.review && s.review.due.length, only = s && s.only, known = !!byId(E.DISEASES, selectedId) || !!unknown, one = function (id, name, on) {
       return '<button type="button" class="echo-pick' + (on ? ' on' : '') + '" data-echo-disease="' + esc(id) + '"' + (on ? ' aria-current="true"' : '') + '>' + esc(name) + '</button>'; };
-    return '<div class="echo-list" role="group" aria-label="Diagnosis">' +
+    return '<div class="echo-cases"><button type="button" class="echo-key echo-prev" aria-label="Previous diagnoses">' + symbol('left') + '</button><div class="echo-list" role="group" aria-label="Diagnosis">' +
       '<button type="button" class="echo-pick echo-unknown' + (unknown ? ' on' : '') + '" data-echo-do="blind"' + (unknown ? ' aria-current="true"' : '') + '>Unknown heart' + (due ? ' <span class="echo-due">' + due + ' due</span>' : '') + '</button>' +
       (only ? '<button type="button" class="echo-pick" data-echo-do="all">All hearts</button>' : one('', 'Normal heart', !known)) +
-      E.DISEASES.filter(function (d) { return !only || only.indexOf(d.id) >= 0; }).map(function (d) { return one(d.id, d.name, d.id === selectedId); }).join('') + '</div>';
+      E.DISEASES.filter(function (d) { return !only || only.indexOf(d.id) >= 0; }).map(function (d) { return one(d.id, d.name, d.id === selectedId); }).join('') + '</div><button type="button" class="echo-key echo-next" aria-label="More diagnoses">' + symbol('right') + '</button></div>';
   }
 
   /* A range as the table holds it. Where the source gives separate ranges
@@ -760,6 +819,7 @@
     FIELDS: FIELDS, DERIVED: DERIVED,
     esc: esc, txt: txt, fmt: fmt, tabId: tabId, tabsHtml: tabsHtml,
     asking: asking, grading: grading, readOf: readOf, heartOf: heartOf, placesOf: placesOf, askHtml: askHtml, verdictHtml: verdictHtml, SAMPLES: SAMPLES, look: look, step: step, physioOf: physioOf, viewsOf: viewsOf, captionOf: captionOf, probeAt: probeAt, contact: contact, probeMove: probeMove, playHtml: playHtml,
+    symbol: symbol, windowIcon: windowIcon, landmarksHtml: landmarksHtml,
     expandHtml: expandHtml, liveHtml: liveHtml, viewCardHtml: viewCardHtml, scaleHtml: scaleHtml, holeHtml: holeHtml,
     diseaseListHtml: diseaseListHtml, notesHtml: notesHtml, measuredHtml: measuredHtml, measureRowHtml: measureRowHtml,
     referenceHtml: referenceHtml, visualHtml: visualHtml, compute: compute, fieldsHtml: fieldsHtml,
