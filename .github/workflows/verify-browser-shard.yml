@@ -294,6 +294,9 @@ jobs:
       - if: ${{ !cancelled() && contains(steps.shard.outputs.suites, ',verify-notesearch,') }}
         name: the notes search opens, keeps the caret, and opens a note with its figures (16 checks)
         run: node tests/verify-notesearch.js build/synthetic/systole.html
+      - if: ${{ !cancelled() && contains(steps.shard.outputs.suites, ',verify-guest,') }}
+        name: a guest's app tapped through - their own screen, a chapter, the answer with no rating, Apex offered only then, the results, and every other screen coming back to theirs (22 checks)
+        run: node tests/verify-guest.js build/synthetic/systole.html
       - if: ${{ !cancelled() && contains(steps.shard.outputs.suites, ',verify-book,') }}
         name: the reader's own textbook is added from a file, kept through a reload, searched with the connection cut, and sent nowhere (39 checks)
         run: node tests/verify-book.js build/synthetic/systole.html

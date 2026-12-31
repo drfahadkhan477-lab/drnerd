@@ -816,12 +816,17 @@ step('split public echo teaching images', () => {
    `let` at script top level lives in the global lexical scope, so the loader
    can see REF and refSeedApply directly without either being on window. */
 let refSeed = null;
+/* What a guest is given in place of the notes, named by its own digest, as the splash heart is, so a new list is a new
+   name and the content bucket, with every figure downloaded into it, keeps its version (contentVersion below). */
+let guestPearls = null;
 step('pull the reference seed out of the app code', () => {
   const re = /\/\*REF_SEED_START\*\/([\s\S]*?)\/\*REF_SEED_END\*\//;
   const m = re.exec(appCode);
   if (!m) throw new Error('REF_SEED markers not found — was this built by scripts/assemble-app.js, which fills the REF_SEED slot?');
   JSON.parse(m[1]);   // fail loudly here, not silently at runtime
   refSeed = m[1];
+  const few = JSON.stringify(require('./guest-pearls.js').guestPearls(JSON.parse(refSeed)));
+  guestPearls = { name: 'guest-pearls-' + crypto.createHash('sha256').update(few).digest('hex').slice(0, 12) + '.json', body: few };
   appCode = appCode.replace(re, '[]');
   appCode += `
 /* ── the library arrives after the first paint ─────────────────────────────
@@ -853,6 +858,8 @@ function refLatePaint(){
    pending — so the note figures, which wait on it, cannot be stranded. */
 var REF_SEED_READY = (function(){
   if(typeof REF === 'undefined' || typeof refSeedApply !== 'function') return Promise.resolve();
+  /* A guest has a few passages, not the notes, which the Worker refuses them (src/app/guest.js). */
+  if(typeof Guest !== 'undefined' && Guest.on) return Guest.loadPearls('__GUEST_PEARLS__', function(){ if(S.screen === 'guest') render(); });
   return fetch('content/refs-seed.json').then(function(r){ return r.json(); }).then(function(seed){
     /* The notes of this device come from their database (src/core/refstore.js), which may answer after the seed. Seeding
        before that would take a full library for an empty one. */
@@ -863,7 +870,7 @@ var REF_SEED_READY = (function(){
     });
   }).catch(function(){ /* an unseeded library still works, and still imports */ });
 })();
-`;
+`.replace('__GUEST_PEARLS__', () => 'content/' + guestPearls.name);
 });
 
 /* ── 3.7 the reference figures ────────────────────────────────────────────
@@ -1572,6 +1579,7 @@ fs.mkdirSync(fontDir, { recursive: true });
 for (const [name, body] of fontAssets) fs.writeFileSync(path.join(fontDir, name), body);
 
 if (refSeed) fs.writeFileSync(path.join(DIST, 'content', 'refs-seed.json'), refSeed);
+if (guestPearls) fs.writeFileSync(path.join(DIST, 'content', guestPearls.name), guestPearls.body);
 if (heartMesh) fs.writeFileSync(path.join(DIST, heartMesh.name), heartMesh.bin);
 if (refImgParts) {
   const dir = path.join(DIST, 'content', 'refs-images');
@@ -1608,7 +1616,7 @@ step('every content path the code names is on disk', () => {
   /* The code-only deploy names the bank's path for a normal build's sake and
      never fetches it (NO_CONTENT gates the fetch); it is meant to be absent. */
   const absentByDesign = NO_CONTENT
-    ? new Set(['content/questions.json', 'content/figures', 'content/refs-seed.json', 'content/refs-images']) : new Set();
+    ? new Set(['content/questions.json', 'content/figures', 'content/refs-seed.json', 'content/refs-images', 'content/' + guestPearls.name]) : new Set();
   const missing = [...wanted].filter(rel => !absentByDesign.has(rel) && !fs.existsSync(path.join(DIST, rel)));
   if (missing.length) throw new Error(`the code fetches ${missing.join(', ')}, which was not copied`);
 });
@@ -1622,14 +1630,15 @@ step('every content path the code names is on disk', () => {
 
    This hashes what build-pwa.js wrote under dist/content/ instead, every
    file's path and bytes in path order, and must run after the last write
-   there. Three files are left out. manifest.json records the build (its
+   there. Four files are left out. manifest.json records the build (its
    digest, the commit, the time), not content, and the app never fetches it.
    The heart mesh and the splash heart are each named by a digest of their
    own bytes (splitHeartMesh, and the splash step above), so a new one is a
    new URL and needs no version. The mesh is baked from heart3d.js, which is
    code, and the splash picture comes in with the shell, so hashing either
-   would let a change that is not content evict the figures again. The old
-   file stays in the bucket until the content next changes. Only those two
+   would let a change that is not content evict the figures again. The guest's
+   pearls are named the same way, and are drawn from the notes, which are in. The old
+   file stays in the bucket until the content next changes. Only those three
    names are left out: anything else under content/ is served cache-first
    under a fixed name, so it is in here or a change to it would never reach
    a device.
@@ -1648,7 +1657,7 @@ function contentVersion(dir) {
   })(dir);
   const h = crypto.createHash('sha256');
   for (const rel of files.sort()) {
-    if (rel === 'manifest.json' || /^medical-heart-[0-9a-f]{12}\.glb$/.test(rel) || /^heart-mesh-[0-9a-f]+\.bin$/.test(rel) || /^splash-heart\/heart-[0-9a-f]{12}\.webp$/.test(rel)) continue;
+    if (rel === 'manifest.json' || /^medical-heart-[0-9a-f]{12}\.glb$/.test(rel) || /^heart-mesh-[0-9a-f]+\.bin$/.test(rel) || /^splash-heart\/heart-[0-9a-f]{12}\.webp$/.test(rel) || /^guest-pearls-[0-9a-f]{12}\.json$/.test(rel)) continue;
     const bytes = fs.readFileSync(path.join(dir, rel));
     h.update(rel + '\0' + bytes.length + '\0').update(bytes);
   }
@@ -2019,7 +2028,7 @@ if (NO_CONTENT) step('pack the bank and the notes for the device, and take them 
   const fallback = PUBLIC ? path.join(path.dirname(DIST), 'public-sample-content.zip') : path.join(ROOT, 'source', 'systole-content-v1.zip');
   const out = path.resolve(argAt > -1 && process.argv[argAt + 1] ? process.argv[argAt + 1] : fallback);
   const r = require('../tools/pack-content.js').pack(dc, out, extras);
-  for (const name of SHIPPED.concat(['refs-seed.json', 'refs-images'])) fs.rmSync(path.join(dc, name), { recursive: true, force: true });
+  for (const name of SHIPPED.concat(['refs-seed.json', 'refs-images', guestPearls.name])) fs.rmSync(path.join(dc, name), { recursive: true, force: true });
   console.log(`      ✓ packed ${r.questions} questions, ${r.figures} figures and ${r.extras} note file(s) → ${path.relative(ROOT, out)}`);
   console.log('      ✓ dist/content carries none of them — import the package on the device');
 });

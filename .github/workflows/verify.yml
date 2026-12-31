@@ -388,6 +388,8 @@ jobs:
         run: node scripts/pooled.js node tests/verify-sizes-pure.js
       - name: a dark token reaches Auto on a dark device, and an element that drops its outline shows keyboard focus another way (8 checks)
         run: node scripts/pooled.js node tests/verify-cssstates-pure.js
+      - name: a guest's app is the questions - which screens, buttons and prompts are left, Apex on an answered question alone and without tools, a pearl a day from the thirty the build picks, and nothing changed for anyone else (40 checks)
+        run: node scripts/pooled.js node tests/verify-guest-pure.js
       - name: the header's capsule shows where it should, lights the right section, is no tab bar, takes over only the back buttons it covers, and the page keeps it in step (29 checks)
         run: node scripts/pooled.js node tests/verify-gnav-pure.js
       - name: every CSS feature the stylesheets use is in the table of what iPadOS 13.4 reads, and one that is newer has the fallback its row says (142 checks)

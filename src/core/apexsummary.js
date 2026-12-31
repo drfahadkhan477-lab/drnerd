@@ -18,6 +18,7 @@
 'use strict';
 
 async function run(env){
+  if(root.Guest&&root.Guest.on) return;   // a guest's sitting is not summarised: it would spend their allowance (src/app/guest.js)
   if(env.summarised()) return;
   if(!env.memory()) return;
   env.setSummarised(true);

@@ -48,7 +48,7 @@ const unsafe = r => r.findings.filter(f => f.level === 'unsafe').map(f => f.id).
   const [prod] = await run([env('production', { APEX_OWNER_EMAIL: OWNER }, { models: ['gemini-3.8-flash'] })]);
   ok('nobody without an identity is served', prod.measured.unauthenticated === 401, String(prod.measured.unauthenticated));
   ok('the owner is served twenty a minute and three hundred a day, the defaults', show(prod.measured.owner) === show({ perMinute: 20, daily: 300 }), show(prod.measured.owner));
-  ok('a guest twenty a minute and fifty a day', show(prod.measured.guest) === show({ perMinute: 20, daily: 50 }), show(prod.measured.guest));
+  ok('a guest twenty a minute and twenty a day', show(prod.measured.guest) === show({ perMinute: 20, daily: 20 }), show(prod.measured.guest));
   ok('a second person is served after the first has spent theirs', prod.measured.identities.secondServed === true && prod.measured.identities.sameAddressRespelled === 429, show(prod.measured.identities));
   ok('the default allowlist admits the app\'s models and no other family', show(prod.measured.models.gemini.allowed) === show(['gemini-3.8-flash', 'gemini-2.5-pro']), show(prod.measured.models.gemini));
   ok('and nothing to say but that a day is capped per identity, not for the site', show(ids(prod)) === show(['per-identity-cap']) && !unsafe(prod).length, show(prod.findings));
@@ -144,12 +144,13 @@ const unsafe = r => r.findings.filter(f => f.level === 'unsafe').map(f => f.id).
     try {
       const [a] = await run([env('p', { APEX_OWNER_EMAIL: OWNER, APEX_ALLOW_UNAUTHENTICATED: 'yes' })], { worker: broken("if (roleQuotas || String(env.APEX_ALLOW_UNAUTHENTICATED || '') !== 'yes') {", "if (String(env.APEX_ALLOW_UNAUTHENTICATED || '') !== 'yes') {") });
       ok('the hatch opened even with roles: an open relay', unsafe(a).includes('open-relay'), show(unsafe(a)));
-      const [b] = await run(base, { worker: broken('const who = (identity && identity.trim().toLowerCase())', 'const who = identity') });
+      /* A day longer than a minute's allowance, or the day's own count, which reads one spelling, refuses first. */
+      const [b] = await run([env('production', { APEX_OWNER_EMAIL: OWNER, APEX_GUEST_DAILY: '50' })], { worker: broken('const who = (identity && identity.trim().toLowerCase())', 'const who = identity') });
       ok('one address respelled counted apart: caught', unsafe(b).includes('respelled-identity'), show(unsafe(b)));
       const [b2] = await run([env('p', {})], { worker: broken('const who = (identity && identity.trim().toLowerCase())', 'const who = identity') });
       ok('and caught with no roles set', unsafe(b2).includes('respelled-identity'), show(unsafe(b2)));
       const [c] = await run(base, { worker: broken('const limit = quota ? Math.min(cap, quota.daily) : cap;', 'const limit = cap;') });
-      ok('the role\'s daily cap ignored: the day is measured past it', c.measured.guest.daily !== 50, show(c.measured.guest));
+      ok('the role\'s daily cap ignored: the day is measured past it', c.measured.guest.daily !== 20, show(c.measured.guest));
       const [d] = await run(base, { worker: broken("const who = (identity && ", "const who = ('shared' || ") });
       ok('every identity in one bucket: the second person is refused', unsafe(d).includes('shared-allowance'), show(unsafe(d)));
       const dotAll = [env('p', { APEX_OWNER_EMAIL: OWNER, APEX_MODELS: '.' })];

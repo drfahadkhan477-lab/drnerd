@@ -148,8 +148,29 @@ function roleQuotasEnabled(env) {
 function roleQuota(env, role) {
   return role === 'owner'
     ? { rpm: positiveInt(env.APEX_OWNER_RPM, 20), daily: positiveInt(env.APEX_OWNER_DAILY, 300) }
-    : { rpm: positiveInt(env.APEX_GUEST_RPM, 20), daily: positiveInt(env.APEX_GUEST_DAILY, 50) };
+    : { rpm: positiveInt(env.APEX_GUEST_RPM, 20), daily: positiveInt(env.APEX_GUEST_DAILY, 20) };
 }
+/* WHO THE PAGE IS FOR, told to the page. With an owner named, the page itself is answered with the caller's role in a cookie,
+   read from the identity Access signed, so the app knows before it draws anything, offline too, that this is a guest's copy
+   (src/app/guest.js). It grants nothing, and a guest who deletes it gains only screens: what a guest may not have is refused
+   below, by the signed identity. With no owner named there are no roles, and a cookie left from before is taken back. A
+   caller nobody vouched for is told nothing. The page is set on the first visit, at each new sign-in, and whenever a new
+   build installs, since the service worker then fetches the page again. */
+const ROLE_COOKIE = 'systole_role';
+async function roleCookie(request, env, path, verifyAccess) {
+  if (path !== '/' && path !== '/index.html') return null;
+  if (!roleQuotasEnabled(env)) {
+    return /(?:^|;\s*)systole_role=/.test(request.headers.get('cookie') || '')
+      ? `${ROLE_COOKIE}=; Path=/; Max-Age=0; Secure; SameSite=Lax` : null;
+  }
+  const access = await verifyAccess(request, env);
+  return access.email ? `${ROLE_COOKIE}=${roleFor(access.email, env)}; Path=/; Max-Age=34560000; Secure; SameSite=Lax` : null;
+}
+/* THE OWNER'S NOTES AND THEIR FIGURES, WHICH A GUEST IS NOT GIVEN. scripts/build-pwa.js writes them as content/refs-seed.json
+   and content/refs-images/<unit>.json, and a guest's app asks for neither. The name is looked for anywhere in the decoded
+   path, so a path written another way is refused too. */
+const OWNER_NOTES = /refs-(?:seed|images)/i;
+const NOT_A_GUESTS = 'These notes belong to the site owner and are not shared.';
 /* The Worker's own refusals about its quotas. src/core/providererror.js's
    site() recognises each by these words and tells the learner what it means;
    tests/verify-providererror-pure.js and tests/verify-worker.js hold the pair. */
@@ -1006,6 +1027,7 @@ export default {
     if (gated) {
       const access = await checkAccess(request, env);
       if (!access.email) return fail(access.status, access.message);
+      if (roleQuotasEnabled(env) && OWNER_NOTES.test(path) && roleFor(access.email, env) !== 'owner') return fail(403, NOT_A_GUESTS);
     }
     /* EVERYTHING ELSE IS THE SITE. In advanced mode this Worker owns every
        request to the project, so forgetting this line does not break the API —
@@ -1015,6 +1037,7 @@ export default {
        file: Pages honours _headers only when no _worker.js is present, and
        this one owns every request, so _headers would be silently ignored and
        the policy would look shipped while doing nothing. */
+    const role = await roleCookie(request, env, path, checkAccess);
     const res = await env.ASSETS.fetch(request);
     /* new Response(body, res) copies status and headers and gives back a
        MUTABLE header set; the one on the ASSETS response is immutable, so
@@ -1023,7 +1046,8 @@ export default {
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
     /* Pages marks every asset public. One that needed a signed identity is that person's: a cache shared between people
        may not keep it. Revalidation stays as it was, and the app's own offline copy is the service worker's. */
-    if (gated) out.headers.set('Cache-Control', 'private, max-age=0, must-revalidate');
+    if (gated || role) out.headers.set('Cache-Control', 'private, max-age=0, must-revalidate');
+    if (role) out.headers.append('Set-Cookie', role);
     return out;
   },
 };

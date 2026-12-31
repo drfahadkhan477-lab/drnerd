@@ -290,6 +290,8 @@ function feedbackBlip(host,ok){ return EcgMonitor.blip(host,ok,ECG_MONITOR_ENV);
    handed the document and the window. Slotted here, above the first statement the load can run that reaches one of them
    (Store.onFailure below, which can toast): the page's one-line functions are hoisted, the module is not. */
 @@SLOT[src:src/app/page.js]@@
+/* Whether this is a guest's page, and what a guest is given: src/app/guest.js. The modules that draw and answer ask it. */
+@@SLOT[src:src/app/guest.js]@@
 /* ══════════ Apple-Pencil annotation · sticky notes · local persistence ══════════ */
 'use strict';
 
@@ -2603,6 +2605,7 @@ const ACTIONS={
   stopVoice:()=>stopVoice(),
 };
 Actions.install(document,ACTIONS);
+Guest.cut(ACTIONS);   // on a guest's page, all but the guest's are taken out (src/app/guest.js)
 /* What a field does as it is typed in. A table of its own, so a tap on a field calls nothing here and a key typed into
    a button calls nothing above. */
 const INPUT_ACTIONS={
@@ -2849,8 +2852,11 @@ function mountScrollReveal(){ Page.mountScrollReveal(); }
 /* What the screen is drawn from, the crash screen and the answer's taps are src/app/page.js's (E1, part 7j), handed DRAW_ENV:
    S, the page's escaper, and an arrow into each screen's builder and the two handlers, so a suite that replaces one inside the
    page is still the one reached. */
-const DRAW_ENV={S:()=>S,e:s=>e(s),buildHome:()=>buildHome(),buildQuiz:()=>buildQuiz(),buildResults:()=>buildResults(),buildRefs:()=>buildRefs(),buildNoteSearch:()=>buildNoteSearch(),buildBook:()=>buildBook(),buildEchoScreen:()=>buildEchoScreen(),buildMemory:()=>buildMemory(),buildStudy:()=>buildStudy(),buildSearch:()=>buildSearch(),buildAnnotations:()=>buildAnnotations(),buildMock:()=>buildMock(),buildMockReport:()=>buildMockReport(),buildStats:()=>buildStats(),buildLab:()=>buildLab(),buildPractice:()=>buildPractice(),buildSessions:()=>buildSessions(),
+const DRAW_ENV={S:()=>S,e:s=>e(s),buildGuest:()=>buildGuest(),buildHome:()=>buildHome(),buildQuiz:()=>buildQuiz(),buildResults:()=>buildResults(),buildRefs:()=>buildRefs(),buildNoteSearch:()=>buildNoteSearch(),buildBook:()=>buildBook(),buildEchoScreen:()=>buildEchoScreen(),buildMemory:()=>buildMemory(),buildStudy:()=>buildStudy(),buildSearch:()=>buildSearch(),buildAnnotations:()=>buildAnnotations(),buildMock:()=>buildMock(),buildMockReport:()=>buildMockReport(),buildStats:()=>buildStats(),buildLab:()=>buildLab(),buildPractice:()=>buildPractice(),buildSessions:()=>buildSessions(),
   toggleZoom:i=>toggleZoom(i),selectOpt:i=>selectOpt(i)};
+/* The one screen of a guest's own, what src/app/page.js draws in place of Home. */
+const GUEST_ENV={S:()=>S,POOL,CHAPTERS,CH_COLORS,chIcon:ch=>chIcon(ch),chInk:c=>chInk(c),e:s=>e(s),icon,todayISO:()=>todayISO(),flaggedQs:()=>flaggedQs(),themeIsDark:()=>themeIsDark()};
+function buildGuest(){ return Guest.screenHtml(GUEST_ENV); }
 const SCREEN_TITLES={study:'Study',quiz:'Quiz',results:'Results',refs:'Notes',notesearch:'Search your notes',book:'Your textbook',echo:'Echo Studio',
   memory:'Memory',search:'Search questions',annotations:'Annotations',mock:'Mock exam',mockreport:'Mock exam report',
   stats:'Statistics',lab:'Rhythm Lab',sessions:'Sessions'};

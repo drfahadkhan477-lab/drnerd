@@ -374,8 +374,33 @@ list, or when a default below differs from the Worker's.
 | `APEX_OWNER_RPM` | 20 | The owner's requests a minute. |
 | `APEX_OWNER_DAILY` | 300 | The owner's model requests a UTC day. |
 | `APEX_GUEST_RPM` | 20 | Each other signed-in person's requests a minute. |
-| `APEX_GUEST_DAILY` | 50 | Each other signed-in person's model requests a UTC day. |
+| `APEX_GUEST_DAILY` | 20 | Each other signed-in person's model requests a UTC day. |
 | `APEX_DAILY_LIMIT` | unset | The same daily cap applies separately to each identity. With roles, the lower cap applies. This does not bound total site spend. Requires `APEX_DB`. |
+
+#### What a guest gets
+
+With `APEX_OWNER_EMAIL` set, everyone else who signs in is a guest, and their app is the
+questions and nothing more: every chapter, the missed and the flagged, the answer with
+its explanation, one pearl a day, and Apex on a question they have answered. There is
+no Echo Studio, Sessions, Labs, notes, search, review queue, ratings or Settings
+(`src/app/guest.js`). With it unset there are no guests: everyone gets the whole app.
+
+Two kinds of limit hold this, and only the first is a lock.
+
+| Held by the Worker, from the signed identity | Held by the page alone |
+|---|---|
+| The reference notes and their figures (`content/refs-*`) are refused to a guest. | Which screens and buttons are there. |
+| Apex's guest allowance, a minute and a day. | Apex only after answering, with no study tools. |
+| | One pearl a day, out of thirty the build picks (`scripts/guest-pearls.js`). |
+
+The page learns the role from a cookie the Worker sets on it (`systole_role`). A guest
+who deletes that cookie sees the other screens again, without the notes and with the
+same allowance. Every guest's browser holds the whole question bank: it has to, to ask
+the questions, and nothing here stops it being copied. A guest who used the app before
+this keeps the notes their device already took.
+
+If your own iPad opens as a guest's, `APEX_OWNER_EMAIL` is not the address you sign in
+with. Correct it, redeploy, and sign in again; nothing on the device is changed or lost.
 
 How the quotas behave:
 
@@ -397,7 +422,7 @@ How the quotas behave:
   retries an overloaded Gemini (`src/core/geminifetch.js`). The guest
   per-minute default is 20, the same as the owner's, so one tool-heavy turn
   (`src/core/apexturn.js`, up to six steps, each of which may be retried)
-  can finish inside the minute. The daily guest cap stays 50. The charge
+  can finish inside the minute. The daily guest cap is 20: a guest's app uses no study tools, so a question is one request. The charge
   stays before the answer, so that a burst of parallel requests cannot all
   pass before any is counted.
 

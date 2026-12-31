@@ -13,7 +13,7 @@
                                        which redraws nothing, can show or hide it (the page's gnavSync does)
 
    WHERE IT SHOWS. Not on Home's first page: that page is the calm one, with nothing added to it (docs/ROADMAP.md: no new
-   element on Home). Not on the screens where a question is read or a block sat (quiz, results, mock, mockreport), nor in
+   element on Home). Not on a guest's (src/app/guest.js), nor on the screens where a question is read or a block sat (quiz, results, mock, mockreport), nor in
    focus mode, where the header itself is gone. Everywhere else: Brain and Labs, and every screen a Labs door or the header
    opens. A phone has no room for it in the header (measured: 0-73 px free at 390 px wide), so the stylesheet hides it below
    700 px; that is the stylesheet's business, not this module's.
@@ -44,7 +44,7 @@ const ITEMS = [
   { key: 'chapters', label: 'Chapters' },
 ];
 const LABS = ['lab', 'echo', 'practice', 'sessions', 'refs', 'memory', 'annotations'];
-const READING = ['quiz', 'results', 'mock', 'mockreport'];
+const READING = ['guest', 'quiz', 'results', 'mock', 'mockreport'];
 
 function gnavActive(screen, page){
   if (screen === 'home') return page === 1 ? 'brain' : page === 2 ? 'labs' : null;
@@ -127,7 +127,8 @@ function gnavGo(k,env){
     requestAnimationFrame(offer); }
 }
 
-function buildNav(env){
+function buildNav(env){ const html=barHtml(env); return root.Guest?root.Guest.trim(html):html; }   // a guest's bar has their buttons alone
+function barHtml(env){
   const icon=env.icon;
   const p=env.S().sessionTotal>0?Math.round(env.S().sessionCorrect/env.S().sessionTotal*100):null;
   const col=env.S().screen==='home'?(p===null?'var(--teal-ink)':p>=70?'var(--green-ink)':p>=50?'var(--amber-ink)':'var(--red-ink)'):(p===null?'var(--nav-session-idle)':p>=70?'var(--nav-session-good)':p>=50?'var(--nav-session-mid)':'var(--nav-session-low)');

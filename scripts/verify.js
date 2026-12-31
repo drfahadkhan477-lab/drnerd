@@ -502,6 +502,7 @@ const SUITES = [
   ['dailyretention-pure', 'the Worker\'s daily counter keeps seven UTC days, swept once a day after a request is counted, a failed sweep refusing no one and tried again; at any retention today\'s row and one dated ahead stay, and the cap still refuses after a sweep'],
   ['releaseevidence-pure', 'release evidence is judged against the release it certifies: another target, project or commit, a failed job or stage, an unhashed file or a public run that read a private input is NOT CERTIFIED; a missing or skipped job or stage, unknown coverage or no known-good version is INCOMPLETE; a public pass never certifies a private release'],
   ['hover-pure', 'no :hover rule in any stylesheet the pages ship applies where a device cannot hover, so a tap leaves no hover style behind'],
+  ['guest-pure', 'a guest\'s app is the questions: which screens, buttons and prompts are left, Apex on an answered question alone and without tools, a pearl a day from the thirty the build picks, and nothing changed for anyone else'],
   ['gnav-pure', 'the header\'s capsule shows where it should, lights the right section, is no tab bar, takes over only the back buttons it covers, and the page keeps it in step'],
   ['cssvars-pure', 'every var() with no fallback in the stylesheets the pages ship names a custom property something defines, or one listed as waiting for a decision; and every custom property declared on the page itself is declared in tokens.css'],
   ['hexcolours-pure', 'a hex colour goes in a token, not in a rule or a script: no file holds more than the table says, and the review ratings are tokens'],
@@ -594,6 +595,7 @@ const SUITES = [
   ['stripcomments-pure', 'the split build ships src/\'s modules without their comments, and every one still compiles and behaves'],
   ['cssdocs-pure', 'the split build omits CSS documentation while preserving strings, URLs and token boundaries'],
   ['notesearch',   'the notes search opens, keeps the caret, and opens a note with its figures'],
+  ['guest', 'a guest\'s app tapped through: their own screen, a chapter, the answer with no rating and no way to Echo Studio, Apex offered only then and put away at the next question, the results, every other screen coming back to theirs, and the whole app for the owner and where no role is known'],
   ['book', 'the reader\'s own textbook in the app: added through the file picker, searched with the caret kept, by everyday words and by meaning, its pictures drawn and opened from a second file, there after a reload with the connection cut, sent nowhere, kept through a damaged file, gone once removed, and searched all the same where the browser keeps nothing'],
   ['searchwarm',   'the search index is not built at boot, is built in slices when the search screen opens, a query or a note written while it is built is not lost to it, and the screen\'s chips, Clear, box, chapter, rows, Quiz these and Home do what they say when tapped, typed in and chosen from'],
   /* Retrieval quality as a number rather than an impression. It exists because
@@ -718,7 +720,7 @@ const SUITES = [
    from the owner's own built app. It measured the 102 that had been waiting,
    and the split build again: 198. */
 /* The complete Systole family run at 391f7c5 also measured reader-assets-pure. */
-const PENDING_RECORD = ['apex-cases-pure', 'apexcontract-pure', 'refstore-pure', 'echoheart-pure', 'echoview', 'echovolume-pure', 'echosim', 'echo-kernel-pure', 'echo-cath-pure', 'echoblind-pure', 'echoversions-pure', 'echostudy-pure', 'tagtopics-pure', 'sizes-pure', 'strikeout-pure', 'figcalipers-pure', 'labactivity-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure', 'apexlocal-pure', 'book-pure', 'book'];
+const PENDING_RECORD = ['guest-pure', 'guest', 'apex-cases-pure', 'apexcontract-pure', 'refstore-pure', 'echoheart-pure', 'echoview', 'echovolume-pure', 'echosim', 'echo-kernel-pure', 'echo-cath-pure', 'echoblind-pure', 'echoversions-pure', 'echostudy-pure', 'tagtopics-pure', 'sizes-pure', 'strikeout-pure', 'figcalipers-pure', 'labactivity-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure', 'apexlocal-pure', 'book-pure', 'book'];
 
 /* ── suites deleted since the record was last written ───────────────────────
    The mirror of PENDING_RECORD. A suite removed from the registry is still in

@@ -44,7 +44,7 @@ head('where it shows and what it lights, screen by screen');
 /* Every value S.screen takes (buildScreen in app/systole.html), and Home's three pages. Written out, not derived. */
 const TABLE = [
   ['home', 0, false, null], ['home', 1, true, 'brain'], ['home', 2, true, 'labs'],
-  ['quiz', 0, false, null], ['results', 0, false, null], ['mock', 0, false, null], ['mockreport', 0, false, null],
+  ['guest', 0, false, null], ['quiz', 0, false, null], ['results', 0, false, null], ['mock', 0, false, null], ['mockreport', 0, false, null],
   ['study', 0, true, 'chapters'],
   ['lab', 0, true, 'labs'], ['echo', 0, true, 'labs'], ['practice', 0, true, 'labs'], ['sessions', 0, true, 'labs'],
   ['stats', 0, true, 'brain'], ['refs', 0, true, 'labs'], ['memory', 0, true, 'labs'], ['annotations', 0, true, 'labs'],
