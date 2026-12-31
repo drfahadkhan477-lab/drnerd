@@ -34,8 +34,8 @@ class Benchmark(unittest.TestCase):
                     held = now["first_right"][question]
                     if rank == 1:
                         self.assertEqual(held, 1)
-                    elif rank and rank <= 5:
-                        self.assertLessEqual(held or 99, 5)
+                    elif rank:
+                        self.assertLessEqual(held or 99, 5 if rank <= 5 else 10)
 
     def test_it_can_still_show_a_gain(self):
         for name, now in self.found.items():
@@ -47,6 +47,9 @@ class Benchmark(unittest.TestCase):
                 self.assertEqual(sum(part["questions"] for part in now[split].values()), now["questions"])
                 self.assertAlmostEqual(sum(part["questions"] * part["hit_rate_at_1"] for part in now[split].values()) / now["questions"],
                                        now["hit_rate_at_1"], places=2)
+                # Every measure of the whole is in some part of it, so none can fall in one topic unseen.
+                held = {k for part in now[split].values() for k in part}
+                self.assertEqual({k for k, v in now.items() if v is not None and not isinstance(v, dict)} - held, set())
 
     def scored(self, change=lambda hits: hits, chunks=None):
         """A search that finds every right passage and its opposite first, with one fault put in."""
@@ -106,6 +109,7 @@ class Measures(unittest.TestCase):
         both = self.rows(chunks, asked(["amber"]), [0, 1])
         self.assertEqual(both["recall_at_3"], .5)
         self.assertLess(both["ndcg_at_10"], 1)
+        self.assertEqual((one["precision_at_5"], both["precision_at_5"]), (.4, .2))
         # The same text under another heading is another passage.
         other = [chunks[0], replace(chunks[1], section="Violet")]
         self.assertEqual(self.rows(other, asked(["amber"]), [0])["recall_at_10"], .5)

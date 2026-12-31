@@ -11,12 +11,11 @@ import argparse
 import json
 from pathlib import Path
 
-from .apex_evaluate import identity, parts, ranking, summary
+from .apex_evaluate import TIMES, identity, parts, ranking, summary
 from .apex_rag import Chunk, HybridIndex
 from .apex_terms import generics, words
 
 FOLDER = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "apex-benchmark"
-TIMES = ("median_seconds", "p95_seconds", "slowest_seconds")
 
 
 def load(path=FOLDER / "benchmark.json"):

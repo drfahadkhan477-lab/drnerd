@@ -74,7 +74,7 @@ def ranking(index, questions, search, *, depth=10):
         of_kind = lambda kind: (any(c.content_type == kind and place[c.id] in gold for c in hits[:5]) if kind in kinds else None)
         rows.append(dict(topic=item["topic"], kind=item["kind"], first=ranks[0] if ranks else None,
                          recall={k: sum(r <= k for r in found.values()) / len(wanted) for k in (1, 3, 5, 10)},
-                         precision=sum(r <= 5 for r in ranks) / 5, seconds=seconds,
+                         precision=sum(r <= 5 for r in found.values()) / 5, seconds=seconds,
                          ndcg=sum(1 / log2(r + 1) for r in found.values()) / ideal, page=bool(hits) and page(hits[0]) in pages,
                          pages=any(page(c) in pages for c in hits[:5]), table=of_kind("table"), figure=of_kind("figure"),
                          wrong_first=(bool(wrong) and (not ranks or wrong[0] < ranks[0])) if against else None,
@@ -140,11 +140,12 @@ def summary(rows):
                 p95_seconds=round(seconds[max(0, ceil(count * 0.95) - 1)], 3), slowest_seconds=round(seconds[-1], 3))
 
 
+TIMES = ("median_seconds", "p95_seconds", "slowest_seconds")
+
+
 def parts(rows):
     """The same measures by topic and by kind, without the times. A total can hide the one topic that got worse."""
-    short = ("questions", "hit_rate_at_1", "hit_rate_at_5", "recall_at_5", "ndcg_at_10", "mrr", "opposite_before_the_right_one",
-             "both_sides_in_first_5")
-    split = lambda name: {value: {k: v for k, v in summary([r for r in rows if r[name] == value]).items() if k in short and v is not None}
+    split = lambda name: {value: {k: v for k, v in summary([r for r in rows if r[name] == value]).items() if v is not None and k not in TIMES}
                           for value in sorted({r[name] for r in rows})}
     return dict(by_topic=split("topic"), by_kind=split("kind"))
 

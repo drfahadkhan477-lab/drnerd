@@ -84,7 +84,8 @@ reranker, and E as the server
 runs it, with medical word variants and what `--second` and `--keep` say. Each is reported whole and by topic and kind:
 the hit rate at 1, 3, 5 and 10 (questions with any right passage by then), recall (how many of a question's right
 passages), MRR, nDCG, how often the first hit is in the expected chapter and on a right page,
-right tables and figures, times, and how many answerable and unanswerable questions pass the lowest score. The report
+right tables and figures, times, and how many answerable and unanswerable questions pass the lowest score. The
+times, the score line and abstention are for all questions together. The report
 names the commit and carries a fingerprint of the index and of the question file: compare two reports only where
 those that should match do. A report without that part is older, and calls the hit rate recall. The
 second also sends questions through `/ask` and counts the citations that name a passage of the index exactly, last
@@ -109,8 +110,8 @@ python -m tools.apex_benchmark
 ```
 
 This measures the keyword half of the search on invented passages and questions, with no model or network. They are
-frozen in `tests/fixtures/apex-benchmark/`. `tests/test_apex_benchmark.py` fails when the search loses a question it
-had. After a change that is meant, `--record` writes the new baseline, and the diff shows each question that moved.
+frozen in `tests/fixtures/apex-benchmark/`. `tests/test_apex_benchmark.py` fails when a right passage that stood
+first, in the first five or in the first ten no longer does. After a change that is meant, `--record` writes the new baseline, and the diff shows each question that moved.
 A change to the questions needs a new baseline too, and the two are not comparable.
 
 ## Local retrieval for the Apex service
