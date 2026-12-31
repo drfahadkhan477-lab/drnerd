@@ -78,6 +78,39 @@ class Retrieval(unittest.TestCase):
             with self.assertRaises(ValueError):
                 index.search("invented", rerank=lambda *_: scores)
 
+    def test_two_passages_that_differ_in_meaning_are_both_found(self):
+        # Long enough that one word is a small share of them, as in a book.
+        text = ("In the invented amber trial the violet dose should {}be started at {} units when the index is {} 35, and the {} arm did better "
+                "than the {} arm over many invented seasons, unless the level is raised above its usual range at the second visit")
+        base = replace(self.chunks[0], text=text.format("", "5", "<", "round", "square"))
+        others = {
+            "not": dict(text=text.format("not ", "5", "<", "round", "square")),
+            "dose": dict(text=text.format("", "50", "<", "round", "square")),
+            "decimal point": dict(text=text.format("", "5", "<", "round", "square").replace("35", "3.5")),
+            "sign": dict(text=text.format("", "5", "\u2265", "round", "square")),
+            "which arm": dict(text=text.format("", "5", "<", "square", "round")),
+            "exponent": dict(text=base.text + " \u00d7 10\u2076"),
+            "heading": dict(section="Another subject"),
+            "chapter": dict(chapter="9 Another subject"),
+        }
+        for name, change in others.items():
+            with self.subTest(differs=name):
+                found = HybridIndex([base, replace(base, id="other", page=9, **change)]).search("amber violet dose")
+                self.assertEqual({c.id for c in found}, {base.id, "other"})
+
+    def test_a_passage_printed_twice_takes_one_place(self):
+        base = replace(self.chunks[0], text="The invented amber dose is started slowly and counted twice")
+        again = replace(base, id="again", page=9, text="The invented amber dose is star\u00ad\nted  slowly\nand counted twice")
+        other = replace(base, id="other", page=10, text="Amber is also counted elsewhere")
+        rank = {base.id: 1, "again": 2, "other": 0}
+        index = HybridIndex([again, base, other], vectors=[[0, 1], [1, 0], [1, 1]])
+        ids = [c.id for c in index.search("amber", limit=2, rerank=lambda q, found: [rank[c.id] for c in found])]
+        self.assertEqual(len(ids), 2)
+        self.assertIn("other", ids)                      # the place the copy would have taken
+        # The better placed of the two is the one that stays.
+        self.assertEqual([c.id for c in index.search("absent", vector=[0, 1], limit=1)], ["again"])
+        self.assertEqual([c.id for c in index.search("absent", vector=[1, .1], limit=1)], [base.id])
+
     def test_abstain(self):
         self.assertEqual(HybridIndex([]).search("amber"), [])
         index = HybridIndex(self.chunks, vectors=[[1, 0]] * 3)
