@@ -51,7 +51,7 @@ _OFTEN = [re.compile(pattern, re.I) for pattern in (
     rf"\b{_N}[\s-](?P<every>hour|day|week|month|year)(?:ly\b|[\s-]intervals?\b)",
     rf"\bintervals? of {_N}\s*(?P<every>{_LONG})\b",
     r"\b(?P<short>q\.?o\.?d|q\.?d|b\.?i\.?d|bd|t\.?i\.?d|q\.?i\.?d|qhs)\b",
-    rf"(?P<rate>/\s?|\bper\s+|\beach\s+|(?<=[\w%]\s)an?\s+)(?P<each>day|d|night|week|wk|month|mo|year|yr|y)\b(?!\s+(?:later|after|before|earlier|or|of|ago))",
+    rf"(?P<rate>/\s?|\bper\s+|\beach\s+|(?<=[\w%]\s)(?<!\bin )(?<!\bwithin )(?<!\bfor )(?<!\bover )(?<!\bafter )(?<!\bthan )(?<!\bhalf )an?\s+)(?P<each>day|d|night|week|wk|month|mo|year|yr|y)\b(?!\s+(?:later|after|before|earlier|or|of|ago))",
     rf"\b(?P<each>{_LY})\b(?!\s+(?:life|living|activit|practice|routine|care))")]
 _SHORT = {"qod": 0.5, "qd": 1, "qhs": 1, "bid": 2, "bd": 2, "tid": 3, "qid": 4}
 
@@ -142,7 +142,7 @@ _SPARED = re.compile(r"\b(?:reduc\w+|lower\w*|decreas\w+|diminish\w*|less|preven
 _WARNED = re.compile(r"\b(?:" + _HARM + r"|risk\w*|hazard\w*|cautio\w*|harm\w*|adverse|complicat\w*)\b", re.I)
 
 # "In 1948 a diet of less than 200 mg was used" answers no question about today. A year in brackets only names a paper.
-_ONCE = re.compile(r"\b(?:in|during|until|before)\s+(?:the\s+)?(?:(?:early|late|mid)[\s-]+)?1[89]\d\ds?\b|\b(?:historically|formerly|in the past)\b", re.I)
+_ONCE = re.compile(r"\b(?:in|during|until|before)\s+(?:the\s+)?(?:(?:early|late|mid)[\s-]+)?1[89]\d\ds?\b|\b(?:historically|formerly|in the past(?!\s+(?:\w+\s+)?(?:decade|year|month|week|day)))\b", re.I)
 _DATED = re.compile(r"\b1[89]\d\ds?\b|\b(?:histor\w+|formerly|former|past|once|originally|earlier|older|century)\b", re.I)
 
 
@@ -394,6 +394,30 @@ def _clause(evidence, whole):
     return whole[start:min([c for c in cuts if c >= at + len(evidence)], default=len(whole))]
 
 
+_CHOICE = re.compile(r"\beither\b([^.;]*)\bor\b((?:(?!\b(?:is|are|was|were|be|should|may|can|has|have)\b)[^.;,])*)", re.I)
+# An "or" with a verb on each side joins two statements, and not two sides of one.
+_VERB = r"\b(?:is|are|was|were|be|should|must|has|have|had)\b"
+_JOINED = re.compile(rf"^(?!.*{_VERB}.*\bor\b.*{_VERB}).*\bor\b", re.I | re.S)
+_OPTION = re.compile(r"\b(?:options?|choices?|alternatives?|one of|can|may|could|also)\b", re.I)
+
+
+def _starts(text):
+    """The words of a text by their first letters, so that surgery meets surgical."""
+    return {w[:4] for w in re.findall(r"[a-z]{3,}|\d+", text.casefold()) if w not in ("the", "for", "and", "with", "either")}
+
+
+def statement(claim, evidence, before):
+    """Evidence that states nothing: a bare name, or labels of a flowchart, whose arrows the text does not have."""
+    if len(re.findall(r"[^\W_]+", evidence)) < 2:
+        return "evidence is a bare name: quote the words that say what the claim says"
+    if "In the figure:" in evidence or re.search(r"In the figure:\s*[^\n]*$", before):
+        return "the labels of a flowchart do not say how they belong together: use a sentence"
+    choice = _CHOICE.search(evidence)
+    if choice and not _OPTION.search(claim) and not ((_CHOICE.search(claim) or _JOINED.search(claim)) and all(_starts(side) & _starts(claim) or not _starts(side) for side in choice.groups())):
+        return 'evidence gives a choice ("either ... or") and text only one side of it: name both'
+    return None
+
+
 def meaning(claim, evidence, whole):
     """A claim that says the opposite of its sentence: advice for and against, a dropped or added "not", up and down."""
     claim, evidence, whole = (_PROVISO.sub(" ", text) for text in (claim, evidence, whole))
@@ -457,11 +481,47 @@ def drugs(claim, evidence, passage):
     return None
 
 
+_STUDY = re.compile(r"\b([A-Z][A-Z0-9]{2,}(?:[ \u2010-\u2013-](?:[A-Z][A-Z0-9]*|[0-9]+)\b)*)[\s-]+(?:trials?|stud(?:y|ies)|registry)\b")
+
+
+def names_study(name, text):
+    """Whether the text has this very name, also as LANTERN HF or LANTERN-HF 9. LANTERN-HF9 does not name LANTERN-HF."""
+    parts = re.findall(r"[A-Za-z]+|\d+", name)
+    return bool(re.search(r"(?<![A-Za-z0-9])(?i:" + r"\W{0,3}".join(map(re.escape, parts)) + r")(?![A-Za-z0-9]|[-\u2010-\u2013][A-Z0-9])", text))
+
+
+def study(claim, passage, end, heading=""):
+    """A result given to a trial that its passage names only after it, or not at all: the figure is another trial's."""
+    before = f"{heading} {passage[:end]}"
+    if any(not names_study(m[1], before) for m in _STUDY.finditer(claim)):
+        return "the evidence is not said to be about that trial"
+    return None
+
+
+def cells(line):
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def heads(lines):
+    """How many lines of a table stand above the first row that holds a value. At least the title and the line under it."""
+    # A heading in capitals can name a "95% CI".
+    capitals = lambda line: all(cell.upper() == cell and len(re.findall(r"[A-Z]", cell)) > 3 for cell in cells(line) if cell)
+    first = next((i for i, line in enumerate(lines) if i and any(re.search(r"\d", cell) for cell in cells(line)[1:]) and not capitals(line)), 0)
+    return max(2, min(first, 6))
+
+
 def contradiction(claim, evidence, passage, span, heading="", table=False):
     """The first reason to withhold this claim, or None."""
     whole = sentence(passage, span)
+    empty = statement(claim, evidence, passage[:span[0]])
+    if empty:
+        return empty
+    other = study(claim, passage, passage.index(whole) + len(whole) if whole in passage else span[1], heading)
+    if other:
+        return other
     if table:
         # The units of a row stand above it. Its neighbors are other subjects, so only the quoted part speaks for it.
-        above = " ".join([*passage.split("\n")[:2], heading])
+        lines = passage.split("\n")
+        above = " ".join([*lines[:heads(lines)], heading])
         return values(claim, evidence, above, passage) or meaning(claim, evidence, evidence) or drugs(claim, evidence, f"{passage} {heading}")
     return values(claim, evidence, "", passage) or meaning(claim, evidence, whole) or drugs(claim, evidence, f"{passage} {heading}")
