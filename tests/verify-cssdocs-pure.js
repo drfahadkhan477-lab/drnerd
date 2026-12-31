@@ -22,6 +22,12 @@ ok('compaction preserves strings, URLs, escapes and inline comments',
   stripCssDocs('.a { content:"a  b";background:url("a  b");color:re/**/d }', true) === '.a { content:"a  b";background:url("a  b");color:re/**/d }');
 ok('compaction preserves hexadecimal escape terminators and a following descendant space',
   stripCssDocs(String.raw`.\31  .b { color:red }`, true) === String.raw`.\31  .b { color:red }`);
+ok('compact mode drops whitespace between top-level rules only',
+  stripCssDocs('.a{}  /* docs */  .b{}\n@media print { .c{} .d{} } .e{}', true) ===
+    '.a{}.b{}@media print { .c{} .d{} }.e{}');
+ok('escaped braces, strings, URLs and nested blocks do not end a top-level rule',
+  stripCssDocs(String.raw`.a\} .b { content:"} "; x:url(a}b); --v:{a} b } .c{}`, true) ===
+    String.raw`.a\} .b { content:"} "; x:url(a}b); --v:{a} b }.c{}`);
 for (const input of ['/* incomplete', '.a{content:"incomplete', '.a{background:url(incomplete']) {
   let threw = false; try { stripCssDocs(input); } catch (_) { threw = true; }
   ok('malformed CSS is refused: ' + input.split('{')[0], threw);

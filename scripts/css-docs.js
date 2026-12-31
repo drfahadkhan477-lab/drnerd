@@ -4,7 +4,7 @@
 function stripCssDocs(value, compact = false) {
   const s = String(value), n = s.length;
   const space = c => /[\t\n\r\f ]/.test(c || '');
-  let out = '', i = 0;
+  let out = '', i = 0, depth = 0, ruleEnd = -1;
   function quoted() {
     const start = i, quote = s[i++];
     while (i < n) {
@@ -38,8 +38,13 @@ function stripCssDocs(value, compact = false) {
     }
     if (compact && space(s[i])) {
       while (i < n && space(s[i])) i++;
-      out += ' '; continue;
+      // A completed top-level block separates rules. Keep spaces in
+      // selectors and values, including after escaped or nested braces.
+      if (out.length !== ruleEnd) out += ' ';
+      continue;
     }
+    if (s[i] === '{') depth++;
+    if (s[i] === '}' && depth > 0 && --depth === 0) ruleEnd = out.length + 1;
     out += s[i++];
   }
   return out;
