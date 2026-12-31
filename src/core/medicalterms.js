@@ -55,10 +55,10 @@ const CUE = { not: 1, never: 1, no: 1, cannot: 1, cant: 1, dont: 1, doesnt: 1, d
 const GROUPS = [['stemi', 'nstemi'], ['hfref', 'hfpef', 'hfmref'], ['lbbb', 'rbbb']];
 
 /* One amount, or both ends of a range, then a unit and what it is per. The character before the number is kept in the match,
-   since Safari 13.4 has no lookbehind. "per day" is how a daily dose is said, so it is no part of the unit. */
+   since Safari 13.4 has no lookbehind. "per day", or per 24 hours, is how a daily dose is said, so it is no part of the unit. */
 const NUM = '(\\d{1,3}(?:,\\d{3}){1,3}(?:\\.\\d{1,4})?|\\d{1,8}(?:\\.\\d{1,4})?|\\.\\d{1,4})';
 const UNIT = '(mg|milligrams?|mcg|[µμu]g|micrograms?|ng|nanograms?|g|grams?|ml|millilit(?:er|re)s?|mmol|meq|units?|iu|international units?)';
-const PER = '((?:(?:\\s*\\/\\s*|\\s+per\\s+)(?:kg|kilograms?|dl|decilit(?:er|re)|ml|millilit(?:er|re)|l|lit(?:er|re)|min(?:ute)?|h(?:r|our)?|m2|m²|square met(?:er|re)|week)(?![a-z0-9]))*)';
+const PER = '((?:(?:\\s*\\/\\s*|\\s+per\\s+)(?:\\d{1,3}\\s*)?(?:kg|kilograms?|dl|decilit(?:er|re)|ml|millilit(?:er|re)|l|lit(?:er|re)|min(?:ute)?|h(?:r|our)?|m2|m²|square met(?:er|re)|week)(?![a-z0-9]))*)';
 const DOSE = new RegExp('(^|[^\\w.,])(?:' + NUM + '\\s*(?:-|–|to|or)\\s*)?' + NUM + '[\\s-]*' + UNIT + '(?![a-z0-9])' + PER, 'gi');
 const UNITS = [[/^(mg|milligrams?)$/, 'mg'], [/^(mcg|[µμu]g|micrograms?)$/, 'mcg'], [/^(ng|nanograms?)$/, 'ng'], [/^(g|grams?)$/, 'g'],
   [/^(ml|millilit)/, 'ml'], [/^units?$/, 'units'], [/^(iu|international)/, 'iu']];
@@ -73,7 +73,7 @@ function doses(raw) {
     const at = m.index + m[1].length, before = raw.slice(Math.max(0, at - 4), at);
     if (/[<>≤≥=]\s*$/.test(before)) continue;
     const said = m[4].toLowerCase(), known = UNITS.filter(u => u[0].test(said))[0];
-    const per = PERS.reduce((s, p) => s.replace(p[0], p[1]), m[5].toLowerCase().replace(/\s+per\s+/g, '/').replace(/\s+/g, ''));
+    const per = PERS.reduce((s, p) => s.replace(p[0], p[1]), m[5].toLowerCase().replace(/\s+per\s+/g, '/').replace(/\s+/g, '')).replace(/\/24h$/, '');
     [m[2], m[3]].forEach(n => { if (n) out.push('~dose~' + Number(n.replace(/,/g, '')) + (known ? known[1] : said) + per); });
   }
   return out;
