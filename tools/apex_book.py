@@ -120,7 +120,13 @@ def main():
     args = parser.parse_args()
     from .apex_api import load_index
     try:
-        data = book(load_index(args.index, allow_machine=args.allow_machine_corroborated).chunks)
+        index = load_index(args.index, allow_machine=args.allow_machine_corroborated)
+        data = book(index.chunks)
+        digest = getattr(index, "pdf_sha256", None)
+        if digest is not None:
+            if not isinstance(digest, str) or not re.fullmatch("[a-f0-9]{64}", digest):
+                raise IndexProblem("Invalid PDF fingerprint")
+            data["pdf_sha256"] = digest
         with open(args.output, "x", encoding="utf-8") as out:
             json.dump(data, out, ensure_ascii=False, separators=(",", ":"))
     except IndexProblem as error:

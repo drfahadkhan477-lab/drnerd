@@ -122,7 +122,7 @@ class File(unittest.TestCase):
         pictures, called = Pictures(self.path), replace(text, text="Two lanterns (see Figs. 1.1 and 9.9).")
         self.assertEqual(pictures.called(called), [("Figure 1.1", "6", 0), ("Figure 1.1", "7", 1)])
         self.assertEqual(pictures.called(replace(called, source="Another book")), [])
-        self.assertEqual(pictures.called(replace(called, content_type="table", table_id="Table T1", text="x")), [("Table T1", "5", 0)])
+        self.assertEqual(pictures.called(replace(called, page=5, content_type="table", table_id="Table T1", text="x")), [("Table T1", "5", 0)])
 
     @unittest.skipUnless(CAN_DRAW, "needs PyMuPDF and Pillow")
     def test_a_picture_holds_its_drawing_and_caption_and_no_neighbour(self):
@@ -200,6 +200,24 @@ class File(unittest.TestCase):
             image.load()
             self.assertEqual(image.format, "JPEG")
             self.assertEqual(image.size, kept[0][3:])
+
+    @unittest.skipUnless(CAN_DRAW, "needs PyMuPDF and Pillow")
+    def test_cutting_pictures_needs_no_search_packages(self):
+        # docs/BOOK.md asks for PyMuPDF and Pillow only.
+        import hashlib
+        import pymupdf
+        pdf, book, output = (self.path.with_name(name) for name in ("plain.pdf", "book.json", "out.bin"))
+        with pymupdf.open() as doc:
+            doc.new_page()
+            doc.save(pdf)
+        book.write_text(json.dumps(dict(format="systole-book", version=1, title="Invented", passages=[])))
+        code = "import runpy, sys; sys.modules['numpy'] = None; runpy.run_module('tools.apex_figures', run_name='__main__')"
+        done = subprocess.run([sys.executable, "-c", code, str(pdf), str(book), str(output), "--workers", "1"],
+                              cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        data = output.read_bytes()      # a blank page has no picture, so only the header is read
+        head = json.loads(data[12:12 + int.from_bytes(data[8:12], "little")])
+        self.assertEqual(head["pdf_sha256"], hashlib.sha256(pdf.read_bytes()).hexdigest())
 
     def test_a_failure_names_no_path(self):
         for arguments, says in (((self.path, self.path, self.path), "already exists"),

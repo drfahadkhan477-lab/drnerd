@@ -818,6 +818,10 @@ def main():
             parser.error("Cannot read the picture file")
         if pictures.title not in {c.source for c in index.chunks}:
             parser.error("The picture file is of another book")
+        # Two editions share a title. Where both files say which PDF they came from, it has to be the same one.
+        bound = getattr(index, "pdf_sha256", None)
+        if bound and pictures.pdf_sha256 and pictures.pdf_sha256 != bound:
+            parser.error("The picture file was cut from another PDF than the index")
     widen = None
     if not args.plain_words:
         index, widen = index.reworded(apex_terms.words, heading_weight=2), apex_terms.generics

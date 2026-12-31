@@ -61,7 +61,8 @@ function read(text) {
       (p[3] === 0 || p[3] === 1 || p[3] === 2) && typeof p[4] === 'string' && (p[5] === 0 || p[5] === 1) &&
       typeof p[6] === 'string' && p[6]) && extras(d);
   if (!good) throw new Error('This book file is damaged. Copy it to this device again.');
-  return { title: d.title, chapters: d.chapters, sections: d.sections, passages: d.passages, short: d.short || {}, says: d.says || {}, sense: d.sense || null };
+  if (d.pdf_sha256 != null && (typeof d.pdf_sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(d.pdf_sha256))) throw new Error('Invalid book fingerprint.');
+  return { title: d.title, pdf_sha256: d.pdf_sha256, chapters: d.chapters, sections: d.sections, passages: d.passages, short: d.short || {}, says: d.says || {}, sense: d.sense || null };
 }
 
 /* What a file may carry besides its passages (tools/apex_book.py, tools/apex_sense.py): its abbreviations written out,

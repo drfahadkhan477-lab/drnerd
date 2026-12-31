@@ -53,7 +53,8 @@ function head(file) {
       const good = text(d.title) && /^image\/(webp|jpeg|png)$/.test(d.type) && Array.isArray(d.pictures) && d.pictures.length > 0 &&
         d.pictures.every(p => Array.isArray(p) && text(p[0]) && text(p[1]) && whole(p[2]) && whole(p[3]) && whole(p[4]) && /^[0-9a-f]{64}$/.test(p[5]));
       if (!good || 12 + n + d.pictures.reduce((all, p) => all + p[4], 0) !== file.size) throw damaged();
-      return { title: d.title, type: d.type, at: 12 + n, pics: d.pictures };
+      if (d.pdf_sha256 != null && (typeof d.pdf_sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(d.pdf_sha256))) throw damaged();
+      return { title: d.title, pdf_sha256: d.pdf_sha256, type: d.type, at: 12 + n, pics: d.pictures };
     });
   });
 }
@@ -153,6 +154,7 @@ const after = (a, b, last) => !!a && !!b && (a[0] === b[0] ? b[1] === a[1] + 1 :
 function names(list, book) {
   const m = new Map(), pages = new Map(), last = new Map();
   if (book) {
+    if (book.pdf_sha256 && book.pdf_sha256 !== list.pdf_sha256) return m;
     const known = page => { for (const one of page.split('–')) { const p = printed(one); if (p && p[1] > (last.get(p[0]) || 0)) last.set(p[0], p[1]); } };
     for (const p of book.passages) {
       known(p[2]);
