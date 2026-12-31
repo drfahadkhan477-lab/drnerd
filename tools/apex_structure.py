@@ -533,6 +533,30 @@ def names_on_title(row):
     return row.count("|") > 1 and bool(re.match(r"\W*table\s+\S*\d", row, re.I))
 
 
+def _columns(cells, edges, at):
+    """Which column each left edge belongs to. Centered and right-aligned values start at many places under one heading.
+
+    Two edges are one column where their words stand over one another and never beside each other on a line."""
+    edge = lambda l: bisect_right(edges, l.box[0] + 4) - 1
+    held, beside = {}, {}
+    for l in cells:
+        held.setdefault(edge(l), []).append(l)
+        beside.setdefault(at(l), set()).add(edge(l))
+    apart = {(a, b) for found in beside.values() for a in found for b in found if a != b}
+    def over(a, b):
+        """How far the best pair of the two stands over one another, as a part of the narrower."""
+        return max((min(k.box[2], l.box[2]) - max(k.box[0], l.box[0])) / max(min(k.box[2] - k.box[0], l.box[2] - l.box[0]), 1)
+                   for k in held[a] for l in held[b])
+    group = {e: {e} for e in held}
+    pairs = sorted(((over(a, b), a, b) for a in held for b in held if a < b and (a, b) not in apart), key=lambda p: (-p[0], p[2] - p[1]))
+    for share, a, b in pairs:
+        if share >= 0.5 and group[a] is not group[b] and not any((x, y) in apart for x in group[a] for y in group[b]):
+            group[a] |= group[b]
+            for e in group[b]:
+                group[e] = group[a]
+    return {e: min(found) for e, found in group.items()}
+
+
 def table_rows(lines):
     """Rebuild rows from positions. Columns come from left edges, rows from line spacing."""
     cells = [l for l in lines if l.text.strip()]
@@ -560,11 +584,11 @@ def table_rows(lines):
             row = []
         row += [l for l in cells if at(l) == n]
     rows.append(row)
-    result, placed = [], []
+    result, placed, column = [], [], _columns(cells, edges, at)
     for row in rows:
         columns = {}
         for line in row:
-            columns.setdefault(bisect_right(edges, line.box[0] + 4) - 1, []).append(line)
+            columns.setdefault(column[bisect_right(edges, line.box[0] + 4) - 1], []).append(line)
         placed.append(columns)
     # The grid: the columns of the fullest row, which names them, and every column that a row of values uses.
     # The first row will not do. The corner above the row names is often empty, and every blank after it would close up.

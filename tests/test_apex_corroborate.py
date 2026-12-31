@@ -137,6 +137,23 @@ class Parts(unittest.TestCase):
         at = [("Table 1.6", 0, 0), ("Agent", 0, 24), ("Morning", 100, 24), ("Evening", 200, 24), ("Amber", 0, 48), ("5", 100, 48), ("Blue", 0, 72), ("2", 100, 72)]
         self.assertEqual(table_rows([line(word, x, y) for word, x, y in at]), ["Table 1.6", "Agent | Morning | Evening", "Amber | 5 |", "Blue | 2 |"])
 
+    def test_centered_and_right_aligned_values_stay_under_their_heading(self):
+        from tools.apex_structure import Line
+        def at(word, left, width, y):
+            return Line(word, (left, y, left + width, y + 8), True, "F", 8, "F", 8)
+        # The review's own case: 5 and 50 start 20 points to the right of their headings in one row only.
+        rows = [line(w, x, y) for w, x, y in (("Table 1.8", 0, 0), ("Group", 0, 24), ("Early", 100, 24), ("Late", 200, 24),
+                                              ("Amber", 0, 48), ("5", 120, 48), ("50", 220, 48), ("Blue", 0, 72), ("6", 100, 72), ("60", 200, 72))]
+        self.assertEqual(table_rows(rows), ["Table 1.8", "Group | Early | Late", "Amber | 5 | 50", "Blue | 6 | 60"])
+        # Right-aligned, with a wide range that starts left of its heading, a blank, and a centered title.
+        rows = [at("Table 1.9 Doses", 70, 120, 0), at("Group", 0, 25, 24), at("Early", 130, 25, 24), at("Late", 210, 20, 24),
+                at("Amber", 0, 25, 48), at("5", 150, 5, 48), at("1000\u20132000", 180, 50, 48), at("Blue", 0, 20, 72), at("7", 225, 5, 72)]
+        self.assertEqual(table_rows(rows), ["Table 1.9 Doses", "Group | Early | Late", "Amber | 5 | 1000\u20132000", "Blue |  | 7"])
+        # Two columns that stand close are still two: their names are beside each other on one line.
+        rows = [at("Table 1.10", 0, 45, 0), at("Group", 0, 25, 24), at("Early", 100, 30, 24), at("Late", 118, 30, 34),
+                at("Dose", 100, 15, 48), at("Rate", 118, 15, 48), at("Amber", 0, 25, 72), at("5", 100, 5, 72), at("6", 118, 5, 72)]
+        self.assertIn("Amber | 5 | 6", table_rows(rows))
+
     def test_a_row_of_values_under_names_on_the_title_line_is_not_repeated(self):
         from types import SimpleNamespace
         from tools.apex_corroborate import passages
