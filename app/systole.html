@@ -989,7 +989,7 @@ const TOOLS=[
  {name:'remember',
   description:"Keep one durable fact about this fellow, so you still know it in a month. Use it for things that outlive the current question: their exam date and training year, a confusion they keep repeating across topics, how they like to be taught. Do NOT use it for facts about the item in front of you — the transcript already carries those — and let the fellow review each proposed change in the app. Only report a change if the tool confirms it. If something you were told stops being true, call forget and keep the corrected version.",
   input_schema:{type:'object',properties:{
-    text:{type:'string',description:'One sentence, written about them in the third person, e.g. "Sitting the boards in October 2026."'},
+    text:{type:'string',description:'One sentence, 300 characters at most, written about them in the third person, e.g. "Sitting the boards in October 2026."'},
     kind:{type:'string',enum:['fact','gap','preference'],description:'fact = true about them; gap = a confusion worth pressing on, naming the two things it mixes up as "X as Y" or "X vs Y", which review then asks side by side; preference = how they want to be taught'},
     said:{type:'boolean',description:'true only if the fellow ACTUALLY SAID this, in their own words, in this conversation. false if you concluded it from how they were answering. Leave it out when unsure — an unmarked memory is stored as your inference, which is the safe reading, and you can set it to true later if they confirm.'}},
    required:['text']}},

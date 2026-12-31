@@ -227,6 +227,14 @@ head('memory and notes');
   const r = await decide(p, draft);
   ok('a memory is kept, said by its id, and traced', /Kept as \[m1\]/.test(r.result) && JSON.stringify(p.turn.trace) === '[{"kind":"mem","text":"prefers tables"}]');
   ok('empty, nothing is kept', /Nothing to remember/.test(page().run('remember', { text: '' }).result));
+  const capped = () => page({ memory: () => ({ MAX_TEXT: 300, has: (t) => t === 'c'.repeat(439), all: () => [], add: (t) => ({ id: 'm1', text: t }) }) });
+  const over_ = capped().run('remember', { text: 'a'.repeat(301) });
+  ok('a memory over the limit is refused before review, and the model is told the limit',
+     !over_.review && /300 characters at most, and that was 301/.test(over_.result), over_.result && over_.result.slice(0, 40));
+  ok('one at the limit goes to review, measured after spaces are collapsed',
+     !!capped().run('remember', { text: '  ' + 'a'.repeat(150) + '     ' + 'b'.repeat(149) + '  ' }).review);
+  ok('one already kept goes to review however long, so an inference can be confirmed',
+     !!capped().run('remember', { text: 'c'.repeat(439), said: true }).review);
   const f = page();
   ok('forgetting says whether it was there', /^Forgotten/.test((await decide(f, f.run('forget', { id: 'm1' }))).result) && /No memory has that id/.test(page().run('forget', { id: 'mx' }).result));
   const none = page({ memory: () => undefined });
