@@ -123,7 +123,7 @@ head('read at another rate');
   const line = E.LESIONS.find(l => l.id === 'ar-pht').bands[0].upTo, leak = [50, 60, 85, 95].map(hr => under('ar', { hr }, () => G.read('ar', 'aortic-leak', E).ms));
   ok('and the severe aortic leak\'s half-time is a severe leak\'s at every rate it is read at', leak.every(ms => ms > 100 && ms < line), leak.join(', ') + ' ms');
   const fast = under('normal', { hr: 110 }, () => ['inflow', 'stenosis'].map(t => G.read('normal', t, E))), rest = G.diastoles('normal');
-  ok('where the atrium kicks before early filling is over, the two are said to run together, and no ratio or half-time is given', rest.length === 1 && rest[0].kick === 1 && rest[0].from > 0.5 && rest[0].to > 1.1 && fast.every(r => /run together/.test(r.note) && r.marks.length === 1 && !r.ms), fast.map(r => r.note).join(' | '));
+  ok('where the atrium kicks before early filling is over, the two are said to run together, and no ratio or half-time is given', rest.length === 1 && rest[0].kick === 1 && rest[0].from > 0.5 && rest[0].to > 1.1 && fast.every(r => /^E\/A fusion.*run together.*fixed PR/.test(r.note) && r.marks.length === 1 && !r.ms), fast.map(r => r.note).join(' | '));
   const loose = ['constriction', 'normal'].map(id => under(id, { rhythm: 'afib' }, () => G.read(id, 'inflow', E)));
   ok('in fibrillation no A wave is read, and no swing with the breath, which the length of each beat would hide', /change with the breath cannot be read/.test(loose[0].note) && /No A wave/.test(loose[1].note) && loose.every(x => x.marks.length === 1), loose.map(x => x.note).join(' | '));
   /* Every number a reader may be shown, in the hearts whose reading spans a breath and the ones graded, at the ends of the controls. */

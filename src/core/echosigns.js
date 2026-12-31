@@ -204,6 +204,12 @@ function slopeOf(id, name, t0, end) {
   const per = (n * sxy - sx * sy) / (n * sxx - sx * sx), top = (sy - per * sx) / n;
   return { slope: { t: t0, v: top, per }, ms: Math.round(top * (1 - Math.SQRT1_2) / -per * seconds(id) * 100) * 10 };
 }
+/* Keep the source with the trace. In a blind study even the source can give the answer away. */
+function caption(id, name, E, plain) {
+  const note = read(id, name, E, plain).note;
+  if (plain || (name === 'outflow' && H.CASES[id].sam)) return note;
+  return note + (name === 'annulus' || name === 'hepatic' ? ' Drawn teaching waveform.' : ' Velocity from the circulation model.');
+}
 function read(id, name, E, plain) {
   const T = TRACES[name], out = [];
   if (name === 'inflow' || name === 'stenosis') {
@@ -212,11 +218,11 @@ function read(id, name, E, plain) {
     /* The kick falls on early filling, or before it: one wave, and neither is read apart from the other. */
     const e = peak(id, name, d.from, d.kick || d.to), merged = !fib && (d.kick === null || (d.kick - e.t) * seconds(id) < APART);
     const a = d.kick ? peak(id, name, d.kick, d.to) : { t: 0, v: 0 }, kick = !merged && d.kick !== null && Math.abs(a.v) > 0.12 && a.t > d.kick;   // a flow that only falls through the window has its most at the start of it, and no A wave
-    const FUSED = 'E and A run together at this rate: the atrium kicks before early filling is over.';
+    const FUSED = 'E/A fusion. E and A run together at this rate, so the ratio is unreadable. The model’s fixed PR interval can cause early fusion.';
     if (merged) { const top = peak(id, name, d.from, d.to); out.push({ t: top.t, v: top.v, text: one(top.v) }); }
     else out.push({ t: e.t, v: e.v, text: 'E ' + one(e.v) }); if (kick) out.push({ t: a.t, v: a.v, text: 'A ' + one(a.v) });
     if (name === 'stenosis') {                                   // the slope before the atrium's kick, carried on to where the gradient has halved
-      if (merged) return { marks: out, note: FUSED + ' Its half-time cannot be read.' };
+      if (merged) return { marks: out, note: FUSED + ' Pressure half-time is also unreadable.' };
       if (d.kick && (d.kick - e.t) * seconds(id) < SLOPE) return { marks: out, note: 'The atrium kicks too soon at this rate for the half-time to be read.' };
       const s = slopeOf(id, name, e.t, d.kick || d.to - 0.04), ms = s.ms, area = E.mvaByPht(ms);
       if (!(ms > 0) || area == null) return { marks: out, note: 'Pressure half-time could not be read from this beat.' };
@@ -225,7 +231,7 @@ function read(id, name, E, plain) {
     if ((H.CASES[id] || {}).beats) {
       if (fib) return { marks: out, note: 'In fibrillation E changes with the length of each beat, so its change with the breath cannot be read.' };
       const tops = all.map(q => peak(id, name, q.from, merged || !q.kick ? q.to : q.kick)), hi = tops.reduce((x, y) => y.v > x.v ? y : x), lo = tops.reduce((x, y) => y.v < x.v ? y : x);
-      return { marks: [{ t: hi.t, v: hi.v, text: one(hi.v) }, { t: lo.t, v: lo.v, text: one(lo.v) }], note: 'The ' + (merged ? 'filling' : 'E') + ' wave falls ' + Math.round((1 - lo.v / hi.v) * 100) + '% from its tallest beat to its smallest.' };
+      return { marks: [{ t: hi.t, v: hi.v, text: one(hi.v) }, { t: lo.t, v: lo.v, text: one(lo.v) }], note: (merged ? FUSED + ' ' : '') + 'The ' + (merged ? 'filling' : 'E') + ' wave falls ' + Math.round((1 - lo.v / hi.v) * 100) + '% from its tallest beat to its smallest.' };
     }
     if (merged) return { marks: out, note: FUSED };
     return { marks: out, note: fib ? 'No A wave: the atria are fibrillating.' : kick ? 'E over A is ' + (e.v / a.v).toFixed(1) + '.' : 'All of it early: hardly an A wave.' };
@@ -258,7 +264,7 @@ function read(id, name, E, plain) {
   if (shown < 0.3) return { marks: [], note: 'No jet to measure here.' };
   const area = name === 'lvot' || name === 'aortic' ? ' Its integral is ' + integral(id, name).toFixed(0) + ' cm' + (cycles(id).length > 1 ? ', the mean of ' + cycles(id).length + ' whole beats.' : '.') : '';
   if (name === 'lvot') return { marks: [{ t: p.t, v: p.v, text: shown.toFixed(1) + ' m/s' }], note: 'Peak ' + shown.toFixed(1) + ' m/s.' + area + ' With the width of the tract and the integral through the valve, this gives the area of the valve.' };
-  const drawn = name === 'outflow' ? ' This late-peaking curve is drawn: the engine has no outflow tract that narrows as it empties.' : '';
+  const drawn = name === 'outflow' && H.CASES[id].sam ? ' This late-peaking curve is drawn: the engine has no outflow tract that narrows as it empties.' : '';
   return { marks: [{ t: p.t, v: p.v, text: shown.toFixed(1) + ' m/s' }], note: 'Peak ' + shown.toFixed(1) + ' m/s, a gradient of ' + grad + ' mmHg' + (g && id !== 'normal' && !plain ? ': ' + g.grade + ' by peak velocity.' : '.') + area + (plain ? '' : drawn) };
 }
 
@@ -299,6 +305,8 @@ function inFib(id, E, jet) {
 /* What the calculator is told of the heart its numbers came from: the measurements it has none of, and the beats they are of. */
 function measuredHow(id, E) {
   const m = measure(id, E), out = []; if (!m) return out;
+  if (m.lvotD !== undefined) out.push('The model assumes an LVOT diameter of ' + m.lvotD + ' cm to keep the reference severe stenosis example’s LVOT VTI in range and its dimensionless index low. The model derives LVOT VTI from stroke volume and this assumed area.');
+  if (m.pisaR !== undefined) out.push('The model calculates the PISA radius from the preset leak area and flow speeds. Recovering that area tests the calculation, not an independent measurement of the colour image.');
   if (['ms', 'pms', 'rv-strain', 'tr', 'ps', 'pr', 'rvi', 'hfpef', 'amyloid'].indexOf(id) >= 0 && m.trVmax === undefined) out.push('No tricuspid jet can be measured in this heart, so its velocity is blank. That does not exclude pulmonary hypertension.');
   if (isFib(id)) { const n = cycles(id).length; out.push(n > 1 ? 'In fibrillation the volumes and integrals are the mean of the same ' + n + ' whole beats.' : 'Too few whole beats were kept in this rhythm to measure volumes or integrals.'); }
   return out;
@@ -307,5 +315,5 @@ function measuredHow(id, E) {
 /* A normal wall shortens by about a fifth from end to end. Spared, only the apex does. */
 const strainAt = (s, spare) => mix(20, 5 + 15 * smooth((s - 0.35) / 0.5), spare);
 
-root.EchoSigns = { SIGNS, TRACES, diastoles, integral, traceOf, clicks, cycles, read, measure, measuredHow, strainAt, dagger, DAGGER };
+root.EchoSigns = { SIGNS, TRACES, diastoles, integral, traceOf, clicks, cycles, read, caption, measure, measuredHow, strainAt, dagger, DAGGER };
 })(typeof window !== 'undefined' ? window : module.exports);

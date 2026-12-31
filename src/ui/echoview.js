@@ -39,7 +39,7 @@
 'use strict';
 
 const W = 480, HT = 352, BEAT = 800, FRAME = 1000 / 30, MORPH = 620, SWEEP = 420, SPLIT = 320, R_WAVE = 0.225;
-const INK = 'rgba(232,240,248,.94)', DIM = 'rgba(164,182,202,.92)', FAINT = 'rgba(148,168,190,.42)', LINE = 'rgb(94,234,212)', MARK = 'rgb(125,211,252)', NORMAL = 'rgba(253,230,138,.9)', GROUND = 'rgb(3,6,11)';
+const INK = 'rgba(232,240,248,.94)', DIM = 'rgba(164,182,202,.92)', FAINT = 'rgba(148,168,190,.56)', LINE = 'rgb(94,234,212)', MARK = 'rgb(125,211,252)', NORMAL = 'rgba(253,230,138,.9)', GROUND = 'rgb(3,6,11)';
 const SANS = '"DM Sans",system-ui,-apple-system,sans-serif', MONO = '"JetBrains Mono",ui-monospace,Menlo,monospace';
 /* The views' names as a machine writes them, short enough to stand beside the fan. */
 const SHORT = { plax: 'PLAX', 'psax-av': 'PSAX · aortic valve', 'psax-mv': 'PSAX · mitral valve', 'psax-pm': 'PSAX · papillary', a4c: 'Apical 4-chamber', a5c: 'Apical 5-chamber', a2c: 'Apical 2-chamber', a3c: 'Apical 3-chamber', subcostal: 'Subcostal', ivc: 'Subcostal · IVC' };
@@ -356,14 +356,16 @@ function create(env) {
 
   /* ── the clock ── */
   const busy = () => morph < 1 || sweep < 1 || split !== (hasStrip() ? 1 : 0);
-  const wake = () => { if (!raf && host && seen && (dirty || busy() || (playing && !held))) raf = win.requestAnimationFrame(tick); };
+  const wake = () => { if (!raf && host && seen && !doc.hidden && (dirty || busy() || (playing && !held))) raf = win.requestAnimationFrame(tick); };
   function tick(ts) {
     raf = 0; if (!host || !doc.documentElement.contains(canvas)) { host = null; return; }
     if (ts < last) last = drew = 0;                         // a clock set back, as a test's is, is a clock started again
-    const dt = Math.min(100, last ? ts - last : FRAME);
+    /* Adaptive drawing can space frames more than 100 ms apart. Keep the beat on elapsed
+       time down to four frames per second, but limit transitions and stalls separately. */
+    const elapsed = last ? ts - last : FRAME, dt = Math.min(100, elapsed);
     if (ts - drew < Math.max(FRAME, cost * 2) - 4 && !dirty) { raf = win.requestAnimationFrame(tick); return; }
     last = ts; drew = ts;
-    if (playing && !held) t = mod(t + dt / (now.beatMs || BEAT) * speed, 60);
+    if (playing && !held) t = mod(t + Math.min(250, elapsed) / (now.beatMs || BEAT) * speed, 60);
     morph = Math.min(1, morph + dt / MORPH); sweep = Math.min(1, sweep + dt / SWEEP);
     const to = hasStrip() ? 1 : 0; split = split < to ? Math.min(to, split + dt / SPLIT) : Math.max(to, split - dt / SPLIT);
     if (morph === 1) before = null;

@@ -207,10 +207,10 @@
   /* The line under the picture: what is being read, or how to work it. */
   function captionOf(s) {
     var o = look(s);
-    if (o.mode === 'doppler') return G.read(o.id, o.trace, E, o.plain).note;
-    if (o.mode === 'motion') return 'M-mode plots depth down the screen and time across it. Steer the line through a wall or leaflet. The cursor follows the ECG.';
-    if (o.mode === 'colour') return 'Red is blood coming toward the probe, blue is away. Past ' + Math.round(root.EchoScan.NYQUIST * 100) + ' cm/s the colour wraps round, so a fast jet turns to mosaic.';
-    return 'Computed from the app’s own model of the circulation, not a patient’s scan. Drag across it to move through the beat; tap it to stop or start.';
+    if (o.mode === 'doppler') return G.caption(o.id, o.trace, E, o.plain);
+    if (o.mode === 'motion') return 'M-mode samples the drawing over time. Depth runs down the screen. Steer the line through a wall or leaflet. The cursor follows the ECG.';
+    if (o.mode === 'colour') return 'Jet paths are drawn. Red is toward the probe, blue is away. Past ' + Math.round(root.EchoScan.NYQUIST * 100) + ' cm/s the colour wraps round, so a fast jet turns to mosaic.';
+    return 'Teaching drawing with modelled volumes and illustrated wall and valve motion. Drag across it to move through the beat; tap it to stop or start.';
   }
 
   /* Where the probe goes for a view, on a chest seen from the front, and
@@ -441,7 +441,7 @@
     var q = s.blind, g = B.GRADES[q.id]; if (!g) return '';
     if (g.pressure) return pressureHtml(q, g);
     var r = readOf(q.id), L = r.band, units = txt(L.units), unique = gradesOf(q.id);
-    var p = r.pisa, ask = p ? 'Work out its effective regurgitant orifice by PISA. In colour the shell first aliases at ' + p.alias + ' cm/s, ' + p.pisaR.toFixed(2) + ' cm from the orifice, and the leak peaks at ' + (p.regVmax / 100).toFixed(2) + ' m/s.' : esc(L.lesion) + ' is graded by ' + esc(L.metric.toLowerCase()) + '. Read it off the ' + esc(G.TRACES[g.trace].name.toLowerCase()) + ' Doppler.';
+    var p = r.pisa, ask = p ? 'Work out its effective regurgitant orifice by PISA. The model supplies the radius from its preset orifice. The shell first aliases at ' + p.alias + ' cm/s, ' + p.pisaR.toFixed(2) + ' cm from the orifice, and the leak peaks at ' + (p.regVmax / 100).toFixed(2) + ' m/s.' : esc(L.lesion) + ' is graded by ' + esc(L.metric.toLowerCase()) + '. Read it off the ' + esc(G.TRACES[g.trace].name.toLowerCase()) + ' Doppler.';
     if (!q.graded) return '<div class="echo-grade-it"><h3 tabindex="-1">Now grade it</h3><p>' + ask + '</p>' +
       '<div class="echo-bar"><button type="button" class="echo-key" data-echo-do="trace" data-value="' + esc(g.trace) + '">Open that Doppler</button></div>' +
       '<div class="echo-options">' + unique.map(function (x) { return '<button type="button" class="echo-key" data-echo-do="grade" data-value="' + esc(x) + '">' + esc(x.charAt(0).toUpperCase() + x.slice(1)) + '</button>'; }).join('') + '</div></div>';

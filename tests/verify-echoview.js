@@ -121,6 +121,26 @@ const HELPERS = () => {
     await press(page, 'play');
     const stopped = await page.evaluate(async () => { const s = await __echo.still(), a = __echo.grid(), t = __echo.st().t; await __echo.wait(350); return { s, same: __echo.differs(a, __echo.grid()) === 0 && __echo.st().t === t, drawing: __echo.st().drawing, word: document.querySelector('.echo-play').textContent.trim() }; });
     ok('Pause stops it: it asks for no frame, no pixel changes, and the button now says Play', stopped.s && stopped.same && !stopped.drawing && stopped.word === 'Play', J(stopped));
+    /* Supply two slow frames and a stall while paused between the ordinary browser checks. */
+    const clock = await page.evaluate(() => {
+      const view = EchoControls.view(), request = window.requestAnimationFrame, start = performance.now();
+      let tick;
+      window.requestAnimationFrame = callback => { tick = callback; return 1; };
+      try {
+        view.play(true);
+        tick(start);
+        const a = view.state().t;
+        tick(start + 200);
+        const b = view.state().t;
+        tick(start + 1200);
+        return [b - a, view.state().t - b];
+      } finally {
+        window.requestAnimationFrame = request;
+        view.play(false);
+        tick(start + 1216);
+      }
+    });
+    ok('a 200 ms frame advances a quarter beat, and a stall advances at most 250 ms', Math.abs(clock[0] - 0.25) < 0.001 && Math.abs(clock[1] - 0.3125) < 0.001, J(clock));
     const ends = await page.evaluate(async () => { const at = async w => { document.querySelector('[data-echo-do="stop"][data-value="' + w + '"]').click(); await __echo.still(); const s = __echo.st(); return { f: +(s.t % 1).toFixed(3), playing: s.playing, spoken: document.querySelector('.echo-cine').getAttribute('aria-valuetext') }; };
       const full = await at('full'), empty = await at('empty'), vol = f => EchoHeart.read(EchoHeart.beat('normal'), 'vlv', f); return { full: [full.f, vol(full.f)], empty: [empty.f, vol(empty.f)], least: EchoHeart.beat('normal').ch.vlv.lo, still: !full.playing && !empty.playing, spoken: empty.spoken }; });
     ok('End-diastole stops it at the R wave with the ventricle full, End-systole at its smallest', ends.still && Math.abs(ends.full[0] - 0.225) < 0.01 && ends.full[1] > ends.empty[1] * 2 && Math.abs(ends.empty[1] - ends.least) < 1.5, J(ends));
