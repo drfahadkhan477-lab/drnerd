@@ -155,13 +155,15 @@ class Claims(unittest.TestCase):
                        ("Green is a choice in stable amber fever.", "Amber fever; unstable; stable; Avoid violet; Give green", chart),
                        ("Stable amber fever is seen by a consultant.", "stable; Avoid violet; Give green; Consult", chart),
                        ("Amber fever is unstable or stable.", "Amber fever; unstable; stable", chart),
-                       ("Amber fever is unstable or stable.", "In the figure: Amber fever; unstable; stable", chart)], True)
+                       ("Amber fever is unstable or stable.", "In the figure: Amber fever; unstable; stable", chart),
+                       ("Amber fever is unstable or stable.", "Amber fever; unstable; stable", chart.replace("figure: ", "figure:\n"))], True)
         self.outcomes([("Amber fever is frequent.", "Amber fever is common.", chart), ("The count for amber is 3.", "amber | 3")], False)
 
     def test_a_choice_stays_a_choice(self):
         choice = "Either slow amber or emergency surgery is recommended."
-        self.outcomes([("Slow amber is recommended.", choice), ("Surgery is recommended.", "either slow amber, or emergency surgery, is recommended")], True)
-        self.outcomes([("Slow amber or surgery is recommended.", choice), ("Slow amber is one option.", choice), ("Slow amber is advised.", "Slow amber is recommended."),
+        self.outcomes([("Slow amber is recommended.", choice), ("Surgery is recommended.", "either slow amber, or emergency surgery, is recommended"),
+                       ("Slow amber is recommended, or the patient should wait.", choice)], True)
+        self.outcomes([("Slow amber or surgery is recommended.", choice), ("Surgical treatment or slow amber is recommended.", choice), ("Slow amber is one option.", choice), ("Slow amber is advised.", "Slow amber is recommended."),
                        ("It is felt on both sides.", "It is felt on either side.")], False)
 
     def test_one_medicine_does_not_stand_for_another(self):

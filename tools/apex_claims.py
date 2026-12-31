@@ -394,17 +394,23 @@ def _clause(evidence, whole):
     return whole[start:min([c for c in cuts if c >= at + len(evidence)], default=len(whole))]
 
 
-_CHOICE = re.compile(r"\beither\b[^.;]*\bor\b", re.I)
-_OPTION = re.compile(r"\b(?:or|either|options?|choices?|alternatives?|one of|can|may|could|also)\b", re.I)
+_CHOICE = re.compile(r"\beither\b([^.;]*)\bor\b((?:(?!\b(?:is|are|was|were|be|should|may|can|has|have)\b)[^.;,])*)", re.I)
+_OPTION = re.compile(r"\b(?:options?|choices?|alternatives?|one of|can|may|could|also)\b", re.I)
+
+
+def _starts(text):
+    """The words of a text by their first letters, so that surgery meets surgical."""
+    return {w[:4] for w in re.findall(r"[a-z]{3,}|\d+", text.casefold()) if w not in ("the", "for", "and", "with", "either")}
 
 
 def statement(claim, evidence, before):
     """Evidence that states nothing: a bare name, or labels of a flowchart, whose arrows the text does not have."""
     if len(re.findall(r"[^\W_]+", evidence)) < 2:
         return "evidence is a bare name: quote the words that say what the claim says"
-    if "In the figure:" in before[before.rfind("\n") + 1:] + evidence:
+    if "In the figure:" in evidence or re.search(r"In the figure:\s*[^\n]*$", before):
         return "the labels of a flowchart do not say how they belong together: use a sentence"
-    if _CHOICE.search(evidence) and not _OPTION.search(claim):
+    choice = _CHOICE.search(evidence)
+    if choice and not _OPTION.search(claim) and not (re.search(r"\bor\b", claim, re.I) and all(_starts(side) & _starts(claim) or not _starts(side) for side in choice.groups())):
         return 'evidence gives a choice ("either ... or") and text only one side of it: name both'
     return None
 
@@ -478,7 +484,7 @@ _STUDY = re.compile(r"\b([A-Z][A-Z0-9]{2,}(?:[ \u2010-\u2013-](?:[A-Z][A-Z0-9]*|
 def names_study(name, text):
     """Whether the text has this very name, also as LANTERN HF or LANTERN-HF 9. LANTERN-HF9 does not name LANTERN-HF."""
     parts = re.findall(r"[A-Za-z]+|\d+", name)
-    return bool(re.search(r"(?<![A-Za-z0-9])(?i:" + r"\W{0,3}".join(parts) + r")(?![A-Za-z0-9]|[-\u2010-\u2013][A-Z0-9])", text))
+    return bool(re.search(r"(?<![A-Za-z0-9])(?i:" + r"\W{0,3}".join(map(re.escape, parts)) + r")(?![A-Za-z0-9]|[-\u2010-\u2013][A-Z0-9])", text))
 
 
 def study(claim, passage, end, heading=""):
