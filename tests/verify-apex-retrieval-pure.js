@@ -83,8 +83,8 @@ const hard = [
   ['crowded', 'violetan on dialysis', 'kidney', 'stop', 'RF'],
   ['crowded', 'when is violetan stopped for a planned operation', 'stop', 'kidney', 'RFI'],
   ['crowded', 'changing from violetan to amberin', 'switch', 'antidote', 'RFI'],
-  ['dose', 'zetamine 5 mg', 'five', 'fifty', 'R'],
-  ['dose', 'zetamine 50 mg', 'fifty', 'five', 'R'],
+  ['dose', 'zetamine 5 mg', 'five', 'fifty', 'RF'],
+  ['dose', 'zetamine 50 mg', 'fifty', 'five', 'RF'],
   ['direction', 'garnet marker going up', 'rise', 'fall', 'R'],
   ['direction', 'garnet marker coming down', 'fall', 'rise', 'RF']
 ];

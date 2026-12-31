@@ -25,7 +25,8 @@ tokens beside that baseline. An unambiguous abbreviation and its full name share
 one token. The query is not given the other
 spelling as words: those outweighed the typed ones in a long query. STEMI stays distinct from
 NSTEMI, HFrEF from HFpEF, and LBBB from RBBB. AS, MS, MR, PE and RA are not aliases. A
-comparator keeps its number, and a negated word is marked. An EF comparator is
+comparator keeps its number, a dose keeps its number and unit (5 mg is not 50 mg,
+5 mcg or 5 mg/kg), and a negated word is marked. An EF comparator is
 bound only when EF or LVEF is the label immediately before it. A cue does not
 negate the next sentence. A clinical token is matched exactly, and an alias
 query keeps both the acronym note and the full-name note. A note's source is
@@ -54,9 +55,9 @@ which evidence Apex assembles. Assessing the answer requires separate review.
 The first set has every expected note returned and first, so it guards against
 loss. A second, harder set asks in other words, among several notes about one
 medicine, and between near twins told apart by a dose or a direction. Its floor is
-what the search finds today, and a dash is a miss still to be won. The search does
-not read a dose: it returns both notes, and which comes first follows the order of
-the library. The run names such queries, so a tie is not taken for a ranking.
+what the search finds today, and a dash is a miss still to be won. The run names
+queries whose first place only follows the order of the library, so a tie is not
+taken for a ranking.
 
 ### Sources on each answer
 
