@@ -340,6 +340,52 @@ class Ask(unittest.TestCase):
                 claim = Claim(ref=1, evidence=evidence, text=text)
                 self.assertEqual(_problem(question, claim, [table]) is None, fine)
 
+    def test_a_number_does_not_cross_into_an_empty_column(self):
+        def fine(rows, column, value):
+            text = "\n".join(("TABLE 7 | Harbor doses", "Invented values", *rows))
+            return _problem(f"What is the {column} dose for amber?",
+                            Claim(ref=1, evidence=rows[-1], text=f"The {column} dose for amber is {value}."),
+                            [replace(self.chunks[1], section="Lanterns", text=text)]) is None
+        two, three = "AGENT | MORNING | EVENING", "AGENT | MORNING | NOON | EVENING"
+        # Nothing, a dash or words stand where the claim says. The number is the other column's.
+        for empty in ("", "-", "\u2014", "NA", "by weight"):
+            with self.subTest(empty=empty):
+                self.assertFalse(fine((two, f"amber | {empty} | 50 mg"), "morning", "50 mg"))
+        self.assertTrue(fine((two, "amber |  | 50 mg"), "evening", "50 mg"))
+        # A blank last cell is only a closing pipe, with or without markdown's outer pipes.
+        for row in ("amber | 20 mg |", "| amber | 20 mg |  |"):
+            with self.subTest(row):
+                self.assertFalse(fine((two, row), "evening", "20 mg"))
+                self.assertTrue(fine((two, row), "morning", "20 mg"))
+        # Two filled columns and the blank one asked for.
+        self.assertFalse(fine((three, "amber |  | 7 mg | 12 mg"), "morning", "12 mg"))
+        self.assertTrue(fine((three, "amber |  | 7 mg | 12 mg"), "evening", "12 mg"))
+        # A column of words can be named together with its own words.
+        text = "TABLE 7 | Harbor doses\nInvented values\nAGENT | SIGNAL | DOSE\namber | lantern | 50 mg"
+        self.assertIsNone(_problem("What is the signal of amber 50 mg?",
+                                   Claim(ref=1, evidence="amber | lantern | 50 mg", text="The signal of amber 50 mg is a lantern."),
+                                   [replace(self.chunks[1], section="Lanterns", text=text)]))
+
+    def test_a_last_pipe_that_can_be_read_two_ways_moves_no_column(self):
+        def fine(rows, column, value, row=0):
+            text = "\n".join(("TABLE 7 | Harbor doses", "Invented values", *rows))
+            return _problem(f"What is the {column} dose for amber?", Claim(ref=1, evidence=rows[1 + row], text=f"The {column} dose for amber is {value}."),
+                            [replace(self.chunks[1], section="Lanterns", text=text)]) is None
+        # Three headings over a row that is closed by a pipe: 30 mg is the evening's, and must not become the morning's.
+        for heading in ("AGENT | MORNING | EVENING", "MORNING | EVENING"):
+            for column, value in (("morning", "30 mg"), ("evening", "20 mg")):
+                with self.subTest(heading, column=column):
+                    self.assertFalse(fine((heading, "amber | 20 mg | 30 mg |"), column, value))
+        # The heading can lack the cell above the names. Another row that fills the last column says that this one is empty.
+        short = ("MORNING | EVENING", "amber | 20 mg |", "violet | 7 mg | 9 mg")
+        self.assertTrue(fine(short, "morning", "20 mg"))
+        self.assertFalse(fine(short, "evening", "20 mg"))
+        # Where heading and row are both closed there is no doubt.
+        closed = ("AGENT | MORNING | EVENING |", "amber | 20 mg | 30 mg |")
+        for column, value, right in (("morning", "20 mg", True), ("evening", "30 mg", True), ("morning", "30 mg", False), ("evening", "20 mg", False)):
+            with self.subTest(column, value=value):
+                self.assertEqual(fine(closed, column, value), right)
+
     def test_a_table_value_stands_in_its_column_and_part(self):
         def fine(text, question, claim, row):
             return _problem(question, Claim(ref=1, evidence=row, text=claim), [replace(self.chunks[1], section="Lanterns", text=text)]) is None

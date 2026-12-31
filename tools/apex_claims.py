@@ -523,7 +523,11 @@ def study(claim, passage, span, heading=""):
 
 
 def cells(line):
-    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+    """A row's cells. Only markdown's outer pipes are dropped: a bare closing pipe marks an empty last cell."""
+    line = line.strip()
+    if line.startswith("|"):
+        line = line[1:].removesuffix("|")
+    return [cell.strip() for cell in line.split("|")]
 
 
 def first_value(lines):
