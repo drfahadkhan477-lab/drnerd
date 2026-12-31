@@ -32,7 +32,8 @@ deals them: that has to be built first, and the questions set aside before the f
    differences, every pair counting the same. Its 95% range is the t interval for that mean: the mean, give or take t for one fewer than the
    number of pairs times the standard deviation of the differences over the square root of the number of pairs. Report each pair too.
    The pair is what was tossed for, so the pair is what is counted, not the answer.
-7. At least 6 pairs. With 5, chance alone puts every pair on the same side 6.25% of the time, which is above the 5% level. With 6 it
+7. At least 6 pairs, or nothing is reported as measured. This is a separate floor and no part of the t interval, which so few pairs
+   cannot show to be fair. It is the fewest where even every pair on one side is unlikely by the tosses. With 5, chance alone puts every pair on the same side 6.25% of the time, which is above the 5% level. With 6 it
    is 3.125%.
 
 Nobody looks at the result early. A chapter that cannot be paired is left out, and named.

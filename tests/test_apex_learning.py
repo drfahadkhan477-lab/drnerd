@@ -30,7 +30,7 @@ class Page(unittest.TestCase):
                 self.assertEqual(int(both), 2 * int(each))
 
     def test_the_fewest_pairs_is_the_fewest_that_chance_seldom_sorts(self):
-        least = int(re.search(r"^7\. At least (\d+) pairs", PAGE, re.M)[1])
+        least = int(re.search(r"^7\. At least (\d+) pairs, or nothing is reported as measured", PAGE, re.M)[1])
         one_side = lambda pairs: 100 * 2 / 2 ** pairs            # every pair on the same side, either side, by coin tosses
         self.assertLess(one_side(least), 5)
         self.assertGreater(one_side(least - 1), 5)
