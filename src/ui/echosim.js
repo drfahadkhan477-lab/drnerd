@@ -68,7 +68,7 @@ function html(state, icon) {
      picture asks for next is under them both, and then the hand's controls. */
   const name = asking(state) ? 'Unknown heart' : d ? d.name : 'Normal heart';
   return '<div class="echo-ref-tab sim">' + root.EchoUI.diseaseListHtml(state.disease, asking(state), state) +
-    '<div class="sim-rig"><section class="sim-machine" aria-label="Ultrasound machine"><header class="sim-bar"><span class="sim-name"><b' + (name.length > 34 ? ' class="sim-long"' : '') + '>' + esc(name) + '</b><span class="sim-tag">Simulated</span></span>' + key('names', '', s.names, 'Names') + key('freeze', '', s.frozen === true, freezeHtml(s.frozen === true, ic)) + '</header>' +
+    '<div class="sim-rig"><section class="sim-machine" aria-label="Ultrasound machine"><header class="sim-bar"><span class="sim-name"><b' + (name.length > 34 ? ' class="sim-long"' : '') + '>' + esc(name) + '</b><span class="sim-tag">Simulated</span></span>' + key('names', '', s.names, 'Names') + key('freeze', '', s.frozen === true, freezeHtml(s.frozen === true, ic)) + root.EchoUI.expandHtml(ic) + '</header>' +
     '<div class="sim-screen"></div><div class="sim-keys"><span class="echo-seg" role="group" aria-label="Picture">' + MODES.map(m => key('mode', m[0], s.mode === m[0], m[1])).join('') + '</span></div></section>' +
     '<section class="sim-patient" aria-label="Patient"><header class="sim-bar"><span class="sim-name"><b>Patient</b></span><span class="echo-seg" role="group" aria-label="Look from">' + key('look', 'front', null, 'Front') + key('look', 'side', null, 'Left side') + '</span>' + key('inside', '', s.inside, 'See inside') + '</header>' +
     '<div class="sim-room"><p class="sim-wait" role="status">Bringing in the patient…</p></div><div class="sim-keys"><span class="echo-seg sim-sites" role="group" aria-label="Put the probe at">' + SITES.map(w => key('site', w[0], false, w[1])).join('') + '</span></div></section></div>' +
@@ -125,9 +125,9 @@ function bytesOf(src, win) {
 
 function build(env) {
   const doc = page.doc, win = env.win(), H = root.EchoHeart, V = root.EchoVolume, Scan = root.EchoScan, B = root.EchoBody;
-  const canvas = doc.createElement('canvas'), ctx = canvas.getContext('2d'), film = doc.createElement('canvas'), fctx = film.getContext('2d'); film.width = W; film.height = HT;
+  const canvas = doc.createElement('canvas'), ctx = canvas.getContext('2d'), scan = root.EchoView.scanFilm(doc), film = scan.film;
   canvas.className = 'echo-canvas sim-canvas'; canvas.setAttribute('role', 'img');
-  const image = fctx.createImageData(W, HT), px = new Uint32Array(image.data.buffer), machine = Scan.scanner(W, HT), second = Scan.scanner(8, 8);
+  const second = Scan.scanner(8, 8);
   const body = root.EchoBody3D.create({ doc, win, skin, film, restored: () => wake() });
   body.canvas.tabIndex = 0; body.canvas.setAttribute('role', 'application'); body.canvas.setAttribute('aria-label', 'Patient. Arrow keys slide the probe; the sliders turn and tilt it.');
   let t = 0.1, raf = 0, last = 0, drew = 0, cost = 0, dirty = true, seen = true, host = null, room = null, box = { w: 0, h: 0, dpr: 1 }, glide = null, frames = 0, axes = null, strip = null, asked = 0, found = null, spoken = '';
@@ -147,22 +147,22 @@ function build(env) {
   function draw() {
     const from = win.performance.now(), s = sim(), id = heartOf(echo()), b = beat(), state = H.state(id, t); axes = B.aim(skin, s);
     const pose = V.slice(skin, axes, state, { depth: s.depth }), beatMs = (b.beatSec || 0.8) * 1000;
-    const G = machine.draw(pose, px, { frame: Math.round(t * beatMs / FRAME), colour: s.mode === 'colour', still: s.frozen === true || !!glide || sliding, scanGain: s.gain }); fctx.putImageData(image, 0, 0);
+    const G = scan.draw(pose, { frame: Math.round(t * beatMs / FRAME), colour: s.mode === 'colour', still: s.frozen === true || !!glide || sliding, scanGain: s.gain });
     if (box.w) {
-      const w = box.w, h = box.h, small = w < 430, pad = small ? 8 : 12, ecg = small ? 32 : 42, traced = s.mode === 'doppler' || s.mode === 'motion', low = traced ? Math.round((h - ecg) * 0.40) : 0, fh = Math.min(h - ecg - low - 4, (w - 56) * HT / W), fw = fh * W / HT, fx = (w - fw) / 2, fy = 4, z = fw / W, X = x => fx + (G.ox + x * G.px) * z, Y = y => fy + (G.oy + y * G.px) * z;
+      const w = box.w, h = box.h, small = w < 430, pad = small ? 8 : 12, ecg = small ? 32 : 42, traced = s.mode === 'doppler' || s.mode === 'motion', low = traced ? Math.round((h - ecg) * 0.40) : 0, fh = Math.min(h - ecg - low - 4, (w - 56) * HT / W), fw = fh * W / HT, fx = (w - fw) / 2, fy = 4 + (h - ecg - low - 4 - fh) / 2, z = fw / W, X = x => fx + (G.ox + x * G.px) * z, Y = y => fy + (G.oy + y * G.px) * z;
       ctx.setTransform(box.dpr, 0, 0, box.dpr, 0, 0); ctx.fillStyle = GROUND; ctx.fillRect(0, 0, w, h); ctx.drawImage(film, fx, fy, fw, fh);
       const sn = Math.sin(Scan.HALF), cs = Math.cos(Scan.HALF); ctx.strokeStyle = FAINT; ctx.lineWidth = 1; ctx.beginPath(); for (let d = 1; d <= G.depth; d++) { const len = d % 5 ? 3 : 7; ctx.moveTo(X(sn * d) + 3, Y(cs * d)); ctx.lineTo(X(sn * d) + 3 + len, Y(cs * d)); } ctx.stroke();
       for (let d = 5; d <= G.depth; d += 5) put(String(d), X(sn * d) + 13, Y(cs * d) + 4, '500 11px ' + MONO, DIM);
       ctx.fillStyle = MARK; ctx.beginPath(); ctx.arc(X(0) + 13, Y(0) + 6, 3.4, 0, 7); ctx.fill();      // the index mark, on the side it is on
       const lost = [-0.55, -0.3, 0, 0.3, 0.55].map(a => V.stopped(skin, axes, V.ray(axes, a), a)), off = lost.filter(q => q === 2).length > 2, bone = lost.filter(q => q === 1).length;
       if (off) put('No contact', w / 2, fy + fh * 0.5, '600 14px ' + SANS, INK, 'center'); else if (bone > 2) put('Rib shadow', w / 2, fy + fh * 0.5, '600 14px ' + SANS, INK, 'center');
-      if (s.names) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 4; pose.labels.forEach(l => { const i = Math.round((Math.atan2(l[1], l[2]) / Scan.HALF + 1) * 2), blocked = lost[clamp(i, 0, 4)]; if (!blocked) put(l[0], X(l[1]), Y(l[2]) + 4, '600 ' + (small ? 11 : 13) + 'px ' + SANS, INK, 'center'); }); ctx.restore(); }
+      if (s.names) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 4; pose.labels.forEach(l => { const i = Math.round((Math.atan2(l[1], l[2]) / Scan.HALF + 1) * 2), blocked = lost[clamp(i, 0, 4)]; if (!blocked) put(l[0], X(l[1]), Y(l[2]) + 4, '600 ' + (small ? 11 : w >= 1200 ? 18 : 13) + 'px ' + SANS, INK, 'center'); }); ctx.restore(); }
       put({ '2d': '2D', colour: 'Colour Doppler', doppler: 'Continuous wave', motion: 'M-mode' }[s.mode], pad, pad + 10, '600 12px ' + SANS, INK); put(Math.round(b.hr || 75) + ' bpm', w - pad, pad + 10, '500 11px ' + MONO, DIM, 'right');
       if (s.mode === 'colour') { const x = pad + 2, y = pad + 26, tall = Math.min(90, fh * 0.28); for (let i = 0; i < tall; i++) { const c = Scan.ramp((1 - 2 * (i + 0.5) / tall) * Scan.NYQUIST * 0.999); ctx.fillStyle = 'rgb(' + c.map(Math.round).join() + ')'; ctx.fillRect(x, y + i, 8, 1.5); } put('toward', x + 13, y + 9, '500 10px ' + SANS, DIM); put('away', x + 13, y + tall, '500 10px ' + SANS, DIM); put(Math.round(Scan.NYQUIST * 100) + ' cm/s', x, y + tall + 14, '500 10px ' + MONO, DIM); }
       if (traced) { const a = s.cursor * RAD; ctx.save(); ctx.strokeStyle = MARK; ctx.lineWidth = 1.3; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(0), Y(0.3)); ctx.lineTo(X(Math.sin(a) * G.depth), Y(Math.cos(a) * G.depth)); ctx.stroke(); ctx.restore(); trace({ x: pad, y: h - ecg - low + 8, w: w - pad * 2 - 34, h: low - 14 }, s, id, G.depth); }
       lead({ x: pad, y: h - ecg, w: w - pad * 2 - (traced ? 34 : 0), h: ecg - 6 }, b, state);
     }
-    body.show({ axes, solid: pose.solid, depth: s.depth, inside: s.inside, goal: s.goal ? goalOf(s.goal) : null }); if (room && (s.inside || dirty || glide)) body.draw();
+    body.show({ axes, solid: pose.solid, depth: s.depth, inside: s.inside, goal: s.goal ? goalOf(s.goal) : null }); if (room && (s.inside || dirty || glide) && !host.closest('.echo-wide')) body.draw();
     report(s); frames++; dirty = false; cost = cost * 0.8 + (win.performance.now() - from) * 0.2;
   }
   const goals = {}; function goalOf(id) { return goals[id] || (goals[id] = V.target(skin, id)); }
@@ -248,7 +248,7 @@ function build(env) {
     if (runs()) t = mod(t + Math.min(250, elapsed) / 1000 / (beat().beatSec || 0.8), 60);
     draw(); if (runs() || glide || dirty || waiting()) wake(); else last = 0;
   }
-  function measure() { if (!host) return; const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(win.devicePixelRatio || 1, 2); if (w && h && (w !== box.w || h !== box.h || dpr !== box.dpr)) { box = { w, h, dpr }; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); } dirty = true; if (w && h) draw(); }
+  function measure() { if (!host) return; const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(win.devicePixelRatio || 1, 2); if (w && h && (w !== box.w || h !== box.h || dpr !== box.dpr)) { box = { w, h, dpr }; scan.fit(host, box); canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); } dirty = true; if (w && h) draw(); }
   /* Measured on the next frame, never inside the observer: a drawing writes the hint and the score, and what an observer's callback
      lays out again is a ResizeObserver loop, which WebKit reports as an error. */
   let due = 0; const soon = () => { if (!due) due = win.requestAnimationFrame(() => { due = 0; measure(); }); };
@@ -263,7 +263,7 @@ function build(env) {
     const f = at('[data-sim="freeze"]'); f.setAttribute('aria-pressed', String(sim().frozen)); f.innerHTML = freezeHtml(sim().frozen, page.env.icon);
     spoken = ''; measure(); if (sizes) sizes.observe(screen); if (sight) { sight.observe(canvas); sight.observe(body.canvas); } wake();
   }
-  function detach() { stop(); if (sizes) sizes.disconnect(); if (sight) sight.disconnect(); if (canvas.parentNode) canvas.parentNode.removeChild(canvas); if (body.canvas.parentNode) body.canvas.parentNode.removeChild(body.canvas); host = room = null; glide = null; }
+  function detach() { stop(); if (sizes) sizes.disconnect(); if (sight) sight.disconnect(); if (canvas.parentNode) canvas.parentNode.removeChild(canvas); if (body.canvas.parentNode) body.canvas.parentNode.removeChild(body.canvas); host = room = null; scan.fit(null, box); box = { w: 0, h: 0, dpr: 1 }; glide = null; }   // the size goes with the large film, so the same size makes it again
 
   /* ── the hand ── */
   const fingers = new Map(); let sliding = false, twist = null;
@@ -297,7 +297,7 @@ function build(env) {
     dirty = true; wake();
   }
   function dial(k, v) { glide = null; if (k === 'rotate' || k === 'tilt' || k === 'rock') place({ [k]: v }); else { sim()[k] = v; dirty = true; wake(); } }
-  return { refresh() { dirty = true; wake(); }, attach, detach, press, dial, state: () => ({ t, frozen: sim().frozen, running: !!raf, frames, found, axes, strip, pose: Object.assign({}, sim()), solid3d: body.ok, moving: !!glide }), canvas, body, film, machine };
+  return { refresh() { dirty = true; wake(); }, attach, detach, press, dial, state: () => ({ t, frozen: sim().frozen, running: !!raf, frames, found, axes, strip, pose: Object.assign({}, sim()), solid3d: body.ok, moving: !!glide }), canvas, body, film, get machine() { return scan.machine; } };
 }
 
 function mount(doc, env) {

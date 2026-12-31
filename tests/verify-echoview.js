@@ -283,12 +283,15 @@ const HELPERS = () => {
     await page.evaluate(() => document.querySelector('[data-echo-tab="calculator"]').click()); await quiet(page); await page.evaluate(() => document.querySelector('[data-echo-tab="reference"]').click()); await quiet(page);
     const freed = await page.evaluate(async () => { const a = __echo.st().t; await __echo.wait(500); return { moved: +(__echo.st().t - a).toFixed(2), playing: __echo.st().playing }; });
     ok('a tab changed with a finger still on the picture lets it go: come back to, it is playing', under && freed.playing && freed.moved > 0.1, J([under, freed]));
+    const film = () => page.evaluate(() => EchoControls.view().film.width), sharp = await film();
     await page.evaluate(() => goLabs()); await onScreen(page, 'home', { marker: '#homePage2' }); await quiet(page);
     const home = await page.evaluate(() => ({ drawing: __echo.st().drawing, canvas: document.querySelectorAll('canvas.echo-canvas').length }));
     ok('on another screen there is no canvas and no frame', !home.drawing && home.canvas === 0, J(home));
     await echo(page);
     const back = await st(page);
     ok('come back to, it is the heart that was left, and playing', back.shown.id === 'hcm' && back.playing && await until(page, () => __echo.st().drawing), back.shown.id);
+    const again = await film();
+    ok('and the scan is as fine as it was left, at the same size of screen', sharp > 480 && again === sharp, J([sharp, again]));
     await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
     const hidden = await page.evaluate(async () => { await __echo.wait(250); return { drawing: __echo.st().drawing, playing: __echo.st().playing }; });
     ok('hidden, it asks for no frame, though it has not been stopped', !hidden.drawing && hidden.playing, J(hidden));
@@ -521,13 +524,31 @@ const HELPERS = () => {
       await p.waitForSelector('.echo-blind'); await quiet(p); await p.locator('[data-echo-do="name"][data-value="' + id + '"]').click(); await p.waitForSelector('.echo-grade-it'); await quiet(p);
       const before = await p.evaluate(() => ({ sliders: document.querySelectorAll('[data-echo-phys]').length, truth: EchoUI.readOf(ECHO.blind.id).grade.grade }));
       await p.locator('[data-echo-do="grade"][data-value="' + before.truth + '"]').click(); await p.waitForSelector('.echo-grade-it[data-right]'); await quiet(p);
-      const said = await p.locator('.echo-grade-it').textContent(); await p.locator('[data-echo-phys="hr"]').fill('110'); const live = await until(p, () => EchoControls.view().state().shown.hr === 110); await quiet(p);
+      const said = await p.locator('.echo-grade-it').textContent();
+      if (await p.locator('.echo-adjust:not([open])').count()) await p.locator('.echo-adjust summary').click();
+      await p.locator('[data-echo-phys="hr"]').fill('110'); const live = await until(p, () => EchoControls.view().state().shown.hr === 110); await quiet(p);
       const after = await p.evaluate(() => ({ studio: !!document.querySelector('.echo-studio'), said: (document.querySelector('.echo-grade-it') || {}).textContent }));
       seen.push([id, before.sliders, live, after.studio, after.said === said]);
     }
     ok('the controls wait until a heart is graded, and at their fastest the screen stands and its answer is the one it was', J(seen) === J(['ms', 'ar', 'as'].map(id => [id, 0, true, true, true])), J(seen));
     });
   }
+
+  head('full screen scan');
+  await alone({ viewport: { width: 1920, height: 1080 }, reducedMotion: 'reduce' }, async p => {
+    await echo(p);
+    const t = (await st(p)).t;
+    await p.locator('.echo-expand').click();
+    await p.locator('.echo-wide-head select').selectOption('a4c');
+    await p.getByRole('button', { name: 'Hide controls' }).click();
+    const hd = await until(p, () => __echo.canvas().width === 1920 && __echo.canvas().height === 1080);
+    const state = await st(p);
+    ok('the scan fills a full HD viewport and a change of view keeps the paused beat', hd && state.shown.view === 'a4c' && !state.playing && state.t === t);
+    await p.getByRole('button', { name: 'Show controls' }).click();
+    await p.keyboard.press('Escape');
+    ok('Escape returns focus to Full screen and keeps the chosen view', await p.evaluate(() =>
+      !document.querySelector('.echo-wide') && document.activeElement.matches('.echo-expand') && __echo.st().shown.view === 'a4c'));
+  });
 
   head('with Reduce Motion on');
   {

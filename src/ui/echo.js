@@ -317,13 +317,18 @@
   /* The picture, what works it, and `notes`, which are read beside it: under
      it, with the picture held at the top, or in a second column. The canvas
      itself is put into .echo-screen once the screen is in the document. */
+  function expandHtml(ic) {
+    return '<button type="button" class="echo-key echo-expand" aria-haspopup="dialog" aria-label="Full screen" title="Full screen">' +
+      (ic ? ic('expand', 'icon-sm') : '') + '<span>Full screen</span></button>';
+  }
+
   function liveHtml(state, ic, notes, guide) {
     var s = state || {}, o = look(s), liveBeat = H.beat(o.id), n = (liveBeat && liveBeat.rhythm === 'afib' ? liveBeat.beats : (H.CASES[o.id] || {}).beats) || 3;
     /* The question leads beside a picture given its room, and so does its answer; the sliders that would change the heart wait. */
     var lead = asking(s) ? askHtml(s) : verdictHtml(s);
     return '<div class="echo-live' + (s.training ? ' echo-acquiring' : '') + (lead ? ' echo-asked' : '') + '"><div class="echo-stage"><div class="echo-screen"></div><div class="echo-console">' +
       '<div class="echo-bar"><button type="button" class="echo-key echo-play" data-echo-do="play">' + playHtml(s.playing !== false, ic) + '</button>' +
-      '<input type="range" class="echo-cine" min="0" max="' + (n - CINE_STEP) + '" step="' + CINE_STEP + '" value="0" style="--beats:' + n + '" aria-label="Place in the heartbeat"></div>' +
+      '<input type="range" class="echo-cine" min="0" max="' + (n - CINE_STEP) + '" step="' + CINE_STEP + '" value="0" style="--beats:' + n + '" aria-label="Place in the heartbeat">' + expandHtml(ic) + '</div>' +
       '<div class="echo-bar">' + group('Picture', MODES.map(function (x) { return press('mode', x[0], o.mode === x[0], x[1]); }).join('')) +
       group('Speed', SPEEDS.map(function (x) { return press('speed', x[0], (s.speed || 1) === x[0], x[1], ' aria-label="' + x[1] + ' ' + x[2] + '"'); }).join('')) +
       group('Stop at', '<button type="button" class="echo-key" data-echo-do="stop" data-value="full">End-diastole</button><button type="button" class="echo-key" data-echo-do="stop" data-value="empty">End-systole</button>') +
@@ -332,14 +337,14 @@
       samplesHtml(s) + toolsHtml() + '<p class="echo-say" aria-live="polite">' + esc(captionOf(s)) + '</p></div></div>' +
       '<div class="echo-notes">' + lead + (guide ? '' : trainerHtml(o, s.training)) + '<div class="echo-views" role="group" aria-label="View">' + viewsOf(o.id, o.plain).map(function (v) { return press('view', v, v === o.view, esc(SHORT[v])); }).join('') + '</div>' + (guide ? notes : '') +
       /* Until it is graded, too: the number is read off the picture, and a control would change it. */
-      (asking(s) || grading(s) ? '' : '<div class="echo-phys" role="group" aria-label="Physiology and display">' +
+      (asking(s) || grading(s) ? '' : '<details class="echo-adjust"' + (s.adjusting ? ' open' : '') + '><summary>Heart rate, loading and gain</summary><div class="echo-phys" role="group" aria-label="Physiology and display">' +
       physSlider('hr', 'Heart rate', s.hr || 75, 50, 110, 1, ' /min') +
       physSlider('preload', 'Preload', s.preload || 1, 0.7, 1.4, 0.05, '×') +
       physSlider('afterload', 'Afterload', s.afterload || 1, 0.7, 1.6, 0.05, '×') +
       physSlider('contractility', 'Contractility', s.contractility || 1, 0.6, 1.6, 0.05, '×') +
       physSlider('gain', 'Display gain', s.gain || 1, 0.5, 1.6, 0.05, '×') +
       press('rhythm', (s.rhythm === 'afib' ? 'sinus' : 'afib'), s.rhythm === 'afib', s.rhythm === 'afib' ? 'Sinus rhythm' : 'Atrial fibrillation') +
-      '<button type="button" class="echo-key" data-echo-do="physio-reset">Reset physiology</button></div>') +
+      '<button type="button" class="echo-key" data-echo-do="physio-reset">Reset physiology</button></div></details>') +
       (guide ? trainerHtml(o, s.training) : notes || '') + '</div></div><div class="echo-gallery" hidden></div>';
   }
   function getHtml(viewId) {
@@ -755,7 +760,7 @@
     FIELDS: FIELDS, DERIVED: DERIVED,
     esc: esc, txt: txt, fmt: fmt, tabId: tabId, tabsHtml: tabsHtml,
     asking: asking, grading: grading, readOf: readOf, heartOf: heartOf, placesOf: placesOf, askHtml: askHtml, verdictHtml: verdictHtml, SAMPLES: SAMPLES, look: look, step: step, physioOf: physioOf, viewsOf: viewsOf, captionOf: captionOf, probeAt: probeAt, contact: contact, probeMove: probeMove, playHtml: playHtml,
-    liveHtml: liveHtml, viewCardHtml: viewCardHtml, scaleHtml: scaleHtml, holeHtml: holeHtml,
+    expandHtml: expandHtml, liveHtml: liveHtml, viewCardHtml: viewCardHtml, scaleHtml: scaleHtml, holeHtml: holeHtml,
     diseaseListHtml: diseaseListHtml, notesHtml: notesHtml, measuredHtml: measuredHtml, measureRowHtml: measureRowHtml,
     referenceHtml: referenceHtml, visualHtml: visualHtml, compute: compute, fieldsHtml: fieldsHtml,
     resultsHtml: resultsHtml, calculatorHtml: calculatorHtml, screenHtml: screenHtml,

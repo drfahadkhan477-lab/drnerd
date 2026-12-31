@@ -413,7 +413,7 @@ body.on-echo .ai-fab{width:50px;min-width:0;padding:0;justify-content:center;fon
   .sim-screen{height:272px}
   .sim-room{height:300px;flex:none}
   /* The Apex circle stands over the machine's last row when the page is at its top. */
-  .sim-machine .sim-keys{padding-right:3.25rem}
+  .sim-machine .sim-keys,.sim-patient .sim-bar{padding-right:3.25rem}
   .sim-keys .sim-sites{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .sim .sim-rig .sim-sites .echo-key:nth-child(3){border-left:0}
   .sim .sim-rig .sim-sites .echo-key:nth-child(n+3){border-top:1px solid var(--echo-stroke)}
@@ -444,4 +444,90 @@ body.on-echo .ai-fab{width:50px;min-width:0;padding:0;justify-content:center;fon
   .echo-measures tbody,.echo-measures tr,.echo-measures td{display:block;border:0;padding:0}
   .echo-measures tr{padding:10px 0;border-bottom:1px solid var(--border)}
   .echo-measures td+td{margin-top:var(--s0);color:var(--muted)}
+}
+
+/* Keep the study and playback controls together. The physiology sliders open on demand. */
+.echo-studio .page-head{margin-bottom:var(--s3)}
+.echo-studio .page-sub{display:none}
+.echo-adjust{margin:var(--s3) 0 var(--s4);border:1px solid var(--border);border-radius:var(--r);background:var(--card)}
+.echo-adjust summary{cursor:pointer;font-size:var(--t-meta);font-weight:600;line-height:1.4;min-height:44px;box-sizing:border-box;padding:var(--s3) var(--s4)}
+.echo-adjust .echo-phys{border:0;background:transparent;margin:0;padding-top:0}
+.echo-expand{display:inline-flex;align-items:center;justify-content:center;flex:none}
+.sim .sim-bar .echo-expand{padding:0;width:44px}
+.sim .echo-expand .icon{margin:0}
+.sim .echo-expand span{display:none}
+/* Leave the name two lines on the narrowest machines, with the same space over the patient. */
+@media(min-width:700px) and (max-width:1023px){
+  .sim-rig .sim-bar{min-height:56px}
+}
+@media(max-width:1023px){
+  .sim .sim-bar [data-sim="freeze"]{width:44px;padding:0}
+  .sim-bar [data-sim="freeze"] .icon{margin:0}
+  .sim-bar [data-sim="freeze"] span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+}
+@media(max-width:599px){
+  .echo-console .echo-expand{padding:0;width:44px}
+  .echo-console .echo-expand .icon{margin:0}
+  .echo-console .echo-expand span{display:none}
+  .echo-studio>.sb-back{float:left;margin-right:var(--s3)}
+  .echo-studio .page-head{display:flex;align-items:center;min-height:44px}
+  /* Beside the space left for Apex the patient's keys need the row: on two rows they push the patient off the screen
+     that holds the machine. The section is still named Patient for a screen reader. */
+  .sim-patient .sim-name{display:none}
+  .sim .sim-bar .echo-key{padding:var(--s1) var(--s2)}
+}
+
+/* Expanded scan. Use the same canvas and transport in the dialog so every control keeps its state. */
+.echo-wide[open]{display:flex;flex-direction:column;position:fixed;z-index:1000;top:0;right:0;bottom:0;left:0;
+  width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;margin:0;border:0;
+  padding:var(--sat) var(--sar) env(safe-area-inset-bottom) var(--sal);overflow:auto;
+  background:var(--echo-image-bg);color:var(--echo-light)}
+.echo-wide-head{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s4);background:var(--echo-panel);border-bottom:1px solid var(--echo-stroke)}
+.echo-wide-head strong{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.echo-wide-head select,.echo-wide .echo-sample select{max-width:100%;min-width:0;font:inherit;min-height:44px;border-radius:var(--r2);padding:0 var(--s2)}
+.echo-wide .echo-key,.echo-wide select,.echo-wide .echo-seg,.echo-wide .echo-sample select{color:var(--echo-light);background:var(--echo-key);border-color:var(--echo-stroke)}
+/* WebKit can paint a light system menu behind the instrument’s light text. */
+.echo-wide .echo-wide-head select,.echo-wide .echo-sample select{
+  -webkit-appearance:none;border:1px solid var(--echo-stroke);padding-right:var(--s8);
+  background:linear-gradient(45deg,transparent 50%,var(--echo-light) 50%) right 17px center / 5px 5px no-repeat,
+    linear-gradient(135deg,var(--echo-light) 50%,transparent 50%) right 12px center / 5px 5px no-repeat,var(--echo-key)}
+.echo-wide .echo-seg .echo-key+.echo-key{border-color:var(--echo-stroke)}
+.echo-wide .echo-key[aria-pressed="true"],.sim .sim-rig .echo-wide .echo-key[aria-pressed="true"]{background:var(--echo-signal);color:var(--echo-panel)}
+.echo-wide .echo-key:focus-visible,.echo-wide select:focus-visible{outline:2px solid var(--echo-signal);outline-offset:-3px}
+#shell .echo-wide .echo-stage,#shell .echo-wide .sim-machine{display:flex;position:static;flex:1;min-height:0;flex-direction:column;background:var(--echo-image-bg);border:0;box-shadow:none;padding:0;gap:0}
+#shell .echo-wide .echo-screen,#shell .echo-wide .sim-screen{position:relative;top:auto;flex:1;min-height:186px;max-width:none;width:100%;margin:0;box-shadow:none;border-radius:0}
+#shell .echo-wide .echo-screen::before{display:none}
+.echo-wide .echo-expand,.echo-wide .echo-tools,.echo-wide .echo-distance{display:none}
+#shell .echo-wide .echo-console,.echo-wide .sim-bar,.echo-wide .sim-keys{margin:0;background:var(--echo-panel);padding:var(--s2) var(--s4)}
+.echo-wide .echo-bar{justify-content:center}
+.echo-wide .echo-console .echo-bar:first-child{width:100%;max-width:960px;margin:auto}
+.echo-wide .echo-say{color:var(--echo-dim);max-width:none;min-height:0;text-align:center}
+.echo-wide .echo-sample,.echo-wide .echo-steer{justify-content:center;margin:0}
+.echo-wide .echo-steer input{max-width:380px}
+.echo-wide .echo-cine::-webkit-slider-runnable-track{background-color:var(--echo-stroke)}
+.echo-wide .echo-cine::-webkit-slider-thumb{background:var(--echo-signal);border-color:var(--echo-panel)}
+.echo-wide.echo-bare .echo-wide-head{position:absolute;left:var(--sal);top:calc(var(--sat) + 52px);z-index:3;background:transparent;border:0}
+.echo-wide.echo-bare .echo-wide-head strong,.echo-wide.echo-bare .echo-wide-head select,
+#shell .echo-wide.echo-bare .echo-console,.echo-wide.echo-bare .sim-bar,.echo-wide.echo-bare .sim-keys{display:none}
+@media(max-width:760px),(max-height:540px){
+  .echo-wide-head{padding:var(--s1) var(--s2);font-size:var(--t-meta)}
+  .echo-wide-head strong,.echo-wide .echo-say,.echo-wide [aria-label="Stop at"],.echo-wide [data-echo-do="ghost"]{display:none}
+  .echo-wide-head .echo-key{flex:none;padding:var(--s2)}
+  .echo-wide-head select{flex:1}
+  .echo-wide-head{justify-content:flex-end}
+  #shell .echo-wide .echo-console{padding:var(--s1) var(--s2);gap:var(--s1)}
+  .echo-wide .echo-bar{gap:var(--s1)}
+  .echo-wide .echo-seg .echo-key{padding:var(--s1) var(--s2)}
+}
+
+@media(max-height:540px) and (min-width:650px){
+  #shell .echo-wide .echo-console{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--s3)}
+  .echo-wide .echo-sample,.echo-wide .echo-steer{grid-column:1/-1}
+  .echo-wide .echo-play{min-width:44px;padding:var(--s2)}
+}
+@media(max-width:600px),(max-height:540px){
+  .echo-wide.echo-bare .echo-wide-head{padding:0 var(--s2)}
+  .echo-wide.echo-bare .echo-wide-head .echo-key:first-of-type{width:44px;font-size:0}
+  .echo-wide.echo-bare .echo-wide-head .echo-key:first-of-type::after{content:"☰";font-size:var(--t-body)}
+  .echo-wide.echo-bare .echo-wide-head .echo-key:last-child{display:none}
 }

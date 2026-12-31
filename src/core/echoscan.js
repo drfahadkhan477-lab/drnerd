@@ -86,14 +86,35 @@ function scanner(w, h) {
   /* Where the sector lies in the picture, and for each pixel in it the four samples round it. */
   function fit(depth) {
     if (geom && geom.depth === depth) return false;
-    const px = Math.min(h / (depth + 0.12), w / (2 * depth * Math.sin(HALF) + 0.05)), ox = w / 2, oy = 0.06 * px, at = [], ix = [], ax = [], ay = [], cx = [], bx = [], by = [];
+    const px = Math.min(h / (depth + 0.12), w / (2 * depth * Math.sin(HALF) + 0.05)), ox = w / 2, oy = 0.06 * px;
+    // The sector fits in a circular wedge. Allow a pixel around its boundary.
+    // Allocate once per size, including the nearest tissue sample used by colour.
+    if (!lut) {
+      const radius = h + 2;
+      const capacity = Math.min(w * h, Math.ceil(HALF * radius * radius + 4 * radius));
+      lut = {
+        at: new Uint32Array(capacity), ix: new Uint16Array(capacity), tissue: new Int32Array(capacity),
+        ax: new Float32Array(capacity), ay: new Float32Array(capacity), cx: new Uint16Array(capacity),
+        bx: new Float32Array(capacity), by: new Float32Array(capacity)
+      };
+    }
+    const { at, ix, ax, ay, cx, bx, by, tissue } = lut;
+    let count = 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const X = (x + 0.5 - ox) / px, Y = (y + 0.5 - oy) / px, r = Math.sqrt(X * X + Y * Y), th = Math.atan2(X, Y);
       if (r >= depth || r < 0.2 || Math.abs(th) >= HALF) continue;
       const u = beamOf(th), v = r / depth * (NS - 1), i = Math.min(NB - 2, u | 0), j = Math.min(NS - 2, v | 0), a = clamp(u / (NB - 1) * CB - 0.5, 0, CB - 1.001), b = clamp(v / (NS - 1) * CS - 0.5, 0, CS - 1.001);
-      at.push(y * w + x); ix.push(i * NS + j); ax.push(u - i); ay.push(v - j); cx.push((a | 0) * CS + (b | 0)); bx.push(a - (a | 0)); by.push(b - (b | 0));
+      at[count] = y * w + x;
+      ix[count] = i * NS + j;
+      ax[count] = u - i;
+      ay[count] = v - j;
+      cx[count] = (a | 0) * CS + (b | 0);
+      bx[count] = a - (a | 0);
+      by[count] = b - (b | 0);
+      tissue[count] = r < depth - 0.55 ? Math.round(u) * NS + Math.round(v) : -1;
+      count++;
     }
-    lut = { at: Uint32Array.from(at), ix: Uint32Array.from(ix), ax: Float32Array.from(ax), ay: Float32Array.from(ay), cx: Uint16Array.from(cx), bx: Float32Array.from(bx), by: Float32Array.from(by) };
+    lut.count = count;
     for (let v = 0; v < NS; v++) { const r = v / NS * depth; depthGain[v] = (r < 1 ? (1 - r) * 10 : 0) - Math.max(0, r - 9) * 0.55; }
     for (let u = 0; u < NB; u++) { const e = Math.min(u, NB - 1 - u); sideGain[u] = e < 9 ? (e - 9) * 1.1 : 0; }
     geom = { depth, px, ox, oy }; seen.fill(0); return true;
@@ -230,16 +251,14 @@ function scanner(w, h) {
     /* The beam has a width, so neighbours share; and the eye of the machine lingers on the frame before. */
     for (let u = 0; u < NB; u++) { const c = u * NS, l = (u ? u - 1 : 0) * NS, r = (u < NB - 1 ? u + 1 : u) * NS; if (u >= swept) { seen.fill(0, c, c + NS); continue; } for (let v = 0; v < NS; v++) seen[c + v] = seen[c + v] * keep + (val[l + v] * 0.25 + val[c + v] * 0.5 + val[r + v] * 0.25) * (1 - keep); }
     const flows = opt.colour && swept >= NB ? pose.flow : []; ca.fill(0); cv.fill(0); cr.fill(0); cg.fill(0); cb.fill(0); flows.forEach(f => stream(f, D)); const solid = !!(opt.colour && swept >= NB && pose.along); if (solid) field(pose, D);
-    const { at, ix, ax, ay, cx, bx, by } = lut, n = at.length, tint = solid || flows.length > 0;
+    const { at, ix, ax, ay, cx, bx, by, tissue } = lut, n = lut.count, tint = solid || flows.length > 0;
     const colourGain = 1 - Math.max(Math.abs(opt.miss || 0), opt.oblique || 0);
     for (let p = 0; p < n; p++) {
       const q = ix[p], x = ax[p], y = ay[p], g0 = seen[q], g1 = seen[q + NS], a = g0 + (seen[q + 1] - g0) * y, g = a + (g1 + (seen[q + NS + 1] - g1) * y - a) * x;
       if (tint) {
-        const pix = at[p], xx = pix % w, yy = (pix / w) | 0, Xcm = (xx + 0.5 - geom.ox) / geom.px, Ycm = (yy + 0.5 - geom.oy) / geom.px, rr = Math.sqrt(Xcm * Xcm + Ycm * Ycm);
-        const uu = Math.max(0, Math.min(NB - 1, Math.round(beamOf(Math.atan2(Xcm, Ycm))))), vv = Math.max(0, Math.min(NS - 1, Math.round(rr / geom.depth * (NS - 1))));
         const c = cx[p], sum = ca[c] + ca[c + 1] + ca[c + CS] + ca[c + CS + 1];
         /* Colour stays in the blood, and a margin inside the sector, so a stream that reaches the far wall does not paint the rim. */
-        if (FLOW[kind[uu * NS + vv]] && rr < geom.depth - 0.55 && sum > 0.02 && g < 0.66) {
+        if (sum > 0.02 && tissue[p] >= 0 && FLOW[kind[tissue[p]]] && g < 0.66) {
           const X = bx[p], Y = by[p], w0 = (1 - X) * (1 - Y), w1 = (1 - X) * Y, w2 = X * (1 - Y), w3 = X * Y;
           const A = colourGain * (ca[c] * w0 + ca[c + 1] * w1 + ca[c + CS] * w2 + ca[c + CS + 1] * w3) * (g > 0.5 ? (0.66 - g) / 0.16 : 1), G = g * g * (1.62 - 0.62 * g) * 243 * (1 - A), k = A / Math.max(1e-3, ca[c] * w0 + ca[c + 1] * w1 + ca[c + CS] * w2 + ca[c + CS + 1] * w3);
           out[at[p]] = (255 << 24 | (cb[c] * w0 + cb[c + 1] * w1 + cb[c + CS] * w2 + cb[c + CS + 1] * w3) * k + G << 16 | (cg[c] * w0 + cg[c + 1] * w1 + cg[c + CS] * w2 + cg[c + CS + 1] * w3) * k + G << 8 | (cr[c] * w0 + cr[c + 1] * w1 + cr[c + CS] * w2 + cr[c + CS + 1] * w3) * k + G) >>> 0;
