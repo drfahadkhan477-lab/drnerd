@@ -348,7 +348,19 @@ function sendApproved(text,explainOnly,env){
   env.lastHits=extra.hits; env.lastHitsKey=q?q.id:'_general';
   busyThread={key:q?q.id:'_general', label:q?'Item '+q.n:'your general conversation'};
   env.aiBusy=true; env.buildAI();
-  env.streamReply(q,hist,extra.text,explainOnly);
+  // Keep the instruction outside the fenced notes and the saved conversation.
+  const coverage=env.AI_GROUNDED && extra.hits.length
+    ? `\n\nBefore writing, decide which of these cases applies using the supplied notes.
+A rule directly answers a question when it applies to the stated facts, even if the notes do not repeat the question verbatim. Check units, exceptions, strict and inclusive limits. Equality satisfies <= and >= but fails < and >.
+- If notes conflict, cite both positions and leave the disagreement unresolved.
+- If the notes answer the question, give a direct answer. Start with the conclusion (Yes or No for a yes/no question), then cite the deciding rule and any stated next step.
+- For partial evidence, give the supported answer and identify only the unsupported parts.
+- If no part is supported, use the prescribed refusal. A related topic alone is insufficient.
+Never combine a blanket refusal with an answer to the same question.`
+    : '';
+  // Explain keeps the retrieved note last. Send can also receive later tool results.
+  const context=explainOnly ? coverage+extra.text : extra.text+coverage;
+  env.streamReply(q,hist,context,explainOnly);
 }
 
 function ask(prompt,env){
