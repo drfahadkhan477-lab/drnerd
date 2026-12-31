@@ -23,7 +23,7 @@ def _turned(page):
     lines = []
     for line in page.lines:
         x0, y0, x1, y1 = line.box
-        if line.upright or y1 - y0 <= (x1 - x0) * 1.5:
+        if line.upright:                                     # a short cell is as wide as it is tall, so its shape says nothing
             lines.append(replace(line, text="", shown=""))
         else:
             lines.append(replace(line, box=(page.height - y1, x0, page.height - y0, x1), upright=True))

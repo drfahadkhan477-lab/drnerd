@@ -91,6 +91,19 @@ class Fill(unittest.TestCase):
         self.assertEqual((section, kind, name), ("1. Harbor Signals", "table", "Table 1.2"))
         self.assertIn("amber c | trim the wick c\namber d | trim the wick d", text)
 
+    def test_a_sideways_table_keeps_its_shortest_cells(self):
+        lines = [line("TABLE 1.2", 40, 60, ("FrutigerLTStd-BoldCn", 10.0), upright=False),
+                 line("Lantern care", 120, 60, ("FrutigerLTStd-Bold", 8.5), upright=False)]
+        for i in range(6):                                   # one, two and three figures: wider than tall, square, and tall
+            lines += [line(f"amber {'abcdef'[i]}", 40, 90 + 20 * i, CELL, upright=False),
+                      line(str(i + 1), 200, 90 + 20 * i, CELL, upright=False),
+                      line(f"{i + 1}0", 300, 90 + 20 * i, CELL, upright=False),
+                      line(f"{i + 1}00", 400, 90 + 20 * i, CELL, upright=False)]
+        (_, kind, name, text), = run(lines, [("sideways", None, None, ())] * len(lines))
+        self.assertEqual((kind, name), ("table", "Table 1.2"))
+        for i in range(6):
+            self.assertIn(f"amber {'abcdef'[i]} | {i + 1} | {i + 1}0 | {i + 1}00", text.split("\n"))
+
     def test_caption_forms(self):
         self.assertEqual([bool(_LABEL.match(t)) for t in ("FIG 3.2 x", "eTable 3A.2 x", "FIG. 3.2", "Tablet 3.2")],
                          [True, True, True, False])
