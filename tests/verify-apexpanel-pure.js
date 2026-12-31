@@ -442,7 +442,8 @@ head('the conversation, moved from the page in E1, part 7q: the thread, the box 
     };
     const context = send(true, ['note']);
     ok('Grounded ' + (explain ? 'Explain' : 'Send') + ' distinguishes covered boundaries from missing evidence',
-       context.startsWith('+evidence\n\n') && context.includes('strict and inclusive limits') &&
+       (explain ? context.endsWith('+evidence') : context.startsWith('+evidence\n\n')) &&
+       context.includes('strict and inclusive limits') &&
        context.includes('only the unsupported parts') && context.includes('Never combine a blanket refusal') &&
        context.includes('If notes conflict') && context.includes('If no part is supported'));
     ok('open and empty searches keep their original context', send(false, ['note']) === '+evidence' && send(true, []) === '+evidence');

@@ -358,7 +358,9 @@ A rule directly answers a question when it applies to the stated facts, even if 
 - If no part is supported, use the prescribed refusal. A related topic alone is insufficient.
 Never combine a blanket refusal with an answer to the same question.`
     : '';
-  env.streamReply(q,hist,extra.text+coverage,explainOnly);
+  // Explain keeps the retrieved note last. Send can also receive later tool results.
+  const context=explainOnly ? coverage+extra.text : extra.text+coverage;
+  env.streamReply(q,hist,context,explainOnly);
 }
 
 function ask(prompt,env){
