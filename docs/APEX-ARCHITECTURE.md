@@ -4,8 +4,8 @@ Apex answers in two ways that share nothing today. The cloud tutor (Gemini, or C
 prompt, a window of the thread and tools. The local tutor (`tools/apex_api.py`) is sent one typed question.
 `src/core/apexcontract.js` defines one shape both can be handed, and one for what is known of a reply.
 
-**Nothing calls it yet.** No page loads the module, no build carries it and no request has changed. It is a definition with
-checks, for the next change to use.
+**No request passes through it yet.** As each turn with the cloud tutor starts, the page builds a context, checks it and drops the
+result ("Beside a request", below). The request is built where it always was, and its bytes have not changed.
 
 ## Who owns what
 
@@ -101,6 +101,24 @@ that the address really is the owner's computer is for the code that opens the c
 
 It checks that citations are well formed. It does not check that a source supports the answer.
 
+## Beside a request
+
+`ApexContext.shared(q, hist, explainOnly, env)` (`src/core/apexcontext.js`) is the one function that builds a context, from the
+page's own state. `ApexContext.beside()` hands it to `outbound()`. The page calls that once a turn, as the thread is cut for the
+first request, and uses nothing it returns. Nothing is kept, logged or shown. A part that throws, or a context that is refused,
+costs the context and never the turn.
+
+- **It holds what the turn's first request tells, and no more:** the window of the thread, the memories that fit the prompt, the
+  figures the profile states, and the rows kept under **Sources supplied**.
+- **`sharing` repeats `ApexSharing`'s live approval.** With none there is no provider and no message, and `outbound()` gives nothing.
+  All four classes, `learner` and `performance` are allowed together, because that approval's words cover notes, memory and progress.
+- **What the request carries and the context has no part for:** the open question, the fellow's notes on it and their answer to it,
+  predicted retention, the ids of recent misses, a memory's id, the words of the passages, the figures, and the calls and answers of
+  a turn that uses tools. A memory from before its source was recorded is given as not said by the fellow.
+- **What is refused where the request still goes:** a message over 24,000 characters. The box sets no limit.
+
+The last two points have to be settled before a request is taken from `outbound()`.
+
 ## Checks
 
 ```sh
@@ -108,9 +126,11 @@ node tests/verify-apexcontract-pure.js
 ```
 
 The suite also runs `ApexWire`, `ApexTurn`, `ApexSharing`, `Memory` and `ApexLocal` and holds the contract to the shapes they
-write. `npm run test:pure` and CI's `logic` job run it. It is in `PENDING_RECORD` until a full green run writes its count.
+write. It then runs the page's own turn over invented state, for both providers, both modes and an explanation: what `outbound()`
+gives is compared with the captured request, and the request with and without a context built has to be the same characters.
+`npm run test:pure` and CI's `logic` job run it. It is in `PENDING_RECORD` until a full green run writes its count.
 
 ## What comes next
 
-1. Build a context from the page's own state, in one function, and validate it beside a request without using the result.
-2. Only then let one provider take its request from `outbound()`, with a check that the bytes sent are unchanged.
+Let one provider take its request from `outbound()`, with a check that the bytes sent are unchanged, once the last two points
+of "Beside a request" are settled.
