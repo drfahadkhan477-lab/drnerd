@@ -33,6 +33,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { blankComments } = require('./_source.js');
 
 let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
@@ -141,6 +142,29 @@ head('the block fits the prompt budget it claims to');
   ok('and it is not trivially short — the budget is actually being used',
      block.length > 900, `${block.length} chars`);
   ok('an empty store says nothing at all', fresh().M.build() === '');
+}
+
+head('one long memory does not hide the others');
+{
+  const { M } = fresh();
+  M.add('Sitting the boards in October 2026.', 'fact', { src: 'tool', said: true });
+  /* Longer than the whole budget, and the newest, so build() meets it first. A store can already hold one: nothing
+     capped a memory before the tool did, and a restored backup is taken as it is. */
+  M.add('Invented revision plan. '.repeat(60), 'fact', { src: 'tool', said: true });
+  const block = M.build();
+  ok('an older fact still reaches the model past a newer one that cannot fit',
+     block.includes('boards in October'), `${block.length} chars`);
+  ok('and the one that cannot fit is left out whole, not cut', !block.includes('Invented revision plan'));
+  const { M: M2 } = fresh();
+  const most = 'b'.repeat(M2.MAX_TEXT || 0);
+  M2.add(most, 'fact', { src: 'tool' });
+  ok('a memory at the tool\'s limit fits the block', most.length > 0 && M2.build().includes(most), String(M2.MAX_TEXT));
+  const { M: M3 } = fresh();
+  M3.add('Mixes up A and B.', 'gap', { src: 'tool' });
+  ok('has() knows a memory again as add() does, and no other', M3.has('mixes up  a and b') === true && M3.has('Mixes up A and C.') === false);
+  const told = /name:'remember'[\s\S]*?One sentence, (\d+) characters at most/
+    .exec(blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8')));
+  ok('the tool tells Apex the limit the module holds', !!told && Number(told[1]) === M3.MAX_TEXT, told && told[1]);
 }
 
 head('grounded mode keeps who is taught, and withholds the key');

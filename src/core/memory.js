@@ -49,6 +49,11 @@ const MAX = 80;               // beyond this, session summaries start to decay
    worst case in bare Node so the next person to lengthen that preamble finds
    out in CI. */
 const BUDGET = 1100;
+/* The most one new memory may hold. The `remember` tool refuses a longer one
+   (src/core/apextools.js), so Apex says it again shorter: cutting it here could
+   drop the "not" or the unit at its end. One already held is let through,
+   however long: that is how an inference is confirmed. */
+const MAX_TEXT = 300;
 
 const KINDS = ['fact', 'gap', 'preference', 'session'];
 /* Which mechanism wrote it. Known for certain at each call site, so this is
@@ -158,6 +163,8 @@ function remove(id) {
 function clear() { MEM = []; persist(); }
 function all() { return MEM.slice().sort(order); }
 function count() { return MEM.length; }
+/* Whether add() would find this text already here. */
+function has(text) { const key = norm(text); return MEM.some(m => norm(m.text) === key); }
 
 /* Replaces the whole store — used by the backup import, which must be able to
    restore an empty store as readily as a full one. */
@@ -194,7 +201,9 @@ function build() {
                 : m.src === undefined ? ' (unrecorded)'
                 : ' (inferred)';
       const line = `  • [${m.id}]${tag} ${m.text}`;
-      if (used + line.length > BUDGET) break;
+      /* Skip, never stop: a line too long for what is left (an older record, or
+         a restored backup) once hid every older memory of its kind. */
+      if (used + line.length > BUDGET) continue;
       used += line.length;
       rows.push(line);
     }
@@ -211,7 +220,7 @@ function build() {
     lines.join('\n');
 }
 
-root.Memory = { add, remove, clear, all, count, build, replaceAll,
-                MAX, KINDS };
+root.Memory = { add, remove, clear, all, count, has, build, replaceAll,
+                MAX, MAX_TEXT, KINDS };
 
 })(typeof window !== 'undefined' ? window : this);

@@ -193,6 +193,7 @@ function run(name, input, env) {
       if(!Memory) return {result:'Memory is unavailable.'};
       const text=String(input.text||'').trim().replace(/\s+/g,' ');
       if(!text)return {result:'Nothing to remember — the text was empty.'};
+      if(text.length>Memory.MAX_TEXT&&!Memory.has(text))return {result:`Not kept: a memory is ${Memory.MAX_TEXT} characters at most, and that was ${text.length}. Say it in one short sentence and call remember again.`};
       const kind=['gap','preference'].includes(input.kind)?input.kind:'fact';
       const said=input.said===true;
       return propose(env,turn,{name,text,kind,said},()=>{
