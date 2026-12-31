@@ -404,6 +404,65 @@ class Ask(unittest.TestCase):
                     with self.subTest(said, evidence=evidence):
                         self.assertEqual("another use" in str(problem("What is the amber dose for an ear infection?", f"The amber dose is {said}.", evidence)), refused)
 
+    def test_a_repeated_number_keeps_the_unit_of_its_row(self):
+        def fine(rows, text, evidence=None, ask="What is the amber dose for an ear infection?", head="TABLE 7 | Amber doses\nUSE | DOSE"):
+            hit = replace(self.chunks[1], section="Doses", text="\n".join([head, *rows]))
+            return _problem(ask, Claim(ref=1, evidence=evidence or "\n".join(rows), text=text), [hit]) is None
+        fever, ear = "Amber, harbor fever | 50 mg", "Amber, ear infection | 50 mcg"
+        for rows in ((fever, ear), (ear, fever)):
+            for evidence in (None, ear):
+                for dose, right in (("50 mcg", True), ("50 micrograms", True), ("fifty micrograms", True), ("50 mg", False), ("fifty milligrams", False), ("50 mcg/kg", False)):
+                    with self.subTest(dose, rows=rows, evidence=evidence):
+                        self.assertEqual(fine(rows, f"The amber dose is {dose}.", evidence), right)
+        # A range has its unit once, and a column can have it in its heading.
+        self.assertTrue(fine((fever, "Amber, ear infection | 50\u2013100 mcg"), "The amber dose is 50 to 100 mcg."))
+        self.assertFalse(fine((fever, "Amber, ear infection | 50\u2013100 mcg"), "The amber dose is 50 mg."))
+        headed = dict(head="TABLE 7 | Amber doses\nUSE | DOSE (mcg)")
+        self.assertTrue(fine(("Amber, harbor fever | 40", "Amber, ear infection | 50"), "The amber dose is 50 mcg.", **headed))
+        self.assertFalse(fine(("Amber, harbor fever | 40", "Amber, ear infection | 50"), "The amber dose is 50 mg.", **headed))
+        # Without an illness, the row that names the subject has to have the unit too.
+        for dose, right in (("50 mcg", True), ("50 mg", False)):
+            with self.subTest(dose):
+                self.assertEqual(fine(("Amber | 50 mcg", "Violet | 50 mg"), f"The amber dose is {dose}.", ask="What is the dose of amber?"), right)
+
+    def test_a_per_cent_sign_belongs_to_its_own_column(self):
+        def fine(ask, text, row="Amber | 50 | 50", head="COLOR | COUNT | CHANGE (%)"):
+            hit = replace(self.chunks[1], section="Lanterns", text=f"TABLE 7 | Harbor counts\n{head}\n{row}")
+            return _problem(ask, Claim(ref=1, evidence=row, text=text), [hit]) is None
+        count, change, both = "What is the count for amber?", "What is the change for amber?", "What are the count and change for amber?"
+        for ask, text, right in ((count, "The count for amber is 50.", True), (count, "The count for amber is 50%.", False),
+                                 (change, "The change for amber is 50%.", True), (change, "The change for amber is 50.", True),
+                                 (both, "The count for amber is 50 and the change is 50%.", True), (both, "The change for amber is 50% and the count is 50.", True),
+                                 (both, "The count for amber is 50% and the change is 50.", False), (both, "The change for amber is 50 and the count is 50%.", False)):
+            with self.subTest(text):
+                self.assertEqual(fine(ask, text), right)
+        self.assertFalse(fine(count, "The count for amber is 50%.", head="COLOR | CHANGE (%) | COUNT"))
+        self.assertTrue(fine(count, "The count for amber is 50%.", head="COLOR | COUNT (%) | CHANGE (%)"))
+        # The question can name the column. Where neither does, 50 could be either.
+        self.assertTrue(fine(change, "Amber had 50%."))
+        self.assertFalse(fine(count, "Amber had 50%."))
+        self.assertFalse(fine("What does the table give for amber?", "Amber had 50%."))
+        # Names and values in a list pair in their order, and a value can come before its name.
+        for text, right in (("The count and change for amber are 50 and 50%, respectively.", True), ("The count and change for amber are 50% and 50, respectively.", False),
+                            ("The change and count for amber are 50% and 50.", True), ("The change and count for amber are 50 and 50%.", False),
+                            ("Amber had 50 for the count and 50% for the change.", True), ("Amber had 50 for the change and 50% for the count.", False),
+                            ("Amber had 50% for the count and 50 for the change.", False), ("The count and change for amber are 50%.", False)):
+            with self.subTest(text):
+                self.assertEqual(fine(both, text), right)
+        # A per cent in the title is the unit of every column where it stands alone, and of none where it is a figure.
+        titled = lambda title, text: _problem(count, Claim(ref=1, evidence="Amber | 50 | 50", text=text), [replace(
+            self.chunks[1], section="Lanterns", text=f"TABLE 7 | {title}\nCOLOR | COUNT | CHANGE\nAmber | 50 | 50")]) is None
+        self.assertTrue(titled("Harbor counts (%)", "The count for amber is 50%."))
+        self.assertFalse(titled("Harbors above 50%", "The count for amber is 50%."))
+        self.assertTrue(titled("Harbors above 50%", "The count for amber is 50."))
+        # Another number leaves no doubt, and nothing more is asked of the claim. A title is not a heading of the columns under it.
+        self.assertTrue(fine("What does the table give for amber?", "Amber had 20%.", row="Amber | 50 | 20"))
+        self.assertTrue(fine("What is the harbor change for amber?", "The harbor change for amber is 20.", row="Amber | 20 | 50", head="COLOR | CHANGE | DEPTH"))
+        # Where only the title names a thing, no column can be told to be it, and the first row is no heading.
+        bare = replace(self.chunks[1], section="Lanterns", text="TABLE 7 | Harbor index\nAmber | 50 | 20\nViolet | 30 | 40")
+        for value in (50, 20):
+            self.assertIsNotNone(_problem("What is the index for amber?", Claim(ref=1, evidence="Amber | 50 | 20", text=f"The index for amber is {value}."), [bare]))
+
     def test_a_long_run_of_words_is_an_excerpt_even_across_claims(self):
         words = [f"word{n}" for n in range(COPY_WORDS + 4)]
         hit = replace(self.chunks[0], text=" ".join(words))
