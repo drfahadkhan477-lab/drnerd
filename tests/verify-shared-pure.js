@@ -93,8 +93,8 @@ section('draw(env): what was taken, drawn where it shows', () => {
   const q0 = run({ S: Object.assign({}, quiz, { qIdx: 0 }), stale: { progress: true, refs: false } });
   ok('on the question screen the record\'s flag for the question shown is painted in place, and nothing is drawn', J(q.log) === J(['paintFlag true']) && J(q0.log) === J(['paintFlag false']), J([q.log, q0.log]));
   ok('the stale marks are cleared', q.stale === J({ progress: false, refs: false }) && run({ stale: { progress: true, refs: true } }).stale === J({ progress: false, refs: false }));
-  const drawn = ['home', 'stats', 'study', 'search', 'annotations'].map(s => run({ S: { screen: s }, stale: { progress: true, refs: false } }).log.includes('render'));
-  ok('a record taken is drawn on Home, Stats, Study, Search and Annotations', drawn.every(Boolean), J(drawn));
+  const drawn = ['home', 'guest', 'stats', 'study', 'search', 'annotations'].map(s => run({ S: { screen: s }, stale: { progress: true, refs: false } }).log.includes('render'));
+  ok('a record taken is drawn on Home, a guest\'s own screen, Stats, Study, Search and Annotations', drawn.every(Boolean), J(drawn));
   ok('and not on the library or the Lab', !run({ S: { screen: 'refs' }, stale: { progress: true, refs: false } }).log.includes('render') && !run({ S: { screen: 'lab' }, stale: { progress: true, refs: false } }).log.includes('render'));
   ok('notes taken are drawn on Home and the library', run({ S: { screen: 'home' }, stale: { progress: false, refs: true } }).log.includes('render') && run({ S: { screen: 'refs' }, stale: { progress: false, refs: true } }).log.includes('render'));
   ok('not on the library while a note is edited or drafted, nor on Stats',
