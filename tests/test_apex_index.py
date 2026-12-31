@@ -9,7 +9,7 @@ import numpy as np
 from tools.apex_api import load_index
 from tools.apex_chroma import IndexProblem
 from tools import apex_index
-from tools.apex_evaluate import answers, Best, gate, relevant, ranking, summary
+from tools.apex_evaluate import answers, Best, gate, limits, ranking, relevant, Remembered, spread, summary
 from tools.apex_rag import Chunk
 
 FOUND = [("p1", ("1. Colors", "Amber", 5, None, "text", None, None), 0, "Amber follows red."),
@@ -155,6 +155,85 @@ class Evaluation(unittest.TestCase):
         self.assertEqual((got["questions_a_table_answers"], got["right_table_in_first_5"]), (1, 1))
         self.assertGreaterEqual(got["slowest_seconds"], got["p95_seconds"])
         self.assertEqual(relevant(Fixed.chunks, dict(chapters=[2], must=["Amber"])), set())
+
+    def test_a_reranker_is_asked_once_for_the_same_passages(self):
+        asked = []
+        def rerank(question, chunks):
+            asked.append(question)
+            return [len(c.text) for c in chunks]
+        chunks = apex_index.to_chunks(FOUND, "Synthetic library", "abc")
+        kept = Remembered(rerank)
+        self.assertEqual(kept("one", chunks), rerank("one", chunks))
+        self.assertEqual(kept("one", list(chunks)), kept("one", chunks))
+        self.assertEqual(len(kept("one", chunks[:2])), 2)                # other passages are another reading
+        self.assertEqual(kept("one", chunks[::-1]), rerank("x", chunks[::-1]))
+        kept("two", chunks)
+        self.assertEqual(asked, ["one", "one", "one", "one", "x", "two"])
+
+    def test_each_limit_counts_the_evidence_and_the_right_passage(self):
+        class Fixed:
+            chunks = apex_index.to_chunks(FOUND, "Synthetic library", "abc")
+        amber, violet, round_ = Fixed.chunks
+        key = lambda must: dict(chapters=[3], must=[must], anywhere=True)
+        asked = [dict(question="amber", topic="a", kind="k", gold=key("Amber")), dict(question="violet", topic="a", kind="k", gold=key("violet")),
+                 dict(question="made up", topic="a", kind="k", gold=None), dict(question="half", topic="a", kind="k", gold=key("Amber"), partly=True)]
+        scores = dict(amber=[(violet, 9), (amber, 2)], violet=[(violet, 5)], half=[(amber, 1)])
+        scores["made up"] = [(round_, 4)]
+        search = lambda q, least: [c for c, s in scores[q] if s >= least]
+        got = limits(Fixed, asked, search, [0, 3, 6])
+        self.assertEqual([(r["min_score"], r["keyed"], r["keyed_with_evidence"], r["right_passage_read"], r["unanswerable"], r.get("unanswerable_with_evidence", 0))
+                          for r in got], [(0, 2, 2, 2, 1, 1), (3, 2, 2, 1, 1, 1), (6, 2, 1, 0, 1, 0)])
+        self.assertEqual([r["abstention"] for r in got], [dict(precision=None, recall=0), dict(precision=None, recall=0), dict(precision=.5, recall=1)])
+
+    def test_limits_are_picked_where_answerable_questions_begin_to_fall_away(self):
+        asked = [dict(question=str(n), gold=dict(must=[])) for n in range(20)] + [dict(question="none", gold=None)]
+        best = {str(n): n + .129 for n in range(20)} | dict(none=-50)
+        got = spread(best, asked, 0.0)
+        self.assertEqual(got, [0.0, .12, 1.12, 2.12, 4.12, 8.12])
+        # No limit drops more than it is meant to: 0, 1, 2, 4 and 8 questions.
+        self.assertEqual([sum(best[str(n)] < least for n in range(20)) for least in got], [0, 0, 1, 2, 4, 8])
+        self.assertEqual(spread({"0": -1.5}, asked[:1], 0.0), [-1.5, 0.0])
+
+    def test_the_whole_command_reads_afresh_for_each_time_it_reports(self):
+        import io
+        import json
+        import sys
+        import types
+        from contextlib import redirect_stdout
+        from unittest import mock
+        import tools
+        from tools import apex_api, apex_evaluate
+        from tools.apex_rag import HybridIndex
+        chunks = apex_index.to_chunks(FOUND, "Synthetic library", "abc")
+        asked = [dict(question="Which amber?", topic="a", kind="k", gold=dict(chapters=[3], must=["Amber"], anywhere=True)),
+                 dict(question="Which violet?", topic="a", kind="k", gold=None)]
+        read = []
+        class Model:
+            def __init__(self, *_): pass
+            def draft(self, question, hits): return {"claims": []}
+            def verify(self, *_): return {"supported": True}
+        def reranker(name, keep=20):
+            def score(question, held):
+                read.append((name, question))
+                return [1.0] * len(held)
+            return score
+        stand_in = types.SimpleNamespace(ARTICLE="x", query_encoder=lambda: lambda q: [1.0, 0.5], reranker=reranker)
+        index = HybridIndex(chunks, vectors=[[1.0, i] for i in range(len(chunks))], encoder="x")
+        def run(*more):
+            read.clear()
+            said = io.StringIO()
+            with mock.patch.dict(sys.modules, {"tools.apex_medcpt": stand_in}), mock.patch.object(tools, "apex_medcpt", stand_in, create=True), \
+                    mock.patch.object(apex_api, "load_index", lambda *a, **k: index), mock.patch.object(apex_api, "Ollama", Model), \
+                    mock.patch.object(apex_evaluate, "load_questions", lambda path: asked), \
+                    mock.patch.object(sys, "argv", ["x", "index.zip", "q.json", "--second", "two", "--reranker", "one", *more]), redirect_stdout(said):
+                self.assertEqual(apex_evaluate.main(), 0, said.getvalue())
+            return json.loads(said.getvalue()), {name: sum(q == asked[0]["question"] and n == name for n, q in read) for name in ("one", "two")}
+        self.assertEqual(run("--modes", "E")[1], dict(one=1, two=1))
+        report, times = run("--modes", "E", "--limits", "0", "2")
+        self.assertEqual(times, dict(one=1, two=1))                          # a limit asks no reranker
+        self.assertEqual([r["keyed_with_evidence"] for r in report["E_medical_reranked"]["limits"]], [1, 0])
+        self.assertEqual(run("--modes", "DE")[1], dict(one=2, two=1))        # D and E are timed apart
+        self.assertEqual(run("--modes", "E", "--limits", "--model", "invented")[1], dict(one=2, two=2))     # and so are the answers
 
     def test_the_score_gate_counts_each_kind(self):
         rerank = Best(lambda question, chunks: [len(question), 0])
