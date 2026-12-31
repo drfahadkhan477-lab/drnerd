@@ -394,7 +394,7 @@ const HELPERS = () => {
       const chose = await SystoleEchoStudio.selectDisease('as');
       await __echo.comes({ id: 'as' });
       const after = __echo.st().shown;
-      const heading = document.querySelector('.echo-studio h2') && document.querySelector('.echo-studio h2').textContent;
+      const heading = document.querySelector('.echo-notes h2') && document.querySelector('.echo-notes h2').textContent;
       const badView = await SystoleEchoStudio.selectView('ivc');
       const view = await SystoleEchoStudio.selectView('a5c');
       await __echo.comes({ view: 'a5c' });
