@@ -117,6 +117,12 @@ class Measures(unittest.TestCase):
         other = [chunks[0], replace(chunks[1], section="Violet")]
         self.assertEqual(self.rows(other, asked(["amber"]), [0])["recall_at_10"], .5)
 
+    def test_a_table_broken_into_other_rows_is_another_table(self):
+        chunks = [passage("a", "Amber\nDose mg\nViolet 5", content_type="table"), passage("b", "Amber\nDose\nmg Violet 5", content_type="table"),
+                  passage("again", "Amber\nDose mg\nViolet 5", content_type="table", page=9)]
+        self.assertEqual(self.rows(chunks, asked(["Amber"]), [0])["recall_at_10"], .5)
+        self.assertEqual(self.rows(chunks, asked(["Amber"]), [2, 1])["recall_at_10"], 1)
+
     def test_a_key_must_tell_a_passage_from_its_opposite(self):
         chunks = [passage("yes", "amber should be used"), passage("no", "amber should not be used")]
         against = dict(against=dict(must=["should not"]))

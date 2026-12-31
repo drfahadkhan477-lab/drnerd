@@ -45,10 +45,13 @@ def relevant(chunks, gold):
 
 
 def copies(chunks):
-    """For each passage, the first that prints the same text under the same heading. A search may give any one of them."""
+    """For each passage, the first that prints the same text under the same heading. A search may give any one of them.
+
+    A table's lines are part of what it says: the same words broken elsewhere can put a unit in another row.
+    """
     first = {}
-    return [first.setdefault((c.content_type, c.chapter, c.section, c.table_id, c.figure_id,
-                              " ".join(re.sub("\xad\\s*", "", c.text).split())), i) for i, c in enumerate(chunks)]
+    printed = lambda c: c.text if c.content_type == "table" else " ".join(re.sub("\xad\\s*", "", c.text).split())
+    return [first.setdefault((c.content_type, c.chapter, c.section, c.table_id, c.figure_id, printed(c)), i) for i, c in enumerate(chunks)]
 
 
 def ranking(index, questions, search, *, depth=10):
