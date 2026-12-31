@@ -5,7 +5,7 @@
    those distinctions, so this module reads the original text and emits tokens tok() cannot produce. The ranker
    adds them beside tok()'s terms. Phrase pairs stay on tok()'s output.
 
-     tokens(text)    alias, comparator and negation tokens for a note or a query: [string]
+     tokens(text)    alias, comparator, dose and negation tokens for a note or a query: [string]
      conflicts(qt, tf)  true when the query names one alias of a pair and the note names only the other
      VERSION         the alias list this file ships; a change to the list changes the number
 
@@ -15,6 +15,9 @@
    reduced versus preserved wording, keep those pairs apart. LBBB and RBBB share the words bundle, branch and
    block, so a query that names one side does not keep a note that names only the other. A token is counted once, so the words the fellow
    typed still decide the rest of the score.
+
+   A dose is its number with its unit: without that, "5 mg" and "50 mg" were the same query, and which note came first was the
+   order of the library. 5 mg/kg and 5 mg/dL are not 5 mg. A number after a comparator is a limit, and is that token's.
 
    Pure: no DOM, no clock, no storage. ES2015; Safari 13.4 is the floor (README).
    tests/verify-medicalterms-pure.js holds the tokens and the ranking they change.
@@ -50,6 +53,29 @@ const CMP = { '≥': 'ge', '>=': 'ge', '=>': 'ge', '>': 'gt', '≤': 'le', '<=':
 const CUE = { not: 1, never: 1, no: 1, cannot: 1, cant: 1, dont: 1, doesnt: 1, didnt: 1, nor: 1 };
 /* Aliases in one group name different things. A query that names one of them does not keep a note that names only another. */
 const GROUPS = [['stemi', 'nstemi'], ['hfref', 'hfpef', 'hfmref'], ['lbbb', 'rbbb']];
+
+/* One amount, or both ends of a range, then a unit and what it is per. The character before the number is kept in the match,
+   since Safari 13.4 has no lookbehind. "per day" is how a daily dose is said, so it is no part of the unit. */
+const NUM = '(\\d{1,3}(?:,\\d{3}){1,3}(?:\\.\\d{1,4})?|\\d{1,8}(?:\\.\\d{1,4})?|\\.\\d{1,4})';
+const UNIT = '(mg|milligrams?|mcg|[µμu]g|micrograms?|ng|nanograms?|g|grams?|ml|millilit(?:er|re)s?|mmol|meq|units?|iu)';
+const PER = '((?:(?:\\s*\\/\\s*|\\s+per\\s+)(?:kg|dl|ml|l|min(?:ute)?|h(?:r|our)?|m2|m²|week)(?![a-z0-9]))*)';
+const DOSE = new RegExp('(^|[^\\w.,])(?:' + NUM + '\\s*(?:-|–|to|or)\\s*)?' + NUM + '[\\s-]*' + UNIT + '(?![a-z0-9])' + PER, 'gi');
+const UNITS = [[/^(mg|milligrams?)$/, 'mg'], [/^(mcg|[µμu]g|micrograms?)$/, 'mcg'], [/^(ng|nanograms?)$/, 'ng'], [/^(g|grams?)$/, 'g'],
+  [/^(ml|millilit)/, 'ml'], [/^(units?|iu)$/, 'units']];
+
+function doses(raw) {
+  const out = [];
+  let m;
+  DOSE.lastIndex = 0;
+  while ((m = DOSE.exec(raw))) {
+    const before = raw.slice(0, m.index + m[1].length);
+    if (/[<>≤≥=]\s*$/.test(before)) continue;
+    const said = m[4].toLowerCase(), known = UNITS.filter(u => u[0].test(said))[0];
+    const per = m[5].toLowerCase().replace(/\s+per\s+/g, '/').replace(/\s+/g, '').replace(/minute/g, 'min').replace(/h(?:r|our)/g, 'h').replace(/m²/g, 'm2');
+    [m[2], m[3]].forEach(n => { if (n) out.push('~dose~' + Number(n.replace(/,/g, '')) + (known ? known[1] : said) + per); });
+  }
+  return out;
+}
 
 function norm(s) {
   return ' ' + String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
@@ -136,6 +162,7 @@ function tokens(text) {
     const lead = raw.slice(0, m.index).toLowerCase();
     if (/\b(ef|lvef)\s*:?\s*$/.test(lead)) add('~ef~' + op + '~' + num + pct);
   }
+  doses(raw).forEach(add);
   /* "don't" is two tokens once the apostrophe splits, so the contraction is read as "not" first.
      Each sentence is scanned on its own: a cue does not negate the next sentence. */
   const spoken = raw.replace(/\b(can|don|doesn|didn|isn|wasn|won|couldn|shouldn)['’]t\b/gi, ' not ');

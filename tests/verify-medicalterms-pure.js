@@ -77,7 +77,7 @@ head('comparators and negation');
   ok('No pain. Give aspirin. marks pain and does not mark give or aspirin',
      J(tokens('No pain. Give aspirin.')) === J(['~neg~pain']), J(tokens('No pain. Give aspirin.')));
   ok('a decimal point does not clear negation before the word after it',
-     J(tokens('Do not use 0.85 mg aspirin')) === J(['~neg~use', '~neg~aspirin']), J(tokens('Do not use 0.85 mg aspirin')));
+     J(tokens('Do not use 0.85 mg aspirin')) === J(['~dose~0.85mg', '~neg~use', '~neg~aspirin']), J(tokens('Do not use 0.85 mg aspirin')));
 }
 
 const refs = [
@@ -242,6 +242,25 @@ head('a query that names one bundle branch block');
        return hit.includes('left') && hit.includes('right');
      }),
      orders.map(refs => found(refs, 'bundle branch block').join(',') || '(none)').join(' | '));
+}
+
+head('doses');
+{
+  const dose = s => tokens(s).filter(t => t.startsWith('~dose~'));
+  ok('a dose keeps its number and unit, spaced, closed up or hyphened', ['zetamine 5 mg', '5mg zetamine', 'a 5-mg tablet'].every(s => J(dose(s)) === J(['~dose~5mg'])), J(['zetamine 5 mg', '5mg zetamine', 'a 5-mg tablet'].map(dose)));
+  ok('5, 50, 0.5 and 5.5 mg are four doses, and .5 is 0.5', J(['5 mg', '50 mg', '0.5 mg', '5.5 mg', '.5 mg'].map(s => dose(s)[0])) === J(['~dose~5mg', '~dose~50mg', '~dose~0.5mg', '~dose~5.5mg', '~dose~0.5mg']), J(['5 mg', '50 mg', '0.5 mg', '5.5 mg', '.5 mg'].map(dose)));
+  ok('mg is not mcg, g or mL, and each way to write mcg is one', J(['5 mcg', '5 µg', '5 μg', '5 ug', '5 micrograms'].map(s => dose(s)[0])) === J(Array(5).fill('~dose~5mcg')) && J(['5 g', '5 mL', '5 milligrams'].map(s => dose(s)[0])) === J(['~dose~5g', '~dose~5ml', '~dose~5mg']), J(['5 mcg', '5 µg', '5 μg', '5 ug', '5 micrograms', '5 g', '5 mL', '5 milligrams'].map(dose)));
+  ok('5 mg/kg and 5 mg/dL are not 5 mg, and per kg is /kg', J(['5 mg/kg', '5 mg per kg', '5 mg/dL', '5 mg/kg/min', '5 mg/day'].map(s => dose(s)[0])) === J(['~dose~5mg/kg', '~dose~5mg/kg', '~dose~5mg/dl', '~dose~5mg/kg/min', '~dose~5mg']), J(['5 mg/kg', '5 mg per kg', '5 mg/dL', '5 mg/kg/min', '5 mg/day'].map(dose)));
+  ok('both ends of a range are doses, and thousands are one number', J(dose('5-10 mg')) === J(['~dose~5mg', '~dose~10mg']) && J(dose('5 to 10 mg')) === J(['~dose~5mg', '~dose~10mg']) && J(dose('5,000 units')) === J(['~dose~5000units']), J([dose('5-10 mg'), dose('5 to 10 mg'), dose('5,000 units')]));
+  ok('a number with no unit, a word that begins like one, and a limit are not doses', ['5 members', 'type 5 mgmt', 'T5 mg', '≥ 5 mg', '< 5 mg', 'NYHA 3'].every(s => !dose(s).length), J(['5 members', 'type 5 mgmt', 'T5 mg', '≥ 5 mg', '< 5 mg', 'NYHA 3'].map(dose)));
+  const five = { id: 'five', title: 'Zetamine, ordinary members', body: 'The fictional clinic starts zetamine at 5 mg at night.' };
+  const fifty = { id: 'fifty', title: 'Zetamine, resistant members', body: 'The fictional clinic starts zetamine at 50 mg at night.' };
+  const both = [[five, fifty], [fifty, five]];
+  const found = (refs, q) => { const j = R.job([], refs), idx = R.step(j, 0); const v = Object.keys(idx.df).sort(); return R.search(idx, q, { kind: 'r' }, t => R.stubTerms(idx, () => v, t)).map(h => h.meta.id); };
+  ok('the note with the dose asked for comes first, and the other is still found, in both library orders',
+     both.every(refs => J(found(refs, 'zetamine 5 mg')) === J(['five', 'fifty']) && J(found(refs, 'zetamine 50 mg')) === J(['fifty', 'five'])),
+     both.map(refs => found(refs, 'zetamine 5 mg') + ' ' + found(refs, 'zetamine 50 mg')).join(' | '));
+  ok('a dose no note holds changes nothing: both are found', both.every(refs => found(refs, 'zetamine 500 mg').length === 2), both.map(refs => found(refs, 'zetamine 500 mg').join()).join(' | '));
 }
 
 head('the page and the ranker');
