@@ -79,8 +79,8 @@ def ranking(index, questions, search, *, depth=10):
                          pages=any(page(c) in pages for c in hits[:5]), table=of_kind("table"), figure=of_kind("figure"),
                          wrong_first=(bool(wrong) and (not ranks or wrong[0] < ranks[0])) if against else None,
                          both=(any(r <= 5 for r in wrong) and any(r <= 5 for r in ranks)) if against else None,
-                         known=((hits[ranks[0] - 1].page_label or str(hits[ranks[0] - 1].page)) in item["gold"]["pages"]
-                                if ranks and item["gold"].get("pages") else None),
+                         known=(bool(ranks) and (hits[ranks[0] - 1].page_label or str(hits[ranks[0] - 1].page)) in item["gold"]["pages"]
+                                if item["gold"].get("pages") else None),
                          chapter=bool(hits) and chapter_number(hits[0]) in item["gold"]["chapters"]
                          if item["gold"]["chapters"] else None))
     return rows
@@ -174,8 +174,9 @@ def identity(index, questions):
         commit = git("rev-parse", "--short=12", "HEAD") + ("-dirty" if git("status", "--porcelain", "--untracked-files=no") else "")
     except (OSError, subprocess.SubprocessError):
         commit = None                                    # the packed kit is no checkout
+    held = index._vectors
     return dict(commit=commit, passages=len(index.chunks), index=mark([asdict(c) for c in index.chunks]), questions=mark(questions),
-                encoder=index.encoder)
+                encoder=index.encoder, vectors=None if held is None else sha256(str(held.shape).encode() + held.tobytes()).hexdigest()[:16])
 
 
 def answers(index, questions, ask):

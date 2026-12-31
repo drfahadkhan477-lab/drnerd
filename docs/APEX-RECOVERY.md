@@ -86,7 +86,7 @@ the hit rate at 1, 3, 5 and 10 (questions with any right passage by then), recal
 passages), MRR, nDCG, how often the first hit is in the expected chapter and on a right page,
 right tables and figures, times, and how many answerable and unanswerable questions pass the lowest score. The
 times, the score line and abstention are for all questions together. The report
-names the commit and carries a fingerprint of the index and of the question file: compare two reports only where
+names the commit and carries a fingerprint of the passages, of their vectors and of the question file: compare two reports only where
 those that should match do. A report without that part is older, and calls the hit rate recall. The
 second also sends questions through `/ask` and counts the citations that name a passage of the index exactly, last
 page included, and those that name one that holds the answer. Neither count says that a claim follows from its passage:

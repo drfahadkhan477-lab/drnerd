@@ -75,6 +75,9 @@ class Benchmark(unittest.TestCase):
         self.assertLess(without["both_sides_in_first_5"], 1)
         self.assertGreater(without["opposite_before_the_right_one"], 0)
         self.assertLess(without["hit_rate_at_10"], 1)
+        # A question whose passage was not found is a miss on its page too, not a question left out.
+        self.assertEqual(without["questions_with_a_known_page"], whole["questions_with_a_known_page"])
+        self.assertLess(without["found_on_its_known_page"], 1)
 
         # The index names the page after the right one, everywhere. Only the page the key knows can tell.
         moved = self.scored(chunks=[replace(c, page=c.page + 200) for c in self.chunks])
@@ -158,6 +161,12 @@ class Measures(unittest.TestCase):
         for other in (passage("a", "amber."), passage("a", "amber", page=6), passage("a", "amber", section="Violet")):
             self.assertNotEqual(got["index"], identity(HybridIndex([other]), [])["index"])
         self.assertNotEqual(got["questions"], identity(index, [asked(["violet"])])["questions"])
+        self.assertIsNone(got["vectors"])
+        encoded = lambda *vectors: identity(HybridIndex([passage("a", "amber"), passage("b", "violet")], vectors=vectors), [])
+        one, same, other = encoded([1, 0], [0, 1]), encoded([1, 0], [0, 1]), encoded([0, 1], [1, 0])
+        self.assertEqual(one, same)
+        self.assertEqual(one["index"], other["index"])
+        self.assertNotEqual(one["vectors"], other["vectors"])
         self.assertNotIn("amber", json.dumps(got))
 
 
