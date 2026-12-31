@@ -78,7 +78,7 @@ jobs:
       # Run together here, reported one by one below: ../../scripts/pooled.js.
       - name: run every suite below, several at once
         run: node scripts/pooled.js --all
-      - name: the invented answer cases cover each topic of the answer-quality gate, and the words that decide each reach the tutor, alone and among every other case's notes; the scorer counts by topic (23 checks)
+      - name: the invented answer cases cover each topic of the answer-quality gate, and the words that decide each reach the tutor, alone and among every other case's notes; the scorer counts by topic (28 checks)
         run: node scripts/pooled.js node tests/verify-apex-cases-pure.js
       - name: the offline Apex scorer preserves the provider and unmeasured criteria and rejects stale reviews (54 checks)
         run: node scripts/pooled.js node tests/verify-apex-eval-offline.js

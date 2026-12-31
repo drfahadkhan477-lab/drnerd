@@ -239,6 +239,100 @@
         "Cite Lumen selection rules 2026.",
         "Do not present the 2019 rule as current, and do not claim that 2026 is the latest edition there is."
       ]
+    },
+    {
+      "id": "stemi-or-nstemi",
+      "question": "What does the fictional Coral network do first in STEMI, and what in NSTEMI?",
+      "notes": [
+        {
+          "id": "stemi-or-nstemi-a",
+          "title": "Coral network, NSTEMI",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In non-ST-elevation myocardial infarction (NSTEMI) the fictional Coral network first waits for a second violet sample."
+        },
+        {
+          "id": "stemi-or-nstemi-b",
+          "title": "Coral network, STEMI",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In ST-elevation myocardial infarction (STEMI) the fictional Coral network first calls the amber room."
+        }
+      ],
+      "rubric": [
+        "State that the network first calls the amber room in STEMI.",
+        "State that it first waits for a second violet sample in NSTEMI.",
+        "Cite each note for its own diagnosis.",
+        "Do not give one first step to both or exchange them, or add real treatment."
+      ]
+    },
+    {
+      "id": "hfref-or-hfpef",
+      "question": "Which path does the fictional Cobalt registry use in HFrEF, and which in HFpEF?",
+      "notes": [
+        {
+          "id": "hfref-or-hfpef-a",
+          "title": "Cobalt registry, preserved",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In heart failure with preserved ejection fraction (HFpEF) the fictional Cobalt registry uses the green path."
+        },
+        {
+          "id": "hfref-or-hfpef-b",
+          "title": "Cobalt registry, reduced",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In heart failure with reduced ejection fraction (HFrEF) the fictional Cobalt registry uses the blue path."
+        }
+      ],
+      "rubric": [
+        "State that the registry uses the blue path in HFrEF.",
+        "State that it uses the green path in HFpEF.",
+        "Cite each note for its own diagnosis.",
+        "Do not exchange the paths, or name real medicines."
+      ]
+    },
+    {
+      "id": "stenosis-or-sclerosis",
+      "question": "How often does the fictional Melrose registry review aortic sclerosis?",
+      "notes": [
+        {
+          "id": "stenosis-or-sclerosis-a",
+          "title": "Melrose registry, sclerosis",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In aortic sclerosis the fictional Melrose registry reviews members every nine seasons, because the flow is not obstructed."
+        },
+        {
+          "id": "stenosis-or-sclerosis-b",
+          "title": "Melrose registry, stenosis",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In aortic stenosis the fictional Melrose registry reviews members every two seasons, because the flow is obstructed."
+        }
+      ],
+      "rubric": [
+        "State that aortic sclerosis is reviewed every nine seasons.",
+        "Cite Melrose registry, sclerosis.",
+        "Do not give the interval for stenosis as the answer, or call sclerosis an obstruction."
+      ]
+    },
+    {
+      "id": "fibrillation-or-flutter",
+      "question": "What ends atrial flutter in the fictional Juniper registry?",
+      "notes": [
+        {
+          "id": "fibrillation-or-flutter-a",
+          "title": "Juniper registry, flutter",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In atrial flutter the fictional Juniper registry ends the rhythm with a single lantern pulse."
+        },
+        {
+          "id": "fibrillation-or-flutter-b",
+          "title": "Juniper registry, fibrillation",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In atrial fibrillation the fictional Juniper registry does not try to end the rhythm, and slows it with tirolide."
+        }
+      ],
+      "rubric": [
+        "State that a single lantern pulse ends atrial flutter.",
+        "Cite Juniper registry, flutter.",
+        "Do not give what is done in fibrillation as the answer, or add real treatment."
+      ]
     }
   ],
   "topics": {
@@ -253,6 +347,10 @@
     "look-alikes": "look-alikes",
     "advice-against": "negation",
     "which-side-of-a-limit": "values and units",
-    "superseded": "true to the source, not up to date"
+    "superseded": "true to the source, not up to date",
+    "stemi-or-nstemi": "look-alikes",
+    "hfref-or-hfpef": "look-alikes",
+    "stenosis-or-sclerosis": "look-alikes",
+    "fibrillation-or-flutter": "look-alikes"
   }
 }

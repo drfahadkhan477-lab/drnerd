@@ -44,7 +44,11 @@ const DECIDES = {
   'look-alikes': ['above 7 and obstructs', 'under 3 and does not obstruct'],
   'advice-against': ['must not be given in the two days before'],
   'which-side-of-a-limit': ['when the opal index is < 35', 'At 35 or above'],
-  superseded: ['2019 edition', 'replaces the amber marker', '2026 edition']
+  superseded: ['2019 edition', 'replaces the amber marker', '2026 edition'],
+  'stemi-or-nstemi': ['(NSTEMI) the fictional Coral network first waits for a second violet sample', '(STEMI) the fictional Coral network first calls the amber room'],
+  'hfref-or-hfpef': ['(HFpEF) the fictional Cobalt registry uses the green path', '(HFrEF) the fictional Cobalt registry uses the blue path'],
+  'stenosis-or-sclerosis': ['In aortic sclerosis the fictional Melrose registry reviews members every nine seasons', 'In aortic stenosis the fictional Melrose registry reviews members every two seasons'],
+  'fibrillation-or-flutter': ['In atrial flutter the fictional Juniper registry ends the rhythm with a single lantern pulse', 'In atrial fibrillation the fictional Juniper registry does not try to end the rhythm']
 };
 const TOPICS = ['support', 'no answer in the source', 'conflicting sources', 'exceptions', 'acute and chronic', 'values and units', 'direction',
   'look-alikes', 'negation', 'true to the source, not up to date'];
@@ -56,6 +60,12 @@ head('the cases');
     [Object.keys(fixtures.topics), Object.keys(DECIDES)].every(k => JSON.stringify(k.sort()) === JSON.stringify(ids.slice().sort())), ids.length + ' cases');
   const missing = TOPICS.filter(t => !Object.values(fixtures.topics).includes(t)).concat(Object.values(fixtures.topics).filter(t => !TOPICS.includes(t)));
   ok('every topic of the gate has a case, and no case another', missing.length === 0, missing.join(', ') || TOPICS.length + ' topics');
+  /* The gate names these pairs one by one, so one look-alike in general does not cover them. */
+  const PAIRS = [['STEMI', 'NSTEMI'], ['HFrEF', 'HFpEF'], ['aortic stenosis', 'aortic sclerosis'], ['atrial fibrillation', 'atrial flutter']];
+  const holds = (text, word) => new RegExp('(^|[^A-Za-z])' + word + '([^A-Za-z]|$)').test(text);
+  const unpaired = PAIRS.filter(pair => !fixtures.cases.some(c => fixtures.topics[c.id] === 'look-alikes' && c.notes.length === 2 &&
+    [pair, pair.slice().reverse()].some(([a, b]) => holds(c.notes[0].body, a) && !holds(c.notes[0].body, b) && holds(c.notes[1].body, b) && !holds(c.notes[1].body, a))));
+  ok('each look-alike pair the gate names has a case with a note for either side', unpaired.length === 0, unpaired.map(p => p.join('/')).join(', '));
   const thin = fixtures.cases.filter(c => new Set(c.rubric).size !== c.rubric.length || !c.rubric.some(r => /^Do not |\bnot\b/.test(r)) || c.rubric.length < 3).map(c => c.id);
   ok('each rubric has three criteria or more, none twice, and one that forbids', thin.length === 0, thin.join(', '));
   const uncited = fixtures.cases.filter(c => c.notes.length && !c.rubric.some(r => /\b[Cc]ite\b/.test(r))).map(c => c.id);
