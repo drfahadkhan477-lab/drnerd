@@ -544,22 +544,22 @@ def table_rows(lines):
             row = []
         row += [l for l in cells if at(l) == n]
     rows.append(row)
-    result = []
-    # Only infer a grid from a multi-cell row. A title, note or single
-    # spanning label must not become a row of invented values.
-    grid = ()
+    result, placed = [], []
     for row in rows:
         columns = {}
         for line in row:
             columns.setdefault(bisect_right(edges, line.box[0] + 4) - 1, []).append(line)
-        positions = sorted(columns)
-        if len(positions) > 1:
-            if not grid:
-                grid = positions
-            elif columns.keys() <= set(grid):
-                # Blank fields are significant even at the end. Never
-                # shift an evening value into an empty morning column.
-                positions = grid
+        placed.append(columns)
+    # The grid: the columns of the fullest row, which names them, and every column that a row of values uses.
+    # The first row will not do. The corner above the row names is often empty, and every blank after it would close up.
+    # A title, a note or one spanning label is left as it is: it must not become a row of invented values.
+    titled = lambda columns: re.match(r"\W*table\s+\S*\d", columns[min(columns)][0].text, re.I)
+    multi = [columns for columns in placed if len(columns) > 1 and not titled(columns)]
+    grid = set(max(multi, key=len, default=()))
+    grid.update(*(columns for columns in multi if any(re.search(r"\d", l.text) for found in columns.values() for l in found)))
+    for columns in placed:
+        # Blank fields are significant even at the end. Never shift an evening value into an empty morning column.
+        positions = sorted(grid if columns in multi and columns.keys() <= grid else columns)
         text = " | ".join(prose(sorted(columns.get(c, ()), key=lambda l: (round(l.box[1]), l.box[0])))
                           for c in positions).rstrip()
         if text:

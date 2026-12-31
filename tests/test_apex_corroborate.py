@@ -119,6 +119,24 @@ class Parts(unittest.TestCase):
             actual = [r[3] for r in passages([SimpleNamespace(lines=order)], tags, most=25)]
             self.assertEqual(actual, expected)
 
+    def test_an_empty_corner_above_the_row_names_shifts_no_value(self):
+        # A wrapped cell sets the rows apart, so the column names are a row of their own.
+        at = [("Table 1.3", 0, 0), ("Morning", 100, 24), ("Noon", 200, 24), ("Evening", 300, 24),
+              ("Amber", 0, 48), ("5", 200, 48), ("50", 300, 48), ("daily", 200, 58),
+              ("Blue", 0, 82), ("2", 100, 82), ("3", 200, 82), ("4", 300, 82)]
+        self.assertEqual(table_rows([line(word, x, y) for word, x, y in at]),
+                         ["Table 1.3", " | Morning | Noon | Evening", "Amber |  | 5 daily | 50", "Blue | 2 | 3 | 4"])
+
+    def test_a_row_of_words_is_not_repeated_as_a_heading(self):
+        from types import SimpleNamespace
+        from tools.apex_corroborate import passages
+        data = [["Table 1.4"], ["Treatment"], ["Amber", "daily"], ["Blue", "weekly"], ["Green", "monthly"]]
+        cells = [line(word, x*100, y*14) for y, row in enumerate(data) for x, word in enumerate(row)]
+        meta = ("1", "Invented", "Shelf", "5", "table", "Table 1.4", None)
+        tags = [(1, i, "table", meta, 0) for i in range(len(cells))]
+        parts = [r[3] for r in passages([SimpleNamespace(lines=cells)], tags, most=25)]
+        self.assertEqual(sum("Amber | daily" in part for part in parts), 1, parts)
+
     def test_row_units_stay_with_their_values(self):
         data = [["Table 1.2"], ["Group", "Early", "Late", "Unit"],
                 ["Amber", "", "50", "mcg"], ["Blue", "50", "", "mg"]]

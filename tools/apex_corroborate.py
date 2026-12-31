@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 from tempfile import NamedTemporaryFile
 
+from . import apex_claims
 from .apex_chroma import IndexProblem, open_snapshot
 from .apex_rag import page_fields
 from .apex_recover import _COLUMNS, _KEYS, _rows, read_annotations
@@ -233,8 +234,9 @@ def passages(pages, annotated, *, art=None, target=700, most=1200):
             # A spanning unit label can precede the column names. Keep both
             # on every split, without copying a numeric data row as a header.
             start = 2
+            # Only a label that names a unit: a lone column name above rows of words would repeat a data row.
             if (len(rows) >= 4 and "|" not in rows[1] and "|" in rows[2]
-                    and not re.search(r"\d", rows[2]) and not re.search(r"\d", rows[1])):
+                    and apex_claims._HEADING.search(rows[1]) and not re.search(r"\d", rows[1] + rows[2])):
                 start = 3
             head, body = rows[:start], rows[start:]
             title = "\n".join(head)
