@@ -212,14 +212,28 @@ def _in_order(question, text, values):
     own = {i: set.difference(words, *(w for k, (w, _) in values.items() if k != i)) for i, (words, _) in values.items()}
     def order(said):
         at = {}
-        for n, word in enumerate(_normalized(said).split()):
+        for word in re.finditer(r"[^\W_]+", said):
             for i in own:
-                if _stems(word) & own[i]:
-                    at.setdefault(i, n)
-        return sorted(at, key=at.get)
-    named = order(text)
-    named = named if len(named) > 1 else order(question)
-    said = [n.lstrip("+") for n in _NUMBER.findall(text.translate(_ON_LINE))]
+                if _stems(word[0]) & own[i]:
+                    at.setdefault(i, word.start())
+        return dict(sorted(at.items(), key=lambda item: item[1]))
+    line = text.translate(_ON_LINE)
+    said, stands = [], []
+    for m in _NUMBER.finditer(line):
+        number = m[0].lstrip("+")
+        held = set().union(*(numbers for _, numbers in values.values()))
+        said.append(number if number in held else number.rstrip("%"))
+        stands.append(m.start())
+    named = order(line)
+    empty = [i for i in named if not values[i][1] & set(said)]
+    if empty and said:
+        # "5 in the evening" with the 5 of the morning. In "compared with the evening, 3 in the morning" the 3 is the morning's.
+        for number, at in zip(said, stands):
+            nearest = max((i for i in named if named[i] < at), key=named.get, default=next(iter(named)))
+            if number not in values[nearest][1] and any(number in numbers for _, numbers in values.values()):
+                return False
+        return True
+    named = list(named) if len(named) > 1 else list(order(question))
     place = 0
     for i in named:
         numbers = values[i][1]
@@ -265,6 +279,18 @@ def _in_its_part(asked, lines, row):
     return all(part(row) < part(i) for i in like)
 
 
+def _shares(lines, row):
+    """The figures of a row that stand under a heading in per cent, so that a claim may write 76% for 76."""
+    top, cells = lines[:apex_claims.heads(lines)], apex_claims.cells(lines[row])
+    if "%" not in " ".join(top):
+        return set()
+    heads = [apex_claims.cells(line) for line in top if "|" in line]
+    fits = [[""] * (len(cells) - len(head)) + head for head in heads if len(head) in (len(cells), len(cells) - 1)]
+    if not any("%" in cell for head in fits for cell in head):
+        return _numbers(lines[row])     # said in the title, or in a heading that does not divide as the row does
+    return set().union(*(_numbers(cells[i]) for i in range(len(cells)) if any("%" in head[i] for head in fits)))
+
+
 def _on_its_row(question, claim, hit, plain, span):
     """A small model may accept an unrelated row even on its verification pass.
 
@@ -281,14 +307,14 @@ def _on_its_row(question, claim, hit, plain, span):
     asked = subject | _stems(claim.text)
     if any(m[0] not in f"{question} {plain[slice(*span)]}" for m in _NAME.finditer(claim.text)):
         return False                    # COL3 for a row that has LAN2, whatever other 3 stands in it
-    share = "%" in " ".join(lines[:top])
     start = 0
     for at, line in enumerate(lines):
         end = start + len(line)
         terms = _stems(line)
         held = _numbers(line)
         # "76%" of a row that has 76 under a heading in per cent.
-        numbers = {n[:-1] if share and n.endswith("%") and n not in held else n for n in claimed}
+        shares = _shares(lines, at) if any(n.endswith("%") for n in claimed) else ()
+        numbers = {n[:-1] if n.endswith("%") and n not in held and n[:-1] in shares else n for n in claimed}
         if (start < span[1] and span[0] < end and subject & terms and _within(repeated, terms | around) and numbers <= held
                 and _in_its_column(question, claim.text, asked, numbers, lines, at) and _in_its_part(asked, lines, at)):
             return True
@@ -296,22 +322,27 @@ def _on_its_row(question, claim, hit, plain, span):
     return False
 
 
-_DOSE = re.compile(r"\d\s*(?:mg|mcg|[\u03bc\u00b5]g|g|units?|U)\b(?!\s*(?:/|per )\s*d[lL])", re.I)
+_DOSE = re.compile(r"(\d+(?:[.,]\d+)*)[\s-]*(?:mg|mcg|[\u03bc\u00b5]g|g|(?:milli|micro)?grams?|units?|IU|U)\b(?!\s*(?:/|per )\s*d[lL])", re.I)
 
 
 def _other_use(question, claim, hit, plain, span):
     """A dose asked for one illness and found under another. Its own sentence, or its row with the titles above, has to name
     what the question does. The rest of the passage can be about another use."""
     use = re.search(r"\bdos(?:e|es|age|ing)\b.*?\b(?:for|in|with)\s+(.+)", question, re.I)
-    if not use or not _DOSE.search(claim.text):
+    said = apex_claims.figures(claim.text)          # "fifty milligrams" is a dose too
+    if not use or not _DOSE.search(said):
         return False
+    asked = {w for w in apex_terms.words(use[1]) if not apex_terms.general(w)}
+    def names(text):
+        return _within(asked, set(apex_terms.words(f"{hit.heading} {text}")))
     if hit.content_type == "table":
-        lines, row = plain.split("\n"), plain.count("\n", 0, span[0])
-        near = " ".join([*lines[:apex_claims.heads(lines)], _part(lines, row), *lines[row:plain.count("\n", 0, span[1]) + 1]])
-    else:
-        near = apex_claims.sentence(plain, span)
-    held = set(apex_terms.words(f"{hit.heading} {near}"))
-    return not _within({w for w in apex_terms.words(use[1]) if not apex_terms.general(w)}, held)
+        # Evidence can span the rows of two illnesses. The row that has the dose has to name the right one.
+        lines, first, last = plain.split("\n"), plain.count("\n", 0, span[0]), plain.count("\n", 0, span[1])
+        top = " ".join(lines[:apex_claims.heads(lines)])
+        doses = set(_DOSE.findall(said))
+        return not any(doses <= _numbers(apex_claims.figures(lines[row]))
+                       and names(f"{top} {_part(lines, row)} {lines[row]}") for row in range(first, last + 1))
+    return not names(apex_claims.sentence(plain, span))
 
 
 def _problem(question, claim, hits):

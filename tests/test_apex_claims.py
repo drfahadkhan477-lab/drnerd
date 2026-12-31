@@ -145,9 +145,13 @@ class Claims(unittest.TestCase):
 
     def test_a_result_stays_with_its_trial(self):
         passage = "Patients came late. There was a 5% rise in bleeding. It was stopped after the results of the AMBER UP trial. In AMBER UP, bleeding was rare."
-        self.outcomes([("Bleeding rose by 5% in the AMBER UP trial.", "a 5% rise in bleeding", passage)], True)
+        self.outcomes([("Bleeding rose by 5% in the AMBER UP trial.", "a 5% rise in bleeding", passage),
+                       ("Bleeding rose by 5% in the AMBER UP trial.", "a 5% rise in bleeding was seen in VIOLET-2", "Here a 5% rise in bleeding was seen in VIOLET-2 after AMBER UP had enrolled the patients."),
+                       ("Bleeding rose by 5% in the AMBER UP trial.", "a 5% rise in bleeding", "VIOLET saw a 5% rise in bleeding, whereas AMBER UP saw none.")], True)
         self.outcomes([("Bleeding was rare in the AMBER UP trial.", "bleeding was rare", passage), ("Bleeding rose by 5% in that trial.", "a 5% rise in bleeding", passage),
-                       ("Bleeding rose by 5% in the VIOLET-2 trial.", "a 5% rise in bleeding", "VIOLET 2 enrolled few. There was a 5% rise in bleeding.")], False)
+                       ("Bleeding rose by 5% in the VIOLET-2 trial.", "a 5% rise in bleeding", "VIOLET 2 enrolled few. There was a 5% rise in bleeding."),
+                       ("Bleeding rose by 5% in the AMBER UP trial.", "a 5% rise in bleeding", "There was a 5% rise in bleeding in the AMBER UP trial."),
+                       ("Bleeding rose by 5% in the AMBER UP trial.", "LVEF fell with a 5% rise in bleeding", "LVEF fell with a 5% rise in bleeding in AMBER UP.")], False)
 
     def test_a_name_or_a_flowchart_label_is_no_statement(self):
         chart = "Amber fever is common. In the figure: Amber fever; unstable; stable; Avoid violet; Give green; Consult"
@@ -163,8 +167,9 @@ class Claims(unittest.TestCase):
         choice = "Either slow amber or emergency surgery is recommended."
         self.outcomes([("Slow amber is recommended.", choice), ("Surgery is recommended.", "either slow amber, or emergency surgery, is recommended"),
                        ("Slow amber is recommended, or the patient should wait.", choice),
-                       ("Slow amber is recommended, or emergency surgery was studied.", choice)], True)
-        self.outcomes([("Slow amber or surgery is recommended.", choice), ("Surgical treatment or slow amber is recommended.", choice), ("Slow amber is one option.", choice), ("Slow amber is advised.", "Slow amber is recommended."),
+                       ("Slow amber is recommended, or emergency surgery was studied.", choice),
+                       ("Slow amber is recommended; emergency surgery may be studied.", choice), ("Slow amber is recommended and emergency surgery may be studied.", choice)], True)
+        self.outcomes([("Slow amber or surgery is recommended.", choice), ("Surgical treatment or slow amber is recommended.", choice), ("Slow amber is one option.", choice), ("Slow amber may be used, and the other choice is surgery.", choice), ("Slow amber is advised.", "Slow amber is recommended."),
                        ("It is felt on both sides.", "It is felt on either side.")], False)
 
     def test_one_medicine_does_not_stand_for_another(self):
