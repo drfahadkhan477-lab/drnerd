@@ -45,10 +45,13 @@ def relevant(chunks, gold):
 
 
 def copies(chunks):
-    """For each passage, the first that prints the same text under the same heading. A search may give any one of them."""
+    """For each passage, the first that prints the same text under the same heading. A search may give any one of them.
+
+    A table's lines are part of what it says: the same words broken elsewhere can put a unit in another row.
+    """
     first = {}
-    return [first.setdefault((c.content_type, c.chapter, c.section, c.table_id, c.figure_id,
-                              " ".join(re.sub("\xad\\s*", "", c.text).split())), i) for i, c in enumerate(chunks)]
+    printed = lambda c: c.text if c.content_type == "table" else " ".join(re.sub("\xad\\s*", "", c.text).split())
+    return [first.setdefault((c.content_type, c.chapter, c.section, c.table_id, c.figure_id, printed(c)), i) for i, c in enumerate(chunks)]
 
 
 def ranking(index, questions, search, *, depth=10):
@@ -88,7 +91,7 @@ def ranking(index, questions, search, *, depth=10):
 
 def opposite(chunks, gold, right):
     """Positions of the passages that say the opposite, or none where the key names none."""
-    if not gold.get("against"):
+    if "against" not in gold:
         return set()
     wrong = relevant(chunks, {**{k: v for k, v in gold.items() if k != "against"}, **gold["against"]})
     if not wrong:
@@ -110,6 +113,75 @@ def keys(index, questions):
             raise IndexProblem("An answer key matches no passage")
         _last = index.chunks, questions, found
     return _last[2]
+
+
+def misread(gold, *, inner=False):
+    """What is wrong with the shape of an answer key, or None. A key that is quietly misread measures something else."""
+    listed = lambda name, right: isinstance(gold.get(name), list) and all(map(right, gold[name]))
+    if not isinstance(gold, dict) or not gold:
+        return "has a gold that is not an answer key; leave it out, or null, where the book has no answer"
+    if set(gold) - {"chapters", "must", "type", "anywhere", *(() if inner else ("pages", "against"))}:
+        return "has a field in gold that is not known"
+    if "anywhere" in gold and type(gold["anywhere"]) is not bool:
+        return "has an anywhere that is not true or false"
+    if ("chapters" in gold or not inner) and not (listed("chapters", lambda c: type(c) is int) and (gold["chapters"] or gold.get("anywhere"))):
+        return "needs chapters, as numbers"
+    if not listed("must", lambda p: isinstance(p, str)) or not gold["must"]:
+        return "needs must, as patterns"
+    if any(re.search(p, "") for p in gold["must"]):
+        return "has a pattern that matches nothing at all, and so every passage"
+    if gold.get("type", "text") not in ("text", "table", "figure"):
+        return "has a type that is not text, table or figure"
+    if "pages" in gold and not (gold["pages"] and listed("pages", lambda p: isinstance(p, str) and re.fullmatch(r"[1-9]\d*(\.e[1-9]\d*)?", p))):
+        return 'needs pages as a list of page labels, such as ["530"]'
+    return misread(gold["against"], inner=True) if "against" in gold else None
+
+
+def faults(chunks, questions):
+    """[(number, what is wrong)] of the questions that cannot be measured. Counted from 1, and never quoted: they are private."""
+    def wrong(item):
+        gold = item.get("gold")
+        if not all(isinstance(item.get(k), str) and item[k].strip() for k in ("question", "topic", "kind")):
+            return "needs question, topic and kind"
+        if type(item.get("partly", False)) is not bool:
+            return "has a partly that is not true or false"
+        if gold is None:
+            return "is answered in part and has no gold" if item.get("partly") else None
+        why = misread(gold)
+        if why:
+            return why
+        right = relevant(chunks, gold)
+        if not right:
+            return "matches no passage"
+        opposite(chunks, gold, right)
+
+    found = []
+    for number, item in enumerate(questions, 1):
+        try:
+            why = wrong(item)
+        except IndexProblem as exc:
+            why = str(exc)
+        except re.error:
+            why = "has a pattern that cannot be read"
+        if why:
+            found.append((number, why))
+    return found
+
+
+def checked(index, questions, *, many=10):
+    """What a question file holds and what to mend in it, without a search or a model."""
+    wrong = faults(index.chunks, questions)
+    bad = {number for number, _ in wrong}
+    sizes = {n: len(relevant(index.chunks, q["gold"])) for n, q in enumerate(questions, 1) if q.get("gold") and n not in bad}
+    good = [q for n, q in enumerate(questions, 1) if n not in bad]
+    return dict(measured=identity(index, questions), questions=len(questions), **Counter(map(group, good)),
+                # Left out rather than null: right where it was meant, and a misspelled "gold" where it was not.
+                without_a_gold_field=sum("gold" not in q for q in good),
+                with_known_pages=sum("pages" in (q.get("gold") or {}) for q in good),
+                with_an_opposite=sum("against" in (q.get("gold") or {}) for q in good),
+                to_mend=[dict(question=n, problem=why) for n, why in wrong],
+                # A key that takes this many for right is easy to satisfy, and may let a wrong passage count.
+                keys_that_match_many=[n for n, size in sizes.items() if size > many])
 
 
 def summary(rows):
@@ -261,9 +333,8 @@ def memory():
 
 def load_questions(path):
     questions = json.loads(path.read_text(encoding="utf-8"))
-    for item in questions:
-        if not item.get("question", "").strip() or not item.get("kind") or not item.get("topic"):
-            raise IndexProblem("Each question needs question, topic and kind")
+    if not isinstance(questions, list) or not all(isinstance(q, dict) for q in questions):
+        raise IndexProblem("The question file is not a list of questions")
     return questions
 
 
@@ -282,15 +353,23 @@ def main():
     parser.add_argument("--min-score", type=float, default=0.0)
     parser.add_argument("--passages", type=int, default=5, help="Passages the model reads")
     parser.add_argument("--limit", type=int, help="Ask the model only the first N questions of each kind")
+    parser.add_argument("--check", action="store_true", help="Only read the question file against the index. No model, no search")
     args = parser.parse_args()
     try:
-        from . import apex_medcpt
+        questions = load_questions(args.questions)
         started = time.perf_counter()
         index = load_index(args.archive, allow_machine=True)
         cold = dict(index_seconds=round(time.perf_counter() - started, 1), index_memory_mb=memory())
+        if args.check:
+            found = checked(index, questions)
+            print(json.dumps(found, indent=1))
+            return 1 if found["to_mend"] else 0
+        wrong = faults(index.chunks, questions)
+        if wrong:
+            raise IndexProblem("Questions to mend: " + ", ".join(str(n) for n, _ in wrong) + ". --check says why")
+        from . import apex_medcpt
         if index.encoder != apex_medcpt.ARTICLE:
             raise IndexProblem("This archive does not say it was made with the MedCPT article encoder")
-        questions = load_questions(args.questions)
         medical = index.reworded(words, heading_weight=2)
         started = time.perf_counter()
         encode = apex_medcpt.query_encoder()

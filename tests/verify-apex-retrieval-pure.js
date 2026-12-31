@@ -61,6 +61,34 @@ const comparisons = [
   ['Compare Juniper notes for participants with versus without atrial fibrillation', 'present', 'absent']
 ];
 
+// Harder lookups over the same notes and these: other words for the same thing, several notes about one medicine, and
+// near twins that carry no label. Written before they were scored. A dash is a miss that a better search could mend,
+// and the floor is what it finds today, so a gain shows and a loss fails.
+const crowd = [
+  ['stop', 'Violetan before an operation', 'Violetan is stopped two days before a planned operation in the fictional Heron clinic.'],
+  ['kidney', 'Violetan and clearance', 'The fictional Heron clinic halves violetan when clearance is low and avoids it on dialysis.'],
+  ['antidote', 'Violetan antidote', 'Cloverine reverses violetan within the hour in the fictional Heron clinic.'],
+  ['switch', 'Violetan to amberin', 'Members who change from violetan to amberin take the first amberin dose when violetan would be due.'],
+  ['five', 'Zetamine, ordinary members', 'The fictional Heron clinic starts zetamine at 5 mg at night.'],
+  ['fifty', 'Zetamine, resistant members', 'The fictional Heron clinic starts zetamine at 50 mg at night.'],
+  ['rise', 'Raised garnet marker', 'A raised garnet marker without pain was common after long races.'],
+  ['fall', 'Falling garnet marker', 'A falling garnet marker meant that the injury was already some days old.']
+].map(([id, title, body]) => ({ id, title, body, source: '' }));
+const hard = [
+  ['other words', 'leaky aortic valve', 'leak', 'narrow', 'R'],
+  ['other words', 'tight aortic valve', 'narrow', 'leak', 'R'],
+  ['other words', 'blood thinner before surgery', 'stop', 'antidote', '-'],
+  ['other words', 'how is the anticoagulant reversed', 'antidote', 'stop', 'RI'],
+  ['other words', 'renal impairment and violetan', 'kidney', 'switch', 'R'],
+  ['crowded', 'violetan on dialysis', 'kidney', 'stop', 'RF'],
+  ['crowded', 'when is violetan stopped for a planned operation', 'stop', 'kidney', 'RFI'],
+  ['crowded', 'changing from violetan to amberin', 'switch', 'antidote', 'RFI'],
+  ['dose', 'zetamine 5 mg', 'five', 'fifty', 'R'],
+  ['dose', 'zetamine 50 mg', 'fifty', 'five', 'R'],
+  ['direction', 'garnet marker going up', 'rise', 'fall', 'R'],
+  ['direction', 'garnet marker coming down', 'fall', 'rise', 'RF']
+];
+
 const app = 'app/systole.html';
 const code = [
   cut(app, '@@SLOT[src:src/core/textkit.js]@@', 'TextKit.repairAnswerMetadata(ALL_Q);'),
@@ -153,6 +181,28 @@ for (const route of ['prompt', 'tool']) {
     !ids(query).every(row => row.includes(a) && row.includes(b)));
   console.log(route, 'comparisons with both notes', comparisons.length - incomplete.length, 'out of', comparisons.length);
   check(route + ' retains both sides of each comparison' + incomplete.map(c => ' — ' + c[0]).join(''), !incomplete.length);
+}
+{
+  const all = notes.concat(crowd);
+  crowd.forEach(note => byId.set(note.id, note));
+  const both = [library(all), library(all.slice().reverse())];
+  const found = new Map(hard.map(([, query]) => [query, both.map(search => search(query))]));
+  check('harder lookups are their own, with known targets',
+    byId.size === all.length && found.size === hard.length && hard.length === 12 && hard.every(([, query, target, sibling]) =>
+      !queries.includes(query) && target !== sibling && byId.has(target) && byId.has(sibling)));
+  for (const route of ['prompt', 'tool']) {
+    const scores = hard.map(([group, query, expected, sibling, floor]) => {
+      const runs = found.get(query).map(run => run[route]);
+      return { group, query, expected, floor, whole: runs.every(r => !r.hits.length || delivered(r)), score: score(runs.map(r => r.hits.map(h => h.id)), expected, sibling) };
+    });
+    console.table(scores.map(({ whole, ...row }) => row));
+    console.log(route, 'harder out of', scores.length, 'returned/first/isolated', Object.keys(metrics).map(k => scores.filter(r => r.score.includes(k)).length).join('/'));
+    // First in one library order and not in the other is a tie, whatever the score says.
+    const ties = hard.filter(([, query]) => new Set(found.get(query).map(run => (run[route].hits[0] || {}).id)).size > 1).map(([, query]) => query);
+    console.log(route, 'first place follows the order of the library for', ties.length ? ties.join(', ') : 'none');
+    const losses = scores.filter(r => !r.whole || [...r.floor].some(key => key !== '-' && !r.score.includes(key)));
+    check(route + ' keeps every harder lookup it had' + losses.map(r => ' — ' + r.query).join(''), !losses.length);
+  }
 }
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exitCode = failed ? 1 : 0;

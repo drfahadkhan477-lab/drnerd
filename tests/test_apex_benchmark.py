@@ -5,7 +5,7 @@ import unittest
 
 from tools.apex_benchmark import FOLDER, load, report
 from tools.apex_chroma import IndexProblem
-from tools.apex_evaluate import abstention, answers, gate, identity, opposite, ranking, relevant, summary
+from tools.apex_evaluate import abstention, answers, checked, faults, gate, identity, opposite, ranking, relevant, summary
 from tools.apex_rag import Chunk, HybridIndex
 
 
@@ -117,6 +117,12 @@ class Measures(unittest.TestCase):
         other = [chunks[0], replace(chunks[1], section="Violet")]
         self.assertEqual(self.rows(other, asked(["amber"]), [0])["recall_at_10"], .5)
 
+    def test_a_table_broken_into_other_rows_is_another_table(self):
+        chunks = [passage("a", "Amber\nDose mg\nViolet 5", content_type="table"), passage("b", "Amber\nDose\nmg Violet 5", content_type="table"),
+                  passage("again", "Amber\nDose mg\nViolet 5", content_type="table", page=9)]
+        self.assertEqual(self.rows(chunks, asked(["Amber"]), [0])["recall_at_10"], .5)
+        self.assertEqual(self.rows(chunks, asked(["Amber"]), [2, 1])["recall_at_10"], 1)
+
     def test_a_key_must_tell_a_passage_from_its_opposite(self):
         chunks = [passage("yes", "amber should be used"), passage("no", "amber should not be used")]
         against = dict(against=dict(must=["should not"]))
@@ -151,6 +157,42 @@ class Measures(unittest.TestCase):
         self.assertEqual({k: passed[k] for k in ("keyed_with_evidence", "partly_with_evidence", "unanswerable_with_evidence")},
                          dict(keyed_with_evidence=1, partly_with_evidence=1, unanswerable_with_evidence=1))
         self.assertEqual(abstention({}, lambda name: 0), dict(precision=None, recall=None))
+
+    def test_a_question_file_is_checked_by_number_and_never_quoted(self):
+        chunks = (passage("yes", "amber should be used"), passage("no", "amber should not be used"))
+        index = HybridIndex(chunks)
+        good = [asked(["should be"], against=dict(must=["should not"]), pages=["5"]), dict(asked(["amber"]), partly=True), dict(asked([]), gold=None)]
+        self.assertEqual(faults(chunks, good), [])
+        self.assertEqual(faults(*load()), [])
+        got = checked(index, good)
+        self.assertEqual([got[k] for k in ("questions", "keyed", "partly", "unanswerable", "with_known_pages", "with_an_opposite", "to_mend")],
+                         [3, 1, 1, 1, 1, 1, []])
+        self.assertEqual(checked(index, good, many=1)["keys_that_match_many"], [2])
+        key = good[0]["gold"]
+        wrong = lambda **changes: dict(good[0], gold={**key, **changes})
+        bad = [("needs question", dict(good[0], topic=" ")), ("in part", dict(good[2], partly=True)), ("partly that is not", dict(good[0], partly="false")),
+               *[("not an answer key", dict(good[0], gold=gold)) for gold in ({}, [], False, 0, "", "SECRET", ["SECRET"])],
+               ("not known", wrong(againts=dict(must=["SECRET"]))), ("not known", wrong(SECRET=1)), ("anywhere that is not", wrong(anywhere="yes")),
+               *[("needs chapters", wrong(chapters=c)) for c in (None, [], ["1"], [True], 1)],
+               *[("needs must", wrong(must=m)) for m in (None, [], "SECRET", [5])], *[("every passage", wrong(must=[m])) for m in ("", "SECRET|", ".*", "x?")],
+               ("text, table or figure", wrong(type="SECRET")), *[("page labels", wrong(pages=p)) for p in ("15", [], [5], [""], ["SECRET"], ["0"])],
+               ("not an answer key", wrong(against={})), ("needs must", wrong(against=dict(type="text"))), ("every passage", wrong(against=dict(must=[""]))),
+               ("not known", wrong(against=dict(must=["should not"], pages=["5"]))), ("matches no passage", wrong(must=["SECRET"])),
+               ("opposite in the answer key matches", wrong(against=dict(must=["SECRET"]))), ("its opposite for right", wrong(must=["amber"])),
+               ("cannot be read", wrong(must=["SECRET("]))]
+        for place, (why, question) in enumerate(bad, 2):
+            with self.subTest(why, place=place):
+                file = [*[good[0]] * (place - 1), question]
+                (number, said), = faults(chunks, file)
+                self.assertEqual(number, place)
+                self.assertIn(why, said)
+                got = checked(index, file)
+                self.assertNotIn("SECRET", json.dumps(got))
+                # What cannot be measured is in no class: an empty gold is not a question the book leaves unanswered.
+                self.assertEqual([got.get(k, 0) for k in ("keyed", "partly", "unanswerable")], [place - 1, 0, 0])
+        for fine in (wrong(chapters=[], anywhere=True), wrong(pages=["530.e3"]), {k: v for k, v in good[2].items() if k != "gold"}):
+            self.assertEqual(faults(chunks, [fine]), [])
+        self.assertEqual(checked(index, [{k: v for k, v in good[2].items() if k != "gold"}, good[2]])["without_a_gold_field"], 1)
 
     def test_a_report_says_what_it_measured(self):
         index = HybridIndex([passage("a", "amber")], encoder="synthetic")

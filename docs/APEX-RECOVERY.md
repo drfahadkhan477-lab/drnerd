@@ -94,6 +94,13 @@ read the claims for that. The third turns the book's own sentences into
 false claims by rule and counts how many the answer checks let through. It asks no model. For tables it claims a value for its own
 row and column, then the value of another column and of another row.
 
+First check the question file. It takes seconds, asks no model and prints numbers only: which questions to mend and why,
+and which keys match so many passages that a wrong one could count.
+
+```sh
+python -m tools.apex_evaluate "$BOOK/apex/apex-index.zip" "$BOOK/questions.json" --check
+```
+
 The question file is yours and private. Each entry has `question`, `topic`, `kind` and
 `gold`, where `gold` is `{"chapters": [..], "must": ["pattern", ..]}`, or null for a
 question the book should not answer. Add `"anywhere": true` where a passage of another
