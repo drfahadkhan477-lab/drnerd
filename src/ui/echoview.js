@@ -45,11 +45,41 @@ const SANS = '"DM Sans",system-ui,-apple-system,sans-serif', MONO = '"JetBrains 
 const SHORT = { plax: 'PLAX', 'psax-av': 'PSAX · aortic valve', 'psax-mv': 'PSAX · mitral valve', 'psax-pm': 'PSAX · papillary', a4c: 'Apical 4-chamber', a5c: 'Apical 5-chamber', a2c: 'Apical 2-chamber', a3c: 'Apical 3-chamber', subcostal: 'Subcostal', ivc: 'Subcostal · IVC' };
 const ease = x => 1 - Math.pow(1 - x, 3), mod = (x, n) => ((x % n) + n) % n;
 
+/* Match the scan converter to the displayed sector. The 3× film covers the fan
+   of a 1080p display. Keep overlays and calipers in the original coordinates. */
+function scanFilm(doc) {
+  const film = doc.createElement('canvas'), context = film.getContext('2d');
+  let machine, image, pixels, scale;
+  function resize(next) {
+    if (scale === next) return;
+    scale = next;
+    film.width = W * scale;
+    film.height = HT * scale;
+    image = context.createImageData(film.width, film.height);
+    pixels = new Uint32Array(image.data.buffer);
+    machine = root.EchoScan.scanner(film.width, film.height);
+  }
+  resize(1);
+  return {
+    film,
+    get machine() { return machine; },
+    fit(host, box) {
+      const size = Math.min(box.w / W, box.h / HT) * box.dpr;
+      const limit = host && host.closest('.echo-wide') ? 3 : 2;
+      resize(host && size > 1.25 ? Math.min(limit, Math.ceil(size)) : 1);
+    },
+    draw(pose, options) {
+      const g = machine.draw(pose, pixels, options);
+      context.putImageData(image, 0, 0);
+      return { depth: g.depth, px: g.px / scale, ox: g.ox / scale, oy: g.oy / scale };
+    }
+  };
+}
+
 function create(env) {
   const doc = env.doc, win = env.win, H = root.EchoHeart, S = root.EchoSigns, Scan = root.EchoScan;
-  const canvas = doc.createElement('canvas'), ctx = canvas.getContext('2d'), film = doc.createElement('canvas'), fctx = film.getContext('2d');
-  film.width = W; film.height = HT; canvas.className = 'echo-canvas'; canvas.setAttribute('role', 'img');
-  const image = fctx.createImageData(W, HT), px = new Uint32Array(image.data.buffer), machine = Scan.scanner(W, HT);
+  const canvas = doc.createElement('canvas'), ctx = canvas.getContext('2d'), scan = scanFilm(doc), film = scan.film;
+  canvas.className = 'echo-canvas'; canvas.setAttribute('role', 'img');
   const now = { id: 'normal', set: null, view: 'plax', mode: '2d', trace: 'inflow', sign: null, ghost: false, title: '', place: '', gain: 1, hr: 75, beatMs: 800, scanGain: 0, depth: 0, miss: 0, oblique: 0, lost: false, beam: 0, hideLabels: false, plain: false };
   let t = 0.12, playing = !env.reduced(), speed = 1, host = null, seen = true, raf = 0, last = 0, drew = 0, cost = 0, dirty = true, held = false;
   let before = null, heart = null, morph = 1, sweep = 1, split = 0, strip = null, box = { w: 0, h: 0, dpr: 1 }, spoken = '';
@@ -66,7 +96,7 @@ function create(env) {
     const beat = H.beat(H.CASES[now.id] ? now.id : 'normal');
     const key = [now.id, now.trace, w, h, beat && beat.hr, beat && beat.rhythm, beat && beat.beatSec, beat && beat.rev, beat && beat.ch.vlv.hi, now.plain].join(); if (strip && strip.key === key) return strip;
     const c = doc.createElement('canvas'), g = c.getContext('2d'), T = S.TRACES[now.trace], R = scale(now.trace), n = span(), N = Scan.noise(), clicks = S.clicks(now.id, now.trace, n);
-    const cw = c.width = Math.max(1, Math.round(Math.min(720, w * 1.4))), ch = c.height = Math.max(1, Math.round(h * 1.4)), im = g.createImageData(cw, ch), out = new Uint32Array(im.data.buffer), y0 = R.up / (R.up - R.down) * ch, k = ch / (R.up - R.down);
+    const cw = c.width = Math.max(1, Math.round(Math.min(box.w > 800 ? 1920 : 720, w * 1.4))), ch = c.height = Math.max(1, Math.round(h * 1.4)), im = g.createImageData(cw, ch), out = new Uint32Array(im.data.buffer), y0 = R.up / (R.up - R.down) * ch, k = ch / (R.up - R.down);
     for (let x = 0; x < cw; x++) {
       const at = x / cw * n, v = T.v(now.id, H.state(now.id, at), at), a = Math.abs(v), dir = v < 0 ? 1 : -1;
       const click = Math.max(0, 1 - clicks.reduce((d, c) => Math.min(d, Math.abs(at - c)), 1) / 0.006);     // the valve's own, as it opens and as it shuts
@@ -91,7 +121,7 @@ function create(env) {
   function layout() {
     const w = box.w, h = box.h, small = w < 460, pad = small ? 8 : 14, ecg = small ? 34 : 46, dop = Math.round((h - ecg) * 0.44), k = ease(split);
     const room = h - ecg - pad - dop * k, fh = Math.min(room, (w - pad * 2 - 34) * HT / W), fw = fh * W / HT;
-    return { w, h, small, pad, film: { x: (w - fw) / 2, y: pad * 0.6, w: fw, h: fh }, ecg: { x: pad, y: h - ecg, w: w - pad * 2 - (split > 0 ? 34 * k : 0), h: ecg - 6 }, dop: { x: pad, y: h - ecg - dop + 4, w: w - pad * 2 - 34, h: dop - 10 } };
+    return { w, h, small, pad, film: { x: (w - fw) / 2, y: pad * 0.6 + (room - fh) / 2, w: fw, h: fh }, ecg: { x: pad, y: h - ecg, w: w - pad * 2 - (split > 0 ? 34 * k : 0), h: ecg - 6 }, dop: { x: pad, y: h - ecg - dop + 4, w: w - pad * 2 - 34, h: dop - 10 } };
   }
   const put = (text, x, y, font, colour, align) => { ctx.font = font; ctx.textAlign = align || 'left'; ctx.fillStyle = colour; ctx.fillText(text, x, y); };
 
@@ -124,7 +154,7 @@ function create(env) {
       ctx.restore();
     }
     const quiet = now.sign ? 0.62 : 1; ctx.save(); ctx.globalAlpha = quiet; ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 4;
-    if (!now.hideLabels) pose.labels.forEach(l => { const x = X(l[1]), y = Y(l[2]); if (Math.hypot(l[1], l[2]) < G.depth && x > f.x + 8 && x < f.x + f.w - 8) put(l[0], x, y + 4, '600 ' + (L.small ? 11 : 13) + 'px ' + SANS, INK, 'center'); }); ctx.restore();
+    if (!now.hideLabels) pose.labels.forEach(l => { const x = X(l[1]), y = Y(l[2]); if (Math.hypot(l[1], l[2]) < G.depth && x > f.x + 8 && x < f.x + f.w - 8) put(l[0], x, y + 4, '600 ' + (L.small ? 11 : L.w >= 1200 ? 18 : 13) + 'px ' + SANS, INK, 'center'); }); ctx.restore();
     if (now.mode === 'doppler') {                          // the line the Doppler looks along, and where on it
       const g = pose.marks[S.TRACES[now.trace].gate]; if (g) { const a = Math.atan2(g[0], g[1]), r = Math.hypot(g[0], g[1]); ctx.save(); ctx.strokeStyle = MARK; ctx.lineWidth = 1.2; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(X(0), Y(0.4)); ctx.lineTo(X(Math.sin(a) * G.depth * 0.98), Y(Math.cos(a) * G.depth * 0.98)); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 2; const nx = Math.cos(a) * 8, ny = -Math.sin(a) * 8; [-0.28, 0.28].forEach(d => { const x = X(Math.sin(a) * (r + d)), y = Y(Math.cos(a) * (r + d)); ctx.beginPath(); ctx.moveTo(x - nx, y - ny); ctx.lineTo(x + nx, y + ny); ctx.stroke(); }); ctx.restore(); }
     }
@@ -177,12 +207,12 @@ function create(env) {
     const key = [cycle, D, now.gain, now.scanGain, now.beam, now.miss, now.oblique, beatMs].join();
     if (!motion || motion.key !== key) {
       const c = doc.createElement('canvas'), g = c.getContext('2d');
-      c.width = b.n; c.height = machine.samples;
+      c.width = b.n; c.height = scan.machine.samples;
       const pixels = g.createImageData(c.width, c.height), out = new Uint32Array(pixels.data.buffer);
       for (let i = 0; i < b.n; i++) {
         const at = i * b.beats / b.n, pose = sequence.poses[i];
         pose.depth = D;
-        machine.line(pose, beam(), { gain: now.gain || 1, scanGain: now.scanGain || 0, miss: now.miss, oblique: now.oblique, frame: Math.round(at * beatMs / FRAME) }, out, i, b.n);
+        scan.machine.line(pose, beam(), { gain: now.gain || 1, scanGain: now.scanGain || 0, miss: now.miss, oblique: now.oblique, frame: Math.round(at * beatMs / FRAME) }, out, i, b.n);
       }
       g.putImageData(pixels, 0, 0);
       motion = { key, c };
@@ -334,8 +364,7 @@ function create(env) {
     }
     const pose = H.pose(now.view, heart), beatMs = now.beatMs || BEAT;
     pose.depth += now.depth || 0;
-    const G = machine.draw(pose, px, { frame: Math.round(t * beatMs / FRAME), colour: now.mode === 'colour', still: !playing || held, reveal: sweep < 1 ? ease(sweep) : 1, gain: now.gain || 1, scanGain: now.scanGain || 0, miss: now.miss || 0, oblique: now.oblique || 0 });
-    fctx.putImageData(image, 0, 0);
+    const G = scan.draw(pose, { frame: Math.round(t * beatMs / FRAME), colour: now.mode === 'colour', still: !playing || held, reveal: sweep < 1 ? ease(sweep) : 1, gain: now.gain || 1, scanGain: now.scanGain || 0, miss: now.miss || 0, oblique: now.oblique || 0 });
     ctx.imageSmoothingEnabled = true; ctx.drawImage(film, L.film.x, L.film.y, L.film.w, L.film.h);
     /* The sector's own edge, so the fan ends on a line and not in a fade. */
     { const z = L.film.w / W, x = L.film.x + G.ox * z, y = L.film.y + G.oy * z, r = G.depth * G.px * z; ctx.save(); ctx.strokeStyle = 'rgba(176,196,214,.62)'; ctx.lineWidth = 1.35; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, Math.PI / 2 - Scan.HALF, Math.PI / 2 + Scan.HALF); ctx.closePath(); ctx.stroke(); ctx.restore(); }
@@ -401,7 +430,7 @@ function create(env) {
   function measure() {
     if (!host) return; const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(win.devicePixelRatio || 1, 2); if (!w || !h) return;
     if (w === box.w && h === box.h && dpr === box.dpr) return;
-    box = { w, h, dpr }; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); dirty = true;
+    box = { w, h, dpr }; scan.fit(host, box); canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); dirty = true;
     if (!raf) draw();                                       // now, not a frame later: a resized canvas is an empty one
   }
   const sizes = win.ResizeObserver ? new win.ResizeObserver(measure) : null;
@@ -415,7 +444,7 @@ function create(env) {
     if (!host) { if (env.reduced()) playing = false; else sweep = 0; }     // the first picture, and the first after another screen: swept in, or still where that was asked for since
     drop(); host = el; seen = true; el.appendChild(canvas); idle(); measure(); if (sizes) sizes.observe(el); if (sight) sight.observe(canvas); dirty = true; wake();
   }
-  function detach() { sequence = motion = null; if (ruler) calipers(false); drop(); if (raf) win.cancelAnimationFrame(raf); raf = 0; if (sizes) sizes.disconnect(); if (sight) sight.disconnect(); host = null; if (canvas.parentNode) canvas.parentNode.removeChild(canvas); }
+  function detach() { sequence = motion = null; if (ruler) calipers(false); drop(); if (raf) win.cancelAnimationFrame(raf); raf = 0; if (sizes) sizes.disconnect(); if (sight) sight.disconnect(); host = null; scan.fit(null, box); if (canvas.parentNode) canvas.parentNode.removeChild(canvas); }
 
   /* ── the finger ── */
   let grip = null;
@@ -435,5 +464,5 @@ function create(env) {
   return { canvas, calipers, snapshot, attach, detach, show, play, seek, stop, state, speed(n) { speed = n; tell(); } };
 }
 
-root.EchoView = { create, MORPH, SWEEP, SPLIT };
+root.EchoView = { create, scanFilm, MORPH, SWEEP, SPLIT };
 })(typeof window !== 'undefined' ? window : module.exports);

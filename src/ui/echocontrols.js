@@ -46,6 +46,8 @@ function follow(source) {
     const what = b.getAttribute('data-echo-do'); if (what === 'speed') return;
     b.setAttribute('aria-pressed', String(what === 'ghost' ? o.ghost : b.getAttribute('data-value') === on[what]));
   });
+  const view = at('.echo-wide-head select');
+  if (view) selectWindow(view, o);
   const say = at('.echo-say'), words = ui.captionOf(s); if (say && say.textContent !== words) say.textContent = words;
   const sample = at('.echo-sample'); if (sample) { sample.hidden = o.mode !== 'doppler'; sample.querySelector('select').value = o.trace; }
   const card = at('.echo-view'), probe = at('.echo-probe');
@@ -54,7 +56,98 @@ function follow(source) {
   live.show(o); if (trainer) trainer.preset(source); changed(live.state());                       // a sign has its own moment, and the slider says which that is
 }
 
+// A Doppler sample can require a window outside this diagnosis’s usual views.
+function selectWindow(select, look) {
+  if (!Array.from(select.options).some(option => option.value === look.view)) {
+    const option = page.doc.createElement('option');
+    option.value = look.view;
+    option.textContent = look.place;
+    select.appendChild(option);
+  }
+  select.value = look.view;
+}
+
+/* Use the existing canvas and controls so a paused beat, calipers and probe position
+   survive expansion. A fixed dialog also works on iPads before showModal(). */
+let expanded = null;
+function expand(button) {
+  if (expanded) return;
+  const { doc, env } = page;
+  const stage = button.closest('.echo-stage, .sim-machine');
+  const sim = stage.classList.contains('sim-machine');
+  const dialog = doc.createElement('dialog');
+  dialog.className = 'echo-wide';
+  dialog.setAttribute('aria-label', 'Echo Studio · simulated scan');
+  dialog.setAttribute('aria-modal', 'true');
+  const header = doc.createElement('div');
+  header.className = 'echo-wide-head';
+  const title = doc.createElement('strong');
+  title.textContent = sim ? 'Echo Studio' : env.ui().look(env.echo()).title;
+  header.appendChild(title);
+  if (!sim) {
+    const views = doc.createElement('select');
+    views.setAttribute('aria-label', 'Scan view');
+    all('.echo-views [data-echo-do="view"]').forEach(key => {
+      const option = doc.createElement('option');
+      option.value = key.getAttribute('data-value');
+      option.textContent = key.textContent;
+      views.appendChild(option);
+    });
+    selectWindow(views, env.ui().look(env.echo()));
+    views.addEventListener('change', () => {
+      env.ui().step(env.echo(), 'view', views.value);
+      follow('view');
+    });
+    header.appendChild(views);
+  }
+  function action(label, handler) {
+    const key = doc.createElement('button');
+    key.type = 'button';
+    key.className = 'echo-key';
+    key.textContent = label;
+    key.addEventListener('click', handler);
+    header.appendChild(key);
+    return key;
+  }
+  const tools = action('Hide controls', () => {
+    const bare = dialog.classList.toggle('echo-bare');
+    tools.textContent = bare ? 'Show controls' : 'Hide controls';
+    tools.setAttribute('aria-label', tools.textContent);
+  });
+  const exit = action('Exit', close);
+  exit.setAttribute('aria-label', 'Exit full screen');
+  function close() {
+    if (dialog.open && dialog.close) dialog.close();
+    dialog.replaceWith(stage);
+    expanded = null;
+    button.focus({ preventScroll: true });
+  }
+  dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+  dialog.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    } else if (event.key === 'Tab' && !dialog.showModal) {
+      const keys = Array.from(dialog.querySelectorAll('button, select, input')).filter(el => !el.disabled && el.offsetWidth);
+      const first = keys[0], last = keys[keys.length - 1];
+      if (event.target === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+  });
+  stage.replaceWith(dialog);
+  dialog.append(header, stage);
+  expanded = dialog;
+  if (dialog.showModal) dialog.showModal();
+  else { dialog.setAttribute('role', 'dialog'); dialog.setAttribute('open', ''); }
+  exit.focus({ preventScroll: true });
+}
+
 function tap(e) {
+  const expandButton = e.target.closest && e.target.closest('.echo-expand');
+  if (expandButton) return expand(expandButton);
   const b = e.target && e.target.closest ? e.target.closest('[data-echo-do]') : null; if (!b) return;
   const what = b.getAttribute('data-echo-do'), value = b.getAttribute('data-value'), env = page.env;
   if (what === 'measure' || what === 'clear') {
@@ -366,6 +459,7 @@ function practice(panel, env) {
 }
 
 function mount(doc, env) {
+  if (expanded && !expanded.isConnected) expanded = null;
   if (root.EchoSimUI) root.EchoSimUI.mount(doc, env);
   const host = env.screen() === 'echo' ? doc.querySelector('.echo-studio .echo-screen') : null;
   if (!host) { trainer = null; if (live) live.detach(); }
@@ -375,6 +469,8 @@ function mount(doc, env) {
   if (!live) live = root.EchoView.create({ doc, win: env.win(), reduced: () => env.reducedMotion(), changed, moved });
   trainer = null;
   live.show(Object.assign(env.ui().look(env.echo()), { hideLabels: false, beam: 0, lost: false, miss: 0, oblique: 0 }));
+  const adjust = at('.echo-adjust');
+  if (adjust) adjust.addEventListener('toggle', () => { if (adjust.isConnected) env.echo().adjusting = adjust.open; });
   const panel = at('.echo-training');
   if (panel) trainer = practice(panel, env);
   live.attach(host); changed(live.state()); moved(live.state());

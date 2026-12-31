@@ -86,6 +86,23 @@ const HELPERS = () => {
     ok('each says what it is', /^img Simulated ultrasound/.test(names[0]) && /^application Patient\. Arrow keys/.test(names[1]), J(names));
   }
 
+  head('expanding the machine');
+  {
+    const before = await page.evaluate(() => __sim.st().pose);
+    await page.locator('.sim-machine .echo-expand').click();
+    await page.getByRole('button', { name: 'Hide controls' }).click();
+    const wide = await until(page, () => {
+      const v = EchoSimUI.view();
+      return v.canvas.width === innerWidth * devicePixelRatio && v.film.width > 480;
+    });
+    await page.keyboard.press('Escape');
+    const same = await page.evaluate(old => {
+      const pose = __sim.st().pose;
+      return ['x', 'y', 'rotate', 'tilt', 'rock'].every(k => old[k] === pose[k]) && document.activeElement.matches('.echo-expand');
+    }, before);
+    ok('the full screen scan uses a larger film and returns to the same probe position', wide && same);
+  }
+
   head('the probe goes where it is put');
   {
     await page.evaluate(() => __sim.press('freeze'));
