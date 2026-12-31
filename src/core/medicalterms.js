@@ -9,7 +9,8 @@
      conflicts(qt, tf)  true when the query names one alias of a pair and the note names only the other
      VERSION         the alias list this file ships; a change to the list changes the number
 
-   Unambiguous abbreviations meet their full names through one token shared by the abbreviation and the full name.
+   Unambiguous abbreviations meet their full names through one token shared by the abbreviation and the full name. So do a
+   few plain words: a leaky aortic valve and aortic regurgitation, a blood thinner and an anticoagulant.
    AS, MS, MR, PE and RA are not in the list: each names more than one thing, and a blind alias would
    retrieve the wrong note. STEMI is not NSTEMI, and HFrEF is not HFpEF: "non" before the ST phrase, and the
    reduced versus preserved wording, keep those pairs apart. LBBB and RBBB share the words bundle, branch and
@@ -25,10 +26,12 @@
 (function (root) {
 'use strict';
 
-const VERSION = 1;
+const VERSION = 2;
 
 /* abbr: whole words. phrases: normalized full names. before: a word that, immediately ahead of the phrase or
-   the abbreviation, means this alias is not the one (non-STEMI is NSTEMI). */
+   the abbreviation, means this alias is not the one (non-STEMI is NSTEMI). needs: words of which a text has to hold one
+   before its phrases are looked for. plain: words and no abbreviation, so its token is another. The ranker keeps every note that
+   carries an alias the query named, however weak, and for a word as common as surgery that would keep them all. */
 const ALIASES = [
   { id: 'stemi', abbr: ['stemi'], phrases: ['st elevation myocardial infarction', 'st segment elevation myocardial infarction'], before: ['non'] },
   { id: 'nstemi', abbr: ['nstemi'], phrases: ['non st elevation myocardial infarction', 'non stemi', 'non st segment elevation myocardial infarction'] },
@@ -44,8 +47,23 @@ const ALIASES = [
   { id: 'gdmt', abbr: ['gdmt'], phrases: ['guideline directed medical therapy', 'guideline-directed medical therapy'] },
   { id: 'acs', abbr: ['acs'], phrases: ['acute coronary syndrome'] },
   { id: 'pci', abbr: ['pci'], phrases: ['percutaneous coronary intervention'] },
-  { id: 'cabg', abbr: ['cabg'], phrases: ['coronary artery bypass grafting', 'coronary artery bypass graft'] }
+  { id: 'cabg', abbr: ['cabg'], phrases: ['coronary artery bypass grafting', 'coronary artery bypass graft'] },
+  { id: 'anticoagulant', plain: true, abbr: ['anticoagulant', 'anticoagulants', 'anticoagulation'], phrases: ['blood thinner', 'blood thinners'] },
+  { id: 'surgery', plain: true, abbr: ['surgery', 'surgeries', 'surgical', 'operation', 'operations'], phrases: [] }
 ];
+/* A valve that leaks and one that is tight, as a fellow says it and as a note has it. Both can be true of one valve, so they are not in
+   GROUPS. "Pulmonary insufficiency" is left out: it can be the lungs'. */
+[['aortic'], ['mitral'], ['tricuspid'], ['pulmonary', 'pulmonic']].forEach(names => {
+  const leak = [], narrow = [];
+  names.forEach(v => {
+    ['regurgitation', 'incompetence'].concat(v === 'pulmonary' ? [] : 'insufficiency').forEach(w => leak.push(v + ' ' + w));
+    ['regurgitation', 'incompetence', 'insufficiency', 'leak', 'leakage'].forEach(w => leak.push(v + ' valve ' + w));
+    ['leaky', 'leaking', 'incompetent', 'regurgitant'].forEach(w => leak.push(w + ' ' + v + ' valve'));
+    ['stenosis', 'valve stenosis', 'valve narrowing'].forEach(w => narrow.push(v + ' ' + w));
+    ['tight', 'narrow', 'narrowed', 'stenotic', 'stenosed', 'narrowing of the', 'stenosis of the'].forEach(w => narrow.push(w + ' ' + v + ' valve'));
+  });
+  ALIASES.push({ id: names[0] + '-leak', plain: true, abbr: [], phrases: leak, needs: names }, { id: names[0] + '-narrow', plain: true, abbr: [], phrases: narrow, needs: names });
+});
 
 const CMP = { '≥': 'ge', '>=': 'ge', '=>': 'ge', '>': 'gt', '≤': 'le', '<=': 'le', '=<': 'le', '<': 'lt', '=': 'eq' };
 /* "without" is left out: the phrase fixture "without reducing thromboembolism" is a real note sentence, and
@@ -153,10 +171,11 @@ function tokens(text) {
   const words = wordsOf(raw);
   for (let a = 0; a < ALIASES.length; a++) {
     const al = ALIASES[a];
+    if (al.needs && !al.needs.some(w => n.indexOf(' ' + w + ' ') >= 0)) continue;      // most notes name no valve, so most cost one look
     let hit = false;
     for (let i = 0; i < al.abbr.length && !hit; i++) if (hasAbbr(words, al.abbr[i], al.before)) hit = true;
     for (let i = 0; i < al.phrases.length && !hit; i++) if (hasPhrase(n, al.phrases[i].replace(/-/g, ' '), al.before)) hit = true;
-    if (hit) add('~alias~' + al.id);
+    if (hit) add((al.plain ? '~same~' : '~alias~') + al.id);
   }
   const cmp = /(≥|>=|=>|≤|<=|=<|<|>)\s*(\d+(?:\.\d+)?)\s*(%)?/g;
   let m;

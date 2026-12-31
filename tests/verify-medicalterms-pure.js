@@ -60,8 +60,8 @@ head('alias tokens');
   ok('STEMI and its full name share one alias token', J(tokens('STEMI')) === J(['~alias~stemi']) && J(tokens('ST-elevation myocardial infarction')) === J(['~alias~stemi']), J(tokens('STEMI')) + ' / ' + J(tokens('ST-elevation myocardial infarction')));
   ok('NSTEMI, non-STEMI and the non-ST full name are nstemi, not stemi', ['NSTEMI', 'non-STEMI', 'non-ST-elevation myocardial infarction'].every(s => J(tokens(s)) === J(['~alias~nstemi'])), ['NSTEMI', 'non-STEMI', 'non-ST-elevation myocardial infarction'].map(s => J(tokens(s))).join(' | '));
   ok('HFrEF is not HFpEF, by acronym or by full name', J(tokens('HFrEF')) === J(['~alias~hfref']) && J(tokens('heart failure with reduced ejection fraction')) === J(['~alias~hfref']) && J(tokens('HFpEF')) === J(['~alias~hfpef']) && J(tokens('heart failure with preserved ejection fraction')) === J(['~alias~hfpef']));
-  ok('AS, MS, MR, PE and RA emit no alias', ['AS', 'MS', 'MR', 'PE', 'RA', 'aortic stenosis', 'mitral stenosis'].every(s => tokens(s).length === 0), ['AS', 'PE', 'RA'].map(s => J(tokens(s))).join(' | '));
-  ok('the alias list is version 1', M.VERSION === 1, String(M.VERSION));
+  ok('AS, MS, MR, PE and RA emit no alias', ['AS', 'MS', 'MR', 'PE', 'RA'].every(s => tokens(s).length === 0) && ['aortic stenosis', 'mitral stenosis'].every(s => !tokens(s).some(t => t.startsWith('~alias~'))), ['AS', 'PE', 'RA'].map(s => J(tokens(s))).join(' | '));
+  ok('the alias list is version 2', M.VERSION === 2, String(M.VERSION));
 }
 
 head('comparators and negation');
@@ -242,6 +242,26 @@ head('a query that names one bundle branch block');
        return hit.includes('left') && hit.includes('right');
      }),
      orders.map(refs => found(refs, 'bundle branch block').join(',') || '(none)').join(' | '));
+}
+
+head('other words for the same thing');
+{
+  const said = s => tokens(s).filter(t => t.startsWith('~same~')).sort().join();
+  const same = (id, list) => ok(id + ' by each of its names', list.every(s => said(s) === '~same~' + id), J(list.filter(s => said(s) !== '~same~' + id).map(s => [s, said(s)])));
+  same('aortic-leak', ['leaky aortic valve', 'a leaking aortic valve', 'aortic regurgitation', 'aortic insufficiency', 'aortic valve leakage', 'Aortic-valve regurgitation']);
+  same('aortic-narrow', ['tight aortic valve', 'narrowed aortic valve', 'aortic stenosis', 'aortic valve stenosis', 'narrowing of the aortic valve']);
+  same('mitral-leak', ['leaky mitral valve', 'mitral regurgitation']);
+  same('pulmonary-narrow', ['pulmonic stenosis', 'pulmonary valve stenosis', 'tight pulmonary valve']);
+  same('anticoagulant', ['blood thinner', 'blood thinners', 'anticoagulants', 'on anticoagulation']);
+  same('surgery', ['before surgery', 'a planned operation', 'surgical day']);
+  ok('plain words are never an alias, which would keep every weak note that has them', ['leaky aortic valve', 'mitral stenosis', 'blood thinner', 'surgery'].every(s => !tokens(s).some(t => t.startsWith('~alias~'))));
+  const none = ['aortic valve replacement', 'tight control of pressure in aortic valve disease', 'the leak stopped and the aortic valve was seen', 'aortic root', 'pulmonary insufficiency', 'antiplatelet therapy',
+    'AS, MS, MR, PE and RA', 'thin blood films'];
+  ok('words that only stand near each other name nothing', none.every(s => !said(s)), J(none.map(said)));
+  ok('one valve is not another, and a leak is not a narrowing', new Set(['leaky aortic valve', 'leaky mitral valve', 'tight aortic valve', 'tight mitral valve'].map(said)).size === 4);
+  // Both can be true of one valve, so naming one must not drop a note about the other as STEMI drops NSTEMI.
+  const tf = Object.fromEntries(tokens('aortic regurgitation').map(t => [t, 1]));
+  ok('a note about the leak is kept for a question about the narrowing', M.conflicts(tokens('tight aortic valve'), tf) === false);
 }
 
 head('doses');
