@@ -51,6 +51,13 @@ path in either rank order. These invented pairs have no publication labels,
 so Apex should warn against inferring independent positions. This measures
 which evidence Apex assembles. Assessing the answer requires separate review.
 
+The first set has every expected note returned and first, so it guards against
+loss. A second, harder set asks in other words, among several notes about one
+medicine, and between near twins told apart by a dose or a direction. Its floor is
+what the search finds today, and a dash is a miss still to be won. Two of its
+questions name a dose, and the search cannot tell those notes apart: it returns
+both, and which comes first follows the order of the library.
+
 ### Sources on each answer
 
 Expand **Sources supplied** under an answer to see which notes and related

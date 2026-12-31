@@ -112,6 +112,46 @@ def keys(index, questions):
     return _last[2]
 
 
+def faults(chunks, questions):
+    """[(number, what is wrong)] of the questions that cannot be measured. Counted from 1, and never quoted: they are private."""
+    wrong = []
+    for number, item in enumerate(questions, 1):
+        gold = item.get("gold")
+        try:
+            if not all(isinstance(item.get(k), str) and item[k].strip() for k in ("question", "topic", "kind")):
+                wrong.append((number, "needs question, topic and kind"))
+            elif item.get("partly") and not gold:
+                wrong.append((number, "is answered in part and has no gold"))
+            elif gold and not (isinstance(gold.get("chapters"), list) and isinstance(gold.get("must"), list) and gold["must"]):
+                wrong.append((number, "needs chapters and must in gold"))
+            elif gold and not all(isinstance(p, str) for p in gold.get("pages", [])):
+                wrong.append((number, 'has a page that is not text, such as "530"'))
+            elif gold:
+                right = relevant(chunks, gold)
+                if not right:
+                    wrong.append((number, "matches no passage"))
+                opposite(chunks, gold, right)
+        except IndexProblem as exc:
+            wrong.append((number, str(exc)))
+        except (re.error, KeyError, TypeError, AttributeError):
+            wrong.append((number, "has a gold that cannot be read"))
+    return wrong
+
+
+def checked(index, questions, *, many=10):
+    """What a question file holds and what to mend in it, without a search or a model."""
+    wrong = faults(index.chunks, questions)
+    bad = {number for number, _ in wrong}
+    sizes = {n: len(relevant(index.chunks, q["gold"])) for n, q in enumerate(questions, 1) if q.get("gold") and n not in bad}
+    held = Counter(group(q) for q in questions)
+    return dict(measured=identity(index, questions), questions=len(questions), **held,
+                with_known_pages=sum(bool((q.get("gold") or {}).get("pages")) for q in questions if isinstance(q.get("gold") or {}, dict)),
+                with_an_opposite=sum(bool((q.get("gold") or {}).get("against")) for q in questions if isinstance(q.get("gold") or {}, dict)),
+                to_mend=[dict(question=n, problem=why) for n, why in wrong],
+                # A key that takes this many for right is easy to satisfy, and may let a wrong passage count.
+                keys_that_match_many=[n for n, size in sizes.items() if size > many])
+
+
 def summary(rows):
     count = len(rows)
     if not count:
@@ -261,9 +301,8 @@ def memory():
 
 def load_questions(path):
     questions = json.loads(path.read_text(encoding="utf-8"))
-    for item in questions:
-        if not item.get("question", "").strip() or not item.get("kind") or not item.get("topic"):
-            raise IndexProblem("Each question needs question, topic and kind")
+    if not isinstance(questions, list) or not all(isinstance(q, dict) for q in questions):
+        raise IndexProblem("The question file is not a list of questions")
     return questions
 
 
@@ -282,15 +321,23 @@ def main():
     parser.add_argument("--min-score", type=float, default=0.0)
     parser.add_argument("--passages", type=int, default=5, help="Passages the model reads")
     parser.add_argument("--limit", type=int, help="Ask the model only the first N questions of each kind")
+    parser.add_argument("--check", action="store_true", help="Only read the question file against the index. No model, no search")
     args = parser.parse_args()
     try:
-        from . import apex_medcpt
+        questions = load_questions(args.questions)
         started = time.perf_counter()
         index = load_index(args.archive, allow_machine=True)
         cold = dict(index_seconds=round(time.perf_counter() - started, 1), index_memory_mb=memory())
+        if args.check:
+            found = checked(index, questions)
+            print(json.dumps(found, indent=1))
+            return 1 if found["to_mend"] else 0
+        wrong = faults(index.chunks, questions)
+        if wrong:
+            raise IndexProblem("Questions to mend: " + ", ".join(str(n) for n, _ in wrong) + ". --check says why")
+        from . import apex_medcpt
         if index.encoder != apex_medcpt.ARTICLE:
             raise IndexProblem("This archive does not say it was made with the MedCPT article encoder")
-        questions = load_questions(args.questions)
         medical = index.reworded(words, heading_weight=2)
         started = time.perf_counter()
         encode = apex_medcpt.query_encoder()

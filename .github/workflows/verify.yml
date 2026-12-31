@@ -256,7 +256,7 @@ jobs:
         run: node scripts/pooled.js node tests/verify-figzoom-pure.js
       - name: batch work on your own notes sends nothing that is not yours, shares one cached prefix, and keeps only a contradiction whose quotes are in your notes and a question that cites them (37 checks)
         run: node scripts/pooled.js node tests/verify-notesbatch-pure.js
-      - name: Grounded prompt and tool searches measure lookup rank, sibling exclusion and comparison coverage in both library orders (14 checks)
+      - name: Grounded prompt and tool searches measure lookup rank, sibling exclusion and comparison coverage in both library orders (17 checks)
         run: node scripts/pooled.js node tests/verify-apex-retrieval-pure.js
       - name: the search index and its ranking, held rule by rule - rarer words, the notes' boost, the phrase credit, kind, exclusion, the weak tail and stubs (33 checks)
         run: node scripts/pooled.js node tests/verify-ranker-pure.js
