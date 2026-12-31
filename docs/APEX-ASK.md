@@ -334,6 +334,9 @@ python -m tools.apex_judge sheet "$BOOK/judge/blind" --setup a="$BOOK/judge/a.js
 python -m tools.apex_judge score "$BOOK/judge/blind"
 ```
 
+`ask` looks for the server at `http://127.0.0.1:8765`, where it starts by itself. For a server started with another `--port`, such as
+the 8766 in the settings file above, add `--server http://127.0.0.1:8766`.
+
 Fill in `sheet.csv` with yes or no before opening `key.json`. An answer can have any one of the three verdicts without the others:
 
 - **correct**: clinically right today;

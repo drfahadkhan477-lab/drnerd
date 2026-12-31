@@ -1,6 +1,6 @@
 """Judge answers without knowing which setup gave them. Everything stays on this computer and only counts are printed.
 
-    python -m tools.apex_judge ask questions.json setup-a.json --server http://127.0.0.1:8766
+    python -m tools.apex_judge ask questions.json setup-a.json --server http://127.0.0.1:8765
     python -m tools.apex_judge sheet FOLDER --setup a=setup-a.json --setup b=setup-b.json
     python -m tools.apex_judge score FOLDER
 
@@ -165,7 +165,7 @@ def score(key, read):
 def ask(questions, server, *, client=None):
     """Each question's reply from a server on this computer."""
     if not re.fullmatch(r"http://(127\.0\.0\.1|localhost)(:\d{1,5})?", server):
-        raise IndexProblem("The server has to be on this computer, such as http://127.0.0.1:8766")
+        raise IndexProblem("The server has to be on this computer, such as http://127.0.0.1:8765")
     if client is None:
         import httpx
         client = httpx.Client(base_url=server, timeout=960, trust_env=False, follow_redirects=False)
@@ -185,7 +185,7 @@ def main(argv=None):
     one = do.add_parser("ask", help="Save one setup's replies")
     one.add_argument("questions", type=Path)
     one.add_argument("replies", type=Path)
-    one.add_argument("--server", default="http://127.0.0.1:8766")
+    one.add_argument("--server", default="http://127.0.0.1:8765")
     two = do.add_parser("sheet", help="Write the blind sheet and its key")
     two.add_argument("folder", type=Path)
     two.add_argument("--setup", action="append", required=True, metavar="NAME=FILE")
