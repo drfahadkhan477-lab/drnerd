@@ -236,7 +236,7 @@ jobs:
         run: node scripts/pooled.js node tests/verify-imagesize-pure.js
       - name: a text becomes the terms the search scores, without stopwords, numbers or short words but clinical abbreviations, its forms stemmed to meet (23 checks)
         run: node scripts/pooled.js node tests/verify-terms-pure.js
-      - name: an unambiguous abbreviation and its full name retrieve each other, STEMI stays apart from NSTEMI and LBBB from RBBB, a comparator keeps its number, a negated word is marked, and a query that names only a note's source retrieves that note (54 checks)
+      - name: an unambiguous abbreviation and its full name retrieve each other, STEMI stays apart from NSTEMI and LBBB from RBBB, a comparator keeps its number, a negated word is marked, and a query that names only a note's source retrieves that note (56 checks)
         run: node scripts/pooled.js node tests/verify-medicalterms-pure.js
       - name: a pearl's measurements are marked after escaping and never inside an entity, and its chapter is the bank's whose name its note holds (19 checks)
         run: node scripts/pooled.js node tests/verify-pearl-pure.js
