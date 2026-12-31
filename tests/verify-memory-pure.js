@@ -33,6 +33,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { blankComments } = require('./_source.js');
 
 let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
@@ -161,7 +162,8 @@ head('one long memory does not hide the others');
   const { M: M3 } = fresh();
   M3.add('Mixes up A and B.', 'gap', { src: 'tool' });
   ok('has() knows a memory again as add() does, and no other', M3.has('mixes up  a and b') === true && M3.has('Mixes up A and C.') === false);
-  const told = /name:'remember'[\s\S]*?One sentence, (\d+) characters at most/.exec(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'));
+  const told = /name:'remember'[\s\S]*?One sentence, (\d+) characters at most/
+    .exec(blankComments(fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8')));
   ok('the tool tells Apex the limit the module holds', !!told && Number(told[1]) === M3.MAX_TEXT, told && told[1]);
 }
 
