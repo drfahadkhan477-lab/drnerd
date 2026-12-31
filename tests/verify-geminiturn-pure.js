@@ -207,7 +207,7 @@ head('the key, the signal and the body');
      && b.tools[0].functionDeclarations[0].name === 'get_misses' && b.generationConfig.maxOutputTokens === 4096, J(b).slice(0, 160));
   const deep = world({ connection: { key: 'k', model: 'gemini-2.5-pro' } });
   await deep.turn(thread('Walk me through the reasoning step by step.'));
-  ok('and the tier\'s thinking', J(body(deep.fetched[0]).generationConfig.thinkingConfig) === J({ thinkingBudget: 4096 }), J(body(deep.fetched[0]).generationConfig));
+  ok('and the tier\'s thinking, which leaves the answer half of the output tokens', J(body(deep.fetched[0]).generationConfig) === J({ maxOutputTokens: 4096, thinkingConfig: { thinkingBudget: 2048 } }), J(body(deep.fetched[0]).generationConfig));
   const ex = world();
   await ex.turn(thread('Explain AS.'), true);
   ok('a turn that may use no tool carries no tools at all', !('tools' in body(ex.fetched[0])) && body(ex.fetched[0]).systemInstruction.parts[0].text === 'SYSTEM explain');

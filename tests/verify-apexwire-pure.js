@@ -568,7 +568,7 @@ head('phase 2 regressions: version sorting, gemma exclusion, and thinkingConfig'
   ok('a small turn asks 2.5 Flash for no thinking, and 2.5 Pro, which cannot turn it off, for its floor of 128',
     T('small', 'gemini-2.5-flash') === J({ thinkingBudget: 0 }) && T('small', 'gemini-2.5-pro') === J({ thinkingBudget: 128 }),
     [T('small', 'gemini-2.5-flash'), T('small', 'gemini-2.5-pro')].join(' '));
-  ok('a deep turn asks 2.5 for a budget of 4096', T('deep', 'gemini-2.5-pro') === J({ thinkingBudget: 4096 }), T('deep', 'gemini-2.5-pro'));
+  ok('a deep turn asks 2.5 for a budget of 2048', T('deep', 'gemini-2.5-pro') === J({ thinkingBudget: 2048 }), T('deep', 'gemini-2.5-pro'));
   ok('Gemini 3 and later are asked only for low or high, never minimal or medium, which some refuse',
     T('small', 'gemini-3-pro-preview') === J({ thinkingLevel: 'low' }) && T('deep', 'gemini-3.8-flash') === J({ thinkingLevel: 'high' })
     && T('small', 'gemini-3.8-flash') === J({ thinkingLevel: 'low' }),

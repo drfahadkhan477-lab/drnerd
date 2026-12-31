@@ -26,6 +26,15 @@ class Quality(unittest.TestCase):
         # A title of two parts names no column, and the heading under it can have an empty corner.
         self.assertEqual(rows("Table 1.5 | Doses", " | Morning | Noon", "Amber | 5 | 6"), [])
 
+    def test_outer_pipes_hold_no_cell(self):
+        table = fixtures()[1]
+        rows = lambda *lines: suspects(replace(table, text="\n".join(lines)))
+        top = ("Table 1.5", "| Agent | Early | Late |")
+        self.assertEqual(rows(*top, "| Amber | 5 | 6 |", "| Blue | 2 | 3 |"), [])
+        self.assertEqual(rows(*top, "| Amber | 5 | 6 |", "Blue | 2 | 3"), [])
+        self.assertEqual(rows(*top, "| Amber | 5 |  |", "| Blue | 2 | 3 |"), ["table_empty_cell"])
+        self.assertEqual(rows("Table 1.5", "| Agent |", "| Amber | 5 |"), ["table_without_column_names"])
+
     def test_each_fault_is_named_and_its_clean_twin_is_not(self):
         text, table, figure = fixtures()
         for reason, bad, good in [
