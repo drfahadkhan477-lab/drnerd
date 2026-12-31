@@ -133,6 +133,9 @@ class Parts(unittest.TestCase):
               ("Amber", 0, 48), ("5", 100, 48), ("Blue", 0, 72), ("2", 100, 72), ("3", 200, 72)]
         self.assertEqual(table_rows([line(word, x, y) for word, x, y in at]),
                          ["Table 1.5 | Morning | Noon | Evening", "Amber | 5 |  |", "Blue | 2 | 3 |"])
+        # The same with the names in a row of their own.
+        at = [("Table 1.6", 0, 0), ("Agent", 0, 24), ("Morning", 100, 24), ("Evening", 200, 24), ("Amber", 0, 48), ("5", 100, 48), ("Blue", 0, 72), ("2", 100, 72)]
+        self.assertEqual(table_rows([line(word, x, y) for word, x, y in at]), ["Table 1.6", "Agent | Morning | Evening", "Amber | 5 |", "Blue | 2 |"])
 
     def test_a_row_of_words_is_not_repeated_as_a_heading(self):
         from types import SimpleNamespace
