@@ -75,9 +75,9 @@ const crowd = [
   ['fall', 'Falling garnet marker', 'A falling garnet marker meant that the injury was already some days old.']
 ].map(([id, title, body]) => ({ id, title, body, source: '' }));
 const hard = [
-  ['other words', 'leaky aortic valve', 'leak', 'narrow', 'R'],
-  ['other words', 'tight aortic valve', 'narrow', 'leak', 'R'],
-  ['other words', 'blood thinner before surgery', 'stop', 'antidote', '-'],
+  ['other words', 'leaky aortic valve', 'leak', 'narrow', 'RF'],
+  ['other words', 'tight aortic valve', 'narrow', 'leak', 'RF'],
+  ['other words', 'blood thinner before surgery', 'stop', 'antidote', 'RF'],
   ['other words', 'how is the anticoagulant reversed', 'antidote', 'stop', 'RI'],
   ['other words', 'renal impairment and violetan', 'kidney', 'switch', 'R'],
   ['crowded', 'violetan on dialysis', 'kidney', 'stop', 'RF'],
