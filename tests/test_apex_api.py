@@ -477,8 +477,16 @@ class Ask(unittest.TestCase):
             with self.subTest(claim):
                 self.assertEqual(_problem("When is harbor surgery considered early for lantern fever?", Claim(ref=1, evidence=evidence, text=claim), [table]) is None, right)
 
+        # The same sentence in two parts of a table still has to be told by its part.
+        rows = "1 | count of harbor lanterns lit on a calm and dark night | {}"
+        parts = replace(table, text="TABLE 9 | Lantern points\nCOR | FINDING | POINTS\nSLOW SCORE\n" + rows.format(3) + "\nFAST SCORE\n" + rows.format(7))
+        for points, right in ((3, True), (7, False)):
+            with self.subTest(points):
+                claim = Claim(ref=1, evidence=rows.format(points), text=f"In the slow score, the points for lanterns lit on a dark night are {points}.")
+                self.assertEqual(_problem("How many points are lanterns lit on a dark night in the slow score?", claim, [parts]) is None, right)
+
     def test_a_list_is_about_its_title(self):
-        table = replace(self.chunks[1], section="Harbors", text="TABLE 6 | Common problems after repaired\nlantern harbor\nAmber overload\nViolet leak\nGreen fever")
+        table = replace(self.chunks[1], section="Harbors", text="TABLE 6 | Common long-term problems after repaired\nlantern harbor\nAmber overload\nViolet leak\nGreen fever")
         ask, quoted = "What late problems follow repair of lantern harbor?", "Amber overload\nViolet leak"
         for question, claim, right in ((ask, "Common problems include amber overload and violet leak.", True), (ask, "Common problems include blue leak.", False),
                                        (ask, "Common problems include green fever.", False), (ask, "Common problems do not include violet leak.", False),
@@ -493,6 +501,14 @@ class Ask(unittest.TestCase):
                                        ("Common problems include amber overload and violet leak.", quoted, True)):
             with self.subTest(claim, evidence=evidence):
                 self.assertEqual(_problem("What problems follow repair of lantern harbor?", Claim(ref=1, evidence=evidence, text=claim), [short]) is None, right)
+        # Signs are no causes, and early is not late.
+        for title, question, claim, right in (("Signs of lantern fever", "What causes lantern fever?", "Causes include violet leak.", False),
+                                              ("Signs of lantern fever", "What are the signs of lantern fever?", "Signs include violet leak.", True),
+                                              ("Early problems of lantern harbor", "What late problems has lantern harbor?", "Problems include violet leak.", False),
+                                              ("Long-term problems of lantern harbor", "What late problems has lantern harbor?", "Problems include violet leak.", True)):
+            with self.subTest(title, claim=claim):
+                held = replace(table, text=f"TABLE 6 | {title}\nAmber overload\nViolet leak\nGreen fever")
+                self.assertEqual(_problem(question, Claim(ref=1, evidence="Violet leak", text=claim), [held]) is None, right)
 
     def test_an_answer_that_contradicts_itself_or_has_no_value_is_withheld(self):
         """Each claim stands in its passage, and the simulated model approves both."""

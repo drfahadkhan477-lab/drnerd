@@ -196,6 +196,7 @@ class Claims(unittest.TestCase):
                        ("Lantern fever can be found by blood tests without a biopsy when applied well.", biopsy),
                        ("Amber is used after excluding clots.", "Amber is used following exclusion of clots."),
                        ("Copper harbors may have no uptake or edge uptake.", edge),
+                       ("After testing, amber is withheld or started.", "After testing, withhold or start amber depending on the result."),
                        ("Testing is reasonable when the use of amber is uncertain.", decide)], False)
         self.outcomes([("Violet fever is related to clots.", "Violet fever is unrelated to clots."),
                        ("Violet fever is not unrelated to clots.", "Violet fever is unrelated to clots."),
@@ -208,12 +209,16 @@ class Claims(unittest.TestCase):
                        ("Amber is used in clots.", "Amber is used after excluding clots."), ("Amber is used for fever.", "Amber is used for fever following exclusion of clots."), ("Copper harbors have no edge uptake.", "Copper harbors have no uptake or edge uptake."),
                        ("Amber was given without fever or chills.", "Amber was given without fever but with chills."),
                        ("Amber is not used in fever but is used in block.", "Amber is not used in block but is used in fever."),
+                       ("Amber should be initiated after testing.", "After testing, withhold or initiate amber depending on the result."),
+                       ("Amber is recommended after testing.", "After testing, withhold or initiate amber depending on the result."),
+                       ("Amber is started when its use is uncertain.", decide), ("Amber does not help violet.", "With violet, amber does not help."), ("Amber does not raise violet.", "In violet, amber does not raise the count."),
                        ("Testing is a reason to initiate amber.", "It is reasonable to withhold amber after testing.")], True)
 
     def test_two_limits_of_which_either_is_enough(self):
         choice = "Surgery is advisable with either a count of 5 or less or a span greater than 9 mm."
         self.outcomes([("Surgery is advised if the count is 5 or less or the span is over 9 mm.", choice)], False)
         self.outcomes([("Surgery is advised if the count is 5 or less.", choice), ("Surgery is advised if the count is 5 or less and the span is over 9 mm.", choice),
+                       ("Slow amber is recommended if the count is low or emergency surgery is done.", "Either slow amber or emergency surgery is recommended if the count is low."),
                        ("Slow amber is recommended if possible or emergency surgery was studied.", "Either slow amber or emergency surgery is recommended.")], True)
 
     def test_a_pointer_is_not_filled_in_from_the_question(self):

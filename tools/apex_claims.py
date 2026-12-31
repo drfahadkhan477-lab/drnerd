@@ -87,8 +87,9 @@ _AGAINST = re.compile(r"\b(?:contraindicated|(?:is|are|remains?) (?:an? )?(?:\w+
 _PROVISO = re.compile(r"(?:in the )?(?:absence of|without|with no|if no) (?:\w+ )?contraindications?(?: (?:exists?|(?:is|are) present))?|"
                       r"(?:unless|if not) (?:\w+ )?contraindicated|with or without", re.I)
 # "The decision to withhold, postpone or initiate it" advises neither.
-_OPEN = re.compile(r"\b(?:withhold|stop|avoid|discontinue)(?:, \w+)*,? or (?:initiate|start|give|begin|continue)\b|"
-                   r"\b(?:initiate|start|give|begin|continue)(?:, \w+)*,? or (?:withhold|stop|avoid|discontinue)\b", re.I)
+_HOLD, _GIVE = r"(?:withh[eo]ld|stop(?:ped)?|avoid(?:ed)?|discontinued?)", r"(?:initiated?|start(?:ed)?|give[n]?|beg[iu]n|continued?)"
+_OPEN = re.compile(rf"\b{_HOLD}(?:, \w+)*,? or {_GIVE}\b|\b{_GIVE}(?:, \w+)*,? or {_HOLD}\b", re.I)
+_ACTS = re.compile(r"\b(?:withh[eo]ld\w*|stop\w*|avoid\w*|discontinu\w*|postpon\w*|initiat\w*|start\w*|give[ns]?|beg[iau]n\w*|continu\w*)\b", re.I)
 # "Following exclusion of amber" and "after excluding amber" are one condition in two forms.
 _RULED = re.compile(r"\b(?:exclud\w*|exclusions?|rul(?:e[sd]?|ing) out)\b", re.I)
 # "No more than 5 mg" sets a limit, as "at most 5 mg" does. It denies nothing. "Not more than expected" does.
@@ -372,7 +373,7 @@ _LITTLE = set("the and that this with from for are was were been being have has 
 _HELPS = "is|are|was|were|be|been|did|does|do|has|have|had|can|could|may|might|should|would|will|must"
 
 
-_LEAD = re.compile(r"(^|[.;\n]\s*)((?:for|in|with|among|during|after|before)\b[^,.;:()\n]*),", re.I)
+_LEAD = re.compile(r"(^|[.;\n]\s*)((?:for|in|among) (?:\w+ )?(?:patients?|those|people|persons?|adults?|children|women|men)\b[^,.;:()\n]*),", re.I)
 _WHEN = set("when where while until unless because if".split())
 # The last word of the name, where no word before it can be a verb and nothing but the name follows.
 _NEED = re.compile(r"\bwithout the need (?:for|of) (?:(?![\w-]*(?:s|ed)\b)[\w-]+ ){0,4}([\w-]+)(?=\s*(?:[.,;:()]|$|(?:" + "|".join(sorted(_WHEN)) + r")\b))", re.I)
@@ -448,7 +449,10 @@ def statement(claim, evidence, before):
     if "In the figure:" in evidence or re.search(r"In the figure:\s*[^\n]*$", before):
         return "the labels of a flowchart do not say how they belong together: use a sentence"
     choice = _CHOICE.search(evidence)
-    if choice and not _optional(claim, choice.groups()) and not ((_CHOICE.search(claim) or _JOINED.search(claim) or _IF.search(claim)) and all(_starts(side) & _starts(claim) or not _starts(side) for side in choice.groups())):
+    condition = _IF.search(claim)
+    # Both sides stand in the "if", or the claim is no condition of two: "amber is advised if it is late or surgery is done".
+    said = claim if _CHOICE.search(claim) or _JOINED.search(claim) else claim[condition.start():] if condition else ""
+    if choice and not _optional(claim, choice.groups()) and not (said and all(_starts(side) & _starts(said) or not _starts(side) for side in choice.groups())):
         return 'evidence gives a choice ("either ... or") and text only one side of it: name both'
     return None
 
@@ -519,7 +523,14 @@ def valueless(question, claims):
 
 def meaning(claim, evidence, whole):
     """A claim that says the opposite of its sentence: advice for and against, a dropped or added "not", up and down."""
-    claim, evidence, whole = (_OPEN.sub(" decide on ", _PROVISO.sub(" ", text)) for text in (claim, evidence, whole))
+    claim, evidence, whole = (_PROVISO.sub(" ", text) for text in (claim, evidence, whole))
+    if _OPEN.search(evidence) and not _OPEN.search(claim):
+        # What is open there may not be settled here. The claim can still be about what the decision rests on.
+        rest = _OPEN.sub(" ", evidence)
+        if {m[0][:4].casefold() for m in _ACTS.finditer(claim)} - {m[0][:4].casefold() for m in _ACTS.finditer(rest)} or any(
+                p.search(claim) and not p.search(rest) for p in (_FOR, _AGAINST)):
+            return "evidence leaves open whether to do it and text does not: keep both sides, or say what the choice depends on"
+    claim, evidence, whole = (_OPEN.sub(" decide on ", text) for text in (claim, evidence, whole))
     if _RULED.search(claim) and _RULED.search(evidence):
         claim, evidence, whole = (_RULED.sub(" ruled ", text) for text in (claim, evidence, whole))
     first = re.search(r"\b(?:after|following|upon|with) (?:the )?exclusion of\b", evidence, re.I)

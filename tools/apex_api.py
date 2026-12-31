@@ -312,12 +312,12 @@ def _in_its_part(asked, lines, row):
     def part(at):
         words = _stems(_part(lines, at))
         return -len(words & asked), len(words - asked)
+    def name(cells):
+        # "1 | A | In harbors with ...": the class of a recommendation is no name, and its sentence tells it from the others.
+        told = max(cells, key=lambda cell: len(cell.split()))
+        return told if not re.search(r"[^\W\d_]{3}", cells[0]) and len(told.split()) >= 8 else cells[0]
     cells = apex_claims.cells(lines[row])
-    name = cells[0]
-    # "1 | A | In harbors with ...": the class of a recommendation is no name, and its sentence tells it from the others.
-    if not re.search(r"[^\W\d_]{3}", name) and max(len(cell.split()) for cell in cells) >= 8:
-        return True
-    like = [i for i, line in enumerate(lines) if "|" in line and apex_claims.cells(line)[0] == name and i != row and apex_claims.cells(line) != cells]
+    like = [i for i, line in enumerate(lines) if "|" in line and i != row and apex_claims.cells(line) != cells and name(apex_claims.cells(line)) == name(cells)]
     return all(part(row) < part(i) for i in like)
 
 
@@ -420,7 +420,7 @@ def _in_its_list(subject, claim, lines, plain, span, heading):
     first = plain.count("\n", 0, span[0])
     title = _stems(" ".join(lines[:2]))
     if first < 1 or any("|" in line for line in lines[1:]) or not subject & title or not all(
-            any(t.startswith(w[:5]) for t in title) for w in subject - _LIST_WORDS):
+            any(t.startswith(w[:5]) for t in title) or w in ("late", "later") and re.search(r"\blong\b", " ".join(lines[:2]), re.I) for w in subject - _LIST_WORDS):
         return False
     # The second line can end the title or be the first entry. Only what the question names of it is taken for title.
     around = _stems(f"{lines[0]} {heading}") | _stems(lines[1]) & subject
@@ -431,8 +431,7 @@ def _in_its_list(subject, claim, lines, plain, span, heading):
     return bool(own) and _within(said & subject, around) and own <= _stems(" ".join(whole))
 
 
-_LIST_WORDS = _stems("include includes including common are listed lists list several these such problem problems issue issues feature features cause causes "
-                     "sign signs follow follows following late later term main typical seen")
+_LIST_WORDS = _stems("include includes including common are listed lists list several these such problem problems issue issues follow follows following main typical seen")
 
 
 _DOSE = re.compile(r"(\d+(?:[.,]\d+)*)[\s-]*(?:mg|mcg|[\u03bc\u00b5]g|g|(?:milli|micro)?grams?|units?|IU|U)\b(?!\s*(?:/|per )\s*d[lL])", re.I)
