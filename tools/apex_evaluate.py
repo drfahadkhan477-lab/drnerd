@@ -19,7 +19,7 @@ from collections import Counter, defaultdict
 from dataclasses import asdict
 from hashlib import sha256
 import json
-from math import ceil, log2
+from math import ceil, floor, log2
 from pathlib import Path
 import re
 import subprocess
@@ -303,6 +303,19 @@ class Best:
         return scores
 
 
+class Remembered:
+    """A reranker that reads the same passages for the same question once."""
+
+    def __init__(self, rerank):
+        self.rerank, self.read = rerank, {}
+
+    def __call__(self, question, chunks):
+        key = question, tuple(c.id for c in chunks)
+        if key not in self.read:
+            self.read[key] = list(self.rerank(question, chunks))
+        return list(self.read[key])
+
+
 def first(rerank, count):
     """Have only the first candidates read. The rest stay below them in their old order."""
     def score(question, chunks):
@@ -319,6 +332,31 @@ def gate(best, questions, least):
         counts[name] += 1
         counts[f"{name}_with_evidence"] += best.get(item["question"], float("-inf")) >= least
     return dict(counts)
+
+
+def spread(best, questions, served):
+    """Limits to try: the one served, and those under which none, 1, 2, 4 and 8 of the answerable questions lose all their evidence."""
+    scores = sorted(best[q["question"]] for q in questions if group(q) == "keyed" and q["question"] in best)
+    return sorted({served, *(floor(scores[n] * 100) / 100 for n in (0, 1, 2, 4, 8) if n < len(scores))})
+
+
+def limits(index, questions, search, values):
+    """What each lowest score does. search(question, least) returns the passages that the model would read.
+
+    A question can keep evidence and lose the right passage, so both are counted. Choose on one file, and confirm on another."""
+    right = {q["question"]: {index.chunks[i].id for i in relevant(index.chunks, q["gold"])} for q in questions if q.get("gold")}
+    found = []
+    for least in values:
+        counts = Counter()
+        for item in questions:
+            name, hits = group(item), search(item["question"], least)
+            counts[name] += 1
+            counts[f"{name}_with_evidence"] += bool(hits)
+            if name == "keyed":
+                counts["right_passage_read"] += any(c.id in right[item["question"]] for c in hits)
+        found.append(dict(min_score=least, **counts, abstention=abstention(
+            counts, lambda name: counts[name] - counts[f"{name}_with_evidence"])))
+    return found
 
 
 def memory():
@@ -351,11 +389,15 @@ def main():
                         help="In E, fuse the order with a second cross-encoder")
     parser.add_argument("--keep", type=int, default=20, help="Candidates the rerankers read in E. D always reads 20")
     parser.add_argument("--min-score", type=float, default=0.0)
+    parser.add_argument("--limits", type=float, nargs="*", metavar="SCORE",
+                        help="In E, also report these lowest scores. Without a number, ones that this file suggests")
     parser.add_argument("--passages", type=int, default=5, help="Passages the model reads")
     parser.add_argument("--limit", type=int, help="Ask the model only the first N questions of each kind")
     parser.add_argument("--check", action="store_true", help="Only read the question file against the index. No model, no search")
     args = parser.parse_args()
     try:
+        if args.limits is not None and args.modes and "E" not in args.modes:
+            raise IndexProblem("--limits is measured in search E, which --modes leaves out")
         questions = load_questions(args.questions)
         started = time.perf_counter()
         index = load_index(args.archive, allow_machine=True)
@@ -376,10 +418,10 @@ def main():
         encode("warm up")
         cold["encoder_seconds"] = round(time.perf_counter() - started, 1)
         started = time.perf_counter()
-        deeper = Best(apex_medcpt.reranker(args.reranker, keep=max(20, args.keep)))
+        deeper = Best(Remembered(apex_medcpt.reranker(args.reranker, keep=max(20, args.keep))))
         deeper("warm up", index.chunks[:1])
         rerank = first(deeper, 20)
-        second = apex_medcpt.reranker(args.second, keep=args.keep) if args.second else None
+        second = Remembered(apex_medcpt.reranker(args.second, keep=args.keep)) if args.second else None
         if second:
             second("warm up", index.chunks[:1])
         cold.update(reranker_seconds=round(time.perf_counter() - started, 1), all_memory_mb=memory())
@@ -388,8 +430,8 @@ def main():
             "B_dense": (index, lambda q, k: index.search(q, vector=encode(q), limit=k, lexical=False)),
             "C_hybrid": (index, lambda q, k: index.search(q, vector=encode(q), limit=k)),
             "D_hybrid_reranked": (index, lambda q, k: index.search(q, vector=encode(q), limit=k, rerank=rerank)),
-            "E_medical_reranked": (medical, lambda q, k: medical.search(q, vector=encode(q), limit=k, rerank=first(deeper, args.keep),
-                                                                        also=generics(q), second=second)),
+            "E_medical_reranked": (medical, lambda q, k, least=None: medical.search(
+                q, vector=encode(q), limit=k, rerank=first(deeper, args.keep), also=generics(q), second=second, min_score=least)),
         }
         if args.modes:
             modes = {name: mode for name, mode in modes.items() if name[0] in args.modes}
@@ -397,6 +439,10 @@ def main():
                       min_score=args.min_score, passages_the_model_reads=args.passages)
         for name, (searched, search) in modes.items():
             deeper.best = {}
+            # What an earlier search had read would make this one look quicker.
+            for kept in (deeper.rerank, second):
+                if kept:
+                    kept.read.clear()
             rows = ranking(searched, questions, search)
             report[name] = dict(summary(rows), **parts(rows))
             # What the score alone does, on questions the book answers and on those it should not.
@@ -406,6 +452,10 @@ def main():
                         search(item["question"], 5)
                 passed = report[name]["score_gate"] = gate(deeper.best, questions, args.min_score)
                 report[name]["abstention"] = abstention(passed, lambda kind: passed.get(kind, 0) - passed.get(f"{kind}_with_evidence", 0))
+                if name[0] == "E" and args.limits is not None:
+                    # The searches above were read already, so each limit costs seconds.
+                    tried = sorted(set(args.limits)) or spread(deeper.best, questions, args.min_score)
+                    report[name]["limits"] = limits(searched, questions, lambda q, least: search(q, args.passages, least), tried)
         report["peak_memory_mb"] = memory()
         if args.model:
             from fastapi.testclient import TestClient

@@ -94,6 +94,16 @@ read the claims for that. The third turns the book's own sentences into
 false claims by rule and counts how many the answer checks let through. It asks no model. For tables it claims a value for its own
 row and column, then the value of another column and of another row.
 
+To choose the lowest score, add `--limits` to a run of E. The report then has a line for each limit: how many answerable and
+unanswerable questions keep evidence, and how many still have the right passage among those that the model reads. Without
+numbers the limits are the one served and those that would take all evidence from 0, 1, 2, 4 and 8 answerable questions. Each
+costs seconds, since the rerankers are asked once. Then confirm the one you chose on a second file that chose nothing:
+
+```sh
+python -m tools.apex_evaluate "$BOOK/apex/apex-index.zip" "$BOOK/questions.json" --modes E --second --keep 40 --limits
+python -m tools.apex_evaluate "$BOOK/apex/apex-index.zip" "$BOOK/questions-2.json" --modes E --second --keep 40 --limits 0 2.5
+```
+
 First check the question file. It takes seconds, asks no model and prints numbers only: which questions to mend and why,
 and which keys match so many passages that a wrong one could count.
 
