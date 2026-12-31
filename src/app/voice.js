@@ -8,13 +8,14 @@
    and a browser without both speech halves simply has no card. Leaving the quiz screen, or moving it by hand, ends the
    session.
 
-   These were app/systole.html's VOICE_SR, voiceAvailable(), voiceSay(), voiceHear(), voiceDock(), startVoice(),
+   The split build lifts this file and voicemode.js into vendor/ (VOICE_SRC), loaded when the card that offers a session is
+   drawn, so it is here by the tap; the page keeps VOICE_SR and voiceAvailable(), which the card asks first.
+
+   These were app/systole.html's voiceSay(), voiceHear(), voiceDock(), startVoice(),
    stopVoice() and runVoice(), each body as it stood (undoing the renames gives back the shell's text exactly, but for the
    dock's local const icon=env.icon); the page
    keeps each name as one line, handing in VOICE_ENV:
 
-     sr()                      the browser's SpeechRecognition, or its webkit name, or undefined
-     available(env)            whether the browser can both speak and listen
      say(text, env)            speaks text; resolves when it is said, or after a time some browsers need (no onend)
      hear(session, env)        listens once; resolves the transcript, or null on silence, an error, the time running out,
                                or the session ending (another screen, a question moved to or answered by hand)
@@ -40,10 +41,6 @@
    answer, which its ended session then threw away ("I did not catch that").
    verify-voicescreen found it once WebKit's screen swaps became instant. */
 let _hearing=null;
-
-function sr(){ return window.SpeechRecognition||window.webkitSpeechRecognition; }
-
-function available(env){ return !!(window.speechSynthesis&&window.SpeechSynthesisUtterance&&env.VOICE_SR()); }
 
 function say(text,env){
   if(env._voice) env.voiceDock('speaking');
@@ -147,5 +144,5 @@ async function run(v,event,env){
   }
 }
 
-root.VoiceSession = { sr, available, say, hear, dock, start, stop, run };
+root.VoiceSession = { say, hear, dock, start, stop, run };
 })(typeof window !== 'undefined' ? window : this);

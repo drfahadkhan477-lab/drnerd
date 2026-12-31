@@ -994,6 +994,29 @@ async function heapAfterBoot(page, url) {
       .then(() => true, e => e.message.slice(0, 160));
     ok('the Settings sheet, out of app.js, opens offline from its own file, loaded when it is first opened', sheetWas === 'undefined' && sheetUp === true
        && await page.evaluate(() => !!document.querySelector('script[src="' + window.SETTINGS_SRC + '"]')), sheetWas + ' / ' + sheetUp);
+    /* The self-test (SELFTEST_SRC), opened from the address; and the voice session (VOICE_SRC), which has to be there before
+       its tap, so the card that offers it asks for it. Recognition is given here: not every engine under test has one. */
+    const testWas = await page.evaluate(() => { closeSettings(); return typeof SelfTest; });
+    const testUp = await page.evaluate(() => { openSelfTest(); }).then(() => settled(page, () => !!document.getElementById('selftest'), { timeout: 15000, label: 'the self-test, offline' })).then(() => true, e => e.message.slice(0, 160));
+    ok('the self-test, out of app.js, opens offline from its own file, loaded when it is first opened', testWas === 'undefined' && testUp === true
+       && await page.evaluate(() => { closeSelfTest(); return !!document.querySelector('script[src="' + window.SELFTEST_SRC + '"]'); }), testWas + ' / ' + testUp);
+    const voiceWas = await page.evaluate(() => { const was = typeof VoiceSession + ' ' + typeof VoiceMode; stopVoice();
+      if (!VOICE_SR()) window.SpeechRecognition = function () {}; S.screen = 'sessions'; render(); return was; });
+    const voiceUp = await settled(page, () => !!document.getElementById('voiceStart') && typeof VoiceSession === 'object' && typeof VoiceMode === 'object', { timeout: 15000, label: 'the voice session, offline' }).then(() => true, e => e.message.slice(0, 160));
+    ok('the voice session, out of app.js, loads offline with the card that offers it, before any tap', voiceWas === 'undefined undefined' && voiceUp === true
+       && await page.evaluate(() => !!document.querySelector('script[src="' + window.VOICE_SRC + '"]')), voiceWas + ' / ' + voiceUp);
+    /* The mechanical heart's controller (MEDICAL_SRC): with the anatomical heart chosen nothing asked for it; a cold load
+       offline with the mechanical one chosen must find it in the precache and put the heart in its place on Home. */
+    const heartWas = await page.evaluate(() => { const was = typeof MedicalHeart; localStorage.setItem('systole.heartModel', 'steampunk'); return was; });
+    await page.reload({ waitUntil: 'load', timeout: 120000 });
+    const engineUp = await settled(page, () => typeof MedicalHeart === 'object' && !!document.querySelector('#heroMedicalHeart .hero-medical-model'), { timeout: 60000, label: 'the mechanical heart, offline' }).then(() => true, e => e.message.slice(0, 160));
+    ok('the mechanical heart\'s controller, out of app.js, loads on Home after a cold load offline, from its own file', heartWas === 'undefined' && engineUp === true
+       && await page.evaluate(() => !!document.querySelector('script[src="' + window.MEDICAL_SRC + '"]')), heartWas + ' / ' + engineUp);
+    /* The Lab's sheet travels in the Lab's file (3.746): none of it in the page until the Lab is drawn. */
+    const sheet = await page.evaluate(() => [...document.styleSheets].some(s => [...s.cssRules].some(r => r.selectorText === '.plab-card')));
+    await page.evaluate(() => goPractice());
+    const dressed = await settled(page, () => { const c = document.querySelector('#plabRoot .plab-card'); return !!c && parseFloat(getComputedStyle(c).borderTopWidth) > 0 && !!document.querySelector('style[data-sheet="lab"]'); }, { timeout: 30000, label: 'the Lab, dressed' }).then(() => true, e => e.message.slice(0, 160));
+    ok('and the Lab brings its own stylesheet, which the shell no longer carries', sheet === false && dressed === true, sheet + ' / ' + dressed);
     transport.resume();
     await ctx.close();
     transport.close();

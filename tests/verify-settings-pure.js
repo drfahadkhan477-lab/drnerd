@@ -178,6 +178,13 @@ head('the Home heart\'s choices');
   log = []; safe(() => w.M.setHeartMotion('paused', envFor({ atlasPaused: () => true }))); const same = J(log);
   log = []; safe(() => w.M.setHeartMotion('paused', envFor({ atlasPaused: () => false })));
   ok('the motion is toggled only when it differs, and the controls set either way', same === J(['syncSettingsControls']) && J(log) === J(['toggleAtlasMotion', 'syncSettingsControls']), same + ' ' + J(log));
+  /* Live, before the mechanical heart's module is here (the split build's MEDICAL_SRC): kept where the module reads it. */
+  const motion = win => { const m = el('heartMotion', 'select'), b = el('generalSettings', 'dialog'); b.q = { '[name="layout"]': el('layout', 'select'), '[name="heartMotion"]': m }; win.els.generalSettings = b;
+    safe(() => win.M.syncSettingsControls(envFor({ displaySettings: () => ({}), AI_GROUNDED: () => false, apexOpensFull: () => false, prefersSteampunk: () => true, homeWallpaper: () => 'none', atlasPaused: () => false }))); return m.value; };
+  const steady = envFor({ atlasPaused: () => false });
+  safe(() => w.M.setHeartMotion('live', steady)); const on = [w.store['systole.heartLive'], motion(w)];
+  safe(() => w.M.setHeartMotion('on', steady)); const off = [w.store['systole.heartLive'], motion(w)];
+  ok('Live chosen before the heart\'s module is here is kept for it, shown, and taken back', J(on) === J(['1', 'live']) && J(off) === J([undefined, 'on']), J([on, off]));
 }
 
 head('Apex\'s choices');

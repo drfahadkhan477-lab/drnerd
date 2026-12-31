@@ -414,8 +414,8 @@ function simplifyStroke(s){ return Stroke.simplify(s); }
 (function(){var exports={};
 @@SLOT[app:app/vendor/perfect-freehand/index.js]@@
 ;window.PerfectFreehand=exports;})();
-/* The eight loads of what the split build lifts out of the page (PF_SRC, CIRC_SRC, WIG_SRC, PSW_SRC, CLAUDE_SRC,
-   HEART3D_SRC, BOOK_SRC, SETTINGS_SRC) are src/app/lazy.js's, each a load made once and not remembered when it fails. HERE, above `var AMBIENT`,
+/* The eleven loads of what the split build lifts out of the page (PF_SRC, CIRC_SRC, WIG_SRC, PSW_SRC, CLAUDE_SRC,
+   HEART3D_SRC, BOOK_SRC, SETTINGS_SRC, MEDICAL_SRC, VOICE_SRC, SELFTEST_SRC) are src/app/lazy.js's, each a load made once and not remembered when it fails. HERE, above `var AMBIENT`,
    which asks for Wiggers and the 3D heart as the script loads. The page keeps each name as one line, and circLibP, which
    verify-pwa reads from inside the page, lent to the module by getter and setter. */
 @@SLOT[src:src/app/lazy.js]@@
@@ -706,7 +706,6 @@ function refImportText(){ return RefImporter.pick(REF_IMPORTER_ENV); }
 @@SLOT[src:src/core/studyplan.js]@@
 @@SLOT[src:src/core/topicrun.js]@@
 @@SLOT[src:src/core/confusable.js]@@
-@@SLOT[src:src/core/voicemode.js]@@
 @@SLOT[src:src/core/mockexam.js]@@
 @@SLOT[src:src/core/flagset.js]@@
 
@@ -2298,6 +2297,7 @@ function firstTries(){ return Calib.firstTries(LOG,POOL,S.srs,S.practice); }
 /* The session itself is src/app/voice.js's (E1, part 7o), handed VOICE_ENV: _voice by getter and setter (browser suites read it
    from inside the page), the page's names, each asked for when used, and an arrow into each page name called, the eight moved
    among them, so a suite that replaces one inside the page is still the one reached. */
+@@SLOT[src:src/core/voicemode.js]@@
 @@SLOT[src:src/app/voice.js]@@
 let _voice=null;
 const VOICE_ENV={get _voice(){ return _voice; },set _voice(v){ _voice=v; },S:()=>S,QBYID:()=>QBYID,VoiceMode:()=>VoiceMode,
@@ -2305,8 +2305,9 @@ const VOICE_ENV={get _voice(){ return _voice; },set _voice(v){ _voice=v; },S:()=
   selectOpt:i=>selectOpt(i),rateReview:g=>rateReview(g),voiceLive:v=>voiceLive(v),VOICE_SR:()=>VOICE_SR(),
   voiceAvailable:()=>voiceAvailable(),voiceSay:t=>voiceSay(t),voiceHear:v=>voiceHear(v),voiceDock:(st,t)=>voiceDock(st,t),
   stopVoice:()=>stopVoice(),runVoice:(v,ev)=>runVoice(v,ev)};
-const VOICE_SR=()=>VoiceSession.sr();
-function voiceAvailable(){ return VoiceSession.available(VOICE_ENV); }
+/* The session is its own file in the split build, so what is asked before it is here goes to src/app/lazy.js. */
+const VOICE_SR=()=>Lazy.voiceSR();
+function voiceAvailable(){ return Lazy.voiceAvailable(VOICE_ENV); }
 function voiceSay(text){ return VoiceSession.say(text,VOICE_ENV); }
 function voiceHear(session){ return VoiceSession.hear(session,VOICE_ENV); }
 function voiceDock(state,text){ VoiceSession.dock(state,text,VOICE_ENV); }
@@ -2314,8 +2315,8 @@ function voiceDock(state,text){ VoiceSession.dock(state,text,VOICE_ENV); }
    a key or Skip can move the quiz without it, and a letter heard after that used to be recorded on the question
    the screen had moved to and rated with the verdict for the one read out. Off its question, a session is over. */
 function voiceLive(v){ return VoiceMode.live(v,_voice,S); }
-function startVoice(){ VoiceSession.start(VOICE_ENV); }
-function stopVoice(){ VoiceSession.stop(VOICE_ENV); }
+function startVoice(){ Lazy.startVoice(VOICE_ENV); }
+function stopVoice(){ Lazy.stopVoice(VOICE_ENV); }
 function runVoice(v,event){ return VoiceSession.run(v,event,VOICE_ENV); }
 /* ── Exam date — one date the owner sets on the Study screen, kept with the rest of the progress. StudyPlan.readiness
    turns it into the countdown and the pace needed. A value that is not a real calendar day is refused, not stored. ── */
@@ -2935,7 +2936,7 @@ function mountHeroHeart3d(){ return HeroHeart.mount(HERO_HEART_ENV); }
 const HERO_ENV={get S(){ return S; },get duoView(){ return duoView; },get RHYTHMS(){ return RHYTHMS; },
   get PHYSIO_LESIONS(){ return PHYSIO_LESIONS; },get CHAPTERS(){ return CHAPTERS; },get POOL(){ return POOL; },
   get CH_COLORS(){ return CH_COLORS; },get ECGMonitor(){ return ECGMonitor; },get HeroRhythm(){ return HeroRhythm; },
-  get MedicalHeart(){ return MedicalHeart; },get Circulation(){ return typeof Circulation==='undefined'?undefined:Circulation; },
+  get MedicalHeart(){ return Lazy.medicalHeart(); },get Circulation(){ return typeof Circulation==='undefined'?undefined:Circulation; },
   get heroLesion(){ return heroLesion; },set heroLesion(v){ heroLesion=v; },
   get heroCutaway(){ return heroCutaway; },set heroCutaway(v){ heroCutaway=v; },
   get heroMon(){ return heroMon; },set heroMon(v){ heroMon=v; },
@@ -3102,7 +3103,7 @@ function toggleHeroMenu(force,ev){ return HomeScreen.toggleMenu(force,ev,HOME_PA
    Rhythm Lab's view for this visit (LAB, src/app/rhythmlab.js), so the Lab opens on it; the view saved there stays. */
 const INSPECT_ENV={e,icon,closed:()=>(document.querySelector('#heroMedicalHeart.is-ready #medicalPause')||document.getElementById('heroHeartBtn'))?.focus({preventScroll:true}),
   go:t=>t==='echo'?goEcho():(t==='lab'||(LAB.view=t),goLab())};
-function inspectEngine(){ return MedicalHeart.inspect(INSPECT_ENV); }
+function inspectEngine(){ return Lazy.inspectEngine(INSPECT_ENV,m=>toast(m)); }
 document.addEventListener('pointerdown',ev=>{
   const menu=document.getElementById('heroMenu');
   if(menu&&!menu.hidden&&!menu.contains(ev.target)&&ev.target.id!=='heroHeartBtn') toggleHeroMenu(false);
@@ -3189,7 +3190,7 @@ function homeMark(){ return HomeScreen.mark(HOME_PAGE_ENV); }
    screens' ENVs call, and heroRotateTimer, which mountHero() clears too. */
 const HOME_MOTION_ENV={S:()=>S,homePage:()=>homePage,figPs:()=>figPs,apexIsFull:()=>apexIsFull(),atlasPaused:()=>atlasPaused,
   atlas3D:()=>atlas3D,atlasReading:()=>atlasReading,reduced:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,
-  doc:()=>document,win:()=>window,MedicalHeart:()=>MedicalHeart,Wallpaper:()=>Wallpaper,prefersSteampunk:()=>prefersSteampunk(),
+  doc:()=>document,win:()=>window,MedicalHeart:()=>Lazy.medicalHeart(),Wallpaper:()=>Wallpaper,prefersSteampunk:()=>prefersSteampunk(),
   homeWallpaper:()=>homeWallpaper(),themeIsDark:()=>themeIsDark(),mountHeroHeart3d:()=>mountHeroHeart3d(),heroMon:()=>heroMon,
   heroHeart3d:()=>heroHeart3d,pearlTrace:()=>pearlTrace,rotateTimer:()=>heroRotateTimer,setRotateTimer:v=>{ heroRotateTimer=v; },
   startHeroRotation:()=>startHeroRotation(),self:()=>syncHomeMotion};
@@ -3466,10 +3467,10 @@ function dismissSplash(){ Page.dismissSplash(); }
 /* ══════════ on-device self-test (#selftest): src/app/selftest.js ══════════ */
 @@SLOT[src:src/app/selftest.js]@@
 const SELF_TEST_ENV={IMGS:()=>IMGS,closePeek:()=>closePeek(),openFigure:(s,c,src)=>openFigure(s,c,src),icon,e:s=>e(s)};
-SelfTest.use(SELF_TEST_ENV);
-function runSelfTest(){ return SelfTest.runSelfTest(); }
-async function openSelfTest(){ return SelfTest.openSelfTest(); }
-function closeSelfTest(){ return SelfTest.closeSelfTest(); }
+/* Its own file in the split build, loaded when #selftest is opened, and handed its env then. */
+function runSelfTest(){ return Lazy.runSelfTest(SELF_TEST_ENV); }
+async function openSelfTest(){ return Lazy.openSelfTest(SELF_TEST_ENV,m=>toast(m)); }
+function closeSelfTest(){ return Lazy.closeSelfTest(); }
 
 /* ══════════ frames per canvas (#frames) — roadmap E5 ══════════
    One line at the foot of the screen: how many frames each canvas drew in the

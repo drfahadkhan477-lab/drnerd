@@ -10,7 +10,8 @@
  * for VOICE_ENV, with _voice as a plain property, as the page's getter and setter make it.
  *
  * What is measured, rather than assumed:
- *   - sr(): the standard SpeechRecognition first, then WebKit's, else nothing; available(): both halves, or no card;
+ *   - Lazy.voiceSR(): the standard SpeechRecognition first, then WebKit's, else nothing; voiceAvailable(): both
+ *     halves, or no card, and the module asked for with the card; a tap before the module has come;
  *   - say(): the dock says "Speaking" only while a session runs; it resolves on onend, after 4000 ms + 90 ms a character
  *     when onend never comes, and at once when speaking throws;
  *   - hear(): a recogniser in US English, one final result; the transcript, or null on an error, an end, nine seconds'
@@ -101,7 +102,7 @@ function envFor(b, o = {}) {
     icon: n => '[' + n + ']', toast: m => log.push('toast ' + m), planNow: m => (log.push('plan ' + m), { items: (o.plan || []).map(id => ({ id })) }),
     startQuiz: (ch, mode, qs) => { log.push('startQuiz ' + J([ch, mode, qs.map(q => q.id)])); if (o.quizUp !== false) { S.screen = 'quiz'; S.questions = qs; S.qIdx = 0; } },
     nextQ: () => { S.qIdx++; log.push('nextQ'); }, selectOpt: i => log.push('select ' + i), rateReview: g => { log.push('rate ' + g); if (o.onRate) o.onRate(S); },
-    voiceLive: v => (o.live ? o.live(v, env) : env._voice === v), VOICE_SR: () => b.V.sr(), voiceAvailable: () => (o.available === undefined ? true : o.available),
+    voiceLive: v => (o.live ? o.live(v, env) : env._voice === v), VOICE_SR: () => b.win.SpeechRecognition || b.win.webkitSpeechRecognition, voiceAvailable: () => (o.available === undefined ? true : o.available),
     voiceSay: t => { log.push('say ' + t); return Promise.resolve(); }, voiceHear: v => { log.push('hear'); return Promise.resolve(o.heard === undefined ? null : o.heard); },
     voiceDock: (st, t) => log.push('dock ' + st + (t ? ' ' + t : '')), stopVoice: () => { log.push('stop'); env._voice = null; },
     runVoice: (v, ev) => log.push('run ' + ev.type) };
@@ -112,14 +113,27 @@ const flush = () => new Promise(r => setImmediate(r));
 (async () => {
 head('which recogniser, and whether there is a card');
 {
-  const std = browser(), both = browser({ webkit: 'WK' }), wk = browser({ sr: false, webkit: 'WK' }), none = browser({ sr: false });
-  ok('the standard SpeechRecognition first, then WebKit\'s, else nothing', std.V.sr() === std.Rec && both.V.sr() === both.Rec && wk.V.sr() === 'WK' && none.V.sr() === undefined);
-  const stdEnv = envFor(std).env; stdEnv.VOICE_SR = () => std.V.sr();
-  const noSynth = browser({ synth: false }); const ns = envFor(noSynth).env; ns.VOICE_SR = () => noSynth.V.sr();
-  const nr = envFor(none).env; nr.VOICE_SR = () => none.V.sr();
-  const half = o => { const b = browser(o); const x = envFor(b).env; x.VOICE_SR = () => b.V.sr(); return b.V.available(x); };
-  ok('available() only with speech and a recogniser both', std.V.available(stdEnv) === true && noSynth.V.available(ns) === false && none.V.available(nr) === false
-     && half({ noSpeak: true }) === false && half({ noUtt: true }) === false);
+  /* Asked before the module is here (the split build's VOICE_SRC), so these are src/app/lazy.js's. */
+  const LAZY = fs.readFileSync(path.join(ROOT, 'src', 'app', 'lazy.js'), 'utf8');
+  const lazy = g => { const c = Object.assign({ Promise, scripts: [] }, g); c.window = c;
+    c.document = { createElement: () => ({ remove() {} }), head: { appendChild: x => c.scripts.push(x) } }; vm.createContext(c); vm.runInContext(LAZY, c);
+    c.said = []; c.env = { VOICE_SR: () => c.Lazy.voiceSR(), toast: m => c.said.push(m) }; return c; };
+  const speech = { speechSynthesis: {}, SpeechSynthesisUtterance: function () {}, VOICE_SRC: 'vendor/v.js' }, all = o => lazy(Object.assign({}, speech, o));
+  const std = all({ SpeechRecognition: 'STD', webkitSpeechRecognition: 'WK' }), wk = all({ webkitSpeechRecognition: 'WK' }), none = all({});
+  ok('the standard SpeechRecognition first, then WebKit\'s, else nothing', std.Lazy.voiceSR() === 'STD' && wk.Lazy.voiceSR() === 'WK' && none.Lazy.voiceSR() === undefined);
+  const lacks = [none, all({ SpeechRecognition: 'STD', speechSynthesis: undefined }), all({ SpeechRecognition: 'STD', SpeechSynthesisUtterance: undefined })];
+  const can = c => c.Lazy.voiceAvailable(c.env);
+  ok('a card only with speech and a recogniser both', can(std) === true && can(wk) === true && lacks.every(c => can(c) === false));
+  ok('and the module is asked for as the card is, before any tap, and not where there is no card', std.scripts.length === 1 && std.scripts[0].src === 'vendor/v.js' && wk.scripts.length === 1 && lacks.every(c => c.scripts.length === 0),
+     J([std, wk, ...lacks].map(c => c.scripts.length)));
+  /* A tap before the module is here starts nothing: iPad Safari would not speak outside it. It says so, and stop is safe. */
+  let started = 0, stopped = 0;
+  std.Lazy.stopVoice(std.env); const tap = std.Lazy.startVoice(std.env);
+  std.VoiceSession = { start: v => { if (v === std.env) started++; }, stop: v => { if (v === std.env) stopped++; } }; std.scripts[0].onload(); await tap;
+  const early = J([started, std.said]); std.Lazy.startVoice(std.env); std.Lazy.stopVoice(std.env);
+  ok('a tap before it has come starts no session but says to tap again, and the next tap starts one at once', early === J([0, ['The voice session is ready. Tap again to start.']]) && started === 1 && stopped === 1 && std.said.length === 1, J([early, started, stopped]));
+  const lost = wk.Lazy.startVoice(wk.env); wk.scripts[0].onerror(); await lost;
+  ok('or that it did not load', J(wk.said) === J(['The voice session did not load. Try again.']), J(wk.said));
 }
 
 head('say(): speaking, and when it is done');
@@ -252,12 +266,12 @@ head('the page keeps the names, and hands the module every part it asks for');
 {
   const raw = fs.readFileSync(path.join(ROOT, 'app', 'systole.html'), 'utf8');
   const app = blankComments(raw);
-  const LINES = ['const VOICE_SR=()=>VoiceSession.sr();', 'function voiceAvailable(){ return VoiceSession.available(VOICE_ENV); }', 'function voiceSay(text){ return VoiceSession.say(text,VOICE_ENV); }',
+  const LINES = ['const VOICE_SR=()=>Lazy.voiceSR();', 'function voiceAvailable(){ return Lazy.voiceAvailable(VOICE_ENV); }', 'function voiceSay(text){ return VoiceSession.say(text,VOICE_ENV); }',
     'function voiceHear(session){ return VoiceSession.hear(session,VOICE_ENV); }', 'function voiceDock(state,text){ VoiceSession.dock(state,text,VOICE_ENV); }',
-    'function startVoice(){ VoiceSession.start(VOICE_ENV); }', 'function stopVoice(){ VoiceSession.stop(VOICE_ENV); }', 'function runVoice(v,event){ return VoiceSession.run(v,event,VOICE_ENV); }'];
+    'function startVoice(){ Lazy.startVoice(VOICE_ENV); }', 'function stopVoice(){ Lazy.stopVoice(VOICE_ENV); }', 'function runVoice(v,event){ return VoiceSession.run(v,event,VOICE_ENV); }'];
   const once = ['VOICE_SR=', 'function voiceAvailable(', 'function voiceSay(', 'function voiceHear(', 'function voiceDock(', 'function startVoice(', 'function stopVoice(', 'function runVoice('];
   const bad = LINES.filter(l => app.split(l).length !== 2).concat(once.filter(f => app.split(f).length !== 2).map(f => f + ' not defined once'));
-  ok('the page keeps the eight as one line each into VoiceSession over VOICE_ENV, each defined once', bad.length === 0, bad.join(' | '));
+  ok('the page keeps the eight as one line each over VOICE_ENV, into VoiceSession, or into Lazy where the module may not be here yet, each defined once', bad.length === 0, bad.join(' | '));
   ok('voiceLive() is still the one line into VoiceMode, and _voice the page\'s let', app.split('function voiceLive(v){ return VoiceMode.live(v,_voice,S); }').length === 2 && app.split('\nlet _voice=null;').length === 2);
   ok('and none of the bodies stays in the page', !app.includes('new SpeechSynthesisUtterance(') && !app.includes("getElementById('voiceDock')") && !app.includes('VoiceMode.step(') && !app.includes('let _hearing'));
   const slot = app.indexOf('@@SLOT[src:src/app/voice.js]@@'), env = app.indexOf('const VOICE_ENV={');

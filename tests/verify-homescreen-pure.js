@@ -725,7 +725,7 @@ head('Home\'s motion, moved from the page (docs/ROADMAP.md, E1 part 4d)');
     heroMon: { mon: 1 }, heroHeart3d: { h: 1 }, pearlTrace: { t: 1 }, heroRotateTimer: 'T9', document: { d: 1 }, queries: [] };
   const c = Object.assign({}, names, { apexIsFull: () => 'FULL', prefersSteampunk: () => 'STEAM', homeWallpaper: () => 'aurora', themeIsDark: () => 'DARK',
     mountHeroHeart3d: () => 'MOUNTED', startHeroRotation: () => 'ROT', matchMedia: q => { c.queries.push(q); return { matches: 'REDUCED' }; },
-    HomeScreen: { syncMotion: env => { c.handed = env; return 'R'; } } });
+    Lazy: { medicalHeart: () => c.MedicalHeart }, HomeScreen: { syncMotion: env => { c.handed = env; return 'R'; } } });
   c.window = { win: 1 }; vm.createContext(c);
   try { vm.runInContext(src, c); } catch (err) { c.err = err.message; }
   const E = c.HOME_MOTION_ENV || {}, call = f => { try { return f(); } catch (err) { return 'THREW ' + err.message; } };

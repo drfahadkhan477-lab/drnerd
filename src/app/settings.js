@@ -58,7 +58,7 @@ function syncSettingsControls(env){
   const gr=box.querySelector('[name="apexGrounded"]'); if(gr) gr.value=env.AI_GROUNDED()?'grounded':'open';
   const op=box.querySelector('[name="apexOpens"]'); if(op) op.value=env.apexOpensFull()?'full':'side';
   const hm=box.querySelector('[name="heartModel"]'); if(hm) hm.value=env.prefersSteampunk()?'steampunk':'anatomical';
-  const mo=box.querySelector('[name="heartMotion"]'); if(mo) mo.value=env.atlasPaused()?'paused':(window.MedicalHeart?.live?.()?'live':'on');
+  const mo=box.querySelector('[name="heartMotion"]'); if(mo) mo.value=env.atlasPaused()?'paused':(heartLive()?'live':'on');
   const hw=box.querySelector('[name="homeWallpaper"]'); if(hw) hw.value=env.homeWallpaper();
 }
 
@@ -73,7 +73,11 @@ function setHomeWallpaper(v,env){
 }
 
 /* "Beating, live 3D" (docs/DESIGN-PLAN.md, H4) is beating with the mechanical heart drawn live; any other choice turns it off. */
-function setHeartMotion(v,env){ window.MedicalHeart?.setLive?.(v==='live'); if((v==='paused')!==env.atlasPaused()) env.toggleAtlasMotion(); env.syncSettingsControls(); }
+/* The split build loads the mechanical heart's module when Home first draws it (Lazy.medicalHeart), and Settings may be
+   opened before that: the choice is then read and kept where the module reads it as it loads (systole.heartLive). */
+function heartLive(){ if(window.MedicalHeart) return window.MedicalHeart.live(); try{ return localStorage.getItem('systole.heartLive')==='1'; }catch(_){ return false; } }
+function setHeartLive(on){ if(window.MedicalHeart) window.MedicalHeart.setLive(on); else try{ if(on) localStorage.setItem('systole.heartLive','1'); else localStorage.removeItem('systole.heartLive'); }catch(_){} }
+function setHeartMotion(v,env){ setHeartLive(v==='live'); if((v==='paused')!==env.atlasPaused()) env.toggleAtlasMotion(); env.syncSettingsControls(); }
 
 function buildStamp(){
   const w=document.createTreeWalker(document.head||document.documentElement,NodeFilter.SHOW_COMMENT);

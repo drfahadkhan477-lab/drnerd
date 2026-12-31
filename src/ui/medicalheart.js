@@ -27,6 +27,9 @@ function bytes(b64) {
   return out;
 }
 
+// A name in the asset is from the page. import() reads one from the script's own folder, which in the split build is vendor/.
+function fromPage(name) { return new URL(name, document.baseURI).href; }
+
 // Made once, on first use, and kept: the config outlives any one view of it. The viewer and its library are modules,
 // which only a URL can bring in; the model is handed over as bytes.
 function urls(config) {
@@ -306,7 +309,7 @@ function load(v) {
     v.dispose = null;
     v.refresh();
   }
-  Promise.resolve().then(() => urls(v.config)).then(source => import(source.viewer).then(viewer => viewer.mount(v.model, source.model, {
+  Promise.resolve().then(() => urls(v.config)).then(source => import(fromPage(source.viewer)).then(viewer => viewer.mount(v.model, source.model, {
     reflectionSize: 128, signal: v.controller.signal, onVent: vent => fitSteam(v, vent), onError: failed, lights: (v.look = lightsOf(v)).lights
   }))).then(dispose => {
     if (view !== v || v.failed) { dispose(); return; }
@@ -505,7 +508,7 @@ function inspect(env) {
   });
   if (typeof box.showModal === 'function') box.showModal(); else box.setAttribute('open', '');
   box.querySelector('.inspect-x').focus();
-  Promise.resolve().then(() => urls(config)).then(source => import(source.viewer).then(viewer => viewer.mount(canvas, config.inline ? bytes(config.inline.inspect) : source.inspect, {
+  Promise.resolve().then(() => urls(config)).then(source => import(fromPage(source.viewer)).then(viewer => viewer.mount(canvas, config.inline ? bytes(config.inline.inspect) : source.inspect, {
     signal: controller.signal, onVent: () => queue(), onError: () => { st.failed = true; },
     lights: lightsOf({model: canvas, canvas}).lights,
     // The gauge's needle where the hero's last stood (H3: the needle is a part of the model now).
