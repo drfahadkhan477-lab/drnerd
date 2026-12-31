@@ -348,7 +348,13 @@ function sendApproved(text,explainOnly,env){
   env.lastHits=extra.hits; env.lastHitsKey=q?q.id:'_general';
   busyThread={key:q?q.id:'_general', label:q?'Item '+q.n:'your general conversation'};
   env.aiBusy=true; env.buildAI();
-  env.streamReply(q,hist,extra.text,explainOnly);
+  // Keep the instruction outside the fenced notes and the saved conversation.
+  const coverage=env.AI_GROUNDED && extra.hits.length
+    ? '\n\nApply an explicit rule to the value asked about, respecting strict and inclusive limits, units and exceptions. '+
+      'Do not claim the notes lack coverage for a value the rule covers. Cite the rule and give its conclusion. '+
+      'If coverage is partial, identify only the unsupported parts. A related note alone does not establish an answer.'
+    : '';
+  env.streamReply(q,hist,coverage+extra.text,explainOnly);
 }
 
 function ask(prompt,env){

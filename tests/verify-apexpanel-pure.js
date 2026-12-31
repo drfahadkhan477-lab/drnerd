@@ -431,6 +431,20 @@ head('the conversation, moved from the page in E1, part 7q: the thread, the box 
     let threw = ''; try { w.P.fire('A chip\'s prompt', false, w.env); } catch (err) { threw = err.message; }
     ok('away from a question, the general thread; a draft that is not what went is kept; a search that fails costs the context, not the message',
        threw === '' && w.els.aiIn.value === 'a half-typed draft' && w.CHATS._general.length === 1 && w.env.lastHitsKey === '_general' && J(w.env.lastHits) === '[]' && w.log[w.log.length - 1] === 'reply null 1  false', J(w.log)); }
+  for (const explain of [false, true]) {
+    const send = (grounded, hits) => {
+      const w = world({ grounded });
+      w.env.retrievedContext = () => ({ text: '+evidence', hits });
+      let sent;
+      w.env.streamReply = (q, hist, context) => { sent = context; };
+      w.P.fire('At the limit?', explain, w.env);
+      return sent;
+    };
+    const context = send(true, ['note']);
+    ok('Grounded ' + (explain ? 'Explain' : 'Send') + ' distinguishes covered boundaries from missing evidence',
+       context.includes('strict and inclusive limits') && context.includes('only the unsupported parts') && context.endsWith('+evidence'));
+    ok('open and empty searches keep their original context', send(false, ['note']) === '+evidence' && send(true, []) === '+evidence');
+  }
   { const cases = [false, true].map(explain => {
       const w = world({ grounded: true, searchThrows: true, CHATS: { Q2: [{ role: 'user', content: 'before' }] } });
       w.els.aiIn.value = '  amber?  ';
