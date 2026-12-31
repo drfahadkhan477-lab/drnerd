@@ -98,7 +98,7 @@ retrieval change.
 
 - **There now:** `tools/apex_figures.py` and `src/core/figureshelf.js` find and show the book's pictures. No model is given one.
 - **Tables before pictures.** A table is text already and holds most doses and thresholds. Check first that a value keeps its row, column and unit.
-- **Decide first:** letting any model read a picture changes that boundary, and is the owner's decision even for a local model.
+- **Owner decision (31 December 2026, #925):** the design may support both local image-capable models and Gemini for figure interpretation. This does not enable an inference path today. Local should remain local; Gemini may receive only the explicitly selected image when the owner approves sharing it in the app, with applicable rights and no patient identifiers. No automatic book or picture-library upload, no development use of private images, and no live validation without the separately agreed provider and request-limit gate.
 - **Done when:** ECGs, angiograms, echocardiograms and trial figures are scored apart, and finding a picture apart from reading it. A reading keeps
   its page, figure name, method and uncertainty, and is never shown as the book's own words.
 
