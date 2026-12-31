@@ -256,6 +256,16 @@ def cut_all(path, pages, rows, book, workers=4, *, jpeg=False):
     return kept, left, sorted(set(cited) - {k[0] for k in kept})
 
 
+def _page(label):
+    match = re.fullmatch(r"([1-9][0-9]{0,8})(?:[.]e([1-9][0-9]{0,2}))?", label)
+    return (int(match[1]), int(match[2] or 0)) if match else None
+
+
+def _after(a, b, last):
+    return (a[0] == b[0] and b[1] == a[1] + 1 or
+            b[0] == a[0] + 1 and b[1] == 0 and a[1] == last.get(a[0], 0))
+
+
 def pack(title, pictures, *, mime="image/webp"):
     """MAGIC, the length of the header, the header as JSON, then the pictures one after another."""
     head = json.dumps(dict(format=FORMAT, version=VERSION, title=title, type=mime,
@@ -280,6 +290,7 @@ class Pictures:
         if head.get("format") != FORMAT or head.get("version") != VERSION:
             raise ValueError("Not a picture file of this version")
         self.title, self.type, self.places, at = head["title"], head["type"], {}, 12 + length
+        self.last = {}
         self.dimensions = {}
         if (not isinstance(self.title, str) or not self.title.strip()
                 or self.type not in ("image/webp", "image/jpeg", "image/png") or not head["pictures"]):
@@ -289,20 +300,42 @@ class Pictures:
                     or not all(type(x) is int and x > 0 for x in (width, height, bytes_))
                     or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
                 raise ValueError("Damaged picture entry")
+            point = _page(page)
+            if point:
+                self.last[point[0]] = max(self.last.get(point[0], 0), point[1])
             self.dimensions[name, len(self.places.get(name, ()))] = (width, height)
             self.places.setdefault(name, []).append((page, at, bytes_, digest))
             at += bytes_
         if at != size:
             raise ValueError("Damaged picture file")
 
+    def anchored(self, name, labels):
+        """Exact matches first, then one adjoining leaf. Keep original member numbers."""
+        entries = self.places.get(name, ())
+        direct = [(name, page, i) for i, (page, *_) in enumerate(entries) if page in labels and _page(page)]
+        anchors = {_page(page) for _, page, _ in direct}
+        if not anchors:
+            return []
+        for i, (page, *_) in enumerate(entries):
+            p = _page(page)
+            if p and p not in anchors and any(_after(a, p, self.last) or _after(p, a, self.last) for a in anchors):
+                direct.append((name, page, i))
+        return direct
+
     def called(self, chunk, most=4):
         """The pictures a passage of the same book is the words of, then those its words call: [(name, page, number)]."""
         if chunk.source != self.title:
             return []
-        names = [chunk.figure_id or chunk.table_id]
+        own = chunk.figure_id
+        found = self.anchored(own, {chunk.page_label or str(chunk.page)}) if own else []
+        names = [chunk.table_id] if chunk.table_id else []
         for before, kind, numbers in _CALL.findall(re.sub(r"\bFigs\b", "Fig", chunk.text)):
             names += [f"{e or before}{'Table' if kind == 'Table' else 'Figure'} {n}" for e, n in re.findall(r"(e?)(\d+[A-Z]?\.\d+)", numbers)]
-        return [(name, place[0], n) for name in dict.fromkeys(names) for n, place in enumerate(self.places.get(name, ()))][:most]
+        for name in dict.fromkeys(names):
+            # A repeated label in a caption must not bypass the own-page check.
+            if name != own:
+                found.extend((name, p[0], i) for i, p in enumerate(self.places.get(name, ())))
+        return found[:most]
 
     def read(self, name, number):
         _, at, size, digest = self.places[name][number]
