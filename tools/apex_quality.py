@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 
 from .apex_chroma import IndexProblem
+from .apex_structure import names_on_title
 
 _RAISED = "\u2070\u00b9\u00b2\u00b3\u2074-\u2079"
 _ENDED = re.compile(rf"[.!?:;][)\]\"\u201d\u2019{_RAISED}\u1d2c-\u1dbf*\u2020\u2021]*\s*$")
@@ -42,8 +43,9 @@ def suspects(chunk):
     elif chunk.content_type == "table":
         lines = [line for line in text.split("\n") if line.strip()]
         cells = [line.count("|") for line in lines]
-        body = cells[2:]
-        if any("|" in line and any(not cell.strip() for cell in line.split("|")) for line in lines[2:]):
+        top = 1 if lines and names_on_title(lines[0]) else 2
+        body = cells[top:]
+        if any("|" in line and any(not cell.strip() for cell in line.split("|")) for line in lines[top:]):
             found.append("table_empty_cell")
         if chunk.table_id is None:
             found.append("table_without_number")
@@ -53,7 +55,7 @@ def suspects(chunk):
             usual = Counter(body).most_common(1)[0][0]
             if sum(n != usual for n in body) > 0.3 * len(body):
                 found.append("table_rows_differ_in_columns")
-            if usual and not cells[1]:
+            if usual and not cells[top - 1]:
                 found.append("table_without_column_names")
     elif chunk.figure_id is None:
         found.append("figure_without_number")

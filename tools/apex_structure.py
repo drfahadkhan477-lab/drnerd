@@ -517,6 +517,12 @@ def prose(lines):
     return text.replace("\xad", "").strip()
 
 
+def names_on_title(row):
+    """Whether the first line of a table also has its column names, as "Table 7.1 | Morning | Noon" where no corner stands above the
+    row names. "Table 7.1 | Doses" is a title in two parts."""
+    return row.count("|") > 1 and bool(re.match(r"\W*table\s+\S*\d", row, re.I))
+
+
 def table_rows(lines):
     """Rebuild rows from positions. Columns come from left edges, rows from line spacing."""
     cells = [l for l in lines if l.text.strip()]

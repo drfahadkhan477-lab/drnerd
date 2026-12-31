@@ -16,6 +16,16 @@ class Quality(unittest.TestCase):
             "tables": 2, "suspect_tables": 1,
             "reasons": {"table_empty_cell": 1, "table_rows_differ_in_columns": 1}})
 
+    def test_the_first_row_under_names_on_the_title_line_is_looked_at(self):
+        table = fixtures()[1]
+        rows = lambda *lines: suspects(replace(table, text="\n".join(lines)))
+        top = "Table 1.5 | Morning | Noon | Evening"
+        self.assertEqual(rows(top, "Amber | 5 |  |", "Blue | 2 | 3 | 4"), ["table_empty_cell"])
+        self.assertEqual(rows(top, "Amber | 5 | 6 | 7", "Blue | 2 | 3 | 4"), [])
+        self.assertEqual(rows(top, "Amber | 5 | 6 | 7"), [])
+        # A title of two parts names no column, and the heading under it can have an empty corner.
+        self.assertEqual(rows("Table 1.5 | Doses", " | Morning | Noon", "Amber | 5 | 6"), [])
+
     def test_each_fault_is_named_and_its_clean_twin_is_not(self):
         text, table, figure = fixtures()
         for reason, bad, good in [

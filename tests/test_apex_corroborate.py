@@ -137,6 +137,18 @@ class Parts(unittest.TestCase):
         at = [("Table 1.6", 0, 0), ("Agent", 0, 24), ("Morning", 100, 24), ("Evening", 200, 24), ("Amber", 0, 48), ("5", 100, 48), ("Blue", 0, 72), ("2", 100, 72)]
         self.assertEqual(table_rows([line(word, x, y) for word, x, y in at]), ["Table 1.6", "Agent | Morning | Evening", "Amber | 5 |", "Blue | 2 |"])
 
+    def test_a_row_of_values_under_names_on_the_title_line_is_not_repeated(self):
+        from types import SimpleNamespace
+        from tools.apex_corroborate import passages
+        data = [["Table 1.7", "Morning", "Noon"], ["Amber", "5", "6"], ["Blue", "2", "3"], ["Green", "4", "9"], ["Violet", "7", "8"]]
+        cells = [line(word, x*100, y*14) for y, row in enumerate(data) for x, word in enumerate(row)]
+        meta = ("1", "Invented", "Shelf", "5", "table", "Table 1.7", None)
+        tags = [(1, i, "table", meta, 0) for i in range(len(cells))]
+        parts = [r[3] for r in passages([SimpleNamespace(lines=cells)], tags, most=25)]
+        self.assertGreater(len(parts), 1)
+        self.assertEqual(sum("Amber | 5 | 6" in part for part in parts), 1, parts)
+        self.assertTrue(all(part.startswith("Table 1.7 | Morning | Noon\n") for part in parts), parts)
+
     def test_a_row_of_words_is_not_repeated_as_a_heading(self):
         from types import SimpleNamespace
         from tools.apex_corroborate import passages

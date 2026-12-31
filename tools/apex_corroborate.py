@@ -19,7 +19,7 @@ from . import apex_claims
 from .apex_chroma import IndexProblem, open_snapshot
 from .apex_rag import page_fields
 from .apex_recover import _COLUMNS, _KEYS, _rows, read_annotations
-from .apex_structure import (chapter_map, label_lines, page_map, prose, read_pdf, table_rows, words)
+from .apex_structure import (chapter_map, label_lines, names_on_title, page_map, prose, read_pdf, table_rows, words)
 
 EVIDENCE = ("text", "table", "figure")
 
@@ -233,7 +233,7 @@ def passages(pages, annotated, *, art=None, target=700, most=1200):
             rows = table_rows(lines)
             # A spanning unit label can precede the column names. Keep both
             # on every split, without copying a numeric data row as a header.
-            start = 2
+            start = 1 if len(rows) > 1 and names_on_title(rows[0]) and re.search(r"\d", rows[1]) else 2
             # Only a label that names a unit: a lone column name above rows of words would repeat a data row.
             if (len(rows) >= 4 and "|" not in rows[1] and "|" in rows[2]
                     and apex_claims._HEADING.search(rows[1]) and not re.search(r"\d", rows[1] + rows[2])):
