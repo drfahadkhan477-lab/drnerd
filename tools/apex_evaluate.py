@@ -91,7 +91,7 @@ def ranking(index, questions, search, *, depth=10):
 
 def opposite(chunks, gold, right):
     """Positions of the passages that say the opposite, or none where the key names none."""
-    if not gold.get("against"):
+    if "against" not in gold:
         return set()
     wrong = relevant(chunks, {**{k: v for k, v in gold.items() if k != "against"}, **gold["against"]})
     if not wrong:
@@ -115,30 +115,57 @@ def keys(index, questions):
     return _last[2]
 
 
+def misread(gold, *, inner=False):
+    """What is wrong with the shape of an answer key, or None. A key that is quietly misread measures something else."""
+    listed = lambda name, right: isinstance(gold.get(name), list) and all(map(right, gold[name]))
+    if not isinstance(gold, dict) or not gold:
+        return "has a gold that is not an answer key; leave it out, or null, where the book has no answer"
+    if set(gold) - {"chapters", "must", "type", "anywhere", *(() if inner else ("pages", "against"))}:
+        return "has a field in gold that is not known"
+    if "anywhere" in gold and type(gold["anywhere"]) is not bool:
+        return "has an anywhere that is not true or false"
+    if ("chapters" in gold or not inner) and not (listed("chapters", lambda c: type(c) is int) and (gold["chapters"] or gold.get("anywhere"))):
+        return "needs chapters, as numbers"
+    if not listed("must", lambda p: isinstance(p, str)) or not gold["must"]:
+        return "needs must, as patterns"
+    if any(re.search(p, "") for p in gold["must"]):
+        return "has a pattern that matches nothing at all, and so every passage"
+    if gold.get("type", "text") not in ("text", "table", "figure"):
+        return "has a type that is not text, table or figure"
+    if "pages" in gold and not (gold["pages"] and listed("pages", lambda p: isinstance(p, str) and re.fullmatch(r"[1-9]\d*(\.e[1-9]\d*)?", p))):
+        return 'needs pages as a list of page labels, such as ["530"]'
+    return misread(gold["against"], inner=True) if "against" in gold else None
+
+
 def faults(chunks, questions):
     """[(number, what is wrong)] of the questions that cannot be measured. Counted from 1, and never quoted: they are private."""
-    wrong = []
-    for number, item in enumerate(questions, 1):
+    def wrong(item):
         gold = item.get("gold")
+        if not all(isinstance(item.get(k), str) and item[k].strip() for k in ("question", "topic", "kind")):
+            return "needs question, topic and kind"
+        if type(item.get("partly", False)) is not bool:
+            return "has a partly that is not true or false"
+        if gold is None:
+            return "is answered in part and has no gold" if item.get("partly") else None
+        why = misread(gold)
+        if why:
+            return why
+        right = relevant(chunks, gold)
+        if not right:
+            return "matches no passage"
+        opposite(chunks, gold, right)
+
+    found = []
+    for number, item in enumerate(questions, 1):
         try:
-            if not all(isinstance(item.get(k), str) and item[k].strip() for k in ("question", "topic", "kind")):
-                wrong.append((number, "needs question, topic and kind"))
-            elif item.get("partly") and not gold:
-                wrong.append((number, "is answered in part and has no gold"))
-            elif gold and not (isinstance(gold.get("chapters"), list) and isinstance(gold.get("must"), list) and gold["must"]):
-                wrong.append((number, "needs chapters and must in gold"))
-            elif gold and not all(isinstance(p, str) for p in gold.get("pages", [])):
-                wrong.append((number, 'has a page that is not text, such as "530"'))
-            elif gold:
-                right = relevant(chunks, gold)
-                if not right:
-                    wrong.append((number, "matches no passage"))
-                opposite(chunks, gold, right)
+            why = wrong(item)
         except IndexProblem as exc:
-            wrong.append((number, str(exc)))
-        except (re.error, KeyError, TypeError, AttributeError):
-            wrong.append((number, "has a gold that cannot be read"))
-    return wrong
+            why = str(exc)
+        except re.error:
+            why = "has a pattern that cannot be read"
+        if why:
+            found.append((number, why))
+    return found
 
 
 def checked(index, questions, *, many=10):
@@ -146,10 +173,12 @@ def checked(index, questions, *, many=10):
     wrong = faults(index.chunks, questions)
     bad = {number for number, _ in wrong}
     sizes = {n: len(relevant(index.chunks, q["gold"])) for n, q in enumerate(questions, 1) if q.get("gold") and n not in bad}
-    held = Counter(group(q) for q in questions)
-    return dict(measured=identity(index, questions), questions=len(questions), **held,
-                with_known_pages=sum(bool((q.get("gold") or {}).get("pages")) for q in questions if isinstance(q.get("gold") or {}, dict)),
-                with_an_opposite=sum(bool((q.get("gold") or {}).get("against")) for q in questions if isinstance(q.get("gold") or {}, dict)),
+    good = [q for n, q in enumerate(questions, 1) if n not in bad]
+    return dict(measured=identity(index, questions), questions=len(questions), **Counter(map(group, good)),
+                # Left out rather than null: right where it was meant, and a misspelled "gold" where it was not.
+                without_a_gold_field=sum("gold" not in q for q in good),
+                with_known_pages=sum("pages" in (q.get("gold") or {}) for q in good),
+                with_an_opposite=sum("against" in (q.get("gold") or {}) for q in good),
                 to_mend=[dict(question=n, problem=why) for n, why in wrong],
                 # A key that takes this many for right is easy to satisfy, and may let a wrong passage count.
                 keys_that_match_many=[n for n, size in sizes.items() if size > many])

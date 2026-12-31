@@ -188,7 +188,7 @@ for (const route of ['prompt', 'tool']) {
   const both = [library(all), library(all.slice().reverse())];
   const found = new Map(hard.map(([, query]) => [query, both.map(search => search(query))]));
   check('harder lookups are their own, with known targets',
-    byId.size === all.length && found.size === hard.length && hard.every(([, query, target, sibling]) =>
+    byId.size === all.length && found.size === hard.length && hard.length === 12 && hard.every(([, query, target, sibling]) =>
       !queries.includes(query) && target !== sibling && byId.has(target) && byId.has(sibling)));
   for (const route of ['prompt', 'tool']) {
     const scores = hard.map(([group, query, expected, sibling, floor]) => {
@@ -197,6 +197,9 @@ for (const route of ['prompt', 'tool']) {
     });
     console.table(scores.map(({ whole, ...row }) => row));
     console.log(route, 'harder out of', scores.length, 'returned/first/isolated', Object.keys(metrics).map(k => scores.filter(r => r.score.includes(k)).length).join('/'));
+    // First in one library order and not in the other is a tie, whatever the score says.
+    const ties = hard.filter(([, query]) => new Set(found.get(query).map(run => (run[route].hits[0] || {}).id)).size > 1).map(([, query]) => query);
+    console.log(route, 'first place follows the order of the library for', ties.length ? ties.join(', ') : 'none');
     const losses = scores.filter(r => !r.whole || [...r.floor].some(key => key !== '-' && !r.score.includes(key)));
     check(route + ' keeps every harder lookup it had' + losses.map(r => ' — ' + r.query).join(''), !losses.length);
   }

@@ -168,17 +168,31 @@ class Measures(unittest.TestCase):
         self.assertEqual([got[k] for k in ("questions", "keyed", "partly", "unanswerable", "with_known_pages", "with_an_opposite", "to_mend")],
                          [3, 1, 1, 1, 1, 1, []])
         self.assertEqual(checked(index, good, many=1)["keys_that_match_many"], [2])
-        bad = {"needs question": dict(good[0], topic=" "), "in part": dict(good[2], partly=True), "chapters and must": dict(good[0], gold=dict(chapters=[1])),
-               "not text": asked(["should be"], pages=[5]), "matches no passage": asked(["SECRET"]), "opposite in the answer key matches": asked(
-                   ["should be"], against=dict(must=["SECRET"])), "its opposite for right": asked(["amber"], against=dict(must=["should not"])),
-               "cannot be read": asked(["SECRET("]), "cannot be read ": dict(good[0], gold="SECRET")}
-        for place, (why, question) in enumerate(bad.items(), 2):
-            with self.subTest(why):
+        key = good[0]["gold"]
+        wrong = lambda **changes: dict(good[0], gold={**key, **changes})
+        bad = [("needs question", dict(good[0], topic=" ")), ("in part", dict(good[2], partly=True)), ("partly that is not", dict(good[0], partly="false")),
+               *[("not an answer key", dict(good[0], gold=gold)) for gold in ({}, [], False, 0, "", "SECRET", ["SECRET"])],
+               ("not known", wrong(againts=dict(must=["SECRET"]))), ("not known", wrong(SECRET=1)), ("anywhere that is not", wrong(anywhere="yes")),
+               *[("needs chapters", wrong(chapters=c)) for c in (None, [], ["1"], [True], 1)],
+               *[("needs must", wrong(must=m)) for m in (None, [], "SECRET", [5])], *[("every passage", wrong(must=[m])) for m in ("", "SECRET|", ".*", "x?")],
+               ("text, table or figure", wrong(type="SECRET")), *[("page labels", wrong(pages=p)) for p in ("15", [], [5], [""], ["SECRET"], ["0"])],
+               ("not an answer key", wrong(against={})), ("needs must", wrong(against=dict(type="text"))), ("every passage", wrong(against=dict(must=[""]))),
+               ("not known", wrong(against=dict(must=["should not"], pages=["5"]))), ("matches no passage", wrong(must=["SECRET"])),
+               ("opposite in the answer key matches", wrong(against=dict(must=["SECRET"]))), ("its opposite for right", wrong(must=["amber"])),
+               ("cannot be read", wrong(must=["SECRET("]))]
+        for place, (why, question) in enumerate(bad, 2):
+            with self.subTest(why, place=place):
                 file = [*[good[0]] * (place - 1), question]
                 (number, said), = faults(chunks, file)
                 self.assertEqual(number, place)
-                self.assertIn(why.strip(), said)
-                self.assertNotIn("SECRET", json.dumps(checked(index, file)))
+                self.assertIn(why, said)
+                got = checked(index, file)
+                self.assertNotIn("SECRET", json.dumps(got))
+                # What cannot be measured is in no class: an empty gold is not a question the book leaves unanswered.
+                self.assertEqual([got.get(k, 0) for k in ("keyed", "partly", "unanswerable")], [place - 1, 0, 0])
+        for fine in (wrong(chapters=[], anywhere=True), wrong(pages=["530.e3"]), {k: v for k, v in good[2].items() if k != "gold"}):
+            self.assertEqual(faults(chunks, [fine]), [])
+        self.assertEqual(checked(index, [{k: v for k, v in good[2].items() if k != "gold"}, good[2]])["without_a_gold_field"], 1)
 
     def test_a_report_says_what_it_measured(self):
         index = HybridIndex([passage("a", "amber")], encoder="synthetic")
