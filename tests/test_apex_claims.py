@@ -197,11 +197,12 @@ class Claims(unittest.TestCase):
                        ("Amber is used after excluding clots.", "Amber is used following exclusion of clots."),
                        ("Copper harbors may have no uptake or edge uptake.", edge),
                        ("After testing, amber is withheld or started.", "After testing, withhold or start amber depending on the result."),
+                       ("Testing is reasonable to decide on amber.", decide),
                        ("Testing is reasonable when the use of amber is uncertain.", decide)], False)
         self.outcomes([("Violet fever is related to clots.", "Violet fever is unrelated to clots."),
                        ("Violet fever is not unrelated to clots.", "Violet fever is unrelated to clots."),
                        ("Violet fever is not caused by clots.", "Violet fever is caused by clots."),
-                       ("Amber is advised if there is a clot or shock.", listed), ("Amber is recommended for copper valves.", valve),
+                       ("Amber is advised if there is a clot or shock.", listed), ("Amber is not given when late arrival is absent.", listed), ("Amber is recommended for copper valves.", valve),
                        ("Lantern fever can be found by biopsy without blood tests.", biopsy),
                        ("A slow pump is not when the rate fails to rise.", "A slow pump is when the rate fails to rise."),
                        ("Amber without fever lowers pressure.", "Amber without fever does not lower pressure."),
@@ -211,13 +212,20 @@ class Claims(unittest.TestCase):
                        ("Amber is not used in fever but is used in block.", "Amber is not used in block but is used in fever."),
                        ("Amber should be initiated after testing.", "After testing, withhold or initiate amber depending on the result."),
                        ("Amber is recommended after testing.", "After testing, withhold or initiate amber depending on the result."),
-                       ("Amber is started when its use is uncertain.", decide), ("Amber does not help violet.", "With violet, amber does not help."), ("Amber does not raise violet.", "In violet, amber does not raise the count."),
+                       ("Amber is started when its use is uncertain.", decide), ("Amber is reasonable after testing.", decide),
+                       ("Violet is not advised for copper valves.", "For patients with a copper valve, amber is not recommended and violet is advised."),
+                       ("Clots are treated after excluding amber.", "Amber is used following exclusion of clots."),
+                       ("Lantern fever is found by tissue without blood tests.", biopsy),
+                       ("Lantern fever can be found by harbor tissue without a biopsy.", biopsy), ("Amber does not help violet.", "With violet, amber does not help."), ("Amber does not raise violet.", "In violet, amber does not raise the count."),
                        ("Testing is a reason to initiate amber.", "It is reasonable to withhold amber after testing.")], True)
 
     def test_two_limits_of_which_either_is_enough(self):
         choice = "Surgery is advisable with either a count of 5 or less or a span greater than 9 mm."
         self.outcomes([("Surgery is advised if the count is 5 or less or the span is over 9 mm.", choice)], False)
-        self.outcomes([("Surgery is advised if the count is 5 or less.", choice), ("Surgery is advised if the count is 5 or less and the span is over 9 mm.", choice),
+        self.outcomes([("Amber is recommended if amber is tolerated or surgery is done.", "Either amber or surgery is recommended."),
+                       ("Amber is recommended if amber is over 5 mg or surgery is after 9 days.", "Either amber at 5 mg or surgery after 9 days is recommended."),
+                       ("Amber is recommended if amber is late or surgery is done.", "For a calm patient with either amber or surgery, recovery is likely."),
+                       ("Surgery is advised if the count is 5 or less.", choice), ("Surgery is advised if the count is 5 or less and the span is over 9 mm.", choice),
                        ("Slow amber is recommended if the count is low or emergency surgery is done.", "Either slow amber or emergency surgery is recommended if the count is low."),
                        ("Slow amber is recommended if possible or emergency surgery was studied.", "Either slow amber or emergency surgery is recommended.")], True)
 
@@ -235,6 +243,8 @@ class Claims(unittest.TestCase):
                 ("How does a tight grip change amber noise?", "Amber noise is softer with a tight grip.", grip, passage),
                 (squat, "Amber noise is softer with the harbor squat.", "With this maneuver amber noise is softer.", "The harbor squat is easy. With this maneuver amber noise is softer."),
                 (squat, "Amber noise is softer.", grip, passage),
+                ("Does the harbor squat reduce amber noise?", "The harbor squat reduces amber noise.", "amber noise, which is softer with this maneuver",
+                 "The harbor squat changes amber noise, which is softer with this maneuver."),
                 ("What does amber estimate?", "Amber can estimate the harbor count.", "Though amber can estimate the count, the accuracy of this test depends on light.",
                  "Though amber can estimate the count, the accuracy of this test depends on light.")):
             with self.subTest(claim, evidence=evidence):

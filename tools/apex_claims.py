@@ -374,9 +374,10 @@ _HELPS = "is|are|was|were|be|been|did|does|do|has|have|had|can|could|may|might|s
 
 
 _LEAD = re.compile(r"(^|[.;\n]\s*)((?:for|in|among) (?:\w+ )?(?:patients?|those|people|persons?|adults?|children|women|men)\b[^,.;:()\n]*),", re.I)
+_SAID = re.compile(r"\b(?:is|are|was|were|did|does|do|has|have|had|can|could|may|might|should|would|will|must)\b(?!\s+(?:not|never|been)\b)", re.I)
 _WHEN = set("when where while until unless because if".split())
-# The last word of the name, where no word before it can be a verb and nothing but the name follows.
-_NEED = re.compile(r"\bwithout the need (?:for|of) (?:(?![\w-]*(?:s|ed)\b)[\w-]+ ){0,4}([\w-]+)(?=\s*(?:[.,;:()]|$|(?:" + "|".join(sorted(_WHEN)) + r")\b))", re.I)
+# A name of several words, where no word before the last can be a verb and nothing but the name follows.
+_NEED = re.compile(r"\bwithout the need (?:for|of) ((?:(?![\w-]*(?:s|ed)\b)[\w-]+ ){0,4}[\w-]+)(?=\s*(?:[.,;:()]|$|(?:" + "|".join(sorted(_WHEN)) + r")\b))", re.I)
 
 
 def denied(text):
@@ -387,19 +388,21 @@ def denied(text):
     """
     no, yes = set(), set()
     text = re.sub(r"\((?:\d|[a-z])\)\s*", "", text)                # the "(1)" of a list is no bracket
-    text = _LEAD.sub(r"\1\2", text)                              # "For patients with a valve, it is not advised" is one clause
-    text = _NEED.sub(r"without \1", text)                         # "without the need for confirmatory tissue biopsy"
+    # "For patients with a valve, amber is not advised" is one clause. With "and violet is advised" it is not said of which.
+    text = _LEAD.sub(lambda m: m[0] if _SAID.search(re.split(r"[.;\n]", text[m.end():])[0]) else m[1] + m[2], text)
+    # "Without the need for confirmatory tissue biopsy" denies each word of the name, and not only the two that come first.
+    text = _NEED.sub(lambda m: ", ".join(f"without {word}" for word in m[1].split()), text)
     text = re.sub(r"\bnot unrelated\b", "related", text, flags=re.I)
     text = re.sub(r"\bnot (?:caused by|(?:due|related|attributable) to)\b", "unrelated to", text, flags=re.I)
     # "No enhancement or mid-wall enhancement" denies the first kind and gives a second.
     text = re.sub(r"\bno (\w+) or (?=(?:\w+[\s-]){1,2}\1\b)", r"no \1, ", text, flags=re.I)
     for clause in re.split(r"[.;:,()\n]|\b(?:but|whereas|although|while)\b", text, flags=re.I):
-        since, open_ = 9, re.search(rf"\b(?:{_HELPS})\s+(?:not|never)\b|\bcannot\b|n[\u2019']t\b", clause, re.I)
+        since, noun, open_ = 9, False, re.search(rf"\b(?:{_HELPS})\s+(?:not|never)\b|\bcannot\b|n[\u2019']t\b", clause, re.I)
         for word in re.findall(r"[a-z\u2019']+", clause.casefold()):
-            if word in ("not", "never", "cannot", "without", "no", "nor", "absence", "lack", "lacks", "lacked", "lacking", "unrelated") or word.endswith(("n't", "n\u2019t")):
-                since = 0
+            if word in ("not", "never", "cannot", "without", "no", "nor", "absence", "lack", "lacks", "lacked", "lacking", "unrelated", "ruled") or word.endswith(("n't", "n\u2019t")):
+                since, noun = 0, word in ("without", "no")
                 continue
-            if word in _WHEN and since:
+            if word in _WHEN and since and noun:
                 since = max(since, 2)            # "without a biopsy when applied well" denies no applying
             if len(word) > 2 and word not in _LITTLE:
                 since += 1
@@ -449,8 +452,10 @@ def statement(claim, evidence, before):
     if "In the figure:" in evidence or re.search(r"In the figure:\s*[^\n]*$", before):
         return "the labels of a flowchart do not say how they belong together: use a sentence"
     choice = _CHOICE.search(evidence)
-    condition = _IF.search(claim)
-    # Both sides stand in the "if", or the claim is no condition of two: "amber is advised if it is late or surgery is done".
+    # "With either a count of 5 or less or a span over 9" gives two limits. "Either amber or surgery" gives two treatments, and no "if"
+    # makes conditions of them. Both limits have to stand in the claim's own "if".
+    limits = choice and re.search(r"\b(?:with|if|when|where|for|has|have)\s+$", evidence[:choice.start()], re.I) and all(re.search(r"\d", side) for side in choice.groups())
+    condition = _IF.search(claim) if limits else None
     said = claim if _CHOICE.search(claim) or _JOINED.search(claim) else claim[condition.start():] if condition else ""
     if choice and not _optional(claim, choice.groups()) and not (said and all(_starts(side) & _starts(said) or not _starts(side) for side in choice.groups())):
         return 'evidence gives a choice ("either ... or") and text only one side of it: name both'
@@ -459,6 +464,9 @@ def statement(claim, evidence, before):
 
 _POINTS = re.compile(r"\b(?:by|with|during|after|from|on|through|without|(?:response|due|owing) to) ((?:this|that|these|those|such) (?:latter )?"
                      r"(?:intervention|man(?:o)?euver|procedure|drug|agent|medication|therapy|treatment|test|measure|technique|approach|strategy|device)s?)\b", re.I)
+
+
+_EFFECT = re.compile(r"\b(?:chang|affect|alter|influenc|improv|worsen|help|caus|treat|prevent|act|work)\w*\b", re.I)
 
 
 def pointer(question, claim, passage, span):
@@ -475,7 +483,9 @@ def pointer(question, claim, passage, span):
     lead, held = passage[start:span[0] + found.start()], _starts(whole)
     if len(_starts(lead)) < 2 and passage[:start].strip():
         held |= _starts(sentence(passage, (len(passage[:start].rstrip()) - 1,) * 2))
-    asked = (_starts(claim) & _starts(question)) - held - {word[:4] for word in _LITTLE}
+    # What it does is no name for it: "reduces" for a sentence that says softer is checked elsewhere.
+    named = [_starts(_EFFECT.sub(" ", _FALL.sub(" ", _RISE.sub(" ", text)))) for text in (claim, question)]
+    asked = named[0] & named[1] - held - {word[:4] for word in _LITTLE}
     return f'evidence says "{found[1]}" and does not name it: quote the words that do' if asked else None
 
 
@@ -526,10 +536,16 @@ def meaning(claim, evidence, whole):
     claim, evidence, whole = (_PROVISO.sub(" ", text) for text in (claim, evidence, whole))
     if _OPEN.search(evidence) and not _OPEN.search(claim):
         # What is open there may not be settled here. The claim can still be about what the decision rests on.
+        settled = "evidence leaves open whether to do it and text does not: keep both sides, or say what the choice depends on"
         rest = _OPEN.sub(" ", evidence)
         if {m[0][:4].casefold() for m in _ACTS.finditer(claim)} - {m[0][:4].casefold() for m in _ACTS.finditer(rest)} or any(
                 p.search(claim) and not p.search(rest) for p in (_FOR, _AGAINST)):
-            return "evidence leaves open whether to do it and text does not: keep both sides, or say what the choice depends on"
+            return settled
+        # "Testing is reasonable when the use of amber is uncertain" advises the test. "Amber is advised" settles it.
+        of = re.findall(r"[a-z]{3,}", evidence[_OPEN.search(evidence).end():].casefold())[:1]
+        main = re.sub(r"\b(?:when|if|where|while)\b[^,.;]*", " ", claim, flags=re.I)
+        if of and of[0][:6] in main.casefold() and not re.search(r"\bdeci[ds]", main, re.I) and (_FOR.search(main) or _AGAINST.search(main)):
+            return settled
     claim, evidence, whole = (_OPEN.sub(" decide on ", text) for text in (claim, evidence, whole))
     if _RULED.search(claim) and _RULED.search(evidence):
         claim, evidence, whole = (_RULED.sub(" ruled ", text) for text in (claim, evidence, whole))
