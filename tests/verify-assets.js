@@ -341,6 +341,9 @@ function zip(entries) {
   ok('and hands over its real bytes', /^data:image\/png;base64/.test(wire.url), wire.url);
 
   head('housekeeping');
+  /* The notes' own store, and not only the figures': deleteNote() sweeps nothing until that list is known to be whole, since
+     a note not read yet would make its figure look unused. Deleted before it had answered, both figures rightly stayed (CI, 31 December 2026). */
+  ok('the notes are all in before one is deleted', await page.evaluate(() => RefStore.ready().then(() => RefStore.whole())));
   const swept = await page.evaluate(async () => {
     /* Two assets on the shelf; two notes, each citing one. Deleting one note
        must release exactly its own figure and leave the other alone — a sweep
