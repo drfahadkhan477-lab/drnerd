@@ -96,7 +96,14 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     await page.click('#aiFab');
     await settled(page, () => document.getElementById('shell').classList.contains('ai-open') && !!document.querySelector('#ai .ai-head'), { label: 'the panel, open' });
     ok('the panel has nothing a guest does not have, and no session at its head', (await strangers(page)).length === 0 && await page.$('#aiSession') === null, (await strangers(page)).join(' '));
-    const asked = await page.evaluate(() => { const was = ApexPanel.fire, got = []; ApexPanel.fire = (t, x) => got.push(x); try { fire('why?'); S.answered = false; fire('why?'); } finally { S.answered = true; ApexPanel.fire = was; } return got; });
+    /* Followed to where a request would leave, the sharing question answered yes, so that the guest's own check is what runs. */
+    const asked = await page.evaluate(() => {
+      const was = { stream: streamReply, request: APEX_SHARING.request, answered: S.answered }, got = [];
+      streamReply = (q, hist, context, explainOnly) => got.push(explainOnly); APEX_SHARING.request = send => { send(); return true; };
+      try { fire('why?'); aiBusy = false; S.answered = false; fire('why?'); }
+      finally { aiBusy = false; S.answered = was.answered; streamReply = was.stream; APEX_SHARING.request = was.request; }
+      return got;
+    });
     ok('what is asked goes without the study tools, and nothing goes for a question not answered', JSON.stringify(asked) === '[true]', JSON.stringify(asked));
     await page.click('#app [data-action="nextQ"]');
     await settled(page, () => S.screen === 'quiz' && !S.answered && !document.querySelector('.reveal-card'), { label: 'the next question' });
