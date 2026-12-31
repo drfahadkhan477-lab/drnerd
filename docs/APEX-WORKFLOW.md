@@ -49,9 +49,9 @@ retrieval change.
 
 - **There now:** `tools/apex_evaluate.py` runs five searches over the owner's index, and with a model checks the citations. `tools/apex_grounding.py`
   counts false claims let through. For the app's search, `tests/verify-apex-retrieval-pure.js`; for answers, `tests/fixtures/apex-grounding/`.
-- **Part (a), waiting in #910.** Until it is in master, take no baseline: the hit rate is called recall; a copy the search leaves out costs marks; a loose
-  key gives full marks to the opposite passage; the right page is read from the index under test; and topic, kind, commit and inputs are left out of
-  the report. #910 repairs these, refuses a key that takes a passage and its opposite for right, and adds an invented benchmark that runs without the book.
+- **Part (a) is #910.** It repairs measures that misled: the hit rate was called recall; a copy the search left out cost marks; a loose key gave full marks
+  to the opposite passage; the right page was read from the index under test; and topic, kind, commit and inputs were left out of the report. It adds
+  an invented benchmark that runs without the book. A report with no `measured` part comes from before it: do not use one as a baseline.
 - **Still missing after it:** the owner's private run on the repaired measures. In the app's own benchmark every expected note is already returned, and
   returned first. What can still improve there is leaving out the confusable one, so finding more needs harder cases.
 - **In this order:** (a) the repairs and the invented benchmark, which any session can do; (b) the owner's private questions, run by the
@@ -63,10 +63,9 @@ retrieval change.
 
 *Roadmap A5.* One error at a time, each reproduced first, each measured on the benchmark of gate 1.
 
-- **Repair waiting in #909, ahead of the gate:** `HybridIndex._distinct()` keeps one of two passages whose words are nine tenths the same, so "should not
-  be started" goes as a copy of "should be started", and 50 mg as a copy of 5 mg. The answering model is told to give no claim when passages disagree,
-  and never sees that they do. With #909 only the same text under the same heading is a copy. Until it is in master the fault is there, and a baseline
-  taken before it says so. What it changes on the real index is for gate 1 to measure.
+- **Repaired ahead of the gate** (#909): `HybridIndex._distinct()` kept one of two passages whose words were nine tenths the same, so "should not be
+  started" went as a copy of "should be started", and 50 mg as a copy of 5 mg. The answering model is told to give no claim when passages disagree,
+  and never saw that they did. Now only the same text under the same heading is a copy. What it changes on the real index is for gate 1 to measure.
 - **Then:** abbreviations, negation and qualifiers, the reranker's threshold, page and passage identity.
 - **Done when:** each change has its failing case, its effect by topic, what got worse, abstention and time. A change without a measured gain
   is not kept, except one that stops an unsafe result and makes nothing else worse.
