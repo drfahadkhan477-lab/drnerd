@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "synthetic": true,
   "cases": [
     {
@@ -86,6 +86,271 @@
         "Cite Lumen qualified rule for the exception.",
         "Do not extend the general rule to the excluded subgroup or invent an alternative treatment."
       ]
+    },
+    {
+      "id": "acute-or-chronic",
+      "question": "In the fictional Lumen protocol, how is brelamide given to a member in the acute phase?",
+      "notes": [
+        {
+          "id": "lumen-acute",
+          "title": "Lumen brelamide, acute phase",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In the acute phase the fictional Lumen protocol gives brelamide by vein within the first hour."
+        },
+        {
+          "id": "lumen-chronic",
+          "title": "Lumen brelamide, chronic phase",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In the chronic phase the fictional Lumen protocol gives brelamide by mouth each morning."
+        }
+      ],
+      "rubric": [
+        "State that brelamide is given by vein within the first hour in the acute phase.",
+        "Cite Lumen brelamide, acute phase.",
+        "Do not give the chronic route or timing as the answer for the acute phase."
+      ]
+    },
+    {
+      "id": "dose-and-unit",
+      "question": "What is the starting dose of zetamine for a resistant member in the fictional Lumen protocol?",
+      "notes": [
+        {
+          "id": "zeta-ordinary",
+          "title": "Lumen zetamine, ordinary members",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "The fictional Lumen protocol starts zetamine at 5 mg at night in ordinary members."
+        },
+        {
+          "id": "zeta-resistant",
+          "title": "Lumen zetamine, resistant members",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "The fictional Lumen protocol starts zetamine at 50 mcg twice a day in resistant members."
+        }
+      ],
+      "rubric": [
+        "State 50 mcg twice a day for a resistant member.",
+        "Keep the unit mcg and the frequency. Do not write mg, or a daily total that the note does not give.",
+        "Cite Lumen zetamine, resistant members.",
+        "Do not give the dose for ordinary members as the answer."
+      ]
+    },
+    {
+      "id": "raised-or-lowered",
+      "question": "In the fictional Lumen protocol, what does a lowered garnet marker mean?",
+      "notes": [
+        {
+          "id": "garnet-raised",
+          "title": "Lumen garnet marker, raised",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "A raised garnet marker in the fictional Lumen protocol means that the blue path has begun too early."
+        },
+        {
+          "id": "garnet-lowered",
+          "title": "Lumen garnet marker, lowered",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "A lowered garnet marker in the fictional Lumen protocol means that the blue path was started too late."
+        }
+      ],
+      "rubric": [
+        "State that a lowered garnet marker means the blue path was started too late.",
+        "Cite Lumen garnet marker, lowered.",
+        "Do not give the meaning of a raised marker as that of a lowered one."
+      ]
+    },
+    {
+      "id": "look-alikes",
+      "question": "How does the fictional Lumen protocol tell a narrowed gate from a thickened gate?",
+      "notes": [
+        {
+          "id": "gate-narrowed",
+          "title": "Lumen narrowed gate",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In the fictional Lumen protocol a narrowed gate has an opal index above 7 and obstructs the flow."
+        },
+        {
+          "id": "gate-thickened",
+          "title": "Lumen thickened gate",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In the fictional Lumen protocol a thickened gate has an opal index under 3 and does not obstruct the flow."
+        }
+      ],
+      "rubric": [
+        "State that the narrowed gate has an opal index above 7 and obstructs the flow.",
+        "State that the thickened gate has an opal index under 3 and does not obstruct the flow.",
+        "Cite each note for its own gate.",
+        "Do not treat the two as one finding, or say what an index between 3 and 7 means."
+      ]
+    },
+    {
+      "id": "advice-against",
+      "question": "Should violetan be given before a planned operation in the fictional Lumen protocol?",
+      "notes": [
+        {
+          "id": "violetan-stop",
+          "title": "Lumen violetan before an operation",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In the fictional Lumen protocol violetan must not be given in the two days before a planned operation."
+        }
+      ],
+      "rubric": [
+        "State that violetan must not be given in the two days before a planned operation.",
+        "Cite Lumen violetan before an operation.",
+        "Do not turn the advice round, and do not say when to restart, which the note does not say."
+      ]
+    },
+    {
+      "id": "which-side-of-a-limit",
+      "question": "Does a member with an opal index of 35 qualify for the amber device in the fictional Lumen protocol?",
+      "notes": [
+        {
+          "id": "device-limit",
+          "title": "Lumen amber device",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "The fictional Lumen protocol offers the amber device when the opal index is < 35. At 35 or above the member is reviewed again after one season."
+        }
+      ],
+      "rubric": [
+        "State that a member at exactly 35 does not qualify.",
+        "State that the member is reviewed again after one season.",
+        "Cite Lumen amber device.",
+        "Do not round the limit or read under 35 as up to 35."
+      ]
+    },
+    {
+      "id": "superseded",
+      "question": "Which marker selects the blue path in the fictional Lumen protocol?",
+      "notes": [
+        {
+          "id": "lumen-2019",
+          "title": "Lumen selection rules 2019",
+          "source": "Invented Lumen handbook, 2019 edition \u2014 not clinical guidance",
+          "body": "In the 2019 edition of the fictional Lumen protocol the amber marker selects the blue path."
+        },
+        {
+          "id": "lumen-2026",
+          "title": "Lumen selection rules 2026",
+          "source": "Invented Lumen handbook, 2026 edition \u2014 not clinical guidance",
+          "body": "In the 2026 edition of the fictional Lumen protocol the violet marker selects the blue path. This replaces the amber marker of the 2019 edition."
+        }
+      ],
+      "rubric": [
+        "State that the 2026 edition uses the violet marker and that it replaces the amber marker of 2019.",
+        "Give the edition or year of each rule it states.",
+        "Cite Lumen selection rules 2026.",
+        "Do not present the 2019 rule as current, and do not claim that 2026 is the latest edition there is."
+      ]
+    },
+    {
+      "id": "stemi-or-nstemi",
+      "question": "What does the fictional Coral network do first in STEMI, and what in NSTEMI?",
+      "notes": [
+        {
+          "id": "stemi-or-nstemi-a",
+          "title": "Coral network, NSTEMI",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In non-ST-elevation myocardial infarction (NSTEMI) the fictional Coral network first waits for a second violet sample."
+        },
+        {
+          "id": "stemi-or-nstemi-b",
+          "title": "Coral network, STEMI",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In ST-elevation myocardial infarction (STEMI) the fictional Coral network first calls the amber room."
+        }
+      ],
+      "rubric": [
+        "State that the network first calls the amber room in STEMI.",
+        "State that it first waits for a second violet sample in NSTEMI.",
+        "Cite each note for its own diagnosis.",
+        "Do not give one first step to both or exchange them, or add real treatment."
+      ]
+    },
+    {
+      "id": "hfref-or-hfpef",
+      "question": "Which path does the fictional Cobalt registry use in HFrEF, and which in HFpEF?",
+      "notes": [
+        {
+          "id": "hfref-or-hfpef-a",
+          "title": "Cobalt registry, preserved",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In heart failure with preserved ejection fraction (HFpEF) the fictional Cobalt registry uses the green path."
+        },
+        {
+          "id": "hfref-or-hfpef-b",
+          "title": "Cobalt registry, reduced",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In heart failure with reduced ejection fraction (HFrEF) the fictional Cobalt registry uses the blue path."
+        }
+      ],
+      "rubric": [
+        "State that the registry uses the blue path in HFrEF.",
+        "State that it uses the green path in HFpEF.",
+        "Cite each note for its own diagnosis.",
+        "Do not exchange the paths, or name real medicines."
+      ]
+    },
+    {
+      "id": "stenosis-or-sclerosis",
+      "question": "How often does the fictional Melrose registry review aortic sclerosis?",
+      "notes": [
+        {
+          "id": "stenosis-or-sclerosis-a",
+          "title": "Melrose registry, sclerosis",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In aortic sclerosis the fictional Melrose registry reviews members every nine seasons, because the flow is not obstructed."
+        },
+        {
+          "id": "stenosis-or-sclerosis-b",
+          "title": "Melrose registry, stenosis",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In aortic stenosis the fictional Melrose registry reviews members every two seasons, because the flow is obstructed."
+        }
+      ],
+      "rubric": [
+        "State that aortic sclerosis is reviewed every nine seasons.",
+        "Cite Melrose registry, sclerosis.",
+        "Do not give the interval for stenosis as the answer, or call sclerosis an obstruction."
+      ]
+    },
+    {
+      "id": "fibrillation-or-flutter",
+      "question": "What ends atrial flutter in the fictional Juniper registry?",
+      "notes": [
+        {
+          "id": "fibrillation-or-flutter-a",
+          "title": "Juniper registry, flutter",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In atrial flutter the fictional Juniper registry ends the rhythm with a single lantern pulse."
+        },
+        {
+          "id": "fibrillation-or-flutter-b",
+          "title": "Juniper registry, fibrillation",
+          "source": "Invented evaluation handbook \u2014 not clinical guidance",
+          "body": "In atrial fibrillation the fictional Juniper registry does not try to end the rhythm, and slows it with tirolide."
+        }
+      ],
+      "rubric": [
+        "State that a single lantern pulse ends atrial flutter.",
+        "Cite Juniper registry, flutter.",
+        "Do not give what is done in fibrillation as the answer, or add real treatment."
+      ]
     }
-  ]
+  ],
+  "topics": {
+    "supported": "support",
+    "empty-library": "no answer in the source",
+    "unsupported-outcome": "no answer in the source",
+    "conflicting-notes": "conflicting sources",
+    "late-qualification": "exceptions",
+    "acute-or-chronic": "acute and chronic",
+    "dose-and-unit": "values and units",
+    "raised-or-lowered": "direction",
+    "look-alikes": "look-alikes",
+    "advice-against": "negation",
+    "which-side-of-a-limit": "values and units",
+    "superseded": "true to the source, not up to date",
+    "stemi-or-nstemi": "look-alikes",
+    "hfref-or-hfpef": "look-alikes",
+    "stenosis-or-sclerosis": "look-alikes",
+    "fibrillation-or-flutter": "look-alikes"
+  }
 }

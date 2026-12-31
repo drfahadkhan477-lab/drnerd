@@ -25,8 +25,9 @@ must work with synthetic fixtures; the licensed question bank stays private.
   `python -m unittest discover -s tests -p 'test_apex*.py'` and
   `tests/apex-local-browser.js`. A page read by machine is
   `machine_corroborated`; only the owner makes one `owner_confirmed`.
-- Apex work is gated: `docs/APEX-WORKFLOW.md` names the current gate, its
-  boundaries, and what is already built. The owner alone opens the next gate.
+- Apex work is planned on GitHub: issue #915 says what is free, taken or waiting.
+  Claim one issue before writing code. `docs/APEX-WORKFLOW.md` holds the gates,
+  their boundaries and what is already built.
 - `src/core/bookshelf.js`, `figureshelf.js`, `src/app/bookscreen.js`: the owner's textbook and its
   pictures on the iPad, from files `tools/apex_book.py` and `apex_figures.py` write (`docs/BOOK.md`). Never hand them to Apex.
 - `PRODUCT.md`: who the app is for and what wins a trade-off. `DESIGN.md`: the look
@@ -234,6 +235,8 @@ again. CI warns of an overlap or a missing claim and blocks nothing.
 | Physiology, Doppler | `src/core/circulation.js`, `physio.js`, `echo*.js`; `src/ui/echo*.js` | `circulation-pure`, `physio-pure`, `echo-kernel-pure`, `echo-cath-pure` |
 | Storage schema | `src/core/store.js`, `refstore.js`, `bankstore.js`, `refassets.js`, `progress.js`, `fsrs.js`, `backupcrypto.js`; `tests/storage-keys.json` | `store-pure`, `refstore-pure`, `progressdata-pure`, `store`, `backup` |
 | Apex evidence | `src/core/apexcontext.js`, `apextools.js`, `refassets.js` | `apexcontext-pure`, `apexctx-pure`, `refassets-pure`, `boundary` |
+| Apex textbook tutor | `tools/apex_api.py`, `apex_claims.py`, `apex_rag.py`, `apex_terms.py`, `apex_grounding.py` | `python -m unittest discover -s tests -p 'test_apex*.py'` |
+| Apex search, measures | `src/core/medicalterms.js`, `ranker.js`; `tools/apex_evaluate.py`, `apex_benchmark.py`; `tests/fixtures/apex-*/*` | `medicalterms-pure`, `apex-retrieval-pure`, `test_apex_benchmark.py` |
 | Test helpers | `tests/_engine.js`, `_render.js`, `_source.js`, `_deathnote.js`, `_isolate.js`, `_unmeasured.js` | every suite that requires it |
 | App shell | `app/systole.html` (then `tools/shell-map.js --write`) | `tools/shell-map.js --check`, pure suites |
 | Suite registry, CI | `scripts/verify.js`, `.github/workflows/verify*.yml` | `testpublic-pure`, `shard-pure`, `cichanges-pure`, `verify-stats` |
