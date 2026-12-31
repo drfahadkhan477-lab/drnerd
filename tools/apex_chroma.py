@@ -280,7 +280,11 @@ def open_snapshot(path, collection=None):
 
 def load_archive(path, collection=None, *, schema_only=False):
     with open_snapshot(path, collection) as snapshot:
-        return inspect_schema(snapshot) if schema_only else load_collection(snapshot)
+        if schema_only:
+            return inspect_schema(snapshot)
+        index = load_collection(snapshot)
+        index.pdf_sha256 = snapshot.metadata.get("pdf_sha256")
+        return index
 
 
 def main():

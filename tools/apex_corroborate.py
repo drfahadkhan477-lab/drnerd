@@ -19,17 +19,9 @@ from . import apex_claims
 from .apex_chroma import IndexProblem, open_snapshot
 from .apex_rag import page_fields
 from .apex_recover import _COLUMNS, _KEYS, _rows, read_annotations
-from .apex_structure import (chapter_map, label_lines, names_on_title, page_map, prose, read_pdf, table_rows, words)
+from .apex_structure import (chapter_map, digest as _digest, label_lines, names_on_title, page_map, prose, read_pdf, table_rows, words)
 
 EVIDENCE = ("text", "table", "figure")
-
-
-def _digest(path):
-    value = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1 << 20), b""):
-            value.update(block)
-    return value.hexdigest()
 
 
 def write_atomic(path, content):
