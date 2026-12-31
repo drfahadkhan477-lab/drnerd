@@ -526,12 +526,16 @@ def cells(line):
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
 
 
-def heads(lines):
-    """How many lines of a table stand above the first row that holds a value. At least the title and the line under it."""
+def first_value(lines):
+    """Which line of a table is the first row that holds a value, or 0 where none does."""
     # A heading in capitals can name a "95% CI".
     capitals = lambda line: all(cell.upper() == cell and len(re.findall(r"[A-Z]", cell)) > 3 for cell in cells(line) if cell)
-    first = next((i for i, line in enumerate(lines) if i and any(re.search(r"\d", cell) for cell in cells(line)[1:]) and not capitals(line)), 0)
-    return max(2, min(first, 6))
+    return next((i for i, line in enumerate(lines) if i and any(re.search(r"\d", cell) for cell in cells(line)[1:]) and not capitals(line)), 0)
+
+
+def heads(lines):
+    """How many lines of a table stand above the first row that holds a value. At least the title and the line under it."""
+    return max(2, min(first_value(lines), 6))
 
 
 def contradiction(claim, evidence, passage, span, heading="", table=False):

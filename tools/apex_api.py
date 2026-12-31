@@ -246,8 +246,9 @@ def _in_order(question, text, values):
 
 
 def _headings(lines):
-    """The heading rows of a table as cells. "TABLE 7 | Harbor counts" is its title, and names no column."""
-    return [apex_claims.cells(line) for line in lines[:apex_claims.heads(lines)] if "|" in line and not re.match(r"\W*table\s+\S*\d", line, re.I)]
+    """The heading rows of a table as cells. "TABLE 7 | Harbor counts" is its title, and names no column. Nor does the first row of values."""
+    return [apex_claims.cells(line) for line in lines[:min(apex_claims.heads(lines), apex_claims.first_value(lines) or len(lines))]
+            if "|" in line and not re.match(r"\W*table\s+\S*\d", line, re.I)]
 
 
 def _in_its_column(question, text, asked, claimed, lines, row):
@@ -260,7 +261,7 @@ def _in_its_column(question, text, asked, claimed, lines, row):
     # A heading row can go without a cell above the row names.
     fits = [[""] * (len(cells) - len(head)) + head for head in heads if len(head) in (len(cells), len(cells) - 1)]
     if not fits:
-        return not any(named & _stems(cell) for head in heads for cell in head)
+        return not any(named & _stems(line) for line in lines[:apex_claims.heads(lines)] if "|" in line and line != lines[row])
     words = [set().union(*(_stems(head[i]) for head in fits)) for i in range(len(cells))]
     told = [len(named & (words[i] - set.intersection(*(words[k] for k in values)))) for i in range(len(cells))]
     best = max(told[i] for i in values)
@@ -287,8 +288,8 @@ def _in_its_part(asked, lines, row):
 def _share_columns(lines, row):
     """The columns of a row that stand under a heading in per cent, so that a claim may write 76% for 76."""
     top, cells = lines[:apex_claims.heads(lines)], apex_claims.cells(lines[row])
-    if "%" not in " ".join(top):
-        return set()
+    if not re.search(r"(?<!\d)%", " ".join(top)):
+        return set()                    # "harbors above 50%" is no unit
     heads = _headings(lines)
     fits = [[""] * (len(cells) - len(head)) + head for head in heads if len(head) in (len(cells), len(cells) - 1)]
     if not any("%" in cell for head in fits for cell in head):
@@ -308,14 +309,33 @@ def _signs_stand(question, text, signed, lines, row):
     fits = [[""] * (len(cells) - len(head)) + head for head in _headings(lines) if len(head) in (len(cells), len(cells) - 1)]
     names = [{w for head in fits for w, _ in words(head[i])} for i in range(len(cells))]
     own = {i: names[i] - set().union(*(names[k] for k in range(1, len(cells)) if k != i)) for i in range(1, len(cells))}
-    def named(said, before):
-        return [i for w, at in words(said) if at < before for i in own if w in own[i]]
+    named = lambda said: [(at, i) for w, at in words(said) for i in own if w in own[i]]
     line = text.translate(_ON_LINE)
-    for m in _NUMBER.finditer(line):
-        if m[0].endswith("%") and m[0].lstrip("+")[:-1] in signed:
-            column = named(line, m.start())[-1:] or named(line, len(line))[:1] or named(question, len(question))
-            if not column or set(column) & bare:
-                return False
+    found = named(line)
+    if not found:
+        asked = {i for _, i in named(question)}
+        return bool(asked) and not asked & bare
+    # Names and then their values, or values and then their names: "50 for the count and 50% for the change".
+    said = sorted(found + [(m.start(), m[0].lstrip("+")) for m in _NUMBER.finditer(line) if m[0].strip("+%") in _numbers(lines[row])], key=lambda item: item[0])
+    said = [item for _, item in said]
+    if isinstance(said[0], str):
+        said.reverse()
+    groups = []
+    for item in said:
+        if isinstance(item, int):
+            if not groups or groups[-1][1]:
+                groups.append(([], []))
+            if item not in groups[-1][0]:
+                groups[-1][0].append(item)
+        elif groups:
+            groups[-1][1].append(item)
+        elif item.endswith("%"):
+            return False                # no column is named for it
+    for columns, numbers in groups:
+        pairs = [(columns[0], n) for n in numbers] if len(columns) == 1 else list(zip(columns, numbers)) if len(columns) == len(numbers) else [
+            (i, n) for i in columns for n in numbers]
+        if any(n.endswith("%") and n[:-1] in signed and i in bare for i, n in pairs):
+            return False
     return True
 
 
