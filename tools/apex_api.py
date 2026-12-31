@@ -255,18 +255,36 @@ def _in_its_column(question, text, asked, claimed, lines, row):
     """Whether the claimed numbers can stand where the claim says. Only columns that its words tell apart are checked."""
     cells = apex_claims.cells(lines[row])
     values = [i for i in range(1, len(cells)) if _numbers(cells[i])]
-    if len(values) < 2 or not claimed:
+    if len(cells) < 3 or not claimed:
         return True
     named, heads = asked - _stems(cells[0]), _headings(lines)
     # A heading row can go without a cell above the row names.
     fits = [[""] * (len(cells) - len(head)) + head for head in heads if len(head) in (len(cells), len(cells) - 1)]
     if not fits:
-        return not any(named & _stems(line) for line in lines[:apex_claims.heads(lines)] if "|" in line and line != lines[row])
+        return len(values) < 2 or not any(named & _stems(line) for line in lines[:apex_claims.heads(lines)] if "|" in line and line != lines[row])
+    # "amber | 20 mg | 30 mg |" under three headings: the last pipe can close the row or hold an empty cell, and the columns would
+    # move by one. Another row of this width that ends in a value says that the cell is there.
+    if not cells[-1] and not any(len(head) == len(cells) for head in heads) and not any(
+            len(other) == len(cells) and other[-1] for other in map(apex_claims.cells, lines[apex_claims.first_value(lines):])):
+        return not any(named & _stems(cell) for head in heads for cell in head)
     words = [set().union(*(_stems(head[i]) for head in fits)) for i in range(len(cells))]
-    told = [len(named & (words[i] - set.intersection(*(words[k] for k in values)))) for i in range(len(cells))]
-    best = max(told[i] for i in values)
-    there = set().union(*(_numbers(cells[i]) for i in values if told[i] == best), _numbers(cells[0])) if best else _numbers(lines[row])
-    tied = {i: (words[i], _numbers(cells[i])) for i in values if best and told[i] == best}
+    def told(columns):
+        shared = set.intersection(*(words[k] for k in columns))
+        return {i: len(named & (words[i] - shared)) for i in columns}
+    if claimed - _numbers(cells[0]):
+        # A column with no number can be the one that the words name best. Unless the claim also says what
+        # stands there, its number is another column's.
+        every = told(range(1, len(cells)))
+        most = max((every[i] for i in values), default=0)
+        numbered = set().union(*(_stems(cells[i]) for i in values))
+        if any(every[i] > most and not (_stems(cells[i]) - numbered) & _stems(text) for i in every if i not in values):
+            return False
+    if len(values) < 2:
+        return True
+    score = told(values)
+    best = max(score.values())
+    there = set().union(*(_numbers(cells[i]) for i in values if score[i] == best), _numbers(cells[0])) if best else _numbers(lines[row])
+    tied = {i: (words[i], _numbers(cells[i])) for i in values if best and score[i] == best}
     return claimed <= there and (len(tied) < 2 or _in_order(question, text, tied))
 
 
