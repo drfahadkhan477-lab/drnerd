@@ -374,7 +374,8 @@ _HELPS = "is|are|was|were|be|been|did|does|do|has|have|had|can|could|may|might|s
 
 _LEAD = re.compile(r"(^|[.;\n]\s*)((?:for|in|with|among|during|after|before)\b[^,.;:()\n]*),", re.I)
 _WHEN = set("when where while until unless because if".split())
-_STOPS = _WHEN | set("for with during after before and".split())
+# The last word of the name, where no word before it can be a verb and nothing but the name follows.
+_NEED = re.compile(r"\bwithout the need (?:for|of) (?:(?![\w-]*(?:s|ed)\b)[\w-]+ ){0,4}([\w-]+)(?=\s*(?:[.,;:()]|$|(?:" + "|".join(sorted(_WHEN)) + r")\b))", re.I)
 
 
 def denied(text):
@@ -382,31 +383,27 @@ def denied(text):
 
     After "did not" or "is not" the whole clause is denied, and its words can change places ("X did not improve Y",
     "Y was not better with X"). So only the words next to that "not" count, and the rest of its clause is left open.
-    So are the later words of one long name after "no" or "without": "without confirmatory cardiac tissue biopsy".
     """
     no, yes = set(), set()
     text = re.sub(r"\((?:\d|[a-z])\)\s*", "", text)                # the "(1)" of a list is no bracket
     text = _LEAD.sub(r"\1\2", text)                              # "For patients with a valve, it is not advised" is one clause
-    text = re.sub(r"\bwithout the need (?:for|of)\b", "without", text, flags=re.I)
+    text = _NEED.sub(r"without \1", text)                         # "without the need for confirmatory tissue biopsy"
     text = re.sub(r"\bnot unrelated\b", "related", text, flags=re.I)
+    text = re.sub(r"\bnot (?:caused by|(?:due|related|attributable) to)\b", "unrelated to", text, flags=re.I)
     # "No enhancement or mid-wall enhancement" denies the first kind and gives a second.
     text = re.sub(r"\bno (\w+) or (?=(?:\w+[\s-]){1,2}\1\b)", r"no \1, ", text, flags=re.I)
     for clause in re.split(r"[.;:,()\n]|\b(?:but|whereas|although|while)\b", text, flags=re.I):
-        since, open_, named = 9, re.search(rf"\b(?:{_HELPS})\s+(?:not|never)\b|\bcannot\b|n[\u2019']t\b", clause, re.I), False
+        since, open_ = 9, re.search(rf"\b(?:{_HELPS})\s+(?:not|never)\b|\bcannot\b|n[\u2019']t\b", clause, re.I)
         for word in re.findall(r"[a-z\u2019']+", clause.casefold()):
             if word in ("not", "never", "cannot", "without", "no", "nor", "absence", "lack", "lacks", "lacked", "lacking", "unrelated") or word.endswith(("n't", "n\u2019t")):
-                since, named = 0, True
+                since = 0
                 continue
-            if word in _STOPS or re.fullmatch(_HELPS, word):
-                named = False
             if word in _WHEN and since:
                 since = max(since, 2)            # "without a biopsy when applied well" denies no applying
             if len(word) > 2 and word not in _LITTLE:
                 since += 1
-                if since <= 2:
-                    no.add(word[:6])
-                elif not open_ and not (named and since <= 5):
-                    yes.add(word[:6])
+                if since <= 2 or not open_:
+                    (no if since <= 2 else yes).add(word[:6])
     return no, yes
 
 

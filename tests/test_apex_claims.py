@@ -190,6 +190,7 @@ class Claims(unittest.TestCase):
         edge = "Copper harbors have either no uptake, edge uptake, or other patterns."
         decide = "If use remains uncertain, it is reasonable to use testing in the decision to withhold, postpone, or initiate amber."
         self.outcomes([("Violet fever is not caused by clots.", "Violet fever is unrelated to clots."),
+                       ("Violet fever is a loss of rhythm not caused by acute harbor clots.", "A loss of rhythm unrelated to acute harbor clots is called violet fever."),
                        ("Amber is advised if there are no clots, shock or late arrival.", listed),
                        ("Amber is not recommended for copper valves.", valve),
                        ("Lantern fever can be found by blood tests without a biopsy when applied well.", biopsy),
@@ -198,9 +199,12 @@ class Claims(unittest.TestCase):
                        ("Testing is reasonable when the use of amber is uncertain.", decide)], False)
         self.outcomes([("Violet fever is related to clots.", "Violet fever is unrelated to clots."),
                        ("Violet fever is not unrelated to clots.", "Violet fever is unrelated to clots."),
+                       ("Violet fever is not caused by clots.", "Violet fever is caused by clots."),
                        ("Amber is advised if there is a clot or shock.", listed), ("Amber is recommended for copper valves.", valve),
                        ("Lantern fever can be found by biopsy without blood tests.", biopsy),
                        ("A slow pump is not when the rate fails to rise.", "A slow pump is when the rate fails to rise."),
+                       ("Amber without fever lowers pressure.", "Amber without fever does not lower pressure."),
+                       ("Amber without the need for fever lowers pressure.", "Amber without the need for fever does not lower pressure."),
                        ("Amber is used in clots.", "Amber is used after excluding clots."), ("Amber is used for fever.", "Amber is used for fever following exclusion of clots."), ("Copper harbors have no edge uptake.", "Copper harbors have no uptake or edge uptake."),
                        ("Amber was given without fever or chills.", "Amber was given without fever but with chills."),
                        ("Amber is not used in fever but is used in block.", "Amber is not used in block but is used in fever."),

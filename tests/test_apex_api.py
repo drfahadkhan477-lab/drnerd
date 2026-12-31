@@ -485,6 +485,14 @@ class Ask(unittest.TestCase):
                                        ("What late problems follow repair of copper harbor?", "Common problems include violet leak.", False)):
             with self.subTest(claim, question=question):
                 self.assertEqual(_problem(question, Claim(ref=1, evidence=quoted, text=claim), [table]) is None, right)
+        # With a title of one line, the second line is an entry. Its words are no title, and no two entries make a third.
+        short = replace(table, text="TABLE 6 | Common problems after repaired lantern harbor\nAmber overload\nViolet leak\nGreen fever")
+        for claim, evidence, right in (("Common problems include violet leak.", "Violet leak", True), ("Common problems include violet overload.", "Violet leak", False),
+                                       ("Common problems include amber overload and violet leak.", "Violet leak", False),
+                                       ("Common problems include violet overload.", quoted, False), ("Common problems include amber leak and violet overload.", quoted, False),
+                                       ("Common problems include amber overload and violet leak.", quoted, True)):
+            with self.subTest(claim, evidence=evidence):
+                self.assertEqual(_problem("What problems follow repair of lantern harbor?", Claim(ref=1, evidence=evidence, text=claim), [short]) is None, right)
 
     def test_an_answer_that_contradicts_itself_or_has_no_value_is_withheld(self):
         """Each claim stands in its passage, and the simulated model approves both."""

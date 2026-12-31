@@ -412,19 +412,23 @@ def _on_its_row(question, claim, hit, plain, span):
                 and _signs_stand(question, claim.text, signed, lines, at) and _in_its_part(asked, lines, at) and _own_values(claim, plain, lines, at, hit.heading)):
             return True
         start = end + 1
-    return not claimed and _in_its_list(subject, claim, lines, plain, span, around)
+    return not claimed and _in_its_list(subject, claim, lines, plain, span, hit.heading)
 
 
-def _in_its_list(subject, claim, lines, plain, span, around):
-    """A table without columns is a list, and its title says of what. The claim may only name what the quoted lines hold."""
+def _in_its_list(subject, claim, lines, plain, span, heading):
+    """A table without columns is a list, and its title says of what. The claim may only name quoted lines, each as it stands."""
     first = plain.count("\n", 0, span[0])
     title = _stems(" ".join(lines[:2]))
     if first < 1 or any("|" in line for line in lines[1:]) or not subject & title or not all(
             any(t.startswith(w[:5]) for t in title) for w in subject - _LIST_WORDS):
         return False
+    # The second line can end the title or be the first entry. Only what the question names of it is taken for title.
+    around = _stems(f"{lines[0]} {heading}") | _stems(lines[1]) & subject
     said = _stems(claim.text)
-    own = said - around
-    return bool(own) and _within(said & subject, around) and _within(own - _LIST_WORDS, _stems(plain[slice(*span)]))
+    own = said - around - _LIST_WORDS
+    # "Violet overload" is in no line of "amber overload" and "violet leak".
+    whole = [line for line in plain[slice(*span)].split("\n") if line.strip() and f" {_normalized(line)} " in f" {_normalized(claim.text)} "]
+    return bool(own) and _within(said & subject, around) and own <= _stems(" ".join(whole))
 
 
 _LIST_WORDS = _stems("include includes including common are listed lists list several these such problem problems issue issues feature features cause causes "
