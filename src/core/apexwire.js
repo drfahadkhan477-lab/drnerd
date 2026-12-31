@@ -163,15 +163,17 @@ function toGeminiContents(wire){
    Only values every model of a family takes are sent: Gemini 3 and later take
    thinkingLevel 'low' and 'high' ('minimal' and 'medium' are refused by some);
    2.5 takes a thinkingBudget, and 2.5 Pro cannot turn thinking off, so its
-   floor is 128. A middle-tier turn, or a model not named here, sends nothing
-   and keeps the model's own default. */
+   floor is 128. A deep 2.5 turn may think with half of the 4,096 tokens that
+   geminiturn.js asks for, which leaves the answer the rest. A middle-tier
+   turn, or a model not named here, sends nothing and keeps the model's own
+   default. */
 function geminiThinking(tierName,model){
   const id=String(model||'').toLowerCase(), m=/^gemini-(\d+)(?:\.(\d+))?/.exec(id);
   if(!m||(tierName!=='small'&&tierName!=='deep')) return null;
   const major=Number(m[1]), minor=Number(m[2]||0);
   if(major>=3) return {thinkingLevel:tierName==='small'?'low':'high'};
   if(major===2&&minor===5){
-    if(tierName==='deep') return {thinkingBudget:4096};
+    if(tierName==='deep') return {thinkingBudget:2048};
     return {thinkingBudget:/-pro/.test(id)?128:0};
   }
   return null;

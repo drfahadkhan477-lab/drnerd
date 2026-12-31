@@ -94,11 +94,12 @@ class Claims(unittest.TestCase):
                        ("Wait twenty-four hours.", "Wait 48 hours."), ("Treat for one and a half hours.", "Treat for 3 hours."),
                        ("Wait for a week.", "Wait for 3 weeks."), ("Give one hundred fifty mg.", "Give 300 mg."),
                        ("Two leads show it.", "It shows in 3 leads."), ("The rate rises threefold.", "The rate rises twofold."),
-                       ("A third of patients respond.", "Half of patients respond.")], True)
+                       ("A third of patients respond.", "Half of patients respond."),
+                       ("A third of patients respond.", "37% of patients respond."), ("Treat for eight days.", "Treat for 7 days.")], True)
         self.outcomes([("Treat for twelve months.", "Treat for 12 months."), ("Treat for two days.", "Treat for 48 hours."),
                        ("Repeat after one year.", "Repeat after a year."), ("One cause is a clot.", "Causes are a clot and air."),
                        ("One of the leads is flat.", "Of 3 leads, the last is flat."), ("It has two stages.", "It has an early and a late stage."),
-                       ("About a third of patients respond.", "About 35% of patients respond."),
+                       ("About a third of patients respond.", "About 35% of patients respond."), ("A third of patients respond.", "36% of patients respond."),
                        ("Half of patients respond.", "About 50% of patients respond.")], False)
 
     def test_what_a_value_is_per_stays_with_it(self):
@@ -122,6 +123,7 @@ class Claims(unittest.TestCase):
         self.outcomes([("Give 5 mg once daily.", "Give 5 mg twice daily."), ("Give 5 mg daily.", "Give 5 mg BID."), ("Give 5 mg daily.", "Give 5 mg weekly."),
                        ("Give 5 mg every 12 hours.", "Give 5 mg every 8 to 12 days."), ("Give 5 mg every day.", "Give 5 mg every other day."),
                        ("Give a daily dose of 5 mg.", "Give 5 mg twice daily."), ("Repeat it monthly.", "Repeat it annually."),
+                       ("Give 5 mg every 8 hours.", "Give 5 mg every 9 hours."), ("Give 5 mg every 8 days.", "Give 5 mg every 7 days."),
                        ("Give 5 mg twice daily.", "Give 5 mg."), ("Warfarin is given at 5 mg twice daily.", both)], True)
         self.outcomes([("Give 5 mg two times a day.", "Give 5 mg twice daily."), ("Give 5 mg every day.", "Give 5 mg once daily."), ("Give 5 mg daily.", "Give 5 mg/day."),
                        ("Repeat it annually.", "Repeat it every 12 months."), ("It is a loss of 5% of weight in a year.", "It is a loss of 5% of weight in the past year."), ("Repeat it every 6 months.", "Repeat it at 6-month intervals."),
