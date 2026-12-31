@@ -63,7 +63,8 @@ retrieval change.
   to the opposite passage; the right page was read from the index under test; and topic, kind, commit and inputs were left out of the report. It adds
   an invented benchmark that runs without the book. A report with no `measured` part comes from before it: do not use one as a baseline.
 - **Harder cases for the app's own search** are in its benchmark too, beside the first set, which guards against loss.
-- **Still missing:** the owner's private run on the repaired measures. `tools/apex_evaluate.py --check` says first which questions to mend.
+- **The owner's private run on the repaired measures is made** (#916), and accepted on 31 December 2026 as a retrieval baseline, not as proof of clinical
+  accuracy. Before another run, `tools/apex_evaluate.py --check` says which questions to mend.
 - **In this order:** (a) the repairs and the invented benchmark, which any session can do; (b) the owner's private questions, run by the
   owner and reported in counts; (c) live answers from Gemini, closed until the owner sets a key and a request limit.
 - **Done when:** the same inputs give the same scores twice; an injected ranking fault, a missing "not" passage and a wrong page each lower the score meant to
