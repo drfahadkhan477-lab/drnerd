@@ -272,7 +272,7 @@ function build(env) {
     const f = at('[data-sim="freeze"]'); f.setAttribute('aria-pressed', String(sim().frozen)); f.innerHTML = freezeHtml(sim().frozen, page.env.icon);
     spoken = ''; measure(); if (sizes) sizes.observe(screen); if (sight) { sight.observe(canvas); sight.observe(body.canvas); } wake();
   }
-  function detach() { stop(); if (sizes) sizes.disconnect(); if (sight) sight.disconnect(); if (canvas.parentNode) canvas.parentNode.removeChild(canvas); if (body.canvas.parentNode) body.canvas.parentNode.removeChild(body.canvas); host = room = null; scan.fit(null, box); glide = null; }
+  function detach() { stop(); if (sizes) sizes.disconnect(); if (sight) sight.disconnect(); if (canvas.parentNode) canvas.parentNode.removeChild(canvas); if (body.canvas.parentNode) body.canvas.parentNode.removeChild(body.canvas); host = room = null; scan.fit(null, box); box = { w: 0, h: 0, dpr: 1 }; glide = null; }   // the size goes with the large film, so the same size makes it again
 
   /* ── the hand ── */
   const fingers = new Map(); let sliding = false, twist = null;

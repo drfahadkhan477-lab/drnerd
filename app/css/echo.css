@@ -414,8 +414,6 @@ body.on-echo .ai-fab{width:50px;min-width:0;padding:0;justify-content:center;fon
   .sim-room{height:300px;flex:none}
   /* The Apex circle stands over the machine's last row when the page is at its top. */
   .sim-machine .sim-keys,.sim-patient .sim-bar{padding-right:3.25rem}
-  .sim-patient .sim-bar{flex-wrap:wrap}
-  .sim-patient .sim-name{min-width:48px}
   .sim-keys .sim-sites{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .sim .sim-rig .sim-sites .echo-key:nth-child(3){border-left:0}
   .sim .sim-rig .sim-sites .echo-key:nth-child(n+3){border-top:1px solid var(--echo-stroke)}
@@ -473,11 +471,10 @@ body.on-echo .ai-fab{width:50px;min-width:0;padding:0;justify-content:center;fon
   .echo-console .echo-expand span{display:none}
   .echo-studio>.sb-back{float:left;margin-right:var(--s3)}
   .echo-studio .page-head{display:flex;align-items:center;min-height:44px}
+  /* Beside the space left for Apex the patient's keys need the row: on two rows they push the patient off the screen
+     that holds the machine. The section is still named Patient for a screen reader. */
+  .sim-patient .sim-name{display:none}
   .sim .sim-bar .echo-key{padding:var(--s1) var(--s2)}
-}
-@media(min-width:1000px) and (orientation:landscape){
-  #shell:not(.ai-open) .echo-studio>.sb-back{grid-column:2;grid-row:1;justify-self:end}
-  #shell:not(.ai-open) .echo-studio>.page-head{grid-column:1;grid-row:1;align-self:center}
 }
 
 /* Expanded scan. Use the same canvas and transport in the dialog so every control keeps its state. */

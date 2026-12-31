@@ -283,12 +283,15 @@ const HELPERS = () => {
     await page.evaluate(() => document.querySelector('[data-echo-tab="calculator"]').click()); await quiet(page); await page.evaluate(() => document.querySelector('[data-echo-tab="reference"]').click()); await quiet(page);
     const freed = await page.evaluate(async () => { const a = __echo.st().t; await __echo.wait(500); return { moved: +(__echo.st().t - a).toFixed(2), playing: __echo.st().playing }; });
     ok('a tab changed with a finger still on the picture lets it go: come back to, it is playing', under && freed.playing && freed.moved > 0.1, J([under, freed]));
+    const film = () => page.evaluate(() => EchoControls.view().film.width), sharp = await film();
     await page.evaluate(() => goLabs()); await onScreen(page, 'home', { marker: '#homePage2' }); await quiet(page);
     const home = await page.evaluate(() => ({ drawing: __echo.st().drawing, canvas: document.querySelectorAll('canvas.echo-canvas').length }));
     ok('on another screen there is no canvas and no frame', !home.drawing && home.canvas === 0, J(home));
     await echo(page);
     const back = await st(page);
     ok('come back to, it is the heart that was left, and playing', back.shown.id === 'hcm' && back.playing && await until(page, () => __echo.st().drawing), back.shown.id);
+    const again = await film();
+    ok('and the scan is as fine as it was left, at the same size of screen', sharp > 480 && again === sharp, J([sharp, again]));
     await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
     const hidden = await page.evaluate(async () => { await __echo.wait(250); return { drawing: __echo.st().drawing, playing: __echo.st().playing }; });
     ok('hidden, it asks for no frame, though it has not been stopped', !hidden.drawing && hidden.playing, J(hidden));
