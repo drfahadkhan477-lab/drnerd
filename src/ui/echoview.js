@@ -444,7 +444,9 @@ function create(env) {
     if (!host) { if (env.reduced()) playing = false; else sweep = 0; }     // the first picture, and the first after another screen: swept in, or still where that was asked for since
     drop(); host = el; seen = true; el.appendChild(canvas); idle(); measure(); if (sizes) sizes.observe(el); if (sight) sight.observe(canvas); dirty = true; wake();
   }
-  function detach() { sequence = motion = null; if (ruler) calipers(false); drop(); if (raf) win.cancelAnimationFrame(raf); raf = 0; if (sizes) sizes.disconnect(); if (sight) sight.disconnect(); host = null; scan.fit(null, box); if (canvas.parentNode) canvas.parentNode.removeChild(canvas); }
+  /* The large film is let go with the screen, and the size it was made for with it: come back to at the same size, it is made again. */
+  function letGo() { scan.fit(null, box); box = { w: 0, h: 0, dpr: 1 }; }
+  function detach() { sequence = motion = null; if (ruler) calipers(false); drop(); if (raf) win.cancelAnimationFrame(raf); raf = 0; if (sizes) sizes.disconnect(); if (sight) sight.disconnect(); host = null; letGo(); if (canvas.parentNode) canvas.parentNode.removeChild(canvas); }
 
   /* ── the finger ── */
   let grip = null;
@@ -461,7 +463,7 @@ function create(env) {
     if (!grip || e.pointerId !== grip.id) return; const tapped = !grip.moved && e.type === 'pointerup'; grip = null; if (held) { held = false; idle(); dirty = true; wake(); } else if (tapped) play(!playing); };
   canvas.addEventListener('pointerup', let_go); canvas.addEventListener('pointercancel', let_go);
 
-  return { canvas, calipers, snapshot, attach, detach, show, play, seek, stop, state, speed(n) { speed = n; tell(); } };
+  return { canvas, film, calipers, snapshot, attach, detach, show, play, seek, stop, state, speed(n) { speed = n; tell(); } };
 }
 
 root.EchoView = { create, scanFilm, MORPH, SWEEP, SPLIT };

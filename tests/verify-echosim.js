@@ -211,11 +211,14 @@ const HELPERS = () => {
   {
     const kept = await page.evaluate(async () => { __sim.press('mode', '2d'); __sim.dial('tilt', 17); await __sim.rest(); const a = __sim.st().pose; document.querySelector('[data-echo-disease="mr"]').click(); await __sim.wait(120); await __sim.rest(); const b = __sim.st().pose; return { a: [a.x, a.y, a.rotate, a.tilt], b: [b.x, b.y, b.rotate, b.tilt], name: document.querySelector('.sim-bar b').textContent, n: document.querySelectorAll('.sim canvas').length }; });
     ok('another diagnosis is another heart under the same probe, on the same two canvases', J(kept.a) === J(kept.b) && kept.a[3] === 17 && /regurgitation/i.test(kept.name) && kept.n === 2, J(kept));
+    const film = () => page.evaluate(() => EchoSimUI.view().film.width), sharp = await film();
     await tab(page, 'calculator');
     const gone = await page.evaluate(async () => { const f = __sim.st().frames; await __sim.wait(400); return { frames: __sim.st().frames - f, running: __sim.st().running }; });
     ok('on another tab it asks for no frame', gone.frames === 0 && !gone.running, J(gone));
     await tab(page, 'sim'); const back = await page.evaluate(async () => { await __sim.rest(); const s = __sim.st(); return { tilt: s.pose.tilt, running: s.running, n: document.querySelectorAll('.sim canvas').length }; });
     ok('and come back to, the probe is where it was left', back.tilt === 17 && back.running && back.n === 2, J(back));
+    const again = await film();
+    ok('and the scan is as fine as it was left, at the same size of screen', sharp > 480 && again === sharp, J([sharp, again]));
     const hid = await page.evaluate(async () => { const set = v => { Object.defineProperty(document, 'hidden', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }; set(true); const f = __sim.st().frames; await __sim.wait(300); const n = __sim.st().frames - f; set(false); await __sim.wait(300); return { hidden: n, after: __sim.st().frames - f }; });
     ok('a hidden page draws nothing, and draws again when it is seen', hid.hidden === 0 && hid.after > 0, J(hid));
   }
