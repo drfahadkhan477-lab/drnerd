@@ -437,12 +437,14 @@ def main():
             modes = {name: mode for name, mode in modes.items() if name[0] in args.modes}
         report = dict(measured=identity(index, questions), cold_start=cold, reranker=args.reranker, second=args.second, reranked=args.keep,
                       min_score=args.min_score, passages_the_model_reads=args.passages)
-        for name, (searched, search) in modes.items():
-            deeper.best = {}
-            # What an earlier search had read would make this one look quicker.
+        def afresh():
+            """What an earlier part had read would make the next one look quicker."""
             for kept in (deeper.rerank, second):
                 if kept:
                     kept.read.clear()
+        for name, (searched, search) in modes.items():
+            deeper.best = {}
+            afresh()
             rows = ranking(searched, questions, search)
             report[name] = dict(summary(rows), **parts(rows))
             # What the score alone does, on questions the book answers and on those it should not.
@@ -459,6 +461,7 @@ def main():
         report["peak_memory_mb"] = memory()
         if args.model:
             from fastapi.testclient import TestClient
+            afresh()
             taken, chosen = Counter(), []
             for item in questions:
                 taken[item["kind"]] += 1

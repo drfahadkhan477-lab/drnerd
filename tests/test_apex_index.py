@@ -194,6 +194,47 @@ class Evaluation(unittest.TestCase):
         self.assertEqual([sum(best[str(n)] < least for n in range(20)) for least in got], [0, 0, 1, 2, 4, 8])
         self.assertEqual(spread({"0": -1.5}, asked[:1], 0.0), [-1.5, 0.0])
 
+    def test_the_whole_command_reads_afresh_for_each_time_it_reports(self):
+        import io
+        import json
+        import sys
+        import types
+        from contextlib import redirect_stdout
+        from unittest import mock
+        import tools
+        from tools import apex_api, apex_evaluate
+        from tools.apex_rag import HybridIndex
+        chunks = apex_index.to_chunks(FOUND, "Synthetic library", "abc")
+        asked = [dict(question="Which amber?", topic="a", kind="k", gold=dict(chapters=[3], must=["Amber"], anywhere=True)),
+                 dict(question="Which violet?", topic="a", kind="k", gold=None)]
+        read = []
+        class Model:
+            def __init__(self, *_): pass
+            def draft(self, question, hits): return {"claims": []}
+            def verify(self, *_): return {"supported": True}
+        def reranker(name, keep=20):
+            def score(question, held):
+                read.append((name, question))
+                return [1.0] * len(held)
+            return score
+        stand_in = types.SimpleNamespace(ARTICLE="x", query_encoder=lambda: lambda q: [1.0, 0.5], reranker=reranker)
+        index = HybridIndex(chunks, vectors=[[1.0, i] for i in range(len(chunks))], encoder="x")
+        def run(*more):
+            read.clear()
+            said = io.StringIO()
+            with mock.patch.dict(sys.modules, {"tools.apex_medcpt": stand_in}), mock.patch.object(tools, "apex_medcpt", stand_in, create=True), \
+                    mock.patch.object(apex_api, "load_index", lambda *a, **k: index), mock.patch.object(apex_api, "Ollama", Model), \
+                    mock.patch.object(apex_evaluate, "load_questions", lambda path: asked), \
+                    mock.patch.object(sys, "argv", ["x", "index.zip", "q.json", "--second", "two", "--reranker", "one", *more]), redirect_stdout(said):
+                self.assertEqual(apex_evaluate.main(), 0, said.getvalue())
+            return json.loads(said.getvalue()), {name: sum(q == asked[0]["question"] and n == name for n, q in read) for name in ("one", "two")}
+        self.assertEqual(run("--modes", "E")[1], dict(one=1, two=1))
+        report, times = run("--modes", "E", "--limits", "0", "2")
+        self.assertEqual(times, dict(one=1, two=1))                          # a limit asks no reranker
+        self.assertEqual([r["keyed_with_evidence"] for r in report["E_medical_reranked"]["limits"]], [1, 0])
+        self.assertEqual(run("--modes", "DE")[1], dict(one=2, two=1))        # D and E are timed apart
+        self.assertEqual(run("--modes", "E", "--limits", "--model", "invented")[1], dict(one=2, two=2))     # and so are the answers
+
     def test_the_score_gate_counts_each_kind(self):
         rerank = Best(lambda question, chunks: [len(question), 0])
         for question in ("abc", "abcdef", "ab"):
