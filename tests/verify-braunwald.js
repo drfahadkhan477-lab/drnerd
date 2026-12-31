@@ -191,7 +191,9 @@ specific haemodynamic finding.
   const sysText = flat(systemText(groundedReq));
   ok('a request was captured', !!groundedReq);
   ok('Grounded requests treat values covered by a rule as answered without a refusal',
-     sysText.includes('strict and inclusive limits') && sysText.includes('Do not claim the notes lack coverage for a value the rule covers'));
+     sysText.includes('strict and inclusive limits') && sysText.includes('Start with the conclusion') &&
+     sysText.lastIndexOf('Never combine a blanket refusal') > sysText.lastIndexOf('<<</NOTE-') &&
+     sysText.includes('<<</NOTE-'));
   ok('the prohibition is in the system prompt', /GROUNDED MODE IS ON/.test(sysText));
   ok('it is told not to supplement from its own knowledge',
      /Do not supplement them from your own knowledge/.test(sysText));

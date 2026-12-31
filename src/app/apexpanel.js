@@ -350,11 +350,15 @@ function sendApproved(text,explainOnly,env){
   env.aiBusy=true; env.buildAI();
   // Keep the instruction outside the fenced notes and the saved conversation.
   const coverage=env.AI_GROUNDED && extra.hits.length
-    ? '\n\nApply an explicit rule to the value asked about, respecting strict and inclusive limits, units and exceptions. '+
-      'Do not claim the notes lack coverage for a value the rule covers. Cite the rule and give its conclusion. '+
-      'If coverage is partial, identify only the unsupported parts. A related note alone does not establish an answer.'
+    ? `\n\nBefore writing, decide which of these cases applies using the supplied notes.
+A rule directly answers a question when it applies to the stated facts, even if the notes do not repeat the question verbatim. Check units, exceptions, strict and inclusive limits. Equality satisfies <= and >= but fails < and >.
+- If notes conflict, cite both positions and leave the disagreement unresolved.
+- If the notes answer the question, give a direct answer. Start with the conclusion (Yes or No for a yes/no question), then cite the deciding rule and any stated next step.
+- For partial evidence, give the supported answer and identify only the unsupported parts.
+- If no part is supported, use the prescribed refusal. A related topic alone is insufficient.
+Never combine a blanket refusal with an answer to the same question.`
     : '';
-  env.streamReply(q,hist,coverage+extra.text,explainOnly);
+  env.streamReply(q,hist,extra.text+coverage,explainOnly);
 }
 
 function ask(prompt,env){
