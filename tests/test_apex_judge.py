@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import unittest.mock
 
 from tools import apex_judge as judge
 from tools.apex_chroma import IndexProblem
@@ -51,6 +52,16 @@ class Sheet(unittest.TestCase):
         # The same words with another source are another answer.
         other = [dict(ALPHA[0], citations=[dict(CITED, page_label="6")]), *ALPHA[1:]]
         self.assertEqual(sum(r["question"] == "amber?" for r in made(alpha=ALPHA, other=other)[0]), 2)
+
+    def test_a_table_and_the_text_beside_it_are_two_sources(self):
+        def cites(**more):
+            return [dict(ALPHA[0], citations=[dict(CITED, **more)])]
+        table = dict(content_type="table", table_id="T1", figure_id=None)
+        for other in (dict(content_type="text", table_id=None), dict(table, table_id="T2"), dict(content_type="figure", figure_id="F1")):
+            with self.subTest(other=other):
+                rows, _ = made(alpha=cites(**table), beta=cites(**other))
+                self.assertEqual(len({r["sources"] for r in rows}), 2)
+        self.assertEqual(len(made(alpha=cites(**table), beta=cites(**table))[0]), 1)
 
     def test_some_answers_come_twice_and_the_first_counts(self):
         rows, key = made(again=.4)
@@ -154,6 +165,23 @@ class Files(unittest.TestCase):
         self.assertEqual((code, got["error"]), (1, "Write yes, no or nothing in: 2 (correct)"))
         self.fill(lambda r: dict(item="99") if r["item"] == "2" else {})
         self.assertIn("a row is missing", self.run_main("score", self.at / "blind")[1]["error"])
+
+    def test_a_place_for_the_replies_is_ready_before_the_first_question(self):
+        questions = self.at / "questions.json"
+        questions.write_text(json.dumps([dict(question="amber?", kind="lookup", topic="colours", gold=None)]), encoding="utf-8")
+        asked = []
+
+        def ask(held, server):
+            asked.append(target.parent.is_dir())
+            return [reply("amber?", "Warm. [1]")]
+        target = self.at / "new" / "judge" / "a.json"
+        with unittest.mock.patch.object(judge, "ask", ask):
+            self.assertEqual(self.run_main("ask", questions, target), (0, dict(questions=1, answered=1)))
+            self.assertEqual(len(judge.replies(target)), 1)
+            before = target.read_bytes()
+            code, got = self.run_main("ask", questions, target)
+        self.assertEqual((code, got["error"], target.read_bytes()), (1, "a.json is already there, and is not overwritten", before))
+        self.assertEqual(asked, [True])                         # the second run asked nothing
 
     def test_only_a_server_on_this_computer_is_asked(self):
         class Client:

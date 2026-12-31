@@ -64,7 +64,10 @@ def replies(path):
 
 def _source(c):
     page = c.get("page_label") or c.get("page")
-    return f"[{c.get('ref')}] {c.get('source')}, ch. {c.get('chapter')}, p. {page}, {c.get('section')}"
+    # A table and the text beside it can share a page and a section, and are not the same evidence.
+    which = c.get("table_id") or c.get("figure_id")
+    return f"[{c.get('ref')}] {c.get('source')}, ch. {c.get('chapter')}, p. {page}, {c.get('section')}" + (
+        f", {c.get('content_type')} {which}" if which else "")
 
 
 def make_sheet(setups, *, seed, again=0.2):
@@ -181,6 +184,10 @@ def main(argv=None):
         if args.do == "ask":
             from .apex_evaluate import load_questions
             target = private(args.replies)
+            # Before the first question, since the answers can take an hour.
+            if target.exists():
+                raise IndexProblem(f"{target.name} is already there, and is not overwritten")
+            target.parent.mkdir(parents=True, exist_ok=True)
             held = ask(load_questions(args.questions), args.server)
             _new(target, json.dumps(held, ensure_ascii=False, indent=1))
             print(json.dumps(dict(questions=len(held), answered=sum(r["status"] == "answered" for r in held))))
