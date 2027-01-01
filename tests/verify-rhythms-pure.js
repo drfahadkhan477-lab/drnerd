@@ -225,6 +225,22 @@ head('the AV-block strips show the interval they are named for');
   ok('and within each group the PR lengthens: longer, longer, then the drop', full.every(r => r[1].gap >= r[0].gap + 30 && r[2].gap >= r[1].gap + 30), full.slice(0, 2).map(r => r.map(b => b.gap).join('→')).join(' | '));
   ok('and the first beat after a pause has the shortest PR again', full.length > 1 && full.slice(1).every((r, k) => r[0].gap <= full[k][2].gap - 60), '');
 
+  ok('and the R to R shortens as it does, because each step is smaller than the last', full.every(r => r[2].r - r[1].r < r[1].r - r[0].r - 15), full.slice(0, 1).map(r => [r[1].r - r[0].r, r[2].r - r[1].r].join(' then ')).join(''));
+
+  /* PREMATURE MEANS EARLY. Both of these had the short wait on the wrong side: the PVC came after the pause, and the odd P
+     wave stood on a beat that was on time (the review of 2 January 2027). Found by shape here, and then timed. */
+  const fine = (k, secs) => { const st = {}, v = []; for (let t = 0; t < secs * 1000; t++) v.push(R.extraRhythmMV(k, t, st)); return v; };
+  const peaks = (v, over) => { const at = []; for (let i = 1; i < v.length - 1; i++) if (v[i] > over && v[i] >= v[i - 1] && v[i] > v[i + 1] && (!at.length || i - at[at.length - 1] > 200)) at.push(i); return at; };
+  const waits = (v, rs, odd) => rs.slice(1, -1).map((r, i) => ({ odd: odd(v, r), before: r - rs[i], after: rs[i + 2] - r }));
+  const big = fine('bigeminy', 20), bigW = waits(big, peaks(big, 0.6), (v, r) => v[r + 12] > v[r] * 0.6);
+  ok('bigeminy: every wide beat comes early and the pause follows it', bigW.some(b => b.odd) && bigW.some(b => !b.odd) && bigW.every(b => b.odd === (b.before < b.after * 0.6)), bigW.slice(0, 2).map(b => `${b.odd ? 'wide' : 'narrow'} ${b.before} then ${b.after}`).join(', '));
+  ok('and the early beat and its pause add up to two sinus beats', bigW.filter(b => b.odd).every(b => Math.abs(b.before + b.after - 2 * 60000 / R.EXTRA.bigeminy.hr) < 10));
+  const pac = fine('pac', 30), pacW = waits(pac, peaks(pac, 0.6), (v, r) => v[r - 121] < 0.125 && v[r - 141] < v[r - 121]);
+  ok('atrial ectopics: the beat with the small, odd P wave is the one that comes early', pacW.some(b => b.odd) && pacW.every(b => b.odd === (b.before < 600)), pacW.slice(0, 4).map(b => `${b.odd ? 'odd' : 'usual'} ${b.before}`).join(', '));
+  const stepAt = k => { const st = {}; let was = R.extraRhythmMV(k, 0, st), worst = 0; for (let t = 0.1; t < 12000; t += 0.1) { const v = R.extraRhythmMV(k, t, st); worst = Math.max(worst, Math.abs(v - was)); was = v; } return worst; };
+  const steps = Object.keys(R.EXTRA).map(k => [k, stepAt(k)]).filter(x => x[1] > 0.02);
+  ok('no tracing jumps: each is one line, with no wave cut off where the next beat starts', steps.length === 0, steps.map(x => x[0] + ' ' + x[1].toFixed(3)).join(', '));
+
   const m2 = pToR('mobitz2', 40);
   ok('Mobitz II: the PR does not change before the beats that do conduct', m2.length > 8 && m2.every(b => Math.abs(b.gap - m2[0].gap) <= 3), m2.slice(0, 4).map(b => b.gap).join(',') + ' ms');
   ok('and it is a normal PR (under 200 ms), not a long one: the block shows only in the dropped beats', m2[0].gap >= base && m2[0].gap <= base + 40, m2[0].gap + ' ms against ' + base);
@@ -257,6 +273,16 @@ head('the base engine: a beat, the base rhythms, and the page\'s table (src/core
      && [10, 186, 500, 1000, 1500, 2600].every(t => mv('no-such-rhythm', t) === mv('sinus', t)),
      /* Past the first beat (882 ms), where a sinus beat at any other rate is somewhere else in its cycle. */
      [1000, 1500, 2600].map(t => mv('no-such-rhythm', t).toFixed(4) + '/' + mv('sinus', t).toFixed(4)).join(' '));
+  /* What a T wave cut off by the next beat, or an ST segment ending on its own, leaves behind: a step that no heart makes.
+     The steepest honest thing here is an R wave, 0.07 mV in a millisecond, or 0.09 on a fibrillating baseline; only
+     the pacing spike may pass it. */
+  const jumps = Object.keys(E.BASE).filter(k => k !== 'paced').map(k => { const st = {}; let at = 0, most = 0, prev = mv(k, 0, st);
+    for (let t = 1; t < 30000; t++) { const v = mv(k, t, st), d = Math.abs(v - prev), s = Math.abs(v - 2 * prev + (mv(k, Math.max(0, t - 2), {}) || 0)); if (k !== 'afib' && s > most) { most = s; at = t; } if (k === 'afib' && d > most) { most = d; at = t; } prev = v; }
+    return [k, most, at]; });
+  const stepped = jumps.filter(([k, m]) => m > (k === 'afib' ? 0.09 : 0.02));
+  ok('no base rhythm steps from one millisecond to the next', stepped.length === 0, jumps.map(([k, m]) => `${k} ${m.toFixed(3)}`).join(', '));
+  const h3 = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'heart3d.js'), 'utf8')), eng = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'rhythms.js'), 'utf8'));
+  ok('in complete heart block the 3D heart\'s atria and ventricles keep the trace\'s two rates', /CHB_ATRIAL=88, CHB_VENTRICULAR=38/.test(eng) && /aPhase = tms % \(60000 \/ 88\)/.test(h3) && /vPhase = tms % \(60000 \/ 38\)/.test(h3));
   ok('asystole stays within 0.008 mV of the line', Array.from({ length: 400 }, (_, i) => mv('asystole', i * 50)).every(v => Math.abs(v) <= 0.008));
   /* A paced beat: a 1.1 mV artefact between 150 and 156 ms into each cycle, on a wide beat. */
   const paced = t => mv('paced', t) - E.beatMV(t % (60000 / 70), { pAmp: 0, qrsW: 2.0, tAmp: -0.3 });

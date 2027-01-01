@@ -59,16 +59,20 @@ function xBeat(t, o) {
 
   const stStart = q0 + 60 * w;
   if (o.stElev) {
-    if (t > stStart && t < stStart + 130 * qt) {
-      // concave ("saddle") vs the convex tombstone of infarction
-      const frac = (t - stStart) / (130 * qt);
-      v += o.concave ? o.stElev * (0.55 + 0.45 * Math.sin(frac * Math.PI)) : o.stElev;
-    }
+    /* Concave ("saddle"), not the convex dome of infarction: it leaves the S wave above the baseline and the T wave
+       climbs out of it. It was switched on and off, which drew a step at each end. */
+    v += o.stElev * ramp(t, stStart - 12, stStart + 24) * (1 - ramp(t, stStart + 110 * qt, stStart + 260 * qt));
   }
-  v += gauss(t, q0 + 230 * w * qt, 55 * w * qt,
-             o.tAmp === undefined ? 0.28 : o.tAmp);
-  return v;
+  return v + tWave(t, o);
 }
+/* The T wave alone: what is left of a beat when a fast or an early one starts on top of it. */
+function tWave(t, o) {
+  const w = o.qrsW || 1, qt = o.qtScale || 1;
+  return gauss(t, (o.prMs === undefined ? 160 : o.prMs) + 230 * w * qt, 55 * w * qt, o.tAmp === undefined ? 0.28 : o.tAmp);
+}
+/* A regular rhythm so fast, or so wide, that each T wave is still falling when the next beat starts. */
+function joined(t, rr, o) { return xBeat(t, o) + tWave(t + rr, o); }
+function ramp(t, a, b) { const x = Math.max(0, Math.min(1, (t - a) / (b - a))); return x * x * (3 - 2 * x); }
 
 /* Definitions. hr is the ventricular rate the readout should show. */
 const EXTRA = {
@@ -126,9 +130,10 @@ function extraRhythmMV(kind, tms, state) {
       return xBeat(tms % RR, { prMs: 320 });
 
     case 'mobitz1': {
-      // Wenckebach: PR 160 → 220 → 280 → dropped, then the cycle restarts
+      // Wenckebach: PR 160 → 250 → 300 → dropped, then the cycle restarts. Each step is smaller than the
+      // last, so the R to R gets shorter before the pause, which is the sign to look for.
       if (st.next === undefined) { st.next = 0; st.i = 0; }
-      const prs = [160, 220, 280, null];
+      const prs = [160, 250, 300, null];
       while (tms >= st.next + RR) { st.next += RR; st.i = (st.i + 1) % prs.length; }
       const pr = prs[st.i];
       const t = tms - st.next;
@@ -144,25 +149,29 @@ function extraRhythmMV(kind, tms, state) {
     }
     case 'pac': {
       if (st.rr0 === undefined) { st.rr0 = RR; st.next = 0; st.n = 0; }
-      // every 4th beat arrives early, with a differently shaped P and a pause after
+      /* Every 4th beat arrives early, with a differently shaped P, and a pause follows it. rr0 is the wait AFTER beat n, so
+         the short one belongs to the beat before. It belonged to the early beat itself, which then came on time with the
+         odd P wave, and the beat that did come early had an ordinary one. */
       while (tms >= st.next + st.rr0) {
-        st.next += st.rr0; st.n++;
-        st.rr0 = (st.n % 4 === 3) ? RR * 0.62 : (st.n % 4 === 0 ? RR * 1.18 : RR);
+        st.next += st.rr0; st.n++; st.was = st.rr0;
+        st.rr0 = (st.n % 4 === 2) ? RR * 0.62 : (st.n % 4 === 3 ? RR * 1.18 : RR);
       }
-      const early = st.n % 4 === 3;
-      return xBeat(tms - st.next, early ? { pAmp: 0.09, prMs: 140 } : {});
+      const early = st.n % 4 === 3, t = tms - st.next;
+      return xBeat(t, early ? { pAmp: 0.09, prMs: 140 } : {}) + (early ? tWave(t + st.was, {}) : 0);
     }
     case 'bigeminy': {
-      if (st.next === undefined) { st.next = 0; st.n = 0; st.rr0 = RR; }
+      /* An early PVC, then a full compensatory pause: the two add up to two sinus beats. rr0 is the wait AFTER beat n, and
+         the two were the wrong way round, so the PVC came late, after the pause, and the sinus beat came early. */
+      if (st.next === undefined) { st.next = 0; st.n = 0; st.rr0 = RR * 0.74; }
       while (tms >= st.next + st.rr0) { st.next += st.rr0; st.n++;
-        st.rr0 = (st.n % 2 === 1) ? RR * 0.55 : RR * 1.35; }   // early PVC, then a pause
+        st.rr0 = (st.n % 2 === 1) ? RR * 1.26 : RR * 0.74; }
       const t = tms - st.next;
       return (st.n % 2 === 1)
         ? xBeat(t, { pAmp: 0, prMs: 40, qrsW: 2.3, rAmp: 1.2, tAmp: -0.36, sAmp: -0.3 })
         : xBeat(t, {});
     }
     case 'svt':
-      return xBeat(tms % RR, { pAmp: 0, prMs: 40, tAmp: 0.20 });
+      return joined(tms % RR, RR, { pAmp: 0, prMs: 40, tAmp: 0.20 });
 
     case 'junctional':
       return xBeat(tms % RR, { pAmp: 0, prMs: 60, tAmp: 0.26 });
@@ -174,8 +183,8 @@ function extraRhythmMV(kind, tms, state) {
       return xBeat(tms % RR, { prMs: 105, delta: 0.30, qrsW: 1.45, tAmp: -0.18 });
 
     case 'lbbb':
-      return xBeat(tms % RR, { qrsW: 2.0, rAmp: 1.15, notch: { gap: 34, amp: 0.55 },
-                               tAmp: -0.30, sAmp: -0.16 });
+      return joined(tms % RR, RR, { qrsW: 2.0, rAmp: 1.15, notch: { gap: 34, amp: 0.55 },
+                                    tAmp: -0.30, sAmp: -0.16 });
     case 'rbbb':
       return xBeat(tms % RR, { qrsW: 1.85, rAmp: 0.85, notch: { gap: 40, amp: 0.95 },
                                sAmp: -0.30, tAmp: -0.20 });
@@ -186,7 +195,7 @@ function extraRhythmMV(kind, tms, state) {
       return xBeat(tms % RR, { qtScale: 1.85, tAmp: 0.24 });
 
     case 'pericarditis':
-      return xBeat(tms % RR, { stElev: 0.16, concave: true, prDepress: 0.07, tAmp: 0.30 });
+      return xBeat(tms % RR, { stElev: 0.12, prDepress: 0.07, tAmp: 0.30 });
 
     case 'pea':
       // Organised and unremarkable on purpose: a slightly broad QRS and a low T, nothing a strip alone condemns.

@@ -101,8 +101,8 @@ const TRACINGS = [
 
   L('ra-tamponade', 'RA', 'Cardiac tamponade',
     'A high baseline with a prominent x descent and an absent y descent.',
-    ['In a tense effusion the ventricle can only fill during systole, as the heart shrinks: the x descent survives.',
-     'It cannot fill rapidly after the valve opens, so there is no y descent.',
+    ['In a tense effusion the right atrium can fill only while the ventricles eject and make room for it, so the x descent survives.',
+     'Once the tricuspid valve opens, the ventricle has no room to fill quickly, so there is no y descent.',
      'Pulsus paradoxus and a falling blood pressure complete the picture.'],
     ra({ base: 15, a: 3, v: 3, x: 5, y: 0.4 }), ['ra-constriction', 'ra-restrictive']),
 

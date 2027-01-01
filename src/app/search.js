@@ -123,7 +123,7 @@ function screenHtml(SQ, S, CHAPTERS, kit){
     <div class="search-bar">
       <div class="sb-row">
         <span class="sb-icon">${icon('search')}</span>
-        <input id="sQ" type="search" placeholder="Search by topic — aortic valve, amyloidosis, long QT…"
+        <input id="sQ" type="search" aria-label="Search questions" placeholder="Search by topic — aortic valve, amyloidosis, long QT…"
           value="${e(SQ.q)}" autocomplete="off" autocapitalize="off" spellcheck="false"
           data-action="searchInput">
         ${SQ.q?`<button class="sb-x" data-action="searchClear" aria-label="Clear">${icon('x','icon-sm')}</button>`:''}

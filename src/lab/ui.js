@@ -244,7 +244,7 @@ function drill() {
     const right = L.picked === item.id, picked = LI.byId(L.picked);
     const like = item.confusableWith.map(id => LI.byId(id)).filter(Boolean);
     let extra = '';
-    if (L.kind === 'strips') { const f = ST.features(L.stim.t.samples, L.stim.t.rate); extra = `<p class="plab-small plab-muted">Rate on this strip: about ${Math.round(f.rate)} a minute.</p>`; }
+    if (L.kind === 'strips') { const f = ST.features(L.stim.t.samples, L.stim.t.rate); extra = `<p class="plab-small plab-muted">${ST.hasRate(item.key) ? `Rate on this strip: about ${Math.round(f.rate)} a minute.` : 'No organised beat, so no rate to read.'}</p>`; }
     fb = `<div class="plab-card" id="plab-feedback"><div class="plab-verdict ${right ? 'plab-right' : 'plab-wrong'}">${right ? 'Correct.' : 'Not quite.'} This is ${esc(item.name)}.</div>` +
       (right ? '' : `<p class="plab-small plab-muted">You chose ${esc(picked.name)}: ${esc(picked.blurb)}</p>`) +
       `<p>${esc(item.blurb)}</p><ul class="plab-points">${item.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${extra}` +

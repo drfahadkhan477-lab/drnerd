@@ -201,7 +201,7 @@ head('the calculator computes only what the inputs allow');
   const full = U.compute({
     lvotD: 2.0, lvotVti: 20, avVti: 100, avVmax: 4.2, edv: 120, esv: 48,
     trVmax: 3.0, ivcD: 1.8, ivcCollapse: 60, pisaR: 0.9, alias: 40,
-    regVmax: 500, regVti: 150, pht: 220, hr: 70,
+    regVmax: 5, regVti: 150, pht: 220, hr: 70,
   });
   ok('a full set computes every derived row', full.rows.length === U.DERIVED.length,
      `${full.rows.length} of ${U.DERIVED.length}`);
@@ -212,6 +212,10 @@ head('the calculator computes only what the inputs allow');
   ok('continuity area from 2.0 cm, VTI 20 and 100 is 0.63 cm2', near(get('ava').value, 0.6283, 0.001),
      get('ava').value.toFixed(4));
   ok('and it is graded severe, from the core table', get('ava').grade === 'severe', get('ava').grade);
+  ok('a 5 typed for a 5 m/s leak gives the orifice it gives in cm/s: 0.41 cm2, not 41', near(get('ero').value, 0.4072, 0.001) && U.FIELDS.filter(m => /peak velocity/i.test(m.label)).every(m => m.units === 'm/s'), get('ero').value.toFixed(4));
+  const ava = d => U.compute({ lvotD: 2, lvotVti: 20, avVti: Math.PI * 20 / d }).rows.find(r => r.id === 'ava');
+  const edge = ava(1.004), plain = ava(1.2);
+  ok('an area a hair over the line for severe is shown over it, and one well away with its usual two places', edge.grade === 'moderate' && edge.value.toFixed(edge.places) === '1.004' && plain.places === 2, `${edge.value.toFixed(edge.places)} ${edge.grade}`);
   ok('the grade carries the source it came from', /ACC\/AHA/.test(get('ava').ref), get('ava').ref);
   ok('PISA orifice is 0.41 cm2 and grades severe',
      near(get('ero').value, 0.4072, 0.001) && get('ero').grade === 'severe', get('ero').grade);
@@ -360,7 +364,7 @@ ok('guidance links and calculator limitations reach the screen',
 }
 {
   /* Numbers from one of the model's hearts keep what that heart takes away from the arithmetic, through any edit of them. */
-  const has = (f, from, id) => U.resultsHtml(f, null, from).includes('data-echo-res="' + id + '"'), right = { trVmax: 3.6, ivcD: 1.7, ivcCollapse: 62 }, leak = { pisaR: 0.52, alias: 62, regVmax: 334, regVti: 106 };
+  const has = (f, from, id) => U.resultsHtml(f, null, from).includes('data-echo-res="' + id + '"'), right = { trVmax: 3.6, ivcD: 1.7, ivcCollapse: 62 }, leak = { pisaR: 0.52, alias: 62, regVmax: 3.34, regVti: 106 };
   ok('a narrowed pulmonic valve gives no pulmonary artery pressure and no probability of hypertension, whatever velocity is typed, and says why', !has(right, 'ps', 'pasp') && !has(right, 'ps', 'ph') && has(right, 'ps', 'rap') && /out of the right ventricle is narrowed/.test(U.resultsHtml(right, null, 'ps')) && has(right, 'tr', 'pasp') && has(right, null, 'ph'));
   const graded = (f, from) => U.compute(f, from).rows.filter(r => r.grade).map(r => r.id).join();
   ok('a secondary leak has its arithmetic and not the bands of another lesion', graded(leak, 'fmr') === '' && U.compute(leak, 'fmr').rows.length === 2 && graded(leak, 'mr') === 'ero,rvol' && /secondary/.test(U.resultsHtml(leak, null, 'fmr')));

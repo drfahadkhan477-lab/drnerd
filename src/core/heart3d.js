@@ -758,7 +758,7 @@ function cycle(tms, kind, state) {
   /* atria and ventricles keep separate time only in complete heart block */
   let aPhase, vPhase, vRR = RR;
   if (kind === 'chb') {
-    aPhase = tms % (60000 / 78);
+    aPhase = tms % (60000 / 88);          // the two rates of the trace (src/core/rhythms.js)
     vPhase = tms % (60000 / 38);
     vRR = 60000 / 38;
   } else if (kind === 'afib') {
