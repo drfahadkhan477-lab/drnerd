@@ -534,6 +534,10 @@ const SUITES = [
   /* Run on worker threads: the engine once for each version of each heart. */
   ['echoversions-pure', 'every version of each unknown heart is what the engine gives, a patient its lesion is taught with, and in its heart\'s grade: the right ventricular pressure taught is the engine\'s within 10 mmHg, and the aortic leak\'s half-time is clear of 200 ms however it is read'],
   ['echostudy-pure', 'a heart named wrongly is scheduled by FSRS and comes back, one named rightly early does not move, and the heart offered beside a question comes from its topics or its chapter and never its text (src/core/echostudy.js)'],
+  ['wigglabels-pure', 'the cardiac cycle\'s curve names stand clear of one another and of the curves, in every condition and width'],
+  ['heldback-pure', 'questions set aside for the last month are dealt by nothing before it, and then sat as one block'],
+  ['circuit-pure', 'the Circuit: ten stations by the clock, a bell, no going back, every mark scheme whole, and what was missed said at the end'],
+  ['murmur-pure', 'an answered question offers the sound its topic names, by its tags alone, played only when asked and stopped when left'],
   ['tagtopics-pure', 'the topics worked out for a bank on its owner\'s machine: what is sure and what is asked, that the owner\'s word is kept, that nothing of a question is written or printed, and that the build uses only what is sure or said, from beside its own source (scripts/tag-topics.js)'],
   ['echo-sound-pure', 'Echo Studio heart sounds timed to the picture beat, with murmurs only in the valve window that makes them'],
   /* The three above stop where strings become a document. This one starts
@@ -718,7 +722,7 @@ const SUITES = [
    from the owner's own built app. It measured the 102 that had been waiting,
    and the split build again: 198. */
 /* The complete Systole family run at 391f7c5 also measured reader-assets-pure. */
-const PENDING_RECORD = ['apex-cases-pure', 'apexcontract-pure', 'refstore-pure', 'echoheart-pure', 'echoview', 'echovolume-pure', 'echosim', 'echo-kernel-pure', 'echo-cath-pure', 'echoblind-pure', 'echoversions-pure', 'echostudy-pure', 'tagtopics-pure', 'sizes-pure', 'strikeout-pure', 'figcalipers-pure', 'labactivity-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure', 'apexlocal-pure', 'book-pure', 'book'];
+const PENDING_RECORD = ['apex-cases-pure', 'apexcontract-pure', 'refstore-pure', 'echoheart-pure', 'echoview', 'echovolume-pure', 'echosim', 'echo-kernel-pure', 'echo-cath-pure', 'echoblind-pure', 'echoversions-pure', 'echostudy-pure', 'wigglabels-pure', 'heldback-pure', 'circuit-pure', 'murmur-pure', 'tagtopics-pure', 'sizes-pure', 'strikeout-pure', 'figcalipers-pure', 'labactivity-pure', 'echo-sound-pure', 'medicalterms-pure', 'apex-retrieval-pure', 'apexlocal-pure', 'book-pure', 'book'];
 
 /* ── suites deleted since the record was last written ───────────────────────
    The mirror of PENDING_RECORD. A suite removed from the registry is still in

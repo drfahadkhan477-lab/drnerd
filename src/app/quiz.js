@@ -288,7 +288,7 @@ function screenHtml(S, LOG, kit){
         <div class="exp-text">${commentary(q.ex)}</div>
         ${q.tr?`<div class="exp-trunc">${icon("alert","icon-sm")} The ${e(BANK.name)} text export truncated this commentary. Open the item in ${e(BANK.name)} for the complete discussion.</div>`:''}
         ${q.src?`<div class="exp-trunc" style="color:var(--green-ink);font-style:normal">${icon('check','icon-sm')} Question, answer key, peer statistics and full commentary verified against the ${e(BANK.name)} source export.</div>`:''}
-        ${heartLink(q,e,icon)}${hasPeers(q)?`<div class="dist-title">Answer Distribution</div>${distRows}`:''}${missRowHtml(ok)}
+        ${heartLink(q,e,icon)}${root.Murmur?root.Murmur.linkHtml(q,e,icon):''}${hasPeers(q)?`<div class="dist-title">Answer Distribution</div>${distRows}`:''}${missRowHtml(ok)}
       </div></div>${all&&late?'<div class="fig-after"></div>':''}`;
   }
 

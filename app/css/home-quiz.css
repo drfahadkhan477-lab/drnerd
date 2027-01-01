@@ -172,6 +172,9 @@ html [data-home="focus"] .story-rail{display:none}
 /* The way from a question to its heart in Echo Studio: one quiet line under the commentary. */
 .exp-heart{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 var(--s4);text-align:left;background:var(--card);border:1px solid var(--border);color:var(--teal-ink)}
 .exp-heart>span{flex:0 1 auto;min-width:0;line-height:1.35}
+.exp-sound .exp-heart[aria-pressed="true"]{border-color:var(--teal)}
+.exp-sound-say{font-size:var(--t-meta);line-height:1.5;color:var(--muted);margin:0}
+.exp-sound-say:not(:empty){margin:calc(-1*var(--s2)) 0 var(--s4)}
 .exp-heart i{display:block;font-style:normal;font-weight:400;font-size:var(--t-meta);color:var(--muted)}
 .dist-title{font-size:var(--t-tiny);font-weight:700;
   color:var(--muted);margin-bottom:10px}

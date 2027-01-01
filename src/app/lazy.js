@@ -22,6 +22,7 @@
      medicalHeart()    MedicalHeart when it is there; until then a stand-in Home can call, which loads it when Home first wants the heart
      voice()           the voice session (VOICE_SRC): true once VoiceSession is there, false where it cannot be had
      selftest()        the on-device self-test (SELFTEST_SRC): true once SelfTest is there, false where it cannot be had
+     lab()             the Practice Lab's modules (LAB_SRC), its sounds among them: true once HeartSounds is there, false where it cannot be had
      pages()           what Progress and Notes say (PAGES_SRC): true once their markup is there, false where it cannot be had
      inspectEngine(env, say)   the engine inspected (MedicalHeart.inspect), or say() that the heart did not load
      voiceSR(), voiceAvailable(env), startVoice(env), stopVoice(env)   what the page asks of a voice session before its file is here:
@@ -89,6 +90,7 @@ function medical(){ return once('MedicalHeart','MEDICAL_SRC'); }
 function voice(){ return once('VoiceSession','VOICE_SRC'); }
 function selftest(){ return once('SelfTest','SELFTEST_SRC'); }
 function pages(){ return once('RefsView','PAGES_SRC'); }
+function lab(){ return once('HeartSounds','LAB_SRC'); }
 
 /* What Home holds until the mechanical heart's module is here. Home hands its monitor sample and draw once and keeps
    them, so they pass on to the module when it has come. The first sync that wants the heart loads it, and Home's own
@@ -175,5 +177,5 @@ function openSettings(env,section,say){
 }
 
 root.Lazy = { ink, circulation, wiggers, fig, claude, heart3d, book, settings, openSettings, medical, medicalHeart, inspectEngine, voice, voiceSR,
-  voiceAvailable, startVoice, stopVoice, selftest, pages, runSelfTest, openSelfTest, closeSelfTest };
+  voiceAvailable, startVoice, stopVoice, selftest, pages, lab, runSelfTest, openSelfTest, closeSelfTest };
 })(typeof window !== 'undefined' ? window : this);

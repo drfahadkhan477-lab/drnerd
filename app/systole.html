@@ -954,9 +954,14 @@ const PRACTICE_ENV={
   doc:document, screen:()=>S.screen, examDate:()=>S.examDate,
   ui:()=>typeof LabUI==='undefined'?null:LabUI,
   hasCirculation:()=>typeof Circulation!=='undefined',
-  labSrc:()=>window.LAB_SRC, circSrc:()=>window.CIRC_SRC,
+  labSrc:()=>window.LAB_SRC, loadLab:()=>Lazy.lab(), circSrc:()=>window.CIRC_SRC,
   loadCirculation
 };
+/* The sound a question is about, beside its answer: the Lab's own, which the first tap loads. The engine places four of them;
+   where it will not load they play all the same, on physio.js's events. */
+@@SLOT[src:src/app/murmur.js]@@
+const MURMUR_ENV={load:()=>Promise.all([Lazy.lab(),Promise.resolve(loadCirculation()).catch(()=>null)]).then(r=>r[0]),sounds:()=>HeartSounds,
+  audio:()=>{ const C=window.AudioContext||window.webkitAudioContext; return C?new C():null; }};
 function buildPractice(){ return PracticeScreen.screenHtml(); }
 function mountPractice(){ PracticeScreen.mount(PRACTICE_ENV); }
 function goPractice(to){ PracticeScreen.goPractice(GO_ENV,to); }
@@ -2570,6 +2575,7 @@ const ACTIONS={
   goEcho:()=>goEcho(),
   startHearts:()=>startHearts(),
   openHeart:()=>openHeart(),
+  hearMurmur:el=>Murmur.listen(el,MURMUR_ENV),
   echoBack:()=>echoBack(),
   goPractice:()=>goPractice(),
   goCircuit:()=>goPractice('circuit'),
