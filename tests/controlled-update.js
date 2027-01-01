@@ -60,6 +60,11 @@ const env={APEX_OWNER_EMAIL:'owner@example.invalid', APEX_DB:{
     }
     const quiz=await fetch(origin+'/api/session/quiz?id=one',{method:'POST',headers:{Origin:origin,'X-Systole-Edition':'quiz-2'}});
     assert.deepEqual(await quiz.json(),{id:'one',ch:'Example',s:'Two plus two?',figures:[],o:['Four','Six']});
+    // Simulate Chromium deferring an extra update() after register() has
+    // already initiated an upgrade. Activation must still finish the flow.
+    await page.addInitScript(()=>{
+      ServiceWorkerRegistration.prototype.update=()=>new Promise(()=>{});
+    });
     await page.goto(origin+'/?signin=update-v2');
     const click=text=>page.getByText(text,{exact:true}).click();
     await click('🔒 Echo Studio');

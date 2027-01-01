@@ -68,7 +68,9 @@ async function verify() {
 async function checkWorker() {
   const sw=navigator.serviceWorker;
   const reg=await sw.register('/sw.js',{updateViaCache:'none'});
-  await reg.update();
+  // A browser can defer this redundant request even after activation.
+  // The active controller's reply below is the completion signal.
+  reg.update().catch(()=>{});
   for(let i=0;i<30;i++){
     if(sw.controller && await new Promise(resolve=>{
       const ch=new MessageChannel();

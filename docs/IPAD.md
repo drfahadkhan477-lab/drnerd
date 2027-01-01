@@ -381,28 +381,16 @@ list, or when a default below differs from the Worker's.
 
 #### What a guest gets
 
-With `APEX_OWNER_EMAIL` set, everyone else who signs in is a guest, and their app is the
-questions and nothing more: every chapter, the missed and the flagged, the answer with
-its explanation, one pearl a day, and Apex on a question they have answered. There is
-no Echo Studio, Sessions, Labs, notes, search, review queue, ratings or Settings
-(`src/app/guest.js`). With it unset there are no guests: everyone gets the whole app.
+The private Pages bundle checks the signed identity on every request.
+Only the configured owner reaches the full shell. An enrolled learner gets
+the [online quiz](CONTROLLED-UPDATE.md) and locked feature descriptions.
+An unknown identity gets a refusal. If the owner setting is missing the
+private bundle stops. Deleting the presentation cookie grants no access.
 
-Two kinds of limit hold this, and only the first is a lock.
-
-| Held by the Worker, from the signed identity | Held by the page alone |
-|---|---|
-| The reference notes and their figures (`content/refs-*`) are refused to a guest. | Which screens and buttons are there. |
-| Apex's guest allowance, a minute and a day. | Apex only after answering, with no study tools. |
-| | One pearl a day, out of thirty the build picks (`scripts/guest-pearls.js`). |
-
-The page learns the role from a cookie the Worker sets on it (`systole_role`). A guest
-who deletes that cookie sees the other screens again, without the notes and with the
-same allowance. Every guest's browser holds the whole question bank: it has to, to ask
-the questions, and nothing here stops it being copied. A guest who used the app before
-this keeps the notes their device already took.
-
-If your own iPad opens as a guest's, `APEX_OWNER_EMAIL` is not the address you sign in
-with. Correct it, redeploy, and sign in again; nothing on the device is changed or lost.
+The original shell's guest presentation and relay quota functions still
+exist for standalone tests. The private bundle blocks learner requests
+before either of those paths, including every hosted AI request.
+Existing offline copies need to receive the migration first.
 
 How the quotas behave:
 
