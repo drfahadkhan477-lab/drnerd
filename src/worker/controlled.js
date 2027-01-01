@@ -62,7 +62,12 @@ export async function controlled(request, env, verify = checkAccess) {
   if (path !== '/api/session/quiz') return stopDemo(403);
   const bank = await env.ASSETS.fetch(new URL('/content/questions.json', url).href);
   if (!bank.ok) return stopDemo(503);
-  const questions = await bank.json();
+  // Match the full quiz's quarantine and omit incomplete items from this
+  // scored deck. Apply the same predicate to direct id and figure requests.
+  const questions = (await bank.json()).filter(q =>
+    !q.bad && q.flag !== missingPanelsFlag && q.s && q.ex &&
+    Number.isInteger(q.ci) && q.ci >= 0 && q.ci < q.o.length &&
+    q.o.every(option => (typeof option === 'string' ? option : option.t)?.trim()));
   const param = key => url.searchParams.get(key);
   if (!param('id')) return resultJSON(questions.map(({id,ch}) => ({id,ch})));
   const q = questions.find(row => row.id === param('id'));

@@ -6,6 +6,7 @@ module.exports = function privateWorker() {
   const relay = read('apex.js');
   if (relay.split('export default {').length !== 2) throw Error('Expected one relay entry point');
   return relay.replace('export default {', 'export const ownerApp = {') +
+    '\nconst missingPanelsFlag = ' + JSON.stringify(require('./content-flags').NO_PANELS) + ';' +
     '\nconst demoDocument = ' + JSON.stringify(read('demo.html')) + ';\n' +
     'const demoWorker = ' + JSON.stringify(read('demo-sw.js')) + ';\n' + read('controlled.js');
 };

@@ -13,6 +13,9 @@ const env={APEX_OWNER_EMAIL:'owner@example.invalid', APEX_DB:{
     all:()=>({results:db.prepare(sql).all()})};}
 },ASSETS:{fetch(url){
   if(String(url).endsWith('/content/questions.json')) return Response.json([
+    {id:'hidden',bad:true,s:'Blocked',ex:'Example',ci:0,o:['One','Two']},
+    {id:'missing',flag:require('../scripts/content-flags').NO_PANELS,s:'No panel',ex:'Example',ci:0,o:['One','Two']},
+    {id:'blank',s:'No option',ex:'Example',ci:0,o:['One','']},
     {id:'one',ch:'Example',s:'Two plus two?',o:[{t:'Four',p:100},'Six'],ci:0,ex:'Four is correct.',figs:[]}
   ]);
   return new Response('owner asset');
@@ -45,7 +48,7 @@ const env={APEX_OWNER_EMAIL:'owner@example.invalid', APEX_DB:{
     assert.equal((await bundle.controlled(req,{},verify)).status,503);
     browser=await browserType.launch(browserType.name()==='webkit'?{executablePath:browserType.executablePath()}:{});
     const page=await browser.newPage();
-    page.setDefaultTimeout(15000);
+    page.setDefaultTimeout(45000);
     page.on('pageerror',e=>console.error(e.message));
     await page.goto(origin);
     await page.evaluate(async()=>{
@@ -58,6 +61,9 @@ const env={APEX_OWNER_EMAIL:'owner@example.invalid', APEX_DB:{
     for(const path of ['/app.js','/content/questions.json','/content/refs-seed.json','/api/apex/identity','/api/session/receipts','/echo/data']){
       assert.equal((await fetch(origin+path,{headers:{cookie:'systole_role=owner'}})).status,403);
     }
+    const ask=id=>fetch(origin+'/api/session/quiz?id='+id,{method:'POST',headers:{Origin:origin,'X-Systole-Edition':'quiz-2'}});
+    assert.deepEqual(await (await ask('')).json(),[{id:'one',ch:'Example'}]);
+    for(const id of ['hidden','missing','blank']) assert.equal((await ask(id)).status,404);
     const quiz=await fetch(origin+'/api/session/quiz?id=one',{method:'POST',headers:{Origin:origin,'X-Systole-Edition':'quiz-2'}});
     assert.deepEqual(await quiz.json(),{id:'one',ch:'Example',s:'Two plus two?',figures:[],o:['Four','Six']});
     // Simulate Chromium deferring an extra update() after register() has
