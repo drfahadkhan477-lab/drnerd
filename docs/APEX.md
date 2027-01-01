@@ -715,8 +715,8 @@ mechanical inject-and-restore out of the main session. A tool that offers to
 generate an agent harness should not treat the old table as a specification
 to restore.
 
-`tasks/lessons.md` is the record of corrections, read at the start of a
-session. `tasks/todo.md` (gitignored) holds the plan for the task in hand.
+`tasks/lessons.md` holds the corrections that still bite, read at the start of a
+session; the whole record is `docs/history/LESSONS.md`. `tasks/todo.md` (gitignored) holds the plan for the task in hand.
 
 ### When you hit a limit
 

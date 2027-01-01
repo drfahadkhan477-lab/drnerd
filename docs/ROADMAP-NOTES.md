@@ -1,4 +1,6 @@
-# Systole — review and roadmap
+# Systole: review and roadmap, November and December 2026 (history)
+
+The record of what was decided and why. Code comments cite its items by id. What is open now is on GitHub: [ROADMAP.md](ROADMAP.md).
 
 Written 2026-11-10 from a whole-repository review of `master` at `af0e384`.
 The findings are observations of that commit, not maintained claims: a later
