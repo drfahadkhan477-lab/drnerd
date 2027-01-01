@@ -228,9 +228,10 @@ head('the system prompt, moved from the page: the prompt first, the grounding ru
   ok('grounded mode is the prompt first, then the grounding rule, and nothing else', grounded === SYS + GR && grounded.indexOf(SYS) === 0,
      grounded.startsWith(SYS) ? `${grounded.length - SYS.length - GR.length} characters besides` : grounded.slice(0, 40));
   const sha = t => crypto.createHash('sha256').update(t).digest('hex');
-  ok('and both are the strings the page gave before the move (SHA-256 and length, the ACCSAP bank)',
-     sha(open) === '3ced6251296f0885dfe9f66e5d1c0d6648c0ee06e99ea696f9f9a52b24264488' && open.length === 5518
-     && sha(grounded) === '91cdc7bc6a451a6f7db09a03e32b159db0c8f008bb56fbcf946f2dfc076ea7c8' && grounded.length === 6892,
+  /* Pinned again on 2 January 2027, when the exam in the prompt became FCPS-II: a prompt changes on purpose or not at all. */
+  ok('and both are the strings last agreed (SHA-256 and length, the ACCSAP bank)',
+     sha(open) === '038b9c0924c349c1f2ff1da6ce1a821e207715fe2dbccc574dfbb988e7565d6e' && open.length === 6496
+     && sha(grounded) === '630a22e2322b9538b99484cf255a153df6223cd5aae9c668846bd0c8d74baa4d' && grounded.length === 7870,
      `open ${sha(open).slice(0, 12)}… ${open.length}, grounded ${sha(grounded).slice(0, 12)}… ${grounded.length}`);
   ok('the page keeps systemPrompt() as one line handing over AI_GROUNDED, SYSTEM and GROUNDED, defined once, with no copy of the joining',
      blankComments(raw).split(LINE).length === 2 && blankComments(raw).split('function systemPrompt(').length === 2 && !blankComments(raw).includes('SYSTEM+GROUNDED'), String(blankComments(raw).split(LINE).length - 1));

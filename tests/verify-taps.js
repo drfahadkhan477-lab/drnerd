@@ -297,7 +297,7 @@ const FITS = `(sel) => [...document.querySelectorAll(sel)].map(el => {
       await p.evaluate(() => goPractice());
       await settled(p, () => !!document.querySelector('.plab-tile h2'), { label: 'the Practice Lab to draw its tiles' });
       const tiles = await p.evaluate(() => [...document.querySelectorAll('.plab-tile h2')].map(e => getComputedStyle(e).fontSize + '/' + getComputedStyle(e).fontWeight));
-      ok(at + 'a section\'s title is the same size and weight in the Rhythm Lab and the Practice Lab', labTitle.length === 2 && tiles.length === 4 && new Set([...labTitle, ...tiles]).size === 1, [...new Set([...labTitle, ...tiles])].join(' '));
+      ok(at + 'a section\'s title is the same size and weight in the Rhythm Lab and the Practice Lab', labTitle.length === 2 && tiles.length === 5 && new Set([...labTitle, ...tiles]).size === 1, [...new Set([...labTitle, ...tiles])].join(' '));
       await p.evaluate(() => document.querySelector('[data-act="open"][data-kind="sounds"]').click());
       await settled(p, () => !!document.querySelector('[data-act="play"]'), { label: 'a heart sound to be asked' });
       const play = await p.evaluate(() => { const b = document.querySelector('[data-act="play"]'); return [b.textContent, (b.querySelector('svg use') || { getAttribute() {} }).getAttribute('href')]; });

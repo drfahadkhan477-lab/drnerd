@@ -140,7 +140,7 @@ function run(name, input, env) {
       const mlist=missed.map(id=>byId[id]?`${id} — ${byId[id].ch} item ${byId[id].n}`:'').filter(Boolean);
       const dueN=env.due().length;
       const how=env.standing();
-      let ready=''; try{ ready=env.studyPlan().readiness({pool:env.pool(),srs:S.srs,firsts,recentPerDay:env.recentPerDay(),examDate:S.examDate}).text; }catch(_){}
+      let ready=''; try{ ready=env.studyPlan().readiness({pool:env.pool(),srs:S.srs,firsts,missed:S.missed,recentPerDay:env.recentPerDay(),examDate:S.examDate}).text; }catch(_){}
       return {result:
         `Answered overall: ${S.sessionCorrect}/${S.sessionTotal}\n`+
         `Spaced-repetition: ${dueN} due right now, ${Object.keys(S.srs).length}/${env.total()} cards ever reviewed, review streak ${S.reviewStreak||0} day(s).\n`+

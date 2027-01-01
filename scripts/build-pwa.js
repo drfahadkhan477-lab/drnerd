@@ -1026,7 +1026,7 @@ step('lift the pen\'s library out of the app code', () => {
 });
 
 /* ── 3.746. the Practice Lab ────────────────────────────────────────────
-   The Lab's eight modules (src/lab/*.js) are about 40 KB of the shell gzipped,
+   The Lab's eleven modules (src/lab/*.js) are about 50 KB of the shell gzipped,
    and nothing reads them until the Lab screen opens: mountPractice() is their one
    caller. The licensed build stood at 288 KB against the 280 KB budget with them
    in. They leave app.js as one file, in the order the page slots them, precached
@@ -1036,7 +1036,7 @@ step('lift the pen\'s library out of the app code', () => {
    load, stay in app.js and run first. */
 /* A stylesheet carried by a script: it adds the sheet at the end of the head as it runs. */
 const sheetScript = (name, css) => `\n(function(){var s=document.createElement('style');s.setAttribute('data-sheet',${JSON.stringify(name)});s.textContent=${JSON.stringify(require('./css-docs.js').stripCssDocs(css, true))};document.head.appendChild(s);})();\n`;
-const LAB_FILES = ['heartsounds', 'tracings', 'strips', 'heartmap', 'drill', 'progress', 'items', 'ui'];
+const LAB_FILES = ['heartsounds', 'tracings', 'strips', 'heartmap', 'drill', 'stations', 'circuit', 'progress', 'items', 'circuitui', 'ui'];
 step('lift the Practice Lab out of the app code', () => {
   const block = LAB_FILES.map(f => fs.readFileSync(path.join(ROOT, 'src', 'lab', f + '.js'), 'utf8')).join('\n');
   const at = appCode.indexOf(block);

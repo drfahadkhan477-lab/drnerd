@@ -28,11 +28,13 @@ function mount(env){
     }
     return;
   }
-  if(env.screen()==='practice') env.ui().mount(env.doc.getElementById('plabRoot'),env.examDate());
-  else env.ui().unmount();
+  if(env.screen()==='practice'){ const to=want; want=null; env.ui().mount(env.doc.getElementById('plabRoot'),env.examDate(),to); }
+  else { want=null; env.ui().unmount(); }
 }
 /* Moved from the page in E1, part 7m, each as it stood (undoing the renames gives back the shell's text exactly). */
-function goPractice(env){ env.S().screen='practice'; env.render(); env.toTop(); }
+/* to: the Lab's own screen to open on ('circuit', from Sessions), else its home. It waits for the Lab's code where that is still coming. */
+let want=null;
+function goPractice(env,to){ want=to||null; env.S().screen='practice'; env.render(); env.toTop(); }
 
 root.PracticeScreen = { goPractice, screenHtml, mount };
 })(typeof window !== 'undefined' ? window : module.exports);

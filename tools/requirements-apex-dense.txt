@@ -1,3 +1,4 @@
 # Optional MedCPT retrieval for the owner-local API. CPU builds are enough.
-torch
-transformers
+# Held to a major version, so that an install months from now cannot bring an untried one.
+torch>=2,<3
+transformers>=4,<6

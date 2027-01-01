@@ -123,8 +123,8 @@ function screenHtml(REF, kit){
     <header class="page-head"><h1 class="page-title">Reference notes</h1>
       <p class="page-sub">Notes here are searched alongside the bank's commentary and handed to Apex as context, so the tutor teaches from your understanding.</p></header>
     <div class="ref-new"${viewed&&!refEditing?' hidden style="display:none"':''}>
-      <input id="refT" placeholder="Title — e.g. Cardiac amyloidosis: red flags">
-      <input id="refG" placeholder="Tags, comma separated — amyloid, restrictive, ATTR">
+      <input id="refT" aria-label="Title" placeholder="Title — e.g. Cardiac amyloidosis: red flags">
+      <input id="refG" aria-label="Tags, comma separated" placeholder="Tags, comma separated — amyloid, restrictive, ATTR">
       <textarea id="refB" rows="6" placeholder="Write the concept in your own words. Summarising what you read is where the learning happens — and it gives the tutor your framing to build on."></textarea>
       <div class="ref-btns">
         <button class="btn btn-next" data-action="refSave">${refEditing?'Save changes':'Add note'}</button>

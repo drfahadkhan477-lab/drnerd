@@ -11,8 +11,12 @@
                    sessionCorrect, missed (a Set), mode, chapter
        CH_COLORS   a chapter's accent, by name; a chapter with none takes the teal
        kit         the page's helpers the markup uses: { e, icon, chIcon, clip, semText, sessionName, sessionMisses,
-                   sessionChapters }, the last two the questions this session missed and how it went by chapter
-                   (src/app/quiz.js)
+                   sessionChapters, comesBack }: the questions this session missed and how it went by chapter
+                   (src/app/quiz.js), and when they come back (comesBack(), below)
+
+     comesBack(S, pool, misses, today)   { misses, due, next }: the days until each missed question with a card is due, the
+                   nearest first; how many of the bank's cards are due today; and the days until the next that is not,
+                   null for none. The card's own day, with the exam's deadline (FSRS.scheduledDue)
 
    The parameters carry the names the page uses for the same things, so the body below moved as it
    stood. tests/verify-results-pure.js holds what follows, and the page's line that hands these over.
@@ -23,6 +27,9 @@
         answered is 0%, never "NaN%".
      2. 80% and over is green, 60% and over amber, under that red. The ring is drawn to the same percent, and the count is
         said in words beside it. Nothing is cheered or urged: what to do is the buttons' to say.
+     2b. What happens next, in a sentence: when the misses come back, and whether anything is left today. A session ended
+        on a percentage in red, and nothing said that the work was done (the review of 2 January 2027). It gives a day only
+        for a question that has a card.
      3. A row for each chapter of this session, by its first answers, in the order met: 70% and over green, 50% and over
         amber, under that red. They come after what was missed. They were the whole record's, eleven rows between a reader and what to do next (design
         review, December 2026). A session of one chapter has none: its row would say the score again.
@@ -50,8 +57,27 @@
 'use strict';
 const SHOWN=5;
 
+function comesBack(S, pool, misses, today){
+  const F=root.FSRS, exam=F.examWindow(today,S.examDate);
+  const days=q=>{ const due=F.scheduledDue(S.srs[q.id],exam); return due===null?null:Math.max(0,F.daysBetween(today,due)); };
+  const all=pool.map(days).filter(d=>d!==null), later=all.filter(d=>d>0);
+  return { misses:misses.map(days).filter(d=>d!==null).sort((a,b)=>a-b), due:all.length-later.length, next:later.length?Math.min(...later):null };
+}
+
+const when=d=>d===0?'today':d===1?'tomorrow':`in ${d} days`;
+function closing(back){
+  const m=back.misses, n=m.length, said=[];
+  if(n===1) said.push(`Your miss comes back ${when(m[0])}.`);
+  else if(n&&m[0]===m[n-1]) said.push(`Your ${n} misses come back ${when(m[0])}.`);
+  else if(n) said.push(`Your ${n} misses come back over the next ${m[n-1]} days, the first ${when(m[0])}.`);
+  if(back.due) said.push(`${back.due} ${back.due===1?'review is':'reviews are'} still due today.`);
+  else if(n) said.push('Nothing else is due today.');
+  else if(back.next!==null) said.push(`Nothing is due today. The next review is ${when(back.next)}.`);
+  return said.join(' ');
+}
+
 function screenHtml(S, CH_COLORS, kit){
-  const {chIcon,clip,e,icon,semText,sessionName,sessionMisses,sessionChapters}=kit;
+  const {chIcon,clip,e,icon,semText,sessionName,sessionMisses,sessionChapters,comesBack}=kit;
   const sc=S.quizTotal?S.quizCorrect:S.sessionCorrect, st=S.quizTotal||S.sessionTotal;
   const p=st>0?Math.round(sc/st*100):0;
   const col=p>=80?'var(--green)':p>=60?'var(--amber)':'var(--red)';
@@ -76,6 +102,7 @@ function screenHtml(S, CH_COLORS, kit){
 
   const restartLabel=(S.mode==='due'?'Continue reviewing':S.mode==='flagged'?'Flagged again':S.mode==='certain'?'Certain and wrong again':S.chapter?'Restart chapter':'Restart quiz');
   const restartMode=S.mode==='due'?'due':S.mode==='missed'?'missed':S.mode==='flagged'?'flagged':S.mode==='certain'?'certain':'all';
+  const close=st>0?closing(comesBack()):'';
   const mine=sessionMisses(), lead=mine.length>0;   // this session's own, not only the list
   const missRows=mine.map(q=>`<button class="hit" type="button" data-action="peekMiss" data-qid="${e(q.id)}">
       <div class="hit-top"><span class="hit-ch">${chIcon(q.ch,'icon-sm')} ${e(q.ch)} · ${e(q.n)}</span></div>
@@ -98,6 +125,7 @@ function screenHtml(S, CH_COLORS, kit){
       <div class="score-sub">${st-sc} wrong${
         S.sessionTotal!==st?` · session total ${S.sessionCorrect}/${S.sessionTotal}`:''}</div></div>
     </div>
+    ${close?`<p class="results-close">${close}</p>`:''}
     <div class="results-btns">
       ${lead?mineBtn+explainBtn+retryBtn+homeBtn:homeBtn+retryBtn+explainBtn}
       <button class="btn" type="button" data-action="restartQuiz" data-scope="${S.mode==='due'?'none':'chapter'}" data-mode="${restartMode}">${restartLabel}</button>
@@ -107,5 +135,5 @@ function screenHtml(S, CH_COLORS, kit){
   </div>`;
 }
 
-root.ResultsScreen = { screenHtml };
+root.ResultsScreen = { screenHtml, comesBack };
 })(typeof window !== 'undefined' ? window : this);

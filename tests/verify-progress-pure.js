@@ -32,7 +32,7 @@ const { blankComments } = require('./_source.js');
 
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const ctx = {}; vm.createContext(ctx);
-for (const m of ['fsrs', 'weaklist', 'mockexam', 'flagset', 'progressdata', 'progress']) vm.runInContext(read('src/core/' + m + '.js'), ctx);
+for (const m of ['fsrs', 'weaklist', 'mockexam', 'flagset', 'heldback', 'progressdata', 'progress']) vm.runInContext(read('src/core/' + m + '.js'), ctx);
 const P = ctx.Progress;
 const CSet = vm.runInContext('Set', ctx);
 
@@ -59,6 +59,7 @@ const GOOD = {
   exams: [{ ts: 1772800000000, n: 2, answered: 2, correct: 1, ms: 120000, limit: null, ch: null, by: { Valvular: [1, 2] } }],
   flagged: ['q1'], missedRight: { q2: '2026-03-07' },
   hearts: { as: { reps: 0, lapses: 1, ivl: 1, stability: 0.4, difficulty: 7, due: '2026-03-08', last: '2026-03-07', v: 2 } },
+  held: { ids: ['q7', 'q8'], on: '2026-03-01', opened: null },
 };
 
 /* The page as the module sees it: a storage that records each call, and the bookkeeping the page lends. */
