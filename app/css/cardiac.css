@@ -907,7 +907,7 @@ html[data-theme="dark"] .review-card.live .fc-glow{opacity:.45}
 .heat-key{display:flex;align-items:center;gap:var(--s1);margin-top:var(--s2);font-size:var(--t-tiny);color:var(--muted)}
 .heat-key i{width:10px;height:10px;border-radius:3px;display:block}
 .retention-row{display:flex;align-items:baseline;gap:14px;margin-bottom:var(--s4)}
-.retention-num{font-family:var(--font-display);font-size:var(--t-h2);font-weight:400;letter-spacing:-.01em;line-height:1}
+.retention-num,.first-num{font-family:var(--font-display);font-size:var(--t-h2);font-weight:400;letter-spacing:-.01em;line-height:1}
 .retention-sub{font-size:var(--t-meta);color:var(--muted);line-height:1.5;max-width:38ch}
 .panel .fc-title{font-size:var(--t-tiny);letter-spacing:0;color:var(--muted);margin-bottom:var(--s2)}
 .fc-row{display:flex;gap:6px;align-items:flex-end}

@@ -30,6 +30,8 @@
                                                       the next seven
                      retentionSummary()               the average recall percentage, its sample in the current bank, and how
                                                       many cards seen today it leaves out
+                     firstScore()                     the first tries' percent and its range (StudyPlan.overall), null
+                                                      where there are too few to say
                      startedCount(), dueQuestions()   cards started in this bank, and those due now
                      masteryFor(ch)                   a chapter's mastery, 0 to 1
                      storageOK(), storageLine()       whether this device can save, and what it says of its storage
@@ -203,12 +205,28 @@ function calibHtml(LOG, kit){
     + '</div>';
 }
 
+/* The number nearest to the exam's comes first: what the reader gets right of questions they had not met. Recall below is
+   memory of questions already seen, and runs thirty points higher; it was the largest figure here, in green (the review of
+   2 January 2027). */
+function firstHtml(kit){
+  const {firstScore}=kit, f=firstScore();
+  if(!f.total) return '';
+  return `<div class="panel" id="firstPanel">
+    <div class="panel-h">On questions new to you</div>
+    <div class="retention-row">
+      <div class="first-num">${f.percent===null?'—':f.percent+'%'}</div>
+      <div class="retention-sub">${f.percent===null
+        ?`Too soon to say: ${f.total} first ${f.total===1?'try':'tries'} so far, and it starts at ${f.need}.`
+        :`right at your first try, over ${f.total} questions. On one you have not met, expect ${f.lo} to ${f.hi}%. Of the numbers here, this is the nearest to the exam.`}</div>
+    </div>
+  </div>`;
+}
+
 function retentionHtml(kit){
   const {retentionSummary,forecast7,e}=kit;
   const {percent:r,count,today}=retentionSummary();
   if(r===null&&!today) return '';
   const cards=n=>`${n} card${n===1?'':'s'}`;
-  const col=r===null?'var(--muted)':r>=85?'var(--green-ink)':r>=65?'var(--amber-ink)':'var(--red-ink)';
   const fc=forecast7();
   const maxN=Math.max(1,...fc.map(d=>d.n));
   const bars=fc.map((d,i)=>{
@@ -219,12 +237,12 @@ function retentionHtml(kit){
       <span class="fc-n">${d.n}</span><span class="fc-dow">${i===0?'today':e(dow)}</span></div>`;
   }).join('');
   return `<div class="panel">
-    <div class="panel-h">Predicted retention</div>
+    <div class="panel-h">Memory of what you have seen</div>
     <div class="retention-row">
-      <div class="retention-num" style="color:${col}">${r===null?'—':r+'%'}</div>
+      <div class="retention-num">${r===null?'—':r+'%'}</div>
       <div class="retention-sub">${r===null
         ?`Too soon to say: ${today===1?'your 1 card was':`all ${cards(today)} were`} seen today, and nothing has had time to fade. It starts tomorrow.`
-        :`Average chance you'd recall a card today, across ${cards(count)} last seen before today.${today?` The ${cards(today)} seen today ${today===1?'is':'are'} left out.`:''}`}</div>
+        :`Average chance you'd recall a card today, across ${cards(count)} last seen before today. It says nothing of questions you have not met.${today?` The ${cards(today)} seen today ${today===1?'is':'are'} left out.`:''}`}</div>
     </div>
     <div class="fc-title">Next 7 days</div>
     <div class="fc-row">${bars}</div>
@@ -268,12 +286,11 @@ function weekLine(days, daily){
 
 function screenHtml(S, LOG, CHAPTERS, CH_COLORS, kit){
   const {TOTAL_Q,CH_SHORT,pendingBackupSave,last30,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon}=kit;
-  const retentionTile=()=>retentionHtml(kit), calibPanel=()=>calibHtml(LOG,kit), mockPanel=()=>mockHtml({mocks:S.mocks},kit);
+  const firstTile=()=>firstHtml(kit), retentionTile=()=>retentionHtml(kit), calibPanel=()=>calibHtml(LOG,kit), mockPanel=()=>mockHtml({mocks:S.mocks},kit);
   const days=last30();
   const maxA=Math.max(1,...days.map(d=>d.a));
   const totalA=Object.values(S.daily).reduce((s,d)=>s+d.a,0);
-  const totalC=Object.values(S.daily).reduce((s,d)=>s+d.c,0);
-  const acc=totalA?Math.round(totalC/totalA*100):0;
+  const first=kit.firstScore();
   const seen=startedCount();
   const dueN=dueQuestions().length;
   const ok=storageOK();
@@ -322,7 +339,7 @@ function screenHtml(S, LOG, CHAPTERS, CH_COLORS, kit){
     <div class="stat-grid">
       <div class="stat-tile"><div class="st-v">${S.reviewStreak||0}</div><div class="st-l">day streak ${icon('flame','icon-sm')}</div></div>
       <div class="stat-tile"><div class="st-v">${totalA}</div><div class="st-l">answered</div></div>
-      <div class="stat-tile"><div class="st-v">${acc}%</div><div class="st-l">accuracy</div></div>
+      <div class="stat-tile"><div class="st-v">${first.percent===null?'—':first.percent+'%'}</div><div class="st-l">at first try</div></div>
       <div class="stat-tile"><div class="st-v">${dueN}</div><div class="st-l">due now</div></div>
     </div>
     ${offlineCapable()?`<div class="off-card" id="offlineCard">
@@ -336,6 +353,7 @@ function screenHtml(S, LOG, CHAPTERS, CH_COLORS, kit){
         <button class="off-btn" data-action="offlineButton">Download the rest</button>
       </div>
     </div>`:''}
+    ${firstTile()}
     ${retentionTile()}
     ${calibPanel()}
     ${mockPanel()}
@@ -358,7 +376,7 @@ function screenHtml(S, LOG, CHAPTERS, CH_COLORS, kit){
     </div>
 
     <div class="panel">
-      <div class="panel-h">Chapter mastery · ${seen}/${TOTAL_Q} cards started</div>
+      <div class="panel-h">What you remember, by chapter · ${seen} of ${TOTAL_Q} seen</div>
       <div class="mast-grid">${rings}</div>
     </div>
 
@@ -429,7 +447,7 @@ function reset(env){
   S.chStats={};S.missed=new Set();S.missedRight={};S.sessionCorrect=0;S.sessionTotal=0;
   env.unsummarise();
   S.quizCorrect=0;S.quizTotal=0;S.srs={};S.hearts={};S.practice={};S.reviewStreak=0;S.lastReviewDay=null;S.daily={};
-  S.resume={};S.resumed=false;S.examDate=null;
+  S.resume={};S.resumed=false;S.examDate=null;S.held=null;
   S.mocks=[];S.mockLast=null;S.mock=null;env.clearMock();env.clearDaily();
   env.save();env.home();
 }
@@ -741,6 +759,7 @@ async function restoreRecords(d,progress,env){
       const record=Object.assign({},d.stats);
       if(record.flagged==null&&S.flagged.size)record.flagged=[...S.flagged];
       if(record.hearts==null&&Object.keys(S.hearts||{}).length)record.hearts=S.hearts;
+      if(!('held' in record)&&S.held)record.held=S.held;
       local('accsap12.v2',record);
     }
     if(d.mem){
@@ -975,6 +994,6 @@ async function purge(url,env){
   }catch(_){ }
 }
 
-root.StatsScreen = { screenHtml, calibHtml, retentionHtml, mockHtml, survey, confirmBackup, reset, go, countFigures, download, stop, storageLine, figures, paintFigures, storedFigure,
+root.StatsScreen = { screenHtml, calibHtml, firstHtml, retentionHtml, mockHtml, survey, confirmBackup, reset, go, countFigures, download, stop, storageLine, figures, paintFigures, storedFigure,
   exportBackup, importBackup, build, forecast, last30, safariTab, storageOK, storageNow, persist, passphrase, validate, capable, purge };
 })(typeof window !== 'undefined' ? window : this);

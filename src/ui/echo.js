@@ -227,7 +227,7 @@
       if (asking(s) && B.answer(s.blind, value).done) { s.disease = byId(E.DISEASES, s.blind.id) ? s.blind.id : null; if (viewsOf(heartOf(s)).indexOf(s.view) < 0 && s.mode !== 'doppler') s.view = viewsOf(heartOf(s))[0]; }
     } else if (what === 'all') s.only = null;
     else if (what === 'ghost') s.ghost = !s.ghost;
-    else if (what === 'measure') { s.fields = G.measure(value, E) || {}; s.from = value; s.how = G.measuredHow(value, E); s.tab = 'calculator'; }
+    else if (what === 'measure') { s.fields = asked(G.measure(value, E)); s.from = value; s.how = G.measuredHow(value, E); s.tab = 'calculator'; }
     else if (what === 'clear') { s.fields = {}; s.from = null; s.how = null; }
     else if (what === 'gain') { s.gain = Math.max(0.5, Math.min(1.8, Number(value) || 1)); }
     else if (what === 'hr' || what === 'preload' || what === 'afterload' || what === 'contractility') {
@@ -576,11 +576,25 @@
     { id: 'ivcCollapse', label: 'IVC collapse', units: '%', view: 'ivc' },
     { id: 'pisaR', label: 'PISA radius', units: 'cm', view: 'a4c' },
     { id: 'alias', label: 'Aliasing velocity', units: 'cm/s', view: 'a4c' },
-    { id: 'regVmax', label: 'Regurgitant peak velocity', units: 'cm/s', view: 'a4c' },
+    { id: 'regVmax', label: 'Regurgitant peak velocity', units: 'm/s', view: 'a4c' },
     { id: 'regVti', label: 'Regurgitant VTI', units: 'cm', view: 'a4c' },
     { id: 'pht', label: 'Mitral pressure half-time', units: 'ms', view: 'a4c' },
     { id: 'hr', label: 'Heart rate', units: 'bpm', view: 'a4c' },
   ];
+
+  /* Every peak velocity is asked in m/s, as a machine prints it and as the other two boxes here are. This one was asked in
+     cm/s, the unit PISA's sum needs, and a 5 typed for a 5 m/s jet gave an orifice a hundred times too large. */
+  function cms(v) { return num(v) ? v * 100 : v; }
+  /* A heart's own measurements, in the units the boxes ask for. */
+  function asked(m) { var f = Object.assign({}, m || {}); if (num(f.regVmax)) f.regVmax = f.regVmax / 100; return f; }
+  /* As many places as the row asks for, and one or two more where fewer would put the number on the other side of its own
+     grade: an area of 1.004 cm² read "1.00, moderate", and 1.00 is severe. */
+  function placesFor(d, value) {
+    if (!d.gradeBy || d.gradeFrom) return d.places;
+    var g = E.grade(d.gradeBy, value), p = d.places;
+    while (g && p < d.places + 3 && E.grade(d.gradeBy, +value.toFixed(p)).grade !== g.grade) p++;
+    return p;
+  }
 
   var DERIVED = [
     { id: 'sv', label: 'Stroke volume', units: 'mL', places: 1, needs: ['lvotD', 'lvotVti'],
@@ -604,10 +618,10 @@
       compute: function (f) { return E.pasp(f.trVmax, E.raPressure(f.ivcD, f.ivcCollapse)); } },
     { id: 'ero', label: 'Effective regurgitant orifice (PISA)', units: 'cm²', places: 2,
       needs: ['pisaR', 'alias', 'regVmax'], gradeBy: 'mr-ero',
-      compute: function (f) { return E.pisaEro(f.pisaR, f.alias, f.regVmax); } },
+      compute: function (f) { return E.pisaEro(f.pisaR, f.alias, cms(f.regVmax)); } },
     { id: 'rvol', label: 'Regurgitant volume', units: 'mL', places: 0,
       needs: ['pisaR', 'alias', 'regVmax', 'regVti'], gradeBy: 'mr-rvol',
-      compute: function (f) { return E.regurgitantVolume(E.pisaEro(f.pisaR, f.alias, f.regVmax), f.regVti); } },
+      compute: function (f) { return E.regurgitantVolume(E.pisaEro(f.pisaR, f.alias, cms(f.regVmax)), f.regVti); } },
     { id: 'mva', label: 'Mitral valve area (half-time)', units: 'cm²', places: 2,
       needs: ['pht'], gradeBy: 'ms-mva',
       compute: function (f) { return E.mvaByPht(f.pht); } },
@@ -637,7 +651,7 @@
       if (lack.length) { missing.push({ id: d.id, label: d.label, needs: lack }); continue; }
       var value = d.compute(f);
       if (!num(value)) { missing.push({ id: d.id, label: d.label, needs: d.needs.slice() }); continue; }
-      var row = { id: d.id, label: d.label, value: value, units: d.units, places: d.places };
+      var row = { id: d.id, label: d.label, value: value, units: d.units, places: placesFor(d, value) };
       if (d.gradeBy && (x.ungraded || []).indexOf(d.id) < 0) {
         var g = E.grade(d.gradeBy, d.gradeFrom ? f[d.gradeFrom] : value);
         if (g) { row.grade = g.grade; row.ref = g.ref; row.lesion = g.lesion; }

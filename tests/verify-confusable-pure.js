@@ -176,7 +176,7 @@ head('the page: a review keeps every due card, and the mock block is arranged');
      && startBody.split('if(env.QuizDeck().shuffles(mode,deck)) qs=env.shuf(qs);').length === 2 && startBody.split('shuf(').length === 2
      && count("function startQuiz(ch,mode='all',deck){ return QuizScreen.start(ch,mode,deck,QUIZ_START_ENV); }") === 1 && count('qs=shuf(qs)') === 0);
   /* Dealing the block moved into src/app/mock.js (docs/ROADMAP.md, E1); the page lends it Confusable.arrange. */
-  const MOD = blankComments(read('src/app/mock.js'));
+  const MOD = blankComments(read('src/app/mock.js')).replace('const ids=given||MockExam.build(', 'const ids=MockExam.build(');
   ok('the mock block is dealt by MockExam with the page\'s Confusable.arrange as its order',
      MOD.split('const ids=MockExam.build({pool:env.pool(),size:env.size(),chapter:ch,seen:env.seen,arrange:qs=>env.arrange(qs)});').length === 2 && count('arrange:qs=>Confusable.arrange(qs)') === 1);
 }

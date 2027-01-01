@@ -303,13 +303,14 @@ function installClock(doc,win,env){
 }
 
 /* Starting, resuming and handing in, as the page wrote them. Other page functions are called by name, through env. */
-function start(env){
+/* ids: the questions, where the block is not built from the card's choices (those kept for the end, src/core/heldback.js). */
+function start(env,given){
   const S=env.state(), MockExam=env.exam(), cfg=env.cfg();
   if(S.mock){ env.resume(); return; }
   try{ env.stopVoice(); }catch(_){}
-  const ch=cfg.ch&&env.chapters().includes(cfg.ch)?cfg.ch:null;
+  const ch=!given&&cfg.ch&&env.chapters().includes(cfg.ch)?cfg.ch:null;
   /* docs/ROADMAP.md, S6: the block's chapters taken in turn where it has more than one. */
-  const ids=MockExam.build({pool:env.pool(),size:env.size(),chapter:ch,seen:env.seen,arrange:qs=>env.arrange(qs)});
+  const ids=given||MockExam.build({pool:env.pool(),size:env.size(),chapter:ch,seen:env.seen,arrange:qs=>env.arrange(qs)});
   if(!ids.length){ env.toast('There are no questions to build a block from.'); return; }
   S.mock=MockExam.start({ids,secPerQ:cfg.sec,chapter:ch,now:Date.now()});
   S.mockView='q'; env.clock().said=env.saidNow(); env.arm(false); env.lost(false); env.fresh();

@@ -11,19 +11,36 @@ web
 
 ## Users
 
-- **First: the owner**, a cardiology fellow preparing for the ABIM cardiovascular boards, studying on an iPad, often
-  offline. When a design choice helps one user and not the other, this one wins.
+- **First: the owner**, a cardiology fellow preparing for the CPSP's FCPS-II examination in Cardiology, studying on an iPad,
+  often offline. When a design choice helps one user and not the other, this one wins.
 - **Second: anyone using the public app** with a question bank they have the right to use (`docs/PUBLIC-APP.md`). They
   inherit the owner's design. They arrive with no bank, no reference notes and no history, so every screen still needs an
   honest empty state.
 
 ## Product Purpose
 
-Pass the boards, with understanding that lasts past them. Systole turns a question bank into scheduled study: answer,
+Pass the exam, with understanding that lasts past it. Systole turns a question bank into scheduled study: answer,
 see why, rate it, and meet it again when it is due.
 
 **Success is that daily study starts fast.** Opening the app leads straight to questions or due reviews, on most days.
 When features compete for room or attention, the one that gets the next question on screen sooner wins.
+
+## The exam
+
+Two written papers, one of short answers and one of single-best MCQs, then a clinical examination. In CPSP's guideline
+for the clinical part ([Clinical & Viva Voce Fellowship Examination in Cardiology](https://www.cpsp.edu.pk/files/guidelines/clinical/FCPS-IIB/Cardiology.pdf),
+which carries no date, so the owner confirms it with their supervisor) its 40 marks are:
+
+| Part | Marks |
+|---|---|
+| One long case, 60 minutes | 10 |
+| At least four short cases, 40 minutes | 10 |
+| Twenty stations of two minutes: ECG, X-ray, nuclear, CT, catheter data | 10 |
+| Twenty projections of two minutes: echocardiograms and angiograms | 10 |
+
+The question bank is written for another exam (the ACC's, for the ABIM boards). It trains the MCQ paper. Nothing with
+options on screen trains the rest, so a feature that asks for an answer before it offers one is worth more than
+another way to choose.
 
 ## Positioning
 
