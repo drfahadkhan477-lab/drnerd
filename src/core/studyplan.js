@@ -7,8 +7,9 @@
 
      plan({ minutes, pool, srs, firsts, missed })
         "I have 20 minutes."  → which questions, in what order, and why each one.
-     readiness({ pool, srs, firsts, examDate, recentPerDay })
-        "Am I on track?"      → coverage, retention, what is weakest, and a plain verdict; each chapter's
+     readiness({ pool, srs, firsts, missed, examDate, recentPerDay })
+        "Am I on track?"      → coverage, retention, what is weakest, the days the rest will take with its reviews, and a
+                                 plain verdict; each chapter's
                                  accuracy as an interval, and, once the owner gives the exam blueprint
                                  (src/core/blueprint.js), a likely score across the exam as one.
 
@@ -301,6 +302,97 @@ function plan(o) {
 
 /* ── readiness ────────────────────────────────────────────────────────── */
 
+/* HOW LONG THE REST TAKES, reviews included.
+
+   It was the questions left divided by the answers given a day, and most of those answers are soon reviews: each new
+   question brings several of its own. On this planner's own 20 minutes a day that said 36 days where the scheduler took
+   129 to 168 (the review of 2 January 2027). So the days are played forward instead. Each has `pace` answers, dealt as
+   plan() deals them: due first and up to six in ten, up to three in ten to the weaker chapters, where a miss comes
+   before a new question, and the rest new. Every answer moves its card by FSRS, and a miss stays a miss until it has
+   been got right on two days (src/core/weaklist.js).
+
+   Nothing is drawn by chance: a review is right as often as FSRS expects, a new question as often as the reader's first
+   tries have been, and those parts of a miss are added up until they make a whole one. The same cards always give the
+   same days. No day is missed, and no exam pulls a review nearer.
+
+     o   { pool, srs, missed, firsts, today, pace, limit }
+   Returns the days until every question has been seen once; null for no pace, or past `limit` of them (FORECAST_MAX
+   where none is given). */
+const FORECAST_MAX = 730, MAX_PER_DAY = 200;      // 200 is plan()'s own most in one sitting
+function daysToSeeAll(o) {
+  const pace = num(o.pace, 0), today = o.today;
+  if (!(pace > 0)) return null;
+  /* Each chapter's first tries so far, and the chance of a new one: its own accuracy, leaning to the reader's (prior()). */
+  const pr = prior(o.firsts), tries = Object.create(null);
+  const chapter = ch => tries[ch] || (tries[ch] = { ch, right: 0, n: 0, chance: pr.a / (pr.a + pr.b), wrong: 0 });
+  for (const r of chapterRows(o.firsts, 1).rows) {
+    const t = chapter(r.ch);
+    t.right = r.correct; t.n = r.total; t.chance = (pr.a + r.correct) / (pr.a + pr.b + r.total);
+  }
+  /* weakChapters()' three, without their intervals. */
+  const weakest = () => {
+    const rows = Object.keys(tries).map(k => tries[k]).filter(t => t.n >= 5);
+    const mean = rows.reduce((t, x) => t + x.right, 0) / rows.reduce((t, x) => t + x.n, 0);
+    return rows.filter(t => t.right / t.n < mean).sort((a, b) => a.right / a.n - b.right / b.n || (a.ch < b.ch ? -1 : 1)).slice(0, 3).map(t => t.ch);
+  };
+  const missed = new Set(o.missed instanceof Set ? [...o.missed] : arr(o.missed));
+  const cards = [], left = Object.create(null);      // the cards, and the questions left, by chapter
+  let unseen = 0;
+  for (const q of o.pool) {
+    const c = o.srs[q.id];
+    if (!c) { left[q.ch] = (left[q.ch] || 0) + 1; unseen++; continue; }
+    const due = FSRS.isoToLocalDate(obj(c).due) ? FSRS.daysBetween(today, c.due) : 0;
+    cards.push({ c: obj(c), ch: q.ch, due, miss: missed.has(q.id), held: -1 });
+  }
+  const chapters = Object.keys(left).sort();
+  let slots = 0, lost = 0;
+  const review = (k, d, day) => {
+    lost += 1 - retrievability(k.c, day);
+    const right = lost < 1;
+    if (!right) { lost -= 1; k.miss = true; k.held = -1; }
+    else if (k.miss && k.held >= 0 && k.held < d) { k.miss = false; k.held = -1; }
+    else if (k.miss && k.held < 0) k.held = d;
+    if (k.due <= d) { k.c = FSRS.update(k.c, right ? 3 : 1, day); k.due = d + k.c.ivl; }
+  };
+  /* `n` new questions, one from each of `from` in turn. */
+  const fresh = (from, n, d, day) => {
+    let dealt = 0;
+    for (let more = true; dealt < n && more;) {
+      more = false;
+      for (const ch of from) {
+        if (dealt >= n || !left[ch]) continue;
+        left[ch]--; unseen--; dealt++; more = true;
+        const t = chapter(ch);
+        t.n++; t.wrong += 1 - t.chance;
+        const right = t.wrong < 1;
+        if (right) t.right++; else t.wrong -= 1;
+        const c = FSRS.update(null, right ? 3 : 1, day);
+        cards.push({ c, ch, due: d + c.ivl, miss: !right, held: -1 });
+      }
+    }
+    return dealt;
+  };
+  for (let d = 0, last = num(o.limit, FORECAST_MAX); d <= last; d++) {
+    if (unseen <= 0) return d;
+    slots += pace;
+    const n = Math.floor(slots);
+    slots -= n;
+    if (!n) continue;
+    const day = FSRS.addDays(today, d), weakNames = weakest();
+    const due = cards.filter(k => k.due <= d).sort((a, b) => a.due - b.due || a.c.stability - b.c.stability);
+    const first = due.slice(0, Math.ceil(n * 0.6)), dealt = new Set(first);
+    const weak = Math.min(Math.ceil(n * 0.3), n - first.length);
+    const again = weakNames.length ? cards.filter(k => k.miss && !dealt.has(k) && weakNames.includes(k.ch)).slice(0, weak) : [];
+    again.forEach(k => dealt.add(k));
+    let room = n - dealt.size;
+    room -= fresh(weakNames, Math.min(room, weak - again.length), d, day);
+    room -= fresh(chapters, room, d, day);
+    if (room > 0) for (const k of due) { if (!room) break; if (!dealt.has(k)) { dealt.add(k); room--; } }
+    dealt.forEach(k => review(k, d, day));
+  }
+  return null;
+}
+
 function readiness(o) {
   o = obj(o);
   const pool = arr(o.pool).filter(q => q && typeof q.id === 'string');
@@ -344,24 +436,35 @@ function readiness(o) {
   else if (daysLeft === null) status = 'no-exam-date';
   else if (daysLeft <= 0) status = 'exam-day';
   else {
-    needPerDay = Math.ceil((unseen + dueNow) / daysLeft);
+    const days = p => daysToSeeAll({ pool, srs, missed: o.missed, firsts: o.firsts, today, pace: p, limit: daysLeft });
     if (pace === null || pace <= 0) status = 'pace-unknown';
     else {
-      daysToFinish = Math.ceil((unseen + dueNow) / pace);
-      status = daysToFinish <= daysLeft ? (daysToFinish <= daysLeft * 0.75 ? 'ahead' : 'on-track') : 'behind';
+      daysToFinish = daysToSeeAll({ pool, srs, missed: o.missed, firsts: o.firsts, today, pace });
+      status = daysToFinish !== null && daysToFinish <= daysLeft ? (daysToFinish <= daysLeft * 0.75 ? 'ahead' : 'on-track') : 'behind';
+    }
+    if (status === 'pace-unknown' || status === 'behind') {
+      /* The fewest a day that would do it, by halving, since more answers a day take fewer days. Null when not even
+         MAX_PER_DAY would. */
+      let lo = Math.max(1, Math.floor(unseen / daysLeft)), hi = MAX_PER_DAY;
+      if (days(hi) !== null) {
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (days(mid) === null) lo = mid + 1; else hi = mid; }
+        needPerDay = hi;
+      }
     }
   }
 
   const pct = v => v === null ? null : Math.round(v * 100);
+  const round = d => d > 30 ? Math.round(d / 5) * 5 : d;      // a forecast to the day would claim more than it knows
   const lines = [];
   if (status === 'no-data') lines.push('Too early to forecast: answer a few more questions first.');
   else {
     lines.push(`You have seen ${seen} of ${total} questions (${pct(seen / (total || 1))}%)${retention === null ? '' : ` and remember about ${pct(retention)}% of those from before today`}.`);
     if (status === 'no-exam-date') lines.push('Set your exam date for a countdown.');
     else if (status === 'exam-day') lines.push('Your exam date is today or has passed.');
-    else if (status === 'pace-unknown') lines.push(`${daysLeft} days left. About ${needPerDay} questions a day covers the rest and your reviews.`);
-    else if (status === 'behind') lines.push(`${daysLeft} days left. At ${Math.round(pace)} a day you need ${daysToFinish} days: about ${needPerDay} a day would finish in time.`);
-    else lines.push(`${daysLeft} days left. At ${Math.round(pace)} a day you finish in ${daysToFinish}: ${status === 'ahead' ? 'comfortably ahead' : 'on track'}.`);
+    else if (status === 'pace-unknown') lines.push(`${daysLeft} days left. ${needPerDay === null ? 'They are too few to see every question once' : `About ${needPerDay} questions a day, reviews included, would show you every one`}.`);
+    else if (status === 'behind') lines.push(`${daysLeft} days left. At ${Math.round(pace)} a day, reviews included, seeing every question takes ${daysToFinish === null ? 'more than two years' : `about ${round(daysToFinish)} days`}${needPerDay === null ? ', and no pace would do it in time' : `: about ${needPerDay} a day would do it in time`}.`);
+    else if (!unseen) lines.push(`${daysLeft} days left, and every question has been seen once: the reviews keep them.`);
+    else lines.push(`${daysLeft} days left. At ${Math.round(pace)} a day, reviews included, you will have seen every question in about ${round(daysToFinish)}${status === 'ahead' ? ', with time to spare' : ', with little to spare'}.`);
     if (score.state === 'ok') lines.push(`Across the exam's blueprint, a score of ${pct(score.lo)} to ${pct(score.hi)}% is likely (${Math.round(LEVEL * 100)}% interval).`);
     else if (score.state === 'refused') lines.push(`The exam blueprint names chapters this bank does not have (${score.unknown.join(', ')}), so no exam score is given.`);
     else lines.push('A likely exam score waits for the exam blueprint.');
@@ -380,6 +483,6 @@ function readiness(o) {
    S.examDate and todayISO(). */
 function daysLeft(examDate, today) { return examDate ? FSRS.daysBetween(today, examDate) : null; }
 
-root.StudyPlan = { daysLeft, rankedDue, plan, readiness, weakChapters, retrievability, examScore, betaCdf, betaQuantile, PRIOR_N, LEVEL };
+root.StudyPlan = { daysLeft, rankedDue, plan, readiness, weakChapters, retrievability, examScore, daysToSeeAll, betaCdf, betaQuantile, PRIOR_N, LEVEL };
 
 })(typeof window !== 'undefined' ? window : this);

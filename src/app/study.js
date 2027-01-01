@@ -135,7 +135,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
     <div class="fc-cta">${dueN?`Review ${dueN} due`:'Begin'} ${icon('arrow-right','icon-sm')}</div>
   </button>`;
 
-  const firsts=firstTries(), planPreview=planNow(20), ready=StudyPlan.readiness({pool:POOL,srs:S.srs,firsts,recentPerDay:recentPerDay(),examDate:S.examDate});
+  const firsts=firstTries(), planPreview=planNow(20), ready=StudyPlan.readiness({pool:POOL,srs:S.srs,firsts,missed:S.missed,recentPerDay:recentPerDay(),examDate:S.examDate});
   const readyLine=ready.status==='no-data'?'':ready.text;
   /* Two rings: the outer is how much of the bank has been seen, the inner how much of that is remembered today. */
   const seenF=ready.total?ready.seen/ready.total:0, recallF=ready.retention==null?0:ready.retention;

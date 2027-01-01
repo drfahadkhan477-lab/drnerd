@@ -190,12 +190,17 @@ head('readiness follows the numbers');
   ok('retention is a probability', r0.retention > 0 && r0.retention <= 1, r0.retention.toFixed(2));
   ok('the weakest chapter is the one furthest below the average', r0.weakChapters[0].ch === 'Beta', JSON.stringify(r0.weakChapters.map(w => w.ch)));
   ok('plenty of days and a good pace is ahead', r0.status === 'ahead' && r0.daysLeft === 60, `${r0.status}, ${r0.daysToFinish} days to finish of ${r0.daysLeft}`);
-  /* 60 questions unseen and none due: 10 days at 4 a day needs 15; 6 a day would do it. */
+  /* What a pace is, is asked of the forecast itself: the one it names must do it, and one a day fewer must not. */
   const tight = SP.readiness(Object.assign({}, base, { examDate: day(10), recentPerDay: 4 }));
-  ok('too few days for the pace is behind, and says what pace would do', tight.status === 'behind' && tight.needPerDay === 6 && /about 6 a day/.test(tight.text), tight.text);
-  /* 20 days left, 3.5 a day: 18 days. Over three quarters of the time, so not "ahead". */
-  const edge = SP.readiness(Object.assign({}, base, { examDate: day(20), recentPerDay: 3.5 }));
-  ok('finishing with little to spare is on track, not ahead', edge.status === 'on-track', `${edge.status}: ${edge.daysToFinish} of ${edge.daysLeft}`);
+  const daysAt = pace => SP.daysToSeeAll({ pool, srs, firsts, today: TODAY, pace });
+  ok('too few days for the pace is behind, and says the fewest a day that would do', tight.status === 'behind' && daysAt(4) > 10 && daysAt(tight.needPerDay) <= 10 && daysAt(tight.needPerDay - 1) > 10
+     && new RegExp(`about ${tight.needPerDay} a day would do it in time`).test(tight.text), `${daysAt(4)} days at 4 · ${tight.text}`);
+  /* Nine tenths of the days left: over three quarters of them, so not "ahead". */
+  const left = Math.ceil(daysAt(12) / 0.9), edge = SP.readiness(Object.assign({}, base, { examDate: day(left), recentPerDay: 12 }));
+  ok('finishing with little to spare is on track, not ahead', edge.status === 'on-track' && /with little to spare/.test(edge.text), `${edge.status}: ${edge.daysToFinish} of ${edge.daysLeft}`);
+  const all = {}; pool.forEach(q => { all[q.id] = srs[pool[0].id]; });
+  const done = SP.readiness(Object.assign({}, base, { srs: all, examDate: day(40), recentPerDay: 10 }));
+  ok('with every question seen it says so, and promises no day', done.daysToFinish === 0 && /every question has been seen once/.test(done.text) && !/about 0/.test(done.text), done.text);
   ok('no pace given gives the pace needed', SP.readiness(Object.assign({}, base, { examDate: day(30) })).status === 'pace-unknown');
   ok('no exam date gives no countdown', SP.readiness(base).status === 'no-exam-date');
   const invalidDates = ['next week', '2099-02-30', '2099-13-01', '2100-02-29'];
@@ -208,6 +213,48 @@ head('readiness follows the numbers');
   ok('too little data gives no forecast at all', SP.readiness({ pool, srs: {}, firsts: {}, today: TODAY }).status === 'no-data');
   ok('an exam date in the past says so', SP.readiness(Object.assign({}, base, { examDate: day(-2) })).status === 'exam-day');
   ok('the verdict reads as a sentence with the real numbers', /60 of 120/.test(r0.text) && /60 days left/.test(r0.text), r0.text);
+}
+
+/* The defect it was written for: the questions left over the answers a day, which leaves out every review a new question
+   brings. An invented learner studies the planner's own plan each day, right on a new question as often as its chapter
+   says and on a review as often as FSRS expects, until the bank is seen. What readiness() said partway is held to what
+   it then took. The bank is the size of a real one, because the error grows with the queue. */
+head('the forecast counts the reviews: held to learners who then study the plan');
+{
+  const WL = (root => { new Function('window', require('fs').readFileSync(require('path').join(__dirname, '..', 'src/core/weaklist.js'), 'utf8'))(root); return root.WeakList; })({});
+  const bank = []; for (let i = 0; i < 600; i++) bank.push({ id: 'Q' + i, ch: 'Ch' + (i % 10) });
+  const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const learn = (minutes, at, seed) => {
+    const rand = rng(seed), srs = {}, firsts = {}, missed = new Set(), right = {};
+    let answers = 0, said = null, flat = null;
+    for (let d = 0; d < 700; d++) {
+      const on = day(d), seen = Object.keys(srs).length;
+      if (seen === bank.length) return { said, flat, took: d - at };
+      if (d === at) {
+        const r = SP.readiness({ pool: bank, srs, firsts, missed, today: on, examDate: day(d + 400), recentPerDay: answers / at });
+        said = r.daysToFinish; flat = Math.ceil((r.unseen + r.dueNow) / (answers / at));
+      }
+      for (const it of SP.plan({ minutes, pool: bank, srs, firsts, missed, today: on }).items) {
+        answers++;
+        const c = srs[it.id];
+        const good = rand() < (c ? SP.retrievability(c, on) : 0.45 + 0.04 * Number(it.ch.slice(2)));
+        WL.credit(missed, right, it.id, good, on);
+        if (!c) {
+          const f = firsts[it.ch] || (firsts[it.ch] = { correct: 0, total: 0 });
+          f.total++; if (good) f.correct++;
+          srs[it.id] = FSRS.update(null, FSRS.firstRating(good), on, it.id);
+        } else if (FSRS.isDue(c, on, null)) srs[it.id] = FSRS.update(c, good ? 3 : 1, on, it.id);
+      }
+    }
+    return { said, flat, took: Infinity };
+  };
+  for (const [minutes, at] of [[20, 21], [40, 14]]) {
+    const runs = [11, 12, 13, 14, 15].map(seed => learn(minutes, at, seed));
+    const sum = k => runs.reduce((t, x) => t + x[k], 0), detail = runs.map(x => `${x.said} said, ${x.took} took`).join('; ');
+    ok(`${minutes} minutes a day: over five learners it is within a quarter of the days it took`, Math.abs(sum('said') / sum('took') - 1) < 0.25, detail);
+    ok(`${minutes} minutes a day: and for no one of them short by more than a third`, runs.every(x => x.said > x.took * 2 / 3), detail);
+    ok(`${minutes} minutes a day: where the questions left over the answers a day is short by more than half`, sum('flat') < sum('took') / 2, `${runs.map(x => x.flat).join(', ')} days`);
+  }
 }
 
 head('the last fortnight gives due reviews the time available');
