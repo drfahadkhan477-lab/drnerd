@@ -53,6 +53,13 @@ answered at all; `--min-score` moves that line, and `--pool` how many candidates
 search contributes. Without `--allow-machine-corroborated` an index whose pages were read by
 machine does not load.
 
+Leave the line at 0 (#919). On the private question file it was chosen on, every higher line that
+stopped more of the questions without an answer also lost right passages, and a second file that
+chose nothing lost none at 0. It is a coarse filter: most of that second file's questions that the
+book does not answer still got passages. So passages found do not mean that the book holds the
+answer, and the model and the checks on its claims have to settle that. Another index or reranker
+needs the line measured again (`python -m tools.apex_evaluate` with `--limits`).
+
 `--second` has a small general cross-encoder read the same candidates and fuses the two
 orders; the line at 0 still belongs to MedCPT. Fetch it with `--second`
 on the command above. It moved the right passage up within the first five and brought no more
