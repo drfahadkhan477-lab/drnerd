@@ -415,7 +415,7 @@ function simplifyStroke(s){ return Stroke.simplify(s); }
 @@SLOT[app:app/vendor/perfect-freehand/index.js]@@
 ;window.PerfectFreehand=exports;})();
 /* The eleven loads of what the split build lifts out of the page (PF_SRC, CIRC_SRC, WIG_SRC, PSW_SRC, CLAUDE_SRC,
-   HEART3D_SRC, BOOK_SRC, SETTINGS_SRC, MEDICAL_SRC, VOICE_SRC, SELFTEST_SRC) are src/app/lazy.js's, each a load made once and not remembered when it fails. HERE, above `var AMBIENT`,
+   HEART3D_SRC, BOOK_SRC, SETTINGS_SRC, MEDICAL_SRC, VOICE_SRC, SELFTEST_SRC, PAGES_SRC) are src/app/lazy.js's, each a load made once and not remembered when it fails. HERE, above `var AMBIENT`,
    which asks for Wiggers and the 3D heart as the script loads. The page keeps each name as one line, and circLibP, which
    verify-pwa reads from inside the page, lent to the module by getter and setter. */
 @@SLOT[src:src/app/lazy.js]@@
@@ -815,7 +815,7 @@ function last30(){ return StatsScreen.last30(STATS_ENV); }
    STATS_ENV. The page keeps each name as one line, and hands the markup the five by those names; the survey and the
    download stay here. */
 @@SLOT[src:src/app/stats.js]@@
-const STATS_ENV={state:()=>S,render:()=>render(),top:()=>toTop(),save:()=>save(),toast:m=>toast(m),home:()=>goHome(),
+const STATS_ENV={state:()=>S,view:()=>Lazy.pages(),render:()=>render(),top:()=>toTop(),save:()=>save(),toast:m=>toast(m),home:()=>goHome(),
   pending:()=>pendingBackupSave,setPending:v=>{ pendingBackupSave=v; },unsummarise:()=>{ sessionSummarised=false; },
   clearMock:()=>{ mockWrite(MOCK_KEY,null); mockWrite(MOCK_LAST_KEY,null); },
   clearDaily:()=>{ dailyRec=DailyQ.clean(null); try{ localStorage.removeItem(DAILYQ_KEY); }catch(_){} },
@@ -1145,9 +1145,13 @@ const refViewed=()=>RefsScreen.viewed(REF,refViewing);
    the module reads and writes through REFS_STATE, as browser suites do by these names. */
 @@SLOT[src:src/core/notereviews.js]@@
 @@SLOT[src:src/ui/noterecall.js]@@
+@@SLOT[src:src/app/refs.js]@@
+/* What Notes and Progress say, and the exercises over a note: one file of their own in the split build, loaded when either is
+   first drawn (src/app/lazy.js). What they do stays in refs.js and stats.js, in the first download. */
 @@SLOT[src:src/core/groundaudit.js]@@
 @@SLOT[src:src/ui/notestudy.js]@@
-@@SLOT[src:src/app/refs.js]@@
+@@SLOT[src:src/app/statsview.js]@@
+@@SLOT[src:src/app/refsview.js]@@
 function buildRefs(){ return RefsScreen.screenHtml(REF,{refViewed,refsNewestFirst,refShown,refEditing,refCard,REF_PAGE,icon}); }
 const REFS_STATE={get editing(){ return refEditing; },set editing(v){ refEditing=v; },get viewing(){ return refViewing; },set viewing(v){ refViewing=v; },
   get shown(){ return refShown; },set shown(v){ refShown=v; },get watch(){ return refPageWatch; },set watch(v){ refPageWatch=v; }};
@@ -1159,7 +1163,7 @@ const REF_STORE_ENV={get REF(){ return REF; },set REF(v){ REF=v; },REF_KEY,get r
   get Store(){ return Store; },get RefStore(){ return RefStore; },get NoteRecall(){ return NoteRecall; },get NoteReviews(){ return NoteReviews; },get FSRS(){ return FSRS; },
   get RefAssets(){ return typeof RefAssets==='undefined'?undefined:RefAssets; },saveJSON:(k,v)=>saveJSON(k,v),invalidateIndex:()=>invalidateIndex(),
   md:t=>md(t),todayISO:()=>todayISO(),showShared:w=>showShared(w)};
-const REFS_ENV={state:()=>REFS_STATE,notes:()=>REF,page:()=>REF_PAGE,card:r=>refCard(r),newest:()=>refsNewestFirst(),viewed:()=>refViewed(),
+const REFS_ENV={state:()=>REFS_STATE,view:()=>Lazy.pages(),notes:()=>REF,page:()=>REF_PAGE,card:r=>refCard(r),newest:()=>refsNewestFirst(),viewed:()=>refViewed(),
   add:(t,b,g)=>refAdd(t,b,g),update:(id,p)=>refUpdate(id,p),del:id=>refDelete(id),more:()=>refMore(),observer:()=>window.IntersectionObserver,
   style:el=>getComputedStyle(el),screen:()=>S.screen,show:s=>{ S.screen=s; },render:()=>render(),top:()=>toTop(),toast:m=>toast(m)};
 function refMore(){ RefsScreen.more(document,REFS_ENV); }

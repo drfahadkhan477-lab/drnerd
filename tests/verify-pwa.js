@@ -186,6 +186,8 @@ async function heapAfterBoot(page, url) {
        simply not the thing a download budget should be denominated in. */
     const gzip = buf => require('zlib').gzipSync(buf, { level: 6 }).length;
     const wireBytes = gzip(Buffer.from(shellHtml)) + gzip(Buffer.from(appJs));
+    // 360 KiB IS WHERE IT STAYS. It was raised four times in three weeks, each time for something a screen needed only once it
+    // was open. What does not fit is loaded when its screen is (src/app/lazy.js), and the number is not raised again.
     // Owner-approved allowance: 360 KiB (18 December 2026), up from 340 KiB, which
     // the private build of master 9493736 (the rail rework, #739) had passed by
     // 585 bytes (348,745) while CI's synthetic build stayed under; the owner
@@ -988,6 +990,12 @@ async function heapAfterBoot(page, url) {
       .then(() => true, e => e.message.slice(0, 160));
     ok('the textbook, out of app.js, opens offline from its own file, asked for by its button and not before', bookWas === 'undefined undefined undefined' && bookUp === true
        && await page.evaluate(() => !!document.querySelector('script[src="' + window.BOOK_SRC + '"]')), bookWas + ' / ' + bookUp);
+    /* What Progress and Notes say (PAGES_SRC): Home draws without it and asks for it, and both open offline from it. */
+    const pagesUp = await page.evaluate(() => goRefs()).then(() => settled(page, () => S.screen === 'refs' && !!document.querySelector('#refB'), { timeout: 15000, label: 'Notes, offline' }))
+      .then(() => page.evaluate(() => goStats())).then(() => settled(page, () => S.screen === 'stats' && !!document.querySelector('[data-action="exportMarkup"]') && !document.querySelector('.view-wait'), { timeout: 15000, label: 'Progress, offline' }))
+      .then(() => true, e => e.message.slice(0, 160));
+    ok('Notes and Progress, their markup out of app.js, open offline from their own file', pagesUp === true
+       && await page.evaluate(() => document.querySelectorAll('script[src="' + window.PAGES_SRC + '"]').length === 1), String(pagesUp));
     /* And the Settings sheet (SETTINGS_SRC): nothing before it is opened needs it, so it too may first be opened offline. */
     const sheetWas = await page.evaluate(() => typeof SettingsScreen);
     const sheetUp = await page.evaluate(() => openSettings()).then(() => settled(page, () => !!document.querySelector('#generalSettings[open]'), { timeout: 15000, label: 'the Settings sheet, offline' }))

@@ -13,7 +13,7 @@
  *     without PF_SRC;
  *   - circulation(): null and nothing added without CIRC_SRC; else one load, kept in env.circLibP and handed to every
  *     ask; a failure removes the script and clears env.circLibP;
- *   - wiggers(), heart3d(), book(), settings(), medical(), voice() and selftest(): true at once when the library is there; false without its file; else one load, true when
+ *   - wiggers(), heart3d(), book(), settings(), medical(), voice(), selftest() and pages(): true at once when the library is there; false without its file; else one load, true when
  *     the library came with it, false when it failed, and a failed load asked again;
  *   - fig(): PhotoSwipe at once when it is there; a rejection without PSW_SRC; else its script and its stylesheet (the
  *     link marked data-psw, not added again when the page has one), one load for every ask, the viewer when both arrive,
@@ -109,7 +109,7 @@ const outcome = p => p && typeof p.then === 'function'
   }
 
   for (const [name, lib, src] of [['wiggers', 'Wiggers', 'WIG_SRC'], ['heart3d', 'Heart3D', 'HEART3D_SRC'], ['book', 'BookScreen', 'BOOK_SRC'], ['settings', 'SettingsScreen', 'SETTINGS_SRC'],
-    ['medical', 'MedicalHeart', 'MEDICAL_SRC'], ['voice', 'VoiceSession', 'VOICE_SRC'], ['selftest', 'SelfTest', 'SELFTEST_SRC']]) {
+    ['medical', 'MedicalHeart', 'MEDICAL_SRC'], ['voice', 'VoiceSession', 'VOICE_SRC'], ['selftest', 'SelfTest', 'SELFTEST_SRC'], ['pages', 'RefsView', 'PAGES_SRC']]) {
     head(`${name}(): ${lib}`);
     const there = world({ [lib]: {}, [src]: 'vendor/x.js' });
     ok('true at once when it is there, and nothing added', (await outcome(there.L[name]())).v === true && there.added.length === 0);
@@ -248,7 +248,7 @@ const outcome = p => p && typeof p.then === 'function'
     const voiceEnv = (page.match(/const VOICE_ENV=\{[\s\S]*?\};\n/) || [''])[0];
     const asked = [...new Set([...MODULE.matchAll(/\benv\.(\w+)/g)].map(m => m[1]))].sort();
     ok('every part the module asks of env, the page\'s env gives, and it gives nothing more', J(asked) === J(KEYS.concat(VOICE).sort()) && KEYS.every(k => envLine.includes(k)) && VOICE.every(k => voiceEnv.includes(k + ':') && !envLine.includes(k)), J(asked));
-    const GONE = ['inkLibP', 'wigLibP', 'figLibP', 'heart3dLibP', 'claudeLoading', 'window.PF_SRC', 'window.WIG_SRC', 'window.PSW_SRC', 'window.PSW_CSS', 'window.CLAUDE_SRC', 'window.HEART3D_SRC', 'bookLibP', 'window.BOOK_SRC', 'settingsLibP', 'window.SETTINGS_SRC', 'window.MEDICAL_SRC', 'window.VOICE_SRC', 'window.SELFTEST_SRC'];
+    const GONE = ['inkLibP', 'wigLibP', 'figLibP', 'heart3dLibP', 'claudeLoading', 'window.PF_SRC', 'window.WIG_SRC', 'window.PSW_SRC', 'window.PSW_CSS', 'window.CLAUDE_SRC', 'window.HEART3D_SRC', 'bookLibP', 'window.BOOK_SRC', 'settingsLibP', 'window.SETTINGS_SRC', 'window.MEDICAL_SRC', 'window.VOICE_SRC', 'window.SELFTEST_SRC', 'window.PAGES_SRC'];
     ok('the page keeps none of the loads\' own state, nor the file names they read', GONE.every(t => count(t) === 0), GONE.filter(t => count(t)).join(' '));
     ok('and keeps circLibP, which verify-pwa reads from inside the page', count('let circLibP=null') === 1);
   }

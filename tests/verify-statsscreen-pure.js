@@ -47,7 +47,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { blankComments } = require('./_source.js');
-const M = require('../src/app/stats.js').StatsScreen;
+const M = require('../src/app/stats.js').StatsScreen; require('../src/app/statsview.js');
 
 let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
@@ -354,7 +354,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const parts = ['calib', 'fsrs', 'reviewqueue', 'mockexam', 'progressstats'].map(m => read('src/core/' + m + '.js')).concat([whole('function icon(name, cls){', '\n'), whole('function certainWrongQs(){', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
     whole('function isoLocal(d){', '\n'), whole('function todayISO(){', '\n'), whole('function addDays(iso,n){', '\n'), whole('function dueQuestions(){', '\n'), whole('let pendingBackupSave=null;', '\n'),
     whole('function safariTabStorage(){', '\n'), whole('function storageLine(){', '\n'), whole('function storageOK(){', '\n'), whole('function masteryFor(ch){', '\n'), whole('function retentionSummary(){', '\n'),
-    whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n'), whole('const OFFLINE_ENV={', '};\n'), read('src/app/stats.js'), whole('const STATS_ENV={', '};\n'), whole('function buildStats(embedded=false){', '\n')]).join('\n');
+    whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n'), whole('const OFFLINE_ENV={', '};\n'), read('src/app/stats.js'), read('src/app/statsview.js'), whole('const STATS_ENV={', '};\n'), whole('function buildStats(embedded=false){', '\n')]).join('\n');
   const NOW = new Date(2026, 10, 16, 9, 0).getTime();
   class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
   const timers = [], flags = { installed: false }; let surveys = 0;
@@ -438,6 +438,24 @@ head('the wiring: the way in, the survey, a saved backup confirmed, and reset');
   wctx.window = wctx; vm.createContext(wctx);
   vm.runInContext(src, wctx);
   const W = wctx.StatsScreen;
+  /* Before the markup has come (src/app/statsview.js, its own file in the split build): a line in its place, then the screen. */
+  {
+    const before = (there, inert) => { const log = [], S = { screen: 'home' }, home = { innerHTML: '', closest: () => inert ? {} : null }, box = { innerHTML: '', parentElement: home }; let come;
+      const env = { view: () => { log.push('ask'); return { then: f => { come = f; } }; }, state: () => S, render: () => log.push('render ' + S.screen), top: () => log.push('top'), capable: () => true, busy: () => false, later: () => log.push('survey'),
+        doc: () => ({ querySelector: q => q === '.view-wait[data-view="stats"]' ? box : null }), log: () => [], chapters: () => [], colors: () => ({}), kit: () => ({}) };
+      return { log, S, home, box, env, come: () => { if (there) W.screenHtml = () => 'PROGRESS'; come(there); delete W.screenHtml; } }; };
+    let w = before(true); const line = W.build(true, w.env);
+    ok('drawn before its markup is here, Progress is a line that says so, and the markup is asked for once', /class="view-wait" data-view="stats" role="status">Opening Progress/.test(line) && J(w.log) === J(['ask']), line);
+    w.come(); ok('when it comes, the screen takes the line\'s place on Home, and its figures are counted', w.home.innerHTML === 'PROGRESS' && J(w.log) === J(['ask', 'survey']), w.home.innerHTML + ' ' + J(w.log));
+    w = before(true, true); W.build(true, w.env); w.come();
+    ok('with Brain not the page in view, it is put there and nothing is counted', w.home.innerHTML === 'PROGRESS' && J(w.log) === J(['ask']), J(w.log));
+    w = before(false); W.build(true, w.env); w.come();
+    ok('where it cannot be had, the line says the record is safe, and still offers a backup', /Your record is safe/.test(w.box.innerHTML) && /data-action="exportMarkup"/.test(w.box.innerHTML) && /data-action="goStats"/.test(w.box.innerHTML) && w.home.innerHTML === '', w.box.innerHTML);
+    w = before(true); W.go(w.env); const stayed = w.S.screen; w.come();
+    ok('the way in waits for it: the screen changes only when there is something to show', stayed === 'home' && J(w.log) === J(['ask', 'render stats', 'top']), stayed + ' ' + J(w.log));
+    ok('a backup, its check and the counts are in the first download, not with the markup', ['exportBackup', 'importBackup', 'validate', 'confirmBackup', 'reset', 'forecast', 'last30', 'storageOK'].every(n => typeof W[n] === 'function') && !W.screenHtml);
+  }
+  W.screenHtml = () => '';   // here from now on
   const make = (S, more = {}) => {
     const log = [], saved = [], timers = [];
     let pending = more.pending == null ? null : more.pending;
@@ -528,7 +546,7 @@ head('the wiring: the way in, the survey, a saved backup confirmed, and reset');
      LINES.every(l => count(l) === 1) && ['goStats', 'confirmBackupSaved', 'resetProgress'].every(n => count('function ' + n + '(') === 1), LINES.map(l => count(l)).join(' '));
   const GONE = ['Saved backup confirmed', 'Reset all scores', "S.screen='stats'", 'setTimeout(function(){ offlineSurvey(); },0)'];
   ok('and their bodies are no longer in the page', GONE.every(t => count(t) === 0), GONE.map(t => count(t)).join(' '));
-  const ENV = "const STATS_ENV={state:()=>S,render:()=>render(),top:()=>toTop(),save:()=>save(),toast:m=>toast(m),home:()=>goHome(),\n"
+  const ENV = "const STATS_ENV={state:()=>S,view:()=>Lazy.pages(),render:()=>render(),top:()=>toTop(),save:()=>save(),toast:m=>toast(m),home:()=>goHome(),\n"
     + "  pending:()=>pendingBackupSave,setPending:v=>{ pendingBackupSave=v; },unsummarise:()=>{ sessionSummarised=false; },\n"
     + "  clearMock:()=>{ mockWrite(MOCK_KEY,null); mockWrite(MOCK_LAST_KEY,null); },\n"
     + "  clearDaily:()=>{ dailyRec=DailyQ.clean(null); try{ localStorage.removeItem(DAILYQ_KEY); }catch(_){} },\n"
