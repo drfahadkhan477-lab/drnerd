@@ -1,8 +1,8 @@
 /* ═════════════════════════════════════════════
    strips.js — single-lead ECG strips as drill items.
 
-   The rhythm generators already exist (src/core/rhythms-extra.js, the ones the
-   Rhythm Lab plays). What a drill needs on top of a generator is the part a
+   The rhythm generators already exist (src/core/rhythms.js and rhythms-extra.js,
+   the ones the Rhythm Lab plays). What a drill needs on top of a generator is the part a
    generator has no reason to know: which strip it is most often mistaken for,
    what to look at to tell them apart, and a way to hold the finished waveform to
    what it is supposed to show.
@@ -11,23 +11,31 @@
      trace(id, s)    s seconds of the strip, in millivolts
      features(...)   what a reader would call it: the rate, whether it is regular, the
                      longest pause against the usual beat, how wide the QRS is
+     hasRate(id)     whether that rate means anything: not where no beat is organised
 
    features() works on the finished waveform and knows nothing about the generator
    that drew it, which is what lets a test hold the strip to its teaching point:
    a bundle-branch block that is not wider than a sinus beat is not one.
 
-   Depends on rhythms-extra.js.
+   Depends on rhythms.js and rhythms-extra.js.
    ═════════════════════════════════════════════ */
 (function (root) {
 'use strict';
 
 const RX = root.RhythmsExtra || (typeof require === 'function' ? require('../core/rhythms-extra.js').RhythmsExtra : null);
 
+const RB = root.Rhythms || (typeof require === 'function' ? require('../core/rhythms.js').Rhythms : null);
+const TABLE = Object.assign({}, RB.BASE, RX.EXTRA);      // the page's RHYTHMS
+
 const RATE = 250;   // samples per second: a clinical monitor's rate, and plenty for a QRS
 
-const S = (id, points, confusableWith) => ({
-  id, site: 'ECG', name: RX.EXTRA[id].name, blurb: RX.EXTRA[id].desc, points, confusableWith,
+const S = (id, points, confusableWith, blurb) => ({
+  id, site: 'ECG', name: TABLE[id].name, blurb: blurb || TABLE[id].desc, points, confusableWith,
 });
+
+/* No beat here is organised, so a rate read off the strip would be a count of waves. */
+const NO_RATE = ['vfib', 'torsades', 'asystole'];
+const hasRate = id => NO_RATE.indexOf(id) < 0;
 
 /* The rhythms the Lab draws whose diagnosis is not on the strip, each with why. A drill asks what a strip is; for these
    the strip is the wrong question, so they are not drill items (verify-drills-pure holds every other rhythm to a strip,
@@ -38,18 +46,56 @@ const NOT_ON_A_STRIP = {
 
 /* Teaching points and look-alikes are the app author's, not the rhythm module's. */
 const STRIPS = [
+  /* The rhythms every other strip is read against, and those that cannot wait. They were in the Rhythm Lab and never
+     asked about (the review of 2 January 2027). */
+  S('sinus',
+    ['One P wave before every QRS, and a PR of 120 to 200 ms that does not change.', 'Regular, 60 to 100 a minute, with a narrow QRS. Every other strip is read against this one.'],
+    ['avb1', 'sinus_arrhythmia'], 'A P wave before every QRS, a steady PR and a regular rate between 60 and 100.'),
+  S('brady',
+    ['The P, the PR and the QRS of normal sinus rhythm, at under 60 a minute.', 'Common in athletes, in sleep and on a beta blocker. Symptoms decide the treatment, not the number.'],
+    ['junctional', 'chb'], 'Sinus rhythm under 60 a minute: every QRS still has its own P wave.'),
+  S('tachy',
+    ['A P wave before every QRS, regular, over 100 a minute.', 'It builds and settles gradually. Look for the cause: pain, fever, blood loss, hypoxia, a pulmonary embolism.'],
+    ['svt', 'flutter'], 'Sinus rhythm over 100 a minute: the P waves are still there, one to each QRS.'),
+  S('afib',
+    ['No P waves, and the R-R intervals follow no pattern: irregularly irregular.', 'The baseline trembles; it does not saw. If someone in atrial fibrillation turns slow and regular, think of complete heart block.'],
+    ['flutter', 'sinus_arrhythmia', 'pac'], 'Irregularly irregular, with no discrete P waves.'),
+  S('flutter',
+    ['A sawtooth at about 300 a minute, with no flat baseline between the waves.', 'With 2:1 conduction the ventricles go at about 150, and regular. Before calling a narrow tachycardia at 150 SVT, look for the second flutter wave.'],
+    ['svt', 'tachy', 'afib']),
+  S('vt',
+    ['Fast, regular and wide, with no P wave before each QRS.', 'In someone with coronary or structural heart disease a wide-complex tachycardia is VT until proved otherwise. With no pulse, defibrillate; unstable with a pulse, a synchronised shock.'],
+    ['svt', 'lbbb', 'torsades'], 'A fast run of wide complexes, all alike.'),
+  S('torsades',
+    ['The complexes swell, shrink and twist about the baseline: a polymorphic VT.', 'It starts from a long QT. Give magnesium, correct the potassium, stop the drug that did it, and defibrillate if there is no pulse.'],
+    ['vfib', 'vt']),
+  S('vfib',
+    ['No P, no QRS and no T: only an uneven wave.', 'There is no output. Start CPR and defibrillate.'],
+    ['torsades', 'asystole', 'vt'], 'A chaotic wave with no organised complex in it.'),
+  S('asystole',
+    ['No P waves and no QRS: a line that only drifts.', 'Check the leads, the gain and a second lead before you call it. It is not a rhythm to shock: CPR and adrenaline.'],
+    ['vfib'], 'No electrical activity: a nearly flat line.'),
+  S('chb',
+    ['The P waves keep one regular time and the QRS complexes another, so the PR changes from beat to beat.', 'The escape here is wide and under 40, so it comes from the ventricle. It needs pacing.'],
+    ['mobitz2', 'idioventricular', 'mobitz1']),
+  S('stemi',
+    ['The ST segment is raised from the end of a narrow QRS and runs into the T wave.', 'One lead shows the injury and not the territory. Anterior means V1 to V4 on a 12-lead, often with reciprocal change in the inferior leads. It needs reperfusion now.'],
+    ['pericarditis', 'hyperk'], 'ST elevation from an occluded coronary artery, drawn as one of the chest leads that faces it.'),
+  S('paced',
+    ['A thin spike just before each QRS, which is then wide.', 'A spike with no QRS after it is failure to capture. Pacing from the right ventricle gives the pattern of a left bundle branch block.'],
+    ['lbbb', 'idioventricular'], 'A pacing spike, then a wide QRS, every time.'),
   S('sinus_arrhythmia',
     ['The rate speeds up with inspiration and slows with expiration: the R-R interval changes in a cycle.', 'Every P is followed by a QRS and the P waves look the same. Normal, especially in the young.'],
-    ['pac']),
+    ['afib', 'pac']),
   S('avb1',
     ['One P before every QRS, but the PR interval is long (over 200 ms, five small squares) and does not change.', 'Nothing is dropped: it is a delay, not a block of any beat.'],
-    ['mobitz1', 'mobitz2']),
+    ['sinus', 'mobitz1', 'mobitz2']),
   S('mobitz1',
     ['The PR interval gets longer with each beat until a P wave is not followed by a QRS. Then the cycle starts again: longer, longer, longer, drop.', 'The block is in the AV node; usually benign.'],
     ['mobitz2', 'avb1', 'pac']),
   S('mobitz2',
     ['The PR interval is the same before every conducted beat, then a P wave suddenly fails to conduct.', 'The block is below the AV node. It can progress to complete heart block, so it is the one that needs a pacemaker.'],
-    ['mobitz1', 'avb1']),
+    ['chb', 'mobitz1', 'avb1']),
   S('pac',
     ['An early P wave with a different shape, a narrow QRS, and a pause after it that is not fully compensatory.'],
     ['bigeminy', 'sinus_arrhythmia']),
@@ -58,19 +104,19 @@ const STRIPS = [
     ['pac', 'idioventricular']),
   S('svt',
     ['Fast (around 150 to 250), regular and narrow, with no P waves you can see.', 'Terminates with a vagal manoeuvre or adenosine.'],
-    ['junctional', 'wpw']),
+    ['flutter', 'tachy', 'vt']),
   S('junctional',
     ['Narrow QRS at 40 to 60 with no P wave before it (or an inverted one right after): the AV node is setting the pace.'],
     ['idioventricular', 'svt']),
   S('idioventricular',
     ['Slow (under 40), wide, and no P waves: the ventricle has taken over because everything above it has failed.'],
-    ['junctional', 'lbbb']),
+    ['chb', 'junctional', 'paced']),
   S('wpw',
     ['A short PR and a delta wave: the QRS begins with a slur and is slightly widened.', 'The pre-excitation runs down an accessory pathway that bypasses the AV node.'],
     ['lbbb', 'avb1']),
   S('lbbb',
     ['A wide QRS (over 120 ms) that is broad and notched, with a T wave that points the other way.', 'It hides the ordinary ECG signs of a heart attack.'],
-    ['rbbb', 'idioventricular']),
+    ['paced', 'rbbb', 'vt']),
   S('rbbb',
     ['A wide QRS (over 120 ms) with a second peak, R prime (rSR′): the "rabbit ears" in V1.'],
     ['lbbb', 'wpw']),
@@ -79,10 +125,10 @@ const STRIPS = [
     ['longqt', 'pericarditis']),
   S('longqt',
     ['A long QT interval: the T wave ends late after the QRS. The set-up for torsades de pointes.'],
-    ['hyperk']),
+    ['hyperk', 'sinus']),
   S('pericarditis',
     ['ST elevation across many leads that is concave upward, with depression of the PR segment: it does not follow one coronary artery.'],
-    ['hyperk', 'wpw']),
+    ['stemi', 'hyperk']),
 ];
 
 function byId(id) {
@@ -98,7 +144,7 @@ function trace(id, seconds, rate) {
   rate = rate || RATE;
   seconds = seconds || 6;
   const n = Math.round(seconds * rate), state = {}, out = new Float32Array(n);
-  for (let i = 0; i < n; i++) out[i] = RX.extraRhythmMV(id, i * 1000 / rate, state);
+  for (let i = 0; i < n; i++) out[i] = RB.mv(id, i * 1000 / rate, state, TABLE, RX);
   return { samples: out, rate, seconds };
 }
 
@@ -191,6 +237,6 @@ function features(samples, rate) {
   };
 }
 
-root.Strips = { STRIPS, NOT_ON_A_STRIP, RATE, byId, trace, features };
+root.Strips = { STRIPS, NOT_ON_A_STRIP, RATE, byId, trace, features, hasRate };
 
 })(typeof window !== 'undefined' ? window : this);

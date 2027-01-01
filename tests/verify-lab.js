@@ -336,27 +336,27 @@ const pixels = () => {
   }
 
   /* ── strips ────────────────────────────────────────────────────────── */
-  head('ECG strips: all fifteen, each with its rate');
+  head('ECG strips: every one of them, each with its rate');
   {
     await p.click('[data-act="home"]');
     await p.click('[data-kind="strips"]');
-    const seen = [];
-    for (let i = 0; i < 15; i++) {
+    const seen = [], N = 27;
+    for (let i = 0; i < N; i++) {
       const st = await state(p);
       const q = await p.evaluate(pixels);
       await p.click(`.plab-option[data-id="${st.item}"]`);
       const said = await text(p, '#plab-feedback');
-      const rate = +(/about (\d+) a minute/.exec(said) || [0, 0])[1];
-      const ref = await p.evaluate(k => ({ hr: window.RhythmsExtra.EXTRA[k.slice(4)].hr }), st.item);
-      seen.push({ id: st.item, ink: q.ink, rate, hr: ref.hr });
-      if (i < 14) await p.click('#plab-next');
+      const none = /no rate to read/.test(said), rate = +(/about (\d+) a minute/.exec(said) || [0, 0])[1];
+      const ref = await p.evaluate(k => ({ hr: (window.RhythmsExtra.EXTRA[k.slice(4)] || window.Rhythms.BASE[k.slice(4)]).hr }), st.item);
+      seen.push({ id: st.item, ink: q.ink, rate, none, hr: ref.hr });
+      if (i < N - 1) await p.click('#plab-next');
     }
-    ok('all fifteen rhythms came up, once each', new Set(seen.map(s => s.id)).size === 15);
+    ok('all twenty-seven rhythms came up, once each', new Set(seen.map(s => s.id)).size === N);
     ok('every strip is drawn: its trace is on the canvas', seen.every(s => s.ink > 300), seen.map(s => s.ink).join(','));
     const declared = ['sinus_arrhythmia', 'avb1', 'svt', 'junctional', 'idioventricular', 'wpw', 'lbbb', 'rbbb', 'hyperk', 'longqt', 'pericarditis'];
     const off = seen.filter(s => declared.includes(s.id.slice(4)) && Math.abs(s.rate - s.hr) / s.hr > 0.08);
     ok('the rate the page reports is the rhythm\'s own, on the eleven where that is the ventricular rate', off.length === 0, off.map(s => s.id + ' ' + s.rate + ' vs ' + s.hr).join(', ') || '11 within 8%');
-    ok('and every strip has a rate', seen.every(s => s.rate > 20 && s.rate < 250));
+    ok('and every strip has a rate, but the three with no organised beat, which say so', seen.every(s => ['vfib', 'torsades', 'asystole'].includes(s.id.slice(4)) ? s.none && !s.rate : !s.none && s.rate > 20 && s.rate < 250), seen.filter(s => s.none).map(s => s.id).join(', '));
   }
 
   /* ── progress ──────────────────────────────────────────────────────── */
@@ -364,7 +364,7 @@ const pixels = () => {
   {
     await p.click('[data-act="home"]');
     const tiles = await p.locator('.plab-tile').allInnerTexts();
-    ok('the home tiles count what was seen: all twelve sounds and fifteen strips', /12 of 12 seen/.test(tiles[0]) && /15 of 15 seen/.test(tiles[2]), tiles.map(t => t.split('\n').pop()).join(' | '));
+    ok('the home tiles count what was seen: all twelve sounds and twenty-seven strips', /12 of 12 seen/.test(tiles[0]) && /27 of 27 seen/.test(tiles[2]), tiles.map(t => t.split('\n').pop()).join(' | '));
     ok('and the stats say a streak of one day', /1\s*day streak/.test(await text(p, '.plab-stats')));
     const before = await p.evaluate(() => JSON.stringify(window.__lab.progress()));
     await p.reload(); await booted(p);

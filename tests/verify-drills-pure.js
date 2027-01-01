@@ -33,6 +33,7 @@ const T = require('../src/lab/tracings.js').Tracings;
 const D = require('../src/lab/drill.js').Drill;
 const RX = require('../src/core/rhythms-extra.js').RhythmsExtra;
 const Strips = require('../src/lab/strips.js').Strips;
+const RHY = Object.assign({}, require('../src/core/rhythms.js').Rhythms.BASE, RX.EXTRA);      // the page's RHYTHMS: every rhythm the Lab draws
 const P = require('../src/lab/progress.js').LabProgress;
 const HM = require('../src/lab/heartmap.js').HeartMap;
 const LI = require('../src/lab/items.js').LabItems;
@@ -116,15 +117,15 @@ const SF = {};
   /* A rhythm whose diagnosis is not on the strip (PEA: only the pulse tells it from the rhythm its strip shows) is no
      drill item; Strips.NOT_ON_A_STRIP names each with its reason. Every other rhythm the Lab draws is a strip. */
   const off = Strips.NOT_ON_A_STRIP || {}, offIds = Object.keys(off);
-  const want = Object.keys(RX.EXTRA).filter(k => !offIds.includes(k)).sort();
+  const want = Object.keys(RHY).filter(k => !offIds.includes(k)).sort();
   ok('every rhythm the Rhythm Lab can draw has a strip, but those not diagnosed from one, and every strip is a rhythm it can draw', JSON.stringify(ids.slice().sort()) === JSON.stringify(want), ids.length + ' strips, ' + want.length + ' rhythms to drill');
-  ok('and each rhythm left out is one the Lab draws, with its reason, and has no strip', offIds.every(k => RX.EXTRA[k] && typeof off[k] === 'string' && off[k].length > 40 && !ids.includes(k)), offIds.join(', ') || 'none');
-  ok('ids are unique and each has a name (the rhythm\'s own), a description, teaching points and a site', new Set(ids).size === ids.length && Strips.STRIPS.every(t => t.name === RX.EXTRA[t.id].name && t.blurb.length > 30 && t.points.length >= 1 && t.points.every(p => p.length > 30) && t.site === 'ECG'));
+  ok('and each rhythm left out is one the Lab draws, with its reason, and has no strip', offIds.every(k => RHY[k] && typeof off[k] === 'string' && off[k].length > 40 && !ids.includes(k)), offIds.join(', ') || 'none');
+  ok('ids are unique and each has a name (the rhythm\'s own), a description, teaching points and a site', new Set(ids).size === ids.length && Strips.STRIPS.every(t => t.name === RHY[t.id].name && t.blurb.length > 30 && t.points.length >= 1 && t.points.every(p => p.length > 30) && t.site === 'ECG'));
   const confus = Strips.STRIPS.filter(t => !t.confusableWith.length || t.confusableWith.some(c => !ids.includes(c) || c === t.id));
   ok('every strip names at least one look-alike, and each is another strip', confus.length === 0, confus.map(t => t.id).join(', ') || 'all');
   Strips.STRIPS.forEach(t => { const tr = Strips.trace(t.id, 30); SF[t.id] = Strips.features(tr.samples, tr.rate); });
-  const bad = Strips.STRIPS.filter(t => { const s = Strips.trace(t.id, 6).samples; let lo = Infinity, hi = -Infinity; for (const v of s) { if (!Number.isFinite(v)) return true; lo = Math.min(lo, v); hi = Math.max(hi, v); } return hi - lo < 0.8 || hi > 3 || lo < -3; });
-  ok('every strip is finite, within 3 mV, and not flat', bad.length === 0, bad.map(t => t.id).join(', ') || 'all');
+  const bad = Strips.STRIPS.filter(t => { const s = Strips.trace(t.id, 6).samples; let lo = Infinity, hi = -Infinity; for (const v of s) { if (!Number.isFinite(v)) return true; lo = Math.min(lo, v); hi = Math.max(hi, v); } return (t.id === 'asystole' ? hi - lo > 0.05 : hi - lo < 0.8) || hi > 3 || lo < -3; });
+  ok('every strip is finite, within 3 mV, and not flat, but asystole, which is', bad.length === 0, bad.map(t => t.id).join(', ') || 'all');
   const sig = Strips.STRIPS.map(t => Array.from(Strips.trace(t.id, 3).samples.slice(0, 500)).map(v => v.toFixed(3)).join());
   ok('no two strips are the same drawing', new Set(sig).size === sig.length);
   ok('the same strip is the same every time, and an unknown one is an error rather than a flat line', JSON.stringify(Array.from(Strips.trace('avb1', 2).samples)) === JSON.stringify(Array.from(Strips.trace('avb1', 2).samples)) && (() => { try { Strips.trace('nope', 2); return false; } catch (_) { return true; } })());
@@ -134,9 +135,9 @@ head('the strip reader counts beats, not peaks');
 {
   const f = id => SF[id];
   /* the rate trap: where the number of peaks is not the number of beats */
-  const declared = ['sinus_arrhythmia', 'avb1', 'svt', 'junctional', 'idioventricular', 'wpw', 'lbbb', 'rbbb', 'hyperk', 'longqt', 'pericarditis'];
-  const off = declared.filter(id => Math.abs(f(id).rate - RX.EXTRA[id].hr) / RX.EXTRA[id].hr > 0.06);
-  ok('the rate read off the strip matches the one the rhythm is labelled with, on every rhythm whose labelled rate is its ventricular rate', off.length === 0, off.map(id => `${id} ${f(id).rate.toFixed(0)} vs ${RX.EXTRA[id].hr}`).join(', ') || declared.length + ' rhythms');
+  const declared = ['sinus_arrhythmia', 'avb1', 'svt', 'junctional', 'idioventricular', 'wpw', 'lbbb', 'rbbb', 'hyperk', 'longqt', 'pericarditis', 'sinus', 'brady', 'tachy', 'flutter', 'vt', 'chb', 'stemi', 'paced'];
+  const off = declared.filter(id => Math.abs(f(id).rate - RHY[id].hr) / RHY[id].hr > 0.06);
+  ok('the rate read off the strip matches the one the rhythm is labelled with, on every rhythm whose labelled rate is its ventricular rate', off.length === 0, off.map(id => `${id} ${f(id).rate.toFixed(0)} vs ${RHY[id].hr}`).join(', ') || declared.length + ' rhythms');
   ok('an rSR\' counts as one beat, not two: right bundle branch block at 70, not 140', Math.abs(f('rbbb').rate - 70) < 3, f('rbbb').rate.toFixed(1));
   ok('a peaked T as tall as the R is not a beat: hyperkalaemia at 62, not 124', Math.abs(f('hyperk').rate - 62) < 3 && f('hyperk').tOverR > 0.8, `${f('hyperk').rate.toFixed(1)}, T/R ${f('hyperk').tOverR.toFixed(2)}`);
   ok('a premature beat\'s cut-off T wave is not a beat: bigeminy is about 83 a minute, not 124', f('bigeminy').rate > 70 && f('bigeminy').rate < 95, f('bigeminy').rate.toFixed(1));
@@ -178,6 +179,30 @@ head('each strip shows what it is named for');
   ok('premature atrial complexes come early: the shortest interval is under three quarters of the usual one', f('pac').rrMin < med * 0.75, `${f('pac').rrMin} against ${med} ms`);
   const sa = f('sinus_arrhythmia');
   ok('sinus arrhythmia varies gently: irregular, but never a pause or an early beat', sa.regularity > 0.05 && sa.regularity < 0.25 && sa.pause < 1.6, `regularity ${sa.regularity.toFixed(3)}, pause ${sa.pause.toFixed(2)}`);
+  /* The twelve that the Lab drew and never asked about: what a reader tells each from its look-alike by. */
+  ok('the sinus three differ by rate alone: under 60, between, and over 100, all narrow and regular', f('brady').rate < 60 && f('sinus').rate >= 60 && f('sinus').rate <= 100 && f('tachy').rate > 100
+     && ['brady', 'sinus', 'tachy'].every(id => f(id).qrsMs <= base.qrsMs * 1.3 && f(id).regularity < 0.01), ['brady', 'sinus', 'tachy'].map(id => f(id).rate.toFixed(0)).join(', '));
+  ok('atrial fibrillation is more irregular than sinus arrhythmia, and narrow; flutter is a metronome at 150', f('afib').regularity > sa.regularity * 1.3 && f('afib').qrsMs <= base.qrsMs * 1.3 && Math.abs(f('flutter').rate - 150) < 4 && f('flutter').regularity < 0.01,
+     `AF ${f('afib').regularity.toFixed(3)}, sinus arrhythmia ${sa.regularity.toFixed(3)}, flutter ${f('flutter').rate.toFixed(0)}`);
+  ok('ventricular tachycardia is as fast as SVT or nearly, and at least twice as wide', f('vt').rate > 150 && f('vt').regularity < 0.03 && f('vt').qrsMs >= f('svt').qrsMs * 2, `${f('vt').rate.toFixed(0)}/min, QRS ${f('vt').qrsMs} against ${f('svt').qrsMs} ms`);
+  ok('complete heart block: a slow, regular, wide escape', f('chb').rate < 40 && f('chb').regularity < 0.01 && f('chb').qrsMs > base.qrsMs * 1.4, `${f('chb').rate.toFixed(0)}/min, QRS ${f('chb').qrsMs} ms`);
+  {
+    const t = Strips.trace('chb', 30), at = [];
+    for (let i = 2; i < t.samples.length - 2; i++) { const v = t.samples; if (v[i] > 0.1 && v[i] < 0.2 && v[i] >= v[i - 1] && v[i] > v[i + 1] && v[i] > v[i - 2] && v[i] > v[i + 2]) at.push(i * 4); }
+    const gaps = at.slice(1).map((v, i) => v - at[i]), own = gaps.filter(g => Math.abs(g - 60000 / 88) < 12).length;
+    ok('and its P waves keep their own time, at 88 a minute', own >= gaps.length * 0.4 && own >= 10, `${own} of ${gaps.length} gaps are ${Math.round(60000 / 88)} ms`);
+    /* Two P waves to a QRS, near enough, is how 2:1 block looks: the PR must be seen to move from one beat to the next. */
+    const prs = []; for (let k = 1; k < 18; k++) { const r = k * 60000 / 38 + 199; prs.push((r - 45) % (60000 / 88)); }
+    const moves = prs.slice(1).map((v, i) => { const m = Math.abs(v - prs[i]); return Math.min(m, 60000 / 88 - m); });
+    ok('so the PR moves by more than 150 ms from each beat to the next, as it does not in 2:1 block', moves.every(m => m > 150), `${Math.round(Math.min(...moves))} ms at least`);
+  }
+  ok('a STEMI lifts the ST segment further than pericarditis does, from a QRS narrower than any bundle branch block\'s', f('stemi').stMv > f('pericarditis').stMv + 0.1 && f('stemi').qrsMs <= Math.min(f('lbbb').qrsMs, f('rbbb').qrsMs) * 0.8, `QRS ${f('stemi').qrsMs} ms, ST ${f('stemi').stMv.toFixed(2)} against ${f('pericarditis').stMv.toFixed(2)} mV`);
+  {
+    const t = Strips.trace('paced', 30).samples; let spikes = 0;
+    for (let i = 1; i < t.length; i++) if (t[i] - t[i - 1] > 0.8) spikes++;
+    ok('a paced strip has one spike to each beat', Math.abs(spikes - 35) <= 1, `${spikes} in 30 s at 70`);
+  }
+  ok('asystole has no beat at all, and no rate is claimed for it, for VF or for torsades, and is for every other', f('asystole').beats === 0 && ['asystole', 'vfib', 'torsades'].every(id => !Strips.hasRate(id)) && Strips.STRIPS.filter(t => !Strips.hasRate(t.id)).length === 3);
   ok('and the regular rhythms are regular', ['avb1', 'svt', 'junctional', 'idioventricular', 'wpw', 'lbbb', 'rbbb', 'hyperk', 'longqt', 'pericarditis'].every(id => f(id).regularity < 0.04 && f(id).pause < 1.1), '');
 }
 

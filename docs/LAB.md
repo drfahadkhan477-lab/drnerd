@@ -9,8 +9,8 @@ read:
   look-alikes it is mistaken for (a systolic murmur against systolic murmurs).
 - **Pressure tracings** — right atrial and wedge waveforms, normal and abnormal,
   drawn from the same equations as the cardiac-cycle diagram.
-- **ECG strips** — fifteen single-lead rhythms from the Rhythm Lab's generators,
-  with the rate read off the finished strip.
+- **ECG strips** — twenty-seven single-lead rhythms from the Rhythm Lab's generators,
+  with the rate read off the finished strip (none is given where no beat is organised).
 - **Show on the heart** — for each of those 24 conditions: which valve, what kind
   of fault, which chambers it loads, where blood goes that should not, which patch
   of chest to listen at, and when in the cycle it is heard (read from the audio,
