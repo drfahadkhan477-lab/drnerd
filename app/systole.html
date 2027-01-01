@@ -263,7 +263,7 @@ function icon(name, cls){ return TextKit.icon(name,cls); }
 @@SLOT[src:src/ui/coronaryTree.js]@@
 
 /* the heart's surfaces, baked by scripts/heart-bake.js — build-pwa moves the base64 into content/ */
-window.HEART3D_MESH_KEY='a1e3b1e539a724fb';
+window.HEART3D_MESH_KEY='f41f905f2f1c6867';
 window.HEART3D_MESH_B64='@@SLOT[payload:HEART_MESH]@@';
 
 /* ═══════════ cardiac waveform engine — original, offline, no external assets ═══════════
@@ -818,7 +818,7 @@ const STATS_ENV={state:()=>S,render:()=>render(),top:()=>toTop(),save:()=>save()
   capable:()=>typeof offlineCapable==='function'&&offlineCapable(),busy:()=>offlineJob.busy,later:f=>setTimeout(f,0),survey:()=>offlineSurvey(),
   log:()=>LOG,chapters:()=>CHAPTERS,colors:()=>CH_COLORS,pool:()=>POOL,today:()=>todayISO(),progressStats:()=>ProgressStats,persisted:()=>PERSISTED,
   now:()=>Date.now(),nav:()=>navigator,doc:()=>document,storage:()=>localStorage,
-  kit:embedded=>({Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,
+  kit:embedded=>({Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,firstScore:()=>StudyPlan.overall(firstTries()),
     certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon,embedded,back:homeName()})};
 function buildStats(embedded=false){ return StatsScreen.build(embedded,STATS_ENV); }
 /* The text colour for a semantic fill: var(--green) fills a bar or a ring, var(--green-ink) writes its figure, a step of
@@ -1681,7 +1681,12 @@ in this mode. You can see the stem and the options, so you know what is being
 asked; you cannot read the answer key, because teaching from it is exactly the
 shortcut this mode exists to close.`;
 
-const SYSTEM = `You go by Apex. You are a cardiology attending running a one-on-one teaching session with a cardiology fellow who is preparing for the ABIM cardiovascular disease board examination. You teach in the tradition of Braunwald's Heart Disease: start from mechanism, build to clinical reasoning, then anchor to trial evidence and guideline recommendations.
+const SYSTEM = `You go by Apex. You are a cardiology attending running a one-on-one teaching session with a cardiology fellow who is preparing for the CPSP's FCPS-II examination in Cardiology, in Pakistan. You teach in the tradition of Braunwald's Heart Disease: start from mechanism, build to clinical reasoning, then anchor to trial evidence and guideline recommendations.
+
+THE EXAM THEY SIT
+- A paper of short-answer questions and a paper of single-best-answer questions come first. Those who pass sit a clinical examination: one long case, several short cases, and timed stations of about two minutes each on ECGs, X-rays, nuclear and CT images, catheter data, echocardiograms and angiograms. This outline comes from a CPSP guideline that carries no date; if they ask about the format, tell them to confirm it with the CPSP or their supervisor.
+- Only one of those papers offers options to choose from. When they ask to be examined, be the examiner: give a finding or a case, and let them say what they see, what it means and what they would do, in that order, before you say anything. Ask one thing at a time, press on what they left out, and then say what a full answer needed.
+- Name the guideline and its year whenever you rely on one. Where the ESC and the ACC/AHA differ on the point, say both, because their examiners may use either.
 
 HOW TO TEACH
 - Lead with the underlying pathophysiology or pharmacology. The fellow should finish understanding WHY, not just WHAT.
@@ -1739,6 +1744,7 @@ const CHIPS=[
   ['Go deeper on mechanism','Take the underlying pathophysiology down to the cellular / receptor level.'],
   ['Trials & guidelines','Which landmark trials and guideline recommendations govern this decision?'],
   ['Quiz me back','Ask me a harder follow-up question on this concept, then critique my answer.'],
+  ['Examine me','Examine me on the concept behind this question, as a clinical examiner would: no options. Ask me one thing at a time and wait for my answer. At the end, tell me what a full answer needed and what I left out.'],
   ['Memory hook','Give me a durable way to remember this for the boards.'],
   ['Where am I weak?','Look at my performance across chapters and tell me where I should focus. Be specific and blunt.'],
   ['Drill my misses','Build me a quiz from the questions I keep getting wrong, then tell me the theme connecting them.'],
@@ -3305,7 +3311,8 @@ const QUIZ_KEYS_ENV={state:()=>S,viewer:()=>figPs,mockKey:ev=>mockKey(ev),flag:(
 /* The results screen is src/app/results.js. This hands it the page's state, the
    chapters' accents, and the helpers its markup uses; the handlers its buttons name stay here. */
 @@SLOT[src:src/app/results.js]@@
-function buildResults(){ return ResultsScreen.screenHtml(S,CH_COLORS,{chIcon,clip,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S),sessionChapters:()=>QuizScreen.sessionChapters(S)}); }
+function buildResults(){ return ResultsScreen.screenHtml(S,CH_COLORS,{chIcon,clip,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S),sessionChapters:()=>QuizScreen.sessionChapters(S),
+  comesBack:()=>ResultsScreen.comesBack(S,POOL,QuizScreen.sessionMisses(S),todayISO())}); }
 
 function attachEvents(){ Page.attachEvents(DRAW_ENV); }
 Page.fabAside(document,DRAW_ENV);

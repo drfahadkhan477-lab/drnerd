@@ -97,7 +97,7 @@ const head = t => { section = t; console.log('\n── ' + t + ' ──'); };
     const said = r.ready.match(/Weakest at first try: (.+?) \(likely (\d+) to (\d+)%\)/) || [];
     ok('and names the chapter the fellow is weakest in at first try, with the interval that is likely in: round two of ten, and short of what every answer comes to, by which it is their best (precondition)',
        seeded.best && said[1] === seeded.first && +said[2] <= 20 && 20 <= +said[3] && +said[3] < seeded.every, `${r.ready} · every answer: ${seeded.every}%`);
-    ok('and its tile says how it went at first try, not over every answer', /^20% at first try/.test(r.tile), r.tile);
+    ok('and its tile says how it went at first try, not over every answer', /^at first try20%/.test(r.tile), r.tile);
     /* The page ships src/core/blueprint.js empty, so the line says the exam score waits for it. */
     ok('and, with the blueprint not yet given, says a likely exam score waits for it, and quotes none', /A likely exam score waits for the exam blueprint\./.test(r.ready) && !/Across the exam/.test(r.ready), r.ready);
   }
