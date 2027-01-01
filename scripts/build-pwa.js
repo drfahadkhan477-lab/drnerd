@@ -79,6 +79,9 @@ if (PUBLIC && (!NO_CONTENT || !argValue('--content') || !argValue('--out'))) {
   }
 }
 const CSP = require('./csp.js');
+// Only a private release may explicitly include the secondary bank.
+const oabDir = path.join(CONTENT, 'oab');
+const hasOab = !PUBLIC && !NO_CONTENT && fs.existsSync(oabDir);
 
 if (!fs.existsSync(path.join(CONTENT, 'questions.json'))) {
   console.error('content/questions.json is missing — run scripts/extract-content.js first');
@@ -543,18 +546,25 @@ const LOADER = `<script>
   }
   var res = null, stage = 'network';
   if(!NO_CONTENT) try{
-    res = await fetch('content/questions.json', {cache:'no-cache'});
+    window.SYSTOLE_HAS_OAB = ${hasOab};
+    var oab = window.SYSTOLE_HAS_OAB && new URL(location.href).searchParams.get('bank')==='oab';
+    var base = oab ? 'content/'+'oab/' : 'content/';
+    res = await fetch(oab ? base+'questions.json' : 'content/questions.json', {cache:'no-cache'});
     stage = 'status';
     if(!res.ok) throw new Error('HTTP '+res.status);
     stage = 'parse';
     var qs = await res.json();
+    if(oab){
+      if(!Array.isArray(qs) || !qs.length || !qs.every(function(q){return q.id.indexOf('OAB_')===0;})) throw Error('Wrong bank');
+      window.SYSTOLE_BANK = {source:'shipped',bank:{id:'oab',name:'OAB',by:'',aiPolicy:'local-only'}};
+    }
     window.ALL_Q = qs;
     /* id → array of figure URLs. Same shape the app already expected, so
        buildFigures() and everything downstream is untouched. */
     var imgs = {};
     for(var i=0;i<qs.length;i++){
       var q = qs[i];
-      if(q.figs && q.figs.length) imgs[q.id] = q.figs.map(function(f){ return 'content/figures/'+f; });
+      if(q.figs && q.figs.length) imgs[q.id] = q.figs.map(function(f){ return base+'figures/'+f; });
     }
     window.IMGS = imgs;
     /* Which build this is, stated rather than inferred. The offline downloader
@@ -1558,7 +1568,12 @@ if (PUBLIC) step('ship no Worker, and the header policy as _headers', () => {
 });
 else step('ship the Worker that holds the Gemini key', () => {
   if (!fs.existsSync(WORKER_SRC)) throw new Error('src/worker/apex.js is missing');
-  const src = require('./private-worker')();
+  if (hasOab) {
+    const destination = path.join(DIST, 'content');
+    const primary = JSON.parse(fs.readFileSync(path.join(destination, 'questions.json'), 'utf8'));
+    require('./secondary-bank')(oabDir, destination, primary);
+  }
+  const src = require('./private-worker')(hasOab);
   if (!/env\.ASSETS\.fetch/.test(src)) {
     throw new Error('the Worker has no ASSETS passthrough — that would 404 the whole site');
   }
@@ -1716,7 +1731,7 @@ const CONTENT = 'accsap-content-' + CONTENT_V;
    So: the files the app genuinely cannot start without are precached
    atomically and any failure is a real failure. Everything else is cached
    best-effort, one request at a time, and a miss is shrugged off. */
-const PRECACHE  = ['.', 'index.html', 'app.js', 'manifest.webmanifest', ${JSON.stringify(psw.name)}, ${JSON.stringify(psw.css)}, ${JSON.stringify(psw.pf)}, ${JSON.stringify(psw.lab)}, ${JSON.stringify(psw.circ)}, ${JSON.stringify(psw.wig)}, ${JSON.stringify(psw.echo)}, ${JSON.stringify(psw.claude)}, ${JSON.stringify(psw.heart3d)}, ${JSON.stringify(psw.book)}, ${JSON.stringify(psw.settings)}, ${JSON.stringify(psw.medical)}, ${JSON.stringify(psw.voice)}, ${JSON.stringify(psw.selftest)}, ${JSON.stringify(echoAssets.map(([n]) => 'echo/' + n)).slice(1, -1)}${NO_CONTENT ? '' : ", 'content/questions.json'"}];
+const PRECACHE  = ['.', 'index.html', 'app.js', 'manifest.webmanifest', ${JSON.stringify(psw.name)}, ${JSON.stringify(psw.css)}, ${JSON.stringify(psw.pf)}, ${JSON.stringify(psw.lab)}, ${JSON.stringify(psw.circ)}, ${JSON.stringify(psw.wig)}, ${JSON.stringify(psw.echo)}, ${JSON.stringify(psw.claude)}, ${JSON.stringify(psw.heart3d)}, ${JSON.stringify(psw.book)}, ${JSON.stringify(psw.settings)}, ${JSON.stringify(psw.medical)}, ${JSON.stringify(psw.voice)}, ${JSON.stringify(psw.selftest)}, ${JSON.stringify(echoAssets.map(([n]) => 'echo/' + n)).slice(1, -1)}${NO_CONTENT ? '' : ", 'content/questions.json'"}${hasOab ? ", 'content/oab/questions.json'" : ''}];
 /* Which bucket a precached URL belongs in. questions.json is precached because
    the app cannot start without it, and content-versioned because that is what
    it is — so install writes it to CONTENT while the shell files go to SHELL.
@@ -1974,7 +1989,7 @@ function keepable(req, res) {
   if (res.url && new URL(res.url).origin !== new URL(req.url).origin) return false;
   const ct = (res.headers.get('content-type') || '').toLowerCase();
   const p = new URL(req.url).pathname;
-  if (p.includes('/content/figures/')) return ct.indexOf('image/') === 0;
+  if (p.includes('/content/figures/') || p.includes('/content/oab/figures/')) return ct.indexOf('image/') === 0;
   if (ct.indexOf('text/html') !== 0) return true;
   return p.endsWith('/') || p.endsWith('.html');
 }

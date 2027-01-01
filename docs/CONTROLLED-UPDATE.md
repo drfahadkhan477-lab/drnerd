@@ -61,3 +61,20 @@ To suspend, set enabled=0 on that learner's D1 row, remove authorization and
 revoke their sessions. Previously downloaded material may remain available.
 If a rollback restores the old full app, restrict production to the owner
 and revoke learners first. Do not clear personal storage to fix a failed update.
+
+## Separate question banks
+
+The private PWA includes the optional secondary bank when content/oab/
+contains its schema-1 manifest, questions and figures. The manifest must
+identify the bank as oab. IDs must begin with OAB_ and cannot overlap the
+primary bank. The secondary entry is excluded from public and code-only
+builds. Keep the original ACCSAP export as the primary build source.
+Never concatenate the two lists or apply ACCSAP corrections to OAB.
+
+The owner can switch in Settings under the device information or open
+/?bank=oab. Choose separate records on first use. The Home Screen default
+remains ACCSAP 12. Both bank indexes are precached on the owner's device.
+Save the figures for each bank while it is open. Guests switch from the
+question bank selector above the chapter list. Scores, flags and missed
+lists are separate. Items marked bad or missing required panels, answer
+text or explanations are excluded from guest scoring.

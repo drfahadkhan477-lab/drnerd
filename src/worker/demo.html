@@ -20,6 +20,8 @@ img{max-width:100%;display:block;margin:14px auto}button:focus-visible{outline:3
 <script nonce="DEMO_NONCE">
 'use strict';
 const main=document.querySelector('main'), edition='quiz-2', prefix='systole.quiz2.';
+let current='primary', hasOab=false;
+const progressKey=()=>prefix+(current==='oab'?'oab.':'')+'progress';
 let ready=false, generation=0, rows=[], deck=[], cursor=0, score=0, urls=[], progress;
 function read(key, fallback) { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; }
 function add(parent,tag,text,cls) {
@@ -63,6 +65,7 @@ async function call(path,params,installation) {
 }
 async function verify() {
   const status=await call('status');
+  hasOab=!!status.hasOab;
   if(status.role!=='guest'||status.edition!==edition) throw Error('Update required');
 }
 async function checkWorker() {
@@ -87,11 +90,7 @@ async function start() {
   await verify();
   await checkWorker();
   await verify();
-  rows=await call('quiz');
-  if(!Array.isArray(rows)||!rows.length) throw Error('No questions');
-  const old=read('accsap12.v2',{});
-  progress=read(prefix+'progress',{flagged:old.flagged||[],missed:old.missed||[],attempts:0,right:0});
-  localStorage.setItem(prefix+'progress',JSON.stringify(progress));
+  await selectBank('primary');
   const id=localStorage.getItem(prefix+'id')||Array.from(crypto.getRandomValues(new Uint8Array(18)),
     n=>n.toString(16).padStart(2,'0')).join('');
   localStorage.setItem(prefix+'id',id);
@@ -104,11 +103,36 @@ async function start() {
   ready=true;
   home();
 }
+async function selectBank(bank) {
+  const token=generation;
+  const list=await call('quiz',{bank});
+  if(token!==generation) throw Error('Selection changed');
+  current=bank;
+  rows=list;
+  if(!Array.isArray(rows)||!rows.length) throw Error('No questions');
+  const old=read('accsap12.v2',{});
+  const ids=new Set(rows.map(r=>r.id));
+  const fromLegacy=key=>Array.isArray(old[key])?old[key].filter(id=>ids.has(id)):[];
+  progress=read(progressKey(),{flagged:fromLegacy('flagged'),missed:fromLegacy('missed'),attempts:0,right:0});
+  localStorage.setItem(progressKey(),JSON.stringify(progress));
+}
 function home() {
   const card=section();
   add(card,'small','Online · Quiz 2');
   add(card,'h1','Practice questions');
-  add(card,'p',progress.right+' correct in '+progress.attempts+' attempts since updating');
+  if(hasOab) {
+    const banks=add(card,'select');
+    banks.setAttribute('aria-label','Question bank');
+    add(banks,'option','ACCSAP 12').value='primary';
+    add(banks,'option','OAB').value='oab';
+    banks.value=current;
+    banks.onchange=()=>{
+      const bank=banks.value;
+      add(section(),'p','Opening question bank…');
+      selectBank(bank).then(()=>{if(ready) home();}).catch(lock);
+    };
+  }
+  add(card,'p',progress.right+' correct in '+progress.attempts+(progress.attempts===1?' attempt':' attempts')+' since updating');
   const select=add(card,'select');
   select.setAttribute('aria-label','Chapter');
   add(select,'option','All chapters').value='';
@@ -142,12 +166,12 @@ function toggle(key,id,on) {
   const ids=new Set(progress[key]);
   if(on) ids.add(id); else ids.delete(id);
   progress[key]=Array.from(ids);
-  localStorage.setItem(prefix+'progress',JSON.stringify(progress));
+  localStorage.setItem(progressKey(),JSON.stringify(progress));
 }
 async function question(choice) {
   const card=section(), token=generation;
   add(card,'small','Question '+(cursor+1)+' of '+deck.length);
-  const params={id:deck[cursor].id};
+  const params={bank:current,id:deck[cursor].id};
   if(choice!==undefined) params.choice=choice;
   const q=await call('quiz',params);
   if(!ready||token!==generation) return;

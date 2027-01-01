@@ -187,6 +187,7 @@ function settingsDevice(env){
     (st?row('Build',st.build+' · commit '+st.commit):'')+row('Running as',kind)+
     row('Offline use','checking…','settingsOffline')+row('Connection',connection(),'settingsConnection')+
     row('Question bank',(env.BANK()&&env.BANK().name?env.BANK().name+' · ':'')+env.TOTAL_Q()+' questions in '+env.CHAPTERS().length+' chapters')+
+    (window.SYSTOLE_HAS_OAB?'<div><dt>Switch bank</dt><dd><a href="'+(env.BANK().id==='oab'?'./">ACCSAP 12':'./?bank=oab">OAB')+'</a></dd></div>':'')+
     row('Storage',env.storageLine())+row('Space used','measuring…','settingsSpace')+
     row('Screen',screenSize(),'settingsScreen');
   /* Keep the open sheet current without rebuilding its controls or asking

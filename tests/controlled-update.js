@@ -4,7 +4,7 @@ const http=require('node:http');
 const fs=require('node:fs');
 const {DatabaseSync}=require('node:sqlite');
 const browserType=require('playwright')[process.argv[2]||'chromium'];
-const source=require('../scripts/private-worker')();
+const source=require('../scripts/private-worker')(true);
 const db=new DatabaseSync(':memory:');
 db.exec(fs.readFileSync('scripts/migration.sql','utf8'));
 db.exec("INSERT INTO systole_learners(email) VALUES ('learner@example.invalid')");
@@ -12,6 +12,9 @@ const env={APEX_OWNER_EMAIL:'owner@example.invalid', APEX_DB:{
   prepare(sql){return {bind(...args){return {first:()=>db.prepare(sql).get(...args),run:()=>db.prepare(sql).run(...args)};},
     all:()=>({results:db.prepare(sql).all()})};}
 },ASSETS:{fetch(url){
+  if(String(url).endsWith('/content/oab/questions.json')) return Response.json([
+    {id:'OAB_two',ch:'Extra',s:'One plus one?',o:['Two','Five'],ci:0,ex:'Two is correct.',figs:[]}
+  ]);
   if(String(url).endsWith('/content/questions.json')) return Response.json([
     {id:'hidden',bad:true,s:'Blocked',ex:'Example',ci:0,o:['One','Two']},
     {id:'missing',flag:require('../scripts/content-flags').NO_PANELS,s:'No panel',ex:'Example',ci:0,o:['One','Two']},
@@ -58,7 +61,7 @@ const env={APEX_OWNER_EMAIL:'owner@example.invalid', APEX_DB:{
       await navigator.serviceWorker.ready;
     });
     old=false;
-    for(const path of ['/app.js','/content/questions.json','/content/refs-seed.json','/api/apex/identity','/api/session/receipts','/echo/data']){
+    for(const path of ['/app.js','/content/oab/questions.json','/content/questions.json','/content/refs-seed.json','/api/apex/identity','/api/session/receipts','/echo/data']){
       assert.equal((await fetch(origin+path,{headers:{cookie:'systole_role=owner'}})).status,403);
     }
     const ask=id=>fetch(origin+'/api/session/quiz?id='+id,{method:'POST',headers:{Origin:origin,'X-Systole-Edition':'quiz-2'}});
@@ -81,6 +84,22 @@ const env={APEX_OWNER_EMAIL:'owner@example.invalid', APEX_DB:{
     await click('Flagged · 1');
     await click('A. Four');
     await page.getByText('Result · 1 of 1').waitFor();
+    await click('Back to quiz');
+    const banks=page.getByLabel('Question bank');
+    await banks.selectOption('oab');
+    await page.getByText('Flagged · 0').waitFor();
+    await click('Start quiz');
+    await click('B. Five');
+    await page.getByText('Result · 0 of 1').waitFor();
+    await click('Back to quiz');
+    await page.getByText('Missed · 1').waitFor();
+    await banks.selectOption('primary');
+    await page.getByText('Flagged · 1').waitFor();
+    await page.getByText('Missed · 0').waitFor();
+    await page.getByText('1 correct in 1 attempt since updating').waitFor();
+    assert.equal((await ask('OAB_two')).status,404);
+    assert.equal((await ask('one&bank=oab')).status,404);
+    assert.equal((await ask('one&bank=unknown')).status,404);
     await page.context().setOffline(true);
     await page.getByText('Reconnect to continue').waitFor();
     await page.context().setOffline(false);

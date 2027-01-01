@@ -47,7 +47,7 @@ export async function controlled(request, env, verify = checkAccess) {
   if (request.method === 'GET') {
     if (path === '/' || path === '/index.html') return demoPage();
     if (path === '/sw.js') return privateReply(demoWorker, 'application/javascript');
-    if (path === '/api/session/status') return resultJSON({edition, role:'guest'});
+    if (path === '/api/session/status') return resultJSON({edition, role:'guest', hasOab});
     if (path === '/manifest.webmanifest') return resultJSON({name:'Systole Quiz', start_url:'/', display:'standalone'});
   }
   if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin ||
@@ -60,7 +60,10 @@ export async function controlled(request, env, verify = checkAccess) {
     return resultJSON({edition});
   }
   if (path !== '/api/session/quiz') return stopDemo(403);
-  const bank = await env.ASSETS.fetch(new URL('/content/questions.json', url).href);
+  const selected = url.searchParams.get('bank') || 'primary';
+  if (selected !== 'primary' && !(hasOab && selected === 'oab')) return stopDemo(404);
+  const base = selected === 'oab' ? '/content/oab/' : '/content/';
+  const bank = await env.ASSETS.fetch(new URL(base+'questions.json', url).href);
   if (!bank.ok) return stopDemo(503);
   // Match the full quiz's quarantine and omit incomplete items from this
   // scored deck. Apply the same predicate to direct id and figure requests.
@@ -81,7 +84,7 @@ export async function controlled(request, env, verify = checkAccess) {
     if (!figures.includes(i)) return stopDemo(404);
     const name = q.figs[i];
     if (!/^[\w.-]+\.(webp|png|jpg|jpeg)$/i.test(name)) return stopDemo(404);
-    const image = await env.ASSETS.fetch(new URL('/content/figures/' + name, url).href);
+    const image = await env.ASSETS.fetch(new URL(base+'figures/' + name, url).href);
     if (!image.ok) return stopDemo(404);
     return privateReply(image.body, image.headers.get('Content-Type'));
   }
