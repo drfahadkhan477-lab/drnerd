@@ -209,9 +209,9 @@ The code's comments cite these rules; each was broken at least once.
 
 More than one session may work on master at once.
 
-- Before starting a roadmap item, read its latest entry in
-  `docs/ROADMAP-NOTES.md` on master and the open PRs: another session may
-  hold it, or have done part of it.
+- Before starting an item, read its GitHub issue with its comments, and the
+  open PRs: another session may hold it, or have done part of it.
+  `docs/ROADMAP.md` names the trackers.
 - `docs/SHELL-MAP.md` is never merged by hand: its merge driver keeps one side
   and `.githooks/post-merge` writes it again from the merged shell (`npm run
   hooks` sets both up). If a merge stops on another conflict, run
