@@ -88,7 +88,7 @@
 const path = require('path');
 const { launch } = require('./_engine');
 const { onDeath, watch } = require('./_deathnote.js');
-const { BOOT_TIMEOUT } = require('./_render.js');
+const { booted, BOOT_TIMEOUT } = require('./_render.js');
 
 let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
@@ -121,6 +121,9 @@ const TARGET = process.argv.slice(2).find(a => !a.startsWith('--')) || path.join
      first check, while the wait below allowed two minutes. Both use the shared
      boot budget now. */
   await page.goto('file://' + path.resolve(TARGET), { timeout: BOOT_TIMEOUT });
+  // REF is declared empty before IndexedDB finishes opening. Wait for the
+  // stores, not a note count: a missing library must still fail the checks.
+  await booted(page);
   await page.waitForFunction(
     () => typeof S !== 'undefined' && typeof search === 'function' && typeof REF !== 'undefined', null,
     { timeout: BOOT_TIMEOUT });
