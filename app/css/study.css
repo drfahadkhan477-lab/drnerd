@@ -183,6 +183,8 @@ body.voice-on #app{padding-bottom:104px}
 .mock-go,.flag-go{display:flex;align-items:center;justify-content:center;gap:var(--s2);width:100%;min-height:52px;margin-top:14px;padding:0 14px;border:0;border-radius:var(--r2);
   font:inherit;font-weight:800;font-size:var(--t-meta);color:var(--on-primary);background:var(--primary);cursor:pointer;transition:transform .2s var(--spring),box-shadow .2s}
 .mock-go .icon,.flag-go .icon{width:18px;height:18px;flex:none}
+/* One filled button to a screen: on Sessions it is the mock exam's. */
+.circuit-card .mock-go{background:transparent;color:var(--text);border:1px solid var(--border);box-shadow:none}
 @media(hover:hover){.mock-go:hover,.flag-go:hover{transform:translateY(-1px);box-shadow:var(--e2)}}
 .mock-go:active,.flag-go:active{transform:scale(.98)}
 .mock-note{margin-top:10px;font-size:var(--t-tiny);line-height:1.5;color:var(--muted)}
