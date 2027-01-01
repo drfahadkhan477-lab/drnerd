@@ -257,6 +257,16 @@ head('the base engine: a beat, the base rhythms, and the page\'s table (src/core
      && [10, 186, 500, 1000, 1500, 2600].every(t => mv('no-such-rhythm', t) === mv('sinus', t)),
      /* Past the first beat (882 ms), where a sinus beat at any other rate is somewhere else in its cycle. */
      [1000, 1500, 2600].map(t => mv('no-such-rhythm', t).toFixed(4) + '/' + mv('sinus', t).toFixed(4)).join(' '));
+  /* What a T wave cut off by the next beat, or an ST segment ending on its own, leaves behind: a step that no heart makes.
+     The steepest honest thing here is an R wave, 0.07 mV in a millisecond, or 0.09 on a fibrillating baseline; only
+     the pacing spike may pass it. */
+  const jumps = Object.keys(E.BASE).filter(k => k !== 'paced').map(k => { const st = {}; let at = 0, most = 0, prev = mv(k, 0, st);
+    for (let t = 1; t < 30000; t++) { const v = mv(k, t, st), d = Math.abs(v - prev), s = Math.abs(v - 2 * prev + (mv(k, Math.max(0, t - 2), {}) || 0)); if (k !== 'afib' && s > most) { most = s; at = t; } if (k === 'afib' && d > most) { most = d; at = t; } prev = v; }
+    return [k, most, at]; });
+  const stepped = jumps.filter(([k, m]) => m > (k === 'afib' ? 0.09 : 0.02));
+  ok('no base rhythm steps from one millisecond to the next', stepped.length === 0, jumps.map(([k, m]) => `${k} ${m.toFixed(3)}`).join(', '));
+  const h3 = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'heart3d.js'), 'utf8')), eng = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'rhythms.js'), 'utf8'));
+  ok('in complete heart block the 3D heart\'s atria and ventricles keep the trace\'s two rates', /CHB_ATRIAL=88, CHB_VENTRICULAR=38/.test(eng) && /aPhase = tms % \(60000 \/ 88\)/.test(h3) && /vPhase = tms % \(60000 \/ 38\)/.test(h3));
   ok('asystole stays within 0.008 mV of the line', Array.from({ length: 400 }, (_, i) => mv('asystole', i * 50)).every(v => Math.abs(v) <= 0.008));
   /* A paced beat: a 1.1 mV artefact between 150 and 156 ms into each cycle, on a wide beat. */
   const paced = t => mv('paced', t) - E.beatMV(t % (60000 / 70), { pAmp: 0, qrsW: 2.0, tAmp: -0.3 });

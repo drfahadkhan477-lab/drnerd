@@ -142,7 +142,7 @@ head('the study plan');
 {
   const asked = [], html = draw({}, { examDate: '2026-12-01' }, asked), pc = card(html, 'plan-card');
   const rd = asked.filter(a => a[0] === 'readiness');
-  ok('readiness is asked once, of the bank, the cards, the first tries, the pace and the exam date, and is not handed every answer', rd.length === 1 && rd[0][1].pool === POOL && rd[0][1].recentPerDay === 12 && rd[0][1].examDate === '2026-12-01' && 'srs' in rd[0][1] && J(rd[0][1].firsts) === J({ Rhythm: { correct: 1, total: 3 } }) && !('chStats' in rd[0][1]), J(rd.map(a => Object.keys(a[1]))));
+  ok('readiness is asked once, of the bank, the cards, the first tries, the misses, the pace and the exam date, and is not handed every answer', rd.length === 1 && 'missed' in rd[0][1] && rd[0][1].pool === POOL && rd[0][1].recentPerDay === 12 && rd[0][1].examDate === '2026-12-01' && 'srs' in rd[0][1] && J(rd[0][1].firsts) === J({ Rhythm: { correct: 1, total: 3 } }) && !('chStats' in rd[0][1]), J(rd.map(a => Object.keys(a[1]))));
   ok('the outer ring is how much of the bank was seen, the inner how much of it is remembered', g1(pc, /class="pg-seen"[^>]*data-frac="([^"]*)"/) === '0.4000' && g1(pc, /class="pg-recall"[^>]*data-frac="([^"]*)"/) === '0.8000');
   ok('the middle says the recall, and the gauge says both to a screen reader', g1(pc, /class="pg-mid"><b>([^<]*)<\/b><span>([^<]*)/) === '80%' && pc.includes('aria-label="Seen 40% of the bank, remembering about 80% of it today"'));
   const noRecall = card(draw({ StudyPlan: { readiness: () => Object.assign({}, READY, { retention: null }) } }), 'plan-card');
