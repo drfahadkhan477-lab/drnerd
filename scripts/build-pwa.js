@@ -546,7 +546,7 @@ const LOADER = `<script>
   }
   var res = null, stage = 'network';
   if(!NO_CONTENT) try{
-    window.SYSTOLE_HAS_OAB = ${hasOab};
+    window.SYSTOLE_HAS_OAB = '__HAS_OAB__' === 'yes';
     var oab = window.SYSTOLE_HAS_OAB && new URL(location.href).searchParams.get('bank')==='oab';
     var base = oab ? 'content/'+'oab/' : 'content/';
     res = await fetch(oab ? base+'questions.json' : 'content/questions.json', {cache:'no-cache'});
@@ -715,7 +715,13 @@ step('swap the inline payloads for the content loader', () => {
           return code;
         }).join('\n') + '\n</script>\n'
     : '';
-  html = html.slice(0, openAt) + bankModules + LOADER + html.slice(closeAt + '</script>'.length);
+  // Keep the loader as a plain template for the offline tests. As for the
+  // rest of the shell, ship code without documentation and check it parses.
+  const source = LOADER.slice('<script>'.length, -'</script>'.length)
+    .replace('__HAS_OAB__', hasOab ? 'yes' : 'no');
+  const loader = require('./strip-comments').strip(source);
+  new (require('node:vm').Script)(loader, { filename: 'loader.js' });
+  html = html.slice(0, openAt) + bankModules + '<script>\n' + loader + '\n</script>' + html.slice(closeAt + '</script>'.length);
 });
 
 /* Without rel=icon a browser asks for /favicon.ico, which nothing serves. */
@@ -1731,7 +1737,8 @@ const CONTENT = 'accsap-content-' + CONTENT_V;
    So: the files the app genuinely cannot start without are precached
    atomically and any failure is a real failure. Everything else is cached
    best-effort, one request at a time, and a miss is shrugged off. */
-const PRECACHE  = ['.', 'index.html', 'app.js', 'manifest.webmanifest', ${JSON.stringify(psw.name)}, ${JSON.stringify(psw.css)}, ${JSON.stringify(psw.pf)}, ${JSON.stringify(psw.lab)}, ${JSON.stringify(psw.circ)}, ${JSON.stringify(psw.wig)}, ${JSON.stringify(psw.echo)}, ${JSON.stringify(psw.claude)}, ${JSON.stringify(psw.heart3d)}, ${JSON.stringify(psw.book)}, ${JSON.stringify(psw.settings)}, ${JSON.stringify(psw.medical)}, ${JSON.stringify(psw.voice)}, ${JSON.stringify(psw.selftest)}, ${JSON.stringify(echoAssets.map(([n]) => 'echo/' + n)).slice(1, -1)}${NO_CONTENT ? '' : ", 'content/questions.json'"}${hasOab ? ", 'content/oab/questions.json'" : ''}];
+const PRECACHE  = ['.', 'index.html', 'app.js', 'manifest.webmanifest', ${JSON.stringify(psw.name)}, ${JSON.stringify(psw.css)}, ${JSON.stringify(psw.pf)}, ${JSON.stringify(psw.lab)}, ${JSON.stringify(psw.circ)}, ${JSON.stringify(psw.wig)}, ${JSON.stringify(psw.echo)}, ${JSON.stringify(psw.claude)}, ${JSON.stringify(psw.heart3d)}, ${JSON.stringify(psw.book)}, ${JSON.stringify(psw.settings)}, ${JSON.stringify(psw.medical)}, ${JSON.stringify(psw.voice)}, ${JSON.stringify(psw.selftest)}, ${JSON.stringify(echoAssets.map(([n]) => 'echo/' + n)).slice(1, -1)}${NO_CONTENT ? '' : ", 'content/questions.json'"} ];
+if ('__PRECACHE_OAB__' === 'yes') PRECACHE.push('content/oab/questions.json');
 /* Which bucket a precached URL belongs in. questions.json is precached because
    the app cannot start without it, and content-versioned because that is what
    it is — so install writes it to CONTENT while the shell files go to SHELL.
@@ -1994,7 +2001,7 @@ function keepable(req, res) {
   return p.endsWith('/') || p.endsWith('.html');
 }
 `;
-fs.writeFileSync(path.join(DIST, 'sw.js'), SW);
+fs.writeFileSync(path.join(DIST, 'sw.js'), SW.replace('__PRECACHE_OAB__', hasOab ? 'yes' : 'no'));
 
 /* ── NO FILE THE HOST WILL REFUSE ─────────────────────────────────────────────
    Cloudflare Pages will not take a single asset over "25 MiB" — and the
