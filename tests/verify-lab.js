@@ -208,7 +208,7 @@ const pixels = () => {
   {
     const counts = await p.evaluate(() => ({ items: Object.fromEntries(Object.entries(window.LabItems.ITEMS).map(([k, v]) => [k, v.length])), tiles: Array.from(document.querySelectorAll('.plab-tile')).map(t => t.innerText) }));
     ok('there are three drill tiles and the heart map', counts.tiles.length === 4, counts.tiles.map(t => t.split('\n')[0]).join(' | '));
-    ok('each drill tile says how many items it has, and the number is the number there are', ['sounds', 'tracings', 'strips'].every((k, i) => counts.tiles[i].includes('0 of ' + counts.items[k] + ' seen')) && counts.items.sounds === 12 && counts.items.strips === 15, JSON.stringify(counts.items));
+    ok('each drill tile says how many items it has, and the number is the number there are', ['sounds', 'tracings', 'strips'].every((k, i) => counts.tiles[i].includes('0 of ' + counts.items[k] + ' seen')) && counts.items.sounds === 12 && counts.items.strips === 27, JSON.stringify(counts.items));
     ok('and the heart map tile counts its conditions', /24 conditions/.test(counts.tiles[3]));
     ok('a new user has no streak, nothing answered, nothing due', /0\s*day streak/.test(await text(p, '.plab-stats')) && /–\s*right, all time/.test(await text(p, '.plab-stats')));
     ok('the page says plainly that the teaching points are the app\'s own and unreviewed', /not been reviewed by a clinician/.test(await text(p, '.plab-foot')));
@@ -346,7 +346,7 @@ const pixels = () => {
       const q = await p.evaluate(pixels);
       await p.click(`.plab-option[data-id="${st.item}"]`);
       const said = await text(p, '#plab-feedback');
-      const none = /no rate to read/.test(said), rate = +(/about (\d+) a minute/.exec(said) || [0, 0])[1];
+      const none = /no rate to read/.test(said), rate = +(/Rate on this strip: about (\d+) a minute/.exec(said) || [0, 0])[1];
       const ref = await p.evaluate(k => ({ hr: (window.RhythmsExtra.EXTRA[k.slice(4)] || window.Rhythms.BASE[k.slice(4)]).hr }), st.item);
       seen.push({ id: st.item, ink: q.ink, rate, none, hr: ref.hr });
       if (i < N - 1) await p.click('#plab-next');
