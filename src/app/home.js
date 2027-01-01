@@ -403,7 +403,7 @@ function brainHtml(S, CHAPTERS, CH_COLORS, dueN, seenN, covered, masteryPct, tod
   }).join('');
   return `<header class="page-head"><span class="page-eyebrow">${icon('brain','icon-sm')} Your brain</span>
       <h1 class="page-title">What you remember</h1>
-      <p class="page-sub">How much of the bank you would recall if asked today. It is memory of questions you have met, not a score on new ones.</p></header>
+      <p class="page-sub">What you would recall today, of questions you have met: not a score on new ones.</p></header>
     <div class="brain-hero">
       <div class="brain-stage"><div class="brain-3d" id="brain3d"><div class="brain-tilt" id="brainTilt">${buildBrainArt()}</div></div>
         <div class="brain-legend" aria-hidden="true"><span><i data-state="solid"></i>solid</span><span><i data-state="fading"></i>fading</span><span><i data-state="weak"></i>weak</span><span><i data-state="new"></i>not seen yet</span><span class="brain-livetag"><i></i>live</span></div>
@@ -416,14 +416,14 @@ function brainHtml(S, CHAPTERS, CH_COLORS, dueN, seenN, covered, masteryPct, tod
           <circle class="bg-track" cx="66" cy="66" r="44"/>
           <circle class="bg-mast" cx="66" cy="66" r="44" pathLength="100" stroke-dasharray="0 100" data-frac="${masteryPct}" transform="rotate(-90 66 66)"/>
         </svg>
-        <div class="brain-mid">${icon('brain')}<b>${masteryPct}%</b><span>remembered</span></div>
+        <div class="brain-mid">${icon('brain')}<b>${masteryPct}%</b><span>recalled</span></div>
       </div>
       <div class="brain-side">
         <div class="brain-stats">
           <span class="brain-stat bs-seen"><b>${covered}%</b><i>seen · ${seenN} of ${TOTAL_Q}</i></span>
           <span class="brain-stat bs-due"><b>${dueN}</b><i>due for review</i></span>
           <span class="brain-stat bs-today"><b>${today.a}</b><i>answered today${today.a?` · ${today.c} right`:''}</i></span>
-          <span class="brain-stat bs-ret"><b>${ret==null?'—':ret+'%'}</b><i>remembered, of those seen</i></span>
+          <span class="brain-stat bs-ret"><b>${ret==null?'—':ret+'%'}</b><i>recall, of those seen</i></span>
         </div>
         ${dueN?`<div class="brain-actions"><button class="brain-go primary" data-action="startDue">${icon('repeat','icon-sm')} Review ${dueN} due</button></div>`:''}
       </div>
