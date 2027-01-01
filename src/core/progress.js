@@ -55,7 +55,7 @@ const KEY='accsap12.v2';
 const SCHEMA_VERSION=1;
 const SCHEMA_KEYS=['schemaVersion','chStats','missed','theme','homeLayout',
   'sessionCorrect','sessionTotal','srs','reviewStreak','lastReviewDay','daily',
-  'practice','sinceBackup','lastBackup','resume','focusMode','examDate','exams','flagged','missedRight','hearts'];
+  'practice','sinceBackup','lastBackup','resume','focusMode','examDate','exams','flagged','missedRight','hearts','held'];
 const NEWER_NOTE='This copy of Systole is older than the data saved on this device. Nothing has been lost — update this copy to see everything.';
 
 function state(boot){
@@ -70,6 +70,8 @@ function state(boot){
   missedRight:root.WeakList.cleanRight(boot.missedRight,boot.missed),
   /* Echo Studio's hearts named wrongly, a card to each (src/core/echostudy.js). */
   hearts:boot.hearts||{},
+  /* The questions kept unseen for the last month (src/core/heldback.js), or null. */
+  held:root.HeldBack.clean(boot.held),
   srs:boot.srs||{},reviewStreak:boot.reviewStreak||0,lastReviewDay:boot.lastReviewDay||null,
   daily:boot.daily||{},practice:boot.practice||{},
   sinceBackup:boot.sinceBackup||0,lastBackup:boot.lastBackup||null,
@@ -89,7 +91,7 @@ function save(S,env){if(env.halted())return;try{const text=JSON.stringify(Object
   sessionCorrect:S.sessionCorrect,sessionTotal:S.sessionTotal,
   srs:S.srs,hearts:S.hearts||{},reviewStreak:S.reviewStreak,lastReviewDay:S.lastReviewDay,daily:S.daily,
   practice:S.practice,sinceBackup:S.sinceBackup,lastBackup:S.lastBackup,
-  resume:S.resume,focusMode:!!S.focusMode,examDate:S.examDate||null,exams:S.mocks,flagged:[...S.flagged]}));
+  resume:S.resume,focusMode:!!S.focusMode,examDate:S.examDate||null,exams:S.mocks,flagged:[...S.flagged],held:S.held||null}));
   env.storage().setItem(KEY,text); env.seen()[KEY]=text;return true;}
   /* This holds the statistics and all 639 FSRS cards. It had a bare catch, so
      the one store whose loss you would most want to hear about was the only

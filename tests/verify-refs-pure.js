@@ -34,7 +34,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { blankComments } = require('./_source.js');
-const M = require('../src/app/refs.js').RefsScreen;
+const M = require('../src/app/refs.js').RefsScreen; require('../src/app/refsview.js');
 
 let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
@@ -170,7 +170,7 @@ head('the page hands the module what it has, and keeps what the markup names');
     /* refImgSize() is one line into src/core/refassets.js since E1 part 7n, over REF_IMG_ENV. */
     read('src/core/refassets.js'), whole('function refImgSize(key,src){', '\n'), whole('const REF_IMG_ENV=', '\n'),
     whole('function md(t){', '\n'), whole('const REF_PAGE=', '\n'), whole('let refShown=REF_PAGE', '\n').replace(/^let /, 'var '), whole('let refEditing=null, refViewing=null;', '\n').replace(/^let /, 'var '),
-    whole('function refCard(r){', '\n'), whole('const refsNewestFirst=()=>', '\n'), whole('const refViewed=()=>', '\n'), read('src/app/refs.js'), whole('function buildRefs(){', '\n')].join('\n');
+    whole('function refCard(r){', '\n'), whole('const refsNewestFirst=()=>', '\n'), whole('const refViewed=()=>', '\n'), read('src/app/refs.js'), read('src/app/refsview.js'), whole('function buildRefs(){', '\n')].join('\n');
   const ctx = { REF: Array.from({ length: 30 }, (_, k) => ({ id: 'n' + k, title: k === 29 ? 'Amyloid <b>red</b> flags' : 'Note ' + k, tags: '', body: '### Head\nbody ' + k, ts: k, source: '' })) };
   ctx.window = ctx; vm.createContext(ctx);
   const ask = code => { try { return vm.runInContext(code, ctx); } catch (err) { return 'THREW ' + err.message; } };
@@ -336,6 +336,15 @@ head('the wiring: the pager, the form, Delete, Export and the way in (docs/ROADM
     W.exportNotes({ createElement: () => ({ click() {} }) }, spy); W.go('n1', spy);
   } finally { global.Blob = rb.Blob; global.URL = rb.URL; global.setTimeout = rb.setTimeout; global.confirm = realConfirm; }
   const NAMES = ['add', 'card', 'del', 'more', 'newest', 'notes', 'observer', 'page', 'render', 'screen', 'show', 'state', 'style', 'toast', 'top', 'update', 'viewed'];
+  /* The way in before the markup has come (src/app/refsview.js, its own file in the split build). */
+  { const { screenHtml } = W; let come = () => {}; const t = make({}); t.env.view = () => { t.log.push('ask'); return { then: f => { come = f; } }; };
+    try { W.screenHtml = undefined; W.go('n1', t.env); const waited = J(t.log); W.screenHtml = screenHtml; come(true);
+      ok('go() before the markup is here asks for it, and shows the library only when it has come', waited === J(['ask']) && J(t.log) === J(['ask', 'show refs', 'render', 'top']) && t.st.viewing === 'n1', waited + ' ' + J(t.log));
+      W.screenHtml = undefined; t.log.length = 0; W.go('n1', t.env); come(false);
+      ok('and where it cannot be had, says the notes are safe and stays where it was', t.log.length === 2 && /^toast Notes did not load\. They are safe/.test(t.log[1]), J(t.log));
+    } finally { W.screenHtml = screenHtml; }
+    const core = { console }; core.window = core; require('vm').runInNewContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'app', 'refs.js'), 'utf8'), core);
+    ok('a note is written, changed and deleted by the first download, not by the file that comes later', ['addNote', 'updateNote', 'deleteNote', 'save', 'adopt', 'rateRecall'].every(n => typeof core.RefsScreen[n] === 'function') && !core.RefsScreen.screenHtml); }
   ok('the eight ask the env for those seventeen names and no other', J([...names].sort()) === J(NAMES), J([...names].sort()));
 
   /* The page: eight one-line names over one env, its state lent through REFS_STATE, the bodies gone. */
@@ -346,11 +355,11 @@ head('the wiring: the pager, the form, Delete, Export and the way in (docs/ROADM
     'function refExport(){ RefsScreen.exportNotes(document,REFS_ENV); }', 'function goRefs(id){ RefsScreen.go(id,REFS_ENV); }'];
   ok('the page keeps the eight names, each one line that hands the module the page\'s env, below the module\'s slot', LINES.every(l => count(l) === 1 && page.indexOf(l) > page.indexOf(SLOT)), LINES.map(l => count(l)).join(' '));
   const ENV = (page.match(/const REFS_ENV=\{[\s\S]*?\};/) || [''])[0];
-  const LENDS = ['state:()=>REFS_STATE', 'notes:()=>REF', 'page:()=>REF_PAGE', 'card:r=>refCard(r)', 'newest:()=>refsNewestFirst()', 'viewed:()=>refViewed()', 'add:(t,b,g)=>refAdd(t,b,g)',
+  const LENDS = ['state:()=>REFS_STATE', 'view:()=>Lazy.pages()', 'notes:()=>REF', 'page:()=>REF_PAGE', 'card:r=>refCard(r)', 'newest:()=>refsNewestFirst()', 'viewed:()=>refViewed()', 'add:(t,b,g)=>refAdd(t,b,g)',
     'update:(id,p)=>refUpdate(id,p)', 'del:id=>refDelete(id)', 'more:()=>refMore()', 'observer:()=>window.IntersectionObserver', 'style:el=>getComputedStyle(el)', 'screen:()=>S.screen',
     'show:s=>{ S.screen=s; }', 'render:()=>render()', 'top:()=>toTop()', 'toast:m=>toast(m)'];
   const lent = ENV.replace(/^const REFS_ENV=\{|\};$/g, '').replace(/\s*\n\s*/g, '');
-  ok('the env lends the seventeen names the module asks for, each the page\'s own, asked when used', count('const REFS_ENV={') === 1 && LENDS.every(l => ENV.includes(l)) && lent.length === LENDS.join(',').length, lent.slice(0, 200));
+  ok('the env lends the seventeen names the module asks for, and the way its markup is loaded, each the page\'s own, asked when used', count('const REFS_ENV={') === 1 && LENDS.every(l => ENV.includes(l)) && lent.length === LENDS.join(',').length, lent.slice(0, 200));
   /* REFS_STATE, run over the page's own four declarations: what it reads and writes is the page's variables. */
   const STATE = (page.match(/const REFS_STATE=\{[\s\S]*?\};/) || [''])[0];
   const sctx = {}; vm.createContext(sctx);

@@ -42,7 +42,8 @@ const template = new Function('contentVersion', 'path', 'DIST', 'contentManifest
   'BUILD_ID', 'COMMIT', 'NO_CONTENT', 'fontAssets', 'echoAssets', 'psw', 'heroAssets = []', 'return `' + SRC.slice(at + open.length, end) + '\n`;');
 const PSW = { name: 'vendor/photoswipe-0123456789ab.js', css: 'vendor/photoswipe-ba9876543210.css', pf: 'vendor/perfect-freehand-0a1b2c3d4e5f.js', lab: 'vendor/lab-5f4e3d2c1b0a.js',
   circ: 'vendor/circ-111111111111.js', wig: 'vendor/wig-222222222222.js', echo: 'vendor/echo-333333333333.js', claude: 'vendor/claude-444444444444.js', heart3d: 'vendor/heart3d-555555555555.js', book: 'vendor/book-666666666666.js',
-  settings: 'vendor/settings-777777777777.js', medical: 'vendor/medical-888888888888.js', voice: 'vendor/voice-999999999999.js', selftest: 'vendor/selftest-aaaaaaaaaaaa.js' };
+  settings: 'vendor/settings-777777777777.js', medical: 'vendor/medical-888888888888.js', voice: 'vendor/voice-999999999999.js', selftest: 'vendor/selftest-aaaaaaaaaaaa.js',
+  pages: 'vendor/pages-bbbbbbbbbbbb.js' };
 const BUILD = 'bbbbbbbbbbbbbbbb';
 const swFor = noContent => template(() => '0123456789abcdef', path, '/dist', {}, 'aaaaaaaaaaaaaaaa', BUILD, 'abc123def456', noContent,
   [['face.woff2']], [['loop.webp']], PSW, ['hero.webp']);

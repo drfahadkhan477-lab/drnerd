@@ -51,6 +51,7 @@ const KIT = Object.freeze({
   semText: v => 'INK(' + v + ')',
   clip: (s, n) => 'CLIP' + n + '(' + s + ')',
   sessionName: () => 'NAME',
+  comesBack: () => ({ misses: [], due: 0, next: null }),
 });
 const state = o => Object.assign({ quizTotal: 0, quizCorrect: 0, sessionTotal: 0, sessionCorrect: 0, missed: new Set(), mode: 'all', chapter: null }, o);
 /* A module that throws says so in the markup, so the check that asked says FAIL and the run goes on. */
@@ -221,6 +222,15 @@ head('what the buttons offer');
   ok('and the screen carries no inline handler, with every button it can show', every.length > 400 && inlineOf(every).length === 0, inlineOf(every).join(' ') || 'none');
 }
 
+head('what happens next, in a sentence');
+{
+  const say = (misses, due, next, st) => (draw(state(st || { quizTotal: 4, quizCorrect: 2 }), 0, 0, Object.assign({}, KIT, { comesBack: () => ({ misses, due, next }) })).match(/results-close">([^<]*)</) || [0, ''])[1];
+  ok('the misses, and that nothing else waits', say([1, 1, 1], 0, 1) === 'Your 3 misses come back tomorrow. Nothing else is due today.', say([1, 1, 1], 0, 1));
+  ok('one miss; and over several days, the first and the last', say([3], 2, 1) === 'Your miss comes back in 3 days. 2 reviews are still due today.' && say([1, 2, 5], 1, 1) === 'Your 3 misses come back over the next 5 days, the first tomorrow. 1 review is still due today.', say([1, 2, 5], 1, 1));
+  ok('no miss: when the next review is, or what is still due', say([], 0, 2) === 'Nothing is due today. The next review is in 2 days.' && say([], 7, 2) === '7 reviews are still due today.', say([], 0, 2));
+  ok('with nothing scheduled, or nothing answered, it says nothing', say([], 0, null) === '' && say([1], 0, 1, {}) === '');
+}
+
 head('it reads the state it is given, and changes nothing');
 {
   /* The state behind a proxy that notes each name asked for and each attempt to change one. */
@@ -259,8 +269,8 @@ head('the page hands over its own state and helpers');
   const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8');
   const page = blankComments(raw);
   const count = text => page.split(text).length - 1;
-  const LINE = 'function buildResults(){ return ResultsScreen.screenHtml(S,CH_COLORS,{chIcon,clip,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S),sessionChapters:()=>QuizScreen.sessionChapters(S)}); }';
-  ok('buildResults() is one line: the state, the chapters\' accents, the five helpers, and the quiz\'s name for the session, its misses and its chapters', count(LINE) === 1 && count('function buildResults(') === 1, `${count(LINE)} such line(s), ${count('function buildResults(')} declaration(s)`);
+  const LINE = 'function buildResults(){ return ResultsScreen.screenHtml(S,CH_COLORS,{chIcon,clip,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S),sessionChapters:()=>QuizScreen.sessionChapters(S),\n  comesBack:()=>ResultsScreen.comesBack(S,POOL,QuizScreen.sessionMisses(S),todayISO())}); }';
+  ok('buildResults() hands over the state, the chapters\' accents, the five helpers, and the quiz\'s name for the session, its misses, its chapters and when they come back', count(LINE) === 1 && count('function buildResults(') === 1, `${count(LINE)} such line(s), ${count('function buildResults(')} declaration(s)`);
   const slot = page.indexOf('@@SLOT[src:src/app/results.js]@@');
   ok('the module is written into the page once, above that line', slot >= 0 && count('@@SLOT[src:src/app/results.js]@@') === 1 && page.indexOf(LINE) > slot, slot < 0 ? 'no slot' : 'slot at ' + slot);
   ok('and the screen\'s own words are no longer in the page', count('This session, by chapter') === 0 && count('Back to Home') === 0 && count('Retry missed') === 0,
@@ -304,16 +314,18 @@ head('the page hands over its own state and helpers');
      nothing else: what the reader is shown, less the page. */
   const whole = (from, to) => { const a = page.indexOf(from); if (a < 0 || page.indexOf(from, a + 1) >= 0) return '\nthrow new Error("not in the page once: ' + from.replace(/["\\]/g, '') + '");\n'; const b = page.indexOf(to, a); return raw.slice(a, b + to.length); };
   const code = [whole('function icon(name, cls){', '\n'), whole('const CH_ICONS={', '\n'), whole('function chIcon(ch,cls){', '\n'), whole('const e=s=>', '\n'),
-                fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('function semText(v){', '\n'), whole('function clip(s,n){', '\n'), whole('const CH_COLORS={', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'quiz.js'), 'utf8'),
+                fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('function semText(v){', '\n'), whole('function clip(s,n){', '\n'), whole('function todayISO(){', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'fsrs.js'), 'utf8'), whole('const CH_COLORS={', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'quiz.js'), 'utf8'),
                 fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'results.js'), 'utf8'), LINE].join('\n');
   /* Six questions over two chapters: two right of two in the first, one of three in the second, whose miss was dealt again and
      put right, which is not counted, and one left unanswered, which is not either. */
   const Q = (id, ch) => ({ id, ch, ci: 0 }), A = 'A <b> & "c"', R2 = 'Arrhythmias', miss = Q('m', R2);
-  const ctx = { S: state({ quizTotal: 10, quizCorrect: 9, questions: [Q('a', A), miss, Q('b', A), Q('c', R2), Q('d', R2), Q('e', R2), miss], answers: { 0: { selected: 0 }, 1: { selected: 1 }, 2: { selected: 0 }, 3: { selected: 0 }, 4: { selected: 2 }, 6: { selected: 0 } } }) };
+  const F = require('../src/core/fsrs.js').FSRS, now = F.todayISO();
+  const ctx = { POOL: [Q('a', A), miss, Q('b', A), Q('c', R2), Q('d', R2), Q('e', R2), Q('z', R2)], S: state({ srs: { m: { due: F.addDays(now, 1), last: now, stability: .4 }, d: { due: F.addDays(now, 4), last: now, stability: 3 }, z: { due: F.addDays(now, -2), last: F.addDays(now, -9), stability: 5 } }, quizTotal: 10, quizCorrect: 9, questions: [Q('a', A), miss, Q('b', A), Q('c', R2), Q('d', R2), Q('e', R2), miss], answers: { 0: { selected: 0 }, 1: { selected: 1 }, 2: { selected: 0 }, 3: { selected: 0 }, 4: { selected: 2 }, 6: { selected: 0 } } }) };
   ctx.window = ctx; vm.createContext(ctx);
   let shown; try { vm.runInContext(code, ctx); shown = String(vm.runInContext('buildResults()', ctx)); } catch (err) { shown = 'THREW ' + err.message; }
   ok('the page\'s line names the session through the real QuizScreen.sessionName(): a quiz of all chapters is "All chapters"',
      shown.includes('<h1 class="page-title">All chapters</h1>'), (shown.match(/<h1[^>]*>[^<]*<\/h1>/) || [shown.slice(0, 80)])[0]);
+  ok('and, through the real scheduler, when the two misses come back and what is left today', shown.includes('<p class="results-close">Your 2 misses come back over the next 4 days, the first tomorrow. 1 review is still due today.</p>'), (shown.match(/results-close">([^<]*)/) || [])[1]);
   const rows = rowsOf(shown);
   ok('the page\'s own line draws the screen with the page\'s own helpers', !shown.startsWith('THREW') && rows.length === 2 && scoreOf(shown)[1] === '90', shown.slice(0, 90));
   ok('a row counts this session\'s first answers: not a retry put right, nor a question left unanswered', J(rows.map(r => r.count)) === J(['2/2', '1/3']), J(rows.map(r => r.count)));

@@ -162,8 +162,8 @@ head('the back buttons it takes over (app/css/gnav.css)');
 
   /* The screens a Labs tile opens, read from the tiles themselves, with Chapters, Progress and the notes search, which
      the header and Brain open; and the module that draws each: so a tile added later fails here until its screen has a way back. Each begins with one, before its heading, and it names where it goes. */
-  const DRAWN_BY = { goLab: 'src/app/rhythmlab.js', goEcho: 'src/ui/echo.js', goPractice: 'src/lab/ui.js', goSessions: 'src/app/sessions.js', goStudy: 'src/app/study.js', goStats: 'src/app/stats.js',
-    openSearch: 'src/app/search.js', goRefs: 'src/app/refs.js', goMemory: 'src/app/memory.js', goAnnotations: 'src/app/annotations.js', goNoteSearch: 'src/app/notesearchscreen.js' };
+  const DRAWN_BY = { goLab: 'src/app/rhythmlab.js', goEcho: 'src/ui/echo.js', goPractice: 'src/lab/ui.js', goSessions: 'src/app/sessions.js', goStudy: 'src/app/study.js', goStats: 'src/app/statsview.js',
+    openSearch: 'src/app/search.js', goRefs: 'src/app/refsview.js', goMemory: 'src/app/memory.js', goAnnotations: 'src/app/annotations.js', goNoteSearch: 'src/app/notesearchscreen.js' };
   const home = blankComments(fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'home.js'), 'utf8')), from = home.indexOf('function labsHtml('), labs = home.slice(from, home.indexOf('\n}\n', from));
   const tiles = [...new Set([...labs.matchAll(/class="(?:lab-card|door)[^"]*"[^>]*data-action="([^"]*)"/g)].map(m => m[1]))];
   const opens = tiles.concat('goStudy', 'goStats', 'goNoteSearch').map(t => {

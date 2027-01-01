@@ -72,10 +72,12 @@ head('the screen');
 {
   const html = screen();
   ok('the way back to Labs, by the goLabs action', html.includes('<button class="btn sb-back" type="button" data-action="goLabs">[icon arrow-left icon-sm] Labs</button>'));
-  ok('what Sessions is for', html.includes('<span class="page-eyebrow">[icon alarm icon-sm] Sessions</span>') && html.includes('<h1 class="page-title">Practise under pressure</h1>') && html.includes('A timed block like the real exam, or ten questions answered out loud.'));
+  ok('what Sessions is for', html.includes('<span class="page-eyebrow">[icon alarm icon-sm] Sessions</span>') && html.includes('<h1 class="page-title">Practise under pressure</h1>') && html.includes('A timed block of questions, a circuit of stations, or ten questions answered out loud.'));
   ok('the page is found by its id', html.startsWith('<div class="sessions-page" id="sessionsPage">'));
-  ok('the feed is the mock card and then the voice card, and nothing after them', html.endsWith('<div class="feed sessions-feed">' + card() + voice() + '</div></div>') && card().length > 100 && voice().length > 100, html.slice(-60));
-  ok('where the browser cannot speak and listen, the feed is the mock card alone', screen({}, { voiceAvailable: () => false }).endsWith('<div class="feed sessions-feed">' + card() + '</div></div>'));
+  const door = (html.match(/<div class="feed-card circuit-card"[\s\S]*?<\/button>\n  <\/div>/) || [''])[0];
+  ok('the Circuit has its door, which goes to the stations', /Ten stations, two minutes each/.test(door) && door.includes('data-action="goCircuit"'));
+  ok('the feed is the mock card, the Circuit and then the voice card, and nothing after them', html.endsWith('<div class="feed sessions-feed">' + card() + door + voice() + '</div></div>') && card().length > 100 && voice().length > 100, html.slice(-60));
+  ok('where the browser cannot speak and listen, the feed is the mock card and the Circuit', screen({}, { voiceAvailable: () => false }).endsWith('<div class="feed sessions-feed">' + card() + door + '</div></div>'));
   ok('the mock card on the screen is this visit\'s: a block open shows as open', screen({ mock: BLOCK }, { _mockArm: true }).includes(card({ mock: BLOCK }, { _mockArm: true })) && screen({ mock: BLOCK }).includes('A block is open'));
 }
 
@@ -176,16 +178,16 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('and the screen\'s own words are no longer in the page', WORDS.every(t => count(t) === 0), WORDS.map(t => count(t)).join(' '));
   const all = screen() + screen({ mock: BLOCK }) + screen({ mocks: [{ ts: 5, correct: 13, n: 20 }], mockLast: { submittedAt: 5 } });
   const actions = [...new Set(actionsOf(all))].sort();
-  ok('its markup names eight actions and carries no inline handler', J(actions) === J(['discardMock', 'goLabs', 'mockChapter', 'openMockReport', 'resumeMock', 'setMockCfg', 'startMock', 'startVoice']) && inlineOf(all).length === 0, actions.join(' ') + ' · ' + (inlineOf(all).join(' ') || 'no on* attribute'));
+  ok('its markup names nine actions and carries no inline handler', J(actions) === J(['discardMock', 'goCircuit', 'goLabs', 'mockChapter', 'openMockReport', 'resumeMock', 'setMockCfg', 'startMock', 'startVoice']) && inlineOf(all).length === 0, actions.join(' ') + ' · ' + (inlineOf(all).join(' ') || 'no on* attribute'));
   /* A tap is looked up in ACTIONS and a choice made in CHANGE_ACTIONS: each action is held to the table for its event. */
   const tableOf = name => (page.match(new RegExp('const ' + name + '=\\{([\\s\\S]*?)\\n\\};')) || [])[1] || '';
   const keyed = (t, n) => (tableOf(t).match(new RegExp('(^|\\s)' + n + ':', 'g')) || []).length;
-  const ENTRY = { goLabs: ['ACTIONS', 'goLabs:()=>goLabs(),'], setMockCfg: ['ACTIONS', 'setMockCfg:el=>setMockCfg(el.dataset.cfg,el.dataset[el.dataset.cfg]),'], startMock: ['ACTIONS', 'startMock:()=>startMock(),'],
+  const ENTRY = { goCircuit: ['ACTIONS', "goCircuit:()=>goPractice('circuit'),"], goLabs: ['ACTIONS', 'goLabs:()=>goLabs(),'], setMockCfg: ['ACTIONS', 'setMockCfg:el=>setMockCfg(el.dataset.cfg,el.dataset[el.dataset.cfg]),'], startMock: ['ACTIONS', 'startMock:()=>startMock(),'],
     resumeMock: ['ACTIONS', 'resumeMock:()=>resumeMock(),'], discardMock: ['ACTIONS', 'discardMock:()=>discardMock(),'], openMockReport: ['ACTIONS', 'openMockReport:()=>openMockReport(),'],
     startVoice: ['ACTIONS', 'startVoice:()=>startVoice(),'], mockChapter: ['CHANGE_ACTIONS', 'mockChapter:el=>setMockCfg(\'ch\',el.value),'] };
   const TABLES = ['ACTIONS', 'INPUT_ACTIONS', 'CHANGE_ACTIONS'];
   ok('each is in the page\'s table for its event once, as written, and in no other: the taps in ACTIONS, the chapter in CHANGE_ACTIONS',
-     actions.length === 8 && actions.every(n => ENTRY[n] && TABLES.every(t => keyed(t, n) === (ENTRY[n][0] === t ? 1 : 0)) && tableOf(ENTRY[n][0]).split(ENTRY[n][1]).length === 2),
+     actions.length === 9 && actions.every(n => ENTRY[n] && TABLES.every(t => keyed(t, n) === (ENTRY[n][0] === t ? 1 : 0)) && tableOf(ENTRY[n][0]).split(ENTRY[n][1]).length === 2),
      actions.map(n => n + ':' + TABLES.map(t => keyed(t, n)).join('/') + (ENTRY[n] && tableOf(ENTRY[n][0]).split(ENTRY[n][1]).length === 2 ? '' : ' (not as written)')).join(' '));
   const CALLS = ['discardMock', 'goLabs', 'openMockReport', 'resumeMock', 'setMockCfg', 'startMock', 'startVoice'];
   ok('they call seven functions the page declares, once each, and the page listens for taps and for choices on the document',
@@ -258,11 +260,11 @@ head('the page hands the module what it has, and keeps what the markup names');
   const fire = (type, h) => { tcalls.length = 0; controls(h).forEach(el => tctx.listeners.filter(l => l[0] === type).forEach(l => l[1]({ type, target: el }))); return tcalls.slice(); };
   const tapsSetUp = fire('click', setUp);
   ok('tapped, set up: Labs, each size and each pace chip setting its own value, Start, the last report, the voice session, each its own function',
-     J(tapsSetUp) === J(['goLabs', 'setMockCfg ["n","20"]', 'setMockCfg ["n","40"]', 'setMockCfg ["sec","60"]', 'setMockCfg ["sec","90"]', 'setMockCfg ["sec","120"]', 'setMockCfg ["sec","0"]', 'startMock', 'openMockReport', 'startVoice']), J(tapsSetUp));
+     J(tapsSetUp) === J(['goLabs', 'setMockCfg ["n","20"]', 'setMockCfg ["n","40"]', 'setMockCfg ["sec","60"]', 'setMockCfg ["sec","90"]', 'setMockCfg ["sec","120"]', 'setMockCfg ["sec","0"]', 'startMock', 'openMockReport', 'goPractice ["circuit"]', 'startVoice']), J(tapsSetUp));
   const chose = fire('change', setUp), keyed2 = fire('input', setUp);
   ok('chosen from: the chapter menu sets the chapter chosen, and nothing else answers a choice or a key', J(chose) === J(['setMockCfg ["ch","Rhythm"]']) && J(keyed2) === J([]), J(chose) + ' · ' + J(keyed2));
   const tapsBusy = fire('click', busy);
-  ok('tapped, with a block open: Labs, Resume, Discard and the voice session', J(tapsBusy) === J(['goLabs', 'resumeMock', 'discardMock', 'startVoice']), J(tapsBusy));
+  ok('tapped, with a block open: Labs, Resume, Discard and the voice session', J(tapsBusy) === J(['goLabs', 'resumeMock', 'discardMock', 'goPractice ["circuit"]', 'startVoice']), J(tapsBusy));
 }
 
 head('the wiring: a setting chosen, the two-tap discard and the way in (docs/ROADMAP.md, E1)');

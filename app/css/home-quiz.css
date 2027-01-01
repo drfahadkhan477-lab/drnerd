@@ -223,6 +223,8 @@ html [data-home="focus"] .story-rail{display:none}
 
 /* ═══ RESULTS ═══ */
 .results-wrap{padding:var(--s4) 0 var(--s9)}
+/* The sentence a session ends on: in the serif, because it is said and not measured. */
+.results-close{font-family:var(--font-display);font-size:var(--t-lead);line-height:1.4;color:var(--text);margin:0 0 var(--s4)}
 .score-hero{background:var(--card);border-radius:var(--r);padding:var(--s4) var(--s5);display:flex;align-items:center;gap:var(--s4);
   margin-bottom:var(--s4);box-shadow:var(--e2);border:1px solid var(--border2)}
 .score-circle{flex:none;width:80px;height:80px;position:relative}

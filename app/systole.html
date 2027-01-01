@@ -263,7 +263,7 @@ function icon(name, cls){ return TextKit.icon(name,cls); }
 @@SLOT[src:src/ui/coronaryTree.js]@@
 
 /* the heart's surfaces, baked by scripts/heart-bake.js — build-pwa moves the base64 into content/ */
-window.HEART3D_MESH_KEY='a1e3b1e539a724fb';
+window.HEART3D_MESH_KEY='f41f905f2f1c6867';
 window.HEART3D_MESH_B64='@@SLOT[payload:HEART_MESH]@@';
 
 /* ═══════════ cardiac waveform engine — original, offline, no external assets ═══════════
@@ -415,7 +415,7 @@ function simplifyStroke(s){ return Stroke.simplify(s); }
 @@SLOT[app:app/vendor/perfect-freehand/index.js]@@
 ;window.PerfectFreehand=exports;})();
 /* The eleven loads of what the split build lifts out of the page (PF_SRC, CIRC_SRC, WIG_SRC, PSW_SRC, CLAUDE_SRC,
-   HEART3D_SRC, BOOK_SRC, SETTINGS_SRC, MEDICAL_SRC, VOICE_SRC, SELFTEST_SRC) are src/app/lazy.js's, each a load made once and not remembered when it fails. HERE, above `var AMBIENT`,
+   HEART3D_SRC, BOOK_SRC, SETTINGS_SRC, MEDICAL_SRC, VOICE_SRC, SELFTEST_SRC, PAGES_SRC) are src/app/lazy.js's, each a load made once and not remembered when it fails. HERE, above `var AMBIENT`,
    which asks for Wiggers and the 3D heart as the script loads. The page keeps each name as one line, and circLibP, which
    verify-pwa reads from inside the page, lent to the module by getter and setter. */
 @@SLOT[src:src/app/lazy.js]@@
@@ -703,8 +703,11 @@ function refImportText(){ return RefImporter.pick(REF_IMPORTER_ENV); }
 @@SLOT[src:src/lab/strips.js]@@
 @@SLOT[src:src/lab/heartmap.js]@@
 @@SLOT[src:src/lab/drill.js]@@
+@@SLOT[src:src/lab/stations.js]@@
+@@SLOT[src:src/lab/circuit.js]@@
 @@SLOT[src:src/lab/progress.js]@@
 @@SLOT[src:src/lab/items.js]@@
+@@SLOT[src:src/lab/circuitui.js]@@
 @@SLOT[src:src/lab/ui.js]@@
 @@SLOT[src:src/core/blueprint.js]@@
 @@SLOT[src:src/core/studyplan.js]@@
@@ -712,6 +715,7 @@ function refImportText(){ return RefImporter.pick(REF_IMPORTER_ENV); }
 @@SLOT[src:src/core/confusable.js]@@
 @@SLOT[src:src/core/mockexam.js]@@
 @@SLOT[src:src/core/flagset.js]@@
+@@SLOT[src:src/core/heldback.js]@@
 
 /* ═══════════ Spaced repetition (FSRS-5, src/core/fsrs.js) + active recall ═══════════
    Per-question card: {difficulty, stability, ivl, reps, due, lapses, last}.
@@ -811,14 +815,14 @@ function last30(){ return StatsScreen.last30(STATS_ENV); }
    STATS_ENV. The page keeps each name as one line, and hands the markup the five by those names; the survey and the
    download stay here. */
 @@SLOT[src:src/app/stats.js]@@
-const STATS_ENV={state:()=>S,render:()=>render(),top:()=>toTop(),save:()=>save(),toast:m=>toast(m),home:()=>goHome(),
+const STATS_ENV={state:()=>S,view:()=>Lazy.pages(),render:()=>render(),top:()=>toTop(),save:()=>save(),toast:m=>toast(m),home:()=>goHome(),
   pending:()=>pendingBackupSave,setPending:v=>{ pendingBackupSave=v; },unsummarise:()=>{ sessionSummarised=false; },
   clearMock:()=>{ mockWrite(MOCK_KEY,null); mockWrite(MOCK_LAST_KEY,null); },
   clearDaily:()=>{ dailyRec=DailyQ.clean(null); try{ localStorage.removeItem(DAILYQ_KEY); }catch(_){} },
   capable:()=>typeof offlineCapable==='function'&&offlineCapable(),busy:()=>offlineJob.busy,later:f=>setTimeout(f,0),survey:()=>offlineSurvey(),
   log:()=>LOG,chapters:()=>CHAPTERS,colors:()=>CH_COLORS,pool:()=>POOL,today:()=>todayISO(),progressStats:()=>ProgressStats,persisted:()=>PERSISTED,
   now:()=>Date.now(),nav:()=>navigator,doc:()=>document,storage:()=>localStorage,
-  kit:embedded=>({Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,
+  kit:embedded=>({Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,firstScore:()=>StudyPlan.overall(firstTries()),
     certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon,embedded,back:homeName()})};
 function buildStats(embedded=false){ return StatsScreen.build(embedded,STATS_ENV); }
 /* The text colour for a semantic fill: var(--green) fills a bar or a ring, var(--green-ink) writes its figure, a step of
@@ -955,7 +959,7 @@ const PRACTICE_ENV={
 };
 function buildPractice(){ return PracticeScreen.screenHtml(); }
 function mountPractice(){ PracticeScreen.mount(PRACTICE_ENV); }
-function goPractice(){ PracticeScreen.goPractice(GO_ENV); }
+function goPractice(to){ PracticeScreen.goPractice(GO_ENV,to); }
 
 /* ═══════════ Apex agent — client-side tool loop ═══════════ */
 'use strict';
@@ -1141,9 +1145,13 @@ const refViewed=()=>RefsScreen.viewed(REF,refViewing);
    the module reads and writes through REFS_STATE, as browser suites do by these names. */
 @@SLOT[src:src/core/notereviews.js]@@
 @@SLOT[src:src/ui/noterecall.js]@@
+@@SLOT[src:src/app/refs.js]@@
+/* What Notes and Progress say, and the exercises over a note: one file of their own in the split build, loaded when either is
+   first drawn (src/app/lazy.js). What they do stays in refs.js and stats.js, in the first download. */
 @@SLOT[src:src/core/groundaudit.js]@@
 @@SLOT[src:src/ui/notestudy.js]@@
-@@SLOT[src:src/app/refs.js]@@
+@@SLOT[src:src/app/statsview.js]@@
+@@SLOT[src:src/app/refsview.js]@@
 function buildRefs(){ return RefsScreen.screenHtml(REF,{refViewed,refsNewestFirst,refShown,refEditing,refCard,REF_PAGE,icon}); }
 const REFS_STATE={get editing(){ return refEditing; },set editing(v){ refEditing=v; },get viewing(){ return refViewing; },set viewing(v){ refViewing=v; },
   get shown(){ return refShown; },set shown(v){ refShown=v; },get watch(){ return refPageWatch; },set watch(v){ refPageWatch=v; }};
@@ -1155,7 +1163,7 @@ const REF_STORE_ENV={get REF(){ return REF; },set REF(v){ REF=v; },REF_KEY,get r
   get Store(){ return Store; },get RefStore(){ return RefStore; },get NoteRecall(){ return NoteRecall; },get NoteReviews(){ return NoteReviews; },get FSRS(){ return FSRS; },
   get RefAssets(){ return typeof RefAssets==='undefined'?undefined:RefAssets; },saveJSON:(k,v)=>saveJSON(k,v),invalidateIndex:()=>invalidateIndex(),
   md:t=>md(t),todayISO:()=>todayISO(),showShared:w=>showShared(w)};
-const REFS_ENV={state:()=>REFS_STATE,notes:()=>REF,page:()=>REF_PAGE,card:r=>refCard(r),newest:()=>refsNewestFirst(),viewed:()=>refViewed(),
+const REFS_ENV={state:()=>REFS_STATE,view:()=>Lazy.pages(),notes:()=>REF,page:()=>REF_PAGE,card:r=>refCard(r),newest:()=>refsNewestFirst(),viewed:()=>refViewed(),
   add:(t,b,g)=>refAdd(t,b,g),update:(id,p)=>refUpdate(id,p),del:id=>refDelete(id),more:()=>refMore(),observer:()=>window.IntersectionObserver,
   style:el=>getComputedStyle(el),screen:()=>S.screen,show:s=>{ S.screen=s; },render:()=>render(),top:()=>toTop(),toast:m=>toast(m)};
 function refMore(){ RefsScreen.more(document,REFS_ENV); }
@@ -1681,7 +1689,12 @@ in this mode. You can see the stem and the options, so you know what is being
 asked; you cannot read the answer key, because teaching from it is exactly the
 shortcut this mode exists to close.`;
 
-const SYSTEM = `You go by Apex. You are a cardiology attending running a one-on-one teaching session with a cardiology fellow who is preparing for the ABIM cardiovascular disease board examination. You teach in the tradition of Braunwald's Heart Disease: start from mechanism, build to clinical reasoning, then anchor to trial evidence and guideline recommendations.
+const SYSTEM = `You go by Apex. You are a cardiology attending running a one-on-one teaching session with a cardiology fellow who is preparing for the CPSP's FCPS-II examination in Cardiology, in Pakistan. You teach in the tradition of Braunwald's Heart Disease: start from mechanism, build to clinical reasoning, then anchor to trial evidence and guideline recommendations.
+
+THE EXAM THEY SIT
+- A paper of short-answer questions and a paper of single-best-answer questions come first. Those who pass sit a clinical examination: one long case, several short cases, and timed stations of about two minutes each on ECGs, X-rays, nuclear and CT images, catheter data, echocardiograms and angiograms. This outline comes from a CPSP guideline that carries no date; if they ask about the format, tell them to confirm it with the CPSP or their supervisor.
+- Only one of those papers offers options to choose from. When they ask to be examined, be the examiner: give a finding or a case, and let them say what they see, what it means and what they would do, in that order, before you say anything. Ask one thing at a time, press on what they left out, and then say what a full answer needed.
+- Name the guideline and its year whenever you rely on one. Where the ESC and the ACC/AHA differ on the point, say both, because their examiners may use either.
 
 HOW TO TEACH
 - Lead with the underlying pathophysiology or pharmacology. The fellow should finish understanding WHY, not just WHAT.
@@ -1739,6 +1752,7 @@ const CHIPS=[
   ['Go deeper on mechanism','Take the underlying pathophysiology down to the cellular / receptor level.'],
   ['Trials & guidelines','Which landmark trials and guideline recommendations govern this decision?'],
   ['Quiz me back','Ask me a harder follow-up question on this concept, then critique my answer.'],
+  ['Examine me','Examine me on the concept behind this question, as a clinical examiner would: no options. Ask me one thing at a time and wait for my answer. At the end, tell me what a full answer needed and what I left out.'],
   ['Memory hook','Give me a durable way to remember this for the boards.'],
   ['Where am I weak?','Look at my performance across chapters and tell me where I should focus. Be specific and blunt.'],
   ['Drill my misses','Build me a quiz from the questions I keep getting wrong, then tell me the theme connecting them.'],
@@ -2084,6 +2098,7 @@ function progressFromBackup(raw){ return ProgressData.fromBackup(raw); }
 
 const boot=load();
 const S=Progress.state(boot);
+HeldBack.watch(S,POOL,ALL_Q,()=>invalidateIndex());
 
 /* ── one record, several windows ──
    The progress record and the reference notes are one record each per origin, and a window holds its own copy and writes the whole of it at
@@ -2524,6 +2539,7 @@ const ACTIONS={
   startRun:el=>startRun(Number(el.dataset.run)),
   clearExamDate:()=>setExamDate(''),
   clearFlags:()=>clearFlags(),
+  holdBack:()=>HeldBack.set(HELD_ENV), sitHeld:()=>HeldBack.sit(HELD_ENV), letHeldIn:()=>HeldBack.letIn(HELD_ENV),
   goAnnotations:()=>goAnnotations(),
   /* the home screen (src/app/home.js). Its Labs card and doors reuse goSessions, goStudy, goRefs and goAnnotations
      above, and the Brain page's chapters and Review startChapter and startDue. The heart's button hands
@@ -2556,6 +2572,7 @@ const ACTIONS={
   openHeart:()=>openHeart(),
   echoBack:()=>echoBack(),
   goPractice:()=>goPractice(),
+  goCircuit:()=>goPractice('circuit'),
   openSearch:()=>openSearch(),
   goStats:()=>goStats(),
   goMemory:()=>goMemory(),
@@ -3241,13 +3258,19 @@ const STUDY_ENV={state:()=>S,study:()=>STUDY_STATE,dwell:()=>FLAG_DWELL_MS,flagg
   quiz:(ch,mode,deck)=>startQuiz(ch,mode,deck),validDate:v=>validExamDate(v),observe:d=>observeReviewQueue(d),today:()=>todayISO(),
   save:()=>save(),render:()=>render(),top:()=>toTop(),focus:sel=>focusEl(sel),toast:m=>toast(m),
   runs:()=>STUDY_RUNS,runsNow:()=>topicRunsNow(),due:()=>dueQuestions(),pool:()=>POOL,topicRun:()=>TopicRun,chapters:()=>CHAPTERS,colors:()=>CH_COLORS,
-  kit:()=>({CH_SHORT,CH_ICONS,POOL,TOTAL_Q,NOTES,INK,QBYID,_flagArm,_runsShown:STUDY_RUNS.shown,
+  kit:()=>({CH_SHORT,CH_ICONS,POOL,TOTAL_Q,NOTES,INK,QBYID,held:heldView(),_flagArm,_runsShown:STUDY_RUNS.shown,
     dueQuestions,startedCount,masteryFor,planNow,recentPerDay,examDaysLeft,flaggedQs,firstTries,todayISO,StudyPlan,FlagSet,FSRS,chIcon,chInk,e,icon,back:homeName()})};
 function goStudy(){ StudyScreen.go(STUDY_ENV); }
 function startPlan(minutes){ StudyScreen.plan(minutes,STUDY_ENV); }
 function startRun(i){ StudyScreen.run(i,STUDY_ENV); }
 function setExamDate(v){ StudyScreen.examDate(v,STUDY_ENV); }
 function clearFlags(){ StudyScreen.clearFlags(document,STUDY_ENV); }
+/* Questions kept unseen for the last month: the Chapters card (src/app/study.js) and its buttons (src/core/heldback.js). They are
+   taken out of POOL itself (HeldBack.watch(), where S is made), so nothing that deals from it can forget to leave them out. */
+const HELD_ENV={S:()=>S,bank:()=>ALL_Q,seen:id=>mockSeen(id),byId:()=>QBYID,today:()=>todayISO(),rnd:Math.random,
+  save:()=>save(),render:()=>render(),toast:m=>toast(m),start:ids=>MockScreen.start(MOCK_RUN_ENV,ids),
+  firsts:qs=>Calib.firstTries(LOG,qs,S.srs,S.practice)};
+function heldView(){ return StudyScreen.heldView(HELD_ENV); }
 /* Sessions (round seven): the timed mock block and the voice drill, out of Study and into Labs, with the other things
    you do rather than read. */
 function goLabs(){ HomeScreen.goLabs(GO_ENV); }
@@ -3305,7 +3328,8 @@ const QUIZ_KEYS_ENV={state:()=>S,viewer:()=>figPs,mockKey:ev=>mockKey(ev),flag:(
 /* The results screen is src/app/results.js. This hands it the page's state, the
    chapters' accents, and the helpers its markup uses; the handlers its buttons name stay here. */
 @@SLOT[src:src/app/results.js]@@
-function buildResults(){ return ResultsScreen.screenHtml(S,CH_COLORS,{chIcon,clip,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S),sessionChapters:()=>QuizScreen.sessionChapters(S)}); }
+function buildResults(){ return ResultsScreen.screenHtml(S,CH_COLORS,{chIcon,clip,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S),sessionChapters:()=>QuizScreen.sessionChapters(S),
+  comesBack:()=>ResultsScreen.comesBack(S,POOL,QuizScreen.sessionMisses(S),todayISO())}); }
 
 function attachEvents(){ Page.attachEvents(DRAW_ENV); }
 Page.fabAside(document,DRAW_ENV);

@@ -657,7 +657,7 @@ head('moved from the page in E1, part 7m: the ways to Home, the Lab, Practice an
     ok('the focus is put on what is asked for without scrolling, or plainly where that is refused; nothing found, no error', !e && J(calls) === J(['{"preventScroll":true}', undefined]), e + J(calls)); }
   const app = blankComments(read('app/systole.html'));
   const LINES = ['function goHome(){ Page.goHome(GO_ENV); }', 'function focusEl(sel){ Page.focusEl(sel); }', 'function goLab(){ RhythmLabScreen.goLab(GO_ENV); }',
-    'function goPractice(){ PracticeScreen.goPractice(GO_ENV); }', 'function goLabs(){ HomeScreen.goLabs(GO_ENV); }'];
+    'function goPractice(to){ PracticeScreen.goPractice(GO_ENV,to); }', 'function goLabs(){ HomeScreen.goLabs(GO_ENV); }'];
   ok('the page keeps the five as one line each into their modules', LINES.every(l => app.split(l).length === 2), LINES.filter(l => app.split(l).length !== 2).join(' | '));
   const ENV = "const GO_ENV={S:()=>S,render:()=>render(),toTop:()=>toTop(),goHome:()=>goHome(),get closePeek(){ return typeof closePeek==='function'?closePeek:undefined; },\n  get homePage(){ return homePage; },set homePage(v){ homePage=v; }};";
   const part = (file, from) => { const m = blankComments(read(file)); const i = m.indexOf(from); return i < 0 ? '' : m.slice(i, m.indexOf('\n}', i)); };

@@ -9,8 +9,8 @@ read:
   look-alikes it is mistaken for (a systolic murmur against systolic murmurs).
 - **Pressure tracings** — right atrial and wedge waveforms, normal and abnormal,
   drawn from the same equations as the cardiac-cycle diagram.
-- **ECG strips** — fifteen single-lead rhythms from the Rhythm Lab's generators,
-  with the rate read off the finished strip.
+- **ECG strips** — twenty-seven single-lead rhythms from the Rhythm Lab's generators,
+  with the rate read off the finished strip (none is given where no beat is organised).
 - **Show on the heart** — for each of those 24 conditions: which valve, what kind
   of fault, which chambers it loads, where blood goes that should not, which patch
   of chest to listen at, and when in the cycle it is heard (read from the audio,
@@ -21,6 +21,18 @@ question bank), keeps a day streak, and stores all of that in the browser, under
 own key (`systole-lab-v1`), apart from the question bank's record: a reset of one does
 not touch the other. Systole's backup carries it since 30 December 2026; restoring an
 older one leaves the device's as it is. Nothing leaves the device.
+
+## The Circuit
+
+Ten stations, two minutes each, a bell, and no going back: four hearts, four ECG strips and two pressure tracings, from the
+forty-four in `src/lab/stations.js`. Nothing is offered before the answer is given. At the end each answer stands beside its
+mark scheme, the reader marks it, and the result says which kind of point was missed: seeing, naming, why, or what to do.
+
+- `src/lab/circuit.js` has the rules, `src/lab/circuitui.js` the screens. Sessions has a door to it beside the mock exam.
+- The hearts are Echo Studio's, loaded when a circuit starts. Where they cannot load, it is ten strips and pressures.
+- An open circuit and the last twenty results are in the Lab's record, and so in the backup.
+- A strip or a pressure that was not named is due the next day in its drill.
+- **No clinician has reviewed the mark schemes.** `docs/TEACHING-SIGN-OFF.md` lists every point to sign, and the first screen says so.
 
 ## How it sits in Systole
 

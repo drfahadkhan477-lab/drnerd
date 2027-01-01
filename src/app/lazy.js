@@ -2,7 +2,7 @@
    lazy.js — what the split build lifts out of the page, loaded the first time it is wanted (docs/ROADMAP.md, E1,
    part 7c; docs/ARCHITECTURE.md, "What is left (E1 part 7)").
 
-   The single file carries every library inline. The split build (scripts/build-pwa.js) lifts eleven of them into vendor/
+   The single file carries every library inline. The split build (scripts/build-pwa.js) lifts twelve of them into vendor/
    and leaves a name on window for each file; these load it the first time it is asked for, once however many ask, and
    do not remember a load that failed, so the next ask tries again. They were app/systole.html's inkLib(), figLib(),
    loadCirculation(), loadWiggers(), loadHeart3d() and loadClaude(), moved as they stood; the page keeps each name as
@@ -22,6 +22,7 @@
      medicalHeart()    MedicalHeart when it is there; until then a stand-in Home can call, which loads it when Home first wants the heart
      voice()           the voice session (VOICE_SRC): true once VoiceSession is there, false where it cannot be had
      selftest()        the on-device self-test (SELFTEST_SRC): true once SelfTest is there, false where it cannot be had
+     pages()           what Progress and Notes say (PAGES_SRC): true once their markup is there, false where it cannot be had
      inspectEngine(env, say)   the engine inspected (MedicalHeart.inspect), or say() that the heart did not load
      voiceSR(), voiceAvailable(env), startVoice(env), stopVoice(env)   what the page asks of a voice session before its file is here:
                        the browser's recogniser; whether it can speak and listen, asking for the file when it can; a session
@@ -87,6 +88,7 @@ function settings(){ return once('SettingsScreen','SETTINGS_SRC'); }
 function medical(){ return once('MedicalHeart','MEDICAL_SRC'); }
 function voice(){ return once('VoiceSession','VOICE_SRC'); }
 function selftest(){ return once('SelfTest','SELFTEST_SRC'); }
+function pages(){ return once('RefsView','PAGES_SRC'); }
 
 /* What Home holds until the mechanical heart's module is here. Home hands its monitor sample and draw once and keeps
    them, so they pass on to the module when it has come. The first sync that wants the heart loads it, and Home's own
@@ -173,5 +175,5 @@ function openSettings(env,section,say){
 }
 
 root.Lazy = { ink, circulation, wiggers, fig, claude, heart3d, book, settings, openSettings, medical, medicalHeart, inspectEngine, voice, voiceSR,
-  voiceAvailable, startVoice, stopVoice, selftest, runSelfTest, openSelfTest, closeSelfTest };
+  voiceAvailable, startVoice, stopVoice, selftest, pages, runSelfTest, openSelfTest, closeSelfTest };
 })(typeof window !== 'undefined' ? window : this);

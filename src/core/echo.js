@@ -570,10 +570,10 @@
         'A dilated left ventricle from chronic volume overload',
         'The aortic cusps do not meet through diastole' ],
       quantitative: [
-        'Severe chronic disease widens the ventricle and can lower the ejection fraction once it no longer compensates',
-        'Pressure half-time under 200 ms supports severe regurgitation, read with the rest of the study',
-        'This heart has a severe leak and a raised filling pressure, and still ejects well: it has not begun to fail',
-        'This model reports the leak the engine was given; it is a teaching picture, not a graded patient study' ] },
+        'Severe: pressure half-time under 200 ms, vena contracta over 6 mm, effective orifice 0.30 cm2 or more, regurgitant volume 60 mL or more, and holodiastolic flow reversal in the abdominal aorta',
+        'Surgery for symptoms, or without them once ejection fraction is 55% or less or end-systolic dimension is over 50 mm (25 mm/m2 indexed), by ACC/AHA 2020. ESC 2021 puts its main line at 50%',
+        'A short half-time can also come from a stiff ventricle or a high filling pressure, as it does here, so it is not read alone',
+        'This heart still ejects well: it has not begun to fail' ] },
 
     { id: 'hfref', name: 'Heart failure with reduced ejection fraction',
       views: ['plax', 'a4c'],
@@ -593,8 +593,9 @@
         'The right atrium enlarges as the leak continues',
         'The vena cava fills when the leak is more than mild' ],
       quantitative: [
-        'The peak tricuspid velocity is read with the right heart, not as a pressure by itself',
-        'This model draws the leak the engine was given; it is a teaching picture, not a graded patient study' ] },
+        'Severe: vena contracta over 7 mm, effective orifice 0.40 cm2 or more, regurgitant volume 45 mL or more, and systolic reversal in the hepatic veins',
+        'Most is secondary, from an annulus stretched by the right ventricle or atrium. A lead, endocarditis, rheumatic disease and carcinoid are the primary causes to look for',
+        'In torrential regurgitation the jet is slow and early-peaking, and the pulmonary pressure read from it is too low' ] },
 
     { id: 'ps', name: 'Pulmonic stenosis',
       views: ['psax-av', 'a4c'],
@@ -603,8 +604,9 @@
         'A narrowed pulmonic valve with a faster jet into the pulmonary artery',
         'The right ventricle works against that valve' ],
       quantitative: [
-        'Severity follows the peak velocity across the pulmonic valve, read with the right ventricle',
-        'This model reports its own jet; it is a teaching picture, not a graded patient study' ] },
+        'Mild under 3 m/s (36 mmHg at its peak), moderate 3 to 4 m/s, severe over 4 m/s (64 mmHg)',
+        'A doming valve with severe stenosis, or with symptoms at moderate or worse, is treated by balloon valvuloplasty. A dysplastic valve, as in Noonan syndrome, does less well with a balloon',
+        'The right ventricular pressure read from the tricuspid jet is not the pulmonary pressure here: take the valve’s gradient off it' ] },
 
     { id: 'pr', name: 'Pulmonary regurgitation',
       views: ['psax-av', 'a4c'],
@@ -613,8 +615,9 @@
         'A diastolic jet from the pulmonary artery back into the right ventricle',
         'The right ventricle sees that extra diastolic volume' ],
       quantitative: [
-        'A short pressure half-time supports a larger leak, read with the right ventricle',
-        'This model draws the leak the engine was given; it is a teaching picture, not a graded patient study' ] },
+        'Severe: pressure half-time under 100 ms, a jet at least half as wide as the annulus, and diastolic reversal in the branch pulmonary arteries',
+        'The jet can be brief and quiet when the leak is free, because the two pressures meet early. Do not grade it by colour alone',
+        'The usual patient had tetralogy of Fallot repaired. Valve replacement turns on symptoms and on the right ventricle, measured by cardiac MRI' ] },
 
     { id: 'lflg', name: 'Low-flow low-gradient aortic stenosis',
       views: ['plax', 'psax-av', 'a5c'],
@@ -644,8 +647,9 @@
         'A dilated left ventricle that empties poorly',
         'Leaflets held toward the ventricle, with a central jet back into the atrium' ],
       quantitative: [
-        'The leak follows the ventricle, unlike the prolapsing leaflet of the drawn primary regurgitation',
-        'This model draws the leak and the weak ventricle it was given; it is a teaching picture, not a graded patient study' ] },
+        'Severe: effective orifice 0.40 cm2 or more, or regurgitant volume 60 mL or more (ACC/AHA 2020). ESC 2021 accepts 0.30 cm2 as likely severe, because the orifice is a crescent and PISA reads it low',
+        'Treat the ventricle first: full heart failure therapy, and resynchronisation where the QRS calls for it, then measure again',
+        'Edge-to-edge repair was tested in COAPT with an ejection fraction of 20 to 50%, an end-systolic dimension of 70 mm or less and a pulmonary systolic pressure of 70 mmHg or less, in patients still symptomatic on that therapy' ] },
 
     { id: 'amr', name: 'Acute severe mitral regurgitation',
       views: ['a4c', 'plax', 'a2c'],
@@ -654,8 +658,9 @@
         'A large systolic leak into an atrium that has not enlarged the way a chronic leak does',
         'The left ventricle is not the chronically dilated chamber of the drawn prolapse leak' ],
       quantitative: [
-        'Left atrial mean pressure is higher here than in the drawn chronic regurgitation',
-        'This model draws the leak it was given; it is a teaching picture, not a graded patient study' ] },
+        'The jet’s Doppler envelope is dense, triangular and early-peaking, because the unstretched atrium fills with pressure: a tall v wave, and a murmur that can be short or soft',
+        'Causes: a ruptured papillary muscle in the days after an infarct, a ruptured chord, endocarditis. The posteromedial muscle goes more often, since one artery supplies it',
+        'It is a surgical emergency. An arterial vasodilator or a balloon pump buys time where the pressure allows; a small colour jet does not exclude it' ] },
 
     { id: 'rvi', name: 'Right ventricular infarction',
       views: ['a4c', 'ivc', 'subcostal'],
@@ -664,9 +669,10 @@
         'A dilated right ventricle whose free wall moves poorly',
         'The pulmonary artery pressure is not raised the way acute pressure overload raises it' ],
       quantitative: [
-        'Right atrial mean pressure is higher than in the normal heart, read with the weak right ventricle',
-        'Its tricuspid valve does not shut fully in systole, which is a fault of this model and not a sign: do not read its valve motion',
-        'This model draws the weak right ventricle it was given; it is a teaching picture, not a graded patient study' ] },
+        'ST elevation of 1 mm or more in V4R, in an inferior infarct, makes the diagnosis. Look for it in every one',
+        'Low pressure, raised neck veins and clear lungs. At catheter, a right atrial mean of 10 mmHg or more, over 0.8 of the wedge',
+        'Reperfuse early. Avoid nitrates. Give fluid in small boluses, and stop if the pressure does not rise: a distended right ventricle crowds the left',
+        'Its tricuspid valve does not shut fully in systole, which is a fault of this model and not a sign: do not read its valve motion' ] },
 
     { id: 'pnf', name: 'Pseudonormal filling',
       views: ['a4c', 'plax'],
@@ -675,8 +681,9 @@
         'Mitral inflow whose E and A look like a normal heart',
         'A slow mitral annulus, unlike the normal heart with the same inflow' ],
       quantitative: [
-        'Left ventricular end-diastolic pressure is higher here than in the normal heart',
-        'This model draws the filling it was given; it is a teaching picture, not a graded patient study' ] },
+        'E/A between 0.8 and 2 looks normal. A slow annulus (septal e′ under 7 cm/s, lateral under 10) says that it is not, and Valsalva brings out the slow relaxation beneath',
+        'Raised filling pressure is then read from an average E/e′ over 14, a tricuspid velocity over 2.8 m/s and a left atrium over 34 mL/m2. These are the ASE 2016 lines; ASE 2025 reads them in a new order',
+        'Left ventricular end-diastolic pressure is higher here than in the normal heart' ] },
 
     { id: 'rest', name: 'Restrictive filling',
       views: ['a4c', 'plax'],
@@ -685,8 +692,10 @@
         'Early filling with hardly an atrial kick after it',
         'An enlarged left atrium, without the thick walls of the drawn amyloid heart' ],
       quantitative: [
-        'Left ventricular end-diastolic pressure is higher here than in pseudonormal filling',
-        'This model draws the filling it was given; it is a teaching picture, not a graded patient study' ] },
+        'E/A of 2 or more marks restrictive filling, with a short deceleration time (classically under 160 ms) and a slow annulus',
+        'In a diseased heart it means a high atrial pressure and a poor outlook. In a healthy young adult E/A can pass 2 with a brisk annulus, and that is normal',
+        'With a medial e′ of 8 cm/s or more, think of constriction instead',
+        'Left ventricular end-diastolic pressure is higher here than in pseudonormal filling' ] },
 
     { id: 'rwma', name: 'Regional wall-motion abnormality',
       views: ['plax', 'a4c'],
@@ -695,8 +704,9 @@
         'The back wall thickens less than the septum',
         'The cavity still empties, unlike the globally weak drawn ventricle' ],
       quantitative: [
-        'The ejection fraction is lower than the normal heart and higher than the drawn globally weak ventricle',
-        'This model draws one wall that does not thicken; it is a teaching picture, not a graded patient study' ] },
+        'Judge thickening, not movement alone: a scar is pulled along by its neighbours, and a paced or bundle-branch-block septum moves oddly but thickens',
+        'It needs two neighbouring segments in one artery’s territory. This wall, the inferolateral, belongs to the circumflex or the right coronary artery',
+        'A thin, bright wall is an old scar. An abnormality that crosses territories suggests myocarditis or Takotsubo' ] },
 
     { id: 'pms', name: 'Prosthetic mitral stenosis',
       views: ['plax', 'psax-mv', 'a4c'],
@@ -705,9 +715,10 @@
         'A bright mitral ring whose leaflets do not dome the way native stenosis does',
         'A faster diastolic jet across that ring, slower than the drawn native stenosis' ],
       quantitative: [
-        'The drawn orifice is wider than the drawn native stenosis and narrower than a normal valve',
+        'Significant stenosis: peak velocity 2.5 m/s or more, mean gradient over 10 mmHg, or pressure half-time over 200 ms; normal is under 1.9 m/s, 5 mmHg or less and under 130 ms (ASE 2009)',
+        'A high gradient with a short half-time points to flow or to regurgitation, not obstruction. Always write down the heart rate',
         'No area is worked out from its pressure half-time: 220 divided by the half-time holds for a native valve only',
-        'This model draws the orifice it was given; it is a teaching picture, not a graded patient study' ] },
+        'A mechanical valve that obstructs suddenly is thrombosed until shown otherwise: transoesophageal echo, and the INR' ] },
   ];
 
   // Original teaching summaries; source documents remain on their publishers’ sites.

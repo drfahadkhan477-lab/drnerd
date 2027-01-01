@@ -59,6 +59,17 @@ function beatMV(t,o){
   v+=gauss(t,q0+230*w,55*w,(o.tAmp===undefined?0.28:o.tAmp)); // T wave
   return v;
 }
+/* 0 before a, 1 after b, and smooth between: how a segment leaves the baseline and comes back to it. */
+function ramp(t,a,b){ const x=Math.max(0,Math.min(1,(t-a)/(b-a))); return x*x*(3-2*x); }
+/* One flutter wave of 200 ms, in mV about 0: a slow slope down and a quick rise, with no flat line and no corner. */
+function flutterWave(t){
+  const x=2*Math.PI*t/FLUTTER_MS;
+  return 0.15*(Math.sin(x)+Math.sin(2*x)/2+Math.sin(3*x)/3.5);
+}
+const FLUTTER_MS=200;      // 300 a minute
+/* In complete heart block the atria run at 88 and the ventricles at 38. At 78 there were so nearly two P waves to a QRS that
+   the PR hardly moved on a strip, which is what 2:1 block looks like. src/core/heart3d.js beats the heart to the same two. */
+const CHB_ATRIAL=88, CHB_VENTRICULAR=38;
 /* rhythm-aware signal: absolute time ms -> mV. RHYTHMS is the page's table, the base merged with RhythmsExtra.EXTRA,
    and RhythmsExtra is asked first, as it always was: a rhythm it draws is its own, and one it does not falls through to
    the cases below, where an unknown kind is a sinus beat at its table entry's rate (tests/verify-rhythms-pure.js holds
@@ -81,34 +92,45 @@ function mv(kind,tms,state,RHYTHMS,RhythmsExtra){
   }
   if(kind==='chb'){
     // atria and ventricles run on independent clocks
-    const pRR=60000/78, vRR=60000/38;
+    const pRR=60000/CHB_ATRIAL, vRR=60000/CHB_VENTRICULAR;
     const pv=gauss(tms%pRR,45,20,0.14);
     const qv=beatMV(tms%vRR,{pAmp:0,qrsW:1.5,tAmp:0.3});
     return pv+qv;
   }
   if(kind==='flutter'){
-    const fRR=60000/300;                                   // sawtooth F waves
-    const saw=((tms%fRR)/fRR)*0.22-0.11;
     const vRR=60000/R.hr;
-    return saw+beatMV(tms%vRR,{pAmp:0,tAmp:0.18});
+    return flutterWave(tms)+beatMV(tms%vRR,{pAmp:0,tAmp:0});   // no T: it would hide the second flutter wave of each pair
   }
   if(kind==='afib'){
     // irregularly irregular RR, driven by a deterministic hash so the trace is stable
     if(st.next===undefined){ st.next=0; st.rr=600; st.n=0; }
-    while(tms>=st.next+st.rr){ st.next+=st.rr; st.n++;
+    while(tms>=st.next+st.rr){ st.next+=st.rr; st.n++; st.was=st.rr;
       const h=Math.abs(Math.sin(st.n*12.9898)*43758.5453)%1;
       st.rr=380+h*620; }
     const fib=0.035*Math.sin(tms/23)+0.025*Math.sin(tms/11+1.7);
-    return fib+beatMV(tms-st.next,{pAmp:0});
+    const t=tms-st.next;
+    return fib+beatMV(t,{pAmp:0})+(st.was?gauss(t+st.was,390,55,0.28):0);      // and what is left of the last beat's T
   }
-  if(kind==='vt')     return beatMV(tms%(60000/R.hr),{pAmp:0,qrsW:2.3,tAmp:-0.35,rAmp:1.15});
+  if(kind==='vt'){
+    /* Wide, and each T wave pointing the other way and running into the next beat: no flat line between. */
+    const rr=60000/R.hr, t=tms%rr;
+    let v=0;
+    for(let k=-1;k<=1;k++) v+=gauss(t,220+k*rr,25,1.15)+gauss(t,220+k*rr-52,17,-0.14)+gauss(t,220+k*rr+150,48,-0.52);
+    return v;
+  }
   if(kind==='paced'){
     const rr=60000/R.hr, p=tms%rr;
     const spike=(p>150&&p<156)?1.1:0;                      // pacing artefact
     return spike+beatMV(p,{pAmp:0,qrsW:2.0,tAmp:-0.3});
   }
-  if(kind==='stemi')  return beatMV(tms%(60000/R.hr),{stElev:0.32,tAmp:0.42});
-  return beatMV(tms%(60000/R.hr),{});                      // sinus family
+  if(kind==='stemi'){
+    /* The ST leaves the R above the baseline, domes, and falls with the T: one curve, with no step where the two meet. */
+    const t=tms%(60000/R.hr);
+    return beatMV(t,{tAmp:0})+0.42*ramp(t,195,275)*(1-ramp(t,330,500))+gauss(t,345,58,0.16);
+  }
+  /* sinus family. At a fast rate the T wave of one beat is not over when the next begins, so what is left of it is added. */
+  const rr=60000/R.hr, t=tms%rr;
+  return beatMV(t,{})+(tms>=rr?gauss(t+rr,390,55,0.28):0);
 }
 
 root.Rhythms = { BASE, gauss, beatMV, mv };
