@@ -127,7 +127,7 @@ onDeath(() => ({ section, checks: passed + failed, errors,
   ok('the drawn mastery ring matches its number', Math.abs(prog.mastDrawn - prog.mastFrac) < 1 && prog.mid === prog.mastFrac + '%',
      `drawn ${prog.mastDrawn} of 100, number ${prog.mid}`);
   ok('and so does the coverage ring', Math.abs(prog.seenDrawn - prog.seenFrac) < 1, `drawn ${prog.seenDrawn}, ${prog.seenFrac}%`);
-  ok('the gauge states both figures in words', /mastered/i.test(prog.label) && /seen/i.test(prog.label), prog.label);
+  ok('the gauge states both figures in words', /remembered/i.test(prog.label) && /seen/i.test(prog.label), prog.label);
   /* The session strip and its meter are gone (the owner's choice, November 2026), and the hero's line of the bank's figures
      with the owner's screenshot of December 2026: how much of the bank is started, of how many, and how many were
      answered today are the Brain page's. */

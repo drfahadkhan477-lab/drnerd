@@ -106,25 +106,25 @@ head('the chapters: a ring and a tile each');
   const html = draw();
   const rings = [...html.matchAll(/<button class="story" data-action="startChapter" data-ch="([^"]*)"\s+style="--accent:([^"]*)" aria-label="([^"]*)">/g)].map(m => m.slice(1));
   ok('a ring for each chapter, in order, each starting that chapter, named through e(), named with how much is mastered',
-     J(rings) === J([['E(Rhythm)', '#112233', 'E(Rh): E(Rhythm), 25 percent mastered'], ['E(Valves)', 'var(--teal)', 'E(Valves), 0 percent mastered']]), J(rings));
+     J(rings) === J([['E(Rhythm)', '#112233', 'E(Rh): E(Rhythm), 25 percent remembered'], ['E(Valves)', 'var(--teal)', 'E(Valves), 0 percent remembered']]), J(rings));
   const C = 2 * Math.PI * 27, offs = [...html.matchAll(/stroke-dasharray="([^"]*)" stroke-dashoffset="([^"]*)"/g)].map(m => [+m[1], +m[2]]);
   ok('each ring is drawn as full as the chapter is mastered', offs.length === 2 && Math.abs(offs[0][0] - C) < 1e-9 && Math.abs(offs[0][1] - C * 0.75) < 1e-9 && Math.abs(offs[1][1] - C) < 1e-9, J(offs));
   const labels = [...html.matchAll(/<span class="story-lbl">([^<]*)<\/span>/g)].map(m => m[1]);
   const third = draw({ masteryFor: () => 1 / 3 });
-  ok('the percent mastered is rounded: a third is 33', third.includes('aria-label="E(Rh): E(Rhythm), 33 percent mastered"') && third.includes('data-w="33"'), g1(third, /aria-label="(E\(Rhythm\)[^"]*)"/));
+  ok('the percent mastered is rounded: a third is 33', third.includes('aria-label="E(Rh): E(Rhythm), 33 percent remembered"') && third.includes('data-w="33"'), g1(third, /aria-label="(E\(Rhythm\)[^"]*)"/));
   ok('a ring is labelled by the chapter\'s short name, or its first word, through e()', J(labels) === J(['E(Rh)', 'E(Valves)']), J(labels));
   const tiles = html.split('<button class="ch-tile"').slice(1).map(t => ({ go: g1(t, /^ data-action="startChapter" data-ch="([^"]*)"/), style: g1(t, /style="([^"]*)"/), name: g1(t, /class="ct-name">([^<]*)</), meta: g1(t, /class="ct-meta">([^<]*)</), w: g1(t, /data-w="([^"]*)"/), foot: g1(t, /class="ct-foot">([\s\S]*?)<\/span>/) }));
   ok('a tile for each chapter, starting it by its name through e(), its accent the chapter\'s colour or a lighter teal, its ink chInk()\'s',
      J(tiles.map(t => [t.go, t.style])) === J([['E(Rhythm)', '--accent:#112233;--ch-ink:INK(#112233)'], ['E(Valves)', '--accent:var(--chapter-default);--ch-ink:INK(var(--chapter-default))']]), J(tiles.map(t => t.style)));
   ok('it says how many questions and figures the chapter has', (tiles[0] || {}).meta === '3 Q · 1 figures' && (tiles[1] || {}).meta === '2 Q', J(tiles.map(t => t.meta)));
   /* Three of its four answers were right, one of its three first tries: the tile says the first tries, as the plan's ranges do. */
-  ok('how many were right at first try, or that it is begun or not, and how much is mastered', (tiles[0] || {}).foot === '33% at first try<b>25%</b>' && (tiles[0] || {}).w === '25' && (tiles[1] || {}).foot === 'not started<b>0%</b>', J(tiles.map(t => t.foot)));
+  ok('how many were right at first try, or that it is not begun: one figure, with its words; the bar is how much is remembered', (tiles[0] || {}).foot === 'at first try<b>33%</b>' && (tiles[0] || {}).w === '25' && (tiles[1] || {}).foot === 'not started<b>–</b>', J(tiles.map(t => t.foot)));
   const oneTile = draw({ firstTries: () => ({ Rhythm: { correct: 1, total: 1 } }) }).split('<button class="ch-tile"')[1] || '';
-  ok('one first try, right, is "100% at first try"', g1(oneTile, /class="ct-foot">([\s\S]*?)<\/span>/) === '100% at first try<b>25%</b>', g1(oneTile, /class="ct-foot">([\s\S]*?)<\/span>/));
+  ok('one first try, right, is "100% at first try"', g1(oneTile, /class="ct-foot">([\s\S]*?)<\/span>/) === 'at first try<b>100%</b>', g1(oneTile, /class="ct-foot">([\s\S]*?)<\/span>/));
   const known = draw({ firstTries: () => ({}), masteryFor: () => 0 }, { chStats: { Rhythm: { correct: 1, total: 2 } } }).split('<button class="ch-tile"')[1] || '';
-  ok('a chapter answered, whose first tries are not known, says how all its answers went, and that it is all of them', g1(known, /class="ct-foot">([\s\S]*?)<\/span>/) === '50% of all answers<b>0%</b>', g1(known, /class="ct-foot">([\s\S]*?)<\/span>/));
+  ok('a chapter answered, whose first tries are not known, says how all its answers went, and that it is all of them', g1(known, /class="ct-foot">([\s\S]*?)<\/span>/) === 'of all answers<b>50%</b>', g1(known, /class="ct-foot">([\s\S]*?)<\/span>/));
   const begun = draw({ masteryFor: () => 0.1 }, { chStats: {} }).split('<button class="ch-tile"')[2] || '';
-  ok('a chapter with no answers but some mastery is "in progress"', g1(begun, /class="ct-foot">([\s\S]*?)<\/span>/) === 'in progress<b>10%</b>', g1(begun, /class="ct-foot">([\s\S]*?)<\/span>/));
+  ok('a chapter with no answers but some practised says how much is remembered', g1(begun, /class="ct-foot">([\s\S]*?)<\/span>/) === 'remembered<b>10%</b>', g1(begun, /class="ct-foot">([\s\S]*?)<\/span>/));
 }
 
 head('the review queue');
@@ -187,7 +187,7 @@ head('topic runs, missed, flagged and annotated: only when there is something');
   ok('with flags alone there is no card: the flagged card is theirs', !draw({ FlagSet: { annotated: (n, i, b, flags) => (flags ? [1, 2] : []), phrase: String } }).includes('anno-card'));
   const all = card(draw(), 'all-card');
   ok('shuffle the whole bank, by startAll, saying how many', all.startsWith('feed-card all-card" data-action="startAll">') && all.includes('Shuffle all 5'));
-  ok('the head goes back, by the goHome action, named for the page of Home that opens, or Home; and it says how many questions and chapters', draw().includes('<button class="study-back" type="button" data-action="goHome">[icon arrow-left icon-sm] Labs</button>') && draw({ back: undefined }).includes('[icon arrow-left icon-sm] Home</button>') && draw().includes('<h1 class="page-title">Chapters</h1>') && draw().includes('<p class="page-sub">5 questions across 2 chapters'));
+  ok('the head goes back, by the goHome action, named for the page of Home that opens, or Home; and it says how many questions and chapters', draw().includes('<button class="study-back" type="button" data-action="goHome">[icon arrow-left icon-sm] Labs</button>') && draw({ back: undefined }).includes('[icon arrow-left icon-sm] Home</button>') && draw().includes('<h1 class="page-title">Chapters</h1>') && draw().includes('<p class="page-sub">5 questions in 2 chapters. Review what is due, take a chapter, or shuffle them all.</p>'));
   const order = ['review-card', 'plan-card', 'run-card', 'miss-card', 'flag-card', 'anno-card', 'all-card'].map(c => draw({ _runsShown: runs, flaggedQs: () => [1], FlagSet: { annotated: () => [1], phrase: String } }, { missed: new Set(['a']) }).indexOf('feed-card ' + c));
   ok('the cards come in one order', order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])), J(order));
 }
@@ -293,7 +293,7 @@ head('the page works the runs out, hands the module what it has, and keeps what 
   ok('one card is due (a1, due yesterday), one missed, one flagged, and the list of two that the flagged and the written on make', card(html, 'review-card').includes('1 card ready') && card(html, 'miss-card').includes('1 to reclaim') && g1(html, /id="flagCount">([^<]*)</) === '1 question flagged' && card(html, 'anno-card').includes('2 questions flagged or written on'), [g1(html, /<div class="fc-title">([^<]*)</), g1(html, /id="flagCount">([^<]*)</)].join(' · '));
   ok('the exam is ten days off on the reader\'s calendar, and the tile says so', g1(html, /id="examDays">([^<]*)</) === '10' && g1(html, /id="examLeft">([^<]*)</) === '10 days to your exam', g1(html, /id="examLeft">([^<]*)</));
   ok('the chapter\'s name is escaped by the page\'s e(), and a chapter with no colour takes the lighter teal on its tile', html.includes('<span class="ct-name">Valves &amp; more</span>') && defaultAccent === '#5EEAD4' && html.includes('style="--accent:var(--chapter-default);--ch-ink:#3a8b88"'));
-  ok('and of four answers, three right, the tile says the two first tries, one right', html.includes('50% at first try<b>'), g1(html, /class="ct-foot">([^<]*)</));
+  ok('and of four answers, three right, the tile says the two first tries, one right', html.includes('at first try<b>50%</b>'), g1(html, /class="ct-foot">([^<]*)</));
   const drawnRuns = [...html.matchAll(/data-run="(\d+)"/g)].map(m => +m[1]);
   ok('the page worked out topic runs into _runsShown, and the screen drew those, one for each',
      ask('_runsShown.length') > 0 && J(drawnRuns) === J(ask('_runsShown.map((r,i)=>i)')) && J([...html.matchAll(/<span class="run-n">(\d+) questions/g)].map(m => +m[1])) === J(ask('_runsShown.map(r=>r.ids.length)')), J(ask('_runsShown.map(r=>r.ids)')));

@@ -818,7 +818,7 @@ const STATS_ENV={state:()=>S,render:()=>render(),top:()=>toTop(),save:()=>save()
   capable:()=>typeof offlineCapable==='function'&&offlineCapable(),busy:()=>offlineJob.busy,later:f=>setTimeout(f,0),survey:()=>offlineSurvey(),
   log:()=>LOG,chapters:()=>CHAPTERS,colors:()=>CH_COLORS,pool:()=>POOL,today:()=>todayISO(),progressStats:()=>ProgressStats,persisted:()=>PERSISTED,
   now:()=>Date.now(),nav:()=>navigator,doc:()=>document,storage:()=>localStorage,
-  kit:embedded=>({Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,
+  kit:embedded=>({Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,firstScore:()=>StudyPlan.overall(firstTries()),
     certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon,embedded,back:homeName()})};
 function buildStats(embedded=false){ return StatsScreen.build(embedded,STATS_ENV); }
 /* The text colour for a semantic fill: var(--green) fills a bar or a ring, var(--green-ink) writes its figure, a step of
@@ -3311,7 +3311,8 @@ const QUIZ_KEYS_ENV={state:()=>S,viewer:()=>figPs,mockKey:ev=>mockKey(ev),flag:(
 /* The results screen is src/app/results.js. This hands it the page's state, the
    chapters' accents, and the helpers its markup uses; the handlers its buttons name stay here. */
 @@SLOT[src:src/app/results.js]@@
-function buildResults(){ return ResultsScreen.screenHtml(S,CH_COLORS,{chIcon,clip,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S),sessionChapters:()=>QuizScreen.sessionChapters(S)}); }
+function buildResults(){ return ResultsScreen.screenHtml(S,CH_COLORS,{chIcon,clip,e,icon,semText,sessionName:()=>QuizScreen.sessionName(S),sessionMisses:()=>QuizScreen.sessionMisses(S),sessionChapters:()=>QuizScreen.sessionChapters(S),
+  comesBack:()=>ResultsScreen.comesBack(S,POOL,QuizScreen.sessionMisses(S),todayISO())}); }
 
 function attachEvents(){ Page.attachEvents(DRAW_ENV); }
 Page.fabAside(document,DRAW_ENV);

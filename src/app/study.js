@@ -31,14 +31,14 @@
 
    WHAT THE SCREEN SAYS, each a thing a reader acts on:
 
-     1. A ring for each chapter, as full as it is mastered, that starts that chapter.
+     1. A ring for each chapter, as full as it is remembered, that starts that chapter.
      2. The review queue: how many are due, or that all are done, or how to begin; and the streak.
      3. The study plan: how much of the bank has been seen and is remembered today, the pace against the
         exam date, a plan for 10, 20 or 40 minutes, and the exam date, with the days left.
      4. Topic runs, when there are any; what was missed, flagged and written on, when there is any.
      5. Shuffle the whole bank, and a tile for each chapter: how many questions and figures, how many
         were right at first try (the plan's ranges are of the same) or, where no first try is known, of all
-        answers, and how much is mastered.
+        answers; one figure a tile, said in words. Its bar is how much is remembered.
 
    The controls name actions, not inline handlers (docs/ROADMAP.md, E2), which the page's tables call
    (src/core/actions.js): a chapter's story and tile startChapter, with the chapter in data-ch through e();
@@ -110,7 +110,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
     const m=masteryFor(ch), col=CH_COLORS[ch]||'var(--teal)';
     const R=27,C=2*Math.PI*R;
     return `<button class="story" data-action="startChapter" data-ch="${e(ch)}"
-        style="--accent:${col}" aria-label="${shortFirst(ch)}${e(ch)}, ${Math.round(m*100)} percent mastered">
+        style="--accent:${col}" aria-label="${shortFirst(ch)}${e(ch)}, ${Math.round(m*100)} percent remembered">
       <span class="story-ring">
         <svg viewBox="0 0 64 64">
           <circle cx="32" cy="32" r="${R}" fill="none" stroke="var(--border)" stroke-width="4"/>
@@ -131,7 +131,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
       ${S.reviewStreak>0?`<span class="fc-streak">${S.reviewStreak}d ${icon("flame","icon-sm")}</span>`:''}
     </div>
     <div class="fc-title">${dueN?`${dueN} card${dueN===1?'':'s'} ready`:seenN?'All caught up':'Start your review queue'}</div>
-    <div class="fc-sub">${dueN?'Recall them before the curve drops':seenN?'Next reviews are scheduled':'Active recall, scheduled by FSRS-5'}</div>
+    <div class="fc-sub">${dueN?'Recall them before the curve drops':seenN?'Next reviews are scheduled':'Each question comes back just before you would forget it'}</div>
     <div class="fc-cta">${dueN?`Review ${dueN} due`:'Begin'} ${icon('arrow-right','icon-sm')}</div>
   </button>`;
 
@@ -227,7 +227,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
       <span class="ct-name">${e(ch)}</span>
       <span class="ct-meta">${cnt} Q${fig?` · ${fig} figures`:''}</span>
       <span class="ct-bar"><i style="width:0" data-w="${Math.round(m*100)}"></i></span>
-      <span class="ct-foot">${f?`${pct(f)}% at first try`:st&&st.total>0?`${pct(st)}% of all answers`:m>0?'in progress':'not started'}<b>${Math.round(m*100)}%</b></span>
+      <span class="ct-foot">${f?`at first try<b>${pct(f)}%</b>`:st&&st.total>0?`of all answers<b>${pct(st)}%</b>`:m>0?`remembered<b>${Math.round(m*100)}%</b>`:'not started<b>–</b>'}</span>
     </button>`;
   }).join('');
 
@@ -237,8 +237,7 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
     </div>
 
     <header class="page-head"><h1 class="page-title">Chapters</h1>
-      <p class="page-sub">${TOTAL_Q} questions across ${CHAPTERS.length} chapters, the review queue
-         scheduled by FSRS-5, and the full shuffle.</p></header>
+      <p class="page-sub">${TOTAL_Q} questions in ${CHAPTERS.length} chapters. Review what is due, take a chapter, or shuffle them all.</p></header>
 
     <div class="story-rail">${stories}</div>
 

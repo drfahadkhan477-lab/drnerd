@@ -191,6 +191,17 @@ function weakChapters(firsts, limit) {
     .map(r => { const p = posterior(pr, r.correct, r.total); return Object.assign(r, { lo: Math.round(p.lo * 100), hi: Math.round(p.hi * 100) }); });
 }
 
+/* What the reader's first tries say of the next question they have not met, over every chapter: the percent right, and the
+   range that holds the true chance LEVEL of the time. Null under OVERALL_MIN of them, which would say almost nothing. */
+const OVERALL_MIN = 20;
+function overall(firsts) {
+  const { rows } = chapterRows(firsts, 1);
+  const correct = rows.reduce((t, r) => t + r.correct, 0), total = rows.reduce((t, r) => t + r.total, 0);
+  if (total < OVERALL_MIN) return { percent: null, total, need: OVERALL_MIN };
+  const p = betaOf(1 + correct, 1 + total - correct);
+  return { percent: Math.round(correct / total * 100), correct, total, lo: Math.round(p.lo * 100), hi: Math.round(p.hi * 100) };
+}
+
 /* One question at a time from each chapter's queue in turn. */
 function roundRobin(byChapter, order, limit) {
   const out = [];
@@ -483,6 +494,6 @@ function readiness(o) {
    S.examDate and todayISO(). */
 function daysLeft(examDate, today) { return examDate ? FSRS.daysBetween(today, examDate) : null; }
 
-root.StudyPlan = { daysLeft, rankedDue, plan, readiness, weakChapters, retrievability, examScore, daysToSeeAll, betaCdf, betaQuantile, PRIOR_N, LEVEL };
+root.StudyPlan = { daysLeft, rankedDue, plan, readiness, overall, weakChapters, retrievability, examScore, daysToSeeAll, betaCdf, betaQuantile, PRIOR_N, LEVEL };
 
 })(typeof window !== 'undefined' ? window : this);

@@ -257,6 +257,15 @@ head('the forecast counts the reviews: held to learners who then study the plan'
   }
 }
 
+head('one figure over every chapter: the first tries, with their range');
+{
+  const f = { Alpha: { correct: 10, total: 30 }, Beta: { correct: 40, total: 50 } }, o = SP.overall(f);
+  ok('50 of 80 is 63%, every chapter\'s tries counted once, inside its range', o.percent === 63 && o.total === 80 && o.lo < 63 && o.hi > 63 && o.hi - o.lo < 20, JSON.stringify(o));
+  const ten = SP.overall({ Alpha: { correct: 500, total: 800 } });
+  ok('ten times the tries give a range about a third as wide', (ten.hi - ten.lo) * 2.2 < o.hi - o.lo + 1, `${ten.lo} to ${ten.hi}`);
+  ok('under twenty there is no percent, and it says how many there are and are needed', [undefined, {}, { Alpha: { correct: 9, total: 19 } }].every(x => { const r = SP.overall(x); return r.percent === null && r.need === 20; }) && SP.overall({ Alpha: { correct: 9, total: 19 } }).total === 19 && SP.overall({ Alpha: { correct: 9, total: 20 } }).percent === 45);
+}
+
 head('the last fortnight gives due reviews the time available');
 {
   const pool = [{id:'cold',ch:'Alpha'},{id:'warm',ch:'Beta'},{id:'new',ch:'Alpha'}];

@@ -202,7 +202,7 @@ function homeHtml(S, CHAPTERS, kit){
     return `<button class="home-door home-door-mastery" data-action="homeOpen" data-page="1">
         <canvas class="home-bullseye" id="homeBullseye" aria-hidden="true"></canvas>
         <span class="hm-text"><b>Brain</b><i>What you remember</i>
-          <span class="hm-stats"><em><strong>${masteryPct}%</strong> mastered</em><em>${covered}% seen</em><em>${dueN} due</em></span>
+          <span class="hm-stats"><em><strong>${masteryPct}%</strong> remembered</em><em>${covered}% seen</em><em>${dueN} due</em></span>
           ${weak.length?`<span class="hm-weak">${weak.map(r=>`<span><i class="hm-dot" style="--c:${CH_COLORS[r.ch]||'var(--teal)'}"></i>${e(r.ch)} <b>${Math.round(r.m*100)}%</b></span>`).join('')}</span>`
             :`<span class="hm-weak hm-new">Each chapter lights up as you answer it.</span>`}
         </span>${icon('arrow-right','icon-sm')}</button>`;
@@ -393,7 +393,7 @@ function brainHtml(S, CHAPTERS, CH_COLORS, dueN, seenN, covered, masteryPct, tod
     const qs=POOL.filter(q=>q.ch===ch), m=Math.round(masteryFor(ch)*100), col=CH_COLORS[ch]||'var(--teal)';
     const seen=qs.filter(q=>S.srs[q.id]||S.practice[q.id]).length, due=qs.filter(q=>FSRS.isDue(S.srs[q.id],day,exam)).length;
     return `<button class="brain-ch" style="--c:${col};--ci:${chInk(col)}" data-action="startChapter" data-ch="${e(ch)}"
-        aria-label="${e(ch)}: ${m} percent mastered, ${seen} of ${qs.length} seen${due?`, ${due} due`:''}">
+        aria-label="${e(ch)}: ${m} percent remembered, ${seen} of ${qs.length} seen${due?`, ${due} due`:''}">
       <span class="brain-ch-ic" aria-hidden="true">${chIcon(ch)}</span>
       <span class="brain-ch-main"><b>${e(ch)}</b>
         <span class="brain-bar" aria-hidden="true"><i data-w="${m}"></i></span>
@@ -403,27 +403,27 @@ function brainHtml(S, CHAPTERS, CH_COLORS, dueN, seenN, covered, masteryPct, tod
   }).join('');
   return `<header class="page-head"><span class="page-eyebrow">${icon('brain','icon-sm')} Your brain</span>
       <h1 class="page-title">What you remember</h1>
-      <p class="page-sub">Mastery is FSRS's own estimate of what you would recall today, chapter by chapter.</p></header>
+      <p class="page-sub">How much of the bank you would recall if asked today. It is memory of questions you have met, not a score on new ones.</p></header>
     <div class="brain-hero">
       <div class="brain-stage"><div class="brain-3d" id="brain3d"><div class="brain-tilt" id="brainTilt">${buildBrainArt()}</div></div>
         <div class="brain-legend" aria-hidden="true"><span><i data-state="solid"></i>solid</span><span><i data-state="fading"></i>fading</span><span><i data-state="weak"></i>weak</span><span><i data-state="new"></i>not seen yet</span><span class="brain-livetag"><i></i>live</span></div>
         <div class="brain-info" id="brainInfo" aria-live="polite">${brainInfoHtml()}</div>
       </div>
-      <div class="brain-gauge" role="img" aria-label="${masteryPct}% mastered, ${covered}% seen">
+      <div class="brain-gauge" role="img" aria-label="${masteryPct}% remembered, ${covered}% seen">
         <svg viewBox="0 0 132 132" aria-hidden="true">
           <circle class="bg-track" cx="66" cy="66" r="58"/>
           <circle class="bg-seen" cx="66" cy="66" r="58" pathLength="100" stroke-dasharray="0 100" data-frac="${covered}" transform="rotate(-90 66 66)"/>
           <circle class="bg-track" cx="66" cy="66" r="44"/>
           <circle class="bg-mast" cx="66" cy="66" r="44" pathLength="100" stroke-dasharray="0 100" data-frac="${masteryPct}" transform="rotate(-90 66 66)"/>
         </svg>
-        <div class="brain-mid">${icon('brain')}<b>${masteryPct}%</b><span>mastered</span></div>
+        <div class="brain-mid">${icon('brain')}<b>${masteryPct}%</b><span>remembered</span></div>
       </div>
       <div class="brain-side">
         <div class="brain-stats">
           <span class="brain-stat bs-seen"><b>${covered}%</b><i>seen · ${seenN} of ${TOTAL_Q}</i></span>
           <span class="brain-stat bs-due"><b>${dueN}</b><i>due for review</i></span>
           <span class="brain-stat bs-today"><b>${today.a}</b><i>answered today${today.a?` · ${today.c} right`:''}</i></span>
-          <span class="brain-stat bs-ret"><b>${ret==null?'—':ret+'%'}</b><i>recall, cards scheduled</i></span>
+          <span class="brain-stat bs-ret"><b>${ret==null?'—':ret+'%'}</b><i>remembered, of those seen</i></span>
         </div>
         ${dueN?`<div class="brain-actions"><button class="brain-go primary" data-action="startDue">${icon('repeat','icon-sm')} Review ${dueN} due</button></div>`:''}
       </div>

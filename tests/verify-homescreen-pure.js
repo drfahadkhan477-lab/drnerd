@@ -118,14 +118,14 @@ head('the Brain page');
 {
   calls.length = 0;
   const html = brainPage();
-  ok('what it is', html.startsWith('<header class="page-head"><span class="page-eyebrow">[icon brain icon-sm] Your brain</span>') && html.includes('<h1 class="page-title">What you remember</h1>') && html.includes("Mastery is FSRS's own estimate of what you would recall today, chapter by chapter."));
+  ok('what it is', html.startsWith('<header class="page-head"><span class="page-eyebrow">[icon brain icon-sm] Your brain</span>') && html.includes('<h1 class="page-title">What you remember</h1>') && html.includes("It is memory of questions you have met, not a score on new ones."));
   ok('the brain in its stage, its legend, then the chosen neuron, each found by its id', /<div class="brain-3d" id="brain3d"><div class="brain-tilt" id="brainTilt">\[ART\]<\/div><\/div>\s*<div class="brain-legend" aria-hidden="true">[\s\S]*?<\/div>\s*<div class="brain-info" id="brainInfo" aria-live="polite">\[INFO\]<\/div>/.test(html));
   ok('drawn in that order: the art first, which can lay the brain out anew, then the info, which reads that layout', J(calls) === J(['art', 'info']), J(calls));
   ok('the legend: solid, fading, weak, not seen yet, and live', J([...html.matchAll(/<span><i data-state="([a-z]+)"><\/i>([^<]*)<\/span>/g)].map(m => m[1] + ':' + m[2])) === J(['solid:solid', 'fading:fading', 'weak:weak', 'new:not seen yet']) && html.includes('<span class="brain-livetag"><i></i>live</span>'));
-  ok('the gauge: mastered within seen, said to a screen reader, each ring as far round as its share', html.includes('<div class="brain-gauge" role="img" aria-label="30% mastered, 80% seen">') && /class="bg-seen"[^>]*data-frac="80"/.test(html) && /class="bg-mast"[^>]*data-frac="30"/.test(html) && html.includes('<div class="brain-mid">[icon brain]<b>30%</b><span>mastered</span></div>'));
+  ok('the gauge: mastered within seen, said to a screen reader, each ring as far round as its share', html.includes('<div class="brain-gauge" role="img" aria-label="30% remembered, 80% seen">') && /class="bg-seen"[^>]*data-frac="80"/.test(html) && /class="bg-mast"[^>]*data-frac="30"/.test(html) && html.includes('<div class="brain-mid">[icon brain]<b>30%</b><span>remembered</span></div>'));
   const stats = h => [...h.matchAll(/<span class="brain-stat (bs-[a-z]+)"><b>([^<]*)<\/b><i>([^<]*)<\/i><\/span>/g)].map(m => m.slice(1));
-  ok('seen of the bank, due, answered today with how many right, and the recall of the cards scheduled', J(stats(html)) === J([['bs-seen', '80%', 'seen · 4 of 5'], ['bs-due', '2', 'due for review'], ['bs-today', '5', 'answered today · 3 right'], ['bs-ret', '81%', 'recall, cards scheduled']]), J(stats(html)));
-  ok('nothing answered today says no number right; with nothing scheduled, recall is a dash', J(stats(brainPage({}, [2, 4, 80, 30, { a: 0, c: 0 }], { avgRetention: () => null })).slice(2).map(x => x[1] + ' ' + x[2])) === J(['0 answered today', '— recall, cards scheduled']));
+  ok('seen of the bank, due, answered today with how many right, and the recall of the cards scheduled', J(stats(html)) === J([['bs-seen', '80%', 'seen · 4 of 5'], ['bs-due', '2', 'due for review'], ['bs-today', '5', 'answered today · 3 right'], ['bs-ret', '81%', 'remembered, of those seen']]), J(stats(html)));
+  ok('nothing answered today says no number right; with nothing scheduled, recall is a dash', J(stats(brainPage({}, [2, 4, 80, 30, { a: 0, c: 0 }], { avgRetention: () => null })).slice(2).map(x => x[1] + ' ' + x[2])) === J(['0 answered today', '— remembered, of those seen']));
   ok('with cards due, the way to review them all, by startDue', html.includes('<div class="brain-actions"><button class="brain-go primary" data-action="startDue">[icon repeat icon-sm] Review 2 due</button></div>') && !brainPage({}, [0, 4, 80, 30, { a: 5, c: 3 }]).includes('brain-actions'));
   const rows = h => [...h.matchAll(/<button class="brain-ch" style="--c:([^;]*);--ci:([^"]*)" data-action="startChapter" data-ch="([^"]*)"\s*aria-label="([^"]*)">\s*<span class="brain-ch-ic" aria-hidden="true">([^<]*)<\/span>\s*<span class="brain-ch-main"><b>([^<]*)<\/b>\s*<span class="brain-bar" aria-hidden="true"><i data-w="(\d+)"><\/i><\/span>\s*<span class="brain-ch-meta">(.*?)<\/span><\/span>\s*<span class="brain-ch-pct" aria-hidden="true">([^<]*)<\/span>\s*<\/button>/g)].map(m => m.slice(1));
   const r = rows(html);
@@ -133,7 +133,7 @@ head('the Brain page');
   ok('each a way to practise its chapter, by startChapter, its name in data-ch through e()', J(r.map(x => x[2])) === J(['E(Valves & &quot;more&quot;)', 'E(Rhythm)', 'E(Quiet)']), J(r.map(x => x[2])));
   ok('its mastery, rounded: as the bar, the figure, and to a screen reader', J(r.map(x => [x[6], x[8]])) === J([['67', '67%'], ['25', '25%'], ['0', '0%']]), J(r.map(x => [x[6], x[8]])));
   ok('seen counts a card scheduled or practised; due, a scheduled card due today or before', J(r.map(x => x[7])) === J(['3 of 3 seen · <em>1 due</em>', '1 of 2 seen · <em>1 due</em>', '0 of 0 seen']), J(r.map(x => x[7])));
-  ok('the same said to a screen reader, the name through e(), "due" only where some are', J(r.map(x => x[3])) === J(['E(Valves & &quot;more&quot;): 67 percent mastered, 3 of 3 seen, 1 due', 'E(Rhythm): 25 percent mastered, 1 of 2 seen, 1 due', 'E(Quiet): 0 percent mastered, 0 of 0 seen']), J(r.map(x => x[3])));
+  ok('the same said to a screen reader, the name through e(), "due" only where some are', J(r.map(x => x[3])) === J(['E(Valves & &quot;more&quot;): 67 percent remembered, 3 of 3 seen, 1 due', 'E(Rhythm): 25 percent remembered, 1 of 2 seen, 1 due', 'E(Quiet): 0 percent remembered, 0 of 0 seen']), J(r.map(x => x[3])));
   ok('its own icon, and its name through e()', J(r.map(x => [x[4], x[5]])) === J([['[ch Valves & "more"]', 'E(Valves & &quot;more&quot;)'], ['[ch Rhythm]', 'E(Rhythm)'], ['[ch Quiet]', 'E(Quiet)']]), J(r.map(x => [x[4], x[5]])));
 }
 
@@ -224,7 +224,7 @@ head('the Home page');
   /* Its words are its name: an aria-label of its own left out what it shows ("What you remember", the weakest chapters), which
      WCAG 2.5.3 asks a name to hold (axe 4.14's label-content-name-mismatch). */
   ok('the Brain door says what it is, and how much is mastered, seen and due, in words that are its name',
-     doors[0][2].includes('<b>Brain</b><i>What you remember</i>') && doors[0][2].includes('<em><strong>50%</strong> mastered</em><em>80% seen</em><em>2 due</em>')
+     doors[0][2].includes('<b>Brain</b><i>What you remember</i>') && doors[0][2].includes('<em><strong>50%</strong> remembered</em><em>80% seen</em><em>2 due</em>')
      && !/<button class="home-door home-door-mastery"[^>]*aria-label/.test(html), g1(doors[0][2], /(<span class="hm-stats">[\s\S]*?<\/span>)/));
   /* The weakest first, by mastery, among chapters with questions: Quiet has none, so Rhythm (25%) then Valves (67%). */
   const weak = [...g1(doors[0][2], /<span class="hm-weak">([\s\S]*?)<\/span>\s*<\/span>/).matchAll(/style="--c:([^"]*)"><\/i>([^<]*) <b>(\d+)%<\/b>/g)].map(m => m.slice(1));
@@ -813,7 +813,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('the Home page draws Brain from its counts and places Progress after it; brainPick() refreshes its info', mod.split('<span>Home</span></button>${buildBrain(dueN,seenN,covered,masteryPct,today)}${buildProgress?`<section id="brainProgress" aria-label="Progress">${buildProgress()}</section>`:\'\'}</div></section>').length === 2 && mod.split("const info=document.getElementById('brainInfo'); if(info) info.innerHTML=env.brainInfoHtml();").length === 2
      && (page.match(/[^.\w$]buildBrain\(/g) || []).length === 1 && (page.match(/[^.\w$]buildBrainArt\(/g) || []).length === 1 && (page.match(/[^.\w$]brainInfoHtml\(/g) || []).length === 2);
   ok('brainHash(), brainDendrites() and brainAxon() are no longer the page\'s; brainUnits(), brainLayoutNow() and brainPick() are', ['brainHash', 'brainDendrites', 'brainAxon'].every(n => count('function ' + n + '(') === 0 && !new RegExp('[^.\\w$]' + n + '\\(').test(page)) && ['brainUnits', 'brainLayoutNow', 'brainPick'].every(n => count('function ' + n + '(') === 1));
-  const BWORDS = ['What you remember', 'recall, cards scheduled', 'Practise this chapter', 'Tap a neuron', 'parts of the bank lit', 'percent mastered'];
+  const BWORDS = ['What you remember', 'remembered, of those seen', 'Practise this chapter', 'Tap a neuron', 'parts of the bank lit', 'percent remembered'];
   ok('and the Brain page\'s own words are no longer in the page', BWORDS.every(t => count(t) === 0), BWORDS.map(t => count(t)).join(' '));
   const ballx = brainPage() + art() + run(() => M.brainInfoHtml({ brainArtL: { L: LAY }, brainSel: 0, BRAIN_STATE_LABEL: LABEL, e: String, icon: () => '' }));
   const ba = [...new Set(actionsOf(ballx))].sort();
@@ -900,7 +900,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('and the info, drawn after the art laid the brain out, says what the chosen neuron holds: the first chapter\'s first question, certain to be recalled', /<div class="brain-info" id="brainInfo" aria-live="polite"><span class="brain-info-k">This neuron<\/span> <b>Valves &amp; more<\/b>\s*<span class="brain-info-m">questions 1–1 · solid · recall 100% today<\/span>/.test(bpage), g1(bpage, /<div class="brain-info"[^>]*>([\s\S]{0,160})/));
   const brows = [...bpage.matchAll(/<span class="brain-ch-meta">(.*?)<\/span><\/span>\s*<span class="brain-ch-pct" aria-hidden="true">([^<]*)</g)].map(m => m[1] + ' ' + m[2]);
   ok('the rows as the page computes them: one of two certain is 50%; one practised twice of two is 22%; the empty chapter none of none', J(brows) === J(['1 of 2 seen · <em>1 due</em> 50%', '1 of 2 seen 22%', '0 of 0 seen 0%']) && bpage.includes('--c:#102030;--ci:#'), J(brows));
-  ok('and the page\'s figures as buildHome() handed them, with the real recall of the one scheduled card', bpage.includes('<b>50%</b><i>seen · 2 of 4</i>') && bpage.includes('<b>100%</b><i>recall, cards scheduled</i>') && bpage.includes('answered today · 2 right'), g1(bpage, /bs-ret"><b>([^<]*)</));
+  ok('and the page\'s figures as buildHome() handed them, with the real recall of the one scheduled card', bpage.includes('<b>50%</b><i>seen · 2 of 4</i>') && bpage.includes('<b>100%</b><i>remembered, of those seen</i>') && bpage.includes('answered today · 2 right'), g1(bpage, /bs-ret"><b>([^<]*)</));
   bask('brainSel=2');
   ok('once another neuron is chosen, the page\'s own lines say so: the info, and the art marking it', String(bask('brainInfoHtml()')).includes('<b>Rhythm</b>') && String(bask('buildBrainArt()')).includes('<g class="neuron sel" data-i="2"'), g1(String(bask('brainInfoHtml()')), /<b>([^<]*)<\/b>/));
   /* The layout the page keeps (E1 part 5e): BRAIN_STATE, made by the module, and brainArtL a view of its field. Laid out by
