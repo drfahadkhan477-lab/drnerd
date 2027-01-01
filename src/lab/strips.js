@@ -152,9 +152,8 @@ function trace(id, seconds, rate) {
    A QRS is the steepest thing on a strip by a wide margin, even when a T wave is
    taller than the R (hyperkalaemia), so beats are found by slope, not by height.
 
-   Two things that are not a QRS are steep for a moment and are refused:
-   a jump of one sample (the generator cuts a premature beat's T wave off where the next
-   beat starts, which leaves a small step), and anything under 0.4 mV peak to trough. */
+   Two things that are not a QRS are steep for a moment and are refused: a jump of one
+   sample, such as the edge of a pacing spike, and anything under 0.4 mV peak to trough. */
 const QRS_SLOPE = 0.02;      // mV per ms; a T wave on these strips tops out near a sixth of this
 const REFRACTORY_MS = 200;
 const WINDOW_MS = 100;

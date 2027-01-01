@@ -168,6 +168,7 @@ function bumpStreak(env){
   }
 }
 
+const BACKUP_DAYS=14;
 function logAnswer(ok,env){
   const d=env.todayISO();
   const day=env.S().daily[d]||(env.S().daily[d]={a:0,c:0,r:0});
@@ -175,6 +176,12 @@ function logAnswer(ok,env){
   env.S().sinceBackup=(env.S().sinceBackup||0)+1;
   if(env.S().sinceBackup>0 && env.S().sinceBackup%150===0)
     setTimeout(()=>env.toast('150 answers since your last backup — Progress → Export everything.'),900);
+  /* By the calendar too: 150 answers can take a slow month. Said once a day, at the day's first answer. */
+  else if(day.a===1){
+    const first=Object.keys(env.S().daily).sort()[0], last=env.S().lastBackup, since=last||first<d?root.FSRS.daysBetween(last?root.FSRS.localDateToISO(new Date(last)):first,d):0;
+    if(since>=BACKUP_DAYS) setTimeout(()=>env.toast(last?`Your last backup was ${since} days ago — Progress → Export everything.`
+      :`${since} days of study and no backup yet — Progress → Export everything.`),900);
+  }
 }
 
 function logRated(env){

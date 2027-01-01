@@ -225,6 +225,22 @@ head('the AV-block strips show the interval they are named for');
   ok('and within each group the PR lengthens: longer, longer, then the drop', full.every(r => r[1].gap >= r[0].gap + 30 && r[2].gap >= r[1].gap + 30), full.slice(0, 2).map(r => r.map(b => b.gap).join('→')).join(' | '));
   ok('and the first beat after a pause has the shortest PR again', full.length > 1 && full.slice(1).every((r, k) => r[0].gap <= full[k][2].gap - 60), '');
 
+  ok('and the R to R shortens as it does, because each step is smaller than the last', full.every(r => r[2].r - r[1].r < r[1].r - r[0].r - 15), full.slice(0, 1).map(r => [r[1].r - r[0].r, r[2].r - r[1].r].join(' then ')).join(''));
+
+  /* PREMATURE MEANS EARLY. Both of these had the short wait on the wrong side: the PVC came after the pause, and the odd P
+     wave stood on a beat that was on time (the review of 2 January 2027). Found by shape here, and then timed. */
+  const fine = (k, secs) => { const st = {}, v = []; for (let t = 0; t < secs * 1000; t++) v.push(R.extraRhythmMV(k, t, st)); return v; };
+  const peaks = (v, over) => { const at = []; for (let i = 1; i < v.length - 1; i++) if (v[i] > over && v[i] >= v[i - 1] && v[i] > v[i + 1] && (!at.length || i - at[at.length - 1] > 200)) at.push(i); return at; };
+  const waits = (v, rs, odd) => rs.slice(1, -1).map((r, i) => ({ odd: odd(v, r), before: r - rs[i], after: rs[i + 2] - r }));
+  const big = fine('bigeminy', 20), bigW = waits(big, peaks(big, 0.6), (v, r) => v[r + 12] > v[r] * 0.6);
+  ok('bigeminy: every wide beat comes early and the pause follows it', bigW.some(b => b.odd) && bigW.some(b => !b.odd) && bigW.every(b => b.odd === (b.before < b.after * 0.6)), bigW.slice(0, 2).map(b => `${b.odd ? 'wide' : 'narrow'} ${b.before} then ${b.after}`).join(', '));
+  ok('and the early beat and its pause add up to two sinus beats', bigW.filter(b => b.odd).every(b => Math.abs(b.before + b.after - 2 * 60000 / R.EXTRA.bigeminy.hr) < 10));
+  const pac = fine('pac', 30), pacW = waits(pac, peaks(pac, 0.6), (v, r) => v[r - 121] < 0.125 && v[r - 141] < v[r - 121]);
+  ok('atrial ectopics: the beat with the small, odd P wave is the one that comes early', pacW.some(b => b.odd) && pacW.every(b => b.odd === (b.before < 600)), pacW.slice(0, 4).map(b => `${b.odd ? 'odd' : 'usual'} ${b.before}`).join(', '));
+  const stepAt = k => { const st = {}; let was = R.extraRhythmMV(k, 0, st), worst = 0; for (let t = 0.1; t < 12000; t += 0.1) { const v = R.extraRhythmMV(k, t, st); worst = Math.max(worst, Math.abs(v - was)); was = v; } return worst; };
+  const steps = Object.keys(R.EXTRA).map(k => [k, stepAt(k)]).filter(x => x[1] > 0.02);
+  ok('no tracing jumps: each is one line, with no wave cut off where the next beat starts', steps.length === 0, steps.map(x => x[0] + ' ' + x[1].toFixed(3)).join(', '));
+
   const m2 = pToR('mobitz2', 40);
   ok('Mobitz II: the PR does not change before the beats that do conduct', m2.length > 8 && m2.every(b => Math.abs(b.gap - m2[0].gap) <= 3), m2.slice(0, 4).map(b => b.gap).join(',') + ' ms');
   ok('and it is a normal PR (under 200 ms), not a long one: the block shows only in the dropped beats', m2[0].gap >= base && m2[0].gap <= base + 40, m2[0].gap + ' ms against ' + base);

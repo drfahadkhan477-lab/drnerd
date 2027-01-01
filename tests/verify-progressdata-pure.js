@@ -252,7 +252,7 @@ head('moved from the page in E1, part 7l: the streak, and the day\'s answers, ra
     vm.createContext(c); vm.runInContext(read('src/core/progressdata.js'), c);
     const env = { S: () => S, todayISO: () => today, addDays: (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); },
       toast: m => log.push('toast ' + m) };
-    return { P: c.ProgressData || {}, env, S, log };
+    return { P: c.ProgressData || {}, env, S, log, c };
   };
   const safe = f => { try { f(); return ''; } catch (e) { return 'THREW ' + e.message; } };
   { const a = world({ lastReviewDay: '2026-03-07', reviewStreak: 4 }); const e1 = safe(() => a.P.bumpStreak(a.env));
@@ -265,6 +265,13 @@ head('moved from the page in E1, part 7l: the streak, and the day\'s answers, ra
     ok('an answer counts on the day, a right one twice over, and since the last backup', !e && show(w.S.daily) === show({ '2026-03-08': { a: 2, c: 1, r: 0 } }) && w.S.sinceBackup === 2 && w.log.length === 0, e + show(w.S) + show(w.log));
     const r = world({ daily: {}, sinceBackup: 149 }); const e2 = safe(() => r.P.logAnswer(true, r.env));
     ok('and the hundred-and-fiftieth since the last backup is told to back up, after a moment', !e2 && r.S.sinceBackup === 150 && r.log[0] === 'timer 900' && /^toast 150 answers since your last backup/.test(r.log[1] || ''), e2 + show(r.log)); }
+  { /* and by the calendar: 150 answers can take a slow month */
+    const at = iso => new Date(iso + 'T09:00:00').getTime(), old = { '2026-02-20': { a: 5, c: 3, r: 0 } };
+    const told = (S, n = 1) => { const w = world(Object.assign({ sinceBackup: 3 }, S)); w.c.FSRS = ctx.FSRS; const e = safe(() => { for (let i = 0; i < n; i++) w.P.logAnswer(true, w.env); }); return e || w.log.filter(x => /^toast/.test(x)).join(' | '); };
+    const stale = told({ daily: {}, lastBackup: at('2026-02-20') }), twice = told({ daily: {}, lastBackup: at('2026-02-20') }, 5), fresh = told({ daily: {}, lastBackup: at('2026-02-23') }),
+      never = told({ daily: Object.assign({}, old) }), first = told({ daily: {} });
+    ok('a backup over a fortnight old is named, with its age, at the first answer of a day and only then', /^toast Your last backup was 16 days ago/.test(stale) && twice === stale && fresh === '', show([stale, twice, fresh]));
+    ok('and so is never having made one, counted from the first day of study', /^toast 16 days of study and no backup yet/.test(never) && first === '', show([never, first])); }
   { const w = world({ daily: { '2026-03-08': { a: 3, c: 2 } } }); const n = world({ daily: {} });
     const e = safe(() => { w.P.logRated(w.env); w.P.logRated(w.env); n.P.logRated(n.env); });
     ok('a rating counts on the day, from none on an older record, and makes a day that had none', !e && w.S.daily['2026-03-08'].r === 2 && w.S.daily['2026-03-08'].a === 3 && show(n.S.daily) === show({ '2026-03-08': { a: 0, c: 0, r: 1 } }), e + show([w.S.daily, n.S.daily])); }

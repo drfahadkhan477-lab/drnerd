@@ -3,8 +3,7 @@
     "allow": [
       "Bash(npm run build)",
       "Bash(npm run pwa)",
-      "Bash(unzip:*)",
-      "mcp__cloudflare__execute"
+      "Bash(unzip:*)"
     ]
   },
   "enabledPlugins": {

@@ -194,6 +194,27 @@ function mount(canvas, opts) {
     }
     ctx.restore();
   }
+  /* A curve's name, beside it and clear of every curve in the panel. Its places are tried in order: the times given, and at
+     each just above the curve, just below it, then a little further. A lesion moves the curves, so no one place is clear for
+     every beat: "LV" had the aortic pressure written through it, and "LV volume" the filling curve. */
+  function nameCurve(str, B, fn, lo, hi, col, times, curves) {
+    const px = 10.5; font(px, 700);
+    const half = (ctx.measureText(str).width || str.length * 6) / 2 + 3, tall = px * .42 + 3;
+    const at = (f, t) => yAt(B, clamp(f(t), lo, hi), lo, hi);
+    const clear = (x, y) => {
+      if (x - half < B.x || x + half > B.r || y - tall < B.y - 4 || y + tall > B.b) return false;
+      for (const f of curves) for (let i = -12; i <= 12; i++) {
+        const a = at(f, (x + half * i / 12 - B.x) / B.w);
+        if (a > y - tall && a < y + tall) return false;
+      }
+      return true;
+    };
+    for (const dy of [-11, 12, -17, 18, -24, 25]) for (const t of times) {
+      const x = xAt(B, t), y = at(fn, t) + dy;
+      if (clear(x, y)) { text(str, x, y, col, px, 700, 'center'); return; }
+    }
+    text(str, xAt(B, times[0]), at(fn, times[0]) - 11, col, px, 700, 'center');
+  }
   /* Value axis with its own ticks, drawn inside the plot so stacked panels
      stay aligned on the shared time axis. */
   function vaxis(B, lo, hi, step, p, unit, dec) {
@@ -203,7 +224,13 @@ function mount(canvas, opts) {
       hline(B, y, v === lo ? p.gridB : p.grid, 1);
       text(dec ? v.toFixed(dec) : String(Math.round(v)), B.x - 6, y, p.dim, 9.5, 500, 'right', true);
     }
-    if (unit) text(unit, B.x - 6, B.y + 4, p.dim, 9, 600, 'right', true);
+    /* The unit takes the highest place no number holds: at 140 mmHg the two were written over each other. */
+    if (unit) {
+      let u = 4;
+      const taken = y => { for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) if (Math.abs(yAt(B, v, lo, hi) - y) < 10) return true; return false; };
+      while (u < B.h && taken(B.y + u)) u++;
+      text(unit, B.x - 6, B.y + (u < B.h ? u : 4), p.dim, 9, 600, 'right', true);
+    }
     ctx.restore();
   }
   /* What the Wiggers view reads: the lesion's beat when one is set, else physio.js. */
@@ -326,14 +353,15 @@ function mount(canvas, opts) {
     ctx.closePath(); ctx.fillStyle = p.lv; ctx.globalAlpha = .10; ctx.fill();
     ctx.restore();
 
-    text('Aorta', xAt(Bp, .60), yAt(Bp, Q.aoPressure(.60), 0, pHi) - 11, p.ao, 10.5, 700);
-    text('LV', xAt(Bp, .22), yAt(Bp, Q.lvPressure(.22), 0, pHi) - 11, p.lv, 10.5, 700);
-    text('LA', xAt(Bp, .47), yAt(Bp, Q.laPressure(.47), 0, pHi) - 10, p.la, 10.5, 700);
+    const PC = [Q.aoPressure, Q.lvPressure, Q.laPressure], mid = (Q.T.ao + Q.T.ac) / 2;
+    nameCurve('Aorta', Bp, Q.aoPressure, 0, pHi, p.ao, [.62, .68, .74, .80, .88], PC);
+    nameCurve('LV', Bp, Q.lvPressure, 0, pHi, p.lv, [mid, mid - .05, mid + .05, .22], PC);
+    nameCurve('LA', Bp, Q.laPressure, 0, pHi, p.la, [.75, .68, .82, .60, .88], PC);
 
     /* volume */
     vaxis(Bv, vLo, vHi, vStep, p, 'mL');
     trace(Bv, Q.lvVolume, vLo, vHi, p.vol, 2.4, { fill: .10 });
-    text('LV volume', xAt(Bv, .70), yAt(Bv, Q.lvVolume(.70), vLo, vHi) - 11, p.vol, 10.5, 700);
+    nameCurve('LV volume', Bv, Q.lvVolume, vLo, vHi, p.vol, [.74, .50, .55, .68, .45, .80, .30, .88], [Q.lvVolume]);
     /* Stroke volume, named on the axis it is measured from. */
     ctx.save();
     ctx.strokeStyle = p.vol; ctx.globalAlpha = .55; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
