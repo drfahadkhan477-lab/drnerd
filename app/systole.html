@@ -712,6 +712,7 @@ function refImportText(){ return RefImporter.pick(REF_IMPORTER_ENV); }
 @@SLOT[src:src/core/confusable.js]@@
 @@SLOT[src:src/core/mockexam.js]@@
 @@SLOT[src:src/core/flagset.js]@@
+@@SLOT[src:src/core/heldback.js]@@
 
 /* ═══════════ Spaced repetition (FSRS-5, src/core/fsrs.js) + active recall ═══════════
    Per-question card: {difficulty, stability, ivl, reps, due, lapses, last}.
@@ -2090,6 +2091,7 @@ function progressFromBackup(raw){ return ProgressData.fromBackup(raw); }
 
 const boot=load();
 const S=Progress.state(boot);
+HeldBack.watch(S,POOL,ALL_Q,()=>invalidateIndex());
 
 /* ── one record, several windows ──
    The progress record and the reference notes are one record each per origin, and a window holds its own copy and writes the whole of it at
@@ -2530,6 +2532,7 @@ const ACTIONS={
   startRun:el=>startRun(Number(el.dataset.run)),
   clearExamDate:()=>setExamDate(''),
   clearFlags:()=>clearFlags(),
+  holdBack:()=>HeldBack.set(HELD_ENV), sitHeld:()=>HeldBack.sit(HELD_ENV), letHeldIn:()=>HeldBack.letIn(HELD_ENV),
   goAnnotations:()=>goAnnotations(),
   /* the home screen (src/app/home.js). Its Labs card and doors reuse goSessions, goStudy, goRefs and goAnnotations
      above, and the Brain page's chapters and Review startChapter and startDue. The heart's button hands
@@ -3247,13 +3250,19 @@ const STUDY_ENV={state:()=>S,study:()=>STUDY_STATE,dwell:()=>FLAG_DWELL_MS,flagg
   quiz:(ch,mode,deck)=>startQuiz(ch,mode,deck),validDate:v=>validExamDate(v),observe:d=>observeReviewQueue(d),today:()=>todayISO(),
   save:()=>save(),render:()=>render(),top:()=>toTop(),focus:sel=>focusEl(sel),toast:m=>toast(m),
   runs:()=>STUDY_RUNS,runsNow:()=>topicRunsNow(),due:()=>dueQuestions(),pool:()=>POOL,topicRun:()=>TopicRun,chapters:()=>CHAPTERS,colors:()=>CH_COLORS,
-  kit:()=>({CH_SHORT,CH_ICONS,POOL,TOTAL_Q,NOTES,INK,QBYID,_flagArm,_runsShown:STUDY_RUNS.shown,
+  kit:()=>({CH_SHORT,CH_ICONS,POOL,TOTAL_Q,NOTES,INK,QBYID,held:heldView(),_flagArm,_runsShown:STUDY_RUNS.shown,
     dueQuestions,startedCount,masteryFor,planNow,recentPerDay,examDaysLeft,flaggedQs,firstTries,todayISO,StudyPlan,FlagSet,FSRS,chIcon,chInk,e,icon,back:homeName()})};
 function goStudy(){ StudyScreen.go(STUDY_ENV); }
 function startPlan(minutes){ StudyScreen.plan(minutes,STUDY_ENV); }
 function startRun(i){ StudyScreen.run(i,STUDY_ENV); }
 function setExamDate(v){ StudyScreen.examDate(v,STUDY_ENV); }
 function clearFlags(){ StudyScreen.clearFlags(document,STUDY_ENV); }
+/* Questions kept unseen for the last month: the Chapters card (src/app/study.js) and its buttons (src/core/heldback.js). They are
+   taken out of POOL itself (HeldBack.watch(), where S is made), so nothing that deals from it can forget to leave them out. */
+const HELD_ENV={S:()=>S,bank:()=>ALL_Q,seen:id=>mockSeen(id),byId:()=>QBYID,today:()=>todayISO(),rnd:Math.random,
+  save:()=>save(),render:()=>render(),toast:m=>toast(m),start:ids=>MockScreen.start(MOCK_RUN_ENV,ids),
+  firsts:qs=>Calib.firstTries(LOG,qs,S.srs,S.practice)};
+function heldView(){ return StudyScreen.heldView(HELD_ENV); }
 /* Sessions (round seven): the timed mock block and the voice drill, out of Study and into Labs, with the other things
    you do rather than read. */
 function goLabs(){ HomeScreen.goLabs(GO_ENV); }

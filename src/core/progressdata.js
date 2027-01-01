@@ -118,6 +118,7 @@ function usable(raw){
   if('missed' in out) out.missed=Array.isArray(out.missed)?out.missed.filter(id=>typeof id==='string'):[];
   if('exams' in out) out.exams=Array.isArray(out.exams)?out.exams.filter(root.MockExam.validEntry):[];
   if('flagged' in out) out.flagged=root.FlagSet.clean(out.flagged);
+  if('held' in out) out.held=root.HeldBack.clean(out.held);
   return out;
 }
 /* An exam date: a real day on the calendar, written 'YYYY-MM-DD'. */
@@ -145,6 +146,7 @@ function fromBackup(raw){
   if(raw.missedRight!=null&&(!record(raw.missedRight)||Object.values(raw.missedRight).some(d=>!day(d)))) throw new Error('Invalid missed list.');
   if(raw.exams!=null&&(!Array.isArray(raw.exams)||raw.exams.some(x=>!root.MockExam.validEntry(x)))) throw new Error('Invalid exam history.');
   if(!root.FlagSet.valid(raw.flagged)) throw new Error('Invalid flagged list.');
+  if(!root.HeldBack.valid(raw.held)) throw new Error('Invalid held list.');
   return {resume:raw.resume||{},resumed:false,sessionCorrect:raw.sessionCorrect||0,sessionTotal:raw.sessionTotal||0,
     chStats:raw.chStats||{},missed:new Set(raw.missed||[]),missedRight:rightFor(raw.missedRight,raw.missed),srs:raw.srs||{},reviewStreak:raw.reviewStreak||0,
     lastReviewDay:raw.lastReviewDay||null,daily:raw.daily||{},practice:raw.practice||{},
@@ -153,6 +155,8 @@ function fromBackup(raw){
     mocks:root.MockExam.cleanHistory(raw.exams),
     /* As the flags below: a backup made before hearts were scheduled leaves this device's where they are. */
     ...(raw.hearts!=null?{hearts:raw.hearts}:{}),
+    /* A backup that says nothing of questions kept for the end leaves this device's kept. */
+    ...('held' in raw?{held:root.HeldBack.clean(raw.held)}:{}),
     /* Absent says nothing: a backup made before flags must not empty the flags made since. A list, even an empty one, replaces them. */
     ...(raw.flagged!=null?{flagged:new Set(root.FlagSet.clean(raw.flagged))}:{})};
 }

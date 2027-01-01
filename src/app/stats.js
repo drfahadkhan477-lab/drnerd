@@ -447,7 +447,7 @@ function reset(env){
   S.chStats={};S.missed=new Set();S.missedRight={};S.sessionCorrect=0;S.sessionTotal=0;
   env.unsummarise();
   S.quizCorrect=0;S.quizTotal=0;S.srs={};S.hearts={};S.practice={};S.reviewStreak=0;S.lastReviewDay=null;S.daily={};
-  S.resume={};S.resumed=false;S.examDate=null;
+  S.resume={};S.resumed=false;S.examDate=null;S.held=null;
   S.mocks=[];S.mockLast=null;S.mock=null;env.clearMock();env.clearDaily();
   env.save();env.home();
 }
@@ -759,6 +759,7 @@ async function restoreRecords(d,progress,env){
       const record=Object.assign({},d.stats);
       if(record.flagged==null&&S.flagged.size)record.flagged=[...S.flagged];
       if(record.hearts==null&&Object.keys(S.hearts||{}).length)record.hearts=S.hearts;
+      if(!('held' in record)&&S.held)record.held=S.held;
       local('accsap12.v2',record);
     }
     if(d.mem){

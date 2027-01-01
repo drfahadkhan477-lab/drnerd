@@ -44,8 +44,8 @@
    (src/core/actions.js): a chapter's story and tile startChapter, with the chapter in data-ch through e();
    the review, missed, flagged and every-question cards startDue, retryMissed, startFlagged and startAll;
    a plan chip startPlan and a topic run startRun, with the number in data-plan or data-run; the exam date
-   setExamDate when another is chosen, and its clear button clearExamDate; and clearFlags, goAnnotations and
-   goHome.
+   setExamDate when another is chosen, and its clear button clearExamDate; the card of questions kept for the end
+   holdBack, sitHeld and letHeldIn (src/core/heldback.js); and clearFlags, goAnnotations and goHome.
 
    THE WIRING (docs/ROADMAP.md, E1). What five of those functions do came here, as the page wrote it; the page keeps
    goStudy(), startPlan(), startRun(), setExamDate() and clearFlags() as one line each. startChapter, startQuiz and the
@@ -94,6 +94,43 @@ function examLeft(S,kit){
   if(!S.examDate) return '';
   const n=FSRS.daysBetween(todayISO(),S.examDate);
   return n>1?`${n} days to your exam`:n===1?'Your exam is tomorrow':n===0?'Your exam is today':'Your exam date has passed';
+}
+
+/* THE QUESTIONS KEPT FOR THE END (src/core/heldback.js, issue #973). heldView(env) is what the card shows, worked out when
+   the screen is: where it stands, how many, when they open, and once they are sat, how they went (env.firsts(qs), the first
+   tries at those alone). heldHtml(view, kit) is the card, or nothing where too few are left to offer. */
+function heldView(env){
+  const HeldBack=root.HeldBack, S=env.S(), today=env.today(), state=HeldBack.state(S.held,S.examDate,today), left=root.StudyPlan.daysLeft(S.examDate,today);
+  if(state==='off'){
+    /* Offered while there is time for it to matter. */
+    if(left!=null&&left<=HeldBack.DAYS) return null;
+    const fresh=env.bank().filter(q=>!q.bad&&!env.seen(q.id)).length, n=Math.min(HeldBack.SIZE,Math.floor(fresh/3));
+    return n>=HeldBack.LEAST?{state,n}:null;
+  }
+  const n=S.held.ids.length;
+  return {state,n,opens:HeldBack.opensOn(S.examDate),score:state==='opened'?root.StudyPlan.overall(env.firsts(env.bank().filter(q=>S.held.ids.indexOf(q.id)>=0))):null};
+}
+function heldHtml(v,kit){
+  if(!v) return '';
+  const {e,icon}=kit, day=iso=>new Date(iso+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'long'});
+  const card=(title,sub,buttons)=>`<div class="feed-card flag-card held-card" id="heldCard" data-state="${v.state}" role="group" aria-label="Questions kept for the end">
+    <div class="fc-top"><span class="fc-badge">${icon('clock')} For the last month</span></div>
+    <div class="fc-title">${title}</div>
+    <div class="fc-sub">${sub}</div>${buttons}
+  </div>`;
+  const back=`<button class="flag-quiet" id="heldBack" type="button" data-action="letHeldIn">Put them back with the others</button>`;
+  if(v.state==='off') return card(`Keep ${v.n} questions unseen`,
+    'Once you have met every question, none of them can tell you how you would do on a new one. These are spread over the chapters and left out until a month before your exam.',
+    `<button class="flag-go" id="heldSet" type="button" data-action="holdBack">${icon('clock')}<span>Set ${v.n} aside</span></button>`);
+  if(v.state==='held') return card(`${v.n} questions kept for the end`,
+    v.opens?`They open on ${e(day(v.opens))}, a month before your exam.`:'Set your exam date above, and they open a month before it.',
+    `<button class="flag-quiet" id="heldSit" type="button" data-action="sitHeld">Sit them now instead</button>${back}`);
+  if(v.state==='ready') return card(`Your ${v.n} unseen questions are ready`,
+    'One timed block, with the answers at the end. Take it rested: they are new to you only once.',
+    `<button class="flag-go" id="heldSit" type="button" data-action="sitHeld">${icon('alarm')}<span>Sit them now</span></button>${back}`);
+  const s=v.score;
+  return s&&s.percent!=null?card(`${s.correct} of ${s.total} right, first time`,
+    `On the questions kept for the end. On others like them you would likely get ${s.lo}% to ${s.hi}%.`,''):'';
 }
 
 function screenHtml(S, CHAPTERS, CH_COLORS, kit){
@@ -244,13 +281,14 @@ function screenHtml(S, CHAPTERS, CH_COLORS, kit){
     <div class="feed">
       ${reviewCard}
       ${planCard}
+      ${heldHtml(kit.held,kit)}
       ${runCard}
       ${missCard}
       ${flagCard}
       ${annoCard}
       <button class="feed-card all-card" data-action="startAll">
         <div class="fc-top"><span class="fc-badge">Full bank</span></div>
-        <div class="fc-title">Shuffle all ${TOTAL_Q}</div>
+        <div class="fc-title">Shuffle all ${POOL.length}</div>
         <div class="fc-sub">Every chapter, random order</div>
         <div class="fc-cta">Start ${icon('arrow-right','icon-sm')}</div>
       </button>
@@ -324,5 +362,5 @@ function clearFlags(doc,env){
   const live=doc.getElementById('srLive'); if(live){ live.textContent=''; live.textContent='All flags cleared.'; }
 }
 
-root.StudyScreen = { screenHtml, arc, examLeftText: examLeft, runsState, runsNow, build, go, plan, run, examDate, clearFlags };
+root.StudyScreen = { screenHtml, heldView, heldHtml, arc, examLeftText: examLeft, runsState, runsNow, build, go, plan, run, examDate, clearFlags };
 })(typeof window !== 'undefined' ? window : this);

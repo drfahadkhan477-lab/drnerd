@@ -103,7 +103,7 @@ head('the files this suite reads');
  *
  * alert(), confirm() and prompt() stop the world. On an iPad in a ward round
  * that is a modal sheet over the question you were reading, styled by Safari
- * and not by this app. Four confirm() calls exist and are deliberate — each
+ * and not by this app. Seven confirm() calls exist and are deliberate — each
  * guards a destructive action that cannot be undone — and replacing them
  * needs a modal primitive with buttons, which this codebase does not have:
  * the only role="dialog" is the figure viewer, which has nothing to decide.
@@ -120,6 +120,8 @@ const KNOWN_DIALOGS = [
   ['src/app/memory.js', 'confirm', 'Delete this memory? Apex will stop knowing it.'],
   ['src/app/memory.js', 'confirm', 'Forget everything Apex knows about you? This cannot be undone.'],
   ['src/app/refs.js', 'confirm', 'Delete this reference note?'],
+  ['src/core/heldback.js', 'confirm', 'Sit them now? They can only be new to you once.'],
+  ['src/core/heldback.js', 'confirm', 'Put these questions back with the others? A new set can be chosen from what you have not met by then.'],
   ['src/app/stats.js', 'confirm', 'Reset all scores, the missed-question list, your spaced-repetition schedule, the exam date, and the question of the day?'],
   ['src/lab/ui.js', 'confirm', 'Forget everything the Practice Lab has recorded about you?'],
 ];
@@ -192,7 +194,7 @@ head('no native dialog arrives without being meant');
   const missing = pool.slice();
   ok('and every dialog on the list is still in the source — no stale exemption',
      missing.length === 0, missing.join(' | ') || 'none');
-  ok('the list has not quietly grown', KNOWN_DIALOGS.length === 5, `${KNOWN_DIALOGS.length} entries`);
+  ok('the list has not quietly grown', KNOWN_DIALOGS.length === 7, `${KNOWN_DIALOGS.length} entries`);
   /* alert() and prompt() have no entries at all, so any of either is new. */
   ok('there is no alert() anywhere', !found.some(f => f.kind === 'alert'),
      found.filter(f => f.kind === 'alert').map(f => f.file + ':' + f.line).join(', ') || 'none');

@@ -31,7 +31,7 @@ const { blankComments } = require('./_source.js');
 
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const ctx = {}; vm.createContext(ctx);
-for (const m of ['fsrs', 'mockexam', 'flagset', 'progressdata']) vm.runInContext(read('src/core/' + m + '.js'), ctx);
+for (const m of ['fsrs', 'mockexam', 'flagset', 'heldback', 'progressdata']) vm.runInContext(read('src/core/' + m + '.js'), ctx);
 const P = ctx.ProgressData;
 /* The module's sets are made in its own context, so they are of that context's Set, not this file's. */
 const CSet = vm.runInContext('Set', ctx);
@@ -69,6 +69,8 @@ head('a record the app wrote restores to the state the app keeps');
   ok('missed and flagged as sets, the exam date kept, focus mode a boolean, and not yet resumed', s.missed instanceof CSet && [...s.missed].join() === 'q2'
      && s.flagged instanceof CSet && [...s.flagged].join() === 'q1' && s.examDate === '2026-06-15' && s.focusMode === true && s.resumed === false, show(s));
   ok('the day each missed question was first right kept (src/core/weaklist.js)', show(s.missedRight) === show({ q2: '2026-03-07' }), show(s.missedRight));
+  const kept = { ids: ['q7', 'q8'], on: '2026-03-01', opened: null };
+  ok('questions kept for the end are restored, and a backup that says nothing of them leaves this device\'s', show((restore(Object.assign(copy(GOOD), { held: kept })).state || {}).held) === show(kept) && !('held' in (restore(copy(GOOD)).state || {})) && (restore(Object.assign(copy(GOOD), { held: null })).state || {}).held === null);
   const stale = restore(Object.assign(copy(GOOD), { missedRight: { q2: '2026-03-07', q9: '2026-03-01' } })).state || {};
   ok('and a day for a question no longer missed left out, not refused: an older copy of the app carries the map unread', show(stale.missedRight) === show({ q2: '2026-03-07' }), show(stale.missedRight));
   ok('the exam history kept', Array.isArray(s.mocks) && s.mocks.length === 1 && s.mocks[0].correct === 1, show(s.mocks));
@@ -113,13 +115,15 @@ head('a record the app never wrote is refused, whole, before anything is taken')
     bad('a theme that is not a string', r => { r.theme = 3; }),
     bad('a missed list holding a number', r => { r.missed = ['q2', 4]; }),
     bad('a missed question\'s right day that is no day on the calendar', r => { r.missedRight = { q2: '2026-02-30' }; }),
+    bad('questions kept for the end since a day that is none', r => { r.held = { ids: ['q7'], on: '2026-02-30', opened: null }; }),
+    bad('or kept twice', r => { r.held = { ids: ['q7', 'q7'], on: '2026-03-01', opened: null }; }),
     bad('right days that are a list, not a map', r => { r.missedRight = ['2026-03-07']; }),
     bad('an exam entry with more correct than answered', r => { r.exams[0].correct = 3; }),
     bad('a flag list that is not a list', r => { r.flagged = 'q1'; }),
   ];
   const let_in = cases.filter(([, r]) => !r.refused);
   ok('each of ' + cases.length + ' bad records is refused with an Error', let_in.length === 0, let_in.map(([l]) => l).join('; ') || 'all refused');
-  ok('and says which kind of thing was wrong', cases.every(([, r]) => /^Invalid (statistics|missed list|exam history|flagged list)\.$/.test(r.refused || '')),
+  ok('and says which kind of thing was wrong', cases.every(([, r]) => /^Invalid (statistics|missed list|held list|exam history|flagged list)\.$/.test(r.refused || '')),
      [...new Set(cases.map(([, r]) => r.refused))].join(' | '));
   const noLast = copy(GOOD); delete noLast.srs.q1.last;
   const kept = restore(noLast);
@@ -239,7 +243,7 @@ head('the page\'s names are the calls into this');
   const at = m => page.indexOf('@@SLOT[src:src/core/' + m + '.js]@@');
   const slot = at('progressdata');
   ok('the module is written into the page once, after FSRS, MockExam and FlagSet and above every name that calls it', slot >= 0
-     && page.indexOf('@@SLOT[src:src/core/progressdata.js]@@', slot + 1) < 0 && ['fsrs', 'mockexam', 'flagset'].every(m => at(m) >= 0 && at(m) < slot)
+     && page.indexOf('@@SLOT[src:src/core/progressdata.js]@@', slot + 1) < 0 && ['fsrs', 'mockexam', 'flagset', 'heldback'].every(m => at(m) >= 0 && at(m) < slot)
      && ['const statRecord=', 'function statEntryOk(', 'function usableStats(', 'function progressFromBackup(', 'function validExamDate('].every(t => page.indexOf(t) > slot),
      slot < 0 ? 'no slot' : 'slot at ' + slot);
 }
