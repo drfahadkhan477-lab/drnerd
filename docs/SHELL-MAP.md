@@ -546,7 +546,7 @@ Each `src:` or `app:` slot in the script, in order: the names it gives the scrip
 - `src/core/progressdata.js` — gives `ProgressData` — used by 11 items
 - `src/app/shared.js` — gives `Shared` — used by 9 items
 - `src/core/themes.js` — gives `Themes` — used by 10 items
-- `src/app/settings.js` — gives `SYSTOLE_SW_FAILED` `SettingsScreen` — used by 18 items
+- `src/app/settings.js` — gives `SYSTOLE_SW_FAILED` `SettingsScreen` — uses the shell's `BANK_INFO` — used by 18 items
 - `src/core/resume.js` — gives `Resume` — used by 6 items
 - `src/core/voicemode.js` — gives `VoiceMode` — used by 2 items
 - `src/app/voice.js` — gives `VoiceSession` — used by 4 items
