@@ -2,9 +2,10 @@
    apexcontract.js — the one shape a tutoring request and its reply take, whichever tutor answers: Gemini, Claude or the
    owner's own computer. docs/APEX-ARCHITECTURE.md is the whole of it, field by field.
 
-   NOTHING CALLS THIS YET. No page loads it and no request passes through it: today's requests are built where they were
-   (apexwire.js, geminiturn.js, apexclaude.js, tools/apex_local.js). It says what a shared context is, so that the
-   next step can hand one to either kind of tutor.
+   NO REQUEST PASSES THROUGH THIS YET. The page builds a context beside each turn (ApexContext.beside, apexcontext.js), checks it
+   here and uses nothing that comes back: today's requests are built where they were (apexwire.js, geminiturn.js,
+   apexclaude.js, tools/apex_local.js). It says what a shared context is, so that a later step can hand one to either
+   kind of tutor.
 
      validate(input)          → { ok, errors, value }   the context with its defaults filled in, a copy; null when it is refused
      outbound(input)          → { ok, errors, context, classes, withheld }   what of it the named provider may be given

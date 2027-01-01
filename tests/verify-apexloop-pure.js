@@ -352,6 +352,7 @@ head('the page\'s streamReply() hands run() its own state and parts');
     let asked = 0;
     Object.assign(ctx, {
       ApexWire: require('../src/core/apexwire.js').ApexWire, APEX_SHARING: { origin: () => null },
+      ApexContext: { beside: (q, h, explainOnly) => { used.push('beside:' + h.length + ':' + explainOnly); return { unused: true }; } }, APEX_CONTEXT_ENV: {},
       apexWire: h => { used.push('apexWire'); return h.slice(); },
       oneTurn: async (q, wire, extra, explainOnly) => { asked++; used.push('oneTurn:' + explainOnly); if (ctx.duringTurn && asked === 1) ctx.duringTurn();
         return asked === 1 ? { text: '', outcome: 'tool_calls', calls: [{ id: 'c1', name: 'search_question_bank', input: {} }] } : { text: 'ok', calls: [], outcome: 'answer' }; },
@@ -385,7 +386,7 @@ head('the page\'s streamReply() hands run() its own state and parts');
   ok('a part replaced while the turn runs is the part its next step uses', J(mid.used2) === '["runTool:replaced"]' && !mid.used.includes('runTool:first'), J({ replaced: mid.used2, first: mid.used.includes('runTool:first') }));
   ok('grounded mode is read from the page when the answer is cut, after the tool turned it on', used.includes('pushToolExchange:9500'), J(used.filter(u => /^pushToolExchange/.test(u))));
   ok('saves go to the page\'s CHATS under AI_CHAT', saved.length >= 2 && saved.every(([k, v]) => k === 'k' && v === ctx.CHATS), `${saved.length} saves`);
-  ok('every part was the page\'s, in the loop\'s order', J(used.filter(u => !/^pushToolExchange/.test(u))) === J(['apexWire', 'apexSetState:thinking', 'oneTurn:false', 'apexAway', 'buildAI:true', 'apexSetState:thinking', 'oneTurn:false', 'buildAI:false', 'apexSetState:idle', 'flushNav']), J(used));
+  ok('every part was the page\'s, in the loop\'s order, the shared context built once, as the thread is cut for the first request', J(used.filter(u => !/^pushToolExchange/.test(u))) === J(['beside:0:false', 'apexWire', 'apexSetState:thinking', 'oneTurn:false', 'apexAway', 'buildAI:true', 'apexSetState:thinking', 'oneTurn:false', 'buildAI:false', 'apexSetState:idle', 'flushNav']), J(used));
   const ex = pageWorld();
   await ex.streamReply(null, ex.CHATS.k, '', true);
   ok('explain-only, asked of the page\'s streamReply, is what the model is asked in', ex.used.filter(u => /^oneTurn:/.test(u))[0] === 'oneTurn:true', J(ex.used.filter(u => /^oneTurn:/.test(u))));

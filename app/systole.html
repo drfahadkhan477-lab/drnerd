@@ -653,13 +653,17 @@ function refFenceRoll(){ return Fence.roll(); }
 function refSafe(s){ return Fence.safe(s); }
 function refBlock(label,head,body){ return Fence.block(label,head,body); }
 /* What Apex is handed from the library with each question, grounded or open, is src/core/apexcontext.js, and since E1 part 7p
-   what it is told of the fellow and the question (aiCtx) and the instruction a turn carries (apexInstruction). */
+   what it is told of the fellow and the question (aiCtx) and the instruction a turn carries (apexInstruction). The shape a
+   context takes for either tutor is src/core/apexcontract.js: built and checked beside a request, and not used yet. */
+@@SLOT[src:src/core/apexcontract.js]@@
 @@SLOT[src:src/core/apexcontext.js]@@
 const APEX_CONTEXT_ENV={search:(t,o)=>search(t,o),refs:()=>REF,bank:()=>ALL_Q,fence:(l,h,b)=>refBlock(l,h,b),safe:t=>refSafe(t),
   clip:(t,n)=>clip(t,n),tok:t=>tok(t),grounded:()=>AI_GROUNDED,bankBy:()=>BANK_BY,ctxBudget:()=>CTX_BUDGET,
   Profile:()=>typeof Profile==='undefined'?undefined:Profile,Memory:()=>typeof Memory==='undefined'?undefined:Memory,
   NOTES:()=>typeof NOTES==='undefined'?undefined:NOTES,BANK:()=>BANK,AI:()=>AI,Vision:()=>Vision,figsHeld:q=>figsHeld(q),apexStanding:()=>apexStanding(),apexDid:q=>apexDid(q),
-  systemPrompt:()=>systemPrompt(),aiCtx:q=>aiCtx(q)};
+  systemPrompt:()=>systemPrompt(),aiCtx:q=>aiCtx(q),
+  origin:()=>APEX_SHARING.origin(),thread:h=>apexWire(ApexWire.history(h,APEX_SHARING.origin())),hits:()=>lastHits,record:()=>S,due:()=>dueQuestions().length,
+  daysLeft:()=>examDaysLeft(),standing:()=>apexStandingLines()};
 function groundedContext(userText,q,limit=6,budget=CTX_BUDGET*3,alreadySupplied){ return ApexContext.grounded(userText,q,limit,budget,{...APEX_CONTEXT_ENV,alreadySupplied}); }
 function retrievedContext(userText,q){ return ApexContext.retrieved(userText,q,APEX_CONTEXT_ENV); }
 function clip(s,n){ return TextKit.clip(s,n); }
@@ -1888,9 +1892,10 @@ function apexTrim(hist){ return ApexWire.trim(hist); }
 function streamReply(q,hist,extra,explainOnly=false){
   /* The loop is src/core/apexturn.js's run(); this hands it the turn's state and the page's parts, each
      looked up when the loop calls it, as the loop looked them up when it stood here. Not async: the
-     caller gets run()'s own promise, settling when the loop's did. */
+     caller gets run()'s own promise, settling when the loop's did. As the thread is cut for the request, the
+     shared context is built beside it and checked, and what comes back is dropped: the request does not read it. */
   return ApexTurn.run(APEX_TURN,{AbortController,groundedBudget:CTX_BUDGET*6,
-    wire:h=>apexWire(ApexWire.history(h,APEX_SHARING.origin())), oneTurn:(a,b,c,x)=>oneTurn(a,b,c,x), runTool:(n,i)=>runTool(n,i),
+    wire:h=>{ ApexContext.beside(q,h,explainOnly,APEX_CONTEXT_ENV); return apexWire(ApexWire.history(h,APEX_SHARING.origin())); }, oneTurn:(a,b,c,x)=>oneTurn(a,b,c,x), runTool:(n,i)=>runTool(n,i),
     exchange:(w,t,r)=>t.provider==='claude'?ApexClaude.exchange(w,t,r):pushToolExchange(w,t,r), grounded:()=>AI_GROUNDED, away:()=>apexAway(),
     save:()=>saveJSON(AI_CHAT,CHATS), render:()=>buildAI(), setState:s=>apexSetState(s), flush:()=>flushNav()},
     q,hist,extra,explainOnly);

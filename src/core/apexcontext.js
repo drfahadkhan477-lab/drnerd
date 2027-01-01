@@ -12,6 +12,9 @@
                                                  the search, their own notes lead the hits, and notes and related
                                                  questions are kept to the context budget; { text, hits }
 
+     shared(q, hist, explainOnly, env)           the shared context (apexcontract.js), read from the page's own state beside a
+     beside(q, hist, explainOnly, env)           request; and that context checked, with what of it the provider may be given
+
    env: search(), refs() (REF), bank() (ALL_Q), fence() (refBlock), safe() (refSafe), clip(), tok(), grounded()
    (AI_GROUNDED), bankBy() (BANK_BY) and ctxBudget() (CTX_BUDGET).
 
@@ -361,6 +364,57 @@ function instruction(q,extra,explainOnly,format,env){
   return format?format(prefix,context):prefix+context;
 }
 
-root.ApexContext = { grounded, readPassage, retrieved, system, ctx, instruction };
+/* THE SHARED CONTEXT, BESIDE A REQUEST (docs/APEX-ARCHITECTURE.md). shared() is the one function that builds it. The page calls
+   beside() as a turn cuts its thread and uses nothing it returns: the request is built where it always was, from the same state, and is
+   the same bytes with or without this. Nothing here is kept, logged or shown, and a throw costs the context and never the turn.
+
+   It holds what this turn's first request tells of the thread, the fellow and the sources, and no more: the window of the thread,
+   the memories that fit the prompt, the figures Profile states, and the rows ApexTurn keeps with the answer. A later step of the turn
+   adds the model's calls and the tools' answers, which the contract has no part for. sharing repeats ApexSharing's live approval,
+   whose words cover the notes, memory and study progress. With none the thread is empty and there is no provider, so outbound()
+   gives nothing. It is a reading of that approval and never one itself.
+
+   env, beside what ctx() is lent: origin() ApexSharing's live label, thread(hist) the window a request carries, hits() what
+   retrieval put in front of Apex, record() S, due() how many cards are due, daysLeft() to the exam, standing() ApexSignals' lines. */
+function source(h){
+  const note=h.kind==='r', row={kind:h.kind,id:h.id,label:String(note?h.title||'Untitled note':h.ch+' · '+h.n).slice(0,160)};
+  if(note&&typeof h.publication==='string'&&typeof h.attribution==='string'){
+    row.publication=h.publication.slice(0,160); row.attribution=h.attribution.slice(0,7);
+  }
+  if(note&&typeof h.passage==='string'&&h.passage) row.passage=h.passage.slice(0,80);
+  row.clipped=h.clipped===true;
+  return row;
+}
+// Only what the prompt says of them. build() leaves out what does not fit,
+// and tags each line it keeps with the memory's id.
+function remembered(memory){
+  const told=memory?memory.build():'';
+  return told?memory.all().filter(m=>told.includes('['+m.id+']')).map(m=>({kind:m.kind,text:m.text,said:m.said===true})):[];
+}
+const orNull=o=>Object.keys(o).length?o:null;
+function shared(q,hist,explainOnly,env){
+  const origin=env.origin(), label=()=>({provider:origin.provider,route:origin.route,grounded:origin.grounded});
+  const learner={}, performance={}, S=env.record(), profile=env.Profile();
+  const days=env.daysLeft(), memories=remembered(env.Memory()), due=env.due(), standing=env.standing();
+  const weak=profile?profile.weakChapters(6,3):[];
+  if(Number.isInteger(days)&&days>=0&&days<=730) learner.examDaysLeft=days;
+  if(memories.length) learner.memories=memories;
+  if(profile&&S.sessionTotal>=5){ performance.answered=S.sessionTotal; performance.correct=S.sessionCorrect||0; }
+  if(profile&&due>0) performance.due=due;
+  if(weak.length) performance.weakChapters=weak;
+  if(standing.length) performance.standing=standing;
+  return {
+    mode:explainOnly?'explain':'tutor', grounded:env.grounded(),
+    conversation:{id:q?q.id:null,messages:env.thread(hist).map(m=>({role:m.role,content:m.content,...(origin?{apexOrigin:label()}:{})}))},
+    learner:orNull(learner), performance:orNull(performance), evidence:(env.hits()||[]).map(source),
+    provider:origin?{id:origin.provider,route:origin.route}:null,
+    sharing:origin?{external:true,classes:root.ApexContract.CLASSES.slice(),learner:true,performance:true}:null
+  };
+}
+function beside(q,hist,explainOnly,env){
+  try{ return root.ApexContract.outbound(shared(q,hist,explainOnly,env)); }catch(_){ return null; }
+}
+
+root.ApexContext = { grounded, readPassage, retrieved, system, ctx, instruction, shared, beside };
 
 })(typeof window !== 'undefined' ? window : this);
