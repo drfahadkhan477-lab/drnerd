@@ -1,4 +1,6 @@
 # Getting Systole onto an iPad, in Safari
+For private Pages guests, follow [the controlled update](CONTROLLED-UPDATE.md). The private Worker now serves an online quiz separately. Offline instructions below apply to the owner.
+
 
 The short version: **iOS and iPadOS Safari cannot open a local HTML file.** Not
 from Files, not from iCloud Drive, not by typing a `file://` URL — Apple removed

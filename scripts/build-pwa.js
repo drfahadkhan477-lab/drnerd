@@ -1558,14 +1558,14 @@ if (PUBLIC) step('ship no Worker, and the header policy as _headers', () => {
 });
 else step('ship the Worker that holds the Gemini key', () => {
   if (!fs.existsSync(WORKER_SRC)) throw new Error('src/worker/apex.js is missing');
-  const src = fs.readFileSync(WORKER_SRC, 'utf8');
+  const src = require('./private-worker')();
   if (!/env\.ASSETS\.fetch/.test(src)) {
     throw new Error('the Worker has no ASSETS passthrough — that would 404 the whole site');
   }
   /* The Worker owns every request, so it — not dist/_headers, which Pages
      ignores whenever a _worker.js exists — is what actually sets the policy on
      the deployed site. Asserted rather than substituted: this file ships and is
-     imported verbatim, and a placeholder left unreplaced would be a valid
+     wrapped with the private access gate, and a placeholder left unreplaced would be a valid
      worker serving an inert policy. Drift fails the build here. */
   if (!src.includes(CSP.HEADER_POLICY)) {
     throw new Error('the Worker\'s Content-Security-Policy no longer matches scripts/csp.js\n' +

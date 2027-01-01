@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Systole · Quiz</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<style nonce="DEMO_NONCE">
+*{box-sizing:border-box}body{background:#f3f6f6;color:#15323b;font:17px/1.55 system-ui;margin:0}
+header{background:#10333b;color:white;padding:18px 6%;font-weight:700;font-size:22px}
+small{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#537079}
+header small{float:right;color:#97e3d1;margin-top:8px}
+main{max-width:740px;margin:32px auto;padding:0 18px}
+section{background:white;border:1px solid #d7e3e3;border-radius:18px;padding:24px;margin-bottom:18px}
+h1{font-size:26px;line-height:1.25;margin:10px 0 18px}p{white-space:pre-wrap}
+button,select,a{display:block;margin:10px 0;border:1px solid #bdd4d1;background:white;color:#125d59;
+padding:13px 16px;font:inherit;border-radius:12px;text-align:left;width:100%;cursor:pointer}
+.primary{background:#09695f;color:white}button:disabled{opacity:.65;cursor:default}
+img{max-width:100%;display:block;margin:14px auto}button:focus-visible{outline:3px solid #e2a337}
+</style>
+<header>Systole <small>Quiz demo</small></header>
+<main aria-live="polite"><section>Checking your sign-in and updating Systole…</section></main>
+<script nonce="DEMO_NONCE">
+'use strict';
+const main=document.querySelector('main'), edition='quiz-2', prefix='systole.quiz2.';
+let ready=false, generation=0, rows=[], deck=[], cursor=0, score=0, urls=[], progress;
+function read(key, fallback) { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; }
+function add(parent,tag,text,cls) {
+  const el=document.createElement(tag);
+  el.textContent=text || '';
+  if(cls) el.className=cls;
+  parent.appendChild(el);
+  return el;
+}
+function section() {
+  generation++;
+  urls.forEach(url=>URL.revokeObjectURL(url)); urls=[];
+  main.textContent='';
+  return add(main,'section');
+}
+function button(parent,title,action,cls) {
+  const b=add(parent,'button',title,cls);
+  b.onclick=()=>Promise.resolve().then(action).catch(lock);
+  return b;
+}
+function lock() {
+  ready=false;
+  const card=section();
+  add(card,'h1','Reconnect to continue');
+  add(card,'p','Check your connection and sign in again to get the current quiz. If the update cannot finish, contact the owner. Keep your site data.');
+  const a=add(card,'a','Update and sign in','primary');
+  a.href='/?signin=update-v2';
+}
+async function call(path,params,installation) {
+  const headers={'X-Systole-Edition':edition};
+  if(installation) headers['X-Installation']=installation;
+  const res=await fetch('/api/session/'+path+'?signin=verify&'+new URLSearchParams(params),{
+    method:path==='status'?'GET':'POST',headers,cache:'no-store',redirect:'error',credentials:'same-origin'
+  });
+  if(!res.ok) throw Error('Verification failed');
+  if(params && params.figure!==undefined) {
+    if(!/^image\//.test(res.headers.get('Content-Type'))) throw Error('Figure unavailable');
+    return res.blob();
+  }
+  return res.json();
+}
+async function verify() {
+  const status=await call('status');
+  if(status.role!=='guest'||status.edition!==edition) throw Error('Update required');
+}
+async function checkWorker() {
+  const sw=navigator.serviceWorker;
+  const reg=await sw.register('/sw.js',{updateViaCache:'none'});
+  await reg.update();
+  for(let i=0;i<30;i++){
+    if(sw.controller && await new Promise(resolve=>{
+      const ch=new MessageChannel();
+      const end=ok=>{ch.port1.close();resolve(ok);};
+      const timer=setTimeout(()=>end(false),300);
+      ch.port1.onmessage=e=>{clearTimeout(timer);end(e.data===edition);};
+      sw.controller.postMessage('edition',[ch.port2]);
+    })) return;
+    await new Promise(resolve=>setTimeout(resolve,200));
+  }
+  throw Error('Worker pending');
+}
+async function start() {
+  await verify();
+  await checkWorker();
+  await verify();
+  rows=await call('quiz');
+  if(!Array.isArray(rows)||!rows.length) throw Error('No questions');
+  const old=read('accsap12.v2',{});
+  progress=read(prefix+'progress',{flagged:old.flagged||[],missed:old.missed||[],attempts:0,right:0});
+  localStorage.setItem(prefix+'progress',JSON.stringify(progress));
+  const id=localStorage.getItem(prefix+'id')||crypto.randomUUID();
+  localStorage.setItem(prefix+'id',id);
+  // Only retire the service worker's shipped assets. No database deletion.
+  const owned=k=>/^accsap-(shell|content|figs)-/.test(k);
+  await Promise.all((await caches.keys()).filter(owned).map(k=>caches.delete(k)));
+  if((await caches.keys()).some(owned)) throw Error('Close older tabs');
+  const receipt=await call('installed',{},id);
+  if(receipt.edition!==edition || !navigator.onLine) throw Error('Update pending');
+  ready=true;
+  home();
+}
+function home() {
+  const card=section();
+  add(card,'small','Online · Quiz 2');
+  add(card,'h1','Practice questions');
+  add(card,'p',progress.right+' correct in '+progress.attempts+' attempts since updating');
+  const select=add(card,'select');
+  select.setAttribute('aria-label','Chapter');
+  add(select,'option','All chapters').value='';
+  for(const ch of new Set(rows.map(r=>r.ch))) add(select,'option',ch).value=ch;
+  function begin(list) {
+    deck=list;cursor=0;score=0;
+    return question();
+  }
+  button(card,'Start quiz',()=>begin(rows.filter(r=>!select.value||r.ch===select.value)),'primary');
+  for(const key of ['flagged','missed']) {
+    const list=rows.filter(r=>progress[key].includes(r.id));
+    button(card,(key==='flagged'?'Flagged':'Missed')+' · '+list.length,()=>begin(list)).disabled=!list.length;
+  }
+  const other=add(main,'section');
+  add(other,'small','Full version');
+  for(const [name,copy] of Object.entries({
+    'Echo Studio':'Explore echocardiography cases and measurements.',
+    'Labs':'Practice with interactive clinical tools.',
+    'Sessions':'Plan a timed study session.',
+    'Reference library':'Browse illustrated reference notes.',
+    'Review queue':'Schedule spaced reviews.',
+    'Apex AI':'Discuss a question with the tutor.',
+    'Daily pearls':'Read a short teaching point each day.',
+    'Offline study':'Save a study bank on this device.'
+  })) button(other,'🔒 '+name,()=>{
+    const preview=section();add(preview,'small','Full version only');
+    add(preview,'h1',name);add(preview,'p',copy);button(preview,'Back to quiz',home);
+  });
+}
+function toggle(key,id,on) {
+  const ids=new Set(progress[key]);
+  if(on) ids.add(id); else ids.delete(id);
+  progress[key]=Array.from(ids);
+  localStorage.setItem(prefix+'progress',JSON.stringify(progress));
+}
+async function question(choice) {
+  const card=section(), token=generation;
+  add(card,'small','Question '+(cursor+1)+' of '+deck.length);
+  const params={id:deck[cursor].id};
+  if(choice!==undefined) params.choice=choice;
+  const q=await call('quiz',params);
+  if(!ready||token!==generation) return;
+  add(card,'h1',q.ch);add(card,'p',q.s);
+  if(q.flag) add(card,'p',q.flag);
+  for(const figure of q.figures) {
+    const blob=await call('quiz',{...params,figure});
+    if(!ready||token!==generation) return;
+    const url=URL.createObjectURL(blob);urls.push(url);
+    const img=add(card,'img');img.src=url;img.alt='Figure '+(figure+1);
+  }
+  const answered=choice!==undefined;
+  q.o.forEach((text,i)=>{
+    const label=String.fromCharCode(65+i)+'. '+text;
+    button(card,label,()=>question(i),i===q.ci?'primary':'').disabled=answered;
+  });
+  const flagged=()=>progress.flagged.includes(q.id);
+  const flag=button(card,'',()=>{toggle('flagged',q.id,!flagged());labelFlag();});
+  function labelFlag(){flag.textContent=flagged()?'Remove flag':'Flag question';}
+  labelFlag();
+  if(answered) {
+    const right=choice===q.ci;
+    progress.attempts++;
+    if(right){score++;progress.right++;}
+    toggle('missed',q.id,!right);
+    add(card,'h2',right?'Correct':'Correct answer · '+String.fromCharCode(65+q.ci));
+    add(card,'p',q.ex);
+    if(cursor+1<deck.length) button(card,'Next question',()=>{cursor++;return question();},'primary');
+    else add(card,'p','Result · '+score+' of '+deck.length);
+  }
+  button(card,'Back to quiz',home);
+}
+function recheck(){if(ready) verify().catch(lock);}
+window.addEventListener('offline',lock);
+window.addEventListener('online',recheck);
+window.addEventListener('focus',recheck);
+window.addEventListener('pageshow',e=>{if(e.persisted) location.reload();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) recheck();});
+setInterval(recheck,300000);
+start().catch(lock);
+</script></html>
