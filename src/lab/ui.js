@@ -200,6 +200,11 @@ function chestSvg(areaId) {
   return s + '</svg>';
 }
 
+/* ── the Circuit (src/lab/circuitui.js): its own screens, in the Lab's element ── */
+const CU = window.CircuitUI.create({ root: () => root, esc, kept, topbar, banner, LIVE: '<div id="plab-live" class="plab-sr" aria-live="polite"></div>', drawStrip, drawTracing, audio: context, say,
+  show: () => show('circuit'), today, examDate: () => examDate });
+function circuit() { root.innerHTML = CU.html(); }
+
 /* ── screens ─────────────────────────────────────────────────────────── */
 const LIVE = '<div id="plab-live" class="plab-sr" aria-live="polite"></div>';
 function banner() {
@@ -220,7 +225,7 @@ function home() {
   root.innerHTML = `<button class="plab-back" type="button" data-act="leave">${ARROW} Labs</button><div class="plab-head"><header class="plab-pagehead"><span class="plab-eyebrow">Labs</span><h1 class="plab-title-h">Practice Lab</h1><p class="plab-sub">Heart sounds, pressure tracings and ECG strips: practise recognising what you will be shown. It remembers what you get wrong and brings it back.</p></header></div>${banner()}` +
     `<div class="plab-card"><div class="plab-stats"><div class="plab-stat"><b>${sum.streak}</b><span>day streak</span></div><div class="plab-stat"><b>${sum.today}</b><span>answered today</span></div>` +
     `<div class="plab-stat"><b>${sum.accuracy == null ? '–' : Math.round(sum.accuracy * 100) + '%'}</b><span>right, all time</span></div><div class="plab-stat"><b>${sum.due}</b><span>due for review</span></div></div></div>` +
-    `<div class="plab-tiles">${tiles}</div>` +
+    `<div class="plab-tiles">${CU.tile()}${tiles}</div>` +
     `<footer class="plab-foot plab-small plab-muted"><p>Heart sounds are low-pitched: headphones make a real difference. Everything stays on this device. The teaching points were written for this app and have not been reviewed by a clinician: check anything you will rely on against your own sources.</p>` +
     `<button class="plab-btn" data-act="reset">Reset my progress</button></footer>${LIVE}`;
 }
@@ -285,6 +290,7 @@ function explore() {
 
 /* ── paint what needs layout, after the DOM is there ─────────────────── */
 function paint() {
+  if (L.screen === 'circuit') { CU.paint(); return; }
   const c = $('canvas.plab-view'); if (!c) return;
   if (L.screen === 'drill' && L.stim) {
     const done = L.picked != null;
@@ -302,7 +308,8 @@ function paint() {
 function show(screen, keepSound, keepScroll) {
   if (!root) return;
   if (!keepSound) stop();
-  L.screen = screen; ({ home, drill, explore })[screen](); paint();
+  if (L.screen === 'circuit' && screen !== 'circuit') CU.leave();
+  L.screen = screen; ({ home, drill, explore, circuit })[screen](); paint();
   const b = $('[data-act="play"]'); if (b && L.playing) { b.setAttribute('aria-pressed', 'true'); b.innerHTML = STOP; }
   const h = $('h1, h2'); if (h) h.setAttribute('tabindex', '-1');
   if (keepScroll) return;
@@ -345,6 +352,8 @@ function onClick(e) {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled || !root || !root.contains(b)) return;
   const act = b.dataset.act;
   if (act === 'home') show('home');
+  else if (act === 'circuit') show('circuit');
+  else if (act.slice(0, 2) === 'c-') CU.act(act, b);
   else if (act === 'leave') { if (typeof window.goLabs === 'function') window.goLabs(); }
   else if (act === 'open') { L.kind = b.dataset.kind; L.session = { n: 0, c: 0 }; nextQuestion(); }
   else if (act === 'answer') answer(b.dataset.id);
@@ -353,11 +362,12 @@ function onClick(e) {
   else if (act === 'explore') { if (b.dataset.item) L.ex = b.dataset.item; show('explore'); }
   else if (act === 'reset') { if (window.confirm('Forget everything the Practice Lab has recorded about you?')) { kept.set(LP.empty()); show('home'); } }
 }
-function onChange(e) { if (e.target.id === 'plab-pick') { L.ex = e.target.value; show('explore'); const s = $('#plab-pick'); if (s) s.focus(); } }
+function onChange(e) { if (L.screen === 'circuit') { CU.change(e.target); return; } if (e.target.id === 'plab-pick') { L.ex = e.target.value; show('explore'); const s = $('#plab-pick'); if (s) s.focus(); } }
 /* One listener for the page, answering only while the Lab is on screen: the quiz's own keys (A to E, F) are Systole's,
    and Systole's handler leaves every screen but the quiz and a mock block alone. */
 document.addEventListener('keydown', e => {
   if (!root || !root.isConnected) return;
+  if (L.screen === 'circuit' && CU.key(e)) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (/^(SELECT|TEXTAREA|INPUT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
   if (e.target.closest && e.target.closest('#ai')) return;   // typing to Apex is not a key for the drill
@@ -373,7 +383,7 @@ window.addEventListener('resize', () => { clearTimeout(resizing); resizing = set
 /* Systole's side. mount() is called after every draw of the Practice Lab screen, with the element it drew: a first visit
    opens on the Lab's home, a redraw of the same screen (the theme changed, Apex opened) puts back where the Lab was and
    leaves a heart sound playing. unmount() is called when any other screen is drawn, and stops the sound. */
-function mount(el, scheduledExam) {
+function mount(el, scheduledExam, want) {
   if (!el) return;
   examDate = scheduledExam;
   const again = !!root;
@@ -381,12 +391,13 @@ function mount(el, scheduledExam) {
     root = el;
     el.addEventListener('click', onClick);
     el.addEventListener('change', onChange);
+    el.addEventListener('input', e => { if (L.screen === 'circuit') CU.input(e.target); });
   }
-  show(again ? L.screen : 'home', again, again);
+  show(want || (again ? L.screen : 'home'), again, again && !want);
 }
-function unmount() { if (!root) return; stop(); root = null; }   // the next mount opens on the Lab's home
+function unmount() { if (!root) return; stop(); CU.leave(); root = null; }   // the next mount opens on the Lab's home
 window.LabUI = { mount, unmount };
 
 /* What a test may read: where the Lab is, and what it is asking. Nothing here changes anything. */
-window.__lab = { state: () => ({ screen: L.screen, kind: L.kind, item: L.item && L.item.id, options: L.options.slice(), picked: L.picked, session: Object.assign({}, L.session), saveFailed: !kept.kept(), mounted: !!root }), progress: () => JSON.parse(JSON.stringify(kept.get())) };
+window.__lab = { state: () => ({ screen: L.screen, kind: L.kind, item: L.item && L.item.id, options: L.options.slice(), picked: L.picked, session: Object.assign({}, L.session), saveFailed: !kept.kept(), mounted: !!root, circuit: CU.state() }), progress: () => JSON.parse(JSON.stringify(kept.get())) };
 })();

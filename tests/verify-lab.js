@@ -206,7 +206,7 @@ const pixels = () => {
 
   head('home: three drills and the heart map, each with its true count');
   {
-    const counts = await p.evaluate(() => ({ items: Object.fromEntries(Object.entries(window.LabItems.ITEMS).map(([k, v]) => [k, v.length])), tiles: Array.from(document.querySelectorAll('.plab-tile')).map(t => t.innerText) }));
+    const counts = await p.evaluate(() => ({ items: Object.fromEntries(Object.entries(window.LabItems.ITEMS).map(([k, v]) => [k, v.length])), tiles: Array.from(document.querySelectorAll('.plab-tile:not([data-act="circuit"])')).map(t => t.innerText) }));
     ok('there are three drill tiles and the heart map', counts.tiles.length === 4, counts.tiles.map(t => t.split('\n')[0]).join(' | '));
     ok('each drill tile says how many items it has, and the number is the number there are', ['sounds', 'tracings', 'strips'].every((k, i) => counts.tiles[i].includes('0 of ' + counts.items[k] + ' seen')) && counts.items.sounds === 12 && counts.items.strips === 27, JSON.stringify(counts.items));
     ok('and the heart map tile counts its conditions', /24 conditions/.test(counts.tiles[3]));
@@ -415,6 +415,35 @@ const pixels = () => {
     await p.keyboard.press('Escape');
     ok('Escape goes home', (await state(p)).screen === 'home');
     ok('and the session\'s count was kept to what was answered', a1.session.n === 1 && q3.session.n === 2, JSON.stringify(q3.session));
+  }
+
+  /* ── the Circuit ───────────────────────────────────────────────────── */
+  head('the Circuit: ten stations, drawn, answered, marked and told (src/lab/circuitui.js)');
+  {
+    const at = async () => (await state(p)).circuit, before = await p.evaluate(() => Object.keys(window.__lab.progress().cards).length);
+    await p.evaluate(() => goPractice('circuit')); await p.waitForSelector('[data-act="c-start"]');
+    await p.click('[data-act="c-start"]'); await p.waitForSelector('#plab-said', { timeout: 20000 });
+    ok('started, the first station is up with its two minutes and the caret in the answer', (d => d.phase === 'sit' && d.i === 0 && d.left > 110000)(await at()) && await p.evaluate(() => document.activeElement.id === 'plab-said'));
+    const seen = [], blank = [], wide = [];
+    for (let i = 0; i < 10; i++) {
+      const s = await at(); seen.push(s.id);
+      if (s.id.startsWith('echo:')) await p.waitForSelector('#plab-heart canvas', { timeout: 20000 });
+      await p.waitForTimeout(s.id.startsWith('echo:') ? 700 : 60);
+      const drawn = await p.evaluate(() => { const c = document.querySelector('.plab-pic canvas'), g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data, tones = new Set(); for (let k = 0; k < d.length; k += 4 * 97) tones.add(d[k] + ',' + d[k + 1] + ',' + d[k + 2] + ',' + d[k + 3]); return { tones: tones.size, over: document.documentElement.scrollWidth - innerWidth }; });
+      if (drawn.tones < 4) blank.push(s.id); if (drawn.over > 1) wide.push(s.id);
+      await p.fill('#plab-said', 'Station ' + (i + 1)); await p.click('[data-act="c-next"]');
+    }
+    ok('ten stations, no two the same, each with its picture drawn', new Set(seen).size === 10 && blank.length === 0, blank.join());
+    ok('and none wider than the screen', wide.length === 0, wide.join());
+    ok('then the marking, from the first, with what was written there', (await at()).phase === 'mark' && /Station 1/.test(await text(p, '.plab-answer')));
+    await p.evaluate(() => goHome()); await p.evaluate(() => goPractice('circuit'));
+    ok('left half way, it is offered again', /waiting to be marked/.test(await text(p, '#plabRoot')));
+    await p.click('[data-act="c-resume"]');
+    for (let i = 0; i < 10; i++) { await p.locator('[data-mark]').first().check(); await p.click('[data-act="c-on"]'); }
+    const told = await text(p, '#plabRoot'), kept = await p.evaluate(() => window.__lab.progress());
+    ok('the end says what was named and what was missed, and the result is kept', /You named 0 of 10/.test(told) && /You lost most on/.test(told) && kept.circuit === null && kept.circuits.length === 1 && Object.keys(kept.cards).length >= before);
+    await p.click('[data-act="c-door"]'); await p.click('[data-act="home"]');
+    ok('and the Lab\'s home remembers it', /Last time: named 0 of 10/.test(await text(p, '[data-act="circuit"]')));
   }
 
   /* ── show on the heart ─────────────────────────────────────────────── */

@@ -126,6 +126,16 @@ function voiceHtml(kit){
   </div>`:'';
 }
 
+/* The Circuit is the Practice Lab's (src/lab/circuitui.js): this is its door from here. */
+function circuitHtml({icon}){
+  return `<div class="feed-card circuit-card" id="circuitCard" role="group" aria-label="The Circuit">
+    <div class="fc-top"><span class="fc-badge">${icon('clock')} The Circuit</span></div>
+    <div class="fc-title">Ten stations, two minutes each, and a bell</div>
+    <div class="fc-sub">Echo, ECG and pressure tracings with nothing to choose from. Say what you see, then mark yourself against the scheme.</div>
+    <button class="mock-go" id="circuitGo" type="button" data-action="goCircuit">${icon('play')}<span>Go to the stations</span></button>
+  </div>`;
+}
+
 function screenHtml(S, CHAPTERS, kit){
   const {icon}=kit;
   const mockCard=()=>mockCardHtml(S,CHAPTERS,kit), voiceCardHtml=()=>voiceHtml(kit);
@@ -133,8 +143,8 @@ function screenHtml(S, CHAPTERS, kit){
     <button class="btn sb-back" type="button" data-action="goLabs">${icon('arrow-left','icon-sm')} Labs</button>
     <header class="page-head"><span class="page-eyebrow">${icon('alarm','icon-sm')} Sessions</span>
       <h1 class="page-title">Practise under pressure</h1>
-      <p class="page-sub">A timed block like the real exam, or ten questions answered out loud.</p></header>
-    <div class="feed sessions-feed">${mockCard()}${voiceCardHtml()}</div></div>`;
+      <p class="page-sub">A timed block of questions, a circuit of stations, or ten questions answered out loud.</p></header>
+    <div class="feed sessions-feed">${mockCard()}${circuitHtml(kit)}${voiceCardHtml()}</div></div>`;
 }
 
 /* The wiring. One timer for the armed discard, as the page had: arming again clears the one before it. */

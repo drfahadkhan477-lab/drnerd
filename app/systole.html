@@ -703,8 +703,11 @@ function refImportText(){ return RefImporter.pick(REF_IMPORTER_ENV); }
 @@SLOT[src:src/lab/strips.js]@@
 @@SLOT[src:src/lab/heartmap.js]@@
 @@SLOT[src:src/lab/drill.js]@@
+@@SLOT[src:src/lab/stations.js]@@
+@@SLOT[src:src/lab/circuit.js]@@
 @@SLOT[src:src/lab/progress.js]@@
 @@SLOT[src:src/lab/items.js]@@
+@@SLOT[src:src/lab/circuitui.js]@@
 @@SLOT[src:src/lab/ui.js]@@
 @@SLOT[src:src/core/blueprint.js]@@
 @@SLOT[src:src/core/studyplan.js]@@
@@ -956,7 +959,7 @@ const PRACTICE_ENV={
 };
 function buildPractice(){ return PracticeScreen.screenHtml(); }
 function mountPractice(){ PracticeScreen.mount(PRACTICE_ENV); }
-function goPractice(){ PracticeScreen.goPractice(GO_ENV); }
+function goPractice(to){ PracticeScreen.goPractice(GO_ENV,to); }
 
 /* ═══════════ Apex agent — client-side tool loop ═══════════ */
 'use strict';
@@ -2565,6 +2568,7 @@ const ACTIONS={
   openHeart:()=>openHeart(),
   echoBack:()=>echoBack(),
   goPractice:()=>goPractice(),
+  goCircuit:()=>goPractice('circuit'),
   openSearch:()=>openSearch(),
   goStats:()=>goStats(),
   goMemory:()=>goMemory(),
