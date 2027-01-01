@@ -205,7 +205,28 @@ Said to look like: Left Bundle Branch Block, Idioventricular Escape.
 
 ## The Circuit's forty-four mark schemes (`src/lab/stations.js`)
 
-The cut-offs for the valves, hypertrophic cardiomyopathy and the prosthesis are those read for the hearts above, where the heart is there. Everything else is general teaching, with no source read: drugs, doses and times above all. Please check each against the guideline you use.
+Nothing here has been reviewed by a clinician. Where a point gives a number, this is what it was held against, on open pages read on
+2 January 2027. The guidelines themselves were not all open, so some rows rest on a page that reports one.
+
+| Point | Number | Held against |
+| --- | --- | --- |
+| Valves, prosthesis, pulmonary valve | as written | The sources named for the same heart above; echopedia's grading table for pulmonic stenosis over 4 m/s and 64 mmHg |
+| Tricuspid stenosis | mean gradient 5 mmHg | echopedia, from the EAE/ASE recommendations |
+| Hypertrophic cardiomyopathy | 15 mm, 13 in a relative; 30 and 50 mmHg | Review PMC12442803 |
+| Tamponade | inflow falls 30%; paradox over 10 mmHg | UT Health San Antonio, cardiac tamponade. First written as a quarter: corrected |
+| Constriction | medial e′ of 8 cm/s or more | Review PMC10936705, which quotes ASE 2016 at over 8 and the Mayo study at 9 |
+| Acute right ventricular strain | gradient over 60 mmHg is older disease | Only half read: PMC8033646 defines the 60/60 sign as under 60. The rest is inference |
+| Ventricular fibrillation | adrenaline every 3 to 5 minutes; amiodarone 300 mg after the third shock | Resuscitation Council UK 2025 |
+| Supraventricular tachycardia | adenosine 6 mg, then 12 | AHA 2025; Resuscitation Council UK 2026, which adds 18 and "if no pre-excitation": added. Asthma: no source read |
+| Torsades | magnesium sulfate 2 g | Merck Manual; Resuscitation Council UK gives the same dose as 8 mmol over 10 minutes |
+| Torsades | potassium between 4.5 and 5 | No source read |
+| Long QT | 480 ms; over 500 | Review PMC9833360 for 480. Most risk over 500: no source read |
+| STEMI | angioplasty within 120 minutes; fibrinolysis within 10 | ESC 2017, as a page quotes it. Check against ESC 2023 |
+| Left bundle branch block | 35% or less, sinus rhythm, best at 150 ms | ESC 2021, in review PMC9366342 |
+| Frequent ectopics | about one beat in ten | ESC 2022, in the ACC's key points |
+| Heart failure | the four drugs | Review PMC10242575. The defibrillator's three months: no source read |
+
+Every other point is general teaching, with no source read.
 
 ### A normal heart (echo)
 
@@ -342,7 +363,7 @@ The cut-offs for the valves, hypertrophic cardiomyopathy and the prosthesis are 
 - [ ] Fluid all round the heart
 - [ ] The right atrium caves in, then the right ventricle in diastole, and the vena cava is full and does not narrow
 - [ ] Cardiac tamponade
-- [ ] Mitral inflow that falls by more than a quarter as they breathe in, and a pulsus paradoxus over 10 mmHg
+- [ ] Mitral inflow that falls by 30% or more as they breathe in, and a pulsus paradoxus over 10 mmHg
 - [ ] Drain it now, guided by echo, and send the fluid
 - [ ] Fluids while you prepare. Avoid diuretics, vasodilators and, if you can, ventilation
 
@@ -429,7 +450,7 @@ The cut-offs for the valves, hypertrophic cardiomyopathy and the prosthesis are 
 - [ ] Regular, narrow complexes at about 190, with no clear P waves
 - [ ] Supraventricular tachycardia, most often AV nodal re-entry
 - [ ] A modified Valsalva manoeuvre first
-- [ ] Then adenosine, fast, into a large vein: 6 mg, then 12. Not in severe asthma
+- [ ] Then adenosine, fast, into a large vein: 6 mg, then 12. Not with pre-excitation, nor in severe asthma
 - [ ] Synchronised cardioversion if the pressure falls. Offer ablation if it returns
 
 ### Ventricular tachycardia (ECG)
