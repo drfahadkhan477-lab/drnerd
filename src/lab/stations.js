@@ -123,7 +123,7 @@ const STATIONS = [
     ['seen', 'Fluid all round the heart'],
     ['seen', 'The right atrium caves in, then the right ventricle in diastole, and the vena cava is full and does not narrow'],
     ['named', 'Cardiac tamponade'],
-    ['why', 'Mitral inflow that falls by more than a quarter as they breathe in, and a pulsus paradoxus over 10 mmHg'],
+    ['why', 'Mitral inflow that falls by 30% or more as they breathe in, and a pulsus paradoxus over 10 mmHg'],
     ['next', 'Drain it now, guided by echo, and send the fluid'],
     ['next', 'Fluids while you prepare. Avoid diuretics, vasodilators and, if you can, ventilation'],
   ], [c('a4c'), c('ivc'), c('a4c', 'doppler', 'inflow')]),
@@ -188,7 +188,7 @@ const STATIONS = [
     ['seen', 'Regular, narrow complexes at about 190, with no clear P waves'],
     ['named', 'Supraventricular tachycardia, most often AV nodal re-entry'],
     ['next', 'A modified Valsalva manoeuvre first'],
-    ['next', 'Then adenosine, fast, into a large vein: 6 mg, then 12. Not in severe asthma'],
+    ['next', 'Then adenosine, fast, into a large vein: 6 mg, then 12. Not with pre-excitation, nor in severe asthma'],
     ['next', 'Synchronised cardioversion if the pressure falls. Offer ablation if it returns'],
   ]),
   St('ecg', 'vt', 'vt', 'Ventricular tachycardia', '64, old anterior infarct. Drowsy, blood pressure 82 over 50.', [
