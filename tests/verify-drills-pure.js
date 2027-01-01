@@ -88,6 +88,9 @@ head('each abnormal tracing shows what it is named for');
      `mean ${f('ra-constriction').mean.toFixed(1)}, x ${f('ra-constriction').xDepth.toFixed(1)}, y ${f('ra-constriction').yDepth.toFixed(1)}`);
   ok('tamponade: a high mean, a deep x descent, NO y descent', f('ra-tamponade').mean > 12 && f('ra-tamponade').xDepth > 4 && f('ra-tamponade').yDepth < 1, `x ${f('ra-tamponade').xDepth.toFixed(1)}, y ${f('ra-tamponade').yDepth.toFixed(2)}`);
   ok('restrictive cardiomyopathy: deep descents, the y at least as deep as the x', f('ra-restrictive').mean > 12 && f('ra-restrictive').yDepth >= f('ra-restrictive').xDepth && f('ra-restrictive').yDepth > 4);
+  /* The card said the ventricle fills in systole, with its inflow valve shut. What fills then is the atrium. */
+  const list = require('../src/lab/tracings.js').Tracings.TRACINGS, said = list.map(c => JSON.stringify(c)).join('\n');
+  ok('no tracing card has a ventricle filling in systole, and the tamponade card says the right atrium does', list.length === 12 && !/ventricles? can only fill during systole/i.test(said) && /right atrium can fill only while the ventricles eject/.test(said), `${list.length} cards`);
   /* The point of the whole set: the one thing that separates constriction from tamponade. */
   ok('constriction and tamponade differ by the y descent, and by little else',
      f('ra-constriction').yDepth - f('ra-tamponade').yDepth > 5 && Math.abs(f('ra-constriction').mean - f('ra-tamponade').mean) < 3, `y ${f('ra-constriction').yDepth.toFixed(1)} vs ${f('ra-tamponade').yDepth.toFixed(1)}; means ${f('ra-constriction').mean.toFixed(1)} vs ${f('ra-tamponade').mean.toFixed(1)}`);

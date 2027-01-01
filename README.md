@@ -6,7 +6,7 @@ here; `content/`, `build/`, `dist/` and `source/` are all gitignored.
 
 ## Systole — cardiology board review
 
-A single-file study app for the ABIM cardiovascular boards, built from a
+A single-file cardiology study app, made for an FCPS-II candidate and built from a
 personal ACCSAP 12 export. A procedural WebGL heart that beats on a real cardiac
 clock, a 12-lead derived from one electrical dipole, a computed cardiac cycle
 (Wiggers, pressure–volume loop, coronary flow, Starling and Guyton), FSRS-5–derived

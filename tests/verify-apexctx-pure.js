@@ -661,5 +661,14 @@ head('a mock block is open: every tool refuses, and nothing queued opens');
   ok('with no block open the same tools answer', !/mock exam block is open/.test(text(clear, 'get_misses')) && !/mock exam block is open/.test(text(clear, 'get_performance')));
 }
 
+/* Apex was told its fellow sits the ABIM boards, which is the bank's exam and not the owner's (docs/ROADMAP-NOTES.md, "The exam"). */
+head('the exam Apex prepares the fellow for');
+{
+  const shell = require('fs').readFileSync(require('path').join(__dirname, '..', 'app/systole.html'), 'utf8');
+  const at = shell.indexOf('const SYSTEM = `'), sys = shell.slice(at, shell.indexOf('`;', at));
+  ok('is FCPS-II, and not the ABIM\'s', at > 0 && /preparing for the CPSP's FCPS-II examination in Cardiology/.test(sys) && !/ABIM/.test(sys), sys.slice(0, 210).split('preparing for ')[1]);
+  ok('and it is told to examine without options, and to say that the outline is to be confirmed', /before you say anything/.test(sys) && /confirm it with the CPSP or their supervisor/.test(sys));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
