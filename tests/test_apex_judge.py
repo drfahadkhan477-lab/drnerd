@@ -4,6 +4,7 @@ import csv
 import io
 import json
 from pathlib import Path
+import re
 import tempfile
 import unittest
 import unittest.mock
@@ -198,6 +199,19 @@ class Files(unittest.TestCase):
             code, got = self.run_main("ask", questions, self.at / "b.new.json")
         self.assertEqual((code, got["error"]), (1, "A question is in the file twice. Nothing was asked"))
         self.assertEqual(asked, [True])                         # neither later run asked anything
+
+    def test_the_server_is_looked_for_where_it_starts(self):
+        """Without --server, the port has to be the one that the server itself takes without --port."""
+        questions = self.at / "questions.json"
+        questions.write_text(json.dumps([dict(question="amber?", kind="lookup", topic="colours", gold=None)]), encoding="utf-8")
+        asked = []
+        with unittest.mock.patch.object(judge, "ask", lambda held, server: asked.append(server) or [reply("amber?")]):
+            self.assertEqual(self.run_main("ask", questions, self.at / "port.json")[0], 0)
+        for name in ("apex_api", "apex_run"):
+            source = Path(judge.__file__).with_name(f"{name}.py").read_text(encoding="utf-8")
+            port, = re.findall(r'"--port", type=int, default=(\d+)', source)
+            with self.subTest(name):
+                self.assertEqual(asked, [f"http://127.0.0.1:{port}"])
 
     def test_only_a_server_on_this_computer_is_asked(self):
         class Client:

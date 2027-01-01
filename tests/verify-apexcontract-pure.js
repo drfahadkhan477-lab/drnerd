@@ -13,7 +13,11 @@
  *   - a source keeps every field it came with, and one that is torn, or carries a passage, is refused;
  *   - a cloud provider is given only what was allowed, never the textbook, and never a message from another connection;
  *   - the shapes the app writes today (ApexWire, ApexTurn, ApexSharing, Memory, ApexLocal) are the shapes accepted here.
- * It does not measure any request: nothing in the app calls the module yet.
+ *   - beside a request: the page's own turn, run over invented state for both providers, both modes and an explanation. What
+ *     outbound() hands over is what the captured request carries; the address, headers and body are the same characters with the
+ *     context built and without it; a torn or missing part costs the context and not the turn; and nothing more is stored or logged.
+ * The last is over code cut from app/systole.html, with the network a recorder. It does not measure a browser or a provider, nor
+ * the later requests of a turn that uses tools beyond their being unchanged.
  */
 'use strict';
 const fs = require('fs');
@@ -304,6 +308,138 @@ head('the shapes the app writes today are these');
   const pages = [{}, { page_label: null }, { page_label: '530' }, { page_label: '53' }, { page_label: '530.e0' }, { page_end: null }, { page_end: '529' }, { page_end: '530.e3' }, { page_end: '530.e4' }, { page: 0 }, { table_id: '1' }, { content_type: 'other', figure_id: null }, { section: ' ' }].map(cite);
   const takes = pages.map(panel);
   ok('a citation the local panel shows is evidence here, and one it refuses is not', takes.indexOf(true) >= 0 && takes.indexOf(false) >= 0 && same(takes, pages.map(mine)), takes.map(Number).join('') + ' ' + pages.map(c => +mine(c)).join(''));
+
+  head('beside a request: the page\'s own turn, over invented state');
+  {
+    const { cut } = require('./_appcut.js');
+    const src = n => fs.readFileSync(path.join(__dirname, '..', 'src', 'core', n), 'utf8');
+    const APP = 'app/systole.html', J = JSON.stringify;
+    /* The page's own lines, in the page's order. What they reach beyond these is invented below. */
+    const code = [src('textkit.js'), src('refseed.js'), src('memory.js'), src('profile.js'), src('apexsignals.js'),
+      cut(APP, 'const BANK=(window.SYSTOLE_BANK', '\n/* ═══════════ custom line-icon system'),
+      cut(APP, '@@SLOT[src:src/core/apexturn.js]@@', "pendingNav:apexTurnView('nav')});", { inclusive: true }),
+      cut(APP, '@@SLOT[src:src/core/fence.js]@@', '\n/* ── reference store CRUD'),
+      cut(APP, "const APEX_API='/api/apex/gemini';", '\n/* A connection saved, or a menu cached'),
+      cut(APP, 'const GROUNDED = `', '\n/* What the fellow can ask of Apex about how they answer'),
+      cut(APP, 'function systemPrompt(){', '\n\n/* In grounded mode the library is the whole answer'),
+      cut(APP, 'function apexWire(hist){', '\n/* One non-streaming completion'),
+      cut(APP, 'async function apexMessages(wire,q){', '\n/* A refusal from this site'),
+      cut(APP, 'const APEX_WIRE_ENV={', '\nconst TOOL_LABEL={'),
+    ].join('\n');
+    const Q = { id: 'ZZ_7', ch: 'Invented chapter', n: 7, ci: 2, s: 'An invented stem.', ex: 'Invented commentary.', o: ['alpha', 'beta', 'gamma'].map((t, i) => ({ l: 'ABC'[i], t, p: 30 + i })) };
+    const NOTES_HELD = [{ id: 'n1', title: 'Invented valve note', source: 'Invented Atlas 2020', body: 'Closes late. ' + 'Filler line of an invented note.\n'.repeat(200) }, { id: 'n2', title: 'Second invented note', body: 'Opens early.' }];
+    const MEM = [{ id: 'mAAA', text: 'Mixes up two invented signs.', kind: 'gap', src: 'tool', said: false, seq: 3 }, { id: 'mBBB', text: 'Wants the mechanism first.', kind: 'preference', src: 'tool', said: true, seq: 2 },
+      { id: 'mCCC', text: 'Too long to be told. ' + 'x'.repeat(1100), kind: 'fact', src: 'tool', said: true, seq: 1 }, { id: 'mDDD', text: 'An older record.', kind: 'fact', seq: 0 }];
+    const answered = n => many(n, i => ({ t: 1000 + i, q: 'Z' + i, ch: Q.ch, g: null, ok: i % 2, m: 'practice', ms: 60000, cf: 3, pick: 1 }));
+
+    /* One page. o.without: the page with no context built beside. Two pages differ in nothing else: the clock, the chance and the fence are fixed. */
+    function page(o) {
+      const w = { sent: [], stored: [], logged: [], built: [] };
+      const reply = 'data: ' + J({ candidates: [{ content: { parts: [{ text: 'An invented answer.' }] }, finishReason: 'STOP' }] }) + '\n';
+      const callsTool = 'data: ' + J({ candidates: [{ content: { parts: [{ functionCall: { name: 'search_question_bank', args: { query: 'valve' } }, thoughtSignature: 'sig' }] }, finishReason: 'STOP' }] }) + '\n';
+      const record = (url, init) => { w.sent.push(J([url, init.method, init.headers, init.body])); };
+      const ctx = {
+        AbortController, TextEncoder, AI: { provider: o.provider || 'gemini', gemini: { key: o.hosted ? '' : 'INVENTED', model: 'gemini-invented', tiers: {} }, claude: { models: { small: 'c-s', tutor: 'c-t', deep: 'c-d' } } },
+        AI_GROUNDED: !!o.grounded, ALL_Q: [Q], POOL: [Q], QBYID: { ZZ_7: Q }, CHAPTERS: [Q.ch], REF: NOTES_HELD, NOTES: { ZZ_7: [{ text: 'My own invented line.' }] }, CHATS: {}, AI_CHAT: 'chat', CTX_BUDGET: 5200,
+        BANK_INFO: { id: 'invented', name: 'Invented bank', by: '' }, LOG: answered(12), location: { protocol: 'https:' }, ENDPOINT: { gemini: 'https://invented.example/models' }, TOOLS: [{ name: 'search_question_bank', description: 'search', input_schema: { type: 'object', properties: {} } }],
+        S: { screen: 'quiz', questions: [Q], qIdx: 0, answered: false, selected: null, answers: {}, flagged: new Set(), missed: new Set(['ZZ_7']), mocks: [], practice: {}, srs: {}, sessionTotal: 20, sessionCorrect: 15 },
+        APEX_ASK: { why: 'WHY' }, apexExplanationCache: new Map(), explanationKey: async () => null, IMGS: {}, figsHeld: () => [], APEX_LAPSED: 'lapsed',
+        Vision: { figureContextLine: () => '', withFigures: x => x, withImages: x => x }, RefAssets: { imagesForHits: () => [] },
+        FSRS: { daysBetween: () => 1, retrievability: () => 0.9 }, todayISO: () => '2026-10-16', dueQuestions: () => many(3, () => Q), firstTries: () => ({ [Q.ch]: { correct: 4, total: 10 } }), examDaysLeft: () => 40, flaggedQs: () => many(2, () => Q),
+        loadJSON: () => MEM.map(m => Object.assign({}, m)), saveJSON: (k, v) => w.stored.push(J([k, v])), console: { log: (...a) => w.logged.push(a), warn: (...a) => w.logged.push(a), error: (...a) => w.logged.push(a), info: (...a) => w.logged.push(a), debug: (...a) => w.logged.push(a) },
+        localStorage: { getItem: () => null, setItem: (k, v) => w.stored.push(J([k, v])), removeItem: k => w.stored.push(J([k])) },
+        search: (t, x) => NOTES_HELD.map(n => ({ meta: { kind: 'r', id: n.id, title: n.title } })).concat(x && x.kind === 'r' ? [] : [{ meta: { kind: 'q', id: 'ZZ_8', ch: 'Another invented chapter', n: 8 } }]), tok: t => String(t).toLowerCase().split(/\W+/).filter(Boolean),
+        apexHosted: () => !!o.hosted || o.provider === 'claude', apexSessionLapsed: () => false, relayAnswered: () => {}, apexAway: () => false, buildAI: () => {}, apexSetState: () => {}, flushNav: () => {}, checkClaudeSession: () => {}, apiError: async () => 'refused',
+        runTool: () => ({ result: 'An invented tool answer.', cite: [{ kind: 'q', id: 'ZZ_9', ch: 'Found later', n: 9 }] }), document: { getElementById: () => null }, ApexPanel: { reviewSharing: (words, decide) => { w.asked = words; decide(o.approve !== false); return true; } },
+      };
+      ctx.window = ctx;
+      vm.createContext(ctx);
+      vm.runInContext('Date.now = () => 1000000; { let n = 0; Math.random = () => (n = (n + 7) % 97) / 97; }', ctx);
+      vm.runInContext(code, ctx);
+      vm.runInContext('ALL_Q.push({ id: "ZZ_8", ch: "Another invented chapter", n: 8, ci: 0, s: "Another stem.", ex: "Another commentary.", o: [{ l: "A", t: "aopt" }] });', ctx);
+      let asked = 0;
+      Object.assign(ctx, {
+        cur: () => ctx.AI[ctx.AI.provider], loadClaude: async () => ctx.ApexClaude, geminiFetch: async (url, init) => { record(url, init); return { ok: true, status: 200, text: o.tool && ++asked === 1 ? callsTool : reply }; },
+        fetch: async (url, init) => { record(url, init); return { ok: true, status: 200, text: '' }; },
+        readApexStream: async (r, reader) => { if (o.provider === 'claude') return { finish: () => ({ text: 'An invented answer.', raw: [], calls: [], outcome: 'answer', completion: 'confirmed' }) };
+          const s = reader({ speaking() {}, words() {}, tool() {} }); s.push(r.text); if (s.flush) s.flush(); return s; },
+      });
+      const CTX = ctx.ApexContext, real = CTX.beside;
+      CTX.beside = o.without ? () => null : (...a) => { const r = real(...a); w.built.push(JSON.parse(J(r))); return r; };
+      if (o.break) o.break(ctx);
+      /* A turn as the panel sends one: the fence rolled, the library searched, the question put on the thread. */
+      w.turn = async (words, explain) => {
+        const q = o.noQuestion ? null : Q, hist = ctx.CHATS.k || (ctx.CHATS.k = []);
+        if (o.approve !== false) ctx.APEX_SHARING_REQUEST();
+        ctx.refFenceRoll();
+        const extra = ctx.retrievedContext(words, q);
+        hist.push({ role: 'user', content: words, apexOrigin: ctx.APEX_ORIGIN() });
+        ctx.lastHits = extra.hits;
+        ctx.aiBusy = true;
+        await ctx.streamReply(q, hist, extra.text, !!explain);
+        return hist;
+      };
+      vm.runInContext('function APEX_SHARING_REQUEST(){ APEX_SHARING.request(); } function APEX_ORIGIN(){ return APEX_SHARING.origin(); }', ctx);
+      w.ctx = ctx;
+      return w;
+    }
+    const attempt = async (o, explain, turns) => { const w = page(o); w.hist = await w.turn('Why does the invented valve close late?', explain); for (let i = 1; i < (turns || 1); i++) await w.turn('And then, question ' + i + '?', explain); return w; };
+
+    /* What a request carries, read back from its body in the provider's own shape. */
+    const carried = line => {
+      const body = JSON.parse(JSON.parse(line)[3]);
+      return body.contents
+        ? { system: body.systemInstruction.parts.map(p => p.text).join(''), tools: !!body.tools, said: body.contents.map(c => [c.role === 'model' ? 'assistant' : c.role, c.parts.map(p => p.text).join('')]) }
+        : { system: body.system.map(b => b.text).join(''), tools: !!body.tools, said: body.messages.map(m => [m.role, typeof m.content === 'string' ? m.content : m.content.map(b => b.text).join('')]) };
+    };
+    const count = (t, x) => t.split(x).length - 1;
+    const connections = [['Gemini with a key', {}], ['Gemini through the relay', { hosted: true }], ['Claude through the relay', { provider: 'claude' }]];
+    for (const [name, over] of connections) for (const grounded of [false, true]) for (const explain of [false, true]) {
+      const o = Object.assign({ grounded }, over), w = await attempt(o, explain, 2), at = name + (grounded ? ', grounded' : ', open') + (explain ? ', explain only' : '');
+      const last = w.built[1], c = last && last.context, r = w.sent.length === 2 ? carried(w.sent[1]) : null;
+      ok(at + ': a whole context, with nothing withheld', w.built.length === 2 && w.built.every(b => !!b && b.ok === true && b.withheld.length === 0), w.built.map(b => b ? said(b) + J(b.withheld) : 'none').join(' '));
+      if (!c || !r) { ok(at + ': a request to compare it with', false, w.sent.length + ' sent'); continue; }
+      ok(at + ': its thread is the thread sent, word for word', c.conversation.messages.length === 3 && same(c.conversation.messages.map(m => [m.role, m.content]), r.said), J(r.said).slice(0, 160));
+      ok(at + ': the memories are those the prompt tells, each with whose words it is, and no other', same(c.learner.memories.map(m => [m.text, m.said]).sort(), [['An older record.', false], ['Mixes up two invented signs.', false], ['Wants the mechanism first.', true]]) &&
+        c.learner.memories.every(m => r.system.includes('] ' + m.text) || r.system.includes(') ' + m.text)) && count(r.system, '  • [m') === c.learner.memories.length);
+      const p = c.performance, weak = p.weakChapters[0];
+      ok(at + ': so are the exam, the score, the cards due, the weak chapter and how they answer', c.learner.examDaysLeft === 40 && r.system.includes('The exam is in 40 days.') && r.system.includes('Answered ' + p.correct + '/' + p.answered + ' overall') && p.answered === 20 &&
+        r.system.includes(p.due + ' cards due for review') && r.system.includes(weak.ch + ' ' + weak.pct + '% (' + weak.correct + '/' + weak.total + ')') && p.standing.length >= 2 && r.system.includes(p.standing.join('\n')), J(p).slice(0, 200));
+      const notes = c.evidence.filter(e => e.kind === 'r'), items = c.evidence.filter(e => e.kind === 'q');
+      ok(at + ': each source is one the prompt holds, and the prompt holds no other', notes.length === 2 && notes.every(e => r.system.includes('title: ' + e.label + '\n') && (!grounded || (!!e.passage && !!e.attribution && r.system.includes('passage: ' + e.passage + '\n')))) && count(r.system, '\ntitle: ') === 2 && items.length === (grounded ? 0 : 1) &&
+        items.every(e => r.system.includes('--- RELATED ITEM ' + e.label.replace(' · ', ', question ') + '\n')) && count(r.system, '--- RELATED ITEM ') === items.length, J(c.evidence.map(e => e.label)));
+      ok(at + ': the sources are the rows kept with the answer', same(c.evidence, JSON.parse(J(w.hist[3].sources))), J(w.hist[3].sources));
+      ok(at + ': the mode, the connection and whether tools go are the request\'s', c.mode === (explain ? 'explain' : 'tutor') && c.grounded === grounded && c.provider.id === (over.provider || 'gemini') && c.provider.route === (over.hosted || over.provider ? 'hosted' : 'direct') &&
+        last.classes.includes('tools') === r.tools && r.tools === !explain && last.classes.includes('chat') && c.conversation.id === 'ZZ_7');
+      const bare = await attempt(Object.assign({ without: true }, o), explain, 2);
+      ok(at + ': the address, headers and body are the same characters with the context built and without it', w.sent.length === 2 && w.sent.every(x => x.length > 2000) && same(w.sent, bare.sent), w.sent.map(x => x.length).join('+') + ' characters');
+      ok(at + ': and so are the thread and all that was stored, with nothing logged', bare.built.length === 0 && J(w.hist) === J(bare.hist) && w.stored.length > 0 && same(w.stored, bare.stored) && w.logged.length === 0, w.stored.length + ' writes');
+    }
+
+    head('beside a request: tools, a long thread, a torn part, and no approval');
+    {
+      const w = await attempt({ tool: true }), bare = await attempt({ tool: true, without: true });
+      ok('a turn that uses a tool builds one context, before its first request, and both requests are unchanged', w.sent.length === 2 && w.built.length === 1 && same(w.sent, bare.sent) && !J(w.built[0]).includes('Found later') && w.sent[1].includes('An invented tool answer.'));
+      const long = await attempt({}, false, 12), c = long.built[11] && long.built[11].context, r = carried(long.sent[11]);
+      ok('a long thread is the window the request carries, with the line that says it was cut', !!c && r.said.length < 23 && same(c.conversation.messages.map(m => [m.role, m.content]), r.said) && c.conversation.messages[0].content.startsWith('[Earlier messages in this thread are not included'), r.said.length + ' messages');
+      const general = await attempt({ noQuestion: true });
+      ok('with no question open the thread has no id, and the context is whole', !!general.built[0] && general.built[0].ok === true && general.built[0].context.conversation.id === null && general.sent.length === 1);
+      const fresh = await attempt({ break: x => { x.Memory.replaceAll([]); x.LOG.length = 0; x.S.sessionTotal = 2; x.S.sessionCorrect = 1; x.dueQuestions = () => []; x.firstTries = () => ({}); x.examDaysLeft = () => null; x.flaggedQs = () => []; x.search = () => []; } });
+      ok('of a fellow nothing is known of, it says nothing, as the prompt does', !!fresh.built[0] && fresh.built[0].ok === true && fresh.built[0].context.learner === null && fresh.built[0].context.performance === null && fresh.built[0].context.evidence.length === 0 && !/Answered |due for review|HOW THE FELLOW ANSWERS/.test(carried(fresh.sent[0]).system));
+      for (const [name, spoil] of [['the review queue throws', x => { x.dueQuestions = () => { throw new Error('torn'); }; }], ['the contract is missing', x => { x.ApexContract = undefined; }], ['a memory is a kind nobody writes', x => { const all = x.Memory.all; x.Memory.all = () => all().map(m => Object.assign({}, m, { kind: 'invented' })); }]]) {
+        const a = await attempt({ break: spoil }), b = await attempt({ break: spoil, without: true });
+        ok('when ' + name + ' the context is lost or refused, and the request goes as it would have', a.built.length === 1 && (a.built[0] === null || a.built[0].ok === false) && a.sent.length === 1 && same(a.sent, b.sent) && J(a.hist) === J(b.hist), a.built[0] ? said(a.built[0]).slice(0, 80) : 'null');
+      }
+      const off = await attempt({ approve: false });
+      ok('with no live approval the turn sends nothing, and the context has no provider, no message, no fellow and no source to give', off.sent.length === 0 && off.built.length === 1 && off.built[0].ok === true && off.built[0].classes.length === 0 &&
+        same(off.built[0].context, Object.assign({}, EMPTY)) && off.built[0].withheld.length === 3, J(off.built[0]).slice(0, 200));
+      const stopped = page({}); await stopped.turn('First?'); vm.runInContext('APEX_SHARING.revoke()', stopped.ctx); stopped.ctx.APEX_SHARING_REQUEST = () => {}; await stopped.turn('Second?');
+      ok('an approval taken back is not remembered by it: the next context gives nothing, and nothing is sent', stopped.sent.length === 1 && stopped.built.length === 2 && stopped.built[1].context.provider === null && stopped.built[1].context.conversation.messages.length === 0 && stopped.built[1].classes.length === 0);
+      const shell = require('./_source.js').blankComments(fs.readFileSync(path.join(__dirname, '..', APP), 'utf8'));
+      const uses = shell.split('\n').filter(l => /ApexContract|\.beside\(|\.shared\(/.test(l)).map(l => l.trim());
+      ok('the page says its name in one line, a statement that keeps nothing it returns', uses.length === 1 && uses[0].startsWith('wire:h=>{ ApexContext.beside(q,h,explainOnly,APEX_CONTEXT_ENV); return apexWire(ApexWire.history(h,APEX_SHARING.origin())); },'), uses.join(' | ').slice(0, 160));
+    }
+  }
 
   head('it reaches nothing');
   {

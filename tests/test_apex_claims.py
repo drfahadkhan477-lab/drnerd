@@ -1,7 +1,7 @@
 """Claims that turn their source round. Every drug effect and value here is invented for the test."""
 import unittest
 
-from tools.apex_claims import contradiction, quantities, sentence
+from tools.apex_claims import contradiction, opposed, pointer, quantities, sentence, valueless
 
 
 def check(claim, evidence, passage=None, table=False, heading=""):
@@ -182,6 +182,93 @@ class Claims(unittest.TestCase):
         self.outcomes([("Epinephrine is first.", "Adrenaline is first."), ("It acts as statin therapy does.", "Atorvastatin acts on it."),
                        ("Metoprolol is given.", "The agent is given.", "Metoprolol is old. The agent is given."),
                        ("Dronedarone is milder than amiodarone.", "Dronedarone is milder", "Amiodarone is old. Dronedarone is milder.")], False)
+
+    def test_the_same_condition_in_other_words_passes_and_a_dropped_one_does_not(self):
+        listed = "Amber is advised in the absence of (1) significant clots (see Table 9), (2) shock or (3) late arrival."
+        valve = "For patients with a copper valve, amber has not been assessed and is not recommended."
+        biopsy = "Lantern fever can be found by blood tests without the need for confirmatory harbor tissue biopsy when properly applied."
+        edge = "Copper harbors have either no uptake, edge uptake, or other patterns."
+        decide = "If use remains uncertain, it is reasonable to use testing in the decision to withhold, postpone, or initiate amber."
+        self.outcomes([("Violet fever is not caused by clots.", "Violet fever is unrelated to clots."),
+                       ("Violet fever is a loss of rhythm not caused by acute harbor clots.", "A loss of rhythm unrelated to acute harbor clots is called violet fever."),
+                       ("Amber is advised if there are no clots, shock or late arrival.", listed),
+                       ("Amber is not recommended for copper valves.", valve),
+                       ("Lantern fever can be found by blood tests without a biopsy when applied well.", biopsy),
+                       ("Amber is used after excluding clots.", "Amber is used following exclusion of clots."),
+                       ("Copper harbors may have no uptake or edge uptake.", edge),
+                       ("After testing, amber is withheld or started.", "After testing, withhold or start amber depending on the result."),
+                       ("Testing is reasonable to decide on amber.", decide),
+                       ("Testing is reasonable when the use of amber is uncertain.", decide)], False)
+        self.outcomes([("Violet fever is related to clots.", "Violet fever is unrelated to clots."),
+                       ("Violet fever is not unrelated to clots.", "Violet fever is unrelated to clots."),
+                       ("Violet fever is not caused by clots.", "Violet fever is caused by clots."),
+                       ("Amber is advised if there is a clot or shock.", listed), ("Amber is not given when late arrival is absent.", listed), ("Amber is recommended for copper valves.", valve),
+                       ("Lantern fever can be found by biopsy without blood tests.", biopsy),
+                       ("A slow pump is not when the rate fails to rise.", "A slow pump is when the rate fails to rise."),
+                       ("Amber without fever lowers pressure.", "Amber without fever does not lower pressure."),
+                       ("Amber without the need for fever lowers pressure.", "Amber without the need for fever does not lower pressure."),
+                       ("Amber is used in clots.", "Amber is used after excluding clots."), ("Amber is used for fever.", "Amber is used for fever following exclusion of clots."), ("Copper harbors have no edge uptake.", "Copper harbors have no uptake or edge uptake."),
+                       ("Amber was given without fever or chills.", "Amber was given without fever but with chills."),
+                       ("Amber is not used in fever but is used in block.", "Amber is not used in block but is used in fever."),
+                       ("Amber should be initiated after testing.", "After testing, withhold or initiate amber depending on the result."),
+                       ("Amber is recommended after testing.", "After testing, withhold or initiate amber depending on the result."),
+                       ("Amber is started when its use is uncertain.", decide), ("Amber is reasonable after testing.", decide),
+                       ("Violet is not advised for copper valves.", "For patients with a copper valve, amber is not recommended and violet is advised."),
+                       ("Clots are treated after excluding amber.", "Amber is used following exclusion of clots."),
+                       ("Lantern fever is found by tissue without blood tests.", biopsy),
+                       ("Lantern fever can be found by harbor tissue without a biopsy.", biopsy), ("Amber does not help violet.", "With violet, amber does not help."), ("Amber does not raise violet.", "In violet, amber does not raise the count."),
+                       ("Testing is a reason to initiate amber.", "It is reasonable to withhold amber after testing.")], True)
+
+    def test_two_limits_of_which_either_is_enough(self):
+        choice = "Surgery is advisable with either a count of 5 or less or a span greater than 9 mm."
+        self.outcomes([("Surgery is advised if the count is 5 or less or the span is over 9 mm.", choice)], False)
+        self.outcomes([("Amber is recommended if amber is tolerated or surgery is done.", "Either amber or surgery is recommended."),
+                       ("Amber is recommended if amber is over 5 mg or surgery is after 9 days.", "Either amber at 5 mg or surgery after 9 days is recommended."),
+                       ("Amber is recommended if amber is late or surgery is done.", "For a calm patient with either amber or surgery, recovery is likely."),
+                       ("Surgery is advised if the count is 5 or less.", choice), ("Surgery is advised if the count is 5 or less and the span is over 9 mm.", choice),
+                       ("Slow amber is recommended if the count is low or emergency surgery is done.", "Either slow amber or emergency surgery is recommended if the count is low."),
+                       ("Slow amber is recommended if possible or emergency surgery was studied.", "Either slow amber or emergency surgery is recommended.")], True)
+
+    def test_a_pointer_is_not_filled_in_from_the_question(self):
+        """The shape of a real wrong answer: the sentence means the grip, and the question asks about the squat."""
+        grip = "Green noise is louder with a tight grip, unlike amber noise, which is softer with this maneuver."
+        passage = f"Amber noise is loud. {grip} The harbor squat softens green noise."
+        def found(question, claim, evidence, whole):
+            at = whole.index(evidence)
+            return pointer(question, claim, whole, (at, at + len(evidence)))
+        squat = "How does the harbor squat change amber noise?"
+        self.assertIn("this maneuver", found(squat, "Amber noise is softer with the harbor squat.", grip, passage))
+        self.assertIn("this maneuver", found(squat, "Amber noise is softer with the harbor squat.", "which is softer with this maneuver", passage))
+        for question, claim, evidence, whole in (
+                ("How does a tight grip change amber noise?", "Amber noise is softer with a tight grip.", grip, passage),
+                (squat, "Amber noise is softer with the harbor squat.", "With this maneuver amber noise is softer.", "The harbor squat is easy. With this maneuver amber noise is softer."),
+                (squat, "Amber noise is softer.", grip, passage),
+                ("Does the harbor squat reduce amber noise?", "The harbor squat reduces amber noise.", "amber noise, which is softer with this maneuver",
+                 "The harbor squat changes amber noise, which is softer with this maneuver."),
+                ("What does amber estimate?", "Amber can estimate the harbor count.", "Though amber can estimate the count, the accuracy of this test depends on light.",
+                 "Though amber can estimate the count, the accuracy of this test depends on light.")):
+            with self.subTest(claim, evidence=evidence):
+                self.assertIsNone(found(question, claim, evidence, whole))
+
+    def test_one_answer_does_not_go_both_ways(self):
+        ask = "How does the harbor squat change the noise of lantern copper fever?"
+        louder, softer = "The harbor squat makes the noise of lantern copper fever louder.", "The noise of lantern copper fever is reduced by the harbor squat."
+        self.assertEqual(opposed(ask, [louder, "Amber is given.", softer]), (0, 2))
+        self.assertEqual(opposed(ask, ["The early noise of LCF usually becomes louder during the harbor squat.", softer]), (0, 1))
+        for question, claims in ((ask, [louder, louder]), (ask, [louder, "The harbor squat does not make the noise of lantern copper fever softer."]),
+                                 ("What does amber do in shock?", ["Amber raises output in shock.", "Amber lowers pressure in shock."]),
+                                 ("How do amber and violet change the rate?", ["Amber raises the rate.", "Violet lowers the rate."]),
+                                 (ask, [louder, "The harbor squat lowers the noise of lantern copper fever after a long rest."])):
+            with self.subTest(claims):
+                self.assertEqual(opposed(question, claims), ())
+
+    def test_a_question_for_a_value_gets_one(self):
+        ask = "What are the normal harbor and lantern pressures?"
+        self.assertTrue(valueless(ask, ["Normal harbor pressure has two sides.".replace("two", "tall")]))
+        for question, claims in ((ask, ["Normal harbor pressure is 2 to 6 mm Hg."]), (ask, ["It has a tall side.", "It is five."]),
+                                 ("What is the normal shape of the harbor wave?", ["It is tall."]), ("How many lanterns are lit?", ["None are lit."])):
+            with self.subTest(claims):
+                self.assertFalse(valueless(question, claims))
 
     def test_a_table_takes_its_unit_from_its_heading(self):
         passage = "Table 1. Doses\nAgent | Dose (mg)\namber | 5\nviolet | 7"

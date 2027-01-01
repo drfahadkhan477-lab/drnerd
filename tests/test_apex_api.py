@@ -453,6 +453,77 @@ class Ask(unittest.TestCase):
         self.assertTrue(fine(genes, "What is the cut for amber *3/*3 with LAN2?", "The cut for amber *3/*3 with LAN2 is 76%.", "Amber *3/*3 | LAN2 | 76"))
         self.assertFalse(fine(genes, "What is the gene for amber?", "The gene for amber is COL3.", "Amber *3/*3 | LAN2 | 76"))
 
+    def test_a_dose_heading_over_the_names_belongs_to_the_gap_beside_it(self):
+        text = "TABLE 8 | Drugs for lantern fever\nINITIATING DOSE |  | MAXIMAL DOSE\nAmber | 3 mg twice | 25 mg twice\nViolet | 5 mg twice daily | 40 mg twice daily"
+        ask = "What starting and target doses are listed for amber?"
+        for claim, right in (("The starting dose for amber is 3 mg twice daily.", True), ("The starting dose for amber is 25 mg twice daily.", False),
+                             ("The maximum dose for amber is 25 mg twice daily.", True), ("The maximum dose for amber is 3 mg twice daily.", False),
+                             ("The initial dose of amber is 3 mg twice and the maximal dose is 25 mg twice.", True),
+                             ("The initial dose of amber is 25 mg twice and the maximal dose is 3 mg twice.", False),
+                             ("The starting dose for amber is 5 mg twice daily.", False)):
+            with self.subTest(claim):
+                table = replace(self.chunks[1], section="Lanterns", text=text)
+                self.assertEqual(_problem(ask, Claim(ref=1, evidence="Amber | 3 mg twice | 25 mg twice", text=claim), [table]) is None, right)
+
+    def test_a_recommendation_is_told_by_its_sentence_and_not_by_its_class(self):
+        first = "In young patients with fast lantern fever, harbor surgery is useful as first-line therapy."
+        never = "In patients with old lantern fever, harbor surgery should not be performed at any age."
+        table = replace(self.chunks[1], section="Lanterns", text="TABLE 9 | Advice on harbor surgery\nCOR | LOE | RECOMMENDATIONS\n1 | A | 1. In patients "
+                        f"with slow lantern fever, harbor surgery is useful after amber has failed.\n1 | B | 2. {first}\n3 | B | 3. {never}")
+        for claim, evidence, right in (("Harbor surgery is useful as first-line therapy in young patients with fast lantern fever.", first, True),
+                                       ("Harbor surgery is not useful in fast lantern fever.", first, False),
+                                       ("Harbor surgery should not be performed in old lantern fever.", never, True),
+                                       ("Harbor surgery is useful in old lantern fever.", never, False)):
+            with self.subTest(claim):
+                self.assertEqual(_problem("When is harbor surgery considered early for lantern fever?", Claim(ref=1, evidence=evidence, text=claim), [table]) is None, right)
+
+        # The same sentence in two parts of a table still has to be told by its part.
+        rows = "1 | count of harbor lanterns lit on a calm and dark night | {}"
+        parts = replace(table, text="TABLE 9 | Lantern points\nCOR | FINDING | POINTS\nSLOW SCORE\n" + rows.format(3) + "\nFAST SCORE\n" + rows.format(7))
+        for points, right in ((3, True), (7, False)):
+            with self.subTest(points):
+                claim = Claim(ref=1, evidence=rows.format(points), text=f"In the slow score, the points for lanterns lit on a dark night are {points}.")
+                self.assertEqual(_problem("How many points are lanterns lit on a dark night in the slow score?", claim, [parts]) is None, right)
+
+    def test_a_list_is_about_its_title(self):
+        table = replace(self.chunks[1], section="Harbors", text="TABLE 6 | Common long-term problems after repaired\nlantern harbor\nAmber overload\nViolet leak\nGreen fever")
+        ask, quoted = "What late problems follow repair of lantern harbor?", "Amber overload\nViolet leak"
+        for question, claim, right in ((ask, "Common problems include amber overload and violet leak.", True), (ask, "Common problems include blue leak.", False),
+                                       (ask, "Common problems include green fever.", False), (ask, "Common problems do not include violet leak.", False),
+                                       ("What late problems follow repair of copper harbor?", "Common problems include violet leak.", False)):
+            with self.subTest(claim, question=question):
+                self.assertEqual(_problem(question, Claim(ref=1, evidence=quoted, text=claim), [table]) is None, right)
+        # With a title of one line, the second line is an entry. Its words are no title, and no two entries make a third.
+        short = replace(table, text="TABLE 6 | Common problems after repaired lantern harbor\nAmber overload\nViolet leak\nGreen fever")
+        for claim, evidence, right in (("Common problems include violet leak.", "Violet leak", True), ("Common problems include violet overload.", "Violet leak", False),
+                                       ("Common problems include amber overload and violet leak.", "Violet leak", False),
+                                       ("Common problems include violet overload.", quoted, False), ("Common problems include amber leak and violet overload.", quoted, False),
+                                       ("Common problems include amber overload and violet leak.", quoted, True)):
+            with self.subTest(claim, evidence=evidence):
+                self.assertEqual(_problem("What problems follow repair of lantern harbor?", Claim(ref=1, evidence=evidence, text=claim), [short]) is None, right)
+        # Signs are no causes, and early is not late.
+        for title, question, claim, right in (("Signs of lantern fever", "What causes lantern fever?", "Causes include violet leak.", False),
+                                              ("Signs of lantern fever", "What are the signs of lantern fever?", "Signs include violet leak.", True),
+                                              ("Early problems of lantern harbor", "What late problems has lantern harbor?", "Problems include violet leak.", False),
+                                              ("Long-term problems of lantern harbor", "What late problems has lantern harbor?", "Problems include violet leak.", True)):
+            with self.subTest(title, claim=claim):
+                held = replace(table, text=f"TABLE 6 | {title}\nAmber overload\nViolet leak\nGreen fever")
+                self.assertEqual(_problem(question, Claim(ref=1, evidence="Violet leak", text=claim), [held]) is None, right)
+
+    def test_an_answer_that_contradicts_itself_or_has_no_value_is_withheld(self):
+        """Each claim stands in its passage, and the simulated model approves both."""
+        text = "Amber noise becomes louder in the harbor squat of calm patients. Green noise grows with a tight grip, and amber noise, which is softer with this maneuver, does not. In the harbor squat, amber noise gets softer when tired."
+        self.index = HybridIndex([replace(self.chunks[0], text=text)])
+        client, ask = self.api(), "How does the harbor squat change amber noise?"
+        up = {"ref": 1, "evidence": "Amber noise becomes louder in the harbor squat", "text": "The harbor squat makes amber noise louder."}
+        down = {"ref": 1, "evidence": "In the harbor squat, amber noise gets softer", "text": "The harbor squat makes amber noise softer."}
+        grip = {"ref": 1, "evidence": "amber noise, which is softer with this maneuver", "text": "The harbor squat makes amber noise softer."}
+        for claims, question, status in (([up], ask, "answered"), ([down], ask, "answered"), ([up, down], ask, "insufficient_evidence"), ([grip], ask, "insufficient_evidence"),
+                                         ([up], "What is the normal rate of amber noise in the harbor squat?", "insufficient_evidence")):
+            with self.subTest(claims=claims, question=question):
+                self.model.draft.return_value = self.model.redraft.return_value = {"claims": claims}
+                self.assertEqual(client.post("/ask", json={"question": question}).json()["status"], status)
+
     def test_a_dose_is_for_the_illness_that_the_question_names(self):
         hits = [replace(self.chunks[0], section="Harbor fever", text="Amber is given at 50 mg once daily. Amber lowers a fever.")]
         def problem(question, text, evidence="Amber is given at 50 mg once daily."):

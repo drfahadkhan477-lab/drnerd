@@ -289,6 +289,8 @@ number in the claim stands in it, the citation bounds and the schema, and that n
 words in a row repeat a passage. For a table, the evidence must be the row that the
 claim is about, and a number must stand in the column and part that the question names, where the
 headings tell them apart. That check can miss an alias or a row that runs over several lines.
+In a table without columns, the title says what the list is about, and the claim may name only
+what the quoted lines hold.
 The server also refuses a claim whose value has another unit than its evidence, loses or adds
 a "per kg", "per m²" or "per hour", or is given at another frequency, also where a number is
 written as a word. It refuses one that turns a limit round, gives advice against as advice
@@ -296,6 +298,9 @@ for, drops, adds or moves a "not", gives a rise as a fall, gives a trial
 the result of another, names one side of an "either ... or", rests on a bare name or a flowchart's labels, gives a dose from a
 passage that does not name the illness the question asks about, tells what was done "in 1948" as if
 it were done today, or names a medicine that its passage does not or that takes the place of the evidence's own (`tools/apex_claims.py`).
+It refuses a claim that fills in "this maneuver" with the one the question names when its sentence
+does not, two claims that answer the question in opposite directions, and an answer without a number
+to "how many" or "what is the normal pressure".
 An answer to a neighbouring question can still pass, because no fixed check reads the question for its
 sense. A second request that asked the model only "does this answer the question" was tried on saved
 answers and left out: it refused several right ones. A claim that leaves out "twice daily" beside a dose, or gives one medicine the dose of
@@ -333,6 +338,9 @@ python -m tools.apex_judge ask "$BOOK/questions.json" "$BOOK/judge/b.json"
 python -m tools.apex_judge sheet "$BOOK/judge/blind" --setup a="$BOOK/judge/a.json" --setup b="$BOOK/judge/b.json"
 python -m tools.apex_judge score "$BOOK/judge/blind"
 ```
+
+`ask` looks for the server at `http://127.0.0.1:8765`, where it starts by itself. For a server started with another `--port`, such as
+the 8766 in the settings file above, add `--server http://127.0.0.1:8766`.
 
 Fill in `sheet.csv` with yes or no before opening `key.json`. An answer can have any one of the three verdicts without the others:
 
