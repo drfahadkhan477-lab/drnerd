@@ -92,7 +92,8 @@ async function start() {
   const old=read('accsap12.v2',{});
   progress=read(prefix+'progress',{flagged:old.flagged||[],missed:old.missed||[],attempts:0,right:0});
   localStorage.setItem(prefix+'progress',JSON.stringify(progress));
-  const id=localStorage.getItem(prefix+'id')||crypto.randomUUID();
+  const id=localStorage.getItem(prefix+'id')||Array.from(crypto.getRandomValues(new Uint8Array(18)),
+    n=>n.toString(16).padStart(2,'0')).join('');
   localStorage.setItem(prefix+'id',id);
   // Only retire the service worker's shipped assets. No database deletion.
   const owned=k=>/^accsap-(shell|content|figs)-/.test(k);
