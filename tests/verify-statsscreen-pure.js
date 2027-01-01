@@ -440,7 +440,7 @@ head('the wiring: the way in, the survey, a saved backup confirmed, and reset');
   const W = wctx.StatsScreen;
   /* Before the markup has come (src/app/statsview.js, its own file in the split build): a line in its place, then the screen. */
   {
-    const before = (there, inert) => { const log = [], S = { screen: 'home' }, home = { innerHTML: '', closest: () => inert ? {} : null }, box = { innerHTML: '', parentElement: home }; let come;
+    const before = (there, inert) => { const log = [], S = { screen: 'home' }, home = { innerHTML: '', closest: () => inert ? {} : null }, box = { innerHTML: '', parentElement: home }; let come = () => {};
       const env = { view: () => { log.push('ask'); return { then: f => { come = f; } }; }, state: () => S, render: () => log.push('render ' + S.screen), top: () => log.push('top'), capable: () => true, busy: () => false, later: () => log.push('survey'),
         doc: () => ({ querySelector: q => q === '.view-wait[data-view="stats"]' ? box : null }), log: () => [], chapters: () => [], colors: () => ({}), kit: () => ({}) };
       return { log, S, home, box, env, come: () => { if (there) W.screenHtml = () => 'PROGRESS'; come(there); delete W.screenHtml; } }; };

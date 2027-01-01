@@ -337,7 +337,7 @@ head('the wiring: the pager, the form, Delete, Export and the way in (docs/ROADM
   } finally { global.Blob = rb.Blob; global.URL = rb.URL; global.setTimeout = rb.setTimeout; global.confirm = realConfirm; }
   const NAMES = ['add', 'card', 'del', 'more', 'newest', 'notes', 'observer', 'page', 'render', 'screen', 'show', 'state', 'style', 'toast', 'top', 'update', 'viewed'];
   /* The way in before the markup has come (src/app/refsview.js, its own file in the split build). */
-  { const { screenHtml } = W; let come; const t = make({}); t.env.view = () => { t.log.push('ask'); return { then: f => { come = f; } }; };
+  { const { screenHtml } = W; let come = () => {}; const t = make({}); t.env.view = () => { t.log.push('ask'); return { then: f => { come = f; } }; };
     try { W.screenHtml = undefined; W.go('n1', t.env); const waited = J(t.log); W.screenHtml = screenHtml; come(true);
       ok('go() before the markup is here asks for it, and shows the library only when it has come', waited === J(['ask']) && J(t.log) === J(['ask', 'show refs', 'render', 'top']) && t.st.viewing === 'n1', waited + ' ' + J(t.log));
       W.screenHtml = undefined; t.log.length = 0; W.go('n1', t.env); come(false);
