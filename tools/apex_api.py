@@ -504,7 +504,8 @@ def grounded_answer(question: str, hits: Sequence[Chunk], model: Generator, pict
 
     # A question that names no subject would be answered about whatever was found first.
     # A year the question names and no passage holds is a guideline or trial the book does not have.
-    years = set(re.findall(r"\b(?:19|20)[0-9]{2}\b", question))
+    # A number with a unit after it is an amount: "2000 mL" named no year, and every question with it was declined.
+    years = set(re.findall(r"\b(?:19|20)[0-9]{2}\b(?!\s*(?:%|(?:m[lLgs]|mcg|[uµμ]g|[mk]?cal|IU|units?|pg|ng|dyn\w*|Hz|beats|patients|participants|people)\b))", question))
     # The same for a trial name in capitals. VALOR-HCM must not answer for a trial called VALOR-HEART-9.
     # Nor may SPRINT answer for a SPRINT-ELDERLY that no passage names. NSTE-ACS and COVID-19 are no trials, and a passage can write them out.
     held = " ".join(f"{hit.heading} {hit.text}" for hit in hits)

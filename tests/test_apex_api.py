@@ -326,6 +326,9 @@ class Ask(unittest.TestCase):
         self.assertEqual(ask("What was the count for amber in 2031?"), "insufficient_evidence")
         self.model.draft.assert_not_called()
         self.assertEqual(ask("What was the count for amber among 20311 harbors?"), "answered")
+        for amount in ("2000 mL", "1950mg", "2000 %", "1960 patients"):
+            self.assertEqual(ask(f"What was the count for amber after {amount}?"), "answered", amount)
+        self.assertEqual(ask("What was the count for amber in the 2031 guideline?"), "insufficient_evidence")
 
     def test_a_table_claim_stands_on_its_own_row(self):
         table = replace(self.chunks[1], section="Lanterns", text="TABLE 7 Weekly harbor totals\n| color | morning |\n"

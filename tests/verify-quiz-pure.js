@@ -950,6 +950,12 @@ head('the heart a question is about');
   const before = state({ answered: false }); before.questions = before.questions.map(q => Object.assign({}, q, { topics: ['tamponade'] }));
   ok('and nothing before it is answered, when it would give the answer away', !run(() => M.screenHtml(before, [], kitOf())).includes('openHeart'));
   own.EchoStudy = had;
+  /* And the sound it is about (src/app/murmur.js), the same way: by its tags, in the commentary, and never before the answer. */
+  own.Murmur = require('../src/app/murmur.js').Murmur;
+  const heard = with1({ topics: ['Aortic stenosis'] }), quiet = state({ answered: false }); quiet.questions = quiet.questions.map(q => Object.assign({}, q, { topics: ['Aortic stenosis'] }));
+  ok('answered, a question tagged with a murmur offers to play it under the commentary; before that, nothing says there is one', heard.includes('data-action="hearMurmur" data-sound="as"') && heard.indexOf('hearMurmur') > heard.indexOf('exp-text')
+     && !run(() => M.screenHtml(quiet, [], kitOf())).includes('hearMurmur') && !with1({ ch: 'Valvular Disease' }).includes('hearMurmur'));
+  delete own.Murmur;
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

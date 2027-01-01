@@ -3,8 +3,10 @@
 
    One small record in the browser's own storage: a spaced-repetition card per item
    you have been asked (heart sounds, tracings and strips share the engine in
-   drill.js), the last few items shown, and a tally per day for the streak. It holds
-   no content, only ids, so it is as safe to keep as it is to lose.
+   drill.js), the last few items shown, a tally per day for the streak, and the Circuit:
+   the one under way, with what was written at its stations, the results of the last
+   twenty, and whether its bell is silent (circuit.js). It holds no content, only ids
+   and the reader's own words, so it is as safe to keep as it is to lose.
 
    Storage can be missing, full, blocked (a private window) or hold something that is
    not ours; the Lab must open either way, so every read is tolerant and every write
@@ -19,6 +21,8 @@
 const FSRS = root.FSRS || (typeof require === 'function' ? require('../core/fsrs.js').FSRS : null);
 const Drill = root.Drill || (typeof require === 'function' ? require('./drill.js').Drill : null);
 
+const Circuit = root.Circuit || (typeof require === 'function' ? require('./circuit.js').Circuit : null);
+
 const KEY = 'systole-lab-v1';
 const KEEP_RECENT = 12;
 const KEEP_DAYS = 400;
@@ -26,7 +30,7 @@ const KEEP_DAYS = 400;
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
 const isDay = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !!FSRS.isoToLocalDate(s);
 
-function empty() { return { v: 1, cards: {}, recent: [], days: {} }; }
+function empty() { return { v: 1, cards: {}, recent: [], days: {}, circuit: null, circuits: [], quiet: false }; }
 
 /* A card is kept only if it is something the scheduler can use. */
 function usableCard(c) {
@@ -45,6 +49,7 @@ function sanitise(raw) {
     const e = obj(days[d]);
     if (isDay(d) && Number.isInteger(e.n) && Number.isInteger(e.c) && e.n > 0 && e.c >= 0 && e.c <= e.n) out.days[d] = { n: e.n, c: e.c };
   }
+  out.circuit = Circuit.clean(r.circuit); out.circuits = Circuit.cleanHistory(r.circuits); out.quiet = r.quiet === true;
   return out;
 }
 

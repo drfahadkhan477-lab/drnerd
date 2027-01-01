@@ -6,7 +6,7 @@ here; `content/`, `build/`, `dist/` and `source/` are all gitignored.
 
 ## Systole — cardiology board review
 
-A single-file study app for the ABIM cardiovascular boards, built from a
+A single-file cardiology study app, made for an FCPS-II candidate and built from a
 personal ACCSAP 12 export. A procedural WebGL heart that beats on a real cardiac
 clock, a 12-lead derived from one electrical dipole, a computed cardiac cycle
 (Wiggers, pressure–volume loop, coronary flow, Starling and Guyton), FSRS-5–derived
@@ -54,7 +54,7 @@ record counts the split build only from a run on the real bank. On every push
 it also checks, with no source file: every script parses, the test-suite
 list still lists without crashing, `npm run build` still refuses to run and
 explains why when no source is present, and
-the 192 suites in the logic job all stay green. See
+the 196 suites in the logic job all stay green. See
 [`.github/workflows/verify.yml`](.github/workflows/verify.yml) for the exact
 scope and why the other 281 checks can't run here.
 

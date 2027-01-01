@@ -14,7 +14,8 @@
  *   - the head, the four tiles, and the card for figures kept on this device;
  *   - the last thirty days as a line and a heat map, and a ring for each chapter;
  *   - the reader's data: the buttons, the pending backup's confirmation, the Safari tab's warning;
- *   - predicted retention with its colour and the week ahead;
+ *   - the first tries' percent and its range, or that there are too few; recall, said to be of what was seen, in no
+ *     colour of right or wrong; and the week ahead;
  *   - calibration: the bands, the pace, where the misses come from, and when nothing is said;
  *   - the mock blocks handed in: the last eight as bars, and the last in words;
  *   - that it reads four names of the state and twenty-one of the kit, and changes nothing;
@@ -46,7 +47,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { blankComments } = require('./_source.js');
-const M = require('../src/app/stats.js').StatsScreen;
+const M = require('../src/app/stats.js').StatsScreen; require('../src/app/statsview.js');
 
 let passed = 0, failed = 0;
 const ok = (label, cond, detail = '') => {
@@ -81,7 +82,7 @@ const COLORS = { 'Alpha beta': '#112233', 'Say "x"': '#445566' };
 const MAST = { 'Alpha beta': 0.666, 'Say "x"': 0, Plain: 1 };
 const kitOf = over => Object.assign({ back: 'Brain',
   Calib: calibOf(), certainWrongQs: () => [{ id: 'cw1' }, { id: 'cw2' }], MockExam: { fmtClock: (ms, dir) => 'CLK(' + ms + (dir ? ',' + dir : '') + ')' }, TOTAL_Q: 50, CH_SHORT: { 'Alpha beta': 'Al<b>' }, pendingBackupSave: null,
-  last30: () => DAYS, forecast7: () => FC, retentionSummary: () => ({ percent: 90, count: 2, today: 0 }), startedCount: () => 12, dueQuestions: () => ['a', 'b', 'c'], masteryFor: ch => MAST[ch],
+  last30: () => DAYS, forecast7: () => FC, retentionSummary: () => ({ percent: 90, count: 2, today: 0 }), firstScore: () => ({ percent: 62, correct: 62, total: 100, lo: 56, hi: 68 }), startedCount: () => 12, dueQuestions: () => ['a', 'b', 'c'], masteryFor: ch => MAST[ch],
   storageOK: () => true, storageLine: () => 'STORAGE', safariTabStorage: () => false, offlineCapable: () => false,
   chIcon: ch => '[ch ' + ch + ']', e: s => 'E(' + s + ')', icon: (name, cls) => '[icon ' + name + (cls ? ' ' + cls : '') + ']',
 }, over);
@@ -98,11 +99,12 @@ head('the head and the four tiles');
   ok('or that it cannot be, where the device will not save', draw({}, { storageOK: () => false }).includes('<p class="page-sub">[icon alert icon-sm] Local storage unavailable — use Export</p>'));
   ok('it opens with the way back, before its heading: by the goHome action, named for the page of Home that opens, or Home', html.indexOf('<button class="btn sb-back" type="button" data-action="goHome">[icon arrow-left icon-sm] Brain</button>') > 0 && html.indexOf('sb-back') < html.indexOf('page-head') && draw({}, { back: undefined }).includes('[icon arrow-left icon-sm] Home</button>'), html.slice(0, 160));
   const tiles = h => [...h.matchAll(/<div class="stat-tile"><div class="st-v">([^<]*)<\/div><div class="st-l">([^<]*)/g)].map(m => [m[1], m[2].trim()]);
-  ok('the streak, every answer ever recorded, the accuracy over them, and how many are due now', J(tiles(html)) === J([['12', 'day streak [icon flame icon-sm]'], ['200', 'answered'], ['25%', 'accuracy'], ['3', 'due now']]), J(tiles(html)));
+  ok('the streak, every answer ever recorded, how many questions were right at first try, and how many are due now', J(tiles(html)) === J([['12', 'day streak [icon flame icon-sm]'], ['200', 'answered'], ['62%', 'at first try'], ['3', 'due now']]), J(tiles(html)));
   const tileAt = (h, i) => (tiles(h)[i] || [])[0];
-  ok('the accuracy is rounded', tileAt(draw({ daily: { x: { a: 3, c: 2 } } }), 2) === '67%', tileAt(draw({ daily: { x: { a: 3, c: 2 } } }), 2));
-  const none = tiles(draw({ daily: {}, reviewStreak: undefined }, { dueQuestions: () => [] }));
-  ok('with nothing answered: no streak, none answered, 0%, none due', J(none.map(t => t[0])) === J(['0', '0', '0%', '0']), J(none));
+  const few = { firstScore: () => ({ percent: null, total: 7, need: 20 }) };
+  ok('too few first tries give a dash, not a percent', tileAt(draw({}, few), 2) === '—', tileAt(draw({}, few), 2));
+  const none = tiles(draw({ daily: {}, reviewStreak: undefined }, { dueQuestions: () => [], firstScore: () => ({ percent: null, total: 0, need: 20 }) }));
+  ok('with nothing answered: no streak, none answered, no percent, none due', J(none.map(t => t[0])) === J(['0', '0', '—', '0']), J(none));
 }
 
 head('figures kept on this device');
@@ -116,11 +118,11 @@ head('figures kept on this device');
 head('the panels, in their order');
 {
   const html = draw({ mocks: [{ ts: 0, n: 20, correct: 10, ms: 60000 }, { ts: 86400000, n: 20, correct: 16, ms: 60000 }] });
-  const at = ['<div class="stat-grid">', 'Predicted retention', 'Calibration ·', 'id="mockPanel"', 'Last 30 days', 'Chapter mastery ·', 'Your data'].map(t => html.indexOf(t));
-  ok('the tiles, retention, calibration, the mock blocks, thirty days, mastery, the data', at.every((x, i) => x > 0 && (i === 0 || x > at[i - 1])), at.join(' '));
+  const at = ['<div class="stat-grid">', 'id="firstPanel"', 'Memory of what you have seen', 'Calibration ·', 'id="mockPanel"', 'Last 30 days', 'What you remember, by chapter ·', 'Your data'].map(t => html.indexOf(t));
+  ok('the tiles, the first tries, retention, calibration, the mock blocks, thirty days, mastery, the data', at.every((x, i) => x > 0 && (i === 0 || x > at[i - 1])), at.join(' '));
   ok('each panel is this history\'s: the cards, the log and the blocks the screen was given', html.includes('across 2 cards last seen before today.') && html.includes('Calibration · 7 rated') && html.includes('Mock exam blocks · 2</div>') && times(html, 'class="mk-bar') === 2, times(html, 'class="mk-bar') + ' bars');
   const bare = draw({}, { retentionSummary: () => ({ percent: null, count: 0 }), Calib: calibOf({ rated: 0 }, { n: 0 }, { tagged: 0 }) });
-  ok('with no card scheduled, nothing rated and no block handed in, those three are not drawn, and the rest is', !bare.includes('Predicted retention') && !bare.includes('Calibration') && !bare.includes('mockPanel') && bare.includes('Last 30 days') && bare.includes('Your data'));
+  ok('with no card scheduled, nothing rated and no block handed in, those three are not drawn, and the rest is', !bare.includes('Memory of what you have seen') && !bare.includes('Calibration') && !bare.includes('mockPanel') && bare.includes('Last 30 days') && bare.includes('Your data'));
 }
 
 head('weekly activity');
@@ -154,7 +156,7 @@ head('the last thirty days');
 head('chapter mastery');
 {
   const html = draw();
-  ok('how many cards are started, of the bank', html.includes('<div class="panel-h">Chapter mastery · 12/50 cards started</div>'));
+  ok('how many cards are started, of the bank', html.includes('<div class="panel-h">What you remember, by chapter · 12 of 50 seen</div>'));
   const rings = [...html.matchAll(/<button class="mast" style="--accent:([^"]*)" data-action="startChapter" data-ch="(.*?)">[\s\S]*?stroke="([^"]*)" stroke-width="5"\s+stroke-dasharray="([^"]*)" stroke-dashoffset="([^"]*)"[\s\S]*?<span class="mast-ico">([^<]*)<\/span>\s*<span class="mast-pct">([^<]*)<\/span>\s*<span class="mast-name">(.*?)<\/span>\s*<\/button>/g)].map(m => m.slice(1));
   const C = 2 * Math.PI * 26;
   ok('a ring for each chapter, in the bank\'s order, in its accent or the teal', J(rings.map(r => [r[0], r[2]])) === J([['#112233', '#112233'], ['#445566', '#445566'], ['var(--teal)', 'var(--teal)']]), J(rings.map(r => [r[0], r[2]])));
@@ -185,14 +187,17 @@ head('predicted retention');
   const R = kOver => run(() => M.retentionHtml(kitOf(kOver)));
   const html = R();
   ok('nothing before a card is scheduled', R({ retentionSummary: () => ({ percent: null, count: 0 }) }) === '');
-  const col = r => g1(R({ retentionSummary: () => ({ percent: r, count: 2 }) }), /<div class="retention-num" style="color:([^"]*)">/) + ' ' + g1(R({ retentionSummary: () => ({ percent: r, count: 2 }) }), /<div class="retention-num"[^>]*>([^<]*)</);
-  ok('the figure, green from 85, amber from 65, red below', J([90, 85, 84, 65, 64, 0].map(col)) === J(['var(--green-ink) 90%', 'var(--green-ink) 85%', 'var(--amber-ink) 84%', 'var(--amber-ink) 65%', 'var(--red-ink) 64%', 'var(--red-ink) 0%']), J([90, 85, 84, 65, 64, 0].map(col)));
-  ok('the caption uses the count in the retention summary', html.includes('across 2 cards last seen before today.</div>'), g1(html, /across ([^.]*)\./));
+  const num = r => g1(R({ retentionSummary: () => ({ percent: r, count: 2 }) }), /<div class="retention-num">([^<]*)</);
+  ok('the figure, in the ink of text whatever it is: memory of what was seen is not right or wrong', J([90, 64, 0].map(num)) === J(['90%', '64%', '0%']) && !/style="color/.test(R()), J([90, 64, 0].map(num)));
+  const F1 = o => run(() => M.firstHtml(kitOf({ firstScore: () => o })));
+  ok('the first tries: the percent, over how many, and the range for a question not met', F1({ percent: 62, total: 100, lo: 56, hi: 68 }).includes('<div class="first-num">62%</div>') && F1({ percent: 62, total: 100, lo: 56, hi: 68 }).includes('over 100 questions. On one you have not met, expect 56 to 68%.'));
+  ok('too few: a dash, how many there are and where it starts; none at all: no panel', F1({ percent: null, total: 1, need: 20 }).includes('1 first try so far, and it starts at 20.') && F1({ percent: null, total: 1, need: 20 }).includes('first-num">—<') && F1({ percent: null, total: 0, need: 20 }) === '');
+  ok('the caption uses the count in the retention summary', html.includes('across 2 cards last seen before today. It says nothing of questions you have not met.</div>'), g1(html, /across ([^.]*)\./));
   ok('one card uses the singular', R({ retentionSummary: () => ({ percent: 90, count: 1, today: 0 }) }).includes('across 1 card last seen before today.'));
   const sub = (percent, count, today) => g1(R({ retentionSummary: () => ({ percent, count, today }) }), /<div class="retention-sub">([^<]*)<\/div>/);
   ok('cards seen today are said to be left out', /The 3 cards seen today are left out\.$/.test(sub(90, 2, 3)) && /The 1 card seen today is left out\.$/.test(sub(90, 2, 1)), sub(90, 2, 3));
   const soon = R({ retentionSummary: () => ({ percent: null, count: 0, today: 2 }) });
-  ok('with every card seen today it gives no figure, says why and when, in neutral ink, and still shows the week', soon.includes('<div class="retention-num" style="color:var(--muted)">—</div>') && !/>\d+%</.test(soon)
+  ok('with every card seen today it gives no figure, says why and when, in neutral ink, and still shows the week', soon.includes('<div class="retention-num">—</div>') && !/>\d+%</.test(soon)
      && sub(null, 0, 2) === 'Too soon to say: all 2 cards were seen today, and nothing has had time to fade. It starts tomorrow.' && sub(null, 0, 1).startsWith('Too soon to say: your 1 card was seen today') && soon.split('class="fc-bar-wrap"').length === 8, sub(null, 0, 2));
   const bars = [...html.matchAll(/<div class="fc-bar-wrap" title="([^"]*)">\s*<div class="fc-bar" style="height:(\d+)px"><\/div>\s*<span class="fc-n">(\d+)<\/span><span class="fc-dow">([^<]*)<\/span>/g)].map(m => m.slice(1));
   ok('a bar for each of the next seven days, saying the day and how many come due', J(bars.map(b => [b[0], b[2]])) === J(FC.map(d => ['E(' + d.d + '): ' + d.n + ' due', String(d.n)])), J(bars.map(b => b[0])));
@@ -288,7 +293,7 @@ const KIT_READS = new Set(), S_READS = new Set();
     watched(kitOf({ offlineCapable: () => true, safariTabStorage: () => true, pendingBackupSave: watched({ at: 1, reviews: 2 }, none(), 'pendingBackupSave'), CH_SHORT: watched({ 'Alpha beta': 'Al' }, none(), 'CH_SHORT') }), KIT_READS, 'kit'))));
   const names = s => [...s].sort().join(' ');
   ok('of the state it reads the days, the streak and the blocks, and nothing else', !outs.some(o => o.startsWith('THREW')) && names(S_READS) === 'daily mocks reviewStreak', names(S_READS) + ' · ' + outs.map(o => o.slice(0, 30)).join(' | '));
-  ok('of the kit, twenty-one names', names(KIT_READS) === 'CH_SHORT Calib MockExam TOTAL_Q back certainWrongQs chIcon dueQuestions e embedded forecast7 icon last30 masteryFor offlineCapable pendingBackupSave retentionSummary safariTabStorage startedCount storageLine storageOK', names(KIT_READS));
+  ok('of the kit, twenty-two names', names(KIT_READS) === 'CH_SHORT Calib MockExam TOTAL_Q back certainWrongQs chIcon dueQuestions e embedded firstScore forecast7 icon last30 masteryFor offlineCapable pendingBackupSave retentionSummary safariTabStorage startedCount storageLine storageOK', names(KIT_READS));
   ok('it sets, deletes and defines nothing on the state, the days, the cards, the blocks, the log, the chapters or the kit', wrote.length === 0, wrote.join(', ') || 'nothing');
   const deep = o => { if (o && typeof o === 'object') { Object.values(o).forEach(deep); Object.freeze(o); } return o; };
   const frozen = run(() => M.screenHtml(deep(state({ mocks: MOCKS() })), deep(LOG9.slice()), deep(CH.slice()), deep(Object.assign({}, COLORS)), deep(kitOf({ last30: () => deep(DAYS.map(d => Object.assign({}, d))), forecast7: () => deep(FC.map(d => Object.assign({}, d))), Calib: { MIN_SAMPLES: 5, calibration: () => deep(JSON.parse(J(CAL))), speed: () => deep(Object.assign({}, SP)), reasons: () => deep(JSON.parse(J(RS))), brierTrend: () => deep(JSON.parse(J(TR))) }, certainWrongQs: () => deep([{ id: 'cw1' }, { id: 'cw2' }]) }))));
@@ -309,14 +314,14 @@ head('the page hands the module what it has, and keeps what the markup names');
      OWN.every(l => count(l) === 1) && ['buildStats', 'forecast7', 'last30', 'safariTabStorage', 'storageOK', 'storageLine'].every(n => count('function ' + n + '(') === 1), OWN.map(l => count(l)).join(' '));
   ok('the module is written into the page once, above buildStats()', count(SLOT) === 1 && page.indexOf(OWN[0]) > page.indexOf(SLOT));
   const handed = String(g1(page, /kit:embedded=>\(\{([^}]*)\}\)\};/)).replace(/\s+/g, '');
-  ok('the kit is the twenty-one names the module was seen to ask for: each the page\'s own under its own name, embedded the one build() is handed, and back the name of the page Home opens on', KIT_READS.size === 21 && handed.split(',').map(x => x.split(':')[0]).sort().join(' ') === [...KIT_READS].sort().join(' ') && handed.split(',').filter(x => x.includes(':')).join() === 'back:homeName()', handed);
+  ok('the kit is the twenty-two names the module was seen to ask for: each the page\'s own under its own name, embedded the one build() is handed, and back the name of the page Home opens on', KIT_READS.size === 22 && handed.split(',').map(x => x.split(':')[0]).sort().join(' ') === [...KIT_READS].sort().join(' ') && handed.split(',').filter(x => x.includes(':')).join() === 'firstScore:()=>StudyPlan.overall(firstTries()),back:homeName()', handed);
   const BODIES = ["navigator.vendor==='Apple Computer, Inc.'", "localStorage.setItem(k,'1')", 'ProgressStats.forecast(', 'ProgressStats.last30(', 'StatsScreen.screenHtml(', 'if(!embedded) StatsScreen.survey('];
   ok('and their bodies are no longer the page\'s', BODIES.every(t => count(t) === 0), BODIES.map(t => t.slice(0, 18) + ':' + count(t)).join(' '));
   const GONE = ['calibPanel', 'retentionTile', 'mockPanel', 'pct', 'secs'];
   ok('calibPanel(), retentionTile(), mockPanel(), pct() and secs() are no longer the page\'s, and nothing in it calls them', GONE.every(n => count('function ' + n + '(') === 0 && !new RegExp('[^.\\w$]' + n + '\\(').test(page)), GONE.map(n => n + ':' + count('function ' + n + '(') + '/' + new RegExp('[^.\\w$]' + n + '\\(').test(page)).join(' '));
   const KEPT = ['certainWrongQs', 'last30', 'forecast7', 'retentionSummary', 'startedCount', 'dueQuestions', 'masteryFor', 'storageOK', 'storageLine', 'safariTabStorage', 'offlineCapable', 'chIcon'];
   ok('the twelve functions it is handed are each still the page\'s, once', KEPT.every(n => count('function ' + n + '(') === 1), KEPT.map(n => n + ':' + count('function ' + n + '(')).join(' '));
-  const WORDS = ['Your Progress', 'Predicted retention', 'Calibration ·', 'Certain, and wrong', 'Mock exam blocks ·', 'Chapter mastery ·', 'reviews logged', 'Last 30 days', 'day streak'];
+  const WORDS = ['Your Progress', 'On questions new to you', 'Memory of what you have seen', 'Calibration ·', 'Certain, and wrong', 'Mock exam blocks ·', 'What you remember, by chapter', 'reviews logged', 'Last 30 days', 'day streak'];
   ok('and the screen\'s own words are no longer in the page', WORDS.every(t => count(t) === 0), WORDS.map(t => count(t)).join(' '));
   const all = draw({ mocks: [{ ts: 0, n: 20, correct: 10, ms: 60000 }] }, { offlineCapable: () => true, safariTabStorage: () => true, pendingBackupSave: { at: 1, reviews: 2 } });
   const actions = [...new Set(actionsOf(all))].sort();
@@ -349,11 +354,11 @@ head('the page hands the module what it has, and keeps what the markup names');
   const parts = ['calib', 'fsrs', 'reviewqueue', 'mockexam', 'progressstats'].map(m => read('src/core/' + m + '.js')).concat([whole('function icon(name, cls){', '\n'), whole('function certainWrongQs(){', '\n'), fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'textkit.js'), 'utf8'), whole('const e=s=>', '\n'), whole('function chIcon(ch,cls){', '\n'),
     whole('function isoLocal(d){', '\n'), whole('function todayISO(){', '\n'), whole('function addDays(iso,n){', '\n'), whole('function dueQuestions(){', '\n'), whole('let pendingBackupSave=null;', '\n'),
     whole('function safariTabStorage(){', '\n'), whole('function storageLine(){', '\n'), whole('function storageOK(){', '\n'), whole('function masteryFor(ch){', '\n'), whole('function retentionSummary(){', '\n'),
-    whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n'), whole('const OFFLINE_ENV={', '};\n'), read('src/app/stats.js'), whole('const STATS_ENV={', '};\n'), whole('function buildStats(embedded=false){', '\n')]).join('\n');
+    whole('function forecast7(){', '\n'), whole('function startedCount(){', '\n'), whole('function last30(){', '\n'), whole('function offlineCapable(){', '\n'), whole('const OFFLINE_ENV={', '};\n'), read('src/app/stats.js'), read('src/app/statsview.js'), whole('const STATS_ENV={', '};\n'), whole('function buildStats(embedded=false){', '\n')]).join('\n');
   const NOW = new Date(2026, 10, 16, 9, 0).getTime();
   class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
   const timers = [], flags = { installed: false }; let surveys = 0;
-  const ctx = { Date: FixedDate, setTimeout: (f, ms) => { timers.push([f, ms]); }, offlineSurvey: () => { surveys++; }, offlineJob: { busy: false }, SPLIT_BUILD: true, caches: {}, IMGS: {},
+  const ctx = { Date: FixedDate, StudyPlan: require('../src/core/studyplan.js').StudyPlan, firstTries: () => ({ Rhythm: { correct: 15, total: 24 }, 'Valves & more': { correct: 1, total: 1 } }), setTimeout: (f, ms) => { timers.push([f, ms]); }, offlineSurvey: () => { surveys++; }, offlineJob: { busy: false }, SPLIT_BUILD: true, caches: {}, IMGS: {},
     localStorage: { setItem() {}, removeItem() {} }, navigator: { vendor: 'Apple Computer, Inc.' }, document: { documentElement: { classList: { contains: c => c === 'installed' && flags.installed } } },
     CHAPTERS: ['Valves & more', 'Rhythm'], CH_COLORS: { Rhythm: '#102030' }, CH_SHORT: {}, CH_ICONS: {}, TOTAL_Q: 4, PERSISTED: true,
     POOL: [{ id: 'v1', ch: 'Valves & more' }, { id: 'v2', ch: 'Valves & more' }, { id: 'r1', ch: 'Rhythm' }, { id: 'r2', ch: 'Rhythm' }],
@@ -367,7 +372,7 @@ head('the page hands the module what it has, and keeps what the markup names');
   const loaded = ask(parts + '\nfunction homeName(){ return "Labs"; }\n"loaded"');
   const html = String(ask('buildStats()'));
   const tiles = [...html.matchAll(/<div class="stat-tile"><div class="st-v">([^<]*)</g)].map(m => m[1]);
-  ok('the page\'s own line draws the screen: a streak of 4, twenty answered over all the days, half right, one due', loaded === 'loaded' && J(tiles) === J(['4', '20', '50%', '1']), String(loaded).slice(0, 60) + ' · ' + J(tiles));
+  ok('the page\'s own line draws the screen: a streak of 4, twenty answered over all the days, 16 of 25 first tries right, one due', loaded === 'loaded' && J(tiles) === J(['4', '20', '64%', '1']), String(loaded).slice(0, 60) + ' · ' + J(tiles));
   ok('in a split build with a cache it draws the card for the figures, sets one timer for after the paint, and the survey starts only when that runs', html.includes('id="offlineCard"') && timers.length === 1 && timers[0][1] === 0 && surveys === 0 && (timers[0][0](), surveys === 1), timers.length + ' timers, ' + surveys + ' surveys');
   ask('offlineJob.busy=true'); ask('buildStats()');
   ok('no survey is started while a download is running', timers.length === 1, timers.length + ' timers');
@@ -375,13 +380,13 @@ head('the page hands the module what it has, and keeps what the markup names');
   ok('and outside a split build there is no card and no survey', !String(ask('buildStats()')).includes('offlineCard') && timers.length === 1 && (ask('SPLIT_BUILD=true'), String(ask('buildStats()')).includes('id="offlineCard"')) && timers.length === 2, timers.length + ' timers');
   const cellDays = [...html.matchAll(/<div class="heat-cell l\d" title="(\d{4}-\d\d-\d\d): /g)].map(m => m[1]);
   ok('thirty cells, from twenty-nine days back to today, which is the last; the day six weeks back is not among them', cellDays.length === 30 && cellDays[0] === '2026-10-18' && cellDays[29] === '2026-11-16' && /title="2026-11-16: 10 answered, 7 correct"><\/div><\/div>/.test(html) && !html.includes('2026-10-01'), cellDays.length + ' cells, ' + cellDays[0] + ' … ' + cellDays[29]);
-  ok('the real scheduler: the one scheduled card is certain to be recalled, so 100%, in green, the legacy and other-bank cards left out; one due today, one in four days', /<div class="retention-num" style="color:var\(--green-ink\)">100%<\/div>/.test(html) && html.includes('across 1 card last seen before today.') && /title="2026-11-16: 1 due">\s*<div class="fc-bar" style="height:32px">/.test(html) && html.includes('title="2026-11-20: 1 due"') && html.includes('title="2026-11-17: 0 due"'), g1(html, /<div class="retention-num"[^>]*>([^<]*)</));
+  ok('the real scheduler: the one scheduled card is certain to be recalled, so 100%, the legacy and other-bank cards left out; one due today, one in four days', /<div class="retention-num">100%<\/div>/.test(html) && html.includes('across 1 card last seen before today.') && /title="2026-11-16: 1 due">\s*<div class="fc-bar" style="height:32px">/.test(html) && html.includes('title="2026-11-20: 1 due"') && html.includes('title="2026-11-17: 0 due"'), g1(html, /<div class="retention-num"[^>]*>([^<]*)</));
   ok('the real Calib over the log: twenty-eight rated, and "Certain" wrong half the time', html.includes('Calibration · 28 rated') && html.includes('Certain, and wrong: <b>50%</b>'), g1(html, /Certain, and wrong: <b>([^<]*)</));
   ok('the real Calib\'s queue through the page\'s certainWrongQs(): of fourteen answered Certain and wrong, the one the bank has and has not marked bad', html.includes('data-action="startCertainWrong">Practise the one answered Certain and wrong</button>'), g1(html, /data-action="startCertainWrong">([^<]*)</));
   ok('the real Calib\'s weeks: the log has no times, so no week is scored yet, and the panel says what will show them', html.includes('Calibration by week</div><div class="cb-thin">A score a week shows here once two weeks each have 12 rated answers.</div>'));
   ok('the real MockExam\'s clock: fifteen of twenty in twenty minutes of thirty, a minute a question', /title="[^"]*: 15 of 20, 75%, 20:00 of 30:00"/.test(html) && html.includes('Last: 75%, 15 of 20 in 20:00, about 60 s a question.'), g1(html, /class="ref-hint">(Last:[^<]*)</));
   const pcts = [...html.matchAll(/<span class="mast-pct">([^<]*)<\/span>\s*<span class="mast-name">([^<]*)</g)].map(m => [m[1], m[2]]);
-  ok('mastery as the page computes it: one of two cards certain is 50%; one practised twice and one reviewed once before the scheduler is 39%; three of the four started; names through the page\'s e()', J(pcts) === J([['50%', 'Valves'], ['39%', 'Rhythm']]) && html.includes('data-action="startChapter" data-ch="Valves &amp; more"') && html.includes('3/4 cards started'), J(pcts) + ' · ' + g1(html, /Chapter mastery · ([^<]*)</));
+  ok('mastery as the page computes it: one of two cards certain is 50%; one practised twice and one reviewed once before the scheduler is 39%; three of the four started; names through the page\'s e()', J(pcts) === J([['50%', 'Valves'], ['39%', 'Rhythm']]) && html.includes('data-action="startChapter" data-ch="Valves &amp; more"') && html.includes('What you remember, by chapter · 3 of 4 seen'), J(pcts) + ' · ' + g1(html, /by chapter · ([^<]*)</));
   ok('the storage as the page says it, and the Safari tab\'s warning for a tab that is not installed', html.includes('28 reviews logged · storage granted eviction protection (not permanent — keep exporting backups) · last backup 3d ago<br>') && html.includes('id="safariTabNote"') && html.includes('Saved locally on this device'), g1(html, /class="ref-hint">(\d+ reviews[^<]*)</));
   flags.installed = true;
   ok('installed to the Home Screen, the same browser is not warned', !String(ask('buildStats()')).includes('safariTabNote'));
@@ -433,6 +438,24 @@ head('the wiring: the way in, the survey, a saved backup confirmed, and reset');
   wctx.window = wctx; vm.createContext(wctx);
   vm.runInContext(src, wctx);
   const W = wctx.StatsScreen;
+  /* Before the markup has come (src/app/statsview.js, its own file in the split build): a line in its place, then the screen. */
+  {
+    const before = (there, inert) => { const log = [], S = { screen: 'home' }, home = { innerHTML: '', closest: () => inert ? {} : null }, box = { innerHTML: '', parentElement: home }; let come = () => {};
+      const env = { view: () => { log.push('ask'); return { then: f => { come = f; } }; }, state: () => S, render: () => log.push('render ' + S.screen), top: () => log.push('top'), capable: () => true, busy: () => false, later: () => log.push('survey'),
+        doc: () => ({ querySelector: q => q === '.view-wait[data-view="stats"]' ? box : null }), log: () => [], chapters: () => [], colors: () => ({}), kit: () => ({}) };
+      return { log, S, home, box, env, come: () => { if (there) W.screenHtml = () => 'PROGRESS'; come(there); delete W.screenHtml; } }; };
+    let w = before(true); const line = W.build(true, w.env);
+    ok('drawn before its markup is here, Progress is a line that says so, and the markup is asked for once', /class="view-wait" data-view="stats" role="status">Opening Progress/.test(line) && J(w.log) === J(['ask']), line);
+    w.come(); ok('when it comes, the screen takes the line\'s place on Home, and its figures are counted', w.home.innerHTML === 'PROGRESS' && J(w.log) === J(['ask', 'survey']), w.home.innerHTML + ' ' + J(w.log));
+    w = before(true, true); W.build(true, w.env); w.come();
+    ok('with Brain not the page in view, it is put there and nothing is counted', w.home.innerHTML === 'PROGRESS' && J(w.log) === J(['ask']), J(w.log));
+    w = before(false); W.build(true, w.env); w.come();
+    ok('where it cannot be had, the line says the record is safe, and still offers a backup', /Your record is safe/.test(w.box.innerHTML) && /data-action="exportMarkup"/.test(w.box.innerHTML) && /data-action="goStats"/.test(w.box.innerHTML) && w.home.innerHTML === '', w.box.innerHTML);
+    w = before(true); W.go(w.env); const stayed = w.S.screen; w.come();
+    ok('the way in waits for it: the screen changes only when there is something to show', stayed === 'home' && J(w.log) === J(['ask', 'render stats', 'top']), stayed + ' ' + J(w.log));
+    ok('a backup, its check and the counts are in the first download, not with the markup', ['exportBackup', 'importBackup', 'validate', 'confirmBackup', 'reset', 'forecast', 'last30', 'storageOK'].every(n => typeof W[n] === 'function') && !W.screenHtml);
+  }
+  W.screenHtml = () => '';   // here from now on
   const make = (S, more = {}) => {
     const log = [], saved = [], timers = [];
     let pending = more.pending == null ? null : more.pending;
@@ -523,14 +546,14 @@ head('the wiring: the way in, the survey, a saved backup confirmed, and reset');
      LINES.every(l => count(l) === 1) && ['goStats', 'confirmBackupSaved', 'resetProgress'].every(n => count('function ' + n + '(') === 1), LINES.map(l => count(l)).join(' '));
   const GONE = ['Saved backup confirmed', 'Reset all scores', "S.screen='stats'", 'setTimeout(function(){ offlineSurvey(); },0)'];
   ok('and their bodies are no longer in the page', GONE.every(t => count(t) === 0), GONE.map(t => count(t)).join(' '));
-  const ENV = "const STATS_ENV={state:()=>S,render:()=>render(),top:()=>toTop(),save:()=>save(),toast:m=>toast(m),home:()=>goHome(),\n"
+  const ENV = "const STATS_ENV={state:()=>S,view:()=>Lazy.pages(),render:()=>render(),top:()=>toTop(),save:()=>save(),toast:m=>toast(m),home:()=>goHome(),\n"
     + "  pending:()=>pendingBackupSave,setPending:v=>{ pendingBackupSave=v; },unsummarise:()=>{ sessionSummarised=false; },\n"
     + "  clearMock:()=>{ mockWrite(MOCK_KEY,null); mockWrite(MOCK_LAST_KEY,null); },\n"
     + "  clearDaily:()=>{ dailyRec=DailyQ.clean(null); try{ localStorage.removeItem(DAILYQ_KEY); }catch(_){} },\n"
     + "  capable:()=>typeof offlineCapable==='function'&&offlineCapable(),busy:()=>offlineJob.busy,later:f=>setTimeout(f,0),survey:()=>offlineSurvey(),\n"
     + "  log:()=>LOG,chapters:()=>CHAPTERS,colors:()=>CH_COLORS,pool:()=>POOL,today:()=>todayISO(),progressStats:()=>ProgressStats,persisted:()=>PERSISTED,\n"
     + "  now:()=>Date.now(),nav:()=>navigator,doc:()=>document,storage:()=>localStorage,\n"
-    + "  kit:embedded=>({Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,\n"
+    + "  kit:embedded=>({Calib,MockExam,TOTAL_Q,CH_SHORT,pendingBackupSave,last30,forecast7,retentionSummary,firstScore:()=>StudyPlan.overall(firstTries()),\n"
     + "    certainWrongQs,startedCount,dueQuestions,masteryFor,storageOK,storageLine,safariTabStorage,offlineCapable,chIcon,e,icon,embedded,back:homeName()})};";
   ok('STATS_ENV is written once, as here, after the module and before buildStats()', count(ENV) === 1 && count('const STATS_ENV=') === 1
      && page.indexOf(ENV) > page.indexOf('@@SLOT[src:src/app/stats.js]@@') && page.indexOf(ENV) < page.indexOf('function buildStats(embedded=false){'), count('const STATS_ENV='));
@@ -635,7 +658,7 @@ head('the screen\'s own functions, moved from the page (docs/ROADMAP.md, E1 part
   { const raw = fs.readFileSync(path.join(__dirname, '..', 'app', 'systole.html'), 'utf8'), page = blankComments(raw);
     const at = page.indexOf('const STATS_ENV={');
     const envSrc = at < 0 ? 'var STATS_ENV={};' : raw.slice(at, page.indexOf('};', at) + 2).replace(/^const /, 'var ');
-    const KIT = ['Calib', 'MockExam', 'TOTAL_Q', 'CH_SHORT', 'pendingBackupSave', 'last30', 'forecast7', 'retentionSummary', 'certainWrongQs', 'startedCount', 'dueQuestions', 'masteryFor', 'storageOK', 'storageLine', 'safariTabStorage', 'offlineCapable', 'chIcon', 'e', 'icon'];
+    const KIT = ['Calib', 'MockExam', 'TOTAL_Q', 'CH_SHORT', 'pendingBackupSave', 'last30', 'forecast7', 'retentionSummary', 'firstScore', 'certainWrongQs', 'startedCount', 'dueQuestions', 'masteryFor', 'storageOK', 'storageLine', 'safariTabStorage', 'offlineCapable', 'chIcon', 'e', 'icon'];
     const NAMES = { LOG: ['log'], CHAPTERS: ['ch'], CH_COLORS: { c: 1 }, POOL: [{ id: 'p' }], ProgressStats: { ps: 1 }, PERSISTED: false, navigator: { nav: 1 }, document: { doc: 1 }, localStorage: { ls: 1 } };
     const ectx = Object.assign({ todayISO: () => '2026-11-16', Date: { now: () => 4321 } }, NAMES); KIT.forEach(n => { if (!(n in ectx)) ectx[n] = { kit: n }; }); ectx.homeName = () => 'Brain';
     vm.createContext(ectx); const E = (() => { try { vm.runInContext(envSrc, ectx); return ectx.STATS_ENV || {}; } catch (err) { return { err: err.message }; } })();
@@ -644,8 +667,8 @@ head('the screen\'s own functions, moved from the page (docs/ROADMAP.md, E1 part
        lends.every(([k, n]) => call(() => E[k]()) === ectx[n]) && (vm.runInContext('PERSISTED=true', ectx), call(() => E.persisted()) === true), lends.filter(([k, n]) => call(() => E[k]()) !== ectx[n]).map(x => x[0]).join(' ') || 'all');
     ok('today() is the page\'s todayISO(), and now() its clock', call(() => E.today()) === '2026-11-16' && call(() => E.now()) === 4321);
     const kit = call(() => E.kit(true));
-    ok('kit(embedded) is the twenty-one names the markup reads, each the page\'s own, with embedded as handed and back what homeName() says',
-       kit && typeof kit === 'object' && J(Object.keys(kit).sort()) === J(KIT.concat('embedded', 'back').sort()) && KIT.every(n => kit[n] === ectx[n]) && kit.back === 'Brain' && kit.embedded === true && call(() => E.kit(false)).embedded === false,
+    ok('kit(embedded) is the twenty-two names the markup reads, each the page\'s own, with embedded as handed and back what homeName() says',
+       kit && typeof kit === 'object' && J(Object.keys(kit).sort()) === J(KIT.concat('embedded', 'back').sort()) && KIT.every(n => n === 'firstScore' ? typeof kit[n] === 'function' : kit[n] === ectx[n]) && kit.back === 'Brain' && kit.embedded === true && call(() => E.kit(false)).embedded === false,
        kit && typeof kit === 'object' ? Object.keys(kit).length + ' names' : String(kit)); }
 }
 

@@ -416,6 +416,14 @@ jobs:
         run: node scripts/pooled.js node tests/verify-echoversions-pure.js
       - name: a heart named wrongly comes back by FSRS, and a question offers its heart from its topics or its chapter (18 checks)
         run: node scripts/pooled.js node tests/verify-echostudy-pure.js
+      - name: the cardiac cycle's curve names stand clear of one another and of the curves, in every condition and width (72 checks)
+        run: node scripts/pooled.js node tests/verify-wigglabels-pure.js
+      - name: questions set aside for the last month are dealt by nothing before it, and then sat as one block (29 checks)
+        run: node scripts/pooled.js node tests/verify-heldback-pure.js
+      - name: the Circuit, ten stations by the clock, a bell, no going back, every mark scheme whole, and what was missed said at the end (34 checks)
+        run: node scripts/pooled.js node tests/verify-circuit-pure.js
+      - name: an answered question offers the sound its topic names, by its tags alone, played only when asked and stopped when left (16 checks)
+        run: node scripts/pooled.js node tests/verify-murmur-pure.js
       - name: topics are worked out on the owner's machine, nothing of a question is written or printed, and the build uses only what is sure or said (23 checks)
         run: node scripts/pooled.js node tests/verify-tagtopics-pure.js
       - name: Echo Studio heart sounds timed to the picture beat, with murmurs only in the valve window that makes them (17 checks)
