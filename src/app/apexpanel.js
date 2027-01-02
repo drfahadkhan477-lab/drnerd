@@ -95,13 +95,18 @@ function headHtml(q, kit, session){
   return head;
 }
 
+/* What a guest is held to (src/app/guest.js), or null on anyone else's page; and markup with a guest's buttons alone. */
+function guest(){ const G=root.Guest; return G&&G.on?G:null; }
+function forGuest(html){ const G=guest(); return G?G.trim(html):html; }
+
 function setupPanelHtml(head, kit){
   const {apexLocalHtml,setupHtml}=kit;
-  return head+apexLocalHtml()+setupHtml()+`<div class="ai-disclaim">Study aid, not clinical advice — Apex can be wrong; check anything that changes care.</div>`;
+  return forGuest(head+apexLocalHtml()+setupHtml()+`<div class="ai-disclaim">Study aid, not clinical advice — Apex can be wrong; check anything that changes care.</div>`);
 }
 
 function panelHtml(head, q, hist, kit){
-  const {CHIPS,aiBusy,lastHits,lastHitsKey,apexChipsOpen,apexFigsOpen,apexFigsFor,refImgAttrs,apexLocalHtml,clip,md,e,icon}=kit;
+  const G=guest(), CHIPS=G?G.chips(kit.CHIPS):kit.CHIPS;
+  const {aiBusy,lastHits,lastHitsKey,apexChipsOpen,apexFigsOpen,apexFigsFor,refImgAttrs,apexLocalHtml,clip,md,e,icon}=kit;
   /* A reply belongs to the thread it was asked in. Moving to the next question while it is being written used to show
      the dots in that question's empty thread, then nothing when the reply landed in the other one: Apex read as having
      lost the answer, which was there on going back (owner's report, 15 December 2026). The dots are drawn in the thread
@@ -305,6 +310,8 @@ function bindChat(q,env){
 /* Which thread the reply being written belongs to, and what to call it: set as it is sent, read by build(). */
 let busyThread=null;
 function fire(text,explainOnly,env){
+  /* A guest asks of an answered question, and without the study tools. */
+  const G=guest(); if(G){ if(!G.mayAsk(env.S())) return env.toast(G.FIRST); explainOnly=true; }
   if(root.ApexLocal&&root.ApexLocal.on()) return;
   text=(text||'').trim(); if(!text||env.aiBusy||env.apexAway())return;
   const input=document.getElementById('aiIn'), draft=input&&input.value;
@@ -464,6 +471,7 @@ function build(env){
    handled (it scrolls smoothly), and a finger's momentum on iOS goes on after it lifts, so a redraw then, after a tool
    step, lost the key press or stopped the scroll. What it says is put in only when it changed. */
 function putPanel(wrap,html){
+  html=forGuest(html);
   const body=p=>Array.prototype.find.call(p.children,n=>n.id==='aiBody');
   const was=body(wrap);
   if(!was){ wrap.innerHTML=html; return; }
@@ -480,6 +488,11 @@ function putPanel(wrap,html){
   while(t.content.firstChild!==now) wrap.insertBefore(t.content.firstChild,was);
   now.remove(); wrap.append(t.content);
   if(was.innerHTML!==now.innerHTML) was.innerHTML=now.innerHTML;
+}
+/* A guest has Apex on an answered question alone: anywhere else the panel is put away, one left open yesterday included. */
+function buildHeld(env){
+  const G=guest(); if(G){ G.hold(env.S(),document); if(!G.mayAsk(env.S())) return; }
+  build(env);
 }
 let figMemo={key:null,figs:[]};
 function figsFor(hits,lastBot,hist,env){
@@ -544,6 +557,7 @@ function openHome(env){
   document.querySelector('#ai .ai-body')?.focus({preventScroll:true});
 }
 function toggle(env){
+  const G=guest(); if(G&&!G.mayAsk(env.S())) return;
   const sh=document.getElementById('shell'), at=document.activeElement, inside=!!(at&&at.closest&&at.closest('#ai'));
   sh.classList.toggle('ai-open');
   const open=sh.classList.contains('ai-open');
@@ -639,5 +653,5 @@ function opensFull(key){ try{ return localStorage.getItem(key)==='full'; }catch(
 
 root.ApexPanel = { reviewChange, reviewSharing, headHtml, setupPanelHtml, panelHtml, STICK, atBottom, stick, keepPlace, localHtml, toolStripHtml,
   chatFor, bindChat, fire, ask, askWhy, askMisses, toggleGrounded,
-  panelState, panelRestore, localAction, build, putPanel, figsFor, mountAvatar, setState, pulse, mountFab, isFull, toggleFull, openHome, toggle, opensFull };
+  panelState, panelRestore, localAction, build:buildHeld, putPanel, figsFor, mountAvatar, setState, pulse, mountFab, isFull, toggleFull, openHome, toggle, opensFull };
 })(typeof window !== 'undefined' ? window : this);

@@ -39,7 +39,7 @@ function draw(env){
   env.sharedStale.progress=env.sharedStale.refs=false;
   if(p&&s==='quiz'){ const q=env.S.questions[env.S.qIdx]; if(q) env.paintFlag(env.S.flagged.has(q.id)); }   // the question stays as it is; its flag follows, painted in place
   if(env.fieldFocused()) return;
-  if((p&&(s==='home'||s==='stats'||s==='study'||s==='search'||s==='annotations'))||(r&&(s==='home'||(s==='refs'&&!env.refEditing&&!env.refDrafted())))) env.render();
+  if((p&&(s==='home'||s==='guest'||s==='stats'||s==='study'||s==='search'||s==='annotations'))||(r&&(s==='home'||(s==='refs'&&!env.refEditing&&!env.refDrafted())))) env.render();
 }
 function show(what,env){
   env.sharedStale[what]=true;

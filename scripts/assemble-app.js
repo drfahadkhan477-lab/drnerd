@@ -329,4 +329,4 @@ if (require.main === module) (async () => {
   }
 })();
 
-module.exports = { producers, assembleApp, compareToChain, unstampShell, readBank, singleFileBank, isBankSource, findSource, sourceQuestions };
+module.exports = { bankFolderFiles, producers, assembleApp, compareToChain, unstampShell, readBank, singleFileBank, isBankSource, findSource, sourceQuestions };

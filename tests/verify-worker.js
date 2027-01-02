@@ -1270,6 +1270,28 @@ head('role-aware AI quotas and authenticated session identity');
      await file(bank[0], { ACCESS_AUD: '', ACCESS_TEAM_DOMAIN: '' }) === 403);
   ok('and the unauthenticated hatch does not open content/',
      await file(bank[0], { APEX_ALLOW_UNAUTHENTICATED: 'yes' }) === 403);
+  /* A guest: the page says so to itself in a cookie, and the owner's notes are refused by the signed identity, cookie or no. */
+  const guestToken = { 'cf-access-jwt-assertion': await sign(claims()) }, asOwner = { 'cf-access-jwt-assertion': ownerToken };
+  const cookies = async (path, h, extra) => (await worker.fetch(new Request('https://systole.pages.dev' + path, { headers: h }), { ...env, ...paged, ...extra })).headers;
+  const roleSet = async (path, h, extra) => (await cookies(path, h, extra)).get('set-cookie');
+  ok('the page tells a guest\'s app that it is one', /^systole_role=guest; Path=\/; Max-Age=\d+; Secure; SameSite=Lax$/.test(await roleSet('/', guestToken)), await roleSet('/', guestToken));
+  ok('by either name of the page', /^systole_role=guest;/.test(await roleSet('/index.html', guestToken) || ''));
+  ok('and an owner\'s that it is theirs, however the address is spelled', /^systole_role=owner;/.test(await roleSet('/', asOwner, { APEX_OWNER_EMAIL: ' Owner@Example.org ' }) || ''));
+  ok('a page that says a role is that person\'s, not a shared cache\'s', (await cookies('/', guestToken)).get('cache-control') === 'private, max-age=0, must-revalidate');
+  ok('no other file says one', await roleSet('/app.js', guestToken) === null && await roleSet('/content/questions.json', guestToken) === null);
+  ok('nothing is said to a request nobody signed for, whatever it claims', await roleSet('/', { cookie: 'systole_role=owner', 'cf-access-authenticated-user-email': 'owner@example.org' }) === null);
+  ok('with no owner named there are no roles, and one left from before is taken back',
+     await roleSet('/', guestToken, { APEX_OWNER_EMAIL: '' }) === null &&
+     /^systole_role=; Path=\/; Max-Age=0;/.test(await roleSet('/', { ...guestToken, cookie: 'a=b; systole_role=guest' }, { APEX_OWNER_EMAIL: '' }) || ''));
+  const notes = ['/content/refs-seed.json', '/content/refs-images/hf.json', '/content/refs-images/hf.2.json', '//content/refs-seed.json', '/content%2Frefs-seed.json',
+    '/content/%72efs-seed.json', '/content/%2572efs-images/hf.json', '/Content/Refs-Seed.json', '/content/x%2F..%2Frefs-seed.json'];
+  const toGuest = [], toOwner = []; for (const p of notes) { toGuest.push(await file(p, {}, guestToken)); toOwner.push(await file(p, {}, asOwner)); }
+  ok('the owner\'s notes and their figures are refused to a guest, however the path is written', toGuest.every(x => x === 403), JSON.stringify(toGuest));
+  ok('and served to the owner', toOwner.every(x => x === 200), JSON.stringify(toOwner));
+  ok('a guest who says in a cookie that they are the owner is refused them too', await file(notes[0], {}, { ...guestToken, cookie: 'systole_role=owner' }) === 403);
+  ok('a guest is given the questions, their figures and the pearls made for guests',
+     (await Promise.all([bank[0], bank[1], '/content/guest-pearls-0123456789ab.json'].map(p => file(p, {}, guestToken)))).every(x => x === 200));
+  ok('with no owner named nobody is a guest, and the notes are served as before', await file(notes[0], { APEX_OWNER_EMAIL: '' }, guestToken) === 200);
   ok('static asset writes are refused', (await worker.fetch(post('/index.html'), noAssets)).status === 403);
   ok('source maps are refused', (await worker.fetch(req('/app.js.map'), noAssets)).status === 404);
 }

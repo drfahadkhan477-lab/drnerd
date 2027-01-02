@@ -1,4 +1,6 @@
 # Getting Systole onto an iPad, in Safari
+For private Pages guests, follow [the controlled update](CONTROLLED-UPDATE.md). The private Worker now serves an online quiz separately. Offline instructions below apply to the owner.
+
 
 The short version: **iOS and iPadOS Safari cannot open a local HTML file.** Not
 from Files, not from iCloud Drive, not by typing a `file://` URL — Apple removed
@@ -374,8 +376,21 @@ list, or when a default below differs from the Worker's.
 | `APEX_OWNER_RPM` | 20 | The owner's requests a minute. |
 | `APEX_OWNER_DAILY` | 300 | The owner's model requests a UTC day. |
 | `APEX_GUEST_RPM` | 20 | Each other signed-in person's requests a minute. |
-| `APEX_GUEST_DAILY` | 50 | Each other signed-in person's model requests a UTC day. |
+| `APEX_GUEST_DAILY` | 20 | Each other signed-in person's model requests a UTC day. |
 | `APEX_DAILY_LIMIT` | unset | The same daily cap applies separately to each identity. With roles, the lower cap applies. This does not bound total site spend. Requires `APEX_DB`. |
+
+#### What a guest gets
+
+The private Pages bundle checks the signed identity on every request.
+Only the configured owner reaches the full shell. An enrolled learner gets
+the [online quiz](CONTROLLED-UPDATE.md) and locked feature descriptions.
+An unknown identity gets a refusal. If the owner setting is missing the
+private bundle stops. Deleting the presentation cookie grants no access.
+
+The original shell's guest presentation and relay quota functions still
+exist for standalone tests. The private bundle blocks learner requests
+before either of those paths, including every hosted AI request.
+Existing offline copies need to receive the migration first.
 
 How the quotas behave:
 
@@ -397,7 +412,7 @@ How the quotas behave:
   retries an overloaded Gemini (`src/core/geminifetch.js`). The guest
   per-minute default is 20, the same as the owner's, so one tool-heavy turn
   (`src/core/apexturn.js`, up to six steps, each of which may be retried)
-  can finish inside the minute. The daily guest cap stays 50. The charge
+  can finish inside the minute. The daily guest cap is 20: a guest's app uses no study tools, so a question is one request. The charge
   stays before the answer, so that a burst of parallel requests cannot all
   pass before any is counted.
 

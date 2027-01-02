@@ -258,6 +258,7 @@ function sync(env){
 /* The panel's session, opened on the question on screen; '' off a question. buildAI() hands it to the head, where it is a
    pill beside Apex's name on the setup screen and the conversation alike, so the conversation keeps the panel. */
 function panelHtml(env){
+  if(root.Guest&&root.Guest.on) return '';   // a session is not a guest's (src/app/guest.js)
   if(!env.onSession()) return '';
   const m=env.sessionBrainModel();
   /* The question picked is the one on screen whenever that changes (Next, Back, Go), and the reader's pick until then. */

@@ -87,6 +87,7 @@ function applyTheme(doc, t, isDark, bar){
    cross-fading the whole page on every keystroke. */
 function render(env){
   const document=env.doc(), window=env.win(), S=env.state();
+  if(root.Guest) root.Guest.hold(S,document);   // a screen a guest does not have becomes theirs (src/app/guest.js)
   const changingScreen = env.lastScreen!==null && env.lastScreen!==S.screen;
   env.lastScreen = S.screen;
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -512,6 +513,10 @@ function mountScrollReveal(){
 }
 
 function buildScreen(env){
+  const G=root.Guest;
+  return G&&G.on?G.trim(env.S().screen==='guest'?env.buildGuest():screenOf(env)):screenOf(env);
+}
+function screenOf(env){
   return env.S().screen==='home'?env.buildHome():env.S().screen==='quiz'?env.buildQuiz()
     :env.S().screen==='results'?env.buildResults():env.S().screen==='refs'?env.buildRefs()
     :env.S().screen==='notesearch'?env.buildNoteSearch():env.S().screen==='book'?env.buildBook()

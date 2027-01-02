@@ -80,7 +80,10 @@ const makeAssets = root => ({
     process.exit(1);
   }
 
-  const mod = (await import('file://' + path.join(DIST, '_worker.js'))).default;
+  const bundle = await import('file://' + path.join(DIST, '_worker.js'));
+  const mod = bundle.ownerApp;
+  const denied = await bundle.default.fetch(new Request('https://systole.pages.dev/'), {});
+  ok('the deployed entry refuses incomplete configuration', denied.status === 503);
   const env = { ASSETS: makeAssets(DIST) };
   const get = async (p, init) =>
     mod.fetch(new Request('https://systole.pages.dev' + p, init), env);

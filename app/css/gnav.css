@@ -313,3 +313,10 @@ html:not([data-palette="contrast"]) .gnav-it[aria-current="page"]{color:var(--on
   body:not(.on-home) .nav[data-score="none"] .nav-title{font-size:var(--t-lead)}
   body:not(.on-home) .nav[data-score="none"] .nav-brand{gap:6px}
 }
+
+/* A guest's page (src/app/guest.js). Apex's button is there only on an answered question, and the pearl of the day is a
+   plain card over the chapters. */
+body.guest:not(.guest-ask) #aiFab{display:none!important}
+.guest-pearl{margin-bottom:var(--s5);padding:var(--s4);border:1px solid var(--border2);border-radius:var(--r2);background:var(--card)}
+.guest-pearl h2{margin:0 0 var(--s2);font-size:var(--t-body);font-weight:700;color:var(--teal-ink)}
+.guest-pearl p{margin:0;font-size:var(--t-body);line-height:1.6;color:var(--text)}

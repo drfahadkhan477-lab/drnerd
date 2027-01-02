@@ -36,6 +36,7 @@ const REF_IMG_LOADER = `
 /* ── reference figures: after the home screen, one unit at a time (see scripts/ref-images-loader.js) ── */
 (function(){
   if(typeof REF_IMGS === 'undefined') return;
+  if(typeof Guest !== 'undefined' && Guest.on) return;   // the notes and their figures are not a guest's (src/app/guest.js)
   var parts = __PARTS__;
   var unitOf = function(key){
     var slash = String(key).indexOf('/');

@@ -79,6 +79,9 @@ if (PUBLIC && (!NO_CONTENT || !argValue('--content') || !argValue('--out'))) {
   }
 }
 const CSP = require('./csp.js');
+// Only a private release may explicitly include the secondary bank.
+const oabDir = path.join(CONTENT, 'oab');
+const hasOab = !PUBLIC && !NO_CONTENT && fs.existsSync(oabDir);
 
 if (!fs.existsSync(path.join(CONTENT, 'questions.json'))) {
   console.error('content/questions.json is missing — run scripts/extract-content.js first');
@@ -543,18 +546,25 @@ const LOADER = `<script>
   }
   var res = null, stage = 'network';
   if(!NO_CONTENT) try{
-    res = await fetch('content/questions.json', {cache:'no-cache'});
+    window.SYSTOLE_HAS_OAB = '__HAS_OAB__' === 'yes';
+    var oab = window.SYSTOLE_HAS_OAB && new URL(location.href).searchParams.get('bank')==='oab';
+    var base = oab ? 'content/'+'oab/' : 'content/';
+    res = await fetch(oab ? base+'questions.json' : 'content/questions.json', {cache:'no-cache'});
     stage = 'status';
     if(!res.ok) throw new Error('HTTP '+res.status);
     stage = 'parse';
     var qs = await res.json();
+    if(oab){
+      if(!Array.isArray(qs) || !qs.length || !qs.every(function(q){return q.id.indexOf('OAB_')===0;})) throw Error('Wrong bank');
+      window.SYSTOLE_BANK = {source:'shipped',bank:{id:'oab',name:'OAB',by:'',aiPolicy:'local-only'}};
+    }
     window.ALL_Q = qs;
     /* id → array of figure URLs. Same shape the app already expected, so
        buildFigures() and everything downstream is untouched. */
     var imgs = {};
     for(var i=0;i<qs.length;i++){
       var q = qs[i];
-      if(q.figs && q.figs.length) imgs[q.id] = q.figs.map(function(f){ return 'content/figures/'+f; });
+      if(q.figs && q.figs.length) imgs[q.id] = q.figs.map(function(f){ return base+'figures/'+f; });
     }
     window.IMGS = imgs;
     /* Which build this is, stated rather than inferred. The offline downloader
@@ -705,7 +715,13 @@ step('swap the inline payloads for the content loader', () => {
           return code;
         }).join('\n') + '\n</script>\n'
     : '';
-  html = html.slice(0, openAt) + bankModules + LOADER + html.slice(closeAt + '</script>'.length);
+  // Keep the loader as a plain template for the offline tests. As for the
+  // rest of the shell, ship code without documentation and check it parses.
+  const source = LOADER.slice('<script>'.length, -'</script>'.length)
+    .replace('__HAS_OAB__', hasOab ? 'yes' : 'no');
+  const loader = require('./strip-comments').strip(source);
+  new (require('node:vm').Script)(loader, { filename: 'loader.js' });
+  html = html.slice(0, openAt) + bankModules + '<script>\n' + loader + '\n</script>' + html.slice(closeAt + '</script>'.length);
 });
 
 /* Without rel=icon a browser asks for /favicon.ico, which nothing serves. */
@@ -816,12 +832,17 @@ step('split public echo teaching images', () => {
    `let` at script top level lives in the global lexical scope, so the loader
    can see REF and refSeedApply directly without either being on window. */
 let refSeed = null;
+/* What a guest is given in place of the notes, named by its own digest, as the splash heart is, so a new list is a new
+   name and the content bucket, with every figure downloaded into it, keeps its version (contentVersion below). */
+let guestPearls = null;
 step('pull the reference seed out of the app code', () => {
   const re = /\/\*REF_SEED_START\*\/([\s\S]*?)\/\*REF_SEED_END\*\//;
   const m = re.exec(appCode);
   if (!m) throw new Error('REF_SEED markers not found — was this built by scripts/assemble-app.js, which fills the REF_SEED slot?');
   JSON.parse(m[1]);   // fail loudly here, not silently at runtime
   refSeed = m[1];
+  const few = JSON.stringify(require('./guest-pearls.js').guestPearls(JSON.parse(refSeed)));
+  guestPearls = { name: 'guest-pearls-' + crypto.createHash('sha256').update(few).digest('hex').slice(0, 12) + '.json', body: few };
   appCode = appCode.replace(re, '[]');
   appCode += `
 /* ── the library arrives after the first paint ─────────────────────────────
@@ -853,6 +874,8 @@ function refLatePaint(){
    pending — so the note figures, which wait on it, cannot be stranded. */
 var REF_SEED_READY = (function(){
   if(typeof REF === 'undefined' || typeof refSeedApply !== 'function') return Promise.resolve();
+  /* A guest has a few passages, not the notes, which the Worker refuses them (src/app/guest.js). */
+  if(typeof Guest !== 'undefined' && Guest.on) return Guest.loadPearls('__GUEST_PEARLS__', function(){ if(S.screen === 'guest') render(); });
   return fetch('content/refs-seed.json').then(function(r){ return r.json(); }).then(function(seed){
     /* The notes of this device come from their database (src/core/refstore.js), which may answer after the seed. Seeding
        before that would take a full library for an empty one. */
@@ -863,7 +886,7 @@ var REF_SEED_READY = (function(){
     });
   }).catch(function(){ /* an unseeded library still works, and still imports */ });
 })();
-`;
+`.replace('__GUEST_PEARLS__', () => 'content/' + guestPearls.name);
 });
 
 /* ── 3.7 the reference figures ────────────────────────────────────────────
@@ -1551,14 +1574,19 @@ if (PUBLIC) step('ship no Worker, and the header policy as _headers', () => {
 });
 else step('ship the Worker that holds the Gemini key', () => {
   if (!fs.existsSync(WORKER_SRC)) throw new Error('src/worker/apex.js is missing');
-  const src = fs.readFileSync(WORKER_SRC, 'utf8');
+  if (hasOab) {
+    const destination = path.join(DIST, 'content');
+    const primary = JSON.parse(fs.readFileSync(path.join(destination, 'questions.json'), 'utf8'));
+    require('./secondary-bank')(oabDir, destination, primary);
+  }
+  const src = require('./private-worker')(hasOab);
   if (!/env\.ASSETS\.fetch/.test(src)) {
     throw new Error('the Worker has no ASSETS passthrough — that would 404 the whole site');
   }
   /* The Worker owns every request, so it — not dist/_headers, which Pages
      ignores whenever a _worker.js exists — is what actually sets the policy on
      the deployed site. Asserted rather than substituted: this file ships and is
-     imported verbatim, and a placeholder left unreplaced would be a valid
+     wrapped with the private access gate, and a placeholder left unreplaced would be a valid
      worker serving an inert policy. Drift fails the build here. */
   if (!src.includes(CSP.HEADER_POLICY)) {
     throw new Error('the Worker\'s Content-Security-Policy no longer matches scripts/csp.js\n' +
@@ -1572,6 +1600,7 @@ fs.mkdirSync(fontDir, { recursive: true });
 for (const [name, body] of fontAssets) fs.writeFileSync(path.join(fontDir, name), body);
 
 if (refSeed) fs.writeFileSync(path.join(DIST, 'content', 'refs-seed.json'), refSeed);
+if (guestPearls) fs.writeFileSync(path.join(DIST, 'content', guestPearls.name), guestPearls.body);
 if (heartMesh) fs.writeFileSync(path.join(DIST, heartMesh.name), heartMesh.bin);
 if (refImgParts) {
   const dir = path.join(DIST, 'content', 'refs-images');
@@ -1608,7 +1637,7 @@ step('every content path the code names is on disk', () => {
   /* The code-only deploy names the bank's path for a normal build's sake and
      never fetches it (NO_CONTENT gates the fetch); it is meant to be absent. */
   const absentByDesign = NO_CONTENT
-    ? new Set(['content/questions.json', 'content/figures', 'content/refs-seed.json', 'content/refs-images']) : new Set();
+    ? new Set(['content/questions.json', 'content/figures', 'content/refs-seed.json', 'content/refs-images', 'content/' + guestPearls.name]) : new Set();
   const missing = [...wanted].filter(rel => !absentByDesign.has(rel) && !fs.existsSync(path.join(DIST, rel)));
   if (missing.length) throw new Error(`the code fetches ${missing.join(', ')}, which was not copied`);
 });
@@ -1622,14 +1651,15 @@ step('every content path the code names is on disk', () => {
 
    This hashes what build-pwa.js wrote under dist/content/ instead, every
    file's path and bytes in path order, and must run after the last write
-   there. Three files are left out. manifest.json records the build (its
+   there. Four files are left out. manifest.json records the build (its
    digest, the commit, the time), not content, and the app never fetches it.
    The heart mesh and the splash heart are each named by a digest of their
    own bytes (splitHeartMesh, and the splash step above), so a new one is a
    new URL and needs no version. The mesh is baked from heart3d.js, which is
    code, and the splash picture comes in with the shell, so hashing either
-   would let a change that is not content evict the figures again. The old
-   file stays in the bucket until the content next changes. Only those two
+   would let a change that is not content evict the figures again. The guest's
+   pearls are named the same way, and are drawn from the notes, which are in. The old
+   file stays in the bucket until the content next changes. Only those three
    names are left out: anything else under content/ is served cache-first
    under a fixed name, so it is in here or a change to it would never reach
    a device.
@@ -1648,7 +1678,7 @@ function contentVersion(dir) {
   })(dir);
   const h = crypto.createHash('sha256');
   for (const rel of files.sort()) {
-    if (rel === 'manifest.json' || /^medical-heart-[0-9a-f]{12}\.glb$/.test(rel) || /^heart-mesh-[0-9a-f]+\.bin$/.test(rel) || /^splash-heart\/heart-[0-9a-f]{12}\.webp$/.test(rel)) continue;
+    if (rel === 'manifest.json' || /^medical-heart-[0-9a-f]{12}\.glb$/.test(rel) || /^heart-mesh-[0-9a-f]+\.bin$/.test(rel) || /^splash-heart\/heart-[0-9a-f]{12}\.webp$/.test(rel) || /^guest-pearls-[0-9a-f]{12}\.json$/.test(rel)) continue;
     const bytes = fs.readFileSync(path.join(dir, rel));
     h.update(rel + '\0' + bytes.length + '\0').update(bytes);
   }
@@ -1707,7 +1737,8 @@ const CONTENT = 'accsap-content-' + CONTENT_V;
    So: the files the app genuinely cannot start without are precached
    atomically and any failure is a real failure. Everything else is cached
    best-effort, one request at a time, and a miss is shrugged off. */
-const PRECACHE  = ['.', 'index.html', 'app.js', 'manifest.webmanifest', ${JSON.stringify(psw.name)}, ${JSON.stringify(psw.css)}, ${JSON.stringify(psw.pf)}, ${JSON.stringify(psw.lab)}, ${JSON.stringify(psw.circ)}, ${JSON.stringify(psw.wig)}, ${JSON.stringify(psw.echo)}, ${JSON.stringify(psw.claude)}, ${JSON.stringify(psw.heart3d)}, ${JSON.stringify(psw.book)}, ${JSON.stringify(psw.settings)}, ${JSON.stringify(psw.medical)}, ${JSON.stringify(psw.voice)}, ${JSON.stringify(psw.selftest)}, ${JSON.stringify(echoAssets.map(([n]) => 'echo/' + n)).slice(1, -1)}${NO_CONTENT ? '' : ", 'content/questions.json'"}];
+const PRECACHE  = ['.', 'index.html', 'app.js', 'manifest.webmanifest', ${JSON.stringify(psw.name)}, ${JSON.stringify(psw.css)}, ${JSON.stringify(psw.pf)}, ${JSON.stringify(psw.lab)}, ${JSON.stringify(psw.circ)}, ${JSON.stringify(psw.wig)}, ${JSON.stringify(psw.echo)}, ${JSON.stringify(psw.claude)}, ${JSON.stringify(psw.heart3d)}, ${JSON.stringify(psw.book)}, ${JSON.stringify(psw.settings)}, ${JSON.stringify(psw.medical)}, ${JSON.stringify(psw.voice)}, ${JSON.stringify(psw.selftest)}, ${JSON.stringify(echoAssets.map(([n]) => 'echo/' + n)).slice(1, -1)}${NO_CONTENT ? '' : ", 'content/questions.json'"} ];
+if ('__PRECACHE_OAB__' === 'yes') PRECACHE.push('content/oab/questions.json');
 /* Which bucket a precached URL belongs in. questions.json is precached because
    the app cannot start without it, and content-versioned because that is what
    it is — so install writes it to CONTENT while the shell files go to SHELL.
@@ -1965,12 +1996,12 @@ function keepable(req, res) {
   if (res.url && new URL(res.url).origin !== new URL(req.url).origin) return false;
   const ct = (res.headers.get('content-type') || '').toLowerCase();
   const p = new URL(req.url).pathname;
-  if (p.includes('/content/figures/')) return ct.indexOf('image/') === 0;
+  if (p.includes('/content/figures/') || p.includes('/content/oab/figures/')) return ct.indexOf('image/') === 0;
   if (ct.indexOf('text/html') !== 0) return true;
   return p.endsWith('/') || p.endsWith('.html');
 }
 `;
-fs.writeFileSync(path.join(DIST, 'sw.js'), SW);
+fs.writeFileSync(path.join(DIST, 'sw.js'), SW.replace('__PRECACHE_OAB__', hasOab ? 'yes' : 'no'));
 
 /* ── NO FILE THE HOST WILL REFUSE ─────────────────────────────────────────────
    Cloudflare Pages will not take a single asset over "25 MiB" — and the
@@ -2019,7 +2050,7 @@ if (NO_CONTENT) step('pack the bank and the notes for the device, and take them 
   const fallback = PUBLIC ? path.join(path.dirname(DIST), 'public-sample-content.zip') : path.join(ROOT, 'source', 'systole-content-v1.zip');
   const out = path.resolve(argAt > -1 && process.argv[argAt + 1] ? process.argv[argAt + 1] : fallback);
   const r = require('../tools/pack-content.js').pack(dc, out, extras);
-  for (const name of SHIPPED.concat(['refs-seed.json', 'refs-images'])) fs.rmSync(path.join(dc, name), { recursive: true, force: true });
+  for (const name of SHIPPED.concat(['refs-seed.json', 'refs-images', guestPearls.name])) fs.rmSync(path.join(dc, name), { recursive: true, force: true });
   console.log(`      ✓ packed ${r.questions} questions, ${r.figures} figures and ${r.extras} note file(s) → ${path.relative(ROOT, out)}`);
   console.log('      ✓ dist/content carries none of them — import the package on the device');
 });

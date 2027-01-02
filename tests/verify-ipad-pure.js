@@ -209,11 +209,15 @@ const ABOVE_FLOOR = [
    THE EXCLUSION IS ASSERTED, NOT ASSUMED, below: if that file ever starts
    being embedded into the bundle, the check that says it is not will fail
    before this list silently stops covering it. */
-const SAFARI_FILES = SRC_FILES.filter(f => !/[\\/]worker[\\/]/.test(f));
+// The network-only demo worker runs in Safari too. Exclude only the two
+// server modules assembled into the private Pages entry point.
+const serverFiles = ['apex.js','controlled.js'].map(name=>path.join(ROOT,'src','worker',name));
+const SAFARI_FILES = SRC_FILES.filter(f => !serverFiles.includes(f));
 
 head('the worker is server code, and is excluded on that basis');
 {
-  ok('src/ has a worker to exclude', SRC_FILES.length - SAFARI_FILES.length === 1,
+  ok('only the two Pages modules are excluded', serverFiles.every(f=>SRC_FILES.includes(f)) &&
+     SAFARI_FILES.includes(path.join(ROOT,'src','worker','demo-sw.js')) && SRC_FILES.length - SAFARI_FILES.length === 2,
      `${SRC_FILES.length - SAFARI_FILES.length} excluded`);
   const pwa = fs.readFileSync(path.join(ROOT, 'scripts', 'build-pwa.js'), 'utf8');
   ok('build-pwa writes it out as its own file, not into the bundle',
@@ -231,7 +235,7 @@ head(`no script Safari parses needs a Safari newer than the floor (iPadOS ${FLOO
      constructs, so the stylesheets are not scanned against it, and a CSS
      feature newer than the floor is not something this check would see. */
   const hits = [];
-  for (const f of [...SAFARI_FILES, SHELL]) {
+  for (const f of [...SAFARI_FILES, SHELL, path.join(ROOT,"src","worker","demo.html")]) {
     const src = blanked(f);
     for (const [name, re, since] of ABOVE_FLOOR) {
       const g = new RegExp(re.source, 'g');

@@ -429,7 +429,15 @@ const FITS = `(sel) => [...document.querySelectorAll(sel)].map(el => {
       ok(name + ': on Progress it is there at the top, aside once scrolled down, and back on a scroll up', first.top && first.drawn && !down.top && !down.drawn && up.top && up.drawn, JSON.stringify([first, down, up]));
       await roll(200); await p.evaluate(() => document.getElementById('aiFab').focus());
       ok(name + ': and there for the keyboard, wherever the list is', (await at()).top);
-      await p.evaluate(() => { startAdhocQuiz(POOL.slice(0, 3), null); selectOpt(0); S.qIdx = 2; nextQ(); });
+      // A miss can append a retry, so the third card need not be the last.
+      // Reach Results from the actual end of the deck on either bank.
+      await p.evaluate(() => {
+        startAdhocQuiz(POOL.slice(0, 3), null);
+        selectOpt(0);
+        S.qIdx = S.questions.length - 1;
+        restoreQuizState();
+        nextQ();
+      });
       await onScreen(p, 'results', { marker: '.results-btns' }); await quiet(p); await transitionDone(p);
       ok(name + ': on Results it is not drawn, and Apex is a button of the screen\'s own', !(await at()).drawn);
     });
